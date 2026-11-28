@@ -700,7 +700,8 @@ The workflow then:
   version with a `-` suffix).
 
 ⚠️ **Package ids and versions are permanent on nuget.org.** A pushed version can be unlisted, never deleted or
-replaced, so a fix always goes out as a new version.
+replaced, so a fix always goes out as a new version. Earlier versions stay as they are: they are not deprecated or
+unlisted when a new one ships.
 
 ⚠️ **Once, before the first publish, nuget.org needs a Trusted Publishing policy** (user menu → Trusted Publishing)
 with repository owner `Kebechet`, repository `Watchious`, workflow file `publish.yml` and no environment, whose scope
@@ -738,19 +739,20 @@ artifact.
 | Page settings | MAUI's model: a page inherits `PageBase` (MAUI's `ContentPage`; Blazor's naming for a base class, like `ComponentBase`) and sets its properties, such as `BackgroundColor`, in its code, where the navigation reads them through `IPage`. The app's defaults come from a theme on the builder (`ConfigureTheme`, read through `ITheme`), as MAUI's come from an implicit page style. A color isn't a control, so it isn't one in the markup either. |
 | Toggle label | `Toggle` has a `Text` parameter. Both native toggles carry their own label, which looks native and is read together with the switch by VoiceOver and TalkBack. |
 | Events and binding | Blazor style: `OnClick`, `@bind-IsOn` |
+| Watch API events | Raised on the platform's thread, as the platform delivers them. A page updates itself through `InvokeAsync`, the normal Blazor pattern; Watchious doesn't move events to the UI thread, so a handler of a frequent sensor can do its work, or skip readings, off the UI thread. |
 | App state | Blazor style: state in components with `@bind`, shared logic in services through dependency injection |
 | Watch APIs | All common watch APIs wrapped as C# services in dependency injection, unified across the platforms as far as possible, in the style of [`Kebechet.Maui.RevenueCat.InAppBilling`](https://github.com/Kebechet/Maui.RevenueCat.InAppBilling). A feature only one platform has stays in the API and throws on the other. |
 | Platform-specific code | C# in `Platforms/WearOS` and `Platforms/watchOS`, like MAUI. Wear OS: Android and AndroidX APIs through .NET for Android. watchOS: Apple's frameworks (HealthKit, Foundation, CoreMotion...) through Microsoft's .NET for iOS bindings, which run on the watch (shown on an Apple Watch SE 3). Watch-only Apple APIs that .NET for iOS lacks get small bindings in Watchious. |
-| Health and workouts | A separate, optional `Kebechet.Watchious.Health` package |
+| Health and workouts | A separate, optional `Kebechet.Watchious.Health` package. Its data types (workouts, metrics, routes) live in [`Kebechet.Types.Health`](https://www.nuget.org/packages/Kebechet.Types.Health), which the phone's `Kebechet.Maui.Health` uses too, so a new type goes there, not into Watchious. |
 | Styling | Semantic tokens plus a few explicit values. Never CSS. |
 | Navigation | Blazor `@page` routes plus source-generated typed helpers: `Navigation.GoToAsync(Routes.Workout(exerciseId: 5))`. A stack of pages, shown with each platform's own navigation and back gestures. |
 | Phone ↔ watch messaging | A separate, optional `Kebechet.Watchious.Messaging` package for the watch, **wire-compatible with [Plugin.Maui.WearableMessaging](https://github.com/Clinical-Support-Systems/Plugin.Maui.WearableMessaging)**, so a MAUI phone app uses that plugin unchanged: on Wear OS its `/message` JSON messages, `_requestId`/`_replyToId` replies, `/application_context` data item and `wearable_app` capability; on watchOS plain WatchConnectivity dictionaries with native replies. No Watchious phone package, because the plugin already covers the phone side of both platforms with the same concepts; gaps go upstream. The platforms require that on Wear OS the phone and watch apps share the applicationId and signing key, and that on watchOS the watch app is the iPhone app's companion (https://github.com/Kebechet/Watchious/issues/4). |
-| watchOS runtime | NativeAOT, built as .NET for iOS (`ios-arm64`) and relabelled for watchOS. Microsoft's runtime glue (`libxamarin`) is started the way its own `main` starts it, minus the iPhone app. ⚠️ That relies on internal start-up functions of .NET for iOS, which may change between versions, so the SDK builds only with the .NET for iOS versions it was tested with (`WatchiousAllowUntestedIOSSdk` overrides that) and a canary CI job tries each new one. |
+| watchOS runtime | NativeAOT, built as .NET for iOS (`ios-arm64`) and relabelled for watchOS. Microsoft's runtime glue (`libxamarin`) is started the way its own `main` starts it, minus the iPhone app. ⚠️ That relies on internal start-up functions of .NET for iOS, which may change between versions, so the SDK builds only with the .NET for iOS versions it was tested with (`WatchiousAllowUntestedIOSSdk` overrides that) and a canary CI job tries each new one. Decided: a link-time check of those functions replaces the version list, failing only when one is missing and warning on an untested version (https://github.com/Kebechet/Watchious/issues/70). A supported start-up API is requested upstream in https://github.com/dotnet/macios/issues/27422. |
 | Build | Automatic through `dotnet build`, no manual Xcode step. watchOS builds run on a Mac, or from Windows on a remote Mac like MAUI's "Pair to Mac". Releases come from CI pipelines, like a MAUI app. |
 | Debugging | A desktop preview of the same screens (`dotnet run -f net10.0`) and a live inspector of apps running on watches |
 | Testing | Watch simulators and emulators first, real watches later |
 | Packaging | Mirror MAUI's packages and project template. `Kebechet.Watchious.Sdk` is an MSBuild SDK, like Uno's `Uno.Sdk`. The package ids carry the `Kebechet.` prefix, which is reserved on nuget.org; the projects, assemblies and namespaces stay `Watchious.*`. All packages ship together at one version. |
-| Versioning | `0.x.x` |
+| Versioning | `0.x.x`. While Watchious is in preview, any version may change or remove API, without compatibility shims; the release notes say how to update. |
 
 ## Open questions
 
