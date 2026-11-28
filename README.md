@@ -763,9 +763,9 @@ artifact.
 - ⚠️ **Not a WebView or HTML renderer.** Neither Wear OS nor watchOS gives apps an embeddable WebView.
 - ⚠️ **Not a way to run existing Blazor component libraries.** HTML, CSS and JS interop are not
   available. Watchious has its own set of watch controls.
-- **Not for watch faces.** watchOS doesn't let apps make watch faces, and Wear OS watch faces use Watch Face
-  Format, a declarative format that runs no app code. Complications, Tiles and Smart Stack widgets are planned
-  (item 13 of the roadmap below).
+
+Complications, Tiles, Smart Stack widgets and watch faces are not supported yet, but they are planned (items 13
+and 14 of the roadmap below).
 
 ## Roadmap
 
@@ -831,6 +831,10 @@ artifact.
     (https://github.com/Kebechet/Watchious/issues/62). Today a Watchious app has none of them: on watchOS the build
     can't add a WidgetKit extension to the app, and on Wear OS there is no documentation or sample for a Tile or
     complication service.
+14. **Watch faces** (postponed, the way is still to be found). Neither platform runs an app's code on a watch face:
+    watchOS doesn't let apps make watch faces, and Wear OS watch faces use Watch Face Format, a declarative format.
+    One way to try on Wear OS is generating Watch Face Format from the app's project at build time, and installing it
+    from the app with Wear OS 6's Watch Face Push.
 
 ## Prior art
 
