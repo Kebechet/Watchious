@@ -8,7 +8,6 @@
 
 typedef void (*XamarinCallback)(void);
 extern XamarinCallback xamarin_setup;
-extern XamarinCallback xamarin_register_assemblies;
 
 void xamarin_bridge_setup(void);
 void xamarin_initialize_cocoa_threads(void *callback);
@@ -24,8 +23,6 @@ void watchious_start_runtime(void)
     xamarin_vm_initialize();
     xamarin_bridge_initialize();
     xamarin_initialize();
-    if (xamarin_register_assemblies != NULL)
-    {
-        xamarin_register_assemblies();
-    }
+    // In .NET 10 and 11, xamarin_main also calls xamarin_register_assemblies here. That callback is empty with
+    // NativeAOT, which every watch app uses, and .NET 12 removes it: https://github.com/dotnet/macios/pull/27385
 }
