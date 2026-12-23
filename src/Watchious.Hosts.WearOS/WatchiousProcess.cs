@@ -1,0 +1,106 @@
+using Android.App;
+using Android.Content.PM;
+using Microsoft.Extensions.Logging;
+using Watchious.Hosting;
+using Watchious.Hosts.WearOS.Essentials;
+
+namespace Watchious.Hosts.WearOS;
+
+// The app of this process. It is created when the process starts, whatever Android starts it for (the app's screen, a
+// broadcast receiver, a service, a job), and lives as long as the process: activities come and go, and show it while they
+// last. A receiver or a service gets the app's services here: WatchiousProcess.App.Services.
+public static class WatchiousProcess
+{
+    private static readonly WearOSScreen Screen = new();
+    private static readonly WearOSPermissions Permissions = new(Screen);
+
+    private static WatchiousApp? _app;
+    private static Exception? _creationError;
+    private static ComposeWatchiousHost? _host;
+
+    public static WatchiousApp App => _app ?? throw NoApp();
+
+    // From WatchiousAppProvider.
+    internal static void CreateApp(Func<WatchiousApp> createWatchiousApp)
+    {
+        try
+        {
+            using (WatchiousPlatform.ConfigureServices(services => WearOSEssentials.AddTo(services, Screen, Permissions)))
+            {
+                _app = createWatchiousApp();
+            }
+        }
+        catch (Exception exception)
+        {
+            // There is no app, and so none of its log providers and error handlers. The activity shows the error.
+            _creationError = exception;
+            new LogcatLoggerProvider().CreateLogger(typeof(WatchiousApp).FullName!).LogCritical(exception, "The app couldn't be created.");
+            return;
+        }
+
+        _ = ReportFailureAsync(_app.StartServicesAsync(), _app);
+    }
+
+    // Main thread, as Hide. A second activity takes the app over from the one it covers, which gets it back when it is
+    // started again.
+    internal static void Show(Activity activity, ComposeWatchiousHost host, Uri? inspectorUrl)
+    {
+        if (_host == host)
+        {
+            return;
+        }
+
+        _host?.Detach();
+        _host = host;
+        Screen.SetActivity(activity);
+        if (_app is null)
+        {
+            host.ReportError(NoApp());
+            return;
+        }
+
+        _app.InspectorUrl = inspectorUrl;
+        _ = ReportFailureAsync(host.StartAsync(_app), _app);
+    }
+
+    // The activity is destroyed. Its pages are disposed first: they may still use its screen.
+    internal static void Hide(ComposeWatchiousHost host)
+    {
+        if (_host != host)
+        {
+            return;
+        }
+
+        if (_app is not null)
+        {
+            _ = ReportFailureAsync(_app.DetachAsync(host), _app);
+        }
+
+        _host = null;
+        Screen.SetActivity(null);
+    }
+
+    internal static void OnRequestPermissionsResult(int requestCode, Permission[] grantResults)
+    {
+        Permissions.OnRequestPermissionsResult(requestCode, grantResults);
+    }
+
+    private static InvalidOperationException NoApp()
+    {
+        return _creationError is null
+            ? new InvalidOperationException("This process has no Watchious app: only the app's main process creates one.")
+            : new InvalidOperationException("The app couldn't be created.", _creationError);
+    }
+
+    private static async Task ReportFailureAsync(Task task, WatchiousApp app)
+    {
+        try
+        {
+            await task;
+        }
+        catch (Exception exception)
+        {
+            app.ReportError(exception);
+        }
+    }
+}

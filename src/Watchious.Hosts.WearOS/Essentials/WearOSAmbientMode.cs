@@ -9,10 +9,12 @@ namespace Watchious.Hosts.WearOS.Essentials;
 // Wear OS's AmbientLifecycleObserver, which keeps the activity on the dimmed screen and reports ambient changes. Ambient
 // support changes what the watch does when the wrist is lowered, so it is turned on only once the app uses this service
 // (reads IsAmbient or subscribes). The observer needs a lifecycle, which the activity, a plain Activity, doesn't have:
-// it gets one of its own that follows the activity's lifecycle callbacks.
-internal sealed class WearOSAmbientMode(Activity activity, WearOSAppLifecycle appLifecycle, WatchEvents events) : IAmbientMode, IDisposable
+// it gets one of its own that follows the activity's lifecycle callbacks. Without an activity nothing is ambient, and the
+// next one is observed from its start.
+internal sealed class WearOSAmbientMode(WearOSScreen screen, WearOSAppLifecycle appLifecycle, WatchEvents events) : IAmbientMode, IDisposable
 {
     private readonly Lock _lock = new();
+    private bool _isStarted;
     private AmbientOwner? _owner;
     private EventHandler<AmbientModeChangedEventArgs>? _ambientModeChanged;
 
@@ -52,14 +54,8 @@ internal sealed class WearOSAmbientMode(Activity activity, WearOSAppLifecycle ap
     {
         lock (_lock)
         {
-            if (_owner is null)
-            {
-                return;
-            }
-
-            var owner = _owner;
-            _owner = null;
-            activity.RunOnUiThread(owner.Destroy);
+            screen.ActivityChanged -= OnActivityChanged;
+            Observe(null);
         }
     }
 
@@ -67,18 +63,42 @@ internal sealed class WearOSAmbientMode(Activity activity, WearOSAppLifecycle ap
     {
         lock (_lock)
         {
-            if (_owner is not null)
+            if (_isStarted)
             {
                 return;
             }
 
-            var owner = new AmbientOwner(activity, OnAmbientChanged);
-            _owner = owner;
-            activity.RunOnUiThread(() => owner.Start(appLifecycle.State));
+            _isStarted = true;
+            screen.ActivityChanged += OnActivityChanged;
+            Observe(screen.Activity);
         }
     }
 
-    private void OnAmbientChanged(bool isAmbient)
+    private void OnActivityChanged(Activity? activity)
+    {
+        lock (_lock)
+        {
+            Observe(activity);
+        }
+    }
+
+    // Under the lock.
+    private void Observe(Activity? activity)
+    {
+        var previous = _owner;
+        previous?.Activity.RunOnUiThread(previous.Destroy);
+        _owner = null;
+        if (activity is null)
+        {
+            return;
+        }
+
+        var owner = new AmbientOwner(activity, isAmbient => OnAmbientChanged(activity, isAmbient));
+        _owner = owner;
+        activity.RunOnUiThread(() => owner.Start(appLifecycle.State));
+    }
+
+    private void OnAmbientChanged(Activity activity, bool isAmbient)
     {
         ComposeWatchiousHost.SetAmbient(activity, isAmbient);
         events.Raise(_ambientModeChanged, this, new AmbientModeChangedEventArgs(isAmbient), nameof(AmbientModeChanged));
@@ -101,6 +121,8 @@ internal sealed class WearOSAmbientMode(Activity activity, WearOSAppLifecycle ap
             _registry = new LifecycleRegistry(this);
             _observer = AmbientLifecycleObserverKt.AmbientLifecycleObserver(activity, this);
         }
+
+        public Activity Activity => _activity;
 
         public Lifecycle Lifecycle => _registry;
 

@@ -426,6 +426,32 @@ Each host registers its platform's implementations before the app's `CreateWatch
 test) can replace any of them with its own registration. WatchKit, which .NET for iOS has no bindings for,
 is reached through small C functions in the SwiftUI host (`platforms/watchOS/Host/Essentials.swift`).
 
+## The app's lifetime
+
+The app that `CreateWatchiousApp` builds lives as long as its process, on both watches: it is created when the process
+starts, `AddHostedService` services start with it, and singletons keep their state until the process ends. The pages live
+as long as the screen that shows them.
+
+On Wear OS the screen (the activity) comes and goes, and Android also starts the process without one, for a broadcast
+receiver, a service or a job. Such code gets the app's services from `WatchiousProcess`:
+
+```csharp
+[BroadcastReceiver(Exported = false)]
+public class SyncReceiver : BroadcastReceiver
+{
+    public override void OnReceive(Context? context, Intent? intent)
+    {
+        WatchiousProcess.App.Services.GetRequiredService<SyncService>().Start();
+    }
+}
+```
+
+- When the user opens the app again while its process still runs, it shows the pages it had open, created anew, with
+  the singletons as they were.
+- Without a screen, `IAppLifecycle.State` is `Background`, navigation changes the stack that the next screen shows, and
+  asking for a permission or setting `KeepScreenOn` throws `InvalidOperationException`.
+- An app needs no `Application` class. Its `MainActivity` is a `WatchiousActivity` with nothing in it.
+
 ## Errors
 
 A page that throws shows a native "Something went wrong" with "Back" and "Retry" instead of its content, and the rest of

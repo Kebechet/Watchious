@@ -1,0 +1,28 @@
+@using Watchious.Essentials
+@inject IAccelerometer Accelerometer
+@implements IDisposable
+
+<Label>Readings: @_count</Label>
+
+@code {
+    private int _count;
+
+    public void Dispose()
+    {
+        Accelerometer.ReadingChanged -= OnReading;
+    }
+
+    protected override void OnInitialized()
+    {
+        Accelerometer.ReadingChanged += OnReading;
+    }
+
+    private void OnReading(object? sender, AccelerometerChangedEventArgs args)
+    {
+        InvokeAsync(() =>
+        {
+            _count++;
+            StateHasChanged();
+        });
+    }
+}

@@ -26,7 +26,8 @@ internal sealed class NavigationService : INavigation
     private readonly List<PageRoute> _routes;
     private readonly List<NavigationEntry> _entries = [];
     private long _lastEntryId;
-    private Dispatcher? _dispatcher;
+    // The renderer's once the app is on a host. Without one, the stack changes all the same, and the next host shows it.
+    private Dispatcher _dispatcher = Dispatcher.CreateDefault();
 
     public NavigationService(
         [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] Type rootPageType,
@@ -96,8 +97,7 @@ internal sealed class NavigationService : INavigation
 
     private Task ChangeAsync(Action change)
     {
-        var dispatcher = _dispatcher ?? throw new InvalidOperationException("Start the app before navigating.");
-        return dispatcher.InvokeAsync(() =>
+        return _dispatcher.InvokeAsync(() =>
         {
             change();
             Changed?.Invoke();

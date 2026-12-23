@@ -4,24 +4,24 @@ using Watchious.Essentials;
 
 namespace Watchious.Hosts.WearOS.Essentials;
 
-// The activity's state from its lifecycle callbacks: resumed is Active, started is Inactive, stopped is Background.
-// Created in the activity's OnCreate, before it starts.
+// The state of the activity that shows the app, from its lifecycle callbacks: resumed is Active, started is Inactive,
+// stopped is Background, as is an app without an activity. Created with the app, before any activity starts.
 internal sealed class WearOSAppLifecycle : Java.Lang.Object, Application.IActivityLifecycleCallbacks, IAppLifecycle
 {
-    private readonly Activity _activity;
+    private readonly WearOSScreen _screen;
+    private Activity? _activity;
 
-    public WearOSAppLifecycle(Activity activity)
+    public WearOSAppLifecycle(WearOSScreen screen)
     {
-        _activity = activity;
-        activity.RegisterActivityLifecycleCallbacks(this);
+        _screen = screen;
+        screen.ActivityChanged += OnActivityChanged;
     }
 
     public AppState State { get; private set; } = AppState.Background;
 
     public event EventHandler<AppStateChangedEventArgs>? StateChanged;
 
-    // Set when the container hands this out, so before anything can subscribe; it doesn't exist yet when the activity
-    // creates this.
+    // Set when the container hands this out, so before anything can subscribe; it doesn't exist yet when this is created.
     public WatchEvents? Events { get; set; }
 
     public void OnActivityStarted(Activity activity)
@@ -46,7 +46,6 @@ internal sealed class WearOSAppLifecycle : Java.Lang.Object, Application.IActivi
 
     public void OnActivityDestroyed(Activity activity)
     {
-        _activity.UnregisterActivityLifecycleCallbacks(this);
     }
 
     public void OnActivityCreated(Activity activity, Bundle? savedInstanceState)
@@ -55,6 +54,30 @@ internal sealed class WearOSAppLifecycle : Java.Lang.Object, Application.IActivi
 
     public void OnActivitySaveInstanceState(Activity activity, Bundle outState)
     {
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            _screen.ActivityChanged -= OnActivityChanged;
+            _activity?.UnregisterActivityLifecycleCallbacks(this);
+            _activity = null;
+        }
+
+        base.Dispose(disposing);
+    }
+
+    private void OnActivityChanged(Activity? activity)
+    {
+        _activity?.UnregisterActivityLifecycleCallbacks(this);
+        _activity = activity;
+        if (activity is null)
+        {
+            SetState(AppState.Background);
+        }
+
+        activity?.RegisterActivityLifecycleCallbacks(this);
     }
 
     private void SetState(AppState state)
