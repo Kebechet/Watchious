@@ -851,7 +851,7 @@ await Notifications.RequestPermissionAsync();        // ILocalNotifications: for
 
 | | Wear OS | watchOS |
 |---|---|---|
-| Set up | `google-services.json` of the Firebase project in `Platforms/WearOS` | `aps-environment` (`development` or `production`) in `Platforms/watchOS/Entitlements.plist`, with Push Notifications turned on for the App ID, and `remote-notification` under `WKBackgroundModes` in `Info.plist` |
+| Set up | `google-services.json` of the Firebase project in `Platforms/WearOS` | `aps-environment` (`development` or `production`) in `Platforms/watchOS/Entitlements.plist`, with Push Notifications turned on for the App ID, and `remote-notification` under `UIBackgroundModes` in `Info.plist` |
 | The token | The [Firebase installation ID](https://firebase.google.com/docs/cloud-messaging/migrate/tokens-to-fids) (`fid` in the FCM request), which replaces FCM's registration tokens | The APNs device token in hexadecimal |
 | A push that shows something | `notification` | `aps.alert` |
 | A push with only data, which runs the handler with the app closed | `data` alone, with `"priority": "high"` under `android` if it can't wait | `"content-available": 1` in `aps`, sent with `apns-push-type: background` and `apns-priority: 5` |

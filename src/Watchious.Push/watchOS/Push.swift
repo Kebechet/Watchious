@@ -22,9 +22,9 @@ final class WatchiousPushExtension: WatchiousRemoteNotificationExtension {
     }
 
     func didFinishLaunching() {
-        let modes = Bundle.main.object(forInfoDictionaryKey: "WKBackgroundModes") as? [String] ?? []
+        let modes = Bundle.main.object(forInfoDictionaryKey: "UIBackgroundModes") as? [String] ?? []
         if !modes.contains("remote-notification") {
-            hostLog.warning("Push: without remote-notification in the WKBackgroundModes of Info.plist, no push with only data arrives.")
+            hostLog.warning("Push: without remote-notification in the UIBackgroundModes of Info.plist, no push with only data arrives.")
         }
     }
 
