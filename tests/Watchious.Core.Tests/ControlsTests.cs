@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 using Watchious.Core.Tests.Pages;
 using Watchious.Hosting;
@@ -206,15 +207,16 @@ public class ControlsTests
     public async Task DigitalCrownRotation_WithAZeroStep_ReportsTheError()
     {
         // Arrange
-        var host = new RecordingHost();
-        var app = WatchiousApp.CreateBuilder().UseWatchiousApp<ZeroStepCrownPage>().Build();
-        await using var disposeApp = app;
+        var errors = new RecordingErrorHandler();
+        var builder = WatchiousApp.CreateBuilder();
+        builder.Services.AddSingleton<IWatchiousErrorHandler>(errors);
+        await using var app = builder.UseWatchiousApp<ZeroStepCrownPage>().Build();
 
         // Act
-        await app.StartAsync(host);
+        await app.StartAsync(new RecordingHost());
 
         // Assert
-        host.Errors.ShouldHaveSingleItem().ShouldBeOfType<ArgumentOutOfRangeException>().ParamName.ShouldBe("By");
+        errors.Exceptions.ShouldHaveSingleItem().ShouldBeOfType<ArgumentOutOfRangeException>().ParamName.ShouldBe("By");
     }
 
     [Fact]

@@ -1,10 +1,8 @@
 using System.Collections.Concurrent;
 using System.Runtime.CompilerServices;
 using Android.App;
+using Android.Content.PM;
 using Android.Views;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Logging.Abstractions;
 using Watchious.Hosting;
 using Watchious.Hosts.WearOS.Native;
 
@@ -16,11 +14,13 @@ public sealed class ComposeWatchiousHost : Java.Lang.Object, IWatchiousHost, IWa
     // activity's host (where every page's background turns black).
     private static readonly ConditionalWeakTable<Activity, WatchiousComposeHost> HostsByActivity = new();
 
+    internal static readonly bool IsDebuggable =
+        ((Application.Context.ApplicationInfo?.Flags ?? 0) & ApplicationInfoFlags.Debuggable) != 0;
+
     private readonly Activity _activity;
     private readonly WatchiousComposeHost _composeHost;
     private readonly ConcurrentQueue<TaskCompletionSource> _pendingBatches = new();
     private WatchiousApp? _app;
-    private ILogger _logger = NullLogger.Instance;
 
     public ComposeWatchiousHost(Activity activity)
     {
@@ -40,7 +40,6 @@ public sealed class ComposeWatchiousHost : Java.Lang.Object, IWatchiousHost, IWa
     public Task StartAsync(WatchiousApp app)
     {
         _app = app;
-        _logger = app.Services.GetRequiredService<ILogger<ComposeWatchiousHost>>();
         return app.StartAsync(this);
     }
 
@@ -63,7 +62,7 @@ public sealed class ComposeWatchiousHost : Java.Lang.Object, IWatchiousHost, IWa
 
     public void ReportError(Exception exception)
     {
-        _logger.LogError(exception, "Unhandled exception");
+        _composeHost.ShowError(IsDebuggable ? exception.ToString() : null);
     }
 
     public void OnEvent(long eventHandlerId, string eventName, string? value)
@@ -96,7 +95,7 @@ public sealed class ComposeWatchiousHost : Java.Lang.Object, IWatchiousHost, IWa
         base.Dispose(disposing);
     }
 
-    private async Task DispatchEventAsync(WatchiousApp app, ulong eventHandlerId, string eventName, string? value)
+    private static async Task DispatchEventAsync(WatchiousApp app, ulong eventHandlerId, string eventName, string? value)
     {
         try
         {
@@ -104,7 +103,7 @@ public sealed class ComposeWatchiousHost : Java.Lang.Object, IWatchiousHost, IWa
         }
         catch (Exception exception)
         {
-            ReportError(exception);
+            app.ReportError(exception);
         }
     }
 }

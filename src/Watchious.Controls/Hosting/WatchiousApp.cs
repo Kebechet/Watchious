@@ -9,7 +9,9 @@ public sealed class WatchiousApp : IAsyncDisposable
 {
     private readonly ServiceProvider _services;
     private readonly NavigationService _navigation;
+    private readonly ErrorReporter _errors;
 
+    private IWatchiousHost? _host;
     private WatchiousRenderer? _renderer;
     private InspectorHost? _inspector;
     private IHostedService[] _hostedServices = [];
@@ -18,6 +20,7 @@ public sealed class WatchiousApp : IAsyncDisposable
     {
         _services = services;
         _navigation = navigation;
+        _errors = services.GetRequiredService<ErrorReporter>();
     }
 
     public IServiceProvider Services => _services;
@@ -47,8 +50,9 @@ public sealed class WatchiousApp : IAsyncDisposable
             host = _inspector;
         }
 
+        _host = host;
         // A tap on a page under the top one came before the top one reached the screen (WatchiousNavigationRoot).
-        _renderer = new WatchiousRenderer(_services, loggerFactory, host) { CoveringElementType = "Page" };
+        _renderer = new WatchiousRenderer(_services, loggerFactory, new ReportingHost(host, this)) { CoveringElementType = "Page" };
         _navigation.Start(_renderer.Dispatcher);
 
         // Services added with AddHostedService, as in an ASP.NET Core app, start with the app, before its first page,
@@ -71,6 +75,14 @@ public sealed class WatchiousApp : IAsyncDisposable
 
         _inspector?.ReportEvent(eventHandlerId, eventName, value);
         return _renderer.DispatchNativeEventAsync(eventHandlerId, eventName, value);
+    }
+
+    // For an exception nothing in the app caught, such as one from StartAsync or DispatchEventAsync: it is logged, the
+    // app's IWatchiousErrorHandlers get it, and the host shows it. The renderer reports its own.
+    public void ReportError(Exception exception)
+    {
+        _errors.Report(exception);
+        _host?.ReportError(exception);
     }
 
     public async ValueTask DisposeAsync()
@@ -99,6 +111,19 @@ public sealed class WatchiousApp : IAsyncDisposable
         finally
         {
             await _services.DisposeAsync();
+        }
+    }
+
+    private sealed class ReportingHost(IWatchiousHost host, WatchiousApp app) : IWatchiousHost
+    {
+        public Task ApplyPatches(ReadOnlySpan<byte> patches)
+        {
+            return host.ApplyPatches(patches);
+        }
+
+        public void ReportError(Exception exception)
+        {
+            app.ReportError(exception);
         }
     }
 }

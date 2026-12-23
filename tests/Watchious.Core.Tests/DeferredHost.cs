@@ -5,10 +5,11 @@ namespace Watchious.Core.Tests;
 public sealed class DeferredHost : IWatchiousHost
 {
     private readonly Queue<(byte[] Patches, TaskCompletionSource Applied)> _pending = new();
+    private readonly List<Exception> _reportedErrors = [];
 
     public HostTree Tree { get; } = new();
 
-    public List<Exception> Errors { get; } = [];
+    public List<Exception> Errors => [.. _reportedErrors, .. Tree.ShownErrors];
 
     public UiNode Button(string text)
     {
@@ -48,6 +49,6 @@ public sealed class DeferredHost : IWatchiousHost
 
     public void ReportError(Exception exception)
     {
-        Errors.Add(exception);
+        _reportedErrors.Add(exception);
     }
 }

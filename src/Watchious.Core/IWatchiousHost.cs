@@ -8,5 +8,6 @@ public interface IWatchiousHost
     // (as Blazor's own renderers wait for their browser).
     Task ApplyPatches(ReadOnlySpan<byte> patches);
 
+    // Shows the user that something failed: the exception in a Debug build, only a short message in a Release build.
     void ReportError(Exception exception);
 }

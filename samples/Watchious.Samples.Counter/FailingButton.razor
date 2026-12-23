@@ -1,0 +1,2 @@
+@* A component of its own, because a handler written in the page would fail the page. *@
+<Button Text="Throw in a part" OnClick="@(() => throw new InvalidOperationException("A part of the page threw."))" />

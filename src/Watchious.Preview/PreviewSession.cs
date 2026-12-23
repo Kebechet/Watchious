@@ -22,6 +22,10 @@ internal sealed class PreviewSession(WebSocket socket, Func<WatchiousApp> create
         {
             await ReceiveAsync(session, cancellationToken);
         }
+        catch (WebSocketException)
+        {
+            // The page went away without saying so, as a closed browser tab does.
+        }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
             session.ReportError(exception);

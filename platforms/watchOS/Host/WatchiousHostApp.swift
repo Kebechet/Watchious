@@ -29,16 +29,14 @@ struct RootView: View {
     @Environment(\.isLuminanceReduced) private var isLuminanceReduced
 
     var body: some View {
-        Group {
-            if let lastError = store.lastError {
-                ScrollView {
-                    Text(lastError)
-                        .font(.caption2)
-                        .foregroundStyle(.red)
-                }
-            } else {
-                ForEach(store.tree.root.children) { node in
-                    NodeView(node: node, store: store)
+        ZStack {
+            ForEach(store.tree.root.children) { node in
+                NodeView(node: node, store: store)
+            }
+            if let error = store.lastError {
+                // Behind the error of an app that didn't start is nothing to go back to.
+                ErrorOverlay(error: error, isDismissible: !store.tree.root.children.isEmpty) {
+                    store.dismissError()
                 }
             }
         }
@@ -55,13 +53,41 @@ struct RootView: View {
     }
 }
 
+// Over the app's screen, which keeps its state behind it.
+struct ErrorOverlay: View {
+    let error: HostError
+    let isDismissible: Bool
+    let onDismiss: () -> Void
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 8) {
+                Text("Something went wrong")
+                    .font(.headline)
+                    .multilineTextAlignment(.center)
+                if isDismissible {
+                    Button("Dismiss", action: onDismiss)
+                }
+                if let details = error.details {
+                    Text(details)
+                        .font(.caption2)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+            .scenePadding(.horizontal)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(.black)
+    }
+}
+
 // The simulator CLI cannot tap, so these launch arguments drive the UI for automated checks:
 // --watchious-autotap clicks the first Button, --watchious-autotoggle turns on the first Toggle, and each
 // --watchious-click=<text> clicks the Button with that text, one second apart (--watchious-click=<back> pops the
-// navigation stack the way the back button does). Then each --watchious-expect=<text> logs whether a Label shows that
-// text, which is how the canary CI job sees that a click went through C# and back. Each step is also written to
-// tmp/watchious-automation.log in the app's container: on a fresh CI simulator, `log show` prints the lines as
-// <compose failure>.
+// navigation stack the way the back button does, --watchious-click=<dismiss> closes the error). Then each
+// --watchious-expect=<text> logs whether a Label shows that text, which is how the canary CI job sees that a click went
+// through C# and back. Each step is also written to tmp/watchious-automation.log in the app's container: on a fresh CI
+// simulator, `log show` prints the lines as <compose failure>.
 @MainActor
 enum DebugAutomation {
     private static let resultsFile = URL(fileURLWithPath: NSTemporaryDirectory())
@@ -128,6 +154,11 @@ enum DebugAutomation {
             if text == "<back>" {
                 report("back")
                 store.goBackLikeTheBackButton()
+                continue
+            }
+            if text == "<dismiss>" {
+                report("dismiss \(store.lastError == nil ? "nothing" : "the error")")
+                store.dismissError()
                 continue
             }
             // Time for the app to get an answer (the network, a phone, a sensor).

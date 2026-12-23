@@ -9,7 +9,8 @@ namespace Watchious.Navigation;
 // The renderer's root: a NavigationStack element with one Page element per page on the stack. Keeping the pages
 // below the top one rendered keeps their state, so going back shows them as they were, as on both platforms.
 // Each Page element carries the page's background, resolved from the page (when it is an IPage) and the theme; a
-// change to either renders the root again.
+// change to either renders the root again. Each page has an error boundary of its own, so one that throws shows its error
+// while the rest of the stack keeps working.
 internal sealed class WatchiousNavigationRoot : ComponentBase, IDisposable
 {
     private static readonly HashSet<string> AppearanceProperties =
@@ -55,20 +56,26 @@ internal sealed class WatchiousNavigationRoot : ComponentBase, IDisposable
             builder.SetKey(entry.Id);
             builder.AddAttribute(3, "Route", entry.Route);
             builder.AddAttribute(4, "Background", PageBackground.Resolve(_pages.GetValueOrDefault(entry.Id), Theme));
-            builder.OpenComponent(5, entry.PageType);
-            foreach (var (name, value) in entry.Parameters)
-            {
-                builder.AddComponentParameter(6, name, value);
-            }
-
-            // Called once the page is created and initialized.
-            var entryId = entry.Id;
-            builder.AddComponentReferenceCapture(7, instance => OnPageCreated(entryId, instance));
+            builder.OpenComponent<PageErrorBoundary>(5);
+            builder.AddComponentParameter(6, nameof(PageErrorBoundary.ChildContent), (RenderFragment)(content => BuildPage(content, entry)));
             builder.CloseComponent();
             builder.CloseElement();
         }
 
         builder.CloseElement();
+    }
+
+    private void BuildPage(RenderTreeBuilder builder, NavigationEntry entry)
+    {
+        builder.OpenComponent(0, entry.PageType);
+        foreach (var (name, value) in entry.Parameters)
+        {
+            builder.AddComponentParameter(1, name, value);
+        }
+
+        // Called once the page is created and initialized.
+        builder.AddComponentReferenceCapture(2, instance => OnPageCreated(entry.Id, instance));
+        builder.CloseComponent();
     }
 
     private void OnPageCreated(long entryId, object instance)

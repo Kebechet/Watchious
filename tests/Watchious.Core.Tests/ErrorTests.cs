@@ -1,0 +1,203 @@
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Shouldly;
+using Watchious.Core.Tests.Pages;
+using Watchious.Hosting;
+using Watchious.Navigation;
+using Xunit;
+
+namespace Watchious.Core.Tests;
+
+public class ErrorTests
+{
+    private readonly RecordingErrorHandler _handler = new();
+    private readonly RecordingLoggerProvider _log = new();
+    private readonly FailingPageState _state = new();
+
+    [Theory]
+    [InlineData("Throw", "Click failed")]
+    [InlineData("Throw later", "Late click failed")]
+    public async Task Click_ThatThrows_ShowsThePagesErrorAndReportsItOnce(string button, string message)
+    {
+        // Arrange
+        var host = new RecordingHost();
+        await using var app = CreateApp();
+        await app.StartAsync(host);
+
+        // Act
+        await ClickAsync(app, host, button);
+
+        // Assert
+        TextsOf(host).ShouldBe(["Something went wrong", "Retry"]);
+        host.LastTree.Descendants().ShouldContain(node => node.Type == "ScrollView");
+        host.ReportedErrors.ShouldBeEmpty();
+        _handler.Exceptions.ShouldHaveSingleItem().Message.ShouldBe(message);
+        _log.Entries.Where(entry => entry.Level == LogLevel.Error).ShouldHaveSingleItem().Exception!.Message.ShouldBe(message);
+    }
+
+    [Fact]
+    public async Task ErrorView_InADebugBuild_ShowsTheException()
+    {
+        // Arrange
+        var host = new RecordingHost();
+        await using var app = CreateApp(isDebug: true);
+        await app.StartAsync(host);
+
+        // Act
+        await ClickAsync(app, host, "Throw");
+
+        // Assert
+        var texts = TextsOf(host);
+        texts[..3].ShouldBe(["Something went wrong", "Click failed", "Retry"]);
+        texts[3].ShouldStartWith("System.InvalidOperationException: Click failed");
+    }
+
+    [Fact]
+    public async Task Retry_ShowsThePageAgainFromTheStart()
+    {
+        // Arrange
+        var host = new RecordingHost();
+        await using var app = CreateApp();
+        await app.StartAsync(host);
+        await ClickAsync(app, host, "Count");
+        await ClickAsync(app, host, "Throw");
+
+        // Act
+        await ClickAsync(app, host, "Retry");
+
+        // Assert
+        TextsOf(host).ShouldContain("Clicks: 0");
+        host.Errors.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task Back_FromAFailedPage_ShowsThePreviousPageWithItsState()
+    {
+        // Arrange
+        var host = new RecordingHost();
+        await using var app = CreateApp();
+        await app.StartAsync(host);
+        await ClickAsync(app, host, "Count");
+        _state.FailsToRender = true;
+        var navigation = app.Services.GetRequiredService<INavigation>();
+        await navigation.GoToAsync("/failing");
+        host.Errors.ShouldHaveSingleItem();
+        _state.FailsToRender = false;
+
+        // Act
+        await ClickAsync(app, host, "Back");
+        await ClickAsync(app, host, "Count");
+
+        // Assert
+        navigation.CanGoBack.ShouldBeFalse();
+        TextsOf(host).ShouldContain("Clicks: 2");
+        host.Errors.ShouldBeEmpty();
+        _handler.Exceptions.ShouldHaveSingleItem().Message.ShouldBe("Render failed");
+    }
+
+    [Fact]
+    public async Task ErrorBoundary_OfAPage_KeepsTheRestOfThePage()
+    {
+        // Arrange
+        var host = new RecordingHost();
+        await using var app = CreateApp();
+        await app.StartAsync(host);
+        await ClickAsync(app, host, "Count");
+
+        // Act
+        await ClickAsync(app, host, "Throw inside");
+
+        // Assert
+        TextsOf(host).ShouldBe(["Clicks: 1", "Count", "Throw", "Throw later", "Caught: Inner click failed"]);
+        _handler.Exceptions.ShouldHaveSingleItem().Message.ShouldBe("Inner click failed");
+    }
+
+    [Fact]
+    public async Task ReportError_GoesToTheLogTheHandlersAndTheHost()
+    {
+        // Arrange
+        var host = new RecordingHost();
+        await using var app = CreateApp();
+        await app.StartAsync(host);
+        var exception = new InvalidOperationException("Start-up failed");
+
+        // Act
+        app.ReportError(exception);
+
+        // Assert
+        host.ReportedErrors.ShouldBe([exception]);
+        _handler.Exceptions.ShouldBe([exception]);
+        _log.Entries.ShouldHaveSingleItem().Exception.ShouldBe(exception);
+    }
+
+    [Fact]
+    public async Task ErrorHandler_ThatThrows_DoesNotStopTheOthers()
+    {
+        // Arrange
+        var host = new RecordingHost();
+        var builder = CreateBuilder(isDebug: false);
+        builder.Services.AddSingleton<IWatchiousErrorHandler, ThrowingErrorHandler>();
+        builder.Services.AddSingleton<IWatchiousErrorHandler>(_handler);
+        await using var app = builder.Build();
+        await app.StartAsync(host);
+
+        // Act
+        await ClickAsync(app, host, "Throw");
+
+        // Assert
+        _handler.Exceptions.ShouldHaveSingleItem().Message.ShouldBe("Click failed");
+        _log.Entries.Select(entry => entry.Exception?.Message).ShouldBe(["Click failed", "The handler failed"]);
+    }
+
+    [Fact]
+    public async Task ErrorHandler_ThatCannotBeCreated_DoesNotHideTheException()
+    {
+        // Arrange
+        var host = new RecordingHost();
+        var builder = CreateBuilder(isDebug: false);
+        builder.Services.AddSingleton<IWatchiousErrorHandler>(_ => throw new InvalidOperationException("No handler"));
+        await using var app = builder.Build();
+        await app.StartAsync(host);
+
+        // Act
+        await ClickAsync(app, host, "Throw");
+
+        // Assert
+        TextsOf(host).ShouldContain("Something went wrong");
+        _log.Entries.Select(entry => entry.Exception?.Message).ShouldBe(["Click failed", "No handler"]);
+    }
+
+    private WatchiousApp CreateApp(bool isDebug = false)
+    {
+        var builder = CreateBuilder(isDebug);
+        builder.Services.AddSingleton<IWatchiousErrorHandler>(_handler);
+        return builder.Build();
+    }
+
+    private WatchiousAppBuilder CreateBuilder(bool isDebug)
+    {
+        var builder = WatchiousApp.CreateBuilder().AddRoute<FailingPage>("/failing").UseWatchiousApp<FailingPage>();
+        builder.Services.AddSingleton(_state);
+        builder.Services.AddSingleton(new PlatformBuild(isDebug));
+        builder.Logging.AddProvider(_log);
+        return builder;
+    }
+
+    private static Task ClickAsync(WatchiousApp app, RecordingHost host, string text)
+    {
+        return app.DispatchEventAsync(host.Button(text).Events["click"], "click", null);
+    }
+
+    private static List<string?> TextsOf(RecordingHost host)
+    {
+        return [.. host.LastTree.Descendants().Where(node => node.Type is "Label" or "Button").Select(node => node.Content)];
+    }
+
+    private sealed class ThrowingErrorHandler : IWatchiousErrorHandler
+    {
+        public void OnUnhandledException(Exception exception)
+        {
+            throw new InvalidOperationException("The handler failed");
+        }
+    }
+}

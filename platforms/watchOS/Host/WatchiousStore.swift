@@ -2,13 +2,18 @@ import Foundation
 import Observation
 import os
 
+// Something no error boundary in the app caught. The details are the exception, which only a debug build gives.
+struct HostError {
+    let details: String?
+}
+
 @MainActor
 @Observable
 final class WatchiousStore {
     static let shared = WatchiousStore()
 
     let tree = UiTree()
-    private(set) var lastError: String?
+    private(set) var lastError: HostError?
     // DebugAutomation's stand-in for the back button, which the simulator CLI can't tap.
     private(set) var automatedBackCount = 0
 
@@ -32,9 +37,23 @@ final class WatchiousStore {
         automatedBackCount += 1
     }
 
-    func report(_ error: String) {
+    // .NET's error, which it has logged itself.
+    func show(_ error: HostError) {
         lastError = error
+    }
+
+    func dismissError() {
+        lastError = nil
+    }
+
+    // The host's own error.
+    func report(_ error: String) {
         hostLog.error("\(error, privacy: .public)")
+        #if DEBUG
+        lastError = HostError(details: error)
+        #else
+        lastError = HostError(details: nil)
+        #endif
     }
 
     func dispatch(_ eventHandlerId: UInt64, _ eventName: String, value: String? = nil) {
@@ -72,11 +91,8 @@ let watchiousPatchesCallback: watchious_patches_callback = { bytes, length in
 }
 
 let watchiousErrorCallback: watchious_text_callback = { utf8, length in
-    guard let data = copyText(utf8, length) else {
-        return
-    }
-    let message = String(decoding: data, as: UTF8.self)
+    let error = HostError(details: copyText(utf8, length).map { String(decoding: $0, as: UTF8.self) })
     DispatchQueue.main.async {
-        WatchiousStore.shared.report(message)
+        WatchiousStore.shared.show(error)
     }
 }

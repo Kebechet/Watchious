@@ -1,0 +1,31 @@
+@inject FailingPageState State
+
+@if (State.FailsToRender)
+{
+    throw new InvalidOperationException("Render failed");
+}
+
+<VStack>
+    <Label>Clicks: @_clicks</Label>
+    <Button Text="Count" OnClick="() => _clicks++" />
+    <Button Text="Throw" OnClick="@(() => throw new InvalidOperationException("Click failed"))" />
+    <Button Text="Throw later" OnClick="ThrowLaterAsync" />
+    <ErrorBoundary>
+        <ChildContent>
+            <FailingButton />
+        </ChildContent>
+        <ErrorContent Context="exception">
+            <Label>Caught: @exception.Message</Label>
+        </ErrorContent>
+    </ErrorBoundary>
+</VStack>
+
+@code {
+    private int _clicks;
+
+    private static async Task ThrowLaterAsync()
+    {
+        await Task.Yield();
+        throw new InvalidOperationException("Late click failed");
+    }
+}

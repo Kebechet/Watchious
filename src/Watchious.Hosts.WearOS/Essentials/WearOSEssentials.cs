@@ -1,5 +1,4 @@
 using Android.App;
-using Android.Content.PM;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Watchious.Essentials;
@@ -17,10 +16,10 @@ internal static class WearOSEssentials
     public static void AddTo(IServiceCollection services, Activity activity, WearOSPermissions permissions)
     {
         var context = Application.Context;
-        var isDebuggable = ((context.ApplicationInfo?.Flags ?? 0) & ApplicationInfoFlags.Debuggable) != 0;
+        services.AddSingleton(new PlatformBuild(ComposeWatchiousHost.IsDebuggable));
         services.AddLogging(logging => logging
             .AddProvider(new LogcatLoggerProvider())
-            .UseBuildDefaults(isDebugBuild: isDebuggable));
+            .UseBuildDefaults(ComposeWatchiousHost.IsDebuggable));
 
         services.AddSingleton<IHaptics>(new WearOSHaptics(context));
         services.AddSingleton<IDeviceInfo>(new WearOSDeviceInfo(context));
