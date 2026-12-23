@@ -17,21 +17,29 @@ internal interface IDataLayerChannel
 
     Task PutDataItemAsync(string path, IReadOnlyDictionary<string, string> values);
 
-    // From every node, as the phone never deletes what it put.
-    Task DeleteDataItemAsync(string uri);
+    // From every node, as the phone never deletes what it put. With a timestamp, only if the item still has that one: another
+    // file with the same name replaces the item.
+    Task DeleteDataItemAsync(string uri, string? timestamp = null);
+
+    // The file is an asset of the data item, in "file".
+    Task PutFileAsync(string path, IReadOnlyDictionary<string, string> values, string filePath);
+
+    Task SaveFileAsync(string uri, string filePath);
 }
 
 // Plugin.Maui.WearableMessaging's Data Layer format: messages on "/message" as a UTF-8 JSON object of strings; a
 // message that waits for an answer carries "_requestId", and the answer is another "/message" carrying
 // "_replyToId" with the same value; the application context is the data item "/application_context" with the JSON
 // in "context" and the time in "timestamp"; each user info is a data item of its own, "/userinfo/<time>_<id>", with the
-// JSON in "userinfo".
+// JSON in "userinfo"; each file is one too, "/file/<name>", with the file in "file", its name in "filename" and the JSON of its
+// metadata in "metadata".
 // owner, if any, is disposed with it: on Wear OS the channel, whose listeners must be removed.
 internal sealed class DataLayerPhoneMessaging : IPhoneMessaging, IDisposable
 {
     public const string MessagePath = "/message";
     public const string ApplicationContextPath = "/application_context";
     public const string UserInfoPathPrefix = "/userinfo/";
+    public const string FilePathPrefix = "/file/";
     public const string RequestIdKey = "_requestId";
     public const string ReplyToIdKey = "_replyToId";
 
@@ -73,6 +81,12 @@ internal sealed class DataLayerPhoneMessaging : IPhoneMessaging, IDisposable
     {
         add => _inbox.UserInfoReceived += value;
         remove => _inbox.UserInfoReceived -= value;
+    }
+
+    public event EventHandler<PhoneFileReceivedEventArgs>? FileReceived
+    {
+        add => _inbox.FileReceived += value;
+        remove => _inbox.FileReceived -= value;
     }
 
     public event EventHandler<PhoneReachabilityChangedEventArgs>? ReachabilityChanged;
@@ -151,6 +165,33 @@ internal sealed class DataLayerPhoneMessaging : IPhoneMessaging, IDisposable
         return _channel.PutDataItemAsync($"{UserInfoPathPrefix}{timestamp}_{id}", values);
     }
 
+    // The plugin's path is the name of the file, which it doesn't read: with that, a second file with the same name would replace
+    // one that the phone hasn't got yet.
+    public async Task<IPhoneFileTransfer> TransferFileAsync(string filePath, IReadOnlyDictionary<string, string>? metadata)
+    {
+        if (!File.Exists(filePath))
+        {
+            throw new FileNotFoundException("There is no such file to transfer.", filePath);
+        }
+
+        var timestamp = Timestamp();
+        var path = $"{FilePathPrefix}{timestamp}_{Guid.NewGuid():N}";
+        var values = new Dictionary<string, string>
+        {
+            ["filename"] = Path.GetFileName(filePath),
+            ["timestamp"] = timestamp,
+        };
+        if (metadata is not null)
+        {
+            values["metadata"] = Encoding.UTF8.GetString(MessageJson.Encode(metadata));
+        }
+
+        var transfer = new PhoneFileTransfer(filePath, _events, () => _ = _events.RunAsync(() => _channel.DeleteDataItemAsync($"wear:{path}"), nameof(IPhoneFileTransfer)));
+        await _channel.PutFileAsync(path, values, filePath);
+        transfer.Complete();
+        return transfer;
+    }
+
     // From the channel, as OnDataItemAsync: a message the phone sent. Both get everything twice while the app runs, from the
     // app's own listeners and from the service that starts a closed app, and complete when the app has handled it, whichever
     // came first. id is the same for both.
@@ -164,6 +205,12 @@ internal sealed class DataLayerPhoneMessaging : IPhoneMessaging, IDisposable
         if (path == ApplicationContextPath)
         {
             return HandleOnceAsync($"{uri} {values.GetValueOrDefault("timestamp")}", () => HandleApplicationContext(values));
+        }
+
+        if (path.StartsWith(FilePathPrefix, StringComparison.Ordinal))
+        {
+            var id = $"{uri} {values.GetValueOrDefault("timestamp")}";
+            return HandleOnceAsync(id, () => HandleFileAsync(id, uri, values));
         }
 
         return path.StartsWith(UserInfoPathPrefix, StringComparison.Ordinal)
@@ -248,13 +295,38 @@ internal sealed class DataLayerPhoneMessaging : IPhoneMessaging, IDisposable
         }
 
         var isStored = _inbox.AddUserInfo(uri, userInfo);
-        var delivery = _inbox.DeliverUserInfosAsync();
+        var delivery = _inbox.DeliverItemsAsync();
         if (isStored)
         {
             await _events.RunAsync(() => _channel.DeleteDataItemAsync(uri), nameof(IPhoneMessaging));
         }
 
         await delivery;
+    }
+
+    // One that can't be saved now stays in the Data Layer until the next start of the app.
+    private Task HandleFileAsync(string id, string uri, IReadOnlyDictionary<string, string> values)
+    {
+        return _events.RunAsync(
+            async () =>
+            {
+                var isStored = _inbox.Contains(id);
+                if (!isStored)
+                {
+                    var path = _inbox.CreateFilePath(values.GetValueOrDefault("filename", ""));
+                    await _channel.SaveFileAsync(uri, path);
+                    isStored = _inbox.AddFile(id, path, Decode(values, "metadata") ?? []);
+                }
+
+                var delivery = _inbox.DeliverItemsAsync();
+                if (isStored)
+                {
+                    await _channel.DeleteDataItemAsync(uri, values.GetValueOrDefault("timestamp"));
+                }
+
+                await delivery;
+            },
+            nameof(IPhoneMessaging));
     }
 
     private static Dictionary<string, string>? Decode(IReadOnlyDictionary<string, string> values, string key)

@@ -17,12 +17,14 @@ internal sealed partial class WatchConnectivityPhoneMessaging : IPhoneMessaging,
     private static WatchConnectivityPhoneMessaging? _current;
 
     private readonly ConcurrentDictionary<long, TaskCompletionSource<IReadOnlyDictionary<string, string>>> _pendingReplies = new();
+    private readonly ConcurrentDictionary<long, PhoneFileTransfer> _fileTransfers = new();
     private readonly TaskCompletionSource _activation = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly PhoneInbox _inbox;
     private readonly PhoneOutbox _outbox;
     private readonly WatchEvents _events;
     private readonly ILogger _logger;
     private long _lastRequestId;
+    private long _lastFileTransferId;
     private IReadOnlyDictionary<string, string> _receivedApplicationContext = new Dictionary<string, string>();
 
     public unsafe WatchConnectivityPhoneMessaging(PhoneInbox inbox, WatchEvents events, ILogger<WatchConnectivityPhoneMessaging> logger)
@@ -32,9 +34,10 @@ internal sealed partial class WatchConnectivityPhoneMessaging : IPhoneMessaging,
         _events = events;
         _logger = logger;
         _current = this;
+        SetFileCallbacks(&OnFile, &OnFileProgress, &OnFileFinished);
         Start(&OnActivated, &OnMessage, &OnReply, &OnApplicationContext, &OnUserInfo, &OnReachability);
-        // Those that the app was closed on.
-        _ = _inbox.DeliverUserInfosAsync();
+        // What the app was closed on.
+        _ = _inbox.DeliverItemsAsync();
     }
 
     public event EventHandler<PhoneMessageReceivedEventArgs>? MessageReceived
@@ -49,6 +52,12 @@ internal sealed partial class WatchConnectivityPhoneMessaging : IPhoneMessaging,
     {
         add => _inbox.UserInfoReceived += value;
         remove => _inbox.UserInfoReceived -= value;
+    }
+
+    public event EventHandler<PhoneFileReceivedEventArgs>? FileReceived
+    {
+        add => _inbox.FileReceived += value;
+        remove => _inbox.FileReceived -= value;
     }
 
     public event EventHandler<PhoneReachabilityChangedEventArgs>? ReachabilityChanged;
@@ -122,21 +131,40 @@ internal sealed partial class WatchConnectivityPhoneMessaging : IPhoneMessaging,
         TransferUserInfo(Encoding.UTF8.GetString(MessageJson.Encode(userInfo)));
     }
 
+    public async Task<IPhoneFileTransfer> TransferFileAsync(string filePath, IReadOnlyDictionary<string, string>? metadata)
+    {
+        if (!File.Exists(filePath))
+        {
+            throw new FileNotFoundException("There is no such file to transfer.", filePath);
+        }
+
+        await _activation.Task;
+        var id = Interlocked.Increment(ref _lastFileTransferId);
+        var transfer = new PhoneFileTransfer(filePath, _events, () =>
+        {
+            _fileTransfers.TryRemove(id, out _);
+            CancelFile(id);
+        });
+        _fileTransfers[id] = transfer;
+        TransferFile(id, filePath, metadata is null ? null : Encoding.UTF8.GetString(MessageJson.Encode(metadata)));
+        return transfer;
+    }
+
     public void Dispose()
     {
         Interlocked.CompareExchange(ref _current, null, this);
     }
 
-    // watchOS may suspend the app once the host knows that the user info is handled, so that comes last, whatever happens.
-    private async Task DeliverUserInfoAsync(long token)
+    // watchOS may suspend the app once the host knows that what came is handled, so that comes last, whatever happens.
+    private async Task DeliverItemsAsync(long token)
     {
         try
         {
-            await _inbox.DeliverUserInfosAsync();
+            await _inbox.DeliverItemsAsync();
         }
         finally
         {
-            UserInfoHandled(token);
+            Handled(token);
         }
     }
 
@@ -167,12 +195,61 @@ internal sealed partial class WatchConnectivityPhoneMessaging : IPhoneMessaging,
                 current._inbox.AddUserInfo(Guid.NewGuid().ToString("N"), userInfo);
             }
 
-            _ = current.DeliverUserInfoAsync(token);
+            _ = current.DeliverItemsAsync(token);
         }
         catch (Exception exception)
         {
             _current?._logger.LogError(exception, "A WatchConnectivity callback threw.");
-            UserInfoHandled(token);
+            Handled(token);
+        }
+    }
+
+    // watchOS deletes the file once this returns.
+    [UnmanagedCallersOnly]
+    private static unsafe void OnFile(long token, byte* path, byte* metadataJson)
+    {
+        try
+        {
+            var current = _current!;
+            var receivedPath = Marshal.PtrToStringUTF8((nint)path)!;
+            var ownPath = current._inbox.CreateFilePath(Path.GetFileName(receivedPath));
+            File.Move(receivedPath, ownPath);
+            var metadata = MessageJson.Decode(new ReadOnlySpan<byte>(metadataJson, NativeLength(metadataJson))) ?? [];
+            current._inbox.AddFile(Guid.NewGuid().ToString("N"), ownPath, metadata);
+            _ = current.DeliverItemsAsync(token);
+        }
+        catch (Exception exception)
+        {
+            _current?._logger.LogError(exception, "A file from the phone got lost.");
+            Handled(token);
+        }
+    }
+
+    [UnmanagedCallersOnly]
+    private static void OnFileProgress(long id, double progress)
+    {
+        if (_current is not null && _current._fileTransfers.TryGetValue(id, out var transfer))
+        {
+            transfer.Report(progress);
+        }
+    }
+
+    // error is null when the phone has the file.
+    [UnmanagedCallersOnly]
+    private static unsafe void OnFileFinished(long id, byte* error)
+    {
+        if (_current is null || !_current._fileTransfers.TryRemove(id, out var transfer))
+        {
+            return;
+        }
+
+        if (error is null)
+        {
+            transfer.Complete();
+        }
+        else
+        {
+            transfer.Fail(Marshal.PtrToStringUTF8((nint)error)!);
         }
     }
 
@@ -293,6 +370,19 @@ internal sealed partial class WatchConnectivityPhoneMessaging : IPhoneMessaging,
     [LibraryImport("__Internal", EntryPoint = "watchious_messaging_transfer_user_info", StringMarshalling = StringMarshalling.Utf8)]
     private static partial void TransferUserInfo(string json);
 
-    [LibraryImport("__Internal", EntryPoint = "watchious_messaging_user_info_handled")]
-    private static partial void UserInfoHandled(long token);
+    // The token of a user info or a file.
+    [LibraryImport("__Internal", EntryPoint = "watchious_messaging_handled")]
+    private static partial void Handled(long token);
+
+    [LibraryImport("__Internal", EntryPoint = "watchious_messaging_set_file_callbacks")]
+    private static unsafe partial void SetFileCallbacks(
+        delegate* unmanaged<long, byte*, byte*, void> onFile,
+        delegate* unmanaged<long, double, void> onProgress,
+        delegate* unmanaged<long, byte*, void> onFinished);
+
+    [LibraryImport("__Internal", EntryPoint = "watchious_messaging_transfer_file", StringMarshalling = StringMarshalling.Utf8)]
+    private static partial void TransferFile(long id, string path, string? metadataJson);
+
+    [LibraryImport("__Internal", EntryPoint = "watchious_messaging_cancel_file")]
+    private static partial void CancelFile(long id);
 }

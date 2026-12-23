@@ -6,14 +6,19 @@ namespace Watchious.Messaging;
 
 // What came from the phone, on its way to the app: first to the IPhoneMessageHandlers and then to the events of
 // IPhoneMessaging, so that a page reads what a handler has just written. One after the other, in the order it came.
-internal sealed class PhoneInbox(IServiceProvider services, WatchEvents events, string userInfosPath)
+internal sealed class PhoneInbox(IServiceProvider services, WatchEvents events, string folder)
 {
+    public const string ListFileName = "inbox.json";
+
+    private const char FileNameSeparator = '-';
+
     private readonly Lock _lock = new();
-    private readonly JsonListFile<ReceivedUserInfo> _file = new(userInfosPath, PhoneInboxJsonContext.Default.ListReceivedUserInfo);
-    private readonly HashSet<string> _failedUserInfos = [];
-    private List<ReceivedUserInfo>? _userInfos;
+    private readonly JsonListFile<PhoneInboxItem> _list = new(Path.Combine(folder, ListFileName), PhoneInboxJsonContext.Default.ListPhoneInboxItem);
+    private readonly HashSet<string> _failedItems = [];
+    private List<PhoneInboxItem>? _items;
     private Task _lastDelivery = Task.CompletedTask;
     private EventHandler<PhoneUserInfoReceivedEventArgs>? _userInfoReceived;
+    private EventHandler<PhoneFileReceivedEventArgs>? _fileReceived;
 
     // How long a handler gets before its token is cancelled: the watch gives a closed app only a short time.
     public TimeSpan HandlerTime { get; set; } = TimeSpan.FromSeconds(8);
@@ -29,7 +34,7 @@ internal sealed class PhoneInbox(IServiceProvider services, WatchEvents events, 
                 _userInfoReceived += value;
             }
 
-            _ = DeliverUserInfosAsync();
+            _ = DeliverItemsAsync();
         }
 
         remove
@@ -41,75 +46,154 @@ internal sealed class PhoneInbox(IServiceProvider services, WatchEvents events, 
         }
     }
 
-    // Completes when the app has handled it, as the other two.
+    public event EventHandler<PhoneFileReceivedEventArgs>? FileReceived
+    {
+        add
+        {
+            lock (_lock)
+            {
+                _fileReceived += value;
+            }
+
+            _ = DeliverItemsAsync();
+        }
+
+        remove
+        {
+            lock (_lock)
+            {
+                _fileReceived -= value;
+            }
+        }
+    }
+
+    // Completes when the app has handled it, as DeliverItemsAsync.
     public Task DeliverMessageAsync(PhoneMessageReceivedEventArgs message)
     {
         return EnqueueAsync(async () =>
         {
-            await CallHandlersAsync((handler, cancellationToken) => handler.OnMessageReceivedAsync(message, cancellationToken), nameof(IPhoneMessageHandler.OnMessageReceivedAsync));
+            await events.RunHandlersAsync<IPhoneMessageHandler>(
+                services,
+                HandlerTime,
+                $"{nameof(IPhoneMessageHandler)}.{nameof(IPhoneMessageHandler.OnMessageReceivedAsync)}",
+                (handler, cancellationToken) => handler.OnMessageReceivedAsync(message, cancellationToken));
             events.Raise(MessageReceived, this, message);
         });
     }
 
-    // Keeps the user info in a file until the app has handled it, since the platform gives it only once. Returns false when it
-    // couldn't be written; it is delivered all the same.
+    // Keeps the user info until the app has handled it, since the platform gives it only once. Returns false when it couldn't be
+    // written; it is delivered all the same.
     public bool AddUserInfo(string id, IReadOnlyDictionary<string, string> values)
     {
+        return Add(new PhoneInboxItem(id, new Dictionary<string, string>(values), null));
+    }
+
+    // Where to put a file before AddFile. What is in front of the name keeps two files with the same one apart.
+    public string CreateFilePath(string fileName)
+    {
+        Directory.CreateDirectory(folder);
+        var name = Path.GetFileName(fileName);
+        return Path.Combine(folder, $"{Guid.NewGuid():N}{FileNameSeparator}{(name.Length == 0 ? "file" : name)}");
+    }
+
+    public bool AddFile(string id, string path, IReadOnlyDictionary<string, string> metadata)
+    {
+        // Only the name: iOS moves the app's folder with each update of the app.
+        return Add(new PhoneInboxItem(id, new Dictionary<string, string>(metadata), Path.GetFileName(path)));
+    }
+
+    public bool Contains(string id)
+    {
         lock (_lock)
         {
-            var userInfos = LoadUserInfos();
-            if (!userInfos.Any(userInfo => userInfo.Id == id))
-            {
-                userInfos.Add(new ReceivedUserInfo(id, new Dictionary<string, string>(values)));
-            }
-
-            return SaveUserInfos();
+            return LoadItems().Any(item => item.Id == id);
         }
     }
 
-    // Those that nobody has handled yet, also from an earlier run of the app.
-    public Task DeliverUserInfosAsync()
+    // The user infos and files that nobody has handled yet, also from an earlier run of the app.
+    public Task DeliverItemsAsync()
     {
-        return EnqueueAsync(DeliverWaitingUserInfosAsync);
+        return EnqueueAsync(DeliverWaitingItemsAsync);
     }
 
-    private async Task DeliverWaitingUserInfosAsync()
+    private async Task DeliverWaitingItemsAsync()
     {
-        ReceivedUserInfo[] waiting;
+        PhoneInboxItem[] waiting;
         lock (_lock)
         {
-            waiting = [.. LoadUserInfos().Where(userInfo => !_failedUserInfos.Contains(userInfo.Id))];
+            waiting = [.. LoadItems().Where(item => !_failedItems.Contains(item.Id))];
         }
 
-        var hasHandlers = services.GetRequiredService<IServiceProviderIsService>().IsService(typeof(IPhoneMessageHandler));
-        foreach (var userInfo in waiting)
+        foreach (var item in waiting)
         {
-            if (_userInfoReceived is null && !hasHandlers)
+            if (item.FileName is null)
             {
-                return;
+                await DeliverAsync<IPhoneMessageHandler, PhoneUserInfoReceivedEventArgs>(
+                    item,
+                    _userInfoReceived,
+                    new PhoneUserInfoReceivedEventArgs(item.Values),
+                    (handler, cancellationToken) => handler.OnUserInfoReceivedAsync(item.Values, cancellationToken),
+                    nameof(IPhoneMessageHandler.OnUserInfoReceivedAsync),
+                    nameof(UserInfoReceived));
             }
-
-            var isHandled = await CallHandlersAsync(
-                (handler, cancellationToken) => handler.OnUserInfoReceivedAsync(userInfo.Values, cancellationToken),
-                nameof(IPhoneMessageHandler.OnUserInfoReceivedAsync));
-            if (!isHandled)
+            else
             {
-                _failedUserInfos.Add(userInfo.Id);
-                continue;
-            }
-
-            events.Raise(_userInfoReceived, this, new PhoneUserInfoReceivedEventArgs(userInfo.Values), nameof(UserInfoReceived));
-            lock (_lock)
-            {
-                LoadUserInfos().RemoveAll(other => other.Id == userInfo.Id);
-                SaveUserInfos();
+                var name = item.FileName[(item.FileName.IndexOf(FileNameSeparator) + 1)..];
+                var file = new PhoneFile(Path.Combine(folder, item.FileName), name, item.Values);
+                await DeliverAsync<IPhoneFileHandler, PhoneFileReceivedEventArgs>(
+                    item,
+                    _fileReceived,
+                    new PhoneFileReceivedEventArgs(file),
+                    (handler, cancellationToken) => handler.OnFileReceivedAsync(file, cancellationToken),
+                    nameof(IPhoneFileHandler.OnFileReceivedAsync),
+                    nameof(FileReceived));
             }
         }
     }
 
-    private Task<bool> CallHandlersAsync(Func<IPhoneMessageHandler, CancellationToken, Task> call, string name)
+    // Without a handler and a subscriber it goes on waiting.
+    private async Task DeliverAsync<THandler, TEventArgs>(
+        PhoneInboxItem item,
+        EventHandler<TEventArgs>? subscribers,
+        TEventArgs args,
+        Func<THandler, CancellationToken, Task> call,
+        string handlerName,
+        string eventName)
+        where THandler : class
     {
-        return events.RunHandlersAsync(services, HandlerTime, $"{nameof(IPhoneMessageHandler)}.{name}", call);
+        var hasHandlers = services.GetRequiredService<IServiceProviderIsService>().IsService(typeof(THandler));
+        if (subscribers is null && !hasHandlers)
+        {
+            return;
+        }
+
+        var isHandled = await events.RunHandlersAsync(services, HandlerTime, $"{typeof(THandler).Name}.{handlerName}", call);
+        if (!isHandled)
+        {
+            _failedItems.Add(item.Id);
+            return;
+        }
+
+        events.Raise(subscribers, this, args, eventName);
+        lock (_lock)
+        {
+            LoadItems().RemoveAll(other => other.Id == item.Id);
+            SaveItems();
+        }
+    }
+
+    private bool Add(PhoneInboxItem item)
+    {
+        lock (_lock)
+        {
+            var items = LoadItems();
+            if (!items.Any(other => other.Id == item.Id))
+            {
+                items.Add(item);
+            }
+
+            return SaveItems();
+        }
     }
 
     private Task EnqueueAsync(Func<Task> deliver)
@@ -125,16 +209,16 @@ internal sealed class PhoneInbox(IServiceProvider services, WatchEvents events, 
         }
     }
 
-    private List<ReceivedUserInfo> LoadUserInfos()
+    private List<PhoneInboxItem> LoadItems()
     {
-        return _userInfos ??= _file.Load();
+        return _items ??= _list.Load();
     }
 
-    private bool SaveUserInfos()
+    private bool SaveItems()
     {
         try
         {
-            _file.Save(_userInfos!);
+            _list.Save(_items!);
             return true;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
@@ -145,7 +229,8 @@ internal sealed class PhoneInbox(IServiceProvider services, WatchEvents events, 
     }
 }
 
-internal sealed record ReceivedUserInfo(string Id, Dictionary<string, string> Values);
+// A user info, or a file with its metadata.
+internal sealed record PhoneInboxItem(string Id, Dictionary<string, string> Values, string? FileName);
 
-[JsonSerializable(typeof(List<ReceivedUserInfo>))]
+[JsonSerializable(typeof(List<PhoneInboxItem>))]
 internal sealed partial class PhoneInboxJsonContext : JsonSerializerContext;

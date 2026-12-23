@@ -716,15 +716,15 @@ builder.Services.AddPushNotifications(); // Kebechet.Watchious.Push: inject IPus
 
 - **`Kebechet.Watchious.Messaging`** talks to a MAUI phone app that uses
   [Plugin.Maui.WearableMessaging](https://github.com/Clinical-Support-Systems/Plugin.Maui.WearableMessaging)
-  unchanged: messages, messages with an answer, the application context, and user infos, which arrive even when the
-  other side is closed or out of range (see "Phone messages" below). An Android phone app answers with a
+  unchanged: messages, messages with an answer, the application context, and user infos and files, which arrive even when
+  the other side is closed or out of range (see "Phone messages" below). An Android phone app answers with a
   message whose `_replyToId` is the message's `_requestId`, since the plugin has no `ReplyHandler` on Android. On
   Wear OS the package uses the Wearable Data Layer (Play Services) in the plugin's format, and advertises the
   `wearable_app` capability the plugin looks for;
   the phone and watch apps must share the applicationId and signing key. On watchOS it uses WatchConnectivity; the
   watch app must be the iPhone app's companion, installed from inside it (see "Companion apps").
   `samples/Watchious.Samples.Phone` is a MAUI phone app with the plugin for testing it; with
-  `--watchious-phone=check,hello,ask,context,info` it presses its own buttons and logs to the console, on iOS from the
+  `--watchious-phone=check,hello,ask,context,info,workout,file` it presses its own buttons and logs to the console, on iOS from the
   arguments of `xcrun devicectl device process launch` (which .NET for iOS leaves out of
   `Environment.GetCommandLineArgs()`, so the sample reads them from `NSProcessInfo`).
   Messages, answers and the application context go both ways between a Galaxy Watch7 and a Pixel 6, and between an
@@ -754,7 +754,7 @@ Firebase's library), and a Swift file that the SDK compiles into the watchOS hos
 
 ### Phone messages
 
-`IPhoneMessaging` has four ways to send, for different needs. `IPhoneMessageHandler` gets what the phone sends, also when the
+`IPhoneMessaging` has five ways to send, for different needs. `IPhoneMessageHandler` gets what the phone sends, also when the
 watch app is closed; its events are for a page that is open:
 
 ```csharp
@@ -776,9 +776,42 @@ public sealed class PlanUpdates(IPlans plans) : IPhoneMessageHandler
 | `SendMessageWhenReachableAsync` | Once the phone is reachable, while the watch app still runs | As above |
 | `UpdateApplicationContextAsync` | Later, and only the newest one | Waits for the app's next start |
 | `TransferUserInfoAsync` | Every one, in order, also later | Phone → watch starts the watch app for it |
+| `TransferFileAsync` | Every file, also later | As a user info |
 
 - **A user info that a handler couldn't handle comes again:** `OnUserInfoReceivedAsync` that throws gets the same one at the next
   start of the app. In an app without a handler, a user info waits for the first subscriber of `UserInfoReceived`.
+- **Files** go to an `IPhoneFileHandler` (`AddPhoneFileHandler<T>()`) and the `FileReceived` event, by the same rules. The file
+  is in the app's own folder then, and stays there until the app moves or deletes it:
+
+  ```csharp
+  public async Task OnFileReceivedAsync(PhoneFile file, CancellationToken cancellationToken)
+  {
+      File.Move(file.Path, Path.Combine(plansFolder, file.Name), overwrite: true);
+  }
+  ```
+
+  ```csharp
+  var transfer = await PhoneMessaging.TransferFileAsync(recordingPath, new Dictionary<string, string> { ["exercise"] = "Squat" });
+  await transfer.Completion;
+  ```
+
+  On watchOS `Completion` means that the phone has the file, and `Progress` tells how far it is. Wear OS reports neither:
+  there it means that the Data Layer has the file and takes it to the phone. `Cancel()` works on both.
+- ⚠️ **On Android, the plugin (0.6.5) doesn't store a file from the watch:** its `FileTransferCompleted` names a file that isn't
+  there. The phone app reads it from the Data Layer, as
+  [WatchFiles.cs](https://github.com/Kebechet/Watchious/blob/main/samples/Watchious.Samples.Phone/Platforms/Android/WatchFiles.cs)
+  of the phone sample does.
+- ⚠️ **Apple's simulators don't transfer user infos and files**, and still report a file as sent. Test both on real devices.
+- **An object instead of a dictionary** goes as JSON in the value `payload`, with a type info from the app's own
+  `JsonSerializerContext`, which NativeAOT needs. All calls that take a dictionary have such an overload:
+
+  ```csharp
+  await PhoneMessaging.SendMessageAsync(workout, AppJsonContext.Default.WorkoutDto);          // on the watch
+  var workout = JsonSerializer.Deserialize<WorkoutDto>(args.Data["payload"]);                 // on the phone, with the plugin
+
+  if (args.TryGetPayload(AppJsonContext.Default.PlanDto, out var plan)) { … }                 // on the watch, the other way
+  ```
+
 - ⚠️ **On Android, a closed phone app misses user infos:** the plugin (0.6.5) raises `UserInfoReceived` only for what arrives
   while the phone app runs. They stay in the Data Layer for at least 30 days, so a phone app can read the ones
   it missed itself (`DataClient.GetDataItemsAsync`, paths that start with `/userinfo/`).

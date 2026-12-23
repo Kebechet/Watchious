@@ -52,10 +52,24 @@ internal sealed class WearOSDataLayerChannel : Java.Lang.Object, IDataLayerChann
         return result.Task;
     }
 
-    public Task DeleteDataItemAsync(string uri)
+    public Task DeleteDataItemAsync(string uri, string? timestamp)
     {
         var result = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        _dataLayer.DeleteDataItem(uri, new CompletionCallback(result));
+        _dataLayer.DeleteDataItem(uri, timestamp, new CompletionCallback(result));
+        return result.Task;
+    }
+
+    public Task PutFileAsync(string path, IReadOnlyDictionary<string, string> values, string filePath)
+    {
+        var result = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _dataLayer.PutFile(path, new Dictionary<string, string>(values), filePath, new CompletionCallback(result));
+        return result.Task;
+    }
+
+    public Task SaveFileAsync(string uri, string filePath)
+    {
+        var result = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _dataLayer.SaveFile(uri, filePath, new CompletionCallback(result));
         return result.Task;
     }
 

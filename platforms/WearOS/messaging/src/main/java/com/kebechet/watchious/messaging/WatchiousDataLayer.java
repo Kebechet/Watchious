@@ -2,6 +2,7 @@ package com.kebechet.watchious.messaging;
 
 import android.content.Context;
 import android.net.Uri;
+import android.os.ParcelFileDescriptor;
 import android.os.SystemClock;
 import android.util.Log;
 
@@ -10,6 +11,7 @@ import androidx.annotation.Nullable;
 
 import com.google.android.gms.tasks.Task;
 import com.google.android.gms.tasks.Tasks;
+import com.google.android.gms.wearable.Asset;
 import com.google.android.gms.wearable.CapabilityClient;
 import com.google.android.gms.wearable.DataClient;
 import com.google.android.gms.wearable.DataEvent;
@@ -24,12 +26,17 @@ import com.google.android.gms.wearable.PutDataMapRequest;
 import com.google.android.gms.wearable.PutDataRequest;
 import com.google.android.gms.wearable.Wearable;
 
+import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 
 // The Wearable Data Layer for Watchious.Messaging, which .NET binds. Only platform and Java types appear in its
@@ -59,7 +66,9 @@ public final class WatchiousDataLayer {
     // Not the plugin's wearable_app, which the watch app has: a second watch of the same phone would count as a phone.
     private static final String PHONE_APP_CAPABILITY = "watchious_phone_app";
     private static final String USER_INFO_PATH = "/userinfo/";
-    private static final long USER_INFO_LIFETIME_MILLIS = TimeUnit.DAYS.toMillis(30);
+    private static final String FILE_PATH = "/file/";
+    private static final String FILE_KEY = "file";
+    private static final long SENT_LIFETIME_MILLIS = TimeUnit.DAYS.toMillis(30);
 
     private static final Object CURRENT_LOCK = new Object();
     @Nullable
@@ -120,7 +129,7 @@ public final class WatchiousDataLayer {
                     List<DataItem> all = new ArrayList<>();
                     items.forEach(all::add);
                     deliver(all, null);
-                    deleteOldUserInfos(all);
+                    deleteOldSentItems(all);
                 } finally {
                     items.release();
                 }
@@ -174,19 +183,90 @@ public final class WatchiousDataLayer {
     }
 
     public void putDataItem(@NonNull String path, @NonNull Map<String, String> values, @NonNull Callback callback) {
-        PutDataMapRequest request = PutDataMapRequest.create(path);
-        DataMap dataMap = request.getDataMap();
-        for (Map.Entry<String, String> value : values.entrySet()) {
-            dataMap.putString(value.getKey(), value.getValue());
+        put(request(path, values), callback);
+    }
+
+    public void putFile(@NonNull String path, @NonNull Map<String, String> values, @NonNull String filePath, @NonNull Callback callback) {
+        ParcelFileDescriptor file;
+        try {
+            file = ParcelFileDescriptor.open(new File(filePath), ParcelFileDescriptor.MODE_READ_ONLY);
+        } catch (IOException exception) {
+            callback.onComplete(describe(exception, "The file can't be read."));
+            return;
         }
+
+        PutDataMapRequest request = request(path, values);
+        request.getDataMap().putAsset(FILE_KEY, Asset.createFromFd(file));
+        put(request, error -> {
+            try {
+                file.close();
+            } catch (IOException exception) {
+                Log.w(LOG_TAG, "The file " + filePath + " wasn't closed.", exception);
+            }
+            callback.onComplete(error);
+        });
+    }
+
+    public void saveFile(@NonNull String uri, @NonNull String filePath, @NonNull Callback callback) {
+        new Thread(() -> {
+            File file = new File(filePath);
+            String error = null;
+            try {
+                DataItem item = Tasks.await(Wearable.getDataClient(context).getDataItem(Uri.parse(uri)));
+                Asset asset = item == null ? null : DataMapItem.fromDataItem(item).getDataMap().getAsset(FILE_KEY);
+                if (asset == null) {
+                    error = "The data item " + uri + " has no file.";
+                } else {
+                    try (InputStream content = Tasks.await(Wearable.getDataClient(context).getFdForAsset(asset)).getInputStream()) {
+                        Files.copy(content, file.toPath());
+                    }
+                }
+            } catch (ExecutionException | InterruptedException | IOException exception) {
+                error = describe(exception, "The file from the phone wasn't saved.");
+                if (file.exists() && !file.delete()) {
+                    Log.w(LOG_TAG, "A part of a file from the phone stays at " + filePath + ".");
+                }
+            }
+            callback.onComplete(error);
+        }, "WatchiousPhoneFile").start();
+    }
+
+    // Without a timestamp whatever is there, otherwise only the item with that one.
+    public void deleteDataItem(@NonNull String uri, @Nullable String timestamp, @NonNull Callback callback) {
+        if (timestamp == null) {
+            delete(uri, callback);
+            return;
+        }
+
+        Wearable.getDataClient(context).getDataItem(Uri.parse(uri)).addOnCompleteListener(task -> {
+            DataItem item = task.isSuccessful() ? task.getResult() : null;
+            if (item != null && timestamp.equals(Long.toString(timestamp(item)))) {
+                delete(uri, callback);
+            } else {
+                callback.onComplete(task.isSuccessful() ? null : describe(task.getException(), "The data item wasn't deleted."));
+            }
+        });
+    }
+
+    private void delete(@NonNull String uri, @NonNull Callback callback) {
+        Wearable.getDataClient(context).deleteDataItems(Uri.parse(uri)).addOnCompleteListener(task ->
+            callback.onComplete(task.isSuccessful() ? null : describe(task.getException(), "The data item wasn't deleted.")));
+    }
+
+    private void put(@NonNull PutDataMapRequest request, @NonNull Callback callback) {
         PutDataRequest putRequest = request.asPutDataRequest().setUrgent();
         Wearable.getDataClient(context).putDataItem(putRequest).addOnCompleteListener(task ->
             callback.onComplete(task.isSuccessful() ? null : describe(task.getException(), "The data item wasn't saved.")));
     }
 
-    public void deleteDataItem(@NonNull String uri, @NonNull Callback callback) {
-        Wearable.getDataClient(context).deleteDataItems(Uri.parse(uri)).addOnCompleteListener(task ->
-            callback.onComplete(task.isSuccessful() ? null : describe(task.getException(), "The data item wasn't deleted.")));
+    @NonNull
+    private static PutDataMapRequest request(@NonNull String path, @NonNull Map<String, String> values) {
+        PutDataMapRequest request = PutDataMapRequest.create(path);
+        DataMap dataMap = request.getDataMap();
+        for (Map.Entry<String, String> value : values.entrySet()) {
+            dataMap.putString(value.getKey(), value.getValue());
+        }
+        return request;
     }
 
     @NonNull
@@ -221,7 +301,7 @@ public final class WatchiousDataLayer {
             DataMap dataMap = DataMapItem.fromDataItem(item).getDataMap();
             for (String key : dataMap.keySet()) {
                 Object value = dataMap.get(key);
-                if (value != null) {
+                if (value != null && !(value instanceof Asset)) {
                     values.put(key, value.toString());
                 }
             }
@@ -237,12 +317,13 @@ public final class WatchiousDataLayer {
         return local == null || local.equals(item.getUri().getHost());
     }
 
-    // The plugin on the phone doesn't delete the ones it got, so they would pile up.
-    private void deleteOldUserInfos(@NonNull List<DataItem> items) {
-        long oldest = System.currentTimeMillis() - USER_INFO_LIFETIME_MILLIS;
+    // User infos and files. The plugin on the phone doesn't delete the ones it got, so they would pile up.
+    private void deleteOldSentItems(@NonNull List<DataItem> items) {
+        long oldest = System.currentTimeMillis() - SENT_LIFETIME_MILLIS;
         for (DataItem item : items) {
             String path = item.getUri().getPath();
-            if (isOwn(item) && path != null && path.startsWith(USER_INFO_PATH) && timestamp(item) < oldest) {
+            boolean isSentOnce = path != null && (path.startsWith(USER_INFO_PATH) || path.startsWith(FILE_PATH));
+            if (isOwn(item) && isSentOnce && timestamp(item) < oldest) {
                 Wearable.getDataClient(context).deleteDataItems(item.getUri());
             }
         }

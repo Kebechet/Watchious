@@ -1,10 +1,13 @@
+using System.Security.Cryptography;
+using System.Text.Json.Serialization;
+using Kebechet.Types.Health.Models.Metrics;
 using Watchious.Essentials;
 using Watchious.Messaging;
 
 namespace Watchious.Samples.Counter;
 
 // Keeps what the phone sent, also while the app was closed.
-public sealed class PhoneLog(IPreferences preferences) : IPhoneMessageHandler
+public sealed class PhoneLog(IPreferences preferences) : IPhoneMessageHandler, IPhoneFileHandler
 {
     private const string LinesKey = "sample_phone";
 
@@ -15,21 +18,44 @@ public sealed class PhoneLog(IPreferences preferences) : IPhoneMessageHandler
 
     public Task OnUserInfoReceivedAsync(IReadOnlyDictionary<string, string> userInfo, CancellationToken cancellationToken)
     {
-        Add("info", userInfo);
+        Add($"info {Describe(userInfo)}");
         return Task.CompletedTask;
+    }
+
+    public async Task OnFileReceivedAsync(PhoneFile file, CancellationToken cancellationToken)
+    {
+        var content = await File.ReadAllBytesAsync(file.Path, cancellationToken);
+        Add($"file {file.Name} {content.Length} bytes {Checksum(content)} {Describe(file.Metadata)}");
+        File.Delete(file.Path);
+    }
+
+    // To compare with the phone's.
+    public static string Checksum(byte[] content)
+    {
+        return Convert.ToHexString(SHA256.HashData(content))[..8];
     }
 
     public Task OnMessageReceivedAsync(PhoneMessageReceivedEventArgs message, CancellationToken cancellationToken)
     {
-        Add("message", message.Message);
+        Add(message.TryGetPayload(PhoneJsonContext.Default.WorkoutDto, out var workout)
+            ? $"workout {workout.Title}, {workout.DurationSeconds / 60} min"
+            : $"message {Describe(message.Message)}");
         return message.ExpectsReply
             ? message.ReplyAsync(new Dictionary<string, string> { ["answer"] = "Fine, says the watch" })
             : Task.CompletedTask;
     }
 
-    private void Add(string kind, IReadOnlyDictionary<string, string> values)
+    private void Add(string line)
     {
-        var line = $"{DateTime.Now:HH:mm:ss} {kind} {string.Join(", ", values.Select(pair => $"{pair.Key}={pair.Value}"))}";
-        preferences.Set(LinesKey, string.Join('\n', GetLines(preferences).TakeLast(5).Append(line)));
+        preferences.Set(LinesKey, string.Join('\n', GetLines(preferences).TakeLast(5).Append($"{DateTime.Now:HH:mm:ss} {line}")));
+    }
+
+    private static string Describe(IReadOnlyDictionary<string, string> values)
+    {
+        return string.Join(", ", values.Select(pair => $"{pair.Key}={pair.Value}"));
     }
 }
+
+// Source-generated, as NativeAOT on the watch needs it.
+[JsonSerializable(typeof(WorkoutDto))]
+internal sealed partial class PhoneJsonContext : JsonSerializerContext;

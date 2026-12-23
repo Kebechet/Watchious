@@ -1,12 +1,22 @@
+using System.Security.Cryptography;
+using System.Text.Json;
+using Kebechet.Types.Health.Enums;
+using Kebechet.Types.Health.Models.Metrics;
 using Plugin.Maui.WearableMessaging;
+#if ANDROID
+using Watchious.Samples.Phone.Platforms.Android;
+#endif
 
 namespace Watchious.Samples.Phone;
 
 // Everything Watchious.Messaging does, from the phone: reachability, a message, a message that waits for the watch's
-// answer, the application context, user infos, and answers to the watch's own questions. The Counter sample's Phone page is
+// answer, the application context, user infos, files, an object as JSON, and answers to the watch's own questions. The Counter sample's Phone page is
 // the other side.
 public sealed class MainPage : ContentPage
 {
+    // Where Watchious.Messaging puts an object as JSON.
+    private const string PayloadKey = "payload";
+
     private readonly IWearableMessaging _messaging;
     private readonly Label _status = new() { Text = "Not checked yet" };
     private readonly VerticalStackLayout _log = new() { Spacing = 4 };
@@ -32,6 +42,8 @@ public sealed class MainPage : ContentPage
                     CreateButton("Ask the watch", AskAsync),
                     CreateButton("Update the context", UpdateContextAsync),
                     CreateButton("Transfer an info", TransferAsync),
+                    CreateButton("Send a workout", SendWorkoutAsync),
+                    CreateButton("Transfer 1 MB", TransferFileAsync),
                     new Label { Text = "Log", FontAttributes = FontAttributes.Bold },
                     _log,
                 },
@@ -45,6 +57,7 @@ public sealed class MainPage : ContentPage
         _messaging.MessageReceived += OnMessageReceived;
         _messaging.ApplicationContextChanged += OnApplicationContextChanged;
         _messaging.UserInfoReceived += OnUserInfoReceived;
+        _messaging.FileTransferCompleted += OnFileTransferCompleted;
         // The plugin starts listening on Android with its first call.
         await RunAsync(CheckAsync);
         if (!_hasRunLaunchActions)
@@ -59,6 +72,7 @@ public sealed class MainPage : ContentPage
         _messaging.MessageReceived -= OnMessageReceived;
         _messaging.ApplicationContextChanged -= OnApplicationContextChanged;
         _messaging.UserInfoReceived -= OnUserInfoReceived;
+        _messaging.FileTransferCompleted -= OnFileTransferCompleted;
         base.OnDisappearing();
     }
 
@@ -70,8 +84,8 @@ public sealed class MainPage : ContentPage
         Log(_status.Text);
     }
 
-    // For tests on real devices with no one at the phone: --watchious-phone=check,hello,ask,context,info presses those
-    // buttons at start, and the log also goes to the console (xcrun devicectl device process launch --console).
+    // For tests on real devices with no one at the phone: --watchious-phone=check,hello,ask,context,info,workout,file presses
+    // those buttons at start, and the log also goes to the console (xcrun devicectl device process launch --console).
     private async Task RunLaunchActionsAsync()
     {
         const string prefix = "--watchious-phone=";
@@ -90,6 +104,8 @@ public sealed class MainPage : ContentPage
                 "ask" => AskAsync,
                 "context" => UpdateContextAsync,
                 "info" => TransferAsync,
+                "workout" => SendWorkoutAsync,
+                "file" => TransferFileAsync,
                 _ => null,
             };
             if (step is null)
@@ -114,9 +130,14 @@ public sealed class MainPage : ContentPage
 #endif
     }
 
-    private async Task SendAsync()
+    private Task SendAsync()
     {
-        var sending = _messaging.SendMessageAsync(new Dictionary<string, string> { ["text"] = "Hello from the phone" });
+        return SendAsync(new Dictionary<string, string> { ["text"] = "Hello from the phone" }, "hello");
+    }
+
+    private async Task SendAsync(Dictionary<string, string> message, string name)
+    {
+        var sending = _messaging.SendMessageAsync(message);
         if (OperatingSystem.IsIOS())
         {
             // Temporary workaround: on iOS, Plugin.Maui.WearableMessaging 0.6.5 completes this task only when sending
@@ -130,7 +151,7 @@ public sealed class MainPage : ContentPage
             await sending;
         }
 
-        Log("Sent hello");
+        Log($"Sent {name}");
     }
 
     private void LogFailedSend(Task sending)
@@ -165,10 +186,76 @@ public sealed class MainPage : ContentPage
         Log($"Info {_transfers} on its way");
     }
 
+    // The watch reads "payload" with TryGetPayload.
+    private Task SendWorkoutAsync()
+    {
+        var start = DateTimeOffset.Now.AddMinutes(-45);
+        var workout = new WorkoutDto
+        {
+            Id = Guid.NewGuid().ToString(),
+            DataSdk = OperatingSystem.IsAndroid() ? HealthDataSdk.GoogleHealthConnect : HealthDataSdk.AppleHealthKit,
+            Timestamp = start,
+            ActivityType = ActivityType.Cycling,
+            Title = "Phone ride",
+            StartTime = start,
+            EndTime = start.AddMinutes(45),
+        };
+        return SendAsync(new Dictionary<string, string> { [PayloadKey] = JsonSerializer.Serialize(workout) }, "workout");
+    }
+
+    private async Task TransferFileAsync()
+    {
+        var content = RandomNumberGenerator.GetBytes(1024 * 1024);
+        var filePath = Path.Combine(FileSystem.CacheDirectory, "phone.bin");
+        await File.WriteAllBytesAsync(filePath, content);
+        await _messaging.TransferFileAsync(filePath, new Dictionary<string, object> { ["from"] = "phone" });
+        Log($"File {Checksum(content)} on its way");
+    }
+
+    // The plugin raises this for a file from the watch, and on iOS also when one of this app's own has arrived there.
+    private void OnFileTransferCompleted(object? sender, FileTransferCompletedEventArgs args)
+    {
+#if ANDROID
+        // The plugin 0.6.5 doesn't store the file, so FilePath is of a file that isn't there:
+        // https://github.com/Clinical-Support-Systems/Plugin.Maui.WearableMessaging/blob/v0.6.5/src/Plugin.Maui.WearableMessaging/Platforms/Android/WearableMessagingImplementation.cs
+        _ = RunAsync(async () =>
+        {
+            foreach (var (name, content) in await WatchFiles.TakeAsync())
+            {
+                Log($"Watch file {name}: {content.Length} bytes {Checksum(content)}");
+            }
+        });
+#else
+        _ = RunAsync(async () =>
+        {
+            if (!args.Success)
+            {
+                Log($"File failed: {args.ErrorMessage}");
+                return;
+            }
+
+            var content = await File.ReadAllBytesAsync(args.FilePath);
+            Log($"File {Path.GetFileName(args.FilePath)}: {content.Length} bytes {Checksum(content)}");
+        });
+#endif
+    }
+
+    private static string Checksum(byte[] content)
+    {
+        return Convert.ToHexString(SHA256.HashData(content))[..8];
+    }
+
     // An iPhone answers through WatchConnectivity's reply handler. The plugin has none on Android, where the answer is a
     // message of its own whose "_replyToId" is the question's "_requestId".
     private void OnMessageReceived(object? sender, MessageReceivedEventArgs args)
     {
+        if (args.Data.TryGetValue(PayloadKey, out var json))
+        {
+            var workout = JsonSerializer.Deserialize<WorkoutDto>(json)!;
+            Log($"Watch workout: {workout.Title}, {workout.ActivityType}, {workout.DurationSeconds / 60} min");
+            return;
+        }
+
         Log($"Watch says: {Describe(args.Data)}");
         if (args.ReplyHandler is not null)
         {
