@@ -15,6 +15,8 @@
          iOS (see _WatchiousCheckIOSSdkVersion). Extend the list only after the watch sample runs on the new version. -->
     <WatchiousTestedIOSSdkVersions Condition="'$(WatchiousTestedIOSSdkVersions)' == ''">27.2.10000;27.2.11039</WatchiousTestedIOSSdkVersions>
     <_WatchiousInfoPlist Condition="Exists('$(MSBuildProjectDirectory)/Platforms/watchOS/Info.plist')">$(MSBuildProjectDirectory)/Platforms/watchOS/Info.plist</_WatchiousInfoPlist>
+    <!-- The build adds what every watch app needs (merge-privacy-manifest.py). -->
+    <_WatchiousPrivacyManifest Condition="Exists('$(MSBuildProjectDirectory)/Platforms/watchOS/PrivacyInfo.xcprivacy')">$(MSBuildProjectDirectory)/Platforms/watchOS/PrivacyInfo.xcprivacy</_WatchiousPrivacyManifest>
     <_WatchiousAssets Condition="Exists('$(MSBuildProjectDirectory)/Platforms/watchOS/Assets.xcassets')">$(MSBuildProjectDirectory)/Platforms/watchOS/Assets.xcassets</_WatchiousAssets>
     <!-- The app's entitlements (HealthKit, app groups...), like MAUI's CodesignEntitlements and
          Platforms/iOS/Entitlements.plist. -->
@@ -119,7 +121,7 @@
     <!-- Before complete-watch-app.sh, which signs the bundle. SwiftUI loads them with UIImage(named:). -->
     <Copy SourceFiles="@(WatchiousImage)" DestinationFolder="$(MSBuildProjectDirectory)/$(_AppBundlePath)" SkipUnchangedFiles="true" />
     <Exec Command="bash &quot;$(WatchiousToolsDirectory)complete-watch-app.sh&quot;"
-          EnvironmentVariables="WATCHIOUS_APP=$(MSBuildProjectDirectory)/$(_AppBundlePath);WATCHIOUS_SDK_NAME=$(_WatchiousSdkName);WATCHIOUS_MIN_OS=$(WatchiousMinimumWatchOSVersion);WATCHIOUS_BUNDLE_ID=$(WatchiousBundleIdentifier);WATCHIOUS_INFO_PLIST=$(_WatchiousInfoPlist);WATCHIOUS_ASSETS=$(_WatchiousAssets);WATCHIOUS_WORK_DIR=$(_WatchiousWorkDirectory);WATCHIOUS_SIGN_IDENTITY=$(CodesignKey);WATCHIOUS_PROFILE=$(_WatchiousProfile);WATCHIOUS_ENTITLEMENTS=$(_WatchiousEntitlements);WATCHIOUS_COMPANION_ID=$(WatchiousCompanionAppBundleIdentifier);WATCHIOUS_URL_SCHEME=$(WatchiousUrlScheme);WATCHIOUS_SESSION_MODE=$(_WatchiousSessionMode);WATCHIOUS_CONFIGURATION=$(Configuration)" />
+          EnvironmentVariables="WATCHIOUS_APP=$(MSBuildProjectDirectory)/$(_AppBundlePath);WATCHIOUS_SDK_NAME=$(_WatchiousSdkName);WATCHIOUS_MIN_OS=$(WatchiousMinimumWatchOSVersion);WATCHIOUS_BUNDLE_ID=$(WatchiousBundleIdentifier);WATCHIOUS_INFO_PLIST=$(_WatchiousInfoPlist);WATCHIOUS_PRIVACY=$(_WatchiousPrivacyManifest);WATCHIOUS_ASSETS=$(_WatchiousAssets);WATCHIOUS_WORK_DIR=$(_WatchiousWorkDirectory);WATCHIOUS_SIGN_IDENTITY=$(CodesignKey);WATCHIOUS_PROFILE=$(_WatchiousProfile);WATCHIOUS_ENTITLEMENTS=$(_WatchiousEntitlements);WATCHIOUS_COMPANION_ID=$(WatchiousCompanionAppBundleIdentifier);WATCHIOUS_URL_SCHEME=$(WatchiousUrlScheme);WATCHIOUS_SESSION_MODE=$(_WatchiousSessionMode);WATCHIOUS_CONFIGURATION=$(Configuration)" />
   </Target>
 
   <!-- The built watch app, for an iPhone project that embeds it (Watchious.Sdk.Companion.targets). -->

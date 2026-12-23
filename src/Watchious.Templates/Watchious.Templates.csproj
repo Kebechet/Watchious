@@ -12,6 +12,8 @@
     <IncludeBuildOutput>false</IncludeBuildOutput>
     <EnableDefaultItems>false</EnableDefaultItems>
     <NoWarn>$(NoWarn);NU5128</NoWarn>
+    <!-- Else the pack leaves out the template's .gitignore. -->
+    <NoDefaultExcludes>true</NoDefaultExcludes>
     <_WatchiousTemplateJson>content/watchious/.template.config/template.json</_WatchiousTemplateJson>
     <_WatchiousTemplateProject>content/watchious/WatchiousApp1.csproj</_WatchiousTemplateProject>
   </PropertyGroup>

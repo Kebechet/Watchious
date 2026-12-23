@@ -6,6 +6,7 @@
 #   WATCHIOUS_MIN_OS        minimum watchOS version
 #   WATCHIOUS_BUNDLE_ID     the watch app's bundle identifier
 #   WATCHIOUS_INFO_PLIST    the app's own Platforms/watchOS/Info.plist, if any (its keys win)
+#   WATCHIOUS_PRIVACY       the app's own Platforms/watchOS/PrivacyInfo.xcprivacy, if any
 #   WATCHIOUS_ASSETS        the app's Platforms/watchOS/Assets.xcassets, if any (needs an AppIcon set)
 #   WATCHIOUS_WORK_DIR      intermediate directory
 #   WATCHIOUS_SIGN_IDENTITY signing identity (name or SHA-1); empty signs ad hoc, which only the simulator accepts
@@ -20,6 +21,7 @@ set -euo pipefail
 APP="${WATCHIOUS_APP%/}"
 PLIST="$APP/Info.plist"
 WORK="$WATCHIOUS_WORK_DIR"
+TOOLS="$(cd "$(dirname "$0")" && pwd)"
 mkdir -p "$WORK"
 
 if [ "$WATCHIOUS_SDK_NAME" = "watchsimulator" ]; then
@@ -68,6 +70,10 @@ if [ -n "${WATCHIOUS_COMPANION_ID:-}" ]; then
 else
     plutil -replace WKWatchOnly -bool YES "$PLIST"
 fi
+# HTTPS through the system needs no export documentation. Without the key, App Store Connect asks for every build.
+if ! plutil -extract ITSAppUsesNonExemptEncryption raw "$PLIST" > /dev/null 2>&1; then
+    plutil -insert ITSAppUsesNonExemptEncryption -bool NO "$PLIST"
+fi
 if [ -n "${WATCHIOUS_URL_SCHEME:-}" ]; then
     plutil -extract CFBundleURLTypes xml1 -o /dev/null "$PLIST" 2>/dev/null || plutil -insert CFBundleURLTypes -json '[]' "$PLIST"
     plutil -insert CFBundleURLTypes.0 -json "{\"CFBundleURLName\":\"$WATCHIOUS_BUNDLE_ID\",\"CFBundleURLSchemes\":[\"$WATCHIOUS_URL_SCHEME\"]}" "$PLIST"
@@ -107,6 +113,10 @@ if [ "$(printf '%s' "${WATCHIOUS_CONFIGURATION:-}" | tr '[:upper:]' '[:lower:]')
 fi
 plutil -convert binary1 "$PLIST"
 touch "$STAMP"
+
+# App Store Connect refuses an app that doesn't say why it uses some of Apple's APIs, and .NET uses them itself.
+python3 "$TOOLS/merge-privacy-manifest.py" "$TOOLS/PrivacyInfo.xcprivacy" "$APP/PrivacyInfo.xcprivacy" \
+    ${WATCHIOUS_PRIVACY:+"$WATCHIOUS_PRIVACY"}
 
 if [ -z "${WATCHIOUS_PROFILE:-}" ]; then
     if [ "$WATCHIOUS_SDK_NAME" != "watchsimulator" ]; then

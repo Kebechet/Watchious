@@ -149,6 +149,11 @@ new_app() {
         grep -q "<$setting>enable</$setting>" "$app/$name.csproj" \
             || fail "$name.csproj from the template doesn't set $setting to enable."
     done
+    # The pack leaves out names that start with a dot unless the project says otherwise.
+    local file
+    for file in .gitignore Platforms/watchOS/Info.plist Platforms/watchOS/Entitlements.plist; do
+        [ -f "$app/$file" ] || fail "the app from the template has no $file."
+    done
 }
 
 # Adds lines before the project's closing tag.
@@ -372,6 +377,28 @@ else
     grep -q 'warning WATCHIOUS003' "$LOGS/watchious003-allowed.log" \
         || fail "WatchiousAllowUntestedIOSSdk=true didn't turn WATCHIOUS003 into a warning."
     echo "== WATCHIOUS003: an error for an untested .NET for iOS version, a warning with WatchiousAllowUntestedIOSSdk=true"
+    # The app's own privacy manifest, with another reason for UserDefaults than the SDK's (merge-privacy-manifest.py).
+    cat > "$WORK_ABS/WatchiousOptional/Platforms/watchOS/PrivacyInfo.xcprivacy" <<'EOF'
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>NSPrivacyTracking</key>
+    <false/>
+    <key>NSPrivacyAccessedAPITypes</key>
+    <array>
+        <dict>
+            <key>NSPrivacyAccessedAPIType</key>
+            <string>NSPrivacyAccessedAPICategoryUserDefaults</string>
+            <key>NSPrivacyAccessedAPITypeReasons</key>
+            <array>
+                <string>1C8F.1</string>
+            </array>
+        </dict>
+    </array>
+</dict>
+</plist>
+EOF
     run build-watchos "$DOTNET" build "$APP2" -f net10.0-watchos -nologo
     # .NET for iOS copies Content into the app, and the Razor SDK makes each page Content unless the SDK says otherwise.
     ! grep -q 'would result in a file outside of the app bundle' "$LOGS/build-watchos.log" \
@@ -386,6 +413,15 @@ else
     xcrun assetutil --info "$app_bundle/Assets.car" 2>/dev/null | grep -q '"Name" : "AppIcon"' \
         || fail "the watchOS app's Assets.car has no AppIcon: the template's WatchiousAppIcon wasn't drawn."
     echo "== watchOS app icon: drawn from the WatchiousAppIcon"
+    # What App Store Connect reads: https://developer.apple.com/documentation/bundleresources/describing-use-of-required-reason-api
+    reasons="$(plutil -p "$app_bundle/PrivacyInfo.xcprivacy" | grep -oE '"[0-9A-F]{4}\.1"' | sort | tr -d '"\n' || true)"
+    [ "$reasons" = 1C8F.135F9.1C617.1CA92.1E174.1 ] \
+        || fail "the watchOS app's PrivacyInfo.xcprivacy doesn't have the SDK's four reasons and the app's own (${reasons:-none})."
+    [ "$(plutil -extract NSPrivacyTracking raw "$app_bundle/PrivacyInfo.xcprivacy")" = false ] \
+        || fail "the watchOS app's PrivacyInfo.xcprivacy lost the app's own NSPrivacyTracking."
+    [ "$(plutil -extract ITSAppUsesNonExemptEncryption raw "$app_bundle/Info.plist")" = false ] \
+        || fail "the watchOS app's Info.plist has no ITSAppUsesNonExemptEncryption."
+    echo "== watchOS app: privacy manifest with the SDK's reasons and the app's, and no export-compliance question"
 fi
 
 # 3. Central Package Management: the SDK's references are implicit, and the app's own come from

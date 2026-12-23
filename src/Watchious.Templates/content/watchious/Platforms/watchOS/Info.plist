@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- The build adds the keys every watch app needs. A key here wins over the build's. -->
+<plist version="1.0">
+<dict>
+    <!-- watchOS shows these texts when it asks the user. Without its text, a service throws FeatureNotSupportedException.
+
+    IGeolocation:
+    <key>NSLocationWhenInUseUsageDescription</key>
+    <string>Shows how far you are from home.</string>
+
+    IPedometer and IBarometer:
+    <key>NSMotionUsageDescription</key>
+    <string>Counts your steps.</string>
+
+    Kebechet.Watchious.Health, which also needs com.apple.developer.healthkit in Entitlements.plist:
+    <key>NSHealthShareUsageDescription</key>
+    <string>Shows your heart rate during a workout.</string>
+    <key>NSHealthUpdateUsageDescription</key>
+    <string>Saves your workouts.</string>
+    -->
+
+    <!-- What the app may do in the background: remote-notification for pushes with only data (Kebechet.Watchious.Push).
+
+    <key>WKBackgroundModes</key>
+    <array>
+        <string>remote-notification</string>
+    </array>
+    -->
+</dict>
+</plist>
