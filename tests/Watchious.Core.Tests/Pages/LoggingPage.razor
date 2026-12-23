@@ -1,0 +1,11 @@
+@using Microsoft.Extensions.Logging
+@inject ILogger<LoggingPage> Logger
+
+<Label>Logged</Label>
+
+@code {
+    protected override void OnInitialized()
+    {
+        Logger.LogInformation("The page was opened.");
+    }
+}

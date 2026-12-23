@@ -1,7 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Logging.Abstractions;
 using Watchious.Navigation;
 
 namespace Watchious.Hosting;
@@ -46,7 +45,7 @@ public sealed class WatchiousApp : IAsyncDisposable
             host = _inspector;
         }
 
-        var loggerFactory = _services.GetService<ILoggerFactory>() ?? NullLoggerFactory.Instance;
+        var loggerFactory = _services.GetRequiredService<ILoggerFactory>();
         // A tap on a page under the top one came before the top one reached the screen (WatchiousNavigationRoot).
         _renderer = new WatchiousRenderer(_services, loggerFactory, host) { CoveringElementType = "Page" };
         _navigation.Start(_renderer.Dispatcher);
