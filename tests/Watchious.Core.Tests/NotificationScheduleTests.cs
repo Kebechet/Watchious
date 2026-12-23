@@ -25,13 +25,15 @@ public sealed class NotificationScheduleTests : IDisposable
     public void Add_KeepsTheWholeNotificationAcrossInstances()
     {
         // Arrange
-        var notification = new LocalNotification(7, "Tablety – ráno", "Dve \"modré\"", Time) { Route = "/detail/7", DropIfMissed = true };
+        var notification = new LocalNotification(7, "Tablety – ráno", "Dve \"modré\"", Time) { Route = "/detail/7", DropIfMissed = true, CategoryId = "reminder", Data = new Dictionary<string, string> { ["set"] = "3" } };
 
         // Act
         new NotificationSchedule(FilePath).Add(notification);
 
         // Assert
-        new NotificationSchedule(FilePath).GetAll().ShouldBe([notification]);
+        var loaded = new NotificationSchedule(FilePath).GetAll().ShouldHaveSingleItem();
+        loaded.Data.ShouldNotBeNull()["set"].ShouldBe("3");
+        loaded.ShouldBe(notification with { Data = loaded.Data });
     }
 
     [Fact]

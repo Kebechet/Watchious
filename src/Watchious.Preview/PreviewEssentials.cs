@@ -145,6 +145,18 @@ internal static class PreviewEssentials
 
     private sealed class PreviewLocalNotifications : ILocalNotifications
     {
+        public event EventHandler<NotificationTappedEventArgs>? NotificationTapped
+        {
+            add { }
+            remove { }
+        }
+
+        public event EventHandler<NotificationActionEventArgs>? ActionInvoked
+        {
+            add { }
+            remove { }
+        }
+
         public bool IsSupported => false;
 
         public Task<bool> RequestPermissionAsync()

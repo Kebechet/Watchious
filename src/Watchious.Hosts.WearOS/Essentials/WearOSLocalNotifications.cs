@@ -9,9 +9,25 @@ using Watchious.Essentials;
 namespace Watchious.Hosts.WearOS.Essentials;
 
 // Notifications on the app's own channel. A scheduled one waits as an alarm (WearOSNotificationAlarms).
-internal sealed class WearOSLocalNotifications(Context context, WearOSPermissions permissions) : ILocalNotifications
+internal sealed class WearOSLocalNotifications(
+    Context context,
+    WearOSPermissions permissions,
+    NotificationResponses responses,
+    NotificationOptions options) : ILocalNotifications
 {
     private const string ChannelId = "watchious_notifications";
+
+    public event EventHandler<NotificationTappedEventArgs>? NotificationTapped
+    {
+        add => responses.Tapped += value;
+        remove => responses.Tapped -= value;
+    }
+
+    public event EventHandler<NotificationActionEventArgs>? ActionInvoked
+    {
+        add => responses.ActionInvoked += value;
+        remove => responses.ActionInvoked -= value;
+    }
 
     public bool IsSupported => true;
 
@@ -39,6 +55,7 @@ internal sealed class WearOSLocalNotifications(Context context, WearOSPermission
 
     public async Task ShowAsync(LocalNotification notification)
     {
+        options.ThrowIfUnknown(notification.CategoryId);
         var isAllowed = await RequestPermissionAsync();
         if (!isAllowed)
         {
@@ -79,18 +96,19 @@ internal sealed class WearOSLocalNotifications(Context context, WearOSPermission
 
         // Android refuses a notification without an icon; an app without one of its own gets a system icon.
         var icon = context.ApplicationInfo!.Icon != 0 ? context.ApplicationInfo.Icon : Android.Resource.Drawable.IcDialogInfo;
-        using var launch = context.PackageManager!.GetLaunchIntentForPackage(context.PackageName!)!;
-        // PendingIntents that differ only in their extras are the same one to Android, so without its own identifier this one
-        // would take over the route of a workout's (WatchiousWorkoutService), and the other way round.
-        launch.SetIdentifier("watchious_notification");
-        launch.PutExtra(WatchiousActivity.RouteExtra, notification.Route);
-        var open = PendingIntent.GetActivity(context, notification.Id, launch, PendingIntentFlags.Immutable | PendingIntentFlags.UpdateCurrent);
         using var builder = new Notification.Builder(context, ChannelId)
             .SetSmallIcon(icon)!
             .SetContentTitle(notification.Title)!
             .SetContentText(notification.Body)!
-            .SetContentIntent(open)!
+            .SetContentIntent(WearOSNotificationIntents.CreateTap(context, notification))!
             .SetAutoCancel(true)!;
+        // One scheduled by an older version of the app may name a category that is gone.
+        var category = WatchiousProcess.NotificationOptions?.FindCategory(notification.CategoryId);
+        foreach (var action in category?.Actions ?? [])
+        {
+            builder.AddAction(WearOSNotificationIntents.CreateAction(context, notification, action));
+        }
+
         manager.Notify(notification.Id, builder.Build());
     }
 }

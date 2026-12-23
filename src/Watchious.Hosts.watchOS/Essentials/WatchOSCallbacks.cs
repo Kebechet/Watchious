@@ -30,7 +30,7 @@ internal static unsafe class WatchOSCallbacks
             return;
         }
 
-        WatchOSNative.EssentialsSetCallbacks(&OnCompleted, &OnAppState, &OnAmbient, &OnLocation, &OnLocationFailed, &OnSensor);
+        WatchOSNative.EssentialsSetCallbacks(&OnCompleted, &OnAppState, &OnAmbient, &OnLocation, &OnLocationFailed, &OnSensor, &OnNotificationResponse);
     }
 
     public static long NextToken()
@@ -120,6 +120,14 @@ internal static unsafe class WatchOSCallbacks
         {
             Raise(() => sensor.OnNativeReading(x, y, z, w));
         }
+    }
+
+    // On a thread pool thread, as the app's handlers may take their time.
+    [UnmanagedCallersOnly]
+    private static void OnNotificationResponse(long token, byte* jsonUtf8)
+    {
+        var json = Marshal.PtrToStringUTF8((nint)jsonUtf8) ?? "";
+        Task.Run(() => WatchOSNotificationCenter.HandleResponseAsync(token, json));
     }
 
     private static void Raise(Action raise)

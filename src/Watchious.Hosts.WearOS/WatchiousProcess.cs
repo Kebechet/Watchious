@@ -2,6 +2,7 @@ using Android.App;
 using Android.Content.PM;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Watchious.Essentials;
 using Watchious.Hosting;
 using Watchious.Hosts.WearOS.Essentials;
 
@@ -20,6 +21,8 @@ public static class WatchiousProcess
     private static ComposeWatchiousHost? _host;
 
     public static WatchiousApp App => _app ?? throw NoApp();
+
+    internal static NotificationOptions? NotificationOptions => _app?.Services.GetRequiredService<NotificationOptions>();
 
     // From WatchiousAppProvider.
     internal static void CreateApp(Func<WatchiousApp> createWatchiousApp)
@@ -88,6 +91,24 @@ public static class WatchiousProcess
         {
             _ = ReportFailureAsync(_app.OpenRouteAsync(routeOrLink), _app);
         }
+    }
+
+    // A tap clears its notification itself, unlike an action. Cleared before the app's handlers run, as they may show it
+    // again. They run on a thread pool thread, since the main thread belongs to the screen.
+    internal static async Task HandleNotificationAsync(NotificationResponse response)
+    {
+        NotificationManager.FromContext(Application.Context)?.Cancel(response.Id);
+        if (_app is null)
+        {
+            return;
+        }
+
+        var app = _app;
+        await ReportFailureAsync(Task.Run(async () =>
+        {
+            await app.StartServicesAsync();
+            await app.Services.GetRequiredService<NotificationResponses>().HandleAsync(response);
+        }), app);
     }
 
     // Whether the answer was to a request of Watchious's own services.

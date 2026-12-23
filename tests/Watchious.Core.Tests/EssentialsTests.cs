@@ -95,7 +95,7 @@ public class EssentialsTests
     {
         // Arrange
         var source = File.ReadAllText(Path.Combine(FindRepositoryRoot(), registrations));
-        var services = typeof(IHaptics).Assembly.GetExportedTypes().Where(type => type.IsInterface).Select(type => type.Name).ToList();
+        var services = FindHostServices().Select(type => type.Name).ToList();
 
         // Act
         var missing = services.Where(service => !source.Contains($"AddSingleton<{service}", StringComparison.Ordinal)).ToList();
@@ -112,7 +112,7 @@ public class EssentialsTests
         var services = new ServiceCollection();
         PreviewEssentials.AddTo(services, PreviewPlatform.WearOS);
         using var provider = services.BuildServiceProvider();
-        var interfaces = typeof(IHaptics).Assembly.GetExportedTypes().Where(type => type.IsInterface).ToList();
+        var interfaces = FindHostServices();
 
         // Act
         var resolved = interfaces.Select(provider.GetService).ToList();
@@ -210,34 +210,10 @@ public class EssentialsTests
         return directory?.FullName ?? throw new DirectoryNotFoundException("The repository root wasn't found above the test output.");
     }
 
-    private sealed class MemoryPreferences : StringPreferences
+    // INotificationHandler is the app's to implement.
+    private static List<Type> FindHostServices()
     {
-        public Dictionary<string, string> Stored { get; } = [];
-
-        public override bool ContainsKey(string key)
-        {
-            return Stored.ContainsKey(key);
-        }
-
-        public override void Remove(string key)
-        {
-            Stored.Remove(key);
-        }
-
-        public override void Clear()
-        {
-            Stored.Clear();
-        }
-
-        protected override string? GetString(string key)
-        {
-            return Stored.GetValueOrDefault(key);
-        }
-
-        protected override void SetString(string key, string value)
-        {
-            Stored[key] = value;
-        }
+        return [.. typeof(IHaptics).Assembly.GetExportedTypes().Where(type => type.IsInterface && type != typeof(INotificationHandler))];
     }
 
     private sealed class RecordingHaptics : IHaptics

@@ -21,6 +21,7 @@ public class ApisPageTests
         builder.Services.AddSingleton<IAmbientMode>(apis);
         builder.Services.AddSingleton<ISecureStorage>(apis);
         builder.Services.AddSingleton<ILocalNotifications>(apis);
+        builder.Services.AddSingleton(new Reminders(apis, new MemoryPreferences()));
         builder.Services.AddSingleton<IGeolocation>(apis);
         builder.Services.AddSingleton<IAccelerometer>(apis);
         builder.Services.AddSingleton<IGyroscope>(apis);
@@ -39,7 +40,7 @@ public class ApisPageTests
 
         // Assert
         host.Errors.ShouldBeEmpty();
-        handledWhileShown.ShouldBe(9);
+        handledWhileShown.ShouldBe(11);
         handledAfterDispose.ShouldBe(0);
     }
 
@@ -66,6 +67,10 @@ public class ApisPageTests
         public event EventHandler<GeolocationLocationChangedEventArgs>? LocationChanged;
 
         public event EventHandler<GeolocationListeningFailedEventArgs>? ListeningFailed;
+
+        public event EventHandler<NotificationTappedEventArgs>? NotificationTapped;
+
+        public event EventHandler<NotificationActionEventArgs>? ActionInvoked;
 
         event EventHandler<AccelerometerChangedEventArgs>? IAccelerometer.ReadingChanged
         {
@@ -121,6 +126,8 @@ public class ApisPageTests
                 + Raise(AmbientModeChanged, new AmbientModeChangedEventArgs(true))
                 + Raise(LocationChanged, new GeolocationLocationChangedEventArgs(location))
                 + Raise(ListeningFailed, new GeolocationListeningFailedEventArgs(GeolocationError.PositionUnavailable))
+                + Raise(NotificationTapped, new NotificationTappedEventArgs(1, new Dictionary<string, string>()))
+                + Raise(ActionInvoked, new NotificationActionEventArgs(1, "done", null, new Dictionary<string, string>()))
                 + Raise(AccelerometerChanged, new AccelerometerChangedEventArgs(new AccelerometerData(Vector3.UnitZ)))
                 + Raise(GyroscopeChanged, new GyroscopeChangedEventArgs(new GyroscopeData(Vector3.UnitX)))
                 + Raise(MagnetometerChanged, new MagnetometerChangedEventArgs(new MagnetometerData(Vector3.UnitY)))

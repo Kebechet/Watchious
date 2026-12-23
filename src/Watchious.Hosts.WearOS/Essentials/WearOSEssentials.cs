@@ -35,7 +35,8 @@ internal static class WearOSEssentials
             return appLifecycle;
         });
         services.AddSingleton<IAmbientMode>(provider => new WearOSAmbientMode(screen, appLifecycle, provider.GetRequiredService<WatchEvents>()));
-        services.AddSingleton<ILocalNotifications>(new WearOSLocalNotifications(context, permissions));
+        services.AddSingleton<ILocalNotifications>(provider => new WearOSLocalNotifications(
+            context, permissions, provider.GetRequiredService<NotificationResponses>(), provider.GetRequiredService<NotificationOptions>()));
         services.AddSingleton<IGeolocation>(provider => new WearOSGeolocation(context, permissions, provider.GetRequiredService<WatchEvents>()));
 
         services.AddSingleton<IAccelerometer>(provider => new WearOSAccelerometer(context, provider.GetRequiredService<WatchEvents>()));

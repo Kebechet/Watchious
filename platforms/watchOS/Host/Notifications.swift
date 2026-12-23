@@ -4,14 +4,24 @@ import UserNotifications
 
 // UNUserNotificationCenter behind ILocalNotifications. As its delegate, it shows a notification also while the app is
 // open, which watchOS otherwise keeps to the notification list. The host attaches it as it starts, since Apple asks for
-// the delegate before launch finishes: a notification scheduled in an earlier run then also shows while the app is open.
+// the delegate before launch finishes: a notification scheduled in an earlier run then also shows while the app is open,
+// and an action that launches the app in the background reaches it.
 final class WatchiousNotifications: NSObject, UNUserNotificationCenterDelegate, @unchecked Sendable {
     static let shared = WatchiousNotifications()
 
     // The route of the page that a tap opens, in the notification's userInfo. A server's push can carry it too.
     static let routeKey = "watchious_route"
 
+    // LocalNotification.Data, in the userInfo of the app's own notifications.
+    static let dataKey = "watchious_data"
+
     let center = UNUserNotificationCenter.current()
+
+    @MainActor private var unhandledResponses: [Int64: CheckedContinuation<Void, Never>] = [:]
+    @MainActor private var lastResponseToken: Int64 = 0
+
+    // The ids of the actions that open the app, by category.
+    @MainActor private var foregroundActions: [String: Set<String>] = [:]
 
     func attach() {
         center.delegate = self
@@ -37,12 +47,133 @@ final class WatchiousNotifications: NSObject, UNUserNotificationCenterDelegate, 
                     return
                 }
             }
-            if response.actionIdentifier == UNNotificationDefaultActionIdentifier,
-               let route = response.notification.request.content.userInfo[Self.routeKey] as? String {
-                watchious_open_route(route)
-            }
+            await handle(
+                response.notification.request,
+                action: response.actionIdentifier,
+                text: (response as? UNTextInputNotificationResponse)?.userText
+            )
             completionHandler()
         }
+    }
+
+    @MainActor
+    func handle(_ request: UNNotificationRequest, action: String, text: String?) async {
+        let isTap = action == UNNotificationDefaultActionIdentifier
+        let userInfo = request.content.userInfo
+        if isTap || opensApp(action, inCategory: request.content.categoryIdentifier), let route = userInfo[Self.routeKey] as? String {
+            watchious_open_route(route)
+        }
+        // A server's push has an identifier of its own, which is no number.
+        guard let id = Int32(request.identifier), action != UNNotificationDismissActionIdentifier else {
+            return
+        }
+        await sendToApp(NotificationResponse(
+            id: id,
+            actionId: isTap ? nil : action,
+            text: text,
+            data: userInfo[Self.dataKey] as? [String: String]
+        ))
+    }
+
+    @MainActor
+    func finishResponse(_ token: Int64) {
+        unhandledResponses.removeValue(forKey: token)?.resume()
+    }
+
+    // Returns when the app's handlers are done.
+    @MainActor
+    private func sendToApp(_ response: NotificationResponse) async {
+        guard let callback = WatchiousEssentialsCallbacks.shared.notificationResponse,
+              let json = try? JSONEncoder().encode(response) else {
+            return
+        }
+        lastResponseToken += 1
+        let token = lastResponseToken
+        await withCheckedContinuation { continuation in
+            unhandledResponses[token] = continuation
+            callback(token, String(decoding: json, as: UTF8.self))
+        }
+    }
+
+    @MainActor
+    private func opensApp(_ action: String, inCategory category: String) -> Bool {
+        foregroundActions[category]?.contains(action) ?? false
+    }
+
+    @MainActor
+    fileprivate func setCategories(_ categories: [NotificationCategory]) {
+        foregroundActions = Dictionary(uniqueKeysWithValues: categories.map { category in
+            (category.id, Set(category.actions.filter(\.opensApp).map(\.id)))
+        })
+        center.setNotificationCategories(Set(categories.map(\.native)))
+    }
+}
+
+// The JSON between Notifications.swift and WatchOSNotifications.cs.
+private struct NotificationRequest: Decodable {
+    let id: Int32
+    let title: String
+    let body: String?
+    let route: String?
+    let data: [String: String]?
+    let categoryId: String?
+    let delay: Double
+}
+
+private struct NotificationResponse: Encodable {
+    let id: Int32
+    let actionId: String?
+    let text: String?
+    let data: [String: String]?
+}
+
+private struct NotificationCategory: Decodable {
+    struct Action: Decodable {
+        struct TextInput: Decodable {
+            let placeholder: String?
+        }
+
+        let id: String
+        let title: String
+        let opensApp: Bool
+        let isDestructive: Bool
+        let textInput: TextInput?
+
+        var native: UNNotificationAction {
+            var options: UNNotificationActionOptions = []
+            if opensApp {
+                options.insert(.foreground)
+            }
+            if isDestructive {
+                options.insert(.destructive)
+            }
+            guard let textInput else {
+                return UNNotificationAction(identifier: id, title: title, options: options)
+            }
+            return UNTextInputNotificationAction(
+                identifier: id,
+                title: title,
+                options: options,
+                textInputButtonTitle: title,
+                textInputPlaceholder: textInput.placeholder ?? ""
+            )
+        }
+    }
+
+    let id: String
+    let actions: [Action]
+
+    var native: UNNotificationCategory {
+        UNNotificationCategory(identifier: id, actions: actions.map(\.native), intentIdentifiers: [], options: [])
+    }
+}
+
+private func decode<T: Decodable>(_ json: UnsafePointer<CChar>) -> T? {
+    do {
+        return try JSONDecoder().decode(T.self, from: Data(String(cString: json).utf8))
+    } catch {
+        hostLog.error("Notifications: \(String(describing: error), privacy: .public)")
+        return nil
     }
 }
 
@@ -54,32 +185,50 @@ public func watchiousNotificationsRequestPermission(_ token: Int64) {
     }
 }
 
-// A delay of 0 or less shows it now. Completes with 1 when it's added.
-@_cdecl("watchious_notifications_show")
-public func watchiousNotificationsShow(
-    _ id: Int32,
-    _ title: UnsafePointer<CChar>,
-    _ body: UnsafePointer<CChar>?,
-    _ route: UnsafePointer<CChar>?,
-    _ delay: Double,
-    _ token: Int64
-) {
-    let content = UNMutableNotificationContent()
-    content.title = String(cString: title)
-    if let body {
-        content.body = String(cString: body)
+@_cdecl("watchious_notifications_set_categories")
+public func watchiousNotificationsSetCategories(_ json: UnsafePointer<CChar>) {
+    if let categories: [NotificationCategory] = decode(json) {
+        onMainThreadSync {
+            MainActor.assumeIsolated {
+                WatchiousNotifications.shared.setCategories(categories)
+            }
+        }
     }
-    if let route {
-        content.userInfo[WatchiousNotifications.routeKey] = String(cString: route)
+}
+
+// Completes with 1 when it's added.
+@_cdecl("watchious_notifications_show")
+public func watchiousNotificationsShow(_ json: UnsafePointer<CChar>, _ token: Int64) {
+    guard let notification: NotificationRequest = decode(json) else {
+        WatchiousEssentialsCallbacks.shared.complete(token, 0)
+        return
+    }
+    let content = UNMutableNotificationContent()
+    content.title = notification.title
+    content.body = notification.body ?? ""
+    content.categoryIdentifier = notification.categoryId ?? ""
+    if let route = notification.route {
+        content.userInfo[WatchiousNotifications.routeKey] = route
+    }
+    if let data = notification.data {
+        content.userInfo[WatchiousNotifications.dataKey] = data
     }
     content.sound = .default
-    let trigger = delay > 0 ? UNTimeIntervalNotificationTrigger(timeInterval: delay, repeats: false) : nil
-    let request = UNNotificationRequest(identifier: String(id), content: content, trigger: trigger)
+    let trigger = notification.delay > 0 ? UNTimeIntervalNotificationTrigger(timeInterval: notification.delay, repeats: false) : nil
+    let request = UNNotificationRequest(identifier: String(notification.id), content: content, trigger: trigger)
     WatchiousNotifications.shared.center.add(request) { error in
         if let error {
-            hostLog.error("Notification \(id): \(error.localizedDescription, privacy: .public)")
+            hostLog.error("Notification \(notification.id): \(error.localizedDescription, privacy: .public)")
         }
         WatchiousEssentialsCallbacks.shared.complete(token, error == nil ? 1 : 0)
+    }
+}
+
+// C# is done with the response of this token.
+@_cdecl("watchious_notifications_response_handled")
+public func watchiousNotificationsResponseHandled(_ token: Int64) {
+    Task { @MainActor in
+        WatchiousNotifications.shared.finishResponse(token)
     }
 }
 
