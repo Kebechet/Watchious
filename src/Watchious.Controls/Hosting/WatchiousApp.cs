@@ -11,7 +11,6 @@ public sealed class WatchiousApp : IAsyncDisposable
     private readonly NavigationService _navigation;
     private readonly ErrorReporter _errors;
 
-    private IWatchiousHost? _host;
     private WatchiousRenderer? _renderer;
     private InspectorHost? _inspector;
     private IHostedService[] _hostedServices = [];
@@ -50,7 +49,7 @@ public sealed class WatchiousApp : IAsyncDisposable
             host = _inspector;
         }
 
-        _host = host;
+        _errors.Host = host;
         // A tap on a page under the top one came before the top one reached the screen (WatchiousNavigationRoot).
         _renderer = new WatchiousRenderer(_services, loggerFactory, new ReportingHost(host, this)) { CoveringElementType = "Page" };
         _navigation.Start(_renderer.Dispatcher);
@@ -81,8 +80,7 @@ public sealed class WatchiousApp : IAsyncDisposable
     // app's IWatchiousErrorHandlers get it, and the host shows it. The renderer reports its own.
     public void ReportError(Exception exception)
     {
-        _errors.Report(exception);
-        _host?.ReportError(exception);
+        _errors.ReportUnhandled(exception);
     }
 
     public async ValueTask DisposeAsync()

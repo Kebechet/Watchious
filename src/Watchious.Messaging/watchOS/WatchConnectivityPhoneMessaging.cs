@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Runtime.InteropServices;
 using System.Text;
 using Microsoft.Extensions.Logging;
+using Watchious.Essentials;
 
 namespace Watchious.Messaging;
 
@@ -16,12 +17,14 @@ internal sealed partial class WatchConnectivityPhoneMessaging : IPhoneMessaging,
     private static WatchConnectivityPhoneMessaging? _current;
 
     private readonly ConcurrentDictionary<long, TaskCompletionSource<IReadOnlyDictionary<string, string>>> _pendingReplies = new();
+    private readonly WatchEvents _events;
     private readonly ILogger _logger;
     private long _lastRequestId;
     private IReadOnlyDictionary<string, string> _receivedApplicationContext = new Dictionary<string, string>();
 
-    public unsafe WatchConnectivityPhoneMessaging(ILogger<WatchConnectivityPhoneMessaging> logger)
+    public unsafe WatchConnectivityPhoneMessaging(WatchEvents events, ILogger<WatchConnectivityPhoneMessaging> logger)
     {
+        _events = events;
         _logger = logger;
         _current = this;
         Start(&OnMessage, &OnReply, &OnApplicationContext);
@@ -112,7 +115,7 @@ internal sealed partial class WatchConnectivityPhoneMessaging : IPhoneMessaging,
                 };
             }
 
-            current.MessageReceived?.Invoke(current, new PhoneMessageReceivedEventArgs(message, reply));
+            current._events.Raise(current.MessageReceived, current, new PhoneMessageReceivedEventArgs(message, reply), nameof(MessageReceived));
         }
         catch (Exception exception)
         {
@@ -159,7 +162,7 @@ internal sealed partial class WatchConnectivityPhoneMessaging : IPhoneMessaging,
             }
 
             current._receivedApplicationContext = context;
-            current.ApplicationContextChanged?.Invoke(current, EventArgs.Empty);
+            current._events.Raise(current.ApplicationContextChanged, current, nameof(ApplicationContextChanged));
         }
         catch (Exception exception)
         {

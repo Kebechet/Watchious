@@ -2,6 +2,7 @@ using Kebechet.Types.Health.Enums;
 using Kebechet.Types.Health.Models;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Watchious.Essentials;
 
 namespace Watchious.Health;
 
@@ -15,7 +16,7 @@ public static class HealthServiceCollectionExtensions
         services.AddSingleton<IHealthService>(provider =>
         {
             var backend = CreateBackend(provider);
-            return new HealthService(backend, backend.IsSupported ? FileWorkoutStore.InAppData() : null);
+            return new HealthService(backend, provider.GetRequiredService<WatchEvents>(), backend.IsSupported ? FileWorkoutStore.InAppData() : null);
         });
         return services;
     }

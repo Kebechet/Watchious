@@ -16,7 +16,7 @@ public class MessagingTests
     {
         // Arrange
         var phone = new FakePhone();
-        var messaging = new DataLayerPhoneMessaging(phone);
+        var messaging = new DataLayerPhoneMessaging(phone, TestWatchEvents.Unguarded);
 
         // Act
         await messaging.SendMessageAsync(new Dictionary<string, string> { ["action"] = "start", ["reps"] = "10" });
@@ -34,7 +34,7 @@ public class MessagingTests
     {
         // Arrange
         var phone = new FakePhone();
-        var messaging = new DataLayerPhoneMessaging(phone);
+        var messaging = new DataLayerPhoneMessaging(phone, TestWatchEvents.Unguarded);
         phone.AnswerRequests(messaging, request => new Dictionary<string, string> { ["status"] = "ok", ["echo"] = request["action"] });
 
         // Act
@@ -51,7 +51,7 @@ public class MessagingTests
     public async Task SendMessageWithReply_NoAnswer_TimesOut()
     {
         // Arrange
-        var messaging = new DataLayerPhoneMessaging(new FakePhone());
+        var messaging = new DataLayerPhoneMessaging(new FakePhone(), TestWatchEvents.Unguarded);
 
         // Act
         var send = () => messaging.SendMessageWithReplyAsync(new Dictionary<string, string> { ["action"] = "sync" }, TimeSpan.FromMilliseconds(50));
@@ -65,7 +65,7 @@ public class MessagingTests
     {
         // Arrange
         var phone = new FakePhone();
-        var messaging = new DataLayerPhoneMessaging(phone);
+        var messaging = new DataLayerPhoneMessaging(phone, TestWatchEvents.Unguarded);
         PhoneMessageReceivedEventArgs? received = null;
         void OnMessageReceived(object? sender, PhoneMessageReceivedEventArgs args) => received = args;
         messaging.MessageReceived += OnMessageReceived;
@@ -86,7 +86,7 @@ public class MessagingTests
     public void MessageFromThePhone_WithoutRequestId_ExpectsNoReply()
     {
         // Arrange
-        var messaging = new DataLayerPhoneMessaging(new FakePhone());
+        var messaging = new DataLayerPhoneMessaging(new FakePhone(), TestWatchEvents.Unguarded);
         PhoneMessageReceivedEventArgs? received = null;
         void OnMessageReceived(object? sender, PhoneMessageReceivedEventArgs args) => received = args;
         messaging.MessageReceived += OnMessageReceived;
@@ -105,7 +105,7 @@ public class MessagingTests
     {
         // Arrange
         var phone = new FakePhone();
-        var messaging = new DataLayerPhoneMessaging(phone);
+        var messaging = new DataLayerPhoneMessaging(phone, TestWatchEvents.Unguarded);
 
         // Act
         await messaging.UpdateApplicationContextAsync(new Dictionary<string, string> { ["goal"] = "5000" });
@@ -121,7 +121,7 @@ public class MessagingTests
     public void ApplicationContextFromThePhone_ReadsItsValuesAsText()
     {
         // Arrange
-        var messaging = new DataLayerPhoneMessaging(new FakePhone());
+        var messaging = new DataLayerPhoneMessaging(new FakePhone(), TestWatchEvents.Unguarded);
         var changes = 0;
         void OnChanged(object? sender, EventArgs args) => changes++;
         messaging.ApplicationContextChanged += OnChanged;
@@ -143,7 +143,7 @@ public class MessagingTests
     {
         // Arrange
         var owner = new DisposableOwner();
-        var messaging = new DataLayerPhoneMessaging(new FakePhone(), owner);
+        var messaging = new DataLayerPhoneMessaging(new FakePhone(), TestWatchEvents.Unguarded, owner);
 
         // Act
         messaging.Dispose();

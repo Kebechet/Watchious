@@ -5,8 +5,11 @@ namespace Watchious.Hosts.watchOS.Essentials;
 // SwiftUI's scene phase, which the host reports as it changes (platforms/watchOS/Host/AppState.swift).
 internal sealed class WatchOSAppLifecycle : IAppLifecycle, IDisposable
 {
-    public WatchOSAppLifecycle()
+    private readonly WatchEvents _events;
+
+    public WatchOSAppLifecycle(WatchEvents events)
     {
+        _events = events;
         WatchOSCallbacks.AppLifecycle = this;
     }
 
@@ -24,15 +27,18 @@ internal sealed class WatchOSAppLifecycle : IAppLifecycle, IDisposable
 
     internal void OnNativeState(int state)
     {
-        StateChanged?.Invoke(this, new AppStateChangedEventArgs((AppState)state));
+        _events.Raise(StateChanged, this, new AppStateChangedEventArgs((AppState)state));
     }
 }
 
 // SwiftUI's isLuminanceReduced: watchOS dims every app on the always-on display.
 internal sealed class WatchOSAmbientMode : IAmbientMode, IDisposable
 {
-    public WatchOSAmbientMode()
+    private readonly WatchEvents _events;
+
+    public WatchOSAmbientMode(WatchEvents events)
     {
+        _events = events;
         WatchOSCallbacks.AmbientMode = this;
     }
 
@@ -52,7 +58,7 @@ internal sealed class WatchOSAmbientMode : IAmbientMode, IDisposable
 
     internal void OnNativeAmbient(bool isAmbient)
     {
-        AmbientModeChanged?.Invoke(this, new AmbientModeChangedEventArgs(isAmbient));
+        _events.Raise(AmbientModeChanged, this, new AmbientModeChangedEventArgs(isAmbient));
     }
 }
 

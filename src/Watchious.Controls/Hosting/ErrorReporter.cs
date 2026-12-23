@@ -3,12 +3,40 @@ using Microsoft.Extensions.Logging;
 
 namespace Watchious.Hosting;
 
-// Every exception the app didn't catch passes here once: from an ErrorBoundary, the renderer, a host or the start-up.
-internal sealed class ErrorReporter(IServiceProvider services, ILogger<WatchiousApp> logger)
+// Every exception the app didn't catch passes here once: from an ErrorBoundary, a handler of a watch API's event, the
+// renderer, a host or the start-up.
+internal sealed class ErrorReporter(IServiceProvider services, PlatformBuild build, ILogger<WatchiousApp> logger)
 {
-    public void Report(Exception exception)
+    // Set once the app starts.
+    public IWatchiousHost? Host { get; set; }
+
+    // The page shows it itself.
+    public void ReportFromBoundary(Exception exception)
     {
         logger.LogError(exception, "Unhandled exception");
+        CallHandlers(exception);
+    }
+
+    public void ReportUnhandled(Exception exception)
+    {
+        logger.LogError(exception, "Unhandled exception");
+        CallHandlers(exception);
+        Host?.ReportError(exception);
+    }
+
+    // The app runs on as if nothing happened, so a user has nothing to be told, unlike a developer.
+    public void ReportFromEventHandler(string eventName, Exception exception)
+    {
+        logger.LogError(exception, "A handler of {EventName} threw.", eventName);
+        CallHandlers(exception);
+        if (build.IsDebug)
+        {
+            Host?.ReportError(exception);
+        }
+    }
+
+    private void CallHandlers(Exception exception)
+    {
         foreach (var handler in FindHandlers())
         {
             try

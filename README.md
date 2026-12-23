@@ -411,7 +411,8 @@ with neither key, went through App Store Connect's processing without ITMS-90683
 references only `CMMotionManager`, which the accelerometer and gyroscope use and which needs no text. Without the key,
 `IsSupported` is false and using the API throws `FeatureNotSupportedException` naming it. Events
 come on the platform's thread, often many times a second for a sensor: a page updates itself through `InvokeAsync`,
-and unsubscribes in `Dispose`.
+and unsubscribes in `Dispose`. A handler that throws doesn't end the app or stop the other handlers: the exception is
+logged with the event's name (see [Errors](#errors)).
 
 ⚠️ **`KeepScreenOn` works differently on watchOS.** Wear OS keeps the screen on. watchOS can't stop the screen from
 dimming when the wrist goes down; there `KeepScreenOn` keeps the app running and on screen in an extended runtime
@@ -435,6 +436,8 @@ the navigation stack keeps working. In a Debug build it also shows the exception
   it is written in, so one written in the page fails the page, also when its button is inside the boundary.
 - What no page can catch, such as an exception while the app starts, is shown over the app: with the exception in a Debug
   build, as a short message in a Release build.
+- A handler of a watch API's event (a sensor, location, heart rate, phone message...) that throws is shown over the app in
+  a Debug build only. Release logs it and runs on.
 - `builder.Services.AddSingleton<IWatchiousErrorHandler, MyCrashReporter>()` gives the app every one of these exceptions,
   for example to forward them to a crash reporter. Watchious logs them too.
 - ⚠️ **On Apple Watch, a C# null dereference ends the app** without passing any of these

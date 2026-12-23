@@ -11,7 +11,7 @@ namespace Watchious.Hosts.WearOS.Essentials;
 // Android's LocationManager. The fused provider (which may use the phone's position) serves most requests, at the
 // requested accuracy from Android 12; High and Best prefer the watch's own GPS when it has one. Balanced accuracy
 // (Default, Medium) doesn't turn GPS on, so away from its phone and Wi-Fi a watch may find no position for it.
-internal sealed class WearOSGeolocation(Context context, WearOSPermissions permissions) : IGeolocation, IDisposable
+internal sealed class WearOSGeolocation(Context context, WearOSPermissions permissions, WatchEvents events) : IGeolocation, IDisposable
 {
     private static readonly string[] LocationPermissions = [Manifest.Permission.AccessFineLocation, Manifest.Permission.AccessCoarseLocation];
 
@@ -177,12 +177,12 @@ internal sealed class WearOSGeolocation(Context context, WearOSPermissions permi
 
     private void OnLocationChanged(AndroidLocation location)
     {
-        LocationChanged?.Invoke(this, new GeolocationLocationChangedEventArgs(ToLocation(location)));
+        events.Raise(LocationChanged, this, new GeolocationLocationChangedEventArgs(ToLocation(location)));
     }
 
     private void OnProviderDisabled()
     {
-        ListeningFailed?.Invoke(this, new GeolocationListeningFailedEventArgs(GeolocationError.PositionUnavailable));
+        events.Raise(ListeningFailed, this, new GeolocationListeningFailedEventArgs(GeolocationError.PositionUnavailable));
     }
 
     private static Location ToLocation(AndroidLocation location)

@@ -9,11 +9,13 @@ internal sealed class WatchOSGeolocation : IGeolocation, IDisposable
 {
     private readonly ConcurrentDictionary<long, TaskCompletionSource<Location?>> _requests = new();
     private readonly Lock _lock = new();
+    private readonly WatchEvents _events;
     private TimeSpan _minimumTime;
     private DateTimeOffset _lastDelivered = DateTimeOffset.MinValue;
 
-    public WatchOSGeolocation()
+    public WatchOSGeolocation(WatchEvents events)
     {
+        _events = events;
         WatchOSCallbacks.Geolocation = this;
     }
 
@@ -120,7 +122,7 @@ internal sealed class WatchOSGeolocation : IGeolocation, IDisposable
             _lastDelivered = location.Timestamp;
         }
 
-        LocationChanged?.Invoke(this, new GeolocationLocationChangedEventArgs(location));
+        _events.Raise(LocationChanged, this, new GeolocationLocationChangedEventArgs(location));
     }
 
     // Code 1 is denied, 2 no position.
@@ -137,7 +139,7 @@ internal sealed class WatchOSGeolocation : IGeolocation, IDisposable
         }
 
         var error = code == 1 ? GeolocationError.Unauthorized : GeolocationError.PositionUnavailable;
-        ListeningFailed?.Invoke(this, new GeolocationListeningFailedEventArgs(error));
+        _events.Raise(ListeningFailed, this, new GeolocationListeningFailedEventArgs(error));
     }
 
     // Latitude, longitude, altitude, horizontal and vertical accuracy, speed, course, seconds since 1970. Core Location

@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Watchious.Essentials;
 
 namespace Watchious.Messaging;
 
@@ -19,11 +20,13 @@ public static class MessagingServiceCollectionExtensions
     private static IPhoneMessaging CreatePhoneMessaging(IServiceProvider services)
     {
 #if ANDROID
-        return WearOS.WearOSDataLayerChannel.CreateMessaging();
+        return WearOS.WearOSDataLayerChannel.CreateMessaging(services.GetRequiredService<WatchEvents>());
 #else
         // The watchOS build runs .NET for iOS's runtime, which reports iOS; the preview and tests run on a desktop.
         return OperatingSystem.IsIOS()
-            ? new WatchConnectivityPhoneMessaging(services.GetRequiredService<ILogger<WatchConnectivityPhoneMessaging>>())
+            ? new WatchConnectivityPhoneMessaging(
+                services.GetRequiredService<WatchEvents>(),
+                services.GetRequiredService<ILogger<WatchConnectivityPhoneMessaging>>())
             : new UnavailablePhoneMessaging();
 #endif
     }
