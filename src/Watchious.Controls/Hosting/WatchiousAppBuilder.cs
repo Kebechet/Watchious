@@ -3,6 +3,7 @@ using System.Reflection;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 using Watchious.Controls;
 using Watchious.Navigation;
 
@@ -18,10 +19,15 @@ public sealed class WatchiousAppBuilder
 
     internal WatchiousAppBuilder()
     {
+        Services.AddLogging();
+        Logging = new LoggingBuilder(Services);
         WatchiousPlatform.AddServices(Services);
     }
 
     public IServiceCollection Services { get; } = new ServiceCollection();
+
+    // The app's log providers and levels, as MauiAppBuilder.Logging. Any page or service injects ILogger<T>.
+    public ILoggingBuilder Logging { get; }
 
     // The root page.
     public WatchiousAppBuilder UseWatchiousApp<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] TApp>()
@@ -72,5 +78,10 @@ public sealed class WatchiousAppBuilder
             var routes = (IWatchiousRoutes)Activator.CreateInstance(attribute.RoutesType)!;
             routes.AddTo(this);
         }
+    }
+
+    private sealed class LoggingBuilder(IServiceCollection services) : ILoggingBuilder
+    {
+        public IServiceCollection Services => services;
     }
 }

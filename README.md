@@ -99,6 +99,9 @@ public static class WatchiousProgram
 }
 ```
 
+`builder.Logging` adds log providers and sets levels, as `MauiAppBuilder.Logging` does, and any page or service can
+inject `ILogger<T>`.
+
 A page uses SwiftUI's control names with Blazor-style events, binding and `@page` routes (API shape not final):
 
 ```razor
