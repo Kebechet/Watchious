@@ -17,7 +17,7 @@ public class ErrorBoundary : ErrorBoundaryBase
 
     protected override Task OnErrorAsync(Exception exception)
     {
-        Errors.Report(exception);
+        Errors.ReportFromBoundary(exception);
         return Task.CompletedTask;
     }
 

@@ -16,7 +16,7 @@ public class HealthTests
     {
         // Arrange
         var backend = new FakeBackend();
-        var health = new HealthService(backend);
+        var health = new HealthService(backend, TestWatchEvents.Unguarded);
         var states = new List<WorkoutSessionState?>();
 
         // Act
@@ -47,7 +47,7 @@ public class HealthTests
     {
         // Arrange
         var backend = new FakeBackend();
-        var health = new HealthService(backend);
+        var health = new HealthService(backend, TestWatchEvents.Unguarded);
         var received = new List<HeartRateDto>();
         void OnHeartRate(object? sender, HeartRateDto heartRate) => received.Add(heartRate);
         health.Activity.HeartRateReceived += OnHeartRate;
@@ -69,7 +69,7 @@ public class HealthTests
     {
         // Arrange
         var backend = new FakeBackend();
-        var health = new HealthService(backend);
+        var health = new HealthService(backend, TestWatchEvents.Unguarded);
         var received = new List<double>();
         void OnHeartRate(object? sender, HeartRateDto heartRate) => received.Add(heartRate.BeatsPerMinute);
         health.Activity.HeartRateReceived += OnHeartRate;
@@ -95,7 +95,7 @@ public class HealthTests
     public async Task Start_WhileAWorkoutRuns_Throws()
     {
         // Arrange
-        var health = new HealthService(new FakeBackend());
+        var health = new HealthService(new FakeBackend(), TestWatchEvents.Unguarded);
         await health.Activity.Start(ActivityType.Walking);
 
         // Act
@@ -109,7 +109,7 @@ public class HealthTests
     public async Task Start_TheWatchRefuses_LeavesNoWorkout()
     {
         // Arrange
-        var health = new HealthService(new FakeBackend { StartError = new InvalidOperationException("No sensors") });
+        var health = new HealthService(new FakeBackend { StartError = new InvalidOperationException("No sensors") }, TestWatchEvents.Unguarded);
 
         // Act
         var start = () => health.Activity.Start(ActivityType.Walking);
@@ -123,7 +123,7 @@ public class HealthTests
     public async Task End_WithoutAWorkout_ReturnsNull()
     {
         // Arrange
-        var health = new HealthService(new FakeBackend());
+        var health = new HealthService(new FakeBackend(), TestWatchEvents.Unguarded);
 
         // Act
         var workout = await health.Activity.End();
@@ -136,7 +136,7 @@ public class HealthTests
     public async Task RequestPermissions_ReportsTheDeniedOnes()
     {
         // Arrange
-        var health = new HealthService(new FakeBackend { Denied = ["android.permission.BODY_SENSORS"] });
+        var health = new HealthService(new FakeBackend { Denied = ["android.permission.BODY_SENSORS"] }, TestWatchEvents.Unguarded);
 
         // Act
         var result = await health.RequestPermissions([new HealthPermissionDto { HealthDataType = HealthDataType.HeartRate, PermissionType = PermissionType.Read }], TestContext.Current.CancellationToken);
@@ -150,7 +150,7 @@ public class HealthTests
     public async Task RequestPermissions_WithoutHealthSensors_ReportsTheSdkUnavailable()
     {
         // Arrange
-        var health = new HealthService(new UnavailableHealthBackend());
+        var health = new HealthService(new UnavailableHealthBackend(), TestWatchEvents.Unguarded);
 
         // Act
         var result = await health.RequestPermissions([new HealthPermissionDto { HealthDataType = HealthDataType.HeartRate, PermissionType = PermissionType.Read }], TestContext.Current.CancellationToken);
@@ -165,7 +165,7 @@ public class HealthTests
     {
         // Arrange
         var backend = new FakeBackend();
-        var health = new HealthService(backend);
+        var health = new HealthService(backend, TestWatchEvents.Unguarded);
         await health.Activity.Start(ActivityType.Yoga);
 
         // Act
@@ -180,7 +180,7 @@ public class HealthTests
     {
         // Arrange
         var backend = new FakeBackend();
-        var health = new HealthService(backend);
+        var health = new HealthService(backend, TestWatchEvents.Unguarded);
         await health.Activity.Start(ActivityType.Running);
 
         // Act
@@ -200,7 +200,7 @@ public class HealthTests
     {
         // Arrange
         var backend = new FakeBackend();
-        var health = new HealthService(backend);
+        var health = new HealthService(backend, TestWatchEvents.Unguarded);
         await health.Activity.Start(ActivityType.Yoga);
 
         // Act
@@ -217,7 +217,7 @@ public class HealthTests
         // Arrange
         var backend = new FakeBackend();
         var store = new MemoryStore();
-        var health = new HealthService(backend, store);
+        var health = new HealthService(backend, TestWatchEvents.Unguarded, store);
         await health.Activity.Start(ActivityType.Running, "Evening run");
         backend.SendHeartRate(150);
 
@@ -253,7 +253,7 @@ public class HealthTests
         var backend = new FakeBackend { IsStillRunning = true };
 
         // Act
-        var health = new HealthService(backend, store);
+        var health = new HealthService(backend, TestWatchEvents.Unguarded, store);
         var active = await health.Activity.GetActive();
         await health.Activity.Resume();
         backend.SendHeartRate(180);
@@ -281,7 +281,7 @@ public class HealthTests
         var backend = new FakeBackend { IsStillRunning = false };
 
         // Act
-        var health = new HealthService(backend, store);
+        var health = new HealthService(backend, TestWatchEvents.Unguarded, store);
         var active = await health.Activity.GetActive();
 
         // Assert
@@ -296,7 +296,7 @@ public class HealthTests
         // Arrange
         var backend = new FakeBackend();
         var store = new MemoryStore();
-        var health = new HealthService(backend, store);
+        var health = new HealthService(backend, TestWatchEvents.Unguarded, store);
         await health.Activity.Start(ActivityType.Running);
 
         // Act
@@ -313,7 +313,7 @@ public class HealthTests
         var backend = new FakeBackend();
         var store = new MemoryStore();
         var clock = new ManualClock();
-        var health = new HealthService(backend, store, clock);
+        var health = new HealthService(backend, TestWatchEvents.Unguarded, store, clock);
         await health.Activity.Start(ActivityType.Running);
 
         // Act
@@ -339,7 +339,7 @@ public class HealthTests
         };
         var recovery = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         var backend = new FakeBackend { Recovery = recovery };
-        var health = new HealthService(backend, store);
+        var health = new HealthService(backend, TestWatchEvents.Unguarded, store);
 
         // Act
         health.Dispose();

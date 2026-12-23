@@ -4,6 +4,7 @@ using Kebechet.Types.Health.Enums.Errors;
 using Kebechet.Types.Health.Extensions;
 using Kebechet.Types.Health.Models;
 using Kebechet.Types.Health.Models.Metrics;
+using Watchious.Essentials;
 
 namespace Watchious.Health;
 
@@ -52,6 +53,7 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
     private static readonly TimeSpan SaveInterval = TimeSpan.FromSeconds(30);
 
     private readonly IHealthBackend _backend;
+    private readonly WatchEvents _events;
     private readonly IWorkoutStore? _store;
     private readonly TimeProvider _timeProvider;
     private readonly Task _recovery;
@@ -65,9 +67,10 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
     private double? _minHeartRate;
     private DateTimeOffset _lastSave;
 
-    public HealthService(IHealthBackend backend, IWorkoutStore? store = null, TimeProvider? timeProvider = null)
+    public HealthService(IHealthBackend backend, WatchEvents events, IWorkoutStore? store = null, TimeProvider? timeProvider = null)
     {
         _backend = backend;
+        _events = events;
         _store = store;
         _timeProvider = timeProvider ?? TimeProvider.System;
         _recovery = store is null ? Task.CompletedTask : RecoverAsync(store);
@@ -411,7 +414,7 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
             Save();
         }
 
-        HeartRateReceived?.Invoke(this, new HeartRateDto
+        _events.Raise(HeartRateReceived, this, new HeartRateDto
         {
             Id = Guid.NewGuid().ToString(),
             DataSdk = _backend.DataSdk,

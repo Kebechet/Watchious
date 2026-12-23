@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Text;
+using Watchious.Essentials;
 
 namespace Watchious.Messaging;
 
@@ -19,7 +20,8 @@ internal interface IDataLayerChannel
 // "_replyToId" with the same value; the application context is the data item "/application_context" with the JSON
 // in "context" and the time in "timestamp".
 // owner, if any, is disposed with it: on Wear OS the channel, whose listeners must be removed.
-internal sealed class DataLayerPhoneMessaging(IDataLayerChannel channel, IDisposable? owner = null) : IPhoneMessaging, IDisposable
+internal sealed class DataLayerPhoneMessaging(IDataLayerChannel channel, WatchEvents events, IDisposable? owner = null)
+    : IPhoneMessaging, IDisposable
 {
     public const string MessagePath = "/message";
     public const string ApplicationContextPath = "/application_context";
@@ -115,7 +117,7 @@ internal sealed class DataLayerPhoneMessaging(IDataLayerChannel channel, IDispos
             reply = answer => SendMessageAsync(new Dictionary<string, string>(answer) { [ReplyToIdKey] = requestId });
         }
 
-        MessageReceived?.Invoke(this, new PhoneMessageReceivedEventArgs(message, reply));
+        events.Raise(MessageReceived, this, new PhoneMessageReceivedEventArgs(message, reply));
     }
 
     // From the channel: a data item the phone put. The plugin keeps the application context as JSON in "context".
@@ -133,6 +135,6 @@ internal sealed class DataLayerPhoneMessaging(IDataLayerChannel channel, IDispos
         }
 
         _receivedApplicationContext = context;
-        ApplicationContextChanged?.Invoke(this, EventArgs.Empty);
+        events.Raise(ApplicationContextChanged, this);
     }
 }

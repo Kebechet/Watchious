@@ -1,4 +1,5 @@
 using Android.App;
+using Watchious.Essentials;
 using Watchious.Messaging.Native;
 
 namespace Watchious.Messaging.WearOS;
@@ -14,10 +15,10 @@ internal sealed class WearOSDataLayerChannel : Java.Lang.Object, IDataLayerChann
         _dataLayer = new WatchiousDataLayer(Application.Context, this);
     }
 
-    public static IPhoneMessaging CreateMessaging()
+    public static IPhoneMessaging CreateMessaging(WatchEvents events)
     {
         var channel = new WearOSDataLayerChannel();
-        var messaging = new DataLayerPhoneMessaging(channel, channel);
+        var messaging = new DataLayerPhoneMessaging(channel, events, channel);
         channel._messaging = messaging;
         channel._dataLayer.Start();
         return messaging;

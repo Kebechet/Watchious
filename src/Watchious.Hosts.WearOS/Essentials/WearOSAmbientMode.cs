@@ -10,7 +10,7 @@ namespace Watchious.Hosts.WearOS.Essentials;
 // support changes what the watch does when the wrist is lowered, so it is turned on only once the app uses this service
 // (reads IsAmbient or subscribes). The observer needs a lifecycle, which the activity, a plain Activity, doesn't have:
 // it gets one of its own that follows the activity's lifecycle callbacks.
-internal sealed class WearOSAmbientMode(Activity activity, WearOSAppLifecycle appLifecycle) : IAmbientMode, IDisposable
+internal sealed class WearOSAmbientMode(Activity activity, WearOSAppLifecycle appLifecycle, WatchEvents events) : IAmbientMode, IDisposable
 {
     private readonly Lock _lock = new();
     private AmbientOwner? _owner;
@@ -81,7 +81,7 @@ internal sealed class WearOSAmbientMode(Activity activity, WearOSAppLifecycle ap
     private void OnAmbientChanged(bool isAmbient)
     {
         ComposeWatchiousHost.SetAmbient(activity, isAmbient);
-        _ambientModeChanged?.Invoke(this, new AmbientModeChangedEventArgs(isAmbient));
+        events.Raise(_ambientModeChanged, this, new AmbientModeChangedEventArgs(isAmbient), nameof(AmbientModeChanged));
     }
 
     // Main thread only, as Lifecycle requires.

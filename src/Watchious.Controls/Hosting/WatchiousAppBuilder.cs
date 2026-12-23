@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 using Watchious.Controls;
+using Watchious.Essentials;
 using Watchious.Navigation;
 
 namespace Watchious.Hosting;
@@ -66,6 +67,7 @@ public sealed class WatchiousAppBuilder
         var navigation = new NavigationService(_rootComponentType, _routes);
         Services.TryAddSingleton(new PlatformBuild(IsDebug: false));
         Services.AddSingleton<ErrorReporter>();
+        Services.AddSingleton(services => new WatchEvents(services.GetRequiredService<ErrorReporter>().ReportFromEventHandler));
         Services.TryAddSingleton(_theme);
         Services.TryAddSingleton<ITheme>(services => services.GetRequiredService<WatchiousTheme>());
         Services.AddSingleton(navigation);

@@ -6,8 +6,8 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Watchious.Hosts.watchOS.Essentials;
 
 // The Swift host's callbacks for the watch APIs, registered once before the app starts. Native callbacks are static, so
-// each reaches the service that registered itself here. An exception from an app's event handler is logged rather than
-// thrown, because one that escapes into Swift ends the app.
+// each reaches the service that registered itself here. The services guard the app's event handlers (WatchEvents); any
+// other exception is logged here rather than thrown, because one that escapes into Swift ends the app.
 internal static unsafe class WatchOSCallbacks
 {
     private static readonly ConcurrentDictionary<long, TaskCompletionSource<int>> Pending = new();
@@ -130,7 +130,7 @@ internal static unsafe class WatchOSCallbacks
         }
         catch (Exception exception)
         {
-            Logger.LogError(exception, "An event handler of a watch API threw.");
+            Logger.LogError(exception, "A callback of a watch API threw.");
         }
     }
 }

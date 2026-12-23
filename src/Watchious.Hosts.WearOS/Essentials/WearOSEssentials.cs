@@ -29,18 +29,22 @@ internal static class WearOSEssentials
         services.AddSingleton<ISecureStorage>(new WearOSSecureStorage(context));
 
         var appLifecycle = new WearOSAppLifecycle(activity);
-        services.AddSingleton<IAppLifecycle>(appLifecycle);
-        services.AddSingleton<IAmbientMode>(_ => new WearOSAmbientMode(activity, appLifecycle));
+        services.AddSingleton<IAppLifecycle>(provider =>
+        {
+            appLifecycle.Events = provider.GetRequiredService<WatchEvents>();
+            return appLifecycle;
+        });
+        services.AddSingleton<IAmbientMode>(provider => new WearOSAmbientMode(activity, appLifecycle, provider.GetRequiredService<WatchEvents>()));
         services.AddSingleton<ILocalNotifications>(new WearOSLocalNotifications(context, permissions));
-        services.AddSingleton<IGeolocation>(_ => new WearOSGeolocation(context, permissions));
+        services.AddSingleton<IGeolocation>(provider => new WearOSGeolocation(context, permissions, provider.GetRequiredService<WatchEvents>()));
 
-        services.AddSingleton<IAccelerometer>(_ => new WearOSAccelerometer(context));
-        services.AddSingleton<IGyroscope>(_ => new WearOSGyroscope(context));
-        services.AddSingleton<IMagnetometer>(_ => new WearOSMagnetometer(context));
-        services.AddSingleton<ICompass>(_ => new WearOSCompass(context));
-        services.AddSingleton<IBarometer>(_ => new WearOSBarometer(context));
-        services.AddSingleton<IOrientationSensor>(_ => new WearOSOrientationSensor(context));
-        services.AddSingleton<IPedometer>(_ => new WearOSPedometer(context, permissions));
+        services.AddSingleton<IAccelerometer>(provider => new WearOSAccelerometer(context, provider.GetRequiredService<WatchEvents>()));
+        services.AddSingleton<IGyroscope>(provider => new WearOSGyroscope(context, provider.GetRequiredService<WatchEvents>()));
+        services.AddSingleton<IMagnetometer>(provider => new WearOSMagnetometer(context, provider.GetRequiredService<WatchEvents>()));
+        services.AddSingleton<ICompass>(provider => new WearOSCompass(context, provider.GetRequiredService<WatchEvents>()));
+        services.AddSingleton<IBarometer>(provider => new WearOSBarometer(context, provider.GetRequiredService<WatchEvents>()));
+        services.AddSingleton<IOrientationSensor>(provider => new WearOSOrientationSensor(context, provider.GetRequiredService<WatchEvents>()));
+        services.AddSingleton<IPedometer>(provider => new WearOSPedometer(context, provider.GetRequiredService<WatchEvents>(), permissions));
 
         services.AddSingleton<IDeviceDisplay>(new WearOSDeviceDisplay(activity));
         services.AddSingleton<IAppInfo>(new WearOSAppInfo(context));

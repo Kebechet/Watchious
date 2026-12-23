@@ -20,6 +20,10 @@ internal sealed class WearOSAppLifecycle : Java.Lang.Object, Application.IActivi
 
     public event EventHandler<AppStateChangedEventArgs>? StateChanged;
 
+    // Set when the container hands this out, so before anything can subscribe; it doesn't exist yet when the activity
+    // creates this.
+    public WatchEvents? Events { get; set; }
+
     public void OnActivityStarted(Activity activity)
     {
         SetState(AppState.Inactive);
@@ -61,6 +65,6 @@ internal sealed class WearOSAppLifecycle : Java.Lang.Object, Application.IActivi
         }
 
         State = state;
-        StateChanged?.Invoke(this, new AppStateChangedEventArgs(state));
+        Events?.Raise(StateChanged, this, new AppStateChangedEventArgs(state));
     }
 }

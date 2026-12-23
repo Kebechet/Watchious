@@ -115,9 +115,11 @@ internal sealed class WatchOSSensor<TData>(WatchOSSensorKind kind, string name, 
 internal sealed class WatchOSAccelerometer : IAccelerometer, IDisposable
 {
     private readonly WatchOSSensor<AccelerometerData> _sensor;
+    private readonly WatchEvents _events;
 
-    public WatchOSAccelerometer()
+    public WatchOSAccelerometer(WatchEvents events)
     {
+        _events = events;
         _sensor = new(WatchOSSensorKind.Accelerometer, "accelerometer", Read, OnReading);
     }
 
@@ -149,16 +151,18 @@ internal sealed class WatchOSAccelerometer : IAccelerometer, IDisposable
 
     private void OnReading(AccelerometerData data)
     {
-        ReadingChanged?.Invoke(this, new AccelerometerChangedEventArgs(data));
+        _events.Raise(ReadingChanged, this, new AccelerometerChangedEventArgs(data));
     }
 }
 
 internal sealed class WatchOSGyroscope : IGyroscope, IDisposable
 {
     private readonly WatchOSSensor<GyroscopeData> _sensor;
+    private readonly WatchEvents _events;
 
-    public WatchOSGyroscope()
+    public WatchOSGyroscope(WatchEvents events)
     {
+        _events = events;
         _sensor = new(WatchOSSensorKind.Gyroscope, "gyroscope", Read, OnReading);
     }
 
@@ -190,16 +194,18 @@ internal sealed class WatchOSGyroscope : IGyroscope, IDisposable
 
     private void OnReading(GyroscopeData data)
     {
-        ReadingChanged?.Invoke(this, new GyroscopeChangedEventArgs(data));
+        _events.Raise(ReadingChanged, this, new GyroscopeChangedEventArgs(data));
     }
 }
 
 internal sealed class WatchOSMagnetometer : IMagnetometer, IDisposable
 {
     private readonly WatchOSSensor<MagnetometerData> _sensor;
+    private readonly WatchEvents _events;
 
-    public WatchOSMagnetometer()
+    public WatchOSMagnetometer(WatchEvents events)
     {
+        _events = events;
         _sensor = new(WatchOSSensorKind.Magnetometer, "magnetometer", Read, OnReading);
     }
 
@@ -231,16 +237,18 @@ internal sealed class WatchOSMagnetometer : IMagnetometer, IDisposable
 
     private void OnReading(MagnetometerData data)
     {
-        ReadingChanged?.Invoke(this, new MagnetometerChangedEventArgs(data));
+        _events.Raise(ReadingChanged, this, new MagnetometerChangedEventArgs(data));
     }
 }
 
 internal sealed class WatchOSCompass : ICompass, IDisposable
 {
     private readonly WatchOSSensor<CompassData> _sensor;
+    private readonly WatchEvents _events;
 
-    public WatchOSCompass()
+    public WatchOSCompass(WatchEvents events)
     {
+        _events = events;
         _sensor = new(WatchOSSensorKind.Compass, "compass", Read, OnReading);
     }
 
@@ -272,16 +280,18 @@ internal sealed class WatchOSCompass : ICompass, IDisposable
 
     private void OnReading(CompassData data)
     {
-        ReadingChanged?.Invoke(this, new CompassChangedEventArgs(data));
+        _events.Raise(ReadingChanged, this, new CompassChangedEventArgs(data));
     }
 }
 
 internal sealed class WatchOSBarometer : IBarometer, IDisposable
 {
     private readonly WatchOSSensor<BarometerData> _sensor;
+    private readonly WatchEvents _events;
 
-    public WatchOSBarometer()
+    public WatchOSBarometer(WatchEvents events)
     {
+        _events = events;
         _sensor = new(WatchOSSensorKind.Barometer, "barometer", Read, OnReading);
     }
 
@@ -313,16 +323,18 @@ internal sealed class WatchOSBarometer : IBarometer, IDisposable
 
     private void OnReading(BarometerData data)
     {
-        ReadingChanged?.Invoke(this, new BarometerChangedEventArgs(data));
+        _events.Raise(ReadingChanged, this, new BarometerChangedEventArgs(data));
     }
 }
 
 internal sealed class WatchOSOrientationSensor : IOrientationSensor, IDisposable
 {
     private readonly WatchOSSensor<OrientationSensorData> _sensor;
+    private readonly WatchEvents _events;
 
-    public WatchOSOrientationSensor()
+    public WatchOSOrientationSensor(WatchEvents events)
     {
+        _events = events;
         _sensor = new(WatchOSSensorKind.Orientation, "orientation sensor", Read, OnReading);
     }
 
@@ -354,7 +366,7 @@ internal sealed class WatchOSOrientationSensor : IOrientationSensor, IDisposable
 
     private void OnReading(OrientationSensorData data)
     {
-        ReadingChanged?.Invoke(this, new OrientationSensorChangedEventArgs(data));
+        _events.Raise(ReadingChanged, this, new OrientationSensorChangedEventArgs(data));
     }
 }
 
@@ -370,9 +382,11 @@ internal sealed class WatchOSPedometer : IPedometer, IDisposable
     private const int RequestAllowed = 1;
 
     private readonly WatchOSSensor<PedometerData> _sensor;
+    private readonly WatchEvents _events;
 
-    public WatchOSPedometer()
+    public WatchOSPedometer(WatchEvents events)
     {
+        _events = events;
         _sensor = new(WatchOSSensorKind.Pedometer, "pedometer", Read, OnReading);
     }
 
@@ -422,6 +436,6 @@ internal sealed class WatchOSPedometer : IPedometer, IDisposable
 
     private void OnReading(PedometerData data)
     {
-        ReadingChanged?.Invoke(this, new PedometerChangedEventArgs(data));
+        _events.Raise(ReadingChanged, this, new PedometerChangedEventArgs(data));
     }
 }
