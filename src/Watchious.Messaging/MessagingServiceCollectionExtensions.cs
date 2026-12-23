@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -17,18 +18,31 @@ public static class MessagingServiceCollectionExtensions
         return services;
     }
 
+    public static IServiceCollection AddPhoneMessageHandler<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] THandler>(this IServiceCollection services)
+        where THandler : class, IPhoneMessageHandler
+    {
+        return services.AddTransient<IPhoneMessageHandler, THandler>();
+    }
+
     private static IPhoneMessaging CreatePhoneMessaging(IServiceProvider services)
     {
 #if ANDROID
-        return WearOS.WearOSDataLayerChannel.CreateMessaging(services.GetRequiredService<WatchEvents>());
+        return WearOS.WearOSDataLayerChannel.CreateMessaging(CreateInbox(services), services.GetRequiredService<WatchEvents>());
 #else
         // The watchOS build runs .NET for iOS's runtime, which reports iOS; the preview and tests run on a desktop.
         return OperatingSystem.IsIOS()
             ? new WatchConnectivityPhoneMessaging(
+                CreateInbox(services),
                 services.GetRequiredService<WatchEvents>(),
                 services.GetRequiredService<ILogger<WatchConnectivityPhoneMessaging>>())
             : new UnavailablePhoneMessaging();
 #endif
+    }
+
+    private static PhoneInbox CreateInbox(IServiceProvider services)
+    {
+        var folder = services.GetRequiredService<IFileSystem>().AppDataDirectory;
+        return new PhoneInbox(services, services.GetRequiredService<WatchEvents>(), Path.Combine(folder, "Watchious", "phone-user-infos.json"));
     }
 }
 
@@ -64,6 +78,18 @@ internal sealed class UnavailablePhoneMessaging : IPhoneMessaging
         remove { }
     }
 
+    public event EventHandler<PhoneUserInfoReceivedEventArgs>? UserInfoReceived
+    {
+        add { }
+        remove { }
+    }
+
+    public event EventHandler<PhoneReachabilityChangedEventArgs>? ReachabilityChanged
+    {
+        add { }
+        remove { }
+    }
+
     public IReadOnlyDictionary<string, string> ReceivedApplicationContext => Empty;
 
     public Task<bool> IsPhoneReachableAsync()
@@ -71,7 +97,17 @@ internal sealed class UnavailablePhoneMessaging : IPhoneMessaging
         return Task.FromResult(false);
     }
 
+    public Task<bool> IsCompanionAppInstalledAsync()
+    {
+        return Task.FromResult(false);
+    }
+
     public Task SendMessageAsync(IReadOnlyDictionary<string, string> message)
+    {
+        return Task.FromException(NoPhone());
+    }
+
+    public Task SendMessageWhenReachableAsync(IReadOnlyDictionary<string, string> message, CancellationToken cancellationToken)
     {
         return Task.FromException(NoPhone());
     }
@@ -84,6 +120,11 @@ internal sealed class UnavailablePhoneMessaging : IPhoneMessaging
     }
 
     public Task UpdateApplicationContextAsync(IReadOnlyDictionary<string, string> context)
+    {
+        return Task.FromException(NoPhone());
+    }
+
+    public Task TransferUserInfoAsync(IReadOnlyDictionary<string, string> userInfo)
     {
         return Task.FromException(NoPhone());
     }

@@ -3,14 +3,15 @@ using Plugin.Maui.WearableMessaging;
 namespace Watchious.Samples.Phone;
 
 // Everything Watchious.Messaging does, from the phone: reachability, a message, a message that waits for the watch's
-// answer, the application context, and answers to the watch's own questions. The Counter sample's Phone page is the
-// other side.
+// answer, the application context, user infos, and answers to the watch's own questions. The Counter sample's Phone page is
+// the other side.
 public sealed class MainPage : ContentPage
 {
     private readonly IWearableMessaging _messaging;
     private readonly Label _status = new() { Text = "Not checked yet" };
     private readonly VerticalStackLayout _log = new() { Spacing = 4 };
     private int _contextUpdates;
+    private int _transfers;
     private bool _hasRunLaunchActions;
 
     public MainPage(IWearableMessaging messaging)
@@ -30,6 +31,7 @@ public sealed class MainPage : ContentPage
                     CreateButton("Send hello", SendAsync),
                     CreateButton("Ask the watch", AskAsync),
                     CreateButton("Update the context", UpdateContextAsync),
+                    CreateButton("Transfer an info", TransferAsync),
                     new Label { Text = "Log", FontAttributes = FontAttributes.Bold },
                     _log,
                 },
@@ -42,6 +44,7 @@ public sealed class MainPage : ContentPage
         base.OnAppearing();
         _messaging.MessageReceived += OnMessageReceived;
         _messaging.ApplicationContextChanged += OnApplicationContextChanged;
+        _messaging.UserInfoReceived += OnUserInfoReceived;
         // The plugin starts listening on Android with its first call.
         await RunAsync(CheckAsync);
         if (!_hasRunLaunchActions)
@@ -55,6 +58,7 @@ public sealed class MainPage : ContentPage
     {
         _messaging.MessageReceived -= OnMessageReceived;
         _messaging.ApplicationContextChanged -= OnApplicationContextChanged;
+        _messaging.UserInfoReceived -= OnUserInfoReceived;
         base.OnDisappearing();
     }
 
@@ -66,8 +70,8 @@ public sealed class MainPage : ContentPage
         Log(_status.Text);
     }
 
-    // For tests on real devices with no one at the phone: --watchious-phone=check,hello,ask,context presses those buttons
-    // at start, and the log also goes to the console (xcrun devicectl device process launch --console).
+    // For tests on real devices with no one at the phone: --watchious-phone=check,hello,ask,context,info presses those
+    // buttons at start, and the log also goes to the console (xcrun devicectl device process launch --console).
     private async Task RunLaunchActionsAsync()
     {
         const string prefix = "--watchious-phone=";
@@ -85,6 +89,7 @@ public sealed class MainPage : ContentPage
                 "hello" => SendAsync,
                 "ask" => AskAsync,
                 "context" => UpdateContextAsync,
+                "info" => TransferAsync,
                 _ => null,
             };
             if (step is null)
@@ -153,6 +158,13 @@ public sealed class MainPage : ContentPage
         Log($"Context update {_contextUpdates} sent");
     }
 
+    private async Task TransferAsync()
+    {
+        _transfers++;
+        await _messaging.TransferUserInfoAsync(new Dictionary<string, object> { ["plan"] = $"Plan {_transfers}", ["sets"] = 4 });
+        Log($"Info {_transfers} on its way");
+    }
+
     // An iPhone answers through WatchConnectivity's reply handler. The plugin has none on Android, where the answer is a
     // message of its own whose "_replyToId" is the question's "_requestId".
     private void OnMessageReceived(object? sender, MessageReceivedEventArgs args)
@@ -177,6 +189,11 @@ public sealed class MainPage : ContentPage
     private void OnApplicationContextChanged(object? sender, ApplicationContextChangedEventArgs args)
     {
         Log($"Watch context: {string.Join(", ", args.Context.Select(pair => $"{pair.Key}={pair.Value}"))}");
+    }
+
+    private void OnUserInfoReceived(object? sender, UserInfoReceivedEventArgs args)
+    {
+        Log($"Watch info: {string.Join(", ", args.UserInfo.Select(pair => $"{pair.Key}={pair.Value}"))}");
     }
 
     private Button CreateButton(string text, Func<Task> action)

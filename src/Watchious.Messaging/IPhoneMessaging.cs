@@ -11,9 +11,17 @@ public interface IPhoneMessaging
     // can be reached now (WCSession.isReachable).
     Task<bool> IsPhoneReachableAsync();
 
+    // Whether the user still has to install the phone app. Wear OS: the phone app has to advertise the capability
+    // watchious_phone_app in its res/values/wear.xml; without that this is always false.
+    Task<bool> IsCompanionAppInstalledAsync();
+
     // Wear OS: completes when the Data Layer has sent the message, and fails when it can't. watchOS: completes when
     // WatchConnectivity has queued it, since for a message without an answer it reports only a failure, which is logged.
     Task SendMessageAsync(IReadOnlyDictionary<string, string> message);
+
+    // Waits until the phone is reachable and then sends the message, after the ones that already wait. It waits only as
+    // long as the app runs: what must arrive in any case goes with TransferUserInfoAsync.
+    Task SendMessageWhenReachableAsync(IReadOnlyDictionary<string, string> message, CancellationToken cancellationToken = default);
 
     // Waits for the phone's answer, 5 seconds by default as in the plugin. An iPhone app answers through the plugin's
     // MessageReceivedEventArgs.ReplyHandler. The plugin has no ReplyHandler on Android, so an Android phone app answers
@@ -25,14 +33,25 @@ public interface IPhoneMessaging
     // The latest state for the phone, which it gets even if it isn't running now.
     Task UpdateApplicationContextAsync(IReadOnlyDictionary<string, string> context);
 
+    // Every dictionary arrives, also when the phone is out of range now or the watch app is closed meanwhile. Completes
+    // when the watch has queued it. ⚠️ On Android the plugin raises UserInfoReceived only for what arrives while the phone
+    // app runs.
+    Task TransferUserInfoAsync(IReadOnlyDictionary<string, string> userInfo);
+
     // The phone's latest application context.
     IReadOnlyDictionary<string, string> ReceivedApplicationContext { get; }
 
-    // Raised on any thread: the main thread on Wear OS, a background one on watchOS. Subscribers unsubscribe when
-    // they are disposed.
+    // These are raised on any thread. Subscribers unsubscribe when their page is disposed.
     event EventHandler<PhoneMessageReceivedEventArgs>? MessageReceived;
 
     event EventHandler? ApplicationContextChanged;
+
+    // What the phone's TransferUserInfoAsync sent, after the app's IPhoneMessageHandlers. In an app without such a handler, it
+    // waits for the first subscriber, also until a later start of the app.
+    event EventHandler<PhoneUserInfoReceivedEventArgs>? UserInfoReceived;
+
+    // Wear OS: only for a phone app that advertises watchious_phone_app, as for IsCompanionAppInstalledAsync.
+    event EventHandler<PhoneReachabilityChangedEventArgs>? ReachabilityChanged;
 }
 
 public sealed class PhoneMessageReceivedEventArgs(
@@ -53,4 +72,14 @@ public sealed class PhoneMessageReceivedEventArgs(
 
         return reply(answer);
     }
+}
+
+public sealed class PhoneUserInfoReceivedEventArgs(IReadOnlyDictionary<string, string> userInfo) : EventArgs
+{
+    public IReadOnlyDictionary<string, string> UserInfo { get; } = userInfo;
+}
+
+public sealed class PhoneReachabilityChangedEventArgs(bool isReachable) : EventArgs
+{
+    public bool IsReachable { get; } = isReachable;
 }

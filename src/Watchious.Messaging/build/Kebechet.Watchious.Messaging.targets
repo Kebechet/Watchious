@@ -1,8 +1,10 @@
 <Project>
 
-  <!-- For Kebechet.Watchious.Sdk: compile this package's WatchConnectivity file into the watchOS host. -->
+  <!-- For Kebechet.Watchious.Sdk: compile this package's WatchConnectivity file into the watchOS host, which then has the
+       callback for background tasks: one of them brings what the phone sent to a closed app. -->
   <ItemGroup>
-    <WatchiousWatchOSHostSource Include="$(MSBuildThisFileDirectory)..\host\watchOS\*.swift" />
+    <WatchiousWatchOSHostSource Include="$(MSBuildThisFileDirectory)..\host\watchOS\*.swift"
+                                HostExtensionType="WatchiousMessagingExtension" HostCapabilities="BackgroundTasks" />
   </ItemGroup>
 
 </Project>

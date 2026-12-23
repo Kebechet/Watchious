@@ -1,6 +1,7 @@
 import Foundation
 import os
 import WatchConnectivity
+import WatchKit
 
 // WatchConnectivity for Watchious.Messaging (watchOS/WatchConnectivityPhoneMessaging.cs). Dictionaries cross to C#
 // as JSON objects of strings; Plugin.Maui.WearableMessaging on the iPhone reads every value as text too.
@@ -8,6 +9,58 @@ import WatchConnectivity
 public typealias WatchiousMessageCallback = @convention(c) (Int64, UnsafePointer<CChar>) -> Void
 public typealias WatchiousReplyCallback = @convention(c) (Int64, UnsafePointer<CChar>?, UnsafePointer<CChar>?) -> Void
 public typealias WatchiousContextCallback = @convention(c) (UnsafePointer<CChar>) -> Void
+public typealias WatchiousActivatedCallback = @convention(c) (UnsafePointer<CChar>?) -> Void
+public typealias WatchiousReachabilityCallback = @convention(c) (Int32) -> Void
+
+// Data that the phone sent in the background launches a closed app with a background task. The app gets time until the task is
+// completed, so that comes once the session has nothing more to deliver and C# is done with what it delivered.
+@MainActor
+final class WatchiousMessagingExtension: WatchiousBackgroundTaskExtension {
+    fileprivate static weak var current: WatchiousMessagingExtension?
+
+    private var tasks: [WKWatchConnectivityRefreshBackgroundTask] = []
+    private var observations: [NSKeyValueObservation] = []
+
+    init() {
+        Self.current = self
+    }
+
+    func handle(_ task: WKRefreshBackgroundTask) -> Bool {
+        guard let task = task as? WKWatchConnectivityRefreshBackgroundTask else {
+            return false
+        }
+        if observations.isEmpty {
+            observations = [
+                WCSession.default.observe(\.activationState) { _, _ in Self.completeTasksIfDone() },
+                WCSession.default.observe(\.hasContentPending) { _, _ in Self.completeTasksIfDone() },
+            ]
+        }
+        task.expirationHandler = {
+            Task { @MainActor in
+                Self.current?.completeTasks()
+            }
+        }
+        tasks.append(task)
+        Self.completeTasksIfDone()
+        return true
+    }
+
+    nonisolated fileprivate static func completeTasksIfDone() {
+        Task { @MainActor in
+            let session = WCSession.default
+            if session.activationState == .activated, !session.hasContentPending, !WatchiousMessagingSession.shared.isHandling {
+                current?.completeTasks()
+            }
+        }
+    }
+
+    private func completeTasks() {
+        for task in tasks {
+            task.setTaskCompletedWithSnapshot(false)
+        }
+        tasks = []
+    }
+}
 
 private final class WatchiousMessagingSession: NSObject, WCSessionDelegate, @unchecked Sendable {
     static let shared = WatchiousMessagingSession()
@@ -15,10 +68,15 @@ private final class WatchiousMessagingSession: NSObject, WCSessionDelegate, @unc
     var onMessage: WatchiousMessageCallback?
     var onReply: WatchiousReplyCallback?
     var onContext: WatchiousContextCallback?
+    var onUserInfo: WatchiousMessageCallback?
+    var onActivated: WatchiousActivatedCallback?
+    var onReachability: WatchiousReachabilityCallback?
 
     private let lock = NSLock()
     private var replyHandlers: [Int64: ([String: Any]) -> Void] = [:]
     private var lastReplyToken: Int64 = 0
+    private var userInfoTokens: Set<Int64> = []
+    private var lastUserInfoToken: Int64 = 0
 
     // A question the app doesn't answer is let go after this, unanswered, so that its handler doesn't stay for the
     // life of the app; the phone has stopped waiting by then (the plugin waits 5 s unless told otherwise), as with an
@@ -27,6 +85,13 @@ private final class WatchiousMessagingSession: NSObject, WCSessionDelegate, @unc
 
     var isReachable: Bool {
         WCSession.isSupported() && WCSession.default.activationState == .activated && WCSession.default.isReachable
+    }
+
+    // C# has a user info that it isn't done with.
+    var isHandling: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return !userInfoTokens.isEmpty
     }
 
     func activate() {
@@ -44,7 +109,19 @@ private final class WatchiousMessagingSession: NSObject, WCSessionDelegate, @unc
         handler?(message)
     }
 
+    func userInfoHandled(token: Int64) {
+        lock.lock()
+        userInfoTokens.remove(token)
+        lock.unlock()
+        WatchiousMessagingExtension.completeTasksIfDone()
+    }
+
     func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {
+        if activationState == .activated {
+            onActivated?(nil)
+        } else {
+            (error?.localizedDescription ?? "the session is not active").withCString { onActivated?($0) }
+        }
         if !session.receivedApplicationContext.isEmpty {
             deliverContext(session.receivedApplicationContext)
         }
@@ -74,6 +151,28 @@ private final class WatchiousMessagingSession: NSObject, WCSessionDelegate, @unc
 
     func session(_ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any]) {
         deliverContext(applicationContext)
+    }
+
+    func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) {
+        guard let onUserInfo else {
+            return
+        }
+        lock.lock()
+        lastUserInfoToken += 1
+        let token = lastUserInfoToken
+        userInfoTokens.insert(token)
+        lock.unlock()
+        watchiousJSON(userInfo).withCString { onUserInfo(token, $0) }
+    }
+
+    func session(_ session: WCSession, didFinish userInfoTransfer: WCSessionUserInfoTransfer, error: Error?) {
+        if let error {
+            hostLog.error("A user info for the phone failed: \(error.localizedDescription, privacy: .public)")
+        }
+    }
+
+    func sessionReachabilityDidChange(_ session: WCSession) {
+        onReachability?(session.isReachable ? 1 : 0)
     }
 
     private func deliver(_ message: [String: Any], token: Int64) {
@@ -120,14 +219,20 @@ private func watchiousDictionary(_ json: UnsafePointer<CChar>) -> [String: Any] 
 
 @_cdecl("watchious_messaging_start")
 public func watchiousMessagingStart(
+    _ onActivated: WatchiousActivatedCallback,
     _ onMessage: WatchiousMessageCallback,
     _ onReply: WatchiousReplyCallback,
-    _ onContext: WatchiousContextCallback
+    _ onContext: WatchiousContextCallback,
+    _ onUserInfo: WatchiousMessageCallback,
+    _ onReachability: WatchiousReachabilityCallback
 ) {
     let session = WatchiousMessagingSession.shared
+    session.onActivated = onActivated
     session.onMessage = onMessage
     session.onReply = onReply
     session.onContext = onContext
+    session.onUserInfo = onUserInfo
+    session.onReachability = onReachability
     session.activate()
 }
 
@@ -178,6 +283,22 @@ public func watchiousMessagingUpdateContext(_ json: UnsafePointer<CChar>) -> Int
         try WCSession.default.updateApplicationContext(watchiousDictionary(json))
         return 0
     } catch {
+        hostLog.error("The application context for the phone failed: \(error.localizedDescription, privacy: .public)")
         return 1
     }
+}
+
+@_cdecl("watchious_messaging_is_companion_installed")
+public func watchiousMessagingIsCompanionInstalled() -> Int32 {
+    WCSession.default.isCompanionAppInstalled ? 1 : 0
+}
+
+@_cdecl("watchious_messaging_transfer_user_info")
+public func watchiousMessagingTransferUserInfo(_ json: UnsafePointer<CChar>) {
+    WCSession.default.transferUserInfo(watchiousDictionary(json))
+}
+
+@_cdecl("watchious_messaging_user_info_handled")
+public func watchiousMessagingUserInfoHandled(_ token: Int64) {
+    WatchiousMessagingSession.shared.userInfoHandled(token: token)
 }

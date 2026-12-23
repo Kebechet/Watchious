@@ -716,14 +716,15 @@ builder.Services.AddPushNotifications(); // Kebechet.Watchious.Push: inject IPus
 
 - **`Kebechet.Watchious.Messaging`** talks to a MAUI phone app that uses
   [Plugin.Maui.WearableMessaging](https://github.com/Clinical-Support-Systems/Plugin.Maui.WearableMessaging)
-  unchanged: messages, messages with an answer, and the application context. An Android phone app answers with a
+  unchanged: messages, messages with an answer, the application context, and user infos, which arrive even when the
+  other side is closed or out of range (see "Phone messages" below). An Android phone app answers with a
   message whose `_replyToId` is the message's `_requestId`, since the plugin has no `ReplyHandler` on Android. On
   Wear OS the package uses the Wearable Data Layer (Play Services) in the plugin's format, and advertises the
   `wearable_app` capability the plugin looks for;
   the phone and watch apps must share the applicationId and signing key. On watchOS it uses WatchConnectivity; the
   watch app must be the iPhone app's companion, installed from inside it (see "Companion apps").
   `samples/Watchious.Samples.Phone` is a MAUI phone app with the plugin for testing it; with
-  `--watchious-phone=check,hello,ask,context` it presses its own buttons and logs to the console, on iOS from the
+  `--watchious-phone=check,hello,ask,context,info` it presses its own buttons and logs to the console, on iOS from the
   arguments of `xcrun devicectl device process launch` (which .NET for iOS leaves out of
   `Environment.GetCommandLineArgs()`, so the sample reads them from `NSProcessInfo`).
   Messages, answers and the application context go both ways between a Galaxy Watch7 and a Pixel 6, and between an
@@ -750,6 +751,48 @@ builder.Services.AddPushNotifications(); // Kebechet.Watchious.Push: inject IPus
 
 Each package brings its native part: on Wear OS a Java module, built with Gradle next to the host (Push has none: it uses
 Firebase's library), and a Swift file that the SDK compiles into the watchOS host (`WatchiousWatchOSHostSource`).
+
+### Phone messages
+
+`IPhoneMessaging` has four ways to send, for different needs. `IPhoneMessageHandler` gets what the phone sends, also when the
+watch app is closed; its events are for a page that is open:
+
+```csharp
+builder.Services.AddPhoneMessaging();
+builder.Services.AddPhoneMessageHandler<PlanUpdates>();
+
+public sealed class PlanUpdates(IPlans plans) : IPhoneMessageHandler
+{
+    public async Task OnUserInfoReceivedAsync(IReadOnlyDictionary<string, string> userInfo, CancellationToken cancellationToken)
+    {
+        await plans.SaveAsync(userInfo["plan"], cancellationToken);
+    }
+}
+```
+
+| Call | Arrives | When the other side is closed |
+|---|---|---|
+| `SendMessageAsync`, `SendMessageWithReplyAsync` | Now, or the call fails | Phone → Wear OS starts the watch app for it. Phone → watchOS fails. Watch → iPhone starts the phone app in the background. Watch → Android gets lost |
+| `SendMessageWhenReachableAsync` | Once the phone is reachable, while the watch app still runs | As above |
+| `UpdateApplicationContextAsync` | Later, and only the newest one | Waits for the app's next start |
+| `TransferUserInfoAsync` | Every one, in order, also later | Phone → watch starts the watch app for it |
+
+- **A user info that a handler couldn't handle comes again:** `OnUserInfoReceivedAsync` that throws gets the same one at the next
+  start of the app. In an app without a handler, a user info waits for the first subscriber of `UserInfoReceived`.
+- ⚠️ **On Android, a closed phone app misses user infos:** the plugin (0.6.5) raises `UserInfoReceived` only for what arrives
+  while the phone app runs. They stay in the Data Layer for at least 30 days, so a phone app can read the ones
+  it missed itself (`DataClient.GetDataItemsAsync`, paths that start with `/userinfo/`).
+- **`IsCompanionAppInstalledAsync` and `ReachabilityChanged`** tell "install the phone app" from "the phone is away". ⚠️ On
+  Wear OS both work only if the Android phone app advertises a capability, which the plugin doesn't do itself. Add
+  `Platforms/Android/Resources/values/wear.xml` to the phone app:
+
+  ```xml
+  <resources>
+      <string-array name="android_wear_capabilities" translatable="false">
+          <item>watchious_phone_app</item>
+      </string-array>
+  </resources>
+  ```
 
 ### Push notifications
 

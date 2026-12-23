@@ -10,7 +10,7 @@
     <IsAotCompatible>true</IsAotCompatible>
     <IsPackable>true</IsPackable>
     <PackageId>Kebechet.Watchious.Messaging</PackageId>
-    <Description>Watchious's phone messaging: messages and application context with the phone app, wire-compatible with Plugin.Maui.WearableMessaging on the phone.</Description>
+    <Description>Watchious's phone messaging: messages, application context and queued transfers with the phone app, also while the watch app is closed, wire-compatible with Plugin.Maui.WearableMessaging on the phone.</Description>
     <PackageTags>$(PackageTags);messaging;watchconnectivity;wearable-data-layer;phone</PackageTags>
   </PropertyGroup>
 

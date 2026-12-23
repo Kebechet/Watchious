@@ -8,8 +8,8 @@ on Apple Watch and native Compose on Wear OS, and the app's C# runs on the watch
 
 ## What it is
 
-Messages, messages with an answer, and the application context between a watch app and its phone app. It is
-wire-compatible with
+Messages, messages with an answer, the application context, and queued user infos between a watch app and its phone app. A
+handler gets what the phone sends also while the watch app is closed. It is wire-compatible with
 [Plugin.Maui.WearableMessaging](https://github.com/Clinical-Support-Systems/Plugin.Maui.WearableMessaging), which the
 phone app uses unchanged. On Wear OS it uses the Wearable Data Layer (Play Services), and the phone and watch apps must
 share the applicationId and signing key. On watchOS it uses WatchConnectivity, and the watch app must be the iPhone
@@ -34,6 +34,7 @@ When the watch app talks to a phone app. The SDK doesn't add it: the app referen
 using Watchious.Messaging;
 
 builder.Services.AddPhoneMessaging();
+builder.Services.AddPhoneMessageHandler<PlanUpdates>(); // an IPhoneMessageHandler, for what comes while the app is closed
 ```
 
 Then a page or service injects `IPhoneMessaging`. On watchOS, the SDK compiles the package's Swift
@@ -41,5 +42,5 @@ Then a page or service injects `IPhoneMessaging`. On watchOS, the SDK compiles t
 
 ## More
 
-"Phone messaging, health and push notifications" in the
+"Phone messaging, health and push notifications" and "Phone messages" in the
 [Watchious README](https://github.com/Kebechet/Watchious#phone-messaging-health-and-push-notifications).

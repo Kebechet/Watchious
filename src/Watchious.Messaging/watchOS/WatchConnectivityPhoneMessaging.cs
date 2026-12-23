@@ -17,28 +17,53 @@ internal sealed partial class WatchConnectivityPhoneMessaging : IPhoneMessaging,
     private static WatchConnectivityPhoneMessaging? _current;
 
     private readonly ConcurrentDictionary<long, TaskCompletionSource<IReadOnlyDictionary<string, string>>> _pendingReplies = new();
+    private readonly TaskCompletionSource _activation = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    private readonly PhoneInbox _inbox;
+    private readonly PhoneOutbox _outbox;
     private readonly WatchEvents _events;
     private readonly ILogger _logger;
     private long _lastRequestId;
     private IReadOnlyDictionary<string, string> _receivedApplicationContext = new Dictionary<string, string>();
 
-    public unsafe WatchConnectivityPhoneMessaging(WatchEvents events, ILogger<WatchConnectivityPhoneMessaging> logger)
+    public unsafe WatchConnectivityPhoneMessaging(PhoneInbox inbox, WatchEvents events, ILogger<WatchConnectivityPhoneMessaging> logger)
     {
+        _inbox = inbox;
+        _outbox = new PhoneOutbox(this);
         _events = events;
         _logger = logger;
         _current = this;
-        Start(&OnMessage, &OnReply, &OnApplicationContext);
+        Start(&OnActivated, &OnMessage, &OnReply, &OnApplicationContext, &OnUserInfo, &OnReachability);
+        // Those that the app was closed on.
+        _ = _inbox.DeliverUserInfosAsync();
     }
 
-    public event EventHandler<PhoneMessageReceivedEventArgs>? MessageReceived;
+    public event EventHandler<PhoneMessageReceivedEventArgs>? MessageReceived
+    {
+        add => _inbox.MessageReceived += value;
+        remove => _inbox.MessageReceived -= value;
+    }
 
     public event EventHandler? ApplicationContextChanged;
+
+    public event EventHandler<PhoneUserInfoReceivedEventArgs>? UserInfoReceived
+    {
+        add => _inbox.UserInfoReceived += value;
+        remove => _inbox.UserInfoReceived -= value;
+    }
+
+    public event EventHandler<PhoneReachabilityChangedEventArgs>? ReachabilityChanged;
 
     public IReadOnlyDictionary<string, string> ReceivedApplicationContext => _receivedApplicationContext;
 
     public Task<bool> IsPhoneReachableAsync()
     {
         return Task.FromResult(IsReachable() != 0);
+    }
+
+    public async Task<bool> IsCompanionAppInstalledAsync()
+    {
+        await _activation.Task;
+        return IsCompanionInstalled() != 0;
     }
 
     public Task SendMessageAsync(IReadOnlyDictionary<string, string> message)
@@ -49,6 +74,11 @@ internal sealed partial class WatchConnectivityPhoneMessaging : IPhoneMessaging,
         }
 
         return Task.CompletedTask;
+    }
+
+    public Task SendMessageWhenReachableAsync(IReadOnlyDictionary<string, string> message, CancellationToken cancellationToken)
+    {
+        return _outbox.SendWhenReachableAsync(message, cancellationToken);
     }
 
     public async Task<IReadOnlyDictionary<string, string>> SendMessageWithReplyAsync(
@@ -77,14 +107,19 @@ internal sealed partial class WatchConnectivityPhoneMessaging : IPhoneMessaging,
         }
     }
 
-    public Task UpdateApplicationContextAsync(IReadOnlyDictionary<string, string> context)
+    public async Task UpdateApplicationContextAsync(IReadOnlyDictionary<string, string> context)
     {
+        await _activation.Task;
         if (UpdateApplicationContext(Encoding.UTF8.GetString(MessageJson.Encode(context))) != 0)
         {
-            throw new InvalidOperationException("WatchConnectivity didn't take the application context; its session may not be active yet.");
+            throw new InvalidOperationException("WatchConnectivity didn't take the application context; the log has its reason.");
         }
+    }
 
-        return Task.CompletedTask;
+    public async Task TransferUserInfoAsync(IReadOnlyDictionary<string, string> userInfo)
+    {
+        await _activation.Task;
+        TransferUserInfo(Encoding.UTF8.GetString(MessageJson.Encode(userInfo)));
     }
 
     public void Dispose()
@@ -92,7 +127,62 @@ internal sealed partial class WatchConnectivityPhoneMessaging : IPhoneMessaging,
         Interlocked.CompareExchange(ref _current, null, this);
     }
 
-    // The native callbacks must not let exceptions escape into Swift.
+    // watchOS may suspend the app once the host knows that the user info is handled, so that comes last, whatever happens.
+    private async Task DeliverUserInfoAsync(long token)
+    {
+        try
+        {
+            await _inbox.DeliverUserInfosAsync();
+        }
+        finally
+        {
+            UserInfoHandled(token);
+        }
+    }
+
+    // The native callbacks must not let exceptions escape into Swift. error is null when the session is active.
+    [UnmanagedCallersOnly]
+    private static unsafe void OnActivated(byte* error)
+    {
+        if (error is null)
+        {
+            _current?._activation.TrySetResult();
+        }
+        else
+        {
+            _current?._activation.TrySetException(new InvalidOperationException($"WatchConnectivity didn't start: {Marshal.PtrToStringUTF8((nint)error)}"));
+        }
+    }
+
+    // WatchConnectivity gives it only once, so it is stored before this returns.
+    [UnmanagedCallersOnly]
+    private static unsafe void OnUserInfo(long token, byte* json)
+    {
+        try
+        {
+            var current = _current!;
+            var userInfo = MessageJson.Decode(new ReadOnlySpan<byte>(json, NativeLength(json)));
+            if (userInfo is not null)
+            {
+                current._inbox.AddUserInfo(Guid.NewGuid().ToString("N"), userInfo);
+            }
+
+            _ = current.DeliverUserInfoAsync(token);
+        }
+        catch (Exception exception)
+        {
+            _current?._logger.LogError(exception, "A WatchConnectivity callback threw.");
+            UserInfoHandled(token);
+        }
+    }
+
+    [UnmanagedCallersOnly]
+    private static void OnReachability(int isReachable)
+    {
+        var current = _current;
+        current?._events.Raise(current.ReachabilityChanged, current, new PhoneReachabilityChangedEventArgs(isReachable != 0), nameof(ReachabilityChanged));
+    }
+
     [UnmanagedCallersOnly]
     private static unsafe void OnMessage(long replyToken, byte* json)
     {
@@ -115,7 +205,7 @@ internal sealed partial class WatchConnectivityPhoneMessaging : IPhoneMessaging,
                 };
             }
 
-            current._events.Raise(current.MessageReceived, current, new PhoneMessageReceivedEventArgs(message, reply), nameof(MessageReceived));
+            _ = current._inbox.DeliverMessageAsync(new PhoneMessageReceivedEventArgs(message, reply));
         }
         catch (Exception exception)
         {
@@ -177,12 +267,18 @@ internal sealed partial class WatchConnectivityPhoneMessaging : IPhoneMessaging,
 
     [LibraryImport("__Internal", EntryPoint = "watchious_messaging_start")]
     private static unsafe partial void Start(
+        delegate* unmanaged<byte*, void> onActivated,
         delegate* unmanaged<long, byte*, void> onMessage,
         delegate* unmanaged<long, byte*, byte*, void> onReply,
-        delegate* unmanaged<byte*, void> onApplicationContext);
+        delegate* unmanaged<byte*, void> onApplicationContext,
+        delegate* unmanaged<long, byte*, void> onUserInfo,
+        delegate* unmanaged<int, void> onReachability);
 
     [LibraryImport("__Internal", EntryPoint = "watchious_messaging_is_reachable")]
     private static partial int IsReachable();
+
+    [LibraryImport("__Internal", EntryPoint = "watchious_messaging_is_companion_installed")]
+    private static partial int IsCompanionInstalled();
 
     // requestId 0 sends without waiting for an answer. Returns 0 when WatchConnectivity took the message.
     [LibraryImport("__Internal", EntryPoint = "watchious_messaging_send", StringMarshalling = StringMarshalling.Utf8)]
@@ -193,4 +289,10 @@ internal sealed partial class WatchConnectivityPhoneMessaging : IPhoneMessaging,
 
     [LibraryImport("__Internal", EntryPoint = "watchious_messaging_update_context", StringMarshalling = StringMarshalling.Utf8)]
     private static partial int UpdateApplicationContext(string json);
+
+    [LibraryImport("__Internal", EntryPoint = "watchious_messaging_transfer_user_info", StringMarshalling = StringMarshalling.Utf8)]
+    private static partial void TransferUserInfo(string json);
+
+    [LibraryImport("__Internal", EntryPoint = "watchious_messaging_user_info_handled")]
+    private static partial void UserInfoHandled(long token);
 }

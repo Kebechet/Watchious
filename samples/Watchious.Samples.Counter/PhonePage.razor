@@ -1,47 +1,62 @@
 @page "/phone"
 @implements IDisposable
 @inject IPhoneMessaging PhoneMessaging
+@inject IPreferences Preferences
 
 @* The watch side of every Watchious.Messaging call; samples/Watchious.Samples.Phone is the phone side. *@
 <List>
     <Label Style="TextStyle.Headline">Phone</Label>
     <Label>@(isReachable ? "Phone reachable" : "Phone not reachable")</Label>
+    <Label>@(isInstalled ? "Phone app installed" : "No phone app")</Label>
     <Button Text="Check" OnClick="CheckAsync" />
     <Button Text="Send hello" OnClick="SendAsync" />
     <Button Text="Ask the phone" OnClick="AskAsync" />
     <Button Text="Update context" OnClick="UpdateContextAsync" />
+    <Button Text="Transfer info" OnClick="TransferAsync" />
+    <Button Text="Send when reachable" OnClick="SendWhenReachableAsync" />
     <Label Style="TextStyle.Caption">@status</Label>
     <Label Style="TextStyle.Caption">Phone context: @phoneContext</Label>
-    @foreach (var message in received)
+    @foreach (var line in received)
     {
-        <Label>@message</Label>
+        <Label>@line</Label>
     }
 </List>
 
 @code {
-    private readonly List<string> received = [];
+    private readonly CancellationTokenSource closed = new();
+    // Newest first.
+    private IEnumerable<string> received = [];
     private bool isReachable;
+    private bool isInstalled;
     private string status = "";
     private string phoneContext = "";
     private int contextUpdates;
+    private int transfers;
 
-    protected override async Task OnInitializedAsync()
+    protected override Task OnInitializedAsync()
     {
         PhoneMessaging.MessageReceived += OnMessageReceived;
+        PhoneMessaging.UserInfoReceived += OnUserInfoReceived;
         PhoneMessaging.ApplicationContextChanged += OnApplicationContextChanged;
+        PhoneMessaging.ReachabilityChanged += OnReachabilityChanged;
         phoneContext = Describe(PhoneMessaging.ReceivedApplicationContext);
-        isReachable = await PhoneMessaging.IsPhoneReachableAsync();
+        ReadLog();
+        return CheckAsync();
     }
 
     public void Dispose()
     {
         PhoneMessaging.MessageReceived -= OnMessageReceived;
+        PhoneMessaging.UserInfoReceived -= OnUserInfoReceived;
         PhoneMessaging.ApplicationContextChanged -= OnApplicationContextChanged;
+        PhoneMessaging.ReachabilityChanged -= OnReachabilityChanged;
+        closed.Cancel();
     }
 
     private async Task CheckAsync()
     {
         isReachable = await PhoneMessaging.IsPhoneReachableAsync();
+        isInstalled = await PhoneMessaging.IsCompanionAppInstalledAsync();
     }
 
     private Task SendAsync()
@@ -78,6 +93,26 @@
         });
     }
 
+    private Task TransferAsync()
+    {
+        return RunAsync(async () =>
+        {
+            transfers++;
+            await PhoneMessaging.TransferUserInfoAsync(new Dictionary<string, string> { ["workout"] = transfers.ToString() });
+            status = $"Info {transfers} on its way";
+        });
+    }
+
+    private Task SendWhenReachableAsync()
+    {
+        return RunAsync(async () =>
+        {
+            status = "Waits for the phone";
+            await PhoneMessaging.SendMessageWhenReachableAsync(new Dictionary<string, string> { ["text"] = "Hello again" }, closed.Token);
+            status = "Sent once reachable";
+        });
+    }
+
     private async Task RunAsync(Func<Task> action)
     {
         try
@@ -92,15 +127,34 @@
 
     private void OnMessageReceived(object? sender, PhoneMessageReceivedEventArgs args)
     {
-        if (args.ExpectsReply)
-        {
-            _ = args.ReplyAsync(new Dictionary<string, string> { ["answer"] = "Fine, says the watch" });
-        }
+        ShowLog();
+    }
 
-        var text = Describe(args.Message);
+    private void OnUserInfoReceived(object? sender, PhoneUserInfoReceivedEventArgs args)
+    {
+        ShowLog();
+    }
+
+    // PhoneLog, which runs before this page, has written it.
+    private void ShowLog()
+    {
         _ = InvokeAsync(() =>
         {
-            received.Insert(0, text);
+            ReadLog();
+            StateHasChanged();
+        });
+    }
+
+    private void ReadLog()
+    {
+        received = PhoneLog.GetLines(Preferences).Reverse();
+    }
+
+    private void OnReachabilityChanged(object? sender, PhoneReachabilityChangedEventArgs args)
+    {
+        _ = InvokeAsync(() =>
+        {
+            isReachable = args.IsReachable;
             StateHasChanged();
         });
     }
