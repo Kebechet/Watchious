@@ -101,7 +101,10 @@ public abstract class WatchiousActivity : Activity
     protected override void OnActivityResult(int requestCode, Result resultCode, Intent? data)
     {
         base.OnActivityResult(requestCode, resultCode, data);
-        WatchiousProcess.CallExtensions(extension => extension.OnActivityResult(this, requestCode, resultCode, data));
+        if (!WatchiousProcess.OnActivityResult(requestCode))
+        {
+            WatchiousProcess.CallExtensions(extension => extension.OnActivityResult(this, requestCode, resultCode, data));
+        }
     }
 
     protected override void OnDestroy()

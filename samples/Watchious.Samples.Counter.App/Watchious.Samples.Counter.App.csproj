@@ -19,6 +19,8 @@
     <ApplicationTitle>Watchious</ApplicationTitle>
     <ApplicationDisplayVersion>0.1.0</ApplicationDisplayVersion>
     <ApplicationVersion>1</ApplicationVersion>
+    <!-- The Watch APIs page schedules a notification. -->
+    <WatchiousExactAlarms>Schedule</WatchiousExactAlarms>
     <WatchiousAppFactory>Watchious.Samples.Counter.CounterApp.CreateWatchiousApp</WatchiousAppFactory>
   </PropertyGroup>
 

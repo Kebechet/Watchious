@@ -152,6 +152,13 @@ internal static class PreviewEssentials
             return Task.FromResult(false);
         }
 
+        public bool CanScheduleExactAlarms => false;
+
+        public Task<bool> RequestExactAlarmPermissionAsync()
+        {
+            return Task.FromResult(false);
+        }
+
         public Task ShowAsync(LocalNotification notification)
         {
             throw NotInThePreview("notifications");

@@ -1,0 +1,135 @@
+using Shouldly;
+using Watchious.Essentials;
+using Xunit;
+
+namespace Watchious.Core.Tests;
+
+// The notifications that wait for their time on Wear OS, across restarts of the app and the watch.
+public sealed class NotificationScheduleTests : IDisposable
+{
+    private static readonly DateTimeOffset Time = new(2026, 12, 23, 18, 0, 0, TimeSpan.FromHours(1));
+
+    private readonly string _folder = Path.Combine(Path.GetTempPath(), "watchious-tests-" + Guid.NewGuid().ToString("N"));
+
+    private string FilePath => Path.Combine(_folder, "Watchious", "notifications.json");
+
+    public void Dispose()
+    {
+        if (Directory.Exists(_folder))
+        {
+            Directory.Delete(_folder, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void Add_KeepsTheWholeNotificationAcrossInstances()
+    {
+        // Arrange
+        var notification = new LocalNotification(7, "Tablety – ráno", "Dve \"modré\"", Time) { Route = "/detail/7", DropIfMissed = true };
+
+        // Act
+        new NotificationSchedule(FilePath).Add(notification);
+
+        // Assert
+        new NotificationSchedule(FilePath).GetAll().ShouldBe([notification]);
+    }
+
+    [Fact]
+    public void Add_WithTheIdOfAnotherOne_ReplacesIt()
+    {
+        // Arrange
+        var schedule = new NotificationSchedule(FilePath);
+        schedule.Add(new LocalNotification(1, "First", NotifyTime: Time));
+        schedule.Add(new LocalNotification(2, "Second", NotifyTime: Time));
+
+        // Act
+        schedule.Add(new LocalNotification(1, "First again", NotifyTime: Time.AddHours(1)));
+
+        // Assert
+        schedule.GetAll().Select(notification => notification.Title).ShouldBe(["Second", "First again"]);
+    }
+
+    [Fact]
+    public void Take_GivesANotificationOnce()
+    {
+        // Arrange
+        var schedule = new NotificationSchedule(FilePath);
+        schedule.Add(new LocalNotification(1, "First", NotifyTime: Time));
+        schedule.Add(new LocalNotification(2, "Second", NotifyTime: Time));
+
+        // Act
+        var taken = schedule.Take(1);
+        var takenAgain = schedule.Take(1);
+
+        // Assert
+        taken.ShouldNotBeNull().Title.ShouldBe("First");
+        takenAgain.ShouldBeNull();
+        schedule.GetAll().ShouldHaveSingleItem().Id.ShouldBe(2);
+    }
+
+    [Fact]
+    public void Take_FromManyThreads_GivesEachNotificationToOne()
+    {
+        // Arrange
+        var schedule = new NotificationSchedule(FilePath);
+        foreach (var id in Enumerable.Range(1, 5))
+        {
+            schedule.Add(new LocalNotification(id, "Notification", NotifyTime: Time));
+        }
+
+        // Act
+        var taken = Enumerable.Range(0, 40).AsParallel().Select(index => schedule.Take(index % 5 + 1)).Where(notification => notification is not null).ToList();
+
+        // Assert
+        taken.Select(notification => notification!.Id).Order().ShouldBe([1, 2, 3, 4, 5]);
+    }
+
+    [Fact]
+    public void TakeAll_EmptiesTheSchedule()
+    {
+        // Arrange
+        var schedule = new NotificationSchedule(FilePath);
+        schedule.Add(new LocalNotification(1, "First", NotifyTime: Time));
+        schedule.Add(new LocalNotification(2, "Second", NotifyTime: Time));
+
+        // Act
+        var taken = schedule.TakeAll();
+
+        // Assert
+        taken.Count.ShouldBe(2);
+        schedule.GetAll().ShouldBeEmpty();
+        new NotificationSchedule(FilePath).GetAll().ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void CorruptFile_CountsAsEmptyAndIsReplaced()
+    {
+        // Arrange
+        Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
+        File.WriteAllText(FilePath, "[{\"Id\":1,\"Tit");
+        var schedule = new NotificationSchedule(FilePath);
+        var before = schedule.GetAll();
+
+        // Act
+        schedule.Add(new LocalNotification(2, "Second", NotifyTime: Time));
+
+        // Assert
+        before.ShouldBeEmpty();
+        schedule.GetAll().ShouldHaveSingleItem().Id.ShouldBe(2);
+    }
+
+    // What an earlier version of the app wrote, before a property it didn't know.
+    [Fact]
+    public void FileOfAnOlderVersion_GetsTheDefaults()
+    {
+        // Arrange
+        Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
+        File.WriteAllText(FilePath, """[{"Id":1,"Title":"First","NotifyTime":"2026-12-23T18:00:00+01:00"}]""");
+
+        // Act
+        var notification = new NotificationSchedule(FilePath).GetAll().ShouldHaveSingleItem();
+
+        // Assert
+        notification.ShouldBe(new LocalNotification(1, "First", NotifyTime: Time));
+    }
+}

@@ -103,6 +103,13 @@ internal sealed class WatchOSLocalNotifications : ILocalNotifications
         return result == 1;
     }
 
+    public bool CanScheduleExactAlarms => true;
+
+    public Task<bool> RequestExactAlarmPermissionAsync()
+    {
+        return Task.FromResult(true);
+    }
+
     public async Task ShowAsync(LocalNotification notification)
     {
         var isAllowed = await RequestPermissionAsync();

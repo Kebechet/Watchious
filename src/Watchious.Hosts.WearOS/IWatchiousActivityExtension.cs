@@ -24,11 +24,11 @@ public interface IWatchiousActivityExtension
     {
     }
 
+    // Here and in OnRequestPermissionsResult, the answers to requests that Watchious's own services made aren't included.
     void OnActivityResult(Activity activity, int requestCode, Result resultCode, Intent? data)
     {
     }
 
-    // The answers to requests that Watchious's own services made aren't among them.
     void OnRequestPermissionsResult(Activity activity, int requestCode, string[] permissions, Permission[] grantResults)
     {
     }
