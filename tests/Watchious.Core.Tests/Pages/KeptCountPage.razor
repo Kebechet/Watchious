@@ -1,0 +1,27 @@
+@page "/kept/{Id:int}"
+
+<VStack>
+    <Label>Kept @Id: @count</Label>
+    <Button Text="Keep +1" OnClick="Increment" />
+</VStack>
+
+@code {
+    private int count;
+
+    [Parameter]
+    public int Id { get; set; }
+
+    [CascadingParameter]
+    public IPageState State { get; set; } = default!;
+
+    protected override void OnInitialized()
+    {
+        count = State.Get("count", 0);
+    }
+
+    private void Increment()
+    {
+        count++;
+        State.Set("count", count);
+    }
+}

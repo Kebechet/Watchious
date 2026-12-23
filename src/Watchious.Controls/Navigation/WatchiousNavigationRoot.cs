@@ -67,6 +67,15 @@ internal sealed class WatchiousNavigationRoot : ComponentBase, IDisposable
 
     private void BuildPage(RenderTreeBuilder builder, NavigationEntry entry)
     {
+        builder.OpenComponent<CascadingValue<IPageState>>(0);
+        builder.AddComponentParameter(1, nameof(CascadingValue<IPageState>.Value), entry.State);
+        builder.AddComponentParameter(2, nameof(CascadingValue<IPageState>.IsFixed), true);
+        builder.AddComponentParameter(3, nameof(CascadingValue<IPageState>.ChildContent), (RenderFragment)(content => BuildPageComponent(content, entry)));
+        builder.CloseComponent();
+    }
+
+    private void BuildPageComponent(RenderTreeBuilder builder, NavigationEntry entry)
+    {
         builder.OpenComponent(0, entry.PageType);
         foreach (var (name, value) in entry.Parameters)
         {

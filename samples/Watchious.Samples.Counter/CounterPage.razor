@@ -5,7 +5,7 @@
     <VStack Spacing="8">
         <Label Style="TextStyle.Title">Watchious</Label>
         <Label>Count: @count</Label>
-        <Button Text="+1" OnClick="() => count++" />
+        <Button Text="+1" OnClick="Increment" />
         <Toggle Text="Warm-up" @bind-IsOn="isWarmup" />
         @if (isWarmup)
         {
@@ -33,6 +33,21 @@
 @code {
     private int count;
     private bool isWarmup;
+
+    // The count survives the end of the process; the warm-up doesn't.
+    [CascadingParameter]
+    public IPageState State { get; set; } = default!;
+
+    protected override void OnInitialized()
+    {
+        count = State.Get("count", 0);
+    }
+
+    private void Increment()
+    {
+        count++;
+        State.Set("count", count);
+    }
 
     private Task ShowSummaryAsync()
     {

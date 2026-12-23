@@ -62,6 +62,7 @@ public static unsafe class WatchOSBridge
             app.InspectorUrl = url;
         }
 
+        WatchOSSavedState.Restore(app);
         _app = app;
         _host = host;
         ReportFailure(app.StartAsync(host), app);

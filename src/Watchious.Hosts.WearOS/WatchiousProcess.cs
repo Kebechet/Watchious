@@ -85,6 +85,21 @@ public static class WatchiousProcess
         Screen.SetActivity(null);
     }
 
+    // In a process that has shown the app already, the app has its pages.
+    internal static void RestoreState(string? state)
+    {
+        if (_app is not null && state is not null)
+        {
+            _app.RestoreState(state);
+        }
+    }
+
+    // Null for an activity that another one took the app from.
+    internal static string? SaveState(ComposeWatchiousHost host)
+    {
+        return _host == host ? _app?.SaveState() : null;
+    }
+
     internal static void OpenRoute(string routeOrLink)
     {
         if (_app is not null)

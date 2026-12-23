@@ -13,6 +13,8 @@ public abstract class WatchiousActivity : Activity
     // a complication) sets it. The other way is a link as the intent's data.
     public const string RouteExtra = "watchious_route";
 
+    private const string StateKey = "watchious_saved_state";
+
     private ComposeWatchiousHost? _host;
 
     protected override void OnCreate(Bundle? savedInstanceState)
@@ -24,6 +26,10 @@ public abstract class WatchiousActivity : Activity
         if (savedInstanceState is null)
         {
             HandleIntent(Intent);
+        }
+        else
+        {
+            WatchiousProcess.RestoreState(savedInstanceState.GetString(StateKey));
         }
 
         WatchiousProcess.CallExtensions(extension => extension.OnCreate(this, savedInstanceState));
@@ -38,6 +44,17 @@ public abstract class WatchiousActivity : Activity
         }
 
         base.OnStart();
+    }
+
+    // Android calls it when the activity isn't on the screen any more, and gives the bundle back if it ends the process and
+    // the user comes back to the app.
+    protected override void OnSaveInstanceState(Bundle outState)
+    {
+        base.OnSaveInstanceState(outState);
+        if (_host is not null)
+        {
+            outState.PutString(StateKey, WatchiousProcess.SaveState(_host));
+        }
     }
 
     // The activity is exported, so any app can send it an intent: WatchiousApp opens only the app's own pages, and

@@ -607,6 +607,30 @@ public class SyncReceiver : BroadcastReceiver
   asking for a permission or setting `KeepScreenOn` throws `InvalidOperationException`.
 - An app needs no `Application` class. Its `MainActivity` is a `WatchiousActivity` with nothing in it.
 
+**When the watch ends the app.** Both watches end apps in the background, often and without a word. The next time the user
+opens the app, Watchious opens the same pages again, by their routes. A page starts anew, except for what it keeps in its
+`IPageState`:
+
+```razor
+@code {
+    private int count;
+
+    [CascadingParameter]
+    public IPageState State { get; set; } = default!;
+
+    protected override void OnInitialized() => count = State.Get("count", 0);
+
+    private void Increment() => State.Set("count", ++count);
+}
+```
+
+- Each page on the stack has its own values, which go away with it. It has the methods of `IPreferences`, which is for what
+  the app keeps for good.
+- An app that is opened on a page, by a notification or a link, shows that page instead.
+- The app starts at its root page after the user closed it (Wear OS), and after it ended while it was on the screen (watchOS).
+- ⚠️ Neither watch promises that `Dispose` or a hosted service's `StopAsync` runs when the app ends. Save when the data
+  changes, or when `IAppLifecycle.StateChanged` says `Background`.
+
 ## Errors
 
 A page that throws shows a native "Something went wrong" with "Back" and "Retry" instead of its content, and the rest of
