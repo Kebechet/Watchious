@@ -119,13 +119,18 @@ internal static unsafe partial class WatchOSNative
     public static partial void SecureRemoveAll();
 
     [LibraryImport("__Internal", EntryPoint = "watchious_notifications_request_permission")]
-    public static partial void NotificationsRequestPermission(long token);
+    public static partial void NotificationsRequestPermission(int withCriticalAlerts, long token);
 
     [LibraryImport("__Internal", EntryPoint = "watchious_notifications_set_categories", StringMarshalling = StringMarshalling.Utf8)]
     public static partial void NotificationsSetCategories(string json);
 
     [LibraryImport("__Internal", EntryPoint = "watchious_notifications_show", StringMarshalling = StringMarshalling.Utf8)]
     public static partial void NotificationsShow(string json, long token);
+
+    // The app's own notifications that haven't come yet, a JSON array of what NotificationsShow got as its source. Waits for
+    // watchOS, so not on the main thread. A string to TakeString.
+    [LibraryImport("__Internal", EntryPoint = "watchious_notifications_pending")]
+    public static partial nint NotificationsPending();
 
     [LibraryImport("__Internal", EntryPoint = "watchious_notifications_response_handled")]
     public static partial void NotificationsResponseHandled(long token);

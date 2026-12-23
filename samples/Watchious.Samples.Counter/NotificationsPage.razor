@@ -1,0 +1,104 @@
+@page "/notifications"
+@inject ILocalNotifications Notifications
+
+<List>
+    <Label Style="TextStyle.Headline">Notifications</Label>
+    <Button Text="Daily" OnClick="ScheduleDailyAsync" />
+    <Button Text="Every minute" OnClick="ScheduleEveryMinuteAsync" />
+    <Button Text="Two stacked" OnClick="ShowTwoAsync" />
+    <Button Text="Chat" OnClick="ShowChatAsync" />
+    <Button Text="Tip" OnClick="ShowTipAsync" />
+    <Button Text="Urgent in 10 s" OnClick="ScheduleUrgentAsync" />
+    <Button Text="Cancel all" OnClick="CancelAllAsync" />
+    <Label Style="TextStyle.Caption">@status</Label>
+    @foreach (var notification in pending)
+    {
+        <Label Style="TextStyle.Caption">@notification.Title @(notification.NotifyTime?.ToString("ddd HH:mm:ss"))</Label>
+    }
+</List>
+
+@code {
+    public const string CoachChannel = "coach";
+    public const string TipsChannel = "tips";
+    public const string UrgentChannel = "urgent";
+
+    private string status = "";
+    private IReadOnlyList<LocalNotification> pending = [];
+
+    protected override Task OnInitializedAsync()
+    {
+        return RefreshAsync();
+    }
+
+    // In a minute from now, each day.
+    private Task ScheduleDailyAsync()
+    {
+        return ShowAsync(new LocalNotification(20, "Daily", "Time for your tablets", DateTimeOffset.Now.AddMinutes(1)) { Repeat = NotificationRepeat.Daily });
+    }
+
+    private Task ScheduleEveryMinuteAsync()
+    {
+        return ShowAsync(new LocalNotification(21, "Drink", "One glass of water")
+        {
+            Repeat = NotificationRepeat.Interval,
+            RepeatInterval = TimeSpan.FromMinutes(1),
+        });
+    }
+
+    private Task ShowTwoAsync()
+    {
+        return ShowAsync(
+            new LocalNotification(22, "Squat", "New best: 100 kg") { Group = "bests" },
+            new LocalNotification(23, "Deadlift", "New best: 140 kg") { Group = "bests" });
+    }
+
+    private Task ShowChatAsync()
+    {
+        var now = DateTimeOffset.Now;
+        return ShowAsync(new LocalNotification(24, "Coach", "See you at 6")
+        {
+            ChannelId = CoachChannel,
+            Messages = [new NotificationMessage("Coach", "How do you feel?", now.AddMinutes(-2)), new NotificationMessage("Coach", "See you at 6", now)],
+        });
+    }
+
+    private Task ShowTipAsync()
+    {
+        return ShowAsync(new LocalNotification(25, "Tip", "Keep your back straight") { ChannelId = TipsChannel, Subtitle = "Deadlift" });
+    }
+
+    private Task ScheduleUrgentAsync()
+    {
+        return ShowAsync(new LocalNotification(26, "Urgent", "Your next set is up", DateTimeOffset.Now.AddSeconds(10)) { ChannelId = UrgentChannel });
+    }
+
+    private Task CancelAllAsync()
+    {
+        Notifications.CancelAll();
+        return RefreshAsync();
+    }
+
+    private async Task ShowAsync(params LocalNotification[] notifications)
+    {
+        try
+        {
+            foreach (var notification in notifications)
+            {
+                await Notifications.ShowAsync(notification);
+            }
+
+            status = $"{notifications[^1].Title}: done";
+        }
+        catch (Exception exception) when (exception is PermissionException or FeatureNotSupportedException)
+        {
+            status = exception.Message;
+        }
+
+        await RefreshAsync();
+    }
+
+    private async Task RefreshAsync()
+    {
+        pending = await Notifications.GetPendingAsync();
+    }
+}

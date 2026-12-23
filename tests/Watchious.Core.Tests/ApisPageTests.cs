@@ -165,6 +165,11 @@ public class ApisPageTests
 
         public bool CanScheduleExactAlarms => true;
 
+        public Task<IReadOnlyList<LocalNotification>> GetPendingAsync()
+        {
+            return Task.FromResult<IReadOnlyList<LocalNotification>>([]);
+        }
+
         public Task<bool> RequestExactAlarmPermissionAsync()
         {
             return Task.FromResult(true);

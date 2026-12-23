@@ -87,6 +87,57 @@ public sealed class NotificationScheduleTests : IDisposable
     }
 
     [Fact]
+    public void TakeDue_OfARepeatingOne_GivesItOnceAndKeepsItsNextTime()
+    {
+        // Arrange
+        var schedule = new NotificationSchedule(FilePath);
+        schedule.Add(new LocalNotification(1, "Tablets", NotifyTime: Time) { Repeat = NotificationRepeat.Daily });
+
+        // Act
+        var early = schedule.TakeDue(1, Time.AddMinutes(-1), TimeZoneInfo.Utc);
+        var due = schedule.TakeDue(1, Time.AddSeconds(1), TimeZoneInfo.Utc);
+        var again = schedule.TakeDue(1, Time.AddSeconds(2), TimeZoneInfo.Utc);
+
+        // Assert
+        early.ShouldBeNull();
+        due.ShouldNotBeNull().NotifyTime.ShouldBe(Time);
+        again.ShouldBeNull();
+        schedule.GetAll().ShouldHaveSingleItem().NotifyTime.ShouldNotBeNull().ShouldBeGreaterThan(Time.AddSeconds(2));
+    }
+
+    [Fact]
+    public void TakeDue_OfOneThatDoesntRepeat_RemovesIt()
+    {
+        // Arrange
+        var schedule = new NotificationSchedule(FilePath);
+        schedule.Add(new LocalNotification(1, "Tablets", NotifyTime: Time));
+
+        // Act
+        var due = schedule.TakeDue(1, Time.AddSeconds(1), TimeZoneInfo.Utc);
+
+        // Assert
+        due.ShouldNotBeNull();
+        schedule.GetAll().ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void MoveRepeats_KeepsTheTimeOfDayOfRepeatingOnesOnly()
+    {
+        // Arrange
+        var newYork = TimeZoneInfo.FindSystemTimeZoneById("America/New_York");
+        var schedule = new NotificationSchedule(FilePath);
+        schedule.Add(new LocalNotification(1, "Tablets", NotifyTime: Time) { Repeat = NotificationRepeat.Daily });
+        schedule.Add(new LocalNotification(2, "Flight", NotifyTime: Time));
+        schedule.Add(new LocalNotification(3, "Drink", NotifyTime: Time) { Repeat = NotificationRepeat.Interval, RepeatInterval = TimeSpan.FromHours(1) });
+
+        // Act
+        schedule.MoveRepeats(Time.AddHours(-3), newYork);
+
+        // Assert
+        schedule.GetAll().Select(notification => notification.NotifyTime).ShouldBe([new DateTimeOffset(2026, 12, 23, 18, 0, 0, TimeSpan.FromHours(-5)), Time, Time]);
+    }
+
+    [Fact]
     public void TakeAll_EmptiesTheSchedule()
     {
         // Arrange

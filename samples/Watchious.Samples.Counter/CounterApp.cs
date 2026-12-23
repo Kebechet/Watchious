@@ -21,7 +21,10 @@ public static class CounterApp
             new NotificationAction(Reminders.Done, "Done"),
             new NotificationAction(Reminders.Snooze, "Snooze"),
             new NotificationAction(Reminders.Reply, "Reply") { TextInput = new NotificationTextInput("How was it?", "Good", "Too hard") },
-            new NotificationAction(Reminders.Open, "Open") { OpensApp = true }));
+            new NotificationAction(Reminders.Open, "Open") { OpensApp = true })
+            .AddChannel(new NotificationChannel(NotificationsPage.CoachChannel, "Coach") { Description = "Messages from your coach" })
+            .AddChannel(new NotificationChannel(NotificationsPage.TipsChannel, "Tips") { Level = NotificationInterruptionLevel.Passive })
+            .AddChannel(new NotificationChannel(NotificationsPage.UrgentChannel, "Urgent") { Level = NotificationInterruptionLevel.TimeSensitive }));
         builder.Services.AddSingleton<Reminders>();
         builder.Services.AddSingleton<INotificationHandler>(services => services.GetRequiredService<Reminders>());
         builder.Services.AddSingleton<ReportedErrors>();

@@ -489,6 +489,38 @@ An action runs without opening the app, also when the app isn't running; ⚠️ 
 shown uses `ILocalNotifications.ActionInvoked` and `NotificationTapped`. `IsDestructive` (red) shows only on watchOS. The
 suggested replies of a `NotificationTextInput` go only to Wear OS, whose system decides whether it shows them.
 
+**Kinds of notifications.** A channel is a kind of notification with its own level and sound. On Wear OS the user can mute
+each in the watch's settings.
+
+```csharp
+builder.ConfigureNotifications(notifications => notifications
+    .AddChannel(new NotificationChannel("reminders", "Reminders") { Level = NotificationInterruptionLevel.TimeSensitive })
+    .AddChannel(new NotificationChannel("tips", "Tips") { Level = NotificationInterruptionLevel.Passive }));
+
+await Notifications.ShowAsync(new LocalNotification(1, "Tablets", "Two, after breakfast", today.AddHours(8))
+{
+    ChannelId = "reminders",
+    Repeat = NotificationRepeat.Daily,
+});
+```
+
+- ⚠️ Android keeps a channel's level and sound from the first time the app ran with it. To change them, use another Id.
+- ⚠️ `TimeSensitive` and `Critical` get through a Focus on watchOS only with their entitlement, in
+  `Platforms/watchOS/Entitlements.plist`: `com.apple.developer.usernotifications.time-sensitive` and
+  `com.apple.developer.usernotifications.critical-alerts` (Apple has to approve the second). On Wear OS both are like
+  `Active`.
+- `Repeat` is `Daily`, `Weekly` or `Interval` (with a `RepeatInterval` of at least a minute). Daily and weekly ones keep
+  their time of day through daylight saving and in another time zone. `GetPendingAsync()` lists what hasn't come yet.
+- `Subtitle`, `ImagePath` and `Group`, which stacks notifications, work on both watches. A chat (`Messages`) shows only on
+  Wear OS.
+
+**Notifications of the app's phone part.** Wear OS shows them on the watch too. If the watch app shows the same ones itself,
+turn that off with `<WatchiousBridgePhoneNotifications>false</WatchiousBridgePhoneNotifications>`. With the same
+`DismissalId` on both, dismissing one dismisses the other. On Apple devices, one that the iPhone app shows comes to the
+watch when the iPhone is locked or its screen is off and the watch is worn
+([Apple's rules](https://developer.apple.com/documentation/watchos-apps/taking-advantage-of-notification-forwarding)), and
+one that the watch app schedules shows only on that watch. So let one of the two schedule a reminder, not both.
+
 ⚠️ **`KeepScreenOn` works differently on watchOS.** Wear OS keeps the screen on. watchOS can't stop the screen from
 dimming when the wrist goes down; there `KeepScreenOn` keeps the app running and on screen in an extended runtime
 session, of the kind the app declares in `Platforms/watchOS/Info.plist` (`WKBackgroundModes`: `self-care`, which lasts

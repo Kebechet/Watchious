@@ -42,6 +42,38 @@ internal sealed class NotificationSchedule(string path)
         }
     }
 
+    // As Take, but one that repeats stays, for its next time (which GetAll gives), and isn't taken before it is due.
+    public LocalNotification? TakeDue(int id, DateTimeOffset now, TimeZoneInfo zone)
+    {
+        lock (_lock)
+        {
+            var notification = Load().FirstOrDefault(candidate => candidate.Id == id);
+            if (notification is null || notification.Repeat == NotificationRepeat.None)
+            {
+                return Take(id);
+            }
+
+            if (notification.NotifyTime > now)
+            {
+                return null;
+            }
+
+            Add(notification with { NotifyTime = NotificationRepeats.FindNext(notification, now, zone) });
+            return notification;
+        }
+    }
+
+    // After the watch moved to another time zone. One that is already due stays so.
+    public void MoveRepeats(DateTimeOffset now, TimeZoneInfo zone)
+    {
+        lock (_lock)
+        {
+            Save([.. Load().Select(notification => notification.Repeat is NotificationRepeat.Daily or NotificationRepeat.Weekly && notification.NotifyTime > now
+                ? notification with { NotifyTime = NotificationRepeats.FindNext(notification, now, zone) }
+                : notification)]);
+        }
+    }
+
     public IReadOnlyList<LocalNotification> TakeAll()
     {
         lock (_lock)
@@ -89,4 +121,5 @@ internal sealed class NotificationSchedule(string path)
 // ⚠️ A property that a file lacks, from an older version of the app, reads as its type's default: the generated code skips
 // the initializer of an init property (NotificationScheduleTests.FileOfAnOlderVersion_GetsTheDefaults).
 [JsonSerializable(typeof(List<LocalNotification>))]
+[JsonSerializable(typeof(LocalNotification))]
 internal sealed partial class NotificationScheduleJsonContext : JsonSerializerContext;

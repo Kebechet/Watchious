@@ -54,7 +54,14 @@ internal static class WearOSNotificationAlarms
 
     public static void OnAlarm(Context context, Intent intent)
     {
-        var notification = Schedule.Take(intent.GetIntExtra(ExtraId, 0));
+        var id = intent.GetIntExtra(ExtraId, 0);
+        var notification = Schedule.TakeDue(id, DateTimeOffset.UtcNow, TimeZoneInfo.Local);
+        var next = Schedule.GetAll().FirstOrDefault(pending => pending.Id == id);
+        if (next is not null)
+        {
+            SetAlarm(next);
+        }
+
         if (notification is null)
         {
             return;
@@ -64,7 +71,7 @@ internal static class WearOSNotificationAlarms
         var isMissed = notification.NotifyTime < watchStart;
         if (!isMissed || !notification.DropIfMissed)
         {
-            WearOSLocalNotifications.Post(context, notification);
+            WearOSNotificationContent.Post(context, notification);
         }
     }
 
@@ -109,14 +116,20 @@ internal sealed class WatchiousNotificationReceiver : BroadcastReceiver
     }
 }
 
-// After the watch restarted (Android tells an app that the user has opened at least once), and when the user allowed exact
-// alarms.
+// After the watch restarted (Android tells an app that the user has opened at least once), when the user allowed exact
+// alarms, and when the watch is in another time zone.
 [BroadcastReceiver(Exported = false)]
-[IntentFilter([Intent.ActionBootCompleted, AlarmManager.ActionScheduleExactAlarmPermissionStateChanged])]
+[IntentFilter([Intent.ActionBootCompleted, AlarmManager.ActionScheduleExactAlarmPermissionStateChanged, Intent.ActionTimezoneChanged])]
 internal sealed class WatchiousNotificationRestoreReceiver : BroadcastReceiver
 {
     public override void OnReceive(Context? context, Intent? intent)
     {
+        if (intent?.Action == Intent.ActionTimezoneChanged)
+        {
+            TimeZoneInfo.ClearCachedData();
+            WearOSNotificationAlarms.Schedule.MoveRepeats(DateTimeOffset.UtcNow, TimeZoneInfo.Local);
+        }
+
         WearOSNotificationAlarms.RestoreAll();
     }
 }

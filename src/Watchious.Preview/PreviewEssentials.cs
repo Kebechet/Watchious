@@ -176,6 +176,11 @@ internal static class PreviewEssentials
             throw NotInThePreview("notifications");
         }
 
+        public Task<IReadOnlyList<LocalNotification>> GetPendingAsync()
+        {
+            return Task.FromResult<IReadOnlyList<LocalNotification>>([]);
+        }
+
         public void Cancel(int id)
         {
         }

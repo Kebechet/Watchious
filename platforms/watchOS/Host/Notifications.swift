@@ -15,6 +15,9 @@ final class WatchiousNotifications: NSObject, UNUserNotificationCenterDelegate, 
     // LocalNotification.Data, in the userInfo of the app's own notifications.
     static let dataKey = "watchious_data"
 
+    // The whole LocalNotification as JSON, which watchious_notifications_pending gives back.
+    static let sourceKey = "watchious_source"
+
     let center = UNUserNotificationCenter.current()
 
     @MainActor private var unhandledResponses: [Int64: CheckedContinuation<Void, Never>] = [:]
@@ -113,11 +116,65 @@ final class WatchiousNotifications: NSObject, UNUserNotificationCenterDelegate, 
 private struct NotificationRequest: Decodable {
     let id: Int32
     let title: String
+    let subtitle: String?
     let body: String?
     let route: String?
     let data: [String: String]?
     let categoryId: String?
+    let group: String?
+    let imagePath: String?
+    let level: Int
+    let isSilent: Bool
     let delay: Double
+    let interval: Double?
+    let weekday: Int?
+    let hour: Int?
+    let minute: Int?
+    let second: Int?
+    let source: String
+
+    // NotificationInterruptionLevel in C#.
+    var nativeLevel: UNNotificationInterruptionLevel {
+        switch level {
+        case 1: .passive
+        case 2: .timeSensitive
+        case 3: .critical
+        default: .active
+        }
+    }
+
+    var sound: UNNotificationSound? {
+        isSilent ? nil : level == 3 ? .defaultCritical : .default
+    }
+
+    var trigger: UNNotificationTrigger? {
+        if let interval {
+            return UNTimeIntervalNotificationTrigger(timeInterval: interval, repeats: true)
+        }
+        if let hour {
+            let time = DateComponents(hour: hour, minute: minute, second: second, weekday: weekday)
+            return UNCalendarNotificationTrigger(dateMatching: time, repeats: true)
+        }
+        return delay > 0 ? UNTimeIntervalNotificationTrigger(timeInterval: delay, repeats: false) : nil
+    }
+
+    // watchOS moves the file of an attachment to its own storage, so it gets a copy.
+    var attachment: UNNotificationAttachment? {
+        guard let imagePath else {
+            return nil
+        }
+        let image = URL(fileURLWithPath: imagePath)
+        let copy = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString)
+            .appendingPathExtension(image.pathExtension)
+        do {
+            try FileManager.default.copyItem(at: image, to: copy)
+            return try UNNotificationAttachment(identifier: "image", url: copy)
+        } catch {
+            hostLog.error("Notification \(id), its picture: \(error.localizedDescription, privacy: .public)")
+            return nil
+        }
+    }
 }
 
 private struct NotificationResponse: Encodable {
@@ -179,8 +236,9 @@ private func decode<T: Decodable>(_ json: UnsafePointer<CChar>) -> T? {
 
 // Completes with 1 when notifications are allowed; asks the user only the first time.
 @_cdecl("watchious_notifications_request_permission")
-public func watchiousNotificationsRequestPermission(_ token: Int64) {
-    WatchiousNotifications.shared.center.requestAuthorization(options: [.alert, .sound]) { isGranted, _ in
+public func watchiousNotificationsRequestPermission(_ withCriticalAlerts: Int32, _ token: Int64) {
+    let options: UNAuthorizationOptions = withCriticalAlerts != 0 ? [.alert, .sound, .criticalAlert] : [.alert, .sound]
+    WatchiousNotifications.shared.center.requestAuthorization(options: options) { isGranted, _ in
         WatchiousEssentialsCallbacks.shared.complete(token, isGranted ? 1 : 0)
     }
 }
@@ -205,23 +263,41 @@ public func watchiousNotificationsShow(_ json: UnsafePointer<CChar>, _ token: In
     }
     let content = UNMutableNotificationContent()
     content.title = notification.title
+    content.subtitle = notification.subtitle ?? ""
     content.body = notification.body ?? ""
     content.categoryIdentifier = notification.categoryId ?? ""
+    content.threadIdentifier = notification.group ?? ""
+    content.interruptionLevel = notification.nativeLevel
+    content.sound = notification.sound
+    content.attachments = notification.attachment.map { [$0] } ?? []
+    content.userInfo[WatchiousNotifications.sourceKey] = notification.source
     if let route = notification.route {
         content.userInfo[WatchiousNotifications.routeKey] = route
     }
     if let data = notification.data {
         content.userInfo[WatchiousNotifications.dataKey] = data
     }
-    content.sound = .default
-    let trigger = notification.delay > 0 ? UNTimeIntervalNotificationTrigger(timeInterval: notification.delay, repeats: false) : nil
-    let request = UNNotificationRequest(identifier: String(notification.id), content: content, trigger: trigger)
+    let request = UNNotificationRequest(identifier: String(notification.id), content: content, trigger: notification.trigger)
     WatchiousNotifications.shared.center.add(request) { error in
         if let error {
             hostLog.error("Notification \(notification.id): \(error.localizedDescription, privacy: .public)")
         }
         WatchiousEssentialsCallbacks.shared.complete(token, error == nil ? 1 : 0)
     }
+}
+
+// A JSON array of the sources of the notifications that haven't come yet. Blocks until watchOS answers, on a thread of its
+// own, so it must not be called on the main thread.
+@_cdecl("watchious_notifications_pending")
+public func watchiousNotificationsPending() -> UnsafeMutablePointer<CChar>? {
+    let isAnswered = DispatchSemaphore(value: 0)
+    nonisolated(unsafe) var sources: [String] = []
+    WatchiousNotifications.shared.center.getPendingNotificationRequests { requests in
+        sources = requests.compactMap { $0.content.userInfo[WatchiousNotifications.sourceKey] as? String }
+        isAnswered.signal()
+    }
+    isAnswered.wait()
+    return strdup("[" + sources.joined(separator: ",") + "]")
 }
 
 // C# is done with the response of this token.
