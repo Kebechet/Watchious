@@ -10,4 +10,9 @@
     <PackageTags>$(PackageTags);essentials;haptics;sensors;geolocation;notifications;secure-storage</PackageTags>
   </PropertyGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="Watchious.Hosts.WearOS" />
+    <InternalsVisibleTo Include="Watchious.Core.Tests" />
+  </ItemGroup>
+
 </Project>

@@ -19,7 +19,12 @@
     <Label>Secret: @(secret ?? "none")</Label>
     <Button Text="Notify now" OnClick="() => NotifyAsync(TimeSpan.Zero)" />
     <Button Text="Notify in 10 s" OnClick="() => NotifyAsync(TimeSpan.FromSeconds(10))" />
+    <Button Text="Notify in 2 min" OnClick="() => NotifyAsync(TimeSpan.FromMinutes(2))" />
     <Label Style="TextStyle.Caption">@notificationText</Label>
+    @if (!Notifications.CanScheduleExactAlarms)
+    {
+        <Button Text="Allow exact time" OnClick="() => Notifications.RequestExactAlarmPermissionAsync()" />
+    }
     <Button Text="Locate" OnClick="LocateAsync" />
     <Toggle Text="Follow location" IsOn="isFollowing" IsOnChanged="FollowAsync" />
     <Label>@locationText</Label>

@@ -414,7 +414,7 @@ font size. There is no CSS.
 | `ISecureStorage` | the Keychain | AES-GCM with a key in the Android Keystore |
 | `IAppLifecycle` | SwiftUI's scene phase | the activity's lifecycle |
 | `IAmbientMode` | `isLuminanceReduced` | `AmbientLifecycleObserver`, turned on when the app uses the service |
-| `ILocalNotifications` | `UNUserNotificationCenter`, shown while the app is open too | a notification channel; `AlarmManager` for a later time |
+| `ILocalNotifications` | `UNUserNotificationCenter`, shown while the app is open too | a notification channel; `AlarmManager` for a later time (⚠️ see "Notifications at a time" below) |
 | `IGeolocation` | `CLLocationManager` | `LocationManager`, GPS for `High` and `Best` |
 | `IAccelerometer`, `IGyroscope`, `IOrientationSensor` | Core Motion | `SensorManager` |
 | `IMagnetometer` | not on Apple Watch (`IsSupported` is false) | `SensorManager` |
@@ -441,6 +441,19 @@ references only `CMMotionManager`, which the accelerometer and gyroscope use and
 come on the platform's thread, often many times a second for a sensor: a page updates itself through `InvokeAsync`,
 and unsubscribes in `Dispose`. A handler that throws doesn't end the app or stop the other handlers: the exception is
 logged with the event's name (see [Errors](#errors)).
+
+⚠️ **Notifications at a time (`NotifyTime`) come up to an hour late on Wear OS by default.** Android 12 and later let an app
+set an exact alarm only with a permission, which the app asks for with a property in its project:
+
+| `WatchiousExactAlarms` | The user | For |
+|---|---|---|
+| `None` (default) | | a notification that may come late |
+| `Schedule` | allows it in the watch's settings, which `RequestExactAlarmPermissionAsync()` opens; `CanScheduleExactAlarms` tells whether it's allowed | reminders at a time |
+| `Use` | nothing to allow | alarm, timer and calendar apps: Google Play accepts it from no other |
+
+Time a short rest timer in the open app instead, with a haptic at its end. A scheduled notification survives a restart of
+the watch on both platforms. On Wear OS one whose time came while the watch was off shows once it is on again, or not at all
+with `DropIfMissed`.
 
 ⚠️ **`KeepScreenOn` works differently on watchOS.** Wear OS keeps the screen on. watchOS can't stop the screen from
 dimming when the wrist goes down; there `KeepScreenOn` keeps the app running and on screen in an extended runtime

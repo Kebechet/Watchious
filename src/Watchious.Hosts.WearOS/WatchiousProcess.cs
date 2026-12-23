@@ -40,6 +40,7 @@ public static class WatchiousProcess
         }
 
         _ = ReportFailureAsync(_app.StartServicesAsync(), _app);
+        _ = ReportFailureAsync(Task.Run(WearOSNotificationAlarms.RestoreAll), _app);
     }
 
     // Main thread, as Hide. A second activity takes the app over from the one it covers, which gets it back when it is
@@ -93,6 +94,11 @@ public static class WatchiousProcess
     internal static bool OnRequestPermissionsResult(int requestCode, Permission[] grantResults)
     {
         return Permissions.OnRequestPermissionsResult(requestCode, grantResults);
+    }
+
+    internal static bool OnActivityResult(int requestCode)
+    {
+        return Permissions.OnActivityResult(requestCode);
     }
 
     internal static void CallExtensions(Action<IWatchiousActivityExtension> call)

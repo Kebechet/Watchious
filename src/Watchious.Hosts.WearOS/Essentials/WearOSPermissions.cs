@@ -1,6 +1,8 @@
 using System.Collections.Concurrent;
 using Android.App;
+using Android.Content;
 using Android.Content.PM;
+using Watchious.Essentials;
 
 namespace Watchious.Hosts.WearOS.Essentials;
 
@@ -29,6 +31,14 @@ internal sealed class WearOSPermissions : IDisposable
         _screen.ActivityChanged -= OnActivityChanged;
     }
 
+    // Whether the app's manifest, with those of its packages merged in, asks for the permission.
+    public static bool IsDeclared(string permission)
+    {
+        var context = Application.Context;
+        var package = context.PackageManager!.GetPackageInfo(context.PackageName!, PackageInfoFlags.Permissions);
+        return package?.RequestedPermissions?.Contains(permission) ?? false;
+    }
+
     public bool IsAnyGranted(params string[] permissions)
     {
         return permissions.Any(permission => Application.Context.CheckSelfPermission(permission) == Permission.Granted);
@@ -52,13 +62,21 @@ internal sealed class WearOSPermissions : IDisposable
                 return true;
             }
 
-            var activity = _screen.Activity
-                ?? throw new InvalidOperationException("Android asks for a permission on the app's screen, which isn't open.");
-            var requestCode = FirstRequestCode + ((Interlocked.Increment(ref _lastRequestCode) - FirstRequestCode) % 0xFF);
-            var result = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-            _pending[requestCode] = result;
-            activity.RunOnUiThread(() => activity.RequestPermissions(permissions, requestCode));
-            return await result.Task;
+            return await StartAsync((activity, requestCode) => activity.RequestPermissions(permissions, requestCode));
+        }
+        finally
+        {
+            _oneAtATime.Release();
+        }
+    }
+
+    // Completes when the user is back from the settings.
+    public async Task OpenSettingsAsync(Intent intent)
+    {
+        await _oneAtATime.WaitAsync();
+        try
+        {
+            await StartAsync((activity, requestCode) => activity.StartActivityForResult(intent, requestCode));
         }
         finally
         {
@@ -75,6 +93,33 @@ internal sealed class WearOSPermissions : IDisposable
 
         result.TrySetResult(grantResults.Any(grant => grant == Permission.Granted));
         return true;
+    }
+
+    public bool OnActivityResult(int requestCode)
+    {
+        return _pending.TryRemove(requestCode, out var result) && result.TrySetResult(true);
+    }
+
+    private Task<bool> StartAsync(Action<Activity, int> start)
+    {
+        var activity = _screen.Activity
+            ?? throw new InvalidOperationException("Android asks for a permission on the app's screen, which isn't open.");
+        var requestCode = FirstRequestCode + ((Interlocked.Increment(ref _lastRequestCode) - FirstRequestCode) % 0xFF);
+        var result = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _pending[requestCode] = result;
+        activity.RunOnUiThread(() =>
+        {
+            try
+            {
+                start(activity, requestCode);
+            }
+            catch (ActivityNotFoundException exception)
+            {
+                _pending.TryRemove(requestCode, out _);
+                result.TrySetException(new FeatureNotSupportedException($"This watch has no such settings: {exception.Message}"));
+            }
+        });
+        return result.Task;
     }
 
     // An activity that went away with a dialog open never gets its answer.

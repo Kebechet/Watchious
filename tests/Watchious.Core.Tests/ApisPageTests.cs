@@ -156,6 +156,13 @@ public class ApisPageTests
         {
         }
 
+        public bool CanScheduleExactAlarms => true;
+
+        public Task<bool> RequestExactAlarmPermissionAsync()
+        {
+            return Task.FromResult(true);
+        }
+
         public Task<bool> RequestPermissionAsync()
         {
             return Task.FromResult(true);
