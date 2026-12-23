@@ -41,6 +41,26 @@ public class PreviewTests
     }
 
     [Fact]
+    public async Task Session_WithARoute_OpensItsPageOnTheRootPage()
+    {
+        // Arrange
+        var options = new WatchiousPreviewOptions { Url = "http://127.0.0.1:0", OpenBrowser = false };
+        await using var server = WatchiousPreview.Start(CounterApp.CreateWatchiousApp, options);
+        await server.StartAsync(TestContext.Current.CancellationToken);
+        using var socket = new ClientWebSocket();
+        var sessionUrl = new Uri(server.Urls.First().Replace("http://", "ws://", StringComparison.Ordinal) + "/session?platform=watchos&route=%2Fsummary%2F7");
+        var tree = new HostTree();
+
+        // Act
+        await socket.ConnectAsync(sessionUrl, TestContext.Current.CancellationToken);
+        tree.Apply(Patch.ReadAll(await ReceiveAsync(socket)));
+        tree.Apply(Patch.ReadAll(await ReceiveAsync(socket)));
+
+        // Assert
+        tree.Root.Descendants().Where(node => node.Type == "Page").Select(page => page.Attribute("Route")).ShouldBe(["/", "/summary/7"]);
+    }
+
+    [Fact]
     public async Task Page_ServesTheRendererAndItsStyles()
     {
         // Arrange

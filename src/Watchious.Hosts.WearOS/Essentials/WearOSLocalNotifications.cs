@@ -41,13 +41,13 @@ internal sealed class WearOSLocalNotifications(Context context, WearOSPermission
             // It replaces a scheduled one with its id, which would otherwise still show up later.
             CancelAlarm(notification.Id);
             UpdateScheduled(ids => ids.Remove(notification.Id.ToString(System.Globalization.CultureInfo.InvariantCulture)));
-            WatchiousNotificationReceiver.Post(context, notification.Id, notification.Title, notification.Body);
+            WatchiousNotificationReceiver.Post(context, notification);
             return;
         }
 
         var alarms = (AlarmManager)context.GetSystemService(Context.AlarmService)!;
         var trigger = notification.NotifyTime.Value.ToUnixTimeMilliseconds();
-        var pending = WatchiousNotificationReceiver.CreateAlarmIntent(context, notification.Id, notification.Title, notification.Body);
+        var pending = WatchiousNotificationReceiver.CreateAlarmIntent(context, notification);
         if (!OperatingSystem.IsAndroidVersionAtLeast(31) || alarms.CanScheduleExactAlarms())
         {
             alarms.SetExactAndAllowWhileIdle(AlarmType.RtcWakeup, trigger, pending);
@@ -121,6 +121,7 @@ internal sealed class WatchiousNotificationReceiver : BroadcastReceiver
     private const string ExtraId = "watchious_notification_id";
     private const string ExtraTitle = "watchious_notification_title";
     private const string ExtraBody = "watchious_notification_body";
+    private const string ExtraRoute = "watchious_notification_route";
 
     public override void OnReceive(Context? context, Intent? intent)
     {
@@ -130,11 +131,14 @@ internal sealed class WatchiousNotificationReceiver : BroadcastReceiver
         }
 
         var id = intent.GetIntExtra(ExtraId, 0);
-        Post(context, id, intent.GetStringExtra(ExtraTitle) ?? "", intent.GetStringExtra(ExtraBody));
+        Post(context, new LocalNotification(id, intent.GetStringExtra(ExtraTitle) ?? "", intent.GetStringExtra(ExtraBody))
+        {
+            Route = intent.GetStringExtra(ExtraRoute),
+        });
         WearOSLocalNotifications.UpdateScheduled(context, ids => ids.Remove(id.ToString(System.Globalization.CultureInfo.InvariantCulture)));
     }
 
-    public static void Post(Context context, int id, string title, string? body)
+    public static void Post(Context context, LocalNotification notification)
     {
         var manager = NotificationManager.FromContext(context)!;
         if (manager.GetNotificationChannel(ChannelId) is null)
@@ -146,23 +150,28 @@ internal sealed class WatchiousNotificationReceiver : BroadcastReceiver
         // Android refuses a notification without an icon; an app without one of its own gets a system icon.
         var icon = context.ApplicationInfo!.Icon != 0 ? context.ApplicationInfo.Icon : Android.Resource.Drawable.IcDialogInfo;
         using var launch = context.PackageManager!.GetLaunchIntentForPackage(context.PackageName!)!;
-        var open = PendingIntent.GetActivity(context, id, launch, PendingIntentFlags.Immutable | PendingIntentFlags.UpdateCurrent);
+        // PendingIntents that differ only in their extras are the same one to Android, so without its own identifier this one
+        // would take over the route of a workout's (WatchiousWorkoutService), and the other way round.
+        launch.SetIdentifier("watchious_notification");
+        launch.PutExtra(WatchiousActivity.RouteExtra, notification.Route);
+        var open = PendingIntent.GetActivity(context, notification.Id, launch, PendingIntentFlags.Immutable | PendingIntentFlags.UpdateCurrent);
         using var builder = new Notification.Builder(context, ChannelId)
             .SetSmallIcon(icon)!
-            .SetContentTitle(title)!
-            .SetContentText(body)!
+            .SetContentTitle(notification.Title)!
+            .SetContentText(notification.Body)!
             .SetContentIntent(open)!
             .SetAutoCancel(true)!;
-        manager.Notify(id, builder.Build());
+        manager.Notify(notification.Id, builder.Build());
     }
 
-    public static PendingIntent CreateAlarmIntent(Context context, int id, string title, string? body)
+    public static PendingIntent CreateAlarmIntent(Context context, LocalNotification notification)
     {
         using var intent = new Intent(context, typeof(WatchiousNotificationReceiver));
-        intent.PutExtra(ExtraId, id);
-        intent.PutExtra(ExtraTitle, title);
-        intent.PutExtra(ExtraBody, body);
-        return PendingIntent.GetBroadcast(context, id, intent, PendingIntentFlags.Immutable | PendingIntentFlags.UpdateCurrent)!;
+        intent.PutExtra(ExtraId, notification.Id);
+        intent.PutExtra(ExtraTitle, notification.Title);
+        intent.PutExtra(ExtraBody, notification.Body);
+        intent.PutExtra(ExtraRoute, notification.Route);
+        return PendingIntent.GetBroadcast(context, notification.Id, intent, PendingIntentFlags.Immutable | PendingIntentFlags.UpdateCurrent)!;
     }
 
     public static PendingIntent? FindAlarmIntent(Context context, int id)

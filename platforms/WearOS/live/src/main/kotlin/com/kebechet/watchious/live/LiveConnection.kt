@@ -22,6 +22,7 @@ private const val RETRY_MILLISECONDS = 2000L
 // long polling, and the host's events and confirmations posted back in their order.
 internal class LiveConnection(
     private val baseUrl: String,
+    private val route: String?,
     private val host: WatchiousComposeHost,
     private val onAppRestarted: () -> Unit,
 ) : WatchiousEventListener {
@@ -92,6 +93,9 @@ internal class LiveConnection(
             ?: throw IOException("The computer didn't start a session.")
         lastSequence = 0
         session = id
+        if (route != null) {
+            send(JSONObject().put("route", route).toString())
+        }
         return id
     }
 

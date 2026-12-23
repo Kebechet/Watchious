@@ -83,6 +83,15 @@ public static unsafe class WatchOSBridge
         return Success;
     }
 
+    public static void OpenRoute(byte* routeOrLinkUtf8)
+    {
+        var routeOrLink = Marshal.PtrToStringUTF8((nint)routeOrLinkUtf8);
+        if (_app is not null && routeOrLink is not null)
+        {
+            ReportFailure(_app.OpenRouteAsync(routeOrLink), _app);
+        }
+    }
+
     public static void PatchesApplied()
     {
         _host?.OnPatchesApplied();

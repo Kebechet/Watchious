@@ -12,11 +12,16 @@ internal enum PreviewPlatform
 
 // One page load: an AppRun whose patches go to the page as binary WebSocket messages and its errors as text,
 // with the page's events and confirmations ({"applied": true} or {"failed": "..."}) coming back as small JSON messages.
-internal sealed class PreviewSession(WebSocket socket, Func<WatchiousApp> createApp, PreviewPlatform platform)
+internal sealed class PreviewSession(WebSocket socket, Func<WatchiousApp> createApp, PreviewPlatform platform, string? route)
 {
     public async Task RunAsync(CancellationToken cancellationToken)
     {
         await using var session = AppRun.Start(createApp, platform);
+        if (!string.IsNullOrEmpty(route))
+        {
+            session.OpenRoute(route);
+        }
+
         var sending = SendAsync(session, cancellationToken);
         try
         {

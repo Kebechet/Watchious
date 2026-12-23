@@ -33,6 +33,12 @@ internal static unsafe partial class WatchiousWatchOSEntryPoints
         return global::Watchious.Hosts.watchOS.WatchOSBridge.Dispatch(eventHandlerId, eventNameUtf8, valueUtf8);
     }
 
+    [global::System.Runtime.InteropServices.UnmanagedCallersOnly(EntryPoint = "watchious_open_route")]
+    private static void OpenRoute(byte* routeOrLinkUtf8)
+    {
+        global::Watchious.Hosts.watchOS.WatchOSBridge.OpenRoute(routeOrLinkUtf8);
+    }
+
     [global::System.Runtime.InteropServices.UnmanagedCallersOnly(EntryPoint = "watchious_patches_applied")]
     private static void PatchesApplied()
     {

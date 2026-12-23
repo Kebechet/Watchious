@@ -57,17 +57,34 @@ internal sealed class NavigationService : INavigation
         _dispatcher = dispatcher;
     }
 
+    public bool HasPage(string route)
+    {
+        return _routes.Any(pageRoute => pageRoute.Template.TryMatch(route, out _));
+    }
+
     public Task GoToAsync(string route)
     {
-        foreach (var pageRoute in _routes)
-        {
-            if (pageRoute.Template.TryMatch(route, out var parameters))
-            {
-                return ChangeAsync(() => _entries.Add(new NavigationEntry(++_lastEntryId, route, pageRoute.PageType, parameters)));
-            }
-        }
+        var page = FindPage(route) ?? throw NoPage(route);
+        return ChangeAsync(() => _entries.Add(page));
+    }
 
-        throw new ArgumentException($"No page has the route \"{route}\".", nameof(route));
+    // The page on top of the root page, in one change. A page that is on top already keeps its state.
+    public Task OpenOnRootAsync(string route)
+    {
+        var page = FindPage(route) ?? throw NoPage(route);
+        return ChangeAsync(() =>
+        {
+            if (IsSamePage(_entries[^1], page))
+            {
+                return;
+            }
+
+            GoBackTo(1);
+            if (!IsSamePage(_entries[0], page))
+            {
+                _entries.Add(page);
+            }
+        });
     }
 
     public Task GoBackAsync()
@@ -85,6 +102,31 @@ internal sealed class NavigationService : INavigation
     {
         GoBackTo(remainingPageCount);
         Changed?.Invoke();
+    }
+
+    private NavigationEntry? FindPage(string route)
+    {
+        foreach (var pageRoute in _routes)
+        {
+            if (pageRoute.Template.TryMatch(route, out var parameters))
+            {
+                return new NavigationEntry(++_lastEntryId, route, pageRoute.PageType, parameters);
+            }
+        }
+
+        return null;
+    }
+
+    private static ArgumentException NoPage(string route)
+    {
+        return new ArgumentException($"No page has the route \"{route}\".", nameof(route));
+    }
+
+    private static bool IsSamePage(NavigationEntry entry, NavigationEntry other)
+    {
+        return entry.PageType == other.PageType
+            && entry.Parameters.Count == other.Parameters.Count
+            && entry.Parameters.All(parameter => other.Parameters.TryGetValue(parameter.Key, out var value) && Equals(value, parameter.Value));
     }
 
     private void GoBackTo(int pageCount)

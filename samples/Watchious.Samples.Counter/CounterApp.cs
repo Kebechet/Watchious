@@ -13,7 +13,7 @@ public static class CounterApp
         var builder = WatchiousApp.CreateBuilder();
         builder.UseWatchiousApp<CounterPage>();
         builder.Services.AddPhoneMessaging();
-        builder.Services.AddWatchiousHealth();
+        builder.Services.AddWatchiousHealth(options => options.WorkoutRoute = Routes.Workout());
         builder.Services.AddHostEvents();
         builder.Services.AddSingleton<ReportedErrors>();
         builder.Services.AddSingleton<IWatchiousErrorHandler>(services => services.GetRequiredService<ReportedErrors>());

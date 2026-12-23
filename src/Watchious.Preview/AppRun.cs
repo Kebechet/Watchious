@@ -15,10 +15,12 @@ internal enum ClientMessageKind
     Event,
     BatchApplied,
     BatchFailed,
+    Route,
 }
 
-// What a client sends: an event, {"id": 1, "name": "click", "value": null}; {"applied": true} once it shows a batch; or
-// {"failed": "..."} when it couldn't apply one, with the reason (Value here).
+// What a client sends: an event, {"id": 1, "name": "click", "value": null}; {"applied": true} once it shows a batch;
+// {"failed": "..."} when it couldn't apply one, with the reason (Value here); or {"route": "/detail/7"} for a page to open,
+// as a tapped notification does (Value too).
 internal readonly record struct ClientMessage(ClientMessageKind Kind, ulong EventHandlerId, string Name, string? Value)
 {
     // A malformed message is skipped: one bad message must not end the session.
@@ -37,6 +39,11 @@ internal readonly record struct ClientMessage(ClientMessageKind Kind, ulong Even
             if (root.TryGetProperty("failed", out var reason))
             {
                 return new ClientMessage(ClientMessageKind.BatchFailed, 0, "", reason.ToString());
+            }
+
+            if (root.TryGetProperty("route", out var route))
+            {
+                return new ClientMessage(ClientMessageKind.Route, 0, "", route.GetString() ?? "");
             }
 
             if (!root.TryGetProperty("id", out var id) || !root.TryGetProperty("name", out var name))
@@ -105,10 +112,18 @@ internal sealed class AppRun : IAsyncDisposable
             case ClientMessageKind.BatchFailed:
                 _host.BatchFailed(received.Value ?? "");
                 break;
+            case ClientMessageKind.Route:
+                OpenRoute(received.Value ?? "");
+                break;
             default:
                 _ = ObserveAsync(() => _app.DispatchEventAsync(received.EventHandlerId, received.Name, received.Value));
                 break;
         }
+    }
+
+    public void OpenRoute(string route)
+    {
+        _ = ObserveAsync(() => _app.OpenRouteAsync(route));
     }
 
     public void ReportError(Exception exception)

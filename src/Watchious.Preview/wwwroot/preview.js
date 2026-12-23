@@ -21,7 +21,9 @@ const changedNodes = new Set();
 let isDamaged = false;
 window.watchiousPreview = { root, nodes };
 
-const sessionPath = isInspector ? "/inspector/page" : `/session?platform=${platform}`;
+// ?route=/detail/7 opens a page as a tapped notification does.
+const route = new URLSearchParams(location.search).get("route") ?? "";
+const sessionPath = isInspector ? "/inspector/page" : `/session?platform=${platform}&route=${encodeURIComponent(route)}`;
 const socket = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}${sessionPath}`);
 socket.binaryType = "arraybuffer";
 socket.onmessage = (message) => {

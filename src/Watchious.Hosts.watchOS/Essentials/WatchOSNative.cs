@@ -120,7 +120,7 @@ internal static unsafe partial class WatchOSNative
     public static partial void NotificationsRequestPermission(long token);
 
     [LibraryImport("__Internal", EntryPoint = "watchious_notifications_show", StringMarshalling = StringMarshalling.Utf8)]
-    public static partial void NotificationsShow(int id, string title, string? body, double delaySeconds, long token);
+    public static partial void NotificationsShow(int id, string title, string? body, string? route, double delaySeconds, long token);
 
     [LibraryImport("__Internal", EntryPoint = "watchious_notifications_cancel")]
     public static partial void NotificationsCancel(int id);

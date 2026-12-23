@@ -8,6 +8,10 @@ namespace Watchious.Hosts.WearOS;
 // Shows the process's app (WatchiousProcess) while the activity lasts.
 public abstract class WatchiousActivity : Activity
 {
+    // The route of the page to open, as a string extra of the intent. Android code that brings the user to the app (a Tile,
+    // a complication) sets it. The other way is a link as the intent's data.
+    public const string RouteExtra = "watchious_route";
+
     private ComposeWatchiousHost? _host;
 
     protected override void OnCreate(Bundle? savedInstanceState)
@@ -15,6 +19,12 @@ public abstract class WatchiousActivity : Activity
         base.OnCreate(savedInstanceState);
         _host = new ComposeWatchiousHost(this);
         SetContentView(_host.View);
+        // An activity that Android creates again gets the intent of the first one, whose page the app has already opened.
+        if (savedInstanceState is null)
+        {
+            OpenRoute(Intent);
+        }
+
         WatchiousProcess.CallExtensions(extension => extension.OnCreate(this, savedInstanceState));
     }
 
@@ -27,6 +37,22 @@ public abstract class WatchiousActivity : Activity
         }
 
         base.OnStart();
+    }
+
+    // The activity is exported, so any app can send it an intent: WatchiousApp opens only the app's own pages.
+    private static void OpenRoute(Intent? intent)
+    {
+        // Opened from the recent apps, an activity gets the intent it was first opened with once more.
+        if (intent is null || intent.Flags.HasFlag(ActivityFlags.LaunchedFromHistory))
+        {
+            return;
+        }
+
+        var route = intent.GetStringExtra(RouteExtra) ?? intent.DataString;
+        if (!string.IsNullOrEmpty(route))
+        {
+            WatchiousProcess.OpenRoute(route);
+        }
     }
 
     // adb shell am start -n <app>/<activity> --es watchious_inspector http://localhost:5292/inspector/app, after
@@ -67,6 +93,7 @@ public abstract class WatchiousActivity : Activity
         base.OnNewIntent(intent);
         if (intent is not null)
         {
+            OpenRoute(intent);
             WatchiousProcess.CallExtensions(extension => extension.OnNewIntent(this, intent));
         }
     }

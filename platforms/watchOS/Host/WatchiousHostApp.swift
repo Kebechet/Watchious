@@ -17,6 +17,7 @@ struct WatchiousHostApp: App {
         if result != 0 {
             hostLog.error("watchious_start returned \(result)")
         }
+        DebugAutomation.openRouteIfRequested()
     }
 
     var body: some Scene {
@@ -89,7 +90,8 @@ struct ErrorOverlay: View {
 // The simulator CLI cannot tap, so these launch arguments drive the UI for automated checks:
 // --watchious-autotap clicks the first Button, --watchious-autotoggle turns on the first Toggle, and each
 // --watchious-click=<text> clicks the Button with that text, one second apart (--watchious-click=<back> pops the
-// navigation stack the way the back button does, --watchious-click=<dismiss> closes the error). Then each
+// navigation stack the way the back button does, --watchious-click=<dismiss> closes the error, --watchious-click=<open>
+// followed by a route opens its page as a tapped notification does; --watchious-route=<route> does so at start-up). Then each
 // --watchious-expect=<text> logs whether a Label shows that text, which is how the canary CI job sees that a click went
 // through C# and back. Each step is also written to tmp/watchious-automation.log in the app's container: on a fresh CI
 // simulator, `log show` prints the lines as <compose failure>.
@@ -107,6 +109,13 @@ enum DebugAutomation {
         }
         if isRequested {
             try? Data().write(to: resultsFile)
+        }
+    }
+
+    static func openRouteIfRequested() {
+        let prefix = "--watchious-route="
+        if let argument = ProcessInfo.processInfo.arguments.first(where: { $0.hasPrefix(prefix) }) {
+            watchious_open_route(String(argument.dropFirst(prefix.count)))
         }
     }
 
@@ -164,6 +173,12 @@ enum DebugAutomation {
             if text == "<dismiss>" {
                 report("dismiss \(store.lastError == nil ? "nothing" : "the error")")
                 store.dismissError()
+                continue
+            }
+            if text.hasPrefix("<open>") {
+                let route = String(text.dropFirst("<open>".count))
+                report("open \(route)")
+                watchious_open_route(route)
                 continue
             }
             // Time for the app to get an answer (the network, a phone, a sensor).

@@ -8,6 +8,9 @@ import UserNotifications
 final class WatchiousNotifications: NSObject, UNUserNotificationCenterDelegate, @unchecked Sendable {
     static let shared = WatchiousNotifications()
 
+    // The route of the page that a tap opens, in the notification's userInfo. A server's push can carry it too.
+    static let routeKey = "watchious_route"
+
     let center = UNUserNotificationCenter.current()
 
     func attach() {
@@ -30,8 +33,13 @@ final class WatchiousNotifications: NSObject, UNUserNotificationCenterDelegate, 
         Task { @MainActor in
             for hostExtension in watchiousHostExtensions {
                 if await hostExtension.didReceive(response) {
-                    break
+                    completionHandler()
+                    return
                 }
+            }
+            if response.actionIdentifier == UNNotificationDefaultActionIdentifier,
+               let route = response.notification.request.content.userInfo[Self.routeKey] as? String {
+                watchious_open_route(route)
             }
             completionHandler()
         }
@@ -52,6 +60,7 @@ public func watchiousNotificationsShow(
     _ id: Int32,
     _ title: UnsafePointer<CChar>,
     _ body: UnsafePointer<CChar>?,
+    _ route: UnsafePointer<CChar>?,
     _ delay: Double,
     _ token: Int64
 ) {
@@ -59,6 +68,9 @@ public func watchiousNotificationsShow(
     content.title = String(cString: title)
     if let body {
         content.body = String(cString: body)
+    }
+    if let route {
+        content.userInfo[WatchiousNotifications.routeKey] = String(cString: route)
     }
     content.sound = .default
     let trigger = delay > 0 ? UNTimeIntervalNotificationTrigger(timeInterval: delay, repeats: false) : nil
