@@ -1,6 +1,6 @@
 "use strict";
 
-// A third Watchious host, next to SwiftUI and Compose: it applies the same protocol v2 patches (see Watchious.Core's
+// A third Watchious host, next to SwiftUI and Compose: it applies the same protocol v3 patches (see Watchious.Core's
 // Protocol/PatchOperation.cs) to a node tree, and keeps one DOM element per node. The preview page runs an app of its
 // own; the inspector page (inspector.html) mirrors an app running on a watch and reports to inspector.js.
 
@@ -17,6 +17,8 @@ const decoder = new TextDecoder();
 const root = newNode(0, "#root", document.getElementById("screen"));
 const nodes = new Map([[0, root]]);
 const changedNodes = new Set();
+// Since a batch that failed, until the next reset.
+let isDamaged = false;
 window.watchiousPreview = { root, nodes };
 
 const sessionPath = isInspector ? "/inspector/page" : `/session?platform=${platform}`;
@@ -27,12 +29,21 @@ socket.onmessage = (message) => {
         receiveText(JSON.parse(message.data));
         return;
     }
-    applyPatches(message.data);
-    // The app keeps the event handlers this batch replaced until the page confirms it (PreviewSession.cs). The
-    // inspector's app is confirmed by its own watch.
-    if (!isInspector) {
-        socket.send(JSON.stringify({ applied: true }));
+    let failure = null;
+    try {
+        applyPatches(message.data);
+    } catch (error) {
+        failure = error.message;
     }
+    if (isInspector) {
+        if (failure !== null) {
+            showError(failure);
+        }
+        return;
+    }
+    // The app keeps the event handlers this batch replaced until the page confirms it (PreviewSession.cs), and draws the
+    // whole screen again after one that failed. The inspector's app is confirmed by its own watch.
+    socket.send(JSON.stringify(failure === null ? { applied: true } : { failed: failure }));
 };
 socket.onclose = () => showError(isInspector
     ? "The inspector stopped."
@@ -46,6 +57,7 @@ function receiveText(message) {
     } else if (message.status) {
         if (message.status === "reset") {
             reset();
+            isDamaged = false;
         }
         hooks.onStatus?.(message.status);
     } else if (message.name) {
@@ -55,8 +67,9 @@ function receiveText(message) {
     }
 }
 
-// The watch app started again: its first batch builds the tree from nothing.
+// The next patches build the tree from nothing: the watch app started again, or sends its whole tree after a failure.
 function reset() {
+    changedNodes.clear();
     nodes.clear();
     nodes.set(0, root);
     root.children = [];
@@ -91,6 +104,20 @@ function newNode(id, type, element) {
     return { id, type, element, attributes: new Map(), events: new Map(), children: [], text: null, parent: null };
 }
 
+function find(id) {
+    const node = nodes.get(id);
+    if (!node) {
+        throw new Error(`Watchious patches refer to unknown node ${id}.`);
+    }
+    return node;
+}
+
+function checkIndex(index, count) {
+    if (index < 0 || index >= count) {
+        throw new Error(`Watchious patches refer to child ${index} of ${count}.`);
+    }
+}
+
 function applyPatches(buffer) {
     const view = new DataView(buffer);
     let position = 0;
@@ -121,9 +148,13 @@ function applyPatches(buffer) {
 
     const operations = isInspector ? [] : null;
     const version = int32();
-    if (version !== 2) {
-        showError(`This page supports Watchious patch protocol 2, not ${version}.`);
-        return;
+    const wasDamaged = isDamaged;
+    isDamaged = true;
+    if (version !== 3) {
+        throw new Error(`This page supports Watchious patch protocol 3, not ${version}.`);
+    }
+    if (wasDamaged && !(position < buffer.byteLength && view.getUint8(position) === 11)) {
+        throw new Error("An earlier batch of Watchious patches failed, and the tree wasn't reset since.");
     }
 
     while (position < buffer.byteLength) {
@@ -142,7 +173,7 @@ function applyPatches(buffer) {
                 break;
             }
             case 3: {
-                const node = nodes.get(id);
+                const node = find(id);
                 const name = string();
                 const value = string();
                 if (value === null) {
@@ -156,7 +187,7 @@ function applyPatches(buffer) {
                 break;
             }
             case 4: {
-                const node = nodes.get(id);
+                const node = find(id);
                 const name = string();
                 node.attributes.delete(name);
                 operations?.push(`#${id} remove ${name}`);
@@ -165,7 +196,7 @@ function applyPatches(buffer) {
                 break;
             }
             case 5: {
-                const node = nodes.get(id);
+                const node = find(id);
                 const name = string();
                 const handler = uint64();
                 node.events.set(name, handler);
@@ -174,21 +205,22 @@ function applyPatches(buffer) {
             }
             case 6: {
                 const name = string();
-                nodes.get(id).events.delete(name);
+                find(id).events.delete(name);
                 operations?.push(`#${id} remove on ${name}`);
                 break;
             }
             case 7: {
-                const node = nodes.get(id);
+                const node = find(id);
                 node.text = string();
                 operations?.push(`#${id} text = ${JSON.stringify(node.text)}`);
                 markChanged(node);
                 break;
             }
             case 8: {
-                const parent = nodes.get(id);
+                const parent = find(id);
                 const index = int32();
-                const child = nodes.get(uint32());
+                const child = find(uint32());
+                checkIndex(index, parent.children.length + 1);
                 parent.children.splice(index, 0, child);
                 child.parent = parent;
                 operations?.push(`insert #${child.id} into #${id} at ${index}`);
@@ -198,8 +230,9 @@ function applyPatches(buffer) {
                 break;
             }
             case 9: {
-                const parent = nodes.get(id);
+                const parent = find(id);
                 const index = int32();
+                checkIndex(index, parent.children.length);
                 const [child] = parent.children.splice(index, 1);
                 forget(child);
                 operations?.push(`remove #${child.id} from #${id} at ${index}`);
@@ -207,18 +240,23 @@ function applyPatches(buffer) {
                 break;
             }
             case 10: {
-                const parent = nodes.get(id);
+                const parent = find(id);
                 const fromIndex = int32();
                 const toIndex = int32();
+                checkIndex(fromIndex, parent.children.length);
+                checkIndex(toIndex, parent.children.length);
                 const [child] = parent.children.splice(fromIndex, 1);
                 parent.children.splice(toIndex, 0, child);
                 operations?.push(`move #${child.id} in #${id} from ${fromIndex} to ${toIndex}`);
                 markChanged(parent);
                 break;
             }
+            case 11:
+                reset();
+                operations?.push("reset");
+                break;
             default:
-                showError(`Unknown Watchious patch operation ${operation}.`);
-                return;
+                throw new Error(`Unknown Watchious patch operation ${operation}.`);
         }
     }
 
@@ -227,10 +265,14 @@ function applyPatches(buffer) {
         placeByOptions(node);
     }
     changedNodes.clear();
+    isDamaged = false;
     hooks.onBatch?.(buffer.byteLength, operations);
 }
 
 function create(id, type) {
+    if (nodes.has(id)) {
+        throw new Error(`Watchious node ${id} was created twice.`);
+    }
     const node = newNode(id, type, null);
     node.element = createElement(node);
     nodes.set(id, node);

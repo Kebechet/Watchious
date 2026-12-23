@@ -23,7 +23,7 @@ public final class WatchiousComposeHost {
         return host.getView();
     }
 
-    // One batch of Watchious patches (protocol v2). Callable from any thread; batches apply in the order they
+    // One batch of Watchious patches (protocol v3). Callable from any thread; batches apply in the order they
     // arrive.
     public void render(@NonNull byte[] patches) {
         host.render(patches);

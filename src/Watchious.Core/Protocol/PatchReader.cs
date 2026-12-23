@@ -83,6 +83,8 @@ public ref struct PatchReader
                 Index = ReadInt32();
                 ToIndex = ReadInt32();
                 break;
+            case PatchOperation.Reset:
+                break;
             default:
                 throw new InvalidDataException($"Unknown Watchious patch operation {(byte)Operation}.");
         }

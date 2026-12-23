@@ -94,6 +94,12 @@ internal sealed class PatchWriter
         WriteInt32(toIndex);
     }
 
+    public void Reset()
+    {
+        WriteOperation(PatchOperation.Reset);
+        WriteUInt32(PatchProtocol.RootNodeId);
+    }
+
     private void WriteOperation(PatchOperation operation)
     {
         _buffer.GetSpan(1)[0] = (byte)operation;

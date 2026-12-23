@@ -13,7 +13,7 @@ namespace Watchious.Core.Tests;
 public class PatchTests
 {
     [Fact]
-    public async Task Start_SendsProtocolVersion2()
+    public async Task Start_SendsProtocolVersion3()
     {
         // Arrange
         var host = new RecordingHost();
@@ -23,7 +23,7 @@ public class PatchTests
         await app.StartAsync(host);
 
         // Assert
-        BinaryPrimitives.ReadInt32LittleEndian(host.RawBatches.ShouldHaveSingleItem()).ShouldBe(2);
+        BinaryPrimitives.ReadInt32LittleEndian(host.RawBatches.ShouldHaveSingleItem()).ShouldBe(3);
     }
 
     [Fact]

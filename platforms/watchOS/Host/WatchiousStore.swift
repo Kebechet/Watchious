@@ -21,13 +21,15 @@ final class WatchiousStore {
         do {
             try tree.apply(patches)
         } catch {
-            report("Invalid Watchious patches: \(error)")
+            // .NET logs it and draws the whole screen again.
+            watchious_patches_failed(String(describing: error))
+            return
         }
         // Until now .NET kept the event handler ids this batch replaced: the controls on the display still sent them.
         watchious_patches_applied()
     }
 
-    // Live mode (platforms/watchOS/Live): the app on the computer was restarted.
+    // Live mode (platforms/watchOS/Live): the app on the computer was restarted, and builds its screen again from nothing.
     func reset() {
         tree.reset()
         lastError = nil

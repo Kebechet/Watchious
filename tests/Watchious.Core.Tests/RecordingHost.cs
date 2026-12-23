@@ -14,6 +14,9 @@ public sealed class RecordingHost : IWatchiousHost
 
     public HostTree Tree { get; } = new();
 
+    // How many of the next batches break in the middle.
+    public int BatchesToBreak { get; set; }
+
     public UiNode LastTree => Tree.Root;
 
     public List<Patch> LastBatch => Batches[^1];
@@ -28,8 +31,28 @@ public sealed class RecordingHost : IWatchiousHost
         RawBatches.Add(patches.ToArray());
         var batch = Patch.ReadAll(patches);
         Batches.Add(batch);
-        Tree.Apply(batch);
-        return Task.CompletedTask;
+        var isBroken = BatchesToBreak > 0;
+        try
+        {
+            if (isBroken)
+            {
+                BatchesToBreak--;
+                Tree.ApplyFirstHalf(batch);
+            }
+
+            Tree.Apply(batch);
+            return Task.CompletedTask;
+        }
+        catch (Exception exception)
+        {
+            // The renderer recovers from a batch no host could apply, which would hide its own mistake.
+            if (!isBroken)
+            {
+                ReportedErrors.Add(exception);
+            }
+
+            return Task.FromException(exception);
+        }
     }
 
     public void ReportError(Exception exception)

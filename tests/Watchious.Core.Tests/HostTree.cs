@@ -6,6 +6,8 @@ namespace Watchious.Core.Tests;
 public sealed class HostTree
 {
     private readonly Dictionary<uint, UiNode> _nodes = [];
+    // Since a batch that failed, until the next Reset.
+    private bool _isDamaged;
 
     public HostTree()
     {
@@ -21,12 +23,26 @@ public sealed class HostTree
         .Where(node => node.Type == "Label" && node.Content == "Something went wrong")
         .Select(_ => new InvalidOperationException("A page shows its error."));
 
-    public void Apply(IEnumerable<Patch> patches)
+    public void Apply(IReadOnlyList<Patch> patches)
     {
+        if (_isDamaged && patches[0].Operation != PatchOperation.Reset)
+        {
+            throw new InvalidOperationException("An earlier batch failed, and the tree wasn't reset since.");
+        }
+
+        _isDamaged = true;
         foreach (var patch in patches)
         {
             Apply(patch);
         }
+
+        _isDamaged = false;
+    }
+
+    // What a batch that breaks in the middle leaves behind.
+    public void ApplyFirstHalf(IReadOnlyList<Patch> patches)
+    {
+        Apply([.. patches.Take(patches.Count / 2), new Patch(PatchOperation.SetText, uint.MaxValue, 0, 0, 0, null, "", 0)]);
     }
 
     private void Apply(Patch patch)
@@ -74,6 +90,11 @@ public sealed class HostTree
                 siblings.RemoveAt(patch.Index);
                 Require(patch.ToIndex >= 0 && patch.ToIndex <= siblings.Count, patch);
                 siblings.Insert(patch.ToIndex, moved);
+                break;
+            case PatchOperation.Reset:
+                Root.Children.Clear();
+                _nodes.Clear();
+                _nodes.Add(PatchProtocol.RootNodeId, Root);
                 break;
             default:
                 throw new InvalidOperationException($"Unknown operation in {patch}.");

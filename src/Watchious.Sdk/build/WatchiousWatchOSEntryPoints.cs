@@ -39,5 +39,11 @@ internal static unsafe partial class WatchiousWatchOSEntryPoints
         global::Watchious.Hosts.watchOS.WatchOSBridge.PatchesApplied();
     }
 
+    [global::System.Runtime.InteropServices.UnmanagedCallersOnly(EntryPoint = "watchious_patches_failed")]
+    private static void PatchesFailed(byte* errorUtf8)
+    {
+        global::Watchious.Hosts.watchOS.WatchOSBridge.PatchesFailed(errorUtf8);
+    }
+
     private static partial global::Watchious.Hosting.WatchiousApp CreateWatchiousApp();
 }

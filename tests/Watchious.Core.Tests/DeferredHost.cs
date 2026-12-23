@@ -9,6 +9,20 @@ public sealed class DeferredHost : IWatchiousHost
 
     public HostTree Tree { get; } = new();
 
+    // How many of the next batches break in the middle.
+    public int BatchesToBreak { get; set; }
+
+    public int PendingCount
+    {
+        get
+        {
+            lock (_pending)
+            {
+                return _pending.Count;
+            }
+        }
+    }
+
     public List<Exception> Errors => [.. _reportedErrors, .. Tree.ShownErrors];
 
     public UiNode Button(string text)
@@ -42,8 +56,22 @@ public sealed class DeferredHost : IWatchiousHost
                 batch = _pending.Dequeue();
             }
 
-            Tree.Apply(Patch.ReadAll(batch.Patches));
-            batch.Applied.SetResult();
+            try
+            {
+                var patches = Patch.ReadAll(batch.Patches);
+                if (BatchesToBreak > 0)
+                {
+                    BatchesToBreak--;
+                    Tree.ApplyFirstHalf(patches);
+                }
+
+                Tree.Apply(patches);
+                batch.Applied.SetResult();
+            }
+            catch (Exception exception)
+            {
+                batch.Applied.SetException(exception);
+            }
         }
     }
 

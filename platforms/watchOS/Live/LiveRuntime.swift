@@ -179,7 +179,7 @@ final class WatchiousLiveConnection: @unchecked Sendable {
     }
 }
 
-// The four functions .NET exports to the host in an app (Watchious.h), here talking to the computer.
+// The functions .NET exports to the host in an app (Watchious.h), here talking to the computer.
 
 @_cdecl("watchious_start_runtime")
 public func watchiousLiveStartRuntime() {
@@ -202,4 +202,9 @@ public func watchiousLiveDispatch(_ eventHandlerId: UInt64, _ eventName: UnsafeP
 @_cdecl("watchious_patches_applied")
 public func watchiousLivePatchesApplied() {
     WatchiousLiveConnection.shared.send(["applied": true])
+}
+
+@_cdecl("watchious_patches_failed")
+public func watchiousLivePatchesFailed(_ error: UnsafePointer<CChar>?) {
+    WatchiousLiveConnection.shared.send(["failed": error.map { String(cString: $0) } ?? ""])
 }

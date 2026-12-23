@@ -88,6 +88,11 @@ public static unsafe class WatchOSBridge
         _host?.OnPatchesApplied();
     }
 
+    public static void PatchesFailed(byte* errorUtf8)
+    {
+        _host?.OnPatchesFailed(Marshal.PtrToStringUTF8((nint)errorUtf8) ?? "");
+    }
+
     private static void ReportFailure(Task task, WatchiousApp app)
     {
         task.ContinueWith(
