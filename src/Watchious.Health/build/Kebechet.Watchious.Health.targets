@@ -5,4 +5,15 @@
     <WatchiousWatchOSHostSource Include="$(MSBuildThisFileDirectory)..\host\watchOS\*.swift" />
   </ItemGroup>
 
+  <!-- A workout session runs on in the background only with workout-processing, and the app's sounds and haptics during it
+       only with audio (https://developer.apple.com/documentation/healthkit/running-workout-sessions). An app with neither
+       sounds nor haptics during a workout turns audio off with <WatchiousWorkoutAudio>false</WatchiousWorkoutAudio>, as
+       App Store review asks what each mode is for. -->
+  <ItemGroup>
+    <WatchiousBackgroundMode Include="workout-processing" />
+    <WatchiousBackgroundMode Include="audio" Condition="'$(WatchiousWorkoutAudio)' != 'false'" />
+    <WatchiousRequiredInfoPlistKey Include="NSHealthShareUsageDescription;NSHealthUpdateUsageDescription" RequiredBy="Kebechet.Watchious.Health" />
+    <WatchiousRequiredEntitlement Include="com.apple.developer.healthkit" RequiredBy="Kebechet.Watchious.Health" />
+  </ItemGroup>
+
 </Project>

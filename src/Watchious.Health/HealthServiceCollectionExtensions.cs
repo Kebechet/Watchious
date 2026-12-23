@@ -17,7 +17,7 @@ public static class HealthServiceCollectionExtensions
 {
     // builder.Services.AddWatchiousHealth(), then inject IHealthService. watchOS needs the HealthKit entitlement
     // (Platforms/watchOS/Entitlements.plist) and NSHealthShareUsageDescription / NSHealthUpdateUsageDescription in
-    // Platforms/watchOS/Info.plist.
+    // Platforms/watchOS/Info.plist; the build fails without them (WATCHIOUS012).
     public static IServiceCollection AddWatchiousHealth(this IServiceCollection services, Action<WatchiousHealthOptions>? configure = null)
     {
         var options = new WatchiousHealthOptions();
@@ -47,6 +47,10 @@ public static class HealthServiceCollectionExtensions
 internal sealed class UnavailableHealthBackend : IHealthBackend
 {
     public bool IsSupported => false;
+
+    public string PlatformName => "the desktop preview";
+
+    public IReadOnlyCollection<HealthDataType> SupportedDataTypes { get; } = [HealthDataType.HeartRate, HealthDataType.ExerciseSession];
 
     public HealthDataSdk DataSdk => HealthDataSdk.Unknown;
 

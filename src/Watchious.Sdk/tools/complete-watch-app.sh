@@ -14,7 +14,7 @@
 #   WATCHIOUS_ENTITLEMENTS  the app's entitlements plist, if any (on the simulator they are in the executable)
 #   WATCHIOUS_COMPANION_ID  the bundle identifier of the iPhone app whose companion this watch app is, if any
 #   WATCHIOUS_URL_SCHEME    the scheme of links that open the app, if any, added to those in the app's own Info.plist
-#   WATCHIOUS_SESSION_MODE  the background mode of the app's runtime session, if any, added to those in its own Info.plist
+#   WATCHIOUS_BACKGROUND_MODES  background modes (WatchiousBackgroundMode), added to those in the app's own Info.plist
 #   WATCHIOUS_CONFIGURATION the build configuration (Debug lets the app reach the inspector over plain HTTP)
 set -euo pipefail
 
@@ -78,12 +78,18 @@ if [ -n "${WATCHIOUS_URL_SCHEME:-}" ]; then
     plutil -extract CFBundleURLTypes xml1 -o /dev/null "$PLIST" 2>/dev/null || plutil -insert CFBundleURLTypes -json '[]' "$PLIST"
     plutil -insert CFBundleURLTypes.0 -json "{\"CFBundleURLName\":\"$WATCHIOUS_BUNDLE_ID\",\"CFBundleURLSchemes\":[\"$WATCHIOUS_URL_SCHEME\"]}" "$PLIST"
 fi
-if [ -n "${WATCHIOUS_SESSION_MODE:-}" ]; then
-    plutil -extract WKBackgroundModes xml1 -o /dev/null "$PLIST" 2>/dev/null || plutil -insert WKBackgroundModes -json '[]' "$PLIST"
-    if ! plutil -extract WKBackgroundModes json -o - "$PLIST" | grep -qF "\"$WATCHIOUS_SESSION_MODE\""; then
-        plutil -insert WKBackgroundModes.0 -string "$WATCHIOUS_SESSION_MODE" "$PLIST"
+for mode in ${WATCHIOUS_BACKGROUND_MODES:-}; do
+    # https://developer.apple.com/documentation/bundleresources/information-property-list/wkbackgroundmodes has these six;
+    # the others are https://developer.apple.com/documentation/bundleresources/information-property-list/uibackgroundmodes
+    case "$mode" in
+        workout-processing | self-care | mindfulness | physical-therapy | alarm | underwater-depth) key=WKBackgroundModes ;;
+        *) key=UIBackgroundModes ;;
+    esac
+    plutil -extract "$key" xml1 -o /dev/null "$PLIST" 2>/dev/null || plutil -insert "$key" -json '[]' "$PLIST"
+    if ! plutil -extract "$key" json -o - "$PLIST" | grep -qF "\"$mode\""; then
+        plutil -insert "$key.0" -string "$mode" "$PLIST"
     fi
-fi
+done
 plutil -replace CFBundleSupportedPlatforms -json "[\"$SUPPORTED_PLATFORM\"]" "$PLIST"
 plutil -replace DTPlatformName -string "$WATCHIOUS_SDK_NAME" "$PLIST"
 plutil -replace DTPlatformVersion -string "$sdk_version" "$PLIST"

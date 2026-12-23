@@ -12,6 +12,7 @@ public interface IHealthService
 
     IHealthWorkoutService Activity { get; }
 
+    // For HealthDataType.HeartRate and ExerciseSession; any other type throws HealthDataTypeNotSupportedException.
     Task<RequestPermissionResult> RequestPermissions(
         IList<HealthPermissionDto> healthPermissions,
         CancellationToken cancellationToken = default);
