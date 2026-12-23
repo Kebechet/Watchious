@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 
 namespace Watchious.Messaging;
 
@@ -8,20 +9,22 @@ public static class MessagingServiceCollectionExtensions
     // builder.Services.AddPhoneMessaging(), then inject IPhoneMessaging.
     public static IServiceCollection AddPhoneMessaging(this IServiceCollection services)
     {
-        services.AddSingleton<IPhoneMessaging>(_ => CreatePhoneMessaging());
+        services.AddSingleton<IPhoneMessaging>(CreatePhoneMessaging);
         // Started with the app, not when a page first asks for it: WatchConnectivity and the Data Layer deliver only to
         // a session that listens, and the phone sees the watch app as reachable only then.
         services.AddHostedService<PhoneMessagingStartup>();
         return services;
     }
 
-    private static IPhoneMessaging CreatePhoneMessaging()
+    private static IPhoneMessaging CreatePhoneMessaging(IServiceProvider services)
     {
 #if ANDROID
         return WearOS.WearOSDataLayerChannel.CreateMessaging();
 #else
         // The watchOS build runs .NET for iOS's runtime, which reports iOS; the preview and tests run on a desktop.
-        return OperatingSystem.IsIOS() ? new WatchConnectivityPhoneMessaging() : new UnavailablePhoneMessaging();
+        return OperatingSystem.IsIOS()
+            ? new WatchConnectivityPhoneMessaging(services.GetRequiredService<ILogger<WatchConnectivityPhoneMessaging>>())
+            : new UnavailablePhoneMessaging();
 #endif
     }
 }

@@ -1,6 +1,7 @@
 using Kebechet.Types.Health.Enums;
 using Kebechet.Types.Health.Models;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace Watchious.Health;
 
@@ -11,21 +12,23 @@ public static class HealthServiceCollectionExtensions
     // Platforms/watchOS/Info.plist.
     public static IServiceCollection AddWatchiousHealth(this IServiceCollection services)
     {
-        services.AddSingleton<IHealthService>(_ =>
+        services.AddSingleton<IHealthService>(provider =>
         {
-            var backend = CreateBackend();
+            var backend = CreateBackend(provider);
             return new HealthService(backend, backend.IsSupported ? FileWorkoutStore.InAppData() : null);
         });
         return services;
     }
 
-    private static IHealthBackend CreateBackend()
+    private static IHealthBackend CreateBackend(IServiceProvider services)
     {
 #if ANDROID
         return new WearOS.WearOSHealthBackend();
 #else
         // The watchOS build runs .NET for iOS's runtime, which reports iOS; the preview and tests run on a desktop.
-        return OperatingSystem.IsIOS() ? new HealthKitBackend() : new UnavailableHealthBackend();
+        return OperatingSystem.IsIOS()
+            ? new HealthKitBackend(services.GetRequiredService<ILogger<HealthKitBackend>>())
+            : new UnavailableHealthBackend();
 #endif
     }
 }

@@ -1,5 +1,7 @@
 using System.Collections.Concurrent;
 using System.Runtime.InteropServices;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Watchious.Hosts.watchOS.Essentials;
 
@@ -12,6 +14,8 @@ internal static unsafe class WatchOSCallbacks
     private static readonly ConcurrentDictionary<int, IWatchOSSensor> Sensors = new();
     private static long _lastToken;
     private static int _isRegistered;
+
+    public static ILogger Logger { get; set; } = NullLogger.Instance;
 
     public static WatchOSAppLifecycle? AppLifecycle { get; set; }
 
@@ -126,7 +130,7 @@ internal static unsafe class WatchOSCallbacks
         }
         catch (Exception exception)
         {
-            Console.Error.WriteLine($"Watchious: an event handler of a watch API threw: {exception}");
+            Logger.LogError(exception, "An event handler of a watch API threw.");
         }
     }
 }

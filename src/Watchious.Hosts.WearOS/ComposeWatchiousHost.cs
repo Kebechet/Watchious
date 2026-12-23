@@ -1,8 +1,10 @@
 using System.Collections.Concurrent;
 using System.Runtime.CompilerServices;
 using Android.App;
-using Android.Util;
 using Android.Views;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 using Watchious.Hosting;
 using Watchious.Hosts.WearOS.Native;
 
@@ -10,8 +12,6 @@ namespace Watchious.Hosts.WearOS;
 
 public sealed class ComposeWatchiousHost : Java.Lang.Object, IWatchiousHost, IWatchiousEventListener
 {
-    private const string LogTag = "Watchious";
-
     // The hosts by activity, for WearOSAmbientMode, which reports the always-on screen of its activity to that
     // activity's host (where every page's background turns black).
     private static readonly ConditionalWeakTable<Activity, WatchiousComposeHost> HostsByActivity = new();
@@ -20,6 +20,7 @@ public sealed class ComposeWatchiousHost : Java.Lang.Object, IWatchiousHost, IWa
     private readonly WatchiousComposeHost _composeHost;
     private readonly ConcurrentQueue<TaskCompletionSource> _pendingBatches = new();
     private WatchiousApp? _app;
+    private ILogger _logger = NullLogger.Instance;
 
     public ComposeWatchiousHost(Activity activity)
     {
@@ -39,6 +40,7 @@ public sealed class ComposeWatchiousHost : Java.Lang.Object, IWatchiousHost, IWa
     public Task StartAsync(WatchiousApp app)
     {
         _app = app;
+        _logger = app.Services.GetRequiredService<ILogger<ComposeWatchiousHost>>();
         return app.StartAsync(this);
     }
 
@@ -61,7 +63,7 @@ public sealed class ComposeWatchiousHost : Java.Lang.Object, IWatchiousHost, IWa
 
     public void ReportError(Exception exception)
     {
-        Log.Error(LogTag, exception.ToString());
+        _logger.LogError(exception, "Unhandled exception");
     }
 
     public void OnEvent(long eventHandlerId, string eventName, string? value)

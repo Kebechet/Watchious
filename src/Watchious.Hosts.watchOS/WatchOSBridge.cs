@@ -1,4 +1,6 @@
 using System.Runtime.InteropServices;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Watchious.Hosting;
 using Watchious.Hosts.watchOS.Essentials;
 
@@ -41,6 +43,7 @@ public static unsafe class WatchOSBridge
                 app = createApp();
             }
 
+            WatchOSCallbacks.Logger = app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("Watchious.Essentials");
             // Launch arguments come only from the developer's tools (simctl, devicectl, Xcode), never from users.
             var inspectorUrl = WatchOSNative.TakeString(WatchOSNative.InspectorUrl());
             if (Uri.TryCreate(inspectorUrl, UriKind.Absolute, out var url))

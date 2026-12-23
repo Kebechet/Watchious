@@ -1,7 +1,10 @@
 using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.Reflection;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Watchious.Essentials;
+using Watchious.Hosting;
 
 namespace Watchious.Preview;
 
@@ -13,8 +16,15 @@ internal static class PreviewEssentials
     private static readonly PreviewSecureStorage SecureStorage = new();
     private static readonly PreviewAppInfo AppInfo = new(Assembly.GetEntryAssembly());
 
+    private static readonly bool IsDebugBuild =
+        Assembly.GetEntryAssembly()?.GetCustomAttribute<DebuggableAttribute>()?.IsJITOptimizerDisabled ?? false;
+
     public static void AddTo(IServiceCollection services, PreviewPlatform platform)
     {
+        services.AddLogging(logging => logging
+            .AddSimpleConsole(options => options.SingleLine = true)
+            .UseBuildDefaults(IsDebugBuild));
+
         services.AddSingleton<IHaptics, PreviewHaptics>();
         services.AddSingleton<IDeviceInfo>(new PreviewDeviceInfo(platform));
         services.AddSingleton<IBattery, PreviewBattery>();
@@ -38,16 +48,21 @@ internal static class PreviewEssentials
         services.AddSingleton<ITextToSpeech, PreviewTextToSpeech>();
     }
 
+    private static ILogger PreviewLog(ILoggerFactory loggers)
+    {
+        return loggers.CreateLogger("Watchious.Preview");
+    }
+
     private static FeatureNotSupportedException NotInThePreview(string feature)
     {
         return new FeatureNotSupportedException($"The preview has no {feature}; run the app on a watch or an emulator.");
     }
 
-    private sealed class PreviewHaptics : IHaptics
+    private sealed class PreviewHaptics(ILoggerFactory loggers) : IHaptics
     {
         public void Play(HapticFeedback feedback)
         {
-            Console.WriteLine($"Watchious preview: haptic {feedback}");
+            PreviewLog(loggers).LogInformation("Haptic {Feedback}", feedback);
         }
     }
 
@@ -309,7 +324,7 @@ internal static class PreviewEssentials
         }
     }
 
-    private sealed class PreviewDeviceDisplay : IDeviceDisplay
+    private sealed class PreviewDeviceDisplay(ILoggerFactory loggers) : IDeviceDisplay
     {
         private bool _keepScreenOn;
 
@@ -319,7 +334,7 @@ internal static class PreviewEssentials
             set
             {
                 _keepScreenOn = value;
-                Console.WriteLine($"Watchious preview: keep the screen on {value}");
+                PreviewLog(loggers).LogInformation("Keep the screen on: {KeepScreenOn}", value);
             }
         }
     }
@@ -366,7 +381,7 @@ internal static class PreviewEssentials
     }
 
     // Writes what a watch would say.
-    private sealed class PreviewTextToSpeech : ITextToSpeech
+    private sealed class PreviewTextToSpeech(ILoggerFactory loggers) : ITextToSpeech
     {
         public Task<IEnumerable<Locale>> GetLocalesAsync()
         {
@@ -377,7 +392,7 @@ internal static class PreviewEssentials
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(text);
             cancelToken.ThrowIfCancellationRequested();
-            Console.WriteLine($"Watchious preview: says \"{text}\"");
+            PreviewLog(loggers).LogInformation("Says \"{Text}\"", text);
             return Task.CompletedTask;
         }
     }

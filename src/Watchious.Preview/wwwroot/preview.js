@@ -38,7 +38,7 @@ socket.onclose = () => showError(isInspector
     ? "The inspector stopped."
     : "The app stopped. Reload the page to start it again.");
 
-// Errors from the app; and for the inspector, the events the watch dispatched and the app's connection status.
+// Errors from the app; and for the inspector, the events the watch dispatched, the app's log and its connection status.
 function receiveText(message) {
     if (message.error) {
         showError(message.error);
@@ -50,6 +50,8 @@ function receiveText(message) {
         hooks.onStatus?.(message.status);
     } else if (message.name) {
         hooks.onEvent?.(message);
+    } else if (message.log) {
+        hooks.onLog?.(message.log);
     }
 }
 

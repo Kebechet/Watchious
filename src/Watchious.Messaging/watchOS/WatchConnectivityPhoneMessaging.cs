@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Runtime.InteropServices;
 using System.Text;
+using Microsoft.Extensions.Logging;
 
 namespace Watchious.Messaging;
 
@@ -15,11 +16,13 @@ internal sealed partial class WatchConnectivityPhoneMessaging : IPhoneMessaging,
     private static WatchConnectivityPhoneMessaging? _current;
 
     private readonly ConcurrentDictionary<long, TaskCompletionSource<IReadOnlyDictionary<string, string>>> _pendingReplies = new();
+    private readonly ILogger _logger;
     private long _lastRequestId;
     private IReadOnlyDictionary<string, string> _receivedApplicationContext = new Dictionary<string, string>();
 
-    public unsafe WatchConnectivityPhoneMessaging()
+    public unsafe WatchConnectivityPhoneMessaging(ILogger<WatchConnectivityPhoneMessaging> logger)
     {
+        _logger = logger;
         _current = this;
         Start(&OnMessage, &OnReply, &OnApplicationContext);
     }
@@ -113,7 +116,7 @@ internal sealed partial class WatchConnectivityPhoneMessaging : IPhoneMessaging,
         }
         catch (Exception exception)
         {
-            Console.Error.WriteLine($"Watchious.Messaging: {exception}");
+            _current?._logger.LogError(exception, "A WatchConnectivity callback threw.");
         }
     }
 
@@ -139,7 +142,7 @@ internal sealed partial class WatchConnectivityPhoneMessaging : IPhoneMessaging,
         }
         catch (Exception exception)
         {
-            Console.Error.WriteLine($"Watchious.Messaging: {exception}");
+            _current?._logger.LogError(exception, "A WatchConnectivity callback threw.");
         }
     }
 
@@ -160,7 +163,7 @@ internal sealed partial class WatchConnectivityPhoneMessaging : IPhoneMessaging,
         }
         catch (Exception exception)
         {
-            Console.Error.WriteLine($"Watchious.Messaging: {exception}");
+            _current?._logger.LogError(exception, "A WatchConnectivity callback threw.");
         }
     }
 

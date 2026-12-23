@@ -546,7 +546,12 @@ main.inspector {
     color: #82b1ff;
 }
 
-.log .error {
+.log .warning {
+    color: #ffd180;
+}
+
+.log .error,
+.log .critical {
     color: #ff8a80;
 }
 

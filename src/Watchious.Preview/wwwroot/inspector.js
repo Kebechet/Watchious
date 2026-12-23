@@ -18,6 +18,10 @@ window.watchiousInspector = {
         const value = nativeEvent.value === null || nativeEvent.value === undefined ? "" : ` = ${JSON.stringify(nativeEvent.value)}`;
         addLogEntry("event", `${nativeEvent.name} (handler ${nativeEvent.id})${value}`);
     },
+    onLog(line) {
+        const [title, ...details] = line.message.split("\n");
+        addLogEntry(line.level.toLowerCase(), `${line.category}: ${title}`, details);
+    },
     onError(error) {
         addLogEntry("error", error.split("\n")[0], [error]);
     },

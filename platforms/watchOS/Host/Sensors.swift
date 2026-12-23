@@ -1,5 +1,6 @@
 import CoreMotion
 import Foundation
+import os
 #if WATCHIOUS_LOCATION
 import CoreLocation
 #endif
@@ -128,7 +129,7 @@ final class WatchiousSensors: NSObject, @unchecked Sendable {
             pedometer.startUpdates(from: Date()) { data, error in
                 guard let steps = data?.numberOfSteps else {
                     if let error {
-                        NSLog("[Watchious] The pedometer stopped: %@", error.localizedDescription)
+                        hostLog.error("The pedometer stopped: \(error.localizedDescription, privacy: .public)")
                     }
                     return
                 }

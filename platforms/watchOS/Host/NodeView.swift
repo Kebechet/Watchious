@@ -1,3 +1,4 @@
+import os
 import SwiftUI
 
 struct NodeView: View {
@@ -125,7 +126,7 @@ struct NodeView: View {
 // (https://github.com/Kebechet/Watchious/issues/3). An unknown value is only logged, and the control uses its default;
 // an unknown control is shown as a warning in a debug build (UnknownNodeView).
 func reportUnknownValue(_ value: String, of attribute: String, on type: String) {
-    NSLog("[Watchious] unknown %@ value %@ on %@", attribute, value, type)
+    hostLog.warning("Unknown \(attribute, privacy: .public) value \(value, privacy: .public) on \(type, privacy: .public)")
 }
 
 // A control this host has no view for: a misspelled element in the Razor markup, or a control that C# has and this host
@@ -147,7 +148,7 @@ struct UnknownNodeView: View {
         }
         .environment(\.watchiousLayoutParent, .column)
         .onAppear {
-            NSLog("[Watchious] unknown control %@: this host has no view for it", node.type)
+            hostLog.warning("Unknown control \(node.type, privacy: .public): this host has no view for it")
         }
     }
 }
