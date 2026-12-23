@@ -1,0 +1,65 @@
+@page "/transfers"
+@inject IBackgroundTransfers Transfers
+@inject IFileSystem FileSystem
+@inject IPreferences Preferences
+
+<List>
+    <Label Style="TextStyle.Headline">Transfers</Label>
+    <Button Text="Download 20 MB" OnClick="DownloadAsync" />
+    <Button Text="Upload 2 MB" OnClick="() => UploadAsync(requiresUnmeteredNetwork: false)" />
+    <Button Text="Upload on Wi-Fi" OnClick="() => UploadAsync(requiresUnmeteredNetwork: true)" />
+    <Button Text="Cancel all" OnClick="CancelAllAsync" />
+    <Button Text="Refresh" OnClick="RefreshAsync" />
+    <Label Style="TextStyle.Caption">@status</Label>
+    @foreach (var result in results)
+    {
+        <Label Style="TextStyle.Caption">@result</Label>
+    }
+</List>
+
+@code {
+    private string status = "";
+    private IReadOnlyList<string> results = [];
+
+    protected override Task OnInitializedAsync()
+    {
+        return RefreshAsync();
+    }
+
+    private async Task DownloadAsync()
+    {
+        await Transfers.EnqueueDownloadAsync(
+            new Uri("https://speed.cloudflare.com/__down?bytes=20000000"),
+            Path.Combine(FileSystem.AppDataDirectory, "transfers", "download.bin"));
+        await RefreshAsync();
+    }
+
+    private async Task UploadAsync(bool requiresUnmeteredNetwork)
+    {
+        var path = Path.Combine(FileSystem.AppDataDirectory, "transfers", "upload.bin");
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        await File.WriteAllBytesAsync(path, new byte[2_000_000]);
+        await Transfers.EnqueueUploadAsync(
+            new Uri("https://speed.cloudflare.com/__up"),
+            path,
+            new BackgroundTransferOptions { RequiresUnmeteredNetwork = requiresUnmeteredNetwork });
+        await RefreshAsync();
+    }
+
+    private async Task CancelAllAsync()
+    {
+        foreach (var transfer in await Transfers.GetPendingAsync())
+        {
+            await Transfers.CancelAsync(transfer.Id);
+        }
+
+        await RefreshAsync();
+    }
+
+    private async Task RefreshAsync()
+    {
+        var pending = await Transfers.GetPendingAsync();
+        status = $"{pending.Count} pending";
+        results = TransferLog.GetResults(Preferences);
+    }
+}

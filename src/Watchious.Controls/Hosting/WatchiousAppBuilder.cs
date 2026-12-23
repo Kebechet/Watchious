@@ -77,6 +77,14 @@ public sealed class WatchiousAppBuilder
         return this;
     }
 
+    // Hears how each transfer of IBackgroundTransfers ended.
+    public WatchiousAppBuilder AddBackgroundTransferHandler<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] THandler>()
+        where THandler : class, IBackgroundTransferHandler
+    {
+        Services.AddTransient<IBackgroundTransferHandler, THandler>();
+        return this;
+    }
+
     public WatchiousApp Build()
     {
         if (_rootComponentType is null)
@@ -93,12 +101,29 @@ public sealed class WatchiousAppBuilder
         Services.AddSingleton(_backgroundTasks);
         Services.AddSingleton(services => new NotificationResponses(
             services, services.GetRequiredService<WatchEvents>(), services.GetRequiredService<ErrorReporter>().ReportFromEventHandler));
+        Services.AddSingleton(services => new BackgroundTransferResults((result, cancellationToken) => HandleTransferAsync(services, result, cancellationToken)));
         Services.TryAddSingleton(_theme);
         Services.TryAddSingleton<ITheme>(services => services.GetRequiredService<WatchiousTheme>());
         Services.AddSingleton(navigation);
         Services.AddSingleton<INavigation>(navigation);
         Services.TryAddSingleton<ILaunchRouteHandler, RootLaunchRouteHandler>();
         return new WatchiousApp(Services.BuildServiceProvider(), navigation);
+    }
+
+    private static async Task HandleTransferAsync(IServiceProvider services, BackgroundTransferResult result, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await using var scope = services.CreateAsyncScope();
+            foreach (var handler in scope.ServiceProvider.GetServices<IBackgroundTransferHandler>())
+            {
+                await handler.OnFinishedAsync(result, cancellationToken);
+            }
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
+        {
+            services.GetRequiredService<ErrorReporter>().ReportFromEventHandler(nameof(IBackgroundTransferHandler), exception);
+        }
     }
 
     private void AddGeneratedRoutes(Assembly assembly)

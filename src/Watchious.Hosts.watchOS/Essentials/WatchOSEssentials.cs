@@ -25,6 +25,7 @@ internal static class WatchOSEssentials
         services.AddSingleton<IAmbientMode, WatchOSAmbientMode>();
         services.AddSingleton<ILocalNotifications, WatchOSLocalNotifications>();
         services.AddSingleton<IBackgroundTasks, WatchOSBackgroundTasks>();
+        services.AddSingleton<IBackgroundTransfers, WatchOSBackgroundTransfers>();
         services.AddSingleton<IGeolocation, WatchOSGeolocation>();
         services.AddSingleton<IAccelerometer, WatchOSAccelerometer>();
         services.AddSingleton<IGyroscope, WatchOSGyroscope>();

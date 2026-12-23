@@ -26,6 +26,7 @@ public static class CounterApp
             .AddChannel(new NotificationChannel(NotificationsPage.TipsChannel, "Tips") { Level = NotificationInterruptionLevel.Passive })
             .AddChannel(new NotificationChannel(NotificationsPage.UrgentChannel, "Urgent") { Level = NotificationInterruptionLevel.TimeSensitive }));
         builder.AddBackgroundTask<SyncTask>(SyncTask.Id);
+        builder.AddBackgroundTransferHandler<TransferLog>();
         builder.Services.AddSingleton<Reminders>();
         builder.Services.AddSingleton<INotificationHandler>(services => services.GetRequiredService<Reminders>());
         builder.Services.AddSingleton<ReportedErrors>();

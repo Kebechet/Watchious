@@ -14,6 +14,7 @@
     <InternalsVisibleTo Include="Watchious.Controls" />
     <InternalsVisibleTo Include="Watchious.Hosts.WearOS" />
     <InternalsVisibleTo Include="Watchious.Hosts.watchOS" />
+    <InternalsVisibleTo Include="Watchious.Preview" />
     <InternalsVisibleTo Include="Watchious.Core.Tests" />
   </ItemGroup>
 

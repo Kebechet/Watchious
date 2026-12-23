@@ -125,6 +125,13 @@ final class WatchiousAppDelegate: NSObject, WKApplicationDelegate {
                     await WatchiousBackgroundRefresh.run()
                     task.setTaskCompletedWithSnapshot(false)
                 }
+            } else if let transfers = task as? WKURLSessionRefreshBackgroundTask,
+                      transfers.sessionIdentifier == WatchiousBackgroundTransfers.identifier {
+                task.expirationHandler = { WatchiousBackgroundTransfers.shared.expire() }
+                Task {
+                    await WatchiousBackgroundTransfers.shared.run()
+                    task.setTaskCompletedWithSnapshot(false)
+                }
             } else if let snapshot = task as? WKSnapshotRefreshBackgroundTask {
                 snapshot.setTaskCompleted(restoredDefaultState: false, estimatedSnapshotExpiration: .distantFuture, userInfo: nil)
             } else {
