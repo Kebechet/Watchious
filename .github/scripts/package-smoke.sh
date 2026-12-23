@@ -316,6 +316,10 @@ if [ "$WATCHOS" != true ]; then
     printf '%s\n' "$icon" | grep -q 'mipmap-anydpi-v26/appicon\.xml' \
         || fail "the Wear OS app's icon isn't the adaptive icon its WatchiousAppIcon draws (${icon:-none})."
     echo "== Wear OS app icon: drawn from the WatchiousAppIcon ($icon)"
+    # .NET for Android adds INTERNET to debuggable builds only, so a Release app has it from the Wear OS host alone.
+    "$aapt2" dump permissions "$apk" | tr -d '\r' | grep -F "name='android.permission.INTERNET'" > /dev/null \
+        || fail "the Wear OS Release app has no INTERNET permission, so its HttpClient requests would fail."
+    echo "== Wear OS Release app: INTERNET permission from the host"
 
     # The two problems a WatchiousAppIcon reports itself (Kebechet.Watchious.Sdk's README), each checked with its one
     # target: an icon the Wear OS manifest names too, and a second item for the platform.
