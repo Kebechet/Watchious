@@ -20,9 +20,6 @@ final class WatchiousNotifications: NSObject, UNUserNotificationCenterDelegate, 
 
     let center = UNUserNotificationCenter.current()
 
-    @MainActor private var unhandledResponses: [Int64: CheckedContinuation<Void, Never>] = [:]
-    @MainActor private var lastResponseToken: Int64 = 0
-
     // The ids of the actions that open the app, by category.
     @MainActor private var foregroundActions: [String: Set<String>] = [:]
 
@@ -78,11 +75,6 @@ final class WatchiousNotifications: NSObject, UNUserNotificationCenterDelegate, 
         ))
     }
 
-    @MainActor
-    func finishResponse(_ token: Int64) {
-        unhandledResponses.removeValue(forKey: token)?.resume()
-    }
-
     // Returns when the app's handlers are done.
     @MainActor
     private func sendToApp(_ response: NotificationResponse) async {
@@ -90,12 +82,7 @@ final class WatchiousNotifications: NSObject, UNUserNotificationCenterDelegate, 
               let json = try? JSONEncoder().encode(response) else {
             return
         }
-        lastResponseToken += 1
-        let token = lastResponseToken
-        await withCheckedContinuation { continuation in
-            unhandledResponses[token] = continuation
-            callback(token, String(decoding: json, as: UTF8.self))
-        }
+        await WatchiousPendingWork.shared.run { callback($0, String(decoding: json, as: UTF8.self)) }
     }
 
     @MainActor
@@ -298,14 +285,6 @@ public func watchiousNotificationsPending() -> UnsafeMutablePointer<CChar>? {
     }
     isAnswered.wait()
     return strdup("[" + sources.joined(separator: ",") + "]")
-}
-
-// C# is done with the response of this token.
-@_cdecl("watchious_notifications_response_handled")
-public func watchiousNotificationsResponseHandled(_ token: Int64) {
-    Task { @MainActor in
-        WatchiousNotifications.shared.finishResponse(token)
-    }
 }
 
 @_cdecl("watchious_notifications_cancel")

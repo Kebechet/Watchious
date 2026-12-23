@@ -35,6 +35,7 @@ internal static class PreviewEssentials
         services.AddSingleton<IAppLifecycle, PreviewAppLifecycle>();
         services.AddSingleton<IAmbientMode, PreviewAmbientMode>();
         services.AddSingleton<ILocalNotifications, PreviewLocalNotifications>();
+        services.AddSingleton<IBackgroundTasks, PreviewBackgroundTasks>();
         services.AddSingleton<IGeolocation, PreviewGeolocation>();
         services.AddSingleton<IAccelerometer, PreviewAccelerometer>();
         services.AddSingleton<IGyroscope, PreviewGyroscope>();
@@ -140,6 +141,20 @@ internal static class PreviewEssentials
         public void RemoveAll()
         {
             _values.Clear();
+        }
+    }
+
+    private sealed class PreviewBackgroundTasks : IBackgroundTasks
+    {
+        public bool IsSupported => false;
+
+        public void Schedule(BackgroundTaskRequest request)
+        {
+            throw NotInThePreview("background tasks");
+        }
+
+        public void Cancel(string id)
+        {
         }
     }
 

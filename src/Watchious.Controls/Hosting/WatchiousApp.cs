@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Watchious.Essentials;
 using Watchious.Navigation;
 
 namespace Watchious.Hosting;
@@ -124,6 +125,34 @@ public sealed class WatchiousApp : IAsyncDisposable
         }
 
         await LaunchRouteHandler.OpenAsync(route);
+    }
+
+    // For the hosts: runs a background task of the app (WatchiousAppBuilder.AddBackgroundTask) and completes when it has, also
+    // when it failed. Returns false when the app has no such task, which an older version of it may have scheduled.
+    public async Task<bool> RunBackgroundTaskAsync(string id, CancellationToken cancellationToken)
+    {
+        var createTask = _services.GetRequiredService<BackgroundTaskRegistry>().Find(id);
+        if (createTask is null)
+        {
+            return false;
+        }
+
+        try
+        {
+            await StartServicesAsync();
+            await using var scope = _services.CreateAsyncScope();
+            await createTask(scope.ServiceProvider).RunAsync(cancellationToken);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            _services.GetRequiredService<ILogger<WatchiousApp>>().LogInformation("The watch stopped the background task {Id}.", id);
+        }
+        catch (Exception exception)
+        {
+            _errors.ReportFromEventHandler($"the background task {id}", exception);
+        }
+
+        return true;
     }
 
     // Takes the app off a host that goes away, such as a destroyed activity: its pages are disposed, while the app and its

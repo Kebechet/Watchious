@@ -15,6 +15,7 @@ public sealed class WatchiousAppBuilder
     private readonly List<PageRoute> _routes = [];
     private readonly WatchiousTheme _theme = new();
     private readonly NotificationOptions _notifications = new();
+    private readonly BackgroundTaskRegistry _backgroundTasks = new();
 
     [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)]
     private Type? _rootComponentType;
@@ -67,6 +68,15 @@ public sealed class WatchiousAppBuilder
         return this;
     }
 
+    // Work that the app does while it is closed, once IBackgroundTasks.Schedule asks for it with this id.
+    public WatchiousAppBuilder AddBackgroundTask<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] TTask>(string id)
+        where TTask : class, IBackgroundTask
+    {
+        _backgroundTasks.Add(id, services => services.GetRequiredService<TTask>());
+        Services.TryAddTransient<TTask>();
+        return this;
+    }
+
     public WatchiousApp Build()
     {
         if (_rootComponentType is null)
@@ -80,6 +90,7 @@ public sealed class WatchiousAppBuilder
         Services.AddSingleton<ErrorReporter>();
         Services.AddSingleton(services => new WatchEvents(services.GetRequiredService<ErrorReporter>().ReportFromEventHandler));
         Services.AddSingleton(_notifications);
+        Services.AddSingleton(_backgroundTasks);
         Services.AddSingleton(services => new NotificationResponses(
             services, services.GetRequiredService<WatchEvents>(), services.GetRequiredService<ErrorReporter>().ReportFromEventHandler));
         Services.TryAddSingleton(_theme);

@@ -87,7 +87,7 @@ internal static unsafe partial class WatchOSNative
 
     // platforms/watchOS/Host/EssentialsCallbacks.swift: completion (token, result), app state, dimming, position
     // (token, 8 doubles), position failure (token, code), sensor reading (kind, x, y, z, w) and notification response
-    // (token, JSON).
+    // (token, JSON), and background refresh (token, or 0 when its time is up). WorkDone takes the tokens of the last two.
     [LibraryImport("__Internal", EntryPoint = "watchious_essentials_set_callbacks")]
     public static partial void EssentialsSetCallbacks(
         delegate* unmanaged<long, int, void> completion,
@@ -96,7 +96,15 @@ internal static unsafe partial class WatchOSNative
         delegate* unmanaged<long, double*, void> location,
         delegate* unmanaged<long, int, void> locationFailed,
         delegate* unmanaged<int, double, double, double, double, void> sensor,
-        delegate* unmanaged<long, byte*, void> notificationResponse);
+        delegate* unmanaged<long, byte*, void> notificationResponse,
+        delegate* unmanaged<long, void> backgroundRefresh);
+
+    [LibraryImport("__Internal", EntryPoint = "watchious_work_done")]
+    public static partial void WorkDone(long token);
+
+    // Replaces the refresh asked for before.
+    [LibraryImport("__Internal", EntryPoint = "watchious_background_request_refresh")]
+    public static partial void BackgroundRequestRefresh(double delaySeconds);
 
     // 0 active, 1 inactive, 2 background, as Watchious.Essentials.AppState.
     [LibraryImport("__Internal", EntryPoint = "watchious_app_state")]
@@ -131,9 +139,6 @@ internal static unsafe partial class WatchOSNative
     // watchOS, so not on the main thread. A string to TakeString.
     [LibraryImport("__Internal", EntryPoint = "watchious_notifications_pending")]
     public static partial nint NotificationsPending();
-
-    [LibraryImport("__Internal", EntryPoint = "watchious_notifications_response_handled")]
-    public static partial void NotificationsResponseHandled(long token);
 
     [LibraryImport("__Internal", EntryPoint = "watchious_notifications_cancel")]
     public static partial void NotificationsCancel(int id);

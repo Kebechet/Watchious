@@ -111,6 +111,25 @@ public static class WatchiousProcess
         }), app);
     }
 
+    // On a thread pool thread, since Android starts a job on the main thread.
+    internal static async Task RunBackgroundTaskAsync(string id, CancellationToken cancellationToken)
+    {
+        if (_app is null)
+        {
+            return;
+        }
+
+        var app = _app;
+        await ReportFailureAsync(Task.Run(async () =>
+        {
+            var isKnown = await app.RunBackgroundTaskAsync(id, cancellationToken);
+            if (!isKnown)
+            {
+                app.Services.GetRequiredService<IBackgroundTasks>().Cancel(id);
+            }
+        }, CancellationToken.None), app);
+    }
+
     // Whether the answer was to a request of Watchious's own services.
     internal static bool OnRequestPermissionsResult(int requestCode, Permission[] grantResults)
     {
