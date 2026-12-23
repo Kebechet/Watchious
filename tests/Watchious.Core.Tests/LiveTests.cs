@@ -34,6 +34,24 @@ public class LiveTests
     }
 
     [Fact]
+    public async Task Route_TheLiveHostWasOpenedWith_OpensItsPage()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var server = await StartServerAsync(cancellationToken);
+        using var http = new HttpClient { BaseAddress = new Uri(server.Urls.First()) };
+        var start = await http.PostAsync("/live/start?platform=watchos", content: null, cancellationToken);
+        var session = await start.Content.ReadAsStringAsync(cancellationToken);
+        var host = new FakeLiveHost(http, session);
+
+        // Act
+        await http.PostAsJsonAsync($"/live/events?session={session}", new { route = "/summary/7" }, cancellationToken);
+
+        // Assert
+        await host.ReceiveUntilAsync(() => host.Mirror.Root.Descendants().Any(node => node.Content == "You tapped 7 times."), cancellationToken);
+    }
+
+    [Fact]
     public async Task Messages_TheLiveHostDidntConfirm_AreSentAgain()
     {
         // Arrange

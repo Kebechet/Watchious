@@ -19,9 +19,11 @@ import androidx.wear.ongoing.OngoingActivity;
 public final class WatchiousWorkoutService extends Service {
     private static final String CHANNEL_ID = "watchious_workout";
     private static final int NOTIFICATION_ID = 7301;
+    // The page to open, which the app's activity reads (WatchiousActivity.RouteExtra).
+    private static final String ROUTE_EXTRA = "watchious_route";
 
-    static void start(Context context) {
-        context.startForegroundService(new Intent(context, WatchiousWorkoutService.class));
+    static void start(Context context, @Nullable String route) {
+        context.startForegroundService(new Intent(context, WatchiousWorkoutService.class).putExtra(ROUTE_EXTRA, route));
     }
 
     static void stop(Context context) {
@@ -34,7 +36,10 @@ public final class WatchiousWorkoutService extends Service {
         notifications.createNotificationChannel(
             new NotificationChannel(CHANNEL_ID, "Workout", NotificationManager.IMPORTANCE_DEFAULT));
 
-        Intent launch = getPackageManager().getLaunchIntentForPackage(getPackageName());
+        // Its own identifier: Android takes PendingIntents that differ only in their extras for the same one.
+        Intent launch = getPackageManager().getLaunchIntentForPackage(getPackageName())
+            .setIdentifier(CHANNEL_ID)
+            .putExtra(ROUTE_EXTRA, intent.getStringExtra(ROUTE_EXTRA));
         PendingIntent open = PendingIntent.getActivity(
             this, 0, launch, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         int icon = getApplicationInfo().icon != 0 ? getApplicationInfo().icon : android.R.drawable.ic_media_play;

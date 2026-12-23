@@ -133,6 +133,34 @@ before the new page is on its screen, opens it only once. That holds for a handl
 `await`; one that awaits something else first (`await SaveAsync(); await Navigation.GoToAsync(...)`) handles the
 second tap too, since no page covers its own yet.
 
+### Opening a page from outside the app
+
+A notification opens a page with its `Route`:
+
+```csharp
+await Notifications.ShowAsync(new LocalNotification(1, "Rest is over", NotifyTime: DateTimeOffset.Now.AddMinutes(2))
+{
+    Route = Routes.Workout(exerciseId: 5),
+});
+```
+
+The app goes back to its root page and opens that page on top of it, also when the tap starts the app. A page that is on
+top already stays as it is. To do something else first, such as a sign-in, register an `ILaunchRouteHandler`.
+
+| From | Wear OS | watchOS |
+|---|---|---|
+| A notification | `Route` | `Route` |
+| A running workout | `AddWatchiousHealth(options => options.WorkoutRoute = Routes.Workout())` | watchOS brings the app back as it was |
+| A link | `[IntentFilter]` on the `MainActivity`; `myapp://detail/7` and `https://example.com/detail/7` both open `/detail/7` | the same links; `<WatchiousUrlScheme>myapp</WatchiousUrlScheme>` declares the app's scheme |
+| Your own Android code (a Tile) | an intent with the extra `WatchiousActivity.RouteExtra` | |
+
+⚠️ Another app can send a route too, so a page checks its parameters like any other input. Watchious ignores a route that
+isn't one of the app's pages.
+
+To try a route: `adb shell am start -n <app>/<activity> --es watchious_route /detail/7` on Wear OS,
+`-p:WatchiousLaunchArguments=--watchious-route=/detail/7` with `-t:Run` on watchOS, and `?route=/detail/7` in the
+preview's address.
+
 ## Platforms
 
 | Platform | Watches | Where your C# runs | Native host |

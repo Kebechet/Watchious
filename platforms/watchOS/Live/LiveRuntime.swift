@@ -25,6 +25,8 @@ final class WatchiousLiveConnection: @unchecked Sendable {
     private var applyPatches: watchious_patches_callback?
     private var reportError: watchious_text_callback?
     private var hasShownPatches = false
+    // The page the live host was opened with, for the first session.
+    private var waitingRoute: String?
     // The last message of the session this host got, which the next request confirms. Read on the polling thread only.
     private var lastSequence: Int64 = 0
 
@@ -43,6 +45,19 @@ final class WatchiousLiveConnection: @unchecked Sendable {
         applyPatches = apply
         reportError = report
         Thread.detachNewThread { self.poll() }
+    }
+
+    func open(route: String) {
+        let isWaiting = lock.withLock {
+            guard sessionId == nil else {
+                return false
+            }
+            waitingRoute = route
+            return true
+        }
+        if !isWaiting {
+            send(["route": route])
+        }
     }
 
     func send(_ message: [String: Any]) {
@@ -94,7 +109,14 @@ final class WatchiousLiveConnection: @unchecked Sendable {
         }
         let id = String(decoding: answer, as: UTF8.self)
         lastSequence = 0
-        lock.withLock { sessionId = id }
+        let route = lock.withLock {
+            sessionId = id
+            defer { waitingRoute = nil }
+            return waitingRoute
+        }
+        if let route {
+            send(["route": route])
+        }
         return id
     }
 
@@ -200,6 +222,13 @@ public func watchiousLiveDispatch(_ eventHandlerId: UInt64, _ eventName: UnsafeP
     let valueText: Any = value.map { String(cString: $0) } ?? NSNull()
     WatchiousLiveConnection.shared.send(["id": eventHandlerId, "name": name, "value": valueText])
     return 0
+}
+
+@_cdecl("watchious_open_route")
+public func watchiousLiveOpenRoute(_ routeOrLink: UnsafePointer<CChar>?) {
+    if let routeOrLink {
+        WatchiousLiveConnection.shared.open(route: String(cString: routeOrLink))
+    }
 }
 
 @_cdecl("watchious_patches_applied")

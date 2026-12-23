@@ -18,6 +18,7 @@ public sealed class WatchiousApp : IAsyncDisposable
     private WatchiousRenderer? _renderer;
     private InspectorHost? _inspector;
     private IHostedService[] _hostedServices = [];
+    private string? _waitingRoute;
 
     internal WatchiousApp(ServiceProvider services, NavigationService navigation)
     {
@@ -27,6 +28,8 @@ public sealed class WatchiousApp : IAsyncDisposable
     }
 
     public IServiceProvider Services => _services;
+
+    private ILaunchRouteHandler LaunchRouteHandler => _services.GetRequiredService<ILaunchRouteHandler>();
 
     // The http:// address of a Watchious inspector to mirror the app to. The platform hosts set it: watchOS from the
     // launch argument --watchious-inspector=..., Wear OS from the watchious_inspector intent extra in debuggable
@@ -54,6 +57,7 @@ public sealed class WatchiousApp : IAsyncDisposable
     public async Task StartAsync(IWatchiousHost host)
     {
         Task rendering;
+        string? route;
         await _hostLock.WaitAsync();
         try
         {
@@ -78,14 +82,48 @@ public sealed class WatchiousApp : IAsyncDisposable
             _renderer = new WatchiousRenderer(_services, loggerFactory, new ReportingHost(host, this)) { CoveringElementType = "Page" };
             _navigation.Start(_renderer.Dispatcher);
             rendering = _renderer.AddRootComponentAsync(typeof(WatchiousNavigationRoot));
+            route = _waitingRoute;
+            _waitingRoute = null;
         }
         finally
         {
             _hostLock.Release();
         }
 
-        // Outside the lock: a page whose OnInitializedAsync goes on and on must not hold up DetachAsync.
-        await rendering;
+        // Outside the lock: a page whose OnInitializedAsync goes on and on must not hold up DetachAsync, nor the route
+        // the app was opened with.
+        await Task.WhenAll(rendering, route is null ? Task.CompletedTask : LaunchRouteHandler.OpenAsync(route));
+    }
+
+    // The page that something outside the app asks for, which the ILaunchRouteHandler opens: a tapped notification, a push,
+    // a link. Takes a route ("/detail/7") or a link to one (myapp://detail/7, https://example.com/detail/7), and ignores
+    // what isn't a page of the app. Without a screen the route waits for one, and there for the root page to be rendered.
+    public async Task OpenRouteAsync(string routeOrLink)
+    {
+        ArgumentNullException.ThrowIfNull(routeOrLink);
+        var route = LaunchRoute.Parse(routeOrLink);
+        if (route is null || !_navigation.HasPage(route))
+        {
+            _services.GetRequiredService<ILogger<WatchiousApp>>()
+                .LogInformation("The app was asked to open {Route}, which is none of its pages.", routeOrLink);
+            return;
+        }
+
+        await _hostLock.WaitAsync();
+        try
+        {
+            if (_renderer is null)
+            {
+                _waitingRoute = route;
+                return;
+            }
+        }
+        finally
+        {
+            _hostLock.Release();
+        }
+
+        await LaunchRouteHandler.OpenAsync(route);
     }
 
     // Takes the app off a host that goes away, such as a destroyed activity: its pages are disposed, while the app and its

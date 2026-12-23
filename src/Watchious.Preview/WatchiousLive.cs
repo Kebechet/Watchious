@@ -34,7 +34,8 @@ public sealed class WatchiousLiveOptions
 //                                             length (little-endian int64 and int32) and its bytes. N is the last
 //                                             sequence number the live host got: the messages after it are sent again,
 //                                             as an answer can be lost on the way, and the live host skips any it has.
-//   POST /live/events?session=...             one message of the host: an event, {"applied": true} or {"failed": "..."}
+//   POST /live/events?session=...             one message of the host: an event, {"applied": true}, {"failed": "..."} or
+//                                             {"route": "/detail/7"}, the page it was opened with
 //   POST /live/stop?session=...               ends the session
 // A session whose live host asks for nothing for a minute ends too: the live host is gone.
 public static class WatchiousLive

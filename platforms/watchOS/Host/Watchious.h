@@ -15,6 +15,9 @@ int32_t watchious_start(watchious_patches_callback apply_patches, watchious_text
 
 int32_t watchious_dispatch(uint64_t event_handler_id, const char *event_name, const char *value);
 
+// The page to open, as its route or a link to it. C# ignores what isn't a page of the app.
+void watchious_open_route(const char *route_or_link);
+
 // Once per batch, in order: applied when the UI shows it, or failed, with the reason, when it couldn't be applied.
 void watchious_patches_applied(void);
 

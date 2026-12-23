@@ -19,4 +19,8 @@ public interface ILocalNotifications
 
 // NotifyTime null shows it now. Wear OS may deliver a scheduled one a little late when the app may not set exact alarms
 // (Android 14 and later ask the user for that).
-public sealed record LocalNotification(int Id, string Title, string? Body = null, DateTimeOffset? NotifyTime = null);
+public sealed record LocalNotification(int Id, string Title, string? Body = null, DateTimeOffset? NotifyTime = null)
+{
+    // The page a tap opens, such as Routes.Detail(id: 7). Without one a tap opens the app as the user left it.
+    public string? Route { get; init; }
+}

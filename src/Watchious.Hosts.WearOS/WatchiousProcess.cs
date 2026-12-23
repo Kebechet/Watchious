@@ -81,6 +81,14 @@ public static class WatchiousProcess
         Screen.SetActivity(null);
     }
 
+    internal static void OpenRoute(string routeOrLink)
+    {
+        if (_app is not null)
+        {
+            _ = ReportFailureAsync(_app.OpenRouteAsync(routeOrLink), _app);
+        }
+    }
+
     // Whether the answer was to a request of Watchious's own services.
     internal static bool OnRequestPermissionsResult(int requestCode, Permission[] grantResults)
     {

@@ -6,25 +6,34 @@ using Watchious.Essentials;
 
 namespace Watchious.Health;
 
+public sealed class WatchiousHealthOptions
+{
+    // The page that a tap on a running workout's icon on the Wear OS watch face opens, such as Routes.Workout(). Without
+    // one it opens the app as the user left it, as watchOS always does.
+    public string? WorkoutRoute { get; set; }
+}
+
 public static class HealthServiceCollectionExtensions
 {
     // builder.Services.AddWatchiousHealth(), then inject IHealthService. watchOS needs the HealthKit entitlement
     // (Platforms/watchOS/Entitlements.plist) and NSHealthShareUsageDescription / NSHealthUpdateUsageDescription in
     // Platforms/watchOS/Info.plist.
-    public static IServiceCollection AddWatchiousHealth(this IServiceCollection services)
+    public static IServiceCollection AddWatchiousHealth(this IServiceCollection services, Action<WatchiousHealthOptions>? configure = null)
     {
+        var options = new WatchiousHealthOptions();
+        configure?.Invoke(options);
         services.AddSingleton<IHealthService>(provider =>
         {
-            var backend = CreateBackend(provider);
+            var backend = CreateBackend(provider, options);
             return new HealthService(backend, provider.GetRequiredService<WatchEvents>(), backend.IsSupported ? FileWorkoutStore.InAppData() : null);
         });
         return services;
     }
 
-    private static IHealthBackend CreateBackend(IServiceProvider services)
+    private static IHealthBackend CreateBackend(IServiceProvider services, WatchiousHealthOptions options)
     {
 #if ANDROID
-        return new WearOS.WearOSHealthBackend();
+        return new WearOS.WearOSHealthBackend(options.WorkoutRoute);
 #else
         // The watchOS build runs .NET for iOS's runtime, which reports iOS; the preview and tests run on a desktop.
         return OperatingSystem.IsIOS()

@@ -12,6 +12,7 @@
 #   WATCHIOUS_PROFILE       provisioning profile (.mobileprovision path) for a real watch
 #   WATCHIOUS_ENTITLEMENTS  the app's entitlements plist, if any (on the simulator they are in the executable)
 #   WATCHIOUS_COMPANION_ID  the bundle identifier of the iPhone app whose companion this watch app is, if any
+#   WATCHIOUS_URL_SCHEME    the scheme of links that open the app, if any, added to those in the app's own Info.plist
 #   WATCHIOUS_CONFIGURATION the build configuration (Debug lets the app reach the inspector over plain HTTP)
 set -euo pipefail
 
@@ -65,6 +66,10 @@ if [ -n "${WATCHIOUS_COMPANION_ID:-}" ]; then
     plutil -replace WKRunsIndependentlyOfCompanionApp -bool YES "$PLIST"
 else
     plutil -replace WKWatchOnly -bool YES "$PLIST"
+fi
+if [ -n "${WATCHIOUS_URL_SCHEME:-}" ]; then
+    plutil -extract CFBundleURLTypes xml1 -o /dev/null "$PLIST" 2>/dev/null || plutil -insert CFBundleURLTypes -json '[]' "$PLIST"
+    plutil -insert CFBundleURLTypes.0 -json "{\"CFBundleURLName\":\"$WATCHIOUS_BUNDLE_ID\",\"CFBundleURLSchemes\":[\"$WATCHIOUS_URL_SCHEME\"]}" "$PLIST"
 fi
 plutil -replace CFBundleSupportedPlatforms -json "[\"$SUPPORTED_PLATFORM\"]" "$PLIST"
 plutil -replace DTPlatformName -string "$WATCHIOUS_SDK_NAME" "$PLIST"

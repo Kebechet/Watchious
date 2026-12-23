@@ -7,12 +7,12 @@ using Watchious.Health.Native;
 namespace Watchious.Health.WearOS;
 
 // Wear OS Health Services through the module's Java API (platforms/WearOS/health).
-internal sealed class WearOSHealthBackend : Java.Lang.Object, IHealthBackend, WatchiousHealthServices.IListener
+internal sealed class WearOSHealthBackend(string? workoutRoute) : Java.Lang.Object, IHealthBackend, WatchiousHealthServices.IListener
 {
     // Android 16 replaced BODY_SENSORS with this health permission.
     private const string ReadHeartRatePermission = "android.permission.health.READ_HEART_RATE";
 
-    private readonly WatchiousHealthServices _healthServices = new(Application.Context);
+    private readonly WatchiousHealthServices _healthServices = new(Application.Context, workoutRoute);
 
     public bool IsSupported => true;
 

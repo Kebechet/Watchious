@@ -129,20 +129,25 @@ final class WatchiousAppDelegate: NSObject, WKApplicationDelegate {
     #endif
 }
 
-// The callbacks that SwiftUI gives to views.
+// The callbacks that SwiftUI gives to views. A link that no extension takes opens the page it names.
 struct WatchiousHostExtensionEvents: ViewModifier {
-    private let userActivityTypes = Set(watchiousHostExtensions.flatMap(\.userActivityTypes)).sorted()
+    private let userActivityTypes = Set(watchiousHostExtensions.flatMap(\.userActivityTypes) + [NSUserActivityTypeBrowsingWeb]).sorted()
 
     func body(content: Content) -> some View {
         content
             .onOpenURL { url in
-                _ = watchiousHostExtensions.contains { $0.open(url) }
+                if !watchiousHostExtensions.contains(where: { $0.open(url) }) {
+                    watchious_open_route(url.absoluteString)
+                }
             }
             .background {
                 ForEach(userActivityTypes, id: \.self) { type in
                     Color.clear.onContinueUserActivity(type) { userActivity in
-                        _ = watchiousHostExtensions.contains {
+                        let isTaken = watchiousHostExtensions.contains {
                             $0.userActivityTypes.contains(type) && $0.continueActivity(userActivity)
+                        }
+                        if !isTaken, let url = userActivity.webpageURL {
+                            watchious_open_route(url.absoluteString)
                         }
                     }
                 }

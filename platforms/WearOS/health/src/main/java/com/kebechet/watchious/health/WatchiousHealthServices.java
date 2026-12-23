@@ -49,6 +49,8 @@ public final class WatchiousHealthServices {
     private final Context context;
     private final ExerciseClient exerciseClient;
     private final Executor executor;
+    @Nullable
+    private final String workoutRoute;
     private final ExerciseUpdateCallback updateCallback;
     // Bumped by every start, recovery and detach: a recovery that finishes after a later detach or start mustn't attach
     // its listener, which may be gone by then.
@@ -56,11 +58,13 @@ public final class WatchiousHealthServices {
     @Nullable
     private volatile Listener listener;
 
-    public WatchiousHealthServices(@NonNull Context context) {
+    // workoutRoute is the page that a tap on a running workout opens.
+    public WatchiousHealthServices(@NonNull Context context, @Nullable String workoutRoute) {
         Context applicationContext = context.getApplicationContext();
         this.context = applicationContext;
         exerciseClient = HealthServices.getClient(applicationContext).getExerciseClient();
         executor = applicationContext.getMainExecutor();
+        this.workoutRoute = workoutRoute;
         updateCallback = new ExerciseUpdateCallback() {
             @Override
             public void onExerciseUpdateReceived(@NonNull ExerciseUpdate update) {
@@ -101,7 +105,7 @@ public final class WatchiousHealthServices {
                 this.listener = null;
                 exerciseClient.clearUpdateCallbackAsync(updateCallback);
             } else {
-                WatchiousWorkoutService.start(context);
+                WatchiousWorkoutService.start(context, workoutRoute);
             }
             callback.onComplete(error);
         });
@@ -124,7 +128,7 @@ public final class WatchiousHealthServices {
             if (isRunning && attachments.get() == attachment) {
                 this.listener = listener;
                 exerciseClient.setUpdateCallback(executor, updateCallback);
-                WatchiousWorkoutService.start(context);
+                WatchiousWorkoutService.start(context, workoutRoute);
             } else if (!isRunning) {
                 // It ended while the app was away: nothing is left for the foreground service to keep alive.
                 exerciseClient.clearUpdateCallbackAsync(updateCallback);

@@ -112,7 +112,7 @@ internal sealed class WatchOSLocalNotifications : ILocalNotifications
         }
 
         var delay = notification.NotifyTime is null ? 0 : Math.Max(0, (notification.NotifyTime.Value - DateTimeOffset.UtcNow).TotalSeconds);
-        var result = await WatchOSCallbacks.RunAsync(token => WatchOSNative.NotificationsShow(notification.Id, notification.Title, notification.Body, delay, token));
+        var result = await WatchOSCallbacks.RunAsync(token => WatchOSNative.NotificationsShow(notification.Id, notification.Title, notification.Body, notification.Route, delay, token));
         if (result != 1)
         {
             throw new InvalidOperationException("watchOS didn't take the notification; the device log says why.");
