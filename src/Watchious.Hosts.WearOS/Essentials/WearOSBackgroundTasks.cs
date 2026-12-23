@@ -83,6 +83,7 @@ internal sealed class WatchiousJobService : JobService
             return false;
         }
 
+        // Not disposed, as OnStopJob may be about to cancel it.
         var cancellation = new CancellationTokenSource();
         _running[parameters.JobId] = cancellation;
         _ = RunAsync(parameters, id, cancellation);
@@ -108,7 +109,5 @@ internal sealed class WatchiousJobService : JobService
         {
             JobFinished(parameters, wantsReschedule: false);
         }
-
-        cancellation.Dispose();
     }
 }
