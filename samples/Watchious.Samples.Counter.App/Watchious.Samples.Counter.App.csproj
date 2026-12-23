@@ -45,6 +45,9 @@
     <WatchiousWatchOSHostSource Include="..\Watchious.Samples.HostEvents\watchOS\*.swift" HostExtensionType="HostEventsExtension" />
   </ItemGroup>
 
+  <!-- The Health package's background modes, and what it asks of the app. -->
+  <Import Project="..\..\src\Watchious.Health\build\Kebechet.Watchious.Health.targets" />
+
   <!-- A Firebase project of your own, for push notifications on Wear OS. The Kebechet.Watchious.Push package adds the file
        itself. -->
   <ItemGroup Condition="'$(TargetFramework)' == '$(WatchiousAppDotNet)-android' And Exists('Platforms/WearOS/google-services.json')">

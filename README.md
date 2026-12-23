@@ -741,7 +741,10 @@ builder.Services.AddPushNotifications(); // Kebechet.Watchious.Push: inject IPus
   `ActivityType`, `WorkoutSession`...), from the MAUI-free `Kebechet.Types.Health`, so a watch workout reaches a
   phone app that uses Maui.Health as the same type. Wear OS uses Health Services, and asks for its permissions
   itself; watchOS uses HealthKit (`HKWorkoutSession` with `HKLiveWorkoutBuilder`) and needs the HealthKit
-  entitlement and `NSHealthShareUsageDescription` / `NSHealthUpdateUsageDescription` in `Platforms/watchOS`.
+  entitlement and `NSHealthShareUsageDescription` / `NSHealthUpdateUsageDescription` in `Platforms/watchOS`; the build
+  fails without them (`WATCHIOUS012`). The package adds the background modes a workout needs, `workout-processing` and,
+  for sounds and haptics during it, `audio` (`<WatchiousWorkoutAudio>false</WatchiousWorkoutAudio>` leaves that one out).
+  `RequestPermissions` throws `HealthDataTypeNotSupportedException` for a type the package doesn't offer.
   A workout keeps running when the user leaves the app: on watchOS its `HKWorkoutSession` keeps the app running, and
   on Wear OS a foreground service does, with an ongoing activity on the watch face that brings the user back. When the
   app starts again, `Activity.GetActive()` returns the running workout, with its title and pauses; its heart rate

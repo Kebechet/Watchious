@@ -380,6 +380,15 @@ else
     grep -q 'warning WATCHIOUS003' "$LOGS/watchious003-allowed.log" \
         || fail "WatchiousAllowUntestedIOSSdk=true didn't turn WATCHIOUS003 into a warning."
     echo "== WATCHIOUS003: an error for an untested .NET for iOS version, a warning with WatchiousAllowUntestedIOSSdk=true"
+    # The template's declarations for Health are commented out.
+    declarations="$WORK_ABS/WatchiousOptional/Platforms/watchOS"
+    expect_failure health-declarations "WATCHIOUS012: Watchious: the watchOS app doesn't declare NSHealthShareUsageDescription" \
+        "$DOTNET" msbuild "$APP2" -nologo -t:_WatchiousCheckDeclarations -p:TargetFramework=net10.0-watchos
+    grep -q 'com.apple.developer.healthkit' "$LOGS/health-declarations.log" \
+        || fail "WATCHIOUS012 doesn't name the missing HealthKit entitlement (log: $LOGS/health-declarations.log)."
+    plutil -insert NSHealthShareUsageDescription -string "Shows your heart rate." "$declarations/Info.plist"
+    plutil -insert NSHealthUpdateUsageDescription -string "Saves your workouts." "$declarations/Info.plist"
+    plutil -insert 'com\.apple\.developer\.healthkit' -bool YES "$declarations/Entitlements.plist"
     # The app's own privacy manifest, with another reason for UserDefaults than the SDK's (merge-privacy-manifest.py).
     cat > "$WORK_ABS/WatchiousOptional/Platforms/watchOS/PrivacyInfo.xcprivacy" <<'EOF'
 <?xml version="1.0" encoding="UTF-8"?>
@@ -416,6 +425,10 @@ EOF
     xcrun assetutil --info "$app_bundle/Assets.car" 2>/dev/null | grep -q '"Name" : "AppIcon"' \
         || fail "the watchOS app's Assets.car has no AppIcon: the template's WatchiousAppIcon wasn't drawn."
     echo "== watchOS app icon: drawn from the WatchiousAppIcon"
+    [ "$(plutil -extract WKBackgroundModes json -o - "$app_bundle/Info.plist")" = '["workout-processing"]' ] \
+        && [ "$(plutil -extract UIBackgroundModes json -o - "$app_bundle/Info.plist")" = '["audio"]' ] \
+        || fail "the watchOS app's Info.plist doesn't have the Health package's background modes."
+    echo "== watchOS app: the Health package's background modes"
     # What App Store Connect reads: https://developer.apple.com/documentation/bundleresources/describing-use-of-required-reason-api
     reasons="$(plutil -p "$app_bundle/PrivacyInfo.xcprivacy" | grep -oE '"[0-9A-F]{4}\.1"' | sort | tr -d '"\n' || true)"
     [ "$reasons" = 1C8F.135F9.1C617.1CA92.1E174.1 ] \

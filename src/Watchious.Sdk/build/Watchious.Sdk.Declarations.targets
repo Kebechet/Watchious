@@ -1,0 +1,41 @@
+<!--
+  What an app or a package it uses declares for watchOS, without editing an Info.plist:
+
+    <WatchiousBackgroundMode Include="workout-processing;audio" />
+
+  adds background modes to those in the app's Platforms/watchOS/Info.plist. The SDK writes each under the right key: the modes
+  of watchOS's own sessions under WKBackgroundModes, and those a watch app shares with an iPhone app, such as audio, location
+  and remote-notification, under UIBackgroundModes (tools/complete-watch-app.sh).
+
+  What only the app can write, a package requires. The build fails with WATCHIOUS012 when it is missing:
+
+    <WatchiousRequiredInfoPlistKey Include="NSHealthShareUsageDescription" RequiredBy="Kebechet.Watchious.Health" />
+    <WatchiousRequiredEntitlement Include="com.apple.developer.healthkit" RequiredBy="Kebechet.Watchious.Health" />
+-->
+<Project>
+
+  <Target Name="_WatchiousCheckDeclarations" BeforeTargets="CoreCompile" Condition="'$(OutputType)' == 'Exe'">
+    <!-- ProhibitDtd="false": every plist names Apple's DTD, which MSBuild ignores then. -->
+    <XmlPeek Condition="'$(_WatchiousInfoPlist)' != '' And '@(WatchiousRequiredInfoPlistKey)' != ''"
+             XmlInputPath="$(_WatchiousInfoPlist)" ProhibitDtd="false" Query="/plist/dict/key/text()">
+      <Output TaskParameter="Result" ItemName="_WatchiousDeclaredInfoPlistKey" />
+    </XmlPeek>
+    <XmlPeek Condition="'$(_WatchiousEntitlements)' != '' And '@(WatchiousRequiredEntitlement)' != ''"
+             XmlInputPath="$(_WatchiousEntitlements)" ProhibitDtd="false" Query="/plist/dict/key/text()">
+      <Output TaskParameter="Result" ItemName="_WatchiousDeclaredEntitlement" />
+    </XmlPeek>
+    <PropertyGroup>
+      <_WatchiousEntitlementsName>Platforms/watchOS/Entitlements.plist</_WatchiousEntitlementsName>
+      <_WatchiousEntitlementsName Condition="'$(CodesignEntitlements)' != ''">$(CodesignEntitlements)</_WatchiousEntitlementsName>
+    </PropertyGroup>
+    <ItemGroup>
+      <_WatchiousMissingInfoPlistKey Include="@(WatchiousRequiredInfoPlistKey)" Exclude="@(_WatchiousDeclaredInfoPlistKey)" />
+      <_WatchiousMissingEntitlement Include="@(WatchiousRequiredEntitlement)" Exclude="@(_WatchiousDeclaredEntitlement)" />
+      <_WatchiousMissingDeclaration Include="@(_WatchiousMissingInfoPlistKey->'%(Identity) in Platforms/watchOS/Info.plist (for %(RequiredBy))')" />
+      <_WatchiousMissingDeclaration Include="@(_WatchiousMissingEntitlement->'the entitlement %(Identity) in $(_WatchiousEntitlementsName) (for %(RequiredBy))')" />
+    </ItemGroup>
+    <Error Condition="'@(_WatchiousMissingDeclaration)' != ''" Code="WATCHIOUS012" File="$(MSBuildProjectFullPath)"
+           Text="Watchious: the watchOS app doesn't declare @(_WatchiousMissingDeclaration, ', '). A usage description tells the user what the app does with the data. For a real watch, an entitlement also needs its capability on the App ID on developer.apple.com." />
+  </Target>
+
+</Project>

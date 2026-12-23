@@ -146,6 +146,31 @@ public class HealthTests
         result.DeniedPermissions.ShouldBe(["android.permission.BODY_SENSORS"]);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task RequestPermissions_ForATypeTheWatchDoesntOffer_Throws(bool hasSensors)
+    {
+        // Arrange
+        var backend = new FakeBackend();
+        var health = new HealthService(hasSensors ? backend : new UnavailableHealthBackend(), TestWatchEvents.Unguarded);
+        HealthPermissionDto[] permissions =
+        [
+            new() { HealthDataType = HealthDataType.HeartRate, PermissionType = PermissionType.Read },
+            new() { HealthDataType = HealthDataType.Steps, PermissionType = PermissionType.Read },
+        ];
+
+        // Act
+        var request = () => health.RequestPermissions(permissions, TestContext.Current.CancellationToken);
+
+        // Assert
+        var exception = await request.ShouldThrowAsync<HealthDataTypeNotSupportedException>();
+        exception.DataTypes.ShouldBe([HealthDataType.Steps]);
+        exception.Platform.ShouldBe(hasSensors ? "Wear OS" : "the desktop preview");
+        exception.Message.ShouldContain("Steps");
+        backend.PermissionRequests.ShouldBe(0);
+    }
+
     [Fact]
     public async Task RequestPermissions_WithoutHealthSensors_ReportsTheSdkUnavailable()
     {
@@ -451,7 +476,13 @@ public class HealthTests
 
         public TaskCompletionSource Detached { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
+        public int PermissionRequests { get; private set; }
+
         public bool IsSupported => true;
+
+        public string PlatformName => "Wear OS";
+
+        public IReadOnlyCollection<HealthDataType> SupportedDataTypes { get; } = [HealthDataType.HeartRate, HealthDataType.ExerciseSession];
 
         public HealthDataSdk DataSdk => HealthDataSdk.GoogleHealthServices;
 
@@ -473,6 +504,7 @@ public class HealthTests
 
         public Task<IList<string>> RequestPermissionsAsync(IList<HealthPermissionDto> permissions, CancellationToken cancellationToken)
         {
+            PermissionRequests++;
             return Task.FromResult(Denied);
         }
 

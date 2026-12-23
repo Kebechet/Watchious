@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Android;
 using Android.App;
 using Kebechet.Types.Health.Enums;
@@ -15,6 +16,10 @@ internal sealed class WearOSHealthBackend(string? workoutRoute) : Java.Lang.Obje
     private readonly WatchiousHealthServices _healthServices = new(Application.Context, workoutRoute);
 
     public bool IsSupported => true;
+
+    public string PlatformName => "Wear OS";
+
+    public IReadOnlyCollection<HealthDataType> SupportedDataTypes { get; } = [HealthDataType.HeartRate, HealthDataType.ExerciseSession];
 
     public HealthDataSdk DataSdk => HealthDataSdk.GoogleHealthServices;
 
@@ -87,7 +92,7 @@ internal sealed class WearOSHealthBackend(string? workoutRoute) : Java.Lang.Obje
             HealthDataType.ExerciseSession when OperatingSystem.IsAndroidVersionAtLeast(33) =>
                 [Manifest.Permission.ActivityRecognition, heartRate, Manifest.Permission.PostNotifications],
             HealthDataType.ExerciseSession => [Manifest.Permission.ActivityRecognition, heartRate],
-            _ => [],
+            _ => throw new UnreachableException($"{permission.HealthDataType} is in {nameof(SupportedDataTypes)} without a permission."),
         };
     }
 

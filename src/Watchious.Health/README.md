@@ -37,10 +37,17 @@ builder.Services.AddWatchiousHealth();
 
 Then a page or service injects `IHealthService`.
 
-- watchOS: the app needs the HealthKit entitlement (`Platforms/watchOS/Entitlements.plist`) and
-  `NSHealthShareUsageDescription` and `NSHealthUpdateUsageDescription` in `Platforms/watchOS/Info.plist`. The SDK
-  compiles the package's Swift (`HealthKitWorkout.swift`) into the app's SwiftUI host.
+- watchOS: the app needs the HealthKit entitlement (`com.apple.developer.healthkit` in
+  `Platforms/watchOS/Entitlements.plist`) and `NSHealthShareUsageDescription` and `NSHealthUpdateUsageDescription` in
+  `Platforms/watchOS/Info.plist`. The build fails without them (`WATCHIOUS012`). The SDK compiles the package's Swift
+  (`HealthKitWorkout.swift`) into the app's SwiftUI host.
+- watchOS: the package adds the background modes `workout-processing`, without which a workout stops in the background, and
+  `audio`, which sounds and haptics during a workout need. ⚠️ App Store review asks what each mode is for: an app without
+  sounds and haptics during a workout sets `<WatchiousWorkoutAudio>false</WatchiousWorkoutAudio>` in its project.
 - Wear OS: the package's Android library declares the permissions it needs, and asks for them itself.
+
+`RequestPermissions` takes `HealthDataType.HeartRate` and `ExerciseSession`. Any other type throws
+`HealthDataTypeNotSupportedException`, in the desktop preview too.
 
 ## License
 

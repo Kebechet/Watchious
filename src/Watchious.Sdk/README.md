@@ -111,7 +111,7 @@ Svg.Skia, as MAUI's own icon tool does. It carries their native libraries for Wi
 `Mindfulness`, `PhysicalTherapy` or `SmartAlarm`; the build fails with `WATCHIOUS010` for another value. From it the SDK
 writes what each platform needs:
 
-- watchOS: the kind's mode in the `WKBackgroundModes` of Info.plist, next to the modes the app declares itself.
+- watchOS: the kind's [background mode](#background-modes-and-required-declarations-on-watchos).
 - Wear OS: a foreground service, with the permissions `FOREGROUND_SERVICE`, that of its type, `POST_NOTIFICATIONS`,
   `WAKE_LOCK`, and `HIGH_SAMPLING_RATE_SENSORS` for the type `health`. `SmartAlarm` adds `TURN_SCREEN_ON` and
   `USE_EXACT_ALARM`, the latter not with `<WatchiousExactAlarms>Schedule</WatchiousExactAlarms>`, where the user allows
@@ -120,6 +120,28 @@ writes what each platform needs:
 The service's type is `health`, or `systemExempted` for `SmartAlarm`. `<WatchiousRuntimeSessionServiceType>` sets
 [another one](https://developer.android.com/develop/background-work/services/fgs/service-types), such as `mediaPlayback` for
 a spoken meditation; ⚠️ `StartAsync` fails when the type needs a permission that the app doesn't have.
+
+## Background modes and required declarations on watchOS
+
+`<WatchiousBackgroundMode Include="location" />` in the project adds a background mode to the watch app, next to those in
+`Platforms/watchOS/Info.plist`. ⚠️ watchOS reads them from two keys: `WKBackgroundModes` for `workout-processing`,
+`self-care`, `mindfulness`, `physical-therapy`, `alarm` and `underwater-depth`, and `UIBackgroundModes` for the others, such as
+`audio`, `location` and `remote-notification`. The item gets the right one by itself.
+
+`WATCHIOUS012` means that a package needs something only the app can declare: a usage description in
+`Platforms/watchOS/Info.plist`, or an entitlement in `Platforms/watchOS/Entitlements.plist` (or the file
+`CodesignEntitlements` names). The error lists what is missing and for which package. The template's files have the common ones
+commented out.
+
+A package states its needs in its `build/<package id>.targets`:
+
+```xml
+<ItemGroup>
+  <WatchiousBackgroundMode Include="workout-processing" />
+  <WatchiousRequiredInfoPlistKey Include="NSHealthShareUsageDescription" RequiredBy="My.Package" />
+  <WatchiousRequiredEntitlement Include="com.apple.developer.healthkit" RequiredBy="My.Package" />
+</ItemGroup>
+```
 
 ## Privacy manifest and export compliance on watchOS
 

@@ -13,6 +13,10 @@ internal interface IHealthBackend
 {
     bool IsSupported { get; }
 
+    string PlatformName { get; }
+
+    IReadOnlyCollection<HealthDataType> SupportedDataTypes { get; }
+
     HealthDataSdk DataSdk { get; }
 
     // The app's own identifier (package name / bundle identifier), which Kebechet.Maui.Health puts in DataOrigin.
@@ -86,6 +90,13 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
         IList<HealthPermissionDto> healthPermissions,
         CancellationToken cancellationToken = default)
     {
+        // Before IsSupported, so that the desktop preview finds it too.
+        var unsupported = healthPermissions.Select(permission => permission.HealthDataType).Except(_backend.SupportedDataTypes).ToList();
+        if (unsupported.Count > 0)
+        {
+            throw new HealthDataTypeNotSupportedException(unsupported, _backend.PlatformName, _backend.SupportedDataTypes);
+        }
+
         if (!_backend.IsSupported)
         {
             return new RequestPermissionResult { Error = RequestPermissionError.SdkUnavailable };

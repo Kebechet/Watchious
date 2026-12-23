@@ -17,6 +17,10 @@
     <_WatchiousSessionMode Condition="'$(WatchiousRuntimeSession)' == 'SmartAlarm'">alarm</_WatchiousSessionMode>
   </PropertyGroup>
 
+  <ItemGroup Condition="'$(_WatchiousSessionMode)' != ''">
+    <WatchiousBackgroundMode Include="$(_WatchiousSessionMode)" />
+  </ItemGroup>
+
   <Target Name="_WatchiousCheckRuntimeSession" BeforeTargets="CoreCompile"
           Condition="'$(WatchiousRuntimeSession)' != '' And '$(_WatchiousSessionMode)' == ''">
     <Error Code="WATCHIOUS010" File="$(MSBuildProjectFullPath)"

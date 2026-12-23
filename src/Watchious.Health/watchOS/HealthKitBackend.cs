@@ -30,6 +30,10 @@ internal sealed partial class HealthKitBackend : IHealthBackend, IDisposable
 
     public bool IsSupported => IsHealthDataAvailable() != 0;
 
+    public string PlatformName => "watchOS";
+
+    public IReadOnlyCollection<HealthDataType> SupportedDataTypes { get; } = [HealthDataType.HeartRate, HealthDataType.ExerciseSession];
+
     public HealthDataSdk DataSdk => HealthDataSdk.AppleHealthKit;
 
     public string? DataOrigin { get; } = BundleIdentifier();
