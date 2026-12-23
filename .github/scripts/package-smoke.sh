@@ -320,6 +320,13 @@ if [ "$WATCHOS" != true ]; then
     "$aapt2" dump permissions "$apk" | tr -d '\r' | grep -F "name='android.permission.INTERNET'" > /dev/null \
         || fail "the Wear OS Release app has no INTERNET permission, so its HttpClient requests would fail."
     echo "== Wear OS Release app: INTERNET permission from the host"
+    # A second build on top of the first, as a developer makes: .NET for Android dropped every Java resource from it
+    # (https://github.com/dotnet/android/issues/11543), and an R8 app without this file crashes at start-up.
+    printf '\n// A change, so that the archive is made again.\n' >> "$program"
+    run build-android-release-again "$DOTNET" build "$APP2" -f net10.0-android -c Release -nologo
+    unzip -l "$apk" | grep -F 'META-INF/services/kotlinx.coroutines.internal.MainDispatcherFactory' > /dev/null \
+        || fail "the second Wear OS Release build lost the Java libraries' META-INF/services files, so the app would crash at start-up."
+    echo "== Wear OS Release app: a second build keeps the Java libraries' resources"
 
     # The two problems a WatchiousAppIcon reports itself (Kebechet.Watchious.Sdk's README), each checked with its one
     # target: an icon the Wear OS manifest names too, and a second item for the platform.

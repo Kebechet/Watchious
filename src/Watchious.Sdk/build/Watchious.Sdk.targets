@@ -71,6 +71,18 @@
     </ItemGroup>
   </Target>
 
+  <!-- Workaround for https://github.com/dotnet/android/issues/11543, which .NET for Android fixed for net11.0 only: it
+       updates the previous build's archive in place and removes the Java libraries' resources that are already in it,
+       so every second release build shipped without its META-INF/services files and crashed at start-up (Kotlin
+       coroutines found no main dispatcher). Without a previous archive the new one is made from scratch. The Inputs and
+       Outputs are _BuildApkEmbed's own, so an up-to-date archive stays. Goes away with net10.0. -->
+  <Target Name="_WatchiousDeletePreviousArchive" BeforeTargets="_BuildApkEmbed"
+          Inputs="$(_BuildApkEmbedInputs)" Outputs="$(_BuildApkEmbedOutputs)"
+          Condition="'$(WatchiousTargetPlatform)' == 'android' And '$(EmbedAssembliesIntoApk)' == 'true' And $([MSBuild]::VersionLessThan('$(TargetFrameworkVersion)', '11.0'))">
+    <Delete Files="$(ApkFileIntermediate)" Condition="'$(AndroidPackageFormat)' != 'aab'" />
+    <Delete Files="$(_BaseZipIntermediate)" Condition="'$(AndroidPackageFormat)' == 'aab'" />
+  </Target>
+
   <!-- Android's rule for resource names, checked on both platforms so an image that works on one works on both. -->
   <Target Name="_WatchiousCheckImageNames" BeforeTargets="BeforeBuild" Condition="'@(WatchiousImage)' != ''">
     <Error Condition="!$([System.Text.RegularExpressions.Regex]::IsMatch('%(WatchiousImage.Filename)', '^[a-z][a-z0-9_]*$'))"
