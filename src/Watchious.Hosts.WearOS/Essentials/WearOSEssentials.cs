@@ -6,6 +6,8 @@ using Watchious.Hosting;
 
 [assembly: UsesPermission(Android.Manifest.Permission.Vibrate)]
 [assembly: UsesPermission(Android.Manifest.Permission.AccessNetworkState)]
+// .NET for Android adds this one to debuggable builds only, so without it every request of a Release app fails.
+[assembly: UsesPermission(Android.Manifest.Permission.Internet)]
 
 namespace Watchious.Hosts.WearOS.Essentials;
 
@@ -38,6 +40,8 @@ internal static class WearOSEssentials
         services.AddSingleton<ILocalNotifications>(provider => new WearOSLocalNotifications(
             context, permissions, provider.GetRequiredService<NotificationResponses>(), provider.GetRequiredService<NotificationOptions>()));
         services.AddSingleton<IBackgroundTasks>(provider => new WearOSBackgroundTasks(context, provider.GetRequiredService<BackgroundTaskRegistry>()));
+        services.AddSingleton(provider => new WearOSBackgroundTransfers(context, provider.GetRequiredService<ILogger<WearOSBackgroundTransfers>>()));
+        services.AddSingleton<IBackgroundTransfers>(provider => provider.GetRequiredService<WearOSBackgroundTransfers>());
         services.AddSingleton<IGeolocation>(provider => new WearOSGeolocation(context, permissions, provider.GetRequiredService<WatchEvents>()));
 
         services.AddSingleton<IAccelerometer>(provider => new WearOSAccelerometer(context, provider.GetRequiredService<WatchEvents>()));

@@ -130,6 +130,31 @@ public static class WatchiousProcess
         }, CancellationToken.None), app);
     }
 
+    // Returns false when the transfer has to come again.
+    internal static async Task<bool> RunBackgroundTransferAsync(BackgroundTransferRequest request, Android.Net.Network? network, CancellationToken cancellationToken)
+    {
+        if (_app is null)
+        {
+            return false;
+        }
+
+        var app = _app;
+        var isDone = true;
+        await ReportFailureAsync(Task.Run(async () =>
+        {
+            var result = await app.Services.GetRequiredService<WearOSBackgroundTransfers>().RunAsync(request, network, cancellationToken);
+            if (result is null)
+            {
+                isDone = false;
+                return;
+            }
+
+            await app.StartServicesAsync();
+            await app.Services.GetRequiredService<BackgroundTransferResults>().HandleAsync(result, cancellationToken);
+        }, CancellationToken.None), app);
+        return isDone;
+    }
+
     // Whether the answer was to a request of Watchious's own services.
     internal static bool OnRequestPermissionsResult(int requestCode, Permission[] grantResults)
     {

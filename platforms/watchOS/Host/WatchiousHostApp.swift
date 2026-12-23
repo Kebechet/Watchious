@@ -26,6 +26,7 @@ struct WatchiousHostApp: App {
                 .modifier(WatchiousHostExtensionEvents())
         }
         .watchiousBackgroundRefresh()
+        .watchiousBackgroundTransfers()
     }
 }
 

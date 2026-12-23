@@ -36,6 +36,7 @@ internal static class PreviewEssentials
         services.AddSingleton<IAmbientMode, PreviewAmbientMode>();
         services.AddSingleton<ILocalNotifications, PreviewLocalNotifications>();
         services.AddSingleton<IBackgroundTasks, PreviewBackgroundTasks>();
+        services.AddSingleton<IBackgroundTransfers, PreviewBackgroundTransfers>();
         services.AddSingleton<IGeolocation, PreviewGeolocation>();
         services.AddSingleton<IAccelerometer, PreviewAccelerometer>();
         services.AddSingleton<IGyroscope, PreviewGyroscope>();

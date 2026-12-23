@@ -87,7 +87,8 @@ internal static unsafe partial class WatchOSNative
 
     // platforms/watchOS/Host/EssentialsCallbacks.swift: completion (token, result), app state, dimming, position
     // (token, 8 doubles), position failure (token, code), sensor reading (kind, x, y, z, w) and notification response
-    // (token, JSON), and background refresh (token, or 0 when its time is up). WorkDone takes the tokens of the last two.
+    // (token, JSON), background refresh (token, or 0 when its time is up), and the end of a transfer (token, or 0, and JSON).
+    // WorkDone takes the tokens of the last three.
     [LibraryImport("__Internal", EntryPoint = "watchious_essentials_set_callbacks")]
     public static partial void EssentialsSetCallbacks(
         delegate* unmanaged<long, int, void> completion,
@@ -97,7 +98,22 @@ internal static unsafe partial class WatchOSNative
         delegate* unmanaged<long, int, void> locationFailed,
         delegate* unmanaged<int, double, double, double, double, void> sensor,
         delegate* unmanaged<long, byte*, void> notificationResponse,
-        delegate* unmanaged<long, void> backgroundRefresh);
+        delegate* unmanaged<long, void> backgroundRefresh,
+        delegate* unmanaged<long, byte*, void> transferFinished);
+
+    // platforms/watchOS/Host/BackgroundTransfers.swift
+    [LibraryImport("__Internal", EntryPoint = "watchious_transfers_start")]
+    public static partial void TransfersStart();
+
+    [LibraryImport("__Internal", EntryPoint = "watchious_transfers_enqueue", StringMarshalling = StringMarshalling.Utf8)]
+    public static partial void TransfersEnqueue(string json);
+
+    // Not on the main thread. A string to TakeString.
+    [LibraryImport("__Internal", EntryPoint = "watchious_transfers_pending")]
+    public static partial nint TransfersPending();
+
+    [LibraryImport("__Internal", EntryPoint = "watchious_transfers_cancel", StringMarshalling = StringMarshalling.Utf8)]
+    public static partial void TransfersCancel(string id);
 
     [LibraryImport("__Internal", EntryPoint = "watchious_work_done")]
     public static partial void WorkDone(long token);

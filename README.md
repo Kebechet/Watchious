@@ -416,6 +416,7 @@ font size. There is no CSS.
 | `IAmbientMode` | `isLuminanceReduced` | `AmbientLifecycleObserver`, turned on when the app uses the service |
 | `ILocalNotifications` | `UNUserNotificationCenter`, shown while the app is open too | a notification channel; `AlarmManager` for a later time (⚠️ see "Notifications at a time" below) |
 | `IBackgroundTasks` | background app refresh | `JobScheduler` |
+| `IBackgroundTransfers` | background `URLSession` | `JobScheduler` and `HttpClient` |
 | `IGeolocation` | `CLLocationManager` | `LocationManager`, GPS for `High` and `Best` |
 | `IAccelerometer`, `IGyroscope`, `IOrientationSensor` | Core Motion | `SensorManager` |
 | `IMagnetometer` | not on Apple Watch (`IsSupported` is false) | `SensorManager` |
@@ -543,6 +544,30 @@ BackgroundTasks.Schedule(new BackgroundTaskRequest("sync", TimeSpan.FromMinutes(
 - ⚠️ It has only a few seconds on watchOS. The token is cancelled when the time is up.
 - Schedule a repeating task at every start of the app: the same request again changes nothing, and Android forgets the tasks
   of an app that was force stopped.
+
+**Downloads and uploads that go on while the app is closed**, for files that take longer than the app is on the screen:
+
+```csharp
+builder.AddBackgroundTransferHandler<EpisodeDownloaded>();
+
+public sealed class EpisodeDownloaded(IEpisodes episodes) : IBackgroundTransferHandler
+{
+    public Task OnFinishedAsync(BackgroundTransferResult result, CancellationToken cancellationToken) => ...
+}
+```
+
+```csharp
+var id = await BackgroundTransfers.EnqueueDownloadAsync(uri, Path.Combine(FileSystem.AppDataDirectory, "episode.mp3"));
+```
+
+- The handler hears how each transfer ended, also when the watch started the app only for that. `result.IsSuccess` is false for
+  a status such as 404 or 500, which the watch doesn't try again.
+- After a lost connection the watch goes on by itself, for up to seven days. A download goes on where it stopped if the server
+  sends an `ETag` and answers `Range`.
+- `RequiresUnmeteredNetwork` waits for a network such as Wi-Fi. On Wear OS, a transfer of over 5 MB also asks for Wi-Fi by
+  itself while the watch is online through the phone's Bluetooth.
+- ⚠️ Android ends a job after about ten minutes, and an upload can't go on where it stopped. Send large uploads in parts.
+- The preview runs a transfer at once.
 
 ⚠️ **`KeepScreenOn` works differently on watchOS.** Wear OS keeps the screen on. watchOS can't stop the screen from
 dimming when the wrist goes down; there `KeepScreenOn` keeps the app running and on screen in an extended runtime
