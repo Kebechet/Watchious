@@ -437,7 +437,8 @@ The names and shapes are MAUI Essentials' where it has the API (`IGeolocation`, 
 `Platforms/watchOS/Info.plist`; `ACCESS_FINE_LOCATION` and `ACCESS_COARSE_LOCATION`, and `ACTIVITY_RECOGNITION` for the
 pedometer, in the Wear OS manifest. ⚠️ The watchOS host builds its location and compass code only when
 `NSLocationWhenInUseUsageDescription` is there, and its barometer and pedometer only with `NSMotionUsageDescription`:
-App Store Connect refuses an app whose code uses them without the text (ITMS-90683). An app made from the template,
+App Store Connect refuses an app whose code uses them without the text (ITMS-90683). The template's `Info.plist` has both,
+commented out. An app made from the template,
 with neither key, went through App Store Connect's processing without ITMS-90683 (2026-11-25); its watch app
 references only `CMMotionManager`, which the accelerometer and gyroscope use and which needs no text. Without the key,
 `IsSupported` is false and using the API throws `FeatureNotSupportedException` naming it. Events
@@ -1005,7 +1006,7 @@ later stand in for the published one on that machine, and the test refuses a ver
   with shared `.razor` pages, shared images in `Resources/Images` (`<Image Source="logo" />` shows
   `logo.png`), `Platforms/WearOS` (`MainActivity`, `AndroidManifest.xml`, Android resources in `Resources/`) and
   `Platforms/watchOS` (`Info.plist`, `Entitlements.plist` for capabilities such as HealthKit, or MAUI's
-  `CodesignEntitlements`), and the app icon for both watches from one item, as MAUI's `MauiIcon`:
+  `CodesignEntitlements`, and `PrivacyInfo.xcprivacy`), and the app icon for both watches from one item, as MAUI's `MauiIcon`:
   `<WatchiousAppIcon Include="Resources/AppIcon/appicon.svg" BackgroundColor="#512BD4" />`, with `ForegroundSize`,
   `ForegroundTintColor` and `BackgroundFile` ("App icon" in `Kebechet.Watchious.Sdk`'s README). It is an MSBuild SDK, like Uno's
   `Uno.Sdk`, rather than a `UseWatchious` property, because the watchOS target framework has to exist before

@@ -121,6 +121,20 @@ The service's type is `health`, or `systemExempted` for `SmartAlarm`. `<Watchiou
 [another one](https://developer.android.com/develop/background-work/services/fgs/service-types), such as `mediaPlayback` for
 a spoken meditation; ⚠️ `StartAsync` fails when the type needs a permission that the app doesn't have.
 
+## Privacy manifest and export compliance on watchOS
+
+App Store Connect refuses an app that uses some of Apple's APIs without a
+[reason in its privacy manifest](https://developer.apple.com/documentation/bundleresources/describing-use-of-required-reason-api).
+.NET and the watch host use four kinds of them, so the build puts a `PrivacyInfo.xcprivacy` with these reasons into every
+watch app: file timestamps (`C617.1`), system boot time (`35F9.1`), disk space (`E174.1`) and `UserDefaults` (`CA92.1`).
+
+⚠️ **The app adds what it does itself** in `Platforms/watchOS/PrivacyInfo.xcprivacy`, such as the data it collects
+(`NSPrivacyCollectedDataTypes`) and further reasons. The build adds the four above to it.
+
+The build also sets `ITSAppUsesNonExemptEncryption` to false, so that App Store Connect doesn't ask about encryption for each
+upload. That is right for an app that uses only the system's encryption, such as HTTPS. An app with its own encryption sets
+the key in `Platforms/watchOS/Info.plist`, which wins.
+
 ## WATCHIOUS003: an untested .NET for iOS version
 
 The watchOS app starts .NET for iOS through its internal functions, which any .NET for iOS release can change. So a

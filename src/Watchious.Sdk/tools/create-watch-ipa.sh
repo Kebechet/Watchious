@@ -30,6 +30,7 @@ minimum_ios="$(plutil -extract MinimumOSVersion raw "$APP/Info.plist")"
 # The container's version is the watch app's, as App Store validation requires.
 version="$(plutil -extract CFBundleShortVersionString raw "$APP/Info.plist")"
 build="$(plutil -extract CFBundleVersion raw "$APP/Info.plist")"
+non_exempt_encryption="$(plutil -extract ITSAppUsesNonExemptEncryption raw "$APP/Info.plist")"
 
 # The names go into XML, where & and < must be escaped.
 xml_text() {
@@ -53,6 +54,7 @@ cat > "$CONTAINER/Info.plist" <<EOF
     <key>CFBundleShortVersionString</key><string>$version</string>
     <key>CFBundleVersion</key><string>$build</string>
     <key>CFBundleSupportedPlatforms</key><array><string>iPhoneOS</string></array>
+    <key>ITSAppUsesNonExemptEncryption</key><$non_exempt_encryption/>
     <key>ITSWatchOnlyContainer</key><true/>
     <key>LSApplicationLaunchProhibited</key><true/>
     <key>LSRequiresIPhoneOS</key><true/>
