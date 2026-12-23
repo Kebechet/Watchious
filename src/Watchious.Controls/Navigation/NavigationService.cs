@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Text.Json;
 using Microsoft.AspNetCore.Components;
 
 namespace Watchious.Navigation;
@@ -7,7 +8,8 @@ internal sealed class NavigationEntry(
     long id,
     string route,
     [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] Type pageType,
-    IReadOnlyDictionary<string, object?> parameters)
+    IReadOnlyDictionary<string, object?> parameters,
+    StoredPageState? state = null)
 {
     public long Id { get; } = id;
 
@@ -17,6 +19,8 @@ internal sealed class NavigationEntry(
     public Type PageType { get; } = pageType;
 
     public IReadOnlyDictionary<string, object?> Parameters { get; } = parameters;
+
+    public StoredPageState State { get; } = state ?? new StoredPageState();
 }
 
 internal sealed class NavigationService : INavigation
@@ -24,8 +28,10 @@ internal sealed class NavigationService : INavigation
     private static readonly Dictionary<string, object?> NoParameters = [];
 
     private readonly List<PageRoute> _routes;
-    private readonly List<NavigationEntry> _entries = [];
+    // Replaced, never changed: Save reads it on another thread.
+    private volatile IReadOnlyList<NavigationEntry> _entries;
     private long _lastEntryId;
+    private bool _isShown;
     // The renderer's once the app is on a host. Without one, the stack changes all the same, and the next host shows it.
     private Dispatcher _dispatcher = Dispatcher.CreateDefault();
 
@@ -37,7 +43,7 @@ internal sealed class NavigationService : INavigation
         // unconstrained ones, a route without an optional parameter before one with it.
         _routes = [.. routes.OrderByDescending(route => route.Template.Precedence)];
         var rootRoute = _routes.FirstOrDefault(route => route.PageType == rootPageType && !route.Template.HasParameters);
-        _entries.Add(new NavigationEntry(++_lastEntryId, rootRoute?.Template.Template ?? "/", rootPageType, NoParameters));
+        _entries = [new NavigationEntry(++_lastEntryId, rootRoute?.Template.Template ?? "/", rootPageType, NoParameters)];
     }
 
     // Raised on the renderer's dispatcher after the stack changed.
@@ -55,6 +61,46 @@ internal sealed class NavigationService : INavigation
     public void Start(Dispatcher dispatcher)
     {
         _dispatcher = dispatcher;
+        _isShown = true;
+    }
+
+    // The stack and the state of its pages, from any thread. Null when they are as in an app that was just started.
+    public string? Save()
+    {
+        var pages = _entries.Select(entry => new SavedPage(entry.Route, entry.State.Values)).ToList();
+        return pages.Count == 1 && pages[0].State is null
+            ? null
+            : JsonSerializer.Serialize(new SavedStack(pages), SavedStackJsonContext.Default.SavedStack);
+    }
+
+    // Before the first page is rendered. Afterwards, or once the app has opened a page itself, the stack stays as it is. Leaves
+    // out what is no page any more: another version of the app may have saved it.
+    public void Restore(string saved)
+    {
+        if (_isShown || _entries.Count > 1)
+        {
+            return;
+        }
+
+        var root = _entries[0];
+        var entries = new List<NavigationEntry> { root };
+        foreach (var page in ReadPages(saved))
+        {
+            var state = new StoredPageState(page.State);
+            if (page.Route == root.Route && entries.Count == 1)
+            {
+                entries[0] = new NavigationEntry(root.Id, root.Route, root.PageType, root.Parameters, state);
+                continue;
+            }
+
+            var entry = FindPage(page.Route, state);
+            if (entry is not null)
+            {
+                entries.Add(entry);
+            }
+        }
+
+        _entries = entries;
     }
 
     public bool HasPage(string route)
@@ -65,7 +111,7 @@ internal sealed class NavigationService : INavigation
     public Task GoToAsync(string route)
     {
         var page = FindPage(route) ?? throw NoPage(route);
-        return ChangeAsync(() => _entries.Add(page));
+        return ChangeAsync(() => _entries = [.. _entries, page]);
     }
 
     // The page on top of the root page, in one change. A page that is on top already keeps its state.
@@ -82,7 +128,7 @@ internal sealed class NavigationService : INavigation
             GoBackTo(1);
             if (!IsSamePage(_entries[0], page))
             {
-                _entries.Add(page);
+                _entries = [.. _entries, page];
             }
         });
     }
@@ -104,13 +150,25 @@ internal sealed class NavigationService : INavigation
         Changed?.Invoke();
     }
 
-    private NavigationEntry? FindPage(string route)
+    private static IReadOnlyList<SavedPage> ReadPages(string saved)
+    {
+        try
+        {
+            return JsonSerializer.Deserialize(saved, SavedStackJsonContext.Default.SavedStack)?.Pages ?? [];
+        }
+        catch (JsonException)
+        {
+            return [];
+        }
+    }
+
+    private NavigationEntry? FindPage(string route, StoredPageState? state = null)
     {
         foreach (var pageRoute in _routes)
         {
             if (pageRoute.Template.TryMatch(route, out var parameters))
             {
-                return new NavigationEntry(++_lastEntryId, route, pageRoute.PageType, parameters);
+                return new NavigationEntry(++_lastEntryId, route, pageRoute.PageType, parameters, state);
             }
         }
 
@@ -133,7 +191,7 @@ internal sealed class NavigationService : INavigation
     {
         if (pageCount >= 1 && pageCount < _entries.Count)
         {
-            _entries.RemoveRange(pageCount, _entries.Count - pageCount);
+            _entries = [.. _entries.Take(pageCount)];
         }
     }
 

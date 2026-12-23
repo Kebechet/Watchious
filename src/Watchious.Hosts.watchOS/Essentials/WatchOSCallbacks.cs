@@ -93,6 +93,7 @@ internal static unsafe class WatchOSCallbacks
     private static void OnAppState(int state)
     {
         Raise(() => AppLifecycle?.OnNativeState(state));
+        Raise(() => WatchOSSavedState.OnAppState((AppState)state));
         if (state == (int)AppState.Background)
         {
             Raise(() => WatchOSBackgroundRefresh.Request(TimeSpan.Zero));

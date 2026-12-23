@@ -127,6 +127,20 @@ public sealed class WatchiousApp : IAsyncDisposable
         await LaunchRouteHandler.OpenAsync(route);
     }
 
+    // For the hosts: the open pages and what they keep (IPageState), for RestoreState in the next process. Null when there is
+    // nothing to keep. A host calls it on any thread whenever the watch may end the app.
+    public string? SaveState()
+    {
+        return _navigation.Save();
+    }
+
+    // For the hosts, before StartAsync. Does nothing in an app that has shown its pages already.
+    public void RestoreState(string state)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+        _navigation.Restore(state);
+    }
+
     // For the hosts: runs a background task of the app (WatchiousAppBuilder.AddBackgroundTask) and completes when it has, also
     // when it failed. Returns false when the app has no such task, which an older version of it may have scheduled.
     public async Task<bool> RunBackgroundTaskAsync(string id, CancellationToken cancellationToken)
