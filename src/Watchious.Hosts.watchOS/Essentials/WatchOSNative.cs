@@ -87,8 +87,8 @@ internal static unsafe partial class WatchOSNative
 
     // platforms/watchOS/Host/EssentialsCallbacks.swift: completion (token, result), app state, dimming, position
     // (token, 8 doubles), position failure (token, code), sensor reading (kind, x, y, z, w) and notification response
-    // (token, JSON), background refresh (token, or 0 when its time is up), and the end of a transfer (token, or 0, and JSON).
-    // WorkDone takes the tokens of the last three.
+    // (token, JSON), background refresh (token, or 0 when its time is up), the end of a transfer (token, or 0, and JSON), and the
+    // runtime session (1 started, 2 expiring, 3 ended, and how it ended). WorkDone takes the tokens of the three before the last.
     [LibraryImport("__Internal", EntryPoint = "watchious_essentials_set_callbacks")]
     public static partial void EssentialsSetCallbacks(
         delegate* unmanaged<long, int, void> completion,
@@ -99,7 +99,22 @@ internal static unsafe partial class WatchOSNative
         delegate* unmanaged<int, double, double, double, double, void> sensor,
         delegate* unmanaged<long, byte*, void> notificationResponse,
         delegate* unmanaged<long, void> backgroundRefresh,
-        delegate* unmanaged<long, byte*, void> transferFinished);
+        delegate* unmanaged<long, byte*, void> transferFinished,
+        delegate* unmanaged<int, int, void> session);
+
+    // platforms/watchOS/Host/RuntimeSession.swift: a RuntimeSessionKind, or -1 when the app's Info.plist declares none.
+    [LibraryImport("__Internal", EntryPoint = "watchious_session_kind")]
+    public static partial int SessionKind();
+
+    // Completes with 0 when it runs or is scheduled. startAt in seconds since 1970, or 0 for now.
+    [LibraryImport("__Internal", EntryPoint = "watchious_session_start")]
+    public static partial void SessionStart(long token, double startAt);
+
+    [LibraryImport("__Internal", EntryPoint = "watchious_session_stop")]
+    public static partial void SessionStop();
+
+    [LibraryImport("__Internal", EntryPoint = "watchious_session_ring")]
+    public static partial void SessionRing(int feedback, double intervalSeconds);
 
     // platforms/watchOS/Host/BackgroundTransfers.swift
     [LibraryImport("__Internal", EntryPoint = "watchious_transfers_start")]

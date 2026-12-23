@@ -23,6 +23,9 @@ public sealed class WatchiousLiveOptions
     // Mac comes through the WatchiousLive target's ssh tunnel and a Wear OS device through adb reverse, both to
     // localhost.
     public string Url { get; set; } = $"http://localhost:{DefaultPort}";
+
+    // As WatchiousPreviewOptions.RuntimeSessionDuration.
+    public TimeSpan? RuntimeSessionDuration { get; set; }
 }
 
 // Live mode: the app's C# runs here, under the debugger, and a live host (a watch host app without .NET, on a watch, an
@@ -91,7 +94,7 @@ public static class WatchiousLive
         builder.WebHost.UseUrls(options.Url);
         builder.Logging.SetMinimumLevel(LogLevel.Warning);
         // Created by the container, so that it disposes it, and with it every running app, when the server stops.
-        builder.Services.AddSingleton(_ => new LiveSessions(createApp));
+        builder.Services.AddSingleton(_ => new LiveSessions(createApp, options.RuntimeSessionDuration));
         var web = builder.Build();
         web.UseLocalOnlyRequests();
 
@@ -140,20 +143,22 @@ public static class WatchiousLive
 internal sealed class LiveSessions : IAsyncDisposable
 {
     private readonly Func<WatchiousApp> _createApp;
+    private readonly TimeSpan? _runtimeSessionDuration;
     private readonly ConcurrentDictionary<string, LiveSession> _sessions = new();
     private readonly CancellationTokenSource _disposed = new();
     private readonly Task _sweeping;
 
-    public LiveSessions(Func<WatchiousApp> createApp)
+    public LiveSessions(Func<WatchiousApp> createApp, TimeSpan? runtimeSessionDuration)
     {
         _createApp = createApp;
+        _runtimeSessionDuration = runtimeSessionDuration;
         _sweeping = SweepAsync(_disposed.Token);
     }
 
     public string Start(PreviewPlatform platform)
     {
         var id = Guid.NewGuid().ToString("N");
-        _sessions[id] = new LiveSession(AppRun.Start(_createApp, platform));
+        _sessions[id] = new LiveSession(AppRun.Start(_createApp, platform, _runtimeSessionDuration));
         return id;
     }
 

@@ -22,6 +22,9 @@ public static class WatchiousProcess
 
     public static WatchiousApp App => _app ?? throw NoApp();
 
+    // Null when the app registered an IRuntimeSession of its own.
+    internal static WearOSRuntimeSession? Session => _app?.Services.GetRequiredService<IRuntimeSession>() as WearOSRuntimeSession;
+
     internal static NotificationOptions? NotificationOptions => _app?.Services.GetRequiredService<NotificationOptions>();
 
     // From WatchiousAppProvider.
@@ -44,6 +47,7 @@ public static class WatchiousProcess
 
         _ = ReportFailureAsync(_app.StartServicesAsync(), _app);
         _ = ReportFailureAsync(Task.Run(RestoreNotifications), _app);
+        _ = ReportFailureAsync(Task.Run(() => Session?.RestoreAlarmAsync() ?? Task.CompletedTask), _app);
     }
 
     // Main thread, as Hide. A second activity takes the app over from the one it covers, which gets it back when it is
@@ -143,6 +147,21 @@ public static class WatchiousProcess
                 app.Services.GetRequiredService<IBackgroundTasks>().Cancel(id);
             }
         }, CancellationToken.None), app);
+    }
+
+    internal static void StartAlarm(WearOSRuntimeSession session)
+    {
+        if (_app is null)
+        {
+            return;
+        }
+
+        var app = _app;
+        _ = ReportFailureAsync(Task.Run(async () =>
+        {
+            await app.StartServicesAsync();
+            await session.OnStartedAsync();
+        }), app);
     }
 
     // Returns false when the transfer has to come again.

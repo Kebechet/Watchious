@@ -14,10 +14,5 @@
     <array>
         <string>remote-notification</string>
     </array>
-    <!-- The More APIs page keeps the app on screen (IDeviceDisplay.KeepScreenOn) in a self-care session. -->
-    <key>WKBackgroundModes</key>
-    <array>
-        <string>self-care</string>
-    </array>
 </dict>
 </plist>

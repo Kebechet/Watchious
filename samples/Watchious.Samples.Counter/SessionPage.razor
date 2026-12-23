@@ -1,0 +1,85 @@
+@page "/session"
+@implements IDisposable
+@inject IRuntimeSession Session
+@inject SessionLog Log
+
+<List>
+    <Label Style="TextStyle.Headline">Session</Label>
+    <Label Style="TextStyle.Caption">@(Session.Kind?.ToString() ?? "No kind"): @Session.State</Label>
+    <Label>Ticks: @ticks</Label>
+    @if (Session.Kind == RuntimeSessionKind.SmartAlarm)
+    {
+        <Button Text="Alarm in 1 min" OnClick="() => StartAsync(TimeSpan.FromMinutes(1))" />
+        <Button Text="Alarm in 10 min" OnClick="() => StartAsync(TimeSpan.FromMinutes(10))" />
+    }
+    else
+    {
+        <Button Text="Start" OnClick="() => StartAsync(null)" />
+    }
+    <Button Text="Stop" OnClick="Session.Stop" />
+    <Label Style="TextStyle.Caption">@status</Label>
+    @foreach (var line in Log.Lines)
+    {
+        <Label Style="TextStyle.Caption">@line</Label>
+    }
+</List>
+
+@code {
+    private readonly CancellationTokenSource stop = new();
+    private int ticks;
+    private string status = "";
+
+    protected override void OnInitialized()
+    {
+        Log.Changed += OnLogChanged;
+        _ = CountAsync(stop.Token);
+    }
+
+    public void Dispose()
+    {
+        Log.Changed -= OnLogChanged;
+        stop.Cancel();
+        stop.Dispose();
+    }
+
+    private async Task StartAsync(TimeSpan? delay)
+    {
+        try
+        {
+            DateTimeOffset? startAt = delay is null ? null : DateTimeOffset.Now + delay.Value;
+            await Session.StartAsync(new RuntimeSessionRequest { StartAt = startAt, Text = delay is null ? "Session" : "Wake up", Route = Routes.Session() });
+            status = "";
+            Log.Add(startAt is null ? "Started" : $"Alarm at {startAt:HH:mm:ss}");
+        }
+        catch (Exception exception)
+        {
+            status = exception.Message;
+        }
+    }
+
+    // Counts the seconds in which the app ran, a gap each time that the watch paused it.
+    private async Task CountAsync(CancellationToken token)
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromSeconds(1));
+        try
+        {
+            while (await timer.WaitForNextTickAsync(token))
+            {
+                if (Session.State == RuntimeSessionState.Running)
+                {
+                    ticks++;
+                    await InvokeAsync(StateHasChanged);
+                }
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // The user left the page.
+        }
+    }
+
+    private void OnLogChanged(object? sender, EventArgs args)
+    {
+        InvokeAsync(StateHasChanged);
+    }
+}

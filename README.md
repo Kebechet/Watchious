@@ -417,6 +417,7 @@ font size. There is no CSS.
 | `ILocalNotifications` | `UNUserNotificationCenter`, shown while the app is open too | a notification channel; `AlarmManager` for a later time (⚠️ see "Notifications at a time" below) |
 | `IBackgroundTasks` | background app refresh | `JobScheduler` |
 | `IBackgroundTransfers` | background `URLSession` | `JobScheduler` and `HttpClient` |
+| `IRuntimeSession` | an extended runtime session | a foreground service with an ongoing activity; `AlarmManager.setAlarmClock` for an alarm |
 | `IGeolocation` | `CLLocationManager` | `LocationManager`, GPS for `High` and `Best` |
 | `IAccelerometer`, `IGyroscope`, `IOrientationSensor` | Core Motion | `SensorManager` |
 | `IMagnetometer` | not on Apple Watch (`IsSupported` is false) | `SensorManager` |
@@ -569,10 +570,51 @@ var id = await BackgroundTransfers.EnqueueDownloadAsync(uri, Path.Combine(FileSy
 - ⚠️ Android ends a job after about ten minutes, and an upload can't go on where it stopped. Send large uploads in parts.
 - The preview runs a transfer at once.
 
+**Sessions and alarms.** `IRuntimeSession` keeps the app running after the user lowers the wrist, for one thing they
+started. An app has one kind of session, as watchOS allows no more, and its project names it:
+
+```xml
+<WatchiousRuntimeSession>Mindfulness</WatchiousRuntimeSession>
+```
+
+| `WatchiousRuntimeSession` | For | Apple Watch | Wear OS |
+|---|---|---|---|
+| `SelfCare` | a short exercise, such as brushing teeth | 10 minutes, ends when the user leaves the app | until `Stop()` |
+| `Mindfulness` | meditation | an hour, ends when the user leaves the app | until `Stop()` |
+| `PhysicalTherapy` | stretching and strengthening | an hour, also behind other apps | until `Stop()` |
+| `SmartAlarm` | waking the user | 30 minutes from its `StartAt`, at most 36 hours ahead | 30 minutes from its `StartAt` |
+
+```csharp
+Session.Expiring += OnExpiring;   // the time is almost up
+Session.Ended += OnEnded;         // args.Reason: Stopped, Expired, LeftApp, System or Failed
+await Session.StartAsync();
+
+// An app with <WatchiousRuntimeSession>SmartAlarm</WatchiousRuntimeSession>
+await Session.StartAsync(new RuntimeSessionRequest { StartAt = wakeUpAt, Text = "Wake up", Route = Routes.Alarm() });
+```
+
+An alarm comes also when the app is closed. It rings, which taps the wrist again and again, until the user stops it on the
+watch or the app calls `Stop()`. To wait for a good moment first, such as light sleep, register an
+`IRuntimeSessionHandler`: it runs at `StartAt`, and the app then calls `NotifyUser()` within the 30 minutes. The alarm rings
+by itself when they are over.
+
+- ⚠️ `StartAsync` works only while the app is on the screen, also for an alarm.
+- ⚠️ App Store review checks that the app is that kind of app, and Google Play asks for a declaration of the foreground service
+  (type `health`, or `systemExempted` for `SmartAlarm`; `WatchiousRuntimeSessionServiceType` sets another one). Google Play
+  accepts the exact alarm permission that `SmartAlarm` adds (`USE_EXACT_ALARM`) from alarm and calendar apps only; with
+  `WatchiousExactAlarms` set to `Schedule` the user allows it instead.
+- ⚠️ watchOS shows its own alarm screen, without the app's `Text`, and forgets an alarm when the app is updated. The app hears
+  that as `Ended` with `Failed` when it opens next.
+- ⚠️ Wear OS doesn't let an alarm open its app. It turns the screen on, vibrates and shows a notification with Stop, which opens
+  the app at `Route` when tapped. `StartAsync` asks for the notification permission, and throws `PermissionException` for an
+  alarm without it. Another kind of session then runs without its ongoing activity on the watch face.
+- Wear OS sets an alarm again after a restart of the watch.
+- The preview logs what the session does. `dotnet run -f net10.0 -- --session-seconds=20` shortens it, to see `Expiring` and
+  `Ended` soon.
+
 ⚠️ **`KeepScreenOn` works differently on watchOS.** Wear OS keeps the screen on. watchOS can't stop the screen from
-dimming when the wrist goes down; there `KeepScreenOn` keeps the app running and on screen in an extended runtime
-session, of the kind the app declares in `Platforms/watchOS/Info.plist` (`WKBackgroundModes`: `self-care`, which lasts
-10 minutes, or `mindfulness` or `physical-therapy`, an hour). Without one, setting it throws
+dimming when the wrist goes down; there `KeepScreenOn` keeps the app running and on screen in the same session as
+`IRuntimeSession`, of the kind that `WatchiousRuntimeSession` names, `SmartAlarm` excepted. Without one, setting it throws
 `FeatureNotSupportedException`. When the session ends, `KeepScreenOn` reads false again. App Store review checks that the
 app is that kind of app; a workout keeps its app
 running anyway (`Kebechet.Watchious.Health`).

@@ -53,6 +53,8 @@ internal static class WearOSEssentials
         services.AddSingleton<IPedometer>(provider => new WearOSPedometer(context, provider.GetRequiredService<WatchEvents>(), permissions));
 
         services.AddSingleton<IDeviceDisplay>(new WearOSDeviceDisplay(screen));
+        services.AddSingleton<IRuntimeSession>(provider => new WearOSRuntimeSession(
+            context, permissions, provider.GetRequiredService<IAppLifecycle>(), provider, provider.GetRequiredService<WatchEvents>()));
         services.AddSingleton<IAppInfo>(new WearOSAppInfo(context));
         services.AddSingleton<IFileSystem>(new WearOSFileSystem(context));
         services.AddSingleton<ITextToSpeech>(_ => new WearOSTextToSpeech(context));

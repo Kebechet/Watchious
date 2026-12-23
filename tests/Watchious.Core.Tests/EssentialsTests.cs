@@ -113,6 +113,7 @@ public class EssentialsTests
         PreviewEssentials.AddTo(services, PreviewPlatform.WearOS);
         // From WatchiousAppBuilder.
         services.AddSingleton(new BackgroundTransferResults((_, _) => Task.CompletedTask));
+        services.AddSingleton(TestWatchEvents.Unguarded);
         using var provider = services.BuildServiceProvider();
         var interfaces = FindHostServices();
 
@@ -213,7 +214,7 @@ public class EssentialsTests
     }
 
     // These are the app's to implement.
-    private static readonly Type[] AppInterfaces = [typeof(INotificationHandler), typeof(IBackgroundTask), typeof(IBackgroundTransferHandler)];
+    private static readonly Type[] AppInterfaces = [typeof(INotificationHandler), typeof(IBackgroundTask), typeof(IBackgroundTransferHandler), typeof(IRuntimeSessionHandler)];
 
     private static List<Type> FindHostServices()
     {

@@ -54,6 +54,7 @@ public static unsafe class WatchOSBridge
         WatchOSCallbacks.Logger = app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("Watchious.Essentials");
         WatchOSNotificationCenter.Start(app);
         WatchOSBackgroundRefresh.App = app;
+        WatchOSRuntimeSession.App = app;
         WatchOSTransferResults.Start(app);
         // Launch arguments come only from the developer's tools (simctl, devicectl, Xcode), never from users.
         var inspectorUrl = WatchOSNative.TakeString(WatchOSNative.InspectorUrl());

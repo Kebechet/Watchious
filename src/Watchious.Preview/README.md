@@ -17,6 +17,7 @@ NativeAOT has no C# debugger on Apple Watch, so this package runs a watch app on
   running on a watch, simulator or emulator, with its live UI tree and a log of patches, events and errors.
 
 `-- --no-browser` starts either without opening a browser, and `-- --urls=<url>` changes its address.
+`-- --session-seconds=<seconds>` shortens the app's `IRuntimeSession`, to try its `Expiring` and `Ended`.
 
 ## When an app needs it
 

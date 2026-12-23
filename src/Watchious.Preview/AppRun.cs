@@ -72,9 +72,9 @@ internal sealed class AppRun : IAsyncDisposable
     private readonly WatchiousApp _app;
     private readonly SessionHost _host;
 
-    private AppRun(Func<WatchiousApp> createApp, PreviewPlatform platform)
+    private AppRun(Func<WatchiousApp> createApp, PreviewPlatform platform, TimeSpan? sessionDuration)
     {
-        using (WatchiousPlatform.ConfigureServices(services => PreviewEssentials.AddTo(services, platform)))
+        using (WatchiousPlatform.ConfigureServices(services => PreviewEssentials.AddTo(services, platform, sessionDuration)))
         {
             _app = createApp();
         }
@@ -88,9 +88,9 @@ internal sealed class AppRun : IAsyncDisposable
     // whose OnInitializedAsync keeps running, or a handler that waits for a later click, can't hold up the clicks or
     // the end of the run, which disposes the app. The start runs on the thread pool, as the first render runs the
     // pages' synchronous OnInitialized, which mustn't hold up the request that started the run.
-    public static AppRun Start(Func<WatchiousApp> createApp, PreviewPlatform platform)
+    public static AppRun Start(Func<WatchiousApp> createApp, PreviewPlatform platform, TimeSpan? sessionDuration)
     {
-        var run = new AppRun(createApp, platform);
+        var run = new AppRun(createApp, platform, sessionDuration);
         _ = run.ObserveAsync(() => Task.Run(() => run._app.StartAsync(run._host)));
         return run;
     }

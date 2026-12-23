@@ -5,7 +5,6 @@ using Shouldly;
 using Watchious.Core.Tests.Pages;
 using Watchious.Hosting;
 using Watchious.Protocol;
-using Watchious.Samples.Counter;
 using Xunit;
 
 namespace Watchious.Core.Tests;
@@ -17,7 +16,7 @@ public class PatchTests
     {
         // Arrange
         var host = new RecordingHost();
-        await using var app = CounterApp.CreateWatchiousApp();
+        await using var app = SampleApp.Create();
 
         // Act
         await app.StartAsync(host);
@@ -31,7 +30,7 @@ public class PatchTests
     {
         // Arrange
         var host = new RecordingHost();
-        await using var app = CounterApp.CreateWatchiousApp();
+        await using var app = SampleApp.Create();
         await app.StartAsync(host);
         var countValue = LabelWithContent(host, "Count: 0").Children.Single(node => node.Text == "0");
 
@@ -47,7 +46,7 @@ public class PatchTests
     {
         // Arrange
         var host = new RecordingHost();
-        await using var app = CounterApp.CreateWatchiousApp();
+        await using var app = SampleApp.Create();
         await app.StartAsync(host);
         var nodeIds = host.LastTree.Descendants().Select(node => node.Id).ToList();
 

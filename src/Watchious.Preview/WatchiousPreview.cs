@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
@@ -17,6 +18,9 @@ public sealed class WatchiousPreviewOptions
 
     // The app's images (Resources/Images); Watchious.Sdk copies them next to the preview.
     public string ImagesDirectory { get; set; } = Path.Combine(AppContext.BaseDirectory, "Resources", "Images");
+
+    // Ends the app's IRuntimeSession this long after its start, to try Expiring and Ended without waiting. Null: as on a watch.
+    public TimeSpan? RuntimeSessionDuration { get; set; }
 }
 
 // Runs a Watchious app on the desktop: a local page renders it in a watch frame from the same patches the watch hosts
@@ -24,16 +28,20 @@ public sealed class WatchiousPreviewOptions
 // process, so a .NET debugger stops in its pages and services.
 public static class WatchiousPreview
 {
-    // The generated Main of a Watchious app's preview target: dotnet run -f net10.0 [-- --urls=... --no-browser],
+    private const string UrlsArgument = "--urls=";
+    private const string SessionSecondsArgument = "--session-seconds=";
+
+    // The generated Main of a Watchious app's preview target:
+    // dotnet run -f net10.0 [-- --urls=... --no-browser --session-seconds=...],
     // -- --inspector for the live inspector of the app running on a watch, or -- --live for live mode.
     public static async Task RunAsync(Func<WatchiousApp> createApp, string[] args, CancellationToken cancellationToken = default)
     {
-        var urlArgument = args.FirstOrDefault(argument => argument.StartsWith("--urls=", StringComparison.Ordinal));
-        var url = urlArgument?["--urls=".Length..];
+        var url = FindArgument(args, UrlsArgument);
+        var runtimeSessionDuration = ParseSeconds(FindArgument(args, SessionSecondsArgument));
         var openBrowser = !args.Contains("--no-browser");
         if (args.Contains("--live"))
         {
-            var liveOptions = new WatchiousLiveOptions();
+            var liveOptions = new WatchiousLiveOptions { RuntimeSessionDuration = runtimeSessionDuration };
             liveOptions.Url = url ?? liveOptions.Url;
             await WatchiousLive.RunAsync(createApp, liveOptions, cancellationToken);
             return;
@@ -47,7 +55,7 @@ public static class WatchiousPreview
             return;
         }
 
-        var options = new WatchiousPreviewOptions { OpenBrowser = openBrowser };
+        var options = new WatchiousPreviewOptions { OpenBrowser = openBrowser, RuntimeSessionDuration = runtimeSessionDuration };
         options.Url = url ?? options.Url;
         await RunAsync(createApp, options, cancellationToken);
     }
@@ -91,9 +99,26 @@ public static class WatchiousPreview
             var lifetime = context.RequestServices.GetRequiredService<IHostApplicationLifetime>();
             using var stopping = CancellationTokenSource.CreateLinkedTokenSource(context.RequestAborted, lifetime.ApplicationStopping);
             using var socket = await context.WebSockets.AcceptWebSocketAsync();
-            await new PreviewSession(socket, createApp, platform, context.Request.Query["route"]).RunAsync(stopping.Token);
+            await new PreviewSession(socket, createApp, platform, options.RuntimeSessionDuration, context.Request.Query["route"]).RunAsync(stopping.Token);
         });
         return web;
+    }
+
+    private static string? FindArgument(string[] args, string name)
+    {
+        return args.FirstOrDefault(argument => argument.StartsWith(name, StringComparison.Ordinal))?[name.Length..];
+    }
+
+    private static TimeSpan? ParseSeconds(string? text)
+    {
+        if (text is null)
+        {
+            return null;
+        }
+
+        return int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var seconds) && seconds > 0
+            ? TimeSpan.FromSeconds(seconds)
+            : throw new ArgumentException($"{SessionSecondsArgument}{text} isn't a number of seconds.");
     }
 }
 

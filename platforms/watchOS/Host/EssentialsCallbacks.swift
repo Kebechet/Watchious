@@ -9,6 +9,7 @@ public typealias WatchiousSensorCallback = @convention(c) (Int32, Double, Double
 public typealias WatchiousNotificationResponseCallback = @convention(c) (Int64, UnsafePointer<CChar>) -> Void
 public typealias WatchiousBackgroundRefreshCallback = @convention(c) (Int64) -> Void
 public typealias WatchiousTransferFinishedCallback = @convention(c) (Int64, UnsafePointer<CChar>) -> Void
+public typealias WatchiousSessionCallback = @convention(c) (Int32, Int32) -> Void
 
 final class WatchiousEssentialsCallbacks: @unchecked Sendable {
     static let shared = WatchiousEssentialsCallbacks()
@@ -22,6 +23,7 @@ final class WatchiousEssentialsCallbacks: @unchecked Sendable {
     var notificationResponse: WatchiousNotificationResponseCallback?
     var backgroundRefresh: WatchiousBackgroundRefreshCallback?
     var transferFinished: WatchiousTransferFinishedCallback?
+    var session: WatchiousSessionCallback?
 
     func complete(_ token: Int64, _ result: Int32) {
         completion?(token, result)
@@ -38,7 +40,8 @@ public func watchiousEssentialsSetCallbacks(
     _ sensor: WatchiousSensorCallback,
     _ notificationResponse: WatchiousNotificationResponseCallback,
     _ backgroundRefresh: WatchiousBackgroundRefreshCallback,
-    _ transferFinished: WatchiousTransferFinishedCallback
+    _ transferFinished: WatchiousTransferFinishedCallback,
+    _ session: WatchiousSessionCallback
 ) {
     let callbacks = WatchiousEssentialsCallbacks.shared
     callbacks.completion = completion
@@ -50,6 +53,7 @@ public func watchiousEssentialsSetCallbacks(
     callbacks.notificationResponse = notificationResponse
     callbacks.backgroundRefresh = backgroundRefresh
     callbacks.transferFinished = transferFinished
+    callbacks.session = session
 }
 
 // Runs on the main thread and waits for it, for state that belongs to the main thread.

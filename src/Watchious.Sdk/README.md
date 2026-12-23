@@ -105,6 +105,22 @@ unsupported file, a size or color it can't read (`WATCHIOUS006`, with the reason
 The icon tool (`appicon/` in this package) runs with the `dotnet` that builds the app and draws with SkiaSharp and
 Svg.Skia, as MAUI's own icon tool does. It carries their native libraries for Windows, macOS and Linux (x64 and Arm64).
 
+## Runtime sessions and alarms
+
+`<WatchiousRuntimeSession>` names the kind of the app's `IRuntimeSession` (`Kebechet.Watchious.Essentials`): `SelfCare`,
+`Mindfulness`, `PhysicalTherapy` or `SmartAlarm`; the build fails with `WATCHIOUS010` for another value. From it the SDK
+writes what each platform needs:
+
+- watchOS: the kind's mode in the `WKBackgroundModes` of Info.plist, next to the modes the app declares itself.
+- Wear OS: a foreground service, with the permissions `FOREGROUND_SERVICE`, that of its type, `POST_NOTIFICATIONS`,
+  `WAKE_LOCK`, and `HIGH_SAMPLING_RATE_SENSORS` for the type `health`. `SmartAlarm` adds `TURN_SCREEN_ON` and
+  `USE_EXACT_ALARM`, the latter not with `<WatchiousExactAlarms>Schedule</WatchiousExactAlarms>`, where the user allows
+  alarms in the watch's settings.
+
+The service's type is `health`, or `systemExempted` for `SmartAlarm`. `<WatchiousRuntimeSessionServiceType>` sets
+[another one](https://developer.android.com/develop/background-work/services/fgs/service-types), such as `mediaPlayback` for
+a spoken meditation; ⚠️ `StartAsync` fails when the type needs a permission that the app doesn't have.
+
 ## WATCHIOUS003: an untested .NET for iOS version
 
 The watchOS app starts .NET for iOS through its internal functions, which any .NET for iOS release can change. So a
