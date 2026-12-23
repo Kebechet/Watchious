@@ -25,6 +25,8 @@
   <ItemGroup Condition="'$(TargetFramework)' == 'net10.0-android'">
     <Compile Remove="watchOS/**" />
     <PackageReference Include="Xamarin.Firebase.Messaging" Version="126.0.2" />
+    <!-- Firebase needs Collection 1.7, and the Ktx package that Compose brings allows only its own version of it (NU1608). -->
+    <PackageReference Include="Xamarin.AndroidX.Collection.Ktx" Version="1.7.0" />
   </ItemGroup>
 
   <!-- NuGet imports only build/<package id>.targets, so the targets file is named after the package. PackagePath
