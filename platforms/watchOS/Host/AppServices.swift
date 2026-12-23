@@ -1,4 +1,5 @@
 import Foundation
+import os
 import WatchKit
 
 // The app's own name, version and folders (IAppInfo, IFileSystem), and keeping it on screen (IDeviceDisplay).
@@ -76,7 +77,7 @@ final class WatchiousDisplay: NSObject, WKExtendedRuntimeSessionDelegate, @unche
 
     // A session lasts as long as its kind allows (10 minutes for self-care, an hour for the others).
     func extendedRuntimeSessionWillExpire(_ extendedRuntimeSession: WKExtendedRuntimeSession) {
-        NSLog("[Watchious] KeepScreenOn: the extended runtime session is about to expire")
+        hostLog.notice("KeepScreenOn: the extended runtime session is about to expire")
     }
 
     func extendedRuntimeSession(
@@ -85,7 +86,7 @@ final class WatchiousDisplay: NSObject, WKExtendedRuntimeSessionDelegate, @unche
         error: Error?
     ) {
         if let error {
-            NSLog("[Watchious] KeepScreenOn: the extended runtime session ended: %@", error.localizedDescription)
+            hostLog.error("KeepScreenOn: the extended runtime session ended: \(error.localizedDescription, privacy: .public)")
         }
         DispatchQueue.main.async {
             if self.session === extendedRuntimeSession {

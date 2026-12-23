@@ -1,4 +1,5 @@
 import Foundation
+import os
 import WatchConnectivity
 
 // WatchConnectivity for Watchious.Messaging (watchOS/WatchConnectivityPhoneMessaging.cs). Dictionaries cross to C#
@@ -147,7 +148,7 @@ public func watchiousMessagingSend(_ json: UnsafePointer<CChar>, _ requestId: In
         // Without a reply handler WatchConnectivity reports no delivery, only a failure, which comes after
         // SendMessageAsync has returned, so it is logged.
         WCSession.default.sendMessage(message, replyHandler: nil, errorHandler: { error in
-            NSLog("[Watchious] a message to the phone failed: %@", error.localizedDescription)
+            hostLog.error("A message to the phone failed: \(error.localizedDescription, privacy: .public)")
         })
         return 0
     }

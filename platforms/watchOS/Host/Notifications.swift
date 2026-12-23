@@ -1,4 +1,5 @@
 import Foundation
+import os
 import UserNotifications
 
 // UNUserNotificationCenter behind ILocalNotifications. As its delegate, it shows a notification also while the app is
@@ -49,7 +50,7 @@ public func watchiousNotificationsShow(
     let request = UNNotificationRequest(identifier: String(id), content: content, trigger: trigger)
     WatchiousNotifications.shared.center.add(request) { error in
         if let error {
-            NSLog("[Watchious] notification %d: %@", id, error.localizedDescription)
+            hostLog.error("Notification \(id): \(error.localizedDescription, privacy: .public)")
         }
         WatchiousEssentialsCallbacks.shared.complete(token, error == nil ? 1 : 0)
     }

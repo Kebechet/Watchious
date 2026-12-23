@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import os
 
 @MainActor
 @Observable
@@ -33,7 +34,7 @@ final class WatchiousStore {
 
     func report(_ error: String) {
         lastError = error
-        NSLog("[Watchious] %@", error)
+        hostLog.error("\(error, privacy: .public)")
     }
 
     func dispatch(_ eventHandlerId: UInt64, _ eventName: String, value: String? = nil) {

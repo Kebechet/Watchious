@@ -1,7 +1,10 @@
 using System.Net.WebSockets;
 using System.Text;
 using System.Text.Json;
+using Microsoft.Extensions.Logging;
 using Shouldly;
+using Watchious.Core.Tests.Pages;
+using Watchious.Hosting;
 using Watchious.Preview;
 using Watchious.Samples.Counter;
 using Xunit;
@@ -59,6 +62,46 @@ public class InspectorTests
         // Assert
         host.LastTree.Descendants().ShouldContain(node => node.Content == "Count: 1");
         host.Errors.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task App_WithoutAnInspectorListening_LogsAWarning()
+    {
+        // Arrange
+        var provider = new RecordingLoggerProvider();
+        var builder = WatchiousApp.CreateBuilder();
+        builder.Logging.AddProvider(provider);
+        await using var app = builder.UseWatchiousApp<LoggingPage>().Build();
+        app.InspectorUrl = new Uri("http://127.0.0.1:9/inspector/app");
+
+        // Act
+        await app.StartAsync(new RecordingHost());
+
+        // Assert
+        var warning = await provider.WaitForAsync(entry => entry.Level == LogLevel.Warning);
+        warning.Message.ShouldStartWith("The inspector at http://127.0.0.1:9/inspector/app can't be reached");
+    }
+
+    [Fact]
+    public async Task Inspector_ShowsTheAppsLog()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var options = new WatchiousInspectorOptions { Url = "http://127.0.0.1:0", OpenBrowser = false };
+        await using var server = WatchiousInspector.Start(options);
+        await server.StartAsync(cancellationToken);
+        var baseUrl = server.Urls.First();
+        using var page = new ClientWebSocket();
+        await page.ConnectAsync(new Uri(PageUrl(baseUrl)), cancellationToken);
+        await using var app = WatchiousApp.CreateBuilder().UseWatchiousApp<LoggingPage>().Build();
+        app.InspectorUrl = new Uri(baseUrl + "/inspector/app");
+
+        // Act
+        await app.StartAsync(new RecordingHost());
+        var log = await ReceiveTextAsync(page, new HostTree());
+
+        // Assert
+        log.ShouldBe("""{"log":{"level":"Information","category":"Watchious.Core.Tests.Pages.LoggingPage","message":"The page was opened."}}""");
     }
 
     [Fact]

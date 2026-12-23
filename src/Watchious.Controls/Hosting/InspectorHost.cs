@@ -2,12 +2,13 @@ using System.Buffers;
 using System.Buffers.Binary;
 using System.Text.Json;
 using System.Threading.Channels;
+using Microsoft.Extensions.Logging;
 
 namespace Watchious.Hosting;
 
 // Mirrors a running app to the Watchious inspector (dotnet run -f net10.0 -- --inspector on the developer's
-// machine): every patch batch the native host gets, the events the watch dispatches and the errors, and it
-// dispatches the events the inspector page sends. The native host keeps working if the inspector is unreachable.
+// machine): every patch batch the native host gets, the events the watch dispatches, the app's log and the errors, and
+// it dispatches the events the inspector page sends. The native host keeps working if the inspector is unreachable.
 //
 // Plain HTTP requests, because a real Apple Watch gives apps no sockets, and WebSockets only while they stream audio
 // (https://developer.apple.com/documentation/technotes/tn3135-low-level-networking-on-watchos); URLSession's HTTP is what
@@ -34,6 +35,7 @@ internal sealed class InspectorHost : IWatchiousHost, IAsyncDisposable
 
     private readonly IWatchiousHost _host;
     private readonly Func<ulong, string, string?, Task> _dispatchEventAsync;
+    private readonly ILogger _logger;
     private readonly HttpClient _http = CreateHttpClient();
     private readonly CancellationTokenSource _stopping = new();
     private readonly Channel<OutgoingMessage> _outgoing = Channel.CreateBounded<OutgoingMessage>(
@@ -42,10 +44,15 @@ internal sealed class InspectorHost : IWatchiousHost, IAsyncDisposable
     private readonly Task _connection;
     private volatile bool _isStopped;
 
-    public InspectorHost(IWatchiousHost host, Uri inspectorUrl, Func<ulong, string, string?, Task> dispatchEventAsync)
+    public InspectorHost(
+        IWatchiousHost host,
+        Uri inspectorUrl,
+        Func<ulong, string, string?, Task> dispatchEventAsync,
+        ILogger logger)
     {
         _host = host;
         _dispatchEventAsync = dispatchEventAsync;
+        _logger = logger;
         _connection = RunAsync(inspectorUrl, _stopping.Token);
     }
 
@@ -69,6 +76,11 @@ internal sealed class InspectorHost : IWatchiousHost, IAsyncDisposable
     public void ReportEvent(ulong eventHandlerId, string eventName, string? value)
     {
         WriteJson(new InspectorEvent(eventHandlerId, eventName, value));
+    }
+
+    public void ReportLog(LogLevel level, string category, string text)
+    {
+        WriteJson(new InspectorLog(new InspectorLogLine(level.ToString(), category, text)));
     }
 
     public async ValueTask DisposeAsync()
@@ -136,8 +148,9 @@ internal sealed class InspectorHost : IWatchiousHost, IAsyncDisposable
         catch (Exception exception)
         {
             // No inspector listening, or an address that isn't http:// or https://: the app runs on without it.
-            Console.Error.WriteLine($"Watchious: the inspector at {inspectorUrl} can't be reached ({exception.Message}); the app runs without it.");
             StopMirroring();
+            _logger.LogWarning("The inspector at {InspectorUrl} can't be reached ({Reason}); the app runs without it.",
+                inspectorUrl, exception.Message);
             return;
         }
 
@@ -275,3 +288,8 @@ internal sealed class InspectorHost : IWatchiousHost, IAsyncDisposable
 
 // The inspector's event message, in both directions: {"id": 1, "name": "click", "value": null}.
 internal sealed record InspectorEvent(ulong Id, string Name, string? Value);
+
+// To the inspector only: {"log": {"level": "Information", "category": "MyApp.HomePage", "message": "..."}}.
+internal sealed record InspectorLog(InspectorLogLine Log);
+
+internal sealed record InspectorLogLine(string Level, string Category, string Message);

@@ -1,4 +1,5 @@
 import Foundation
+import os
 
 // Live mode's host on watchOS: the SwiftUI host built without .NET, from the sources Kebechet.Watchious.Sdk ships
 // (dotnet build -t:WatchiousLive, which runs its tools/build-live-watch-app.sh). The app's C# runs on a computer
@@ -50,7 +51,7 @@ final class WatchiousLiveConnection: @unchecked Sendable {
             do {
                 _ = try self.request("POST", "/live/events?session=\(id)", body: body)
             } catch {
-                NSLog("[Watchious] An event didn't reach the computer: %@", error.localizedDescription)
+                hostLog.warning("An event didn't reach the computer: \(error.localizedDescription, privacy: .public)")
             }
         }
     }
@@ -72,8 +73,10 @@ final class WatchiousLiveConnection: @unchecked Sendable {
                 }
                 readMessages(answer)
             } catch {
-                NSLog("[Watchious] The computer at %@ can't be reached (dotnet run -f net10.0 -- --live): %@",
-                      baseURL.absoluteString, error.localizedDescription)
+                hostLog.warning("""
+                    The computer at \(self.baseURL.absoluteString, privacy: .public) can't be reached \
+                    (dotnet run -f net10.0 -- --live): \(error.localizedDescription, privacy: .public)
+                    """)
                 Thread.sleep(forTimeInterval: 2)
             }
         }
@@ -103,7 +106,7 @@ final class WatchiousLiveConnection: @unchecked Sendable {
             let length = Int(Self.littleEndian(bytes, at: offset + 9, as: Int32.self))
             let start = offset + Self.headerBytes
             guard length >= 0, start + length <= bytes.count else {
-                NSLog("[Watchious] A message from the computer is cut short; the computer sends it again.")
+                hostLog.error("A message from the computer is cut short; the computer sends it again.")
                 return
             }
             let message = Array(bytes[start..<start + length])

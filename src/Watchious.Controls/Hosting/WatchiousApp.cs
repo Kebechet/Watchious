@@ -39,13 +39,14 @@ public sealed class WatchiousApp : IAsyncDisposable
             throw new InvalidOperationException("The app is already started.");
         }
 
+        var loggerFactory = _services.GetRequiredService<ILoggerFactory>();
         if (InspectorUrl is not null)
         {
-            _inspector = new InspectorHost(host, InspectorUrl, DispatchEventAsync);
+            _inspector = new InspectorHost(host, InspectorUrl, DispatchEventAsync, loggerFactory.CreateLogger<InspectorHost>());
+            loggerFactory.AddProvider(new InspectorLoggerProvider(_inspector));
             host = _inspector;
         }
 
-        var loggerFactory = _services.GetRequiredService<ILoggerFactory>();
         // A tap on a page under the top one came before the top one reached the screen (WatchiousNavigationRoot).
         _renderer = new WatchiousRenderer(_services, loggerFactory, host) { CoveringElementType = "Page" };
         _navigation.Start(_renderer.Dispatcher);

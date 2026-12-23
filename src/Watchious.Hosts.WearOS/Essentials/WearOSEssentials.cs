@@ -1,6 +1,9 @@
 using Android.App;
+using Android.Content.PM;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Watchious.Essentials;
+using Watchious.Hosting;
 
 [assembly: UsesPermission(Android.Manifest.Permission.Vibrate)]
 [assembly: UsesPermission(Android.Manifest.Permission.AccessNetworkState)]
@@ -14,6 +17,11 @@ internal static class WearOSEssentials
     public static void AddTo(IServiceCollection services, Activity activity, WearOSPermissions permissions)
     {
         var context = Application.Context;
+        var isDebuggable = ((context.ApplicationInfo?.Flags ?? 0) & ApplicationInfoFlags.Debuggable) != 0;
+        services.AddLogging(logging => logging
+            .AddProvider(new LogcatLoggerProvider())
+            .UseBuildDefaults(isDebugBuild: isDebuggable));
+
         services.AddSingleton<IHaptics>(new WearOSHaptics(context));
         services.AddSingleton<IDeviceInfo>(new WearOSDeviceInfo(context));
         services.AddSingleton<IBattery>(new WearOSBattery(context));

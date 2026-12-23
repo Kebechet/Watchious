@@ -10,6 +10,14 @@ internal static unsafe partial class WatchOSNative
     public const int DeviceModel = 0;
     public const int DeviceSystemVersion = 1;
 
+    // platforms/watchOS/Host/Log.swift: the level is Microsoft.Extensions.Logging's LogLevel.
+    [LibraryImport("__Internal", EntryPoint = "watchious_log_write", StringMarshalling = StringMarshalling.Utf8)]
+    public static partial void LogWrite(int level, string category, string text);
+
+    // 1 for an app built in Debug.
+    [LibraryImport("__Internal", EntryPoint = "watchious_is_debug_build")]
+    public static partial int IsDebugBuild();
+
     [LibraryImport("__Internal", EntryPoint = "watchious_haptics_play")]
     public static partial void HapticsPlay(int feedback);
 

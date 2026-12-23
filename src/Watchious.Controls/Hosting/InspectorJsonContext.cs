@@ -6,5 +6,6 @@ namespace Watchious.Hosting;
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
 [JsonSerializable(typeof(InspectorEvent))]
 [JsonSerializable(typeof(InspectorEvent[]))]
+[JsonSerializable(typeof(InspectorLog))]
 [JsonSerializable(typeof(Dictionary<string, string>))]
 internal sealed partial class InspectorJsonContext : JsonSerializerContext;

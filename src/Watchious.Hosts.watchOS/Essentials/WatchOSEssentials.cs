@@ -1,5 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Watchious.Essentials;
+using Watchious.Hosting;
 
 namespace Watchious.Hosts.watchOS.Essentials;
 
@@ -8,6 +10,9 @@ internal static class WatchOSEssentials
     public static void AddTo(IServiceCollection services)
     {
         WatchOSCallbacks.Register();
+        services.AddLogging(logging => logging
+            .AddProvider(new UnifiedLogLoggerProvider())
+            .UseBuildDefaults(isDebugBuild: WatchOSNative.IsDebugBuild() != 0));
         services.AddSingleton<IHaptics, WatchOSHaptics>();
         services.AddSingleton<IDeviceInfo, WatchOSDeviceInfo>();
         services.AddSingleton<IBattery, WatchOSBattery>();

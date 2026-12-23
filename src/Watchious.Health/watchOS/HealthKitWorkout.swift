@@ -1,5 +1,6 @@
 import Foundation
 import HealthKit
+import os
 
 // HealthKit workouts for Watchious.Health (watchOS/HealthKitBackend.cs): an HKWorkoutSession with an
 // HKLiveWorkoutBuilder, whose heart rate statistics go to C# as they arrive.
@@ -164,7 +165,7 @@ private final class WatchiousWorkout: NSObject, HKWorkoutSessionDelegate, HKLive
     }
 
     func workoutSession(_ workoutSession: HKWorkoutSession, didFailWithError error: Error) {
-        NSLog("[Watchious] workout session failed: %@", error.localizedDescription)
+        hostLog.error("The workout session failed: \(error.localizedDescription, privacy: .public)")
         endedOnItsOwn(workoutSession)
     }
 

@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Runtime.InteropServices;
 using Kebechet.Types.Health.Enums;
 using Kebechet.Types.Health.Models;
+using Microsoft.Extensions.Logging;
 
 namespace Watchious.Health;
 
@@ -17,10 +18,12 @@ internal sealed partial class HealthKitBackend : IHealthBackend, IDisposable
     private const string WorkoutTypeIdentifier = "HKWorkoutTypeIdentifier";
 
     private readonly ConcurrentDictionary<long, TaskCompletionSource> _pending = new();
+    private readonly ILogger _logger;
     private long _lastToken;
 
-    public unsafe HealthKitBackend()
+    public unsafe HealthKitBackend(ILogger<HealthKitBackend> logger)
     {
+        _logger = logger;
         _current = this;
         SetCallbacks(&OnHeartRate, &OnCompleted, &OnWorkoutEnded);
     }
@@ -105,7 +108,7 @@ internal sealed partial class HealthKitBackend : IHealthBackend, IDisposable
         }
         catch (Exception exception)
         {
-            Console.Error.WriteLine($"Watchious.Health: {exception}");
+            _current?._logger.LogError(exception, "A HealthKit callback threw.");
         }
     }
 
@@ -118,7 +121,7 @@ internal sealed partial class HealthKitBackend : IHealthBackend, IDisposable
         }
         catch (Exception exception)
         {
-            Console.Error.WriteLine($"Watchious.Health: {exception}");
+            _current?._logger.LogError(exception, "A HealthKit callback threw.");
         }
     }
 
@@ -143,7 +146,7 @@ internal sealed partial class HealthKitBackend : IHealthBackend, IDisposable
         }
         catch (Exception exception)
         {
-            Console.Error.WriteLine($"Watchious.Health: {exception}");
+            _current?._logger.LogError(exception, "A HealthKit callback threw.");
         }
     }
 

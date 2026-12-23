@@ -1,3 +1,4 @@
+import os
 import SwiftUI
 
 struct ListNodeView: View {
@@ -259,7 +260,7 @@ private struct SymbolImage: View {
     }
 
     private func logMissing() {
-        NSLog("[Watchious] Unknown SF Symbol %@", name)
+        hostLog.warning("Unknown SF Symbol \(name, privacy: .public)")
     }
 
     private func dimension(_ name: String) -> CGFloat? {

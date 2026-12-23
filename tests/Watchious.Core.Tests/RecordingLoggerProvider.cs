@@ -11,6 +11,21 @@ public sealed class RecordingLoggerProvider : ILoggerProvider
 
     public IReadOnlyList<LogEntry> Entries => [.. _entries];
 
+    public async Task<LogEntry> WaitForAsync(Func<LogEntry, bool> isExpected)
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+        while (true)
+        {
+            var entry = _entries.FirstOrDefault(isExpected);
+            if (entry is not null)
+            {
+                return entry;
+            }
+
+            await Task.Delay(20, timeout.Token);
+        }
+    }
+
     public ILogger CreateLogger(string categoryName)
     {
         return new RecordingLogger(categoryName, _entries);

@@ -1,3 +1,4 @@
+import os
 import SwiftUI
 
 @main
@@ -10,7 +11,7 @@ struct WatchiousHostApp: App {
         watchious_start_runtime()
         let result = watchious_start(watchiousPatchesCallback, watchiousErrorCallback)
         if result != 0 {
-            NSLog("[Watchious] watchious_start returned %d", result)
+            hostLog.error("watchious_start returned \(result)")
         }
     }
 
@@ -79,7 +80,7 @@ enum DebugAutomation {
     }
 
     private static func report(_ message: String) {
-        NSLog("[Watchious] %@", message)
+        hostLog.notice("\(message, privacy: .public)")
         guard let line = "[Watchious] \(message)\n".data(using: .utf8),
               let handle = try? FileHandle(forWritingTo: resultsFile) else {
             return
