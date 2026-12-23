@@ -1,5 +1,4 @@
 import Foundation
-import Network
 import WatchKit
 
 // C functions behind Watchious.Hosts.watchOS's watch APIs (Essentials/WatchOSNative.cs). C# calls them through
@@ -84,53 +83,6 @@ public func watchiousBatteryState() -> Int32 {
             return 0
         }
     }
-}
-
-// NWPathMonitor reports asynchronously, so it starts on first use and the first call waits briefly for its first
-// report instead of answering "unknown".
-private final class NetworkStatus: @unchecked Sendable {
-    static let shared = NetworkStatus()
-
-    private let monitor = NWPathMonitor()
-    private let firstUpdate = DispatchSemaphore(value: 0)
-    private let lock = NSLock()
-    private var status: Int32 = 0
-    private var hasUpdate = false
-
-    private init() {
-        monitor.pathUpdateHandler = { [weak self] path in
-            self?.update(path.status == .satisfied ? 2 : 1)
-        }
-        monitor.start(queue: DispatchQueue(label: "Watchious.NetworkStatus"))
-    }
-
-    var current: Int32 {
-        lock.lock()
-        let isWaiting = !hasUpdate
-        lock.unlock()
-        if isWaiting {
-            _ = firstUpdate.wait(timeout: .now() + .milliseconds(300))
-        }
-        lock.lock()
-        defer { lock.unlock() }
-        return status
-    }
-
-    private func update(_ newStatus: Int32) {
-        lock.lock()
-        status = newStatus
-        let isFirst = !hasUpdate
-        hasUpdate = true
-        lock.unlock()
-        if isFirst {
-            firstUpdate.signal()
-        }
-    }
-}
-
-@_cdecl("watchious_network_status")
-public func watchiousNetworkStatus() -> Int32 {
-    NetworkStatus.shared.current
 }
 
 // The Watchious inspector to mirror the app to: --watchious-inspector=http://host:5292/inspector/app. The caller frees
