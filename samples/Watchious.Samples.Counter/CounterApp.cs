@@ -3,6 +3,7 @@ using Watchious.Essentials;
 using Watchious.Health;
 using Watchious.Hosting;
 using Watchious.Messaging;
+using Watchious.Push;
 using Watchious.Samples.HostEvents;
 
 namespace Watchious.Samples.Counter;
@@ -16,6 +17,8 @@ public static class CounterApp
         builder.Services.AddPhoneMessaging();
         builder.Services.AddWatchiousHealth(options => options.WorkoutRoute = Routes.Workout());
         builder.Services.AddHostEvents();
+        builder.Services.AddPushNotifications();
+        builder.Services.AddPushHandler<PushLog>();
         builder.ConfigureNotifications(notifications => notifications.AddCategory(
             Reminders.CategoryId,
             new NotificationAction(Reminders.Done, "Done"),

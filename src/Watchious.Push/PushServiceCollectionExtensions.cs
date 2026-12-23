@@ -1,0 +1,62 @@
+using System.Diagnostics.CodeAnalysis;
+using Microsoft.Extensions.DependencyInjection;
+using Watchious.Essentials;
+
+namespace Watchious.Push;
+
+public static class PushServiceCollectionExtensions
+{
+    // builder.Services.AddPushNotifications(), then inject IPushNotifications.
+    public static IServiceCollection AddPushNotifications(this IServiceCollection services)
+    {
+        services.AddSingleton<PushReceiver>();
+        services.AddHostedService(provider => provider.GetRequiredService<PushReceiver>());
+        services.AddSingleton<IPushNotifications>(CreatePushNotifications);
+        return services;
+    }
+
+    public static IServiceCollection AddPushHandler<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] THandler>(this IServiceCollection services)
+        where THandler : class, IPushHandler
+    {
+        return services.AddTransient<IPushHandler, THandler>();
+    }
+
+    private static IPushNotifications CreatePushNotifications(IServiceProvider services)
+    {
+        var receiver = services.GetRequiredService<PushReceiver>();
+#if ANDROID
+        return new WearOS.FirebasePushNotifications(receiver);
+#else
+        // The watchOS build runs .NET for iOS's runtime, which reports iOS; the preview and tests run on a desktop.
+        return OperatingSystem.IsIOS() ? new ApplePushNotifications(receiver) : new UnavailablePushNotifications();
+#endif
+    }
+}
+
+// Where no push can come, such as the desktop preview.
+internal sealed class UnavailablePushNotifications : IPushNotifications
+{
+    public event EventHandler<PushTokenChangedEventArgs>? TokenChanged
+    {
+        add { }
+        remove { }
+    }
+
+    public event EventHandler<PushReceivedEventArgs>? NotificationReceived
+    {
+        add { }
+        remove { }
+    }
+
+    public bool IsSupported => false;
+
+    public Task<string> RegisterAsync(CancellationToken cancellationToken)
+    {
+        return Task.FromException<string>(new FeatureNotSupportedException("The preview has no push notifications; run the app on a watch or an emulator."));
+    }
+
+    public Task UnregisterAsync()
+    {
+        return Task.CompletedTask;
+    }
+}

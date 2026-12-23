@@ -12,6 +12,9 @@ protocol WatchiousHostExtension: AnyObject {
     // .NET runs by now, so C# has already given the package's Swift its callbacks if a hosted service does it.
     func didFinishLaunching()
 
+    // A notification comes while the app is on the screen. The host shows it.
+    func willPresent(_ notification: UNNotification)
+
     func didReceive(_ response: UNNotificationResponse) async -> Bool
 
     func open(_ url: URL) -> Bool
@@ -32,6 +35,8 @@ extension WatchiousHostExtension {
     var userActivityTypes: [String] { [] }
 
     func didFinishLaunching() {}
+
+    func willPresent(_ notification: UNNotification) {}
 
     func didReceive(_ response: UNNotificationResponse) async -> Bool { false }
 

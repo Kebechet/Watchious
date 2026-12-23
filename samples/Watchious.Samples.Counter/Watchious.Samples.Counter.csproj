@@ -10,6 +10,7 @@
     <ProjectReference Include="..\..\src\Watchious.Essentials\Watchious.Essentials.csproj" />
     <ProjectReference Include="..\..\src\Watchious.Messaging\Watchious.Messaging.csproj" />
     <ProjectReference Include="..\..\src\Watchious.Health\Watchious.Health.csproj" />
+    <ProjectReference Include="..\..\src\Watchious.Push\Watchious.Push.csproj" />
     <ProjectReference Include="..\Watchious.Samples.HostEvents\Watchious.Samples.HostEvents.csproj" />
     <!-- The Kebechet.Watchious.Controls package ships the routes source generator; here it is referenced directly. -->
     <ProjectReference Include="..\..\src\Watchious.SourceGenerators\Watchious.SourceGenerators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />

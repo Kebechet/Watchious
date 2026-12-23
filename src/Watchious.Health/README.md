@@ -50,5 +50,5 @@ lists them, with their licenses.
 
 ## More
 
-"Phone messaging and health" in the
-[Watchious README](https://github.com/Kebechet/Watchious#phone-messaging-and-health).
+"Phone messaging, health and push notifications" in the
+[Watchious README](https://github.com/Kebechet/Watchious#phone-messaging-health-and-push-notifications).

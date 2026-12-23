@@ -33,6 +33,11 @@ final class WatchiousNotifications: NSObject, UNUserNotificationCenterDelegate, 
         withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
     ) {
         completionHandler([.banner, .list, .sound])
+        Task { @MainActor in
+            for hostExtension in watchiousHostExtensions {
+                hostExtension.willPresent(notification)
+            }
+        }
     }
 
     func userNotificationCenter(
@@ -63,16 +68,30 @@ final class WatchiousNotifications: NSObject, UNUserNotificationCenterDelegate, 
         if isTap || opensApp(action, inCategory: request.content.categoryIdentifier), let route = userInfo[Self.routeKey] as? String {
             watchious_open_route(route)
         }
-        // A server's push has an identifier of its own, which is no number.
-        guard let id = Int32(request.identifier), action != UNNotificationDismissActionIdentifier else {
+        // A server's push has an identifier of its own, which is no number, so C# gets 0.
+        let isPush = request.trigger is UNPushNotificationTrigger
+        guard let id = isPush ? 0 : Int32(request.identifier), action != UNNotificationDismissActionIdentifier else {
             return
         }
         await sendToApp(NotificationResponse(
             id: id,
             actionId: isTap ? nil : action,
             text: text,
-            data: userInfo[Self.dataKey] as? [String: String]
+            data: isPush ? Self.texts(of: userInfo) : userInfo[Self.dataKey] as? [String: String]
         ))
+    }
+
+    // The server's own values in a push. One that isn't text is JSON.
+    static func texts(of userInfo: [AnyHashable: Any]) -> [String: String] {
+        var texts: [String: String] = [:]
+        for case (let key as String, let value) in userInfo where key != "aps" {
+            if let text = value as? String {
+                texts[key] = text
+            } else if let json = try? JSONSerialization.data(withJSONObject: value, options: .fragmentsAllowed) {
+                texts[key] = String(decoding: json, as: UTF8.self)
+            }
+        }
+        return texts
     }
 
     // Returns when the app's handlers are done.

@@ -10,6 +10,10 @@
     <string>The Watch APIs page shows where you are.</string>
     <key>NSMotionUsageDescription</key>
     <string>The Watch APIs pages show the air pressure and count your steps.</string>
+    <key>UIBackgroundModes</key>
+    <array>
+        <string>remote-notification</string>
+    </array>
     <!-- The More APIs page keeps the app on screen (IDeviceDisplay.KeepScreenOn) in a self-care session. -->
     <key>WKBackgroundModes</key>
     <array>

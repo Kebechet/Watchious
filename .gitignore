@@ -481,5 +481,8 @@ $RECYCLE.BIN/
 # Vim temporary swap files
 *.swp
 
+# The Counter sample's Firebase project, for push notifications
+samples/Watchious.Samples.Counter.App/Platforms/WearOS/google-services.json
+
 # Claude Code
 .claude/settings.local.json
