@@ -102,7 +102,7 @@ public static class WatchiousProgram
 Any page or service can inject `ILogger<T>`. On Wear OS the lines go to logcat (`adb logcat -s Watchious`), on watchOS to
 the unified log with the app's bundle identifier as the subsystem (Console.app, or
 `log stream --predicate 'subsystem == "<bundle identifier>"'`), in the preview and live mode to the console, and the
-[inspector](#debugging) shows them next to its patches. A Debug build logs from `Debug`, a Release build from
+[inspector](#preview-inspector-and-live-mode) shows them next to its patches. A Debug build logs from `Debug`, a Release build from
 `Information`; `builder.Logging` changes the levels and adds providers, as `MauiAppBuilder.Logging` does.
 
 A page uses SwiftUI's control names with Blazor-style events, binding and `@page` routes (API shape not final):
