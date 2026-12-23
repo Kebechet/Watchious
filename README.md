@@ -268,8 +268,8 @@ builder.ConfigureTheme(theme => theme.PageBackgroundColor = Color.FromArgb("#512
 - Underneath, the navigation reads a page through `IPage` and the theme through `ITheme`, so an app can write its own
   page base class, or register its own `ITheme` in the builder's `Services`.
 - Only a page the navigation opens counts: a `PageBase` component used inside another page is part of that page.
-- ⚠️ **On the always-on screen both watches show every page black**, as Wear OS requires there (an app stays on that
-  screen only once it uses `IAmbientMode`).
+- ⚠️ **On the always-on screen both watches show every page black**, as Wear OS requires there. Apple Watch and Wear OS 6 keep
+  every app on that screen; on Wear OS 5 and older an app stays there only once it uses `IAmbientMode`.
 
 The Counter sample's Background page shows a color, both gradients and the theme's default.
 
@@ -413,7 +413,7 @@ font size. There is no CSS.
 | `IPreferences` | `UserDefaults` (suite `watchious`) | `SharedPreferences` (file `watchious`) |
 | `ISecureStorage` | the Keychain | AES-GCM with a key in the Android Keystore |
 | `IAppLifecycle` | SwiftUI's scene phase | the activity's lifecycle |
-| `IAmbientMode` | `isLuminanceReduced` | `AmbientLifecycleObserver`, turned on when the app uses the service |
+| `IAmbientMode` | `isLuminanceReduced` | `AmbientLifecycleObserver`; on Wear OS 5 and older it is turned on only when the app uses the service |
 | `ILocalNotifications` | `UNUserNotificationCenter`, shown while the app is open too | a notification channel; `AlarmManager` for a later time (⚠️ see "Notifications at a time" below) |
 | `IBackgroundTasks` | background app refresh | `JobScheduler` |
 | `IBackgroundTransfers` | background `URLSession` | `JobScheduler` and `HttpClient` |

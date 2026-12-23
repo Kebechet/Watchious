@@ -46,7 +46,7 @@ public final class WatchiousComposeHost {
     }
 
     // Whether the watch shows the dimmed always-on screen, where every page's background is black. .NET's
-    // IAmbientMode reports it; without that service the app leaves the screen when the wrist goes down.
+    // WearOSAmbientMode reports it.
     public void setAmbient(boolean isAmbient) {
         host.setAmbient(isAmbient);
     }

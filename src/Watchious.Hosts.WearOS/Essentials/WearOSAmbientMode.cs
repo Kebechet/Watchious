@@ -1,4 +1,5 @@
 using Android.App;
+using Android.Content;
 using Android.OS;
 using AndroidX.Lifecycle;
 using AndroidX.Wear.Ambient;
@@ -6,9 +7,9 @@ using Watchious.Essentials;
 
 namespace Watchious.Hosts.WearOS.Essentials;
 
-// Wear OS's AmbientLifecycleObserver, which keeps the activity on the dimmed screen and reports ambient changes. Ambient
-// support changes what the watch does when the wrist is lowered, so it is turned on only once the app uses this service
-// (reads IsAmbient or subscribes). The observer needs a lifecycle, which the activity, a plain Activity, doesn't have:
+// Wear OS's AmbientLifecycleObserver, which reports ambient changes, and on Wear OS 5 and older also keeps the activity on the
+// dimmed screen. There it changes what the watch does when the wrist is lowered, so it is turned on only once the app uses
+// this service (reads IsAmbient or subscribes). The observer needs a lifecycle, which the activity, a plain Activity, doesn't have:
 // it gets one of its own that follows the activity's lifecycle callbacks. Without an activity nothing is ambient, and the
 // next one is observed from its start.
 internal sealed class WearOSAmbientMode(WearOSScreen screen, WearOSAppLifecycle appLifecycle, WatchEvents events) : IAmbientMode, IDisposable
@@ -47,6 +48,16 @@ internal sealed class WearOSAmbientMode(WearOSScreen screen, WearOSAppLifecycle 
             {
                 _ambientModeChanged -= value;
             }
+        }
+    }
+
+    // Wear OS 6 and newer keep every app that targets it on the dimmed screen (https://developer.android.com/training/wearables/always-on),
+    // so the host has to know when to draw the pages black, whether the app uses this service or not.
+    public void StartIfAlwaysOn(Context context)
+    {
+        if (OperatingSystem.IsAndroidVersionAtLeast(36) && context.ApplicationInfo!.TargetSdkVersion >= BuildVersionCodes.Baklava)
+        {
+            EnsureStarted();
         }
     }
 
