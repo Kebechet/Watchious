@@ -12,7 +12,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 
-// Whether the watch shows the dimmed always-on screen, which C#'s IAmbientMode reports (WatchiousComposeHost.setAmbient).
+// Whether the watch shows the dimmed always-on screen, which C#'s WearOSAmbientMode reports (WatchiousComposeHost.setAmbient).
 internal val LocalIsAmbient = compositionLocalOf { false }
 
 // A page's background as C# resolved it (PageBackground.cs): a color as #RRGGBBAA, or "linear x1 y1 x2 y2" or

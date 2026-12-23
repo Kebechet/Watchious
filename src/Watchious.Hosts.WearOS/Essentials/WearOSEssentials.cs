@@ -36,7 +36,8 @@ internal static class WearOSEssentials
             appLifecycle.Events = provider.GetRequiredService<WatchEvents>();
             return appLifecycle;
         });
-        services.AddSingleton<IAmbientMode>(provider => new WearOSAmbientMode(screen, appLifecycle, provider.GetRequiredService<WatchEvents>()));
+        services.AddSingleton(provider => new WearOSAmbientMode(screen, appLifecycle, provider.GetRequiredService<WatchEvents>()));
+        services.AddSingleton<IAmbientMode>(provider => provider.GetRequiredService<WearOSAmbientMode>());
         services.AddSingleton<ILocalNotifications>(provider => new WearOSLocalNotifications(
             context, permissions, provider.GetRequiredService<NotificationResponses>(), provider.GetRequiredService<NotificationOptions>()));
         services.AddSingleton<IBackgroundTasks>(provider => new WearOSBackgroundTasks(context, provider.GetRequiredService<BackgroundTaskRegistry>()));
