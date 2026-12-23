@@ -1,0 +1,10 @@
+@inject TaskCompletionSource Loading
+
+<Label>Loading</Label>
+
+@code {
+    protected override Task OnInitializedAsync()
+    {
+        return Loading.Task;
+    }
+}

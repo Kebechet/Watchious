@@ -1,45 +1,30 @@
 using Android.App;
 using Android.Content.PM;
 using Android.OS;
-using Microsoft.Extensions.Logging;
-using Watchious.Hosting;
-using Watchious.Hosts.WearOS.Essentials;
 
 namespace Watchious.Hosts.WearOS;
 
+// Shows the process's app (WatchiousProcess) while the activity lasts.
 public abstract class WatchiousActivity : Activity
 {
-    private WatchiousApp? _app;
     private ComposeWatchiousHost? _host;
-    private WearOSPermissions? _permissions;
-
-    protected abstract WatchiousApp CreateWatchiousApp();
 
     protected override void OnCreate(Bundle? savedInstanceState)
     {
         base.OnCreate(savedInstanceState);
-
         _host = new ComposeWatchiousHost(this);
         SetContentView(_host.View);
-        var permissions = new WearOSPermissions(this);
-        _permissions = permissions;
-        try
+    }
+
+    protected override void OnStart()
+    {
+        if (_host is not null)
         {
-            using (WatchiousPlatform.ConfigureServices(services => WearOSEssentials.AddTo(services, this, permissions)))
-            {
-                _app = CreateWatchiousApp();
-            }
-        }
-        catch (Exception exception)
-        {
-            // There is no app, and so none of its log providers and error handlers.
-            new LogcatLoggerProvider().CreateLogger(typeof(WatchiousApp).FullName!).LogCritical(exception, "The app couldn't be created.");
-            _host.ReportError(exception);
-            return;
+            // Before base.OnStart, which tells IAppLifecycle that the activity has started.
+            WatchiousProcess.Show(this, _host, ReadInspectorUrl());
         }
 
-        _app.InspectorUrl = ReadInspectorUrl();
-        _ = StartAsync(_app, _host);
+        base.OnStart();
     }
 
     // adb shell am start -n <app>/<activity> --es watchious_inspector http://localhost:5292/inspector/app, after
@@ -68,38 +53,19 @@ public abstract class WatchiousActivity : Activity
     // The answers to the permissions Watchious.Essentials asked for (location, notifications).
     public override void OnRequestPermissionsResult(int requestCode, string[] permissions, Permission[] grantResults)
     {
-        _permissions?.OnRequestPermissionsResult(requestCode, grantResults);
+        WatchiousProcess.OnRequestPermissionsResult(requestCode, grantResults);
         base.OnRequestPermissionsResult(requestCode, permissions, grantResults);
     }
 
     protected override void OnDestroy()
     {
-        _permissions?.CancelPending();
-        _permissions = null;
         if (_host is not null)
         {
+            WatchiousProcess.Hide(_host);
             _host.Dispose();
             _host = null;
         }
 
-        if (_app is not null)
-        {
-            _ = _app.DisposeAsync().AsTask();
-            _app = null;
-        }
-
         base.OnDestroy();
-    }
-
-    private static async Task StartAsync(WatchiousApp app, ComposeWatchiousHost host)
-    {
-        try
-        {
-            await host.StartAsync(app);
-        }
-        catch (Exception exception)
-        {
-            app.ReportError(exception);
-        }
     }
 }

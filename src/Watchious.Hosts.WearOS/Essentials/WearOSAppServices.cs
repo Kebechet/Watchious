@@ -51,27 +51,55 @@ internal sealed class WearOSFileSystem(Context context) : IFileSystem
     public string AppDataDirectory => context.FilesDir!.AbsolutePath;
 }
 
-internal sealed class WearOSDeviceDisplay(Activity activity) : IDeviceDisplay
+internal sealed class WearOSDeviceDisplay : IDeviceDisplay, IDisposable
 {
+    private readonly WearOSScreen _screen;
     private bool _keepScreenOn;
+
+    public WearOSDeviceDisplay(WearOSScreen screen)
+    {
+        _screen = screen;
+        screen.ActivityChanged += OnActivityChanged;
+    }
 
     public bool KeepScreenOn
     {
         get => _keepScreenOn;
         set
         {
-            _keepScreenOn = value;
-            activity.RunOnUiThread(() =>
+            var activity = _screen.Activity;
+            if (activity is null && value)
             {
-                if (value)
-                {
-                    activity.Window?.AddFlags(WindowManagerFlags.KeepScreenOn);
-                }
-                else
-                {
-                    activity.Window?.ClearFlags(WindowManagerFlags.KeepScreenOn);
-                }
-            });
+                throw new InvalidOperationException("The app's screen isn't open, so it can't be kept on.");
+            }
+
+            _keepScreenOn = value;
+            activity?.RunOnUiThread(() => Apply(activity, value));
+        }
+    }
+
+    public void Dispose()
+    {
+        _screen.ActivityChanged -= OnActivityChanged;
+    }
+
+    private void OnActivityChanged(Activity? activity)
+    {
+        if (activity is not null && _keepScreenOn)
+        {
+            Apply(activity, true);
+        }
+    }
+
+    private static void Apply(Activity activity, bool keepScreenOn)
+    {
+        if (keepScreenOn)
+        {
+            activity.Window?.AddFlags(WindowManagerFlags.KeepScreenOn);
+        }
+        else
+        {
+            activity.Window?.ClearFlags(WindowManagerFlags.KeepScreenOn);
         }
     }
 }

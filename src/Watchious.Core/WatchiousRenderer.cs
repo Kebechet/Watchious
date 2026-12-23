@@ -66,6 +66,12 @@ public sealed class WatchiousRenderer : Renderer
     protected override Task UpdateDisplayAsync(in RenderBatch renderBatch)
     {
         _patches.Begin();
+        if (_batchCount == 0)
+        {
+            // The host may still have the tree of an earlier renderer.
+            _patches.Reset();
+        }
+
         _tree.Apply(renderBatch, _patches);
         var shown = _patches.HasOperations ? ShowAsync() : Task.CompletedTask;
         var disposed = renderBatch.DisposedEventHandlerIDs;

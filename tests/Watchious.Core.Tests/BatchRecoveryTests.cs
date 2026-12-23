@@ -171,6 +171,7 @@ public class BatchRecoveryTests
         await using var app = CounterApp.CreateWatchiousApp();
         await app.StartAsync(host);
         var button = host.Button("+1");
+        host.Batches.Clear();
         host.BatchesToBreak = int.MaxValue;
 
         // Act

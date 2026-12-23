@@ -10,7 +10,11 @@ public sealed class WatchiousApp : IAsyncDisposable
     private readonly ServiceProvider _services;
     private readonly NavigationService _navigation;
     private readonly ErrorReporter _errors;
+    private readonly Lock _servicesLock = new();
+    private readonly SemaphoreSlim _hostLock = new(1, 1);
 
+    private Task? _servicesStart;
+    private IWatchiousHost? _host;
     private WatchiousRenderer? _renderer;
     private InspectorHost? _inspector;
     private IHostedService[] _hostedServices = [];
@@ -34,42 +38,79 @@ public sealed class WatchiousApp : IAsyncDisposable
         return new WatchiousAppBuilder();
     }
 
+    // Starts the services added with AddHostedService, as in an ASP.NET Core app, once: before the app's first page, such
+    // as Watchious.Messaging's connection to the phone, which has to listen before any page asks for it. StartAsync does
+    // it too. A platform that runs the app without a screen (Wear OS) calls it when the app's process starts.
+    public Task StartServicesAsync()
+    {
+        lock (_servicesLock)
+        {
+            return _servicesStart ??= StartHostedServicesAsync();
+        }
+    }
+
+    // Shows the app on a host. On one at a time: a new one takes the app over from the last, with its services and its
+    // stack of pages as they were, as when Wear OS opens another activity. The pages themselves are created anew.
     public async Task StartAsync(IWatchiousHost host)
     {
-        if (_renderer is not null)
+        Task rendering;
+        await _hostLock.WaitAsync();
+        try
         {
-            throw new InvalidOperationException("The app is already started.");
+            if (ReferenceEquals(_host, host))
+            {
+                throw new InvalidOperationException("The app is already started on this host.");
+            }
+
+            await LeaveHostAsync();
+            _host = host;
+            var loggerFactory = _services.GetRequiredService<ILoggerFactory>();
+            if (InspectorUrl is not null)
+            {
+                _inspector = new InspectorHost(host, InspectorUrl, DispatchEventAsync, loggerFactory.CreateLogger<InspectorHost>());
+                loggerFactory.AddProvider(new InspectorLoggerProvider(_inspector));
+                host = _inspector;
+            }
+
+            _errors.Host = host;
+            await StartServicesAsync();
+            // A tap on a page under the top one came before the top one reached the screen (WatchiousNavigationRoot).
+            _renderer = new WatchiousRenderer(_services, loggerFactory, new ReportingHost(host, this)) { CoveringElementType = "Page" };
+            _navigation.Start(_renderer.Dispatcher);
+            rendering = _renderer.AddRootComponentAsync(typeof(WatchiousNavigationRoot));
+        }
+        finally
+        {
+            _hostLock.Release();
         }
 
-        var loggerFactory = _services.GetRequiredService<ILoggerFactory>();
-        if (InspectorUrl is not null)
+        // Outside the lock: a page whose OnInitializedAsync goes on and on must not hold up DetachAsync.
+        await rendering;
+    }
+
+    // Takes the app off a host that goes away, such as a destroyed activity: its pages are disposed, while the app and its
+    // services live on. Does nothing when the app is on another host by now.
+    public async Task DetachAsync(IWatchiousHost host)
+    {
+        await _hostLock.WaitAsync();
+        try
         {
-            _inspector = new InspectorHost(host, InspectorUrl, DispatchEventAsync, loggerFactory.CreateLogger<InspectorHost>());
-            loggerFactory.AddProvider(new InspectorLoggerProvider(_inspector));
-            host = _inspector;
+            if (ReferenceEquals(_host, host))
+            {
+                await LeaveHostAsync();
+            }
         }
-
-        _errors.Host = host;
-        // A tap on a page under the top one came before the top one reached the screen (WatchiousNavigationRoot).
-        _renderer = new WatchiousRenderer(_services, loggerFactory, new ReportingHost(host, this)) { CoveringElementType = "Page" };
-        _navigation.Start(_renderer.Dispatcher);
-
-        // Services added with AddHostedService, as in an ASP.NET Core app, start with the app, before its first page,
-        // such as Watchious.Messaging's connection to the phone, which has to listen before any page asks for it.
-        _hostedServices = [.. _services.GetServices<IHostedService>()];
-        foreach (var hostedService in _hostedServices)
+        finally
         {
-            await hostedService.StartAsync(CancellationToken.None);
+            _hostLock.Release();
         }
-
-        await _renderer.AddRootComponentAsync(typeof(WatchiousNavigationRoot));
     }
 
     public Task DispatchEventAsync(ulong eventHandlerId, string eventName, string? value)
     {
         if (_renderer is null)
         {
-            throw new InvalidOperationException("Start the app before dispatching events.");
+            throw new InvalidOperationException("The app isn't on a host: start it before dispatching events.");
         }
 
         _inspector?.ReportEvent(eventHandlerId, eventName, value);
@@ -85,20 +126,10 @@ public sealed class WatchiousApp : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
+        await _hostLock.WaitAsync();
         try
         {
-            if (_renderer is not null)
-            {
-                await _renderer.DisposeAsync();
-                _renderer = null;
-            }
-
-            if (_inspector is not null)
-            {
-                await _inspector.DisposeAsync();
-                _inspector = null;
-            }
-
+            await LeaveHostAsync();
             for (var index = _hostedServices.Length - 1; index >= 0; index--)
             {
                 await _hostedServices[index].StopAsync(CancellationToken.None);
@@ -108,8 +139,38 @@ public sealed class WatchiousApp : IAsyncDisposable
         }
         finally
         {
+            _hostLock.Release();
             await _services.DisposeAsync();
         }
+    }
+
+    private async Task StartHostedServicesAsync()
+    {
+        _hostedServices = [.. _services.GetServices<IHostedService>()];
+        foreach (var hostedService in _hostedServices)
+        {
+            await hostedService.StartAsync(CancellationToken.None);
+        }
+    }
+
+    private async Task LeaveHostAsync()
+    {
+        var renderer = _renderer;
+        var inspector = _inspector;
+        _renderer = null;
+        _inspector = null;
+        if (renderer is not null)
+        {
+            await renderer.DisposeAsync();
+        }
+
+        if (inspector is not null)
+        {
+            await inspector.DisposeAsync();
+        }
+
+        _errors.Host = null;
+        _host = null;
     }
 
     private sealed class ReportingHost(IWatchiousHost host, WatchiousApp app) : IWatchiousHost

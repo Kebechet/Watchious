@@ -21,7 +21,7 @@ namespace Watchious.Protocol;
 //
 // A host that can't apply a batch says so, and refuses the batches after it until one starts with a Reset, which only
 // the first operation of a batch can be: its tree misses changes that later batches build on. The renderer then sends
-// the whole tree again, with the node ids and event handler ids it had.
+// the whole tree again, with the node ids and event handler ids it had. A renderer's first batch starts with a Reset too.
 //
 // Node ids are never reused for another node. Node 0 is the root, which the host owns from the start. Only elements and text
 // reach the host: Blazor components are transparent, so a component's nodes sit directly in the element that

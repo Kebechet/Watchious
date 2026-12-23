@@ -91,6 +91,12 @@ public sealed class ComposeWatchiousHost : Java.Lang.Object, IWatchiousHost, IWa
         }
     }
 
+    // Another activity shows the app now, and this one's controls belong to no page any more.
+    internal void Detach()
+    {
+        _app = null;
+    }
+
     protected override void Dispose(bool disposing)
     {
         if (disposing)

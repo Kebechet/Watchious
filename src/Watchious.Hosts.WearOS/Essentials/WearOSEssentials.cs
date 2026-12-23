@@ -13,7 +13,7 @@ internal static class WearOSEssentials
 {
     // Services that listen to the platform are created by the container, which disposes them, and so stops their
     // listening, with the app.
-    public static void AddTo(IServiceCollection services, Activity activity, WearOSPermissions permissions)
+    public static void AddTo(IServiceCollection services, WearOSScreen screen, WearOSPermissions permissions)
     {
         var context = Application.Context;
         services.AddSingleton(new PlatformBuild(ComposeWatchiousHost.IsDebuggable));
@@ -28,13 +28,13 @@ internal static class WearOSEssentials
         services.AddSingleton<IPreferences>(new WearOSPreferences(context));
         services.AddSingleton<ISecureStorage>(new WearOSSecureStorage(context));
 
-        var appLifecycle = new WearOSAppLifecycle(activity);
+        var appLifecycle = new WearOSAppLifecycle(screen);
         services.AddSingleton<IAppLifecycle>(provider =>
         {
             appLifecycle.Events = provider.GetRequiredService<WatchEvents>();
             return appLifecycle;
         });
-        services.AddSingleton<IAmbientMode>(provider => new WearOSAmbientMode(activity, appLifecycle, provider.GetRequiredService<WatchEvents>()));
+        services.AddSingleton<IAmbientMode>(provider => new WearOSAmbientMode(screen, appLifecycle, provider.GetRequiredService<WatchEvents>()));
         services.AddSingleton<ILocalNotifications>(new WearOSLocalNotifications(context, permissions));
         services.AddSingleton<IGeolocation>(provider => new WearOSGeolocation(context, permissions, provider.GetRequiredService<WatchEvents>()));
 
@@ -46,7 +46,7 @@ internal static class WearOSEssentials
         services.AddSingleton<IOrientationSensor>(provider => new WearOSOrientationSensor(context, provider.GetRequiredService<WatchEvents>()));
         services.AddSingleton<IPedometer>(provider => new WearOSPedometer(context, provider.GetRequiredService<WatchEvents>(), permissions));
 
-        services.AddSingleton<IDeviceDisplay>(new WearOSDeviceDisplay(activity));
+        services.AddSingleton<IDeviceDisplay>(new WearOSDeviceDisplay(screen));
         services.AddSingleton<IAppInfo>(new WearOSAppInfo(context));
         services.AddSingleton<IFileSystem>(new WearOSFileSystem(context));
         services.AddSingleton<ITextToSpeech>(_ => new WearOSTextToSpeech(context));

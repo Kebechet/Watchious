@@ -4,8 +4,9 @@ using Android.Content.PM;
 
 namespace Watchious.Hosts.WearOS.Essentials;
 
-// Runtime permissions through the app's activity, which hands the answers back in OnRequestPermissionsResult.
-internal sealed class WearOSPermissions(Activity activity)
+// Runtime permissions through the app's activity, which hands the answers back in OnRequestPermissionsResult. Without one
+// only a permission the app already has can be used.
+internal sealed class WearOSPermissions : IDisposable
 {
     // Request codes must fit in 16 bits; this range stays clear of codes an app might use itself.
     private const int FirstRequestCode = 0x7300;
@@ -14,11 +15,23 @@ internal sealed class WearOSPermissions(Activity activity)
     // Android answers a request made while another one's dialog is open at once, with no grants, as if the user had
     // cancelled it: requests wait for each other.
     private readonly SemaphoreSlim _oneAtATime = new(1, 1);
+    private readonly WearOSScreen _screen;
     private int _lastRequestCode = FirstRequestCode;
+
+    public WearOSPermissions(WearOSScreen screen)
+    {
+        _screen = screen;
+        screen.ActivityChanged += OnActivityChanged;
+    }
+
+    public void Dispose()
+    {
+        _screen.ActivityChanged -= OnActivityChanged;
+    }
 
     public bool IsAnyGranted(params string[] permissions)
     {
-        return permissions.Any(permission => activity.CheckSelfPermission(permission) == Permission.Granted);
+        return permissions.Any(permission => Application.Context.CheckSelfPermission(permission) == Permission.Granted);
     }
 
     // True when at least one of them ends up granted: location works with an approximate (coarse) grant too. A
@@ -39,6 +52,8 @@ internal sealed class WearOSPermissions(Activity activity)
                 return true;
             }
 
+            var activity = _screen.Activity
+                ?? throw new InvalidOperationException("Android asks for a permission on the app's screen, which isn't open.");
             var requestCode = FirstRequestCode + ((Interlocked.Increment(ref _lastRequestCode) - FirstRequestCode) % 0xFF);
             var result = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
             _pending[requestCode] = result;
@@ -59,8 +74,8 @@ internal sealed class WearOSPermissions(Activity activity)
         }
     }
 
-    // The activity is going away with a dialog open: its answer would never come.
-    public void CancelPending()
+    // An activity that went away with a dialog open never gets its answer.
+    private void OnActivityChanged(Activity? activity)
     {
         foreach (var requestCode in _pending.Keys)
         {

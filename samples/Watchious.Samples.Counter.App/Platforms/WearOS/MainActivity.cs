@@ -1,11 +1,10 @@
 using Android.App;
 using Android.Content.PM;
-using Watchious.Hosting;
 using Watchious.Hosts.WearOS;
 
 namespace Watchious.Samples.Counter.App;
 
-// Compose redraws itself on these changes; without them Android would restart the activity, and with it the app.
+// Compose redraws itself on these changes; without them Android would restart the activity, and with it every page.
 [Activity(
     Name = "com.kebechet.watchious.samples.counter.MainActivity",
     Label = "Watchious Counter",
@@ -17,8 +16,4 @@ namespace Watchious.Samples.Counter.App;
         | ConfigChanges.SmallestScreenSize | ConfigChanges.UiMode)]
 public class MainActivity : WatchiousActivity
 {
-    protected override WatchiousApp CreateWatchiousApp()
-    {
-        return CounterApp.CreateWatchiousApp();
-    }
 }
