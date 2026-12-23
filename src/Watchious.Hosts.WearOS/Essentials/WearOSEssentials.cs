@@ -6,6 +6,8 @@ using Watchious.Hosting;
 
 [assembly: UsesPermission(Android.Manifest.Permission.Vibrate)]
 [assembly: UsesPermission(Android.Manifest.Permission.AccessNetworkState)]
+// .NET for Android adds this one to debuggable builds only, so without it every request of a Release app fails.
+[assembly: UsesPermission(Android.Manifest.Permission.Internet)]
 
 namespace Watchious.Hosts.WearOS.Essentials;
 
