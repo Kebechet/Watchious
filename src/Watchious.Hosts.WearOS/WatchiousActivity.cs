@@ -2,6 +2,7 @@ using Android.App;
 using Android.Content;
 using Android.Content.PM;
 using Android.OS;
+using Watchious.Hosts.WearOS.Essentials;
 
 namespace Watchious.Hosts.WearOS;
 
@@ -22,7 +23,7 @@ public abstract class WatchiousActivity : Activity
         // An activity that Android creates again gets the intent of the first one, whose page the app has already opened.
         if (savedInstanceState is null)
         {
-            OpenRoute(Intent);
+            HandleIntent(Intent);
         }
 
         WatchiousProcess.CallExtensions(extension => extension.OnCreate(this, savedInstanceState));
@@ -39,8 +40,9 @@ public abstract class WatchiousActivity : Activity
         base.OnStart();
     }
 
-    // The activity is exported, so any app can send it an intent: WatchiousApp opens only the app's own pages.
-    private static void OpenRoute(Intent? intent)
+    // The activity is exported, so any app can send it an intent: WatchiousApp opens only the app's own pages, and
+    // WearOSNotificationIntents reads only the app's own notifications.
+    private void HandleIntent(Intent? intent)
     {
         // Opened from the recent apps, an activity gets the intent it was first opened with once more.
         if (intent is null || intent.Flags.HasFlag(ActivityFlags.LaunchedFromHistory))
@@ -52,6 +54,12 @@ public abstract class WatchiousActivity : Activity
         if (!string.IsNullOrEmpty(route))
         {
             WatchiousProcess.OpenRoute(route);
+        }
+
+        var response = WearOSNotificationIntents.Read(this, intent);
+        if (response is not null)
+        {
+            _ = WatchiousProcess.HandleNotificationAsync(response);
         }
     }
 
@@ -93,7 +101,7 @@ public abstract class WatchiousActivity : Activity
         base.OnNewIntent(intent);
         if (intent is not null)
         {
-            OpenRoute(intent);
+            HandleIntent(intent);
             WatchiousProcess.CallExtensions(extension => extension.OnNewIntent(this, intent));
         }
     }

@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using Watchious.Essentials;
 using Watchious.Health;
 using Watchious.Hosting;
 using Watchious.Messaging;
@@ -15,6 +16,14 @@ public static class CounterApp
         builder.Services.AddPhoneMessaging();
         builder.Services.AddWatchiousHealth(options => options.WorkoutRoute = Routes.Workout());
         builder.Services.AddHostEvents();
+        builder.ConfigureNotifications(notifications => notifications.AddCategory(
+            Reminders.CategoryId,
+            new NotificationAction(Reminders.Done, "Done"),
+            new NotificationAction(Reminders.Snooze, "Snooze"),
+            new NotificationAction(Reminders.Reply, "Reply") { TextInput = new NotificationTextInput("How was it?", "Good", "Too hard") },
+            new NotificationAction(Reminders.Open, "Open") { OpensApp = true }));
+        builder.Services.AddSingleton<Reminders>();
+        builder.Services.AddSingleton<INotificationHandler>(services => services.GetRequiredService<Reminders>());
         builder.Services.AddSingleton<ReportedErrors>();
         builder.Services.AddSingleton<IWatchiousErrorHandler>(services => services.GetRequiredService<ReportedErrors>());
         return builder.Build();

@@ -14,6 +14,7 @@ public sealed class WatchiousAppBuilder
 {
     private readonly List<PageRoute> _routes = [];
     private readonly WatchiousTheme _theme = new();
+    private readonly NotificationOptions _notifications = new();
 
     [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)]
     private Type? _rootComponentType;
@@ -56,6 +57,16 @@ public sealed class WatchiousAppBuilder
         return this;
     }
 
+    // The actions of the app's notifications (ILocalNotifications):
+    //     builder.ConfigureNotifications(notifications => notifications
+    //         .AddCategory("reminder", new NotificationAction("done", "Done"), new NotificationAction("snooze", "Snooze")));
+    public WatchiousAppBuilder ConfigureNotifications(Action<NotificationOptions> configure)
+    {
+        ArgumentNullException.ThrowIfNull(configure);
+        configure(_notifications);
+        return this;
+    }
+
     public WatchiousApp Build()
     {
         if (_rootComponentType is null)
@@ -68,6 +79,9 @@ public sealed class WatchiousAppBuilder
         Services.TryAddSingleton(new PlatformBuild(IsDebug: false));
         Services.AddSingleton<ErrorReporter>();
         Services.AddSingleton(services => new WatchEvents(services.GetRequiredService<ErrorReporter>().ReportFromEventHandler));
+        Services.AddSingleton(_notifications);
+        Services.AddSingleton(services => new NotificationResponses(
+            services, services.GetRequiredService<WatchEvents>(), services.GetRequiredService<ErrorReporter>().ReportFromEventHandler));
         Services.TryAddSingleton(_theme);
         Services.TryAddSingleton<ITheme>(services => services.GetRequiredService<WatchiousTheme>());
         Services.AddSingleton(navigation);

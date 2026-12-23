@@ -6,6 +6,13 @@ namespace Watchious.Essentials;
 // ⚠️ Not for a short rest timer in an open app: time that in the app and play a haptic (IHaptics).
 public interface ILocalNotifications
 {
+    // The user tapped a notification or one of its actions (LocalNotification.CategoryId). Raised after the app's
+    // INotificationHandler. In an app without a handler, one that came before the event had a subscriber, such as the tap
+    // that started the app, is raised as soon as it has one.
+    event EventHandler<NotificationTappedEventArgs>? NotificationTapped;
+
+    event EventHandler<NotificationActionEventArgs>? ActionInvoked;
+
     bool IsSupported { get; }
 
     // Whether a scheduled notification comes at its time. Without it, Wear OS may deliver one up to an hour late. Always true
@@ -33,6 +40,12 @@ public sealed record LocalNotification(int Id, string Title, string? Body = null
 {
     // The page a tap opens, such as Routes.Detail(id: 7). Without one a tap opens the app as the user left it.
     public string? Route { get; init; }
+
+    // The app's own values, which come back with a tap or an action.
+    public IReadOnlyDictionary<string, string>? Data { get; init; }
+
+    // The notification's actions: a category added with builder.ConfigureNotifications.
+    public string? CategoryId { get; init; }
 
     // Wear OS: one whose time came while the watch was off shows after the watch starts. With this it doesn't show at all.
     public bool DropIfMissed { get; init; }

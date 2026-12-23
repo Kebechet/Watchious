@@ -86,7 +86,8 @@ internal static unsafe partial class WatchOSNative
     public static partial void PreferencesClear();
 
     // platforms/watchOS/Host/EssentialsCallbacks.swift: completion (token, result), app state, dimming, position
-    // (token, 8 doubles), position failure (token, code) and sensor reading (kind, x, y, z, w).
+    // (token, 8 doubles), position failure (token, code), sensor reading (kind, x, y, z, w) and notification response
+    // (token, JSON).
     [LibraryImport("__Internal", EntryPoint = "watchious_essentials_set_callbacks")]
     public static partial void EssentialsSetCallbacks(
         delegate* unmanaged<long, int, void> completion,
@@ -94,7 +95,8 @@ internal static unsafe partial class WatchOSNative
         delegate* unmanaged<int, void> ambient,
         delegate* unmanaged<long, double*, void> location,
         delegate* unmanaged<long, int, void> locationFailed,
-        delegate* unmanaged<int, double, double, double, double, void> sensor);
+        delegate* unmanaged<int, double, double, double, double, void> sensor,
+        delegate* unmanaged<long, byte*, void> notificationResponse);
 
     // 0 active, 1 inactive, 2 background, as Watchious.Essentials.AppState.
     [LibraryImport("__Internal", EntryPoint = "watchious_app_state")]
@@ -119,8 +121,14 @@ internal static unsafe partial class WatchOSNative
     [LibraryImport("__Internal", EntryPoint = "watchious_notifications_request_permission")]
     public static partial void NotificationsRequestPermission(long token);
 
+    [LibraryImport("__Internal", EntryPoint = "watchious_notifications_set_categories", StringMarshalling = StringMarshalling.Utf8)]
+    public static partial void NotificationsSetCategories(string json);
+
     [LibraryImport("__Internal", EntryPoint = "watchious_notifications_show", StringMarshalling = StringMarshalling.Utf8)]
-    public static partial void NotificationsShow(int id, string title, string? body, string? route, double delaySeconds, long token);
+    public static partial void NotificationsShow(string json, long token);
+
+    [LibraryImport("__Internal", EntryPoint = "watchious_notifications_response_handled")]
+    public static partial void NotificationsResponseHandled(long token);
 
     [LibraryImport("__Internal", EntryPoint = "watchious_notifications_cancel")]
     public static partial void NotificationsCancel(int id);

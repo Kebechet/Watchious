@@ -455,6 +455,40 @@ Time a short rest timer in the open app instead, with a haptic at its end. A sch
 the watch on both platforms. On Wear OS one whose time came while the watch was off shows once it is on again, or not at all
 with `DropIfMissed`.
 
+**Notification actions.** The app names its kinds of notifications, each with its buttons, on the builder, and one handler
+gets what the user does with them:
+
+```csharp
+builder.ConfigureNotifications(notifications => notifications.AddCategory(
+    "reminder",
+    new NotificationAction("done", "Done"),
+    new NotificationAction("reply", "Reply") { TextInput = new NotificationTextInput("How was it?") },
+    new NotificationAction("open", "Open") { OpensApp = true }));
+builder.Services.AddSingleton<INotificationHandler, Reminders>();
+```
+
+```csharp
+public sealed class Reminders(ILocalNotifications notifications, IPreferences preferences) : INotificationHandler
+{
+    public Task ShowAsync(int set) => notifications.ShowAsync(new LocalNotification(1, "Next set")
+    {
+        CategoryId = "reminder",
+        Data = new Dictionary<string, string> { ["set"] = $"{set}" },
+    });
+
+    public Task OnActionAsync(NotificationActionEventArgs action)
+    {
+        preferences.Set($"set {action.Data["set"]}", action.Text ?? action.ActionId);
+        return Task.CompletedTask;
+    }
+}
+```
+
+An action runs without opening the app, also when the app isn't running; ⚠️ the watch gives it only a few seconds. One with
+`OpensApp` opens the app instead, on the notification's `Route` if it has one. A page that only wants to know while it is
+shown uses `ILocalNotifications.ActionInvoked` and `NotificationTapped`. `IsDestructive` (red) shows only on watchOS. The
+suggested replies of a `NotificationTextInput` go only to Wear OS, whose system decides whether it shows them.
+
 ⚠️ **`KeepScreenOn` works differently on watchOS.** Wear OS keeps the screen on. watchOS can't stop the screen from
 dimming when the wrist goes down; there `KeepScreenOn` keeps the app running and on screen in an extended runtime
 session, of the kind the app declares in `Platforms/watchOS/Info.plist` (`WKBackgroundModes`: `self-care`, which lasts
