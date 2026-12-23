@@ -38,8 +38,10 @@ Wear OS as well, so its restore needs the workload even for the preview. For Wea
 Android SDK, a JDK and a Wear OS emulator (Device Manager), or a watch with adb debugging on. For watchOS, a Mac with
 Xcode 27.2 and its watchOS simulator (`xcodebuild -downloadPlatform watchOS`), and on it .NET with the `ios` and
 `android` workloads, at a .NET for iOS version Watchious is tested with ("Tested .NET for iOS versions only" under
-"Project and packaging"). From Windows the Mac builds the watch app over ssh: turn on Remote Login, add your ssh key,
-and connect once with `ssh me@my-mac`, so that its host key is known.
+"Project and packaging"). ⚠️ When .NET 11 is the newest SDK on that Mac, an app that targets `net10.0-watchos`, as the
+template's does, needs a `global.json`: `dotnet new globaljson --sdk-version 10.0.404 --roll-forward latestFeature`.
+From Windows the Mac builds the watch app over ssh: turn on Remote Login, add your ssh key, and connect once with
+`ssh me@my-mac`, so that its host key is known.
 
 ```bash
 dotnet new install Kebechet.Watchious.Templates
@@ -634,7 +636,8 @@ later stand in for the published one on that machine, and the test refuses a ver
     (`.github/workflows/watchos-canary.yml`) builds and starts the watch sample on each new .NET for iOS version
     before it is added to the list (`WatchiousTestedIOSSdkVersions`). Its badge at the top turns red when a newer
     .NET release, the next preview included, breaks the start-up, even while the tested versions still work; the run
-    shows which version it was.
+    shows which version it was. A .NET for iOS older than 27.0, which .NET SDK 11.0.100 uses for `net10.0-watchos`, fails
+    with `WATCHIOUS011` instead (the SDK's README says what to do).
 - **Release:** from CI pipelines, like a MAUI app: `dotnet publish -f net10.0-android` gives the Play Store
   bundle, and `dotnet build -f net10.0-watchos -r ios-arm64 -p:BuildIpa=true` on a macOS runner gives the
   App Store `.ipa`, inside the watch-only container Apple requires (`WatchiousContainerProvision` is the

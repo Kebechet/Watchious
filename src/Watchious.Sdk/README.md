@@ -129,6 +129,23 @@ dotnet build -f net10.0-watchos -p:WatchiousAllowUntestedIOSSdk=true
 
 (`<WatchiousAllowUntestedIOSSdk>true</WatchiousAllowUntestedIOSSdk>` in the project does the same.)
 
+## WATCHIOUS011: a .NET for iOS that is too old
+
+A watch app needs .NET for iOS 27.0 or newer, and the .NET SDK on the Mac decides which one builds it. `dotnet` picks the
+newest .NET SDK, and that one can bring an older .NET for iOS for `net10.0`: .NET SDK 11.0.100 builds `net10.0-watchos` with
+26.0. The build then stops with `WATCHIOUS011`. Without a `global.json` this happens on every Mac whose newest .NET SDK is
+.NET 11, even with .NET 10 installed too. Do one of these:
+
+- Pick the .NET 10 SDK, in the project's folder. A remote build from Windows sends the file to the Mac:
+
+  ```bash
+  dotnet new globaljson --sdk-version 10.0.404 --roll-forward latestFeature
+  ```
+
+- Or target .NET 11: change `net10.0-watchos` to `net11.0-watchos` in the project.
+
+With a .NET 10 SDK that is too old itself, install a newer one and its workloads (`dotnet workload install ios android`).
+
 ## Live mode
 
 `dotnet run -f net10.0 -- --live` runs the app's C# on the computer, where a .NET debugger works (to debug it, start

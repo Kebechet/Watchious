@@ -337,6 +337,13 @@ if [ "$WATCHOS" != true ]; then
         "$DOTNET" msbuild "$icon_app" -nologo -t:_WatchiousCheckAppIcon -p:TargetFramework=net10.0-android
     echo "== WatchiousAppIcon: WATCHIOUS007 for an icon the manifest names too, WATCHIOUS006 for a second item"
 else
+    # WATCHIOUS011 (Kebechet.Watchious.Sdk's README) instead of NETSDK1135, with this .NET for iOS made too old for a watch
+    # app, and with a .NET SDK that is newer than the app's .NET.
+    expect_failure ios-too-old '10.0.404 or newer and its workloads' \
+        "$DOTNET" build "$APP2" -f net10.0-watchos -nologo -p:WatchiousMinimumWatchOSVersion=99.0
+    expect_failure ios-too-old-new-sdk 'error WATCHIOUS011' \
+        "$DOTNET" build "$APP2" -f net10.0-watchos -nologo -p:WatchiousMinimumWatchOSVersion=99.0 -p:NETCoreSdkVersion=11.0.100
+    echo "== WATCHIOUS011: an error that says what to do for a .NET for iOS that is too old"
     # WATCHIOUS003 (Kebechet.Watchious.Sdk's README), with this .NET for iOS made an untested version.
     untested="$("$DOTNET" msbuild "$APP2" -nologo -t:_WatchiousCheckIOSSdkVersion -p:TargetFramework=net10.0-watchos \
         -p:WatchiousTestedIOSSdkVersions=0.0.0 2>&1 | tee "$LOGS/watchious003-error.log" || true)"
