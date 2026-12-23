@@ -1,0 +1,61 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ['*']
+
+  # Not src/Watchious.Sdk and src/Watchious.Templates, whose projects reference Watchious's own packages only.
+  - package-ecosystem: nuget
+    directories:
+      - /src/Watchious.AppIcon
+      - /src/Watchious.Controls
+      - /src/Watchious.Core
+      - /src/Watchious.Health
+      - /src/Watchious.Hosts.WearOS
+      - /src/Watchious.Hosts.watchOS
+      - /src/Watchious.Messaging
+      - /src/Watchious.Preview
+      - /src/Watchious.Push
+      - /samples/Watchious.Samples.Phone
+      - /tests/Watchious.Core.Tests
+    schedule:
+      interval: weekly
+    groups:
+      # .NET for Android's bindings of the libraries Gradle compiles against (below). An app gets these versions, so they
+      # may be newer than Gradle's but not older: when both have an update, merge this one first.
+      android-bindings:
+        patterns: ['Xamarin.*']
+      # Svg.Skia decides which SkiaSharp and HarfBuzzSharp fit together.
+      icon-tool:
+        patterns: ['SkiaSharp*', 'HarfBuzzSharp*', 'Svg.Skia']
+      dotnet:
+        patterns: ['Microsoft.Extensions.*', 'Microsoft.AspNetCore.*']
+    ignore:
+      # The source generator loads in every compiler from this version on, so a newer one shuts older .NET SDKs out.
+      - dependency-name: Microsoft.CodeAnalysis.CSharp
+      # The packages of the .NET version the libraries target.
+      - dependency-name: Microsoft.Extensions.*
+        update-types: ['version-update:semver-major']
+      - dependency-name: Microsoft.AspNetCore.*
+        update-types: ['version-update:semver-major']
+      # The same version stands in Gradle and in an AndroidMavenLibrary, which Dependabot doesn't know: updated by hand.
+      - dependency-name: Xamarin.AndroidX.Wear.Compose.*
+
+  - package-ecosystem: gradle
+    directory: /platforms/WearOS
+    schedule:
+      interval: weekly
+    groups:
+      # The Compose compiler plugin has Kotlin's version.
+      kotlin:
+        patterns: ['org.jetbrains.kotlin*']
+      android-libraries:
+        patterns: ['androidx.*', 'com.google.*']
+    ignore:
+      # Also in an AndroidMavenLibrary (Watchious.Hosts.WearOS.csproj, Watchious.Health.csproj): updated by hand.
+      - dependency-name: androidx.wear.compose:*
+      - dependency-name: androidx.health:*

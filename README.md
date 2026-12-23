@@ -1149,7 +1149,9 @@ past the error, fix it and bump the version.
 
 `.github/workflows/build.yml` runs the same reusable workflow on every pull request, whatever its base branch, and on
 every push to `main`, with the throwaway version `0.0.0-ci.<run number>`. The run keeps the packages as its `packages`
-artifact.
+artifact. `codeql.yml` looks for security problems in the C#, the Kotlin and the workflows, and Dependabot
+(`.github/dependabot.yml`) opens weekly pull requests for newer NuGet packages, Gradle libraries and actions; its comments say
+which versions are updated by hand.
 
 ## Design decisions
 
