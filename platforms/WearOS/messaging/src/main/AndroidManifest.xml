@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application>
-        <!-- Starts a closed app for a message or a user info from the phone. The application context waits for the app's next
+        <!-- Starts a closed app for a message, a user info or a file from the phone. The application context waits for the app's next
              start. -->
         <service
             android:name="com.kebechet.watchious.messaging.WatchiousMessagingService"
@@ -18,6 +18,10 @@
                 <data
                     android:host="*"
                     android:pathPrefix="/userinfo/"
+                    android:scheme="wear" />
+                <data
+                    android:host="*"
+                    android:pathPrefix="/file/"
                     android:scheme="wear" />
             </intent-filter>
         </service>

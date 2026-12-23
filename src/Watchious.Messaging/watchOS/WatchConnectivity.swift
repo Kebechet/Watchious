@@ -11,6 +11,9 @@ public typealias WatchiousReplyCallback = @convention(c) (Int64, UnsafePointer<C
 public typealias WatchiousContextCallback = @convention(c) (UnsafePointer<CChar>) -> Void
 public typealias WatchiousActivatedCallback = @convention(c) (UnsafePointer<CChar>?) -> Void
 public typealias WatchiousReachabilityCallback = @convention(c) (Int32) -> Void
+public typealias WatchiousFileCallback = @convention(c) (Int64, UnsafePointer<CChar>, UnsafePointer<CChar>) -> Void
+public typealias WatchiousFileProgressCallback = @convention(c) (Int64, Double) -> Void
+public typealias WatchiousFileFinishedCallback = @convention(c) (Int64, UnsafePointer<CChar>?) -> Void
 
 // Data that the phone sent in the background launches a closed app with a background task. The app gets time until the task is
 // completed, so that comes once the session has nothing more to deliver and C# is done with what it delivered.
@@ -71,12 +74,17 @@ private final class WatchiousMessagingSession: NSObject, WCSessionDelegate, @unc
     var onUserInfo: WatchiousMessageCallback?
     var onActivated: WatchiousActivatedCallback?
     var onReachability: WatchiousReachabilityCallback?
+    var onFile: WatchiousFileCallback?
+    var onFileProgress: WatchiousFileProgressCallback?
+    var onFileFinished: WatchiousFileFinishedCallback?
 
     private let lock = NSLock()
     private var replyHandlers: [Int64: ([String: Any]) -> Void] = [:]
     private var lastReplyToken: Int64 = 0
-    private var userInfoTokens: Set<Int64> = []
-    private var lastUserInfoToken: Int64 = 0
+    private var handlingTokens: Set<Int64> = []
+    private var lastHandlingToken: Int64 = 0
+    // Those that this process started.
+    private var fileTransfers: [Int64: (transfer: WCSessionFileTransfer, observation: NSKeyValueObservation)] = [:]
 
     // A question the app doesn't answer is let go after this, unanswered, so that its handler doesn't stay for the
     // life of the app; the phone has stopped waiting by then (the plugin waits 5 s unless told otherwise), as with an
@@ -87,11 +95,11 @@ private final class WatchiousMessagingSession: NSObject, WCSessionDelegate, @unc
         WCSession.isSupported() && WCSession.default.activationState == .activated && WCSession.default.isReachable
     }
 
-    // C# has a user info that it isn't done with.
+    // C# has a user info or a file that it isn't done with.
     var isHandling: Bool {
         lock.lock()
         defer { lock.unlock() }
-        return !userInfoTokens.isEmpty
+        return !handlingTokens.isEmpty
     }
 
     func activate() {
@@ -109,11 +117,38 @@ private final class WatchiousMessagingSession: NSObject, WCSessionDelegate, @unc
         handler?(message)
     }
 
-    func userInfoHandled(token: Int64) {
+    private func startHandling() -> Int64 {
         lock.lock()
-        userInfoTokens.remove(token)
+        defer { lock.unlock() }
+        lastHandlingToken += 1
+        handlingTokens.insert(lastHandlingToken)
+        return lastHandlingToken
+    }
+
+    func handled(token: Int64) {
+        lock.lock()
+        handlingTokens.remove(token)
         lock.unlock()
         WatchiousMessagingExtension.completeTasksIfDone()
+    }
+
+    func transferFile(id: Int64, path: String, metadata: [String: Any]?) {
+        let onFileProgress = onFileProgress
+        // From before it starts, as it may fail at once.
+        lock.lock()
+        defer { lock.unlock() }
+        let transfer = WCSession.default.transferFile(URL(fileURLWithPath: path), metadata: metadata)
+        let observation = transfer.progress.observe(\.fractionCompleted) { progress, _ in
+            onFileProgress?(id, progress.fractionCompleted)
+        }
+        fileTransfers[id] = (transfer, observation)
+    }
+
+    func cancelFile(id: Int64) {
+        lock.lock()
+        let transfer = fileTransfers.removeValue(forKey: id)?.transfer
+        lock.unlock()
+        transfer?.cancel()
     }
 
     func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {
@@ -157,12 +192,38 @@ private final class WatchiousMessagingSession: NSObject, WCSessionDelegate, @unc
         guard let onUserInfo else {
             return
         }
-        lock.lock()
-        lastUserInfoToken += 1
-        let token = lastUserInfoToken
-        userInfoTokens.insert(token)
-        lock.unlock()
+        let token = startHandling()
         watchiousJSON(userInfo).withCString { onUserInfo(token, $0) }
+    }
+
+    func session(_ session: WCSession, didReceive file: WCSessionFile) {
+        guard let onFile else {
+            return
+        }
+        let token = startHandling()
+        file.fileURL.path.withCString { path in
+            watchiousJSON(file.metadata ?? [:]).withCString { onFile(token, path, $0) }
+        }
+    }
+
+    func session(_ session: WCSession, didFinish fileTransfer: WCSessionFileTransfer, error: Error?) {
+        lock.lock()
+        let id = fileTransfers.first { $0.value.transfer === fileTransfer }?.key
+        if let id {
+            fileTransfers.removeValue(forKey: id)
+        }
+        lock.unlock()
+        guard let id else {
+            if let error {
+                hostLog.error("A file for the phone failed: \(error.localizedDescription, privacy: .public)")
+            }
+            return
+        }
+        if let error {
+            error.localizedDescription.withCString { onFileFinished?(id, $0) }
+        } else {
+            onFileFinished?(id, nil)
+        }
     }
 
     func session(_ session: WCSession, didFinish userInfoTransfer: WCSessionUserInfoTransfer, error: Error?) {
@@ -298,7 +359,29 @@ public func watchiousMessagingTransferUserInfo(_ json: UnsafePointer<CChar>) {
     WCSession.default.transferUserInfo(watchiousDictionary(json))
 }
 
-@_cdecl("watchious_messaging_user_info_handled")
-public func watchiousMessagingUserInfoHandled(_ token: Int64) {
-    WatchiousMessagingSession.shared.userInfoHandled(token: token)
+@_cdecl("watchious_messaging_handled")
+public func watchiousMessagingHandled(_ token: Int64) {
+    WatchiousMessagingSession.shared.handled(token: token)
+}
+
+@_cdecl("watchious_messaging_set_file_callbacks")
+public func watchiousMessagingSetFileCallbacks(
+    _ onFile: WatchiousFileCallback,
+    _ onProgress: WatchiousFileProgressCallback,
+    _ onFinished: WatchiousFileFinishedCallback
+) {
+    let session = WatchiousMessagingSession.shared
+    session.onFile = onFile
+    session.onFileProgress = onProgress
+    session.onFileFinished = onFinished
+}
+
+@_cdecl("watchious_messaging_transfer_file")
+public func watchiousMessagingTransferFile(_ id: Int64, _ path: UnsafePointer<CChar>, _ metadata: UnsafePointer<CChar>?) {
+    WatchiousMessagingSession.shared.transferFile(id: id, path: String(cString: path), metadata: metadata.map(watchiousDictionary))
+}
+
+@_cdecl("watchious_messaging_cancel_file")
+public func watchiousMessagingCancelFile(_ id: Int64) {
+    WatchiousMessagingSession.shared.cancelFile(id: id)
 }

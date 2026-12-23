@@ -2,6 +2,10 @@
 @implements IDisposable
 @inject IPhoneMessaging PhoneMessaging
 @inject IPreferences Preferences
+@inject IFileSystem FileSystem
+@using System.Security.Cryptography
+@using Kebechet.Types.Health.Enums
+@using Kebechet.Types.Health.Models.Metrics
 
 @* The watch side of every Watchious.Messaging call; samples/Watchious.Samples.Phone is the phone side. *@
 <List>
@@ -14,6 +18,8 @@
     <Button Text="Update context" OnClick="UpdateContextAsync" />
     <Button Text="Transfer info" OnClick="TransferAsync" />
     <Button Text="Send when reachable" OnClick="SendWhenReachableAsync" />
+    <Button Text="Send a workout" OnClick="SendWorkoutAsync" />
+    <Button Text="Transfer 1 MB" OnClick="TransferFileAsync" />
     <Label Style="TextStyle.Caption">@status</Label>
     <Label Style="TextStyle.Caption">Phone context: @phoneContext</Label>
     @foreach (var line in received)
@@ -37,6 +43,7 @@
     {
         PhoneMessaging.MessageReceived += OnMessageReceived;
         PhoneMessaging.UserInfoReceived += OnUserInfoReceived;
+        PhoneMessaging.FileReceived += OnFileReceived;
         PhoneMessaging.ApplicationContextChanged += OnApplicationContextChanged;
         PhoneMessaging.ReachabilityChanged += OnReachabilityChanged;
         phoneContext = Describe(PhoneMessaging.ReceivedApplicationContext);
@@ -48,6 +55,7 @@
     {
         PhoneMessaging.MessageReceived -= OnMessageReceived;
         PhoneMessaging.UserInfoReceived -= OnUserInfoReceived;
+        PhoneMessaging.FileReceived -= OnFileReceived;
         PhoneMessaging.ApplicationContextChanged -= OnApplicationContextChanged;
         PhoneMessaging.ReachabilityChanged -= OnReachabilityChanged;
         closed.Cancel();
@@ -113,6 +121,59 @@
         });
     }
 
+    private Task SendWorkoutAsync()
+    {
+        return RunAsync(async () =>
+        {
+            var start = DateTimeOffset.Now.AddMinutes(-30);
+            var workout = new WorkoutDto
+            {
+                Id = Guid.NewGuid().ToString(),
+                DataSdk = OperatingSystem.IsAndroid() ? HealthDataSdk.GoogleHealthConnect : HealthDataSdk.AppleHealthKit,
+                Timestamp = start,
+                ActivityType = ActivityType.Running,
+                Title = "Watch run",
+                StartTime = start,
+                EndTime = start.AddMinutes(30),
+            };
+            await PhoneMessaging.SendMessageAsync(workout, PhoneJsonContext.Default.WorkoutDto);
+            status = "Workout sent";
+        });
+    }
+
+    private Task TransferFileAsync()
+    {
+        return RunAsync(async () =>
+        {
+            var content = RandomNumberGenerator.GetBytes(1024 * 1024);
+            var filePath = Path.Combine(FileSystem.CacheDirectory, "watch.bin");
+            await File.WriteAllBytesAsync(filePath, content, closed.Token);
+            var transfer = await PhoneMessaging.TransferFileAsync(filePath, new Dictionary<string, string> { ["from"] = "watch" });
+            transfer.ProgressChanged += OnProgressChanged;
+            try
+            {
+                status = $"File {PhoneLog.Checksum(content)} on its way";
+                StateHasChanged();
+                await transfer.Completion.WaitAsync(closed.Token);
+                status = $"File {PhoneLog.Checksum(content)} transferred";
+            }
+            finally
+            {
+                transfer.ProgressChanged -= OnProgressChanged;
+            }
+        });
+    }
+
+    private void OnProgressChanged(object? sender, EventArgs args)
+    {
+        var progress = ((IPhoneFileTransfer)sender!).Progress;
+        _ = InvokeAsync(() =>
+        {
+            status = $"File {progress:P0}";
+            StateHasChanged();
+        });
+    }
+
     private async Task RunAsync(Func<Task> action)
     {
         try
@@ -131,6 +192,11 @@
     }
 
     private void OnUserInfoReceived(object? sender, PhoneUserInfoReceivedEventArgs args)
+    {
+        ShowLog();
+    }
+
+    private void OnFileReceived(object? sender, PhoneFileReceivedEventArgs args)
     {
         ShowLog();
     }

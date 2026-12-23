@@ -38,6 +38,10 @@ public interface IPhoneMessaging
     // app runs.
     Task TransferUserInfoAsync(IReadOnlyDictionary<string, string> userInfo);
 
+    // As TransferUserInfoAsync, for what is too big for a dictionary. ⚠️ On Android the plugin doesn't store the file it gets;
+    // samples/Watchious.Samples.Phone shows how the phone app reads it from the Data Layer.
+    Task<IPhoneFileTransfer> TransferFileAsync(string filePath, IReadOnlyDictionary<string, string>? metadata = null);
+
     // The phone's latest application context.
     IReadOnlyDictionary<string, string> ReceivedApplicationContext { get; }
 
@@ -49,6 +53,10 @@ public interface IPhoneMessaging
     // What the phone's TransferUserInfoAsync sent, after the app's IPhoneMessageHandlers. In an app without such a handler, it
     // waits for the first subscriber, also until a later start of the app.
     event EventHandler<PhoneUserInfoReceivedEventArgs>? UserInfoReceived;
+
+    // What the phone's TransferFileAsync sent, after the app's IPhoneFileHandlers. Waits for a subscriber as UserInfoReceived
+    // does.
+    event EventHandler<PhoneFileReceivedEventArgs>? FileReceived;
 
     // Wear OS: only for a phone app that advertises watchious_phone_app, as for IsCompanionAppInstalledAsync.
     event EventHandler<PhoneReachabilityChangedEventArgs>? ReachabilityChanged;

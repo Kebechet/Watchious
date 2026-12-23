@@ -16,6 +16,7 @@ public static class CounterApp
         builder.UseWatchiousApp<CounterPage>();
         builder.Services.AddPhoneMessaging();
         builder.Services.AddPhoneMessageHandler<PhoneLog>();
+        builder.Services.AddPhoneFileHandler<PhoneLog>();
         builder.Services.AddWatchiousHealth(options => options.WorkoutRoute = Routes.Workout());
         builder.Services.AddHostEvents();
         builder.Services.AddPushNotifications();

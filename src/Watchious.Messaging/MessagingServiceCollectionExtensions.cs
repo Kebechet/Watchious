@@ -24,6 +24,12 @@ public static class MessagingServiceCollectionExtensions
         return services.AddTransient<IPhoneMessageHandler, THandler>();
     }
 
+    public static IServiceCollection AddPhoneFileHandler<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] THandler>(this IServiceCollection services)
+        where THandler : class, IPhoneFileHandler
+    {
+        return services.AddTransient<IPhoneFileHandler, THandler>();
+    }
+
     private static IPhoneMessaging CreatePhoneMessaging(IServiceProvider services)
     {
 #if ANDROID
@@ -42,7 +48,7 @@ public static class MessagingServiceCollectionExtensions
     private static PhoneInbox CreateInbox(IServiceProvider services)
     {
         var folder = services.GetRequiredService<IFileSystem>().AppDataDirectory;
-        return new PhoneInbox(services, services.GetRequiredService<WatchEvents>(), Path.Combine(folder, "Watchious", "phone-user-infos.json"));
+        return new PhoneInbox(services, services.GetRequiredService<WatchEvents>(), Path.Combine(folder, "Watchious", "phone"));
     }
 }
 
@@ -79,6 +85,12 @@ internal sealed class UnavailablePhoneMessaging : IPhoneMessaging
     }
 
     public event EventHandler<PhoneUserInfoReceivedEventArgs>? UserInfoReceived
+    {
+        add { }
+        remove { }
+    }
+
+    public event EventHandler<PhoneFileReceivedEventArgs>? FileReceived
     {
         add { }
         remove { }
@@ -127,6 +139,11 @@ internal sealed class UnavailablePhoneMessaging : IPhoneMessaging
     public Task TransferUserInfoAsync(IReadOnlyDictionary<string, string> userInfo)
     {
         return Task.FromException(NoPhone());
+    }
+
+    public Task<IPhoneFileTransfer> TransferFileAsync(string filePath, IReadOnlyDictionary<string, string>? metadata)
+    {
+        return Task.FromException<IPhoneFileTransfer>(NoPhone());
     }
 
     private static InvalidOperationException NoPhone()

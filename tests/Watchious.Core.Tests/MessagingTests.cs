@@ -1,5 +1,8 @@
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
+using Kebechet.Types.Health.Enums;
+using Kebechet.Types.Health.Models.Metrics;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 using Watchious.Essentials;
@@ -184,7 +187,7 @@ public sealed class MessagingTests : IDisposable
         // Assert
         log.ShouldBe(["handler 1", "page 1", "handler 2"]);
         phone.DeletedDataItems.ShouldBe([UserInfoUri(1), UserInfoUri(2)]);
-        ReadStoredUserInfos().ShouldBeNull();
+        ReadStoredItems().ShouldBeNull();
     }
 
     // From the app's listener and from the service that starts a closed app.
@@ -236,7 +239,7 @@ public sealed class MessagingTests : IDisposable
 
         // Assert
         log.ShouldBe(["1", "2", "3"]);
-        ReadStoredUserInfos().ShouldBeNull();
+        ReadStoredItems().ShouldBeNull();
     }
 
     [Fact]
@@ -277,6 +280,156 @@ public sealed class MessagingTests : IDisposable
         log.ShouldBe(["handler 1"]);
         phone.DeletedDataItems.ShouldBeEmpty();
         errors.ShouldNotBeEmpty();
+    }
+
+    [Fact]
+    public async Task TransferFile_PutsTheDataItemThePluginReads()
+    {
+        // Arrange
+        var phone = new FakePhone();
+        var messaging = CreateMessaging(phone);
+        var filePath = await CreateFileAsync("memo.m4a", "voice");
+
+        // Act
+        var transfer = await messaging.TransferFileAsync(filePath, new Dictionary<string, string> { ["seconds"] = "4" });
+        await transfer.Completion;
+        await messaging.TransferFileAsync(filePath, metadata: null);
+        transfer.Cancel();
+
+        // Assert
+        phone.DataItems.Count.ShouldBe(2);
+        var (path, values) = phone.DataItems[0];
+        path.ShouldStartWith("/file/");
+        phone.DataItems[1].Path.ShouldNotBe(path);
+        values["filename"].ShouldBe("memo.m4a");
+        values["file"].ShouldBe(filePath);
+        JsonSerializer.Deserialize<Dictionary<string, string>>(values["metadata"])!["seconds"].ShouldBe("4");
+        phone.DeletedDataItems.ShouldBe([$"wear:{path}"]);
+    }
+
+    [Fact]
+    public async Task TransferFile_WithoutTheFile_Throws()
+    {
+        // Arrange
+        var messaging = CreateMessaging(new FakePhone());
+
+        // Act
+        var transfer = () => messaging.TransferFileAsync(Path.Combine(_folder, "gone.m4a"), metadata: null);
+
+        // Assert
+        await transfer.ShouldThrowAsync<FileNotFoundException>();
+    }
+
+    // The plugin's path is the name of the file, so the phone replaces the item when it sends the same file again.
+    [Fact]
+    public async Task FileFromThePhone_GoesToTheHandlersWithItsNameAndMetadata()
+    {
+        // Arrange
+        var log = new List<string>();
+        var phone = new FakePhone();
+        var messaging = CreateMessaging(phone, log);
+
+        // Act
+        phone.FileContent = "first";
+        await Task.WhenAll(ReceiveFileAsync(messaging, "plan.json", 1), ReceiveFileAsync(messaging, "plan.json", 1));
+        phone.FileContent = "second";
+        await ReceiveFileAsync(messaging, "plan.json", 2);
+
+        // Assert
+        log.ShouldBe(["file plan.json 1 first", "file plan.json 2 second"]);
+        phone.DeletedDataItems.ShouldBe(["wear://phone/file/plan.json 1", "wear://phone/file/plan.json 2"]);
+        ReadStoredItems().ShouldBeNull();
+    }
+
+    // iOS moves the app's folder when the app is updated.
+    [Fact]
+    public async Task File_InAnAppWithoutHandlers_WaitsForAPage_AlsoInAnotherFolder()
+    {
+        // Arrange
+        await ReceiveFileAsync(CreateMessaging(new FakePhone { FileContent = "first" }), "../../plan.json", 1);
+        Directory.Move(InboxFolder(), InboxFolder() + "-moved");
+        var laterRun = CreateMessaging(new FakePhone(), inboxFolder: InboxFolder() + "-moved");
+        var received = new TaskCompletionSource<PhoneFile>();
+        void OnFileReceived(object? sender, PhoneFileReceivedEventArgs args) => received.SetResult(args.File);
+
+        // Act
+        laterRun.FileReceived += OnFileReceived;
+        var file = await received.Task.WaitAsync(TimeSpan.FromSeconds(20), TestContext.Current.CancellationToken);
+        laterRun.FileReceived -= OnFileReceived;
+
+        // Assert
+        file.Name.ShouldBe("plan.json");
+        Path.GetDirectoryName(file.Path).ShouldBe(InboxFolder() + "-moved");
+        (await File.ReadAllTextAsync(file.Path, TestContext.Current.CancellationToken)).ShouldBe("first");
+    }
+
+    [Fact]
+    public async Task File_ThatCantBeSaved_StaysInTheDataLayer()
+    {
+        // Arrange
+        var log = new List<string>();
+        var errors = new List<string>();
+        var phone = new FakePhone();
+        var messaging = CreateMessaging(phone, log, errors: errors);
+
+        // Act
+        await ReceiveFileAsync(messaging, "plan.json", 1);
+
+        // Assert
+        log.ShouldBeEmpty();
+        phone.DeletedDataItems.ShouldBeEmpty();
+        errors.ShouldBe(["IPhoneMessaging: No file"]);
+    }
+
+    [Fact]
+    public async Task Payload_ArrivesAsTheSameObject()
+    {
+        // Arrange
+        var phone = new FakePhone();
+        var messaging = CreateMessaging(phone);
+        var workout = new WorkoutDto
+        {
+            Id = "w1",
+            DataSdk = HealthDataSdk.AppleHealthKit,
+            Timestamp = new DateTimeOffset(2026, 5, 4, 7, 30, 0, TimeSpan.FromHours(2)),
+            ActivityType = ActivityType.Running,
+            Title = "Morning \"run\"",
+            StartTime = new DateTimeOffset(2026, 5, 4, 7, 30, 0, TimeSpan.FromHours(2)),
+            EndTime = new DateTimeOffset(2026, 5, 4, 8, 0, 0, TimeSpan.FromHours(2)),
+            AverageHeartRate = 141.5,
+        };
+        WorkoutDto? fromPhone = null;
+        void OnMessageReceived(object? sender, PhoneMessageReceivedEventArgs args) => args.TryGetPayload(PayloadJsonContext.Default.WorkoutDto, out fromPhone);
+        messaging.MessageReceived += OnMessageReceived;
+
+        // Act
+        await messaging.SendMessageAsync(workout, PayloadJsonContext.Default.WorkoutDto);
+        var sent = phone.SentMessages.Single().Data;
+        await messaging.OnMessageAsync("phone/1", "/message", sent);
+        messaging.MessageReceived -= OnMessageReceived;
+
+        // Assert: what the phone app does with the plugin's dictionary, and what comes back.
+        var onPhone = JsonSerializer.Deserialize<WorkoutDto>(JsonSerializer.Deserialize<Dictionary<string, string>>(sent)!["payload"]);
+        onPhone.ShouldBeEquivalentTo(workout);
+        fromPhone.ShouldBeEquivalentTo(workout);
+    }
+
+    [Fact]
+    public async Task Payload_OfAnAnswer()
+    {
+        // Arrange
+        var phone = new FakePhone();
+        var messaging = CreateMessaging(phone);
+        phone.AnswerRequests(messaging, request => new Dictionary<string, string> { ["payload"] = request["payload"].Replace("5", "6") });
+
+        // Act
+        var answer = await messaging.SendMessageWithReplyAsync(new Goal(5), PayloadJsonContext.Default.Goal, PayloadJsonContext.Default.Goal);
+        var wrongType = () => messaging.SendMessageWithReplyAsync(new Goal(5), PayloadJsonContext.Default.Goal, PayloadJsonContext.Default.Int32);
+
+        // Assert
+        answer.ShouldBe(new Goal(6));
+        (await wrongType.ShouldThrowAsync<InvalidOperationException>()).Message.ShouldBe("The phone's answer has no Int32 in \"payload\".");
+        new Dictionary<string, string> { ["text"] = "hi" }.TryGetPayload(PayloadJsonContext.Default.Goal, out _).ShouldBeFalse();
     }
 
     [Fact]
@@ -358,7 +511,8 @@ public sealed class MessagingTests : IDisposable
         IDisposable? owner = null,
         TimeProvider? time = null,
         string? failsOn = null,
-        List<string>? errors = null)
+        List<string>? errors = null,
+        string? inboxFolder = null)
     {
         var events = errors is null
             ? TestWatchEvents.Unguarded
@@ -368,20 +522,35 @@ public sealed class MessagingTests : IDisposable
         {
             services.AddSingleton(new HandlerLog(log, failsOn));
             services.AddPhoneMessageHandler<LoggingHandler>();
+            services.AddPhoneFileHandler<LoggingFileHandler>();
         }
 
-        var inbox = new PhoneInbox(services.BuildServiceProvider(), events, UserInfosPath());
+        var inbox = new PhoneInbox(services.BuildServiceProvider(), events, inboxFolder ?? InboxFolder());
         return new DataLayerPhoneMessaging(phone, inbox, events, owner, time);
     }
 
-    private string UserInfosPath()
+    private string InboxFolder()
     {
-        return Path.Combine(_folder, "Watchious", "phone-user-infos.json");
+        return Path.Combine(_folder, "Watchious", "phone");
     }
 
-    private string? ReadStoredUserInfos()
+    private string? ReadStoredItems()
     {
-        return File.Exists(UserInfosPath()) ? File.ReadAllText(UserInfosPath()) : null;
+        var path = Path.Combine(InboxFolder(), PhoneInbox.ListFileName);
+        return File.Exists(path) ? File.ReadAllText(path) : null;
+    }
+
+    private async Task<string> CreateFileAsync(string name, string content)
+    {
+        var path = Path.Combine(_folder, name);
+        await File.WriteAllTextAsync(path, content, TestContext.Current.CancellationToken);
+        return path;
+    }
+
+    private static Task ReceiveFileAsync(DataLayerPhoneMessaging messaging, string name, int timestamp)
+    {
+        var values = new Dictionary<string, string> { ["filename"] = name, ["timestamp"] = $"{timestamp}", ["metadata"] = $$"""{"n":{{timestamp}}}""" };
+        return messaging.OnDataItemAsync($"wear://phone/file/{name}", $"/file/{name}", values);
     }
 
     private static Task ReceiveUserInfoAsync(DataLayerPhoneMessaging messaging, int number)
@@ -422,6 +591,14 @@ public sealed class MessagingTests : IDisposable
         }
     }
 
+    private sealed class LoggingFileHandler(HandlerLog log) : IPhoneFileHandler
+    {
+        public async Task OnFileReceivedAsync(PhoneFile file, CancellationToken cancellationToken)
+        {
+            log.Lines.Add($"file {file.Name} {file.Metadata["n"]} {await File.ReadAllTextAsync(file.Path, cancellationToken)}");
+        }
+    }
+
     private sealed class ManualTime : TimeProvider
     {
         public TimeSpan Now { get; set; }
@@ -452,6 +629,8 @@ public sealed class MessagingTests : IDisposable
 
         public string? SendError { get; init; }
 
+        public string? FileContent { get; set; }
+
         public void AnswerRequests(DataLayerPhoneMessaging watch, Func<Dictionary<string, string>, Dictionary<string, string>> answer)
         {
             _watch = watch;
@@ -475,10 +654,23 @@ public sealed class MessagingTests : IDisposable
             return Task.FromResult(IsAppInstalled);
         }
 
-        public Task DeleteDataItemAsync(string uri)
+        public Task DeleteDataItemAsync(string uri, string? timestamp)
         {
-            DeletedDataItems.Add(uri);
+            DeletedDataItems.Add(timestamp is null ? uri : $"{uri} {timestamp}");
             return Task.CompletedTask;
+        }
+
+        public Task PutFileAsync(string path, IReadOnlyDictionary<string, string> values, string filePath)
+        {
+            DataItems.Add((path, new Dictionary<string, string>(values) { ["file"] = filePath }));
+            return Task.CompletedTask;
+        }
+
+        public Task SaveFileAsync(string uri, string filePath)
+        {
+            return FileContent is null
+                ? Task.FromException(new InvalidOperationException("No file"))
+                : File.WriteAllTextAsync(filePath, FileContent);
         }
 
         // Answers like the plugin's MessageReceived handler: the answer carries _replyToId.
@@ -495,7 +687,8 @@ public sealed class MessagingTests : IDisposable
             {
                 var answer = _answer(request);
                 answer["_replyToId"] = requestId;
-                _ = Task.Run(() => _watch.OnMessageAsync("phone/2", "/message", JsonSerializer.SerializeToUtf8Bytes(answer)));
+                var id = $"phone/{SentMessages.Count}";
+                _ = Task.Run(() => _watch.OnMessageAsync(id, "/message", JsonSerializer.SerializeToUtf8Bytes(answer)));
             }
 
             return Task.CompletedTask;
@@ -518,3 +711,10 @@ public sealed class MessagingTests : IDisposable
         }
     }
 }
+
+internal sealed record Goal(int Kilometers);
+
+[JsonSerializable(typeof(WorkoutDto))]
+[JsonSerializable(typeof(Goal))]
+[JsonSerializable(typeof(int))]
+internal sealed partial class PayloadJsonContext : JsonSerializerContext;
