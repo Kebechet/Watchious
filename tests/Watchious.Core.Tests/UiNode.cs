@@ -36,6 +36,15 @@ public sealed class UiNode(uint id, string type)
         return Attributes[name];
     }
 
+    // Everything a host has of the node and what is in it, as text to compare.
+    public string Describe(string indent = "")
+    {
+        var attributes = Attributes.Where(pair => pair.Value is not null).OrderBy(pair => pair.Key, StringComparer.Ordinal);
+        var events = Events.OrderBy(pair => pair.Key, StringComparer.Ordinal);
+        var line = $"{indent}{Id} {Type} \"{Text}\" [{string.Join(", ", attributes)}] [{string.Join(", ", events)}]\n";
+        return line + string.Concat(Children.Select(child => child.Describe(indent + "  ")));
+    }
+
     public UiNode Single(string type)
     {
         return Descendants().Single(node => node.Type == type);

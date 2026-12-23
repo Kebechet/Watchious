@@ -3,17 +3,26 @@ package com.kebechet.watchious.host
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
-// Applies patch buffers of Watchious's protocol v2. The format is described in Watchious.Core's
+// Applies patch buffers of Watchious's protocol v3. The format is described in Watchious.Core's
 // Protocol/PatchOperation.cs.
 internal class UiTree {
     val root = UiNode(ROOT_ID, "#root")
     private val nodes = HashMap<Int, UiNode>().apply { put(ROOT_ID, root) }
 
+    // Since a batch that failed, until the next Reset.
+    private var isDamaged = false
+
     fun apply(patches: ByteArray) {
+        val wasDamaged = isDamaged
+        isDamaged = true
         val buffer = ByteBuffer.wrap(patches).order(ByteOrder.LITTLE_ENDIAN)
         val version = buffer.getInt()
         check(version == PROTOCOL_VERSION) {
             "Watchious patch protocol version $version isn't supported, this host supports version $PROTOCOL_VERSION."
+        }
+
+        check(!wasDamaged || (buffer.hasRemaining() && buffer.get(buffer.position()).toInt() == RESET)) {
+            "An earlier batch of Watchious patches failed, and the tree wasn't reset since."
         }
 
         while (buffer.hasRemaining()) {
@@ -47,9 +56,17 @@ internal class UiTree {
                     val children = find(id).children
                     children.add(toIndex, children.removeAt(fromIndex))
                 }
+                RESET -> reset()
                 else -> error("Unknown Watchious patch operation $operation.")
             }
         }
+        isDamaged = false
+    }
+
+    private fun reset() {
+        root.children.clear()
+        nodes.clear()
+        nodes[ROOT_ID] = root
     }
 
     private fun add(node: UiNode) {
@@ -74,7 +91,7 @@ internal class UiTree {
     }
 
     private companion object {
-        const val PROTOCOL_VERSION = 2
+        const val PROTOCOL_VERSION = 3
         const val ROOT_ID = 0
 
         const val CREATE_ELEMENT = 1
@@ -87,5 +104,6 @@ internal class UiTree {
         const val INSERT_CHILD = 8
         const val REMOVE_CHILD = 9
         const val MOVE_CHILD = 10
+        const val RESET = 11
     }
 }

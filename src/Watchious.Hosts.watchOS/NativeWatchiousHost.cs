@@ -32,12 +32,21 @@ internal sealed unsafe class NativeWatchiousHost : IWatchiousHost
         return applied.Task;
     }
 
-    // The SwiftUI host confirms each batch once it shows it (watchious_patches_applied), in the order they came.
+    // The SwiftUI host answers for each batch, in the order they came: once it shows it (watchious_patches_applied), or
+    // that it couldn't apply it (watchious_patches_failed).
     public void OnPatchesApplied()
     {
         if (_pendingBatches.TryDequeue(out var applied))
         {
             applied.TrySetResult();
+        }
+    }
+
+    public void OnPatchesFailed(string error)
+    {
+        if (_pendingBatches.TryDequeue(out var applied))
+        {
+            applied.TrySetException(new InvalidOperationException(error));
         }
     }
 

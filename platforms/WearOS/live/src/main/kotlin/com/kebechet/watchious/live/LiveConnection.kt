@@ -61,6 +61,10 @@ internal class LiveConnection(
         send("{\"applied\":true}")
     }
 
+    override fun onPatchesFailed(error: String) {
+        send(JSONObject().put("failed", error).toString())
+    }
+
     private fun poll() {
         while (!isStopped) {
             try {

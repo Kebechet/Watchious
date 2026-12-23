@@ -6,13 +6,18 @@ using Watchious.Protocol;
 
 namespace Watchious;
 
-// Sends the native host only what changed: each render batch becomes one buffer of patches (protocol v2).
+// Sends the native host only what changed: each render batch becomes one buffer of patches (protocol v3).
 public sealed class WatchiousRenderer : Renderer
 {
     private readonly IWatchiousHost _host;
     private readonly ILogger _logger;
     private readonly NativeTree _tree = new();
     private readonly PatchWriter _patches = new();
+    // The batches sent so far, and which of them drew the whole tree again last (0: none has).
+    private long _batchCount;
+    private long _redrawBatch;
+    private Task _redraw = Task.CompletedTask;
+    private volatile bool _hasRedrawFailed;
 
     public WatchiousRenderer(IServiceProvider services, ILoggerFactory loggerFactory, IWatchiousHost host)
         : base(services, loggerFactory)
@@ -62,7 +67,7 @@ public sealed class WatchiousRenderer : Renderer
     {
         _patches.Begin();
         _tree.Apply(renderBatch, _patches);
-        var shown = _patches.HasOperations ? _host.ApplyPatches(_patches.WrittenSpan) : Task.CompletedTask;
+        var shown = _patches.HasOperations ? ShowAsync() : Task.CompletedTask;
         var disposed = renderBatch.DisposedEventHandlerIDs;
         if (disposed.Count > 0)
         {
@@ -71,6 +76,54 @@ public sealed class WatchiousRenderer : Renderer
         }
 
         return shown;
+    }
+
+    // Sends _patches and completes once the host shows them, or shows the whole tree instead after a failure.
+    private async Task ShowAsync()
+    {
+        var batch = ++_batchCount;
+        try
+        {
+            await _host.ApplyPatches(_patches.WrittenSpan).ConfigureAwait(false);
+        }
+        catch (Exception exception)
+        {
+            await Dispatcher.InvokeAsync(() => RedrawAfterFailureAsync(batch, exception));
+        }
+    }
+
+    // The batches already on their way behind a failed one fail with it. One redraw, sent after all of them, has their
+    // changes too, so only a batch sent after the last redraw needs another. No second try for a redraw that fails.
+    private async Task RedrawAfterFailureAsync(long failedBatch, Exception exception)
+    {
+        while (failedBatch > _redrawBatch && !_redraw.IsCompleted)
+        {
+            await _redraw;
+        }
+
+        if (failedBatch > _redrawBatch && !_hasRedrawFailed)
+        {
+            _logger.LogError(exception, "The host couldn't apply a batch of patches, so it gets the whole screen again.");
+            _patches.Begin();
+            _tree.WriteAll(_patches);
+            _redrawBatch = ++_batchCount;
+            _redraw = ShowRedrawAsync();
+        }
+
+        await _redraw;
+    }
+
+    private async Task ShowRedrawAsync()
+    {
+        try
+        {
+            await _host.ApplyPatches(_patches.WrittenSpan).ConfigureAwait(false);
+        }
+        catch (Exception exception)
+        {
+            _hasRedrawFailed = true;
+            _host.ReportError(new InvalidOperationException("The host couldn't draw the screen again after a failed batch of patches.", exception));
+        }
     }
 
     // When Blazor itself lets go of them: once the host shows the batch that disposed them.

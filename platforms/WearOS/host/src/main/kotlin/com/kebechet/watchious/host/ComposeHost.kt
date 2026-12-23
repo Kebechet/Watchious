@@ -2,11 +2,9 @@ package com.kebechet.watchious.host
 
 import android.app.Activity
 import android.app.Application
-import android.content.pm.ApplicationInfo
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.util.Log
 import android.view.View
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -81,9 +79,9 @@ internal class ComposeHost(private val activity: Activity) {
             try {
                 tree.apply(patches)
             } catch (exception: Exception) {
-                Log.e(LOG_TAG, "Invalid Watchious patches", exception)
-                val isDebuggable = (activity.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
-                error.value = HostError(if (isDebuggable) "Invalid Watchious patches: $exception" else null)
+                // .NET logs it and draws the whole screen again.
+                eventListener?.onPatchesFailed(exception.toString())
+                continue
             }
             eventListener?.onPatchesApplied()
         }

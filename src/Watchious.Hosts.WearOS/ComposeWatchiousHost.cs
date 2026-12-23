@@ -60,6 +60,14 @@ public sealed class ComposeWatchiousHost : Java.Lang.Object, IWatchiousHost, IWa
         }
     }
 
+    public void OnPatchesFailed(string error)
+    {
+        if (_pendingBatches.TryDequeue(out var applied))
+        {
+            applied.TrySetException(new InvalidOperationException(error));
+        }
+    }
+
     public void ReportError(Exception exception)
     {
         _composeHost.ShowError(IsDebuggable ? exception.ToString() : null);

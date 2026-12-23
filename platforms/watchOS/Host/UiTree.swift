@@ -7,32 +7,42 @@ enum PatchError: Error {
     case unknownNode(UInt32)
     case duplicateNode(UInt32)
     case invalidIndex(Int32)
+    // An earlier batch failed, and the tree wasn't reset since.
+    case damagedTree
 }
 
-// Applies patch buffers of Watchious's protocol v2. The format is described in Watchious.Core's
+// Applies patch buffers of Watchious's protocol v3. The format is described in Watchious.Core's
 // Protocol/PatchOperation.cs.
 @MainActor
 final class UiTree {
-    static let protocolVersion: Int32 = 2
+    static let protocolVersion: Int32 = 3
 
     let root = UiNode(id: 0, type: "#root")
+    private static let resetOperation: UInt8 = 11
     private var nodes: [UInt32: UiNode]
+    // Since a batch that failed, until the next reset.
+    private var isDamaged = false
 
     init() {
         nodes = [root.id: root]
     }
 
-    // Live mode: a restarted app on the computer builds its screen again from nothing.
     func reset() {
-        root.children.removeAll()
-        nodes = [root.id: root]
+        clear()
+        isDamaged = false
     }
 
     func apply(_ patches: Data) throws {
+        let wasDamaged = isDamaged
+        isDamaged = true
         var buffer = PatchBuffer(bytes: [UInt8](patches))
         let version = try buffer.readInt32()
         guard version == Self.protocolVersion else {
             throw PatchError.unsupportedVersion(version)
+        }
+
+        guard !wasDamaged || buffer.nextByte == Self.resetOperation else {
+            throw PatchError.damagedTree
         }
 
         while buffer.hasRemaining {
@@ -86,10 +96,18 @@ final class UiTree {
                     throw PatchError.invalidIndex(fromIndex < 0 ? fromIndex : toIndex)
                 }
                 parent.children.insert(parent.children.remove(at: Int(fromIndex)), at: Int(toIndex))
+            case Self.resetOperation:
+                clear()
             default:
                 throw PatchError.unknownOperation(operation)
             }
         }
+        isDamaged = false
+    }
+
+    private func clear() {
+        root.children.removeAll()
+        nodes = [root.id: root]
     }
 
     private func add(_ node: UiNode) throws {
@@ -119,6 +137,10 @@ private struct PatchBuffer {
 
     var hasRemaining: Bool {
         position < bytes.count
+    }
+
+    var nextByte: UInt8? {
+        hasRemaining ? bytes[position] : nil
     }
 
     mutating func readUInt8() throws -> UInt8 {

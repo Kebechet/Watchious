@@ -6,12 +6,20 @@ using Watchious.Hosting;
 
 namespace Watchious.Preview;
 
-// What a run of the app sends its client: a batch of patches (protocol v2, exactly as the watch hosts get them), or JSON
+// What a run of the app sends its client: a batch of patches (protocol v3, exactly as the watch hosts get them), or JSON
 // text such as {"error": "..."}.
 internal readonly record struct SessionMessage(byte[] Bytes, bool IsText);
 
-// What a client sends: an event, {"id": 1, "name": "click", "value": null}, or {"applied": true} once it shows a batch.
-internal readonly record struct ClientMessage(bool IsBatchApplied, ulong EventHandlerId, string Name, string? Value)
+internal enum ClientMessageKind
+{
+    Event,
+    BatchApplied,
+    BatchFailed,
+}
+
+// What a client sends: an event, {"id": 1, "name": "click", "value": null}; {"applied": true} once it shows a batch; or
+// {"failed": "..."} when it couldn't apply one, with the reason (Value here).
+internal readonly record struct ClientMessage(ClientMessageKind Kind, ulong EventHandlerId, string Name, string? Value)
 {
     // A malformed message is skipped: one bad message must not end the session.
     public static ClientMessage? Parse(ReadOnlySpan<byte> json)
@@ -23,7 +31,12 @@ internal readonly record struct ClientMessage(bool IsBatchApplied, ulong EventHa
             var root = document.RootElement;
             if (root.TryGetProperty("applied", out _))
             {
-                return new ClientMessage(IsBatchApplied: true, 0, "", null);
+                return new ClientMessage(ClientMessageKind.BatchApplied, 0, "", null);
+            }
+
+            if (root.TryGetProperty("failed", out var reason))
+            {
+                return new ClientMessage(ClientMessageKind.BatchFailed, 0, "", reason.ToString());
             }
 
             if (!root.TryGetProperty("id", out var id) || !root.TryGetProperty("name", out var name))
@@ -34,7 +47,7 @@ internal readonly record struct ClientMessage(bool IsBatchApplied, ulong EventHa
             var value = root.TryGetProperty("value", out var valueElement) && valueElement.ValueKind == JsonValueKind.String
                 ? valueElement.GetString()
                 : null;
-            return new ClientMessage(IsBatchApplied: false, id.GetUInt64(), name.GetString() ?? "", value);
+            return new ClientMessage(ClientMessageKind.Event, id.GetUInt64(), name.GetString() ?? "", value);
         }
         catch (Exception exception) when (exception is JsonException or InvalidOperationException or FormatException)
         {
@@ -83,14 +96,19 @@ internal sealed class AppRun : IAsyncDisposable
             return;
         }
 
-        if (message.Value.IsBatchApplied)
+        var received = message.Value;
+        switch (received.Kind)
         {
-            _host.BatchApplied();
-            return;
+            case ClientMessageKind.BatchApplied:
+                _host.BatchApplied();
+                break;
+            case ClientMessageKind.BatchFailed:
+                _host.BatchFailed(received.Value ?? "");
+                break;
+            default:
+                _ = ObserveAsync(() => _app.DispatchEventAsync(received.EventHandlerId, received.Name, received.Value));
+                break;
         }
-
-        var clientEvent = message.Value;
-        _ = ObserveAsync(() => _app.DispatchEventAsync(clientEvent.EventHandlerId, clientEvent.Name, clientEvent.Value));
     }
 
     public void ReportError(Exception exception)
@@ -148,6 +166,14 @@ internal sealed class AppRun : IAsyncDisposable
             if (_pendingBatches.TryDequeue(out var applied))
             {
                 applied.TrySetResult();
+            }
+        }
+
+        public void BatchFailed(string error)
+        {
+            if (_pendingBatches.TryDequeue(out var applied))
+            {
+                applied.TrySetException(new InvalidOperationException(error));
             }
         }
 

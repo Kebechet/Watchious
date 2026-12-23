@@ -53,6 +53,14 @@ internal sealed class NativeTree
         }
     }
 
+    // The whole tree, for a host whose own is damaged. With the node ids and event handler ids it already had, so the
+    // controls keep their native state, such as the scroll position, and the taps on their way still find their handlers.
+    public void WriteAll(PatchWriter writer)
+    {
+        writer.Reset();
+        WriteChildren(_root, writer);
+    }
+
     public void Apply(in RenderBatch batch, PatchWriter writer)
     {
         var referenceFrames = batch.ReferenceFrames.Array;
@@ -95,10 +103,10 @@ internal sealed class NativeTree
                     RemoveAttribute(ElementAt(parent, edit.SiblingIndex), edit.RemovedAttributeName!, writer);
                     break;
                 case RenderTreeEditType.UpdateText:
-                    writer.SetText(TextAt(parent, edit.SiblingIndex).Id, referenceFrames[edit.ReferenceFrameIndex].TextContent);
+                    SetText(TextAt(parent, edit.SiblingIndex), referenceFrames[edit.ReferenceFrameIndex].TextContent, writer);
                     break;
                 case RenderTreeEditType.UpdateMarkup:
-                    writer.SetText(TextAt(parent, edit.SiblingIndex).Id, referenceFrames[edit.ReferenceFrameIndex].MarkupContent);
+                    SetText(TextAt(parent, edit.SiblingIndex), referenceFrames[edit.ReferenceFrameIndex].MarkupContent, writer);
                     break;
                 case RenderTreeEditType.StepIn:
                     parent = ElementAt(parent, edit.SiblingIndex);
@@ -159,9 +167,48 @@ internal sealed class NativeTree
 
     private TextNode CreateText(string text, PatchWriter writer)
     {
-        var node = new TextNode(++_lastNodeId);
+        var node = new TextNode(++_lastNodeId, text);
         writer.CreateText(node.Id, text);
         return node;
+    }
+
+    private static void SetText(TextNode node, string text, PatchWriter writer)
+    {
+        node.Text = text;
+        writer.SetText(node.Id, text);
+    }
+
+    private static void WriteChildren(ElementNode element, PatchWriter writer)
+    {
+        var index = 0;
+        foreach (var child in HostChildren(element))
+        {
+            writer.InsertChild(element.Id, index++, Write(child, writer));
+        }
+    }
+
+    private static uint Write(Node node, PatchWriter writer)
+    {
+        if (node is TextNode text)
+        {
+            writer.CreateText(text.Id, text.Text);
+            return text.Id;
+        }
+
+        var element = (ElementNode)node;
+        writer.CreateElement(element.Id, element.Type);
+        foreach (var (name, value) in element.Attributes)
+        {
+            writer.SetAttribute(element.Id, name, value);
+        }
+
+        foreach (var (name, eventHandlerId) in element.Events)
+        {
+            writer.SetEvent(element.Id, ToEventName(name), eventHandlerId);
+        }
+
+        WriteChildren(element, writer);
+        return element.Id;
     }
 
     // Children are attached while the element is still detached, so it reaches the host's tree complete.
@@ -268,28 +315,31 @@ internal sealed class NativeTree
         var name = attribute.AttributeName;
         if (attribute.AttributeEventHandlerId != 0)
         {
-            (element.EventAttributes ??= []).Add(name);
+            element.Events[name] = attribute.AttributeEventHandlerId;
             _eventElements[attribute.AttributeEventHandlerId] = element;
             writer.SetEvent(element.Id, ToEventName(name), attribute.AttributeEventHandlerId);
             return;
         }
 
-        if (element.EventAttributes is not null && element.EventAttributes.Remove(name))
+        if (element.Events.Remove(name))
         {
             writer.RemoveEvent(element.Id, ToEventName(name));
         }
 
-        writer.SetAttribute(element.Id, name, ToProtocolValue(attribute.AttributeValue));
+        var value = ToProtocolValue(attribute.AttributeValue);
+        element.Attributes[name] = value;
+        writer.SetAttribute(element.Id, name, value);
     }
 
     private static void RemoveAttribute(ElementNode element, string name, PatchWriter writer)
     {
-        if (element.EventAttributes is not null && element.EventAttributes.Remove(name))
+        if (element.Events.Remove(name))
         {
             writer.RemoveEvent(element.Id, ToEventName(name));
             return;
         }
 
+        element.Attributes.Remove(name);
         writer.RemoveAttribute(element.Id, name);
     }
 
@@ -455,13 +505,18 @@ internal sealed class NativeTree
 
         public string Type { get; } = type;
 
-        public HashSet<string>? EventAttributes { get; set; }
+        public Dictionary<string, string?> Attributes { get; } = [];
+
+        // The handler ids by the attribute's name, such as "onclick".
+        public Dictionary<string, ulong> Events { get; } = [];
     }
 
     private sealed class ComponentNode : Container;
 
-    private sealed class TextNode(uint id) : Node
+    private sealed class TextNode(uint id, string text) : Node
     {
         public uint Id { get; } = id;
+
+        public string Text { get; set; } = text;
     }
 }
