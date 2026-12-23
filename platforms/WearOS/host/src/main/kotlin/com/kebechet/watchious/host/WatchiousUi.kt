@@ -32,11 +32,12 @@ import androidx.wear.compose.material3.Text
 internal typealias EventDispatch = (eventHandlerId: Long, eventName: String, value: String?) -> Unit
 
 @Composable
-internal fun WatchiousScreen(root: UiNode, dispatch: EventDispatch) {
+internal fun WatchiousScreen(root: UiNode, error: HostError?, onDismissError: () -> Unit, dispatch: EventDispatch) {
     MaterialTheme {
         AppScaffold {
             RenderNodes(root.children, dispatch)
         }
+        ErrorDialog(error, onDismissError)
     }
 }
 

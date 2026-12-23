@@ -114,7 +114,11 @@ internal class LiveConnection(
                     hasShownPatches = true
                     host.render(bytes)
                 }
-                JSON -> Log.e(LOG_TAG, errorText(bytes))
+                JSON -> {
+                    val error = errorText(bytes)
+                    Log.e(LOG_TAG, error)
+                    host.showError(error)
+                }
             }
         }
     }

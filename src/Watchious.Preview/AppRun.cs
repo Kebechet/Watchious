@@ -95,7 +95,7 @@ internal sealed class AppRun : IAsyncDisposable
 
     public void ReportError(Exception exception)
     {
-        _host.ReportError(exception);
+        _app.ReportError(exception);
     }
 
     // No more messages: the client is gone, so nothing will confirm the batches it hasn't.
@@ -119,7 +119,7 @@ internal sealed class AppRun : IAsyncDisposable
         }
         catch (Exception exception)
         {
-            _host.ReportError(exception);
+            _app.ReportError(exception);
         }
     }
 

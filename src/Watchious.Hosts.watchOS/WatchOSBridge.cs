@@ -35,37 +35,39 @@ public static unsafe class WatchOSBridge
         }
 
         var host = new NativeWatchiousHost(applyPatches, reportError);
+        WatchiousApp app;
         try
         {
-            WatchiousApp app;
             using (WatchiousPlatform.ConfigureServices(WatchOSEssentials.AddTo))
             {
                 app = createApp();
             }
-
-            WatchOSCallbacks.Logger = app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("Watchious.Essentials");
-            // Launch arguments come only from the developer's tools (simctl, devicectl, Xcode), never from users.
-            var inspectorUrl = WatchOSNative.TakeString(WatchOSNative.InspectorUrl());
-            if (Uri.TryCreate(inspectorUrl, UriKind.Absolute, out var url))
-            {
-                app.InspectorUrl = url;
-            }
-
-            _app = app;
-            _host = host;
-            ReportFailure(app.StartAsync(host), host);
-            return Success;
         }
         catch (Exception exception)
         {
+            // There is no app, and so none of its log providers and error handlers.
+            new UnifiedLogLoggerProvider().CreateLogger(typeof(WatchiousApp).FullName!).LogCritical(exception, "The app couldn't be created.");
             host.ReportError(exception);
             return StartFailed;
         }
+
+        WatchOSCallbacks.Logger = app.Services.GetRequiredService<ILoggerFactory>().CreateLogger("Watchious.Essentials");
+        // Launch arguments come only from the developer's tools (simctl, devicectl, Xcode), never from users.
+        var inspectorUrl = WatchOSNative.TakeString(WatchOSNative.InspectorUrl());
+        if (Uri.TryCreate(inspectorUrl, UriKind.Absolute, out var url))
+        {
+            app.InspectorUrl = url;
+        }
+
+        _app = app;
+        _host = host;
+        ReportFailure(app.StartAsync(host), app);
+        return Success;
     }
 
     public static int Dispatch(ulong eventHandlerId, byte* eventNameUtf8, byte* valueUtf8)
     {
-        if (_app is null || _host is null)
+        if (_app is null)
         {
             return NotStarted;
         }
@@ -77,7 +79,7 @@ public static unsafe class WatchOSBridge
         }
 
         var value = Marshal.PtrToStringUTF8((nint)valueUtf8);
-        ReportFailure(_app.DispatchEventAsync(eventHandlerId, eventName, value), _host);
+        ReportFailure(_app.DispatchEventAsync(eventHandlerId, eventName, value), _app);
         return Success;
     }
 
@@ -86,10 +88,10 @@ public static unsafe class WatchOSBridge
         _host?.OnPatchesApplied();
     }
 
-    private static void ReportFailure(Task task, NativeWatchiousHost host)
+    private static void ReportFailure(Task task, WatchiousApp app)
     {
         task.ContinueWith(
-            failed => host.ReportError(failed.Exception!.GetBaseException()),
+            failed => app.ReportError(failed.Exception!.GetBaseException()),
             CancellationToken.None,
             TaskContinuationOptions.OnlyOnFaulted,
             TaskScheduler.Default);

@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using Watchious.Health;
 using Watchious.Hosting;
 using Watchious.Messaging;
@@ -12,6 +13,8 @@ public static class CounterApp
         builder.UseWatchiousApp<CounterPage>();
         builder.Services.AddPhoneMessaging();
         builder.Services.AddWatchiousHealth();
+        builder.Services.AddSingleton<ReportedErrors>();
+        builder.Services.AddSingleton<IWatchiousErrorHandler>(services => services.GetRequiredService<ReportedErrors>());
         return builder.Build();
     }
 }

@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 using Watchious.Core.Tests.Pages;
 using Watchious.Hosting;
@@ -48,15 +49,16 @@ public class PlatformControlsTests
     public async Task Gauge_ThroughBelowFrom_ReportsTheError()
     {
         // Arrange
-        var host = new RecordingHost();
-        var app = WatchiousApp.CreateBuilder().UseWatchiousApp<BackwardsGaugePage>().Build();
-        await using var disposeApp = app;
+        var errors = new RecordingErrorHandler();
+        var builder = WatchiousApp.CreateBuilder();
+        builder.Services.AddSingleton<IWatchiousErrorHandler>(errors);
+        await using var app = builder.UseWatchiousApp<BackwardsGaugePage>().Build();
 
         // Act
-        await app.StartAsync(host);
+        await app.StartAsync(new RecordingHost());
 
         // Assert
-        host.Errors.ShouldHaveSingleItem().ShouldBeOfType<ArgumentOutOfRangeException>().ParamName.ShouldBe("Through");
+        errors.Exceptions.ShouldHaveSingleItem().ShouldBeOfType<ArgumentOutOfRangeException>().ParamName.ShouldBe("Through");
     }
 
     [Fact]

@@ -425,6 +425,21 @@ Each host registers its platform's implementations before the app's `CreateWatch
 test) can replace any of them with its own registration. WatchKit, which .NET for iOS has no bindings for,
 is reached through small C functions in the SwiftUI host (`platforms/watchOS/Host/Essentials.swift`).
 
+## Errors
+
+A page that throws shows a native "Something went wrong" with "Back" and "Retry" instead of its content, and the rest of
+the navigation stack keeps working. In a Debug build it also shows the exception. "Retry" creates the page anew.
+
+- `<ErrorBoundary>` keeps an error in one part of a page: a component inside it that throws is replaced by the
+  boundary's `ErrorContent`, or by the same message. As in Blazor, an event handler belongs to the component whose markup
+  it is written in, so one written in the page fails the page, also when its button is inside the boundary.
+- What no page can catch, such as an exception while the app starts, is shown over the app: with the exception in a Debug
+  build, as a short message in a Release build.
+- `builder.Services.AddSingleton<IWatchiousErrorHandler, MyCrashReporter>()` gives the app every one of these exceptions,
+  for example to forward them to a crash reporter. Watchious logs them too.
+- ⚠️ **On Apple Watch, a C# null dereference ends the app** without passing any of these
+  (see [Platforms](#platforms)): check for null instead of catching `NullReferenceException`.
+
 ## Phone messaging and health
 
 Two optional packages, each added and registered by the app. `$(WatchiousVersion)` is the version of the SDK the app

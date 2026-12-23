@@ -10,9 +10,11 @@ internal static class WatchOSEssentials
     public static void AddTo(IServiceCollection services)
     {
         WatchOSCallbacks.Register();
+        var isDebugBuild = WatchOSNative.IsDebugBuild() != 0;
+        services.AddSingleton(new PlatformBuild(isDebugBuild));
         services.AddLogging(logging => logging
             .AddProvider(new UnifiedLogLoggerProvider())
-            .UseBuildDefaults(isDebugBuild: WatchOSNative.IsDebugBuild() != 0));
+            .UseBuildDefaults(isDebugBuild));
         services.AddSingleton<IHaptics, WatchOSHaptics>();
         services.AddSingleton<IDeviceInfo, WatchOSDeviceInfo>();
         services.AddSingleton<IBattery, WatchOSBattery>();

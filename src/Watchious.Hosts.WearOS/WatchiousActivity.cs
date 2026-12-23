@@ -1,6 +1,7 @@
 using Android.App;
 using Android.Content.PM;
 using Android.OS;
+using Microsoft.Extensions.Logging;
 using Watchious.Hosting;
 using Watchious.Hosts.WearOS.Essentials;
 
@@ -18,16 +19,26 @@ public abstract class WatchiousActivity : Activity
     {
         base.OnCreate(savedInstanceState);
 
+        _host = new ComposeWatchiousHost(this);
+        SetContentView(_host.View);
         var permissions = new WearOSPermissions(this);
         _permissions = permissions;
-        using (WatchiousPlatform.ConfigureServices(services => WearOSEssentials.AddTo(services, this, permissions)))
+        try
         {
-            _app = CreateWatchiousApp();
+            using (WatchiousPlatform.ConfigureServices(services => WearOSEssentials.AddTo(services, this, permissions)))
+            {
+                _app = CreateWatchiousApp();
+            }
+        }
+        catch (Exception exception)
+        {
+            // There is no app, and so none of its log providers and error handlers.
+            new LogcatLoggerProvider().CreateLogger(typeof(WatchiousApp).FullName!).LogCritical(exception, "The app couldn't be created.");
+            _host.ReportError(exception);
+            return;
         }
 
         _app.InspectorUrl = ReadInspectorUrl();
-        _host = new ComposeWatchiousHost(this);
-        SetContentView(_host.View);
         _ = StartAsync(_app, _host);
     }
 
@@ -36,10 +47,8 @@ public abstract class WatchiousActivity : Activity
     // could otherwise point it at a server of its own and read the app's screens.
     private Uri? ReadInspectorUrl()
     {
-        var flags = ApplicationInfo?.Flags ?? 0;
-        var isDebuggable = (flags & ApplicationInfoFlags.Debuggable) != 0;
         var url = Intent?.GetStringExtra("watchious_inspector");
-        return isDebuggable && Uri.TryCreate(url, UriKind.Absolute, out var inspectorUrl) ? inspectorUrl : null;
+        return ComposeWatchiousHost.IsDebuggable && Uri.TryCreate(url, UriKind.Absolute, out var inspectorUrl) ? inspectorUrl : null;
     }
 
     // Android 12L and older deliver the back button here; newer versions deliver it to the host's
@@ -90,7 +99,7 @@ public abstract class WatchiousActivity : Activity
         }
         catch (Exception exception)
         {
-            host.ReportError(exception);
+            app.ReportError(exception);
         }
     }
 }

@@ -29,6 +29,12 @@ public final class WatchiousComposeHost {
         host.render(patches);
     }
 
+    // Tells the user that something failed, over the app's screen. The details, such as an exception, are for a debug
+    // build; without them there is only a short message. Callable from any thread.
+    public void showError(@Nullable String details) {
+        host.showError(details);
+    }
+
     // Goes back a page if there is one. For Activity.onBackPressed on Android 12L and older; newer versions
     // deliver the back button to the host directly.
     public boolean handleBack() {

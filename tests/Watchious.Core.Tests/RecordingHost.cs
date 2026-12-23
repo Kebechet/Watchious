@@ -6,7 +6,11 @@ public sealed class RecordingHost : IWatchiousHost
 
     public List<List<Patch>> Batches { get; } = [];
 
-    public List<Exception> Errors { get; } = [];
+    // What reached the host itself: exceptions no error boundary caught.
+    public List<Exception> ReportedErrors { get; } = [];
+
+    // Everything a user would see as an error, a page's error state included.
+    public List<Exception> Errors => [.. ReportedErrors, .. Tree.ShownErrors];
 
     public HostTree Tree { get; } = new();
 
@@ -30,6 +34,6 @@ public sealed class RecordingHost : IWatchiousHost
 
     public void ReportError(Exception exception)
     {
-        Errors.Add(exception);
+        ReportedErrors.Add(exception);
     }
 }

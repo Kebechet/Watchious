@@ -2,6 +2,7 @@ package com.kebechet.watchious.host
 
 import android.app.Activity
 import android.app.Application
+import android.content.pm.ApplicationInfo
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -26,7 +27,7 @@ import kotlinx.coroutines.flow.first
 
 internal const val LOG_TAG = "Watchious"
 
-internal class ComposeHost(activity: Activity) {
+internal class ComposeHost(private val activity: Activity) {
     private val mainHandler = Handler(Looper.getMainLooper())
     private val owner = HostOwner(activity)
     private val tree = UiTree()
@@ -34,6 +35,7 @@ internal class ComposeHost(activity: Activity) {
     private val pendingPatches = ConcurrentLinkedQueue<ByteArray>()
     private var eventListener: WatchiousEventListener? = null
     private val isAmbient = mutableStateOf(false)
+    private val error = mutableStateOf<HostError?>(null)
 
     val view: View = ComposeView(activity).apply {
         setViewTreeLifecycleOwner(owner)
@@ -43,7 +45,7 @@ internal class ComposeHost(activity: Activity) {
                 LocalBackNavigation provides backNavigation,
                 LocalIsAmbient provides isAmbient.value,
             ) {
-                WatchiousScreen(tree.root, ::dispatch)
+                WatchiousScreen(tree.root, error.value, ::dismissError, ::dispatch)
             }
             LaunchedEffect(Unit) { reportFullyDrawnAfterFirstTree(activity) }
         }
@@ -80,6 +82,8 @@ internal class ComposeHost(activity: Activity) {
                 tree.apply(patches)
             } catch (exception: Exception) {
                 Log.e(LOG_TAG, "Invalid Watchious patches", exception)
+                val isDebuggable = (activity.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
+                error.value = HostError(if (isDebuggable) "Invalid Watchious patches: $exception" else null)
             }
             eventListener?.onPatchesApplied()
         }
@@ -89,6 +93,18 @@ internal class ComposeHost(activity: Activity) {
 
     fun setAmbient(ambient: Boolean) {
         mainHandler.post { isAmbient.value = ambient }
+    }
+
+    fun showError(details: String?) {
+        mainHandler.post { error.value = HostError(details) }
+    }
+
+    // Behind the error of an app that didn't start is nothing.
+    private fun dismissError() {
+        error.value = null
+        if (tree.root.children.isEmpty()) {
+            activity.finish()
+        }
     }
 
     fun setEventListener(listener: WatchiousEventListener?) {

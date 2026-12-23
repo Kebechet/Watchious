@@ -64,6 +64,8 @@ public sealed class WatchiousAppBuilder
 
         AddGeneratedRoutes(_rootComponentType.Assembly);
         var navigation = new NavigationService(_rootComponentType, _routes);
+        Services.TryAddSingleton(new PlatformBuild(IsDebug: false));
+        Services.AddSingleton<ErrorReporter>();
         Services.TryAddSingleton(_theme);
         Services.TryAddSingleton<ITheme>(services => services.GetRequiredService<WatchiousTheme>());
         Services.AddSingleton(navigation);

@@ -1,0 +1,27 @@
+@page "/errors"
+@inject ReportedErrors Reported
+
+<ScrollView>
+    <VStack Spacing="8">
+        <Label Style="TextStyle.Headline">Errors</Label>
+        <Label Style="TextStyle.Caption">Reported to the app: @Reported.Count</Label>
+        <Button Text="Throw" OnClick="@(() => throw new InvalidOperationException("The button threw."))" />
+        <Button Text="Throw later" OnClick="ThrowLaterAsync" />
+        <ErrorBoundary>
+            <ChildContent>
+                <FailingButton />
+            </ChildContent>
+            <ErrorContent>
+                <Label>Only this part failed</Label>
+            </ErrorContent>
+        </ErrorBoundary>
+    </VStack>
+</ScrollView>
+
+@code {
+    private static async Task ThrowLaterAsync()
+    {
+        await Task.Delay(TimeSpan.FromMilliseconds(200));
+        throw new InvalidOperationException("The button threw after a while.");
+    }
+}

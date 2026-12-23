@@ -3,6 +3,7 @@
 
 #include <stdint.h>
 
+// An exception nothing in the app caught, as text; null in a release build, which shows only a short message.
 typedef void (*watchious_text_callback)(const uint8_t *utf8, int32_t length);
 
 // One batch of patches (protocol v2, see Watchious.Core's Protocol/PatchOperation.cs), valid only during the call.

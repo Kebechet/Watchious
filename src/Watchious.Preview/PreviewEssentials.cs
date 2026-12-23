@@ -21,6 +21,7 @@ internal static class PreviewEssentials
 
     public static void AddTo(IServiceCollection services, PreviewPlatform platform)
     {
+        services.AddSingleton(new PlatformBuild(IsDebugBuild));
         services.AddLogging(logging => logging
             .AddSimpleConsole(options => options.SingleLine = true)
             .UseBuildDefaults(IsDebugBuild));

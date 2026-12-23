@@ -16,6 +16,11 @@ public sealed class HostTree
 
     public int NodeCount => _nodes.Count;
 
+    // A page whose error boundary caught an exception shows it instead of its content.
+    public IEnumerable<Exception> ShownErrors => Root.Descendants()
+        .Where(node => node.Type == "Label" && node.Content == "Something went wrong")
+        .Select(_ => new InvalidOperationException("A page shows its error."));
+
     public void Apply(IEnumerable<Patch> patches)
     {
         foreach (var patch in patches)

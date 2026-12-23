@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Text;
+using Watchious.Hosts.watchOS.Essentials;
 
 namespace Watchious.Hosts.watchOS;
 
@@ -42,10 +43,12 @@ internal sealed unsafe class NativeWatchiousHost : IWatchiousHost
 
     public void ReportError(Exception exception)
     {
-        var bytes = Encoding.UTF8.GetBytes(exception.ToString());
-        fixed (byte* pointer = bytes)
+        var isDebugBuild = WatchOSNative.IsDebugBuild() != 0;
+        var details = isDebugBuild ? Encoding.UTF8.GetBytes(exception.ToString()) : [];
+        // An empty array gives a null pointer.
+        fixed (byte* pointer = details)
         {
-            _reportError(pointer, bytes.Length);
+            _reportError(pointer, details.Length);
         }
     }
 }
