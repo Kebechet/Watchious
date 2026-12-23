@@ -1,0 +1,62 @@
+name: CodeQL
+
+# Looks for security problems in the C#, the Kotlin and Java, and the workflows. The results are in the repository's
+# Security tab, and a pull request shows those it adds.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    # Weekly, as new queries can find something in code that hasn't changed.
+    - cron: '41 4 * * 1'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: codeql-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  analyze:
+    name: Analyze (${{ matrix.language }})
+    # As in packages.yml: Gradle 8.13 needs the image's JDK 21.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - language: csharp
+            build-mode: none
+          # CodeQL reads Kotlin only while it is compiled.
+          - language: java-kotlin
+            build-mode: manual
+          - language: actions
+            build-mode: none
+    env:
+      GRADLE_OPTS: -Dorg.gradle.daemon=false
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: ${{ matrix.build-mode }}
+
+      - name: Build the Wear OS libraries and the live host
+        if: matrix.language == 'java-kotlin'
+        working-directory: platforms/WearOS
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'platforms;android-36' 'build-tools;36.0.0'
+          ./gradlew assembleRelease --no-build-cache
+
+      - uses: github/codeql-action/analyze@v4
+        with:
+          category: /language:${{ matrix.language }}

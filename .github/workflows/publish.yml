@@ -158,7 +158,9 @@ jobs:
       # publish.yml, so the login must stay in this workflow, not in the reusable one.
       - name: Log in to nuget.org (Trusted Publishing)
         id: nuget-login
-        uses: NuGet/login@v1
+        # By commit, as a tag of someone else's action can be moved, and this one gets the key to publish. Dependabot
+        # updates it.
+        uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
         with:
           user: Kebechet
 
