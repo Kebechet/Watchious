@@ -22,7 +22,7 @@
 
     <!-- What the app may do in the background: remote-notification for pushes with only data (Kebechet.Watchious.Push).
 
-    <key>WKBackgroundModes</key>
+    <key>UIBackgroundModes</key>
     <array>
         <string>remote-notification</string>
     </array>
