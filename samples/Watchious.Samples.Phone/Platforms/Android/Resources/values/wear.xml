@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- By this, IsCompanionAppInstalledAsync and ReachabilityChanged of Watchious.Messaging find the phone app. -->
+    <string-array name="android_wear_capabilities" translatable="false">
+        <item>watchious_phone_app</item>
+    </string-array>
+</resources>

@@ -11,13 +11,12 @@ internal sealed class PushReceiver(IServiceProvider services, WatchEvents events
     private const string TokenKey = "watchious_push_token";
 
     private static readonly TimeSpan StartTime = TimeSpan.FromSeconds(10);
-    private static readonly TimeSpan StopTime = TimeSpan.FromSeconds(2);
 
     // The platforms' callbacks are static, and a push may be what starts the process.
     private static readonly TaskCompletionSource<PushReceiver> Started = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-    // How long a handler gets before its token is cancelled; it then has a moment to stop. watchOS ends an app that takes 30
-    // seconds, and Firebase asks for less than 10.
+    // How long a handler gets before its token is cancelled. watchOS ends an app that takes 30 seconds, and Firebase asks for
+    // less than 10.
     public TimeSpan HandlerTime { get; set; } = TimeSpan.FromSeconds(8);
 
     public event EventHandler<PushTokenChangedEventArgs>? TokenChanged;
@@ -79,20 +78,8 @@ internal sealed class PushReceiver(IServiceProvider services, WatchEvents events
         Preferences.Remove(TokenKey);
     }
 
-    private async Task CallHandlersAsync(Func<IPushHandler, CancellationToken, Task> call, string name)
+    private Task CallHandlersAsync(Func<IPushHandler, CancellationToken, Task> call, string name)
     {
-        var handlerName = $"{nameof(IPushHandler)}.{name}";
-        await events.RunAsync(() => Task.Run(() => CallEachAsync(call, handlerName)).WaitAsync(HandlerTime + StopTime), handlerName);
-    }
-
-    // Has the scope, so that a handler that nobody waits for any more keeps its services.
-    private async Task CallEachAsync(Func<IPushHandler, CancellationToken, Task> call, string handlerName)
-    {
-        using var cancellation = new CancellationTokenSource(HandlerTime);
-        await using var scope = services.CreateAsyncScope();
-        foreach (var handler in scope.ServiceProvider.GetServices<IPushHandler>())
-        {
-            await events.RunAsync(() => call(handler, cancellation.Token), handlerName);
-        }
+        return events.RunHandlersAsync(services, HandlerTime, $"{nameof(IPushHandler)}.{name}", call);
     }
 }

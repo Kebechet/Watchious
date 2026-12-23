@@ -1,4 +1,5 @@
 using System.Runtime.CompilerServices;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Watchious.Essentials;
 
@@ -8,6 +9,8 @@ namespace Watchious.Essentials;
 // through InvokeAsync.
 public sealed class WatchEvents(Action<string, Exception> onHandlerFailed)
 {
+    private static readonly TimeSpan StopTime = TimeSpan.FromSeconds(2);
+
     public void Raise(EventHandler? handlers, object sender, [CallerArgumentExpression(nameof(handlers))] string eventName = "")
     {
         foreach (var handler in Delegate.EnumerateInvocationList(handlers))
@@ -39,6 +42,60 @@ public sealed class WatchEvents(Action<string, Exception> onHandlerFailed)
         {
             onHandlerFailed(handlerName, exception);
         }
+    }
+
+    // For the handlers that an app registers for a package, such as IPushHandler, which may run when the watch started the app
+    // only for them. Each gets the time until its token is cancelled, and then a moment to stop. Returns false when one threw
+    // or didn't stop.
+    public async Task<bool> RunHandlersAsync<THandler>(
+        IServiceProvider services,
+        TimeSpan time,
+        string handlerName,
+        Func<THandler, CancellationToken, Task> call)
+        where THandler : class
+    {
+        try
+        {
+            return await Task.Run(() => RunEachAsync(services, time, handlerName, call)).WaitAsync(time + StopTime);
+        }
+        catch (TimeoutException exception)
+        {
+            onHandlerFailed(handlerName, exception);
+            return false;
+        }
+    }
+
+    // Has the scope, so that a handler that nobody waits for any more keeps its services.
+    private async Task<bool> RunEachAsync<THandler>(
+        IServiceProvider services,
+        TimeSpan time,
+        string handlerName,
+        Func<THandler, CancellationToken, Task> call)
+        where THandler : class
+    {
+        using var cancellation = new CancellationTokenSource(time);
+        await using var scope = services.CreateAsyncScope();
+        var haveAllRun = true;
+        foreach (var handler in scope.ServiceProvider.GetServices<THandler>())
+        {
+            try
+            {
+                await call(handler, cancellation.Token);
+            }
+            catch (Exception exception)
+            {
+                haveAllRun = false;
+                onHandlerFailed(handlerName, exception);
+            }
+        }
+
+        return haveAllRun;
+    }
+
+    // For what a package does on its own, with no caller to throw to.
+    public void ReportFailure(string name, Exception exception)
+    {
+        onHandlerFailed(name, exception);
     }
 
     private void Run(Action handler, object sender, string eventName)

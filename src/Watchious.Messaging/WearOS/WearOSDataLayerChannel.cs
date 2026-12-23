@@ -15,10 +15,10 @@ internal sealed class WearOSDataLayerChannel : Java.Lang.Object, IDataLayerChann
         _dataLayer = new WatchiousDataLayer(Application.Context, this);
     }
 
-    public static IPhoneMessaging CreateMessaging(WatchEvents events)
+    public static IPhoneMessaging CreateMessaging(PhoneInbox inbox, WatchEvents events)
     {
         var channel = new WearOSDataLayerChannel();
-        var messaging = new DataLayerPhoneMessaging(channel, events, channel);
+        var messaging = new DataLayerPhoneMessaging(channel, inbox, events, channel);
         channel._messaging = messaging;
         channel._dataLayer.Start();
         return messaging;
@@ -27,7 +27,14 @@ internal sealed class WearOSDataLayerChannel : Java.Lang.Object, IDataLayerChann
     public Task<bool> IsPhoneConnectedAsync()
     {
         var result = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-        _dataLayer.IsPhoneReachable(new ReachabilityCallback(result));
+        _dataLayer.IsPhoneReachable(new ResultCallback(result));
+        return result.Task;
+    }
+
+    public Task<bool> IsPhoneAppInstalledAsync()
+    {
+        var result = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _dataLayer.IsPhoneAppInstalled(new ResultCallback(result));
         return result.Task;
     }
 
@@ -45,14 +52,26 @@ internal sealed class WearOSDataLayerChannel : Java.Lang.Object, IDataLayerChann
         return result.Task;
     }
 
-    public void OnMessage(string path, byte[] data)
+    public Task DeleteDataItemAsync(string uri)
     {
-        _messaging?.OnMessage(path, data);
+        var result = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _dataLayer.DeleteDataItem(uri, new CompletionCallback(result));
+        return result.Task;
     }
 
-    public void OnDataItem(string path, string key, string? value)
+    public void OnMessage(string id, string path, byte[] data, Java.Lang.IRunnable? onHandled)
     {
-        _messaging?.OnDataItem(path, key, value);
+        _ = ReportHandledAsync(_messaging?.OnMessageAsync(id, path, data), onHandled);
+    }
+
+    public void OnDataItem(string uri, string path, IDictionary<string, string> values, Java.Lang.IRunnable? onHandled)
+    {
+        _ = ReportHandledAsync(_messaging?.OnDataItemAsync(uri, path, new Dictionary<string, string>(values)), onHandled);
+    }
+
+    public void OnReachabilityChanged(bool isReachable)
+    {
+        _messaging?.OnReachabilityChanged(isReachable);
     }
 
     protected override void Dispose(bool disposing)
@@ -66,12 +85,23 @@ internal sealed class WearOSDataLayerChannel : Java.Lang.Object, IDataLayerChann
         base.Dispose(disposing);
     }
 
-    private sealed class ReachabilityCallback(TaskCompletionSource<bool> result)
-        : Java.Lang.Object, WatchiousDataLayer.IReachabilityCallback
+    private static async Task ReportHandledAsync(Task? handling, Java.Lang.IRunnable? onHandled)
     {
-        public void OnResult(bool isReachable)
+        try
         {
-            result.TrySetResult(isReachable);
+            await (handling ?? Task.CompletedTask);
+        }
+        finally
+        {
+            onHandled?.Run();
+        }
+    }
+
+    private sealed class ResultCallback(TaskCompletionSource<bool> completion) : Java.Lang.Object, WatchiousDataLayer.IResultCallback
+    {
+        public void OnResult(bool result)
+        {
+            completion.TrySetResult(result);
         }
     }
 
