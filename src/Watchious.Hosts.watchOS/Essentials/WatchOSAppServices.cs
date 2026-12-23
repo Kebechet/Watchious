@@ -53,7 +53,7 @@ internal sealed class WatchOSDeviceDisplay : IDeviceDisplay
             if (WatchOSNative.DisplayKeepOn(value ? 1 : 0) == NoSessionMode)
             {
                 throw new FeatureNotSupportedException(
-                    "KeepScreenOn needs an extended runtime session on watchOS: Platforms/watchOS/Info.plist declares its kind in WKBackgroundModes (self-care, mindfulness or physical-therapy).");
+                    "KeepScreenOn needs an extended runtime session on watchOS, whose kind the app's csproj names: WatchiousRuntimeSession, with SelfCare, Mindfulness or PhysicalTherapy.");
             }
         }
     }

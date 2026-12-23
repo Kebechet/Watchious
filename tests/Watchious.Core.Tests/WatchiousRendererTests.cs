@@ -3,7 +3,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 using Watchious.Core.Tests.Pages;
 using Watchious.Hosting;
-using Watchious.Samples.Counter;
 using Xunit;
 
 namespace Watchious.Core.Tests;
@@ -136,7 +135,7 @@ public class WatchiousRendererTests
     {
         // Arrange
         var host = new RecordingHost();
-        await using var app = CounterApp.CreateWatchiousApp();
+        await using var app = SampleApp.Create();
 
         // Act
         await app.StartAsync(host);
@@ -196,7 +195,7 @@ public class WatchiousRendererTests
     {
         // Arrange
         var host = new RecordingHost();
-        await using var app = CounterApp.CreateWatchiousApp();
+        await using var app = SampleApp.Create();
         await app.StartAsync(host);
         var clickHandlerId = host.Button("+1").Events["click"];
 
@@ -232,7 +231,7 @@ public class WatchiousRendererTests
     {
         // Arrange
         var host = new RecordingHost();
-        await using var app = CounterApp.CreateWatchiousApp();
+        await using var app = SampleApp.Create();
         await app.StartAsync(host);
         var toggledHandlerId = host.LastTree.Single("Toggle").Events["toggled"];
 

@@ -73,6 +73,8 @@
                               Condition="'$(WatchiousAllowUntestedIOSSdk)' != ''" />
     <_WatchiousRemoteProperty Include="WatchiousTestedIOSSdkVersions" Value="$(WatchiousTestedIOSSdkVersions.Replace(&quot;'&quot;, &quot;'\''&quot;))"
                               Condition="'$(WatchiousTestedIOSSdkVersions)' != ''" />
+    <_WatchiousRemoteProperty Include="WatchiousRuntimeSession" Value="$(WatchiousRuntimeSession.Replace(&quot;'&quot;, &quot;'\''&quot;))"
+                              Condition="'$(WatchiousRuntimeSession)' != ''" />
     <_WatchiousRemoteProperty Include="WatchiousLivePort" Value="$(WatchiousLivePort.Replace(&quot;'&quot;, &quot;'\''&quot;))"
                               Condition="'$(WatchiousLivePort)' != ''" />
     <_WatchiousRemoteProperty Include="WatchiousLiveUrl" Value="$(WatchiousLiveUrl.Replace(&quot;'&quot;, &quot;'\''&quot;))"

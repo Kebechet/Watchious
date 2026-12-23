@@ -6,7 +6,6 @@ using Shouldly;
 using Watchious.Core.Tests.Pages;
 using Watchious.Hosting;
 using Watchious.Preview;
-using Watchious.Samples.Counter;
 using Xunit;
 
 namespace Watchious.Core.Tests;
@@ -24,7 +23,7 @@ public class InspectorTests
         var baseUrl = server.Urls.First();
 
         var nativeHost = new RecordingHost();
-        await using var app = CounterApp.CreateWatchiousApp();
+        await using var app = SampleApp.Create();
         app.InspectorUrl = new Uri(baseUrl + "/inspector/app");
         await app.StartAsync(nativeHost);
 
@@ -52,7 +51,7 @@ public class InspectorTests
     {
         // Arrange
         var host = new RecordingHost();
-        await using var app = CounterApp.CreateWatchiousApp();
+        await using var app = SampleApp.Create();
         app.InspectorUrl = new Uri("http://127.0.0.1:9/inspector/app");
 
         // Act
@@ -113,7 +112,7 @@ public class InspectorTests
         await using var server = WatchiousInspector.Start(options);
         await server.StartAsync(cancellationToken);
         var baseUrl = server.Urls.First();
-        var app = CounterApp.CreateWatchiousApp();
+        var app = SampleApp.Create();
         app.InspectorUrl = new Uri(baseUrl + "/inspector/app");
         await app.StartAsync(new RecordingHost());
         using var page = new ClientWebSocket();

@@ -21,6 +21,9 @@
     <ApplicationVersion>1</ApplicationVersion>
     <!-- The Watch APIs page schedules a notification. -->
     <WatchiousExactAlarms>Schedule</WatchiousExactAlarms>
+    <!-- The Session page, and the screen that the More APIs page keeps on. An app has one kind: try the alarm with
+         -p:WatchiousRuntimeSession=SmartAlarm. -->
+    <WatchiousRuntimeSession Condition="'$(WatchiousRuntimeSession)' == ''">SelfCare</WatchiousRuntimeSession>
     <WatchiousAppFactory>Watchious.Samples.Counter.CounterApp.CreateWatchiousApp</WatchiousAppFactory>
   </PropertyGroup>
 

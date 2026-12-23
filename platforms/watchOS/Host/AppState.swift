@@ -24,6 +24,9 @@ final class WatchiousAppState: @unchecked Sendable {
             return
         }
         phase = value
+        if scenePhase == .active {
+            WatchiousRuntimeSession.shared.appBecameActive()
+        }
         WatchiousEssentialsCallbacks.shared.appState?(value)
     }
 

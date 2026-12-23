@@ -1,0 +1,89 @@
+<!--
+  The kind of the app's runtime session (IRuntimeSession in Watchious.Essentials), named once for both platforms:
+    <WatchiousRuntimeSession>Mindfulness</WatchiousRuntimeSession>
+  with SelfCare, Mindfulness, PhysicalTherapy or SmartAlarm. For watchOS it becomes the background mode in Info.plist, for
+  Wear OS the foreground service that keeps the app running, with its permissions. An app without a session gets neither:
+  Google Play asks about every foreground service, and App Store review about every background mode.
+
+  WatchiousRuntimeSessionServiceType is the Wear OS service's type, for a session that another one fits better, such as
+  mediaPlayback for a spoken meditation (https://developer.android.com/develop/background-work/services/fgs/service-types).
+-->
+<Project>
+
+  <PropertyGroup>
+    <_WatchiousSessionMode Condition="'$(WatchiousRuntimeSession)' == 'SelfCare'">self-care</_WatchiousSessionMode>
+    <_WatchiousSessionMode Condition="'$(WatchiousRuntimeSession)' == 'Mindfulness'">mindfulness</_WatchiousSessionMode>
+    <_WatchiousSessionMode Condition="'$(WatchiousRuntimeSession)' == 'PhysicalTherapy'">physical-therapy</_WatchiousSessionMode>
+    <_WatchiousSessionMode Condition="'$(WatchiousRuntimeSession)' == 'SmartAlarm'">alarm</_WatchiousSessionMode>
+  </PropertyGroup>
+
+  <Target Name="_WatchiousCheckRuntimeSession" BeforeTargets="CoreCompile"
+          Condition="'$(WatchiousRuntimeSession)' != '' And '$(_WatchiousSessionMode)' == ''">
+    <Error Code="WATCHIOUS010" File="$(MSBuildProjectFullPath)"
+           Text="Watchious: WatchiousRuntimeSession is '$(WatchiousRuntimeSession)', which is none of SelfCare, Mindfulness, PhysicalTherapy and SmartAlarm." />
+  </Target>
+
+  <!-- The preview's IRuntimeSession reads the kind from here. -->
+  <ItemGroup Condition="'$(WatchiousIsPreview)' == 'true' And '$(_WatchiousSessionMode)' != ''">
+    <AssemblyMetadata Include="WatchiousRuntimeSession" Value="$(WatchiousRuntimeSession)" />
+  </ItemGroup>
+
+  <PropertyGroup Condition="'$(WatchiousTargetPlatform)' == 'android' And '$(AndroidApplication)' == 'true'">
+    <_WatchiousSessionManifest>$(MSBuildProjectDirectory)/$(IntermediateOutputPath)Watchious.RuntimeSession.AndroidManifest.xml</_WatchiousSessionManifest>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(_WatchiousSessionManifest)' != ''">
+    <AndroidManifestOverlay Include="$(_WatchiousSessionManifest)" />
+  </ItemGroup>
+
+  <PropertyGroup Condition="'$(_WatchiousSessionManifest)' != '' And '$(_WatchiousSessionMode)' != ''">
+    <!-- Android lets an app with exact alarms use systemExempted "to continue alarms in the background". -->
+    <WatchiousRuntimeSessionServiceType Condition="'$(WatchiousRuntimeSessionServiceType)' == '' And '$(WatchiousRuntimeSession)' == 'SmartAlarm'">systemExempted</WatchiousRuntimeSessionServiceType>
+    <WatchiousRuntimeSessionServiceType Condition="'$(WatchiousRuntimeSessionServiceType)' == ''">health</WatchiousRuntimeSessionServiceType>
+    <!-- mediaPlayback has the permission FOREGROUND_SERVICE_MEDIA_PLAYBACK. -->
+    <_WatchiousSessionServicePermission>FOREGROUND_SERVICE_$([System.Text.RegularExpressions.Regex]::Replace('$(WatchiousRuntimeSessionServiceType)', '([A-Z])', '_$1').ToUpperInvariant())</_WatchiousSessionServicePermission>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(_WatchiousSessionManifest)' != '' And '$(_WatchiousSessionMode)' != ''">
+    <_WatchiousSessionPermission Include="FOREGROUND_SERVICE;$(_WatchiousSessionServicePermission);POST_NOTIFICATIONS;WAKE_LOCK" />
+    <!-- A health service needs a sensor permission, and this is the one that Android grants without asking the user. -->
+    <_WatchiousSessionPermission Include="HIGH_SAMPLING_RATE_SENSORS" Condition="'$(WatchiousRuntimeSessionServiceType)' == 'health'" />
+    <_WatchiousSessionPermission Include="TURN_SCREEN_ON" Condition="'$(WatchiousRuntimeSession)' == 'SmartAlarm'" />
+  </ItemGroup>
+
+  <!-- With WatchiousExactAlarms set to Schedule, the user allows the alarm. SCHEDULE_EXACT_ALARM here is for Android before 13,
+       which introduced USE_EXACT_ALARM. -->
+  <ItemGroup Condition="'$(_WatchiousSessionManifest)' != '' And '$(WatchiousRuntimeSession)' == 'SmartAlarm' And '$(WatchiousExactAlarms)' != 'Schedule'">
+    <_WatchiousSessionPermission Include="USE_EXACT_ALARM" />
+    <_WatchiousSessionPermission Include="SCHEDULE_EXACT_ALARM" Attributes=" android:maxSdkVersion=&quot;32&quot;" />
+  </ItemGroup>
+
+  <!-- Empty without a session, so that a build after the property is gone merges the manifest again. -->
+  <Target Name="_WatchiousWriteSessionManifest" BeforeTargets="_ManifestMerger" Condition="'$(_WatchiousSessionManifest)' != ''">
+    <PropertyGroup>
+      <_WatchiousSessionContent>@(_WatchiousSessionPermission->'  &lt;uses-permission android:name=&quot;android.permission.%(Identity)&quot;%(Attributes) /&gt;', '%0a')
+  &lt;application&gt;
+    &lt;service android:name=&quot;com.kebechet.watchious.WatchiousSessionService&quot; android:exported=&quot;false&quot; android:foregroundServiceType=&quot;$(WatchiousRuntimeSessionServiceType)&quot;&gt;
+      &lt;meta-data android:name=&quot;watchious_session_kind&quot; android:value=&quot;$(WatchiousRuntimeSession)&quot; /&gt;
+    &lt;/service&gt;
+  &lt;/application&gt;</_WatchiousSessionContent>
+      <_WatchiousSessionContent Condition="'$(_WatchiousSessionMode)' == ''"></_WatchiousSessionContent>
+    </PropertyGroup>
+    <WriteLinesToFile File="$(_WatchiousSessionManifest)" Overwrite="true" WriteOnlyWhenDifferent="true"
+                      Lines="&lt;?xml version=&quot;1.0&quot; encoding=&quot;utf-8&quot;?&gt;
+&lt;manifest xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;&gt;
+$(_WatchiousSessionContent)
+&lt;/manifest&gt;" />
+    <ItemGroup>
+      <FileWrites Include="$(_WatchiousSessionManifest)" />
+    </ItemGroup>
+  </Target>
+
+  <!-- .NET for Android 36 doesn't merge the manifest again when only an overlay has changed. -->
+  <Target Name="_WatchiousMergeChangedSessionManifest" BeforeTargets="_ManifestMerger" AfterTargets="_WatchiousWriteSessionManifest"
+          Condition="'$(_WatchiousSessionManifest)' != ''"
+          Inputs="$(_WatchiousSessionManifest)" Outputs="$(IntermediateOutputPath)android/AndroidManifest.xml">
+    <Delete Files="$(IntermediateOutputPath)android/AndroidManifest.xml" />
+  </Target>
+
+</Project>

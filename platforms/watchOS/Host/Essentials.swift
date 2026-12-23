@@ -12,29 +12,32 @@ private func onMainThread<T>(_ body: () -> T) -> T {
 }
 
 // The values of Watchious.Essentials.HapticFeedback.
-@_cdecl("watchious_haptics_play")
-public func watchiousHapticsPlay(_ feedback: Int32) {
-    let type: WKHapticType
+func watchiousHapticType(_ feedback: Int32) -> WKHapticType {
     switch feedback {
     case 1:
-        type = .success
+        .success
     case 2:
-        type = .failure
+        .failure
     case 3:
-        type = .notification
+        .notification
     case 4:
-        type = .start
+        .start
     case 5:
-        type = .stop
+        .stop
     case 6:
-        type = .retry
+        .retry
     case 7:
-        type = .directionUp
+        .directionUp
     case 8:
-        type = .directionDown
+        .directionDown
     default:
-        type = .click
+        .click
     }
+}
+
+@_cdecl("watchious_haptics_play")
+public func watchiousHapticsPlay(_ feedback: Int32) {
+    let type = watchiousHapticType(feedback)
     DispatchQueue.main.async {
         WKInterfaceDevice.current().play(type)
     }

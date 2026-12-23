@@ -27,7 +27,8 @@ protocol WatchiousHostExtension: AnyObject {
     // watchOS relaunched the app, whose workout still runs (HKHealthStore.recoverActiveWorkoutSession).
     func handleActiveWorkoutRecovery()
 
-    // A session scheduled earlier has started, and maybe launched the app. The one that takes it sets its delegate.
+    // A session scheduled earlier has started, and maybe launched the app. The one that takes it sets its delegate; one that
+    // nobody takes belongs to IRuntimeSession.
     func handle(_ session: WKExtendedRuntimeSession) -> Bool
 }
 
@@ -86,7 +87,9 @@ final class WatchiousAppDelegate: NSObject, WKApplicationDelegate {
     }
 
     func handle(_ extendedRuntimeSession: WKExtendedRuntimeSession) {
-        _ = watchiousHostExtensions.contains { $0.handle(extendedRuntimeSession) }
+        if !watchiousHostExtensions.contains(where: { $0.handle(extendedRuntimeSession) }) {
+            WatchiousRuntimeSession.shared.resume(extendedRuntimeSession)
+        }
     }
 
     #if WATCHIOUS_REMOTE_NOTIFICATIONS

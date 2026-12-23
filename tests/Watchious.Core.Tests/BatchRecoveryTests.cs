@@ -5,7 +5,6 @@ using Shouldly;
 using Watchious.Core.Tests.Pages;
 using Watchious.Hosting;
 using Watchious.Protocol;
-using Watchious.Samples.Counter;
 using Xunit;
 
 namespace Watchious.Core.Tests;
@@ -17,7 +16,7 @@ public class BatchRecoveryTests
     {
         // Arrange
         var host = new RecordingHost();
-        await using var app = CounterApp.CreateWatchiousApp();
+        await using var app = SampleApp.Create();
         await app.StartAsync(host);
         await ClickAsync(app, host.Button("+1"));
         host.BatchesToBreak = 1;
@@ -40,7 +39,7 @@ public class BatchRecoveryTests
     {
         // Arrange
         var host = new RecordingHost { BatchesToBreak = 1 };
-        await using var app = CounterApp.CreateWatchiousApp();
+        await using var app = SampleApp.Create();
 
         // Act
         await app.StartAsync(host);
@@ -115,7 +114,7 @@ public class BatchRecoveryTests
     {
         // Arrange
         var host = new DeferredHost();
-        await using var app = CounterApp.CreateWatchiousApp();
+        await using var app = SampleApp.Create();
         await app.StartAsync(host).WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
         host.ApplyPending();
         var button = host.Button("+1");
@@ -168,7 +167,7 @@ public class BatchRecoveryTests
     {
         // Arrange
         var host = new RecordingHost();
-        await using var app = CounterApp.CreateWatchiousApp();
+        await using var app = SampleApp.Create();
         await app.StartAsync(host);
         var button = host.Button("+1");
         host.Batches.Clear();

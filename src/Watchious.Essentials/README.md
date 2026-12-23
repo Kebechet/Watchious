@@ -10,7 +10,7 @@ on Apple Watch and native Compose on Wear OS, and the app's C# runs on the watch
 
 The watch APIs as C# services, with MAUI Essentials' names, the same on Wear OS and watchOS: `IHaptics`,
 `IDeviceInfo`, `IBattery`, `IConnectivity`, `IPreferences`, `ISecureStorage`, `IAppLifecycle`, `IAmbientMode`,
-`ILocalNotifications`, `IBackgroundTasks`, `IBackgroundTransfers`, `IGeolocation`, the sensors (`IAccelerometer`,
+`ILocalNotifications`, `IBackgroundTasks`, `IBackgroundTransfers`, `IRuntimeSession`, `IGeolocation`, the sensors (`IAccelerometer`,
 `IGyroscope`, `IOrientationSensor`, `IMagnetometer`, `ICompass`, `IBarometer`, `IPedometer`), `IDeviceDisplay`,
 `IAppInfo`, `IFileSystem` and `ITextToSpeech`. The hosts register the platform implementations; a page injects the service:
 

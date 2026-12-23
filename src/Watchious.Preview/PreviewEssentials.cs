@@ -19,7 +19,7 @@ internal static class PreviewEssentials
     private static readonly bool IsDebugBuild =
         Assembly.GetEntryAssembly()?.GetCustomAttribute<DebuggableAttribute>()?.IsJITOptimizerDisabled ?? false;
 
-    public static void AddTo(IServiceCollection services, PreviewPlatform platform)
+    public static void AddTo(IServiceCollection services, PreviewPlatform platform, TimeSpan? runtimeSessionDuration = null)
     {
         services.AddSingleton(new PlatformBuild(IsDebugBuild));
         services.AddLogging(logging => logging
@@ -46,6 +46,13 @@ internal static class PreviewEssentials
         services.AddSingleton<IOrientationSensor, PreviewOrientationSensor>();
         services.AddSingleton<IPedometer, PreviewPedometer>();
         services.AddSingleton<IDeviceDisplay, PreviewDeviceDisplay>();
+        services.AddSingleton<IRuntimeSession>(provider => new PreviewRuntimeSession(
+            provider,
+            provider.GetRequiredService<WatchEvents>(),
+            provider.GetRequiredService<ILoggerFactory>(),
+            platform,
+            AppInfo.RuntimeSessionKind,
+            runtimeSessionDuration));
         services.AddSingleton<IAppInfo>(AppInfo);
         services.AddSingleton<IFileSystem>(new PreviewFileSystem(AppInfo));
         services.AddSingleton<ITextToSpeech, PreviewTextToSpeech>();
@@ -400,6 +407,9 @@ internal static class PreviewEssentials
         }
 
         public string BuildString => Metadata("WatchiousApplicationVersion") ?? "1";
+
+        public RuntimeSessionKind? RuntimeSessionKind =>
+            Enum.TryParse<RuntimeSessionKind>(Metadata("WatchiousRuntimeSession"), out var kind) ? kind : null;
 
         private string? Metadata(string key)
         {
