@@ -210,10 +210,12 @@ public class EssentialsTests
         return directory?.FullName ?? throw new DirectoryNotFoundException("The repository root wasn't found above the test output.");
     }
 
-    // INotificationHandler is the app's to implement.
+    // These are the app's to implement.
+    private static readonly Type[] AppInterfaces = [typeof(INotificationHandler), typeof(IBackgroundTask)];
+
     private static List<Type> FindHostServices()
     {
-        return [.. typeof(IHaptics).Assembly.GetExportedTypes().Where(type => type.IsInterface && type != typeof(INotificationHandler))];
+        return [.. typeof(IHaptics).Assembly.GetExportedTypes().Where(type => type.IsInterface && !AppInterfaces.Contains(type))];
     }
 
     private sealed class RecordingHaptics : IHaptics

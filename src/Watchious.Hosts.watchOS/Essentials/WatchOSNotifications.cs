@@ -144,7 +144,7 @@ internal static class WatchOSNotificationCenter
         }
         finally
         {
-            WatchOSNative.NotificationsResponseHandled(token);
+            WatchOSNative.WorkDone(token);
         }
     }
 }

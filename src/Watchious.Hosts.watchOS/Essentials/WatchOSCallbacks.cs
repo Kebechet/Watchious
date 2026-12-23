@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Runtime.InteropServices;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
+using Watchious.Essentials;
 
 namespace Watchious.Hosts.watchOS.Essentials;
 
@@ -30,7 +31,7 @@ internal static unsafe class WatchOSCallbacks
             return;
         }
 
-        WatchOSNative.EssentialsSetCallbacks(&OnCompleted, &OnAppState, &OnAmbient, &OnLocation, &OnLocationFailed, &OnSensor, &OnNotificationResponse);
+        WatchOSNative.EssentialsSetCallbacks(&OnCompleted, &OnAppState, &OnAmbient, &OnLocation, &OnLocationFailed, &OnSensor, &OnNotificationResponse, &OnBackgroundRefresh);
     }
 
     public static long NextToken()
@@ -92,6 +93,10 @@ internal static unsafe class WatchOSCallbacks
     private static void OnAppState(int state)
     {
         Raise(() => AppLifecycle?.OnNativeState(state));
+        if (state == (int)AppState.Background)
+        {
+            Raise(() => WatchOSBackgroundRefresh.Request(TimeSpan.Zero));
+        }
     }
 
     [UnmanagedCallersOnly]
@@ -128,6 +133,18 @@ internal static unsafe class WatchOSCallbacks
     {
         var json = Marshal.PtrToStringUTF8((nint)jsonUtf8) ?? "";
         Task.Run(() => WatchOSNotificationCenter.HandleResponseAsync(token, json));
+    }
+
+    [UnmanagedCallersOnly]
+    private static void OnBackgroundRefresh(long token)
+    {
+        if (token == 0)
+        {
+            Raise(WatchOSBackgroundRefresh.Cancel);
+            return;
+        }
+
+        Task.Run(() => WatchOSBackgroundRefresh.RunAsync(token));
     }
 
     private static void Raise(Action raise)

@@ -25,6 +25,7 @@ struct WatchiousHostApp: App {
             RootView(store: store)
                 .modifier(WatchiousHostExtensionEvents())
         }
+        .watchiousBackgroundRefresh()
     }
 }
 

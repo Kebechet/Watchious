@@ -119,7 +119,13 @@ final class WatchiousAppDelegate: NSObject, WKApplicationDelegate {
     func handle(_ backgroundTasks: Set<WKRefreshBackgroundTask>) {
         let hostExtensions = watchiousHostExtensions.compactMap { $0 as? any WatchiousBackgroundTaskExtension }
         for task in backgroundTasks where !hostExtensions.contains(where: { $0.handle(task) }) {
-            if let snapshot = task as? WKSnapshotRefreshBackgroundTask {
+            if task is WKApplicationRefreshBackgroundTask, task.userInfo as? String == WatchiousBackgroundRefresh.identifier {
+                task.expirationHandler = { WatchiousBackgroundRefresh.expire() }
+                Task {
+                    await WatchiousBackgroundRefresh.run()
+                    task.setTaskCompletedWithSnapshot(false)
+                }
+            } else if let snapshot = task as? WKSnapshotRefreshBackgroundTask {
                 snapshot.setTaskCompleted(restoredDefaultState: false, estimatedSnapshotExpiration: .distantFuture, userInfo: nil)
             } else {
                 task.setTaskCompletedWithSnapshot(false)

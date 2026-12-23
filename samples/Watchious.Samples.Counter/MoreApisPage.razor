@@ -5,6 +5,8 @@
 @inject IDeviceDisplay DeviceDisplay
 @inject IPedometer Pedometer
 @inject ITextToSpeech TextToSpeech
+@inject IBackgroundTasks BackgroundTasks
+@inject IPreferences Preferences
 
 <List>
     <Label Style="TextStyle.Headline">More APIs</Label>
@@ -17,6 +19,10 @@
     <Toggle Text="Count steps" IsOn="isCounting" IsOnChanged="CountStepsAsync" />
     <Label>Steps: @steps</Label>
     <Label Style="TextStyle.Caption">@stepsText</Label>
+    <Button Text="Sync every 30 min" OnClick="() => ScheduleSync(new BackgroundTaskRequest(SyncTask.Id, TimeSpan.FromMinutes(30)) { Repeats = true })" />
+    <Button Text="Sync in 1 min" OnClick="() => ScheduleSync(new BackgroundTaskRequest(SyncTask.Id, TimeSpan.FromMinutes(1)) { RequiresNetwork = true })" />
+    <Label Style="TextStyle.Caption">@syncText</Label>
+    <Label Style="TextStyle.Caption">Synced: @SyncTask.GetRuns(Preferences)</Label>
     <Button Text="Speak" OnClick="SpeakAsync" />
     <Label Style="TextStyle.Caption">@speechText</Label>
 </List>
@@ -28,6 +34,20 @@
     private long steps;
     private string stepsText = "";
     private string speechText = "";
+    private string syncText = "";
+
+    private void ScheduleSync(BackgroundTaskRequest request)
+    {
+        try
+        {
+            BackgroundTasks.Schedule(request);
+            syncText = $"Sync after {request.After.TotalMinutes} min";
+        }
+        catch (FeatureNotSupportedException exception)
+        {
+            syncText = exception.Message;
+        }
+    }
 
     protected override void OnInitialized()
     {

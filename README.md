@@ -415,6 +415,7 @@ font size. There is no CSS.
 | `IAppLifecycle` | SwiftUI's scene phase | the activity's lifecycle |
 | `IAmbientMode` | `isLuminanceReduced` | `AmbientLifecycleObserver`, turned on when the app uses the service |
 | `ILocalNotifications` | `UNUserNotificationCenter`, shown while the app is open too | a notification channel; `AlarmManager` for a later time (⚠️ see "Notifications at a time" below) |
+| `IBackgroundTasks` | background app refresh | `JobScheduler` |
 | `IGeolocation` | `CLLocationManager` | `LocationManager`, GPS for `High` and `Best` |
 | `IAccelerometer`, `IGyroscope`, `IOrientationSensor` | Core Motion | `SensorManager` |
 | `IMagnetometer` | not on Apple Watch (`IsSupported` is false) | `SensorManager` |
@@ -520,6 +521,28 @@ turn that off with `<WatchiousBridgePhoneNotifications>false</WatchiousBridgePho
 watch when the iPhone is locked or its screen is off and the watch is worn
 ([Apple's rules](https://developer.apple.com/documentation/watchos-apps/taking-advantage-of-notification-forwarding)), and
 one that the watch app schedules shows only on that watch. So let one of the two schedule a reminder, not both.
+
+**Work while the app is closed**, such as a sync, is a class the app adds on the builder and schedules by its name:
+
+```csharp
+builder.AddBackgroundTask<SyncTask>("sync");
+
+public sealed class SyncTask(HttpClient http) : IBackgroundTask
+{
+    public Task RunAsync(CancellationToken cancellationToken) => ...
+}
+```
+
+```csharp
+BackgroundTasks.Schedule(new BackgroundTaskRequest("sync", TimeSpan.FromMinutes(30)) { Repeats = true, RequiresNetwork = true });
+```
+
+- ⚠️ The watch decides when it runs: later than asked for, and on watchOS only while the app isn't on the screen. It can
+  repeat every 15 minutes at the most. watchOS allows about four runs an hour to an app with a complication on the watch
+  face, and fewer to others.
+- ⚠️ It has only a few seconds on watchOS. The token is cancelled when the time is up.
+- Schedule a repeating task at every start of the app: the same request again changes nothing, and Android forgets the tasks
+  of an app that was force stopped.
 
 ⚠️ **`KeepScreenOn` works differently on watchOS.** Wear OS keeps the screen on. watchOS can't stop the screen from
 dimming when the wrist goes down; there `KeepScreenOn` keeps the app running and on screen in an extended runtime
@@ -658,7 +681,8 @@ small one that logs them.
 
   `HostCapabilities` turns on what the host otherwise leaves out, because it changes every app that has it:
   `RemoteNotifications` (`WatchiousRemoteNotificationExtension`; App Store Connect then expects the push entitlement) and
-  `BackgroundTasks` (`WatchiousBackgroundTaskExtension`).
+  `BackgroundTasks` (`WatchiousBackgroundTaskExtension`, for kinds of background tasks other than those of
+  `IBackgroundTasks`).
 
 ## Preview, inspector and live mode
 
