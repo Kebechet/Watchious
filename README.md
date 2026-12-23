@@ -158,7 +158,7 @@ top already stays as it is. To do something else first, such as a sign-in, regis
 isn't one of the app's pages.
 
 To try a route: `adb shell am start -n <app>/<activity> --es watchious_route /detail/7` on Wear OS,
-`-p:WatchiousLaunchArguments=--watchious-route=/detail/7` with `-t:Run` on watchOS, and `?route=/detail/7` in the
+`-p:WatchiousLaunchArguments=--watchious-route=/detail/7` with `-t:Run` on watchOS (a Debug build), and `?route=/detail/7` in the
 preview's address.
 
 ## Platforms
@@ -905,11 +905,12 @@ NativeAOT has no C# debugger on Apple Watch, so Watchious brings two development
   breakpoints in its pages and services work. The watch APIs have stand-ins (haptics are logged).
 - **Inspector:** `dotnet run -f net10.0 -- --inspector` starts a page that mirrors an app running on a watch,
   simulator or emulator, next to its live UI tree and a log of patches, events and errors. Clicks on the mirror
-  happen in the app on the watch. The app connects when it is started with the inspector's address:
-  - Wear OS (debuggable builds only): `adb reverse tcp:5292 tcp:5292`, then
-    `adb shell am start -S -n <package>/<activity> --es watchious_inspector http://localhost:5292/inspector/app`
+  happen in the app on the watch. A Debug build of the app connects when it is started with the inspector's address,
+  which `dotnet run` prints with its [token](#the-token):
+  - Wear OS: `adb reverse tcp:5292 tcp:5292`, then
+    `adb shell am start -S -n <package>/<activity> --es watchious_inspector http://localhost:5292/<token>/inspector/app`
     (`-S` restarts the app if it is open, since it reads the address when it starts).
-  - watchOS: the launch argument `--watchious-inspector=http://<computer>:5292/inspector/app`, for example
+  - watchOS: the launch argument `--watchious-inspector=http://<computer>:5292/<token>/inspector/app`, for example
     `dotnet build -t:Run -f net10.0-watchos -p:WatchiousLaunchArguments=...`. A watch, or a simulator on another
     computer (the Mac of a remote build), needs the inspector started with `--urls=http://0.0.0.0:5292`.
   - The app talks to the inspector with plain HTTP requests, because a real Apple Watch gives apps URLSession's
@@ -941,9 +942,8 @@ NativeAOT has no C# debugger on Apple Watch, so Watchious brings two development
     from the SwiftUI host's sources and `LiveRuntime.swift` in place of .NET, with the app's images, and starts it in
     the simulator, next to the app. On Windows, with `-p:WatchiousRemoteMac=user@host` as for a remote build, the Mac
     builds and starts it, and the command then keeps an ssh tunnel open from the Mac's port 5293 to this computer's
-    until Ctrl+C, the remote-Mac version of `adb reverse`. The app on Windows still listens on localhost only, but
-    ⚠️ **while the tunnel is open, every account on that Mac can start the app and tap in it** through the Mac's
-    port: use a Mac no one else uses. A port already in use on the Mac fails the command before the live host starts.
+    until Ctrl+C, the remote-Mac version of `adb reverse`. The app on Windows still listens on localhost only. A port
+    already in use on the Mac fails the command before the live host starts.
   - Apple Watch: `dotnet build -t:WatchiousLive -tl:off -f net10.0-watchos -r ios-arm64 -p:WatchiousDevice=<watch>
     -p:WatchiousLiveUrl=http://<computer>:5293`, with the app's `CodesignKey` and `CodesignProvision`. A watch
     installs only what the app's profile signs, so the live host is signed as the app itself and replaces it on the
@@ -955,13 +955,24 @@ NativeAOT has no C# debugger on Apple Watch, so Watchious brings two development
   - `WatchiousLivePort` (default 5293) and `WatchiousLiveUrl` (default `http://localhost:<port>`) tell the live host
     where the app runs. Another port goes to both sides: `--urls=http://localhost:<port>` to the app and
     `-p:WatchiousLivePort=<port>` to the target, and each prints the other's command with it.
-  - ⚠️ **`--urls=http://0.0.0.0:5293` lets every device on the network start the app and tap in it:** use it on a
-    network you trust only. Without `--urls`, live mode listens on this computer only.
+  - Without `--urls`, live mode listens on this computer only.
   - Tried in the Wear OS emulator and the watchOS simulator (from a Mac, and from Windows through the tunnel), on a
     Galaxy Watch7 over adb, and on an Apple Watch SE 3 with the app on Windows (`0.0.0.0`): the page, taps, and a
     restart of the app, after which the live host starts over by itself.
   - Inside this repository the samples use the live hosts' sources: `./gradlew :live:assembleRelease` in
     `platforms/WearOS` builds the Wear OS one first.
+
+### The token
+
+Whoever reaches live mode or the inspector can run the app and tap in it, so both refuse a request without a secret token,
+the first part of every address. It is random, one per user of the computer, and stays the same between runs, so a restarted
+app keeps its live host. It is saved in `~/.watchious/development-token` (`%USERPROFILE%\.watchious` on Windows); delete the
+file for a new one. `-t:WatchiousLive` reads it there. When the app runs on another computer than the target, or as another
+user, add `-p:WatchiousLiveToken=<token>`, which `dotnet run` prints.
+
+⚠️ **The connection isn't encrypted.** With `--urls=http://0.0.0.0:...`, someone who can read the network's traffic, as on an
+open Wi-Fi, sees the token and the app's screens. On a remote Mac, its other accounts can see the token among the running
+commands.
 
 ## Project and packaging
 

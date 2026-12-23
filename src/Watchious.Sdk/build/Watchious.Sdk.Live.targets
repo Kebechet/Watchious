@@ -11,6 +11,8 @@
     WatchiousLiveUrl    where the live host reaches the server (default http://localhost:<port>): on Wear OS through adb
                         reverse, in the simulator on its Mac (from Windows through an ssh tunnel). An Apple Watch needs
                         the computer's address on the network.
+    WatchiousLiveToken  the secret the app asks for (default this user's own, which the app uses too when it runs on this
+                        computer); the app prints it
     Device              Wear OS: the emulator's or watch's adb serial (adb devices), as for -t:Run
     WatchiousDevice     watchOS: the simulator's name, or the watch's UDID or name, as for -t:Run
     WatchiousLaunchArguments   watchOS: more launch arguments for the live host, as for -t:Run
@@ -35,6 +37,24 @@
     <_WatchiousLiveDependsOn Condition="'$(WatchiousTargetPlatform)' == 'android' And '$(AndroidApplication)' == 'true'">_WatchiousLiveWearOS</_WatchiousLiveDependsOn>
   </PropertyGroup>
 
+  <!-- The app reads or creates the same file (Watchious.Preview's DevelopmentToken.cs), so either can start first. Outside
+       Windows a new file would be readable for every user of the computer. -->
+  <Target Name="_WatchiousReadLiveToken" Condition="'$(WatchiousLiveToken)' == ''">
+    <PropertyGroup>
+      <_WatchiousTokenDirectory>$([System.IO.Path]::Combine($([System.Environment]::GetFolderPath(SpecialFolder.UserProfile)), '.watchious'))</_WatchiousTokenDirectory>
+      <_WatchiousTokenFile>$([System.IO.Path]::Combine('$(_WatchiousTokenDirectory)', 'development-token'))</_WatchiousTokenFile>
+      <_WatchiousCreatesToken Condition="!Exists('$(_WatchiousTokenFile)')">true</_WatchiousCreatesToken>
+    </PropertyGroup>
+    <MakeDir Condition="'$(_WatchiousCreatesToken)' == 'true'" Directories="$(_WatchiousTokenDirectory)" />
+    <WriteLinesToFile Condition="'$(_WatchiousCreatesToken)' == 'true' And $([MSBuild]::IsOSPlatform('Windows'))"
+                      File="$(_WatchiousTokenFile)" Lines="$([System.Guid]::NewGuid().ToString('N'))" />
+    <Exec Condition="'$(_WatchiousCreatesToken)' == 'true' And !$([MSBuild]::IsOSPlatform('Windows'))"
+          Command="umask 077 &amp;&amp; head -c 16 /dev/urandom | od -An -tx1 | tr -cd 0-9a-f &gt; &quot;$(_WatchiousTokenFile)&quot;" />
+    <ReadLinesFromFile File="$(_WatchiousTokenFile)">
+      <Output TaskParameter="Lines" PropertyName="WatchiousLiveToken" />
+    </ReadLinesFromFile>
+  </Target>
+
   <Target Name="WatchiousLive" DependsOnTargets="$(_WatchiousLiveDependsOn)">
     <Error Condition="'$(_WatchiousLiveDependsOn)' == ''"
            Text="Watchious: WatchiousLive starts the live host on a watch, an emulator or a simulator: run it for the app's Wear OS or watchOS target framework (-f $(_WatchiousLiveNet)-android or -f $(_WatchiousLiveNet)-watchos). The app itself runs on this computer: $(_WatchiousLiveAppCommand)" />
@@ -43,12 +63,12 @@
   <!-- A real Apple Watch reaches the app over the network: localhost would be the watch itself. -->
   <Target Name="_WatchiousCheckLiveWatchUrl">
     <Error Condition="$(RuntimeIdentifier.StartsWith('ios-')) And ($(WatchiousLiveUrl.Contains('://localhost')) Or $(WatchiousLiveUrl.Contains('://127.')))"
-           Text="Watchious: an Apple Watch can't reach the app at $(WatchiousLiveUrl), which is the watch itself. Start the app so that the network can reach it: dotnet run -f $(_WatchiousLiveNet) -- --live --urls=http://0.0.0.0:$(WatchiousLivePort) (⚠️ every device on the network can then start the app and tap in it: use a network you trust only), and give the live host that computer's address: -p:WatchiousLiveUrl=http://&lt;address&gt;:$(WatchiousLivePort)" />
+           Text="Watchious: an Apple Watch can't reach the app at $(WatchiousLiveUrl), which is the watch itself. Start the app so that the network can reach it: dotnet run -f $(_WatchiousLiveNet) -- --live --urls=http://0.0.0.0:$(WatchiousLivePort), and give the live host that computer's address: -p:WatchiousLiveUrl=http://&lt;address&gt;:$(WatchiousLivePort)" />
   </Target>
 
   <!-- Wear OS: the live host is an app of its own (com.kebechet.watchious.live), which the SDK ships built. adb is the
        one .NET for Android uses, and -p:Device=<serial> picks the device, as for -t:Run. -->
-  <Target Name="_WatchiousLiveWearOS" DependsOnTargets="_ResolveMonoAndroidSdks">
+  <Target Name="_WatchiousLiveWearOS" DependsOnTargets="_ResolveMonoAndroidSdks;_WatchiousReadLiveToken">
     <PropertyGroup>
       <_WatchiousLivePackage>com.kebechet.watchious.live</_WatchiousLivePackage>
       <_WatchiousAdbExe>$(AdbToolExe)</_WatchiousAdbExe>
@@ -99,7 +119,7 @@
     <!-- The live host's localhost:<port> is this computer's. -->
     <Exec Command="$(_WatchiousAdb) reverse tcp:$(WatchiousLivePort) tcp:$(WatchiousLivePort)" StandardOutputImportance="low" />
     <!-- -S: an open live host reads the address only when it starts. am start reports a failure in its output only. -->
-    <Exec Command="$(_WatchiousAdb) shell am start -S -n $(_WatchiousLivePackage)/.LiveActivity --es watchious_live $(WatchiousLiveUrl)"
+    <Exec Command="$(_WatchiousAdb) shell am start -S -n $(_WatchiousLivePackage)/.LiveActivity --es watchious_live $(WatchiousLiveUrl.TrimEnd('/'))/$(WatchiousLiveToken)"
           ConsoleToMSBuild="true" IgnoreStandardErrorWarningFormat="true">
       <Output TaskParameter="ConsoleOutput" PropertyName="_WatchiousAdbOutput" />
     </Exec>

@@ -23,8 +23,11 @@ window.watchiousPreview = { root, nodes };
 
 // ?route=/detail/7 opens a page as a tapped notification does.
 const route = new URLSearchParams(location.search).get("route") ?? "";
-const sessionPath = isInspector ? "/inspector/page" : `/session?platform=${platform}&route=${encodeURIComponent(route)}`;
-const socket = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}${sessionPath}`);
+// Relative to the page, whose address has the inspector's token.
+const sessionPath = isInspector ? "inspector/page" : `session?platform=${platform}&route=${encodeURIComponent(route)}`;
+const sessionUrl = new URL(sessionPath, location.href);
+sessionUrl.protocol = location.protocol === "https:" ? "wss:" : "ws:";
+const socket = new WebSocket(sessionUrl);
 socket.binaryType = "arraybuffer";
 socket.onmessage = (message) => {
     if (typeof message.data === "string") {
@@ -598,7 +601,7 @@ function renderImage(node, target) {
     }
 
     const image = element("img");
-    image.src = `/images/${encodeURIComponent(attribute(node, "Source") ?? "")}`;
+    image.src = `images/${encodeURIComponent(attribute(node, "Source") ?? "")}`;
     image.alt = description;
     image.style.width = width ? `${width}px` : "";
     image.style.height = height ? `${height}px` : "";

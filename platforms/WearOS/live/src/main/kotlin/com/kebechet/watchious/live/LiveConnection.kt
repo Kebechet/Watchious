@@ -170,6 +170,9 @@ internal class LiveConnection(
             if (status == HttpURLConnection.HTTP_NOT_FOUND) {
                 return null
             }
+            if (status == HttpURLConnection.HTTP_FORBIDDEN) {
+                throw IOException("it refused the token: start this app with the one it printed (-p:WatchiousLiveToken)")
+            }
             if (status !in 200..299) {
                 throw IOException("HTTP $status for $path")
             }

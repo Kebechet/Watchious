@@ -8,7 +8,9 @@ struct WatchiousHostApp: App {
     private let store = WatchiousStore.shared
 
     init() {
+        #if DEBUG
         DebugAutomation.clearResultsIfRequested()
+        #endif
         WatchiousNotifications.shared.attach()
         // Created here, as the C# that starts below may already call their Swift.
         _ = watchiousHostExtensions
@@ -17,7 +19,9 @@ struct WatchiousHostApp: App {
         if result != 0 {
             hostLog.error("watchious_start returned \(result)")
         }
+        #if DEBUG
         DebugAutomation.openRouteIfRequested()
+        #endif
     }
 
     var body: some Scene {
@@ -48,9 +52,11 @@ struct RootView: View {
                 }
             }
         }
+        #if DEBUG
         .task {
             await DebugAutomation.runIfRequested(store: store)
         }
+        #endif
         // For IAppLifecycle and IAmbientMode.
         .onChange(of: scenePhase, initial: true) { _, phase in
             WatchiousAppState.shared.update(phase: phase)
@@ -89,7 +95,8 @@ struct ErrorOverlay: View {
     }
 }
 
-// The simulator CLI cannot tap, so these launch arguments drive the UI for automated checks:
+#if DEBUG
+// The simulator CLI cannot tap, so these launch arguments drive the UI of a Debug build for automated checks:
 // --watchious-autotap clicks the first Button, --watchious-autotoggle turns on the first Toggle, and each
 // --watchious-click=<text> clicks the Button with that text, one second apart (--watchious-click=<back> pops the
 // navigation stack the way the back button does, --watchious-click=<dismiss> closes the error, --watchious-click=<open>
@@ -218,3 +225,4 @@ enum DebugAutomation {
         }
     }
 }
+#endif

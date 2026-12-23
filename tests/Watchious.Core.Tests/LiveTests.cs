@@ -12,14 +12,16 @@ namespace Watchious.Core.Tests;
 // The live server as a live host uses it: patches in, events and confirmations out, over plain HTTP.
 public class LiveTests
 {
+    private const string Token = "0123456789abcdef0123456789abcdef";
+
     [Fact]
     public async Task LiveHost_GetsTheAppsPatches_AndItsClicksReachTheApp()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var server = await StartServerAsync(cancellationToken);
-        using var http = new HttpClient { BaseAddress = new Uri(server.Urls.First()) };
-        var start = await http.PostAsync("/live/start?platform=watchos", content: null, cancellationToken);
+        using var http = new HttpClient { BaseAddress = new Uri($"{server.Urls.First()}/{Token}/") };
+        var start = await http.PostAsync("live/start?platform=watchos", content: null, cancellationToken);
         var host = new FakeLiveHost(http, await start.Content.ReadAsStringAsync(cancellationToken));
         await host.ReceiveUntilAsync(() => host.Mirror.Root.Descendants().Any(IsPlusOne), cancellationToken);
 
@@ -39,13 +41,13 @@ public class LiveTests
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var server = await StartServerAsync(cancellationToken);
-        using var http = new HttpClient { BaseAddress = new Uri(server.Urls.First()) };
-        var start = await http.PostAsync("/live/start?platform=watchos", content: null, cancellationToken);
+        using var http = new HttpClient { BaseAddress = new Uri($"{server.Urls.First()}/{Token}/") };
+        var start = await http.PostAsync("live/start?platform=watchos", content: null, cancellationToken);
         var session = await start.Content.ReadAsStringAsync(cancellationToken);
         var host = new FakeLiveHost(http, session);
 
         // Act
-        await http.PostAsJsonAsync($"/live/events?session={session}", new { route = "/summary/7" }, cancellationToken);
+        await http.PostAsJsonAsync($"live/events?session={session}", new { route = "/summary/7" }, cancellationToken);
 
         // Assert
         await host.ReceiveUntilAsync(() => host.Mirror.Root.Descendants().Any(node => node.Content == "You tapped 7 times."), cancellationToken);
@@ -57,13 +59,13 @@ public class LiveTests
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var server = await StartServerAsync(cancellationToken);
-        using var http = new HttpClient { BaseAddress = new Uri(server.Urls.First()) };
-        var start = await http.PostAsync("/live/start?platform=wearos", content: null, cancellationToken);
+        using var http = new HttpClient { BaseAddress = new Uri($"{server.Urls.First()}/{Token}/") };
+        var start = await http.PostAsync("live/start?platform=wearos", content: null, cancellationToken);
         var session = await start.Content.ReadAsStringAsync(cancellationToken);
-        var lost = await http.GetByteArrayAsync($"/live/messages?session={session}&ack=0", cancellationToken);
+        var lost = await http.GetByteArrayAsync($"live/messages?session={session}&ack=0", cancellationToken);
 
         // Act
-        var again = await http.GetByteArrayAsync($"/live/messages?session={session}&ack=0", cancellationToken);
+        var again = await http.GetByteArrayAsync($"live/messages?session={session}&ack=0", cancellationToken);
 
         // Assert
         lost.ShouldNotBeEmpty();
@@ -77,8 +79,8 @@ public class LiveTests
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var server = await StartServerAsync(cancellationToken);
-        using var http = new HttpClient { BaseAddress = new Uri(server.Urls.First()) };
-        var start = await http.PostAsync("/live/start?platform=wearos", content: null, cancellationToken);
+        using var http = new HttpClient { BaseAddress = new Uri($"{server.Urls.First()}/{Token}/") };
+        var start = await http.PostAsync("live/start?platform=wearos", content: null, cancellationToken);
         var session = await start.Content.ReadAsStringAsync(cancellationToken);
         var host = new FakeLiveHost(http, session);
         await host.ReceiveUntilAsync(() => host.Mirror.Root.Descendants().Any(IsPlusOne), cancellationToken);
@@ -86,7 +88,7 @@ public class LiveTests
         await host.ClickAsync(host.Mirror.Root.Descendants().Single(IsPlusOne), cancellationToken);
 
         // Act
-        var answer = await http.GetByteArrayAsync($"/live/messages?session={session}&ack={received}", cancellationToken);
+        var answer = await http.GetByteArrayAsync($"live/messages?session={session}&ack={received}", cancellationToken);
 
         // Assert
         var messages = ReadMessages(answer);
@@ -100,15 +102,15 @@ public class LiveTests
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
         await using var server = await StartServerAsync(cancellationToken);
-        using var http = new HttpClient { BaseAddress = new Uri(server.Urls.First()) };
-        var start = await http.PostAsync("/live/start?platform=wearos", content: null, cancellationToken);
+        using var http = new HttpClient { BaseAddress = new Uri($"{server.Urls.First()}/{Token}/") };
+        var start = await http.PostAsync("live/start?platform=wearos", content: null, cancellationToken);
         var session = await start.Content.ReadAsStringAsync(cancellationToken);
 
         // Act
-        await http.PostAsync($"/live/stop?session={session}", content: null, cancellationToken);
-        var stopped = await http.GetAsync($"/live/messages?session={session}", cancellationToken);
-        var unknown = await http.GetAsync("/live/messages?session=unknown", cancellationToken);
-        var unknownEvent = await http.PostAsJsonAsync("/live/events?session=unknown", new { applied = true }, cancellationToken);
+        await http.PostAsync($"live/stop?session={session}", content: null, cancellationToken);
+        var stopped = await http.GetAsync($"live/messages?session={session}", cancellationToken);
+        var unknown = await http.GetAsync("live/messages?session=unknown", cancellationToken);
+        var unknownEvent = await http.PostAsJsonAsync("live/events?session=unknown", new { applied = true }, cancellationToken);
 
         // Assert
         stopped.StatusCode.ShouldBe(HttpStatusCode.NotFound);
@@ -143,7 +145,7 @@ public class LiveTests
 
     private static async Task<Microsoft.AspNetCore.Builder.WebApplication> StartServerAsync(CancellationToken cancellationToken)
     {
-        var server = WatchiousLive.Start(CounterApp.CreateWatchiousApp, new WatchiousLiveOptions { Url = "http://127.0.0.1:0" });
+        var server = WatchiousLive.Start(CounterApp.CreateWatchiousApp, new WatchiousLiveOptions { Url = "http://127.0.0.1:0", AccessToken = Token });
         await server.StartAsync(cancellationToken);
         return server;
     }
@@ -180,7 +182,7 @@ public class LiveTests
 
         public Task<HttpResponseMessage> ClickAsync(UiNode node, CancellationToken cancellationToken)
         {
-            return http.PostAsJsonAsync($"/live/events?session={session}", new { id = node.Events["click"], name = "click", value = (string?)null }, cancellationToken);
+            return http.PostAsJsonAsync($"live/events?session={session}", new { id = node.Events["click"], name = "click", value = (string?)null }, cancellationToken);
         }
 
         public async Task ReceiveUntilAsync(Func<bool> isDone, CancellationToken cancellationToken)
@@ -189,13 +191,13 @@ public class LiveTests
             while (!isDone())
             {
                 DateTime.UtcNow.ShouldBeLessThan(deadline, "The app's patches didn't arrive.");
-                var answer = await http.GetByteArrayAsync($"/live/messages?session={session}&ack={LastSequence}", cancellationToken);
+                var answer = await http.GetByteArrayAsync($"live/messages?session={session}&ack={LastSequence}", cancellationToken);
                 foreach (var message in ReadMessages(answer).Where(message => message.Sequence > LastSequence))
                 {
                     LastSequence = message.Sequence;
                     message.Kind.ShouldBe((byte)1, Encoding.UTF8.GetString(message.Bytes));
                     Mirror.Apply(Patch.ReadAll(message.Bytes));
-                    await http.PostAsJsonAsync($"/live/events?session={session}", new { applied = true }, cancellationToken);
+                    await http.PostAsJsonAsync($"live/events?session={session}", new { applied = true }, cancellationToken);
                 }
             }
         }

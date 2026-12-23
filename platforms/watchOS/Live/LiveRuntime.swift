@@ -8,7 +8,7 @@ import os
 // (dotnet build -t:WatchiousLive, which runs its tools/build-live-watch-app.sh). The app's C# runs on a computer
 // (dotnet run -f net10.0 -- --live), and these stand in for the four functions .NET exports to the host (Watchious.h):
 // the computer sends the app's patches, and the taps and confirmations go back, over plain HTTP (Watchious.Preview's
-// WatchiousLive.cs). The computer is the launch argument --watchious-live=http://<computer>:5293.
+// WatchiousLive.cs). The computer is the launch argument --watchious-live=http://<computer>:5293/<token>.
 final class WatchiousLiveConnection: @unchecked Sendable {
     static let shared = WatchiousLiveConnection()
 
@@ -197,10 +197,21 @@ final class WatchiousLiveConnection: @unchecked Sendable {
         if status == 404 {
             return nil
         }
+        if status == 403 {
+            throw LiveError.refusedToken
+        }
         guard (200..<300).contains(status) else {
             throw URLError(.badServerResponse)
         }
         return data
+    }
+}
+
+private enum LiveError: LocalizedError {
+    case refusedToken
+
+    var errorDescription: String? {
+        "it refused the token: start this app with the one it printed (-p:WatchiousLiveToken)"
     }
 }
 

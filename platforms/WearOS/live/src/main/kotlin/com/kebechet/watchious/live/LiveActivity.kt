@@ -8,7 +8,7 @@ import com.kebechet.watchious.host.WatchiousComposeHost
 // (dotnet run -f net10.0 -- --live), which sends its patches here and gets the taps back (LiveConnection).
 // Kebechet.Watchious.Sdk ships it built (live/WearOS/watchious-live.apk), and dotnet build -t:WatchiousLive
 // -f net10.0-android installs it, runs adb reverse tcp:5293 tcp:5293 and starts it with
-// adb shell am start -S -n com.kebechet.watchious.live/.LiveActivity --es watchious_live http://localhost:5293
+// adb shell am start -S -n com.kebechet.watchious.live/.LiveActivity --es watchious_live http://localhost:5293/<token>
 class LiveActivity : Activity() {
     private lateinit var host: WatchiousComposeHost
     private lateinit var connection: LiveConnection

@@ -215,7 +215,7 @@ internal static unsafe partial class WatchOSNative
     [LibraryImport("__Internal", EntryPoint = "watchious_sensor_stop")]
     public static partial void SensorStop(int kind);
 
-    // The value of the --watchious-inspector=<url> launch argument, or null.
+    // The value of the --watchious-inspector=<url> launch argument, or null; always null in a Release build.
     [LibraryImport("__Internal", EntryPoint = "watchious_inspector_url")]
     public static partial nint InspectorUrl();
 

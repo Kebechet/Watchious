@@ -136,15 +136,19 @@ public func watchiousNetworkStatus() -> Int32 {
     NetworkStatus.shared.current
 }
 
-// The Watchious inspector to mirror the app to: --watchious-inspector=http://host:5292/inspector/app. The caller frees
-// the string.
+// The Watchious inspector to mirror the app to: --watchious-inspector=http://host:5292/<token>/inspector/app. The caller
+// frees the string. Debug builds only: the inspector sees the app's screens and taps in them.
 @_cdecl("watchious_inspector_url")
 public func watchiousInspectorUrl() -> UnsafeMutablePointer<CChar>? {
+    #if DEBUG
     let prefix = "--watchious-inspector="
     guard let argument = ProcessInfo.processInfo.arguments.first(where: { $0.hasPrefix(prefix) }) else {
         return nil
     }
     return strdup(String(argument.dropFirst(prefix.count)))
+    #else
+    return nil
+    #endif
 }
 
 // Watchious's own suite, so clearing it leaves the app's other defaults alone.
