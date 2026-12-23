@@ -265,7 +265,10 @@ check_served run-preview http://localhost:5390/ '<title>Watchious preview</title
     "$DOTNET" "$preview_app" --no-browser --urls=http://localhost:5390
 check_served run-preview-script http://localhost:5391/preview.js 'function' \
     "$DOTNET" "$preview_app" --no-browser --urls=http://localhost:5391
-check_served run-inspector http://localhost:5392/ '<title>Watchious inspector</title>' \
+# The target creates this user's token and the app reads it, as when a live host starts before the app.
+live_token="$(property "$APP1" WatchiousLiveToken -p:TargetFramework=net10.0 -t:_WatchiousReadLiveToken)"
+printf '%s' "$live_token" | grep -qE '^[0-9a-f]{32}$' || fail "the SDK's live token is '$live_token', not 32 hexadecimal digits."
+check_served run-inspector "http://localhost:5392/$live_token/" '<title>Watchious inspector</title>' \
     "$DOTNET" "$preview_app" --inspector --no-browser --urls=http://localhost:5392
 
 # 2. With the optional packages, at the SDK's version.

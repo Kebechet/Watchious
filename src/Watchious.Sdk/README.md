@@ -173,13 +173,16 @@ dotnet build -t:WatchiousLive -tl:off -f net10.0-watchos   # the watchOS simulat
 
 ⚠️ **Keep `-tl:off`:** since .NET 9, `dotnet build` in a terminal hides a build's messages, and these say where the live
 host runs, how to start the app and, from Windows, that the ssh tunnel to the remote Mac stays open until Ctrl+C.
-Without them the tunnel looks like a build that hangs. ⚠️ **While the tunnel is open, every account on that Mac can
-start the app and tap in it** through the Mac's port: use a Mac no one else uses.
+Without them the tunnel looks like a build that hangs.
+
+The app refuses a live host without a secret token, one per user of the computer, which both sides read from
+`~/.watchious/development-token`. When the app runs on another computer than the target, or as another user, add
+`-p:WatchiousLiveToken=<token>`, which `dotnet run` prints.
 
 An Apple Watch gets the live host signed as the app itself, which it replaces until the app is run again:
 `-r ios-arm64 -p:WatchiousDevice=<watch> -p:WatchiousLiveUrl=http://<computer>:5293`, with the app started with
-`--urls=http://0.0.0.0:5293`. ⚠️ **That address lets every device on the network start the app and tap in it:** use
-it on a network you trust only. ⚠️ **Keep the watch's screen on:** watchOS suspends an app whose screen is off, the
+`--urls=http://0.0.0.0:5293`. ⚠️ **The connection isn't encrypted:** someone who can read the network's traffic, as on an
+open Wi-Fi, sees the token and the app's screens. ⚠️ **Keep the watch's screen on:** watchOS suspends an app whose screen is off, the
 live host too. ⚠️ **Open it on the watch:** watchOS doesn't bring an app started from the Mac to the front, so tap
 Watchious Live, which has a default icon and stands in for the app, if the watch stays on its app grid.
 

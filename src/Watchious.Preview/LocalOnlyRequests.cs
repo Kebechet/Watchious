@@ -7,7 +7,8 @@ namespace Watchious.Preview;
 // The preview and the inspector run an app and let their page click in it, so only this computer's own tools may use
 // them. A browser lets any web page open a WebSocket to localhost, so a request from a page (one with an Origin) must
 // come from this server's own page. DNS rebinding can point another site's name at this computer, so the Host must be
-// this computer's name or an IP address. The watch app's own connection carries no Origin.
+// this computer's name or an IP address. The watch app's own connection carries no Origin. Live mode and the inspector,
+// which other devices may reach, ask for a token too (DevelopmentToken).
 internal static class LocalOnlyRequests
 {
     public static void UseLocalOnlyRequests(this WebApplication web)

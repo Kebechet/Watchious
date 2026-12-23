@@ -206,13 +206,13 @@
     <Touch Files="$(_WatchiousLiveStamp)" AlwaysCreate="true" />
   </Target>
 
-  <Target Name="_WatchiousLiveWatchOS" DependsOnTargets="_WatchiousBuildLiveWatchApp">
+  <Target Name="_WatchiousLiveWatchOS" DependsOnTargets="_WatchiousReadLiveToken;_WatchiousBuildLiveWatchApp">
     <PropertyGroup>
       <_WatchiousRunMode Condition="'$(_SdkIsSimulator)' == 'true'">simulator</_WatchiousRunMode>
       <_WatchiousRunMode Condition="'$(_SdkIsSimulator)' != 'true'">device</_WatchiousRunMode>
     </PropertyGroup>
     <Exec Command="bash &quot;$(WatchiousToolsDirectory)run-watch-app.sh&quot; $(_WatchiousRunMode) &quot;$(_WatchiousLiveApp)&quot; $(_WatchiousLiveBundleIdentifier) &quot;$(WatchiousDevice)&quot;"
-          EnvironmentVariables="WATCHIOUS_LAUNCH_ARGUMENTS=--watchious-live=$(WatchiousLiveUrl) $(WatchiousLaunchArguments)" />
+          EnvironmentVariables="WATCHIOUS_LAUNCH_ARGUMENTS=--watchious-live=$(WatchiousLiveUrl.TrimEnd('/'))/$(WatchiousLiveToken) $(WatchiousLaunchArguments)" />
     <Message Condition="'$(_SdkIsSimulator)' == 'true'" Importance="high"
              Text="Watchious live: Watchious Live runs in the simulator and shows the app running at $(WatchiousLiveUrl). Start it, if it isn't running: $(_WatchiousLiveAppCommand)" />
     <Message Condition="'$(_SdkIsSimulator)' != 'true'" Importance="high"

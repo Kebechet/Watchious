@@ -12,18 +12,20 @@ namespace Watchious.Core.Tests;
 
 public class LocalOnlyTests
 {
+    private const string Token = "0123456789abcdef0123456789abcdef";
+
     [Fact]
     public async Task InspectorPage_FromAnotherSite_IsRejected()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        await using var server = WatchiousInspector.Start(new WatchiousInspectorOptions { Url = "http://127.0.0.1:0", OpenBrowser = false });
+        await using var server = WatchiousInspector.Start(new WatchiousInspectorOptions { Url = "http://127.0.0.1:0", OpenBrowser = false, AccessToken = Token });
         await server.StartAsync(cancellationToken);
         using var page = new ClientWebSocket();
         page.Options.SetRequestHeader("Origin", "https://evil.example");
 
         // Act
-        var connect = () => page.ConnectAsync(new Uri(WebSocketUrl(server.Urls.First()) + "/inspector/page"), cancellationToken);
+        var connect = () => page.ConnectAsync(new Uri(WebSocketUrl(server.Urls.First()) + $"/{Token}/inspector/page"), cancellationToken);
 
         // Assert
         await connect.ShouldThrowAsync<WebSocketException>();
@@ -34,14 +36,14 @@ public class LocalOnlyTests
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        await using var server = WatchiousInspector.Start(new WatchiousInspectorOptions { Url = "http://127.0.0.1:0", OpenBrowser = false });
+        await using var server = WatchiousInspector.Start(new WatchiousInspectorOptions { Url = "http://127.0.0.1:0", OpenBrowser = false, AccessToken = Token });
         await server.StartAsync(cancellationToken);
         var url = server.Urls.First();
         using var page = new ClientWebSocket();
         page.Options.SetRequestHeader("Origin", url);
 
         // Act
-        await page.ConnectAsync(new Uri(WebSocketUrl(url) + "/inspector/page"), cancellationToken);
+        await page.ConnectAsync(new Uri(WebSocketUrl(url) + $"/{Token}/inspector/page"), cancellationToken);
 
         // Assert
         page.State.ShouldBe(WebSocketState.Open);

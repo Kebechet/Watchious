@@ -15,16 +15,20 @@ namespace Watchious.Preview;
 
 public sealed class WatchiousInspectorOptions
 {
-    // http://0.0.0.0:5292 lets watches reach it over the network, and with it anyone on that network, so only on a
-    // trusted one; with adb reverse tcp:5292 tcp:5292, Wear OS emulators and USB devices reach localhost.
+    // http://0.0.0.0:5292 lets watches reach it over the network; with adb reverse tcp:5292 tcp:5292, Wear OS emulators
+    // and USB devices reach localhost.
     public string Url { get; set; } = "http://localhost:5292";
+
+    // The first part of every address, without which the inspector refuses a request. Null: this user's own, which is kept
+    // between runs.
+    public string? AccessToken { get; set; }
 
     public bool OpenBrowser { get; set; } = true;
 
     public string ImagesDirectory { get; set; } = Path.Combine(AppContext.BaseDirectory, "Resources", "Images");
 }
 
-// The live inspector: a running watch app (started with --watchious-inspector=http://<this>/inspector/app) mirrors
+// The live inspector: a running watch app (started with --watchious-inspector=http://<this>/<token>/inspector/app) mirrors
 // its patches, events and errors here, and the page shows them next to the screen they build. Clicks on that
 // screen are dispatched in the app on the watch. The app talks plain HTTP (see InspectorHost in Watchious.Controls),
 // because that is all a real Apple Watch allows; the pages, on this computer, use a WebSocket.
@@ -32,14 +36,17 @@ public static class WatchiousInspector
 {
     public static async Task RunAsync(WatchiousInspectorOptions options, CancellationToken cancellationToken = default)
     {
+        options.AccessToken ??= DevelopmentToken.ReadOrCreate();
         await using var server = Start(options);
         await server.StartAsync(cancellationToken);
-        var appUrl = options.Url.Replace("0.0.0.0", "<this computer>", StringComparison.Ordinal);
-        Console.WriteLine($"Watchious inspector: {options.Url}");
-        Console.WriteLine($"Start the watch app with --watchious-inspector={appUrl}/inspector/app");
+        var url = $"{options.Url.TrimEnd('/')}/{options.AccessToken}";
+        var pageUrl = url.Replace("0.0.0.0", "localhost", StringComparison.Ordinal) + "/";
+        var appUrl = url.Replace("0.0.0.0", "<this computer>", StringComparison.Ordinal) + "/inspector/app";
+        Console.WriteLine($"Watchious inspector: {pageUrl}");
+        Console.WriteLine($"Start a Debug build of the watch app with --watchious-inspector={appUrl} (watchOS) or --es watchious_inspector {appUrl} (Wear OS).");
         if (options.OpenBrowser)
         {
-            Process.Start(new ProcessStartInfo(options.Url.Replace("0.0.0.0", "localhost", StringComparison.Ordinal)) { UseShellExecute = true });
+            Process.Start(new ProcessStartInfo(pageUrl) { UseShellExecute = true });
         }
 
         await server.WaitForShutdownAsync(cancellationToken);
@@ -52,6 +59,7 @@ public static class WatchiousInspector
         builder.Logging.SetMinimumLevel(LogLevel.Warning);
         var web = builder.Build();
         web.UseLocalOnlyRequests();
+        web.UseDevelopmentToken(options.AccessToken ?? DevelopmentToken.ReadOrCreate());
         web.UseWebSockets();
 
         var relay = new InspectorRelay();

@@ -12,15 +12,17 @@ namespace Watchious.Core.Tests;
 
 public class InspectorTests
 {
+    private const string Token = "0123456789abcdef0123456789abcdef";
+
     [Fact]
     public async Task Inspector_MirrorsTheAppAndDispatchesClicksFromThePage()
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        var options = new WatchiousInspectorOptions { Url = "http://127.0.0.1:0", OpenBrowser = false };
+        var options = new WatchiousInspectorOptions { Url = "http://127.0.0.1:0", OpenBrowser = false, AccessToken = Token };
         await using var server = WatchiousInspector.Start(options);
         await server.StartAsync(cancellationToken);
-        var baseUrl = server.Urls.First();
+        var baseUrl = $"{server.Urls.First()}/{Token}";
 
         var nativeHost = new RecordingHost();
         await using var app = SampleApp.Create();
@@ -86,10 +88,10 @@ public class InspectorTests
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        var options = new WatchiousInspectorOptions { Url = "http://127.0.0.1:0", OpenBrowser = false };
+        var options = new WatchiousInspectorOptions { Url = "http://127.0.0.1:0", OpenBrowser = false, AccessToken = Token };
         await using var server = WatchiousInspector.Start(options);
         await server.StartAsync(cancellationToken);
-        var baseUrl = server.Urls.First();
+        var baseUrl = $"{server.Urls.First()}/{Token}";
         using var page = new ClientWebSocket();
         await page.ConnectAsync(new Uri(PageUrl(baseUrl)), cancellationToken);
         await using var app = WatchiousApp.CreateBuilder().UseWatchiousApp<LoggingPage>().Build();
@@ -108,10 +110,10 @@ public class InspectorTests
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        var options = new WatchiousInspectorOptions { Url = "http://127.0.0.1:0", OpenBrowser = false };
+        var options = new WatchiousInspectorOptions { Url = "http://127.0.0.1:0", OpenBrowser = false, AccessToken = Token };
         await using var server = WatchiousInspector.Start(options);
         await server.StartAsync(cancellationToken);
-        var baseUrl = server.Urls.First();
+        var baseUrl = $"{server.Urls.First()}/{Token}";
         var app = SampleApp.Create();
         app.InspectorUrl = new Uri(baseUrl + "/inspector/app");
         await app.StartAsync(new RecordingHost());
