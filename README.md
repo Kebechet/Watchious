@@ -624,14 +624,15 @@ the navigation stack keeps working. In a Debug build it also shows the exception
 - ⚠️ **On Apple Watch, a C# null dereference ends the app** without passing any of these
   (see [Platforms](#platforms)): check for null instead of catching `NullReferenceException`.
 
-## Phone messaging and health
+## Phone messaging, health and push notifications
 
-Two optional packages, each added and registered by the app. `$(WatchiousVersion)` is the version of the SDK the app
+Three optional packages, each added and registered by the app. `$(WatchiousVersion)` is the version of the SDK the app
 uses, which these packages match:
 
 ```xml
 <PackageReference Include="Kebechet.Watchious.Messaging" Version="$(WatchiousVersion)" />
 <PackageReference Include="Kebechet.Watchious.Health" Version="$(WatchiousVersion)" />
+<PackageReference Include="Kebechet.Watchious.Push" Version="$(WatchiousVersion)" />
 ```
 
 ⚠️ **With Central Package Management** (a `Directory.Packages.props`), leave `Version` off these `PackageReference`s
@@ -644,6 +645,7 @@ reports an entry left at an older version, so an update changes the SDK's versio
 ```csharp
 builder.Services.AddPhoneMessaging();   // Kebechet.Watchious.Messaging: inject IPhoneMessaging
 builder.Services.AddWatchiousHealth();  // Kebechet.Watchious.Health: inject IHealthService
+builder.Services.AddPushNotifications(); // Kebechet.Watchious.Push: inject IPushNotifications
 ```
 
 - **`Kebechet.Watchious.Messaging`** talks to a MAUI phone app that uses
@@ -680,8 +682,49 @@ builder.Services.AddWatchiousHealth();  // Kebechet.Watchious.Health: inject IHe
   and its heart rate, and could resume and end it. Wear OS's Health Services ends an exercise when its app's process
   dies (seen on the emulator), so there the workout is over.
 
-Each package brings its native part: a Java module on Wear OS, built with Gradle next to the host, and a Swift file
-that the SDK compiles into the watchOS host (`WatchiousWatchOSHostSource`).
+Each package brings its native part: on Wear OS a Java module, built with Gradle next to the host (Push has none: it uses
+Firebase's library), and a Swift file that the SDK compiles into the watchOS host (`WatchiousWatchOSHostSource`).
+
+### Push notifications
+
+`Kebechet.Watchious.Push` gets what the app's server sends, through Apple's push service (APNs) on watchOS and Firebase Cloud
+Messaging (FCM) on Wear OS. The server sends to each of them itself:
+
+```csharp
+builder.Services.AddPushNotifications();
+builder.Services.AddPushHandler<ChatPushes>();
+
+public sealed class ChatPushes(IChats chats) : IPushHandler
+{
+    public Task OnReceivedAsync(PushMessage message, CancellationToken cancellationToken) => chats.SyncAsync(message.Data["chat"], cancellationToken);
+
+    public Task OnTokenChangedAsync(string token, CancellationToken cancellationToken) => ...
+}
+```
+
+```csharp
+var token = await Push.RegisterAsync();              // at each start of the app: send it to the server
+await Notifications.RequestPermissionAsync();        // ILocalNotifications: for the pushes that show something
+```
+
+| | Wear OS | watchOS |
+|---|---|---|
+| Set up | `google-services.json` of the Firebase project in `Platforms/WearOS` | `aps-environment` (`development` or `production`) in `Platforms/watchOS/Entitlements.plist`, with Push Notifications turned on for the App ID, and `remote-notification` under `WKBackgroundModes` in `Info.plist` |
+| The token | The [Firebase installation ID](https://firebase.google.com/docs/cloud-messaging/migrate/tokens-to-fids) (`fid` in the FCM request), which replaces FCM's registration tokens | The APNs device token in hexadecimal |
+| A push that shows something | `notification` | `aps.alert` |
+| A push with only data, which runs the handler with the app closed | `data` alone, with `"priority": "high"` under `android` if it can't wait | `"content-available": 1` in `aps`, sent with `apns-push-type: background` and `apns-priority: 5` |
+
+- The handler runs for every push with only data, and for an alert while the app is on the screen. Otherwise the watch shows
+  the alert without the app.
+- ⚠️ The handler has about 8 seconds. For a longer download use `IBackgroundTransfers`.
+- ⚠️ watchOS holds back pushes with only data: Apple advises
+  [two or three an hour at the most](https://developer.apple.com/documentation/usernotifications/pushing-background-updates-to-your-app).
+- A `watchious_route` among the server's own values opens that page when the user taps the alert.
+- On watchOS, `aps.category` names a category of `ConfigureNotifications`, and `INotificationHandler` gets the tap and the
+  actions, with the Id 0. ⚠️ On Wear OS an alert has no actions, and a tap on one that Android showed doesn't reach
+  `INotificationHandler`. Send only data there and show it with `ILocalNotifications` in the handler to have both.
+- On Wear OS, `android.notification.channel_id` names a channel of `ConfigureNotifications`.
+- In the preview, `IsSupported` is false and `RegisterAsync` throws `FeatureNotSupportedException`.
 
 ### System callbacks for your own package
 
@@ -781,13 +824,13 @@ NativeAOT has no C# debugger on Apple Watch, so Watchious brings two development
 
 Watchious copies MAUI's project model and packaging as closely as possible. Its packages are named
 `Kebechet.Watchious.*` (the table below); the projects, assemblies and namespaces stay `Watchious.*`. They are on
-nuget.org as previews; "Publishing" below says how a version goes out. `.github/scripts/pack.sh <version>` packs all 10
+nuget.org as previews; "Publishing" below says how a version goes out. `.github/scripts/pack.sh <version>` packs all 11
 packages at one version into `artifacts/packages`: it builds the Wear OS libraries and the Wear OS live host with Gradle
-first (`JAVA_HOME` a JDK 17 to 21, the Android SDK in `ANDROID_HOME`), and fails unless exactly the 10
+first (`JAVA_HOME` a JDK 17 to 21, the Android SDK in `ANDROID_HOME`), and fails unless exactly the 11
 `Kebechet.Watchious.*` packages come out. It packs with the android workload of the installed workload set; CI's
 is `10.0.404`.
 `.github/scripts/check-packages.sh <package folder> <version>` then checks that each packable project's id is
-`Kebechet.<project name>`, that no package depends on an old `Watchious.*` id, that the Health and Messaging targets
+`Kebechet.<project name>`, that no package depends on an old `Watchious.*` id, that the Health, Messaging and Push targets
 carry their package's name (the only name NuGet imports), each package's files, and what nuget.org shows of it: its
 README (`src/<project>/README.md`), the icon (`icon.png`, drawn from `icon.svg`), tags, release notes, license and
 third-party notices, and a symbol package (`.snupkg`) for each package with assemblies. Inside the repository nothing
@@ -901,6 +944,7 @@ later stand in for the published one on that machine, and the test refuses a ver
 | `Kebechet.Watchious.Essentials` | `Microsoft.Maui.Essentials` | The common watch APIs as services; the hosts add the platform implementations |
 | `Kebechet.Watchious.Messaging` | none (closest: [Plugin.Maui.WearableMessaging](https://github.com/Clinical-Support-Systems/Plugin.Maui.WearableMessaging) on the phone) | Phone ↔ watch messaging, wire-compatible with that plugin. Optional. |
 | `Kebechet.Watchious.Health` | [`Kebechet.Maui.Health`](https://github.com/Kebechet/Maui.Health) (not part of MAUI itself) | Permissions and live workouts with heart rate (HealthKit / Health Services), with its names and its types (`Kebechet.Types.Health`). Optional. |
+| `Kebechet.Watchious.Push` | none | Push notifications from a server (Apple's push service / Firebase Cloud Messaging). Optional. |
 | `Kebechet.Watchious.Preview` | none | The desktop preview, the live inspector and live mode's server |
 | `Kebechet.Watchious.Sdk` | the `maui` workload | `<Project Sdk="Kebechet.Watchious.Sdk/<version>">`: the `net*-watchos` target, building, running, remote Mac builds and App Store packaging, and live mode's hosts (`-t:WatchiousLive`) |
 | `Kebechet.Watchious.Templates` | `Microsoft.Maui.Templates` | `dotnet new watchious` |
@@ -909,7 +953,7 @@ Versions stay at `0.x.x` until the API is stable.
 
 ## Publishing
 
-All 10 packages always go out together, at the one version in `Directory.Build.props` (`<Version>`), and only by hand:
+All 11 packages always go out together, at the one version in `Directory.Build.props` (`<Version>`), and only by hand:
 
 1. Bump `<Version>` in `Directory.Build.props` and merge it to `main`.
 2. In GitHub Actions, run the **Publish** workflow (`.github/workflows/publish.yml`) on `main`.
@@ -927,7 +971,7 @@ The workflow then:
 - pushes to nuget.org, each package with its symbol package: the libraries first, then `Kebechet.Watchious.Sdk`, which
   references them at its exact version, then `Kebechet.Watchious.Templates`, which names the SDK;
 - pushes the same packages to GitHub Packages;
-- waits until nuget.org lists all 10, which takes minutes after the pushes (up to 45, or the job fails and a re-run
+- waits until nuget.org lists all 11, which takes minutes after the pushes (up to 45, or the job fails and a re-run
   finishes it);
 - creates the GitHub release `v<version>` on that tag, with the packages and generated notes (a prerelease for a
   version with a `-` suffix).

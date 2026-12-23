@@ -1,0 +1,45 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- net10.0 serves watchOS (APNs through the SwiftUI host), the preview and tests; net10.0-android Firebase Cloud
+         Messaging. -->
+    <TargetFrameworks>net10.0;net10.0-android</TargetFrameworks>
+    <SupportedOSPlatformVersion Condition="'$(TargetFramework)' == 'net10.0-android'">30</SupportedOSPlatformVersion>
+    <RootNamespace>Watchious.Push</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <IsAotCompatible>true</IsAotCompatible>
+    <IsPackable>true</IsPackable>
+    <PackageId>Kebechet.Watchious.Push</PackageId>
+    <Description>Watchious's push notifications from a server: Apple Push Notification service on watchOS and Firebase Cloud Messaging on Wear OS, with a handler that runs while the app is closed.</Description>
+    <PackageTags>$(PackageTags);push;notifications;apns;firebase;fcm</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="$(WatchiousDotNetPackagesVersion)" />
+    <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" Version="$(WatchiousDotNetPackagesVersion)" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(TargetFramework)' != 'net10.0-android'">
+    <Compile Remove="WearOS/**" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(TargetFramework)' == 'net10.0-android'">
+    <Compile Remove="watchOS/**" />
+    <PackageReference Include="Xamarin.Firebase.Messaging" Version="126.0.2" />
+  </ItemGroup>
+
+  <!-- NuGet imports only build/<package id>.targets, so the targets file is named after the package. PackagePath
+       host/watchOS/ with forward slashes: packed on Linux, host\watchOS\ gives the entry host/watchOS//Push.swift. -->
+  <ItemGroup>
+    <None Include="watchOS\*.swift" Pack="true" PackagePath="host/watchOS/" />
+    <None Include="build\Kebechet.Watchious.Push.targets" Pack="true" PackagePath="build\;buildTransitive\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Watchious.Essentials\Watchious.Essentials.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Watchious.Core.Tests" />
+  </ItemGroup>
+
+</Project>

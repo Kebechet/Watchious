@@ -26,7 +26,7 @@ public sealed partial class HostExtensionTests
 
         // Assert
         protocols.Count.ShouldBe(3);
-        functions.Count.ShouldBe(10);
+        functions.Count.ShouldBe(11);
         missing.ShouldBeEmpty("the watchOS host never calls these functions of its extensions");
     }
 

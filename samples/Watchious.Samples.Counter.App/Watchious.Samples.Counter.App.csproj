@@ -33,11 +33,18 @@
     <WatchiousAppIcon Include="Resources/AppIcon/appicon.svg" BackgroundColor="#17122B" />
   </ItemGroup>
 
-  <!-- The Kebechet.Watchious.Messaging and Kebechet.Watchious.Health packages add their Swift files to the watchOS
-       host themselves; from source they are listed here. -->
+  <!-- The Kebechet.Watchious.Messaging, .Health and .Push packages add their Swift files to the watchOS host themselves;
+       from source they are listed here. -->
   <ItemGroup>
     <WatchiousWatchOSHostSource Include="..\..\src\Watchious.Messaging\watchOS\*.swift;..\..\src\Watchious.Health\watchOS\*.swift" />
+    <WatchiousWatchOSHostSource Include="..\..\src\Watchious.Push\watchOS\*.swift" HostExtensionType="WatchiousPushExtension" HostCapabilities="RemoteNotifications" />
     <WatchiousWatchOSHostSource Include="..\Watchious.Samples.HostEvents\watchOS\*.swift" HostExtensionType="HostEventsExtension" />
+  </ItemGroup>
+
+  <!-- A Firebase project of your own, for push notifications on Wear OS. The Kebechet.Watchious.Push package adds the file
+       itself. -->
+  <ItemGroup Condition="'$(TargetFramework)' == '$(WatchiousAppDotNet)-android' And Exists('Platforms/WearOS/google-services.json')">
+    <GoogleServicesJson Include="Platforms/WearOS/google-services.json" />
   </ItemGroup>
 
   <!-- The Material icon the Icons page names with MaterialIcon, which a release build keeps only when it's listed. -->

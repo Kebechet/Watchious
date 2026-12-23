@@ -12,10 +12,10 @@
 #   - the SDK comes from its package (WatchiousVersion, WatchiousSdkDirectory);
 #   - an app with Central Package Management restores (the SDK's implicit references, NU1008 otherwise), also when
 #     Directory.Packages.props versions the packages the SDK adds, for another project (NU1009 otherwise);
-#   - Kebechet.Watchious.Health and .Messaging add their Swift files to the watchOS host (WatchiousWatchOSHostSource);
+#   - Kebechet.Watchious.Health, .Messaging and .Push add their Swift files to the watchOS host (WatchiousWatchOSHostSource);
 #   - the app builds for net10.0 (the desktop preview), and the built preview and inspector serve their pages;
 #   - the app builds for net10.0-android in Release (R8), with the optional packages and the code the packages' READMEs
-#     show (registering Messaging and Health, injecting their services and an Essentials one);
+#     show (registering Messaging, Health and Push, injecting their services and an Essentials one);
 #   - with --watchos (macOS only), it builds for the watchOS simulator instead of Wear OS, with the optional packages
 #     and that code, and their Swift files go into the watch app; and an untested .NET for iOS version fails the build
 #     with WATCHIOUS003 unless WatchiousAllowUntestedIOSSdk is true (the SDK's README). That build needs Xcode and the
@@ -270,37 +270,59 @@ add_to_project "$WORK_ABS/WatchiousOptional/WatchiousOptional.csproj" '
   <ItemGroup>
     <PackageReference Include="Kebechet.Watchious.Health" Version="$(WatchiousVersion)" />
     <PackageReference Include="Kebechet.Watchious.Messaging" Version="$(WatchiousVersion)" />
+    <PackageReference Include="Kebechet.Watchious.Push" Version="$(WatchiousVersion)" />
   </ItemGroup>
 '
 # The code the packages' READMEs show.
 program="$WORK_ABS/WatchiousOptional/WatchiousProgram.cs"
 awk '/^using Watchious\.Hosting;/ { print "using Watchious.Health;" }
      { print }
-     /^using Watchious\.Hosting;/ { print "using Watchious.Messaging;" }
-     /builder\.UseWatchiousApp</ { print "        builder.Services.AddPhoneMessaging();"; print "        builder.Services.AddWatchiousHealth();" }' \
+     /^using Watchious\.Hosting;/ { print "using Watchious.Messaging;"; print "using Watchious.Push;" }
+     /builder\.UseWatchiousApp</ { print "        builder.Services.AddPhoneMessaging();"; print "        builder.Services.AddWatchiousHealth();"; print "        builder.Services.AddPushNotifications();" }' \
     "$program" > "$program.new"
 mv "$program.new" "$program"
-grep -q 'AddPhoneMessaging' "$program" && grep -q 'AddWatchiousHealth' "$program" && grep -q '^using Watchious.Health;' "$program" \
+grep -q 'AddPhoneMessaging' "$program" && grep -q 'AddPushNotifications' "$program" && grep -q 'AddWatchiousHealth' "$program" && grep -q '^using Watchious.Health;' "$program" \
     || fail "the template's WatchiousProgram.cs no longer has the lines the READMEs' registrations go after."
 cat > "$WORK_ABS/WatchiousOptional/ReadmeServices.razor" <<'EOF'
 @using Watchious.Essentials
 @using Watchious.Health
 @using Watchious.Messaging
+@using Watchious.Push
 @inject IHaptics Haptics
 @inject IHealthService Health
 @inject IPhoneMessaging PhoneMessaging
+@inject IPushNotifications Push
 
 <Button Text="Done" OnClick="() => Haptics.Play(HapticFeedback.Success)" />
 EOF
+# An invented Firebase project. Push finds the file itself, and the Release build below makes Android resources of it.
+cat > "$WORK_ABS/WatchiousOptional/Platforms/WearOS/google-services.json" <<EOF
+{
+  "project_info": { "project_number": "123456789012", "project_id": "watchious-smoke" },
+  "client": [ {
+    "client_info": {
+      "mobilesdk_app_id": "1:123456789012:android:0123456789abcdef",
+      "android_client_info": { "package_name": "$("$DOTNET" msbuild "$APP2" -nologo -getProperty:ApplicationId | tr -d '\r')" }
+    },
+    "api_key": [ { "current_key": "not-a-key" } ]
+  } ],
+  "configuration_version": "1"
+}
+EOF
 run restore-optional "$DOTNET" restore "$APP2" -nologo
-check_restore WatchiousOptional "${BASE_PACKAGES[@]}" Health Messaging
+check_restore WatchiousOptional "${BASE_PACKAGES[@]}" Health Messaging Push
 host_sources="$("$DOTNET" msbuild "$APP2" -nologo -getItem:WatchiousWatchOSHostSource -p:TargetFramework=net10.0 | tr -d '\r' | tr -s '\\/' '/')"
 printf '%s\n' "$host_sources" > "$LOGS/host-sources.json"
 printf '%s\n' "$host_sources" | grep -qiE "kebechet\.watchious\.health/$VERSION_LOWER/.*HealthKitWorkout\.swift" \
     || fail "Kebechet.Watchious.Health added no HealthKitWorkout.swift to WatchiousWatchOSHostSource (is its build/ targets file named after the package?)."
 printf '%s\n' "$host_sources" | grep -qiE "kebechet\.watchious\.messaging/$VERSION_LOWER/.*WatchConnectivity\.swift" \
     || fail "Kebechet.Watchious.Messaging added no WatchConnectivity.swift to WatchiousWatchOSHostSource (is its build/ targets file named after the package?)."
-echo "== Health and Messaging add their Swift to the watchOS host"
+printf '%s\n' "$host_sources" | grep -qiE "kebechet\.watchious\.push/$VERSION_LOWER/.*Push\.swift" \
+    || fail "Kebechet.Watchious.Push added no Push.swift to WatchiousWatchOSHostSource (is its build/ targets file named after the package?)."
+echo "== Health, Messaging and Push add their Swift to the watchOS host"
+"$DOTNET" msbuild "$APP2" -nologo -getItem:GoogleServicesJson -p:TargetFramework=net10.0-android | grep -q 'google-services\.json' \
+    || fail "Kebechet.Watchious.Push didn't find Platforms/WearOS/google-services.json."
+echo "== Push finds the app's google-services.json"
 if [ "$WATCHOS" != true ]; then
     link_tool="$(property "$APP2" AndroidLinkTool -p:TargetFramework=net10.0-android -p:Configuration=Release)"
     [ "$link_tool" = "r8" ] || fail "a Release build for Wear OS doesn't use R8 (AndroidLinkTool='$link_tool')."
@@ -356,8 +378,8 @@ else
         || fail "the watchOS build tried to put the app's .razor files into the app bundle (log: $LOGS/build-watchos.log)."
     linked="$(find "$WORK_ABS/WatchiousOptional/obj" -path '*net10.0-watchos*' -name host-sources.txt 2>/dev/null | head -1)"
     [ -n "$linked" ] || fail "the watchOS build wrote no host-sources.txt: the watch app wasn't linked."
-    grep -q 'HealthKitWorkout\.swift' "$linked" && grep -q 'WatchConnectivity\.swift' "$linked" \
-        || fail "the watchOS host was linked without the Health and Messaging Swift ($linked)."
+    grep -q 'HealthKitWorkout\.swift' "$linked" && grep -q 'WatchConnectivity\.swift' "$linked" && grep -q 'Push\.swift' "$linked" \
+        || fail "the watchOS host was linked without the Health, Messaging and Push Swift ($linked)."
     app_bundle="$(find "$WORK_ABS/WatchiousOptional/bin" -path '*net10.0-watchos*' -name '*.app' -type d 2>/dev/null | head -1)"
     [ -n "$app_bundle" ] || fail "the watchOS build made no .app."
     echo "== watchOS simulator app: $app_bundle"

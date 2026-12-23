@@ -52,8 +52,8 @@ the SDK adds the other packages at its own version. ⚠️ With Central Package 
 
 The SDK adds the Watchious packages of its own version itself: `Kebechet.Watchious.Controls`, the host of the watch
 (`Kebechet.Watchious.Hosts.WearOS` or `Kebechet.Watchious.Hosts.watchOS`) and `Kebechet.Watchious.Preview` for the
-preview. The optional packages, `Kebechet.Watchious.Messaging` and `Kebechet.Watchious.Health`, an app adds itself, at
-the SDK's version, `$(WatchiousVersion)`:
+preview. The optional packages, `Kebechet.Watchious.Messaging`, `Kebechet.Watchious.Health` and
+`Kebechet.Watchious.Push`, an app adds itself, at the SDK's version, `$(WatchiousVersion)`:
 
 ```xml
 <ItemGroup>

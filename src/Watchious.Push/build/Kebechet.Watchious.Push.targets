@@ -1,0 +1,15 @@
+<Project>
+
+  <!-- For Kebechet.Watchious.Sdk: compile this package's Swift into the watchOS host, which then has the callbacks for
+       remote notifications. -->
+  <ItemGroup>
+    <WatchiousWatchOSHostSource Include="$(MSBuildThisFileDirectory)..\host\watchOS\*.swift"
+                                HostExtensionType="WatchiousPushExtension" HostCapabilities="RemoteNotifications" />
+  </ItemGroup>
+
+  <!-- The app's Firebase project. Xamarin.GooglePlayServices.Basement turns the file into Android resources. -->
+  <ItemGroup Condition="'$(TargetPlatformIdentifier)' == 'android' And Exists('$(MSBuildProjectDirectory)/Platforms/WearOS/google-services.json')">
+    <GoogleServicesJson Include="$(MSBuildProjectDirectory)/Platforms/WearOS/google-services.json" />
+  </ItemGroup>
+
+</Project>

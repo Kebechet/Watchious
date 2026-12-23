@@ -28,6 +28,19 @@ public sealed class WatchEvents(Action<string, Exception> onHandlerFailed)
         }
     }
 
+    // For a handler that a package looks up and awaits.
+    public async Task RunAsync(Func<Task> handler, string handlerName)
+    {
+        try
+        {
+            await handler();
+        }
+        catch (Exception exception)
+        {
+            onHandlerFailed(handlerName, exception);
+        }
+    }
+
     private void Run(Action handler, object sender, string eventName)
     {
         var previous = SynchronizationContext.Current;

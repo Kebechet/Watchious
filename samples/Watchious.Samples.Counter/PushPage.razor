@@ -1,0 +1,61 @@
+@page "/push"
+@using Microsoft.Extensions.Logging
+@using Watchious.Push
+@implements IDisposable
+@inject IPushNotifications Push
+@inject ILocalNotifications Notifications
+@inject IPreferences Preferences
+@inject ILogger<PushPage> Logger
+
+<List>
+    <Label Style="TextStyle.Headline">Push</Label>
+    <Button Text="Register" OnClick="RegisterAsync" />
+    <Button Text="Unregister" OnClick="UnregisterAsync" />
+    <Label Style="TextStyle.Caption">@status</Label>
+    @foreach (var push in PushLog.GetPushes(Preferences))
+    {
+        <Label Style="TextStyle.Caption">@push</Label>
+    }
+</List>
+
+@code {
+    private string status = "";
+
+    protected override void OnInitialized()
+    {
+        Push.NotificationReceived += OnReceived;
+    }
+
+    public void Dispose()
+    {
+        Push.NotificationReceived -= OnReceived;
+    }
+
+    private async Task RegisterAsync()
+    {
+        try
+        {
+            status = await Push.RegisterAsync();
+            // To copy it into the server's test page.
+            Logger.LogWarning("Push token: {Token}", status);
+            StateHasChanged();
+            // Only the alerts need it.
+            await Notifications.RequestPermissionAsync();
+        }
+        catch (Exception exception)
+        {
+            status = exception.Message;
+        }
+    }
+
+    private async Task UnregisterAsync()
+    {
+        await Push.UnregisterAsync();
+        status = "Unregistered";
+    }
+
+    private void OnReceived(object? sender, PushReceivedEventArgs args)
+    {
+        InvokeAsync(StateHasChanged);
+    }
+}
