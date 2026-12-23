@@ -58,10 +58,6 @@ internal static unsafe partial class WatchOSNative
     [LibraryImport("__Internal", EntryPoint = "watchious_battery_state")]
     public static partial int BatteryState();
 
-    // 0 unknown, 1 none, 2 internet.
-    [LibraryImport("__Internal", EntryPoint = "watchious_network_status")]
-    public static partial int NetworkStatus();
-
     [LibraryImport("__Internal", EntryPoint = "watchious_preferences_get", StringMarshalling = StringMarshalling.Utf8)]
     public static partial nint PreferencesGet(string key);
 
