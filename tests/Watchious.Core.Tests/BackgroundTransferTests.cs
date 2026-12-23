@@ -252,6 +252,8 @@ public sealed class BackgroundTransferTests : IDisposable
         var pending = await transfers.GetPendingAsync();
         using (var client = await listener.AcceptTcpClientAsync(CancellationToken))
         {
+            // Closing a connection with an unread request resets it, and the answer can get lost.
+            await client.GetStream().ReadAtLeastAsync(new byte[1024], 1, cancellationToken: CancellationToken);
             await client.GetStream().WriteAsync("HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nhi"u8.ToArray(), CancellationToken);
         }
 
