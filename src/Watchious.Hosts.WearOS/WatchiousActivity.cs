@@ -1,4 +1,5 @@
 using Android.App;
+using Android.Content;
 using Android.Content.PM;
 using Android.OS;
 
@@ -14,6 +15,7 @@ public abstract class WatchiousActivity : Activity
         base.OnCreate(savedInstanceState);
         _host = new ComposeWatchiousHost(this);
         SetContentView(_host.View);
+        WatchiousProcess.CallExtensions(extension => extension.OnCreate(this, savedInstanceState));
     }
 
     protected override void OnStart()
@@ -50,17 +52,36 @@ public abstract class WatchiousActivity : Activity
     }
 #pragma warning restore CS0672, CA1422
 
-    // The answers to the permissions Watchious.Essentials asked for (location, notifications).
     public override void OnRequestPermissionsResult(int requestCode, string[] permissions, Permission[] grantResults)
     {
-        WatchiousProcess.OnRequestPermissionsResult(requestCode, grantResults);
         base.OnRequestPermissionsResult(requestCode, permissions, grantResults);
+        // The answers to the permissions Watchious.Essentials asked for (location, notifications) go only to it.
+        if (!WatchiousProcess.OnRequestPermissionsResult(requestCode, grantResults))
+        {
+            WatchiousProcess.CallExtensions(extension => extension.OnRequestPermissionsResult(this, requestCode, permissions, grantResults));
+        }
+    }
+
+    protected override void OnNewIntent(Intent? intent)
+    {
+        base.OnNewIntent(intent);
+        if (intent is not null)
+        {
+            WatchiousProcess.CallExtensions(extension => extension.OnNewIntent(this, intent));
+        }
+    }
+
+    protected override void OnActivityResult(int requestCode, Result resultCode, Intent? data)
+    {
+        base.OnActivityResult(requestCode, resultCode, data);
+        WatchiousProcess.CallExtensions(extension => extension.OnActivityResult(this, requestCode, resultCode, data));
     }
 
     protected override void OnDestroy()
     {
         if (_host is not null)
         {
+            WatchiousProcess.CallExtensions(extension => extension.OnDestroy(this));
             WatchiousProcess.Hide(_host);
             _host.Dispose();
             _host = null;

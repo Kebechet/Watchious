@@ -66,12 +66,15 @@ internal sealed class WearOSPermissions : IDisposable
         }
     }
 
-    public void OnRequestPermissionsResult(int requestCode, Permission[] grantResults)
+    public bool OnRequestPermissionsResult(int requestCode, Permission[] grantResults)
     {
-        if (_pending.TryRemove(requestCode, out var result))
+        if (!_pending.TryRemove(requestCode, out var result))
         {
-            result.TrySetResult(grantResults.Any(grant => grant == Permission.Granted));
+            return false;
         }
+
+        result.TrySetResult(grantResults.Any(grant => grant == Permission.Granted));
+        return true;
     }
 
     // An activity that went away with a dialog open never gets its answer.

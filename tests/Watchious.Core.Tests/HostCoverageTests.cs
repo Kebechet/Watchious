@@ -170,7 +170,7 @@ public partial class HostCoverageTests
         return Regex.IsMatch(source, $@"case\s+(""[\w.]+""\s*,\s*)*{name}|{name}(\s*,\s*""[\w.]+"")*\s*->|==+\s*{name}");
     }
 
-    private static string FindRepositoryRoot()
+    internal static string FindRepositoryRoot()
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);
         while (directory is not null && !Directory.Exists(Path.Combine(directory.FullName, "platforms")))

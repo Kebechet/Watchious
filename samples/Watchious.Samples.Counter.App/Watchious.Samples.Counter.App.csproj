@@ -35,6 +35,7 @@
        host themselves; from source they are listed here. -->
   <ItemGroup>
     <WatchiousWatchOSHostSource Include="..\..\src\Watchious.Messaging\watchOS\*.swift;..\..\src\Watchious.Health\watchOS\*.swift" />
+    <WatchiousWatchOSHostSource Include="..\Watchious.Samples.HostEvents\watchOS\*.swift" HostExtensionType="HostEventsExtension" />
   </ItemGroup>
 
   <!-- The Material icon the Icons page names with MaterialIcon, which a release build keeps only when it's listed. -->

@@ -528,6 +528,31 @@ builder.Services.AddWatchiousHealth();  // Kebechet.Watchious.Health: inject IHe
 Each package brings its native part: a Java module on Wear OS, built with Gradle next to the host, and a Swift file
 that the SDK compiles into the watchOS host (`WatchiousWatchOSHostSource`).
 
+### System callbacks for your own package
+
+Some callbacks reach only the app object: a tap on a notification, a link, a push token. A package gets them through an
+extension of each host, and an app without the package has none of its code or frameworks.
+[Watchious.Samples.HostEvents](https://github.com/Kebechet/Watchious/tree/main/samples/Watchious.Samples.HostEvents) is a
+small one that logs them.
+
+- **Wear OS:** a class that implements `IWatchiousActivityExtension` (`Kebechet.Watchious.Hosts.WearOS`), registered as a
+  singleton. `WatchiousActivity` calls its `OnCreate`, `OnNewIntent`, `OnActivityResult`, `OnRequestPermissionsResult` and
+  `OnDestroy`. ⚠️ `OnNewIntent` needs `LaunchMode = LaunchMode.SingleTop` on the app's `MainActivity`, which the template
+  sets. What has to run when the process starts, also without a screen, is an `IHostedService`.
+- **watchOS:** a Swift class that implements `WatchiousHostExtension`
+  ([HostExtensions.swift](https://github.com/Kebechet/Watchious/blob/main/platforms/watchOS/Host/HostExtensions.swift)):
+  launch, notification responses, `onOpenURL`, `onContinueUserActivity`, workout recovery and extended runtime sessions.
+  The package's targets file names the class, and the SDK creates it when the app starts:
+
+  ```xml
+  <WatchiousWatchOSHostSource Include="$(MSBuildThisFileDirectory)..\host\watchOS\*.swift"
+                              HostExtensionType="MyExtension" HostCapabilities="RemoteNotifications" />
+  ```
+
+  `HostCapabilities` turns on what the host otherwise leaves out, because it changes every app that has it:
+  `RemoteNotifications` (`WatchiousRemoteNotificationExtension`; App Store Connect then expects the push entitlement) and
+  `BackgroundTasks` (`WatchiousBackgroundTaskExtension`).
+
 ## Preview, inspector and live mode
 
 NativeAOT has no C# debugger on Apple Watch, so Watchious brings two development pages and a live mode:
