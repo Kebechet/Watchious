@@ -30,6 +30,9 @@ public interface ILocalNotifications
     // A notification with the Id of an earlier one replaces it.
     Task ShowAsync(LocalNotification notification);
 
+    // The ones that haven't come yet, each with the time it comes next as its NotifyTime.
+    Task<IReadOnlyList<LocalNotification>> GetPendingAsync();
+
     void Cancel(int id);
 
     void CancelAll();
@@ -38,6 +41,26 @@ public interface ILocalNotifications
 // NotifyTime null shows it now.
 public sealed record LocalNotification(int Id, string Title, string? Body = null, DateTimeOffset? NotifyTime = null)
 {
+    public string? Subtitle { get; init; }
+
+    // The path of a picture to show, such as one in IFileSystem.AppDataDirectory. A picture that can't be read is left out.
+    public string? ImagePath { get; init; }
+
+    // A chat, newest message last. Only Wear OS shows it; watchOS shows the Title and the Body.
+    public IReadOnlyList<NotificationMessage>? Messages { get; init; }
+
+    // Notifications with the same Group are stacked.
+    public string? Group { get; init; }
+
+    // Its kind, which decides how much it interrupts: a channel added with builder.ConfigureNotifications.
+    public string? ChannelId { get; init; }
+
+    // Daily and Weekly repeat at the time of day (and on the day of the week) of NotifyTime. Interval comes for the first time
+    // after one RepeatInterval, of at least a minute, and has no NotifyTime.
+    public NotificationRepeat Repeat { get; init; }
+
+    public TimeSpan? RepeatInterval { get; init; }
+
     // The page a tap opens, such as Routes.Detail(id: 7). Without one a tap opens the app as the user left it.
     public string? Route { get; init; }
 
@@ -49,4 +72,18 @@ public sealed record LocalNotification(int Id, string Title, string? Body = null
 
     // Wear OS: one whose time came while the watch was off shows after the watch starts. With this it doesn't show at all.
     public bool DropIfMissed { get; init; }
+
+    // Wear OS: dismissing it also dismisses the phone app's notification with the same dismissal id
+    // (NotificationCompat.WearableExtender.setDismissalId there), and the other way round.
+    public string? DismissalId { get; init; }
 }
+
+public enum NotificationRepeat
+{
+    None,
+    Daily,
+    Weekly,
+    Interval,
+}
+
+public sealed record NotificationMessage(string Sender, string Text, DateTimeOffset Time);

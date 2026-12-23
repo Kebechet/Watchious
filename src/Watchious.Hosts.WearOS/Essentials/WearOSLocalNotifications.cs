@@ -8,15 +8,13 @@ using Watchious.Essentials;
 
 namespace Watchious.Hosts.WearOS.Essentials;
 
-// Notifications on the app's own channel. A scheduled one waits as an alarm (WearOSNotificationAlarms).
+// A scheduled notification waits as an alarm (WearOSNotificationAlarms). WearOSNotificationContent shows it.
 internal sealed class WearOSLocalNotifications(
     Context context,
     WearOSPermissions permissions,
     NotificationResponses responses,
     NotificationOptions options) : ILocalNotifications
 {
-    private const string ChannelId = "watchious_notifications";
-
     public event EventHandler<NotificationTappedEventArgs>? NotificationTapped
     {
         add => responses.Tapped += value;
@@ -55,7 +53,8 @@ internal sealed class WearOSLocalNotifications(
 
     public async Task ShowAsync(LocalNotification notification)
     {
-        options.ThrowIfUnknown(notification.CategoryId);
+        options.ThrowIfUnknown(notification);
+        notification = NotificationRepeats.Start(notification, DateTimeOffset.UtcNow, TimeZoneInfo.Local);
         var isAllowed = await RequestPermissionAsync();
         if (!isAllowed)
         {
@@ -66,49 +65,27 @@ internal sealed class WearOSLocalNotifications(
         {
             // It replaces a scheduled one with its id, which would otherwise still show up later.
             WearOSNotificationAlarms.Remove(notification.Id);
-            Post(context, notification);
+            WearOSNotificationContent.Post(context, notification);
             return;
         }
 
         WearOSNotificationAlarms.Add(notification);
     }
 
+    public Task<IReadOnlyList<LocalNotification>> GetPendingAsync()
+    {
+        return Task.Run(WearOSNotificationAlarms.Schedule.GetAll);
+    }
+
     public void Cancel(int id)
     {
         WearOSNotificationAlarms.Remove(id);
-        NotificationManager.FromContext(context)?.Cancel(id);
+        WearOSNotificationContent.Cancel(context, id);
     }
 
     public void CancelAll()
     {
         WearOSNotificationAlarms.RemoveAll();
         NotificationManager.FromContext(context)?.CancelAll();
-    }
-
-    public static void Post(Context context, LocalNotification notification)
-    {
-        var manager = NotificationManager.FromContext(context)!;
-        if (manager.GetNotificationChannel(ChannelId) is null)
-        {
-            using var channel = new NotificationChannel(ChannelId, "Notifications", NotificationImportance.High);
-            manager.CreateNotificationChannel(channel);
-        }
-
-        // Android refuses a notification without an icon; an app without one of its own gets a system icon.
-        var icon = context.ApplicationInfo!.Icon != 0 ? context.ApplicationInfo.Icon : Android.Resource.Drawable.IcDialogInfo;
-        using var builder = new Notification.Builder(context, ChannelId)
-            .SetSmallIcon(icon)!
-            .SetContentTitle(notification.Title)!
-            .SetContentText(notification.Body)!
-            .SetContentIntent(WearOSNotificationIntents.CreateTap(context, notification))!
-            .SetAutoCancel(true)!;
-        // One scheduled by an older version of the app may name a category that is gone.
-        var category = WatchiousProcess.NotificationOptions?.FindCategory(notification.CategoryId);
-        foreach (var action in category?.Actions ?? [])
-        {
-            builder.AddAction(WearOSNotificationIntents.CreateAction(context, notification, action));
-        }
-
-        manager.Notify(notification.Id, builder.Build());
     }
 }

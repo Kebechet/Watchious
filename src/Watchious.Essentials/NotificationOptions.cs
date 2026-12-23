@@ -5,8 +5,11 @@ namespace Watchious.Essentials;
 public sealed class NotificationOptions
 {
     private readonly List<NotificationCategory> _categories = [];
+    private readonly List<NotificationChannel> _channels = [];
 
     public IReadOnlyList<NotificationCategory> Categories => _categories;
+
+    public IReadOnlyList<NotificationChannel> Channels => _channels;
 
     // The actions of each notification with this CategoryId.
     public NotificationOptions AddCategory(string id, params IReadOnlyList<NotificationAction> actions)
@@ -20,16 +23,38 @@ public sealed class NotificationOptions
         return this;
     }
 
+    // The kind of each notification with this ChannelId.
+    public NotificationOptions AddChannel(NotificationChannel channel)
+    {
+        if (FindChannel(channel.Id) is not null)
+        {
+            throw new ArgumentException($"There is already a notification channel '{channel.Id}'.", nameof(channel));
+        }
+
+        _channels.Add(channel);
+        return this;
+    }
+
+    internal NotificationChannel? FindChannel(string? id)
+    {
+        return _channels.FirstOrDefault(channel => channel.Id == id);
+    }
+
     internal NotificationCategory? FindCategory(string? id)
     {
         return _categories.FirstOrDefault(category => category.Id == id);
     }
 
-    internal void ThrowIfUnknown(string? categoryId)
+    internal void ThrowIfUnknown(LocalNotification notification)
     {
-        if (categoryId is not null && FindCategory(categoryId) is null)
+        if (notification.CategoryId is not null && FindCategory(notification.CategoryId) is null)
         {
-            throw new ArgumentException($"There is no notification category '{categoryId}'. Add it with builder.ConfigureNotifications.");
+            throw new ArgumentException($"There is no notification category '{notification.CategoryId}'. Add it with builder.ConfigureNotifications.");
+        }
+
+        if (notification.ChannelId is not null && FindChannel(notification.ChannelId) is null)
+        {
+            throw new ArgumentException($"There is no notification channel '{notification.ChannelId}'. Add it with builder.ConfigureNotifications.");
         }
     }
 }

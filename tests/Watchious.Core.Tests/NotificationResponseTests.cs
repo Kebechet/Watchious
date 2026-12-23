@@ -145,20 +145,24 @@ public sealed class NotificationResponseTests
     }
 
     [Fact]
-    public void ThrowIfUnknown_TakesNoCategoryAndAddedOnesOnly()
+    public void ThrowIfUnknown_TakesOnlyAddedCategoriesAndChannels()
     {
         // Arrange
-        var options = new NotificationOptions().AddCategory("reminder", new NotificationAction("done", "Done"));
+        var options = new NotificationOptions()
+            .AddCategory("reminder", new NotificationAction("done", "Done"))
+            .AddChannel(new NotificationChannel("coach", "Coach"));
 
         // Act
-        var none = () => options.ThrowIfUnknown(null);
-        var added = () => options.ThrowIfUnknown("reminder");
-        var unknown = () => options.ThrowIfUnknown("remindr");
+        var none = () => options.ThrowIfUnknown(new LocalNotification(1, "Next set"));
+        var added = () => options.ThrowIfUnknown(new LocalNotification(1, "Next set") { CategoryId = "reminder", ChannelId = "coach" });
+        var unknown = () => options.ThrowIfUnknown(new LocalNotification(1, "Next set") { CategoryId = "remindr" });
+        var unknownChannel = () => options.ThrowIfUnknown(new LocalNotification(1, "Next set") { ChannelId = "coahc" });
 
         // Assert
         none.ShouldNotThrow();
         added.ShouldNotThrow();
         unknown.ShouldThrow<ArgumentException>().Message.ShouldContain("remindr");
+        unknownChannel.ShouldThrow<ArgumentException>().Message.ShouldContain("coahc");
     }
 
     private static NotificationResponses Responses(WatchiousApp app)

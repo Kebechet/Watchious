@@ -43,7 +43,7 @@ public static class WatchiousProcess
         }
 
         _ = ReportFailureAsync(_app.StartServicesAsync(), _app);
-        _ = ReportFailureAsync(Task.Run(WearOSNotificationAlarms.RestoreAll), _app);
+        _ = ReportFailureAsync(Task.Run(RestoreNotifications), _app);
     }
 
     // Main thread, as Hide. A second activity takes the app over from the one it covers, which gets it back when it is
@@ -97,7 +97,7 @@ public static class WatchiousProcess
     // again. They run on a thread pool thread, since the main thread belongs to the screen.
     internal static async Task HandleNotificationAsync(NotificationResponse response)
     {
-        NotificationManager.FromContext(Application.Context)?.Cancel(response.Id);
+        WearOSNotificationContent.Cancel(Application.Context, response.Id);
         if (_app is null)
         {
             return;
@@ -140,6 +140,12 @@ public static class WatchiousProcess
                 _app.ReportError(exception);
             }
         }
+    }
+
+    private static void RestoreNotifications()
+    {
+        WearOSNotificationContent.CreateChannels(Application.Context, NotificationOptions!);
+        WearOSNotificationAlarms.RestoreAll();
     }
 
     private static InvalidOperationException NoApp()
