@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Packs the 10 Watchious packages (Kebechet.Watchious.*) at one version: first the Wear OS libraries with Gradle,
+# Packs the 11 Watchious packages (Kebechet.Watchious.*) at one version: first the Wear OS libraries with Gradle,
 # whose AARs, POMs and binding jars Kebechet.Watchious.Hosts.WearOS, .Health and .Messaging build from, and the Wear OS
 # live host, which Kebechet.Watchious.Sdk ships (an R8 release APK, signed with the repository's live key), then each
 # packable project with dotnet pack. The one way to pack, for developers and CI alike. Runs in bash on Linux and macOS

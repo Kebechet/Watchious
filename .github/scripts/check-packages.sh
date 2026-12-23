@@ -87,8 +87,8 @@ if [ ${#IDS[@]} -eq 0 ]; then
     error "no packable project in src/."
     exit 1
 fi
-if [ ${#IDS[@]} -ne 10 ]; then
-    error "expected 10 packable projects in src/, found ${#IDS[@]}: ${IDS[*]}."
+if [ ${#IDS[@]} -ne 11 ]; then
+    error "expected 11 packable projects in src/, found ${#IDS[@]}: ${IDS[*]}."
 fi
 [ ${#ERRORS[@]} -ne 0 ] || echo "== ${#IDS[@]} packable projects, each with the id Kebechet.<project name>: ok"
 
@@ -97,7 +97,7 @@ found_files="$(cd "$FEED" && for file in *."$VERSION".nupkg; do [ ! -e "$file" ]
 missing_files="$(comm -23 <(printf '%s\n' "$expected_files") <(printf '%s\n' "$found_files" | sed '/^$/d'))"
 extra_files="$(comm -13 <(printf '%s\n' "$expected_files") <(printf '%s\n' "$found_files" | sed '/^$/d'))"
 [ -z "$missing_files" ] || error "$FEED lacks $(words "$missing_files")."
-[ -z "$extra_files" ] || error "$FEED has packages of $VERSION besides the 10: $(words "$extra_files")."
+[ -z "$extra_files" ] || error "$FEED has packages of $VERSION besides the 11: $(words "$extra_files")."
 # Which ids have a symbol package is checked per package below; this catches one of another id.
 symbol_files="$(cd "$FEED" && for file in *."$VERSION".snupkg; do [ ! -e "$file" ] || echo "${file%.snupkg}.nupkg"; done | sort)"
 stray_symbol_files="$(comm -13 <(printf '%s\n' "$expected_files") <(printf '%s\n' "$symbol_files" | sed '/^$/d'))"
