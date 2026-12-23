@@ -1,5 +1,6 @@
 using Android.App;
 using Android.Content.PM;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Watchious.Hosting;
 using Watchious.Hosts.WearOS.Essentials;
@@ -80,9 +81,30 @@ public static class WatchiousProcess
         Screen.SetActivity(null);
     }
 
-    internal static void OnRequestPermissionsResult(int requestCode, Permission[] grantResults)
+    // Whether the answer was to a request of Watchious's own services.
+    internal static bool OnRequestPermissionsResult(int requestCode, Permission[] grantResults)
     {
-        Permissions.OnRequestPermissionsResult(requestCode, grantResults);
+        return Permissions.OnRequestPermissionsResult(requestCode, grantResults);
+    }
+
+    internal static void CallExtensions(Action<IWatchiousActivityExtension> call)
+    {
+        if (_app is null)
+        {
+            return;
+        }
+
+        foreach (var extension in _app.Services.GetServices<IWatchiousActivityExtension>())
+        {
+            try
+            {
+                call(extension);
+            }
+            catch (Exception exception)
+            {
+                _app.ReportError(exception);
+            }
+        }
     }
 
     private static InvalidOperationException NoApp()

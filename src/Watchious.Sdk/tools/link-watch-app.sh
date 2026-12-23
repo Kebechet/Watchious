@@ -12,7 +12,9 @@
 #   WATCHIOUS_FRAMEWORKS_FILE its frameworks, one per line
 #   WATCHIOUS_ENTITLEMENTS    the app's entitlements plist, if any
 #   WATCHIOUS_BUNDLE_ID       the watch app's bundle identifier
-#   WATCHIOUS_EXTRA_SOURCES_FILE Swift and C files optional packages add to the host, one per line
+#   WATCHIOUS_EXTRA_SOURCES_FILE Swift and C files optional packages add to the host, one per line, and the generated
+#                             list of their host extensions
+#   WATCHIOUS_HOST_CONSTANTS  what these packages need compiled into the host, separated by spaces
 #   WATCHIOUS_CONFIGURATION   the build configuration (Debug compiles the host with DEBUG)
 #   WATCHIOUS_INFO_PLIST      the app's Info.plist, if any
 set -euo pipefail
@@ -163,6 +165,12 @@ if [ -n "${WATCHIOUS_INFO_PLIST:-}" ] && [ -f "$WATCHIOUS_INFO_PLIST" ]; then
     fi
 fi
 
+# Callbacks that only an app with a package that asks for them gets (Watchious.Sdk.HostExtensions.targets).
+CONSTANT_FLAGS=()
+for constant in ${WATCHIOUS_HOST_CONSTANTS:-}; do
+    CONSTANT_FLAGS+=(-D "$constant")
+done
+
 # .NET for iOS's generated main.arm64.o defines an iPhone main(); the SwiftUI host gets its own entry point name.
 mkdir -p "$(dirname "$WATCHIOUS_OUTPUT")"
 xcrun --sdk "$WATCHIOUS_SDK_NAME" swiftc \
@@ -171,6 +179,7 @@ xcrun --sdk "$WATCHIOUS_SDK_NAME" swiftc \
     -O \
     "${DEBUG_FLAGS[@]+"${DEBUG_FLAGS[@]}"}" \
     "${PERMISSION_FLAGS[@]+"${PERMISSION_FLAGS[@]}"}" \
+    "${CONSTANT_FLAGS[@]+"${CONSTANT_FLAGS[@]}"}" \
     -import-objc-header "$WATCHIOUS_HOST_DIR/Watchious.h" \
     -Xfrontend -entry-point-function-name -Xfrontend watchious_main \
     "$WATCHIOUS_HOST_DIR"/*.swift \

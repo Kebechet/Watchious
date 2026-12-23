@@ -5,7 +5,7 @@ using Watchious.Hosts.WearOS;
 namespace WatchiousApp1;
 
 // Compose redraws itself on these changes; without them Android would restart the activity, and with it every page.
-[Activity(Label = "WatchiousApp1", MainLauncher = true, Exported = true,
+[Activity(Label = "WatchiousApp1", MainLauncher = true, Exported = true, LaunchMode = LaunchMode.SingleTop,
     ConfigurationChanges = ConfigChanges.Density | ConfigChanges.FontScale | ConfigChanges.Keyboard
         | ConfigChanges.KeyboardHidden | ConfigChanges.LayoutDirection | ConfigChanges.Locale | ConfigChanges.Navigation
         | ConfigChanges.Orientation | ConfigChanges.ScreenLayout | ConfigChanges.ScreenSize

@@ -3,11 +3,15 @@ import SwiftUI
 
 @main
 struct WatchiousHostApp: App {
+    @WKApplicationDelegateAdaptor(WatchiousAppDelegate.self) private var appDelegate
+
     private let store = WatchiousStore.shared
 
     init() {
         DebugAutomation.clearResultsIfRequested()
         WatchiousNotifications.shared.attach()
+        // Created here, as the C# that starts below may already call their Swift.
+        _ = watchiousHostExtensions
         watchious_start_runtime()
         let result = watchious_start(watchiousPatchesCallback, watchiousErrorCallback)
         if result != 0 {
@@ -18,6 +22,7 @@ struct WatchiousHostApp: App {
     var body: some Scene {
         WindowGroup {
             RootView(store: store)
+                .modifier(WatchiousHostExtensionEvents())
         }
     }
 }

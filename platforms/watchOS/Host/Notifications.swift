@@ -21,6 +21,21 @@ final class WatchiousNotifications: NSObject, UNUserNotificationCenterDelegate, 
     ) {
         completionHandler([.banner, .list, .sound])
     }
+
+    func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        didReceive response: UNNotificationResponse,
+        withCompletionHandler completionHandler: @escaping () -> Void
+    ) {
+        Task { @MainActor in
+            for hostExtension in watchiousHostExtensions {
+                if await hostExtension.didReceive(response) {
+                    break
+                }
+            }
+            completionHandler()
+        }
+    }
 }
 
 // Completes with 1 when notifications are allowed; asks the user only the first time.
