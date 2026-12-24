@@ -28,6 +28,8 @@ SCREENSHOTS_VERSION=27.2
 SCREENSHOTS="$ROOT/tests/screenshots/watchos"
 SMALLEST_WATCH="Apple Watch SE 3 (40mm)"
 LARGEST_WATCH="Apple Watch Ultra 4 (49mm)"
+# A simulator takes the language of the Mac, and hyphenates words in some languages only.
+LANGUAGE=(-AppleLanguages "(en-US)" -AppleLocale en_US)
 # The largest text of the watch's settings.
 LARGEST_TEXT=(-UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXL)
 
@@ -68,7 +70,7 @@ draw() {
 draw_pictures() {
     echo "== Drawing the golden files: $1"
     draw "$2" "--watchious-screenshots=$SCREENSHOTS/$1" "--watchious-differences=$WORK/screenshots/$1" \
-        "--watchious-update-screenshots=${WATCHIOUS_UPDATE_SCREENSHOTS:-}" "${@:3}"
+        "--watchious-update-screenshots=${WATCHIOUS_UPDATE_SCREENSHOTS:-}" "${LANGUAGE[@]}" "${@:3}"
     # One at a time, for a Mac with little memory.
     xcrun simctl shutdown "$2"
 }
