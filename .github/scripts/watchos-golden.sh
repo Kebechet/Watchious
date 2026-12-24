@@ -5,10 +5,14 @@
 #
 # First the host's tree on the Mac itself (platforms/watchOS/Tests), then the whole host in the watchOS simulator, which draws
 # the files and reports the attributes that no control reads (Tests/Simulator/GoldenRuntime.swift).
+#
+# Without a simulator, it draws them on the smallest and on the largest watch and with the largest text, and compares them with
+# the pictures in tests/screenshots/watchos. Those are of one watchOS version, whose simulator has to be installed. The ones
+# that don't match are written to <work folder>/screenshots. WATCHIOUS_UPDATE_SCREENSHOTS=1 writes the pictures again.
 set -euo pipefail
 
 if [ $# -lt 1 ]; then
-    sed -n '2,8p' "$0"
+    sed -n '2,12p' "$0"
     exit 2
 fi
 
@@ -20,13 +24,61 @@ TOOLS="$ROOT/src/Watchious.Sdk/tools"
 HOST="$ROOT/platforms/watchOS"
 BUNDLE_ID=com.kebechet.watchious.golden
 RESULT="$WORK/result.txt"
+SCREENSHOTS_VERSION=27.2
+SCREENSHOTS="$ROOT/tests/screenshots/watchos"
+SMALLEST_WATCH="Apple Watch SE 3 (40mm)"
+LARGEST_WATCH="Apple Watch Ultra 4 (49mm)"
+# The largest text of the watch's settings.
+LARGEST_TEXT=(-UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXL)
+
+# The UDID of a watch with the pictures' watchOS, which is created when it's missing.
+find_watch() {
+    local id
+    id="$(xcrun simctl list devices "watchOS $SCREENSHOTS_VERSION" available | grep -F "    $1 (" | grep -oE '[0-9A-F-]{36}' | head -1 || true)"
+    if [ -z "$id" ]; then
+        id="$(xcrun simctl create "$1" "$1" "com.apple.CoreSimulator.SimRuntime.watchOS-${SCREENSHOTS_VERSION//./-}")" || {
+            echo "::error::The pictures are of watchOS $SCREENSHOTS_VERSION, whose simulator isn't installed. Pass another simulator to test without them." >&2
+            return 1
+        }
+    fi
+    echo "$id"
+}
+
+# draw <simulator> [arguments of the app]
+draw() {
+    : > "$RESULT"
+    bash "$TOOLS/run-watch-app.sh" simulator "$WORK/WatchiousLive.app" "$BUNDLE_ID" "$1" \
+        "--watchious-golden=$ROOT/tests/golden" "--watchious-result=$RESULT" "${@:2}"
+    for _ in $(seq 90); do
+        grep -qx done "$RESULT" && break
+        sleep 2
+    done
+
+    cat "$RESULT"
+    if ! grep -qx done "$RESULT"; then
+        echo "::error::The host didn't finish drawing the golden files. A crash is in ~/Library/Logs/DiagnosticReports."
+        exit 1
+    fi
+    if grep -qvx done "$RESULT"; then
+        HAS_PROBLEMS=true
+    fi
+}
+
+# draw_pictures <folder> <simulator> [arguments of the app]
+draw_pictures() {
+    echo "== Drawing the golden files: $1"
+    draw "$2" "--watchious-screenshots=$SCREENSHOTS/$1" "--watchious-differences=$WORK/screenshots/$1" \
+        "--watchious-update-screenshots=${WATCHIOUS_UPDATE_SCREENSHOTS:-}" "${@:3}"
+    # One at a time, for a Mac with little memory.
+    xcrun simctl shutdown "$2"
+}
 
 echo "== swift test"
 swift test --package-path "$HOST" --scratch-path "$WORK/swift"
 
 echo "== Building the host for the simulator"
 # The script of live mode's host, which also replaces .NET with one Swift file.
-cat "$HOST/Tests/Golden.swift" "$HOST/Tests/Simulator/GoldenRuntime.swift" > "$WORK/live/LiveRuntime.swift"
+cat "$HOST/Tests/Golden.swift" "$HOST"/Tests/Simulator/*.swift > "$WORK/live/LiveRuntime.swift"
 cp "$HOST/Live/Info.plist" "$WORK/live/Info.plist"
 : > "$WORK/images.txt"
 WATCHIOUS_SDK_NAME=watchsimulator \
@@ -40,21 +92,18 @@ WATCHIOUS_BUNDLE_ID="$BUNDLE_ID" \
 WATCHIOUS_IMAGES_FILE="$WORK/images.txt" \
     bash "$TOOLS/build-live-watch-app.sh"
 
-echo "== Drawing the golden files in the simulator"
-: > "$RESULT"
-bash "$TOOLS/run-watch-app.sh" simulator "$WORK/WatchiousLive.app" "$BUNDLE_ID" "$SIMULATOR" \
-    "--watchious-golden=$ROOT/tests/golden" "--watchious-result=$RESULT"
-for _ in $(seq 60); do
-    grep -qx done "$RESULT" && break
-    sleep 2
-done
-
-cat "$RESULT"
-if ! grep -qx done "$RESULT"; then
-    echo "::error::The host didn't finish drawing the golden files. A crash is in ~/Library/Logs/DiagnosticReports."
-    exit 1
+HAS_PROBLEMS=false
+if [ -n "$SIMULATOR" ]; then
+    echo "== Drawing the golden files in the simulator $SIMULATOR"
+    draw "$SIMULATOR"
+else
+    SMALLEST="$(find_watch "$SMALLEST_WATCH")"
+    LARGEST="$(find_watch "$LARGEST_WATCH")"
+    draw_pictures 40mm "$SMALLEST"
+    draw_pictures 40mm-largest-text "$SMALLEST" "${LARGEST_TEXT[@]}"
+    draw_pictures 49mm "$LARGEST"
 fi
-if grep -qvx done "$RESULT"; then
+if [ "$HAS_PROBLEMS" = true ]; then
     echo "::error::The SwiftUI host doesn't draw the golden files as it should, see above."
     exit 1
 fi

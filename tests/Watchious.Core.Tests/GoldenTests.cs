@@ -24,7 +24,8 @@ public class GoldenTests
     {
         ["list"] = () => RecordRowsAsync("List"),
         ["scroll-view"] = () => RecordRowsAsync("ScrollView"),
-        ["text"] = RecordTextAsync,
+        ["text"] = () => RecordStepsAsync<GoldenTextPage>("Text between controls, in a Label and in an attribute.", 3),
+        ["long-text"] = () => RecordStepsAsync<GoldenLongTextPage>("Texts that don't fit in one line.", 4),
         ["navigation"] = RecordNavigationAsync,
         ["background"] = RecordBackgroundAsync,
         ["failed-batch"] = RecordFailedBatchAsync,
@@ -134,13 +135,14 @@ public class GoldenTests
         return host;
     }
 
-    private static async Task<GoldenHost> RecordTextAsync()
+    private static async Task<GoldenHost> RecordStepsAsync<TPage>(string title, int steps)
+        where TPage : IComponent
     {
         var state = new GoldenState();
-        var host = new GoldenHost("Text between controls, in a Label and in an attribute.");
-        await using var app = CreateApp<GoldenTextPage>(state);
+        var host = new GoldenHost(title);
+        await using var app = CreateApp<TPage>(state);
         await app.StartAsync(host);
-        for (state.Step = 1; state.Step < 3; state.Step++)
+        for (state.Step = 1; state.Step < steps; state.Step++)
         {
             await state.RefreshAsync();
         }

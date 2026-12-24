@@ -86,7 +86,9 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: wear-host-test-report
-          path: platforms/WearOS/host/build/reports/tests
+          path: |
+            platforms/WearOS/host/build/reports/tests
+            platforms/WearOS/host/build/screenshots
           if-no-files-found: ignore
 
       # apksigner and aapt2 of the build tools installed above check the SDK's Wear OS live host.
@@ -342,7 +344,8 @@ jobs:
           path: ${{ runner.temp }}/package-smoke/logs
           if-no-files-found: ignore
 
-  # The SwiftUI host applies and draws the golden files. It needs no package and no .NET, so it answers early.
+  # The SwiftUI host applies and draws the golden files, and compares what it draws with tests/screenshots/watchos. It needs no
+  # package and no .NET, so it answers early.
   test-watchos-host:
     name: Test the watchOS host (macOS)
     runs-on: xcode-27
@@ -355,6 +358,14 @@ jobs:
 
       - name: Test the watchOS host
         run: bash .github/scripts/watchos-golden.sh "$RUNNER_TEMP/watchos-golden"
+
+      - name: Upload the pictures that don't match
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: watchos-host-screenshots
+          path: ${{ runner.temp }}/watchos-golden/screenshots
+          if-no-files-found: ignore
 
   smoke-watchos:
     name: ${{ matrix.name }}

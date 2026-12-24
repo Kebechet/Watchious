@@ -1,0 +1,45 @@
+@* Texts that don't fit in one line, in every place a control shows one: in a stack, in a list, and side by side. *@
+@inherits GoldenPage
+
+@switch (State.Step)
+{
+    case 0:
+        <VStack>
+            <Label Style="TextStyle.Headline">@Text</Label>
+            <Button Text="@Text" />
+            <Label Style="TextStyle.Caption">@Text</Label>
+        </VStack>
+        <Wear.EdgeButton Text="@Text" />
+        break;
+    case 1:
+        <List>
+            <Label>@Text</Label>
+            <Button Text="@Text" />
+            <Toggle Text="@Text" IsOn="true" />
+            <TextField Placeholder="@Text" />
+        </List>
+        break;
+    case 2:
+        <ScrollView>
+            <Label>@Text</Label>
+            <Button Text="@Text" />
+            <Label>@Text</Label>
+        </ScrollView>
+        break;
+    default:
+        <VStack>
+            <HStack>
+                <Label>@Text</Label>
+                <Label>@Text</Label>
+            </HStack>
+            <HStack>
+                <Button Text="Resume" />
+                <Button Text="Finish" />
+            </HStack>
+        </VStack>
+        break;
+}
+
+@code {
+    private const string Text = "Resume the workout after the break";
+}
