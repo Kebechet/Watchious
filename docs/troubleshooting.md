@@ -52,7 +52,7 @@ and gives no warning for it: list that one too. So does an app whose pages come 
 
 ### WATCHIOUS006
 
-*Error.* The app's `WatchiousAppIcon` can't be drawn; the message says why. Either the platform has more than one item, or the
+*Error.* The app's `WatchiousAppIcon` or `WatchiousNotificationIcon` can't be drawn; the message says why. Either the platform has more than one item, or the
 file is missing or has an unsupported format, or a size or color in the item can't be read. See
 [App icon](../src/Watchious.Sdk/README.md#app-icon).
 
@@ -60,6 +60,14 @@ file is missing or has an unsupported format, or a size or color in the item can
 
 *Error.* The app has a `WatchiousAppIcon` and an icon of the platform's own: an `AppIcon` set in
 `Platforms/watchOS/Assets.xcassets`, or an `android:icon` in the Wear OS manifest. Remove one of the two.
+
+### WATCHIOUS027
+
+*Warning.* The picture that Wear OS shows a notification with has no transparent part. Wear OS draws it in one color, so it is a
+full white rectangle there. Either the `WatchiousAppIcon` is such a picture, for example a finished edge-to-edge icon, or the
+`WatchiousNotificationIcon` is. Give the app a picture with a transparent background:
+`<WatchiousNotificationIcon Include="Resources/AppIcon/notification.svg" />`. The build says it only when it draws the icon. See
+[App icon](../src/Watchious.Sdk/README.md#app-icon).
 
 ### WATCHIOUS008
 

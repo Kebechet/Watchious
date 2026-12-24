@@ -179,7 +179,8 @@ public sealed class AppIconTests : IDisposable
         var icon = File.ReadAllText(Path.Combine(resources, "mipmap-anydpi-v26", "appicon.xml"));
         icon.ShouldContain("<adaptive-icon");
         icon.ShouldContain("@mipmap/appicon_background");
-        icon.ShouldContain("@mipmap/appicon_foreground");
+        icon.ShouldContain("<foreground android:drawable=\"@mipmap/appicon_foreground\" />");
+        icon.ShouldContain("<monochrome android:drawable=\"@mipmap/appicon_foreground\" />");
         File.Exists(Path.Combine(resources, "mipmap-xxxhdpi", "appicon_background.png")).ShouldBeTrue();
         File.Exists(Path.Combine(resources, "mipmap-xxxhdpi", "appicon_foreground.png")).ShouldBeTrue();
     }
@@ -207,6 +208,56 @@ public sealed class AppIconTests : IDisposable
             icon.Attribute(android + "drawable")!.Value.ShouldBe("@mipmap/appicon");
             icon.Attribute(android + "width")!.Value.ShouldBe("48dp");
         }
+    }
+
+    [Fact]
+    public void DrawWearOSNotificationIcon_IsThePicturesShapeInWhite()
+    {
+        // Act
+        using var icon = AppIconRenderer.DrawWearOSNotificationIcon(Ring());
+        using var pixels = SKBitmap.FromImage(icon);
+
+        // Assert: the ring and the dot of the lavender picture, 88 of 96 pixels wide; between them nothing.
+        icon.Width.ShouldBe(96);
+        pixels.GetPixel(48, 48).ShouldBe(SKColors.White);
+        pixels.GetPixel(48 - 40, 48).ShouldBe(SKColors.White);
+        pixels.GetPixel(48 - 24, 48).Alpha.ShouldBe((byte)0);
+        pixels.GetPixel(2, 48).Alpha.ShouldBe((byte)0);
+    }
+
+    [Fact]
+    public void WriteWearOS_NotificationIconOfItsOwn_IsTheShapeInOneColor()
+    {
+        // Arrange
+        var resources = Path.Combine(_folder, "res");
+        var photo = Png("photo.png", 100, 100, SKColors.Red);
+
+        // Act
+        AppIconRenderer.WriteWearOS(new AppIconSettings(photo, 1f, null, Navy, null), resources, Ring());
+
+        // Assert
+        File.ReadAllText(Path.Combine(resources, "mipmap-anydpi-v26", "appicon.xml")).ShouldContain("<monochrome android:drawable=\"@mipmap/appicon_monochrome\" />");
+        using var monochrome = SKBitmap.Decode(Path.Combine(resources, "mipmap-xxxhdpi", "appicon_monochrome.png"));
+        monochrome.GetPixel(216, 216).Alpha.ShouldBe((byte)255);
+        monochrome.GetPixel(216 - 70, 216).Alpha.ShouldBe((byte)0);
+        using var notificationIcon = SKBitmap.Decode(Path.Combine(resources, "drawable-xxxhdpi", "watchious_notification_icon.png"));
+        notificationIcon.GetPixel(48, 48).ShouldBe(SKColors.White);
+        notificationIcon.GetPixel(48 - 24, 48).Alpha.ShouldBe((byte)0);
+    }
+
+    [Fact]
+    public void HasShape_OnlyAPictureWithTransparentParts()
+    {
+        // Arrange
+        var square = Png("square.png", 100, 60, SKColors.Red);
+
+        // Act
+        var hasRing = AppIconRenderer.HasShape(Ring());
+        var hasSquare = AppIconRenderer.HasShape(square);
+
+        // Assert
+        hasRing.ShouldBeTrue();
+        hasSquare.ShouldBeFalse();
     }
 
     [Fact]

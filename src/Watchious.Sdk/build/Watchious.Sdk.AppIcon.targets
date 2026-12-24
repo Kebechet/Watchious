@@ -4,6 +4,10 @@
   with ForegroundSize (65% by default), ForegroundTintColor and BackgroundFile. The SDK's Watchious.AppIcon tool draws
   it: for watchOS the AppIcon set of an asset catalog, for Wear OS an adaptive icon that the manifest names. Without the
   item, an app keeps its icon the platforms' own way (Platforms/watchOS/Assets.xcassets, the Wear OS manifest).
+
+  Wear OS shows the icon of a notification and of an ongoing activity in one color, only its shape. The tool draws that too,
+  from the same picture or from one of its own, which an app without a WatchiousAppIcon can have as well:
+    <WatchiousNotificationIcon Include="Resources/AppIcon/notification.svg" />
 -->
 <Project>
 
@@ -22,7 +26,12 @@
     <AndroidManifestOverlay Include="$(MSBuildThisFileDirectory)Watchious.AppIcon.AndroidManifest.xml" />
   </ItemGroup>
 
-  <ItemGroup Condition="'$(WatchiousUseProjectReferences)' == 'true' And '$(_WatchiousAppIconPlatform)' != '' And '@(WatchiousAppIcon)' != ''">
+  <!-- watchOS shows the app's icon by itself. -->
+  <ItemGroup Condition="'$(_WatchiousAppIconPlatform)' != 'wearos'">
+    <WatchiousNotificationIcon Remove="@(WatchiousNotificationIcon)" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(WatchiousUseProjectReferences)' == 'true' And '$(_WatchiousAppIconPlatform)' != '' And '@(WatchiousAppIcon)@(WatchiousNotificationIcon)' != ''">
     <ProjectReference Include="$(WatchiousRepositoryRoot)src/Watchious.AppIcon/Watchious.AppIcon.csproj"
                       ReferenceOutputAssembly="false" Private="false" SkipGetTargetFrameworkProperties="true"
                       GlobalPropertiesToRemove="TargetFramework;RuntimeIdentifier;SelfContained" />
@@ -32,7 +41,7 @@
        app itself: .NET for Android builds an app as a Library with AndroidApplication true. -->
   <Target Name="_WatchiousAppIcon"
           BeforeTargets="_ComputeAndroidResourcePaths;_WatchiousCompleteWatchApp"
-          Condition="'@(WatchiousAppIcon)' != '' And '$(DesignTimeBuild)' != 'true' And (('$(_WatchiousAppIconPlatform)' == 'wearos' And '$(AndroidApplication)' == 'true') Or ('$(_WatchiousAppIconPlatform)' == 'watchos' And '$(OutputType)' == 'Exe'))"
+          Condition="'@(WatchiousAppIcon)@(WatchiousNotificationIcon)' != '' And '$(DesignTimeBuild)' != 'true' And (('$(_WatchiousAppIconPlatform)' == 'wearos' And '$(AndroidApplication)' == 'true') Or ('$(_WatchiousAppIconPlatform)' == 'watchos' And '$(OutputType)' == 'Exe'))"
           DependsOnTargets="_WatchiousDrawAppIcon">
     <PropertyGroup Condition="'$(_WatchiousAppIconPlatform)' == 'watchos'">
       <_WatchiousAssets>$(_WatchiousAppIconOutput)</_WatchiousAssets>
@@ -55,11 +64,14 @@
     <Error Condition="@(WatchiousAppIcon->Count()) &gt; 1"
            Code="WATCHIOUS006" HelpLink="$(_WatchiousHelpLink)006" File="$(MSBuildProjectFullPath)"
            Text="WatchiousAppIcon: the app has more than one for $(_WatchiousAppIconPlatformName) (@(WatchiousAppIcon)). Keep one, or give each a Condition on its platform: Condition=&quot;%24([MSBuild]::GetTargetPlatformIdentifier('%24(TargetFramework)')) == 'watchos'&quot;." />
+    <Error Condition="@(WatchiousNotificationIcon->Count()) &gt; 1"
+           Code="WATCHIOUS006" HelpLink="$(_WatchiousHelpLink)006" File="$(MSBuildProjectFullPath)"
+           Text="WatchiousNotificationIcon: the app has more than one (@(WatchiousNotificationIcon)). Keep one." />
     <!-- Its Contents.json, not the folder: a remote build's copy on the Mac keeps the folders of deleted files. -->
     <Error Condition="'$(_WatchiousAppIconPlatform)' == 'watchos' And Exists('$(MSBuildProjectDirectory)/Platforms/watchOS/Assets.xcassets/AppIcon.appiconset/Contents.json')"
            Code="WATCHIOUS007" HelpLink="$(_WatchiousHelpLink)007" File="$(MSBuildProjectFullPath)"
            Text="WatchiousAppIcon: Platforms/watchOS/Assets.xcassets has an AppIcon set too. Remove one of the two: the WatchiousAppIcon draws the watchOS icon." />
-    <XmlPeek Condition="'$(_WatchiousAppIconPlatform)' == 'wearos' And '$(AndroidManifest)' != '' And Exists('$(AndroidManifest)')"
+    <XmlPeek Condition="'$(_WatchiousAppIconPlatform)' == 'wearos' And '@(WatchiousAppIcon)' != '' And '$(AndroidManifest)' != '' And Exists('$(AndroidManifest)')"
              XmlInputPath="$(AndroidManifest)" Query="/manifest/application/@android:icon"
              Namespaces="&lt;Namespace Prefix='android' Uri='http://schemas.android.com/apk/res/android' /&gt;">
       <Output TaskParameter="Result" PropertyName="_WatchiousManifestIcon" />
@@ -91,6 +103,7 @@
       <_WatchiousAppIconSetting Include="@(WatchiousAppIcon->'foreground-tint-color=%(ForegroundTintColor)')" />
       <_WatchiousAppIconSetting Include="@(WatchiousAppIcon->'background-color=%(BackgroundColor)')" />
       <_WatchiousAppIconSetting Include="background-file=$(_WatchiousAppIconBackgroundFile)" />
+      <_WatchiousAppIconSetting Include="@(WatchiousNotificationIcon->'notification-icon=%(FullPath)')" />
     </ItemGroup>
     <WriteLinesToFile File="$(_WatchiousAppIconSettingsFile)" Lines="@(_WatchiousAppIconSetting)" Overwrite="true"
                       WriteOnlyWhenDifferent="true" />
@@ -100,7 +113,7 @@
   </Target>
 
   <Target Name="_WatchiousDrawAppIcon" DependsOnTargets="_WatchiousAppIconSettings"
-          Inputs="@(WatchiousAppIcon);$(_WatchiousAppIconBackgroundFile);@(_WatchiousAppAssetFile);$(_WatchiousAppIconSettingsFile);$(WatchiousAppIconTool)"
+          Inputs="@(WatchiousAppIcon);@(WatchiousNotificationIcon);$(_WatchiousAppIconBackgroundFile);@(_WatchiousAppAssetFile);$(_WatchiousAppIconSettingsFile);$(WatchiousAppIconTool)"
           Outputs="$(_WatchiousAppIconStamp)">
     <PropertyGroup>
       <_WatchiousDotNet>$(DOTNET_HOST_PATH)</_WatchiousDotNet>

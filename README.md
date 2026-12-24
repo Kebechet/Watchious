@@ -1158,7 +1158,8 @@ later stand in for the published one on that machine, and the test refuses a ver
   `Platforms/watchOS` (optional: `Info.plist`, `Entitlements.plist` or MAUI's `CodesignEntitlements`, and
   `PrivacyInfo.xcprivacy`), permissions and capabilities as items of the project ("Permissions and capabilities"), and the app icon for both watches from one item, as MAUI's `MauiIcon`:
   `<WatchiousAppIcon Include="Resources/AppIcon/appicon.svg" BackgroundColor="#512BD4" />`, with `ForegroundSize`,
-  `ForegroundTintColor` and `BackgroundFile` ("App icon" in `Kebechet.Watchious.Sdk`'s README), which is also Wear OS's splash screen.
+  `ForegroundTintColor` and `BackgroundFile` ("App icon" in `Kebechet.Watchious.Sdk`'s README), which is also Wear OS's splash screen
+  and, as a one-color shape, the icon of its notifications.
   It is an MSBuild SDK, like Uno's
   `Uno.Sdk`, rather than a `UseWatchious` property, because the watchOS target framework has to exist before
   NuGet restore runs. The SDK adds the `Kebechet.Watchious.*` packages of its own version itself, so `<version>`, the

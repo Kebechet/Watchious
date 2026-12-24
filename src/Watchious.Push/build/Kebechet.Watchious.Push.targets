@@ -17,4 +17,15 @@
     <GoogleServicesJson Include="$(MSBuildProjectDirectory)/Platforms/WearOS/google-services.json" />
   </ItemGroup>
 
+  <!-- While the app isn't on the screen, Firebase itself shows an alert. This names the icon that Kebechet.Watchious.Sdk draws
+       from one of the two items; without it, Firebase takes the launcher icon, which is a white dot in one color. An app whose
+       manifest names an icon for Firebase keeps it: two different ones don't merge. -->
+  <PropertyGroup Condition="'$(AndroidManifest)' != ''">
+    <_WatchiousPushManifest>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(AndroidManifest)'))</_WatchiousPushManifest>
+    <_WatchiousHasFirebaseIcon Condition="Exists('$(_WatchiousPushManifest)')">$([System.IO.File]::ReadAllText('$(_WatchiousPushManifest)').Contains('com.google.firebase.messaging.default_notification_icon'))</_WatchiousHasFirebaseIcon>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(TargetPlatformIdentifier)' == 'android' And '$(_WatchiousHasFirebaseIcon)' != 'True' And '@(WatchiousAppIcon)@(WatchiousNotificationIcon)' != ''">
+    <AndroidManifestOverlay Include="$(MSBuildThisFileDirectory)NotificationIcon.AndroidManifest.xml" />
+  </ItemGroup>
+
 </Project>

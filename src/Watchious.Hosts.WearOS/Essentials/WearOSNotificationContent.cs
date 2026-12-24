@@ -92,9 +92,7 @@ internal static class WearOSNotificationContent
 
     private static Notification.Builder CreateBuilder(Context context, string channelId, string? group)
     {
-        // Android refuses a notification without an icon; an app without one of its own gets a system icon.
-        var icon = context.ApplicationInfo!.Icon != 0 ? context.ApplicationInfo.Icon : Android.Resource.Drawable.IcDialogInfo;
-        return new Notification.Builder(context, channelId).SetSmallIcon(icon)!.SetGroup(group)!;
+        return new Notification.Builder(context, channelId).SetSmallIcon(WearOSSmallIcon.Get(context))!.SetGroup(group)!;
     }
 
     private static string CreateDefaultChannel(Context context)
