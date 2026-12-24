@@ -1,5 +1,4 @@
 using System.Collections.Immutable;
-using System.Diagnostics.CodeAnalysis;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Diagnostics;
@@ -132,7 +131,12 @@ public class DeclarationAnalyzerTests
         MetadataReference[]? references = null)
     {
         var compilation = Compile("App", types, [.. References(), .. references ?? []], assemblyAttributes, otherTypes);
-        var options = new AnalyzerOptions([], new BuildProperties(platform, declarations));
+        var properties = new BuildProperties(new()
+        {
+            ["WatchiousDeclarationPlatform"] = platform,
+            ["WatchiousDeclarations"] = declarations,
+        });
+        var options = new AnalyzerOptions([], properties);
         return compilation
             .WithAnalyzers([new DeclarationAnalyzer()], options)
             .GetAnalyzerDiagnosticsAsync(TestContext.Current.CancellationToken);
@@ -174,32 +178,5 @@ public class DeclarationAnalyzerTests
             .Split(Path.PathSeparator)
             .Where(path => Path.GetFileName(path).StartsWith("System.", StringComparison.Ordinal) || Path.GetFileName(path) == "Microsoft.AspNetCore.Components.dll");
         return watchious.Concat(framework).Select(path => MetadataReference.CreateFromFile(path));
-    }
-
-    private sealed class BuildProperties(string platform, string declarations) : AnalyzerConfigOptionsProvider
-    {
-        public override AnalyzerConfigOptions GlobalOptions { get; } = new Options(new()
-        {
-            ["build_property.WatchiousDeclarationPlatform"] = platform,
-            ["build_property.WatchiousDeclarations"] = declarations,
-        });
-
-        public override AnalyzerConfigOptions GetOptions(SyntaxTree tree)
-        {
-            return GlobalOptions;
-        }
-
-        public override AnalyzerConfigOptions GetOptions(AdditionalText textFile)
-        {
-            return GlobalOptions;
-        }
-    }
-
-    private sealed class Options(Dictionary<string, string> values) : AnalyzerConfigOptions
-    {
-        public override bool TryGetValue(string key, [NotNullWhen(true)] out string? value)
-        {
-            return values.TryGetValue(key, out value);
-        }
     }
 }

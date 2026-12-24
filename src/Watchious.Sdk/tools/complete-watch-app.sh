@@ -140,7 +140,7 @@ case "$profile_app_id" in
     *) [ "$profile_app_id" = "$WATCHIOUS_BUNDLE_ID" ] && profile_fits=1 ;;
 esac
 if [ -z "$profile_fits" ]; then
-    echo "complete-watch-app.sh : error : The provisioning profile $WATCHIOUS_PROFILE is for $profile_app_id, not for the watch app's bundle identifier $WATCHIOUS_BUNDLE_ID: set CodesignProvision to the watch app's profile, or the watch app's bundle identifier to the profile's (WatchiousBundleIdentifier, by default <ApplicationId>.watchkitapp)." >&2
+    echo "complete-watch-app.sh : error WATCHIOUS020: The provisioning profile $WATCHIOUS_PROFILE is for $profile_app_id, not for the watch app's bundle identifier $WATCHIOUS_BUNDLE_ID: set CodesignProvision to the watch app's profile, or the watch app's bundle identifier to the profile's (WatchiousBundleIdentifier, by default <ApplicationId>.watchkitapp)." >&2
     exit 2
 fi
 if [[ "$profile_app_id" == *\* ]]; then

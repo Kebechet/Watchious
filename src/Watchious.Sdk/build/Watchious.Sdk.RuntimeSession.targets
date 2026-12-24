@@ -23,7 +23,7 @@
 
   <Target Name="_WatchiousCheckRuntimeSession" BeforeTargets="CoreCompile"
           Condition="'$(WatchiousRuntimeSession)' != '' And '$(_WatchiousSessionMode)' == ''">
-    <Error Code="WATCHIOUS010" File="$(MSBuildProjectFullPath)"
+    <Error Code="WATCHIOUS010" HelpLink="$(_WatchiousHelpLink)010" File="$(MSBuildProjectFullPath)"
            Text="Watchious: WatchiousRuntimeSession is '$(WatchiousRuntimeSession)', which is none of SelfCare, Mindfulness, PhysicalTherapy and SmartAlarm." />
   </Target>
 

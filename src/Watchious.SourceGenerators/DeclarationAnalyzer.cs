@@ -29,6 +29,7 @@ public sealed class DeclarationAnalyzer : DiagnosticAnalyzer
         "Watchious.Declarations",
         DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
+        helpLinkUri: HelpLinks.For("WATCHIOUS013"),
         customTags: WellKnownDiagnosticTags.CompilationEnd);
 
     private static readonly Service[] Services =

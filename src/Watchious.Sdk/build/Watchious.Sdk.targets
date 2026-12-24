@@ -51,11 +51,29 @@
     <AssemblyMetadata Include="WatchiousApplicationVersion" Value="$(ApplicationVersion)" />
   </ItemGroup>
 
-  <!-- R8 (on in release builds, see Watchious.Sdk.props) keeps only the Material icons that code names.
-       Image's MaterialIcon finds its icon by name at run time, so the app lists each one it uses:
-       <WatchiousMaterialIcon Include="Hiking" />. -->
-  <Target Name="_WatchiousKeepMaterialIcons" BeforeTargets="_CalculateProguardConfigurationFiles"
-          Condition="'$(WatchiousTargetPlatform)' == 'android' And '@(WatchiousMaterialIcon)' != ''">
+  <!-- R8 (on in release builds, see Watchious.Sdk.props) keeps only the Material icons that code names, but Image's
+       MaterialIcon finds its icon by name at run time. So the build reads the names from the .razor files of the app and
+       of the projects it references. The app lists the ones that aren't written there, which WATCHIOUS016 asks for
+       (MaterialIconAnalyzer in Watchious.SourceGenerators): <WatchiousMaterialIcon Include="Hiking" />. -->
+  <Target Name="_WatchiousFindMaterialIcons">
+    <ItemGroup>
+      <_WatchiousPageFile Include="@(Content->WithMetadataValue('Extension', '.razor'));@(RazorComponent)" KeepDuplicates="false" />
+      <_WatchiousPageProject Include="@(ReferencePath->Metadata('MSBuildSourceProjectFile')->Distinct())" />
+      <_WatchiousPageProject>
+        <Folder>%(RootDir)%(Directory)</Folder>
+      </_WatchiousPageProject>
+      <_WatchiousPageFile Condition="'@(_WatchiousPageProject)' != ''" Include="%(_WatchiousPageProject.Folder)**/*.razor"
+                          Exclude="%(_WatchiousPageProject.Folder)bin/**;%(_WatchiousPageProject.Folder)obj/**" />
+      <_WatchiousPageFile>
+        <MaterialIcons>$([System.Text.RegularExpressions.Regex]::Replace($([System.IO.File]::ReadAllText('%(FullPath)')), `(?s).*?(?:(?&lt;![\w-])MaterialIcon\s*=\s*(?:&quot;([A-Za-z]\w*)&quot;|'([A-Za-z]\w*)')|\z)`, `$1$2;`))</MaterialIcons>
+      </_WatchiousPageFile>
+      <_WatchiousPageMaterialIcon Include="$([MSBuild]::Unescape('%(_WatchiousPageFile.MaterialIcons)'))" />
+      <WatchiousMaterialIcon Include="@(_WatchiousPageMaterialIcon->Distinct())" Exclude="@(WatchiousMaterialIcon)" />
+    </ItemGroup>
+  </Target>
+
+  <Target Name="_WatchiousKeepMaterialIcons" BeforeTargets="_CalculateProguardConfigurationFiles" DependsOnTargets="_WatchiousFindMaterialIcons"
+          Condition="'$(WatchiousTargetPlatform)' == 'android'">
     <PropertyGroup>
       <_WatchiousMaterialIconRules>$(IntermediateOutputPath)watchious-material-icons.cfg</_WatchiousMaterialIconRules>
     </PropertyGroup>
@@ -71,9 +89,21 @@
     </ItemGroup>
   </Target>
 
+  <!-- What the analyzers in Watchious.SourceGenerators read: the platform, and whether the app lists its Material icons. -->
+  <ItemGroup>
+    <CompilerVisibleProperty Include="WatchiousTargetPlatform" />
+    <CompilerVisibleProperty Include="WatchiousListsMaterialIcons" />
+  </ItemGroup>
+  <Target Name="_WatchiousCheckMaterialIconItems" BeforeTargets="GenerateMSBuildEditorConfigFileShouldRun" Condition="'@(WatchiousMaterialIcon)' != ''">
+    <PropertyGroup>
+      <WatchiousListsMaterialIcons>true</WatchiousListsMaterialIcons>
+    </PropertyGroup>
+  </Target>
+
   <!-- Android's rule for resource names, checked on both platforms so an image that works on one works on both. -->
   <Target Name="_WatchiousCheckImageNames" BeforeTargets="BeforeBuild" Condition="'@(WatchiousImage)' != ''">
     <Error Condition="!$([System.Text.RegularExpressions.Regex]::IsMatch('%(WatchiousImage.Filename)', '^[a-z][a-z0-9_]*$'))"
+           Code="WATCHIOUS015" HelpLink="$(_WatchiousHelpLink)015" File="$(MSBuildProjectFullPath)"
            Text="Watchious: the image name '%(WatchiousImage.Filename)' must be lowercase letters, digits and _, starting with a letter, as Android requires of resource names." />
   </Target>
 
@@ -106,9 +136,27 @@
     <!-- Another project of the solution, such as a Razor library with the app's pages, needs a central version of
          these packages in Directory.Packages.props, but NuGet refuses one for an implicitly defined package (NU1009).
          So this app drops them; the other projects keep them. -->
+    <_WatchiousCentralPackageVersion Include="@(PackageVersion)" Condition="'$(ManagePackageVersionsCentrally)' == 'true'" />
     <PackageVersion Remove="Kebechet.Watchious.Controls;Kebechet.Watchious.Hosts.WearOS;Kebechet.Watchious.Hosts.watchOS;Kebechet.Watchious.Preview"
                     Condition="'$(ManagePackageVersionsCentrally)' == 'true'" />
   </ItemGroup>
+
+  <!-- NuGet takes an older Watchious package, or an older version for the solution's other projects, without a word, and
+       the app then fails at run time or shows the host of another version. -->
+  <Target Name="_WatchiousCheckPackageVersions" BeforeTargets="BeforeBuild" Condition="'$(WatchiousUseProjectReferences)' != 'true'">
+    <ItemGroup>
+      <_WatchiousVersionedPackage Include="@(_WatchiousCentralPackageVersion)" VersionedIn="$(DirectoryPackagesPropsPath)" />
+      <_WatchiousVersionedPackage Include="@(PackageReference)" Condition="'%(PackageReference.IsImplicitlyDefined)' != 'true' And '%(PackageReference.Version)' != ''" VersionedIn="$(MSBuildProjectFullPath)" />
+      <_WatchiousVersionedPackage>
+        <ExactVersion>$([System.String]::Copy('%(Version)').Trim('[').Trim(']'))</ExactVersion>
+      </_WatchiousVersionedPackage>
+      <!-- A range or a floating version says nothing about the version it gets. -->
+      <_WatchiousOtherPackage Include="@(_WatchiousVersionedPackage)"
+                              Condition="$([System.String]::Copy('%(_WatchiousVersionedPackage.Identity)').StartsWith('Kebechet.Watchious.', StringComparison.OrdinalIgnoreCase)) And '%(_WatchiousVersionedPackage.ExactVersion)' != '$(WatchiousVersion)' And !$([System.Text.RegularExpressions.Regex]::IsMatch('%(_WatchiousVersionedPackage.ExactVersion)', '[*,()]'))" />
+    </ItemGroup>
+    <Warning Condition="'@(_WatchiousOtherPackage)' != ''" Code="WATCHIOUS022" HelpLink="$(_WatchiousHelpLink)022" File="%(_WatchiousOtherPackage.VersionedIn)"
+             Text="Watchious: %(_WatchiousOtherPackage.Identity) has the version %(_WatchiousOtherPackage.ExactVersion), and the app's Kebechet.Watchious.Sdk is $(WatchiousVersion). They work together only at the same version." />
+  </Target>
 
   <!-- The preview's Main, which runs the app in the preview page. -->
   <Target Name="_WatchiousGeneratePreviewProgram" BeforeTargets="CoreCompile" Condition="'$(WatchiousIsPreview)' == 'true'">
@@ -153,7 +201,8 @@ internal static class WatchiousPreviewProgram
       <_WatchiousPermissions Condition="'$(WatchiousExactAlarms)' == 'Use'">[assembly: global::Android.App.UsesPermission(&quot;android.permission.USE_EXACT_ALARM&quot;)]
 [assembly: global::Android.App.UsesPermission(&quot;android.permission.SCHEDULE_EXACT_ALARM&quot;, MaxSdkVersion = 32)]</_WatchiousPermissions>
     </PropertyGroup>
-    <Error Condition="'$(WatchiousExactAlarms)' != 'None' And '$(WatchiousExactAlarms)' != 'Schedule' And '$(WatchiousExactAlarms)' != 'Use'" Code="WATCHIOUS009"
+    <Error Condition="'$(WatchiousExactAlarms)' != 'None' And '$(WatchiousExactAlarms)' != 'Schedule' And '$(WatchiousExactAlarms)' != 'Use'"
+           Code="WATCHIOUS009" HelpLink="$(_WatchiousHelpLink)009" File="$(MSBuildProjectFullPath)"
            Text="Watchious: WatchiousExactAlarms is '$(WatchiousExactAlarms)', which is none of None, Schedule and Use." />
     <WriteLinesToFile File="$(_WatchiousWearOSAppProvider)"
                       Overwrite="true"

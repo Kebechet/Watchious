@@ -4,6 +4,8 @@
   <Import Project="$(MSBuildThisFileDirectory)Watchious.Sdk.Version.props" Condition="Exists('$(MSBuildThisFileDirectory)Watchious.Sdk.Version.props')" />
 
   <PropertyGroup>
+    <!-- Each error and warning's part of the page, which ends with its number. -->
+    <_WatchiousHelpLink>https://github.com/Kebechet/Watchious/blob/main/docs/troubleshooting.md#watchious</_WatchiousHelpLink>
     <WatchiousSdkDirectory>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)..'))</WatchiousSdkDirectory>
     <!-- A package ships the native watchOS host next to the SDK. Inside the Watchious repository,
          Directory.Build.props points these at platforms/watchOS instead. -->

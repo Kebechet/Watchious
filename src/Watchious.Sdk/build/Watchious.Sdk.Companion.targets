@@ -23,11 +23,34 @@
 -->
 <Project>
 
+  <PropertyGroup>
+    <_WatchiousHelpLink>https://github.com/Kebechet/Watchious/blob/main/docs/troubleshooting.md#watchious</_WatchiousHelpLink>
+  </PropertyGroup>
+
+  <!-- One build resolves an SDK once, so it builds the watch app with the SDK that this file comes from, whichever version
+       the watch project names. MSBuild's own warning about that (MSB4240) names neither project. -->
+  <Target Name="_WatchiousCheckCompanionVersion" Condition="Exists('$(MSBuildThisFileDirectory)Watchious.Sdk.Version.props')">
+    <XmlPeek XmlInputPath="$(MSBuildThisFileDirectory)Watchious.Sdk.Version.props" Query="/Project/PropertyGroup/WatchiousVersion/text()">
+      <Output TaskParameter="Result" PropertyName="_WatchiousImportVersion" />
+    </XmlPeek>
+    <ItemGroup>
+      <_WatchiousVersionedWatchProject Include="@(WatchiousWatchApp->'%(FullPath)')">
+        <SdkVersion>$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('%(FullPath)')), `Kebechet\.Watchious\.Sdk/([^&quot;;\s]+)`).Groups[1].Value)</SdkVersion>
+      </_WatchiousVersionedWatchProject>
+      <_WatchiousOtherWatchProject Include="@(_WatchiousVersionedWatchProject)" Condition="'%(_WatchiousVersionedWatchProject.SdkVersion)' != '' And '%(_WatchiousVersionedWatchProject.SdkVersion)' != '$(_WatchiousImportVersion)'" />
+    </ItemGroup>
+    <Warning Condition="'@(_WatchiousOtherWatchProject)' != ''"
+             Code="WATCHIOUS022" HelpLink="$(_WatchiousHelpLink)022" File="$(MSBuildProjectFullPath)"
+             Text="Watchious: this project imports Watchious.Sdk.Companion.targets from Kebechet.Watchious.Sdk $(_WatchiousImportVersion), and %(_WatchiousOtherWatchProject.Filename)%(_WatchiousOtherWatchProject.Extension) names version %(_WatchiousOtherWatchProject.SdkVersion). This build uses $(_WatchiousImportVersion) for both. Give both the same version." />
+  </Target>
+
   <Target Name="_WatchiousEmbedWatchApps"
           BeforeTargets="_CodesignAppBundle"
-          DependsOnTargets="_GenerateBundleName;_ReadAppManifest;_DetectSigningIdentity"
+          DependsOnTargets="_WatchiousCheckCompanionVersion;_GenerateBundleName;_ReadAppManifest;_DetectSigningIdentity"
           Condition="'@(WatchiousWatchApp)' != '' And '$(TargetPlatformIdentifier)' == 'ios' And '$(_CanOutputAppBundle)' == 'true' And '$(IsMacEnabled)' == 'true'">
-    <Error Condition="!$([MSBuild]::IsOSPlatform('OSX'))" Text="Watchious: embedding a watch app in an iPhone app needs a Mac. Build the iPhone app on the Mac." />
+    <Error Condition="!$([MSBuild]::IsOSPlatform('OSX'))"
+           Code="WATCHIOUS018" HelpLink="$(_WatchiousHelpLink)018" File="$(MSBuildProjectFullPath)"
+           Text="Watchious: embedding a watch app in an iPhone app needs a Mac. Build the iPhone app on the Mac." />
     <PropertyGroup>
       <_WatchiousCompanionId>$(_BundleIdentifier)</_WatchiousCompanionId>
       <_WatchiousCompanionId Condition="'$(_WatchiousCompanionId)' == ''">$(ApplicationId)</_WatchiousCompanionId>
@@ -57,6 +80,7 @@
       <Output TaskParameter="TargetOutputs" ItemName="_WatchiousPlannedWatchApp" />
     </MSBuild>
     <Error Condition="!$([System.String]::Copy('%(_WatchiousPlannedWatchApp.BundleIdentifier)').StartsWith('$(_WatchiousCompanionId).'))"
+           Code="WATCHIOUS021" HelpLink="$(_WatchiousHelpLink)021" File="$(MSBuildProjectFullPath)"
            Text="Watchious: the watch app's bundle identifier %(_WatchiousPlannedWatchApp.BundleIdentifier) must start with the iPhone app's, $(_WatchiousCompanionId), and a dot. Give both projects the same ApplicationId, or set WatchiousBundleIdentifier in the watch project." />
     <MSBuild Projects="@(_WatchiousWatchProject)" Targets="Build" />
     <MSBuild Projects="@(_WatchiousWatchProject)" Targets="WatchiousGetWatchApp">

@@ -18,6 +18,7 @@
                                   deleted there only if an earlier build sent it; nothing else in the folder is touched.
   WatchiousTestedIOSSdkVersions goes to the Mac, which checks the .NET for iOS version
   (Watchious.Sdk.watchOS.targets), and so do WatchiousLivePort and WatchiousLiveUrl (Watchious.Sdk.Live.targets).
+  Another property that the build is given gets the warning WATCHIOUS019.
   Signing properties (CodesignKey, CodesignProvision, CodesignEntitlements, WatchiousContainerProvision) are paths
   and names on the Mac; a relative CodesignEntitlements works on both sides.
 -->
@@ -109,6 +110,7 @@
       <Output TaskParameter="ExitCode" PropertyName="_WatchiousLivePortAnswered" />
     </Exec>
     <Error Condition="'$(_WatchiousLivePortAnswered)' == '0'"
+           Code="WATCHIOUS017" HelpLink="$(_WatchiousHelpLink)017"
            Text="Watchious live: port $(WatchiousLivePort) on $(WatchiousRemoteMac) is already in use (a live server or another live tunnel there), so the simulator would reach that instead of this computer. Stop it, or use another port: -p:WatchiousLivePort=&lt;port&gt; here and --urls=http://localhost:&lt;port&gt; for the app." />
     <MSBuild Projects="$(MSBuildProjectFullPath)" Targets="_WatchiousBuildOnRemoteMac" Properties="TargetFramework=$(TargetFramework);_WatchiousRemoteTargets=WatchiousLive;WatchiousLiveToken=$(WatchiousLiveToken)" />
     <Message Condition="'$(_WatchiousLiveTunnel)' == 'true'" Importance="high"
@@ -125,8 +127,38 @@
     <Exec Command="$(_WatchiousSsh) &quot;cd $(_WatchiousRemoteProjectDirectoryArgument) 2&gt;/dev/null &amp;&amp; rm -rf bin obj || true&quot;" ContinueOnError="true" />
   </Target>
 
-  <Target Name="_WatchiousBuildOnRemoteMac">
+  <!-- The Mac builds the project as it is there: of the properties this build got (-p:Name=Value, or from a solution or a
+       task that builds this project), it gets only the ones above. MSBuild tells them apart from the project's own only to
+       a task. An IDE sets many of its own, which the Mac's build doesn't need. -->
+  <UsingTask TaskName="WatchiousGetGlobalProperties" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)/Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <Names ParameterType="System.String[]" Output="true" />
+    </ParameterGroup>
+    <Task>
+      <Using Namespace="System.Linq" />
+      <Code Type="Fragment" Language="cs">
+        Names = ((IBuildEngine6)BuildEngine).GetGlobalProperties().Where(property => property.Value.Length > 0).Select(property => property.Key).ToArray();
+      </Code>
+    </Task>
+  </UsingTask>
+
+  <Target Name="_WatchiousCheckRemoteProperties" Condition="'$(WatchiousRemoteMac)' != '' And '$(BuildingInsideVisualStudio)' != 'true'">
+    <WatchiousGetGlobalProperties>
+      <Output TaskParameter="Names" ItemName="_WatchiousGlobalProperty" />
+    </WatchiousGetGlobalProperties>
+    <ItemGroup>
+      <_WatchiousLocalProperty Include="TargetFramework;Platform;NuGetInteractive;BuildProjectReferences;CurrentSolutionConfigurationContents" />
+      <_WatchiousOtherProperty Include="@(_WatchiousGlobalProperty)" Exclude="@(_WatchiousRemoteProperty);@(_WatchiousLocalProperty)" />
+      <_WatchiousUnsentProperty Include="@(_WatchiousOtherProperty)" Condition="!$([System.Text.RegularExpressions.Regex]::IsMatch('%(_WatchiousOtherProperty.Identity)', '^(_|MSBuild|Solution|WatchiousRemote)'))" />
+    </ItemGroup>
+    <Warning Condition="'@(_WatchiousUnsentProperty)' != ''"
+             Code="WATCHIOUS019" HelpLink="$(_WatchiousHelpLink)019" File="$(MSBuildProjectFullPath)"
+             Text="Watchious: the Mac builds without the property %(_WatchiousUnsentProperty.Identity) that this build got. Set it in the project file or a Directory.Build.props, which go to the Mac." />
+  </Target>
+
+  <Target Name="_WatchiousBuildOnRemoteMac" DependsOnTargets="_WatchiousCheckRemoteProperties">
     <Error Condition="'$(WatchiousRemoteMac)' == ''"
+           Code="WATCHIOUS018" HelpLink="$(_WatchiousHelpLink)018" File="$(MSBuildProjectFullPath)"
            Text="Watchious: a watchOS build needs a Mac. Build on a Mac, or set WatchiousRemoteMac to user@host of a Mac you can reach with ssh, like MAUI's Pair to Mac." />
     <PropertyGroup>
       <_WatchiousRemoteTargetsArgument Condition="'$(_WatchiousRemoteTargets)' != ''">-t:$(_WatchiousRemoteTargets)</_WatchiousRemoteTargetsArgument>

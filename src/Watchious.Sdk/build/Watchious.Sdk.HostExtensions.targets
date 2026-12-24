@@ -22,7 +22,8 @@
       <_WatchiousUnusedHostCapability Include="@(_WatchiousKnownHostCapability)" Exclude="@(_WatchiousHostCapability)" />
       <_WatchiousUsedHostCapability Include="@(_WatchiousKnownHostCapability)" Exclude="@(_WatchiousUnusedHostCapability)" />
     </ItemGroup>
-    <Error Condition="'@(_WatchiousUnknownHostCapability)' != ''" Code="WATCHIOUS008"
+    <Error Condition="'@(_WatchiousUnknownHostCapability)' != ''"
+           Code="WATCHIOUS008" HelpLink="$(_WatchiousHelpLink)008" File="$(MSBuildProjectFullPath)"
            Text="Watchious: a WatchiousWatchOSHostSource item has the unknown HostCapabilities '@(_WatchiousUnknownHostCapability, ', ')'. Known: @(_WatchiousKnownHostCapability, ', ')." />
     <PropertyGroup>
       <_WatchiousHostConstants>@(_WatchiousUsedHostCapability->'%(Constant)', ' ')</_WatchiousHostConstants>

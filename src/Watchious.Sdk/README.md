@@ -67,8 +67,8 @@ preview. The optional packages, `Kebechet.Watchious.Messaging`, `Kebechet.Watchi
 ⚠️ **With Central Package Management** (a `Directory.Packages.props`), leave `Version` off these references and give
 each `Kebechet.Watchious.*` package the solution uses a `PackageVersion` there, at this package's version written out:
 a library project of the solution has no `$(WatchiousVersion)`. The SDK ignores the entries of the packages it adds
-itself. ⚠️ Nothing reports an entry left at an older version, so an update changes the SDK's version and these entries
-together.
+itself. An update changes the SDK's version and these entries together: the build warns about an entry left at another
+version (`WATCHIOUS022`).
 
 ## App icon
 
@@ -257,6 +257,9 @@ AndroidX, Kotlin and other libraries under the Apache License 2.0, and the icon 
 in the package lists them, with their licenses.
 
 ## More
+
+What each `WATCHIOUS` error and warning means, and what to do about it:
+[Troubleshooting](https://github.com/Kebechet/Watchious/blob/main/docs/troubleshooting.md).
 
 Running on a watch, a simulator or an emulator, building on a remote Mac from Windows, App Store packaging and iPhone
 companion apps: "Project and packaging" in the

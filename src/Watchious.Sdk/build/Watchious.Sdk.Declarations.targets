@@ -45,11 +45,14 @@
       <_WatchiousOtherEntitlement Include="@(WatchiousEntitlement)" Exclude="@(_WatchiousKnownEntitlement)" />
       <_WatchiousUnknownEntitlement Include="@(_WatchiousOtherEntitlement)" Condition="!$([System.String]::Copy('%(_WatchiousOtherEntitlement.Identity)').Contains('.'))" />
     </ItemGroup>
-    <Error Condition="'@(_WatchiousUnknownUsage)' != ''" Code="WATCHIOUS014" File="$(MSBuildProjectFullPath)"
+    <Error Condition="'@(_WatchiousUnknownUsage)' != ''"
+           Code="WATCHIOUS014" HelpLink="$(_WatchiousHelpLink)014" File="$(MSBuildProjectFullPath)"
            Text="Watchious: unknown WatchiousUsageDescription: @(_WatchiousUnknownUsage, ', '). Known are @(_WatchiousKnownUsage, ', ') and every key of Info.plist, such as NSBluetoothAlwaysUsageDescription." />
-    <Error Condition="'@(_WatchiousUsageWithoutText)' != ''" Code="WATCHIOUS014" File="$(MSBuildProjectFullPath)"
+    <Error Condition="'@(_WatchiousUsageWithoutText)' != ''"
+           Code="WATCHIOUS014" HelpLink="$(_WatchiousHelpLink)014" File="$(MSBuildProjectFullPath)"
            Text="Watchious: a WatchiousUsageDescription needs a Text, which watchOS shows when it asks the user: @(_WatchiousUsageWithoutText, ', ')." />
-    <Error Condition="'@(_WatchiousUnknownEntitlement)' != ''" Code="WATCHIOUS014" File="$(MSBuildProjectFullPath)"
+    <Error Condition="'@(_WatchiousUnknownEntitlement)' != ''"
+           Code="WATCHIOUS014" HelpLink="$(_WatchiousHelpLink)014" File="$(MSBuildProjectFullPath)"
            Text="Watchious: unknown WatchiousEntitlement: @(_WatchiousUnknownEntitlement, ', '). Known are @(_WatchiousKnownEntitlement, ', ') and every entitlement by its key, such as com.apple.developer.weatherkit." />
     <!-- The known ones that the app declares, with the metadata of the known ones. -->
     <ItemGroup>
@@ -127,6 +130,7 @@
       <Output TaskParameter="ExitCode" PropertyName="_WatchiousDeclarationsExitCode" />
     </Exec>
     <Error Condition="'$(_WatchiousDeclarationsExitCode)' != '0'"
+           Code="WATCHIOUS012" HelpLink="$(_WatchiousHelpLink)012" File="$(MSBuildProjectFullPath)"
            Text="Watchious: write-declarations.py failed with exit code $(_WatchiousDeclarationsExitCode)." />
     <!-- What the link and complete-watch-app.sh read from here on. -->
     <PropertyGroup>

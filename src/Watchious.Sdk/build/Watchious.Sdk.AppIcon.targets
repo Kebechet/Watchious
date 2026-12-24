@@ -52,18 +52,20 @@
       <_WatchiousAppIconPlatformName Condition="'$(_WatchiousAppIconPlatform)' == 'wearos'">Wear OS</_WatchiousAppIconPlatformName>
       <_WatchiousAppIconPlatformName Condition="'$(_WatchiousAppIconPlatform)' == 'watchos'">watchOS</_WatchiousAppIconPlatformName>
     </PropertyGroup>
-    <Error Condition="@(WatchiousAppIcon->Count()) &gt; 1" Code="WATCHIOUS006" File="$(MSBuildProjectFullPath)"
+    <Error Condition="@(WatchiousAppIcon->Count()) &gt; 1"
+           Code="WATCHIOUS006" HelpLink="$(_WatchiousHelpLink)006" File="$(MSBuildProjectFullPath)"
            Text="WatchiousAppIcon: the app has more than one for $(_WatchiousAppIconPlatformName) (@(WatchiousAppIcon)). Keep one, or give each a Condition on its platform: Condition=&quot;%24([MSBuild]::GetTargetPlatformIdentifier('%24(TargetFramework)')) == 'watchos'&quot;." />
     <!-- Its Contents.json, not the folder: a remote build's copy on the Mac keeps the folders of deleted files. -->
     <Error Condition="'$(_WatchiousAppIconPlatform)' == 'watchos' And Exists('$(MSBuildProjectDirectory)/Platforms/watchOS/Assets.xcassets/AppIcon.appiconset/Contents.json')"
-           Code="WATCHIOUS007" File="$(MSBuildProjectFullPath)"
+           Code="WATCHIOUS007" HelpLink="$(_WatchiousHelpLink)007" File="$(MSBuildProjectFullPath)"
            Text="WatchiousAppIcon: Platforms/watchOS/Assets.xcassets has an AppIcon set too. Remove one of the two: the WatchiousAppIcon draws the watchOS icon." />
     <XmlPeek Condition="'$(_WatchiousAppIconPlatform)' == 'wearos' And '$(AndroidManifest)' != '' And Exists('$(AndroidManifest)')"
              XmlInputPath="$(AndroidManifest)" Query="/manifest/application/@android:icon"
              Namespaces="&lt;Namespace Prefix='android' Uri='http://schemas.android.com/apk/res/android' /&gt;">
       <Output TaskParameter="Result" PropertyName="_WatchiousManifestIcon" />
     </XmlPeek>
-    <Error Condition="'$(_WatchiousManifestIcon)' != ''" Code="WATCHIOUS007" File="$(MSBuildProjectFullPath)"
+    <Error Condition="'$(_WatchiousManifestIcon)' != ''"
+           Code="WATCHIOUS007" HelpLink="$(_WatchiousHelpLink)007" File="$(MSBuildProjectFullPath)"
            Text="WatchiousAppIcon: $(AndroidManifest) names an icon too (android:icon=&quot;$(_WatchiousManifestIcon)&quot;). Remove one of the two: the WatchiousAppIcon draws the Wear OS icon." />
   </Target>
 
@@ -110,7 +112,8 @@
     <Exec Command="&quot;$(_WatchiousDotNet)&quot; &quot;$(WatchiousAppIconTool)&quot; &quot;$(_WatchiousAppIconSettingsFile)&quot;" IgnoreExitCode="true">
       <Output TaskParameter="ExitCode" PropertyName="_WatchiousAppIconExitCode" />
     </Exec>
-    <Error Condition="'$(_WatchiousAppIconExitCode)' != '0'" Code="WATCHIOUS006" File="$(MSBuildProjectFullPath)"
+    <Error Condition="'$(_WatchiousAppIconExitCode)' != '0'"
+           Code="WATCHIOUS006" HelpLink="$(_WatchiousHelpLink)006" File="$(MSBuildProjectFullPath)"
            Text="WatchiousAppIcon: drawing the icon failed ($(WatchiousAppIconTool) exited with $(_WatchiousAppIconExitCode))." />
     <Touch Files="$(_WatchiousAppIconStamp)" AlwaysCreate="true" />
     <ItemGroup>

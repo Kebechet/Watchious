@@ -18,6 +18,10 @@
 #   - the app builds for Wear OS (net10.0-android) in Release (R8), with the optional packages and the code the packages'
 #     READMEs show (registering Messaging, Health and Push, injecting their services and an Essentials one), and its
 #     merged manifest has what the packages need;
+#   - the Material icons that the pages name are in the Release APK, and WATCHIOUS016 warns about one that only an
+#     expression names; WATCHIOUS023 warns about a socket in the watchOS build alone; WATCHIOUS022 about a Watchious
+#     package, or an iPhone project's Import, at another version than the SDK; WATCHIOUS019 about a property that a remote
+#     Mac doesn't get;
 #   - with --watchos (macOS only), it builds for the watchOS simulator instead of Wear OS, with the optional packages
 #     and that code, and their Swift files go into the watch app; and WATCHIOUS003 (the SDK's README) warns about an
 #     untested .NET for iOS version, and fails the build when a start-up function is missing. That build needs Xcode and the
@@ -350,6 +354,16 @@ cat > "$WORK_ABS/WatchiousOptional/ReadmeServices.razor" <<'EOF'
 
 <Button Text="Done" OnClick="() => Haptics.Play(HapticFeedback.Success)" />
 EOF
+# An icon that the page names, one that it doesn't, and a socket.
+cat > "$WORK_ABS/WatchiousOptional/Traps.razor" <<'EOF'
+<Image MaterialIcon="Hiking" />
+<Image MaterialIcon="@_icon" />
+
+@code {
+    private readonly string _icon = "Sailing";
+    private readonly System.Net.WebSockets.ClientWebSocket _socket = new();
+}
+EOF
 # An invented Firebase project. Push finds the file itself, and the Release build below makes Android resources of it.
 cat > "$WORK_ABS/WatchiousOptional/Platforms/WearOS/google-services.json" <<EOF
 {
@@ -385,6 +399,15 @@ if [ "$WATCHOS" != true ]; then
     apks="$(find "$WORK_ABS/WatchiousOptional/bin/Release/$FRAMEWORK-android" -name '*-Signed.apk' 2>/dev/null || true)"
     [ -n "$apks" ] || fail "the Release build for Wear OS made no signed APK."
     echo "== Wear OS Release APK: $apks"
+    grep -q 'Traps\.razor(2,.*warning WATCHIOUS016' "$LOGS/build-android-release.log" && ! grep -q 'Traps\.razor(1,' "$LOGS/build-android-release.log" \
+        || fail "the Wear OS build doesn't warn about the one icon that an expression names (log: $LOGS/build-android-release.log)."
+    ! grep -q 'WATCHIOUS023' "$LOGS/build-android-release.log" \
+        || fail "the Wear OS build warns about a socket, which works there (log: $LOGS/build-android-release.log)."
+    # The icons are classes in the app's dex files.
+    icons="$(unzip -p "$(printf '%s\n' "$apks" | head -1)" 'classes*.dex' | grep -aoE 'Landroidx/compose/material/icons/rounded/(Hiking|Sailing)Kt;' | sort -u | tr -d '\n' || true)"
+    [ "$icons" = 'Landroidx/compose/material/icons/rounded/HikingKt;' ] \
+        || fail "the Wear OS Release app doesn't have the one Material icon that its page names (${icons:-none})."
+    echo "== Wear OS Release app: the Material icon that a page names, without an item; WATCHIOUS016 for an icon only an expression names"
     # The template's WatchiousAppIcon: the SDK's icon tool drew an adaptive icon, which the manifest names.
     apk="$(printf '%s\n' "$apks" | head -1)"
     aapt2="$(find "${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/nonexistent}}/build-tools" -name 'aapt2*' -type f 2>/dev/null | sort | tail -1 || true)"
@@ -569,6 +592,9 @@ EOF
     grep -q 'warning WATCHIOUS013: IPushNotifications' "$LOGS/build-watchos.log" && ! grep -q 'WATCHIOUS013: IGeolocation' "$LOGS/build-watchos.log" \
         || fail "the watchOS build doesn't warn about push without its entitlement alone (log: $LOGS/build-watchos.log)."
     echo "== WATCHIOUS013: a warning for push notifications without their entitlement"
+    grep -q 'Traps\.razor(.*warning WATCHIOUS023: ClientWebSocket' "$LOGS/build-watchos.log" && ! grep -q 'WATCHIOUS016' "$LOGS/build-watchos.log" \
+        || fail "the watchOS build doesn't warn about a socket, or warns about a Material icon (log: $LOGS/build-watchos.log)."
+    echo "== WATCHIOUS023: a warning for a socket"
     # What App Store Connect reads: https://developer.apple.com/documentation/bundleresources/describing-use-of-required-reason-api
     reasons="$(plutil -p "$app_bundle/PrivacyInfo.xcprivacy" | grep -oE '"[0-9A-F]{4}\.1"' | sort | tr -d '"\n' || true)"
     [ "$reasons" = 1C8F.135F9.1C617.1CA92.1E174.1 ] \
@@ -605,6 +631,41 @@ add_to_project "$WORK_ABS/WatchiousCpm/WatchiousCpm.csproj" '
 '
 run restore-cpm "$DOTNET" restore "$WORK/WatchiousCpm/WatchiousCpm.csproj" -nologo
 check_restore WatchiousCpm "${BASE_PACKAGES[@]}" Messaging
+CPM="$WORK/WatchiousCpm/WatchiousCpm.csproj"
+run cpm-versions "$DOTNET" msbuild "$CPM" -nologo -t:_WatchiousCheckPackageVersions -p:TargetFramework=$FRAMEWORK
+! grep -q 'WATCHIOUS022' "$LOGS/cpm-versions.log" || fail "packages of the SDK's version give WATCHIOUS022 (log: $LOGS/cpm-versions.log)."
+packages_props="$WORK_ABS/WatchiousCpm/Directory.Packages.props"
+sed -e "s|Messaging\" Version=\"$VERSION\"|Messaging\" Version=\"0.0.1-older\"|" -e "s|Controls\" Version=\"$VERSION\"|Controls\" Version=\"0.0.2-older\"|" \
+    "$packages_props" > "$packages_props.new"
+mv "$packages_props.new" "$packages_props"
+run cpm-versions-older "$DOTNET" msbuild "$CPM" -nologo -t:_WatchiousCheckPackageVersions -p:TargetFramework=$FRAMEWORK
+for older in 'Kebechet.Watchious.Messaging has the version 0.0.1-older' 'Kebechet.Watchious.Controls has the version 0.0.2-older'; do
+    grep "Directory\.Packages\.props.*warning WATCHIOUS022: Watchious: $older" "$LOGS/cpm-versions-older.log" > /dev/null \
+        || fail "no WATCHIOUS022 says that $older (log: $LOGS/cpm-versions-older.log)."
+done
+# The Import of an iPhone project, and the watch project it embeds, each with a version of the SDK.
+mkdir -p "$WORK_ABS/Companion"
+cat > "$WORK_ABS/Companion/Phone.proj" <<EOF
+<Project>
+  <Import Project="../build/Watchious.Sdk.Companion.targets" Sdk="Kebechet.Watchious.Sdk" Version="$VERSION" />
+  <ItemGroup>
+    <WatchiousWatchApp Include="Same.csproj;Older.csproj" />
+  </ItemGroup>
+</Project>
+EOF
+printf '<Project Sdk="Kebechet.Watchious.Sdk/%s">\n</Project>\n' "$VERSION" > "$WORK_ABS/Companion/Same.csproj"
+printf '<Project Sdk="Kebechet.Watchious.Sdk/0.0.1-older">\n</Project>\n' > "$WORK_ABS/Companion/Older.csproj"
+run companion-versions "$DOTNET" msbuild "$WORK/Companion/Phone.proj" -nologo -t:_WatchiousCheckCompanionVersion
+grep -q 'warning WATCHIOUS022.*Older\.csproj names version 0\.0\.1-older' "$LOGS/companion-versions.log" && ! grep -q 'Same\.csproj names' "$LOGS/companion-versions.log" \
+    || fail "no WATCHIOUS022 for the one watch project of another version than the Import (log: $LOGS/companion-versions.log)."
+echo "== WATCHIOUS022: a warning for a Watchious package, and for a companion Import, at another version than the SDK"
+if [ "$IS_MACOS" != true ]; then
+    run remote-properties "$DOTNET" msbuild "$APP1" -nologo -t:_WatchiousCheckRemoteProperties -p:TargetFramework=$FRAMEWORK-watchos \
+        -p:WatchiousRemoteMac=user@host -p:Configuration=Release -p:ApplicationVersion=7 -p:ApplicationId=com.example.other
+    [ "$(grep -o 'WATCHIOUS019.*without the property [A-Za-z]*' "$LOGS/remote-properties.log" | sed 's/.* //' | sort -u)" = ApplicationId ] \
+        || fail "WATCHIOUS019 doesn't name ApplicationId alone, which the remote Mac doesn't get (log: $LOGS/remote-properties.log)."
+    echo "== WATCHIOUS019: a warning for a property that the remote Mac doesn't get"
+fi
 
 # 4. The SDK version: --sdk-version names another one. Installed from its source folder, the template has no version of
 # its own, which only its pack stamps: its app names the token, and the restore fails (the README says to pass
