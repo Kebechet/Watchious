@@ -8,8 +8,8 @@ on Apple Watch and native Compose on Wear OS, and the app's C# runs on the watch
 
 ## What it is
 
-What a watch app does with health data: permissions and live workouts with heart rate and calories, with HealthKit on
-watchOS and Health Services on Wear OS. It has [Kebechet.Maui.Health](https://github.com/Kebechet/Maui.Health)'s service names
+What a watch app does with health data: permissions and live workouts with heart rate, calories, distance and pace, with
+HealthKit on watchOS and Health Services on Wear OS. It has [Kebechet.Maui.Health](https://github.com/Kebechet/Maui.Health)'s service names
 (`IHealthService`, `Activity.Start/Pause/Resume/End`) and its types, from the MAUI-free `Kebechet.Types.Health`
 (`WorkoutDto`, `HeartRateDto`, `ActivityType`, `WorkoutSession`...), so a watch workout reaches a phone app that uses
 Maui.Health as the same type. A workout keeps running when the user leaves the app.
@@ -84,6 +84,8 @@ While a workout runs, `Activity.MetricsReceived` brings everything it has measur
 |---|---|---|
 | `HeartRate` | `AverageHeartRate`, `MaxHeartRate`, `MinHeartRate` | beats per minute; each single one also comes as a `HeartRateDto` with `Activity.HeartRateReceived` |
 | `EnergyBurned` | `EnergyBurned` | kilocalories since the start |
+| `Distance` | `Distance` | meters since the start |
+| `Speed`, `PacePerKilometer` | | the current speed in meters per second, and as the time for a kilometer |
 
 ```csharp
 protected override void OnInitialized()
@@ -108,6 +110,16 @@ private void OnMetrics(object? sender, WorkoutMetrics received)
 
 A value is null until the watch gives it, and stays null when the watch doesn't measure it (`GetCapabilities`) or the user
 hasn't allowed it. Asking for `HealthDataType.ExerciseSession` asks for all of them.
+
+HealthKit has nine kinds of distance (walking and running, cycling, swimming, rowing...), and a user of an Apple Watch is asked
+for each. ⚠️ So tell which workouts the app offers, and it asks only for what those measure:
+
+```csharp
+builder.Services.AddWatchiousHealth(options => options.ActivityTypes = [ActivityType.Running, ActivityType.Cycling]);
+```
+
+The distance is the watch's own estimate, from the steps for a run or a walk. The speed is the watch's too where it measures one
+(Health Services does for most kinds), and otherwise comes from the distance of the last 20 seconds.
 
 ⚠️ The two watches count calories differently: an Apple Watch gives the active energy, and Wear OS's Health Services include the
 basal rate, which the user burns without any activity too. So don't compare them with each other.

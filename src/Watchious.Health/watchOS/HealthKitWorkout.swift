@@ -18,14 +18,31 @@ public typealias WatchiousWorkoutEndedCallback = @convention(c) (Int32, Double) 
 // Watchious.Health.WorkoutMetric, but for the heart rate, which has a callback of its own.
 private enum WorkoutMetric: Int32, CaseIterable {
     case energyBurned = 1
+    case distance = 2
 
-    func value(in builder: HKLiveWorkoutBuilder) -> Double? {
+    func value(_ statistics: (HKQuantityType) -> HKStatistics?) -> Double? {
         switch self {
         case .energyBurned:
-            builder.statistics(for: HKQuantityType(.activeEnergyBurned))?.sumQuantity()?.doubleValue(for: .kilocalorie())
+            statistics(HKQuantityType(.activeEnergyBurned))?.sumQuantity()?.doubleValue(for: .kilocalorie())
+        case .distance:
+            // A workout collects one kind of distance, by its activity type.
+            distances.values.compactMap { statistics($0)?.sumQuantity()?.doubleValue(for: .meter()) }.first
         }
     }
 }
+
+// By HealthKitTypes's bits in HealthKitActivityTypes.cs.
+private let distances: [Int32: HKQuantityType] = [
+    1 << 4: HKQuantityType(.distanceWalkingRunning),
+    1 << 5: HKQuantityType(.distanceCycling),
+    1 << 6: HKQuantityType(.distanceSwimming),
+    1 << 7: HKQuantityType(.distanceWheelchair),
+    1 << 8: HKQuantityType(.distanceDownhillSnowSports),
+    1 << 9: HKQuantityType(.distanceCrossCountrySkiing),
+    1 << 10: HKQuantityType(.distancePaddleSports),
+    1 << 11: HKQuantityType(.distanceRowing),
+    1 << 12: HKQuantityType(.distanceSkatingSports)
+]
 
 // Watchious.Health.WorkoutEndReason
 private enum WorkoutEndReason: Int32 {
@@ -64,9 +81,12 @@ private final class WatchiousWorkout: NSObject, HKWorkoutSessionDelegate, HKLive
     // While C# waits for the start: HealthKit accepts one that it then refuses, so it is over when the session runs.
     private var pendingStart: (token: Int64, isCollecting: Bool, isRunning: Bool)?
     private let heartRateType = HKQuantityType(.heartRate)
-    // HealthKitBackend.cs's HealthKitTypes.
+    // By HealthKitTypes's bits in HealthKitActivityTypes.cs.
     private var typesByBit: [Int32: HKSampleType] {
-        [1: heartRateType, 2: HKQuantityType(.activeEnergyBurned), 4: HKQuantityType(.stepCount), 8: HKObjectType.workoutType()]
+        let others: [Int32: HKSampleType] = [
+            1: heartRateType, 1 << 1: HKQuantityType(.activeEnergyBurned), 1 << 2: HKQuantityType(.stepCount), 1 << 3: HKObjectType.workoutType()
+        ]
+        return others.merging(distances) { other, _ in other }
     }
     private let beatsPerMinute = HKUnit.count().unitDivided(by: .minute())
 
@@ -207,9 +227,9 @@ private final class WatchiousWorkout: NSObject, HKWorkoutSessionDelegate, HKLive
         isEnding = true
         session.end()
         builder.endCollection(withEnd: Date()) { _, endError in
-            builder.finishWorkout { _, error in
+            builder.finishWorkout { workout, error in
                 DispatchQueue.main.async {
-                    self.reportMetrics(builder)
+                    self.reportMetrics(workout)
                     self.session = nil
                     self.builder = nil
                     self.isEnding = false
@@ -226,11 +246,18 @@ private final class WatchiousWorkout: NSObject, HKWorkoutSessionDelegate, HKLive
             let date = statistics.mostRecentQuantityDateInterval()?.end ?? Date()
             onHeartRate?(quantity.doubleValue(for: beatsPerMinute), date.timeIntervalSince1970)
         }
-        reportMetrics(workoutBuilder)
+        reportMetrics(workoutBuilder.statistics)
     }
 
-    private func reportMetrics(_ builder: HKLiveWorkoutBuilder) {
-        let measured = WorkoutMetric.allCases.compactMap { metric in metric.value(in: builder).map { (metric.rawValue, $0) } }
+    // The totals of the finished workout, which has a little more than the builder gave until then.
+    private func reportMetrics(_ workout: HKWorkout?) {
+        if let workout {
+            reportMetrics(workout.statistics)
+        }
+    }
+
+    private func reportMetrics(_ statistics: (HKQuantityType) -> HKStatistics?) {
+        let measured = WorkoutMetric.allCases.compactMap { metric in metric.value(statistics).map { (metric.rawValue, $0) } }
         onMetrics?(measured.map { $0.0 }, measured.map { $0.1 }, Int32(measured.count))
     }
 
@@ -315,9 +342,9 @@ private final class WatchiousWorkout: NSObject, HKWorkoutSessionDelegate, HKLive
             workoutSession.end()
         }
         builder.endCollection(withEnd: date) { _, _ in
-            builder.finishWorkout { _, _ in
+            builder.finishWorkout { workout, _ in
                 DispatchQueue.main.async {
-                    self.reportMetrics(builder)
+                    self.reportMetrics(workout)
                     self.session = nil
                     self.builder = nil
                     self.isEnding = false

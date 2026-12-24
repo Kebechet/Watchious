@@ -7,6 +7,8 @@ public enum WorkoutMetric
 {
     HeartRate = 0,
     EnergyBurned = 1,
+    Distance = 2,
+    Speed = 3,
 }
 
 // The workouts that the watch the app runs on can record. Watches differ, and an update of the watch can add some, so ask each
@@ -17,7 +19,12 @@ public sealed class WorkoutCapabilities
 
     internal WorkoutCapabilities(IReadOnlyDictionary<ActivityType, IReadOnlyCollection<WorkoutMetric>> metrics)
     {
-        _metrics = metrics;
+        // HealthService works the speed out of the distance when the watch doesn't tell it.
+        _metrics = metrics.ToDictionary(
+            type => type.Key,
+            IReadOnlyCollection<WorkoutMetric> (type) => type.Value.Contains(WorkoutMetric.Distance)
+                ? [.. type.Value.Union([WorkoutMetric.Speed])]
+                : type.Value);
         ActivityTypes = [.. metrics.Keys.Order()];
     }
 

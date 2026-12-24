@@ -11,6 +11,7 @@ import androidx.health.services.client.ExerciseUpdateCallback;
 import androidx.health.services.client.HealthServices;
 import androidx.health.services.client.data.Availability;
 import androidx.health.services.client.data.CumulativeDataPoint;
+import androidx.health.services.client.data.DataPointContainer;
 import androidx.health.services.client.data.DataType;
 import androidx.health.services.client.data.ExerciseCapabilities;
 import androidx.health.services.client.data.ExerciseConfig;
@@ -29,6 +30,7 @@ import com.google.common.util.concurrent.ListenableFuture;
 
 import java.time.Instant;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -87,8 +89,11 @@ public final class WatchiousHealthServices {
     private static final String HEALTH_SERVICES_PACKAGE = "com.google.android.wearable.healthservices";
 
     // By the numbers of Watchious.Health.WorkoutMetric.
-    private static final List<DataType<?, ?>> METRICS = Arrays.asList(DataType.HEART_RATE_BPM, DataType.CALORIES_TOTAL);
+    private static final List<DataType<?, ?>> METRICS = Arrays.asList(
+        DataType.HEART_RATE_BPM, DataType.CALORIES_TOTAL, DataType.DISTANCE_TOTAL, DataType.SPEED);
     private static final int ENERGY_BURNED = 1;
+    private static final int DISTANCE = 2;
+    private static final int SPEED = 3;
 
     private final Context context;
     private final ExerciseClient exerciseClient;
@@ -285,12 +290,7 @@ public final class WatchiousHealthServices {
             for (SampleDataPoint<Double> point : update.getLatestMetrics().getData(DataType.HEART_RATE_BPM)) {
                 current.onHeartRate(point.getValue(), point.getTimeInstant(bootInstant).toEpochMilli());
             }
-            CumulativeDataPoint<Double> calories = update.getLatestMetrics().getData(DataType.CALORIES_TOTAL);
-            if (calories == null) {
-                current.onMetrics(new int[0], new double[0]);
-            } else {
-                current.onMetrics(new int[] { ENERGY_BURNED }, new double[] { calories.getTotal() });
-            }
+            deliverMetrics(current, update.getLatestMetrics());
         }
         ExerciseState state = update.getExerciseStateInfo().getState();
         long time = toEpochMilliseconds(update);
@@ -328,6 +328,24 @@ public final class WatchiousHealthServices {
             default:
                 return REASON_SYSTEM;
         }
+    }
+
+    private static void deliverMetrics(@NonNull Listener listener, @NonNull DataPointContainer latest) {
+        Map<Integer, Double> values = new HashMap<>();
+        CumulativeDataPoint<Double> calories = latest.getData(DataType.CALORIES_TOTAL);
+        if (calories != null) {
+            values.put(ENERGY_BURNED, calories.getTotal());
+        }
+        CumulativeDataPoint<Double> distance = latest.getData(DataType.DISTANCE_TOTAL);
+        if (distance != null) {
+            values.put(DISTANCE, distance.getTotal());
+        }
+        List<SampleDataPoint<Double>> speeds = latest.getData(DataType.SPEED);
+        if (!speeds.isEmpty()) {
+            values.put(SPEED, speeds.get(speeds.size() - 1).getValue());
+        }
+        int[] metrics = values.keySet().stream().mapToInt(Integer::intValue).toArray();
+        listener.onMetrics(metrics, Arrays.stream(metrics).mapToDouble(values::get).toArray());
     }
 
     private void complete(@NonNull ListenableFuture<?> future, @NonNull Callback callback) {
