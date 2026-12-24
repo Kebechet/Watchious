@@ -295,8 +295,8 @@ function markChanged(node) {
     }
 }
 
-// A control's options and whether it is visible decide its parent's layout too: a page's slots, a stack's width. And the
-// controls in a disabled one are disabled.
+// A control's options and whether it is visible decide its parent's layout too: a page's slots, a stack's width. The
+// controls in a disabled one are disabled. And any control can have a color of the theme.
 function markOthersOf(node, name) {
     if ((name === "HorizontalOptions" || name === "VerticalOptions" || name === "IsVisible") && node.parent) {
         changedNodes.add(node.parent);
@@ -306,7 +306,7 @@ function markOthersOf(node, name) {
             changedNodes.add(parent);
         }
     }
-    if (name === "IsEnabled") {
+    if (name === "IsEnabled" || node.type === "NavigationStack") {
         markSubtree(node);
     }
 }
@@ -511,6 +511,7 @@ function render(node) {
             target.textContent = node.text ?? "";
             return;
         case "NavigationStack": {
+            showTheme(node);
             const stackPages = pages(node);
             stackPages.forEach((page, index) => {
                 page.element.hidden = index !== stackPages.length - 1;
@@ -802,7 +803,7 @@ function applyViewProperties(node) {
     if (ownShapeTypes.has(node.type)) {
         const textColor = attribute(node, "TextColor");
         target.classList.toggle("filled", textColor !== null);
-        style.color = textColor ?? "";
+        style.color = textColor === null ? "" : cssColor(textColor) ?? "";
     }
 
     const opacity = Number(attribute(node, "Opacity") ?? 1) * (!isEnabled(node) && dimmedTypes.has(node.type) ? 0.4 : 1);
@@ -837,7 +838,35 @@ function stretchesAcrossStack(child) {
         || (child.type === "ProgressView" && attribute(child, "Style") === "Linear");
 }
 
-// A background as C# resolved it (Brush.ToProtocol): a color as #RRGGBBAA, or "linear x1 y1 x2 y2" or "radial cx cy r" followed
+// The app's theme (ITheme), whose colors the NavigationStack has. The ones it doesn't set are the platform's own.
+const platformColors = platform === "watchos"
+    ? new Map([["Primary", "#FFFFFFFF"], ["OnPrimary", "#000000FF"], ["Surface", "#222224FF"], ["OnSurface", "#FFFFFFFF"], ["Error", "#FF453AFF"], ["OnError", "#FFFFFFFF"]])
+    : new Map([["Primary", "#E9DDFFFF"], ["OnPrimary", "#210F48FF"], ["Surface", "#332E3CFF"], ["OnSurface", "#F6EDFFFF"], ["Error", "#F2B8B5FF"], ["OnError", "#410E0BFF"]]);
+let themeColors = platformColors;
+let hasToldAboutDynamicColor = false;
+
+function showTheme(stack) {
+    themeColors = new Map([...platformColors].map(([name, color]) => [name, hexColor(attribute(stack, name)) ?? color]));
+    for (const [name, color] of themeColors) {
+        watch.style.setProperty(`--${name.replace(/(?<=[a-z])[A-Z]/g, (letter) => `-${letter}`).toLowerCase()}`, color);
+    }
+    watch.classList.toggle("tinted", attribute(stack, "Primary") !== null);
+    if (attribute(stack, "UseDynamicColor") === "true" && platform === "wearos" && !hasToldAboutDynamicColor) {
+        hasToldAboutDynamicColor = true;
+        console.info("Watchious: UseDynamicColor takes the colors of the watch face. The preview has none, and shows the theme's own.");
+    }
+}
+
+// A color as C# sends it (Color.ToProtocol): #RRGGBBAA, or the name of one of the theme's (ThemeColors). Null for any other.
+function cssColor(value) {
+    return themeColors.get(value) ?? hexColor(value);
+}
+
+function hexColor(value) {
+    return /^#[0-9A-Fa-f]{8}$/.test(value ?? "") ? value : null;
+}
+
+// A background as C# resolved it (Brush.ToProtocol): a color (cssColor), or "linear x1 y1 x2 y2" or "radial cx cy r" followed
 // by each stop's color and offset, with MAUI's points relative to the page or control. Both gradients are drawn in its pixels, as the
 // hosts draw them (a linear one's bands are square to the line on screen, a radial one is a circle sized from the longer side), by an
 // SVG picture without a size of its own, which follows the element's.
@@ -882,10 +911,10 @@ function svgStops(stops) {
 
 // Null for a value the hosts would refuse too.
 function parseBackground(parts) {
-    const isColor = (text) => /^#[0-9A-Fa-f]{8}$/.test(text);
     const toNumber = (text) => (text === "" ? NaN : Number(text));
     if (parts.length === 1) {
-        return isColor(parts[0]) ? { shape: "color", color: parts[0] } : null;
+        const color = cssColor(parts[0]);
+        return color ? { shape: "color", color } : null;
     }
     const [shape, ...rest] = parts;
     const count = shape === "linear" ? 4 : shape === "radial" ? 3 : 0;
@@ -896,10 +925,10 @@ function parseBackground(parts) {
     const numbers = rest.slice(0, count).map(toNumber);
     const stops = [];
     for (let index = 0; index < stopParts.length; index += 2) {
-        stops.push({ color: stopParts[index], offset: toNumber(stopParts[index + 1]) });
+        stops.push({ color: cssColor(stopParts[index]), offset: toNumber(stopParts[index + 1]) });
     }
     const isValid = numbers.every(Number.isFinite)
-        && stops.every((stop) => isColor(stop.color) && Number.isFinite(stop.offset));
+        && stops.every((stop) => stop.color && Number.isFinite(stop.offset));
     return isValid ? { shape, numbers, stops } : null;
 }
 

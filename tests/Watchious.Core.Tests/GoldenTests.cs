@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
+using Watchious.Controls;
 using Watchious.Core.Tests.Pages;
 using Watchious.Hosting;
 using Watchious.Navigation;
@@ -30,6 +31,7 @@ public class GoldenTests
         ["every-view"] = RecordEveryViewAsync,
         ["navigation"] = RecordNavigationAsync,
         ["background"] = RecordBackgroundAsync,
+        ["theme"] = RecordThemeAsync,
         ["failed-batch"] = RecordFailedBatchAsync,
         ["refused-batches"] = () => Task.FromResult(RecordRefusedBatches()),
     }.Concat(Controls.Select(control => KeyValuePair.Create(FileName(control), () => RecordControlAsync(control)))).ToDictionary();
@@ -205,6 +207,35 @@ public class GoldenTests
         {
             var node = host.Tree.Root.Descendants().Single(node => node.Type == "Button" && node.Content == button);
             await app.DispatchEventAsync(node.Events["click"], "click", null);
+        }
+
+        return host;
+    }
+
+    private static async Task<GoldenHost> RecordThemeAsync()
+    {
+        var state = new GoldenState();
+        var theme = new GoldenTheme();
+        var host = new GoldenHost("The app's theme, whose colors the controls have by themselves and through ThemeColors.");
+        var builder = WatchiousApp.CreateBuilder().UseWatchiousApp<GoldenThemePage>();
+        builder.Services.AddSingleton(state).AddSingleton<ITheme>(theme);
+        await using var app = builder.Build();
+        host.Comment("No colors: the platform's own");
+        await app.StartAsync(host);
+        for (; state.Step < 2; state.Step++)
+        {
+            if (state.Step == 1)
+            {
+                host.Comment("In a List");
+                await state.RefreshAsync();
+            }
+
+            host.Comment("All colors, dark ones");
+            theme.Change(Colors.OrangeRed, Colors.Yellow, Colors.MidnightBlue, Colors.Purple, useDynamicColor: true);
+            host.Comment("Light ones, whose text color follows from them");
+            theme.Change(Colors.Gold, surface: Colors.LightBlue, error: Colors.Pink);
+            host.Comment("None again");
+            theme.Change();
         }
 
         return host;

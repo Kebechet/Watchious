@@ -11,7 +11,7 @@ public abstract class Brush
     {
     }
 
-    // The background as the hosts read it: a color as #RRGGBBAA, or "linear x1 y1 x2 y2" / "radial cx cy r" followed
+    // The background as the hosts read it: a color (Color.ToProtocol), or "linear x1 y1 x2 y2" / "radial cx cy r" followed
     // by each stop's color and offset. Null for no background.
     internal abstract string? ToProtocol();
 

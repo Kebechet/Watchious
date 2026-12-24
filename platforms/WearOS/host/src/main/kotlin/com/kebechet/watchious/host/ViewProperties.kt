@@ -50,7 +50,8 @@ internal fun UiNode.isInvisible(): Boolean = attribute("IsVisible") == "false"
 internal fun UiNode.dimension(name: String): Dp? = attribute(name)?.toFloatOrNull()?.dp
 
 // Can be read on the Background; null without one.
-internal fun UiNode.textColor(): Color? = attribute("TextColor")?.let(::parseColor)
+@Composable
+internal fun UiNode.textColor(): Color? = attribute("TextColor")?.let { parseColor(it) }
 
 internal fun Modifier.containerPadding(node: UiNode): Modifier = thickness(node, "Padding")
 

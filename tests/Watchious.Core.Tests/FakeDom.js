@@ -4,7 +4,7 @@
 
 const window = globalThis;
 const location = { search: "", href: "http://localhost/", protocol: "http:" };
-const console = { warn: (message) => window.warnings.push(message) };
+const console = { info() {}, warn: (message) => window.warnings.push(message) };
 const performance = { now: () => 0 };
 window.warnings = [];
 

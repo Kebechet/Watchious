@@ -48,7 +48,7 @@ internal typealias EventDispatch = (eventHandlerId: Long, eventName: String, val
 
 @Composable
 internal fun WatchiousScreen(root: UiNode, error: HostError?, onDismissError: () -> Unit, dispatch: EventDispatch) {
-    MaterialTheme {
+    MaterialTheme(colorScheme = appColorScheme(root)) {
         AppScaffold {
             RenderNodes(root.children, dispatch)
         }

@@ -4,14 +4,31 @@ import SwiftUI
 struct ListNodeView: View {
     let node: UiNode
     let store: WatchiousStore
+    @Environment(\.appTheme) private var theme
 
     var body: some View {
         List(node.placedChildren) { row in
             NodeView(node: row, store: store)
-                .listRowBackground(row.drawsOwnBackground && row.hasBackground ? FillView(node: row, shape: ContainerRelativeShape()) : nil)
+                .foregroundStyle(theme.onSurface.map { AnyShapeStyle($0) } ?? AnyShapeStyle(.foreground))
+                .listRowBackground(ListRowBackground(row: row))
         }
         .environment(\.watchiousLayoutParent, .column)
         .environment(\.watchiousIsInList, true)
+    }
+}
+
+// Also draws SwiftUI's own background: a row that first has none (nil) never shows the changes of a later one.
+private struct ListRowBackground: View {
+    let row: UiNode
+    @Environment(\.appTheme) private var theme
+
+    var body: some View {
+        if row.drawsOwnBackground, let style = BackgroundStyle(of: row, in: theme) {
+            FillView(node: row, style: style, shape: ContainerRelativeShape())
+        } else {
+            (theme.surface ?? AppTheme.plainSurface)
+                .clipShape(ContainerRelativeShape())
+        }
     }
 }
 
@@ -194,6 +211,7 @@ struct ImageNode: View {
 private struct SymbolImage: View {
     let name: String
     let node: UiNode
+    @Environment(\.appTheme) private var theme
 
     var body: some View {
         if UIImage(systemName: name) != nil {
@@ -221,7 +239,7 @@ private struct SymbolImage: View {
         #if DEBUG
         Text("⚠️ \(name)")
             .font(.caption2)
-            .foregroundStyle(.red)
+            .foregroundStyle(theme.color("Error") ?? .red)
             .onAppear(perform: logMissing)
         #else
         Color.clear

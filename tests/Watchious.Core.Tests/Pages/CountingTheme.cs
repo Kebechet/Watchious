@@ -20,6 +20,16 @@ public sealed class CountingTheme : ITheme
 
     public Brush? PageBackground => null;
 
+    public Color? Primary => null;
+
+    public Color? OnPrimary => null;
+
+    public Color? Surface => null;
+
+    public Color? Error => null;
+
+    public bool UseDynamicColor => false;
+
     public void ChangeColor(Color color)
     {
         PageBackgroundColor = color;

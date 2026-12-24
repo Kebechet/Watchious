@@ -1,0 +1,54 @@
+@page "/theme"
+@inject WatchiousTheme Theme
+
+@* The app's colors (WatchiousTheme), which the controls show by themselves, or where the page says so (ThemeColors). *@
+<ScrollView>
+    <VStack Spacing="6">
+        <Label Style="TextStyle.Headline">Theme</Label>
+        <Button Text="Button" />
+        <Toggle Text="Toggle" @bind-IsOn="_isOn" />
+        <ProgressView Value="0.7" Style="ProgressViewStyle.Linear" />
+        <TextField Placeholder="Name" @bind-Text="_name" />
+        <Button Text="Error" BackgroundColor="ThemeColors.Error" />
+        <VStack BackgroundColor="ThemeColors.Surface" Padding="8">
+            <Label>Surface</Label>
+        </VStack>
+        <Button Text="Teal" OnClick="UseTeal" />
+        <Button Text="Light" OnClick="UseLight" />
+        <Button Text="None" OnClick="UseNone" />
+        <Toggle Text="Watch face" IsOn="Theme.UseDynamicColor" IsOnChanged="UseDynamicColor" />
+    </VStack>
+</ScrollView>
+
+@code {
+    private bool _isOn = true;
+    private string _name = "";
+
+    private void UseTeal()
+    {
+        Theme.Primary = Colors.Teal;
+        Theme.Surface = Colors.DarkSlateGray;
+        Theme.Error = Colors.Crimson;
+    }
+
+    private void UseLight()
+    {
+        Theme.Primary = Colors.Gold;
+        Theme.Surface = Colors.LightBlue;
+        Theme.Error = Colors.Pink;
+    }
+
+    // The platform's own colors.
+    private void UseNone()
+    {
+        Theme.Primary = null;
+        Theme.Surface = null;
+        Theme.Error = null;
+    }
+
+    // Only on Wear OS 6 and newer, on a watch face with colors.
+    private void UseDynamicColor(bool isOn)
+    {
+        Theme.UseDynamicColor = isOn;
+    }
+}

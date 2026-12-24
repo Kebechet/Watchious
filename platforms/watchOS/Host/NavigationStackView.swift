@@ -19,6 +19,8 @@ struct NavigationStackView: View {
                     }
             }
         }
+        .environment(\.appTheme, theme)
+        .tint(theme.primary)
         .onAppear {
             path = pushedPageIds
         }
@@ -40,6 +42,10 @@ struct NavigationStackView: View {
         }
     }
 
+    private var theme: AppTheme {
+        AppTheme(stack: node)
+    }
+
     private var pages: [UiNode] {
         node.children.filter { $0.type == "Page" }
     }
@@ -52,6 +58,7 @@ struct NavigationStackView: View {
 struct PageView: View {
     let page: UiNode
     let store: WatchiousStore
+    @Environment(\.appTheme) private var theme
 
     // The page's content in the middle of the screen, unless its controls' options put it elsewhere. A List or ScrollView
     // takes the whole page and keeps its content off the screen's sides itself; other content gets the same margin.
@@ -65,7 +72,7 @@ struct PageView: View {
         .scenePadding(page.scrolls ? [] : .horizontal)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .containerBackground(for: .navigation) {
-            PageBackgroundView(style: BackgroundStyle(of: page))
+            PageBackgroundView(style: BackgroundStyle(of: page, in: theme))
         }
     }
 }

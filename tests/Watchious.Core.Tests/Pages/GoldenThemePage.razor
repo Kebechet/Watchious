@@ -1,0 +1,34 @@
+@inherits GoldenPage
+
+@* Step 1: the same controls as rows of a List. *@
+@if (State.Step == 0)
+{
+    <VStack Spacing="4">
+        <HStack Spacing="4">
+            <ProgressView Value="0.7" Style="ProgressViewStyle.Circular" WidthRequest="28" HeightRequest="28" />
+            <Button Text="Fade" Background="@Fade" HeightRequest="28" />
+            <Button Text="On" BackgroundColor="ThemeColors.OnPrimary" HeightRequest="28" />
+        </HStack>
+        <HStack Spacing="4">
+            <Button Text="Button" />
+            <Button Text="Error" BackgroundColor="ThemeColors.Error" />
+        </HStack>
+        <TextField Text="Text" HeightRequest="28" />
+        <Toggle Text="Toggle" IsOn="true" />
+    </VStack>
+}
+else
+{
+    <List>
+        <Button Text="Button" />
+        <Toggle Text="Toggle" IsOn="true" />
+        <Label>Label</Label>
+        <TextField Text="Text" />
+        <Toggle Text="Surface" BackgroundColor="ThemeColors.Surface" />
+        <Button Text="Error" BackgroundColor="ThemeColors.Error" />
+    </List>
+}
+
+@code {
+    private static LinearGradientBrush Fade { get; } = new([new(ThemeColors.Primary, 0), new(ThemeColors.Surface, 1)], new(0, 0), new(1, 0));
+}

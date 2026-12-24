@@ -48,6 +48,12 @@ public sealed record class Color
     {
     }
 
+    // One of ThemeColors, which the watch looks up in the theme.
+    internal Color(string themeName)
+    {
+        ThemeName = themeName;
+    }
+
     public float Red { get; }
 
     public float Green { get; }
@@ -55,6 +61,8 @@ public sealed record class Color
     public float Blue { get; }
 
     public float Alpha { get; } = 1;
+
+    internal string? ThemeName { get; }
 
     public static Color FromRgb(int red, int green, int blue)
     {
@@ -117,23 +125,28 @@ public sealed record class Color
 
     public bool Equals(Color? other)
     {
-        return other is not null && ToArgb() == other.ToArgb();
+        return other is not null && ThemeName == other.ThemeName && ToArgb() == other.ToArgb();
     }
 
     public override int GetHashCode()
     {
-        return ToArgb();
+        return HashCode.Combine(ThemeName, ToArgb());
     }
 
     public override string ToString()
     {
+        if (ThemeName is not null)
+        {
+            return $"[Color: {nameof(ThemeColors)}.{ThemeName}]";
+        }
+
         return string.Create(CultureInfo.InvariantCulture, $"[Color: Red={Red}, Green={Green}, Blue={Blue}, Alpha={Alpha}]");
     }
 
-    // #RRGGBBAA, the order CSS and the hosts read.
+    // #RRGGBBAA, the order CSS and the hosts read, or the name of a theme color.
     internal string ToProtocol()
     {
-        return ToRgbaHex(includeAlpha: true);
+        return ThemeName ?? ToRgbaHex(includeAlpha: true);
     }
 
     private int ToArgb()

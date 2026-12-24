@@ -5,13 +5,14 @@ import SwiftUI
 // give the control a new identity, without its state, when that changes.
 struct ViewPropertiesModifier: ViewModifier {
     let node: UiNode
+    @Environment(\.appTheme) private var theme
 
     func body(content: Content) -> some View {
         RequestedSizeLayout(size: RequestedSize(of: node)) {
             content
         }
         .background {
-            if !node.drawsOwnBackground, let style = BackgroundStyle(of: node) {
+            if !node.drawsOwnBackground, let style = BackgroundStyle(of: node, in: theme) {
                 BackgroundView(style: style)
             }
         }
@@ -39,8 +40,8 @@ extension UiNode {
     }
 
     // Can be read on the Background; nil without one.
-    var textColor: Color? {
-        attribute("TextColor").flatMap { BackgroundStyle.color(Substring($0)) }
+    func textColor(in theme: AppTheme) -> Color? {
+        attribute("TextColor").flatMap { theme.color(Substring($0)) }
     }
 
     func number(_ name: String) -> CGFloat? {

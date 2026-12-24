@@ -1,30 +1,24 @@
 import SwiftUI
 
 // The controls with a shape of their own, which their Background fills (UiNode.drawsOwnBackground). SwiftUI's own Button and TextField
-// also have a smallest height, so with a HeightRequest their shape is drawn here too, in SwiftUI's color for it. In a List the row is
-// their shape (ListNodeView).
+// also have a smallest height, so with a HeightRequest their shape is drawn here too, in SwiftUI's color for it, and so is a TextField
+// on the theme's Surface, which SwiftUI doesn't know. In a List the row is their shape (ListNodeView).
 
 private let fieldCornerRadius: CGFloat = 13
 private let disabledOpacity = 0.4
 
-// A Background that is shown in a control's shape, dimmed with the control.
+// A background in a control's shape, dimmed with the control.
 struct FillView<S: Shape>: View {
     let node: UiNode
+    let style: BackgroundStyle
     let shape: S
-    var plainColor = Color.clear
     @Environment(\.isEnabled) private var isEnabled
 
     var body: some View {
         let isDimmed = !isEnabled || node.attribute("IsEnabled") == "false"
-        BackgroundView(style: BackgroundStyle(of: node) ?? .color(plainColor))
+        BackgroundView(style: style)
             .clipShape(shape)
             .opacity(isDimmed ? disabledOpacity : 1)
-    }
-}
-
-extension UiNode {
-    var hasBackground: Bool {
-        BackgroundStyle(of: self) != nil
     }
 }
 
@@ -33,30 +27,35 @@ struct ButtonNode: View {
     let onClick: () -> Void
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.watchiousIsListRow) private var isListRow
+    @Environment(\.appTheme) private var theme
 
     var body: some View {
+        let background = BackgroundStyle(of: node, in: theme)
+        let isDrawnHere = !isListRow && (background != nil || node.number("HeightRequest") != nil)
         let text = Text(node.attribute("Text") ?? "")
-        if isListRow || (!node.hasBackground && node.number("HeightRequest") == nil) {
+            .foregroundStyle(ifSet: node.textColor(in: theme) ?? (isDrawnHere && background == nil ? theme.primary : nil))
+        if !isDrawnHere {
             Button(action: onClick) {
-                text.foregroundStyle(ifSet: node.textColor)
+                text
             }
-        } else if node.number("HeightRequest") == nil {
+        } else if let background, node.number("HeightRequest") == nil {
             Button(action: onClick) {
-                text.foregroundStyle(ifSet: node.textColor)
+                text
                     .opacity(isEnabled ? 1 : disabledOpacity)
             }
             .tint(.clear)
             .background {
-                FillView(node: node, shape: Capsule(style: .continuous))
+                FillView(node: node, style: background, shape: Capsule(style: .continuous))
             }
         } else {
             Button(action: onClick) {
-                text.foregroundStyle(ifSet: node.textColor)
+                text
                     .fontWeight(.medium)
                     .padding(.horizontal, 12)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background {
-                        FillView(node: node, shape: Capsule(style: .continuous), plainColor: .white.opacity(0.28))
+                        let plain = theme.primary?.opacity(0.25) ?? .white.opacity(0.28)
+                        FillView(node: node, style: background ?? .color(plain), shape: Capsule(style: .continuous))
                     }
             }
             .buttonStyle(.plain)
@@ -68,23 +67,25 @@ struct ToggleNode: View {
     let node: UiNode
     let isOn: Binding<Bool>
     @Environment(\.watchiousIsListRow) private var isListRow
+    @Environment(\.appTheme) private var theme
 
     var body: some View {
-        if isListRow || !node.hasBackground {
-            toggle
-        } else if hasText {
+        let background = isListRow ? nil : BackgroundStyle(of: node, in: theme)
+        if let background, hasText {
             toggle
                 .padding(.horizontal, fieldCornerRadius)
                 .frame(minHeight: 44)
                 .background {
-                    FillView(node: node, shape: RoundedRectangle(cornerRadius: fieldCornerRadius, style: .continuous))
+                    FillView(node: node, style: background, shape: RoundedRectangle(cornerRadius: fieldCornerRadius, style: .continuous))
                 }
-        } else {
+        } else if let background {
             toggle
                 .padding(6)
                 .background {
-                    FillView(node: node, shape: Capsule(style: .continuous))
+                    FillView(node: node, style: background, shape: Capsule(style: .continuous))
                 }
+        } else {
+            toggle
         }
     }
 
@@ -97,7 +98,7 @@ struct ToggleNode: View {
         if hasText {
             Toggle(isOn: isOn) {
                 Text(node.attribute("Text") ?? "")
-                    .foregroundStyle(ifSet: node.textColor)
+                    .foregroundStyle(ifSet: node.textColor(in: theme))
             }
         } else {
             Toggle(isOn: isOn) {
@@ -116,6 +117,7 @@ struct TextFieldNode: View {
     @State private var typedText: String?
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.watchiousIsListRow) private var isListRow
+    @Environment(\.appTheme) private var theme
 
     var body: some View {
         field
@@ -133,7 +135,8 @@ struct TextFieldNode: View {
     private var field: some View {
         let placeholder = node.attribute("Placeholder") ?? ""
         let textField = TextField(placeholder, text: text)
-        if node.hasBackground || (!isListRow && node.number("HeightRequest") != nil) {
+        let background = BackgroundStyle(of: node, in: theme) ?? theme.surface.map { .color($0) }
+        if background != nil || (!isListRow && node.number("HeightRequest") != nil) {
             // SwiftUI always draws its own shape and placeholder color on top. So its field only takes the touches and speaks to
             // VoiceOver, just not transparent enough for SwiftUI to stop both. Without the content shape a color behind it would
             // take the touches.
@@ -141,11 +144,14 @@ struct TextFieldNode: View {
                 .clipped()
                 .background {
                     if !isListRow {
-                        FillView(node: node, shape: RoundedRectangle(cornerRadius: fieldCornerRadius, style: .continuous), plainColor: .white.opacity(0.12))
+                        FillView(
+                            node: node,
+                            style: background ?? .color(.white.opacity(0.12)),
+                            shape: RoundedRectangle(cornerRadius: fieldCornerRadius, style: .continuous))
                     }
                 }
                 .overlay(alignment: .leading) {
-                    let color = node.textColor ?? .white
+                    let color = node.textColor(in: theme) ?? theme.onSurface ?? .white
                     Text(text.wrappedValue.isEmpty ? placeholder : text.wrappedValue)
                         .foregroundStyle(text.wrappedValue.isEmpty ? color.opacity(0.6) : color)
                         .lineLimit(1)
