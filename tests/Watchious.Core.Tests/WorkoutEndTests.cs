@@ -378,7 +378,7 @@ public sealed class WorkoutEndTests : IDisposable
         }
 
         _endedWorkouts = new EndedWorkouts(services.BuildServiceProvider(), events, Path.Combine(_folder, "ended.json"));
-        return new HealthService(backend, events, _endedWorkouts, store);
+        return HealthTests.CreateHealth(backend, store, endedWorkouts: _endedWorkouts, events: events);
     }
 
     // Completes after everything that the last service has to deliver so far.

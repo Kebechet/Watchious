@@ -159,7 +159,7 @@ public final class WatchiousHealthServices {
 
     public void getCapabilities(@NonNull CapabilitiesCallback callback) {
         ListenableFuture<ExerciseCapabilities> future = exerciseClient.getCapabilitiesAsync();
-        complete(future, error -> {
+        complete(future, executor, error -> {
             if (error != null) {
                 callback.onFailed(error);
                 return;
@@ -211,7 +211,7 @@ public final class WatchiousHealthServices {
             return;
         }
         ListenableFuture<ExerciseInfo> future = exerciseClient.getCurrentExerciseInfoAsync();
-        complete(future, error -> {
+        complete(future, executor, error -> {
             if (error != null) {
                 callback.onFailed(error);
             } else if (Futures.getUnchecked(future).getExerciseTrackedStatus() == ExerciseTrackedStatus.OTHER_APP_IN_PROGRESS) {
@@ -230,7 +230,7 @@ public final class WatchiousHealthServices {
         attachments.incrementAndGet();
         this.listener = listener;
         exerciseClient.setUpdateCallback(executor, updateCallback);
-        complete(exerciseClient.startExerciseAsync(config), error -> {
+        complete(exerciseClient.startExerciseAsync(config), executor, error -> {
             // C# forgets a workout that failed to start, so nothing else would remove them.
             if (error != null) {
                 this.listener = null;
@@ -279,15 +279,15 @@ public final class WatchiousHealthServices {
     }
 
     public void pauseExercise(@NonNull Callback callback) {
-        complete(exerciseClient.pauseExerciseAsync(), callback);
+        complete(exerciseClient.pauseExerciseAsync(), executor, callback);
     }
 
     public void resumeExercise(@NonNull Callback callback) {
-        complete(exerciseClient.resumeExerciseAsync(), callback);
+        complete(exerciseClient.resumeExerciseAsync(), executor, callback);
     }
 
     public void endExercise(@NonNull Callback callback) {
-        complete(exerciseClient.endExerciseAsync(), error -> {
+        complete(exerciseClient.endExerciseAsync(), executor, error -> {
             // Otherwise the exercise may run on, and C# asks with recoverExercise.
             if (error == null) {
                 listener = null;
@@ -399,7 +399,7 @@ public final class WatchiousHealthServices {
         return accuracy == Double.MAX_VALUE ? Double.NaN : accuracy;
     }
 
-    private void complete(@NonNull ListenableFuture<?> future, @NonNull Callback callback) {
+    static void complete(@NonNull ListenableFuture<?> future, @NonNull Executor executor, @NonNull Callback callback) {
         future.addListener(() -> {
             String error = null;
             try {

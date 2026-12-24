@@ -20,6 +20,11 @@ public sealed record WorkoutOptions
     // distance comes from the GPS too. For a workout outdoors, which Place then may leave out. The project sets
     // WatchiousWorkoutRoutes for it, and the app asks the user first with IHealthWorkoutService.RequestRoutePermission.
     public bool RecordRoute { get; init; }
+
+    // False for a session that is no workout to the user, such as a breathing exercise that wants the live heart rate of an Apple
+    // Watch (IHeartRateService): HealthKit drops it at its end, so that neither Health nor Fitness shows it. The app gets it as
+    // always, with End and in its IWorkoutHandlers. Wear OS never saves an app's workout by itself.
+    public bool SaveInHealth { get; init; } = true;
 }
 
 public enum WorkoutPlace

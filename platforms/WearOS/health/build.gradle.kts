@@ -37,6 +37,10 @@ tasks.register<Jar>("watchiousBindingApi") {
         include("com/kebechet/watchious/health/WatchiousHealthServices\$Callback.class")
         include("com/kebechet/watchious/health/WatchiousHealthServices\$RecoveryCallback.class")
         include("com/kebechet/watchious/health/WatchiousPermissionActivity*.class")
+        include("com/kebechet/watchious/health/WatchiousHeartRate.class")
+        include("com/kebechet/watchious/health/WatchiousHeartRate\$Listener.class")
+        include("com/kebechet/watchious/health/WatchiousHeartRate\$BackgroundListener.class")
+        include("com/kebechet/watchious/health/WatchiousHeartRate\$SupportCallback.class")
     }
     archiveFileName.set("watchious-health-api.jar")
     destinationDirectory.set(layout.buildDirectory.dir("watchious-binding"))

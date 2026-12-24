@@ -1,4 +1,3 @@
-using Kebechet.Types.Health.Constants;
 using Kebechet.Types.Health.Enums;
 using Kebechet.Types.Health.Enums.Errors;
 using Kebechet.Types.Health.Models;
@@ -20,6 +19,8 @@ internal interface IHealthBackend
 
     // The app's own identifier (package name / bundle identifier), which Kebechet.Maui.Health puts in DataOrigin.
     string? DataOrigin { get; }
+
+    IHeartRateBackend HeartRate { get; }
 
     // Each permission is one read or one write.
     HealthPermissionStatus GetPermissionStatus(HealthPermissionDto permission);
@@ -52,8 +53,9 @@ internal interface IHealthBackend
     Task EndWorkoutAsync();
 
     // Reattaches to a workout of this app that the platform still runs, and tells whether there is one: after the app was
-    // closed or restarted, and when ending one failed. The callbacks are set before.
-    Task<bool> RecoverWorkoutAsync(bool isRouteRecorded);
+    // closed or restarted, and when ending one failed. The callbacks are set before. The options are those it started with, as
+    // far as they still matter: RecordRoute and SaveInHealth.
+    Task<bool> RecoverWorkoutAsync(WorkoutOptions options);
 
     // The app goes away while the workout runs on: no more updates, and the workout isn't ended.
     void Detach();
@@ -93,6 +95,7 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
     private readonly HealthPermissions _permissions;
     private readonly WatchEvents _events;
     private readonly EndedWorkouts _endedWorkouts;
+    private readonly HeartRateService _heartRate;
     private readonly IWorkoutStore? _store;
     private readonly RouteFiles? _routes;
     private readonly TimeProvider _timeProvider;
@@ -113,6 +116,7 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
     // Then _speedMeter isn't needed.
     private bool _isSpeedMeasured;
     private bool _isRouteRecorded;
+    private bool _isDiscarded;
     private List<Location> _route = [];
     // How many of them _routes has, changed only within _storeLock.
     private int _savedLocationCount;
@@ -127,6 +131,7 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
         IHealthBackend backend,
         WatchEvents events,
         EndedWorkouts endedWorkouts,
+        HeartRateService heartRate,
         IWorkoutStore? store = null,
         RouteFiles? routes = null,
         TimeProvider? timeProvider = null)
@@ -135,12 +140,14 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
         _permissions = new HealthPermissions(backend);
         _events = events;
         _endedWorkouts = endedWorkouts;
+        _heartRate = heartRate;
         _store = store;
         _routes = routes;
         _timeProvider = timeProvider ?? TimeProvider.System;
         _speedMeter = new SpeedMeter(_timeProvider);
         _recovery = store is null ? Task.CompletedTask : RecoverAsync(store);
         _ = _endedWorkouts.DeliverAsync();
+        _ = _heartRate.FollowInBackgroundAsync();
     }
 
     // How long Pause and Resume wait for the watch to say that it happened.
@@ -164,12 +171,16 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
 
     public IHealthWorkoutService Activity => this;
 
-    public Task<RequestPermissionResult> RequestPermissions(
+    public IHeartRateService HeartRate => _heartRate;
+
+    public async Task<RequestPermissionResult> RequestPermissions(
         IList<HealthPermissionDto> healthPermissions,
         bool canRequestBackgroundReadPermission = false,
         CancellationToken cancellationToken = default)
     {
-        return _permissions.RequestAsync(healthPermissions, canRequestBackgroundReadPermission, cancellationToken);
+        var result = await _permissions.RequestAsync(healthPermissions, canRequestBackgroundReadPermission, cancellationToken);
+        await _heartRate.FollowInBackgroundAsync();
+        return result;
     }
 
     public Task<IList<HealthPermissionStatusResult>> GetPermissionStatuses(
@@ -281,6 +292,7 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
             _speedMeter.Reset();
             _isSpeedMeasured = false;
             _isRouteRecorded = options.RecordRoute;
+            _isDiscarded = !options.SaveInHealth;
             _route = [];
             _savedLocationCount = 0;
             _heartRateCount = 0;
@@ -376,6 +388,7 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
     // nothing could, so there it ends with the app.
     public void Dispose()
     {
+        _heartRate.Dispose();
         bool endWorkout;
         lock (_lock)
         {
@@ -443,6 +456,7 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
             _maxHeartRate = saved.MaxHeartRate;
             _minHeartRate = saved.MinHeartRate;
             _isRouteRecorded = saved.IsRouteRecorded;
+            _isDiscarded = saved.IsDiscarded;
             _route = saved.IsRouteRecorded ? _routes?.Load(saved.Id) ?? [] : [];
             _savedLocationCount = _route.Count;
         }
@@ -468,7 +482,7 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
     {
         try
         {
-            return await _backend.RecoverWorkoutAsync(_isRouteRecorded);
+            return await _backend.RecoverWorkoutAsync(new WorkoutOptions { RecordRoute = _isRouteRecorded, SaveInHealth = !_isDiscarded });
         }
         catch (Exception)
         {
@@ -609,7 +623,8 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
             _timeProvider.GetUtcNow(),
             _metrics.EnergyBurned,
             _metrics.Distance,
-            _isRouteRecorded);
+            _isRouteRecorded,
+            _isDiscarded);
     }
 
     private void AttachBackend()
@@ -740,15 +755,7 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
             _minHeartRate = Math.Min(_minHeartRate ?? beatsPerMinute, beatsPerMinute);
         }
 
-        _events.Raise(HeartRateReceived, this, new HeartRateDto
-        {
-            Id = Guid.NewGuid().ToString(),
-            DataSdk = _backend.DataSdk,
-            DataOrigin = _backend.DataOrigin,
-            Timestamp = timestamp,
-            BeatsPerMinute = beatsPerMinute,
-            Unit = Units.BeatsPerMinute,
-        });
+        _events.Raise(HeartRateReceived, this, HeartRateService.ToDto(_backend, beatsPerMinute, timestamp));
     }
 
     private void OnMetrics(IReadOnlyDictionary<WorkoutMetric, double> values)

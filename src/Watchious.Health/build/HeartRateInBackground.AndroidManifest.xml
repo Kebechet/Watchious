@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <application>
+    <!-- For the app's IHeartRateHandlers. Only Health Services may bind it. -->
+    <service
+        android:name="com.kebechet.watchious.health.WatchiousHeartRateService"
+        android:exported="true"
+        android:permission="com.google.android.wearable.healthservices.permission.PASSIVE_DATA_BINDING" />
+  </application>
+</manifest>

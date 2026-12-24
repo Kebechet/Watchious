@@ -15,6 +15,9 @@ public interface IHealthService
 
     IHealthWorkoutService Activity { get; }
 
+    // The heart rate without a workout.
+    IHeartRateService HeartRate { get; }
+
     // For HealthDataType.ExerciseSession, HeartRate, ActiveCaloriesBurned and Steps; any other type throws
     // HealthDataTypeNotSupportedException. canRequestBackgroundReadPermission: Wear OS asks separately whether the app may read
     // the heart rate while it isn't open and no workout runs. The project sets WatchiousHealthInBackground for it.

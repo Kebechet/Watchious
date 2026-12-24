@@ -99,12 +99,12 @@ final class WatchiousWorkoutRoute: NSObject, CLLocationManagerDelegate, @uncheck
         }
     }
 
-    // workoutBuilder finishes and saves the route together with the workout.
-    func start(_ session: HKWorkoutSession, _ workoutBuilder: HKLiveWorkoutBuilder, _ store: HKHealthStore) {
+    // workoutBuilder finishes and saves the route together with the workout. It is nil for a workout that isn't saved.
+    func start(_ session: HKWorkoutSession, _ workoutBuilder: HKLiveWorkoutBuilder?, _ store: HKHealthStore) {
         self.session = session
         startDate = session.startDate ?? Date()
         let mayShare = store.authorizationStatus(for: HKSeriesType.workoutRoute()) == .sharingAuthorized
-        builder = mayShare ? workoutBuilder.seriesBuilder(for: HKSeriesType.workoutRoute()) as? HKWorkoutRouteBuilder : nil
+        builder = mayShare ? workoutBuilder?.seriesBuilder(for: HKSeriesType.workoutRoute()) as? HKWorkoutRouteBuilder : nil
         manager.allowsBackgroundLocationUpdates = true
         manager.startUpdatingLocation()
     }
@@ -178,7 +178,7 @@ final class WatchiousWorkoutRoute: @unchecked Sendable {
         completion(nil)
     }
 
-    func start(_ session: HKWorkoutSession, _ workoutBuilder: HKLiveWorkoutBuilder, _ store: HKHealthStore) {
+    func start(_ session: HKWorkoutSession, _ workoutBuilder: HKLiveWorkoutBuilder?, _ store: HKHealthStore) {
     }
 
     func stop() {

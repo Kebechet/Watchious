@@ -35,6 +35,7 @@ public static class HealthServiceCollectionExtensions
                 backend,
                 events,
                 EndedWorkouts.InAppData(provider, events),
+                new HeartRateService(backend, provider.GetRequiredService<IAppLifecycle>(), events, provider),
                 backend.IsSupported ? FileWorkoutStore.InAppData() : null,
                 backend.IsSupported ? RouteFiles.InAppData() : null);
         });
@@ -48,6 +49,12 @@ public static class HealthServiceCollectionExtensions
         where THandler : class, IWorkoutHandler
     {
         return services.AddTransient<IWorkoutHandler, THandler>();
+    }
+
+    public static IServiceCollection AddHeartRateHandler<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] THandler>(this IServiceCollection services)
+        where THandler : class, IHeartRateHandler
+    {
+        return services.AddTransient<IHeartRateHandler, THandler>();
     }
 
     private static IHealthBackend CreateBackend(IServiceProvider services, WatchiousHealthOptions options)
@@ -79,7 +86,7 @@ internal sealed class HealthStartup(IServiceProvider services) : IHostedService
 }
 
 // Where no health sensors exist, such as the desktop preview.
-internal sealed class UnavailableHealthBackend : IHealthBackend
+internal sealed class UnavailableHealthBackend : IHealthBackend, IHeartRateBackend
 {
     public bool IsSupported => false;
 
@@ -90,6 +97,8 @@ internal sealed class UnavailableHealthBackend : IHealthBackend
     public HealthDataSdk DataSdk => HealthDataSdk.Unknown;
 
     public string? DataOrigin => null;
+
+    public IHeartRateBackend HeartRate => this;
 
     public Action<double, DateTimeOffset>? HeartRateReceived { get; set; }
 
@@ -153,12 +162,27 @@ internal sealed class UnavailableHealthBackend : IHealthBackend
         throw new PlatformNotSupportedException("Workouts need a watch's health sensors.");
     }
 
-    public Task<bool> RecoverWorkoutAsync(bool isRouteRecorded)
+    public Task<bool> RecoverWorkoutAsync(WorkoutOptions options)
     {
         return Task.FromResult(false);
     }
 
     public void Detach()
     {
+    }
+
+    public Task StartAsync(Action<HeartRateSample> received)
+    {
+        throw new PlatformNotSupportedException("The heart rate needs a watch's health sensors.");
+    }
+
+    public Task StopAsync()
+    {
+        return Task.CompletedTask;
+    }
+
+    public Task StartInBackgroundAsync(Func<IReadOnlyList<HeartRateSample>, Task> received)
+    {
+        return Task.CompletedTask;
     }
 }

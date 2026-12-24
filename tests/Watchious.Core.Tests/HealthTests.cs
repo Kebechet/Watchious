@@ -385,13 +385,17 @@ public class HealthTests
         TimeProvider? clock = null,
         EndedWorkouts? endedWorkouts = null,
         WatchEvents? events = null,
-        RouteFiles? routes = null)
+        RouteFiles? routes = null,
+        IAppLifecycle? lifecycle = null,
+        IServiceProvider? services = null)
     {
         events ??= TestWatchEvents.Unguarded;
+        services ??= new ServiceCollection().BuildServiceProvider();
         return new HealthService(
             backend,
             events,
-            endedWorkouts ?? new EndedWorkouts(new ServiceCollection().BuildServiceProvider(), events),
+            endedWorkouts ?? new EndedWorkouts(services, events),
+            new HeartRateService(backend, lifecycle ?? new FakeAppLifecycle(), events, services),
             store,
             routes,
             clock);

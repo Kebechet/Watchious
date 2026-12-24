@@ -144,6 +144,7 @@ What an app asks the watch for stands once in its project, for both platforms:
 | `WatchiousEntitlement` (watchOS only) | For | Key |
 |---|---|---|
 | `HealthKit` | `Kebechet.Watchious.Health` | `com.apple.developer.healthkit` |
+| `HealthKitBackgroundDelivery` | `IHeartRateHandler` of `Kebechet.Watchious.Health`, with `WatchiousHealthInBackground` | `com.apple.developer.healthkit.background-delivery` |
 | `PushNotifications` | `Kebechet.Watchious.Push` | `aps-environment`, with the environment of the provisioning profile |
 | `TimeSensitiveNotifications`, `CriticalAlerts` | `NotificationInterruptionLevel` | `com.apple.developer.usernotifications.time-sensitive`, `….critical-alerts` |
 | any other entitlement by its key, with a `Value` unless it is `true` | your own Swift | that key |

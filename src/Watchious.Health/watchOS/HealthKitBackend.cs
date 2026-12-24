@@ -26,6 +26,7 @@ internal sealed partial class HealthKitBackend : IHealthBackend, IDisposable
         _activityTypes = activityTypes;
         _logger = logger;
         _current = this;
+        HeartRate = new HealthKitHeartRate(RunAsync, logger);
         SetCallbacks(&OnHeartRate, &OnMetrics, &OnLocations, &OnCompleted, &OnWorkoutState, &OnWorkoutEnded);
     }
 
@@ -38,6 +39,8 @@ internal sealed partial class HealthKitBackend : IHealthBackend, IDisposable
     public HealthDataSdk DataSdk => HealthDataSdk.AppleHealthKit;
 
     public string? DataOrigin { get; } = BundleIdentifier();
+
+    public IHeartRateBackend HeartRate { get; }
 
     public Action<double, DateTimeOffset>? HeartRateReceived { get; set; }
 
@@ -120,11 +123,13 @@ internal sealed partial class HealthKitBackend : IHealthBackend, IDisposable
                 ToPlace(type.Value, options),
                 options.Swim?.PoolLengthMeters ?? 0,
                 options.RecordRoute ? 1 : 0,
+                options.SaveInHealth ? 1 : 0,
                 token));
         }
         catch (HealthKitException exception)
         {
-            throw new WorkoutStartException(ToStartError(exception.Code), exception.Message, exception);
+            var error = exception.IsPermissionMissing ? WorkoutStartError.MissingPermission : ToStartError(exception.Code);
+            throw new WorkoutStartException(error, exception.Message, exception);
         }
     }
 
@@ -170,8 +175,6 @@ internal sealed partial class HealthKitBackend : IHealthBackend, IDisposable
     {
         return code switch
         {
-            // errorAuthorizationDenied, errorAuthorizationNotDetermined, errorRequiredAuthorizationDenied
-            4 or 5 or 10 => WorkoutStartError.MissingPermission,
             // errorAnotherWorkoutSessionStarted
             8 => WorkoutStartError.OtherAppsWorkoutRunning,
             _ => WorkoutStartError.Failed,
@@ -208,9 +211,9 @@ internal sealed partial class HealthKitBackend : IHealthBackend, IDisposable
         return RunAsync(EndWorkout);
     }
 
-    public async Task<bool> RecoverWorkoutAsync(bool isRouteRecorded)
+    public async Task<bool> RecoverWorkoutAsync(WorkoutOptions options)
     {
-        await RunAsync(token => RecoverWorkout(isRouteRecorded ? 1 : 0, token));
+        await RunAsync(token => RecoverWorkout(options.RecordRoute ? 1 : 0, options.SaveInHealth ? 1 : 0, token));
         return HasWorkout() != 0;
     }
 
@@ -354,12 +357,6 @@ internal sealed partial class HealthKitBackend : IHealthBackend, IDisposable
         Outdoor = 3,
     }
 
-    private sealed class HealthKitException(int code, string message) : InvalidOperationException(message)
-    {
-        // An HKError.Code, or -1 for an error that isn't HealthKit's.
-        public int Code { get; } = code;
-    }
-
     [LibraryImport("__Internal", EntryPoint = "watchious_health_set_callbacks")]
     private static unsafe partial void SetCallbacks(
         delegate* unmanaged<double, double, void> onHeartRate,
@@ -390,7 +387,8 @@ internal sealed partial class HealthKitBackend : IHealthBackend, IDisposable
 
     // poolLengthMeters is 0 for anything but a swim in a pool.
     [LibraryImport("__Internal", EntryPoint = "watchious_health_start_workout")]
-    private static partial void StartWorkout(int activityType, WorkoutPlaceType place, double poolLengthMeters, int isRouteRecorded, long token);
+    private static partial void StartWorkout(
+        int activityType, WorkoutPlaceType place, double poolLengthMeters, int isRouteRecorded, int isSaved, long token);
 
     [LibraryImport("__Internal", EntryPoint = "watchious_health_pause_workout")]
     private static partial void PauseWorkout();
@@ -399,11 +397,20 @@ internal sealed partial class HealthKitBackend : IHealthBackend, IDisposable
     private static partial void ResumeWorkout();
 
     [LibraryImport("__Internal", EntryPoint = "watchious_health_recover_workout")]
-    private static partial void RecoverWorkout(int isRouteRecorded, long token);
+    private static partial void RecoverWorkout(int isRouteRecorded, int isSaved, long token);
 
     [LibraryImport("__Internal", EntryPoint = "watchious_health_has_workout")]
     private static partial int HasWorkout();
 
     [LibraryImport("__Internal", EntryPoint = "watchious_health_end_workout")]
     private static partial void EndWorkout(long token);
+}
+
+internal sealed class HealthKitException(int code, string message) : InvalidOperationException(message)
+{
+    // An HKError.Code, or -1 for an error that isn't HealthKit's.
+    public int Code { get; } = code;
+
+    // errorAuthorizationDenied, errorAuthorizationNotDetermined, errorRequiredAuthorizationDenied
+    public bool IsPermissionMissing => Code is 4 or 5 or 10;
 }
