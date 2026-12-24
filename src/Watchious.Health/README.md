@@ -173,6 +173,21 @@ has it too.
 The GPS needs a while and an open sky for its first position, and it takes much of the battery. With the route on, a Wear OS
 watch takes the distance and the speed from the GPS too.
 
+## When the app dies during a workout
+
+A crash or a watch that needs the memory doesn't end the workout. The watch starts the app again by itself, without its screen, and
+`IHealthService` picks the workout up: `Activity.GetActive()` has it with its title and pauses, and the totals go on. Only the
+heart rate summary and the route can miss up to 30 seconds from before.
+
+- watchOS gives the running session back to the app.
+- On Wear OS the workout's foreground service has a process of its own (`:workout`, about 13 MB, only during a workout). It keeps the
+  permissions, without which Health Services ends a workout within a second, and has Android start the app again. Health Services
+  holds what it measures until then.
+- ⚠️ An app with an `Application` class of its own in C# (`[Application]`) has the service in the app's process, since Android
+  creates that class in each process and .NET runs only in the app's. There Health Services usually ends the workout with the app.
+- When the app keeps crashing, or the user stops it in the watch's settings, the workout ends, and comes as `AppStopped` at the
+  app's next start.
+
 ## When a workout ends
 
 ⚠️ Not only when the app calls `Activity.End()`. Another app may start a workout, and a watch runs one at a time; the user may
@@ -191,9 +206,10 @@ public sealed class WorkoutLog(IWorkoutStorage storage) : IWorkoutHandler
 }
 ```
 
-`Workout` has the times, pauses and heart rate that the app measured until then, and `Route` the route. `Reason` is `User` (through `End`), `OtherApp`,
-`PermissionLost`, `System`, `Failed`, or `AppStopped`: the app was killed and the workout didn't outlive it, so it comes at the
-app's next start, as it was at most 30 seconds before. When a handler throws, the same workout comes again at the next start.
+`Workout` has the times, pauses and heart rate that the app measured until then, and `Route` the route. `Reason` is `User`
+(through `End`), `OtherApp`, `PermissionLost`, `System`, `Failed`, or `AppStopped`: the workout ended while the app was gone, so it
+comes at the app's next start, as it was at most 30 seconds before the app stopped. When a handler throws, the same workout comes
+again at the next start.
 
 A page that shows the workout listens to `Activity.WorkoutEnded` and `Activity.StateChanged`, and unsubscribes in `Dispose`.
 `StateChanged` follows the watch, which can pause a workout too: on an Apple Watch the user pauses and resumes it by pressing
