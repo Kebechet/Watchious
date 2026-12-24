@@ -165,6 +165,7 @@ internal sealed record EndedWorkout(
             DataSdk,
             EndTime,
             Workout.EnergyBurned,
+            Workout.Distance,
             averageHeartRate: Workout.HeartRateCount == 0 ? null : Workout.HeartRateSum / Workout.HeartRateCount,
             maxHeartRate: Workout.MaxHeartRate,
             minHeartRate: Workout.MinHeartRate);

@@ -24,7 +24,10 @@ public sealed class WorkoutLog(IPreferences preferences) : IWorkoutHandler
         var energy = workout.EnergyBurned is null
             ? ""
             : string.Create(CultureInfo.InvariantCulture, $", {workout.EnergyBurned.Value:F1} kcal");
-        preferences.Set(Key, $"{workout.ActivityType}, {duration:mm\\:ss}{heartRate}{energy}, {ended.Reason}");
+        var distance = workout.Distance is null
+            ? ""
+            : string.Create(CultureInfo.InvariantCulture, $", {workout.Distance.Value:F0} m");
+        preferences.Set(Key, $"{workout.ActivityType}, {duration:mm\\:ss}{heartRate}{energy}{distance}, {ended.Reason}");
         return Task.CompletedTask;
     }
 }

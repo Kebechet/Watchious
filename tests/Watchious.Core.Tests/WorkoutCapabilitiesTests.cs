@@ -95,8 +95,33 @@ public class WorkoutCapabilitiesTests
         var stationary = HealthKitActivityTypes.Find(ActivityType.CyclingStationary);
 
         // Assert
-        outdoors.ShouldBe(new HealthKitActivityType(13));
-        stationary.ShouldBe(new HealthKitActivityType(13, IsIndoor: true));
+        outdoors.ShouldBe(new HealthKitActivityType(13, HealthKitTypes.DistanceCycling));
+        stationary.ShouldBe(new HealthKitActivityType(13, HealthKitTypes.DistanceCycling, IsIndoor: true));
+    }
+
+    [Fact]
+    public void HealthKit_MeasuresTheDistanceOnlyWhereThereIsOne()
+    {
+        // Act
+        var running = HealthKitActivityTypes.Capabilities.GetMetrics(ActivityType.Running);
+        var yoga = HealthKitActivityTypes.Capabilities.GetMetrics(ActivityType.Yoga);
+
+        // Assert
+        running.ShouldBe([WorkoutMetric.HeartRate, WorkoutMetric.EnergyBurned, WorkoutMetric.Distance, WorkoutMetric.Speed]);
+        yoga.ShouldBe([WorkoutMetric.HeartRate, WorkoutMetric.EnergyBurned]);
+    }
+
+    [Fact]
+    public void HealthKit_AsksOnlyForWhatTheAppsWorkoutsMeasure()
+    {
+        // Act
+        var cyclingApp = HealthKitActivityTypes.GetMeasured([ActivityType.Cycling, ActivityType.Yoga]);
+        var anyApp = HealthKitActivityTypes.GetMeasured(null);
+
+        // Assert
+        cyclingApp.ShouldBe(HealthKitTypes.HeartRate | HealthKitTypes.ActiveEnergy | HealthKitTypes.DistanceCycling);
+        anyApp.HasFlag(HealthKitTypes.DistanceWalkingRunning | HealthKitTypes.DistanceRowing | HealthKitTypes.DistanceSwimming).ShouldBeTrue();
+        anyApp.HasFlag(HealthKitTypes.Steps).ShouldBeFalse();
     }
 
     [Fact]

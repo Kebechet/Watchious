@@ -28,7 +28,8 @@ internal sealed record SavedWorkout(
     double? MinHeartRate,
     // When it was last saved, which is the end of a workout that ended while the app was gone.
     DateTimeOffset SavedAt = default,
-    double? EnergyBurned = null);
+    double? EnergyBurned = null,
+    double? Distance = null);
 
 internal sealed record SavedPause(DateTimeOffset Start, DateTimeOffset? End);
 

@@ -98,6 +98,9 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
     private WorkoutEnd? _platformEnd;
     private bool _isDisposed;
     private WorkoutMetrics _metrics = new();
+    private readonly SpeedMeter _speedMeter;
+    // Then _speedMeter isn't needed.
+    private bool _isSpeedMeasured;
     private int _heartRateCount;
     private double _heartRateSum;
     private double? _maxHeartRate;
@@ -118,6 +121,7 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
         _endedWorkouts = endedWorkouts;
         _store = store;
         _timeProvider = timeProvider ?? TimeProvider.System;
+        _speedMeter = new SpeedMeter(_timeProvider);
         _recovery = store is null ? Task.CompletedTask : RecoverAsync(store);
         _ = _endedWorkouts.DeliverAsync();
     }
@@ -235,6 +239,8 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
             _isStarting = true;
             _platformEnd = null;
             _metrics = new WorkoutMetrics();
+            _speedMeter.Reset();
+            _isSpeedMeasured = false;
             _heartRateCount = 0;
             _heartRateSum = 0;
             _maxHeartRate = null;
@@ -389,7 +395,7 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
         {
             List<DateRange> pauses = [.. saved.Pauses.Select(pause => new DateRange(pause.Start, pause.End))];
             _session = new WorkoutSession(saved.Id, saved.ActivityType, saved.Title, _backend.DataOrigin, saved.StartTime, saved.State, pauses);
-            _metrics = new WorkoutMetrics { EnergyBurned = saved.EnergyBurned };
+            _metrics = new WorkoutMetrics { EnergyBurned = saved.EnergyBurned, Distance = saved.Distance };
             _heartRateCount = saved.HeartRateCount;
             _heartRateSum = saved.HeartRateSum;
             _maxHeartRate = saved.MaxHeartRate;
@@ -532,7 +538,8 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
             _maxHeartRate,
             _minHeartRate,
             _timeProvider.GetUtcNow(),
-            _metrics.EnergyBurned);
+            _metrics.EnergyBurned,
+            _metrics.Distance);
     }
 
     private void AttachBackend()
@@ -622,6 +629,8 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
                 session.PauseIntervals[^1].Close(time);
             }
 
+            _speedMeter.Reset();
+            _metrics = _metrics with { Speed = null };
             stateChange = _stateChange;
             _stateChange = NewStateChange();
         }
@@ -668,15 +677,27 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
                 return;
             }
 
-            if (values.TryGetValue(WorkoutMetric.EnergyBurned, out var energyBurned))
+            _isSpeedMeasured |= values.ContainsKey(WorkoutMetric.Speed);
+            _metrics = _metrics with
             {
-                _metrics = _metrics with { EnergyBurned = energyBurned };
+                EnergyBurned = Find(values, WorkoutMetric.EnergyBurned) ?? _metrics.EnergyBurned,
+                Distance = Find(values, WorkoutMetric.Distance) ?? _metrics.Distance,
+                Speed = Find(values, WorkoutMetric.Speed) ?? _metrics.Speed,
+            };
+            if (!_isSpeedMeasured && _metrics.Distance is not null && _session.State == WorkoutSessionState.Running)
+            {
+                _metrics = _metrics with { Speed = _speedMeter.Add(_metrics.Distance.Value) };
             }
 
             metrics = _metrics;
         }
 
         _events.Raise(MetricsReceived, this, metrics);
+    }
+
+    private static double? Find(IReadOnlyDictionary<WorkoutMetric, double> values, WorkoutMetric metric)
+    {
+        return values.TryGetValue(metric, out var value) ? value : null;
     }
 
     private WorkoutSession RequireSession(WorkoutSessionState state)

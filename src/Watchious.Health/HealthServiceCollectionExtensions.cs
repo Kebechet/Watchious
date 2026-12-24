@@ -13,6 +13,10 @@ public sealed class WatchiousHealthOptions
     // The page that a tap on a running workout's icon on the Wear OS watch face opens, such as Routes.Workout(). Without
     // one it opens the app as the user left it, as watchOS always does.
     public string? WorkoutRoute { get; set; }
+
+    // The workouts that the app offers. RequestPermissions for HealthDataType.ExerciseSession asks an Apple Watch's user for what
+    // those measure; without it for what any workout does, which is nine kinds of distance on top.
+    public IReadOnlyCollection<ActivityType>? ActivityTypes { get; set; }
 }
 
 public static class HealthServiceCollectionExtensions
@@ -52,7 +56,7 @@ public static class HealthServiceCollectionExtensions
 #else
         // The watchOS build runs .NET for iOS's runtime, which reports iOS; the preview and tests run on a desktop.
         return OperatingSystem.IsIOS()
-            ? new HealthKitBackend(services.GetRequiredService<ILogger<HealthKitBackend>>())
+            ? new HealthKitBackend(options.ActivityTypes, services.GetRequiredService<ILogger<HealthKitBackend>>())
             : new UnavailableHealthBackend();
 #endif
     }

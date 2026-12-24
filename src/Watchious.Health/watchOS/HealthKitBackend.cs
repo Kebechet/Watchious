@@ -8,7 +8,7 @@ using Microsoft.Extensions.Logging;
 namespace Watchious.Health;
 
 // HealthKit workouts through the SwiftUI host (watchOS/HealthKitWorkout.swift, which Watchious.Sdk compiles into the
-// host): HKWorkoutSession with an HKLiveWorkoutBuilder, whose heart rate statistics come back through a callback.
+// host): HKWorkoutSession with an HKLiveWorkoutBuilder, whose statistics come back through callbacks.
 // Asynchronous HealthKit calls complete through another callback, matched by a token.
 internal sealed partial class HealthKitBackend : IHealthBackend, IDisposable
 {
@@ -16,11 +16,13 @@ internal sealed partial class HealthKitBackend : IHealthBackend, IDisposable
     private static HealthKitBackend? _current;
 
     private readonly ConcurrentDictionary<long, TaskCompletionSource<int>> _pending = new();
+    private readonly IReadOnlyCollection<ActivityType>? _activityTypes;
     private readonly ILogger _logger;
     private long _lastToken;
 
-    public unsafe HealthKitBackend(ILogger<HealthKitBackend> logger)
+    public unsafe HealthKitBackend(IReadOnlyCollection<ActivityType>? activityTypes, ILogger<HealthKitBackend> logger)
     {
+        _activityTypes = activityTypes;
         _logger = logger;
         _current = this;
         SetCallbacks(&OnHeartRate, &OnMetrics, &OnCompleted, &OnWorkoutState, &OnWorkoutEnded);
@@ -121,11 +123,11 @@ internal sealed partial class HealthKitBackend : IHealthBackend, IDisposable
     }
 
     // A workout shows what it measures, so asking for workouts asks for that too.
-    private static HealthKitTypes ToReadTypes(HealthDataType dataType)
+    private HealthKitTypes ToReadTypes(HealthDataType dataType)
     {
         return dataType switch
         {
-            HealthDataType.ExerciseSession => HealthKitTypes.Workouts | HealthKitTypes.HeartRate | HealthKitTypes.ActiveEnergy,
+            HealthDataType.ExerciseSession => HealthKitTypes.Workouts | HealthKitActivityTypes.GetMeasured(_activityTypes),
             HealthDataType.HeartRate => HealthKitTypes.HeartRate,
             HealthDataType.ActiveCaloriesBurned => HealthKitTypes.ActiveEnergy,
             HealthDataType.Steps => HealthKitTypes.Steps,
@@ -264,17 +266,6 @@ internal sealed partial class HealthKitBackend : IHealthBackend, IDisposable
     private static DateTimeOffset ToTime(double unixSeconds)
     {
         return DateTimeOffset.FromUnixTimeMilliseconds((long)(unixSeconds * 1000));
-    }
-
-    // The bits that watchious_health_request_authorization takes.
-    [Flags]
-    private enum HealthKitTypes
-    {
-        None = 0,
-        HeartRate = 1,
-        ActiveEnergy = 2,
-        Steps = 4,
-        Workouts = 8,
     }
 
     private sealed class HealthKitException(int code, string message) : InvalidOperationException(message)
