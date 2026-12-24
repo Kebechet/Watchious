@@ -21,7 +21,33 @@ private let provisionalRequests: Void = {
 extension UNUserNotificationCenter {
     // Once they are exchanged, its own name calls the original.
     @objc fileprivate func requestProvisionalAuthorization(options: UNAuthorizationOptions, completionHandler: @escaping @Sendable (Bool, Error?) -> Void) {
-        requestProvisionalAuthorization(options: options.union(.provisional), completionHandler: completionHandler)
+        requestProvisionalAuthorization(options: options.union(.provisional)) { isGranted, error in
+            guard isGranted else {
+                completionHandler(false, error)
+                return
+            }
+            UNUserNotificationCenter.current().waitUntilItTakesNotifications(attempts: 100) {
+                completionHandler(true, error)
+            }
+        }
+    }
+
+    // On a slow simulator the notification service still refuses notifications for a moment after it has allowed them
+    // (https://github.com/Kebechet/Watchious/issues/247).
+    private func waitUntilItTakesNotifications(attempts: Int, then complete: @escaping @Sendable () -> Void) {
+        let identifier = "watchious-tests-is-allowed"
+        let tomorrow = UNTimeIntervalNotificationTrigger(timeInterval: 24 * 60 * 60, repeats: false)
+        add(UNNotificationRequest(identifier: identifier, content: UNNotificationContent(), trigger: tomorrow)) { error in
+            let center = UNUserNotificationCenter.current()
+            if error != nil && attempts > 1 {
+                DispatchQueue.global().asyncAfter(deadline: .now() + 0.1) {
+                    center.waitUntilItTakesNotifications(attempts: attempts - 1, then: complete)
+                }
+                return
+            }
+            center.removePendingNotificationRequests(withIdentifiers: [identifier])
+            complete()
+        }
     }
 }
 
