@@ -1072,7 +1072,11 @@ later stand in for the published one on that machine, and the test refuses a ver
   Android app, except that a Debug build carries the whole app in its APK too (`EmbedAssembliesIntoApk`): .NET for
   Android's Fast Deployment fails on the Wear OS emulator (XA0126) and over wireless adb (XAFD7000). Each run
   installs the whole APK; an app that sets `EmbedAssembliesIntoApk` to `false` gets Fast Deployment back on a device
-  where it works. These commands use the template's `net10.0-*` frameworks; an app on .NET 11 says `net11.0-*`.
+  where it works. To keep that APK small, a Debug run (`-t:Run`, `-t:Install` or `dotnet run`) asks the watch for its
+  processor type and builds only that one: 54 MB instead of 124 MB for the Counter sample. Every other build, `dotnet publish`
+  included, has all three (`android-arm`, `android-arm64` and `android-x64`), and so does a run of an app that sets
+  `RuntimeIdentifiers` itself. With several devices and none picked, a run doesn't know the watch, builds all three and says
+  so. These commands use the template's `net10.0-*` frameworks; an app on .NET 11 says `net11.0-*`.
   - An Apple Watch is reached over a Wi-Fi tunnel that drops while the watch sleeps. Run waits for the watch,
     keeps the tunnel up during the install, and tries install and launch again while the watch can't be reached
     (up to 5 times, 10 s apart), so a dozing watch only needs a wake-up. Signing and provisioning errors fail at

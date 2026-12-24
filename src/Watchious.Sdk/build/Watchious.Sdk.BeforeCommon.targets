@@ -51,7 +51,8 @@
   <PropertyGroup Condition="'$(WatchiousTargetPlatform)' == 'android'">
     <SupportedOSPlatformVersion Condition="'$(SupportedOSPlatformVersion)' == ''">30</SupportedOSPlatformVersion>
     <!-- Samsung's Galaxy Watches run 32-bit Android even on 64-bit chips, and .NET builds 64-bit only by default. -->
-    <RuntimeIdentifiers Condition="'$(RuntimeIdentifiers)' == '' And '$(RuntimeIdentifier)' == ''">android-arm;android-arm64;android-x64</RuntimeIdentifiers>
+    <_WatchiousAllWatchAbis Condition="'$(RuntimeIdentifiers)' == '' And '$(RuntimeIdentifier)' == ''">true</_WatchiousAllWatchAbis>
+    <RuntimeIdentifiers Condition="'$(_WatchiousAllWatchAbis)' == 'true'">android-arm;android-arm64;android-x64</RuntimeIdentifiers>
     <AndroidManifest Condition="'$(AndroidManifest)' == '' And Exists('$(MSBuildProjectDirectory)/Platforms/WearOS/AndroidManifest.xml')">Platforms/WearOS/AndroidManifest.xml</AndroidManifest>
   </PropertyGroup>
 

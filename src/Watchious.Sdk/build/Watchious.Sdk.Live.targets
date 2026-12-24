@@ -67,15 +67,10 @@
   </Target>
 
   <!-- Wear OS: the live host is an app of its own (com.kebechet.watchious.live), which the SDK ships built. adb is the
-       one .NET for Android uses, and -p:Device=<serial> picks the device, as for -t:Run. -->
-  <Target Name="_WatchiousLiveWearOS" DependsOnTargets="_ResolveMonoAndroidSdks;_WatchiousReadLiveToken">
+       one .NET for Android uses, and -p:Device=<serial> picks the device, as for -t:Run (Watchious.Sdk.WearOS.targets). -->
+  <Target Name="_WatchiousLiveWearOS" DependsOnTargets="_WatchiousFindAdb;_WatchiousReadLiveToken">
     <PropertyGroup>
       <_WatchiousLivePackage>com.kebechet.watchious.live</_WatchiousLivePackage>
-      <_WatchiousAdbExe>$(AdbToolExe)</_WatchiousAdbExe>
-      <_WatchiousAdbExe Condition="'$(_WatchiousAdbExe)' == '' And $([MSBuild]::IsOSPlatform('Windows'))">adb.exe</_WatchiousAdbExe>
-      <_WatchiousAdbExe Condition="'$(_WatchiousAdbExe)' == ''">adb</_WatchiousAdbExe>
-      <_WatchiousAdbPath>$([System.IO.Path]::Combine('$(AdbToolPath)', '$(_WatchiousAdbExe)'))</_WatchiousAdbPath>
-      <_WatchiousAdb>&quot;$(_WatchiousAdbPath)&quot; $(AdbTarget)</_WatchiousAdb>
       <_WatchiousLiveDevice Condition="'$(Device)' != ''">$(Device)</_WatchiousLiveDevice>
       <_WatchiousLiveDevice Condition="'$(Device)' == ''">the device</_WatchiousLiveDevice>
     </PropertyGroup>
