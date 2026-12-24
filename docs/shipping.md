@@ -1,0 +1,197 @@
+# Shipping to the stores
+
+From a finished app to Google Play and the App Store: what to build, what each store asks for, which of its questions
+Watchious's packages bring with them, and how to read a crash report afterwards. The stores change their rules; each one here
+links to its page, and was read in December 2026.
+
+- [Google Play](#google-play)
+- [App Store](#app-store)
+- [Reading a crash report](#reading-a-crash-report)
+
+Before that: try the app on a real watch ([signing for an Apple Watch](../README.md#signing-for-an-apple-watch)), and go through
+the [Wear OS quality checklist](wear-os-quality.md), which Google's reviewers use.
+
+## Google Play
+
+### The bundle
+
+```bash
+dotnet publish -f net10.0-android -c Release \
+  -p:AndroidKeyStore=true -p:AndroidSigningKeyStore=upload.keystore -p:AndroidSigningKeyAlias=upload \
+  -p:AndroidSigningKeyPass=env:UPLOAD_KEY_PASSWORD -p:AndroidSigningStorePass=env:UPLOAD_KEY_PASSWORD
+```
+
+`bin/Release/net10.0-android/publish/<ApplicationId>-Signed.aab` is what you upload. `env:` reads the password from an
+environment variable, so that it isn't in the command or its log. A keystore comes from the JDK, once:
+`keytool -genkeypair -keystore upload.keystore -alias upload -keyalg RSA -keysize 4096 -validity 10000`.
+
+⚠️ Without these properties the build signs with a debug key, and Play refuses the bundle.
+
+⚠️ Keep the keystore. With Play App Signing, Google holds the key that signs the app for the watches and yours only signs the
+upload, so [a lost one can be replaced](https://support.google.com/googleplay/android-developer/answer/9842756).
+
+### Version numbers
+
+`ApplicationDisplayVersion` is what people see, and `ApplicationVersion` is Android's `versionCode`, a whole number that every
+upload has to raise.
+
+**With a phone app:** Google asks for
+[the same package name and signing key](https://developer.android.com/docs/quality-guidelines/wear-app-quality) for the phone and
+the watch app (WO-G7), and the phone messages need the same. One Play listing then holds both, and
+[no two of its uploads can have the same `versionCode`](https://developer.android.com/training/wearables/packaging). Give the watch
+app a range of its own. Google's example puts the target API level first, then the version, then a number for the watch build:
+
+```xml
+<ApplicationVersion>12</ApplicationVersion>
+<!-- 36 (API level), 012 (version 1.2), 00 (release), 01 (watch build) -->
+<ApplicationVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">360120001</ApplicationVersion>
+```
+
+### In the Play Console
+
+1. **Add the form factor:** Test and release > Advanced settings > Form factors > Add form factor > Wear OS. Releases for watches
+   go to [tracks of their own](https://support.google.com/googleplay/android-developer/answer/13295490).
+2. **Closed testing first.** An app for watches has to go through
+   [a closed test](https://developer.android.com/training/wearables/packaging#test-track). ⚠️ A personal developer account made after
+   13 November 2023 needs [at least 12 testers for 14 days in a row](https://support.google.com/googleplay/android-developer/answer/14151465)
+   before Play lets it publish.
+3. **Opt in to Wear OS** and its review policy, in the same Advanced settings.
+4. **The listing** has to say "Wear OS", and needs
+   [at least one square screenshot from the watch](https://support.google.com/googleplay/android-developer/answer/9866151), 384x384
+   pixels or more, with nothing around the app: no frame, no added text, no transparency.
+   `adb exec-out screencap -p > screenshot.png` on an emulator or a watch makes one.
+
+The template's manifest already says what Play looks for: the feature `android.hardware.type.watch`, and
+`com.google.android.wearable.standalone`, which is `true` for an app that works without a phone.
+
+### What the packages declare, and what Play asks about it
+
+Play reads the permissions of the uploaded bundle and asks about some of them under **App content**. These come from Watchious, so
+you may not know that your app has them:
+
+| Comes from | Permissions | What to fill in |
+| --- | --- | --- |
+| Every Wear OS app | `INTERNET`, `ACCESS_NETWORK_STATE`, `CHANGE_NETWORK_STATE`, `VIBRATE`, `POST_NOTIFICATIONS`, `RECEIVE_BOOT_COMPLETED` | nothing |
+| Kebechet.Watchious.Health | `BODY_SENSORS` (up to Android 15), `health.READ_HEART_RATE`, `ACTIVITY_RECOGNITION` | the [health permissions declaration](https://support.google.com/googleplay/android-developer/answer/12991134): one reason per permission. It asks for a privacy policy too |
+| Kebechet.Watchious.Health | `FOREGROUND_SERVICE_HEALTH`, for the running workout | the [foreground service declaration](https://support.google.com/googleplay/android-developer/answer/13392821) for the type `health`, with a video of a user who starts a workout |
+| `WatchiousHealthInBackground` | `BODY_SENSORS_BACKGROUND`, `health.READ_HEALTH_DATA_IN_BACKGROUND` | the health declaration, with the reason why the app needs the data while it is closed |
+| Workout routes (`WatchiousWorkoutRoutes`) | `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION`, `FOREGROUND_SERVICE_LOCATION` | the foreground service declaration for the type `location` |
+| `WatchiousRuntimeSession` | `FOREGROUND_SERVICE_*` of the session's type, `WAKE_LOCK` | the foreground service declaration for that type |
+| `WatchiousExactAlarms` = `Use`, and a `SmartAlarm` session | `USE_EXACT_ALARM` | only [alarm clock and calendar apps](https://developer.android.com/about/versions/14/changes/schedule-exact-alarms) should have it. `Schedule` needs no form, but the user has to allow it |
+| Your `WatchiousUsageDescription Location` | `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION` | nothing, while the app uses the location only when it is open |
+
+Every app fills in these two as well, whatever its packages:
+
+- **[Health apps](https://support.google.com/googleplay/android-developer/answer/14738291).** An app without health features says so
+  there.
+- **[Data safety](https://support.google.com/googleplay/android-developer/answer/10787469).** It asks what leaves the watch. Watchious
+  itself sends nothing to anyone: the health data, the location and the settings stay on the watch until your code sends them.
+  Kebechet.Watchious.Push brings Firebase Cloud Messaging, and
+  [Firebase lists what that collects](https://firebase.google.com/docs/android/play-data-disclosure).
+
+`aapt2 dump permissions <the .apk next to the bundle>` lists what your app ended up with (`aapt2` is in the Android SDK's
+`build-tools`).
+
+### Target API level
+
+Play accepts an update only when it [targets a recent Android version](https://support.google.com/googleplay/android-developer/answer/11926878):
+since 31 August 2026 API level 35 or higher for Wear OS. `net10.0-android` targets 36 and `net11.0-android` 37, so an update of the
+.NET SDK takes care of it. The bundle has 64-bit code, which
+[Wear OS apps need since 15 September 2026](https://developer.android.com/docs/quality-guidelines/wear-app-quality), next to the 32-bit
+code that watches like the Galaxy Watch run.
+
+## App Store
+
+### What to set up once
+
+1. **Two App IDs** on [developer.apple.com](https://developer.apple.com/account/resources/identifiers/list): the app's `ApplicationId`, and the
+   same with `.watchkitapp`, which is the watch app. Apple delivers a watch app inside an iPhone app, and the build makes an empty one
+   for it, which no user ever sees. The capabilities (HealthKit, Push Notifications) belong to the `.watchkitapp` one, and are those
+   of your project's `WatchiousEntitlement` items.
+2. **Two App Store profiles**, one for each App ID, and an Apple Distribution certificate. The build finds them on the Mac, or takes the
+   ones you name with `CodesignProvision` (the watch app) and `WatchiousContainerProvision` (the empty iPhone app).
+3. **The app's record** in App Store Connect: a new app for the platform **iOS**, because
+   [a watch-only app counts as iOS there](https://developer.apple.com/help/app-store-connect/create-an-app-record/add-a-new-app/), with the
+   `ApplicationId` as its bundle ID.
+
+A watch app that ships inside your own iPhone app needs none of the empty app's parts: it goes to the App Store with the iPhone app
+("Companion apps" in the [README](../README.md#project-and-packaging)).
+
+### The package
+
+```bash
+dotnet build -f net10.0-watchos -c Release -r ios-arm64 -p:BuildIpa=true
+```
+
+`bin/Release/net10.0-watchos/ios-arm64/<project>.ipa` is what you upload, with Apple's
+[Transporter app or `altool`](https://developer.apple.com/help/app-store-connect/manage-builds/upload-builds/). Raise `ApplicationVersion` for each
+upload. The build then appears under TestFlight, where [100 people of your team](https://developer.apple.com/help/app-store-connect/test-a-beta-version/testflight-overview/)
+can install it at once, and up to 10,000 others after a review of the first build.
+
+⚠️ A build made in Windows needs the Mac's keychain unlocked, see
+[signing](../README.md#signing-for-an-apple-watch).
+
+### What App Store Connect and the reviewers ask
+
+| Question | Where the answer comes from |
+| --- | --- |
+| Purpose strings: why does the app want the location, the motion data, the health data? (`ITMS-90683` when one is missing) | your `WatchiousUsageDescription` items. The reviewer reads them, and [wants to know what the data is for](https://developer.apple.com/app-store/review/guidelines/#data-collection-and-storage) |
+| The privacy manifest: which of Apple's APIs that need a reason does the app use? (`ITMS-91053`) | the build writes it for .NET and for Watchious, and adds your own `Platforms/watchOS/PrivacyInfo.xcprivacy` to it |
+| Encryption | the build answers "only what is exempt" (`ITSAppUsesNonExemptEncryption`), which is right for HTTPS. Set the key in your `Info.plist` when the app has encryption of its own |
+| App Privacy: what does the app collect? | you, in App Store Connect. Watchious itself collects nothing |
+| Background modes | a workout (`workout-processing`) and the [runtime session](../README.md#watch-apis) you chose. ⚠️ Apple accepts a mode [only for what it is meant for](https://developer.apple.com/app-store/review/guidelines/#software-requirements). Say in the review notes where the reviewer finds the feature |
+| HealthKit | the data [must not be used for advertising](https://developer.apple.com/app-store/review/guidelines/#health-and-health-research), and nothing made up may be written to it. The app's description should mention the Health app |
+| A login | a demo account in the review notes |
+| Screenshots | one size for the whole listing, [any of Apple's](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/): 422x514 (Ultra 3 and 4), 416x496 (Series 10 to 12), 368x448 (SE), for example. `xcrun simctl io booted screenshot screenshot.png` makes one in the simulator |
+
+## Reading a crash report
+
+An exception in a page or an event handler doesn't end the app: the watch shows [an error page](../README.md#errors), and
+`IWatchiousErrorHandler` gives it to your crash reporting service. What is left for the stores' own reports is a crash of the app's
+process.
+
+### Apple Watch
+
+A crash report from an Apple Watch has addresses instead of names. The symbols that turn them into names are of one exact build:
+
+- **In the `.ipa`.** App Store Connect uses them for the crashes of TestFlight and App Store users, and Xcode shows those with names
+  (Window > Organizer > Crashes). `IpaIncludeSymbols=false` leaves them out.
+- **In `<app>.app.dSYM`**, next to the app in `bin/Release/net10.0-watchos/ios-arm64`, for a report that you have as a file. ⚠️ The next
+  build overwrites it: keep it with each version you ship. A `BuildIpa` build from Windows brings it back from the Mac.
+
+To name the addresses of a report (`.ips`) on a Mac, with
+[the script that comes with Xcode](https://developer.apple.com/documentation/xcode/adding-identifiable-symbol-names-to-a-crash-report):
+
+```bash
+cd /Applications/Xcode.app/Contents/SharedFrameworks/CoreSymbolicationDT.framework/Resources
+python3 CrashSymbolicator.py ~/crash/MyWatch.ips -d ~/crash/MyWatch.app.dSYM -o ~/crash/MyWatch-named.ips
+```
+
+Methods of C# have their namespace, class and name joined with `_`, and Swift's have their usual names. This is a click on a button
+that ended the app, from the top:
+
+```text
+S_P_CoreLib_System_RuntimeExceptionHelpers__FailFast                      RuntimeExceptionHelpers.cs:338
+Microsoft_AspNetCore_Components_..._EventCallbackWorkItem__InvokeAsync_0
+Watchious_Hosts_watchOS_Watchious_Hosts_watchOS_WatchOSBridge__Dispatch   WatchOSBridge.cs:87
+WatchiousStore.dispatch(_:_:value:)                                       WatchiousStore.swift:66
+NodeView.dispatch(_:value:)                                               NodeView.swift:105
+```
+
+⚠️ A method you expect can be missing, as the button's own handler is here: the compiler merges short methods into their callers, and
+a method whose last step is a call is gone from the list by then.
+
+The `UUID` of the report's app has to be the one that `xcrun dwarfdump --uuid <app>.app.dSYM` prints. Another one means that the
+`.dSYM` is of another build.
+
+### Wear OS
+
+- **C#:** the names are in the app itself, so the watch's log has them (without line numbers) and needs no file:
+  `adb logcat -s mono-rt DOTNET AndroidRuntime`.
+  ⚠️ An exception on another thread ends the app in a way that Android doesn't count as a crash, so Play Console may not show it
+  (https://github.com/Kebechet/Watchious/issues/221). Use a crash reporting service for those.
+- **Java and Kotlin:** a Release build runs R8, which removes unused code and merges methods. It writes how to undo that to `mapping.txt`, in
+  `bin/Release/net10.0-android` and next to the bundle in `publish`. The `.aab` has a copy that Play uses
+  [without another upload](https://support.google.com/googleplay/android-developer/answer/9848633). Only an `.apk` needs the file uploaded by hand.
+- **Native code:** .NET for Android puts no debug symbols of its runtime libraries into the bundle, so a crash inside .NET itself has
+  few names.

@@ -157,9 +157,11 @@
   <Target Name="CreateIpa" Condition="'$(BuildIpa)' == 'true'" DependsOnTargets="_WatchiousCompleteWatchApp">
     <PropertyGroup>
       <WatchiousIpaPath Condition="'$(WatchiousIpaPath)' == ''">$(MSBuildProjectDirectory)/$(OutputPath)$(AssemblyName).ipa</WatchiousIpaPath>
+      <!-- .NET for iOS makes the .dSYM next to the app, and its IpaIncludeSymbols is on by default. -->
+      <_WatchiousIpaSymbols Condition="'$(IpaIncludeSymbols)' != 'false'">$(MSBuildProjectDirectory)/$(_AppBundlePath.TrimEnd('/')).dSYM</_WatchiousIpaSymbols>
     </PropertyGroup>
     <Exec Command="bash &quot;$(WatchiousToolsDirectory)create-watch-ipa.sh&quot;"
-          EnvironmentVariables="WATCHIOUS_APP=$(MSBuildProjectDirectory)/$(_AppBundlePath);WATCHIOUS_CONTAINER_ID=$(ApplicationId);WATCHIOUS_DISPLAY_NAME=$(ApplicationTitle);WATCHIOUS_SIGN_IDENTITY=$(_WatchiousSigningIdentity);WATCHIOUS_PROFILE=$(_WatchiousContainerProfile);WATCHIOUS_WORK_DIR=$(_WatchiousWorkDirectory);WATCHIOUS_IPA=$(WatchiousIpaPath)" />
+          EnvironmentVariables="WATCHIOUS_APP=$(MSBuildProjectDirectory)/$(_AppBundlePath);WATCHIOUS_CONTAINER_ID=$(ApplicationId);WATCHIOUS_DISPLAY_NAME=$(ApplicationTitle);WATCHIOUS_SIGN_IDENTITY=$(_WatchiousSigningIdentity);WATCHIOUS_PROFILE=$(_WatchiousContainerProfile);WATCHIOUS_SYMBOLS=$(_WatchiousIpaSymbols);WATCHIOUS_WORK_DIR=$(_WatchiousWorkDirectory);WATCHIOUS_IPA=$(WatchiousIpaPath)" />
   </Target>
 
   <!-- dotnet build -t:Run -f net*-watchos starts the app and returns: the simulator by default; a real watch with -r ios-arm64 and

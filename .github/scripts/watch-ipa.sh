@@ -84,7 +84,7 @@ echo "== dotnet build $PROJECT -f $FRAMEWORK-watchos -c Release -r ios-arm64 -p:
 unpacked="$(mktemp -d "$WORK/unpacked.XXXXXX")"
 ditto -x -k "$IPA" "$unpacked"
 container="$(find "$unpacked/Payload" -maxdepth 1 -name '*.app')"
-[ "$(ls "$unpacked")" = Payload ] && [ -d "$container" ] || fail "the package isn't one app in Payload ($container)."
+[ "$(ls "$unpacked" | tr '\n' ' ')" = "Payload Symbols " ] && [ -d "$container" ] || fail "the package isn't one app in Payload and its symbols in Symbols: $(ls "$unpacked")"
 watch="$(find "$container/Watch" -maxdepth 1 -name '*.app')"
 [ -d "$watch" ] || fail "the iPhone app in the package has no watch app in Watch."
 
@@ -108,6 +108,10 @@ platforms="$(otool -l "$executable" | awk '/LC_BUILD_VERSION/ { build = 1 } buil
 for file in Assets.car PrivacyInfo.xcprivacy embedded.mobileprovision; do
     [ -f "$watch/$file" ] || fail "the watch app has no $file."
 done
+
+# What turns the addresses in a crash report into method names: it has to be of this very executable.
+uuid="$(xcrun dwarfdump --uuid "$executable" | awk '{ print $2 }')"
+[ -s "$unpacked/Symbols/$uuid.symbols" ] || fail "the package has no symbols of the watch app's executable ($uuid): $(ls "$unpacked/Symbols")"
 
 for app in "$container" "$watch"; do
     id="$(value "$app/Info.plist" CFBundleIdentifier)"
