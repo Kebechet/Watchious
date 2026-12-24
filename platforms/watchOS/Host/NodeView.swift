@@ -40,8 +40,7 @@ struct NodeView: View {
             .containerPadding(node)
             .environment(\.watchiousLayoutParent, .row)
         case "Label":
-            Text(node.joinedText)
-                .font(font(for: node.attribute("Style")))
+            LabelNode(node: node)
         case "Button":
             ButtonNode(node: node) {
                 dispatch("click")
@@ -99,22 +98,6 @@ struct NodeView: View {
             return
         }
         store.dispatch(eventHandlerId, eventName, value: value)
-    }
-
-    private func font(for style: String?) -> Font {
-        switch style {
-        case "Title":
-            return .title3
-        case "Headline":
-            return .headline
-        case "Caption":
-            return .caption
-        case "Body", nil:
-            return .body
-        case let style?:
-            reportUnknownValue(style, of: "Style", on: node.type)
-            return .body
-        }
     }
 }
 

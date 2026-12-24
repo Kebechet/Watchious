@@ -269,7 +269,8 @@ main {
 .progress-view,
 .picker,
 .text-field,
-.gauge.bar {
+.gauge.bar,
+.label.spanning {
     width: calc(100% - var(--margin-width));
 }
 
@@ -311,21 +312,81 @@ main {
     line-height: 1.25;
 }
 
-.watchos .label {
+.watchos .list > .row > .label {
     text-align: start;
 }
 
-.label.title {
-    font-size: 19px;
-    font-weight: 600;
+.text {
+    display: block;
 }
 
-.label.headline {
-    font-size: 16px;
-    font-weight: 600;
+/* The "…" of the last line hangs over the end of a line that isn't aligned to the start, so there is room for it in the padding. */
+.text.some-lines {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    margin-inline: -1em;
+    padding-inline: 1em;
+    overflow: hidden;
 }
 
-.label.caption {
+.one-line {
+    overflow: hidden;
+    white-space: pre;
+    text-overflow: ellipsis;
+}
+
+/* A line that runs from right to left ends at its left side, and only the line does: its text is isolated from it (preview.js). */
+.one-line.head {
+    direction: rtl;
+}
+
+.text.middle {
+    display: inline-flex;
+    max-width: 100%;
+    vertical-align: top;
+}
+
+.text.middle > .one-line {
+    flex: 0 1 auto;
+    min-width: 0;
+}
+
+.text.middle > .one-line.head {
+    text-overflow: clip;
+}
+
+/* The sizes of Wear OS's and watchOS's own styles (TextStyle.cs). */
+.label.body { font-size: 14px; }
+.label.display { font-size: 40px; }
+.label.largetitle { font-size: 30px; }
+.label.title { font-size: 16px; font-weight: 550; }
+.label.headline { font-size: 14px; font-weight: 550; }
+.label.caption { font-size: 12px; }
+.label.footnote { font-size: 10px; }
+.label.largenumeral { font-size: 50px; }
+.label.numeral { font-size: 40px; }
+.label.smallnumeral { font-size: 30px; }
+
+.label.largenumeral,
+.label.numeral,
+.label.smallnumeral {
+    font-variant-numeric: tabular-nums;
+}
+
+.wearos .label.largenumeral,
+.wearos .label.numeral,
+.wearos .label.smallnumeral {
+    font-weight: 550;
+}
+
+.watchos .label.body { font-size: 17px; }
+.watchos .label.title { font-size: 20px; font-weight: 400; }
+.watchos .label.headline { font-size: 17px; font-weight: 600; }
+.watchos .label.caption { font-size: 16px; }
+.watchos .label.footnote { font-size: 14px; }
+
+/* The text of a ProgressView or a Gauge. */
+.label.note {
     font-size: 12px;
     color: var(--muted);
 }
@@ -397,6 +458,7 @@ main {
 }
 
 .toggle input {
+    flex: none;
     width: 40px;
     height: 24px;
     margin: 0;

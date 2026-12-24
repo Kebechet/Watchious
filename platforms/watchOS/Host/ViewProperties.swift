@@ -6,9 +6,11 @@ import SwiftUI
 struct ViewPropertiesModifier: ViewModifier {
     let node: UiNode
     @Environment(\.appTheme) private var theme
+    @Environment(\.watchiousIsListRow) private var isListRow
 
     func body(content: Content) -> some View {
-        RequestedSizeLayout(size: RequestedSize(of: node)) {
+        let alignment = node.type == "Label" ? node.textAlignment(isListRow: isListRow) : .center
+        RequestedSizeLayout(size: RequestedSize(of: node), alignment: alignment) {
             content
         }
         .background {
@@ -77,9 +79,10 @@ struct RequestedSize: Equatable {
 }
 
 // A control in the size it asks for, but within the space there is, which SwiftUI's own frame doesn't care about. It is in the middle
-// if it doesn't fill that size. A minimum wins over a smaller size, as in MAUI.
+// if it doesn't fill that size, apart from a Label's text. A minimum wins over a smaller size, as in MAUI.
 struct RequestedSizeLayout: Layout {
     let size: RequestedSize
+    let alignment: HorizontalAlignment
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         guard let subview = subviews.first else {
@@ -93,7 +96,9 @@ struct RequestedSizeLayout: Layout {
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        subviews.first?.place(at: CGPoint(x: bounds.midX, y: bounds.midY), anchor: .center, proposal: ProposedViewSize(bounds.size))
+        let x = alignment == .leading ? bounds.minX : alignment == .trailing ? bounds.maxX : bounds.midX
+        let anchor: UnitPoint = alignment == .leading ? .leading : alignment == .trailing ? .trailing : .center
+        subviews.first?.place(at: CGPoint(x: x, y: bounds.midY), anchor: anchor, proposal: ProposedViewSize(bounds.size))
     }
 
     // What the control may take. One that would be smaller than its minimum is offered just that, as some fill what they are offered.

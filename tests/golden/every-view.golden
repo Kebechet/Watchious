@@ -186,7 +186,7 @@
 |       9 Image Background="#008080FF" HeightRequest="40.5" HorizontalOptions="Start" InputTransparent="true" IsEnabled="false" IsVisible="false" Margin="1 2 3 4.5" MinimumHeightRequest="10" MinimumWidthRequest="20" Opacity="0.5" VerticalOptions="End" WidthRequest="60"
 
 # Label
-> AwAAAAkCAAAAAAAAAAEKAAAABQAAAExhYmVsAwoAAAAFAAAAU3R5bGUEAAAAQm9keQMKAAAAEQAAAEhvcml6b250YWxPcHRpb25zBQAAAFN0YXJ0AwoAAAAPAAAAVmVydGljYWxPcHRpb25zAwAAAEVuZAMKAAAABgAAAE1hcmdpbgkAAAAxIDIgMyA0LjUDCgAAAAwAAABXaWR0aFJlcXVlc3QCAAAANjADCgAAAA0AAABIZWlnaHRSZXF1ZXN0BAAAADQwLjUDCgAAABMAAABNaW5pbXVtV2lkdGhSZXF1ZXN0AgAAADIwAwoAAAAUAAAATWluaW11bUhlaWdodFJlcXVlc3QCAAAAMTADCgAAAAkAAABJc0VuYWJsZWQFAAAAZmFsc2UDCgAAAAcAAABPcGFjaXR5AwAAADAuNQMKAAAAEAAAAElucHV0VHJhbnNwYXJlbnQEAAAAdHJ1ZQMKAAAACgAAAEJhY2tncm91bmQJAAAAIzAwODA4MEZGCAIAAAAAAAAACgAAAA==
+> AwAAAAkCAAAAAAAAAAEKAAAABQAAAExhYmVsAwoAAAAFAAAAU3R5bGUEAAAAQm9keQMKAAAAEQAAAEhvcml6b250YWxPcHRpb25zBQAAAFN0YXJ0AwoAAAAPAAAAVmVydGljYWxPcHRpb25zAwAAAEVuZAMKAAAABgAAAE1hcmdpbgkAAAAxIDIgMyA0LjUDCgAAAAwAAABXaWR0aFJlcXVlc3QCAAAANjADCgAAAA0AAABIZWlnaHRSZXF1ZXN0BAAAADQwLjUDCgAAABMAAABNaW5pbXVtV2lkdGhSZXF1ZXN0AgAAADIwAwoAAAAUAAAATWluaW11bUhlaWdodFJlcXVlc3QCAAAAMTADCgAAAAkAAABJc0VuYWJsZWQFAAAAZmFsc2UDCgAAAAcAAABPcGFjaXR5AwAAADAuNQMKAAAAEAAAAElucHV0VHJhbnNwYXJlbnQEAAAAdHJ1ZQMKAAAACgAAAEJhY2tncm91bmQJAAAAIzAwODA4MEZGAwoAAAAJAAAAVGV4dENvbG9yCQAAACNGRkZGRkZGRggCAAAAAAAAAAoAAAA=
   RemoveChild 2[0]
   CreateElement 10 Label
   SetAttribute 10 Style=Body
@@ -201,17 +201,18 @@
   SetAttribute 10 Opacity=0.5
   SetAttribute 10 InputTransparent=true
   SetAttribute 10 Background=#008080FF
+  SetAttribute 10 TextColor=#FFFFFFFF
   InsertChild 2[0] 10
 | 0 #root
 |   1 NavigationStack @back=1
 |     2 Page Route="/"
-|       10 Label Background="#008080FF" HeightRequest="40.5" HorizontalOptions="Start" InputTransparent="true" IsEnabled="false" Margin="1 2 3 4.5" MinimumHeightRequest="10" MinimumWidthRequest="20" Opacity="0.5" Style="Body" VerticalOptions="End" WidthRequest="60"
+|       10 Label Background="#008080FF" HeightRequest="40.5" HorizontalOptions="Start" InputTransparent="true" IsEnabled="false" Margin="1 2 3 4.5" MinimumHeightRequest="10" MinimumWidthRequest="20" Opacity="0.5" Style="Body" TextColor="#FFFFFFFF" VerticalOptions="End" WidthRequest="60"
 > AwAAAAMKAAAACQAAAElzVmlzaWJsZQUAAABmYWxzZQ==
   SetAttribute 10 IsVisible=false
 | 0 #root
 |   1 NavigationStack @back=1
 |     2 Page Route="/"
-|       10 Label Background="#008080FF" HeightRequest="40.5" HorizontalOptions="Start" InputTransparent="true" IsEnabled="false" IsVisible="false" Margin="1 2 3 4.5" MinimumHeightRequest="10" MinimumWidthRequest="20" Opacity="0.5" Style="Body" VerticalOptions="End" WidthRequest="60"
+|       10 Label Background="#008080FF" HeightRequest="40.5" HorizontalOptions="Start" InputTransparent="true" IsEnabled="false" IsVisible="false" Margin="1 2 3 4.5" MinimumHeightRequest="10" MinimumWidthRequest="20" Opacity="0.5" Style="Body" TextColor="#FFFFFFFF" VerticalOptions="End" WidthRequest="60"
 
 # List
 > AwAAAAkCAAAAAAAAAAELAAAABAAAAExpc3QDCwAAABEAAABIb3Jpem9udGFsT3B0aW9ucwUAAABTdGFydAMLAAAADwAAAFZlcnRpY2FsT3B0aW9ucwMAAABFbmQDCwAAAAYAAABNYXJnaW4JAAAAMSAyIDMgNC41AwsAAAAMAAAAV2lkdGhSZXF1ZXN0AgAAADYwAwsAAAANAAAASGVpZ2h0UmVxdWVzdAQAAAA0MC41AwsAAAATAAAATWluaW11bVdpZHRoUmVxdWVzdAIAAAAyMAMLAAAAFAAAAE1pbmltdW1IZWlnaHRSZXF1ZXN0AgAAADEwAwsAAAAJAAAASXNFbmFibGVkBQAAAGZhbHNlAwsAAAAHAAAAT3BhY2l0eQMAAAAwLjUDCwAAABAAAABJbnB1dFRyYW5zcGFyZW50BAAAAHRydWUDCwAAAAoAAABCYWNrZ3JvdW5kCQAAACMwMDgwODBGRggCAAAAAAAAAAsAAAA=

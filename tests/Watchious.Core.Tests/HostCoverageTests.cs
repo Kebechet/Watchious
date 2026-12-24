@@ -139,7 +139,7 @@ public partial class HostCoverageTests
         var source = HostSource(host);
         var values = typeof(Label).Assembly.GetExportedTypes()
             .Where(type => type.IsEnum && IsForHost(type, host))
-            .SelectMany(type => Enum.GetNames(type).Select(name => $"{type.Name}.{name}"))
+            .SelectMany(type => Enum.GetNames(type).Where(name => !IsNoFlag(type, name)).Select(name => $"{type.Name}.{name}"))
             .ToList();
 
         // Act
@@ -201,7 +201,11 @@ public partial class HostCoverageTests
     private static List<string> NamesByControl(string source)
     {
         var names = new List<string>();
-        source = SharedAttributesCall().Replace(source, call => SharedAttributes(call.Groups["method"].Value));
+        while (SharedAttributesCall().IsMatch(source))
+        {
+            source = SharedAttributesCall().Replace(source, call => SharedAttributes(call.Groups["method"].Value));
+        }
+
         var elements = OpenElement().Matches(source);
         foreach (Match attribute in AddAttribute().Matches(source).Where(_ => elements.Count > 0))
         {
@@ -213,10 +217,11 @@ public partial class HostCoverageTests
         return names;
     }
 
-    // The attributes that a method of View adds to each control that calls it.
+    // The attributes that a method of View or TextControl adds to each control that calls it.
     private static string SharedAttributes(string method)
     {
-        var source = File.ReadAllText(Path.Combine(Root, "src", "Watchious.Controls", "Controls", "View.cs"));
+        var folder = Path.Combine(Root, "src", "Watchious.Controls", "Controls");
+        var source = File.ReadAllText(Path.Combine(folder, "View.cs")) + File.ReadAllText(Path.Combine(folder, "TextControl.cs"));
         var start = source.IndexOf($"void {method}(", StringComparison.Ordinal);
         return source[start..source.IndexOf("    }", start, StringComparison.Ordinal)];
     }
@@ -226,6 +231,12 @@ public partial class HostCoverageTests
     {
         var control = line.TrimStart().Split(' ')[1];
         return NameInTree().Matches(line).Select(match => $"{control}.{match.Groups["name"].Value}");
+    }
+
+    // The None of a [Flags] enum is never sent.
+    private static bool IsNoFlag(Type enumType, string name)
+    {
+        return enumType.IsDefined(typeof(FlagsAttribute), false) && Convert.ToInt32(Enum.Parse(enumType, name)) == 0;
     }
 
     private static bool IsForHost(Type enumType, string host)
@@ -274,7 +285,7 @@ public partial class HostCoverageTests
     [GeneratedRegex(@"OpenElement\(\d+,\s*(nameof\((?<name>\w+)\)|""(?<name>[\w.]+)"")\)")]
     private static partial Regex OpenElement();
 
-    [GeneratedRegex(@"\b(?<method>AddViewAttributes|AddTextColor)\(builder\);")]
+    [GeneratedRegex(@"\b(?<method>AddViewAttributes|AddTextAttributes|AddTextColor)\(builder(, TextColor)?\);")]
     private static partial Regex SharedAttributesCall();
 
     [GeneratedRegex(@"AddAttribute\([\w +]+,\s*(nameof\((?<name>\w+)\)|""(?<name>\w+)"")")]

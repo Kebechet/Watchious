@@ -1,0 +1,423 @@
+# How a page styles its texts.
+> AwAAAAsAAAAAAQEAAAAPAAAATmF2aWdhdGlvblN0YWNrBQEAAAAEAAAAYmFjawEAAAAAAAAAAQIAAAAEAAAAUGFnZQMCAAAABQAAAFJvdXRlAQAAAC8IAQAAAAAAAAACAAAACAAAAAAAAAAAAQAAAAEDAAAABgAAAFZTdGFjawMDAAAABwAAAFNwYWNpbmcBAAAAMgIEAAAADQAAAAogICAgICAgICAgICAIAwAAAAAAAAAEAAAAAgUAAAANAAAACiAgICAgICAgICAgIAgDAAAAAQAAAAUAAAACBgAAAA0AAAAKICAgICAgICAgICAgCAMAAAACAAAABgAAAAIHAAAADQAAAAogICAgICAgICAgICAIAwAAAAMAAAAHAAAAAggAAAANAAAACiAgICAgICAgICAgIAgDAAAABAAAAAgAAAAIAgAAAAAAAAADAAAAAQkAAAAFAAAATGFiZWwDCQAAAAUAAABTdHlsZQoAAABMYXJnZVRpdGxlAgoAAAAFAAAATGFyZ2UICQAAAAAAAAAKAAAACAMAAAAAAAAACQAAAAELAAAABQAAAExhYmVsAwsAAAAFAAAAU3R5bGUFAAAAVGl0bGUCDAAAAAUAAABUaXRsZQgLAAAAAAAAAAwAAAAIAwAAAAIAAAALAAAAAQ0AAAAFAAAATGFiZWwDDQAAAAUAAABTdHlsZQgAAABIZWFkbGluZQIOAAAACAAAAEhlYWRsaW5lCA0AAAAAAAAADgAAAAgDAAAABAAAAA0AAAABDwAAAAUAAABMYWJlbAMPAAAABQAAAFN0eWxlBAAAAEJvZHkCEAAAAAQAAABCb2R5CA8AAAAAAAAAEAAAAAgDAAAABgAAAA8AAAABEQAAAAUAAABMYWJlbAMRAAAABQAAAFN0eWxlBwAAAENhcHRpb24CEgAAAAcAAABDYXB0aW9uCBEAAAAAAAAAEgAAAAgDAAAACAAAABEAAAABEwAAAAUAAABMYWJlbAMTAAAABQAAAFN0eWxlCAAAAEZvb3Rub3RlAhQAAAAIAAAARm9vdG5vdGUIEwAAAAAAAAAUAAAACAMAAAAKAAAAEwAAAA==
+  Reset
+  CreateElement 1 NavigationStack
+  SetEvent 1 back=1
+  CreateElement 2 Page
+  SetAttribute 2 Route=/
+  InsertChild 1[0] 2
+  InsertChild 0[0] 1
+  CreateElement 3 VStack
+  SetAttribute 3 Spacing=2
+  CreateText 4 "\n            "
+  InsertChild 3[0] 4
+  CreateText 5 "\n            "
+  InsertChild 3[1] 5
+  CreateText 6 "\n            "
+  InsertChild 3[2] 6
+  CreateText 7 "\n            "
+  InsertChild 3[3] 7
+  CreateText 8 "\n            "
+  InsertChild 3[4] 8
+  InsertChild 2[0] 3
+  CreateElement 9 Label
+  SetAttribute 9 Style=LargeTitle
+  CreateText 10 "Large"
+  InsertChild 9[0] 10
+  InsertChild 3[0] 9
+  CreateElement 11 Label
+  SetAttribute 11 Style=Title
+  CreateText 12 "Title"
+  InsertChild 11[0] 12
+  InsertChild 3[2] 11
+  CreateElement 13 Label
+  SetAttribute 13 Style=Headline
+  CreateText 14 "Headline"
+  InsertChild 13[0] 14
+  InsertChild 3[4] 13
+  CreateElement 15 Label
+  SetAttribute 15 Style=Body
+  CreateText 16 "Body"
+  InsertChild 15[0] 16
+  InsertChild 3[6] 15
+  CreateElement 17 Label
+  SetAttribute 17 Style=Caption
+  CreateText 18 "Caption"
+  InsertChild 17[0] 18
+  InsertChild 3[8] 17
+  CreateElement 19 Label
+  SetAttribute 19 Style=Footnote
+  CreateText 20 "Footnote"
+  InsertChild 19[0] 20
+  InsertChild 3[10] 19
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 VStack Spacing="2"
+|         9 Label Style="LargeTitle"
+|           10 #text "Large"
+|         4 #text "\n            "
+|         11 Label Style="Title"
+|           12 #text "Title"
+|         5 #text "\n            "
+|         13 Label Style="Headline"
+|           14 #text "Headline"
+|         6 #text "\n            "
+|         15 Label Style="Body"
+|           16 #text "Body"
+|         7 #text "\n            "
+|         17 Label Style="Caption"
+|           18 #text "Caption"
+|         8 #text "\n            "
+|         19 Label Style="Footnote"
+|           20 #text "Footnote"
+> AwAAAAkCAAAAAAAAAAEVAAAABgAAAFZTdGFjawMVAAAABwAAAFNwYWNpbmcBAAAAMgIWAAAADQAAAAogICAgICAgICAgICAIFQAAAAAAAAAWAAAAAhcAAAANAAAACiAgICAgICAgICAgIAgVAAAAAQAAABcAAAAIAgAAAAAAAAAVAAAAARgAAAAFAAAATGFiZWwDGAAAAAUAAABTdHlsZQwAAABMYXJnZU51bWVyYWwCGQAAAAUAAAAxODowMQgYAAAAAAAAABkAAAAIFQAAAAAAAAAYAAAAARoAAAAFAAAATGFiZWwDGgAAAAUAAABTdHlsZQcAAABOdW1lcmFsAhsAAAAFAAAAMTg6MDEIGgAAAAAAAAAbAAAACBUAAAACAAAAGgAAAAEcAAAABQAAAExhYmVsAxwAAAAFAAAAU3R5bGUMAAAAU21hbGxOdW1lcmFsAh0AAAAFAAAAMTg6MDEIHAAAAAAAAAAdAAAACBUAAAAEAAAAHAAAAA==
+  RemoveChild 2[0]
+  CreateElement 21 VStack
+  SetAttribute 21 Spacing=2
+  CreateText 22 "\n            "
+  InsertChild 21[0] 22
+  CreateText 23 "\n            "
+  InsertChild 21[1] 23
+  InsertChild 2[0] 21
+  CreateElement 24 Label
+  SetAttribute 24 Style=LargeNumeral
+  CreateText 25 "18:01"
+  InsertChild 24[0] 25
+  InsertChild 21[0] 24
+  CreateElement 26 Label
+  SetAttribute 26 Style=Numeral
+  CreateText 27 "18:01"
+  InsertChild 26[0] 27
+  InsertChild 21[2] 26
+  CreateElement 28 Label
+  SetAttribute 28 Style=SmallNumeral
+  CreateText 29 "18:01"
+  InsertChild 28[0] 29
+  InsertChild 21[4] 28
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       21 VStack Spacing="2"
+|         24 Label Style="LargeNumeral"
+|           25 #text "18:01"
+|         22 #text "\n            "
+|         26 Label Style="Numeral"
+|           27 #text "18:01"
+|         23 #text "\n            "
+|         28 Label Style="SmallNumeral"
+|           29 #text "18:01"
+> AwAAAAkCAAAAAAAAAAEeAAAABgAAAFZTdGFjawMeAAAABwAAAFNwYWNpbmcBAAAAMgIfAAAADQAAAAogICAgICAgICAgICAIHgAAAAAAAAAfAAAAAiAAAAANAAAACiAgICAgICAgICAgIAgeAAAAAQAAACAAAAACIQAAAA0AAAAKICAgICAgICAgICAgCB4AAAACAAAAIQAAAAIiAAAADQAAAAogICAgICAgICAgICAIHgAAAAMAAAAiAAAACAIAAAAAAAAAHgAAAAEjAAAABQAAAExhYmVsAyMAAAAFAAAAU3R5bGUHAAAARGlzcGxheQIkAAAABwAAAERpc3BsYXkIIwAAAAAAAAAkAAAACB4AAAAAAAAAIwAAAAElAAAABQAAAExhYmVsAyUAAAAFAAAAU3R5bGUEAAAAQm9keQMlAAAADgAAAEZvbnRBdHRyaWJ1dGVzBAAAAEJvbGQCJgAAAAQAAABCb2xkCCUAAAAAAAAAJgAAAAgeAAAAAgAAACUAAAABJwAAAAUAAABMYWJlbAMnAAAABQAAAFN0eWxlBAAAAEJvZHkDJwAAAA4AAABGb250QXR0cmlidXRlcwYAAABJdGFsaWMCKAAAAAYAAABJdGFsaWMIJwAAAAAAAAAoAAAACB4AAAAEAAAAJwAAAAEpAAAABQAAAExhYmVsAykAAAAFAAAAU3R5bGUEAAAAQm9keQMpAAAADwAAAFRleHREZWNvcmF0aW9ucwkAAABVbmRlcmxpbmUDKQAAAA4AAABGb250QXR0cmlidXRlcwwAAABCb2xkLCBJdGFsaWMCKgAAAAQAAABCb3RoCCkAAAAAAAAAKgAAAAgeAAAABgAAACkAAAABKwAAAAUAAABMYWJlbAMrAAAABQAAAFN0eWxlBAAAAEJvZHkDKwAAAA8AAABUZXh0RGVjb3JhdGlvbnMYAAAAVW5kZXJsaW5lLCBTdHJpa2V0aHJvdWdoAysAAAAJAAAAVGV4dENvbG9yCQAAACNGRkE1MDBGRgIsAAAABgAAAE9yYW5nZQgrAAAAAAAAACwAAAAIHgAAAAgAAAArAAAA
+  RemoveChild 2[0]
+  CreateElement 30 VStack
+  SetAttribute 30 Spacing=2
+  CreateText 31 "\n            "
+  InsertChild 30[0] 31
+  CreateText 32 "\n            "
+  InsertChild 30[1] 32
+  CreateText 33 "\n            "
+  InsertChild 30[2] 33
+  CreateText 34 "\n            "
+  InsertChild 30[3] 34
+  InsertChild 2[0] 30
+  CreateElement 35 Label
+  SetAttribute 35 Style=Display
+  CreateText 36 "Display"
+  InsertChild 35[0] 36
+  InsertChild 30[0] 35
+  CreateElement 37 Label
+  SetAttribute 37 Style=Body
+  SetAttribute 37 FontAttributes=Bold
+  CreateText 38 "Bold"
+  InsertChild 37[0] 38
+  InsertChild 30[2] 37
+  CreateElement 39 Label
+  SetAttribute 39 Style=Body
+  SetAttribute 39 FontAttributes=Italic
+  CreateText 40 "Italic"
+  InsertChild 39[0] 40
+  InsertChild 30[4] 39
+  CreateElement 41 Label
+  SetAttribute 41 Style=Body
+  SetAttribute 41 TextDecorations=Underline
+  SetAttribute 41 FontAttributes=Bold, Italic
+  CreateText 42 "Both"
+  InsertChild 41[0] 42
+  InsertChild 30[6] 41
+  CreateElement 43 Label
+  SetAttribute 43 Style=Body
+  SetAttribute 43 TextDecorations=Underline, Strikethrough
+  SetAttribute 43 TextColor=#FFA500FF
+  CreateText 44 "Orange"
+  InsertChild 43[0] 44
+  InsertChild 30[8] 43
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       30 VStack Spacing="2"
+|         35 Label Style="Display"
+|           36 #text "Display"
+|         31 #text "\n            "
+|         37 Label FontAttributes="Bold" Style="Body"
+|           38 #text "Bold"
+|         32 #text "\n            "
+|         39 Label FontAttributes="Italic" Style="Body"
+|           40 #text "Italic"
+|         33 #text "\n            "
+|         41 Label FontAttributes="Bold, Italic" Style="Body" TextDecorations="Underline"
+|           42 #text "Both"
+|         34 #text "\n            "
+|         43 Label Style="Body" TextColor="#FFA500FF" TextDecorations="Underline, Strikethrough"
+|           44 #text "Orange"
+> AwAAAAkCAAAAAAAAAAEtAAAABgAAAFZTdGFjawMtAAAABwAAAFNwYWNpbmcBAAAAMgIuAAAADQAAAAogICAgICAgICAgICAILQAAAAAAAAAuAAAAAi8AAAANAAAACiAgICAgICAgICAgIAgtAAAAAQAAAC8AAAACMAAAAA0AAAAKICAgICAgICAgICAgCC0AAAACAAAAMAAAAAgCAAAAAAAAAC0AAAABMQAAAAUAAABMYWJlbAMxAAAABQAAAFN0eWxlBAAAAEJvZHkDMQAAAAkAAABUZXh0Q29sb3IFAAAARXJyb3IDMQAAAAgAAABGb250U2l6ZQIAAAAyOAIyAAAABwAAAFNpemUgMjgIMQAAAAAAAAAyAAAACC0AAAAAAAAAMQAAAAEzAAAABQAAAExhYmVsAzMAAAAFAAAAU3R5bGUEAAAAQm9keQMzAAAACAAAAEZvbnRTaXplAQAAADkCNAAAAAYAAABTaXplIDkIMwAAAAAAAAA0AAAACC0AAAACAAAAMwAAAAE1AAAABQAAAExhYmVsAzUAAAAFAAAAU3R5bGUEAAAAQm9keQM1AAAACgAAAEJhY2tncm91bmQJAAAAI0ZGRDcwMEZGAzUAAAAJAAAAVGV4dENvbG9yCQAAACMwMDAwMDBGRgI2AAAABwAAAE9uIGdvbGQINQAAAAAAAAA2AAAACC0AAAAEAAAANQAAAAE3AAAABgAAAEJ1dHRvbgM3AAAABAAAAFRleHQCAAAAR28DNwAAAAkAAABUZXh0Q29sb3IJAAAAI0ZGMDAwMEZGAzcAAAAIAAAARm9udFNpemUCAAAAMjQDNwAAAA4AAABGb250QXR0cmlidXRlcwQAAABCb2xkCC0AAAAGAAAANwAAAA==
+  RemoveChild 2[0]
+  CreateElement 45 VStack
+  SetAttribute 45 Spacing=2
+  CreateText 46 "\n            "
+  InsertChild 45[0] 46
+  CreateText 47 "\n            "
+  InsertChild 45[1] 47
+  CreateText 48 "\n            "
+  InsertChild 45[2] 48
+  InsertChild 2[0] 45
+  CreateElement 49 Label
+  SetAttribute 49 Style=Body
+  SetAttribute 49 TextColor=Error
+  SetAttribute 49 FontSize=28
+  CreateText 50 "Size 28"
+  InsertChild 49[0] 50
+  InsertChild 45[0] 49
+  CreateElement 51 Label
+  SetAttribute 51 Style=Body
+  SetAttribute 51 FontSize=9
+  CreateText 52 "Size 9"
+  InsertChild 51[0] 52
+  InsertChild 45[2] 51
+  CreateElement 53 Label
+  SetAttribute 53 Style=Body
+  SetAttribute 53 Background=#FFD700FF
+  SetAttribute 53 TextColor=#000000FF
+  CreateText 54 "On gold"
+  InsertChild 53[0] 54
+  InsertChild 45[4] 53
+  CreateElement 55 Button
+  SetAttribute 55 Text=Go
+  SetAttribute 55 TextColor=#FF0000FF
+  SetAttribute 55 FontSize=24
+  SetAttribute 55 FontAttributes=Bold
+  InsertChild 45[6] 55
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       45 VStack Spacing="2"
+|         49 Label FontSize="28" Style="Body" TextColor="Error"
+|           50 #text "Size 28"
+|         46 #text "\n            "
+|         51 Label FontSize="9" Style="Body"
+|           52 #text "Size 9"
+|         47 #text "\n            "
+|         53 Label Background="#FFD700FF" Style="Body" TextColor="#000000FF"
+|           54 #text "On gold"
+|         48 #text "\n            "
+|         55 Button FontAttributes="Bold" FontSize="24" Text="Go" TextColor="#FF0000FF"
+> AwAAAAkCAAAAAAAAAAE4AAAABgAAAFZTdGFjawM4AAAABwAAAFNwYWNpbmcBAAAANAI5AAAADQAAAAogICAgICAgICAgICAIOAAAAAAAAAA5AAAAAjoAAAANAAAACiAgICAgICAgICAgIAg4AAAAAQAAADoAAAACOwAAAA0AAAAKICAgICAgICAgICAgCDgAAAACAAAAOwAAAAI8AAAADQAAAAogICAgICAgICAgICAIOAAAAAMAAAA8AAAACAIAAAAAAAAAOAAAAAE9AAAABQAAAExhYmVsAz0AAAAFAAAAU3R5bGUEAAAAQm9keQM9AAAADQAAAExpbmVCcmVha01vZGUOAAAASGVhZFRydW5jYXRpb24CPgAAACcAAABSZXN1bWUgdGhlIHdvcmtvdXQgYWZ0ZXIgdGhlIGxvbmcgYnJlYWsIPQAAAAAAAAA+AAAACDgAAAAAAAAAPQAAAAE/AAAABQAAAExhYmVsAz8AAAAFAAAAU3R5bGUEAAAAQm9keQM/AAAADQAAAExpbmVCcmVha01vZGUQAAAATWlkZGxlVHJ1bmNhdGlvbgJAAAAAJwAAAFJlc3VtZSB0aGUgd29ya291dCBhZnRlciB0aGUgbG9uZyBicmVhawg/AAAAAAAAAEAAAAAIOAAAAAIAAAA/AAAAAUEAAAAFAAAATGFiZWwDQQAAAAUAAABTdHlsZQQAAABCb2R5A0EAAAANAAAATGluZUJyZWFrTW9kZQ4AAABUYWlsVHJ1bmNhdGlvbgJCAAAAJwAAAFJlc3VtZSB0aGUgd29ya291dCBhZnRlciB0aGUgbG9uZyBicmVhawhBAAAAAAAAAEIAAAAIOAAAAAQAAABBAAAAAUMAAAAFAAAATGFiZWwDQwAAAAUAAABTdHlsZQQAAABCb2R5A0MAAAAIAAAATWF4TGluZXMBAAAAMgJEAAAAJwAAAFJlc3VtZSB0aGUgd29ya291dCBhZnRlciB0aGUgbG9uZyBicmVhawhDAAAAAAAAAEQAAAAIOAAAAAYAAABDAAAAAUUAAAAGAAAAQnV0dG9uA0UAAAAEAAAAVGV4dCcAAABSZXN1bWUgdGhlIHdvcmtvdXQgYWZ0ZXIgdGhlIGxvbmcgYnJlYWsDRQAAAA0AAABMaW5lQnJlYWtNb2RlDgAAAFRhaWxUcnVuY2F0aW9uCDgAAAAIAAAARQAAAA==
+  RemoveChild 2[0]
+  CreateElement 56 VStack
+  SetAttribute 56 Spacing=4
+  CreateText 57 "\n            "
+  InsertChild 56[0] 57
+  CreateText 58 "\n            "
+  InsertChild 56[1] 58
+  CreateText 59 "\n            "
+  InsertChild 56[2] 59
+  CreateText 60 "\n            "
+  InsertChild 56[3] 60
+  InsertChild 2[0] 56
+  CreateElement 61 Label
+  SetAttribute 61 Style=Body
+  SetAttribute 61 LineBreakMode=HeadTruncation
+  CreateText 62 "Resume the workout after the long break"
+  InsertChild 61[0] 62
+  InsertChild 56[0] 61
+  CreateElement 63 Label
+  SetAttribute 63 Style=Body
+  SetAttribute 63 LineBreakMode=MiddleTruncation
+  CreateText 64 "Resume the workout after the long break"
+  InsertChild 63[0] 64
+  InsertChild 56[2] 63
+  CreateElement 65 Label
+  SetAttribute 65 Style=Body
+  SetAttribute 65 LineBreakMode=TailTruncation
+  CreateText 66 "Resume the workout after the long break"
+  InsertChild 65[0] 66
+  InsertChild 56[4] 65
+  CreateElement 67 Label
+  SetAttribute 67 Style=Body
+  SetAttribute 67 MaxLines=2
+  CreateText 68 "Resume the workout after the long break"
+  InsertChild 67[0] 68
+  InsertChild 56[6] 67
+  CreateElement 69 Button
+  SetAttribute 69 Text=Resume the workout after the long break
+  SetAttribute 69 LineBreakMode=TailTruncation
+  InsertChild 56[8] 69
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       56 VStack Spacing="4"
+|         61 Label LineBreakMode="HeadTruncation" Style="Body"
+|           62 #text "Resume the workout after the long break"
+|         57 #text "\n            "
+|         63 Label LineBreakMode="MiddleTruncation" Style="Body"
+|           64 #text "Resume the workout after the long break"
+|         58 #text "\n            "
+|         65 Label LineBreakMode="TailTruncation" Style="Body"
+|           66 #text "Resume the workout after the long break"
+|         59 #text "\n            "
+|         67 Label MaxLines="2" Style="Body"
+|           68 #text "Resume the workout after the long break"
+|         60 #text "\n            "
+|         69 Button LineBreakMode="TailTruncation" Text="Resume the workout after the long break"
+> AwAAAAkCAAAAAAAAAAFGAAAABgAAAFZTdGFjawNGAAAABwAAAFNwYWNpbmcBAAAANAJHAAAADQAAAAogICAgICAgICAgICAIRgAAAAAAAABHAAAAAkgAAAANAAAACiAgICAgICAgICAgIAhGAAAAAQAAAEgAAAACSQAAAA0AAAAKICAgICAgICAgICAgCEYAAAACAAAASQAAAAJKAAAADQAAAAogICAgICAgICAgICAIRgAAAAMAAABKAAAACAIAAAAAAAAARgAAAAFLAAAABQAAAExhYmVsA0sAAAAFAAAAU3R5bGUEAAAAQm9keQNLAAAAFwAAAEhvcml6b250YWxUZXh0QWxpZ25tZW50BQAAAFN0YXJ0AkwAAAAFAAAAU3RhcnQISwAAAAAAAABMAAAACEYAAAAAAAAASwAAAAFNAAAABQAAAExhYmVsA00AAAAFAAAAU3R5bGUEAAAAQm9keQNNAAAAFwAAAEhvcml6b250YWxUZXh0QWxpZ25tZW50AwAAAEVuZAJOAAAAAwAAAEVuZAhNAAAAAAAAAE4AAAAIRgAAAAIAAABNAAAAAU8AAAAFAAAATGFiZWwDTwAAAAUAAABTdHlsZQQAAABCb2R5A08AAAAXAAAASG9yaXpvbnRhbFRleHRBbGlnbm1lbnQFAAAAU3RhcnQDTwAAAAgAAABNYXhMaW5lcwEAAAAyAlAAAAAnAAAAUmVzdW1lIHRoZSB3b3Jrb3V0IGFmdGVyIHRoZSBsb25nIGJyZWFrCE8AAAAAAAAAUAAAAAhGAAAABAAAAE8AAAABUQAAAAUAAABMYWJlbANRAAAABQAAAFN0eWxlBAAAAEJvZHkDUQAAABcAAABIb3Jpem9udGFsVGV4dEFsaWdubWVudAYAAABDZW50ZXIDUQAAABEAAABIb3Jpem9udGFsT3B0aW9ucwMAAABFbmQDUQAAAAwAAABXaWR0aFJlcXVlc3QCAAAAODADUQAAAAoAAABCYWNrZ3JvdW5kCQAAACMwMDAwODBGRgNRAAAACQAAAFRleHRDb2xvcgkAAAAjRkZGRkZGRkYCUgAAAAUAAABJbiA4MAhRAAAAAAAAAFIAAAAIRgAAAAYAAABRAAAAAVMAAAAFAAAATGFiZWwDUwAAAAUAAABTdHlsZQQAAABCb2R5A1MAAAARAAAASG9yaXpvbnRhbE9wdGlvbnMDAAAARW5kA1MAAAATAAAATWluaW11bVdpZHRoUmVxdWVzdAIAAAA4MANTAAAACgAAAEJhY2tncm91bmQJAAAAIzAwMDA4MEZGA1MAAAAJAAAAVGV4dENvbG9yCQAAACNGRkZGRkZGRgJUAAAAAwAAAE1pbghTAAAAAAAAAFQAAAAIRgAAAAgAAABTAAAA
+  RemoveChild 2[0]
+  CreateElement 70 VStack
+  SetAttribute 70 Spacing=4
+  CreateText 71 "\n            "
+  InsertChild 70[0] 71
+  CreateText 72 "\n            "
+  InsertChild 70[1] 72
+  CreateText 73 "\n            "
+  InsertChild 70[2] 73
+  CreateText 74 "\n            "
+  InsertChild 70[3] 74
+  InsertChild 2[0] 70
+  CreateElement 75 Label
+  SetAttribute 75 Style=Body
+  SetAttribute 75 HorizontalTextAlignment=Start
+  CreateText 76 "Start"
+  InsertChild 75[0] 76
+  InsertChild 70[0] 75
+  CreateElement 77 Label
+  SetAttribute 77 Style=Body
+  SetAttribute 77 HorizontalTextAlignment=End
+  CreateText 78 "End"
+  InsertChild 77[0] 78
+  InsertChild 70[2] 77
+  CreateElement 79 Label
+  SetAttribute 79 Style=Body
+  SetAttribute 79 HorizontalTextAlignment=Start
+  SetAttribute 79 MaxLines=2
+  CreateText 80 "Resume the workout after the long break"
+  InsertChild 79[0] 80
+  InsertChild 70[4] 79
+  CreateElement 81 Label
+  SetAttribute 81 Style=Body
+  SetAttribute 81 HorizontalTextAlignment=Center
+  SetAttribute 81 HorizontalOptions=End
+  SetAttribute 81 WidthRequest=80
+  SetAttribute 81 Background=#000080FF
+  SetAttribute 81 TextColor=#FFFFFFFF
+  CreateText 82 "In 80"
+  InsertChild 81[0] 82
+  InsertChild 70[6] 81
+  CreateElement 83 Label
+  SetAttribute 83 Style=Body
+  SetAttribute 83 HorizontalOptions=End
+  SetAttribute 83 MinimumWidthRequest=80
+  SetAttribute 83 Background=#000080FF
+  SetAttribute 83 TextColor=#FFFFFFFF
+  CreateText 84 "Min"
+  InsertChild 83[0] 84
+  InsertChild 70[8] 83
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       70 VStack Spacing="4"
+|         75 Label HorizontalTextAlignment="Start" Style="Body"
+|           76 #text "Start"
+|         71 #text "\n            "
+|         77 Label HorizontalTextAlignment="End" Style="Body"
+|           78 #text "End"
+|         72 #text "\n            "
+|         79 Label HorizontalTextAlignment="Start" MaxLines="2" Style="Body"
+|           80 #text "Resume the workout after the long break"
+|         73 #text "\n            "
+|         81 Label Background="#000080FF" HorizontalOptions="End" HorizontalTextAlignment="Center" Style="Body" TextColor="#FFFFFFFF" WidthRequest="80"
+|           82 #text "In 80"
+|         74 #text "\n            "
+|         83 Label Background="#000080FF" HorizontalOptions="End" MinimumWidthRequest="80" Style="Body" TextColor="#FFFFFFFF"
+|           84 #text "Min"
+> AwAAAAkCAAAAAAAAAAFVAAAABgAAAFZTdGFjawNVAAAABwAAAFNwYWNpbmcBAAAANAJWAAAADQAAAAogICAgICAgICAgICAIVQAAAAAAAABWAAAAAlcAAAANAAAACiAgICAgICAgICAgIAhVAAAAAQAAAFcAAAAIAgAAAAAAAABVAAAAAVgAAAAFAAAATGFiZWwDWAAAAAUAAABTdHlsZQcAAABDYXB0aW9uA1gAAAARAAAASG9yaXpvbnRhbE9wdGlvbnMFAAAAU3RhcnQCWQAAACcAAABSZXN1bWUgdGhlIHdvcmtvdXQgYWZ0ZXIgdGhlIGxvbmcgYnJlYWsIWAAAAAAAAABZAAAACFUAAAAAAAAAWAAAAAFaAAAABQAAAExhYmVsA1oAAAAFAAAAU3R5bGUHAAAAQ2FwdGlvbgJbAAAAJwAAAFJlc3VtZSB0aGUgd29ya291dCBhZnRlciB0aGUgbG9uZyBicmVhawhaAAAAAAAAAFsAAAAIVQAAAAIAAABaAAAAAVwAAAAFAAAATGFiZWwDXAAAAAUAAABTdHlsZQcAAABDYXB0aW9uA1wAAAARAAAASG9yaXpvbnRhbE9wdGlvbnMDAAAARW5kAl0AAAAnAAAAUmVzdW1lIHRoZSB3b3Jrb3V0IGFmdGVyIHRoZSBsb25nIGJyZWFrCFwAAAAAAAAAXQAAAAhVAAAABAAAAFwAAAA=
+  RemoveChild 2[0]
+  CreateElement 85 VStack
+  SetAttribute 85 Spacing=4
+  CreateText 86 "\n            "
+  InsertChild 85[0] 86
+  CreateText 87 "\n            "
+  InsertChild 85[1] 87
+  InsertChild 2[0] 85
+  CreateElement 88 Label
+  SetAttribute 88 Style=Caption
+  SetAttribute 88 HorizontalOptions=Start
+  CreateText 89 "Resume the workout after the long break"
+  InsertChild 88[0] 89
+  InsertChild 85[0] 88
+  CreateElement 90 Label
+  SetAttribute 90 Style=Caption
+  CreateText 91 "Resume the workout after the long break"
+  InsertChild 90[0] 91
+  InsertChild 85[2] 90
+  CreateElement 92 Label
+  SetAttribute 92 Style=Caption
+  SetAttribute 92 HorizontalOptions=End
+  CreateText 93 "Resume the workout after the long break"
+  InsertChild 92[0] 93
+  InsertChild 85[4] 92
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       85 VStack Spacing="4"
+|         88 Label HorizontalOptions="Start" Style="Caption"
+|           89 #text "Resume the workout after the long break"
+|         86 #text "\n            "
+|         90 Label Style="Caption"
+|           91 #text "Resume the workout after the long break"
+|         87 #text "\n            "
+|         92 Label HorizontalOptions="End" Style="Caption"
+|           93 #text "Resume the workout after the long break"
+> AwAAAAkCAAAAAAAAAAFeAAAABAAAAExpc3QCXwAAAA0AAAAKICAgICAgICAgICAgCF4AAAAAAAAAXwAAAAJgAAAADQAAAAogICAgICAgICAgICAIXgAAAAEAAABgAAAACAIAAAAAAAAAXgAAAAFhAAAABQAAAExhYmVsA2EAAAAFAAAAU3R5bGUEAAAAQm9keQJiAAAAJwAAAFJlc3VtZSB0aGUgd29ya291dCBhZnRlciB0aGUgbG9uZyBicmVhawhhAAAAAAAAAGIAAAAIXgAAAAAAAABhAAAAAWMAAAAFAAAATGFiZWwDYwAAAAUAAABTdHlsZQQAAABCb2R5A2MAAAAIAAAATWF4TGluZXMBAAAAMgNjAAAAEQAAAEhvcml6b250YWxPcHRpb25zAwAAAEVuZAJkAAAAJwAAAFJlc3VtZSB0aGUgd29ya291dCBhZnRlciB0aGUgbG9uZyBicmVhawhjAAAAAAAAAGQAAAAIXgAAAAIAAABjAAAAAWUAAAAGAAAAQnV0dG9uA2UAAAAEAAAAVGV4dAIAAABHbwNlAAAACQAAAFRleHRDb2xvcgkAAAAjOTBFRTkwRkYDZQAAAA4AAABGb250QXR0cmlidXRlcwQAAABCb2xkCF4AAAAEAAAAZQAAAA==
+  RemoveChild 2[0]
+  CreateElement 94 List
+  CreateText 95 "\n            "
+  InsertChild 94[0] 95
+  CreateText 96 "\n            "
+  InsertChild 94[1] 96
+  InsertChild 2[0] 94
+  CreateElement 97 Label
+  SetAttribute 97 Style=Body
+  CreateText 98 "Resume the workout after the long break"
+  InsertChild 97[0] 98
+  InsertChild 94[0] 97
+  CreateElement 99 Label
+  SetAttribute 99 Style=Body
+  SetAttribute 99 MaxLines=2
+  SetAttribute 99 HorizontalOptions=End
+  CreateText 100 "Resume the workout after the long break"
+  InsertChild 99[0] 100
+  InsertChild 94[2] 99
+  CreateElement 101 Button
+  SetAttribute 101 Text=Go
+  SetAttribute 101 TextColor=#90EE90FF
+  SetAttribute 101 FontAttributes=Bold
+  InsertChild 94[4] 101
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       94 List
+|         97 Label Style="Body"
+|           98 #text "Resume the workout after the long break"
+|         95 #text "\n            "
+|         99 Label HorizontalOptions="End" MaxLines="2" Style="Body"
+|           100 #text "Resume the workout after the long break"
+|         96 #text "\n            "
+|         101 Button FontAttributes="Bold" Text="Go" TextColor="#90EE90FF"

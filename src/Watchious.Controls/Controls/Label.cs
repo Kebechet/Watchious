@@ -7,19 +7,38 @@ namespace Watchious.Controls;
 // <Text> would turn into plain markup or fail to compile (by design: https://github.com/dotnet/razor/issues/12620).
 // <Label Style="TextStyle.Title">Count: @count</Label>. The content can mix literal text and values; the host joins
 // it into one native text, so a value change updates just that part.
-public sealed class Label : View
+public sealed class Label : TextControl
 {
     [Parameter]
     public TextStyle Style { get; set; } = TextStyle.Body;
 
+    // With it the Label spans the width, as MAUI's does. Without it the Label is as wide as its text, and the lines of a long one
+    // are aligned as its HorizontalOptions place it.
+    [Parameter]
+    public TextAlignment? HorizontalTextAlignment { get; set; }
+
+    // A longer text ends with "…".
+    [Parameter]
+    public int? MaxLines { get; set; }
+
+    [Parameter]
+    public TextDecorations TextDecorations { get; set; }
+
     [Parameter]
     public RenderFragment? ChildContent { get; set; }
+
+    // Wear OS can cut only a single line there.
+    private bool HasOneLine => LineBreakMode is LineBreakMode.HeadTruncation or LineBreakMode.MiddleTruncation;
 
     protected override void BuildRenderTree(RenderTreeBuilder builder)
     {
         builder.OpenElement(0, nameof(Label));
         builder.AddAttribute(1, nameof(Style), Style.ToString());
+        builder.AddAttribute(2, nameof(HorizontalTextAlignment), HorizontalTextAlignment?.ToString());
+        builder.AddAttribute(3, nameof(MaxLines), MaxLines > 0 && !HasOneLine ? ProtocolValue.Of(MaxLines.Value) : null);
+        builder.AddAttribute(4, nameof(TextDecorations), TextDecorations == TextDecorations.None ? null : TextDecorations.ToString());
         AddViewAttributes(builder);
+        AddTextAttributes(builder);
         builder.AddContent(ContentSequence, ChildContent);
         builder.CloseElement();
     }

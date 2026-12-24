@@ -32,11 +32,13 @@ struct ButtonNode: View {
     var body: some View {
         let background = BackgroundStyle(of: node, in: theme)
         let isDrawnHere = !isListRow && (background != nil || node.number("HeightRequest") != nil)
-        let text = Text(node.attribute("Text") ?? "")
+        let text = StyledText(text: node.attribute("Text") ?? "", node: node, font: nil)
             .foregroundStyle(ifSet: node.textColor(in: theme) ?? (isDrawnHere && background == nil ? theme.primary : nil))
         if !isDrawnHere {
+            // SwiftUI dims only its own color.
             Button(action: onClick) {
                 text
+                    .opacity(isEnabled || node.attribute("TextColor") == nil ? 1 : disabledOpacity)
             }
         } else if let background, node.number("HeightRequest") == nil {
             Button(action: onClick) {
@@ -191,17 +193,5 @@ struct TextFieldNode: View {
                 store.dispatch(eventHandlerId, "changed", value: text)
             }
         )
-    }
-}
-
-private extension View {
-    // Without a color SwiftUI keeps its own, which it dims in a disabled control.
-    @ViewBuilder
-    func foregroundStyle(ifSet color: Color?) -> some View {
-        if let color {
-            foregroundStyle(color)
-        } else {
-            self
-        }
     }
 }

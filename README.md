@@ -291,7 +291,7 @@ names, and they look the same on both watches and in the preview:
 - A control that is smaller than its size sits in the middle of it.
 - The background is a rectangle behind the control, inside its margin. A `Button`, `Toggle` and `TextField` have a shape of
   their own, and their background fills that: the capsule of a button, or the whole row of a `List` on an Apple Watch. Their
-  text turns white or black, whichever can be read on it.
+  text and a `Label`'s turns white or black, whichever can be read on it, unless a `TextColor` says otherwise.
 - The controls on the screen's edges have `IsVisible`, and `Wear.EdgeButton` has `IsEnabled` too.
 
 ```razor
@@ -329,6 +329,47 @@ The Counter sample's Properties page has switches for some of them. MAUI's `Hori
 ```
 
 The Counter sample's Layout page shows each of them.
+
+A `Label` has a `Style`, which is one of the watch's own:
+
+| `TextStyle` | Apple Watch | Wear OS |
+|---|---|---|
+| `Display` | `largeTitle` | `displayLarge` |
+| `LargeTitle` | `title2` | `displayMedium` |
+| `Title` | `title3` | `titleMedium` |
+| `Headline` | `headline` | `titleSmall` |
+| `Body`, the default | `body` | `bodyMedium` |
+| `Caption` | `caption` | `bodySmall` |
+| `Footnote` | `footnote` | `bodyExtraSmall` |
+| `LargeNumeral` | 50 points | `numeralLarge` |
+| `Numeral` | `largeTitle` | `numeralMedium` |
+| `SmallNumeral` | `title2` | `numeralSmall` |
+
+In the last three every digit is equally wide, so a timer or a heart rate doesn't jump when it changes. MAUI's parameters do the
+rest, and look the same on both watches and in the preview:
+
+| Parameter | What it does |
+|---|---|
+| `TextColor` | A color, or one of the theme's (`ThemeColors.Error`) |
+| `FontSize` | Replaces the size of the `Style`. It grows with the text size the user picked in the watch's settings, as the styles do |
+| `FontAttributes` | `Bold`, `Italic`, or both: `FontAttributes.Bold \| FontAttributes.Italic` |
+| `LineBreakMode` | `WordWrap` goes on in the next line. `HeadTruncation`, `MiddleTruncation` and `TailTruncation` keep one line, with a "…" there |
+| `MaxLines` | The most lines for `WordWrap` and `TailTruncation`; a longer text ends with "…" |
+| `TextDecorations` | `Underline`, `Strikethrough`, or both |
+| `HorizontalTextAlignment` | `Start`, `Center` or `End`, in the whole width |
+
+```razor
+<Label Style="TextStyle.LargeNumeral" TextColor="Colors.Orange">@timeLeft.ToString(@"mm\:ss")</Label>
+<Label MaxLines="2" HorizontalOptions="LayoutOptions.Start">@exercise.Name</Label>
+<Button Text="Stop" TextColor="Colors.Red" FontAttributes="FontAttributes.Bold" OnClick="Stop" />
+```
+
+- A `Button`'s text has the first four of them.
+- A `Label` is as wide as its text, and the lines of a long one are aligned as the `Label` is placed: centered, or to the side its
+  `HorizontalOptions` put it. With a `HorizontalTextAlignment` it spans the width, as MAUI's does, unless it is in an `HStack` or has
+  a `WidthRequest`.
+
+The Counter sample's Text page shows all of it.
 
 A page's background works as in MAUI. A page inherits `PageBase` (`@inherits PageBase`, Watchious' counterpart of
 MAUI's `ContentPage`, which the template's page already does) and sets `BackgroundColor` or `Background` in its code;

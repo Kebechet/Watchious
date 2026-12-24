@@ -355,6 +355,7 @@ function createElement(node) {
             return element("div", "label");
         case "Button": {
             const button = element("button", "button");
+            button.append(element("span", "text"));
             button.onclick = () => send(node, "click");
             return button;
         }
@@ -551,12 +552,15 @@ function render(node) {
             setChildren(target, node.children.map((child) => child.element));
             return;
         }
-        case "Label":
-            target.textContent = node.children.filter((child) => child.type === "#text").map((child) => child.text ?? "").join("");
+        case "Label": {
             target.className = `label ${(attribute(node, "Style") ?? "Body").toLowerCase()}`;
+            const text = element("span", "text");
+            target.replaceChildren(text);
+            renderText(node, text, node.children.filter((child) => child.type === "#text").map((child) => child.text ?? "").join(""));
             return;
+        }
         case "Button":
-            target.textContent = attribute(node, "Text") ?? "";
+            renderText(node, target.childNodes[0], attribute(node, "Text") ?? "");
             target.disabled = !isEnabled(node);
             return;
         case "Toggle":
@@ -611,6 +615,57 @@ function render(node) {
         default:
             setChildren(target, node.children.map((child) => child.element));
     }
+}
+
+// The text of a Label and a Button (TextControl.cs) in its span.
+function renderText(node, span, text) {
+    const mode = attribute(node, "LineBreakMode") ?? "WordWrap";
+    // Without a limit of its own a Button has three lines on both watches.
+    const maxLines = attribute(node, "MaxLines") ?? (mode !== "WordWrap" ? "1" : node.type === "Button" ? "3" : null);
+    span.style.webkitLineClamp = maxLines === null || maxLines === "1" ? "" : maxLines;
+    span.className = "text";
+    if (mode === "HeadTruncation") {
+        span.className += " one-line head";
+        const isolated = element("bdi");
+        isolated.textContent = text;
+        span.replaceChildren(isolated);
+    } else if (mode === "MiddleTruncation") {
+        // Two halves that lose the same width: the first one at its end and the second one at its start.
+        span.className += " middle";
+        const letters = Array.from(text);
+        const start = element("span", "one-line");
+        start.textContent = letters.slice(0, Math.ceil(letters.length / 2)).join("");
+        const end = element("span", "one-line head");
+        const isolated = element("bdi");
+        isolated.textContent = letters.slice(Math.ceil(letters.length / 2)).join("");
+        end.append(isolated);
+        span.replaceChildren(start, end);
+    } else {
+        span.textContent = text;
+        span.className += maxLines === null ? "" : maxLines === "1" ? " one-line" : " some-lines";
+    }
+
+    const style = node.element.style;
+    const fontSize = attribute(node, "FontSize");
+    const fontAttributes = (attribute(node, "FontAttributes") ?? "").split(", ");
+    const decorations = node.type === "Label" ? attribute(node, "TextDecorations") : null;
+    style.fontSize = fontSize === null ? "" : `${fontSize}px`;
+    style.fontWeight = fontAttributes.includes("Bold") ? "700" : "";
+    style.fontStyle = fontAttributes.includes("Italic") ? "italic" : "";
+    style.textDecoration = (decorations ?? "").replace("Underline", "underline").replace("Strikethrough", "line-through").replace(",", "");
+}
+
+// The lines of a long text go where the Label itself is, unless it has an alignment of its own.
+function alignText(node) {
+    const placed = ["Start", "End"].find((options) => options === attribute(node, "HorizontalOptions"));
+    const alignment = (attribute(node, "HorizontalTextAlignment") ?? placed ?? "").toLowerCase();
+    node.element.style.textAlign = alignment;
+    node.element.style.justifyContent = alignment;
+}
+
+// As in MAUI, a text with an alignment of its own has the whole width to align in.
+function spansWidth(label) {
+    return attribute(label, "HorizontalTextAlignment") !== null && !keepWidthOptions.includes(attribute(label, "HorizontalOptions"));
 }
 
 // The shared icons (Watchious.Controls.Icon) as Material Symbols, which stand in for the SF Symbols in the watchOS
@@ -680,7 +735,7 @@ function renderGauge(node, target) {
     target.style.setProperty("--fraction", fraction);
     const current = element("span", "gauge-value");
     current.textContent = attribute(node, "CurrentValueText") ?? "";
-    const label = element("span", "label caption");
+    const label = element("span", "label note");
     label.textContent = attribute(node, "Text") ?? "";
     if (isRing) {
         target.replaceChildren(current);
@@ -750,6 +805,10 @@ function placeByOptions(node) {
     } else {
         style.width = keepsOwnWidth && !isInRow && stretchingTypes.has(node.type) ? "auto" : "";
         style.minWidth = "";
+        if (node.type === "Label") {
+            alignText(node);
+            node.element.classList.toggle("spanning", !isInRow && spansWidth(node));
+        }
     }
 }
 
@@ -800,10 +859,9 @@ function applyViewProperties(node) {
     const isRow = platform === "watchos" && ownShapeTypes.has(node.type) && node.parent?.type === "List";
     const shapeStyle = isRow ? node.wrapper.style : style;
     shapeStyle.background = cssBackground(node);
-    if (ownShapeTypes.has(node.type)) {
-        const textColor = attribute(node, "TextColor");
-        target.classList.toggle("filled", textColor !== null);
-        style.color = textColor === null ? "" : cssColor(textColor) ?? "";
+    if (ownShapeTypes.has(node.type) || node.type === "Label") {
+        target.classList.toggle("filled", shapeStyle.background !== "");
+        style.color = cssColor(attribute(node, "TextColor")) ?? "";
     }
 
     const opacity = Number(attribute(node, "Opacity") ?? 1) * (!isEnabled(node) && dimmedTypes.has(node.type) ? 0.4 : 1);
@@ -834,7 +892,7 @@ function stretchesAcrossStack(child) {
     if (keepWidthOptions.includes(attribute(child, "HorizontalOptions")) || attribute(child, "WidthRequest") !== null || !isVisible(child)) {
         return false;
     }
-    return stretchingTypes.has(child.type) || stackTypes.has(child.type)
+    return stretchingTypes.has(child.type) || stackTypes.has(child.type) || (child.type === "Label" && spansWidth(child))
         || (child.type === "ProgressView" && attribute(child, "Style") === "Linear");
 }
 
@@ -961,7 +1019,7 @@ function renderProgress(node) {
     const value = attribute(node, "Value");
     const parts = [];
     if (text) {
-        const label = element("span", "label caption");
+        const label = element("span", "label note");
         label.textContent = text;
         parts.push(label);
     }
