@@ -1,0 +1,75 @@
+package com.kebechet.watchious.host
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.constrainHeight
+import androidx.compose.ui.unit.constrainWidth
+
+// An HStack, whose children share its width as SwiftUI's do. Compose's Row gives each child all that is left, so a long text
+// would leave the next child no width at all, and that child, wrapped after every letter, the controls below it no height
+// (https://github.com/Kebechet/Watchious/issues/229).
+@Composable
+internal fun HStackLayout(node: UiNode, spacing: Dp, dispatch: EventDispatch) {
+    val children = node.children.filterNot { it.takesNoPlace() }
+    Layout(
+        content = {
+            children.forEach { child -> key(child.id) { Box { RenderNode(child, dispatch, LayoutParent.ROW) } } }
+        },
+    ) { measurables, constraints ->
+        val gaps = spacing.roundToPx() * (measurables.size - 1).coerceAtLeast(0)
+        val wanted = measurables.mapIndexed { index, measurable ->
+            if (children[index].takesAnyWidth()) Constraints.Infinity else measurable.maxIntrinsicWidth(constraints.maxHeight)
+        }
+        val widths = if (constraints.hasBoundedWidth) {
+            shareWidth(wanted, children.map { it.stretchesInRow() }, (constraints.maxWidth - gaps).coerceAtLeast(0))
+        } else {
+            wanted
+        }
+        val placeables = measurables.mapIndexed { index, measurable ->
+            measurable.measure(Constraints(maxWidth = widths[index], maxHeight = constraints.maxHeight))
+        }
+        val width = constraints.constrainWidth(placeables.sumOf { it.width } + gaps)
+        val height = constraints.constrainHeight(placeables.maxOfOrNull { it.height } ?: 0)
+        layout(width, height) {
+            var x = 0
+            placeables.forEachIndexed { index, placeable ->
+                // Fill centers it too: no control stretches vertically.
+                placeable.placeRelative(x, children[index].verticalOptions().vertical().align(placeable.height, height))
+                x += placeable.width + spacing.roundToPx()
+            }
+        }
+    }
+}
+
+// How wide each child of an HStack may be. Each gets what it wants as long as that is at most an equal share of what the ones that
+// want less leave. What is then still free goes to the children that stretch, which end up equally wide if they can.
+internal fun shareWidth(wanted: List<Int>, stretches: List<Boolean>, available: Int): List<Int> {
+    val widths = wanted.toMutableList()
+    var left = available
+    val fromNarrowest = wanted.indices.sortedBy { wanted[it] }
+    fromNarrowest.forEachIndexed { position, index ->
+        widths[index] = minOf(wanted[index], left / (wanted.size - position))
+        left -= widths[index]
+    }
+
+    val stretching = fromNarrowest.filter { stretches[it] }.reversed()
+    left += stretching.sumOf { widths[it] }
+    stretching.forEachIndexed { position, index ->
+        widths[index] = maxOf(widths[index], left / (stretching.size - position))
+        left -= widths[index]
+    }
+    return widths
+}
+
+// Its own children stretch across the width it gets.
+private fun UiNode.stretchesInRow(): Boolean = type == "VStack" || type == "DigitalCrownRotation"
+
+// Compose can't tell how wide a List or ScrollView wants to be, and for a text field or a bar it says how wide their text is.
+private fun UiNode.takesAnyWidth(): Boolean =
+    type == "List" || type == "ScrollView" || type == "TextField" || (type == "ProgressView" && attributes["Style"] == "Linear") ||
+        children.any { it.takesAnyWidth() }

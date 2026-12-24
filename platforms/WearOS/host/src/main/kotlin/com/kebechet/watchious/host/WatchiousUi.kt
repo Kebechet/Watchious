@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
@@ -74,12 +73,7 @@ internal fun RenderNode(node: UiNode, dispatch: EventDispatch, parent: LayoutPar
         ) {
             ColumnChildren(node.children, dispatch)
         }
-        "HStack" -> Row(
-            horizontalArrangement = Arrangement.spacedBy(node.spacing().dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            RowChildren(node.children, dispatch)
-        }
+        "HStack" -> HStackLayout(node, node.spacing().dp, dispatch)
         "Label" -> Text(
             text = node.joinedText(),
             style = labelStyle(node.attribute("Style")),
