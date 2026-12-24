@@ -28,9 +28,10 @@ dotnet new watchious -n MyWatchApp --sdk-version <version>
 ```
 
 The app is one project for both watches, built with `Kebechet.Watchious.Sdk`: a counter page (`MainPage.razor`),
-`WatchiousProgram.cs`, which creates the app like MAUI's `MauiProgram.cs`, and `Platforms/WearOS` and
-`Platforms/watchOS`, whose `Info.plist` and `Entitlements.plist` have the common permissions commented out. Its target frameworks are `net10.0-android` (Wear OS), `net10.0` (the desktop preview) and, on a
-Mac or with `WatchiousRemoteMac=user@host`, `net10.0-watchos`. `dotnet run -f net10.0` runs the pages on the computer.
+`WatchiousProgram.cs`, which creates the app like MAUI's `MauiProgram.cs`, and `Platforms/WearOS`. The project has the
+permissions for location, motion, health and push notifications commented out. Its target frameworks are `net10.0-android`
+(Wear OS), `net10.0` (the desktop preview) and, on a Mac or with `WatchiousRemoteMac=user@host`, `net10.0-watchos`.
+`dotnet run -f net10.0` runs the pages on the computer.
 
 ## More
 

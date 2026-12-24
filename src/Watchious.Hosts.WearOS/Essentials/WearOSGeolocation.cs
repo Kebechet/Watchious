@@ -144,7 +144,7 @@ internal sealed class WearOSGeolocation(Context context, WearOSPermissions permi
         var isGranted = await permissions.RequestAnyAsync(LocationPermissions);
         if (!isGranted)
         {
-            throw new PermissionException("The user didn't allow location, or the app's AndroidManifest.xml doesn't declare ACCESS_FINE_LOCATION and ACCESS_COARSE_LOCATION.");
+            throw new PermissionException("The user didn't allow location, or the app's project has no <WatchiousUsageDescription Include=\"Location\" Text=\"...\" />, which declares the permissions.");
         }
     }
 

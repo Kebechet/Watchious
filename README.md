@@ -432,19 +432,15 @@ font size. There is no CSS.
 The names and shapes are MAUI Essentials' where it has the API (`IGeolocation`, `ISecureStorage`, `IAccelerometer`,
 `SensorSpeed`...). A sensor or service a watch doesn't have says so in `IsSupported`, and using it anyway throws
 `FeatureNotSupportedException`. Location and notifications ask for their permission on first use and throw
-`PermissionException` when it's denied, and so does `IPedometer.StartAsync`. The app declares what each platform needs:
-`NSLocationWhenInUseUsageDescription` and, for the barometer and the pedometer, `NSMotionUsageDescription` in
-`Platforms/watchOS/Info.plist`; `ACCESS_FINE_LOCATION` and `ACCESS_COARSE_LOCATION`, and `ACTIVITY_RECOGNITION` for the
-pedometer, in the Wear OS manifest. ⚠️ The watchOS host builds its location and compass code only when
-`NSLocationWhenInUseUsageDescription` is there, and its barometer and pedometer only with `NSMotionUsageDescription`:
-App Store Connect refuses an app whose code uses them without the text (ITMS-90683). The template's `Info.plist` has both,
-commented out. An app made from the template,
-with neither key, went through App Store Connect's processing without ITMS-90683 (2026-11-25); its watch app
-references only `CMMotionManager`, which the accelerometer and gyroscope use and which needs no text. Without the key,
-`IsSupported` is false and using the API throws `FeatureNotSupportedException` naming it. Events
-come on the platform's thread, often many times a second for a sensor: a page updates itself through `InvokeAsync`,
-and unsubscribes in `Dispose`. A handler that throws doesn't end the app or stop the other handlers: the exception is
-logged with the event's name (see [Errors](#errors)).
+`PermissionException` when it's denied, and so does `IPedometer.StartAsync`. The app declares in its project what it asks
+for ("Permissions and capabilities" below). ⚠️ The watchOS host builds its location and compass code only with the usage
+description `Location`, and its barometer and pedometer only with `Motion`: App Store Connect refuses an app whose code
+uses them without the text (ITMS-90683). An app made from the template, with neither, went through App Store Connect's
+processing without ITMS-90683 (2026-11-25); its watch app references only `CMMotionManager`, which the accelerometer and
+gyroscope use and which needs no text. Without the usage description, `IsSupported` is false and using the API throws
+`FeatureNotSupportedException` naming it. Events come on the platform's thread, often many times a second for a sensor: a
+page updates itself through `InvokeAsync`, and unsubscribes in `Dispose`. A handler that throws doesn't end the app or stop
+the other handlers: the exception is logged with the event's name (see [Errors](#errors)).
 
 ⚠️ **Notifications at a time (`NotifyTime`) come up to an hour late on Wear OS by default.** Android 12 and later let an app
 set an exact alarm only with a permission, which the app asks for with a property in its project:
@@ -509,10 +505,9 @@ await Notifications.ShowAsync(new LocalNotification(1, "Tablets", "Two, after br
 ```
 
 - ⚠️ Android keeps a channel's level and sound from the first time the app ran with it. To change them, use another Id.
-- ⚠️ `TimeSensitive` and `Critical` get through a Focus on watchOS only with their entitlement, in
-  `Platforms/watchOS/Entitlements.plist`: `com.apple.developer.usernotifications.time-sensitive` and
-  `com.apple.developer.usernotifications.critical-alerts` (Apple has to approve the second). On Wear OS both are like
-  `Active`.
+- ⚠️ `TimeSensitive` and `Critical` get through a Focus on watchOS only with their entitlement:
+  `<WatchiousEntitlement Include="TimeSensitiveNotifications" />` and `CriticalAlerts` (Apple has to approve the second). On
+  Wear OS both are like `Active`.
 - `Repeat` is `Daily`, `Weekly` or `Interval` (with a `RepeatInterval` of at least a minute). Daily and weekly ones keep
   their time of day through daylight saving and in another time zone. `GetPendingAsync()` lists what hasn't come yet.
 - `Subtitle`, `ImagePath` and `Group`, which stacks notifications, work on both watches. A chat (`Messages`) shows only on
@@ -623,6 +618,23 @@ running anyway (`Kebechet.Watchious.Health`).
 Each host registers its platform's implementations before the app's `CreateWatchiousApp` runs, so an app (or a
 test) can replace any of them with its own registration. WatchKit, which .NET for iOS has no bindings for,
 is reached through small C functions in the SwiftUI host (`platforms/watchOS/Host/Essentials.swift`).
+
+### Permissions and capabilities
+
+The app says once, in its project, what it asks the watch for:
+
+```xml
+<ItemGroup>
+  <WatchiousUsageDescription Include="Location" Text="Shows where you are on the map." />
+  <WatchiousUsageDescription Include="Motion" Text="Counts your steps." />
+</ItemGroup>
+```
+
+On watchOS the text goes into Info.plist, and watchOS shows it when it asks the user. On Wear OS the item becomes the
+permissions in the manifest. `<WatchiousEntitlement Include="HealthKit" />` and `<WatchiousBackgroundMode Include="audio" />`
+do the same for watchOS's entitlements and background modes. The build warns about a service whose declaration is missing
+(`WATCHIOUS013`). All names, and how they go together with an `Info.plist` or a manifest of the app's own:
+"Permissions and capabilities" in [`Kebechet.Watchious.Sdk`'s README](src/Watchious.Sdk/README.md#permissions-and-capabilities).
 
 ## The app's lifetime
 
@@ -740,9 +752,9 @@ builder.Services.AddPushNotifications(); // Kebechet.Watchious.Push: inject IPus
   `Activity.Start/Pause/Resume/End`). Its data types are Maui.Health's own (`WorkoutDto`, `HeartRateDto`,
   `ActivityType`, `WorkoutSession`...), from the MAUI-free `Kebechet.Types.Health`, so a watch workout reaches a
   phone app that uses Maui.Health as the same type. Wear OS uses Health Services, and asks for its permissions
-  itself; watchOS uses HealthKit (`HKWorkoutSession` with `HKLiveWorkoutBuilder`) and needs the HealthKit
-  entitlement and `NSHealthShareUsageDescription` / `NSHealthUpdateUsageDescription` in `Platforms/watchOS`; the build
-  fails without them (`WATCHIOUS012`). The package adds the background modes a workout needs, `workout-processing` and,
+  itself; watchOS uses HealthKit (`HKWorkoutSession` with `HKLiveWorkoutBuilder`) and needs the entitlement `HealthKit`
+  and the usage descriptions `HealthRead` and `HealthWrite` ("Permissions and capabilities"); the build fails without them
+  (`WATCHIOUS012`). The package adds the background modes a workout needs, `workout-processing` and,
   for sounds and haptics during it, `audio` (`<WatchiousWorkoutAudio>false</WatchiousWorkoutAudio>` leaves that one out).
   `RequestPermissions` throws `HealthDataTypeNotSupportedException` for a type the package doesn't offer.
   A workout keeps running when the user leaves the app: on watchOS its `HKWorkoutSession` keeps the app running, and
@@ -855,7 +867,7 @@ await Notifications.RequestPermissionAsync();        // ILocalNotifications: for
 
 | | Wear OS | watchOS |
 |---|---|---|
-| Set up | `google-services.json` of the Firebase project in `Platforms/WearOS` | `aps-environment` (`development` or `production`) in `Platforms/watchOS/Entitlements.plist`, with Push Notifications turned on for the App ID, and `remote-notification` under `UIBackgroundModes` in `Info.plist` |
+| Set up | `google-services.json` of the Firebase project in `Platforms/WearOS` | `<WatchiousEntitlement Include="PushNotifications" />` in the project, with Push Notifications turned on for the App ID |
 | The token | The [Firebase installation ID](https://firebase.google.com/docs/cloud-messaging/migrate/tokens-to-fids) (`fid` in the FCM request), which replaces FCM's registration tokens | The APNs device token in hexadecimal |
 | A push that shows something | `notification` | `aps.alert` |
 | A push with only data, which runs the handler with the app closed | `data` alone, with `"priority": "high"` under `android` if it can't wait | `"content-available": 1` in `aps`, sent with `apns-push-type: background` and `apns-priority: 5` |
@@ -1019,8 +1031,8 @@ later stand in for the published one on that machine, and the test refuses a ver
   ```
   with shared `.razor` pages, shared images in `Resources/Images` (`<Image Source="logo" />` shows
   `logo.png`), `Platforms/WearOS` (`MainActivity`, `AndroidManifest.xml`, Android resources in `Resources/`) and
-  `Platforms/watchOS` (`Info.plist`, `Entitlements.plist` for capabilities such as HealthKit, or MAUI's
-  `CodesignEntitlements`, and `PrivacyInfo.xcprivacy`), and the app icon for both watches from one item, as MAUI's `MauiIcon`:
+  `Platforms/watchOS` (optional: `Info.plist`, `Entitlements.plist` or MAUI's `CodesignEntitlements`, and
+  `PrivacyInfo.xcprivacy`), permissions and capabilities as items of the project ("Permissions and capabilities"), and the app icon for both watches from one item, as MAUI's `MauiIcon`:
   `<WatchiousAppIcon Include="Resources/AppIcon/appicon.svg" BackgroundColor="#512BD4" />`, with `ForegroundSize`,
   `ForegroundTintColor` and `BackgroundFile` ("App icon" in `Kebechet.Watchious.Sdk`'s README). It is an MSBuild SDK, like Uno's
   `Uno.Sdk`, rather than a `UseWatchious` property, because the watchOS target framework has to exist before

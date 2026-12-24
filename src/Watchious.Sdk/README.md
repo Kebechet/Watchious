@@ -111,7 +111,7 @@ Svg.Skia, as MAUI's own icon tool does. It carries their native libraries for Wi
 `Mindfulness`, `PhysicalTherapy` or `SmartAlarm`; the build fails with `WATCHIOUS010` for another value. From it the SDK
 writes what each platform needs:
 
-- watchOS: the kind's [background mode](#background-modes-and-required-declarations-on-watchos).
+- watchOS: the kind's [background mode](#permissions-and-capabilities).
 - Wear OS: a foreground service, with the permissions `FOREGROUND_SERVICE`, that of its type, `POST_NOTIFICATIONS`,
   `WAKE_LOCK`, and `HIGH_SAMPLING_RATE_SENSORS` for the type `health`. `SmartAlarm` adds `TURN_SCREEN_ON` and
   `USE_EXACT_ALARM`, the latter not with `<WatchiousExactAlarms>Schedule</WatchiousExactAlarms>`, where the user allows
@@ -121,25 +121,62 @@ The service's type is `health`, or `systemExempted` for `SmartAlarm`. `<Watchiou
 [another one](https://developer.android.com/develop/background-work/services/fgs/service-types), such as `mediaPlayback` for
 a spoken meditation; ⚠️ `StartAsync` fails when the type needs a permission that the app doesn't have.
 
-## Background modes and required declarations on watchOS
+## Permissions and capabilities
 
-`<WatchiousBackgroundMode Include="location" />` in the project adds a background mode to the watch app, next to those in
-`Platforms/watchOS/Info.plist`. ⚠️ watchOS reads them from two keys: `WKBackgroundModes` for `workout-processing`,
-`self-care`, `mindfulness`, `physical-therapy`, `alarm` and `underwater-depth`, and `UIBackgroundModes` for the others, such as
-`audio`, `location` and `remote-notification`. The item gets the right one by itself.
+What an app asks the watch for stands once in its project, for both platforms:
 
-`WATCHIOUS012` means that a package needs something only the app can declare: a usage description in
-`Platforms/watchOS/Info.plist`, or an entitlement in `Platforms/watchOS/Entitlements.plist` (or the file
-`CodesignEntitlements` names). The error lists what is missing and for which package. The template's files have the common ones
-commented out.
+```xml
+<ItemGroup>
+  <WatchiousUsageDescription Include="Location" Text="Shows where you are on the map." />
+  <WatchiousUsageDescription Include="Motion" Text="Counts your steps." />
+  <WatchiousEntitlement Include="HealthKit" />
+  <WatchiousBackgroundMode Include="audio" />
+</ItemGroup>
+```
 
-A package states its needs in its `build/<package id>.targets`:
+| `WatchiousUsageDescription` | For | Info.plist on watchOS | Permissions on Wear OS |
+|---|---|---|---|
+| `Location` | `IGeolocation`; `ICompass` on watchOS | `NSLocationWhenInUseUsageDescription` | `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION` |
+| `Motion` | `IPedometer`; `IBarometer` on watchOS | `NSMotionUsageDescription` | `ACTIVITY_RECOGNITION` |
+| `HealthRead`, `HealthWrite` | `Kebechet.Watchious.Health` | `NSHealthShareUsageDescription`, `NSHealthUpdateUsageDescription` | the package brings them |
+| any key of Info.plist that starts with `NS` | your own Swift | that key | none |
+
+| `WatchiousEntitlement` (watchOS only) | For | Key |
+|---|---|---|
+| `HealthKit` | `Kebechet.Watchious.Health` | `com.apple.developer.healthkit` |
+| `PushNotifications` | `Kebechet.Watchious.Push` | `aps-environment`, with the environment of the provisioning profile |
+| `TimeSensitiveNotifications`, `CriticalAlerts` | `NotificationInterruptionLevel` | `com.apple.developer.usernotifications.time-sensitive`, `….critical-alerts` |
+| any other entitlement by its key, with a `Value` unless it is `true` | your own Swift | that key |
+
+- `Text` is what watchOS shows when it asks the user, and App Store review reads it.
+- ⚠️ A real Apple Watch also needs each entitlement as a capability of the App ID on developer.apple.com, and a provisioning
+  profile made after it was turned on.
+- `WatchiousBackgroundMode` is for watchOS, and the packages add theirs. watchOS reads the modes from two keys:
+  `WKBackgroundModes` for `workout-processing`, `self-care`, `mindfulness`, `physical-therapy`, `alarm` and
+  `underwater-depth`, and `UIBackgroundModes` for the others, such as `audio`, `location` and `remote-notification`. The item
+  gets the right one by itself.
+- A key in the app's own `Platforms/watchOS/Info.plist` or `Platforms/watchOS/Entitlements.plist` (or the file that
+  `CodesignEntitlements` names) wins over the item. Background modes from both come together. An entitlement with a list,
+  such as app groups, belongs in that file. The app's own Wear OS manifest works along with the items too.
+- An app that needs an item on one platform only gives it a condition. An app with `IBarometer` and no `IPedometer` needs no
+  permission on Wear OS:
+  `Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'watchos'"`.
+
+### What the build reports
+
+- `WATCHIOUS013`, a warning: the app, or a class library with its pages, uses a service without its declaration, so the
+  service throws on the watch. It comes from a build for a watch, not from one for the preview.
+- `WATCHIOUS012`, an error of the watchOS build: a package can't work without a usage description or an entitlement. It names
+  the package and the items to add.
+- `WATCHIOUS014`, an error: an item with an unknown name, or a usage description without a `Text`.
+
+A package of your own states its needs in its `build/<package id>.targets`:
 
 ```xml
 <ItemGroup>
   <WatchiousBackgroundMode Include="workout-processing" />
-  <WatchiousRequiredInfoPlistKey Include="NSHealthShareUsageDescription" RequiredBy="My.Package" />
-  <WatchiousRequiredEntitlement Include="com.apple.developer.healthkit" RequiredBy="My.Package" />
+  <WatchiousRequiredUsageDescription Include="HealthRead" RequiredBy="My.Package" />
+  <WatchiousRequiredEntitlement Include="HealthKit" RequiredBy="My.Package" />
 </ItemGroup>
 ```
 

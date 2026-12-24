@@ -167,13 +167,13 @@ internal sealed class WatchOSGeolocation : IGeolocation, IDisposable
     {
         if (WatchOSNative.LocationIsSupported() == LocationSupport.LeftOut)
         {
-            throw new FeatureNotSupportedException("Location is left out of this app: its Platforms/watchOS/Info.plist has no NSLocationWhenInUseUsageDescription, the text watchOS shows when it asks for location (and that App Store Connect requires of an app that uses location).");
+            throw new FeatureNotSupportedException("Location is left out of this app: its project has no <WatchiousUsageDescription Include=\"Location\" Text=\"...\" />, the text watchOS shows when it asks for location (and that App Store Connect requires of an app that uses location).");
         }
 
         var result = await WatchOSCallbacks.RunAsync(WatchOSNative.LocationRequestAuthorization);
         if (result == 2)
         {
-            throw new PermissionException("The app's Platforms/watchOS/Info.plist needs NSLocationWhenInUseUsageDescription, the text watchOS shows when it asks for location.");
+            throw new PermissionException("The app's project needs <WatchiousUsageDescription Include=\"Location\" Text=\"...\" />, the text watchOS shows when it asks for location.");
         }
 
         if (result != 1)

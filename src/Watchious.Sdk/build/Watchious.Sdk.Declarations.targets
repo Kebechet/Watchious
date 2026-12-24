@@ -1,41 +1,173 @@
 <!--
-  What an app or a package it uses declares for watchOS, without editing an Info.plist:
+  What the app asks the platforms for, declared once in the project (README, "Permissions and capabilities"):
 
-    <WatchiousBackgroundMode Include="workout-processing;audio" />
+    <WatchiousUsageDescription Include="Location" Text="Shows where you are on the map." />
+    <WatchiousEntitlement Include="HealthKit" />
+    <WatchiousBackgroundMode Include="audio" />
 
-  adds background modes to those in the app's Platforms/watchOS/Info.plist. The SDK writes each under the right key: the modes
-  of watchOS's own sessions under WKBackgroundModes, and those a watch app shares with an iPhone app, such as audio, location
-  and remote-notification, under UIBackgroundModes (tools/complete-watch-app.sh).
+  For watchOS tools/write-declarations.py adds them to the app's own Info.plist and Entitlements.plist, whose keys win. For Wear
+  OS they become permissions in a manifest overlay.
 
-  What only the app can write, a package requires. The build fails with WATCHIOUS012 when it is missing:
+  What only the app can write, a package requires, and the watchOS build fails with WATCHIOUS012 when it is missing:
 
-    <WatchiousRequiredInfoPlistKey Include="NSHealthShareUsageDescription" RequiredBy="Kebechet.Watchious.Health" />
-    <WatchiousRequiredEntitlement Include="com.apple.developer.healthkit" RequiredBy="Kebechet.Watchious.Health" />
+    <WatchiousRequiredUsageDescription Include="HealthRead" RequiredBy="Kebechet.Watchious.Health" />
+    <WatchiousRequiredEntitlement Include="HealthKit" RequiredBy="Kebechet.Watchious.Health" />
 -->
 <Project>
 
-  <Target Name="_WatchiousCheckDeclarations" BeforeTargets="CoreCompile" Condition="'$(OutputType)' == 'Exe'">
+  <ItemGroup>
+    <_WatchiousKnownUsage Include="Location" InfoPlistKey="NSLocationWhenInUseUsageDescription" Permissions="ACCESS_FINE_LOCATION;ACCESS_COARSE_LOCATION" />
+    <_WatchiousKnownUsage Include="Motion" InfoPlistKey="NSMotionUsageDescription" Permissions="ACTIVITY_RECOGNITION" />
+    <!-- The Health package's Android library brings its permissions itself. -->
+    <_WatchiousKnownUsage Include="HealthRead" InfoPlistKey="NSHealthShareUsageDescription" />
+    <_WatchiousKnownUsage Include="HealthWrite" InfoPlistKey="NSHealthUpdateUsageDescription" />
+
+    <_WatchiousKnownEntitlement Include="HealthKit" Key="com.apple.developer.healthkit" />
+    <_WatchiousKnownEntitlement Include="PushNotifications" Key="aps-environment" />
+    <_WatchiousKnownEntitlement Include="TimeSensitiveNotifications" Key="com.apple.developer.usernotifications.time-sensitive" />
+    <_WatchiousKnownEntitlement Include="CriticalAlerts" Key="com.apple.developer.usernotifications.critical-alerts" />
+  </ItemGroup>
+
+  <!-- An app, not a class library: .NET for Android builds an app as a Library with AndroidApplication true. -->
+  <PropertyGroup>
+    <_WatchiousDeclarationPlatform Condition="'$(WatchiousTargetPlatform)' == 'watchos' And '$(OutputType)' == 'Exe' And '$(WatchiousBuildsOnRemoteMac)' != 'true'">watchOS</_WatchiousDeclarationPlatform>
+    <_WatchiousDeclarationPlatform Condition="'$(WatchiousTargetPlatform)' == 'android' And '$(AndroidApplication)' == 'true'">Wear OS</_WatchiousDeclarationPlatform>
+  </PropertyGroup>
+
+  <Target Name="_WatchiousReadDeclarations" BeforeTargets="CoreCompile"
+          Condition="'$(_WatchiousDeclarationPlatform)' != '' Or '$(WatchiousIsPreview)' == 'true'">
+    <ItemGroup>
+      <_WatchiousOtherUsage Include="@(WatchiousUsageDescription)" Exclude="@(_WatchiousKnownUsage)" />
+      <!-- An Info.plist key and an entitlement's key are for what Watchious has no name for. -->
+      <_WatchiousUnknownUsage Include="@(_WatchiousOtherUsage)" Condition="!$([System.String]::Copy('%(_WatchiousOtherUsage.Identity)').StartsWith('NS'))" />
+      <_WatchiousUsageWithoutText Include="@(WatchiousUsageDescription)" Condition="'%(WatchiousUsageDescription.Text)' == ''" />
+      <_WatchiousOtherEntitlement Include="@(WatchiousEntitlement)" Exclude="@(_WatchiousKnownEntitlement)" />
+      <_WatchiousUnknownEntitlement Include="@(_WatchiousOtherEntitlement)" Condition="!$([System.String]::Copy('%(_WatchiousOtherEntitlement.Identity)').Contains('.'))" />
+    </ItemGroup>
+    <Error Condition="'@(_WatchiousUnknownUsage)' != ''" Code="WATCHIOUS014" File="$(MSBuildProjectFullPath)"
+           Text="Watchious: unknown WatchiousUsageDescription: @(_WatchiousUnknownUsage, ', '). Known are @(_WatchiousKnownUsage, ', ') and every key of Info.plist, such as NSBluetoothAlwaysUsageDescription." />
+    <Error Condition="'@(_WatchiousUsageWithoutText)' != ''" Code="WATCHIOUS014" File="$(MSBuildProjectFullPath)"
+           Text="Watchious: a WatchiousUsageDescription needs a Text, which watchOS shows when it asks the user: @(_WatchiousUsageWithoutText, ', ')." />
+    <Error Condition="'@(_WatchiousUnknownEntitlement)' != ''" Code="WATCHIOUS014" File="$(MSBuildProjectFullPath)"
+           Text="Watchious: unknown WatchiousEntitlement: @(_WatchiousUnknownEntitlement, ', '). Known are @(_WatchiousKnownEntitlement, ', ') and every entitlement by its key, such as com.apple.developer.healthkit.background-delivery." />
+    <!-- The known ones that the app declares, with the metadata of the known ones. -->
+    <ItemGroup>
+      <_WatchiousUnusedUsage Include="@(_WatchiousKnownUsage)" Exclude="@(WatchiousUsageDescription)" />
+      <_WatchiousUsedUsage Include="@(_WatchiousKnownUsage)" Exclude="@(_WatchiousUnusedUsage)" />
+      <_WatchiousUnusedEntitlement Include="@(_WatchiousKnownEntitlement)" Exclude="@(WatchiousEntitlement)" />
+      <_WatchiousUsedEntitlement Include="@(_WatchiousKnownEntitlement)" Exclude="@(_WatchiousUnusedEntitlement)" />
+    </ItemGroup>
+  </Target>
+
+  <!-- For the analyzer that warns about a service the app uses without its declaration (WATCHIOUS013,
+       DeclarationAnalyzer in Watchious.SourceGenerators): the Info.plist keys, entitlements and Android permissions that
+       the project, its plists and its manifest declare. -->
+  <ItemGroup Condition="'$(_WatchiousDeclarationPlatform)' != ''">
+    <CompilerVisibleProperty Include="WatchiousDeclarationPlatform" />
+    <CompilerVisibleProperty Include="WatchiousDeclarations" />
+  </ItemGroup>
+
+  <!-- A page's @inject is a private property, which the reference assembly of a class library with pages leaves out. -->
+  <PropertyGroup Condition="'$(_WatchiousDeclarationPlatform)' != ''">
+    <CompileUsingReferenceAssemblies Condition="'$(CompileUsingReferenceAssemblies)' == ''">false</CompileUsingReferenceAssemblies>
+  </PropertyGroup>
+
+  <Target Name="_WatchiousListDeclarations" BeforeTargets="GenerateMSBuildEditorConfigFileShouldRun"
+          DependsOnTargets="_WatchiousReadDeclarations" Condition="'$(_WatchiousDeclarationPlatform)' != ''">
     <!-- ProhibitDtd="false": every plist names Apple's DTD, which MSBuild ignores then. -->
-    <XmlPeek Condition="'$(_WatchiousInfoPlist)' != '' And '@(WatchiousRequiredInfoPlistKey)' != ''"
+    <XmlPeek Condition="'$(_WatchiousDeclarationPlatform)' == 'watchOS' And '$(_WatchiousInfoPlist)' != ''"
              XmlInputPath="$(_WatchiousInfoPlist)" ProhibitDtd="false" Query="/plist/dict/key/text()">
-      <Output TaskParameter="Result" ItemName="_WatchiousDeclaredInfoPlistKey" />
+      <Output TaskParameter="Result" ItemName="_WatchiousDeclaration" />
     </XmlPeek>
-    <XmlPeek Condition="'$(_WatchiousEntitlements)' != '' And '@(WatchiousRequiredEntitlement)' != ''"
+    <XmlPeek Condition="'$(_WatchiousDeclarationPlatform)' == 'watchOS' And '$(_WatchiousEntitlements)' != ''"
              XmlInputPath="$(_WatchiousEntitlements)" ProhibitDtd="false" Query="/plist/dict/key/text()">
-      <Output TaskParameter="Result" ItemName="_WatchiousDeclaredEntitlement" />
+      <Output TaskParameter="Result" ItemName="_WatchiousDeclaration" />
     </XmlPeek>
+    <XmlPeek Condition="'$(_WatchiousDeclarationPlatform)' == 'Wear OS' And '$(AndroidManifest)' != '' And Exists('$(AndroidManifest)')"
+             XmlInputPath="$(AndroidManifest)" Query="/manifest/uses-permission/@android:name"
+             Namespaces="&lt;Namespace Prefix='android' Uri='http://schemas.android.com/apk/res/android' /&gt;">
+      <Output TaskParameter="Result" ItemName="_WatchiousDeclaration" />
+    </XmlPeek>
+    <ItemGroup Condition="'$(_WatchiousDeclarationPlatform)' == 'watchOS'">
+      <_WatchiousDeclaration Include="@(_WatchiousUsedUsage->'%(InfoPlistKey)');@(_WatchiousUsedEntitlement->'%(Key)');@(WatchiousUsageDescription);@(WatchiousEntitlement)" />
+    </ItemGroup>
+    <ItemGroup Condition="'$(_WatchiousDeclarationPlatform)' == 'Wear OS'">
+      <_WatchiousUsagePermission Include="%(_WatchiousUsedUsage.Permissions)" />
+      <_WatchiousDeclaration Include="@(_WatchiousUsagePermission->'android.permission.%(Identity)');@(WatchiousPackagePermission)" />
+    </ItemGroup>
     <PropertyGroup>
-      <_WatchiousEntitlementsName>Platforms/watchOS/Entitlements.plist</_WatchiousEntitlementsName>
-      <_WatchiousEntitlementsName Condition="'$(CodesignEntitlements)' != ''">$(CodesignEntitlements)</_WatchiousEntitlementsName>
+      <WatchiousDeclarationPlatform>$(_WatchiousDeclarationPlatform)</WatchiousDeclarationPlatform>
+      <!-- Commas: in the .editorconfig that carries the property to the compiler, a semicolon starts a comment. -->
+      <WatchiousDeclarations>@(_WatchiousDeclaration, ',')</WatchiousDeclarations>
+    </PropertyGroup>
+  </Target>
+
+  <Target Name="_WatchiousWriteDeclarations" BeforeTargets="CoreCompile" DependsOnTargets="_WatchiousReadDeclarations"
+          Condition="'$(_WatchiousDeclarationPlatform)' == 'watchOS' And '$(DesignTimeBuild)' != 'true'">
+    <PropertyGroup>
+      <_WatchiousDeclarationsFile>$(_WatchiousWorkDirectory)declarations.txt</_WatchiousDeclarationsFile>
+      <_WatchiousDeclaredInfoPlist>$(_WatchiousWorkDirectory)Declared-Info.plist</_WatchiousDeclaredInfoPlist>
+      <_WatchiousDeclaredEntitlements>$(_WatchiousWorkDirectory)Declared-Entitlements.plist</_WatchiousDeclaredEntitlements>
     </PropertyGroup>
     <ItemGroup>
-      <_WatchiousMissingInfoPlistKey Include="@(WatchiousRequiredInfoPlistKey)" Exclude="@(_WatchiousDeclaredInfoPlistKey)" />
-      <_WatchiousMissingEntitlement Include="@(WatchiousRequiredEntitlement)" Exclude="@(_WatchiousDeclaredEntitlement)" />
-      <_WatchiousMissingDeclaration Include="@(_WatchiousMissingInfoPlistKey->'%(Identity) in Platforms/watchOS/Info.plist (for %(RequiredBy))')" />
-      <_WatchiousMissingDeclaration Include="@(_WatchiousMissingEntitlement->'the entitlement %(Identity) in $(_WatchiousEntitlementsName) (for %(RequiredBy))')" />
+      <_WatchiousDeclarationLine Include="@(_WatchiousKnownUsage->'usage-key%09%(Identity)%09%(InfoPlistKey)')" />
+      <_WatchiousDeclarationLine Include="@(_WatchiousKnownEntitlement->'entitlement-key%09%(Identity)%09%(Key)')" />
+      <_WatchiousDeclarationLine Include="@(WatchiousUsageDescription->'usage%09%(Identity)%09%(Text)')" />
+      <_WatchiousDeclarationLine Include="@(WatchiousEntitlement->'entitlement%09%(Identity)%09%(Value)')" />
+      <_WatchiousDeclarationLine Include="@(WatchiousBackgroundMode->'background-mode%09%(Identity)%09')" />
+      <_WatchiousDeclarationLine Include="@(WatchiousRequiredUsageDescription->'required-usage%09%(Identity)%09%(RequiredBy)')" />
+      <_WatchiousDeclarationLine Include="@(WatchiousRequiredEntitlement->'required-entitlement%09%(Identity)%09%(RequiredBy)')" />
     </ItemGroup>
-    <Error Condition="'@(_WatchiousMissingDeclaration)' != ''" Code="WATCHIOUS012" File="$(MSBuildProjectFullPath)"
-           Text="Watchious: the watchOS app doesn't declare @(_WatchiousMissingDeclaration, ', '). A usage description tells the user what the app does with the data. For a real watch, an entitlement also needs its capability on the App ID on developer.apple.com." />
+    <MakeDir Directories="$(_WatchiousWorkDirectory)" />
+    <WriteLinesToFile File="$(_WatchiousDeclarationsFile)" Lines="@(_WatchiousDeclarationLine)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <!-- The tool reports what is missing as an error of the project; the check after it covers a crash that printed none. -->
+    <Exec Command="python3 &quot;$(WatchiousToolsDirectory)write-declarations.py&quot; &quot;$(_WatchiousDeclarationsFile)&quot; &quot;$(MSBuildProjectFullPath)&quot; &quot;$(_WatchiousDeclaredInfoPlist)&quot; &quot;$(_WatchiousDeclaredEntitlements)&quot; &quot;$(_WatchiousInfoPlist)&quot; &quot;$(_WatchiousEntitlements)&quot;"
+          IgnoreExitCode="true">
+      <Output TaskParameter="ExitCode" PropertyName="_WatchiousDeclarationsExitCode" />
+    </Exec>
+    <Error Condition="'$(_WatchiousDeclarationsExitCode)' != '0'"
+           Text="Watchious: write-declarations.py failed with exit code $(_WatchiousDeclarationsExitCode)." />
+    <!-- What the link and complete-watch-app.sh read from here on. -->
+    <PropertyGroup>
+      <_WatchiousInfoPlist>$(_WatchiousDeclaredInfoPlist)</_WatchiousInfoPlist>
+      <_WatchiousEntitlements>$(_WatchiousDeclaredEntitlements)</_WatchiousEntitlements>
+    </PropertyGroup>
+  </Target>
+
+  <!-- The Wear OS side, with what a runtime session needs (Watchious.Sdk.RuntimeSession.targets). -->
+  <PropertyGroup Condition="'$(_WatchiousDeclarationPlatform)' == 'Wear OS'">
+    <_WatchiousManifestOverlay>$(MSBuildProjectDirectory)/$(IntermediateOutputPath)Watchious.Declarations.AndroidManifest.xml</_WatchiousManifestOverlay>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(_WatchiousManifestOverlay)' != ''">
+    <AndroidManifestOverlay Include="$(_WatchiousManifestOverlay)" />
+  </ItemGroup>
+
+  <!-- Written without a declaration too, so that a build after the last one is gone merges the manifest again. -->
+  <Target Name="_WatchiousWriteManifestOverlay" BeforeTargets="_ManifestMerger" DependsOnTargets="_WatchiousListDeclarations"
+          Condition="'$(_WatchiousManifestOverlay)' != ''">
+    <ItemGroup>
+      <_WatchiousManifestPermission Include="@(_WatchiousUsagePermission)" />
+    </ItemGroup>
+    <PropertyGroup>
+      <_WatchiousManifestPermissions>@(_WatchiousManifestPermission->'  &lt;uses-permission android:name=&quot;android.permission.%(Identity)&quot;%(Attributes) /&gt;', '%0a')</_WatchiousManifestPermissions>
+    </PropertyGroup>
+    <WriteLinesToFile File="$(_WatchiousManifestOverlay)" Overwrite="true" WriteOnlyWhenDifferent="true"
+                      Lines="&lt;?xml version=&quot;1.0&quot; encoding=&quot;utf-8&quot;?&gt;
+&lt;manifest xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;&gt;
+$(_WatchiousManifestPermissions)
+$(_WatchiousManifestApplication)
+&lt;/manifest&gt;" />
+    <ItemGroup>
+      <FileWrites Include="$(_WatchiousManifestOverlay)" />
+    </ItemGroup>
+  </Target>
+
+  <!-- .NET for Android 36 doesn't merge the manifest again when only an overlay has changed. -->
+  <Target Name="_WatchiousMergeChangedManifestOverlay" BeforeTargets="_ManifestMerger" AfterTargets="_WatchiousWriteManifestOverlay"
+          Condition="'$(_WatchiousManifestOverlay)' != ''"
+          Inputs="$(_WatchiousManifestOverlay)" Outputs="$(IntermediateOutputPath)android/AndroidManifest.xml">
+    <Delete Files="$(IntermediateOutputPath)android/AndroidManifest.xml" />
   </Target>
 
 </Project>
