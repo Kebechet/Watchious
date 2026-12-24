@@ -25,7 +25,12 @@ android {
     }
 }
 
+// The Android that Robolectric 4.18.1 runs the tests on (@Config(sdk = [36])). It would download it by itself, but only once and
+// without Gradle's cache, and Maven Central refuses a request now and then in CI.
+val robolectricAndroid = configurations.create("robolectricAndroid") { isTransitive = false }
+
 dependencies {
+    robolectricAndroid("org.robolectric:android-all-instrumented:16-robolectric-13921718-2-i7")
     implementation("androidx.wear.compose:compose-material3:1.7.2")
     implementation("androidx.wear.compose:compose-foundation:1.7.2")
     // Image's icons. The .NET app gets the same version from Xamarin.AndroidX.Compose.Material.Icons.Extended.
@@ -44,6 +49,10 @@ tasks.withType<Test>().configureEach {
     val golden = rootProject.file("../../tests/golden")
     inputs.dir(golden)
     systemProperty("watchious.golden", golden.path)
+    inputs.files(robolectricAndroid)
+    jvmArgumentProviders += CommandLineArgumentProvider {
+        listOf("-Drobolectric.offline=true", "-Drobolectric.dependency.dir=${robolectricAndroid.singleFile.parent}")
+    }
     // Robolectric loads a native library.
     jvmArgs("--enable-native-access=ALL-UNNAMED")
 }

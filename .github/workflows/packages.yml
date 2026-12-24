@@ -34,8 +34,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:
-      # No Gradle daemon left running while the cache of ~/.gradle is saved.
-      GRADLE_OPTS: -Dorg.gradle.daemon=false
+      # No Gradle daemon left running while the cache of ~/.gradle is saved. When Maven Central answers 429 (too many requests,
+      # which it counts per address, and runners share theirs), Gradle tries again after 1, 2, 4... seconds, here up to 9 times.
+      GRADLE_OPTS: -Dorg.gradle.daemon=false -Dorg.gradle.internal.repository.max.tentatives=9
     steps:
       - uses: actions/checkout@v7
 
@@ -65,7 +66,6 @@ jobs:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
-            ~/.m2/repository/org/robolectric
           key: gradle-${{ runner.os }}-${{ hashFiles('platforms/WearOS/**/*.gradle.kts', 'platforms/WearOS/gradle.properties', 'platforms/WearOS/gradle/wrapper/gradle-wrapper.properties') }}
           restore-keys: gradle-${{ runner.os }}-
 
