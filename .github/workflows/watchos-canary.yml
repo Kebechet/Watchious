@@ -1,10 +1,11 @@
 name: watchOS canary
 
 # Watchious starts .NET for iOS through internal functions (platforms/watchOS/Host/StartRuntime.c) that any .NET for
-# iOS release can change. A build notices when one is gone, but not when one does something else. Weekly and on demand, this builds the watch sample with each current .NET for iOS, starts it
-# in the watchOS simulator and checks that it renders its page and handles a click. A break shows up here before the
-# version goes into WatchiousTestedIOSSdkVersions or reaches users. The check itself is
-# .github/scripts/watchos-canary.sh, which also runs on any Mac.
+# iOS release can change. A build notices when one is gone, but not when one does something else. Weekly and on demand,
+# this builds the watch sample with each current .NET for iOS and with the newest Xcode, starts it in the watchOS
+# simulator and checks that it renders its page and handles a click. A break shows up here before it reaches users. A new
+# version that passes gets a pull request that adds it to WatchiousTestedIOSSdkVersions (propose-ios-versions.sh). The
+# check itself is .github/scripts/watchos-canary.sh, which also runs on any Mac.
 
 on:
   schedule:
@@ -17,12 +18,11 @@ permissions:
 env:
   DOTNET_NOLOGO: true
   DOTNET_CLI_TELEMETRY_OPTOUT: true
-  XCODE_VERSION: '27.2'
 
 jobs:
   canary:
     name: ${{ matrix.name }}
-    # Xcode 27.2 with watchOS 27.2 simulators:
+    # Several Xcode versions, betas included, and watchOS simulators:
     # https://github.com/actions/runner-images/blob/main/images/macos/xcode-27-arm64-Readme.md
     runs-on: xcode-27
     timeout-minutes: 60
@@ -42,13 +42,16 @@ jobs:
           - name: newest .NET 11
             channel: '11.0'
             app-dotnet: net11.0
-          # The template's net10.0 app on a Mac whose newest SDK is .NET 11: its .NET for iOS for net10.0 is older than
-          # Watchious needs, and the build has to say so. Turns red once a .NET 11 SDK brings a newer one: remove the
-          # expectation then, and the hint in the README.
+          # A new Xcode reaches users before a .NET for iOS that asks for it, so this one doesn't have to match.
+          - name: newest Xcode
+            channel: '10.0'
+            app-dotnet: net10.0
+            any-xcode: 'true'
+          # The template's net10.0 app on a Mac whose newest SDK is .NET 11, which has a .NET for iOS of its own for it. Before
+          # workload set 11.101.2 that was one too old for a watch app (WATCHIOUS011).
           - name: net10.0 app with the newest .NET 11
             channel: '11.0'
             app-dotnet: net10.0
-            expect-error: WATCHIOUS011
           # The next .NET's previews; until the first one ships, this reports that and passes.
           - name: next .NET preview
             channel: '12.0'
@@ -62,10 +65,7 @@ jobs:
       WORKLOAD_SET: ${{ matrix.workload-set }}
       OPTIONAL: ${{ matrix.optional }}
     steps:
-      - uses: actions/checkout@v4
-
-      - name: Select Xcode ${{ env.XCODE_VERSION }}
-        run: sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app"
+      - uses: actions/checkout@v7
 
       - name: Install .NET
         id: dotnet
@@ -104,32 +104,47 @@ jobs:
             dotnet workload install ios android
           fi
 
+      - name: Select ${{ matrix.any-xcode == 'true' && 'the newest Xcode' || 'the Xcode that .NET for iOS asks for' }}
+        if: steps.dotnet.outputs.skip != 'true'
+        run: bash .github/scripts/select-xcode.sh ${{ matrix.any-xcode == 'true' && 'newest' || format('matching {0}', matrix.app-dotnet) }}
+
       - name: Build, start and click the watch sample
-        if: steps.dotnet.outputs.skip != 'true' && matrix.expect-error == ''
+        if: steps.dotnet.outputs.skip != 'true'
         env:
           CANARY_LOG_DIR: artifacts/canary
           EXPECT_TESTED: ${{ matrix.expect-tested }}
+          ANY_XCODE: ${{ matrix.any-xcode }}
         run: bash .github/scripts/watchos-canary.sh "${{ matrix.app-dotnet }}"
-
-      - name: Check that the build fails with ${{ matrix.expect-error }}
-        if: steps.dotnet.outputs.skip != 'true' && matrix.expect-error != ''
-        env:
-          EXPECTED: ${{ matrix.expect-error }}
-        run: |
-          set -euo pipefail
-          mkdir -p artifacts/canary
-          if dotnet build samples/Watchious.Samples.Counter.App/Watchious.Samples.Counter.App.csproj \
-              -f "${{ matrix.app-dotnet }}-watchos" -nologo > artifacts/canary/build.log 2>&1; then
-            echo "::error::The build passed, though it should have failed with $EXPECTED."
-            exit 1
-          fi
-          grep "error $EXPECTED" artifacts/canary/build.log
-          ! grep NETSDK1135 artifacts/canary/build.log
 
       - name: Upload the logs
         if: always() && steps.dotnet.outputs.skip != 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: watchos-canary-${{ matrix.app-dotnet }}-${{ strategy.job-index }}
           path: artifacts/canary
           if-no-files-found: ignore
+
+  propose:
+    name: Propose the new .NET for iOS versions
+    needs: canary
+    # A new version that passed is worth a pull request, even when another one failed.
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Download the logs
+        uses: actions/download-artifact@v8
+        with:
+          pattern: watchos-canary-*
+          path: ${{ runner.temp }}/canary
+
+      # Off main only what it would change.
+      - name: Open a pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/propose-ios-versions.sh ${{ github.ref != 'refs/heads/main' && '--dry-run' || '' }} "$RUNNER_TEMP/canary"

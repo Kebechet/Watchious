@@ -10,6 +10,10 @@
 #   DOTNET          dotnet to build with (default: dotnet)
 #   CANARY_LOG_DIR  where the build and app logs go (default: artifacts/canary)
 #   EXPECT_TESTED   true fails when the .NET for iOS version isn't in WatchiousTestedIOSSdkVersions (default: false)
+#   ANY_XCODE       true also builds with another Xcode than the one that .NET for iOS asks for (default: false)
+#
+# When a version that isn't in WatchiousTestedIOSSdkVersions passes with the Xcode it asks for, the logs get a file
+# untested-ios-sdk-version.txt, from which propose-ios-versions.sh adds it.
 set -euo pipefail
 
 APP_DOTNET="${1:-net10.0}"
@@ -18,6 +22,8 @@ LOG_DIR="${CANARY_LOG_DIR:-artifacts/canary}"
 PROJECT=samples/Watchious.Samples.Counter.App/Watchious.Samples.Counter.App.csproj
 # The sample's ApplicationId plus .watchkitapp (WatchiousBundleIdentifier).
 BUNDLE_ID=com.kebechet.watchious.counter.watchkitapp
+XCODE_OPTION=()
+[ "${ANY_XCODE:-false}" != true ] || XCODE_OPTION=(-p:ValidateXcodeVersion=false)
 mkdir -p "$LOG_DIR"
 
 echo "== .NET $("$DOTNET" --version), $(xcodebuild -version | head -1), app $APP_DOTNET"
@@ -29,7 +35,7 @@ touch "$START_MARKER"
 # Run installs the app on its own watch simulator and launches it with these arguments. MSBuild unescapes %25 to %,
 # and the app decodes %20 to the space in "Count: 1".
 "$DOTNET" build "$PROJECT" -f "$APP_DOTNET-watchos" -t:Run -nologo \
-    "-p:WatchiousAppDotNet=$APP_DOTNET" -p:TreatWarningsAsErrors=false \
+    "-p:WatchiousAppDotNet=$APP_DOTNET" -p:TreatWarningsAsErrors=false ${XCODE_OPTION[@]+"${XCODE_OPTION[@]}"} \
     "-p:WatchiousLaunchArguments=--watchious-click=+1 --watchious-expect=Count:%25201" \
     2>&1 | tee "$LOG_DIR/build.log"
 
@@ -83,3 +89,9 @@ if [ ${#failures[@]} -gt 0 ]; then
     exit 1
 fi
 echo "== watchOS canary ($APP_DOTNET): the app started, rendered its page and handled a click."
+
+untested="$(sed -n "s/.*warning WATCHIOUS003: .*hasn't been tested with .NET for iOS \([0-9.]*[0-9]\).*/\1/p" "$LOG_DIR/build.log" | sort -u)"
+if [ -n "$untested" ] && [ "${ANY_XCODE:-false}" != true ]; then
+    echo "$untested" > "$LOG_DIR/untested-ios-sdk-version.txt"
+    echo "== .NET for iOS $untested passed and isn't in WatchiousTestedIOSSdkVersions yet."
+fi

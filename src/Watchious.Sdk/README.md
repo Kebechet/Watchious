@@ -223,10 +223,12 @@ with the dotnet the remote build uses (`WatchiousRemoteDotnet`, by default `~/.d
 
 A watch app needs .NET for iOS 27.0 or newer, and the .NET SDK on the Mac decides which one builds it. `dotnet` picks the
 newest .NET SDK, and that one can bring an older .NET for iOS for `net10.0`: .NET SDK 11.0.100 builds `net10.0-watchos` with
-26.0. The build then stops with `WATCHIOUS011`. Without a `global.json` this happens on every Mac whose newest .NET SDK is
-.NET 11, even with .NET 10 installed too. Do one of these:
+26.0, until its workloads are updated. The build then stops with `WATCHIOUS011`. Without a `global.json` this happens on
+every Mac whose newest .NET SDK is .NET 11 with such workloads, even with .NET 10 installed too. Do one of these:
 
-- Pick the .NET 10 SDK, in the project's folder. A remote build from Windows sends the file to the Mac:
+- Update the workloads: `dotnet workload update`. From workload set `11.101.2` on, .NET 11 has .NET for iOS 27.3 for
+  `net10.0`, which needs Xcode 27.3.
+- Or pick the .NET 10 SDK, in the project's folder. A remote build from Windows sends the file to the Mac:
 
   ```bash
   dotnet new globaljson --sdk-version 10.0.404 --roll-forward latestFeature

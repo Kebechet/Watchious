@@ -1,0 +1,216 @@
+#!/usr/bin/env python3
+"""Starts Release APKs on a Wear OS emulator and uses them, as only the shrunk app shows what R8 or the trimmer removed.
+
+start-wear-apks.py <logs folder> <apk> [<apk> ...]
+
+Each app has the template's "Count: 0" and "+1" on its start page. The script taps "+1", expects "Count: 1", then opens the
+page behind every other button there and goes back. It fails when the app crashes, shows an error or logs one of
+ERROR_LINES. A Release app has no automation hooks, so all of this goes through adb: uiautomator reads the texts that the
+app gives to screen readers, and `input` taps.
+
+  ANDROID_HOME    the Android SDK
+  ANDROID_SERIAL  the emulator to use, if more than one device is connected. ⚠️ The apps are removed from it first.
+"""
+
+import os
+import pathlib
+import re
+import subprocess
+import sys
+import time
+import xml.etree.ElementTree as ElementTree
+
+SDK = pathlib.Path(os.environ["ANDROID_HOME"])
+SUFFIX = ".exe" if os.name == "nt" else ""
+ADB = str(SDK / "platform-tools" / f"adb{SUFFIX}")
+TAP = "+1"
+ERROR_TEXT = "Something went wrong"
+ERROR_LINES = ("Unknown Material icon", "Unhandled exception")
+
+
+class Failure(Exception):
+    pass
+
+
+def adb(*arguments):
+    result = subprocess.run([ADB, *arguments], capture_output=True, timeout=120)
+    return result.stdout.decode("utf-8", "replace")
+
+
+def shell(command):
+    return adb("shell", command)
+
+
+def package_of(apk):
+    tools = max((SDK / "build-tools").glob(f"*/aapt2{SUFFIX}"), key=lambda tool: [int(n) for n in re.findall(r"\d+", tool.parent.name)])
+    output = subprocess.run([str(tools), "dump", "packagename", apk], capture_output=True, check=True).stdout
+    return output.decode().strip()
+
+
+class App:
+    def __init__(self, apk, logs):
+        self.apk = apk
+        self.package = package_of(apk)
+        self.logs = logs / self.package
+        self.logs.mkdir(parents=True, exist_ok=True)
+        size = re.findall(r"(\d+)x(\d+)", shell("wm size"))[-1]
+        self.width, self.height = int(size[0]), int(size[1])
+
+    def nodes(self):
+        """The nodes on the screen with a text or a click, or none while the screen can't be read (it moves)."""
+        output = adb("exec-out", "uiautomator dump /dev/tty")
+        start, end = output.find("<?xml"), output.rfind("</hierarchy>")
+        if start < 0 or end < 0:
+            return []
+
+        nodes = []
+        for node in ElementTree.fromstring(output[start:end + len("</hierarchy>")]).iter("node"):
+            if node.get("package") == self.package:
+                left, top, right, bottom = (int(n) for n in re.findall(r"-?\d+", node.get("bounds")))
+                texts = [text for text in (node.get("text"), node.get("content-desc")) if text]
+                nodes.append((texts, (left + right) // 2, (top + bottom) // 2, node))
+        return nodes
+
+    def texts(self):
+        return [text for texts, _, _, _ in self.nodes() for text in texts]
+
+    def wait(self, what, condition, seconds=30):
+        end = time.monotonic() + seconds
+        while True:
+            texts = self.texts()
+            self.check(texts)
+            if texts and condition(texts):
+                return texts
+            if time.monotonic() > end:
+                raise Failure(f"{what} (the screen shows {texts})")
+            time.sleep(0.5)
+
+    def check(self, texts=()):
+        if self.process() != self.started_process:
+            raise Failure("the app crashed")
+        if ERROR_TEXT in texts:
+            raise Failure(f"the app shows an error: {texts}")
+
+    def process(self):
+        return shell(f"pidof {self.package}").strip()
+
+    def buttons(self):
+        """The labels and centers of the start page's buttons other than "+1" that are on the screen and not under its round
+        edge, and all texts there. A switch is no button."""
+        buttons = []
+        nodes = self.nodes()
+        for _, x, y, node in nodes:
+            if node.get("clickable") == "true" and node.get("checkable") != "true" and self.is_reachable(y):
+                texts = (part.get("text") or part.get("content-desc") for part in node.iter("node"))
+                label = next((text for text in texts if text), TAP)
+                if label != TAP:
+                    buttons.append((label, x, y))
+        return buttons, {text for texts, _, _, _ in nodes for text in texts}
+
+    def is_reachable(self, y):
+        return self.height * 0.15 < y < self.height * 0.87
+
+    def scroll(self):
+        """Scrolls down by less than a screen. False at the end of the page."""
+        before = [(texts, y) for texts, _, y, _ in self.nodes()]
+        x, distance = self.width // 2, self.height // 5
+        shell(f"input swipe {x} {self.height // 2 + distance} {x} {self.height // 2 - distance} 400")
+        time.sleep(1)
+        return [(texts, y) for texts, _, y, _ in self.nodes()] != before
+
+    def tap(self, label):
+        while True:
+            for texts, x, y, _ in self.nodes():
+                if label in texts and self.is_reachable(y):
+                    shell(f"input tap {x} {y}")
+                    return
+            if not self.scroll():
+                raise Failure(f"no '{label}' on the start page")
+
+    def install_and_start(self):
+        shell(f"pm uninstall {self.package}")
+        adb("logcat", "-c")
+        # -g: a permission dialog would cover the app.
+        result = adb("install", "-g", self.apk)
+        if "Success" not in result:
+            raise Failure(f"adb couldn't install it: {result.strip()}")
+        self.activity = shell(f"cmd package resolve-activity --brief -c android.intent.category.LAUNCHER {self.package}").split()[-1]
+        print(self.start(), flush=True)
+        self.started_process = self.process()
+        if not self.started_process:
+            raise Failure("the app crashed at start-up")
+
+    def start(self):
+        """Starts it as the launcher does, which brings a running app back to the front."""
+        return shell(f"am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n {self.activity}").strip()
+
+    def wait_for_start_page(self):
+        """An emulator that has just booted shows its charging screen over the app, and then the watch face."""
+        end = time.monotonic() + 90
+        while True:
+            texts = self.texts()
+            self.check(texts)
+            if "Count: 0" in texts:
+                return
+            if time.monotonic() > end:
+                raise Failure(f"the start page never showed 'Count: 0' (the screen shows {texts})")
+            if not texts:
+                self.start()
+            time.sleep(0.5)
+
+    def use(self):
+        self.install_and_start()
+        self.wait_for_start_page()
+        self.tap(TAP)
+        self.wait("after a tap on '+1' the page doesn't show 'Count: 1'", lambda texts: "Count: 1" in texts)
+        print(f"== {self.package}: started, and a tap changed the counter", flush=True)
+
+        opened = set()
+        while True:
+            buttons, start_page = self.buttons()
+            for label, x, y in buttons:
+                if label not in opened:
+                    opened.add(label)
+                    self.open_and_leave(label, x, y, start_page - {label})
+            if not self.scroll():
+                break
+
+        errors = [line for line in adb("logcat", "-d").splitlines() if any(error in line for error in ERROR_LINES)]
+        if errors:
+            raise Failure("the app logged errors:\n" + "\n".join(errors[:10]))
+
+    def open_and_leave(self, label, x, y, others):
+        shell(f"input tap {x} {y}")
+        # With the time for what a page does once it is shown, such as reading a sensor.
+        time.sleep(2)
+        self.wait(f"the button '{label}' opened no page", lambda texts: not others.issubset(texts))
+        shell("input keyevent KEYCODE_BACK")
+        self.wait(f"Back didn't leave the page '{label}'", others.issubset)
+        print(f"== {self.package}: page '{label}'", flush=True)
+
+    def save_logs(self):
+        (self.logs / "logcat.txt").write_text(adb("logcat", "-d"), encoding="utf-8")
+        screenshot = subprocess.run([ADB, "exec-out", "screencap", "-p"], capture_output=True, timeout=120).stdout
+        (self.logs / "screen.png").write_bytes(screenshot)
+
+
+def main():
+    if len(sys.argv) < 3:
+        sys.exit(__doc__)
+
+    sys.stdout.reconfigure(encoding="utf-8")
+    failed = False
+    for apk in sys.argv[2:]:
+        app = App(apk, pathlib.Path(sys.argv[1]))
+        print(f"== {apk}: {app.package}", flush=True)
+        try:
+            app.use()
+        except Failure as failure:
+            failed = True
+            print(f"::error::{app.package}: {failure}. The log and a screenshot are in {app.logs}.", flush=True)
+        finally:
+            app.save_logs()
+    sys.exit(1 if failed else 0)
+
+
+main()
