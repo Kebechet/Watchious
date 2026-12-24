@@ -283,14 +283,18 @@ public sealed class DoctorTests : IDisposable
     }
 
     [Theory]
-    [InlineData($"A1|2027-06-01T00:00:00Z|TEAM123456.{BundleIdentifier}|TEAM123456|Watch", CheckOutcome.Passed, "provisioning profile for")]
-    [InlineData("A1|2027-06-01T00:00:00Z|TEAM123456.*|TEAM123456|Wildcard", CheckOutcome.Passed, "provisioning profile for")]
-    [InlineData($"A1|2026-11-01T00:00:00Z|TEAM123456.{BundleIdentifier}|TEAM123456|Watch", CheckOutcome.Failed, "expired on 2026-11-01")]
-    [InlineData("A1|2027-06-01T00:00:00Z|TEAM123456.com.other.app|TEAM123456|Other", CheckOutcome.Failed, "none of the 1 installed provisioning profiles")]
-    public async Task ForARealAppleWatch_LooksForAProfile(string profile, CheckOutcome outcome, string text)
+    [InlineData(BundleIdentifier, "2027-06-01", CheckOutcome.Passed, "provisioning profile 'Watch' and certificate 'Apple Development: Me (TEAM123456)' for")]
+    [InlineData("*", "2027-06-01", CheckOutcome.Passed, "provisioning profile 'Watch'")]
+    [InlineData(BundleIdentifier, "2026-11-01", CheckOutcome.Failed, "expired on 2026-11-01. Let Xcode make what is missing")]
+    [InlineData("com.other.app", "2027-06-01", CheckOutcome.Failed, "none of the Mac's 1 provisioning profiles")]
+    public async Task ForARealAppleWatch_LooksForAProfile(string app, string expires, CheckOutcome outcome, string text)
     {
         // Arrange
-        _commands.Mac = DescribeMac() + $"identity=0123456789ABCDEF0123456789ABCDEF01234567 Apple Development: Me (TEAM123456)\nprofile={profile}\n";
+        _commands.Mac = DescribeMac() + $$"""
+            identity={"fingerprint":"0123","name":"Apple Development: Me (TEAM123456)"}
+            profile={"path":"/a","uuid":"A1","name":"Watch","applicationIdentifier":"TEAM123456.{{app}}","prefix":"TEAM123456","expires":"{{expires}}T00:00:00Z","allowsDebugging":true,"devices":[],"certificates":["0123"],"entitlements":[]}
+
+            """;
 
         // Act
         var results = await CheckAsync(Settings() with { RemoteMac = Mac, RuntimeIdentifier = "ios-arm64" });
@@ -302,16 +306,51 @@ public sealed class DoctorTests : IDisposable
     }
 
     [Fact]
-    public async Task ForARealAppleWatch_WithoutACertificate_Fails()
+    public async Task ForARealAppleWatch_NamesTheEntitlementsThatTheProfileLacks()
+    {
+        // Arrange
+        _commands.Mac = DescribeMac() + """
+            identity={"fingerprint":"0123","name":"Apple Development: Me (TEAM123456)"}
+            profile={"path":"/a","uuid":"A1","name":"Watch","applicationIdentifier":"TEAM123456.*","prefix":"TEAM123456","expires":"2027-06-01T00:00:00Z","allowsDebugging":true,"devices":[],"certificates":["0123"],"entitlements":["application-identifier"]}
+
+            """;
+
+        // Act
+        var results = await CheckAsync(Settings() with { RemoteMac = Mac, RuntimeIdentifier = "ios-arm64", Entitlements = ["com.apple.developer.healthkit"] });
+
+        // Assert
+        results[^1].Outcome.ShouldBe(CheckOutcome.Failed);
+        results[^1].Text.ShouldContain("'Watch' doesn't allow the entitlement com.apple.developer.healthkit");
+    }
+
+    [Fact]
+    public async Task ForAnAppleWatchThatTheMacDoesNotKnow_Fails()
+    {
+        // Arrange
+        _commands.Mac = DescribeMac() + "watch=null\n";
+
+        // Act
+        var results = await CheckAsync(Settings() with { RemoteMac = Mac, RuntimeIdentifier = "ios-arm64", Watch = "My watch" });
+
+        // Assert
+        results[^1].Outcome.ShouldBe(CheckOutcome.Failed);
+        results[^1].Text.ShouldStartWith("the Mac knows no Apple Watch 'My watch'");
+    }
+
+    [Theory]
+    [InlineData(false, CheckOutcome.Failed)]
+    [InlineData(true, CheckOutcome.Note)]
+    public async Task ForARealAppleWatch_WithoutACertificate_FailsUnlessXcodeMakesOne(bool isProvisioningAllowed, CheckOutcome outcome)
     {
         // Arrange
         _commands.Mac = DescribeMac();
 
         // Act
-        var results = await CheckAsync(Settings() with { RemoteMac = Mac, RuntimeIdentifier = "ios-arm64" });
+        var results = await CheckAsync(Settings() with { RemoteMac = Mac, RuntimeIdentifier = "ios-arm64", IsProvisioningAllowed = isProvisioningAllowed });
 
         // Assert
-        results.ShouldContain(result => result.Code == "020" && result.Text.StartsWith("there is no certificate to sign with."));
+        results[^1].Outcome.ShouldBe(outcome);
+        results[^1].Text.ShouldStartWith("the Mac has no certificate to sign with.");
     }
 
     [Fact]
@@ -348,6 +387,7 @@ public sealed class DoctorTests : IDisposable
             MinimumWatchOSVersion = new Version(27, 0),
             TestedIOSSdkVersions = ["27.2.10000"],
             MacScript = Path.Combine(HostCoverageTests.FindRepositoryRoot(), "src", "Watchious.Sdk", "tools", "describe-mac.sh"),
+            SigningScript = Path.Combine(HostCoverageTests.FindRepositoryRoot(), "src", "Watchious.Sdk", "tools", "describe-signing.py"),
         };
     }
 

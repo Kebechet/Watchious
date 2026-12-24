@@ -154,7 +154,8 @@ What an app asks the watch for stands once in its project, for both platforms:
 
 - `Text` is what watchOS shows when it asks the user, and App Store review reads it.
 - ⚠️ A real Apple Watch also needs each entitlement as a capability of the App ID on developer.apple.com, and a provisioning
-  profile made after it was turned on.
+  profile made after it was turned on. With `WatchiousAutomaticProvisioning=true` Xcode does both
+  ([signing](https://github.com/Kebechet/Watchious#signing-for-an-apple-watch)).
 - `WatchiousBackgroundMode` is for watchOS, and the packages add theirs. watchOS reads the modes from two keys:
   `WKBackgroundModes` for `workout-processing`, `self-care`, `mindfulness`, `physical-therapy`, `alarm` and
   `underwater-depth`, and `UIBackgroundModes` for the others, such as `audio`, `location` and `remote-notification`. The item

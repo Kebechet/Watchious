@@ -1,3 +1,5 @@
+using Watchious.Doctor.Signing;
+
 namespace Watchious.Doctor;
 
 /// <summary>What a watchOS build needs, on this Mac or on the one that builds for another computer.</summary>
@@ -34,22 +36,23 @@ public sealed class MacChecks(ICommandRunner runner, DoctorSettings settings, st
 
         if (settings.IsForRealAppleWatch)
         {
-            foreach (var check in CheckSigning(mac))
-            {
-                yield return check;
-            }
+            yield return CheckSigning(SigningDescription.Parse(result.Output));
         }
     }
 
     private async Task<CommandResult> DescribeAsync()
     {
         var globalJson = GlobalJson.Find(Path.GetDirectoryName(settings.Project)!);
+        var describeSigning = settings.IsForRealAppleWatch ? await File.ReadAllTextAsync(settings.SigningScript) : null;
+        var isProfileFile = settings.CodesignProvision?.Contains('/') == true;
         var script = $"""
             WATCHIOUS_DOTNET={Quote(isMac ? settings.DotNet : settings.RemoteDotNet)}
             WATCHIOUS_FRAMEWORK={Quote(_dotNetVersion)}
             WATCHIOUS_GLOBAL_JSON={Quote(globalJson?.Content)}
             WATCHIOUS_ANDROID={(settings.TargetFrameworkOf("android") is null ? "false" : "true")}
-            WATCHIOUS_SIGNING={(settings.IsForRealAppleWatch ? "true" : "false")}
+            WATCHIOUS_DESCRIBE_SIGNING={Quote(describeSigning)}
+            WATCHIOUS_PROFILE={Quote(isProfileFile ? settings.CodesignProvision : null)}
+            WATCHIOUS_WATCH={Quote(settings.Watch)}
             {await File.ReadAllTextAsync(settings.MacScript)}
             """.ReplaceLineEndings("\n");
         if (isMac)
@@ -217,47 +220,30 @@ public sealed class MacChecks(ICommandRunner runner, DoctorSettings settings, st
         }
     }
 
-    private IEnumerable<CheckResult> CheckSigning(MacDescription mac)
+    private CheckResult CheckSigning(SigningDescription mac)
     {
-        var identities = mac.GetAll("identity");
-        if (identities.Count == 0)
+        var request = new SigningRequest
         {
-            yield return CheckResult.Failed(_area, "there is no certificate to sign with. Make one in Xcode: Settings > Accounts > your team > Manage Certificates > +", "020");
-        }
-        else if (settings.CodesignKey is not null && !identities.Any(identity => identity.Contains(settings.CodesignKey, StringComparison.OrdinalIgnoreCase)))
+            BundleIdentifier = settings.BundleIdentifier,
+            Provision = settings.CodesignProvision,
+            Key = settings.CodesignKey,
+            Watch = mac.Watch,
+            Entitlements = settings.Entitlements,
+        };
+        if (settings.Watch is not null && mac.Watch is null)
         {
-            yield return CheckResult.Failed(_area, $"there is no certificate '{settings.CodesignKey}', which CodesignKey names. There are: {string.Join("; ", identities)}", "020");
-        }
-        else
-        {
-            yield return CheckResult.Passed(_area, settings.CodesignKey is null
-                ? $"{identities.Count} certificates to sign with; CodesignKey picks one"
-                : $"certificate {settings.CodesignKey}");
+            return CheckResult.Failed(_area, $"the Mac knows no Apple Watch '{settings.Watch}', which WatchiousDevice names. Pair it with Xcode (Window > Devices and Simulators), and find its UDID with: xcrun devicectl list devices");
         }
 
-        // A path, which the Mac's script doesn't look at: the build does, and says so.
-        if (settings.CodesignProvision?.Contains('/') == true)
+        var choice = SigningPicker.Pick(request, mac, time.GetUtcNow());
+        if (choice.Problem is null)
         {
-            yield break;
+            return CheckResult.Passed(_area, $"provisioning profile '{choice.Profile!.Name}' and certificate '{choice.Identity!.Name}' for {request.BundleIdentifier}");
         }
 
-        var now = time.GetUtcNow();
-        var profiles = mac.GetAll("profile").Select(ProvisioningProfile.Parse).OfType<ProvisioningProfile>().ToArray();
-        var fitting = profiles.Where(profile => profile.IsFor(settings.BundleIdentifier)).ToArray();
-        var chosen = settings.CodesignProvision is null ? fitting : [.. fitting.Where(profile => profile.Uuid == settings.CodesignProvision)];
-        var valid = chosen.Where(profile => profile.Expires > now).ToArray();
-        if (valid.Length > 0)
-        {
-            yield return CheckResult.Passed(_area, $"provisioning profile for {settings.BundleIdentifier}: {string.Join("; ", valid.Select(profile => $"{profile.Name} ({profile.Uuid})"))}");
-            yield break;
-        }
-
-        var problem = chosen.Length > 0
-            ? $"the provisioning profile '{chosen[0].Name}' for {settings.BundleIdentifier} expired on {chosen[0].Expires:yyyy-MM-dd}"
-            : settings.CodesignProvision is null
-                ? $"none of the {profiles.Length} installed provisioning profiles is for {settings.BundleIdentifier}"
-                : $"the provisioning profile {settings.CodesignProvision}, which CodesignProvision names, isn't installed or isn't for {settings.BundleIdentifier}";
-        yield return CheckResult.Failed(_area, $"{problem}. Make one (https://developer.apple.com/account/resources/profiles) and open it on the Mac.", "020");
+        return request.IsAutomatic && settings.IsProvisioningAllowed
+            ? CheckResult.Note(_area, $"{choice.Problem}. The build lets Xcode make what is missing (WatchiousAutomaticProvisioning).")
+            : CheckResult.Failed(_area, $"{choice.Problem}. Let Xcode make what is missing with WatchiousAutomaticProvisioning=true, or make it (https://developer.apple.com/account/resources/profiles) and open it on the Mac.", "020");
     }
 
     private static string Quote(string? value)

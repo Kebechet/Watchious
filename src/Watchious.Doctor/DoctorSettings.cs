@@ -30,12 +30,24 @@ public sealed record DoctorSettings
 
     public string? CodesignProvision { get; init; }
 
+    /// <summary>The entitlements that the project declares, by their keys.</summary>
+    public IReadOnlyList<string> Entitlements { get; init; } = [];
+
+    /// <summary>WatchiousDevice: the Apple Watch's UDID or name.</summary>
+    public string? Watch { get; init; }
+
+    /// <summary>WatchiousAutomaticProvisioning: the build lets Xcode make a missing provisioning profile.</summary>
+    public bool IsProvisioningAllowed { get; init; }
+
     public string? AndroidSdkDirectory { get; init; }
 
     public string? JavaSdkDirectory { get; init; }
 
     /// <summary>The script that describes a Mac (tools/describe-mac.sh).</summary>
     public required string MacScript { get; init; }
+
+    /// <summary>The script that lists a Mac's certificates and provisioning profiles (tools/describe-signing.py).</summary>
+    public required string SigningScript { get; init; }
 
     /// <summary>The troubleshooting page, up to the number of a diagnostic.</summary>
     public string HelpLink { get; init; } = string.Empty;
@@ -64,9 +76,13 @@ public sealed record DoctorSettings
             RuntimeIdentifier = file.Get("runtime-identifier"),
             CodesignKey = file.Get("codesign-key"),
             CodesignProvision = file.Get("codesign-provision"),
+            Entitlements = Split(file.Get("entitlements")),
+            Watch = file.Get("watch"),
+            IsProvisioningAllowed = "true".Equals(file.Get("automatic-provisioning"), StringComparison.OrdinalIgnoreCase),
             AndroidSdkDirectory = file.Get("android-sdk"),
             JavaSdkDirectory = file.Get("java-sdk"),
             MacScript = file.Get("mac-script")!,
+            SigningScript = file.Get("signing-script")!,
             HelpLink = file.Get("help-link") ?? string.Empty,
         };
     }

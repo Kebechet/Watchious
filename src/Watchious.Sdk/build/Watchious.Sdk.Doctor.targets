@@ -1,7 +1,8 @@
 <!--
   dotnet msbuild -t:WatchiousDoctor: checks what the app's builds need on this computer and on the Mac, and says how to get
   what is missing (README, "The doctor"). With msbuild and not build, whose restore stops at a missing workload before any
-  target runs. The checks are in the Watchious.Doctor tool.
+  target runs. The checks are in the Watchious.Doctor tool, which also chooses a build's signature
+  (Watchious.Sdk.watchOS.Signing.targets).
 -->
 <Project>
 
@@ -11,10 +12,13 @@
     <WatchiousDoctorTool Condition="'$(WatchiousDoctorTool)' == ''">$(WatchiousSdkDirectory)doctor/Watchious.Doctor.dll</WatchiousDoctorTool>
   </PropertyGroup>
 
-  <Target Name="WatchiousDoctor">
+  <Target Name="_WatchiousBuildDoctorTool">
     <MSBuild Condition="'$(WatchiousUseProjectReferences)' == 'true'"
              Projects="$(WatchiousRepositoryRoot)src/Watchious.Doctor/Watchious.Doctor.csproj" Targets="Restore;Build"
              Properties="Configuration=Debug" RemoveProperties="TargetFramework;TargetFrameworks;RuntimeIdentifier;SelfContained;WatchiousRemoteMac" />
+  </Target>
+
+  <Target Name="WatchiousDoctor" DependsOnTargets="_WatchiousBuildDoctorTool">
     <PropertyGroup>
       <_WatchiousDoctorSettingsFile>$(MSBuildProjectDirectory)/$(BaseIntermediateOutputPath)watchious-doctor.settings</_WatchiousDoctorSettingsFile>
       <_WatchiousDoctorFrameworks>$(TargetFrameworks)</_WatchiousDoctorFrameworks>
@@ -25,6 +29,15 @@
       <_WatchiousDoctorBundleIdentifier Condition="'$(_WatchiousDoctorBundleIdentifier)' == ''">$(ApplicationId).watchkitapp</_WatchiousDoctorBundleIdentifier>
       <_WatchiousDotNet>$(DOTNET_HOST_PATH)</_WatchiousDotNet>
       <_WatchiousDotNet Condition="'$(_WatchiousDotNet)' == ''">dotnet</_WatchiousDotNet>
+    </PropertyGroup>
+    <ItemGroup>
+      <!-- The keys that the project declares; its own Entitlements.plist is left to the build. -->
+      <_WatchiousDoctorOtherEntitlement Include="@(WatchiousEntitlement)" Exclude="@(_WatchiousKnownEntitlement)" />
+      <_WatchiousDoctorUnusedEntitlement Include="@(_WatchiousKnownEntitlement)" Exclude="@(WatchiousEntitlement)" />
+      <_WatchiousDoctorEntitlement Include="@(_WatchiousKnownEntitlement)" Exclude="@(_WatchiousDoctorUnusedEntitlement)" />
+    </ItemGroup>
+    <PropertyGroup>
+      <_WatchiousDoctorEntitlements>@(_WatchiousDoctorEntitlement->'%(Key)');@(_WatchiousDoctorOtherEntitlement)</_WatchiousDoctorEntitlements>
     </PropertyGroup>
     <!-- Escaped, as a ; or a wildcard in a value would split the line. -->
     <ItemGroup>
@@ -40,9 +53,13 @@
       <_WatchiousDoctorSetting Include="runtime-identifier=$(RuntimeIdentifier)" />
       <_WatchiousDoctorSetting Include="codesign-key=$([MSBuild]::Escape('$(CodesignKey)'))" />
       <_WatchiousDoctorSetting Include="codesign-provision=$([MSBuild]::Escape('$(CodesignProvision)'))" />
+      <_WatchiousDoctorSetting Include="entitlements=$([MSBuild]::Escape('$(_WatchiousDoctorEntitlements)'))" />
+      <_WatchiousDoctorSetting Include="watch=$([MSBuild]::Escape('$(WatchiousDevice)'))" />
+      <_WatchiousDoctorSetting Include="automatic-provisioning=$(WatchiousAutomaticProvisioning)" />
       <_WatchiousDoctorSetting Include="android-sdk=$([MSBuild]::Escape('$(AndroidSdkDirectory)'))" />
       <_WatchiousDoctorSetting Include="java-sdk=$([MSBuild]::Escape('$(JavaSdkDirectory)'))" />
       <_WatchiousDoctorSetting Include="mac-script=$([MSBuild]::Escape('$(WatchiousToolsDirectory)describe-mac.sh'))" />
+      <_WatchiousDoctorSetting Include="signing-script=$([MSBuild]::Escape('$(WatchiousToolsDirectory)describe-signing.py'))" />
       <_WatchiousDoctorSetting Include="help-link=$([MSBuild]::Escape('$(_WatchiousHelpLink)'))" />
     </ItemGroup>
     <WriteLinesToFile File="$(_WatchiousDoctorSettingsFile)" Lines="@(_WatchiousDoctorSetting)" Overwrite="true" />

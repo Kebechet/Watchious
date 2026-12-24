@@ -132,27 +132,16 @@
     </ItemGroup>
   </Target>
 
-  <!-- CodesignProvision as a .mobileprovision file. -->
-  <Target Name="_WatchiousResolveProfile">
-    <PropertyGroup>
-      <_WatchiousProfile Condition="'$(CodesignProvision)' != '' And Exists('$(CodesignProvision)')">$(CodesignProvision)</_WatchiousProfile>
-      <!-- An installed profile: where Xcode 16 and later keep them, else where earlier versions did. -->
-      <_WatchiousProfile Condition="'$(CodesignProvision)' != '' And '$(_WatchiousProfile)' == '' And Exists('$(HOME)/Library/Developer/Xcode/UserData/Provisioning Profiles/$(CodesignProvision).mobileprovision')">$(HOME)/Library/Developer/Xcode/UserData/Provisioning Profiles/$(CodesignProvision).mobileprovision</_WatchiousProfile>
-      <_WatchiousProfile Condition="'$(CodesignProvision)' != '' And '$(_WatchiousProfile)' == ''">$(HOME)/Library/MobileDevice/Provisioning Profiles/$(CodesignProvision).mobileprovision</_WatchiousProfile>
-    </PropertyGroup>
-    <Error Condition="'$(_WatchiousProfile)' != '' And !Exists('$(_WatchiousProfile)')"
-           Code="WATCHIOUS020" HelpLink="$(_WatchiousHelpLink)020" File="$(MSBuildProjectFullPath)"
-           Text="Watchious: CodesignProvision '$(CodesignProvision)' is neither a .mobileprovision file nor the UUID of an installed profile." />
-  </Target>
+  <Import Project="$(MSBuildThisFileDirectory)Watchious.Sdk.watchOS.Signing.targets" />
 
   <!-- After .NET for iOS has filled the app bundle: watchOS manifest, icon and signature. AfterTargets runs this even
        when _CreateAppBundle is skipped, as it is for a library, which has no bundle. -->
   <Target Name="_WatchiousCompleteWatchApp" AfterTargets="_CreateAppBundle" Condition="'$(_CanOutputAppBundle)' == 'true'"
-          DependsOnTargets="_WatchiousResolveProfile;_WatchiousWriteDeclarations">
+          DependsOnTargets="_WatchiousWriteDeclarations;_WatchiousResolveProfile">
     <!-- Before complete-watch-app.sh, which signs the bundle. SwiftUI loads them with UIImage(named:). -->
     <Copy SourceFiles="@(WatchiousImage)" DestinationFolder="$(MSBuildProjectDirectory)/$(_AppBundlePath)" SkipUnchangedFiles="true" />
     <Exec Command="bash &quot;$(WatchiousToolsDirectory)complete-watch-app.sh&quot;"
-          EnvironmentVariables="WATCHIOUS_APP=$(MSBuildProjectDirectory)/$(_AppBundlePath);WATCHIOUS_SDK_NAME=$(_WatchiousSdkName);WATCHIOUS_MIN_OS=$(WatchiousMinimumWatchOSVersion);WATCHIOUS_BUNDLE_ID=$(WatchiousBundleIdentifier);WATCHIOUS_INFO_PLIST=$(_WatchiousInfoPlist);WATCHIOUS_PRIVACY=$(_WatchiousPrivacyManifest);WATCHIOUS_ASSETS=$(_WatchiousAssets);WATCHIOUS_WORK_DIR=$(_WatchiousWorkDirectory);WATCHIOUS_SIGN_IDENTITY=$(CodesignKey);WATCHIOUS_PROFILE=$(_WatchiousProfile);WATCHIOUS_ENTITLEMENTS=$(_WatchiousEntitlements);WATCHIOUS_COMPANION_ID=$(WatchiousCompanionAppBundleIdentifier);WATCHIOUS_URL_SCHEME=$(WatchiousUrlScheme);WATCHIOUS_CONFIGURATION=$(Configuration)" />
+          EnvironmentVariables="WATCHIOUS_APP=$(MSBuildProjectDirectory)/$(_AppBundlePath);WATCHIOUS_SDK_NAME=$(_WatchiousSdkName);WATCHIOUS_MIN_OS=$(WatchiousMinimumWatchOSVersion);WATCHIOUS_BUNDLE_ID=$(WatchiousBundleIdentifier);WATCHIOUS_INFO_PLIST=$(_WatchiousInfoPlist);WATCHIOUS_PRIVACY=$(_WatchiousPrivacyManifest);WATCHIOUS_ASSETS=$(_WatchiousAssets);WATCHIOUS_WORK_DIR=$(_WatchiousWorkDirectory);WATCHIOUS_SIGN_IDENTITY=$(_WatchiousSigningIdentity);WATCHIOUS_PROFILE=$(_WatchiousProfile);WATCHIOUS_ENTITLEMENTS=$(_WatchiousEntitlements);WATCHIOUS_COMPANION_ID=$(WatchiousCompanionAppBundleIdentifier);WATCHIOUS_URL_SCHEME=$(WatchiousUrlScheme);WATCHIOUS_CONFIGURATION=$(Configuration)" />
   </Target>
 
   <!-- The built watch app, for an iPhone project that embeds it (Watchious.Sdk.Companion.targets). -->
@@ -163,20 +152,14 @@
     </ItemGroup>
   </Target>
 
-  <!-- App Store package: dotnet build -f net*-watchos -r ios-arm64 -p:BuildIpa=true with CodesignKey,
-       CodesignProvision (the watch app's App Store profile) and WatchiousContainerProvision (the stub's). -->
+  <!-- App Store package: dotnet build -f net*-watchos -r ios-arm64 -p:BuildIpa=true. It takes two App Store profiles: the
+       watch app's (CodesignProvision) and the iPhone stub's (WatchiousContainerProvision). -->
   <Target Name="CreateIpa" Condition="'$(BuildIpa)' == 'true'" DependsOnTargets="_WatchiousCompleteWatchApp">
     <PropertyGroup>
-      <_WatchiousContainerProfile Condition="Exists('$(WatchiousContainerProvision)')">$(WatchiousContainerProvision)</_WatchiousContainerProfile>
-      <_WatchiousContainerProfile Condition="'$(_WatchiousContainerProfile)' == '' And Exists('$(HOME)/Library/Developer/Xcode/UserData/Provisioning Profiles/$(WatchiousContainerProvision).mobileprovision')">$(HOME)/Library/Developer/Xcode/UserData/Provisioning Profiles/$(WatchiousContainerProvision).mobileprovision</_WatchiousContainerProfile>
-      <_WatchiousContainerProfile Condition="'$(_WatchiousContainerProfile)' == ''">$(HOME)/Library/MobileDevice/Provisioning Profiles/$(WatchiousContainerProvision).mobileprovision</_WatchiousContainerProfile>
       <WatchiousIpaPath Condition="'$(WatchiousIpaPath)' == ''">$(MSBuildProjectDirectory)/$(OutputPath)$(AssemblyName).ipa</WatchiousIpaPath>
     </PropertyGroup>
-    <Error Condition="'$(WatchiousContainerProvision)' == '' Or !Exists('$(_WatchiousContainerProfile)')"
-           Code="WATCHIOUS020" HelpLink="$(_WatchiousHelpLink)020" File="$(MSBuildProjectFullPath)"
-           Text="Watchious: an App Store package needs WatchiousContainerProvision, the App Store profile of the iPhone stub ($(ApplicationId))." />
     <Exec Command="bash &quot;$(WatchiousToolsDirectory)create-watch-ipa.sh&quot;"
-          EnvironmentVariables="WATCHIOUS_APP=$(MSBuildProjectDirectory)/$(_AppBundlePath);WATCHIOUS_CONTAINER_ID=$(ApplicationId);WATCHIOUS_DISPLAY_NAME=$(ApplicationTitle);WATCHIOUS_SIGN_IDENTITY=$(CodesignKey);WATCHIOUS_PROFILE=$(_WatchiousContainerProfile);WATCHIOUS_WORK_DIR=$(_WatchiousWorkDirectory);WATCHIOUS_IPA=$(WatchiousIpaPath)" />
+          EnvironmentVariables="WATCHIOUS_APP=$(MSBuildProjectDirectory)/$(_AppBundlePath);WATCHIOUS_CONTAINER_ID=$(ApplicationId);WATCHIOUS_DISPLAY_NAME=$(ApplicationTitle);WATCHIOUS_SIGN_IDENTITY=$(_WatchiousSigningIdentity);WATCHIOUS_PROFILE=$(_WatchiousContainerProfile);WATCHIOUS_WORK_DIR=$(_WatchiousWorkDirectory);WATCHIOUS_IPA=$(WatchiousIpaPath)" />
   </Target>
 
   <!-- dotnet build -t:Run -f net*-watchos starts the app and returns: the simulator by default; a real watch with -r ios-arm64 and
@@ -211,7 +194,7 @@
   <!-- Live mode's host (dotnet build -t:WatchiousLive, Watchious.Sdk.Live.targets): the SwiftUI host compiled with
        LiveRuntime.swift, which stands in for the app's .NET code, from the sources the SDK ships, with the app's images.
        In the simulator it is an app of its own next to the app. A real watch installs only what the app's profile
-       signs, so there it is the app itself (its bundle identifier, CodesignKey and CodesignProvision), which it
+       signs, so there it is the app itself (its bundle identifier, certificate and profile), which it
        replaces until the app is run again. -->
   <PropertyGroup Condition="'$(OutputType)' == 'Exe'">
     <_WatchiousLiveDependsOn>_WatchiousCheckLiveWatchUrl;_WatchiousLiveWatchOS</_WatchiousLiveDependsOn>
@@ -235,8 +218,8 @@
        they were packed, which can be older than the live host built from the version before. -->
   <Target Name="_WatchiousWriteLiveParameters" DependsOnTargets="_WatchiousResolveProfile">
     <PropertyGroup>
-      <_WatchiousLiveSignIdentity Condition="'$(_SdkIsSimulator)' != 'true'">$(CodesignKey)</_WatchiousLiveSignIdentity>
-      <_WatchiousLiveProfile Condition="'$(_SdkIsSimulator)' != 'true'">$(_WatchiousProfile)</_WatchiousLiveProfile>
+      <_WatchiousLiveSignIdentity>$(_WatchiousSigningIdentity)</_WatchiousLiveSignIdentity>
+      <_WatchiousLiveProfile>$(_WatchiousProfile)</_WatchiousLiveProfile>
     </PropertyGroup>
     <MakeDir Directories="$(_WatchiousLiveWorkDirectory)" />
     <WriteLinesToFile File="$(_WatchiousLiveParameters)" Overwrite="true" WriteOnlyWhenDifferent="true"

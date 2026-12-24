@@ -17,7 +17,8 @@
   bundle identifier must start with the iPhone app's and a dot (its default, <ApplicationId>.watchkitapp, does when
   both projects have the same ApplicationId). Build the watch project only through the iPhone project: a solution
   build that also builds it in parallel writes the same bin and obj folders twice at once. Item metadata:
-    CodesignProvision  the watch app's provisioning profile (a path or an installed profile's UUID), for a device
+    CodesignProvision  the watch app's provisioning profile (a file, or an installed profile's UUID or name), for a device;
+                       by default the build looks for one of the same kind as the iPhone app's
     TargetFramework    the watch project's watchOS target framework (default: net<the iPhone app's .NET version>-watchos)
   Once AdditionalWatchOSApp ships, it replaces this file: https://github.com/Kebechet/Watchious/issues/33
 -->
@@ -62,6 +63,8 @@
     <ItemGroup>
       <_WatchiousWatchProject Include="@(WatchiousWatchApp)">
         <TargetFramework Condition="'%(WatchiousWatchApp.TargetFramework)' == ''">net$(TargetFrameworkVersion.TrimStart('v'))-watchos</TargetFramework>
+        <!-- MSBuild reads the metadata below only when every item has it. -->
+        <CodesignProvision Condition="'%(WatchiousWatchApp.CodesignProvision)' == ''" />
       </_WatchiousWatchProject>
       <!-- Restored without TargetFramework, which would reach the libraries it references, and in an evaluation of its
            own, as dotnet build does, so that the build sees what the restore wrote. -->
@@ -69,7 +72,7 @@
         <AdditionalProperties>RuntimeIdentifier=$(RuntimeIdentifier);Configuration=$(Configuration)</AdditionalProperties>
       </_WatchiousWatchRestore>
       <_WatchiousWatchProject>
-        <AdditionalProperties>TargetFramework=%(TargetFramework);RuntimeIdentifier=$(RuntimeIdentifier);Configuration=$(Configuration);CodesignKey=$([MSBuild]::Escape('$(_WatchiousWatchCodesignKey)'));CodesignProvision=$([MSBuild]::Escape('%(CodesignProvision)'));WatchiousCompanionAppBundleIdentifier=$([MSBuild]::Escape('$(_WatchiousCompanionId)'))</AdditionalProperties>
+        <AdditionalProperties>TargetFramework=%(TargetFramework);RuntimeIdentifier=$(RuntimeIdentifier);Configuration=$(Configuration);CodesignKey=$([MSBuild]::Escape('$(_WatchiousWatchCodesignKey)'));CodesignProvision=$([MSBuild]::Escape('%(CodesignProvision)'));WatchiousCompanionProvision=$([MSBuild]::Escape('$(_ProvisioningProfile)'));WatchiousCompanionAppBundleIdentifier=$([MSBuild]::Escape('$(_WatchiousCompanionId)'))</AdditionalProperties>
       </_WatchiousWatchProject>
     </ItemGroup>
     <MSBuild Projects="@(_WatchiousWatchRestore)" Targets="Restore" RemoveProperties="TargetFramework"

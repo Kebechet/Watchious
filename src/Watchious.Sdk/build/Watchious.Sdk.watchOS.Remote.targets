@@ -19,8 +19,8 @@
   WatchiousTestedIOSSdkVersions goes to the Mac, which checks the .NET for iOS version
   (Watchious.Sdk.watchOS.targets), and so do WatchiousLivePort and WatchiousLiveUrl (Watchious.Sdk.Live.targets).
   Another property that the build is given gets the warning WATCHIOUS019.
-  Signing properties (CodesignKey, CodesignProvision, CodesignEntitlements, WatchiousContainerProvision) are paths
-  and names on the Mac; a relative CodesignEntitlements works on both sides.
+  Signing properties (CodesignKey, CodesignProvision, CodesignEntitlements, WatchiousContainerProvision,
+  WatchiousAppStoreConnectKeyPath) are paths and names on the Mac; a relative CodesignEntitlements works on both sides.
 -->
 <Project>
 
@@ -58,6 +58,16 @@
                               Condition="'$(CodesignEntitlements)' != ''" />
     <_WatchiousRemoteProperty Include="WatchiousContainerProvision" Value="$(WatchiousContainerProvision.Replace(&quot;'&quot;, &quot;'\''&quot;))"
                               Condition="'$(WatchiousContainerProvision)' != ''" />
+    <_WatchiousRemoteProperty Include="WatchiousAutomaticProvisioning" Value="$(WatchiousAutomaticProvisioning.Replace(&quot;'&quot;, &quot;'\''&quot;))"
+                              Condition="'$(WatchiousAutomaticProvisioning)' != ''" />
+    <_WatchiousRemoteProperty Include="WatchiousDevelopmentTeam" Value="$(WatchiousDevelopmentTeam.Replace(&quot;'&quot;, &quot;'\''&quot;))"
+                              Condition="'$(WatchiousDevelopmentTeam)' != ''" />
+    <_WatchiousRemoteProperty Include="WatchiousAppStoreConnectKeyPath" Value="$(WatchiousAppStoreConnectKeyPath.Replace(&quot;'&quot;, &quot;'\''&quot;))"
+                              Condition="'$(WatchiousAppStoreConnectKeyPath)' != ''" />
+    <_WatchiousRemoteProperty Include="WatchiousAppStoreConnectKeyId" Value="$(WatchiousAppStoreConnectKeyId.Replace(&quot;'&quot;, &quot;'\''&quot;))"
+                              Condition="'$(WatchiousAppStoreConnectKeyId)' != ''" />
+    <_WatchiousRemoteProperty Include="WatchiousAppStoreConnectIssuerId" Value="$(WatchiousAppStoreConnectIssuerId.Replace(&quot;'&quot;, &quot;'\''&quot;))"
+                              Condition="'$(WatchiousAppStoreConnectIssuerId)' != ''" />
     <_WatchiousRemoteProperty Include="ApplicationVersion" Value="$(ApplicationVersion.Replace(&quot;'&quot;, &quot;'\''&quot;))"
                               Condition="'$(ApplicationVersion)' != ''" />
     <_WatchiousRemoteProperty Include="ApplicationDisplayVersion" Value="$(ApplicationDisplayVersion.Replace(&quot;'&quot;, &quot;'\''&quot;))"

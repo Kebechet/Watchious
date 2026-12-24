@@ -137,15 +137,25 @@ reaches over ssh with a key ("From Windows" under
 them, such as `-p:ApplicationId=...`. The Mac's build uses the project's own value. Set the property in the project file or in a
 `Directory.Build.props`. These go to the Mac anyway: `Configuration`, `RuntimeIdentifier`, `ApplicationVersion`,
 `ApplicationDisplayVersion`, `BuildIpa`, the signing properties (`CodesignKey`, `CodesignProvision`, `CodesignEntitlements`,
-`WatchiousContainerProvision`), `WatchiousDevice`, `WatchiousLaunchArguments`, `WatchiousCompanionAppBundleIdentifier`,
+`WatchiousContainerProvision`, `WatchiousAutomaticProvisioning`, `WatchiousDevelopmentTeam`, `WatchiousAppStoreConnect…`), `WatchiousDevice`, `WatchiousLaunchArguments`, `WatchiousCompanionAppBundleIdentifier`,
 `WatchiousRuntimeSession`, `WatchiousTestedIOSSdkVersions`, and live mode's port and URL.
 
 ### WATCHIOUS020
 
-*Error.* A provisioning profile is missing or belongs to another app. `CodesignProvision` is the watch app's profile, for its
-bundle identifier (`<ApplicationId>.watchkitapp` unless `WatchiousBundleIdentifier` says otherwise). An App Store package
-(`BuildIpa`) also needs `WatchiousContainerProvision`, the App Store profile for `ApplicationId`. Both take the path of a
-`.mobileprovision` file or the UUID of an installed profile. In a remote build that is a path on the Mac.
+*Error.* Nothing on the Mac can sign the app for a real Apple Watch, and the message says what the closest provisioning
+profiles lack. [Signing for an Apple Watch](../README.md#signing-for-an-apple-watch) says how the build chooses. What each
+reason means:
+
+- **None is for the app, or there is no certificate:** let Xcode make both with `WatchiousAutomaticProvisioning=true`. The watch
+  app's bundle identifier is `<ApplicationId>.watchkitapp`, unless `WatchiousBundleIdentifier` says otherwise.
+- **It doesn't have the watch:** a profile lists the watches it is for. Register the watch, then make the profile again.
+- **It doesn't allow an entitlement:** the App ID lacks a capability that the app asks for, such as HealthKit. A profile whose
+  App ID ends with `*` allows none of them. Add the capability to the App ID, then make the profile again.
+- **It is for a certificate that isn't on the Mac:** the certificate's private key is on the computer that made it.
+- **The keychain is locked:** over ssh it is, also in a build from Windows. `WatchiousRemoteBeforeBuild` names a command that
+  the Mac runs first, such as a script that unlocks it with `security unlock-keychain`.
+- **An App Store package** (`BuildIpa`) needs two App Store profiles: the watch app's (`CodesignProvision`) and one for
+  `ApplicationId`, the iPhone stub around it (`WatchiousContainerProvision`).
 
 ### WATCHIOUS021
 

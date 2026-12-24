@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds the App Store package (.ipa) of a watch app and checks what is in it. It needs no secrets: the signature is ad
 # hoc and the two provisioning profiles are made here, so the package has everything but Apple's trust. A real one is
-# signed the same way, with CodesignKey and the App Store profiles (Kebechet.Watchious.Sdk's README). macOS only:
+# signed the same way, with a certificate and Apple's profiles ("Signing for an Apple Watch" in the README). macOS only:
 #
 #   .github/scripts/watch-ipa.sh <project> <target framework, such as net10.0> <work folder>
 #
@@ -36,6 +36,7 @@ VERSION="$(property ApplicationDisplayVersion)"
 [ -n "$CONTAINER_ID" ] && [ -n "$WATCH_ID" ] || fail "the project names no bundle identifiers."
 
 # A provisioning profile is a property list in a signed message, whose signature only a watch and the App Store check.
+# HealthKit: the build refuses a profile without it for package-smoke.sh's app, which declares the entitlement.
 openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj "/CN=Watchious test" -keyout "$WORK/key.pem" -out "$WORK/certificate.pem" 2> /dev/null
 make_profile() {
     cat > "$WORK/$1.plist" <<EOF
@@ -50,6 +51,7 @@ make_profile() {
     <dict>
         <key>application-identifier</key><string>$TEAM.$2</string>
         <key>beta-reports-active</key><true/>
+        <key>com.apple.developer.healthkit</key><true/>
         <key>com.apple.developer.team-identifier</key><string>$TEAM</string>
         <key>get-task-allow</key><false/>
     </dict>
@@ -61,6 +63,15 @@ EOF
 }
 make_profile watch "$WATCH_ID"
 make_profile container "$CONTAINER_ID"
+
+# The iPhone stub's profile for the watch app, which has to stop the build with the reason.
+echo "== dotnet build $PROJECT with another app's provisioning profile"
+if "$DOTNET" build "$PROJECT" -f "$FRAMEWORK-watchos" -c Release -r ios-arm64 -nologo -p:BuildIpa=true -p:CodesignKey=- \
+    "-p:CodesignProvision=$WORK/container.mobileprovision" > "$WORK/build-refused.log" 2>&1; then
+    fail "a build with another app's profile succeeded (log: $WORK/build-refused.log)."
+fi
+refusal="error WATCHIOUS020: .*can't sign $WATCH_ID: 'Watchious test, container' is for $CONTAINER_ID"
+grep -q "$refusal" "$WORK/build-refused.log" || { tail -40 "$WORK/build-refused.log"; fail "a build with another app's profile didn't say \"$refusal\"."; }
 
 IPA="$WORK/app.ipa"
 echo "== dotnet build $PROJECT -f $FRAMEWORK-watchos -c Release -r ios-arm64 -p:BuildIpa=true"

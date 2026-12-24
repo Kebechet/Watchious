@@ -1076,7 +1076,7 @@ NativeAOT has no C# debugger on Apple Watch, so Watchious brings two development
     until Ctrl+C, the remote-Mac version of `adb reverse`. The app on Windows still listens on localhost only. A port
     already in use on the Mac fails the command before the live host starts.
   - Apple Watch: `dotnet build -t:WatchiousLive -tl:off -f net10.0-watchos -r ios-arm64 -p:WatchiousDevice=<watch>
-    -p:WatchiousLiveUrl=http://<computer>:5293`, with the app's `CodesignKey` and `CodesignProvision`. A watch
+    -p:WatchiousLiveUrl=http://<computer>:5293`. A watch
     installs only what the app's profile signs, so the live host is signed as the app itself and replaces it on the
     watch until the app is run again (`-t:Run`). The watch reaches the computer over the network, so the app is
     started with `--urls=http://0.0.0.0:5293`. ⚠️ **Keep the watch's screen on:** watchOS suspends an app whose
@@ -1168,8 +1168,8 @@ later stand in for the published one on that machine, and the test refuses a ver
   template has no version of its own: pass `--sdk-version <version>`, or the app names
   `Kebechet.Watchious.Sdk/WATCHIOUS_SDK_VERSION_VALUE` and its restore fails with `MSB4236`.
 - **Build and run:** `dotnet build -t:Run -f net10.0-watchos` builds the watch app with no manual Xcode step
-  and starts it in the watchOS simulator, as [`dotnet run`](#running-logs-and-quick-changes) does before it shows the log. `-r ios-arm64 -p:WatchiousDevice=<UDID>` installs it on a watch,
-  signed with MAUI's `CodesignKey` and `CodesignProvision`. `-f net10.0-android` works as for any .NET for
+  and starts it in the watchOS simulator, as [`dotnet run`](#running-logs-and-quick-changes) does before it shows the log. `-r ios-arm64 -p:WatchiousDevice=<UDID>` installs it on a watch
+  ([signing](#signing-for-an-apple-watch)). `-f net10.0-android` works as for any .NET for
   Android app, except that a Debug build carries the whole app in its APK too (`EmbedAssembliesIntoApk`): .NET for
   Android's Fast Deployment fails on the Wear OS emulator (XA0126) and over wireless adb (XAFD7000). Each run
   installs the whole APK; an app that sets `EmbedAssembliesIntoApk` to `false` gets Fast Deployment back on a device
@@ -1250,10 +1250,12 @@ later stand in for the published one on that machine, and the test refuses a ver
   ships, the iPhone project imports `build/Watchious.Sdk.Companion.targets` from the Kebechet.Watchious.Sdk package,
   `<Import Project="..\build\Watchious.Sdk.Companion.targets" Sdk="Kebechet.Watchious.Sdk" Version="<version>" />`,
   and names the watch project:
-  `<WatchiousWatchApp Include="..\MyWatch\MyWatch.csproj" CodesignProvision="<watch app profile>" />`. The
+  `<WatchiousWatchApp Include="..\MyWatch\MyWatch.csproj" />`. The
   iPhone build then builds the watch app for the same device or simulator, as its companion
   (`WatchiousCompanionAppBundleIdentifier`, which also works on its own), and puts it into the app's `Watch/` folder
-  before signing it; `samples/Watchious.Samples.Phone` does this. It needs a Mac. The watch app's bundle identifier
+  before signing it. The watch app is signed with the iPhone app's certificate and a
+  [profile](#signing-for-an-apple-watch) of the same kind, or the one that the item's `CodesignProvision` names;
+  `samples/Watchious.Samples.Phone` does this. It needs a Mac. The watch app's bundle identifier
   must start with the iPhone app's (the same `ApplicationId` in both projects does that), and the watch project is
   built only through the iPhone project, not also in parallel in the same solution build.
   ⚠️ The `Import`'s `Version` must be the watch project's Kebechet.Watchious.Sdk version, and an update changes both:
@@ -1274,6 +1276,34 @@ later stand in for the published one on that machine, and the test refuses a ver
 | `Kebechet.Watchious.Templates` | `Microsoft.Maui.Templates` | `dotnet new watchious` |
 
 Versions stay at `0.x.x` until the API is stable.
+
+### Signing for an Apple Watch
+
+A real Apple Watch installs an app only with a certificate and a provisioning profile, a file from Apple that says which app
+may run on which watches with which capabilities. When the project names neither, the build looks on the Mac for a pair that
+the watch would accept, and says which one it took. The simulator needs none of this.
+
+```bash
+dotnet run -f net10.0-watchos -r ios-arm64 --device <UDID>                                          # with what the Mac has
+dotnet run -f net10.0-watchos -r ios-arm64 --device <UDID> -p:WatchiousAutomaticProvisioning=true   # Xcode makes what is missing
+```
+
+- **What the build takes:** a development profile that isn't expired, is for the app, has the watch, allows what the app's
+  entitlements ask for, and is for a certificate on the Mac. One for exactly this app comes before one whose App ID ends with
+  `*`, and a newer one before an older one. When none fits, `WATCHIOUS020` says what the closest ones lack.
+- **`WatchiousAutomaticProvisioning=true`** lets Xcode make what is missing, as it does for an Xcode project. ⚠️ It changes your
+  Apple developer account: it adds an App ID with the app's capabilities, registers the watch, and makes a certificate and a
+  profile. It runs only when nothing on the Mac fits.
+  - Xcode uses the Apple account that is signed in on the Mac (Settings > Accounts). A CI machine, or a Mac that you reach only
+    over ssh, can use an App Store Connect API key instead: `WatchiousAppStoreConnectKeyPath` (the `.p8` file on the Mac),
+    `WatchiousAppStoreConnectKeyId` and `WatchiousAppStoreConnectIssuerId`.
+  - With certificates of several teams on the Mac, or none yet, `WatchiousDevelopmentTeam` names the team.
+- **To choose yourself**, set MAUI's `CodesignKey` (a certificate's name or SHA-1) and `CodesignProvision` (a profile's file,
+  UUID or name). `Automatic` is the same as leaving them out.
+- **An App Store package** (`BuildIpa`) takes App Store profiles the same way, for the watch app and for the iPhone stub around it
+  (`WatchiousContainerProvision`). Xcode doesn't make these.
+- **From Windows** the Mac chooses, so nothing changes. ⚠️ The Mac's keychain is locked for a login over ssh: set
+  `WatchiousRemoteBeforeBuild` to a command that unlocks it, such as a script on the Mac with `security unlock-keychain`.
 
 ## Publishing
 
