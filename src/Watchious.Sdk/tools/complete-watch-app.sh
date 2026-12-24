@@ -5,7 +5,7 @@
 #   WATCHIOUS_SDK_NAME      watchos or watchsimulator
 #   WATCHIOUS_MIN_OS        minimum watchOS version
 #   WATCHIOUS_BUNDLE_ID     the watch app's bundle identifier
-#   WATCHIOUS_INFO_PLIST    the app's own Platforms/watchOS/Info.plist, if any (its keys win)
+#   WATCHIOUS_INFO_PLIST    the app's Info.plist, which write-declarations.py wrote (its keys win)
 #   WATCHIOUS_PRIVACY       the app's own Platforms/watchOS/PrivacyInfo.xcprivacy, if any
 #   WATCHIOUS_ASSETS        the app's Platforms/watchOS/Assets.xcassets, if any (needs an AppIcon set)
 #   WATCHIOUS_WORK_DIR      intermediate directory
@@ -14,7 +14,6 @@
 #   WATCHIOUS_ENTITLEMENTS  the app's entitlements plist, if any (on the simulator they are in the executable)
 #   WATCHIOUS_COMPANION_ID  the bundle identifier of the iPhone app whose companion this watch app is, if any
 #   WATCHIOUS_URL_SCHEME    the scheme of links that open the app, if any, added to those in the app's own Info.plist
-#   WATCHIOUS_BACKGROUND_MODES  background modes (WatchiousBackgroundMode), added to those in the app's own Info.plist
 #   WATCHIOUS_CONFIGURATION the build configuration (Debug lets the app reach the inspector over plain HTTP)
 set -euo pipefail
 
@@ -78,18 +77,6 @@ if [ -n "${WATCHIOUS_URL_SCHEME:-}" ]; then
     plutil -extract CFBundleURLTypes xml1 -o /dev/null "$PLIST" 2>/dev/null || plutil -insert CFBundleURLTypes -json '[]' "$PLIST"
     plutil -insert CFBundleURLTypes.0 -json "{\"CFBundleURLName\":\"$WATCHIOUS_BUNDLE_ID\",\"CFBundleURLSchemes\":[\"$WATCHIOUS_URL_SCHEME\"]}" "$PLIST"
 fi
-for mode in ${WATCHIOUS_BACKGROUND_MODES:-}; do
-    # https://developer.apple.com/documentation/bundleresources/information-property-list/wkbackgroundmodes has these six;
-    # the others are https://developer.apple.com/documentation/bundleresources/information-property-list/uibackgroundmodes
-    case "$mode" in
-        workout-processing | self-care | mindfulness | physical-therapy | alarm | underwater-depth) key=WKBackgroundModes ;;
-        *) key=UIBackgroundModes ;;
-    esac
-    plutil -extract "$key" xml1 -o /dev/null "$PLIST" 2>/dev/null || plutil -insert "$key" -json '[]' "$PLIST"
-    if ! plutil -extract "$key" json -o - "$PLIST" | grep -qF "\"$mode\""; then
-        plutil -insert "$key.0" -string "$mode" "$PLIST"
-    fi
-done
 plutil -replace CFBundleSupportedPlatforms -json "[\"$SUPPORTED_PLATFORM\"]" "$PLIST"
 plutil -replace DTPlatformName -string "$WATCHIOUS_SDK_NAME" "$PLIST"
 plutil -replace DTPlatformVersion -string "$sdk_version" "$PLIST"
@@ -182,6 +169,12 @@ EOF
 # The app's own entitlements (HealthKit, app groups...). Merge keeps the keys above, which the profile decides.
 if [ -n "${WATCHIOUS_ENTITLEMENTS:-}" ]; then
     /usr/libexec/PlistBuddy -c "Merge '$WATCHIOUS_ENTITLEMENTS'" "$WORK/app.entitlements" > /dev/null
+    # A development profile stands for the sandbox of the push notifications and an App Store profile for production. The
+    # signature has to say the same.
+    aps_environment="$(plutil -extract Entitlements.aps-environment raw "$WORK/profile.plist" 2>/dev/null || true)"
+    if [ -n "$aps_environment" ] && plutil -extract aps-environment raw "$WORK/app.entitlements" > /dev/null 2>&1; then
+        plutil -replace aps-environment -string "$aps_environment" "$WORK/app.entitlements"
+    fi
 fi
 codesign --force --sign "${WATCHIOUS_SIGN_IDENTITY:?CodesignKey is required with CodesignProvision}" \
     --entitlements "$WORK/app.entitlements" --generate-entitlement-der "$APP"

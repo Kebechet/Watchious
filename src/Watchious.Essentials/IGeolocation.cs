@@ -2,8 +2,8 @@ namespace Watchious.Essentials;
 
 // MAUI Essentials' IGeolocation, for the watch's own position: one reading, or updates while the app is in the
 // foreground. Each call asks for the location permission first if the user hasn't answered yet, and throws
-// PermissionException when it's denied. The app declares the permission: NSLocationWhenInUseUsageDescription in
-// Platforms/watchOS/Info.plist, ACCESS_FINE_LOCATION and ACCESS_COARSE_LOCATION in the Wear OS manifest.
+// PermissionException when it's denied. The app declares it in its project:
+// <WatchiousUsageDescription Include="Location" Text="Why the app needs it." />.
 // LocationChanged and ListeningFailed are raised on the platform's thread; a page updates itself through InvokeAsync.
 public interface IGeolocation
 {

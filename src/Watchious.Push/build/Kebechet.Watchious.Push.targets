@@ -7,6 +7,11 @@
                                 HostExtensionType="WatchiousPushExtension" HostCapabilities="RemoteNotifications" />
   </ItemGroup>
 
+  <!-- Without it watchOS doesn't start the app for a push with only data. -->
+  <ItemGroup>
+    <WatchiousBackgroundMode Include="remote-notification" />
+  </ItemGroup>
+
   <!-- The app's Firebase project. Xamarin.GooglePlayServices.Basement turns the file into Android resources. -->
   <ItemGroup Condition="'$(TargetPlatformIdentifier)' == 'android' And Exists('$(MSBuildProjectDirectory)/Platforms/WearOS/google-services.json')">
     <GoogleServicesJson Include="$(MSBuildProjectDirectory)/Platforms/WearOS/google-services.json" />

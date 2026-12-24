@@ -12,8 +12,10 @@
   <ItemGroup>
     <WatchiousBackgroundMode Include="workout-processing" />
     <WatchiousBackgroundMode Include="audio" Condition="'$(WatchiousWorkoutAudio)' != 'false'" />
-    <WatchiousRequiredInfoPlistKey Include="NSHealthShareUsageDescription;NSHealthUpdateUsageDescription" RequiredBy="Kebechet.Watchious.Health" />
-    <WatchiousRequiredEntitlement Include="com.apple.developer.healthkit" RequiredBy="Kebechet.Watchious.Health" />
+    <WatchiousRequiredUsageDescription Include="HealthRead;HealthWrite" RequiredBy="Kebechet.Watchious.Health" />
+    <WatchiousRequiredEntitlement Include="HealthKit" RequiredBy="Kebechet.Watchious.Health" />
+    <!-- In the manifest of the package's Android library, so that IPedometer has it too (WATCHIOUS013). -->
+    <WatchiousPackagePermission Include="android.permission.ACTIVITY_RECOGNITION" />
   </ItemGroup>
 
 </Project>

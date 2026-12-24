@@ -150,10 +150,7 @@ new_app() {
             || fail "$name.csproj from the template doesn't set $setting to enable."
     done
     # The pack leaves out names that start with a dot unless the project says otherwise.
-    local file
-    for file in .gitignore Platforms/watchOS/Info.plist Platforms/watchOS/Entitlements.plist; do
-        [ -f "$app/$file" ] || fail "the app from the template has no $file."
-    done
+    [ -f "$app/.gitignore" ] || fail "the app from the template has no .gitignore."
 }
 
 # Adds lines before the project's closing tag.
@@ -280,6 +277,10 @@ add_to_project "$WORK_ABS/WatchiousOptional/WatchiousOptional.csproj" '
     <PackageReference Include="Kebechet.Watchious.Messaging" Version="$(WatchiousVersion)" />
     <PackageReference Include="Kebechet.Watchious.Push" Version="$(WatchiousVersion)" />
   </ItemGroup>
+
+  <ItemGroup>
+    <WatchiousUsageDescription Include="Location" Text="Shows where you are; &quot;near&quot; &amp; far, 50 % of it." />
+  </ItemGroup>
 '
 # The code the packages' READMEs show.
 program="$WORK_ABS/WatchiousOptional/WatchiousProgram.cs"
@@ -296,6 +297,7 @@ cat > "$WORK_ABS/WatchiousOptional/ReadmeServices.razor" <<'EOF'
 @using Watchious.Health
 @using Watchious.Messaging
 @using Watchious.Push
+@inject IGeolocation Geolocation
 @inject IHaptics Haptics
 @inject IHealthService Health
 @inject IPhoneMessaging PhoneMessaging
@@ -350,6 +352,11 @@ if [ "$WATCHOS" != true ]; then
     "$aapt2" dump permissions "$apk" | tr -d '\r' | grep -F "name='android.permission.INTERNET'" > /dev/null \
         || fail "the Wear OS Release app has no INTERNET permission, so its HttpClient requests would fail."
     echo "== Wear OS Release app: INTERNET permission from the host"
+    "$aapt2" dump permissions "$apk" | tr -d '\r' | grep -F "name='android.permission.ACCESS_FINE_LOCATION'" > /dev/null \
+        || fail "the Wear OS Release app has no ACCESS_FINE_LOCATION, which its WatchiousUsageDescription Location declares."
+    ! grep -q 'WATCHIOUS013' "$LOGS/build-android-release.log" \
+        || fail "the Wear OS build warns about a service whose declaration the app has (log: $LOGS/build-android-release.log)."
+    echo "== Wear OS Release app: location permission from the project's WatchiousUsageDescription"
 
     # The two problems a WatchiousAppIcon reports itself (Kebechet.Watchious.Sdk's README), each checked with its one
     # target: an icon the Wear OS manifest names too, and a second item for the platform.
@@ -380,15 +387,34 @@ else
     grep -q 'warning WATCHIOUS003' "$LOGS/watchious003-allowed.log" \
         || fail "WatchiousAllowUntestedIOSSdk=true didn't turn WATCHIOUS003 into a warning."
     echo "== WATCHIOUS003: an error for an untested .NET for iOS version, a warning with WatchiousAllowUntestedIOSSdk=true"
-    # The template's declarations for Health are commented out.
-    declarations="$WORK_ABS/WatchiousOptional/Platforms/watchOS"
-    expect_failure health-declarations "WATCHIOUS012: Watchious: the watchOS app doesn't declare NSHealthShareUsageDescription" \
-        "$DOTNET" msbuild "$APP2" -nologo -t:_WatchiousCheckDeclarations -p:TargetFramework=net10.0-watchos
-    grep -q 'com.apple.developer.healthkit' "$LOGS/health-declarations.log" \
+    # What the Health package needs and the project doesn't declare yet.
+    expect_failure health-declarations 'WATCHIOUS012: Watchious: Kebechet.Watchious.Health needs <WatchiousUsageDescription Include="HealthRead"' \
+        "$DOTNET" msbuild "$APP2" -nologo -t:_WatchiousWriteDeclarations -p:TargetFramework=net10.0-watchos
+    grep -qF '<WatchiousEntitlement Include="HealthKit" />' "$LOGS/health-declarations.log" \
         || fail "WATCHIOUS012 doesn't name the missing HealthKit entitlement (log: $LOGS/health-declarations.log)."
-    plutil -insert NSHealthShareUsageDescription -string "Shows your heart rate." "$declarations/Info.plist"
-    plutil -insert NSHealthUpdateUsageDescription -string "Saves your workouts." "$declarations/Info.plist"
-    plutil -insert 'com\.apple\.developer\.healthkit' -bool YES "$declarations/Entitlements.plist"
+    add_to_project "$WORK_ABS/WatchiousOptional/WatchiousOptional.csproj" '
+  <ItemGroup>
+    <WatchiousUsageDescription Include="HealthRead" Text="From the project." />
+    <WatchiousUsageDescription Include="HealthWrite" Text="Saves your workouts." />
+    <WatchiousEntitlement Include="HealthKit" />
+  </ItemGroup>
+'
+    # The app's own Info.plist, whose keys win over the project's and whose background modes come with the packages'.
+    mkdir -p "$WORK_ABS/WatchiousOptional/Platforms/watchOS"
+    cat > "$WORK_ABS/WatchiousOptional/Platforms/watchOS/Info.plist" <<'EOF'
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>NSHealthShareUsageDescription</key>
+    <string>From the Info.plist.</string>
+    <key>UIBackgroundModes</key>
+    <array>
+        <string>location</string>
+    </array>
+</dict>
+</plist>
+EOF
     # The app's own privacy manifest, with another reason for UserDefaults than the SDK's (merge-privacy-manifest.py).
     cat > "$WORK_ABS/WatchiousOptional/Platforms/watchOS/PrivacyInfo.xcprivacy" <<'EOF'
 <?xml version="1.0" encoding="UTF-8"?>
@@ -425,10 +451,18 @@ EOF
     xcrun assetutil --info "$app_bundle/Assets.car" 2>/dev/null | grep -q '"Name" : "AppIcon"' \
         || fail "the watchOS app's Assets.car has no AppIcon: the template's WatchiousAppIcon wasn't drawn."
     echo "== watchOS app icon: drawn from the WatchiousAppIcon"
-    [ "$(plutil -extract WKBackgroundModes json -o - "$app_bundle/Info.plist")" = '["workout-processing"]' ] \
-        && [ "$(plutil -extract UIBackgroundModes json -o - "$app_bundle/Info.plist")" = '["audio"]' ] \
-        || fail "the watchOS app's Info.plist doesn't have the Health package's background modes."
-    echo "== watchOS app: the Health package's background modes"
+    info_plist="$app_bundle/Info.plist"
+    ui_modes="$(plutil -extract UIBackgroundModes json -o - "$info_plist" | tr -d '[]"' | tr ',' '\n' | sort | tr '\n' ' ')"
+    [ "$(plutil -extract WKBackgroundModes json -o - "$info_plist")" = '["workout-processing"]' ] && [ "$ui_modes" = 'audio location remote-notification ' ] \
+        || fail "the watchOS app's Info.plist doesn't have its own background mode and those of the Health and Push packages ($ui_modes)."
+    [ "$(plutil -extract NSLocationWhenInUseUsageDescription raw "$info_plist")" = 'Shows where you are; "near" & far, 50 % of it.' ] \
+        && [ "$(plutil -extract NSHealthUpdateUsageDescription raw "$info_plist")" = 'Saves your workouts.' ] \
+        && [ "$(plutil -extract NSHealthShareUsageDescription raw "$info_plist")" = 'From the Info.plist.' ] \
+        || fail "the watchOS app's Info.plist doesn't have the project's usage descriptions, or they replaced the app's own."
+    echo "== watchOS app: usage descriptions and background modes from the project, the packages and the app's own Info.plist"
+    grep -q 'warning WATCHIOUS013: IPushNotifications' "$LOGS/build-watchos.log" && ! grep -q 'WATCHIOUS013: IGeolocation' "$LOGS/build-watchos.log" \
+        || fail "the watchOS build doesn't warn about push without its entitlement alone (log: $LOGS/build-watchos.log)."
+    echo "== WATCHIOUS013: a warning for push notifications without their entitlement"
     # What App Store Connect reads: https://developer.apple.com/documentation/bundleresources/describing-use-of-required-reason-api
     reasons="$(plutil -p "$app_bundle/PrivacyInfo.xcprivacy" | grep -oE '"[0-9A-F]{4}\.1"' | sort | tr -d '"\n' || true)"
     [ "$reasons" = 1C8F.135F9.1C617.1CA92.1E174.1 ] \

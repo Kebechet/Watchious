@@ -383,7 +383,7 @@ internal sealed class WearOSPedometer : IPedometer, IDisposable
         var isAllowed = await _permissions.RequestAnyAsync(Android.Manifest.Permission.ActivityRecognition);
         if (!isAllowed)
         {
-            throw new PermissionException("Physical activity isn't allowed for this app, or its manifest doesn't declare ACTIVITY_RECOGNITION.");
+            throw new PermissionException("Physical activity isn't allowed for this app, or its project has no <WatchiousUsageDescription Include=\"Motion\" Text=\"...\" />, which declares the permission.");
         }
 
         _firstCount = null;

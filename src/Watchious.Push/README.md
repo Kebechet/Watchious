@@ -37,8 +37,8 @@ the server. A class that implements `IPushHandler`, added with `builder.Services
 
 - **Wear OS:** put the `google-services.json` of the app's Firebase project into `Platforms/WearOS`. The server sends to the
   Firebase installation ID (`fid`), which is the token.
-- **watchOS:** turn on Push Notifications for the App ID, and add `aps-environment` to `Platforms/watchOS/Entitlements.plist`
-  and `remote-notification` to the `UIBackgroundModes` of `Platforms/watchOS/Info.plist`.
+- **watchOS:** turn on Push Notifications for the App ID, and add `<WatchiousEntitlement Include="PushNotifications" />` to
+  the project. The package adds the background mode `remote-notification`, for pushes with only data.
 
 ## More
 

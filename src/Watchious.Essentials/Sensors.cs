@@ -84,7 +84,7 @@ public sealed class MagnetometerChangedEventArgs(MagnetometerData reading) : Eve
     public MagnetometerData Reading { get; } = reading;
 }
 
-// Degrees from magnetic north, clockwise.
+// Degrees from magnetic north, clockwise. On watchOS the app needs the usage description Location, as for IGeolocation.
 public interface ICompass
 {
     bool IsSupported { get; }
@@ -105,8 +105,8 @@ public sealed class CompassChangedEventArgs(CompassData reading) : EventArgs
     public CompassData Reading { get; } = reading;
 }
 
-// Air pressure in hectopascals. watchOS asks for the Motion & Fitness permission (NSMotionUsageDescription in
-// Platforms/watchOS/Info.plist).
+// Air pressure in hectopascals. watchOS asks for the Motion & Fitness permission, for which the app needs the usage
+// description Motion, as for IPedometer.
 public interface IBarometer
 {
     bool IsSupported { get; }

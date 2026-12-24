@@ -1,0 +1,205 @@
+using System.Collections.Immutable;
+using System.Diagnostics.CodeAnalysis;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.Diagnostics;
+using Shouldly;
+using Watchious.Essentials;
+using Watchious.Push;
+using Watchious.SourceGenerators;
+using Xunit;
+
+namespace Watchious.Core.Tests;
+
+// The warning for a service that the app uses without the usage description, permission or entitlement it needs.
+public class DeclarationAnalyzerTests
+{
+    private const string LocationPage = "public class MapPage { [Inject] public IGeolocation Geolocation { get; set; } }";
+
+    [Theory]
+    [InlineData("watchOS")]
+    [InlineData("Wear OS")]
+    public async Task LocationWithoutItsDeclaration_Warns(string platform)
+    {
+        // Act
+        var diagnostics = await AnalyzeAsync(LocationPage, platform);
+
+        // Assert
+        var diagnostic = diagnostics.ShouldHaveSingleItem();
+        diagnostic.Id.ShouldBe("WATCHIOUS013");
+        diagnostic.Location.IsInSource.ShouldBeTrue();
+        diagnostic.GetMessage().ShouldBe($"IGeolocation doesn't work on {platform} until the app's project has <WatchiousUsageDescription Include=\"Location\" Text=\"...\" />");
+    }
+
+    [Theory]
+    [InlineData("watchOS", "ITSAppUsesNonExemptEncryption,NSLocationWhenInUseUsageDescription")]
+    [InlineData("Wear OS", "android.permission.ACCESS_COARSE_LOCATION")]
+    public async Task LocationWithItsDeclaration_IsFine(string platform, string declarations)
+    {
+        // Act
+        var diagnostics = await AnalyzeAsync(LocationPage, platform, declarations);
+
+        // Assert
+        diagnostics.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task PermissionDeclaredWithAnAttribute_IsFine()
+    {
+        // Act
+        var diagnostics = await AnalyzeAsync(
+            LocationPage,
+            "Wear OS",
+            assemblyAttributes: "[assembly: Android.App.UsesPermission(\"android.permission.ACCESS_FINE_LOCATION\")]",
+            otherTypes: "namespace Android.App { public class UsesPermissionAttribute(string name) : System.Attribute { public string Name => name; } }");
+
+        // Assert
+        diagnostics.ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData("ICompass")]
+    [InlineData("IBarometer")]
+    [InlineData("IPushNotifications")]
+    public async Task ServiceThatOnlyWatchOSAsksAbout_WarnsOnlyThere(string service)
+    {
+        // Act
+        var onWatchOS = await AnalyzeAsync($"public class Page({service} service) {{ }}", "watchOS");
+        var onWearOS = await AnalyzeAsync($"public class Page({service} service) {{ }}", "Wear OS");
+
+        // Assert
+        onWatchOS.ShouldHaveSingleItem().GetMessage().ShouldStartWith(service);
+        onWearOS.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task ServiceUsedInALibrary_WarnsInTheApp()
+    {
+        // Arrange
+        var library = Compile("Pages", "public class StepsPage(IPedometer pedometer) { }", References());
+
+        // Act
+        var diagnostics = await AnalyzeAsync("", "Wear OS", references: [ToReference(library)]);
+
+        // Assert
+        var diagnostic = diagnostics.ShouldHaveSingleItem();
+        diagnostic.Location.IsInSource.ShouldBeFalse();
+        diagnostic.GetMessage().ShouldStartWith("IPedometer, which Pages uses, doesn't work on Wear OS");
+    }
+
+    [Fact]
+    public async Task LibraryThatProvidesTheService_IsFine()
+    {
+        // Arrange
+        var library = Compile("Sensors", "public interface ICountingPedometer : IPedometer { }", References());
+
+        // Act
+        var diagnostics = await AnalyzeAsync("", "Wear OS", references: [ToReference(library)]);
+
+        // Assert
+        diagnostics.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task TypeOfTheSameNameElsewhere_IsFine()
+    {
+        // Act
+        var diagnostics = await AnalyzeAsync(
+            "public class MapPage(Maps.IGeolocation geolocation) { }",
+            "watchOS",
+            otherTypes: "namespace Maps { public interface IGeolocation { } }");
+
+        // Assert
+        diagnostics.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task ProjectThatIsNoWatchApp_IsFine()
+    {
+        // Act
+        var diagnostics = await AnalyzeAsync(LocationPage, platform: "");
+
+        // Assert
+        diagnostics.ShouldBeEmpty();
+    }
+
+    private static Task<ImmutableArray<Diagnostic>> AnalyzeAsync(
+        string types,
+        string platform,
+        string declarations = "",
+        string assemblyAttributes = "",
+        string otherTypes = "",
+        MetadataReference[]? references = null)
+    {
+        var compilation = Compile("App", types, [.. References(), .. references ?? []], assemblyAttributes, otherTypes);
+        var options = new AnalyzerOptions([], new BuildProperties(platform, declarations));
+        return compilation
+            .WithAnalyzers([new DeclarationAnalyzer()], options)
+            .GetAnalyzerDiagnosticsAsync(TestContext.Current.CancellationToken);
+    }
+
+    private static CSharpCompilation Compile(string name, string types, IEnumerable<MetadataReference> references, string assemblyAttributes = "", string otherTypes = "")
+    {
+        var source = $"""
+            using Microsoft.AspNetCore.Components;
+            using Watchious.Essentials;
+            using Watchious.Push;
+            {assemblyAttributes}
+            namespace App
+            {"{"}
+            {types}
+            {"}"}
+            {otherTypes}
+            """;
+        var compilation = CSharpCompilation.Create(
+            name,
+            [CSharpSyntaxTree.ParseText(source)],
+            references,
+            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+        compilation.GetDiagnostics().Where(diagnostic => diagnostic.Severity == DiagnosticSeverity.Error).ShouldBeEmpty();
+        return compilation;
+    }
+
+    private static MetadataReference ToReference(CSharpCompilation library)
+    {
+        using var stream = new MemoryStream();
+        library.Emit(stream).Success.ShouldBeTrue();
+        return MetadataReference.CreateFromImage(stream.ToArray());
+    }
+
+    private static IEnumerable<MetadataReference> References()
+    {
+        var watchious = new[] { typeof(IGeolocation).Assembly.Location, typeof(IPushNotifications).Assembly.Location };
+        var framework = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!)
+            .Split(Path.PathSeparator)
+            .Where(path => Path.GetFileName(path).StartsWith("System.", StringComparison.Ordinal) || Path.GetFileName(path) == "Microsoft.AspNetCore.Components.dll");
+        return watchious.Concat(framework).Select(path => MetadataReference.CreateFromFile(path));
+    }
+
+    private sealed class BuildProperties(string platform, string declarations) : AnalyzerConfigOptionsProvider
+    {
+        public override AnalyzerConfigOptions GlobalOptions { get; } = new Options(new()
+        {
+            ["build_property.WatchiousDeclarationPlatform"] = platform,
+            ["build_property.WatchiousDeclarations"] = declarations,
+        });
+
+        public override AnalyzerConfigOptions GetOptions(SyntaxTree tree)
+        {
+            return GlobalOptions;
+        }
+
+        public override AnalyzerConfigOptions GetOptions(AdditionalText textFile)
+        {
+            return GlobalOptions;
+        }
+    }
+
+    private sealed class Options(Dictionary<string, string> values) : AnalyzerConfigOptions
+    {
+        public override bool TryGetValue(string key, [NotNullWhen(true)] out string? value)
+        {
+            return values.TryGetValue(key, out value);
+        }
+    }
+}

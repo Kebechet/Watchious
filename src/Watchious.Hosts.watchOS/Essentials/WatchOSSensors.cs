@@ -107,8 +107,8 @@ internal sealed class WatchOSSensor<TData>(WatchOSSensorKind kind, string name, 
     // The host leaves out the code of a sensor whose usage description the app's Info.plist lacks (Sensors.swift).
     private FeatureNotSupportedException LeftOutException()
     {
-        var key = kind == WatchOSSensorKind.Compass ? "NSLocationWhenInUseUsageDescription" : "NSMotionUsageDescription";
-        return new FeatureNotSupportedException($"The {name} is left out of this app: its Platforms/watchOS/Info.plist has no {key}, which watchOS (and App Store Connect) require of an app that uses it.");
+        var usage = kind == WatchOSSensorKind.Compass ? "Location" : "Motion";
+        return new FeatureNotSupportedException($"The {name} is left out of this app: its project has no <WatchiousUsageDescription Include=\"{usage}\" Text=\"...\" />, which watchOS (and App Store Connect) require of an app that uses it.");
     }
 }
 

@@ -15,9 +15,8 @@ public sealed class WatchiousHealthOptions
 
 public static class HealthServiceCollectionExtensions
 {
-    // builder.Services.AddWatchiousHealth(), then inject IHealthService. watchOS needs the HealthKit entitlement
-    // (Platforms/watchOS/Entitlements.plist) and NSHealthShareUsageDescription / NSHealthUpdateUsageDescription in
-    // Platforms/watchOS/Info.plist; the build fails without them (WATCHIOUS012).
+    // builder.Services.AddWatchiousHealth(), then inject IHealthService. For watchOS the project declares the entitlement
+    // HealthKit and the usage descriptions HealthRead and HealthWrite; the build fails without them (WATCHIOUS012).
     public static IServiceCollection AddWatchiousHealth(this IServiceCollection services, Action<WatchiousHealthOptions>? configure = null)
     {
         var options = new WatchiousHealthOptions();
