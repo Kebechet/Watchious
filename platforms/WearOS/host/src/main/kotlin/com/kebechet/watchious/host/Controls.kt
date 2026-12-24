@@ -120,7 +120,9 @@ private val RING_SIZE = 48.dp
 
 @Composable
 internal fun WatchProgressView(node: UiNode, modifier: Modifier, fillWidth: Modifier) {
-    val value = node.attribute("Value")?.toFloatOrNull()
+    val hasValue = node.progress() != null
+    // The indicators call only the first function they get, so it has to read the value itself.
+    val progress = { node.progress() ?: 0f }
     val text = node.attribute("Text")
     Column(
         modifier = modifier,
@@ -140,12 +142,12 @@ internal fun WatchProgressView(node: UiNode, modifier: Modifier, fillWidth: Modi
             }
         }
         when {
-            value == null -> CircularProgressIndicator(modifier = Modifier.size(32.dp))
-            isLinear -> LinearProgressIndicator(progress = { value }, modifier = fillWidth)
+            !hasValue -> CircularProgressIndicator(modifier = Modifier.size(32.dp))
+            isLinear -> LinearProgressIndicator(progress, fillWidth)
             else -> {
                 val side = listOfNotNull(node.dimension("WidthRequest"), node.dimension("HeightRequest"), RING_SIZE).min()
                 CircularProgressIndicator(
-                    progress = { value },
+                    progress = progress,
                     modifier = Modifier.size(side),
                     strokeWidth = if (side < RING_SIZE) side / 6 else CircularProgressIndicatorDefaults.largeStrokeWidth,
                 )
@@ -153,6 +155,8 @@ internal fun WatchProgressView(node: UiNode, modifier: Modifier, fillWidth: Modi
         }
     }
 }
+
+private fun UiNode.progress(): Float? = attribute("Value")?.toFloatOrNull()
 
 @Composable
 internal fun WatchPicker(node: UiNode, dispatch: EventDispatch, modifier: Modifier) {
