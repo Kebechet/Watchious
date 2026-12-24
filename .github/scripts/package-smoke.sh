@@ -288,7 +288,7 @@ else
 fi
 APP1="$WORK/WatchiousApp1/WatchiousApp1.csproj"
 # Before the restore, which needs what the doctor looks for. A CI machine has the tools of one of the watches, and no adb
-# server yet: one that the doctor starts must not hold on to its output, or this never ends.
+# server yet: one that the doctor starts must not hold on to the output that tee reads here, or this never ends.
 doctor_options=()
 if [ "$WATCHOS" = true ]; then
     doctor_options=("-p:TargetFrameworks=$FRAMEWORK-watchos")

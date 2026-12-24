@@ -162,6 +162,8 @@ public sealed class WearOSChecks(ICommandRunner runner, DotNet dotnet, DoctorSet
             yield break;
         }
 
+        // Any adb command starts the server when none runs yet. This one is started in a way that lets it keep running.
+        await runner.RunAsync(new Command(adb, ["start-server"], LeavesServerRunning: true), _adbTimeout);
         var devicesResult = await runner.RunAsync(new Command(adb, ["devices"]), _adbTimeout);
         if (!devicesResult.IsSuccess)
         {
