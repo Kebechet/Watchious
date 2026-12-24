@@ -419,6 +419,8 @@ function createElement(node) {
             dialog.heading = element("div", "dialog-title");
             dialog.message = element("div", "dialog-message");
             dialog.buttons = element("div", "dialog-buttons");
+            dialog.icon = element("div", "confirmation-icon");
+            dialog.curvedText = element("div", "curved-text");
             dialog.close = element("button", "dialog-close");
             dialog.close.textContent = "✕";
             dialog.close.onclick = () => send(node, "dismissed");
@@ -769,6 +771,10 @@ function render(node) {
 // As the platform's own dialogs. Wear OS shows an alert's two buttons as ✓ and ✕, a single one at the bottom edge, and lists an
 // action sheet's. watchOS lists them all, but the cancel button of an action sheet or a prompt is a ✕ at the top.
 function renderDialog(node, target) {
+    if (attribute(node, "Style") === "Confirmation") {
+        renderConfirmation(node, target);
+        return;
+    }
     const buttons = node.children.filter((child) => child.type === "Button");
     const fields = node.children.filter((child) => child.type === "TextField");
     const isSheet = attribute(node, "Style") === "ActionSheet";
@@ -1035,12 +1041,41 @@ function toolbarRow(area, name) {
     return [...area.element.childNodes].includes(row.element) && row.element.childNodes.length > 0 ? row : null;
 }
 
+// Closes by itself. As on the watch, Wear OS shows a short text along the edge of a round screen.
+function renderConfirmation(node, target) {
+    const kind = attribute(node, "Kind") ?? "Success";
+    const text = attribute(node, "Title") ?? "";
+    const maxAngle = kind === "OpenOnPhone" ? 200 : 120;
+    const isCurved = platform === "wearos" && shownWatch.isRound
+        && textWidth(text, "600 18px Roboto, system-ui, sans-serif") <= (maxAngle * Math.PI / 180) * (shownWatch.width / 2 - 14);
+    target.className = `dialog confirmation ${kind.toLowerCase()}${isCurved ? " along-edge" : ""}`;
+    target.setAttribute("role", "status");
+    target.heading.textContent = text;
+    if (isCurved) {
+        renderCurvedText(node.id, text, target.curvedText, 8);
+    }
+    setChildren(target, [target.icon, isCurved ? target.curvedText : target.heading]);
+
+    const duration = Number(attribute(node, "Duration") ?? (platform === "wearos" ? 4000 : 2000));
+    target.closing ??= setTimeout(() => {
+        if (nodes.get(node.id) === node) {
+            send(node, "dismissed");
+        }
+    }, duration);
+}
+
+function textWidth(text, font) {
+    const context = document.createElement("canvas").getContext("2d");
+    context.font = font;
+    return context.measureText(text).width;
+}
+
 // Text along the bottom of the round screen, read from left to right. Its path's id is the node's, as a page under the
-// shown one keeps its own curved text in the document.
-function renderCurvedText(id, text, target) {
+// shown one keeps its own curved text in the document. The depth is how far its baseline is from the screen's edge.
+function renderCurvedText(id, text, target, depth = 14) {
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     const { width, height } = shownWatch;
-    const radius = Math.min(width, height) / 2 - 14;
+    const radius = Math.min(width, height) / 2 - depth;
     svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
     const path = document.createElementNS(svg.namespaceURI, "path");
     path.setAttribute("id", `curved-text-path-${id}`);

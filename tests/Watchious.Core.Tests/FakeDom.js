@@ -7,6 +7,7 @@ const location = { search: "", href: "http://localhost/", protocol: "http:" };
 const console = { info() {}, warn: (message) => window.warnings.push(message) };
 const performance = { now: () => 0 };
 window.warnings = [];
+window.setTimeout = () => 0;
 
 const textTags = new Set(["button", "input", "select", "option"]);
 
@@ -49,6 +50,10 @@ class FakeElement {
     }
 
     setAttribute() {}
+
+    getContext() {
+        return { measureText: (text) => ({ width: text.length * 9 }) };
+    }
 
     getBoundingClientRect() {
         return { left: 0, top: 0, right: 0, height: 0 };

@@ -54,6 +54,11 @@ private fun AppDialog(node: UiNode, isOpen: Boolean, dispatch: EventDispatch) {
     }
     val click = { button: UiNode -> button.dispatch("click", null, dispatchWhileOpen) }
     val dismiss = { node.dispatch("dismissed", null, dispatchWhileOpen) }
+    if (node.attribute("Style") == "Confirmation") {
+        Confirmation(node, isOpen, dismiss)
+        return
+    }
+
     val buttons = node.children.filter { it.type == "Button" }
     val textField = node.children.firstOrNull { it.type == "TextField" }
     val message = node.attribute("Message")

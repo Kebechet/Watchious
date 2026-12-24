@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Rendering;
 using Watchious.Controls;
@@ -35,21 +36,23 @@ internal sealed class DialogView : ComponentBase, IDisposable
         builder.AddAttribute(2, "Title", dialog.Title);
         builder.AddAttribute(3, "Message", dialog.Message);
         builder.AddAttribute(4, "ondismissed", EventCallback.Factory.Create<NativeEventArgs>(this, () => Dialogs.Answer(dialog, null)));
+        builder.AddAttribute(5, "Kind", dialog.Kind?.ToString());
+        builder.AddAttribute(6, "Duration", dialog.Duration?.TotalMilliseconds.ToString("F0", CultureInfo.InvariantCulture));
         if (dialog.HasTextField)
         {
-            builder.OpenComponent<TextField>(5);
-            builder.AddComponentParameter(6, nameof(TextField.Placeholder), dialog.Placeholder);
-            builder.AddComponentParameter(7, nameof(TextField.Text), dialog.Text);
-            builder.AddComponentParameter(8, nameof(TextField.TextChanged), EventCallback.Factory.Create<string>(this, text => dialog.Text = text));
+            builder.OpenComponent<TextField>(7);
+            builder.AddComponentParameter(8, nameof(TextField.Placeholder), dialog.Placeholder);
+            builder.AddComponentParameter(9, nameof(TextField.Text), dialog.Text);
+            builder.AddComponentParameter(10, nameof(TextField.TextChanged), EventCallback.Factory.Create<string>(this, text => dialog.Text = text));
             builder.CloseComponent();
         }
 
         foreach (var button in dialog.Buttons)
         {
-            builder.OpenElement(9, "Button");
-            builder.AddAttribute(10, "Text", button.Text);
-            builder.AddAttribute(11, "Role", button.Role == DialogButtonRole.None ? null : button.Role.ToString());
-            builder.AddAttribute(12, "onclick", EventCallback.Factory.Create<NativeEventArgs>(this, () => Dialogs.Answer(dialog, button)));
+            builder.OpenElement(11, "Button");
+            builder.AddAttribute(12, "Text", button.Text);
+            builder.AddAttribute(13, "Role", button.Role == DialogButtonRole.None ? null : button.Role.ToString());
+            builder.AddAttribute(14, "onclick", EventCallback.Factory.Create<NativeEventArgs>(this, () => Dialogs.Answer(dialog, button)));
             builder.CloseElement();
         }
 

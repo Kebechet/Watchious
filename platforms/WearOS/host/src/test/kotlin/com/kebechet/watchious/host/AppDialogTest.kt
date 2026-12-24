@@ -17,6 +17,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowDialog
 
 // https://github.com/Kebechet/Watchious/issues/55
@@ -111,6 +112,46 @@ internal class AppDialogTest {
         compose.onNodeWithText("Delete this workout?").assertDoesNotExist()
         compose.runOnIdle { assertEquals(emptyList<String>(), sent) }
     }
+
+    // https://github.com/Kebechet/Watchious/issues/112
+    @Test
+    fun confirmation_closesByItself() {
+        compose.mainClock.autoAdvance = false
+        show(confirmation("Success", "Saved").with("Duration" to "1500"))
+
+        compose.mainClock.advanceTimeBy(1400)
+        compose.onNodeWithContentDescription("Saved").assertIsDisplayed()
+        compose.runOnIdle { assertEquals(emptyList<String>(), sent) }
+        compose.mainClock.advanceTimeBy(200)
+
+        compose.runOnIdle { assertEquals(listOf("dismissed"), sent) }
+    }
+
+    @Test
+    fun confirmationWithoutADuration_showsForMaterialsFourSeconds() {
+        compose.mainClock.autoAdvance = false
+        show(confirmation("OpenOnPhone", "Go on there"))
+
+        compose.mainClock.advanceTimeBy(3900)
+        compose.runOnIdle { assertEquals(emptyList<String>(), sent) }
+        compose.mainClock.advanceTimeBy(200)
+
+        compose.runOnIdle { assertEquals(listOf("dismissed"), sent) }
+    }
+
+    // Without native graphics every character is a pixel wide, so that each text fits along the edge.
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun confirmationWithALongText_showsItInLines() {
+        show(confirmation("Failure", "Your workout couldn't be sent to the phone"))
+        compose.waitForIdle()
+        compose.mainClock.advanceTimeBy(1000)
+
+        compose.onNodeWithText("Your workout couldn't be sent to the phone").assertIsDisplayed()
+    }
+
+    private fun confirmation(kind: String, text: String) =
+        node("Dialog").with("Style" to "Confirmation", "Kind" to kind, "Title" to text)
 
     private val handlers = mutableListOf<String>()
 

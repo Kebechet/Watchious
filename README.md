@@ -716,12 +716,29 @@ in every style. It is for a value that goes up and down; `ProgressView` is for s
 | `DisplayAlertAsync(title, message, accept, cancel, isDestructive)` | `.alert` | `AlertDialog` with ✓ and ✕ | `true` for accept |
 | `DisplayActionSheetAsync(title, cancel, destructive, buttons)` | `.confirmationDialog`, whose ✕ is cancel | `AlertDialog` with a list of buttons | The text of the chosen button |
 | `DisplayPromptAsync(title, message, accept, cancel, placeholder, initialValue)` | A sheet with a `TextField`, whose ✕ is cancel | `AlertDialog` with a text field, ✓ and ✕ | The text, or `null` for cancel |
+| `DisplayConfirmationAsync(kind, text, duration)` | The host's own, with an SF Symbol | `SuccessConfirmationDialog`, `FailureConfirmationDialog` or `OpenOnPhoneDialog` | None: it closes by itself |
 
 - ⚠️ **Wear OS shows accept and cancel as ✓ and ✕**, as its own dialogs do; only TalkBack reads their texts. So let the title ask
   what they answer ("Delete this workout?", not "Workout"), or use an action sheet, which shows its texts on both watches.
 - Closing a dialog in the watch's own way (a swipe or the back button on Wear OS) is the answer of its cancel button.
 - One dialog shows at a time; another one waits until it is answered. A tap on the page behind an open dialog does nothing.
 - A destructive button is red on watchOS, and has the theme's `Error` color on Wear OS.
+
+A confirmation tells the user how something went, after a tap on "Save" for example, and closes by itself:
+
+```razor
+await Dialogs.DisplayConfirmationAsync(ConfirmationKind.Success, "Saved");
+await Navigation.GoBackAsync();
+```
+
+- `ConfirmationKind` is `Success`, `Failure` or `OpenOnPhone`. The last one only tells that the next step is on the phone; it opens
+  nothing there.
+- The task completes once the confirmation has closed, so the page above goes back after it. It shows for about 2 seconds on watchOS
+  and 4 on Wear OS, or for the `duration` you pass. Wear OS makes that longer when the user's
+  accessibility settings ask for more time to read.
+- `Success` and `Failure` play their haptic, so don't play one with `IHaptics` too.
+- Keep the text short. On a round Wear OS watch it then runs along the screen's edge ("Couldn't connect" just fits); a longer one
+  shows in up to three lines.
 
 The Counter sample's Dialogs page has one of each.
 

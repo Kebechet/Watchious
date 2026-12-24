@@ -34,6 +34,7 @@ public class GoldenTests
         ["every-view"] = RecordEveryViewAsync,
         ["navigation"] = RecordNavigationAsync,
         ["dialog"] = RecordDialogsAsync,
+        ["confirmation"] = RecordConfirmationsAsync,
         ["background"] = RecordBackgroundAsync,
         ["theme"] = RecordThemeAsync,
         ["failed-batch"] = RecordFailedBatchAsync,
@@ -228,6 +229,33 @@ public class GoldenTests
             host.Comment(comment);
             var node = host.Tree.Root.Descendants().Last(node => node.Type == "Button" && node.Content == button);
             await app.DispatchEventAsync(node.Events["click"], "click", null);
+        }
+
+        return host;
+    }
+
+    private static async Task<GoldenHost> RecordConfirmationsAsync()
+    {
+        var host = new GoldenHost("Confirmations over a page, one after the other. The host closes them by itself.");
+        await using var app = WatchiousApp.CreateBuilder().UseWatchiousApp<DialogPage>().Build();
+        await app.StartAsync(host);
+        var dialogs = app.Services.GetRequiredService<IDialogService>();
+        host.Comment("Something worked");
+        _ = dialogs.DisplayConfirmationAsync(ConfirmationKind.Success, "Saved");
+        _ = dialogs.DisplayConfirmationAsync(ConfirmationKind.Failure, "Couldn't connect", TimeSpan.FromSeconds(10));
+        _ = dialogs.DisplayConfirmationAsync(ConfirmationKind.OpenOnPhone, "Continue on phone");
+        _ = dialogs.DisplayConfirmationAsync(ConfirmationKind.Failure, "Your workout couldn't be sent to the phone");
+        foreach (var comment in new[]
+        {
+            "Something failed, with a duration",
+            "The phone goes on",
+            "With a text that doesn't fit in one line",
+            "Closed",
+        })
+        {
+            host.Comment(comment);
+            var node = host.Tree.Root.Descendants().Single(node => node.Type == "Dialog");
+            await app.DispatchEventAsync(node.Events["dismissed"], "dismissed", null);
         }
 
         return host;

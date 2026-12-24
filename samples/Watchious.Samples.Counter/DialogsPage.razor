@@ -9,6 +9,10 @@
         <Button Text="Rename" OnClick="RenameAsync" />
         <Button Text="More" OnClick="ShowActionsAsync" />
         <Button Text="Message" OnClick="ShowMessageAsync" />
+        <Button Text="Save" OnClick="SaveAsync" />
+        <Button Text="Send" OnClick="SendAsync" />
+        <Button Text="Send all" OnClick="SendAllAsync" />
+        <Button Text="On phone" OnClick="OpenOnPhoneAsync" />
     </VStack>
 </ScrollView>
 
@@ -20,6 +24,10 @@
     {
         var isDeleting = await Dialogs.DisplayAlertAsync("Delete this workout?", "It can't be undone.", "Delete", "Cancel", isDestructive: true);
         _answer = isDeleting ? "Deleted" : "Kept";
+        if (isDeleting)
+        {
+            await Dialogs.DisplayConfirmationAsync(ConfirmationKind.Success, "Deleted");
+        }
     }
 
     private async Task RenameAsync()
@@ -46,5 +54,26 @@
     {
         await Dialogs.DisplayAlertAsync("Phone not reachable", "Try again next to it.", "OK");
         _answer = "Read";
+    }
+
+    private async Task SaveAsync()
+    {
+        await Dialogs.DisplayConfirmationAsync(ConfirmationKind.Success, "Saved");
+        _answer = "Told that it's saved";
+    }
+
+    private Task SendAsync()
+    {
+        return Dialogs.DisplayConfirmationAsync(ConfirmationKind.Failure, "Couldn't connect");
+    }
+
+    private Task SendAllAsync()
+    {
+        return Dialogs.DisplayConfirmationAsync(ConfirmationKind.Failure, "Your workouts couldn't be sent to the phone", TimeSpan.FromSeconds(6));
+    }
+
+    private Task OpenOnPhoneAsync()
+    {
+        return Dialogs.DisplayConfirmationAsync(ConfirmationKind.OpenOnPhone, "Go on there");
     }
 }
