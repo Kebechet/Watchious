@@ -136,7 +136,7 @@
                 StartTime = start,
                 EndTime = start.AddMinutes(30),
             };
-            await PhoneMessaging.SendMessageAsync(workout, PhoneJsonContext.Default.WorkoutDto);
+            await PhoneMessaging.SendMessageAsync(workout, WorkoutJson.TypeInfo);
             status = "Workout sent";
         });
     }

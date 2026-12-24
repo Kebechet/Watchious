@@ -748,7 +748,7 @@ builder.Services.AddPushNotifications(); // Kebechet.Watchious.Push: inject IPus
   https://github.com/Clinical-Support-Systems/Plugin.Maui.WearableMessaging/pull/6). The phone sample doesn't await it
   on iOS until a release has that fix.
 - **`Kebechet.Watchious.Health`** does what a watch does with health data: permissions, live workouts with heart
-  rate, calories, distance, pace and route, and the heart rate without a workout, with [Kebechet.Maui.Health](https://github.com/Kebechet/Maui.Health)'s service names (`IHealthService`,
+  rate, calories, distance, pace and route, a workout live on the iPhone, and the heart rate without a workout, with [Kebechet.Maui.Health](https://github.com/Kebechet/Maui.Health)'s service names (`IHealthService`,
   `Activity.Start/Pause/Resume/End`). Its data types are Maui.Health's own (`WorkoutDto`, `HeartRateDto`,
   `ActivityType`, `WorkoutSession`...), from the MAUI-free `Kebechet.Types.Health`, so a watch workout reaches a
   phone app that uses Maui.Health as the same type. Wear OS uses Health Services, and asks for its permissions
@@ -835,15 +835,21 @@ public sealed class PlanUpdates(IPlans plans) : IPhoneMessageHandler
   `JsonSerializerContext`, which NativeAOT needs. All calls that take a dictionary have such an overload:
 
   ```csharp
-  await PhoneMessaging.SendMessageAsync(workout, AppJsonContext.Default.WorkoutDto);          // on the watch
-  var workout = JsonSerializer.Deserialize<WorkoutDto>(args.Data["payload"]);                 // on the phone, with the plugin
+  await PhoneMessaging.SendMessageAsync(goal, AppJsonContext.Default.GoalDto);                // on the watch
+  var goal = JsonSerializer.Deserialize<GoalDto>(args.Data["payload"]);                       // on the phone, with the plugin
 
   if (args.TryGetPayload(AppJsonContext.Default.PlanDto, out var plan)) { … }                 // on the watch, the other way
   ```
 
+  A finished workout goes to the phone with `WorkoutJson.TypeInfo`
+  ([more](https://github.com/Kebechet/Watchious/blob/main/src/Watchious.Health/README.md#the-workout-on-the-phone)).
+
 - ⚠️ **On Android, a closed phone app misses user infos:** the plugin (0.6.5) raises `UserInfoReceived` only for what arrives
   while the phone app runs. They stay in the Data Layer for at least 30 days, so a phone app can read the ones
-  it missed itself (`DataClient.GetDataItemsAsync`, paths that start with `/userinfo/`).
+  it missed itself (`DataClient.GetDataItemsAsync`, paths that start with `/userinfo/`), or take them with a service that also
+  runs when it is closed, as
+  [WatchWorkoutService.cs](https://github.com/Kebechet/Watchious/blob/main/samples/Watchious.Samples.Phone/Platforms/Android/WatchWorkoutService.cs)
+  of the phone sample does.
 - **`IsCompanionAppInstalledAsync` and `ReachabilityChanged`** tell "install the phone app" from "the phone is away". ⚠️ On
   Wear OS both work only if the Android phone app advertises a capability, which the plugin doesn't do itself. Add
   `Platforms/Android/Resources/values/wear.xml` to the phone app:

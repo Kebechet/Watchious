@@ -18,6 +18,8 @@ public enum WorkoutEndReason
     Failed = 4,
     // The app was closed or crashed, and the watch didn't keep the workout: it was over when the app started again.
     AppStopped = 5,
+    // The user ended it in the iPhone app that mirrors it (WorkoutOptions.MirrorToPhone), with HKWorkoutSession.stopActivity.
+    Phone = 6,
 }
 
 // Workout is what the app measured until then: also when the watch ended the workout it has its times, pauses and heart rate.

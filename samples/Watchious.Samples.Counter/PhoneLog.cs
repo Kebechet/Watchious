@@ -1,7 +1,6 @@
 using System.Security.Cryptography;
-using System.Text.Json.Serialization;
-using Kebechet.Types.Health.Models.Metrics;
 using Watchious.Essentials;
+using Watchious.Health;
 using Watchious.Messaging;
 
 namespace Watchious.Samples.Counter;
@@ -37,7 +36,7 @@ public sealed class PhoneLog(IPreferences preferences) : IPhoneMessageHandler, I
 
     public Task OnMessageReceivedAsync(PhoneMessageReceivedEventArgs message, CancellationToken cancellationToken)
     {
-        Add(message.TryGetPayload(PhoneJsonContext.Default.WorkoutDto, out var workout)
+        Add(message.TryGetPayload(WorkoutJson.TypeInfo, out var workout)
             ? $"workout {workout.Title}, {workout.DurationSeconds / 60} min"
             : $"message {Describe(message.Message)}");
         return message.ExpectsReply
@@ -55,7 +54,3 @@ public sealed class PhoneLog(IPreferences preferences) : IPhoneMessageHandler, I
         return string.Join(", ", values.Select(pair => $"{pair.Key}={pair.Value}"));
     }
 }
-
-// Source-generated, as NativeAOT on the watch needs it.
-[JsonSerializable(typeof(WorkoutDto))]
-internal sealed partial class PhoneJsonContext : JsonSerializerContext;

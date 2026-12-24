@@ -164,7 +164,7 @@
     private Task StartSelectedAsync(bool replaceOtherAppsWorkout)
     {
         var activity = activities[selectedActivity];
-        var options = activity.Options with { ReplaceOtherAppsWorkout = replaceOtherAppsWorkout };
+        var options = activity.Options with { ReplaceOtherAppsWorkout = replaceOtherAppsWorkout, MirrorToPhone = true };
         positionCount = 0;
         return Health.Activity.Start(activity.Type, activity.Name, options);
     }

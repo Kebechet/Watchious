@@ -1,4 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-  <application android:allowBackup="true" android:supportsRtl="true" />
+  <!-- For the watch's workouts in Health Connect. -->
+  <uses-permission android:name="android.permission.health.WRITE_EXERCISE" />
+  <queries>
+    <package android:name="com.google.android.apps.healthdata" />
+  </queries>
+  <application android:allowBackup="true" android:supportsRtl="true">
+    <!-- As PermissionsRationaleActivity.cs, from Android 14 on. -->
+    <activity-alias android:name="ViewPermissionUsageActivity"
+                    android:exported="true"
+                    android:targetActivity="com.kebechet.watchious.phone.PermissionsRationaleActivity"
+                    android:permission="android.permission.START_VIEW_PERMISSION_USAGE">
+      <intent-filter>
+        <action android:name="android.intent.action.VIEW_PERMISSION_USAGE" />
+        <category android:name="android.intent.category.HEALTH_PERMISSIONS" />
+      </intent-filter>
+    </activity-alias>
+  </application>
 </manifest>

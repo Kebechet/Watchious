@@ -25,6 +25,11 @@ public sealed record WorkoutOptions
     // Watch (IHeartRateService): HealthKit drops it at its end, so that neither Health nor Fitness shows it. The app gets it as
     // always, with End and in its IWorkoutHandlers. Wear OS never saves an app's workout by itself.
     public bool SaveInHealth { get; init; } = true;
+
+    // Shows the workout live in the iPhone app of an Apple Watch app, which watchOS starts for it: the iPhone gets a session that
+    // it can pause and end too, and the WorkoutMetrics as JSON. The workout runs all the same while the iPhone is out of reach.
+    // ⚠️ Nothing happens on Wear OS, which has no such thing. The package's README shows the iPhone's side.
+    public bool MirrorToPhone { get; init; }
 }
 
 public enum WorkoutPlace
