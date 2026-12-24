@@ -19,6 +19,14 @@ dotnet new watchious -n MyWatchApp
 are for that identifier. The applicationId itself is the bundle identifier of the App Store package's watch-only
 container.
 
+`--platforms` says which watches the app is for. The preview on the computer (`dotnet run -f net10.0`) is always there.
+
+| Option | The app is for | Workload it needs |
+|---|---|---|
+| none | both watches | `android`, and `ios` on the Mac |
+| `--platforms wearos` | Wear OS | `android` |
+| `--platforms watchos` | Apple Watch | none for the preview, `ios` on the Mac |
+
 The project names `Kebechet.Watchious.Sdk` of this template's version,
 `<Project Sdk="Kebechet.Watchious.Sdk/<version>">`: all Watchious packages share one version, and the SDK adds the
 others at its own. `--sdk-version` names another version:

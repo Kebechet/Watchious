@@ -12,7 +12,43 @@
     "language": "C#",
     "type": "project"
   },
+  "sources": [
+    {
+      "modifiers": [
+        {
+          "condition": "(!forWearOS)",
+          "exclude": [ "Platforms/WearOS/**" ]
+        }
+      ]
+    }
+  ],
   "symbols": {
+    "platforms": {
+      "type": "parameter",
+      "datatype": "choice",
+      "allowMultipleValues": true,
+      "enableQuotelessLiterals": true,
+      "description": "The watches the app is for. Every app also has the desktop preview.",
+      "choices": [
+        {
+          "choice": "wearos",
+          "description": "Wear OS. Needs the android workload."
+        },
+        {
+          "choice": "watchos",
+          "description": "Apple Watch. Needs a Mac with the ios workload to build; the preview needs neither."
+        }
+      ],
+      "defaultValue": "wearos|watchos"
+    },
+    "forWearOS": {
+      "type": "computed",
+      "value": "(platforms == wearos)"
+    },
+    "forWatchOS": {
+      "type": "computed",
+      "value": "(platforms == watchos)"
+    },
     "applicationId": {
       "type": "parameter",
       "datatype": "string",

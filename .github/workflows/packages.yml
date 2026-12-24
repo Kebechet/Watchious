@@ -98,6 +98,41 @@ jobs:
           path: ${{ runner.temp }}/package-smoke/logs
           if-no-files-found: ignore
 
+  # A first look at the preview must not need a workload (https://github.com/Kebechet/Watchious/issues/82).
+  smoke-preview:
+    name: Smoke (Linux, preview without workloads)
+    needs: pack-test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install .NET ${{ env.DOTNET_SDK_VERSION }} alone
+        run: |
+          set -euo pipefail
+          install_dir="$RUNNER_TEMP/dotnet"
+          curl -sSL https://dot.net/v1/dotnet-install.sh -o "$RUNNER_TEMP/dotnet-install.sh"
+          bash "$RUNNER_TEMP/dotnet-install.sh" --version "$DOTNET_SDK_VERSION" --install-dir "$install_dir" --no-path
+          echo "DOTNET_ROOT=$install_dir" >> "$GITHUB_ENV"
+          echo "$install_dir" >> "$GITHUB_PATH"
+
+      - name: Download the packages
+        uses: actions/download-artifact@v8
+        with:
+          name: packages
+          path: ${{ runner.temp }}/packages
+
+      - name: Smoke-test the packages (preview)
+        run: bash .github/scripts/package-smoke.sh --preview "$RUNNER_TEMP/packages" "$VERSION" "$RUNNER_TEMP/package-smoke"
+
+      - name: Upload the smoke test logs
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: package-smoke-logs-preview
+          path: ${{ runner.temp }}/package-smoke/logs
+          if-no-files-found: ignore
+
   smoke-watchos:
     name: Smoke (macOS, watchOS simulator)
     needs: pack-test

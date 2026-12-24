@@ -33,13 +33,24 @@ which Compose for Wear OS largely shares.
 
 ## Try it
 
-You need the .NET 10 or 11 SDK with the `android` workload (`dotnet workload install android`): an app targets
-Wear OS as well, so its restore needs the workload even for the preview. For Wear OS, Android Studio too, for the
-Android SDK, a JDK and a Wear OS emulator (Device Manager), or a watch with adb debugging on. For watchOS, a Mac with
-Xcode 27.2 and its watchOS simulator (`xcodebuild -downloadPlatform watchOS`), and on it .NET with the `ios` and
-`android` workloads, at a .NET for iOS version Watchious is tested with ("Tested .NET for iOS versions only" under
-"Project and packaging"). From Windows the Mac builds the watch app over ssh: turn on Remote Login, add your ssh key,
-and connect once with `ssh me@my-mac`, so that its host key is known.
+For a first look you need only the .NET 10 or 11 SDK. The preview shows the app in the browser:
+
+```bash
+dotnet new install Kebechet.Watchious.Templates
+dotnet new watchious -n MyWatchApp --platforms watchos
+cd MyWatchApp
+dotnet run -f net10.0
+```
+
+`--platforms` says which watches the app is for: `wearos`, `watchos`, or both, which is the default. What each needs:
+
+- **Wear OS:** the `android` workload (`dotnet workload install android`), already for the restore, so also for the preview
+  of an app that targets Wear OS. And Android Studio, for the Android SDK, a JDK and a Wear OS emulator (Device Manager), or
+  a watch with adb debugging on.
+- **watchOS:** a Mac with Xcode 27.2 and its watchOS simulator (`xcodebuild -downloadPlatform watchOS`), and on it .NET with
+  the `ios` workload, and the `android` one too if the app also targets Wear OS, at a .NET for iOS version Watchious is
+  tested with ("Tested .NET for iOS versions" under "Project and packaging"). From Windows the Mac builds the watch app over
+  ssh: turn on Remote Login, add your ssh key, and connect once with `ssh me@my-mac`, so that its host key is known.
 
 ```bash
 dotnet new install Kebechet.Watchious.Templates
@@ -1061,7 +1072,7 @@ uses the packages (the samples build the SDK and libraries from source), so
 (`dotnet new watchious`) outside the repository: the SDK version the template writes, restore, Central Package
 Management, the optional packages' Swift, the code the packages' READMEs show, builds for the preview (whose pages it
 then serves) and Wear OS in Release (with `--watchos`, on a Mac, for the watchOS simulator instead of Wear OS, and
-`WATCHIOUS003`). CI runs all three on every pull request (see "Publishing").
+`WATCHIOUS003`; with `--preview`, only the preview, which needs no workload). CI runs all three on every pull request (see "Publishing").
 
 ⚠️ **Pack with CI's workload set (`dotnet workload update --version 10.0.404`), or check CI's packages instead:** with
 workload set `10.0.401` on Windows, .NET for Android puts `libandroidx.graphics.path.so` into
@@ -1190,7 +1201,8 @@ The workflow then:
   has any `Kebechet.Watchious.*` package at it (a re-run of a run that passed this check skips it, see below);
 - packs and tests the packages with the same reusable workflow (`.github/workflows/packages.yml`) as every pull
   request: `pack.sh`, the tests, `check-packages.sh`, and `package-smoke.sh` on Linux (preview, Wear OS Release, live
-  mode) and on macOS (watchOS simulator, watchOS live host). Nothing is pushed unless all of it passes;
+  mode), once more on Linux without any workload (`--preview`) and on macOS (watchOS simulator, watchOS live host). Nothing is
+  pushed unless all of it passes;
 - logs in to nuget.org with Trusted Publishing: `NuGet/login` trades the job's GitHub OIDC token for an API key that is
   valid for an hour, so the repository holds no API key;
 - tags the commit `v<version>`, right before the first push;
