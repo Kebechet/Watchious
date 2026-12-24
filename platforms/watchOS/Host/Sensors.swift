@@ -38,8 +38,19 @@ final class WatchiousSensors: NSObject, @unchecked Sendable {
     private let lock = NSLock()
     private var deviceMotionIntervals: [Int32: Double] = [:]
 
+    #if targetEnvironment(simulator)
+    // The simulator has no motion sensors. Those that Swift code of the app reports instead, as tests/Watchious.Device.Tests
+    // does.
+    var simulated: Set<Int32> = []
+    #endif
+
     // 1 when this watch has it, 0 when it doesn't, 2 when the host was built without it (see above).
     func support(_ kind: Int32) -> Int32 {
+        #if targetEnvironment(simulator)
+        if simulated.contains(kind) {
+            return 1
+        }
+        #endif
         switch kind {
         case 0:
             return motion.isAccelerometerAvailable ? 1 : 0

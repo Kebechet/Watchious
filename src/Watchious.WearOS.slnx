@@ -11,4 +11,7 @@
     <Project Path="..\samples\Watchious.Samples.Counter\Watchious.Samples.Counter.csproj" />
     <Project Path="..\samples\Watchious.Samples.Counter.App\Watchious.Samples.Counter.App.csproj" />
   </Folder>
+  <Folder Name="/tests/">
+    <Project Path="..\tests\Watchious.Device.Tests\Watchious.Device.Tests.csproj" />
+  </Folder>
 </Solution>

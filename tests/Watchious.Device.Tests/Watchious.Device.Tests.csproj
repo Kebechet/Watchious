@@ -1,0 +1,42 @@
+<!-- Tests of the C# that talks to the watch, on the Wear OS emulator and in the watchOS simulator:
+     .github/scripts/run-device-tests.py runs the app and reads its results. -->
+<Project>
+
+  <Import Project="..\..\src\Watchious.Sdk\Sdk\Sdk.props" />
+
+  <PropertyGroup>
+    <WatchiousAppDotNet Condition="'$(WatchiousAppDotNet)' == ''">net10.0</WatchiousAppDotNet>
+    <TargetFrameworks>$(WatchiousAppDotNet)-android</TargetFrameworks>
+    <TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('OSX')) Or '$(WatchiousRemoteMac)' != ''">$(TargetFrameworks);$(WatchiousAppDotNet)-watchos</TargetFrameworks>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Watchious.DeviceTests</RootNamespace>
+    <ApplicationId>com.kebechet.watchious.devicetests</ApplicationId>
+    <ApplicationTitle>Watchious tests</ApplicationTitle>
+    <ApplicationDisplayVersion>0.1.0</ApplicationDisplayVersion>
+    <ApplicationVersion>1</ApplicationVersion>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <WatchiousExactAlarms>Schedule</WatchiousExactAlarms>
+    <WatchiousAppFactory>Watchious.DeviceTests.DeviceTestsApp.CreateWatchiousApp</WatchiousAppFactory>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3.assert.aot" Version="4.0.4" />
+    <ProjectReference Include="..\..\src\Watchious.Messaging\Watchious.Messaging.csproj" />
+    <ProjectReference Include="..\..\src\Watchious.Health\Watchious.Health.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <WatchiousWatchOSHostSource Include="..\..\src\Watchious.Health\watchOS\*.swift" />
+    <WatchiousWatchOSHostSource Include="..\..\src\Watchious.Messaging\watchOS\*.swift" HostExtensionType="WatchiousMessagingExtension" HostCapabilities="BackgroundTasks" />
+    <WatchiousWatchOSHostSource Include="Platforms\watchOS\*.swift" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <WatchiousUsageDescription Include="Location;Motion;HealthRead;HealthWrite" Text="Watchious's tests use it." />
+    <WatchiousEntitlement Include="HealthKit" />
+  </ItemGroup>
+
+  <Import Project="..\..\src\Watchious.Sdk\Sdk\Sdk.targets" />
+  <Import Project="..\..\src\Watchious.Health\build\Kebechet.Watchious.Health.targets" />
+
+</Project>

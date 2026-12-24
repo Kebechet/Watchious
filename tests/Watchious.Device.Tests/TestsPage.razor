@@ -1,0 +1,93 @@
+@page "/"
+@using Microsoft.AspNetCore.Components
+@inject IServiceProvider Services
+@inject IFileSystem Files
+
+<List>
+    <Label Style="TextStyle.Headline">Tests</Label>
+    <Label>@_status</Label>
+    @foreach (var result in _failed)
+    {
+        <Label @key="result.Name" Style="TextStyle.Caption">@result.Name</Label>
+    }
+</List>
+
+@code {
+    private readonly List<TestResult> _failed = [];
+    private string _status = "Starting";
+
+    protected override void OnInitialized()
+    {
+        _ = RunAsync();
+    }
+
+    // The app is started twice: first with every permission, then without any. The second time also shows what is still there after
+    // the first.
+    private async Task RunAsync()
+    {
+        var startsFile = Path.Combine(Files.AppDataDirectory, "starts.txt");
+        var start = File.Exists(startsFile) ? int.Parse(await File.ReadAllTextAsync(startsFile)) + 1 : 1;
+        await File.WriteAllTextAsync(startsFile, start.ToString());
+
+        var runner = new DeviceTestRunner(Services);
+        if (start == 1)
+        {
+            runner
+                .Add<PreferencesTests>()
+                .Add<SecureStorageTests>()
+                .Add<NotificationTests>()
+                .Add<SensorTests>()
+                .Add<LifecycleTests>()
+                .Add<MessagingTests>()
+                .Add<HealthTests>()
+                .Add<BeforeRestart>();
+        }
+        else
+        {
+            runner
+                .Add<AfterRestartTests>()
+                .Add<DeniedPermissionTests>();
+        }
+
+        var done = 0;
+        Watch.Write($"START {start} with {runner.Count} tests");
+        var results = await runner.RunAsync(async result =>
+        {
+            done++;
+            Report(result);
+            await InvokeAsync(() =>
+            {
+                _status = $"{done} of {runner.Count}";
+                if (result.Outcome == TestOutcome.Failed)
+                {
+                    _failed.Add(result);
+                }
+
+                StateHasChanged();
+            });
+        });
+
+        Watch.Write($"END {start}: {Count(results, TestOutcome.Passed)} passed, {Count(results, TestOutcome.Failed)} failed, {Count(results, TestOutcome.Skipped)} skipped");
+        await InvokeAsync(() =>
+        {
+            _status = $"{Count(results, TestOutcome.Passed)} passed, {_failed.Count} failed";
+            StateHasChanged();
+        });
+    }
+
+    private static int Count(IReadOnlyList<TestResult> results, TestOutcome outcome)
+    {
+        return results.Count(result => result.Outcome == outcome);
+    }
+
+    private static void Report(TestResult result)
+    {
+        var word = result.Outcome switch
+        {
+            TestOutcome.Passed => "PASS",
+            TestOutcome.Skipped => "SKIP",
+            _ => "FAIL",
+        };
+        Watch.Write($"{word} {result.Name} ({result.Time.TotalMilliseconds:0} ms) {result.Message}".TrimEnd());
+    }
+}

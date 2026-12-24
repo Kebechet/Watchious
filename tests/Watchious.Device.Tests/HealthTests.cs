@@ -1,0 +1,124 @@
+using System.Collections.Concurrent;
+using Kebechet.Types.Health.Enums;
+using Kebechet.Types.Health.Models;
+using Kebechet.Types.Health.Models.Metrics;
+using Watchious.Health;
+using Xunit;
+
+namespace Watchious.DeviceTests;
+
+// On Wear OS with the emulator's made-up heart rate. The simulator can't be given HealthKit's permission without a tap, so there
+// a workout can't start.
+public sealed class HealthTests(IHealthService health) : IAsyncDisposable
+{
+    private static readonly TimeSpan MeasuringTime = TimeSpan.FromSeconds(60);
+
+    public async ValueTask DisposeAsync()
+    {
+        await health.HeartRate.Stop();
+        await health.Activity.End();
+    }
+
+    public async Task WatchHasWorkouts()
+    {
+        // Act
+        var capabilities = await health.Activity.GetCapabilities();
+
+        // Assert
+        Assert.True(health.IsSupported);
+        Assert.True(capabilities.IsSupported(ActivityType.Running));
+        Assert.Contains(WorkoutMetric.HeartRate, capabilities.GetMetrics(ActivityType.Running));
+    }
+
+    public async Task WithoutAWorkoutThereIsNothingToEnd()
+    {
+        // Act
+        var session = await health.Activity.GetActive();
+        var workout = await health.Activity.End();
+
+        // Assert
+        Assert.Null(session);
+        Assert.Null(workout);
+    }
+
+    public async Task WorkoutGoesThroughItsStates()
+    {
+        // Arrange
+        await AllowAsync();
+        var states = new ConcurrentQueue<WorkoutSessionState>();
+        var ended = new ConcurrentQueue<WorkoutEndedEventArgs>();
+        var heartRates = new ConcurrentQueue<HeartRateDto>();
+        void OnStateChanged(object? sender, WorkoutSession session) => states.Enqueue(session.State);
+        void OnWorkoutEnded(object? sender, WorkoutEndedEventArgs args) => ended.Enqueue(args);
+        void OnHeartRateReceived(object? sender, HeartRateDto heartRate) => heartRates.Enqueue(heartRate);
+        health.Activity.StateChanged += OnStateChanged;
+        health.Activity.WorkoutEnded += OnWorkoutEnded;
+        health.Activity.HeartRateReceived += OnHeartRateReceived;
+        try
+        {
+            // Act
+            await health.Activity.Start(ActivityType.Running, "Test run", new WorkoutOptions { ReplaceOtherAppsWorkout = true });
+            var isRunning = await health.Activity.IsRunning();
+            await Eventually.IsTrueAsync(() => !heartRates.IsEmpty, MeasuringTime);
+            await health.Activity.Pause();
+            var isPaused = await health.Activity.IsPaused();
+            await health.Activity.Resume();
+            var active = await health.Activity.GetActive();
+            var workout = await health.Activity.End();
+
+            // Assert
+            Assert.True(isRunning);
+            Assert.True(isPaused);
+            Assert.Equal(ActivityType.Running, active?.ActivityType);
+            Assert.NotNull(workout);
+            Assert.Equal((ActivityType.Running, "Test run"), (workout.ActivityType, workout.Title));
+            Assert.True(workout.AverageHeartRate > 0);
+            await Eventually.IsTrueAsync(() => !ended.IsEmpty);
+            Assert.Equal(WorkoutEndReason.User, Assert.Single(ended).Reason);
+            Assert.Equal([WorkoutSessionState.Running, WorkoutSessionState.Paused, WorkoutSessionState.Running], states);
+            var isStillRunning = await health.Activity.IsRunning();
+            Assert.False(isStillRunning);
+        }
+        finally
+        {
+            health.Activity.StateChanged -= OnStateChanged;
+            health.Activity.WorkoutEnded -= OnWorkoutEnded;
+            health.Activity.HeartRateReceived -= OnHeartRateReceived;
+        }
+    }
+
+    public async Task HeartRateComesWithoutAWorkout()
+    {
+        // Arrange
+        await AllowAsync();
+        var readings = new ConcurrentQueue<HeartRateReading>();
+        void OnHeartRateReceived(object? sender, HeartRateReading reading) => readings.Enqueue(reading);
+        health.HeartRate.HeartRateReceived += OnHeartRateReceived;
+        try
+        {
+            // Act
+            await health.HeartRate.Start();
+            await Eventually.IsTrueAsync(() => !readings.IsEmpty, MeasuringTime);
+            await health.HeartRate.Stop();
+
+            // Assert
+            Assert.False(health.HeartRate.IsMonitoring);
+            Assert.All(readings, reading => Assert.InRange(reading.HeartRate.BeatsPerMinute, 1, 250));
+        }
+        finally
+        {
+            health.HeartRate.HeartRateReceived -= OnHeartRateReceived;
+        }
+    }
+
+    private async Task AllowAsync()
+    {
+        Assert.SkipUnless(Watch.CanAllowHealth, "Only a tap can allow the app to use HealthKit.");
+        var result = await health.RequestPermissions(
+        [
+            new HealthPermissionDto { HealthDataType = HealthDataType.ExerciseSession, PermissionType = PermissionType.Read | PermissionType.Write },
+            new HealthPermissionDto { HealthDataType = HealthDataType.HeartRate, PermissionType = PermissionType.Read },
+        ]);
+        Assert.True(result.IsSuccess);
+    }
+}

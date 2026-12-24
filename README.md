@@ -1350,6 +1350,27 @@ cd platforms/WearOS && WATCHIOUS_UPDATE_SCREENSHOTS=1 ./gradlew :host:testDebugU
 WATCHIOUS_UPDATE_SCREENSHOTS=1 .github/scripts/watchos-golden.sh <work folder>   # with the watchOS version in the script
 ```
 
+### Testing the watch APIs
+
+`tests/Watchious.Device.Tests` is an app that runs tests of the C# for the watch's own APIs: preferences, secure storage,
+notifications, sensors, the app's lifecycle and the dimmed screen, health, phone messages, and what happens without a permission.
+`run-device-tests.py` starts it on a Wear OS emulator or in the watchOS simulator, stops and starts it once more, and prints the
+results:
+
+```bash
+dotnet build tests/Watchious.Device.Tests -f net10.0-android -c Release -r android-x64
+python3 .github/scripts/run-device-tests.py wearos <logs folder> tests/Watchious.Device.Tests/bin/Release/net10.0-android/android-x64/*-Signed.apk
+
+# On a Mac
+dotnet build tests/Watchious.Device.Tests -f net10.0-watchos -c Release
+python3 .github/scripts/run-device-tests.py watchos <logs folder> tests/Watchious.Device.Tests/bin/Release/net10.0-watchos/iossimulator-arm64/*.app
+```
+
+Every public method of a class that `TestsPage.razor` adds is a test, with xUnit's `Assert`. What a test needs from the watch
+itself is in `Watch` and `FakePhone`, once for each platform. The simulator has no motion sensors and can't leave or dim an app,
+so there Swift code of the app (`Tests.swift`) tells the host what watchOS would. A test that a watch can't run says so and is
+skipped: in the simulator a workout is one of them, as only a tap can allow the app to use HealthKit.
+
 ## Publishing
 
 All 11 packages always go out together, at the one version in `Directory.Build.props` (`<Version>`), and only by hand:
@@ -1364,8 +1385,9 @@ The workflow then:
 - packs and tests the packages with the same reusable workflow (`.github/workflows/packages.yml`) as every pull
   request: `pack.sh`, the tests, `check-packages.sh`, and `package-smoke.sh` on Linux (preview, Wear OS Release, live
   mode), once more on Linux without any workload (`--preview`), on Windows, and on macOS (watchOS simulator, watchOS live
-  host, and the SwiftUI host's own tests), where `watch-ipa.sh` also builds an App Store package and checks it. `start-wear-apks.py` starts the Release APKs on
-  a Wear OS 4 and a Wear OS 7 emulator and opens every page. Nothing is pushed unless all of it passes;
+  host, and the SwiftUI host's own tests), where `watch-ipa.sh` also builds an App Store package and checks it.
+  `start-wear-apks.py` starts the Release APKs on a Wear OS 4 and a Wear OS 7 emulator and opens every page, and
+  `run-device-tests.py` runs the device tests there and in the watchOS simulator. Nothing is pushed unless all of it passes;
 - logs in to nuget.org with Trusted Publishing: `NuGet/login` trades the job's GitHub OIDC token for an API key that is
   valid for an hour, so the repository holds no API key;
 - tags the commit `v<version>`, right before the first push;

@@ -116,6 +116,16 @@ jobs:
           path: artifacts/apks
           if-no-files-found: error
 
+      - name: Build the device tests
+        run: dotnet build tests/Watchious.Device.Tests/Watchious.Device.Tests.csproj -f net10.0-android -c Release -r android-x64 -nologo
+
+      - name: Upload the device tests
+        uses: actions/upload-artifact@v7
+        with:
+          name: device-tests-wearos
+          path: tests/Watchious.Device.Tests/bin/Release/net10.0-android/android-x64/*-Signed.apk
+          if-no-files-found: error
+
       - name: Upload the packages
         if: ${{ !cancelled() && steps.pack.outcome == 'success' }}
         uses: actions/upload-artifact@v7
@@ -255,6 +265,12 @@ jobs:
           path: ${{ runner.temp }}/apks
           merge-multiple: true
 
+      - name: Download the device tests
+        uses: actions/download-artifact@v8
+        with:
+          name: device-tests-wearos
+          path: ${{ runner.temp }}/device-tests
+
       # https://github.blog/changelog/2024-04-02-github-actions-hardware-accelerated-android-virtualization-now-available/
       - name: Let the emulator use the hardware
         run: |
@@ -275,7 +291,7 @@ jobs:
           mv "$tools/24.0" "$tools/latest"
           "$tools/latest/bin/sdkmanager" --version
 
-      - name: Start the apps and use them
+      - name: Start the apps and use them, and run the device tests
         uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: ${{ matrix.api-level }}
@@ -286,6 +302,7 @@ jobs:
           script: |
             adb shell dumpsys battery unplug
             python3 .github/scripts/start-wear-apks.py "$RUNNER_TEMP/wear-logs" "$RUNNER_TEMP"/apks/*.apk
+            python3 .github/scripts/run-device-tests.py wearos "$RUNNER_TEMP/wear-logs/device-tests" "$RUNNER_TEMP"/device-tests/*.apk
 
       - name: Upload the logs and screenshots
         if: ${{ !cancelled() }}
@@ -415,6 +432,13 @@ jobs:
       - name: Smoke-test the packages (watchOS simulator, watchOS live host)
         run: bash .github/scripts/package-smoke.sh --watchos --framework ${{ matrix.framework }} "$RUNNER_TEMP/packages" "$VERSION" "$RUNNER_TEMP/package-smoke"
 
+      - name: Run the device tests in the watchOS simulator
+        run: |
+          set -euo pipefail
+          tests=tests/Watchious.Device.Tests
+          dotnet build "$tests/Watchious.Device.Tests.csproj" -p:WatchiousAppDotNet=${{ matrix.framework }} -f ${{ matrix.framework }}-watchos -c Release -nologo
+          python3 .github/scripts/run-device-tests.py watchos "$RUNNER_TEMP/device-tests" "$tests"/bin/Release/${{ matrix.framework }}-watchos/iossimulator-arm64/*.app
+
       # Without signing secrets, so that it also runs for a fork's pull request.
       - name: Build and check an App Store package
         run: bash .github/scripts/watch-ipa.sh "$RUNNER_TEMP/package-smoke/WatchiousOptional/WatchiousOptional.csproj" ${{ matrix.framework }} "$RUNNER_TEMP/watch-ipa"
@@ -424,5 +448,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.logs }}
-          path: ${{ runner.temp }}/package-smoke/logs
+          path: |
+            ${{ runner.temp }}/package-smoke/logs
+            ${{ runner.temp }}/device-tests
           if-no-files-found: ignore
