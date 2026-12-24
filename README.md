@@ -1337,6 +1337,17 @@ batch they say in words what is in it.
 WATCHIOUS_UPDATE_GOLDEN=1 dotnet test --project tests/Watchious.Core.Tests/Watchious.Core.Tests.csproj -- --filter-class "*.GoldenTests"
 ```
 
+The two hosts' tests also compare what they draw with the pictures in `tests/screenshots`, one for each control: on a small and
+a large watch, and with the largest text of the watch's settings. A test that fails writes the new picture and one with the
+differences in red to `platforms/WearOS/host/build/screenshots`, or to `screenshots` in the script's work folder. In CI they
+are in the artifacts `wear-host-test-report` and `watchos-host-screenshots`, so a watchOS picture can be replaced without a Mac.
+When a control should look different now, write the pictures again, look at them, and commit them:
+
+```bash
+cd platforms/WearOS && WATCHIOUS_UPDATE_SCREENSHOTS=1 ./gradlew :host:testDebugUnitTest --tests '*ScreenshotTest*'
+WATCHIOUS_UPDATE_SCREENSHOTS=1 .github/scripts/watchos-golden.sh <work folder>   # with the watchOS version in the script
+```
+
 ## Publishing
 
 All 11 packages always go out together, at the one version in `Directory.Build.props` (`<Version>`), and only by hand:

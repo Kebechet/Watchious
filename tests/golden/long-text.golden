@@ -1,0 +1,171 @@
+# Texts that don't fit in one line.
+> AwAAAAsAAAAAAQEAAAAPAAAATmF2aWdhdGlvblN0YWNrBQEAAAAEAAAAYmFjawEAAAAAAAAAAQIAAAAEAAAAUGFnZQMCAAAABQAAAFJvdXRlAQAAAC8IAQAAAAAAAAACAAAACAAAAAAAAAAAAQAAAAIDAAAACQAAAAogICAgICAgIAgCAAAAAAAAAAMAAAABBAAAAAYAAABWU3RhY2sCBQAAAA0AAAAKICAgICAgICAgICAgCAQAAAAAAAAABQAAAAIGAAAADQAAAAogICAgICAgICAgICAIBAAAAAEAAAAGAAAACAIAAAAAAAAABAAAAAEHAAAADwAAAFdlYXIuRWRnZUJ1dHRvbgMHAAAABAAAAFRleHQiAAAAUmVzdW1lIHRoZSB3b3Jrb3V0IGFmdGVyIHRoZSBicmVhawMHAAAACQAAAElzRW5hYmxlZAQAAAB0cnVlCAIAAAACAAAABwAAAAEIAAAABQAAAExhYmVsAwgAAAAFAAAAU3R5bGUIAAAASGVhZGxpbmUCCQAAACIAAABSZXN1bWUgdGhlIHdvcmtvdXQgYWZ0ZXIgdGhlIGJyZWFrCAgAAAAAAAAACQAAAAgEAAAAAAAAAAgAAAABCgAAAAYAAABCdXR0b24DCgAAAAQAAABUZXh0IgAAAFJlc3VtZSB0aGUgd29ya291dCBhZnRlciB0aGUgYnJlYWsDCgAAAAkAAABJc0VuYWJsZWQEAAAAdHJ1ZQgEAAAAAgAAAAoAAAABCwAAAAUAAABMYWJlbAMLAAAABQAAAFN0eWxlBwAAAENhcHRpb24CDAAAACIAAABSZXN1bWUgdGhlIHdvcmtvdXQgYWZ0ZXIgdGhlIGJyZWFrCAsAAAAAAAAADAAAAAgEAAAABAAAAAsAAAA=
+  Reset
+  CreateElement 1 NavigationStack
+  SetEvent 1 back=1
+  CreateElement 2 Page
+  SetAttribute 2 Route=/
+  InsertChild 1[0] 2
+  InsertChild 0[0] 1
+  CreateText 3 "\n        "
+  InsertChild 2[0] 3
+  CreateElement 4 VStack
+  CreateText 5 "\n            "
+  InsertChild 4[0] 5
+  CreateText 6 "\n            "
+  InsertChild 4[1] 6
+  InsertChild 2[0] 4
+  CreateElement 7 Wear.EdgeButton
+  SetAttribute 7 Text=Resume the workout after the break
+  SetAttribute 7 IsEnabled=true
+  InsertChild 2[2] 7
+  CreateElement 8 Label
+  SetAttribute 8 Style=Headline
+  CreateText 9 "Resume the workout after the break"
+  InsertChild 8[0] 9
+  InsertChild 4[0] 8
+  CreateElement 10 Button
+  SetAttribute 10 Text=Resume the workout after the break
+  SetAttribute 10 IsEnabled=true
+  InsertChild 4[2] 10
+  CreateElement 11 Label
+  SetAttribute 11 Style=Caption
+  CreateText 12 "Resume the workout after the break"
+  InsertChild 11[0] 12
+  InsertChild 4[4] 11
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       4 VStack
+|         8 Label Style="Headline"
+|           9 #text "Resume the workout after the break"
+|         5 #text "\n            "
+|         10 Button IsEnabled="true" Text="Resume the workout after the break"
+|         6 #text "\n            "
+|         11 Label Style="Caption"
+|           12 #text "Resume the workout after the break"
+|       3 #text "\n        "
+|       7 Wear.EdgeButton IsEnabled="true" Text="Resume the workout after the break"
+> AwAAAAkCAAAAAAAAAAkCAAAAAAAAAAkCAAAAAAAAAAENAAAABAAAAExpc3QCDgAAAA0AAAAKICAgICAgICAgICAgCA0AAAAAAAAADgAAAAIPAAAADQAAAAogICAgICAgICAgICAIDQAAAAEAAAAPAAAAAhAAAAANAAAACiAgICAgICAgICAgIAgNAAAAAgAAABAAAAAIAgAAAAAAAAANAAAAAREAAAAFAAAATGFiZWwDEQAAAAUAAABTdHlsZQQAAABCb2R5AhIAAAAiAAAAUmVzdW1lIHRoZSB3b3Jrb3V0IGFmdGVyIHRoZSBicmVhawgRAAAAAAAAABIAAAAIDQAAAAAAAAARAAAAARMAAAAGAAAAQnV0dG9uAxMAAAAEAAAAVGV4dCIAAABSZXN1bWUgdGhlIHdvcmtvdXQgYWZ0ZXIgdGhlIGJyZWFrAxMAAAAJAAAASXNFbmFibGVkBAAAAHRydWUIDQAAAAIAAAATAAAAARQAAAAGAAAAVG9nZ2xlAxQAAAAEAAAAVGV4dCIAAABSZXN1bWUgdGhlIHdvcmtvdXQgYWZ0ZXIgdGhlIGJyZWFrAxQAAAAEAAAASXNPbgQAAAB0cnVlBRQAAAAHAAAAdG9nZ2xlZAIAAAAAAAAACA0AAAAEAAAAFAAAAAEVAAAACQAAAFRleHRGaWVsZAMVAAAACwAAAFBsYWNlaG9sZGVyIgAAAFJlc3VtZSB0aGUgd29ya291dCBhZnRlciB0aGUgYnJlYWsDFQAAAAQAAABUZXh0AAAAAAUVAAAABwAAAGNoYW5nZWQDAAAAAAAAAAgNAAAABgAAABUAAAA=
+  RemoveChild 2[0]
+  RemoveChild 2[0]
+  RemoveChild 2[0]
+  CreateElement 13 List
+  CreateText 14 "\n            "
+  InsertChild 13[0] 14
+  CreateText 15 "\n            "
+  InsertChild 13[1] 15
+  CreateText 16 "\n            "
+  InsertChild 13[2] 16
+  InsertChild 2[0] 13
+  CreateElement 17 Label
+  SetAttribute 17 Style=Body
+  CreateText 18 "Resume the workout after the break"
+  InsertChild 17[0] 18
+  InsertChild 13[0] 17
+  CreateElement 19 Button
+  SetAttribute 19 Text=Resume the workout after the break
+  SetAttribute 19 IsEnabled=true
+  InsertChild 13[2] 19
+  CreateElement 20 Toggle
+  SetAttribute 20 Text=Resume the workout after the break
+  SetAttribute 20 IsOn=true
+  SetEvent 20 toggled=2
+  InsertChild 13[4] 20
+  CreateElement 21 TextField
+  SetAttribute 21 Placeholder=Resume the workout after the break
+  SetAttribute 21 Text=
+  SetEvent 21 changed=3
+  InsertChild 13[6] 21
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       13 List
+|         17 Label Style="Body"
+|           18 #text "Resume the workout after the break"
+|         14 #text "\n            "
+|         19 Button IsEnabled="true" Text="Resume the workout after the break"
+|         15 #text "\n            "
+|         20 Toggle IsOn="true" Text="Resume the workout after the break" @toggled=2
+|         16 #text "\n            "
+|         21 TextField Placeholder="Resume the workout after the break" Text="" @changed=3
+> AwAAAAkCAAAAAAAAAAEWAAAACgAAAFNjcm9sbFZpZXcCFwAAAA0AAAAKICAgICAgICAgICAgCBYAAAAAAAAAFwAAAAIYAAAADQAAAAogICAgICAgICAgICAIFgAAAAEAAAAYAAAACAIAAAAAAAAAFgAAAAEZAAAABQAAAExhYmVsAxkAAAAFAAAAU3R5bGUEAAAAQm9keQIaAAAAIgAAAFJlc3VtZSB0aGUgd29ya291dCBhZnRlciB0aGUgYnJlYWsIGQAAAAAAAAAaAAAACBYAAAAAAAAAGQAAAAEbAAAABgAAAEJ1dHRvbgMbAAAABAAAAFRleHQiAAAAUmVzdW1lIHRoZSB3b3Jrb3V0IGFmdGVyIHRoZSBicmVhawMbAAAACQAAAElzRW5hYmxlZAQAAAB0cnVlCBYAAAACAAAAGwAAAAEcAAAABQAAAExhYmVsAxwAAAAFAAAAU3R5bGUEAAAAQm9keQIdAAAAIgAAAFJlc3VtZSB0aGUgd29ya291dCBhZnRlciB0aGUgYnJlYWsIHAAAAAAAAAAdAAAACBYAAAAEAAAAHAAAAA==
+  RemoveChild 2[0]
+  CreateElement 22 ScrollView
+  CreateText 23 "\n            "
+  InsertChild 22[0] 23
+  CreateText 24 "\n            "
+  InsertChild 22[1] 24
+  InsertChild 2[0] 22
+  CreateElement 25 Label
+  SetAttribute 25 Style=Body
+  CreateText 26 "Resume the workout after the break"
+  InsertChild 25[0] 26
+  InsertChild 22[0] 25
+  CreateElement 27 Button
+  SetAttribute 27 Text=Resume the workout after the break
+  SetAttribute 27 IsEnabled=true
+  InsertChild 22[2] 27
+  CreateElement 28 Label
+  SetAttribute 28 Style=Body
+  CreateText 29 "Resume the workout after the break"
+  InsertChild 28[0] 29
+  InsertChild 22[4] 28
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       22 ScrollView
+|         25 Label Style="Body"
+|           26 #text "Resume the workout after the break"
+|         23 #text "\n            "
+|         27 Button IsEnabled="true" Text="Resume the workout after the break"
+|         24 #text "\n            "
+|         28 Label Style="Body"
+|           29 #text "Resume the workout after the break"
+> AwAAAAkCAAAAAAAAAAEeAAAABgAAAFZTdGFjawIfAAAADQAAAAogICAgICAgICAgICAIHgAAAAAAAAAfAAAACAIAAAAAAAAAHgAAAAEgAAAABgAAAEhTdGFjawIhAAAAEQAAAAogICAgICAgICAgICAgICAgCCAAAAAAAAAAIQAAAAgeAAAAAAAAACAAAAABIgAAAAYAAABIU3RhY2sCIwAAABEAAAAKICAgICAgICAgICAgICAgIAgiAAAAAAAAACMAAAAIHgAAAAIAAAAiAAAAASQAAAAFAAAATGFiZWwDJAAAAAUAAABTdHlsZQQAAABCb2R5AiUAAAAiAAAAUmVzdW1lIHRoZSB3b3Jrb3V0IGFmdGVyIHRoZSBicmVhawgkAAAAAAAAACUAAAAIIAAAAAAAAAAkAAAAASYAAAAFAAAATGFiZWwDJgAAAAUAAABTdHlsZQQAAABCb2R5AicAAAAiAAAAUmVzdW1lIHRoZSB3b3Jrb3V0IGFmdGVyIHRoZSBicmVhawgmAAAAAAAAACcAAAAIIAAAAAIAAAAmAAAAASgAAAAGAAAAQnV0dG9uAygAAAAEAAAAVGV4dAYAAABSZXN1bWUDKAAAAAkAAABJc0VuYWJsZWQEAAAAdHJ1ZQgiAAAAAAAAACgAAAABKQAAAAYAAABCdXR0b24DKQAAAAQAAABUZXh0BgAAAEZpbmlzaAMpAAAACQAAAElzRW5hYmxlZAQAAAB0cnVlCCIAAAACAAAAKQAAAA==
+  RemoveChild 2[0]
+  CreateElement 30 VStack
+  CreateText 31 "\n            "
+  InsertChild 30[0] 31
+  InsertChild 2[0] 30
+  CreateElement 32 HStack
+  CreateText 33 "\n                "
+  InsertChild 32[0] 33
+  InsertChild 30[0] 32
+  CreateElement 34 HStack
+  CreateText 35 "\n                "
+  InsertChild 34[0] 35
+  InsertChild 30[2] 34
+  CreateElement 36 Label
+  SetAttribute 36 Style=Body
+  CreateText 37 "Resume the workout after the break"
+  InsertChild 36[0] 37
+  InsertChild 32[0] 36
+  CreateElement 38 Label
+  SetAttribute 38 Style=Body
+  CreateText 39 "Resume the workout after the break"
+  InsertChild 38[0] 39
+  InsertChild 32[2] 38
+  CreateElement 40 Button
+  SetAttribute 40 Text=Resume
+  SetAttribute 40 IsEnabled=true
+  InsertChild 34[0] 40
+  CreateElement 41 Button
+  SetAttribute 41 Text=Finish
+  SetAttribute 41 IsEnabled=true
+  InsertChild 34[2] 41
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       30 VStack
+|         32 HStack
+|           36 Label Style="Body"
+|             37 #text "Resume the workout after the break"
+|           33 #text "\n                "
+|           38 Label Style="Body"
+|             39 #text "Resume the workout after the break"
+|         31 #text "\n            "
+|         34 HStack
+|           40 Button IsEnabled="true" Text="Resume"
+|           35 #text "\n                "
+|           41 Button IsEnabled="true" Text="Finish"

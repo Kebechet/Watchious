@@ -6,13 +6,21 @@ import Foundation
 // have every attribute of every control (HostCoverageTests in C# checks it). .github/scripts/watchos-golden.sh compiles the
 // SwiftUI host with this file, which stands in for the functions .NET exports to the host (Watchious.h), and passes:
 //
-//   --watchious-golden=<folder>   the golden files, which an app in the simulator can read from the Mac
-//   --watchious-result=<file>     gets a line for each problem, and "done" at the end
+//   --watchious-golden=<folder>        the golden files, which an app in the simulator can read from the Mac
+//   --watchious-result=<file>          gets a line for each problem, and "done" at the end
+//   --watchious-screenshots=<folder>   the pictures the files are compared with (Screenshots.swift), if they should be
+//   --watchious-differences=<folder>   gets the pictures that don't match
+//   --watchious-update-screenshots=1   writes the pictures instead
 final class GoldenRuntime: @unchecked Sendable {
     static let shared = GoldenRuntime()
 
     // The C# side's own, and an icon that only Wear OS has.
     private static let notForThisHost: Set<String> = ["Page.Route", "Image.MaterialIcon"]
+
+    // Not about what a control looks like here: they show what other files show too, or only Wear OS draws them.
+    private static let withoutPicture: Set<String> = [
+        "failed-batch", "navigation", "refused-batches", "wearcurvedtext", "wearedgebutton", "weartimetext",
+    ]
 
     private let answers = DispatchSemaphore(value: 0)
     private var isApplied = false
@@ -42,12 +50,14 @@ final class GoldenRuntime: @unchecked Sendable {
         DispatchQueue.main.sync {
             UiNode.onAttributeRead = { type, name in read.insert("\(type).\(name)") }
         }
+        let screenshots = Self.argument("screenshots")
         let files = try GoldenFile.all(in: URL(filePath: Self.argument("golden")))
         if files.isEmpty {
             problems.append("There are no golden files in \(Self.argument("golden")).")
         }
 
         for file in files {
+            var screens: [UIImage] = []
             for (index, batch) in file.batches.enumerated() {
                 let bytes = [UInt8](batch.patches)
                 applyPatches(bytes, Int32(bytes.count))
@@ -62,6 +72,26 @@ final class GoldenRuntime: @unchecked Sendable {
                         Self.addAttributes(of: WatchiousStore.shared.tree.root, to: &sent)
                     }
                 }
+                if !screenshots.isEmpty, !Self.withoutPicture.contains(file.name), !DispatchQueue.main.sync(execute: isSpinning) {
+                    if let screen = drawSettledWindow() {
+                        screens.append(screen)
+                    } else {
+                        problems.append("\(file.name), batch \(index + 1): never looks the same twice")
+                    }
+                }
+            }
+            if !screens.isEmpty {
+                let problem = DispatchQueue.main.sync {
+                    MainActor.assumeIsolated {
+                        Screenshots(
+                            references: URL(filePath: screenshots), results: URL(filePath: Self.argument("differences")),
+                            isUpdate: Self.argument("update-screenshots") == "1"
+                        ).compare(file.name, screens)
+                    }
+                }
+                if let problem {
+                    problems.append(problem)
+                }
             }
         }
 
@@ -69,6 +99,29 @@ final class GoldenRuntime: @unchecked Sendable {
         for name in unread.sorted() where !name.hasPrefix("Wear.") {
             problems.append("\(name) is never read")
         }
+    }
+
+    // Once it looks the same twice: a toggle, for example, moves its knob first.
+    private func drawSettledWindow() -> UIImage? {
+        var last: Data?
+        for _ in 0..<50 {
+            let image = DispatchQueue.main.sync { MainActor.assumeIsolated { Screenshots.drawWindow() } }
+            let png = image?.pngData()
+            if png != nil, png == last {
+                return image
+            }
+            last = png
+            Thread.sleep(forTimeInterval: 0.1)
+        }
+        return nil
+    }
+
+    // A ProgressView without a value turns forever, so there is no picture of it.
+    private func isSpinning() -> Bool {
+        func isSpinning(_ node: UiNode) -> Bool {
+            node.type == "ProgressView" && node.attributes["Value"] == nil || node.children.contains(where: isSpinning)
+        }
+        return MainActor.assumeIsolated { isSpinning(WatchiousStore.shared.tree.root) }
     }
 
     private static func addAttributes(of node: UiNode, to names: inout Set<String>) {
