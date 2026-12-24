@@ -35,6 +35,9 @@ public interface IHealthService
 
 public interface IHealthWorkoutService
 {
+    // What the running workout has measured so far, for a page that opens during it. Null when none runs.
+    Task<WorkoutMetrics?> GetMetrics();
+
     // Which workouts this watch can record, and what it measures during each.
     Task<WorkoutCapabilities> GetCapabilities();
 
@@ -65,6 +68,10 @@ public interface IHealthWorkoutService
     // The workout started, was paused or runs again: through this service or by the watch itself, such as when the user presses
     // both buttons of an Apple Watch.
     event EventHandler<WorkoutSession>? StateChanged;
+
+    // Everything that the workout has measured so far, each time the watch measured something: about every second or few. Raised
+    // on any thread, like HeartRateReceived.
+    event EventHandler<WorkoutMetrics>? MetricsReceived;
 
     // The watch's own: heart rate while a workout runs, about every second or few. Raised on any thread: the main
     // thread on Wear OS, a background one on watchOS. Subscribers unsubscribe when they are disposed.

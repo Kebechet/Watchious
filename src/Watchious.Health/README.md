@@ -8,8 +8,8 @@ on Apple Watch and native Compose on Wear OS, and the app's C# runs on the watch
 
 ## What it is
 
-What a watch app does with health data: permissions and live workouts with heart rate, with HealthKit on watchOS and
-Health Services on Wear OS. It has [Kebechet.Maui.Health](https://github.com/Kebechet/Maui.Health)'s service names
+What a watch app does with health data: permissions and live workouts with heart rate and calories, with HealthKit on
+watchOS and Health Services on Wear OS. It has [Kebechet.Maui.Health](https://github.com/Kebechet/Maui.Health)'s service names
 (`IHealthService`, `Activity.Start/Pause/Resume/End`) and its types, from the MAUI-free `Kebechet.Types.Health`
 (`WorkoutDto`, `HeartRateDto`, `ActivityType`, `WorkoutSession`...), so a watch workout reaches a phone app that uses
 Maui.Health as the same type. A workout keeps running when the user leaves the app.
@@ -75,6 +75,43 @@ await Health.Activity.Start(ActivityType.Swimming, options: new WorkoutOptions {
 
 On Wear OS a workout runs without the heart rate when the user allowed workouts but not the heart rate.
 
+## What a workout measures
+
+While a workout runs, `Activity.MetricsReceived` brings everything it has measured so far, about every second or few, and
+`Activity.GetMetrics()` the same for a page that opens during it. The finished `WorkoutDto` has the totals.
+
+| `WorkoutMetrics` | `WorkoutDto` | |
+|---|---|---|
+| `HeartRate` | `AverageHeartRate`, `MaxHeartRate`, `MinHeartRate` | beats per minute; each single one also comes as a `HeartRateDto` with `Activity.HeartRateReceived` |
+| `EnergyBurned` | `EnergyBurned` | kilocalories since the start |
+
+```csharp
+protected override void OnInitialized()
+{
+    Health.Activity.MetricsReceived += OnMetrics;
+}
+
+public void Dispose()
+{
+    Health.Activity.MetricsReceived -= OnMetrics;
+}
+
+private void OnMetrics(object? sender, WorkoutMetrics received)
+{
+    _ = InvokeAsync(() =>
+    {
+        metrics = received;
+        StateHasChanged();
+    });
+}
+```
+
+A value is null until the watch gives it, and stays null when the watch doesn't measure it (`GetCapabilities`) or the user
+hasn't allowed it. Asking for `HealthDataType.ExerciseSession` asks for all of them.
+
+⚠️ The two watches count calories differently: an Apple Watch gives the active energy, and Wear OS's Health Services include the
+basal rate, which the user burns without any activity too. So don't compare them with each other.
+
 ## When a workout ends
 
 ⚠️ Not only when the app calls `Activity.End()`. Another app may start a workout, and a watch runs one at a time; the user may
@@ -120,7 +157,7 @@ catch (WorkoutStartException exception) when (exception.Error == WorkoutStartErr
 
 ## Permissions
 
-`RequestPermissions` asks for `HealthDataType.ExerciseSession` (workouts, with their heart rate), `HeartRate`,
+`RequestPermissions` asks for `HealthDataType.ExerciseSession` (workouts, with all that they measure), `HeartRate`,
 `ActiveCaloriesBurned` and `Steps`. Any other type throws `HealthDataTypeNotSupportedException`, in the desktop preview too.
 Workouts are all that the package saves, so writing another type is `Unavailable`.
 

@@ -88,6 +88,8 @@ internal sealed class UnavailableHealthBackend : IHealthBackend
 
     public Action<double, DateTimeOffset>? HeartRateReceived { get; set; }
 
+    public Action<IReadOnlyDictionary<WorkoutMetric, double>>? MetricsReceived { get; set; }
+
     public Action<WorkoutSessionState, DateTimeOffset>? WorkoutStateChanged { get; set; }
 
     public Action<WorkoutEndReason, DateTimeOffset>? WorkoutEnded { get; set; }

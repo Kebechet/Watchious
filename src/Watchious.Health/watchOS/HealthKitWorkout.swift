@@ -3,15 +3,29 @@ import HealthKit
 import os
 
 // HealthKit workouts for Watchious.Health (watchOS/HealthKitBackend.cs): an HKWorkoutSession with an
-// HKLiveWorkoutBuilder, whose heart rate statistics go to C# as they arrive.
+// HKLiveWorkoutBuilder, whose statistics go to C# as they arrive.
 
 public typealias WatchiousHeartRateCallback = @convention(c) (Double, Double) -> Void
+// The numbers of Watchious.Health.WorkoutMetric with their values, and how many there are.
+public typealias WatchiousMetricsCallback = @convention(c) (UnsafePointer<Int32>, UnsafePointer<Double>, Int32) -> Void
 // The token, the result, and an error's text. The result of an error is its HKError code, or -1 for one that isn't HealthKit's.
 public typealias WatchiousHealthCompletionCallback = @convention(c) (Int64, Int32, UnsafePointer<CChar>?) -> Void
 // Whether it is paused, and since when.
 public typealias WatchiousWorkoutStateCallback = @convention(c) (Int32, Double) -> Void
 // The number of a Watchious.Health.WorkoutEndReason, and when.
 public typealias WatchiousWorkoutEndedCallback = @convention(c) (Int32, Double) -> Void
+
+// Watchious.Health.WorkoutMetric, but for the heart rate, which has a callback of its own.
+private enum WorkoutMetric: Int32, CaseIterable {
+    case energyBurned = 1
+
+    func value(in builder: HKLiveWorkoutBuilder) -> Double? {
+        switch self {
+        case .energyBurned:
+            builder.statistics(for: HKQuantityType(.activeEnergyBurned))?.sumQuantity()?.doubleValue(for: .kilocalorie())
+        }
+    }
+}
 
 // Watchious.Health.WorkoutEndReason
 private enum WorkoutEndReason: Int32 {
@@ -37,6 +51,7 @@ private final class WatchiousWorkout: NSObject, HKWorkoutSessionDelegate, HKLive
 
     let store = HKHealthStore()
     var onHeartRate: WatchiousHeartRateCallback?
+    var onMetrics: WatchiousMetricsCallback?
     var onCompleted: WatchiousHealthCompletionCallback?
     var onWorkoutState: WatchiousWorkoutStateCallback?
     var onWorkoutEnded: WatchiousWorkoutEndedCallback?
@@ -194,6 +209,7 @@ private final class WatchiousWorkout: NSObject, HKWorkoutSessionDelegate, HKLive
         builder.endCollection(withEnd: Date()) { _, endError in
             builder.finishWorkout { _, error in
                 DispatchQueue.main.async {
+                    self.reportMetrics(builder)
                     self.session = nil
                     self.builder = nil
                     self.isEnding = false
@@ -204,14 +220,18 @@ private final class WatchiousWorkout: NSObject, HKWorkoutSessionDelegate, HKLive
     }
 
     func workoutBuilder(_ workoutBuilder: HKLiveWorkoutBuilder, didCollectDataOf collectedTypes: Set<HKSampleType>) {
-        guard collectedTypes.contains(heartRateType),
-              let statistics = workoutBuilder.statistics(for: heartRateType),
-              let quantity = statistics.mostRecentQuantity(),
-              let onHeartRate else {
-            return
+        if collectedTypes.contains(heartRateType),
+           let statistics = workoutBuilder.statistics(for: heartRateType),
+           let quantity = statistics.mostRecentQuantity() {
+            let date = statistics.mostRecentQuantityDateInterval()?.end ?? Date()
+            onHeartRate?(quantity.doubleValue(for: beatsPerMinute), date.timeIntervalSince1970)
         }
-        let date = statistics.mostRecentQuantityDateInterval()?.end ?? Date()
-        onHeartRate(quantity.doubleValue(for: beatsPerMinute), date.timeIntervalSince1970)
+        reportMetrics(workoutBuilder)
+    }
+
+    private func reportMetrics(_ builder: HKLiveWorkoutBuilder) {
+        let measured = WorkoutMetric.allCases.compactMap { metric in metric.value(in: builder).map { (metric.rawValue, $0) } }
+        onMetrics?(measured.map { $0.0 }, measured.map { $0.1 }, Int32(measured.count))
     }
 
     func workoutBuilderDidCollectEvent(_ workoutBuilder: HKLiveWorkoutBuilder) {
@@ -297,6 +317,7 @@ private final class WatchiousWorkout: NSObject, HKWorkoutSessionDelegate, HKLive
         builder.endCollection(withEnd: date) { _, _ in
             builder.finishWorkout { _, _ in
                 DispatchQueue.main.async {
+                    self.reportMetrics(builder)
                     self.session = nil
                     self.builder = nil
                     self.isEnding = false
@@ -311,11 +332,13 @@ private final class WatchiousWorkout: NSObject, HKWorkoutSessionDelegate, HKLive
 @_cdecl("watchious_health_set_callbacks")
 public func watchiousHealthSetCallbacks(
     _ onHeartRate: WatchiousHeartRateCallback,
+    _ onMetrics: WatchiousMetricsCallback,
     _ onCompleted: WatchiousHealthCompletionCallback,
     _ onWorkoutState: WatchiousWorkoutStateCallback,
     _ onWorkoutEnded: WatchiousWorkoutEndedCallback
 ) {
     WatchiousWorkout.shared.onHeartRate = onHeartRate
+    WatchiousWorkout.shared.onMetrics = onMetrics
     WatchiousWorkout.shared.onCompleted = onCompleted
     WatchiousWorkout.shared.onWorkoutState = onWorkoutState
     WatchiousWorkout.shared.onWorkoutEnded = onWorkoutEnded

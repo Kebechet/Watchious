@@ -57,6 +57,10 @@ internal interface IHealthBackend
     // Set by HealthService before a workout starts, as are the other two.
     Action<double, DateTimeOffset>? HeartRateReceived { get; set; }
 
+    // The end of everything that the watch measured at once, with the values other than the heart rate, which came just before.
+    // Totals count from the workout's start.
+    Action<IReadOnlyDictionary<WorkoutMetric, double>>? MetricsReceived { get; set; }
+
     // Paused or Running, also when the watch paused or resumed the workout on its own.
     Action<WorkoutSessionState, DateTimeOffset>? WorkoutStateChanged { get; set; }
 
@@ -93,6 +97,7 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
     private bool _isEnding;
     private WorkoutEnd? _platformEnd;
     private bool _isDisposed;
+    private WorkoutMetrics _metrics = new();
     private int _heartRateCount;
     private double _heartRateSum;
     private double? _maxHeartRate;
@@ -121,6 +126,8 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
     public TimeSpan StateChangeTime { get; set; } = TimeSpan.FromSeconds(10);
 
     public event EventHandler<HeartRateDto>? HeartRateReceived;
+
+    public event EventHandler<WorkoutMetrics>? MetricsReceived;
 
     public event EventHandler<WorkoutSession>? StateChanged;
 
@@ -178,6 +185,15 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
         }
     }
 
+    public async Task<WorkoutMetrics?> GetMetrics()
+    {
+        await _recovery;
+        lock (_lock)
+        {
+            return _session is null ? null : _metrics;
+        }
+    }
+
     public async Task<bool> IsRunning()
     {
         await _recovery;
@@ -218,6 +234,7 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
             _session = session;
             _isStarting = true;
             _platformEnd = null;
+            _metrics = new WorkoutMetrics();
             _heartRateCount = 0;
             _heartRateSum = 0;
             _maxHeartRate = null;
@@ -372,6 +389,7 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
         {
             List<DateRange> pauses = [.. saved.Pauses.Select(pause => new DateRange(pause.Start, pause.End))];
             _session = new WorkoutSession(saved.Id, saved.ActivityType, saved.Title, _backend.DataOrigin, saved.StartTime, saved.State, pauses);
+            _metrics = new WorkoutMetrics { EnergyBurned = saved.EnergyBurned };
             _heartRateCount = saved.HeartRateCount;
             _heartRateSum = saved.HeartRateSum;
             _maxHeartRate = saved.MaxHeartRate;
@@ -513,12 +531,14 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
             _heartRateSum,
             _maxHeartRate,
             _minHeartRate,
-            _timeProvider.GetUtcNow());
+            _timeProvider.GetUtcNow(),
+            _metrics.EnergyBurned);
     }
 
     private void AttachBackend()
     {
         _backend.HeartRateReceived = OnHeartRate;
+        _backend.MetricsReceived = OnMetrics;
         _backend.WorkoutStateChanged = OnStateChanged;
         _backend.WorkoutEnded = OnWorkoutEnded;
         _saveTimer = _timeProvider.CreateTimer(_ => Save(), null, SaveInterval, SaveInterval);
@@ -527,6 +547,7 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
     private void DetachBackend()
     {
         _backend.HeartRateReceived = null;
+        _backend.MetricsReceived = null;
         _backend.WorkoutStateChanged = null;
         _backend.WorkoutEnded = null;
         _saveTimer?.Dispose();
@@ -619,6 +640,7 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
                 return;
             }
 
+            _metrics = _metrics with { HeartRate = beatsPerMinute };
             _heartRateCount++;
             _heartRateSum += beatsPerMinute;
             _maxHeartRate = Math.Max(_maxHeartRate ?? beatsPerMinute, beatsPerMinute);
@@ -634,6 +656,27 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
             BeatsPerMinute = beatsPerMinute,
             Unit = Units.BeatsPerMinute,
         });
+    }
+
+    private void OnMetrics(IReadOnlyDictionary<WorkoutMetric, double> values)
+    {
+        WorkoutMetrics metrics;
+        lock (_lock)
+        {
+            if (_session is null)
+            {
+                return;
+            }
+
+            if (values.TryGetValue(WorkoutMetric.EnergyBurned, out var energyBurned))
+            {
+                _metrics = _metrics with { EnergyBurned = energyBurned };
+            }
+
+            metrics = _metrics;
+        }
+
+        _events.Raise(MetricsReceived, this, metrics);
     }
 
     private WorkoutSession RequireSession(WorkoutSessionState state)

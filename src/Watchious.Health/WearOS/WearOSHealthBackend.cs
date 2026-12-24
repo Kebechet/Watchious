@@ -35,6 +35,8 @@ internal sealed class WearOSHealthBackend(string? workoutRoute, ILogger<WearOSHe
 
     public Action<double, DateTimeOffset>? HeartRateReceived { get; set; }
 
+    public Action<IReadOnlyDictionary<WorkoutMetric, double>>? MetricsReceived { get; set; }
+
     public Action<WorkoutSessionState, DateTimeOffset>? WorkoutStateChanged { get; set; }
 
     public Action<WorkoutEndReason, DateTimeOffset>? WorkoutEnded { get; set; }
@@ -136,6 +138,14 @@ internal sealed class WearOSHealthBackend(string? workoutRoute, ILogger<WearOSHe
         var metrics = exerciseTypes[exerciseType.Value].ToHashSet();
         if (!IsGranted(HeartRatePermission) && metrics.Remove(WorkoutMetric.HeartRate))
         {
+            // Health Services wants the heart rate's permission for an exercise without any metric too.
+            if (metrics.Count == 0)
+            {
+                throw new WorkoutStartException(
+                    WorkoutStartError.MissingPermission,
+                    $"The user hasn't allowed the heart rate ({HeartRatePermission}), and this watch measures nothing else during {activityType}.");
+            }
+
             logger.LogWarning("The workout has no heart rate, because the user hasn't allowed {Permission}.", HeartRatePermission);
         }
 
@@ -180,6 +190,11 @@ internal sealed class WearOSHealthBackend(string? workoutRoute, ILogger<WearOSHe
     public void OnHeartRate(double beatsPerMinute, long epochMilliseconds)
     {
         HeartRateReceived?.Invoke(beatsPerMinute, DateTimeOffset.FromUnixTimeMilliseconds(epochMilliseconds));
+    }
+
+    public void OnMetrics(int[] metrics, double[] values)
+    {
+        MetricsReceived?.Invoke(metrics.Zip(values).ToDictionary(pair => (WorkoutMetric)pair.First, pair => pair.Second));
     }
 
     public void OnStateChanged(bool isPaused, long epochMilliseconds)
