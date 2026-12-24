@@ -3,9 +3,12 @@ package com.kebechet.watchious.host
 import android.content.pm.ApplicationInfo
 import android.util.Log
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -15,10 +18,16 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -133,18 +142,33 @@ private fun UnknownNode(node: UiNode, dispatch: EventDispatch) {
 private fun WatchScrollView(node: UiNode, dispatch: EventDispatch) {
     val scrollState = rememberScrollState()
     val crown = rememberScreenCrown()
-    EdgesScreenScaffold(scrollState, crown, dispatch) { contentPadding: PaddingValues ->
+    // How far down the content ends in what scrolls, without the padding below it.
+    var contentBottom by remember { mutableIntStateOf(0) }
+    val spaceBelowContent = { scrollState.viewportSize + scrollState.value - contentBottom }
+    EdgesScreenScaffold(scrollState, crown, spaceBelowContent, dispatch) { contentPadding: PaddingValues ->
         CompositionLocalProvider(LocalScreenCrown provides crown) {
-            Column(
+            Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .screenCrown(crown, RotaryScrollableDefaults.behavior(scrollState))
                     .verticalScroll(scrollState)
-                    .padding(contentPadding)
-                    .padding(horizontal = 12.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
+                    .padding(bottom = contentPadding.calculateBottomPadding()),
             ) {
-                ColumnChildren(node.children, dispatch)
+                val direction = LocalLayoutDirection.current
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .onSizeChanged { contentBottom = it.height }
+                        .padding(
+                            start = contentPadding.calculateStartPadding(direction),
+                            top = contentPadding.calculateTopPadding(),
+                            end = contentPadding.calculateEndPadding(direction),
+                        )
+                        .padding(horizontal = 12.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    ColumnChildren(node.children, dispatch)
+                }
             }
         }
     }
