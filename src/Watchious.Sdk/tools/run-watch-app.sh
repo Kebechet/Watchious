@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Installs and launches a built watch app.
-#   run-watch-app.sh simulator <app> <bundle id> [simulator name]
-#   run-watch-app.sh device    <app> <bundle id> <device UDID or name>
+#   run-watch-app.sh simulator <app> <bundle id> [simulator UDID or name] [app arguments]
+#   run-watch-app.sh device    <app> <bundle id> <device UDID or name> [app arguments]
 # Environment:
-#   WATCHIOUS_LAUNCH_ARGUMENTS     arguments for the launched app
+#   WATCHIOUS_LAUNCH_ARGUMENTS     more arguments for the launched app, split at spaces
+#   WATCHIOUS_CONSOLE              true shows the app's console and logs until Ctrl+C, which ends the app
 #   WATCHIOUS_DEVICE_RETRY_DELAY   seconds between attempts on a watch (default 10)
 set -euo pipefail
 
@@ -11,6 +12,7 @@ MODE="$1"
 APP="$2"
 BUNDLE_ID="$3"
 TARGET="${4:-}"
+APP_ARGUMENTS=(${WATCHIOUS_LAUNCH_ARGUMENTS:-} "${@:5}")
 
 # devicectl fails like this while the watch's Wi-Fi tunnel is down: the watch is asleep (4016), out of reach or just
 # waking up (4000, the tunnel timeout), or not ready to mount the developer disk image (12040). Worth another try;
@@ -68,10 +70,21 @@ if [ "$MODE" = "device" ]; then
     # Its sleep first, which would otherwise run on for up to 15 s after the script.
     trap 'pkill -P "$KEEP_AWAKE_PID" 2>/dev/null; kill "$KEEP_AWAKE_PID" 2>/dev/null || true' EXIT
     devicectl_until_reached "install the app on $TARGET" device install app --device "$TARGET" "$APP"
-    devicectl_until_reached "launch the app on $TARGET" device process launch --terminate-existing --device "$TARGET" "$BUNDLE_ID" -- ${WATCHIOUS_LAUNCH_ARGUMENTS:-}
+    if [ "${WATCHIOUS_CONSOLE:-}" = "true" ]; then
+        # The two variables make the system write the app's log to its console too, with the debug lines, as Xcode does.
+        xcrun devicectl device process launch --console --terminate-existing --device "$TARGET" \
+            --environment-variables '{"OS_ACTIVITY_DT_MODE":"1","OS_ACTIVITY_MODE":"debug"}' \
+            "$BUNDLE_ID" -- "${APP_ARGUMENTS[@]+"${APP_ARGUMENTS[@]}"}"
+        exit
+    fi
+    devicectl_until_reached "launch the app on $TARGET" device process launch --terminate-existing --device "$TARGET" "$BUNDLE_ID" -- "${APP_ARGUMENTS[@]+"${APP_ARGUMENTS[@]}"}"
     exit 0
 fi
 
+if [[ "$TARGET" =~ ^[0-9A-Fa-f]{8}-[0-9A-Fa-f]{16}$ ]]; then
+    echo "$TARGET is an Apple Watch, and this build is for the simulator: add -r ios-arm64." >&2
+    exit 2
+fi
 DEVICE_NAME="${TARGET:-Watchious Watch}"
 RUNTIME_ID="$(xcrun simctl list runtimes available | grep -o 'com.apple.CoreSimulator.SimRuntime.watchOS-[0-9-]*' | sort -V | tail -1 || true)"
 if [ -z "$RUNTIME_ID" ]; then
@@ -80,7 +93,18 @@ if [ -z "$RUNTIME_ID" ]; then
 fi
 RUNTIME_VERSION="${RUNTIME_ID##*watchOS-}"
 SIMULATOR_NAME="$DEVICE_NAME (watchOS ${RUNTIME_VERSION//-/.})"
-DEVICE_ID="$(xcrun simctl list devices available | grep -F "$SIMULATOR_NAME (" | grep -oE '[0-9A-F-]{36}' | head -1 || true)"
+if [[ "$TARGET" =~ ^[0-9A-Fa-f]{8}(-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}$ ]]; then
+    DEVICE_ID="$TARGET"
+    SIMULATOR_NAME="$(xcrun simctl list devices available | grep -F "($TARGET)" | sed -E 's/^ *(.*) \([0-9A-F-]{36}\).*/\1/' || true)"
+    if [ -z "$SIMULATOR_NAME" ]; then
+        echo "There is no simulator $TARGET (see 'xcrun simctl list devices available')." >&2
+        exit 2
+    fi
+else
+    # Only simulators of the newest runtime: the app doesn't install on a watchOS older than its minimum.
+    DEVICE_ID="$(xcrun simctl list devices available | awk -v title="-- watchOS ${RUNTIME_VERSION//-/.} --" '/^-- /{found=($0 == title)} found' \
+        | grep -F -e "    $SIMULATOR_NAME (" -e "    $DEVICE_NAME (" | grep -oE '[0-9A-F-]{36}' | head -1 || true)"
+fi
 if [ -z "$DEVICE_ID" ]; then
     DEVICE_TYPE="$(xcrun simctl list devicetypes | grep -o 'com.apple.CoreSimulator.SimDeviceType.Apple-Watch-Series-[0-9]*-46mm' | sort -V | tail -1 || true)"
     if [ -z "$DEVICE_TYPE" ]; then
@@ -95,5 +119,11 @@ xcrun simctl bootstatus "$DEVICE_ID" -b >/dev/null
 open -a Simulator 2>/dev/null || echo "Simulator.app couldn't be opened: the simulator runs without a window." >&2
 xcrun simctl terminate "$DEVICE_ID" "$BUNDLE_ID" 2>/dev/null || true
 xcrun simctl install "$DEVICE_ID" "$APP"
-xcrun simctl launch "$DEVICE_ID" "$BUNDLE_ID" ${WATCHIOUS_LAUNCH_ARGUMENTS:-}
+if [ "${WATCHIOUS_CONSOLE:-}" = "true" ]; then
+    echo "Simulator: $SIMULATOR_NAME ($DEVICE_ID). Ctrl+C ends the app."
+    # The two variables make the system write the app's log to its console too, with the debug lines, as Xcode does.
+    export SIMCTL_CHILD_OS_ACTIVITY_DT_MODE=1 SIMCTL_CHILD_OS_ACTIVITY_MODE=debug
+    exec xcrun simctl launch --console-pty "$DEVICE_ID" "$BUNDLE_ID" "${APP_ARGUMENTS[@]+"${APP_ARGUMENTS[@]}"}"
+fi
+xcrun simctl launch "$DEVICE_ID" "$BUNDLE_ID" "${APP_ARGUMENTS[@]+"${APP_ARGUMENTS[@]}"}"
 echo "Simulator: $SIMULATOR_NAME ($DEVICE_ID)"

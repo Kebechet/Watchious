@@ -1,8 +1,24 @@
 <!--
-  Wear OS: what the SDK adds to .NET for Android's dotnet build -t:Run and -t:Install, and the adb it uses for that and
-  for live mode (Watchious.Sdk.Live.targets).
+  Wear OS: what the SDK adds to .NET for Android's dotnet run, dotnet build -t:Run and -t:Install, and the adb it uses for
+  that and for live mode (Watchious.Sdk.Live.targets).
 -->
 <Project>
+
+  <!-- dotnet run -f net*-android shows the app's logcat until Ctrl+C. As .NET for Android filters it, the app's own lines
+       get lost among hundreds that Android and its libraries write in the app's process. DOTNET is the tag of Console. -->
+  <PropertyGroup Condition="'$(AndroidApplication)' == 'true'">
+    <WatchiousLogcatFilter Condition="'$(WatchiousLogcatFilter)' == ''">Watchious:V DOTNET:I AndroidRuntime:V *:E</WatchiousLogcatFilter>
+    <_AndroidRunLogcatArgs Condition="'$(_AndroidRunLogcatArgs)' == ''">$(WatchiousLogcatFilter)</_AndroidRunLogcatArgs>
+  </PropertyGroup>
+
+  <!-- dotnet watch deploys the app with its Hot Reload agent. In net10.0, .NET for Android doesn't get Mono to start the
+       agent, and Mono tells Blazor that there is no Hot Reload (https://github.com/dotnet/runtime/issues/136155), so
+       changes would do nothing without a word. net11.0 runs on CoreCLR, where it works. -->
+  <Target Name="_WatchiousCheckHotReload" AfterTargets="_AndroidConfigureHotReloadEnvironment">
+    <Warning Condition="'$(_AndroidHotReloadAgentAssemblyName)' != '' And '$(UseMonoRuntime)' == 'true'"
+             Code="WATCHIOUS026" HelpLink="$(_WatchiousHelpLink)026" File="$(MSBuildProjectFullPath)"
+             Text="Watchious: Hot Reload doesn't work on a watch with $(TargetFramework), so dotnet watch won't show changes there. Use it with net11.0-android or the preview, or run the app in live mode ('dotnet build -t:WatchiousLive')." />
+  </Target>
 
   <!-- .NET for Android's adb and the device it deploys to (-p:Device=<serial>, or its older -p:AdbTarget="-s <serial>"). -->
   <Target Name="_WatchiousFindAdb" DependsOnTargets="_ResolveMonoAndroidSdks">

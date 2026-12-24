@@ -171,6 +171,18 @@ URLSession, not through these classes. Turn the warning off for code that never 
 A watch that wasn't reachable is most often asleep: wake it, keep it on the Mac's Wi-Fi with Bluetooth on, and look for it in
 `xcrun devicectl list devices`.
 
+## Running the app
+
+### WATCHIOUS026
+
+*Warning of `dotnet watch`.* Hot Reload doesn't work on a watch with `net10.0-android`: .NET for Android doesn't start it
+there, and .NET 10's Mono tells Blazor that it is off (https://github.com/dotnet/runtime/issues/136155).
+The app runs, but a change doesn't show. Any of these does:
+
+- `dotnet watch -f net11.0-android`, in an app [on .NET 11](../README.md#net-11): it runs on CoreCLR, where Hot Reload works.
+- `dotnet watch -f net10.0`, the preview on the computer.
+- [Live mode](../README.md#preview-inspector-and-live-mode): the watch draws the app that runs on the computer.
+
 ## This computer and the Mac
 
 ### WATCHIOUS025

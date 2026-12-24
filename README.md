@@ -69,15 +69,15 @@ dotnet msbuild -t:WatchiousDoctor -tl:off -p:WatchiousRemoteMac=me@my-mac       
 Then build and run the app:
 
 ```bash
-dotnet run -f net10.0                     # the preview, to debug the pages in a browser
-dotnet build -t:Run -f net10.0-android    # Wear OS: the emulator or a watch
-dotnet build -t:Run -f net10.0-watchos    # watchOS: the simulator, on a Mac
-dotnet build -t:Run -f net10.0-watchos -p:WatchiousRemoteMac=me@my-mac    # from Windows: built on the Mac, run in its simulator
+dotnet run -f net10.0             # the preview, to debug the pages in a browser
+dotnet run -f net10.0-android     # Wear OS: the emulator or a watch
+dotnet run -f net10.0-watchos     # watchOS: the simulator, on a Mac
+dotnet run -f net10.0-watchos -p:WatchiousRemoteMac=me@my-mac    # from Windows: built on the Mac, run in its simulator
 ```
 
-`-p:Device=<serial>` picks one of several Android devices (`adb devices`), and
-`-p:WatchiousRemoteSshOptions="-i <key>"` passes ssh options for the Mac. More in "Project and packaging". What an error or
-a warning with a `WATCHIOUS` code means, and what to do about it: [Troubleshooting](docs/troubleshooting.md).
+On a watch, `dotnet run` asks which one when there are several, and shows the app's log until Ctrl+C:
+[Running, logs and quick changes](#running-logs-and-quick-changes). `-p:WatchiousRemoteSshOptions="-i <key>"` passes ssh
+options for the Mac. More in "Project and packaging". What an error or a warning with a `WATCHIOUS` code means, and what to do about it: [Troubleshooting](docs/troubleshooting.md).
 
 Two finished apps made this way are in [`demo/`](demo/): `DotNetSplash`, the .NET bot on MAUI's splash screen purple,
 and `Breathing`, a guided breathing app that taps your wrist at each step. They build from the packages on nuget.org,
@@ -124,10 +124,10 @@ public static class WatchiousProgram
 }
 ```
 
-Any page or service can inject `ILogger<T>`. On Wear OS the lines go to logcat (`adb logcat -s Watchious`), on watchOS to
-the unified log with the app's bundle identifier as the subsystem (Console.app, or
-`log stream --predicate 'subsystem == "<bundle identifier>"'`), in the preview and live mode to the console, and the
-[inspector](#preview-inspector-and-live-mode) shows them next to its patches. A Debug build logs from `Debug`, a Release build from
+Any page or service can inject `ILogger<T>`. [`dotnet run`](#running-logs-and-quick-changes) shows the lines on every
+platform. On Wear OS they go to logcat (`adb logcat -s Watchious`), on watchOS to the unified log with the app's bundle
+identifier as the subsystem (Console.app, or `log stream --predicate 'subsystem == "<bundle identifier>"'`), in the preview
+and live mode to the console, and the [inspector](#preview-inspector-and-live-mode) shows them next to its patches. A Debug build logs from `Debug`, a Release build from
 `Information`; `builder.Logging` changes the levels and adds providers, as `MauiAppBuilder.Logging` does.
 
 A page uses SwiftUI's control names with Blazor-style events, binding and `@page` routes (API shape not final):
@@ -994,6 +994,38 @@ small one that logs them.
   `BackgroundTasks` (`WatchiousBackgroundTaskExtension`, for kinds of background tasks other than those of
   `IBackgroundTasks`).
 
+## Running, logs and quick changes
+
+`dotnet run` builds the app, starts it on a watch, a simulator or an emulator, and shows what it logs until Ctrl+C, which on
+watchOS also ends the app:
+
+```bash
+dotnet run -f net10.0-android                                   # asks which one, when there are several
+dotnet run -f net10.0-watchos --list-devices                    # the simulators and the Apple Watches paired with the Mac
+dotnet run -f net10.0-watchos --device <UDID>                   # that one, without asking
+dotnet run -f net10.0-watchos -- --watchious-route=/detail/7    # watchOS: the app's launch arguments, after --
+```
+
+- **What it shows:** `ILogger`, `Console.WriteLine` and an unhandled exception with its C# stack. On Wear OS that is the app's
+  part of logcat and Android's errors; `-p:WatchiousLogcatFilter="*:V"` shows everything the app's process writes, in
+  [logcat's own filter language](https://developer.android.com/tools/logcat#filteringOutput).
+- `dotnet run` from Windows works the same with `-p:WatchiousRemoteMac=user@host`: the devices are the Mac's.
+- An Apple Watch needs a build for it, signed: `-r ios-arm64`, as in "Project and packaging".
+- ⚠️ **A script or a CI job uses `dotnet build -t:Run`,** which starts the app and returns. `dotnet run` waits for Ctrl+C.
+
+How soon a change of C# or Razor shows up:
+
+| Where | Command | A change shows |
+|---|---|---|
+| The preview | `dotnet watch -f net10.0` | At once, by Hot Reload |
+| Wear OS, an app on [.NET 11](#net-11) | `dotnet watch -f net11.0-android` | In about a second on the watch, by Hot Reload; the page keeps its state |
+| Any watch | [Live mode](#preview-inspector-and-live-mode) | When the app on the computer is started again; nothing is installed |
+| Wear OS on .NET 10 | `dotnet run -f net10.0-android` | After a build and an install. ⚠️ Hot Reload doesn't work there ([WATCHIOUS026](docs/troubleshooting.md#watchious026)) |
+| watchOS | `dotnet run -f net10.0-watchos` | After a build and an install. NativeAOT has no Hot Reload |
+
+A watchOS build compiles the SwiftUI host only when its sources, its settings or Xcode changed. On a Mac mini, building and
+starting the Counter sample in the simulator after a change of C# takes 20 seconds, 37 without that.
+
 ## Preview, inspector and live mode
 
 NativeAOT has no C# debugger on Apple Watch, so Watchious brings two development pages and a live mode:
@@ -1136,7 +1168,7 @@ later stand in for the published one on that machine, and the test refuses a ver
   template has no version of its own: pass `--sdk-version <version>`, or the app names
   `Kebechet.Watchious.Sdk/WATCHIOUS_SDK_VERSION_VALUE` and its restore fails with `MSB4236`.
 - **Build and run:** `dotnet build -t:Run -f net10.0-watchos` builds the watch app with no manual Xcode step
-  and starts it in the watchOS simulator. `-r ios-arm64 -p:WatchiousDevice=<UDID>` installs it on a watch,
+  and starts it in the watchOS simulator, as [`dotnet run`](#running-logs-and-quick-changes) does before it shows the log. `-r ios-arm64 -p:WatchiousDevice=<UDID>` installs it on a watch,
   signed with MAUI's `CodesignKey` and `CodesignProvision`. `-f net10.0-android` works as for any .NET for
   Android app, except that a Debug build carries the whole app in its APK too (`EmbedAssembliesIntoApk`): .NET for
   Android's Fast Deployment fails on the Wear OS emulator (XA0126) and over wireless adb (XAFD7000). Each run

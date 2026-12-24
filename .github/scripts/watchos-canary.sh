@@ -90,6 +90,26 @@ if [ ${#failures[@]} -gt 0 ]; then
 fi
 echo "== watchOS canary ($APP_DOTNET): the app started, rendered its page and handled a click."
 
+# dotnet run shows the app's log until Ctrl+C. It replaces targets of .NET for iOS, which a new version can rename.
+"$DOTNET" run --project "$PROJECT" --no-build -f "$APP_DOTNET-watchos" --device "$DEVICE_ID" \
+    "-p:WatchiousAppDotNet=$APP_DOTNET" ${XCODE_OPTION[@]+"${XCODE_OPTION[@]}"} -- --watchious-click=+1 \
+    > "$LOG_DIR/run.log" 2>&1 < /dev/null &
+RUN_PID=$!
+for _ in $(seq 60); do
+    sleep 2
+    if grep -q '\[Watchious\] click +1 ' "$LOG_DIR/run.log" || ! kill -0 "$RUN_PID" 2>/dev/null; then
+        break
+    fi
+done
+xcrun simctl terminate "$DEVICE_ID" "$BUNDLE_ID" 2>/dev/null || true
+wait "$RUN_PID" || true
+if ! grep -q '\[Watchious\] click +1 ' "$LOG_DIR/run.log"; then
+    echo "::error::watchOS canary ($APP_DOTNET): dotnet run didn't show the app's log lines."
+    tail -40 "$LOG_DIR/run.log"
+    exit 1
+fi
+echo "== watchOS canary ($APP_DOTNET): dotnet run showed the app's log lines."
+
 untested="$(sed -n "s/.*warning WATCHIOUS003: .*hasn't been tested with .NET for iOS \([0-9.]*[0-9]\).*/\1/p" "$LOG_DIR/build.log" | sort -u)"
 if [ -n "$untested" ] && [ "${ANY_XCODE:-false}" != true ]; then
     echo "$untested" > "$LOG_DIR/untested-ios-sdk-version.txt"
