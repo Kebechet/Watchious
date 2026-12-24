@@ -134,15 +134,33 @@ class App:
         result = adb("install", "-g", self.apk)
         if "Success" not in result:
             raise Failure(f"adb couldn't install it: {result.strip()}")
-        activity = shell(f"cmd package resolve-activity --brief -c android.intent.category.LAUNCHER {self.package}").split()[-1]
-        print(shell(f"am start -W -n {activity}").strip(), flush=True)
+        self.activity = shell(f"cmd package resolve-activity --brief -c android.intent.category.LAUNCHER {self.package}").split()[-1]
+        print(self.start(), flush=True)
         self.started_process = self.process()
         if not self.started_process:
             raise Failure("the app crashed at start-up")
 
+    def start(self):
+        """Starts it as the launcher does, which brings a running app back to the front."""
+        return shell(f"am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n {self.activity}").strip()
+
+    def wait_for_start_page(self):
+        """An emulator that has just booted shows its charging screen over the app, and then the watch face."""
+        end = time.monotonic() + 90
+        while True:
+            texts = self.texts()
+            self.check(texts)
+            if "Count: 0" in texts:
+                return
+            if time.monotonic() > end:
+                raise Failure(f"the start page never showed 'Count: 0' (the screen shows {texts})")
+            if not texts:
+                self.start()
+            time.sleep(0.5)
+
     def use(self):
         self.install_and_start()
-        self.wait("the start page never showed 'Count: 0'", lambda texts: "Count: 0" in texts, 90)
+        self.wait_for_start_page()
         self.tap(TAP)
         self.wait("after a tap on '+1' the page doesn't show 'Count: 1'", lambda texts: "Count: 1" in texts)
         print(f"== {self.package}: started, and a tap changed the counter", flush=True)

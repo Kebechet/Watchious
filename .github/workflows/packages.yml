@@ -244,6 +244,19 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
+      # The machine's own avdmanager doesn't know a level like 37.0 and makes an emulator that never answers adb:
+      # https://github.com/ReactiveCircus/android-emulator-runner/issues/482
+      - name: Update Android's command-line tools
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_21_X64"
+          echo "JAVA_HOME=$JAVA_HOME" >> "$GITHUB_ENV"
+          tools="$ANDROID_HOME/cmdline-tools"
+          "$tools/latest/bin/sdkmanager" --install 'cmdline-tools;24.0' > /dev/null
+          mv "$tools/latest" "$RUNNER_TEMP/old-cmdline-tools"
+          mv "$tools/24.0" "$tools/latest"
+          "$tools/latest/bin/sdkmanager" --version
+
       - name: Start the apps and use them
         uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
@@ -251,7 +264,10 @@ jobs:
           target: ${{ matrix.target }}
           arch: x86_64
           profile: wearos_large_round
-          script: python3 .github/scripts/start-wear-apks.py "$RUNNER_TEMP/wear-logs" "$RUNNER_TEMP"/apks/*.apk
+          # Unplugged, as the emulator otherwise shows its charging screen over an app some time after it has booted.
+          script: |
+            adb shell dumpsys battery unplug
+            python3 .github/scripts/start-wear-apks.py "$RUNNER_TEMP/wear-logs" "$RUNNER_TEMP"/apks/*.apk
 
       - name: Upload the logs and screenshots
         if: ${{ !cancelled() }}
