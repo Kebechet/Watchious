@@ -1,0 +1,30 @@
+@inherits GoldenPage
+
+@if (State.Control == "ScrollView")
+{
+    <ScrollView>
+        @Rows
+    </ScrollView>
+}
+else
+{
+    <List>
+        @Rows
+    </List>
+}
+
+@code {
+    @* With keys, so that a changed order moves the rows. A row of two elements shows that they stay together. *@
+    private RenderFragment Rows =>
+    @<text>
+        <Label Style="TextStyle.Headline">Rows</Label>
+        @foreach (var item in State.Items)
+        {
+            <ItemRow @key="item" Name="@item" />
+        }
+        @if (State.Items.Count == 0)
+        {
+            <Label>Nothing here</Label>
+        }
+    </text>;
+}

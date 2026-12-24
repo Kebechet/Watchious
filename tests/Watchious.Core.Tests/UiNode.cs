@@ -36,13 +36,27 @@ public sealed class UiNode(uint id, string type)
         return Attributes[name];
     }
 
-    // Everything a host has of the node and what is in it, as text to compare.
+    // Everything a host has of the node and what is in it, a node a line. The tests of the other hosts write it the same way
+    // (GoldenFile).
     public string Describe(string indent = "")
     {
+        var text = Text is null ? "" : $" {Quote(Text)}";
         var attributes = Attributes.Where(pair => pair.Value is not null).OrderBy(pair => pair.Key, StringComparer.Ordinal);
         var events = Events.OrderBy(pair => pair.Key, StringComparer.Ordinal);
-        var line = $"{indent}{Id} {Type} \"{Text}\" [{string.Join(", ", attributes)}] [{string.Join(", ", events)}]\n";
-        return line + string.Concat(Children.Select(child => child.Describe(indent + "  ")));
+        var line = $"{indent}{Id} {Type}{text}"
+            + string.Concat(attributes.Select(pair => $" {pair.Key}={Quote(pair.Value!)}"))
+            + string.Concat(events.Select(pair => $" @{pair.Key}={pair.Value}"));
+        return line + "\n" + string.Concat(Children.Select(child => child.Describe(indent + "  ")));
+    }
+
+    public static string Escape(string text)
+    {
+        return text.Replace("\\", @"\\").Replace("\n", @"\n").Replace("\r", @"\r").Replace("\t", @"\t");
+    }
+
+    private static string Quote(string text)
+    {
+        return $"\"{Escape(text).Replace("\"", "\\\"")}\"";
     }
 
     public UiNode Single(string type)

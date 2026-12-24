@@ -1,0 +1,71 @@
+# Toggle: with all it can send, without what is optional, and with other values.
+> AwAAAAsAAAAAAQEAAAAPAAAATmF2aWdhdGlvblN0YWNrBQEAAAAEAAAAYmFjawEAAAAAAAAAAQIAAAAEAAAAUGFnZQMCAAAABQAAAFJvdXRlAQAAAC8IAQAAAAAAAAACAAAACAAAAAAAAAAAAQAAAAEDAAAABgAAAFZTdGFjawIEAAAABQAAAAogICAgCAMAAAAAAAAABAAAAAgCAAAAAAAAAAMAAAABBQAAAAYAAABUb2dnbGUDBQAAAAQAAABUZXh0BQAAAFNvdW5kAwUAAAAEAAAASXNPbgQAAAB0cnVlBQUAAAAHAAAAdG9nZ2xlZAIAAAAAAAAAAwUAAAARAAAASG9yaXpvbnRhbE9wdGlvbnMFAAAAU3RhcnQDBQAAAA8AAABWZXJ0aWNhbE9wdGlvbnMDAAAARW5kCAMAAAAAAAAABQAAAAEGAAAABgAAAEhTdGFjawgDAAAAAgAAAAYAAAABBwAAAAYAAABUb2dnbGUDBwAAAAQAAABUZXh0BQAAAFNvdW5kAwcAAAAEAAAASXNPbgQAAAB0cnVlBQcAAAAHAAAAdG9nZ2xlZAMAAAAAAAAAAwcAAAARAAAASG9yaXpvbnRhbE9wdGlvbnMFAAAAU3RhcnQDBwAAAA8AAABWZXJ0aWNhbE9wdGlvbnMDAAAARW5kCAYAAAAAAAAABwAAAA==
+  Reset
+  CreateElement 1 NavigationStack
+  SetEvent 1 back=1
+  CreateElement 2 Page
+  SetAttribute 2 Route=/
+  InsertChild 1[0] 2
+  InsertChild 0[0] 1
+  CreateElement 3 VStack
+  CreateText 4 "\n    "
+  InsertChild 3[0] 4
+  InsertChild 2[0] 3
+  CreateElement 5 Toggle
+  SetAttribute 5 Text=Sound
+  SetAttribute 5 IsOn=true
+  SetEvent 5 toggled=2
+  SetAttribute 5 HorizontalOptions=Start
+  SetAttribute 5 VerticalOptions=End
+  InsertChild 3[0] 5
+  CreateElement 6 HStack
+  InsertChild 3[2] 6
+  CreateElement 7 Toggle
+  SetAttribute 7 Text=Sound
+  SetAttribute 7 IsOn=true
+  SetEvent 7 toggled=3
+  SetAttribute 7 HorizontalOptions=Start
+  SetAttribute 7 VerticalOptions=End
+  InsertChild 6[0] 7
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 VStack
+|         5 Toggle HorizontalOptions="Start" IsOn="true" Text="Sound" VerticalOptions="End" @toggled=2
+|         4 #text "\n    "
+|         6 HStack
+|           7 Toggle HorizontalOptions="Start" IsOn="true" Text="Sound" VerticalOptions="End" @toggled=3
+> AwAAAAQFAAAABAAAAFRleHQDBQAAAAQAAABJc09uBQAAAGZhbHNlBAUAAAARAAAASG9yaXpvbnRhbE9wdGlvbnMEBQAAAA8AAABWZXJ0aWNhbE9wdGlvbnMEBwAAAAQAAABUZXh0AwcAAAAEAAAASXNPbgUAAABmYWxzZQQHAAAAEQAAAEhvcml6b250YWxPcHRpb25zBAcAAAAPAAAAVmVydGljYWxPcHRpb25z
+  RemoveAttribute 5 Text
+  SetAttribute 5 IsOn=false
+  RemoveAttribute 5 HorizontalOptions
+  RemoveAttribute 5 VerticalOptions
+  RemoveAttribute 7 Text
+  SetAttribute 7 IsOn=false
+  RemoveAttribute 7 HorizontalOptions
+  RemoveAttribute 7 VerticalOptions
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 VStack
+|         5 Toggle IsOn="false" @toggled=2
+|         4 #text "\n    "
+|         6 HStack
+|           7 Toggle IsOn="false" @toggled=3
+> AwAAAAMFAAAABAAAAFRleHQFAAAATXVzaWMDBQAAAAQAAABJc09uBAAAAHRydWUDBQAAABEAAABIb3Jpem9udGFsT3B0aW9ucwQAAABGaWxsAwUAAAAPAAAAVmVydGljYWxPcHRpb25zBgAAAENlbnRlcgMHAAAABAAAAFRleHQFAAAATXVzaWMDBwAAAAQAAABJc09uBAAAAHRydWUDBwAAABEAAABIb3Jpem9udGFsT3B0aW9ucwQAAABGaWxsAwcAAAAPAAAAVmVydGljYWxPcHRpb25zBgAAAENlbnRlcg==
+  SetAttribute 5 Text=Music
+  SetAttribute 5 IsOn=true
+  SetAttribute 5 HorizontalOptions=Fill
+  SetAttribute 5 VerticalOptions=Center
+  SetAttribute 7 Text=Music
+  SetAttribute 7 IsOn=true
+  SetAttribute 7 HorizontalOptions=Fill
+  SetAttribute 7 VerticalOptions=Center
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 VStack
+|         5 Toggle HorizontalOptions="Fill" IsOn="true" Text="Music" VerticalOptions="Center" @toggled=2
+|         4 #text "\n    "
+|         6 HStack
+|           7 Toggle HorizontalOptions="Fill" IsOn="true" Text="Music" VerticalOptions="Center" @toggled=3

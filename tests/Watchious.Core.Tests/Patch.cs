@@ -40,7 +40,7 @@ public sealed record Patch(
             PatchOperation.CreateText => $"CreateText {NodeId} \"{Value}\"",
             PatchOperation.SetAttribute => $"SetAttribute {NodeId} {Name}={Value}",
             PatchOperation.RemoveAttribute => $"RemoveAttribute {NodeId} {Name}",
-            PatchOperation.SetEvent => $"SetEvent {NodeId} {Name}",
+            PatchOperation.SetEvent => $"SetEvent {NodeId} {Name}={EventHandlerId}",
             PatchOperation.RemoveEvent => $"RemoveEvent {NodeId} {Name}",
             PatchOperation.SetText => $"SetText {NodeId} \"{Value}\"",
             PatchOperation.InsertChild => $"InsertChild {NodeId}[{Index}] {ChildId}",

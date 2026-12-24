@@ -27,8 +27,16 @@ final class UiNode: Identifiable {
         children.filter { $0.type == Self.textType }.map { $0.text ?? "" }.joined()
     }
 
+    #if DEBUG
+    // Only a test sets it, to see that each control reads what C# sends it (Tests/Simulator/GoldenRuntime.swift).
+    nonisolated(unsafe) static var onAttributeRead: ((_ type: String, _ name: String) -> Void)?
+    #endif
+
     func attribute(_ name: String) -> String? {
-        attributes[name]
+        #if DEBUG
+        Self.onAttributeRead?(type, name)
+        #endif
+        return attributes[name]
     }
 
     func eventHandlerId(_ name: String) -> UInt64? {

@@ -1,0 +1,51 @@
+# Wear.TimeText: with all it can send, without what is optional, and with other values.
+> AwAAAAsAAAAAAQEAAAAPAAAATmF2aWdhdGlvblN0YWNrBQEAAAAEAAAAYmFjawEAAAAAAAAAAQIAAAAEAAAAUGFnZQMCAAAABQAAAFJvdXRlAQAAAC8IAQAAAAAAAAACAAAACAAAAAAAAAAAAQAAAAEDAAAABgAAAFZTdGFjawIEAAAABQAAAAogICAgCAMAAAAAAAAABAAAAAgCAAAAAAAAAAMAAAABBQAAAA0AAABXZWFyLlRpbWVUZXh0AwUAAAAEAAAAVGV4dAMAAABSdW4IAwAAAAAAAAAFAAAAAQYAAAAGAAAASFN0YWNrCAMAAAACAAAABgAAAAEHAAAADQAAAFdlYXIuVGltZVRleHQDBwAAAAQAAABUZXh0AwAAAFJ1bggGAAAAAAAAAAcAAAA=
+  Reset
+  CreateElement 1 NavigationStack
+  SetEvent 1 back=1
+  CreateElement 2 Page
+  SetAttribute 2 Route=/
+  InsertChild 1[0] 2
+  InsertChild 0[0] 1
+  CreateElement 3 VStack
+  CreateText 4 "\n    "
+  InsertChild 3[0] 4
+  InsertChild 2[0] 3
+  CreateElement 5 Wear.TimeText
+  SetAttribute 5 Text=Run
+  InsertChild 3[0] 5
+  CreateElement 6 HStack
+  InsertChild 3[2] 6
+  CreateElement 7 Wear.TimeText
+  SetAttribute 7 Text=Run
+  InsertChild 6[0] 7
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 VStack
+|         5 Wear.TimeText Text="Run"
+|         4 #text "\n    "
+|         6 HStack
+|           7 Wear.TimeText Text="Run"
+> AwAAAAQFAAAABAAAAFRleHQEBwAAAAQAAABUZXh0
+  RemoveAttribute 5 Text
+  RemoveAttribute 7 Text
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 VStack
+|         5 Wear.TimeText
+|         4 #text "\n    "
+|         6 HStack
+|           7 Wear.TimeText
+> AwAAAAMFAAAABAAAAFRleHQEAAAAV2FsawMHAAAABAAAAFRleHQEAAAAV2Fsaw==
+  SetAttribute 5 Text=Walk
+  SetAttribute 7 Text=Walk
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 VStack
+|         5 Wear.TimeText Text="Walk"
+|         4 #text "\n    "
+|         6 HStack
+|           7 Wear.TimeText Text="Walk"

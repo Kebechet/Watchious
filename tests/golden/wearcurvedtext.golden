@@ -1,0 +1,51 @@
+# Wear.CurvedText: with all it can send, without what is optional, and with other values.
+> AwAAAAsAAAAAAQEAAAAPAAAATmF2aWdhdGlvblN0YWNrBQEAAAAEAAAAYmFjawEAAAAAAAAAAQIAAAAEAAAAUGFnZQMCAAAABQAAAFJvdXRlAQAAAC8IAQAAAAAAAAACAAAACAAAAAAAAAAAAQAAAAEDAAAABgAAAFZTdGFjawIEAAAABQAAAAogICAgCAMAAAAAAAAABAAAAAgCAAAAAAAAAAMAAAABBQAAAA8AAABXZWFyLkN1cnZlZFRleHQDBQAAAAQAAABUZXh0CAAAAFN3aXBlIHVwCAMAAAAAAAAABQAAAAEGAAAABgAAAEhTdGFjawgDAAAAAgAAAAYAAAABBwAAAA8AAABXZWFyLkN1cnZlZFRleHQDBwAAAAQAAABUZXh0CAAAAFN3aXBlIHVwCAYAAAAAAAAABwAAAA==
+  Reset
+  CreateElement 1 NavigationStack
+  SetEvent 1 back=1
+  CreateElement 2 Page
+  SetAttribute 2 Route=/
+  InsertChild 1[0] 2
+  InsertChild 0[0] 1
+  CreateElement 3 VStack
+  CreateText 4 "\n    "
+  InsertChild 3[0] 4
+  InsertChild 2[0] 3
+  CreateElement 5 Wear.CurvedText
+  SetAttribute 5 Text=Swipe up
+  InsertChild 3[0] 5
+  CreateElement 6 HStack
+  InsertChild 3[2] 6
+  CreateElement 7 Wear.CurvedText
+  SetAttribute 7 Text=Swipe up
+  InsertChild 6[0] 7
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 VStack
+|         5 Wear.CurvedText Text="Swipe up"
+|         4 #text "\n    "
+|         6 HStack
+|           7 Wear.CurvedText Text="Swipe up"
+> AwAAAAQFAAAABAAAAFRleHQEBwAAAAQAAABUZXh0
+  RemoveAttribute 5 Text
+  RemoveAttribute 7 Text
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 VStack
+|         5 Wear.CurvedText
+|         4 #text "\n    "
+|         6 HStack
+|           7 Wear.CurvedText
+> AwAAAAMFAAAABAAAAFRleHQDAAAAVGFwAwcAAAAEAAAAVGV4dAMAAABUYXA=
+  SetAttribute 5 Text=Tap
+  SetAttribute 7 Text=Tap
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 VStack
+|         5 Wear.CurvedText Text="Tap"
+|         4 #text "\n    "
+|         6 HStack
+|           7 Wear.CurvedText Text="Tap"

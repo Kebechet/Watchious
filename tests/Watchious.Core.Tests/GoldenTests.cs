@@ -1,0 +1,276 @@
+using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.DependencyInjection;
+using Shouldly;
+using Watchious.Core.Tests.Pages;
+using Watchious.Hosting;
+using Watchious.Navigation;
+using Watchious.Protocol;
+using Xunit;
+
+namespace Watchious.Core.Tests;
+
+// Records what the renderer sends for some pages and compares it with tests/golden, which the hosts' own tests replay (see
+// GoldenFile). A change of the protocol, the renderer or a control shows up here first.
+public class GoldenTests
+{
+    // Each has a page in GoldenControlPage.
+    private static readonly string[] Controls =
+    [
+        "VStack", "HStack", "Label", "Button", "Toggle", "TextField", "Picker", "ProgressView", "Image", "DigitalCrownRotation",
+        "Apple.Gauge", "Wear.TimeText", "Wear.CurvedText", "Wear.EdgeButton",
+    ];
+
+    private static readonly Dictionary<string, Func<Task<GoldenHost>>> Scenarios = new Dictionary<string, Func<Task<GoldenHost>>>
+    {
+        ["list"] = () => RecordRowsAsync("List"),
+        ["scroll-view"] = () => RecordRowsAsync("ScrollView"),
+        ["text"] = RecordTextAsync,
+        ["navigation"] = RecordNavigationAsync,
+        ["background"] = RecordBackgroundAsync,
+        ["failed-batch"] = RecordFailedBatchAsync,
+        ["refused-batches"] = () => Task.FromResult(RecordRefusedBatches()),
+    }.Concat(Controls.Select(control => KeyValuePair.Create(FileName(control), () => RecordControlAsync(control)))).ToDictionary();
+
+    public static TheoryData<string> ScenarioNames => [.. Scenarios.Keys];
+
+    public static TheoryData<string> FileNames => [.. GoldenFile.Names];
+
+    [Theory]
+    [MemberData(nameof(ScenarioNames))]
+    public async Task Renderer_SendsWhatIsRecorded(string scenario)
+    {
+        // Act
+        var host = await Scenarios[scenario]();
+
+        // Assert
+        host.Errors.ShouldBeEmpty();
+        GoldenFile.Compare(scenario, host.Text).ShouldBeNull();
+    }
+
+    [Theory]
+    [MemberData(nameof(FileNames))]
+    public void HostTree_BecomesTheRecordedTree(string name)
+    {
+        // Arrange
+        var tree = new HostTree();
+        var batches = GoldenFile.Parse(GoldenFile.Read(name));
+
+        foreach (var batch in batches)
+        {
+            // Act
+            var apply = () => tree.ApplyBuffer(batch.Patches);
+
+            // Assert
+            if (batch.Tree.Count == 0)
+            {
+                apply.ShouldThrow<Exception>();
+            }
+            else
+            {
+                apply();
+                tree.Root.Describe().TrimEnd('\n').Split('\n').ShouldBe(batch.Tree);
+            }
+        }
+
+        Scenarios.Keys.ShouldContain(name, "no scenario writes this file any more");
+        batches.ShouldNotBeEmpty();
+    }
+
+    [Fact]
+    public void GoldenFiles_HaveEveryOperation()
+    {
+        // Act
+        var operations = GoldenFile.Names
+            .SelectMany(name => GoldenFile.Parse(GoldenFile.Read(name)))
+            .Where(batch => batch.Tree.Count > 0)
+            .SelectMany(batch => Patch.ReadAll(batch.Patches))
+            .Select(patch => patch.Operation)
+            .Distinct();
+
+        // Assert
+        operations.Order().ShouldBe(Enum.GetValues<PatchOperation>().Order());
+    }
+
+    private static string FileName(string control)
+    {
+        return control.Replace(".", "").ToLowerInvariant();
+    }
+
+    private static async Task<GoldenHost> RecordControlAsync(string control)
+    {
+        var state = new GoldenState { Control = control };
+        var host = new GoldenHost($"{control}: with all it can send, without what is optional, and with other values.");
+        await using var app = CreateApp<GoldenControlPage>(state);
+        await app.StartAsync(host);
+        for (state.Step = 1; state.Step < 3; state.Step++)
+        {
+            await state.RefreshAsync();
+        }
+
+        return host;
+    }
+
+    private static async Task<GoldenHost> RecordRowsAsync(string control)
+    {
+        var state = new GoldenState { Control = control, Items = ["a", "b!", "c", "d!", "e"] };
+        var host = new GoldenHost($"{control}: rows with keys that move, come and go. One with a ! has two elements.");
+        await using var app = CreateApp<GoldenListPage>(state);
+        await app.StartAsync(host);
+        (string Comment, string[] Items)[] steps =
+        [
+            ("The last row to the top", ["e", "a", "b!", "c", "d!"]),
+            ("Turned around", ["d!", "c", "b!", "a", "e"]),
+            ("Some go, some come and some move at once", ["f", "a", "g!", "d!", "b!"]),
+            ("None left", []),
+            ("And again", ["d!", "a"]),
+        ];
+        foreach (var (comment, items) in steps)
+        {
+            host.Comment(comment);
+            state.Items = [.. items];
+            await state.RefreshAsync();
+        }
+
+        return host;
+    }
+
+    private static async Task<GoldenHost> RecordTextAsync()
+    {
+        var state = new GoldenState();
+        var host = new GoldenHost("Text between controls, in a Label and in an attribute.");
+        await using var app = CreateApp<GoldenTextPage>(state);
+        await app.StartAsync(host);
+        for (state.Step = 1; state.Step < 3; state.Step++)
+        {
+            await state.RefreshAsync();
+        }
+
+        return host;
+    }
+
+    private static async Task<GoldenHost> RecordNavigationAsync()
+    {
+        var host = new GoldenHost("Pages pushed on each other and gone back from.");
+        await using var app = WatchiousApp.CreateBuilder()
+            .UseWatchiousApp<NavigationRootPage>()
+            .AddRoute<NavigationRootPage>("/")
+            .AddRoute<DetailPage>("/detail/{Id:int}")
+            .Build();
+        await app.StartAsync(host);
+        var navigation = app.Services.GetRequiredService<INavigation>();
+        await navigation.GoToAsync("/detail/7");
+        await navigation.GoToAsync("/detail/8");
+        host.Comment("The host's own back: one page left of three");
+        await app.DispatchEventAsync(host.Tree.Root.Single("NavigationStack").Events["back"], "back", "1");
+        await navigation.GoToAsync("/detail/9");
+        await navigation.GoBackAsync();
+        return host;
+    }
+
+    private static async Task<GoldenHost> RecordBackgroundAsync()
+    {
+        var host = new GoldenHost("A page's Background: a color, a gradient and none.");
+        await using var app = CreateApp<ColoredPage>(new GoldenState());
+        await app.StartAsync(host);
+        foreach (var button in new[] { "Gradient", "Theme" })
+        {
+            var node = host.Tree.Root.Descendants().Single(node => node.Type == "Button" && node.Content == button);
+            await app.DispatchEventAsync(node.Events["click"], "click", null);
+        }
+
+        return host;
+    }
+
+    private static async Task<GoldenHost> RecordFailedBatchAsync()
+    {
+        var state = new GoldenState { Items = ["a", "b!", "c"] };
+        var host = new GoldenHost("A batch fails, so the renderer sends the whole tree again, and goes on from there.");
+        await using var app = CreateApp<GoldenListPage>(state);
+        await app.StartAsync(host);
+        host.IsNextBatchCut = true;
+        state.Items = ["c", "b!", "a", "d"];
+        await state.RefreshAsync();
+        state.Items = ["d", "c", "b!", "a"];
+        await state.RefreshAsync();
+        return host;
+    }
+
+    // What the renderer never sends, each after a tree that was in order.
+    private static GoldenHost RecordRefusedBatches()
+    {
+        var host = new GoldenHost("Batches that a host must refuse instead of showing something wrong.");
+        (string Reason, Action<PatchWriter> Write)[] batches =
+        [
+            ("A node that was never created", writer => writer.SetText(99, "?")),
+            ("A node that was removed with its parent", writer =>
+            {
+                writer.RemoveChild(0, 0);
+                writer.SetText(3, "?");
+            }),
+            ("A node created twice", writer => writer.CreateElement(2, "Label")),
+            ("A child inserted behind the end", writer =>
+            {
+                writer.CreateElement(9, "Label");
+                writer.InsertChild(1, 3, 9);
+            }),
+            ("A child inserted before the start", writer =>
+            {
+                writer.CreateElement(9, "Label");
+                writer.InsertChild(1, -1, 9);
+            }),
+            ("A child removed that isn't there", writer => writer.RemoveChild(1, 2)),
+            ("A child moved that isn't there", writer => writer.MoveChild(1, 2, 0)),
+            ("A child moved behind the end", writer => writer.MoveChild(1, 0, 2)),
+        ];
+        foreach (var (reason, write) in batches)
+        {
+            host.Comment("In order");
+            host.Add(Write(WriteTree));
+            host.AddRefused(reason, Write(write));
+        }
+
+        host.AddRefused("Nothing but the version, after a batch that failed", Write(_ => { }));
+        host.Comment("In order");
+        host.Add(Write(WriteTree));
+        var unknownOperation = Write(writer => writer.Reset());
+        unknownOperation[4] = 99;
+        host.AddRefused("An operation of a newer protocol", unknownOperation);
+        var newerVersion = Write(WriteTree);
+        newerVersion[0]++;
+        host.AddRefused("A newer version of the protocol", newerVersion);
+        host.Comment("In order again");
+        host.Add(Write(WriteTree));
+        return host;
+    }
+
+    private static void WriteTree(PatchWriter writer)
+    {
+        writer.Reset();
+        writer.CreateElement(1, "VStack");
+        writer.CreateElement(2, "Label");
+        writer.CreateText(3, "First");
+        writer.InsertChild(2, 0, 3);
+        writer.InsertChild(1, 0, 2);
+        writer.CreateElement(4, "Button");
+        writer.SetAttribute(4, "Text", "Second");
+        writer.SetEvent(4, "click", 5);
+        writer.InsertChild(1, 1, 4);
+        writer.InsertChild(0, 0, 1);
+    }
+
+    private static byte[] Write(Action<PatchWriter> write)
+    {
+        var writer = new PatchWriter();
+        writer.Begin();
+        write(writer);
+        return writer.WrittenSpan.ToArray();
+    }
+
+    private static WatchiousApp CreateApp<TPage>(GoldenState state)
+        where TPage : IComponent
+    {
+        var builder = WatchiousApp.CreateBuilder().UseWatchiousApp<TPage>();
+        builder.Services.AddSingleton(state);
+        return builder.Build();
+    }
+}

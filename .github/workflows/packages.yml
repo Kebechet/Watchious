@@ -34,8 +34,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:
-      # No Gradle daemon left running while the cache of ~/.gradle is saved.
-      GRADLE_OPTS: -Dorg.gradle.daemon=false
+      # No Gradle daemon left running while the cache of ~/.gradle is saved. When Maven Central answers 429 (too many requests,
+      # which it counts per address, and runners share theirs), Gradle tries again after 1, 2, 4... seconds, here up to 9 times.
+      GRADLE_OPTS: -Dorg.gradle.daemon=false -Dorg.gradle.internal.repository.max.tentatives=9
     steps:
       - uses: actions/checkout@v7
 
@@ -74,6 +75,19 @@ jobs:
 
       - name: Test
         run: dotnet test --project tests/Watchious.Core.Tests/Watchious.Core.Tests.csproj -c Release
+
+      # The Compose host applies and draws the golden files that the tests above check.
+      - name: Test the Wear OS host
+        run: ./gradlew --console=plain :host:testDebugUnitTest
+        working-directory: platforms/WearOS
+
+      - name: Upload the Wear OS host's test report
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: wear-host-test-report
+          path: platforms/WearOS/host/build/reports/tests
+          if-no-files-found: ignore
 
       # apksigner and aapt2 of the build tools installed above check the SDK's Wear OS live host.
       - name: Check the packages
@@ -327,6 +341,20 @@ jobs:
           name: package-smoke-logs-windows
           path: ${{ runner.temp }}/package-smoke/logs
           if-no-files-found: ignore
+
+  # The SwiftUI host applies and draws the golden files. It needs no package and no .NET, so it answers early.
+  test-watchos-host:
+    name: Test the watchOS host (macOS)
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Select Xcode ${{ env.XCODE_VERSION }}
+        run: sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app"
+
+      - name: Test the watchOS host
+        run: bash .github/scripts/watchos-golden.sh "$RUNNER_TEMP/watchos-golden"
 
   smoke-watchos:
     name: ${{ matrix.name }}

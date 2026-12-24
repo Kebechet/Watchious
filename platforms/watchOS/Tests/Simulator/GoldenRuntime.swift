@@ -1,0 +1,119 @@
+import Foundation
+
+@MainActor let watchiousHostExtensions: [any WatchiousHostExtension] = []
+
+// Draws the golden files (tests/golden) in the watchOS simulator, to see that each control reads what C# sends it: the files
+// have every attribute of every control (HostCoverageTests in C# checks it). .github/scripts/watchos-golden.sh compiles the
+// SwiftUI host with this file, which stands in for the functions .NET exports to the host (Watchious.h), and passes:
+//
+//   --watchious-golden=<folder>   the golden files, which an app in the simulator can read from the Mac
+//   --watchious-result=<file>     gets a line for each problem, and "done" at the end
+final class GoldenRuntime: @unchecked Sendable {
+    static let shared = GoldenRuntime()
+
+    // The C# side's own, and an icon that only Wear OS has.
+    private static let notForThisHost: Set<String> = ["Page.Route", "Image.MaterialIcon"]
+
+    private let answers = DispatchSemaphore(value: 0)
+    private var isApplied = false
+    private var problems: [String] = []
+
+    func start(_ applyPatches: @escaping watchious_patches_callback) {
+        Thread.detachNewThread {
+            do {
+                try self.drawAll(applyPatches)
+            } catch {
+                self.problems.append("\(error)")
+            }
+            let result = (self.problems + ["done"]).joined(separator: "\n") + "\n"
+            try? result.write(toFile: Self.argument("result"), atomically: true, encoding: .utf8)
+        }
+    }
+
+    func answer(isApplied: Bool) {
+        self.isApplied = isApplied
+        answers.signal()
+    }
+
+    private func drawAll(_ applyPatches: watchious_patches_callback) throws {
+        // Only touched on the main thread, where SwiftUI draws.
+        nonisolated(unsafe) var sent: Set<String> = []
+        nonisolated(unsafe) var read: Set<String> = []
+        DispatchQueue.main.sync {
+            UiNode.onAttributeRead = { type, name in read.insert("\(type).\(name)") }
+        }
+        let files = try GoldenFile.all(in: URL(filePath: Self.argument("golden")))
+        if files.isEmpty {
+            problems.append("There are no golden files in \(Self.argument("golden")).")
+        }
+
+        for file in files {
+            for (index, batch) in file.batches.enumerated() {
+                let bytes = [UInt8](batch.patches)
+                applyPatches(bytes, Int32(bytes.count))
+                answers.wait()
+                if isApplied == batch.isRefused {
+                    problems.append("\(file.name), batch \(index + 1): \(isApplied ? "applied, but it must be refused" : "refused")")
+                }
+                // The host answers once it has the batch; SwiftUI draws it after that, a pushed page with an animation.
+                Thread.sleep(forTimeInterval: file.name == "navigation" ? 1 : 0.2)
+                DispatchQueue.main.sync {
+                    MainActor.assumeIsolated {
+                        Self.addAttributes(of: WatchiousStore.shared.tree.root, to: &sent)
+                    }
+                }
+            }
+        }
+
+        let unread = DispatchQueue.main.sync { sent.subtracting(read).subtracting(Self.notForThisHost) }
+        for name in unread.sorted() where !name.hasPrefix("Wear.") {
+            problems.append("\(name) is never read")
+        }
+    }
+
+    private static func addAttributes(of node: UiNode, to names: inout Set<String>) {
+        for name in node.attributes.keys {
+            names.insert("\(node.type).\(name)")
+        }
+        for child in node.children {
+            addAttributes(of: child, to: &names)
+        }
+    }
+
+    private static func argument(_ name: String) -> String {
+        let prefix = "--watchious-\(name)="
+        return ProcessInfo.processInfo.arguments.first { $0.hasPrefix(prefix) }.map { String($0.dropFirst(prefix.count)) } ?? ""
+    }
+}
+
+@_cdecl("watchious_start_runtime")
+public func watchiousGoldenStartRuntime() {
+}
+
+@_cdecl("watchious_start")
+public func watchiousGoldenStart(_ applyPatches: watchious_patches_callback?, _ reportError: watchious_text_callback?) -> Int32 {
+    guard let applyPatches else {
+        return 1
+    }
+    GoldenRuntime.shared.start(applyPatches)
+    return 0
+}
+
+@_cdecl("watchious_dispatch")
+public func watchiousGoldenDispatch(_ eventHandlerId: UInt64, _ eventName: UnsafePointer<CChar>?, _ value: UnsafePointer<CChar>?) -> Int32 {
+    0
+}
+
+@_cdecl("watchious_open_route")
+public func watchiousGoldenOpenRoute(_ routeOrLink: UnsafePointer<CChar>?) {
+}
+
+@_cdecl("watchious_patches_applied")
+public func watchiousGoldenPatchesApplied() {
+    GoldenRuntime.shared.answer(isApplied: true)
+}
+
+@_cdecl("watchious_patches_failed")
+public func watchiousGoldenPatchesFailed(_ error: UnsafePointer<CChar>?) {
+    GoldenRuntime.shared.answer(isApplied: false)
+}

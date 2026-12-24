@@ -1,0 +1,235 @@
+# Batches that a host must refuse instead of showing something wrong.
+
+# In order
+> AwAAAAsAAAAAAQEAAAAGAAAAVlN0YWNrAQIAAAAFAAAATGFiZWwCAwAAAAUAAABGaXJzdAgCAAAAAAAAAAMAAAAIAQAAAAAAAAACAAAAAQQAAAAGAAAAQnV0dG9uAwQAAAAEAAAAVGV4dAYAAABTZWNvbmQFBAAAAAUAAABjbGljawUAAAAAAAAACAEAAAABAAAABAAAAAgAAAAAAAAAAAEAAAA=
+  Reset
+  CreateElement 1 VStack
+  CreateElement 2 Label
+  CreateText 3 "First"
+  InsertChild 2[0] 3
+  InsertChild 1[0] 2
+  CreateElement 4 Button
+  SetAttribute 4 Text=Second
+  SetEvent 4 click=5
+  InsertChild 1[1] 4
+  InsertChild 0[0] 1
+| 0 #root
+|   1 VStack
+|     2 Label
+|       3 #text "First"
+|     4 Button Text="Second" @click=5
+
+# A node that was never created
+> AwAAAAdjAAAAAQAAAD8=
+!
+
+# In order
+> AwAAAAsAAAAAAQEAAAAGAAAAVlN0YWNrAQIAAAAFAAAATGFiZWwCAwAAAAUAAABGaXJzdAgCAAAAAAAAAAMAAAAIAQAAAAAAAAACAAAAAQQAAAAGAAAAQnV0dG9uAwQAAAAEAAAAVGV4dAYAAABTZWNvbmQFBAAAAAUAAABjbGljawUAAAAAAAAACAEAAAABAAAABAAAAAgAAAAAAAAAAAEAAAA=
+  Reset
+  CreateElement 1 VStack
+  CreateElement 2 Label
+  CreateText 3 "First"
+  InsertChild 2[0] 3
+  InsertChild 1[0] 2
+  CreateElement 4 Button
+  SetAttribute 4 Text=Second
+  SetEvent 4 click=5
+  InsertChild 1[1] 4
+  InsertChild 0[0] 1
+| 0 #root
+|   1 VStack
+|     2 Label
+|       3 #text "First"
+|     4 Button Text="Second" @click=5
+
+# A node that was removed with its parent
+> AwAAAAkAAAAAAAAAAAcDAAAAAQAAAD8=
+!
+
+# In order
+> AwAAAAsAAAAAAQEAAAAGAAAAVlN0YWNrAQIAAAAFAAAATGFiZWwCAwAAAAUAAABGaXJzdAgCAAAAAAAAAAMAAAAIAQAAAAAAAAACAAAAAQQAAAAGAAAAQnV0dG9uAwQAAAAEAAAAVGV4dAYAAABTZWNvbmQFBAAAAAUAAABjbGljawUAAAAAAAAACAEAAAABAAAABAAAAAgAAAAAAAAAAAEAAAA=
+  Reset
+  CreateElement 1 VStack
+  CreateElement 2 Label
+  CreateText 3 "First"
+  InsertChild 2[0] 3
+  InsertChild 1[0] 2
+  CreateElement 4 Button
+  SetAttribute 4 Text=Second
+  SetEvent 4 click=5
+  InsertChild 1[1] 4
+  InsertChild 0[0] 1
+| 0 #root
+|   1 VStack
+|     2 Label
+|       3 #text "First"
+|     4 Button Text="Second" @click=5
+
+# A node created twice
+> AwAAAAECAAAABQAAAExhYmVs
+!
+
+# In order
+> AwAAAAsAAAAAAQEAAAAGAAAAVlN0YWNrAQIAAAAFAAAATGFiZWwCAwAAAAUAAABGaXJzdAgCAAAAAAAAAAMAAAAIAQAAAAAAAAACAAAAAQQAAAAGAAAAQnV0dG9uAwQAAAAEAAAAVGV4dAYAAABTZWNvbmQFBAAAAAUAAABjbGljawUAAAAAAAAACAEAAAABAAAABAAAAAgAAAAAAAAAAAEAAAA=
+  Reset
+  CreateElement 1 VStack
+  CreateElement 2 Label
+  CreateText 3 "First"
+  InsertChild 2[0] 3
+  InsertChild 1[0] 2
+  CreateElement 4 Button
+  SetAttribute 4 Text=Second
+  SetEvent 4 click=5
+  InsertChild 1[1] 4
+  InsertChild 0[0] 1
+| 0 #root
+|   1 VStack
+|     2 Label
+|       3 #text "First"
+|     4 Button Text="Second" @click=5
+
+# A child inserted behind the end
+> AwAAAAEJAAAABQAAAExhYmVsCAEAAAADAAAACQAAAA==
+!
+
+# In order
+> AwAAAAsAAAAAAQEAAAAGAAAAVlN0YWNrAQIAAAAFAAAATGFiZWwCAwAAAAUAAABGaXJzdAgCAAAAAAAAAAMAAAAIAQAAAAAAAAACAAAAAQQAAAAGAAAAQnV0dG9uAwQAAAAEAAAAVGV4dAYAAABTZWNvbmQFBAAAAAUAAABjbGljawUAAAAAAAAACAEAAAABAAAABAAAAAgAAAAAAAAAAAEAAAA=
+  Reset
+  CreateElement 1 VStack
+  CreateElement 2 Label
+  CreateText 3 "First"
+  InsertChild 2[0] 3
+  InsertChild 1[0] 2
+  CreateElement 4 Button
+  SetAttribute 4 Text=Second
+  SetEvent 4 click=5
+  InsertChild 1[1] 4
+  InsertChild 0[0] 1
+| 0 #root
+|   1 VStack
+|     2 Label
+|       3 #text "First"
+|     4 Button Text="Second" @click=5
+
+# A child inserted before the start
+> AwAAAAEJAAAABQAAAExhYmVsCAEAAAD/////CQAAAA==
+!
+
+# In order
+> AwAAAAsAAAAAAQEAAAAGAAAAVlN0YWNrAQIAAAAFAAAATGFiZWwCAwAAAAUAAABGaXJzdAgCAAAAAAAAAAMAAAAIAQAAAAAAAAACAAAAAQQAAAAGAAAAQnV0dG9uAwQAAAAEAAAAVGV4dAYAAABTZWNvbmQFBAAAAAUAAABjbGljawUAAAAAAAAACAEAAAABAAAABAAAAAgAAAAAAAAAAAEAAAA=
+  Reset
+  CreateElement 1 VStack
+  CreateElement 2 Label
+  CreateText 3 "First"
+  InsertChild 2[0] 3
+  InsertChild 1[0] 2
+  CreateElement 4 Button
+  SetAttribute 4 Text=Second
+  SetEvent 4 click=5
+  InsertChild 1[1] 4
+  InsertChild 0[0] 1
+| 0 #root
+|   1 VStack
+|     2 Label
+|       3 #text "First"
+|     4 Button Text="Second" @click=5
+
+# A child removed that isn't there
+> AwAAAAkBAAAAAgAAAA==
+!
+
+# In order
+> AwAAAAsAAAAAAQEAAAAGAAAAVlN0YWNrAQIAAAAFAAAATGFiZWwCAwAAAAUAAABGaXJzdAgCAAAAAAAAAAMAAAAIAQAAAAAAAAACAAAAAQQAAAAGAAAAQnV0dG9uAwQAAAAEAAAAVGV4dAYAAABTZWNvbmQFBAAAAAUAAABjbGljawUAAAAAAAAACAEAAAABAAAABAAAAAgAAAAAAAAAAAEAAAA=
+  Reset
+  CreateElement 1 VStack
+  CreateElement 2 Label
+  CreateText 3 "First"
+  InsertChild 2[0] 3
+  InsertChild 1[0] 2
+  CreateElement 4 Button
+  SetAttribute 4 Text=Second
+  SetEvent 4 click=5
+  InsertChild 1[1] 4
+  InsertChild 0[0] 1
+| 0 #root
+|   1 VStack
+|     2 Label
+|       3 #text "First"
+|     4 Button Text="Second" @click=5
+
+# A child moved that isn't there
+> AwAAAAoBAAAAAgAAAAAAAAA=
+!
+
+# In order
+> AwAAAAsAAAAAAQEAAAAGAAAAVlN0YWNrAQIAAAAFAAAATGFiZWwCAwAAAAUAAABGaXJzdAgCAAAAAAAAAAMAAAAIAQAAAAAAAAACAAAAAQQAAAAGAAAAQnV0dG9uAwQAAAAEAAAAVGV4dAYAAABTZWNvbmQFBAAAAAUAAABjbGljawUAAAAAAAAACAEAAAABAAAABAAAAAgAAAAAAAAAAAEAAAA=
+  Reset
+  CreateElement 1 VStack
+  CreateElement 2 Label
+  CreateText 3 "First"
+  InsertChild 2[0] 3
+  InsertChild 1[0] 2
+  CreateElement 4 Button
+  SetAttribute 4 Text=Second
+  SetEvent 4 click=5
+  InsertChild 1[1] 4
+  InsertChild 0[0] 1
+| 0 #root
+|   1 VStack
+|     2 Label
+|       3 #text "First"
+|     4 Button Text="Second" @click=5
+
+# A child moved behind the end
+> AwAAAAoBAAAAAAAAAAIAAAA=
+!
+
+# Nothing but the version, after a batch that failed
+> AwAAAA==
+!
+
+# In order
+> AwAAAAsAAAAAAQEAAAAGAAAAVlN0YWNrAQIAAAAFAAAATGFiZWwCAwAAAAUAAABGaXJzdAgCAAAAAAAAAAMAAAAIAQAAAAAAAAACAAAAAQQAAAAGAAAAQnV0dG9uAwQAAAAEAAAAVGV4dAYAAABTZWNvbmQFBAAAAAUAAABjbGljawUAAAAAAAAACAEAAAABAAAABAAAAAgAAAAAAAAAAAEAAAA=
+  Reset
+  CreateElement 1 VStack
+  CreateElement 2 Label
+  CreateText 3 "First"
+  InsertChild 2[0] 3
+  InsertChild 1[0] 2
+  CreateElement 4 Button
+  SetAttribute 4 Text=Second
+  SetEvent 4 click=5
+  InsertChild 1[1] 4
+  InsertChild 0[0] 1
+| 0 #root
+|   1 VStack
+|     2 Label
+|       3 #text "First"
+|     4 Button Text="Second" @click=5
+
+# An operation of a newer protocol
+> AwAAAGMAAAAA
+!
+
+# A newer version of the protocol
+> BAAAAAsAAAAAAQEAAAAGAAAAVlN0YWNrAQIAAAAFAAAATGFiZWwCAwAAAAUAAABGaXJzdAgCAAAAAAAAAAMAAAAIAQAAAAAAAAACAAAAAQQAAAAGAAAAQnV0dG9uAwQAAAAEAAAAVGV4dAYAAABTZWNvbmQFBAAAAAUAAABjbGljawUAAAAAAAAACAEAAAABAAAABAAAAAgAAAAAAAAAAAEAAAA=
+!
+
+# In order again
+> AwAAAAsAAAAAAQEAAAAGAAAAVlN0YWNrAQIAAAAFAAAATGFiZWwCAwAAAAUAAABGaXJzdAgCAAAAAAAAAAMAAAAIAQAAAAAAAAACAAAAAQQAAAAGAAAAQnV0dG9uAwQAAAAEAAAAVGV4dAYAAABTZWNvbmQFBAAAAAUAAABjbGljawUAAAAAAAAACAEAAAABAAAABAAAAAgAAAAAAAAAAAEAAAA=
+  Reset
+  CreateElement 1 VStack
+  CreateElement 2 Label
+  CreateText 3 "First"
+  InsertChild 2[0] 3
+  InsertChild 1[0] 2
+  CreateElement 4 Button
+  SetAttribute 4 Text=Second
+  SetEvent 4 click=5
+  InsertChild 1[1] 4
+  InsertChild 0[0] 1
+| 0 #root
+|   1 VStack
+|     2 Label
+|       3 #text "First"
+|     4 Button Text="Second" @click=5

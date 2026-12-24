@@ -1,0 +1,75 @@
+# ProgressView: with all it can send, without what is optional, and with other values.
+> AwAAAAsAAAAAAQEAAAAPAAAATmF2aWdhdGlvblN0YWNrBQEAAAAEAAAAYmFjawEAAAAAAAAAAQIAAAAEAAAAUGFnZQMCAAAABQAAAFJvdXRlAQAAAC8IAQAAAAAAAAACAAAACAAAAAAAAAAAAQAAAAEDAAAABgAAAFZTdGFjawIEAAAABQAAAAogICAgCAMAAAAAAAAABAAAAAgCAAAAAAAAAAMAAAABBQAAAAwAAABQcm9ncmVzc1ZpZXcDBQAAAAUAAABWYWx1ZQQAAAAwLjI1AwUAAAAEAAAAVGV4dAYAAABVcGxvYWQDBQAAAAUAAABTdHlsZQYAAABMaW5lYXIDBQAAABEAAABIb3Jpem9udGFsT3B0aW9ucwUAAABTdGFydAMFAAAADwAAAFZlcnRpY2FsT3B0aW9ucwMAAABFbmQIAwAAAAAAAAAFAAAAAQYAAAAGAAAASFN0YWNrCAMAAAACAAAABgAAAAEHAAAADAAAAFByb2dyZXNzVmlldwMHAAAABQAAAFZhbHVlBAAAADAuMjUDBwAAAAQAAABUZXh0BgAAAFVwbG9hZAMHAAAABQAAAFN0eWxlBgAAAExpbmVhcgMHAAAAEQAAAEhvcml6b250YWxPcHRpb25zBQAAAFN0YXJ0AwcAAAAPAAAAVmVydGljYWxPcHRpb25zAwAAAEVuZAgGAAAAAAAAAAcAAAA=
+  Reset
+  CreateElement 1 NavigationStack
+  SetEvent 1 back=1
+  CreateElement 2 Page
+  SetAttribute 2 Route=/
+  InsertChild 1[0] 2
+  InsertChild 0[0] 1
+  CreateElement 3 VStack
+  CreateText 4 "\n    "
+  InsertChild 3[0] 4
+  InsertChild 2[0] 3
+  CreateElement 5 ProgressView
+  SetAttribute 5 Value=0.25
+  SetAttribute 5 Text=Upload
+  SetAttribute 5 Style=Linear
+  SetAttribute 5 HorizontalOptions=Start
+  SetAttribute 5 VerticalOptions=End
+  InsertChild 3[0] 5
+  CreateElement 6 HStack
+  InsertChild 3[2] 6
+  CreateElement 7 ProgressView
+  SetAttribute 7 Value=0.25
+  SetAttribute 7 Text=Upload
+  SetAttribute 7 Style=Linear
+  SetAttribute 7 HorizontalOptions=Start
+  SetAttribute 7 VerticalOptions=End
+  InsertChild 6[0] 7
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 VStack
+|         5 ProgressView HorizontalOptions="Start" Style="Linear" Text="Upload" Value="0.25" VerticalOptions="End"
+|         4 #text "\n    "
+|         6 HStack
+|           7 ProgressView HorizontalOptions="Start" Style="Linear" Text="Upload" Value="0.25" VerticalOptions="End"
+> AwAAAAQFAAAABQAAAFZhbHVlBAUAAAAEAAAAVGV4dAMFAAAABQAAAFN0eWxlCQAAAEF1dG9tYXRpYwQFAAAAEQAAAEhvcml6b250YWxPcHRpb25zBAUAAAAPAAAAVmVydGljYWxPcHRpb25zBAcAAAAFAAAAVmFsdWUEBwAAAAQAAABUZXh0AwcAAAAFAAAAU3R5bGUJAAAAQXV0b21hdGljBAcAAAARAAAASG9yaXpvbnRhbE9wdGlvbnMEBwAAAA8AAABWZXJ0aWNhbE9wdGlvbnM=
+  RemoveAttribute 5 Value
+  RemoveAttribute 5 Text
+  SetAttribute 5 Style=Automatic
+  RemoveAttribute 5 HorizontalOptions
+  RemoveAttribute 5 VerticalOptions
+  RemoveAttribute 7 Value
+  RemoveAttribute 7 Text
+  SetAttribute 7 Style=Automatic
+  RemoveAttribute 7 HorizontalOptions
+  RemoveAttribute 7 VerticalOptions
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 VStack
+|         5 ProgressView Style="Automatic"
+|         4 #text "\n    "
+|         6 HStack
+|           7 ProgressView Style="Automatic"
+> AwAAAAMFAAAABQAAAFZhbHVlAQAAADEDBQAAAAQAAABUZXh0BAAAAERvbmUDBQAAAAUAAABTdHlsZQgAAABDaXJjdWxhcgMFAAAAEQAAAEhvcml6b250YWxPcHRpb25zBAAAAEZpbGwDBQAAAA8AAABWZXJ0aWNhbE9wdGlvbnMGAAAAQ2VudGVyAwcAAAAFAAAAVmFsdWUBAAAAMQMHAAAABAAAAFRleHQEAAAARG9uZQMHAAAABQAAAFN0eWxlCAAAAENpcmN1bGFyAwcAAAARAAAASG9yaXpvbnRhbE9wdGlvbnMEAAAARmlsbAMHAAAADwAAAFZlcnRpY2FsT3B0aW9ucwYAAABDZW50ZXI=
+  SetAttribute 5 Value=1
+  SetAttribute 5 Text=Done
+  SetAttribute 5 Style=Circular
+  SetAttribute 5 HorizontalOptions=Fill
+  SetAttribute 5 VerticalOptions=Center
+  SetAttribute 7 Value=1
+  SetAttribute 7 Text=Done
+  SetAttribute 7 Style=Circular
+  SetAttribute 7 HorizontalOptions=Fill
+  SetAttribute 7 VerticalOptions=Center
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 VStack
+|         5 ProgressView HorizontalOptions="Fill" Style="Circular" Text="Done" Value="1" VerticalOptions="Center"
+|         4 #text "\n    "
+|         6 HStack
+|           7 ProgressView HorizontalOptions="Fill" Style="Circular" Text="Done" Value="1" VerticalOptions="Center"

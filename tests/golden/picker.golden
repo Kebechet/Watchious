@@ -1,0 +1,77 @@
+# Picker: with all it can send, without what is optional, and with other values.
+> AwAAAAsAAAAAAQEAAAAPAAAATmF2aWdhdGlvblN0YWNrBQEAAAAEAAAAYmFjawEAAAAAAAAAAQIAAAAEAAAAUGFnZQMCAAAABQAAAFJvdXRlAQAAAC8IAQAAAAAAAAACAAAACAAAAAAAAAAAAQAAAAEDAAAABgAAAFZTdGFjawIEAAAABQAAAAogICAgCAMAAAAAAAAABAAAAAgCAAAAAAAAAAMAAAABBQAAAAYAAABQaWNrZXIDBQAAAAQAAABUZXh0BAAAAFJlcHMDBQAAAAUAAABJdGVtcwcAAAA4CjEwCjEyAwUAAAANAAAAU2VsZWN0ZWRJbmRleAEAAAAyBQUAAAAIAAAAc2VsZWN0ZWQCAAAAAAAAAAMFAAAAEQAAAEhvcml6b250YWxPcHRpb25zBQAAAFN0YXJ0AwUAAAAPAAAAVmVydGljYWxPcHRpb25zAwAAAEVuZAgDAAAAAAAAAAUAAAABBgAAAAYAAABIU3RhY2sIAwAAAAIAAAAGAAAAAQcAAAAGAAAAUGlja2VyAwcAAAAEAAAAVGV4dAQAAABSZXBzAwcAAAAFAAAASXRlbXMHAAAAOAoxMAoxMgMHAAAADQAAAFNlbGVjdGVkSW5kZXgBAAAAMgUHAAAACAAAAHNlbGVjdGVkAwAAAAAAAAADBwAAABEAAABIb3Jpem9udGFsT3B0aW9ucwUAAABTdGFydAMHAAAADwAAAFZlcnRpY2FsT3B0aW9ucwMAAABFbmQIBgAAAAAAAAAHAAAA
+  Reset
+  CreateElement 1 NavigationStack
+  SetEvent 1 back=1
+  CreateElement 2 Page
+  SetAttribute 2 Route=/
+  InsertChild 1[0] 2
+  InsertChild 0[0] 1
+  CreateElement 3 VStack
+  CreateText 4 "\n    "
+  InsertChild 3[0] 4
+  InsertChild 2[0] 3
+  CreateElement 5 Picker
+  SetAttribute 5 Text=Reps
+  SetAttribute 5 Items=8\n10\n12
+  SetAttribute 5 SelectedIndex=2
+  SetEvent 5 selected=2
+  SetAttribute 5 HorizontalOptions=Start
+  SetAttribute 5 VerticalOptions=End
+  InsertChild 3[0] 5
+  CreateElement 6 HStack
+  InsertChild 3[2] 6
+  CreateElement 7 Picker
+  SetAttribute 7 Text=Reps
+  SetAttribute 7 Items=8\n10\n12
+  SetAttribute 7 SelectedIndex=2
+  SetEvent 7 selected=3
+  SetAttribute 7 HorizontalOptions=Start
+  SetAttribute 7 VerticalOptions=End
+  InsertChild 6[0] 7
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 VStack
+|         5 Picker HorizontalOptions="Start" Items="8\n10\n12" SelectedIndex="2" Text="Reps" VerticalOptions="End" @selected=2
+|         4 #text "\n    "
+|         6 HStack
+|           7 Picker HorizontalOptions="Start" Items="8\n10\n12" SelectedIndex="2" Text="Reps" VerticalOptions="End" @selected=3
+> AwAAAAQFAAAABAAAAFRleHQDBQAAAAUAAABJdGVtcwAAAAADBQAAAA0AAABTZWxlY3RlZEluZGV4AQAAADAEBQAAABEAAABIb3Jpem9udGFsT3B0aW9ucwQFAAAADwAAAFZlcnRpY2FsT3B0aW9ucwQHAAAABAAAAFRleHQDBwAAAAUAAABJdGVtcwAAAAADBwAAAA0AAABTZWxlY3RlZEluZGV4AQAAADAEBwAAABEAAABIb3Jpem9udGFsT3B0aW9ucwQHAAAADwAAAFZlcnRpY2FsT3B0aW9ucw==
+  RemoveAttribute 5 Text
+  SetAttribute 5 Items=
+  SetAttribute 5 SelectedIndex=0
+  RemoveAttribute 5 HorizontalOptions
+  RemoveAttribute 5 VerticalOptions
+  RemoveAttribute 7 Text
+  SetAttribute 7 Items=
+  SetAttribute 7 SelectedIndex=0
+  RemoveAttribute 7 HorizontalOptions
+  RemoveAttribute 7 VerticalOptions
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 VStack
+|         5 Picker Items="" SelectedIndex="0" @selected=2
+|         4 #text "\n    "
+|         6 HStack
+|           7 Picker Items="" SelectedIndex="0" @selected=3
+> AwAAAAMFAAAABAAAAFRleHQEAAAAU2V0cwMFAAAABQAAAEl0ZW1zAwAAADEKMgMFAAAADQAAAFNlbGVjdGVkSW5kZXgBAAAAMQMFAAAAEQAAAEhvcml6b250YWxPcHRpb25zBAAAAEZpbGwDBQAAAA8AAABWZXJ0aWNhbE9wdGlvbnMGAAAAQ2VudGVyAwcAAAAEAAAAVGV4dAQAAABTZXRzAwcAAAAFAAAASXRlbXMDAAAAMQoyAwcAAAANAAAAU2VsZWN0ZWRJbmRleAEAAAAxAwcAAAARAAAASG9yaXpvbnRhbE9wdGlvbnMEAAAARmlsbAMHAAAADwAAAFZlcnRpY2FsT3B0aW9ucwYAAABDZW50ZXI=
+  SetAttribute 5 Text=Sets
+  SetAttribute 5 Items=1\n2
+  SetAttribute 5 SelectedIndex=1
+  SetAttribute 5 HorizontalOptions=Fill
+  SetAttribute 5 VerticalOptions=Center
+  SetAttribute 7 Text=Sets
+  SetAttribute 7 Items=1\n2
+  SetAttribute 7 SelectedIndex=1
+  SetAttribute 7 HorizontalOptions=Fill
+  SetAttribute 7 VerticalOptions=Center
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 VStack
+|         5 Picker HorizontalOptions="Fill" Items="1\n2" SelectedIndex="1" Text="Sets" VerticalOptions="Center" @selected=2
+|         4 #text "\n    "
+|         6 HStack
+|           7 Picker HorizontalOptions="Fill" Items="1\n2" SelectedIndex="1" Text="Sets" VerticalOptions="Center" @selected=3

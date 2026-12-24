@@ -23,9 +23,25 @@ public sealed class HostTree
         .Where(node => node.Type == "Label" && node.Content == "Something went wrong")
         .Select(_ => new InvalidOperationException("A page shows its error."));
 
+    public void ApplyBuffer(ReadOnlySpan<byte> patches)
+    {
+        List<Patch> batch;
+        try
+        {
+            batch = Patch.ReadAll(patches);
+        }
+        catch
+        {
+            _isDamaged = true;
+            throw;
+        }
+
+        Apply(batch);
+    }
+
     public void Apply(IReadOnlyList<Patch> patches)
     {
-        if (_isDamaged && patches[0].Operation != PatchOperation.Reset)
+        if (_isDamaged && patches.FirstOrDefault()?.Operation != PatchOperation.Reset)
         {
             throw new InvalidOperationException("An earlier batch failed, and the tree wasn't reset since.");
         }

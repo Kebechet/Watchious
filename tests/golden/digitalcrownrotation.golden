@@ -1,0 +1,105 @@
+# DigitalCrownRotation: with all it can send, without what is optional, and with other values.
+> AwAAAAsAAAAAAQEAAAAPAAAATmF2aWdhdGlvblN0YWNrBQEAAAAEAAAAYmFjawEAAAAAAAAAAQIAAAAEAAAAUGFnZQMCAAAABQAAAFJvdXRlAQAAAC8IAQAAAAAAAAACAAAACAAAAAAAAAAAAQAAAAEDAAAABgAAAFZTdGFjawIEAAAABQAAAAogICAgCAMAAAAAAAAABAAAAAgCAAAAAAAAAAMAAAABBQAAABQAAABEaWdpdGFsQ3Jvd25Sb3RhdGlvbgMFAAAABQAAAFZhbHVlAwAAADIuNQMFAAAABAAAAEZyb20BAAAAMQMFAAAABwAAAFRocm91Z2gCAAAAMjADBQAAAAIAAABCeQMAAAAwLjUFBQAAAAcAAABjaGFuZ2VkAgAAAAAAAAADBQAAABEAAABIb3Jpem9udGFsT3B0aW9ucwUAAABTdGFydAMFAAAADwAAAFZlcnRpY2FsT3B0aW9ucwMAAABFbmQIAwAAAAAAAAAFAAAAAQYAAAAGAAAASFN0YWNrCAMAAAACAAAABgAAAAEHAAAABQAAAExhYmVsAwcAAAAFAAAAU3R5bGUEAAAAQm9keQIIAAAABQAAAFNwZWVkCAcAAAAAAAAACAAAAAgFAAAAAAAAAAcAAAABCQAAABQAAABEaWdpdGFsQ3Jvd25Sb3RhdGlvbgMJAAAABQAAAFZhbHVlAwAAADIuNQMJAAAABAAAAEZyb20BAAAAMQMJAAAABwAAAFRocm91Z2gCAAAAMjADCQAAAAIAAABCeQMAAAAwLjUFCQAAAAcAAABjaGFuZ2VkAwAAAAAAAAADCQAAABEAAABIb3Jpem9udGFsT3B0aW9ucwUAAABTdGFydAMJAAAADwAAAFZlcnRpY2FsT3B0aW9ucwMAAABFbmQIBgAAAAAAAAAJAAAAAQoAAAAFAAAATGFiZWwDCgAAAAUAAABTdHlsZQQAAABCb2R5AgsAAAAFAAAAU3BlZWQICgAAAAAAAAALAAAACAkAAAAAAAAACgAAAA==
+  Reset
+  CreateElement 1 NavigationStack
+  SetEvent 1 back=1
+  CreateElement 2 Page
+  SetAttribute 2 Route=/
+  InsertChild 1[0] 2
+  InsertChild 0[0] 1
+  CreateElement 3 VStack
+  CreateText 4 "\n    "
+  InsertChild 3[0] 4
+  InsertChild 2[0] 3
+  CreateElement 5 DigitalCrownRotation
+  SetAttribute 5 Value=2.5
+  SetAttribute 5 From=1
+  SetAttribute 5 Through=20
+  SetAttribute 5 By=0.5
+  SetEvent 5 changed=2
+  SetAttribute 5 HorizontalOptions=Start
+  SetAttribute 5 VerticalOptions=End
+  InsertChild 3[0] 5
+  CreateElement 6 HStack
+  InsertChild 3[2] 6
+  CreateElement 7 Label
+  SetAttribute 7 Style=Body
+  CreateText 8 "Speed"
+  InsertChild 7[0] 8
+  InsertChild 5[0] 7
+  CreateElement 9 DigitalCrownRotation
+  SetAttribute 9 Value=2.5
+  SetAttribute 9 From=1
+  SetAttribute 9 Through=20
+  SetAttribute 9 By=0.5
+  SetEvent 9 changed=3
+  SetAttribute 9 HorizontalOptions=Start
+  SetAttribute 9 VerticalOptions=End
+  InsertChild 6[0] 9
+  CreateElement 10 Label
+  SetAttribute 10 Style=Body
+  CreateText 11 "Speed"
+  InsertChild 10[0] 11
+  InsertChild 9[0] 10
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 VStack
+|         5 DigitalCrownRotation By="0.5" From="1" HorizontalOptions="Start" Through="20" Value="2.5" VerticalOptions="End" @changed=2
+|           7 Label Style="Body"
+|             8 #text "Speed"
+|         4 #text "\n    "
+|         6 HStack
+|           9 DigitalCrownRotation By="0.5" From="1" HorizontalOptions="Start" Through="20" Value="2.5" VerticalOptions="End" @changed=3
+|             10 Label Style="Body"
+|               11 #text "Speed"
+> AwAAAAMFAAAABQAAAFZhbHVlAQAAADADBQAAAAQAAABGcm9tAQAAADADBQAAAAcAAABUaHJvdWdoAgAAADEwAwUAAAACAAAAQnkBAAAAMQQFAAAAEQAAAEhvcml6b250YWxPcHRpb25zBAUAAAAPAAAAVmVydGljYWxPcHRpb25zAwkAAAAFAAAAVmFsdWUBAAAAMAMJAAAABAAAAEZyb20BAAAAMAMJAAAABwAAAFRocm91Z2gCAAAAMTADCQAAAAIAAABCeQEAAAAxBAkAAAARAAAASG9yaXpvbnRhbE9wdGlvbnMECQAAAA8AAABWZXJ0aWNhbE9wdGlvbnM=
+  SetAttribute 5 Value=0
+  SetAttribute 5 From=0
+  SetAttribute 5 Through=10
+  SetAttribute 5 By=1
+  RemoveAttribute 5 HorizontalOptions
+  RemoveAttribute 5 VerticalOptions
+  SetAttribute 9 Value=0
+  SetAttribute 9 From=0
+  SetAttribute 9 Through=10
+  SetAttribute 9 By=1
+  RemoveAttribute 9 HorizontalOptions
+  RemoveAttribute 9 VerticalOptions
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 VStack
+|         5 DigitalCrownRotation By="1" From="0" Through="10" Value="0" @changed=2
+|           7 Label Style="Body"
+|             8 #text "Speed"
+|         4 #text "\n    "
+|         6 HStack
+|           9 DigitalCrownRotation By="1" From="0" Through="10" Value="0" @changed=3
+|             10 Label Style="Body"
+|               11 #text "Speed"
+> AwAAAAMFAAAABQAAAFZhbHVlAQAAADcDBQAAAAQAAABGcm9tAQAAADUDBQAAAAcAAABUaHJvdWdoAQAAADgDBQAAAAIAAABCeQEAAAAyAwUAAAARAAAASG9yaXpvbnRhbE9wdGlvbnMEAAAARmlsbAMFAAAADwAAAFZlcnRpY2FsT3B0aW9ucwYAAABDZW50ZXIDCQAAAAUAAABWYWx1ZQEAAAA3AwkAAAAEAAAARnJvbQEAAAA1AwkAAAAHAAAAVGhyb3VnaAEAAAA4AwkAAAACAAAAQnkBAAAAMgMJAAAAEQAAAEhvcml6b250YWxPcHRpb25zBAAAAEZpbGwDCQAAAA8AAABWZXJ0aWNhbE9wdGlvbnMGAAAAQ2VudGVy
+  SetAttribute 5 Value=7
+  SetAttribute 5 From=5
+  SetAttribute 5 Through=8
+  SetAttribute 5 By=2
+  SetAttribute 5 HorizontalOptions=Fill
+  SetAttribute 5 VerticalOptions=Center
+  SetAttribute 9 Value=7
+  SetAttribute 9 From=5
+  SetAttribute 9 Through=8
+  SetAttribute 9 By=2
+  SetAttribute 9 HorizontalOptions=Fill
+  SetAttribute 9 VerticalOptions=Center
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 VStack
+|         5 DigitalCrownRotation By="2" From="5" HorizontalOptions="Fill" Through="8" Value="7" VerticalOptions="Center" @changed=2
+|           7 Label Style="Body"
+|             8 #text "Speed"
+|         4 #text "\n    "
+|         6 HStack
+|           9 DigitalCrownRotation By="2" From="5" HorizontalOptions="Fill" Through="8" Value="7" VerticalOptions="Center" @changed=3
+|             10 Label Style="Body"
+|               11 #text "Speed"

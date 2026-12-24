@@ -1,0 +1,105 @@
+# Apple.Gauge: with all it can send, without what is optional, and with other values.
+> AwAAAAsAAAAAAQEAAAAPAAAATmF2aWdhdGlvblN0YWNrBQEAAAAEAAAAYmFjawEAAAAAAAAAAQIAAAAEAAAAUGFnZQMCAAAABQAAAFJvdXRlAQAAAC8IAQAAAAAAAAACAAAACAAAAAAAAAAAAQAAAAEDAAAABgAAAFZTdGFjawIEAAAABQAAAAogICAgCAMAAAAAAAAABAAAAAgCAAAAAAAAAAMAAAABBQAAAAsAAABBcHBsZS5HYXVnZQMFAAAABQAAAFZhbHVlAwAAADEyMAMFAAAABAAAAEZyb20CAAAANDADBQAAAAcAAABUaHJvdWdoAwAAADE4MAMFAAAABAAAAFRleHQKAAAASGVhcnQgcmF0ZQMFAAAAEAAAAEN1cnJlbnRWYWx1ZVRleHQDAAAAMTIwAwUAAAALAAAATWluaW11bVRleHQCAAAANDADBQAAAAsAAABNYXhpbXVtVGV4dAMAAAAxODADBQAAAAUAAABTdHlsZQgAAABDaXJjdWxhcgMFAAAAEQAAAEhvcml6b250YWxPcHRpb25zBQAAAFN0YXJ0AwUAAAAPAAAAVmVydGljYWxPcHRpb25zAwAAAEVuZAgDAAAAAAAAAAUAAAABBgAAAAYAAABIU3RhY2sIAwAAAAIAAAAGAAAAAQcAAAALAAAAQXBwbGUuR2F1Z2UDBwAAAAUAAABWYWx1ZQMAAAAxMjADBwAAAAQAAABGcm9tAgAAADQwAwcAAAAHAAAAVGhyb3VnaAMAAAAxODADBwAAAAQAAABUZXh0CgAAAEhlYXJ0IHJhdGUDBwAAABAAAABDdXJyZW50VmFsdWVUZXh0AwAAADEyMAMHAAAACwAAAE1pbmltdW1UZXh0AgAAADQwAwcAAAALAAAATWF4aW11bVRleHQDAAAAMTgwAwcAAAAFAAAAU3R5bGUIAAAAQ2lyY3VsYXIDBwAAABEAAABIb3Jpem9udGFsT3B0aW9ucwUAAABTdGFydAMHAAAADwAAAFZlcnRpY2FsT3B0aW9ucwMAAABFbmQIBgAAAAAAAAAHAAAA
+  Reset
+  CreateElement 1 NavigationStack
+  SetEvent 1 back=1
+  CreateElement 2 Page
+  SetAttribute 2 Route=/
+  InsertChild 1[0] 2
+  InsertChild 0[0] 1
+  CreateElement 3 VStack
+  CreateText 4 "\n    "
+  InsertChild 3[0] 4
+  InsertChild 2[0] 3
+  CreateElement 5 Apple.Gauge
+  SetAttribute 5 Value=120
+  SetAttribute 5 From=40
+  SetAttribute 5 Through=180
+  SetAttribute 5 Text=Heart rate
+  SetAttribute 5 CurrentValueText=120
+  SetAttribute 5 MinimumText=40
+  SetAttribute 5 MaximumText=180
+  SetAttribute 5 Style=Circular
+  SetAttribute 5 HorizontalOptions=Start
+  SetAttribute 5 VerticalOptions=End
+  InsertChild 3[0] 5
+  CreateElement 6 HStack
+  InsertChild 3[2] 6
+  CreateElement 7 Apple.Gauge
+  SetAttribute 7 Value=120
+  SetAttribute 7 From=40
+  SetAttribute 7 Through=180
+  SetAttribute 7 Text=Heart rate
+  SetAttribute 7 CurrentValueText=120
+  SetAttribute 7 MinimumText=40
+  SetAttribute 7 MaximumText=180
+  SetAttribute 7 Style=Circular
+  SetAttribute 7 HorizontalOptions=Start
+  SetAttribute 7 VerticalOptions=End
+  InsertChild 6[0] 7
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 VStack
+|         5 Apple.Gauge CurrentValueText="120" From="40" HorizontalOptions="Start" MaximumText="180" MinimumText="40" Style="Circular" Text="Heart rate" Through="180" Value="120" VerticalOptions="End"
+|         4 #text "\n    "
+|         6 HStack
+|           7 Apple.Gauge CurrentValueText="120" From="40" HorizontalOptions="Start" MaximumText="180" MinimumText="40" Style="Circular" Text="Heart rate" Through="180" Value="120" VerticalOptions="End"
+> AwAAAAMFAAAABQAAAFZhbHVlAQAAADADBQAAAAQAAABGcm9tAQAAADADBQAAAAcAAABUaHJvdWdoAQAAADEEBQAAAAQAAABUZXh0BAUAAAAQAAAAQ3VycmVudFZhbHVlVGV4dAQFAAAACwAAAE1pbmltdW1UZXh0BAUAAAALAAAATWF4aW11bVRleHQDBQAAAAUAAABTdHlsZQkAAABBdXRvbWF0aWMEBQAAABEAAABIb3Jpem9udGFsT3B0aW9ucwQFAAAADwAAAFZlcnRpY2FsT3B0aW9ucwMHAAAABQAAAFZhbHVlAQAAADADBwAAAAQAAABGcm9tAQAAADADBwAAAAcAAABUaHJvdWdoAQAAADEEBwAAAAQAAABUZXh0BAcAAAAQAAAAQ3VycmVudFZhbHVlVGV4dAQHAAAACwAAAE1pbmltdW1UZXh0BAcAAAALAAAATWF4aW11bVRleHQDBwAAAAUAAABTdHlsZQkAAABBdXRvbWF0aWMEBwAAABEAAABIb3Jpem9udGFsT3B0aW9ucwQHAAAADwAAAFZlcnRpY2FsT3B0aW9ucw==
+  SetAttribute 5 Value=0
+  SetAttribute 5 From=0
+  SetAttribute 5 Through=1
+  RemoveAttribute 5 Text
+  RemoveAttribute 5 CurrentValueText
+  RemoveAttribute 5 MinimumText
+  RemoveAttribute 5 MaximumText
+  SetAttribute 5 Style=Automatic
+  RemoveAttribute 5 HorizontalOptions
+  RemoveAttribute 5 VerticalOptions
+  SetAttribute 7 Value=0
+  SetAttribute 7 From=0
+  SetAttribute 7 Through=1
+  RemoveAttribute 7 Text
+  RemoveAttribute 7 CurrentValueText
+  RemoveAttribute 7 MinimumText
+  RemoveAttribute 7 MaximumText
+  SetAttribute 7 Style=Automatic
+  RemoveAttribute 7 HorizontalOptions
+  RemoveAttribute 7 VerticalOptions
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 VStack
+|         5 Apple.Gauge From="0" Style="Automatic" Through="1" Value="0"
+|         4 #text "\n    "
+|         6 HStack
+|           7 Apple.Gauge From="0" Style="Automatic" Through="1" Value="0"
+> AwAAAAMFAAAABQAAAFZhbHVlAQAAADcDBQAAAAQAAABGcm9tAQAAADUDBQAAAAcAAABUaHJvdWdoAQAAADgDBQAAAAQAAABUZXh0BQAAAExldmVsAwUAAAAQAAAAQ3VycmVudFZhbHVlVGV4dAEAAAA3AwUAAAALAAAATWluaW11bVRleHQBAAAANQMFAAAACwAAAE1heGltdW1UZXh0AQAAADgDBQAAAAUAAABTdHlsZQYAAABMaW5lYXIDBQAAABEAAABIb3Jpem9udGFsT3B0aW9ucwQAAABGaWxsAwUAAAAPAAAAVmVydGljYWxPcHRpb25zBgAAAENlbnRlcgMHAAAABQAAAFZhbHVlAQAAADcDBwAAAAQAAABGcm9tAQAAADUDBwAAAAcAAABUaHJvdWdoAQAAADgDBwAAAAQAAABUZXh0BQAAAExldmVsAwcAAAAQAAAAQ3VycmVudFZhbHVlVGV4dAEAAAA3AwcAAAALAAAATWluaW11bVRleHQBAAAANQMHAAAACwAAAE1heGltdW1UZXh0AQAAADgDBwAAAAUAAABTdHlsZQYAAABMaW5lYXIDBwAAABEAAABIb3Jpem9udGFsT3B0aW9ucwQAAABGaWxsAwcAAAAPAAAAVmVydGljYWxPcHRpb25zBgAAAENlbnRlcg==
+  SetAttribute 5 Value=7
+  SetAttribute 5 From=5
+  SetAttribute 5 Through=8
+  SetAttribute 5 Text=Level
+  SetAttribute 5 CurrentValueText=7
+  SetAttribute 5 MinimumText=5
+  SetAttribute 5 MaximumText=8
+  SetAttribute 5 Style=Linear
+  SetAttribute 5 HorizontalOptions=Fill
+  SetAttribute 5 VerticalOptions=Center
+  SetAttribute 7 Value=7
+  SetAttribute 7 From=5
+  SetAttribute 7 Through=8
+  SetAttribute 7 Text=Level
+  SetAttribute 7 CurrentValueText=7
+  SetAttribute 7 MinimumText=5
+  SetAttribute 7 MaximumText=8
+  SetAttribute 7 Style=Linear
+  SetAttribute 7 HorizontalOptions=Fill
+  SetAttribute 7 VerticalOptions=Center
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 VStack
+|         5 Apple.Gauge CurrentValueText="7" From="5" HorizontalOptions="Fill" MaximumText="8" MinimumText="5" Style="Linear" Text="Level" Through="8" Value="7" VerticalOptions="Center"
+|         4 #text "\n    "
+|         6 HStack
+|           7 Apple.Gauge CurrentValueText="7" From="5" HorizontalOptions="Fill" MaximumText="8" MinimumText="5" Style="Linear" Text="Level" Through="8" Value="7" VerticalOptions="Center"

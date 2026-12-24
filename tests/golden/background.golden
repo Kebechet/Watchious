@@ -1,0 +1,65 @@
+# A page's Background: a color, a gradient and none.
+> AwAAAAsAAAAAAQEAAAAPAAAATmF2aWdhdGlvblN0YWNrBQEAAAAEAAAAYmFjawEAAAAAAAAAAQIAAAAEAAAAUGFnZQMCAAAABQAAAFJvdXRlAQAAAC8IAQAAAAAAAAACAAAACAAAAAAAAAAAAQAAAAMCAAAACgAAAEJhY2tncm91bmQJAAAAIzUxMkJENEZGAQMAAAAGAAAAVlN0YWNrAgQAAAAFAAAACiAgICAIAwAAAAAAAAAEAAAAAgUAAAAFAAAACiAgICAIAwAAAAEAAAAFAAAACAIAAAAAAAAAAwAAAAEGAAAABQAAAExhYmVsAwYAAAAFAAAAU3R5bGUEAAAAQm9keQIHAAAABwAAAENvbG9yZWQIBgAAAAAAAAAHAAAACAMAAAAAAAAABgAAAAEIAAAABgAAAEJ1dHRvbgMIAAAABAAAAFRleHQIAAAAR3JhZGllbnQDCAAAAAkAAABJc0VuYWJsZWQEAAAAdHJ1ZQUIAAAABQAAAGNsaWNrAgAAAAAAAAAIAwAAAAIAAAAIAAAAAQkAAAAGAAAAQnV0dG9uAwkAAAAEAAAAVGV4dAUAAABUaGVtZQMJAAAACQAAAElzRW5hYmxlZAQAAAB0cnVlBQkAAAAFAAAAY2xpY2sDAAAAAAAAAAgDAAAABAAAAAkAAAA=
+  Reset
+  CreateElement 1 NavigationStack
+  SetEvent 1 back=1
+  CreateElement 2 Page
+  SetAttribute 2 Route=/
+  InsertChild 1[0] 2
+  InsertChild 0[0] 1
+  SetAttribute 2 Background=#512BD4FF
+  CreateElement 3 VStack
+  CreateText 4 "\n    "
+  InsertChild 3[0] 4
+  CreateText 5 "\n    "
+  InsertChild 3[1] 5
+  InsertChild 2[0] 3
+  CreateElement 6 Label
+  SetAttribute 6 Style=Body
+  CreateText 7 "Colored"
+  InsertChild 6[0] 7
+  InsertChild 3[0] 6
+  CreateElement 8 Button
+  SetAttribute 8 Text=Gradient
+  SetAttribute 8 IsEnabled=true
+  SetEvent 8 click=2
+  InsertChild 3[2] 8
+  CreateElement 9 Button
+  SetAttribute 9 Text=Theme
+  SetAttribute 9 IsEnabled=true
+  SetEvent 9 click=3
+  InsertChild 3[4] 9
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Background="#512BD4FF" Route="/"
+|       3 VStack
+|         6 Label Style="Body"
+|           7 #text "Colored"
+|         4 #text "\n    "
+|         8 Button IsEnabled="true" Text="Gradient" @click=2
+|         5 #text "\n    "
+|         9 Button IsEnabled="true" Text="Theme" @click=3
+> AwAAAAMCAAAACgAAAEJhY2tncm91bmQqAAAAcmFkaWFsIDAuNSAwLjUgMC41ICNGRkZGRkZGRiAwICMwMDAwMDBGRiAx
+  SetAttribute 2 Background=radial 0.5 0.5 0.5 #FFFFFFFF 0 #000000FF 1
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Background="radial 0.5 0.5 0.5 #FFFFFFFF 0 #000000FF 1" Route="/"
+|       3 VStack
+|         6 Label Style="Body"
+|           7 #text "Colored"
+|         4 #text "\n    "
+|         8 Button IsEnabled="true" Text="Gradient" @click=2
+|         5 #text "\n    "
+|         9 Button IsEnabled="true" Text="Theme" @click=3
+> AwAAAAQCAAAACgAAAEJhY2tncm91bmQ=
+  RemoveAttribute 2 Background
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 VStack
+|         6 Label Style="Body"
+|           7 #text "Colored"
+|         4 #text "\n    "
+|         8 Button IsEnabled="true" Text="Gradient" @click=2
+|         5 #text "\n    "
+|         9 Button IsEnabled="true" Text="Theme" @click=3

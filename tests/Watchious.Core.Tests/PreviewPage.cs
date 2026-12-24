@@ -1,0 +1,48 @@
+using System.Text;
+using Jint;
+using Jint.Native;
+
+namespace Watchious.Core.Tests;
+
+// The preview page's own script (Watchious.Preview's preview.js) with a stand-in for the browser, as a host like the others.
+public sealed class PreviewPage : IDisposable
+{
+    private static readonly string Script = File.ReadAllText(
+        Path.Combine(HostCoverageTests.FindRepositoryRoot(), "src", "Watchious.Preview", "wwwroot", "preview.js"));
+
+    private readonly Engine _engine = new();
+
+    public PreviewPage(string platform)
+    {
+        _engine.SetValue("testPlatform", platform);
+        _engine.SetValue("decodeUtf8", (byte[] bytes) => Encoding.UTF8.GetString(bytes));
+        using var fakeDom = new StreamReader(typeof(PreviewPage).Assembly.GetManifestResourceStream("FakeDom.js")!);
+        _engine.Execute(fakeDom.ReadToEnd());
+        _engine.Execute(Script);
+    }
+
+    public string Tree => _engine.Invoke("describeTree").AsString();
+
+    // Such as "Label.Style", of every control drawn so far.
+    public string[] ReadAttributes => _engine.Invoke("readAttributeNames").AsString().Split('\n');
+
+    public string Warnings => _engine.Evaluate("window.warnings.join('\\n')").AsString();
+
+    // Why the page couldn't apply the batch, or null.
+    public string? Apply(byte[] patches)
+    {
+        var failure = _engine.Invoke("applyBatch", _engine.Intrinsics.ArrayBuffer.Construct(patches));
+        return failure.IsNull() ? null : failure.AsString();
+    }
+
+    // A step on every control that a crown turns.
+    public void TurnCrowns()
+    {
+        _engine.Invoke("turnCrowns");
+    }
+
+    public void Dispose()
+    {
+        _engine.Dispose();
+    }
+}

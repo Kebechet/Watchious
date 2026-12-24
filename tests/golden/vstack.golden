@@ -1,0 +1,107 @@
+# VStack: with all it can send, without what is optional, and with other values.
+> AwAAAAsAAAAAAQEAAAAPAAAATmF2aWdhdGlvblN0YWNrBQEAAAAEAAAAYmFjawEAAAAAAAAAAQIAAAAEAAAAUGFnZQMCAAAABQAAAFJvdXRlAQAAAC8IAQAAAAAAAAACAAAACAAAAAAAAAAAAQAAAAEDAAAABgAAAFZTdGFjawIEAAAABQAAAAogICAgCAMAAAAAAAAABAAAAAgCAAAAAAAAAAMAAAABBQAAAAYAAABWU3RhY2sDBQAAAAcAAABTcGFjaW5nAQAAADYDBQAAABEAAABIb3Jpem9udGFsT3B0aW9ucwUAAABTdGFydAMFAAAADwAAAFZlcnRpY2FsT3B0aW9ucwMAAABFbmQIAwAAAAAAAAAFAAAAAQYAAAAGAAAASFN0YWNrCAMAAAACAAAABgAAAAEHAAAABQAAAExhYmVsAwcAAAAFAAAAU3R5bGUEAAAAQm9keQIIAAAAAQAAAEEIBwAAAAAAAAAIAAAACAUAAAAAAAAABwAAAAEJAAAABQAAAExhYmVsAwkAAAAFAAAAU3R5bGUEAAAAQm9keQIKAAAABQAAAExhYmVsCAkAAAAAAAAACgAAAAgFAAAAAQAAAAkAAAABCwAAAAYAAABWU3RhY2sDCwAAAAcAAABTcGFjaW5nAQAAADYDCwAAABEAAABIb3Jpem9udGFsT3B0aW9ucwUAAABTdGFydAMLAAAADwAAAFZlcnRpY2FsT3B0aW9ucwMAAABFbmQIBgAAAAAAAAALAAAAAQwAAAAFAAAATGFiZWwDDAAAAAUAAABTdHlsZQQAAABCb2R5Ag0AAAABAAAAQQgMAAAAAAAAAA0AAAAICwAAAAAAAAAMAAAAAQ4AAAAFAAAATGFiZWwDDgAAAAUAAABTdHlsZQQAAABCb2R5Ag8AAAAFAAAATGFiZWwIDgAAAAAAAAAPAAAACAsAAAABAAAADgAAAA==
+  Reset
+  CreateElement 1 NavigationStack
+  SetEvent 1 back=1
+  CreateElement 2 Page
+  SetAttribute 2 Route=/
+  InsertChild 1[0] 2
+  InsertChild 0[0] 1
+  CreateElement 3 VStack
+  CreateText 4 "\n    "
+  InsertChild 3[0] 4
+  InsertChild 2[0] 3
+  CreateElement 5 VStack
+  SetAttribute 5 Spacing=6
+  SetAttribute 5 HorizontalOptions=Start
+  SetAttribute 5 VerticalOptions=End
+  InsertChild 3[0] 5
+  CreateElement 6 HStack
+  InsertChild 3[2] 6
+  CreateElement 7 Label
+  SetAttribute 7 Style=Body
+  CreateText 8 "A"
+  InsertChild 7[0] 8
+  InsertChild 5[0] 7
+  CreateElement 9 Label
+  SetAttribute 9 Style=Body
+  CreateText 10 "Label"
+  InsertChild 9[0] 10
+  InsertChild 5[1] 9
+  CreateElement 11 VStack
+  SetAttribute 11 Spacing=6
+  SetAttribute 11 HorizontalOptions=Start
+  SetAttribute 11 VerticalOptions=End
+  InsertChild 6[0] 11
+  CreateElement 12 Label
+  SetAttribute 12 Style=Body
+  CreateText 13 "A"
+  InsertChild 12[0] 13
+  InsertChild 11[0] 12
+  CreateElement 14 Label
+  SetAttribute 14 Style=Body
+  CreateText 15 "Label"
+  InsertChild 14[0] 15
+  InsertChild 11[1] 14
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 VStack
+|         5 VStack HorizontalOptions="Start" Spacing="6" VerticalOptions="End"
+|           7 Label Style="Body"
+|             8 #text "A"
+|           9 Label Style="Body"
+|             10 #text "Label"
+|         4 #text "\n    "
+|         6 HStack
+|           11 VStack HorizontalOptions="Start" Spacing="6" VerticalOptions="End"
+|             12 Label Style="Body"
+|               13 #text "A"
+|             14 Label Style="Body"
+|               15 #text "Label"
+> AwAAAAQFAAAABwAAAFNwYWNpbmcEBQAAABEAAABIb3Jpem9udGFsT3B0aW9ucwQFAAAADwAAAFZlcnRpY2FsT3B0aW9ucwQLAAAABwAAAFNwYWNpbmcECwAAABEAAABIb3Jpem9udGFsT3B0aW9ucwQLAAAADwAAAFZlcnRpY2FsT3B0aW9ucw==
+  RemoveAttribute 5 Spacing
+  RemoveAttribute 5 HorizontalOptions
+  RemoveAttribute 5 VerticalOptions
+  RemoveAttribute 11 Spacing
+  RemoveAttribute 11 HorizontalOptions
+  RemoveAttribute 11 VerticalOptions
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 VStack
+|         5 VStack
+|           7 Label Style="Body"
+|             8 #text "A"
+|           9 Label Style="Body"
+|             10 #text "Label"
+|         4 #text "\n    "
+|         6 HStack
+|           11 VStack
+|             12 Label Style="Body"
+|               13 #text "A"
+|             14 Label Style="Body"
+|               15 #text "Label"
+> AwAAAAMFAAAABwAAAFNwYWNpbmcDAAAAMC41AwUAAAARAAAASG9yaXpvbnRhbE9wdGlvbnMEAAAARmlsbAMFAAAADwAAAFZlcnRpY2FsT3B0aW9ucwYAAABDZW50ZXIDCwAAAAcAAABTcGFjaW5nAwAAADAuNQMLAAAAEQAAAEhvcml6b250YWxPcHRpb25zBAAAAEZpbGwDCwAAAA8AAABWZXJ0aWNhbE9wdGlvbnMGAAAAQ2VudGVy
+  SetAttribute 5 Spacing=0.5
+  SetAttribute 5 HorizontalOptions=Fill
+  SetAttribute 5 VerticalOptions=Center
+  SetAttribute 11 Spacing=0.5
+  SetAttribute 11 HorizontalOptions=Fill
+  SetAttribute 11 VerticalOptions=Center
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 VStack
+|         5 VStack HorizontalOptions="Fill" Spacing="0.5" VerticalOptions="Center"
+|           7 Label Style="Body"
+|             8 #text "A"
+|           9 Label Style="Body"
+|             10 #text "Label"
+|         4 #text "\n    "
+|         6 HStack
+|           11 VStack HorizontalOptions="Fill" Spacing="0.5" VerticalOptions="Center"
+|             12 Label Style="Body"
+|               13 #text "A"
+|             14 Label Style="Body"
+|               15 #text "Label"

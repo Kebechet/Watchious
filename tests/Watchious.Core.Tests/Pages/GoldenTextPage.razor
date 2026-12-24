@@ -1,0 +1,10 @@
+@* Text as it can come from an app: between controls, joined in a Label, empty, with quotes, line breaks and characters of two,
+   three and four bytes. *@
+@inherits GoldenPage
+
+<VStack>
+    @AtStep("Plain", "", "Plain again")
+    <Label>@AtStep("ž", "日本語", "👟")&nbsp;+ @AtStep("two\nlines", null, "\"quoted\" \\ tab\t")</Label>
+    <Label>@AtStep("", " ", "e\u0301")</Label>
+    <Button Text="@AtStep("Pokračovať", "", "続ける 👉")" />
+</VStack>
