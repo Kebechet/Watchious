@@ -114,6 +114,12 @@ mixes them can fail to start, or miss what the newer one added. There are two pl
 this Kebechet.Watchious.Sdk wasn't tested with it. See
 [another .NET for iOS version](../src/Watchious.Sdk/README.md#watchious003-another-net-for-ios-version).
 
+### WATCHIOUS011
+
+*Error.* A watch app needs .NET for iOS 27.0 or newer, and the .NET SDK that builds the app brings an older one: .NET SDK
+11.0.100 has 26.0 for `net10.0`. Pick the .NET 10 SDK in the project's folder with
+`dotnet new globaljson --sdk-version 10.0.404 --roll-forward latestFeature`, or change the project to `net11.0-watchos`.
+
 ### WATCHIOUS018
 
 *Error.* Apple's tools run only on a Mac. Build there, or set `WatchiousRemoteMac` to `user@host` of a Mac that this computer
