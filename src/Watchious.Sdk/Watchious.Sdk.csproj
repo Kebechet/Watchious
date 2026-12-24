@@ -20,10 +20,11 @@
     <EnableDefaultItems>false</EnableDefaultItems>
     <!-- NU5128: an SDK package has no lib/ assembly on purpose. NU5129: NuGet looks for build/<package id>.props and
          .targets, but an SDK package is never a PackageReference: Sdk/Sdk.props and Sdk.targets import the build/
-         files by path. NU5100: the icon tool's assemblies in appicon/ are run with dotnet, never referenced. -->
+         files by path. NU5100: the assemblies of the icon tool and the doctor are run with dotnet, never referenced. -->
     <NoWarn>$(NoWarn);NU5128;NU5129;NU5100</NoWarn>
     <_WatchiousWearOSLiveApk>..\..\platforms\WearOS\live\build\outputs\apk\release\live-release.apk</_WatchiousWearOSLiveApk>
     <_WatchiousAppIconTool>..\..\artifacts\appicon\</_WatchiousAppIconTool>
+    <_WatchiousDoctor>..\..\artifacts\doctor\</_WatchiousDoctor>
   </PropertyGroup>
 
   <!-- host/watchOS/ with forward slashes: packed on Linux, host\watchOS\ gives entries like
@@ -46,6 +47,16 @@
     <None Include="$(_WatchiousAppIconTool)notices/*" Pack="true" PackagePath="appicon/notices/" />
     <None Include="$(_WatchiousAppIconTool)runtimes/**" Pack="true" PackagePath="appicon/runtimes/" />
   </ItemGroup>
+
+  <!-- The doctor (Watchious.Sdk.Doctor.targets), also published by .github/scripts/pack.sh. -->
+  <ItemGroup>
+    <None Include="$(_WatchiousDoctor)*.dll;$(_WatchiousDoctor)*.json" Pack="true" PackagePath="doctor/" />
+  </ItemGroup>
+
+  <Target Name="_WatchiousCheckDoctor" BeforeTargets="_GetPackageFiles">
+    <Error Condition="!Exists('$(_WatchiousDoctor)Watchious.Doctor.dll')"
+           Text="Watchious: the doctor isn't published: run dotnet publish src/Watchious.Doctor -c Release -o artifacts/doctor, or pack with .github/scripts/pack.sh, which does." />
+  </Target>
 
   <Target Name="_WatchiousCheckAppIconTool" BeforeTargets="_GetPackageFiles">
     <Error Condition="!Exists('$(_WatchiousAppIconTool)Watchious.AppIcon.dll')"

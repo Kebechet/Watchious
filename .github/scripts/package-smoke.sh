@@ -8,6 +8,8 @@
 #   - an app from the template names Kebechet.Watchious.Sdk of this version
 #     (https://github.com/Kebechet/Watchious/issues/12), and --sdk-version names another; a template installed from its
 #     source folder has no version of its own, so its app's restore fails (MSB4236) unless --sdk-version names one;
+#   - the doctor (dotnet msbuild -t:WatchiousDoctor) works in a new app before its restore, finds everything on this
+#     machine for the watch that is tested, and says that a watchOS app needs a Mac where there is none;
 #   - restore takes exactly the Kebechet.Watchious.* packages of this version, and no old Watchious.* id;
 #   - the SDK comes from its package (WatchiousVersion, WatchiousSdkDirectory);
 #   - --platforms makes an app for one watch, whose project and files leave out the other;
@@ -284,6 +286,20 @@ else
     new_app WatchiousApp1 "$TEMPLATE_HIVE" "$VERSION"
 fi
 APP1="$WORK/WatchiousApp1/WatchiousApp1.csproj"
+# Before the restore, which needs what the doctor looks for. A CI machine has the tools of one of the watches, and no adb
+# server yet: one that the doctor starts must not hold on to the output that tee reads here, or this never ends.
+doctor_options=()
+if [ "$WATCHOS" = true ]; then
+    doctor_options=("-p:TargetFrameworks=$FRAMEWORK-watchos")
+elif [ "$PREVIEW_ONLY" != true ]; then
+    doctor_options=("-p:TargetFrameworks=$FRAMEWORK-android")
+fi
+run doctor "$DOTNET" msbuild "$APP1" -t:WatchiousDoctor -nologo ${doctor_options[@]+"${doctor_options[@]}"}
+grep -qF "Everything is there." "$LOGS/doctor.log" || fail "the doctor didn't say that everything is there (log: $LOGS/doctor.log)."
+if [ "$IS_MACOS" != true ]; then
+    expect_failure doctor-without-mac "error WATCHIOUS018" \
+        "$DOTNET" msbuild "$APP1" -t:WatchiousDoctor -nologo "-p:TargetFrameworks=$FRAMEWORK-watchos"
+fi
 run restore-app "$DOTNET" restore "$APP1" -nologo
 check_restore WatchiousApp1 "${BASE_PACKAGES[@]}"
 use_project_references="$(property "$APP1" WatchiousUseProjectReferences -p:TargetFramework=$FRAMEWORK)"

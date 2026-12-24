@@ -1,0 +1,63 @@
+<!--
+  dotnet msbuild -t:WatchiousDoctor: checks what the app's builds need on this computer and on the Mac, and says how to get
+  what is missing (README, "The doctor"). With msbuild and not build, whose restore stops at a missing workload before any
+  target runs. The checks are in the Watchious.Doctor tool.
+-->
+<Project>
+
+  <PropertyGroup>
+    <!-- Inside the Watchious repository the tool is built from source (below); a packed SDK carries it. -->
+    <WatchiousDoctorTool Condition="'$(WatchiousDoctorTool)' == '' And '$(WatchiousUseProjectReferences)' == 'true'">$(WatchiousRepositoryRoot)src/Watchious.Doctor/bin/Debug/net10.0/Watchious.Doctor.dll</WatchiousDoctorTool>
+    <WatchiousDoctorTool Condition="'$(WatchiousDoctorTool)' == ''">$(WatchiousSdkDirectory)doctor/Watchious.Doctor.dll</WatchiousDoctorTool>
+  </PropertyGroup>
+
+  <Target Name="WatchiousDoctor">
+    <MSBuild Condition="'$(WatchiousUseProjectReferences)' == 'true'"
+             Projects="$(WatchiousRepositoryRoot)src/Watchious.Doctor/Watchious.Doctor.csproj" Targets="Restore;Build"
+             Properties="Configuration=Debug" RemoveProperties="TargetFramework;TargetFrameworks;RuntimeIdentifier;SelfContained;WatchiousRemoteMac" />
+    <PropertyGroup>
+      <_WatchiousDoctorSettingsFile>$(MSBuildProjectDirectory)/$(BaseIntermediateOutputPath)watchious-doctor.settings</_WatchiousDoctorSettingsFile>
+      <_WatchiousDoctorFrameworks>$(TargetFrameworks)</_WatchiousDoctorFrameworks>
+      <_WatchiousDoctorFrameworks Condition="'$(_WatchiousDoctorFrameworks)' == ''">$(TargetFramework)</_WatchiousDoctorFrameworks>
+      <_WatchiousDoctorTested>$(WatchiousTestedIOSSdkVersions)</_WatchiousDoctorTested>
+      <_WatchiousDoctorTested Condition="'$(_WatchiousDoctorTested)' == ''">$(_WatchiousTestedIOSSdkVersions)</_WatchiousDoctorTested>
+      <_WatchiousDoctorBundleIdentifier>$(WatchiousBundleIdentifier)</_WatchiousDoctorBundleIdentifier>
+      <_WatchiousDoctorBundleIdentifier Condition="'$(_WatchiousDoctorBundleIdentifier)' == ''">$(ApplicationId).watchkitapp</_WatchiousDoctorBundleIdentifier>
+      <_WatchiousDotNet>$(DOTNET_HOST_PATH)</_WatchiousDotNet>
+      <_WatchiousDotNet Condition="'$(_WatchiousDotNet)' == ''">dotnet</_WatchiousDotNet>
+    </PropertyGroup>
+    <!-- Escaped, as a ; or a wildcard in a value would split the line. -->
+    <ItemGroup>
+      <_WatchiousDoctorSetting Include="project=$([MSBuild]::Escape('$(MSBuildProjectFullPath)'))" />
+      <_WatchiousDoctorSetting Include="target-frameworks=$([MSBuild]::Escape('$(_WatchiousDoctorFrameworks)'))" />
+      <_WatchiousDoctorSetting Include="bundle-identifier=$([MSBuild]::Escape('$(_WatchiousDoctorBundleIdentifier)'))" />
+      <_WatchiousDoctorSetting Include="minimum-watchos=$(WatchiousMinimumWatchOSVersion)" />
+      <_WatchiousDoctorSetting Include="tested-ios-sdks=$([MSBuild]::Escape('$(_WatchiousDoctorTested)'))" />
+      <_WatchiousDoctorSetting Include="dotnet=$([MSBuild]::Escape('$(_WatchiousDotNet)'))" />
+      <_WatchiousDoctorSetting Include="remote-mac=$([MSBuild]::Escape('$(WatchiousRemoteMac)'))" />
+      <_WatchiousDoctorSetting Include="remote-ssh-options=$([MSBuild]::Escape('$(WatchiousRemoteSshOptions)'))" />
+      <_WatchiousDoctorSetting Include="remote-dotnet=$([MSBuild]::Escape('$(WatchiousRemoteDotnet)'))" />
+      <_WatchiousDoctorSetting Include="runtime-identifier=$(RuntimeIdentifier)" />
+      <_WatchiousDoctorSetting Include="codesign-key=$([MSBuild]::Escape('$(CodesignKey)'))" />
+      <_WatchiousDoctorSetting Include="codesign-provision=$([MSBuild]::Escape('$(CodesignProvision)'))" />
+      <_WatchiousDoctorSetting Include="android-sdk=$([MSBuild]::Escape('$(AndroidSdkDirectory)'))" />
+      <_WatchiousDoctorSetting Include="java-sdk=$([MSBuild]::Escape('$(JavaSdkDirectory)'))" />
+      <_WatchiousDoctorSetting Include="mac-script=$([MSBuild]::Escape('$(WatchiousToolsDirectory)describe-mac.sh'))" />
+      <_WatchiousDoctorSetting Include="help-link=$([MSBuild]::Escape('$(_WatchiousHelpLink)'))" />
+    </ItemGroup>
+    <WriteLinesToFile File="$(_WatchiousDoctorSettingsFile)" Lines="@(_WatchiousDoctorSetting)" Overwrite="true" />
+    <!-- The tool prints each problem as an error of the project. They alone don't fail the build in every MSBuild, so the
+         first error below does; the second one is for a crash, which printed none. -->
+    <Exec Command="&quot;$(_WatchiousDotNet)&quot; &quot;$(WatchiousDoctorTool)&quot; &quot;$(_WatchiousDoctorSettingsFile)&quot;"
+          IgnoreExitCode="true" StandardOutputImportance="high">
+      <Output TaskParameter="ExitCode" PropertyName="_WatchiousDoctorExitCode" />
+    </Exec>
+    <Error Condition="'$(_WatchiousDoctorExitCode)' == '1'"
+           Code="WATCHIOUS025" HelpLink="$(_WatchiousHelpLink)025" File="$(MSBuildProjectFullPath)"
+           Text="Watchious: something is missing for this app's builds, see the errors above." />
+    <Error Condition="'$(_WatchiousDoctorExitCode)' != '0' And '$(_WatchiousDoctorExitCode)' != '1'"
+           Code="WATCHIOUS025" HelpLink="$(_WatchiousHelpLink)025" File="$(MSBuildProjectFullPath)"
+           Text="Watchious: the doctor itself failed ($(WatchiousDoctorTool) exited with $(_WatchiousDoctorExitCode))." />
+  </Target>
+
+</Project>

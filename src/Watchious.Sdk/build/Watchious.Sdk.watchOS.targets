@@ -11,9 +11,7 @@
     <_WatchiousSdkName Condition="'$(_SdkIsSimulator)' != 'true'">watchos</_WatchiousSdkName>
     <_WatchiousWorkDirectory>$(MSBuildProjectDirectory)/$(IntermediateOutputPath)watchious/</_WatchiousWorkDirectory>
     <WatchiousBundleIdentifier Condition="'$(WatchiousBundleIdentifier)' == ''">$(ApplicationId).watchkitapp</WatchiousBundleIdentifier>
-    <!-- The .NET for iOS versions a watch app has started with: any other one builds with a warning (see
-         _WatchiousCheckIOSSdkVersion). Extend the list only after the watch sample runs on the new version. -->
-    <WatchiousTestedIOSSdkVersions Condition="'$(WatchiousTestedIOSSdkVersions)' == ''">27.2.10000;27.2.11039</WatchiousTestedIOSSdkVersions>
+    <WatchiousTestedIOSSdkVersions Condition="'$(WatchiousTestedIOSSdkVersions)' == ''">$(_WatchiousTestedIOSSdkVersions)</WatchiousTestedIOSSdkVersions>
     <_WatchiousInfoPlist Condition="Exists('$(MSBuildProjectDirectory)/Platforms/watchOS/Info.plist')">$(MSBuildProjectDirectory)/Platforms/watchOS/Info.plist</_WatchiousInfoPlist>
     <!-- The build adds what every watch app needs (merge-privacy-manifest.py). -->
     <_WatchiousPrivacyManifest Condition="Exists('$(MSBuildProjectDirectory)/Platforms/watchOS/PrivacyInfo.xcprivacy')">$(MSBuildProjectDirectory)/Platforms/watchOS/PrivacyInfo.xcprivacy</_WatchiousPrivacyManifest>

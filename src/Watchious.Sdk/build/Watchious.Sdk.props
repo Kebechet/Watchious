@@ -18,6 +18,10 @@
     <!-- Without an arm64_32 slice, which NativeAOT can't build, the App Store accepts a watch app only from
          watchOS 27 (ITMS-90733). -->
     <WatchiousMinimumWatchOSVersion Condition="'$(WatchiousMinimumWatchOSVersion)' == ''">27.0</WatchiousMinimumWatchOSVersion>
+    <!-- The .NET for iOS versions a watch app has started with: any other one builds with a warning
+         (_WatchiousCheckIOSSdkVersion in Watchious.Sdk.watchOS.targets). Extend the list only after the watch sample runs
+         on the new version. -->
+    <_WatchiousTestedIOSSdkVersions>27.2.10000;27.2.11039</_WatchiousTestedIOSSdkVersions>
     <!-- A watch app has no web assets (wwwroot), and the Razor SDK's static web assets steps fail in the per-CPU
          builds of .NET for Android. -->
     <StaticWebAssetsEnabled Condition="'$(StaticWebAssetsEnabled)' == ''">false</StaticWebAssetsEnabled>
