@@ -32,6 +32,7 @@ tasks.register<Jar>("watchiousBindingApi") {
         // Not the anonymous class that implements Health Services' callback, which .NET can't see.
         include("com/kebechet/watchious/health/WatchiousHealthServices.class")
         include("com/kebechet/watchious/health/WatchiousHealthServices\$Listener.class")
+        include("com/kebechet/watchious/health/WatchiousHealthServices\$CapabilitiesCallback.class")
         include("com/kebechet/watchious/health/WatchiousHealthServices\$StartCallback.class")
         include("com/kebechet/watchious/health/WatchiousHealthServices\$Callback.class")
         include("com/kebechet/watchious/health/WatchiousHealthServices\$RecoveryCallback.class")

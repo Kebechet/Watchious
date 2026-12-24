@@ -1,4 +1,5 @@
 using Kebechet.Types.Health.Enums;
+using Kebechet.Types.Health.Enums.Errors;
 using Kebechet.Types.Health.Models;
 using Kebechet.Types.Health.Models.Metrics;
 
@@ -8,26 +9,43 @@ namespace Watchious.Health;
 // workouts. HealthKit on watchOS, Health Services on Wear OS.
 public interface IHealthService
 {
+    // Whether this device has the watch's health service: Health Services on Wear OS, HealthKit on watchOS.
     bool IsSupported { get; }
 
     IHealthWorkoutService Activity { get; }
 
-    // For HealthDataType.HeartRate and ExerciseSession; any other type throws HealthDataTypeNotSupportedException.
+    // For HealthDataType.ExerciseSession, HeartRate, ActiveCaloriesBurned and Steps; any other type throws
+    // HealthDataTypeNotSupportedException. canRequestBackgroundReadPermission: Wear OS asks separately whether the app may read
+    // the heart rate while it isn't open and no workout runs. The project sets WatchiousHealthInBackground for it.
     Task<RequestPermissionResult> RequestPermissions(
         IList<HealthPermissionDto> healthPermissions,
+        bool canRequestBackgroundReadPermission = false,
         CancellationToken cancellationToken = default);
+
+    // Without asking the user. HealthKit never tells whether the app may read, so there a read is Undisclosed; Wear OS says
+    // Denied also for what the user was never asked.
+    Task<IList<HealthPermissionStatusResult>> GetPermissionStatuses(
+        IList<HealthPermissionDto> permissions,
+        CancellationToken cancellationToken = default);
+
+    // The watch's settings page for the app, where the user can allow what they refused before. watchOS has none that an app
+    // can open: OpenPermissionSettingsError.NotSupported.
+    Result<OpenPermissionSettingsError> OpenPermissionSettings();
 }
 
 public interface IHealthWorkoutService
 {
+    // Which workouts this watch can record, and what it measures during each.
+    Task<WorkoutCapabilities> GetCapabilities();
+
     Task<WorkoutSession?> GetActive();
 
     Task<bool> IsRunning();
 
     Task<bool> IsPaused();
 
-    // Throws WorkoutStartException when the watch refuses, also when another app's workout runs (see
-    // WorkoutOptions.ReplaceOtherAppsWorkout).
+    // Throws WorkoutStartException when the watch refuses: an activity type it doesn't have, a missing permission, or another
+    // app's running workout (WorkoutOptions.ReplaceOtherAppsWorkout). A swim needs WorkoutOptions.Swim.
     Task Start(ActivityType activityType, string? title = null, WorkoutOptions? options = null);
 
     // Both complete when the watch says that the workout is paused or runs again.

@@ -18,8 +18,10 @@
     }
     else if (state is null)
     {
+        <Picker Text="Activity" Items="activityNames" @bind-SelectedIndex="selectedActivity" />
+        <Button Text="Start" OnClick="StartAsync" />
         <Button Text="Allow" OnClick="RequestPermissionsAsync" />
-        <Button Text="Start run" OnClick="StartAsync" />
+        <Button Text="Settings" OnClick="OpenSettings" />
     }
     else
     {
@@ -28,6 +30,7 @@
     }
     <Label Style="TextStyle.Caption">@status</Label>
     <Label Style="TextStyle.Caption">Last: @lastWorkout</Label>
+    <Label Style="TextStyle.Caption">@permissions</Label>
 </List>
 
 @code {
@@ -37,12 +40,15 @@
         new() { HealthDataType = HealthDataType.ExerciseSession, PermissionType = PermissionType.Write },
     ];
 
-    private const string RunTitle = "Watchious run";
-
+    // What the watch can record, and a swim in both places.
+    private List<(string Name, ActivityType Type, Swim? Swim)> activities = [];
+    private List<string> activityNames = [];
+    private int selectedActivity;
     private WorkoutSessionState? state;
     private string heartRateText = "-- bpm";
     private string status = "";
     private string lastWorkout = "";
+    private string permissions = "";
     private bool isOtherAppsWorkoutRunning;
 
     protected override async Task OnInitializedAsync()
@@ -54,6 +60,24 @@
         // A workout started before the user left this page runs on.
         var active = await Health.Activity.GetActive();
         state = active?.State;
+        var capabilities = await Health.Activity.GetCapabilities();
+        activities = [.. capabilities.ActivityTypes.SelectMany(ToActivities)];
+        activityNames = [.. activities.Select(activity => activity.Name)];
+        selectedActivity = Math.Max(0, activities.FindIndex(activity => activity.Type == ActivityType.Running));
+        await ShowPermissionsAsync();
+    }
+
+    private static IEnumerable<(string Name, ActivityType Type, Swim? Swim)> ToActivities(ActivityType type)
+    {
+        return type == ActivityType.Swimming
+            ? [("Pool swim, 25 m", type, Swim.Pool(25)), ("Open water swim", type, Swim.OpenWater)]
+            : [(type == ActivityType.Unknown ? "Other" : type.ToString(), type, null)];
+    }
+
+    private async Task ShowPermissionsAsync()
+    {
+        var statuses = await Health.GetPermissionStatuses(Permissions);
+        permissions = string.Join(", ", statuses.Select(status => $"{status.Permission.HealthDataType}: {status.Status}"));
     }
 
     public void Dispose()
@@ -66,7 +90,18 @@
     private async Task RequestPermissionsAsync()
     {
         var result = await Health.RequestPermissions(Permissions);
-        status = result.IsSuccess ? "Allowed" : $"Denied: {string.Join(", ", result.DeniedPermissions)}{result.Error}";
+        var denied = string.Join(", ", result.DeniedPermissions.Select(permission => permission.HealthDataType));
+        status = result.IsSuccess ? "Allowed" : $"{result.Error}: {denied}{(result.IsPermissionScreenShown ? "" : " (not asked)")}";
+        await ShowPermissionsAsync();
+    }
+
+    private void OpenSettings()
+    {
+        var result = Health.OpenPermissionSettings();
+        if (!result.IsSuccess)
+        {
+            status = $"Settings: {result.Error}";
+        }
     }
 
     private async Task StartAsync()
@@ -75,7 +110,7 @@
         {
             try
             {
-                await Health.Activity.Start(ActivityType.Running, RunTitle);
+                await StartSelectedAsync(false);
             }
             catch (WorkoutStartException exception) when (exception.Error == WorkoutStartError.OtherAppsWorkoutRunning)
             {
@@ -87,7 +122,14 @@
     private async Task ReplaceAsync()
     {
         isOtherAppsWorkoutRunning = false;
-        await RunAsync(() => Health.Activity.Start(ActivityType.Running, RunTitle, new WorkoutOptions { ReplaceOtherAppsWorkout = true }));
+        await RunAsync(() => StartSelectedAsync(true));
+    }
+
+    private Task StartSelectedAsync(bool replaceOtherAppsWorkout)
+    {
+        var activity = activities[selectedActivity];
+        var options = new WorkoutOptions { Swim = activity.Swim, ReplaceOtherAppsWorkout = replaceOtherAppsWorkout };
+        return Health.Activity.Start(activity.Type, activity.Name, options);
     }
 
     private async Task PauseOrResumeAsync()
@@ -108,7 +150,7 @@
         }
         catch (Exception exception)
         {
-            status = exception.Message;
+            status = exception is WorkoutStartException start ? $"{start.Error}: {start.Message}" : exception.Message;
         }
     }
 

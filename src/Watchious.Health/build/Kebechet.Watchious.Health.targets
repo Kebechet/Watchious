@@ -18,4 +18,12 @@
     <WatchiousPackagePermission Include="android.permission.ACTIVITY_RECOGNITION" />
   </ItemGroup>
 
+  <!-- Wear OS asks separately whether an app may read the heart rate in the background, and Google Play asks why. So only an app
+       with <WatchiousHealthInBackground>true</WatchiousHealthInBackground> declares it: the first until Android 15, the second
+       from Android 16. -->
+  <ItemGroup Condition="'$(WatchiousHealthInBackground)' == 'true'">
+    <WatchiousManifestPermission Include="BODY_SENSORS_BACKGROUND" Attributes="android:maxSdkVersion=&quot;35&quot;" />
+    <WatchiousManifestPermission Include="health.READ_HEALTH_DATA_IN_BACKGROUND" />
+  </ItemGroup>
+
 </Project>

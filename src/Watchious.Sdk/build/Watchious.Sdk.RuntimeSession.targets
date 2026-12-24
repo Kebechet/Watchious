@@ -47,17 +47,17 @@
   </PropertyGroup>
 
   <ItemGroup Condition="'$(_WatchiousDeclarationPlatform)' == 'Wear OS' And '$(_WatchiousSessionMode)' != ''">
-    <_WatchiousManifestPermission Include="FOREGROUND_SERVICE;$(_WatchiousSessionServicePermission);POST_NOTIFICATIONS;WAKE_LOCK" />
+    <WatchiousManifestPermission Include="FOREGROUND_SERVICE;$(_WatchiousSessionServicePermission);POST_NOTIFICATIONS;WAKE_LOCK" />
     <!-- A health service needs a sensor permission, and this is the one that Android grants without asking the user. -->
-    <_WatchiousManifestPermission Include="HIGH_SAMPLING_RATE_SENSORS" Condition="'$(WatchiousRuntimeSessionServiceType)' == 'health'" />
-    <_WatchiousManifestPermission Include="TURN_SCREEN_ON" Condition="'$(WatchiousRuntimeSession)' == 'SmartAlarm'" />
+    <WatchiousManifestPermission Include="HIGH_SAMPLING_RATE_SENSORS" Condition="'$(WatchiousRuntimeSessionServiceType)' == 'health'" />
+    <WatchiousManifestPermission Include="TURN_SCREEN_ON" Condition="'$(WatchiousRuntimeSession)' == 'SmartAlarm'" />
   </ItemGroup>
 
   <!-- With WatchiousExactAlarms set to Schedule, the user allows the alarm. SCHEDULE_EXACT_ALARM here is for Android before 13,
        which introduced USE_EXACT_ALARM. -->
   <ItemGroup Condition="'$(_WatchiousDeclarationPlatform)' == 'Wear OS' And '$(WatchiousRuntimeSession)' == 'SmartAlarm' And '$(WatchiousExactAlarms)' != 'Schedule'">
-    <_WatchiousManifestPermission Include="USE_EXACT_ALARM" />
-    <_WatchiousManifestPermission Include="SCHEDULE_EXACT_ALARM" Attributes=" android:maxSdkVersion=&quot;32&quot;" />
+    <WatchiousManifestPermission Include="USE_EXACT_ALARM" />
+    <WatchiousManifestPermission Include="SCHEDULE_EXACT_ALARM" Attributes="android:maxSdkVersion=&quot;32&quot;" />
   </ItemGroup>
 
 </Project>

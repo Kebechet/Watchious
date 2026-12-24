@@ -9,4 +9,7 @@ public sealed record WorkoutOptions
     // WorkoutStartError.OtherAppsWorkoutRunning unless this is true, to let the app ask the user first.
     // ⚠️ watchOS doesn't tell whether another app's workout runs: there a start just ends it.
     public bool ReplaceOtherAppsWorkout { get; init; }
+
+    // For ActivityType.Swimming, which needs it: Swim.Pool(25) or Swim.OpenWater.
+    public Swim? Swim { get; init; }
 }

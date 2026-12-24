@@ -54,8 +54,8 @@
   <ItemGroup>
     <WatchiousUsageDescription Include="Location" Text="The Watch APIs page shows where you are." />
     <WatchiousUsageDescription Include="Motion" Text="The Watch APIs pages show the air pressure and count your steps." />
-    <WatchiousUsageDescription Include="HealthRead" Text="The Workout page shows your heart rate during a run." />
-    <WatchiousUsageDescription Include="HealthWrite" Text="The Workout page saves your runs as workouts." />
+    <WatchiousUsageDescription Include="HealthRead" Text="The Workout page shows your heart rate during a workout." />
+    <WatchiousUsageDescription Include="HealthWrite" Text="The Workout page saves your workouts." />
     <WatchiousEntitlement Include="HealthKit" />
   </ItemGroup>
 

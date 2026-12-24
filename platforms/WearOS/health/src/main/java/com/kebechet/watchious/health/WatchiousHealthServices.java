@@ -1,6 +1,7 @@
 package com.kebechet.watchious.health;
 
 import android.content.Context;
+import android.content.pm.PackageManager;
 import android.os.SystemClock;
 
 import androidx.annotation.NonNull;
@@ -10,6 +11,7 @@ import androidx.health.services.client.ExerciseUpdateCallback;
 import androidx.health.services.client.HealthServices;
 import androidx.health.services.client.data.Availability;
 import androidx.health.services.client.data.DataType;
+import androidx.health.services.client.data.ExerciseCapabilities;
 import androidx.health.services.client.data.ExerciseConfig;
 import androidx.health.services.client.data.ExerciseEndReason;
 import androidx.health.services.client.data.ExerciseInfo;
@@ -17,6 +19,7 @@ import androidx.health.services.client.data.ExerciseLapSummary;
 import androidx.health.services.client.data.ExerciseState;
 import androidx.health.services.client.data.ExerciseTrackedStatus;
 import androidx.health.services.client.data.ExerciseType;
+import androidx.health.services.client.data.ExerciseTypeCapabilities;
 import androidx.health.services.client.data.ExerciseUpdate;
 import androidx.health.services.client.data.SampleDataPoint;
 
@@ -25,6 +28,10 @@ import com.google.common.util.concurrent.ListenableFuture;
 
 import java.time.Instant;
 import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executor;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -50,6 +57,13 @@ public final class WatchiousHealthServices {
         void onFailed(@NonNull String error);
     }
 
+    public interface CapabilitiesCallback {
+        // The ids of the ExerciseTypes that the watch has, and for each what it measures: the bits 1 << WorkoutMetric.
+        void onCapabilities(@NonNull int[] exerciseTypes, @NonNull int[] metrics);
+
+        void onFailed(@NonNull String error);
+    }
+
     public interface Callback {
         // error is null on success.
         void onComplete(@Nullable String error);
@@ -65,6 +79,11 @@ public final class WatchiousHealthServices {
     private static final int REASON_OTHER_APP = 1;
     private static final int REASON_PERMISSION_LOST = 2;
     private static final int REASON_SYSTEM = 3;
+
+    private static final String HEALTH_SERVICES_PACKAGE = "com.google.android.wearable.healthservices";
+
+    // By the numbers of Watchious.Health.WorkoutMetric.
+    private static final List<DataType<?, ?>> METRICS = Collections.singletonList(DataType.HEART_RATE_BPM);
 
     private final Context context;
     private final ExerciseClient exerciseClient;
@@ -109,16 +128,69 @@ public final class WatchiousHealthServices {
         };
     }
 
-    // exerciseType is Kebechet.Types.Health.Enums.ActivityType's name. Health Services runs one exercise at a time and ends
-    // another app's without a question, so Google's guide asks first:
+    // Whether the watch has Health Services, which is an app of its own.
+    public static boolean isAvailable(@NonNull Context context) {
+        try {
+            return context.getPackageManager().getApplicationInfo(HEALTH_SERVICES_PACKAGE, 0).enabled;
+        } catch (PackageManager.NameNotFoundException exception) {
+            return false;
+        }
+    }
+
+    public void getCapabilities(@NonNull CapabilitiesCallback callback) {
+        ListenableFuture<ExerciseCapabilities> future = exerciseClient.getCapabilitiesAsync();
+        complete(future, error -> {
+            if (error != null) {
+                callback.onFailed(error);
+                return;
+            }
+            Map<ExerciseType, ExerciseTypeCapabilities> capabilities = Futures.getUnchecked(future).getTypeToCapabilities();
+            int[] exerciseTypes = new int[capabilities.size()];
+            int[] metrics = new int[capabilities.size()];
+            int index = 0;
+            for (Map.Entry<ExerciseType, ExerciseTypeCapabilities> entry : capabilities.entrySet()) {
+                exerciseTypes[index] = entry.getKey().getId();
+                for (int metric = 0; metric < METRICS.size(); metric++) {
+                    if (entry.getValue().getSupportedDataTypes().contains(METRICS.get(metric))) {
+                        metrics[index] |= 1 << metric;
+                    }
+                }
+                index++;
+            }
+            callback.onCapabilities(exerciseTypes, metrics);
+        });
+    }
+
+    // exerciseType is an ExerciseType's id and metrics the bits 1 << WorkoutMetric, both as getCapabilities gives them:
+    // Health Services refuses what the watch doesn't have. poolLengthMeters is 0 for anything but a swim in a pool. Health
+    // Services runs one exercise at a time and ends another app's without a question, so Google's guide asks first:
     // https://developer.android.com/health-and-fitness/health-services/active-data
     public void startExercise(
-        @NonNull String exerciseType,
+        int exerciseType,
+        int metrics,
+        float poolLengthMeters,
         boolean replaceOtherAppsExercise,
         @NonNull Listener listener,
         @NonNull StartCallback callback) {
+        Set<DataType<?, ?>> dataTypes = new HashSet<>();
+        for (int metric = 0; metric < METRICS.size(); metric++) {
+            if ((metrics & (1 << metric)) != 0) {
+                dataTypes.add(METRICS.get(metric));
+            }
+        }
+        // For an exercise without any data type Health Services wants the BODY_SENSORS permission, which the user may have
+        // refused. Calories need only ACTIVITY_RECOGNITION.
+        if (dataTypes.isEmpty()) {
+            dataTypes.add(DataType.CALORIES_TOTAL);
+        }
+        ExerciseConfig config = ExerciseConfig.builder(ExerciseType.fromId(exerciseType))
+            .setDataTypes(dataTypes)
+            .setIsAutoPauseAndResumeEnabled(false)
+            .setIsGpsEnabled(false)
+            .setSwimmingPoolLengthMeters(poolLengthMeters)
+            .build();
         if (replaceOtherAppsExercise) {
-            startNow(exerciseType, listener, callback);
+            startNow(config, listener, callback);
             return;
         }
         ListenableFuture<ExerciseInfo> future = exerciseClient.getCurrentExerciseInfoAsync();
@@ -128,20 +200,15 @@ public final class WatchiousHealthServices {
             } else if (Futures.getUnchecked(future).getExerciseTrackedStatus() == ExerciseTrackedStatus.OTHER_APP_IN_PROGRESS) {
                 callback.onOtherAppsExerciseRunning();
             } else {
-                startNow(exerciseType, listener, callback);
+                startNow(config, listener, callback);
             }
         });
     }
 
-    private void startNow(@NonNull String exerciseType, @NonNull Listener listener, @NonNull StartCallback callback) {
+    private void startNow(@NonNull ExerciseConfig config, @NonNull Listener listener, @NonNull StartCallback callback) {
         attachments.incrementAndGet();
         this.listener = listener;
         exerciseClient.setUpdateCallback(executor, updateCallback);
-        ExerciseConfig config = ExerciseConfig.builder(toExerciseType(exerciseType))
-            .setDataTypes(Collections.singleton(DataType.HEART_RATE_BPM))
-            .setIsAutoPauseAndResumeEnabled(false)
-            .setIsGpsEnabled(false)
-            .build();
         complete(exerciseClient.startExerciseAsync(config), error -> {
             // C# forgets a workout that failed to start, so nothing else would remove them.
             if (error != null) {
@@ -271,37 +338,5 @@ public final class WatchiousHealthServices {
             }
             callback.onComplete(error);
         }, executor);
-    }
-
-    @NonNull
-    private static ExerciseType toExerciseType(@NonNull String activityType) {
-        switch (activityType) {
-            case "Running":
-                return ExerciseType.RUNNING;
-            case "Walking":
-                return ExerciseType.WALKING;
-            case "Cycling":
-                return ExerciseType.BIKING;
-            case "Hiking":
-                return ExerciseType.HIKING;
-            case "Swimming":
-                return ExerciseType.SWIMMING_POOL;
-            case "Yoga":
-                return ExerciseType.YOGA;
-            case "StrengthTraining":
-                return ExerciseType.WEIGHTLIFTING;
-            case "Elliptical":
-                return ExerciseType.ELLIPTICAL;
-            case "Rowing":
-                return ExerciseType.ROWING_MACHINE;
-            case "HighIntensityIntervalTraining":
-                return ExerciseType.HIGH_INTENSITY_INTERVAL_TRAINING;
-            case "Pilates":
-                return ExerciseType.PILATES;
-            case "StairClimbing":
-                return ExerciseType.STAIR_CLIMBING;
-            default:
-                return ExerciseType.WORKOUT;
-        }
     }
 }

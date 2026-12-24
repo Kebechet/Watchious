@@ -1,6 +1,5 @@
 using Kebechet.Types.Health.Constants;
 using Kebechet.Types.Health.Enums;
-using Kebechet.Types.Health.Enums.Errors;
 using Kebechet.Types.Health.Models;
 using Kebechet.Types.Health.Models.Metrics;
 using Microsoft.Extensions.DependencyInjection;
@@ -132,59 +131,6 @@ public class HealthTests
 
         // Assert
         workout.ShouldBeNull();
-    }
-
-    [Fact]
-    public async Task RequestPermissions_ReportsTheDeniedOnes()
-    {
-        // Arrange
-        var health = CreateHealth(new FakeHealthBackend { Denied = ["android.permission.BODY_SENSORS"] });
-
-        // Act
-        var result = await health.RequestPermissions([new HealthPermissionDto { HealthDataType = HealthDataType.HeartRate, PermissionType = PermissionType.Read }], TestContext.Current.CancellationToken);
-
-        // Assert
-        result.IsSuccess.ShouldBeFalse();
-        result.DeniedPermissions.ShouldBe(["android.permission.BODY_SENSORS"]);
-    }
-
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task RequestPermissions_ForATypeTheWatchDoesntOffer_Throws(bool hasSensors)
-    {
-        // Arrange
-        var backend = new FakeHealthBackend();
-        var health = CreateHealth(hasSensors ? backend : new UnavailableHealthBackend());
-        HealthPermissionDto[] permissions =
-        [
-            new() { HealthDataType = HealthDataType.HeartRate, PermissionType = PermissionType.Read },
-            new() { HealthDataType = HealthDataType.Steps, PermissionType = PermissionType.Read },
-        ];
-
-        // Act
-        var request = () => health.RequestPermissions(permissions, TestContext.Current.CancellationToken);
-
-        // Assert
-        var exception = await request.ShouldThrowAsync<HealthDataTypeNotSupportedException>();
-        exception.DataTypes.ShouldBe([HealthDataType.Steps]);
-        exception.Platform.ShouldBe(hasSensors ? "Wear OS" : "the desktop preview");
-        exception.Message.ShouldContain("Steps");
-        backend.PermissionRequests.ShouldBe(0);
-    }
-
-    [Fact]
-    public async Task RequestPermissions_WithoutHealthSensors_ReportsTheSdkUnavailable()
-    {
-        // Arrange
-        var health = CreateHealth(new UnavailableHealthBackend());
-
-        // Act
-        var result = await health.RequestPermissions([new HealthPermissionDto { HealthDataType = HealthDataType.HeartRate, PermissionType = PermissionType.Read }], TestContext.Current.CancellationToken);
-
-        // Assert
-        health.IsSupported.ShouldBeFalse();
-        result.Error.ShouldBe(RequestPermissionError.SdkUnavailable);
     }
 
     [Fact]
@@ -433,7 +379,7 @@ public class HealthTests
         }
     }
 
-    private static HealthService CreateHealth(
+    internal static HealthService CreateHealth(
         IHealthBackend backend,
         IWorkoutStore? store = null,
         TimeProvider? clock = null,

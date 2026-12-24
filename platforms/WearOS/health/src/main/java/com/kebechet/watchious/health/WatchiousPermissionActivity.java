@@ -16,10 +16,11 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 
 // Asks for runtime permissions on behalf of Watchious.Health, which has no activity of its own to get the answer
-// in: a transparent activity shows the system's dialogs and reports the denied permissions.
+// in: a transparent activity shows the system's dialogs and tells when they are over.
 public final class WatchiousPermissionActivity extends Activity {
     public interface Callback {
-        void onResult(@NonNull String[] deniedPermissions);
+        // isScreenShown: Android asked the user. It asks for a permission at most twice, and after that denies it at once.
+        void onResult(boolean isScreenShown);
     }
 
     private static final String PermissionsExtra = "permissions";
@@ -27,6 +28,9 @@ public final class WatchiousPermissionActivity extends Activity {
     private static final AtomicInteger lastRequestId = new AtomicInteger();
     // Each request keeps its own callback, so two requests at once both get their answer.
     private static final Map<Integer, Callback> pendingCallbacks = new ConcurrentHashMap<>();
+
+    // Android's dialog covered this activity, or outlived an earlier instance of it.
+    private boolean isScreenShown;
 
     public static void request(@NonNull Context context, @NonNull String[] permissions, @NonNull Callback callback) {
         List<String> missing = new ArrayList<>();
@@ -36,7 +40,7 @@ public final class WatchiousPermissionActivity extends Activity {
             }
         }
         if (missing.isEmpty()) {
-            callback.onResult(new String[0]);
+            callback.onResult(false);
             return;
         }
 
@@ -55,7 +59,15 @@ public final class WatchiousPermissionActivity extends Activity {
         // Recreated (after a configuration change), the activity gets the answer to the request it already made.
         if (savedInstanceState == null) {
             requestPermissions(requestedPermissions(), 1);
+        } else {
+            isScreenShown = true;
         }
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        isScreenShown = true;
     }
 
     @Override
@@ -74,21 +86,13 @@ public final class WatchiousPermissionActivity extends Activity {
         }
     }
 
-    // The answer comes from the granted permissions, not from onRequestPermissionsResult's arrays: an interrupted
-    // request reports them empty, which would read as all granted.
+    // The caller looks up what is granted: an interrupted request reports onRequestPermissionsResult's arrays empty, which
+    // would read as all granted.
     private void reportResult() {
         Callback callback = pendingCallbacks.remove(getIntent().getIntExtra(RequestIdExtra, 0));
-        if (callback == null) {
-            return;
+        if (callback != null) {
+            callback.onResult(isScreenShown);
         }
-
-        List<String> denied = new ArrayList<>();
-        for (String permission : requestedPermissions()) {
-            if (checkSelfPermission(permission) != PackageManager.PERMISSION_GRANTED) {
-                denied.add(permission);
-            }
-        }
-        callback.onResult(denied.toArray(new String[0]));
     }
 
     @NonNull

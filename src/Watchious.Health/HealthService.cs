@@ -21,8 +21,21 @@ internal interface IHealthBackend
     // The app's own identifier (package name / bundle identifier), which Kebechet.Maui.Health puts in DataOrigin.
     string? DataOrigin { get; }
 
-    // The denied permissions' names.
-    Task<IList<string>> RequestPermissionsAsync(IList<HealthPermissionDto> permissions, CancellationToken cancellationToken);
+    // Each permission is one read or one write.
+    HealthPermissionStatus GetPermissionStatus(HealthPermissionDto permission);
+
+    Task<PermissionAnswer> RequestPermissionsAsync(
+        IReadOnlyList<HealthPermissionDto> permissions,
+        bool canRequestBackgroundRead,
+        CancellationToken cancellationToken);
+
+    // Throws InvalidOperationException, with what to add, when the app may not ask to read in the background.
+    void EnsureBackgroundReadDeclared();
+
+    // Whether the watch has a screen for the app's permissions and opened it.
+    bool OpenPermissionSettings();
+
+    Task<WorkoutCapabilities> GetCapabilitiesAsync();
 
     // Throws WorkoutStartException when the watch refuses.
     Task StartWorkoutAsync(ActivityType activityType, WorkoutOptions options);
@@ -51,6 +64,9 @@ internal interface IHealthBackend
     Action<WorkoutEndReason, DateTimeOffset>? WorkoutEnded { get; set; }
 }
 
+// BackgroundReadStatus is null when it wasn't asked for, and on a watch without such a permission.
+internal readonly record struct PermissionAnswer(bool IsScreenShown, HealthPermissionStatus? BackgroundReadStatus = null);
+
 // A workout outlives the app: the platform keeps it running (HealthKit's session keeps the app running in the
 // background; on Wear OS a foreground service does, with an ongoing activity that brings the user back), and the next
 // HealthService picks it up again from what the store kept (https://github.com/Kebechet/Watchious/issues/13).
@@ -60,6 +76,7 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
     private static readonly TimeSpan SaveInterval = TimeSpan.FromSeconds(30);
 
     private readonly IHealthBackend _backend;
+    private readonly HealthPermissions _permissions;
     private readonly WatchEvents _events;
     private readonly EndedWorkouts _endedWorkouts;
     private readonly IWorkoutStore? _store;
@@ -91,6 +108,7 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
         TimeProvider? timeProvider = null)
     {
         _backend = backend;
+        _permissions = new HealthPermissions(backend);
         _events = events;
         _endedWorkouts = endedWorkouts;
         _store = store;
@@ -116,31 +134,39 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
 
     public IHealthWorkoutService Activity => this;
 
-    public async Task<RequestPermissionResult> RequestPermissions(
+    public Task<RequestPermissionResult> RequestPermissions(
         IList<HealthPermissionDto> healthPermissions,
+        bool canRequestBackgroundReadPermission = false,
         CancellationToken cancellationToken = default)
     {
-        // Before IsSupported, so that the desktop preview finds it too.
-        var unsupported = healthPermissions.Select(permission => permission.HealthDataType).Except(_backend.SupportedDataTypes).ToList();
-        if (unsupported.Count > 0)
-        {
-            throw new HealthDataTypeNotSupportedException(unsupported, _backend.PlatformName, _backend.SupportedDataTypes);
-        }
+        return _permissions.RequestAsync(healthPermissions, canRequestBackgroundReadPermission, cancellationToken);
+    }
 
-        if (!_backend.IsSupported)
-        {
-            return new RequestPermissionResult { Error = RequestPermissionError.SdkUnavailable };
-        }
+    public Task<IList<HealthPermissionStatusResult>> GetPermissionStatuses(
+        IList<HealthPermissionDto> permissions,
+        CancellationToken cancellationToken = default)
+    {
+        return Task.FromResult(_permissions.GetStatuses(permissions));
+    }
 
+    public Result<OpenPermissionSettingsError> OpenPermissionSettings()
+    {
         try
         {
-            var denied = await _backend.RequestPermissionsAsync(healthPermissions, cancellationToken);
-            return new RequestPermissionResult { DeniedPermissions = denied };
+            return new Result<OpenPermissionSettingsError>
+            {
+                Error = _backend.IsSupported && _backend.OpenPermissionSettings() ? null : OpenPermissionSettingsError.NotSupported,
+            };
         }
-        catch (Exception exception) when (exception is not OperationCanceledException)
+        catch (Exception exception)
         {
-            return new RequestPermissionResult { Error = RequestPermissionError.ProblemWhileGrantingPermissions, ErrorException = exception };
+            return new Result<OpenPermissionSettingsError> { Error = OpenPermissionSettingsError.UnexpectedException, ErrorException = exception };
         }
+    }
+
+    public Task<WorkoutCapabilities> GetCapabilities()
+    {
+        return _backend.GetCapabilitiesAsync();
     }
 
     public async Task<WorkoutSession?> GetActive()
@@ -172,6 +198,13 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
 
     public async Task Start(ActivityType activityType, string? title = null, WorkoutOptions? options = null)
     {
+        if (activityType == ActivityType.Swimming && options?.Swim is null)
+        {
+            throw new ArgumentException(
+                $"A swim needs {nameof(WorkoutOptions)}.{nameof(WorkoutOptions.Swim)}: {nameof(Swim)}.{nameof(Swim.Pool)} with the pool's length, or {nameof(Swim)}.{nameof(Swim.OpenWater)}.",
+                nameof(options));
+        }
+
         await _recovery;
         WorkoutSession session;
         lock (_lock)

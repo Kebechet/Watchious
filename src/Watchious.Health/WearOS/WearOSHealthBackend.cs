@@ -1,25 +1,33 @@
 using System.Diagnostics;
 using Android;
 using Android.App;
+using Android.Content;
+using Android.Content.PM;
+using Android.Provider;
 using Kebechet.Types.Health.Enums;
 using Kebechet.Types.Health.Models;
+using Microsoft.Extensions.Logging;
 using Watchious.Health.Native;
+using Uri = Android.Net.Uri;
 
 namespace Watchious.Health.WearOS;
 
 // Wear OS Health Services through the module's Java API (platforms/WearOS/health).
-internal sealed class WearOSHealthBackend(string? workoutRoute) : Java.Lang.Object, IHealthBackend, WatchiousHealthServices.IListener
+internal sealed class WearOSHealthBackend(string? workoutRoute, ILogger<WearOSHealthBackend> logger)
+    : Java.Lang.Object, IHealthBackend, WatchiousHealthServices.IListener
 {
-    // Android 16 replaced BODY_SENSORS with this health permission.
+    // Android 16 replaced BODY_SENSORS and BODY_SENSORS_BACKGROUND with these health permissions:
+    // https://developer.android.com/health-and-fitness/health-services/permissions
     private const string ReadHeartRatePermission = "android.permission.health.READ_HEART_RATE";
+    private const string ReadInBackgroundPermission = "android.permission.health.READ_HEALTH_DATA_IN_BACKGROUND";
 
     private readonly WatchiousHealthServices _healthServices = new(Application.Context, workoutRoute);
 
-    public bool IsSupported => true;
+    public bool IsSupported { get; } = WatchiousHealthServices.IsAvailable(Application.Context);
 
     public string PlatformName => "Wear OS";
 
-    public IReadOnlyCollection<HealthDataType> SupportedDataTypes { get; } = [HealthDataType.HeartRate, HealthDataType.ExerciseSession];
+    public IReadOnlyCollection<HealthDataType> SupportedDataTypes { get; } = HealthDataTypes.All;
 
     public HealthDataSdk DataSdk => HealthDataSdk.GoogleHealthServices;
 
@@ -31,21 +39,115 @@ internal sealed class WearOSHealthBackend(string? workoutRoute) : Java.Lang.Obje
 
     public Action<WorkoutEndReason, DateTimeOffset>? WorkoutEnded { get; set; }
 
-    public Task<IList<string>> RequestPermissionsAsync(IList<HealthPermissionDto> permissions, CancellationToken cancellationToken)
+    // Android tells only what is granted.
+    public HealthPermissionStatus GetPermissionStatus(HealthPermissionDto permission)
     {
-        var androidPermissions = permissions.SelectMany(ToAndroidPermissions).Distinct().ToArray();
-        var result = new TaskCompletionSource<IList<string>>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var cancellation = cancellationToken.Register(() => result.TrySetCanceled(cancellationToken));
-        _ = result.Task.ContinueWith(_ => cancellation.Dispose(), CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
-        WatchiousPermissionActivity.Request(Application.Context, androidPermissions, new PermissionCallback(result));
-        return result.Task;
+        return ToStatus(IsGranted(ToAndroidPermission(permission.HealthDataType)));
     }
 
-    public Task StartWorkoutAsync(ActivityType activityType, WorkoutOptions options)
+    public async Task<PermissionAnswer> RequestPermissionsAsync(
+        IReadOnlyList<HealthPermissionDto> permissions,
+        bool canRequestBackgroundRead,
+        CancellationToken cancellationToken)
     {
+        string[] androidPermissions = [.. permissions.SelectMany(permission => ToRequested(permission.HealthDataType)).Distinct()];
+        var isScreenShown = await RequestAsync(androidPermissions, cancellationToken);
+        var backgroundPermission = GetBackgroundPermission();
+        if (!canRequestBackgroundRead || backgroundPermission is null)
+        {
+            return new PermissionAnswer(isScreenShown);
+        }
+
+        // On its own, and only when the app may read at all: Android ignores a request for both at once.
+        if (IsGranted(HeartRatePermission))
+        {
+            var isBackgroundScreenShown = await RequestAsync([backgroundPermission], cancellationToken);
+            isScreenShown |= isBackgroundScreenShown;
+        }
+
+        return new PermissionAnswer(isScreenShown, ToStatus(IsGranted(backgroundPermission)));
+    }
+
+    public void EnsureBackgroundReadDeclared()
+    {
+        var permission = GetBackgroundPermission();
+        var context = Application.Context;
+        var package = context.PackageManager!.GetPackageInfo(context.PackageName!, PackageInfoFlags.Permissions);
+        if (permission is not null && package?.RequestedPermissions?.Contains(permission) != true)
+        {
+            throw new InvalidOperationException(
+                $"To read health data in the background, the app's project needs <WatchiousHealthInBackground>true</WatchiousHealthInBackground>, which declares {permission}.");
+        }
+    }
+
+    public bool OpenPermissionSettings()
+    {
+        var context = Application.Context;
+        var intent = new Intent(Settings.ActionApplicationDetailsSettings, Uri.FromParts("package", context.PackageName, null));
+        intent.AddFlags(ActivityFlags.NewTask);
+        try
+        {
+            context.StartActivity(intent);
+            return true;
+        }
+        catch (ActivityNotFoundException)
+        {
+            return false;
+        }
+    }
+
+    public async Task<WorkoutCapabilities> GetCapabilitiesAsync()
+    {
+        if (!IsSupported)
+        {
+            return new WorkoutCapabilities(new Dictionary<ActivityType, IReadOnlyCollection<WorkoutMetric>>());
+        }
+
+        var exerciseTypes = await GetExerciseTypesAsync();
+        return ExerciseTypes.GetCapabilities(exerciseTypes);
+    }
+
+    public async Task StartWorkoutAsync(ActivityType activityType, WorkoutOptions options)
+    {
+        if (!IsGranted(Manifest.Permission.ActivityRecognition))
+        {
+            throw new WorkoutStartException(
+                WorkoutStartError.MissingPermission,
+                $"The user hasn't allowed workouts ({Manifest.Permission.ActivityRecognition}). Ask with {nameof(IHealthService.RequestPermissions)} for {nameof(HealthDataType)}.{nameof(HealthDataType.ExerciseSession)}.");
+        }
+
+        IReadOnlyDictionary<ExerciseType, IReadOnlyCollection<WorkoutMetric>> exerciseTypes;
+        try
+        {
+            exerciseTypes = await GetExerciseTypesAsync();
+        }
+        catch (InvalidOperationException exception)
+        {
+            throw new WorkoutStartException(WorkoutStartError.Failed, exception.Message, exception);
+        }
+
+        var exerciseType = ExerciseTypes.Find(activityType, options.Swim, exerciseTypes);
+        if (exerciseType is null)
+        {
+            throw WorkoutStartException.ForActivityType(activityType);
+        }
+
+        // Health Services refuses an exercise with a metric that the user didn't allow, and Google's guide says to leave it out.
+        var metrics = exerciseTypes[exerciseType.Value].ToHashSet();
+        if (!IsGranted(HeartRatePermission) && metrics.Remove(WorkoutMetric.HeartRate))
+        {
+            logger.LogWarning("The workout has no heart rate, because the user hasn't allowed {Permission}.", HeartRatePermission);
+        }
+
         var result = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        _healthServices.StartExercise(activityType.ToString(), options.ReplaceOtherAppsWorkout, this, new StartCallback(result));
-        return result.Task;
+        _healthServices.StartExercise(
+            (int)exerciseType.Value,
+            metrics.Aggregate(0, (bits, metric) => bits | 1 << (int)metric),
+            (float)(options.Swim?.PoolLengthMeters ?? 0),
+            options.ReplaceOtherAppsWorkout,
+            this,
+            new StartCallback(result));
+        await result.Task;
     }
 
     public Task PauseWorkoutAsync()
@@ -92,19 +194,69 @@ internal sealed class WearOSHealthBackend(string? workoutRoute) : Java.Lang.Obje
         WorkoutEnded?.Invoke((WorkoutEndReason)reason, DateTimeOffset.FromUnixTimeMilliseconds(epochMilliseconds));
     }
 
-    private static IEnumerable<string> ToAndroidPermissions(HealthPermissionDto permission)
+    private static string HeartRatePermission => OperatingSystem.IsAndroidVersionAtLeast(36) ? ReadHeartRatePermission : Manifest.Permission.BodySensors;
+
+    // Null before Android 13, where the foreground permission covers the background.
+    private static string? GetBackgroundPermission()
     {
-        var heartRate = OperatingSystem.IsAndroidVersionAtLeast(36) ? ReadHeartRatePermission : Manifest.Permission.BodySensors;
-        return permission.HealthDataType switch
+        if (OperatingSystem.IsAndroidVersionAtLeast(36))
         {
-            HealthDataType.HeartRate => [heartRate],
-            // A running workout shows an ongoing notification, which needs this permission from Android 13. The workout
-            // runs without it too, so PermissionCallback doesn't count it as denied.
-            HealthDataType.ExerciseSession when OperatingSystem.IsAndroidVersionAtLeast(33) =>
-                [Manifest.Permission.ActivityRecognition, heartRate, Manifest.Permission.PostNotifications],
-            HealthDataType.ExerciseSession => [Manifest.Permission.ActivityRecognition, heartRate],
-            _ => throw new UnreachableException($"{permission.HealthDataType} is in {nameof(SupportedDataTypes)} without a permission."),
+            return ReadInBackgroundPermission;
+        }
+
+        return OperatingSystem.IsAndroidVersionAtLeast(33) ? Manifest.Permission.BodySensorsBackground : null;
+    }
+
+    private string ToAndroidPermission(HealthDataType dataType)
+    {
+        return dataType switch
+        {
+            HealthDataType.HeartRate => HeartRatePermission,
+            HealthDataType.ExerciseSession or HealthDataType.ActiveCaloriesBurned or HealthDataType.Steps => Manifest.Permission.ActivityRecognition,
+            _ => throw new UnreachableException($"{dataType} is in {nameof(SupportedDataTypes)} without a permission."),
         };
+    }
+
+    private IEnumerable<string> ToRequested(HealthDataType dataType)
+    {
+        yield return ToAndroidPermission(dataType);
+        if (dataType != HealthDataType.ExerciseSession)
+        {
+            yield break;
+        }
+
+        // A workout runs without these two, but the user sees neither its heart rate nor its notification then.
+        yield return HeartRatePermission;
+        if (OperatingSystem.IsAndroidVersionAtLeast(33))
+        {
+            yield return Manifest.Permission.PostNotifications;
+        }
+    }
+
+    private static bool IsGranted(string permission)
+    {
+        return Application.Context.CheckSelfPermission(permission) == Permission.Granted;
+    }
+
+    private static HealthPermissionStatus ToStatus(bool isGranted)
+    {
+        return isGranted ? HealthPermissionStatus.Granted : HealthPermissionStatus.Denied;
+    }
+
+    // Whether Android asked the user.
+    private static async Task<bool> RequestAsync(string[] permissions, CancellationToken cancellationToken)
+    {
+        var result = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        WatchiousPermissionActivity.Request(Application.Context, permissions, new PermissionCallback(result));
+        return await result.Task.WaitAsync(cancellationToken);
+    }
+
+    private async Task<IReadOnlyDictionary<ExerciseType, IReadOnlyCollection<WorkoutMetric>>> GetExerciseTypesAsync()
+    {
+        var result = new TaskCompletionSource<IReadOnlyDictionary<ExerciseType, IReadOnlyCollection<WorkoutMetric>>>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+        _healthServices.GetCapabilities(new CapabilitiesCallback(result));
+        return await result.Task;
     }
 
     private static Task Run(Action<WatchiousHealthServices.ICallback> start)
@@ -157,12 +309,29 @@ internal sealed class WearOSHealthBackend(string? workoutRoute) : Java.Lang.Obje
         }
     }
 
-    private sealed class PermissionCallback(TaskCompletionSource<IList<string>> result)
-        : Java.Lang.Object, WatchiousPermissionActivity.ICallback
+    private sealed class PermissionCallback(TaskCompletionSource<bool> result) : Java.Lang.Object, WatchiousPermissionActivity.ICallback
     {
-        public void OnResult(string[] deniedPermissions)
+        public void OnResult(bool isScreenShown)
         {
-            result.TrySetResult([.. deniedPermissions.Where(permission => permission != Manifest.Permission.PostNotifications)]);
+            result.TrySetResult(isScreenShown);
+        }
+    }
+
+    private sealed class CapabilitiesCallback(TaskCompletionSource<IReadOnlyDictionary<ExerciseType, IReadOnlyCollection<WorkoutMetric>>> result)
+        : Java.Lang.Object, WatchiousHealthServices.ICapabilitiesCallback
+    {
+        private static readonly WorkoutMetric[] Metrics = Enum.GetValues<WorkoutMetric>();
+
+        public void OnCapabilities(int[] exerciseTypes, int[] metrics)
+        {
+            result.TrySetResult(exerciseTypes.Zip(metrics).ToDictionary(
+                pair => (ExerciseType)pair.First,
+                IReadOnlyCollection<WorkoutMetric> (pair) => [.. Metrics.Where(metric => (pair.Second & 1 << (int)metric) != 0)]));
+        }
+
+        public void OnFailed(string error)
+        {
+            result.TrySetException(new InvalidOperationException(error));
         }
     }
 }

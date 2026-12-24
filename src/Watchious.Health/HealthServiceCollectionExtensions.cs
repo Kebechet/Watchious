@@ -48,7 +48,7 @@ public static class HealthServiceCollectionExtensions
     private static IHealthBackend CreateBackend(IServiceProvider services, WatchiousHealthOptions options)
     {
 #if ANDROID
-        return new WearOS.WearOSHealthBackend(options.WorkoutRoute);
+        return new WearOS.WearOSHealthBackend(options.WorkoutRoute, services.GetRequiredService<ILogger<WearOS.WearOSHealthBackend>>());
 #else
         // The watchOS build runs .NET for iOS's runtime, which reports iOS; the preview and tests run on a desktop.
         return OperatingSystem.IsIOS()
@@ -80,7 +80,7 @@ internal sealed class UnavailableHealthBackend : IHealthBackend
 
     public string PlatformName => "the desktop preview";
 
-    public IReadOnlyCollection<HealthDataType> SupportedDataTypes { get; } = [HealthDataType.HeartRate, HealthDataType.ExerciseSession];
+    public IReadOnlyCollection<HealthDataType> SupportedDataTypes { get; } = HealthDataTypes.All;
 
     public HealthDataSdk DataSdk => HealthDataSdk.Unknown;
 
@@ -92,9 +92,31 @@ internal sealed class UnavailableHealthBackend : IHealthBackend
 
     public Action<WorkoutEndReason, DateTimeOffset>? WorkoutEnded { get; set; }
 
-    public Task<IList<string>> RequestPermissionsAsync(IList<HealthPermissionDto> permissions, CancellationToken cancellationToken)
+    public HealthPermissionStatus GetPermissionStatus(HealthPermissionDto permission)
     {
-        return Task.FromResult<IList<string>>([.. permissions.Select(permission => permission.HealthDataType.ToString())]);
+        return HealthPermissionStatus.Unavailable;
+    }
+
+    public Task<PermissionAnswer> RequestPermissionsAsync(
+        IReadOnlyList<HealthPermissionDto> permissions,
+        bool canRequestBackgroundRead,
+        CancellationToken cancellationToken)
+    {
+        return Task.FromResult(new PermissionAnswer());
+    }
+
+    public void EnsureBackgroundReadDeclared()
+    {
+    }
+
+    public bool OpenPermissionSettings()
+    {
+        return false;
+    }
+
+    public Task<WorkoutCapabilities> GetCapabilitiesAsync()
+    {
+        return Task.FromResult(new WorkoutCapabilities(new Dictionary<ActivityType, IReadOnlyCollection<WorkoutMetric>>()));
     }
 
     public Task StartWorkoutAsync(ActivityType activityType, WorkoutOptions options)
