@@ -22,6 +22,7 @@ struct FillView<S: Shape>: View {
     }
 }
 
+// A Button, and a NavigationLink, which is one with a chevron.
 struct ButtonNode: View {
     let node: UiNode
     let onClick: () -> Void
@@ -32,7 +33,7 @@ struct ButtonNode: View {
     var body: some View {
         let background = BackgroundStyle(of: node, in: theme)
         let isDrawnHere = !isListRow && (background != nil || node.number("HeightRequest") != nil)
-        let text = StyledText(text: node.attribute("Text") ?? "", node: node, font: nil)
+        let text = label
             .foregroundStyle(ifSet: node.textColor(in: theme) ?? (isDrawnHere && background == nil ? theme.primary : nil))
         if !isDrawnHere {
             // SwiftUI dims only its own color.
@@ -61,6 +62,15 @@ struct ButtonNode: View {
                     }
             }
             .buttonStyle(.plain)
+        }
+    }
+
+    @ViewBuilder
+    private var label: some View {
+        if node.type == "NavigationLink" {
+            NavigationLinkLabel(node: node)
+        } else {
+            StyledText(text: node.attribute("Text") ?? "", node: node, font: nil)
         }
     }
 }

@@ -23,8 +23,6 @@ internal static class SingleControl
         var host = new RecordingHost();
         await app.StartAsync(host);
         host.Errors.ShouldBeEmpty();
-        var control = host.LastTree.Descendants().Last(node => node.Type is not ("#text" or "Page" or "NavigationStack"));
-        control.Type.Split('.')[^1].ShouldBe(type.Name);
-        return control;
+        return host.LastTree.Descendants().Single(node => node.Type.Split('.')[^1] == type.Name);
     }
 }

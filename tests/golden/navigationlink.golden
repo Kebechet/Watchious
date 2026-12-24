@@ -1,0 +1,97 @@
+# NavigationLink: with all it can send, without what is optional, and with other values.
+> AwAAAAsAAAAAAQEAAAAPAAAATmF2aWdhdGlvblN0YWNrBQEAAAAEAAAAYmFjawEAAAAAAAAAAQIAAAAEAAAAUGFnZQMCAAAABQAAAFJvdXRlAQAAAC8IAQAAAAAAAAACAAAACAAAAAAAAAAAAQAAAAEDAAAABgAAAFZTdGFjawIEAAAABQAAAAogICAgCAMAAAAAAAAABAAAAAgCAAAAAAAAAAMAAAABBQAAAA4AAABOYXZpZ2F0aW9uTGluawMFAAAABAAAAFRleHQFAAAAVW5pdHMDBQAAAAUAAABWYWx1ZQIAAABrbQUFAAAABQAAAGNsaWNrAgAAAAAAAAADBQAAABEAAABIb3Jpem9udGFsT3B0aW9ucwUAAABTdGFydAMFAAAADwAAAFZlcnRpY2FsT3B0aW9ucwMAAABFbmQDBQAAAAkAAABUZXh0Q29sb3IJAAAAI0ZGQTUwMEZGAwUAAAAIAAAARm9udFNpemUCAAAAMjADBQAAAA4AAABGb250QXR0cmlidXRlcwQAAABCb2xkAwUAAAANAAAATGluZUJyZWFrTW9kZQ4AAABUYWlsVHJ1bmNhdGlvbggDAAAAAAAAAAUAAAABBgAAAAYAAABIU3RhY2sIAwAAAAIAAAAGAAAAAQcAAAAOAAAATmF2aWdhdGlvbkxpbmsDBwAAAAQAAABUZXh0BQAAAFVuaXRzAwcAAAAFAAAAVmFsdWUCAAAAa20FBwAAAAUAAABjbGljawMAAAAAAAAAAwcAAAARAAAASG9yaXpvbnRhbE9wdGlvbnMFAAAAU3RhcnQDBwAAAA8AAABWZXJ0aWNhbE9wdGlvbnMDAAAARW5kAwcAAAAJAAAAVGV4dENvbG9yCQAAACNGRkE1MDBGRgMHAAAACAAAAEZvbnRTaXplAgAAADIwAwcAAAAOAAAARm9udEF0dHJpYnV0ZXMEAAAAQm9sZAMHAAAADQAAAExpbmVCcmVha01vZGUOAAAAVGFpbFRydW5jYXRpb24IBgAAAAAAAAAHAAAA
+  Reset
+  CreateElement 1 NavigationStack
+  SetEvent 1 back=1
+  CreateElement 2 Page
+  SetAttribute 2 Route=/
+  InsertChild 1[0] 2
+  InsertChild 0[0] 1
+  CreateElement 3 VStack
+  CreateText 4 "\n    "
+  InsertChild 3[0] 4
+  InsertChild 2[0] 3
+  CreateElement 5 NavigationLink
+  SetAttribute 5 Text=Units
+  SetAttribute 5 Value=km
+  SetEvent 5 click=2
+  SetAttribute 5 HorizontalOptions=Start
+  SetAttribute 5 VerticalOptions=End
+  SetAttribute 5 TextColor=#FFA500FF
+  SetAttribute 5 FontSize=20
+  SetAttribute 5 FontAttributes=Bold
+  SetAttribute 5 LineBreakMode=TailTruncation
+  InsertChild 3[0] 5
+  CreateElement 6 HStack
+  InsertChild 3[2] 6
+  CreateElement 7 NavigationLink
+  SetAttribute 7 Text=Units
+  SetAttribute 7 Value=km
+  SetEvent 7 click=3
+  SetAttribute 7 HorizontalOptions=Start
+  SetAttribute 7 VerticalOptions=End
+  SetAttribute 7 TextColor=#FFA500FF
+  SetAttribute 7 FontSize=20
+  SetAttribute 7 FontAttributes=Bold
+  SetAttribute 7 LineBreakMode=TailTruncation
+  InsertChild 6[0] 7
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 VStack
+|         5 NavigationLink FontAttributes="Bold" FontSize="20" HorizontalOptions="Start" LineBreakMode="TailTruncation" Text="Units" TextColor="#FFA500FF" Value="km" VerticalOptions="End" @click=2
+|         4 #text "\n    "
+|         6 HStack
+|           7 NavigationLink FontAttributes="Bold" FontSize="20" HorizontalOptions="Start" LineBreakMode="TailTruncation" Text="Units" TextColor="#FFA500FF" Value="km" VerticalOptions="End" @click=3
+> AwAAAAQFAAAABAAAAFRleHQEBQAAAAUAAABWYWx1ZQQFAAAAEQAAAEhvcml6b250YWxPcHRpb25zBAUAAAAPAAAAVmVydGljYWxPcHRpb25zBAUAAAAJAAAAVGV4dENvbG9yBAUAAAAIAAAARm9udFNpemUEBQAAAA4AAABGb250QXR0cmlidXRlcwQFAAAADQAAAExpbmVCcmVha01vZGUEBwAAAAQAAABUZXh0BAcAAAAFAAAAVmFsdWUEBwAAABEAAABIb3Jpem9udGFsT3B0aW9ucwQHAAAADwAAAFZlcnRpY2FsT3B0aW9ucwQHAAAACQAAAFRleHRDb2xvcgQHAAAACAAAAEZvbnRTaXplBAcAAAAOAAAARm9udEF0dHJpYnV0ZXMEBwAAAA0AAABMaW5lQnJlYWtNb2Rl
+  RemoveAttribute 5 Text
+  RemoveAttribute 5 Value
+  RemoveAttribute 5 HorizontalOptions
+  RemoveAttribute 5 VerticalOptions
+  RemoveAttribute 5 TextColor
+  RemoveAttribute 5 FontSize
+  RemoveAttribute 5 FontAttributes
+  RemoveAttribute 5 LineBreakMode
+  RemoveAttribute 7 Text
+  RemoveAttribute 7 Value
+  RemoveAttribute 7 HorizontalOptions
+  RemoveAttribute 7 VerticalOptions
+  RemoveAttribute 7 TextColor
+  RemoveAttribute 7 FontSize
+  RemoveAttribute 7 FontAttributes
+  RemoveAttribute 7 LineBreakMode
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 VStack
+|         5 NavigationLink @click=2
+|         4 #text "\n    "
+|         6 HStack
+|           7 NavigationLink @click=3
+> AwAAAAMFAAAABAAAAFRleHQEAAAAR29hbAMFAAAABQAAAFZhbHVlBQAAADEwIGttAwUAAAARAAAASG9yaXpvbnRhbE9wdGlvbnMEAAAARmlsbAMFAAAADwAAAFZlcnRpY2FsT3B0aW9ucwYAAABDZW50ZXIDBQAAAAkAAABJc0VuYWJsZWQFAAAAZmFsc2UDBQAAAAkAAABUZXh0Q29sb3IFAAAARXJyb3IDBQAAAAgAAABGb250U2l6ZQQAAAAxMi41AwUAAAAOAAAARm9udEF0dHJpYnV0ZXMGAAAASXRhbGljAwUAAAANAAAATGluZUJyZWFrTW9kZQ4AAABIZWFkVHJ1bmNhdGlvbgMHAAAABAAAAFRleHQEAAAAR29hbAMHAAAABQAAAFZhbHVlBQAAADEwIGttAwcAAAARAAAASG9yaXpvbnRhbE9wdGlvbnMEAAAARmlsbAMHAAAADwAAAFZlcnRpY2FsT3B0aW9ucwYAAABDZW50ZXIDBwAAAAkAAABJc0VuYWJsZWQFAAAAZmFsc2UDBwAAAAkAAABUZXh0Q29sb3IFAAAARXJyb3IDBwAAAAgAAABGb250U2l6ZQQAAAAxMi41AwcAAAAOAAAARm9udEF0dHJpYnV0ZXMGAAAASXRhbGljAwcAAAANAAAATGluZUJyZWFrTW9kZQ4AAABIZWFkVHJ1bmNhdGlvbg==
+  SetAttribute 5 Text=Goal
+  SetAttribute 5 Value=10 km
+  SetAttribute 5 HorizontalOptions=Fill
+  SetAttribute 5 VerticalOptions=Center
+  SetAttribute 5 IsEnabled=false
+  SetAttribute 5 TextColor=Error
+  SetAttribute 5 FontSize=12.5
+  SetAttribute 5 FontAttributes=Italic
+  SetAttribute 5 LineBreakMode=HeadTruncation
+  SetAttribute 7 Text=Goal
+  SetAttribute 7 Value=10 km
+  SetAttribute 7 HorizontalOptions=Fill
+  SetAttribute 7 VerticalOptions=Center
+  SetAttribute 7 IsEnabled=false
+  SetAttribute 7 TextColor=Error
+  SetAttribute 7 FontSize=12.5
+  SetAttribute 7 FontAttributes=Italic
+  SetAttribute 7 LineBreakMode=HeadTruncation
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 VStack
+|         5 NavigationLink FontAttributes="Italic" FontSize="12.5" HorizontalOptions="Fill" IsEnabled="false" LineBreakMode="HeadTruncation" Text="Goal" TextColor="Error" Value="10 km" VerticalOptions="Center" @click=2
+|         4 #text "\n    "
+|         6 HStack
+|           7 NavigationLink FontAttributes="Italic" FontSize="12.5" HorizontalOptions="Fill" IsEnabled="false" LineBreakMode="HeadTruncation" Text="Goal" TextColor="Error" Value="10 km" VerticalOptions="Center" @click=3

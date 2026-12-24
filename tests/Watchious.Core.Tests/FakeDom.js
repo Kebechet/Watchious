@@ -8,6 +8,8 @@ const console = { info() {}, warn: (message) => window.warnings.push(message) };
 const performance = { now: () => 0 };
 window.warnings = [];
 
+const textTags = new Set(["button", "input", "select", "option"]);
+
 class FakeElement {
     constructor(tag, id) {
         this.tag = tag;
@@ -17,6 +19,11 @@ class FakeElement {
         this.style = { setProperty() {} };
         this.classList = { add() {}, toggle() {} };
         this.parentNode = null;
+        // As in a browser, where these are texts: an element that is kept under one of these names is lost.
+        for (const name of textTags.has(tag) ? ["title", "value"] : ["title"]) {
+            let text = "";
+            Object.defineProperty(this, name, { get: () => text, set: (value) => (text = String(value)) });
+        }
     }
 
     append(...children) {

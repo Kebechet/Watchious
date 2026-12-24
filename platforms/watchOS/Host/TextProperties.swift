@@ -6,13 +6,15 @@ struct LabelNode: View {
     let node: UiNode
     @Environment(\.watchiousLayoutParent) private var parent
     @Environment(\.watchiousIsListRow) private var isListRow
+    @Environment(\.watchiousIsInSectionPart) private var isInSectionPart
     @Environment(\.appTheme) private var theme
 
     var body: some View {
         // As in MAUI, a text with an alignment of its own has the whole width to align in.
         let spansWidth = parent != .row && node.attribute("HorizontalTextAlignment") != nil && !node.keepsOwnWidth
-        let alignment = node.textAlignment(isListRow: isListRow)
-        StyledText(text: node.joinedText, node: node, font: TextFont(named: node.attribute("Style")))
+        let alignment = node.textAlignment(isListRow: isListRow || isInSectionPart)
+        let style = node.attribute("Style")
+        StyledText(text: node.joinedText, node: node, font: isInSectionPart && style == "Body" ? nil : TextFont(named: style))
             .foregroundStyle(ifSet: node.textColor(in: theme))
             .multilineTextAlignment(alignment == .leading ? .leading : alignment == .trailing ? .trailing : .center)
             .frame(maxWidth: spansWidth ? .infinity : nil, alignment: Alignment(horizontal: alignment, vertical: .center))
@@ -31,8 +33,8 @@ struct StyledText: View {
     var body: some View {
         let attributes = node.flags("FontAttributes", known: ["Bold", "Italic"])
         let decorations = node.flags("TextDecorations", known: ["Underline", "Strikethrough"])
-        let styled = Text(text)
-            .font(shownFont)
+        // A nil font would be SwiftUI's default instead of the one around it.
+        let styled = (shownFont.map { Text(text).font($0) } ?? Text(text))
             // bold() would lose to the weight that a Button gives its text.
             .fontWeight(attributes.contains("Bold") ? .bold : nil)
             .italic(attributes.contains("Italic"))

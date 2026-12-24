@@ -18,13 +18,14 @@ public class GoldenTests
     private static readonly string[] Controls =
     [
         "VStack", "HStack", "Label", "Button", "Toggle", "TextField", "Picker", "ProgressView", "Image", "DigitalCrownRotation",
-        "Apple.Gauge", "Wear.TimeText", "Wear.CurvedText", "Wear.EdgeButton",
+        "Section", "LabeledContent", "NavigationLink", "Apple.Gauge", "Wear.TimeText", "Wear.CurvedText", "Wear.EdgeButton",
     ];
 
     private static readonly Dictionary<string, Func<Task<GoldenHost>>> Scenarios = new Dictionary<string, Func<Task<GoldenHost>>>
     {
         ["list"] = () => RecordRowsAsync("List"),
         ["scroll-view"] = () => RecordRowsAsync("ScrollView"),
+        ["sections"] = () => RecordStepsAsync<GoldenSectionPage>("Settings in sections that change, come and go.", 5),
         ["text"] = () => RecordStepsAsync<GoldenTextPage>("Text between controls, in a Label and in an attribute.", 3),
         ["long-text"] = () => RecordStepsAsync<GoldenLongTextPage>("Texts that don't fit in one line.", 4),
         ["text-style"] = () => RecordStepsAsync<GoldenTextStylePage>("How a page styles its texts.", 8),

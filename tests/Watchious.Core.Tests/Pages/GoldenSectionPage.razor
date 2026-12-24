@@ -1,0 +1,49 @@
+@* Settings in sections of a List, which change, and then the same controls outside a List. *@
+@inherits GoldenPage
+
+@if (State.Step < 4)
+{
+    <List>
+        <Section Header="@AtStep("Workout", "Run", "Run", "Run")" Footer="@AtStep("Used for the next workout.", null, null, null)"
+                 IsVisible="@(State.Step != 2)">
+            <LabeledContent Text="@AtStep("Distance", "Average heart rate", "", "Distance")" Value="@AtStep("5.2 km", "132 beats per minute", "", "0 km")" />
+            <NavigationLink Text="Units" Value="@AtStep("Kilometres", null, null, "Miles")" Route="/units" />
+            <Toggle Text="Sound" IsOn="true" />
+        </Section>
+        @if (State.Step == 2)
+        {
+            <Label>Between</Label>
+        }
+        <Section IsEnabled="@(State.Step != 2)">
+            <HeaderContent>
+                @if (State.Step == 3)
+                {
+                    <Image Icon="Icon.Clock" WidthRequest="16" HeightRequest="16" />
+                    <Label>Earlier this week</Label>
+                }
+                else if (State.Step != 1)
+                {
+                    <Label>Earlier</Label>
+                }
+            </HeaderContent>
+            <ChildContent>
+                @foreach (var day in AtStep<string[]>(["Monday", "Tuesday"], ["Tuesday"], ["Tuesday"], ["Sunday"]))
+                {
+                    <NavigationLink @key="day" Text="@day" Route="@($"/days/{day}")" />
+                }
+            </ChildContent>
+            <FooterContent><Label>Kept for</Label><Label Style="TextStyle.Headline">30 days</Label></FooterContent>
+        </Section>
+    </List>
+}
+else
+{
+    <ScrollView>
+        <Section Header="Outside a List" Footer="It looks the same.">
+            <LabeledContent Text="Distance" Value="5.2 km" />
+            <LabeledContent Text="Goal"><Image Icon="Icon.Run" WidthRequest="16" HeightRequest="16" /><Label>10 km</Label></LabeledContent>
+            <NavigationLink Text="Units" Value="Kilometres" Route="/units" />
+            <NavigationLink Text="Blue" Value="Its value" BackgroundColor="Colors.DarkSlateBlue" Route="/blue" />
+        </Section>
+    </ScrollView>
+}

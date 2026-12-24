@@ -43,7 +43,7 @@ internal fun UiNode.viewModifier(): Modifier {
 }
 
 // These have a shape of their own, which their Background fills.
-private fun UiNode.drawsOwnBackground(): Boolean = type == "Button" || type == "Toggle" || type == "TextField"
+private fun UiNode.drawsOwnBackground(): Boolean = type == "Button" || type == "Toggle" || type == "TextField" || type == "NavigationLink"
 
 internal fun UiNode.isInvisible(): Boolean = attribute("IsVisible") == "false"
 

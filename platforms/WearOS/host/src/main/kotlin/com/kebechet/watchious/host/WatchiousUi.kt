@@ -91,6 +91,9 @@ private fun RenderView(node: UiNode, dispatch: EventDispatch, parent: LayoutPare
     // End keeps its width too. With a WidthRequest it spans that.
     val keepsWidth = (parent == LayoutParent.ROW || node.keepsOwnWidth()) && node.attribute("WidthRequest") == null
     val fillWidth = if (keepsWidth) Modifier else Modifier.fillMaxWidth()
+    // For a control that has something at both of its ends, which also takes the width that is left in an HStack.
+    val spansRow = !node.keepsOwnWidth() || node.attribute("WidthRequest") != null
+    val fillRow = if (spansRow) Modifier.fillMaxWidth() else Modifier
     val isEnabled = LocalIsEnabled.current
     when (node.type) {
         "ScrollView" -> Box(modifier) { WatchScrollView(node, dispatch) }
@@ -104,7 +107,22 @@ private fun RenderView(node: UiNode, dispatch: EventDispatch, parent: LayoutPare
         "HStack" -> HStackLayout(node, node.spacing().dp, dispatch, modifier.containerPadding(node))
         "Label" -> WatchLabel(node, parent, modifier)
         "Button" -> WatchButton(node, dispatch, modifier.then(fillWidth))
+        "NavigationLink" -> WatchNavigationLink(node, dispatch, modifier.then(fillRow), spansRow)
+        "LabeledContent" -> {
+            val padding = if (parent == LayoutParent.LIST) Modifier.padding(horizontal = ROW_PADDING, vertical = LABELED_ROW_PADDING) else Modifier
+            WatchLabeledContent(node, dispatch, modifier.then(fillRow).then(padding))
+        }
         "List" -> Box(modifier) { WatchList(node, dispatch) }
+        // In a List its rows are the List's (listItems).
+        "Section" -> Column(
+            modifier = modifier.then(fillWidth),
+            verticalArrangement = Arrangement.spacedBy(DEFAULT_SPACING.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            ColumnChildren(node.children, dispatch, LayoutParent.LIST)
+        }
+        "SectionHeader" -> SectionHeader(node, isListTitle = false, dispatch)
+        "SectionFooter" -> SectionFooter(node, dispatch)
         "Image" -> WatchImage(node, modifier)
         "ProgressView" -> WatchProgressView(node, modifier, fillWidth)
         "Picker" -> WatchPicker(node, dispatch, modifier)

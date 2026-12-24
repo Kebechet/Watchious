@@ -352,11 +352,11 @@ function create(id, type) {
     return node;
 }
 
-// A Label shows the text inside it, so a change to that text redraws the Label.
+// A Label shows the text inside it, so a change to that text redraws the Label. And a List shows what is in its sections.
 function markChanged(node) {
     changedNodes.add(node);
-    if (node.type === "#text" && node.parent) {
-        changedNodes.add(node.parent);
+    if ((node.type === "#text" || sectionTypes.has(node.type)) && node.parent) {
+        markChanged(node.parent);
     }
 }
 
@@ -364,7 +364,7 @@ function markChanged(node) {
 // controls in a disabled one are disabled. And any control can have a color of the theme.
 function markOthersOf(node, name) {
     if ((name === "HorizontalOptions" || name === "VerticalOptions" || name === "IsVisible") && node.parent) {
-        changedNodes.add(node.parent);
+        markChanged(node.parent);
     }
     if (name === "IsVisible" && containsScrolling(node)) {
         for (let parent = node.parent; parent; parent = parent.parent) {
@@ -427,6 +427,32 @@ function createElement(node) {
             return element("div", "vstack");
         case "HStack":
             return element("div", "hstack");
+        case "Section":
+            return element("div", "vstack section");
+        case "SectionHeader": {
+            const header = element("div", "section-header");
+            header.setAttribute("role", "heading");
+            return header;
+        }
+        case "SectionFooter":
+            return element("div", "section-footer");
+        case "LabeledContent": {
+            const row = element("div", "labeled-content");
+            row.text = element("span", "text");
+            row.setting = element("span", "value");
+            return row;
+        }
+        case "NavigationLink": {
+            const link = element("button", "button navigation-link");
+            link.text = element("span", "text");
+            link.setting = element("span", "value");
+            link.texts = element("span", "texts");
+            const chevron = element("span", "chevron");
+            chevron.textContent = "›";
+            link.append(link.texts, chevron);
+            link.onclick = () => send(node, "click");
+            return link;
+        }
         case "Label":
             return element("div", "label");
         case "Button": {
@@ -609,15 +635,52 @@ function render(node) {
         case "Dialog":
             renderDialog(node, target);
             return;
-        case "List":
-            setChildren(target, notBlankChildren(node).map((child) => {
+        case "List": {
+            const items = listItems(node);
+            const first = items.find(isShown);
+            setChildren(target, items.map((child) => {
                 // A control of the other platform, or one on the screen's edges, takes no row.
                 if (child.type.startsWith("Wear.") || (platform === "wearos" && child.type.startsWith("Apple."))) {
+                    return unwrapped(child);
+                }
+                if (sectionTypes.has(child.type)) {
+                    child.element.classList.toggle("first", child === first);
                     return unwrapped(child);
                 }
                 return wrap(child, "row");
             }));
             return;
+        }
+        case "SectionHeader":
+        case "SectionFooter":
+            setChildren(target, node.children.map((child) => child.element));
+            return;
+        case "Section":
+            // In a List its rows are the List's (listItems).
+            if (!isInList(node)) {
+                target.style.gap = `${defaultSpacing}px`;
+                setChildren(target, node.children.filter((child) => !isEmptyPart(child)).map(unwrapped));
+            }
+            return;
+        case "LabeledContent": {
+            const value = attribute(node, "Value");
+            target.text.textContent = attribute(node, "Text") ?? "";
+            if (value === null) {
+                setChildren(target.setting, node.children.map((child) => child.element));
+            } else {
+                target.setting.textContent = value;
+            }
+            setChildren(target, [target.text, target.setting]);
+            return;
+        }
+        case "NavigationLink": {
+            const value = attribute(node, "Value");
+            renderText(node, target.text, attribute(node, "Text") ?? "");
+            target.setting.textContent = value ?? "";
+            setChildren(target.texts, value ? [target.text, target.setting] : [target.text]);
+            target.disabled = !isEnabled(node);
+            return;
+        }
         case "Page": {
             // A page that doesn't scroll gives each control with VerticalOptions an equal share of the height the others
             // leave, as the hosts do, and places it in its share.
@@ -734,7 +797,7 @@ function renderDialog(node, target) {
 function renderText(node, span, text) {
     const mode = attribute(node, "LineBreakMode") ?? "WordWrap";
     // Without a limit of its own a Button has three lines on both watches.
-    const maxLines = attribute(node, "MaxLines") ?? (mode !== "WordWrap" ? "1" : node.type === "Button" ? "3" : null);
+    const maxLines = attribute(node, "MaxLines") ?? (mode !== "WordWrap" ? "1" : node.type === "Button" || node.type === "NavigationLink" ? "3" : null);
     span.style.webkitLineClamp = maxLines === null || maxLines === "1" ? "" : maxLines;
     span.className = "text";
     if (mode === "HeadTruncation") {
@@ -891,6 +954,29 @@ function notBlankChildren(node) {
     return node.children.filter((child) => child.type !== "#text" || (child.text ?? "").trim() !== "");
 }
 
+const sectionTypes = new Set(["Section", "SectionHeader", "SectionFooter"]);
+
+// What a List shows, one after the other: its rows, and the header, rows and footer of its sections (Section.cs).
+function listItems(node) {
+    return notBlankChildren(node)
+        .filter((child) => !isEmptyPart(child))
+        .flatMap((child) => (child.type !== "Section" ? [child] : isVisible(child) ? listItems(child) : []));
+}
+
+// A section's header or footer whose controls are all gone.
+function isEmptyPart(node) {
+    return (node.type === "SectionHeader" || node.type === "SectionFooter") && !notBlankChildren(node).some(isShown);
+}
+
+function isShown(node) {
+    return isVisible(node) && !node.type.startsWith("Wear.") && !(platform === "wearos" && node.type.startsWith("Apple.")) && !isEmptyPart(node);
+}
+
+// Whether it is the List's row itself, and not a part of one.
+function isInList(node) {
+    return node.parent?.type === "List" || (node.parent?.type === "Section" && isInList(node.parent));
+}
+
 // A control's HorizontalOptions and VerticalOptions (MAUI's LayoutOptions, see LayoutOptions.cs), with the hosts' rules.
 // A stack ignores its children's options along its own direction, and places a child within its own width; a page that
 // doesn't scroll puts a control with VerticalOptions in a slot (render's Page). Fill stretches only what stretches by
@@ -900,7 +986,7 @@ function placeByOptions(node) {
     if (!style || node.type === "#text") {
         return;
     }
-    const isInRow = node.parent?.type === "HStack";
+    const isInRow = rowTypes.has(node.parent?.type);
     const horizontal = attribute(node, "HorizontalOptions");
     const keepsOwnWidth = keepWidthOptions.includes(horizontal);
     if (isInRow) {
@@ -919,7 +1005,9 @@ function placeByOptions(node) {
         style.minWidth = isInRow && hasStretchingChild ? "0" : "";
     } else {
         style.width = keepsOwnWidth && !isInRow && stretchingTypes.has(node.type) ? "auto" : "";
-        style.minWidth = "";
+        const spansRow = isInRow && !keepsOwnWidth && (node.type === "LabeledContent" || node.type === "NavigationLink");
+        style.flex = spansRow ? "1 1 0" : "";
+        style.minWidth = spansRow ? "0" : "";
         if (node.type === "Label") {
             alignText(node);
             node.element.classList.toggle("spanning", !isInRow && spansWidth(node));
@@ -936,7 +1024,7 @@ function applyViewProperties(node) {
     }
     const style = target.style;
     target.classList.toggle("invisible", !isVisible(node));
-    if (node.type.startsWith("Wear.")) {
+    if (node.type.startsWith("Wear.") || sectionTypes.has(node.type)) {
         return;
     }
 
@@ -971,10 +1059,10 @@ function applyViewProperties(node) {
     }
 
     // An Apple Watch shows a control with a shape of its own as the List's row itself.
-    const isRow = platform === "watchos" && ownShapeTypes.has(node.type) && node.parent?.type === "List";
+    const isRow = platform === "watchos" && ownShapeTypes.has(node.type) && isInList(node);
     const shapeStyle = isRow ? node.wrapper.style : style;
     shapeStyle.background = cssBackground(node);
-    if (ownShapeTypes.has(node.type) || node.type === "Label") {
+    if (ownShapeTypes.has(node.type) || node.type === "Label" || node.type === "LabeledContent") {
         target.classList.toggle("filled", shapeStyle.background !== "");
         style.color = cssColor(attribute(node, "TextColor")) ?? "";
     }
@@ -1014,7 +1102,7 @@ function* descendants(node) {
 }
 
 function rowsOf(node) {
-    return node.children.filter((child) => child.type !== "#text" && isVisible(child) && !child.type.startsWith("Wear.") && !child.type.startsWith("Apple."));
+    return node.children.filter((child) => child.type !== "#text" && isShown(child));
 }
 
 function edgeRow(node, index) {
@@ -1024,15 +1112,17 @@ function edgeRow(node, index) {
 
 function showEdgePadding(node) {
     const small = new Set(["Image", "ProgressView"]);
+    const texts = new Set(["Label", "LabeledContent", "SectionHeader", "SectionFooter"]);
     const first = edgeRow(node, 0)?.type;
     const last = edgeRow(node, -1)?.type;
-    node.element.style.setProperty("--edge-top", first === "Label" || small.has(first) ? "13cqh" : "23cqh");
+    node.element.style.setProperty("--edge-top", texts.has(first) || small.has(first) ? "13cqh" : "23cqh");
     node.element.style.setProperty("--edge-bottom", small.has(last) ? "13cqh" : "23cqh");
 }
 
 // A narrower text gets higher and moves the other rows, so this takes a few rounds, the last of which only make rows narrower.
 function fitRows(area) {
-    const rows = area.type === "List" ? [rowsOf(area).at(0), rowsOf(area).at(-1)].filter(Boolean) : columnRows(area);
+    const items = area.type === "List" ? listItems(area).filter((item) => item.type !== "#text" && isShown(item)) : [];
+    const rows = area.type === "List" ? [items.at(0), items.at(-1)].filter(Boolean) : columnRows(area);
     for (let round = 0; round < 8; round++) {
         const bounds = area.element.getBoundingClientRect();
         const outside = rows.map((row) => sidesOutside(row, area.element, bounds));
@@ -1068,23 +1158,35 @@ function sidesOutside(row, areaElement, area) {
     const radius = shownWatch.width / 2;
     const edgePadding = 2;
     const corner = Math.min(ownShapeTypes.has(row.type) ? 26 : 4, box.height / 2);
+    const space = innerSpace(row);
     const top = box.top - area.top + areaElement.scrollTop;
     const below = Math.max(areaElement.scrollHeight, shownWatch.height) - top - box.height;
-    const cornerDistance = Math.min(radius - Math.min(top, below), radius * 0.8) - corner;
+    const cornerDistance = Math.min(radius - Math.min(top + space.top, below + space.bottom), radius * 0.8) - corner;
     const halfWidth = cornerDistance <= 0 ? radius : corner + Math.sqrt((radius - edgePadding - corner) ** 2 - cornerDistance ** 2);
     const column = row.element.parentElement;
     const columnBox = column.getBoundingClientRect();
     const style = getComputedStyle(column);
-    const left = columnBox.left - area.left + parseFloat(style.paddingLeft);
-    const right = columnBox.right - area.left - parseFloat(style.paddingRight);
+    const left = columnBox.left - area.left + parseFloat(style.paddingLeft) + space.side;
+    const right = columnBox.right - area.left - parseFloat(style.paddingRight) - space.side;
     const outside = [Math.max(0, Math.round(radius - halfWidth - left)), Math.max(0, Math.round(right - radius - halfWidth))];
     const sum = outside[0] + outside[1];
     if (sum === 0 || row.type === "TextField") {
         return outside;
     }
     const margin = thickness(row, "Margin");
-    const most = Math.max(0, Math.floor(right - left - margin[0] - margin[2] - longestWordWidth(row.element)));
+    const most = Math.max(0, Math.floor(right - left + 2 * space.side - margin[0] - margin[2] - longestWordWidth(row.element)));
     return sum <= most ? outside : outside.map((side) => Math.floor((side * most) / sum));
+}
+
+// The space in a row around its text, which may be off the screen.
+function innerSpace(row) {
+    if (row.type === "SectionHeader") {
+        return { side: 14, top: 16, bottom: 8 };
+    }
+    if (row.type === "SectionFooter") {
+        return { side: 14, top: 4, bottom: 8 };
+    }
+    return row.type === "LabeledContent" && (row.parent.type === "Section" || row.parent.type === "List") ? { side: 14, top: 4, bottom: 4 } : { side: 0, top: 0, bottom: 0 };
 }
 
 // A row is never narrower than this: a corner that is a little off the screen reads better than half a word on each line.
@@ -1103,9 +1205,9 @@ function setOutside(node, left, right) {
     node.element.style.setProperty("--margin-width", `${margin[0] + margin[2] + left + right}px`);
 }
 
-const ownShapeTypes = new Set(["Button", "Toggle", "TextField"]);
+const ownShapeTypes = new Set(["Button", "NavigationLink", "Toggle", "TextField"]);
 const paddedTypes = new Set(["VStack", "HStack", "ScrollView", "DigitalCrownRotation"]);
-const dimmedTypes = new Set(["Button", "Toggle", "TextField", "Picker"]);
+const dimmedTypes = new Set(["Button", "NavigationLink", "Toggle", "TextField", "Picker"]);
 
 // "left top right bottom".
 function thickness(node, name) {
@@ -1119,8 +1221,10 @@ function thickness(node, name) {
 }
 
 const keepWidthOptions = ["Start", "Center", "End"];
-const stretchingTypes = new Set(["Button", "Toggle", "TextField"]);
-const stackTypes = new Set(["VStack", "DigitalCrownRotation"]);
+const stretchingTypes = new Set(["Button", "NavigationLink", "LabeledContent", "Toggle", "TextField"]);
+const stackTypes = new Set(["VStack", "DigitalCrownRotation", "Section"]);
+// What lays its children out side by side.
+const rowTypes = new Set(["HStack", "SectionHeader", "SectionFooter", "LabeledContent"]);
 
 function stretchesAcrossStack(child) {
     if (keepWidthOptions.includes(attribute(child, "HorizontalOptions")) || attribute(child, "WidthRequest") !== null || !isVisible(child)) {

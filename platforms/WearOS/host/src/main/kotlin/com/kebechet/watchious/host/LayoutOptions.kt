@@ -17,9 +17,11 @@ import androidx.wear.compose.material3.ScreenScaffoldDefaults
 // What a control's HorizontalOptions and VerticalOptions (MAUI's LayoutOptions, see LayoutOptions.cs) place it in. A
 // stack ignores its children's options along its own direction, as MAUI does.
 internal enum class LayoutParent {
-    // A VStack, ScrollView, List row or DigitalCrownRotation: places a child by its HorizontalOptions, within its own
-    // width.
+    // A VStack, ScrollView or DigitalCrownRotation: places a child by its HorizontalOptions, within its own width.
     COLUMN,
+
+    // A List or a Section: the same, with a LabeledContent's texts in line with the ones in buttons and headers.
+    LIST,
 
     // An HStack: places a child by its VerticalOptions, within the row's height.
     ROW,
@@ -48,19 +50,20 @@ private fun UiNode.layoutOption(name: String): LayoutOption? = when (val options
     }
 }
 
-// Blank text between the markup's tags, the other platform's controls, the ones on the screen's edges and invisible ones draw
-// nothing here, and must not take a place (or a stack's spacing) either.
-internal fun UiNode.takesNoPlace(): Boolean = isBlankText() || isAppleOnly() || isScreenEdge() || isInvisible()
+// Blank text between the markup's tags, the other platform's controls, the ones on the screen's edges, invisible ones and a section's
+// header or footer without content draw nothing here, and must not take a place (or a stack's spacing) either.
+internal fun UiNode.takesNoPlace(): Boolean =
+    isBlankText() || isAppleOnly() || isScreenEdge() || isInvisible() || (isSectionPart() && children.all { it.takesNoPlace() })
 
 // A column's children, each within the column's own width as its HorizontalOptions say: Start, Center and End by
 // alignment, Fill by stretching (RenderNode's fillWidth), so that no child widens the column beyond its widest child.
 // Every child gets the same box, so a change of options keeps the control's state.
 @Composable
-internal fun ColumnScope.ColumnChildren(nodes: List<UiNode>, dispatch: EventDispatch) {
+internal fun ColumnScope.ColumnChildren(nodes: List<UiNode>, dispatch: EventDispatch, parent: LayoutParent = LayoutParent.COLUMN) {
     nodes.filterNot { it.takesNoPlace() }.forEach { node ->
         key(node.id) {
-            Box(Modifier.align(node.horizontalOptions().horizontal()).withinRoundScreen(node)) {
-                RenderNode(node, dispatch, LayoutParent.COLUMN)
+            Box(Modifier.align(node.horizontalOptions().horizontal()).withinRoundScreen(node, parent)) {
+                RenderNode(node, dispatch, parent)
             }
         }
     }
@@ -68,9 +71,13 @@ internal fun ColumnScope.ColumnChildren(nodes: List<UiNode>, dispatch: EventDisp
 
 // A List row: the whole width of the list, its control placed in it.
 @Composable
-internal fun ListRow(row: UiNode, dispatch: EventDispatch, modifier: Modifier) {
+internal fun ListRow(row: UiNode, isFirst: Boolean, dispatch: EventDispatch, modifier: Modifier) {
     Box(modifier.fillMaxWidth(), contentAlignment = alignment(row.horizontalOptions(), null)) {
-        RenderNode(row, dispatch, LayoutParent.COLUMN)
+        if (row.type == "SectionHeader") {
+            SectionHeader(row, isListTitle = isFirst, dispatch)
+        } else {
+            RenderNode(row, dispatch, LayoutParent.LIST)
+        }
     }
 }
 
@@ -94,7 +101,7 @@ internal fun PageContent(page: UiNode, dispatch: EventDispatch) {
                     modifier = (if (vertical != null) Modifier.weight(1f) else Modifier).fillMaxWidth(),
                     contentAlignment = alignment(child.horizontalOptions(), vertical),
                 ) {
-                    Box(Modifier.withinRoundScreen(child)) {
+                    Box(Modifier.withinRoundScreen(child, LayoutParent.COLUMN)) {
                         RenderNode(child, dispatch, LayoutParent.COLUMN)
                     }
                 }

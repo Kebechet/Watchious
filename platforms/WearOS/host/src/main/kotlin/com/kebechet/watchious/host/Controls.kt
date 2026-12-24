@@ -61,8 +61,8 @@ import kotlinx.coroutines.delay
 internal fun WatchList(node: UiNode, dispatch: EventDispatch) {
     val state = rememberTransformingLazyColumnState()
     val crown = rememberScreenCrown()
-    // They would otherwise become empty rows.
-    val rows = node.children.filterNot { it.takesNoPlace() }
+    // What takes no place would otherwise become an empty row.
+    val items = node.listItems()
     val roundArea = rememberRoundArea()
     EdgesScreenScaffold(state, crown, dispatch) { contentPadding: PaddingValues ->
         CompositionLocalProvider(LocalScreenCrown provides crown) {
@@ -76,21 +76,26 @@ internal fun WatchList(node: UiNode, dispatch: EventDispatch) {
                 verticalArrangement = Arrangement.spacedBy(4.dp),
                 rotaryScrollableBehavior = null,
             ) {
-                items(rows, key = { it.id }) { row ->
-                    val edgeModifier = if (row === rows.first() || row === rows.last()) {
+                items(items, key = { it.node.id }) { item ->
+                    val row = item.node
+                    val isFirst = row === items.first().node
+                    val isLast = row === items.last().node
+                    val edgeModifier = if (isFirst || isLast) {
                         val top = row.minimumTopPadding()
                         val bottom = row.minimumBottomPadding()
                         val sides = roundArea?.edgeRowSides(
                             row,
-                            top = if (row === rows.first()) maxOf(top, contentPadding.calculateTopPadding()) else null,
-                            bottom = if (row === rows.last()) maxOf(bottom, contentPadding.calculateBottomPadding()) else null,
+                            top = if (isFirst) maxOf(top, contentPadding.calculateTopPadding()) else null,
+                            bottom = if (isLast) maxOf(bottom, contentPadding.calculateBottomPadding()) else null,
                             padding = contentPadding.calculateLeftPadding(LocalLayoutDirection.current),
                         ) ?: Sides.None
                         Modifier.minimumVerticalContentPadding(top, bottom).insideOf(row) { sides }
                     } else {
                         Modifier
                     }
-                    ListRow(row, dispatch, edgeModifier)
+                    CompositionLocalProvider(LocalIsEnabled provides (LocalIsEnabled.current && item.isEnabled)) {
+                        ListRow(row, isFirst, dispatch, edgeModifier)
+                    }
                 }
             }
         }
