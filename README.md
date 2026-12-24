@@ -366,6 +366,34 @@ builder.ConfigureTheme(theme => theme.PageBackgroundColor = Color.FromArgb("#512
 
 The Counter sample's Background page shows a color, both gradients and the theme's default.
 
+The theme also has the app's colors. The controls show them by themselves, on both watches and in the preview:
+
+```csharp
+builder.ConfigureTheme(theme =>
+{
+    theme.Primary = Color.FromArgb("#FF9F0A");
+    theme.UseDynamicColor = true;
+});
+```
+
+| Theme | Apple Watch | Wear OS |
+| --- | --- | --- |
+| `Primary`, the accent color | Buttons, switched on toggles, progress and gauges (SwiftUI's `tint`) | The same, as Material's `primary` and the colors derived from it |
+| `OnPrimary` | Text on a control with `ThemeColors.Primary` as its background | Text on buttons |
+| `Surface` | A `List`'s rows and text fields | Toggles that are off, text fields and the track of a progress view |
+| `Error` | Where a page uses it | The same |
+
+- A color that isn't set is the platform's own. The text on `Surface` and `Error` is black or white, whichever can be read, and so
+  is `OnPrimary` when it isn't set.
+- A page uses the same colors through `ThemeColors`, wherever a control or a page takes a `Color`, also in a gradient:
+  `<Button Text="Delete" BackgroundColor="ThemeColors.Error" />`.
+- `UseDynamicColor` takes the watch face's colors instead, on Wear OS 6 and newer. Everywhere else, and on a watch that has it turned
+  off, the theme's own colors show.
+- Both watches are always dark: watchOS has no light mode, and Wear OS wants black behind an app. So there is one set of colors.
+  On an Apple Watch the accent color is also the text of a button, on a dark shade of itself, so a light color reads best.
+
+The Counter sample's Theme page changes all of them while the app runs.
+
 A control with a value (`Toggle`, `Picker`, `DigitalCrownRotation`, `TextField`) shows the value the page passes it. With
 `@bind-IsOn`, `@bind-SelectedIndex`, `@bind-Value` or `@bind-Text` the page takes the user's change; a page that handles the
 change itself and doesn't take it, because what it starts failed, keeps the control as it was. While the user types or turns the
@@ -486,7 +514,7 @@ round screen while their page is shown, wherever the page puts them:
 the platform's own way too: `samples/Watchious.Samples.Counter/PlatformPage.razor` puts a `Button` on watchOS
 (`IDeviceInfo.Platform`) for what the edge button does on Wear OS.
 
-Styling uses semantic tokens (`TextStyle.Title`, `Tint.Accent`) plus a few explicit values such as colour, padding and
+Styling uses semantic tokens (`TextStyle.Title`, `ThemeColors.Primary`) plus a few explicit values such as colour, padding and
 font size. There is no CSS.
 
 ## Watch APIs
@@ -1466,7 +1494,7 @@ which versions are updated by hand.
 | Supported Apple Watches | Series 9 / Ultra 2 / SE 3 and newer (`arm64`). No `arm64_32` watches. |
 | App startup | MAUI-style `WatchiousApp.CreateBuilder()` with dependency injection |
 | Control names | SwiftUI's vocabulary: `VStack`, `Toggle`, `List`, `TextField`... Not MAUI's names, except `Label` for SwiftUI's `Text`, because Razor reserves `<text>`. Every common UI element is wrapped with its common parameters, with SwiftUI's defaults (stacks center their children and leave the spacing to the platform). Placement is MAUI's: `HorizontalOptions` and `VerticalOptions` on every control, with MAUI's rules, instead of an alignment on the stacks. |
-| Page settings | MAUI's model: a page inherits `PageBase` (MAUI's `ContentPage`; Blazor's naming for a base class, like `ComponentBase`) and sets its properties, such as `BackgroundColor`, in its code, where the navigation reads them through `IPage`. The app's defaults come from a theme on the builder (`ConfigureTheme`, read through `ITheme`), as MAUI's come from an implicit page style. A color isn't a control, so it isn't one in the markup either. |
+| Page settings | MAUI's model: a page inherits `PageBase` (MAUI's `ContentPage`; Blazor's naming for a base class, like `ComponentBase`) and sets its properties, such as `BackgroundColor`, in its code, where the navigation reads them through `IPage`. The app's defaults and its colors come from a theme on the builder (`ConfigureTheme`, read through `ITheme`), as MAUI's come from an implicit page style. A color isn't a control, so it isn't one in the markup either. |
 | Toggle label | `Toggle` has a `Text` parameter. Both native toggles carry their own label, which looks native and is read together with the switch by VoiceOver and TalkBack. |
 | Events and binding | Blazor style: `OnClick`, `@bind-IsOn` |
 | Watch API events | Raised on the platform's thread, as the platform delivers them. A page updates itself through `InvokeAsync`, the normal Blazor pattern; Watchious doesn't move events to the UI thread, so a handler of a frequent sensor can do its work, or skip readings, off the UI thread. |

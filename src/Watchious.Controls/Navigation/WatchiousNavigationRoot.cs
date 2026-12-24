@@ -8,8 +8,8 @@ namespace Watchious.Navigation;
 
 // The renderer's root: a NavigationStack element with one Page element per page on the stack. Keeping the pages
 // below the top one rendered keeps their state, so going back shows them as they were, as on both platforms.
-// Each Page element carries the page's background, resolved from the page (when it is an IPage) and the theme; a
-// change to either renders the root again. Each page has an error boundary of its own, so one that throws shows its error
+// Each Page element carries the page's background, resolved from the page (when it is an IPage) and the theme, and the
+// NavigationStack the theme's colors; a change to either renders the root again. Each page has an error boundary of its own, so one that throws shows its error
 // while the rest of the stack keeps working.
 internal sealed class WatchiousNavigationRoot : ComponentBase, IDisposable
 {
@@ -17,6 +17,8 @@ internal sealed class WatchiousNavigationRoot : ComponentBase, IDisposable
     [
         nameof(IPage.Background), nameof(IPage.BackgroundColor),
         nameof(ITheme.PageBackground), nameof(ITheme.PageBackgroundColor),
+        nameof(ITheme.Primary), nameof(ITheme.OnPrimary), nameof(ITheme.Surface), nameof(ITheme.Error),
+        nameof(ITheme.UseDynamicColor),
     ];
 
     // The pages that are IPage, by navigation entry, whose PropertyChanged this root follows while they are open.
@@ -50,14 +52,21 @@ internal sealed class WatchiousNavigationRoot : ComponentBase, IDisposable
     {
         builder.OpenElement(0, "NavigationStack");
         builder.AddAttribute(1, "onback", EventCallback.Factory.Create<NativeEventArgs>(this, OnNativeBack));
+        builder.AddAttribute(2, "Primary", Theme.Primary?.ToProtocol());
+        builder.AddAttribute(3, "OnPrimary", (Theme.OnPrimary ?? ReadableColor.On(null, Theme.Primary))?.ToProtocol());
+        builder.AddAttribute(4, "Surface", Theme.Surface?.ToProtocol());
+        builder.AddAttribute(5, "OnSurface", ReadableColor.On(null, Theme.Surface)?.ToProtocol());
+        builder.AddAttribute(6, "Error", Theme.Error?.ToProtocol());
+        builder.AddAttribute(7, "OnError", ReadableColor.On(null, Theme.Error)?.ToProtocol());
+        builder.AddAttribute(8, "UseDynamicColor", Theme.UseDynamicColor ? ProtocolValue.Of(true) : null);
         foreach (var entry in Navigation.Entries)
         {
-            builder.OpenElement(2, "Page");
+            builder.OpenElement(9, "Page");
             builder.SetKey(entry.Id);
-            builder.AddAttribute(3, "Route", entry.Route);
-            builder.AddAttribute(4, "Background", PageBackground.Resolve(_pages.GetValueOrDefault(entry.Id), Theme));
-            builder.OpenComponent<PageErrorBoundary>(5);
-            builder.AddComponentParameter(6, nameof(PageErrorBoundary.ChildContent), (RenderFragment)(content => BuildPage(content, entry)));
+            builder.AddAttribute(10, "Route", entry.Route);
+            builder.AddAttribute(11, "Background", PageBackground.Resolve(_pages.GetValueOrDefault(entry.Id), Theme));
+            builder.OpenComponent<PageErrorBoundary>(12);
+            builder.AddComponentParameter(13, nameof(PageErrorBoundary.ChildContent), (RenderFragment)(content => BuildPage(content, entry)));
             builder.CloseComponent();
             builder.CloseElement();
         }

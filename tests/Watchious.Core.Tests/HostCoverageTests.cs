@@ -26,6 +26,7 @@ public partial class HostCoverageTests
     {
         [nameof(Image.AppleSymbol)] = "watchOS",
         [nameof(Image.MaterialIcon)] = "WearOS",
+        [nameof(ITheme.UseDynamicColor)] = "WearOS",
     };
 
     private static readonly string Root = FindRepositoryRoot();

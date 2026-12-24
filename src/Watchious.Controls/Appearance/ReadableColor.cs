@@ -21,6 +21,13 @@ internal static class ReadableColor
             return null;
         }
 
+        // Only the watch knows how bright a theme color is, so its text color decides for a whole gradient.
+        var themeTextColor = colors.Select(ThemeColors.On).FirstOrDefault(color => color is not null);
+        if (themeTextColor is not null)
+        {
+            return themeTextColor;
+        }
+
         var whiteContrast = colors.Min(color => Contrast(1, Luminance(color)));
         var blackContrast = colors.Min(color => Contrast(Luminance(color), 0));
         return whiteContrast >= EnoughContrast || whiteContrast >= blackContrast ? Colors.White : Colors.Black;
