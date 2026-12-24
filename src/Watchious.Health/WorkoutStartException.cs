@@ -4,7 +4,8 @@ public enum WorkoutStartError
 {
     // The watch refused for a reason that has no value of its own here; the message is the watch's.
     Failed,
-    // Another app's workout runs, which starting this one would end. Ask the user, then start with replaceOtherAppsWorkout.
+    // Another app's workout runs, which starting this one would end. Ask the user, then start with
+    // WorkoutOptions.ReplaceOtherAppsWorkout.
     OtherAppsWorkoutRunning,
 }
 

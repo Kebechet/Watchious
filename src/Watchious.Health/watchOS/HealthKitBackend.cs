@@ -61,7 +61,7 @@ internal sealed partial class HealthKitBackend : IHealthBackend, IDisposable
 
     // HealthKit doesn't tell whether another app's workout runs. Starting this one ends it:
     // https://developer.apple.com/documentation/healthkit/hkerror/erroranotherworkoutsessionstarted
-    public async Task StartWorkoutAsync(ActivityType activityType, bool replaceOtherAppsWorkout)
+    public async Task StartWorkoutAsync(ActivityType activityType, WorkoutOptions options)
     {
         try
         {

@@ -88,7 +88,8 @@ try
 }
 catch (WorkoutStartException exception) when (exception.Error == WorkoutStartError.OtherAppsWorkoutRunning)
 {
-    // Ask the user, then: await Health.Activity.Start(ActivityType.Running, replaceOtherAppsWorkout: true);
+    // Ask the user, then:
+    // await Health.Activity.Start(ActivityType.Running, options: new WorkoutOptions { ReplaceOtherAppsWorkout = true });
 }
 ```
 

@@ -26,10 +26,9 @@ public interface IHealthWorkoutService
 
     Task<bool> IsPaused();
 
-    // Throws WorkoutStartException when the watch refuses. A watch runs one workout at a time, so starting one ends another
-    // app's: on Wear OS that is refused with WorkoutStartError.OtherAppsWorkoutRunning unless replaceOtherAppsWorkout is true,
-    // to let the app ask the user first. ⚠️ watchOS doesn't tell whether another app's workout runs: there a start just ends it.
-    Task Start(ActivityType activityType, string? title = null, bool replaceOtherAppsWorkout = false);
+    // Throws WorkoutStartException when the watch refuses, also when another app's workout runs (see
+    // WorkoutOptions.ReplaceOtherAppsWorkout).
+    Task Start(ActivityType activityType, string? title = null, WorkoutOptions? options = null);
 
     // Both complete when the watch says that the workout is paused or runs again.
     Task Pause();

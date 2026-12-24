@@ -87,7 +87,7 @@
     private async Task ReplaceAsync()
     {
         isOtherAppsWorkoutRunning = false;
-        await RunAsync(() => Health.Activity.Start(ActivityType.Running, RunTitle, replaceOtherAppsWorkout: true));
+        await RunAsync(() => Health.Activity.Start(ActivityType.Running, RunTitle, new WorkoutOptions { ReplaceOtherAppsWorkout = true }));
     }
 
     private async Task PauseOrResumeAsync()

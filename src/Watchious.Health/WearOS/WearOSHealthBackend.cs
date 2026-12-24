@@ -41,10 +41,10 @@ internal sealed class WearOSHealthBackend(string? workoutRoute) : Java.Lang.Obje
         return result.Task;
     }
 
-    public Task StartWorkoutAsync(ActivityType activityType, bool replaceOtherAppsWorkout)
+    public Task StartWorkoutAsync(ActivityType activityType, WorkoutOptions options)
     {
         var result = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        _healthServices.StartExercise(activityType.ToString(), replaceOtherAppsWorkout, this, new StartCallback(result));
+        _healthServices.StartExercise(activityType.ToString(), options.ReplaceOtherAppsWorkout, this, new StartCallback(result));
         return result.Task;
     }
 

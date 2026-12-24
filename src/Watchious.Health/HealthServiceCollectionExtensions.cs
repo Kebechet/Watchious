@@ -97,7 +97,7 @@ internal sealed class UnavailableHealthBackend : IHealthBackend
         return Task.FromResult<IList<string>>([.. permissions.Select(permission => permission.HealthDataType.ToString())]);
     }
 
-    public Task StartWorkoutAsync(ActivityType activityType, bool replaceOtherAppsWorkout)
+    public Task StartWorkoutAsync(ActivityType activityType, WorkoutOptions options)
     {
         throw new PlatformNotSupportedException("Workouts need a watch's health sensors.");
     }

@@ -25,7 +25,7 @@ internal interface IHealthBackend
     Task<IList<string>> RequestPermissionsAsync(IList<HealthPermissionDto> permissions, CancellationToken cancellationToken);
 
     // Throws WorkoutStartException when the watch refuses.
-    Task StartWorkoutAsync(ActivityType activityType, bool replaceOtherAppsWorkout);
+    Task StartWorkoutAsync(ActivityType activityType, WorkoutOptions options);
 
     // Asks the watch, which answers with WorkoutStateChanged.
     Task PauseWorkoutAsync();
@@ -170,7 +170,7 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
         }
     }
 
-    public async Task Start(ActivityType activityType, string? title = null, bool replaceOtherAppsWorkout = false)
+    public async Task Start(ActivityType activityType, string? title = null, WorkoutOptions? options = null)
     {
         await _recovery;
         WorkoutSession session;
@@ -194,7 +194,7 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
         AttachBackend();
         try
         {
-            await _backend.StartWorkoutAsync(activityType, replaceOtherAppsWorkout);
+            await _backend.StartWorkoutAsync(activityType, options ?? WorkoutOptions.Default);
         }
         catch
         {

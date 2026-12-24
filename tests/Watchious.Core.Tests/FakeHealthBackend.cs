@@ -89,11 +89,11 @@ internal sealed class FakeHealthBackend : IHealthBackend
         return Task.FromResult(Denied);
     }
 
-    public Task StartWorkoutAsync(ActivityType activityType, bool replaceOtherAppsWorkout)
+    public Task StartWorkoutAsync(ActivityType activityType, WorkoutOptions options)
     {
-        Calls.Add($"start {activityType}{(replaceOtherAppsWorkout ? " instead" : "")}");
+        Calls.Add($"start {activityType}{(options.ReplaceOtherAppsWorkout ? " instead" : "")}");
         RunMeanwhile();
-        if (IsOtherAppsWorkoutRunning && !replaceOtherAppsWorkout)
+        if (IsOtherAppsWorkoutRunning && !options.ReplaceOtherAppsWorkout)
         {
             return Task.FromException(new WorkoutStartException(WorkoutStartError.OtherAppsWorkoutRunning, "Another app's workout is running."));
         }

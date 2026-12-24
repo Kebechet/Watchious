@@ -238,7 +238,7 @@ public sealed class WorkoutEndTests : IDisposable
         var start = () => health.Activity.Start(ActivityType.Running);
         var exception = await start.ShouldThrowAsync<WorkoutStartException>();
         var activeAfterRefusal = await health.Activity.GetActive();
-        await health.Activity.Start(ActivityType.Running, replaceOtherAppsWorkout: true);
+        await health.Activity.Start(ActivityType.Running, options: new WorkoutOptions { ReplaceOtherAppsWorkout = true });
 
         // Assert
         exception.Error.ShouldBe(WorkoutStartError.OtherAppsWorkoutRunning);
