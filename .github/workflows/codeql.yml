@@ -38,7 +38,7 @@ jobs:
           - language: actions
             build-mode: none
     env:
-      GRADLE_OPTS: -Dorg.gradle.daemon=false
+      GRADLE_OPTS: -Dorg.gradle.daemon=false -Dorg.gradle.internal.repository.max.tentatives=9
     steps:
       - uses: actions/checkout@v7
 
