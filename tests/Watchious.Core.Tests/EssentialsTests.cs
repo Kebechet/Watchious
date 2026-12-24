@@ -110,7 +110,7 @@ public class EssentialsTests
     {
         // Arrange
         var services = new ServiceCollection();
-        PreviewEssentials.AddTo(services, PreviewPlatform.WearOS);
+        PreviewEssentials.AddTo(services, new PreviewWatch(PreviewPlatform.WearOS));
         // From WatchiousAppBuilder.
         services.AddSingleton(new BackgroundTransferResults((_, _) => Task.CompletedTask));
         services.AddSingleton(TestWatchEvents.Unguarded);
@@ -129,7 +129,7 @@ public class EssentialsTests
     {
         // Arrange
         var services = new ServiceCollection();
-        PreviewEssentials.AddTo(services, PreviewPlatform.watchOS);
+        PreviewEssentials.AddTo(services, new PreviewWatch(PreviewPlatform.watchOS));
         using var provider = services.BuildServiceProvider();
         var storage = provider.GetRequiredService<ISecureStorage>();
         storage.RemoveAll();
@@ -151,7 +151,7 @@ public class EssentialsTests
     {
         // Arrange
         var services = new ServiceCollection();
-        PreviewEssentials.AddTo(services, PreviewPlatform.WearOS);
+        PreviewEssentials.AddTo(services, new PreviewWatch(PreviewPlatform.WearOS));
         using var provider = services.BuildServiceProvider();
         var accelerometer = provider.GetRequiredService<IAccelerometer>();
 

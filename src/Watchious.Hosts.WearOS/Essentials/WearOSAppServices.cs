@@ -3,6 +3,7 @@ using System.Globalization;
 using Android.App;
 using Android.Content;
 using Android.Content.PM;
+using Android.Content.Res;
 using Android.OS;
 using Android.Speech.Tts;
 using Android.Views;
@@ -53,13 +54,33 @@ internal sealed class WearOSFileSystem(Context context) : IFileSystem
 
 internal sealed class WearOSDeviceDisplay : IDeviceDisplay, IDisposable
 {
+    private readonly Context _context;
     private readonly WearOSScreen _screen;
+    private readonly WatchEvents _events;
+    private readonly ConfigurationCallbacks _callbacks;
     private bool _keepScreenOn;
+    private DisplayInfo _lastDisplayInfo;
 
-    public WearOSDeviceDisplay(WearOSScreen screen)
+    public WearOSDeviceDisplay(Context context, WearOSScreen screen, WatchEvents events)
     {
+        _context = context;
         _screen = screen;
+        _events = events;
+        _lastDisplayInfo = MainDisplayInfo;
+        _callbacks = new ConfigurationCallbacks(OnConfigurationChanged);
         screen.ActivityChanged += OnActivityChanged;
+        context.RegisterComponentCallbacks(_callbacks);
+    }
+
+    public event EventHandler<DisplayInfoChangedEventArgs>? MainDisplayInfoChanged;
+
+    public DisplayInfo MainDisplayInfo
+    {
+        get
+        {
+            var metrics = _context.Resources!.DisplayMetrics!;
+            return new DisplayInfo(metrics.WidthPixels, metrics.HeightPixels, metrics.Density);
+        }
     }
 
     public bool KeepScreenOn
@@ -81,6 +102,20 @@ internal sealed class WearOSDeviceDisplay : IDeviceDisplay, IDisposable
     public void Dispose()
     {
         _screen.ActivityChanged -= OnActivityChanged;
+        _context.UnregisterComponentCallbacks(_callbacks);
+    }
+
+    // Most configuration changes, such as another language, leave the screen as it was.
+    private void OnConfigurationChanged()
+    {
+        var displayInfo = MainDisplayInfo;
+        if (displayInfo == _lastDisplayInfo)
+        {
+            return;
+        }
+
+        _lastDisplayInfo = displayInfo;
+        _events.Raise(MainDisplayInfoChanged, this, new DisplayInfoChangedEventArgs(displayInfo));
     }
 
     private void OnActivityChanged(Activity? activity)
@@ -100,6 +135,18 @@ internal sealed class WearOSDeviceDisplay : IDeviceDisplay, IDisposable
         else
         {
             activity.Window?.ClearFlags(WindowManagerFlags.KeepScreenOn);
+        }
+    }
+
+    private sealed class ConfigurationCallbacks(Action changed) : Java.Lang.Object, IComponentCallbacks
+    {
+        public void OnConfigurationChanged(Configuration newConfig)
+        {
+            changed();
+        }
+
+        public void OnLowMemory()
+        {
         }
     }
 }

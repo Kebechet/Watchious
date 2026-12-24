@@ -12,7 +12,7 @@ import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
+import androidx.wear.compose.material3.ScreenScaffoldDefaults
 
 // What a control's HorizontalOptions and VerticalOptions (MAUI's LayoutOptions, see LayoutOptions.cs) place it in. A
 // stack ignores its children's options along its own direction, as MAUI does.
@@ -59,7 +59,7 @@ internal fun UiNode.takesNoPlace(): Boolean = isBlankText() || isAppleOnly() || 
 internal fun ColumnScope.ColumnChildren(nodes: List<UiNode>, dispatch: EventDispatch) {
     nodes.filterNot { it.takesNoPlace() }.forEach { node ->
         key(node.id) {
-            Box(Modifier.align(node.horizontalOptions().horizontal())) {
+            Box(Modifier.align(node.horizontalOptions().horizontal()).withinRoundScreen(node)) {
                 RenderNode(node, dispatch, LayoutParent.COLUMN)
             }
         }
@@ -68,21 +68,22 @@ internal fun ColumnScope.ColumnChildren(nodes: List<UiNode>, dispatch: EventDisp
 
 // A List row: the whole width of the list, its control placed in it.
 @Composable
-internal fun ListRow(row: UiNode, dispatch: EventDispatch) {
-    Box(Modifier.fillMaxWidth(), contentAlignment = alignment(row.horizontalOptions(), null)) {
+internal fun ListRow(row: UiNode, dispatch: EventDispatch, modifier: Modifier) {
+    Box(modifier.fillMaxWidth(), contentAlignment = alignment(row.horizontalOptions(), null)) {
         RenderNode(row, dispatch, LayoutParent.COLUMN)
     }
 }
 
 // A page without a List or ScrollView: its content in the middle of the screen, as on watchOS, unless its controls'
 // options put it elsewhere. A control with VerticalOptions takes an equal share of the height the others leave, as a
-// SwiftUI frame with an unlimited height does. The padding keeps the content off the round screen's edges and the time.
+// SwiftUI frame with an unlimited height does. The padding, which grows with the screen, is the one that Material gives content
+// that scrolls; near the top and bottom of a round screen a row gets less than the whole width (withinRoundScreen).
 @Composable
 internal fun PageContent(page: UiNode, dispatch: EventDispatch) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 12.dp, vertical = 24.dp),
+            .padding(ScreenScaffoldDefaults.contentPadding),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -93,7 +94,9 @@ internal fun PageContent(page: UiNode, dispatch: EventDispatch) {
                     modifier = (if (vertical != null) Modifier.weight(1f) else Modifier).fillMaxWidth(),
                     contentAlignment = alignment(child.horizontalOptions(), vertical),
                 ) {
-                    RenderNode(child, dispatch, LayoutParent.COLUMN)
+                    Box(Modifier.withinRoundScreen(child)) {
+                        RenderNode(child, dispatch, LayoutParent.COLUMN)
+                    }
                 }
             }
         }

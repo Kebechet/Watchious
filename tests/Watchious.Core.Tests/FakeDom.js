@@ -42,6 +42,10 @@ class FakeElement {
     }
 
     setAttribute() {}
+
+    getBoundingClientRect() {
+        return { left: 0, top: 0, right: 0, height: 0 };
+    }
 }
 
 const elementsById = new Map();
@@ -62,6 +66,10 @@ const document = {
 };
 
 class URLSearchParams {
+    toString() {
+        return "";
+    }
+
     get(name) {
         return name === "platform" ? window.testPlatform : null;
     }

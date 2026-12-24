@@ -19,7 +19,7 @@ internal static class PreviewEssentials
     private static readonly bool IsDebugBuild =
         Assembly.GetEntryAssembly()?.GetCustomAttribute<DebuggableAttribute>()?.IsJITOptimizerDisabled ?? false;
 
-    public static void AddTo(IServiceCollection services, PreviewPlatform platform, TimeSpan? runtimeSessionDuration = null)
+    public static void AddTo(IServiceCollection services, PreviewWatch watch, TimeSpan? runtimeSessionDuration = null)
     {
         services.AddSingleton(new PlatformBuild(IsDebugBuild));
         services.AddLogging(logging => logging
@@ -27,7 +27,7 @@ internal static class PreviewEssentials
             .UseBuildDefaults(IsDebugBuild));
 
         services.AddSingleton<IHaptics, PreviewHaptics>();
-        services.AddSingleton<IDeviceInfo>(new PreviewDeviceInfo(platform));
+        services.AddSingleton<IDeviceInfo>(new PreviewDeviceInfo(watch));
         services.AddSingleton<IBattery, PreviewBattery>();
         services.AddSingleton<IConnectivity, PreviewConnectivity>();
         services.AddSingleton<IPreferences>(Preferences);
@@ -45,12 +45,13 @@ internal static class PreviewEssentials
         services.AddSingleton<IBarometer, PreviewBarometer>();
         services.AddSingleton<IOrientationSensor, PreviewOrientationSensor>();
         services.AddSingleton<IPedometer, PreviewPedometer>();
-        services.AddSingleton<IDeviceDisplay, PreviewDeviceDisplay>();
+        services.AddSingleton<IDeviceDisplay>(provider => new PreviewDeviceDisplay(
+            watch, provider.GetRequiredService<WatchEvents>(), provider.GetRequiredService<ILoggerFactory>()));
         services.AddSingleton<IRuntimeSession>(provider => new PreviewRuntimeSession(
             provider,
             provider.GetRequiredService<WatchEvents>(),
             provider.GetRequiredService<ILoggerFactory>(),
-            platform,
+            watch.Platform,
             AppInfo.RuntimeSessionKind,
             runtimeSessionDuration));
         services.AddSingleton<IAppInfo>(AppInfo);
@@ -76,9 +77,9 @@ internal static class PreviewEssentials
         }
     }
 
-    private sealed class PreviewDeviceInfo(PreviewPlatform platform) : IDeviceInfo
+    private sealed class PreviewDeviceInfo(PreviewWatch watch) : IDeviceInfo
     {
-        public WatchPlatform Platform => platform == PreviewPlatform.watchOS ? WatchPlatform.watchOS : WatchPlatform.WearOS;
+        public WatchPlatform Platform => watch.Platform == PreviewPlatform.watchOS ? WatchPlatform.watchOS : WatchPlatform.WearOS;
 
         public string Manufacturer => "Watchious";
 
@@ -86,7 +87,7 @@ internal static class PreviewEssentials
 
         public Version OSVersion => Environment.Version;
 
-        public bool IsRoundScreen => platform == PreviewPlatform.WearOS;
+        public bool IsRoundScreen => watch.Screen.IsRound;
     }
 
     private sealed class PreviewBattery : IBattery
@@ -372,9 +373,24 @@ internal static class PreviewEssentials
         }
     }
 
-    private sealed class PreviewDeviceDisplay(ILoggerFactory loggers) : IDeviceDisplay
+    private sealed class PreviewDeviceDisplay : IDeviceDisplay, IDisposable
     {
+        private readonly PreviewWatch _watch;
+        private readonly WatchEvents _events;
+        private readonly ILoggerFactory _loggers;
         private bool _keepScreenOn;
+
+        public PreviewDeviceDisplay(PreviewWatch watch, WatchEvents events, ILoggerFactory loggers)
+        {
+            _watch = watch;
+            _events = events;
+            _loggers = loggers;
+            watch.ScreenChanged += OnScreenChanged;
+        }
+
+        public event EventHandler<DisplayInfoChangedEventArgs>? MainDisplayInfoChanged;
+
+        public DisplayInfo MainDisplayInfo => _watch.Screen.Display;
 
         public bool KeepScreenOn
         {
@@ -382,8 +398,18 @@ internal static class PreviewEssentials
             set
             {
                 _keepScreenOn = value;
-                PreviewLog(loggers).LogInformation("Keep the screen on: {KeepScreenOn}", value);
+                PreviewLog(_loggers).LogInformation("Keep the screen on: {KeepScreenOn}", value);
             }
+        }
+
+        public void Dispose()
+        {
+            _watch.ScreenChanged -= OnScreenChanged;
+        }
+
+        private void OnScreenChanged()
+        {
+            _events.Raise(MainDisplayInfoChanged, this, new DisplayInfoChangedEventArgs(MainDisplayInfo));
         }
     }
 

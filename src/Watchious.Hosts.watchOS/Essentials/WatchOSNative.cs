@@ -54,6 +54,10 @@ internal static unsafe partial class WatchOSNative
     [LibraryImport("__Internal", EntryPoint = "watchious_pedometer_request")]
     public static partial void PedometerRequest(long token);
 
+    // The screen's width and height in pixels, and the pixels of a point.
+    [LibraryImport("__Internal", EntryPoint = "watchious_display_info")]
+    public static partial void DisplayInfo(double* values);
+
     // 1 while an extended runtime session keeps the app on screen.
     [LibraryImport("__Internal", EntryPoint = "watchious_display_is_kept_on")]
     public static partial int DisplayIsKeptOn();

@@ -1,0 +1,39 @@
+@page "/screen"
+@implements IDisposable
+@inject IDeviceDisplay DeviceDisplay
+
+@* What fits between two buttons at the screen's edges depends on its size. *@
+<Button Text="Top" VerticalOptions="LayoutOptions.Start" />
+<VStack Spacing="0">
+    <Label Style="TextStyle.Headline">@display.ScreenSize screen</Label>
+    <Label>@($"{display.Width / display.Density:0} x {display.Height / display.Density:0}")</Label>
+    @if (display.ScreenSize == ScreenSize.Large)
+    {
+        <Label Style="TextStyle.Caption">@($"{display.Width} x {display.Height} pixels")</Label>
+    }
+</VStack>
+<Button Text="Bottom" VerticalOptions="LayoutOptions.End" />
+
+@code {
+    private DisplayInfo display;
+
+    protected override void OnInitialized()
+    {
+        display = DeviceDisplay.MainDisplayInfo;
+        DeviceDisplay.MainDisplayInfoChanged += OnDisplayInfoChanged;
+    }
+
+    public void Dispose()
+    {
+        DeviceDisplay.MainDisplayInfoChanged -= OnDisplayInfoChanged;
+    }
+
+    private void OnDisplayInfoChanged(object? sender, DisplayInfoChangedEventArgs args)
+    {
+        _ = InvokeAsync(() =>
+        {
+            display = args.DisplayInfo;
+            StateHasChanged();
+        });
+    }
+}

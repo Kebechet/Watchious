@@ -200,14 +200,18 @@ private fun WatchScrollView(node: UiNode, dispatch: EventDispatch) {
     // How far down the content ends in what scrolls, without the padding below it.
     var contentBottom by remember { mutableIntStateOf(0) }
     val spaceBelowContent = { scrollState.viewportSize + scrollState.value - contentBottom }
+    val roundArea = rememberRoundArea()
     EdgesScreenScaffold(scrollState, crown, spaceBelowContent, dispatch) { contentPadding: PaddingValues ->
-        CompositionLocalProvider(LocalScreenCrown provides crown) {
+        val top = maxOf(contentPadding.calculateTopPadding(), node.edgeRow { it.firstOrNull() }?.minimumTopPadding() ?: 0.dp)
+        val bottom = maxOf(contentPadding.calculateBottomPadding(), node.edgeRow { it.lastOrNull() }?.minimumBottomPadding() ?: 0.dp)
+        CompositionLocalProvider(LocalScreenCrown provides crown, LocalRoundArea provides roundArea) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .screenCrown(crown, RotaryScrollableDefaults.behavior(scrollState))
                     .verticalScroll(scrollState)
-                    .padding(bottom = contentPadding.calculateBottomPadding()),
+                    .roundArea(roundArea)
+                    .padding(bottom = bottom),
             ) {
                 val direction = LocalLayoutDirection.current
                 Column(
@@ -216,10 +220,9 @@ private fun WatchScrollView(node: UiNode, dispatch: EventDispatch) {
                         .onSizeChanged { contentBottom = it.height }
                         .padding(
                             start = contentPadding.calculateStartPadding(direction),
-                            top = contentPadding.calculateTopPadding(),
+                            top = top,
                             end = contentPadding.calculateEndPadding(direction),
                         )
-                        .padding(horizontal = 12.dp)
                         .containerPadding(node),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {

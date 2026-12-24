@@ -34,7 +34,9 @@ public sealed class WatchiousLiveOptions
 // Live mode: the app's C# runs here, under the debugger, and a live host (a watch host app without .NET, on a watch, an
 // emulator or a simulator) draws it with the real SwiftUI or Compose controls. The live host talks plain HTTP, like the
 // inspector's app side, as that is what every watch allows, to these paths after http://<this>/<token>:
-//   POST /live/start?platform=wearos|watchos   starts a new instance of the app; the response is its session id
+//   POST /live/start?platform=wearos|watchos&width=&height=&density=&isRound=
+//                                              starts a new instance of the app for the watch's screen (its size in
+//                                              pixels); the response is its session id
 //   GET  /live/messages?session=...&ack=N     waits up to 20 s for what the app sends. Each message is a kind byte (1 a
 //                                             patch batch, 2 JSON such as {"error": ...}), its sequence number and its
 //                                             length (little-endian int64 and int32) and its bytes. N is the last
@@ -105,7 +107,7 @@ public static class WatchiousLive
         web.MapPost("/live/start", (HttpContext context, LiveSessions sessions) =>
         {
             var platform = context.Request.Query["platform"] == "watchos" ? PreviewPlatform.watchOS : PreviewPlatform.WearOS;
-            return Results.Text(sessions.Start(platform));
+            return Results.Text(sessions.Start(new PreviewWatch(platform, PreviewScreen.Parse(context.Request.Query, platform))));
         });
         web.MapGet("/live/messages", async (HttpContext context, LiveSessions sessions, IHostApplicationLifetime lifetime) =>
         {
@@ -159,10 +161,10 @@ internal sealed class LiveSessions : IAsyncDisposable
         _sweeping = SweepAsync(_disposed.Token);
     }
 
-    public string Start(PreviewPlatform platform)
+    public string Start(PreviewWatch watch)
     {
         var id = Guid.NewGuid().ToString("N");
-        _sessions[id] = new LiveSession(AppRun.Start(_createApp, platform, _runtimeSessionDuration));
+        _sessions[id] = new LiveSession(AppRun.Start(_createApp, watch, _runtimeSessionDuration));
         return id;
     }
 

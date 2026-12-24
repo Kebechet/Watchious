@@ -1,5 +1,6 @@
 import Foundation
 import os
+import WatchKit
 
 // The packages' Swift belongs to the app's C#, which runs on the computer.
 @MainActor let watchiousHostExtensions: [any WatchiousHostExtension] = []
@@ -104,7 +105,7 @@ final class WatchiousLiveConnection: @unchecked Sendable {
         if let id = lock.withLock({ sessionId }) {
             return id
         }
-        guard let answer = try request("POST", "/live/start?platform=watchos", body: nil) else {
+        guard let answer = try request("POST", "/live/start?platform=watchos&\(screenQuery)", body: nil) else {
             throw URLError(.badServerResponse)
         }
         let id = String(decoding: answer, as: UTF8.self)
@@ -118,6 +119,16 @@ final class WatchiousLiveConnection: @unchecked Sendable {
             send(["route": route])
         }
         return id
+    }
+
+    // The computer has no watch, so the app's IDeviceDisplay and IDeviceInfo describe this one.
+    private var screenQuery: String {
+        onMainThreadSync {
+            let device = WKInterfaceDevice.current()
+            let scale = device.screenScale
+            let size = device.screenBounds.size
+            return "width=\(size.width * scale)&height=\(size.height * scale)&density=\(scale)&isRound=false"
+        }
     }
 
     // Each message is a kind byte, its little-endian sequence number and length, and its bytes. The computer sends again

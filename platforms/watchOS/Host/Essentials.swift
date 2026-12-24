@@ -61,6 +61,17 @@ private func modelIdentifier() -> String {
     }
 }
 
+// Three numbers: the screen's width and height in pixels, and the pixels of a point.
+@_cdecl("watchious_display_info")
+public func watchiousDisplayInfo(_ values: UnsafeMutablePointer<Double>) {
+    let numbers = onMainThread {
+        let device = WKInterfaceDevice.current()
+        let scale = device.screenScale
+        return [device.screenBounds.width * scale, device.screenBounds.height * scale, scale].map(Double.init)
+    }
+    values.update(from: numbers, count: numbers.count)
+}
+
 @_cdecl("watchious_battery_level")
 public func watchiousBatteryLevel() -> Float {
     onMainThread {

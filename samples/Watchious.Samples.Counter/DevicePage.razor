@@ -1,5 +1,6 @@
 @page "/device"
 @inject IDeviceInfo DeviceInfo
+@inject IDeviceDisplay DeviceDisplay
 @inject IBattery Battery
 @inject IConnectivity Connectivity
 @inject IHaptics Haptics
@@ -9,6 +10,7 @@
     <Label Style="TextStyle.Headline">@DeviceInfo.Platform</Label>
     <Label>@DeviceInfo.Manufacturer @DeviceInfo.Model</Label>
     <Label>OS @DeviceInfo.OSVersion@(DeviceInfo.IsRoundScreen ? ", round" : "")</Label>
+    <Label>Screen: @ScreenText</Label>
     <Label>Battery: @BatteryText</Label>
     <Label>Network: @Connectivity.NetworkAccess</Label>
     <Label>Opened @openCount times</Label>
@@ -19,6 +21,15 @@
     private const string OpenCountKey = "device_page_open_count";
 
     private int openCount;
+
+    private string ScreenText
+    {
+        get
+        {
+            var display = DeviceDisplay.MainDisplayInfo;
+            return $"{display.Width} x {display.Height} pixels, density {display.Density}";
+        }
+    }
 
     private string BatteryText => Battery.ChargeLevel is null
         ? Battery.State.ToString()

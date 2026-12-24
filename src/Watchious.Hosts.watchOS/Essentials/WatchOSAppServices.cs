@@ -45,6 +45,21 @@ internal sealed class WatchOSDeviceDisplay : IDeviceDisplay
 {
     private const int NoSessionMode = 2;
 
+    private readonly Lazy<DisplayInfo> _mainDisplayInfo = new(ReadDisplayInfo);
+
+    // An Apple Watch's screen never changes.
+    public event EventHandler<DisplayInfoChangedEventArgs>? MainDisplayInfoChanged
+    {
+        add
+        {
+        }
+        remove
+        {
+        }
+    }
+
+    public DisplayInfo MainDisplayInfo => _mainDisplayInfo.Value;
+
     public bool KeepScreenOn
     {
         get => WatchOSNative.DisplayIsKeptOn() == 1;
@@ -56,6 +71,13 @@ internal sealed class WatchOSDeviceDisplay : IDeviceDisplay
                     "KeepScreenOn needs an extended runtime session on watchOS, whose kind the app's csproj names: WatchiousRuntimeSession, with SelfCare, Mindfulness or PhysicalTherapy.");
             }
         }
+    }
+
+    private static unsafe DisplayInfo ReadDisplayInfo()
+    {
+        var values = stackalloc double[3];
+        WatchOSNative.DisplayInfo(values);
+        return new DisplayInfo(values[0], values[1], values[2]);
     }
 }
 

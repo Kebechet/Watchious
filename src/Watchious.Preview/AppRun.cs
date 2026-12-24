@@ -16,12 +16,14 @@ internal enum ClientMessageKind
     BatchApplied,
     BatchFailed,
     Route,
+    Screen,
 }
 
 // What a client sends: an event, {"id": 1, "name": "click", "value": null}; {"applied": true} once it shows a batch;
-// {"failed": "..."} when it couldn't apply one, with the reason (Value here); or {"route": "/detail/7"} for a page to open,
-// as a tapped notification does (Value too).
-internal readonly record struct ClientMessage(ClientMessageKind Kind, ulong EventHandlerId, string Name, string? Value)
+// {"failed": "..."} when it couldn't apply one, with the reason (Value here); {"route": "/detail/7"} for a page to open,
+// as a tapped notification does (Value too); or {"screen": {"width": 384, "height": 384, "density": 2, "isRound": true}} when
+// the page shows another watch.
+internal readonly record struct ClientMessage(ClientMessageKind Kind, ulong EventHandlerId, string Name, string? Value, PreviewScreen? Screen = null)
 {
     // A malformed message is skipped: one bad message must not end the session.
     public static ClientMessage? Parse(ReadOnlySpan<byte> json)
@@ -46,6 +48,16 @@ internal readonly record struct ClientMessage(ClientMessageKind Kind, ulong Even
                 return new ClientMessage(ClientMessageKind.Route, 0, "", route.GetString() ?? "");
             }
 
+            if (root.TryGetProperty("screen", out var screen))
+            {
+                var parsed = PreviewScreen.Create(
+                    screen.GetProperty("width").GetDouble(),
+                    screen.GetProperty("height").GetDouble(),
+                    screen.GetProperty("density").GetDouble(),
+                    screen.GetProperty("isRound").GetBoolean());
+                return parsed is null ? null : new ClientMessage(ClientMessageKind.Screen, 0, "", null, parsed);
+            }
+
             if (!root.TryGetProperty("id", out var id) || !root.TryGetProperty("name", out var name))
             {
                 return null;
@@ -56,7 +68,7 @@ internal readonly record struct ClientMessage(ClientMessageKind Kind, ulong Even
                 : null;
             return new ClientMessage(ClientMessageKind.Event, id.GetUInt64(), name.GetString() ?? "", value);
         }
-        catch (Exception exception) when (exception is JsonException or InvalidOperationException or FormatException)
+        catch (Exception exception) when (exception is JsonException or InvalidOperationException or FormatException or KeyNotFoundException)
         {
             return null;
         }
@@ -71,10 +83,13 @@ internal sealed class AppRun : IAsyncDisposable
         new UnboundedChannelOptions { SingleReader = true });
     private readonly WatchiousApp _app;
     private readonly SessionHost _host;
+    private readonly PreviewWatch _watch;
+    private readonly SemaphoreSlim _screenLock = new(1, 1);
 
-    private AppRun(Func<WatchiousApp> createApp, PreviewPlatform platform, TimeSpan? sessionDuration)
+    private AppRun(Func<WatchiousApp> createApp, PreviewWatch watch, TimeSpan? sessionDuration)
     {
-        using (WatchiousPlatform.ConfigureServices(services => PreviewEssentials.AddTo(services, platform, sessionDuration)))
+        _watch = watch;
+        using (WatchiousPlatform.ConfigureServices(services => PreviewEssentials.AddTo(services, watch, sessionDuration)))
         {
             _app = createApp();
         }
@@ -88,9 +103,9 @@ internal sealed class AppRun : IAsyncDisposable
     // whose OnInitializedAsync keeps running, or a handler that waits for a later click, can't hold up the clicks or
     // the end of the run, which disposes the app. The start runs on the thread pool, as the first render runs the
     // pages' synchronous OnInitialized, which mustn't hold up the request that started the run.
-    public static AppRun Start(Func<WatchiousApp> createApp, PreviewPlatform platform, TimeSpan? sessionDuration)
+    public static AppRun Start(Func<WatchiousApp> createApp, PreviewWatch watch, TimeSpan? sessionDuration)
     {
-        var run = new AppRun(createApp, platform, sessionDuration);
+        var run = new AppRun(createApp, watch, sessionDuration);
         _ = run.ObserveAsync(() => Task.Run(() => run._app.StartAsync(run._host)));
         return run;
     }
@@ -115,6 +130,9 @@ internal sealed class AppRun : IAsyncDisposable
             case ClientMessageKind.Route:
                 OpenRoute(received.Value ?? "");
                 break;
+            case ClientMessageKind.Screen when received.Screen is not null:
+                _ = ObserveAsync(() => ShowOnAsync(received.Screen.Value));
+                break;
             default:
                 _ = ObserveAsync(() => _app.DispatchEventAsync(received.EventHandlerId, received.Name, received.Value));
                 break;
@@ -129,6 +147,33 @@ internal sealed class AppRun : IAsyncDisposable
     public void ReportError(Exception exception)
     {
         _app.ReportError(exception);
+    }
+
+    // The open pages again on another screen, created anew: a page may read the screen's size only once, as it never changes on
+    // a watch.
+    private async Task ShowOnAsync(PreviewScreen screen)
+    {
+        Task start;
+        await _screenLock.WaitAsync();
+        try
+        {
+            if (_watch.Screen == screen)
+            {
+                return;
+            }
+
+            await _app.DetachAsync(_host);
+            _watch.Screen = screen;
+            _host.Reset();
+            start = _app.StartAsync(_host);
+        }
+        finally
+        {
+            _screenLock.Release();
+        }
+
+        // Outside the lock: it completes only once the pages' OnInitializedAsync have.
+        await start;
     }
 
     // No more messages: the client is gone, so nothing will confirm the batches it hasn't.
@@ -174,6 +219,12 @@ internal sealed class AppRun : IAsyncDisposable
             }
 
             return applied.Task;
+        }
+
+        // The next batch builds the client's tree from nothing.
+        public void Reset()
+        {
+            writer.TryWrite(new SessionMessage("{\"status\":\"reset\"}"u8.ToArray(), IsText: true));
         }
 
         public void BatchApplied()

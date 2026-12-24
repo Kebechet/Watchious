@@ -558,6 +558,34 @@ the platform's own way too: `samples/Watchious.Samples.Counter/PlatformPage.razo
 Styling uses semantic tokens (`TextStyle.Title`, `ThemeColors.Primary`) plus a few explicit values such as colour, padding and
 font size. There is no CSS.
 
+### Screen sizes
+
+An Apple Watch is 162 to 211 points wide, and a Wear OS watch has 192 dp or more, usually round. A page doesn't have to do much
+about it:
+
+- The margins around a page's content are the platform's own on every size: SwiftUI's on watchOS, Material's on Wear OS.
+- **Round screens** have less width near the top and bottom. A `List` and a `ScrollView` start and end farther from the edge
+  when a wide control such as a `Button` is there. On top of that, each control in a page or `ScrollView` that stands near the top
+  or bottom, and the first and last row of a `List`, gets only the width that the screen has there: a button gets narrower, and
+  a long text takes more lines. A row never gets narrower than its longest word.
+- `IDeviceDisplay.MainDisplayInfo` tells the size, for a page that shows less on a small watch. As in MAUI, `Width` and `Height`
+  are in pixels, and `Density` is the pixels of a dp or point. `ScreenSize` is `Small` or `Large`: large is 225 dp and more on
+  Wear OS ([Google's breakpoint](https://developer.android.com/training/wearables/compose/screen-size)), and 45 mm and more on
+  watchOS.
+
+```razor
+@inject IDeviceDisplay DeviceDisplay
+
+<Label Style="TextStyle.LargeNumeral">@pace</Label>
+@if (DeviceDisplay.MainDisplayInfo.ScreenSize == ScreenSize.Large)
+{
+    <Label Style="TextStyle.Caption">@averagePace on average</Label>
+}
+```
+
+The [preview](#preview-inspector-and-live-mode) has a list of watches to try a page on, from the smallest to the largest. The Counter
+sample's Screen page shows all of it.
+
 ## Watch APIs
 
 `Watchious.Essentials` has the watch APIs as C# services, like MAUI Essentials but injected:
@@ -589,7 +617,7 @@ font size. There is no CSS.
 | `ICompass` | Core Location's heading | the rotation vector's azimuth |
 | `IBarometer` | `CMAltimeter` | the pressure sensor |
 | `IPedometer` | `CMPedometer` | the step counter |
-| `IDeviceDisplay` | `KeepScreenOn`: an extended runtime session | `KeepScreenOn`: `FLAG_KEEP_SCREEN_ON` |
+| `IDeviceDisplay` | `KeepScreenOn`: an extended runtime session. `MainDisplayInfo`: `WKInterfaceDevice.screenBounds` and `screenScale` | `KeepScreenOn`: `FLAG_KEEP_SCREEN_ON`. `MainDisplayInfo`: `DisplayMetrics`; `MainDisplayInfoChanged` when its density changes |
 | `IAppInfo` | the app's Info.plist | `PackageManager` |
 | `IFileSystem` | `Library` and `Library/Caches` | the app's files and cache folders |
 | `ITextToSpeech` | `AVSpeechSynthesizer` | `TextToSpeech`: ⚠️ at most 4,000 characters at a time, a longer text throws `ArgumentException` (https://github.com/Kebechet/Watchious/issues/31) |
@@ -1135,7 +1163,9 @@ NativeAOT has no C# debugger on Apple Watch, so Watchious brings two development
 - **Preview:** `dotnet run -f net10.0` (or the `net10.0` framework picked in Visual Studio) runs the app on the
   desktop and opens a page that renders it in a Wear OS or Apple Watch frame. The page applies the same patches
   as the watch hosts and sends clicks, toggles and text back as events. The app runs in the desktop process, so
-  breakpoints in its pages and services work. The watch APIs have stand-ins (haptics are logged).
+  breakpoints in its pages and services work. The watch APIs have stand-ins (haptics are logged). The list at the
+  top of the page changes the watch: every Apple Watch size that watchOS 27 runs on, and small, large, square and
+  rectangular Wear OS watches. The app gets the new size (`IDeviceDisplay`) and shows its open pages again.
 - **Inspector:** `dotnet run -f net10.0 -- --inspector` starts a page that mirrors an app running on a watch,
   simulator or emulator, next to its live UI tree and a log of patches, events and errors. Clicks on the mirror
   happen in the app on the watch. A Debug build of the app connects when it is started with the inspector's address,
@@ -1158,7 +1188,7 @@ NativeAOT has no C# debugger on Apple Watch, so Watchious brings two development
   debug it, start the `net10.0` framework from the IDE with the argument `--live`), and a live host, a watch host app
   without .NET, draws it on a watch, an emulator or a simulator with the real Compose and SwiftUI controls. Taps go
   back to the computer, and when the app is started again, the live host starts over by itself. The watch APIs are the
-  preview's stand-ins. The live host talks plain HTTP to the computer, like the inspector's app side.
+  preview's stand-ins, but for the screen's size and shape, which are the watch's. The live host talks plain HTTP to the computer, like the inspector's app side.
   Kebechet.Watchious.Sdk ships the live hosts, and `dotnet build -t:WatchiousLive` starts one, as `-t:Run` starts the
   app. Either side can start first: the live host retries until it reaches the app.
   - ⚠️ **Keep `-tl:off` in `dotnet build -t:WatchiousLive` to see what it prints:** where the live host runs, how to
@@ -1449,8 +1479,9 @@ WATCHIOUS_UPDATE_SCREENSHOTS=1 .github/scripts/watchos-golden.sh <work folder>  
 
 ### Testing the watch APIs
 
-`tests/Watchious.Device.Tests` is an app that runs tests of the C# for the watch's own APIs: preferences, secure storage,
-notifications, sensors, the app's lifecycle and the dimmed screen, health, phone messages, and what happens without a permission.
+`tests/Watchious.Device.Tests` is an app that runs tests of the C# for the watch's own APIs: the screen's size, preferences,
+secure storage, notifications, sensors, the app's lifecycle and the dimmed screen, health, phone messages, and what happens
+without a permission.
 `run-device-tests.py` starts it on a Wear OS emulator or in the watchOS simulator, stops and starts it once more, and prints the
 results:
 

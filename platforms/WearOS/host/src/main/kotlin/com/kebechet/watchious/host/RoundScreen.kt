@@ -1,0 +1,213 @@
+package com.kebechet.watchious.host
+
+import android.os.SystemClock
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.constrainWidth
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.offset
+import androidx.wear.compose.material3.ButtonDefaults
+import androidx.wear.compose.material3.IconButtonDefaults
+import androidx.wear.compose.material3.TextDefaults
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.roundToInt
+import kotlin.math.sqrt
+
+// Between a control and the edge of the screen, as Material's own controls keep it (PaddingDefaults.edgePadding).
+private val EDGE_PADDING = 2.dp
+
+// A Button, Toggle and TextField are round at their sides, so their corners need less of the screen's width.
+private val CONTROL_CORNER = 26.dp
+
+// Nothing of a line of text is at its box's very corner.
+private val TEXT_CORNER = 4.dp
+
+private const val SETTLED_MILLIS = 500L
+private const val MAX_UNSETTLED_CHANGES = 5
+
+// What a round screen shows of a page: nearer to its top and bottom, less of the width. Rows there are kept to the width there
+// is (withinRoundScreen). It spans the page, or all of what a ScrollView scrolls.
+internal class RoundArea(private val diameter: Float, private val edgePadding: Float) {
+    var coordinates: LayoutCoordinates? = null
+
+    // How much of the left and the right side of a column isn't on the screen where the row is; with scrolling, where it is once
+    // the content is scrolled to the top or the bottom, as in between it can be anywhere.
+    fun sidesOutside(row: LayoutCoordinates, column: LayoutCoordinates, corner: Float): Sides {
+        val area = coordinates?.takeIf { it.isAttached } ?: return Sides.None
+        val top = area.localPositionOf(row, Offset.Zero).y
+        val height = max(area.size.height.toFloat(), diameter)
+        val below = height - top - row.size.height
+        val halfWidth = halfWidth(distanceToMiddle = diameter / 2 - min(top, below), min(corner, row.size.height / 2f))
+        val left = area.localPositionOf(column, Offset.Zero).x
+        return outside(left, left + column.size.width, halfWidth)
+    }
+
+    // The same for a full-width row of a List, whose first row is this far from the top edge, or last row from the bottom edge.
+    fun sidesOutside(distanceToEdge: Float, padding: Float, corner: Float): Sides =
+        outside(padding, diameter - padding, halfWidth(distanceToMiddle = diameter / 2 - distanceToEdge, corner))
+
+    private fun outside(left: Float, right: Float, halfWidth: Float): Sides = Sides(
+        left = max(0f, diameter / 2 - halfWidth - left).roundToInt(),
+        right = max(0f, right - diameter / 2 - halfWidth).roundToInt(),
+    )
+
+    // Half the width of the widest box with these corners whose farther edge is this far from the screen's middle.
+    private fun halfWidth(distanceToMiddle: Float, corner: Float): Float {
+        // No farther out than the page's own padding (ScreenScaffoldDefaults.contentPadding): content that needs more height
+        // than there is would only need more of it in a narrower column.
+        val cornerDistance = min(distanceToMiddle, diameter * 0.4f) - corner
+        val radius = diameter / 2 - edgePadding - corner
+        return if (cornerDistance <= 0) diameter / 2 else corner + sqrt(radius * radius - cornerDistance * cornerDistance)
+    }
+}
+
+internal data class Sides(val left: Int, val right: Int) {
+    fun atMost(width: Int): Sides {
+        val sum = left + right
+        if (sum <= width) {
+            return this
+        }
+        val newLeft = left * width.coerceAtLeast(0) / sum
+        return Sides(newLeft, width.coerceAtLeast(0) - newLeft)
+    }
+
+    companion object {
+        val None = Sides(0, 0)
+    }
+}
+
+internal val LocalRoundArea = compositionLocalOf<RoundArea?> { null }
+
+// Null on a square screen.
+@Composable
+internal fun rememberRoundArea(): RoundArea? {
+    val configuration = LocalConfiguration.current
+    val density = LocalDensity.current
+    return remember(configuration.isScreenRound, configuration.screenWidthDp, density) {
+        if (configuration.isScreenRound) with(density) { RoundArea(configuration.screenWidthDp.dp.toPx(), EDGE_PADDING.toPx()) } else null
+    }
+}
+
+@Composable
+internal fun RoundScreen(content: @Composable () -> Unit) {
+    val area = rememberRoundArea()
+    Box(Modifier.fillMaxSize().roundArea(area)) {
+        CompositionLocalProvider(LocalRoundArea provides area, content = content)
+    }
+}
+
+internal fun Modifier.roundArea(area: RoundArea?): Modifier =
+    if (area == null) this else onGloballyPositioned { area.coordinates = it }
+
+// For the first and the last row of a List, which are at rest these distances from the screen's edges.
+@Composable
+internal fun RoundArea.edgeRowSides(row: UiNode, top: Dp?, bottom: Dp?, padding: Dp): Sides = with(LocalDensity.current) {
+    val distance = listOfNotNull(top, bottom).min()
+    sidesOutside(distance.toPx(), padding.toPx(), row.corner().toPx())
+}
+
+// For a row of a column: gives it the width that the round screen has at the row's height. Where the row is shows only once it
+// is laid out, so a row that is too wide is laid out again in the next frame.
+@Composable
+internal fun Modifier.withinRoundScreen(node: UiNode): Modifier {
+    val area = LocalRoundArea.current
+    if (area == null || node.isColumn()) {
+        return this
+    }
+    val corner = with(LocalDensity.current) { node.corner().toPx() }
+    val fit = remember(area) { RoundFit() }
+    return onGloballyPositioned { row ->
+        val column = row.parentLayoutCoordinates
+        if (column != null) {
+            fit.change(area.sidesOutside(row, column, corner))
+        }
+    }.insideOf(node) { fit.sides }
+}
+
+// The distance that Material keeps between a list's first or last item and the screen's edge, by what the item is, as a wide
+// item needs more of it on a round screen.
+@Composable
+internal fun UiNode.minimumTopPadding(): Dp = when (type) {
+    "Label", UiNode.TEXT_TYPE -> TextDefaults.minimumTopListContentPadding
+    else -> minimumPadding()
+}
+
+@Composable
+internal fun UiNode.minimumBottomPadding(): Dp = when (type) {
+    "Label", UiNode.TEXT_TYPE -> TextDefaults.minimumBottomListContentPadding
+    else -> minimumPadding()
+}
+
+@Composable
+private fun UiNode.minimumPadding(): Dp = when (type) {
+    "Image", "ProgressView" -> IconButtonDefaults.minimumVerticalListContentPadding
+    else -> ButtonDefaults.minimumVerticalListContentPadding
+}
+
+// The control that a column starts or ends with, which may be in a stack of its own.
+internal fun UiNode.edgeRow(select: (List<UiNode>) -> UiNode?): UiNode? {
+    val row = select(children.filterNot { it.takesNoPlace() }) ?: return null
+    return if (row.isColumn()) row.edgeRow(select) ?: row else row
+}
+
+internal fun UiNode.corner(): Dp = when (type) {
+    "Button", "Toggle", "TextField" -> CONTROL_CORNER
+    else -> TEXT_CORNER
+}
+
+// Never narrower than its longest word: a corner that is a little off the screen reads better than half a word on each line.
+internal fun Modifier.insideOf(row: UiNode, sides: () -> Sides): Modifier = layout { measurable, constraints ->
+    val wanted = sides()
+    val (left, right) = if (wanted == Sides.None || row.takesAnyWidth()) {
+        wanted
+    } else {
+        wanted.atMost(constraints.maxWidth - measurable.minIntrinsicWidth(constraints.maxHeight))
+    }
+    val placeable = measurable.measure(constraints.offset(horizontal = -left - right))
+    val width = constraints.constrainWidth(placeable.width + left + right)
+    layout(width, placeable.height) { placeable.place(left, 0) }
+}
+
+// Its own rows are kept to the screen's width.
+private fun UiNode.isColumn(): Boolean = type == "VStack" || type == "DigitalCrownRotation"
+
+private class RoundFit {
+    var sides by mutableStateOf(Sides.None)
+        private set
+    private var changes = 0
+    private var changedAt = 0L
+
+    // A narrower text gets higher and moves the other rows, which may then get another width and move this one. So that they
+    // can't push each other back and forth forever, a row that keeps changing only gets narrower.
+    fun change(newSides: Sides) {
+        if (newSides == sides) {
+            return
+        }
+        val now = SystemClock.uptimeMillis()
+        if (now - changedAt > SETTLED_MILLIS) {
+            changes = 0
+        }
+        val isNarrower = newSides.left >= sides.left && newSides.right >= sides.right
+        if (isNarrower || changes < MAX_UNSETTLED_CHANGES) {
+            sides = newSides
+            changes++
+            changedAt = now
+        }
+    }
+}
