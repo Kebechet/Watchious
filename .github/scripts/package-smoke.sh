@@ -220,6 +220,11 @@ property() {
     "$DOTNET" msbuild "$1" -nologo "-getProperty:$2" "${@:3}" | tr -d '\r'
 }
 
+# java_code_of <apk>: the names and checksums of its classes.dex files.
+java_code_of() {
+    unzip -v "$1" | awk '$NF ~ /^classes[0-9]*\.dex$/ { printf "%s %s ", $NF, $(NF - 1) }'
+}
+
 # Runs a command that must fail, with the text in its output.
 expect_failure() {
     local log="$1" text="$2"
@@ -452,6 +457,22 @@ if [ "$WATCHOS" != true ]; then
             || fail "a Release build asks the watch for its processor type ($target)."
     done
     echo "== Wear OS Debug run: only the watch's processor type"
+    # A second build on top of the first, as a developer makes: .NET for Android dropped every Java resource from it
+    # (https://github.com/dotnet/android/issues/11543), and an R8 app without this file crashes at start-up.
+    printf '\n// A change, so that the archive is made again.\n' >> "$program"
+    java_code="$(java_code_of "$apk")"
+    [ -n "$java_code" ] || fail "the Wear OS Release APK has no classes.dex."
+    # And with a newer project file it lost the libraries' shrinker rules (https://github.com/dotnet/android/pull/13061).
+    touch "$APP2"
+    run build-android-release-again "$DOTNET" build "$APP2" -f $FRAMEWORK-android -c Release -nologo
+    unzip -l "$apk" | grep -F 'META-INF/services/kotlinx.coroutines.internal.MainDispatcherFactory' > /dev/null \
+        || fail "the second Wear OS Release build lost the Java libraries' META-INF/services files, so the app would crash at start-up."
+    echo "== Wear OS Release app: a second build keeps the Java libraries' resources"
+    # Only C# changed, so R8 has to make the same code of the same classes and rules.
+    java_code_again="$(java_code_of "$apk")"
+    [ "$java_code_again" = "$java_code" ] \
+        || fail "the second Wear OS Release build has other Java code than the first ($java_code_again instead of $java_code), so R8 didn't get the same shrinker rules."
+    echo "== Wear OS Release app: a second build keeps the Java libraries' shrinker rules"
 
     # The two problems a WatchiousAppIcon reports itself (Kebechet.Watchious.Sdk's README), each checked with its one
     # target: an icon the Wear OS manifest names too, and a second item for the platform.
@@ -498,6 +519,18 @@ EOF
         "$DOTNET" build "$WORK/WatchiousWatchOnly/WatchiousWatchOnly.csproj" -f $FRAMEWORK -nologo
     echo "== C# that fails only on an Apple Watch: IL2026 and IL3050 in the preview and Wear OS builds, a possible null is an error"
 else
+    # WATCHIOUS011 (Kebechet.Watchious.Sdk's README) instead of NETSDK1135, with this .NET for iOS made too old for a watch
+    # app, and with a .NET SDK that is newer than the app's .NET. Only the check then: a restore would look for that SDK's
+    # workloads.
+    sdk_version=10.0.404
+    newer_sdk_version=11.0.100
+    [ "$FRAMEWORK" = net10.0 ] || { sdk_version=11.0.100; newer_sdk_version=12.0.100; }
+    expect_failure ios-too-old "$sdk_version or newer and its workloads" \
+        "$DOTNET" build "$APP2" -f $FRAMEWORK-watchos -nologo -p:WatchiousMinimumWatchOSVersion=99.0
+    expect_failure ios-too-old-new-sdk 'error WATCHIOUS011' \
+        "$DOTNET" msbuild "$APP2" -nologo -t:_WatchiousCheckIOSPlatformVersion -p:TargetFramework=$FRAMEWORK-watchos \
+        -p:WatchiousMinimumWatchOSVersion=99.0 -p:NETCoreSdkVersion=$newer_sdk_version
+    echo "== WATCHIOUS011: an error that says what to do for a .NET for iOS that is too old"
     # WATCHIOUS003 (Kebechet.Watchious.Sdk's README), with this .NET for iOS made an untested version.
     run watchious003-untested "$DOTNET" msbuild "$APP2" -nologo -t:_WatchiousCheckIOSSdkVersion -p:TargetFramework=$FRAMEWORK-watchos \
         -p:WatchiousTestedIOSSdkVersions=0.0.0
