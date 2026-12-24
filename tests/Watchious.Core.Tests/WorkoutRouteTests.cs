@@ -69,6 +69,8 @@ public sealed class WorkoutRouteTests : IDisposable
         // Assert
         var args = await ended.Task.WaitAsync(TimeSpan.FromSeconds(5), TestToken);
         args.Route.ShouldBe([At(1), At(2)]);
+        await restarted.DeliverAsync();
+        Directory.GetFiles(Path.Combine(_folder, "routes")).ShouldBeEmpty();
     }
 
     [Fact]

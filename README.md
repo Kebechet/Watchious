@@ -1116,7 +1116,8 @@ nuget.org as previews; "Publishing" below says how a version goes out. `.github/
 packages at one version into `artifacts/packages`: it builds the Wear OS libraries and the Wear OS live host with Gradle
 first (`JAVA_HOME` a JDK 17 to 21, the Android SDK in `ANDROID_HOME`), and fails unless exactly the 11
 `Kebechet.Watchious.*` packages come out. It packs with the android workload of the installed workload set; CI's
-is `10.0.404`.
+is `10.0.404`. ⚠️ Gradle needs Android's platform 37.0 from Android Studio or `sdkmanager`: it can't read the one that .NET's
+`InstallAndroidDependencies` target installs.
 `.github/scripts/check-packages.sh <package folder> <version>` then checks that each packable project's id is
 `Kebechet.<project name>`, that no package depends on an old `Watchious.*` id, that the Health, Messaging and Push targets
 carry their package's name (the only name NuGet imports), each package's files, and what nuget.org shows of it: its
@@ -1247,7 +1248,7 @@ later stand in for the published one on that machine, and the test refuses a ver
   Watchious takes care of.
 - The repository itself still builds with .NET 10 (`net10.0-*`) until .NET 11 is installed on its
   development machines. The Wear OS libraries come from Gradle first: `./gradlew assembleRelease` in
-  `platforms/WearOS` (with Android Studio's JDK) also writes the POMs and binding jars the .NET projects read
+  `platforms/WearOS` (with JDK 17 or later) also writes the POMs and binding jars the .NET projects read
   (`pack.sh` runs it only for the modules the packages are built from: `:host`, `:messaging`, `:health`, and `:live`,
   the Wear OS live host Kebechet.Watchious.Sdk ships, which gets the package version as its versionName).
 - **Companion apps:** a watch app can ship inside a .NET iPhone app (for example a MAUI app), which

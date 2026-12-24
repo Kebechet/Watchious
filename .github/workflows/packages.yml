@@ -30,8 +30,7 @@ env:
 jobs:
   pack-test:
     name: Pack, test and smoke (Linux, Wear OS)
-    # Pinned, not ubuntu-latest: the image must have the JDK 21 (JAVA_HOME_21_X64) that Gradle 8.13, which builds the
-    # Wear OS libraries, runs on; Gradle 8.13 can't run on the JDK 25 that ubuntu-latest defaults to.
+    # Pinned, not ubuntu-latest: the image must have the JDK 21 (JAVA_HOME_21_X64) that .NET 10 for Android needs.
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:
@@ -51,11 +50,14 @@ jobs:
           echo "$install_dir" >> "$GITHUB_PATH"
           "$install_dir/dotnet" workload install android --version "$DOTNET_WORKLOAD_SET"
 
-      - name: Use JDK 21 and Android platform 36
+      # Gradle builds the Wear OS libraries on a current JDK, against platform 37. .NET 10 for Android takes JDK 17 to 21, which
+      # its MSBuild property JavaSdkDirectory names, and platform 36.
+      - name: Use JDK 25 for Gradle, JDK 21 for .NET, and Android platforms 36 and 37
         run: |
           set -euo pipefail
-          echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'platforms;android-36' 'build-tools;36.0.0'
+          echo "JAVA_HOME=$JAVA_HOME_25_X64" >> "$GITHUB_ENV"
+          echo "JavaSdkDirectory=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'platforms;android-36' 'platforms;android-37.0' 'build-tools;36.0.0'
 
       - name: Cache Gradle downloads
         uses: actions/cache@v6

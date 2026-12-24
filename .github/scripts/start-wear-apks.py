@@ -112,11 +112,23 @@ class App:
 
     def scroll(self):
         """Scrolls down by less than a screen. False at the end of the page."""
-        before = [(texts, y) for texts, _, y, _ in self.nodes()]
+        before = self.resting_texts()
         x, distance = self.width // 2, self.height // 5
         shell(f"input swipe {x} {self.height // 2 + distance} {x} {self.height // 2 - distance} 400")
         time.sleep(1)
-        return [(texts, y) for texts, _, y, _ in self.nodes()] != before
+        return self.resting_texts() != before
+
+    def resting_texts(self, seconds=60):
+        """The texts and their places once two reads in a row agree: a slow emulator still scrolls a while after the swipe.
+        Without the clock, which has no text here and comes back some time later."""
+        end = time.monotonic() + seconds
+        last = None
+        while time.monotonic() < end:
+            places = [(texts, y) for texts, _, y, _ in self.nodes() if texts]
+            if places and places == last:
+                return places
+            last = places
+        raise Failure("the start page doesn't come to rest")
 
     def tap(self, label):
         while True:
