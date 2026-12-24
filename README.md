@@ -56,10 +56,19 @@ dotnet run -f net10.0
   ⚠️ When .NET 11 is the newest SDK on that Mac, with workloads older than `11.101.2`, an app that targets
   `net10.0-watchos` needs a `global.json`: `dotnet new globaljson --sdk-version 10.0.404 --roll-forward latestFeature`.
 
+The doctor checks all of that, on this computer and on the Mac, and says how to get what is missing. Run it first:
+
 ```bash
 dotnet new install Kebechet.Watchious.Templates
 dotnet new watchious -n MyWatchApp
 cd MyWatchApp
+dotnet msbuild -t:WatchiousDoctor -tl:off                                       # what is missing for this app
+dotnet msbuild -t:WatchiousDoctor -tl:off -p:WatchiousRemoteMac=me@my-mac       # from Windows: on the Mac too
+```
+
+Then build and run the app:
+
+```bash
 dotnet run -f net10.0                     # the preview, to debug the pages in a browser
 dotnet build -t:Run -f net10.0-android    # Wear OS: the emulator or a watch
 dotnet build -t:Run -f net10.0-watchos    # watchOS: the simulator, on a Mac

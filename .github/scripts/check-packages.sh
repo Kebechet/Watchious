@@ -387,6 +387,8 @@ for id in "${IDS[@]}"; do
             done)"
             pdbs="$(printf '%s\n' "$ENTRIES" | grep -E '^appicon/.+\.pdb$' || true)"
             [ -z "$pdbs" ] || error "$id carries debug symbols in appicon/: $(words "$pdbs")"
+            # The environment check (dotnet msbuild -t:WatchiousDoctor), which bundles nothing of other projects.
+            expect_exactly "$id" doctor/ "$(printf '%s\n' Watchious.Doctor.dll Watchious.Doctor.runtimeconfig.json Watchious.Doctor.deps.json)"
             # The Wear OS live host's AndroidX, Kotlin and other libraries (Apache-2.0); the icon tool's SkiaSharp
             # (Skia: BSD-3-Clause), HarfBuzzSharp and Svg.Skia, whose Svg.Custom is MS-PL.
             license='MIT AND Apache-2.0 AND MS-PL AND BSD-3-Clause'

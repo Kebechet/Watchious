@@ -18,10 +18,10 @@ if [ "${1:-}" = --dry-run ]; then
 fi
 LOGS="$1"
 cd "$(dirname "${BASH_SOURCE[0]}")/../.."
-FILE=src/Watchious.Sdk/build/Watchious.Sdk.watchOS.targets
-PROPERTY=WatchiousTestedIOSSdkVersions
+FILE=src/Watchious.Sdk/build/Watchious.Sdk.props
+PROPERTY=_WatchiousTestedIOSSdkVersions
 
-tested="$(sed -n "s|.*<$PROPERTY [^>]*>\(.*\)</$PROPERTY>.*|\1|p" "$FILE")"
+tested="$(sed -n "s|.*<$PROPERTY>\(.*\)</$PROPERTY>.*|\1|p" "$FILE")"
 [ -n "$tested" ] || { echo "::error::$FILE has no $PROPERTY." >&2; exit 1; }
 new=()
 while read -r version; do
@@ -37,7 +37,7 @@ if [ ${#new[@]} -eq 0 ]; then
 fi
 
 list="$tested$(printf ';%s' "${new[@]}")"
-sed -i "s|\(<$PROPERTY [^>]*>\).*\(</$PROPERTY>\)|\1$list\2|" "$FILE"
+sed -i "s|\(<$PROPERTY>\).*\(</$PROPERTY>\)|\1$list\2|" "$FILE"
 git --no-pager diff -- "$FILE"
 [ "$DRY_RUN" = false ] || exit 0
 

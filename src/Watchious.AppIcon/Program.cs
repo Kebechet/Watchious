@@ -1,4 +1,5 @@
 using Watchious.AppIcon;
+using Watchious.Tools;
 
 // dotnet Watchious.AppIcon.dll <settings file>: draws the icon that the settings file (key=value lines, written by
 // Watchious.Sdk.AppIcon.targets) describes. A file and not arguments, so that colors (#), sizes (%) and paths reach it
@@ -50,30 +51,4 @@ catch (Exception exception)
 {
     Console.WriteLine($"{origin ?? "Watchious.AppIcon"} : error WATCHIOUS006 : WatchiousAppIcon: the icon couldn't be drawn: {exception.GetType().Name}: {exception.Message}");
     return 1;
-}
-
-internal sealed class SettingsFile
-{
-    private readonly Dictionary<string, string> _values = [];
-
-    public static SettingsFile Read(string path)
-    {
-        var file = new SettingsFile();
-        foreach (var line in File.ReadAllLines(path))
-        {
-            var separator = line.IndexOf('=');
-            if (separator > 0)
-            {
-                file._values[line[..separator].Trim()] = line[(separator + 1)..].Trim();
-            }
-        }
-
-        return file;
-    }
-
-    public string? Get(string key)
-    {
-        var hasValue = _values.TryGetValue(key, out var value);
-        return hasValue && !string.IsNullOrWhiteSpace(value) ? value : null;
-    }
 }

@@ -5,6 +5,9 @@ What the codes of a Watchious build mean, and what to do about each. The compile
 To turn a warning off, add it to `NoWarn` in the project: `<NoWarn>$(NoWarn);WATCHIOUS023</NoWarn>`. In C# code,
 `#pragma warning disable WATCHIOUS023` turns off a compiler's one for a few lines.
 
+Something missing on the computer or on the Mac? `dotnet msbuild -t:WatchiousDoctor -tl:off` in the project's folder looks for
+all of it at once.
+
 ## Pages and routes
 
 ### WATCHIOUS001
@@ -167,6 +170,26 @@ URLSession, not through these classes. Turn the warning off for code that never 
 *Error.* The app couldn't be installed or started on the Apple Watch. The message has the reason that Apple's `devicectl` gave.
 A watch that wasn't reachable is most often asleep: wake it, keep it on the Mac's Wi-Fi with Bluetooth on, and look for it in
 `xcrun devicectl list devices`.
+
+## This computer and the Mac
+
+### WATCHIOUS025
+
+*Error.* The doctor (`dotnet msbuild -t:WatchiousDoctor -tl:off`) found something missing that a build needs. The message
+says what, and the command or the page to install it. Run the doctor again afterwards. Where a build has an error of its own
+for a problem, the doctor uses that code: `WATCHIOUS011`, `WATCHIOUS018` or `WATCHIOUS020`.
+
+It checks what the project's `TargetFrameworks` need:
+
+- **.NET:** the SDK that `dotnet` picks in the project's folder, and the `global.json` that decides it.
+- **Wear OS:** the `android` workload, the JDK, the Android SDK with the app's platform, and the watches and emulators that
+  adb sees.
+- **watchOS,** on this Mac or, with `-p:WatchiousRemoteMac=user@host`, over ssh: the login, .NET with its workloads, the .NET
+  for iOS version, Xcode and its license, and the watchOS simulator. With `-p:RuntimeIdentifier=ios-arm64`, for a real Apple
+  Watch, the certificates and provisioning profiles instead of the simulator.
+
+It changes nothing. ⚠️ Use `dotnet msbuild`, not `dotnet build`: that one restores first, and stops at a missing workload
+(`NETSDK1147`) before the doctor runs.
 
 ## Live mode
 

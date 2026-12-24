@@ -184,6 +184,22 @@ A package of your own states its needs in its `build/<package id>.targets`:
 </ItemGroup>
 ```
 
+## The doctor
+
+```bash
+dotnet msbuild -t:WatchiousDoctor -tl:off                                     # in the project's folder
+dotnet msbuild -t:WatchiousDoctor -tl:off -p:WatchiousRemoteMac=me@my-mac     # the Mac too, over ssh
+dotnet msbuild -t:WatchiousDoctor -tl:off -p:RuntimeIdentifier=ios-arm64      # for a real Apple Watch: the signing
+```
+
+It looks for everything that the app's builds need, for each watch in `TargetFrameworks`, and prints one line per check: the
+.NET SDK and its workloads, the JDK and the Android SDK, adb's devices, ssh to the Mac, .NET for iOS, Xcode, the watchOS
+simulator, certificates and provisioning profiles. For what is missing it names the command that installs it, and it exits
+with 1. It installs and changes nothing.
+
+⚠️ **Use `dotnet msbuild`, not `dotnet build`,** which restores first and stops at a missing workload before the doctor runs.
+Keep `-tl:off`: otherwise a terminal shows only the errors.
+
 ## Privacy manifest and export compliance on watchOS
 
 App Store Connect refuses an app that uses some of Apple's APIs without a
