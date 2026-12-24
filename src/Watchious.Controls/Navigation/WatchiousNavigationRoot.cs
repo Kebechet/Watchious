@@ -3,6 +3,7 @@ using System.Globalization;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Rendering;
 using Watchious.Controls;
+using Watchious.Hosting;
 
 namespace Watchious.Navigation;
 
@@ -23,6 +24,9 @@ internal sealed class WatchiousNavigationRoot : ComponentBase, IDisposable
 
     // The pages that are IPage, by navigation entry, whose PropertyChanged this root follows while they are open.
     private readonly Dictionary<long, IPage> _pages = [];
+    private readonly Dictionary<long, PageErrorBoundary> _boundaries = [];
+    // The page that was told last that it appeared, until it is told that it disappeared.
+    private (long EntryId, IPage Page)? _shown;
 
     [Inject]
     private NavigationService Navigation { get; set; } = default!;
@@ -30,10 +34,16 @@ internal sealed class WatchiousNavigationRoot : ComponentBase, IDisposable
     [Inject]
     private ITheme Theme { get; set; } = default!;
 
+    [Inject]
+    private ErrorReporter Errors { get; set; } = default!;
+
+    // Blazor disposes the root before the pages in it.
     public void Dispose()
     {
         Navigation.Changed -= OnNavigationChanged;
         Theme.PropertyChanged -= OnAppearanceChanged;
+        HideShownPage();
+        _boundaries.Clear();
         foreach (var page in _pages.Values)
         {
             page.PropertyChanged -= OnAppearanceChanged;
@@ -67,11 +77,12 @@ internal sealed class WatchiousNavigationRoot : ComponentBase, IDisposable
             builder.AddAttribute(11, "Background", PageBackground.Resolve(_pages.GetValueOrDefault(entry.Id), Theme));
             builder.OpenComponent<PageErrorBoundary>(12);
             builder.AddComponentParameter(13, nameof(PageErrorBoundary.ChildContent), (RenderFragment)(content => BuildPage(content, entry)));
+            builder.AddComponentReferenceCapture(14, boundary => _boundaries[entry.Id] = (PageErrorBoundary)boundary);
             builder.CloseComponent();
             builder.CloseElement();
         }
 
-        builder.OpenComponent<DialogView>(14);
+        builder.OpenComponent<DialogView>(15);
         builder.CloseComponent();
         builder.CloseElement();
     }
@@ -108,6 +119,13 @@ internal sealed class WatchiousNavigationRoot : ComponentBase, IDisposable
         Forget(entryId);
         _pages[entryId] = page;
         page.PropertyChanged += OnAppearanceChanged;
+        if (_shown?.EntryId == entryId)
+        {
+            // The page failed, and the user retries.
+            _shown = null;
+        }
+
+        ShowTopPage();
         // A background the page set in OnInitialized, before this, goes to the host in the same batch as the page.
         if (page.Background is not null || page.BackgroundColor is not null)
         {
@@ -117,13 +135,88 @@ internal sealed class WatchiousNavigationRoot : ComponentBase, IDisposable
 
     private void OnNavigationChanged()
     {
+        ShowTopPage();
         var openEntries = Navigation.Entries.Select(entry => entry.Id).ToHashSet();
-        foreach (var entryId in _pages.Keys.Where(entryId => !openEntries.Contains(entryId)).ToList())
+        foreach (var entryId in _boundaries.Keys.Where(entryId => !openEntries.Contains(entryId)).ToList())
         {
             Forget(entryId);
+            _boundaries.Remove(entryId);
         }
 
         StateHasChanged();
+    }
+
+    // Before the change is drawn: a page that comes back shows what it loads together with the change, and one that closes isn't
+    // disposed yet. A page that was just opened isn't created yet, and appears in OnPageCreated.
+    private void ShowTopPage()
+    {
+        if (FindTopPage() == _shown?.Page)
+        {
+            return;
+        }
+
+        HideShownPage();
+        // Looked up again, as OnDisappearing may have opened or closed a page.
+        var page = FindTopPage();
+        if (page is not null && _shown is null)
+        {
+            var entryId = Navigation.Entries[^1].Id;
+            _shown = (entryId, page);
+            _ = CallPageAsync(entryId, page.AppearAsync);
+        }
+    }
+
+    private void HideShownPage()
+    {
+        if (_shown is null)
+        {
+            return;
+        }
+
+        var (entryId, page) = _shown.Value;
+        _shown = null;
+        if (!HasFailed(entryId))
+        {
+            _ = CallPageAsync(entryId, page.DisappearAsync);
+        }
+    }
+
+    private bool HasFailed(long entryId)
+    {
+        return _boundaries.GetValueOrDefault(entryId)?.HasFailed is true;
+    }
+
+    private IPage? FindTopPage()
+    {
+        var entryId = Navigation.Entries[^1].Id;
+        return HasFailed(entryId) ? null : _pages.GetValueOrDefault(entryId);
+    }
+
+    private async Task CallPageAsync(long entryId, Func<Task> method)
+    {
+        Task? call = null;
+        try
+        {
+            call = method();
+            await call;
+        }
+        catch (Exception) when (call?.IsCanceled is true)
+        {
+            // As in Blazor's own lifecycle methods: the page stopped its work itself.
+        }
+        catch (Exception exception)
+        {
+            var boundary = _boundaries.GetValueOrDefault(entryId);
+            if (boundary is not null)
+            {
+                await boundary.FailAsync(exception);
+            }
+            else
+            {
+                // The page was closed in the meantime, so nothing can show the error.
+                Errors.ReportFromBoundary(exception);
+            }
+        }
     }
 
     private void Forget(long entryId)

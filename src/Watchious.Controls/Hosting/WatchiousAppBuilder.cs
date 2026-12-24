@@ -93,7 +93,7 @@ public sealed class WatchiousAppBuilder
         }
 
         AddGeneratedRoutes(_rootComponentType.Assembly);
-        var navigation = new NavigationService(_rootComponentType, _routes);
+        var rootComponentType = _rootComponentType;
         Services.TryAddSingleton(new PlatformBuild(IsDebug: false));
         Services.AddSingleton<ErrorReporter>();
         Services.AddSingleton(services => new WatchEvents(services.GetRequiredService<ErrorReporter>().ReportFromEventHandler));
@@ -104,12 +104,12 @@ public sealed class WatchiousAppBuilder
         Services.AddSingleton(services => new BackgroundTransferResults((result, cancellationToken) => HandleTransferAsync(services, result, cancellationToken)));
         Services.TryAddSingleton(_theme);
         Services.TryAddSingleton<ITheme>(services => services.GetRequiredService<WatchiousTheme>());
-        Services.AddSingleton(navigation);
-        Services.AddSingleton<INavigation>(navigation);
+        Services.AddSingleton(services => new NavigationService(rootComponentType, _routes, services.GetRequiredService<WatchEvents>()));
+        Services.AddSingleton<INavigation>(services => services.GetRequiredService<NavigationService>());
         Services.AddSingleton<DialogService>();
         Services.TryAddSingleton<IDialogService>(services => services.GetRequiredService<DialogService>());
         Services.TryAddSingleton<ILaunchRouteHandler, RootLaunchRouteHandler>();
-        return new WatchiousApp(Services.BuildServiceProvider(), navigation);
+        return new WatchiousApp(Services.BuildServiceProvider());
     }
 
     private static async Task HandleTransferAsync(IServiceProvider services, BackgroundTransferResult result, CancellationToken cancellationToken)

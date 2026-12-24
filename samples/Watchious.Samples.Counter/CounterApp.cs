@@ -36,6 +36,7 @@ public static class CounterApp
         builder.AddBackgroundTransferHandler<TransferLog>();
         builder.Services.AddSingleton<SessionLog>();
         builder.Services.AddHostedService(services => services.GetRequiredService<SessionLog>());
+        builder.Services.AddSingleton<Goals>();
         builder.Services.AddSingleton<Reminders>();
         builder.Services.AddSingleton<INotificationHandler>(services => services.GetRequiredService<Reminders>());
         builder.Services.AddSingleton<ReportedErrors>();

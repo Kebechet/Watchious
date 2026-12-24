@@ -21,10 +21,10 @@ public sealed class WatchiousApp : IAsyncDisposable
     private IHostedService[] _hostedServices = [];
     private string? _waitingRoute;
 
-    internal WatchiousApp(ServiceProvider services, NavigationService navigation)
+    internal WatchiousApp(ServiceProvider services)
     {
         _services = services;
-        _navigation = navigation;
+        _navigation = services.GetRequiredService<NavigationService>();
         _errors = services.GetRequiredService<ErrorReporter>();
     }
 

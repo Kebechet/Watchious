@@ -1,0 +1,30 @@
+@page "/goal/{Name}"
+@inherits PageBase
+@inject Goals Goals
+@inject INavigation Navigation
+
+@* Saves when it is closed, in whatever way. *@
+<ScrollView>
+    <VStack Spacing="8">
+        <Label Style="TextStyle.Title">@Name: @value</Label>
+        <Button Text="+1" OnClick="() => value++" />
+        <Button Text="Done" OnClick="() => Navigation.GoBackAsync()" />
+    </VStack>
+</ScrollView>
+
+@code {
+    private int value;
+
+    [Parameter]
+    public string Name { get; set; } = "";
+
+    protected override void OnInitialized()
+    {
+        value = Goals.Load(Name);
+    }
+
+    protected override void OnDisappearing()
+    {
+        Goals.Save(Name, value);
+    }
+}
