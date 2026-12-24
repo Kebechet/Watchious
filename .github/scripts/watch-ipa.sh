@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds the App Store package (.ipa) of a watch app and checks what is in it. It needs no secrets: the signature is ad
 # hoc and the two provisioning profiles are made here, so the package has everything but Apple's trust. A real one is
-# signed the same way, with CodesignKey and the App Store profiles (Kebechet.Watchious.Sdk's README). macOS only:
+# signed the same way, with a certificate and Apple's profiles ("Signing for an Apple Watch" in the README). macOS only:
 #
 #   .github/scripts/watch-ipa.sh <project> <target framework, such as net10.0> <work folder>
 #
@@ -61,6 +61,15 @@ EOF
 }
 make_profile watch "$WATCH_ID"
 make_profile container "$CONTAINER_ID"
+
+# The iPhone stub's profile for the watch app, which has to stop the build with the reason.
+echo "== dotnet build $PROJECT with another app's provisioning profile"
+if "$DOTNET" build "$PROJECT" -f "$FRAMEWORK-watchos" -c Release -r ios-arm64 -nologo -p:BuildIpa=true -p:CodesignKey=- \
+    "-p:CodesignProvision=$WORK/container.mobileprovision" > "$WORK/build-refused.log" 2>&1; then
+    fail "a build with another app's profile succeeded (log: $WORK/build-refused.log)."
+fi
+refusal="error WATCHIOUS020: .*can't sign $WATCH_ID: 'Watchious test, container' is for $CONTAINER_ID"
+grep -q "$refusal" "$WORK/build-refused.log" || { tail -40 "$WORK/build-refused.log"; fail "a build with another app's profile didn't say \"$refusal\"."; }
 
 IPA="$WORK/app.ipa"
 echo "== dotnet build $PROJECT -f $FRAMEWORK-watchos -c Release -r ios-arm64 -p:BuildIpa=true"

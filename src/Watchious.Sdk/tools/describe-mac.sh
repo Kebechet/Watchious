@@ -5,7 +5,9 @@
 #   WATCHIOUS_FRAMEWORK    the app's .NET (net10.0)
 #   WATCHIOUS_GLOBAL_JSON  the global.json that applies to the app, if any
 #   WATCHIOUS_ANDROID      true when the app also targets Wear OS, whose workload the restore needs
-#   WATCHIOUS_SIGNING      true for a real Apple Watch
+#   WATCHIOUS_DESCRIBE_SIGNING  for a real Apple Watch: describe-signing.py, the script itself
+#   WATCHIOUS_PROFILE      the .mobileprovision file that the app names, if any
+#   WATCHIOUS_WATCH        the Apple Watch's UDID or name, if known
 set -u
 
 # One line per value. A command's own input is /dev/null, as the rest of this script may be on bash's.
@@ -59,13 +61,8 @@ else
     emit xcode-error "$(cat error.txt)"
 fi
 
-if [ "$WATCHIOUS_SIGNING" = true ]; then
-    security find-identity -v -p codesigning < /dev/null | sed -n 's/^ *[0-9]*) \([0-9A-F]\{40\}\) "\(.*\)"$/identity=\1 \2/p'
-    for profile in ~/Library/Developer/Xcode/UserData/Provisioning\ Profiles/*.mobileprovision ~/Library/MobileDevice/Provisioning\ Profiles/*.mobileprovision; do
-        [ -f "$profile" ] || continue
-        security cms -D -i "$profile" -o profile.plist 2> /dev/null < /dev/null || continue
-        value() { plutil -extract "$1" raw profile.plist 2> /dev/null; }
-        emit profile "$(value UUID)|$(value ExpirationDate)|$(value Entitlements.application-identifier)|$(value ApplicationIdentifierPrefix.0)|$(value Name)"
-    done
+if [ -n "$WATCHIOUS_DESCRIBE_SIGNING" ]; then
+    python3 -c "$WATCHIOUS_DESCRIBE_SIGNING" ${WATCHIOUS_PROFILE:+--profile "$WATCHIOUS_PROFILE"} \
+        ${WATCHIOUS_WATCH:+--watch "$WATCHIOUS_WATCH"} < /dev/null
 fi
 emit done true

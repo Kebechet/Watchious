@@ -27,12 +27,10 @@
     <PackageReference Include="Kebechet.Maui.Health" Version="7.0.3" />
   </ItemGroup>
 
-  <!-- iOS: the Counter watch app inside this app, as its companion. On a device, WatchiousWatchAppProvision is the watch
-       app's provisioning profile (a path or an installed profile's UUID). -->
+  <!-- iOS: the Counter watch app inside this app, as its companion. -->
   <Import Project="..\..\src\Watchious.Sdk\build\Watchious.Sdk.Companion.targets" />
   <ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'">
-    <WatchiousWatchApp Include="..\Watchious.Samples.Counter.App\Watchious.Samples.Counter.App.csproj"
-                       CodesignProvision="$(WatchiousWatchAppProvision)" />
+    <WatchiousWatchApp Include="..\Watchious.Samples.Counter.App\Watchious.Samples.Counter.App.csproj" />
   </ItemGroup>
 
 </Project>

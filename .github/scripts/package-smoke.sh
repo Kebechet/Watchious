@@ -802,6 +802,50 @@ else
     [ "$live_bundle_id" = com.kebechet.watchious.live ] && [ "$live_platform" = WatchSimulator ] \
         || fail "the watchOS live host is $live_bundle_id for $live_platform, not com.kebechet.watchious.live for WatchSimulator."
     echo "== watchOS live host for the simulator: $live_app"
+
+    # An iPhone app with the watch app inside. The item names no provisioning profile, as only a device needs one.
+    phone_id="$(property "$APP2" ApplicationId -p:TargetFramework=$FRAMEWORK-watchos)"
+    mkdir -p "$WORK_ABS/WatchiousPhone"
+    cat > "$WORK_ABS/WatchiousPhone/WatchiousPhone.csproj" <<EOF
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>$FRAMEWORK-ios</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <ApplicationId>$phone_id</ApplicationId>
+    <ApplicationTitle>Phone</ApplicationTitle>
+    <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
+    <ApplicationVersion>1</ApplicationVersion>
+    <SupportedOSPlatformVersion>18.0</SupportedOSPlatformVersion>
+  </PropertyGroup>
+  <Import Project="../build/Watchious.Sdk.Companion.targets" Sdk="Kebechet.Watchious.Sdk" Version="$VERSION" />
+  <ItemGroup>
+    <WatchiousWatchApp Include="../WatchiousOptional/WatchiousOptional.csproj" />
+  </ItemGroup>
+</Project>
+EOF
+    cat > "$WORK_ABS/WatchiousPhone/Info.plist" <<'EOF'
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>UIApplicationSceneManifest</key>
+    <dict>
+        <key>UIApplicationSupportsMultipleScenes</key>
+        <false/>
+    </dict>
+</dict>
+</plist>
+EOF
+    printf 'UIKit.UIApplication.Main(args, null, typeof(AppDelegate));\n\n[Foundation.Register("AppDelegate")]\npublic class AppDelegate : UIKit.UIApplicationDelegate;\n' \
+        > "$WORK_ABS/WatchiousPhone/Program.cs"
+    run build-phone "$DOTNET" build "$WORK/WatchiousPhone/WatchiousPhone.csproj" -nologo
+    phone_app="$(find "$WORK_ABS/WatchiousPhone/bin" -name WatchiousPhone.app -type d 2>/dev/null | head -1)"
+    [ -n "$phone_app" ] || fail "the iPhone app with the watch app inside wasn't built (log: $LOGS/build-phone.log)."
+    embedded="$(find "$phone_app/Watch" -maxdepth 1 -name '*.app' -type d 2>/dev/null)"
+    [ -d "$embedded" ] && [ "$(plutil -extract WKCompanionAppBundleIdentifier raw "$embedded/Info.plist")" = "$phone_id" ] \
+        || fail "the iPhone app $phone_app has no watch app in Watch that names it, $phone_id, as its companion."
+    codesign --verify --strict "$embedded" || fail "the signature of the watch app in the iPhone app is broken."
+    echo "== iPhone app with the watch app as its companion: $phone_app"
 fi
 
 echo "== package smoke passed: $VERSION (logs in $LOGS)"

@@ -1,4 +1,15 @@
 using Watchious.Doctor;
+using Watchious.Doctor.Signing;
+
+// dotnet Watchious.Doctor.dll sign <settings file>: finds what signs a build for a real Apple Watch, and writes it to the
+// file that the settings name (Watchious.Sdk.watchOS.Signing.targets).
+if (args[0] == "sign")
+{
+    var signing = SigningSettings.Read(args[1]);
+    var signature = await new SigningCommand(new CommandRunner(), signing, TimeProvider.System, Console.Out).RunAsync();
+    await File.WriteAllLinesAsync(signing.Result, signature.Lines);
+    return 0;
+}
 
 // dotnet Watchious.Doctor.dll <settings file>: checks what the app's builds need, one line per check. The settings file
 // (key=value lines) comes from Watchious.Sdk.Doctor.targets. A failed check is printed in MSBuild's error format, which

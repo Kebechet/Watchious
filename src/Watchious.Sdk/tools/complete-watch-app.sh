@@ -176,5 +176,11 @@ if [ -n "${WATCHIOUS_ENTITLEMENTS:-}" ]; then
         plutil -replace aps-environment -string "$aps_environment" "$WORK/app.entitlements"
     fi
 fi
-codesign --force --sign "${WATCHIOUS_SIGN_IDENTITY:?CodesignKey is required with CodesignProvision}" \
-    --entitlements "$WORK/app.entitlements" --generate-entitlement-der "$APP"
+if ! signing="$(codesign --force --sign "${WATCHIOUS_SIGN_IDENTITY:?CodesignKey is required with CodesignProvision}" \
+    --entitlements "$WORK/app.entitlements" --generate-entitlement-der "$APP" 2>&1)"; then
+    printf '%s\n' "$signing" >&2
+    if [[ "$signing" == *errSecInternalComponent* ]]; then
+        echo "complete-watch-app.sh : error WATCHIOUS020: The Mac's keychain, which has the certificate's private key, is locked, as it is for a login over ssh. Unlock it in the build's own login: put 'security unlock-keychain' into a script on the Mac, and set WatchiousRemoteBeforeBuild to the command that runs it." >&2
+    fi
+    exit 1
+fi

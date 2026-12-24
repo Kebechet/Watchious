@@ -1,0 +1,62 @@
+<!--
+  What signs a build for a real Apple Watch: a provisioning profile and a certificate on this Mac. CodesignProvision and
+  CodesignKey name them, as in MAUI; without them (or with "Automatic") the Watchious.Doctor tool chooses. With
+  WatchiousAutomaticProvisioning Xcode makes what is missing. Imported by Watchious.Sdk.watchOS.targets.
+-->
+<Project>
+
+  <!-- Before the compiler, so that a build that can't be signed fails in seconds instead of after the NativeAOT compile. -->
+  <Target Name="_WatchiousResolveProfile" BeforeTargets="CoreCompile" DependsOnTargets="_WatchiousBuildDoctorTool;_WatchiousWriteDeclarations"
+          Condition="'$(OutputType)' == 'Exe' And '$(_SdkIsSimulator)' != 'true' And '$(DesignTimeBuild)' != 'true'">
+    <PropertyGroup>
+      <_WatchiousSigningSettingsFile>$(_WatchiousWorkDirectory)signing.settings</_WatchiousSigningSettingsFile>
+      <_WatchiousSigningResultFile>$(_WatchiousWorkDirectory)signing.txt</_WatchiousSigningResultFile>
+      <_WatchiousDotNet>$(DOTNET_HOST_PATH)</_WatchiousDotNet>
+      <_WatchiousDotNet Condition="'$(_WatchiousDotNet)' == ''">dotnet</_WatchiousDotNet>
+    </PropertyGroup>
+    <!-- Escaped, as a ; or a wildcard in a value would split the line. -->
+    <ItemGroup>
+      <_WatchiousSigningSetting Include="bundle-identifier=$(WatchiousBundleIdentifier)" />
+      <_WatchiousSigningSetting Include="codesign-key=$([MSBuild]::Escape('$(CodesignKey)'))" />
+      <_WatchiousSigningSetting Include="codesign-provision=$([MSBuild]::Escape('$(CodesignProvision)'))" />
+      <_WatchiousSigningSetting Include="container-bundle-identifier=$(ApplicationId)" Condition="'$(BuildIpa)' == 'true'" />
+      <_WatchiousSigningSetting Include="container-provision=$([MSBuild]::Escape('$(WatchiousContainerProvision)'))" />
+      <_WatchiousSigningSetting Include="companion-provision=$([MSBuild]::Escape('$(WatchiousCompanionProvision)'))" />
+      <_WatchiousSigningSetting Include="watch=$([MSBuild]::Escape('$(WatchiousDevice)'))" />
+      <_WatchiousSigningSetting Include="entitlements=$([MSBuild]::Escape('$(_WatchiousEntitlements)'))" />
+      <_WatchiousSigningSetting Include="minimum-watchos=$(WatchiousMinimumWatchOSVersion)" />
+      <_WatchiousSigningSetting Include="automatic-provisioning=$(WatchiousAutomaticProvisioning)" />
+      <_WatchiousSigningSetting Include="team=$(WatchiousDevelopmentTeam)" />
+      <_WatchiousSigningSetting Include="key-path=$([MSBuild]::Escape('$(WatchiousAppStoreConnectKeyPath)'))" />
+      <_WatchiousSigningSetting Include="key-id=$(WatchiousAppStoreConnectKeyId)" />
+      <_WatchiousSigningSetting Include="key-issuer=$(WatchiousAppStoreConnectIssuerId)" />
+      <_WatchiousSigningSetting Include="describe-script=$([MSBuild]::Escape('$(WatchiousToolsDirectory)describe-signing.py'))" />
+      <_WatchiousSigningSetting Include="provisioning-script=$([MSBuild]::Escape('$(WatchiousToolsDirectory)create-provisioning-profile.sh'))" />
+      <_WatchiousSigningSetting Include="work-directory=$([MSBuild]::Escape('$(_WatchiousWorkDirectory)'))" />
+      <_WatchiousSigningSetting Include="result=$([MSBuild]::Escape('$(_WatchiousSigningResultFile)'))" />
+    </ItemGroup>
+    <MakeDir Directories="$(_WatchiousWorkDirectory)" />
+    <WriteLinesToFile File="$(_WatchiousSigningSettingsFile)" Lines="@(_WatchiousSigningSetting)" Overwrite="true" />
+    <Exec Command="&quot;$(_WatchiousDotNet)&quot; &quot;$(WatchiousDoctorTool)&quot; sign &quot;$(_WatchiousSigningSettingsFile)&quot;"
+          StandardOutputImportance="high" StdOutEncoding="utf-8" />
+    <ReadLinesFromFile File="$(_WatchiousSigningResultFile)">
+      <Output TaskParameter="Lines" ItemName="_WatchiousSigningLine" />
+    </ReadLinesFromFile>
+    <ItemGroup>
+      <_WatchiousSigningLine>
+        <Key>$([System.String]::Copy('%(Identity)').Split('=')[0])</Key>
+        <Value>$([System.String]::Copy('%(Identity)').Substring($([System.String]::Copy('%(Identity)').IndexOf('='))).Substring(1))</Value>
+      </_WatchiousSigningLine>
+    </ItemGroup>
+    <PropertyGroup>
+      <_WatchiousProfile Condition="'%(_WatchiousSigningLine.Key)' == 'profile'">$([MSBuild]::Unescape('%(_WatchiousSigningLine.Value)'))</_WatchiousProfile>
+      <_WatchiousSigningIdentity Condition="'%(_WatchiousSigningLine.Key)' == 'identity'">%(_WatchiousSigningLine.Value)</_WatchiousSigningIdentity>
+      <_WatchiousContainerProfile Condition="'%(_WatchiousSigningLine.Key)' == 'container-profile'">$([MSBuild]::Unescape('%(_WatchiousSigningLine.Value)'))</_WatchiousContainerProfile>
+      <_WatchiousSigningProblem Condition="'%(_WatchiousSigningLine.Key)' == 'problem'">$([MSBuild]::Unescape('%(_WatchiousSigningLine.Value)'))</_WatchiousSigningProblem>
+    </PropertyGroup>
+    <Error Condition="'$(_WatchiousSigningProblem)' != ''"
+           Code="WATCHIOUS020" HelpLink="$(_WatchiousHelpLink)020" File="$(MSBuildProjectFullPath)"
+           Text="Watchious: $(_WatchiousSigningProblem)" />
+  </Target>
+
+</Project>
