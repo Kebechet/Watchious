@@ -111,17 +111,33 @@ struct ToggleNode: View {
 struct TextFieldNode: View {
     let node: UiNode
     let store: WatchiousStore
+    // The user's text, until C# had the time to answer it. SwiftUI's field reads its text right after it wrote one and writes what it
+    // read, so C#'s text from before would take the user's back (https://github.com/Kebechet/Watchious/issues/233).
+    @State private var typedText: String?
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.watchiousIsListRow) private var isListRow
 
     var body: some View {
+        field
+            .task(id: typedText) {
+                do {
+                    try await Task.sleep(for: .seconds(0.5))
+                } catch {
+                    return
+                }
+                typedText = nil
+            }
+    }
+
+    @ViewBuilder
+    private var field: some View {
         let placeholder = node.attribute("Placeholder") ?? ""
-        let field = TextField(placeholder, text: text)
+        let textField = TextField(placeholder, text: text)
         if node.hasBackground || (!isListRow && node.number("HeightRequest") != nil) {
             // SwiftUI always draws its own shape and placeholder color on top. So its field only takes the touches and speaks to
             // VoiceOver, just not transparent enough for SwiftUI to stop both. Without the content shape a color behind it would
             // take the touches.
-            shapedLike(field.opacity(0.02).contentShape(Rectangle()))
+            shapedLike(textField.opacity(0.02).contentShape(Rectangle()))
                 .clipped()
                 .background {
                     if !isListRow {
@@ -139,7 +155,7 @@ struct TextFieldNode: View {
                         .accessibilityHidden(true)
                 }
         } else {
-            field
+            textField
         }
     }
 
@@ -159,11 +175,13 @@ struct TextFieldNode: View {
 
     private var text: Binding<String> {
         Binding(
-            get: { node.attribute("Text") ?? "" },
+            get: { typedText ?? node.attribute("Text") ?? "" },
             set: { text in
-                guard let eventHandlerId = node.eventHandlerId("changed") else {
+                // SwiftUI writes the same text more than once.
+                guard text != typedText ?? node.attribute("Text") ?? "", let eventHandlerId = node.eventHandlerId("changed") else {
                     return
                 }
+                typedText = text
                 store.dispatch(eventHandlerId, "changed", value: text)
             }
         )

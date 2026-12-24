@@ -383,7 +383,16 @@ function createElement(node) {
         }
         case "TextField": {
             const input = element("input", "text-field");
-            input.oninput = () => send(node, "changed", input.value);
+            // As on the watches: while the user types, C#'s answers to earlier edits arrive after newer ones. After a 0.5 s rest the
+            // page decides, which can change or refuse the text.
+            input.oninput = () => {
+                send(node, "changed", input.value);
+                clearTimeout(input.rest);
+                input.rest = setTimeout(() => {
+                    input.rest = undefined;
+                    showText(node);
+                }, 500);
+            };
             return input;
         }
         case "Image":
@@ -563,10 +572,7 @@ function render(node) {
         case "TextField": {
             target.placeholder = attribute(node, "Placeholder") ?? "";
             target.disabled = !isEnabled(node);
-            const text = attribute(node, "Text") ?? "";
-            if (document.activeElement !== target && target.value !== text) {
-                target.value = text;
-            }
+            showText(node);
             return;
         }
         case "Image":
@@ -945,6 +951,15 @@ function renderProgress(node) {
         parts.push(progress);
     }
     target.replaceChildren(...parts);
+}
+
+function showText(node) {
+    const input = node.element;
+    const text = attribute(node, "Text") ?? "";
+    // Even the same value would move the cursor to the end.
+    if (input.rest === undefined && input.value !== text) {
+        input.value = text;
+    }
 }
 
 function renderPicker(node) {

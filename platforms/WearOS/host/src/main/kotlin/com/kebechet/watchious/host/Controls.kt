@@ -20,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -53,6 +54,7 @@ import androidx.wear.compose.material3.Picker
 import androidx.wear.compose.material3.PickerDefaults
 import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.rememberPickerState
+import kotlinx.coroutines.delay
 
 @Composable
 internal fun WatchList(node: UiNode, dispatch: EventDispatch) {
@@ -202,10 +204,16 @@ private fun Modifier.fadeOutAtTopAndBottom(): Modifier = this
 internal fun WatchTextField(node: UiNode, dispatch: EventDispatch, modifier: Modifier) {
     val text = node.attribute("Text").orEmpty()
     var value by remember { mutableStateOf(TextFieldValue(text, TextRange(text.length))) }
-    // The field keeps its own value while the user types, so the cursor stays put; it follows C# only when C#
-    // changes the text to something else than the field's own edit.
-    LaunchedEffect(text) {
-        if (text != value.text) {
+    // While the user types, C#'s answers to earlier edits arrive after newer edits, and would set the text back. So the field keeps
+    // its own text until the user has rested for a moment, then shows C#'s, which is another one when the page changed or refused it.
+    var editCount by remember { mutableIntStateOf(0) }
+    var isTyping by remember { mutableStateOf(false) }
+    LaunchedEffect(editCount) {
+        delay(500)
+        isTyping = false
+    }
+    LaunchedEffect(text, isTyping) {
+        if (!isTyping && text != value.text) {
             value = TextFieldValue(text, TextRange(text.length))
         }
     }
@@ -221,6 +229,8 @@ internal fun WatchTextField(node: UiNode, dispatch: EventDispatch, modifier: Mod
             val isChanged = newValue.text != value.text
             value = newValue
             if (isChanged) {
+                isTyping = true
+                editCount++
                 node.dispatch("changed", newValue.text, dispatch)
             }
         },

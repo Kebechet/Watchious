@@ -1,8 +1,9 @@
-@* A page that keeps its picker and crown value, as one does when what they would change fails. *@
+@* A page that keeps its picker, crown value and text, as one does when what they would change fails. *@
 <Picker Text="Reps" Items="reps" SelectedIndex="0" SelectedIndexChanged="Refuse" />
 <DigitalCrownRotation Value="1" From="0" Through="10" ValueChanged="Refuse">
     <Label>Speed</Label>
 </DigitalCrownRotation>
+<TextField Text="old" TextChanged="Refuse" />
 <Label>Tries: @tries</Label>
 
 @code {
@@ -10,6 +11,11 @@
     private int tries;
 
     private void Refuse(int index)
+    {
+        tries++;
+    }
+
+    private void Refuse(string text)
     {
         tries++;
     }

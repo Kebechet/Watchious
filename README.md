@@ -366,9 +366,10 @@ builder.ConfigureTheme(theme => theme.PageBackgroundColor = Color.FromArgb("#512
 
 The Counter sample's Background page shows a color, both gradients and the theme's default.
 
-A control with a value (`Toggle`, `Picker`, `DigitalCrownRotation`) shows the value the page passes it. With
-`@bind-IsOn`, `@bind-SelectedIndex` or `@bind-Value` the page takes the user's change; a page that handles the change
-itself and doesn't take it, because what it starts failed, keeps the control as it was.
+A control with a value (`Toggle`, `Picker`, `DigitalCrownRotation`, `TextField`) shows the value the page passes it. With
+`@bind-IsOn`, `@bind-SelectedIndex`, `@bind-Value` or `@bind-Text` the page takes the user's change; a page that handles the
+change itself and doesn't take it, because what it starts failed, keeps the control as it was. While the user types or turns the
+crown, the control shows the user's value, and half a second after the last change the page's.
 
 A test (`HostCoverageTests`) fails when a control, attribute, event or enum value of the C# controls appears nowhere
 in the SwiftUI host, the Compose host or the browser preview. It reads each host's sources as text, so it catches a
