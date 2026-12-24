@@ -17,6 +17,9 @@ internal sealed partial class HealthKitBackend : IHealthBackend, IDisposable
     // HKObjectType.workoutType()'s identifier.
     private const string WorkoutTypeIdentifier = "HKWorkoutTypeIdentifier";
 
+    // HKError.Code.errorAnotherWorkoutSessionStarted
+    private const int AnotherWorkoutSessionStarted = 8;
+
     private readonly ConcurrentDictionary<long, TaskCompletionSource> _pending = new();
     private readonly ILogger _logger;
     private long _lastToken;
@@ -25,7 +28,7 @@ internal sealed partial class HealthKitBackend : IHealthBackend, IDisposable
     {
         _logger = logger;
         _current = this;
-        SetCallbacks(&OnHeartRate, &OnCompleted, &OnWorkoutEnded);
+        SetCallbacks(&OnHeartRate, &OnCompleted, &OnWorkoutState, &OnWorkoutEnded);
     }
 
     public bool IsSupported => IsHealthDataAvailable() != 0;
@@ -40,7 +43,9 @@ internal sealed partial class HealthKitBackend : IHealthBackend, IDisposable
 
     public Action<double, DateTimeOffset>? HeartRateReceived { get; set; }
 
-    public Action? WorkoutEnded { get; set; }
+    public Action<WorkoutSessionState, DateTimeOffset>? WorkoutStateChanged { get; set; }
+
+    public Action<WorkoutEndReason, DateTimeOffset>? WorkoutEnded { get; set; }
 
     // HealthKit never tells an app whether it may read: an app learns only that the user answered. It does tell
     // whether the app may save workouts, which starting one needs, so that is the permission reported denied.
@@ -54,9 +59,19 @@ internal sealed partial class HealthKitBackend : IHealthBackend, IDisposable
         return writeWorkouts && !isWorkoutSharingAuthorized ? [WorkoutTypeIdentifier] : [];
     }
 
-    public Task StartWorkoutAsync(ActivityType activityType)
+    // HealthKit doesn't tell whether another app's workout runs. Starting this one ends it:
+    // https://developer.apple.com/documentation/healthkit/hkerror/erroranotherworkoutsessionstarted
+    public async Task StartWorkoutAsync(ActivityType activityType, WorkoutOptions options)
     {
-        return RunAsync(token => StartWorkout(activityType.ToString(), token));
+        try
+        {
+            await RunAsync(token => StartWorkout(activityType.ToString(), token));
+        }
+        catch (HealthKitException exception)
+        {
+            var error = exception.Code == AnotherWorkoutSessionStarted ? WorkoutStartError.OtherAppsWorkoutRunning : WorkoutStartError.Failed;
+            throw new WorkoutStartException(error, exception.Message, exception);
+        }
     }
 
     public Task PauseWorkoutAsync()
@@ -108,7 +123,7 @@ internal sealed partial class HealthKitBackend : IHealthBackend, IDisposable
     {
         try
         {
-            _current?.HeartRateReceived?.Invoke(beatsPerMinute, DateTimeOffset.FromUnixTimeMilliseconds((long)(unixSeconds * 1000)));
+            _current?.HeartRateReceived?.Invoke(beatsPerMinute, ToTime(unixSeconds));
         }
         catch (Exception exception)
         {
@@ -117,11 +132,12 @@ internal sealed partial class HealthKitBackend : IHealthBackend, IDisposable
     }
 
     [UnmanagedCallersOnly]
-    private static void OnWorkoutEnded()
+    private static void OnWorkoutState(int isPaused, double unixSeconds)
     {
         try
         {
-            _current?.WorkoutEnded?.Invoke();
+            var state = isPaused != 0 ? WorkoutSessionState.Paused : WorkoutSessionState.Running;
+            _current?.WorkoutStateChanged?.Invoke(state, ToTime(unixSeconds));
         }
         catch (Exception exception)
         {
@@ -130,7 +146,20 @@ internal sealed partial class HealthKitBackend : IHealthBackend, IDisposable
     }
 
     [UnmanagedCallersOnly]
-    private static unsafe void OnCompleted(long token, byte* error)
+    private static void OnWorkoutEnded(int reason, double unixSeconds)
+    {
+        try
+        {
+            _current?.WorkoutEnded?.Invoke((WorkoutEndReason)reason, ToTime(unixSeconds));
+        }
+        catch (Exception exception)
+        {
+            _current?._logger.LogError(exception, "A HealthKit callback threw.");
+        }
+    }
+
+    [UnmanagedCallersOnly]
+    private static unsafe void OnCompleted(long token, int errorCode, byte* error)
     {
         try
         {
@@ -146,7 +175,7 @@ internal sealed partial class HealthKitBackend : IHealthBackend, IDisposable
                 return;
             }
 
-            completion.TrySetException(new InvalidOperationException(Marshal.PtrToStringUTF8((nint)error)));
+            completion.TrySetException(new HealthKitException(errorCode, Marshal.PtrToStringUTF8((nint)error) ?? ""));
         }
         catch (Exception exception)
         {
@@ -154,11 +183,23 @@ internal sealed partial class HealthKitBackend : IHealthBackend, IDisposable
         }
     }
 
+    private static DateTimeOffset ToTime(double unixSeconds)
+    {
+        return DateTimeOffset.FromUnixTimeMilliseconds((long)(unixSeconds * 1000));
+    }
+
+    private sealed class HealthKitException(int code, string message) : InvalidOperationException(message)
+    {
+        // An HKError.Code, or -1 for an error that isn't HealthKit's.
+        public int Code { get; } = code;
+    }
+
     [LibraryImport("__Internal", EntryPoint = "watchious_health_set_callbacks")]
     private static unsafe partial void SetCallbacks(
         delegate* unmanaged<double, double, void> onHeartRate,
-        delegate* unmanaged<long, byte*, void> onCompleted,
-        delegate* unmanaged<void> onWorkoutEnded);
+        delegate* unmanaged<long, int, byte*, void> onCompleted,
+        delegate* unmanaged<int, double, void> onWorkoutState,
+        delegate* unmanaged<int, double, void> onWorkoutEnded);
 
     [LibraryImport("__Internal", EntryPoint = "watchious_health_is_available")]
     private static partial int IsHealthDataAvailable();

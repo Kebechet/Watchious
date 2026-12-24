@@ -1,7 +1,6 @@
 using Kebechet.Types.Health.Constants;
 using Kebechet.Types.Health.Enums;
 using Kebechet.Types.Health.Enums.Errors;
-using Kebechet.Types.Health.Extensions;
 using Kebechet.Types.Health.Models;
 using Kebechet.Types.Health.Models.Metrics;
 using Watchious.Essentials;
@@ -25,27 +24,31 @@ internal interface IHealthBackend
     // The denied permissions' names.
     Task<IList<string>> RequestPermissionsAsync(IList<HealthPermissionDto> permissions, CancellationToken cancellationToken);
 
-    Task StartWorkoutAsync(ActivityType activityType);
+    // Throws WorkoutStartException when the watch refuses.
+    Task StartWorkoutAsync(ActivityType activityType, WorkoutOptions options);
 
+    // Asks the watch, which answers with WorkoutStateChanged.
     Task PauseWorkoutAsync();
 
     Task ResumeWorkoutAsync();
 
     Task EndWorkoutAsync();
 
-    // After the app was closed or restarted: reattaches to a workout of this app that the platform still runs, and
-    // tells whether there is one. HeartRateReceived and WorkoutEnded are set before.
+    // Reattaches to a workout of this app that the platform still runs, and tells whether there is one: after the app was
+    // closed or restarted, and when ending one failed. The callbacks are set before.
     Task<bool> RecoverWorkoutAsync();
 
     // The app goes away while the workout runs on: no more updates, and the workout isn't ended.
     void Detach();
 
-    // Set by HealthService before a workout starts.
+    // Set by HealthService before a workout starts, as are the other two.
     Action<double, DateTimeOffset>? HeartRateReceived { get; set; }
 
-    // Set by HealthService before a workout starts. The workout ended: through EndWorkoutAsync, or on its own when
-    // another app's workout took over or the session failed.
-    Action? WorkoutEnded { get; set; }
+    // Paused or Running, also when the watch paused or resumed the workout on its own.
+    Action<WorkoutSessionState, DateTimeOffset>? WorkoutStateChanged { get; set; }
+
+    // The workout ended: through EndWorkoutAsync, or on its own when another app's workout took over or the session failed.
+    Action<WorkoutEndReason, DateTimeOffset>? WorkoutEnded { get; set; }
 }
 
 // A workout outlives the app: the platform keeps it running (HealthKit's session keeps the app running in the
@@ -53,34 +56,61 @@ internal interface IHealthBackend
 // HealthService picks it up again from what the store kept (https://github.com/Kebechet/Watchious/issues/13).
 internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDisposable
 {
-    // How often a running workout's heart rate summary is saved: a crash loses at most this much of it.
+    // How often a running workout is saved: an app that is killed loses at most this much of it.
     private static readonly TimeSpan SaveInterval = TimeSpan.FromSeconds(30);
 
     private readonly IHealthBackend _backend;
     private readonly WatchEvents _events;
+    private readonly EndedWorkouts _endedWorkouts;
     private readonly IWorkoutStore? _store;
     private readonly TimeProvider _timeProvider;
     private readonly Task _recovery;
     private readonly Lock _lock = new();
+    // Held while the store is written or cleared, and taken before _lock: a save must not bring a finished workout back.
+    private readonly Lock _storeLock = new();
     private WorkoutSession? _session;
+    // Completes at the next change of the session's state, and when the session ends.
+    private TaskCompletionSource _stateChange = NewStateChange();
+    // While the backend starts or ends the workout: what the platform tells of its end waits in _platformEnd.
+    private bool _isStarting;
     private bool _isEnding;
+    private WorkoutEnd? _platformEnd;
     private bool _isDisposed;
     private int _heartRateCount;
     private double _heartRateSum;
     private double? _maxHeartRate;
     private double? _minHeartRate;
-    private DateTimeOffset _lastSave;
+    // watchOS never disposes the app, and a crash skips Dispose, so the summary so far is saved as it grows.
+    private ITimer? _saveTimer;
 
-    public HealthService(IHealthBackend backend, WatchEvents events, IWorkoutStore? store = null, TimeProvider? timeProvider = null)
+    public HealthService(
+        IHealthBackend backend,
+        WatchEvents events,
+        EndedWorkouts endedWorkouts,
+        IWorkoutStore? store = null,
+        TimeProvider? timeProvider = null)
     {
         _backend = backend;
         _events = events;
+        _endedWorkouts = endedWorkouts;
         _store = store;
         _timeProvider = timeProvider ?? TimeProvider.System;
         _recovery = store is null ? Task.CompletedTask : RecoverAsync(store);
+        _ = _endedWorkouts.DeliverAsync();
     }
 
+    // How long Pause and Resume wait for the watch to say that it happened.
+    public TimeSpan StateChangeTime { get; set; } = TimeSpan.FromSeconds(10);
+
     public event EventHandler<HeartRateDto>? HeartRateReceived;
+
+    public event EventHandler<WorkoutSession>? StateChanged;
+
+    public event EventHandler<WorkoutEndedEventArgs>? WorkoutEnded
+    {
+        add => _endedWorkouts.Ended += value;
+        remove => _endedWorkouts.Ended -= value;
+    }
 
     public bool IsSupported => _backend.IsSupported;
 
@@ -140,9 +170,10 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
         }
     }
 
-    public async Task Start(ActivityType activityType, string? title = null)
+    public async Task Start(ActivityType activityType, string? title = null, WorkoutOptions? options = null)
     {
         await _recovery;
+        WorkoutSession session;
         lock (_lock)
         {
             if (_session is not null)
@@ -150,78 +181,87 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
                 throw new InvalidOperationException("A workout is already running; end it first.");
             }
 
-            _session = new WorkoutSession(Guid.NewGuid().ToString(), activityType, title, _backend.DataOrigin, DateTimeOffset.UtcNow);
+            session = new WorkoutSession(Guid.NewGuid().ToString(), activityType, title, _backend.DataOrigin, DateTimeOffset.UtcNow);
+            _session = session;
+            _isStarting = true;
+            _platformEnd = null;
             _heartRateCount = 0;
             _heartRateSum = 0;
             _maxHeartRate = null;
             _minHeartRate = null;
         }
 
-        _backend.HeartRateReceived = OnHeartRate;
-        _backend.WorkoutEnded = OnWorkoutEnded;
+        AttachBackend();
         try
         {
-            await _backend.StartWorkoutAsync(activityType);
+            await _backend.StartWorkoutAsync(activityType, options ?? WorkoutOptions.Default);
         }
         catch
         {
-            _backend.HeartRateReceived = null;
-            _backend.WorkoutEnded = null;
             lock (_lock)
             {
-                _session = null;
+                _isStarting = false;
+                Release();
             }
 
             throw;
         }
 
-        Save();
-    }
-
-    public async Task Pause()
-    {
-        await _recovery;
-        var session = RequireSession(WorkoutSessionState.Running);
-        await _backend.PauseWorkoutAsync();
+        WorkoutEnd? platformEnd;
         lock (_lock)
         {
-            session.Pause();
+            _isStarting = false;
+            platformEnd = _platformEnd;
         }
 
         Save();
+        _events.Raise(StateChanged, this, session);
+        if (platformEnd is not null)
+        {
+            Finish(platformEnd.Reason, platformEnd.Time);
+        }
     }
 
-    public async Task Resume()
+    public Task Pause()
     {
-        await _recovery;
-        var session = RequireSession(WorkoutSessionState.Paused);
-        await _backend.ResumeWorkoutAsync();
-        lock (_lock)
-        {
-            session.Resume();
-        }
+        return ChangeStateAsync(WorkoutSessionState.Running, WorkoutSessionState.Paused, _backend.PauseWorkoutAsync);
+    }
 
-        Save();
+    public Task Resume()
+    {
+        return ChangeStateAsync(WorkoutSessionState.Paused, WorkoutSessionState.Running, _backend.ResumeWorkoutAsync);
     }
 
     public async Task<WorkoutDto?> End()
     {
         await _recovery;
-        WorkoutSession? session;
         lock (_lock)
         {
-            session = _session;
-            if (session is null)
+            if (_session is null)
             {
                 return null;
             }
 
             _isEnding = true;
+            _platformEnd = null;
         }
 
         try
         {
             await _backend.EndWorkoutAsync();
+        }
+        catch (Exception exception)
+        {
+            // The watch may have ended the workout just before, or have failed only at saving it. A workout that is over must
+            // not stay the running one, which nobody could end any more.
+            var platformEnd = await FindPlatformEndAsync();
+            if (platformEnd is null)
+            {
+                throw;
+            }
+
+            _events.ReportFailure($"{nameof(IHealthWorkoutService)}.{nameof(End)}", exception);
+            return Finish(platformEnd.Reason, platformEnd.Time);
         }
         finally
         {
@@ -231,21 +271,7 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
             }
         }
 
-        _backend.HeartRateReceived = null;
-        _backend.WorkoutEnded = null;
-        _store?.Clear();
-        lock (_lock)
-        {
-            var endTime = DateTimeOffset.UtcNow;
-            session.End();
-            _session = null;
-            return session.ToWorkoutDto(
-                _backend.DataSdk,
-                endTime,
-                averageHeartRate: _heartRateCount == 0 ? null : _heartRateSum / _heartRateCount,
-                maxHeartRate: _maxHeartRate,
-                minHeartRate: _minHeartRate);
-        }
+        return Finish(WorkoutEndReason.User, DateTimeOffset.UtcNow);
     }
 
     // A running workout runs on, and the next HealthService picks it up again. Without a store (the desktop preview)
@@ -256,15 +282,19 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
         lock (_lock)
         {
             _isDisposed = true;
-            _backend.HeartRateReceived = null;
-            _backend.WorkoutEnded = null;
+            DetachBackend();
             endWorkout = _store is null && _session is not null && !_isEnding;
         }
 
-        Save();
+        // A recovery still under way hasn't heard from the workout yet: what is saved stays as it is.
+        if (_recovery.IsCompleted)
+        {
+            Save();
+        }
+
         lock (_lock)
         {
-            _session = null;
+            Release();
         }
 
         _ = LeaveAsync(endWorkout);
@@ -303,40 +333,87 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
             return;
         }
 
-        _backend.HeartRateReceived = OnHeartRate;
-        _backend.WorkoutEnded = OnWorkoutEnded;
-        bool isRunning;
+        // Before the platform is asked, since it may tell of a pause or the end meanwhile. No one sees the session until the
+        // recovery is over.
+        lock (_lock)
+        {
+            List<DateRange> pauses = [.. saved.Pauses.Select(pause => new DateRange(pause.Start, pause.End))];
+            _session = new WorkoutSession(saved.Id, saved.ActivityType, saved.Title, _backend.DataOrigin, saved.StartTime, saved.State, pauses);
+            _heartRateCount = saved.HeartRateCount;
+            _heartRateSum = saved.HeartRateSum;
+            _maxHeartRate = saved.MaxHeartRate;
+            _minHeartRate = saved.MinHeartRate;
+        }
+
+        AttachBackend();
+        var isRunning = await IsStillRunningAsync();
+        lock (_lock)
+        {
+            // Then the workout, running or not, is the next HealthService's.
+            if (_isDisposed)
+            {
+                return;
+            }
+        }
+
+        if (!isRunning)
+        {
+            Finish(WorkoutEndReason.AppStopped, saved.SavedAt > saved.StartTime ? saved.SavedAt : saved.StartTime);
+        }
+    }
+
+    private async Task<bool> IsStillRunningAsync()
+    {
         try
         {
-            isRunning = await _backend.RecoverWorkoutAsync();
+            return await _backend.RecoverWorkoutAsync();
         }
         catch (Exception)
         {
-            isRunning = false;
+            return false;
         }
+    }
 
+    private async Task<WorkoutEnd?> FindPlatformEndAsync()
+    {
+        var isStillRunning = await IsStillRunningAsync();
         lock (_lock)
         {
-            if (isRunning && !_isDisposed)
+            return _platformEnd ?? (isStillRunning ? null : new WorkoutEnd(WorkoutEndReason.User, DateTimeOffset.UtcNow));
+        }
+    }
+
+    private async Task ChangeStateAsync(WorkoutSessionState from, WorkoutSessionState to, Func<Task> request)
+    {
+        await _recovery;
+        var session = RequireSession(from);
+        await request();
+        while (true)
+        {
+            Task stateChange;
+            lock (_lock)
             {
-                List<DateRange> pauses = [.. saved.Pauses.Select(pause => new DateRange(pause.Start, pause.End))];
-                _session = new WorkoutSession(saved.Id, saved.ActivityType, saved.Title, _backend.DataOrigin, saved.StartTime, saved.State, pauses);
-                _heartRateCount = saved.HeartRateCount;
-                _heartRateSum = saved.HeartRateSum;
-                _maxHeartRate = saved.MaxHeartRate;
-                _minHeartRate = saved.MinHeartRate;
-                return;
+                if (_session != session)
+                {
+                    throw new InvalidOperationException("The workout ended.");
+                }
+
+                if (session.State == to)
+                {
+                    return;
+                }
+
+                stateChange = _stateChange.Task;
             }
 
-            _backend.HeartRateReceived = null;
-            _backend.WorkoutEnded = null;
-        }
-
-        // The workout ended while the app was away. (When this HealthService was disposed first, the workout runs on
-        // for the next one.)
-        if (!isRunning)
-        {
-            store.Clear();
+            try
+            {
+                await stateChange.WaitAsync(StateChangeTime, _timeProvider);
+            }
+            catch (TimeoutException exception)
+            {
+                throw new TimeoutException($"The watch still says that the workout is {from.ToString().ToLowerInvariant()}.", exception);
+            }
         }
     }
 
@@ -348,63 +425,160 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
             return;
         }
 
-        SavedWorkout? saved;
-        lock (_lock)
+        lock (_storeLock)
         {
-            _lastSave = _timeProvider.GetUtcNow();
-            var session = _session;
-            saved = session is null
-                ? null
-                : new SavedWorkout(
-                    session.Id,
-                    session.ActivityType,
-                    session.Title,
-                    session.StartTime,
-                    session.State,
-                    [.. session.PauseIntervals.Select(pause => new SavedPause(pause.Start, pause.End))],
-                    _heartRateCount,
-                    _heartRateSum,
-                    _maxHeartRate,
-                    _minHeartRate);
-        }
+            SavedWorkout? saved;
+            lock (_lock)
+            {
+                saved = _session is null ? null : ToSavedWorkout(_session);
+            }
 
-        if (saved is null)
-        {
-            return;
-        }
-
-        try
-        {
-            _store.Save(saved);
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
-            // Then a restarted app can't pick the workout up again; this one still ends it normally.
-        }
-    }
-
-    // The platform ended the workout on its own. The session is over, though without a WorkoutDto to return.
-    private void OnWorkoutEnded()
-    {
-        lock (_lock)
-        {
-            if (_session is null || _isEnding)
+            if (saved is null)
             {
                 return;
             }
 
+            try
+            {
+                _store.Save(saved);
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                // Then a restarted app can't pick the workout up again; this one still ends it normally.
+            }
+        }
+    }
+
+    private void ClearStore()
+    {
+        lock (_storeLock)
+        {
+            bool isNextRunning;
+            lock (_lock)
+            {
+                isNextRunning = _session is not null;
+            }
+
+            if (!isNextRunning)
+            {
+                _store?.Clear();
+            }
+        }
+    }
+
+    // Called within the lock.
+    private SavedWorkout ToSavedWorkout(WorkoutSession session)
+    {
+        return new SavedWorkout(
+            session.Id,
+            session.ActivityType,
+            session.Title,
+            session.StartTime,
+            session.State,
+            [.. session.PauseIntervals.Select(pause => new SavedPause(pause.Start, pause.End))],
+            _heartRateCount,
+            _heartRateSum,
+            _maxHeartRate,
+            _minHeartRate,
+            _timeProvider.GetUtcNow());
+    }
+
+    private void AttachBackend()
+    {
+        _backend.HeartRateReceived = OnHeartRate;
+        _backend.WorkoutStateChanged = OnStateChanged;
+        _backend.WorkoutEnded = OnWorkoutEnded;
+        _saveTimer = _timeProvider.CreateTimer(_ => Save(), null, SaveInterval, SaveInterval);
+    }
+
+    private void DetachBackend()
+    {
+        _backend.HeartRateReceived = null;
+        _backend.WorkoutStateChanged = null;
+        _backend.WorkoutEnded = null;
+        _saveTimer?.Dispose();
+        _saveTimer = null;
+    }
+
+    // Called within the lock.
+    private void Release()
+    {
+        DetachBackend();
+        _session = null;
+        _stateChange.TrySetResult();
+        _stateChange = NewStateChange();
+    }
+
+    // Null when the workout has already been finished.
+    private WorkoutDto? Finish(WorkoutEndReason reason, DateTimeOffset endTime)
+    {
+        EndedWorkout ended;
+        lock (_lock)
+        {
+            if (_session is null)
+            {
+                return null;
+            }
+
+            ended = new EndedWorkout(ToSavedWorkout(_session), reason, endTime, _backend.DataSdk, _backend.DataOrigin);
             _session.End();
-            _session = null;
-            _backend.HeartRateReceived = null;
-            _backend.WorkoutEnded = null;
+            Release();
         }
 
-        _store?.Clear();
+        // First here, so that a crash in between can't lose it.
+        _endedWorkouts.Add(ended);
+        ClearStore();
+        return ended.ToEventArgs().Workout;
+    }
+
+    private void OnWorkoutEnded(WorkoutEndReason reason, DateTimeOffset time)
+    {
+        lock (_lock)
+        {
+            if (_isStarting || _isEnding)
+            {
+                _platformEnd = new WorkoutEnd(reason, time);
+                return;
+            }
+        }
+
+        Finish(reason, time);
+    }
+
+    private void OnStateChanged(WorkoutSessionState state, DateTimeOffset time)
+    {
+        WorkoutSession session;
+        TaskCompletionSource stateChange;
+        lock (_lock)
+        {
+            if (_session is null || _session.State == state)
+            {
+                return;
+            }
+
+            session = _session;
+            if (state == WorkoutSessionState.Paused)
+            {
+                session.Pause();
+                session.PauseIntervals[^1] = new DateRange(time);
+            }
+            else
+            {
+                session.Resume();
+                session.PauseIntervals[^1].Close(time);
+            }
+
+            stateChange = _stateChange;
+            _stateChange = NewStateChange();
+        }
+
+        Save();
+        stateChange.TrySetResult();
+        _events.Raise(StateChanged, this, session);
     }
 
     private void OnHeartRate(double beatsPerMinute, DateTimeOffset timestamp)
     {
-        bool isSaveDue;
         lock (_lock)
         {
             if (_session is null)
@@ -416,13 +590,6 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
             _heartRateSum += beatsPerMinute;
             _maxHeartRate = Math.Max(_maxHeartRate ?? beatsPerMinute, beatsPerMinute);
             _minHeartRate = Math.Min(_minHeartRate ?? beatsPerMinute, beatsPerMinute);
-            isSaveDue = _timeProvider.GetUtcNow() - _lastSave >= SaveInterval;
-        }
-
-        // watchOS never disposes the app, and a crash skips Dispose: the summary so far is saved as it grows.
-        if (isSaveDue)
-        {
-            Save();
         }
 
         _events.Raise(HeartRateReceived, this, new HeartRateDto
@@ -448,4 +615,11 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
             return _session;
         }
     }
+
+    private static TaskCompletionSource NewStateChange()
+    {
+        return new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+    }
+
+    private sealed record WorkoutEnd(WorkoutEndReason Reason, DateTimeOffset Time);
 }

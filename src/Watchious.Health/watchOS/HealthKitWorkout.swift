@@ -6,8 +6,31 @@ import os
 // HKLiveWorkoutBuilder, whose heart rate statistics go to C# as they arrive.
 
 public typealias WatchiousHeartRateCallback = @convention(c) (Double, Double) -> Void
-public typealias WatchiousHealthCompletionCallback = @convention(c) (Int64, UnsafePointer<CChar>?) -> Void
-public typealias WatchiousWorkoutEndedCallback = @convention(c) () -> Void
+// The token, and for an error its HKError code, or -1 for one that isn't HealthKit's, and its text.
+public typealias WatchiousHealthCompletionCallback = @convention(c) (Int64, Int32, UnsafePointer<CChar>?) -> Void
+// Whether it is paused, and since when.
+public typealias WatchiousWorkoutStateCallback = @convention(c) (Int32, Double) -> Void
+// The number of a Watchious.Health.WorkoutEndReason, and when.
+public typealias WatchiousWorkoutEndedCallback = @convention(c) (Int32, Double) -> Void
+
+// Watchious.Health.WorkoutEndReason
+private enum WorkoutEndReason: Int32 {
+    case otherApp = 1
+    case permissionLost = 2
+    case system = 3
+    case failed = 4
+
+    init(_ error: Error) {
+        switch (error as? HKError)?.code {
+        case .errorAnotherWorkoutSessionStarted:
+            self = .otherApp
+        case .errorAuthorizationDenied, .errorRequiredAuthorizationDenied:
+            self = .permissionLost
+        default:
+            self = .failed
+        }
+    }
+}
 
 private final class WatchiousWorkout: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutBuilderDelegate, @unchecked Sendable {
     static let shared = WatchiousWorkout()
@@ -15,11 +38,16 @@ private final class WatchiousWorkout: NSObject, HKWorkoutSessionDelegate, HKLive
     let store = HKHealthStore()
     var onHeartRate: WatchiousHeartRateCallback?
     var onCompleted: WatchiousHealthCompletionCallback?
+    var onWorkoutState: WatchiousWorkoutStateCallback?
     var onWorkoutEnded: WatchiousWorkoutEndedCallback?
 
     private var session: HKWorkoutSession?
     private var builder: HKLiveWorkoutBuilder?
     private var isEnding = false
+    // Why the session failed. HealthKit tells it around the time that it says that the session ended, in either order.
+    private var failure: WorkoutEndReason?
+    // While C# waits for the start: HealthKit accepts one that it then refuses, so it is over when the session runs.
+    private var pendingStart: (token: Int64, isCollecting: Bool, isRunning: Bool)?
     private let heartRateType = HKQuantityType(.heartRate)
     private let beatsPerMinute = HKUnit.count().unitDivided(by: .minute())
 
@@ -28,9 +56,10 @@ private final class WatchiousWorkout: NSObject, HKWorkoutSessionDelegate, HKLive
             return
         }
         if let error {
-            error.localizedDescription.withCString { onCompleted(token, $0) }
+            let code = (error as? HKError).map { Int32($0.code.rawValue) } ?? -1
+            error.localizedDescription.withCString { onCompleted(token, code, $0) }
         } else {
-            onCompleted(token, nil)
+            onCompleted(token, 0, nil)
         }
     }
 
@@ -61,26 +90,46 @@ private final class WatchiousWorkout: NSObject, HKWorkoutSessionDelegate, HKLive
             builder.delegate = self
             self.session = session
             self.builder = builder
+            failure = nil
+            pendingStart = (token, false, false)
             let start = Date()
             session.startActivity(with: start)
             builder.beginCollection(withStart: start) { _, error in
-                guard let error else {
-                    self.complete(token, nil)
-                    return
-                }
-                // C# forgets a workout that failed to start, so nothing would end this session.
                 DispatchQueue.main.async {
-                    if self.session === session {
-                        session.end()
-                        self.session = nil
-                        self.builder = nil
+                    guard self.session === session else {
+                        return
                     }
-                    self.complete(token, error)
+                    if let error {
+                        self.failStart(error)
+                    } else {
+                        self.pendingStart?.isCollecting = true
+                        self.completeStart()
+                    }
                 }
             }
         } catch {
             complete(token, error)
         }
+    }
+
+    private func completeStart() {
+        if let start = pendingStart, start.isCollecting, start.isRunning {
+            pendingStart = nil
+            complete(start.token, nil)
+        }
+    }
+
+    // C# forgets a workout that failed to start, so nothing would end this session.
+    private func failStart(_ error: Error) {
+        guard let start = pendingStart else {
+            return
+        }
+        pendingStart = nil
+        session?.end()
+        builder?.discardWorkout()
+        session = nil
+        builder = nil
+        complete(start.token, error)
     }
 
     // Whether a workout session runs: one started here, or one recovered after the app was relaunched.
@@ -106,6 +155,9 @@ private final class WatchiousWorkout: NSObject, HKWorkoutSessionDelegate, HKLive
                     builder.delegate = self
                     self.session = recovered
                     self.builder = builder
+                    self.failure = nil
+                    // It may have been paused or resumed while the app was gone.
+                    self.reportState(recovered.state, Date())
                 }
                 self.complete(token, error)
             }
@@ -159,35 +211,85 @@ private final class WatchiousWorkout: NSObject, HKWorkoutSessionDelegate, HKLive
         from fromState: HKWorkoutSessionState,
         date: Date
     ) {
-        if toState == .ended {
-            endedOnItsOwn(workoutSession)
+        DispatchQueue.main.async {
+            guard workoutSession === self.session else {
+                return
+            }
+            if self.pendingStart != nil {
+                if toState == .running {
+                    self.pendingStart?.isRunning = true
+                    self.completeStart()
+                } else if toState == .ended {
+                    // For the error, which may come after this.
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+                        if workoutSession === self.session {
+                            self.failStart(HKError(.unknownError))
+                        }
+                    }
+                }
+            } else if toState == .ended {
+                self.endedOnItsOwn(workoutSession, date)
+            } else {
+                self.reportState(toState, date)
+            }
         }
     }
 
     func workoutSession(_ workoutSession: HKWorkoutSession, didFailWithError error: Error) {
         hostLog.error("The workout session failed: \(error.localizedDescription, privacy: .public)")
-        endedOnItsOwn(workoutSession)
+        DispatchQueue.main.async {
+            guard workoutSession === self.session else {
+                return
+            }
+            if self.pendingStart != nil {
+                self.failStart(error)
+                return
+            }
+            self.failure = WorkoutEndReason(error)
+            // HealthKit also tells that the session ended, and when. This is for a session that it leaves as it is.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+                self.endedOnItsOwn(workoutSession, Date())
+            }
+        }
+    }
+
+    // The user pressed both buttons, which Apple leaves to the app to answer:
+    // https://developer.apple.com/documentation/healthkit/hkworkouteventtype/pauseorresumerequest
+    func workoutSession(_ workoutSession: HKWorkoutSession, didGenerate event: HKWorkoutEvent) {
+        guard event.type == .pauseOrResumeRequest else {
+            return
+        }
+        if workoutSession.state == .paused {
+            workoutSession.resume()
+        } else {
+            workoutSession.pause()
+        }
+    }
+
+    private func reportState(_ state: HKWorkoutSessionState, _ date: Date) {
+        if state == .paused || state == .running {
+            onWorkoutState?(state == .paused ? 1 : 0, date.timeIntervalSince1970)
+        }
     }
 
     // HealthKit ended the workout without end(token:): another app's workout took over, or the session failed. What
     // was collected is saved, and C# learns that the workout is over.
-    private func endedOnItsOwn(_ workoutSession: HKWorkoutSession) {
-        DispatchQueue.main.async {
-            guard workoutSession === self.session, !self.isEnding, let builder = self.builder else {
-                return
-            }
-            self.isEnding = true
-            if workoutSession.state != .ended {
-                workoutSession.end()
-            }
-            builder.endCollection(withEnd: Date()) { _, _ in
-                builder.finishWorkout { _, _ in
-                    DispatchQueue.main.async {
-                        self.session = nil
-                        self.builder = nil
-                        self.isEnding = false
-                        self.onWorkoutEnded?()
-                    }
+    private func endedOnItsOwn(_ workoutSession: HKWorkoutSession, _ date: Date) {
+        guard workoutSession === session, !isEnding, let builder else {
+            return
+        }
+        isEnding = true
+        if workoutSession.state != .ended {
+            workoutSession.end()
+        }
+        builder.endCollection(withEnd: date) { _, _ in
+            builder.finishWorkout { _, _ in
+                DispatchQueue.main.async {
+                    self.session = nil
+                    self.builder = nil
+                    self.isEnding = false
+                    let reason = self.failure ?? .system
+                    self.onWorkoutEnded?(reason.rawValue, date.timeIntervalSince1970)
                 }
             }
         }
@@ -230,10 +332,12 @@ private final class WatchiousWorkout: NSObject, HKWorkoutSessionDelegate, HKLive
 public func watchiousHealthSetCallbacks(
     _ onHeartRate: WatchiousHeartRateCallback,
     _ onCompleted: WatchiousHealthCompletionCallback,
+    _ onWorkoutState: WatchiousWorkoutStateCallback,
     _ onWorkoutEnded: WatchiousWorkoutEndedCallback
 ) {
     WatchiousWorkout.shared.onHeartRate = onHeartRate
     WatchiousWorkout.shared.onCompleted = onCompleted
+    WatchiousWorkout.shared.onWorkoutState = onWorkoutState
     WatchiousWorkout.shared.onWorkoutEnded = onWorkoutEnded
 }
 

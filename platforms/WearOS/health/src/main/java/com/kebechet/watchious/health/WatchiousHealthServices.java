@@ -11,13 +11,16 @@ import androidx.health.services.client.HealthServices;
 import androidx.health.services.client.data.Availability;
 import androidx.health.services.client.data.DataType;
 import androidx.health.services.client.data.ExerciseConfig;
+import androidx.health.services.client.data.ExerciseEndReason;
 import androidx.health.services.client.data.ExerciseInfo;
 import androidx.health.services.client.data.ExerciseLapSummary;
+import androidx.health.services.client.data.ExerciseState;
 import androidx.health.services.client.data.ExerciseTrackedStatus;
 import androidx.health.services.client.data.ExerciseType;
 import androidx.health.services.client.data.ExerciseUpdate;
 import androidx.health.services.client.data.SampleDataPoint;
 
+import com.google.common.util.concurrent.Futures;
 import com.google.common.util.concurrent.ListenableFuture;
 
 import java.time.Instant;
@@ -32,8 +35,19 @@ public final class WatchiousHealthServices {
     public interface Listener {
         void onHeartRate(double beatsPerMinute, long epochMilliseconds);
 
-        // The exercise ended: through endExercise, or on its own when another app's exercise took over.
-        void onEnded();
+        void onStateChanged(boolean isPaused, long epochMilliseconds);
+
+        // The exercise ended: through endExercise, or on its own when another app's exercise took over. reason is the number
+        // of a Watchious.Health.WorkoutEndReason.
+        void onEnded(int reason, long epochMilliseconds);
+    }
+
+    public interface StartCallback {
+        void onStarted();
+
+        void onOtherAppsExerciseRunning();
+
+        void onFailed(@NonNull String error);
     }
 
     public interface Callback {
@@ -45,6 +59,12 @@ public final class WatchiousHealthServices {
         // isRunning: an exercise of this app still runs, and now reports to the listener.
         void onRecovered(boolean isRunning);
     }
+
+    // Watchious.Health.WorkoutEndReason
+    private static final int REASON_USER = 0;
+    private static final int REASON_OTHER_APP = 1;
+    private static final int REASON_PERMISSION_LOST = 2;
+    private static final int REASON_SYSTEM = 3;
 
     private final Context context;
     private final ExerciseClient exerciseClient;
@@ -89,8 +109,31 @@ public final class WatchiousHealthServices {
         };
     }
 
-    // exerciseType is Kebechet.Types.Health.Enums.ActivityType's name.
-    public void startExercise(@NonNull String exerciseType, @NonNull Listener listener, @NonNull Callback callback) {
+    // exerciseType is Kebechet.Types.Health.Enums.ActivityType's name. Health Services runs one exercise at a time and ends
+    // another app's without a question, so Google's guide asks first:
+    // https://developer.android.com/health-and-fitness/health-services/active-data
+    public void startExercise(
+        @NonNull String exerciseType,
+        boolean replaceOtherAppsExercise,
+        @NonNull Listener listener,
+        @NonNull StartCallback callback) {
+        if (replaceOtherAppsExercise) {
+            startNow(exerciseType, listener, callback);
+            return;
+        }
+        ListenableFuture<ExerciseInfo> future = exerciseClient.getCurrentExerciseInfoAsync();
+        complete(future, error -> {
+            if (error != null) {
+                callback.onFailed(error);
+            } else if (Futures.getUnchecked(future).getExerciseTrackedStatus() == ExerciseTrackedStatus.OTHER_APP_IN_PROGRESS) {
+                callback.onOtherAppsExerciseRunning();
+            } else {
+                startNow(exerciseType, listener, callback);
+            }
+        });
+    }
+
+    private void startNow(@NonNull String exerciseType, @NonNull Listener listener, @NonNull StartCallback callback) {
         attachments.incrementAndGet();
         this.listener = listener;
         exerciseClient.setUpdateCallback(executor, updateCallback);
@@ -104,10 +147,11 @@ public final class WatchiousHealthServices {
             if (error != null) {
                 this.listener = null;
                 exerciseClient.clearUpdateCallbackAsync(updateCallback);
+                callback.onFailed(error);
             } else {
                 WatchiousWorkoutService.start(context, workoutRoute);
+                callback.onStarted();
             }
-            callback.onComplete(error);
         });
     }
 
@@ -156,9 +200,12 @@ public final class WatchiousHealthServices {
 
     public void endExercise(@NonNull Callback callback) {
         complete(exerciseClient.endExerciseAsync(), error -> {
-            listener = null;
-            exerciseClient.clearUpdateCallbackAsync(updateCallback);
-            WatchiousWorkoutService.stop(context);
+            // Otherwise the exercise may run on, and C# asks with recoverExercise.
+            if (error == null) {
+                listener = null;
+                exerciseClient.clearUpdateCallbackAsync(updateCallback);
+                WatchiousWorkoutService.stop(context);
+            }
             callback.onComplete(error);
         });
     }
@@ -172,13 +219,41 @@ public final class WatchiousHealthServices {
                 current.onHeartRate(point.getValue(), point.getTimeInstant(bootInstant).toEpochMilli());
             }
         }
-        if (update.getExerciseStateInfo().getState().isEnded()) {
+        ExerciseState state = update.getExerciseStateInfo().getState();
+        long time = toEpochMilliseconds(update);
+        if (state.isEnded()) {
             listener = null;
             exerciseClient.clearUpdateCallbackAsync(updateCallback);
             WatchiousWorkoutService.stop(context);
             if (current != null) {
-                current.onEnded();
+                current.onEnded(toReason(update.getExerciseStateInfo().getEndReason()), time);
             }
+        } else if (current != null && (state.isPaused() || state.equals(ExerciseState.ACTIVE))) {
+            current.onStateChanged(state.isPaused(), time);
+        }
+    }
+
+    // When it happened: an update can arrive later than that.
+    private static long toEpochMilliseconds(@NonNull ExerciseUpdate update) {
+        long now = System.currentTimeMillis();
+        try {
+            return Math.min(now, now - SystemClock.elapsedRealtime() + update.getUpdateDurationFromBoot().toMillis());
+        } catch (IllegalStateException exception) {
+            // The watch's Health Services is too old to tell.
+            return now;
+        }
+    }
+
+    private static int toReason(int endReason) {
+        switch (endReason) {
+            case ExerciseEndReason.USER_END:
+                return REASON_USER;
+            case ExerciseEndReason.AUTO_END_SUPERSEDED:
+                return REASON_OTHER_APP;
+            case ExerciseEndReason.AUTO_END_PERMISSION_LOST:
+                return REASON_PERMISSION_LOST;
+            default:
+                return REASON_SYSTEM;
         }
     }
 

@@ -3,7 +3,9 @@ using Kebechet.Types.Health.Enums;
 using Kebechet.Types.Health.Enums.Errors;
 using Kebechet.Types.Health.Models;
 using Kebechet.Types.Health.Models.Metrics;
+using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
+using Watchious.Essentials;
 using Watchious.Health;
 using Xunit;
 
@@ -15,8 +17,8 @@ public class HealthTests
     public async Task Workout_GoesThroughRunningPausedAndEnded()
     {
         // Arrange
-        var backend = new FakeBackend();
-        var health = new HealthService(backend, TestWatchEvents.Unguarded);
+        var backend = new FakeHealthBackend();
+        var health = CreateHealth(backend);
         var states = new List<WorkoutSessionState?>();
 
         // Act
@@ -46,8 +48,8 @@ public class HealthTests
     public async Task HeartRateReceived_DuringAWorkout_CarriesTheUnitAndOriginOfMauiHealth()
     {
         // Arrange
-        var backend = new FakeBackend();
-        var health = new HealthService(backend, TestWatchEvents.Unguarded);
+        var backend = new FakeHealthBackend();
+        var health = CreateHealth(backend);
         var received = new List<HeartRateDto>();
         void OnHeartRate(object? sender, HeartRateDto heartRate) => received.Add(heartRate);
         health.Activity.HeartRateReceived += OnHeartRate;
@@ -68,8 +70,8 @@ public class HealthTests
     public async Task End_SummarizesTheHeartRateOfTheWorkout()
     {
         // Arrange
-        var backend = new FakeBackend();
-        var health = new HealthService(backend, TestWatchEvents.Unguarded);
+        var backend = new FakeHealthBackend();
+        var health = CreateHealth(backend);
         var received = new List<double>();
         void OnHeartRate(object? sender, HeartRateDto heartRate) => received.Add(heartRate.BeatsPerMinute);
         health.Activity.HeartRateReceived += OnHeartRate;
@@ -95,7 +97,7 @@ public class HealthTests
     public async Task Start_WhileAWorkoutRuns_Throws()
     {
         // Arrange
-        var health = new HealthService(new FakeBackend(), TestWatchEvents.Unguarded);
+        var health = CreateHealth(new FakeHealthBackend());
         await health.Activity.Start(ActivityType.Walking);
 
         // Act
@@ -109,7 +111,7 @@ public class HealthTests
     public async Task Start_TheWatchRefuses_LeavesNoWorkout()
     {
         // Arrange
-        var health = new HealthService(new FakeBackend { StartError = new InvalidOperationException("No sensors") }, TestWatchEvents.Unguarded);
+        var health = CreateHealth(new FakeHealthBackend { StartError = new InvalidOperationException("No sensors") });
 
         // Act
         var start = () => health.Activity.Start(ActivityType.Walking);
@@ -123,7 +125,7 @@ public class HealthTests
     public async Task End_WithoutAWorkout_ReturnsNull()
     {
         // Arrange
-        var health = new HealthService(new FakeBackend(), TestWatchEvents.Unguarded);
+        var health = CreateHealth(new FakeHealthBackend());
 
         // Act
         var workout = await health.Activity.End();
@@ -136,7 +138,7 @@ public class HealthTests
     public async Task RequestPermissions_ReportsTheDeniedOnes()
     {
         // Arrange
-        var health = new HealthService(new FakeBackend { Denied = ["android.permission.BODY_SENSORS"] }, TestWatchEvents.Unguarded);
+        var health = CreateHealth(new FakeHealthBackend { Denied = ["android.permission.BODY_SENSORS"] });
 
         // Act
         var result = await health.RequestPermissions([new HealthPermissionDto { HealthDataType = HealthDataType.HeartRate, PermissionType = PermissionType.Read }], TestContext.Current.CancellationToken);
@@ -152,8 +154,8 @@ public class HealthTests
     public async Task RequestPermissions_ForATypeTheWatchDoesntOffer_Throws(bool hasSensors)
     {
         // Arrange
-        var backend = new FakeBackend();
-        var health = new HealthService(hasSensors ? backend : new UnavailableHealthBackend(), TestWatchEvents.Unguarded);
+        var backend = new FakeHealthBackend();
+        var health = CreateHealth(hasSensors ? backend : new UnavailableHealthBackend());
         HealthPermissionDto[] permissions =
         [
             new() { HealthDataType = HealthDataType.HeartRate, PermissionType = PermissionType.Read },
@@ -175,7 +177,7 @@ public class HealthTests
     public async Task RequestPermissions_WithoutHealthSensors_ReportsTheSdkUnavailable()
     {
         // Arrange
-        var health = new HealthService(new UnavailableHealthBackend(), TestWatchEvents.Unguarded);
+        var health = CreateHealth(new UnavailableHealthBackend());
 
         // Act
         var result = await health.RequestPermissions([new HealthPermissionDto { HealthDataType = HealthDataType.HeartRate, PermissionType = PermissionType.Read }], TestContext.Current.CancellationToken);
@@ -189,8 +191,8 @@ public class HealthTests
     public async Task Dispose_ClearsTheHeartRateCallback()
     {
         // Arrange
-        var backend = new FakeBackend();
-        var health = new HealthService(backend, TestWatchEvents.Unguarded);
+        var backend = new FakeHealthBackend();
+        var health = CreateHealth(backend);
         await health.Activity.Start(ActivityType.Yoga);
 
         // Act
@@ -204,8 +206,8 @@ public class HealthTests
     public async Task Workout_EndedByThePlatform_EndsTheSession()
     {
         // Arrange
-        var backend = new FakeBackend();
-        var health = new HealthService(backend, TestWatchEvents.Unguarded);
+        var backend = new FakeHealthBackend();
+        var health = CreateHealth(backend);
         await health.Activity.Start(ActivityType.Running);
 
         // Act
@@ -224,8 +226,8 @@ public class HealthTests
     public async Task Dispose_WithoutAStore_EndsARunningWorkout()
     {
         // Arrange
-        var backend = new FakeBackend();
-        var health = new HealthService(backend, TestWatchEvents.Unguarded);
+        var backend = new FakeHealthBackend();
+        var health = CreateHealth(backend);
         await health.Activity.Start(ActivityType.Yoga);
 
         // Act
@@ -240,9 +242,9 @@ public class HealthTests
     public async Task Dispose_WithAStore_LeavesTheWorkoutRunning()
     {
         // Arrange
-        var backend = new FakeBackend();
-        var store = new MemoryStore();
-        var health = new HealthService(backend, TestWatchEvents.Unguarded, store);
+        var backend = new FakeHealthBackend();
+        var store = new MemoryWorkoutStore();
+        var health = CreateHealth(backend, store);
         await health.Activity.Start(ActivityType.Running, "Evening run");
         backend.SendHeartRate(150);
 
@@ -261,7 +263,7 @@ public class HealthTests
     {
         // Arrange
         var start = DateTimeOffset.UtcNow.AddMinutes(-20);
-        var store = new MemoryStore
+        var store = new MemoryWorkoutStore
         {
             Saved = new SavedWorkout(
                 "workout-1",
@@ -275,10 +277,10 @@ public class HealthTests
                 MaxHeartRate: 160,
                 MinHeartRate: 140),
         };
-        var backend = new FakeBackend { IsStillRunning = true };
+        var backend = new FakeHealthBackend { IsStillRunning = true };
 
         // Act
-        var health = new HealthService(backend, TestWatchEvents.Unguarded, store);
+        var health = CreateHealth(backend, store);
         var active = await health.Activity.GetActive();
         await health.Activity.Resume();
         backend.SendHeartRate(180);
@@ -299,14 +301,14 @@ public class HealthTests
     public async Task NewService_WhenTheWorkoutEndedMeanwhile_ForgetsIt()
     {
         // Arrange
-        var store = new MemoryStore
+        var store = new MemoryWorkoutStore
         {
             Saved = new SavedWorkout("workout-1", ActivityType.Running, null, DateTimeOffset.UtcNow, WorkoutSessionState.Running, [], 0, 0, null, null),
         };
-        var backend = new FakeBackend { IsStillRunning = false };
+        var backend = new FakeHealthBackend { IsStillRunning = false };
 
         // Act
-        var health = new HealthService(backend, TestWatchEvents.Unguarded, store);
+        var health = CreateHealth(backend, store);
         var active = await health.Activity.GetActive();
 
         // Assert
@@ -319,9 +321,9 @@ public class HealthTests
     public async Task Workout_EndedByThePlatform_ClearsTheStore()
     {
         // Arrange
-        var backend = new FakeBackend();
-        var store = new MemoryStore();
-        var health = new HealthService(backend, TestWatchEvents.Unguarded, store);
+        var backend = new FakeHealthBackend();
+        var store = new MemoryWorkoutStore();
+        var health = CreateHealth(backend, store);
         await health.Activity.Start(ActivityType.Running);
 
         // Act
@@ -332,13 +334,13 @@ public class HealthTests
     }
 
     [Fact]
-    public async Task HeartRate_SavesTheSummaryAtMostEvery30Seconds()
+    public async Task Workout_IsSavedEvery30SecondsUntilItEnds()
     {
         // Arrange
-        var backend = new FakeBackend();
-        var store = new MemoryStore();
+        var backend = new FakeHealthBackend();
+        var store = new MemoryWorkoutStore();
         var clock = new ManualClock();
-        var health = new HealthService(backend, TestWatchEvents.Unguarded, store, clock);
+        var health = CreateHealth(backend, store, clock);
         await health.Activity.Start(ActivityType.Running);
 
         // Act
@@ -346,25 +348,29 @@ public class HealthTests
         backend.SendHeartRate(120);
         var countAfter10Seconds = store.Saved!.HeartRateCount;
         clock.Advance(TimeSpan.FromSeconds(21));
-        backend.SendHeartRate(130);
+        var saved = store.Saved;
+        await health.Activity.End();
+        clock.Advance(TimeSpan.FromSeconds(60));
 
         // Assert
         countAfter10Seconds.ShouldBe(0);
-        store.Saved.HeartRateCount.ShouldBe(2);
-        store.Saved.HeartRateSum.ShouldBe(250);
+        saved.HeartRateCount.ShouldBe(1);
+        saved.HeartRateSum.ShouldBe(120);
+        saved.SavedAt.ShouldBe(clock.Start + TimeSpan.FromSeconds(31));
+        store.Saved.ShouldBeNull();
     }
 
     [Fact]
     public async Task Dispose_WhileARecoveryRuns_DetachesAfterIt()
     {
         // Arrange
-        var store = new MemoryStore
+        var store = new MemoryWorkoutStore
         {
             Saved = new SavedWorkout("workout-1", ActivityType.Running, null, DateTimeOffset.UtcNow, WorkoutSessionState.Running, [], 0, 0, null, null),
         };
         var recovery = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var backend = new FakeBackend { Recovery = recovery };
-        var health = new HealthService(backend, TestWatchEvents.Unguarded, store);
+        var backend = new FakeHealthBackend { Recovery = recovery };
+        var health = CreateHealth(backend, store);
 
         // Act
         health.Dispose();
@@ -427,9 +433,33 @@ public class HealthTests
         }
     }
 
+    private static HealthService CreateHealth(
+        IHealthBackend backend,
+        IWorkoutStore? store = null,
+        TimeProvider? clock = null,
+        EndedWorkouts? endedWorkouts = null,
+        WatchEvents? events = null)
+    {
+        events ??= TestWatchEvents.Unguarded;
+        return new HealthService(
+            backend,
+            events,
+            endedWorkouts ?? new EndedWorkouts(new ServiceCollection().BuildServiceProvider(), events),
+            store,
+            clock);
+    }
+
     private sealed class ManualClock : TimeProvider
     {
+        private readonly List<ManualTimer> _timers = [];
         private DateTimeOffset _now = new(2026, 11, 24, 18, 0, 0, TimeSpan.Zero);
+
+        public ManualClock()
+        {
+            Start = _now;
+        }
+
+        public DateTimeOffset Start { get; }
 
         public override DateTimeOffset GetUtcNow()
         {
@@ -439,109 +469,43 @@ public class HealthTests
         public void Advance(TimeSpan time)
         {
             _now += time;
-        }
-    }
-
-    private sealed class MemoryStore : IWorkoutStore
-    {
-        public SavedWorkout? Saved { get; set; }
-
-        public SavedWorkout? Load()
-        {
-            return Saved;
+            foreach (var timer in _timers.Where(timer => _now >= timer.Due).ToList())
+            {
+                timer.Due = _now + timer.Period;
+                timer.Callback();
+            }
         }
 
-        public void Save(SavedWorkout workout)
+        public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
         {
-            Saved = workout;
+            var timer = new ManualTimer(_timers) { Callback = () => callback(state), Due = _now + dueTime, Period = period };
+            _timers.Add(timer);
+            return timer;
         }
 
-        public void Clear()
+        private sealed class ManualTimer(List<ManualTimer> timers) : ITimer
         {
-            Saved = null;
-        }
-    }
+            public required Action Callback { get; init; }
 
-    private sealed class FakeBackend : IHealthBackend
-    {
-        public List<string> Calls { get; } = [];
+            public DateTimeOffset Due { get; set; }
 
-        public IList<string> Denied { get; init; } = [];
+            public TimeSpan Period { get; init; }
 
-        public Exception? StartError { get; init; }
+            public bool Change(TimeSpan dueTime, TimeSpan period)
+            {
+                throw new NotSupportedException();
+            }
 
-        public bool IsStillRunning { get; init; }
+            public void Dispose()
+            {
+                timers.Remove(this);
+            }
 
-        public TaskCompletionSource<bool>? Recovery { get; init; }
-
-        public TaskCompletionSource Detached { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
-
-        public int PermissionRequests { get; private set; }
-
-        public bool IsSupported => true;
-
-        public string PlatformName => "Wear OS";
-
-        public IReadOnlyCollection<HealthDataType> SupportedDataTypes { get; } = [HealthDataType.HeartRate, HealthDataType.ExerciseSession];
-
-        public HealthDataSdk DataSdk => HealthDataSdk.GoogleHealthServices;
-
-        public string? DataOrigin => "com.kebechet.watch";
-
-        public Action<double, DateTimeOffset>? HeartRateReceived { get; set; }
-
-        public Action? WorkoutEnded { get; set; }
-
-        public void EndFromThePlatform()
-        {
-            WorkoutEnded?.Invoke();
-        }
-
-        public void SendHeartRate(double beatsPerMinute)
-        {
-            HeartRateReceived?.Invoke(beatsPerMinute, DateTimeOffset.UtcNow);
-        }
-
-        public Task<IList<string>> RequestPermissionsAsync(IList<HealthPermissionDto> permissions, CancellationToken cancellationToken)
-        {
-            PermissionRequests++;
-            return Task.FromResult(Denied);
-        }
-
-        public Task StartWorkoutAsync(ActivityType activityType)
-        {
-            Calls.Add($"start {activityType}");
-            return StartError is null ? Task.CompletedTask : Task.FromException(StartError);
-        }
-
-        public Task PauseWorkoutAsync()
-        {
-            Calls.Add("pause");
-            return Task.CompletedTask;
-        }
-
-        public Task ResumeWorkoutAsync()
-        {
-            Calls.Add("resume");
-            return Task.CompletedTask;
-        }
-
-        public Task EndWorkoutAsync()
-        {
-            Calls.Add("end");
-            return Task.CompletedTask;
-        }
-
-        public Task<bool> RecoverWorkoutAsync()
-        {
-            Calls.Add("recover");
-            return Recovery is null ? Task.FromResult(IsStillRunning) : Recovery.Task;
-        }
-
-        public void Detach()
-        {
-            Calls.Add("detach");
-            Detached.TrySetResult();
+            public ValueTask DisposeAsync()
+            {
+                Dispose();
+                return ValueTask.CompletedTask;
+            }
         }
     }
 }

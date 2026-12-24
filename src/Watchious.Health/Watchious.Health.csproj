@@ -23,6 +23,7 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="$(WatchiousDotNetPackagesVersion)" />
+    <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" Version="$(WatchiousDotNetPackagesVersion)" />
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="$(WatchiousDotNetPackagesVersion)" />
     <!-- Kebechet.Maui.Health's DTOs and enums without MAUI, so a phone app and its watch app share the same types. -->
     <PackageReference Include="Kebechet.Types.Health" Version="6.0.0" />

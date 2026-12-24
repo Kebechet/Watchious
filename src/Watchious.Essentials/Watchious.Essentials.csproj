@@ -16,6 +16,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Watchious.Controls" />
+    <InternalsVisibleTo Include="Watchious.Health" />
     <InternalsVisibleTo Include="Watchious.Hosts.WearOS" />
     <InternalsVisibleTo Include="Watchious.Hosts.watchOS" />
     <InternalsVisibleTo Include="Watchious.Messaging" />

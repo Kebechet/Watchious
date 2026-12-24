@@ -1,6 +1,8 @@
+using System.Diagnostics.CodeAnalysis;
 using Kebechet.Types.Health.Enums;
 using Kebechet.Types.Health.Models;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Watchious.Essentials;
 
@@ -24,9 +26,23 @@ public static class HealthServiceCollectionExtensions
         services.AddSingleton<IHealthService>(provider =>
         {
             var backend = CreateBackend(provider, options);
-            return new HealthService(backend, provider.GetRequiredService<WatchEvents>(), backend.IsSupported ? FileWorkoutStore.InAppData() : null);
+            var events = provider.GetRequiredService<WatchEvents>();
+            return new HealthService(
+                backend,
+                events,
+                EndedWorkouts.InAppData(provider, events),
+                backend.IsSupported ? FileWorkoutStore.InAppData() : null);
         });
+        // Started with the app, not when a page first asks for it: a workout that still runs has to be picked up soon, and one
+        // that ended while the app was gone waits for its IWorkoutHandler.
+        services.AddHostedService<HealthStartup>();
         return services;
+    }
+
+    public static IServiceCollection AddWorkoutHandler<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] THandler>(this IServiceCollection services)
+        where THandler : class, IWorkoutHandler
+    {
+        return services.AddTransient<IWorkoutHandler, THandler>();
     }
 
     private static IHealthBackend CreateBackend(IServiceProvider services, WatchiousHealthOptions options)
@@ -39,6 +55,21 @@ public static class HealthServiceCollectionExtensions
             ? new HealthKitBackend(services.GetRequiredService<ILogger<HealthKitBackend>>())
             : new UnavailableHealthBackend();
 #endif
+    }
+}
+
+// Creating the service starts it: it picks up what an earlier run of the app left.
+internal sealed class HealthStartup(IServiceProvider services) : IHostedService
+{
+    public Task StartAsync(CancellationToken cancellationToken)
+    {
+        services.GetRequiredService<IHealthService>();
+        return Task.CompletedTask;
+    }
+
+    public Task StopAsync(CancellationToken cancellationToken)
+    {
+        return Task.CompletedTask;
     }
 }
 
@@ -57,14 +88,16 @@ internal sealed class UnavailableHealthBackend : IHealthBackend
 
     public Action<double, DateTimeOffset>? HeartRateReceived { get; set; }
 
-    public Action? WorkoutEnded { get; set; }
+    public Action<WorkoutSessionState, DateTimeOffset>? WorkoutStateChanged { get; set; }
+
+    public Action<WorkoutEndReason, DateTimeOffset>? WorkoutEnded { get; set; }
 
     public Task<IList<string>> RequestPermissionsAsync(IList<HealthPermissionDto> permissions, CancellationToken cancellationToken)
     {
         return Task.FromResult<IList<string>>([.. permissions.Select(permission => permission.HealthDataType.ToString())]);
     }
 
-    public Task StartWorkoutAsync(ActivityType activityType)
+    public Task StartWorkoutAsync(ActivityType activityType, WorkoutOptions options)
     {
         throw new PlatformNotSupportedException("Workouts need a watch's health sensors.");
     }
