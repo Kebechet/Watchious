@@ -708,7 +708,6 @@ function render(node) {
     }
 }
 
-// The text of a Label and a Button (TextControl.cs) in its span.
 // As the platform's own dialogs. Wear OS shows an alert's two buttons as ✓ and ✕, a single one at the bottom edge, and lists an
 // action sheet's. watchOS lists them all, but the cancel button of an action sheet or a prompt is a ✕ at the top.
 function renderDialog(node, target) {
@@ -731,6 +730,7 @@ function renderDialog(node, target) {
     ]);
 }
 
+// The text of a Label and a Button (TextControl.cs) in its span.
 function renderText(node, span, text) {
     const mode = attribute(node, "LineBreakMode") ?? "WordWrap";
     // Without a limit of its own a Button has three lines on both watches.
