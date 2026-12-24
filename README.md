@@ -282,6 +282,8 @@ watches and in the preview:
   along its own direction.
 - A `VStack` spans the width it is given, as MAUI's default `Fill` does, unless it is in an `HStack` or its own `Start`,
   `Center` or `End` keep it as wide as its widest child. In an `HStack` it gets the width its siblings leave.
+- When the children of an `HStack` don't fit next to each other, the narrow ones keep their width and the others share the
+  rest, so a long text wraps.
 - A page without a `List` or `ScrollView` puts its content in the middle of the screen. There a control is placed by
   both options, and each one with `VerticalOptions` gets an equal share of the height the others leave, so `Start` puts
   it at the top and `End` at the bottom.

@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -51,7 +50,7 @@ private fun UiNode.layoutOption(name: String): LayoutOption? = when (val options
 
 // Blank text between the markup's tags, the other platform's controls and the ones on the screen's edges draw nothing
 // here, and must not take a place (or a stack's spacing) either.
-private fun UiNode.takesNoPlace(): Boolean = isBlankText() || isAppleOnly() || isScreenEdge()
+internal fun UiNode.takesNoPlace(): Boolean = isBlankText() || isAppleOnly() || isScreenEdge()
 
 // A column's children, each within the column's own width as its HorizontalOptions say: Start, Center and End by
 // alignment, Fill by stretching (RenderNode's fillWidth), so that no child widens the column beyond its widest child.
@@ -62,25 +61,6 @@ internal fun ColumnScope.ColumnChildren(nodes: List<UiNode>, dispatch: EventDisp
         key(node.id) {
             Box(Modifier.align(node.horizontalOptions().horizontal())) {
                 RenderNode(node, dispatch, LayoutParent.COLUMN)
-            }
-        }
-    }
-}
-
-// A row's children, each within the row's height as its VerticalOptions say (Fill centers it too: no control stretches
-// vertically). A stack in a row gets the width its siblings leave, measured after them as SwiftUI shares a row, instead
-// of taking it all and leaving them none.
-@Composable
-internal fun RowScope.RowChildren(nodes: List<UiNode>, dispatch: EventDispatch) {
-    nodes.filterNot { it.takesNoPlace() }.forEach { node ->
-        key(node.id) {
-            val sharesWidth = node.type == "VStack" || node.type == "DigitalCrownRotation"
-            Box(
-                Modifier
-                    .align(node.verticalOptions().vertical())
-                    .then(if (sharesWidth) Modifier.weight(1f, fill = false) else Modifier),
-            ) {
-                RenderNode(node, dispatch, LayoutParent.ROW)
             }
         }
     }
@@ -126,7 +106,7 @@ private fun LayoutOption?.horizontal(): Alignment.Horizontal = when (this) {
     LayoutOption.CENTER, LayoutOption.FILL, null -> Alignment.CenterHorizontally
 }
 
-private fun LayoutOption?.vertical(): Alignment.Vertical = when (this) {
+internal fun LayoutOption?.vertical(): Alignment.Vertical = when (this) {
     LayoutOption.START -> Alignment.Top
     LayoutOption.END -> Alignment.Bottom
     LayoutOption.CENTER, LayoutOption.FILL, null -> Alignment.CenterVertically
