@@ -81,9 +81,9 @@ public abstract class View : ComponentBase
         builder.AddAttribute(FirstSequence + 11, nameof(Background), Brush.ToProtocol(Background, BackgroundColor));
     }
 
-    // For a control that shows text on its own background: a color that can be read on the Background it was given.
-    private protected void AddTextColor(RenderTreeBuilder builder)
+    // For a control that shows text on its own background: the page's color, or one that can be read on the Background.
+    private protected void AddTextColor(RenderTreeBuilder builder, Color? textColor = null)
     {
-        builder.AddAttribute(FirstSequence + 12, "TextColor", ReadableColor.On(Background, BackgroundColor)?.ToProtocol());
+        builder.AddAttribute(FirstSequence + 12, "TextColor", (textColor ?? ReadableColor.On(Background, BackgroundColor))?.ToProtocol());
     }
 }

@@ -1,0 +1,76 @@
+@* How a page styles its texts: each TextStyle, the parameters of a Label and a Button, long texts, and where their lines are. *@
+@inherits GoldenPage
+
+@switch (State.Step)
+{
+    case 0:
+        <VStack Spacing="2">
+            <Label Style="TextStyle.LargeTitle">Large</Label>
+            <Label Style="TextStyle.Title">Title</Label>
+            <Label Style="TextStyle.Headline">Headline</Label>
+            <Label>Body</Label>
+            <Label Style="TextStyle.Caption">Caption</Label>
+            <Label Style="TextStyle.Footnote">Footnote</Label>
+        </VStack>
+        break;
+    case 1:
+        <VStack Spacing="2">
+            <Label Style="TextStyle.LargeNumeral">18:01</Label>
+            <Label Style="TextStyle.Numeral">18:01</Label>
+            <Label Style="TextStyle.SmallNumeral">18:01</Label>
+        </VStack>
+        break;
+    case 2:
+        <VStack Spacing="2">
+            <Label Style="TextStyle.Display">Display</Label>
+            <Label FontAttributes="FontAttributes.Bold">Bold</Label>
+            <Label FontAttributes="FontAttributes.Italic">Italic</Label>
+            <Label FontAttributes="FontAttributes.Bold | FontAttributes.Italic" TextDecorations="TextDecorations.Underline">Both</Label>
+            <Label TextDecorations="TextDecorations.Underline | TextDecorations.Strikethrough" TextColor="Colors.Orange">Orange</Label>
+        </VStack>
+        break;
+    case 3:
+        <VStack Spacing="2">
+            <Label FontSize="28" TextColor="ThemeColors.Error">Size 28</Label>
+            <Label FontSize="9">Size 9</Label>
+            <Label BackgroundColor="Colors.Gold">On gold</Label>
+            <Button Text="Go" FontSize="24" FontAttributes="FontAttributes.Bold" TextColor="Colors.Red" />
+        </VStack>
+        break;
+    case 4:
+        <VStack Spacing="4">
+            <Label LineBreakMode="LineBreakMode.HeadTruncation">@Text</Label>
+            <Label LineBreakMode="LineBreakMode.MiddleTruncation">@Text</Label>
+            <Label LineBreakMode="LineBreakMode.TailTruncation">@Text</Label>
+            <Label MaxLines="2">@Text</Label>
+            <Button Text="@Text" LineBreakMode="LineBreakMode.TailTruncation" />
+        </VStack>
+        break;
+    case 5:
+        <VStack Spacing="4">
+            <Label HorizontalTextAlignment="TextAlignment.Start">Start</Label>
+            <Label HorizontalTextAlignment="TextAlignment.End">End</Label>
+            <Label HorizontalTextAlignment="TextAlignment.Start" MaxLines="2">@Text</Label>
+            <Label HorizontalTextAlignment="TextAlignment.Center" HorizontalOptions="LayoutOptions.End" WidthRequest="80" BackgroundColor="Colors.Navy">In 80</Label>
+            <Label HorizontalOptions="LayoutOptions.End" MinimumWidthRequest="80" BackgroundColor="Colors.Navy">Min</Label>
+        </VStack>
+        break;
+    case 6:
+        <VStack Spacing="4">
+            <Label HorizontalOptions="LayoutOptions.Start" Style="TextStyle.Caption">@Text</Label>
+            <Label Style="TextStyle.Caption">@Text</Label>
+            <Label HorizontalOptions="LayoutOptions.End" Style="TextStyle.Caption">@Text</Label>
+        </VStack>
+        break;
+    default:
+        <List>
+            <Label>@Text</Label>
+            <Label HorizontalOptions="LayoutOptions.End" MaxLines="2">@Text</Label>
+            <Button Text="Go" FontAttributes="FontAttributes.Bold" TextColor="Colors.LightGreen" />
+        </List>
+        break;
+}
+
+@code {
+    private const string Text = "Resume the workout after the long break";
+}

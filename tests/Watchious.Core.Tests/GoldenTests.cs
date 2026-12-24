@@ -27,6 +27,7 @@ public class GoldenTests
         ["scroll-view"] = () => RecordRowsAsync("ScrollView"),
         ["text"] = () => RecordStepsAsync<GoldenTextPage>("Text between controls, in a Label and in an attribute.", 3),
         ["long-text"] = () => RecordStepsAsync<GoldenLongTextPage>("Texts that don't fit in one line.", 4),
+        ["text-style"] = () => RecordStepsAsync<GoldenTextStylePage>("How a page styles its texts.", 8),
         ["view"] = () => RecordStepsAsync<GoldenViewPage>("What every control has: space around and in it, its size, how it looks, and its background.", 8),
         ["every-view"] = RecordEveryViewAsync,
         ["navigation"] = RecordNavigationAsync,

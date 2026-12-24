@@ -1,5 +1,5 @@
 # Button: with all it can send, without what is optional, and with other values.
-> AwAAAAsAAAAAAQEAAAAPAAAATmF2aWdhdGlvblN0YWNrBQEAAAAEAAAAYmFjawEAAAAAAAAAAQIAAAAEAAAAUGFnZQMCAAAABQAAAFJvdXRlAQAAAC8IAQAAAAAAAAACAAAACAAAAAAAAAAAAQAAAAEDAAAABgAAAFZTdGFjawIEAAAABQAAAAogICAgCAMAAAAAAAAABAAAAAgCAAAAAAAAAAMAAAABBQAAAAYAAABCdXR0b24DBQAAAAQAAABUZXh0BQAAAFN0YXJ0BQUAAAAFAAAAY2xpY2sCAAAAAAAAAAMFAAAAEQAAAEhvcml6b250YWxPcHRpb25zBQAAAFN0YXJ0AwUAAAAPAAAAVmVydGljYWxPcHRpb25zAwAAAEVuZAgDAAAAAAAAAAUAAAABBgAAAAYAAABIU3RhY2sIAwAAAAIAAAAGAAAAAQcAAAAGAAAAQnV0dG9uAwcAAAAEAAAAVGV4dAUAAABTdGFydAUHAAAABQAAAGNsaWNrAwAAAAAAAAADBwAAABEAAABIb3Jpem9udGFsT3B0aW9ucwUAAABTdGFydAMHAAAADwAAAFZlcnRpY2FsT3B0aW9ucwMAAABFbmQIBgAAAAAAAAAHAAAA
+> AwAAAAsAAAAAAQEAAAAPAAAATmF2aWdhdGlvblN0YWNrBQEAAAAEAAAAYmFjawEAAAAAAAAAAQIAAAAEAAAAUGFnZQMCAAAABQAAAFJvdXRlAQAAAC8IAQAAAAAAAAACAAAACAAAAAAAAAAAAQAAAAEDAAAABgAAAFZTdGFjawIEAAAABQAAAAogICAgCAMAAAAAAAAABAAAAAgCAAAAAAAAAAMAAAABBQAAAAYAAABCdXR0b24DBQAAAAQAAABUZXh0BQAAAFN0YXJ0BQUAAAAFAAAAY2xpY2sCAAAAAAAAAAMFAAAAEQAAAEhvcml6b250YWxPcHRpb25zBQAAAFN0YXJ0AwUAAAAPAAAAVmVydGljYWxPcHRpb25zAwAAAEVuZAMFAAAACQAAAFRleHRDb2xvcgkAAAAjRkZBNTAwRkYDBQAAAAgAAABGb250U2l6ZQIAAAAyMAMFAAAADgAAAEZvbnRBdHRyaWJ1dGVzBAAAAEJvbGQDBQAAAA0AAABMaW5lQnJlYWtNb2RlDgAAAFRhaWxUcnVuY2F0aW9uCAMAAAAAAAAABQAAAAEGAAAABgAAAEhTdGFjawgDAAAAAgAAAAYAAAABBwAAAAYAAABCdXR0b24DBwAAAAQAAABUZXh0BQAAAFN0YXJ0BQcAAAAFAAAAY2xpY2sDAAAAAAAAAAMHAAAAEQAAAEhvcml6b250YWxPcHRpb25zBQAAAFN0YXJ0AwcAAAAPAAAAVmVydGljYWxPcHRpb25zAwAAAEVuZAMHAAAACQAAAFRleHRDb2xvcgkAAAAjRkZBNTAwRkYDBwAAAAgAAABGb250U2l6ZQIAAAAyMAMHAAAADgAAAEZvbnRBdHRyaWJ1dGVzBAAAAEJvbGQDBwAAAA0AAABMaW5lQnJlYWtNb2RlDgAAAFRhaWxUcnVuY2F0aW9uCAYAAAAAAAAABwAAAA==
   Reset
   CreateElement 1 NavigationStack
   SetEvent 1 back=1
@@ -16,6 +16,10 @@
   SetEvent 5 click=2
   SetAttribute 5 HorizontalOptions=Start
   SetAttribute 5 VerticalOptions=End
+  SetAttribute 5 TextColor=#FFA500FF
+  SetAttribute 5 FontSize=20
+  SetAttribute 5 FontAttributes=Bold
+  SetAttribute 5 LineBreakMode=TailTruncation
   InsertChild 3[0] 5
   CreateElement 6 HStack
   InsertChild 3[2] 6
@@ -24,24 +28,36 @@
   SetEvent 7 click=3
   SetAttribute 7 HorizontalOptions=Start
   SetAttribute 7 VerticalOptions=End
+  SetAttribute 7 TextColor=#FFA500FF
+  SetAttribute 7 FontSize=20
+  SetAttribute 7 FontAttributes=Bold
+  SetAttribute 7 LineBreakMode=TailTruncation
   InsertChild 6[0] 7
 | 0 #root
 |   1 NavigationStack @back=1
 |     2 Page Route="/"
 |       3 VStack
-|         5 Button HorizontalOptions="Start" Text="Start" VerticalOptions="End" @click=2
+|         5 Button FontAttributes="Bold" FontSize="20" HorizontalOptions="Start" LineBreakMode="TailTruncation" Text="Start" TextColor="#FFA500FF" VerticalOptions="End" @click=2
 |         4 #text "\n    "
 |         6 HStack
-|           7 Button HorizontalOptions="Start" Text="Start" VerticalOptions="End" @click=3
-> AwAAAAQFAAAABAAAAFRleHQGBQAAAAUAAABjbGljawQFAAAAEQAAAEhvcml6b250YWxPcHRpb25zBAUAAAAPAAAAVmVydGljYWxPcHRpb25zBAcAAAAEAAAAVGV4dAYHAAAABQAAAGNsaWNrBAcAAAARAAAASG9yaXpvbnRhbE9wdGlvbnMEBwAAAA8AAABWZXJ0aWNhbE9wdGlvbnM=
+|           7 Button FontAttributes="Bold" FontSize="20" HorizontalOptions="Start" LineBreakMode="TailTruncation" Text="Start" TextColor="#FFA500FF" VerticalOptions="End" @click=3
+> AwAAAAQFAAAABAAAAFRleHQGBQAAAAUAAABjbGljawQFAAAAEQAAAEhvcml6b250YWxPcHRpb25zBAUAAAAPAAAAVmVydGljYWxPcHRpb25zBAUAAAAJAAAAVGV4dENvbG9yBAUAAAAIAAAARm9udFNpemUEBQAAAA4AAABGb250QXR0cmlidXRlcwQFAAAADQAAAExpbmVCcmVha01vZGUEBwAAAAQAAABUZXh0BgcAAAAFAAAAY2xpY2sEBwAAABEAAABIb3Jpem9udGFsT3B0aW9ucwQHAAAADwAAAFZlcnRpY2FsT3B0aW9ucwQHAAAACQAAAFRleHRDb2xvcgQHAAAACAAAAEZvbnRTaXplBAcAAAAOAAAARm9udEF0dHJpYnV0ZXMEBwAAAA0AAABMaW5lQnJlYWtNb2Rl
   RemoveAttribute 5 Text
   RemoveEvent 5 click
   RemoveAttribute 5 HorizontalOptions
   RemoveAttribute 5 VerticalOptions
+  RemoveAttribute 5 TextColor
+  RemoveAttribute 5 FontSize
+  RemoveAttribute 5 FontAttributes
+  RemoveAttribute 5 LineBreakMode
   RemoveAttribute 7 Text
   RemoveEvent 7 click
   RemoveAttribute 7 HorizontalOptions
   RemoveAttribute 7 VerticalOptions
+  RemoveAttribute 7 TextColor
+  RemoveAttribute 7 FontSize
+  RemoveAttribute 7 FontAttributes
+  RemoveAttribute 7 LineBreakMode
 | 0 #root
 |   1 NavigationStack @back=1
 |     2 Page Route="/"
@@ -50,22 +66,30 @@
 |         4 #text "\n    "
 |         6 HStack
 |           7 Button
-> AwAAAAMFAAAABAAAAFRleHQEAAAAU3RvcAUFAAAABQAAAGNsaWNrBAAAAAAAAAADBQAAABEAAABIb3Jpem9udGFsT3B0aW9ucwQAAABGaWxsAwUAAAAPAAAAVmVydGljYWxPcHRpb25zBgAAAENlbnRlcgMFAAAACQAAAElzRW5hYmxlZAUAAABmYWxzZQMHAAAABAAAAFRleHQEAAAAU3RvcAUHAAAABQAAAGNsaWNrBQAAAAAAAAADBwAAABEAAABIb3Jpem9udGFsT3B0aW9ucwQAAABGaWxsAwcAAAAPAAAAVmVydGljYWxPcHRpb25zBgAAAENlbnRlcgMHAAAACQAAAElzRW5hYmxlZAUAAABmYWxzZQ==
+> AwAAAAMFAAAABAAAAFRleHQEAAAAU3RvcAUFAAAABQAAAGNsaWNrBAAAAAAAAAADBQAAABEAAABIb3Jpem9udGFsT3B0aW9ucwQAAABGaWxsAwUAAAAPAAAAVmVydGljYWxPcHRpb25zBgAAAENlbnRlcgMFAAAACQAAAElzRW5hYmxlZAUAAABmYWxzZQMFAAAACQAAAFRleHRDb2xvcgUAAABFcnJvcgMFAAAACAAAAEZvbnRTaXplBAAAADEyLjUDBQAAAA4AAABGb250QXR0cmlidXRlcwYAAABJdGFsaWMDBQAAAA0AAABMaW5lQnJlYWtNb2RlDgAAAEhlYWRUcnVuY2F0aW9uAwcAAAAEAAAAVGV4dAQAAABTdG9wBQcAAAAFAAAAY2xpY2sFAAAAAAAAAAMHAAAAEQAAAEhvcml6b250YWxPcHRpb25zBAAAAEZpbGwDBwAAAA8AAABWZXJ0aWNhbE9wdGlvbnMGAAAAQ2VudGVyAwcAAAAJAAAASXNFbmFibGVkBQAAAGZhbHNlAwcAAAAJAAAAVGV4dENvbG9yBQAAAEVycm9yAwcAAAAIAAAARm9udFNpemUEAAAAMTIuNQMHAAAADgAAAEZvbnRBdHRyaWJ1dGVzBgAAAEl0YWxpYwMHAAAADQAAAExpbmVCcmVha01vZGUOAAAASGVhZFRydW5jYXRpb24=
   SetAttribute 5 Text=Stop
   SetEvent 5 click=4
   SetAttribute 5 HorizontalOptions=Fill
   SetAttribute 5 VerticalOptions=Center
   SetAttribute 5 IsEnabled=false
+  SetAttribute 5 TextColor=Error
+  SetAttribute 5 FontSize=12.5
+  SetAttribute 5 FontAttributes=Italic
+  SetAttribute 5 LineBreakMode=HeadTruncation
   SetAttribute 7 Text=Stop
   SetEvent 7 click=5
   SetAttribute 7 HorizontalOptions=Fill
   SetAttribute 7 VerticalOptions=Center
   SetAttribute 7 IsEnabled=false
+  SetAttribute 7 TextColor=Error
+  SetAttribute 7 FontSize=12.5
+  SetAttribute 7 FontAttributes=Italic
+  SetAttribute 7 LineBreakMode=HeadTruncation
 | 0 #root
 |   1 NavigationStack @back=1
 |     2 Page Route="/"
 |       3 VStack
-|         5 Button HorizontalOptions="Fill" IsEnabled="false" Text="Stop" VerticalOptions="Center" @click=4
+|         5 Button FontAttributes="Italic" FontSize="12.5" HorizontalOptions="Fill" IsEnabled="false" LineBreakMode="HeadTruncation" Text="Stop" TextColor="Error" VerticalOptions="Center" @click=4
 |         4 #text "\n    "
 |         6 HStack
-|           7 Button HorizontalOptions="Fill" IsEnabled="false" Text="Stop" VerticalOptions="Center" @click=5
+|           7 Button FontAttributes="Italic" FontSize="12.5" HorizontalOptions="Fill" IsEnabled="false" LineBreakMode="HeadTruncation" Text="Stop" TextColor="Error" VerticalOptions="Center" @click=5

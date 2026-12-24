@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.background
 import androidx.compose.foundation.rememberScrollState
@@ -31,13 +30,14 @@ import androidx.compose.ui.graphics.painter.BrushPainter
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.rotary.RotaryScrollableDefaults
 import androidx.wear.compose.material3.AppScaffold
 import androidx.wear.compose.material3.Button
 import androidx.wear.compose.material3.ButtonDefaults
+import androidx.wear.compose.material3.LocalTextConfiguration
+import androidx.wear.compose.material3.LocalTextStyle
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.SwitchButton
 import androidx.wear.compose.material3.SwitchButtonColors
@@ -102,12 +102,7 @@ private fun RenderView(node: UiNode, dispatch: EventDispatch, parent: LayoutPare
             ColumnChildren(node.children, dispatch)
         }
         "HStack" -> HStackLayout(node, node.spacing().dp, dispatch, modifier.containerPadding(node))
-        "Label" -> Text(
-            text = node.joinedText(),
-            modifier = modifier.wrapContentHeight(),
-            style = labelStyle(node.attribute("Style")),
-            textAlign = TextAlign.Center,
-        )
+        "Label" -> WatchLabel(node, parent, modifier)
         "Button" -> WatchButton(node, dispatch, modifier.then(fillWidth))
         "List" -> Box(modifier) { WatchList(node, dispatch) }
         "Image" -> WatchImage(node, modifier)
@@ -149,11 +144,16 @@ private fun WatchButton(node: UiNode, dispatch: EventDispatch, modifier: Modifie
         Text(
             text = node.attribute("Text").orEmpty(),
             modifier = Modifier.fillMaxWidth(),
+            style = node.textStyle(LocalTextStyle.current),
             textAlign = TextAlign.Center,
+            maxLines = node.maxLines() ?: LocalTextConfiguration.current.maxLines,
+            overflow = node.textOverflow(),
         )
     }
     if (background == null) {
-        Button(onClick = onClick, modifier = modifier, enabled = isEnabled, label = { label() })
+        val textColor = node.textColor()
+        val colors = if (textColor == null) ButtonDefaults.buttonColors() else ButtonDefaults.buttonColors(contentColor = textColor)
+        Button(onClick = onClick, modifier = modifier, enabled = isEnabled, colors = colors, label = { label() })
     } else {
         Button(
             onClick = onClick,
@@ -230,18 +230,6 @@ private fun WatchScrollView(node: UiNode, dispatch: EventDispatch) {
     }
 }
 
-@Composable
-private fun labelStyle(style: String?): TextStyle = when (style) {
-    "Title" -> MaterialTheme.typography.titleMedium
-    "Headline" -> MaterialTheme.typography.titleSmall
-    "Caption" -> MaterialTheme.typography.bodySmall
-    "Body", null -> MaterialTheme.typography.bodyMedium
-    else -> {
-        reportUnknownValue(style, "Style", "Label")
-        MaterialTheme.typography.bodyMedium
-    }
-}
-
 // A name or value this host doesn't know means it and the C# controls don't match
 // (https://github.com/Kebechet/Watchious/issues/3). An unknown value is only logged, and the control uses its default;
 // an unknown control is shown as a warning in a debuggable build (UnknownNode).
@@ -253,9 +241,6 @@ internal fun reportUnknownValue(value: String?, attribute: String, type: String)
 private const val DEFAULT_SPACING = 4f
 
 private fun UiNode.spacing(): Float = attribute("Spacing")?.toFloatOrNull() ?: DEFAULT_SPACING
-
-private fun UiNode.joinedText(): String =
-    children.filter { it.type == UiNode.TEXT_TYPE }.joinToString("") { it.text.orEmpty() }
 
 internal fun UiNode.dispatch(eventName: String, value: String?, dispatch: EventDispatch) {
     val eventHandlerId = events[eventName] ?: return

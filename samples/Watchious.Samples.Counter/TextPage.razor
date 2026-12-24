@@ -1,0 +1,36 @@
+@page "/text"
+
+@* The styles of a text, from the largest to the smallest, what a page can change, and what happens to a long one. *@
+<ScrollView>
+    <VStack Spacing="6">
+        <Label Style="TextStyle.Headline">Text</Label>
+        <Label Style="TextStyle.Display">Display</Label>
+        <Label Style="TextStyle.LargeTitle">Large title</Label>
+        <Label Style="TextStyle.Title">Title</Label>
+        <Label Style="TextStyle.Headline">Headline</Label>
+        <Label>Body</Label>
+        <Label Style="TextStyle.Caption">Caption</Label>
+        <Label Style="TextStyle.Footnote">Footnote</Label>
+        <Label Style="TextStyle.LargeNumeral">18:01</Label>
+        <Label Style="TextStyle.Numeral">18:01</Label>
+        <Label Style="TextStyle.SmallNumeral">18:01</Label>
+        <Label FontAttributes="FontAttributes.Bold">Bold</Label>
+        <Label FontAttributes="FontAttributes.Italic">Italic</Label>
+        <Label TextDecorations="TextDecorations.Underline">Underline</Label>
+        <Label TextDecorations="TextDecorations.Strikethrough">Strikethrough</Label>
+        <Label TextColor="ThemeColors.Error" FontSize="26">Size 26</Label>
+        <Button Text="Bold button" FontAttributes="FontAttributes.Bold" TextColor="Colors.Red" />
+        <Label MaxLines="2">@LongText</Label>
+        <Label LineBreakMode="LineBreakMode.HeadTruncation">@LongText</Label>
+        <Label LineBreakMode="LineBreakMode.MiddleTruncation">@LongText</Label>
+        <Label LineBreakMode="LineBreakMode.TailTruncation">@LongText</Label>
+        <Label HorizontalTextAlignment="TextAlignment.Start">Start</Label>
+        <Label HorizontalTextAlignment="TextAlignment.End">End</Label>
+        <Label HorizontalOptions="LayoutOptions.Start">@LongText</Label>
+        <Label HorizontalOptions="LayoutOptions.End">@LongText</Label>
+    </VStack>
+</ScrollView>
+
+@code {
+    private const string LongText = "Three sets of twelve squats, then rest for a minute";
+}

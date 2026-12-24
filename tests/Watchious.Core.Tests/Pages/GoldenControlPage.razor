@@ -39,10 +39,19 @@
     private RenderFragment Row => @<HStack Spacing="@(AtStep<double?>(2, null, 12))" HorizontalOptions="@horizontal"
                                             VerticalOptions="@vertical"><Label>A</Label><Label>Label</Label></HStack>;
 
-    private RenderFragment Label => @<Label Style="AtStep(TextStyle.Title, TextStyle.Body, TextStyle.Caption)" HorizontalOptions="@horizontal"
+    private RenderFragment Label => @<Label Style="AtStep(TextStyle.Title, TextStyle.Body, TextStyle.Caption)"
+                                            TextColor="@AtStep(Colors.Orange, null, ThemeColors.Error)" FontSize="@(AtStep<double?>(20, null, 12.5))"
+                                            FontAttributes="AtStep(FontAttributes.Bold, FontAttributes.None, FontAttributes.Bold | FontAttributes.Italic)"
+                                            TextDecorations="AtStep(TextDecorations.Underline, TextDecorations.None, TextDecorations.Strikethrough)"
+                                            HorizontalTextAlignment="@(AtStep<TextAlignment?>(TextAlignment.End, null, TextAlignment.Start))"
+                                            MaxLines="@(AtStep<int?>(2, null, 1))" HorizontalOptions="@horizontal"
+                                            LineBreakMode="AtStep(LineBreakMode.TailTruncation, LineBreakMode.WordWrap, LineBreakMode.MiddleTruncation)"
                                             VerticalOptions="@vertical">Count: @State.Step</Label>;
 
     private RenderFragment Button => @<Button Text="@AtStep("Start", null, "Stop")" IsEnabled="@AtStep(true, true, false)"
+                                              TextColor="@AtStep(Colors.Orange, null, ThemeColors.Error)" FontSize="@(AtStep<double?>(20, null, 12.5))"
+                                              FontAttributes="AtStep(FontAttributes.Bold, FontAttributes.None, FontAttributes.Italic)"
+                                              LineBreakMode="AtStep(LineBreakMode.TailTruncation, LineBreakMode.WordWrap, LineBreakMode.HeadTruncation)"
                                               OnClick="@AtStep(EventCallback.Factory.Create(this, Nothing), default, EventCallback.Factory.Create(this, Nothing))"
                                               HorizontalOptions="@horizontal" VerticalOptions="@vertical" />;
 

@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Components.Rendering;
 
 namespace Watchious.Controls;
 
-public sealed class Button : View
+public sealed class Button : TextControl
 {
     [Parameter]
     public string? Text { get; set; }
@@ -17,7 +17,7 @@ public sealed class Button : View
         builder.AddAttribute(1, nameof(Text), Text);
         builder.AddAttribute(2, "onclick", OnClick);
         AddViewAttributes(builder);
-        AddTextColor(builder);
+        AddTextAttributes(builder);
         builder.CloseElement();
     }
 }

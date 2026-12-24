@@ -1,0 +1,111 @@
+package com.kebechet.watchious.host
+
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.isSpecified
+import androidx.compose.ui.unit.sp
+import androidx.wear.compose.material3.MaterialTheme
+import androidx.wear.compose.material3.Text
+import androidx.wear.compose.material3.Typography
+
+// The text of a Label and a Button (TextControl.cs).
+
+@Composable
+internal fun WatchLabel(node: UiNode, parent: LayoutParent, modifier: Modifier) {
+    // As in MAUI, a text with an alignment of its own has the whole width to align in.
+    val spansWidth = parent == LayoutParent.COLUMN && node.attribute("HorizontalTextAlignment") != null && !node.keepsOwnWidth()
+    Text(
+        text = node.joinedText(),
+        modifier = modifier.then(if (spansWidth) Modifier.fillMaxWidth() else Modifier).wrapContentHeight(),
+        color = node.textColor() ?: Color.Unspecified,
+        style = node.textStyle(MaterialTheme.typography.style(node.attribute("Style"))),
+        textAlign = node.textAlign(),
+        maxLines = node.maxLines() ?: Int.MAX_VALUE,
+        overflow = node.textOverflow(),
+    )
+}
+
+internal fun UiNode.textStyle(style: TextStyle): TextStyle {
+    val size = attribute("FontSize")?.toFloatOrNull()
+    val attributes = flags("FontAttributes") { it == "Bold" || it == "Italic" }
+    val decorations = flags("TextDecorations") { it == "Underline" || it == "Strikethrough" }.map {
+        if (it == "Underline") TextDecoration.Underline else TextDecoration.LineThrough
+    }
+    return style.copy(
+        fontSize = size?.sp ?: style.fontSize,
+        lineHeight = if (size != null && style.fontSize.isSpecified) size.sp * (style.lineHeight.value / style.fontSize.value) else style.lineHeight,
+        fontWeight = if ("Bold" in attributes) FontWeight.Bold else style.fontWeight,
+        fontStyle = if ("Italic" in attributes) FontStyle.Italic else style.fontStyle,
+        textDecoration = if (decorations.isEmpty()) style.textDecoration else TextDecoration.combine(decorations),
+    )
+}
+
+// The modes that cut a text give it one line, unless it has a MaxLines.
+internal fun UiNode.maxLines(): Int? =
+    attribute("MaxLines")?.toIntOrNull() ?: if (attribute("LineBreakMode") in listOf(null, "WordWrap")) null else 1
+
+internal fun UiNode.textOverflow(): TextOverflow = when (val mode = attribute("LineBreakMode")) {
+    "HeadTruncation" -> TextOverflow.StartEllipsis
+    "MiddleTruncation" -> TextOverflow.MiddleEllipsis
+    "TailTruncation", "WordWrap", null -> TextOverflow.Ellipsis
+    else -> {
+        reportUnknownValue(mode, "LineBreakMode", type)
+        TextOverflow.Ellipsis
+    }
+}
+
+// The lines of a long text go where the control itself is.
+private fun UiNode.textAlign(): TextAlign = when (val alignment = attribute("HorizontalTextAlignment")) {
+    "Start" -> TextAlign.Start
+    "Center" -> TextAlign.Center
+    "End" -> TextAlign.End
+    else -> {
+        if (alignment != null) {
+            reportUnknownValue(alignment, "HorizontalTextAlignment", type)
+        }
+        when (horizontalOptions()) {
+            LayoutOption.START -> TextAlign.Start
+            LayoutOption.END -> TextAlign.End
+            LayoutOption.CENTER, LayoutOption.FILL, null -> TextAlign.Center
+        }
+    }
+}
+
+// "Bold, Italic", as C# writes the values of a [Flags] enum.
+private fun UiNode.flags(name: String, isKnown: (String) -> Boolean): List<String> {
+    val (known, unknown) = attribute(name)?.split(", ").orEmpty().partition(isKnown)
+    unknown.forEach { reportUnknownValue(it, name, type) }
+    return known
+}
+
+private fun Typography.style(name: String?): TextStyle = when (name) {
+    "Display" -> displayLarge
+    "LargeTitle" -> displayMedium
+    "Title" -> titleMedium
+    "Headline" -> titleSmall
+    "Body", null -> bodyMedium
+    "Caption" -> bodySmall
+    "Footnote" -> bodyExtraSmall
+    "LargeNumeral" -> numeralLarge.copy(fontFeatureSettings = EQUAL_DIGITS)
+    "Numeral" -> numeralMedium.copy(fontFeatureSettings = EQUAL_DIGITS)
+    "SmallNumeral" -> numeralSmall.copy(fontFeatureSettings = EQUAL_DIGITS)
+    else -> {
+        reportUnknownValue(name, "Style", "Label")
+        bodyMedium
+    }
+}
+
+// Material's documentation says that its numerals have it, but its styles ask for the opposite.
+private const val EQUAL_DIGITS = "tnum"
+
+private fun UiNode.joinedText(): String =
+    children.filter { it.type == UiNode.TEXT_TYPE }.joinToString("") { it.text.orEmpty() }

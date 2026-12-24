@@ -18,7 +18,7 @@ public class ViewPropertiesTests
     public async Task UnchangedProperties_AreNotSent(string name)
     {
         // Act
-        var control = await RenderAsync(GoldenEveryViewPage.Views[name], []);
+        var control = await SingleControl.RenderAsync(GoldenEveryViewPage.Views[name], []);
 
         // Assert
         string[] shared =
@@ -39,7 +39,7 @@ public class ViewPropertiesTests
     public async Task Margin_IsSentAsLeftTopRightBottom(double left, double top, double right, double bottom, string? expected)
     {
         // Act
-        var label = await RenderAsync(typeof(Label), new() { [nameof(View.Margin)] = new Thickness(left, top, right, bottom) });
+        var label = await SingleControl.RenderAsync(typeof(Label), new() { [nameof(View.Margin)] = new Thickness(left, top, right, bottom) });
 
         // Assert
         label.Attributes.GetValueOrDefault(nameof(View.Margin)).ShouldBe(expected);
@@ -67,7 +67,7 @@ public class ViewPropertiesTests
     public async Task Opacity_IsSentBetween0And1(double opacity, string? expected)
     {
         // Act
-        var label = await RenderAsync(typeof(Label), new() { [nameof(View.Opacity)] = opacity });
+        var label = await SingleControl.RenderAsync(typeof(Label), new() { [nameof(View.Opacity)] = opacity });
 
         // Assert
         label.Attributes.GetValueOrDefault(nameof(View.Opacity)).ShouldBe(expected);
@@ -81,7 +81,7 @@ public class ViewPropertiesTests
     public async Task WidthRequest_IsSentWhenItIsASize(double width, string? expected)
     {
         // Act
-        var label = await RenderAsync(typeof(Label), new() { [nameof(View.WidthRequest)] = width });
+        var label = await SingleControl.RenderAsync(typeof(Label), new() { [nameof(View.WidthRequest)] = width });
 
         // Assert
         label.Attributes.GetValueOrDefault(nameof(View.WidthRequest)).ShouldBe(expected);
@@ -94,11 +94,11 @@ public class ViewPropertiesTests
         var brush = new SolidColorBrush(Colors.Red);
 
         // Act
-        var label = await RenderAsync(typeof(Label), new() { [nameof(View.Background)] = brush, [nameof(View.BackgroundColor)] = Colors.Blue });
+        var label = await SingleControl.RenderAsync(typeof(Label), new() { [nameof(View.Background)] = brush, [nameof(View.BackgroundColor)] = Colors.Blue });
 
         // Assert
         label.Attribute(nameof(View.Background)).ShouldBe("#FF0000FF");
-        label.Attributes.ShouldNotContainKey("TextColor");
+        label.Attribute("TextColor").ShouldBe("#FFFFFFFF");
     }
 
     [Theory]
@@ -110,7 +110,7 @@ public class ViewPropertiesTests
     public async Task ButtonsText_CanBeReadOnItsBackground(string background, string expected)
     {
         // Act
-        var button = await RenderAsync(typeof(Button), new() { [nameof(View.BackgroundColor)] = Color.FromArgb(background) });
+        var button = await SingleControl.RenderAsync(typeof(Button), new() { [nameof(View.BackgroundColor)] = Color.FromArgb(background) });
 
         // Assert
         button.Attribute("TextColor").ShouldBe(expected);
@@ -123,28 +123,9 @@ public class ViewPropertiesTests
         var brush = new LinearGradientBrush([new(Colors.White, 0), new(Colors.OrangeRed, 1)]);
 
         // Act
-        var button = await RenderAsync(typeof(Button), new() { [nameof(View.Background)] = brush });
+        var button = await SingleControl.RenderAsync(typeof(Button), new() { [nameof(View.Background)] = brush });
 
         // Assert
         button.Attribute("TextColor").ShouldBe("#000000FF");
-    }
-
-    private static async Task<UiNode> RenderAsync(Type type, Dictionary<string, object> parameters)
-    {
-        RenderFragment content = builder =>
-        {
-            builder.OpenComponent(0, type);
-            builder.AddMultipleAttributes(1, parameters);
-            builder.CloseComponent();
-        };
-        var appBuilder = WatchiousApp.CreateBuilder().UseWatchiousApp<FragmentPage>();
-        appBuilder.Services.AddSingleton(content);
-        await using var app = appBuilder.Build();
-        var host = new RecordingHost();
-        await app.StartAsync(host);
-        host.Errors.ShouldBeEmpty();
-        var control = host.LastTree.Descendants().Last(node => node.Type is not ("#text" or "Page" or "NavigationStack"));
-        control.Type.Split('.')[^1].ShouldBe(type.Name);
-        return control;
     }
 }
