@@ -10,6 +10,7 @@
 #     source folder has no version of its own, so its app's restore fails (MSB4236) unless --sdk-version names one;
 #   - restore takes exactly the Kebechet.Watchious.* packages of this version, and no old Watchious.* id;
 #   - the SDK comes from its package (WatchiousVersion, WatchiousSdkDirectory);
+#   - --platforms makes an app for one watch, whose project and files leave out the other;
 #   - an app with Central Package Management restores (the SDK's implicit references, NU1008 otherwise), also when
 #     Directory.Packages.props versions the packages the SDK adds, for another project (NU1009 otherwise);
 #   - Kebechet.Watchious.Health, .Messaging and .Push add their Swift files to the watchOS host (WatchiousWatchOSHostSource);
@@ -21,6 +22,8 @@
 #     untested .NET for iOS version, and fails the build when a start-up function is missing. That build needs Xcode and the
 #     ios workload; the Wear OS one a JDK and the Android SDK. All restores need the android workload, since the
 #     template targets Wear OS everywhere;
+#   - with --preview, only this: an app made with --platforms watchos builds and serves its preview, which needs no
+#     workload at all, so CI runs it on a machine with nothing but the .NET SDK;
 #   - live mode (dotnet build -t:WatchiousLive) takes its hosts from the SDK package; for the preview it says which
 #     target framework to run it for, and how to start the app on the port it is given (WatchiousLivePort), and for
 #     an Apple Watch it refuses a localhost address. On Wear OS it finds adb and asks it for the device it is given,
@@ -28,7 +31,7 @@
 #     it builds the watchOS live host for the simulator from the SDK package's sources, without starting it.
 # Runs in bash on Linux and macOS and in Git Bash on Windows:
 #
-#   .github/scripts/package-smoke.sh [--watchos] <package folder> <version> [work folder, default a new temp folder]
+#   .github/scripts/package-smoke.sh [--watchos | --preview] <package folder> <version> [work folder, default a new temp folder]
 #
 #   DOTNET          dotnet to build with (default: dotnet)
 #   NUGET_PACKAGES  NuGet's global packages folder, as for dotnet itself
@@ -39,12 +42,13 @@
 set -euo pipefail
 
 WATCHOS=false
-if [ "${1:-}" = "--watchos" ]; then
-    WATCHOS=true
-    shift
-fi
+PREVIEW_ONLY=false
+case "${1:-}" in
+    --watchos) WATCHOS=true; shift ;;
+    --preview) PREVIEW_ONLY=true; shift ;;
+esac
 if [ $# -lt 2 ] || [ $# -gt 3 ]; then
-    echo "usage: $0 [--watchos] <package folder> <version> [work folder]" >&2
+    echo "usage: $0 [--watchos | --preview] <package folder> <version> [work folder]" >&2
     exit 2
 fi
 FEED_ARG="$1"
@@ -236,12 +240,19 @@ check_restore() {
 
 # What the SDK adds for each target framework the template has here: the preview (net10.0), Wear OS, and watchOS on a
 # Mac (the template adds net10.0-watchos only there).
-BASE_PACKAGES=(Controls Core Essentials Preview Hosts.WearOS)
+BASE_PACKAGES=(Controls Core Essentials Preview)
+[ "$PREVIEW_ONLY" = true ] || BASE_PACKAGES+=(Hosts.WearOS)
 [ "$IS_MACOS" = true ] && BASE_PACKAGES+=(Hosts.watchOS)
 
-# 1. The template as it is.
+# 1. The template as it is; with --preview, for Apple Watch alone.
 run install-template "$DOTNET" new install "$FEED/Kebechet.Watchious.Templates.$VERSION.nupkg" --debug:custom-hive "$TEMPLATE_HIVE"
-new_app WatchiousApp1 "$TEMPLATE_HIVE" "$VERSION"
+if [ "$PREVIEW_ONLY" = true ]; then
+    echo "== workloads on this machine:"
+    "$DOTNET" workload list | sed -n '/^---/,/^$/p'
+    new_app WatchiousApp1 "$TEMPLATE_HIVE" "$VERSION" --platforms watchos
+else
+    new_app WatchiousApp1 "$TEMPLATE_HIVE" "$VERSION"
+fi
 APP1="$WORK/WatchiousApp1/WatchiousApp1.csproj"
 run restore-app "$DOTNET" restore "$APP1" -nologo
 check_restore WatchiousApp1 "${BASE_PACKAGES[@]}"
@@ -267,6 +278,29 @@ live_token="$(property "$APP1" WatchiousLiveToken -p:TargetFramework=net10.0 -t:
 printf '%s' "$live_token" | grep -qE '^[0-9a-f]{32}$' || fail "the SDK's live token is '$live_token', not 32 hexadecimal digits."
 check_served run-inspector "http://localhost:5392/$live_token/" '<title>Watchious inspector</title>' \
     "$DOTNET" "$preview_app" --inspector --no-browser --urls=http://localhost:5392
+if [ "$PREVIEW_ONLY" = true ]; then
+    echo "== package smoke passed for the preview: $VERSION (logs in $LOGS)"
+    exit 0
+fi
+
+# An app for one watch leaves the other one out.
+check_platforms() {
+    local name="$1" expected="$2" expected_with_mac="$3" frameworks
+    shift 3
+    new_app "$name" "$TEMPLATE_HIVE" "$VERSION" "$@"
+    if [ "$IS_MACOS" != true ]; then
+        frameworks="$(property "$WORK/$name/$name.csproj" TargetFrameworks)"
+        [ "$frameworks" = "$expected" ] || fail "an app made with '$*' targets '$frameworks', expected '$expected'."
+    fi
+    frameworks="$(property "$WORK/$name/$name.csproj" TargetFrameworks -p:WatchiousRemoteMac=user@host)"
+    [ "$frameworks" = "$expected_with_mac" ] || fail "with a Mac, an app made with '$*' targets '$frameworks', expected '$expected_with_mac'."
+}
+check_platforms WatchiousBoth 'net10.0-android;net10.0' 'net10.0-android;net10.0-watchos;net10.0' --platforms wearos --platforms watchos
+check_platforms WatchiousWearOS 'net10.0-android;net10.0' 'net10.0-android;net10.0' --platforms wearos
+check_platforms WatchiousWatchOS 'net10.0' 'net10.0-watchos;net10.0' --platforms watchos
+[ -f "$WORK_ABS/WatchiousWearOS/Platforms/WearOS/MainActivity.cs" ] || fail "an app for Wear OS has no Platforms/WearOS."
+[ ! -e "$WORK_ABS/WatchiousWatchOS/Platforms/WearOS" ] || fail "an app for Apple Watch alone has a Platforms/WearOS folder."
+echo "== --platforms makes an app for one watch or both"
 
 # 2. With the optional packages, at the SDK's version.
 new_app WatchiousOptional "$TEMPLATE_HIVE" "$VERSION"

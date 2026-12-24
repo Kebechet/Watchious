@@ -1,11 +1,21 @@
 <Project Sdk="Kebechet.Watchious.Sdk/WATCHIOUS_SDK_VERSION">
 
   <PropertyGroup>
+    <!--#if (forWearOS && forWatchOS) -->
     <TargetFrameworks>net10.0-android</TargetFrameworks>
     <!-- A watchOS build needs a Mac: this one, or a remote one through WatchiousRemoteMac=user@host. -->
     <TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('OSX')) Or '$(WatchiousRemoteMac)' != ''">$(TargetFrameworks);net10.0-watchos</TargetFrameworks>
     <!-- The desktop preview, for debugging the pages: dotnet run -f net10.0. -->
     <TargetFrameworks>$(TargetFrameworks);net10.0</TargetFrameworks>
+    <!--#elseif (forWearOS) -->
+    <!-- net10.0 is the desktop preview, for debugging the pages: dotnet run -f net10.0. -->
+    <TargetFrameworks>net10.0-android;net10.0</TargetFrameworks>
+    <!--#else -->
+    <!-- The desktop preview, for debugging the pages: dotnet run -f net10.0. -->
+    <TargetFrameworks>net10.0</TargetFrameworks>
+    <!-- A watchOS build needs a Mac: this one, or a remote one through WatchiousRemoteMac=user@host. -->
+    <TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('OSX')) Or '$(WatchiousRemoteMac)' != ''">net10.0-watchos;net10.0</TargetFrameworks>
+    <!--#endif -->
     <OutputType>Exe</OutputType>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
