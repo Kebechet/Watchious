@@ -23,7 +23,7 @@ internal static class WearOSSessionNotifications
         var open = CreateOpenIntent(context, request);
         var builder = CreateBuilder(context, SessionChannelId, request, open);
         using var ongoing = new OngoingActivity.Builder(context, OngoingId, builder);
-        ongoing.SetStaticIcon(GetIcon(context));
+        ongoing.SetStaticIcon(WearOSSmallIcon.Get(context));
         ongoing.SetTouchIntent(open);
         if (request?.Text is not null)
         {
@@ -69,7 +69,7 @@ internal static class WearOSSessionNotifications
     private static NotificationCompat.Builder CreateBuilder(Context context, string channelId, RuntimeSessionRequest? request, PendingIntent open)
     {
         return new NotificationCompat.Builder(context, channelId)
-            .SetSmallIcon(GetIcon(context))!
+            .SetSmallIcon(WearOSSmallIcon.Get(context))!
             .SetContentTitle(context.ApplicationInfo!.LoadLabel(context.PackageManager!))!
             .SetContentText(request?.Text)!
             .SetContentIntent(open)!
@@ -91,10 +91,5 @@ internal static class WearOSSessionNotifications
     private static string GetText(Context context, string name)
     {
         return context.GetString(context.Resources!.GetIdentifier(name, "string", context.PackageName));
-    }
-
-    private static int GetIcon(Context context)
-    {
-        return context.ApplicationInfo!.Icon != 0 ? context.ApplicationInfo.Icon : Android.Resource.Drawable.IcDialogInfo;
     }
 }

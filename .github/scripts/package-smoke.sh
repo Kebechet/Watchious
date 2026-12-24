@@ -448,6 +448,15 @@ if [ "$WATCHOS" != true ]; then
     printf '%s\n' "$icon" | grep -q 'mipmap-anydpi-v26/appicon\.xml' \
         || fail "the Wear OS app's icon isn't the adaptive icon its WatchiousAppIcon draws (${icon:-none})."
     echo "== Wear OS app icon: drawn from the WatchiousAppIcon ($icon)"
+    # Its shape in one color, which the host looks up by name, and which Firebase, that shows an alert itself while the app
+    # isn't on the screen, finds in the manifest.
+    "$aapt2" dump resources "$apk" | tr -d '\r' > "$LOGS/apk-resources.txt"
+    grep -q 'drawable/watchious_notification_icon$' "$LOGS/apk-resources.txt" \
+        || fail "the Wear OS app has no notification icon: the template's WatchiousAppIcon should give it one (log: $LOGS/apk-resources.txt)."
+    "$aapt2" dump xmltree --file AndroidManifest.xml "$apk" | tr -d '\r' > "$LOGS/apk-manifest.txt"
+    grep -q 'com\.google\.firebase\.messaging\.default_notification_icon' "$LOGS/apk-manifest.txt" \
+        || fail "the Wear OS app's manifest doesn't name the notification icon for Firebase (log: $LOGS/apk-manifest.txt)."
+    echo "== Wear OS notification icon: drawn from the WatchiousAppIcon"
     # What the host and the optional packages need of the merged manifest, whichever Android version the .NET targets.
     # The names of C# classes have a generated package. INTERNET: .NET for Android adds it to debuggable builds only.
     # ACCESS_FINE_LOCATION: from the project's WatchiousUsageDescription Location.
@@ -538,6 +547,28 @@ if [ "$WATCHOS" != true ]; then
     expect_failure icon-two WATCHIOUS006 \
         "$DOTNET" msbuild "$icon_app" -nologo -t:_WatchiousCheckAppIcon -p:TargetFramework=$FRAMEWORK-android
     echo "== WatchiousAppIcon: WATCHIOUS007 for an icon the manifest names too, WATCHIOUS006 for a second item"
+
+    # An app with an icon of its own way, and only the notifications' from the SDK: a picture without a transparent part.
+    new_app WatchiousNotificationIconCheck "$TEMPLATE_HIVE" "$VERSION"
+    icon_app="$WORK/WatchiousNotificationIconCheck/WatchiousNotificationIconCheck.csproj"
+    sed '/<WatchiousAppIcon /d' "$icon_app" > "$icon_app.new"
+    mv "$icon_app.new" "$icon_app"
+    printf '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"><rect width="8" height="8"/></svg>\n' \
+        > "$WORK/WatchiousNotificationIconCheck/square.svg"
+    add_to_project "$WORK_ABS/WatchiousNotificationIconCheck/WatchiousNotificationIconCheck.csproj" '
+  <ItemGroup>
+    <WatchiousNotificationIcon Include="square.svg" />
+  </ItemGroup>
+'
+    "$DOTNET" msbuild "$icon_app" -nologo -t:_WatchiousDrawAppIcon -p:TargetFramework=$FRAMEWORK-android > "$LOGS/notification-icon.log" 2>&1 \
+        || { cat "$LOGS/notification-icon.log"; fail "an app with only a WatchiousNotificationIcon doesn't draw it."; }
+    grep -q 'warning WATCHIOUS027' "$LOGS/notification-icon.log" \
+        || { cat "$LOGS/notification-icon.log"; fail "a WatchiousNotificationIcon without a transparent part gives no WATCHIOUS027."; }
+    [ -n "$(find "$WORK/WatchiousNotificationIconCheck/obj" -name watchious_notification_icon.png)" ] \
+        || fail "an app with only a WatchiousNotificationIcon has no notification icon."
+    [ -z "$(find "$WORK/WatchiousNotificationIconCheck/obj" -name 'appicon*')" ] \
+        || fail "an app with only a WatchiousNotificationIcon got an app icon too."
+    echo "== WatchiousNotificationIcon: drawn without a WatchiousAppIcon, WATCHIOUS027 for a picture without a transparent part"
 
     # C# that fails only on an Apple Watch is reported in the other builds too, and a possible null fails them.
     new_app WatchiousWatchOnly "$TEMPLATE_HIVE" "$VERSION"

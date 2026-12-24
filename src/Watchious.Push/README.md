@@ -36,7 +36,9 @@ Then a page or service injects `IPushNotifications`, calls `RegisterAsync()` at 
 the server. A class that implements `IPushHandler`, added with `builder.Services.AddPushHandler<T>()`, gets the pushes.
 
 - **Wear OS:** put the `google-services.json` of the app's Firebase project into `Platforms/WearOS`. The server sends to the
-  Firebase installation ID (`fid`), which is the token.
+  Firebase installation ID (`fid`), which is the token. A push has the app's
+  [notification icon](https://github.com/Kebechet/Watchious/blob/main/src/Watchious.Sdk/README.md#app-icon), unless the manifest
+  names another one for Firebase (`com.google.firebase.messaging.default_notification_icon`).
 - **watchOS:** turn on Push Notifications for the App ID, and add `<WatchiousEntitlement Include="PushNotifications" />` to
   the project. The package adds the background mode `remote-notification`, for pushes with only data.
 

@@ -34,6 +34,7 @@
   <ItemGroup>
     <None Include="watchOS\*.swift" Pack="true" PackagePath="host/watchOS/" />
     <None Include="build\Kebechet.Watchious.Push.targets" Pack="true" PackagePath="build\;buildTransitive\" />
+    <None Include="build\*.AndroidManifest.xml" Pack="true" PackagePath="build\;buildTransitive\" />
   </ItemGroup>
 
   <ItemGroup>

@@ -119,7 +119,7 @@ public class WatchiousWorkoutService extends Service {
             .putExtra(ROUTE_EXTRA, route);
         PendingIntent open = PendingIntent.getActivity(
             this, 0, launch, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-        int icon = getApplicationInfo().icon != 0 ? getApplicationInfo().icon : android.R.drawable.ic_media_play;
+        int icon = getSmallIcon();
         NotificationCompat.Builder notification = new NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(icon)
             .setContentTitle(getApplicationInfo().loadLabel(getPackageManager()))
@@ -155,6 +155,15 @@ public class WatchiousWorkoutService extends Service {
         }
         isForeground = true;
         return START_STICKY;
+    }
+
+    // In Java, as this process has no .NET. WearOSSmallIcon.cs of the host picks the icon in the same way.
+    private int getSmallIcon() {
+        int shape = getResources().getIdentifier("watchious_notification_icon", "drawable", getPackageName());
+        if (shape != 0) {
+            return shape;
+        }
+        return getApplicationInfo().icon != 0 ? getApplicationInfo().icon : android.R.drawable.ic_media_play;
     }
 
     // The app's process is gone and didn't come back, so nothing would stop this service.

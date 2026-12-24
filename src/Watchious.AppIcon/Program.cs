@@ -16,7 +16,29 @@ try
     var settingsFile = SettingsFile.Read(args[0]);
     origin = settingsFile.Get("origin");
     var output = settingsFile.Get("output") ?? throw new AppIconException("the settings file names no output folder.");
-    var foreground = settingsFile.Get("foreground") ?? throw new AppIconException("the item has no Include, the picture.");
+    var platform = settingsFile.Get("platform");
+    var foreground = settingsFile.Get("foreground");
+    var notificationIcon = settingsFile.Get("notification-icon");
+    if (platform == "wearos")
+    {
+        var shape = notificationIcon ?? foreground;
+        if (shape is not null && !AppIconRenderer.HasShape(shape))
+        {
+            Console.WriteLine($"{origin ?? "Watchious.AppIcon"} : warning WATCHIOUS027 : '{shape}' has no transparent part. Wear OS draws the icon of a notification in one color, so there it is a full rectangle. Give the app a picture with a transparent background for it: <WatchiousNotificationIcon Include=\"Resources/AppIcon/notification.svg\" />.");
+        }
+
+        if (foreground is null && notificationIcon is not null)
+        {
+            AppIconRenderer.WriteWearOSNotificationIcon(notificationIcon, output);
+            return 0;
+        }
+    }
+
+    if (foreground is null)
+    {
+        throw new AppIconException("the item has no Include, the picture.");
+    }
+
     var size = settingsFile.Get("foreground-size");
     var tint = settingsFile.Get("foreground-tint-color");
     var backgroundColor = settingsFile.Get("background-color");
@@ -27,14 +49,13 @@ try
         backgroundColor is null ? AppIconSettings.DefaultBackgroundColor : AppIconSettings.ParseColor(backgroundColor, "BackgroundColor"),
         settingsFile.Get("background-file"));
 
-    var platform = settingsFile.Get("platform");
     switch (platform)
     {
         case "watchos":
             AppIconRenderer.WriteWatchOS(settings, output);
             break;
         case "wearos":
-            AppIconRenderer.WriteWearOS(settings, output);
+            AppIconRenderer.WriteWearOS(settings, output, notificationIcon);
             break;
         default:
             throw new AppIconException($"'{platform}' isn't a platform: use watchos or wearos.");

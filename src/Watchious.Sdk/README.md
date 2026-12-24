@@ -95,12 +95,24 @@ One item draws the app's icon for both watches, from an SVG or a PNG:
 Both watches show an app icon cut into a circle, and `ForegroundSize` is a share of the width each of them shows, so
 the picture is as large on both. The SDK draws, when the app is built:
 - watchOS: an opaque 1024×1024 image in the `AppIcon` set of an asset catalog, from which `actool` makes every size;
-- Wear OS: an adaptive icon (`@mipmap/appicon`, its background and foreground layers), which the SDK names in the
-  manifest, and the splash screen: the same icon, 48 dp large on black, while the app starts, as
+- Wear OS: an adaptive icon (`@mipmap/appicon`, its background, foreground and one-color layers), which the SDK names in the
+  manifest, the icon of notifications (below), and the splash screen: the same icon, 48 dp large on black, while the app starts, as
   [Google Play asks for](https://developer.android.com/docs/quality-guidelines/wear-app-quality) (WO-V15). It is in the theme
   `Theme.Watchious`. ⚠️ The template's manifest uses that theme; an older app changes one attribute of `<application>` in
   `Platforms/WearOS/AndroidManifest.xml`: `android:theme="@style/Theme.Watchious"`. An app with a theme of its own names it as the
   `parent`: `<style name="MyTheme" parent="Theme.Watchious">`.
+
+**Notifications on Wear OS:** a watch shows the icon of a notification, and of a workout or session on the watch face, in one
+color, so only the shape of its opaque parts is left. The SDK draws it from the picture in `Include`, without the background. When
+that doesn't work as a shape, for example because the picture has no transparent parts (`WATCHIOUS027`), give it one of its own:
+
+```xml
+<WatchiousNotificationIcon Include="Resources/AppIcon/notification.svg" />
+```
+
+Its colors don't matter. It also works in an app without a `WatchiousAppIcon`; an app with neither shows its launcher icon there,
+usually a plain dot. C# code that builds an Android notification itself finds the icon as `@drawable/watchious_notification_icon`.
+watchOS shows the app's icon by itself.
 
 A different icon for one watch is an item with a condition:
 `Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'watchos'"` (or `'android'`).

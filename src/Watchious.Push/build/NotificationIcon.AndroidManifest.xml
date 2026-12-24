@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Merged into a Wear OS app's manifest when Kebechet.Watchious.Sdk draws its notification icon
+     (Kebechet.Watchious.Push.targets). -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <application>
+    <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@drawable/watchious_notification_icon" />
+  </application>
+</manifest>
