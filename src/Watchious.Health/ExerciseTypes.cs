@@ -42,6 +42,7 @@ internal enum ExerciseType
     Rowing = 53,
     RowingMachine = 54,
     Running = 55,
+    RunningTreadmill = 56,
     Rugby = 57,
     Sailing = 58,
     ScubaDiving = 59,
@@ -140,12 +141,31 @@ internal static class ExerciseTypes
         [ActivityType.Yoga] = [ExerciseType.Yoga],
     };
 
-    // Null when the watch has none. swim is for ActivityType.Swimming.
-    public static ExerciseType? Find(ActivityType activityType, Swim? swim, IReadOnlyDictionary<ExerciseType, IReadOnlyCollection<WorkoutMetric>> watch)
+    // Where a watch measures the same activity in another way indoors.
+    private static readonly Dictionary<ActivityType, ExerciseType> IndoorTypes = new()
     {
-        ExerciseType[] candidates = swim is null || activityType != ActivityType.Swimming
-            ? Candidates.GetValueOrDefault(activityType) ?? []
-            : [swim.PoolLengthMeters is null ? ExerciseType.SwimmingOpenWater : ExerciseType.SwimmingPool];
+        [ActivityType.Cycling] = ExerciseType.BikingStationary,
+        [ActivityType.Rowing] = ExerciseType.RowingMachine,
+        [ActivityType.Running] = ExerciseType.RunningTreadmill,
+        [ActivityType.StairClimbing] = ExerciseType.StairClimbingMachine,
+    };
+
+    // Null when the watch has none.
+    public static ExerciseType? Find(
+        ActivityType activityType,
+        WorkoutOptions options,
+        IReadOnlyDictionary<ExerciseType, IReadOnlyCollection<WorkoutMetric>> watch)
+    {
+        ExerciseType[] candidates = Candidates.GetValueOrDefault(activityType) ?? [];
+        if (activityType == ActivityType.Swimming && options.Swim is not null)
+        {
+            candidates = [options.Swim.PoolLengthMeters is null ? ExerciseType.SwimmingOpenWater : ExerciseType.SwimmingPool];
+        }
+        else if (options.Place == WorkoutPlace.Indoor && IndoorTypes.TryGetValue(activityType, out var indoorType))
+        {
+            candidates = [indoorType, .. candidates];
+        }
+
         return candidates.Where(watch.ContainsKey).Cast<ExerciseType?>().FirstOrDefault();
     }
 
@@ -154,7 +174,7 @@ internal static class ExerciseTypes
         var metrics = new Dictionary<ActivityType, IReadOnlyCollection<WorkoutMetric>>();
         foreach (var activityType in Candidates.Keys)
         {
-            var exerciseType = Find(activityType, null, watch);
+            var exerciseType = Find(activityType, WorkoutOptions.Default, watch);
             if (exerciseType is not null)
             {
                 metrics[activityType] = watch[exerciseType.Value];

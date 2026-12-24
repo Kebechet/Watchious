@@ -13,6 +13,13 @@ public enum WorkoutStartError
     ActivityTypeNotSupported,
     // The user hasn't allowed workouts: ask with IHealthService.RequestPermissions for HealthDataType.ExerciseSession.
     MissingPermission,
+    // For WorkoutOptions.RecordRoute, as are the next two: start without it, or let the user change it. The user hasn't allowed
+    // the precise location, for which IHealthWorkoutService.RequestRoutePermission asks.
+    MissingLocationPermission,
+    // The user turned location off in the watch's settings, for all apps.
+    LocationTurnedOff,
+    // The watch has no positions for this activity type: WorkoutCapabilities.GetMetrics has no WorkoutMetric.Route.
+    RouteNotSupported,
 }
 
 // The watch didn't start the workout.
@@ -25,6 +32,27 @@ public sealed class WorkoutStartException : Exception
     }
 
     public WorkoutStartError Error { get; }
+
+    internal static WorkoutStartException ForMissingLocationPermission()
+    {
+        return new WorkoutStartException(
+            WorkoutStartError.MissingLocationPermission,
+            $"The user hasn't allowed the precise location, which a route needs. Ask with {nameof(IHealthWorkoutService)}.{nameof(IHealthWorkoutService.RequestRoutePermission)}, or start without {nameof(WorkoutOptions.RecordRoute)}.");
+    }
+
+    internal static WorkoutStartException ForLocationTurnedOff()
+    {
+        return new WorkoutStartException(
+            WorkoutStartError.LocationTurnedOff,
+            $"Location is turned off in the watch's settings. Ask the user to turn it on, or start without {nameof(WorkoutOptions.RecordRoute)}.");
+    }
+
+    internal static WorkoutStartException ForRoute(ActivityType activityType)
+    {
+        return new WorkoutStartException(
+            WorkoutStartError.RouteNotSupported,
+            $"This watch has no positions for {activityType}. Start without {nameof(WorkoutOptions.RecordRoute)}; {nameof(IHealthWorkoutService.GetCapabilities)} tells for which types it has {nameof(WorkoutMetric)}.{nameof(WorkoutMetric.Route)}.");
+    }
 
     internal static WorkoutStartException ForActivityType(ActivityType activityType)
     {

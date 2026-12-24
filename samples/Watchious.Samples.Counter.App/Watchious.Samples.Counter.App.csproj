@@ -24,6 +24,8 @@
     <!-- The Session page, and the screen that the More APIs page keeps on. An app has one kind: try the alarm with
          -p:WatchiousRuntimeSession=SmartAlarm. -->
     <WatchiousRuntimeSession Condition="'$(WatchiousRuntimeSession)' == ''">SelfCare</WatchiousRuntimeSession>
+    <!-- The Workout page's run with a route. -->
+    <WatchiousWorkoutRoutes>true</WatchiousWorkoutRoutes>
     <WatchiousAppFactory>Watchious.Samples.Counter.CounterApp.CreateWatchiousApp</WatchiousAppFactory>
   </PropertyGroup>
 
@@ -52,7 +54,7 @@
 
   <!-- What the pages ask the watch for. A real Apple Watch also needs a provisioning profile whose App ID has HealthKit. -->
   <ItemGroup>
-    <WatchiousUsageDescription Include="Location" Text="The Watch APIs page shows where you are." />
+    <WatchiousUsageDescription Include="Location" Text="The Watch APIs page shows where you are, and the Workout page records your way." />
     <WatchiousUsageDescription Include="Motion" Text="The Watch APIs pages show the air pressure and count your steps." />
     <WatchiousUsageDescription Include="HealthRead" Text="The Workout page shows your heart rate during a workout." />
     <WatchiousUsageDescription Include="HealthWrite" Text="The Workout page saves your workouts." />

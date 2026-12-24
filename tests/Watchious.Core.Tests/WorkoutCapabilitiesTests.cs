@@ -47,8 +47,8 @@ public class WorkoutCapabilitiesTests
         var watchWithoutIt = watch.Where(type => type.Key != expected).ToDictionary();
 
         // Act
-        var found = ExerciseTypes.Find(ActivityType.Swimming, swim, watch);
-        var missing = ExerciseTypes.Find(ActivityType.Swimming, swim, watchWithoutIt);
+        var found = ExerciseTypes.Find(ActivityType.Swimming, new WorkoutOptions { Swim = swim }, watch);
+        var missing = ExerciseTypes.Find(ActivityType.Swimming, new WorkoutOptions { Swim = swim }, watchWithoutIt);
 
         // Assert
         found.ShouldBe(expected);
@@ -63,9 +63,9 @@ public class WorkoutCapabilitiesTests
         var one = new Dictionary<ExerciseType, IReadOnlyCollection<WorkoutMetric>> { [ExerciseType.RowingMachine] = HeartRate };
 
         // Act
-        var rowing = ExerciseTypes.Find(ActivityType.Rowing, null, both);
-        var rowingMachine = ExerciseTypes.Find(ActivityType.Rowing, null, one);
-        var unknownToWearOS = ExerciseTypes.Find(ActivityType.Pickleball, null, both);
+        var rowing = ExerciseTypes.Find(ActivityType.Rowing, WorkoutOptions.Default, both);
+        var rowingMachine = ExerciseTypes.Find(ActivityType.Rowing, WorkoutOptions.Default, one);
+        var unknownToWearOS = ExerciseTypes.Find(ActivityType.Pickleball, WorkoutOptions.Default, both);
 
         // Assert
         rowing.ShouldBe(ExerciseType.Rowing);
@@ -107,8 +107,29 @@ public class WorkoutCapabilitiesTests
         var yoga = HealthKitActivityTypes.Capabilities.GetMetrics(ActivityType.Yoga);
 
         // Assert
-        running.ShouldBe([WorkoutMetric.HeartRate, WorkoutMetric.EnergyBurned, WorkoutMetric.Distance, WorkoutMetric.Speed]);
-        yoga.ShouldBe([WorkoutMetric.HeartRate, WorkoutMetric.EnergyBurned]);
+        running.ShouldBe([WorkoutMetric.HeartRate, WorkoutMetric.EnergyBurned, WorkoutMetric.Distance, WorkoutMetric.Route, WorkoutMetric.Speed]);
+        yoga.ShouldBe([WorkoutMetric.HeartRate, WorkoutMetric.EnergyBurned, WorkoutMetric.Route]);
+    }
+
+    [Theory]
+    [InlineData(ActivityType.Running, null, 55)]
+    [InlineData(ActivityType.Running, WorkoutPlace.Outdoor, 55)]
+    [InlineData(ActivityType.Running, WorkoutPlace.Indoor, 56)]
+    [InlineData(ActivityType.Cycling, WorkoutPlace.Indoor, 9)]
+    // This watch has no rowing machine, and no other kind of tennis.
+    [InlineData(ActivityType.Rowing, WorkoutPlace.Indoor, 53)]
+    [InlineData(ActivityType.Tennis, WorkoutPlace.Indoor, 76)]
+    public void WearOS_HasItsOwnTypesIndoors(ActivityType activityType, WorkoutPlace? place, int expected)
+    {
+        // Arrange
+        var watch = new[] { ExerciseType.Running, ExerciseType.RunningTreadmill, ExerciseType.Biking, ExerciseType.BikingStationary, ExerciseType.Rowing, ExerciseType.Tennis }
+            .ToDictionary(type => type, IReadOnlyCollection<WorkoutMetric> (_) => [WorkoutMetric.HeartRate]);
+
+        // Act
+        var exerciseType = ExerciseTypes.Find(activityType, new WorkoutOptions { Place = place }, watch);
+
+        // Assert
+        exerciseType.ShouldBe((ExerciseType)expected);
     }
 
     [Fact]

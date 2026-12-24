@@ -9,6 +9,8 @@ public enum WorkoutMetric
     EnergyBurned = 1,
     Distance = 2,
     Speed = 3,
+    // The user's way, for a workout with WorkoutOptions.RecordRoute.
+    Route = 4,
 }
 
 // The workouts that the watch the app runs on can record. Watches differ, and an update of the watch can add some, so ask each

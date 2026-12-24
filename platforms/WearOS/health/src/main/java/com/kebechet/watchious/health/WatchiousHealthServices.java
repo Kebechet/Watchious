@@ -23,6 +23,8 @@ import androidx.health.services.client.data.ExerciseTrackedStatus;
 import androidx.health.services.client.data.ExerciseType;
 import androidx.health.services.client.data.ExerciseTypeCapabilities;
 import androidx.health.services.client.data.ExerciseUpdate;
+import androidx.health.services.client.data.LocationAccuracy;
+import androidx.health.services.client.data.LocationData;
 import androidx.health.services.client.data.SampleDataPoint;
 
 import com.google.common.util.concurrent.Futures;
@@ -38,6 +40,7 @@ import java.util.Set;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executor;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.DoubleStream;
 
 // Wear OS Health Services workouts for Watchious.Health, which .NET binds. Like WatchiousDataLayer, only platform
 // and Java types appear in its public API; the Health Services callback is a private field.
@@ -47,6 +50,10 @@ public final class WatchiousHealthServices {
 
         // The end of an update, after its heart rates: the other values it has, by the numbers of Watchious.Health.WorkoutMetric.
         void onMetrics(@NonNull int[] metrics, @NonNull double[] values);
+
+        // Of an exercise with the metric ROUTE, the oldest first: 8 numbers for each, as RouteEncoding of Watchious.Health
+        // reads them.
+        void onLocations(@NonNull double[] numbers);
 
         void onStateChanged(boolean isPaused, long epochMilliseconds);
 
@@ -90,10 +97,11 @@ public final class WatchiousHealthServices {
 
     // By the numbers of Watchious.Health.WorkoutMetric.
     private static final List<DataType<?, ?>> METRICS = Arrays.asList(
-        DataType.HEART_RATE_BPM, DataType.CALORIES_TOTAL, DataType.DISTANCE_TOTAL, DataType.SPEED);
+        DataType.HEART_RATE_BPM, DataType.CALORIES_TOTAL, DataType.DISTANCE_TOTAL, DataType.SPEED, DataType.LOCATION);
     private static final int ENERGY_BURNED = 1;
     private static final int DISTANCE = 2;
     private static final int SPEED = 3;
+    private static final int ROUTE = 4;
 
     private final Context context;
     private final ExerciseClient exerciseClient;
@@ -175,6 +183,7 @@ public final class WatchiousHealthServices {
     // Health Services refuses what the watch doesn't have. poolLengthMeters is 0 for anything but a swim in a pool. Health
     // Services runs one exercise at a time and ends another app's without a question, so Google's guide asks first:
     // https://developer.android.com/health-and-fitness/health-services/active-data
+    // With the metric ROUTE the watch's GPS is on, which then measures the distance and the speed too.
     public void startExercise(
         int exerciseType,
         int metrics,
@@ -188,14 +197,15 @@ public final class WatchiousHealthServices {
                 dataTypes.add(METRICS.get(metric));
             }
         }
+        boolean usesLocation = dataTypes.contains(METRICS.get(ROUTE));
         ExerciseConfig config = ExerciseConfig.builder(ExerciseType.fromId(exerciseType))
             .setDataTypes(dataTypes)
             .setIsAutoPauseAndResumeEnabled(false)
-            .setIsGpsEnabled(false)
+            .setIsGpsEnabled(usesLocation)
             .setSwimmingPoolLengthMeters(poolLengthMeters)
             .build();
         if (replaceOtherAppsExercise) {
-            startNow(config, listener, callback);
+            startNow(config, usesLocation, listener, callback);
             return;
         }
         ListenableFuture<ExerciseInfo> future = exerciseClient.getCurrentExerciseInfoAsync();
@@ -205,12 +215,16 @@ public final class WatchiousHealthServices {
             } else if (Futures.getUnchecked(future).getExerciseTrackedStatus() == ExerciseTrackedStatus.OTHER_APP_IN_PROGRESS) {
                 callback.onOtherAppsExerciseRunning();
             } else {
-                startNow(config, listener, callback);
+                startNow(config, usesLocation, listener, callback);
             }
         });
     }
 
-    private void startNow(@NonNull ExerciseConfig config, @NonNull Listener listener, @NonNull StartCallback callback) {
+    private void startNow(
+        @NonNull ExerciseConfig config,
+        boolean usesLocation,
+        @NonNull Listener listener,
+        @NonNull StartCallback callback) {
         attachments.incrementAndGet();
         this.listener = listener;
         exerciseClient.setUpdateCallback(executor, updateCallback);
@@ -221,15 +235,15 @@ public final class WatchiousHealthServices {
                 exerciseClient.clearUpdateCallbackAsync(updateCallback);
                 callback.onFailed(error);
             } else {
-                WatchiousWorkoutService.start(context, workoutRoute);
+                WatchiousWorkoutService.start(context, workoutRoute, usesLocation);
                 callback.onStarted();
             }
         });
     }
 
     // After the app was closed or restarted: the exercise this app started, if Health Services still runs it, reports
-    // to listener again.
-    public void recoverExercise(@NonNull Listener listener, @NonNull RecoveryCallback callback) {
+    // to listener again. usesLocation: it was started with the metric ROUTE.
+    public void recoverExercise(boolean usesLocation, @NonNull Listener listener, @NonNull RecoveryCallback callback) {
         int attachment = attachments.incrementAndGet();
         ListenableFuture<ExerciseInfo> future = exerciseClient.getCurrentExerciseInfoAsync();
         future.addListener(() -> {
@@ -244,7 +258,7 @@ public final class WatchiousHealthServices {
             if (isRunning && attachments.get() == attachment) {
                 this.listener = listener;
                 exerciseClient.setUpdateCallback(executor, updateCallback);
-                WatchiousWorkoutService.start(context, workoutRoute);
+                WatchiousWorkoutService.start(context, workoutRoute, usesLocation);
             } else if (!isRunning) {
                 // It ended while the app was away: nothing is left for the foreground service to keep alive.
                 exerciseClient.clearUpdateCallbackAsync(updateCallback);
@@ -291,6 +305,7 @@ public final class WatchiousHealthServices {
                 current.onHeartRate(point.getValue(), point.getTimeInstant(bootInstant).toEpochMilli());
             }
             deliverMetrics(current, update.getLatestMetrics());
+            deliverLocations(current, update.getLatestMetrics().getData(DataType.LOCATION), bootInstant);
         }
         ExerciseState state = update.getExerciseStateInfo().getState();
         long time = toEpochMilliseconds(update);
@@ -346,6 +361,40 @@ public final class WatchiousHealthServices {
         }
         int[] metrics = values.keySet().stream().mapToInt(Integer::intValue).toArray();
         listener.onMetrics(metrics, Arrays.stream(metrics).mapToDouble(values::get).toArray());
+    }
+
+    private static void deliverLocations(
+        @NonNull Listener listener,
+        @NonNull List<SampleDataPoint<LocationData>> points,
+        @NonNull Instant bootInstant) {
+        if (points.isEmpty()) {
+            return;
+        }
+        double[] numbers = points.stream().flatMapToDouble(point -> {
+            LocationData location = point.getValue();
+            double horizontalAccuracy = Double.NaN;
+            double verticalAccuracy = Double.NaN;
+            if (point.getAccuracy() instanceof LocationAccuracy) {
+                LocationAccuracy accuracy = (LocationAccuracy) point.getAccuracy();
+                horizontalAccuracy = toKnown(accuracy.getHorizontalPositionErrorMeters());
+                verticalAccuracy = toKnown(accuracy.getVerticalPositionErrorMeters());
+            }
+            return DoubleStream.of(
+                location.getLatitude(),
+                location.getLongitude(),
+                location.getAltitude(),
+                horizontalAccuracy,
+                verticalAccuracy,
+                Double.NaN,
+                location.getBearing(),
+                point.getTimeInstant(bootInstant).toEpochMilli() / 1000d);
+        }).toArray();
+        listener.onLocations(numbers);
+    }
+
+    // Health Services has NaN for an unknown altitude and course, but this for an accuracy.
+    private static double toKnown(double accuracy) {
+        return accuracy == Double.MAX_VALUE ? Double.NaN : accuracy;
     }
 
     private void complete(@NonNull ListenableFuture<?> future, @NonNull Callback callback) {

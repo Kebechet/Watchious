@@ -27,7 +27,8 @@ public sealed class WorkoutLog(IPreferences preferences) : IWorkoutHandler
         var distance = workout.Distance is null
             ? ""
             : string.Create(CultureInfo.InvariantCulture, $", {workout.Distance.Value:F0} m");
-        preferences.Set(Key, $"{workout.ActivityType}, {duration:mm\\:ss}{heartRate}{energy}{distance}, {ended.Reason}");
+        var route = ended.Route.Count == 0 ? "" : $", {ended.Route.Count} positions";
+        preferences.Set(Key, $"{workout.ActivityType}, {duration:mm\\:ss}{heartRate}{energy}{distance}{route}, {ended.Reason}");
         return Task.CompletedTask;
     }
 }

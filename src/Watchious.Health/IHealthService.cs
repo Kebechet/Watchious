@@ -2,6 +2,7 @@ using Kebechet.Types.Health.Enums;
 using Kebechet.Types.Health.Enums.Errors;
 using Kebechet.Types.Health.Models;
 using Kebechet.Types.Health.Models.Metrics;
+using Watchious.Essentials;
 
 namespace Watchious.Health;
 
@@ -35,6 +36,14 @@ public interface IHealthService
 
 public interface IHealthWorkoutService
 {
+    // Asks the user for what WorkoutOptions.RecordRoute needs beyond the workout itself: the location, and on an Apple Watch also
+    // that the app may save routes in Health. False when the user refuses the precise location; asked again, the watch may
+    // answer without showing anything. Throws InvalidOperationException when the project doesn't set WatchiousWorkoutRoutes.
+    Task<bool> RequestRoutePermission(CancellationToken cancellationToken = default);
+
+    // Where the user has been in the running workout, for a page that opens during it. Empty when none runs or records its route.
+    Task<IReadOnlyList<Location>> GetRoute();
+
     // What the running workout has measured so far, for a page that opens during it. Null when none runs.
     Task<WorkoutMetrics?> GetMetrics();
 
@@ -72,6 +81,11 @@ public interface IHealthWorkoutService
     // Everything that the workout has measured so far, each time the watch measured something: about every second or few. Raised
     // on any thread, like HeartRateReceived.
     event EventHandler<WorkoutMetrics>? MetricsReceived;
+
+    // Where the user is, about once a second while a workout with WorkoutOptions.RecordRoute runs. The first one takes a while,
+    // until the watch has found its position. With the screen off a Wear OS watch sends many at once. Raised on any thread, like
+    // HeartRateReceived.
+    event EventHandler<Location>? LocationReceived;
 
     // The watch's own: heart rate while a workout runs, about every second or few. Raised on any thread: the main
     // thread on Wear OS, a background one on watchOS. Subscribers unsubscribe when they are disposed.

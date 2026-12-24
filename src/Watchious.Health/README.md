@@ -8,7 +8,7 @@ on Apple Watch and native Compose on Wear OS, and the app's C# runs on the watch
 
 ## What it is
 
-What a watch app does with health data: permissions and live workouts with heart rate, calories, distance and pace, with
+What a watch app does with health data: permissions and live workouts with heart rate, calories, distance, pace and route, with
 HealthKit on watchOS and Health Services on Wear OS. It has [Kebechet.Maui.Health](https://github.com/Kebechet/Maui.Health)'s service names
 (`IHealthService`, `Activity.Start/Pause/Resume/End`) and its types, from the MAUI-free `Kebechet.Types.Health`
 (`WorkoutDto`, `HeartRateDto`, `ActivityType`, `WorkoutSession`...), so a watch workout reaches a phone app that uses
@@ -51,6 +51,7 @@ Then a page or service injects `IHealthService`.
   `audio`, which sounds and haptics during a workout need. ⚠️ App Store review asks what each mode is for: an app without
   sounds and haptics during a workout sets `<WatchiousWorkoutAudio>false</WatchiousWorkoutAudio>` in its project.
 - Wear OS: the package's Android library declares the permissions it needs, and asks for them itself.
+- An app that records routes sets a property more ("The route").
 
 ## Which workouts
 
@@ -71,6 +72,13 @@ A swim needs to know where, and in a pool its length, by which the watch counts 
 ```csharp
 await Health.Activity.Start(ActivityType.Swimming, options: new WorkoutOptions { Swim = Swim.Pool(25) });
 await Health.Activity.Start(ActivityType.Swimming, options: new WorkoutOptions { Swim = Swim.OpenWater });
+```
+
+A run or a ride counts as one outdoors, unless the app says otherwise. It matters: a treadmill has no GPS, and Wear OS has a
+type of its own for a treadmill, a stationary bike, a rowing machine and a stair machine:
+
+```csharp
+await Health.Activity.Start(ActivityType.Running, options: new WorkoutOptions { Place = WorkoutPlace.Indoor });
 ```
 
 On Wear OS a workout runs without the heart rate when the user allowed workouts but not the heart rate.
@@ -124,6 +132,47 @@ The distance is the watch's own estimate, from the steps for a run or a walk. Th
 ⚠️ The two watches count calories differently: an Apple Watch gives the active energy, and Wear OS's Health Services include the
 basal rate, which the user burns without any activity too. So don't compare them with each other.
 
+## The route
+
+A workout with `RecordRoute` also records where the user goes, with the watch's GPS. The app's project says so, and why:
+
+```xml
+<PropertyGroup>
+  <WatchiousWorkoutRoutes>true</WatchiousWorkoutRoutes>
+</PropertyGroup>
+<ItemGroup>
+  <WatchiousUsageDescription Include="Location" Text="Records your way during a workout." />
+</ItemGroup>
+```
+
+⚠️ Only an app that records routes should set it: it adds the background mode `location` on watchOS and the foreground service type
+`location` with its permissions on Wear OS, and App Store review and Google Play ask what an app needs each for.
+
+```csharp
+var isAllowed = await Health.Activity.RequestRoutePermission();
+await Health.Activity.Start(ActivityType.Running, options: new WorkoutOptions { RecordRoute = isAllowed });
+```
+
+`RequestRoutePermission` asks for the precise location, and on an Apple Watch also whether the app may save routes in Health. A
+workout with `RecordRoute` starts only when it can have a route. Otherwise `Start` throws a `WorkoutStartException`, and the app
+can start one without:
+
+| `WorkoutStartError` | |
+|---|---|
+| `MissingLocationPermission` | the user hasn't allowed the precise location |
+| `LocationTurnedOff` | location is off in the watch's settings, for all apps |
+| `RouteNotSupported` | the watch has no positions for this activity type: `GetMetrics` of its `WorkoutCapabilities` has no `WorkoutMetric.Route` |
+
+During the workout `Activity.LocationReceived` brings each position, about one a second, and `Activity.GetRoute()` all of them so
+far, for a page that opens during it. The finished route is `WorkoutEndedEventArgs.Route`, in a handler and in
+`Activity.WorkoutEnded` ("When a workout ends"). A position is a `Location` of Watchious.Essentials, with its time, altitude,
+speed and accuracy. The route has none from the pauses, and none that is off by more than 50 meters. It is kept on the watch while
+the workout runs, so it survives a restart of the app, and is deleted once the app has it. On an Apple Watch the workout in Health
+has it too.
+
+The GPS needs a while and an open sky for its first position, and it takes much of the battery. With the route on, a Wear OS
+watch takes the distance and the speed from the GPS too.
+
 ## When a workout ends
 
 ⚠️ Not only when the app calls `Activity.End()`. Another app may start a workout, and a watch runs one at a time; the user may
@@ -142,7 +191,7 @@ public sealed class WorkoutLog(IWorkoutStorage storage) : IWorkoutHandler
 }
 ```
 
-`Workout` has the times, pauses and heart rate that the app measured until then. `Reason` is `User` (through `End`), `OtherApp`,
+`Workout` has the times, pauses and heart rate that the app measured until then, and `Route` the route. `Reason` is `User` (through `End`), `OtherApp`,
 `PermissionLost`, `System`, `Failed`, or `AppStopped`: the app was killed and the workout didn't outlive it, so it comes at the
 app's next start, as it was at most 30 seconds before. When a handler throws, the same workout comes again at the next start.
 

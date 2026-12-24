@@ -148,7 +148,8 @@
   <Target Name="_WatchiousWriteManifestOverlay" BeforeTargets="_ManifestMerger" DependsOnTargets="_WatchiousListDeclarations"
           Condition="'$(_WatchiousManifestOverlay)' != ''">
     <ItemGroup>
-      <WatchiousManifestPermission Include="@(_WatchiousUsagePermission)" />
+      <!-- Android's merger refuses a manifest that has one twice, such as a package's location and the app's own. -->
+      <WatchiousManifestPermission Include="@(_WatchiousUsagePermission)" Exclude="@(WatchiousManifestPermission)" />
     </ItemGroup>
     <PropertyGroup>
       <_WatchiousManifestPermissions>@(WatchiousManifestPermission->'  &lt;uses-permission android:name=&quot;android.permission.%(Identity)&quot; %(Attributes)/&gt;', '%0a')</_WatchiousManifestPermissions>

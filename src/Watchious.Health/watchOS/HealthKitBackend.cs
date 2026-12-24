@@ -4,6 +4,7 @@ using System.Runtime.InteropServices;
 using Kebechet.Types.Health.Enums;
 using Kebechet.Types.Health.Models;
 using Microsoft.Extensions.Logging;
+using Watchious.Essentials;
 
 namespace Watchious.Health;
 
@@ -25,7 +26,7 @@ internal sealed partial class HealthKitBackend : IHealthBackend, IDisposable
         _activityTypes = activityTypes;
         _logger = logger;
         _current = this;
-        SetCallbacks(&OnHeartRate, &OnMetrics, &OnCompleted, &OnWorkoutState, &OnWorkoutEnded);
+        SetCallbacks(&OnHeartRate, &OnMetrics, &OnLocations, &OnCompleted, &OnWorkoutState, &OnWorkoutEnded);
     }
 
     public bool IsSupported => IsHealthDataAvailable() != 0;
@@ -41,6 +42,8 @@ internal sealed partial class HealthKitBackend : IHealthBackend, IDisposable
     public Action<double, DateTimeOffset>? HeartRateReceived { get; set; }
 
     public Action<IReadOnlyDictionary<WorkoutMetric, double>>? MetricsReceived { get; set; }
+
+    public Action<IReadOnlyList<Location>>? LocationsReceived { get; set; }
 
     public Action<WorkoutSessionState, DateTimeOffset>? WorkoutStateChanged { get; set; }
 
@@ -84,6 +87,12 @@ internal sealed partial class HealthKitBackend : IHealthBackend, IDisposable
         return false;
     }
 
+    public async Task<bool> RequestRoutePermissionAsync(CancellationToken cancellationToken)
+    {
+        var access = (LocationAccess)await RunAsync(RequestRouteAuthorization).WaitAsync(cancellationToken);
+        return access == LocationAccess.NotDeclared ? throw RouteNotDeclared() : access == LocationAccess.Allowed;
+    }
+
     public Task<WorkoutCapabilities> GetCapabilitiesAsync()
     {
         return Task.FromResult(HealthKitActivityTypes.Capabilities);
@@ -99,14 +108,61 @@ internal sealed partial class HealthKitBackend : IHealthBackend, IDisposable
             throw WorkoutStartException.ForActivityType(activityType);
         }
 
+        if (options.RecordRoute)
+        {
+            await EnsureRouteAllowedAsync(type.Value, activityType);
+        }
+
         try
         {
-            await RunAsync(token => StartWorkout(type.Value.RawValue, type.Value.IsIndoor ? 1 : 0, options.Swim?.PoolLengthMeters ?? 0, token));
+            await RunAsync(token => StartWorkout(
+                type.Value.RawValue,
+                ToPlace(type.Value, options),
+                options.Swim?.PoolLengthMeters ?? 0,
+                options.RecordRoute ? 1 : 0,
+                token));
         }
         catch (HealthKitException exception)
         {
             throw new WorkoutStartException(ToStartError(exception.Code), exception.Message, exception);
         }
+    }
+
+    private async Task EnsureRouteAllowedAsync(HealthKitActivityType type, ActivityType activityType)
+    {
+        if (type.IsIndoor)
+        {
+            throw WorkoutStartException.ForRoute(activityType);
+        }
+
+        var access = (LocationAccess)await RunAsync(GetLocationAccess);
+        switch (access)
+        {
+            case LocationAccess.NotDeclared:
+                throw RouteNotDeclared();
+            case LocationAccess.TurnedOff:
+                throw WorkoutStartException.ForLocationTurnedOff();
+            case LocationAccess.NotAllowed:
+                throw WorkoutStartException.ForMissingLocationPermission();
+        }
+    }
+
+    // Watchious.Sdk compiles the location code into the host only for an app that declares it, and Core Location ends an app that
+    // wants positions in the background without the mode for it.
+    private static InvalidOperationException RouteNotDeclared()
+    {
+        return new InvalidOperationException(
+            "To record routes, the app's project needs <WatchiousWorkoutRoutes>true</WatchiousWorkoutRoutes> and <WatchiousUsageDescription Include=\"Location\" Text=\"...\" />.");
+    }
+
+    private static WorkoutPlaceType ToPlace(HealthKitActivityType type, WorkoutOptions options)
+    {
+        if (type.IsIndoor || options.Place == WorkoutPlace.Indoor)
+        {
+            return WorkoutPlaceType.Indoor;
+        }
+
+        return options.RecordRoute || options.Place == WorkoutPlace.Outdoor ? WorkoutPlaceType.Outdoor : WorkoutPlaceType.Unknown;
     }
 
     // code is an HKError.Code.
@@ -152,9 +208,9 @@ internal sealed partial class HealthKitBackend : IHealthBackend, IDisposable
         return RunAsync(EndWorkout);
     }
 
-    public async Task<bool> RecoverWorkoutAsync()
+    public async Task<bool> RecoverWorkoutAsync(bool isRouteRecorded)
     {
-        await RunAsync(RecoverWorkout);
+        await RunAsync(token => RecoverWorkout(isRouteRecorded ? 1 : 0, token));
         return HasWorkout() != 0;
     }
 
@@ -204,6 +260,19 @@ internal sealed partial class HealthKitBackend : IHealthBackend, IDisposable
             }
 
             _current?.MetricsReceived?.Invoke(received);
+        }
+        catch (Exception exception)
+        {
+            _current?._logger.LogError(exception, "A HealthKit callback threw.");
+        }
+    }
+
+    [UnmanagedCallersOnly]
+    private static unsafe void OnLocations(double* numbers, int count)
+    {
+        try
+        {
+            _current?.LocationsReceived?.Invoke(RouteEncoding.Decode(new ReadOnlySpan<double>(numbers, count)));
         }
         catch (Exception exception)
         {
@@ -268,6 +337,23 @@ internal sealed partial class HealthKitBackend : IHealthBackend, IDisposable
         return DateTimeOffset.FromUnixTimeMilliseconds((long)(unixSeconds * 1000));
     }
 
+    // As WorkoutRoute.swift numbers them.
+    private enum LocationAccess
+    {
+        Allowed = 0,
+        NotDeclared = 1,
+        TurnedOff = 2,
+        NotAllowed = 3,
+    }
+
+    // HKWorkoutSessionLocationType
+    private enum WorkoutPlaceType
+    {
+        Unknown = 1,
+        Indoor = 2,
+        Outdoor = 3,
+    }
+
     private sealed class HealthKitException(int code, string message) : InvalidOperationException(message)
     {
         // An HKError.Code, or -1 for an error that isn't HealthKit's.
@@ -278,6 +364,7 @@ internal sealed partial class HealthKitBackend : IHealthBackend, IDisposable
     private static unsafe partial void SetCallbacks(
         delegate* unmanaged<double, double, void> onHeartRate,
         delegate* unmanaged<int*, double*, int, void> onMetrics,
+        delegate* unmanaged<double*, int, void> onLocations,
         delegate* unmanaged<long, int, byte*, void> onCompleted,
         delegate* unmanaged<int, double, void> onWorkoutState,
         delegate* unmanaged<int, double, void> onWorkoutEnded);
@@ -295,9 +382,15 @@ internal sealed partial class HealthKitBackend : IHealthBackend, IDisposable
     [LibraryImport("__Internal", EntryPoint = "watchious_health_bundle_identifier", StringMarshalling = StringMarshalling.Utf8)]
     private static partial string? BundleIdentifier();
 
+    [LibraryImport("__Internal", EntryPoint = "watchious_health_request_route_authorization")]
+    private static partial void RequestRouteAuthorization(long token);
+
+    [LibraryImport("__Internal", EntryPoint = "watchious_health_get_location_access")]
+    private static partial void GetLocationAccess(long token);
+
     // poolLengthMeters is 0 for anything but a swim in a pool.
     [LibraryImport("__Internal", EntryPoint = "watchious_health_start_workout")]
-    private static partial void StartWorkout(int activityType, int isIndoor, double poolLengthMeters, long token);
+    private static partial void StartWorkout(int activityType, WorkoutPlaceType place, double poolLengthMeters, int isRouteRecorded, long token);
 
     [LibraryImport("__Internal", EntryPoint = "watchious_health_pause_workout")]
     private static partial void PauseWorkout();
@@ -306,7 +399,7 @@ internal sealed partial class HealthKitBackend : IHealthBackend, IDisposable
     private static partial void ResumeWorkout();
 
     [LibraryImport("__Internal", EntryPoint = "watchious_health_recover_workout")]
-    private static partial void RecoverWorkout(long token);
+    private static partial void RecoverWorkout(int isRouteRecorded, long token);
 
     [LibraryImport("__Internal", EntryPoint = "watchious_health_has_workout")]
     private static partial int HasWorkout();
