@@ -45,6 +45,7 @@ public static class WatchiousProcess
             return;
         }
 
+        _app.Services.GetRequiredService<WearOSCrashes>().Start();
         _app.Services.GetRequiredService<WearOSAmbientMode>().StartIfAlwaysOn(Application.Context);
         _ = ReportFailureAsync(_app.StartServicesAsync(), _app);
         _ = ReportFailureAsync(Task.Run(RestoreNotifications), _app);

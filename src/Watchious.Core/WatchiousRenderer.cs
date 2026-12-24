@@ -24,6 +24,7 @@ public sealed class WatchiousRenderer : Renderer
     {
         _host = host;
         _logger = loggerFactory.CreateLogger<WatchiousRenderer>();
+        UnhandledSynchronizationException += OnUnhandledSynchronizationException;
     }
 
     public override Dispatcher Dispatcher { get; } = Dispatcher.CreateDefault();
@@ -142,5 +143,21 @@ public sealed class WatchiousRenderer : Renderer
     protected override void HandleException(Exception exception)
     {
         _host.ReportError(exception);
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+        {
+            UnhandledSynchronizationException -= OnUnhandledSynchronizationException;
+        }
+
+        base.Dispose(disposing);
+    }
+
+    // Of an async void method: it has no task that could carry the exception to whoever called it.
+    private void OnUnhandledSynchronizationException(object sender, UnhandledExceptionEventArgs args)
+    {
+        HandleException((Exception)args.ExceptionObject);
     }
 }

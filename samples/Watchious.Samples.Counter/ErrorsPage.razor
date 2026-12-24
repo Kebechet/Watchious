@@ -7,6 +7,8 @@
         <Label Style="TextStyle.Caption">Reported to the app: @Reported.Count</Label>
         <Button Text="Throw" OnClick="@(() => throw new InvalidOperationException("The button threw."))" />
         <Button Text="Throw later" OnClick="ThrowLaterAsync" />
+        <Button Text="Throw in async void" OnClick="ThrowWithoutTask" />
+        <Button Text="End the app" OnClick="EndApp" />
         <ErrorBoundary>
             <ChildContent>
                 <FailingButton />
@@ -23,5 +25,16 @@
     {
         await Task.Delay(TimeSpan.FromMilliseconds(200));
         throw new InvalidOperationException("The button threw after a while.");
+    }
+
+    private static async void ThrowWithoutTask()
+    {
+        await Task.Delay(TimeSpan.FromMilliseconds(200));
+        throw new InvalidOperationException("The button threw in an async void method.");
+    }
+
+    private static void EndApp()
+    {
+        new Thread(() => throw new InvalidOperationException("A thread of the app threw.")).Start();
     }
 }

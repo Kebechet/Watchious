@@ -760,12 +760,14 @@ the navigation stack keeps working. In a Debug build it also shows the exception
 - `<ErrorBoundary>` keeps an error in one part of a page: a component inside it that throws is replaced by the
   boundary's `ErrorContent`, or by the same message. As in Blazor, an event handler belongs to the component whose markup
   it is written in, so one written in the page fails the page, also when its button is inside the boundary.
-- What no page can catch, such as an exception while the app starts, is shown over the app: with the exception in a Debug
-  build, as a short message in a Release build.
+- What no page can catch, such as an exception while the app starts or in an `async void` method, is shown over the app:
+  with the exception in a Debug build, as a short message in a Release build.
 - A handler of a watch API's event (a sensor, location, heart rate, phone message...) that throws is shown over the app in
   a Debug build only. Release logs it and runs on.
 - `builder.Services.AddSingleton<IWatchiousErrorHandler, MyCrashReporter>()` gives the app every one of these exceptions,
   for example to forward them to a crash reporter. Watchious logs them too.
+- An exception on another thread, which nothing awaits (`new Thread`, `ThreadPool`), ends the app, as anywhere in .NET. The
+  handler above gets it first, and the watch records it as a crash, so that it is among the store's crash reports.
 - ⚠️ **On Apple Watch, a C# null dereference ends the app** without passing any of these
   (see [Platforms](#platforms)): check for null instead of catching `NullReferenceException`.
 
