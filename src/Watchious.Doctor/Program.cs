@@ -3,11 +3,6 @@ using Watchious.Doctor;
 // dotnet Watchious.Doctor.dll <settings file>: checks what the app's builds need, one line per check. The settings file
 // (key=value lines) comes from Watchious.Sdk.Doctor.targets. A failed check is printed in MSBuild's error format, which
 // the build shows as an error of the app's project.
-if (OperatingSystem.IsWindows())
-{
-    StandardHandles.KeepFromChildProcesses();
-}
-
 var settings = DoctorSettings.Read(args[0]);
 var doctor = new EnvironmentDoctor(new CommandRunner(), settings, OperatingSystem.IsMacOS(), TimeProvider.System);
 
