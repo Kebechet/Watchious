@@ -72,4 +72,5 @@ internal fun NavigationStack(node: UiNode, dispatch: EventDispatch) {
             }
         }
     }
+    OpenDialog(node, dispatch)
 }

@@ -586,6 +586,42 @@ about it:
 The [preview](#preview-inspector-and-live-mode) has a list of watches to try a page on, from the smallest to the largest. The Counter
 sample's Screen page shows all of it.
 
+### Dialogs
+
+`IDialogService` asks the user something, with the methods of MAUI's `Page`: inject it into a page, or into any other class.
+
+```razor
+@inject IDialogService Dialogs
+
+<Button Text="Delete" OnClick="DeleteAsync" />
+
+@code {
+    private async Task DeleteAsync()
+    {
+        var isDeleting = await Dialogs.DisplayAlertAsync("Delete this workout?", "It can't be undone.", "Delete", "Cancel", isDestructive: true);
+        if (isDeleting)
+        {
+            // …
+        }
+    }
+}
+```
+
+| Method | watchOS (SwiftUI) | Wear OS (Compose) | Answer |
+|---|---|---|---|
+| `DisplayAlertAsync(title, message, cancel)` | `.alert` | `AlertDialog` with an edge button | |
+| `DisplayAlertAsync(title, message, accept, cancel, isDestructive)` | `.alert` | `AlertDialog` with ✓ and ✕ | `true` for accept |
+| `DisplayActionSheetAsync(title, cancel, destructive, buttons)` | `.confirmationDialog`, whose ✕ is cancel | `AlertDialog` with a list of buttons | The text of the chosen button |
+| `DisplayPromptAsync(title, message, accept, cancel, placeholder, initialValue)` | A sheet with a `TextField`, whose ✕ is cancel | `AlertDialog` with a text field, ✓ and ✕ | The text, or `null` for cancel |
+
+- ⚠️ **Wear OS shows accept and cancel as ✓ and ✕**, as its own dialogs do; only TalkBack reads their texts. So let the title ask
+  what they answer ("Delete this workout?", not "Workout"), or use an action sheet, which shows its texts on both watches.
+- Closing a dialog in the watch's own way (a swipe or the back button on Wear OS) is the answer of its cancel button.
+- One dialog shows at a time; another one waits until it is answered. A tap on the page behind an open dialog does nothing.
+- A destructive button is red on watchOS, and has the theme's `Error` color on Wear OS.
+
+The Counter sample's Dialogs page has one of each.
+
 ## Watch APIs
 
 `Watchious.Essentials` has the watch APIs as C# services, like MAUI Essentials but injected:

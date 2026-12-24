@@ -29,10 +29,10 @@ public sealed class WatchiousRenderer : Renderer
 
     public override Dispatcher Dispatcher { get; } = Dispatcher.CreateDefault();
 
-    // The type of element whose later siblings cover the earlier ones, as pages in a navigation stack ("Page" in
-    // Watchious.Controls). An event from a covered one is dropped: the user tapped it before the element that covers it
-    // reached the screen, such as the second tap of a double tap on a button that opens a page.
-    public string? CoveringElementType { get; init; }
+    // The types of elements that cover their earlier siblings of these types, as pages in a navigation stack and the dialog over
+    // them ("Page" and "Dialog" in Watchious.Controls). An event from a covered one is dropped: the user tapped it before the
+    // element that covers it reached the screen, such as the second tap of a double tap on a button that opens a page.
+    public IReadOnlyCollection<string> CoveringElementTypes { get; init; } = [];
 
     protected override RendererInfo RendererInfo { get; } = new("Watchious", isInteractive: true);
 
@@ -52,11 +52,9 @@ public sealed class WatchiousRenderer : Renderer
     {
         return Dispatcher.InvokeAsync(() =>
         {
-            var isCovered = CoveringElementType is not null && _tree.IsCovered(eventHandlerId, CoveringElementType);
-            if (isCovered)
+            if (_tree.IsCovered(eventHandlerId, CoveringElementTypes))
             {
-                _logger.LogDebug("Dropped the {EventName} event of a covered {ElementType} (handler {EventHandlerId}).",
-                    eventName, CoveringElementType, eventHandlerId);
+                _logger.LogDebug("Dropped the {EventName} event of a covered element (handler {EventHandlerId}).", eventName, eventHandlerId);
                 return Task.CompletedTask;
             }
 

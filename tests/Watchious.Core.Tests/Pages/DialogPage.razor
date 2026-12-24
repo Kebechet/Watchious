@@ -1,0 +1,18 @@
+@using Watchious.Navigation
+@inject IDialogService Dialogs
+
+<Label>@_answer</Label>
+<Button Text="Ask" OnClick="AskAsync" />
+<Button Text="Count" OnClick="() => _count++" />
+<Label>Count: @_count</Label>
+
+@code {
+    private string _answer = "Not asked";
+    private int _count;
+
+    private async Task AskAsync()
+    {
+        var isDeleting = await Dialogs.DisplayAlertAsync("Delete this workout?", "It can't be undone.", "Delete", "Cancel", isDestructive: true);
+        _answer = isDeleting ? "Deleted" : "Kept";
+    }
+}

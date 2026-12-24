@@ -106,6 +106,8 @@ public sealed class WatchiousAppBuilder
         Services.TryAddSingleton<ITheme>(services => services.GetRequiredService<WatchiousTheme>());
         Services.AddSingleton(navigation);
         Services.AddSingleton<INavigation>(navigation);
+        Services.AddSingleton<DialogService>();
+        Services.TryAddSingleton<IDialogService>(services => services.GetRequiredService<DialogService>());
         Services.TryAddSingleton<ILaunchRouteHandler, RootLaunchRouteHandler>();
         return new WatchiousApp(Services.BuildServiceProvider(), navigation);
     }
