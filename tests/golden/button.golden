@@ -1,0 +1,73 @@
+# Button: with all it can send, without what is optional, and with other values.
+> AwAAAAsAAAAAAQEAAAAPAAAATmF2aWdhdGlvblN0YWNrBQEAAAAEAAAAYmFjawEAAAAAAAAAAQIAAAAEAAAAUGFnZQMCAAAABQAAAFJvdXRlAQAAAC8IAQAAAAAAAAACAAAACAAAAAAAAAAAAQAAAAEDAAAABgAAAFZTdGFjawIEAAAABQAAAAogICAgCAMAAAAAAAAABAAAAAgCAAAAAAAAAAMAAAABBQAAAAYAAABCdXR0b24DBQAAAAQAAABUZXh0BQAAAFN0YXJ0AwUAAAAJAAAASXNFbmFibGVkBAAAAHRydWUFBQAAAAUAAABjbGljawIAAAAAAAAAAwUAAAARAAAASG9yaXpvbnRhbE9wdGlvbnMFAAAAU3RhcnQDBQAAAA8AAABWZXJ0aWNhbE9wdGlvbnMDAAAARW5kCAMAAAAAAAAABQAAAAEGAAAABgAAAEhTdGFjawgDAAAAAgAAAAYAAAABBwAAAAYAAABCdXR0b24DBwAAAAQAAABUZXh0BQAAAFN0YXJ0AwcAAAAJAAAASXNFbmFibGVkBAAAAHRydWUFBwAAAAUAAABjbGljawMAAAAAAAAAAwcAAAARAAAASG9yaXpvbnRhbE9wdGlvbnMFAAAAU3RhcnQDBwAAAA8AAABWZXJ0aWNhbE9wdGlvbnMDAAAARW5kCAYAAAAAAAAABwAAAA==
+  Reset
+  CreateElement 1 NavigationStack
+  SetEvent 1 back=1
+  CreateElement 2 Page
+  SetAttribute 2 Route=/
+  InsertChild 1[0] 2
+  InsertChild 0[0] 1
+  CreateElement 3 VStack
+  CreateText 4 "\n    "
+  InsertChild 3[0] 4
+  InsertChild 2[0] 3
+  CreateElement 5 Button
+  SetAttribute 5 Text=Start
+  SetAttribute 5 IsEnabled=true
+  SetEvent 5 click=2
+  SetAttribute 5 HorizontalOptions=Start
+  SetAttribute 5 VerticalOptions=End
+  InsertChild 3[0] 5
+  CreateElement 6 HStack
+  InsertChild 3[2] 6
+  CreateElement 7 Button
+  SetAttribute 7 Text=Start
+  SetAttribute 7 IsEnabled=true
+  SetEvent 7 click=3
+  SetAttribute 7 HorizontalOptions=Start
+  SetAttribute 7 VerticalOptions=End
+  InsertChild 6[0] 7
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 VStack
+|         5 Button HorizontalOptions="Start" IsEnabled="true" Text="Start" VerticalOptions="End" @click=2
+|         4 #text "\n    "
+|         6 HStack
+|           7 Button HorizontalOptions="Start" IsEnabled="true" Text="Start" VerticalOptions="End" @click=3
+> AwAAAAQFAAAABAAAAFRleHQGBQAAAAUAAABjbGljawQFAAAAEQAAAEhvcml6b250YWxPcHRpb25zBAUAAAAPAAAAVmVydGljYWxPcHRpb25zBAcAAAAEAAAAVGV4dAYHAAAABQAAAGNsaWNrBAcAAAARAAAASG9yaXpvbnRhbE9wdGlvbnMEBwAAAA8AAABWZXJ0aWNhbE9wdGlvbnM=
+  RemoveAttribute 5 Text
+  RemoveEvent 5 click
+  RemoveAttribute 5 HorizontalOptions
+  RemoveAttribute 5 VerticalOptions
+  RemoveAttribute 7 Text
+  RemoveEvent 7 click
+  RemoveAttribute 7 HorizontalOptions
+  RemoveAttribute 7 VerticalOptions
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 VStack
+|         5 Button IsEnabled="true"
+|         4 #text "\n    "
+|         6 HStack
+|           7 Button IsEnabled="true"
+> AwAAAAMFAAAABAAAAFRleHQEAAAAU3RvcAMFAAAACQAAAElzRW5hYmxlZAUAAABmYWxzZQUFAAAABQAAAGNsaWNrBAAAAAAAAAADBQAAABEAAABIb3Jpem9udGFsT3B0aW9ucwQAAABGaWxsAwUAAAAPAAAAVmVydGljYWxPcHRpb25zBgAAAENlbnRlcgMHAAAABAAAAFRleHQEAAAAU3RvcAMHAAAACQAAAElzRW5hYmxlZAUAAABmYWxzZQUHAAAABQAAAGNsaWNrBQAAAAAAAAADBwAAABEAAABIb3Jpem9udGFsT3B0aW9ucwQAAABGaWxsAwcAAAAPAAAAVmVydGljYWxPcHRpb25zBgAAAENlbnRlcg==
+  SetAttribute 5 Text=Stop
+  SetAttribute 5 IsEnabled=false
+  SetEvent 5 click=4
+  SetAttribute 5 HorizontalOptions=Fill
+  SetAttribute 5 VerticalOptions=Center
+  SetAttribute 7 Text=Stop
+  SetAttribute 7 IsEnabled=false
+  SetEvent 7 click=5
+  SetAttribute 7 HorizontalOptions=Fill
+  SetAttribute 7 VerticalOptions=Center
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 VStack
+|         5 Button HorizontalOptions="Fill" IsEnabled="false" Text="Stop" VerticalOptions="Center" @click=4
+|         4 #text "\n    "
+|         6 HStack
+|           7 Button HorizontalOptions="Fill" IsEnabled="false" Text="Stop" VerticalOptions="Center" @click=5

@@ -1,0 +1,88 @@
+@* One control with all it can send, then without what is optional, then with other values. Twice, as a column places it by its
+   HorizontalOptions and a row by its VerticalOptions. *@
+@inherits GoldenPage
+
+<VStack>
+    @Control
+    <HStack>
+        @Control
+    </HStack>
+</VStack>
+
+@code {
+    private LayoutOptions? horizontal => AtStep<LayoutOptions?>(LayoutOptions.Start, null, LayoutOptions.Fill);
+
+    private LayoutOptions? vertical => AtStep<LayoutOptions?>(LayoutOptions.End, null, LayoutOptions.Center);
+
+    private RenderFragment Control => State.Control switch
+    {
+        "VStack" => Column,
+        "HStack" => Row,
+        "Label" => Label,
+        "Button" => Button,
+        "Toggle" => Toggle,
+        "TextField" => TextField,
+        "Picker" => Picker,
+        "ProgressView" => ProgressView,
+        "Image" => Image,
+        "DigitalCrownRotation" => DigitalCrownRotation,
+        "Apple.Gauge" => Gauge,
+        "Wear.TimeText" => TimeText,
+        "Wear.CurvedText" => CurvedText,
+        "Wear.EdgeButton" => EdgeButton,
+        _ => throw new InvalidOperationException($"No golden page for {State.Control}."),
+    };
+
+    private RenderFragment Column => @<VStack Spacing="@(AtStep<double?>(6, null, 0.5))" HorizontalOptions="@horizontal"
+                                               VerticalOptions="@vertical"><Label>A</Label><Label>Label</Label></VStack>;
+
+    private RenderFragment Row => @<HStack Spacing="@(AtStep<double?>(2, null, 12))" HorizontalOptions="@horizontal"
+                                            VerticalOptions="@vertical"><Label>A</Label><Label>Label</Label></HStack>;
+
+    private RenderFragment Label => @<Label Style="AtStep(TextStyle.Title, TextStyle.Body, TextStyle.Caption)" HorizontalOptions="@horizontal"
+                                            VerticalOptions="@vertical">Count: @State.Step</Label>;
+
+    private RenderFragment Button => @<Button Text="@AtStep("Start", null, "Stop")" IsEnabled="@AtStep(true, true, false)"
+                                              OnClick="@AtStep(EventCallback.Factory.Create(this, Nothing), default, EventCallback.Factory.Create(this, Nothing))"
+                                              HorizontalOptions="@horizontal" VerticalOptions="@vertical" />;
+
+    private RenderFragment Toggle => @<Toggle Text="@AtStep("Sound", null, "Music")" IsOn="@AtStep(true, false, true)" HorizontalOptions="@horizontal"
+                                              VerticalOptions="@vertical" />;
+
+    private RenderFragment TextField => @<TextField Placeholder="@AtStep("Name", null, "Nickname")" Text="@AtStep("Ada", null, "Grace")"
+                                                    HorizontalOptions="@horizontal" VerticalOptions="@vertical" />;
+
+    private RenderFragment Picker => @<Picker Text="@AtStep("Reps", null, "Sets")" Items="@(AtStep<string[]>(["8", "10", "12"], [], ["1", "2"]))"
+                                              SelectedIndex="@AtStep(2, 0, 1)" HorizontalOptions="@horizontal" VerticalOptions="@vertical" />;
+
+    private RenderFragment ProgressView => @<ProgressView Value="@(AtStep<double?>(0.25, null, 1))" Text="@AtStep("Upload", null, "Done")"
+                                                          Style="AtStep(ProgressViewStyle.Linear, ProgressViewStyle.Automatic, ProgressViewStyle.Circular)"
+                                                          HorizontalOptions="@horizontal" VerticalOptions="@vertical" />;
+
+    @* An icon, an app image, and an icon of each platform's own. *@
+    private RenderFragment Image => @<Image Icon="@(AtStep<Icon?>(Icon.Heart, null, Icon.Run))" Source="@AtStep(null, "logo", null)"
+                                            AppleSymbol="@AtStep(null, null, "figure.hiking")" MaterialIcon="@AtStep(null, null, "Hiking")"
+                                            Width="@(AtStep<double?>(24, null, 32))" Height="@(AtStep<double?>(20, null, 32))"
+                                            Description="@AtStep("Heart rate", null, "Hike")" HorizontalOptions="@horizontal" VerticalOptions="@vertical" />;
+
+    private RenderFragment DigitalCrownRotation => @<DigitalCrownRotation Value="@AtStep(2.5, 0, 7)" From="@AtStep(1, 0, 5)" Through="@AtStep(20, 10, 8)"
+                                                                          By="@AtStep(0.5, 1, 2)" HorizontalOptions="@horizontal"
+                                                                          VerticalOptions="@vertical"><Label>Speed</Label></DigitalCrownRotation>;
+
+    private RenderFragment Gauge => @<Apple.Gauge Value="@AtStep(120, 0, 7)" From="@AtStep(40, 0, 5)" Through="@AtStep(180, 1, 8)"
+                                                  Text="@AtStep("Heart rate", null, "Level")" CurrentValueText="@AtStep("120", null, "7")"
+                                                  MinimumText="@AtStep("40", null, "5")" MaximumText="@AtStep("180", null, "8")"
+                                                  Style="AtStep(GaugeStyle.Circular, GaugeStyle.Automatic, GaugeStyle.Linear)"
+                                                  HorizontalOptions="@horizontal" VerticalOptions="@vertical" />;
+
+    private RenderFragment TimeText => @<Wear.TimeText Text="@AtStep("Run", null, "Walk")" />;
+
+    private RenderFragment CurvedText => @<Wear.CurvedText Text="@AtStep("Swipe up", null, "Tap")" />;
+
+    private RenderFragment EdgeButton => @<Wear.EdgeButton Text="@AtStep("Add", null, "Save")" Icon="@(AtStep<Icon?>(Icon.Plus, Icon.Checkmark, null))"
+                                                           IsEnabled="@AtStep(true, false, true)" OnClick="Nothing" />;
+
+    private void Nothing()
+    {
+    }
+}

@@ -30,8 +30,9 @@ extension EnvironmentValues {
 }
 
 extension UiNode {
+    // Not through attribute(), by which a test sees that the control's place uses the value: this only asks if there is one.
     var hasVerticalOptions: Bool {
-        attribute("VerticalOptions") != nil
+        attributes["VerticalOptions"] != nil
     }
 
     var scrolls: Bool {

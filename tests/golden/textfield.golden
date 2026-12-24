@@ -1,0 +1,71 @@
+# TextField: with all it can send, without what is optional, and with other values.
+> AwAAAAsAAAAAAQEAAAAPAAAATmF2aWdhdGlvblN0YWNrBQEAAAAEAAAAYmFjawEAAAAAAAAAAQIAAAAEAAAAUGFnZQMCAAAABQAAAFJvdXRlAQAAAC8IAQAAAAAAAAACAAAACAAAAAAAAAAAAQAAAAEDAAAABgAAAFZTdGFjawIEAAAABQAAAAogICAgCAMAAAAAAAAABAAAAAgCAAAAAAAAAAMAAAABBQAAAAkAAABUZXh0RmllbGQDBQAAAAsAAABQbGFjZWhvbGRlcgQAAABOYW1lAwUAAAAEAAAAVGV4dAMAAABBZGEFBQAAAAcAAABjaGFuZ2VkAgAAAAAAAAADBQAAABEAAABIb3Jpem9udGFsT3B0aW9ucwUAAABTdGFydAMFAAAADwAAAFZlcnRpY2FsT3B0aW9ucwMAAABFbmQIAwAAAAAAAAAFAAAAAQYAAAAGAAAASFN0YWNrCAMAAAACAAAABgAAAAEHAAAACQAAAFRleHRGaWVsZAMHAAAACwAAAFBsYWNlaG9sZGVyBAAAAE5hbWUDBwAAAAQAAABUZXh0AwAAAEFkYQUHAAAABwAAAGNoYW5nZWQDAAAAAAAAAAMHAAAAEQAAAEhvcml6b250YWxPcHRpb25zBQAAAFN0YXJ0AwcAAAAPAAAAVmVydGljYWxPcHRpb25zAwAAAEVuZAgGAAAAAAAAAAcAAAA=
+  Reset
+  CreateElement 1 NavigationStack
+  SetEvent 1 back=1
+  CreateElement 2 Page
+  SetAttribute 2 Route=/
+  InsertChild 1[0] 2
+  InsertChild 0[0] 1
+  CreateElement 3 VStack
+  CreateText 4 "\n    "
+  InsertChild 3[0] 4
+  InsertChild 2[0] 3
+  CreateElement 5 TextField
+  SetAttribute 5 Placeholder=Name
+  SetAttribute 5 Text=Ada
+  SetEvent 5 changed=2
+  SetAttribute 5 HorizontalOptions=Start
+  SetAttribute 5 VerticalOptions=End
+  InsertChild 3[0] 5
+  CreateElement 6 HStack
+  InsertChild 3[2] 6
+  CreateElement 7 TextField
+  SetAttribute 7 Placeholder=Name
+  SetAttribute 7 Text=Ada
+  SetEvent 7 changed=3
+  SetAttribute 7 HorizontalOptions=Start
+  SetAttribute 7 VerticalOptions=End
+  InsertChild 6[0] 7
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 VStack
+|         5 TextField HorizontalOptions="Start" Placeholder="Name" Text="Ada" VerticalOptions="End" @changed=2
+|         4 #text "\n    "
+|         6 HStack
+|           7 TextField HorizontalOptions="Start" Placeholder="Name" Text="Ada" VerticalOptions="End" @changed=3
+> AwAAAAQFAAAACwAAAFBsYWNlaG9sZGVyAwUAAAAEAAAAVGV4dAAAAAAEBQAAABEAAABIb3Jpem9udGFsT3B0aW9ucwQFAAAADwAAAFZlcnRpY2FsT3B0aW9ucwQHAAAACwAAAFBsYWNlaG9sZGVyAwcAAAAEAAAAVGV4dAAAAAAEBwAAABEAAABIb3Jpem9udGFsT3B0aW9ucwQHAAAADwAAAFZlcnRpY2FsT3B0aW9ucw==
+  RemoveAttribute 5 Placeholder
+  SetAttribute 5 Text=
+  RemoveAttribute 5 HorizontalOptions
+  RemoveAttribute 5 VerticalOptions
+  RemoveAttribute 7 Placeholder
+  SetAttribute 7 Text=
+  RemoveAttribute 7 HorizontalOptions
+  RemoveAttribute 7 VerticalOptions
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 VStack
+|         5 TextField Text="" @changed=2
+|         4 #text "\n    "
+|         6 HStack
+|           7 TextField Text="" @changed=3
+> AwAAAAMFAAAACwAAAFBsYWNlaG9sZGVyCAAAAE5pY2tuYW1lAwUAAAAEAAAAVGV4dAUAAABHcmFjZQMFAAAAEQAAAEhvcml6b250YWxPcHRpb25zBAAAAEZpbGwDBQAAAA8AAABWZXJ0aWNhbE9wdGlvbnMGAAAAQ2VudGVyAwcAAAALAAAAUGxhY2Vob2xkZXIIAAAATmlja25hbWUDBwAAAAQAAABUZXh0BQAAAEdyYWNlAwcAAAARAAAASG9yaXpvbnRhbE9wdGlvbnMEAAAARmlsbAMHAAAADwAAAFZlcnRpY2FsT3B0aW9ucwYAAABDZW50ZXI=
+  SetAttribute 5 Placeholder=Nickname
+  SetAttribute 5 Text=Grace
+  SetAttribute 5 HorizontalOptions=Fill
+  SetAttribute 5 VerticalOptions=Center
+  SetAttribute 7 Placeholder=Nickname
+  SetAttribute 7 Text=Grace
+  SetAttribute 7 HorizontalOptions=Fill
+  SetAttribute 7 VerticalOptions=Center
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 VStack
+|         5 TextField HorizontalOptions="Fill" Placeholder="Nickname" Text="Grace" VerticalOptions="Center" @changed=2
+|         4 #text "\n    "
+|         6 HStack
+|           7 TextField HorizontalOptions="Fill" Placeholder="Nickname" Text="Grace" VerticalOptions="Center" @changed=3

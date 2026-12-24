@@ -19,6 +19,10 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+    }
 }
 
 dependencies {
@@ -28,6 +32,20 @@ dependencies {
     implementation("androidx.compose.material:material-icons-extended:1.7.8")
     implementation("androidx.lifecycle:lifecycle-runtime:2.9.4")
     implementation("androidx.savedstate:savedstate:1.3.3")
+    testImplementation("junit:junit:4.13.2")
+    // Draws the controls on the JVM. Compose's test libraries have the version of Compose that Wear Compose brings.
+    testImplementation("org.robolectric:robolectric:4.18.1")
+    testImplementation("androidx.compose.ui:ui-test-junit4:1.10.0")
+    debugImplementation("androidx.compose.ui:ui-test-manifest:1.10.0")
+}
+
+// The tests replay what the C# renderer sends: see tests/Watchious.Core.Tests/GoldenFile.cs.
+tasks.withType<Test>().configureEach {
+    val golden = rootProject.file("../../tests/golden")
+    inputs.dir(golden)
+    systemProperty("watchious.golden", golden.path)
+    // Robolectric loads a native library.
+    jvmArgs("--enable-native-access=ALL-UNNAMED")
 }
 
 apply(from = rootProject.file("gradle/watchious-dotnet.gradle.kts"))

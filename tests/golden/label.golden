@@ -1,0 +1,87 @@
+# Label: with all it can send, without what is optional, and with other values.
+> AwAAAAsAAAAAAQEAAAAPAAAATmF2aWdhdGlvblN0YWNrBQEAAAAEAAAAYmFjawEAAAAAAAAAAQIAAAAEAAAAUGFnZQMCAAAABQAAAFJvdXRlAQAAAC8IAQAAAAAAAAACAAAACAAAAAAAAAAAAQAAAAEDAAAABgAAAFZTdGFjawIEAAAABQAAAAogICAgCAMAAAAAAAAABAAAAAgCAAAAAAAAAAMAAAABBQAAAAUAAABMYWJlbAMFAAAABQAAAFN0eWxlBQAAAFRpdGxlAwUAAAARAAAASG9yaXpvbnRhbE9wdGlvbnMFAAAAU3RhcnQDBQAAAA8AAABWZXJ0aWNhbE9wdGlvbnMDAAAARW5kAgYAAAAHAAAAQ291bnQ6IAgFAAAAAAAAAAYAAAACBwAAAAEAAAAwCAUAAAABAAAABwAAAAgDAAAAAAAAAAUAAAABCAAAAAYAAABIU3RhY2sIAwAAAAIAAAAIAAAAAQkAAAAFAAAATGFiZWwDCQAAAAUAAABTdHlsZQUAAABUaXRsZQMJAAAAEQAAAEhvcml6b250YWxPcHRpb25zBQAAAFN0YXJ0AwkAAAAPAAAAVmVydGljYWxPcHRpb25zAwAAAEVuZAIKAAAABwAAAENvdW50OiAICQAAAAAAAAAKAAAAAgsAAAABAAAAMAgJAAAAAQAAAAsAAAAICAAAAAAAAAAJAAAA
+  Reset
+  CreateElement 1 NavigationStack
+  SetEvent 1 back=1
+  CreateElement 2 Page
+  SetAttribute 2 Route=/
+  InsertChild 1[0] 2
+  InsertChild 0[0] 1
+  CreateElement 3 VStack
+  CreateText 4 "\n    "
+  InsertChild 3[0] 4
+  InsertChild 2[0] 3
+  CreateElement 5 Label
+  SetAttribute 5 Style=Title
+  SetAttribute 5 HorizontalOptions=Start
+  SetAttribute 5 VerticalOptions=End
+  CreateText 6 "Count: "
+  InsertChild 5[0] 6
+  CreateText 7 "0"
+  InsertChild 5[1] 7
+  InsertChild 3[0] 5
+  CreateElement 8 HStack
+  InsertChild 3[2] 8
+  CreateElement 9 Label
+  SetAttribute 9 Style=Title
+  SetAttribute 9 HorizontalOptions=Start
+  SetAttribute 9 VerticalOptions=End
+  CreateText 10 "Count: "
+  InsertChild 9[0] 10
+  CreateText 11 "0"
+  InsertChild 9[1] 11
+  InsertChild 8[0] 9
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 VStack
+|         5 Label HorizontalOptions="Start" Style="Title" VerticalOptions="End"
+|           6 #text "Count: "
+|           7 #text "0"
+|         4 #text "\n    "
+|         8 HStack
+|           9 Label HorizontalOptions="Start" Style="Title" VerticalOptions="End"
+|             10 #text "Count: "
+|             11 #text "0"
+> AwAAAAMFAAAABQAAAFN0eWxlBAAAAEJvZHkEBQAAABEAAABIb3Jpem9udGFsT3B0aW9ucwQFAAAADwAAAFZlcnRpY2FsT3B0aW9ucwcHAAAAAQAAADEDCQAAAAUAAABTdHlsZQQAAABCb2R5BAkAAAARAAAASG9yaXpvbnRhbE9wdGlvbnMECQAAAA8AAABWZXJ0aWNhbE9wdGlvbnMHCwAAAAEAAAAx
+  SetAttribute 5 Style=Body
+  RemoveAttribute 5 HorizontalOptions
+  RemoveAttribute 5 VerticalOptions
+  SetText 7 "1"
+  SetAttribute 9 Style=Body
+  RemoveAttribute 9 HorizontalOptions
+  RemoveAttribute 9 VerticalOptions
+  SetText 11 "1"
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 VStack
+|         5 Label Style="Body"
+|           6 #text "Count: "
+|           7 #text "1"
+|         4 #text "\n    "
+|         8 HStack
+|           9 Label Style="Body"
+|             10 #text "Count: "
+|             11 #text "1"
+> AwAAAAMFAAAABQAAAFN0eWxlBwAAAENhcHRpb24DBQAAABEAAABIb3Jpem9udGFsT3B0aW9ucwQAAABGaWxsAwUAAAAPAAAAVmVydGljYWxPcHRpb25zBgAAAENlbnRlcgcHAAAAAQAAADIDCQAAAAUAAABTdHlsZQcAAABDYXB0aW9uAwkAAAARAAAASG9yaXpvbnRhbE9wdGlvbnMEAAAARmlsbAMJAAAADwAAAFZlcnRpY2FsT3B0aW9ucwYAAABDZW50ZXIHCwAAAAEAAAAy
+  SetAttribute 5 Style=Caption
+  SetAttribute 5 HorizontalOptions=Fill
+  SetAttribute 5 VerticalOptions=Center
+  SetText 7 "2"
+  SetAttribute 9 Style=Caption
+  SetAttribute 9 HorizontalOptions=Fill
+  SetAttribute 9 VerticalOptions=Center
+  SetText 11 "2"
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 VStack
+|         5 Label HorizontalOptions="Fill" Style="Caption" VerticalOptions="Center"
+|           6 #text "Count: "
+|           7 #text "2"
+|         4 #text "\n    "
+|         8 HStack
+|           9 Label HorizontalOptions="Fill" Style="Caption" VerticalOptions="Center"
+|             10 #text "Count: "
+|             11 #text "2"

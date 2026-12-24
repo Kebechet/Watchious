@@ -1,0 +1,139 @@
+# A batch fails, so the renderer sends the whole tree again, and goes on from there.
+> AwAAAAsAAAAAAQEAAAAPAAAATmF2aWdhdGlvblN0YWNrBQEAAAAEAAAAYmFjawEAAAAAAAAAAQIAAAAEAAAAUGFnZQMCAAAABQAAAFJvdXRlAQAAAC8IAQAAAAAAAAACAAAACAAAAAAAAAAAAQAAAAEDAAAABAAAAExpc3QCBAAAAAkAAAAKICAgICAgICAIAwAAAAAAAAAEAAAACAIAAAAAAAAAAwAAAAEFAAAABQAAAExhYmVsAwUAAAAFAAAAU3R5bGUIAAAASGVhZGxpbmUCBgAAAAQAAABSb3dzCAUAAAAAAAAABgAAAAgDAAAAAQAAAAUAAAABBwAAAAUAAABMYWJlbAMHAAAABQAAAFN0eWxlBAAAAEJvZHkCCAAAAAEAAABhCAcAAAAAAAAACAAAAAgDAAAAAgAAAAcAAAABCQAAAAUAAABMYWJlbAMJAAAABQAAAFN0eWxlBAAAAEJvZHkCCgAAAAIAAABiIQgJAAAAAAAAAAoAAAAIAwAAAAMAAAAJAAAAAQsAAAAFAAAATGFiZWwDCwAAAAUAAABTdHlsZQcAAABDYXB0aW9uAgwAAAAJAAAAKHN0YXJyZWQpCAsAAAAAAAAADAAAAAgDAAAABAAAAAsAAAABDQAAAAUAAABMYWJlbAMNAAAABQAAAFN0eWxlBAAAAEJvZHkCDgAAAAEAAABjCA0AAAAAAAAADgAAAAgDAAAABQAAAA0AAAA=
+  Reset
+  CreateElement 1 NavigationStack
+  SetEvent 1 back=1
+  CreateElement 2 Page
+  SetAttribute 2 Route=/
+  InsertChild 1[0] 2
+  InsertChild 0[0] 1
+  CreateElement 3 List
+  CreateText 4 "\n        "
+  InsertChild 3[0] 4
+  InsertChild 2[0] 3
+  CreateElement 5 Label
+  SetAttribute 5 Style=Headline
+  CreateText 6 "Rows"
+  InsertChild 5[0] 6
+  InsertChild 3[1] 5
+  CreateElement 7 Label
+  SetAttribute 7 Style=Body
+  CreateText 8 "a"
+  InsertChild 7[0] 8
+  InsertChild 3[2] 7
+  CreateElement 9 Label
+  SetAttribute 9 Style=Body
+  CreateText 10 "b!"
+  InsertChild 9[0] 10
+  InsertChild 3[3] 9
+  CreateElement 11 Label
+  SetAttribute 11 Style=Caption
+  CreateText 12 "(starred)"
+  InsertChild 11[0] 12
+  InsertChild 3[4] 11
+  CreateElement 13 Label
+  SetAttribute 13 Style=Body
+  CreateText 14 "c"
+  InsertChild 13[0] 14
+  InsertChild 3[5] 13
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 List
+|         4 #text "\n        "
+|         5 Label Style="Headline"
+|           6 #text "Rows"
+|         7 Label Style="Body"
+|           8 #text "a"
+|         9 Label Style="Body"
+|           10 #text "b!"
+|         11 Label Style="Caption"
+|           12 #text "(starred)"
+|         13 Label Style="Body"
+|           14 #text "c"
+
+# The end of the batch is missing.
+> AwAAAAoDAAAABQAAAAIAAAAKAwAAAAQAAAADAAAACgMAAAAFAAAABAAAAAEPAAAABQAAAExhYmVsAw8AAAAFAAAAU3R5bGUEAAAAQm9keQIQAAAAAQAAAGQIDwAAAAAAAAAQAAAACAMAAAAGAAAADw==
+!
+
+# A host with half a batch in its tree refuses the next one too.
+> AwAAAAoDAAAABQAAAAIAAAAKAwAAAAQAAAADAAAACgMAAAAFAAAABAAAAAEPAAAABQAAAExhYmVsAw8AAAAFAAAAU3R5bGUEAAAAQm9keQIQAAAAAQAAAGQIDwAAAAAAAAAQAAAACAMAAAAGAAAADwAAAA==
+!
+> AwAAAAsAAAAAAQEAAAAPAAAATmF2aWdhdGlvblN0YWNrBQEAAAAEAAAAYmFjawEAAAAAAAAAAQIAAAAEAAAAUGFnZQMCAAAABQAAAFJvdXRlAQAAAC8BAwAAAAQAAABMaXN0AgQAAAAJAAAACiAgICAgICAgCAMAAAAAAAAABAAAAAEFAAAABQAAAExhYmVsAwUAAAAFAAAAU3R5bGUIAAAASGVhZGxpbmUCBgAAAAQAAABSb3dzCAUAAAAAAAAABgAAAAgDAAAAAQAAAAUAAAABDQAAAAUAAABMYWJlbAMNAAAABQAAAFN0eWxlBAAAAEJvZHkCDgAAAAEAAABjCA0AAAAAAAAADgAAAAgDAAAAAgAAAA0AAAABCQAAAAUAAABMYWJlbAMJAAAABQAAAFN0eWxlBAAAAEJvZHkCCgAAAAIAAABiIQgJAAAAAAAAAAoAAAAIAwAAAAMAAAAJAAAAAQsAAAAFAAAATGFiZWwDCwAAAAUAAABTdHlsZQcAAABDYXB0aW9uAgwAAAAJAAAAKHN0YXJyZWQpCAsAAAAAAAAADAAAAAgDAAAABAAAAAsAAAABBwAAAAUAAABMYWJlbAMHAAAABQAAAFN0eWxlBAAAAEJvZHkCCAAAAAEAAABhCAcAAAAAAAAACAAAAAgDAAAABQAAAAcAAAABDwAAAAUAAABMYWJlbAMPAAAABQAAAFN0eWxlBAAAAEJvZHkCEAAAAAEAAABkCA8AAAAAAAAAEAAAAAgDAAAABgAAAA8AAAAIAgAAAAAAAAADAAAACAEAAAAAAAAAAgAAAAgAAAAAAAAAAAEAAAA=
+  Reset
+  CreateElement 1 NavigationStack
+  SetEvent 1 back=1
+  CreateElement 2 Page
+  SetAttribute 2 Route=/
+  CreateElement 3 List
+  CreateText 4 "\n        "
+  InsertChild 3[0] 4
+  CreateElement 5 Label
+  SetAttribute 5 Style=Headline
+  CreateText 6 "Rows"
+  InsertChild 5[0] 6
+  InsertChild 3[1] 5
+  CreateElement 13 Label
+  SetAttribute 13 Style=Body
+  CreateText 14 "c"
+  InsertChild 13[0] 14
+  InsertChild 3[2] 13
+  CreateElement 9 Label
+  SetAttribute 9 Style=Body
+  CreateText 10 "b!"
+  InsertChild 9[0] 10
+  InsertChild 3[3] 9
+  CreateElement 11 Label
+  SetAttribute 11 Style=Caption
+  CreateText 12 "(starred)"
+  InsertChild 11[0] 12
+  InsertChild 3[4] 11
+  CreateElement 7 Label
+  SetAttribute 7 Style=Body
+  CreateText 8 "a"
+  InsertChild 7[0] 8
+  InsertChild 3[5] 7
+  CreateElement 15 Label
+  SetAttribute 15 Style=Body
+  CreateText 16 "d"
+  InsertChild 15[0] 16
+  InsertChild 3[6] 15
+  InsertChild 2[0] 3
+  InsertChild 1[0] 2
+  InsertChild 0[0] 1
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 List
+|         4 #text "\n        "
+|         5 Label Style="Headline"
+|           6 #text "Rows"
+|         13 Label Style="Body"
+|           14 #text "c"
+|         9 Label Style="Body"
+|           10 #text "b!"
+|         11 Label Style="Caption"
+|           12 #text "(starred)"
+|         7 Label Style="Body"
+|           8 #text "a"
+|         15 Label Style="Body"
+|           16 #text "d"
+> AwAAAAoDAAAABgAAAAIAAAA=
+  MoveChild 3[6] to [2]
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 List
+|         4 #text "\n        "
+|         5 Label Style="Headline"
+|           6 #text "Rows"
+|         15 Label Style="Body"
+|           16 #text "d"
+|         13 Label Style="Body"
+|           14 #text "c"
+|         9 Label Style="Body"
+|           10 #text "b!"
+|         11 Label Style="Caption"
+|           12 #text "(starred)"
+|         7 Label Style="Body"
+|           8 #text "a"

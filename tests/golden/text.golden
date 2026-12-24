@@ -1,0 +1,94 @@
+# Text between controls, in a Label and in an attribute.
+> AwAAAAsAAAAAAQEAAAAPAAAATmF2aWdhdGlvblN0YWNrBQEAAAAEAAAAYmFjawEAAAAAAAAAAQIAAAAEAAAAUGFnZQMCAAAABQAAAFJvdXRlAQAAAC8IAQAAAAAAAAACAAAACAAAAAAAAAAAAQAAAAEDAAAABgAAAFZTdGFjawIEAAAABQAAAFBsYWluCAMAAAAAAAAABAAAAAIFAAAABQAAAAogICAgCAMAAAABAAAABQAAAAIGAAAABQAAAAogICAgCAMAAAACAAAABgAAAAIHAAAABQAAAAogICAgCAMAAAADAAAABwAAAAgCAAAAAAAAAAMAAAABCAAAAAUAAABMYWJlbAMIAAAABQAAAFN0eWxlBAAAAEJvZHkCCQAAAAIAAADFvggIAAAAAAAAAAkAAAACCgAAAAQAAADCoCsgCAgAAAABAAAACgAAAAILAAAACQAAAHR3bwpsaW5lcwgIAAAAAgAAAAsAAAAIAwAAAAIAAAAIAAAAAQwAAAAFAAAATGFiZWwDDAAAAAUAAABTdHlsZQQAAABCb2R5Ag0AAAAAAAAACAwAAAAAAAAADQAAAAgDAAAABAAAAAwAAAABDgAAAAYAAABCdXR0b24DDgAAAAQAAABUZXh0DAAAAFBva3JhxI1vdmHFpQMOAAAACQAAAElzRW5hYmxlZAQAAAB0cnVlCAMAAAAGAAAADgAAAA==
+  Reset
+  CreateElement 1 NavigationStack
+  SetEvent 1 back=1
+  CreateElement 2 Page
+  SetAttribute 2 Route=/
+  InsertChild 1[0] 2
+  InsertChild 0[0] 1
+  CreateElement 3 VStack
+  CreateText 4 "Plain"
+  InsertChild 3[0] 4
+  CreateText 5 "\n    "
+  InsertChild 3[1] 5
+  CreateText 6 "\n    "
+  InsertChild 3[2] 6
+  CreateText 7 "\n    "
+  InsertChild 3[3] 7
+  InsertChild 2[0] 3
+  CreateElement 8 Label
+  SetAttribute 8 Style=Body
+  CreateText 9 "ž"
+  InsertChild 8[0] 9
+  CreateText 10 " + "
+  InsertChild 8[1] 10
+  CreateText 11 "two\nlines"
+  InsertChild 8[2] 11
+  InsertChild 3[2] 8
+  CreateElement 12 Label
+  SetAttribute 12 Style=Body
+  CreateText 13 ""
+  InsertChild 12[0] 13
+  InsertChild 3[4] 12
+  CreateElement 14 Button
+  SetAttribute 14 Text=Pokračovať
+  SetAttribute 14 IsEnabled=true
+  InsertChild 3[6] 14
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 VStack
+|         4 #text "Plain"
+|         5 #text "\n    "
+|         8 Label Style="Body"
+|           9 #text "ž"
+|           10 #text " + "
+|           11 #text "two\nlines"
+|         6 #text "\n    "
+|         12 Label Style="Body"
+|           13 #text ""
+|         7 #text "\n    "
+|         14 Button IsEnabled="true" Text="Pokračovať"
+> AwAAAAcEAAAAAAAAAAcJAAAACQAAAOaXpeacrOiqngcLAAAAAAAAAAcNAAAAAQAAACADDgAAAAQAAABUZXh0AAAAAA==
+  SetText 4 ""
+  SetText 9 "日本語"
+  SetText 11 ""
+  SetText 13 " "
+  SetAttribute 14 Text=
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 VStack
+|         4 #text ""
+|         5 #text "\n    "
+|         8 Label Style="Body"
+|           9 #text "日本語"
+|           10 #text " + "
+|           11 #text ""
+|         6 #text "\n    "
+|         12 Label Style="Body"
+|           13 #text " "
+|         7 #text "\n    "
+|         14 Button IsEnabled="true" Text=""
+> AwAAAAcEAAAACwAAAFBsYWluIGFnYWluBwkAAAAEAAAA8J+RnwcLAAAADwAAACJxdW90ZWQiIFwgdGFiCQcNAAAAAwAAAGXMgQMOAAAABAAAAFRleHQOAAAA57aa44GR44KLIPCfkYk=
+  SetText 4 "Plain again"
+  SetText 9 "👟"
+  SetText 11 ""quoted" \\ tab\t"
+  SetText 13 "é"
+  SetAttribute 14 Text=続ける 👉
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 VStack
+|         4 #text "Plain again"
+|         5 #text "\n    "
+|         8 Label Style="Body"
+|           9 #text "👟"
+|           10 #text " + "
+|           11 #text "\"quoted\" \\ tab\t"
+|         6 #text "\n    "
+|         12 Label Style="Body"
+|           13 #text "é"
+|         7 #text "\n    "
+|         14 Button IsEnabled="true" Text="続ける 👉"

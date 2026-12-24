@@ -1312,6 +1312,30 @@ dotnet run -f net10.0-watchos -r ios-arm64 --device <UDID> -p:WatchiousAutomatic
 - **From Windows** the Mac chooses, so nothing changes. ⚠️ The Mac's keychain is locked for a login over ssh: set
   `WatchiousRemoteBeforeBuild` to a command that unlocks it, such as a script on the Mac with `security unlock-keychain`.
 
+### Testing the hosts
+
+C# sends the same patches to every host, and each host applies them with its own code: `UiTree.kt`, `UiTree.swift`, the preview's
+`preview.js`, and `HostTree` in the C# tests. The files in `tests/golden` hold such patches and the tree a host must have after
+them: each control with every attribute it has, moved rows, pushed and popped pages, and batches a host must refuse. Every host
+replays the same files:
+
+| Host | Command | Where |
+| --- | --- | --- |
+| C# and the preview | `dotnet test --project tests/Watchious.Core.Tests/Watchious.Core.Tests.csproj` | anywhere |
+| Wear OS | `./gradlew :host:testDebugUnitTest` in `platforms/WearOS` | anywhere, without an emulator |
+| watchOS | `.github/scripts/watchos-golden.sh <work folder>` | a Mac with Xcode; draws in the watch simulator |
+
+They also check that a host reads each attribute on the control that sends it, by drawing the files (on Wear OS with
+Robolectric).
+
+A new control, attribute or event needs a place in `Pages/GoldenControlPage.razor` of the C# tests, which
+`HostCoverageTests` asks for. When the patches change on purpose, write the files again and look at the difference: next to each
+batch they say in words what is in it.
+
+```bash
+WATCHIOUS_UPDATE_GOLDEN=1 dotnet test --project tests/Watchious.Core.Tests/Watchious.Core.Tests.csproj -- --filter-class "*.GoldenTests"
+```
+
 ## Publishing
 
 All 11 packages always go out together, at the one version in `Directory.Build.props` (`<Version>`), and only by hand:
@@ -1326,7 +1350,7 @@ The workflow then:
 - packs and tests the packages with the same reusable workflow (`.github/workflows/packages.yml`) as every pull
   request: `pack.sh`, the tests, `check-packages.sh`, and `package-smoke.sh` on Linux (preview, Wear OS Release, live
   mode), once more on Linux without any workload (`--preview`), on Windows, and on macOS (watchOS simulator, watchOS live
-  host), where `watch-ipa.sh` also builds an App Store package and checks it. `start-wear-apks.py` starts the Release APKs on
+  host, and the SwiftUI host's own tests), where `watch-ipa.sh` also builds an App Store package and checks it. `start-wear-apks.py` starts the Release APKs on
   a Wear OS 4 and a Wear OS 7 emulator and opens every page. Nothing is pushed unless all of it passes;
 - logs in to nuget.org with Trusted Publishing: `NuGet/login` trades the job's GitHub OIDC token for an API key that is
   valid for an hour, so the repository holds no API key;

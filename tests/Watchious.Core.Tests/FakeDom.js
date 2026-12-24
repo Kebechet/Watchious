@@ -1,0 +1,122 @@
+"use strict";
+
+// What preview.js needs of a browser, for PreviewGoldenTests. Its elements only keep what the page writes to them.
+
+const window = globalThis;
+const location = { search: "", href: "http://localhost/", protocol: "http:" };
+const console = { warn: (message) => window.warnings.push(message) };
+const performance = { now: () => 0 };
+window.warnings = [];
+
+class FakeElement {
+    constructor(tag, id) {
+        this.tag = tag;
+        this.id = id;
+        this.childNodes = [];
+        this.dataset = {};
+        this.style = { setProperty() {} };
+        this.classList = { add() {} };
+    }
+
+    append(...children) {
+        this.childNodes.push(...children);
+    }
+
+    replaceChildren(...children) {
+        this.childNodes = children;
+    }
+
+    setAttribute() {}
+
+    getBoundingClientRect() {
+        return { width: 227, height: 227 };
+    }
+}
+
+const elementsById = new Map();
+const document = {
+    body: new FakeElement("body"),
+    activeElement: null,
+    addEventListener() {},
+    createElement: (tag) => new FakeElement(tag),
+    createElementNS: (namespace, tag) => new FakeElement(tag),
+    createTextNode: () => new FakeElement("#text"),
+    querySelector: () => document.getElementById("screen"),
+    getElementById(id) {
+        if (!elementsById.has(id)) {
+            elementsById.set(id, new FakeElement("div", id));
+        }
+        return elementsById.get(id);
+    },
+};
+
+class URLSearchParams {
+    get(name) {
+        return name === "platform" ? window.testPlatform : null;
+    }
+}
+
+class URL {
+    constructor(path) {
+        this.path = path;
+    }
+}
+
+class TextDecoder {
+    decode(bytes) {
+        return window.decodeUtf8(bytes);
+    }
+}
+
+const WheelEvent = { DOM_DELTA_PIXEL: 0, DOM_DELTA_LINE: 1 };
+
+class WebSocket {
+    static OPEN = 1;
+
+    constructor() {
+        window.testSocket = this;
+        this.sent = [];
+    }
+
+    send(message) {
+        this.sent.push(JSON.parse(message));
+    }
+}
+
+// Which attributes preview.js reads of which controls: "Label.Style". It keeps a control's attributes in a Map.
+const readAttributes = new Set();
+globalThis.Map = class extends Map {
+    get(key) {
+        const nodes = window.watchiousPreview?.nodes.values() ?? [];
+        const node = [...nodes].find((candidate) => candidate.attributes === this);
+        if (node) {
+            readAttributes.add(`${node.type}.${key}`);
+        }
+        return super.get(key);
+    }
+};
+window.readAttributeNames = () => [...readAttributes].join("\n");
+
+// Null when the page applied the batch, else its reason.
+window.applyBatch = (buffer) => {
+    window.testSocket.onmessage({ data: buffer });
+    return window.testSocket.sent.pop().failed ?? null;
+};
+
+window.turnCrowns = () => {
+    for (const node of window.watchiousPreview.nodes.values()) {
+        node.element.onwheel?.({ preventDefault() {}, deltaMode: WheelEvent.DOM_DELTA_PIXEL, deltaY: 100 });
+    }
+};
+
+window.describeTree = () => {
+    const quote = (text) => `"${text.replace(/\\/g, "\\\\").replace(/\n/g, "\\n").replace(/\r/g, "\\r").replace(/\t/g, "\\t").replace(/"/g, "\\\"")}"`;
+    const describe = (node, indent) => {
+        const text = node.text === null ? "" : ` ${quote(node.text)}`;
+        const attributes = [...node.attributes].sort(([a], [b]) => (a < b ? -1 : 1)).map(([name, value]) => ` ${name}=${quote(value)}`);
+        const events = [...node.events].sort(([a], [b]) => (a < b ? -1 : 1)).map(([name, id]) => ` @${name}=${id}`);
+        return [`${indent}${node.id} ${node.type}${text}${attributes.join("")}${events.join("")}`,
+            ...node.children.flatMap((child) => describe(child, `${indent}  `))];
+    };
+    return describe(window.watchiousPreview.root, "").join("\n");
+};

@@ -7,8 +7,9 @@ namespace Watchious.Core.Tests;
 
 // The names the C# controls send are plain strings that each host matches by hand, so a control, attribute, event or
 // value added to C# but not to a host would only show up as a missing or wrongly styled element
-// (https://github.com/Kebechet/Watchious/issues/3). Each name only has to appear somewhere in a host's sources: which
-// control reads it isn't checked.
+// (https://github.com/Kebechet/Watchious/issues/3). Here each name only has to appear somewhere in a host's sources. Which
+// control reads it is checked while each host draws the golden files (GoldenFile), which have every attribute of every control:
+// here for the preview, and in the hosts' own tests for Compose and SwiftUI.
 public partial class HostCoverageTests
 {
     // Read by the C# side only: tests find navigation pages by their route.
@@ -79,6 +80,54 @@ public partial class HostCoverageTests
         missing.ShouldBeEmpty($"{host} doesn't read these attributes or events");
     }
 
+    [Fact]
+    public void EveryAttributeAndEventOfEveryControl_IsInTheGoldenFiles()
+    {
+        // Arrange
+        var sent = ControlSources().SelectMany(file => NamesByControl(File.ReadAllText(file))).Distinct().ToList();
+
+        // Act
+        var recorded = GoldenFile.Names
+            .SelectMany(name => GoldenFile.Parse(GoldenFile.Read(name)))
+            .SelectMany(batch => batch.Tree)
+            .SelectMany(line => NamesInTree(line))
+            .Distinct();
+
+        // Assert
+        sent.ShouldContain("Label.Style");
+        sent.ShouldContain("NavigationStack.@back");
+        sent.Except(recorded).ShouldBeEmpty("GoldenTests has no page that sends these");
+    }
+
+    [Fact]
+    public void EveryAttributeOfEveryControl_IsReadByThePreview()
+    {
+        // Arrange
+        var sent = ControlSources().SelectMany(file => NamesByControl(File.ReadAllText(file)))
+            .Where(name => !name.Contains('@') && !CSharpOnlyAttributes.Contains(name.Split('.')[^1]))
+            .Distinct();
+
+        // Act
+        var read = new HashSet<string>();
+        foreach (var platform in new[] { "wearos", "watchos" })
+        {
+            foreach (var name in GoldenFile.Names)
+            {
+                using var page = new PreviewPage(platform);
+                foreach (var batch in GoldenFile.Parse(GoldenFile.Read(name)))
+                {
+                    page.Apply(batch.Patches);
+                    page.TurnCrowns();
+                }
+
+                read.UnionWith(page.ReadAttributes);
+            }
+        }
+
+        // Assert
+        sent.Except(read).ShouldBeEmpty("the preview doesn't read these attributes of these controls");
+    }
+
     [Theory]
     [MemberData(nameof(WatchHosts))]
     public void EveryEnumValue_IsKnownToTheHost(string host)
@@ -131,14 +180,40 @@ public partial class HostCoverageTests
     // and the preview must know their names, while the other host shows nothing for them.
     private static List<string> ControlsSource(Regex call, string host)
     {
-        var files = Directory.GetFiles(Path.Combine(Root, "src", "Watchious.Controls"), "*.cs", SearchOption.AllDirectories)
-            .Where(file => !file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal));
-        return files
+        return ControlSources()
             .SelectMany(file => call.Matches(File.ReadAllText(file)).Select(match => (Name: match.Groups["name"].Value, Platform: PlatformOfFile(file))))
             .GroupBy(found => found.Name)
             .Where(group => host == "Preview" || group.Any(found => found.Platform is null || found.Platform == host))
             .Select(group => group.Key)
             .ToList();
+    }
+
+    private static IEnumerable<string> ControlSources()
+    {
+        return Directory.GetFiles(Path.Combine(Root, "src", "Watchious.Controls"), "*.cs", SearchOption.AllDirectories)
+            .Where(file => !file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal));
+    }
+
+    // "Button.Text" for an attribute and "Button.@click" for an event: the names that follow each OpenElement in the source.
+    private static List<string> NamesByControl(string source)
+    {
+        var names = new List<string>();
+        var elements = OpenElement().Matches(source);
+        foreach (Match attribute in AddAttribute().Matches(source))
+        {
+            var control = elements.Last(element => element.Index < attribute.Index).Groups["name"].Value;
+            var name = attribute.Groups["name"].Value;
+            names.Add(name.StartsWith("on", StringComparison.Ordinal) ? $"{control}.@{name[2..]}" : $"{control}.{name}");
+        }
+
+        return names;
+    }
+
+    // The same names of a line of a golden file's tree, such as: 5 Button IsEnabled="true" Text="Start" @click=2
+    private static IEnumerable<string> NamesInTree(string line)
+    {
+        var control = line.TrimStart().Split(' ')[1];
+        return NameInTree().Matches(line).Select(match => $"{control}.{match.Groups["name"].Value}");
     }
 
     private static bool IsForHost(Type enumType, string host)
@@ -180,6 +255,9 @@ public partial class HostCoverageTests
 
         return directory?.FullName ?? throw new DirectoryNotFoundException("The repository root wasn't found above the test output.");
     }
+
+    [GeneratedRegex(@" (?<name>@?\w+)=(""([^""\\]|\\.)*""|\d+)")]
+    private static partial Regex NameInTree();
 
     [GeneratedRegex(@"OpenElement\(\d+,\s*(nameof\((?<name>\w+)\)|""(?<name>[\w.]+)"")\)")]
     private static partial Regex OpenElement();

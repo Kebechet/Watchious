@@ -5,6 +5,8 @@
     <IsPackable>false</IsPackable>
     <IsTestProject>true</IsTestProject>
     <OutputType>Exe</OutputType>
+    <!-- An icon known only at run time needs an entry in an app's project; the golden pages are no app. -->
+    <NoWarn>$(NoWarn);WATCHIOUS016</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
@@ -13,6 +15,9 @@
     <PackageReference Include="xunit.v3" Version="4.0.4" />
     <PackageReference Include="xunit.runner.visualstudio" Version="4.0.2" />
     <PackageReference Include="Shouldly" Version="4.3.0" />
+    <!-- Runs preview.js in PreviewGoldenTests. -->
+    <PackageReference Include="Jint" Version="4.18.2" />
+    <EmbeddedResource Include="FakeDom.js" LogicalName="FakeDom.js" />
   </ItemGroup>
 
   <ItemGroup>

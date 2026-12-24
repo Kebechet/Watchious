@@ -1,0 +1,89 @@
+# Image: with all it can send, without what is optional, and with other values.
+> AwAAAAsAAAAAAQEAAAAPAAAATmF2aWdhdGlvblN0YWNrBQEAAAAEAAAAYmFjawEAAAAAAAAAAQIAAAAEAAAAUGFnZQMCAAAABQAAAFJvdXRlAQAAAC8IAQAAAAAAAAACAAAACAAAAAAAAAAAAQAAAAEDAAAABgAAAFZTdGFjawIEAAAABQAAAAogICAgCAMAAAAAAAAABAAAAAgCAAAAAAAAAAMAAAABBQAAAAUAAABJbWFnZQMFAAAABQAAAFdpZHRoAgAAADI0AwUAAAAGAAAASGVpZ2h0AgAAADIwAwUAAAALAAAARGVzY3JpcHRpb24KAAAASGVhcnQgcmF0ZQMFAAAABAAAAEljb24FAAAASGVhcnQDBQAAABEAAABIb3Jpem9udGFsT3B0aW9ucwUAAABTdGFydAMFAAAADwAAAFZlcnRpY2FsT3B0aW9ucwMAAABFbmQIAwAAAAAAAAAFAAAAAQYAAAAGAAAASFN0YWNrCAMAAAACAAAABgAAAAEHAAAABQAAAEltYWdlAwcAAAAFAAAAV2lkdGgCAAAAMjQDBwAAAAYAAABIZWlnaHQCAAAAMjADBwAAAAsAAABEZXNjcmlwdGlvbgoAAABIZWFydCByYXRlAwcAAAAEAAAASWNvbgUAAABIZWFydAMHAAAAEQAAAEhvcml6b250YWxPcHRpb25zBQAAAFN0YXJ0AwcAAAAPAAAAVmVydGljYWxPcHRpb25zAwAAAEVuZAgGAAAAAAAAAAcAAAA=
+  Reset
+  CreateElement 1 NavigationStack
+  SetEvent 1 back=1
+  CreateElement 2 Page
+  SetAttribute 2 Route=/
+  InsertChild 1[0] 2
+  InsertChild 0[0] 1
+  CreateElement 3 VStack
+  CreateText 4 "\n    "
+  InsertChild 3[0] 4
+  InsertChild 2[0] 3
+  CreateElement 5 Image
+  SetAttribute 5 Width=24
+  SetAttribute 5 Height=20
+  SetAttribute 5 Description=Heart rate
+  SetAttribute 5 Icon=Heart
+  SetAttribute 5 HorizontalOptions=Start
+  SetAttribute 5 VerticalOptions=End
+  InsertChild 3[0] 5
+  CreateElement 6 HStack
+  InsertChild 3[2] 6
+  CreateElement 7 Image
+  SetAttribute 7 Width=24
+  SetAttribute 7 Height=20
+  SetAttribute 7 Description=Heart rate
+  SetAttribute 7 Icon=Heart
+  SetAttribute 7 HorizontalOptions=Start
+  SetAttribute 7 VerticalOptions=End
+  InsertChild 6[0] 7
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 VStack
+|         5 Image Description="Heart rate" Height="20" HorizontalOptions="Start" Icon="Heart" VerticalOptions="End" Width="24"
+|         4 #text "\n    "
+|         6 HStack
+|           7 Image Description="Heart rate" Height="20" HorizontalOptions="Start" Icon="Heart" VerticalOptions="End" Width="24"
+> AwAAAAMFAAAABgAAAFNvdXJjZQQAAABsb2dvBAUAAAAFAAAAV2lkdGgEBQAAAAYAAABIZWlnaHQEBQAAAAsAAABEZXNjcmlwdGlvbgQFAAAABAAAAEljb24EBQAAABEAAABIb3Jpem9udGFsT3B0aW9ucwQFAAAADwAAAFZlcnRpY2FsT3B0aW9ucwMHAAAABgAAAFNvdXJjZQQAAABsb2dvBAcAAAAFAAAAV2lkdGgEBwAAAAYAAABIZWlnaHQEBwAAAAsAAABEZXNjcmlwdGlvbgQHAAAABAAAAEljb24EBwAAABEAAABIb3Jpem9udGFsT3B0aW9ucwQHAAAADwAAAFZlcnRpY2FsT3B0aW9ucw==
+  SetAttribute 5 Source=logo
+  RemoveAttribute 5 Width
+  RemoveAttribute 5 Height
+  RemoveAttribute 5 Description
+  RemoveAttribute 5 Icon
+  RemoveAttribute 5 HorizontalOptions
+  RemoveAttribute 5 VerticalOptions
+  SetAttribute 7 Source=logo
+  RemoveAttribute 7 Width
+  RemoveAttribute 7 Height
+  RemoveAttribute 7 Description
+  RemoveAttribute 7 Icon
+  RemoveAttribute 7 HorizontalOptions
+  RemoveAttribute 7 VerticalOptions
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 VStack
+|         5 Image Source="logo"
+|         4 #text "\n    "
+|         6 HStack
+|           7 Image Source="logo"
+> AwAAAAQFAAAABgAAAFNvdXJjZQMFAAAABQAAAFdpZHRoAgAAADMyAwUAAAAGAAAASGVpZ2h0AgAAADMyAwUAAAALAAAARGVzY3JpcHRpb24EAAAASGlrZQMFAAAABAAAAEljb24DAAAAUnVuAwUAAAALAAAAQXBwbGVTeW1ib2wNAAAAZmlndXJlLmhpa2luZwMFAAAADAAAAE1hdGVyaWFsSWNvbgYAAABIaWtpbmcDBQAAABEAAABIb3Jpem9udGFsT3B0aW9ucwQAAABGaWxsAwUAAAAPAAAAVmVydGljYWxPcHRpb25zBgAAAENlbnRlcgQHAAAABgAAAFNvdXJjZQMHAAAABQAAAFdpZHRoAgAAADMyAwcAAAAGAAAASGVpZ2h0AgAAADMyAwcAAAALAAAARGVzY3JpcHRpb24EAAAASGlrZQMHAAAABAAAAEljb24DAAAAUnVuAwcAAAALAAAAQXBwbGVTeW1ib2wNAAAAZmlndXJlLmhpa2luZwMHAAAADAAAAE1hdGVyaWFsSWNvbgYAAABIaWtpbmcDBwAAABEAAABIb3Jpem9udGFsT3B0aW9ucwQAAABGaWxsAwcAAAAPAAAAVmVydGljYWxPcHRpb25zBgAAAENlbnRlcg==
+  RemoveAttribute 5 Source
+  SetAttribute 5 Width=32
+  SetAttribute 5 Height=32
+  SetAttribute 5 Description=Hike
+  SetAttribute 5 Icon=Run
+  SetAttribute 5 AppleSymbol=figure.hiking
+  SetAttribute 5 MaterialIcon=Hiking
+  SetAttribute 5 HorizontalOptions=Fill
+  SetAttribute 5 VerticalOptions=Center
+  RemoveAttribute 7 Source
+  SetAttribute 7 Width=32
+  SetAttribute 7 Height=32
+  SetAttribute 7 Description=Hike
+  SetAttribute 7 Icon=Run
+  SetAttribute 7 AppleSymbol=figure.hiking
+  SetAttribute 7 MaterialIcon=Hiking
+  SetAttribute 7 HorizontalOptions=Fill
+  SetAttribute 7 VerticalOptions=Center
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 VStack
+|         5 Image AppleSymbol="figure.hiking" Description="Hike" Height="32" HorizontalOptions="Fill" Icon="Run" MaterialIcon="Hiking" VerticalOptions="Center" Width="32"
+|         4 #text "\n    "
+|         6 HStack
+|           7 Image AppleSymbol="figure.hiking" Description="Hike" Height="32" HorizontalOptions="Fill" Icon="Run" MaterialIcon="Hiking" VerticalOptions="Center" Width="32"

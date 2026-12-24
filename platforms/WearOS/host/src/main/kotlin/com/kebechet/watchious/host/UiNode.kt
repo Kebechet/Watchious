@@ -13,9 +13,15 @@ internal class UiNode(val id: Int, val type: String) {
     val children = mutableStateListOf<UiNode>()
     var text by mutableStateOf<String?>(null)
 
-    fun attribute(name: String): String? = attributes[name]
+    fun attribute(name: String): String? {
+        onAttributeRead?.invoke(type, name)
+        return attributes[name]
+    }
 
     companion object {
         const val TEXT_TYPE = "#text"
+
+        // Only a test sets it, to see that each control reads what C# sends it (HostCoverageTest).
+        var onAttributeRead: ((type: String, name: String) -> Unit)? = null
     }
 }
