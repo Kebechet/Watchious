@@ -2,7 +2,7 @@ name: Demo
 
 # Builds the apps in demo/ as a user's app is built: from the Kebechet.Watchious.* packages on nuget.org at the
 # version each project names, with nothing from this repository's sources. Wear OS in Release (R8 included) on Linux,
-# watchOS for the simulator on macOS. A failure means the released packages don't build a template app, or a demo
+# watchOS for the simulator on macOS, each on .NET 10, as the projects say, and on .NET 11. A failure means the released packages don't build a template app, or a demo
 # uses something its version doesn't have. Also weekly, so a broken dependency of a released version shows up.
 
 on:
@@ -29,14 +29,11 @@ concurrency:
 env:
   DOTNET_NOLOGO: true
   DOTNET_CLI_TELEMETRY_OPTOUT: true
-  # As in packages.yml: the SDK and workload set the released packages are built and tested with.
-  DOTNET_SDK_VERSION: '10.0.404'
-  DOTNET_WORKLOAD_SET: '10.0.404'
   XCODE_VERSION: '27.2'
 
 jobs:
   wearos:
-    name: ${{ matrix.demo }} (Linux, Wear OS Release)
+    name: ${{ matrix.demo }} (Linux, Wear OS Release, ${{ matrix.framework }})
     # Pinned, as packages.yml, so the JDK 21 used below stays on the image.
     runs-on: ubuntu-24.04
     timeout-minutes: 45
@@ -44,8 +41,23 @@ jobs:
       fail-fast: false
       matrix:
         demo: [DotNetSplash, Breathing]
+        framework: [net10.0, net11.0]
+        # As in packages.yml: the SDKs and workload sets the packages are tested with.
+        include:
+          - framework: net10.0
+            dotnet: '10.0.404'
+            android: "'platforms;android-36' 'build-tools;36.0.0'"
+          - framework: net11.0
+            dotnet: '11.0.100'
+            android: "'platforms;android-37.0' 'build-tools;37.0.0'"
+    env:
+      DOTNET_SDK_VERSION: ${{ matrix.dotnet }}
+      DOTNET_WORKLOAD_SET: ${{ matrix.dotnet }}
     steps:
       - uses: actions/checkout@v7
+
+      - name: Target ${{ matrix.framework }}
+        run: sed -i 's/net10\.0/${{ matrix.framework }}/g' demo/*/*.csproj
 
       - name: Install .NET ${{ env.DOTNET_SDK_VERSION }} and the android workload
         run: |
@@ -57,24 +69,24 @@ jobs:
           echo "$install_dir" >> "$GITHUB_PATH"
           "$install_dir/dotnet" workload install android --version "$DOTNET_WORKLOAD_SET"
 
-      - name: Use JDK 21 and Android platform 36
+      - name: Use JDK 21 and the Android platform
         run: |
           set -euo pipefail
           echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'platforms;android-36' 'build-tools;36.0.0'
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install ${{ matrix.android }}
 
       - name: Build for Wear OS (Release) from nuget.org
         working-directory: demo/${{ matrix.demo }}
         run: |
           set -euo pipefail
-          dotnet build -f net10.0-android -c Release -nologo
-          apk="$(find bin/Release/net10.0-android -name '*-Signed.apk' | head -1)"
+          dotnet build -f ${{ matrix.framework }}-android -c Release -nologo
+          apk="$(find bin/Release/${{ matrix.framework }}-android -name '*-Signed.apk' | head -1)"
           [ -n "$apk" ] || { echo "::error::The Release build made no signed APK."; exit 1; }
           echo "Wear OS APK: $apk"
 
       - name: Build the preview
         working-directory: demo/${{ matrix.demo }}
-        run: dotnet build -f net10.0 -nologo
+        run: dotnet build -f ${{ matrix.framework }} -nologo
 
       # They run the app's pages on .NET, with fake watch APIs.
       - name: Test
@@ -82,7 +94,7 @@ jobs:
         run: dotnet test --project "demo/${{ matrix.demo }}.Tests/${{ matrix.demo }}.Tests.csproj"
 
   watchos:
-    name: ${{ matrix.demo }} (macOS, watchOS simulator)
+    name: ${{ matrix.demo }} (macOS, watchOS simulator, ${{ matrix.framework }})
     # Xcode 27.2 with watchOS 27.2 simulators, as packages.yml.
     runs-on: xcode-27
     timeout-minutes: 45
@@ -90,8 +102,21 @@ jobs:
       fail-fast: false
       matrix:
         demo: [DotNetSplash, Breathing]
+        framework: [net10.0, net11.0]
+        include:
+          - framework: net10.0
+            dotnet: '10.0.404'
+          - framework: net11.0
+            dotnet: '11.0.100'
+    env:
+      DOTNET_SDK_VERSION: ${{ matrix.dotnet }}
+      DOTNET_WORKLOAD_SET: ${{ matrix.dotnet }}
     steps:
       - uses: actions/checkout@v7
+
+      # BSD sed: -i takes a suffix.
+      - name: Target ${{ matrix.framework }}
+        run: sed -i '' 's/net10\.0/${{ matrix.framework }}/g' demo/*/*.csproj
 
       - name: Select Xcode ${{ env.XCODE_VERSION }}
         run: sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app"
@@ -111,7 +136,7 @@ jobs:
         working-directory: demo/${{ matrix.demo }}
         run: |
           set -euo pipefail
-          dotnet build -f net10.0-watchos -nologo
-          app="$(find bin -path '*net10.0-watchos*' -name '*.app' -type d | head -1)"
+          dotnet build -f ${{ matrix.framework }}-watchos -nologo
+          app="$(find bin -path '*${{ matrix.framework }}-watchos*' -name '*.app' -type d | head -1)"
           [ -n "$app" ] || { echo "::error::The watchOS build made no .app."; exit 1; }
           echo "watchOS simulator app: $app"

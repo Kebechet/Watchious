@@ -27,6 +27,10 @@ container.
 | `--platforms wearos` | Wear OS | `android` |
 | `--platforms watchos` | Apple Watch | none for the preview, `ios` on the Mac |
 
+`--framework net11.0` makes an app on .NET 11: its target frameworks are `net11.0-android`, `net11.0-watchos` and
+`net11.0`, and the commands say so too. The default is `net10.0`.
+[What differs on .NET 11](https://github.com/Kebechet/Watchious#net-11).
+
 The project names `Kebechet.Watchious.Sdk` of this template's version,
 `<Project Sdk="Kebechet.Watchious.Sdk/<version>">`: all Watchious packages share one version, and the SDK adds the
 others at its own. `--sdk-version` names another version:

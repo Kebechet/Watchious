@@ -42,6 +42,8 @@ cd MyWatchApp
 dotnet run -f net10.0
 ```
 
+`--framework net11.0` makes an app on .NET 11, and the commands here then say `net11.0` too ([what differs](#net-11)).
+
 `--platforms` says which watches the app is for: `wearos`, `watchos`, or both, which is the default. What each needs:
 
 - **Wear OS:** the `android` workload (`dotnet workload install android`), already for the restore, so also for the preview
@@ -1121,7 +1123,7 @@ later stand in for the published one on that machine, and the test refuses a ver
   processor type and builds only that one: 54 MB instead of 124 MB for the Counter sample. Every other build, `dotnet publish`
   included, has all three (`android-arm`, `android-arm64` and `android-x64`), and so does a run of an app that sets
   `RuntimeIdentifiers` itself. With several devices and none picked, a run doesn't know the watch, builds all three and says
-  so. These commands use the template's `net10.0-*` frameworks; an app on .NET 11 says `net11.0-*`.
+  so. These commands use the template's `net10.0-*` frameworks; an app on [.NET 11](#net-11) says `net11.0-*`.
   - An Apple Watch is reached over a Wi-Fi tunnel that drops while the watch sleeps. Run waits for the watch,
     keeps the tunnel up during the install, and tries install and launch again while the watch can't be reached
     (up to 5 times, 10 s apart), so a dozing watch only needs a wake-up. Signing and provisioning errors fail at
@@ -1146,6 +1148,34 @@ later stand in for the published one on that machine, and the test refuses a ver
     before it is added to the list (`WatchiousTestedIOSSdkVersions`). Its badge at the top turns red when a newer
     .NET release, the next preview included, breaks the start-up, even while the tested versions still work; the run
     shows which version it was.
+- <a id="net-11"></a>**.NET 11:** `dotnet new watchious --framework net11.0` makes the app; an existing one says `net11.0`
+  instead of `net10.0` everywhere in its project. CI builds and tests the packages with both. For watchOS nothing changes
+  but the .NET for iOS version above. On Wear OS two things do:
+  - **The runtime.** `net10.0-android` runs on Mono and `net11.0-android` on CoreCLR. Neither the app nor Watchious can
+    choose: the .NET 11 SDK refuses Mono on Android (`NETSDK1242`). The Counter sample's Release build on the Wear OS 5
+    emulator:
+
+    | | .NET 10 (Mono) | .NET 11 (CoreCLR) |
+    |---|---|---|
+    | Cold start | 0.9 s | 0.8 s |
+    | Memory (PSS) | 90 MB | 116 MB |
+    | Code for one processor type and the rest, as the watch downloads them | 12 MB | 15 MB |
+
+    ⚠️ CoreCLR passed on the Wear OS 5 and 7 emulators only (every page of the sample, sensors, exceptions in Java
+    callbacks, a workout that survives the end of its process, notifications and background tasks with the app closed), not
+    yet on a watch.
+  - **Android 17.** `net11.0-android` targets API level 37, and Wear OS 7 (Android 17) then applies
+    [its rules for such apps](https://developer.android.com/about/versions/17/behavior-changes-17). The minimum stays
+    Wear OS 3.
+    - ⚠️ **A connection to a computer or device in the local network hangs until its timeout**, with no error that names
+      the reason, unless the app has the permission `ACCESS_LOCAL_NETWORK`. Also from the emulator to `10.0.2.2`.
+      Declare it in `Platforms/WearOS/AndroidManifest.xml`
+      (`<uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />`) and ask the user for it, for example
+      in `MainActivity` with `RequestPermissions(["android.permission.ACCESS_LOCAL_NETWORK"], 0)`. The internet needs no
+      permission, and neither do the inspector and live mode, which reach the computer through adb.
+    - An app that plays sound itself is silent in the background unless a foreground service runs that was started while
+      the app was open, as a workout's is. `ITextToSpeech` isn't affected: the watch's speech engine plays the sound.
+  - `-p:Device=` also takes the name of an emulator, and starts the emulator if it isn't running.
 - **Release:** from CI pipelines, like a MAUI app: `dotnet publish -f net10.0-android` gives the Play Store
   bundle, and `dotnet build -f net10.0-watchos -r ios-arm64 -p:BuildIpa=true` on a macOS runner gives the
   App Store `.ipa`, inside the watch-only container Apple requires (`WatchiousContainerProvision` is the
@@ -1247,7 +1277,7 @@ which versions are updated by hand.
 | UI language | Razor only (no XAML) |
 | Wear OS native layer | Compose for Wear OS host written in Kotlin |
 | Android libraries | The host and the optional packages take AndroidX, Compose, Kotlin and Play Services from Microsoft's NuGet bindings (`Xamarin.AndroidX.*`, `Xamarin.GooglePlayServices.*`), like a MAUI app. NuGet then keeps one copy of each library, shared with any other package the app adds; bundling the jars inside Watchious's own packages made the app's build fail with duplicate classes as soon as a second package brought the same library. The few libraries Microsoft doesn't publish (Wear Compose Material3, Health Services 1.1) come from Google's Maven repository (`AndroidMavenLibrary`), and .NET for Android's Java dependency verification fails the build when a dependency has no package. |
-| Target versions | .NET 11 and later. Minimum Wear OS 3 (Android API 30), built for 32-bit and 64-bit ARM: Samsung's Galaxy Watches run 32-bit Android even on 64-bit chips, and .NET builds 64-bit only by default. Minimum watchOS 27: below it the App Store requires an `arm64_32` slice (ITMS-90733), which NativeAOT cannot build. |
+| Target versions | .NET 10 and 11 ([what differs](#net-11)). Minimum Wear OS 3 (Android API 30), built for 32-bit and 64-bit ARM: Samsung's Galaxy Watches run 32-bit Android even on 64-bit chips, and .NET builds 64-bit only by default. Minimum watchOS 27: below it the App Store requires an `arm64_32` slice (ITMS-90733), which NativeAOT cannot build. |
 | Target frameworks | Wear OS uses the standard `net11.0-android`, so the .NET for Android build, debugger and Android NuGet packages keep working. A custom `net11.0-wearos` would lose all of them. watchOS gets Watchious's own `net11.0-watchos`, because .NET has none and there are no watchOS packages to lose. |
 | Naming | Watchious's own folders, projects and packages say `WearOS` and `watchOS`, never `Android` or `iOS`. Those names mean the phone, where the messaging code also runs. Like MAUI (`Platforms/iOS`, `DevicePlatform.watchOS`), a platform name on its own keeps Apple's casing (`Watchious.Hosts.watchOS`); inside a longer identifier it is Pascal-cased, as in .NET's `OperatingSystem.IsWatchOS()` (`WatchOSBridge`). Names are lowercase only where the tool requires it: the `net11.0-watchos` target framework, compiler target triples and Gradle project names. |
 | Supported Apple Watches | Series 9 / Ultra 2 / SE 3 and newer (`arm64`). No `arm64_32` watches. |

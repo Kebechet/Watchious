@@ -20,7 +20,8 @@ env:
   DOTNET_NOLOGO: true
   DOTNET_CLI_TELEMETRY_OPTOUT: true
   # The SDK and workload set the packages are built and tested with. The Android packages come out as
-  # lib/net10.0-android36.0 from this workload set, and Kebechet.Watchious.Sdk is tested with its .NET for iOS.
+  # lib/net10.0-android36.0 from this workload set, and Kebechet.Watchious.Sdk is tested with its .NET for iOS. The
+  # .NET 11 jobs below test the same packages with an app on .NET 11.
   DOTNET_SDK_VERSION: '10.0.404'
   DOTNET_WORKLOAD_SET: '10.0.404'
   XCODE_VERSION: '27.2'
@@ -133,13 +134,72 @@ jobs:
           path: ${{ runner.temp }}/package-smoke/logs
           if-no-files-found: ignore
 
+  # .NET 11 runs a Wear OS app on another runtime (CoreCLR instead of Mono) and targets Android 17 (API 37).
+  smoke-wearos-dotnet11:
+    name: Smoke (Linux, Wear OS, .NET 11)
+    needs: pack-test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      DOTNET_SDK_VERSION: '11.0.100'
+      DOTNET_WORKLOAD_SET: '11.0.100'
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install .NET ${{ env.DOTNET_SDK_VERSION }} and the android workload
+        run: |
+          set -euo pipefail
+          install_dir="$RUNNER_TEMP/dotnet"
+          curl -sSL https://dot.net/v1/dotnet-install.sh -o "$RUNNER_TEMP/dotnet-install.sh"
+          bash "$RUNNER_TEMP/dotnet-install.sh" --version "$DOTNET_SDK_VERSION" --install-dir "$install_dir" --no-path
+          echo "DOTNET_ROOT=$install_dir" >> "$GITHUB_ENV"
+          echo "$install_dir" >> "$GITHUB_PATH"
+          "$install_dir/dotnet" workload install android --version "$DOTNET_WORKLOAD_SET"
+
+      - name: Use JDK 21 and Android platform 37
+        run: |
+          set -euo pipefail
+          echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'platforms;android-37.0' 'build-tools;37.0.0'
+
+      - name: Download the packages
+        uses: actions/download-artifact@v8
+        with:
+          name: packages
+          path: ${{ runner.temp }}/packages
+
+      - name: Smoke-test the packages (preview, Wear OS Release, live mode)
+        run: bash .github/scripts/package-smoke.sh --framework net11.0 "$RUNNER_TEMP/packages" "$VERSION" "$RUNNER_TEMP/package-smoke"
+
+      - name: Upload the smoke test logs
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: package-smoke-logs-linux-dotnet11
+          path: ${{ runner.temp }}/package-smoke/logs
+          if-no-files-found: ignore
+
   smoke-watchos:
-    name: Smoke (macOS, watchOS simulator)
+    name: ${{ matrix.name }}
     needs: pack-test
     # Xcode 27.2 with watchOS 27.2 simulators, as the watchOS canary:
     # https://github.com/actions/runner-images/blob/main/images/macos/xcode-27-arm64-Readme.md
     runs-on: xcode-27
     timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Smoke (macOS, watchOS simulator)
+            dotnet: '10.0.404'
+            logs: package-smoke-logs-watchos
+          - name: Smoke (macOS, watchOS simulator, .NET 11)
+            dotnet: '11.0.100'
+            options: --framework net11.0
+            logs: package-smoke-logs-watchos-dotnet11
+    env:
+      DOTNET_SDK_VERSION: ${{ matrix.dotnet }}
+      DOTNET_WORKLOAD_SET: ${{ matrix.dotnet }}
     steps:
       - uses: actions/checkout@v7
 
@@ -164,12 +224,12 @@ jobs:
           path: ${{ runner.temp }}/packages
 
       - name: Smoke-test the packages (watchOS simulator, watchOS live host)
-        run: bash .github/scripts/package-smoke.sh --watchos "$RUNNER_TEMP/packages" "$VERSION" "$RUNNER_TEMP/package-smoke"
+        run: bash .github/scripts/package-smoke.sh --watchos ${{ matrix.options }} "$RUNNER_TEMP/packages" "$VERSION" "$RUNNER_TEMP/package-smoke"
 
       - name: Upload the smoke test logs
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
-          name: package-smoke-logs-watchos
+          name: ${{ matrix.logs }}
           path: ${{ runner.temp }}/package-smoke/logs
           if-no-files-found: ignore
