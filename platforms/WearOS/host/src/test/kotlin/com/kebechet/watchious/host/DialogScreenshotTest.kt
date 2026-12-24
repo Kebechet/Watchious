@@ -23,29 +23,43 @@ internal class DialogScreenshotTest {
 
     @Test
     @Config(qualifiers = "w192dp-h192dp-small-notlong-round-watch-xhdpi-keyshidden-nonav")
-    fun smallWatch() = looksAsRecorded("dialog-small")
+    fun smallWatch() = looksAsRecorded("dialog", "small")
 
     @Test
     @Config(qualifiers = "w227dp-h227dp-small-notlong-round-watch-xhdpi-keyshidden-nonav")
-    fun largeWatch() = looksAsRecorded("dialog-large")
+    fun largeWatch() = looksAsRecorded("dialog", "large")
 
     @Test
     @Config(qualifiers = "w192dp-h192dp-small-notlong-round-watch-xhdpi-keyshidden-nonav", fontScale = 1.24f)
-    fun largestText() = looksAsRecorded("dialog-largest-text")
+    fun largestText() = looksAsRecorded("dialog", "largest-text")
 
-    private fun looksAsRecorded(name: String) {
+    @Test
+    @Config(qualifiers = "w192dp-h192dp-small-notlong-round-watch-xhdpi-keyshidden-nonav")
+    fun confirmations_smallWatch() = looksAsRecorded("confirmation", "small")
+
+    @Test
+    @Config(qualifiers = "w227dp-h227dp-small-notlong-round-watch-xhdpi-keyshidden-nonav")
+    fun confirmations_largeWatch() = looksAsRecorded("confirmation", "large")
+
+    @Test
+    @Config(qualifiers = "w192dp-h192dp-small-notlong-round-watch-xhdpi-keyshidden-nonav", fontScale = 1.24f)
+    fun confirmations_largestText() = looksAsRecorded("confirmation", "largest-text")
+
+    private fun looksAsRecorded(file: String, watch: String) {
         val tree = UiTree()
         compose.setContent {
             WatchiousScreen(tree.root, error = null, onDismissError = {}, dispatch = { _, _, _ -> })
         }
 
-        val screens = Golden.read("dialog").mapNotNull { batch ->
+        val screens = Golden.read(file).mapNotNull { batch ->
             compose.runOnIdle { tree.apply(batch.patches) }
             compose.waitForIdle()
+            // A confirmation's text and icon appear after a moment.
+            compose.mainClock.advanceTimeBy(1000)
             compose.runOnIdle { drawDialog() }
         }
 
-        Screenshots.compare(name, listOf(screens))
+        Screenshots.compare("$file-$watch", listOf(screens))
     }
 
     private fun drawDialog(): Bitmap? {

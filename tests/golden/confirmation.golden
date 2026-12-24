@@ -1,0 +1,161 @@
+# Confirmations over a page, one after the other. The host closes them by itself.
+> AwAAAAsAAAAAAQEAAAAPAAAATmF2aWdhdGlvblN0YWNrBQEAAAAEAAAAYmFjawEAAAAAAAAAAQIAAAAEAAAAUGFnZQMCAAAABQAAAFJvdXRlAQAAAC8IAQAAAAAAAAACAAAACAAAAAAAAAAAAQAAAAIDAAAAAQAAAAoIAgAAAAAAAAADAAAAAgQAAAABAAAACggCAAAAAQAAAAQAAAACBQAAAAEAAAAKCAIAAAACAAAABQAAAAEGAAAABQAAAExhYmVsAwYAAAAFAAAAU3R5bGUEAAAAQm9keQIHAAAACQAAAE5vdCBhc2tlZAgGAAAAAAAAAAcAAAAIAgAAAAAAAAAGAAAAAQgAAAAGAAAAQnV0dG9uAwgAAAAEAAAAVGV4dAMAAABBc2sFCAAAAAUAAABjbGljawIAAAAAAAAACAIAAAACAAAACAAAAAEJAAAABgAAAEJ1dHRvbgMJAAAABAAAAFRleHQFAAAAQ291bnQFCQAAAAUAAABjbGljawMAAAAAAAAACAIAAAAEAAAACQAAAAEKAAAABQAAAExhYmVsAwoAAAAFAAAAU3R5bGUEAAAAQm9keQILAAAABwAAAENvdW50OiAICgAAAAAAAAALAAAAAgwAAAABAAAAMAgKAAAAAQAAAAwAAAAIAgAAAAYAAAAKAAAA
+  Reset
+  CreateElement 1 NavigationStack
+  SetEvent 1 back=1
+  CreateElement 2 Page
+  SetAttribute 2 Route=/
+  InsertChild 1[0] 2
+  InsertChild 0[0] 1
+  CreateText 3 "\n"
+  InsertChild 2[0] 3
+  CreateText 4 "\n"
+  InsertChild 2[1] 4
+  CreateText 5 "\n"
+  InsertChild 2[2] 5
+  CreateElement 6 Label
+  SetAttribute 6 Style=Body
+  CreateText 7 "Not asked"
+  InsertChild 6[0] 7
+  InsertChild 2[0] 6
+  CreateElement 8 Button
+  SetAttribute 8 Text=Ask
+  SetEvent 8 click=2
+  InsertChild 2[2] 8
+  CreateElement 9 Button
+  SetAttribute 9 Text=Count
+  SetEvent 9 click=3
+  InsertChild 2[4] 9
+  CreateElement 10 Label
+  SetAttribute 10 Style=Body
+  CreateText 11 "Count: "
+  InsertChild 10[0] 11
+  CreateText 12 "0"
+  InsertChild 10[1] 12
+  InsertChild 2[6] 10
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       6 Label Style="Body"
+|         7 #text "Not asked"
+|       3 #text "\n"
+|       8 Button Text="Ask" @click=2
+|       4 #text "\n"
+|       9 Button Text="Count" @click=3
+|       5 #text "\n"
+|       10 Label Style="Body"
+|         11 #text "Count: "
+|         12 #text "0"
+
+# Something worked
+> AwAAAAENAAAABgAAAERpYWxvZwMNAAAABQAAAFN0eWxlDAAAAENvbmZpcm1hdGlvbgMNAAAABQAAAFRpdGxlBQAAAFNhdmVkBQ0AAAAJAAAAZGlzbWlzc2VkBAAAAAAAAAADDQAAAAQAAABLaW5kBwAAAFN1Y2Nlc3MIAQAAAAEAAAANAAAA
+  CreateElement 13 Dialog
+  SetAttribute 13 Style=Confirmation
+  SetAttribute 13 Title=Saved
+  SetEvent 13 dismissed=4
+  SetAttribute 13 Kind=Success
+  InsertChild 1[1] 13
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       6 Label Style="Body"
+|         7 #text "Not asked"
+|       3 #text "\n"
+|       8 Button Text="Ask" @click=2
+|       4 #text "\n"
+|       9 Button Text="Count" @click=3
+|       5 #text "\n"
+|       10 Label Style="Body"
+|         11 #text "Count: "
+|         12 #text "0"
+|     13 Dialog Kind="Success" Style="Confirmation" Title="Saved" @dismissed=4
+
+# Something failed, with a duration
+> AwAAAAEOAAAABgAAAERpYWxvZwMOAAAABQAAAFN0eWxlDAAAAENvbmZpcm1hdGlvbgMOAAAABQAAAFRpdGxlEAAAAENvdWxkbid0IGNvbm5lY3QFDgAAAAkAAABkaXNtaXNzZWQFAAAAAAAAAAMOAAAABAAAAEtpbmQHAAAARmFpbHVyZQMOAAAACAAAAER1cmF0aW9uBQAAADEwMDAwCAEAAAABAAAADgAAAAkBAAAAAgAAAA==
+  CreateElement 14 Dialog
+  SetAttribute 14 Style=Confirmation
+  SetAttribute 14 Title=Couldn't connect
+  SetEvent 14 dismissed=5
+  SetAttribute 14 Kind=Failure
+  SetAttribute 14 Duration=10000
+  InsertChild 1[1] 14
+  RemoveChild 1[2]
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       6 Label Style="Body"
+|         7 #text "Not asked"
+|       3 #text "\n"
+|       8 Button Text="Ask" @click=2
+|       4 #text "\n"
+|       9 Button Text="Count" @click=3
+|       5 #text "\n"
+|       10 Label Style="Body"
+|         11 #text "Count: "
+|         12 #text "0"
+|     14 Dialog Duration="10000" Kind="Failure" Style="Confirmation" Title="Couldn't connect" @dismissed=5
+
+# The phone goes on
+> AwAAAAEPAAAABgAAAERpYWxvZwMPAAAABQAAAFN0eWxlDAAAAENvbmZpcm1hdGlvbgMPAAAABQAAAFRpdGxlEQAAAENvbnRpbnVlIG9uIHBob25lBQ8AAAAJAAAAZGlzbWlzc2VkBgAAAAAAAAADDwAAAAQAAABLaW5kCwAAAE9wZW5PblBob25lCAEAAAABAAAADwAAAAkBAAAAAgAAAA==
+  CreateElement 15 Dialog
+  SetAttribute 15 Style=Confirmation
+  SetAttribute 15 Title=Continue on phone
+  SetEvent 15 dismissed=6
+  SetAttribute 15 Kind=OpenOnPhone
+  InsertChild 1[1] 15
+  RemoveChild 1[2]
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       6 Label Style="Body"
+|         7 #text "Not asked"
+|       3 #text "\n"
+|       8 Button Text="Ask" @click=2
+|       4 #text "\n"
+|       9 Button Text="Count" @click=3
+|       5 #text "\n"
+|       10 Label Style="Body"
+|         11 #text "Count: "
+|         12 #text "0"
+|     15 Dialog Kind="OpenOnPhone" Style="Confirmation" Title="Continue on phone" @dismissed=6
+
+# With a text that doesn't fit in one line
+> AwAAAAEQAAAABgAAAERpYWxvZwMQAAAABQAAAFN0eWxlDAAAAENvbmZpcm1hdGlvbgMQAAAABQAAAFRpdGxlKgAAAFlvdXIgd29ya291dCBjb3VsZG4ndCBiZSBzZW50IHRvIHRoZSBwaG9uZQUQAAAACQAAAGRpc21pc3NlZAcAAAAAAAAAAxAAAAAEAAAAS2luZAcAAABGYWlsdXJlCAEAAAABAAAAEAAAAAkBAAAAAgAAAA==
+  CreateElement 16 Dialog
+  SetAttribute 16 Style=Confirmation
+  SetAttribute 16 Title=Your workout couldn't be sent to the phone
+  SetEvent 16 dismissed=7
+  SetAttribute 16 Kind=Failure
+  InsertChild 1[1] 16
+  RemoveChild 1[2]
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       6 Label Style="Body"
+|         7 #text "Not asked"
+|       3 #text "\n"
+|       8 Button Text="Ask" @click=2
+|       4 #text "\n"
+|       9 Button Text="Count" @click=3
+|       5 #text "\n"
+|       10 Label Style="Body"
+|         11 #text "Count: "
+|         12 #text "0"
+|     16 Dialog Kind="Failure" Style="Confirmation" Title="Your workout couldn't be sent to the phone" @dismissed=7
+
+# Closed
+> AwAAAAkBAAAAAQAAAA==
+  RemoveChild 1[1]
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       6 Label Style="Body"
+|         7 #text "Not asked"
+|       3 #text "\n"
+|       8 Button Text="Ask" @click=2
+|       4 #text "\n"
+|       9 Button Text="Count" @click=3
+|       5 #text "\n"
+|       10 Label Style="Body"
+|         11 #text "Count: "
+|         12 #text "0"

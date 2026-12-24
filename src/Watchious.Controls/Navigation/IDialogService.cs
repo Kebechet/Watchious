@@ -26,4 +26,9 @@ public interface IDialogService
         string cancel = "Cancel",
         string? placeholder = null,
         string initialValue = "");
+
+    // Tells how something went, and closes by itself. The task completes once it has closed, so what follows, such as going back,
+    // waits for it. Without a duration it shows for the platform's own time: about 2 seconds on watchOS, 4 on Wear OS.
+    // Success and Failure also play their haptic, so don't play one with IHaptics.
+    Task DisplayConfirmationAsync(ConfirmationKind kind, string text, TimeSpan? duration = null);
 }

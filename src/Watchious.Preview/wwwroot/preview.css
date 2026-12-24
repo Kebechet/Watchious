@@ -1121,8 +1121,8 @@ main {
 }
 
 /* An alert's text is in the middle of the space above its buttons. */
-.wearos .dialog:not(.sheet, :has(.text-field)) > :first-child,
-.wearos .dialog:not(.sheet, :has(.text-field)) .dialog-buttons {
+.wearos .dialog:not(.sheet, .confirmation, :has(.text-field)) > :first-child,
+.wearos .dialog:not(.sheet, .confirmation, :has(.text-field)) .dialog-buttons {
     margin-top: auto;
 }
 
@@ -1244,6 +1244,132 @@ main {
 
 .watchos .dialog.closable {
     padding-top: calc(var(--screen-margin-top) + 12px);
+}
+
+.dialog.confirmation {
+    justify-content: center;
+    animation: confirmation-appears 0.2s ease-out;
+}
+
+.confirmation-icon {
+    display: grid;
+    flex: none;
+    place-items: center;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.confirmation.success .confirmation-icon::before {
+    content: "✓";
+}
+
+.confirmation.openonphone .confirmation-icon::before {
+    content: "";
+    width: 0.55em;
+    height: 1em;
+    border: 0.09em solid;
+    border-radius: 0.16em;
+}
+
+.wearos .dialog.confirmation {
+    gap: 8px;
+}
+
+.wearos .confirmation-icon {
+    width: 80px;
+    height: 80px;
+    border-radius: 26px;
+    background: oklch(from var(--primary) 0.25 c h);
+    color: var(--primary);
+    font-size: 32px;
+}
+
+.wearos .confirmation.failure .confirmation-icon {
+    background: oklch(from var(--error) 0.22 c h);
+    color: var(--error);
+}
+
+.wearos .confirmation.failure .confirmation-icon::before {
+    content: "!";
+}
+
+.wearos .confirmation.along-edge .confirmation-icon {
+    width: 54cqw;
+    height: 54cqw;
+    border-radius: 36px;
+    font-size: 48px;
+}
+
+.wearos .confirmation.along-edge.success .confirmation-icon {
+    height: 65cqw;
+    border-radius: 27cqw;
+    rotate: 45deg;
+}
+
+.wearos .confirmation.along-edge.success .confirmation-icon::before {
+    rotate: -45deg;
+}
+
+.wearos .confirmation.along-edge.openonphone .confirmation-icon {
+    width: 65cqw;
+    height: 65cqw;
+    border-radius: 50%;
+}
+
+.confirmation .curved-text {
+    font-size: 18px;
+    font-weight: 600;
+}
+
+.watchos .dialog.confirmation {
+    gap: 8px;
+    background: #000;
+}
+
+.watchos .confirmation .dialog-title {
+    margin-top: 0;
+}
+
+.watchos .confirmation-icon {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: #30d158;
+    color: #000;
+    font-size: 32px;
+    animation: confirmation-bounces 0.4s ease-out 0.1s;
+}
+
+.watchos .confirmation.failure .confirmation-icon {
+    background: var(--error, #ff453a);
+}
+
+.watchos .confirmation.failure .confirmation-icon::before {
+    content: "✕";
+}
+
+.watchos .confirmation.openonphone .confirmation-icon {
+    background: none;
+    color: var(--primary);
+    font-size: 46px;
+}
+
+@keyframes confirmation-appears {
+    from {
+        opacity: 0;
+    }
+}
+
+@keyframes confirmation-bounces {
+    50% {
+        scale: 1.15;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .confirmation-icon {
+        animation: none;
+    }
 }
 
 .dialog-close {

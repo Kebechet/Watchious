@@ -4,6 +4,7 @@ internal enum DialogStyle
 {
     Alert,
     ActionSheet,
+    Confirmation,
 }
 
 internal enum DialogButtonRole
@@ -31,6 +32,10 @@ internal sealed class DialogRequest(DialogStyle style, string title, string? mes
     public bool HasTextField { get; init; }
 
     public string? Placeholder { get; init; }
+
+    public ConfirmationKind? Kind { get; init; }
+
+    public TimeSpan? Duration { get; init; }
 
     public string Text { get; set; } = "";
 
@@ -118,6 +123,16 @@ internal sealed class DialogService : IDialogService
         };
         var answer = await ShowAsync(request);
         return answer == acceptButton ? request.Text : null;
+    }
+
+    public async Task DisplayConfirmationAsync(ConfirmationKind kind, string text, TimeSpan? duration = null)
+    {
+        if (duration is not null)
+        {
+            ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(duration.Value, TimeSpan.Zero, nameof(duration));
+        }
+
+        await ShowAsync(new DialogRequest(DialogStyle.Confirmation, text, null, []) { Kind = kind, Duration = duration });
     }
 
     // Only the first answer counts: a second tap can be on its way when the dialog closes.

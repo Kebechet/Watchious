@@ -23,7 +23,7 @@ final class GoldenRuntime: @unchecked Sendable {
     ]
 
     // In seconds. A dialog waits until the one before it has left the screen.
-    private static let animated: [String: TimeInterval] = ["navigation": 1, "dialog": 2]
+    private static let animated: [String: TimeInterval] = ["navigation": 1, "dialog": 2, "confirmation": 1]
 
     private let answers = DispatchSemaphore(value: 0)
     private var isApplied = false

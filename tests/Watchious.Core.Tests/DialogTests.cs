@@ -219,6 +219,65 @@ public class DialogTests
         await withoutButtons.ShouldThrowAsync<ArgumentException>();
     }
 
+    // https://github.com/Kebechet/Watchious/issues/112
+    [Fact]
+    public async Task Confirmation_CompletesWhenTheWatchClosedIt()
+    {
+        // Arrange
+        var (app, host) = await StartAsync();
+        await using var disposeApp = app;
+        var dialogs = app.Services.GetRequiredService<IDialogService>();
+        var confirmation = dialogs.DisplayConfirmationAsync(ConfirmationKind.Failure, "Couldn't connect", TimeSpan.FromSeconds(1.5));
+        var dialog = Dialog(host).ShouldNotBeNull();
+        var isCompletedWhileItShows = confirmation.IsCompleted;
+
+        // Act
+        await ClickAsync(app, host, "Count");
+        await DismissAsync(app, host);
+
+        // Assert
+        await confirmation.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+        isCompletedWhileItShows.ShouldBeFalse();
+        dialog.Attribute("Style").ShouldBe("Confirmation");
+        dialog.Attribute("Kind").ShouldBe("Failure");
+        dialog.Attribute("Title").ShouldBe("Couldn't connect");
+        dialog.Attribute("Duration").ShouldBe("1500");
+        dialog.VisibleChildren.ShouldBeEmpty();
+        Dialog(host).ShouldBeNull();
+        CountLabel(host).ShouldBe("Count: 0");
+    }
+
+    [Fact]
+    public async Task ConfirmationWithoutADuration_LeavesItToTheWatch()
+    {
+        // Arrange
+        var (app, host) = await StartAsync();
+        await using var disposeApp = app;
+
+        // Act
+        _ = app.Services.GetRequiredService<IDialogService>().DisplayConfirmationAsync(ConfirmationKind.Success, "Saved");
+
+        // Assert
+        Dialog(host)!.Attributes.Keys.ShouldNotContain("Duration");
+    }
+
+    [Fact]
+    public async Task ConfirmationWithoutATextOrTime_IsRefused()
+    {
+        // Arrange
+        var (app, _) = await StartAsync();
+        await using var disposeApp = app;
+        var dialogs = app.Services.GetRequiredService<IDialogService>();
+
+        // Act
+        var withoutText = () => dialogs.DisplayConfirmationAsync(ConfirmationKind.Success, "");
+        var withoutTime = () => dialogs.DisplayConfirmationAsync(ConfirmationKind.Success, "Saved", TimeSpan.Zero);
+
+        // Assert
+        await withoutText.ShouldThrowAsync<ArgumentException>();
+        await withoutTime.ShouldThrowAsync<ArgumentOutOfRangeException>();
+    }
+
     private static async Task<(WatchiousApp App, RecordingHost Host)> StartAsync()
     {
         var host = new RecordingHost();
