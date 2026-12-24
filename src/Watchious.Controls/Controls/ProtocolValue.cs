@@ -17,6 +17,18 @@ internal static class ProtocolValue
         return value?.ToString(CultureInfo.InvariantCulture);
     }
 
+    // A size a host can use: null, which leaves it to the platform, for one that isn't set or makes no sense.
+    public static string? OfSize(double? value)
+    {
+        return value >= 0 && double.IsFinite(value.Value) ? Of(value) : null;
+    }
+
+    // For what is true unless a page says otherwise: not sent then.
+    public static string? UnlessTrue(bool value)
+    {
+        return value ? null : Of(false);
+    }
+
     public static string Of(int value)
     {
         return value.ToString(CultureInfo.InvariantCulture);

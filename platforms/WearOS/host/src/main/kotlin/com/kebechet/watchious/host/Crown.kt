@@ -44,7 +44,7 @@ internal fun rememberScreenCrown(): ScreenCrown {
 }
 
 // The screen's list turns with the crown unless a control has it. A touch anywhere on the list takes the crown back;
-// it is seen in the Initial pass, before a touched control sees it in the Main pass and takes the crown for itself.
+// it is seen in the Initial pass, which goes from the outside in, before a touched control sees it and takes the crown for itself.
 internal fun Modifier.screenCrown(crown: ScreenCrown, behavior: RotaryScrollableBehavior): Modifier =
     then(if (crown.control == null) Modifier.rotaryScrollable(behavior, crown.focusRequester) else Modifier)
         .pointerInput(crown) {
@@ -102,7 +102,8 @@ private fun Modifier.takeCrownOnTouch(focusRequester: FocusRequester): Modifier 
     val crown = LocalScreenCrown.current
     return pointerInput(crown) {
         awaitEachGesture {
-            awaitFirstDown(requireUnconsumed = false)
+            // After the list above took it (screenCrown), and only a touch that an InputTransparent control lets through.
+            awaitFirstDown(pass = PointerEventPass.Initial)
             crown?.control = focusRequester
             focusRequester.requestFocus()
         }

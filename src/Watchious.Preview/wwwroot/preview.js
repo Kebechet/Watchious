@@ -188,7 +188,7 @@ function applyPatches(buffer) {
                 }
                 operations?.push(`#${id} ${name} = ${JSON.stringify(value)}`);
                 markChanged(node);
-                markParentOfOptions(node, name);
+                markOthersOf(node, name);
                 break;
             }
             case 4: {
@@ -197,7 +197,7 @@ function applyPatches(buffer) {
                 node.attributes.delete(name);
                 operations?.push(`#${id} remove ${name}`);
                 markChanged(node);
-                markParentOfOptions(node, name);
+                markOthersOf(node, name);
                 break;
             }
             case 5: {
@@ -265,9 +265,11 @@ function applyPatches(buffer) {
         }
     }
 
+    changedNodes.forEach(render);
+    // After all of them have their place: a List's row can have its control's background.
     for (const node of changedNodes) {
-        render(node);
         placeByOptions(node);
+        applyViewProperties(node);
     }
     changedNodes.clear();
     isDamaged = false;
@@ -293,11 +295,25 @@ function markChanged(node) {
     }
 }
 
-// A control's options decide its parent's layout too: a page's slots, a stack's width.
-function markParentOfOptions(node, name) {
-    if ((name === "HorizontalOptions" || name === "VerticalOptions") && node.parent) {
+// A control's options and whether it is visible decide its parent's layout too: a page's slots, a stack's width. And the
+// controls in a disabled one are disabled.
+function markOthersOf(node, name) {
+    if ((name === "HorizontalOptions" || name === "VerticalOptions" || name === "IsVisible") && node.parent) {
         changedNodes.add(node.parent);
     }
+    if (name === "IsVisible" && containsScrolling(node)) {
+        for (let parent = node.parent; parent; parent = parent.parent) {
+            changedNodes.add(parent);
+        }
+    }
+    if (name === "IsEnabled") {
+        markSubtree(node);
+    }
+}
+
+function markSubtree(node) {
+    changedNodes.add(node);
+    node.children.forEach(markSubtree);
 }
 
 function forget(node) {
@@ -389,6 +405,9 @@ function createElement(node) {
             crown.tabIndex = 0;
             crown.partialStep = 0;
             crown.onwheel = (event) => {
+                if (!isEnabled(node)) {
+                    return;
+                }
                 event.preventDefault();
                 // One notch is one step, whether the browser reports it as about 100 pixels or as 3 lines.
                 const notches = event.deltaMode === WheelEvent.DOM_DELTA_PIXEL ? event.deltaY / 100
@@ -434,6 +453,44 @@ function attribute(node, name) {
     return node.attributes.get(name) ?? null;
 }
 
+function isEnabled(node) {
+    return attribute(node, "IsEnabled") !== "false" && (node.parent === null || isEnabled(node.parent));
+}
+
+function isVisible(node) {
+    return attribute(node, "IsVisible") !== "false";
+}
+
+// Leaves the elements that stay where they are: one that is taken out for a moment loses the focus and its scroll position.
+function setChildren(target, children) {
+    const kept = new Set(children);
+    for (const child of [...target.childNodes]) {
+        if (!kept.has(child)) {
+            child.remove();
+        }
+    }
+    children.forEach((child, index) => {
+        const current = target.childNodes[index];
+        if (current !== child) {
+            target.insertBefore(child, current ?? null);
+        }
+    });
+}
+
+// The element around a control, a List's row or a Page's slot, which it keeps as long as it needs one.
+function wrap(node, className) {
+    if (node.wrapper?.className !== className) {
+        node.wrapper = element("div", className);
+    }
+    setChildren(node.wrapper, [node.element]);
+    return node.wrapper;
+}
+
+function unwrapped(node) {
+    node.wrapper = null;
+    return node.element;
+}
+
 function pages(stack) {
     return stack.children.filter((child) => child.type === "Page");
 }
@@ -449,45 +506,39 @@ function render(node) {
             stackPages.forEach((page, index) => {
                 page.element.hidden = index !== stackPages.length - 1;
             });
-            target.replaceChildren(...stackPages.map((page) => page.element));
-            if (stackPages.length > 1) {
-                target.append(target.back);
-            }
+            setChildren(target, [...stackPages.map((page) => page.element), ...(stackPages.length > 1 ? [target.back] : [])]);
             return;
         }
         case "List":
-            target.replaceChildren(...visibleChildren(node).map((child) => {
+            setChildren(target, notBlankChildren(node).map((child) => {
                 // A control of the other platform, or one on the screen's edges, takes no row.
                 if (child.type.startsWith("Wear.") || (platform === "wearos" && child.type.startsWith("Apple."))) {
-                    return child.element;
+                    return unwrapped(child);
                 }
-                const row = element("div", "row");
-                row.append(child.element);
-                return row;
+                return wrap(child, "row");
             }));
             return;
         case "Page": {
             // A page that doesn't scroll gives each control with VerticalOptions an equal share of the height the others
             // leave, as the hosts do, and places it in its share.
             const isScrolling = scrolls(node);
-            target.replaceChildren(...node.children.map((child) => {
+            setChildren(target, node.children.map((child) => {
                 const vertical = attribute(child, "VerticalOptions");
                 if (isScrolling || vertical === null || child.type === "#text") {
-                    return child.element;
+                    return unwrapped(child);
                 }
-                const slot = element("div", "slot");
+                const slot = wrap(child, "slot");
                 slot.style.justifyContent = vertical === "Start" ? "flex-start" : vertical === "End" ? "flex-end" : "center";
-                slot.append(child.element);
                 return slot;
             }));
-            target.style.background = pageBackground(attribute(node, "Background"));
+            target.style.background = cssBackground(node);
             return;
         }
         case "VStack":
         case "HStack": {
             const spacing = Number(attribute(node, "Spacing") ?? defaultSpacing);
             target.style.gap = `${spacing}px`;
-            target.replaceChildren(...node.children.map((child) => child.element));
+            setChildren(target, node.children.map((child) => child.element));
             return;
         }
         case "Label":
@@ -496,10 +547,11 @@ function render(node) {
             return;
         case "Button":
             target.textContent = attribute(node, "Text") ?? "";
-            target.disabled = attribute(node, "IsEnabled") === "false";
+            target.disabled = !isEnabled(node);
             return;
         case "Toggle":
             target.text.textContent = attribute(node, "Text") ?? "";
+            target.input.disabled = !isEnabled(node);
             target.input.checked = attribute(node, "IsOn") === "true";
             return;
         case "ProgressView":
@@ -510,6 +562,7 @@ function render(node) {
             return;
         case "TextField": {
             target.placeholder = attribute(node, "Placeholder") ?? "";
+            target.disabled = !isEnabled(node);
             const text = attribute(node, "Text") ?? "";
             if (document.activeElement !== target && target.value !== text) {
                 target.value = text;
@@ -536,7 +589,7 @@ function render(node) {
             return;
         case "Wear.EdgeButton": {
             target.hidden = platform !== "wearos";
-            target.disabled = attribute(node, "IsEnabled") === "false";
+            target.disabled = !isEnabled(node);
             const icon = attribute(node, "Icon");
             if (icon) {
                 const glyph = element("span", "icon material-symbols-rounded");
@@ -549,7 +602,7 @@ function render(node) {
             return;
         }
         default:
-            target.replaceChildren(...node.children.map((child) => child.element));
+            setChildren(target, node.children.map((child) => child.element));
     }
 }
 
@@ -580,8 +633,8 @@ function materialSymbolName(composeName) {
 // An icon is a glyph of Google's Material Symbols font, which the page loads when it is online (offline, its name
 // shows). The platform's own name wins over Icon, as on the watch; an SF Symbol can't be drawn here, so its name shows.
 function renderImage(node, target) {
-    const width = attribute(node, "Width");
-    const height = attribute(node, "Height");
+    const width = attribute(node, "WidthRequest");
+    const height = attribute(node, "HeightRequest");
     const description = attribute(node, "Description") ?? "";
     const ownName = attribute(node, platform === "watchos" ? "AppleSymbol" : "MaterialIcon");
     const icon = attribute(node, "Icon");
@@ -593,7 +646,7 @@ function renderImage(node, target) {
         } else {
             glyph.classList.add("material-symbols-rounded");
             glyph.textContent = ownName ? materialSymbolName(ownName) : materialSymbols[icon] ?? icon;
-            glyph.style.fontSize = height || width ? `${height || width}px` : "";
+            glyph.style.fontSize = height || width ? `${Math.min(width ?? Infinity, height ?? Infinity)}px` : "";
         }
         glyph.title = description;
         target.replaceChildren(glyph);
@@ -657,7 +710,7 @@ function renderCurvedText(id, text, target) {
 }
 
 // Blank text is the whitespace between controls in the Razor markup.
-function visibleChildren(node) {
+function notBlankChildren(node) {
     return node.children.filter((child) => child.type !== "#text" || (child.text ?? "").trim() !== "");
 }
 
@@ -679,6 +732,7 @@ function placeByOptions(node) {
     } else {
         style.alignSelf = flexAlignment(horizontal, stretchingTypes.has(node.type) || stackTypes.has(node.type));
     }
+    style.flex = "";
     if (stackTypes.has(node.type)) {
         // A stack spans the width unless it is in a row or keeps its own width; then it is as wide as its widest child,
         // unless a child stretches across it, and in a row it gets the width its siblings leave.
@@ -686,9 +740,83 @@ function placeByOptions(node) {
         style.width = (isInRow || keepsOwnWidth) && !hasStretchingChild ? "auto" : "";
         style.flex = isInRow && hasStretchingChild ? "1 1 0" : "";
         style.minWidth = isInRow && hasStretchingChild ? "0" : "";
-    } else if (stretchingTypes.has(node.type)) {
-        style.width = keepsOwnWidth && !isInRow ? "auto" : "";
+    } else {
+        style.width = keepsOwnWidth && !isInRow && stretchingTypes.has(node.type) ? "auto" : "";
+        style.minWidth = "";
     }
+}
+
+// What every control has (View.cs), after placeByOptions, whose width a WidthRequest replaces. The controls on the screen's edges only
+// have IsVisible.
+function applyViewProperties(node) {
+    const target = node.element;
+    if (!target.style || node.type === "NavigationStack" || node.type === "Page" || node === root) {
+        return;
+    }
+    const style = target.style;
+    target.classList.toggle("invisible", !isVisible(node));
+    if (node.type.startsWith("Wear.")) {
+        return;
+    }
+
+    const [left, top, right, bottom] = thickness(node, "Margin");
+    style.marginBlock = `${top}px ${bottom}px`;
+    style.marginInline = `${left}px ${right}px`;
+    style.setProperty("--margin-width", `${left + right}px`);
+
+    const width = attribute(node, "WidthRequest");
+    const height = attribute(node, "HeightRequest");
+    const minimumWidth = attribute(node, "MinimumWidthRequest");
+    const minimumHeight = attribute(node, "MinimumHeightRequest");
+    target.classList.toggle("sized", [width, height, minimumWidth, minimumHeight].some((size) => size !== null));
+    if (width !== null) {
+        style.width = `${width}px`;
+        style.flex = "0 1 auto";
+    }
+    style.height = height === null ? "" : `${height}px`;
+    if (height !== null) {
+        style.flex = "0 1 auto";
+    }
+    if (minimumWidth !== null) {
+        // No wider than the screen. A percentage would count as 0 in the width of a row around it.
+        style.minWidth = `min(${minimumWidth}px, 100cqw)`;
+    }
+    // Else a Button's own smallest height would win over its HeightRequest.
+    style.minHeight = minimumHeight !== null ? `${minimumHeight}px` : height !== null ? "0" : "";
+
+    if (paddedTypes.has(node.type)) {
+        const padding = thickness(node, "Padding");
+        ["left", "top", "right", "bottom"].forEach((side, index) => style.setProperty(`--padding-${side}`, `${padding[index]}px`));
+    }
+
+    // An Apple Watch shows a control with a shape of its own as the List's row itself.
+    const isRow = platform === "watchos" && ownShapeTypes.has(node.type) && node.parent?.type === "List";
+    const shapeStyle = isRow ? node.wrapper.style : style;
+    shapeStyle.background = cssBackground(node);
+    if (ownShapeTypes.has(node.type)) {
+        const textColor = attribute(node, "TextColor");
+        target.classList.toggle("filled", textColor !== null);
+        style.color = textColor ?? "";
+    }
+
+    const opacity = Number(attribute(node, "Opacity") ?? 1) * (!isEnabled(node) && dimmedTypes.has(node.type) ? 0.4 : 1);
+    shapeStyle.opacity = opacity === 1 ? "" : String(opacity);
+    style.pointerEvents = attribute(node, "InputTransparent") === "true" ? "none" : "";
+}
+
+const ownShapeTypes = new Set(["Button", "Toggle", "TextField"]);
+const paddedTypes = new Set(["VStack", "HStack", "ScrollView", "DigitalCrownRotation"]);
+const dimmedTypes = new Set(["Button", "Toggle", "TextField", "Picker"]);
+
+// "left top right bottom".
+function thickness(node, name) {
+    const value = attribute(node, name);
+    const sides = (value ?? "0 0 0 0").split(" ").map(Number);
+    if (sides.length === 4 && sides.every(Number.isFinite)) {
+        return sides;
+    }
+    console.warn(`Watchious: unknown ${name} value ${value} on ${node.type}`);
+    return [0, 0, 0, 0];
 }
 
 const keepWidthOptions = ["Start", "Center", "End"];
@@ -696,43 +824,54 @@ const stretchingTypes = new Set(["Button", "Toggle", "TextField"]);
 const stackTypes = new Set(["VStack", "DigitalCrownRotation"]);
 
 function stretchesAcrossStack(child) {
-    if (keepWidthOptions.includes(attribute(child, "HorizontalOptions"))) {
+    if (keepWidthOptions.includes(attribute(child, "HorizontalOptions")) || attribute(child, "WidthRequest") !== null || !isVisible(child)) {
         return false;
     }
     return stretchingTypes.has(child.type) || stackTypes.has(child.type)
         || (child.type === "ProgressView" && attribute(child, "Style") === "Linear");
 }
 
-// A page's background as C# resolved it (PageBackground.cs): a color as #RRGGBBAA, or "linear x1 y1 x2 y2" or
-// "radial cx cy r" followed by each stop's color and offset, with MAUI's page-relative points. Both gradients are drawn
-// in the screen's pixels, as the hosts draw them: a linear one as an SVG gradient between the two points (its bands
-// square to the line on screen, not in a stretched unit square), a radial one as a CSS circle sized from the longer side.
-function pageBackground(value) {
+// A background as C# resolved it (Brush.ToProtocol): a color as #RRGGBBAA, or "linear x1 y1 x2 y2" or "radial cx cy r" followed
+// by each stop's color and offset, with MAUI's points relative to the page or control. Both gradients are drawn in its pixels, as the
+// hosts draw them (a linear one's bands are square to the line on screen, a radial one is a circle sized from the longer side), by an
+// SVG picture without a size of its own, which follows the element's.
+function cssBackground(node) {
+    const value = attribute(node, "Background");
     if (!value) {
         return "";
     }
     const parsed = parseBackground(value.split(" "));
     if (!parsed) {
-        console.warn(`Watchious: unknown Background value ${value} on Page`);
+        console.warn(`Watchious: unknown Background value ${value} on ${node.type}`);
         return "";
     }
     if (parsed.shape === "color") {
         return parsed.color;
     }
-    const screen = document.querySelector(".screen").getBoundingClientRect();
+    const percent = (number) => `${number * 100}%`;
+    let content;
     if (parsed.shape === "linear") {
-        const [x1, y1, x2, y2] = parsed.numbers;
-        const svgStops = parsed.stops.map((stop) =>
-            `<stop offset='${stop.offset}' stop-color='${stop.color.slice(0, 7)}' stop-opacity='${parseInt(stop.color.slice(7), 16) / 255}'/>`).join("");
-        const svg = `<svg xmlns='http://www.w3.org/2000/svg' preserveAspectRatio='none' viewBox='0 0 ${screen.width} ${screen.height}'>`
-            + `<linearGradient id='g' gradientUnits='userSpaceOnUse' x1='${x1 * screen.width}' y1='${y1 * screen.height}' `
-            + `x2='${x2 * screen.width}' y2='${y2 * screen.height}'>${svgStops}</linearGradient>`
-            + `<rect width='${screen.width}' height='${screen.height}' fill='url(#g)'/></svg>`;
-        return `center / 100% 100% no-repeat url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+        const [x1, y1, x2, y2] = parsed.numbers.map(percent);
+        content = `<linearGradient id='g' gradientUnits='userSpaceOnUse' x1='${x1}' y1='${y1}' x2='${x2}' y2='${y2}'>${svgStops(parsed.stops)}`
+            + "</linearGradient><rect width='100%' height='100%' fill='url(#g)'/>";
+    } else {
+        // The inner picture starts at the center, and its unit is the longer side.
+        const [cx, cy, radius] = parsed.numbers;
+        content = `<svg x='${percent(cx)}' y='${percent(cy)}' width='100%' height='100%' viewBox='0 0 1 1' preserveAspectRatio='xMinYMin slice' overflow='visible'>`
+            + `<radialGradient id='g' gradientUnits='userSpaceOnUse' cx='0' cy='0' r='${Math.max(radius, 0.002)}'>${svgStops(parsed.stops)}`
+            + "</radialGradient><rect x='-9' y='-9' width='18' height='18' fill='url(#g)'/></svg>";
     }
-    const [cx, cy, radius] = parsed.numbers;
-    const cssStops = parsed.stops.map((stop) => `${stop.color} ${stop.offset * 100}%`).join(", ");
-    return `radial-gradient(circle ${Math.max(radius * Math.max(screen.width, screen.height), 0.5)}px at ${cx * 100}% ${cy * 100}%, ${cssStops})`;
+    const svg = `<svg xmlns='http://www.w3.org/2000/svg'>${content}</svg>`;
+    return `center / 100% 100% no-repeat url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+}
+
+// SVG mixes the color of a transparent stop into the gradient, which the watches don't: it takes its neighbors' colors here.
+function svgStops(stops) {
+    const isTransparent = (stop) => stop.color.endsWith("00");
+    return stops.flatMap((stop, index) => (isTransparent(stop) ? [stops[index - 1], stops[index + 1]] : [stop])
+        .filter(Boolean)
+        .map((colored) => `<stop offset='${stop.offset}' stop-color='${colored.color.slice(0, 7)}' stop-opacity='${parseInt(stop.color.slice(7), 16) / 255}'/>`))
+        .join("");
 }
 
 // Null for a value the hosts would refuse too.
@@ -759,7 +898,11 @@ function parseBackground(parts) {
 }
 
 function scrolls(node) {
-    return node.type === "List" || node.type === "ScrollView" || node.children.some(scrolls);
+    return isVisible(node) && (node.type === "List" || node.type === "ScrollView" || node.children.some(scrolls));
+}
+
+function containsScrolling(node) {
+    return node.type === "List" || node.type === "ScrollView" || node.children.some(containsScrolling);
 }
 
 function flexAlignment(options, stretches) {
@@ -787,8 +930,14 @@ function renderProgress(node) {
         label.textContent = text;
         parts.push(label);
     }
+    const style = attribute(node, "Style") ?? "Automatic";
     if (value === null) {
         parts.push(element("div", "spinner"));
+    } else if (style === "Circular" || (style === "Automatic" && platform === "wearos")) {
+        const ring = element("div", "ring");
+        ring.style.width = `${Math.min(attribute(node, "WidthRequest") ?? 48, attribute(node, "HeightRequest") ?? 48, 48)}px`;
+        ring.style.setProperty("--fraction", Math.min(Math.max(Number(value), 0), 1));
+        parts.push(ring);
     } else {
         const progress = element("progress");
         progress.max = 1;

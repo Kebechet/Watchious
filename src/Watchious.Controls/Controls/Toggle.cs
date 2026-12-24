@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Components.Rendering;
 
 namespace Watchious.Controls;
 
-public sealed class Toggle : ComponentBase
+public sealed class Toggle : View
 {
     // Unlike SwiftUI's Toggle, the label is a parameter rather than content: both native toggles (SwiftUI Toggle,
     // Wear OS SwitchButton) carry their own label, which looks native and is read together with the toggle by
@@ -17,20 +17,14 @@ public sealed class Toggle : ComponentBase
     [Parameter]
     public EventCallback<bool> IsOnChanged { get; set; }
 
-    [Parameter]
-    public LayoutOptions? HorizontalOptions { get; set; }
-
-    [Parameter]
-    public LayoutOptions? VerticalOptions { get; set; }
-
     protected override void BuildRenderTree(RenderTreeBuilder builder)
     {
         builder.OpenElement(0, nameof(Toggle));
         builder.AddAttribute(1, nameof(Text), Text);
         builder.AddAttribute(2, nameof(IsOn), ProtocolValue.Of(IsOn));
         builder.AddAttribute(3, "ontoggled", EventCallback.Factory.Create<NativeEventArgs>(this, OnNativeToggledAsync));
-        builder.AddAttribute(4, nameof(HorizontalOptions), HorizontalOptions?.ToString());
-        builder.AddAttribute(5, nameof(VerticalOptions), VerticalOptions?.ToString());
+        AddViewAttributes(builder);
+        AddTextColor(builder);
         builder.CloseElement();
     }
 

@@ -120,8 +120,8 @@ public class ControlsTests
 
         // Assert
         image.Attribute("Source").ShouldBe("logo");
-        image.Attribute("Width").ShouldBe("32");
-        image.Attributes.ShouldNotContainKey("Height");
+        image.Attribute("WidthRequest").ShouldBe("32");
+        image.Attributes.ShouldNotContainKey("HeightRequest");
         image.Attribute("Description").ShouldBe("Logo");
     }
 
@@ -137,7 +137,7 @@ public class ControlsTests
 
         // Assert
         images[1].Attribute("Icon").ShouldBe("Heart");
-        images[1].Attribute("Height").ShouldBe("20");
+        images[1].Attribute("HeightRequest").ShouldBe("20");
         images[1].Attributes.ShouldNotContainKey("AppleSymbol");
         images[1].Attributes.ShouldNotContainKey("MaterialIcon");
         images[1].Attributes.ShouldNotContainKey("Source");

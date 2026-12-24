@@ -6,7 +6,7 @@ namespace Watchious.Controls;
 // SwiftUI's digitalCrownRotation modifier as a wrapper: the crown turns Value from From through Through in steps of By,
 // and the content shows it. On Wear OS the crown or the rotating bezel turns it, one step per detent. On a screen that
 // scrolls, the crown scrolls until the user touches the content, as with a Picker.
-public sealed class DigitalCrownRotation : ComponentBase
+public sealed class DigitalCrownRotation : View
 {
     [Parameter]
     public double Value { get; set; }
@@ -22,6 +22,10 @@ public sealed class DigitalCrownRotation : ComponentBase
 
     [Parameter]
     public double By { get; set; } = 1;
+
+    // The space inside the control, around its content, on its background.
+    [Parameter]
+    public Thickness Padding { get; set; }
 
     [Parameter]
     public RenderFragment? ChildContent { get; set; }
@@ -39,12 +43,6 @@ public sealed class DigitalCrownRotation : ComponentBase
         }
     }
 
-    [Parameter]
-    public LayoutOptions? HorizontalOptions { get; set; }
-
-    [Parameter]
-    public LayoutOptions? VerticalOptions { get; set; }
-
     protected override void BuildRenderTree(RenderTreeBuilder builder)
     {
         builder.OpenElement(0, nameof(DigitalCrownRotation));
@@ -52,10 +50,10 @@ public sealed class DigitalCrownRotation : ComponentBase
         builder.AddAttribute(2, nameof(From), ProtocolValue.Of(From));
         builder.AddAttribute(3, nameof(Through), ProtocolValue.Of(Through));
         builder.AddAttribute(4, nameof(By), ProtocolValue.Of(By));
-        builder.AddAttribute(5, "onchanged", EventCallback.Factory.Create<NativeEventArgs>(this, OnNativeChangedAsync));
-        builder.AddAttribute(6, nameof(HorizontalOptions), HorizontalOptions?.ToString());
-        builder.AddAttribute(7, nameof(VerticalOptions), VerticalOptions?.ToString());
-        builder.AddContent(8, ChildContent);
+        builder.AddAttribute(5, nameof(Padding), Padding.ToProtocol());
+        builder.AddAttribute(6, "onchanged", EventCallback.Factory.Create<NativeEventArgs>(this, OnNativeChangedAsync));
+        AddViewAttributes(builder);
+        builder.AddContent(ContentSequence, ChildContent);
         builder.CloseElement();
     }
 

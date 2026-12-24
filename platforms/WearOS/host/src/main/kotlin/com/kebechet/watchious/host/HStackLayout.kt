@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
@@ -14,12 +15,13 @@ import androidx.compose.ui.unit.constrainWidth
 // would leave the next child no width at all, and that child, wrapped after every letter, the controls below it no height
 // (https://github.com/Kebechet/Watchious/issues/229).
 @Composable
-internal fun HStackLayout(node: UiNode, spacing: Dp, dispatch: EventDispatch) {
+internal fun HStackLayout(node: UiNode, spacing: Dp, dispatch: EventDispatch, modifier: Modifier = Modifier) {
     val children = node.children.filterNot { it.takesNoPlace() }
     Layout(
         content = {
             children.forEach { child -> key(child.id) { Box { RenderNode(child, dispatch, LayoutParent.ROW) } } }
         },
+        modifier = modifier,
     ) { measurables, constraints ->
         val gaps = spacing.roundToPx() * (measurables.size - 1).coerceAtLeast(0)
         val wanted = measurables.mapIndexed { index, measurable ->
@@ -33,10 +35,11 @@ internal fun HStackLayout(node: UiNode, spacing: Dp, dispatch: EventDispatch) {
         val placeables = measurables.mapIndexed { index, measurable ->
             measurable.measure(Constraints(maxWidth = widths[index], maxHeight = constraints.maxHeight))
         }
-        val width = constraints.constrainWidth(placeables.sumOf { it.width } + gaps)
+        val contentWidth = placeables.sumOf { it.width } + gaps
+        val width = constraints.constrainWidth(contentWidth)
         val height = constraints.constrainHeight(placeables.maxOfOrNull { it.height } ?: 0)
         layout(width, height) {
-            var x = 0
+            var x = (width - contentWidth).coerceAtLeast(0) / 2
             placeables.forEachIndexed { index, placeable ->
                 // Fill centers it too: no control stretches vertically.
                 placeable.placeRelative(x, children[index].verticalOptions().vertical().align(placeable.height, height))
@@ -67,9 +70,11 @@ internal fun shareWidth(wanted: List<Int>, stretches: List<Boolean>, available: 
 }
 
 // Its own children stretch across the width it gets.
-private fun UiNode.stretchesInRow(): Boolean = type == "VStack" || type == "DigitalCrownRotation"
+private fun UiNode.stretchesInRow(): Boolean = (type == "VStack" || type == "DigitalCrownRotation") && !hasOwnWidth()
 
 // Compose can't tell how wide a List or ScrollView wants to be, and for a text field or a bar it says how wide their text is.
-private fun UiNode.takesAnyWidth(): Boolean =
+private fun UiNode.takesAnyWidth(): Boolean = !hasOwnWidth() && !takesNoPlace() && (
     type == "List" || type == "ScrollView" || type == "TextField" || (type == "ProgressView" && attributes["Style"] == "Linear") ||
-        children.any { it.takesAnyWidth() }
+        children.any { it.takesAnyWidth() })
+
+private fun UiNode.hasOwnWidth(): Boolean = attributes["WidthRequest"] != null

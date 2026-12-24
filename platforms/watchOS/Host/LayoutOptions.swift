@@ -27,6 +27,11 @@ extension EnvironmentValues {
         get { self[LayoutParentKey.self] }
         set { self[LayoutParentKey.self] = newValue }
     }
+
+    // Whether a view is a List's row itself, and not a part of one.
+    var watchiousIsListRow: Bool {
+        watchiousIsInList && watchiousLayoutParent == .column
+    }
 }
 
 extension UiNode {
@@ -36,13 +41,13 @@ extension UiNode {
     }
 
     var scrolls: Bool {
-        type == "List" || type == "ScrollView" || children.contains { $0.scrolls }
+        !isInvisible && (type == "List" || type == "ScrollView" || children.contains { $0.scrolls })
     }
 
-    // Blank text between the markup's tags and Wear OS's own controls draw nothing here, and must not take a place (or
-    // a stack's spacing) either.
+    // Blank text between the markup's tags, Wear OS's own controls and invisible ones draw nothing here, and must not take a
+    // place (or a stack's spacing) either.
     var placedChildren: [UiNode] {
-        children.filter { !$0.isBlankText && !$0.type.hasPrefix("Wear.") }
+        children.filter { !$0.isBlankText && !$0.type.hasPrefix("Wear.") && !$0.isInvisible }
     }
 
     // Start, Center and End keep a stack, and a control that stretches by itself, at its own width.

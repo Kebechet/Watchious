@@ -3,6 +3,7 @@ package com.kebechet.watchious.host
 import android.os.SystemClock
 import android.view.HapticFeedbackConstants
 import android.view.ViewConfiguration
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -44,8 +45,8 @@ internal fun WatchDigitalCrownRotation(node: UiNode, dispatch: EventDispatch, mo
 
     val view = LocalView.current
     val pixelsPerStep = remember(view) { ViewConfiguration.get(view.context).scaledVerticalScrollFactor }
-    Column(
-        modifier = modifier.controlCrown { event ->
+    val crown = if (LocalIsEnabled.current) {
+        Modifier.controlCrown { event ->
             partialStep += event.verticalScrollPixels / pixelsPerStep
             val steps = partialStep.toInt()
             if (steps == 0) {
@@ -59,7 +60,13 @@ internal fun WatchDigitalCrownRotation(node: UiNode, dispatch: EventDispatch, mo
                 view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
                 node.dispatch("changed", next.toString(), dispatch)
             }
-        },
+        }
+    } else {
+        Modifier
+    }
+    Column(
+        modifier = modifier.then(crown).containerPadding(node),
+        verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         ColumnChildren(node.children, dispatch)

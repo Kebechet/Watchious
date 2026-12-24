@@ -48,9 +48,9 @@ private fun UiNode.layoutOption(name: String): LayoutOption? = when (val options
     }
 }
 
-// Blank text between the markup's tags, the other platform's controls and the ones on the screen's edges draw nothing
-// here, and must not take a place (or a stack's spacing) either.
-internal fun UiNode.takesNoPlace(): Boolean = isBlankText() || isAppleOnly() || isScreenEdge()
+// Blank text between the markup's tags, the other platform's controls, the ones on the screen's edges and invisible ones draw
+// nothing here, and must not take a place (or a stack's spacing) either.
+internal fun UiNode.takesNoPlace(): Boolean = isBlankText() || isAppleOnly() || isScreenEdge() || isInvisible()
 
 // A column's children, each within the column's own width as its HorizontalOptions say: Start, Center and End by
 // alignment, Fill by stretching (RenderNode's fillWidth), so that no child widens the column beyond its widest child.
@@ -112,7 +112,7 @@ internal fun LayoutOption?.vertical(): Alignment.Vertical = when (this) {
     LayoutOption.CENTER, LayoutOption.FILL, null -> Alignment.CenterVertically
 }
 
-private fun alignment(horizontal: LayoutOption?, vertical: LayoutOption?): Alignment =
+internal fun alignment(horizontal: LayoutOption?, vertical: LayoutOption?): Alignment =
     BiasAlignment(horizontal.bias(), vertical.bias())
 
 private fun LayoutOption?.bias(): Float = when (this) {

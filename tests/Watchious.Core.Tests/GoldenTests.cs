@@ -26,6 +26,8 @@ public class GoldenTests
         ["scroll-view"] = () => RecordRowsAsync("ScrollView"),
         ["text"] = () => RecordStepsAsync<GoldenTextPage>("Text between controls, in a Label and in an attribute.", 3),
         ["long-text"] = () => RecordStepsAsync<GoldenLongTextPage>("Texts that don't fit in one line.", 4),
+        ["view"] = () => RecordStepsAsync<GoldenViewPage>("What every control has: space around and in it, its size, how it looks, and its background.", 8),
+        ["every-view"] = RecordEveryViewAsync,
         ["navigation"] = RecordNavigationAsync,
         ["background"] = RecordBackgroundAsync,
         ["failed-batch"] = RecordFailedBatchAsync,
@@ -105,6 +107,31 @@ public class GoldenTests
         await app.StartAsync(host);
         for (state.Step = 1; state.Step < 3; state.Step++)
         {
+            await state.RefreshAsync();
+        }
+
+        return host;
+    }
+
+    private static async Task<GoldenHost> RecordEveryViewAsync()
+    {
+        var controls = GoldenEveryViewPage.Views.Keys.Order(StringComparer.Ordinal).ToList();
+        var state = new GoldenState { Control = controls[0] };
+        var host = new GoldenHost("Every control with all that every control has, and then invisible.");
+        await using var app = CreateApp<GoldenEveryViewPage>(state);
+        host.Comment(state.Control);
+        await app.StartAsync(host);
+        foreach (var control in controls)
+        {
+            if (control != state.Control)
+            {
+                host.Comment(control);
+                state.Control = control;
+                state.Step = 0;
+                await state.RefreshAsync();
+            }
+
+            state.Step = 1;
             await state.RefreshAsync();
         }
 

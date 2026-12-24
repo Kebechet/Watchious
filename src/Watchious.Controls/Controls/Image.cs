@@ -8,7 +8,7 @@ namespace Watchious.Controls;
 // starting with a letter, which is what Android requires of resource names.
 // Or a system icon: <Image Icon="Icon.Heart" /> is an SF Symbol on watchOS and a Material icon on Wear OS. A platform's
 // own name (AppleSymbol, MaterialIcon) wins over Icon there, and an icon wins over Source.
-public sealed class Image : ComponentBase
+public sealed class Image : View
 {
     // The file name without its extension.
     [Parameter]
@@ -25,34 +25,19 @@ public sealed class Image : ComponentBase
     [Parameter]
     public string? MaterialIcon { get; set; }
 
-    [Parameter]
-    public double? Width { get; set; }
-
-    [Parameter]
-    public double? Height { get; set; }
-
     // What screen readers say for the image.
     [Parameter]
     public string? Description { get; set; }
-
-    [Parameter]
-    public LayoutOptions? HorizontalOptions { get; set; }
-
-    [Parameter]
-    public LayoutOptions? VerticalOptions { get; set; }
 
     protected override void BuildRenderTree(RenderTreeBuilder builder)
     {
         builder.OpenElement(0, nameof(Image));
         builder.AddAttribute(1, nameof(Source), Source);
-        builder.AddAttribute(2, nameof(Width), ProtocolValue.Of(Width));
-        builder.AddAttribute(3, nameof(Height), ProtocolValue.Of(Height));
-        builder.AddAttribute(4, nameof(Description), Description);
-        builder.AddAttribute(5, nameof(Icon), Icon?.ToString());
-        builder.AddAttribute(6, nameof(AppleSymbol), AppleSymbol);
-        builder.AddAttribute(7, nameof(MaterialIcon), MaterialIcon);
-        builder.AddAttribute(8, nameof(HorizontalOptions), HorizontalOptions?.ToString());
-        builder.AddAttribute(9, nameof(VerticalOptions), VerticalOptions?.ToString());
+        builder.AddAttribute(2, nameof(Description), Description);
+        builder.AddAttribute(3, nameof(Icon), Icon?.ToString());
+        builder.AddAttribute(4, nameof(AppleSymbol), AppleSymbol);
+        builder.AddAttribute(5, nameof(MaterialIcon), MaterialIcon);
+        AddViewAttributes(builder);
         builder.CloseElement();
     }
 }

@@ -6,11 +6,6 @@ internal static class PageBackground
 {
     public static string? Resolve(IPage? page, ITheme theme)
     {
-        return Of(page?.Background, page?.BackgroundColor) ?? Of(theme.PageBackground, theme.PageBackgroundColor);
-    }
-
-    private static string? Of(Brush? brush, Color? color)
-    {
-        return brush?.ToProtocol() ?? color?.ToProtocol();
+        return Brush.ToProtocol(page?.Background, page?.BackgroundColor) ?? Brush.ToProtocol(theme.PageBackground, theme.PageBackgroundColor);
     }
 }

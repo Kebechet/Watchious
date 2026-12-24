@@ -11,7 +11,9 @@ import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.background
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -24,6 +26,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.painter.BrushPainter
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -33,8 +37,11 @@ import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.rotary.RotaryScrollableDefaults
 import androidx.wear.compose.material3.AppScaffold
 import androidx.wear.compose.material3.Button
+import androidx.wear.compose.material3.ButtonDefaults
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.SwitchButton
+import androidx.wear.compose.material3.SwitchButtonColors
+import androidx.wear.compose.material3.SwitchButtonDefaults
 import androidx.wear.compose.material3.Text
 
 internal typealias EventDispatch = (eventHandlerId: Long, eventName: String, value: String?) -> Unit
@@ -49,60 +56,77 @@ internal fun WatchiousScreen(root: UiNode, error: HostError?, onDismissError: ()
     }
 }
 
-// Controls outside a stack: a NavigationStack, or a page that a List or ScrollView fills.
+// Controls outside a stack: a NavigationStack, or a page that a List or ScrollView fills, unless a WidthRequest or HeightRequest makes
+// it smaller.
 @Composable
 internal fun RenderNodes(nodes: List<UiNode>, dispatch: EventDispatch) {
     // The node id keeps a control's Compose state (and animations) with its node when siblings are inserted,
     // removed or moved.
-    nodes.forEach { node -> key(node.id) { RenderNode(node, dispatch, LayoutParent.COLUMN) } }
+    nodes.filterNot { it.takesNoPlace() }.forEach { node ->
+        key(node.id) {
+            Box(Modifier.fillMaxSize(), contentAlignment = alignment(node.horizontalOptions(), node.verticalOptions())) {
+                RenderNode(node, dispatch, LayoutParent.COLUMN)
+            }
+        }
+    }
 }
 
 @Composable
 internal fun RenderNode(node: UiNode, dispatch: EventDispatch, parent: LayoutParent) {
+    if (node.type == "NavigationStack") {
+        NavigationStack(node, dispatch)
+        return
+    }
+
+    val isEnabled = LocalIsEnabled.current && node.attribute("IsEnabled") != "false"
+    CompositionLocalProvider(LocalIsEnabled provides isEnabled) {
+        RenderView(node, dispatch, parent, node.viewModifier())
+    }
+}
+
+@Composable
+private fun RenderView(node: UiNode, dispatch: EventDispatch, parent: LayoutParent, modifier: Modifier) {
     // Like MAUI's default HorizontalOptions.Fill: a control (a VStack too) spans the width of a vertical stack, but
     // takes only the width it needs in an HStack, where filling would push its siblings out. Its own Start, Center or
-    // End keeps its width too.
-    val fillWidth = if (parent == LayoutParent.ROW || node.keepsOwnWidth()) Modifier else Modifier.fillMaxWidth()
+    // End keeps its width too. With a WidthRequest it spans that.
+    val keepsWidth = (parent == LayoutParent.ROW || node.keepsOwnWidth()) && node.attribute("WidthRequest") == null
+    val fillWidth = if (keepsWidth) Modifier else Modifier.fillMaxWidth()
+    val isEnabled = LocalIsEnabled.current
     when (node.type) {
-        "NavigationStack" -> NavigationStack(node, dispatch)
-        "ScrollView" -> WatchScrollView(node, dispatch)
+        "ScrollView" -> Box(modifier) { WatchScrollView(node, dispatch) }
         "VStack" -> Column(
-            modifier = fillWidth,
-            verticalArrangement = Arrangement.spacedBy(node.spacing().dp),
+            modifier = modifier.then(fillWidth).containerPadding(node),
+            verticalArrangement = Arrangement.spacedBy(node.spacing().dp, Alignment.CenterVertically),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             ColumnChildren(node.children, dispatch)
         }
-        "HStack" -> HStackLayout(node, node.spacing().dp, dispatch)
+        "HStack" -> HStackLayout(node, node.spacing().dp, dispatch, modifier.containerPadding(node))
         "Label" -> Text(
             text = node.joinedText(),
+            modifier = modifier.wrapContentHeight(),
             style = labelStyle(node.attribute("Style")),
             textAlign = TextAlign.Center,
         )
-        "Button" -> Button(
-            onClick = { node.dispatch("click", null, dispatch) },
-            modifier = fillWidth,
-            enabled = node.attribute("IsEnabled") != "false",
-            label = {
-                Text(
-                    text = node.attribute("Text").orEmpty(),
-                    modifier = Modifier.fillMaxWidth(),
-                    textAlign = TextAlign.Center,
-                )
-            },
-        )
-        "List" -> WatchList(node, dispatch)
-        "Image" -> WatchImage(node)
-        "ProgressView" -> WatchProgressView(node, fillWidth)
-        "Picker" -> WatchPicker(node, dispatch)
-        "TextField" -> WatchTextField(node, dispatch, fillWidth)
-        "DigitalCrownRotation" -> WatchDigitalCrownRotation(node, dispatch, fillWidth)
+        "Button" -> WatchButton(node, dispatch, modifier.then(fillWidth))
+        "List" -> Box(modifier) { WatchList(node, dispatch) }
+        "Image" -> WatchImage(node, modifier)
+        "ProgressView" -> WatchProgressView(node, modifier, fillWidth)
+        "Picker" -> WatchPicker(node, dispatch, modifier)
+        "TextField" -> WatchTextField(node, dispatch, modifier.then(fillWidth))
+        "DigitalCrownRotation" -> WatchDigitalCrownRotation(node, dispatch, modifier.then(fillWidth))
         "Toggle" -> {
             val text = node.attribute("Text")
+            val background = node.background()
+            val shape = SwitchButtonDefaults.switchButtonShape
+            val shownModifier = modifier.then(if (text.isNullOrEmpty()) Modifier.wrapContentWidth() else fillWidth)
             SwitchButton(
                 checked = node.attribute("IsOn") == "true",
                 onCheckedChange = { isOn -> node.dispatch("toggled", isOn.toString(), dispatch) },
-                modifier = if (text.isNullOrEmpty()) Modifier.wrapContentWidth() else fillWidth,
+                modifier = if (background != null) shownModifier.background(background, shape) else shownModifier,
+                enabled = isEnabled,
+                shape = shape,
+                colors = if (background != null) clearSwitchColors(node.textColor()) else SwitchButtonDefaults.switchButtonColors(),
                 label = { if (!text.isNullOrEmpty()) Text(text) },
             )
         }
@@ -111,20 +135,57 @@ internal fun RenderNode(node: UiNode, dispatch: EventDispatch, parent: LayoutPar
         // Blank text is the whitespace between controls in the Razor markup.
         UiNode.TEXT_TYPE -> node.text?.takeIf { it.isNotBlank() }?.let { Text(it) }
         else -> if (!node.isAppleOnly()) {
-            UnknownNode(node, dispatch)
+            UnknownNode(node, dispatch, modifier)
         }
     }
 }
 
+@Composable
+private fun WatchButton(node: UiNode, dispatch: EventDispatch, modifier: Modifier) {
+    val onClick = { node.dispatch("click", null, dispatch) }
+    val isEnabled = LocalIsEnabled.current
+    val background = node.background()
+    val label: @Composable () -> Unit = {
+        Text(
+            text = node.attribute("Text").orEmpty(),
+            modifier = Modifier.fillMaxWidth(),
+            textAlign = TextAlign.Center,
+        )
+    }
+    if (background == null) {
+        Button(onClick = onClick, modifier = modifier, enabled = isEnabled, label = { label() })
+    } else {
+        Button(
+            onClick = onClick,
+            containerPainter = remember(background) { BrushPainter(background) },
+            modifier = modifier,
+            enabled = isEnabled,
+            colors = ButtonDefaults.buttonWithContainerPainterColors(contentColor = node.textColor() ?: Color.Unspecified),
+            label = { label() },
+        )
+    }
+}
+
+// A switch whose Background is drawn behind it.
+@Composable
+private fun clearSwitchColors(textColor: Color?): SwitchButtonColors = SwitchButtonDefaults.switchButtonColors(
+    checkedContainerColor = Color.Transparent,
+    checkedContentColor = textColor ?: Color.Unspecified,
+    uncheckedContainerColor = Color.Transparent,
+    uncheckedContentColor = textColor ?: Color.Unspecified,
+    disabledCheckedContainerColor = Color.Transparent,
+    disabledUncheckedContainerColor = Color.Transparent,
+)
+
 // A control this host has no view for: a misspelled element in the Razor markup, or a control that C# has and this host
 // doesn't yet. Its children are still shown; a debug build also shows a warning in its place.
 @Composable
-private fun UnknownNode(node: UiNode, dispatch: EventDispatch) {
+private fun UnknownNode(node: UiNode, dispatch: EventDispatch, modifier: Modifier) {
     LaunchedEffect(node.type) {
         Log.w(LOG_TAG, "Unknown control ${node.type}: this host has no view for it")
     }
     val isDebuggable = (LocalContext.current.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         if (isDebuggable) {
             Text("⚠️ ${node.type}", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
         }
@@ -158,7 +219,8 @@ private fun WatchScrollView(node: UiNode, dispatch: EventDispatch) {
                             top = contentPadding.calculateTopPadding(),
                             end = contentPadding.calculateEndPadding(direction),
                         )
-                        .padding(horizontal = 12.dp),
+                        .padding(horizontal = 12.dp)
+                        .containerPadding(node),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     ColumnChildren(node.children, dispatch)

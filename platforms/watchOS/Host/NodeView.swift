@@ -8,6 +8,7 @@ struct NodeView: View {
 
     var body: some View {
         control
+            .modifier(ViewPropertiesModifier(node: node))
             .modifier(LayoutOptionsModifier(node: node))
     }
 
@@ -19,6 +20,7 @@ struct NodeView: View {
         case "ScrollView":
             ScrollView {
                 children
+                    .containerPadding(node)
                     .scenePadding(.horizontal)
             }
             .environment(\.watchiousLayoutParent, .column)
@@ -26,6 +28,7 @@ struct NodeView: View {
             StackLayout(spacing: spacing, fillsWidth: parent != .row && !node.keepsOwnWidth) {
                 children
             }
+            .containerPadding(node)
             .environment(\.watchiousLayoutParent, .stack)
         case "HStack":
             // A child's VerticalOptions places it within the row's height: its frame takes the height, and the row
@@ -34,15 +37,15 @@ struct NodeView: View {
                 children
             }
             .fixedSize(horizontal: false, vertical: node.children.contains { $0.hasVerticalOptions })
+            .containerPadding(node)
             .environment(\.watchiousLayoutParent, .row)
         case "Label":
             Text(node.joinedText)
                 .font(font(for: node.attribute("Style")))
         case "Button":
-            Button(node.attribute("Text") ?? "") {
+            ButtonNode(node: node) {
                 dispatch("click")
             }
-            .disabled(node.attribute("IsEnabled") == "false")
         case "List":
             ListNodeView(node: node, store: store)
         case "Image":
@@ -61,14 +64,7 @@ struct NodeView: View {
         case let type where type.hasPrefix("Wear."):
             EmptyView()
         case "Toggle":
-            if let text = node.attribute("Text"), !text.isEmpty {
-                Toggle(text, isOn: isOnBinding)
-            } else {
-                Toggle(isOn: isOnBinding) {
-                    EmptyView()
-                }
-                .labelsHidden()
-            }
+            ToggleNode(node: node, isOn: isOnBinding)
         case UiNode.textType:
             // Blank text is the whitespace between controls in the Razor markup.
             if !node.isBlankText {

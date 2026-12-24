@@ -1,0 +1,41 @@
+@page "/properties"
+
+@* What every control has: its margin, size, background, opacity, and whether it is visible, enabled and takes touches. *@
+<ScrollView>
+    <VStack Spacing="6">
+        <Label Style="TextStyle.Headline">Properties</Label>
+
+        <VStack Padding="@(new(12, 8))" BackgroundColor="Colors.DarkSlateBlue">
+            <Label BackgroundColor="Colors.Teal">Padding 12, 8</Label>
+            <Label Margin="@(new(24, 8, 0, 0))" BackgroundColor="Colors.Teal">Margin 24, 8</Label>
+        </VStack>
+
+        <HStack>
+            <Button Text="−" WidthRequest="48" HeightRequest="36" OnClick="() => _opacity = Math.Max(_opacity - 0.25, 0)" />
+            <Image Icon="Icon.Heart" WidthRequest="36" HeightRequest="36" Opacity="_opacity" Description="Heart" />
+            <Button Text="+" WidthRequest="48" HeightRequest="36" OnClick="() => _opacity = Math.Min(_opacity + 0.25, 1)" />
+        </HStack>
+
+        <Toggle Text="Visible" @bind-IsOn="_isVisible" />
+        <Toggle Text="Enabled" @bind-IsOn="_isEnabled" />
+        <Toggle Text="See-through" @bind-IsOn="_isInputTransparent" BackgroundColor="Colors.DarkSlateBlue" />
+
+        <VStack IsVisible="_isVisible" IsEnabled="_isEnabled" InputTransparent="_isInputTransparent">
+            <Button Text="@($"Taps: {_taps}")" Background="@Sunrise" OnClick="() => _taps++" />
+            <TextField Placeholder="Name" @bind-Text="_name" BackgroundColor="Colors.DarkSlateBlue" />
+            <TextField Placeholder="City" @bind-Text="_city" HeightRequest="32" />
+        </VStack>
+    </VStack>
+</ScrollView>
+
+@code {
+    private static readonly LinearGradientBrush Sunrise = new([new(Colors.Gold, 0), new(Colors.OrangeRed, 1)], new Point(0, 0), new Point(1, 0));
+
+    private double _opacity = 1;
+    private bool _isVisible = true;
+    private bool _isEnabled = true;
+    private bool _isInputTransparent;
+    private int _taps;
+    private string _name = "";
+    private string _city = "";
+}

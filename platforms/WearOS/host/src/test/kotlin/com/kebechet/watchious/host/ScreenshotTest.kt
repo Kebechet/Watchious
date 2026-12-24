@@ -110,7 +110,7 @@ internal class ScreenshotTest(private val name: String) {
         private val WATCHES = listOf(Watch(192, 1f), Watch(227, 1f), Watch(192, 1.24f))
 
         // Not about what a control looks like here: they show what other files show too, or only watchOS draws them.
-        private val WITHOUT_PICTURE = setOf("applegauge", "failed-batch", "navigation", "refused-batches")
+        private val WITHOUT_PICTURE = setOf("applegauge", "every-view", "failed-batch", "navigation", "refused-batches")
 
         @JvmStatic
         @ParameterizedRobolectricTestRunner.Parameters(name = "{0}")

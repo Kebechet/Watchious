@@ -8,10 +8,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.Composable
@@ -24,7 +26,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -36,6 +45,7 @@ import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
 import androidx.wear.compose.foundation.rotary.RotaryScrollableDefaults
 import androidx.wear.compose.material3.CircularProgressIndicator
+import androidx.wear.compose.material3.CircularProgressIndicatorDefaults
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.LinearProgressIndicator
 import androidx.wear.compose.material3.MaterialTheme
@@ -48,8 +58,8 @@ import androidx.wear.compose.material3.rememberPickerState
 internal fun WatchList(node: UiNode, dispatch: EventDispatch) {
     val state = rememberTransformingLazyColumnState()
     val crown = rememberScreenCrown()
-    // Apple's own controls, and the ones on the screen's edges, would otherwise become empty rows.
-    val rows = node.children.filterNot { it.isBlankText() || it.isAppleOnly() || it.isScreenEdge() }
+    // They would otherwise become empty rows.
+    val rows = node.children.filterNot { it.takesNoPlace() }
     EdgesScreenScaffold(state, crown, dispatch) { contentPadding: PaddingValues ->
         CompositionLocalProvider(LocalScreenCrown provides crown) {
             // The list's own crown handling, like ScrollView's, so that it can let a Picker have the crown.
@@ -68,13 +78,16 @@ internal fun WatchList(node: UiNode, dispatch: EventDispatch) {
     }
 }
 
+private val RING_SIZE = 48.dp
+
 @Composable
-internal fun WatchProgressView(node: UiNode, fillWidth: Modifier) {
+internal fun WatchProgressView(node: UiNode, modifier: Modifier, fillWidth: Modifier) {
     val value = node.attribute("Value")?.toFloatOrNull()
     val text = node.attribute("Text")
     Column(
+        modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(4.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
     ) {
         if (!text.isNullOrEmpty()) {
             Text(text, style = MaterialTheme.typography.bodySmall)
@@ -91,13 +104,20 @@ internal fun WatchProgressView(node: UiNode, fillWidth: Modifier) {
         when {
             value == null -> CircularProgressIndicator(modifier = Modifier.size(32.dp))
             isLinear -> LinearProgressIndicator(progress = { value }, modifier = fillWidth)
-            else -> CircularProgressIndicator(progress = { value }, modifier = Modifier.size(48.dp))
+            else -> {
+                val side = listOfNotNull(node.dimension("WidthRequest"), node.dimension("HeightRequest"), RING_SIZE).min()
+                CircularProgressIndicator(
+                    progress = { value },
+                    modifier = Modifier.size(side),
+                    strokeWidth = if (side < RING_SIZE) side / 6 else CircularProgressIndicatorDefaults.largeStrokeWidth,
+                )
+            }
         }
     }
 }
 
 @Composable
-internal fun WatchPicker(node: UiNode, dispatch: EventDispatch) {
+internal fun WatchPicker(node: UiNode, dispatch: EventDispatch, modifier: Modifier) {
     val items = node.attribute("Items")?.takeIf { it.isNotEmpty() }?.split('\n').orEmpty()
     if (items.isEmpty()) {
         return
@@ -134,7 +154,12 @@ internal fun WatchPicker(node: UiNode, dispatch: EventDispatch) {
     }
 
     val text = node.attribute("Text")
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+    val isEnabled = LocalIsEnabled.current
+    Column(
+        modifier = if (isEnabled) modifier else modifier.alpha(DISABLED_ALPHA),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
         if (!text.isNullOrEmpty()) {
             Text(text, style = MaterialTheme.typography.bodySmall)
         }
@@ -144,14 +169,34 @@ internal fun WatchPicker(node: UiNode, dispatch: EventDispatch) {
             state = state,
             contentDescription = { listOfNotNull(text, items.getOrNull(state.selectedOptionIndex)).joinToString(" ") },
             modifier = Modifier
-                .size(width = 120.dp, height = 100.dp)
-                .pickerCrown(PickerDefaults.rotarySnapBehavior(state)),
+                .then(if (node.dimension("WidthRequest") == null) Modifier.width(120.dp) else Modifier.fillMaxWidth())
+                .then(if (node.dimension("HeightRequest") == null) Modifier.height(100.dp) else Modifier.weight(1f))
+                .then(if (isEnabled) Modifier.pickerCrown(PickerDefaults.rotarySnapBehavior(state)) else Modifier)
+                .fadeOutAtTopAndBottom(),
+            // It would draw the theme's background over the options at the top and bottom, whatever is behind the picker.
+            gradientRatio = 0f,
+            userScrollEnabled = isEnabled,
             rotaryScrollableBehavior = null,
         ) { optionIndex ->
             Text(items[optionIndex], style = MaterialTheme.typography.titleMedium)
         }
     }
 }
+
+private fun Modifier.fadeOutAtTopAndBottom(): Modifier = this
+    .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+    .drawWithContent {
+        drawContent()
+        drawRect(
+            Brush.verticalGradient(
+                0f to Color.Transparent,
+                PickerDefaults.GradientRatio to Color.Black,
+                1f - PickerDefaults.GradientRatio to Color.Black,
+                1f to Color.Transparent,
+            ),
+            blendMode = BlendMode.DstIn,
+        )
+    }
 
 @Composable
 internal fun WatchTextField(node: UiNode, dispatch: EventDispatch, modifier: Modifier) {
@@ -165,7 +210,10 @@ internal fun WatchTextField(node: UiNode, dispatch: EventDispatch, modifier: Mod
         }
     }
 
+    val isEnabled = LocalIsEnabled.current
+    val background = node.background()
     val colors = MaterialTheme.colorScheme
+    val textColor = node.textColor() ?: colors.onSurface
     val textStyle = MaterialTheme.typography.bodyMedium
     BasicTextField(
         value = value,
@@ -176,16 +224,19 @@ internal fun WatchTextField(node: UiNode, dispatch: EventDispatch, modifier: Mod
                 node.dispatch("changed", newValue.text, dispatch)
             }
         },
-        modifier = modifier
-            .background(colors.surfaceContainer, RoundedCornerShape(percent = 50))
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        textStyle = textStyle.copy(color = colors.onSurface),
-        cursorBrush = SolidColor(colors.primary),
+        modifier = (if (isEnabled) modifier else modifier.alpha(DISABLED_ALPHA))
+            .background(background ?: SolidColor(colors.surfaceContainer), RoundedCornerShape(percent = 50))
+            .padding(horizontal = 16.dp, vertical = if (node.dimension("HeightRequest") == null) 12.dp else 0.dp)
+            .wrapContentHeight(),
+        enabled = isEnabled,
+        textStyle = textStyle.copy(color = textColor),
+        cursorBrush = SolidColor(if (background == null) colors.primary else textColor),
         singleLine = true,
         decorationBox = { innerTextField ->
             Box {
                 if (value.text.isEmpty()) {
-                    Text(node.attribute("Placeholder").orEmpty(), style = textStyle, color = colors.onSurfaceVariant)
+                    val placeholderColor = if (background == null) colors.onSurfaceVariant else textColor.copy(alpha = PLACEHOLDER_ALPHA)
+                    Text(node.attribute("Placeholder").orEmpty(), style = textStyle, color = placeholderColor)
                 }
                 innerTextField()
             }
@@ -193,13 +244,16 @@ internal fun WatchTextField(node: UiNode, dispatch: EventDispatch, modifier: Mod
     )
 }
 
+// How much the placeholder stands back behind a text, on a Background the theme has no color for.
+private const val PLACEHOLDER_ALPHA = 0.7f
+
 // A system icon, or an app image, which Watchious.Sdk adds to the app as an Android drawable named like the file.
 @Composable
-internal fun WatchImage(node: UiNode) {
+internal fun WatchImage(node: UiNode, modifier: Modifier) {
     val materialName = node.attribute("MaterialIcon")
     val iconName = node.attribute("Icon")
     if (!materialName.isNullOrEmpty() || !iconName.isNullOrEmpty()) {
-        WatchIcon(node, materialName, iconName)
+        WatchIcon(node, materialName, iconName, modifier)
         return
     }
 
@@ -212,15 +266,6 @@ internal fun WatchImage(node: UiNode) {
         return
     }
 
-    val width = node.attribute("Width")?.toFloatOrNull()
-    val height = node.attribute("Height")?.toFloatOrNull()
-    var modifier: Modifier = Modifier
-    if (width != null) {
-        modifier = modifier.width(width.dp)
-    }
-    if (height != null) {
-        modifier = modifier.height(height.dp)
-    }
     Image(
         painter = painterResource(resourceId),
         contentDescription = node.attribute("Description"),
@@ -233,7 +278,7 @@ internal fun WatchImage(node: UiNode) {
 // (such as an icon R8 left out of a release build). An icon neither finds is logged, and shows as a warning in a
 // debuggable build.
 @Composable
-private fun WatchIcon(node: UiNode, materialName: String?, iconName: String?) {
+private fun WatchIcon(node: UiNode, materialName: String?, iconName: String?, modifier: Modifier) {
     val icon = remember(materialName, iconName) {
         val own = if (materialName.isNullOrEmpty()) null else materialIcon(materialName)
         own ?: iconName?.let { name ->
@@ -246,21 +291,21 @@ private fun WatchIcon(node: UiNode, materialName: String?, iconName: String?) {
     if (icon == null) {
         val isDebuggable = (LocalContext.current.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
         if (isDebuggable) {
-            Text("⚠️ ${materialName ?: iconName}", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+            Text(
+                "⚠️ ${materialName ?: iconName}",
+                modifier = modifier,
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodySmall,
+            )
         }
         return
     }
 
     // An icon is square, so one side sets both, as SwiftUI's scaledToFit does: Compose scales a vector up only when both
     // sides are fixed.
-    val width = node.attribute("Width")?.toFloatOrNull()
-    val height = node.attribute("Height")?.toFloatOrNull()
-    val modifier = if (width != null || height != null) {
-        Modifier.size((width ?: height!!).dp, (height ?: width!!).dp)
-    } else {
-        Modifier
-    }
-    Icon(imageVector = icon, contentDescription = node.attribute("Description"), modifier = modifier)
+    val side = node.dimension("WidthRequest") ?: node.dimension("HeightRequest")
+    val square = if (side != null) Modifier.size(side) else Modifier
+    Icon(imageVector = icon, contentDescription = node.attribute("Description"), modifier = modifier.then(square))
 }
 
 internal fun UiNode.isBlankText(): Boolean = type == UiNode.TEXT_TYPE && text.isNullOrBlank()

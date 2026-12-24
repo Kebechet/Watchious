@@ -1,0 +1,46 @@
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Rendering;
+using Watchious.Controls;
+
+namespace Watchious.Core.Tests.Pages;
+
+// The control that State.Control names, with all that every control has (View.cs), and then invisible. The controls on the edges of
+// a Wear OS screen can only be invisible.
+public sealed class GoldenEveryViewPage : GoldenPage
+{
+    public static readonly Dictionary<string, Type> Views = typeof(View).Assembly.GetExportedTypes()
+        .Where(type => !type.IsAbstract && type.GetProperty(nameof(View.IsVisible)) is not null)
+        .ToDictionary(type => type.Name);
+
+    protected override void BuildRenderTree(RenderTreeBuilder builder)
+    {
+        var type = Views[State.Control];
+        builder.OpenComponent(0, type);
+        builder.AddComponentParameter(1, nameof(View.IsVisible), State.Step == 0);
+        if (type.IsSubclassOf(typeof(View)))
+        {
+            AddOtherParameters(builder, type);
+        }
+
+        builder.CloseComponent();
+    }
+
+    private static void AddOtherParameters(RenderTreeBuilder builder, Type type)
+    {
+        builder.AddComponentParameter(2, nameof(View.HorizontalOptions), LayoutOptions.Start);
+        builder.AddComponentParameter(3, nameof(View.VerticalOptions), LayoutOptions.End);
+        builder.AddComponentParameter(4, nameof(View.Margin), new Thickness(1, 2, 3, 4.5));
+        builder.AddComponentParameter(5, nameof(View.WidthRequest), 60d);
+        builder.AddComponentParameter(6, nameof(View.HeightRequest), 40.5);
+        builder.AddComponentParameter(7, nameof(View.MinimumWidthRequest), 20d);
+        builder.AddComponentParameter(8, nameof(View.MinimumHeightRequest), 10d);
+        builder.AddComponentParameter(9, nameof(View.IsEnabled), false);
+        builder.AddComponentParameter(10, nameof(View.Opacity), 0.5);
+        builder.AddComponentParameter(11, nameof(View.InputTransparent), true);
+        builder.AddComponentParameter(12, nameof(View.BackgroundColor), Colors.Teal);
+        if (type.GetProperty(nameof(VStack.Padding)) is not null)
+        {
+            builder.AddComponentParameter(13, nameof(VStack.Padding), new Thickness(5));
+        }
+    }
+}

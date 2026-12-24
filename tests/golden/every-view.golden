@@ -1,0 +1,431 @@
+# Every control with all that every control has, and then invisible.
+
+# Button
+> AwAAAAsAAAAAAQEAAAAPAAAATmF2aWdhdGlvblN0YWNrBQEAAAAEAAAAYmFjawEAAAAAAAAAAQIAAAAEAAAAUGFnZQMCAAAABQAAAFJvdXRlAQAAAC8IAQAAAAAAAAACAAAACAAAAAAAAAAAAQAAAAEDAAAABgAAAEJ1dHRvbgMDAAAAEQAAAEhvcml6b250YWxPcHRpb25zBQAAAFN0YXJ0AwMAAAAPAAAAVmVydGljYWxPcHRpb25zAwAAAEVuZAMDAAAABgAAAE1hcmdpbgkAAAAxIDIgMyA0LjUDAwAAAAwAAABXaWR0aFJlcXVlc3QCAAAANjADAwAAAA0AAABIZWlnaHRSZXF1ZXN0BAAAADQwLjUDAwAAABMAAABNaW5pbXVtV2lkdGhSZXF1ZXN0AgAAADIwAwMAAAAUAAAATWluaW11bUhlaWdodFJlcXVlc3QCAAAAMTADAwAAAAkAAABJc0VuYWJsZWQFAAAAZmFsc2UDAwAAAAcAAABPcGFjaXR5AwAAADAuNQMDAAAAEAAAAElucHV0VHJhbnNwYXJlbnQEAAAAdHJ1ZQMDAAAACgAAAEJhY2tncm91bmQJAAAAIzAwODA4MEZGAwMAAAAJAAAAVGV4dENvbG9yCQAAACNGRkZGRkZGRggCAAAAAAAAAAMAAAA=
+  Reset
+  CreateElement 1 NavigationStack
+  SetEvent 1 back=1
+  CreateElement 2 Page
+  SetAttribute 2 Route=/
+  InsertChild 1[0] 2
+  InsertChild 0[0] 1
+  CreateElement 3 Button
+  SetAttribute 3 HorizontalOptions=Start
+  SetAttribute 3 VerticalOptions=End
+  SetAttribute 3 Margin=1 2 3 4.5
+  SetAttribute 3 WidthRequest=60
+  SetAttribute 3 HeightRequest=40.5
+  SetAttribute 3 MinimumWidthRequest=20
+  SetAttribute 3 MinimumHeightRequest=10
+  SetAttribute 3 IsEnabled=false
+  SetAttribute 3 Opacity=0.5
+  SetAttribute 3 InputTransparent=true
+  SetAttribute 3 Background=#008080FF
+  SetAttribute 3 TextColor=#FFFFFFFF
+  InsertChild 2[0] 3
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 Button Background="#008080FF" HeightRequest="40.5" HorizontalOptions="Start" InputTransparent="true" IsEnabled="false" Margin="1 2 3 4.5" MinimumHeightRequest="10" MinimumWidthRequest="20" Opacity="0.5" TextColor="#FFFFFFFF" VerticalOptions="End" WidthRequest="60"
+> AwAAAAMDAAAACQAAAElzVmlzaWJsZQUAAABmYWxzZQ==
+  SetAttribute 3 IsVisible=false
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 Button Background="#008080FF" HeightRequest="40.5" HorizontalOptions="Start" InputTransparent="true" IsEnabled="false" IsVisible="false" Margin="1 2 3 4.5" MinimumHeightRequest="10" MinimumWidthRequest="20" Opacity="0.5" TextColor="#FFFFFFFF" VerticalOptions="End" WidthRequest="60"
+
+# CurvedText
+> AwAAAAkCAAAAAAAAAAEEAAAADwAAAFdlYXIuQ3VydmVkVGV4dAgCAAAAAAAAAAQAAAA=
+  RemoveChild 2[0]
+  CreateElement 4 Wear.CurvedText
+  InsertChild 2[0] 4
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       4 Wear.CurvedText
+> AwAAAAMEAAAACQAAAElzVmlzaWJsZQUAAABmYWxzZQ==
+  SetAttribute 4 IsVisible=false
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       4 Wear.CurvedText IsVisible="false"
+
+# DigitalCrownRotation
+> AwAAAAkCAAAAAAAAAAEFAAAAFAAAAERpZ2l0YWxDcm93blJvdGF0aW9uAwUAAAAFAAAAVmFsdWUBAAAAMAMFAAAABAAAAEZyb20BAAAAMAMFAAAABwAAAFRocm91Z2gBAAAAMAMFAAAAAgAAAEJ5AQAAADEDBQAAAAcAAABQYWRkaW5nBwAAADUgNSA1IDUFBQAAAAcAAABjaGFuZ2VkAgAAAAAAAAADBQAAABEAAABIb3Jpem9udGFsT3B0aW9ucwUAAABTdGFydAMFAAAADwAAAFZlcnRpY2FsT3B0aW9ucwMAAABFbmQDBQAAAAYAAABNYXJnaW4JAAAAMSAyIDMgNC41AwUAAAAMAAAAV2lkdGhSZXF1ZXN0AgAAADYwAwUAAAANAAAASGVpZ2h0UmVxdWVzdAQAAAA0MC41AwUAAAATAAAATWluaW11bVdpZHRoUmVxdWVzdAIAAAAyMAMFAAAAFAAAAE1pbmltdW1IZWlnaHRSZXF1ZXN0AgAAADEwAwUAAAAJAAAASXNFbmFibGVkBQAAAGZhbHNlAwUAAAAHAAAAT3BhY2l0eQMAAAAwLjUDBQAAABAAAABJbnB1dFRyYW5zcGFyZW50BAAAAHRydWUDBQAAAAoAAABCYWNrZ3JvdW5kCQAAACMwMDgwODBGRggCAAAAAAAAAAUAAAA=
+  RemoveChild 2[0]
+  CreateElement 5 DigitalCrownRotation
+  SetAttribute 5 Value=0
+  SetAttribute 5 From=0
+  SetAttribute 5 Through=0
+  SetAttribute 5 By=1
+  SetAttribute 5 Padding=5 5 5 5
+  SetEvent 5 changed=2
+  SetAttribute 5 HorizontalOptions=Start
+  SetAttribute 5 VerticalOptions=End
+  SetAttribute 5 Margin=1 2 3 4.5
+  SetAttribute 5 WidthRequest=60
+  SetAttribute 5 HeightRequest=40.5
+  SetAttribute 5 MinimumWidthRequest=20
+  SetAttribute 5 MinimumHeightRequest=10
+  SetAttribute 5 IsEnabled=false
+  SetAttribute 5 Opacity=0.5
+  SetAttribute 5 InputTransparent=true
+  SetAttribute 5 Background=#008080FF
+  InsertChild 2[0] 5
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       5 DigitalCrownRotation Background="#008080FF" By="1" From="0" HeightRequest="40.5" HorizontalOptions="Start" InputTransparent="true" IsEnabled="false" Margin="1 2 3 4.5" MinimumHeightRequest="10" MinimumWidthRequest="20" Opacity="0.5" Padding="5 5 5 5" Through="0" Value="0" VerticalOptions="End" WidthRequest="60" @changed=2
+> AwAAAAMFAAAACQAAAElzVmlzaWJsZQUAAABmYWxzZQ==
+  SetAttribute 5 IsVisible=false
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       5 DigitalCrownRotation Background="#008080FF" By="1" From="0" HeightRequest="40.5" HorizontalOptions="Start" InputTransparent="true" IsEnabled="false" IsVisible="false" Margin="1 2 3 4.5" MinimumHeightRequest="10" MinimumWidthRequest="20" Opacity="0.5" Padding="5 5 5 5" Through="0" Value="0" VerticalOptions="End" WidthRequest="60" @changed=2
+
+# EdgeButton
+> AwAAAAkCAAAAAAAAAAEGAAAADwAAAFdlYXIuRWRnZUJ1dHRvbggCAAAAAAAAAAYAAAA=
+  RemoveChild 2[0]
+  CreateElement 6 Wear.EdgeButton
+  InsertChild 2[0] 6
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       6 Wear.EdgeButton
+> AwAAAAMGAAAACQAAAElzVmlzaWJsZQUAAABmYWxzZQ==
+  SetAttribute 6 IsVisible=false
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       6 Wear.EdgeButton IsVisible="false"
+
+# Gauge
+> AwAAAAkCAAAAAAAAAAEHAAAACwAAAEFwcGxlLkdhdWdlAwcAAAAFAAAAVmFsdWUBAAAAMAMHAAAABAAAAEZyb20BAAAAMAMHAAAABwAAAFRocm91Z2gBAAAAMQMHAAAABQAAAFN0eWxlCQAAAEF1dG9tYXRpYwMHAAAAEQAAAEhvcml6b250YWxPcHRpb25zBQAAAFN0YXJ0AwcAAAAPAAAAVmVydGljYWxPcHRpb25zAwAAAEVuZAMHAAAABgAAAE1hcmdpbgkAAAAxIDIgMyA0LjUDBwAAAAwAAABXaWR0aFJlcXVlc3QCAAAANjADBwAAAA0AAABIZWlnaHRSZXF1ZXN0BAAAADQwLjUDBwAAABMAAABNaW5pbXVtV2lkdGhSZXF1ZXN0AgAAADIwAwcAAAAUAAAATWluaW11bUhlaWdodFJlcXVlc3QCAAAAMTADBwAAAAkAAABJc0VuYWJsZWQFAAAAZmFsc2UDBwAAAAcAAABPcGFjaXR5AwAAADAuNQMHAAAAEAAAAElucHV0VHJhbnNwYXJlbnQEAAAAdHJ1ZQMHAAAACgAAAEJhY2tncm91bmQJAAAAIzAwODA4MEZGCAIAAAAAAAAABwAAAA==
+  RemoveChild 2[0]
+  CreateElement 7 Apple.Gauge
+  SetAttribute 7 Value=0
+  SetAttribute 7 From=0
+  SetAttribute 7 Through=1
+  SetAttribute 7 Style=Automatic
+  SetAttribute 7 HorizontalOptions=Start
+  SetAttribute 7 VerticalOptions=End
+  SetAttribute 7 Margin=1 2 3 4.5
+  SetAttribute 7 WidthRequest=60
+  SetAttribute 7 HeightRequest=40.5
+  SetAttribute 7 MinimumWidthRequest=20
+  SetAttribute 7 MinimumHeightRequest=10
+  SetAttribute 7 IsEnabled=false
+  SetAttribute 7 Opacity=0.5
+  SetAttribute 7 InputTransparent=true
+  SetAttribute 7 Background=#008080FF
+  InsertChild 2[0] 7
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       7 Apple.Gauge Background="#008080FF" From="0" HeightRequest="40.5" HorizontalOptions="Start" InputTransparent="true" IsEnabled="false" Margin="1 2 3 4.5" MinimumHeightRequest="10" MinimumWidthRequest="20" Opacity="0.5" Style="Automatic" Through="1" Value="0" VerticalOptions="End" WidthRequest="60"
+> AwAAAAMHAAAACQAAAElzVmlzaWJsZQUAAABmYWxzZQ==
+  SetAttribute 7 IsVisible=false
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       7 Apple.Gauge Background="#008080FF" From="0" HeightRequest="40.5" HorizontalOptions="Start" InputTransparent="true" IsEnabled="false" IsVisible="false" Margin="1 2 3 4.5" MinimumHeightRequest="10" MinimumWidthRequest="20" Opacity="0.5" Style="Automatic" Through="1" Value="0" VerticalOptions="End" WidthRequest="60"
+
+# HStack
+> AwAAAAkCAAAAAAAAAAEIAAAABgAAAEhTdGFjawMIAAAABwAAAFBhZGRpbmcHAAAANSA1IDUgNQMIAAAAEQAAAEhvcml6b250YWxPcHRpb25zBQAAAFN0YXJ0AwgAAAAPAAAAVmVydGljYWxPcHRpb25zAwAAAEVuZAMIAAAABgAAAE1hcmdpbgkAAAAxIDIgMyA0LjUDCAAAAAwAAABXaWR0aFJlcXVlc3QCAAAANjADCAAAAA0AAABIZWlnaHRSZXF1ZXN0BAAAADQwLjUDCAAAABMAAABNaW5pbXVtV2lkdGhSZXF1ZXN0AgAAADIwAwgAAAAUAAAATWluaW11bUhlaWdodFJlcXVlc3QCAAAAMTADCAAAAAkAAABJc0VuYWJsZWQFAAAAZmFsc2UDCAAAAAcAAABPcGFjaXR5AwAAADAuNQMIAAAAEAAAAElucHV0VHJhbnNwYXJlbnQEAAAAdHJ1ZQMIAAAACgAAAEJhY2tncm91bmQJAAAAIzAwODA4MEZGCAIAAAAAAAAACAAAAA==
+  RemoveChild 2[0]
+  CreateElement 8 HStack
+  SetAttribute 8 Padding=5 5 5 5
+  SetAttribute 8 HorizontalOptions=Start
+  SetAttribute 8 VerticalOptions=End
+  SetAttribute 8 Margin=1 2 3 4.5
+  SetAttribute 8 WidthRequest=60
+  SetAttribute 8 HeightRequest=40.5
+  SetAttribute 8 MinimumWidthRequest=20
+  SetAttribute 8 MinimumHeightRequest=10
+  SetAttribute 8 IsEnabled=false
+  SetAttribute 8 Opacity=0.5
+  SetAttribute 8 InputTransparent=true
+  SetAttribute 8 Background=#008080FF
+  InsertChild 2[0] 8
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       8 HStack Background="#008080FF" HeightRequest="40.5" HorizontalOptions="Start" InputTransparent="true" IsEnabled="false" Margin="1 2 3 4.5" MinimumHeightRequest="10" MinimumWidthRequest="20" Opacity="0.5" Padding="5 5 5 5" VerticalOptions="End" WidthRequest="60"
+> AwAAAAMIAAAACQAAAElzVmlzaWJsZQUAAABmYWxzZQ==
+  SetAttribute 8 IsVisible=false
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       8 HStack Background="#008080FF" HeightRequest="40.5" HorizontalOptions="Start" InputTransparent="true" IsEnabled="false" IsVisible="false" Margin="1 2 3 4.5" MinimumHeightRequest="10" MinimumWidthRequest="20" Opacity="0.5" Padding="5 5 5 5" VerticalOptions="End" WidthRequest="60"
+
+# Image
+> AwAAAAkCAAAAAAAAAAEJAAAABQAAAEltYWdlAwkAAAARAAAASG9yaXpvbnRhbE9wdGlvbnMFAAAAU3RhcnQDCQAAAA8AAABWZXJ0aWNhbE9wdGlvbnMDAAAARW5kAwkAAAAGAAAATWFyZ2luCQAAADEgMiAzIDQuNQMJAAAADAAAAFdpZHRoUmVxdWVzdAIAAAA2MAMJAAAADQAAAEhlaWdodFJlcXVlc3QEAAAANDAuNQMJAAAAEwAAAE1pbmltdW1XaWR0aFJlcXVlc3QCAAAAMjADCQAAABQAAABNaW5pbXVtSGVpZ2h0UmVxdWVzdAIAAAAxMAMJAAAACQAAAElzRW5hYmxlZAUAAABmYWxzZQMJAAAABwAAAE9wYWNpdHkDAAAAMC41AwkAAAAQAAAASW5wdXRUcmFuc3BhcmVudAQAAAB0cnVlAwkAAAAKAAAAQmFja2dyb3VuZAkAAAAjMDA4MDgwRkYIAgAAAAAAAAAJAAAA
+  RemoveChild 2[0]
+  CreateElement 9 Image
+  SetAttribute 9 HorizontalOptions=Start
+  SetAttribute 9 VerticalOptions=End
+  SetAttribute 9 Margin=1 2 3 4.5
+  SetAttribute 9 WidthRequest=60
+  SetAttribute 9 HeightRequest=40.5
+  SetAttribute 9 MinimumWidthRequest=20
+  SetAttribute 9 MinimumHeightRequest=10
+  SetAttribute 9 IsEnabled=false
+  SetAttribute 9 Opacity=0.5
+  SetAttribute 9 InputTransparent=true
+  SetAttribute 9 Background=#008080FF
+  InsertChild 2[0] 9
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       9 Image Background="#008080FF" HeightRequest="40.5" HorizontalOptions="Start" InputTransparent="true" IsEnabled="false" Margin="1 2 3 4.5" MinimumHeightRequest="10" MinimumWidthRequest="20" Opacity="0.5" VerticalOptions="End" WidthRequest="60"
+> AwAAAAMJAAAACQAAAElzVmlzaWJsZQUAAABmYWxzZQ==
+  SetAttribute 9 IsVisible=false
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       9 Image Background="#008080FF" HeightRequest="40.5" HorizontalOptions="Start" InputTransparent="true" IsEnabled="false" IsVisible="false" Margin="1 2 3 4.5" MinimumHeightRequest="10" MinimumWidthRequest="20" Opacity="0.5" VerticalOptions="End" WidthRequest="60"
+
+# Label
+> AwAAAAkCAAAAAAAAAAEKAAAABQAAAExhYmVsAwoAAAAFAAAAU3R5bGUEAAAAQm9keQMKAAAAEQAAAEhvcml6b250YWxPcHRpb25zBQAAAFN0YXJ0AwoAAAAPAAAAVmVydGljYWxPcHRpb25zAwAAAEVuZAMKAAAABgAAAE1hcmdpbgkAAAAxIDIgMyA0LjUDCgAAAAwAAABXaWR0aFJlcXVlc3QCAAAANjADCgAAAA0AAABIZWlnaHRSZXF1ZXN0BAAAADQwLjUDCgAAABMAAABNaW5pbXVtV2lkdGhSZXF1ZXN0AgAAADIwAwoAAAAUAAAATWluaW11bUhlaWdodFJlcXVlc3QCAAAAMTADCgAAAAkAAABJc0VuYWJsZWQFAAAAZmFsc2UDCgAAAAcAAABPcGFjaXR5AwAAADAuNQMKAAAAEAAAAElucHV0VHJhbnNwYXJlbnQEAAAAdHJ1ZQMKAAAACgAAAEJhY2tncm91bmQJAAAAIzAwODA4MEZGCAIAAAAAAAAACgAAAA==
+  RemoveChild 2[0]
+  CreateElement 10 Label
+  SetAttribute 10 Style=Body
+  SetAttribute 10 HorizontalOptions=Start
+  SetAttribute 10 VerticalOptions=End
+  SetAttribute 10 Margin=1 2 3 4.5
+  SetAttribute 10 WidthRequest=60
+  SetAttribute 10 HeightRequest=40.5
+  SetAttribute 10 MinimumWidthRequest=20
+  SetAttribute 10 MinimumHeightRequest=10
+  SetAttribute 10 IsEnabled=false
+  SetAttribute 10 Opacity=0.5
+  SetAttribute 10 InputTransparent=true
+  SetAttribute 10 Background=#008080FF
+  InsertChild 2[0] 10
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       10 Label Background="#008080FF" HeightRequest="40.5" HorizontalOptions="Start" InputTransparent="true" IsEnabled="false" Margin="1 2 3 4.5" MinimumHeightRequest="10" MinimumWidthRequest="20" Opacity="0.5" Style="Body" VerticalOptions="End" WidthRequest="60"
+> AwAAAAMKAAAACQAAAElzVmlzaWJsZQUAAABmYWxzZQ==
+  SetAttribute 10 IsVisible=false
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       10 Label Background="#008080FF" HeightRequest="40.5" HorizontalOptions="Start" InputTransparent="true" IsEnabled="false" IsVisible="false" Margin="1 2 3 4.5" MinimumHeightRequest="10" MinimumWidthRequest="20" Opacity="0.5" Style="Body" VerticalOptions="End" WidthRequest="60"
+
+# List
+> AwAAAAkCAAAAAAAAAAELAAAABAAAAExpc3QDCwAAABEAAABIb3Jpem9udGFsT3B0aW9ucwUAAABTdGFydAMLAAAADwAAAFZlcnRpY2FsT3B0aW9ucwMAAABFbmQDCwAAAAYAAABNYXJnaW4JAAAAMSAyIDMgNC41AwsAAAAMAAAAV2lkdGhSZXF1ZXN0AgAAADYwAwsAAAANAAAASGVpZ2h0UmVxdWVzdAQAAAA0MC41AwsAAAATAAAATWluaW11bVdpZHRoUmVxdWVzdAIAAAAyMAMLAAAAFAAAAE1pbmltdW1IZWlnaHRSZXF1ZXN0AgAAADEwAwsAAAAJAAAASXNFbmFibGVkBQAAAGZhbHNlAwsAAAAHAAAAT3BhY2l0eQMAAAAwLjUDCwAAABAAAABJbnB1dFRyYW5zcGFyZW50BAAAAHRydWUDCwAAAAoAAABCYWNrZ3JvdW5kCQAAACMwMDgwODBGRggCAAAAAAAAAAsAAAA=
+  RemoveChild 2[0]
+  CreateElement 11 List
+  SetAttribute 11 HorizontalOptions=Start
+  SetAttribute 11 VerticalOptions=End
+  SetAttribute 11 Margin=1 2 3 4.5
+  SetAttribute 11 WidthRequest=60
+  SetAttribute 11 HeightRequest=40.5
+  SetAttribute 11 MinimumWidthRequest=20
+  SetAttribute 11 MinimumHeightRequest=10
+  SetAttribute 11 IsEnabled=false
+  SetAttribute 11 Opacity=0.5
+  SetAttribute 11 InputTransparent=true
+  SetAttribute 11 Background=#008080FF
+  InsertChild 2[0] 11
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       11 List Background="#008080FF" HeightRequest="40.5" HorizontalOptions="Start" InputTransparent="true" IsEnabled="false" Margin="1 2 3 4.5" MinimumHeightRequest="10" MinimumWidthRequest="20" Opacity="0.5" VerticalOptions="End" WidthRequest="60"
+> AwAAAAMLAAAACQAAAElzVmlzaWJsZQUAAABmYWxzZQ==
+  SetAttribute 11 IsVisible=false
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       11 List Background="#008080FF" HeightRequest="40.5" HorizontalOptions="Start" InputTransparent="true" IsEnabled="false" IsVisible="false" Margin="1 2 3 4.5" MinimumHeightRequest="10" MinimumWidthRequest="20" Opacity="0.5" VerticalOptions="End" WidthRequest="60"
+
+# Picker
+> AwAAAAkCAAAAAAAAAAEMAAAABgAAAFBpY2tlcgMMAAAABQAAAEl0ZW1zAAAAAAMMAAAADQAAAFNlbGVjdGVkSW5kZXgBAAAAMAUMAAAACAAAAHNlbGVjdGVkAwAAAAAAAAADDAAAABEAAABIb3Jpem9udGFsT3B0aW9ucwUAAABTdGFydAMMAAAADwAAAFZlcnRpY2FsT3B0aW9ucwMAAABFbmQDDAAAAAYAAABNYXJnaW4JAAAAMSAyIDMgNC41AwwAAAAMAAAAV2lkdGhSZXF1ZXN0AgAAADYwAwwAAAANAAAASGVpZ2h0UmVxdWVzdAQAAAA0MC41AwwAAAATAAAATWluaW11bVdpZHRoUmVxdWVzdAIAAAAyMAMMAAAAFAAAAE1pbmltdW1IZWlnaHRSZXF1ZXN0AgAAADEwAwwAAAAJAAAASXNFbmFibGVkBQAAAGZhbHNlAwwAAAAHAAAAT3BhY2l0eQMAAAAwLjUDDAAAABAAAABJbnB1dFRyYW5zcGFyZW50BAAAAHRydWUDDAAAAAoAAABCYWNrZ3JvdW5kCQAAACMwMDgwODBGRggCAAAAAAAAAAwAAAA=
+  RemoveChild 2[0]
+  CreateElement 12 Picker
+  SetAttribute 12 Items=
+  SetAttribute 12 SelectedIndex=0
+  SetEvent 12 selected=3
+  SetAttribute 12 HorizontalOptions=Start
+  SetAttribute 12 VerticalOptions=End
+  SetAttribute 12 Margin=1 2 3 4.5
+  SetAttribute 12 WidthRequest=60
+  SetAttribute 12 HeightRequest=40.5
+  SetAttribute 12 MinimumWidthRequest=20
+  SetAttribute 12 MinimumHeightRequest=10
+  SetAttribute 12 IsEnabled=false
+  SetAttribute 12 Opacity=0.5
+  SetAttribute 12 InputTransparent=true
+  SetAttribute 12 Background=#008080FF
+  InsertChild 2[0] 12
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       12 Picker Background="#008080FF" HeightRequest="40.5" HorizontalOptions="Start" InputTransparent="true" IsEnabled="false" Items="" Margin="1 2 3 4.5" MinimumHeightRequest="10" MinimumWidthRequest="20" Opacity="0.5" SelectedIndex="0" VerticalOptions="End" WidthRequest="60" @selected=3
+> AwAAAAMMAAAACQAAAElzVmlzaWJsZQUAAABmYWxzZQ==
+  SetAttribute 12 IsVisible=false
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       12 Picker Background="#008080FF" HeightRequest="40.5" HorizontalOptions="Start" InputTransparent="true" IsEnabled="false" IsVisible="false" Items="" Margin="1 2 3 4.5" MinimumHeightRequest="10" MinimumWidthRequest="20" Opacity="0.5" SelectedIndex="0" VerticalOptions="End" WidthRequest="60" @selected=3
+
+# ProgressView
+> AwAAAAkCAAAAAAAAAAENAAAADAAAAFByb2dyZXNzVmlldwMNAAAABQAAAFN0eWxlCQAAAEF1dG9tYXRpYwMNAAAAEQAAAEhvcml6b250YWxPcHRpb25zBQAAAFN0YXJ0Aw0AAAAPAAAAVmVydGljYWxPcHRpb25zAwAAAEVuZAMNAAAABgAAAE1hcmdpbgkAAAAxIDIgMyA0LjUDDQAAAAwAAABXaWR0aFJlcXVlc3QCAAAANjADDQAAAA0AAABIZWlnaHRSZXF1ZXN0BAAAADQwLjUDDQAAABMAAABNaW5pbXVtV2lkdGhSZXF1ZXN0AgAAADIwAw0AAAAUAAAATWluaW11bUhlaWdodFJlcXVlc3QCAAAAMTADDQAAAAkAAABJc0VuYWJsZWQFAAAAZmFsc2UDDQAAAAcAAABPcGFjaXR5AwAAADAuNQMNAAAAEAAAAElucHV0VHJhbnNwYXJlbnQEAAAAdHJ1ZQMNAAAACgAAAEJhY2tncm91bmQJAAAAIzAwODA4MEZGCAIAAAAAAAAADQAAAA==
+  RemoveChild 2[0]
+  CreateElement 13 ProgressView
+  SetAttribute 13 Style=Automatic
+  SetAttribute 13 HorizontalOptions=Start
+  SetAttribute 13 VerticalOptions=End
+  SetAttribute 13 Margin=1 2 3 4.5
+  SetAttribute 13 WidthRequest=60
+  SetAttribute 13 HeightRequest=40.5
+  SetAttribute 13 MinimumWidthRequest=20
+  SetAttribute 13 MinimumHeightRequest=10
+  SetAttribute 13 IsEnabled=false
+  SetAttribute 13 Opacity=0.5
+  SetAttribute 13 InputTransparent=true
+  SetAttribute 13 Background=#008080FF
+  InsertChild 2[0] 13
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       13 ProgressView Background="#008080FF" HeightRequest="40.5" HorizontalOptions="Start" InputTransparent="true" IsEnabled="false" Margin="1 2 3 4.5" MinimumHeightRequest="10" MinimumWidthRequest="20" Opacity="0.5" Style="Automatic" VerticalOptions="End" WidthRequest="60"
+> AwAAAAMNAAAACQAAAElzVmlzaWJsZQUAAABmYWxzZQ==
+  SetAttribute 13 IsVisible=false
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       13 ProgressView Background="#008080FF" HeightRequest="40.5" HorizontalOptions="Start" InputTransparent="true" IsEnabled="false" IsVisible="false" Margin="1 2 3 4.5" MinimumHeightRequest="10" MinimumWidthRequest="20" Opacity="0.5" Style="Automatic" VerticalOptions="End" WidthRequest="60"
+
+# ScrollView
+> AwAAAAkCAAAAAAAAAAEOAAAACgAAAFNjcm9sbFZpZXcDDgAAAAcAAABQYWRkaW5nBwAAADUgNSA1IDUDDgAAABEAAABIb3Jpem9udGFsT3B0aW9ucwUAAABTdGFydAMOAAAADwAAAFZlcnRpY2FsT3B0aW9ucwMAAABFbmQDDgAAAAYAAABNYXJnaW4JAAAAMSAyIDMgNC41Aw4AAAAMAAAAV2lkdGhSZXF1ZXN0AgAAADYwAw4AAAANAAAASGVpZ2h0UmVxdWVzdAQAAAA0MC41Aw4AAAATAAAATWluaW11bVdpZHRoUmVxdWVzdAIAAAAyMAMOAAAAFAAAAE1pbmltdW1IZWlnaHRSZXF1ZXN0AgAAADEwAw4AAAAJAAAASXNFbmFibGVkBQAAAGZhbHNlAw4AAAAHAAAAT3BhY2l0eQMAAAAwLjUDDgAAABAAAABJbnB1dFRyYW5zcGFyZW50BAAAAHRydWUDDgAAAAoAAABCYWNrZ3JvdW5kCQAAACMwMDgwODBGRggCAAAAAAAAAA4AAAA=
+  RemoveChild 2[0]
+  CreateElement 14 ScrollView
+  SetAttribute 14 Padding=5 5 5 5
+  SetAttribute 14 HorizontalOptions=Start
+  SetAttribute 14 VerticalOptions=End
+  SetAttribute 14 Margin=1 2 3 4.5
+  SetAttribute 14 WidthRequest=60
+  SetAttribute 14 HeightRequest=40.5
+  SetAttribute 14 MinimumWidthRequest=20
+  SetAttribute 14 MinimumHeightRequest=10
+  SetAttribute 14 IsEnabled=false
+  SetAttribute 14 Opacity=0.5
+  SetAttribute 14 InputTransparent=true
+  SetAttribute 14 Background=#008080FF
+  InsertChild 2[0] 14
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       14 ScrollView Background="#008080FF" HeightRequest="40.5" HorizontalOptions="Start" InputTransparent="true" IsEnabled="false" Margin="1 2 3 4.5" MinimumHeightRequest="10" MinimumWidthRequest="20" Opacity="0.5" Padding="5 5 5 5" VerticalOptions="End" WidthRequest="60"
+> AwAAAAMOAAAACQAAAElzVmlzaWJsZQUAAABmYWxzZQ==
+  SetAttribute 14 IsVisible=false
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       14 ScrollView Background="#008080FF" HeightRequest="40.5" HorizontalOptions="Start" InputTransparent="true" IsEnabled="false" IsVisible="false" Margin="1 2 3 4.5" MinimumHeightRequest="10" MinimumWidthRequest="20" Opacity="0.5" Padding="5 5 5 5" VerticalOptions="End" WidthRequest="60"
+
+# TextField
+> AwAAAAkCAAAAAAAAAAEPAAAACQAAAFRleHRGaWVsZAMPAAAABAAAAFRleHQAAAAABQ8AAAAHAAAAY2hhbmdlZAQAAAAAAAAAAw8AAAARAAAASG9yaXpvbnRhbE9wdGlvbnMFAAAAU3RhcnQDDwAAAA8AAABWZXJ0aWNhbE9wdGlvbnMDAAAARW5kAw8AAAAGAAAATWFyZ2luCQAAADEgMiAzIDQuNQMPAAAADAAAAFdpZHRoUmVxdWVzdAIAAAA2MAMPAAAADQAAAEhlaWdodFJlcXVlc3QEAAAANDAuNQMPAAAAEwAAAE1pbmltdW1XaWR0aFJlcXVlc3QCAAAAMjADDwAAABQAAABNaW5pbXVtSGVpZ2h0UmVxdWVzdAIAAAAxMAMPAAAACQAAAElzRW5hYmxlZAUAAABmYWxzZQMPAAAABwAAAE9wYWNpdHkDAAAAMC41Aw8AAAAQAAAASW5wdXRUcmFuc3BhcmVudAQAAAB0cnVlAw8AAAAKAAAAQmFja2dyb3VuZAkAAAAjMDA4MDgwRkYDDwAAAAkAAABUZXh0Q29sb3IJAAAAI0ZGRkZGRkZGCAIAAAAAAAAADwAAAA==
+  RemoveChild 2[0]
+  CreateElement 15 TextField
+  SetAttribute 15 Text=
+  SetEvent 15 changed=4
+  SetAttribute 15 HorizontalOptions=Start
+  SetAttribute 15 VerticalOptions=End
+  SetAttribute 15 Margin=1 2 3 4.5
+  SetAttribute 15 WidthRequest=60
+  SetAttribute 15 HeightRequest=40.5
+  SetAttribute 15 MinimumWidthRequest=20
+  SetAttribute 15 MinimumHeightRequest=10
+  SetAttribute 15 IsEnabled=false
+  SetAttribute 15 Opacity=0.5
+  SetAttribute 15 InputTransparent=true
+  SetAttribute 15 Background=#008080FF
+  SetAttribute 15 TextColor=#FFFFFFFF
+  InsertChild 2[0] 15
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       15 TextField Background="#008080FF" HeightRequest="40.5" HorizontalOptions="Start" InputTransparent="true" IsEnabled="false" Margin="1 2 3 4.5" MinimumHeightRequest="10" MinimumWidthRequest="20" Opacity="0.5" Text="" TextColor="#FFFFFFFF" VerticalOptions="End" WidthRequest="60" @changed=4
+> AwAAAAMPAAAACQAAAElzVmlzaWJsZQUAAABmYWxzZQ==
+  SetAttribute 15 IsVisible=false
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       15 TextField Background="#008080FF" HeightRequest="40.5" HorizontalOptions="Start" InputTransparent="true" IsEnabled="false" IsVisible="false" Margin="1 2 3 4.5" MinimumHeightRequest="10" MinimumWidthRequest="20" Opacity="0.5" Text="" TextColor="#FFFFFFFF" VerticalOptions="End" WidthRequest="60" @changed=4
+
+# TimeText
+> AwAAAAkCAAAAAAAAAAEQAAAADQAAAFdlYXIuVGltZVRleHQIAgAAAAAAAAAQAAAA
+  RemoveChild 2[0]
+  CreateElement 16 Wear.TimeText
+  InsertChild 2[0] 16
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       16 Wear.TimeText
+> AwAAAAMQAAAACQAAAElzVmlzaWJsZQUAAABmYWxzZQ==
+  SetAttribute 16 IsVisible=false
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       16 Wear.TimeText IsVisible="false"
+
+# Toggle
+> AwAAAAkCAAAAAAAAAAERAAAABgAAAFRvZ2dsZQMRAAAABAAAAElzT24FAAAAZmFsc2UFEQAAAAcAAAB0b2dnbGVkBQAAAAAAAAADEQAAABEAAABIb3Jpem9udGFsT3B0aW9ucwUAAABTdGFydAMRAAAADwAAAFZlcnRpY2FsT3B0aW9ucwMAAABFbmQDEQAAAAYAAABNYXJnaW4JAAAAMSAyIDMgNC41AxEAAAAMAAAAV2lkdGhSZXF1ZXN0AgAAADYwAxEAAAANAAAASGVpZ2h0UmVxdWVzdAQAAAA0MC41AxEAAAATAAAATWluaW11bVdpZHRoUmVxdWVzdAIAAAAyMAMRAAAAFAAAAE1pbmltdW1IZWlnaHRSZXF1ZXN0AgAAADEwAxEAAAAJAAAASXNFbmFibGVkBQAAAGZhbHNlAxEAAAAHAAAAT3BhY2l0eQMAAAAwLjUDEQAAABAAAABJbnB1dFRyYW5zcGFyZW50BAAAAHRydWUDEQAAAAoAAABCYWNrZ3JvdW5kCQAAACMwMDgwODBGRgMRAAAACQAAAFRleHRDb2xvcgkAAAAjRkZGRkZGRkYIAgAAAAAAAAARAAAA
+  RemoveChild 2[0]
+  CreateElement 17 Toggle
+  SetAttribute 17 IsOn=false
+  SetEvent 17 toggled=5
+  SetAttribute 17 HorizontalOptions=Start
+  SetAttribute 17 VerticalOptions=End
+  SetAttribute 17 Margin=1 2 3 4.5
+  SetAttribute 17 WidthRequest=60
+  SetAttribute 17 HeightRequest=40.5
+  SetAttribute 17 MinimumWidthRequest=20
+  SetAttribute 17 MinimumHeightRequest=10
+  SetAttribute 17 IsEnabled=false
+  SetAttribute 17 Opacity=0.5
+  SetAttribute 17 InputTransparent=true
+  SetAttribute 17 Background=#008080FF
+  SetAttribute 17 TextColor=#FFFFFFFF
+  InsertChild 2[0] 17
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       17 Toggle Background="#008080FF" HeightRequest="40.5" HorizontalOptions="Start" InputTransparent="true" IsEnabled="false" IsOn="false" Margin="1 2 3 4.5" MinimumHeightRequest="10" MinimumWidthRequest="20" Opacity="0.5" TextColor="#FFFFFFFF" VerticalOptions="End" WidthRequest="60" @toggled=5
+> AwAAAAMRAAAACQAAAElzVmlzaWJsZQUAAABmYWxzZQ==
+  SetAttribute 17 IsVisible=false
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       17 Toggle Background="#008080FF" HeightRequest="40.5" HorizontalOptions="Start" InputTransparent="true" IsEnabled="false" IsOn="false" IsVisible="false" Margin="1 2 3 4.5" MinimumHeightRequest="10" MinimumWidthRequest="20" Opacity="0.5" TextColor="#FFFFFFFF" VerticalOptions="End" WidthRequest="60" @toggled=5
+
+# VStack
+> AwAAAAkCAAAAAAAAAAESAAAABgAAAFZTdGFjawMSAAAABwAAAFBhZGRpbmcHAAAANSA1IDUgNQMSAAAAEQAAAEhvcml6b250YWxPcHRpb25zBQAAAFN0YXJ0AxIAAAAPAAAAVmVydGljYWxPcHRpb25zAwAAAEVuZAMSAAAABgAAAE1hcmdpbgkAAAAxIDIgMyA0LjUDEgAAAAwAAABXaWR0aFJlcXVlc3QCAAAANjADEgAAAA0AAABIZWlnaHRSZXF1ZXN0BAAAADQwLjUDEgAAABMAAABNaW5pbXVtV2lkdGhSZXF1ZXN0AgAAADIwAxIAAAAUAAAATWluaW11bUhlaWdodFJlcXVlc3QCAAAAMTADEgAAAAkAAABJc0VuYWJsZWQFAAAAZmFsc2UDEgAAAAcAAABPcGFjaXR5AwAAADAuNQMSAAAAEAAAAElucHV0VHJhbnNwYXJlbnQEAAAAdHJ1ZQMSAAAACgAAAEJhY2tncm91bmQJAAAAIzAwODA4MEZGCAIAAAAAAAAAEgAAAA==
+  RemoveChild 2[0]
+  CreateElement 18 VStack
+  SetAttribute 18 Padding=5 5 5 5
+  SetAttribute 18 HorizontalOptions=Start
+  SetAttribute 18 VerticalOptions=End
+  SetAttribute 18 Margin=1 2 3 4.5
+  SetAttribute 18 WidthRequest=60
+  SetAttribute 18 HeightRequest=40.5
+  SetAttribute 18 MinimumWidthRequest=20
+  SetAttribute 18 MinimumHeightRequest=10
+  SetAttribute 18 IsEnabled=false
+  SetAttribute 18 Opacity=0.5
+  SetAttribute 18 InputTransparent=true
+  SetAttribute 18 Background=#008080FF
+  InsertChild 2[0] 18
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       18 VStack Background="#008080FF" HeightRequest="40.5" HorizontalOptions="Start" InputTransparent="true" IsEnabled="false" Margin="1 2 3 4.5" MinimumHeightRequest="10" MinimumWidthRequest="20" Opacity="0.5" Padding="5 5 5 5" VerticalOptions="End" WidthRequest="60"
+> AwAAAAMSAAAACQAAAElzVmlzaWJsZQUAAABmYWxzZQ==
+  SetAttribute 18 IsVisible=false
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       18 VStack Background="#008080FF" HeightRequest="40.5" HorizontalOptions="Start" InputTransparent="true" IsEnabled="false" IsVisible="false" Margin="1 2 3 4.5" MinimumHeightRequest="10" MinimumWidthRequest="20" Opacity="0.5" Padding="5 5 5 5" VerticalOptions="End" WidthRequest="60"

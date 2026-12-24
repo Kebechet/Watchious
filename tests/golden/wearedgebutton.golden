@@ -1,5 +1,5 @@
 # Wear.EdgeButton: with all it can send, without what is optional, and with other values.
-> AwAAAAsAAAAAAQEAAAAPAAAATmF2aWdhdGlvblN0YWNrBQEAAAAEAAAAYmFjawEAAAAAAAAAAQIAAAAEAAAAUGFnZQMCAAAABQAAAFJvdXRlAQAAAC8IAQAAAAAAAAACAAAACAAAAAAAAAAAAQAAAAEDAAAABgAAAFZTdGFjawIEAAAABQAAAAogICAgCAMAAAAAAAAABAAAAAgCAAAAAAAAAAMAAAABBQAAAA8AAABXZWFyLkVkZ2VCdXR0b24DBQAAAAQAAABUZXh0AwAAAEFkZAMFAAAABAAAAEljb24EAAAAUGx1cwMFAAAACQAAAElzRW5hYmxlZAQAAAB0cnVlBQUAAAAFAAAAY2xpY2sCAAAAAAAAAAgDAAAAAAAAAAUAAAABBgAAAAYAAABIU3RhY2sIAwAAAAIAAAAGAAAAAQcAAAAPAAAAV2Vhci5FZGdlQnV0dG9uAwcAAAAEAAAAVGV4dAMAAABBZGQDBwAAAAQAAABJY29uBAAAAFBsdXMDBwAAAAkAAABJc0VuYWJsZWQEAAAAdHJ1ZQUHAAAABQAAAGNsaWNrAwAAAAAAAAAIBgAAAAAAAAAHAAAA
+> AwAAAAsAAAAAAQEAAAAPAAAATmF2aWdhdGlvblN0YWNrBQEAAAAEAAAAYmFjawEAAAAAAAAAAQIAAAAEAAAAUGFnZQMCAAAABQAAAFJvdXRlAQAAAC8IAQAAAAAAAAACAAAACAAAAAAAAAAAAQAAAAEDAAAABgAAAFZTdGFjawIEAAAABQAAAAogICAgCAMAAAAAAAAABAAAAAgCAAAAAAAAAAMAAAABBQAAAA8AAABXZWFyLkVkZ2VCdXR0b24DBQAAAAQAAABUZXh0AwAAAEFkZAMFAAAABAAAAEljb24EAAAAUGx1cwUFAAAABQAAAGNsaWNrAgAAAAAAAAAIAwAAAAAAAAAFAAAAAQYAAAAGAAAASFN0YWNrCAMAAAACAAAABgAAAAEHAAAADwAAAFdlYXIuRWRnZUJ1dHRvbgMHAAAABAAAAFRleHQDAAAAQWRkAwcAAAAEAAAASWNvbgQAAABQbHVzBQcAAAAFAAAAY2xpY2sDAAAAAAAAAAgGAAAAAAAAAAcAAAA=
   Reset
   CreateElement 1 NavigationStack
   SetEvent 1 back=1
@@ -14,7 +14,6 @@
   CreateElement 5 Wear.EdgeButton
   SetAttribute 5 Text=Add
   SetAttribute 5 Icon=Plus
-  SetAttribute 5 IsEnabled=true
   SetEvent 5 click=2
   InsertChild 3[0] 5
   CreateElement 6 HStack
@@ -22,17 +21,16 @@
   CreateElement 7 Wear.EdgeButton
   SetAttribute 7 Text=Add
   SetAttribute 7 Icon=Plus
-  SetAttribute 7 IsEnabled=true
   SetEvent 7 click=3
   InsertChild 6[0] 7
 | 0 #root
 |   1 NavigationStack @back=1
 |     2 Page Route="/"
 |       3 VStack
-|         5 Wear.EdgeButton Icon="Plus" IsEnabled="true" Text="Add" @click=2
+|         5 Wear.EdgeButton Icon="Plus" Text="Add" @click=2
 |         4 #text "\n    "
 |         6 HStack
-|           7 Wear.EdgeButton Icon="Plus" IsEnabled="true" Text="Add" @click=3
+|           7 Wear.EdgeButton Icon="Plus" Text="Add" @click=3
 > AwAAAAQFAAAABAAAAFRleHQDBQAAAAQAAABJY29uCQAAAENoZWNrbWFyawMFAAAACQAAAElzRW5hYmxlZAUAAABmYWxzZQQHAAAABAAAAFRleHQDBwAAAAQAAABJY29uCQAAAENoZWNrbWFyawMHAAAACQAAAElzRW5hYmxlZAUAAABmYWxzZQ==
   RemoveAttribute 5 Text
   SetAttribute 5 Icon=Checkmark
@@ -48,18 +46,18 @@
 |         4 #text "\n    "
 |         6 HStack
 |           7 Wear.EdgeButton Icon="Checkmark" IsEnabled="false" @click=3
-> AwAAAAMFAAAABAAAAFRleHQEAAAAU2F2ZQQFAAAABAAAAEljb24DBQAAAAkAAABJc0VuYWJsZWQEAAAAdHJ1ZQMHAAAABAAAAFRleHQEAAAAU2F2ZQQHAAAABAAAAEljb24DBwAAAAkAAABJc0VuYWJsZWQEAAAAdHJ1ZQ==
+> AwAAAAMFAAAABAAAAFRleHQEAAAAU2F2ZQQFAAAABAAAAEljb24EBQAAAAkAAABJc0VuYWJsZWQDBwAAAAQAAABUZXh0BAAAAFNhdmUEBwAAAAQAAABJY29uBAcAAAAJAAAASXNFbmFibGVk
   SetAttribute 5 Text=Save
   RemoveAttribute 5 Icon
-  SetAttribute 5 IsEnabled=true
+  RemoveAttribute 5 IsEnabled
   SetAttribute 7 Text=Save
   RemoveAttribute 7 Icon
-  SetAttribute 7 IsEnabled=true
+  RemoveAttribute 7 IsEnabled
 | 0 #root
 |   1 NavigationStack @back=1
 |     2 Page Route="/"
 |       3 VStack
-|         5 Wear.EdgeButton IsEnabled="true" Text="Save" @click=2
+|         5 Wear.EdgeButton Text="Save" @click=2
 |         4 #text "\n    "
 |         6 HStack
-|           7 Wear.EdgeButton IsEnabled="true" Text="Save" @click=3
+|           7 Wear.EdgeButton Text="Save" @click=3
