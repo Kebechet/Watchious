@@ -29,10 +29,10 @@
         "Section" => Section,
         "LabeledContent" => LabeledContent,
         "NavigationLink" => NavigationLink,
-        "Apple.Gauge" => Gauge,
+        "Gauge" => Gauge,
+        "ToolbarItem" => ToolbarItem,
         "Wear.TimeText" => TimeText,
         "Wear.CurvedText" => CurvedText,
-        "Wear.EdgeButton" => EdgeButton,
         _ => throw new InvalidOperationException($"No golden page for {State.Control}."),
     };
 
@@ -95,18 +95,19 @@
                                                               LineBreakMode="AtStep(LineBreakMode.TailTruncation, LineBreakMode.WordWrap, LineBreakMode.HeadTruncation)"
                                                               HorizontalOptions="@horizontal" VerticalOptions="@vertical" />;
 
-    private RenderFragment Gauge => @<Apple.Gauge Value="@AtStep(120, 0, 7)" From="@AtStep(40, 0, 5)" Through="@AtStep(180, 1, 8)"
-                                                  Text="@AtStep("Heart rate", null, "Level")" CurrentValueText="@AtStep("120", null, "7")"
-                                                  MinimumText="@AtStep("40", null, "5")" MaximumText="@AtStep("180", null, "8")"
-                                                  Style="AtStep(GaugeStyle.Circular, GaugeStyle.Automatic, GaugeStyle.Linear)"
-                                                  HorizontalOptions="@horizontal" VerticalOptions="@vertical" />;
+    private RenderFragment Gauge => @<Gauge Value="@AtStep(120, 0, 7)" From="@AtStep(40, 0, 5)" Through="@AtStep(180, 1, 8)"
+                                            Text="@AtStep("Heart rate", null, "Level")" CurrentValueText="@AtStep("120", null, "7")"
+                                            MinimumText="@AtStep("40", null, "5")" MaximumText="@AtStep("180", null, "8")"
+                                            Style="AtStep(GaugeStyle.Circular, GaugeStyle.Automatic, GaugeStyle.Linear)"
+                                            HorizontalOptions="@horizontal" VerticalOptions="@vertical" />;
+
+    private RenderFragment ToolbarItem => @<ToolbarItem Text="@AtStep("Add", null, "Save")" Icon="@(AtStep<Icon?>(Icon.Plus, Icon.Checkmark, null))"
+                                                        Placement="AtStep(ToolbarItemPlacement.TopTrailing, ToolbarItemPlacement.Primary, ToolbarItemPlacement.Bottom)"
+                                                        IsEnabled="@AtStep(true, false, true)" OnClick="Nothing" />;
 
     private RenderFragment TimeText => @<Wear.TimeText Text="@AtStep("Run", null, "Walk")" />;
 
     private RenderFragment CurvedText => @<Wear.CurvedText Text="@AtStep("Swipe up", null, "Tap")" />;
-
-    private RenderFragment EdgeButton => @<Wear.EdgeButton Text="@AtStep("Add", null, "Save")" Icon="@(AtStep<Icon?>(Icon.Plus, Icon.Checkmark, null))"
-                                                           IsEnabled="@AtStep(true, false, true)" OnClick="Nothing" />;
 
     private void Nothing()
     {

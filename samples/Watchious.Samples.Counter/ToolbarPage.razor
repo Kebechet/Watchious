@@ -1,0 +1,29 @@
+@page "/toolbar"
+
+<List>
+    <Label Style="TextStyle.Headline">Toolbar</Label>
+    <Label>Laps: @laps</Label>
+    <Toggle Text="Main action" @bind-IsOn="hasMainAction" />
+    <Toggle Text="Enabled" @bind-IsOn="isEnabled" />
+    @foreach (var lap in Enumerable.Range(1, laps).Reverse())
+    {
+        <Label @key="lap">Lap @lap</Label>
+    }
+</List>
+@if (hasMainAction)
+{
+    <ToolbarItem Icon="Icon.Plus" Text="Lap" IsEnabled="isEnabled" OnClick="() => laps++" />
+}
+else
+{
+    @* Shares Wear OS's bottom edge with the main action. *@
+    <Wear.CurvedText Text="Swipe right to go back" />
+}
+<ToolbarItem Icon="Icon.Refresh" Text="Start again" Placement="ToolbarItemPlacement.TopTrailing" OnClick="() => laps = 0" />
+<ToolbarItem Icon="Icon.Minus" Text="Remove the last lap" Placement="ToolbarItemPlacement.Bottom" IsEnabled="@(laps > 0)" OnClick="() => laps--" />
+
+@code {
+    private int laps;
+    private bool hasMainAction = true;
+    private bool isEnabled = true;
+}

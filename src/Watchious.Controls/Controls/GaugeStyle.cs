@@ -1,18 +1,16 @@
 namespace Watchious.Controls;
 
-// Apple.Gauge's styles. Here rather than in the Apple namespace: a Style value is a C# expression, in which an app's
-// own Apple namespace (such as MyApp.Apple) would hide Watchious's, while the tag itself is always found by its full
-// name.
+// SwiftUI marks the value on Circular and Linear. Material has no such marker, so Wear OS fills them up to the value.
 public enum GaugeStyle
 {
-    // SwiftUI's own choice: a bar with the range under it.
+    // SwiftUI's own choice on a watch: Linear.
     Automatic,
-    // A ring that is open at the bottom, with the current value inside.
+    // A ring that is open at the bottom, with CurrentValueText inside, and in the gap the range's texts, or else Text.
     Circular,
-    // A closed ring that fills like a battery.
+    // A closed ring that fills like a battery, with CurrentValueText inside, or else Text.
     CircularCapacity,
-    // A thin bar with a marker at the value.
+    // A bar between the range's texts. CurrentValueText stands in for a missing MinimumText.
     Linear,
-    // A bar that fills up to the value.
+    // A bar that fills up to the value, with Text above, CurrentValueText below and the range's texts at its ends.
     LinearCapacity,
 }

@@ -67,9 +67,11 @@ struct NodeView: View {
             TextFieldNode(node: node, store: store)
         case "DigitalCrownRotation":
             DigitalCrownRotationNode(node: node, store: store)
-        case "Apple.Gauge":
+        case "Gauge":
             GaugeNode(node: node)
-        // Wear OS's own controls (the Wear namespace in C#) have no place on watchOS.
+        // The page's toolbar shows its items (Toolbar.swift), and Wear OS's own controls (the Wear namespace in C#) have no place on watchOS.
+        case "ToolbarItem":
+            EmptyView()
         case let type where type.hasPrefix("Wear."):
             EmptyView()
         case "Toggle":

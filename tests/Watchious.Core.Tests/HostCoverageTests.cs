@@ -15,12 +15,6 @@ public partial class HostCoverageTests
     // Read by the C# side only: tests find navigation pages by their route.
     private static readonly string[] CSharpOnlyAttributes = ["Route"];
 
-    // Enums of one platform's controls that live outside its namespace (see GaugeStyle.cs).
-    private static readonly Dictionary<string, string> PlatformOnlyEnums = new()
-    {
-        [nameof(GaugeStyle)] = "watchOS",
-    };
-
     // Read by one watch host only, and by the preview, which draws both platforms.
     private static readonly Dictionary<string, string> PlatformOnlyAttributes = new()
     {
@@ -138,7 +132,7 @@ public partial class HostCoverageTests
         // Arrange
         var source = HostSource(host);
         var values = typeof(Label).Assembly.GetExportedTypes()
-            .Where(type => type.IsEnum && IsForHost(type, host))
+            .Where(type => type.IsEnum)
             .SelectMany(type => Enum.GetNames(type).Where(name => !IsNoFlag(type, name)).Select(name => $"{type.Name}.{name}"))
             .ToList();
 
@@ -179,14 +173,14 @@ public partial class HostCoverageTests
     }
 
     // Each control's element name and attribute names, as RenderTreeBuilder calls in Watchious.Controls write them,
-    // that the host must know. The controls in Controls/Apple and Controls/Wear are for one platform: that watch host
-    // and the preview must know their names, while the other host shows nothing for them.
+    // that the host must know. The controls in Controls/Wear are for one platform: its host and the preview must know their names,
+    // while the other host shows nothing for them.
     private static List<string> ControlsSource(Regex call, string host)
     {
         return ControlSources()
-            .SelectMany(file => call.Matches(File.ReadAllText(file)).Select(match => (Name: match.Groups["name"].Value, Platform: PlatformOfFile(file))))
+            .SelectMany(file => call.Matches(File.ReadAllText(file)).Select(match => (Name: match.Groups["name"].Value, IsWearOnly: IsWearOnly(file))))
             .GroupBy(found => found.Name)
-            .Where(group => host == "Preview" || group.Any(found => found.Platform is null || found.Platform == host))
+            .Where(group => host != "watchOS" || group.Any(found => !found.IsWearOnly))
             .Select(group => group.Key)
             .ToList();
     }
@@ -239,26 +233,9 @@ public partial class HostCoverageTests
         return enumType.IsDefined(typeof(FlagsAttribute), false) && Convert.ToInt32(Enum.Parse(enumType, name)) == 0;
     }
 
-    private static bool IsForHost(Type enumType, string host)
+    private static bool IsWearOnly(string file)
     {
-        var platform = PlatformOfNamespace(enumType.Namespace) ?? PlatformOnlyEnums.GetValueOrDefault(enumType.Name);
-        return platform is null || platform == host;
-    }
-
-    private static string? PlatformOfFile(string file)
-    {
-        var folder = Path.GetFileName(Path.GetDirectoryName(file));
-        return PlatformOfNamespace(folder);
-    }
-
-    private static string? PlatformOfNamespace(string? name)
-    {
-        return name switch
-        {
-            "Apple" => "watchOS",
-            "Wear" => "WearOS",
-            _ => null,
-        };
+        return Path.GetFileName(Path.GetDirectoryName(file)) == "Wear";
     }
 
     // A case of a switch on the node type in Swift and JavaScript, a branch of a Kotlin when, or a comparison.

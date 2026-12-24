@@ -43,6 +43,8 @@ dependencies {
     testImplementation("org.robolectric:robolectric:4.18.1")
     testImplementation("androidx.compose.ui:ui-test-junit4:1.10.0")
     debugImplementation("androidx.compose.ui:ui-test-manifest:1.10.0")
+    // Robolectric looks at every method of Wear Compose's gesture classes, whose types are in this library of the watch.
+    testRuntimeOnly(files(androidComponents.sdkComponents.bootClasspath.map { it.first().asFile.resolveSibling("optional/wear-sdk.jar") }))
 }
 
 // The tests replay what the C# renderer sends: see tests/Watchious.Core.Tests/GoldenFile.cs.

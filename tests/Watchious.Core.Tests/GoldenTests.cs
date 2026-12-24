@@ -18,7 +18,7 @@ public class GoldenTests
     private static readonly string[] Controls =
     [
         "VStack", "HStack", "Label", "Button", "Toggle", "TextField", "Picker", "ProgressView", "Image", "DigitalCrownRotation",
-        "Section", "LabeledContent", "NavigationLink", "Apple.Gauge", "Wear.TimeText", "Wear.CurvedText", "Wear.EdgeButton",
+        "Section", "LabeledContent", "NavigationLink", "Gauge", "ToolbarItem", "Wear.TimeText", "Wear.CurvedText",
     ];
 
     private static readonly Dictionary<string, Func<Task<GoldenHost>>> Scenarios = new Dictionary<string, Func<Task<GoldenHost>>>
@@ -26,6 +26,7 @@ public class GoldenTests
         ["list"] = () => RecordRowsAsync("List"),
         ["scroll-view"] = () => RecordRowsAsync("ScrollView"),
         ["sections"] = () => RecordStepsAsync<GoldenSectionPage>("Settings in sections that change, come and go.", 5),
+        ["toolbar"] = () => RecordStepsAsync<GoldenToolbarPage>("The toolbar items of pages that scroll and of one that doesn't.", 6),
         ["text"] = () => RecordStepsAsync<GoldenTextPage>("Text between controls, in a Label and in an attribute.", 3),
         ["long-text"] = () => RecordStepsAsync<GoldenLongTextPage>("Texts that don't fit in one line.", 4),
         ["text-style"] = () => RecordStepsAsync<GoldenTextStylePage>("How a page styles its texts.", 8),

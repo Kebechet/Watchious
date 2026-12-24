@@ -24,45 +24,36 @@ import androidx.wear.compose.foundation.CurvedLayout
 import androidx.wear.compose.foundation.ScrollInfoProvider
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumnState
 import androidx.wear.compose.material3.CurvedTextDefaults
-import androidx.wear.compose.material3.EdgeButton
-import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.ScrollIndicator
-import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.TimeText
 import androidx.wear.compose.material3.curvedText
 import androidx.wear.compose.material3.timeTextCurvedText
 import androidx.wear.compose.material3.timeTextSeparator
 
-// The Wear-only controls that sit on the round screen's edges (Wear.TimeText, Wear.CurvedText and Wear.EdgeButton in
-// C#). Wherever a page puts them, its ScreenScaffold shows them on the edges, and they take no place in the layout.
+// What a page shows on the screen's edges and around its content, wherever it puts it: Wear.TimeText, Wear.CurvedText and its toolbar
+// items (ToolbarItem in C#), the main one of which is the edge button. They take no place in the layout.
 // A data class, so that a page that rebuilds it with the same nodes doesn't recompose what reads it.
 internal data class ScreenEdges(
     val timeText: UiNode?,
     val curvedText: UiNode?,
-    val edgeButton: UiNode?,
-    // Whether no control around it is disabled.
-    val isEdgeButtonEnabled: Boolean = true,
+    val toolbar: Toolbar,
 ) {
-    val isEmpty: Boolean get() = timeText == null && curvedText == null && edgeButton == null
+    val isEmpty: Boolean get() = timeText == null && curvedText == null && toolbar.primary == null
 
     companion object {
-        val None = ScreenEdges(null, null, null)
+        val None = ScreenEdges(null, null, Toolbar.None)
     }
 }
 
 internal val LocalScreenEdges = compositionLocalOf { ScreenEdges.None }
 
-// Apple's own controls (the Apple namespace in C#) have no place on Wear OS.
-internal fun UiNode.isAppleOnly(): Boolean = type.startsWith("Apple.")
-
-internal fun UiNode.isScreenEdge(): Boolean = type == "Wear.TimeText" || type == "Wear.CurvedText" || type == "Wear.EdgeButton"
+internal fun UiNode.isScreenEdge(): Boolean = type == "Wear.TimeText" || type == "Wear.CurvedText" || type == "ToolbarItem"
 
 internal fun UiNode.screenEdges(): ScreenEdges {
     var timeText: UiNode? = null
     var curvedText: UiNode? = null
-    var edgeButton: UiNode? = null
-    var isEdgeButtonEnabled = true
+    val toolbarItems = mutableListOf<ToolbarItem>()
     fun visit(node: UiNode, isParentEnabled: Boolean) {
         if (node.isInvisible()) {
             return
@@ -71,15 +62,12 @@ internal fun UiNode.screenEdges(): ScreenEdges {
         when (node.type) {
             "Wear.TimeText" -> timeText = node
             "Wear.CurvedText" -> curvedText = node
-            "Wear.EdgeButton" -> {
-                edgeButton = node
-                isEdgeButtonEnabled = isEnabled
-            }
+            "ToolbarItem" -> toolbarItems += ToolbarItem(node, isEnabled)
         }
         node.children.forEach { visit(it, isEnabled) }
     }
     children.forEach { visit(it, isParentEnabled = true) }
-    return ScreenEdges(timeText, curvedText, edgeButton, isEdgeButtonEnabled)
+    return ScreenEdges(timeText, curvedText, Toolbar.of(toolbarItems))
 }
 
 // Whether a page draws its own ScreenScaffold, which shows the edges; another page gets one from the navigation stack.
@@ -94,14 +82,14 @@ internal fun EdgesScreenScaffold(
     content: @Composable BoxScope.(PaddingValues) -> Unit,
 ) {
     val edges = LocalScreenEdges.current
-    val edgeButton = edges.edgeButton
-    KeepListCrown(crown, hasEdgeButton = edgeButton != null)
-    if (edgeButton == null) {
+    val primary = edges.toolbar.primary
+    KeepListCrown(crown, hasEdgeButton = primary != null)
+    if (primary == null) {
         ScreenScaffold(scrollState = state, timeText = edges.timeTextSlot()) { padding -> Edges(edges, padding, content) }
     } else {
         ScreenScaffold(
             scrollState = state,
-            edgeButton = { ScreenEdgeButton(edgeButton, edges.isEdgeButtonEnabled, dispatch) },
+            edgeButton = { PrimaryButton(primary, dispatch) },
             timeText = edges.timeTextSlot(),
         ) { padding -> Edges(edges, padding, content) }
     }
@@ -125,16 +113,16 @@ internal fun EdgesScreenScaffold(
     content: @Composable BoxScope.(PaddingValues) -> Unit,
 ) {
     val edges = LocalScreenEdges.current
-    val edgeButton = edges.edgeButton
+    val primary = edges.toolbar.primary
     if (crown != null) {
-        KeepListCrown(crown, hasEdgeButton = edgeButton != null)
+        KeepListCrown(crown, hasEdgeButton = primary != null)
     }
     val scrollIndicator: (@Composable BoxScope.() -> Unit)? = if (crown != null) {
         { ScrollIndicator(state) }
     } else {
         null
     }
-    if (edgeButton == null) {
+    if (primary == null) {
         ScreenScaffold(scrollState = state, timeText = edges.timeTextSlot(), scrollIndicator = scrollIndicator) { padding ->
             Edges(edges, padding, content)
         }
@@ -142,7 +130,7 @@ internal fun EdgesScreenScaffold(
         val currentSpaceBelowContent by rememberUpdatedState(spaceBelowContent)
         ScreenScaffold(
             scrollInfoProvider = remember(state) { EdgeScrollInfo(state) { currentSpaceBelowContent() } },
-            edgeButton = { ScreenEdgeButton(edgeButton, edges.isEdgeButtonEnabled, dispatch) },
+            edgeButton = { PrimaryButton(primary, dispatch) },
             timeText = edges.timeTextSlot(),
             scrollIndicator = scrollIndicator,
         ) { padding -> Edges(edges, padding, content) }
@@ -153,7 +141,7 @@ internal fun EdgesScreenScaffold(
 // edge button.
 @Composable
 internal fun EdgesPage(dispatch: EventDispatch, content: @Composable () -> Unit) {
-    val hasEdgeButton = LocalScreenEdges.current.edgeButton != null
+    val hasEdgeButton = LocalScreenEdges.current.toolbar.primary != null
     val screenHeight = LocalWindowInfo.current.containerSize.height
     EdgesScreenScaffold(rememberScrollState(), crown = null, spaceBelowContent = { screenHeight }, dispatch) { padding ->
         val bottom = if (hasEdgeButton) padding.calculateBottomPadding() else 0.dp
@@ -183,11 +171,11 @@ private fun Edges(edges: ScreenEdges, padding: PaddingValues, content: @Composab
             content(padding)
         }
         val curvedText = edges.curvedText
-        if (curvedText != null && edges.edgeButton == null) {
+        if (curvedText != null && edges.toolbar.primary == null) {
             ScreenCurvedText(curvedText)
         } else if (curvedText != null) {
             LaunchedEffect(curvedText) {
-                Log.w(LOG_TAG, "Wear.CurvedText and Wear.EdgeButton share the bottom edge; the curved text isn't shown")
+                Log.w(LOG_TAG, "Wear.CurvedText and a Primary ToolbarItem share the bottom edge; the curved text isn't shown")
             }
         }
     }
@@ -224,20 +212,5 @@ private fun ScreenCurvedText(node: UiNode) {
             maxSweepAngle = CurvedTextDefaults.StaticContentMaxSweepAngle,
             overflow = TextOverflow.Ellipsis,
         )
-    }
-}
-
-@Composable
-private fun ScreenEdgeButton(node: UiNode, isEnabled: Boolean, dispatch: EventDispatch) {
-    EdgeButton(
-        onClick = { node.dispatch("click", null, dispatch) },
-        enabled = isEnabled,
-    ) {
-        val icon = node.attribute("Icon")?.let(::watchiousIcon)
-        if (icon != null) {
-            Icon(imageVector = icon, contentDescription = node.attribute("Text"))
-        } else {
-            Text(node.attribute("Text").orEmpty())
-        }
     }
 }

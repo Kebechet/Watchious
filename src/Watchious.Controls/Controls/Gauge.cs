@@ -1,13 +1,9 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Rendering;
-using Watchious.Controls;
 
-// Platform-only controls live in the top-level namespaces Apple and Wear, so that markup names the platform: Razor
-// finds <Apple.Gauge> only by its full name, and a Watchious.Controls.Apple namespace would make it
-// <Watchious.Controls.Apple.Gauge>. On the other platform these controls show nothing.
-namespace Apple;
+namespace Watchious.Controls;
 
-// SwiftUI's Gauge: a value in a range, shown as a ring or a bar, with optional labels. watchOS only.
+// SwiftUI's Gauge: a value in a range, shown as a ring or a bar, with optional labels.
 public sealed class Gauge : View
 {
     [Parameter]
@@ -19,11 +15,10 @@ public sealed class Gauge : View
     [Parameter]
     public double Through { get; set; } = 1;
 
-    // What the gauge measures; screen readers say it, and the linear styles show it.
+    // What the gauge measures. Screen readers say it, and GaugeStyle tells where it shows.
     [Parameter]
     public string? Text { get; set; }
 
-    // Shown in the middle of a ring, or next to a bar.
     [Parameter]
     public string? CurrentValueText { get; set; }
 
@@ -46,7 +41,7 @@ public sealed class Gauge : View
 
     protected override void BuildRenderTree(RenderTreeBuilder builder)
     {
-        builder.OpenElement(0, "Apple.Gauge");
+        builder.OpenElement(0, nameof(Gauge));
         builder.AddAttribute(1, nameof(Value), ProtocolValue.Of(double.IsNaN(Value) ? From : Math.Clamp(Value, From, Through)));
         builder.AddAttribute(2, nameof(From), ProtocolValue.Of(From));
         builder.AddAttribute(3, nameof(Through), ProtocolValue.Of(Through));

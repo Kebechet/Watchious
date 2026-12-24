@@ -1,0 +1,54 @@
+@* A page's toolbar items: in a List, with a second one for each place that holds one, disabled by what they are in, changed and gone,
+   and then around content that doesn't scroll and in a ScrollView. *@
+@inherits GoldenPage
+
+@switch (State.Step)
+{
+    case < 4:
+        <List>
+            <Label Style="TextStyle.Headline">Workouts</Label>
+            <Section IsEnabled="@(State.Step != 2)">
+                <Button Text="Monday" />
+                @if (State.Step == 2)
+                {
+                    <ToolbarItem Icon="Icon.Plus" Text="Add" OnClick="Nothing" />
+                }
+            </Section>
+            <Button Text="Tuesday" />
+        </List>
+        @if (State.Step < 2)
+        {
+            <ToolbarItem Icon="Icon.Settings" Text="Settings" Placement="ToolbarItemPlacement.TopLeading" OnClick="Nothing" />
+            <ToolbarItem Text="Edit" Placement="ToolbarItemPlacement.TopTrailing" OnClick="Nothing" />
+            <ToolbarItem Icon="Icon.Plus" Text="Add" OnClick="Nothing" />
+            <ToolbarItem Icon="Icon.Star" Text="Rate" Placement="ToolbarItemPlacement.Bottom" IsVisible="@(State.Step == 0)" OnClick="Nothing" />
+        }
+        @if (State.Step == 1)
+        {
+            <ToolbarItem Icon="Icon.Clock" Text="Time" Placement="ToolbarItemPlacement.TopLeading" OnClick="Nothing" />
+            <ToolbarItem Text="Share" OnClick="Nothing" />
+        }
+        break;
+    case 4:
+        <VStack>
+            <Label Style="TextStyle.Title">12:30</Label>
+            <Label>In zone 3</Label>
+        </VStack>
+        <ToolbarItem Icon="Icon.Settings" Text="Settings" Placement="ToolbarItemPlacement.TopTrailing" OnClick="Nothing" />
+        <ToolbarItem Text="Finish" OnClick="Nothing" />
+        break;
+    default:
+        <ScrollView>
+            <Label>Without a main action</Label>
+            <ToolbarItem Icon="Icon.Settings" Text="Settings" Placement="ToolbarItemPlacement.TopLeading" OnClick="Nothing" />
+            <ToolbarItem Icon="Icon.Minus" Text="Less" Placement="ToolbarItemPlacement.Bottom" OnClick="Nothing" />
+            <ToolbarItem Icon="Icon.Plus" Text="More" Placement="ToolbarItemPlacement.Bottom" OnClick="Nothing" />
+        </ScrollView>
+        break;
+}
+
+@code {
+    private void Nothing()
+    {
+    }
+}

@@ -1,5 +1,5 @@
-# Apple.Gauge: with all it can send, without what is optional, and with other values.
-> AwAAAAsAAAAAAQEAAAAPAAAATmF2aWdhdGlvblN0YWNrBQEAAAAEAAAAYmFjawEAAAAAAAAAAQIAAAAEAAAAUGFnZQMCAAAABQAAAFJvdXRlAQAAAC8IAQAAAAAAAAACAAAACAAAAAAAAAAAAQAAAAEDAAAABgAAAFZTdGFjawIEAAAABQAAAAogICAgCAMAAAAAAAAABAAAAAgCAAAAAAAAAAMAAAABBQAAAAsAAABBcHBsZS5HYXVnZQMFAAAABQAAAFZhbHVlAwAAADEyMAMFAAAABAAAAEZyb20CAAAANDADBQAAAAcAAABUaHJvdWdoAwAAADE4MAMFAAAABAAAAFRleHQKAAAASGVhcnQgcmF0ZQMFAAAAEAAAAEN1cnJlbnRWYWx1ZVRleHQDAAAAMTIwAwUAAAALAAAATWluaW11bVRleHQCAAAANDADBQAAAAsAAABNYXhpbXVtVGV4dAMAAAAxODADBQAAAAUAAABTdHlsZQgAAABDaXJjdWxhcgMFAAAAEQAAAEhvcml6b250YWxPcHRpb25zBQAAAFN0YXJ0AwUAAAAPAAAAVmVydGljYWxPcHRpb25zAwAAAEVuZAgDAAAAAAAAAAUAAAABBgAAAAYAAABIU3RhY2sIAwAAAAIAAAAGAAAAAQcAAAALAAAAQXBwbGUuR2F1Z2UDBwAAAAUAAABWYWx1ZQMAAAAxMjADBwAAAAQAAABGcm9tAgAAADQwAwcAAAAHAAAAVGhyb3VnaAMAAAAxODADBwAAAAQAAABUZXh0CgAAAEhlYXJ0IHJhdGUDBwAAABAAAABDdXJyZW50VmFsdWVUZXh0AwAAADEyMAMHAAAACwAAAE1pbmltdW1UZXh0AgAAADQwAwcAAAALAAAATWF4aW11bVRleHQDAAAAMTgwAwcAAAAFAAAAU3R5bGUIAAAAQ2lyY3VsYXIDBwAAABEAAABIb3Jpem9udGFsT3B0aW9ucwUAAABTdGFydAMHAAAADwAAAFZlcnRpY2FsT3B0aW9ucwMAAABFbmQIBgAAAAAAAAAHAAAA
+# Gauge: with all it can send, without what is optional, and with other values.
+> AwAAAAsAAAAAAQEAAAAPAAAATmF2aWdhdGlvblN0YWNrBQEAAAAEAAAAYmFjawEAAAAAAAAAAQIAAAAEAAAAUGFnZQMCAAAABQAAAFJvdXRlAQAAAC8IAQAAAAAAAAACAAAACAAAAAAAAAAAAQAAAAEDAAAABgAAAFZTdGFjawIEAAAABQAAAAogICAgCAMAAAAAAAAABAAAAAgCAAAAAAAAAAMAAAABBQAAAAUAAABHYXVnZQMFAAAABQAAAFZhbHVlAwAAADEyMAMFAAAABAAAAEZyb20CAAAANDADBQAAAAcAAABUaHJvdWdoAwAAADE4MAMFAAAABAAAAFRleHQKAAAASGVhcnQgcmF0ZQMFAAAAEAAAAEN1cnJlbnRWYWx1ZVRleHQDAAAAMTIwAwUAAAALAAAATWluaW11bVRleHQCAAAANDADBQAAAAsAAABNYXhpbXVtVGV4dAMAAAAxODADBQAAAAUAAABTdHlsZQgAAABDaXJjdWxhcgMFAAAAEQAAAEhvcml6b250YWxPcHRpb25zBQAAAFN0YXJ0AwUAAAAPAAAAVmVydGljYWxPcHRpb25zAwAAAEVuZAgDAAAAAAAAAAUAAAABBgAAAAYAAABIU3RhY2sIAwAAAAIAAAAGAAAAAQcAAAAFAAAAR2F1Z2UDBwAAAAUAAABWYWx1ZQMAAAAxMjADBwAAAAQAAABGcm9tAgAAADQwAwcAAAAHAAAAVGhyb3VnaAMAAAAxODADBwAAAAQAAABUZXh0CgAAAEhlYXJ0IHJhdGUDBwAAABAAAABDdXJyZW50VmFsdWVUZXh0AwAAADEyMAMHAAAACwAAAE1pbmltdW1UZXh0AgAAADQwAwcAAAALAAAATWF4aW11bVRleHQDAAAAMTgwAwcAAAAFAAAAU3R5bGUIAAAAQ2lyY3VsYXIDBwAAABEAAABIb3Jpem9udGFsT3B0aW9ucwUAAABTdGFydAMHAAAADwAAAFZlcnRpY2FsT3B0aW9ucwMAAABFbmQIBgAAAAAAAAAHAAAA
   Reset
   CreateElement 1 NavigationStack
   SetEvent 1 back=1
@@ -11,7 +11,7 @@
   CreateText 4 "\n    "
   InsertChild 3[0] 4
   InsertChild 2[0] 3
-  CreateElement 5 Apple.Gauge
+  CreateElement 5 Gauge
   SetAttribute 5 Value=120
   SetAttribute 5 From=40
   SetAttribute 5 Through=180
@@ -25,7 +25,7 @@
   InsertChild 3[0] 5
   CreateElement 6 HStack
   InsertChild 3[2] 6
-  CreateElement 7 Apple.Gauge
+  CreateElement 7 Gauge
   SetAttribute 7 Value=120
   SetAttribute 7 From=40
   SetAttribute 7 Through=180
@@ -41,10 +41,10 @@
 |   1 NavigationStack @back=1
 |     2 Page Route="/"
 |       3 VStack
-|         5 Apple.Gauge CurrentValueText="120" From="40" HorizontalOptions="Start" MaximumText="180" MinimumText="40" Style="Circular" Text="Heart rate" Through="180" Value="120" VerticalOptions="End"
+|         5 Gauge CurrentValueText="120" From="40" HorizontalOptions="Start" MaximumText="180" MinimumText="40" Style="Circular" Text="Heart rate" Through="180" Value="120" VerticalOptions="End"
 |         4 #text "\n    "
 |         6 HStack
-|           7 Apple.Gauge CurrentValueText="120" From="40" HorizontalOptions="Start" MaximumText="180" MinimumText="40" Style="Circular" Text="Heart rate" Through="180" Value="120" VerticalOptions="End"
+|           7 Gauge CurrentValueText="120" From="40" HorizontalOptions="Start" MaximumText="180" MinimumText="40" Style="Circular" Text="Heart rate" Through="180" Value="120" VerticalOptions="End"
 > AwAAAAMFAAAABQAAAFZhbHVlAQAAADADBQAAAAQAAABGcm9tAQAAADADBQAAAAcAAABUaHJvdWdoAQAAADEEBQAAAAQAAABUZXh0BAUAAAAQAAAAQ3VycmVudFZhbHVlVGV4dAQFAAAACwAAAE1pbmltdW1UZXh0BAUAAAALAAAATWF4aW11bVRleHQDBQAAAAUAAABTdHlsZQkAAABBdXRvbWF0aWMEBQAAABEAAABIb3Jpem9udGFsT3B0aW9ucwQFAAAADwAAAFZlcnRpY2FsT3B0aW9ucwMHAAAABQAAAFZhbHVlAQAAADADBwAAAAQAAABGcm9tAQAAADADBwAAAAcAAABUaHJvdWdoAQAAADEEBwAAAAQAAABUZXh0BAcAAAAQAAAAQ3VycmVudFZhbHVlVGV4dAQHAAAACwAAAE1pbmltdW1UZXh0BAcAAAALAAAATWF4aW11bVRleHQDBwAAAAUAAABTdHlsZQkAAABBdXRvbWF0aWMEBwAAABEAAABIb3Jpem9udGFsT3B0aW9ucwQHAAAADwAAAFZlcnRpY2FsT3B0aW9ucw==
   SetAttribute 5 Value=0
   SetAttribute 5 From=0
@@ -70,10 +70,10 @@
 |   1 NavigationStack @back=1
 |     2 Page Route="/"
 |       3 VStack
-|         5 Apple.Gauge From="0" Style="Automatic" Through="1" Value="0"
+|         5 Gauge From="0" Style="Automatic" Through="1" Value="0"
 |         4 #text "\n    "
 |         6 HStack
-|           7 Apple.Gauge From="0" Style="Automatic" Through="1" Value="0"
+|           7 Gauge From="0" Style="Automatic" Through="1" Value="0"
 > AwAAAAMFAAAABQAAAFZhbHVlAQAAADcDBQAAAAQAAABGcm9tAQAAADUDBQAAAAcAAABUaHJvdWdoAQAAADgDBQAAAAQAAABUZXh0BQAAAExldmVsAwUAAAAQAAAAQ3VycmVudFZhbHVlVGV4dAEAAAA3AwUAAAALAAAATWluaW11bVRleHQBAAAANQMFAAAACwAAAE1heGltdW1UZXh0AQAAADgDBQAAAAUAAABTdHlsZQYAAABMaW5lYXIDBQAAABEAAABIb3Jpem9udGFsT3B0aW9ucwQAAABGaWxsAwUAAAAPAAAAVmVydGljYWxPcHRpb25zBgAAAENlbnRlcgMHAAAABQAAAFZhbHVlAQAAADcDBwAAAAQAAABGcm9tAQAAADUDBwAAAAcAAABUaHJvdWdoAQAAADgDBwAAAAQAAABUZXh0BQAAAExldmVsAwcAAAAQAAAAQ3VycmVudFZhbHVlVGV4dAEAAAA3AwcAAAALAAAATWluaW11bVRleHQBAAAANQMHAAAACwAAAE1heGltdW1UZXh0AQAAADgDBwAAAAUAAABTdHlsZQYAAABMaW5lYXIDBwAAABEAAABIb3Jpem9udGFsT3B0aW9ucwQAAABGaWxsAwcAAAAPAAAAVmVydGljYWxPcHRpb25zBgAAAENlbnRlcg==
   SetAttribute 5 Value=7
   SetAttribute 5 From=5
@@ -99,7 +99,7 @@
 |   1 NavigationStack @back=1
 |     2 Page Route="/"
 |       3 VStack
-|         5 Apple.Gauge CurrentValueText="7" From="5" HorizontalOptions="Fill" MaximumText="8" MinimumText="5" Style="Linear" Text="Level" Through="8" Value="7" VerticalOptions="Center"
+|         5 Gauge CurrentValueText="7" From="5" HorizontalOptions="Fill" MaximumText="8" MinimumText="5" Style="Linear" Text="Level" Through="8" Value="7" VerticalOptions="Center"
 |         4 #text "\n    "
 |         6 HStack
-|           7 Apple.Gauge CurrentValueText="7" From="5" HorizontalOptions="Fill" MaximumText="8" MinimumText="5" Style="Linear" Text="Level" Through="8" Value="7" VerticalOptions="Center"
+|           7 Gauge CurrentValueText="7" From="5" HorizontalOptions="Fill" MaximumText="8" MinimumText="5" Style="Linear" Text="Level" Through="8" Value="7" VerticalOptions="Center"

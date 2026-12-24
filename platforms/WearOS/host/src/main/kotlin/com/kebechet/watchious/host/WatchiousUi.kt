@@ -125,6 +125,7 @@ private fun RenderView(node: UiNode, dispatch: EventDispatch, parent: LayoutPare
         "SectionFooter" -> SectionFooter(node, dispatch)
         "Image" -> WatchImage(node, modifier)
         "ProgressView" -> WatchProgressView(node, modifier, fillWidth)
+        "Gauge" -> WatchGauge(node, modifier)
         "Picker" -> WatchPicker(node, dispatch, modifier)
         "TextField" -> WatchTextField(node, dispatch, modifier.then(fillWidth))
         "DigitalCrownRotation" -> WatchDigitalCrownRotation(node, dispatch, modifier.then(fillWidth))
@@ -144,12 +145,10 @@ private fun RenderView(node: UiNode, dispatch: EventDispatch, parent: LayoutPare
             )
         }
         // Shown on the screen's edges by the page's ScreenScaffold (ScreenEdges.kt), not in the layout.
-        "Wear.TimeText", "Wear.CurvedText", "Wear.EdgeButton" -> {}
+        "Wear.TimeText", "Wear.CurvedText", "ToolbarItem" -> {}
         // Blank text is the whitespace between controls in the Razor markup.
         UiNode.TEXT_TYPE -> node.text?.takeIf { it.isNotBlank() }?.let { Text(it) }
-        else -> if (!node.isAppleOnly()) {
-            UnknownNode(node, dispatch, modifier)
-        }
+        else -> UnknownNode(node, dispatch, modifier)
     }
 }
 
@@ -219,9 +218,12 @@ private fun WatchScrollView(node: UiNode, dispatch: EventDispatch) {
     var contentBottom by remember { mutableIntStateOf(0) }
     val spaceBelowContent = { scrollState.viewportSize + scrollState.value - contentBottom }
     val roundArea = rememberRoundArea()
+    val toolbar = LocalScreenEdges.current.toolbar
     EdgesScreenScaffold(scrollState, crown, spaceBelowContent, dispatch) { contentPadding: PaddingValues ->
-        val top = maxOf(contentPadding.calculateTopPadding(), node.edgeRow { it.firstOrNull() }?.minimumTopPadding() ?: 0.dp)
-        val bottom = maxOf(contentPadding.calculateBottomPadding(), node.edgeRow { it.lastOrNull() }?.minimumBottomPadding() ?: 0.dp)
+        val firstRow = toolbar.topRow?.node ?: node.edgeRow { it.firstOrNull() }
+        val lastRow = toolbar.bottomRow?.node ?: node.edgeRow { it.lastOrNull() }
+        val top = maxOf(contentPadding.calculateTopPadding(), firstRow?.minimumTopPadding() ?: 0.dp)
+        val bottom = maxOf(contentPadding.calculateBottomPadding(), lastRow?.minimumBottomPadding() ?: 0.dp)
         CompositionLocalProvider(LocalScreenCrown provides crown, LocalRoundArea provides roundArea) {
             Box(
                 modifier = Modifier
@@ -244,7 +246,9 @@ private fun WatchScrollView(node: UiNode, dispatch: EventDispatch) {
                         .containerPadding(node),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
+                    ColumnToolbarRow(toolbar.topRow, TOP_ROW_PADDING, dispatch)
                     ColumnChildren(node.children, dispatch)
+                    ColumnToolbarRow(toolbar.bottomRow, BOTTOM_ROW_PADDING, dispatch)
                 }
             }
         }
