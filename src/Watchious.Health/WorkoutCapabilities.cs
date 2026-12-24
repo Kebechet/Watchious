@@ -6,6 +6,7 @@ namespace Watchious.Health;
 public enum WorkoutMetric
 {
     HeartRate = 0,
+    EnergyBurned = 1,
 }
 
 // The workouts that the watch the app runs on can record. Watches differ, and an update of the watch can add some, so ask each

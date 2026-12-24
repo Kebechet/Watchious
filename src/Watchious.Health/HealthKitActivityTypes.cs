@@ -99,7 +99,7 @@ internal static class HealthKitActivityTypes
 
     public static WorkoutCapabilities Capabilities { get; } = new(Types.Keys.ToDictionary(
         activityType => activityType,
-        IReadOnlyCollection<WorkoutMetric> (_) => [WorkoutMetric.HeartRate]));
+        IReadOnlyCollection<WorkoutMetric> (_) => [WorkoutMetric.HeartRate, WorkoutMetric.EnergyBurned]));
 
     // Null for an activity that HealthKit has no type for.
     public static HealthKitActivityType? Find(ActivityType activityType)

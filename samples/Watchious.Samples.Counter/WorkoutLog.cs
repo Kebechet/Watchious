@@ -21,7 +21,10 @@ public sealed class WorkoutLog(IPreferences preferences) : IWorkoutHandler
         var heartRate = workout.AverageHeartRate is null
             ? ""
             : string.Create(CultureInfo.InvariantCulture, $", {workout.AverageHeartRate.Value:F0} bpm");
-        preferences.Set(Key, $"{workout.ActivityType}, {duration:mm\\:ss}{heartRate}, {ended.Reason}");
+        var energy = workout.EnergyBurned is null
+            ? ""
+            : string.Create(CultureInfo.InvariantCulture, $", {workout.EnergyBurned.Value:F1} kcal");
+        preferences.Set(Key, $"{workout.ActivityType}, {duration:mm\\:ss}{heartRate}{energy}, {ended.Reason}");
         return Task.CompletedTask;
     }
 }

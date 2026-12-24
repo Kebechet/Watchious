@@ -23,7 +23,7 @@ internal sealed partial class HealthKitBackend : IHealthBackend, IDisposable
     {
         _logger = logger;
         _current = this;
-        SetCallbacks(&OnHeartRate, &OnCompleted, &OnWorkoutState, &OnWorkoutEnded);
+        SetCallbacks(&OnHeartRate, &OnMetrics, &OnCompleted, &OnWorkoutState, &OnWorkoutEnded);
     }
 
     public bool IsSupported => IsHealthDataAvailable() != 0;
@@ -37,6 +37,8 @@ internal sealed partial class HealthKitBackend : IHealthBackend, IDisposable
     public string? DataOrigin { get; } = BundleIdentifier();
 
     public Action<double, DateTimeOffset>? HeartRateReceived { get; set; }
+
+    public Action<IReadOnlyDictionary<WorkoutMetric, double>>? MetricsReceived { get; set; }
 
     public Action<WorkoutSessionState, DateTimeOffset>? WorkoutStateChanged { get; set; }
 
@@ -118,12 +120,12 @@ internal sealed partial class HealthKitBackend : IHealthBackend, IDisposable
         };
     }
 
-    // A workout shows the heart rate, so asking for workouts asks for it too.
+    // A workout shows what it measures, so asking for workouts asks for that too.
     private static HealthKitTypes ToReadTypes(HealthDataType dataType)
     {
         return dataType switch
         {
-            HealthDataType.ExerciseSession => HealthKitTypes.Workouts | HealthKitTypes.HeartRate,
+            HealthDataType.ExerciseSession => HealthKitTypes.Workouts | HealthKitTypes.HeartRate | HealthKitTypes.ActiveEnergy,
             HealthDataType.HeartRate => HealthKitTypes.HeartRate,
             HealthDataType.ActiveCaloriesBurned => HealthKitTypes.ActiveEnergy,
             HealthDataType.Steps => HealthKitTypes.Steps,
@@ -181,6 +183,25 @@ internal sealed partial class HealthKitBackend : IHealthBackend, IDisposable
         try
         {
             _current?.HeartRateReceived?.Invoke(beatsPerMinute, ToTime(unixSeconds));
+        }
+        catch (Exception exception)
+        {
+            _current?._logger.LogError(exception, "A HealthKit callback threw.");
+        }
+    }
+
+    [UnmanagedCallersOnly]
+    private static unsafe void OnMetrics(int* metrics, double* values, int count)
+    {
+        try
+        {
+            var received = new Dictionary<WorkoutMetric, double>(count);
+            for (var i = 0; i < count; i++)
+            {
+                received[(WorkoutMetric)metrics[i]] = values[i];
+            }
+
+            _current?.MetricsReceived?.Invoke(received);
         }
         catch (Exception exception)
         {
@@ -265,6 +286,7 @@ internal sealed partial class HealthKitBackend : IHealthBackend, IDisposable
     [LibraryImport("__Internal", EntryPoint = "watchious_health_set_callbacks")]
     private static unsafe partial void SetCallbacks(
         delegate* unmanaged<double, double, void> onHeartRate,
+        delegate* unmanaged<int*, double*, int, void> onMetrics,
         delegate* unmanaged<long, int, byte*, void> onCompleted,
         delegate* unmanaged<int, double, void> onWorkoutState,
         delegate* unmanaged<int, double, void> onWorkoutEnded);

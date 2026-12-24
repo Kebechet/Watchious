@@ -1,11 +1,13 @@
 @page "/workout"
+@using System.Globalization
 @implements IDisposable
 @inject IHealthService Health
 @inject IPreferences Preferences
 
 <List>
     <Label Style="TextStyle.Headline">Workout</Label>
-    <Label>@heartRateText</Label>
+    <Label>@Format(metrics.HeartRate) bpm</Label>
+    <Label>@Format(metrics.EnergyBurned) kcal</Label>
     @if (!Health.IsSupported)
     {
         <Label Style="TextStyle.Caption">No health sensors here.</Label>
@@ -45,7 +47,7 @@
     private List<string> activityNames = [];
     private int selectedActivity;
     private WorkoutSessionState? state;
-    private string heartRateText = "-- bpm";
+    private WorkoutMetrics metrics = new();
     private string status = "";
     private string lastWorkout = "";
     private string permissions = "";
@@ -54,12 +56,13 @@
     protected override async Task OnInitializedAsync()
     {
         lastWorkout = WorkoutLog.GetLast(Preferences);
-        Health.Activity.HeartRateReceived += OnHeartRate;
+        Health.Activity.MetricsReceived += OnMetrics;
         Health.Activity.StateChanged += OnStateChanged;
         Health.Activity.WorkoutEnded += OnWorkoutEnded;
         // A workout started before the user left this page runs on.
         var active = await Health.Activity.GetActive();
         state = active?.State;
+        metrics = await Health.Activity.GetMetrics() ?? metrics;
         var capabilities = await Health.Activity.GetCapabilities();
         activities = [.. capabilities.ActivityTypes.SelectMany(ToActivities)];
         activityNames = [.. activities.Select(activity => activity.Name)];
@@ -82,7 +85,7 @@
 
     public void Dispose()
     {
-        Health.Activity.HeartRateReceived -= OnHeartRate;
+        Health.Activity.MetricsReceived -= OnMetrics;
         Health.Activity.StateChanged -= OnStateChanged;
         Health.Activity.WorkoutEnded -= OnWorkoutEnded;
     }
@@ -175,12 +178,17 @@
         });
     }
 
-    private void OnHeartRate(object? sender, HeartRateDto heartRate)
+    private void OnMetrics(object? sender, WorkoutMetrics received)
     {
         _ = InvokeAsync(() =>
         {
-            heartRateText = $"{heartRate.BeatsPerMinute:F0} bpm";
+            metrics = received;
             StateHasChanged();
         });
+    }
+
+    private static string Format(double? value)
+    {
+        return value is null ? "--" : value.Value.ToString("F0", CultureInfo.InvariantCulture);
     }
 }

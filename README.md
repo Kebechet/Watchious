@@ -748,7 +748,7 @@ builder.Services.AddPushNotifications(); // Kebechet.Watchious.Push: inject IPus
   https://github.com/Clinical-Support-Systems/Plugin.Maui.WearableMessaging/pull/6). The phone sample doesn't await it
   on iOS until a release has that fix.
 - **`Kebechet.Watchious.Health`** does what a watch does with health data: permissions and live workouts with heart
-  rate, with [Kebechet.Maui.Health](https://github.com/Kebechet/Maui.Health)'s service names (`IHealthService`,
+  rate and calories, with [Kebechet.Maui.Health](https://github.com/Kebechet/Maui.Health)'s service names (`IHealthService`,
   `Activity.Start/Pause/Resume/End`). Its data types are Maui.Health's own (`WorkoutDto`, `HeartRateDto`,
   `ActivityType`, `WorkoutSession`...), from the MAUI-free `Kebechet.Types.Health`, so a watch workout reaches a
   phone app that uses Maui.Health as the same type. Wear OS uses Health Services, and asks for its permissions
@@ -758,8 +758,8 @@ builder.Services.AddPushNotifications(); // Kebechet.Watchious.Push: inject IPus
   for sounds and haptics during it, `audio` (`<WatchiousWorkoutAudio>false</WatchiousWorkoutAudio>` leaves that one out).
   `RequestPermissions` throws `HealthDataTypeNotSupportedException` for a type the package doesn't offer, and
   `GetPermissionStatuses` tells what is allowed without asking. `Activity.GetCapabilities()` tells which workouts the watch has
-  and what it measures during each: most of `ActivityType`, with swims in a pool and in open water ("Which workouts" and
-  "Permissions" in the [package's README](src/Watchious.Health/README.md)).
+  and what it measures during each: most of `ActivityType`, with swims in a pool and in open water ("Which workouts",
+  "What a workout measures" and "Permissions" in the [package's README](src/Watchious.Health/README.md)).
   A workout keeps running when the user leaves the app: on watchOS its `HKWorkoutSession` keeps the app running, and
   on Wear OS a foreground service does, with an ongoing activity on the watch face that brings the user back. When the
   app starts again, `Activity.GetActive()` returns the running workout, with its title and pauses; its heart rate
@@ -1120,7 +1120,7 @@ later stand in for the published one on that machine, and the test refuses a ver
 | `Kebechet.Watchious.Hosts.WearOS`, `Kebechet.Watchious.Hosts.watchOS` | the platform parts of `Microsoft.Maui.Controls` | The native hosts; the SDK adds them |
 | `Kebechet.Watchious.Essentials` | `Microsoft.Maui.Essentials` | The common watch APIs as services; the hosts add the platform implementations |
 | `Kebechet.Watchious.Messaging` | none (closest: [Plugin.Maui.WearableMessaging](https://github.com/Clinical-Support-Systems/Plugin.Maui.WearableMessaging) on the phone) | Phone ↔ watch messaging, wire-compatible with that plugin. Optional. |
-| `Kebechet.Watchious.Health` | [`Kebechet.Maui.Health`](https://github.com/Kebechet/Maui.Health) (not part of MAUI itself) | Permissions and live workouts with heart rate (HealthKit / Health Services), with its names and its types (`Kebechet.Types.Health`). Optional. |
+| `Kebechet.Watchious.Health` | [`Kebechet.Maui.Health`](https://github.com/Kebechet/Maui.Health) (not part of MAUI itself) | Permissions and live workouts with heart rate and calories (HealthKit / Health Services), with its names and its types (`Kebechet.Types.Health`). Optional. |
 | `Kebechet.Watchious.Push` | none | Push notifications from a server (Apple's push service / Firebase Cloud Messaging). Optional. |
 | `Kebechet.Watchious.Preview` | none | The desktop preview, the live inspector and live mode's server |
 | `Kebechet.Watchious.Sdk` | the `maui` workload | `<Project Sdk="Kebechet.Watchious.Sdk/<version>">`: the `net*-watchos` target, building, running, remote Mac builds and App Store packaging, and live mode's hosts (`-t:WatchiousLive`) |

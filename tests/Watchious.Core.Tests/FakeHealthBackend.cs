@@ -62,6 +62,8 @@ internal sealed class FakeHealthBackend : IHealthBackend
 
     public Action<double, DateTimeOffset>? HeartRateReceived { get; set; }
 
+    public Action<IReadOnlyDictionary<WorkoutMetric, double>>? MetricsReceived { get; set; }
+
     public Action<WorkoutSessionState, DateTimeOffset>? WorkoutStateChanged { get; set; }
 
     public Action<WorkoutEndReason, DateTimeOffset>? WorkoutEnded { get; set; }
@@ -86,6 +88,11 @@ internal sealed class FakeHealthBackend : IHealthBackend
     public void ReportState(WorkoutSessionState state, DateTimeOffset? time = null)
     {
         WorkoutStateChanged?.Invoke(state, time ?? DateTimeOffset.UtcNow);
+    }
+
+    public void SendMetrics(params (WorkoutMetric Metric, double Value)[] values)
+    {
+        MetricsReceived?.Invoke(values.ToDictionary(value => value.Metric, value => value.Value));
     }
 
     public void SendHeartRate(double beatsPerMinute)
