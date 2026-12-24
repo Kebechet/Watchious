@@ -165,7 +165,7 @@ for constant in ${WATCHIOUS_HOST_CONSTANTS:-}; do
 done
 
 # The host compiles only when something it is made of changed, which a change of the app's C# is not: this takes
-# longer than the rest of the link.
+# longer than the rest of the link. -g is for crash reports: .NET for iOS moves the debug information into the app's .dSYM.
 SWIFT_FLAGS=("${DEBUG_FLAGS[@]+"${DEBUG_FLAGS[@]}"}" "${PERMISSION_FLAGS[@]+"${PERMISSION_FLAGS[@]}"}"
     "${CONSTANT_FLAGS[@]+"${CONSTANT_FLAGS[@]}"}")
 HOST_SOURCES=("$WATCHIOUS_HOST_DIR"/*.c "$WATCHIOUS_HOST_DIR"/*.h "$WATCHIOUS_HOST_DIR"/*.swift
@@ -181,7 +181,7 @@ if [ "$(cat "$HOST_OBJECT_DIR/key" 2>/dev/null || true)" != "$HOST_KEY" ]; then
     rm -rf "$HOST_OBJECT_DIR"
     mkdir -p "$HOST_OBJECT_DIR/c" "$HOST_OBJECT_DIR/swift"
     for source in "$WATCHIOUS_HOST_DIR"/*.c "${EXTRA_C[@]+"${EXTRA_C[@]}"}"; do
-        xcrun --sdk "$WATCHIOUS_SDK_NAME" clang -target "$TARGET_TRIPLE" -O2 -I "$WATCHIOUS_HOST_DIR" -c "$source" \
+        xcrun --sdk "$WATCHIOUS_SDK_NAME" clang -target "$TARGET_TRIPLE" -O2 -g -I "$WATCHIOUS_HOST_DIR" -c "$source" \
             -o "$HOST_OBJECT_DIR/c/$(basename "${source%.c}").o"
     done
     # .NET for iOS's generated main.arm64.o defines an iPhone main(); the SwiftUI host gets its own entry point name.
@@ -191,7 +191,7 @@ if [ "$(cat "$HOST_OBJECT_DIR/key" 2>/dev/null || true)" != "$HOST_KEY" ]; then
         xcrun --sdk "$WATCHIOUS_SDK_NAME" swiftc -c \
             -target "$TARGET_TRIPLE" \
             -parse-as-library \
-            -O \
+            -O -g \
             -whole-module-optimization -num-threads "$(sysctl -n hw.activecpu)" \
             "${SWIFT_FLAGS[@]+"${SWIFT_FLAGS[@]}"}" \
             -import-objc-header "$WATCHIOUS_HOST_DIR/Watchious.h" \

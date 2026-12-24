@@ -96,7 +96,11 @@ Both watches show an app icon cut into a circle, and `ForegroundSize` is a share
 the picture is as large on both. The SDK draws, when the app is built:
 - watchOS: an opaque 1024×1024 image in the `AppIcon` set of an asset catalog, from which `actool` makes every size;
 - Wear OS: an adaptive icon (`@mipmap/appicon`, its background and foreground layers), which the SDK names in the
-  manifest.
+  manifest, and the splash screen: the same icon, 48 dp large on black, while the app starts, as
+  [Google Play asks for](https://developer.android.com/docs/quality-guidelines/wear-app-quality) (WO-V15). It is in the theme
+  `Theme.Watchious`. ⚠️ The template's manifest uses that theme; an older app changes one attribute of `<application>` in
+  `Platforms/WearOS/AndroidManifest.xml`: `android:theme="@style/Theme.Watchious"`. An app with a theme of its own names it as the
+  `parent`: `<style name="MyTheme" parent="Theme.Watchious">`.
 
 A different icon for one watch is an item with a condition:
 `Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'watchos'"` (or `'android'`).

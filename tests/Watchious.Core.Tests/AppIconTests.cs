@@ -1,3 +1,4 @@
+using System.Xml.Linq;
 using Shouldly;
 using SkiaSharp;
 using Watchious.AppIcon;
@@ -181,6 +182,31 @@ public sealed class AppIconTests : IDisposable
         icon.ShouldContain("@mipmap/appicon_foreground");
         File.Exists(Path.Combine(resources, "mipmap-xxxhdpi", "appicon_background.png")).ShouldBeTrue();
         File.Exists(Path.Combine(resources, "mipmap-xxxhdpi", "appicon_foreground.png")).ShouldBeTrue();
+    }
+
+    [Fact]
+    public void WriteWearOS_WritesASplashScreen_ForBothWaysOfDrawingIt()
+    {
+        // Arrange
+        var resources = Path.Combine(_folder, "res");
+        XNamespace android = "http://schemas.android.com/apk/res/android";
+
+        // Act
+        AppIconRenderer.WriteWearOS(new AppIconSettings(Ring(), 0.65f, null, Navy, null), resources);
+
+        // Assert
+        var wearOS3 = XDocument.Load(Path.Combine(resources, "values", "watchious_theme.xml")).Descendants("style").ShouldHaveSingleItem();
+        wearOS3.Attribute("name")!.Value.ShouldBe("Theme.Watchious");
+        wearOS3.Elements("item").Single(item => item.Attribute("name")!.Value == "android:windowBackground").Value.ShouldBe("@drawable/watchious_splash");
+        var newer = XDocument.Load(Path.Combine(resources, "values-v31", "watchious_theme.xml")).Descendants("style").ShouldHaveSingleItem();
+        newer.Attribute("name")!.Value.ShouldBe("Theme.Watchious");
+        newer.Elements("item").Single(item => item.Attribute("name")!.Value == "android:windowSplashScreenAnimatedIcon").Value.ShouldBe("@drawable/watchious_splash_icon");
+        foreach (var drawable in new[] { "watchious_splash", "watchious_splash_icon" })
+        {
+            var icon = XDocument.Load(Path.Combine(resources, "drawable", $"{drawable}.xml")).Descendants("item").Last();
+            icon.Attribute(android + "drawable")!.Value.ShouldBe("@mipmap/appicon");
+            icon.Attribute(android + "width")!.Value.ShouldBe("48dp");
+        }
     }
 
     [Fact]

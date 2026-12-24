@@ -238,12 +238,14 @@
                       Lines="set -e;cd $([MSBuild]::Escape('$(_WatchiousRemoteDirectoryArgument)'));$([MSBuild]::Escape('$(_WatchiousRemoteUnpack)'));cd;cd $([MSBuild]::Escape('$(_WatchiousRemoteProjectDirectoryArgument)'));$([MSBuild]::Escape('$(_WatchiousRemoteBeforeBuildLine)'));$([MSBuild]::Escape('$(_WatchiousRemoteDotnetLine)'));$([MSBuild]::Escape('$(_WatchiousRemoteBuild)')) &lt; /dev/null" />
     <Exec Command="$(_WatchiousSsh) &quot;tr -d '\r' | bash -s&quot; &lt; &quot;$(_WatchiousRemoteScript)&quot;" />
     <!-- Only the app (and the App Store package, if any) comes back, and an app's build without one fails; a library
-         has nothing to bring back, and live mode builds no app. find, because the Mac's login shell (zsh) aborts on a
+         has nothing to bring back, and live mode builds no app. The .dSYM comes with an App Store package only: crash
+         reports of that very build need it, and the Mac's next build overwrites it. find, because the Mac's login shell (zsh) aborts on a
          wildcard that matches nothing; -print0, for names with spaces. -->
     <PropertyGroup>
       <_WatchiousBringBackApp Condition="'$(OutputType)' == 'Exe' And '$(_WatchiousRemoteTargets)' != 'WatchiousLive'">true</_WatchiousBringBackApp>
+      <_WatchiousBringBackSymbols Condition="'$(BuildIpa)' == 'true'"> -o -name '*.dSYM'</_WatchiousBringBackSymbols>
     </PropertyGroup>
-    <Exec Condition="'$(_WatchiousBringBackApp)' == 'true'" Command="$(_WatchiousSsh) &quot;cd $(_WatchiousRemoteProjectDirectoryArgument) &amp;&amp; find $(_WatchiousRemoteBinDirectory) -maxdepth 2 -name '*.app' | grep -q . &amp;&amp; find $(_WatchiousRemoteBinDirectory) -maxdepth 2 \( -name '*.app' -o -name '*.ipa' \) -print0 | tar --null -cf - -T -&quot; &gt; &quot;$(_WatchiousAppArchive)&quot;" />
+    <Exec Condition="'$(_WatchiousBringBackApp)' == 'true'" Command="$(_WatchiousSsh) &quot;cd $(_WatchiousRemoteProjectDirectoryArgument) &amp;&amp; find $(_WatchiousRemoteBinDirectory) -maxdepth 2 -name '*.app' | grep -q . &amp;&amp; find $(_WatchiousRemoteBinDirectory) -maxdepth 2 \( -name '*.app' -o -name '*.ipa'$(_WatchiousBringBackSymbols) \) -print0 | tar --null -cf - -T -&quot; &gt; &quot;$(_WatchiousAppArchive)&quot;" />
     <Exec Condition="'$(_WatchiousBringBackApp)' == 'true'" Command="tar -xf - -C &quot;$(MSBuildProjectDirectory.Replace('\', '/'))&quot; &lt; &quot;$(_WatchiousAppArchive)&quot;" />
     <Message Condition="'$(_WatchiousBringBackApp)' == 'true'" Importance="high" Text="Watchious: the watch app is in $(_WatchiousRemoteBinDirectory)/" />
   </Target>

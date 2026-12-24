@@ -451,6 +451,13 @@ if [ "$WATCHOS" != true ]; then
     # What the host and the optional packages need of the merged manifest, whichever Android version the .NET targets.
     # The names of C# classes have a generated package. INTERNET: .NET for Android adds it to debuggable builds only.
     # ACCESS_FINE_LOCATION: from the project's WatchiousUsageDescription Location.
+    "$aapt2" dump resources "$apk" | tr -d '\r' > "$LOGS/resources.txt"
+    for resource in style/Theme.Watchious drawable/watchious_splash drawable/watchious_splash_icon; do
+        grep -qF "$resource" "$LOGS/resources.txt" || fail "the Wear OS Release app has no $resource for its splash screen (log: $LOGS/resources.txt)."
+    done
+    [ -s "$WORK_ABS/WatchiousOptional/bin/Release/$FRAMEWORK-android/mapping.txt" ] \
+        || fail "the Release build for Wear OS left no mapping.txt, which docs/shipping.md points to."
+    echo "== Wear OS Release app: a splash screen from the app icon, and R8's mapping.txt next to the APK"
     "$aapt2" dump xmltree --file AndroidManifest.xml "$apk" | tr -d '\r' > "$LOGS/merged-manifest.txt"
     for name in android.hardware.type.watch com.google.android.wearable.standalone com.kebechet.watchious.WatchiousAppProvider \
         android.permission.{INTERNET,WAKE_LOCK,VIBRATE,POST_NOTIFICATIONS,RECEIVE_BOOT_COMPLETED} \

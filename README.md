@@ -78,6 +78,7 @@ dotnet run -f net10.0-watchos -p:WatchiousRemoteMac=me@my-mac    # from Windows:
 On a watch, `dotnet run` asks which one when there are several, and shows the app's log until Ctrl+C:
 [Running, logs and quick changes](#running-logs-and-quick-changes). `-p:WatchiousRemoteSshOptions="-i <key>"` passes ssh
 options for the Mac. More in "Project and packaging". What an error or a warning with a `WATCHIOUS` code means, and what to do about it: [Troubleshooting](docs/troubleshooting.md).
+From a finished app to Google Play and the App Store: [Shipping to the stores](docs/shipping.md).
 
 Two finished apps made this way are in [`demo/`](demo/): `DotNetSplash`, the .NET bot on MAUI's splash screen purple,
 and `Breathing`, a guided breathing app that taps your wrist at each step. They build from the packages on nuget.org,
@@ -1154,7 +1155,8 @@ later stand in for the published one on that machine, and the test refuses a ver
   `Platforms/watchOS` (optional: `Info.plist`, `Entitlements.plist` or MAUI's `CodesignEntitlements`, and
   `PrivacyInfo.xcprivacy`), permissions and capabilities as items of the project ("Permissions and capabilities"), and the app icon for both watches from one item, as MAUI's `MauiIcon`:
   `<WatchiousAppIcon Include="Resources/AppIcon/appicon.svg" BackgroundColor="#512BD4" />`, with `ForegroundSize`,
-  `ForegroundTintColor` and `BackgroundFile` ("App icon" in `Kebechet.Watchious.Sdk`'s README). It is an MSBuild SDK, like Uno's
+  `ForegroundTintColor` and `BackgroundFile` ("App icon" in `Kebechet.Watchious.Sdk`'s README), which is also Wear OS's splash screen.
+  It is an MSBuild SDK, like Uno's
   `Uno.Sdk`, rather than a `UseWatchious` property, because the watchOS target framework has to exist before
   NuGet restore runs. The SDK adds the `Kebechet.Watchious.*` packages of its own version itself, so `<version>`, the
   version of `Kebechet.Watchious.Sdk`, is the one number to change to update Watchious in an app (⚠️ plus, with
@@ -1238,7 +1240,9 @@ later stand in for the published one on that machine, and the test refuses a ver
   App Store `.ipa`, inside the watch-only container Apple requires (`WatchiousContainerProvision` is the
   container's profile). Signing comes from the pipeline's secrets. A Wear OS release build runs R8, which drops the
   Java code the app never calls (the sample's code shrinks from 52 MB to 13 MB); an app that sets `AndroidLinkTool`
-  itself keeps its own choice.
+  itself keeps its own choice. [Shipping to the stores](docs/shipping.md) has the rest: signing, version numbers, what each store asks
+  for, and crash reports with method names. [The Wear OS quality checklist](docs/wear-os-quality.md) says which of Google's rules
+  Watchious takes care of.
 - The repository itself still builds with .NET 10 (`net10.0-*`) until .NET 11 is installed on its
   development machines. The Wear OS libraries come from Gradle first: `./gradlew assembleRelease` in
   `platforms/WearOS` (with Android Studio's JDK) also writes the POMs and binding jars the .NET projects read

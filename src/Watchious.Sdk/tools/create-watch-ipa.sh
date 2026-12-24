@@ -8,13 +8,14 @@
 #   WATCHIOUS_SIGN_IDENTITY   Apple Distribution identity
 #   WATCHIOUS_PROFILE         App Store profile of the stub
 #   WATCHIOUS_WORK_DIR        intermediate directory
+#   WATCHIOUS_SYMBOLS         the watch app's .dSYM, if its symbols go into the .ipa
 #   WATCHIOUS_IPA             .ipa to write
 set -euo pipefail
 
 APP="${WATCHIOUS_APP%/}"
 APP_NAME="$(basename "$APP" .app)"
 WORK="$WATCHIOUS_WORK_DIR/ipa"
-CONTAINER="$WORK/Payload/$APP_NAME.app"
+CONTAINER="$WORK/package/Payload/$APP_NAME.app"
 # Staged anew: an earlier build's files, such as a renamed app's old bundle, must not end up in the package.
 rm -rf "$WORK"
 STUB_DIR="$(xcrun --sdk iphoneos --show-sdk-platform-path)/Library/Application Support/MessagesApplicationStub"
@@ -102,6 +103,12 @@ cat > "$WORK/stub.entitlements" <<EOF
 EOF
 codesign --force --sign "$WATCHIOUS_SIGN_IDENTITY" --entitlements "$WORK/stub.entitlements" --generate-entitlement-der \
     "$CONTAINER"
+# App Store Connect names the methods in crash reports from these. Xcode and .NET for iOS put them into the same folder.
+if [ -d "${WATCHIOUS_SYMBOLS:-}" ]; then
+    mkdir -p "$WORK/package/Symbols"
+    xcrun symbols -noTextInSOD -noDaemon -arch all -symbolsPackageDir "$WORK/package/Symbols" "$WATCHIOUS_SYMBOLS" > "$WORK/symbols.log" 2>&1 \
+        || { cat "$WORK/symbols.log"; exit 1; }
+fi
 mkdir -p "$(dirname "$WATCHIOUS_IPA")"
-ditto -c -k --norsrc --keepParent "$WORK/Payload" "$WATCHIOUS_IPA"
+ditto -c -k --norsrc "$WORK/package" "$WATCHIOUS_IPA"
 echo "IPA: $WATCHIOUS_IPA"
