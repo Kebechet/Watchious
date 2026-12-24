@@ -1,0 +1,24 @@
+@page "/goals"
+@inherits PageBase
+@inject Goals Goals
+
+@* Loads the goals each time it is on top, so it shows what GoalPage saved. *@
+<List>
+    <Section Header="Goals" Footer="@($"Loaded: {loads}")">
+        @foreach (var (name, value) in goals)
+        {
+            <NavigationLink @key="name" Text="@name" Value="@value.ToString()" Route="@Routes.Goal(name: name)" />
+        }
+    </Section>
+</List>
+
+@code {
+    private IReadOnlyList<(string Name, int Value)> goals = [];
+    private int loads;
+
+    protected override async Task OnAppearingAsync()
+    {
+        goals = await Goals.LoadAsync();
+        loads++;
+    }
+}

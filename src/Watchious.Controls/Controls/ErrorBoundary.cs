@@ -54,5 +54,13 @@ public class ErrorBoundary : ErrorBoundaryBase
 
 internal sealed class PageErrorBoundary : ErrorBoundary
 {
+    // The page is disposed, and its error shows until the user goes back or retries.
+    public bool HasFailed => CurrentException is not null;
+
     private protected override bool IsPage => true;
+
+    public Task FailAsync(Exception exception)
+    {
+        return DispatchExceptionAsync(exception);
+    }
 }

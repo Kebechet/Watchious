@@ -18,7 +18,8 @@ control has the properties of MAUI's views: `Margin`, `WidthRequest`, `HeightReq
 `HorizontalOptions` within its own width, an `HStack` by its `VerticalOptions`, and a page that doesn't scroll by both, its
 content centered otherwise. A page
 inherits `PageBase` (`@inherits PageBase`, MAUI's `ContentPage`) to set its own `BackgroundColor` or `Background`
-(MAUI's `Color`, `Colors` and gradient brushes), and `builder.ConfigureTheme(...)` sets the app's default.
+(MAUI's `Color`, `Colors` and gradient brushes), and `builder.ConfigureTheme(...)` sets the app's default. `PageBase` also has
+MAUI's `OnAppearing` and `OnDisappearing`, for a page that reloads its data each time it is on top of the stack.
 
 ```razor
 <ScrollView>

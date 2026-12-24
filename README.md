@@ -159,6 +159,45 @@ before the new page is on its screen, opens it only once. That holds for a handl
 `await`; one that awaits something else first (`await SaveAsync(); await Navigation.GoToAsync(...)`) handles the
 second tap too, since no page covers its own yet.
 
+### When a page appears
+
+A page below the top one stays as it is, so `OnInitialized` runs only once. To load again what another page may have changed,
+a page inherits `PageBase` and overrides MAUI's `OnAppearing`:
+
+```razor
+@page "/goals"
+@inherits PageBase
+@inject GoalStore Goals
+
+<List>
+    @foreach (var goal in goals)
+    {
+        <NavigationLink @key="goal.Name" Text="@goal.Name" Value="@goal.Value" Route="@Routes.Goal(name: goal.Name)" />
+    }
+</List>
+
+@code {
+    private IReadOnlyList<Goal> goals = [];
+
+    protected override async Task OnAppearingAsync() => goals = await Goals.LoadAsync();
+}
+```
+
+| Method | Called when the page |
+|---|---|
+| `OnAppearing`, `OnAppearingAsync` | is on top of the stack: after it was opened (`OnInitialized` comes first), and each time the page above it was closed, by `GoBackAsync` or natively |
+| `OnDisappearing`, `OnDisappearingAsync` | isn't any more: another page was opened, or it was closed |
+
+- The page that leaves the top is called first, so the page below finds what it saved in `OnDisappearing`.
+- They work like Blazor's own pairs: the page is drawn again afterwards, and an exception shows as the page's error. What
+  `OnAppearing` loads without an `await` is there when the page is first drawn.
+- ⚠️ A dialog doesn't cover its page, and neither does the app going to the background: for that there is `IAppLifecycle`.
+- ⚠️ A page that throws is disposed without `OnDisappearing`. Release in `Dispose` what must not live on.
+- `INavigation.Navigated` tells code outside the pages, such as a service, that another page is on top. It comes before the
+  pages' own methods.
+
+The Counter sample's Goals page and the page that it opens use them.
+
 ### Opening a page from outside the app
 
 A notification opens a page with its `Route`:

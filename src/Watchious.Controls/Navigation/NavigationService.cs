@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 using Microsoft.AspNetCore.Components;
+using Watchious.Essentials;
 
 namespace Watchious.Navigation;
 
@@ -28,6 +29,7 @@ internal sealed class NavigationService : INavigation
     private static readonly Dictionary<string, object?> NoParameters = [];
 
     private readonly List<PageRoute> _routes;
+    private readonly WatchEvents _events;
     // Replaced, never changed: Save reads it on another thread.
     private volatile IReadOnlyList<NavigationEntry> _entries;
     private long _lastEntryId;
@@ -37,8 +39,10 @@ internal sealed class NavigationService : INavigation
 
     public NavigationService(
         [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] Type rootPageType,
-        IEnumerable<PageRoute> routes)
+        IEnumerable<PageRoute> routes,
+        WatchEvents events)
     {
+        _events = events;
         // More specific routes first: literal segments before parameters, constrained parameters before
         // unconstrained ones, a route without an optional parameter before one with it.
         _routes = [.. routes.OrderByDescending(route => route.Template.Precedence)];
@@ -46,7 +50,9 @@ internal sealed class NavigationService : INavigation
         _entries = [new NavigationEntry(++_lastEntryId, rootRoute?.Template.Template ?? "/", rootPageType, NoParameters)];
     }
 
-    // Raised on the renderer's dispatcher after the stack changed.
+    public event EventHandler<NavigatedEventArgs>? Navigated;
+
+    // For the root component, on the renderer's dispatcher: the stack changed, and Navigated was raised.
     public event Action? Changed;
 
     // Lets a test check that every subscriber unsubscribed when it was disposed.
@@ -146,8 +152,7 @@ internal sealed class NavigationService : INavigation
     // The user went back natively (back button, swipe) and the host reports how many pages are left.
     public void OnNativeBack(int remainingPageCount)
     {
-        GoBackTo(remainingPageCount);
-        Changed?.Invoke();
+        Change(() => GoBackTo(remainingPageCount));
     }
 
     private static IReadOnlyList<SavedPage> ReadPages(string saved)
@@ -197,10 +202,21 @@ internal sealed class NavigationService : INavigation
 
     private Task ChangeAsync(Action change)
     {
-        return _dispatcher.InvokeAsync(() =>
+        return _dispatcher.InvokeAsync(() => Change(change));
+    }
+
+    private void Change(Action change)
+    {
+        var previous = _entries[^1];
+        change();
+        var current = _entries[^1];
+        if (current == previous)
         {
-            change();
-            Changed?.Invoke();
-        });
+            return;
+        }
+
+        // First, as a page may open another one in its OnAppearing, which Changed calls.
+        _events.Raise(Navigated, this, new NavigatedEventArgs(previous.Route, current.Route));
+        Changed?.Invoke();
     }
 }
