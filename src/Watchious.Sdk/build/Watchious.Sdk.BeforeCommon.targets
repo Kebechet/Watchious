@@ -4,6 +4,13 @@
     <WatchiousTargetPlatform Condition="'$(TargetFramework)' != ''">$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)').ToLowerInvariant())</WatchiousTargetPlatform>
     <!-- Off a Mac, a watchOS build runs on a remote Mac (Watchious.Sdk.watchOS.Remote.targets). -->
     <WatchiousBuildsOnRemoteMac Condition="'$(WatchiousTargetPlatform)' == 'watchos' And !$([MSBuild]::IsOSPlatform('OSX'))">true</WatchiousBuildsOnRemoteMac>
+    <!-- What PublishAot turns on for the watchOS build, in the Wear OS build and the preview too, so that a computer
+         without a Mac also shows the code that works everywhere except on an Apple Watch. -->
+    <EnableTrimAnalyzer Condition="'$(EnableTrimAnalyzer)' == ''">true</EnableTrimAnalyzer>
+    <EnableAotAnalyzer Condition="'$(EnableAotAnalyzer)' == ''">true</EnableAotAnalyzer>
+    <EnableSingleFileAnalyzer Condition="'$(EnableSingleFileAnalyzer)' == ''">true</EnableSingleFileAnalyzer>
+    <!-- Also on with PublishAot: it writes the code for configuration.Get<T>() that would need reflection otherwise. -->
+    <EnableConfigurationBindingGenerator Condition="'$(EnableConfigurationBindingGenerator)' == ''">true</EnableConfigurationBindingGenerator>
   </PropertyGroup>
 
   <!-- On the remote-build side the target is a plain watchOS platform: nothing is compiled here, so this machine
@@ -31,6 +38,11 @@
          nothing else, so every build is treated as a NativeAOT publish. -->
     <PublishAot>true</PublishAot>
     <_IsPublishing>true</_IsPublishing>
+    <!-- NativeAOT's warnings about packages stay warnings in an app with TreatWarningsAsErrors. Otherwise no such app
+         could be built: Blazor itself (Microsoft.AspNetCore.Components) gives an IL2104, for looking up a component's
+         members by its type. The components of a page are all kept, so it is harmless. The app's own code is checked by
+         the compiler. -->
+    <IlcTreatWarningsAsErrors Condition="'$(IlcTreatWarningsAsErrors)' == ''">false</IlcTreatWarningsAsErrors>
     <!-- A publish defaults to a device; a build targets the simulator, like MAUI. -r ios-arm64 builds for a watch. -->
     <RuntimeIdentifier Condition="'$(RuntimeIdentifier)' == '' And '$(RuntimeIdentifiers)' == ''">iossimulator-arm64</RuntimeIdentifier>
     <!-- On the simulator, .NET for iOS links its runtime dynamically by default. The watch app links it statically. -->

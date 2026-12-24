@@ -396,6 +396,31 @@ if [ "$WATCHOS" != true ]; then
     expect_failure icon-two WATCHIOUS006 \
         "$DOTNET" msbuild "$icon_app" -nologo -t:_WatchiousCheckAppIcon -p:TargetFramework=net10.0-android
     echo "== WatchiousAppIcon: WATCHIOUS007 for an icon the manifest names too, WATCHIOUS006 for a second item"
+
+    # C# that fails only on an Apple Watch is reported in the other builds too, and a possible null fails them.
+    new_app WatchiousWatchOnly "$TEMPLATE_HIVE" "$VERSION"
+    cat > "$WORK_ABS/WatchiousWatchOnly/WatchOnly.cs" <<'EOF'
+namespace WatchiousWatchOnly;
+
+public sealed record Goal(int Steps);
+
+public static class WatchOnly
+{
+    public static Goal? Read(string json) => System.Text.Json.JsonSerializer.Deserialize<Goal>(json);
+}
+EOF
+    for framework in net10.0 net10.0-android; do
+        run "watch-only-$framework" "$DOTNET" build "$WORK/WatchiousWatchOnly/WatchiousWatchOnly.csproj" -f "$framework" -nologo
+        for code in IL2026 IL3050; do
+            grep -q "WatchOnly.cs.*warning $code" "$LOGS/watch-only-$framework.log" \
+                || fail "a $framework build doesn't report JSON without a context ($code, log: $LOGS/watch-only-$framework.log)."
+        done
+    done
+    printf 'namespace WatchiousWatchOnly;\n\npublic static class Null\n{\n    public static int Length(string? text) => text.Length;\n}\n' \
+        > "$WORK_ABS/WatchiousWatchOnly/Null.cs"
+    expect_failure watch-only-null 'error CS8602' \
+        "$DOTNET" build "$WORK/WatchiousWatchOnly/WatchiousWatchOnly.csproj" -f net10.0 -nologo
+    echo "== C# that fails only on an Apple Watch: IL2026 and IL3050 in the preview and Wear OS builds, a possible null is an error"
 else
     # WATCHIOUS003 (Kebechet.Watchious.Sdk's README), with this .NET for iOS made an untested version.
     run watchious003-untested "$DOTNET" msbuild "$APP2" -nologo -t:_WatchiousCheckIOSSdkVersion -p:TargetFramework=net10.0-watchos \

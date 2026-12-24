@@ -10,6 +10,9 @@
     <PackageTags>$(PackageTags);compose;wear-compose;android</PackageTags>
     <!-- The package bundles Wear Compose Material 3, which is Apache-2.0 (THIRD-PARTY-NOTICES.txt). -->
     <PackageLicenseExpression>MIT AND Apache-2.0</PackageLicenseExpression>
+    <!-- Not IsAotCompatible, which would also let the trimmer take this assembly apart in Release builds. -->
+    <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
+    <EnableAotAnalyzer>true</EnableAotAnalyzer>
   </PropertyGroup>
 
   <PropertyGroup>

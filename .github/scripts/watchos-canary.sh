@@ -25,10 +25,11 @@ echo "== .NET $("$DOTNET" --version), $(xcodebuild -version | head -1), app $APP
 START_MARKER="$LOG_DIR/.started"
 touch "$START_MARKER"
 
+# TreatWarningsAsErrors: a new compiler's new warnings in src/ aren't what this looks for.
 # Run installs the app on its own watch simulator and launches it with these arguments. MSBuild unescapes %25 to %,
 # and the app decodes %20 to the space in "Count: 1".
 "$DOTNET" build "$PROJECT" -f "$APP_DOTNET-watchos" -t:Run -nologo \
-    "-p:WatchiousAppDotNet=$APP_DOTNET" \
+    "-p:WatchiousAppDotNet=$APP_DOTNET" -p:TreatWarningsAsErrors=false \
     "-p:WatchiousLaunchArguments=--watchious-click=+1 --watchious-expect=Count:%25201" \
     2>&1 | tee "$LOG_DIR/build.log"
 
