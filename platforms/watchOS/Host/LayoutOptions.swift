@@ -44,10 +44,12 @@ extension UiNode {
         !isInvisible && (type == "List" || type == "ScrollView" || children.contains { $0.scrolls })
     }
 
-    // Blank text between the markup's tags, Wear OS's own controls and invisible ones draw nothing here, and must not take a
-    // place (or a stack's spacing) either.
+    // Blank text between the markup's tags, Wear OS's own controls, invisible ones and a section's header or footer without content
+    // draw nothing here, and must not take a place (or a stack's spacing) either.
     var placedChildren: [UiNode] {
-        children.filter { !$0.isBlankText && !$0.type.hasPrefix("Wear.") && !$0.isInvisible }
+        children.filter {
+            !$0.isBlankText && !$0.type.hasPrefix("Wear.") && !$0.isInvisible && !($0.isSectionPart && $0.placedChildren.isEmpty)
+        }
     }
 
     // Start, Center and End keep a stack, and a control that stretches by itself, at its own width.
@@ -76,7 +78,7 @@ extension UiNode {
 
 // The controls that stretch across the width by themselves, as Wear OS's do (a linear ProgressView stretches on both
 // whatever its options).
-private let stretchingTypes: Set<String> = ["Button", "Toggle", "TextField"]
+private let stretchingTypes: Set<String> = ["Button", "Toggle", "TextField", "NavigationLink", "LabeledContent"]
 
 private struct HorizontalOptionKey: LayoutValueKey {
     static let defaultValue: LayoutOption? = nil

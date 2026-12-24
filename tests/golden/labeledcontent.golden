@@ -1,0 +1,73 @@
+# LabeledContent: with all it can send, without what is optional, and with other values.
+> AwAAAAsAAAAAAQEAAAAPAAAATmF2aWdhdGlvblN0YWNrBQEAAAAEAAAAYmFjawEAAAAAAAAAAQIAAAAEAAAAUGFnZQMCAAAABQAAAFJvdXRlAQAAAC8IAQAAAAAAAAACAAAACAAAAAAAAAAAAQAAAAEDAAAABgAAAFZTdGFjawIEAAAABQAAAAogICAgCAMAAAAAAAAABAAAAAgCAAAAAAAAAAMAAAABBQAAAA4AAABMYWJlbGVkQ29udGVudAMFAAAABAAAAFRleHQIAAAARGlzdGFuY2UDBQAAAAUAAABWYWx1ZQYAAAA1LjIga20DBQAAABEAAABIb3Jpem9udGFsT3B0aW9ucwUAAABTdGFydAMFAAAADwAAAFZlcnRpY2FsT3B0aW9ucwMAAABFbmQIAwAAAAAAAAAFAAAAAQYAAAAGAAAASFN0YWNrCAMAAAACAAAABgAAAAEHAAAADgAAAExhYmVsZWRDb250ZW50AwcAAAAEAAAAVGV4dAgAAABEaXN0YW5jZQMHAAAABQAAAFZhbHVlBgAAADUuMiBrbQMHAAAAEQAAAEhvcml6b250YWxPcHRpb25zBQAAAFN0YXJ0AwcAAAAPAAAAVmVydGljYWxPcHRpb25zAwAAAEVuZAgGAAAAAAAAAAcAAAA=
+  Reset
+  CreateElement 1 NavigationStack
+  SetEvent 1 back=1
+  CreateElement 2 Page
+  SetAttribute 2 Route=/
+  InsertChild 1[0] 2
+  InsertChild 0[0] 1
+  CreateElement 3 VStack
+  CreateText 4 "\n    "
+  InsertChild 3[0] 4
+  InsertChild 2[0] 3
+  CreateElement 5 LabeledContent
+  SetAttribute 5 Text=Distance
+  SetAttribute 5 Value=5.2 km
+  SetAttribute 5 HorizontalOptions=Start
+  SetAttribute 5 VerticalOptions=End
+  InsertChild 3[0] 5
+  CreateElement 6 HStack
+  InsertChild 3[2] 6
+  CreateElement 7 LabeledContent
+  SetAttribute 7 Text=Distance
+  SetAttribute 7 Value=5.2 km
+  SetAttribute 7 HorizontalOptions=Start
+  SetAttribute 7 VerticalOptions=End
+  InsertChild 6[0] 7
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 VStack
+|         5 LabeledContent HorizontalOptions="Start" Text="Distance" Value="5.2 km" VerticalOptions="End"
+|         4 #text "\n    "
+|         6 HStack
+|           7 LabeledContent HorizontalOptions="Start" Text="Distance" Value="5.2 km" VerticalOptions="End"
+> AwAAAAQFAAAABAAAAFRleHQEBQAAAAUAAABWYWx1ZQQFAAAAEQAAAEhvcml6b250YWxPcHRpb25zBAUAAAAPAAAAVmVydGljYWxPcHRpb25zBAcAAAAEAAAAVGV4dAQHAAAABQAAAFZhbHVlBAcAAAARAAAASG9yaXpvbnRhbE9wdGlvbnMEBwAAAA8AAABWZXJ0aWNhbE9wdGlvbnM=
+  RemoveAttribute 5 Text
+  RemoveAttribute 5 Value
+  RemoveAttribute 5 HorizontalOptions
+  RemoveAttribute 5 VerticalOptions
+  RemoveAttribute 7 Text
+  RemoveAttribute 7 Value
+  RemoveAttribute 7 HorizontalOptions
+  RemoveAttribute 7 VerticalOptions
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 VStack
+|         5 LabeledContent
+|         4 #text "\n    "
+|         6 HStack
+|           7 LabeledContent
+> AwAAAAMFAAAABAAAAFRleHQEAAAAUGFjZQMFAAAABQAAAFZhbHVlCwAAADU6MTIgcGVyIGttAwUAAAARAAAASG9yaXpvbnRhbE9wdGlvbnMEAAAARmlsbAMFAAAADwAAAFZlcnRpY2FsT3B0aW9ucwYAAABDZW50ZXIDBQAAAAoAAABCYWNrZ3JvdW5kCQAAACM0ODNEOEJGRgMFAAAACQAAAFRleHRDb2xvcgkAAAAjRkZGRkZGRkYDBwAAAAQAAABUZXh0BAAAAFBhY2UDBwAAAAUAAABWYWx1ZQsAAAA1OjEyIHBlciBrbQMHAAAAEQAAAEhvcml6b250YWxPcHRpb25zBAAAAEZpbGwDBwAAAA8AAABWZXJ0aWNhbE9wdGlvbnMGAAAAQ2VudGVyAwcAAAAKAAAAQmFja2dyb3VuZAkAAAAjNDgzRDhCRkYDBwAAAAkAAABUZXh0Q29sb3IJAAAAI0ZGRkZGRkZG
+  SetAttribute 5 Text=Pace
+  SetAttribute 5 Value=5:12 per km
+  SetAttribute 5 HorizontalOptions=Fill
+  SetAttribute 5 VerticalOptions=Center
+  SetAttribute 5 Background=#483D8BFF
+  SetAttribute 5 TextColor=#FFFFFFFF
+  SetAttribute 7 Text=Pace
+  SetAttribute 7 Value=5:12 per km
+  SetAttribute 7 HorizontalOptions=Fill
+  SetAttribute 7 VerticalOptions=Center
+  SetAttribute 7 Background=#483D8BFF
+  SetAttribute 7 TextColor=#FFFFFFFF
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 VStack
+|         5 LabeledContent Background="#483D8BFF" HorizontalOptions="Fill" Text="Pace" TextColor="#FFFFFFFF" Value="5:12 per km" VerticalOptions="Center"
+|         4 #text "\n    "
+|         6 HStack
+|           7 LabeledContent Background="#483D8BFF" HorizontalOptions="Fill" Text="Pace" TextColor="#FFFFFFFF" Value="5:12 per km" VerticalOptions="Center"

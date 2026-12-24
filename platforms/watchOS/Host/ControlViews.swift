@@ -4,13 +4,10 @@ import SwiftUI
 struct ListNodeView: View {
     let node: UiNode
     let store: WatchiousStore
-    @Environment(\.appTheme) private var theme
 
     var body: some View {
-        List(node.placedChildren) { row in
-            NodeView(node: row, store: store)
-                .foregroundStyle(theme.onSurface.map { AnyShapeStyle($0) } ?? AnyShapeStyle(.foreground))
-                .listRowBackground(ListRowBackground(row: row))
+        List {
+            ListRows(nodes: node.placedChildren, store: store)
         }
         .environment(\.watchiousLayoutParent, .column)
         .environment(\.watchiousIsInList, true)
@@ -18,7 +15,7 @@ struct ListNodeView: View {
 }
 
 // Also draws SwiftUI's own background: a row that first has none (nil) never shows the changes of a later one.
-private struct ListRowBackground: View {
+struct ListRowBackground: View {
     let row: UiNode
     @Environment(\.appTheme) private var theme
 

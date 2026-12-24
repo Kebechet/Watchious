@@ -1,0 +1,8 @@
+@page "/setting/{Name}"
+
+<Label Style="TextStyle.Title">@Name</Label>
+
+@code {
+    [Parameter]
+    public string Name { get; set; } = "";
+}

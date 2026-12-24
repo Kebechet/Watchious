@@ -255,6 +255,9 @@ its code creates a `ClientWebSocket`, a `SocketsHttpHandler` or a class of `Syst
 | ✅ `VStack` / `HStack` | `VStack` / `HStack` | `Column` / `Row` |
 | ✅ `ScrollView` | `ScrollView` | `Column` with rotary scrolling |
 | ✅ `List` | `List` | `TransformingLazyColumn` |
+| ✅ `Section` (rows of a `List` with a header and a footer) | `Section` | `ListHeader` for the list's first row, else `ListSubHeader`; the footer is small text |
+| ✅ `LabeledContent` (a text and its value) | `LabeledContent` | the same as a row of texts |
+| ✅ `NavigationLink` (a row that opens a page) | `Button` with a chevron | tonal `Button` with a chevron, the value below its text |
 | ✅ `Label` | `Text` | `Text` |
 | ✅ `Button` | `Button` | `Button` |
 | ✅ `Toggle` (with a `Text` label) | `Toggle` | `SwitchButton` |
@@ -273,8 +276,8 @@ its code creates a `ClientWebSocket`, a `SocketsHttpHandler` or a class of `Syst
 > the Razor team keeps by design (https://github.com/dotnet/razor/issues/12620). So the text control keeps MAUI's
 > name. Its content is the text, as in SwiftUI: `<Label>Count: @count</Label>`.
 
-Every control but the ones on a Wear OS screen's edges (the `Wear` namespace) has the properties of MAUI's views, under MAUI's
-names, and they look the same on both watches and in the preview:
+Every control but `Section` and the ones on a Wear OS screen's edges (the `Wear` namespace) has the properties of MAUI's views,
+under MAUI's names, and they look the same on both watches and in the preview:
 
 | Property | What it does |
 |---|---|
@@ -585,6 +588,40 @@ about it:
 
 The [preview](#preview-inspector-and-live-mode) has a list of watches to try a page on, from the smallest to the largest. The Counter
 sample's Screen page shows all of it.
+
+### Lists with sections
+
+A settings page is a `List` of `Section`s with labeled rows and rows that open a page:
+
+```razor
+<List>
+    <Section Header="Workout" Footer="Used from the next workout on.">
+        <LabeledContent Text="Distance" Value="5.2 km" />
+        <NavigationLink Text="Units" Value="Kilometres" Route="@Routes.Units()" />
+        <Toggle Text="Sound" @bind-IsOn="hasSound" />
+    </Section>
+    <Section IsEnabled="hasSound">
+        <HeaderContent>
+            <Image Icon="Icon.Speaker" WidthRequest="16" HeightRequest="16" />
+            <Label>Sound</Label>
+        </HeaderContent>
+        <ChildContent>
+            <NavigationLink Text="Volume" Route="@Routes.Volume()" />
+        </ChildContent>
+    </Section>
+</List>
+```
+
+- `HeaderContent` and `FooterContent` take controls instead of a text and put them side by side. A `Label` without a `Style`
+  looks like the header or footer it is in.
+- `LabeledContent` takes controls instead of its `Value` too. When its text and value are both long, they share the row's width.
+- `NavigationLink` calls `INavigation.GoToAsync` with its `Route`. It is styled like a `Button`, with `TextColor`, `FontSize` and
+  the others.
+- `IsVisible` and `IsEnabled` of a section count for all of its rows, and `IsVisible` for its header and footer too. A section
+  has no other properties of a view.
+- ⚠️ Don't put a section into another one: a watch has no room for two levels of headers.
+
+The Counter sample's Settings page has all of them.
 
 ### Dialogs
 

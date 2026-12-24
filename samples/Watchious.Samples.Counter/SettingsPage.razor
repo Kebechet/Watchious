@@ -1,0 +1,28 @@
+@page "/settings"
+
+@* Sections with labeled rows, and rows that open a page. *@
+<List>
+    <Section Header="Workout" Footer="Used from the next workout on.">
+        <LabeledContent Text="Distance" Value="5.2 km" />
+        <LabeledContent Text="Average heart rate" Value="132 beats per minute" />
+        <NavigationLink Text="Units" Value="Kilometres" Route="@Routes.Setting(name: "Units")" />
+        <Toggle Text="Sound" @bind-IsOn="hasSound" />
+    </Section>
+    <Section IsEnabled="hasSound" Footer="@(hasSound ? null : "Turn on Sound to change these.")">
+        <HeaderContent>
+            <Image Icon="Icon.Speaker" WidthRequest="16" HeightRequest="16" />
+            <Label>Sound</Label>
+        </HeaderContent>
+        <ChildContent>
+            <NavigationLink Text="Volume" Route="@Routes.Setting(name: "Volume")" />
+            <LabeledContent Text="Output">
+                <Image Icon="Icon.Phone" WidthRequest="16" HeightRequest="16" />
+                <Label>Phone</Label>
+            </LabeledContent>
+        </ChildContent>
+    </Section>
+</List>
+
+@code {
+    private bool hasSound = true;
+}

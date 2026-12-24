@@ -1,0 +1,121 @@
+# Section: with all it can send, without what is optional, and with other values.
+> AwAAAAsAAAAAAQEAAAAPAAAATmF2aWdhdGlvblN0YWNrBQEAAAAEAAAAYmFjawEAAAAAAAAAAQIAAAAEAAAAUGFnZQMCAAAABQAAAFJvdXRlAQAAAC8IAQAAAAAAAAACAAAACAAAAAAAAAAAAQAAAAEDAAAABgAAAFZTdGFjawIEAAAABQAAAAogICAgCAMAAAAAAAAABAAAAAgCAAAAAAAAAAMAAAABBQAAAAcAAABTZWN0aW9uAQYAAAANAAAAU2VjdGlvbkhlYWRlcgIHAAAABQAAAFRvZGF5CAYAAAAAAAAABwAAAAgFAAAAAAAAAAYAAAABCAAAAA0AAABTZWN0aW9uRm9vdGVyAgkAAAAOAAAAU2luY2UgbWlkbmlnaHQICAAAAAAAAAAJAAAACAUAAAABAAAACAAAAAgDAAAAAAAAAAUAAAABCgAAAAYAAABIU3RhY2sIAwAAAAIAAAAKAAAAAQsAAAAFAAAATGFiZWwDCwAAAAUAAABTdHlsZQQAAABCb2R5AgwAAAADAAAAUnVuCAsAAAAAAAAADAAAAAgFAAAAAQAAAAsAAAABDQAAAAcAAABTZWN0aW9uAQ4AAAANAAAAU2VjdGlvbkhlYWRlcgIPAAAABQAAAFRvZGF5CA4AAAAAAAAADwAAAAgNAAAAAAAAAA4AAAABEAAAAA0AAABTZWN0aW9uRm9vdGVyAhEAAAAOAAAAU2luY2UgbWlkbmlnaHQIEAAAAAAAAAARAAAACA0AAAABAAAAEAAAAAgKAAAAAAAAAA0AAAABEgAAAAUAAABMYWJlbAMSAAAABQAAAFN0eWxlBAAAAEJvZHkCEwAAAAMAAABSdW4IEgAAAAAAAAATAAAACA0AAAABAAAAEgAAAA==
+  Reset
+  CreateElement 1 NavigationStack
+  SetEvent 1 back=1
+  CreateElement 2 Page
+  SetAttribute 2 Route=/
+  InsertChild 1[0] 2
+  InsertChild 0[0] 1
+  CreateElement 3 VStack
+  CreateText 4 "\n    "
+  InsertChild 3[0] 4
+  InsertChild 2[0] 3
+  CreateElement 5 Section
+  CreateElement 6 SectionHeader
+  CreateText 7 "Today"
+  InsertChild 6[0] 7
+  InsertChild 5[0] 6
+  CreateElement 8 SectionFooter
+  CreateText 9 "Since midnight"
+  InsertChild 8[0] 9
+  InsertChild 5[1] 8
+  InsertChild 3[0] 5
+  CreateElement 10 HStack
+  InsertChild 3[2] 10
+  CreateElement 11 Label
+  SetAttribute 11 Style=Body
+  CreateText 12 "Run"
+  InsertChild 11[0] 12
+  InsertChild 5[1] 11
+  CreateElement 13 Section
+  CreateElement 14 SectionHeader
+  CreateText 15 "Today"
+  InsertChild 14[0] 15
+  InsertChild 13[0] 14
+  CreateElement 16 SectionFooter
+  CreateText 17 "Since midnight"
+  InsertChild 16[0] 17
+  InsertChild 13[1] 16
+  InsertChild 10[0] 13
+  CreateElement 18 Label
+  SetAttribute 18 Style=Body
+  CreateText 19 "Run"
+  InsertChild 18[0] 19
+  InsertChild 13[1] 18
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 VStack
+|         5 Section
+|           6 SectionHeader
+|             7 #text "Today"
+|           11 Label Style="Body"
+|             12 #text "Run"
+|           8 SectionFooter
+|             9 #text "Since midnight"
+|         4 #text "\n    "
+|         10 HStack
+|           13 Section
+|             14 SectionHeader
+|               15 #text "Today"
+|             18 Label Style="Body"
+|               19 #text "Run"
+|             16 SectionFooter
+|               17 #text "Since midnight"
+> AwAAAAkFAAAAAAAAAAkFAAAAAQAAAAkNAAAAAAAAAAkNAAAAAQAAAA==
+  RemoveChild 5[0]
+  RemoveChild 5[1]
+  RemoveChild 13[0]
+  RemoveChild 13[1]
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 VStack
+|         5 Section
+|           11 Label Style="Body"
+|             12 #text "Run"
+|         4 #text "\n    "
+|         10 HStack
+|           13 Section
+|             18 Label Style="Body"
+|               19 #text "Run"
+> AwAAAAMFAAAACQAAAElzRW5hYmxlZAUAAABmYWxzZQEUAAAADQAAAFNlY3Rpb25IZWFkZXICFQAAAAcAAABFYXJsaWVyCBQAAAAAAAAAFQAAAAgFAAAAAAAAABQAAAABFgAAAA0AAABTZWN0aW9uRm9vdGVyAhcAAAAJAAAAVGhpcyB3ZWVrCBYAAAAAAAAAFwAAAAgFAAAAAgAAABYAAAADDQAAAAkAAABJc0VuYWJsZWQFAAAAZmFsc2UBGAAAAA0AAABTZWN0aW9uSGVhZGVyAhkAAAAHAAAARWFybGllcggYAAAAAAAAABkAAAAIDQAAAAAAAAAYAAAAARoAAAANAAAAU2VjdGlvbkZvb3RlcgIbAAAACQAAAFRoaXMgd2VlawgaAAAAAAAAABsAAAAIDQAAAAIAAAAaAAAA
+  SetAttribute 5 IsEnabled=false
+  CreateElement 20 SectionHeader
+  CreateText 21 "Earlier"
+  InsertChild 20[0] 21
+  InsertChild 5[0] 20
+  CreateElement 22 SectionFooter
+  CreateText 23 "This week"
+  InsertChild 22[0] 23
+  InsertChild 5[2] 22
+  SetAttribute 13 IsEnabled=false
+  CreateElement 24 SectionHeader
+  CreateText 25 "Earlier"
+  InsertChild 24[0] 25
+  InsertChild 13[0] 24
+  CreateElement 26 SectionFooter
+  CreateText 27 "This week"
+  InsertChild 26[0] 27
+  InsertChild 13[2] 26
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 VStack
+|         5 Section IsEnabled="false"
+|           20 SectionHeader
+|             21 #text "Earlier"
+|           11 Label Style="Body"
+|             12 #text "Run"
+|           22 SectionFooter
+|             23 #text "This week"
+|         4 #text "\n    "
+|         10 HStack
+|           13 Section IsEnabled="false"
+|             24 SectionHeader
+|               25 #text "Earlier"
+|             18 Label Style="Body"
+|               19 #text "Run"
+|             26 SectionFooter
+|               27 #text "This week"

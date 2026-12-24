@@ -70,7 +70,9 @@ internal fun shareWidth(wanted: List<Int>, stretches: List<Boolean>, available: 
 }
 
 // Its own children stretch across the width it gets.
-private fun UiNode.stretchesInRow(): Boolean = (type == "VStack" || type == "DigitalCrownRotation") && !hasOwnWidth()
+private fun UiNode.stretchesInRow(): Boolean = type in STRETCHING_IN_ROW && !hasOwnWidth()
+
+private val STRETCHING_IN_ROW = setOf("VStack", "DigitalCrownRotation", "Section", "LabeledContent", "NavigationLink")
 
 // Compose can't tell how wide a List or ScrollView wants to be, and for a text field or a bar it says how wide their text is.
 internal fun UiNode.takesAnyWidth(): Boolean = !hasOwnWidth() && !takesNoPlace() && (

@@ -41,12 +41,22 @@ struct NodeView: View {
             .environment(\.watchiousLayoutParent, .row)
         case "Label":
             LabelNode(node: node)
-        case "Button":
+        case "Button", "NavigationLink":
             ButtonNode(node: node) {
                 dispatch("click")
             }
         case "List":
             ListNodeView(node: node, store: store)
+        // In a List its rows are the List's (ListRows).
+        case "Section":
+            StackLayout(spacing: nil, fillsWidth: true) {
+                children
+            }
+            .environment(\.watchiousLayoutParent, .stack)
+        case "SectionHeader", "SectionFooter":
+            SectionPartView(node: node, store: store)
+        case "LabeledContent":
+            LabeledContentNode(node: node, store: store)
         case "Image":
             ImageNode(node: node)
         case "ProgressView":

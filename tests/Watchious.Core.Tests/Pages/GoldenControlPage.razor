@@ -26,6 +26,9 @@
         "ProgressView" => ProgressView,
         "Image" => Image,
         "DigitalCrownRotation" => DigitalCrownRotation,
+        "Section" => Section,
+        "LabeledContent" => LabeledContent,
+        "NavigationLink" => NavigationLink,
         "Apple.Gauge" => Gauge,
         "Wear.TimeText" => TimeText,
         "Wear.CurvedText" => CurvedText,
@@ -77,6 +80,20 @@
     private RenderFragment DigitalCrownRotation => @<DigitalCrownRotation Value="@AtStep(2.5, 0, 7)" From="@AtStep(1, 0, 5)" Through="@AtStep(20, 10, 8)"
                                                                           By="@AtStep(0.5, 1, 2)" HorizontalOptions="@horizontal"
                                                                           VerticalOptions="@vertical"><Label>Speed</Label></DigitalCrownRotation>;
+
+    private RenderFragment Section => @<Section Header="@AtStep("Today", null, "Earlier")" Footer="@AtStep("Since midnight", null, "This week")"
+                                                IsEnabled="@AtStep(true, true, false)"><Label>Run</Label></Section>;
+
+    private RenderFragment LabeledContent => @<LabeledContent Text="@AtStep("Distance", null, "Pace")" Value="@AtStep("5.2 km", null, "5:12 per km")"
+                                                              BackgroundColor="@AtStep(null, null, Colors.DarkSlateBlue)"
+                                                              HorizontalOptions="@horizontal" VerticalOptions="@vertical" />;
+
+    private RenderFragment NavigationLink => @<NavigationLink Text="@AtStep("Units", null, "Goal")" Value="@AtStep("km", null, "10 km")"
+                                                              Route="/units" IsEnabled="@AtStep(true, true, false)"
+                                                              TextColor="@AtStep(Colors.Orange, null, ThemeColors.Error)" FontSize="@(AtStep<double?>(20, null, 12.5))"
+                                                              FontAttributes="AtStep(FontAttributes.Bold, FontAttributes.None, FontAttributes.Italic)"
+                                                              LineBreakMode="AtStep(LineBreakMode.TailTruncation, LineBreakMode.WordWrap, LineBreakMode.HeadTruncation)"
+                                                              HorizontalOptions="@horizontal" VerticalOptions="@vertical" />;
 
     private RenderFragment Gauge => @<Apple.Gauge Value="@AtStep(120, 0, 7)" From="@AtStep(40, 0, 5)" Through="@AtStep(180, 1, 8)"
                                                   Text="@AtStep("Heart rate", null, "Level")" CurrentValueText="@AtStep("120", null, "7")"

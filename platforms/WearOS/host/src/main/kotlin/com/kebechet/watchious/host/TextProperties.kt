@@ -13,6 +13,8 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.sp
+import androidx.wear.compose.material3.LocalTextConfiguration
+import androidx.wear.compose.material3.LocalTextStyle
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.Typography
@@ -22,13 +24,15 @@ import androidx.wear.compose.material3.Typography
 @Composable
 internal fun WatchLabel(node: UiNode, parent: LayoutParent, modifier: Modifier) {
     // As in MAUI, a text with an alignment of its own has the whole width to align in.
-    val spansWidth = parent == LayoutParent.COLUMN && node.attribute("HorizontalTextAlignment") != null && !node.keepsOwnWidth()
+    val spansWidth = parent != LayoutParent.ROW && node.attribute("HorizontalTextAlignment") != null && !node.keepsOwnWidth()
+    val style = node.attribute("Style")
+    val isInSectionPart = LocalIsInSectionPart.current
     Text(
         text = node.joinedText(),
         modifier = modifier.then(if (spansWidth) Modifier.fillMaxWidth() else Modifier).wrapContentHeight(),
         color = node.textColor() ?: Color.Unspecified,
-        style = node.textStyle(MaterialTheme.typography.style(node.attribute("Style"))),
-        textAlign = node.textAlign(),
+        style = node.textStyle(if (isInSectionPart && style == "Body") LocalTextStyle.current else MaterialTheme.typography.style(style)),
+        textAlign = node.textAlign(default = if (isInSectionPart) LocalTextConfiguration.current.textAlign ?: TextAlign.Start else TextAlign.Center),
         maxLines = node.maxLines() ?: Int.MAX_VALUE,
         overflow = node.textOverflow(),
     )
@@ -64,7 +68,7 @@ internal fun UiNode.textOverflow(): TextOverflow = when (val mode = attribute("L
 }
 
 // The lines of a long text go where the control itself is.
-private fun UiNode.textAlign(): TextAlign = when (val alignment = attribute("HorizontalTextAlignment")) {
+private fun UiNode.textAlign(default: TextAlign): TextAlign = when (val alignment = attribute("HorizontalTextAlignment")) {
     "Start" -> TextAlign.Start
     "Center" -> TextAlign.Center
     "End" -> TextAlign.End
@@ -75,7 +79,8 @@ private fun UiNode.textAlign(): TextAlign = when (val alignment = attribute("Hor
         when (horizontalOptions()) {
             LayoutOption.START -> TextAlign.Start
             LayoutOption.END -> TextAlign.End
-            LayoutOption.CENTER, LayoutOption.FILL, null -> TextAlign.Center
+            LayoutOption.CENTER, LayoutOption.FILL -> TextAlign.Center
+            null -> default
         }
     }
 }
