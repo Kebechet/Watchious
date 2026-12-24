@@ -220,7 +220,7 @@ public class ControlsTests
     }
 
     [Fact]
-    public async Task PickerAndCrown_StayAsThePageSaysWhenItRefuses()
+    public async Task PickerCrownAndTextField_StayAsThePageSaysWhenItRefuses()
     {
         // Arrange
         var host = new RecordingHost();
@@ -231,9 +231,11 @@ public class ControlsTests
         // Act
         await app.DispatchEventAsync(host.LastTree.Single("Picker").Events["selected"], "selected", "2");
         await app.DispatchEventAsync(host.LastTree.Single("DigitalCrownRotation").Events["changed"], "changed", "5");
+        await app.DispatchEventAsync(host.LastTree.Single("TextField").Events["changed"], "changed", "new");
 
         // Assert
-        host.LastTree.Descendants().ShouldContain(node => node.Content == "Tries: 2");
+        host.LastTree.Descendants().ShouldContain(node => node.Content == "Tries: 3");
+        host.LastTree.Single("TextField").Attribute("Text").ShouldBe("old");
         host.LastTree.Single("Picker").Attribute("SelectedIndex").ShouldBe("0");
         host.LastTree.Single("DigitalCrownRotation").Attribute("Value").ShouldBe("1");
     }

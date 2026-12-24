@@ -28,9 +28,9 @@ public sealed class TextField : View
         builder.CloseElement();
     }
 
+    // The page decides, as with Toggle: a page that refuses the new text gets its own shown again.
     private Task OnNativeChangedAsync(NativeEventArgs args)
     {
-        Text = args.Value ?? "";
-        return TextChanged.InvokeAsync(Text);
+        return TextChanged.InvokeAsync(args.Value ?? "");
     }
 }
