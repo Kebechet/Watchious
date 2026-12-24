@@ -50,6 +50,9 @@ the SDK adds the other packages at its own version. ⚠️ With Central Package 
   workload) and NativeAOT, and links it into a SwiftUI host. It needs Xcode on a Mac;
 - `net10.0`: the desktop preview, which runs the pages on the computer, where a .NET debugger works.
 
+Each of them reports C# that an Apple Watch can't run, such as JSON without a `JsonSerializerContext` (`IL2026`, `IL3050`):
+[what to write instead](https://github.com/Kebechet/Watchious#c-that-fails-only-on-an-apple-watch).
+
 The SDK adds the Watchious packages of its own version itself: `Kebechet.Watchious.Controls`, the host of the watch
 (`Kebechet.Watchious.Hosts.WearOS` or `Kebechet.Watchious.Hosts.watchOS`) and `Kebechet.Watchious.Preview` for the
 preview. The optional packages, `Kebechet.Watchious.Messaging`, `Kebechet.Watchious.Health` and

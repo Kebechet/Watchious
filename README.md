@@ -182,6 +182,40 @@ preview's address.
 > ⚠️ NativeAOT has no managed (C#) debugger on Apple platforms. On Apple Watch, debugging means logs and
 > Xcode's native debugger.
 
+### C# that fails only on an Apple Watch
+
+NativeAOT compiles the app ahead of time and leaves out the code that nothing seems to use. C# that finds its types at run
+time (reflection) can work in the preview and on Wear OS and fail only on an Apple Watch. So the SDK reports such code in every
+build, the ones on Windows included, with the warnings `IL2026`, `IL3050` and others that start with `IL2` or `IL3`. Fix
+them all: whether such code works on the watch depends on what else the app uses, and it can fail without an error.
+
+| Code | On an Apple Watch | Instead |
+|---|---|---|
+| `JsonSerializer.Serialize(goal)` | ⚠️ can write `{}`, without an error | `Serialize(goal, AppJsonContext.Default.Goal)` |
+| `JsonSerializer.Deserialize<Goal>(json)` | can throw `NotSupportedException`, for example for a record | `Deserialize(json, AppJsonContext.Default.Goal)` |
+| `http.GetFromJsonAsync<Goal>(url)` | the same | `GetFromJsonAsync(url, AppJsonContext.Default.Goal)` |
+| `<DynamicComponent Type="typeof(MyPart)" />` | throws: the component's constructor isn't there | `@switch` with the components as normal markup |
+| `Activator.CreateInstance(type)`, `Type.GetType(name)`, `MakeGenericType` | can throw or return null | `new`, `typeof`, a dictionary of factories |
+
+`AppJsonContext` is one class in the app that names each type it reads or writes:
+
+```csharp
+[JsonSerializable(typeof(Goal))]
+[JsonSerializable(typeof(List<Plan>))]
+internal sealed partial class AppJsonContext : JsonSerializerContext;
+```
+
+Blazor's components, parameters, `[Inject]` and cascading values work as usual.
+
+- **Another project of the solution** with a part of the app's code, such as a Razor library, needs
+  `<IsAotCompatible>true</IsAotCompatible>` to report the same.
+- ⚠️ **Only the watchOS build looks inside NuGet packages.** It reports a package it can't follow with `IL2104` or `IL3053`,
+  always as a warning, also in an app with `TreatWarningsAsErrors`. The `IL2104` for `Microsoft.AspNetCore.Components` is
+  in every build and harmless.
+- **A null dereference** ends the app on an Apple Watch (above), so the template's apps have
+  `<WarningsAsErrors>$(WarningsAsErrors);nullable</WarningsAsErrors>`: a possible one fails the build. Add it to an app made with
+  an earlier template.
+
 ## Controls
 
 ✅ = built.

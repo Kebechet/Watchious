@@ -9,6 +9,8 @@
     <OutputType>Exe</OutputType>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <!-- On an Apple Watch, using something that is null ends the app instead of throwing an exception. -->
+    <WarningsAsErrors>$(WarningsAsErrors);nullable</WarningsAsErrors>
     <RootNamespace>WatchiousApp1</RootNamespace>
     <ApplicationId>com.companyname.watchiousapp1</ApplicationId>
     <ApplicationTitle>WatchiousApp1</ApplicationTitle>
