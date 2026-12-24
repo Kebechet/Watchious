@@ -8,8 +8,8 @@ on Apple Watch and native Compose on Wear OS, and the app's C# runs on the watch
 
 ## What it is
 
-What a watch app does with health data: permissions and live workouts with heart rate, calories, distance, pace and route, with
-HealthKit on watchOS and Health Services on Wear OS. It has [Kebechet.Maui.Health](https://github.com/Kebechet/Maui.Health)'s service names
+What a watch app does with health data: permissions, live workouts with heart rate, calories, distance, pace and route, and the
+heart rate without a workout, with HealthKit on watchOS and Health Services on Wear OS. It has [Kebechet.Maui.Health](https://github.com/Kebechet/Maui.Health)'s service names
 (`IHealthService`, `Activity.Start/Pause/Resume/End`) and its types, from the MAUI-free `Kebechet.Types.Health`
 (`WorkoutDto`, `HeartRateDto`, `ActivityType`, `WorkoutSession`...), so a watch workout reaches a phone app that uses
 Maui.Health as the same type. A workout keeps running when the user leaves the app.
@@ -51,7 +51,8 @@ Then a page or service injects `IHealthService`.
   `audio`, which sounds and haptics during a workout need. ⚠️ App Store review asks what each mode is for: an app without
   sounds and haptics during a workout sets `<WatchiousWorkoutAudio>false</WatchiousWorkoutAudio>` in its project.
 - Wear OS: the package's Android library declares the permissions it needs, and asks for them itself.
-- An app that records routes sets a property more ("The route").
+- An app that records routes sets a property more ("The route"), as does one that gets the heart rate while it is closed ("Through the
+  day").
 
 ## Which workouts
 
@@ -188,6 +189,101 @@ heart rate summary and the route can miss up to 30 seconds from before.
 - When the app keeps crashing, or the user stops it in the watch's settings, the workout ends, and comes as `AppStopped` at the
   app's next start.
 
+## The heart rate without a workout
+
+For a page that shows the heart rate, without recording anything:
+
+```csharp
+protected override async Task OnInitializedAsync()
+{
+    Health.HeartRate.HeartRateReceived += OnHeartRate;
+    await Health.HeartRate.Start();
+}
+
+public void Dispose()
+{
+    Health.HeartRate.HeartRateReceived -= OnHeartRate;
+    _ = Health.HeartRate.Stop();
+}
+
+private void OnHeartRate(object? sender, HeartRateReading received)
+{
+    _ = InvokeAsync(() =>
+    {
+        reading = received;
+        StateHasChanged();
+    });
+}
+```
+
+A `HeartRateReading` has the `HeartRateDto` and whether it is live:
+
+- **Wear OS** measures it for the app, about once a second, and `IsLive` is true. It stops while the app isn't on the screen, and goes on
+  by itself when the user comes back.
+- ⚠️ **watchOS has no live heart rate for an app without a workout session.** The app gets the last one that the watch recorded in the last
+  24 hours, and each new one, which comes every few minutes. `IsLive` is false, and `HeartRate.Timestamp` tells when it was, which the
+  app should show.
+
+`Start` throws `PermissionException` when the user hasn't allowed `HealthDataType.HeartRate` ("Permissions"). An Apple Watch tells only that
+the user wasn't asked; when the user refused, no reading comes.
+
+### Live on an Apple Watch
+
+There a workout session makes it live. A breathing exercise is a session of the type "mind and body", and with `SaveInHealth` off
+HealthKit drops it at the end, so neither Health nor Fitness shows a workout:
+
+```csharp
+if (DeviceInfo.Platform == WatchPlatform.watchOS)
+{
+    await Health.Activity.Start(ActivityType.MindAndBody, options: new WorkoutOptions { SaveInHealth = false });
+}
+
+// ... and at the end:
+await Health.Activity.End();
+```
+
+`Health.HeartRate` then brings a live one every few seconds. The session needs the permission for workouts (`HealthDataType.ExerciseSession`)
+and ends another app's workout. An `IWorkoutHandler` gets it as any other.
+⚠️ Whether App Store review accepts a workout session for this isn't known: use it for an exercise that the user starts, not for a page that
+only shows the heart rate.
+
+### Through the day
+
+An `IHeartRateHandler` gets what the watch measures on its own, also when the app is closed: the watch starts it for that, without its
+screen.
+
+```csharp
+builder.Services.AddHeartRateHandler<HeartRateLog>();
+
+public sealed class HeartRateLog(IHeartRateStorage storage) : IHeartRateHandler
+{
+    public Task OnHeartRatesReceivedAsync(IReadOnlyList<HeartRateDto> heartRates, CancellationToken cancellationToken)
+    {
+        return storage.AddAsync(heartRates, cancellationToken);
+    }
+}
+```
+
+The app's project declares it:
+
+```xml
+<PropertyGroup>
+  <WatchiousHealthInBackground>true</WatchiousHealthInBackground>
+</PropertyGroup>
+<ItemGroup>
+  <WatchiousEntitlement Include="HealthKitBackgroundDelivery" />
+</ItemGroup>
+```
+
+and asks with `RequestPermissions(permissions, canRequestBackgroundReadPermission: true)`. From then on the readings come, also after a restart
+of the watch.
+
+- Wear OS collects them while the watch sleeps, and brings many at once.
+- watchOS wakes the app for them at most once an hour. That counts as one of the four background updates an hour that it gives an app
+  with a complication on the active watch face
+  ([Apple's documentation](https://developer.apple.com/documentation/healthkit/hkhealthstore/enablebackgrounddelivery(for:frequency:withcompletion:))).
+- A batch comes once, also when the handler throws.
+
 ## When a workout ends
 
 ⚠️ Not only when the app calls `Activity.End()`. Another app may start a workout, and a watch runs one at a time; the user may
@@ -264,7 +360,8 @@ the result's error is `NotSupported`, and the user finds it in the Settings app 
 ⚠️ **In the background**, while the app isn't open and no workout runs, Wear OS from Android 13 lets an app read the heart rate
 only with one more permission. The app's project sets `<WatchiousHealthInBackground>true</WatchiousHealthInBackground>`, which
 declares it, and the app asks with `RequestPermissions(permissions, canRequestBackgroundReadPermission: true)`;
-`BackgroundReadStatus` has the answer. Google Play asks an app why it declares it. watchOS has no such permission.
+`BackgroundReadStatus` has the answer. Google Play asks an app why it declares it. watchOS has no such permission, but an entitlement
+("Through the day").
 
 ## License
 

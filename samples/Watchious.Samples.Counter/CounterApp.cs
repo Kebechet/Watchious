@@ -19,6 +19,7 @@ public static class CounterApp
         builder.Services.AddPhoneFileHandler<PhoneLog>();
         builder.Services.AddWatchiousHealth(options => options.WorkoutRoute = Routes.Workout());
         builder.Services.AddWorkoutHandler<WorkoutLog>();
+        builder.Services.AddHeartRateHandler<HeartRateLog>();
         builder.Services.AddHostEvents();
         builder.Services.AddPushNotifications();
         builder.Services.AddPushHandler<PushLog>();

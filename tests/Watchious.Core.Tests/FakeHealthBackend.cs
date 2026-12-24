@@ -61,6 +61,10 @@ internal sealed class FakeHealthBackend : IHealthBackend
 
     public string? DataOrigin => "com.kebechet.watch";
 
+    public FakeHeartRateBackend HeartRate { get; } = new();
+
+    IHeartRateBackend IHealthBackend.HeartRate => HeartRate;
+
     public Action<double, DateTimeOffset>? HeartRateReceived { get; set; }
 
     public Action<IReadOnlyDictionary<WorkoutMetric, double>>? MetricsReceived { get; set; }
@@ -188,9 +192,9 @@ internal sealed class FakeHealthBackend : IHealthBackend
         return EndError is null ? Task.CompletedTask : Task.FromException(EndError);
     }
 
-    public Task<bool> RecoverWorkoutAsync(bool isRouteRecorded)
+    public Task<bool> RecoverWorkoutAsync(WorkoutOptions options)
     {
-        Calls.Add(isRouteRecorded ? "recover with route" : "recover");
+        Calls.Add($"recover{(options.RecordRoute ? " with route" : "")}{(options.SaveInHealth ? "" : " to discard")}");
         RunMeanwhile();
         return Recovery is null ? Task.FromResult(IsStillRunning) : Recovery.Task;
     }

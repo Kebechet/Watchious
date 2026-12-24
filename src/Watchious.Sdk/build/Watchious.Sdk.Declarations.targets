@@ -23,6 +23,7 @@
     <_WatchiousKnownUsage Include="HealthWrite" InfoPlistKey="NSHealthUpdateUsageDescription" />
 
     <_WatchiousKnownEntitlement Include="HealthKit" Key="com.apple.developer.healthkit" />
+    <_WatchiousKnownEntitlement Include="HealthKitBackgroundDelivery" Key="com.apple.developer.healthkit.background-delivery" />
     <_WatchiousKnownEntitlement Include="PushNotifications" Key="aps-environment" />
     <_WatchiousKnownEntitlement Include="TimeSensitiveNotifications" Key="com.apple.developer.usernotifications.time-sensitive" />
     <_WatchiousKnownEntitlement Include="CriticalAlerts" Key="com.apple.developer.usernotifications.critical-alerts" />
@@ -49,7 +50,7 @@
     <Error Condition="'@(_WatchiousUsageWithoutText)' != ''" Code="WATCHIOUS014" File="$(MSBuildProjectFullPath)"
            Text="Watchious: a WatchiousUsageDescription needs a Text, which watchOS shows when it asks the user: @(_WatchiousUsageWithoutText, ', ')." />
     <Error Condition="'@(_WatchiousUnknownEntitlement)' != ''" Code="WATCHIOUS014" File="$(MSBuildProjectFullPath)"
-           Text="Watchious: unknown WatchiousEntitlement: @(_WatchiousUnknownEntitlement, ', '). Known are @(_WatchiousKnownEntitlement, ', ') and every entitlement by its key, such as com.apple.developer.healthkit.background-delivery." />
+           Text="Watchious: unknown WatchiousEntitlement: @(_WatchiousUnknownEntitlement, ', '). Known are @(_WatchiousKnownEntitlement, ', ') and every entitlement by its key, such as com.apple.developer.weatherkit." />
     <!-- The known ones that the app declares, with the metadata of the known ones. -->
     <ItemGroup>
       <_WatchiousUnusedUsage Include="@(_WatchiousKnownUsage)" Exclude="@(WatchiousUsageDescription)" />

@@ -1,0 +1,26 @@
+@page "/heart-rate"
+@using Watchious.Health
+@implements IDisposable
+@inject IHealthService Health
+@inject HeartRatePageState State
+
+<Label>Heart rate</Label>
+
+@code {
+    protected override async Task OnInitializedAsync()
+    {
+        Health.HeartRate.HeartRateReceived += OnHeartRate;
+        await Health.HeartRate.Start();
+    }
+
+    public void Dispose()
+    {
+        Health.HeartRate.HeartRateReceived -= OnHeartRate;
+        _ = Health.HeartRate.Stop();
+    }
+
+    private void OnHeartRate(object? sender, HeartRateReading reading)
+    {
+        State.Received.Add(reading.HeartRate.BeatsPerMinute);
+    }
+}

@@ -20,10 +20,13 @@
 
   <!-- Wear OS asks separately whether an app may read the heart rate in the background, and Google Play asks why. So only an app
        with <WatchiousHealthInBackground>true</WatchiousHealthInBackground> declares it: the first until Android 15, the second
-       from Android 16. -->
+       from Android 16. With them comes the service for its IHeartRateHandlers, and on watchOS the entitlement without which
+       HealthKit doesn't start the app for new heart rates. -->
   <ItemGroup Condition="'$(WatchiousHealthInBackground)' == 'true'">
     <WatchiousManifestPermission Include="BODY_SENSORS_BACKGROUND" Attributes="android:maxSdkVersion=&quot;35&quot;" />
     <WatchiousManifestPermission Include="health.READ_HEALTH_DATA_IN_BACKGROUND" />
+    <AndroidManifestOverlay Include="$(MSBuildThisFileDirectory)HeartRateInBackground.AndroidManifest.xml" />
+    <WatchiousRequiredEntitlement Include="HealthKitBackgroundDelivery" RequiredBy="Kebechet.Watchious.Health" />
   </ItemGroup>
 
   <!-- For WorkoutOptions.RecordRoute. Google Play asks about each type of foreground service, and App Store review about each

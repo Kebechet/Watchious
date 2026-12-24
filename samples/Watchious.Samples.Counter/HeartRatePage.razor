@@ -1,0 +1,106 @@
+@page "/heart-rate"
+@using System.Globalization
+@implements IDisposable
+@inject IHealthService Health
+@inject IPreferences Preferences
+
+<List>
+    <Label Style="TextStyle.Headline">Heart rate</Label>
+    <Label>@(reading?.HeartRate.BeatsPerMinute.ToString("F0", CultureInfo.InvariantCulture) ?? "--") bpm</Label>
+    <Label Style="TextStyle.Caption">@When</Label>
+    <Button Text="@(Health.HeartRate.IsMonitoring ? "Stop" : "Start")" OnClick="StartOrStopAsync" />
+    <Button Text="Allow" OnClick="RequestPermissionAsync" />
+    <Toggle Text="Live session" IsOn="isLiveSession" IsOnChanged="SetLiveSessionAsync" />
+    <Label Style="TextStyle.Caption">@status</Label>
+    <Label Style="TextStyle.Caption">Background: @background</Label>
+</List>
+
+@code {
+    private HeartRateReading? reading;
+    private bool isLiveSession;
+    private string status = "";
+    private string background = "";
+
+    private string When => reading is null
+        ? "No reading yet"
+        : $"{(reading.IsLive ? "Live" : "Recorded")}, {reading.HeartRate.Timestamp.ToLocalTime():HH:mm:ss}";
+
+    protected override async Task OnInitializedAsync()
+    {
+        background = HeartRateLog.GetLast(Preferences);
+        Health.HeartRate.HeartRateReceived += OnHeartRate;
+        var session = await Health.Activity.GetActive();
+        isLiveSession = session is not null;
+        await RunAsync(Health.HeartRate.Start);
+    }
+
+    public void Dispose()
+    {
+        Health.HeartRate.HeartRateReceived -= OnHeartRate;
+        _ = Health.HeartRate.Stop();
+    }
+
+    private Task StartOrStopAsync()
+    {
+        return RunAsync(Health.HeartRate.IsMonitoring ? Health.HeartRate.Stop : Health.HeartRate.Start);
+    }
+
+    private async Task RequestPermissionAsync()
+    {
+        HealthPermissionDto[] permissions =
+        [
+            new() { HealthDataType = HealthDataType.HeartRate, PermissionType = PermissionType.Read },
+            // For the live session of an Apple Watch.
+            new() { HealthDataType = HealthDataType.ExerciseSession, PermissionType = PermissionType.Write },
+        ];
+        await RunAsync(async () =>
+        {
+            var result = await Health.RequestPermissions(permissions, canRequestBackgroundReadPermission: true);
+            status = $"{(result.IsSuccess ? "Allowed" : result.Error)}, background: {result.BackgroundReadStatus?.ToString() ?? "no permission needed"}";
+            if (!Health.HeartRate.IsMonitoring)
+            {
+                await Health.HeartRate.Start();
+            }
+        });
+    }
+
+    // What makes the heart rate live on an Apple Watch, without a workout in the user's history.
+    private async Task SetLiveSessionAsync(bool isOn)
+    {
+        await RunAsync(async () =>
+        {
+            if (isOn)
+            {
+                await Health.Activity.Start(ActivityType.MindAndBody, options: new WorkoutOptions { SaveInHealth = false });
+            }
+            else
+            {
+                await Health.Activity.End();
+            }
+
+            isLiveSession = isOn;
+        });
+    }
+
+    private async Task RunAsync(Func<Task> action)
+    {
+        try
+        {
+            status = "";
+            await action();
+        }
+        catch (Exception exception)
+        {
+            status = exception.Message;
+        }
+    }
+
+    private void OnHeartRate(object? sender, HeartRateReading received)
+    {
+        _ = InvokeAsync(() =>
+        {
+            reading = received;
+            StateHasChanged();
+        });
+    }
+}

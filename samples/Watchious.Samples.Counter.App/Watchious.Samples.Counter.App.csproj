@@ -26,6 +26,8 @@
     <WatchiousRuntimeSession Condition="'$(WatchiousRuntimeSession)' == ''">SelfCare</WatchiousRuntimeSession>
     <!-- The Workout page's run with a route. -->
     <WatchiousWorkoutRoutes>true</WatchiousWorkoutRoutes>
+    <!-- The Heart rate page's log of the day. -->
+    <WatchiousHealthInBackground>true</WatchiousHealthInBackground>
     <WatchiousAppFactory>Watchious.Samples.Counter.CounterApp.CreateWatchiousApp</WatchiousAppFactory>
   </PropertyGroup>
 
@@ -56,9 +58,9 @@
   <ItemGroup>
     <WatchiousUsageDescription Include="Location" Text="The Watch APIs page shows where you are, and the Workout page records your way." />
     <WatchiousUsageDescription Include="Motion" Text="The Watch APIs pages show the air pressure and count your steps." />
-    <WatchiousUsageDescription Include="HealthRead" Text="The Workout page shows your heart rate during a workout." />
+    <WatchiousUsageDescription Include="HealthRead" Text="The Workout and Heart rate pages show your heart rate." />
     <WatchiousUsageDescription Include="HealthWrite" Text="The Workout page saves your workouts." />
-    <WatchiousEntitlement Include="HealthKit" />
+    <WatchiousEntitlement Include="HealthKit;HealthKitBackgroundDelivery" />
   </ItemGroup>
 
   <!-- The Push page needs <WatchiousEntitlement Include="PushNotifications" /> on watchOS. It isn't here, since the app then

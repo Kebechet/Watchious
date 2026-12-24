@@ -23,6 +23,8 @@ internal sealed class WearOSHealthBackend(string? workoutRoute, ILogger<WearOSHe
     // https://developer.android.com/health-and-fitness/health-services/permissions
     private const string ReadHeartRatePermission = "android.permission.health.READ_HEART_RATE";
     private const string ReadInBackgroundPermission = "android.permission.health.READ_HEALTH_DATA_IN_BACKGROUND";
+    // Manifest.Permission has it only for Android 14 and later, but an app declares it on all.
+    private const string LocationServicePermission = "android.permission.FOREGROUND_SERVICE_LOCATION";
 
     private readonly WatchiousHealthServices _healthServices = new(
         Application.Context,
@@ -38,6 +40,8 @@ internal sealed class WearOSHealthBackend(string? workoutRoute, ILogger<WearOSHe
     public HealthDataSdk DataSdk => HealthDataSdk.GoogleHealthServices;
 
     public string? DataOrigin => Application.Context.PackageName;
+
+    public IHeartRateBackend HeartRate { get; } = new WearOSHeartRate();
 
     public Action<double, DateTimeOffset>? HeartRateReceived { get; set; }
 
@@ -115,7 +119,7 @@ internal sealed class WearOSHealthBackend(string? workoutRoute, ILogger<WearOSHe
     // Of the permissions that WatchiousWorkoutRoutes adds, the one that nothing else does.
     private static void EnsureRouteDeclared()
     {
-        if (!IsDeclared(Manifest.Permission.ForegroundServiceLocation))
+        if (!IsDeclared(LocationServicePermission))
         {
             throw new InvalidOperationException(
                 "To record routes, the app's project needs <WatchiousWorkoutRoutes>true</WatchiousWorkoutRoutes>, which declares the location for its workouts.");
@@ -231,10 +235,10 @@ internal sealed class WearOSHealthBackend(string? workoutRoute, ILogger<WearOSHe
         return Run(_healthServices.EndExercise);
     }
 
-    public Task<bool> RecoverWorkoutAsync(bool isRouteRecorded)
+    public Task<bool> RecoverWorkoutAsync(WorkoutOptions options)
     {
         var result = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-        _healthServices.RecoverExercise(isRouteRecorded, this, new RecoveryCallback(result));
+        _healthServices.RecoverExercise(options.RecordRoute, this, new RecoveryCallback(result));
         return result.Task;
     }
 
@@ -270,10 +274,10 @@ internal sealed class WearOSHealthBackend(string? workoutRoute, ILogger<WearOSHe
         WorkoutEnded?.Invoke((WorkoutEndReason)reason, DateTimeOffset.FromUnixTimeMilliseconds(epochMilliseconds));
     }
 
-    private static string HeartRatePermission => OperatingSystem.IsAndroidVersionAtLeast(36) ? ReadHeartRatePermission : Manifest.Permission.BodySensors;
+    internal static string HeartRatePermission => OperatingSystem.IsAndroidVersionAtLeast(36) ? ReadHeartRatePermission : Manifest.Permission.BodySensors;
 
     // Null before Android 13, where the foreground permission covers the background.
-    private static string? GetBackgroundPermission()
+    internal static string? GetBackgroundPermission()
     {
         if (OperatingSystem.IsAndroidVersionAtLeast(36))
         {
@@ -316,7 +320,7 @@ internal sealed class WearOSHealthBackend(string? workoutRoute, ILogger<WearOSHe
         return package?.RequestedPermissions?.Contains(permission) == true;
     }
 
-    private static bool IsGranted(string permission)
+    internal static bool IsGranted(string permission)
     {
         return Application.Context.CheckSelfPermission(permission) == Permission.Granted;
     }
@@ -342,7 +346,7 @@ internal sealed class WearOSHealthBackend(string? workoutRoute, ILogger<WearOSHe
         return await result.Task;
     }
 
-    private static Task Run(Action<WatchiousHealthServices.ICallback> start)
+    internal static Task Run(Action<WatchiousHealthServices.ICallback> start)
     {
         var result = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         start(new CompletionCallback(result));
