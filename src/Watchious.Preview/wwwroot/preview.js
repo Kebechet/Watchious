@@ -11,6 +11,28 @@ const defaultSpacing = platform === "watchos" ? 8 : 4;
 document.getElementById(platform).classList.add("active");
 const watch = document.getElementById("watch");
 watch.classList.add(platform);
+
+// Wear OS's are Android Studio's watch emulators, in dp; Apple's are the watches of watchOS 27, in points, with the corners of
+// their simulators and the margins that SwiftUI keeps there at the top, the sides and the bottom (estimated for 41 mm, 45 mm and
+// Ultra 2). The page starts with the first one, which PreviewWatch.cs assumes too.
+const watches = platform === "watchos" ? [
+    { id: "46mm", name: "46 mm: Series 10 to 12", width: 208, height: 248, corner: 50, margins: [44.5, 15, 36] },
+    { id: "40mm", name: "40 mm: SE 3", width: 162, height: 197, corner: 28, margins: [32.5, 9.5, 19] },
+    { id: "41mm", name: "41 mm: Series 9", width: 176, height: 215, corner: 38.5, margins: [37, 12, 27] },
+    { id: "42mm", name: "42 mm: Series 10 to 12", width: 187, height: 223, corner: 44, margins: [40, 13.5, 31] },
+    { id: "44mm", name: "44 mm: SE 3", width: 184, height: 224, corner: 34, margins: [38, 11, 22] },
+    { id: "45mm", name: "45 mm: Series 9", width: 198, height: 242, corner: 42.5, margins: [42, 13, 30] },
+    { id: "ultra2", name: "49 mm: Ultra 2", width: 205, height: 251, corner: 54, margins: [46.5, 16, 38.5] },
+    { id: "ultra4", name: "49 mm: Ultra 3 and 4", width: 211, height: 257, corner: 57, margins: [47.5, 16.5, 40] },
+] : [
+    { id: "large", name: "Large round: 227 dp", width: 227, height: 227, corner: 113.5, isRound: true },
+    { id: "small", name: "Small round: 192 dp", width: 192, height: 192, corner: 96, isRound: true },
+    { id: "square", name: "Square: 180 dp", width: 180, height: 180, corner: 0 },
+    { id: "rectangular", name: "Rectangular: 201 x 238 dp", width: 201, height: 238, corner: 0 },
+];
+const watchPicker = document.getElementById("watches");
+let shownWatch = watches.find((candidate) => candidate.id === new URLSearchParams(location.search).get("watch")) ?? watches[0];
+showWatch();
 const errorView = document.getElementById("error");
 const decoder = new TextDecoder();
 
@@ -24,7 +46,7 @@ window.watchiousPreview = { root, nodes };
 // ?route=/detail/7 opens a page as a tapped notification does.
 const route = new URLSearchParams(location.search).get("route") ?? "";
 // Relative to the page, whose address has the inspector's token.
-const sessionPath = isInspector ? "inspector/page" : `session?platform=${platform}&route=${encodeURIComponent(route)}`;
+const sessionPath = isInspector ? "inspector/page" : `session?platform=${platform}&route=${encodeURIComponent(route)}&${new URLSearchParams(screenOf(shownWatch))}`;
 const sessionUrl = new URL(sessionPath, location.href);
 sessionUrl.protocol = location.protocol === "https:" ? "wss:" : "ws:";
 const socket = new WebSocket(sessionUrl);
@@ -53,6 +75,40 @@ socket.onmessage = (message) => {
 socket.onclose = () => showError(isInspector
     ? "The inspector stopped."
     : "The app stopped. Reload the page to start it again.");
+
+function showWatch() {
+    watch.style.setProperty("--screen-width", `${shownWatch.width}px`);
+    watch.style.setProperty("--screen-height", `${shownWatch.height}px`);
+    watch.style.setProperty("--screen-corner", `${shownWatch.corner}px`);
+    ["top", "side", "bottom"].forEach((side, index) => watch.style.setProperty(`--screen-margin-${side}`, `${shownWatch.margins?.[index] ?? 0}px`));
+    watchPicker.replaceChildren(...watches.map((candidate) => {
+        const option = element("option");
+        option.value = candidate.id;
+        option.textContent = candidate.name;
+        option.selected = candidate === shownWatch;
+        return option;
+    }));
+}
+
+// What the app's IDeviceDisplay and IDeviceInfo tell, in pixels.
+function screenOf(shown) {
+    const density = 2;
+    return { width: shown.width * density, height: shown.height * density, density, isRound: shown.isRound === true };
+}
+
+watchPicker.onchange = () => {
+    shownWatch = watches[watchPicker.selectedIndex];
+    showWatch();
+    const address = new URL(location.href);
+    address.searchParams.set("watch", shownWatch.id);
+    history.replaceState(null, "", address);
+    markSubtree(root);
+    redraw();
+    // The app creates its pages again for the other screen, and the page's next patches build them from nothing.
+    if (!isInspector && socket.readyState === WebSocket.OPEN) {
+        socket.send(JSON.stringify({ screen: screenOf(shownWatch) }));
+    }
+};
 
 // Errors from the app; and for the inspector, the events the watch dispatched, the app's log and its connection status.
 function receiveText(message) {
@@ -265,6 +321,12 @@ function applyPatches(buffer) {
         }
     }
 
+    redraw();
+    isDamaged = false;
+    hooks.onBatch?.(buffer.byteLength, operations);
+}
+
+function redraw() {
     changedNodes.forEach(render);
     // After all of them have their place: a List's row can have its control's background.
     for (const node of changedNodes) {
@@ -272,8 +334,9 @@ function applyPatches(buffer) {
         applyViewProperties(node);
     }
     changedNodes.clear();
-    isDamaged = false;
-    hooks.onBatch?.(buffer.byteLength, operations);
+    if (platform === "wearos") {
+        fitScreen();
+    }
 }
 
 function create(id, type) {
@@ -755,10 +818,12 @@ function renderGauge(node, target) {
 // shown one keeps its own curved text in the document.
 function renderCurvedText(id, text, target) {
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    svg.setAttribute("viewBox", "0 0 227 227");
+    const { width, height } = shownWatch;
+    const radius = Math.min(width, height) / 2 - 14;
+    svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
     const path = document.createElementNS(svg.namespaceURI, "path");
     path.setAttribute("id", `curved-text-path-${id}`);
-    path.setAttribute("d", "M 14 113.5 A 99.5 99.5 0 0 0 213 113.5");
+    path.setAttribute("d", `M ${width / 2 - radius} ${height / 2} A ${radius} ${radius} 0 0 0 ${width / 2 + radius} ${height / 2}`);
     path.setAttribute("fill", "none");
     const textElement = document.createElementNS(svg.namespaceURI, "text");
     const textPath = document.createElementNS(svg.namespaceURI, "textPath");
@@ -867,6 +932,125 @@ function applyViewProperties(node) {
     const opacity = Number(attribute(node, "Opacity") ?? 1) * (!isEnabled(node) && dimmedTypes.has(node.type) ? 0.4 : 1);
     shapeStyle.opacity = opacity === 1 ? "" : String(opacity);
     style.pointerEvents = attribute(node, "InputTransparent") === "true" ? "none" : "";
+}
+
+// As the Compose host does (RoundScreen.kt): how far a List's or ScrollView's first and last control are from the screen's
+// edges depends on what they are, and on a round screen a row near the top or bottom gets only the width there is.
+function fitScreen() {
+    for (const node of narrowedNodes) {
+        setOutside(node, 0, 0);
+    }
+    narrowedNodes.clear();
+
+    const stack = [...nodes.values()].find((node) => node.type === "NavigationStack");
+    const page = stack ? pages(stack).at(-1) : undefined;
+    if (!page) {
+        return;
+    }
+    const areas = [...descendants(page)].filter((node) => (node.type === "List" || node.type === "ScrollView") && isVisible(node));
+    areas.forEach(showEdgePadding);
+    if (shownWatch.isRound) {
+        (areas.length > 0 ? areas : [page]).forEach(fitRows);
+    }
+}
+
+const narrowedNodes = new Set();
+
+function* descendants(node) {
+    for (const child of node.children) {
+        yield child;
+        yield* descendants(child);
+    }
+}
+
+function rowsOf(node) {
+    return node.children.filter((child) => child.type !== "#text" && isVisible(child) && !child.type.startsWith("Wear.") && !child.type.startsWith("Apple."));
+}
+
+function edgeRow(node, index) {
+    const row = rowsOf(node).at(index);
+    return row && stackTypes.has(row.type) ? edgeRow(row, index) ?? row : row;
+}
+
+function showEdgePadding(node) {
+    const small = new Set(["Image", "ProgressView"]);
+    const first = edgeRow(node, 0)?.type;
+    const last = edgeRow(node, -1)?.type;
+    node.element.style.setProperty("--edge-top", first === "Label" || small.has(first) ? "13cqh" : "23cqh");
+    node.element.style.setProperty("--edge-bottom", small.has(last) ? "13cqh" : "23cqh");
+}
+
+// A narrower text gets higher and moves the other rows, so this takes a few rounds, the last of which only make rows narrower.
+function fitRows(area) {
+    const rows = area.type === "List" ? [rowsOf(area).at(0), rowsOf(area).at(-1)].filter(Boolean) : columnRows(area);
+    for (let round = 0; round < 8; round++) {
+        const bounds = area.element.getBoundingClientRect();
+        const outside = rows.map((row) => sidesOutside(row, area.element, bounds));
+        let hasChanged = false;
+        rows.forEach((row, index) => {
+            const [left, right] = outside[index];
+            const [shownLeft, shownRight] = row.outside ?? [0, 0];
+            const isNarrower = left >= shownLeft && right >= shownRight;
+            if ((left !== shownLeft || right !== shownRight) && (isNarrower || round < 4)) {
+                setOutside(row, left, right);
+                narrowedNodes.add(row);
+                hasChanged = true;
+            }
+        });
+        if (!hasChanged) {
+            return;
+        }
+    }
+}
+
+// The rows of an area's stacks, each at a height of its own.
+function columnRows(node) {
+    return rowsOf(node).flatMap((child) => (stackTypes.has(child.type) ? columnRows(child) : [child]));
+}
+
+// How much of the left and right side of a row's column isn't on the round screen at the row's height, once its area is scrolled
+// to the top or the bottom.
+function sidesOutside(row, areaElement, area) {
+    const box = row.element.getBoundingClientRect();
+    if (box.height === 0) {
+        return [0, 0];
+    }
+    const radius = shownWatch.width / 2;
+    const edgePadding = 2;
+    const corner = Math.min(ownShapeTypes.has(row.type) ? 26 : 4, box.height / 2);
+    const top = box.top - area.top + areaElement.scrollTop;
+    const below = Math.max(areaElement.scrollHeight, shownWatch.height) - top - box.height;
+    const cornerDistance = Math.min(radius - Math.min(top, below), radius * 0.8) - corner;
+    const halfWidth = cornerDistance <= 0 ? radius : corner + Math.sqrt((radius - edgePadding - corner) ** 2 - cornerDistance ** 2);
+    const column = row.element.parentElement;
+    const columnBox = column.getBoundingClientRect();
+    const style = getComputedStyle(column);
+    const left = columnBox.left - area.left + parseFloat(style.paddingLeft);
+    const right = columnBox.right - area.left - parseFloat(style.paddingRight);
+    const outside = [Math.max(0, Math.round(radius - halfWidth - left)), Math.max(0, Math.round(right - radius - halfWidth))];
+    const sum = outside[0] + outside[1];
+    if (sum === 0 || row.type === "TextField") {
+        return outside;
+    }
+    const margin = thickness(row, "Margin");
+    const most = Math.max(0, Math.floor(right - left - margin[0] - margin[2] - longestWordWidth(row.element)));
+    return sum <= most ? outside : outside.map((side) => Math.floor((side * most) / sum));
+}
+
+// A row is never narrower than this: a corner that is a little off the screen reads better than half a word on each line.
+function longestWordWidth(element) {
+    element.classList.add("as-longest-word");
+    const width = element.getBoundingClientRect().width;
+    element.classList.remove("as-longest-word");
+    return Math.ceil(width);
+}
+
+// On top of the control's own margin.
+function setOutside(node, left, right) {
+    const margin = thickness(node, "Margin");
+    node.outside = [left, right];
+    node.element.style.marginInline = `${margin[0] + left}px ${margin[2] + right}px`;
+    node.element.style.setProperty("--margin-width", `${margin[0] + margin[2] + left + right}px`);
 }
 
 const ownShapeTypes = new Set(["Button", "Toggle", "TextField"]);

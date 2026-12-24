@@ -57,10 +57,14 @@ internal fun NavigationStack(node: UiNode, dispatch: EventDispatch) {
                         PageBackground(page) {
                             if (page.hasScreenScaffold()) {
                                 RenderNodes(page.children, dispatch)
-                            } else if (!edges.isEmpty) {
-                                EdgesPage(dispatch) { PageContent(page, dispatch) }
                             } else {
-                                PageContent(page, dispatch)
+                                RoundScreen {
+                                    if (!edges.isEmpty) {
+                                        EdgesPage(dispatch) { PageContent(page, dispatch) }
+                                    } else {
+                                        PageContent(page, dispatch)
+                                    }
+                                }
                             }
                         }
                     }

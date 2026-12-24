@@ -1,5 +1,6 @@
 package com.kebechet.watchious.host
 
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.os.SystemClock
@@ -7,6 +8,7 @@ import android.view.View
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -14,6 +16,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.FontScale
@@ -72,7 +75,8 @@ internal class ScreenshotTest(private val name: String) {
                 DeviceConfigurationOverride(
                     DeviceConfigurationOverride.ForcedSize(DpSize(watch.size.dp, watch.size.dp)) then
                         DeviceConfigurationOverride.FontScale(watch.fontScale) then
-                        DeviceConfigurationOverride.RoundScreen(true),
+                        DeviceConfigurationOverride.RoundScreen(true) then
+                        configurationOfSize(watch.size),
                 ) {
                     Box(Modifier.clip(CircleShape).background(Color.Black)) {
                         WatchiousScreen(tree.root, error = null, onDismissError = {}, dispatch = { _, _, _ -> })
@@ -98,6 +102,15 @@ internal class ScreenshotTest(private val name: String) {
         }
 
         Screenshots.compare(name, screens)
+    }
+
+    // ForcedSize doesn't change the configuration, which Material and RoundScreen.kt take the screen's size from.
+    private fun configurationOfSize(size: Int) = DeviceConfigurationOverride { content ->
+        val configuration = Configuration(LocalConfiguration.current).apply {
+            screenWidthDp = size
+            screenHeightDp = size
+        }
+        CompositionLocalProvider(LocalConfiguration provides configuration, content = content)
     }
 
     private class Watch(val size: Int, val fontScale: Float)

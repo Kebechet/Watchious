@@ -54,6 +54,25 @@ public class LiveTests
     }
 
     [Fact]
+    public async Task App_OnALiveHost_KnowsItsScreen()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var server = await StartServerAsync(cancellationToken);
+        using var http = new HttpClient { BaseAddress = new Uri($"{server.Urls.First()}/{Token}/") };
+        var start = await http.PostAsync("live/start?platform=wearos&width=432&height=432&density=2.125&isRound=true", content: null, cancellationToken);
+        var session = await start.Content.ReadAsStringAsync(cancellationToken);
+        var host = new FakeLiveHost(http, session);
+
+        // Act
+        await http.PostAsJsonAsync($"live/events?session={session}", new { route = "/device" }, cancellationToken);
+
+        // Assert
+        await host.ReceiveUntilAsync(
+            () => host.Mirror.Root.Descendants().Any(node => node.Content == "Screen: 432 x 432 pixels, density 2.125"), cancellationToken);
+    }
+
+    [Fact]
     public async Task Messages_TheLiveHostDidntConfirm_AreSentAgain()
     {
         // Arrange

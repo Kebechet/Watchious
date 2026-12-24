@@ -99,7 +99,8 @@ public static class WatchiousPreview
             var lifetime = context.RequestServices.GetRequiredService<IHostApplicationLifetime>();
             using var stopping = CancellationTokenSource.CreateLinkedTokenSource(context.RequestAborted, lifetime.ApplicationStopping);
             using var socket = await context.WebSockets.AcceptWebSocketAsync();
-            await new PreviewSession(socket, createApp, platform, options.RuntimeSessionDuration, context.Request.Query["route"]).RunAsync(stopping.Token);
+            var watch = new PreviewWatch(platform, PreviewScreen.Parse(context.Request.Query, platform));
+            await new PreviewSession(socket, createApp, watch, options.RuntimeSessionDuration, context.Request.Query["route"]).RunAsync(stopping.Token);
         });
         return web;
     }

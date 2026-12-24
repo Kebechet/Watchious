@@ -61,6 +61,34 @@ public class PreviewTests
     }
 
     [Fact]
+    public async Task Session_OnAnotherWatch_ShowsTheOpenPagesAgain()
+    {
+        // Arrange
+        var options = new WatchiousPreviewOptions { Url = "http://127.0.0.1:0", OpenBrowser = false };
+        await using var server = WatchiousPreview.Start(CounterApp.CreateWatchiousApp, options);
+        await server.StartAsync(TestContext.Current.CancellationToken);
+        using var socket = new ClientWebSocket();
+        var sessionUrl = new Uri(server.Urls.First().Replace("http://", "ws://", StringComparison.Ordinal)
+            + "/session?platform=wearos&width=454&height=454&density=2&isRound=true&route=%2Fscreen");
+        await socket.ConnectAsync(sessionUrl, TestContext.Current.CancellationToken);
+        var large = new HostTree();
+        large.Apply(Patch.ReadAll(await ReceiveAsync(socket)));
+        large.Apply(Patch.ReadAll(await ReceiveAsync(socket)));
+
+        // Act
+        await SendAsync(socket, new { screen = new { width = 384, height = 384, density = 2, isRound = true } });
+        var status = Encoding.UTF8.GetString(await ReceiveAsync(socket, WebSocketMessageType.Text));
+        var small = new HostTree();
+        small.Apply(Patch.ReadAll(await ReceiveAsync(socket)));
+
+        // Assert
+        large.Root.Descendants().Select(node => node.Content).ShouldContain("Large screen");
+        status.ShouldBe("""{"status":"reset"}""");
+        small.Root.Descendants().Select(node => node.Content).ShouldContain("Small screen");
+        small.Root.Descendants().Where(node => node.Type == "Page").Select(page => page.Attribute("Route")).ShouldBe(["/", "/screen"]);
+    }
+
+    [Fact]
     public async Task Page_ServesTheRendererAndItsStyles()
     {
         // Arrange
@@ -130,7 +158,7 @@ public class PreviewTests
         }
     }
 
-    private static async Task<byte[]> ReceiveAsync(ClientWebSocket socket)
+    private static async Task<byte[]> ReceiveAsync(ClientWebSocket socket, WebSocketMessageType type = WebSocketMessageType.Binary)
     {
         using var message = new MemoryStream();
         var buffer = new byte[8192];
@@ -144,14 +172,19 @@ public class PreviewTests
         }
         while (!result.EndOfMessage);
 
-        result.MessageType.ShouldBe(WebSocketMessageType.Binary, Encoding.UTF8.GetString(message.ToArray()));
+        result.MessageType.ShouldBe(type, Encoding.UTF8.GetString(message.ToArray()));
         return message.ToArray();
     }
 
     private static Task ClickAsync(ClientWebSocket socket, HostTree tree, string buttonText)
     {
         var button = tree.Root.Descendants().Last(node => node.Type == "Button" && node.Content == buttonText);
-        var json = JsonSerializer.SerializeToUtf8Bytes(new { id = button.Events["click"], name = "click" });
+        return SendAsync(socket, new { id = button.Events["click"], name = "click" });
+    }
+
+    private static Task SendAsync(ClientWebSocket socket, object message)
+    {
+        var json = JsonSerializer.SerializeToUtf8Bytes(message);
         return socket.SendAsync(json, WebSocketMessageType.Text, endOfMessage: true, TestContext.Current.CancellationToken);
     }
 }

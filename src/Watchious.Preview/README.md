@@ -12,7 +12,8 @@ NativeAOT has no C# debugger on Apple Watch, so this package runs a watch app on
 
 - **Preview:** `dotnet run -f net10.0` runs the app's C# on the computer, where a .NET debugger works, and opens
   `http://localhost:5290`, a page that renders it in a Wear OS or Apple Watch frame. The page applies the same patches as
-  the watch hosts and sends taps back as events, so breakpoints in the pages and services work.
+  the watch hosts and sends taps back as events, so breakpoints in the pages and services work. A list at its top picks the
+  watch, from the smallest to the largest.
 - **Inspector:** `dotnet run -f net10.0 -- --inspector` opens `http://localhost:5292`, a page that mirrors the app
   running on a watch, simulator or emulator, with its live UI tree and a log of patches, events and errors.
 

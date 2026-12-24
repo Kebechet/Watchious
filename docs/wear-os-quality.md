@@ -26,7 +26,7 @@ watch faces. WO-V7, WO-V11, WO-P4 and WO-P9 are no longer in use.
 | WO-V13: a black background | Watchious | On every page. An app that paints its own background has to keep to black |
 | WO-V14: text of at least 12 sp, or 10 sp when it isn't essential | Watchious | The smallest text style, `Caption`, is 12 sp |
 | WO-V15: the app's icon, 48x48 dp on black, while the app starts | Watchious | Drawn from the `WatchiousAppIcon`. ⚠️ An app made before this existed sets `android:theme="@style/Theme.Watchious"` in its manifest ([App icon](../src/Watchious.Sdk/README.md#app-icon)) |
-| WO-V16: nothing overlaps or is cut off, on every screen from 192 dp | Open | Pages keep their distance from the round edge. A page can't ask for the screen's size yet, and the preview shows one size (https://github.com/Kebechet/Watchious/issues/111). Try the small and the large round emulator |
+| WO-V16: nothing overlaps or is cut off, on every screen from 192 dp | The app | Controls near the top and bottom of a round screen get the width there is. A page that doesn't scroll has to fit the smallest screen: try it in the preview's sizes, and [show less on a small one](../README.md#screen-sizes) |
 
 ## How the app works
 

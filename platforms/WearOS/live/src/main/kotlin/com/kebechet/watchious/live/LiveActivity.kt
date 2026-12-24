@@ -19,9 +19,15 @@ class LiveActivity : Activity() {
         setContentView(host.view)
         val url = intent?.getStringExtra("watchious_live") ?: "http://localhost:5293"
         // A restarted app on the computer starts from an empty screen, which a new activity has.
-        connection = LiveConnection(url, intent?.getStringExtra("watchious_route"), host) { runOnUiThread { recreate() } }
+        connection = LiveConnection(url, intent?.getStringExtra("watchious_route"), screenQuery(), host) { runOnUiThread { recreate() } }
         host.setEventListener(connection)
         connection.start()
+    }
+
+    private fun screenQuery(): String {
+        val metrics = resources.displayMetrics
+        val isRound = resources.configuration.isScreenRound
+        return "width=${metrics.widthPixels}&height=${metrics.heightPixels}&density=${metrics.density}&isRound=$isRound"
     }
 
     // Android 12L and older deliver the back button here; newer versions deliver it to the host itself.

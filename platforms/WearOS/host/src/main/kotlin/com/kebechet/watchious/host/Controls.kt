@@ -37,6 +37,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
@@ -62,6 +63,7 @@ internal fun WatchList(node: UiNode, dispatch: EventDispatch) {
     val crown = rememberScreenCrown()
     // They would otherwise become empty rows.
     val rows = node.children.filterNot { it.takesNoPlace() }
+    val roundArea = rememberRoundArea()
     EdgesScreenScaffold(state, crown, dispatch) { contentPadding: PaddingValues ->
         CompositionLocalProvider(LocalScreenCrown provides crown) {
             // The list's own crown handling, like ScrollView's, so that it can let a Picker have the crown.
@@ -74,7 +76,22 @@ internal fun WatchList(node: UiNode, dispatch: EventDispatch) {
                 verticalArrangement = Arrangement.spacedBy(4.dp),
                 rotaryScrollableBehavior = null,
             ) {
-                items(rows, key = { it.id }) { row -> ListRow(row, dispatch) }
+                items(rows, key = { it.id }) { row ->
+                    val edgeModifier = if (row === rows.first() || row === rows.last()) {
+                        val top = row.minimumTopPadding()
+                        val bottom = row.minimumBottomPadding()
+                        val sides = roundArea?.edgeRowSides(
+                            row,
+                            top = if (row === rows.first()) maxOf(top, contentPadding.calculateTopPadding()) else null,
+                            bottom = if (row === rows.last()) maxOf(bottom, contentPadding.calculateBottomPadding()) else null,
+                            padding = contentPadding.calculateLeftPadding(LocalLayoutDirection.current),
+                        ) ?: Sides.None
+                        Modifier.minimumVerticalContentPadding(top, bottom).insideOf(row) { sides }
+                    } else {
+                        Modifier
+                    }
+                    ListRow(row, dispatch, edgeModifier)
+                }
             }
         }
     }

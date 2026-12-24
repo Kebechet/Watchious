@@ -73,6 +73,17 @@ nav a.active {
     border-bottom: 2px solid var(--accent);
 }
 
+nav select {
+    margin-left: 16px;
+    padding: 4px 8px;
+    border: 1px solid #3a3a42;
+    border-radius: 6px;
+    background: var(--page);
+    color: var(--text);
+    font: inherit;
+    font-size: 13px;
+}
+
 main {
     display: flex;
     flex-direction: column;
@@ -92,39 +103,23 @@ main {
     font-size: 12px;
 }
 
-/* The watch: 227 dp round (a 454 px Wear OS screen), or 198 x 242 points (Apple Watch 45 mm). */
+/* The watch, whose size and corners preview.js sets (showWatch): a dp or a point is a pixel. */
 .watch {
     padding: 14px;
+    border-radius: calc(var(--screen-corner) + 14px);
     background: var(--bezel);
     box-shadow: 0 10px 40px #000a;
 }
 
-.watch.wearos {
-    border-radius: 50%;
-}
-
-.watch.watchos {
-    border-radius: 54px;
-}
-
 .screen {
     position: relative;
-    container-type: inline-size;
+    width: var(--screen-width);
+    height: var(--screen-height);
+    border-radius: var(--screen-corner);
+    container-type: size;
     overflow: hidden;
     background: #000;
     font-size: 15px;
-}
-
-.wearos .screen {
-    width: 227px;
-    height: 227px;
-    border-radius: 50%;
-}
-
-.watchos .screen {
-    width: 198px;
-    height: 242px;
-    border-radius: 40px;
 }
 
 /* Layout. */
@@ -134,7 +129,8 @@ main {
     inset: 0;
 }
 
-/* A page without a List or ScrollView shows its content in the middle, as both hosts do, clear of the time. */
+/* A page without a List or ScrollView shows its content in the middle, as both hosts do, clear of the time. Wear OS's
+   paddings grow with the screen, as Material's do. */
 .page {
     display: flex;
     flex-direction: column;
@@ -143,7 +139,7 @@ main {
 }
 
 .wearos .page:not(:has(:is(.scroll-view, .list):not(.invisible, .invisible *))) {
-    padding: 24px 12px;
+    padding: 10cqh 5.2cqw;
 }
 
 /* Clear of the edge button, as the host's EdgesPage keeps it. */
@@ -152,7 +148,16 @@ main {
 }
 
 .watchos .page:not(:has(:is(.scroll-view, .list):not(.invisible, .invisible *))) {
-    padding: 34px 10px 10px;
+    padding: var(--content-top) var(--screen-margin-side) var(--screen-margin-bottom);
+}
+
+/* The navigation bar is higher with a back button in it. */
+.watchos .page {
+    --content-top: calc(var(--screen-margin-top) + 12px);
+}
+
+.watchos .page:first-child {
+    --content-top: var(--screen-margin-top);
 }
 
 /* A page's share of the height for a control with VerticalOptions (preview.js, render's Page). */
@@ -184,6 +189,11 @@ main {
     cursor: pointer;
 }
 
+.watchos .back-button {
+    top: calc(var(--screen-margin-top) - 26px);
+    left: var(--screen-margin-side);
+}
+
 .wearos .back-button {
     top: 50%;
     left: 4px;
@@ -207,12 +217,20 @@ main {
 
 .wearos .scroll-view,
 .wearos .list {
-    padding: calc(34px + var(--padding-top)) calc(24px + var(--padding-right)) calc(40px + var(--padding-bottom)) calc(24px + var(--padding-left));
+    /* preview.js sets the top and bottom ones (showEdgePadding). */
+    padding: calc(var(--edge-top, 23cqh) + var(--padding-top)) calc(5.2cqw + var(--padding-right))
+        calc(var(--edge-bottom, 23cqh) + var(--padding-bottom)) calc(5.2cqw + var(--padding-left));
 }
 
 .watchos .scroll-view,
 .watchos .list {
-    padding: calc(46px + var(--padding-top)) calc(10px + var(--padding-right)) calc(20px + var(--padding-bottom)) calc(10px + var(--padding-left));
+    padding: calc(var(--content-top) + var(--padding-top)) calc(var(--screen-margin-side) + var(--padding-right))
+        calc(var(--screen-margin-bottom) + var(--padding-bottom)) calc(var(--screen-margin-side) + var(--padding-left));
+}
+
+/* Its rows are wider than a page's content. */
+.watchos .list {
+    padding-inline: 2px;
 }
 
 .list {
@@ -306,7 +324,7 @@ main {
 
 /* Controls. */
 .label {
-    max-width: 100%;
+    max-width: calc(100% - var(--margin-width));
     overflow-wrap: anywhere;
     text-align: center;
     line-height: 1.25;
@@ -767,4 +785,17 @@ main.inspector {
     outline: 2px solid #30d158;
     outline-offset: 2px;
     border-radius: 8px;
+}
+
+/* Only while longestWordWidth measures. */
+.as-longest-word {
+    width: min-content !important;
+    max-width: none !important;
+    margin-inline: 0 !important;
+}
+
+.as-longest-word,
+.as-longest-word * {
+    overflow-wrap: normal !important;
+    white-space: normal !important;
 }
