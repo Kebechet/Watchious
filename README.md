@@ -463,7 +463,7 @@ font size. There is no CSS.
 | `IHaptics` | `WKInterfaceDevice.play`, one haptic per meaning | the closest predefined vibration |
 | `IDeviceInfo` | `WKInterfaceDevice`, model identifier | `Build`, round screen |
 | `IBattery` | `WKInterfaceDevice` battery (unknown in the simulator) | the battery broadcast |
-| `IConnectivity` | `NWPathMonitor` | `ConnectivityManager` |
+| `IConnectivity` | Always `Internet`, since [watchOS doesn't tell](https://developer.apple.com/documentation/technotes/tn3135-low-level-networking-on-watchos). A request without a network throws an `HttpRequestException` | `ConnectivityManager` |
 | `IPreferences` | `UserDefaults` (suite `watchious`) | `SharedPreferences` (file `watchious`) |
 | `ISecureStorage` | the Keychain | AES-GCM with a key in the Android Keystore |
 | `IAppLifecycle` | SwiftUI's scene phase | the activity's lifecycle |

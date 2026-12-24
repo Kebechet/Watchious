@@ -96,12 +96,10 @@ internal sealed class WatchOSBattery : IBattery
 
 internal sealed class WatchOSConnectivity : IConnectivity
 {
-    public NetworkAccess NetworkAccess => WatchOSNative.NetworkStatus() switch
-    {
-        1 => NetworkAccess.None,
-        2 => NetworkAccess.Internet,
-        _ => NetworkAccess.Unknown,
-    };
+    // Always, as watchOS doesn't tell. NWPathMonitor, which does it on the other Apple platforms, stays "unsatisfied" in a
+    // watch app that is online: https://developer.apple.com/documentation/technotes/tn3135-low-level-networking-on-watchos
+    // It works in the simulator only. None or Unknown would stop every app that checks for Internet before a request.
+    public NetworkAccess NetworkAccess => NetworkAccess.Internet;
 }
 
 internal sealed class WatchOSPreferences : StringPreferences
