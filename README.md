@@ -1084,6 +1084,10 @@ uses the packages (the samples build the SDK and libraries from source), so
 Management, the optional packages' Swift, the code the packages' READMEs show, builds for the preview (whose pages it
 then serves) and Wear OS in Release (with `--watchos`, on a Mac, for the watchOS simulator instead of Wear OS, and
 `WATCHIOUS003`; with `--preview`, only the preview, which needs no workload). CI runs all three on every pull request (see "Publishing").
+`.github/scripts/start-wear-apks.py <logs folder> <apk>…` starts Release APKs on a Wear OS emulator, taps the counter and
+opens every page through adb. ⚠️ It removes the apps from the emulator first (`ANDROID_SERIAL` picks one of several).
+`.github/scripts/watch-ipa.sh <project> <target framework> <work folder>` builds an App Store package on a Mac and checks
+what is in it, with an ad hoc signature, so without a certificate or a profile.
 
 ⚠️ **Pack with CI's workload set (`dotnet workload update --version 10.0.404`), or check CI's packages instead:** with
 workload set `10.0.401` on Windows, .NET for Android puts `libandroidx.graphics.path.so` into
@@ -1155,7 +1159,8 @@ later stand in for the published one on that machine, and the test refuses a ver
     `27.2.10000` (.NET 10, workload set `10.0.404`: `dotnet workload update --version 10.0.404`; also on a real watch) and
     `27.2.11039` (.NET 11.0.100, in the watch simulator). A canary CI job
     (`.github/workflows/watchos-canary.yml`) builds and starts the watch sample on each new .NET for iOS version
-    before it is added to the list (`WatchiousTestedIOSSdkVersions`). Its badge at the top turns red when a newer
+    and with the newest Xcode, betas included, and opens a pull request that adds a version that passed to the list
+    (`WatchiousTestedIOSSdkVersions`). Its badge at the top turns red when a newer
     .NET release, the next preview included, breaks the start-up, even while the tested versions still work; the run
     shows which version it was. A .NET for iOS older than 27.0, which .NET SDK 11.0.100 uses for `net10.0-watchos`, fails
     with `WATCHIOUS011` instead (the SDK's README says what to do).
@@ -1242,8 +1247,9 @@ The workflow then:
   has any `Kebechet.Watchious.*` package at it (a re-run of a run that passed this check skips it, see below);
 - packs and tests the packages with the same reusable workflow (`.github/workflows/packages.yml`) as every pull
   request: `pack.sh`, the tests, `check-packages.sh`, and `package-smoke.sh` on Linux (preview, Wear OS Release, live
-  mode), once more on Linux without any workload (`--preview`) and on macOS (watchOS simulator, watchOS live host). Nothing is
-  pushed unless all of it passes;
+  mode), once more on Linux without any workload (`--preview`), on Windows, and on macOS (watchOS simulator, watchOS live
+  host), where `watch-ipa.sh` also builds an App Store package and checks it. `start-wear-apks.py` starts the Release APKs on
+  a Wear OS 4 and a Wear OS 7 emulator and opens every page. Nothing is pushed unless all of it passes;
 - logs in to nuget.org with Trusted Publishing: `NuGet/login` trades the job's GitHub OIDC token for an API key that is
   valid for an hour, so the repository holds no API key;
 - tags the commit `v<version>`, right before the first push;

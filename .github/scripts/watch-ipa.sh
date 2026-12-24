@@ -1,0 +1,109 @@
+#!/usr/bin/env bash
+# Builds the App Store package (.ipa) of a watch app and checks what is in it. It needs no secrets: the signature is ad
+# hoc and the two provisioning profiles are made here, so the package has everything but Apple's trust. A real one is
+# signed the same way, with CodesignKey and the App Store profiles (Kebechet.Watchious.Sdk's README). macOS only:
+#
+#   .github/scripts/watch-ipa.sh <project> <target framework, such as net10.0> <work folder>
+#
+#   DOTNET   dotnet to build with (default: dotnet)
+set -euo pipefail
+
+if [ $# -ne 3 ]; then
+    echo "usage: $0 <project> <target framework> <work folder>" >&2
+    exit 2
+fi
+PROJECT="$1"
+FRAMEWORK="$2"
+mkdir -p "$3"
+WORK="$(cd "$3" && pwd)"
+DOTNET="${DOTNET:-dotnet}"
+TEAM=WATCHIOUS1
+
+fail() {
+    echo "::error::watch ipa: $*" >&2
+    exit 1
+}
+property() {
+    "$DOTNET" msbuild "$PROJECT" -nologo "-getProperty:$1" "-p:TargetFramework=$FRAMEWORK-watchos" -p:RuntimeIdentifier=ios-arm64 -p:Configuration=Release
+}
+value() {
+    plutil -extract "$2" raw "$1" 2> /dev/null || true
+}
+
+CONTAINER_ID="$(property ApplicationId)"
+WATCH_ID="$(property WatchiousBundleIdentifier)"
+VERSION="$(property ApplicationDisplayVersion)"
+[ -n "$CONTAINER_ID" ] && [ -n "$WATCH_ID" ] || fail "the project names no bundle identifiers."
+
+# A provisioning profile is a property list in a signed message, whose signature only a watch and the App Store check.
+openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj "/CN=Watchious test" -keyout "$WORK/key.pem" -out "$WORK/certificate.pem" 2> /dev/null
+make_profile() {
+    cat > "$WORK/$1.plist" <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Name</key><string>Watchious test, $1</string>
+    <key>ApplicationIdentifierPrefix</key><array><string>$TEAM</string></array>
+    <key>TeamIdentifier</key><array><string>$TEAM</string></array>
+    <key>Entitlements</key>
+    <dict>
+        <key>application-identifier</key><string>$TEAM.$2</string>
+        <key>beta-reports-active</key><true/>
+        <key>com.apple.developer.team-identifier</key><string>$TEAM</string>
+        <key>get-task-allow</key><false/>
+    </dict>
+</dict>
+</plist>
+EOF
+    openssl cms -sign -nodetach -binary -outform DER -signer "$WORK/certificate.pem" -inkey "$WORK/key.pem" \
+        -in "$WORK/$1.plist" -out "$WORK/$1.mobileprovision"
+}
+make_profile watch "$WATCH_ID"
+make_profile container "$CONTAINER_ID"
+
+IPA="$WORK/app.ipa"
+echo "== dotnet build $PROJECT -f $FRAMEWORK-watchos -c Release -r ios-arm64 -p:BuildIpa=true"
+"$DOTNET" build "$PROJECT" -f "$FRAMEWORK-watchos" -c Release -r ios-arm64 -nologo -p:BuildIpa=true -p:CodesignKey=- \
+    "-p:CodesignProvision=$WORK/watch.mobileprovision" "-p:WatchiousContainerProvision=$WORK/container.mobileprovision" \
+    "-p:WatchiousIpaPath=$IPA" > "$WORK/build-ipa.log" 2>&1 \
+    || { tail -40 "$WORK/build-ipa.log"; fail "the build failed (log: $WORK/build-ipa.log)."; }
+[ -f "$IPA" ] || fail "the build made no $IPA (log: $WORK/build-ipa.log)."
+
+unpacked="$(mktemp -d "$WORK/unpacked.XXXXXX")"
+ditto -x -k "$IPA" "$unpacked"
+container="$(find "$unpacked/Payload" -maxdepth 1 -name '*.app')"
+[ "$(ls "$unpacked")" = Payload ] && [ -d "$container" ] || fail "the package isn't one app in Payload ($container)."
+watch="$(find "$container/Watch" -maxdepth 1 -name '*.app')"
+[ -d "$watch" ] || fail "the iPhone app in the package has no watch app in Watch."
+
+# The iPhone app around the watch app, which only the App Store sees.
+plist="$container/Info.plist"
+[ "$(value "$plist" CFBundleIdentifier)" = "$CONTAINER_ID" ] && [ "$(value "$plist" ITSWatchOnlyContainer)" = true ] \
+    && [ "$(value "$plist" LSApplicationLaunchProhibited)" = true ] \
+    || fail "the iPhone app isn't the watch-only container of $CONTAINER_ID: $(plutil -p "$plist")"
+lipo "$container/$(value "$plist" CFBundleExecutable)" -verify_arch arm64 || fail "the iPhone app has no arm64 executable."
+
+plist="$watch/Info.plist"
+[ "$(value "$plist" CFBundleIdentifier)" = "$WATCH_ID" ] && [ "$(value "$plist" WKApplication)" = true ] \
+    && [ "$(value "$plist" CFBundleSupportedPlatforms.0)" = WatchOS ] \
+    || fail "the watch app isn't $WATCH_ID for a real Apple Watch: $(plutil -p "$plist")"
+executable="$watch/$(value "$plist" CFBundleExecutable)"
+lipo "$executable" -verify_arch arm64 || fail "the watch app has no arm64 executable."
+# 4 is PLATFORM_WATCHOS (mach-o/loader.h). .NET for iOS makes the code for 2, an iPhone, and retag-macho.py relabels it.
+platforms="$(otool -l "$executable" | awk '/LC_BUILD_VERSION/ { build = 1 } build && $1 == "platform" { print $2; build = 0 }' | sort -u)"
+[ "$platforms" = 4 ] || fail "the watch app's executable is for platform $platforms, not for watchOS (4)."
+[ -z "$(value "$plist" NSAppTransportSecurity.NSAllowsLocalNetworking)" ] || fail "the Release app allows plain HTTP in the local network."
+for file in Assets.car PrivacyInfo.xcprivacy embedded.mobileprovision; do
+    [ -f "$watch/$file" ] || fail "the watch app has no $file."
+done
+
+for app in "$container" "$watch"; do
+    id="$(value "$app/Info.plist" CFBundleIdentifier)"
+    [ "$(value "$app/Info.plist" CFBundleShortVersionString)" = "$VERSION" ] || fail "$id isn't version $VERSION."
+    codesign --verify --strict "$app" || fail "the signature of $id is broken."
+    codesign -d --entitlements - --xml "$app" > "$WORK/$id.entitlements" 2> /dev/null
+    [ "$(value "$WORK/$id.entitlements" application-identifier)" = "$TEAM.$id" ] && [ "$(value "$WORK/$id.entitlements" get-task-allow)" = false ] \
+        || fail "$id isn't signed for the App Store with its own profile: $(plutil -p "$WORK/$id.entitlements")"
+done
+echo "== App Store package: $WATCH_ID $VERSION for a real Apple Watch, in the watch-only container $CONTAINER_ID ($IPA)"

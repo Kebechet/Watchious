@@ -80,6 +80,24 @@ jobs:
       - name: Smoke-test the packages (preview, Wear OS Release, live mode)
         run: bash .github/scripts/package-smoke.sh artifacts/packages "$VERSION" "$RUNNER_TEMP/package-smoke"
 
+      # The smoke test's app, with all optional packages, and the Counter sample. Their Release builds are shrunk by R8, as
+      # the ones in a store.
+      - name: Collect the Release APKs for the emulator
+        run: |
+          set -euo pipefail
+          sample=samples/Watchious.Samples.Counter.App
+          mkdir -p artifacts/apks
+          cp "$RUNNER_TEMP"/package-smoke/WatchiousOptional/bin/Release/net10.0-android/*-Signed.apk artifacts/apks/template-net10.0.apk
+          dotnet build "$sample/Watchious.Samples.Counter.App.csproj" -f net10.0-android -c Release -r android-x64 -nologo
+          cp "$sample"/bin/Release/net10.0-android/android-x64/*-Signed.apk artifacts/apks/sample-net10.0.apk
+
+      - name: Upload the Release APKs
+        uses: actions/upload-artifact@v7
+        with:
+          name: wear-apks-net10.0
+          path: artifacts/apks
+          if-no-files-found: error
+
       - name: Upload the packages
         if: ${{ !cancelled() && steps.pack.outcome == 'success' }}
         uses: actions/upload-artifact@v7
@@ -171,11 +189,124 @@ jobs:
       - name: Smoke-test the packages (preview, Wear OS Release, live mode)
         run: bash .github/scripts/package-smoke.sh --framework net11.0 "$RUNNER_TEMP/packages" "$VERSION" "$RUNNER_TEMP/package-smoke"
 
+      - name: Collect the Release APK for the emulator
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/apks
+          cp "$RUNNER_TEMP"/package-smoke/WatchiousOptional/bin/Release/net11.0-android/*-Signed.apk artifacts/apks/template-net11.0.apk
+
+      - name: Upload the Release APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: wear-apks-net11.0
+          path: artifacts/apks
+          if-no-files-found: error
+
       - name: Upload the smoke test logs
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
           name: package-smoke-logs-linux-dotnet11
+          path: ${{ runner.temp }}/package-smoke/logs
+          if-no-files-found: ignore
+
+  # The builds above don't start their apps, and what R8 or the trimmer removed shows only then.
+  start-wearos:
+    name: Start the Release APKs (${{ matrix.name }})
+    needs: [pack-test, smoke-wearos-dotnet11]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # The oldest Wear OS whose emulator runs x64 code, and the newest one.
+          - name: Wear OS 4
+            api-level: '33'
+            target: android-wear
+          - name: Wear OS 7
+            api-level: '37.0'
+            target: android-wear-signed
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Download the Release APKs
+        uses: actions/download-artifact@v8
+        with:
+          pattern: wear-apks-*
+          path: ${{ runner.temp }}/apks
+          merge-multiple: true
+
+      # https://github.blog/changelog/2024-04-02-github-actions-hardware-accelerated-android-virtualization-now-available/
+      - name: Let the emulator use the hardware
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Start the apps and use them
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: ${{ matrix.api-level }}
+          target: ${{ matrix.target }}
+          arch: x86_64
+          profile: wearos_large_round
+          script: python3 .github/scripts/start-wear-apks.py "$RUNNER_TEMP/wear-logs" "$RUNNER_TEMP"/apks/*.apk
+
+      - name: Upload the logs and screenshots
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: wear-logs-${{ matrix.api-level }}
+          path: ${{ runner.temp }}/wear-logs
+          if-no-files-found: ignore
+
+  # What most developers of .NET apps use. The Mac that a watchOS build needs from here (WatchiousRemoteMac) is missing:
+  # GitHub's runners can't reach each other.
+  windows:
+    name: Test and smoke (Windows, Wear OS)
+    needs: pack-test
+    runs-on: windows-2025
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install .NET ${{ env.DOTNET_SDK_VERSION }} and the android workload
+        run: |
+          set -euo pipefail
+          install_dir="$(cygpath -m "$RUNNER_TEMP")/dotnet"
+          curl -sSL https://dot.net/v1/dotnet-install.ps1 -o "$RUNNER_TEMP/dotnet-install.ps1"
+          pwsh -File "$RUNNER_TEMP/dotnet-install.ps1" -Version "$DOTNET_SDK_VERSION" -InstallDir "$install_dir" -NoPath
+          echo "DOTNET_ROOT=$install_dir" >> "$GITHUB_ENV"
+          cygpath -w "$install_dir" >> "$GITHUB_PATH"
+          "$install_dir/dotnet" workload install android --version "$DOTNET_WORKLOAD_SET"
+
+      - name: Use JDK 21 and Android platform 36
+        run: |
+          set -euo pipefail
+          echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager.bat" --install 'platforms;android-36' 'build-tools;36.0.0'
+
+      - name: Test
+        run: dotnet test --project tests/Watchious.Core.Tests/Watchious.Core.Tests.csproj -c Release
+
+      - name: Download the packages
+        uses: actions/download-artifact@v8
+        with:
+          name: packages
+          path: ${{ runner.temp }}/packages
+
+      - name: Smoke-test the packages (preview, Wear OS Release, live mode)
+        run: bash .github/scripts/package-smoke.sh "$RUNNER_TEMP/packages" "$VERSION" "$RUNNER_TEMP/package-smoke"
+
+      - name: Upload the smoke test logs
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: package-smoke-logs-windows
           path: ${{ runner.temp }}/package-smoke/logs
           if-no-files-found: ignore
 
@@ -192,10 +323,11 @@ jobs:
         include:
           - name: Smoke (macOS, watchOS simulator)
             dotnet: '10.0.404'
+            framework: net10.0
             logs: package-smoke-logs-watchos
           - name: Smoke (macOS, watchOS simulator, .NET 11)
             dotnet: '11.0.100'
-            options: --framework net11.0
+            framework: net11.0
             logs: package-smoke-logs-watchos-dotnet11
     env:
       DOTNET_SDK_VERSION: ${{ matrix.dotnet }}
@@ -224,7 +356,11 @@ jobs:
           path: ${{ runner.temp }}/packages
 
       - name: Smoke-test the packages (watchOS simulator, watchOS live host)
-        run: bash .github/scripts/package-smoke.sh --watchos ${{ matrix.options }} "$RUNNER_TEMP/packages" "$VERSION" "$RUNNER_TEMP/package-smoke"
+        run: bash .github/scripts/package-smoke.sh --watchos --framework ${{ matrix.framework }} "$RUNNER_TEMP/packages" "$VERSION" "$RUNNER_TEMP/package-smoke"
+
+      # Without signing secrets, so that it also runs for a fork's pull request.
+      - name: Build and check an App Store package
+        run: bash .github/scripts/watch-ipa.sh "$RUNNER_TEMP/package-smoke/WatchiousOptional/WatchiousOptional.csproj" ${{ matrix.framework }} "$RUNNER_TEMP/watch-ipa"
 
       - name: Upload the smoke test logs
         if: ${{ !cancelled() }}
