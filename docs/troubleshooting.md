@@ -118,7 +118,8 @@ this Kebechet.Watchious.Sdk wasn't tested with it. See
 
 *Error.* A watch app needs .NET for iOS 27.0 or newer, and the .NET SDK that builds the app brings an older one: .NET SDK
 11.0.100 has 26.0 for `net10.0`. Pick the .NET 10 SDK in the project's folder with
-`dotnet new globaljson --sdk-version 10.0.404 --roll-forward latestFeature`, or change the project to `net11.0-watchos`.
+`dotnet new globaljson --sdk-version 10.0.404 --roll-forward latestFeature`, or change the project to `net11.0-watchos`. See
+[a .NET for iOS that is too old](../src/Watchious.Sdk/README.md#watchious011-a-net-for-ios-that-is-too-old).
 
 ### WATCHIOUS018
 

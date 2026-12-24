@@ -53,6 +53,27 @@
     </ItemGroup>
   </Target>
 
+  <!-- Each .NET SDK brings a .NET for iOS of its own for net10.0, and that of a newer SDK can be older: .NET SDK 11.0.100
+       has 26.0. This runs before the .NET SDK's own check, whose error NETSDK1135 names two version numbers and nothing to
+       do about them. -->
+  <Target Name="_WatchiousCheckIOSPlatformVersion" BeforeTargets="_CheckForSupportedOSPlatformVersionHigherThanTargetPlatformVersion"
+          Condition="'$(TargetPlatformVersion)' != '' And $([MSBuild]::VersionLessThan('$(TargetPlatformVersion)', '$(WatchiousMinimumWatchOSVersion)'))">
+    <PropertyGroup>
+      <_WatchiousSdkMajor>$(NETCoreSdkVersion.Split('.')[0])</_WatchiousSdkMajor>
+      <_WatchiousAppMajor>$([MSBuild]::GetTargetFrameworkVersion('$(TargetFramework)', 1))</_WatchiousAppMajor>
+      <!-- The .NET SDKs that bring WatchiousTestedIOSSdkVersions. -->
+      <_WatchiousTestedDotNetSdkVersion>10.0.404</_WatchiousTestedDotNetSdkVersion>
+      <_WatchiousTestedDotNetSdkVersion Condition="'$(_WatchiousAppMajor)' != '10'">11.0.100</_WatchiousTestedDotNetSdkVersion>
+      <_WatchiousIOSPlatformProblem>Watchious: a watch app needs .NET for iOS $(WatchiousMinimumWatchOSVersion) or newer, and .NET SDK $(NETCoreSdkVersion) builds $(TargetFramework) with $(TargetPlatformVersion).</_WatchiousIOSPlatformProblem>
+    </PropertyGroup>
+    <Error Condition="$(_WatchiousSdkMajor) &gt; $(_WatchiousAppMajor)"
+           Code="WATCHIOUS011" HelpLink="$(_WatchiousHelpLink)011" File="$(MSBuildProjectFullPath)"
+           Text="$(_WatchiousIOSPlatformProblem) Either pick the .NET $(_WatchiousAppMajor) SDK for this app, with 'dotnet new globaljson --sdk-version $(_WatchiousTestedDotNetSdkVersion) --roll-forward latestFeature' in the project's folder, or change net$(_WatchiousAppMajor).0-watchos to net$(_WatchiousSdkMajor).0-watchos in the project." />
+    <Error Condition="$(_WatchiousSdkMajor) &lt;= $(_WatchiousAppMajor)"
+           Code="WATCHIOUS011" HelpLink="$(_WatchiousHelpLink)011" File="$(MSBuildProjectFullPath)"
+           Text="$(_WatchiousIOSPlatformProblem) Install .NET SDK $(_WatchiousTestedDotNetSdkVersion) or newer and its workloads: 'dotnet workload install ios android'." />
+  </Target>
+
   <!-- StartRuntime.c starts .NET for iOS's runtime glue through its internal functions, which any .NET for iOS release
        can change. _WatchiousCheckStartUpFunctions fails the build when one is gone, but nothing here sees one that does
        something else than before, so an untested version gets a warning. The version is the one .NET for iOS itself

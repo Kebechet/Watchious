@@ -519,6 +519,18 @@ EOF
         "$DOTNET" build "$WORK/WatchiousWatchOnly/WatchiousWatchOnly.csproj" -f $FRAMEWORK -nologo
     echo "== C# that fails only on an Apple Watch: IL2026 and IL3050 in the preview and Wear OS builds, a possible null is an error"
 else
+    # WATCHIOUS011 (Kebechet.Watchious.Sdk's README) instead of NETSDK1135, with this .NET for iOS made too old for a watch
+    # app, and with a .NET SDK that is newer than the app's .NET. Only the check then: a restore would look for that SDK's
+    # workloads.
+    sdk_version=10.0.404
+    newer_sdk_version=11.0.100
+    [ "$FRAMEWORK" = net10.0 ] || { sdk_version=11.0.100; newer_sdk_version=12.0.100; }
+    expect_failure ios-too-old "$sdk_version or newer and its workloads" \
+        "$DOTNET" build "$APP2" -f $FRAMEWORK-watchos -nologo -p:WatchiousMinimumWatchOSVersion=99.0
+    expect_failure ios-too-old-new-sdk 'error WATCHIOUS011' \
+        "$DOTNET" msbuild "$APP2" -nologo -t:_WatchiousCheckIOSPlatformVersion -p:TargetFramework=$FRAMEWORK-watchos \
+        -p:WatchiousMinimumWatchOSVersion=99.0 -p:NETCoreSdkVersion=$newer_sdk_version
+    echo "== WATCHIOUS011: an error that says what to do for a .NET for iOS that is too old"
     # WATCHIOUS003 (Kebechet.Watchious.Sdk's README), with this .NET for iOS made an untested version.
     run watchious003-untested "$DOTNET" msbuild "$APP2" -nologo -t:_WatchiousCheckIOSSdkVersion -p:TargetFramework=$FRAMEWORK-watchos \
         -p:WatchiousTestedIOSSdkVersions=0.0.0

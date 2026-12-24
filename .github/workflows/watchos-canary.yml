@@ -42,6 +42,13 @@ jobs:
           - name: newest .NET 11
             channel: '11.0'
             app-dotnet: net11.0
+          # The template's net10.0 app on a Mac whose newest SDK is .NET 11: its .NET for iOS for net10.0 is older than
+          # Watchious needs, and the build has to say so. Turns red once a .NET 11 SDK brings a newer one: remove the
+          # expectation then, and the hint in the README.
+          - name: net10.0 app with the newest .NET 11
+            channel: '11.0'
+            app-dotnet: net10.0
+            expect-error: WATCHIOUS011
           # The next .NET's previews; until the first one ships, this reports that and passes.
           - name: next .NET preview
             channel: '12.0'
@@ -98,11 +105,26 @@ jobs:
           fi
 
       - name: Build, start and click the watch sample
-        if: steps.dotnet.outputs.skip != 'true'
+        if: steps.dotnet.outputs.skip != 'true' && matrix.expect-error == ''
         env:
           CANARY_LOG_DIR: artifacts/canary
           EXPECT_TESTED: ${{ matrix.expect-tested }}
         run: bash .github/scripts/watchos-canary.sh "${{ matrix.app-dotnet }}"
+
+      - name: Check that the build fails with ${{ matrix.expect-error }}
+        if: steps.dotnet.outputs.skip != 'true' && matrix.expect-error != ''
+        env:
+          EXPECTED: ${{ matrix.expect-error }}
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/canary
+          if dotnet build samples/Watchious.Samples.Counter.App/Watchious.Samples.Counter.App.csproj \
+              -f "${{ matrix.app-dotnet }}-watchos" -nologo > artifacts/canary/build.log 2>&1; then
+            echo "::error::The build passed, though it should have failed with $EXPECTED."
+            exit 1
+          fi
+          grep "error $EXPECTED" artifacts/canary/build.log
+          ! grep NETSDK1135 artifacts/canary/build.log
 
       - name: Upload the logs
         if: always() && steps.dotnet.outputs.skip != 'true'
