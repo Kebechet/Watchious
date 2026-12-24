@@ -9,6 +9,11 @@ pluginManagement {
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
+        // Robolectric's files have up to 220 MB, and Maven Central refuses them to GitHub's runners for minutes (429 Too Many
+        // Requests). Google's mirror of it (https://storage-download.googleapis.com/maven-central/index.html) doesn't.
+        maven("https://maven-central.storage-download.googleapis.com/maven2/") {
+            content { includeGroup("org.robolectric") }
+        }
         google()
         mavenCentral()
     }
