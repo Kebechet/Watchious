@@ -1,5 +1,6 @@
 package com.kebechet.watchious.host
 
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
@@ -8,9 +9,11 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -78,6 +81,45 @@ internal class SectionsTest {
     }
 
     @Test
+    fun rowsThatComeLater_leaveTheListAtItsTop() {
+        val section = node("Section", header("Today"), footer("Loaded"))
+        show(node("List", section))
+
+        compose.runOnIdle { section.children.addAll(1, List(5) { link("Row $it") }) }
+
+        compose.onNodeWithText("Today").assertIsDisplayed()
+        compose.onNodeWithText("Row 0").assertIsDisplayed()
+    }
+
+    @Test
+    fun rowsThatComeAboveTheMiddle_leaveAScrolledListWhereItIs() {
+        val section = node("Section", *Array(9) { link("Row $it") })
+        show(node("List", section))
+        compose.onNodeWithText("Row 1").performTouchInput { swipeUp() }
+        compose.waitForIdle()
+        val top = compose.onNodeWithText("Row 3").fetchSemanticsNode().boundsInRoot.top
+
+        compose.runOnIdle { section.children.add(0, link("New")) }
+        compose.waitForIdle()
+
+        assertEquals(top, compose.onNodeWithText("Row 3").fetchSemanticsNode().boundsInRoot.top, 1f)
+    }
+
+    @Test
+    fun scrolledList_isWhereItWasWhenItIsDrawnAnew() {
+        val restoration = StateRestorationTester(compose)
+        val root = root(node("List", node("Section", *Array(9) { link("Row $it") })))
+        restoration.setContent { Screen(root) }
+        compose.onNodeWithText("Row 1").performTouchInput { swipeUp() }
+        compose.waitForIdle()
+        val top = compose.onNodeWithText("Row 3").fetchSemanticsNode().boundsInRoot.top
+
+        restoration.emulateSavedInstanceStateRestore()
+
+        assertEquals(top, compose.onNodeWithText("Row 3").fetchSemanticsNode().boundsInRoot.top, 1f)
+    }
+
+    @Test
     fun labeledContent_isReadAsOne() {
         val row = node("LabeledContent", attributes = mapOf("Text" to "Distance", "Value" to "5.2 km"))
         show(node("List", row))
@@ -88,11 +130,16 @@ internal class SectionsTest {
     private val isHeading = SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)
 
     private fun show(content: UiNode) {
-        val page = node("Page", content, attributes = mapOf("Route" to "/"))
-        val root = node("#root", node("NavigationStack", page))
-        compose.setContent {
-            WatchiousScreen(root, error = null, onDismissError = {}, dispatch = { handler, _, _ -> dispatched += handler })
-        }
+        val root = root(content)
+        compose.setContent { Screen(root) }
+    }
+
+    private fun root(content: UiNode) =
+        node("#root", node("NavigationStack", node("Page", content, attributes = mapOf("Route" to "/"))))
+
+    @Composable
+    private fun Screen(root: UiNode) {
+        WatchiousScreen(root, error = null, onDismissError = {}, dispatch = { handler, _, _ -> dispatched += handler })
     }
 
     private var nextId = 0
@@ -104,6 +151,8 @@ internal class SectionsTest {
         }
 
     private fun header(text: String) = node("SectionHeader", node(UiNode.TEXT_TYPE).also { it.text = text })
+
+    private fun footer(text: String) = node("SectionFooter", node(UiNode.TEXT_TYPE).also { it.text = text })
 
     private fun link(text: String) = node("NavigationLink", attributes = mapOf("Text" to text)).also { it.events["click"] = CLICK }
 

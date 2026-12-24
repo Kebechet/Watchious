@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -63,6 +64,16 @@ internal fun WatchList(node: UiNode, dispatch: EventDispatch) {
     val crown = rememberScreenCrown()
     // What takes no place would otherwise become an empty row.
     val items = node.listItems()
+    // When rows come or go, the list holds on to the one in its middle. One at its top stays there instead, as on watchOS: a
+    // footer that shows while the rows above it load would otherwise push the header off the screen.
+    DisposableEffect(items.map { it.node.id }) {
+        // Not drawn yet, it may be about to return to where the user left it.
+        val isDrawn = state.layoutInfo.totalItemsCount > 0
+        if (isDrawn && !state.canScrollBackward) {
+            state.requestScrollToItem(0, TO_TOP)
+        }
+        onDispose {}
+    }
     val roundArea = rememberRoundArea()
     EdgesScreenScaffold(state, crown, dispatch) { contentPadding: PaddingValues ->
         CompositionLocalProvider(LocalScreenCrown provides crown) {
@@ -101,6 +112,9 @@ internal fun WatchList(node: UiNode, dispatch: EventDispatch) {
         }
     }
 }
+
+// Far below the middle of the screen, where the list puts an item by itself. It corrects that to the top.
+private const val TO_TOP = -1_000_000
 
 private val RING_SIZE = 48.dp
 
