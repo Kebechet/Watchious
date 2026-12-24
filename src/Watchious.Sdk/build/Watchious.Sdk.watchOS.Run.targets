@@ -1,0 +1,32 @@
+<!--
+  watchOS: the devices dotnet run -f net*-watchos asks for or takes with its -device option: the Mac's watch simulators and
+  the Apple Watches paired with it. .NET for iOS would list iPhones and iPads. Imported by
+  Watchious.Sdk.watchOS.targets and Watchious.Sdk.watchOS.Remote.targets, which set _WatchiousListWatches, the command
+  that lists them, and say how the app starts (_WatchiousComputeRunArguments).
+  https://github.com/dotnet/sdk/blob/main/documentation/specs/dotnet-run-for-maui.md
+-->
+<Project>
+
+  <PropertyGroup>
+    <WatchiousDevice Condition="'$(Device)' != ''">$(Device)</WatchiousDevice>
+  </PropertyGroup>
+
+  <Target Name="ComputeAvailableDevices" Returns="@(Devices)">
+    <Exec Condition="'$(WatchiousDevice)' == ''" Command="$(_WatchiousListWatches)" ConsoleToMSBuild="true" StandardOutputImportance="low" StdOutEncoding="utf-8">
+      <Output TaskParameter="ConsoleOutput" ItemName="_WatchiousWatch" />
+    </Exec>
+    <ItemGroup>
+      <Devices Remove="@(Devices)" />
+      <Devices Condition="'$(WatchiousDevice)' != ''" Include="$(WatchiousDevice)" />
+      <_WatchiousWatch>
+        <Id>$([System.String]::Copy('%(Identity)').Split('|')[0])</Id>
+        <Description>$([System.String]::Copy('%(Identity)').Split('|')[1])</Description>
+        <Type>$([System.String]::Copy('%(Identity)').Split('|')[2])</Type>
+        <Status>$([System.String]::Copy('%(Identity)').Split('|')[3])</Status>
+        <RuntimeIdentifier>$([System.String]::Copy('%(Identity)').Split('|')[4])</RuntimeIdentifier>
+      </_WatchiousWatch>
+      <Devices Include="@(_WatchiousWatch->'%(Id)')" />
+    </ItemGroup>
+  </Target>
+
+</Project>

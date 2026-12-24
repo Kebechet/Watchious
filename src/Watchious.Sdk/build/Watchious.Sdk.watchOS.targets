@@ -179,15 +179,33 @@
           EnvironmentVariables="WATCHIOUS_APP=$(MSBuildProjectDirectory)/$(_AppBundlePath);WATCHIOUS_CONTAINER_ID=$(ApplicationId);WATCHIOUS_DISPLAY_NAME=$(ApplicationTitle);WATCHIOUS_SIGN_IDENTITY=$(CodesignKey);WATCHIOUS_PROFILE=$(_WatchiousContainerProfile);WATCHIOUS_WORK_DIR=$(_WatchiousWorkDirectory);WATCHIOUS_IPA=$(WatchiousIpaPath)" />
   </Target>
 
-  <!-- dotnet build -t:Run -f net*-watchos: the simulator by default; a real watch with -r ios-arm64 and
+  <!-- dotnet build -t:Run -f net*-watchos starts the app and returns: the simulator by default; a real watch with -r ios-arm64 and
        WatchiousDevice (UDID or name). Extra launch arguments go in WatchiousLaunchArguments. -->
-  <Target Name="Run" DependsOnTargets="Build">
+  <Target Name="Run" DependsOnTargets="Build;_WatchiousComputeRunWatchApp">
+    <Exec Command="$(_WatchiousRunWatchApp)" EnvironmentVariables="WATCHIOUS_LAUNCH_ARGUMENTS=$(WatchiousLaunchArguments)" />
+  </Target>
+
+  <Target Name="_WatchiousComputeRunWatchApp" DependsOnTargets="_GenerateBundleName">
     <PropertyGroup>
       <_WatchiousRunMode Condition="'$(_SdkIsSimulator)' == 'true'">simulator</_WatchiousRunMode>
       <_WatchiousRunMode Condition="'$(_SdkIsSimulator)' != 'true'">device</_WatchiousRunMode>
+      <_WatchiousRunWatchApp>bash &quot;$(WatchiousToolsDirectory)run-watch-app.sh&quot; $(_WatchiousRunMode) &quot;$(MSBuildProjectDirectory)/$(_AppBundlePath)&quot; $(WatchiousBundleIdentifier) &quot;$(WatchiousDevice)&quot;</_WatchiousRunWatchApp>
     </PropertyGroup>
-    <Exec Command="bash &quot;$(WatchiousToolsDirectory)run-watch-app.sh&quot; $(_WatchiousRunMode) &quot;$(MSBuildProjectDirectory)/$(_AppBundlePath)&quot; $(WatchiousBundleIdentifier) &quot;$(WatchiousDevice)&quot;"
-          EnvironmentVariables="WATCHIOUS_LAUNCH_ARGUMENTS=$(WatchiousLaunchArguments)" />
+  </Target>
+
+  <!-- dotnet run -f net*-watchos (Watchious.Sdk.watchOS.Run.targets). dotnet run adds its own arguments for the app at the end.
+       .NET for iOS's _PrepareRunMobile would install and start an iPhone app. -->
+  <PropertyGroup>
+    <_WatchiousDevicesRuntimeIdentifier Condition="'$(_XamarinUsingDefaultRuntimeIdentifier)' != 'true'">$(RuntimeIdentifier)</_WatchiousDevicesRuntimeIdentifier>
+    <_WatchiousListWatches>python3 &quot;$(WatchiousToolsDirectory)list-watches.py&quot; $(WatchiousMinimumWatchOSVersion) $(_WatchiousDevicesRuntimeIdentifier)</_WatchiousListWatches>
+  </PropertyGroup>
+  <Import Project="$(MSBuildThisFileDirectory)Watchious.Sdk.watchOS.Run.targets" />
+  <Target Name="_PrepareRunMobile" />
+  <Target Name="_WatchiousComputeRunArguments" BeforeTargets="ComputeRunArguments" DependsOnTargets="_WatchiousComputeRunWatchApp">
+    <PropertyGroup>
+      <RunCommand>/usr/bin/env</RunCommand>
+      <RunArguments>WATCHIOUS_CONSOLE=true &quot;WATCHIOUS_LAUNCH_ARGUMENTS=$(WatchiousLaunchArguments)&quot; $(_WatchiousRunWatchApp)</RunArguments>
+    </PropertyGroup>
   </Target>
 
   <!-- Live mode's host (dotnet build -t:WatchiousLive, Watchious.Sdk.Live.targets): the SwiftUI host compiled with

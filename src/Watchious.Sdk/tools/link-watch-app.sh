@@ -99,7 +99,7 @@ done < "$WATCHIOUS_FRAMEWORKS_FILE"
 
 NATIVE_DIR="$WATCHIOUS_WORK_DIR/native"
 HOST_OBJECT_DIR="$WATCHIOUS_WORK_DIR/host"
-mkdir -p "$NATIVE_DIR" "$HOST_OBJECT_DIR"
+mkdir -p "$NATIVE_DIR"
 
 python3 "$WATCHIOUS_TOOLS_DIR/retag-macho.py" --target "$RETAG_TARGET" --minos "$WATCHIOUS_MIN_OS" --sdk "$SDK_VERSION" \
     --output-dir "$NATIVE_DIR" "${INPUTS[@]}" > "$WATCHIOUS_WORK_DIR/retag.log"
@@ -119,13 +119,6 @@ if [ -n "${WATCHIOUS_EXTRA_SOURCES_FILE:-}" ] && [ -f "$WATCHIOUS_EXTRA_SOURCES_
         esac
     done < "$WATCHIOUS_EXTRA_SOURCES_FILE"
 fi
-
-HOST_OBJECTS=()
-for source in "$WATCHIOUS_HOST_DIR"/*.c "${EXTRA_C[@]+"${EXTRA_C[@]}"}"; do
-    object="$HOST_OBJECT_DIR/$(basename "${source%.c}").o"
-    xcrun --sdk "$WATCHIOUS_SDK_NAME" clang -target "$TARGET_TRIPLE" -O2 -I "$WATCHIOUS_HOST_DIR" -c "$source" -o "$object"
-    HOST_OBJECTS+=("$object")
-done
 
 FRAMEWORK_FLAGS=()
 for framework in "${FRAMEWORKS[@]+"${FRAMEWORKS[@]}"}"; do
@@ -171,20 +164,50 @@ for constant in ${WATCHIOUS_HOST_CONSTANTS:-}; do
     CONSTANT_FLAGS+=(-D "$constant")
 done
 
-# .NET for iOS's generated main.arm64.o defines an iPhone main(); the SwiftUI host gets its own entry point name.
+# The host compiles only when something it is made of changed, which a change of the app's C# is not: this takes
+# longer than the rest of the link.
+SWIFT_FLAGS=("${DEBUG_FLAGS[@]+"${DEBUG_FLAGS[@]}"}" "${PERMISSION_FLAGS[@]+"${PERMISSION_FLAGS[@]}"}"
+    "${CONSTANT_FLAGS[@]+"${CONSTANT_FLAGS[@]}"}")
+HOST_SOURCES=("$WATCHIOUS_HOST_DIR"/*.c "$WATCHIOUS_HOST_DIR"/*.h "$WATCHIOUS_HOST_DIR"/*.swift
+    "${EXTRA_C[@]+"${EXTRA_C[@]}"}" "${EXTRA_SWIFT[@]+"${EXTRA_SWIFT[@]}"}")
+HOST_KEY="$({
+    printf '%s\n' "$SDK_ROOT" "$TARGET_TRIPLE" "${SWIFT_FLAGS[@]+"${SWIFT_FLAGS[@]}"}"
+    xcrun --sdk "$WATCHIOUS_SDK_NAME" --show-sdk-build-version
+    xcrun --sdk "$WATCHIOUS_SDK_NAME" swiftc --version 2>&1
+    shasum "$0" "${HOST_SOURCES[@]}"
+} | shasum)"
+if [ "$(cat "$HOST_OBJECT_DIR/key" 2>/dev/null || true)" != "$HOST_KEY" ]; then
+    echo "Watchious: compiling the watch app's SwiftUI host. Later builds use it again until its sources, its settings or Xcode change."
+    rm -rf "$HOST_OBJECT_DIR"
+    mkdir -p "$HOST_OBJECT_DIR/c" "$HOST_OBJECT_DIR/swift"
+    for source in "$WATCHIOUS_HOST_DIR"/*.c "${EXTRA_C[@]+"${EXTRA_C[@]}"}"; do
+        xcrun --sdk "$WATCHIOUS_SDK_NAME" clang -target "$TARGET_TRIPLE" -O2 -I "$WATCHIOUS_HOST_DIR" -c "$source" \
+            -o "$HOST_OBJECT_DIR/c/$(basename "${source%.c}").o"
+    done
+    # .NET for iOS's generated main.arm64.o defines an iPhone main(); the SwiftUI host gets its own entry point name.
+    # With threads, swiftc writes an object file per source into the current directory.
+    (
+        cd "$HOST_OBJECT_DIR/swift"
+        xcrun --sdk "$WATCHIOUS_SDK_NAME" swiftc -c \
+            -target "$TARGET_TRIPLE" \
+            -parse-as-library \
+            -O \
+            -whole-module-optimization -num-threads "$(sysctl -n hw.activecpu)" \
+            "${SWIFT_FLAGS[@]+"${SWIFT_FLAGS[@]}"}" \
+            -import-objc-header "$WATCHIOUS_HOST_DIR/Watchious.h" \
+            -Xfrontend -entry-point-function-name -Xfrontend watchious_main \
+            "$WATCHIOUS_HOST_DIR"/*.swift \
+            "${EXTRA_SWIFT[@]+"${EXTRA_SWIFT[@]}"}"
+    )
+    # Last, so that a compile that fails or is stopped runs again.
+    printf '%s\n' "$HOST_KEY" > "$HOST_OBJECT_DIR/key"
+fi
+
 mkdir -p "$(dirname "$WATCHIOUS_OUTPUT")"
 xcrun --sdk "$WATCHIOUS_SDK_NAME" swiftc \
     -target "$TARGET_TRIPLE" \
-    -parse-as-library \
-    -O \
-    "${DEBUG_FLAGS[@]+"${DEBUG_FLAGS[@]}"}" \
-    "${PERMISSION_FLAGS[@]+"${PERMISSION_FLAGS[@]}"}" \
-    "${CONSTANT_FLAGS[@]+"${CONSTANT_FLAGS[@]}"}" \
-    -import-objc-header "$WATCHIOUS_HOST_DIR/Watchious.h" \
-    -Xfrontend -entry-point-function-name -Xfrontend watchious_main \
-    "$WATCHIOUS_HOST_DIR"/*.swift \
-    "${EXTRA_SWIFT[@]+"${EXTRA_SWIFT[@]}"}" \
-    "${HOST_OBJECTS[@]}" \
+    "$HOST_OBJECT_DIR"/c/*.o \
+    "$HOST_OBJECT_DIR"/swift/*.o \
     "${RETAGGED[@]}" \
     "${FRAMEWORK_FLAGS[@]+"${FRAMEWORK_FLAGS[@]}"}" \
     "${FLAGS[@]+"${FLAGS[@]}"}" \

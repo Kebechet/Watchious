@@ -23,10 +23,11 @@
 #   - the Material icons that the pages name are in the Release APK, and WATCHIOUS016 warns about one that only an
 #     expression names; WATCHIOUS023 warns about a socket in the watchOS build alone; WATCHIOUS022 about a Watchious
 #     package, or an iPhone project's Import, at another version than the SDK; WATCHIOUS019 about a property that a remote
-#     Mac doesn't get;
+#     Mac doesn't get; WATCHIOUS026 about dotnet watch on a watch whose .NET has no Hot Reload;
 #   - with --watchos (macOS only), it builds for the watchOS simulator instead of Wear OS, with the optional packages
 #     and that code, and their Swift files go into the watch app; and WATCHIOUS003 (the SDK's README) warns about an
-#     untested .NET for iOS version, and fails the build when a start-up function is missing. That build needs Xcode and the
+#     untested .NET for iOS version, and fails the build when a start-up function is missing; a change of C# doesn't
+#     compile the SwiftUI host again, and dotnet run lists the watch simulators. That build needs Xcode and the
 #     ios workload; the Wear OS one a JDK and the Android SDK. All restores need the android workload, since the
 #     template targets Wear OS everywhere;
 #   - with --preview, only this: an app made with --platforms watchos builds and serves its preview, which needs no
@@ -483,6 +484,17 @@ if [ "$WATCHOS" != true ]; then
             || fail "a Release build asks the watch for its processor type ($target)."
     done
     echo "== Wear OS Debug run: only the watch's processor type"
+    # dotnet run's log and dotnet watch's Hot Reload: names inside .NET for Android, which an update can change.
+    logcat_filter="$(property "$APP2" _AndroidRunLogcatArgs -p:TargetFramework=$FRAMEWORK-android)"
+    printf '%s' "$logcat_filter" | grep -F 'Watchious:V' > /dev/null || fail "dotnet run doesn't filter the Wear OS log ($logcat_filter)."
+    run hot-reload "$DOTNET" msbuild "$APP2" -nologo -t:_AndroidConfigureHotReloadEnvironment -p:TargetFramework=$FRAMEWORK-android \
+        -p:_AndroidHotReloadAgentAssemblyName=Agent
+    if [ "$FRAMEWORK" = net10.0 ]; then
+        grep -q 'warning WATCHIOUS026' "$LOGS/hot-reload.log" || fail "no WATCHIOUS026 for Hot Reload on Mono (log: $LOGS/hot-reload.log)."
+    else
+        ! grep -q 'WATCHIOUS026' "$LOGS/hot-reload.log" || fail "WATCHIOUS026 for Hot Reload on CoreCLR (log: $LOGS/hot-reload.log)."
+    fi
+    echo "== Wear OS dotnet run: the app's own log lines, and WATCHIOUS026 where Hot Reload doesn't work"
     # A second build on top of the first, as a developer makes: .NET for Android dropped every Java resource from it
     # (https://github.com/dotnet/android/issues/11543), and an R8 app without this file crashes at start-up.
     printf '\n// A change, so that the archive is made again.\n' >> "$program"
@@ -626,6 +638,17 @@ EOF
         "$DOTNET" build "$APP2" -f $FRAMEWORK-watchos -nologo "-p:WatchiousWatchOSHostDirectory=$WORK_ABS/changed-host/"
     grep -q 'error WATCHIOUS003' "$LOGS/watchious003-missing.log" || fail "a missing start-up function has no code WATCHIOUS003."
     echo "== WATCHIOUS003: an error that names a missing start-up function"
+    host_message="compiling the watch app's SwiftUI host"
+    printf 'internal static class ChangedByTheTest { public static int Value => 1; }\n' > "$WORK_ABS/WatchiousOptional/ChangedByTheTest.cs"
+    run rebuild-watchos "$DOTNET" build "$APP2" -f $FRAMEWORK-watchos -nologo
+    grep -q "$host_message" "$LOGS/build-watchos.log" && ! grep -q "$host_message" "$LOGS/rebuild-watchos.log" \
+        || fail "a change of C# alone compiles the SwiftUI host again (logs: $LOGS/build-watchos.log, $LOGS/rebuild-watchos.log)."
+    echo "== a change of C# alone links the SwiftUI host that is already compiled"
+    # dotnet run's devices: .NET for iOS alone would list iPhones and iPads.
+    run list-devices "$DOTNET" run --project "$APP2" -f $FRAMEWORK-watchos --list-devices
+    grep -q '(Simulator' "$LOGS/list-devices.log" && ! grep -qE 'iPhone|iPad' "$LOGS/list-devices.log" \
+        || fail "dotnet run doesn't list the watch simulators, or lists iPhones and iPads (log: $LOGS/list-devices.log)."
+    echo "== dotnet run --list-devices: the watch simulators"
     # .NET for iOS copies Content into the app, and the Razor SDK makes each page Content unless the SDK says otherwise.
     ! grep -q 'would result in a file outside of the app bundle' "$LOGS/build-watchos.log" \
         || fail "the watchOS build tried to put the app's .razor files into the app bundle (log: $LOGS/build-watchos.log)."

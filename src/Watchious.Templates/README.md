@@ -43,7 +43,8 @@ The app is one project for both watches, built with `Kebechet.Watchious.Sdk`: a 
 `WatchiousProgram.cs`, which creates the app like MAUI's `MauiProgram.cs`, and `Platforms/WearOS`. The project has the
 permissions for location, motion, health and push notifications commented out. Its target frameworks are `net10.0-android`
 (Wear OS), `net10.0` (the desktop preview) and, on a Mac or with `WatchiousRemoteMac=user@host`, `net10.0-watchos`.
-`dotnet run -f net10.0` runs the pages on the computer.
+`dotnet run -f net10.0` runs the pages on the computer, and `dotnet run -f net10.0-android` or `-f net10.0-watchos` runs the
+app on a watch, a simulator or an emulator and shows its log.
 
 ## More
 

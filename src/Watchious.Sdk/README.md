@@ -254,6 +254,26 @@ every Mac whose newest .NET SDK is .NET 11 with such workloads, even with .NET 1
 
 With a .NET 10 SDK that is too old itself, install a newer one and its workloads (`dotnet workload install ios android`).
 
+## Running the app
+
+```bash
+dotnet run -f net10.0-android                   # Wear OS: the emulator or a watch
+dotnet run -f net10.0-watchos                   # watchOS: the simulator, on a Mac or a remote Mac
+dotnet run -f net10.0-watchos --list-devices    # what --device <UDID> can name
+```
+
+It asks for a device when there are several, and shows the app's log (`ILogger`, `Console`, an unhandled exception with its C#
+stack) until Ctrl+C. What follows `--` goes to the app on watchOS. `dotnet build -t:Run` starts the app and returns, for a
+script.
+
+| Property | What it does |
+|---|---|
+| `WatchiousLogcatFilter` | Wear OS: which lines `dotnet run` shows, as a [logcat filter](https://developer.android.com/tools/logcat#filteringOutput). Default: the app's own lines and Android's errors |
+| `WatchiousDevice` | watchOS: the simulator (name or UDID) or the Apple Watch (UDID), as `--device` |
+
+`dotnet watch -f net11.0-android` changes the running app on a Wear OS watch by Hot Reload. With `net10.0-android` that doesn't
+work (`WATCHIOUS026`), and watchOS has none.
+
 ## Live mode
 
 `dotnet run -f net10.0 -- --live` runs the app's C# on the computer, where a .NET debugger works (to debug it, start
