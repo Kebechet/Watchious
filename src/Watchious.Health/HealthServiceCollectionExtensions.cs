@@ -167,6 +167,10 @@ internal sealed class UnavailableHealthBackend : IHealthBackend, IHeartRateBacke
         return Task.FromResult(false);
     }
 
+    public void SendToPhone(byte[] data)
+    {
+    }
+
     public void Detach()
     {
     }

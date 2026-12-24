@@ -242,6 +242,10 @@ internal sealed class WearOSHealthBackend(string? workoutRoute, ILogger<WearOSHe
         return result.Task;
     }
 
+    public void SendToPhone(byte[] data)
+    {
+    }
+
     public void Detach()
     {
         _healthServices.Detach();

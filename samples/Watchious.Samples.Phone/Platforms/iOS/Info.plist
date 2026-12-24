@@ -16,6 +16,10 @@
     <array>
         <string>UIInterfaceOrientationPortrait</string>
     </array>
+    <key>NSHealthShareUsageDescription</key>
+    <string>Shows the workout that runs on your watch.</string>
+    <key>NSHealthUpdateUsageDescription</key>
+    <string>Shows the workout that runs on your watch.</string>
     <key>UILaunchScreen</key>
     <dict/>
     <key>UIApplicationSceneManifest</key>

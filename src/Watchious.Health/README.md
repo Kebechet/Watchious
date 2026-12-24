@@ -303,7 +303,8 @@ public sealed class WorkoutLog(IWorkoutStorage storage) : IWorkoutHandler
 ```
 
 `Workout` has the times, pauses and heart rate that the app measured until then, and `Route` the route. `Reason` is `User`
-(through `End`), `OtherApp`, `PermissionLost`, `System`, `Failed`, or `AppStopped`: the workout ended while the app was gone, so it
+(through `End`), `Phone` (on the iPhone that shows it, see below), `OtherApp`, `PermissionLost`, `System`, `Failed`, or
+`AppStopped`: the workout ended while the app was gone, so it
 comes at the app's next start, as it was at most 30 seconds before the app stopped. When a handler throws, the same workout comes
 again at the next start.
 
@@ -327,6 +328,61 @@ catch (WorkoutStartException exception) when (exception.Error == WorkoutStartErr
 ```
 
 ⚠️ watchOS doesn't tell an app whether another one's workout runs, so there `Start` ends it without this error.
+
+## The workout on the phone
+
+The two platforms need the opposite of each other: on Wear OS a finished workout reaches the phone's health data only through the
+app, on an Apple Watch by itself. An iPhone can also show the workout while it runs.
+[The phone sample](https://github.com/Kebechet/Watchious/tree/main/samples/Watchious.Samples.Phone) has both.
+
+### A finished workout in Health Connect
+
+Health Services doesn't keep a workout, and Health Connect is only on the phone. So send the workout from the handler above, with
+[Kebechet.Watchious.Messaging](https://www.nuget.org/packages/Kebechet.Watchious.Messaging):
+
+```csharp
+public async Task OnWorkoutEndedAsync(WorkoutEndedEventArgs ended, CancellationToken cancellationToken)
+{
+    if (OperatingSystem.IsAndroid())
+    {
+        await messaging.TransferUserInfoAsync(ended.Workout, WorkoutJson.TypeInfo);
+    }
+}
+```
+
+- `TransferUserInfoAsync` gets the workout to the phone also when the phone is out of reach now. When it fails, the handler gets the
+  workout again at the app's next start.
+- The workout may arrive twice, but always with the same `Id`. The phone app has to write it once.
+- Use `WorkoutJson.TypeInfo`, not a context of your own: the pauses in `Metadata` have types that such a context doesn't know, and
+  the call throws.
+- An Android phone app takes the workout with a `WearableListenerService`, which runs also when the app is closed, and writes it
+  with [Kebechet.Maui.Health](https://github.com/Kebechet/Maui.Health)'s `Activity.Write`. ⚠️ Version 7.0.3 writes only the
+  type, title and times, and the same workout twice if you let it: https://github.com/Kebechet/Maui.Health/issues/71. The sample's
+  `WatchWorkouts.cs` remembers which ones it wrote.
+- ⚠️ Don't write an Apple Watch's workout on the iPhone: it comes to the Health app from the watch, and would be there twice.
+- A route can be too big for a user info. Send it as a file (`TransferFileAsync`).
+
+### Live on the iPhone
+
+```csharp
+await Health.Activity.Start(ActivityType.Running, options: new WorkoutOptions { MirrorToPhone = true });
+```
+
+watchOS starts the iPhone app in the background and gives it a session of its own. The package sends that session what
+`MetricsReceived` has, each time something is measured, as JSON without the values that aren't measured:
+
+```json
+{ "workoutId": "…", "title": "Lunch run", "heartRate": 121, "energyBurned": 12.5, "distance": 250, "speed": 2.5 }
+```
+
+- The iPhone app sets `HKHealthStore.WorkoutSessionMirroringStartHandler` when it starts, keeps the session that it gets, and reads the
+  JSON in its delegate's `DidReceiveData`. It needs the HealthKit entitlement and iOS 17. The sample's `MirroredWorkout.cs` has all
+  of it; Kebechet.Maui.Health doesn't have it yet (https://github.com/Kebechet/Maui.Health/issues/72).
+- The iPhone can pause and resume the workout, which the watch app sees in `StateChanged`. To end it, the iPhone calls
+  `StopActivity`: the watch then saves the workout, and its handlers get it with the reason `Phone`.
+- While the iPhone is out of reach the workout runs as always, and watchOS keeps trying to connect.
+- ⚠️ Apple's simulators don't mirror a workout, also not as a pair.
+- Nothing happens on Wear OS, which has no such session.
 
 ## Permissions
 

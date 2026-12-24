@@ -194,9 +194,16 @@ internal sealed class FakeHealthBackend : IHealthBackend
 
     public Task<bool> RecoverWorkoutAsync(WorkoutOptions options)
     {
-        Calls.Add($"recover{(options.RecordRoute ? " with route" : "")}{(options.SaveInHealth ? "" : " to discard")}");
+        Calls.Add($"recover{(options.RecordRoute ? " with route" : "")}{(options.SaveInHealth ? "" : " to discard")}{(options.MirrorToPhone ? " with the phone" : "")}");
         RunMeanwhile();
         return Recovery is null ? Task.FromResult(IsStillRunning) : Recovery.Task;
+    }
+
+    public List<byte[]> SentToPhone { get; } = [];
+
+    public void SendToPhone(byte[] data)
+    {
+        SentToPhone.Add(data);
     }
 
     public void Detach()

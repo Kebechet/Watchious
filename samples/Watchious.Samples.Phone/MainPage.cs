@@ -5,28 +5,37 @@ using Kebechet.Types.Health.Models.Metrics;
 using Plugin.Maui.WearableMessaging;
 #if ANDROID
 using Watchious.Samples.Phone.Platforms.Android;
+#elif IOS
+using Watchious.Samples.Phone.Platforms.iOS;
 #endif
 
 namespace Watchious.Samples.Phone;
 
 // Everything Watchious.Messaging does, from the phone: reachability, a message, a message that waits for the watch's
-// answer, the application context, user infos, files, an object as JSON, and answers to the watch's own questions. The Counter sample's Phone page is
-// the other side.
+// answer, the application context, user infos, files, an object as JSON, and answers to the watch's own questions. The Counter
+// sample's Phone page is the other side. Its Workout page is the other side of the workouts: a finished one goes to Health Connect,
+// and one that runs on an Apple Watch is live here.
 public sealed class MainPage : ContentPage
 {
     // Where Watchious.Messaging puts an object as JSON.
     private const string PayloadKey = "payload";
 
     private readonly IWearableMessaging _messaging;
+#if ANDROID
+    private readonly WatchWorkouts _watchWorkouts;
+#endif
     private readonly Label _status = new() { Text = "Not checked yet" };
     private readonly VerticalStackLayout _log = new() { Spacing = 4 };
     private int _contextUpdates;
     private int _transfers;
     private bool _hasRunLaunchActions;
 
-    public MainPage(IWearableMessaging messaging)
+    public MainPage(IWearableMessaging messaging, IServiceProvider services)
     {
         _messaging = messaging;
+#if ANDROID
+        _watchWorkouts = services.GetRequiredService<WatchWorkouts>();
+#endif
         Title = "Watchious Phone";
         Content = new ScrollView
         {
@@ -44,6 +53,13 @@ public sealed class MainPage : ContentPage
                     CreateButton("Transfer an info", TransferAsync),
                     CreateButton("Send a workout", SendWorkoutAsync),
                     CreateButton("Transfer 1 MB", TransferFileAsync),
+#if ANDROID
+                    CreateButton("Allow Health Connect", AllowWorkoutsAsync),
+#elif IOS
+                    CreateButton("Allow workouts", AllowWorkoutsAsync),
+                    CreateButton("Pause or resume the watch's workout", PauseOrResumeWorkoutAsync),
+                    CreateButton("End the watch's workout", EndWorkoutAsync),
+#endif
                     new Label { Text = "Log", FontAttributes = FontAttributes.Bold },
                     _log,
                 },
@@ -58,6 +74,9 @@ public sealed class MainPage : ContentPage
         _messaging.ApplicationContextChanged += OnApplicationContextChanged;
         _messaging.UserInfoReceived += OnUserInfoReceived;
         _messaging.FileTransferCompleted += OnFileTransferCompleted;
+#if IOS
+        MirroredWorkout.Shared.Changed += OnMirroredWorkoutChanged;
+#endif
         // The plugin starts listening on Android with its first call.
         await RunAsync(CheckAsync);
         if (!_hasRunLaunchActions)
@@ -73,6 +92,9 @@ public sealed class MainPage : ContentPage
         _messaging.ApplicationContextChanged -= OnApplicationContextChanged;
         _messaging.UserInfoReceived -= OnUserInfoReceived;
         _messaging.FileTransferCompleted -= OnFileTransferCompleted;
+#if IOS
+        MirroredWorkout.Shared.Changed -= OnMirroredWorkoutChanged;
+#endif
         base.OnDisappearing();
     }
 
@@ -84,7 +106,7 @@ public sealed class MainPage : ContentPage
         Log(_status.Text);
     }
 
-    // For tests on real devices with no one at the phone: --watchious-phone=check,hello,ask,context,info,workout,file presses
+    // For tests on real devices with no one at the phone: --watchious-phone=check,hello,ask,context,info,workout,file,allow presses
     // those buttons at start, and the log also goes to the console (xcrun devicectl device process launch --console).
     private async Task RunLaunchActionsAsync()
     {
@@ -106,6 +128,7 @@ public sealed class MainPage : ContentPage
                 "info" => TransferAsync,
                 "workout" => SendWorkoutAsync,
                 "file" => TransferFileAsync,
+                "allow" => AllowWorkoutsAsync,
                 _ => null,
             };
             if (step is null)
@@ -211,6 +234,35 @@ public sealed class MainPage : ContentPage
         await _messaging.TransferFileAsync(filePath, new Dictionary<string, object> { ["from"] = "phone" });
         Log($"File {Checksum(content)} on its way");
     }
+
+#if ANDROID
+    private async Task AllowWorkoutsAsync()
+    {
+        Log(await _watchWorkouts.AllowAsync());
+    }
+#elif IOS
+    private async Task AllowWorkoutsAsync()
+    {
+        Log(await MirroredWorkout.Shared.AllowAsync());
+    }
+
+    private Task PauseOrResumeWorkoutAsync()
+    {
+        MirroredWorkout.Shared.PauseOrResume();
+        return Task.CompletedTask;
+    }
+
+    private Task EndWorkoutAsync()
+    {
+        MirroredWorkout.Shared.End();
+        return Task.CompletedTask;
+    }
+
+    private void OnMirroredWorkoutChanged(object? sender, string text)
+    {
+        Log(text);
+    }
+#endif
 
     // The plugin raises this for a file from the watch, and on iOS also when one of this app's own has arrived there.
     private void OnFileTransferCompleted(object? sender, FileTransferCompletedEventArgs args)

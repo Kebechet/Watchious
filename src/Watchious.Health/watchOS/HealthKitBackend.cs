@@ -122,8 +122,7 @@ internal sealed partial class HealthKitBackend : IHealthBackend, IDisposable
                 type.Value.RawValue,
                 ToPlace(type.Value, options),
                 options.Swim?.PoolLengthMeters ?? 0,
-                options.RecordRoute ? 1 : 0,
-                options.SaveInHealth ? 1 : 0,
+                ToFeatures(options),
                 token));
         }
         catch (HealthKitException exception)
@@ -213,8 +212,23 @@ internal sealed partial class HealthKitBackend : IHealthBackend, IDisposable
 
     public async Task<bool> RecoverWorkoutAsync(WorkoutOptions options)
     {
-        await RunAsync(token => RecoverWorkout(options.RecordRoute ? 1 : 0, options.SaveInHealth ? 1 : 0, token));
+        await RunAsync(token => RecoverWorkout(ToFeatures(options), token));
         return HasWorkout() != 0;
+    }
+
+    private static WorkoutFeatures ToFeatures(WorkoutOptions options)
+    {
+        return (options.RecordRoute ? WorkoutFeatures.Route : WorkoutFeatures.None)
+            | (options.SaveInHealth ? WorkoutFeatures.Save : WorkoutFeatures.None)
+            | (options.MirrorToPhone ? WorkoutFeatures.Mirror : WorkoutFeatures.None);
+    }
+
+    public unsafe void SendToPhone(byte[] data)
+    {
+        fixed (byte* bytes = data)
+        {
+            SendToPhone(bytes, data.Length);
+        }
     }
 
     // The session runs on in HealthKit, which keeps the app running in the background; its updates reach no one until
@@ -349,6 +363,16 @@ internal sealed partial class HealthKitBackend : IHealthBackend, IDisposable
         NotAllowed = 3,
     }
 
+    // As HealthKitWorkout.swift numbers them.
+    [Flags]
+    private enum WorkoutFeatures
+    {
+        None = 0,
+        Route = 1,
+        Save = 2,
+        Mirror = 4,
+    }
+
     // HKWorkoutSessionLocationType
     private enum WorkoutPlaceType
     {
@@ -388,7 +412,7 @@ internal sealed partial class HealthKitBackend : IHealthBackend, IDisposable
     // poolLengthMeters is 0 for anything but a swim in a pool.
     [LibraryImport("__Internal", EntryPoint = "watchious_health_start_workout")]
     private static partial void StartWorkout(
-        int activityType, WorkoutPlaceType place, double poolLengthMeters, int isRouteRecorded, int isSaved, long token);
+        int activityType, WorkoutPlaceType place, double poolLengthMeters, WorkoutFeatures features, long token);
 
     [LibraryImport("__Internal", EntryPoint = "watchious_health_pause_workout")]
     private static partial void PauseWorkout();
@@ -397,7 +421,11 @@ internal sealed partial class HealthKitBackend : IHealthBackend, IDisposable
     private static partial void ResumeWorkout();
 
     [LibraryImport("__Internal", EntryPoint = "watchious_health_recover_workout")]
-    private static partial void RecoverWorkout(int isRouteRecorded, int isSaved, long token);
+    private static partial void RecoverWorkout(WorkoutFeatures features, long token);
+
+    // Copies the bytes.
+    [LibraryImport("__Internal", EntryPoint = "watchious_health_send_to_phone")]
+    private static unsafe partial void SendToPhone(byte* bytes, int count);
 
     [LibraryImport("__Internal", EntryPoint = "watchious_health_has_workout")]
     private static partial int HasWorkout();

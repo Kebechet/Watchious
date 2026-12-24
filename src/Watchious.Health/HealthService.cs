@@ -54,8 +54,11 @@ internal interface IHealthBackend
 
     // Reattaches to a workout of this app that the platform still runs, and tells whether there is one: after the app was
     // closed or restarted, and when ending one failed. The callbacks are set before. The options are those it started with, as
-    // far as they still matter: RecordRoute and SaveInHealth.
+    // far as they still matter: RecordRoute, SaveInHealth and MirrorToPhone.
     Task<bool> RecoverWorkoutAsync(WorkoutOptions options);
+
+    // For the phone app that mirrors the running workout (WorkoutOptions.MirrorToPhone), if it is in reach.
+    void SendToPhone(byte[] data);
 
     // The app goes away while the workout runs on: no more updates, and the workout isn't ended.
     void Detach();
@@ -115,8 +118,8 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
     private readonly SpeedMeter _speedMeter;
     // Then _speedMeter isn't needed.
     private bool _isSpeedMeasured;
-    private bool _isRouteRecorded;
-    private bool _isDiscarded;
+    // The running workout's, after a restart of the app only as far as the store keeps them.
+    private WorkoutOptions _options = WorkoutOptions.Default;
     private List<Location> _route = [];
     // How many of them _routes has, changed only within _storeLock.
     private int _savedLocationCount;
@@ -291,8 +294,7 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
             _metrics = new WorkoutMetrics();
             _speedMeter.Reset();
             _isSpeedMeasured = false;
-            _isRouteRecorded = options.RecordRoute;
-            _isDiscarded = !options.SaveInHealth;
+            _options = options;
             _route = [];
             _savedLocationCount = 0;
             _heartRateCount = 0;
@@ -455,8 +457,12 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
             _heartRateSum = saved.HeartRateSum;
             _maxHeartRate = saved.MaxHeartRate;
             _minHeartRate = saved.MinHeartRate;
-            _isRouteRecorded = saved.IsRouteRecorded;
-            _isDiscarded = saved.IsDiscarded;
+            _options = new WorkoutOptions
+            {
+                RecordRoute = saved.IsRouteRecorded,
+                SaveInHealth = !saved.IsDiscarded,
+                MirrorToPhone = saved.IsMirrored,
+            };
             _route = saved.IsRouteRecorded ? _routes?.Load(saved.Id) ?? [] : [];
             _savedLocationCount = _route.Count;
         }
@@ -482,7 +488,7 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
     {
         try
         {
-            return await _backend.RecoverWorkoutAsync(new WorkoutOptions { RecordRoute = _isRouteRecorded, SaveInHealth = !_isDiscarded });
+            return await _backend.RecoverWorkoutAsync(_options);
         }
         catch (Exception)
         {
@@ -623,8 +629,9 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
             _timeProvider.GetUtcNow(),
             _metrics.EnergyBurned,
             _metrics.Distance,
-            _isRouteRecorded,
-            _isDiscarded);
+            _options.RecordRoute,
+            !_options.SaveInHealth,
+            _options.MirrorToPhone);
     }
 
     private void AttachBackend()
@@ -761,6 +768,7 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
     private void OnMetrics(IReadOnlyDictionary<WorkoutMetric, double> values)
     {
         WorkoutMetrics metrics;
+        MirroredWorkout? mirrored;
         lock (_lock)
         {
             if (_session is null)
@@ -781,6 +789,12 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
             }
 
             metrics = _metrics;
+            mirrored = _options.MirrorToPhone ? MirroredWorkout.From(_session, metrics) : null;
+        }
+
+        if (mirrored is not null)
+        {
+            _backend.SendToPhone(mirrored.ToJson());
         }
 
         _events.Raise(MetricsReceived, this, metrics);

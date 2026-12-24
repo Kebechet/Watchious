@@ -2,6 +2,7 @@
      which is what Watchious.Messaging talks to. It shares the Counter sample's ApplicationId: on Android the Wearable
      Data Layer pairs two apps by applicationId and signing key, and on iOS the watch app names this app as its
      companion (build the watch app with -p:WatchiousCompanionAppBundleIdentifier=com.kebechet.watchious.counter).
+     On an iPhone its App ID needs HealthKit, for the watch's workout live on the iPhone.
      It is in neither solution, because it needs the MAUI workload. -->
 <Project Sdk="Microsoft.NET.Sdk">
 
@@ -15,15 +16,15 @@
     <ApplicationTitle>Watchious Phone</ApplicationTitle>
     <ApplicationDisplayVersion>0.1.0</ApplicationDisplayVersion>
     <ApplicationVersion>1</ApplicationVersion>
-    <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">23.0</SupportedOSPlatformVersion>
-    <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'">15.0</SupportedOSPlatformVersion>
+    <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">26.0</SupportedOSPlatformVersion>
+    <SupportedOSPlatformVersion Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'">17.0</SupportedOSPlatformVersion>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />
     <PackageReference Include="Plugin.Maui.WearableMessaging" Version="0.6.5" />
-    <!-- For the workout that the watch sends as an object. -->
-    <PackageReference Include="Kebechet.Types.Health" Version="7.0.3" />
+    <!-- For the watch's workouts: their types, and Health Connect. -->
+    <PackageReference Include="Kebechet.Maui.Health" Version="7.0.3" />
   </ItemGroup>
 
   <!-- iOS: the Counter watch app inside this app, as its companion. On a device, WatchiousWatchAppProvision is the watch

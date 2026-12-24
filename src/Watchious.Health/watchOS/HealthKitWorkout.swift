@@ -50,6 +50,7 @@ private enum WorkoutEndReason: Int32 {
     case permissionLost = 2
     case system = 3
     case failed = 4
+    case phone = 6
 
     init(_ error: Error) {
         switch (error as? HKError)?.code {
@@ -61,6 +62,15 @@ private enum WorkoutEndReason: Int32 {
             self = .failed
         }
     }
+}
+
+// HealthKitBackend.WorkoutFeatures, from WorkoutOptions.
+struct WorkoutFeatures: OptionSet {
+    let rawValue: Int32
+
+    static let route = WorkoutFeatures(rawValue: 1)
+    static let save = WorkoutFeatures(rawValue: 2)
+    static let mirror = WorkoutFeatures(rawValue: 4)
 }
 
 final class WatchiousWorkout: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutBuilderDelegate, @unchecked Sendable {
@@ -75,8 +85,7 @@ final class WatchiousWorkout: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutB
 
     private var session: HKWorkoutSession?
     private var builder: HKLiveWorkoutBuilder?
-    // WorkoutOptions.SaveInHealth
-    private var isSaved = true
+    private var features: WorkoutFeatures = .save
     private var isEnding = false
     // Why the session failed. HealthKit tells it around the time that it says that the session ended, in either order.
     private var failure: WorkoutEndReason?
@@ -138,7 +147,7 @@ final class WatchiousWorkout: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutB
     }
 
     // activityType is an HKWorkoutActivityType's raw value, and place an HKWorkoutSessionLocationType's.
-    func start(activityType: Int32, place: Int32, poolLengthMeters: Double, isRouteRecorded: Bool, isSaved: Bool, token: Int64) {
+    func start(activityType: Int32, place: Int32, poolLengthMeters: Double, features: WorkoutFeatures, token: Int64) {
         let configuration = HKWorkoutConfiguration()
         configuration.activityType = HKWorkoutActivityType(rawValue: UInt(activityType)) ?? .other
         configuration.locationType = HKWorkoutSessionLocationType(rawValue: Int(place)) ?? .unknown
@@ -157,9 +166,12 @@ final class WatchiousWorkout: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutB
             builder.delegate = self
             self.session = session
             self.builder = builder
-            self.isSaved = isSaved
+            self.features = features
             failure = nil
             pendingStart = (token, false, false)
+            if features.contains(.mirror) {
+                mirror(session)
+            }
             let start = Date()
             session.startActivity(with: start)
             builder.beginCollection(withStart: start) { _, error in
@@ -170,8 +182,8 @@ final class WatchiousWorkout: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutB
                     if let error {
                         self.failStart(error)
                     } else {
-                        if isRouteRecorded {
-                            WatchiousWorkoutRoute.shared.start(session, isSaved ? builder : nil, self.store)
+                        if features.contains(.route) {
+                            WatchiousWorkoutRoute.shared.start(session, features.contains(.save) ? builder : nil, self.store)
                         }
                         self.pendingStart?.isCollecting = true
                         self.completeStart()
@@ -219,7 +231,7 @@ final class WatchiousWorkout: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutB
 
     // After a crash or relaunch: the workout session HealthKit still runs for this app, with its builder, which go on
     // collecting into the same workout.
-    func recover(isRouteRecorded: Bool, isSaved: Bool, token: Int64) {
+    func recover(features: WorkoutFeatures, token: Int64) {
         guard session == nil else {
             complete(token, nil)
             return
@@ -235,10 +247,13 @@ final class WatchiousWorkout: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutB
                     builder.delegate = self
                     self.session = recovered
                     self.builder = builder
-                    self.isSaved = isSaved
+                    self.features = features
                     self.failure = nil
-                    if isRouteRecorded {
-                        WatchiousWorkoutRoute.shared.start(recovered, isSaved ? builder : nil, self.store)
+                    if features.contains(.mirror) {
+                        self.mirror(recovered)
+                    }
+                    if features.contains(.route) {
+                        WatchiousWorkoutRoute.shared.start(recovered, features.contains(.save) ? builder : nil, self.store)
                     }
                     // It may have been paused or resumed while the app was gone.
                     self.reportState(recovered.state, Date())
@@ -246,6 +261,23 @@ final class WatchiousWorkout: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutB
                 self.complete(token, error)
             }
         }
+    }
+
+    // While the iPhone is out of reach, HealthKit tries again every five seconds, and reports no error.
+    private func mirror(_ session: HKWorkoutSession) {
+        session.startMirroringToCompanionDevice { _, error in
+            if let error {
+                hostLog.warning("The iPhone doesn't show the workout: \(error.localizedDescription, privacy: .public)")
+            }
+        }
+    }
+
+    func sendToPhone(_ data: Data) {
+        guard let session, session.state == .running || session.state == .paused else {
+            return
+        }
+        // HealthKit logs it when the iPhone is out of reach. The next metrics have everything in them again.
+        session.sendToRemoteWorkoutSession(data: data) { _, _ in }
     }
 
     func pause() {
@@ -279,7 +311,7 @@ final class WatchiousWorkout: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutB
                     completion(endError ?? error)
                 }
             }
-            if self.isSaved {
+            if self.features.contains(.save) {
                 builder.finishWorkout(completion: finished)
             } else {
                 builder.discardWorkout()
@@ -335,6 +367,10 @@ final class WatchiousWorkout: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutB
                         }
                     }
                 }
+            } else if toState == .stopped {
+                // This app never stops a session before it ends it, so the iPhone that mirrors it did.
+                self.failure = .phone
+                self.endedOnItsOwn(workoutSession, date)
             } else if toState == .ended {
                 self.endedOnItsOwn(workoutSession, date)
             } else {
@@ -459,8 +495,7 @@ public func watchiousHealthStartWorkout(
     _ activityType: Int32,
     _ place: Int32,
     _ poolLengthMeters: Double,
-    _ isRouteRecorded: Int32,
-    _ isSaved: Int32,
+    _ features: Int32,
     _ token: Int64
 ) {
     DispatchQueue.main.async {
@@ -468,8 +503,7 @@ public func watchiousHealthStartWorkout(
             activityType: activityType,
             place: place,
             poolLengthMeters: poolLengthMeters,
-            isRouteRecorded: isRouteRecorded != 0,
-            isSaved: isSaved != 0,
+            features: WorkoutFeatures(rawValue: features),
             token: token)
     }
 }
@@ -489,9 +523,17 @@ public func watchiousHealthResumeWorkout() {
 }
 
 @_cdecl("watchious_health_recover_workout")
-public func watchiousHealthRecoverWorkout(_ isRouteRecorded: Int32, _ isSaved: Int32, _ token: Int64) {
+public func watchiousHealthRecoverWorkout(_ features: Int32, _ token: Int64) {
     DispatchQueue.main.async {
-        WatchiousWorkout.shared.recover(isRouteRecorded: isRouteRecorded != 0, isSaved: isSaved != 0, token: token)
+        WatchiousWorkout.shared.recover(features: WorkoutFeatures(rawValue: features), token: token)
+    }
+}
+
+@_cdecl("watchious_health_send_to_phone")
+public func watchiousHealthSendToPhone(_ bytes: UnsafePointer<UInt8>, _ count: Int32) {
+    let data = Data(bytes: bytes, count: Int(count))
+    DispatchQueue.main.async {
+        WatchiousWorkout.shared.sendToPhone(data)
     }
 }
 

@@ -33,7 +33,8 @@ internal sealed record SavedWorkout(
     // The route itself is in RouteFiles.
     bool IsRouteRecorded = false,
     // WorkoutOptions.SaveInHealth, the other way round, as what is missing in a file reads as false.
-    bool IsDiscarded = false);
+    bool IsDiscarded = false,
+    bool IsMirrored = false);
 
 internal sealed record SavedPause(DateTimeOffset Start, DateTimeOffset? End);
 
