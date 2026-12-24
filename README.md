@@ -1088,11 +1088,11 @@ later stand in for the published one on that machine, and the test refuses a ver
     `Directory.Packages.props` further up; `WatchiousRemoteSourceRoot` sets another. ⚠️ From Git Bash, set
     `MSYS_NO_PATHCONV=1` when a property holds a path on the Mac (such as `CodesignProvision=/Users/...`), or Git Bash
     turns it into a Windows path.
-  - ⚠️ **Tested .NET for iOS versions only.** The watch app starts .NET for iOS through internal functions (see
-    "watchOS runtime" under Design decisions), so the SDK fails the build with `WATCHIOUS003` on a .NET for iOS
-    version it hasn't been tested with. Tested: `27.2.10000` (.NET 10, workload set `10.0.404`:
-    `dotnet workload update --version 10.0.404`; also on a real watch) and `27.2.11039` (.NET 11.0.100, in the
-    watch simulator). `-p:WatchiousAllowUntestedIOSSdk=true` builds anyway, with a warning. A canary CI job
+  - ⚠️ **Tested .NET for iOS versions.** The watch app starts .NET for iOS through internal functions (see
+    "watchOS runtime" under Design decisions). A version without one of them fails the build with `WATCHIOUS003`, and one
+    that has them all but wasn't tested gives the warning `WATCHIOUS003`: start the app before you release it. Tested:
+    `27.2.10000` (.NET 10, workload set `10.0.404`: `dotnet workload update --version 10.0.404`; also on a real watch) and
+    `27.2.11039` (.NET 11.0.100, in the watch simulator). A canary CI job
     (`.github/workflows/watchos-canary.yml`) builds and starts the watch sample on each new .NET for iOS version
     before it is added to the list (`WatchiousTestedIOSSdkVersions`). Its badge at the top turns red when a newer
     .NET release, the next preview included, breaks the start-up, even while the tested versions still work; the run
@@ -1214,7 +1214,7 @@ which versions are updated by hand.
 | Styling | Semantic tokens plus a few explicit values. Never CSS. |
 | Navigation | Blazor `@page` routes plus source-generated typed helpers: `Navigation.GoToAsync(Routes.Workout(exerciseId: 5))`. A stack of pages, shown with each platform's own navigation and back gestures. |
 | Phone ↔ watch messaging | A separate, optional `Kebechet.Watchious.Messaging` package for the watch, **wire-compatible with [Plugin.Maui.WearableMessaging](https://github.com/Clinical-Support-Systems/Plugin.Maui.WearableMessaging)**, so a MAUI phone app uses that plugin unchanged: on Wear OS its `/message` JSON messages, `_requestId`/`_replyToId` replies, `/application_context` data item and `wearable_app` capability; on watchOS plain WatchConnectivity dictionaries with native replies. No Watchious phone package, because the plugin already covers the phone side of both platforms with the same concepts; gaps go upstream. The platforms require that on Wear OS the phone and watch apps share the applicationId and signing key, and that on watchOS the watch app is the iPhone app's companion (https://github.com/Kebechet/Watchious/issues/4). |
-| watchOS runtime | NativeAOT, built as .NET for iOS (`ios-arm64`) and relabelled for watchOS. Microsoft's runtime glue (`libxamarin`) is started the way its own `main` starts it, minus the iPhone app. ⚠️ That relies on internal start-up functions of .NET for iOS, which may change between versions, so the SDK builds only with the .NET for iOS versions it was tested with (`WatchiousAllowUntestedIOSSdk` overrides that) and a canary CI job tries each new one. Decided: a link-time check of those functions replaces the version list, failing only when one is missing and warning on an untested version (https://github.com/Kebechet/Watchious/issues/70). A supported start-up API is requested upstream in https://github.com/dotnet/macios/issues/27422. |
+| watchOS runtime | NativeAOT, built as .NET for iOS (`ios-arm64`) and relabelled for watchOS. Microsoft's runtime glue (`libxamarin`) is started the way its own `main` starts it, minus the iPhone app. ⚠️ That relies on internal start-up functions of .NET for iOS, which may change between versions, so the build fails when one is missing, warns about a .NET for iOS version it wasn't tested with, and a canary CI job tries each new one. An exact list of versions instead would break every watchOS build with each .NET for iOS update (https://github.com/Kebechet/Watchious/issues/70). A supported start-up API is requested upstream in https://github.com/dotnet/macios/issues/27422. |
 | Build | Automatic through `dotnet build`, no manual Xcode step. watchOS builds run on a Mac, or from Windows on a remote Mac like MAUI's "Pair to Mac". Releases come from CI pipelines, like a MAUI app. |
 | Debugging | A desktop preview of the same screens (`dotnet run -f net10.0`) and a live inspector of apps running on watches |
 | Testing | Watch simulators and emulators first, real watches later |
