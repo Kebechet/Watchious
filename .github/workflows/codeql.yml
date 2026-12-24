@@ -21,8 +21,7 @@ concurrency:
 jobs:
   analyze:
     name: Analyze (${{ matrix.language }})
-    # As in packages.yml: Gradle 8.13 needs the image's JDK 21.
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
       contents: read
@@ -53,8 +52,7 @@ jobs:
         working-directory: platforms/WearOS
         run: |
           set -euo pipefail
-          export JAVA_HOME="$JAVA_HOME_21_X64"
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'platforms;android-36' 'build-tools;36.0.0'
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'platforms;android-37.0' 'build-tools;36.0.0'
           ./gradlew assembleRelease --no-build-cache
 
       - uses: github/codeql-action/analyze@v4

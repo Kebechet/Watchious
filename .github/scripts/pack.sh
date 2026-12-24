@@ -8,9 +8,13 @@
 #   .github/scripts/pack.sh <version> [output folder, default artifacts/packages]
 #
 #   DOTNET        dotnet to pack with (default: dotnet)
-#   JAVA_HOME     the JDK Gradle runs on: 17 to 21 (Gradle 8.13 can't run on JDK 25). On Windows, Android Studio's,
-#                 for example "/c/Program Files/Android/openjdk/jdk-21.0.8".
-#   ANDROID_HOME  the Android SDK, with platform 36, unless platforms/WearOS/local.properties sets sdk.dir
+#   JAVA_HOME     the JDK Gradle runs on: 17 or later. .NET 10 for Android takes 17 to 21, so one of those does for both. On
+#                 Windows, for example "/c/Program Files/Android/openjdk/jdk-21.0.8".
+#   JavaSdkDirectory
+#                 the JDK of the .NET builds, when JAVA_HOME is a newer one
+#   ANDROID_HOME  the Android SDK, with platforms 36 and 37.0, unless platforms/WearOS/local.properties sets sdk.dir.
+#                 ⚠️ Platform 37.0 has to come from Android Studio or sdkmanager. Gradle can't read the package.xml of one
+#                 that .NET's InstallAndroidDependencies target installed ("Unable to create an instance of ...TypeDetails").
 #
 # The version goes in as -p:Version, so the assemblies carry it too. It also becomes PackageVersion, which the SDK writes
 # into its build/Watchious.Sdk.Version.props for the packages it references and the template into its template.json for

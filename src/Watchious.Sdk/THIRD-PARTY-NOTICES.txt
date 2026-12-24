@@ -106,9 +106,9 @@ built, with the third-party libraries of components 8 to 12 below, each under it
      androidx.transition:transition:1.6.0
      androidx.versionedparcelable:versionedparcelable:1.1.1
      androidx.wear:wear-core:1.1.0
-     androidx.wear.compose:compose-foundation:1.7.1
-     androidx.wear.compose:compose-material-core:1.7.1
-     androidx.wear.compose:compose-material3:1.7.1
+     androidx.wear.compose:compose-foundation:1.7.2
+     androidx.wear.compose:compose-material-core:1.7.2
+     androidx.wear.compose:compose-material3:1.7.2
      androidx.window:window:1.5.0
      androidx.window:window-core:1.5.0
      androidx.window:window-core-android:1.5.0
@@ -120,8 +120,8 @@ built, with the third-party libraries of components 8 to 12 below, each under it
 
 2. Kotlin standard library
    Maven artifacts (Maven Central):
-     org.jetbrains.kotlin:kotlin-stdlib:2.2.21
-     org.jetbrains.kotlin:kotlin-stdlib-common:2.2.21
+     org.jetbrains.kotlin:kotlin-stdlib:2.4.21
+     org.jetbrains.kotlin:kotlin-stdlib-common:2.4.21
    In this package: inside live/WearOS/watchious-live.apk
    Project: https://kotlinlang.org/
    Developer (its POM): Kotlin Team, JetBrains

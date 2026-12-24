@@ -34,11 +34,11 @@
        verification fails when one is missing. Wear Compose Material3 has no Microsoft package, so it comes from Google's
        Maven repository, unbound; its version must match Gradle's and the Wear Compose packages'. -->
   <ItemGroup>
-    <AndroidMavenLibrary Include="androidx.wear.compose:compose-material3" Version="1.7.1" Repository="Google" Bind="false" />
-    <PackageReference Include="Xamarin.AndroidX.Wear.Compose.Foundation" Version="1.7.1" />
+    <AndroidMavenLibrary Include="androidx.wear.compose:compose-material3" Version="1.7.2" Repository="Google" Bind="false" />
+    <PackageReference Include="Xamarin.AndroidX.Wear.Compose.Foundation" Version="1.7.2" />
     <!-- Image's icons; the version must match Gradle's material-icons-extended (1.7.8). -->
     <PackageReference Include="Xamarin.AndroidX.Compose.Material.Icons.Extended" Version="1.7.8.6" />
-    <PackageReference Include="Xamarin.AndroidX.Lifecycle.Runtime" Version="2.11.0.1" />
+    <PackageReference Include="Xamarin.AndroidX.Lifecycle.Runtime" Version="2.11.1" />
     <PackageReference Include="Xamarin.AndroidX.SavedState" Version="1.5.0.1" />
     <PackageReference Include="Xamarin.Kotlin.StdLib" Version="2.4.21" />
   </ItemGroup>
@@ -46,25 +46,36 @@
   <!-- Material3's own dependencies: the verification wants a direct reference for each, not one through another
        package. -->
   <ItemGroup>
-    <PackageReference Include="Xamarin.AndroidX.Compose.Animation" Version="1.12.1" />
-    <PackageReference Include="Xamarin.AndroidX.Compose.Animation.Graphics" Version="1.12.1" />
-    <PackageReference Include="Xamarin.AndroidX.Compose.Foundation" Version="1.12.1" />
+    <PackageReference Include="Xamarin.AndroidX.Compose.Animation" Version="1.13.0" />
+    <PackageReference Include="Xamarin.AndroidX.Compose.Animation.Graphics" Version="1.13.0" />
+    <PackageReference Include="Xamarin.AndroidX.Compose.Foundation" Version="1.13.0" />
     <PackageReference Include="Xamarin.AndroidX.Compose.Material.Icons.Core" Version="1.7.8.7" />
-    <PackageReference Include="Xamarin.AndroidX.Compose.Material.Ripple" Version="1.12.1" />
-    <PackageReference Include="Xamarin.AndroidX.Compose.Runtime" Version="1.12.1" />
-    <PackageReference Include="Xamarin.AndroidX.Compose.UI" Version="1.12.1" />
-    <PackageReference Include="Xamarin.AndroidX.Compose.UI.Text" Version="1.12.1" />
-    <PackageReference Include="Xamarin.AndroidX.Compose.UI.Util" Version="1.12.1" />
+    <PackageReference Include="Xamarin.AndroidX.Compose.Material.Ripple" Version="1.13.0" />
+    <PackageReference Include="Xamarin.AndroidX.Compose.Runtime" Version="1.13.0" />
+    <PackageReference Include="Xamarin.AndroidX.Compose.UI" Version="1.13.0" />
+    <PackageReference Include="Xamarin.AndroidX.Compose.UI.Text" Version="1.13.0" />
+    <PackageReference Include="Xamarin.AndroidX.Compose.UI.Util" Version="1.13.0" />
     <PackageReference Include="Xamarin.AndroidX.Core" Version="1.19.1" />
     <PackageReference Include="Xamarin.AndroidX.Graphics.Shapes" Version="1.1.0.3" />
     <PackageReference Include="Xamarin.AndroidX.ProfileInstaller.ProfileInstaller" Version="1.4.1.8" />
-    <PackageReference Include="Xamarin.AndroidX.Wear.Compose.Material.Core" Version="1.7.1" />
+    <PackageReference Include="Xamarin.AndroidX.Wear.Compose.Material.Core" Version="1.7.2" />
     <PackageReference Include="Xamarin.AndroidX.Wear.Core" Version="1.1.0.1" />
     <!-- AmbientLifecycleObserver, for IAmbientMode. -->
     <PackageReference Include="Xamarin.AndroidX.Wear" Version="1.4.0.2" />
     <!-- The ongoing activity of IRuntimeSession. -->
     <PackageReference Include="Xamarin.AndroidX.Wear.Ongoing" Version="1.1.0.3" />
     <PackageReference Include="Xamarin.KotlinX.Coroutines.Core" Version="1.11.0.1" />
+  </ItemGroup>
+
+  <!-- Compose 1.13 needs Lifecycle 2.11.1, but Activity 1.13.0.1, Fragment 1.8.9.3 and Emoji2 1.7.0 still ask for parts of
+       2.11.0.1, and NuGet reports the mix (NU1608) in every app. Named here at one version until newer packages of those
+       three ask for it themselves. -->
+  <ItemGroup>
+    <PackageReference Include="Xamarin.AndroidX.Lifecycle.LiveData.Core" Version="2.11.1" />
+    <PackageReference Include="Xamarin.AndroidX.Lifecycle.Process" Version="2.11.1" />
+    <PackageReference Include="Xamarin.AndroidX.Lifecycle.Runtime.Ktx" Version="2.11.1" />
+    <PackageReference Include="Xamarin.AndroidX.Lifecycle.ViewModelSavedState" Version="2.11.1" />
+    <PackageReference Include="Xamarin.AndroidX.NavigationEvent.Compose" Version="1.2.0" />
   </ItemGroup>
 
   <ItemGroup>
