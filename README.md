@@ -765,6 +765,11 @@ builder.Services.AddPushNotifications(); // Kebechet.Watchious.Push: inject IPus
   and its heart rate, and could resume and end it. Wear OS's Health Services ends an exercise when its app's process
   dies (seen on the emulator), so there the workout is over.
 
+  ⚠️ A workout can end without `Activity.End()`: another app starts one (a watch runs one at a time), the user takes a
+  permission away, or the watch gives up. An app saves its workouts in an `IWorkoutHandler`, which gets every finished one with
+  the reason, also when no page is open or the app was killed ("When a workout ends" in the
+  [package's README](src/Watchious.Health/README.md)).
+
 Each package brings its native part: on Wear OS a Java module, built with Gradle next to the host (Push has none: it uses
 Firebase's library), and a Swift file that the SDK compiles into the watchOS host (`WatchiousWatchOSHostSource`).
 

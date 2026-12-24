@@ -1,6 +1,7 @@
 @page "/workout"
 @implements IDisposable
 @inject IHealthService Health
+@inject IPreferences Preferences
 
 <List>
     <Label Style="TextStyle.Headline">Workout</Label>
@@ -8,6 +9,12 @@
     @if (!Health.IsSupported)
     {
         <Label Style="TextStyle.Caption">No health sensors here.</Label>
+    }
+    else if (isOtherAppsWorkoutRunning)
+    {
+        <Label>End the other app's workout?</Label>
+        <Button Text="End it and start" OnClick="ReplaceAsync" />
+        <Button Text="Cancel" OnClick="@(() => isOtherAppsWorkoutRunning = false)" />
     }
     else if (state is null)
     {
@@ -20,6 +27,7 @@
         <Button Text="End" OnClick="EndAsync" />
     }
     <Label Style="TextStyle.Caption">@status</Label>
+    <Label Style="TextStyle.Caption">Last: @lastWorkout</Label>
 </List>
 
 @code {
@@ -29,13 +37,20 @@
         new() { HealthDataType = HealthDataType.ExerciseSession, PermissionType = PermissionType.Write },
     ];
 
+    private const string RunTitle = "Watchious run";
+
     private WorkoutSessionState? state;
     private string heartRateText = "-- bpm";
     private string status = "";
+    private string lastWorkout = "";
+    private bool isOtherAppsWorkoutRunning;
 
     protected override async Task OnInitializedAsync()
     {
+        lastWorkout = WorkoutLog.GetLast(Preferences);
         Health.Activity.HeartRateReceived += OnHeartRate;
+        Health.Activity.StateChanged += OnStateChanged;
+        Health.Activity.WorkoutEnded += OnWorkoutEnded;
         // A workout started before the user left this page runs on.
         var active = await Health.Activity.GetActive();
         state = active?.State;
@@ -44,6 +59,8 @@
     public void Dispose()
     {
         Health.Activity.HeartRateReceived -= OnHeartRate;
+        Health.Activity.StateChanged -= OnStateChanged;
+        Health.Activity.WorkoutEnded -= OnWorkoutEnded;
     }
 
     private async Task RequestPermissionsAsync()
@@ -56,41 +73,31 @@
     {
         await RunAsync(async () =>
         {
-            await Health.Activity.Start(ActivityType.Running, "Watchious run");
-            state = WorkoutSessionState.Running;
-            status = "Running";
+            try
+            {
+                await Health.Activity.Start(ActivityType.Running, RunTitle);
+            }
+            catch (WorkoutStartException exception) when (exception.Error == WorkoutStartError.OtherAppsWorkoutRunning)
+            {
+                isOtherAppsWorkoutRunning = true;
+            }
         });
+    }
+
+    private async Task ReplaceAsync()
+    {
+        isOtherAppsWorkoutRunning = false;
+        await RunAsync(() => Health.Activity.Start(ActivityType.Running, RunTitle, replaceOtherAppsWorkout: true));
     }
 
     private async Task PauseOrResumeAsync()
     {
-        await RunAsync(async () =>
-        {
-            if (state == WorkoutSessionState.Paused)
-            {
-                await Health.Activity.Resume();
-                state = WorkoutSessionState.Running;
-            }
-            else
-            {
-                await Health.Activity.Pause();
-                state = WorkoutSessionState.Paused;
-            }
-
-            status = state.ToString()!;
-        });
+        await RunAsync(state == WorkoutSessionState.Paused ? Health.Activity.Resume : Health.Activity.Pause);
     }
 
     private async Task EndAsync()
     {
-        await RunAsync(async () =>
-        {
-            var workout = await Health.Activity.End();
-            state = null;
-            status = workout?.AverageHeartRate is null
-                ? "Ended"
-                : $"Ended, average {workout.AverageHeartRate.Value:F0} bpm";
-        });
+        await RunAsync(Health.Activity.End);
     }
 
     private async Task RunAsync(Func<Task> action)
@@ -103,6 +110,27 @@
         {
             status = exception.Message;
         }
+    }
+
+    private void OnStateChanged(object? sender, WorkoutSession session)
+    {
+        _ = InvokeAsync(() =>
+        {
+            state = session.State;
+            status = session.State.ToString();
+            StateHasChanged();
+        });
+    }
+
+    private void OnWorkoutEnded(object? sender, WorkoutEndedEventArgs ended)
+    {
+        _ = InvokeAsync(() =>
+        {
+            state = null;
+            status = ended.Reason == WorkoutEndReason.User ? "Ended" : $"Ended by the watch: {ended.Reason}";
+            lastWorkout = WorkoutLog.GetLast(Preferences);
+            StateHasChanged();
+        });
     }
 
     private void OnHeartRate(object? sender, HeartRateDto heartRate)

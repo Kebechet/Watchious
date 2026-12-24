@@ -27,7 +27,9 @@ internal sealed class WearOSHealthBackend(string? workoutRoute) : Java.Lang.Obje
 
     public Action<double, DateTimeOffset>? HeartRateReceived { get; set; }
 
-    public Action? WorkoutEnded { get; set; }
+    public Action<WorkoutSessionState, DateTimeOffset>? WorkoutStateChanged { get; set; }
+
+    public Action<WorkoutEndReason, DateTimeOffset>? WorkoutEnded { get; set; }
 
     public Task<IList<string>> RequestPermissionsAsync(IList<HealthPermissionDto> permissions, CancellationToken cancellationToken)
     {
@@ -39,9 +41,11 @@ internal sealed class WearOSHealthBackend(string? workoutRoute) : Java.Lang.Obje
         return result.Task;
     }
 
-    public Task StartWorkoutAsync(ActivityType activityType)
+    public Task StartWorkoutAsync(ActivityType activityType, bool replaceOtherAppsWorkout)
     {
-        return Run(callback => _healthServices.StartExercise(activityType.ToString(), this, callback));
+        var result = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _healthServices.StartExercise(activityType.ToString(), replaceOtherAppsWorkout, this, new StartCallback(result));
+        return result.Task;
     }
 
     public Task PauseWorkoutAsync()
@@ -76,9 +80,16 @@ internal sealed class WearOSHealthBackend(string? workoutRoute) : Java.Lang.Obje
         HeartRateReceived?.Invoke(beatsPerMinute, DateTimeOffset.FromUnixTimeMilliseconds(epochMilliseconds));
     }
 
-    public void OnEnded()
+    public void OnStateChanged(bool isPaused, long epochMilliseconds)
     {
-        WorkoutEnded?.Invoke();
+        WorkoutStateChanged?.Invoke(
+            isPaused ? WorkoutSessionState.Paused : WorkoutSessionState.Running,
+            DateTimeOffset.FromUnixTimeMilliseconds(epochMilliseconds));
+    }
+
+    public void OnEnded(int reason, long epochMilliseconds)
+    {
+        WorkoutEnded?.Invoke((WorkoutEndReason)reason, DateTimeOffset.FromUnixTimeMilliseconds(epochMilliseconds));
     }
 
     private static IEnumerable<string> ToAndroidPermissions(HealthPermissionDto permission)
@@ -114,6 +125,26 @@ internal sealed class WearOSHealthBackend(string? workoutRoute) : Java.Lang.Obje
             }
 
             result.TrySetException(new InvalidOperationException(error));
+        }
+    }
+
+    private sealed class StartCallback(TaskCompletionSource result) : Java.Lang.Object, WatchiousHealthServices.IStartCallback
+    {
+        public void OnStarted()
+        {
+            result.TrySetResult();
+        }
+
+        public void OnOtherAppsExerciseRunning()
+        {
+            result.TrySetException(new WorkoutStartException(
+                WorkoutStartError.OtherAppsWorkoutRunning,
+                "Another app's workout is running, and starting this one would end it."));
+        }
+
+        public void OnFailed(string error)
+        {
+            result.TrySetException(new WorkoutStartException(WorkoutStartError.Failed, error));
         }
     }
 
