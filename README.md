@@ -53,8 +53,8 @@ dotnet run -f net10.0
   the `ios` workload, and the `android` one too if the app also targets Wear OS, at a .NET for iOS version Watchious is
   tested with ("Tested .NET for iOS versions" under "Project and packaging"). From Windows the Mac builds the watch app over
   ssh: turn on Remote Login, add your ssh key, and connect once with `ssh me@my-mac`, so that its host key is known.
-  ⚠️ When .NET 11 is the newest SDK on that Mac, an app that targets `net10.0-watchos` needs a `global.json`:
-  `dotnet new globaljson --sdk-version 10.0.404 --roll-forward latestFeature`.
+  ⚠️ When .NET 11 is the newest SDK on that Mac, with workloads older than `11.101.2`, an app that targets
+  `net10.0-watchos` needs a `global.json`: `dotnet new globaljson --sdk-version 10.0.404 --roll-forward latestFeature`.
 
 ```bash
 dotnet new install Kebechet.Watchious.Templates
@@ -1162,7 +1162,7 @@ later stand in for the published one on that machine, and the test refuses a ver
     and with the newest Xcode, betas included, and opens a pull request that adds a version that passed to the list
     (`WatchiousTestedIOSSdkVersions`). Its badge at the top turns red when a newer
     .NET release, the next preview included, breaks the start-up, even while the tested versions still work; the run
-    shows which version it was. A .NET for iOS older than 27.0, which .NET SDK 11.0.100 uses for `net10.0-watchos`, fails
+    shows which version it was. A .NET for iOS older than 27.0, which .NET SDK 11.0.100 uses for `net10.0-watchos` at first, fails
     with `WATCHIOUS011` instead (the SDK's README says what to do).
 - <a id="net-11"></a>**.NET 11:** `dotnet new watchious --framework net11.0` makes the app; an existing one says `net11.0`
   instead of `net10.0` everywhere in its project. CI builds and tests the packages with both. For watchOS nothing changes
