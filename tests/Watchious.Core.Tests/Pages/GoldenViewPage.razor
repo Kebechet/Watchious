@@ -1,0 +1,73 @@
+@* What every control has (View.cs), on the controls where it shows. *@
+@inherits GoldenPage
+
+@switch (State.Step)
+{
+    case 0:
+        <VStack Padding="@(new(16, 6, 8, 6))" BackgroundColor="Colors.DarkSlateBlue">
+            <Label Margin="6" BackgroundColor="Colors.Teal">Margin</Label>
+            <Button Text="Button" Margin="@(new(24, 0, 0, 8))" />
+            <HStack Padding="4" BackgroundColor="Colors.Teal"><Label>A</Label><Label Margin="@(new(12, 0))">B</Label></HStack>
+        </VStack>
+        break;
+    case 1:
+        <VStack>
+            <Label WidthRequest="90" HeightRequest="32" BackgroundColor="Colors.Teal">90 × 32</Label>
+            <HStack>
+                <Button Text="A" WidthRequest="56" HeightRequest="40" />
+                <Image Icon="Icon.Heart" HeightRequest="32" />
+                <Label MinimumWidthRequest="40" MinimumHeightRequest="32" BackgroundColor="Colors.Teal">7</Label>
+            </HStack>
+            <VStack WidthRequest="400" MinimumHeightRequest="36" BackgroundColor="Colors.DarkSlateBlue"><Label>As wide as it can</Label></VStack>
+        </VStack>
+        break;
+    case 2:
+        <VStack>
+            <Label Opacity="0.5">Half</Label>
+            <Label IsVisible="false">Not here</Label>
+            <VStack IsEnabled="false">
+                <Button Text="Button" />
+                <TextField Text="Text" />
+            </VStack>
+        </VStack>
+        break;
+    case 3:
+        <VStack>
+            <Button Text="Red" BackgroundColor="Colors.Red" />
+            <Button Text="Sunrise" Background="@Sunrise" />
+        </VStack>
+        break;
+    case 4:
+        <VStack>
+            <Toggle Text="Toggle" IsOn="true" IsEnabled="false" />
+            <Toggle Text="Toggle" BackgroundColor="Colors.DarkSlateBlue" />
+        </VStack>
+        break;
+    case 5:
+        <VStack>
+            <TextField Text="Text" Background="@Sunrise" />
+            <TextField Placeholder="Name" BackgroundColor="Colors.DarkSlateBlue" HeightRequest="32" />
+        </VStack>
+        break;
+    case 6:
+        <List>
+            <Button Text="Red" BackgroundColor="Colors.Red" />
+            <Label IsVisible="false">Not here</Label>
+            <Label Background="@Sunrise">Label</Label>
+            <Button Text="Off" IsEnabled="false" BackgroundColor="Colors.Red" />
+        </List>
+        break;
+    case 7:
+        <VStack Background="@Sunrise">
+            <HStack>
+                <ProgressView Value="0.7" Style="ProgressViewStyle.Circular" WidthRequest="32" HeightRequest="32" />
+                <Picker Items="@(["1", "2", "3"])" SelectedIndex="1" WidthRequest="48" HeightRequest="60" />
+            </HStack>
+            <ProgressView Value="0.7" Style="ProgressViewStyle.Linear" WidthRequest="80" />
+        </VStack>
+        break;
+}
+
+@code {
+    private static readonly LinearGradientBrush Sunrise = new([new(Colors.Gold, 0), new(Colors.OrangeRed, 1)], new Point(0, 0), new Point(1, 0));
+}

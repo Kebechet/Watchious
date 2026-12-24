@@ -3,7 +3,7 @@ namespace Watchious.Core.Tests.Pages;
 // What the page of a golden file shows, step by step.
 public sealed class GoldenState
 {
-    public string Control { get; init; } = "";
+    public string Control { get; set; } = "";
 
     public List<string> Items { get; set; } = [];
 

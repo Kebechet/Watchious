@@ -1,25 +1,25 @@
 import SwiftUI
 
-// A page's background as C# resolved it (PageBackground.cs): a color as #RRGGBBAA, or "linear x1 y1 x2 y2" or
-// "radial cx cy r" followed by each stop's color and offset. Points are relative to the page, and a radial radius is a
-// fraction of the page's longer side, as in MAUI.
-enum PageBackgroundStyle: Equatable {
+// The Background of a page or a control as C# resolved it (Brush.ToProtocol): a color as #RRGGBBAA, or "linear x1 y1 x2 y2" or
+// "radial cx cy r" followed by each stop's color and offset. Points are relative to what it is drawn on, and a radial radius is a
+// fraction of the longer side, as in MAUI.
+enum BackgroundStyle: Equatable {
     case color(Color)
     case linear(stops: [Gradient.Stop], start: UnitPoint, end: UnitPoint)
     case radial(stops: [Gradient.Stop], center: UnitPoint, radius: CGFloat)
 
-    init?(_ value: String?) {
-        guard let value, !value.isEmpty else {
+    init?(of node: UiNode) {
+        guard let value = node.attribute("Background"), !value.isEmpty else {
             return nil
         }
         guard let style = Self.parse(value.split(separator: " ")) else {
-            reportUnknownValue(value, of: "Background", on: "Page")
+            reportUnknownValue(value, of: "Background", on: node.type)
             return nil
         }
         self = style
     }
 
-    private static func parse(_ parts: [Substring]) -> PageBackgroundStyle? {
+    private static func parse(_ parts: [Substring]) -> BackgroundStyle? {
         if parts.count == 1 {
             return color(parts[0]).map { .color($0) }
         }
@@ -64,7 +64,7 @@ enum PageBackgroundStyle: Equatable {
         return stops
     }
 
-    private static func color(_ hex: Substring) -> Color? {
+    static func color(_ hex: Substring) -> Color? {
         guard hex.hasPrefix("#"), hex.count == 9, let value = UInt32(hex.dropFirst(), radix: 16) else {
             return nil
         }
@@ -77,32 +77,38 @@ enum PageBackgroundStyle: Equatable {
     }
 }
 
+struct BackgroundView: View {
+    let style: BackgroundStyle
+
+    var body: some View {
+        switch style {
+        case .color(let color):
+            color
+        case .linear(let stops, let start, let end):
+            LinearGradient(stops: stops, startPoint: start, endPoint: end)
+        case .radial(let stops, let center, let radius):
+            GeometryReader { proxy in
+                RadialGradient(
+                    stops: stops,
+                    center: center,
+                    startRadius: 0,
+                    endRadius: max(radius * max(proxy.size.width, proxy.size.height), 0.5))
+            }
+        }
+    }
+}
+
 // The page's background behind its navigation container, and black while the watch shows the dimmed always-on screen
 // (as Wear OS requires there, and so both watches behave alike).
 struct PageBackgroundView: View {
-    let style: PageBackgroundStyle?
+    let style: BackgroundStyle?
     @Environment(\.isLuminanceReduced) private var isLuminanceReduced
 
     var body: some View {
-        if isLuminanceReduced {
-            Color.black
+        if let style, !isLuminanceReduced {
+            BackgroundView(style: style)
         } else {
-            switch style {
-            case .color(let color):
-                color
-            case .linear(let stops, let start, let end):
-                LinearGradient(stops: stops, startPoint: start, endPoint: end)
-            case .radial(let stops, let center, let radius):
-                GeometryReader { proxy in
-                    RadialGradient(
-                        stops: stops,
-                        center: center,
-                        startRadius: 0,
-                        endRadius: max(radius * max(proxy.size.width, proxy.size.height), 0.5))
-                }
-            case nil:
-                Color.black
-            }
+            Color.black
         }
     }
 }

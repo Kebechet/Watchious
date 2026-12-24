@@ -19,7 +19,7 @@ final class GoldenRuntime: @unchecked Sendable {
 
     // Not about what a control looks like here: they show what other files show too, or only Wear OS draws them.
     private static let withoutPicture: Set<String> = [
-        "failed-batch", "navigation", "refused-batches", "wearcurvedtext", "wearedgebutton", "weartimetext",
+        "every-view", "failed-batch", "navigation", "refused-batches", "wearcurvedtext", "wearedgebutton", "weartimetext",
     ]
 
     private let answers = DispatchSemaphore(value: 0)

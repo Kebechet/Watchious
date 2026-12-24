@@ -3,8 +3,8 @@ using System.Text;
 
 namespace Watchious.Controls;
 
-// MAUI's brushes for a Background. A brush is immutable here: a page sets a new one to change its background, so the
-// change raises PropertyChanged.
+// MAUI's brushes for the Background of a page or a control. A brush is immutable here: a page sets a new one to change its
+// background, so the change raises PropertyChanged.
 public abstract class Brush
 {
     private protected Brush()
@@ -14,6 +14,15 @@ public abstract class Brush
     // The background as the hosts read it: a color as #RRGGBBAA, or "linear x1 y1 x2 y2" / "radial cx cy r" followed
     // by each stop's color and offset. Null for no background.
     internal abstract string? ToProtocol();
+
+    // The colors it is made of; none for no background.
+    internal abstract IReadOnlyList<Color> Colors { get; }
+
+    // MAUI's rule: Background wins over BackgroundColor.
+    internal static string? ToProtocol(Brush? background, Color? backgroundColor)
+    {
+        return background?.ToProtocol() ?? backgroundColor?.ToProtocol();
+    }
 }
 
 // Equal when their colors are, as MAUI's.
@@ -36,6 +45,8 @@ public sealed class SolidColorBrush(Color color) : Brush
     {
         return Color.ToProtocol();
     }
+
+    internal override IReadOnlyList<Color> Colors => [Color];
 }
 
 // A color at an offset along the gradient, from 0 to 1. Equal when the colors are and the offsets nearly, as MAUI's.
@@ -57,7 +68,7 @@ public sealed class GradientStop(Color color, float offset)
     }
 }
 
-// A point relative to the page: (0, 0) its top left, (1, 1) its bottom right.
+// A point relative to the page or control: (0, 0) its top left, (1, 1) its bottom right.
 public readonly record struct Point(double X, double Y);
 
 public abstract class GradientBrush : Brush
@@ -69,6 +80,8 @@ public abstract class GradientBrush : Brush
     }
 
     public IReadOnlyList<GradientStop> GradientStops { get; }
+
+    internal override IReadOnlyList<Color> Colors => [.. GradientStops.Select(stop => stop.Color)];
 
     // A gradient with one stop is that stop's color. One without any is empty, as in MAUI: the page's BackgroundColor
     // shows instead, or the theme's background.
@@ -119,7 +132,7 @@ public sealed class LinearGradientBrush(IReadOnlyList<GradientStop> gradientStop
     }
 }
 
-// MAUI's RadialGradientBrush: circles around Center, with Radius a fraction of the page's longer side; by default from
+// MAUI's RadialGradientBrush: circles around Center, with Radius a fraction of its longer side; by default from
 // the middle, 0.5 reaching the two edges across the longer side.
 public sealed class RadialGradientBrush(IReadOnlyList<GradientStop> gradientStops, Point center, double radius)
     : GradientBrush(gradientStops)

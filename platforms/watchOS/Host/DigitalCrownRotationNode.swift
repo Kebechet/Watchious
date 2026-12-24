@@ -20,6 +20,7 @@ struct DigitalCrownRotationNode: View {
             }
         }
         .environment(\.watchiousLayoutParent, .stack)
+        .containerPadding(node)
         .focusable()
         .digitalCrownRotation($value, from: from, through: through, by: by)
         .onChange(of: value) { _, newValue in

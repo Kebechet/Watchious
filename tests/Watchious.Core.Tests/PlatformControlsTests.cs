@@ -78,7 +78,7 @@ public class PlatformControlsTests
         curvedText.Attribute("Text").ShouldBe("Swipe");
         edgeButton.Attribute("Text").ShouldBe("Add");
         edgeButton.Attribute("Icon").ShouldBe("Plus");
-        edgeButton.Attribute("IsEnabled").ShouldBe("true");
+        edgeButton.Attributes.ShouldNotContainKey("IsEnabled");
     }
 
     [Fact]

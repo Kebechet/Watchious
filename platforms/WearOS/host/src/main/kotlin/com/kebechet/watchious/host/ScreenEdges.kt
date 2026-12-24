@@ -37,7 +37,13 @@ import androidx.wear.compose.material3.timeTextSeparator
 // The Wear-only controls that sit on the round screen's edges (Wear.TimeText, Wear.CurvedText and Wear.EdgeButton in
 // C#). Wherever a page puts them, its ScreenScaffold shows them on the edges, and they take no place in the layout.
 // A data class, so that a page that rebuilds it with the same nodes doesn't recompose what reads it.
-internal data class ScreenEdges(val timeText: UiNode?, val curvedText: UiNode?, val edgeButton: UiNode?) {
+internal data class ScreenEdges(
+    val timeText: UiNode?,
+    val curvedText: UiNode?,
+    val edgeButton: UiNode?,
+    // Whether no control around it is disabled.
+    val isEdgeButtonEnabled: Boolean = true,
+) {
     val isEmpty: Boolean get() = timeText == null && curvedText == null && edgeButton == null
 
     companion object {
@@ -56,20 +62,29 @@ internal fun UiNode.screenEdges(): ScreenEdges {
     var timeText: UiNode? = null
     var curvedText: UiNode? = null
     var edgeButton: UiNode? = null
-    fun visit(node: UiNode) {
+    var isEdgeButtonEnabled = true
+    fun visit(node: UiNode, isParentEnabled: Boolean) {
+        if (node.isInvisible()) {
+            return
+        }
+        val isEnabled = isParentEnabled && node.attribute("IsEnabled") != "false"
         when (node.type) {
             "Wear.TimeText" -> timeText = node
             "Wear.CurvedText" -> curvedText = node
-            "Wear.EdgeButton" -> edgeButton = node
+            "Wear.EdgeButton" -> {
+                edgeButton = node
+                isEdgeButtonEnabled = isEnabled
+            }
         }
-        node.children.forEach(::visit)
+        node.children.forEach { visit(it, isEnabled) }
     }
-    children.forEach(::visit)
-    return ScreenEdges(timeText, curvedText, edgeButton)
+    children.forEach { visit(it, isParentEnabled = true) }
+    return ScreenEdges(timeText, curvedText, edgeButton, isEdgeButtonEnabled)
 }
 
 // Whether a page draws its own ScreenScaffold, which shows the edges; another page gets one from the navigation stack.
-internal fun UiNode.hasScreenScaffold(): Boolean = type == "List" || type == "ScrollView" || children.any { it.hasScreenScaffold() }
+internal fun UiNode.hasScreenScaffold(): Boolean =
+    !isInvisible() && (type == "List" || type == "ScrollView" || children.any { it.hasScreenScaffold() })
 
 @Composable
 internal fun EdgesScreenScaffold(
@@ -86,7 +101,7 @@ internal fun EdgesScreenScaffold(
     } else {
         ScreenScaffold(
             scrollState = state,
-            edgeButton = { ScreenEdgeButton(edgeButton, dispatch) },
+            edgeButton = { ScreenEdgeButton(edgeButton, edges.isEdgeButtonEnabled, dispatch) },
             timeText = edges.timeTextSlot(),
         ) { padding -> Edges(edges, padding, content) }
     }
@@ -127,7 +142,7 @@ internal fun EdgesScreenScaffold(
         val currentSpaceBelowContent by rememberUpdatedState(spaceBelowContent)
         ScreenScaffold(
             scrollInfoProvider = remember(state) { EdgeScrollInfo(state) { currentSpaceBelowContent() } },
-            edgeButton = { ScreenEdgeButton(edgeButton, dispatch) },
+            edgeButton = { ScreenEdgeButton(edgeButton, edges.isEdgeButtonEnabled, dispatch) },
             timeText = edges.timeTextSlot(),
             scrollIndicator = scrollIndicator,
         ) { padding -> Edges(edges, padding, content) }
@@ -213,10 +228,10 @@ private fun ScreenCurvedText(node: UiNode) {
 }
 
 @Composable
-private fun ScreenEdgeButton(node: UiNode, dispatch: EventDispatch) {
+private fun ScreenEdgeButton(node: UiNode, isEnabled: Boolean, dispatch: EventDispatch) {
     EdgeButton(
         onClick = { node.dispatch("click", null, dispatch) },
-        enabled = node.attribute("IsEnabled") != "false",
+        enabled = isEnabled,
     ) {
         val icon = node.attribute("Icon")?.let(::watchiousIcon)
         if (icon != null) {

@@ -15,22 +15,33 @@ class FakeElement {
         this.childNodes = [];
         this.dataset = {};
         this.style = { setProperty() {} };
-        this.classList = { add() {} };
+        this.classList = { add() {}, toggle() {} };
+        this.parentNode = null;
     }
 
     append(...children) {
-        this.childNodes.push(...children);
+        for (const child of children) {
+            this.insertBefore(child, null);
+        }
+    }
+
+    insertBefore(child, next) {
+        child.remove();
+        this.childNodes.splice(next ? this.childNodes.indexOf(next) : this.childNodes.length, 0, child);
+        child.parentNode = this;
+    }
+
+    remove() {
+        this.parentNode?.childNodes.splice(this.parentNode.childNodes.indexOf(this), 1);
+        this.parentNode = null;
     }
 
     replaceChildren(...children) {
-        this.childNodes = children;
+        [...this.childNodes].forEach((child) => child.remove());
+        this.append(...children);
     }
 
     setAttribute() {}
-
-    getBoundingClientRect() {
-        return { width: 227, height: 227 };
-    }
 }
 
 const elementsById = new Map();

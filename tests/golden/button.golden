@@ -1,5 +1,5 @@
 # Button: with all it can send, without what is optional, and with other values.
-> AwAAAAsAAAAAAQEAAAAPAAAATmF2aWdhdGlvblN0YWNrBQEAAAAEAAAAYmFjawEAAAAAAAAAAQIAAAAEAAAAUGFnZQMCAAAABQAAAFJvdXRlAQAAAC8IAQAAAAAAAAACAAAACAAAAAAAAAAAAQAAAAEDAAAABgAAAFZTdGFjawIEAAAABQAAAAogICAgCAMAAAAAAAAABAAAAAgCAAAAAAAAAAMAAAABBQAAAAYAAABCdXR0b24DBQAAAAQAAABUZXh0BQAAAFN0YXJ0AwUAAAAJAAAASXNFbmFibGVkBAAAAHRydWUFBQAAAAUAAABjbGljawIAAAAAAAAAAwUAAAARAAAASG9yaXpvbnRhbE9wdGlvbnMFAAAAU3RhcnQDBQAAAA8AAABWZXJ0aWNhbE9wdGlvbnMDAAAARW5kCAMAAAAAAAAABQAAAAEGAAAABgAAAEhTdGFjawgDAAAAAgAAAAYAAAABBwAAAAYAAABCdXR0b24DBwAAAAQAAABUZXh0BQAAAFN0YXJ0AwcAAAAJAAAASXNFbmFibGVkBAAAAHRydWUFBwAAAAUAAABjbGljawMAAAAAAAAAAwcAAAARAAAASG9yaXpvbnRhbE9wdGlvbnMFAAAAU3RhcnQDBwAAAA8AAABWZXJ0aWNhbE9wdGlvbnMDAAAARW5kCAYAAAAAAAAABwAAAA==
+> AwAAAAsAAAAAAQEAAAAPAAAATmF2aWdhdGlvblN0YWNrBQEAAAAEAAAAYmFjawEAAAAAAAAAAQIAAAAEAAAAUGFnZQMCAAAABQAAAFJvdXRlAQAAAC8IAQAAAAAAAAACAAAACAAAAAAAAAAAAQAAAAEDAAAABgAAAFZTdGFjawIEAAAABQAAAAogICAgCAMAAAAAAAAABAAAAAgCAAAAAAAAAAMAAAABBQAAAAYAAABCdXR0b24DBQAAAAQAAABUZXh0BQAAAFN0YXJ0BQUAAAAFAAAAY2xpY2sCAAAAAAAAAAMFAAAAEQAAAEhvcml6b250YWxPcHRpb25zBQAAAFN0YXJ0AwUAAAAPAAAAVmVydGljYWxPcHRpb25zAwAAAEVuZAgDAAAAAAAAAAUAAAABBgAAAAYAAABIU3RhY2sIAwAAAAIAAAAGAAAAAQcAAAAGAAAAQnV0dG9uAwcAAAAEAAAAVGV4dAUAAABTdGFydAUHAAAABQAAAGNsaWNrAwAAAAAAAAADBwAAABEAAABIb3Jpem9udGFsT3B0aW9ucwUAAABTdGFydAMHAAAADwAAAFZlcnRpY2FsT3B0aW9ucwMAAABFbmQIBgAAAAAAAAAHAAAA
   Reset
   CreateElement 1 NavigationStack
   SetEvent 1 back=1
@@ -13,7 +13,6 @@
   InsertChild 2[0] 3
   CreateElement 5 Button
   SetAttribute 5 Text=Start
-  SetAttribute 5 IsEnabled=true
   SetEvent 5 click=2
   SetAttribute 5 HorizontalOptions=Start
   SetAttribute 5 VerticalOptions=End
@@ -22,7 +21,6 @@
   InsertChild 3[2] 6
   CreateElement 7 Button
   SetAttribute 7 Text=Start
-  SetAttribute 7 IsEnabled=true
   SetEvent 7 click=3
   SetAttribute 7 HorizontalOptions=Start
   SetAttribute 7 VerticalOptions=End
@@ -31,10 +29,10 @@
 |   1 NavigationStack @back=1
 |     2 Page Route="/"
 |       3 VStack
-|         5 Button HorizontalOptions="Start" IsEnabled="true" Text="Start" VerticalOptions="End" @click=2
+|         5 Button HorizontalOptions="Start" Text="Start" VerticalOptions="End" @click=2
 |         4 #text "\n    "
 |         6 HStack
-|           7 Button HorizontalOptions="Start" IsEnabled="true" Text="Start" VerticalOptions="End" @click=3
+|           7 Button HorizontalOptions="Start" Text="Start" VerticalOptions="End" @click=3
 > AwAAAAQFAAAABAAAAFRleHQGBQAAAAUAAABjbGljawQFAAAAEQAAAEhvcml6b250YWxPcHRpb25zBAUAAAAPAAAAVmVydGljYWxPcHRpb25zBAcAAAAEAAAAVGV4dAYHAAAABQAAAGNsaWNrBAcAAAARAAAASG9yaXpvbnRhbE9wdGlvbnMEBwAAAA8AAABWZXJ0aWNhbE9wdGlvbnM=
   RemoveAttribute 5 Text
   RemoveEvent 5 click
@@ -48,21 +46,21 @@
 |   1 NavigationStack @back=1
 |     2 Page Route="/"
 |       3 VStack
-|         5 Button IsEnabled="true"
+|         5 Button
 |         4 #text "\n    "
 |         6 HStack
-|           7 Button IsEnabled="true"
-> AwAAAAMFAAAABAAAAFRleHQEAAAAU3RvcAMFAAAACQAAAElzRW5hYmxlZAUAAABmYWxzZQUFAAAABQAAAGNsaWNrBAAAAAAAAAADBQAAABEAAABIb3Jpem9udGFsT3B0aW9ucwQAAABGaWxsAwUAAAAPAAAAVmVydGljYWxPcHRpb25zBgAAAENlbnRlcgMHAAAABAAAAFRleHQEAAAAU3RvcAMHAAAACQAAAElzRW5hYmxlZAUAAABmYWxzZQUHAAAABQAAAGNsaWNrBQAAAAAAAAADBwAAABEAAABIb3Jpem9udGFsT3B0aW9ucwQAAABGaWxsAwcAAAAPAAAAVmVydGljYWxPcHRpb25zBgAAAENlbnRlcg==
+|           7 Button
+> AwAAAAMFAAAABAAAAFRleHQEAAAAU3RvcAUFAAAABQAAAGNsaWNrBAAAAAAAAAADBQAAABEAAABIb3Jpem9udGFsT3B0aW9ucwQAAABGaWxsAwUAAAAPAAAAVmVydGljYWxPcHRpb25zBgAAAENlbnRlcgMFAAAACQAAAElzRW5hYmxlZAUAAABmYWxzZQMHAAAABAAAAFRleHQEAAAAU3RvcAUHAAAABQAAAGNsaWNrBQAAAAAAAAADBwAAABEAAABIb3Jpem9udGFsT3B0aW9ucwQAAABGaWxsAwcAAAAPAAAAVmVydGljYWxPcHRpb25zBgAAAENlbnRlcgMHAAAACQAAAElzRW5hYmxlZAUAAABmYWxzZQ==
   SetAttribute 5 Text=Stop
-  SetAttribute 5 IsEnabled=false
   SetEvent 5 click=4
   SetAttribute 5 HorizontalOptions=Fill
   SetAttribute 5 VerticalOptions=Center
+  SetAttribute 5 IsEnabled=false
   SetAttribute 7 Text=Stop
-  SetAttribute 7 IsEnabled=false
   SetEvent 7 click=5
   SetAttribute 7 HorizontalOptions=Fill
   SetAttribute 7 VerticalOptions=Center
+  SetAttribute 7 IsEnabled=false
 | 0 #root
 |   1 NavigationStack @back=1
 |     2 Page Route="/"

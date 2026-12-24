@@ -1,0 +1,123 @@
+import SwiftUI
+
+// What every control has in C# (View.cs), from the outside in: the margin, whether it is enabled, the opacity, the background and
+// the size. A container puts its padding inside of that (containerPadding). None of it is left out when it isn't set, as SwiftUI would
+// give the control a new identity, without its state, when that changes.
+struct ViewPropertiesModifier: ViewModifier {
+    let node: UiNode
+
+    func body(content: Content) -> some View {
+        RequestedSizeLayout(size: RequestedSize(of: node)) {
+            content
+        }
+        .background {
+            if !node.drawsOwnBackground, let style = BackgroundStyle(of: node) {
+                BackgroundView(style: style)
+            }
+        }
+        .opacity(node.number("Opacity") ?? 1)
+        .allowsHitTesting(node.attribute("InputTransparent") != "true")
+        .disabled(node.attribute("IsEnabled") == "false")
+        .padding(node.thickness("Margin"))
+    }
+}
+
+extension View {
+    func containerPadding(_ node: UiNode) -> some View {
+        padding(node.thickness("Padding"))
+    }
+}
+
+extension UiNode {
+    // These have a shape of their own, which their Background fills.
+    var drawsOwnBackground: Bool {
+        type == "Button" || type == "Toggle" || type == "TextField"
+    }
+
+    var isInvisible: Bool {
+        attribute("IsVisible") == "false"
+    }
+
+    // Can be read on the Background; nil without one.
+    var textColor: Color? {
+        attribute("TextColor").flatMap { BackgroundStyle.color(Substring($0)) }
+    }
+
+    func number(_ name: String) -> CGFloat? {
+        attribute(name).flatMap(Double.init).map { CGFloat($0) }
+    }
+
+    // "left top right bottom", mirrored like the rest of the layout where text runs from right to left.
+    func thickness(_ name: String) -> EdgeInsets {
+        guard let value = attribute(name) else {
+            return EdgeInsets()
+        }
+        let sides = value.split(separator: " ").compactMap { Double($0) }
+        guard sides.count == 4 else {
+            reportUnknownValue(value, of: name, on: type)
+            return EdgeInsets()
+        }
+        return EdgeInsets(top: sides[1], leading: sides[0], bottom: sides[3], trailing: sides[2])
+    }
+}
+
+struct RequestedSize: Equatable {
+    let width: CGFloat?
+    let height: CGFloat?
+    let minimumWidth: CGFloat
+    let minimumHeight: CGFloat
+
+    init(of node: UiNode) {
+        width = node.number("WidthRequest")
+        height = node.number("HeightRequest")
+        minimumWidth = node.number("MinimumWidthRequest") ?? 0
+        minimumHeight = node.number("MinimumHeightRequest") ?? 0
+    }
+}
+
+// A control in the size it asks for, but within the space there is, which SwiftUI's own frame doesn't care about. It is in the middle
+// if it doesn't fill that size. A minimum wins over a smaller size, as in MAUI.
+struct RequestedSizeLayout: Layout {
+    let size: RequestedSize
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let subview = subviews.first else {
+            return .zero
+        }
+        let own = subview.sizeThatFits(offer(proposal, to: subview))
+        return CGSize(
+            width: requested(size.width, minimum: size.minimumWidth, space: proposal.width) ?? max(own.width, least(size.minimumWidth, proposal.width)),
+            height: requested(size.height, minimum: size.minimumHeight, space: proposal.height)
+                ?? max(own.height, least(size.minimumHeight, proposal.height)))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(at: CGPoint(x: bounds.midX, y: bounds.midY), anchor: .center, proposal: ProposedViewSize(bounds.size))
+    }
+
+    // What the control may take. One that would be smaller than its minimum is offered just that, as some fill what they are offered.
+    private func offer(_ proposal: ProposedViewSize, to subview: LayoutSubview) -> ProposedViewSize {
+        var offer = ProposedViewSize(
+            width: requested(size.width, minimum: size.minimumWidth, space: proposal.width) ?? proposal.width,
+            height: requested(size.height, minimum: size.minimumHeight, space: proposal.height) ?? proposal.height)
+        guard size.minimumWidth > 0 || size.minimumHeight > 0 else {
+            return offer
+        }
+        let own = subview.sizeThatFits(offer)
+        if own.width < size.minimumWidth {
+            offer.width = least(size.minimumWidth, proposal.width)
+        }
+        if own.height < size.minimumHeight {
+            offer.height = least(size.minimumHeight, proposal.height)
+        }
+        return offer
+    }
+
+    private func requested(_ value: CGFloat?, minimum: CGFloat, space: CGFloat?) -> CGFloat? {
+        value.map { least(max($0, minimum), space) }
+    }
+
+    private func least(_ value: CGFloat, _ space: CGFloat?) -> CGFloat {
+        min(value, space ?? value)
+    }
+}

@@ -273,9 +273,36 @@ its code creates a `ClientWebSocket`, a `SocketsHttpHandler` or a class of `Syst
 > the Razor team keeps by design (https://github.com/dotnet/razor/issues/12620). So the text control keeps MAUI's
 > name. Its content is the text, as in SwiftUI: `<Label>Count: @count</Label>`.
 
-Every control but `List` and `ScrollView` takes MAUI's `HorizontalOptions` and `VerticalOptions` (`LayoutOptions.Start`,
-`Center`, `End`, `Fill`) to say where it sits in the space its parent gives it, with MAUI's rules, the same on both
-watches and in the preview:
+Every control but the ones on a Wear OS screen's edges (the `Wear` namespace) has the properties of MAUI's views, under MAUI's
+names, and they look the same on both watches and in the preview:
+
+| Property | What it does |
+|---|---|
+| `Margin` | Space around the control: `Margin="8"`, `Margin="@(new(8, 4))"` (left and right, above and below) or `@(new(1, 2, 3, 4))` (left, top, right, bottom) |
+| `Padding` | Space inside a `VStack`, `HStack`, `ScrollView` or `DigitalCrownRotation`, written like a `Margin` |
+| `WidthRequest`, `HeightRequest` | The control's size, with its padding and without its margin. It is never larger than the space there is |
+| `MinimumWidthRequest`, `MinimumHeightRequest` | The least size; the control still grows with its content |
+| `IsVisible` | `false` takes the control and its place off the screen. Unlike with `@if`, the components in it stay, with their fields |
+| `IsEnabled` | `false` disables the control and every one in it |
+| `Opacity` | From 0, which can't be seen but keeps its place, to 1 |
+| `InputTransparent` | `true` lets touches through the control and every one in it |
+| `BackgroundColor`, `Background` | A color or one of MAUI's brushes. The brush wins |
+
+- A control that is smaller than its size sits in the middle of it.
+- The background is a rectangle behind the control, inside its margin. A `Button`, `Toggle` and `TextField` have a shape of
+  their own, and their background fills that: the capsule of a button, or the whole row of a `List` on an Apple Watch. Their
+  text turns white or black, whichever can be read on it.
+- The controls on the screen's edges have `IsVisible`, and `Wear.EdgeButton` has `IsEnabled` too.
+
+```razor
+<VStack Padding="@(new(12, 8))" BackgroundColor="Colors.DarkSlateBlue">
+    <Label Margin="4">Set 3 of 5</Label>
+    <Button Text="Start" BackgroundColor="Colors.Red" IsEnabled="isReady" OnClick="Start" />
+</VStack>
+```
+
+The Counter sample's Properties page has switches for some of them. MAUI's `HorizontalOptions` and `VerticalOptions`
+(`LayoutOptions.Start`, `Center`, `End`, `Fill`) say where a control sits in the space its parent gives it, with MAUI's rules:
 
 - A `VStack` places a child by its `HorizontalOptions` within the stack's own width, and so do a `ScrollView` and a
   `List` row; an `HStack` places a child by its `VerticalOptions` within the row's height. A stack ignores the options
@@ -361,8 +388,8 @@ touches the content, as with a `Picker`:
 
 `Image` also shows system icons in each platform's own style: `<Image Icon="Icon.Heart" />` is the SF Symbol
 `heart.fill` on watchOS and the Material icon `Favorite` (Rounded, the style of Wear OS) on Wear OS. An icon takes the
-colour of the text around it, and on watchOS its size too (Wear OS draws it 24 dp); `Width` or `Height` sizes it, and
-one of them sizes both sides, as icons are square. `AppleSymbol` and `MaterialIcon` name any other icon of one platform,
+colour of the text around it, and on watchOS its size too (Wear OS draws it 24 dp); `WidthRequest` or `HeightRequest`
+sizes it, and one of them sizes both sides, as icons are square. `AppleSymbol` and `MaterialIcon` name any other icon of one platform,
 and win over `Icon` there: `<Image Icon="Icon.Walk" AppleSymbol="figure.hiking" MaterialIcon="Hiking" />`. When that
 name isn't found, `Icon` stands in. A name a platform doesn't have is logged, and a debug build shows a ⚠️ with the name
 in its place. The preview draws

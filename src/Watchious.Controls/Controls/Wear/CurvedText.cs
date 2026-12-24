@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Rendering;
+using Watchious.Controls;
 
 namespace Wear;
 
@@ -11,10 +12,14 @@ public sealed class CurvedText : ComponentBase
     [Parameter]
     public string? Text { get; set; }
 
+    [Parameter]
+    public bool IsVisible { get; set; } = true;
+
     protected override void BuildRenderTree(RenderTreeBuilder builder)
     {
         builder.OpenElement(0, "Wear.CurvedText");
         builder.AddAttribute(1, nameof(Text), Text);
+        builder.AddAttribute(2, nameof(IsVisible), ProtocolValue.UnlessTrue(IsVisible));
         builder.CloseElement();
     }
 }

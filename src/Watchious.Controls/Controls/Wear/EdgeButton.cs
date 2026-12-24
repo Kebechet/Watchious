@@ -22,13 +22,17 @@ public sealed class EdgeButton : ComponentBase
     [Parameter]
     public EventCallback OnClick { get; set; }
 
+    [Parameter]
+    public bool IsVisible { get; set; } = true;
+
     protected override void BuildRenderTree(RenderTreeBuilder builder)
     {
         builder.OpenElement(0, "Wear.EdgeButton");
         builder.AddAttribute(1, nameof(Text), Text);
         builder.AddAttribute(2, nameof(Icon), Icon?.ToString());
-        builder.AddAttribute(3, nameof(IsEnabled), ProtocolValue.Of(IsEnabled));
+        builder.AddAttribute(3, nameof(IsEnabled), ProtocolValue.UnlessTrue(IsEnabled));
         builder.AddAttribute(4, "onclick", OnClick);
+        builder.AddAttribute(5, nameof(IsVisible), ProtocolValue.UnlessTrue(IsVisible));
         builder.CloseElement();
     }
 }

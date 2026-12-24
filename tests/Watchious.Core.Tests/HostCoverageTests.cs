@@ -95,6 +95,8 @@ public partial class HostCoverageTests
 
         // Assert
         sent.ShouldContain("Label.Style");
+        sent.ShouldContain("Label.Margin");
+        sent.ShouldContain("Button.TextColor");
         sent.ShouldContain("NavigationStack.@back");
         sent.Except(recorded).ShouldBeEmpty("GoldenTests has no page that sends these");
     }
@@ -198,8 +200,9 @@ public partial class HostCoverageTests
     private static List<string> NamesByControl(string source)
     {
         var names = new List<string>();
+        source = SharedAttributesCall().Replace(source, call => SharedAttributes(call.Groups["method"].Value));
         var elements = OpenElement().Matches(source);
-        foreach (Match attribute in AddAttribute().Matches(source))
+        foreach (Match attribute in AddAttribute().Matches(source).Where(_ => elements.Count > 0))
         {
             var control = elements.Last(element => element.Index < attribute.Index).Groups["name"].Value;
             var name = attribute.Groups["name"].Value;
@@ -207,6 +210,14 @@ public partial class HostCoverageTests
         }
 
         return names;
+    }
+
+    // The attributes that a method of View adds to each control that calls it.
+    private static string SharedAttributes(string method)
+    {
+        var source = File.ReadAllText(Path.Combine(Root, "src", "Watchious.Controls", "Controls", "View.cs"));
+        var start = source.IndexOf($"void {method}(", StringComparison.Ordinal);
+        return source[start..source.IndexOf("    }", start, StringComparison.Ordinal)];
     }
 
     // The same names of a line of a golden file's tree, such as: 5 Button IsEnabled="true" Text="Start" @click=2
@@ -262,6 +273,9 @@ public partial class HostCoverageTests
     [GeneratedRegex(@"OpenElement\(\d+,\s*(nameof\((?<name>\w+)\)|""(?<name>[\w.]+)"")\)")]
     private static partial Regex OpenElement();
 
-    [GeneratedRegex(@"AddAttribute\(\d+,\s*(nameof\((?<name>\w+)\)|""(?<name>\w+)"")")]
+    [GeneratedRegex(@"\b(?<method>AddViewAttributes|AddTextColor)\(builder\);")]
+    private static partial Regex SharedAttributesCall();
+
+    [GeneratedRegex(@"AddAttribute\([\w +]+,\s*(nameof\((?<name>\w+)\)|""(?<name>\w+)"")")]
     private static partial Regex AddAttribute();
 }

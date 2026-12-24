@@ -6,9 +6,9 @@ struct ListNodeView: View {
     let store: WatchiousStore
 
     var body: some View {
-        // Blank text between the rows' markup, and Wear OS's own controls, would otherwise become empty rows.
-        List(node.children.filter { !$0.isBlankText && !$0.type.hasPrefix("Wear.") }) { row in
+        List(node.placedChildren) { row in
             NodeView(node: row, store: store)
+                .listRowBackground(row.drawsOwnBackground && row.hasBackground ? FillView(node: row, shape: ContainerRelativeShape()) : nil)
         }
         .environment(\.watchiousLayoutParent, .column)
         .environment(\.watchiousIsInList, true)
@@ -88,7 +88,7 @@ struct PickerNode: View {
                 picker
                     .pickerStyle(.wheel)
                     .labelsHidden()
-                    .frame(height: 80)
+                    .frame(height: node.number("HeightRequest") == nil ? 80 : nil)
             }
         }
     }
@@ -108,27 +108,6 @@ struct PickerNode: View {
                     return
                 }
                 store.dispatch(eventHandlerId, "selected", value: String(index))
-            }
-        )
-    }
-}
-
-struct TextFieldNode: View {
-    let node: UiNode
-    let store: WatchiousStore
-
-    var body: some View {
-        TextField(node.attribute("Placeholder") ?? "", text: text)
-    }
-
-    private var text: Binding<String> {
-        Binding(
-            get: { node.attribute("Text") ?? "" },
-            set: { text in
-                guard let eventHandlerId = node.eventHandlerId("changed") else {
-                    return
-                }
-                store.dispatch(eventHandlerId, "changed", value: text)
             }
         )
     }
@@ -194,7 +173,6 @@ struct ImageNode: View {
             Image(uiImage: image)
                 .resizable()
                 .scaledToFit()
-                .frame(width: dimension("Width"), height: dimension("Height"))
                 .accessibilityLabel(ifSet: node.attribute("Description"))
         }
     }
@@ -209,13 +187,9 @@ struct ImageNode: View {
         }
         return shared
     }
-
-    private func dimension(_ name: String) -> CGFloat? {
-        node.attribute(name).flatMap(Double.init).map { CGFloat($0) }
-    }
 }
 
-// An SF Symbol, sized to the text around it, or to Width and Height. A name watchOS doesn't have is logged, and shows
+// An SF Symbol, sized to the text around it, or to WidthRequest and HeightRequest. A name watchOS doesn't have is logged, and shows
 // as a warning in a debug build.
 private struct SymbolImage: View {
     let name: String
@@ -232,13 +206,10 @@ private struct SymbolImage: View {
 
     @ViewBuilder
     private var symbol: some View {
-        let width = dimension("Width")
-        let height = dimension("Height")
-        if width != nil || height != nil {
+        if node.number("WidthRequest") != nil || node.number("HeightRequest") != nil {
             Image(systemName: name)
                 .resizable()
                 .scaledToFit()
-                .frame(width: width, height: height)
         } else {
             Image(systemName: name)
         }
@@ -261,10 +232,6 @@ private struct SymbolImage: View {
 
     private func logMissing() {
         hostLog.warning("Unknown SF Symbol \(name, privacy: .public)")
-    }
-
-    private func dimension(_ name: String) -> CGFloat? {
-        node.attribute(name).flatMap(Double.init).map { CGFloat($0) }
     }
 }
 
