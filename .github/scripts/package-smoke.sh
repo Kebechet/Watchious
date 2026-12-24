@@ -14,9 +14,10 @@
 #   - an app with Central Package Management restores (the SDK's implicit references, NU1008 otherwise), also when
 #     Directory.Packages.props versions the packages the SDK adds, for another project (NU1009 otherwise);
 #   - Kebechet.Watchious.Health, .Messaging and .Push add their Swift files to the watchOS host (WatchiousWatchOSHostSource);
-#   - the app builds for net10.0 (the desktop preview), and the built preview and inspector serve their pages;
-#   - the app builds for net10.0-android in Release (R8), with the optional packages and the code the packages' READMEs
-#     show (registering Messaging, Health and Push, injecting their services and an Essentials one);
+#   - the app builds the desktop preview (net10.0), and the built preview and inspector serve their pages;
+#   - the app builds for Wear OS (net10.0-android) in Release (R8), with the optional packages and the code the packages'
+#     READMEs show (registering Messaging, Health and Push, injecting their services and an Essentials one), and its
+#     merged manifest has what the packages need;
 #   - with --watchos (macOS only), it builds for the watchOS simulator instead of Wear OS, with the optional packages
 #     and that code, and their Swift files go into the watch app; and WATCHIOUS003 (the SDK's README) warns about an
 #     untested .NET for iOS version, and fails the build when a start-up function is missing. That build needs Xcode and the
@@ -24,6 +25,8 @@
 #     template targets Wear OS everywhere;
 #   - with --preview, only this: an app made with --platforms watchos builds and serves its preview, which needs no
 #     workload at all, so CI runs it on a machine with nothing but the .NET SDK;
+#   - with --framework net11.0, all of this for apps made with that option, which target net11.0-*. The machine then
+#     needs the .NET 11 SDK with its workloads and Android platform 37;
 #   - live mode (dotnet build -t:WatchiousLive) takes its hosts from the SDK package; for the preview it says which
 #     target framework to run it for, and how to start the app on the port it is given (WatchiousLivePort), and for
 #     an Apple Watch it refuses a localhost address. On Wear OS it finds adb and asks it for the device it is given,
@@ -31,7 +34,7 @@
 #     it builds the watchOS live host for the simulator from the SDK package's sources, without starting it.
 # Runs in bash on Linux and macOS and in Git Bash on Windows:
 #
-#   .github/scripts/package-smoke.sh [--watchos | --preview] <package folder> <version> [work folder, default a new temp folder]
+#   .github/scripts/package-smoke.sh [--watchos | --preview] [--framework net11.0] <package folder> <version> [work folder, default a new temp folder]
 #
 #   DOTNET          dotnet to build with (default: dotnet)
 #   NUGET_PACKAGES  NuGet's global packages folder, as for dotnet itself
@@ -43,12 +46,19 @@ set -euo pipefail
 
 WATCHOS=false
 PREVIEW_ONLY=false
-case "${1:-}" in
-    --watchos) WATCHOS=true; shift ;;
-    --preview) PREVIEW_ONLY=true; shift ;;
-esac
+# What an app made without --framework targets.
+FRAMEWORK=net10.0
+FRAMEWORK_OPTION=()
+while :; do
+    case "${1:-}" in
+        --watchos) WATCHOS=true; shift ;;
+        --preview) PREVIEW_ONLY=true; shift ;;
+        --framework) FRAMEWORK="${2:?--framework needs a target framework, such as net11.0}"; FRAMEWORK_OPTION=(--framework "$FRAMEWORK"); shift 2 ;;
+        *) break ;;
+    esac
+done
 if [ $# -lt 2 ] || [ $# -gt 3 ]; then
-    echo "usage: $0 [--watchos | --preview] <package folder> <version> [work folder]" >&2
+    echo "usage: $0 [--watchos | --preview] [--framework net11.0] <package folder> <version> [work folder]" >&2
     exit 2
 fi
 FEED_ARG="$1"
@@ -101,7 +111,7 @@ done
 WORK="$(native_path "$WORK_ABS")"
 LOGS="$WORK_ABS/logs"
 mkdir -p "$LOGS"
-echo "== package smoke: $VERSION from $FEED, in $WORK"
+echo "== package smoke: $VERSION from $FEED for $FRAMEWORK, in $WORK"
 
 GLOBAL_PACKAGES="$("$DOTNET" nuget locals global-packages --list | tr -d '\r' | sed -n 's/^global-packages: //p')"
 [ -n "$GLOBAL_PACKAGES" ] || fail "dotnet nuget locals didn't name the global packages folder."
@@ -139,7 +149,8 @@ new_app() {
     local name="$1" hive="$2" sdk_version="$3" app="$WORK_ABS/$1" first_line
     shift 3
     [ ! -e "$app" ] || fail "$app already exists; use a new work folder."
-    run "new-$name" "$DOTNET" new watchious -n "$name" -o "$WORK/$name" --no-update-check --debug:custom-hive "$hive" "$@"
+    run "new-$name" "$DOTNET" new watchious -n "$name" -o "$WORK/$name" --no-update-check --debug:custom-hive "$hive" \
+        ${FRAMEWORK_OPTION[@]+"${FRAMEWORK_OPTION[@]}"} "$@"
     [ -f "$app/$name.csproj" ] || fail "dotnet new watchious made no $name.csproj."
     first_line="$(head -1 "$app/$name.csproj" | tr -d '\r')"
     [ "$first_line" = "<Project Sdk=\"Kebechet.Watchious.Sdk/$sdk_version\">" ] \
@@ -238,8 +249,8 @@ check_restore() {
     echo "== $app restored, all at $VERSION: $ids"
 }
 
-# What the SDK adds for each target framework the template has here: the preview (net10.0), Wear OS, and watchOS on a
-# Mac (the template adds net10.0-watchos only there).
+# What the SDK adds for each target framework the template has here: the preview, Wear OS, and watchOS on a Mac (the
+# template adds it only there).
 BASE_PACKAGES=(Controls Core Essentials Preview)
 [ "$PREVIEW_ONLY" = true ] || BASE_PACKAGES+=(Hosts.WearOS)
 [ "$IS_MACOS" = true ] && BASE_PACKAGES+=(Hosts.watchOS)
@@ -256,17 +267,17 @@ fi
 APP1="$WORK/WatchiousApp1/WatchiousApp1.csproj"
 run restore-app "$DOTNET" restore "$APP1" -nologo
 check_restore WatchiousApp1 "${BASE_PACKAGES[@]}"
-use_project_references="$(property "$APP1" WatchiousUseProjectReferences -p:TargetFramework=net10.0)"
+use_project_references="$(property "$APP1" WatchiousUseProjectReferences -p:TargetFramework=$FRAMEWORK)"
 [ -z "$use_project_references" ] || fail "WatchiousApp1 uses the SDK's source projects (WatchiousUseProjectReferences=$use_project_references)."
-watchious_version="$(property "$APP1" WatchiousVersion -p:TargetFramework=net10.0)"
+watchious_version="$(property "$APP1" WatchiousVersion -p:TargetFramework=$FRAMEWORK)"
 [ "$watchious_version" = "$VERSION" ] || fail "the SDK's WatchiousVersion is '$watchious_version', expected $VERSION."
-sdk_directory="$(property "$APP1" WatchiousSdkDirectory -p:TargetFramework=net10.0)"
+sdk_directory="$(property "$APP1" WatchiousSdkDirectory -p:TargetFramework=$FRAMEWORK)"
 printf '%s' "$sdk_directory" | tr '\\' '/' | grep -qi "kebechet.watchious.sdk/$VERSION_LOWER/\$" \
     || fail "the SDK isn't the package: WatchiousSdkDirectory is '$sdk_directory'."
 echo "== the SDK is the package: $sdk_directory"
-run build-preview "$DOTNET" build "$APP1" -f net10.0 -nologo
-# dotnet run -f net10.0 [-- --inspector] (Kebechet.Watchious.Preview's README), on ports of their own (-- --urls=...).
-preview_dll=WatchiousApp1/bin/Debug/net10.0/WatchiousApp1.dll
+run build-preview "$DOTNET" build "$APP1" -f $FRAMEWORK -nologo
+# dotnet run -f <framework> [-- --inspector] (Kebechet.Watchious.Preview's README), on ports of their own (-- --urls=...).
+preview_dll=WatchiousApp1/bin/Debug/$FRAMEWORK/WatchiousApp1.dll
 [ -f "$WORK_ABS/$preview_dll" ] || fail "the preview build made no $WORK/$preview_dll."
 preview_app="$WORK/$preview_dll"
 check_served run-preview http://localhost:5390/ '<title>Watchious preview</title>' \
@@ -274,7 +285,7 @@ check_served run-preview http://localhost:5390/ '<title>Watchious preview</title
 check_served run-preview-script http://localhost:5391/preview.js 'function' \
     "$DOTNET" "$preview_app" --no-browser --urls=http://localhost:5391
 # The target creates this user's token and the app reads it, as when a live host starts before the app.
-live_token="$(property "$APP1" WatchiousLiveToken -p:TargetFramework=net10.0 -t:_WatchiousReadLiveToken)"
+live_token="$(property "$APP1" WatchiousLiveToken -p:TargetFramework=$FRAMEWORK -t:_WatchiousReadLiveToken)"
 printf '%s' "$live_token" | grep -qE '^[0-9a-f]{32}$' || fail "the SDK's live token is '$live_token', not 32 hexadecimal digits."
 check_served run-inspector "http://localhost:5392/$live_token/" '<title>Watchious inspector</title>' \
     "$DOTNET" "$preview_app" --inspector --no-browser --urls=http://localhost:5392
@@ -295,9 +306,9 @@ check_platforms() {
     frameworks="$(property "$WORK/$name/$name.csproj" TargetFrameworks -p:WatchiousRemoteMac=user@host)"
     [ "$frameworks" = "$expected_with_mac" ] || fail "with a Mac, an app made with '$*' targets '$frameworks', expected '$expected_with_mac'."
 }
-check_platforms WatchiousBoth 'net10.0-android;net10.0' 'net10.0-android;net10.0-watchos;net10.0' --platforms wearos --platforms watchos
-check_platforms WatchiousWearOS 'net10.0-android;net10.0' 'net10.0-android;net10.0' --platforms wearos
-check_platforms WatchiousWatchOS 'net10.0' 'net10.0-watchos;net10.0' --platforms watchos
+check_platforms WatchiousBoth "$FRAMEWORK-android;$FRAMEWORK" "$FRAMEWORK-android;$FRAMEWORK-watchos;$FRAMEWORK" --platforms wearos --platforms watchos
+check_platforms WatchiousWearOS "$FRAMEWORK-android;$FRAMEWORK" "$FRAMEWORK-android;$FRAMEWORK" --platforms wearos
+check_platforms WatchiousWatchOS "$FRAMEWORK" "$FRAMEWORK-watchos;$FRAMEWORK" --platforms watchos
 [ -f "$WORK_ABS/WatchiousWearOS/Platforms/WearOS/MainActivity.cs" ] || fail "an app for Wear OS has no Platforms/WearOS."
 [ ! -e "$WORK_ABS/WatchiousWatchOS/Platforms/WearOS" ] || fail "an app for Apple Watch alone has a Platforms/WearOS folder."
 echo "== --platforms makes an app for one watch or both"
@@ -355,7 +366,7 @@ cat > "$WORK_ABS/WatchiousOptional/Platforms/WearOS/google-services.json" <<EOF
 EOF
 run restore-optional "$DOTNET" restore "$APP2" -nologo
 check_restore WatchiousOptional "${BASE_PACKAGES[@]}" Health Messaging Push
-host_sources="$("$DOTNET" msbuild "$APP2" -nologo -getItem:WatchiousWatchOSHostSource -p:TargetFramework=net10.0 | tr -d '\r' | tr -s '\\/' '/')"
+host_sources="$("$DOTNET" msbuild "$APP2" -nologo -getItem:WatchiousWatchOSHostSource -p:TargetFramework=$FRAMEWORK | tr -d '\r' | tr -s '\\/' '/')"
 printf '%s\n' "$host_sources" > "$LOGS/host-sources.json"
 printf '%s\n' "$host_sources" | grep -qiE "kebechet\.watchious\.health/$VERSION_LOWER/.*HealthKitWorkout\.swift" \
     || fail "Kebechet.Watchious.Health added no HealthKitWorkout.swift to WatchiousWatchOSHostSource (is its build/ targets file named after the package?)."
@@ -364,14 +375,14 @@ printf '%s\n' "$host_sources" | grep -qiE "kebechet\.watchious\.messaging/$VERSI
 printf '%s\n' "$host_sources" | grep -qiE "kebechet\.watchious\.push/$VERSION_LOWER/.*Push\.swift" \
     || fail "Kebechet.Watchious.Push added no Push.swift to WatchiousWatchOSHostSource (is its build/ targets file named after the package?)."
 echo "== Health, Messaging and Push add their Swift to the watchOS host"
-"$DOTNET" msbuild "$APP2" -nologo -getItem:GoogleServicesJson -p:TargetFramework=net10.0-android | grep -q 'google-services\.json' \
+"$DOTNET" msbuild "$APP2" -nologo -getItem:GoogleServicesJson -p:TargetFramework=$FRAMEWORK-android | grep -q 'google-services\.json' \
     || fail "Kebechet.Watchious.Push didn't find Platforms/WearOS/google-services.json."
 echo "== Push finds the app's google-services.json"
 if [ "$WATCHOS" != true ]; then
-    link_tool="$(property "$APP2" AndroidLinkTool -p:TargetFramework=net10.0-android -p:Configuration=Release)"
+    link_tool="$(property "$APP2" AndroidLinkTool -p:TargetFramework=$FRAMEWORK-android -p:Configuration=Release)"
     [ "$link_tool" = "r8" ] || fail "a Release build for Wear OS doesn't use R8 (AndroidLinkTool='$link_tool')."
-    run build-android-release "$DOTNET" build "$APP2" -f net10.0-android -c Release -nologo
-    apks="$(find "$WORK_ABS/WatchiousOptional/bin/Release/net10.0-android" -name '*-Signed.apk' 2>/dev/null || true)"
+    run build-android-release "$DOTNET" build "$APP2" -f $FRAMEWORK-android -c Release -nologo
+    apks="$(find "$WORK_ABS/WatchiousOptional/bin/Release/$FRAMEWORK-android" -name '*-Signed.apk' 2>/dev/null || true)"
     [ -n "$apks" ] || fail "the Release build for Wear OS made no signed APK."
     echo "== Wear OS Release APK: $apks"
     # The template's WatchiousAppIcon: the SDK's icon tool drew an adaptive icon, which the manifest names.
@@ -382,15 +393,23 @@ if [ "$WATCHOS" != true ]; then
     printf '%s\n' "$icon" | grep -q 'mipmap-anydpi-v26/appicon\.xml' \
         || fail "the Wear OS app's icon isn't the adaptive icon its WatchiousAppIcon draws (${icon:-none})."
     echo "== Wear OS app icon: drawn from the WatchiousAppIcon ($icon)"
-    # .NET for Android adds INTERNET to debuggable builds only, so a Release app has it from the Wear OS host alone.
-    "$aapt2" dump permissions "$apk" | tr -d '\r' | grep -F "name='android.permission.INTERNET'" > /dev/null \
-        || fail "the Wear OS Release app has no INTERNET permission, so its HttpClient requests would fail."
-    echo "== Wear OS Release app: INTERNET permission from the host"
-    "$aapt2" dump permissions "$apk" | tr -d '\r' | grep -F "name='android.permission.ACCESS_FINE_LOCATION'" > /dev/null \
-        || fail "the Wear OS Release app has no ACCESS_FINE_LOCATION, which its WatchiousUsageDescription Location declares."
+    # What the host and the optional packages need of the merged manifest, whichever Android version the .NET targets.
+    # The names of C# classes have a generated package. INTERNET: .NET for Android adds it to debuggable builds only.
+    # ACCESS_FINE_LOCATION: from the project's WatchiousUsageDescription Location.
+    "$aapt2" dump xmltree --file AndroidManifest.xml "$apk" | tr -d '\r' > "$LOGS/merged-manifest.txt"
+    for name in android.hardware.type.watch com.google.android.wearable.standalone com.kebechet.watchious.WatchiousAppProvider \
+        android.permission.{INTERNET,WAKE_LOCK,VIBRATE,POST_NOTIFICATIONS,RECEIVE_BOOT_COMPLETED} \
+        android.permission.{FOREGROUND_SERVICE,FOREGROUND_SERVICE_HEALTH,ACTIVITY_RECOGNITION,BODY_SENSORS,ACCESS_FINE_LOCATION} \
+        android.permission.health.READ_HEART_RATE com.google.android.c2dm.permission.RECEIVE \
+        com.kebechet.watchious.health.WatchiousWorkoutService \
+        com.kebechet.watchious.messaging.WatchiousMessagingService \
+        .WatchiousJobService .WatchiousFirebaseService .WatchiousNotificationReceiver .WatchiousNotificationRestoreReceiver; do
+        grep -F "$name\"" "$LOGS/merged-manifest.txt" > /dev/null \
+            || fail "the Wear OS Release app's merged manifest has no $name (log: $LOGS/merged-manifest.txt)."
+    done
+    echo "== Wear OS Release app: the merged manifest has what the host and the packages need"
     ! grep -q 'WATCHIOUS013' "$LOGS/build-android-release.log" \
         || fail "the Wear OS build warns about a service whose declaration the app has (log: $LOGS/build-android-release.log)."
-    echo "== Wear OS Release app: location permission from the project's WatchiousUsageDescription"
 
     # A Debug run asks the watch for its processor type and builds only that one; a stand-in for adb answers here.
     mkdir -p "$WORK_ABS/adb"
@@ -399,14 +418,14 @@ if [ "$WATCHOS" != true ]; then
     chmod +x "$WORK_ABS/adb/adb"
     adb_exe=adb
     case "$(uname -s)" in MINGW*|MSYS*) adb_exe=adb.cmd ;; esac
-    run_abi="$("$DOTNET" msbuild "$APP2" -nologo -t:_WatchiousBuildDeviceAbiOnly -p:TargetFramework=net10.0-android \
+    run_abi="$("$DOTNET" msbuild "$APP2" -nologo -t:_WatchiousBuildDeviceAbiOnly -p:TargetFramework=$FRAMEWORK-android \
         "-p:AdbToolPath=$WORK_ABS/adb" "-p:AdbToolExe=$adb_exe" -getProperty:RuntimeIdentifier,RuntimeIdentifiers,AndroidSupportedAbis | tr -d ' \r\n')"
     [ "$run_abi" = '{"Properties":{"RuntimeIdentifier":"android-arm","RuntimeIdentifiers":"","AndroidSupportedAbis":"armeabi-v7a"}}' ] \
         || fail "a Debug run on a 32-bit watch doesn't build for android-arm alone ($run_abi)."
     for target in InstallDependsOnTargets DeployToDeviceDependsOnTargets; do
-        property "$APP2" "$target" -p:TargetFramework=net10.0-android | grep _WatchiousBuildDeviceAbiOnly > /dev/null \
+        property "$APP2" "$target" -p:TargetFramework=$FRAMEWORK-android | grep _WatchiousBuildDeviceAbiOnly > /dev/null \
             || fail "a Debug run doesn't ask the watch for its processor type ($target)."
-        ! property "$APP2" "$target" -p:TargetFramework=net10.0-android -p:Configuration=Release | grep _WatchiousBuildDeviceAbiOnly > /dev/null \
+        ! property "$APP2" "$target" -p:TargetFramework=$FRAMEWORK-android -p:Configuration=Release | grep _WatchiousBuildDeviceAbiOnly > /dev/null \
             || fail "a Release build asks the watch for its processor type ($target)."
     done
     echo "== Wear OS Debug run: only the watch's processor type"
@@ -419,7 +438,7 @@ if [ "$WATCHOS" != true ]; then
     sed 's|<application |<application android:icon="@mipmap/own" |' "$manifest" > "$manifest.new"
     mv "$manifest.new" "$manifest"
     expect_failure icon-manifest WATCHIOUS007 \
-        "$DOTNET" msbuild "$icon_app" -nologo -t:_WatchiousCheckAppIcon -p:TargetFramework=net10.0-android
+        "$DOTNET" msbuild "$icon_app" -nologo -t:_WatchiousCheckAppIcon -p:TargetFramework=$FRAMEWORK-android
     sed 's| android:icon="@mipmap/own"||' "$manifest" > "$manifest.new"
     mv "$manifest.new" "$manifest"
     add_to_project "$WORK_ABS/WatchiousIconCheck/WatchiousIconCheck.csproj" '
@@ -428,7 +447,7 @@ if [ "$WATCHOS" != true ]; then
   </ItemGroup>
 '
     expect_failure icon-two WATCHIOUS006 \
-        "$DOTNET" msbuild "$icon_app" -nologo -t:_WatchiousCheckAppIcon -p:TargetFramework=net10.0-android
+        "$DOTNET" msbuild "$icon_app" -nologo -t:_WatchiousCheckAppIcon -p:TargetFramework=$FRAMEWORK-android
     echo "== WatchiousAppIcon: WATCHIOUS007 for an icon the manifest names too, WATCHIOUS006 for a second item"
 
     # C# that fails only on an Apple Watch is reported in the other builds too, and a possible null fails them.
@@ -443,7 +462,7 @@ public static class WatchOnly
     public static Goal? Read(string json) => System.Text.Json.JsonSerializer.Deserialize<Goal>(json);
 }
 EOF
-    for framework in net10.0 net10.0-android; do
+    for framework in "$FRAMEWORK" "$FRAMEWORK-android"; do
         run "watch-only-$framework" "$DOTNET" build "$WORK/WatchiousWatchOnly/WatchiousWatchOnly.csproj" -f "$framework" -nologo
         for code in IL2026 IL3050; do
             grep -q "WatchOnly.cs.*warning $code" "$LOGS/watch-only-$framework.log" \
@@ -453,18 +472,18 @@ EOF
     printf 'namespace WatchiousWatchOnly;\n\npublic static class Null\n{\n    public static int Length(string? text) => text.Length;\n}\n' \
         > "$WORK_ABS/WatchiousWatchOnly/Null.cs"
     expect_failure watch-only-null 'error CS8602' \
-        "$DOTNET" build "$WORK/WatchiousWatchOnly/WatchiousWatchOnly.csproj" -f net10.0 -nologo
+        "$DOTNET" build "$WORK/WatchiousWatchOnly/WatchiousWatchOnly.csproj" -f $FRAMEWORK -nologo
     echo "== C# that fails only on an Apple Watch: IL2026 and IL3050 in the preview and Wear OS builds, a possible null is an error"
 else
     # WATCHIOUS003 (Kebechet.Watchious.Sdk's README), with this .NET for iOS made an untested version.
-    run watchious003-untested "$DOTNET" msbuild "$APP2" -nologo -t:_WatchiousCheckIOSSdkVersion -p:TargetFramework=net10.0-watchos \
+    run watchious003-untested "$DOTNET" msbuild "$APP2" -nologo -t:_WatchiousCheckIOSSdkVersion -p:TargetFramework=$FRAMEWORK-watchos \
         -p:WatchiousTestedIOSSdkVersions=0.0.0
     grep -q 'warning WATCHIOUS003' "$LOGS/watchious003-untested.log" \
         || fail "an untested .NET for iOS version builds without the warning WATCHIOUS003."
     echo "== WATCHIOUS003: a warning for an untested .NET for iOS version"
     # What the Health package needs and the project doesn't declare yet.
     expect_failure health-declarations 'WATCHIOUS012: Watchious: Kebechet.Watchious.Health needs <WatchiousUsageDescription Include="HealthRead"' \
-        "$DOTNET" msbuild "$APP2" -nologo -t:_WatchiousWriteDeclarations -p:TargetFramework=net10.0-watchos
+        "$DOTNET" msbuild "$APP2" -nologo -t:_WatchiousWriteDeclarations -p:TargetFramework=$FRAMEWORK-watchos
     grep -qF '<WatchiousEntitlement Include="HealthKit" />' "$LOGS/health-declarations.log" \
         || fail "WATCHIOUS012 doesn't name the missing HealthKit entitlement (log: $LOGS/health-declarations.log)."
     add_to_project "$WORK_ABS/WatchiousOptional/WatchiousOptional.csproj" '
@@ -512,27 +531,27 @@ EOF
 </dict>
 </plist>
 EOF
-    run build-watchos "$DOTNET" build "$APP2" -f net10.0-watchos -nologo
+    run build-watchos "$DOTNET" build "$APP2" -f $FRAMEWORK-watchos -nologo
     ! grep -q 'WATCHIOUS003' "$LOGS/build-watchos.log" \
         || fail "the watchOS build reports WATCHIOUS003 for a tested .NET for iOS version (log: $LOGS/build-watchos.log)."
     # A .NET for iOS without a function that the start-up needs, made by a start-up that needs one more.
-    host_dir="$("$DOTNET" msbuild "$APP2" -nologo -getProperty:WatchiousWatchOSHostDirectory -p:TargetFramework=net10.0-watchos)"
+    host_dir="$("$DOTNET" msbuild "$APP2" -nologo -getProperty:WatchiousWatchOSHostDirectory -p:TargetFramework=$FRAMEWORK-watchos)"
     mkdir -p "$WORK_ABS/changed-host"
     cp "$host_dir"* "$WORK_ABS/changed-host/"
     sed -e 's|^void xamarin_initialize(void);|& void xamarin_not_there(void);|' -e 's|^    xamarin_initialize();|& xamarin_not_there();|' \
         "${host_dir}StartRuntime.c" > "$WORK_ABS/changed-host/StartRuntime.c"
     expect_failure watchious003-missing "doesn't have xamarin_not_there, which a watch app calls to start" \
-        "$DOTNET" build "$APP2" -f net10.0-watchos -nologo "-p:WatchiousWatchOSHostDirectory=$WORK_ABS/changed-host/"
+        "$DOTNET" build "$APP2" -f $FRAMEWORK-watchos -nologo "-p:WatchiousWatchOSHostDirectory=$WORK_ABS/changed-host/"
     grep -q 'error WATCHIOUS003' "$LOGS/watchious003-missing.log" || fail "a missing start-up function has no code WATCHIOUS003."
     echo "== WATCHIOUS003: an error that names a missing start-up function"
     # .NET for iOS copies Content into the app, and the Razor SDK makes each page Content unless the SDK says otherwise.
     ! grep -q 'would result in a file outside of the app bundle' "$LOGS/build-watchos.log" \
         || fail "the watchOS build tried to put the app's .razor files into the app bundle (log: $LOGS/build-watchos.log)."
-    linked="$(find "$WORK_ABS/WatchiousOptional/obj" -path '*net10.0-watchos*' -name host-sources.txt 2>/dev/null | head -1)"
+    linked="$(find "$WORK_ABS/WatchiousOptional/obj" -path "*$FRAMEWORK-watchos*" -name host-sources.txt 2>/dev/null | head -1)"
     [ -n "$linked" ] || fail "the watchOS build wrote no host-sources.txt: the watch app wasn't linked."
     grep -q 'HealthKitWorkout\.swift' "$linked" && grep -q 'WatchConnectivity\.swift' "$linked" && grep -q 'Push\.swift' "$linked" \
         || fail "the watchOS host was linked without the Health, Messaging and Push Swift ($linked)."
-    app_bundle="$(find "$WORK_ABS/WatchiousOptional/bin" -path '*net10.0-watchos*' -name '*.app' -type d 2>/dev/null | head -1)"
+    app_bundle="$(find "$WORK_ABS/WatchiousOptional/bin" -path "*$FRAMEWORK-watchos*" -name '*.app' -type d 2>/dev/null | head -1)"
     [ -n "$app_bundle" ] || fail "the watchOS build made no .app."
     echo "== watchOS simulator app: $app_bundle"
     xcrun assetutil --info "$app_bundle/Assets.car" 2>/dev/null | grep -q '"Name" : "AppIcon"' \
@@ -605,31 +624,34 @@ run restore-from-source-version "$DOTNET" restore "$WORK/WatchiousFromSourceVers
 check_restore WatchiousFromSourceVersion "${BASE_PACKAGES[@]}"
 
 # 5. Live mode: dotnet build -t:WatchiousLive starts a live host, which comes from the SDK package.
-live_apk="$(property "$APP1" WatchiousWearOSLiveApk -p:TargetFramework=net10.0-android | tr '\\' '/')"
+live_apk="$(property "$APP1" WatchiousWearOSLiveApk -p:TargetFramework=$FRAMEWORK-android | tr '\\' '/')"
 printf '%s' "$live_apk" | grep -qi "kebechet.watchious.sdk/$VERSION_LOWER/live/WearOS/watchious-live\.apk\$" && [ -f "$live_apk" ] \
     || fail "the Wear OS live host isn't the SDK package's: WatchiousWearOSLiveApk is '$live_apk'."
-live_sources="$(property "$APP1" WatchiousWatchOSLiveDirectory -p:TargetFramework=net10.0 | tr '\\' '/')"
+live_sources="$(property "$APP1" WatchiousWatchOSLiveDirectory -p:TargetFramework=$FRAMEWORK | tr '\\' '/')"
 printf '%s' "$live_sources" | grep -qi "kebechet.watchious.sdk/$VERSION_LOWER/live/watchOS/\$" \
     && [ -f "$live_sources/LiveRuntime.swift" ] && [ -f "$live_sources/Info.plist" ] \
     || fail "the watchOS live host's sources aren't the SDK package's: WatchiousWatchOSLiveDirectory is '$live_sources'."
 echo "== the live hosts are the SDK package's: $live_apk, $live_sources"
 expect_failure live-preview "WatchiousLive starts the live host on a watch" \
-    "$DOTNET" build "$APP1" -t:WatchiousLive -f net10.0 -p:WatchiousLivePort=5300 -nologo
-grep -qF "dotnet run -f net10.0 -- --live --urls=http://localhost:5300" "$LOGS/live-preview.log" \
+    "$DOTNET" build "$APP1" -t:WatchiousLive -f $FRAMEWORK -p:WatchiousLivePort=5300 -nologo
+grep -qF "dotnet run -f $FRAMEWORK -- --live --urls=http://localhost:5300" "$LOGS/live-preview.log" \
     || fail "-t:WatchiousLive -p:WatchiousLivePort=5300 doesn't tell to start the app on port 5300 (log: $LOGS/live-preview.log)."
-echo "== it tells to start the app on its port: dotnet run -f net10.0 -- --live --urls=http://localhost:5300"
+echo "== it tells to start the app on its port: dotnet run -f $FRAMEWORK -- --live --urls=http://localhost:5300"
 expect_failure live-watch-url "an Apple Watch can't reach the app at http://localhost:5293" \
-    "$DOTNET" msbuild "$APP1" -nologo -t:_WatchiousCheckLiveWatchUrl -p:TargetFramework=net10.0-watchos -p:RuntimeIdentifier=ios-arm64
+    "$DOTNET" msbuild "$APP1" -nologo -t:_WatchiousCheckLiveWatchUrl -p:TargetFramework=$FRAMEWORK-watchos -p:RuntimeIdentifier=ios-arm64
 if [ "$WATCHOS" != true ]; then
-    expect_failure live-wearos "adb can't reach watchious-smoke-no-device" \
-        "$DOTNET" build "$APP1" -t:WatchiousLive -f net10.0-android -p:Device=watchious-smoke-no-device -nologo
+    no_device=-p:Device=watchious-smoke-no-device
+    # .NET 11 takes an unknown device for the name of an emulator that it should start.
+    [ "$FRAMEWORK" = net10.0 ] || no_device="-p:AdbTarget=-s watchious-smoke-no-device"
+    expect_failure live-wearos "adb can't reach" \
+        "$DOTNET" build "$APP1" -t:WatchiousLive -f $FRAMEWORK-android "$no_device" -nologo
     # adb's own words: the target's error alone doesn't prove that it found adb and ran it.
     grep -qF "device 'watchious-smoke-no-device' not found" "$LOGS/live-wearos.log" \
         || fail "adb didn't answer for watchious-smoke-no-device, so the target didn't find adb (log: $LOGS/live-wearos.log)."
     echo "== adb answered: device 'watchious-smoke-no-device' not found"
 else
-    run live-watchos "$DOTNET" build "$APP2" -t:_WatchiousBuildLiveWatchApp -f net10.0-watchos -nologo
-    live_app="$(find "$WORK_ABS/WatchiousOptional/obj" -path '*net10.0-watchos*' -name WatchiousLive.app -type d 2>/dev/null | head -1)"
+    run live-watchos "$DOTNET" build "$APP2" -t:_WatchiousBuildLiveWatchApp -f $FRAMEWORK-watchos -nologo
+    live_app="$(find "$WORK_ABS/WatchiousOptional/obj" -path "*$FRAMEWORK-watchos*" -name WatchiousLive.app -type d 2>/dev/null | head -1)"
     [ -n "$live_app" ] || fail "the watchOS live host wasn't built (no WatchiousLive.app in obj)."
     codesign --verify "$live_app" || fail "the watchOS live host $live_app isn't signed."
     live_bundle_id="$(plutil -extract CFBundleIdentifier raw "$live_app/Info.plist")"
