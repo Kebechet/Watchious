@@ -12,7 +12,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.wear.compose.foundation.CurvedDirection
@@ -88,11 +92,20 @@ internal fun EdgesScreenScaffold(
     }
 }
 
-// crown is null for a page that doesn't scroll, which has no scroll indicator either.
+// A ScrollState's scroll information, which Wear Compose's own provider gives without the space below the content. ScreenScaffold
+// makes the edge button as high as that space, so it would never show (https://github.com/Kebechet/Watchious/issues/227).
+private class EdgeScrollInfo(state: ScrollState, private val spaceBelowContent: () -> Int) : ScrollInfoProvider by ScrollInfoProvider(state) {
+    override val lastItemOffset: Float
+        get() = spaceBelowContent().coerceAtLeast(0).toFloat()
+}
+
+// crown is null for a page that doesn't scroll, which has no scroll indicator either. spaceBelowContent is what the content
+// leaves free above the screen's bottom edge, in pixels.
 @Composable
 internal fun EdgesScreenScaffold(
     state: ScrollState,
     crown: ScreenCrown?,
+    spaceBelowContent: () -> Int,
     dispatch: EventDispatch,
     content: @Composable BoxScope.(PaddingValues) -> Unit,
 ) {
@@ -111,8 +124,9 @@ internal fun EdgesScreenScaffold(
             Edges(edges, padding, content)
         }
     } else {
+        val currentSpaceBelowContent by rememberUpdatedState(spaceBelowContent)
         ScreenScaffold(
-            scrollInfoProvider = ScrollInfoProvider(state),
+            scrollInfoProvider = remember(state) { EdgeScrollInfo(state) { currentSpaceBelowContent() } },
             edgeButton = { ScreenEdgeButton(edgeButton, dispatch) },
             timeText = edges.timeTextSlot(),
             scrollIndicator = scrollIndicator,
@@ -125,7 +139,8 @@ internal fun EdgesScreenScaffold(
 @Composable
 internal fun EdgesPage(dispatch: EventDispatch, content: @Composable () -> Unit) {
     val hasEdgeButton = LocalScreenEdges.current.edgeButton != null
-    EdgesScreenScaffold(rememberScrollState(), crown = null, dispatch) { padding ->
+    val screenHeight = LocalWindowInfo.current.containerSize.height
+    EdgesScreenScaffold(rememberScrollState(), crown = null, spaceBelowContent = { screenHeight }, dispatch) { padding ->
         val bottom = if (hasEdgeButton) padding.calculateBottomPadding() else 0.dp
         Box(modifier = Modifier.fillMaxSize().padding(bottom = bottom)) {
             content()
