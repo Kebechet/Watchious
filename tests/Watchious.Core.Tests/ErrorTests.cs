@@ -167,6 +167,56 @@ public class ErrorTests
         _log.Entries.Select(entry => entry.Exception?.Message).ShouldBe(["Click failed", "No handler"]);
     }
 
+    [Fact]
+    public async Task AsyncVoidMethod_ThatThrowsLater_IsReportedOnce()
+    {
+        // Arrange
+        var host = new RecordingHost();
+        var download = new TaskCompletionSource();
+        await using var app = CreateAppOfAsyncVoidPage(download);
+        await app.StartAsync(host);
+        await ClickAsync(app, host, "Download");
+
+        // Act
+        download.SetResult();
+        var entry = await _log.WaitForAsync(entry => entry.Level == LogLevel.Error);
+
+        // Assert
+        entry.Exception!.Message.ShouldBe("Download failed");
+        _handler.Exceptions.ShouldBe([entry.Exception]);
+        host.ReportedErrors.ShouldBe([entry.Exception]);
+        TextsOf(host).ShouldBe(["Download"]);
+    }
+
+    [Fact]
+    public async Task AsyncVoidMethod_ThatThrowsAfterTheAppHasEnded_IsNotReported()
+    {
+        // Arrange
+        var host = new RecordingHost();
+        var download = new TaskCompletionSource();
+        var app = CreateAppOfAsyncVoidPage(download);
+        await app.StartAsync(host);
+        await ClickAsync(app, host, "Download");
+        await app.DisposeAsync();
+
+        // Act
+        download.SetResult();
+        await Task.Delay(100, TestContext.Current.CancellationToken);
+
+        // Assert
+        _log.Entries.ShouldBeEmpty();
+        host.ReportedErrors.ShouldBeEmpty();
+    }
+
+    private WatchiousApp CreateAppOfAsyncVoidPage(TaskCompletionSource download)
+    {
+        var builder = WatchiousApp.CreateBuilder().UseWatchiousApp<AsyncVoidPage>();
+        builder.Services.AddSingleton(download);
+        builder.Services.AddSingleton<IWatchiousErrorHandler>(_handler);
+        builder.Logging.AddProvider(_log);
+        return builder.Build();
+    }
+
     private WatchiousApp CreateApp(bool isDebug = false)
     {
         var builder = CreateBuilder(isDebug);

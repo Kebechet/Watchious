@@ -148,7 +148,8 @@ can install it at once, and up to 10,000 others after a review of the first buil
 
 An exception in a page or an event handler doesn't end the app: the watch shows [an error page](../README.md#errors), and
 `IWatchiousErrorHandler` gives it to your crash reporting service. What is left for the stores' own reports is a crash of the app's
-process.
+process, such as by an exception on a thread that the app started. The handler gets that one as well, right before the process ends:
+⚠️ it has to save the report, or send it, before it returns.
 
 ### Apple Watch
 
@@ -187,9 +188,8 @@ The `UUID` of the report's app has to be the one that `xcrun dwarfdump --uuid <a
 ### Wear OS
 
 - **C#:** the names are in the app itself, so the watch's log has them (without line numbers) and needs no file:
-  `adb logcat -s mono-rt DOTNET AndroidRuntime`.
-  ⚠️ An exception on another thread ends the app in a way that Android doesn't count as a crash, so Play Console may not show it
-  (https://github.com/Kebechet/Watchious/issues/221). Use a crash reporting service for those.
+  `adb logcat -s Watchious AndroidRuntime mono-rt DOTNET`. Android's crash entry has them too, with the C# exception:
+  `adb shell dumpsys dropbox --print data_app_crash`.
 - **Java and Kotlin:** a Release build runs R8, which removes unused code and merges methods. It writes how to undo that to `mapping.txt`, in
   `bin/Release/net10.0-android` and next to the bundle in `publish`. The `.aab` has a copy that Play uses
   [without another upload](https://support.google.com/googleplay/android-developer/answer/9848633). Only an `.apk` needs the file uploaded by hand.

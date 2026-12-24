@@ -1,0 +1,13 @@
+@inject TaskCompletionSource Download
+
+<VStack>
+    <Button Text="Download" OnClick="DownloadWithoutTask" />
+</VStack>
+
+@code {
+    private async void DownloadWithoutTask()
+    {
+        await Download.Task;
+        throw new InvalidOperationException("Download failed");
+    }
+}
