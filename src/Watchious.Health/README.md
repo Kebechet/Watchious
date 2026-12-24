@@ -52,6 +52,29 @@ Then a page or service injects `IHealthService`.
   sounds and haptics during a workout sets `<WatchiousWorkoutAudio>false</WatchiousWorkoutAudio>` in its project.
 - Wear OS: the package's Android library declares the permissions it needs, and asks for them itself.
 
+## Which workouts
+
+A watch has a kind of workout for most of `ActivityType`, but not for each, and Wear OS watches differ. So ask it:
+
+```csharp
+var capabilities = await Health.Activity.GetCapabilities();
+var canPlayTennis = capabilities.IsSupported(ActivityType.Tennis);
+var measuresHeartRate = capabilities.GetMetrics(ActivityType.Tennis).Contains(WorkoutMetric.HeartRate);
+```
+
+`Start` throws a `WorkoutStartException` for a type that the watch doesn't have (`WorkoutStartError.ActivityTypeNotSupported`)
+and without the user's permission for workouts (`MissingPermission`). `ActivityType.Unknown` is a workout of no particular kind,
+for everything else.
+
+A swim needs to know where, and in a pool its length, by which the watch counts the laps:
+
+```csharp
+await Health.Activity.Start(ActivityType.Swimming, options: new WorkoutOptions { Swim = Swim.Pool(25) });
+await Health.Activity.Start(ActivityType.Swimming, options: new WorkoutOptions { Swim = Swim.OpenWater });
+```
+
+On Wear OS a workout runs without the heart rate when the user allowed workouts but not the heart rate.
+
 ## When a workout ends
 
 ⚠️ Not only when the app calls `Activity.End()`. Another app may start a workout, and a watch runs one at a time; the user may
@@ -97,8 +120,37 @@ catch (WorkoutStartException exception) when (exception.Error == WorkoutStartErr
 
 ## Permissions
 
-`RequestPermissions` takes `HealthDataType.HeartRate` and `ExerciseSession`. Any other type throws
-`HealthDataTypeNotSupportedException`, in the desktop preview too.
+`RequestPermissions` asks for `HealthDataType.ExerciseSession` (workouts, with their heart rate), `HeartRate`,
+`ActiveCaloriesBurned` and `Steps`. Any other type throws `HealthDataTypeNotSupportedException`, in the desktop preview too.
+Workouts are all that the package saves, so writing another type is `Unavailable`.
+
+```csharp
+var result = await Health.RequestPermissions(
+[
+    new HealthPermissionDto { HealthDataType = HealthDataType.ExerciseSession, PermissionType = PermissionType.Write },
+]);
+if (!result.IsSuccess && !result.IsPermissionScreenShown)
+{
+    // The user refused before, and the watch doesn't ask again. Only its settings help:
+    Health.OpenPermissionSettings();
+}
+```
+
+`GetPermissionStatuses` tells the same without asking the user. What a watch tells differs:
+
+| Status | watchOS | Wear OS |
+|---|---|---|
+| `Granted`, `Denied` | whether the app may save workouts | every permission; `Denied` also before the user was asked |
+| `NotDetermined` | the user wasn't asked yet to let the app save workouts | never |
+| `Undisclosed` | every read: HealthKit never tells whether an app may read | never |
+
+`OpenPermissionSettings` opens the app's page in the settings of a Wear OS watch. watchOS has no such page that an app can open:
+the result's error is `NotSupported`, and the user finds it in the Settings app or in the iPhone's Health app.
+
+⚠️ **In the background**, while the app isn't open and no workout runs, Wear OS from Android 13 lets an app read the heart rate
+only with one more permission. The app's project sets `<WatchiousHealthInBackground>true</WatchiousHealthInBackground>`, which
+declares it, and the app asks with `RequestPermissions(permissions, canRequestBackgroundReadPermission: true)`;
+`BackgroundReadStatus` has the answer. Google Play asks an app why it declares it. watchOS has no such permission.
 
 ## License
 

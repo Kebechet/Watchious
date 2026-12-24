@@ -23,7 +23,7 @@
     <PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />
     <PackageReference Include="Plugin.Maui.WearableMessaging" Version="0.6.5" />
     <!-- For the workout that the watch sends as an object. -->
-    <PackageReference Include="Kebechet.Types.Health" Version="6.0.0" />
+    <PackageReference Include="Kebechet.Types.Health" Version="7.0.3" />
   </ItemGroup>
 
   <!-- iOS: the Counter watch app inside this app, as its companion. On a device, WatchiousWatchAppProvision is the watch

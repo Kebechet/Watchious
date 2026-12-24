@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Kebechet.Types.Health.Enums;
 using Kebechet.Types.Health.Models;
@@ -14,13 +15,7 @@ internal sealed partial class HealthKitBackend : IHealthBackend, IDisposable
     // The registered instance, which the native callbacks (static by nature) reach. The service is a singleton.
     private static HealthKitBackend? _current;
 
-    // HKObjectType.workoutType()'s identifier.
-    private const string WorkoutTypeIdentifier = "HKWorkoutTypeIdentifier";
-
-    // HKError.Code.errorAnotherWorkoutSessionStarted
-    private const int AnotherWorkoutSessionStarted = 8;
-
-    private readonly ConcurrentDictionary<long, TaskCompletionSource> _pending = new();
+    private readonly ConcurrentDictionary<long, TaskCompletionSource<int>> _pending = new();
     private readonly ILogger _logger;
     private long _lastToken;
 
@@ -35,7 +30,7 @@ internal sealed partial class HealthKitBackend : IHealthBackend, IDisposable
 
     public string PlatformName => "watchOS";
 
-    public IReadOnlyCollection<HealthDataType> SupportedDataTypes { get; } = [HealthDataType.HeartRate, HealthDataType.ExerciseSession];
+    public IReadOnlyCollection<HealthDataType> SupportedDataTypes { get; } = HealthDataTypes.All;
 
     public HealthDataSdk DataSdk => HealthDataSdk.AppleHealthKit;
 
@@ -47,31 +42,93 @@ internal sealed partial class HealthKitBackend : IHealthBackend, IDisposable
 
     public Action<WorkoutEndReason, DateTimeOffset>? WorkoutEnded { get; set; }
 
-    // HealthKit never tells an app whether it may read: an app learns only that the user answered. It does tell
-    // whether the app may save workouts, which starting one needs, so that is the permission reported denied.
-    // ExerciseSession always asks to save workouts, whatever its PermissionType, because a workout session needs it.
-    public async Task<IList<string>> RequestPermissionsAsync(IList<HealthPermissionDto> permissions, CancellationToken cancellationToken)
+    // HealthKit never tells an app whether it may read, only whether the app may save workouts, which starting one needs.
+    public HealthPermissionStatus GetPermissionStatus(HealthPermissionDto permission)
     {
-        var readHeartRate = permissions.Any(permission => permission.HealthDataType is HealthDataType.HeartRate or HealthDataType.ExerciseSession);
-        var writeWorkouts = permissions.Any(permission => permission.HealthDataType == HealthDataType.ExerciseSession);
-        await RunAsync(token => RequestAuthorization(readHeartRate ? 1 : 0, writeWorkouts ? 1 : 0, token)).WaitAsync(cancellationToken);
-        var isWorkoutSharingAuthorized = IsWorkoutSharingAuthorized() != 0;
-        return writeWorkouts && !isWorkoutSharingAuthorized ? [WorkoutTypeIdentifier] : [];
+        if (permission.PermissionType == PermissionType.Read)
+        {
+            return HealthPermissionStatus.Undisclosed;
+        }
+
+        // HKAuthorizationStatus
+        return GetWorkoutSharingStatus() switch
+        {
+            0 => HealthPermissionStatus.NotDetermined,
+            2 => HealthPermissionStatus.Granted,
+            _ => HealthPermissionStatus.Denied,
+        };
+    }
+
+    public async Task<PermissionAnswer> RequestPermissionsAsync(
+        IReadOnlyList<HealthPermissionDto> permissions,
+        bool canRequestBackgroundRead,
+        CancellationToken cancellationToken)
+    {
+        var read = permissions.Aggregate(HealthKitTypes.None, (types, permission) => types | ToReadTypes(permission.HealthDataType));
+        var share = permissions.Any(permission => permission.HealthDataType == HealthDataType.ExerciseSession) ? HealthKitTypes.Workouts : HealthKitTypes.None;
+        var isScreenShown = await RunAsync(token => RequestAuthorization(read, share, token)).WaitAsync(cancellationToken);
+        return new PermissionAnswer(isScreenShown != 0);
+    }
+
+    public void EnsureBackgroundReadDeclared()
+    {
+    }
+
+    // The user manages them in the watch's Settings, or in the iPhone's Health app, and no URL opens either.
+    public bool OpenPermissionSettings()
+    {
+        return false;
+    }
+
+    public Task<WorkoutCapabilities> GetCapabilitiesAsync()
+    {
+        return Task.FromResult(HealthKitActivityTypes.Capabilities);
     }
 
     // HealthKit doesn't tell whether another app's workout runs. Starting this one ends it:
     // https://developer.apple.com/documentation/healthkit/hkerror/erroranotherworkoutsessionstarted
     public async Task StartWorkoutAsync(ActivityType activityType, WorkoutOptions options)
     {
+        var type = HealthKitActivityTypes.Find(activityType);
+        if (type is null)
+        {
+            throw WorkoutStartException.ForActivityType(activityType);
+        }
+
         try
         {
-            await RunAsync(token => StartWorkout(activityType.ToString(), token));
+            await RunAsync(token => StartWorkout(type.Value.RawValue, type.Value.IsIndoor ? 1 : 0, options.Swim?.PoolLengthMeters ?? 0, token));
         }
         catch (HealthKitException exception)
         {
-            var error = exception.Code == AnotherWorkoutSessionStarted ? WorkoutStartError.OtherAppsWorkoutRunning : WorkoutStartError.Failed;
-            throw new WorkoutStartException(error, exception.Message, exception);
+            throw new WorkoutStartException(ToStartError(exception.Code), exception.Message, exception);
         }
+    }
+
+    // code is an HKError.Code.
+    private static WorkoutStartError ToStartError(int code)
+    {
+        return code switch
+        {
+            // errorAuthorizationDenied, errorAuthorizationNotDetermined, errorRequiredAuthorizationDenied
+            4 or 5 or 10 => WorkoutStartError.MissingPermission,
+            // errorAnotherWorkoutSessionStarted
+            8 => WorkoutStartError.OtherAppsWorkoutRunning,
+            _ => WorkoutStartError.Failed,
+        };
+    }
+
+    // A workout shows the heart rate, so asking for workouts asks for it too.
+    private static HealthKitTypes ToReadTypes(HealthDataType dataType)
+    {
+        return dataType switch
+        {
+            HealthDataType.ExerciseSession => HealthKitTypes.Workouts | HealthKitTypes.HeartRate,
+            HealthDataType.HeartRate => HealthKitTypes.HeartRate,
+            HealthDataType.ActiveCaloriesBurned => HealthKitTypes.ActiveEnergy,
+            HealthDataType.Steps => HealthKitTypes.Steps,
+            _ => throw new UnreachableException($"{dataType} is in {nameof(SupportedDataTypes)} without a HealthKit type."),
+        };
     }
 
     public Task PauseWorkoutAsync()
@@ -108,10 +165,10 @@ internal sealed partial class HealthKitBackend : IHealthBackend, IDisposable
         Interlocked.CompareExchange(ref _current, null, this);
     }
 
-    private Task RunAsync(Action<long> start)
+    private Task<int> RunAsync(Action<long> start)
     {
         var token = Interlocked.Increment(ref _lastToken);
-        var completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var completion = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
         _pending[token] = completion;
         start(token);
         return completion.Task;
@@ -159,7 +216,7 @@ internal sealed partial class HealthKitBackend : IHealthBackend, IDisposable
     }
 
     [UnmanagedCallersOnly]
-    private static unsafe void OnCompleted(long token, int errorCode, byte* error)
+    private static unsafe void OnCompleted(long token, int result, byte* error)
     {
         try
         {
@@ -171,11 +228,11 @@ internal sealed partial class HealthKitBackend : IHealthBackend, IDisposable
 
             if (error is null)
             {
-                completion.TrySetResult();
+                completion.TrySetResult(result);
                 return;
             }
 
-            completion.TrySetException(new HealthKitException(errorCode, Marshal.PtrToStringUTF8((nint)error) ?? ""));
+            completion.TrySetException(new HealthKitException(result, Marshal.PtrToStringUTF8((nint)error) ?? ""));
         }
         catch (Exception exception)
         {
@@ -186,6 +243,17 @@ internal sealed partial class HealthKitBackend : IHealthBackend, IDisposable
     private static DateTimeOffset ToTime(double unixSeconds)
     {
         return DateTimeOffset.FromUnixTimeMilliseconds((long)(unixSeconds * 1000));
+    }
+
+    // The bits that watchious_health_request_authorization takes.
+    [Flags]
+    private enum HealthKitTypes
+    {
+        None = 0,
+        HeartRate = 1,
+        ActiveEnergy = 2,
+        Steps = 4,
+        Workouts = 8,
     }
 
     private sealed class HealthKitException(int code, string message) : InvalidOperationException(message)
@@ -204,19 +272,19 @@ internal sealed partial class HealthKitBackend : IHealthBackend, IDisposable
     [LibraryImport("__Internal", EntryPoint = "watchious_health_is_available")]
     private static partial int IsHealthDataAvailable();
 
-    [LibraryImport("__Internal", EntryPoint = "watchious_health_workout_sharing_authorized")]
-    private static partial int IsWorkoutSharingAuthorized();
+    [LibraryImport("__Internal", EntryPoint = "watchious_health_workout_sharing_status")]
+    private static partial int GetWorkoutSharingStatus();
 
     [LibraryImport("__Internal", EntryPoint = "watchious_health_request_authorization")]
-    private static partial void RequestAuthorization(int readHeartRate, int writeWorkouts, long token);
+    private static partial void RequestAuthorization(HealthKitTypes read, HealthKitTypes share, long token);
 
     // The marshaller frees the strdup'd copy: Marshal.FreeCoTaskMem is free() on Apple platforms.
     [LibraryImport("__Internal", EntryPoint = "watchious_health_bundle_identifier", StringMarshalling = StringMarshalling.Utf8)]
     private static partial string? BundleIdentifier();
 
-    // activityType is Kebechet.Types.Health.Enums.ActivityType's name.
-    [LibraryImport("__Internal", EntryPoint = "watchious_health_start_workout", StringMarshalling = StringMarshalling.Utf8)]
-    private static partial void StartWorkout(string activityType, long token);
+    // poolLengthMeters is 0 for anything but a swim in a pool.
+    [LibraryImport("__Internal", EntryPoint = "watchious_health_start_workout")]
+    private static partial void StartWorkout(int activityType, int isIndoor, double poolLengthMeters, long token);
 
     [LibraryImport("__Internal", EntryPoint = "watchious_health_pause_workout")]
     private static partial void PauseWorkout();

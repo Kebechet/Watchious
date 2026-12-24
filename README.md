@@ -756,7 +756,10 @@ builder.Services.AddPushNotifications(); // Kebechet.Watchious.Push: inject IPus
   and the usage descriptions `HealthRead` and `HealthWrite` ("Permissions and capabilities"); the build fails without them
   (`WATCHIOUS012`). The package adds the background modes a workout needs, `workout-processing` and,
   for sounds and haptics during it, `audio` (`<WatchiousWorkoutAudio>false</WatchiousWorkoutAudio>` leaves that one out).
-  `RequestPermissions` throws `HealthDataTypeNotSupportedException` for a type the package doesn't offer.
+  `RequestPermissions` throws `HealthDataTypeNotSupportedException` for a type the package doesn't offer, and
+  `GetPermissionStatuses` tells what is allowed without asking. `Activity.GetCapabilities()` tells which workouts the watch has
+  and what it measures during each: most of `ActivityType`, with swims in a pool and in open water ("Which workouts" and
+  "Permissions" in the [package's README](src/Watchious.Health/README.md)).
   A workout keeps running when the user leaves the app: on watchOS its `HKWorkoutSession` keeps the app running, and
   on Wear OS a foreground service does, with an ongoing activity on the watch face that brings the user back. When the
   app starts again, `Activity.GetActive()` returns the running workout, with its title and pauses; its heart rate
@@ -768,7 +771,7 @@ builder.Services.AddPushNotifications(); // Kebechet.Watchious.Push: inject IPus
   ⚠️ A workout can end without `Activity.End()`: another app starts one (a watch runs one at a time), the user takes a
   permission away, or the watch gives up. An app saves its workouts in an `IWorkoutHandler`, which gets every finished one with
   the reason, also when no page is open or the app was killed ("When a workout ends" in the
-  [package's README](src/Watchious.Health/README.md)).
+  package's README).
 
 Each package brings its native part: on Wear OS a Java module, built with Gradle next to the host (Push has none: it uses
 Firebase's library), and a Swift file that the SDK compiles into the watchOS host (`WatchiousWatchOSHostSource`).

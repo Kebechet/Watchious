@@ -134,7 +134,8 @@
     </PropertyGroup>
   </Target>
 
-  <!-- The Wear OS side, with what a runtime session needs (Watchious.Sdk.RuntimeSession.targets). -->
+  <!-- The Wear OS side, with what a runtime session needs (Watchious.Sdk.RuntimeSession.targets) and what a package adds as
+       WatchiousManifestPermission. -->
   <PropertyGroup Condition="'$(_WatchiousDeclarationPlatform)' == 'Wear OS'">
     <_WatchiousManifestOverlay>$(MSBuildProjectDirectory)/$(IntermediateOutputPath)Watchious.Declarations.AndroidManifest.xml</_WatchiousManifestOverlay>
   </PropertyGroup>
@@ -147,10 +148,10 @@
   <Target Name="_WatchiousWriteManifestOverlay" BeforeTargets="_ManifestMerger" DependsOnTargets="_WatchiousListDeclarations"
           Condition="'$(_WatchiousManifestOverlay)' != ''">
     <ItemGroup>
-      <_WatchiousManifestPermission Include="@(_WatchiousUsagePermission)" />
+      <WatchiousManifestPermission Include="@(_WatchiousUsagePermission)" />
     </ItemGroup>
     <PropertyGroup>
-      <_WatchiousManifestPermissions>@(_WatchiousManifestPermission->'  &lt;uses-permission android:name=&quot;android.permission.%(Identity)&quot;%(Attributes) /&gt;', '%0a')</_WatchiousManifestPermissions>
+      <_WatchiousManifestPermissions>@(WatchiousManifestPermission->'  &lt;uses-permission android:name=&quot;android.permission.%(Identity)&quot; %(Attributes)/&gt;', '%0a')</_WatchiousManifestPermissions>
     </PropertyGroup>
     <WriteLinesToFile File="$(_WatchiousManifestOverlay)" Overwrite="true" WriteOnlyWhenDifferent="true"
                       Lines="&lt;?xml version=&quot;1.0&quot; encoding=&quot;utf-8&quot;?&gt;

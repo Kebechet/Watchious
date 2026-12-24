@@ -6,7 +6,7 @@ import os
 // HKLiveWorkoutBuilder, whose heart rate statistics go to C# as they arrive.
 
 public typealias WatchiousHeartRateCallback = @convention(c) (Double, Double) -> Void
-// The token, and for an error its HKError code, or -1 for one that isn't HealthKit's, and its text.
+// The token, the result, and an error's text. The result of an error is its HKError code, or -1 for one that isn't HealthKit's.
 public typealias WatchiousHealthCompletionCallback = @convention(c) (Int64, Int32, UnsafePointer<CChar>?) -> Void
 // Whether it is paused, and since when.
 public typealias WatchiousWorkoutStateCallback = @convention(c) (Int32, Double) -> Void
@@ -49,9 +49,13 @@ private final class WatchiousWorkout: NSObject, HKWorkoutSessionDelegate, HKLive
     // While C# waits for the start: HealthKit accepts one that it then refuses, so it is over when the session runs.
     private var pendingStart: (token: Int64, isCollecting: Bool, isRunning: Bool)?
     private let heartRateType = HKQuantityType(.heartRate)
+    // HealthKitBackend.cs's HealthKitTypes.
+    private var typesByBit: [Int32: HKSampleType] {
+        [1: heartRateType, 2: HKQuantityType(.activeEnergyBurned), 4: HKQuantityType(.stepCount), 8: HKObjectType.workoutType()]
+    }
     private let beatsPerMinute = HKUnit.count().unitDivided(by: .minute())
 
-    func complete(_ token: Int64, _ error: Error?) {
+    func complete(_ token: Int64, _ error: Error?, result: Int32 = 0) {
         guard let onCompleted else {
             return
         }
@@ -59,29 +63,37 @@ private final class WatchiousWorkout: NSObject, HKWorkoutSessionDelegate, HKLive
             let code = (error as? HKError).map { Int32($0.code.rawValue) } ?? -1
             error.localizedDescription.withCString { onCompleted(token, code, $0) }
         } else {
-            onCompleted(token, 0, nil)
+            onCompleted(token, result, nil)
         }
     }
 
-    func requestAuthorization(readHeartRate: Bool, writeWorkouts: Bool, token: Int64) {
-        var read = Set<HKObjectType>()
-        var share = Set<HKSampleType>()
-        if readHeartRate {
-            read.insert(heartRateType)
-        }
-        if writeWorkouts {
-            share.insert(HKObjectType.workoutType())
-            read.insert(HKObjectType.workoutType())
-        }
-        store.requestAuthorization(toShare: share, read: read) { _, error in
-            self.complete(token, error)
+    // The result is 1 when the user was asked: HealthKit asks for each type only once.
+    func requestAuthorization(read readBits: Int32, share shareBits: Int32, token: Int64) {
+        let read = Set<HKObjectType>(types(readBits))
+        let share = Set(types(shareBits))
+        store.getRequestStatusForAuthorization(toShare: share, read: read) { status, _ in
+            self.store.requestAuthorization(toShare: share, read: read) { _, error in
+                self.complete(token, error, result: status == .shouldRequest ? 1 : 0)
+            }
         }
     }
 
-    func start(activityType: String, token: Int64) {
+    private func types(_ bits: Int32) -> [HKSampleType] {
+        typesByBit.filter { bits & $0.key != 0 }.map { $0.value }
+    }
+
+    // activityType is an HKWorkoutActivityType's raw value.
+    func start(activityType: Int32, isIndoor: Bool, poolLengthMeters: Double, token: Int64) {
         let configuration = HKWorkoutConfiguration()
-        configuration.activityType = Self.workoutActivityType(activityType)
-        configuration.locationType = .unknown
+        configuration.activityType = HKWorkoutActivityType(rawValue: UInt(activityType)) ?? .other
+        configuration.locationType = isIndoor ? .indoor : .unknown
+        // HealthKit refuses a swim without its place, and one in a pool without the length.
+        if configuration.activityType == .swimming {
+            configuration.swimmingLocationType = poolLengthMeters > 0 ? .pool : .openWater
+            if poolLengthMeters > 0 {
+                configuration.lapLength = HKQuantity(unit: .meter(), doubleValue: poolLengthMeters)
+            }
+        }
         do {
             let session = try HKWorkoutSession(healthStore: store, configuration: configuration)
             let builder = session.associatedWorkoutBuilder()
@@ -294,38 +306,6 @@ private final class WatchiousWorkout: NSObject, HKWorkoutSessionDelegate, HKLive
             }
         }
     }
-
-    // Kebechet.Types.Health.Enums.ActivityType's names.
-    private static func workoutActivityType(_ name: String) -> HKWorkoutActivityType {
-        switch name {
-        case "Running":
-            return .running
-        case "Walking":
-            return .walking
-        case "Cycling":
-            return .cycling
-        case "Hiking":
-            return .hiking
-        case "Swimming":
-            return .swimming
-        case "Yoga":
-            return .yoga
-        case "StrengthTraining":
-            return .traditionalStrengthTraining
-        case "Elliptical":
-            return .elliptical
-        case "Rowing":
-            return .rowing
-        case "HighIntensityIntervalTraining":
-            return .highIntensityIntervalTraining
-        case "Pilates":
-            return .pilates
-        case "StairClimbing":
-            return .stairClimbing
-        default:
-            return .other
-        }
-    }
 }
 
 @_cdecl("watchious_health_set_callbacks")
@@ -341,10 +321,10 @@ public func watchiousHealthSetCallbacks(
     WatchiousWorkout.shared.onWorkoutEnded = onWorkoutEnded
 }
 
-// Whether the user lets the app save workouts: HealthKit tells this, unlike whether it may read.
-@_cdecl("watchious_health_workout_sharing_authorized")
-public func watchiousHealthWorkoutSharingAuthorized() -> Int32 {
-    WatchiousWorkout.shared.store.authorizationStatus(for: HKObjectType.workoutType()) == .sharingAuthorized ? 1 : 0
+// Whether the user lets the app save workouts, an HKAuthorizationStatus: HealthKit tells this, unlike whether it may read.
+@_cdecl("watchious_health_workout_sharing_status")
+public func watchiousHealthWorkoutSharingStatus() -> Int32 {
+    Int32(WatchiousWorkout.shared.store.authorizationStatus(for: HKObjectType.workoutType()).rawValue)
 }
 
 // The watch app's bundle identifier for WorkoutDto.DataOrigin. The caller frees the copy.
@@ -362,15 +342,14 @@ public func watchiousHealthIsAvailable() -> Int32 {
 }
 
 @_cdecl("watchious_health_request_authorization")
-public func watchiousHealthRequestAuthorization(_ readHeartRate: Int32, _ writeWorkouts: Int32, _ token: Int64) {
-    WatchiousWorkout.shared.requestAuthorization(readHeartRate: readHeartRate != 0, writeWorkouts: writeWorkouts != 0, token: token)
+public func watchiousHealthRequestAuthorization(_ read: Int32, _ share: Int32, _ token: Int64) {
+    WatchiousWorkout.shared.requestAuthorization(read: read, share: share, token: token)
 }
 
 @_cdecl("watchious_health_start_workout")
-public func watchiousHealthStartWorkout(_ activityType: UnsafePointer<CChar>, _ token: Int64) {
-    let name = String(cString: activityType)
+public func watchiousHealthStartWorkout(_ activityType: Int32, _ isIndoor: Int32, _ poolLengthMeters: Double, _ token: Int64) {
     DispatchQueue.main.async {
-        WatchiousWorkout.shared.start(activityType: name, token: token)
+        WatchiousWorkout.shared.start(activityType: activityType, isIndoor: isIndoor != 0, poolLengthMeters: poolLengthMeters, token: token)
     }
 }
 

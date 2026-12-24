@@ -28,7 +28,17 @@ internal sealed class FakeHealthBackend : IHealthBackend
 {
     public List<string> Calls { get; } = [];
 
-    public IList<string> Denied { get; init; } = [];
+    public HealthPermissionStatus PermissionStatus { get; init; } = HealthPermissionStatus.Granted;
+
+    public PermissionAnswer PermissionAnswer { get; init; }
+
+    public Exception? PermissionError { get; init; }
+
+    public bool IsBackgroundReadDeclared { get; init; } = true;
+
+    public Func<bool>? OpensPermissionSettings { get; init; }
+
+    public WorkoutOptions? StartOptions { get; private set; }
 
     public Exception? StartError { get; init; }
 
@@ -38,13 +48,13 @@ internal sealed class FakeHealthBackend : IHealthBackend
 
     public TaskCompletionSource Detached { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-    public int PermissionRequests { get; private set; }
+    public List<HealthPermissionDto> RequestedPermissions { get; } = [];
 
     public bool IsSupported => true;
 
     public string PlatformName => "Wear OS";
 
-    public IReadOnlyCollection<HealthDataType> SupportedDataTypes { get; } = [HealthDataType.HeartRate, HealthDataType.ExerciseSession];
+    public IReadOnlyCollection<HealthDataType> SupportedDataTypes { get; } = HealthDataTypes.All;
 
     public HealthDataSdk DataSdk => HealthDataSdk.GoogleHealthServices;
 
@@ -83,14 +93,42 @@ internal sealed class FakeHealthBackend : IHealthBackend
         HeartRateReceived?.Invoke(beatsPerMinute, DateTimeOffset.UtcNow);
     }
 
-    public Task<IList<string>> RequestPermissionsAsync(IList<HealthPermissionDto> permissions, CancellationToken cancellationToken)
+    public HealthPermissionStatus GetPermissionStatus(HealthPermissionDto permission)
     {
-        PermissionRequests++;
-        return Task.FromResult(Denied);
+        return PermissionStatus;
+    }
+
+    public Task<PermissionAnswer> RequestPermissionsAsync(
+        IReadOnlyList<HealthPermissionDto> permissions,
+        bool canRequestBackgroundRead,
+        CancellationToken cancellationToken)
+    {
+        RequestedPermissions.AddRange(permissions);
+        cancellationToken.ThrowIfCancellationRequested();
+        return PermissionError is null ? Task.FromResult(PermissionAnswer) : Task.FromException<PermissionAnswer>(PermissionError);
+    }
+
+    public void EnsureBackgroundReadDeclared()
+    {
+        if (!IsBackgroundReadDeclared)
+        {
+            throw new InvalidOperationException("WatchiousHealthInBackground");
+        }
+    }
+
+    public bool OpenPermissionSettings()
+    {
+        return OpensPermissionSettings?.Invoke() ?? false;
+    }
+
+    public Task<WorkoutCapabilities> GetCapabilitiesAsync()
+    {
+        return Task.FromResult(HealthKitActivityTypes.Capabilities);
     }
 
     public Task StartWorkoutAsync(ActivityType activityType, WorkoutOptions options)
     {
+        StartOptions = options;
         Calls.Add($"start {activityType}{(options.ReplaceOtherAppsWorkout ? " instead" : "")}");
         RunMeanwhile();
         if (IsOtherAppsWorkoutRunning && !options.ReplaceOtherAppsWorkout)
