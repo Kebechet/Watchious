@@ -108,6 +108,7 @@ public final class WatchiousHealthServices {
     private final Executor executor;
     @Nullable
     private final String workoutRoute;
+    private final Class<? extends WatchiousWorkoutService> workoutService;
     private final ExerciseUpdateCallback updateCallback;
     // Bumped by every start, recovery and detach: a recovery that finishes after a later detach or start mustn't attach
     // its listener, which may be gone by then.
@@ -116,12 +117,13 @@ public final class WatchiousHealthServices {
     private volatile Listener listener;
 
     // workoutRoute is the page that a tap on a running workout opens.
-    public WatchiousHealthServices(@NonNull Context context, @Nullable String workoutRoute) {
+    public WatchiousHealthServices(@NonNull Context context, @Nullable String workoutRoute, boolean hasOwnApplicationClass) {
         Context applicationContext = context.getApplicationContext();
         this.context = applicationContext;
         exerciseClient = HealthServices.getClient(applicationContext).getExerciseClient();
         executor = applicationContext.getMainExecutor();
         this.workoutRoute = workoutRoute;
+        workoutService = hasOwnApplicationClass ? WatchiousInAppWorkoutService.class : WatchiousWorkoutService.class;
         updateCallback = new ExerciseUpdateCallback() {
             @Override
             public void onExerciseUpdateReceived(@NonNull ExerciseUpdate update) {
@@ -235,7 +237,7 @@ public final class WatchiousHealthServices {
                 exerciseClient.clearUpdateCallbackAsync(updateCallback);
                 callback.onFailed(error);
             } else {
-                WatchiousWorkoutService.start(context, workoutRoute, usesLocation);
+                WatchiousWorkoutService.start(context, workoutService, workoutRoute, usesLocation);
                 callback.onStarted();
             }
         });
@@ -258,11 +260,11 @@ public final class WatchiousHealthServices {
             if (isRunning && attachments.get() == attachment) {
                 this.listener = listener;
                 exerciseClient.setUpdateCallback(executor, updateCallback);
-                WatchiousWorkoutService.start(context, workoutRoute, usesLocation);
+                WatchiousWorkoutService.start(context, workoutService, workoutRoute, usesLocation);
             } else if (!isRunning) {
                 // It ended while the app was away: nothing is left for the foreground service to keep alive.
                 exerciseClient.clearUpdateCallbackAsync(updateCallback);
-                WatchiousWorkoutService.stop(context);
+                WatchiousWorkoutService.stop(context, workoutService);
             }
             callback.onRecovered(isRunning);
         }, executor);
@@ -290,7 +292,7 @@ public final class WatchiousHealthServices {
             if (error == null) {
                 listener = null;
                 exerciseClient.clearUpdateCallbackAsync(updateCallback);
-                WatchiousWorkoutService.stop(context);
+                WatchiousWorkoutService.stop(context, workoutService);
             }
             callback.onComplete(error);
         });
@@ -312,7 +314,7 @@ public final class WatchiousHealthServices {
         if (state.isEnded()) {
             listener = null;
             exerciseClient.clearUpdateCallbackAsync(updateCallback);
-            WatchiousWorkoutService.stop(context);
+            WatchiousWorkoutService.stop(context, workoutService);
             if (current != null) {
                 current.onEnded(toReason(update.getExerciseStateInfo().getEndReason()), time);
             }

@@ -24,6 +24,14 @@
         <service
             android:name=".WatchiousWorkoutService"
             android:exported="false"
+            android:foregroundServiceType="health"
+            android:process=":workout" />
+        <service
+            android:name=".WatchiousInAppWorkoutService"
+            android:exported="false"
             android:foregroundServiceType="health" />
+        <service
+            android:name=".WatchiousWorkoutAppService"
+            android:exported="false" />
     </application>
 </manifest>

@@ -24,7 +24,10 @@ internal sealed class WearOSHealthBackend(string? workoutRoute, ILogger<WearOSHe
     private const string ReadHeartRatePermission = "android.permission.health.READ_HEART_RATE";
     private const string ReadInBackgroundPermission = "android.permission.health.READ_HEALTH_DATA_IN_BACKGROUND";
 
-    private readonly WatchiousHealthServices _healthServices = new(Application.Context, workoutRoute);
+    private readonly WatchiousHealthServices _healthServices = new(
+        Application.Context,
+        workoutRoute,
+        hasOwnApplicationClass: Application.Context.GetType() != typeof(Application));
 
     public bool IsSupported { get; } = WatchiousHealthServices.IsAvailable(Application.Context);
 

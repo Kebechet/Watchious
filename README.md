@@ -767,8 +767,9 @@ builder.Services.AddPushNotifications(); // Kebechet.Watchious.Push: inject IPus
   app starts again, `Activity.GetActive()` returns the running workout, with its title and pauses; its heart rate
   summary counts what the app saw while it was open. After a crash, watchOS hands the app its running session back
   (`recoverActiveWorkoutSession`): on an Apple Watch SE 3, an app killed during a run started again with the workout
-  and its heart rate, and could resume and end it. Wear OS's Health Services ends an exercise when its app's process
-  dies (seen on the emulator), so there the workout is over.
+  and its heart rate, and could resume and end it. On Wear OS the foreground service has a small process of its own, so
+  Health Services runs the workout on while Android starts the app again, about a second later ("When the app dies during a
+  workout" in the package's README).
 
   ⚠️ A workout can end without `Activity.End()`: another app starts one (a watch runs one at a time), the user takes a
   permission away, or the watch gives up. An app saves its workouts in an `IWorkoutHandler`, which gets every finished one with
