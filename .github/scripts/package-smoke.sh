@@ -222,9 +222,19 @@ property() {
     "$DOTNET" msbuild "$1" -nologo "-getProperty:$2" "${@:3}" | tr -d '\r'
 }
 
-# java_code_of <apk>: the names and checksums of its classes.dex files.
+# read_apk <apk> <pattern>: the contents of its files with such names. files_of_apk <apk>: their names. The Git Bash of
+# GitHub's Windows machines has no unzip; Windows' own tar reads zip files too, unlike Git Bash's.
+if command -v unzip > /dev/null; then
+    read_apk() { unzip -p "$1" "$2"; }
+    files_of_apk() { unzip -Z1 "$1"; }
+else
+    read_apk() { "$(cygpath -S)/tar.exe" -xOf "$(cygpath -w "$1")" "$2"; }
+    files_of_apk() { "$(cygpath -S)/tar.exe" -tf "$(cygpath -w "$1")"; }
+fi
+
+# java_code_of <apk>: the checksum of its classes.dex files.
 java_code_of() {
-    unzip -v "$1" | awk '$NF ~ /^classes[0-9]*\.dex$/ { printf "%s %s ", $NF, $(NF - 1) }'
+    read_apk "$1" 'classes*.dex' | cksum
 }
 
 # Runs a command that must fail, with the text in its output.
@@ -424,7 +434,7 @@ if [ "$WATCHOS" != true ]; then
     ! grep -q 'WATCHIOUS023' "$LOGS/build-android-release.log" \
         || fail "the Wear OS build warns about a socket, which works there (log: $LOGS/build-android-release.log)."
     # The icons are classes in the app's dex files.
-    icons="$(unzip -p "$(printf '%s\n' "$apks" | head -1)" 'classes*.dex' | grep -aoE 'Landroidx/compose/material/icons/rounded/(Hiking|Sailing)Kt;' | sort -u | tr -d '\n' || true)"
+    icons="$(read_apk "$(printf '%s\n' "$apks" | head -1)" 'classes*.dex' | grep -aoE 'Landroidx/compose/material/icons/rounded/(Hiking|Sailing)Kt;' | sort -u | tr -d '\n' || true)"
     [ "$icons" = 'Landroidx/compose/material/icons/rounded/HikingKt;' ] \
         || fail "the Wear OS Release app doesn't have the one Material icon that its page names (${icons:-none})."
     echo "== Wear OS Release app: the Material icon that a page names, without an item; WATCHIOUS016 for an icon only an expression names"
@@ -476,11 +486,11 @@ if [ "$WATCHOS" != true ]; then
     # (https://github.com/dotnet/android/issues/11543), and an R8 app without this file crashes at start-up.
     printf '\n// A change, so that the archive is made again.\n' >> "$program"
     java_code="$(java_code_of "$apk")"
-    [ -n "$java_code" ] || fail "the Wear OS Release APK has no classes.dex."
+    files_of_apk "$apk" | grep '^classes\.dex' > /dev/null || fail "the Wear OS Release APK has no classes.dex."
     # And with a newer project file it lost the libraries' shrinker rules (https://github.com/dotnet/android/pull/13061).
     touch "$APP2"
     run build-android-release-again "$DOTNET" build "$APP2" -f $FRAMEWORK-android -c Release -nologo
-    unzip -l "$apk" | grep -F 'META-INF/services/kotlinx.coroutines.internal.MainDispatcherFactory' > /dev/null \
+    files_of_apk "$apk" | grep -F 'META-INF/services/kotlinx.coroutines.internal.MainDispatcherFactory' > /dev/null \
         || fail "the second Wear OS Release build lost the Java libraries' META-INF/services files, so the app would crash at start-up."
     echo "== Wear OS Release app: a second build keeps the Java libraries' resources"
     # Only C# changed, so R8 has to make the same code of the same classes and rules.
