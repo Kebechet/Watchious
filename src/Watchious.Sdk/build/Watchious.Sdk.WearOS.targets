@@ -1,0 +1,52 @@
+<!--
+  Wear OS: what the SDK adds to .NET for Android's dotnet build -t:Run and -t:Install, and the adb it uses for that and
+  for live mode (Watchious.Sdk.Live.targets).
+-->
+<Project>
+
+  <!-- .NET for Android's adb and the device it deploys to (-p:Device=<serial>, or its older -p:AdbTarget="-s <serial>"). -->
+  <Target Name="_WatchiousFindAdb" DependsOnTargets="_ResolveMonoAndroidSdks">
+    <PropertyGroup>
+      <_WatchiousAdbExe>$(AdbToolExe)</_WatchiousAdbExe>
+      <_WatchiousAdbExe Condition="'$(_WatchiousAdbExe)' == '' And $([MSBuild]::IsOSPlatform('Windows'))">adb.exe</_WatchiousAdbExe>
+      <_WatchiousAdbExe Condition="'$(_WatchiousAdbExe)' == ''">adb</_WatchiousAdbExe>
+      <_WatchiousAdbPath>$([System.IO.Path]::Combine('$(AdbToolPath)', '$(_WatchiousAdbExe)'))</_WatchiousAdbPath>
+      <_WatchiousAdb>&quot;$(_WatchiousAdbPath)&quot; $(AdbTarget)</_WatchiousAdb>
+    </PropertyGroup>
+  </Target>
+
+  <!-- A Debug run installs the whole app, with .NET and the app's code once per processor type
+       (Watchious.Sdk.BeforeCommon.targets), and a watch uses only one of them. An app that sets its own
+       RuntimeIdentifiers keeps them. -->
+  <PropertyGroup Condition="'$(_WatchiousAllWatchAbis)' == 'true' And '$(AndroidApplication)' == 'true' And '$(Configuration)' == 'Debug' And '$(EmbedAssembliesIntoApk)' == 'true'">
+    <InstallDependsOnTargets>_WatchiousBuildDeviceAbiOnly;$(InstallDependsOnTargets)</InstallDependsOnTargets>
+    <DeployToDeviceDependsOnTargets>_WatchiousBuildDeviceAbiOnly;$(DeployToDeviceDependsOnTargets)</DeployToDeviceDependsOnTargets>
+  </PropertyGroup>
+
+  <!-- It changes the properties in the running build, as .NET for Android's own _GetPrimaryCpuAbi does for Fast Deployment. -->
+  <Target Name="_WatchiousBuildDeviceAbiOnly" DependsOnTargets="_WatchiousFindAdb">
+    <Exec Command="$(_WatchiousAdb) shell getprop ro.product.cpu.abi" ConsoleToMSBuild="true" IgnoreExitCode="true"
+          IgnoreStandardErrorWarningFormat="true" StandardOutputImportance="low" StandardErrorImportance="low">
+      <Output TaskParameter="ExitCode" PropertyName="_WatchiousAdbExitCode" />
+      <Output TaskParameter="ConsoleOutput" PropertyName="_WatchiousDeviceAbi" />
+    </Exec>
+    <PropertyGroup Condition="'$(_WatchiousAdbExitCode)' == '0'">
+      <_WatchiousDeviceRuntimeIdentifier Condition="$(_WatchiousDeviceAbi.EndsWith('armeabi-v7a'))">android-arm</_WatchiousDeviceRuntimeIdentifier>
+      <_WatchiousDeviceRuntimeIdentifier Condition="$(_WatchiousDeviceAbi.EndsWith('arm64-v8a'))">android-arm64</_WatchiousDeviceRuntimeIdentifier>
+      <_WatchiousDeviceRuntimeIdentifier Condition="$(_WatchiousDeviceAbi.EndsWith('x86_64'))">android-x64</_WatchiousDeviceRuntimeIdentifier>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(_WatchiousDeviceRuntimeIdentifier)' != ''">
+      <RuntimeIdentifier>$(_WatchiousDeviceRuntimeIdentifier)</RuntimeIdentifier>
+      <RuntimeIdentifiers></RuntimeIdentifiers>
+      <AndroidSupportedAbis></AndroidSupportedAbis>
+    </PropertyGroup>
+    <RuntimeIdentifierToAbi Condition="'$(_WatchiousDeviceRuntimeIdentifier)' != ''" RuntimeIdentifier="$(RuntimeIdentifier)">
+      <Output TaskParameter="SupportedAbis" PropertyName="AndroidSupportedAbis" />
+    </RuntimeIdentifierToAbi>
+    <Message Condition="'$(_WatchiousDeviceRuntimeIdentifier)' != ''" Importance="high"
+             Text="Watchious: this run builds the app only for the watch's processor type ($(AndroidSupportedAbis))." />
+    <Message Condition="'$(_WatchiousDeviceRuntimeIdentifier)' == ''" Importance="high"
+             Text="Watchious: this run builds the app for all processor types of watches, because the watch's own isn't known: adb shell getprop ro.product.cpu.abi says '$(_WatchiousDeviceAbi)'. With more than one device, pick one with -p:Device=&lt;serial&gt;." />
+  </Target>
+
+</Project>

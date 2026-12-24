@@ -358,6 +358,25 @@ if [ "$WATCHOS" != true ]; then
         || fail "the Wear OS build warns about a service whose declaration the app has (log: $LOGS/build-android-release.log)."
     echo "== Wear OS Release app: location permission from the project's WatchiousUsageDescription"
 
+    # A Debug run asks the watch for its processor type and builds only that one; a stand-in for adb answers here.
+    mkdir -p "$WORK_ABS/adb"
+    printf '#!/bin/sh\necho armeabi-v7a\n' > "$WORK_ABS/adb/adb"
+    printf '@echo armeabi-v7a\r\n' > "$WORK_ABS/adb/adb.cmd"
+    chmod +x "$WORK_ABS/adb/adb"
+    adb_exe=adb
+    case "$(uname -s)" in MINGW*|MSYS*) adb_exe=adb.cmd ;; esac
+    run_abi="$("$DOTNET" msbuild "$APP2" -nologo -t:_WatchiousBuildDeviceAbiOnly -p:TargetFramework=net10.0-android \
+        "-p:AdbToolPath=$WORK_ABS/adb" "-p:AdbToolExe=$adb_exe" -getProperty:RuntimeIdentifier,RuntimeIdentifiers,AndroidSupportedAbis | tr -d ' \r\n')"
+    [ "$run_abi" = '{"Properties":{"RuntimeIdentifier":"android-arm","RuntimeIdentifiers":"","AndroidSupportedAbis":"armeabi-v7a"}}' ] \
+        || fail "a Debug run on a 32-bit watch doesn't build for android-arm alone ($run_abi)."
+    for target in InstallDependsOnTargets DeployToDeviceDependsOnTargets; do
+        property "$APP2" "$target" -p:TargetFramework=net10.0-android | grep _WatchiousBuildDeviceAbiOnly > /dev/null \
+            || fail "a Debug run doesn't ask the watch for its processor type ($target)."
+        ! property "$APP2" "$target" -p:TargetFramework=net10.0-android -p:Configuration=Release | grep _WatchiousBuildDeviceAbiOnly > /dev/null \
+            || fail "a Release build asks the watch for its processor type ($target)."
+    done
+    echo "== Wear OS Debug run: only the watch's processor type"
+
     # The two problems a WatchiousAppIcon reports itself (Kebechet.Watchious.Sdk's README), each checked with its one
     # target: an icon the Wear OS manifest names too, and a second item for the platform.
     new_app WatchiousIconCheck "$TEMPLATE_HIVE" "$VERSION"
