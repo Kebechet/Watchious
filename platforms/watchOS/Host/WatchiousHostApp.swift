@@ -195,7 +195,10 @@ enum DebugAutomation {
                 try? await Task.sleep(for: .seconds(3))
                 continue
             }
-            let button = store.tree.root.first { $0.type == "Button" && $0.attribute("Text") == text }
+            // An open dialog's before the page's behind it.
+            let root = store.firstNode(ofType: "Dialog") ?? store.tree.root
+            let button = root.first { $0.type == "Button" && $0.attribute("Text") == text }
+                ?? store.tree.root.first { $0.type == "Button" && $0.attribute("Text") == text }
             if let button, let id = button.eventHandlerId("click") {
                 report("click \(text) \(id)")
                 store.dispatch(id, "click")

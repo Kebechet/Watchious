@@ -1,0 +1,168 @@
+namespace Watchious.Navigation;
+
+internal enum DialogStyle
+{
+    Alert,
+    ActionSheet,
+}
+
+internal enum DialogButtonRole
+{
+    None,
+    Destructive,
+    Cancel,
+}
+
+internal sealed record DialogButton(string Text, DialogButtonRole Role);
+
+internal sealed class DialogRequest(DialogStyle style, string title, string? message, IReadOnlyList<DialogButton> buttons)
+{
+    // The one who asked goes on by itself, not within the event that answered.
+    private readonly TaskCompletionSource<DialogButton?> _answer = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    public DialogStyle Style => style;
+
+    public string Title => title;
+
+    public string? Message => message;
+
+    public IReadOnlyList<DialogButton> Buttons => buttons;
+
+    public bool HasTextField { get; init; }
+
+    public string? Placeholder { get; init; }
+
+    public string Text { get; set; } = "";
+
+    // Null when the user closed the dialog without a button.
+    public Task<DialogButton?> Answer => _answer.Task;
+
+    public void Complete(DialogButton? button)
+    {
+        _answer.TrySetResult(button);
+    }
+}
+
+// The dialogs to show, which DialogView draws one after the other. As the stack of pages, they outlive the host: a dialog that is
+// open when Wear OS replaces the activity shows again on the next one.
+internal sealed class DialogService : IDialogService
+{
+    private readonly Lock _lock = new();
+    private readonly Queue<DialogRequest> _requests = [];
+
+    // Raised on any thread when Current is another one.
+    public event Action? Changed;
+
+    // Lets a test check that every subscriber unsubscribed when it was disposed.
+    public bool HasChangedSubscribers => Changed is not null;
+
+    public DialogRequest? Current
+    {
+        get
+        {
+            lock (_lock)
+            {
+                return _requests.TryPeek(out var request) ? request : null;
+            }
+        }
+    }
+
+    public async Task DisplayAlertAsync(string title, string? message, string cancel)
+    {
+        await ShowAsync(new DialogRequest(DialogStyle.Alert, title, message, [Cancel(cancel)]));
+    }
+
+    public async Task<bool> DisplayAlertAsync(string title, string? message, string accept, string cancel, bool isDestructive = false)
+    {
+        var acceptButton = Button(accept, isDestructive ? DialogButtonRole.Destructive : DialogButtonRole.None);
+        var answer = await ShowAsync(new DialogRequest(DialogStyle.Alert, title, message, [acceptButton, Cancel(cancel)]));
+        return answer == acceptButton;
+    }
+
+    public async Task<string?> DisplayActionSheetAsync(string title, string? cancel, string? destructive, params string[] buttons)
+    {
+        var allButtons = buttons.Select(text => Button(text, DialogButtonRole.None)).ToList();
+        if (destructive is not null)
+        {
+            allButtons.Add(Button(destructive, DialogButtonRole.Destructive));
+        }
+
+        if (cancel is not null)
+        {
+            allButtons.Add(Cancel(cancel));
+        }
+
+        if (allButtons.Count == 0)
+        {
+            throw new ArgumentException("An action sheet needs a button.", nameof(buttons));
+        }
+
+        var answer = await ShowAsync(new DialogRequest(DialogStyle.ActionSheet, title, null, allButtons));
+        return answer is null ? cancel : answer.Text;
+    }
+
+    public async Task<string?> DisplayPromptAsync(
+        string title,
+        string? message = null,
+        string accept = "OK",
+        string cancel = "Cancel",
+        string? placeholder = null,
+        string initialValue = "")
+    {
+        var acceptButton = Button(accept, DialogButtonRole.None);
+        var request = new DialogRequest(DialogStyle.Alert, title, message, [acceptButton, Cancel(cancel)])
+        {
+            HasTextField = true,
+            Placeholder = placeholder,
+            Text = initialValue,
+        };
+        var answer = await ShowAsync(request);
+        return answer == acceptButton ? request.Text : null;
+    }
+
+    // Only the first answer counts: a second tap can be on its way when the dialog closes.
+    public void Answer(DialogRequest request, DialogButton? button)
+    {
+        lock (_lock)
+        {
+            if (!_requests.TryPeek(out var current) || current != request)
+            {
+                return;
+            }
+
+            _requests.Dequeue();
+        }
+
+        Changed?.Invoke();
+        request.Complete(button);
+    }
+
+    private static DialogButton Cancel(string text)
+    {
+        return Button(text, DialogButtonRole.Cancel);
+    }
+
+    private static DialogButton Button(string text, DialogButtonRole role)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(text);
+        return new DialogButton(text, role);
+    }
+
+    private Task<DialogButton?> ShowAsync(DialogRequest request)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(request.Title);
+        bool isShown;
+        lock (_lock)
+        {
+            _requests.Enqueue(request);
+            isShown = _requests.Count == 1;
+        }
+
+        if (isShown)
+        {
+            Changed?.Invoke();
+        }
+
+        return request.Answer;
+    }
+}

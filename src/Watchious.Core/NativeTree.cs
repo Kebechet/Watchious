@@ -26,14 +26,14 @@ internal sealed class NativeTree
         _components.Add(componentId, component);
     }
 
-    // Whether the element of the event sits in an element of the given type that a later sibling of that type covers,
+    // Whether the element of the event sits in an element of one of the given types that a later sibling of these types covers,
     // as a page under the top one of a navigation stack.
-    public bool IsCovered(ulong eventHandlerId, string elementType)
+    public bool IsCovered(ulong eventHandlerId, IReadOnlyCollection<string> elementTypes)
     {
         Container? node = _eventElements.GetValueOrDefault(eventHandlerId);
         for (; node is not null; node = node.Parent)
         {
-            if (node is ElementNode element && element.Type == elementType && HasLaterHostSibling(element))
+            if (node is ElementNode element && elementTypes.Contains(element.Type) && HasLaterHostSibling(element, elementTypes))
             {
                 return true;
             }
@@ -436,7 +436,7 @@ internal sealed class NativeTree
 
     // Among the nodes the host has in the same element, as the hosts see them: a component's nodes sit directly in the
     // element around it, so a page wrapped in a component still has the other pages as siblings.
-    private static bool HasLaterHostSibling(ElementNode element)
+    private static bool HasLaterHostSibling(ElementNode element, IReadOnlyCollection<string> elementTypes)
     {
         var host = element.Parent;
         while (host is ComponentNode)
@@ -456,7 +456,7 @@ internal sealed class NativeTree
             {
                 isAfterElement = true;
             }
-            else if (isAfterElement && node is ElementNode sibling && sibling.Type == element.Type)
+            else if (isAfterElement && node is ElementNode sibling && elementTypes.Contains(sibling.Type))
             {
                 return true;
             }

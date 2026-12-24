@@ -1,0 +1,50 @@
+@page "/dialogs"
+@inject IDialogService Dialogs
+
+<ScrollView>
+    <VStack>
+        <Label Style="TextStyle.Headline">@_workout</Label>
+        <Label>@_answer</Label>
+        <Button Text="Delete" OnClick="DeleteAsync" />
+        <Button Text="Rename" OnClick="RenameAsync" />
+        <Button Text="More" OnClick="ShowActionsAsync" />
+        <Button Text="Message" OnClick="ShowMessageAsync" />
+    </VStack>
+</ScrollView>
+
+@code {
+    private string _workout = "Morning run";
+    private string _answer = "";
+
+    private async Task DeleteAsync()
+    {
+        var isDeleting = await Dialogs.DisplayAlertAsync("Delete this workout?", "It can't be undone.", "Delete", "Cancel", isDestructive: true);
+        _answer = isDeleting ? "Deleted" : "Kept";
+    }
+
+    private async Task RenameAsync()
+    {
+        var name = await Dialogs.DisplayPromptAsync("Name", "Of the workout", "Save", placeholder: "Run", initialValue: _workout);
+        _workout = name ?? _workout;
+        _answer = name is null ? "Not renamed" : "Renamed";
+    }
+
+    private async Task ShowActionsAsync()
+    {
+        _answer = await Dialogs.DisplayActionSheetAsync("Workout", "Cancel", "Delete", "Rename", "Share") ?? "";
+        if (_answer == "Delete")
+        {
+            await DeleteAsync();
+        }
+        else if (_answer == "Rename")
+        {
+            await RenameAsync();
+        }
+    }
+
+    private async Task ShowMessageAsync()
+    {
+        await Dialogs.DisplayAlertAsync("Phone not reachable", "Try again next to it.", "OK");
+        _answer = "Read";
+    }
+}

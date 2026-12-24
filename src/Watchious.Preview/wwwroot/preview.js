@@ -141,9 +141,11 @@ function reset() {
 document.addEventListener("keydown", (keyEvent) => {
     if (keyEvent.key === "Escape") {
         const stack = [...nodes.values()].find((node) => node.type === "NavigationStack");
-        const pages = stack ? stack.children.filter((child) => child.type === "Page") : [];
-        if (pages.length > 1) {
-            send(stack, "back", String(pages.length - 1));
+        const dialog = stack && openDialog(stack);
+        if (dialog) {
+            send(dialog, "dismissed");
+        } else if (stack && pages(stack).length > 1) {
+            send(stack, "back", String(pages(stack).length - 1));
         }
     }
 });
@@ -406,6 +408,17 @@ function createElement(node) {
         }
         case "Page":
             return element("div", "page");
+        case "Dialog": {
+            const dialog = element("div", "dialog");
+            dialog.setAttribute("role", "alertdialog");
+            dialog.heading = element("div", "dialog-title");
+            dialog.message = element("div", "dialog-message");
+            dialog.buttons = element("div", "dialog-buttons");
+            dialog.close = element("button", "dialog-close");
+            dialog.close.textContent = "✕";
+            dialog.close.onclick = () => send(node, "dismissed");
+            return dialog;
+        }
         case "ScrollView":
             return element("div", "scroll-view");
         case "List":
@@ -568,6 +581,10 @@ function pages(stack) {
     return stack.children.filter((child) => child.type === "Page");
 }
 
+function openDialog(stack) {
+    return stack.children.find((child) => child.type === "Dialog");
+}
+
 function render(node) {
     const target = node.element;
     switch (node.type) {
@@ -577,12 +594,21 @@ function render(node) {
         case "NavigationStack": {
             showTheme(node);
             const stackPages = pages(node);
+            const dialog = openDialog(node);
             stackPages.forEach((page, index) => {
                 page.element.hidden = index !== stackPages.length - 1;
+                page.element.inert = Boolean(dialog);
             });
-            setChildren(target, [...stackPages.map((page) => page.element), ...(stackPages.length > 1 ? [target.back] : [])]);
+            setChildren(target, [
+                ...stackPages.map((page) => page.element),
+                ...(stackPages.length > 1 ? [target.back] : []),
+                ...(dialog ? [dialog.element] : []),
+            ]);
             return;
         }
+        case "Dialog":
+            renderDialog(node, target);
+            return;
         case "List":
             setChildren(target, notBlankChildren(node).map((child) => {
                 // A control of the other platform, or one on the screen's edges, takes no row.
@@ -625,6 +651,8 @@ function render(node) {
         case "Button":
             renderText(node, target.childNodes[0], attribute(node, "Text") ?? "");
             target.disabled = !isEnabled(node);
+            target.classList.toggle("destructive", attribute(node, "Role") === "Destructive");
+            target.classList.toggle("cancel", attribute(node, "Role") === "Cancel");
             return;
         case "Toggle":
             target.text.textContent = attribute(node, "Text") ?? "";
@@ -681,6 +709,28 @@ function render(node) {
 }
 
 // The text of a Label and a Button (TextControl.cs) in its span.
+// As the platform's own dialogs. Wear OS shows an alert's two buttons as ✓ and ✕, a single one at the bottom edge, and lists an
+// action sheet's. watchOS lists them all, but the cancel button of an action sheet or a prompt is a ✕ at the top.
+function renderDialog(node, target) {
+    const buttons = node.children.filter((child) => child.type === "Button");
+    const fields = node.children.filter((child) => child.type === "TextField");
+    const isSheet = attribute(node, "Style") === "ActionSheet";
+    const hasIcons = platform === "wearos" && !isSheet && buttons.length === 2;
+    const isEdge = platform === "wearos" && !isSheet && buttons.length === 1;
+    const hasClose = platform === "watchos" && (isSheet || fields.length > 0);
+    target.className = `dialog${isSheet ? " sheet" : ""}${hasIcons ? " icons" : ""}${isEdge ? " edge" : ""}${hasClose ? " closable" : ""}`;
+    target.heading.textContent = attribute(node, "Title") ?? "";
+    target.message.textContent = attribute(node, "Message") ?? "";
+    setChildren(target.buttons, buttons.map((button) => button.element));
+    setChildren(target, [
+        ...(hasClose ? [target.close] : []),
+        target.heading,
+        ...(attribute(node, "Message") === null ? [] : [target.message]),
+        ...fields.map((field) => field.element),
+        target.buttons,
+    ]);
+}
+
 function renderText(node, span, text) {
     const mode = attribute(node, "LineBreakMode") ?? "WordWrap";
     // Without a limit of its own a Button has three lines on both watches.
@@ -881,7 +931,7 @@ function placeByOptions(node) {
 // have IsVisible.
 function applyViewProperties(node) {
     const target = node.element;
-    if (!target.style || node.type === "NavigationStack" || node.type === "Page" || node === root) {
+    if (!target.style || node.type === "NavigationStack" || node.type === "Page" || node.type === "Dialog" || node === root) {
         return;
     }
     const style = target.style;

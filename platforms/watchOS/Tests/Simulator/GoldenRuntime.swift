@@ -22,6 +22,9 @@ final class GoldenRuntime: @unchecked Sendable {
         "every-view", "failed-batch", "navigation", "refused-batches", "wearcurvedtext", "wearedgebutton", "weartimetext",
     ]
 
+    // In seconds. A dialog waits until the one before it has left the screen.
+    private static let animated: [String: TimeInterval] = ["navigation": 1, "dialog": 2]
+
     private let answers = DispatchSemaphore(value: 0)
     private var isApplied = false
     private var problems: [String] = []
@@ -65,8 +68,8 @@ final class GoldenRuntime: @unchecked Sendable {
                 if isApplied == batch.isRefused {
                     problems.append("\(file.name), batch \(index + 1): \(isApplied ? "applied, but it must be refused" : "refused")")
                 }
-                // The host answers once it has the batch; SwiftUI draws it after that, a pushed page with an animation.
-                Thread.sleep(forTimeInterval: file.name == "navigation" ? 1 : 0.2)
+                // The host answers once it has the batch; SwiftUI draws it after that, a pushed page and a dialog with an animation.
+                Thread.sleep(forTimeInterval: Self.animated[file.name] ?? 0.2)
                 DispatchQueue.main.sync {
                     MainActor.assumeIsolated {
                         Self.addAttributes(of: WatchiousStore.shared.tree.root, to: &sent)

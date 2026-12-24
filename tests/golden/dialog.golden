@@ -1,0 +1,284 @@
+# Dialogs over a page, one after the other.
+> AwAAAAsAAAAAAQEAAAAPAAAATmF2aWdhdGlvblN0YWNrBQEAAAAEAAAAYmFjawEAAAAAAAAAAQIAAAAEAAAAUGFnZQMCAAAABQAAAFJvdXRlAQAAAC8IAQAAAAAAAAACAAAACAAAAAAAAAAAAQAAAAIDAAAAAQAAAAoIAgAAAAAAAAADAAAAAgQAAAABAAAACggCAAAAAQAAAAQAAAACBQAAAAEAAAAKCAIAAAACAAAABQAAAAEGAAAABQAAAExhYmVsAwYAAAAFAAAAU3R5bGUEAAAAQm9keQIHAAAACQAAAE5vdCBhc2tlZAgGAAAAAAAAAAcAAAAIAgAAAAAAAAAGAAAAAQgAAAAGAAAAQnV0dG9uAwgAAAAEAAAAVGV4dAMAAABBc2sFCAAAAAUAAABjbGljawIAAAAAAAAACAIAAAACAAAACAAAAAEJAAAABgAAAEJ1dHRvbgMJAAAABAAAAFRleHQFAAAAQ291bnQFCQAAAAUAAABjbGljawMAAAAAAAAACAIAAAAEAAAACQAAAAEKAAAABQAAAExhYmVsAwoAAAAFAAAAU3R5bGUEAAAAQm9keQILAAAABwAAAENvdW50OiAICgAAAAAAAAALAAAAAgwAAAABAAAAMAgKAAAAAQAAAAwAAAAIAgAAAAYAAAAKAAAA
+  Reset
+  CreateElement 1 NavigationStack
+  SetEvent 1 back=1
+  CreateElement 2 Page
+  SetAttribute 2 Route=/
+  InsertChild 1[0] 2
+  InsertChild 0[0] 1
+  CreateText 3 "\n"
+  InsertChild 2[0] 3
+  CreateText 4 "\n"
+  InsertChild 2[1] 4
+  CreateText 5 "\n"
+  InsertChild 2[2] 5
+  CreateElement 6 Label
+  SetAttribute 6 Style=Body
+  CreateText 7 "Not asked"
+  InsertChild 6[0] 7
+  InsertChild 2[0] 6
+  CreateElement 8 Button
+  SetAttribute 8 Text=Ask
+  SetEvent 8 click=2
+  InsertChild 2[2] 8
+  CreateElement 9 Button
+  SetAttribute 9 Text=Count
+  SetEvent 9 click=3
+  InsertChild 2[4] 9
+  CreateElement 10 Label
+  SetAttribute 10 Style=Body
+  CreateText 11 "Count: "
+  InsertChild 10[0] 11
+  CreateText 12 "0"
+  InsertChild 10[1] 12
+  InsertChild 2[6] 10
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       6 Label Style="Body"
+|         7 #text "Not asked"
+|       3 #text "\n"
+|       8 Button Text="Ask" @click=2
+|       4 #text "\n"
+|       9 Button Text="Count" @click=3
+|       5 #text "\n"
+|       10 Label Style="Body"
+|         11 #text "Count: "
+|         12 #text "0"
+
+# An alert
+> AwAAAAENAAAABgAAAERpYWxvZwMNAAAABQAAAFN0eWxlBQAAAEFsZXJ0Aw0AAAAFAAAAVGl0bGUUAAAARGVsZXRlIHRoaXMgd29ya291dD8DDQAAAAcAAABNZXNzYWdlEwAAAEl0IGNhbid0IGJlIHVuZG9uZS4FDQAAAAkAAABkaXNtaXNzZWQEAAAAAAAAAAEOAAAABgAAAEJ1dHRvbgMOAAAABAAAAFRleHQGAAAARGVsZXRlAw4AAAAEAAAAUm9sZQsAAABEZXN0cnVjdGl2ZQUOAAAABQAAAGNsaWNrBQAAAAAAAAAIDQAAAAAAAAAOAAAAAQ8AAAAGAAAAQnV0dG9uAw8AAAAEAAAAVGV4dAYAAABDYW5jZWwDDwAAAAQAAABSb2xlBgAAAENhbmNlbAUPAAAABQAAAGNsaWNrBgAAAAAAAAAIDQAAAAEAAAAPAAAACAEAAAABAAAADQAAAA==
+  CreateElement 13 Dialog
+  SetAttribute 13 Style=Alert
+  SetAttribute 13 Title=Delete this workout?
+  SetAttribute 13 Message=It can't be undone.
+  SetEvent 13 dismissed=4
+  CreateElement 14 Button
+  SetAttribute 14 Text=Delete
+  SetAttribute 14 Role=Destructive
+  SetEvent 14 click=5
+  InsertChild 13[0] 14
+  CreateElement 15 Button
+  SetAttribute 15 Text=Cancel
+  SetAttribute 15 Role=Cancel
+  SetEvent 15 click=6
+  InsertChild 13[1] 15
+  InsertChild 1[1] 13
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       6 Label Style="Body"
+|         7 #text "Not asked"
+|       3 #text "\n"
+|       8 Button Text="Ask" @click=2
+|       4 #text "\n"
+|       9 Button Text="Count" @click=3
+|       5 #text "\n"
+|       10 Label Style="Body"
+|         11 #text "Count: "
+|         12 #text "0"
+|     13 Dialog Message="It can't be undone." Style="Alert" Title="Delete this workout?" @dismissed=4
+|       14 Button Role="Destructive" Text="Delete" @click=5
+|       15 Button Role="Cancel" Text="Cancel" @click=6
+
+# Without a message, for something that deletes nothing
+> AwAAAAEQAAAABgAAAERpYWxvZwMQAAAABQAAAFN0eWxlBQAAAEFsZXJ0AxAAAAAFAAAAVGl0bGUMAAAAU3RhcnQgYSBydW4/BRAAAAAJAAAAZGlzbWlzc2VkBwAAAAAAAAABEQAAAAYAAABCdXR0b24DEQAAAAQAAABUZXh0BQAAAFN0YXJ0BREAAAAFAAAAY2xpY2sIAAAAAAAAAAgQAAAAAAAAABEAAAABEgAAAAYAAABCdXR0b24DEgAAAAQAAABUZXh0BwAAAE5vdCBub3cDEgAAAAQAAABSb2xlBgAAAENhbmNlbAUSAAAABQAAAGNsaWNrCQAAAAAAAAAIEAAAAAEAAAASAAAACAEAAAABAAAAEAAAAAkBAAAAAgAAAA==
+  CreateElement 16 Dialog
+  SetAttribute 16 Style=Alert
+  SetAttribute 16 Title=Start a run?
+  SetEvent 16 dismissed=7
+  CreateElement 17 Button
+  SetAttribute 17 Text=Start
+  SetEvent 17 click=8
+  InsertChild 16[0] 17
+  CreateElement 18 Button
+  SetAttribute 18 Text=Not now
+  SetAttribute 18 Role=Cancel
+  SetEvent 18 click=9
+  InsertChild 16[1] 18
+  InsertChild 1[1] 16
+  RemoveChild 1[2]
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       6 Label Style="Body"
+|         7 #text "Not asked"
+|       3 #text "\n"
+|       8 Button Text="Ask" @click=2
+|       4 #text "\n"
+|       9 Button Text="Count" @click=3
+|       5 #text "\n"
+|       10 Label Style="Body"
+|         11 #text "Count: "
+|         12 #text "0"
+|     16 Dialog Style="Alert" Title="Start a run?" @dismissed=7
+|       17 Button Text="Start" @click=8
+|       18 Button Role="Cancel" Text="Not now" @click=9
+
+# With one button
+> AwAAAAETAAAABgAAAERpYWxvZwMTAAAABQAAAFN0eWxlBQAAAEFsZXJ0AxMAAAAFAAAAVGl0bGUTAAAAUGhvbmUgbm90IHJlYWNoYWJsZQMTAAAABwAAAE1lc3NhZ2UVAAAAVHJ5IGFnYWluIG5leHQgdG8gaXQuBRMAAAAJAAAAZGlzbWlzc2VkCgAAAAAAAAABFAAAAAYAAABCdXR0b24DFAAAAAQAAABUZXh0AgAAAE9LAxQAAAAEAAAAUm9sZQYAAABDYW5jZWwFFAAAAAUAAABjbGljawsAAAAAAAAACBMAAAAAAAAAFAAAAAgBAAAAAQAAABMAAAAJAQAAAAIAAAA=
+  CreateElement 19 Dialog
+  SetAttribute 19 Style=Alert
+  SetAttribute 19 Title=Phone not reachable
+  SetAttribute 19 Message=Try again next to it.
+  SetEvent 19 dismissed=10
+  CreateElement 20 Button
+  SetAttribute 20 Text=OK
+  SetAttribute 20 Role=Cancel
+  SetEvent 20 click=11
+  InsertChild 19[0] 20
+  InsertChild 1[1] 19
+  RemoveChild 1[2]
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       6 Label Style="Body"
+|         7 #text "Not asked"
+|       3 #text "\n"
+|       8 Button Text="Ask" @click=2
+|       4 #text "\n"
+|       9 Button Text="Count" @click=3
+|       5 #text "\n"
+|       10 Label Style="Body"
+|         11 #text "Count: "
+|         12 #text "0"
+|     19 Dialog Message="Try again next to it." Style="Alert" Title="Phone not reachable" @dismissed=10
+|       20 Button Role="Cancel" Text="OK" @click=11
+
+# An action sheet
+> AwAAAAEVAAAABgAAAERpYWxvZwMVAAAABQAAAFN0eWxlCwAAAEFjdGlvblNoZWV0AxUAAAAFAAAAVGl0bGUHAAAAV29ya291dAUVAAAACQAAAGRpc21pc3NlZAwAAAAAAAAAARYAAAAGAAAAQnV0dG9uAxYAAAAEAAAAVGV4dAYAAABSZW5hbWUFFgAAAAUAAABjbGljaw0AAAAAAAAACBUAAAAAAAAAFgAAAAEXAAAABgAAAEJ1dHRvbgMXAAAABAAAAFRleHQGAAAARGVsZXRlAxcAAAAEAAAAUm9sZQsAAABEZXN0cnVjdGl2ZQUXAAAABQAAAGNsaWNrDgAAAAAAAAAIFQAAAAEAAAAXAAAAARgAAAAGAAAAQnV0dG9uAxgAAAAEAAAAVGV4dAYAAABDYW5jZWwDGAAAAAQAAABSb2xlBgAAAENhbmNlbAUYAAAABQAAAGNsaWNrDwAAAAAAAAAIFQAAAAIAAAAYAAAACAEAAAABAAAAFQAAAAkBAAAAAgAAAA==
+  CreateElement 21 Dialog
+  SetAttribute 21 Style=ActionSheet
+  SetAttribute 21 Title=Workout
+  SetEvent 21 dismissed=12
+  CreateElement 22 Button
+  SetAttribute 22 Text=Rename
+  SetEvent 22 click=13
+  InsertChild 21[0] 22
+  CreateElement 23 Button
+  SetAttribute 23 Text=Delete
+  SetAttribute 23 Role=Destructive
+  SetEvent 23 click=14
+  InsertChild 21[1] 23
+  CreateElement 24 Button
+  SetAttribute 24 Text=Cancel
+  SetAttribute 24 Role=Cancel
+  SetEvent 24 click=15
+  InsertChild 21[2] 24
+  InsertChild 1[1] 21
+  RemoveChild 1[2]
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       6 Label Style="Body"
+|         7 #text "Not asked"
+|       3 #text "\n"
+|       8 Button Text="Ask" @click=2
+|       4 #text "\n"
+|       9 Button Text="Count" @click=3
+|       5 #text "\n"
+|       10 Label Style="Body"
+|         11 #text "Count: "
+|         12 #text "0"
+|     21 Dialog Style="ActionSheet" Title="Workout" @dismissed=12
+|       22 Button Text="Rename" @click=13
+|       23 Button Role="Destructive" Text="Delete" @click=14
+|       24 Button Role="Cancel" Text="Cancel" @click=15
+
+# A prompt
+> AwAAAAEZAAAABgAAAERpYWxvZwMZAAAABQAAAFN0eWxlBQAAAEFsZXJ0AxkAAAAFAAAAVGl0bGUEAAAATmFtZQMZAAAABwAAAE1lc3NhZ2UOAAAAT2YgdGhlIHdvcmtvdXQFGQAAAAkAAABkaXNtaXNzZWQQAAAAAAAAAAEaAAAABgAAAEJ1dHRvbgMaAAAABAAAAFRleHQEAAAAU2F2ZQUaAAAABQAAAGNsaWNrEQAAAAAAAAAIGQAAAAAAAAAaAAAAARsAAAAGAAAAQnV0dG9uAxsAAAAEAAAAVGV4dAYAAABDYW5jZWwDGwAAAAQAAABSb2xlBgAAAENhbmNlbAUbAAAABQAAAGNsaWNrEgAAAAAAAAAIGQAAAAEAAAAbAAAACAEAAAABAAAAGQAAAAkBAAAAAgAAAAEcAAAACQAAAFRleHRGaWVsZAMcAAAACwAAAFBsYWNlaG9sZGVyAwAAAFJ1bgMcAAAABAAAAFRleHQAAAAABRwAAAAHAAAAY2hhbmdlZBMAAAAAAAAACBkAAAAAAAAAHAAAAA==
+  CreateElement 25 Dialog
+  SetAttribute 25 Style=Alert
+  SetAttribute 25 Title=Name
+  SetAttribute 25 Message=Of the workout
+  SetEvent 25 dismissed=16
+  CreateElement 26 Button
+  SetAttribute 26 Text=Save
+  SetEvent 26 click=17
+  InsertChild 25[0] 26
+  CreateElement 27 Button
+  SetAttribute 27 Text=Cancel
+  SetAttribute 27 Role=Cancel
+  SetEvent 27 click=18
+  InsertChild 25[1] 27
+  InsertChild 1[1] 25
+  RemoveChild 1[2]
+  CreateElement 28 TextField
+  SetAttribute 28 Placeholder=Run
+  SetAttribute 28 Text=
+  SetEvent 28 changed=19
+  InsertChild 25[0] 28
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       6 Label Style="Body"
+|         7 #text "Not asked"
+|       3 #text "\n"
+|       8 Button Text="Ask" @click=2
+|       4 #text "\n"
+|       9 Button Text="Count" @click=3
+|       5 #text "\n"
+|       10 Label Style="Body"
+|         11 #text "Count: "
+|         12 #text "0"
+|     25 Dialog Message="Of the workout" Style="Alert" Title="Name" @dismissed=16
+|       28 TextField Placeholder="Run" Text="" @changed=19
+|       26 Button Text="Save" @click=17
+|       27 Button Role="Cancel" Text="Cancel" @click=18
+
+# With a text already, and no message
+> AwAAAAEdAAAABgAAAERpYWxvZwMdAAAABQAAAFN0eWxlBQAAAEFsZXJ0Ax0AAAAFAAAAVGl0bGUEAAAATmFtZQUdAAAACQAAAGRpc21pc3NlZBQAAAAAAAAAAR4AAAAGAAAAQnV0dG9uAx4AAAAEAAAAVGV4dAQAAABTYXZlBR4AAAAFAAAAY2xpY2sVAAAAAAAAAAgdAAAAAAAAAB4AAAABHwAAAAYAAABCdXR0b24DHwAAAAQAAABUZXh0BgAAAENhbmNlbAMfAAAABAAAAFJvbGUGAAAAQ2FuY2VsBR8AAAAFAAAAY2xpY2sWAAAAAAAAAAgdAAAAAQAAAB8AAAAIAQAAAAEAAAAdAAAACQEAAAACAAAAASAAAAAJAAAAVGV4dEZpZWxkAyAAAAAEAAAAVGV4dAsAAABNb3JuaW5nIHJ1bgUgAAAABwAAAGNoYW5nZWQXAAAAAAAAAAgdAAAAAAAAACAAAAA=
+  CreateElement 29 Dialog
+  SetAttribute 29 Style=Alert
+  SetAttribute 29 Title=Name
+  SetEvent 29 dismissed=20
+  CreateElement 30 Button
+  SetAttribute 30 Text=Save
+  SetEvent 30 click=21
+  InsertChild 29[0] 30
+  CreateElement 31 Button
+  SetAttribute 31 Text=Cancel
+  SetAttribute 31 Role=Cancel
+  SetEvent 31 click=22
+  InsertChild 29[1] 31
+  InsertChild 1[1] 29
+  RemoveChild 1[2]
+  CreateElement 32 TextField
+  SetAttribute 32 Text=Morning run
+  SetEvent 32 changed=23
+  InsertChild 29[0] 32
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       6 Label Style="Body"
+|         7 #text "Not asked"
+|       3 #text "\n"
+|       8 Button Text="Ask" @click=2
+|       4 #text "\n"
+|       9 Button Text="Count" @click=3
+|       5 #text "\n"
+|       10 Label Style="Body"
+|         11 #text "Count: "
+|         12 #text "0"
+|     29 Dialog Style="Alert" Title="Name" @dismissed=20
+|       32 TextField Text="Morning run" @changed=23
+|       30 Button Text="Save" @click=21
+|       31 Button Role="Cancel" Text="Cancel" @click=22
+
+# Closed
+> AwAAAAkBAAAAAQAAAA==
+  RemoveChild 1[1]
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       6 Label Style="Body"
+|         7 #text "Not asked"
+|       3 #text "\n"
+|       8 Button Text="Ask" @click=2
+|       4 #text "\n"
+|       9 Button Text="Count" @click=3
+|       5 #text "\n"
+|       10 Label Style="Body"
+|         11 #text "Count: "
+|         12 #text "0"

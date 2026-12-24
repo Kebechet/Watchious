@@ -79,8 +79,8 @@ public sealed class WatchiousApp : IAsyncDisposable
 
             _errors.Host = host;
             await StartServicesAsync();
-            // A tap on a page under the top one came before the top one reached the screen (WatchiousNavigationRoot).
-            _renderer = new WatchiousRenderer(_services, loggerFactory, new ReportingHost(host, this)) { CoveringElementType = "Page" };
+            // A tap on a page under the top one, or under a dialog, came before that reached the screen (WatchiousNavigationRoot).
+            _renderer = new WatchiousRenderer(_services, loggerFactory, new ReportingHost(host, this)) { CoveringElementTypes = ["Page", "Dialog"] };
             _navigation.Start(_renderer.Dispatcher);
             rendering = _renderer.AddRootComponentAsync(typeof(WatchiousNavigationRoot));
             route = _waitingRoute;

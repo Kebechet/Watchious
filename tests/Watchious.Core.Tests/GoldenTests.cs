@@ -31,6 +31,7 @@ public class GoldenTests
         ["view"] = () => RecordStepsAsync<GoldenViewPage>("What every control has: space around and in it, its size, how it looks, and its background.", 8),
         ["every-view"] = RecordEveryViewAsync,
         ["navigation"] = RecordNavigationAsync,
+        ["dialog"] = RecordDialogsAsync,
         ["background"] = RecordBackgroundAsync,
         ["theme"] = RecordThemeAsync,
         ["failed-batch"] = RecordFailedBatchAsync,
@@ -196,6 +197,37 @@ public class GoldenTests
         await app.DispatchEventAsync(host.Tree.Root.Single("NavigationStack").Events["back"], "back", "1");
         await navigation.GoToAsync("/detail/9");
         await navigation.GoBackAsync();
+        return host;
+    }
+
+    private static async Task<GoldenHost> RecordDialogsAsync()
+    {
+        var host = new GoldenHost("Dialogs over a page, one after the other.");
+        await using var app = WatchiousApp.CreateBuilder().UseWatchiousApp<DialogPage>().Build();
+        await app.StartAsync(host);
+        var dialogs = app.Services.GetRequiredService<IDialogService>();
+        host.Comment("An alert");
+        _ = dialogs.DisplayAlertAsync("Delete this workout?", "It can't be undone.", "Delete", "Cancel", isDestructive: true);
+        _ = dialogs.DisplayAlertAsync("Start a run?", null, "Start", "Not now");
+        _ = dialogs.DisplayAlertAsync("Phone not reachable", "Try again next to it.", "OK");
+        _ = dialogs.DisplayActionSheetAsync("Workout", "Cancel", "Delete", "Rename");
+        _ = dialogs.DisplayPromptAsync("Name", "Of the workout", "Save", placeholder: "Run");
+        _ = dialogs.DisplayPromptAsync("Name", accept: "Save", initialValue: "Morning run");
+        foreach (var (comment, button) in new[]
+        {
+            ("Without a message, for something that deletes nothing", "Delete"),
+            ("With one button", "Not now"),
+            ("An action sheet", "OK"),
+            ("A prompt", "Rename"),
+            ("With a text already, and no message", "Save"),
+            ("Closed", "Cancel"),
+        })
+        {
+            host.Comment(comment);
+            var node = host.Tree.Root.Descendants().Last(node => node.Type == "Button" && node.Content == button);
+            await app.DispatchEventAsync(node.Events["click"], "click", null);
+        }
+
         return host;
     }
 

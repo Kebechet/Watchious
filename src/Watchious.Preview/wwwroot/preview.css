@@ -692,6 +692,191 @@ main {
     opacity: 0.4;
 }
 
+/* The open dialog, as Material's and SwiftUI's own (preview.js, renderDialog). */
+.dialog {
+    position: absolute;
+    z-index: 3;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    overflow-y: auto;
+    scrollbar-width: none;
+    background: #000;
+    text-align: center;
+}
+
+.dialog-title {
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.1;
+}
+
+.dialog-message {
+    font-size: 14px;
+    line-height: 1.25;
+}
+
+.dialog > :has(+ .text-field) {
+    margin-bottom: 8px;
+}
+
+.dialog-buttons {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    width: 100%;
+}
+
+.dialog .text-field {
+    flex: none;
+}
+
+.wearos .dialog {
+    padding: 10cqh 5.2cqw;
+    gap: 4px;
+}
+
+/* An alert's text is in the middle of the space above its buttons. */
+.wearos .dialog:not(.sheet, :has(.text-field)) > :first-child,
+.wearos .dialog:not(.sheet, :has(.text-field)) .dialog-buttons {
+    margin-top: auto;
+}
+
+.wearos .dialog-title {
+    padding-inline: 12cqw;
+}
+
+.wearos .dialog-message {
+    padding-inline: 4cqw;
+}
+
+.wearos .dialog-buttons {
+    margin-top: 8px;
+}
+
+.wearos .dialog.sheet {
+    padding-bottom: 36cqh;
+}
+
+.wearos .dialog.sheet .button {
+    min-height: 52px;
+    border-radius: 26px;
+    background: var(--surface);
+    color: var(--on-surface);
+}
+
+.wearos .dialog.sheet .button.cancel {
+    border: 1px solid #938f99;
+    background: none;
+}
+
+.wearos .dialog .button.destructive,
+.wearos .dialog.sheet .button.destructive {
+    background: var(--error);
+    color: var(--on-error);
+}
+
+.wearos .dialog.icons .dialog-buttons {
+    flex-direction: row-reverse;
+    justify-content: center;
+    gap: 3cqw;
+}
+
+/* The text is still there for a screen reader, as on the watch. */
+.wearos .dialog.icons .button {
+    flex: none;
+    width: 60px;
+    height: 60px;
+    border-radius: 30px;
+    font-size: 0;
+}
+
+.wearos .dialog.icons .button::after {
+    content: "✓";
+    font-size: 24px;
+}
+
+.wearos .dialog.icons .button.cancel {
+    border-radius: 18px;
+    background: var(--surface);
+    color: var(--on-surface);
+}
+
+.wearos .dialog.icons .button.cancel::after {
+    content: "✕";
+}
+
+.wearos .dialog.edge {
+    padding-bottom: 3px;
+}
+
+.wearos .dialog.edge .dialog-buttons {
+    width: 131px;
+}
+
+.wearos .dialog.edge .button {
+    height: 70px;
+    border-radius: 28px 28px 50% 50% / 28px 28px 100% 100%;
+}
+
+/* The page behind it shines through. */
+.watchos .dialog {
+    padding: var(--screen-margin-top) var(--screen-margin-side) 14px;
+    background: #000c;
+    backdrop-filter: blur(12px);
+    font-size: 17px;
+}
+
+.watchos .dialog-title,
+.watchos .dialog-message {
+    font-size: 17px;
+    line-height: 1.2;
+}
+
+.watchos .dialog-title {
+    margin-top: auto;
+}
+
+.watchos .dialog-buttons {
+    margin-top: auto;
+    padding-top: 12px;
+}
+
+.watchos .dialog .button {
+    min-height: 49px;
+    border-radius: 24.5px;
+    background: #f2f2f724;
+    color: var(--text);
+}
+
+.watchos .dialog .button.destructive {
+    background: #ff453a44;
+    color: #ff453a;
+}
+
+.watchos .dialog.closable .button.cancel {
+    display: none;
+}
+
+.watchos .dialog.closable {
+    padding-top: calc(var(--screen-margin-top) + 12px);
+}
+
+.dialog-close {
+    position: absolute;
+    top: calc(var(--screen-margin-top) - 26px);
+    left: var(--screen-margin-side);
+    width: 34px;
+    height: 34px;
+    border: none;
+    border-radius: 50%;
+    background: #333;
+    color: var(--text);
+    font-size: 15px;
+    cursor: pointer;
+}
+
 /* A platform's own controls are hidden in the other platform's frame; this comes after their display
    rules, which would otherwise win over [hidden]. */
 .gauge[hidden],
