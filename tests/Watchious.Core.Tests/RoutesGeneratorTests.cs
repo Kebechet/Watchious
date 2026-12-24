@@ -1,10 +1,7 @@
 using System.Collections.Immutable;
-using System.Diagnostics.CodeAnalysis;
 using Microsoft.AspNetCore.Components;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
-using Microsoft.CodeAnalysis.Diagnostics;
-using Microsoft.CodeAnalysis.Text;
 using Shouldly;
 using Watchious.Navigation;
 using Watchious.SourceGenerators;
@@ -109,42 +106,9 @@ public class RoutesGeneratorTests
         var driver = CSharpGeneratorDriver.Create(
                 [new RoutesGenerator().AsSourceGenerator()],
                 razorFiles,
-                optionsProvider: new RootNamespaceOptions("App"))
+                optionsProvider: new BuildProperties(new() { ["RootNamespace"] = "App" }))
             .RunGenerators(compilation);
         var result = driver.GetRunResult();
         return (result.Diagnostics, string.Join("\n", result.GeneratedTrees.Select(tree => tree.ToString())));
-    }
-
-    private sealed class RazorText(string path, string text) : AdditionalText
-    {
-        public override string Path => path;
-
-        public override SourceText GetText(CancellationToken cancellationToken = default)
-        {
-            return SourceText.From(text);
-        }
-    }
-
-    private sealed class RootNamespaceOptions(string rootNamespace) : AnalyzerConfigOptionsProvider
-    {
-        public override AnalyzerConfigOptions GlobalOptions { get; } = new Options(new() { ["build_property.RootNamespace"] = rootNamespace });
-
-        public override AnalyzerConfigOptions GetOptions(SyntaxTree tree)
-        {
-            return new Options([]);
-        }
-
-        public override AnalyzerConfigOptions GetOptions(AdditionalText textFile)
-        {
-            return new Options([]);
-        }
-
-        private sealed class Options(Dictionary<string, string> values) : AnalyzerConfigOptions
-        {
-            public override bool TryGetValue(string key, [NotNullWhen(true)] out string? value)
-            {
-                return values.TryGetValue(key, out value);
-            }
-        }
     }
 }

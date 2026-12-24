@@ -64,7 +64,8 @@
       <_WatchiousIOSSdkVersion Condition="'$(_WatchiousIOSSdkVersion)' == ''">(unknown)</_WatchiousIOSSdkVersion>
       <_WatchiousIOSSdkTested Condition="$([System.String]::Copy(';$(WatchiousTestedIOSSdkVersions.Replace(' ', ''));').Contains(';$(_WatchiousIOSSdkVersion);'))">true</_WatchiousIOSSdkTested>
     </PropertyGroup>
-    <Warning Condition="'$(_WatchiousIOSSdkTested)' != 'true'" Code="WATCHIOUS003"
+    <Warning Condition="'$(_WatchiousIOSSdkTested)' != 'true'"
+             Code="WATCHIOUS003" HelpLink="$(_WatchiousHelpLink)003"
              Text="Watchious: this Kebechet.Watchious.Sdk hasn't been tested with .NET for iOS $(_WatchiousIOSSdkVersion) (tested: $(WatchiousTestedIOSSdkVersions)). A watch app starts .NET for iOS through internal functions. The build checks that they are there, but not that they still do the same, so check that the app starts." />
   </Target>
 
@@ -73,7 +74,8 @@
           ConsoleToMSBuild="true" StandardOutputImportance="low">
       <Output TaskParameter="ConsoleOutput" PropertyName="_WatchiousMissingStartUpFunctions" />
     </Exec>
-    <Error Condition="'$(_WatchiousMissingStartUpFunctions)' != ''" Code="WATCHIOUS003"
+    <Error Condition="'$(_WatchiousMissingStartUpFunctions)' != ''"
+           Code="WATCHIOUS003" HelpLink="$(_WatchiousHelpLink)003"
            Text="Watchious: .NET for iOS $(_WatchiousIOSSdkVersion) doesn't have $(_WatchiousMissingStartUpFunctions.Replace(';', ', ')), which a watch app calls to start. Update Kebechet.Watchious.Sdk, or go back to a .NET for iOS version this one was tested with ($(WatchiousTestedIOSSdkVersions)); for .NET 10: dotnet workload update --version 10.0.404" />
   </Target>
 
@@ -120,6 +122,7 @@
       <_WatchiousProfile Condition="'$(CodesignProvision)' != '' And '$(_WatchiousProfile)' == ''">$(HOME)/Library/MobileDevice/Provisioning Profiles/$(CodesignProvision).mobileprovision</_WatchiousProfile>
     </PropertyGroup>
     <Error Condition="'$(_WatchiousProfile)' != '' And !Exists('$(_WatchiousProfile)')"
+           Code="WATCHIOUS020" HelpLink="$(_WatchiousHelpLink)020" File="$(MSBuildProjectFullPath)"
            Text="Watchious: CodesignProvision '$(CodesignProvision)' is neither a .mobileprovision file nor the UUID of an installed profile." />
   </Target>
 
@@ -151,6 +154,7 @@
       <WatchiousIpaPath Condition="'$(WatchiousIpaPath)' == ''">$(MSBuildProjectDirectory)/$(OutputPath)$(AssemblyName).ipa</WatchiousIpaPath>
     </PropertyGroup>
     <Error Condition="'$(WatchiousContainerProvision)' == '' Or !Exists('$(_WatchiousContainerProfile)')"
+           Code="WATCHIOUS020" HelpLink="$(_WatchiousHelpLink)020" File="$(MSBuildProjectFullPath)"
            Text="Watchious: an App Store package needs WatchiousContainerProvision, the App Store profile of the iPhone stub ($(ApplicationId))." />
     <Exec Command="bash &quot;$(WatchiousToolsDirectory)create-watch-ipa.sh&quot;"
           EnvironmentVariables="WATCHIOUS_APP=$(MSBuildProjectDirectory)/$(_AppBundlePath);WATCHIOUS_CONTAINER_ID=$(ApplicationId);WATCHIOUS_DISPLAY_NAME=$(ApplicationTitle);WATCHIOUS_SIGN_IDENTITY=$(CodesignKey);WATCHIOUS_PROFILE=$(_WatchiousContainerProfile);WATCHIOUS_WORK_DIR=$(_WatchiousWorkDirectory);WATCHIOUS_IPA=$(WatchiousIpaPath)" />

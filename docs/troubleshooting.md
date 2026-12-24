@@ -1,0 +1,179 @@
+# Troubleshooting
+
+What the codes of a Watchious build mean, and what to do about each. The compiler's and the SDK's messages link here.
+
+To turn a warning off, add it to `NoWarn` in the project: `<NoWarn>$(NoWarn);WATCHIOUS023</NoWarn>`. In C# code,
+`#pragma warning disable WATCHIOUS023` turns off a compiler's one for a few lines.
+
+## Pages and routes
+
+### WATCHIOUS001
+
+*Warning.* Two pages would get the same helper in `Routes`, such as `Routes.Workout(int)`: their class names are the same, or
+differ only by the ending `Page`, and so are their parameters. The second page's route works, but has no helper. Rename one
+of the pages.
+
+### WATCHIOUS002
+
+*Warning.* The route has a form that Watchious navigation doesn't support, so the page isn't registered. Use literal segments
+and parameters, `{Name}` or `{Name:int}`, with the constraints `int`, `long`, `bool`, `double`, `float`, `decimal`, `guid` and
+`datetime`. Only the last parameter can be optional.
+
+### WATCHIOUS004
+
+*Error.* Two pages have the same route, so navigation can't tell them apart. The names of parameters don't make a difference:
+`/items/{Id:int}` and `/items/{Number:int}` are the same. Change one of them.
+
+### WATCHIOUS005
+
+*Warning.* Two routes match some of the same addresses, and neither takes precedence, such as `/items/{Id:int}` and
+`/items/{Id:long}`. Give one of them a literal segment of its own.
+
+### WATCHIOUS016
+
+*Warning.* A Release build for Wear OS keeps only the Material icons it knows the app shows. It reads them from the `.razor`
+files, and this `MaterialIcon` is an expression. The icon shows in a Debug build and is missing in a Release build. List every
+icon it can be in the app's project, which also ends the warning there:
+
+```xml
+<ItemGroup>
+  <WatchiousMaterialIcon Include="Hiking;DirectionsBoat" />
+</ItemGroup>
+```
+
+When the page is in a class library, the list still goes in the app's project. The library's own warning ends with
+`NoWarn` in the library. The build doesn't see an icon that C# code names (`MaterialIcon = "Hiking"` in a page written in C#)
+and gives no warning for it: list that one too. So does an app whose pages come from a NuGet package.
+
+## The project
+
+### WATCHIOUS006
+
+*Error.* The app's `WatchiousAppIcon` can't be drawn; the message says why. Either the platform has more than one item, or the
+file is missing or has an unsupported format, or a size or color in the item can't be read. See
+[App icon](../src/Watchious.Sdk/README.md#app-icon).
+
+### WATCHIOUS007
+
+*Error.* The app has a `WatchiousAppIcon` and an icon of the platform's own: an `AppIcon` set in
+`Platforms/watchOS/Assets.xcassets`, or an `android:icon` in the Wear OS manifest. Remove one of the two.
+
+### WATCHIOUS008
+
+*Error.* A package's `WatchiousWatchOSHostSource` item names `HostCapabilities` that the watchOS host doesn't know. It comes
+from a package newer than the app's Kebechet.Watchious.Sdk, or from a mistake in a package of your own. The message lists the
+known ones.
+
+### WATCHIOUS009
+
+*Error.* `WatchiousExactAlarms` takes `None`, `Schedule` or `Use`.
+
+### WATCHIOUS010
+
+*Error.* `WatchiousRuntimeSession` takes `SelfCare`, `Mindfulness`, `PhysicalTherapy` or `SmartAlarm`. See
+[Runtime sessions and alarms](../src/Watchious.Sdk/README.md#runtime-sessions-and-alarms).
+
+### WATCHIOUS012
+
+*Error of the watchOS build.* A package needs a usage description or an entitlement that only the app can give. The message
+names the package and the items to add to the project. See
+[Permissions and capabilities](../src/Watchious.Sdk/README.md#permissions-and-capabilities).
+
+### WATCHIOUS013
+
+*Warning.* The app uses a service without the usage description, permission or entitlement that the platform wants for it, so
+the service throws on the watch. Add the item that the message names. See
+[Permissions and capabilities](../src/Watchious.Sdk/README.md#permissions-and-capabilities).
+
+### WATCHIOUS014
+
+*Error.* A `WatchiousUsageDescription` or `WatchiousEntitlement` has a name that neither Watchious nor the platform knows, or a
+usage description has no `Text`. The message lists the known names.
+
+### WATCHIOUS015
+
+*Error.* A file in `Resources/Images` has a name that Android doesn't take for a resource. Use lowercase letters, digits and
+`_`, and start with a letter: `my_photo.png`, not `My-Photo.png`. `Source` in `<Image Source="my_photo" />` changes with it.
+
+### WATCHIOUS022
+
+*Warning.* The Watchious packages of a solution don't have the same version. They are built and tested together, so an app that
+mixes them can fail to start, or miss what the newer one added. There are two places for it:
+
+- **A package version**, in `Directory.Packages.props` or in the app's project. Give every `Kebechet.Watchious` package the
+  version of the app's `<Project Sdk="Kebechet.Watchious.Sdk/...">`.
+- **The `Import` of `Watchious.Sdk.Companion.targets`** in an iPhone app's project, whose `Version` isn't the one that the
+  watch project names. One build uses an SDK in one version only, so the watch app gets the `Import`'s. MSBuild reports this as
+  `MSB4240` too.
+
+## The Apple Watch
+
+### WATCHIOUS003
+
+*Error:* the installed .NET for iOS doesn't have a function that a watch app calls to start. *Warning:* it has all of them, but
+this Kebechet.Watchious.Sdk wasn't tested with it. See
+[another .NET for iOS version](../src/Watchious.Sdk/README.md#watchious003-another-net-for-ios-version).
+
+### WATCHIOUS011
+
+*Error.* A watch app needs .NET for iOS 27.0 or newer, and the .NET SDK that builds the app brings an older one: .NET SDK
+11.0.100 has 26.0 for `net10.0`. Pick the .NET 10 SDK in the project's folder with
+`dotnet new globaljson --sdk-version 10.0.404 --roll-forward latestFeature`, or change the project to `net11.0-watchos`.
+
+### WATCHIOUS018
+
+*Error.* Apple's tools run only on a Mac. Build there, or set `WatchiousRemoteMac` to `user@host` of a Mac that this computer
+reaches over ssh with a key ("From Windows" under
+[Project and packaging](../README.md#project-and-packaging)). An iPhone app with a watch app inside is built on the Mac itself.
+
+### WATCHIOUS019
+
+*Warning.* With `WatchiousRemoteMac`, the Mac builds from the project's files, and this build was given a property that isn't in
+them, such as `-p:ApplicationId=...`. The Mac's build uses the project's own value. Set the property in the project file or in a
+`Directory.Build.props`. These go to the Mac anyway: `Configuration`, `RuntimeIdentifier`, `ApplicationVersion`,
+`ApplicationDisplayVersion`, `BuildIpa`, the signing properties (`CodesignKey`, `CodesignProvision`, `CodesignEntitlements`,
+`WatchiousContainerProvision`), `WatchiousDevice`, `WatchiousLaunchArguments`, `WatchiousCompanionAppBundleIdentifier`,
+`WatchiousRuntimeSession`, `WatchiousTestedIOSSdkVersions`, and live mode's port and URL.
+
+### WATCHIOUS020
+
+*Error.* A provisioning profile is missing or belongs to another app. `CodesignProvision` is the watch app's profile, for its
+bundle identifier (`<ApplicationId>.watchkitapp` unless `WatchiousBundleIdentifier` says otherwise). An App Store package
+(`BuildIpa`) also needs `WatchiousContainerProvision`, the App Store profile for `ApplicationId`. Both take the path of a
+`.mobileprovision` file or the UUID of an installed profile. In a remote build that is a path on the Mac.
+
+### WATCHIOUS021
+
+*Error.* iOS installs a watch app from inside an iPhone app only when its bundle identifier begins with the iPhone app's and a
+dot. Give both projects the same `ApplicationId`, or set `WatchiousBundleIdentifier` in the watch project.
+
+### WATCHIOUS023
+
+*Warning of the watchOS build.* The code opens a socket with .NET's own classes: `Socket`, `TcpClient`, `TcpListener`,
+`UdpClient`, `ClientWebSocket` or `SocketsHttpHandler`. They use BSD sockets, which
+[don't work on watchOS](https://developer.apple.com/documentation/technotes/tn3135-low-level-networking-on-watchos). The
+simulator allows them, so the code works until it runs on a watch.
+
+⚠️ Use `HttpClient` without a handler of your own: it goes through Apple's URLSession. In place of a WebSocket, ask the server
+again at an interval, or let it send a [push notification](../README.md#push-notifications).
+
+Apple allows an app low-level networking while it streams audio or runs a call, but only through its own Network framework and
+URLSession, not through these classes. Turn the warning off for code that never runs on an Apple Watch.
+
+### WATCHIOUS024
+
+*Error.* The app couldn't be installed or started on the Apple Watch. The message has the reason that Apple's `devicectl` gave.
+A watch that wasn't reachable is most often asleep: wake it, keep it on the Mac's Wi-Fi with Bluetooth on, and look for it in
+`xcrun devicectl list devices`.
+
+## Live mode
+
+### WATCHIOUS017
+
+*Error.* `dotnet build -t:WatchiousLive` couldn't start the live host; the message says why. The most frequent reasons:
+
+- The target framework is the preview's. Run it with `-f net10.0-android` or `-f net10.0-watchos`.
+- No watch or emulator is connected to adb, or there is more than one: pick one with `-p:Device=<serial>`.
+- adb isn't installed, or isn't where .NET for Android looks for it: `-p:AdbToolPath=<folder>`.
+- A real Apple Watch can't reach `localhost`: it needs this computer's address in `-p:WatchiousLiveUrl`.
+- The port is taken on the remote Mac: choose another with `-p:WatchiousLivePort`.

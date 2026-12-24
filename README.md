@@ -65,7 +65,8 @@ dotnet build -t:Run -f net10.0-watchos -p:WatchiousRemoteMac=me@my-mac    # from
 ```
 
 `-p:Device=<serial>` picks one of several Android devices (`adb devices`), and
-`-p:WatchiousRemoteSshOptions="-i <key>"` passes ssh options for the Mac. More in "Project and packaging".
+`-p:WatchiousRemoteSshOptions="-i <key>"` passes ssh options for the Mac. More in "Project and packaging". What an error or
+a warning with a `WATCHIOUS` code means, and what to do about it: [Troubleshooting](docs/troubleshooting.md).
 
 Two finished apps made this way are in [`demo/`](demo/): `DotNetSplash`, the .NET bot on MAUI's splash screen purple,
 and `Breathing`, a guided breathing app that taps your wrist at each step. They build from the packages on nuget.org,
@@ -219,6 +220,10 @@ internal sealed partial class AppJsonContext : JsonSerializerContext;
 ```
 
 Blazor's components, parameters, `[Inject]` and cascading values work as usual.
+
+An Apple Watch also has no network for .NET's own sockets, though the simulator does. The watchOS build of an app warns when
+its code creates a `ClientWebSocket`, a `SocketsHttpHandler` or a class of `System.Net.Sockets`
+([`WATCHIOUS023`](docs/troubleshooting.md#watchious023)); `HttpClient` works.
 
 - **Another project of the solution** with a part of the app's code, such as a Razor library, needs
   `<IsAotCompatible>true</IsAotCompatible>` to report the same.
@@ -405,10 +410,12 @@ the icons with Google's Material Symbols font when it is online, and shows an `A
 
 </details>
 
-⚠️ **List each `MaterialIcon` the app uses in the Wear OS project**, as `<WatchiousMaterialIcon Include="Hiking" />`.
-Release builds run R8 (`AndroidLinkTool=r8`, which the Watchious SDK turns on), and R8 keeps only the icons that code
-names: a `MaterialIcon` is found by its name at run time, so without the item it works in a debug build and is gone in
-a release build.
+⚠️ **A `MaterialIcon` that isn't written out in a `.razor` file needs an item in the app's project**:
+`<WatchiousMaterialIcon Include="Hiking" />`. Release builds run R8 (`AndroidLinkTool=r8`, which the Watchious SDK turns
+on), and R8 keeps only the icons it is told about, while a `MaterialIcon` is found by its name at run time. The build reads
+the names in the `.razor` files of the app and of the projects it references. It warns about an expression, such as
+`MaterialIcon="@icon"` ([`WATCHIOUS016`](docs/troubleshooting.md#watchious016)), but not about a name in C# code or in a
+page from a NuGet package. Without the item such an icon works in a debug build and is gone in a release build.
 
 Each platform's own controls are in the namespaces `Apple` and `Wear`, so the markup says which platform a control is
 for, and on the other platform it shows nothing (and takes no row in a `List`). The Wear OS ones sit on the edges of the
@@ -1138,7 +1145,8 @@ later stand in for the published one on that machine, and the test refuses a ver
     of the nearest `Directory.Build.props` above the project (else a `nuget.config`, then a `global.json`), or of a
     `Directory.Packages.props` further up; `WatchiousRemoteSourceRoot` sets another. ⚠️ From Git Bash, set
     `MSYS_NO_PATHCONV=1` when a property holds a path on the Mac (such as `CodesignProvision=/Users/...`), or Git Bash
-    turns it into a Windows path.
+    turns it into a Windows path. ⚠️ The Mac builds from the project's files, and of the properties given with `-p:` it
+    gets only the ones [`WATCHIOUS019`](docs/troubleshooting.md#watchious019) lists; the build warns about any other.
   - ⚠️ **Tested .NET for iOS versions.** The watch app starts .NET for iOS through internal functions (see
     "watchOS runtime" under Design decisions). A version without one of them fails the build with `WATCHIOUS003`, and one
     that has them all but wasn't tested gives the warning `WATCHIOUS003`: start the app before you release it. Tested:
@@ -1201,7 +1209,7 @@ later stand in for the published one on that machine, and the test refuses a ver
   built only through the iPhone project, not also in parallel in the same solution build.
   ⚠️ The `Import`'s `Version` must be the watch project's Kebechet.Watchious.Sdk version, and an update changes both:
   one build resolves an SDK only once, so the watch app inside the iPhone app is built with the `Import`'s version,
-  with only warning `MSB4240`.
+  with only a warning ([`WATCHIOUS022`](docs/troubleshooting.md#watchious022), and MSBuild's `MSB4240`).
 
 | Package | MAUI equivalent | Contents |
 |---|---|---|

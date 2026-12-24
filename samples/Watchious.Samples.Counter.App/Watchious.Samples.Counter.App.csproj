@@ -49,11 +49,6 @@
     <WatchiousWatchOSHostSource Include="..\Watchious.Samples.HostEvents\watchOS\*.swift" HostExtensionType="HostEventsExtension" />
   </ItemGroup>
 
-  <!-- The Material icon the Icons page names with MaterialIcon, which a release build keeps only when it's listed. -->
-  <ItemGroup>
-    <WatchiousMaterialIcon Include="Hiking" />
-  </ItemGroup>
-
   <!-- What the pages ask the watch for. A real Apple Watch also needs a provisioning profile whose App ID has HealthKit. -->
   <ItemGroup>
     <WatchiousUsageDescription Include="Location" Text="The Watch APIs page shows where you are, and the Workout page records your way." />

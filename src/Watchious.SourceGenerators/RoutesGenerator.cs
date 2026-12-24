@@ -31,7 +31,8 @@ public sealed class RoutesGenerator : IIncrementalGenerator
         "Routes.{0}({1}) already exists for another page, so the route \"{2}\" of {3} gets no Routes helper",
         "Watchious.Navigation",
         DiagnosticSeverity.Warning,
-        isEnabledByDefault: true);
+        isEnabledByDefault: true,
+        helpLinkUri: HelpLinks.For("WATCHIOUS001"));
 
     private static readonly DiagnosticDescriptor UnsupportedRoute = new(
         "WATCHIOUS002",
@@ -39,7 +40,8 @@ public sealed class RoutesGenerator : IIncrementalGenerator
         "Watchious navigation doesn't support the route \"{0}\" of {1}: use literal segments and {{Name}} or {{Name:constraint}} parameters (int, long, bool, double, float, decimal, guid, datetime), of which only the last can be optional",
         "Watchious.Navigation",
         DiagnosticSeverity.Warning,
-        isEnabledByDefault: true);
+        isEnabledByDefault: true,
+        helpLinkUri: HelpLinks.For("WATCHIOUS002"));
 
     // Blazor fails at start-up for such routes ("The following routes are ambiguous").
     private static readonly DiagnosticDescriptor SameRoute = new(
@@ -48,7 +50,8 @@ public sealed class RoutesGenerator : IIncrementalGenerator
         "The route \"{0}\" of {1} matches the same addresses as \"{2}\" of {3}, so navigation can't tell them apart",
         "Watchious.Navigation",
         DiagnosticSeverity.Error,
-        isEnabledByDefault: true);
+        isEnabledByDefault: true,
+        helpLinkUri: HelpLinks.For("WATCHIOUS004"));
 
     private static readonly DiagnosticDescriptor OverlappingRoutes = new(
         "WATCHIOUS005",
@@ -56,7 +59,8 @@ public sealed class RoutesGenerator : IIncrementalGenerator
         "The route \"{0}\" of {1} and \"{2}\" of {3} can match the same address, and neither takes precedence: give one of them a literal of its own",
         "Watchious.Navigation",
         DiagnosticSeverity.Warning,
-        isEnabledByDefault: true);
+        isEnabledByDefault: true,
+        helpLinkUri: HelpLinks.For("WATCHIOUS005"));
 
     // Number constraints whose values overlap: 12 is an int, a long and a double.
     private static readonly HashSet<string> NumberTypes = new() { "int", "long", "double", "float", "decimal" };

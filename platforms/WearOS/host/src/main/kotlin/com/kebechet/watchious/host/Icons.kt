@@ -108,8 +108,8 @@ internal fun watchiousIcon(name: String): ImageVector? = when (name) {
 
 // Any other Material icon of the Rounded style, by its Compose name: each is a getter on Icons.Rounded (or on
 // Icons.AutoMirrored.Rounded for the ones that turn around in right-to-left languages), compiled into a class of its
-// own. ⚠️ R8 drops the ones no code references, so a release app lists the ones it names as WatchiousMaterialIcon
-// items, which Watchious.Sdk.targets turns into keep rules.
+// own. ⚠️ R8 drops the ones no code references, so Watchious.Sdk.targets writes keep rules for the ones that the app's
+// pages name and the ones it lists as WatchiousMaterialIcon items.
 internal fun materialIcon(name: String): ImageVector? {
     val candidates = listOf(
         Triple("androidx.compose.material.icons.automirrored.rounded", Icons.AutoMirrored.Rounded, Icons.AutoMirrored.Rounded::class.java),

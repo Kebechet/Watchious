@@ -33,7 +33,7 @@ devicectl_until_reached() {
         printf '%s\n' "$output" | sed -E 's/^([[:space:]]*)(ERROR|error):/\1devicectl:/' >&2
         if ! grep -qE "$REACH_ERRORS" <<<"$output"; then
             reason="$(grep -m1 -iE '^[[:space:]]*error:' <<<"$output" | sed -E 's/^[[:space:]]*(ERROR|error):[[:space:]]*//' || true)"
-            echo "run-watch-app.sh : error : Couldn't $action: ${reason:-$(tail -1 <<<"$output")}" >&2
+            echo "run-watch-app.sh : error WATCHIOUS024: Couldn't $action: ${reason:-$(tail -1 <<<"$output")}" >&2
             return 1
         fi
         if [ "$attempt" -lt "$DEVICE_ATTEMPTS" ]; then
@@ -41,7 +41,7 @@ devicectl_until_reached() {
             sleep "${WATCHIOUS_DEVICE_RETRY_DELAY:-10}"
         fi
     done
-    echo "run-watch-app.sh : error : Couldn't $action: the watch wasn't reachable after $DEVICE_ATTEMPTS attempts. Wake it, keep it on the same Wi-Fi as the Mac with Bluetooth on, and check it in 'xcrun devicectl list devices'." >&2
+    echo "run-watch-app.sh : error WATCHIOUS024: Couldn't $action: the watch wasn't reachable after $DEVICE_ATTEMPTS attempts. Wake it, keep it on the same Wi-Fi as the Mac with Bluetooth on, and check it in 'xcrun devicectl list devices'." >&2
     return 1
 }
 
