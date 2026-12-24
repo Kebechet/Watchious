@@ -36,6 +36,7 @@ VERSION="$(property ApplicationDisplayVersion)"
 [ -n "$CONTAINER_ID" ] && [ -n "$WATCH_ID" ] || fail "the project names no bundle identifiers."
 
 # A provisioning profile is a property list in a signed message, whose signature only a watch and the App Store check.
+# HealthKit: the build refuses a profile without it for package-smoke.sh's app, which declares the entitlement.
 openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj "/CN=Watchious test" -keyout "$WORK/key.pem" -out "$WORK/certificate.pem" 2> /dev/null
 make_profile() {
     cat > "$WORK/$1.plist" <<EOF
@@ -50,6 +51,7 @@ make_profile() {
     <dict>
         <key>application-identifier</key><string>$TEAM.$2</string>
         <key>beta-reports-active</key><true/>
+        <key>com.apple.developer.healthkit</key><true/>
         <key>com.apple.developer.team-identifier</key><string>$TEAM</string>
         <key>get-task-allow</key><false/>
     </dict>
