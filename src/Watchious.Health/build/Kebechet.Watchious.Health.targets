@@ -26,4 +26,14 @@
     <WatchiousManifestPermission Include="health.READ_HEALTH_DATA_IN_BACKGROUND" />
   </ItemGroup>
 
+  <!-- For WorkoutOptions.RecordRoute. Google Play asks about each type of foreground service, and App Store review about each
+       background mode, so only an app with <WatchiousWorkoutRoutes>true</WatchiousWorkoutRoutes> has them. A workout session
+       alone gives an app no position while the user's wrist is down (https://developer.apple.com/videos/play/wwdc2017/713/). -->
+  <ItemGroup Condition="'$(WatchiousWorkoutRoutes)' == 'true'">
+    <WatchiousBackgroundMode Include="location" />
+    <WatchiousRequiredUsageDescription Include="Location" RequiredBy="Kebechet.Watchious.Health" />
+    <WatchiousManifestPermission Include="ACCESS_FINE_LOCATION;ACCESS_COARSE_LOCATION;FOREGROUND_SERVICE_LOCATION" />
+    <AndroidManifestOverlay Include="$(MSBuildThisFileDirectory)WorkoutRoutes.AndroidManifest.xml" />
+  </ItemGroup>
+
 </Project>

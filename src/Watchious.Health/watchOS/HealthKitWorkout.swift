@@ -117,11 +117,29 @@ private final class WatchiousWorkout: NSObject, HKWorkoutSessionDelegate, HKLive
         typesByBit.filter { bits & $0.key != 0 }.map { $0.value }
     }
 
-    // activityType is an HKWorkoutActivityType's raw value.
-    func start(activityType: Int32, isIndoor: Bool, poolLengthMeters: Double, token: Int64) {
+    // The result is a WorkoutLocationAccess.
+    func requestRouteAuthorization(token: Int64) {
+        WatchiousWorkoutRoute.shared.requestAuthorization(store) { error in
+            DispatchQueue.main.async {
+                if let error {
+                    self.complete(token, error)
+                } else {
+                    self.getLocationAccess(token: token)
+                }
+            }
+        }
+    }
+
+    // As above, without asking.
+    func getLocationAccess(token: Int64) {
+        WatchiousWorkoutRoute.shared.getAccess { self.complete(token, nil, result: $0.rawValue) }
+    }
+
+    // activityType is an HKWorkoutActivityType's raw value, and place an HKWorkoutSessionLocationType's.
+    func start(activityType: Int32, place: Int32, poolLengthMeters: Double, isRouteRecorded: Bool, token: Int64) {
         let configuration = HKWorkoutConfiguration()
         configuration.activityType = HKWorkoutActivityType(rawValue: UInt(activityType)) ?? .other
-        configuration.locationType = isIndoor ? .indoor : .unknown
+        configuration.locationType = HKWorkoutSessionLocationType(rawValue: Int(place)) ?? .unknown
         // HealthKit refuses a swim without its place, and one in a pool without the length.
         if configuration.activityType == .swimming {
             configuration.swimmingLocationType = poolLengthMeters > 0 ? .pool : .openWater
@@ -149,6 +167,9 @@ private final class WatchiousWorkout: NSObject, HKWorkoutSessionDelegate, HKLive
                     if let error {
                         self.failStart(error)
                     } else {
+                        if isRouteRecorded {
+                            WatchiousWorkoutRoute.shared.start(session, builder, self.store)
+                        }
                         self.pendingStart?.isCollecting = true
                         self.completeStart()
                     }
@@ -172,6 +193,7 @@ private final class WatchiousWorkout: NSObject, HKWorkoutSessionDelegate, HKLive
             return
         }
         pendingStart = nil
+        WatchiousWorkoutRoute.shared.stop()
         session?.end()
         builder?.discardWorkout()
         session = nil
@@ -186,7 +208,7 @@ private final class WatchiousWorkout: NSObject, HKWorkoutSessionDelegate, HKLive
 
     // After a crash or relaunch: the workout session HealthKit still runs for this app, with its builder, which go on
     // collecting into the same workout.
-    func recover(token: Int64) {
+    func recover(isRouteRecorded: Bool, token: Int64) {
         guard session == nil else {
             complete(token, nil)
             return
@@ -203,6 +225,9 @@ private final class WatchiousWorkout: NSObject, HKWorkoutSessionDelegate, HKLive
                     self.session = recovered
                     self.builder = builder
                     self.failure = nil
+                    if isRouteRecorded {
+                        WatchiousWorkoutRoute.shared.start(recovered, builder, self.store)
+                    }
                     // It may have been paused or resumed while the app was gone.
                     self.reportState(recovered.state, Date())
                 }
@@ -225,6 +250,7 @@ private final class WatchiousWorkout: NSObject, HKWorkoutSessionDelegate, HKLive
             return
         }
         isEnding = true
+        WatchiousWorkoutRoute.shared.stop()
         session.end()
         builder.endCollection(withEnd: Date()) { _, endError in
             builder.finishWorkout { workout, error in
@@ -338,6 +364,7 @@ private final class WatchiousWorkout: NSObject, HKWorkoutSessionDelegate, HKLive
             return
         }
         isEnding = true
+        WatchiousWorkoutRoute.shared.stop()
         if workoutSession.state != .ended {
             workoutSession.end()
         }
@@ -360,12 +387,14 @@ private final class WatchiousWorkout: NSObject, HKWorkoutSessionDelegate, HKLive
 public func watchiousHealthSetCallbacks(
     _ onHeartRate: WatchiousHeartRateCallback,
     _ onMetrics: WatchiousMetricsCallback,
+    _ onLocations: WatchiousLocationsCallback,
     _ onCompleted: WatchiousHealthCompletionCallback,
     _ onWorkoutState: WatchiousWorkoutStateCallback,
     _ onWorkoutEnded: WatchiousWorkoutEndedCallback
 ) {
     WatchiousWorkout.shared.onHeartRate = onHeartRate
     WatchiousWorkout.shared.onMetrics = onMetrics
+    WatchiousWorkoutRoute.shared.onLocations = onLocations
     WatchiousWorkout.shared.onCompleted = onCompleted
     WatchiousWorkout.shared.onWorkoutState = onWorkoutState
     WatchiousWorkout.shared.onWorkoutEnded = onWorkoutEnded
@@ -396,10 +425,35 @@ public func watchiousHealthRequestAuthorization(_ read: Int32, _ share: Int32, _
     WatchiousWorkout.shared.requestAuthorization(read: read, share: share, token: token)
 }
 
-@_cdecl("watchious_health_start_workout")
-public func watchiousHealthStartWorkout(_ activityType: Int32, _ isIndoor: Int32, _ poolLengthMeters: Double, _ token: Int64) {
+@_cdecl("watchious_health_request_route_authorization")
+public func watchiousHealthRequestRouteAuthorization(_ token: Int64) {
     DispatchQueue.main.async {
-        WatchiousWorkout.shared.start(activityType: activityType, isIndoor: isIndoor != 0, poolLengthMeters: poolLengthMeters, token: token)
+        WatchiousWorkout.shared.requestRouteAuthorization(token: token)
+    }
+}
+
+@_cdecl("watchious_health_get_location_access")
+public func watchiousHealthGetLocationAccess(_ token: Int64) {
+    DispatchQueue.main.async {
+        WatchiousWorkout.shared.getLocationAccess(token: token)
+    }
+}
+
+@_cdecl("watchious_health_start_workout")
+public func watchiousHealthStartWorkout(
+    _ activityType: Int32,
+    _ place: Int32,
+    _ poolLengthMeters: Double,
+    _ isRouteRecorded: Int32,
+    _ token: Int64
+) {
+    DispatchQueue.main.async {
+        WatchiousWorkout.shared.start(
+            activityType: activityType,
+            place: place,
+            poolLengthMeters: poolLengthMeters,
+            isRouteRecorded: isRouteRecorded != 0,
+            token: token)
     }
 }
 
@@ -418,9 +472,9 @@ public func watchiousHealthResumeWorkout() {
 }
 
 @_cdecl("watchious_health_recover_workout")
-public func watchiousHealthRecoverWorkout(_ token: Int64) {
+public func watchiousHealthRecoverWorkout(_ isRouteRecorded: Int32, _ token: Int64) {
     DispatchQueue.main.async {
-        WatchiousWorkout.shared.recover(token: token)
+        WatchiousWorkout.shared.recover(isRouteRecorded: isRouteRecorded != 0, token: token)
     }
 }
 

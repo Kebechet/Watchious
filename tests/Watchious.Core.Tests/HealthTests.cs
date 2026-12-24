@@ -384,7 +384,8 @@ public class HealthTests
         IWorkoutStore? store = null,
         TimeProvider? clock = null,
         EndedWorkouts? endedWorkouts = null,
-        WatchEvents? events = null)
+        WatchEvents? events = null,
+        RouteFiles? routes = null)
     {
         events ??= TestWatchEvents.Unguarded;
         return new HealthService(
@@ -392,6 +393,7 @@ public class HealthTests
             events,
             endedWorkouts ?? new EndedWorkouts(new ServiceCollection().BuildServiceProvider(), events),
             store,
+            routes,
             clock);
     }
 }

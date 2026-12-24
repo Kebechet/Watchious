@@ -37,7 +37,11 @@ internal interface IHealthBackend
 
     Task<WorkoutCapabilities> GetCapabilitiesAsync();
 
-    // Throws WorkoutStartException when the watch refuses.
+    // Whether the user allows it. Throws InvalidOperationException, with what to add, when the app may not ask.
+    Task<bool> RequestRoutePermissionAsync(CancellationToken cancellationToken);
+
+    // Throws WorkoutStartException when the watch refuses, and InvalidOperationException for a route in an app that hasn't
+    // declared any.
     Task StartWorkoutAsync(ActivityType activityType, WorkoutOptions options);
 
     // Asks the watch, which answers with WorkoutStateChanged.
@@ -49,17 +53,20 @@ internal interface IHealthBackend
 
     // Reattaches to a workout of this app that the platform still runs, and tells whether there is one: after the app was
     // closed or restarted, and when ending one failed. The callbacks are set before.
-    Task<bool> RecoverWorkoutAsync();
+    Task<bool> RecoverWorkoutAsync(bool isRouteRecorded);
 
     // The app goes away while the workout runs on: no more updates, and the workout isn't ended.
     void Detach();
 
-    // Set by HealthService before a workout starts, as are the other two.
+    // Set by HealthService before a workout starts, as are the others.
     Action<double, DateTimeOffset>? HeartRateReceived { get; set; }
 
     // The end of everything that the watch measured at once, with the values other than the heart rate, which came just before.
     // Totals count from the workout's start.
     Action<IReadOnlyDictionary<WorkoutMetric, double>>? MetricsReceived { get; set; }
+
+    // The oldest first.
+    Action<IReadOnlyList<Location>>? LocationsReceived { get; set; }
 
     // Paused or Running, also when the watch paused or resumed the workout on its own.
     Action<WorkoutSessionState, DateTimeOffset>? WorkoutStateChanged { get; set; }
@@ -79,11 +86,15 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
     // How often a running workout is saved: an app that is killed loses at most this much of it.
     private static readonly TimeSpan SaveInterval = TimeSpan.FromSeconds(30);
 
+    // In meters. What Apple says to leave out of a route: https://developer.apple.com/documentation/healthkit/creating-a-workout-route
+    private const double MaxInaccuracy = 50;
+
     private readonly IHealthBackend _backend;
     private readonly HealthPermissions _permissions;
     private readonly WatchEvents _events;
     private readonly EndedWorkouts _endedWorkouts;
     private readonly IWorkoutStore? _store;
+    private readonly RouteFiles? _routes;
     private readonly TimeProvider _timeProvider;
     private readonly Task _recovery;
     private readonly Lock _lock = new();
@@ -101,6 +112,10 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
     private readonly SpeedMeter _speedMeter;
     // Then _speedMeter isn't needed.
     private bool _isSpeedMeasured;
+    private bool _isRouteRecorded;
+    private List<Location> _route = [];
+    // How many of them _routes has, changed only within _storeLock.
+    private int _savedLocationCount;
     private int _heartRateCount;
     private double _heartRateSum;
     private double? _maxHeartRate;
@@ -113,6 +128,7 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
         WatchEvents events,
         EndedWorkouts endedWorkouts,
         IWorkoutStore? store = null,
+        RouteFiles? routes = null,
         TimeProvider? timeProvider = null)
     {
         _backend = backend;
@@ -120,6 +136,7 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
         _events = events;
         _endedWorkouts = endedWorkouts;
         _store = store;
+        _routes = routes;
         _timeProvider = timeProvider ?? TimeProvider.System;
         _speedMeter = new SpeedMeter(_timeProvider);
         _recovery = store is null ? Task.CompletedTask : RecoverAsync(store);
@@ -132,6 +149,8 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
     public event EventHandler<HeartRateDto>? HeartRateReceived;
 
     public event EventHandler<WorkoutMetrics>? MetricsReceived;
+
+    public event EventHandler<Location>? LocationReceived;
 
     public event EventHandler<WorkoutSession>? StateChanged;
 
@@ -175,6 +194,11 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
         }
     }
 
+    public Task<bool> RequestRoutePermission(CancellationToken cancellationToken = default)
+    {
+        return _backend.RequestRoutePermissionAsync(cancellationToken);
+    }
+
     public Task<WorkoutCapabilities> GetCapabilities()
     {
         return _backend.GetCapabilitiesAsync();
@@ -195,6 +219,15 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
         lock (_lock)
         {
             return _session is null ? null : _metrics;
+        }
+    }
+
+    public async Task<IReadOnlyList<Location>> GetRoute()
+    {
+        await _recovery;
+        lock (_lock)
+        {
+            return _session is null ? [] : [.. _route];
         }
     }
 
@@ -225,6 +258,12 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
                 nameof(options));
         }
 
+        options ??= WorkoutOptions.Default;
+        if (options.RecordRoute && (options.Place == WorkoutPlace.Indoor || options.Swim?.PoolLengthMeters is not null))
+        {
+            throw new ArgumentException($"{nameof(WorkoutOptions.RecordRoute)} is for a workout outdoors, where the watch's GPS works.", nameof(options));
+        }
+
         await _recovery;
         WorkoutSession session;
         lock (_lock)
@@ -241,6 +280,9 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
             _metrics = new WorkoutMetrics();
             _speedMeter.Reset();
             _isSpeedMeasured = false;
+            _isRouteRecorded = options.RecordRoute;
+            _route = [];
+            _savedLocationCount = 0;
             _heartRateCount = 0;
             _heartRateSum = 0;
             _maxHeartRate = null;
@@ -250,7 +292,7 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
         AttachBackend();
         try
         {
-            await _backend.StartWorkoutAsync(activityType, options ?? WorkoutOptions.Default);
+            await _backend.StartWorkoutAsync(activityType, options);
         }
         catch
         {
@@ -400,6 +442,9 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
             _heartRateSum = saved.HeartRateSum;
             _maxHeartRate = saved.MaxHeartRate;
             _minHeartRate = saved.MinHeartRate;
+            _isRouteRecorded = saved.IsRouteRecorded;
+            _route = saved.IsRouteRecorded ? _routes?.Load(saved.Id) ?? [] : [];
+            _savedLocationCount = _route.Count;
         }
 
         AttachBackend();
@@ -423,7 +468,7 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
     {
         try
         {
-            return await _backend.RecoverWorkoutAsync();
+            return await _backend.RecoverWorkoutAsync(_isRouteRecorded);
         }
         catch (Exception)
         {
@@ -498,11 +543,35 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
             try
             {
                 _store.Save(saved);
+                SaveRoute();
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
             {
                 // Then a restarted app can't pick the workout up again; this one still ends it normally.
             }
+        }
+    }
+
+    // The positions that the route's file doesn't have yet.
+    private void SaveRoute()
+    {
+        lock (_storeLock)
+        {
+            string? workoutId;
+            List<Location> newLocations;
+            lock (_lock)
+            {
+                workoutId = _session?.Id;
+                newLocations = _route[_savedLocationCount..];
+            }
+
+            if (_routes is null || workoutId is null || newLocations.Count == 0)
+            {
+                return;
+            }
+
+            _routes.Write(workoutId, _savedLocationCount, newLocations);
+            _savedLocationCount += newLocations.Count;
         }
     }
 
@@ -539,13 +608,15 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
             _minHeartRate,
             _timeProvider.GetUtcNow(),
             _metrics.EnergyBurned,
-            _metrics.Distance);
+            _metrics.Distance,
+            _isRouteRecorded);
     }
 
     private void AttachBackend()
     {
         _backend.HeartRateReceived = OnHeartRate;
         _backend.MetricsReceived = OnMetrics;
+        _backend.LocationsReceived = OnLocations;
         _backend.WorkoutStateChanged = OnStateChanged;
         _backend.WorkoutEnded = OnWorkoutEnded;
         _saveTimer = _timeProvider.CreateTimer(_ => Save(), null, SaveInterval, SaveInterval);
@@ -555,6 +626,7 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
     {
         _backend.HeartRateReceived = null;
         _backend.MetricsReceived = null;
+        _backend.LocationsReceived = null;
         _backend.WorkoutStateChanged = null;
         _backend.WorkoutEnded = null;
         _saveTimer?.Dispose();
@@ -573,7 +645,18 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
     // Null when the workout has already been finished.
     private WorkoutDto? Finish(WorkoutEndReason reason, DateTimeOffset endTime)
     {
+        // For an ended workout that waits until the app's next start.
+        try
+        {
+            SaveRoute();
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            _events.ReportFailure(nameof(IHealthWorkoutService.WorkoutEnded), exception);
+        }
+
         EndedWorkout ended;
+        IReadOnlyList<Location> route;
         lock (_lock)
         {
             if (_session is null)
@@ -581,7 +664,8 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
                 return null;
             }
 
-            ended = new EndedWorkout(ToSavedWorkout(_session), reason, endTime, _backend.DataSdk, _backend.DataOrigin);
+            route = _route;
+            ended = new EndedWorkout(ToSavedWorkout(_session), reason, endTime, _backend.DataSdk, _backend.DataOrigin) { Route = route };
             _session.End();
             Release();
         }
@@ -589,7 +673,7 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
         // First here, so that a crash in between can't lose it.
         _endedWorkouts.Add(ended);
         ClearStore();
-        return ended.ToEventArgs().Workout;
+        return ended.ToEventArgs(route).Workout;
     }
 
     private void OnWorkoutEnded(WorkoutEndReason reason, DateTimeOffset time)
@@ -693,6 +777,38 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
         }
 
         _events.Raise(MetricsReceived, this, metrics);
+    }
+
+    private void OnLocations(IReadOnlyList<Location> locations)
+    {
+        List<Location> added = [];
+        lock (_lock)
+        {
+            if (_session is null)
+            {
+                return;
+            }
+
+            // The watch may begin with a position from before the workout, and give those from before a pause during it.
+            var pauses = _session.PauseIntervals;
+            var last = _route.Count == 0 ? _session.StartTime : _route[^1].Timestamp;
+            foreach (var location in locations.Where(location => !(location.Accuracy > MaxInaccuracy)))
+            {
+                var isPaused = pauses.Any(pause => location.Timestamp >= pause.Start && !(location.Timestamp >= pause.End));
+                if (location.Timestamp > last && !isPaused)
+                {
+                    added.Add(location);
+                    last = location.Timestamp;
+                }
+            }
+
+            _route.AddRange(added);
+        }
+
+        foreach (var location in added)
+        {
+            _events.Raise(LocationReceived, this, location);
+        }
     }
 
     private static double? Find(IReadOnlyDictionary<WorkoutMetric, double> values, WorkoutMetric metric)

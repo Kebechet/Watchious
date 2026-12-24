@@ -136,7 +136,7 @@ What an app asks the watch for stands once in its project, for both platforms:
 
 | `WatchiousUsageDescription` | For | Info.plist on watchOS | Permissions on Wear OS |
 |---|---|---|---|
-| `Location` | `IGeolocation`; `ICompass` on watchOS | `NSLocationWhenInUseUsageDescription` | `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION` |
+| `Location` | `IGeolocation`; `ICompass` on watchOS; routes of workouts (`Kebechet.Watchious.Health`) | `NSLocationWhenInUseUsageDescription` | `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION` |
 | `Motion` | `IPedometer`; `IBarometer` on watchOS | `NSMotionUsageDescription` | `ACTIVITY_RECOGNITION` |
 | `HealthRead`, `HealthWrite` | `Kebechet.Watchious.Health` | `NSHealthShareUsageDescription`, `NSHealthUpdateUsageDescription` | the package brings them |
 | any key of Info.plist that starts with `NS` | your own Swift | that key | none |

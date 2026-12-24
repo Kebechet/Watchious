@@ -1,4 +1,5 @@
 using Kebechet.Types.Health.Models.Metrics;
+using Watchious.Essentials;
 
 namespace Watchious.Health;
 
@@ -25,6 +26,10 @@ public sealed class WorkoutEndedEventArgs(WorkoutDto workout, WorkoutEndReason r
     public WorkoutDto Workout { get; } = workout;
 
     public WorkoutEndReason Reason { get; } = reason;
+
+    // Where the user went, about a position for each second, without the pauses. Empty without WorkoutOptions.RecordRoute, and
+    // when the GPS found no position.
+    public IReadOnlyList<Location> Route { get; init; } = [];
 }
 
 // What the app does with each finished workout, such as saving it, also when no page shows the workout:

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+  <application>
+    <!-- The service of the package's Android library, which has only the type health. -->
+    <service
+        android:name="com.kebechet.watchious.health.WatchiousWorkoutService"
+        android:foregroundServiceType="health|location"
+        tools:replace="android:foregroundServiceType" />
+  </application>
+</manifest>

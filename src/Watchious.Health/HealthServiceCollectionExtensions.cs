@@ -35,7 +35,8 @@ public static class HealthServiceCollectionExtensions
                 backend,
                 events,
                 EndedWorkouts.InAppData(provider, events),
-                backend.IsSupported ? FileWorkoutStore.InAppData() : null);
+                backend.IsSupported ? FileWorkoutStore.InAppData() : null,
+                backend.IsSupported ? RouteFiles.InAppData() : null);
         });
         // Started with the app, not when a page first asks for it: a workout that still runs has to be picked up soon, and one
         // that ended while the app was gone waits for its IWorkoutHandler.
@@ -94,6 +95,8 @@ internal sealed class UnavailableHealthBackend : IHealthBackend
 
     public Action<IReadOnlyDictionary<WorkoutMetric, double>>? MetricsReceived { get; set; }
 
+    public Action<IReadOnlyList<Location>>? LocationsReceived { get; set; }
+
     public Action<WorkoutSessionState, DateTimeOffset>? WorkoutStateChanged { get; set; }
 
     public Action<WorkoutEndReason, DateTimeOffset>? WorkoutEnded { get; set; }
@@ -118,6 +121,11 @@ internal sealed class UnavailableHealthBackend : IHealthBackend
     public bool OpenPermissionSettings()
     {
         return false;
+    }
+
+    public Task<bool> RequestRoutePermissionAsync(CancellationToken cancellationToken)
+    {
+        return Task.FromResult(false);
     }
 
     public Task<WorkoutCapabilities> GetCapabilitiesAsync()
@@ -145,7 +153,7 @@ internal sealed class UnavailableHealthBackend : IHealthBackend
         throw new PlatformNotSupportedException("Workouts need a watch's health sensors.");
     }
 
-    public Task<bool> RecoverWorkoutAsync()
+    public Task<bool> RecoverWorkoutAsync(bool isRouteRecorded)
     {
         return Task.FromResult(false);
     }

@@ -1,5 +1,6 @@
 using Kebechet.Types.Health.Enums;
 using Kebechet.Types.Health.Models;
+using Watchious.Essentials;
 using Watchious.Health;
 
 namespace Watchious.Core.Tests;
@@ -64,6 +65,8 @@ internal sealed class FakeHealthBackend : IHealthBackend
 
     public Action<IReadOnlyDictionary<WorkoutMetric, double>>? MetricsReceived { get; set; }
 
+    public Action<IReadOnlyList<Location>>? LocationsReceived { get; set; }
+
     public Action<WorkoutSessionState, DateTimeOffset>? WorkoutStateChanged { get; set; }
 
     public Action<WorkoutEndReason, DateTimeOffset>? WorkoutEnded { get; set; }
@@ -93,6 +96,11 @@ internal sealed class FakeHealthBackend : IHealthBackend
     public void SendMetrics(params (WorkoutMetric Metric, double Value)[] values)
     {
         MetricsReceived?.Invoke(values.ToDictionary(value => value.Metric, value => value.Value));
+    }
+
+    public void SendLocations(params Location[] locations)
+    {
+        LocationsReceived?.Invoke(locations);
     }
 
     public void SendHeartRate(double beatsPerMinute)
@@ -126,6 +134,11 @@ internal sealed class FakeHealthBackend : IHealthBackend
     public bool OpenPermissionSettings()
     {
         return OpensPermissionSettings?.Invoke() ?? false;
+    }
+
+    public Task<bool> RequestRoutePermissionAsync(CancellationToken cancellationToken)
+    {
+        return Task.FromResult(true);
     }
 
     public Task<WorkoutCapabilities> GetCapabilitiesAsync()
@@ -175,9 +188,9 @@ internal sealed class FakeHealthBackend : IHealthBackend
         return EndError is null ? Task.CompletedTask : Task.FromException(EndError);
     }
 
-    public Task<bool> RecoverWorkoutAsync()
+    public Task<bool> RecoverWorkoutAsync(bool isRouteRecorded)
     {
-        Calls.Add("recover");
+        Calls.Add(isRouteRecorded ? "recover with route" : "recover");
         RunMeanwhile();
         return Recovery is null ? Task.FromResult(IsStillRunning) : Recovery.Task;
     }

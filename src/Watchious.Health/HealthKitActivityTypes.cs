@@ -120,9 +120,7 @@ internal static class HealthKitActivityTypes
 
     public static WorkoutCapabilities Capabilities { get; } = new(Types.ToDictionary(
         type => type.Key,
-        IReadOnlyCollection<WorkoutMetric> (type) => type.Value.Distance == HealthKitTypes.None
-            ? [WorkoutMetric.HeartRate, WorkoutMetric.EnergyBurned]
-            : [WorkoutMetric.HeartRate, WorkoutMetric.EnergyBurned, WorkoutMetric.Distance]));
+        IReadOnlyCollection<WorkoutMetric> (type) => [.. GetMetrics(type.Value)]));
 
     // What the workouts of these types measure, or those of all when it is null.
     public static HealthKitTypes GetMeasured(IReadOnlyCollection<ActivityType>? activityTypes)
@@ -130,6 +128,22 @@ internal static class HealthKitActivityTypes
         return Types
             .Where(type => activityTypes?.Contains(type.Key) ?? true)
             .Aggregate(HealthKitTypes.HeartRate | HealthKitTypes.ActiveEnergy, (types, type) => types | type.Value.Distance);
+    }
+
+    private static IEnumerable<WorkoutMetric> GetMetrics(HealthKitActivityType type)
+    {
+        yield return WorkoutMetric.HeartRate;
+        yield return WorkoutMetric.EnergyBurned;
+        if (type.Distance != HealthKitTypes.None)
+        {
+            yield return WorkoutMetric.Distance;
+        }
+
+        // The positions are Core Location's, whatever the activity is.
+        if (!type.IsIndoor)
+        {
+            yield return WorkoutMetric.Route;
+        }
     }
 
     // Null for an activity that HealthKit has no type for.

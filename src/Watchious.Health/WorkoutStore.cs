@@ -29,7 +29,9 @@ internal sealed record SavedWorkout(
     // When it was last saved, which is the end of a workout that ended while the app was gone.
     DateTimeOffset SavedAt = default,
     double? EnergyBurned = null,
-    double? Distance = null);
+    double? Distance = null,
+    // The route itself is in RouteFiles.
+    bool IsRouteRecorded = false);
 
 internal sealed record SavedPause(DateTimeOffset Start, DateTimeOffset? End);
 

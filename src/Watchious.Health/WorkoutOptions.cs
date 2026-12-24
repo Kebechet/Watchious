@@ -12,4 +12,18 @@ public sealed record WorkoutOptions
 
     // For ActivityType.Swimming, which needs it: Swim.Pool(25) or Swim.OpenWater.
     public Swim? Swim { get; init; }
+
+    // Null leaves it to the watch, which then measures a run or a ride as one outdoors.
+    public WorkoutPlace? Place { get; init; }
+
+    // Records where the user goes with the watch's GPS: WorkoutEndedEventArgs.Route has the whole way, and on Wear OS the
+    // distance comes from the GPS too. For a workout outdoors, which Place then may leave out. The project sets
+    // WatchiousWorkoutRoutes for it, and the app asks the user first with IHealthWorkoutService.RequestRoutePermission.
+    public bool RecordRoute { get; init; }
+}
+
+public enum WorkoutPlace
+{
+    Indoor,
+    Outdoor,
 }

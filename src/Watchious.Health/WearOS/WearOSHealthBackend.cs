@@ -3,11 +3,14 @@ using Android;
 using Android.App;
 using Android.Content;
 using Android.Content.PM;
+using Android.Locations;
 using Android.Provider;
 using Kebechet.Types.Health.Enums;
 using Kebechet.Types.Health.Models;
 using Microsoft.Extensions.Logging;
+using Watchious.Essentials;
 using Watchious.Health.Native;
+using Location = Watchious.Essentials.Location;
 using Uri = Android.Net.Uri;
 
 namespace Watchious.Health.WearOS;
@@ -36,6 +39,8 @@ internal sealed class WearOSHealthBackend(string? workoutRoute, ILogger<WearOSHe
     public Action<double, DateTimeOffset>? HeartRateReceived { get; set; }
 
     public Action<IReadOnlyDictionary<WorkoutMetric, double>>? MetricsReceived { get; set; }
+
+    public Action<IReadOnlyList<Location>>? LocationsReceived { get; set; }
 
     public Action<WorkoutSessionState, DateTimeOffset>? WorkoutStateChanged { get; set; }
 
@@ -73,9 +78,7 @@ internal sealed class WearOSHealthBackend(string? workoutRoute, ILogger<WearOSHe
     public void EnsureBackgroundReadDeclared()
     {
         var permission = GetBackgroundPermission();
-        var context = Application.Context;
-        var package = context.PackageManager!.GetPackageInfo(context.PackageName!, PackageInfoFlags.Permissions);
-        if (permission is not null && package?.RequestedPermissions?.Contains(permission) != true)
+        if (permission is not null && !IsDeclared(permission))
         {
             throw new InvalidOperationException(
                 $"To read health data in the background, the app's project needs <WatchiousHealthInBackground>true</WatchiousHealthInBackground>, which declares {permission}.");
@@ -95,6 +98,24 @@ internal sealed class WearOSHealthBackend(string? workoutRoute, ILogger<WearOSHe
         catch (ActivityNotFoundException)
         {
             return false;
+        }
+    }
+
+    public async Task<bool> RequestRoutePermissionAsync(CancellationToken cancellationToken)
+    {
+        EnsureRouteDeclared();
+        // Android gives the precise location only to an app that asks for the approximate one with it.
+        await RequestAsync([Manifest.Permission.AccessFineLocation, Manifest.Permission.AccessCoarseLocation], cancellationToken);
+        return IsGranted(Manifest.Permission.AccessFineLocation);
+    }
+
+    // Of the permissions that WatchiousWorkoutRoutes adds, the one that nothing else does.
+    private static void EnsureRouteDeclared()
+    {
+        if (!IsDeclared(Manifest.Permission.ForegroundServiceLocation))
+        {
+            throw new InvalidOperationException(
+                "To record routes, the app's project needs <WatchiousWorkoutRoutes>true</WatchiousWorkoutRoutes>, which declares the location for its workouts.");
         }
     }
 
@@ -118,6 +139,11 @@ internal sealed class WearOSHealthBackend(string? workoutRoute, ILogger<WearOSHe
                 $"The user hasn't allowed workouts ({Manifest.Permission.ActivityRecognition}). Ask with {nameof(IHealthService.RequestPermissions)} for {nameof(HealthDataType)}.{nameof(HealthDataType.ExerciseSession)}.");
         }
 
+        if (options.RecordRoute)
+        {
+            EnsureRouteAllowed();
+        }
+
         IReadOnlyDictionary<ExerciseType, IReadOnlyCollection<WorkoutMetric>> exerciseTypes;
         try
         {
@@ -128,7 +154,7 @@ internal sealed class WearOSHealthBackend(string? workoutRoute, ILogger<WearOSHe
             throw new WorkoutStartException(WorkoutStartError.Failed, exception.Message, exception);
         }
 
-        var exerciseType = ExerciseTypes.Find(activityType, options.Swim, exerciseTypes);
+        var exerciseType = ExerciseTypes.Find(activityType, options, exerciseTypes);
         if (exerciseType is null)
         {
             throw WorkoutStartException.ForActivityType(activityType);
@@ -136,6 +162,16 @@ internal sealed class WearOSHealthBackend(string? workoutRoute, ILogger<WearOSHe
 
         // Health Services refuses an exercise with a metric that the user didn't allow, and Google's guide says to leave it out.
         var metrics = exerciseTypes[exerciseType.Value].ToHashSet();
+        if (options.RecordRoute && !metrics.Contains(WorkoutMetric.Route))
+        {
+            throw WorkoutStartException.ForRoute(activityType);
+        }
+
+        if (!options.RecordRoute)
+        {
+            metrics.Remove(WorkoutMetric.Route);
+        }
+
         if (!IsGranted(HeartRatePermission) && metrics.Remove(WorkoutMetric.HeartRate))
         {
             // Health Services wants the heart rate's permission for an exercise without any metric too.
@@ -160,6 +196,23 @@ internal sealed class WearOSHealthBackend(string? workoutRoute, ILogger<WearOSHe
         await result.Task;
     }
 
+    // Google's guide has an app check both before it starts:
+    // https://developer.android.com/health-and-fitness/health-services/active-data
+    private static void EnsureRouteAllowed()
+    {
+        EnsureRouteDeclared();
+        if (!IsGranted(Manifest.Permission.AccessFineLocation))
+        {
+            throw WorkoutStartException.ForMissingLocationPermission();
+        }
+
+        var locationManager = (LocationManager)Application.Context.GetSystemService(Context.LocationService)!;
+        if (!locationManager.IsProviderEnabled(LocationManager.GpsProvider))
+        {
+            throw WorkoutStartException.ForLocationTurnedOff();
+        }
+    }
+
     public Task PauseWorkoutAsync()
     {
         return Run(_healthServices.PauseExercise);
@@ -175,10 +228,10 @@ internal sealed class WearOSHealthBackend(string? workoutRoute, ILogger<WearOSHe
         return Run(_healthServices.EndExercise);
     }
 
-    public Task<bool> RecoverWorkoutAsync()
+    public Task<bool> RecoverWorkoutAsync(bool isRouteRecorded)
     {
         var result = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-        _healthServices.RecoverExercise(this, new RecoveryCallback(result));
+        _healthServices.RecoverExercise(isRouteRecorded, this, new RecoveryCallback(result));
         return result.Task;
     }
 
@@ -195,6 +248,11 @@ internal sealed class WearOSHealthBackend(string? workoutRoute, ILogger<WearOSHe
     public void OnMetrics(int[] metrics, double[] values)
     {
         MetricsReceived?.Invoke(metrics.Zip(values).ToDictionary(pair => (WorkoutMetric)pair.First, pair => pair.Second));
+    }
+
+    public void OnLocations(double[] numbers)
+    {
+        LocationsReceived?.Invoke(RouteEncoding.Decode(numbers));
     }
 
     public void OnStateChanged(bool isPaused, long epochMilliseconds)
@@ -246,6 +304,13 @@ internal sealed class WearOSHealthBackend(string? workoutRoute, ILogger<WearOSHe
         {
             yield return Manifest.Permission.PostNotifications;
         }
+    }
+
+    private static bool IsDeclared(string permission)
+    {
+        var context = Application.Context;
+        var package = context.PackageManager!.GetPackageInfo(context.PackageName!, PackageInfoFlags.Permissions);
+        return package?.RequestedPermissions?.Contains(permission) == true;
     }
 
     private static bool IsGranted(string permission)

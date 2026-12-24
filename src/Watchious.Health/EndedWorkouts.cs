@@ -9,7 +9,7 @@ namespace Watchious.Health;
 
 // Finished workouts on their way to the app: first to the IWorkoutHandlers and then to IHealthWorkoutService.WorkoutEnded. A
 // workout that the watch ended waits in a file until the app takes it, which may be only at the app's next start.
-internal sealed class EndedWorkouts(IServiceProvider services, WatchEvents events, string? path = null)
+internal sealed class EndedWorkouts(IServiceProvider services, WatchEvents events, string? path = null, RouteFiles? routes = null)
 {
     // An app that takes none must not collect them forever.
     private const int MaxWaiting = 10;
@@ -52,7 +52,7 @@ internal sealed class EndedWorkouts(IServiceProvider services, WatchEvents event
     public static EndedWorkouts InAppData(IServiceProvider services, WatchEvents events)
     {
         var folder = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-        return new EndedWorkouts(services, events, Path.Combine(folder, "Watchious", "ended-workouts.json"));
+        return new EndedWorkouts(services, events, Path.Combine(folder, "Watchious", "ended-workouts.json"), RouteFiles.InAppData());
     }
 
     public void Add(EndedWorkout workout)
@@ -62,6 +62,7 @@ internal sealed class EndedWorkouts(IServiceProvider services, WatchEvents event
             // End gives this one to its caller, so it isn't lost when nobody listens.
             if (workout.Reason == WorkoutEndReason.User && _ended is null && !HasHandlers)
             {
+                routes?.Delete(workout.Workout.Id);
                 return;
             }
 
@@ -69,6 +70,7 @@ internal sealed class EndedWorkouts(IServiceProvider services, WatchEvents event
             waiting.Add(workout);
             if (waiting.Count > MaxWaiting)
             {
+                routes?.Delete(waiting[0].Workout.Id);
                 waiting.RemoveAt(0);
             }
 
@@ -108,7 +110,7 @@ internal sealed class EndedWorkouts(IServiceProvider services, WatchEvents event
                 return;
             }
 
-            var args = workout.ToEventArgs();
+            var args = workout.ToEventArgs(workout.Route ?? routes?.Load(workout.Workout.Id) ?? []);
             var isHandled = await events.RunHandlersAsync<IWorkoutHandler>(
                 services,
                 HandlerTime,
@@ -126,6 +128,8 @@ internal sealed class EndedWorkouts(IServiceProvider services, WatchEvents event
                 Load().RemoveAll(other => other.Workout.Id == workout.Workout.Id);
                 Save();
             }
+
+            routes?.Delete(workout.Workout.Id);
         }
     }
 
@@ -155,7 +159,11 @@ internal sealed record EndedWorkout(
     HealthDataSdk DataSdk,
     string? DataOrigin)
 {
-    public WorkoutEndedEventArgs ToEventArgs()
+    // Null after a restart of the app, when only RouteFiles has it.
+    [JsonIgnore]
+    public IReadOnlyList<Location>? Route { get; init; }
+
+    public WorkoutEndedEventArgs ToEventArgs(IReadOnlyList<Location> route)
     {
         // A pause that was still going on ended with the workout.
         List<DateRange> pauses = [.. Workout.Pauses.Select(pause => new DateRange(pause.Start, pause.End ?? EndTime))];
@@ -169,7 +177,7 @@ internal sealed record EndedWorkout(
             averageHeartRate: Workout.HeartRateCount == 0 ? null : Workout.HeartRateSum / Workout.HeartRateCount,
             maxHeartRate: Workout.MaxHeartRate,
             minHeartRate: Workout.MinHeartRate);
-        return new WorkoutEndedEventArgs(workout, Reason);
+        return new WorkoutEndedEventArgs(workout, Reason) { Route = route };
     }
 }
 

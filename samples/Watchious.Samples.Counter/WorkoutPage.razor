@@ -9,6 +9,11 @@
     <Label>@Format(metrics.HeartRate) bpm</Label>
     <Label>@Format(metrics.EnergyBurned) kcal</Label>
     <Label>@Format(metrics.Distance) m, @(metrics.PacePerKilometer?.ToString("m\\:ss", CultureInfo.InvariantCulture) ?? "--") /km</Label>
+    @if (positionCount > 0)
+    {
+        <Label>@positionCount positions</Label>
+        <Label Style="TextStyle.Caption">@position</Label>
+    }
     @if (!Health.IsSupported)
     {
         <Label Style="TextStyle.Caption">No health sensors here.</Label>
@@ -24,6 +29,7 @@
         <Picker Text="Activity" Items="activityNames" @bind-SelectedIndex="selectedActivity" />
         <Button Text="Start" OnClick="StartAsync" />
         <Button Text="Allow" OnClick="RequestPermissionsAsync" />
+        <Button Text="Allow route" OnClick="RequestRoutePermissionAsync" />
         <Button Text="Settings" OnClick="OpenSettings" />
     }
     else
@@ -43,8 +49,8 @@
         new() { HealthDataType = HealthDataType.ExerciseSession, PermissionType = PermissionType.Write },
     ];
 
-    // What the watch can record, and a swim in both places.
-    private List<(string Name, ActivityType Type, Swim? Swim)> activities = [];
+    // What the watch can record, with the ways to do a run and a swim.
+    private List<(string Name, ActivityType Type, WorkoutOptions Options)> activities = [];
     private List<string> activityNames = [];
     private int selectedActivity;
     private WorkoutSessionState? state;
@@ -53,17 +59,21 @@
     private string lastWorkout = "";
     private string permissions = "";
     private bool isOtherAppsWorkoutRunning;
+    private int positionCount;
+    private string position = "";
 
     protected override async Task OnInitializedAsync()
     {
         lastWorkout = WorkoutLog.GetLast(Preferences);
         Health.Activity.MetricsReceived += OnMetrics;
+        Health.Activity.LocationReceived += OnLocation;
         Health.Activity.StateChanged += OnStateChanged;
         Health.Activity.WorkoutEnded += OnWorkoutEnded;
         // A workout started before the user left this page runs on.
         var active = await Health.Activity.GetActive();
         state = active?.State;
         metrics = await Health.Activity.GetMetrics() ?? metrics;
+        positionCount = (await Health.Activity.GetRoute()).Count;
         var capabilities = await Health.Activity.GetCapabilities();
         activities = [.. capabilities.ActivityTypes.SelectMany(ToActivities)];
         activityNames = [.. activities.Select(activity => activity.Name)];
@@ -71,11 +81,23 @@
         await ShowPermissionsAsync();
     }
 
-    private static IEnumerable<(string Name, ActivityType Type, Swim? Swim)> ToActivities(ActivityType type)
+    private static IEnumerable<(string Name, ActivityType Type, WorkoutOptions Options)> ToActivities(ActivityType type)
     {
-        return type == ActivityType.Swimming
-            ? [("Pool swim, 25 m", type, Swim.Pool(25)), ("Open water swim", type, Swim.OpenWater)]
-            : [(type == ActivityType.Unknown ? "Other" : type.ToString(), type, null)];
+        return type switch
+        {
+            ActivityType.Swimming =>
+            [
+                ("Pool swim, 25 m", type, new WorkoutOptions { Swim = Swim.Pool(25) }),
+                ("Open water swim", type, new WorkoutOptions { Swim = Swim.OpenWater }),
+            ],
+            ActivityType.Running =>
+            [
+                ("Running", type, WorkoutOptions.Default),
+                ("Run with route", type, new WorkoutOptions { Place = WorkoutPlace.Outdoor, RecordRoute = true }),
+                ("Treadmill run", type, new WorkoutOptions { Place = WorkoutPlace.Indoor }),
+            ],
+            _ => [(type == ActivityType.Unknown ? "Other" : type.ToString(), type, WorkoutOptions.Default)],
+        };
     }
 
     private async Task ShowPermissionsAsync()
@@ -87,6 +109,7 @@
     public void Dispose()
     {
         Health.Activity.MetricsReceived -= OnMetrics;
+        Health.Activity.LocationReceived -= OnLocation;
         Health.Activity.StateChanged -= OnStateChanged;
         Health.Activity.WorkoutEnded -= OnWorkoutEnded;
     }
@@ -97,6 +120,15 @@
         var denied = string.Join(", ", result.DeniedPermissions.Select(permission => permission.HealthDataType));
         status = result.IsSuccess ? "Allowed" : $"{result.Error}: {denied}{(result.IsPermissionScreenShown ? "" : " (not asked)")}";
         await ShowPermissionsAsync();
+    }
+
+    private async Task RequestRoutePermissionAsync()
+    {
+        await RunAsync(async () =>
+        {
+            var isAllowed = await Health.Activity.RequestRoutePermission();
+            status = isAllowed ? "Route allowed" : "Route refused";
+        });
     }
 
     private void OpenSettings()
@@ -132,7 +164,8 @@
     private Task StartSelectedAsync(bool replaceOtherAppsWorkout)
     {
         var activity = activities[selectedActivity];
-        var options = new WorkoutOptions { Swim = activity.Swim, ReplaceOtherAppsWorkout = replaceOtherAppsWorkout };
+        var options = activity.Options with { ReplaceOtherAppsWorkout = replaceOtherAppsWorkout };
+        positionCount = 0;
         return Health.Activity.Start(activity.Type, activity.Name, options);
     }
 
@@ -184,6 +217,16 @@
         _ = InvokeAsync(() =>
         {
             metrics = received;
+            StateHasChanged();
+        });
+    }
+
+    private void OnLocation(object? sender, Location location)
+    {
+        _ = InvokeAsync(() =>
+        {
+            positionCount++;
+            position = string.Create(CultureInfo.InvariantCulture, $"{location.Latitude:F5}, {location.Longitude:F5} ± {location.Accuracy:F0} m");
             StateHasChanged();
         });
     }
