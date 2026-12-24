@@ -1,0 +1,32 @@
+@page "/sensor"
+@inject IAccelerometer Accelerometer
+@implements IDisposable
+
+<Label>Readings: @Readings</Label>
+
+@code {
+    public static int Readings { get; private set; }
+
+    public static bool IsDisposed { get; private set; }
+
+    protected override void OnInitialized()
+    {
+        Readings = 0;
+        IsDisposed = false;
+        Accelerometer.ReadingChanged += OnReadingChanged;
+        Accelerometer.Start(SensorSpeed.Game);
+    }
+
+    private void OnReadingChanged(object? sender, AccelerometerChangedEventArgs args)
+    {
+        Readings++;
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose()
+    {
+        Accelerometer.ReadingChanged -= OnReadingChanged;
+        Accelerometer.Stop();
+        IsDisposed = true;
+    }
+}

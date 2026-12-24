@@ -22,6 +22,7 @@ updates:
       - /src/Watchious.Push
       - /samples/Watchious.Samples.Phone
       - /tests/Watchious.Core.Tests
+      - /tests/Watchious.Device.Tests
     schedule:
       interval: weekly
     groups:
