@@ -1,7 +1,7 @@
 name: watchOS canary
 
 # Watchious starts .NET for iOS through internal functions (platforms/watchOS/Host/StartRuntime.c) that any .NET for
-# iOS release can change. Weekly and on demand, this builds the watch sample with each current .NET for iOS, starts it
+# iOS release can change. A build notices when one is gone, but not when one does something else. Weekly and on demand, this builds the watch sample with each current .NET for iOS, starts it
 # in the watchOS simulator and checks that it renders its page and handles a click. A break shows up here before the
 # version goes into WatchiousTestedIOSSdkVersions or reaches users. The check itself is
 # .github/scripts/watchos-canary.sh, which also runs on any Mac.
@@ -35,7 +35,7 @@ jobs:
             sdk: '10.0.404'
             workload-set: '10.0.404'
             app-dotnet: net10.0
-            allow-untested: 'false'
+            expect-tested: 'true'
           - name: newest .NET 10
             channel: '10.0'
             app-dotnet: net10.0
@@ -101,7 +101,7 @@ jobs:
         if: steps.dotnet.outputs.skip != 'true'
         env:
           CANARY_LOG_DIR: artifacts/canary
-          WATCHIOUS_ALLOW_UNTESTED: ${{ matrix.allow-untested || 'true' }}
+          EXPECT_TESTED: ${{ matrix.expect-tested }}
         run: bash .github/scripts/watchos-canary.sh "${{ matrix.app-dotnet }}"
 
       - name: Upload the logs

@@ -7,9 +7,9 @@
 #
 #   .github/scripts/watchos-canary.sh [app .NET, default net10.0]
 #
-#   DOTNET                    dotnet to build with (default: dotnet)
-#   CANARY_LOG_DIR            where the build and app logs go (default: artifacts/canary)
-#   WATCHIOUS_ALLOW_UNTESTED  build even if the .NET for iOS version isn't a tested one (default: true)
+#   DOTNET          dotnet to build with (default: dotnet)
+#   CANARY_LOG_DIR  where the build and app logs go (default: artifacts/canary)
+#   EXPECT_TESTED   true fails when the .NET for iOS version isn't in WatchiousTestedIOSSdkVersions (default: false)
 set -euo pipefail
 
 APP_DOTNET="${1:-net10.0}"
@@ -29,9 +29,13 @@ touch "$START_MARKER"
 # and the app decodes %20 to the space in "Count: 1".
 "$DOTNET" build "$PROJECT" -f "$APP_DOTNET-watchos" -t:Run -nologo \
     "-p:WatchiousAppDotNet=$APP_DOTNET" \
-    "-p:WatchiousAllowUntestedIOSSdk=${WATCHIOUS_ALLOW_UNTESTED:-true}" \
     "-p:WatchiousLaunchArguments=--watchious-click=+1 --watchious-expect=Count:%25201" \
     2>&1 | tee "$LOG_DIR/build.log"
+
+if [ "${EXPECT_TESTED:-false}" = true ] && grep -q 'warning WATCHIOUS003' "$LOG_DIR/build.log"; then
+    echo "::error::This .NET for iOS isn't in WatchiousTestedIOSSdkVersions (WATCHIOUS003 in $LOG_DIR/build.log)."
+    exit 1
+fi
 
 # Run reports the simulator it launched the app on: "Simulator: <name> (<UDID>)".
 DEVICE_ID="$(grep -o 'Simulator: .*' "$LOG_DIR/build.log" | tail -1 | grep -oE '[0-9A-F-]{36}' || true)"

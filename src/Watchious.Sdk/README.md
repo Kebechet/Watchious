@@ -195,11 +195,17 @@ The build also sets `ITSAppUsesNonExemptEncryption` to false, so that App Store 
 upload. That is right for an app that uses only the system's encryption, such as HTTPS. An app with its own encryption sets
 the key in `Platforms/watchOS/Info.plist`, which wins.
 
-## WATCHIOUS003: an untested .NET for iOS version
+## WATCHIOUS003: another .NET for iOS version
 
 The watchOS app starts .NET for iOS through its internal functions, which any .NET for iOS release can change. So a
-`net10.0-watchos` build fails with `WATCHIOUS003` when the installed .NET for iOS is a version this SDK hasn't been
-tested with; the error names the tested ones. Install a tested version, for .NET 10 the workload set `10.0.404`:
+`net10.0-watchos` build checks the installed .NET for iOS:
+
+- **The error `WATCHIOUS003`** names a function that is gone. The app couldn't start.
+- **The warning `WATCHIOUS003`** says that this SDK hasn't been tested with the version. All functions are there, so the app
+  most likely works. ⚠️ The build doesn't notice a function that now does something else, so start the app in the simulator or
+  on the watch before you release it.
+
+A newer Kebechet.Watchious.Sdk may know the version. Otherwise install a tested one, for .NET 10 the workload set `10.0.404`:
 
 ```bash
 dotnet workload update --version 10.0.404
@@ -209,15 +215,6 @@ Run it on the Mac that builds the watchOS app. From Windows or Linux with `Watch
 with the dotnet the remote build uses (`WatchiousRemoteDotnet`, by default `~/.dotnet/dotnet`,
 `/usr/local/share/dotnet/dotnet` or the one on the PATH, the first there is):
 `ssh user@host '~/.dotnet/dotnet workload update --version 10.0.404'`.
-
-⚠️ **Building anyway can crash the app at start-up on the watch.** To build anyway, with the warning `WATCHIOUS003`
-instead of the error:
-
-```bash
-dotnet build -f net10.0-watchos -p:WatchiousAllowUntestedIOSSdk=true
-```
-
-(`<WatchiousAllowUntestedIOSSdk>true</WatchiousAllowUntestedIOSSdk>` in the project does the same.)
 
 ## Live mode
 

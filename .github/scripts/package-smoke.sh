@@ -17,8 +17,8 @@
 #   - the app builds for net10.0-android in Release (R8), with the optional packages and the code the packages' READMEs
 #     show (registering Messaging, Health and Push, injecting their services and an Essentials one);
 #   - with --watchos (macOS only), it builds for the watchOS simulator instead of Wear OS, with the optional packages
-#     and that code, and their Swift files go into the watch app; and an untested .NET for iOS version fails the build
-#     with WATCHIOUS003 unless WatchiousAllowUntestedIOSSdk is true (the SDK's README). That build needs Xcode and the
+#     and that code, and their Swift files go into the watch app; and WATCHIOUS003 (the SDK's README) warns about an
+#     untested .NET for iOS version, and fails the build when a start-up function is missing. That build needs Xcode and the
 #     ios workload; the Wear OS one a JDK and the Android SDK. All restores need the android workload, since the
 #     template targets Wear OS everywhere;
 #   - live mode (dotnet build -t:WatchiousLive) takes its hosts from the SDK package; for the preview it says which
@@ -379,14 +379,11 @@ if [ "$WATCHOS" != true ]; then
     echo "== WatchiousAppIcon: WATCHIOUS007 for an icon the manifest names too, WATCHIOUS006 for a second item"
 else
     # WATCHIOUS003 (Kebechet.Watchious.Sdk's README), with this .NET for iOS made an untested version.
-    untested="$("$DOTNET" msbuild "$APP2" -nologo -t:_WatchiousCheckIOSSdkVersion -p:TargetFramework=net10.0-watchos \
-        -p:WatchiousTestedIOSSdkVersions=0.0.0 2>&1 | tee "$LOGS/watchious003-error.log" || true)"
-    printf '%s\n' "$untested" | grep -q 'error WATCHIOUS003' || fail "an untested .NET for iOS version didn't fail with WATCHIOUS003."
-    run watchious003-allowed "$DOTNET" msbuild "$APP2" -nologo -t:_WatchiousCheckIOSSdkVersion -p:TargetFramework=net10.0-watchos \
-        -p:WatchiousTestedIOSSdkVersions=0.0.0 -p:WatchiousAllowUntestedIOSSdk=true
-    grep -q 'warning WATCHIOUS003' "$LOGS/watchious003-allowed.log" \
-        || fail "WatchiousAllowUntestedIOSSdk=true didn't turn WATCHIOUS003 into a warning."
-    echo "== WATCHIOUS003: an error for an untested .NET for iOS version, a warning with WatchiousAllowUntestedIOSSdk=true"
+    run watchious003-untested "$DOTNET" msbuild "$APP2" -nologo -t:_WatchiousCheckIOSSdkVersion -p:TargetFramework=net10.0-watchos \
+        -p:WatchiousTestedIOSSdkVersions=0.0.0
+    grep -q 'warning WATCHIOUS003' "$LOGS/watchious003-untested.log" \
+        || fail "an untested .NET for iOS version builds without the warning WATCHIOUS003."
+    echo "== WATCHIOUS003: a warning for an untested .NET for iOS version"
     # What the Health package needs and the project doesn't declare yet.
     expect_failure health-declarations 'WATCHIOUS012: Watchious: Kebechet.Watchious.Health needs <WatchiousUsageDescription Include="HealthRead"' \
         "$DOTNET" msbuild "$APP2" -nologo -t:_WatchiousWriteDeclarations -p:TargetFramework=net10.0-watchos
@@ -438,6 +435,18 @@ EOF
 </plist>
 EOF
     run build-watchos "$DOTNET" build "$APP2" -f net10.0-watchos -nologo
+    ! grep -q 'WATCHIOUS003' "$LOGS/build-watchos.log" \
+        || fail "the watchOS build reports WATCHIOUS003 for a tested .NET for iOS version (log: $LOGS/build-watchos.log)."
+    # A .NET for iOS without a function that the start-up needs, made by a start-up that needs one more.
+    host_dir="$("$DOTNET" msbuild "$APP2" -nologo -getProperty:WatchiousWatchOSHostDirectory -p:TargetFramework=net10.0-watchos)"
+    mkdir -p "$WORK_ABS/changed-host"
+    cp "$host_dir"* "$WORK_ABS/changed-host/"
+    sed -e 's|^void xamarin_initialize(void);|& void xamarin_not_there(void);|' -e 's|^    xamarin_initialize();|& xamarin_not_there();|' \
+        "${host_dir}StartRuntime.c" > "$WORK_ABS/changed-host/StartRuntime.c"
+    expect_failure watchious003-missing "doesn't have xamarin_not_there, which a watch app calls to start" \
+        "$DOTNET" build "$APP2" -f net10.0-watchos -nologo "-p:WatchiousWatchOSHostDirectory=$WORK_ABS/changed-host/"
+    grep -q 'error WATCHIOUS003' "$LOGS/watchious003-missing.log" || fail "a missing start-up function has no code WATCHIOUS003."
+    echo "== WATCHIOUS003: an error that names a missing start-up function"
     # .NET for iOS copies Content into the app, and the Razor SDK makes each page Content unless the SDK says otherwise.
     ! grep -q 'would result in a file outside of the app bundle' "$LOGS/build-watchos.log" \
         || fail "the watchOS build tried to put the app's .razor files into the app bundle (log: $LOGS/build-watchos.log)."
