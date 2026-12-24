@@ -4,6 +4,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -12,6 +15,8 @@ import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.dp
 import androidx.wear.compose.material3.ScreenScaffoldDefaults
 
 // What a control's HorizontalOptions and VerticalOptions (MAUI's LayoutOptions, see LayoutOptions.cs) place it in. A
@@ -50,10 +55,10 @@ private fun UiNode.layoutOption(name: String): LayoutOption? = when (val options
     }
 }
 
-// Blank text between the markup's tags, the other platform's controls, the ones on the screen's edges, invisible ones and a section's
-// header or footer without content draw nothing here, and must not take a place (or a stack's spacing) either.
+// Blank text between the markup's tags, what is shown on the screen's edges, invisible controls and a section's header or footer
+// without content draw nothing here, and must not take a place (or a stack's spacing) either.
 internal fun UiNode.takesNoPlace(): Boolean =
-    isBlankText() || isAppleOnly() || isScreenEdge() || isInvisible() || (isSectionPart() && children.all { it.takesNoPlace() })
+    isBlankText() || isScreenEdge() || isInvisible() || (isSectionPart() && children.all { it.takesNoPlace() })
 
 // A column's children, each within the column's own width as its HorizontalOptions say: Start, Center and End by
 // alignment, Fill by stretching (RenderNode's fillWidth), so that no child widens the column beyond its widest child.
@@ -64,6 +69,17 @@ internal fun ColumnScope.ColumnChildren(nodes: List<UiNode>, dispatch: EventDisp
         key(node.id) {
             Box(Modifier.align(node.horizontalOptions().horizontal()).withinRoundScreen(node, parent)) {
                 RenderNode(node, dispatch, parent)
+            }
+        }
+    }
+}
+
+@Composable
+internal fun ColumnScope.ColumnToolbarRow(row: ListItem?, padding: PaddingValues, dispatch: EventDispatch) {
+    if (row != null) {
+        key(row.node.id) {
+            Box(Modifier.align(Alignment.CenterHorizontally).withinRoundScreen(row.node, LayoutParent.COLUMN)) {
+                ToolbarRow(row.toolbarItems, dispatch, Modifier.padding(padding))
             }
         }
     }
@@ -86,14 +102,27 @@ internal fun ListRow(row: UiNode, isFirst: Boolean, dispatch: EventDispatch, mod
 // SwiftUI frame with an unlimited height does. The padding, which grows with the screen, is the one that Material gives content
 // that scrolls; near the top and bottom of a round screen a row gets less than the whole width (withinRoundScreen).
 @Composable
-internal fun PageContent(page: UiNode, dispatch: EventDispatch) {
+internal fun PageContent(page: UiNode, toolbar: Toolbar, dispatch: EventDispatch) {
+    val padding = ScreenScaffoldDefaults.contentPadding
+    val direction = LocalLayoutDirection.current
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(ScreenScaffoldDefaults.contentPadding),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
+        Modifier.fillMaxSize().padding(
+            start = padding.calculateStartPadding(direction),
+            top = padding.calculateTopPadding(),
+            end = padding.calculateEndPadding(direction),
+            // EdgesPage already keeps the space of the edge button free.
+            bottom = if (toolbar.primary == null) padding.calculateBottomPadding() else 0.dp,
+        ),
     ) {
+        ColumnToolbarRow(toolbar.topRow, TOP_ROW_PADDING, dispatch)
+        PageControls(page, dispatch, Modifier.weight(1f).fillMaxWidth())
+        ColumnToolbarRow(toolbar.bottomRow, BOTTOM_ROW_PADDING, dispatch)
+    }
+}
+
+@Composable
+private fun PageControls(page: UiNode, dispatch: EventDispatch, modifier: Modifier) {
+    Column(modifier, verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
         page.children.filterNot { it.takesNoPlace() }.forEach { child ->
             key(child.id) {
                 val vertical = child.verticalOptions()

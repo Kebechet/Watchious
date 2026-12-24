@@ -75,5 +75,8 @@ struct PageView: View {
         .containerBackground(for: .navigation) {
             PageBackgroundView(style: BackgroundStyle(of: page, in: theme))
         }
+        .toolbar {
+            PageToolbar(toolbar: Toolbar(of: page), store: store)
+        }
     }
 }

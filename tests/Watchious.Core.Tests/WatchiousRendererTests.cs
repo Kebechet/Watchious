@@ -127,7 +127,7 @@ public class WatchiousRendererTests
         host.LastTree.Single("Picker").Attribute("VerticalOptions").ShouldBe("Center");
         host.LastTree.Single("ProgressView").Attribute("HorizontalOptions").ShouldBe("Start");
         host.LastTree.Single("DigitalCrownRotation").Attribute("HorizontalOptions").ShouldBe("Center");
-        host.LastTree.Single("Apple.Gauge").Attribute("HorizontalOptions").ShouldBe("End");
+        host.LastTree.Single("Gauge").Attribute("HorizontalOptions").ShouldBe("End");
     }
 
     [Fact]

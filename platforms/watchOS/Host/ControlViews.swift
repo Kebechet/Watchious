@@ -127,7 +127,7 @@ struct PickerNode: View {
     }
 }
 
-// SwiftUI's Gauge (Apple.Gauge in C#). C# keeps Value within From and Through.
+// C# keeps Value within From and Through.
 struct GaugeNode: View {
     let node: UiNode
 
@@ -148,7 +148,14 @@ struct GaugeNode: View {
         case "Circular":
             gauge.gaugeStyle(.accessoryCircular)
         case "CircularCapacity":
-            gauge.gaugeStyle(.accessoryCircularCapacity)
+            // This style leaves the name out when it has a current value to show, also for VoiceOver.
+            if let name = node.attribute("Text"), let current = node.attribute("CurrentValueText"), !name.isEmpty, !current.isEmpty {
+                gauge.gaugeStyle(.accessoryCircularCapacity).accessibilityElement(children: .ignore)
+                    .accessibilityLabel(name)
+                    .accessibilityValue(current)
+            } else {
+                gauge.gaugeStyle(.accessoryCircularCapacity)
+            }
         case "Linear":
             gauge.gaugeStyle(.accessoryLinear)
         case "LinearCapacity":
@@ -263,7 +270,7 @@ extension View {
 }
 
 // Watchious's shared icons (Watchious.Controls.Icon) as SF Symbols.
-private let watchiousSymbols: [String: String] = [
+let watchiousSymbols: [String: String] = [
     "Heart": "heart.fill",
     "Star": "star.fill",
     "Bell": "bell.fill",

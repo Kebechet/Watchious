@@ -44,11 +44,12 @@ extension UiNode {
         !isInvisible && (type == "List" || type == "ScrollView" || children.contains { $0.scrolls })
     }
 
-    // Blank text between the markup's tags, Wear OS's own controls, invisible ones and a section's header or footer without content
-    // draw nothing here, and must not take a place (or a stack's spacing) either.
+    // Blank text between the markup's tags, toolbar items, Wear OS's own controls, invisible ones and a section's header or footer without
+    // content draw nothing here, and must not take a place (or a stack's spacing) either.
     var placedChildren: [UiNode] {
         children.filter {
-            !$0.isBlankText && !$0.type.hasPrefix("Wear.") && !$0.isInvisible && !($0.isSectionPart && $0.placedChildren.isEmpty)
+            !$0.isBlankText && $0.type != "ToolbarItem" && !$0.type.hasPrefix("Wear.") && !$0.isInvisible
+                && !($0.isSectionPart && $0.placedChildren.isEmpty)
         }
     }
 

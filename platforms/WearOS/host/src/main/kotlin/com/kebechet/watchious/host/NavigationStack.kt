@@ -60,9 +60,9 @@ internal fun NavigationStack(node: UiNode, dispatch: EventDispatch) {
                             } else {
                                 RoundScreen {
                                     if (!edges.isEmpty) {
-                                        EdgesPage(dispatch) { PageContent(page, dispatch) }
+                                        EdgesPage(dispatch) { PageContent(page, edges.toolbar, dispatch) }
                                     } else {
-                                        PageContent(page, dispatch)
+                                        PageContent(page, edges.toolbar, dispatch)
                                     }
                                 }
                             }

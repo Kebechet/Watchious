@@ -336,6 +336,7 @@ function redraw() {
         applyViewProperties(node);
     }
     changedNodes.clear();
+    [...nodes.values()].filter((node) => node.type === "Page").forEach(showToolbar);
     if (platform === "wearos") {
         fitScreen();
     }
@@ -406,8 +407,12 @@ function createElement(node) {
             stack.back = back;
             return stack;
         }
-        case "Page":
-            return element("div", "page");
+        case "Page": {
+            const page = element("div", "page");
+            page.topBar = newNode(-1, toolbarType, element("div", "toolbar top"));
+            page.bottomBar = newNode(-2, toolbarType, element("div", "toolbar bottom"));
+            return page;
+        }
         case "Dialog": {
             const dialog = element("div", "dialog");
             dialog.setAttribute("role", "alertdialog");
@@ -500,17 +505,20 @@ function createElement(node) {
         }
         case "Image":
             return element("span", "image");
-        case "Apple.Gauge":
+        case "Gauge":
             return element("div", "gauge");
+        case "ToolbarItem": {
+            // Its place in the markup, which stays empty: the page shows its button (showToolbar).
+            const place = element("span");
+            place.hidden = true;
+            place.button = element("button");
+            place.button.onclick = () => send(node, "click");
+            return place;
+        }
         case "Wear.TimeText":
             return element("div", "time-text");
         case "Wear.CurvedText":
             return element("div", "curved-text");
-        case "Wear.EdgeButton": {
-            const button = element("button", "edge-button");
-            button.onclick = () => send(node, "click");
-            return button;
-        }
         case "DigitalCrownRotation": {
             // The mouse wheel stands in for the crown: down turns the value up, as the crown scrolls a list down.
             const crown = element("div", "vstack crown-rotation");
@@ -639,8 +647,8 @@ function render(node) {
             const items = listItems(node);
             const first = items.find(isShown);
             setChildren(target, items.map((child) => {
-                // A control of the other platform, or one on the screen's edges, takes no row.
-                if (child.type.startsWith("Wear.") || (platform === "wearos" && child.type.startsWith("Apple."))) {
+                // What is shown on the screen's edges takes no row.
+                if (child.type.startsWith("Wear.") || child.type === "ToolbarItem") {
                     return unwrapped(child);
                 }
                 if (sectionTypes.has(child.type)) {
@@ -737,9 +745,10 @@ function render(node) {
         case "Image":
             renderImage(node, target);
             return;
-        case "Apple.Gauge":
-            target.hidden = platform !== "watchos";
+        case "Gauge":
             renderGauge(node, target);
+            return;
+        case "ToolbarItem":
             return;
         case "Wear.TimeText": {
             target.hidden = platform !== "wearos";
@@ -752,20 +761,6 @@ function render(node) {
             target.hidden = platform !== "wearos";
             renderCurvedText(node.id, attribute(node, "Text") ?? "", target);
             return;
-        case "Wear.EdgeButton": {
-            target.hidden = platform !== "wearos";
-            target.disabled = !isEnabled(node);
-            const icon = attribute(node, "Icon");
-            if (icon) {
-                const glyph = element("span", "icon material-symbols-rounded");
-                glyph.textContent = materialSymbols[icon] ?? icon;
-                target.replaceChildren(glyph);
-                target.title = attribute(node, "Text") ?? "";
-            } else {
-                target.textContent = attribute(node, "Text") ?? "";
-            }
-            return;
-        }
         default:
             setChildren(target, node.children.map((child) => child.element));
     }
@@ -899,32 +894,145 @@ function renderImage(node, target) {
     target.replaceChildren(image);
 }
 
-// SwiftUI's gauge styles: a ring with the current value inside, or a bar with the range under it.
+// Which of its texts show where is in GaugeStyle.cs.
 function renderGauge(node, target) {
     const from = Number(attribute(node, "From") ?? 0);
     const through = Number(attribute(node, "Through") ?? 1);
     const value = Number(attribute(node, "Value") ?? from);
-    const fraction = through > from ? (value - from) / (through - from) : 0;
-    const style = attribute(node, "Style") ?? "Automatic";
-    const isRing = style === "Circular" || style === "CircularCapacity";
-    target.className = isRing ? "gauge ring" : "gauge bar";
-    target.style.setProperty("--fraction", fraction);
-    const current = element("span", "gauge-value");
-    current.textContent = attribute(node, "CurrentValueText") ?? "";
-    const label = element("span", "label note");
-    label.textContent = attribute(node, "Text") ?? "";
-    if (isRing) {
-        target.replaceChildren(current);
+    target.style.setProperty("--fraction", through > from ? (value - from) / (through - from) : 0);
+    const [name, current, minimum, maximum] = ["Text", "CurrentValueText", "MinimumText", "MaximumText"].map((part) => attribute(node, part) || null);
+    const part = (className, text) => {
+        const created = element("span", className);
+        created.textContent = text;
+        return created;
+    };
+    const parts = (className, ...texts) => texts.filter((text) => text !== null).map((text) => part(className, text));
+    target.title = name ?? "";
+    switch (attribute(node, "Style")) {
+        case "Circular": {
+            target.className = "gauge circle open";
+            const gap = element("span", "gauge-gap");
+            gap.append(...(minimum ?? maximum ? parts("gauge-end", minimum, maximum) : parts("gauge-end", name)));
+            target.replaceChildren(...parts("gauge-value", current), gap);
+            return;
+        }
+        case "CircularCapacity":
+            target.className = "gauge circle";
+            target.replaceChildren(...parts("gauge-value", current ?? name));
+            return;
+        case "LinearCapacity": {
+            target.className = "gauge bar capacity";
+            const middle = element("div", "gauge-middle");
+            middle.append(part("gauge-name", name ?? ""), element("div", "gauge-track"), part("gauge-current", current ?? ""));
+            target.replaceChildren(...parts("gauge-end", minimum), middle, ...parts("gauge-end", maximum));
+            return;
+        }
+        default:
+            target.className = "gauge bar";
+            target.replaceChildren(...parts("gauge-end", minimum ?? current), element("div", "gauge-track"), ...parts("gauge-end", maximum));
+    }
+}
+
+const toolbarType = "ToolbarRow";
+
+function toolbarItems(node) {
+    if (!isVisible(node)) {
+        return [];
+    }
+    return node.type === "ToolbarItem" ? [node] : node.children.flatMap(toolbarItems);
+}
+
+function placementOf(item) {
+    const placement = attribute(item, "Placement");
+    return ["TopLeading", "TopTrailing", "Bottom"].includes(placement) ? placement : "Primary";
+}
+
+function toolbarButton(item, className) {
+    const button = item.element.button;
+    const icon = attribute(item, "Icon");
+    const text = attribute(item, "Text") ?? "";
+    button.className = icon ? `${className} icon-only` : className;
+    button.disabled = !isEnabled(item);
+    button.title = icon ? text : "";
+    if (icon) {
+        const glyph = element("span", "icon material-symbols-rounded");
+        glyph.textContent = materialSymbols[icon] ?? icon;
+        button.replaceChildren(glyph);
+    } else {
+        button.textContent = text;
+    }
+    return button;
+}
+
+// The page's ToolbarItems, wherever they are in its markup, with the hosts' rules (ToolbarItemPlacement.cs): each further item of a
+// place that holds one goes to the bottom. watchOS has bars above and below the content; Wear OS has rows in what the page scrolls,
+// and its edge button.
+function showToolbar(page) {
+    const items = toolbarItems(page);
+    const [primary, leading, trailing] = ["Primary", "TopLeading", "TopTrailing"].map((placement) => items.find((item) => placementOf(item) === placement));
+    const others = items.filter((item) => item !== primary && item !== leading && item !== trailing).map((item) => toolbarButton(item, "toolbar-button"));
+    const { topBar, bottomBar } = page.element;
+    const top = [leading, trailing].map((item) => (item ? toolbarButton(item, "toolbar-button") : null));
+    if (platform === "watchos") {
+        setChildren(topBar.element, top.map((button) => button ?? element("span")));
+        if (primary) {
+            const half = Math.ceil(others.length / 2);
+            const sides = [others.slice(0, half), others.slice(half)].map((buttons) => {
+                const side = element("span", "toolbar-side");
+                side.append(...buttons);
+                return side;
+            });
+            setChildren(bottomBar.element, [sides[0], toolbarButton(primary, "toolbar-button main"), sides[1]]);
+        } else {
+            setChildren(bottomBar.element, others);
+        }
+        bottomBar.element.classList.toggle("around", Boolean(primary));
+        const hasTop = Boolean(leading || trailing);
+        const hasBottom = Boolean(primary) || others.length > 0;
+        page.element.classList.toggle("has-top-bar", hasTop);
+        page.element.classList.toggle("has-bottom-bar", hasBottom);
+        surround(page.element, hasTop ? [topBar.element] : [], hasBottom ? [bottomBar.element] : []);
+        if (page.parent && pages(page.parent).at(-1) === page) {
+            page.parent.element.back.hidden = Boolean(leading);
+        }
         return;
     }
-    const track = element("div", "gauge-track");
-    const range = element("div", "gauge-range");
-    const minimum = element("span");
-    minimum.textContent = attribute(node, "MinimumText") ?? "";
-    const maximum = element("span");
-    maximum.textContent = attribute(node, "MaximumText") ?? "";
-    range.append(minimum, current, maximum);
-    target.replaceChildren(label, track, range);
+
+    setChildren(topBar.element, top.filter(Boolean));
+    setChildren(bottomBar.element, others);
+    const area = scrollArea(page);
+    const edge = primary ? [toolbarButton(primary, "edge-button")] : [];
+    if (area) {
+        surround(area.element, topBar.element.childNodes.length > 0 ? [topBar.element] : [], [...(others.length > 0 ? [bottomBar.element] : []), ...edge]);
+        surround(page.element, [], []);
+    } else {
+        // Both, even when one is empty: the space that is left is shared above and below the content.
+        const hasRows = topBar.element.childNodes.length + others.length > 0;
+        surround(page.element, hasRows ? [topBar.element] : [], [...(hasRows ? [bottomBar.element] : []), ...edge]);
+    }
+}
+
+// Around the element's own children, in place of what the toolbar had there before.
+function surround(target, before, after) {
+    const own = [...target.childNodes].filter((child) => !/^(toolbar|edge-button)\b/.test(child.className ?? ""));
+    setChildren(target, [...before, ...own, ...after]);
+}
+
+function scrollArea(node) {
+    if (!isVisible(node)) {
+        return undefined;
+    }
+    return node.type === "List" || node.type === "ScrollView" ? node : node.children.map(scrollArea).find(Boolean);
+}
+
+// The toolbar's row at the start or end of what the page scrolls.
+function toolbarRow(area, name) {
+    let page = area;
+    while (page.type !== "Page") {
+        page = page.parent;
+    }
+    const row = page.element[name];
+    return [...area.element.childNodes].includes(row.element) && row.element.childNodes.length > 0 ? row : null;
 }
 
 // Text along the bottom of the round screen, read from left to right. Its path's id is the node's, as a page under the
@@ -969,7 +1077,7 @@ function isEmptyPart(node) {
 }
 
 function isShown(node) {
-    return isVisible(node) && !node.type.startsWith("Wear.") && !(platform === "wearos" && node.type.startsWith("Apple.")) && !isEmptyPart(node);
+    return isVisible(node) && !node.type.startsWith("Wear.") && node.type !== "ToolbarItem" && !isEmptyPart(node);
 }
 
 // Whether it is the List's row itself, and not a part of one.
@@ -1005,9 +1113,12 @@ function placeByOptions(node) {
         style.minWidth = isInRow && hasStretchingChild ? "0" : "";
     } else {
         style.width = keepsOwnWidth && !isInRow && stretchingTypes.has(node.type) ? "auto" : "";
-        const spansRow = isInRow && !keepsOwnWidth && (node.type === "LabeledContent" || node.type === "NavigationLink");
+        const spansRow = isInRow && fillsRow(node);
         style.flex = spansRow ? "1 1 0" : "";
         style.minWidth = spansRow ? "0" : "";
+        if (node.type === "HStack" && !isInRow && fillsRow(node)) {
+            style.width = "calc(100% - var(--margin-width))";
+        }
         if (node.type === "Label") {
             alignText(node);
             node.element.classList.toggle("spanning", !isInRow && spansWidth(node));
@@ -1024,7 +1135,7 @@ function applyViewProperties(node) {
     }
     const style = target.style;
     target.classList.toggle("invisible", !isVisible(node));
-    if (node.type.startsWith("Wear.") || sectionTypes.has(node.type)) {
+    if (node.type.startsWith("Wear.") || node.type === "ToolbarItem" || sectionTypes.has(node.type)) {
         return;
     }
 
@@ -1111,18 +1222,19 @@ function edgeRow(node, index) {
 }
 
 function showEdgePadding(node) {
-    const small = new Set(["Image", "ProgressView"]);
+    const small = new Set(["Image", "ProgressView", "Gauge", toolbarType]);
     const texts = new Set(["Label", "LabeledContent", "SectionHeader", "SectionFooter"]);
-    const first = edgeRow(node, 0)?.type;
-    const last = edgeRow(node, -1)?.type;
+    const first = (toolbarRow(node, "topBar") ?? edgeRow(node, 0))?.type;
+    const last = (toolbarRow(node, "bottomBar") ?? edgeRow(node, -1))?.type;
     node.element.style.setProperty("--edge-top", texts.has(first) || small.has(first) ? "13cqh" : "23cqh");
     node.element.style.setProperty("--edge-bottom", small.has(last) ? "13cqh" : "23cqh");
 }
 
 // A narrower text gets higher and moves the other rows, so this takes a few rounds, the last of which only make rows narrower.
 function fitRows(area) {
-    const items = area.type === "List" ? listItems(area).filter((item) => item.type !== "#text" && isShown(item)) : [];
-    const rows = area.type === "List" ? [items.at(0), items.at(-1)].filter(Boolean) : columnRows(area);
+    const controls = area.type === "List" ? listItems(area).filter((item) => item.type !== "#text" && isShown(item)) : columnRows(area);
+    const items = [toolbarRow(area, "topBar"), ...controls, toolbarRow(area, "bottomBar")].filter(Boolean);
+    const rows = area.type === "List" ? [items.at(0), items.at(-1)].filter(Boolean) : items;
     for (let round = 0; round < 8; round++) {
         const bounds = area.element.getBoundingClientRect();
         const outside = rows.map((row) => sidesOutside(row, area.element, bounds));
@@ -1157,7 +1269,7 @@ function sidesOutside(row, areaElement, area) {
     }
     const radius = shownWatch.width / 2;
     const edgePadding = 2;
-    const corner = Math.min(ownShapeTypes.has(row.type) ? 26 : 4, box.height / 2);
+    const corner = Math.min(ownShapeTypes.has(row.type) || row.type === toolbarType ? 26 : 4, box.height / 2);
     const space = innerSpace(row);
     const top = box.top - area.top + areaElement.scrollTop;
     const below = Math.max(areaElement.scrollHeight, shownWatch.height) - top - box.height;
@@ -1231,7 +1343,23 @@ function stretchesAcrossStack(child) {
         return false;
     }
     return stretchingTypes.has(child.type) || stackTypes.has(child.type) || (child.type === "Label" && spansWidth(child))
-        || (child.type === "ProgressView" && attribute(child, "Style") === "Linear");
+        || isBar(child);
+}
+
+function isBar(node) {
+    const style = attribute(node, "Style");
+    return (node.type === "ProgressView" && style === "Linear") || (node.type === "Gauge" && style !== "Circular" && style !== "CircularCapacity");
+}
+
+// Whether it takes the width that the others in its HStack leave, and so makes the HStack as wide as it can be.
+function fillsRow(node) {
+    if (!isVisible(node) || attribute(node, "WidthRequest") !== null) {
+        return false;
+    }
+    if (node.type === "LabeledContent" || node.type === "NavigationLink") {
+        return !keepWidthOptions.includes(attribute(node, "HorizontalOptions"));
+    }
+    return isBar(node) || (node.type === "HStack" && node.children.some(fillsRow));
 }
 
 // The app's theme (ITheme), whose colors the NavigationStack has. The ones it doesn't set are the platform's own.

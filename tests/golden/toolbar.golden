@@ -1,0 +1,244 @@
+# The toolbar items of pages that scroll and of one that doesn't.
+> AwAAAAsAAAAAAQEAAAAPAAAATmF2aWdhdGlvblN0YWNrBQEAAAAEAAAAYmFjawEAAAAAAAAAAQIAAAAEAAAAUGFnZQMCAAAABQAAAFJvdXRlAQAAAC8IAQAAAAAAAAACAAAACAAAAAAAAAAAAQAAAAIDAAAADQAAAAogICAgICAgICAgICAIAgAAAAAAAAADAAAAAgQAAAANAAAACiAgICAgICAgICAgIAgCAAAAAQAAAAQAAAACBQAAAA0AAAAKICAgICAgICAgICAgCAIAAAACAAAABQAAAAEGAAAABAAAAExpc3QCBwAAAA0AAAAKICAgICAgICAgICAgCAYAAAAAAAAABwAAAAIIAAAADQAAAAogICAgICAgICAgICAIBgAAAAEAAAAIAAAACAIAAAAAAAAABgAAAAEJAAAACwAAAFRvb2xiYXJJdGVtAwkAAAAEAAAAVGV4dAgAAABTZXR0aW5ncwMJAAAABAAAAEljb24IAAAAU2V0dGluZ3MDCQAAAAkAAABQbGFjZW1lbnQKAAAAVG9wTGVhZGluZwUJAAAABQAAAGNsaWNrAgAAAAAAAAAIAgAAAAEAAAAJAAAAAQoAAAALAAAAVG9vbGJhckl0ZW0DCgAAAAQAAABUZXh0BAAAAEVkaXQDCgAAAAkAAABQbGFjZW1lbnQLAAAAVG9wVHJhaWxpbmcFCgAAAAUAAABjbGljawMAAAAAAAAACAIAAAADAAAACgAAAAELAAAACwAAAFRvb2xiYXJJdGVtAwsAAAAEAAAAVGV4dAMAAABBZGQDCwAAAAQAAABJY29uBAAAAFBsdXMFCwAAAAUAAABjbGljawQAAAAAAAAACAIAAAAFAAAACwAAAAEMAAAACwAAAFRvb2xiYXJJdGVtAwwAAAAEAAAAVGV4dAQAAABSYXRlAwwAAAAEAAAASWNvbgQAAABTdGFyAwwAAAAJAAAAUGxhY2VtZW50BgAAAEJvdHRvbQUMAAAABQAAAGNsaWNrBQAAAAAAAAAIAgAAAAcAAAAMAAAAAQ0AAAAFAAAATGFiZWwDDQAAAAUAAABTdHlsZQgAAABIZWFkbGluZQIOAAAACAAAAFdvcmtvdXRzCA0AAAAAAAAADgAAAAgGAAAAAAAAAA0AAAABDwAAAAcAAABTZWN0aW9uCAYAAAACAAAADwAAAAEQAAAABgAAAEJ1dHRvbgMQAAAABAAAAFRleHQHAAAAVHVlc2RheQgGAAAABAAAABAAAAABEQAAAAYAAABCdXR0b24DEQAAAAQAAABUZXh0BgAAAE1vbmRheQgPAAAAAAAAABEAAAA=
+  Reset
+  CreateElement 1 NavigationStack
+  SetEvent 1 back=1
+  CreateElement 2 Page
+  SetAttribute 2 Route=/
+  InsertChild 1[0] 2
+  InsertChild 0[0] 1
+  CreateText 3 "\n            "
+  InsertChild 2[0] 3
+  CreateText 4 "\n            "
+  InsertChild 2[1] 4
+  CreateText 5 "\n            "
+  InsertChild 2[2] 5
+  CreateElement 6 List
+  CreateText 7 "\n            "
+  InsertChild 6[0] 7
+  CreateText 8 "\n            "
+  InsertChild 6[1] 8
+  InsertChild 2[0] 6
+  CreateElement 9 ToolbarItem
+  SetAttribute 9 Text=Settings
+  SetAttribute 9 Icon=Settings
+  SetAttribute 9 Placement=TopLeading
+  SetEvent 9 click=2
+  InsertChild 2[1] 9
+  CreateElement 10 ToolbarItem
+  SetAttribute 10 Text=Edit
+  SetAttribute 10 Placement=TopTrailing
+  SetEvent 10 click=3
+  InsertChild 2[3] 10
+  CreateElement 11 ToolbarItem
+  SetAttribute 11 Text=Add
+  SetAttribute 11 Icon=Plus
+  SetEvent 11 click=4
+  InsertChild 2[5] 11
+  CreateElement 12 ToolbarItem
+  SetAttribute 12 Text=Rate
+  SetAttribute 12 Icon=Star
+  SetAttribute 12 Placement=Bottom
+  SetEvent 12 click=5
+  InsertChild 2[7] 12
+  CreateElement 13 Label
+  SetAttribute 13 Style=Headline
+  CreateText 14 "Workouts"
+  InsertChild 13[0] 14
+  InsertChild 6[0] 13
+  CreateElement 15 Section
+  InsertChild 6[2] 15
+  CreateElement 16 Button
+  SetAttribute 16 Text=Tuesday
+  InsertChild 6[4] 16
+  CreateElement 17 Button
+  SetAttribute 17 Text=Monday
+  InsertChild 15[0] 17
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       6 List
+|         13 Label Style="Headline"
+|           14 #text "Workouts"
+|         7 #text "\n            "
+|         15 Section
+|           17 Button Text="Monday"
+|         8 #text "\n            "
+|         16 Button Text="Tuesday"
+|       9 ToolbarItem Icon="Settings" Placement="TopLeading" Text="Settings" @click=2
+|       3 #text "\n            "
+|       10 ToolbarItem Placement="TopTrailing" Text="Edit" @click=3
+|       4 #text "\n            "
+|       11 ToolbarItem Icon="Plus" Text="Add" @click=4
+|       5 #text "\n            "
+|       12 ToolbarItem Icon="Star" Placement="Bottom" Text="Rate" @click=5
+> AwAAAAISAAAADQAAAAogICAgICAgICAgICAIAgAAAAgAAAASAAAAAwwAAAAJAAAASXNWaXNpYmxlBQAAAGZhbHNlARMAAAALAAAAVG9vbGJhckl0ZW0DEwAAAAQAAABUZXh0BAAAAFRpbWUDEwAAAAQAAABJY29uBQAAAENsb2NrAxMAAAAJAAAAUGxhY2VtZW50CgAAAFRvcExlYWRpbmcFEwAAAAUAAABjbGljawYAAAAAAAAACAIAAAAIAAAAEwAAAAEUAAAACwAAAFRvb2xiYXJJdGVtAxQAAAAEAAAAVGV4dAUAAABTaGFyZQUUAAAABQAAAGNsaWNrBwAAAAAAAAAIAgAAAAoAAAAUAAAA
+  CreateText 18 "\n            "
+  InsertChild 2[8] 18
+  SetAttribute 12 IsVisible=false
+  CreateElement 19 ToolbarItem
+  SetAttribute 19 Text=Time
+  SetAttribute 19 Icon=Clock
+  SetAttribute 19 Placement=TopLeading
+  SetEvent 19 click=6
+  InsertChild 2[8] 19
+  CreateElement 20 ToolbarItem
+  SetAttribute 20 Text=Share
+  SetEvent 20 click=7
+  InsertChild 2[10] 20
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       6 List
+|         13 Label Style="Headline"
+|           14 #text "Workouts"
+|         7 #text "\n            "
+|         15 Section
+|           17 Button Text="Monday"
+|         8 #text "\n            "
+|         16 Button Text="Tuesday"
+|       9 ToolbarItem Icon="Settings" Placement="TopLeading" Text="Settings" @click=2
+|       3 #text "\n            "
+|       10 ToolbarItem Placement="TopTrailing" Text="Edit" @click=3
+|       4 #text "\n            "
+|       11 ToolbarItem Icon="Plus" Text="Add" @click=4
+|       5 #text "\n            "
+|       12 ToolbarItem Icon="Star" IsVisible="false" Placement="Bottom" Text="Rate" @click=5
+|       19 ToolbarItem Icon="Clock" Placement="TopLeading" Text="Time" @click=6
+|       18 #text "\n            "
+|       20 ToolbarItem Text="Share" @click=7
+> AwAAAAkCAAAAAQAAAAkCAAAAAQAAAAkCAAAAAQAAAAkCAAAAAQAAAAkCAAAAAQAAAAkCAAAAAQAAAAkCAAAAAQAAAAkCAAAAAQAAAAkCAAAAAQAAAAkCAAAAAQAAAAMPAAAACQAAAElzRW5hYmxlZAUAAABmYWxzZQEVAAAACwAAAFRvb2xiYXJJdGVtAxUAAAAEAAAAVGV4dAMAAABBZGQDFQAAAAQAAABJY29uBAAAAFBsdXMFFQAAAAUAAABjbGljawgAAAAAAAAACA8AAAABAAAAFQAAAA==
+  RemoveChild 2[1]
+  RemoveChild 2[1]
+  RemoveChild 2[1]
+  RemoveChild 2[1]
+  RemoveChild 2[1]
+  RemoveChild 2[1]
+  RemoveChild 2[1]
+  RemoveChild 2[1]
+  RemoveChild 2[1]
+  RemoveChild 2[1]
+  SetAttribute 15 IsEnabled=false
+  CreateElement 21 ToolbarItem
+  SetAttribute 21 Text=Add
+  SetAttribute 21 Icon=Plus
+  SetEvent 21 click=8
+  InsertChild 15[1] 21
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       6 List
+|         13 Label Style="Headline"
+|           14 #text "Workouts"
+|         7 #text "\n            "
+|         15 Section IsEnabled="false"
+|           17 Button Text="Monday"
+|           21 ToolbarItem Icon="Plus" Text="Add" @click=8
+|         8 #text "\n            "
+|         16 Button Text="Tuesday"
+> AwAAAAQPAAAACQAAAElzRW5hYmxlZAkPAAAAAQAAAA==
+  RemoveAttribute 15 IsEnabled
+  RemoveChild 15[1]
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       6 List
+|         13 Label Style="Headline"
+|           14 #text "Workouts"
+|         7 #text "\n            "
+|         15 Section
+|           17 Button Text="Monday"
+|         8 #text "\n            "
+|         16 Button Text="Tuesday"
+> AwAAAAkCAAAAAAAAAAIWAAAACQAAAAogICAgICAgIAgCAAAAAAAAABYAAAACFwAAAAkAAAAKICAgICAgICAIAgAAAAEAAAAXAAAAARgAAAAGAAAAVlN0YWNrAhkAAAANAAAACiAgICAgICAgICAgIAgYAAAAAAAAABkAAAAIAgAAAAAAAAAYAAAAARoAAAALAAAAVG9vbGJhckl0ZW0DGgAAAAQAAABUZXh0CAAAAFNldHRpbmdzAxoAAAAEAAAASWNvbggAAABTZXR0aW5ncwMaAAAACQAAAFBsYWNlbWVudAsAAABUb3BUcmFpbGluZwUaAAAABQAAAGNsaWNrCQAAAAAAAAAIAgAAAAIAAAAaAAAAARsAAAALAAAAVG9vbGJhckl0ZW0DGwAAAAQAAABUZXh0BgAAAEZpbmlzaAUbAAAABQAAAGNsaWNrCgAAAAAAAAAIAgAAAAQAAAAbAAAAARwAAAAFAAAATGFiZWwDHAAAAAUAAABTdHlsZQUAAABUaXRsZQIdAAAABQAAADEyOjMwCBwAAAAAAAAAHQAAAAgYAAAAAAAAABwAAAABHgAAAAUAAABMYWJlbAMeAAAABQAAAFN0eWxlBAAAAEJvZHkCHwAAAAkAAABJbiB6b25lIDMIHgAAAAAAAAAfAAAACBgAAAACAAAAHgAAAA==
+  RemoveChild 2[0]
+  CreateText 22 "\n        "
+  InsertChild 2[0] 22
+  CreateText 23 "\n        "
+  InsertChild 2[1] 23
+  CreateElement 24 VStack
+  CreateText 25 "\n            "
+  InsertChild 24[0] 25
+  InsertChild 2[0] 24
+  CreateElement 26 ToolbarItem
+  SetAttribute 26 Text=Settings
+  SetAttribute 26 Icon=Settings
+  SetAttribute 26 Placement=TopTrailing
+  SetEvent 26 click=9
+  InsertChild 2[2] 26
+  CreateElement 27 ToolbarItem
+  SetAttribute 27 Text=Finish
+  SetEvent 27 click=10
+  InsertChild 2[4] 27
+  CreateElement 28 Label
+  SetAttribute 28 Style=Title
+  CreateText 29 "12:30"
+  InsertChild 28[0] 29
+  InsertChild 24[0] 28
+  CreateElement 30 Label
+  SetAttribute 30 Style=Body
+  CreateText 31 "In zone 3"
+  InsertChild 30[0] 31
+  InsertChild 24[2] 30
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       24 VStack
+|         28 Label Style="Title"
+|           29 #text "12:30"
+|         25 #text "\n            "
+|         30 Label Style="Body"
+|           31 #text "In zone 3"
+|       22 #text "\n        "
+|       26 ToolbarItem Icon="Settings" Placement="TopTrailing" Text="Settings" @click=9
+|       23 #text "\n        "
+|       27 ToolbarItem Text="Finish" @click=10
+> AwAAAAkCAAAAAAAAAAkCAAAAAAAAAAkCAAAAAAAAAAkCAAAAAAAAAAkCAAAAAAAAAAEgAAAACgAAAFNjcm9sbFZpZXcCIQAAAA0AAAAKICAgICAgICAgICAgCCAAAAAAAAAAIQAAAAIiAAAADQAAAAogICAgICAgICAgICAIIAAAAAEAAAAiAAAAAiMAAAANAAAACiAgICAgICAgICAgIAggAAAAAgAAACMAAAAIAgAAAAAAAAAgAAAAASQAAAAFAAAATGFiZWwDJAAAAAUAAABTdHlsZQQAAABCb2R5AiUAAAAVAAAAV2l0aG91dCBhIG1haW4gYWN0aW9uCCQAAAAAAAAAJQAAAAggAAAAAAAAACQAAAABJgAAAAsAAABUb29sYmFySXRlbQMmAAAABAAAAFRleHQIAAAAU2V0dGluZ3MDJgAAAAQAAABJY29uCAAAAFNldHRpbmdzAyYAAAAJAAAAUGxhY2VtZW50CgAAAFRvcExlYWRpbmcFJgAAAAUAAABjbGljawsAAAAAAAAACCAAAAACAAAAJgAAAAEnAAAACwAAAFRvb2xiYXJJdGVtAycAAAAEAAAAVGV4dAQAAABMZXNzAycAAAAEAAAASWNvbgUAAABNaW51cwMnAAAACQAAAFBsYWNlbWVudAYAAABCb3R0b20FJwAAAAUAAABjbGljawwAAAAAAAAACCAAAAAEAAAAJwAAAAEoAAAACwAAAFRvb2xiYXJJdGVtAygAAAAEAAAAVGV4dAQAAABNb3JlAygAAAAEAAAASWNvbgQAAABQbHVzAygAAAAJAAAAUGxhY2VtZW50BgAAAEJvdHRvbQUoAAAABQAAAGNsaWNrDQAAAAAAAAAIIAAAAAYAAAAoAAAA
+  RemoveChild 2[0]
+  RemoveChild 2[0]
+  RemoveChild 2[0]
+  RemoveChild 2[0]
+  RemoveChild 2[0]
+  CreateElement 32 ScrollView
+  CreateText 33 "\n            "
+  InsertChild 32[0] 33
+  CreateText 34 "\n            "
+  InsertChild 32[1] 34
+  CreateText 35 "\n            "
+  InsertChild 32[2] 35
+  InsertChild 2[0] 32
+  CreateElement 36 Label
+  SetAttribute 36 Style=Body
+  CreateText 37 "Without a main action"
+  InsertChild 36[0] 37
+  InsertChild 32[0] 36
+  CreateElement 38 ToolbarItem
+  SetAttribute 38 Text=Settings
+  SetAttribute 38 Icon=Settings
+  SetAttribute 38 Placement=TopLeading
+  SetEvent 38 click=11
+  InsertChild 32[2] 38
+  CreateElement 39 ToolbarItem
+  SetAttribute 39 Text=Less
+  SetAttribute 39 Icon=Minus
+  SetAttribute 39 Placement=Bottom
+  SetEvent 39 click=12
+  InsertChild 32[4] 39
+  CreateElement 40 ToolbarItem
+  SetAttribute 40 Text=More
+  SetAttribute 40 Icon=Plus
+  SetAttribute 40 Placement=Bottom
+  SetEvent 40 click=13
+  InsertChild 32[6] 40
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       32 ScrollView
+|         36 Label Style="Body"
+|           37 #text "Without a main action"
+|         33 #text "\n            "
+|         38 ToolbarItem Icon="Settings" Placement="TopLeading" Text="Settings" @click=11
+|         34 #text "\n            "
+|         39 ToolbarItem Icon="Minus" Placement="Bottom" Text="Less" @click=12
+|         35 #text "\n            "
+|         40 ToolbarItem Icon="Plus" Placement="Bottom" Text="More" @click=13

@@ -1,0 +1,19 @@
+@page "/gauges"
+
+<List>
+    <Label Style="TextStyle.Headline">Gauges</Label>
+    <HStack Spacing="8">
+        <Gauge Value="heartRate" From="40" Through="180" Text="Heart rate" CurrentValueText="@heartRate.ToString()"
+               MinimumText="40" MaximumText="180" Style="GaugeStyle.Circular" />
+        <Gauge Value="0.6" Text="Battery" CurrentValueText="60%" Style="GaugeStyle.CircularCapacity" />
+    </HStack>
+    <Gauge Value="heartRate" From="40" Through="180" Text="Heart rate" MinimumText="40" MaximumText="180" />
+    <Gauge Value="0.6" Text="Battery" CurrentValueText="60%" MinimumText="0" MaximumText="100" Style="GaugeStyle.LinearCapacity" />
+    <Button Text="Faster" OnClick="() => heartRate = Math.Min(180, heartRate + 10)" />
+</List>
+@* Beside the time at the top of a Wear OS watch. *@
+<Wear.TimeText Text="@($"{heartRate} bpm")" />
+
+@code {
+    private int heartRate = 72;
+}

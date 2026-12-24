@@ -143,12 +143,17 @@ main {
 }
 
 /* Clear of the edge button, as the host's EdgesPage keeps it. */
-.wearos .page:has(.edge-button:not([hidden], .invisible, .invisible *)):not(:has(:is(.scroll-view, .list):not(.invisible, .invisible *))) {
-    padding-bottom: 56px;
+.wearos .page:has(> .edge-button):not(:has(:is(.scroll-view, .list):not(.invisible, .invisible *))) {
+    padding-bottom: 60px;
+}
+
+/* In a page that scrolls it is the last thing, at the screen's bottom edge also when the content is short. */
+.wearos :is(.scroll-view, .list):has(> .edge-button) {
+    padding-bottom: 3px;
 }
 
 .watchos .page:not(:has(:is(.scroll-view, .list):not(.invisible, .invisible *))) {
-    padding: var(--content-top) var(--screen-margin-side) var(--screen-margin-bottom);
+    padding: var(--content-top) var(--screen-margin-side) var(--content-bottom);
 }
 
 /* The navigation bar is higher with a back button in it. */
@@ -156,8 +161,17 @@ main {
     --content-top: calc(var(--screen-margin-top) + 12px);
 }
 
-.watchos .page:first-child {
+.watchos .page:first-child:not(.has-top-bar) {
     --content-top: var(--screen-margin-top);
+}
+
+/* Clear of the buttons in the bottom bar, once it is scrolled to its end. */
+.watchos .page {
+    --content-bottom: var(--screen-margin-bottom);
+}
+
+.watchos .page.has-bottom-bar {
+    --content-bottom: calc(var(--screen-margin-bottom) + 20px);
 }
 
 /* A page's share of the height for a control with VerticalOptions (preview.js, render's Page). */
@@ -225,7 +239,7 @@ main {
 .watchos .scroll-view,
 .watchos .list {
     padding: calc(var(--content-top) + var(--padding-top)) calc(var(--screen-margin-side) + var(--padding-right))
-        calc(var(--screen-margin-bottom) + var(--padding-bottom)) calc(var(--screen-margin-side) + var(--padding-left));
+        calc(var(--content-bottom) + var(--padding-bottom)) calc(var(--screen-margin-side) + var(--padding-left));
 }
 
 /* Its rows are wider than a page's content. */
@@ -571,7 +585,7 @@ main {
     line-height: 0.8;
 }
 
-/* The text of a ProgressView or a Gauge. */
+/* The text of a ProgressView. */
 .label.note {
     font-size: 12px;
     color: var(--muted);
@@ -772,8 +786,12 @@ main {
     line-height: 1;
 }
 
-/* Apple.Gauge: a ring (Circular styles) or a bar with the range under it. */
-.gauge.ring {
+/* Gauge: a ring or a bar. SwiftUI marks the value on Circular and Linear, Wear OS fills them up to it. */
+.gauge {
+    --gauge-track: #444;
+}
+
+.gauge.circle {
     position: relative;
     display: grid;
     place-items: center;
@@ -781,39 +799,229 @@ main {
     height: 52px;
 }
 
+.wearos .gauge.circle {
+    width: 60px;
+    height: 60px;
+}
+
 /* The ring itself, so that its mask doesn't hide the value in the middle. */
-.gauge.ring::before {
+.gauge.circle::before {
     content: "";
     position: absolute;
     inset: 0;
-    max-width: 52px;
-    max-height: 52px;
+    max-width: 60px;
+    max-height: 60px;
     margin: auto;
     aspect-ratio: 1;
     border-radius: 50%;
-    background: conic-gradient(var(--primary) calc(var(--fraction) * 360deg), #444 0);
-    -webkit-mask: radial-gradient(closest-side, transparent 74%, #000 77%);
-    mask: radial-gradient(closest-side, transparent 74%, #000 77%);
+    background: conic-gradient(var(--primary) calc(var(--fraction) * 360deg), var(--gauge-track) 0);
+    -webkit-mask: radial-gradient(closest-side, transparent 81%, #000 84%);
+    mask: radial-gradient(closest-side, transparent 81%, #000 84%);
+}
+
+.gauge.circle.open::before {
+    background: conic-gradient(from 225deg, var(--primary) calc(var(--fraction) * 270deg), var(--gauge-track) 0 270deg, transparent 0);
+}
+
+.watchos .gauge.circle.open::before {
+    background: conic-gradient(from 225deg, var(--primary) 270deg, transparent 0);
+}
+
+.watchos .gauge.circle.open::after {
+    content: "";
+    position: absolute;
+    width: 8px;
+    height: 8px;
+    border: 2px solid #000;
+    border-radius: 50%;
+    background: var(--primary);
+    box-sizing: content-box;
+    transform: rotate(calc(225deg + var(--fraction) * 270deg)) translateY(-24px);
+}
+
+.gauge-value {
+    max-width: 38px;
+    overflow: hidden;
+    font-size: 16px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.gauge-gap {
+    position: absolute;
+    bottom: 0;
+    display: flex;
+    justify-content: center;
+    gap: 3px;
+    max-width: 36px;
+    overflow: hidden;
+    font-size: 9px;
+    white-space: nowrap;
 }
 
 .gauge.bar {
     display: flex;
-    flex-direction: column;
-    justify-content: center;
-    gap: 2px;
+    align-items: center;
+    gap: 6px;
+}
+
+.gauge.bar > .gauge-end {
+    font-size: 12px;
+    white-space: nowrap;
 }
 
 .gauge-track {
-    height: 6px;
-    border-radius: 3px;
-    background: linear-gradient(90deg, var(--primary) calc(var(--fraction) * 100%), #333 0);
+    position: relative;
+    flex: 1;
+    height: 12px;
+    border-radius: 6px;
+    background: linear-gradient(90deg, var(--primary) calc(var(--fraction) * 100%), var(--gauge-track) 0);
 }
 
-.gauge-range {
+.watchos .gauge.bar:not(.capacity) > .gauge-track {
+    background: var(--primary);
+}
+
+.watchos .gauge.bar:not(.capacity) > .gauge-track::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: calc(var(--fraction) * (100% - 12px));
+    width: 12px;
+    height: 12px;
+    border: 2px solid #000;
+    border-radius: 50%;
+    background: var(--primary);
+    box-sizing: content-box;
+    transform: translate(-2px, -50%);
+}
+
+.gauge-middle {
+    flex: 1;
+    min-width: 0;
+    text-align: start;
+}
+
+.gauge-current {
+    color: var(--muted);
+}
+
+/* The page's toolbar items: bars over the content on watchOS, rows around it on Wear OS (preview.js, showToolbar). */
+.toolbar {
+    display: flex;
+    align-items: center;
+}
+
+.toolbar-button {
+    flex: none;
+    max-width: 100%;
+    overflow: hidden;
+    border: none;
+    font: inherit;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.toolbar-button:disabled {
+    opacity: 0.4;
+}
+
+.wearos .toolbar {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px;
+    width: calc(100% - var(--margin-width));
+}
+
+/* The content is in the middle of what they leave. */
+.wearos .page > .toolbar.top {
+    margin-bottom: auto;
+}
+
+.wearos .page > .toolbar.bottom {
+    margin-top: auto;
+}
+
+.wearos .toolbar-button {
+    height: 32px;
+    margin-block: 8px;
+    padding: 0 12px;
+    border-radius: 16px;
+    background: var(--surface);
+    color: var(--on-surface);
+    font-size: 13px;
+}
+
+.wearos .toolbar-button.icon-only {
+    width: 32px;
+    margin-inline: 8px;
+}
+
+.watchos .toolbar {
+    position: absolute;
+    z-index: 1;
+    left: var(--screen-margin-side);
+    right: var(--screen-margin-side);
+    justify-content: space-between;
+    gap: 4px;
+    pointer-events: none;
+}
+
+.watchos .toolbar.top {
+    top: calc(var(--screen-margin-top) - 26px);
+}
+
+.watchos .toolbar.bottom {
+    bottom: max(2px, calc(var(--screen-margin-bottom) - 22px));
+    height: 44px;
+}
+
+.watchos .toolbar.bottom:has(> :only-child) {
+    justify-content: center;
+}
+
+/* The main action stays in the middle. */
+.watchos .toolbar.around {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+}
+
+.toolbar-side {
     display: flex;
     justify-content: space-between;
-    color: var(--muted);
-    font-size: 11px;
+    gap: 4px;
+}
+
+.toolbar-side:last-child:has(> :only-child) {
+    justify-content: flex-end;
+}
+
+.watchos .toolbar-button {
+    height: 32px;
+    padding: 0 10px;
+    border-radius: 16px;
+    background: #3a3a3cdd;
+    color: var(--text);
+    font-weight: 600;
+    pointer-events: auto;
+}
+
+.toolbar-button.icon-only,
+.edge-button {
+    display: grid;
+    place-items: center;
+    padding: 0;
+}
+
+.watchos .toolbar-button.icon-only {
+    width: 32px;
+}
+
+.watchos .toolbar-button.main.icon-only {
+    width: 44px;
+    height: 44px;
+    border-radius: 22px;
 }
 
 /* The Wear OS controls on the screen's edges, positioned against the page wherever they are in the markup. */
@@ -844,12 +1052,12 @@ main {
 .edge-button {
     position: absolute;
     z-index: 2;
-    bottom: 0;
-    left: 22%;
-    right: 22%;
-    height: 40px;
+    bottom: 3px;
+    left: 20%;
+    right: 20%;
+    height: 54px;
     border: none;
-    border-radius: 20px 20px 50% 50% / 20px 20px 100% 100%;
+    border-radius: 26px 26px 50% 50% / 26px 26px 100% 100%;
     background: var(--primary);
     color: var(--on-primary);
     font: inherit;
@@ -858,6 +1066,13 @@ main {
 
 .edge-button:disabled {
     opacity: 0.4;
+}
+
+:is(.scroll-view, .list) > .edge-button {
+    position: static;
+    flex: none;
+    width: 60cqw;
+    margin-top: auto;
 }
 
 /* The open dialog, as Material's and SwiftUI's own (preview.js, renderDialog). */
@@ -1047,10 +1262,8 @@ main {
 
 /* A platform's own controls are hidden in the other platform's frame; this comes after their display
    rules, which would otherwise win over [hidden]. */
-.gauge[hidden],
 .time-text[hidden],
-.curved-text[hidden],
-.edge-button[hidden] {
+.curved-text[hidden] {
     display: none;
 }
 

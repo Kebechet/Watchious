@@ -34,7 +34,7 @@ import kotlin.math.sqrt
 // Between a control and the edge of the screen, as Material's own controls keep it (PaddingDefaults.edgePadding).
 private val EDGE_PADDING = 2.dp
 
-// A Button, NavigationLink, Toggle and TextField are round at their sides, so their corners need less of the screen's width.
+// A Button, NavigationLink, Toggle, TextField and the items of a toolbar are round at their sides, so their corners need less of the screen's width.
 private val CONTROL_CORNER = 26.dp
 
 // Nothing of a line of text is at its box's very corner.
@@ -167,7 +167,7 @@ internal fun UiNode.minimumBottomPadding(): Dp = when (type) {
 
 @Composable
 private fun UiNode.minimumPadding(): Dp = when (type) {
-    "Image", "ProgressView" -> IconButtonDefaults.minimumVerticalListContentPadding
+    "Image", "ProgressView", "Gauge", TOOLBAR_ROW_TYPE -> IconButtonDefaults.minimumVerticalListContentPadding
     else -> ButtonDefaults.minimumVerticalListContentPadding
 }
 
@@ -178,7 +178,7 @@ internal fun UiNode.edgeRow(select: (List<UiNode>) -> UiNode?): UiNode? {
 }
 
 internal fun UiNode.corner(): Dp = when (type) {
-    "Button", "NavigationLink", "Toggle", "TextField" -> CONTROL_CORNER
+    "Button", "NavigationLink", "Toggle", "TextField", TOOLBAR_ROW_TYPE -> CONTROL_CORNER
     else -> TEXT_CORNER
 }
 

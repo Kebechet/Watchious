@@ -305,17 +305,17 @@ its code creates a `ClientWebSocket`, a `SocketsHttpHandler` or a class of `Syst
 | ✅ `Picker` | `Picker`: a wheel, or in a `List` a row that opens the choices | `Picker`, which the crown turns once it is touched |
 | ✅ `DigitalCrownRotation` (the crown turns a value) | `.digitalCrownRotation` on its content | its content with `onRotaryScrollEvent` |
 | ✅ `TextField` | `TextField` | `BasicTextField` with the system keyboard |
-| ✅ `Apple.Gauge` (watchOS only) | `Gauge` | nothing |
+| ✅ `Gauge` (a value in a range) | `Gauge` | `CircularProgressIndicator` / `LinearProgressIndicator` with the gauge's texts |
+| ✅ `ToolbarItem` (an action of the page) | `ToolbarItem` in the bars at the top and bottom | `EdgeButton`, and rows of `IconButton` / `CompactButton` around the content |
 | ✅ `Wear.TimeText` (Wear OS only) | nothing | `TimeText` on the screen's top edge |
 | ✅ `Wear.CurvedText` (Wear OS only) | nothing | `curvedText` along the screen's bottom edge |
-| ✅ `Wear.EdgeButton` (Wear OS only) | nothing | `EdgeButton` in the screen's `ScreenScaffold` |
 
 > ⚠️ **SwiftUI's `Text` is `Label` in Watchious.** Razor reserves the `<text>` tag, in any casing, inside `@if`
 > and `@foreach` blocks: there a `<Text>` component would fail to compile or quietly turn into plain markup, which
 > the Razor team keeps by design (https://github.com/dotnet/razor/issues/12620). So the text control keeps MAUI's
 > name. Its content is the text, as in SwiftUI: `<Label>Count: @count</Label>`.
 
-Every control but `Section` and the ones on a Wear OS screen's edges (the `Wear` namespace) has the properties of MAUI's views,
+Every control but `Section`, `ToolbarItem` and the ones on a Wear OS screen's edges (the `Wear` namespace) has the properties of MAUI's views,
 under MAUI's names, and they look the same on both watches and in the preview:
 
 | Property | What it does |
@@ -334,7 +334,7 @@ under MAUI's names, and they look the same on both watches and in the preview:
 - The background is a rectangle behind the control, inside its margin. A `Button`, `Toggle` and `TextField` have a shape of
   their own, and their background fills that: the capsule of a button, or the whole row of a `List` on an Apple Watch. Their
   text and a `Label`'s turns white or black, whichever can be read on it, unless a `TextColor` says otherwise.
-- The controls on the screen's edges have `IsVisible`, and `Wear.EdgeButton` has `IsEnabled` too.
+- The controls on a Wear OS screen's edges have `IsVisible`, and `ToolbarItem` has `IsEnabled` too.
 
 ```razor
 <VStack Padding="@(new(12, 8))" BackgroundColor="Colors.DarkSlateBlue">
@@ -570,32 +570,14 @@ the names in the `.razor` files of the app and of the projects it references. It
 `MaterialIcon="@icon"` ([`WATCHIOUS016`](docs/troubleshooting.md#watchious016)), but not about a name in C# code or in a
 page from a NuGet package. Without the item such an icon works in a debug build and is gone in a release build.
 
-Each platform's own controls are in the namespaces `Apple` and `Wear`, so the markup says which platform a control is
-for, and on the other platform it shows nothing (and takes no row in a `List`). The Wear OS ones sit on the edges of the
-round screen while their page is shown, wherever the page puts them:
+Wear OS's own controls are in the namespace `Wear`, so the markup says which platform they are for. They sit on the edges of the
+round screen while their page is shown, wherever the page puts them. An Apple Watch shows nothing in their place, also no row in a
+`List`:
 
-```razor
-<List>
-    <Apple.Gauge Value="@heartRate" From="40" Through="180" CurrentValueText="@heartRate.ToString()"
-                 Style="GaugeStyle.Circular" />
-    <Wear.TimeText Text="Run" />                        @* "Run · 10:09" along the top *@
-    <Wear.EdgeButton Icon="Icon.Plus" Text="Lap" OnClick="Lap" />
-</List>
-```
-
-- `Apple.Gauge`: SwiftUI's `Gauge`, `Value` from `From` through `Through` (C# keeps it in the range), with `Text`,
-  `CurrentValueText`, `MinimumText` and `MaximumText`, and a `Style` (`Circular`, `CircularCapacity`, `Linear`,
-  `LinearCapacity` or SwiftUI's `Automatic`).
 - `Wear.TimeText`: every Watchious screen on Wear OS shows the clock along its top edge; `Text` goes before the time on
-  this page.
-- `Wear.CurvedText`: text along the bottom edge. It shares the bottom with `Wear.EdgeButton`, so a page has one or the
+  this page, as in "Run · 10:09".
+- `Wear.CurvedText`: text along the bottom edge. It shares the bottom with the page's main action, so a page has one or the
   other.
-- `Wear.EdgeButton`: the screen's main action, hugging the bottom edge, with the page's list scrolling above it. It
-  shows its `Icon`, or else its `Text`.
-
-⚠️ **A platform-only control is not there on the other platform.** When an action matters on both watches, show it there
-the platform's own way too: `samples/Watchious.Samples.Counter/PlatformPage.razor` puts a `Button` on watchOS
-(`IDeviceInfo.Platform`) for what the edge button does on Wear OS.
 
 Styling uses semantic tokens (`TextStyle.Title`, `ThemeColors.Primary`) plus a few explicit values such as colour, padding and
 font size. There is no CSS.
@@ -661,6 +643,51 @@ A settings page is a `List` of `Section`s with labeled rows and rows that open a
 - ⚠️ Don't put a section into another one: a watch has no room for two levels of headers.
 
 The Counter sample's Settings page has all of them.
+
+### Toolbar items
+
+A `ToolbarItem` is an action of the whole page. The page says what it is and how much it matters, and each watch shows it where its
+apps have such actions:
+
+```razor
+<List>
+    ...
+</List>
+<ToolbarItem Icon="Icon.Plus" Text="Lap" OnClick="AddLap" />
+<ToolbarItem Icon="Icon.Settings" Text="Settings" Placement="ToolbarItemPlacement.TopTrailing" OnClick="ShowSettingsAsync" />
+```
+
+| `Placement` | watchOS | Wear OS |
+|---|---|---|
+| `Primary` (the default): the page's main action | the middle of the bar at the bottom | the edge button |
+| `TopLeading`, `TopTrailing` | the top left and top right corner; on an opened page `TopLeading` takes the place of the back button, and the swipe from the left edge still goes back | a row of buttons above the page's content |
+| `Bottom` | beside the main action | a row of buttons below the page's content |
+
+- An item shows its `Icon`, or else its `Text`. With an `Icon`, the `Text` is what VoiceOver and TalkBack say.
+- An item can be anywhere in the page's markup, and it takes no place there. `@if` and `IsVisible` add and remove it, `IsEnabled`
+  disables it, and so does a disabled control around it.
+- A page has one item in each of the first three places. Each further one there is shown like `Bottom`.
+- `Primary` is also what Double Tap does on an Apple Watch, and the one-handed gesture on a Wear OS watch that has one, while the
+  button is on the screen.
+
+### Gauges
+
+A `Gauge` shows where a `Value` is between `From` (0) and `Through` (1). A value outside of them is shown at the nearer end:
+
+```razor
+<Gauge Value="@heartRate" From="40" Through="180" Text="Heart rate" CurrentValueText="@heartRate.ToString()"
+       MinimumText="40" MaximumText="180" Style="GaugeStyle.Circular" />
+```
+
+| `Style` | What it is | Its texts |
+|---|---|---|
+| `Circular` | A ring that is open at the bottom | `CurrentValueText` inside, `MinimumText` and `MaximumText` or else `Text` in the gap |
+| `CircularCapacity` | A closed ring that fills up | `CurrentValueText` or else `Text` inside |
+| `Linear`, `Automatic` | A bar | `MinimumText` or else `CurrentValueText` before it, `MaximumText` after it |
+| `LinearCapacity` | A bar that fills up | `Text` above, `CurrentValueText` below, `MinimumText` and `MaximumText` at its ends |
+
+On an Apple Watch `Circular` and `Linear` mark the value with a dot, on Wear OS they fill up to it. VoiceOver and TalkBack say `Text`
+in every style. It is for a value that goes up and down; `ProgressView` is for something that gets done.
 
 ### Dialogs
 
