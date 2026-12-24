@@ -83,6 +83,19 @@
     <Delete Files="$(_BaseZipIntermediate)" Condition="'$(AndroidPackageFormat)' == 'aab'" />
   </Target>
 
+  <!-- Workaround for a bug that .NET for Android fixed for net11.0 only, in https://github.com/dotnet/android/pull/13061:
+       when its extraction of the Java libraries runs again (the project file, a package or a class library changed), it
+       forgets the shrinker rules of every library that is already extracted. R8 then removed fields that Health Services
+       reads by name, and a workout got no heart rate. Goes away with net10.0. -->
+  <Target Name="_WatchiousKeepLibraryRules" AfterTargets="_ExtractLibraryProjectImports"
+          Condition="'$(WatchiousTargetPlatform)' == 'android' And $([MSBuild]::VersionLessThan('$(TargetFrameworkVersion)', '11.0'))">
+    <ItemGroup>
+      <_WatchiousLibraryRule Include="@(_ExtractedDirectories->'%(FullPath)\$(_LibraryProjectImportsDirectoryName)\proguard.txt')"
+                             Exclude="@(ProguardConfiguration->'%(FullPath)')" />
+      <ProguardConfiguration Include="@(_WatchiousLibraryRule)" Condition="Exists('%(FullPath)')" />
+    </ItemGroup>
+  </Target>
+
   <!-- Android's rule for resource names, checked on both platforms so an image that works on one works on both. -->
   <Target Name="_WatchiousCheckImageNames" BeforeTargets="BeforeBuild" Condition="'@(WatchiousImage)' != ''">
     <Error Condition="!$([System.Text.RegularExpressions.Regex]::IsMatch('%(WatchiousImage.Filename)', '^[a-z][a-z0-9_]*$'))"
