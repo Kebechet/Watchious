@@ -466,7 +466,14 @@ function createElement(node) {
             return element("div", "label");
         case "Button": {
             const button = element("button", "button");
-            button.append(element("span", "text"));
+            button.text = element("span", "text");
+            button.secondaryText = element("span", "secondary-text");
+            button.texts = element("span", "texts");
+            button.onclick = () => send(node, "click");
+            return button;
+        }
+        case "IconButton": {
+            const button = element("button", "icon-button");
             button.onclick = () => send(node, "click");
             return button;
         }
@@ -724,10 +731,11 @@ function render(node) {
             return;
         }
         case "Button":
-            renderText(node, target.childNodes[0], attribute(node, "Text") ?? "");
-            target.disabled = !isEnabled(node);
-            target.classList.toggle("destructive", attribute(node, "Role") === "Destructive");
-            target.classList.toggle("cancel", attribute(node, "Role") === "Cancel");
+            renderButton(node, target);
+            return;
+        case "IconButton":
+            showButtonLook(node, target);
+            setChildren(target, [iconGlyph(node, iconButtonSide(node))].filter((glyph) => glyph !== null));
             return;
         case "Toggle":
             target.text.textContent = attribute(node, "Text") ?? "";
@@ -871,23 +879,83 @@ function materialSymbolName(composeName) {
         .toLowerCase();
 }
 
-// An icon is a glyph of Google's Material Symbols font, which the page loads when it is online (offline, its name
-// shows). The platform's own name wins over Icon, as on the watch; an SF Symbol can't be drawn here, so its name shows.
+// The icon that a control names, or null: a glyph of Google's Material Symbols font, which the page loads when it is online (offline,
+// its name shows). The platform's own name wins over Icon, as on the watch; an SF Symbol can't be drawn here, so its name shows.
+function iconGlyph(node, size = null) {
+    const ownName = attribute(node, platform === "watchos" ? "AppleSymbol" : "MaterialIcon");
+    const icon = attribute(node, "Icon");
+    if (!ownName && !icon) {
+        return null;
+    }
+    if (ownName && platform === "watchos") {
+        const name = element("span", "icon symbol-name");
+        name.textContent = ownName;
+        return name;
+    }
+    const glyph = element("span", "icon material-symbols-rounded");
+    glyph.textContent = ownName ? materialSymbolName(ownName) : materialSymbols[icon] ?? icon;
+    glyph.style.fontSize = size === null ? "" : `${size}px`;
+    return glyph;
+}
+
+// What a screen reader says for an icon that nothing else names: "Chevron left" for ChevronLeft.
+function iconName(node) {
+    const name = attribute(node, "Icon") || attribute(node, platform === "watchos" ? "AppleSymbol" : "MaterialIcon");
+    return name ? name.replace(/(?<=[a-z0-9])[A-Z]/g, (letter) => ` ${letter.toLowerCase()}`) : null;
+}
+
+function renderButton(node, target) {
+    const text = attribute(node, "Text") ?? "";
+    const secondaryText = isCompact(node) ? "" : attribute(node, "SecondaryText") ?? "";
+    const glyph = iconGlyph(node);
+    renderText(node, target.text, text);
+    target.secondaryText.textContent = secondaryText;
+    setChildren(target.texts, secondaryText ? [target.text, target.secondaryText] : [target.text]);
+    if (glyph === null) {
+        setChildren(target, [secondaryText ? target.texts : target.text]);
+    } else {
+        setChildren(target, text || secondaryText ? [glyph, target.texts] : [glyph]);
+    }
+    target.classList.toggle("with-icon", glyph !== null);
+    target.classList.toggle("icon-only", glyph !== null && !text && !secondaryText);
+    showButtonLook(node, target);
+}
+
+function isCompact(node) {
+    return attribute(node, "Size") === "Compact";
+}
+
+// How it looks depends on its Style, Role and Size (ButtonStyle.cs). A dialog's buttons only have a Role, and looks of their own.
+function showButtonLook(node, target) {
+    const role = attribute(node, "Role");
+    const style = attribute(node, "Style") ?? "Automatic";
+    const isInDialog = node.parent?.type === "Dialog";
+    const automatic = platform === "watchos" ? "automatic" : node.type === "IconButton" ? "tonal" : role === "Cancel" ? "outlined" : "filled";
+    const look = style === "Automatic" ? automatic : style === "Outlined" && platform === "watchos" ? "tonal" : style.toLowerCase();
+    for (const name of ["automatic", "filled", "tonal", "outlined", "plain"]) {
+        target.classList.toggle(`look-${name}`, name === look && !isInDialog);
+    }
+    target.classList.toggle("destructive", role === "Destructive");
+    target.classList.toggle("cancel", role === "Cancel");
+    target.classList.toggle("compact", isCompact(node));
+    target.disabled = !isEnabled(node);
+}
+
+// The icon's part of an IconButton that has a size of its own, as in the platform's.
+function iconButtonSide(node) {
+    const sides = ["WidthRequest", "HeightRequest"].map((name) => attribute(node, name)).filter((side) => side !== null).map(Number);
+    if (sides.length === 0) {
+        return null;
+    }
+    const side = Math.min(...sides);
+    return platform === "watchos" ? side * 0.42 : side >= 60 ? 32 : Math.max(24, side / 2);
+}
+
 function renderImage(node, target) {
     const width = attribute(node, "WidthRequest");
     const height = attribute(node, "HeightRequest");
-    const ownName = attribute(node, platform === "watchos" ? "AppleSymbol" : "MaterialIcon");
-    const icon = attribute(node, "Icon");
-    if (ownName || icon) {
-        const glyph = element("span", "icon");
-        if (ownName && platform === "watchos") {
-            glyph.classList.add("symbol-name");
-            glyph.textContent = ownName;
-        } else {
-            glyph.classList.add("material-symbols-rounded");
-            glyph.textContent = ownName ? materialSymbolName(ownName) : materialSymbols[icon] ?? icon;
-            glyph.style.fontSize = height || width ? `${Math.min(width ?? Infinity, height ?? Infinity)}px` : "";
-        }
+    const glyph = iconGlyph(node, height || width ? Math.min(width ?? Infinity, height ?? Infinity) : null);
+    if (glyph !== null) {
         target.replaceChildren(glyph);
         return;
     }
@@ -956,15 +1024,13 @@ function placementOf(item) {
 
 function toolbarButton(item, className) {
     const button = item.element.button;
-    const icon = attribute(item, "Icon");
+    const glyph = iconGlyph(item);
     const text = attribute(item, "Text") ?? "";
-    button.className = icon ? `${className} icon-only` : className;
+    button.className = glyph ? `${className} icon-only` : className;
     button.disabled = !isEnabled(item);
-    button.title = icon ? text : "";
+    button.title = glyph ? text : "";
     applyAccessibility(item, button);
-    if (icon) {
-        const glyph = element("span", "icon material-symbols-rounded");
-        glyph.textContent = materialSymbols[icon] ?? icon;
+    if (glyph) {
         button.replaceChildren(glyph);
     } else {
         button.textContent = text;
@@ -1160,7 +1226,7 @@ function placeByOptions(node) {
         style.flex = isInRow && hasStretchingChild ? "1 1 0" : "";
         style.minWidth = isInRow && hasStretchingChild ? "0" : "";
     } else {
-        style.width = keepsOwnWidth && !isInRow && stretchingTypes.has(node.type) ? "auto" : "";
+        style.width = (keepsOwnWidth || keepsCompactWidth(node)) && !isInRow && stretchingTypes.has(node.type) ? "auto" : "";
         const spansRow = isInRow && fillsRow(node);
         style.flex = spansRow ? "1 1 0" : "";
         style.minWidth = spansRow ? "0" : "";
@@ -1189,7 +1255,7 @@ function applyAccessibility(node, target) {
     const value = valueRole ? attribute(node, "Value") : null;
     const shown = {
         "role": role,
-        "aria-label": description ?? (valueRole ? attribute(node, "Text") : null),
+        "aria-label": description ?? (valueRole ? attribute(node, "Text") : hasOnlyAnIcon(node) ? iconName(node) : null),
         "aria-description": attribute(node, "Hint"),
         "aria-hidden": attribute(node, "IsAccessibilityHidden"),
         "aria-valuenow": value,
@@ -1204,6 +1270,11 @@ function applyAccessibility(node, target) {
             target.setAttribute(name, text);
         }
     }
+}
+
+function hasOnlyAnIcon(node) {
+    return node.type === "IconButton"
+        || ((node.type === "Button" || node.type === "ToolbarItem") && !attribute(node, "Text") && !attribute(node, "SecondaryText"));
 }
 
 // Whether there is something in the control that a finger can do something with.
@@ -1226,7 +1297,9 @@ function applyViewProperties(node) {
     applyAccessibility(node, { Toggle: target.input, Picker: target.select }[node.type] ?? target);
 
     const [left, top, right, bottom] = thickness(node, "Margin");
-    style.marginBlock = `${top}px ${bottom}px`;
+    // Material keeps space for the finger above and below its small buttons.
+    const touchSpace = platform === "wearos" && buttonTypes.has(node.type) && isCompact(node) ? 8 : 0;
+    style.marginBlock = `${top + touchSpace}px ${bottom + touchSpace}px`;
     style.marginInline = `${left}px ${right}px`;
     style.setProperty("--margin-width", `${left + right}px`);
 
@@ -1243,6 +1316,12 @@ function applyViewProperties(node) {
     if (height !== null) {
         style.flex = "0 1 auto";
     }
+    if (node.type === "IconButton" && (width === null) !== (height === null)) {
+        // One side sets both.
+        style.width = `${width ?? height}px`;
+        style.height = style.width;
+        style.flex = "0 0 auto";
+    }
     if (minimumWidth !== null) {
         // No wider than the screen. A percentage would count as 0 in the width of a row around it.
         style.minWidth = `min(${minimumWidth}px, 100cqw)`;
@@ -1256,7 +1335,7 @@ function applyViewProperties(node) {
     }
 
     // An Apple Watch shows a control with a shape of its own as the List's row itself.
-    const isRow = platform === "watchos" && ownShapeTypes.has(node.type) && isInList(node);
+    const isRow = platform === "watchos" && ownShapeTypes.has(node.type) && isInList(node) && !target.classList.contains("compact") && node.type !== "IconButton";
     const shapeStyle = isRow ? node.wrapper.style : style;
     shapeStyle.background = cssBackground(node);
     if (ownShapeTypes.has(node.type) || node.type === "Label" || node.type === "LabeledContent") {
@@ -1403,9 +1482,10 @@ function setOutside(node, left, right) {
     node.element.style.setProperty("--margin-width", `${margin[0] + margin[2] + left + right}px`);
 }
 
-const ownShapeTypes = new Set(["Button", "NavigationLink", "Toggle", "TextField"]);
+const buttonTypes = new Set(["Button", "IconButton"]);
+const ownShapeTypes = new Set(["Button", "IconButton", "NavigationLink", "Toggle", "TextField"]);
 const paddedTypes = new Set(["VStack", "HStack", "ScrollView", "DigitalCrownRotation"]);
-const dimmedTypes = new Set(["Button", "NavigationLink", "Toggle", "TextField", "Picker"]);
+const dimmedTypes = new Set(["Button", "IconButton", "NavigationLink", "Toggle", "TextField", "Picker"]);
 
 // "left top right bottom".
 function thickness(node, name) {
@@ -1428,8 +1508,13 @@ function stretchesAcrossStack(child) {
     if (keepWidthOptions.includes(attribute(child, "HorizontalOptions")) || attribute(child, "WidthRequest") !== null || !isVisible(child)) {
         return false;
     }
-    return stretchingTypes.has(child.type) || stackTypes.has(child.type) || (child.type === "Label" && spansWidth(child))
+    return (stretchingTypes.has(child.type) && !keepsCompactWidth(child)) || stackTypes.has(child.type) || (child.type === "Label" && spansWidth(child))
         || isBar(child);
+}
+
+// Material's compact button is as wide as its content, also in a column, unless the page wants it to fill that.
+function keepsCompactWidth(node) {
+    return platform === "wearos" && node.type === "Button" && isCompact(node) && attribute(node, "HorizontalOptions") !== "Fill";
 }
 
 function isBar(node) {

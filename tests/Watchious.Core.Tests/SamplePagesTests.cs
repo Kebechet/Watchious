@@ -11,7 +11,7 @@ namespace Watchious.Core.Tests;
 // The counter sample is also what is tried on the watches with VoiceOver and TalkBack.
 public class SamplePagesTests
 {
-    private static readonly string[] ControlsWithoutATextOfTheirOwn = ["Toggle", "Picker", "TextField", "Image", "ProgressView", "Gauge", "ToolbarItem", "Button", "NavigationLink"];
+    private static readonly string[] ControlsWithoutATextOfTheirOwn = ["Toggle", "Picker", "TextField", "Image", "ProgressView", "Gauge", "ToolbarItem", "Button", "IconButton", "NavigationLink"];
 
     public static TheoryData<string> PagesWithoutParameters =>
     [

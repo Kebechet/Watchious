@@ -1,0 +1,20 @@
+@inherits GoldenPage
+
+@* The same buttons in each style, one after another: with a text, with a role, and round ones. *@
+<ScrollView>
+    <Button Text="Start" Style="@Style" OnClick="Nothing" />
+    <Button Text="Delete" Style="@Style" Role="ButtonRole.Destructive" OnClick="Nothing" />
+    <HStack>
+        <IconButton Icon="Icon.Pause" Style="@Style" OnClick="Nothing" />
+        <IconButton Icon="Icon.Delete" Style="@Style" Role="ButtonRole.Destructive" OnClick="Nothing" />
+        <IconButton Icon="Icon.Close" Style="@Style" Role="ButtonRole.Cancel" OnClick="Nothing" />
+    </HStack>
+</ScrollView>
+
+@code {
+    private ButtonStyle Style => Enum.GetValues<ButtonStyle>()[State.Step];
+
+    private static void Nothing()
+    {
+    }
+}

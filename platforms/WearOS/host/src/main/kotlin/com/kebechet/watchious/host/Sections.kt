@@ -196,4 +196,4 @@ internal fun WatchNavigationLink(node: UiNode, dispatch: EventDispatch, modifier
     }
 }
 
-private fun Color.secondary(): Color = if (this == Color.Unspecified) this else copy(alpha = SECONDARY_ALPHA)
+internal fun Color.secondary(): Color = if (this == Color.Unspecified) this else copy(alpha = SECONDARY_ALPHA)

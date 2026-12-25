@@ -1,0 +1,138 @@
+# Buttons in every style.
+> AwAAAAsAAAAAAQEAAAAPAAAATmF2aWdhdGlvblN0YWNrBQEAAAAEAAAAYmFjawEAAAAAAAAAAQIAAAAEAAAAUGFnZQMCAAAABQAAAFJvdXRlAQAAAC8IAQAAAAAAAAACAAAACAAAAAAAAAAAAQAAAAEDAAAACgAAAFNjcm9sbFZpZXcCBAAAAAUAAAAKICAgIAgDAAAAAAAAAAQAAAACBQAAAAUAAAAKICAgIAgDAAAAAQAAAAUAAAAIAgAAAAAAAAADAAAAAQYAAAAGAAAAQnV0dG9uAwYAAAAEAAAAVGV4dAUAAABTdGFydAUGAAAABQAAAGNsaWNrAgAAAAAAAAAIAwAAAAAAAAAGAAAAAQcAAAAGAAAAQnV0dG9uAwcAAAAEAAAAVGV4dAYAAABEZWxldGUFBwAAAAUAAABjbGljawMAAAAAAAAAAwcAAAAEAAAAUm9sZQsAAABEZXN0cnVjdGl2ZQgDAAAAAgAAAAcAAAABCAAAAAYAAABIU3RhY2sCCQAAAAkAAAAKICAgICAgICAICAAAAAAAAAAJAAAAAgoAAAAJAAAACiAgICAgICAgCAgAAAABAAAACgAAAAgDAAAABAAAAAgAAAABCwAAAAoAAABJY29uQnV0dG9uAwsAAAAEAAAASWNvbgUAAABQYXVzZQULAAAABQAAAGNsaWNrBAAAAAAAAAAICAAAAAAAAAALAAAAAQwAAAAKAAAASWNvbkJ1dHRvbgMMAAAABAAAAEljb24GAAAARGVsZXRlAwwAAAAEAAAAUm9sZQsAAABEZXN0cnVjdGl2ZQUMAAAABQAAAGNsaWNrBQAAAAAAAAAICAAAAAIAAAAMAAAAAQ0AAAAKAAAASWNvbkJ1dHRvbgMNAAAABAAAAEljb24FAAAAQ2xvc2UDDQAAAAQAAABSb2xlBgAAAENhbmNlbAUNAAAABQAAAGNsaWNrBgAAAAAAAAAICAAAAAQAAAANAAAA
+  Reset
+  CreateElement 1 NavigationStack
+  SetEvent 1 back=1
+  CreateElement 2 Page
+  SetAttribute 2 Route=/
+  InsertChild 1[0] 2
+  InsertChild 0[0] 1
+  CreateElement 3 ScrollView
+  CreateText 4 "\n    "
+  InsertChild 3[0] 4
+  CreateText 5 "\n    "
+  InsertChild 3[1] 5
+  InsertChild 2[0] 3
+  CreateElement 6 Button
+  SetAttribute 6 Text=Start
+  SetEvent 6 click=2
+  InsertChild 3[0] 6
+  CreateElement 7 Button
+  SetAttribute 7 Text=Delete
+  SetEvent 7 click=3
+  SetAttribute 7 Role=Destructive
+  InsertChild 3[2] 7
+  CreateElement 8 HStack
+  CreateText 9 "\n        "
+  InsertChild 8[0] 9
+  CreateText 10 "\n        "
+  InsertChild 8[1] 10
+  InsertChild 3[4] 8
+  CreateElement 11 IconButton
+  SetAttribute 11 Icon=Pause
+  SetEvent 11 click=4
+  InsertChild 8[0] 11
+  CreateElement 12 IconButton
+  SetAttribute 12 Icon=Delete
+  SetAttribute 12 Role=Destructive
+  SetEvent 12 click=5
+  InsertChild 8[2] 12
+  CreateElement 13 IconButton
+  SetAttribute 13 Icon=Close
+  SetAttribute 13 Role=Cancel
+  SetEvent 13 click=6
+  InsertChild 8[4] 13
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 ScrollView
+|         6 Button Text="Start" @click=2
+|         4 #text "\n    "
+|         7 Button Role="Destructive" Text="Delete" @click=3
+|         5 #text "\n    "
+|         8 HStack
+|           11 IconButton Icon="Pause" @click=4
+|           9 #text "\n        "
+|           12 IconButton Icon="Delete" Role="Destructive" @click=5
+|           10 #text "\n        "
+|           13 IconButton Icon="Close" Role="Cancel" @click=6
+> AwAAAAMGAAAABQAAAFN0eWxlBgAAAEZpbGxlZAMHAAAABQAAAFN0eWxlBgAAAEZpbGxlZAMLAAAABQAAAFN0eWxlBgAAAEZpbGxlZAMMAAAABQAAAFN0eWxlBgAAAEZpbGxlZAMNAAAABQAAAFN0eWxlBgAAAEZpbGxlZA==
+  SetAttribute 6 Style=Filled
+  SetAttribute 7 Style=Filled
+  SetAttribute 11 Style=Filled
+  SetAttribute 12 Style=Filled
+  SetAttribute 13 Style=Filled
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 ScrollView
+|         6 Button Style="Filled" Text="Start" @click=2
+|         4 #text "\n    "
+|         7 Button Role="Destructive" Style="Filled" Text="Delete" @click=3
+|         5 #text "\n    "
+|         8 HStack
+|           11 IconButton Icon="Pause" Style="Filled" @click=4
+|           9 #text "\n        "
+|           12 IconButton Icon="Delete" Role="Destructive" Style="Filled" @click=5
+|           10 #text "\n        "
+|           13 IconButton Icon="Close" Role="Cancel" Style="Filled" @click=6
+> AwAAAAMGAAAABQAAAFN0eWxlBQAAAFRvbmFsAwcAAAAFAAAAU3R5bGUFAAAAVG9uYWwDCwAAAAUAAABTdHlsZQUAAABUb25hbAMMAAAABQAAAFN0eWxlBQAAAFRvbmFsAw0AAAAFAAAAU3R5bGUFAAAAVG9uYWw=
+  SetAttribute 6 Style=Tonal
+  SetAttribute 7 Style=Tonal
+  SetAttribute 11 Style=Tonal
+  SetAttribute 12 Style=Tonal
+  SetAttribute 13 Style=Tonal
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 ScrollView
+|         6 Button Style="Tonal" Text="Start" @click=2
+|         4 #text "\n    "
+|         7 Button Role="Destructive" Style="Tonal" Text="Delete" @click=3
+|         5 #text "\n    "
+|         8 HStack
+|           11 IconButton Icon="Pause" Style="Tonal" @click=4
+|           9 #text "\n        "
+|           12 IconButton Icon="Delete" Role="Destructive" Style="Tonal" @click=5
+|           10 #text "\n        "
+|           13 IconButton Icon="Close" Role="Cancel" Style="Tonal" @click=6
+> AwAAAAMGAAAABQAAAFN0eWxlCAAAAE91dGxpbmVkAwcAAAAFAAAAU3R5bGUIAAAAT3V0bGluZWQDCwAAAAUAAABTdHlsZQgAAABPdXRsaW5lZAMMAAAABQAAAFN0eWxlCAAAAE91dGxpbmVkAw0AAAAFAAAAU3R5bGUIAAAAT3V0bGluZWQ=
+  SetAttribute 6 Style=Outlined
+  SetAttribute 7 Style=Outlined
+  SetAttribute 11 Style=Outlined
+  SetAttribute 12 Style=Outlined
+  SetAttribute 13 Style=Outlined
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 ScrollView
+|         6 Button Style="Outlined" Text="Start" @click=2
+|         4 #text "\n    "
+|         7 Button Role="Destructive" Style="Outlined" Text="Delete" @click=3
+|         5 #text "\n    "
+|         8 HStack
+|           11 IconButton Icon="Pause" Style="Outlined" @click=4
+|           9 #text "\n        "
+|           12 IconButton Icon="Delete" Role="Destructive" Style="Outlined" @click=5
+|           10 #text "\n        "
+|           13 IconButton Icon="Close" Role="Cancel" Style="Outlined" @click=6
+> AwAAAAMGAAAABQAAAFN0eWxlBQAAAFBsYWluAwcAAAAFAAAAU3R5bGUFAAAAUGxhaW4DCwAAAAUAAABTdHlsZQUAAABQbGFpbgMMAAAABQAAAFN0eWxlBQAAAFBsYWluAw0AAAAFAAAAU3R5bGUFAAAAUGxhaW4=
+  SetAttribute 6 Style=Plain
+  SetAttribute 7 Style=Plain
+  SetAttribute 11 Style=Plain
+  SetAttribute 12 Style=Plain
+  SetAttribute 13 Style=Plain
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 ScrollView
+|         6 Button Style="Plain" Text="Start" @click=2
+|         4 #text "\n    "
+|         7 Button Role="Destructive" Style="Plain" Text="Delete" @click=3
+|         5 #text "\n    "
+|         8 HStack
+|           11 IconButton Icon="Pause" Style="Plain" @click=4
+|           9 #text "\n        "
+|           12 IconButton Icon="Delete" Role="Destructive" Style="Plain" @click=5
+|           10 #text "\n        "
+|           13 IconButton Icon="Close" Role="Cancel" Style="Plain" @click=6

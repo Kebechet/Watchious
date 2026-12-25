@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -23,7 +22,6 @@ import androidx.wear.compose.material3.ButtonDefaults
 import androidx.wear.compose.material3.CompactButton
 import androidx.wear.compose.material3.EdgeButton
 import androidx.wear.compose.material3.FilledTonalIconButton
-import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.IconButtonDefaults
 import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.onehandedgesture.OneHandedGestureAction
@@ -96,19 +94,18 @@ internal fun ToolbarRow(items: List<ToolbarItem>, dispatch: EventDispatch, modif
 @Composable
 private fun ToolbarButton(item: ToolbarItem, dispatch: EventDispatch) {
     val onClick = { item.node.dispatch("click", null, dispatch) }
-    val icon = item.node.attribute("Icon")?.let(::watchiousIcon)
     val text = item.node.attribute("Text")
-    if (icon != null) {
+    if (item.showsIcon()) {
         // As high as a CompactButton, with the same space for the finger around it.
         FilledTonalIconButton(
             onClick = onClick,
             modifier = Modifier.accessibility(item.node).touchTargetAwareSize(IconButtonDefaults.ExtraSmallButtonSize),
             enabled = item.isEnabled,
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = text.takeIf { item.node.spokenText() == null },
-                modifier = Modifier.size(IconButtonDefaults.iconSizeFor(IconButtonDefaults.ExtraSmallButtonSize)),
+            WatchIcon(
+                item.node,
+                side = IconButtonDefaults.iconSizeFor(IconButtonDefaults.ExtraSmallButtonSize),
+                contentDescription = item.spokenIcon(),
             )
         }
     } else {
@@ -117,6 +114,13 @@ private fun ToolbarButton(item: ToolbarItem, dispatch: EventDispatch) {
         }
     }
 }
+
+// The text stands in for an icon that isn't found.
+@Composable
+private fun ToolbarItem.showsIcon(): Boolean = node.hasIcon() && (node.icon() != null || node.attribute("Text").isNullOrEmpty())
+
+private fun ToolbarItem.spokenIcon(): String? =
+    if (node.spokenText() != null) null else node.attribute("Text")?.takeIf { it.isNotEmpty() } ?: node.iconName()
 
 // The page's main action, which the watch's one-handed gesture triggers too while the button is on the screen.
 @Composable
@@ -146,9 +150,8 @@ internal fun BoxScope.PrimaryButton(item: ToolbarItem, dispatch: EventDispatch) 
         interactionSource = interactions,
     ) {
         OneHandedGestureClickIndicator(gesture, hint) {
-            val icon = item.node.attribute("Icon")?.let(::watchiousIcon)
-            if (icon != null) {
-                Icon(imageVector = icon, contentDescription = text.takeIf { item.node.spokenText() == null })
+            if (item.showsIcon()) {
+                WatchIcon(item.node, side = null, contentDescription = item.spokenIcon())
             } else {
                 Text(text.orEmpty(), Modifier.silentIfSpoken(item.node))
             }

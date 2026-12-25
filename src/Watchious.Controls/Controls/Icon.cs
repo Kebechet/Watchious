@@ -2,7 +2,7 @@ namespace Watchious.Controls;
 
 // The system icons every Watchious app can use, each shown in its platform's own style: an SF Symbol on watchOS and a
 // Material icon (Rounded) on Wear OS. Each host maps every value (HostCoverageTests checks it), and the README lists
-// both names. Image's AppleSymbol and MaterialIcon name any icon of one platform that isn't here.
+// both names. The AppleSymbol and MaterialIcon of an Image, a button or a ToolbarItem name any icon of one platform that isn't here.
 public enum Icon
 {
     Heart,

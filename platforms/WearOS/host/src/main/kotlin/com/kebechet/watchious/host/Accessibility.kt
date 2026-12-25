@@ -60,6 +60,9 @@ internal fun UiNode.spokenText(ownText: String? = ownText()): String? {
 private fun UiNode.ownText(): String? = when (type) {
     "Label" -> joinedText()
     "NavigationLink", "LabeledContent" -> listOfNotNull(attribute("Text"), attribute("Value")).filter { it.isNotEmpty() }.joinToString(", ")
+    "Button" -> listOfNotNull(attribute("Text"), attribute("SecondaryText")).filter { it.isNotEmpty() }.joinToString(", ").ifEmpty { iconName() }
+    "IconButton" -> iconName()
+    "ToolbarItem" -> attribute("Text")?.takeIf { it.isNotEmpty() } ?: iconName()
     else -> attribute("Text")
 }
 

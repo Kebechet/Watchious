@@ -14,8 +14,11 @@ import Foundation
 final class GoldenRuntime: @unchecked Sendable {
     static let shared = GoldenRuntime()
 
-    // The C# side's own, and an icon that only Wear OS has.
-    private static let notForThisHost: Set<String> = ["Page.Route", "Image.MaterialIcon", "NavigationStack.UseDynamicColor"]
+    // The C# side's own, and what only Wear OS has.
+    private static let notForThisHost: Set<String> = [
+        "Page.Route", "Image.MaterialIcon", "Button.MaterialIcon", "IconButton.MaterialIcon", "ToolbarItem.MaterialIcon",
+        "NavigationStack.UseDynamicColor",
+    ]
 
     // Not about what a control looks like here: they show what other files show too, or only Wear OS draws them.
     private static let withoutPicture: Set<String> = [

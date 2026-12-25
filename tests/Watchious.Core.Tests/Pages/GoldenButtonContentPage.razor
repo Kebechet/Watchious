@@ -1,0 +1,73 @@
+@inherits GoldenPage
+
+@* What a button can have in it and how large it is. *@
+@switch (State.Step)
+{
+    case 0:
+        <ScrollView>
+            <Button Icon="Icon.Play" Text="Start run" SecondaryText="5 km" OnClick="Nothing" />
+            <Button Text="Last run" SecondaryText="Yesterday, 42 minutes" Style="ButtonStyle.Tonal" OnClick="Nothing" />
+            <Button Icon="Icon.Settings" Style="ButtonStyle.Outlined" OnClick="Nothing" />
+        </ScrollView>
+        break;
+    case 1:
+        <ScrollView IsEnabled="false">
+            <Button Icon="Icon.Play" Text="Start run" SecondaryText="5 km" OnClick="Nothing" />
+            <Button Text="Last run" Role="ButtonRole.Destructive" Style="ButtonStyle.Filled" OnClick="Nothing" />
+            <HStack>
+                <IconButton Icon="Icon.Plus" OnClick="Nothing" />
+                <IconButton Icon="Icon.Plus" BackgroundColor="Colors.Teal" OnClick="Nothing" />
+                <Button Icon="Icon.Plus" Text="Set" Size="ButtonSize.Compact" OnClick="Nothing" />
+            </HStack>
+        </ScrollView>
+        break;
+    case 2:
+        <VStack>
+            <Button Text="Undo" Size="ButtonSize.Compact" OnClick="Nothing" />
+            <Button Icon="Icon.Plus" Text="Set" Size="ButtonSize.Compact" Style="ButtonStyle.Tonal" OnClick="Nothing" />
+            <HStack>
+                <Button Icon="Icon.Edit" Size="ButtonSize.Compact" Style="ButtonStyle.Outlined" OnClick="Nothing" />
+                <IconButton Icon="Icon.Edit" Size="ButtonSize.Compact" OnClick="Nothing" />
+                <Button Text="Red" Size="ButtonSize.Compact" BackgroundColor="Colors.Red" OnClick="Nothing" />
+            </HStack>
+        </VStack>
+        break;
+    case 3:
+        <VStack>
+            <HStack>
+                <IconButton Icon="Icon.Play" WidthRequest="56" Style="ButtonStyle.Filled" OnClick="Nothing" />
+                <IconButton Icon="Icon.Stop" HeightRequest="36" IconColor="Colors.Orange" OnClick="Nothing" />
+                <IconButton Icon="Icon.Heart" Background="@Sunrise" OnClick="Nothing" />
+            </HStack>
+            <Button Icon="Icon.Flame" Text="Burn" SecondaryText="300 kcal" Background="@Sunrise" OnClick="Nothing" />
+            <Button Text="Low" HeightRequest="30" Style="ButtonStyle.Tonal" OnClick="Nothing" />
+        </VStack>
+        break;
+    case 4:
+        <List>
+            <Button Icon="Icon.Play" Text="Start run" SecondaryText="5 km" OnClick="Nothing" />
+            <Button Text="Filled" Style="ButtonStyle.Filled" OnClick="Nothing" />
+            <Button Text="Delete" Role="ButtonRole.Destructive" Style="ButtonStyle.Plain" OnClick="Nothing" />
+            <Button Text="Compact" Size="ButtonSize.Compact" OnClick="Nothing" />
+        </List>
+        break;
+    case 5:
+        <List>
+            <IconButton Icon="Icon.Plus" OnClick="Nothing" />
+            <HStack>
+                <IconButton Icon="Icon.Minus" Style="ButtonStyle.Outlined" OnClick="Nothing" />
+                <Label>12</Label>
+                <IconButton Icon="Icon.Plus" Style="ButtonStyle.Filled" OnClick="Nothing" />
+            </HStack>
+            <Button Text="Delete" Role="ButtonRole.Destructive" OnClick="Nothing" />
+        </List>
+        break;
+}
+
+@code {
+    private static readonly LinearGradientBrush Sunrise = new([new(Colors.Gold, 0), new(Colors.OrangeRed, 1)], new Point(0, 0), new Point(1, 0));
+
+    private static void Nothing()
+    {
+    }
+}

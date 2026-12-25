@@ -39,9 +39,11 @@
 |         4 #text "\n    "
 |         6 HStack
 |           7 ToolbarItem AutomationId="add" Description="Add a workout" Hint="Opens the list" Icon="Plus" Placement="TopTrailing" Text="Add" @click=3
-> AwAAAAQFAAAABAAAAFRleHQDBQAAAAQAAABJY29uCQAAAENoZWNrbWFyawQFAAAACQAAAFBsYWNlbWVudAMFAAAACQAAAElzRW5hYmxlZAUAAABmYWxzZQQFAAAACwAAAERlc2NyaXB0aW9uBAUAAAAEAAAASGludAQFAAAADAAAAEF1dG9tYXRpb25JZAQHAAAABAAAAFRleHQDBwAAAAQAAABJY29uCQAAAENoZWNrbWFyawQHAAAACQAAAFBsYWNlbWVudAMHAAAACQAAAElzRW5hYmxlZAUAAABmYWxzZQQHAAAACwAAAERlc2NyaXB0aW9uBAcAAAAEAAAASGludAQHAAAADAAAAEF1dG9tYXRpb25JZA==
+> AwAAAAQFAAAABAAAAFRleHQDBQAAAAQAAABJY29uCQAAAENoZWNrbWFyawMFAAAACwAAAEFwcGxlU3ltYm9sDgAAAGNoZWNrbWFyay5zZWFsAwUAAAAMAAAATWF0ZXJpYWxJY29uCAAAAFZlcmlmaWVkBAUAAAAJAAAAUGxhY2VtZW50AwUAAAAJAAAASXNFbmFibGVkBQAAAGZhbHNlBAUAAAALAAAARGVzY3JpcHRpb24EBQAAAAQAAABIaW50BAUAAAAMAAAAQXV0b21hdGlvbklkBAcAAAAEAAAAVGV4dAMHAAAABAAAAEljb24JAAAAQ2hlY2ttYXJrAwcAAAALAAAAQXBwbGVTeW1ib2wOAAAAY2hlY2ttYXJrLnNlYWwDBwAAAAwAAABNYXRlcmlhbEljb24IAAAAVmVyaWZpZWQEBwAAAAkAAABQbGFjZW1lbnQDBwAAAAkAAABJc0VuYWJsZWQFAAAAZmFsc2UEBwAAAAsAAABEZXNjcmlwdGlvbgQHAAAABAAAAEhpbnQEBwAAAAwAAABBdXRvbWF0aW9uSWQ=
   RemoveAttribute 5 Text
   SetAttribute 5 Icon=Checkmark
+  SetAttribute 5 AppleSymbol=checkmark.seal
+  SetAttribute 5 MaterialIcon=Verified
   RemoveAttribute 5 Placement
   SetAttribute 5 IsEnabled=false
   RemoveAttribute 5 Description
@@ -49,6 +51,8 @@
   RemoveAttribute 5 AutomationId
   RemoveAttribute 7 Text
   SetAttribute 7 Icon=Checkmark
+  SetAttribute 7 AppleSymbol=checkmark.seal
+  SetAttribute 7 MaterialIcon=Verified
   RemoveAttribute 7 Placement
   SetAttribute 7 IsEnabled=false
   RemoveAttribute 7 Description
@@ -58,19 +62,23 @@
 |   1 NavigationStack @back=1
 |     2 Page Route="/"
 |       3 VStack
-|         5 ToolbarItem Icon="Checkmark" IsEnabled="false" @click=2
+|         5 ToolbarItem AppleSymbol="checkmark.seal" Icon="Checkmark" IsEnabled="false" MaterialIcon="Verified" @click=2
 |         4 #text "\n    "
 |         6 HStack
-|           7 ToolbarItem Icon="Checkmark" IsEnabled="false" @click=3
-> AwAAAAMFAAAABAAAAFRleHQEAAAAU2F2ZQQFAAAABAAAAEljb24DBQAAAAkAAABQbGFjZW1lbnQGAAAAQm90dG9tBAUAAAAJAAAASXNFbmFibGVkAwUAAAALAAAARGVzY3JpcHRpb24QAAAAU2F2ZSB0aGUgd29ya291dAMFAAAADAAAAEF1dG9tYXRpb25JZAQAAABzYXZlAwcAAAAEAAAAVGV4dAQAAABTYXZlBAcAAAAEAAAASWNvbgMHAAAACQAAAFBsYWNlbWVudAYAAABCb3R0b20EBwAAAAkAAABJc0VuYWJsZWQDBwAAAAsAAABEZXNjcmlwdGlvbhAAAABTYXZlIHRoZSB3b3Jrb3V0AwcAAAAMAAAAQXV0b21hdGlvbklkBAAAAHNhdmU=
+|           7 ToolbarItem AppleSymbol="checkmark.seal" Icon="Checkmark" IsEnabled="false" MaterialIcon="Verified" @click=3
+> AwAAAAMFAAAABAAAAFRleHQEAAAAU2F2ZQQFAAAABAAAAEljb24EBQAAAAsAAABBcHBsZVN5bWJvbAQFAAAADAAAAE1hdGVyaWFsSWNvbgMFAAAACQAAAFBsYWNlbWVudAYAAABCb3R0b20EBQAAAAkAAABJc0VuYWJsZWQDBQAAAAsAAABEZXNjcmlwdGlvbhAAAABTYXZlIHRoZSB3b3Jrb3V0AwUAAAAMAAAAQXV0b21hdGlvbklkBAAAAHNhdmUDBwAAAAQAAABUZXh0BAAAAFNhdmUEBwAAAAQAAABJY29uBAcAAAALAAAAQXBwbGVTeW1ib2wEBwAAAAwAAABNYXRlcmlhbEljb24DBwAAAAkAAABQbGFjZW1lbnQGAAAAQm90dG9tBAcAAAAJAAAASXNFbmFibGVkAwcAAAALAAAARGVzY3JpcHRpb24QAAAAU2F2ZSB0aGUgd29ya291dAMHAAAADAAAAEF1dG9tYXRpb25JZAQAAABzYXZl
   SetAttribute 5 Text=Save
   RemoveAttribute 5 Icon
+  RemoveAttribute 5 AppleSymbol
+  RemoveAttribute 5 MaterialIcon
   SetAttribute 5 Placement=Bottom
   RemoveAttribute 5 IsEnabled
   SetAttribute 5 Description=Save the workout
   SetAttribute 5 AutomationId=save
   SetAttribute 7 Text=Save
   RemoveAttribute 7 Icon
+  RemoveAttribute 7 AppleSymbol
+  RemoveAttribute 7 MaterialIcon
   SetAttribute 7 Placement=Bottom
   RemoveAttribute 7 IsEnabled
   SetAttribute 7 Description=Save the workout

@@ -41,7 +41,7 @@ struct NodeView: View {
             .environment(\.watchiousLayoutParent, .row)
         case "Label":
             LabelNode(node: node)
-        case "Button", "NavigationLink":
+        case "Button", "NavigationLink", "IconButton":
             ButtonNode(node: node) {
                 dispatch("click")
             }

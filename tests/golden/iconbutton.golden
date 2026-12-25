@@ -1,0 +1,101 @@
+# IconButton: with all it can send, without what is optional, and with other values.
+> AwAAAAsAAAAAAQEAAAAPAAAATmF2aWdhdGlvblN0YWNrBQEAAAAEAAAAYmFjawEAAAAAAAAAAQIAAAAEAAAAUGFnZQMCAAAABQAAAFJvdXRlAQAAAC8IAQAAAAAAAAACAAAACAAAAAAAAAAAAQAAAAEDAAAABgAAAFZTdGFjawIEAAAABQAAAAogICAgCAMAAAAAAAAABAAAAAgCAAAAAAAAAAMAAAABBQAAAAoAAABJY29uQnV0dG9uAwUAAAAEAAAASWNvbgQAAABQbHVzAwUAAAAFAAAAU3R5bGUGAAAARmlsbGVkAwUAAAAEAAAAUm9sZQsAAABEZXN0cnVjdGl2ZQMFAAAABAAAAFNpemUHAAAAQ29tcGFjdAUFAAAABQAAAGNsaWNrAgAAAAAAAAADBQAAABEAAABIb3Jpem9udGFsT3B0aW9ucwUAAABTdGFydAMFAAAADwAAAFZlcnRpY2FsT3B0aW9ucwMAAABFbmQDBQAAAAsAAABEZXNjcmlwdGlvbgkAAABBZGQgYSBzZXQDBQAAAAkAAABUZXh0Q29sb3IJAAAAI0ZGQTUwMEZGCAMAAAAAAAAABQAAAAEGAAAABgAAAEhTdGFjawgDAAAAAgAAAAYAAAABBwAAAAoAAABJY29uQnV0dG9uAwcAAAAEAAAASWNvbgQAAABQbHVzAwcAAAAFAAAAU3R5bGUGAAAARmlsbGVkAwcAAAAEAAAAUm9sZQsAAABEZXN0cnVjdGl2ZQMHAAAABAAAAFNpemUHAAAAQ29tcGFjdAUHAAAABQAAAGNsaWNrAwAAAAAAAAADBwAAABEAAABIb3Jpem9udGFsT3B0aW9ucwUAAABTdGFydAMHAAAADwAAAFZlcnRpY2FsT3B0aW9ucwMAAABFbmQDBwAAAAsAAABEZXNjcmlwdGlvbgkAAABBZGQgYSBzZXQDBwAAAAkAAABUZXh0Q29sb3IJAAAAI0ZGQTUwMEZGCAYAAAAAAAAABwAAAA==
+  Reset
+  CreateElement 1 NavigationStack
+  SetEvent 1 back=1
+  CreateElement 2 Page
+  SetAttribute 2 Route=/
+  InsertChild 1[0] 2
+  InsertChild 0[0] 1
+  CreateElement 3 VStack
+  CreateText 4 "\n    "
+  InsertChild 3[0] 4
+  InsertChild 2[0] 3
+  CreateElement 5 IconButton
+  SetAttribute 5 Icon=Plus
+  SetAttribute 5 Style=Filled
+  SetAttribute 5 Role=Destructive
+  SetAttribute 5 Size=Compact
+  SetEvent 5 click=2
+  SetAttribute 5 HorizontalOptions=Start
+  SetAttribute 5 VerticalOptions=End
+  SetAttribute 5 Description=Add a set
+  SetAttribute 5 TextColor=#FFA500FF
+  InsertChild 3[0] 5
+  CreateElement 6 HStack
+  InsertChild 3[2] 6
+  CreateElement 7 IconButton
+  SetAttribute 7 Icon=Plus
+  SetAttribute 7 Style=Filled
+  SetAttribute 7 Role=Destructive
+  SetAttribute 7 Size=Compact
+  SetEvent 7 click=3
+  SetAttribute 7 HorizontalOptions=Start
+  SetAttribute 7 VerticalOptions=End
+  SetAttribute 7 Description=Add a set
+  SetAttribute 7 TextColor=#FFA500FF
+  InsertChild 6[0] 7
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 VStack
+|         5 IconButton Description="Add a set" HorizontalOptions="Start" Icon="Plus" Role="Destructive" Size="Compact" Style="Filled" TextColor="#FFA500FF" VerticalOptions="End" @click=2
+|         4 #text "\n    "
+|         6 HStack
+|           7 IconButton Description="Add a set" HorizontalOptions="Start" Icon="Plus" Role="Destructive" Size="Compact" Style="Filled" TextColor="#FFA500FF" VerticalOptions="End" @click=3
+> AwAAAAMFAAAABAAAAEljb24JAAAAQ2hlY2ttYXJrBAUAAAAFAAAAU3R5bGUEBQAAAAQAAABSb2xlBAUAAAAEAAAAU2l6ZQQFAAAAEQAAAEhvcml6b250YWxPcHRpb25zBAUAAAAPAAAAVmVydGljYWxPcHRpb25zBAUAAAALAAAARGVzY3JpcHRpb24EBQAAAAkAAABUZXh0Q29sb3IDBwAAAAQAAABJY29uCQAAAENoZWNrbWFyawQHAAAABQAAAFN0eWxlBAcAAAAEAAAAUm9sZQQHAAAABAAAAFNpemUEBwAAABEAAABIb3Jpem9udGFsT3B0aW9ucwQHAAAADwAAAFZlcnRpY2FsT3B0aW9ucwQHAAAACwAAAERlc2NyaXB0aW9uBAcAAAAJAAAAVGV4dENvbG9y
+  SetAttribute 5 Icon=Checkmark
+  RemoveAttribute 5 Style
+  RemoveAttribute 5 Role
+  RemoveAttribute 5 Size
+  RemoveAttribute 5 HorizontalOptions
+  RemoveAttribute 5 VerticalOptions
+  RemoveAttribute 5 Description
+  RemoveAttribute 5 TextColor
+  SetAttribute 7 Icon=Checkmark
+  RemoveAttribute 7 Style
+  RemoveAttribute 7 Role
+  RemoveAttribute 7 Size
+  RemoveAttribute 7 HorizontalOptions
+  RemoveAttribute 7 VerticalOptions
+  RemoveAttribute 7 Description
+  RemoveAttribute 7 TextColor
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 VStack
+|         5 IconButton Icon="Checkmark" @click=2
+|         4 #text "\n    "
+|         6 HStack
+|           7 IconButton Icon="Checkmark" @click=3
+> AwAAAAQFAAAABAAAAEljb24DBQAAAAsAAABBcHBsZVN5bWJvbA0AAABmaWd1cmUuaGlraW5nAwUAAAAMAAAATWF0ZXJpYWxJY29uBgAAAEhpa2luZwMFAAAABQAAAFN0eWxlBQAAAFBsYWluAwUAAAAEAAAAUm9sZQYAAABDYW5jZWwDBQAAABEAAABIb3Jpem9udGFsT3B0aW9ucwQAAABGaWxsAwUAAAAPAAAAVmVydGljYWxPcHRpb25zBgAAAENlbnRlcgMFAAAADAAAAFdpZHRoUmVxdWVzdAIAAAA2MAMFAAAACQAAAElzRW5hYmxlZAUAAABmYWxzZQMFAAAACwAAAERlc2NyaXB0aW9uBAAAAEhpa2UDBQAAAAkAAABUZXh0Q29sb3IFAAAARXJyb3IEBwAAAAQAAABJY29uAwcAAAALAAAAQXBwbGVTeW1ib2wNAAAAZmlndXJlLmhpa2luZwMHAAAADAAAAE1hdGVyaWFsSWNvbgYAAABIaWtpbmcDBwAAAAUAAABTdHlsZQUAAABQbGFpbgMHAAAABAAAAFJvbGUGAAAAQ2FuY2VsAwcAAAARAAAASG9yaXpvbnRhbE9wdGlvbnMEAAAARmlsbAMHAAAADwAAAFZlcnRpY2FsT3B0aW9ucwYAAABDZW50ZXIDBwAAAAwAAABXaWR0aFJlcXVlc3QCAAAANjADBwAAAAkAAABJc0VuYWJsZWQFAAAAZmFsc2UDBwAAAAsAAABEZXNjcmlwdGlvbgQAAABIaWtlAwcAAAAJAAAAVGV4dENvbG9yBQAAAEVycm9y
+  RemoveAttribute 5 Icon
+  SetAttribute 5 AppleSymbol=figure.hiking
+  SetAttribute 5 MaterialIcon=Hiking
+  SetAttribute 5 Style=Plain
+  SetAttribute 5 Role=Cancel
+  SetAttribute 5 HorizontalOptions=Fill
+  SetAttribute 5 VerticalOptions=Center
+  SetAttribute 5 WidthRequest=60
+  SetAttribute 5 IsEnabled=false
+  SetAttribute 5 Description=Hike
+  SetAttribute 5 TextColor=Error
+  RemoveAttribute 7 Icon
+  SetAttribute 7 AppleSymbol=figure.hiking
+  SetAttribute 7 MaterialIcon=Hiking
+  SetAttribute 7 Style=Plain
+  SetAttribute 7 Role=Cancel
+  SetAttribute 7 HorizontalOptions=Fill
+  SetAttribute 7 VerticalOptions=Center
+  SetAttribute 7 WidthRequest=60
+  SetAttribute 7 IsEnabled=false
+  SetAttribute 7 Description=Hike
+  SetAttribute 7 TextColor=Error
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 VStack
+|         5 IconButton AppleSymbol="figure.hiking" Description="Hike" HorizontalOptions="Fill" IsEnabled="false" MaterialIcon="Hiking" Role="Cancel" Style="Plain" TextColor="Error" VerticalOptions="Center" WidthRequest="60" @click=2
+|         4 #text "\n    "
+|         6 HStack
+|           7 IconButton AppleSymbol="figure.hiking" Description="Hike" HorizontalOptions="Fill" IsEnabled="false" MaterialIcon="Hiking" Role="Cancel" Style="Plain" TextColor="Error" VerticalOptions="Center" WidthRequest="60" @click=3

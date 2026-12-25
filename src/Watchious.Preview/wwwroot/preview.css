@@ -266,7 +266,7 @@ main {
 }
 
 /* The row is the control's shape. */
-.watchos .list > .row > .button,
+.watchos .list > .row > .button:not(.compact),
 .watchos .list > .row > .navigation-link,
 .watchos .list > .row > .toggle,
 .watchos .list > .row > .text-field {
@@ -625,6 +625,187 @@ main {
 .hstack .button {
     width: auto;
     padding: 0 16px;
+}
+
+/* The styles of a Button and an IconButton (ButtonStyle.cs). */
+.icon-button {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 52px;
+    height: 52px;
+    padding: 0;
+    border: none;
+    border-radius: 999px;
+    cursor: pointer;
+}
+
+.icon-button:disabled {
+    cursor: default;
+}
+
+.button.with-icon {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding-inline: 14px;
+    text-align: start;
+}
+
+.button.with-icon > .icon {
+    flex: none;
+}
+
+.watchos .button.with-icon,
+.button.icon-only {
+    justify-content: center;
+}
+
+.watchos .list > .row > .button.with-icon {
+    justify-content: flex-start;
+}
+
+.button > .texts {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.secondary-text {
+    overflow-wrap: anywhere;
+    color: color-mix(in srgb, currentColor 65%, transparent);
+    font-size: 13px;
+    font-style: normal;
+    font-weight: 400;
+}
+
+.wearos .button:not(.with-icon) > .texts,
+.watchos .list > .row > .button > .texts {
+    text-align: start;
+}
+
+.wearos .button:not(.compact):has(> .texts) {
+    min-height: 52px;
+    padding-inline: 14px;
+    border-radius: 26px;
+}
+
+.button.compact {
+    min-height: 32px;
+    padding-inline: 12px;
+    border-radius: 16px;
+}
+
+.button.compact > .icon.material-symbols-rounded {
+    font-size: 20px;
+}
+
+.icon-button.compact {
+    width: 32px;
+    height: 32px;
+}
+
+.watchos .button.compact {
+    width: 80%;
+    min-height: 28px;
+    border-radius: 14px;
+}
+
+.watchos .icon-button.compact {
+    width: 28px;
+    height: 28px;
+}
+
+.icon-button.compact > .icon.material-symbols-rounded {
+    font-size: 18px;
+}
+
+.wearos .look-filled {
+    background: var(--primary);
+    color: var(--on-primary);
+}
+
+.wearos .look-tonal {
+    background: var(--surface);
+    color: var(--on-surface);
+}
+
+.wearos :is(.look-outlined, .look-plain) {
+    background: none;
+    color: var(--on-surface);
+}
+
+.wearos .look-outlined {
+    border: 1px solid #938f99;
+}
+
+/* Material's errorContainer, which the host derives from the theme's color. */
+.wearos .look-tonal.destructive {
+    background: oklch(from var(--error) 0.41 0.14 h);
+    color: oklch(from var(--error) 0.95 calc(c * 0.3) h);
+}
+
+.wearos :is(.look-outlined, .look-plain).destructive {
+    border-color: currentColor;
+    color: var(--error);
+}
+
+.watchos .icon-button {
+    background: #333336;
+    color: var(--text);
+}
+
+.watchos.tinted .icon-button {
+    background: color-mix(in srgb, var(--primary) 25%, transparent);
+    color: var(--primary);
+}
+
+.watchos :is(.button, .icon-button).destructive:is(.look-automatic, .look-tonal) {
+    background: color-mix(in srgb, var(--error) 25%, transparent);
+    color: var(--error);
+}
+
+.watchos :is(.button, .icon-button).look-filled,
+.watchos .list > .row:has(> .button.look-filled:not(.compact)) {
+    background: #808080;
+    color: var(--text);
+}
+
+.watchos.tinted :is(.button, .icon-button).look-filled,
+.watchos.tinted .list > .row:has(> .button.look-filled:not(.compact)) {
+    background: var(--primary);
+    color: var(--on-primary);
+}
+
+:is(.button, .icon-button).look-filled.destructive,
+.watchos .list > .row:has(> .button.look-filled.destructive:not(.compact)) {
+    background: var(--error);
+    color: var(--on-error);
+}
+
+.watchos :is(.button, .icon-button).look-plain,
+.watchos .list > .row:has(> :is(.button.look-plain, .button.compact, .icon-button)) {
+    background: none;
+    color: var(--text);
+}
+
+.watchos :is(.button, .icon-button).look-plain.destructive,
+.watchos .list > .row > .button.destructive:not(.look-filled, .compact) {
+    color: var(--error);
+}
+
+.watchos .list > .row:has(> :is(.button.compact, .icon-button)) {
+    align-items: center;
+    padding-block: 0;
+}
+
+/* Again after the styles above: here the row has them. */
+.watchos .list > .row > .button:not(.compact) {
+    background: none;
+}
+
+.watchos .list > .row > .button:not(.compact, .destructive) {
+    color: inherit;
 }
 
 .toggle {
