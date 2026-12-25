@@ -6,7 +6,7 @@
 
 <List>
     <Label Style="TextStyle.Headline" IsHeading="true">Workout</Label>
-    <Label>@Format(metrics.HeartRate) bpm</Label>
+    <Label AmbientText="-- bpm">@Format(metrics.HeartRate) bpm</Label>
     <Label>@Format(metrics.EnergyBurned) kcal</Label>
     <Label>@Format(metrics.Distance) m, @(metrics.PacePerKilometer?.ToString("m\\:ss", CultureInfo.InvariantCulture) ?? "--") /km</Label>
     @if (positionCount > 0)
@@ -38,7 +38,7 @@
         <Button Text="End" OnClick="EndAsync" />
     }
     <Label Style="TextStyle.Caption">@status</Label>
-    <Label Style="TextStyle.Caption">Last: @lastWorkout</Label>
+    <Label Style="TextStyle.Caption" IsPrivate="true">Last: @lastWorkout</Label>
     <Label Style="TextStyle.Caption">@permissions</Label>
 </List>
 

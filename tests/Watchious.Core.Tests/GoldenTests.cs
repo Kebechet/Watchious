@@ -40,6 +40,7 @@ public class GoldenTests
         ["images"] = () => RecordStepsAsync<GoldenImagesPage>("An app's image in every aspect, color and size, one from bytes, and one that can't be loaded.", 5),
         ["dates"] = () => RecordStepsAsync<GoldenDatesPage>("A time, a date and timers that have ended.", 3),
         ["timers"] = () => RecordStepsAsync<GoldenTimersPage>("Texts and rings that the watch updates by itself.", 5),
+        ["ambient"] = () => RecordStepsAsync<GoldenAmbientPage>("What the hosts draw differently on the dimmed always-on screen.", 6),
         ["view"] = () => RecordStepsAsync<GoldenViewPage>("What every control has: space around and in it, its size, how it looks, and its background.", 8),
         ["every-view"] = RecordEveryViewAsync,
         ["gestures"] = () => RecordStepsAsync<GoldenGesturesPage>("Taps, long presses and swipes on controls that aren't buttons.", 2),

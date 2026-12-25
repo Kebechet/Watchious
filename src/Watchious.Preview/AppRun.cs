@@ -18,13 +18,15 @@ internal enum ClientMessageKind
     BatchFailed,
     Route,
     Screen,
+    Ambient,
 }
 
 // What a client sends: an event, {"id": 1, "name": "click", "value": null}; {"applied": true} once it shows a batch;
 // {"failed": "..."} when it couldn't apply one, with the reason (Value here); {"route": "/detail/7"} for a page to open,
-// as a tapped notification does (Value too); or {"screen": {"width": 384, "height": 384, "density": 2, "isRound": true}} when
-// the page shows another watch.
-internal readonly record struct ClientMessage(ClientMessageKind Kind, ulong EventHandlerId, string Name, string? Value, PreviewScreen? Screen = null)
+// as a tapped notification does (Value too); {"screen": {"width": 384, "height": 384, "density": 2, "isRound": true}} when
+// the page shows another watch; or {"ambient": true} when it dims the screen.
+internal readonly record struct ClientMessage(
+    ClientMessageKind Kind, ulong EventHandlerId, string Name, string? Value, PreviewScreen? Screen = null, bool IsAmbient = false)
 {
     // A malformed message is skipped: one bad message must not end the session.
     public static ClientMessage? Parse(ReadOnlySpan<byte> json)
@@ -57,6 +59,11 @@ internal readonly record struct ClientMessage(ClientMessageKind Kind, ulong Even
                     screen.GetProperty("density").GetDouble(),
                     screen.GetProperty("isRound").GetBoolean());
                 return parsed is null ? null : new ClientMessage(ClientMessageKind.Screen, 0, "", null, parsed);
+            }
+
+            if (root.TryGetProperty("ambient", out var ambient))
+            {
+                return new ClientMessage(ClientMessageKind.Ambient, 0, "", null, IsAmbient: ambient.GetBoolean());
             }
 
             if (!root.TryGetProperty("id", out var id) || !root.TryGetProperty("name", out var name))
@@ -144,6 +151,13 @@ internal sealed class AppRun : IAsyncDisposable
                 break;
             case ClientMessageKind.Screen when received.Screen is not null:
                 _ = ObserveAsync(() => ShowOnAsync(received.Screen.Value));
+                break;
+            case ClientMessageKind.Ambient:
+                _ = ObserveAsync(() =>
+                {
+                    _watch.IsAmbient = received.IsAmbient;
+                    return Task.CompletedTask;
+                });
                 break;
             default:
                 _ = ObserveAsync(() => _app.DispatchEventAsync(received.EventHandlerId, received.Name, received.Value));

@@ -90,6 +90,9 @@
   <data name="Timer" xml:space="preserve">
     <value>Časovač</value>
   </data>
+  <data name="DimmedScreen" xml:space="preserve">
+    <value>Stlmený displej</value>
+  </data>
   <data name="Language" xml:space="preserve">
     <value>Jazyk</value>
   </data>

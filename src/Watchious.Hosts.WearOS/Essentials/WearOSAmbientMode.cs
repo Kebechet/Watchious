@@ -18,6 +18,7 @@ internal sealed class WearOSAmbientMode(WearOSScreen screen, WearOSAppLifecycle 
     private bool _isStarted;
     private AmbientOwner? _owner;
     private EventHandler<AmbientModeChangedEventArgs>? _ambientModeChanged;
+    private EventHandler? _ambientTick;
 
     public bool IsSupported => true;
 
@@ -47,6 +48,25 @@ internal sealed class WearOSAmbientMode(WearOSScreen screen, WearOSAppLifecycle 
             lock (_lock)
             {
                 _ambientModeChanged -= value;
+            }
+        }
+    }
+
+    public event EventHandler? AmbientTick
+    {
+        add
+        {
+            EnsureStarted();
+            lock (_lock)
+            {
+                _ambientTick += value;
+            }
+        }
+        remove
+        {
+            lock (_lock)
+            {
+                _ambientTick -= value;
             }
         }
     }
@@ -104,7 +124,7 @@ internal sealed class WearOSAmbientMode(WearOSScreen screen, WearOSAppLifecycle 
             return;
         }
 
-        var owner = new AmbientOwner(activity, isAmbient => OnAmbientChanged(activity, isAmbient));
+        var owner = new AmbientOwner(activity, isAmbient => OnAmbientChanged(activity, isAmbient), () => OnAmbientTick(activity));
         _owner = owner;
         activity.RunOnUiThread(() => owner.Start(appLifecycle.State));
     }
@@ -115,6 +135,12 @@ internal sealed class WearOSAmbientMode(WearOSScreen screen, WearOSAppLifecycle 
         events.Raise(_ambientModeChanged, this, new AmbientModeChangedEventArgs(isAmbient), nameof(AmbientModeChanged));
     }
 
+    private void OnAmbientTick(Activity activity)
+    {
+        ComposeWatchiousHost.UpdateAmbient(activity);
+        events.Raise(_ambientTick, this, nameof(AmbientTick));
+    }
+
     // Main thread only, as Lifecycle requires.
     private sealed class AmbientOwner : Java.Lang.Object, ILifecycleOwner, IAmbientLifecycleObserverAmbientLifecycleCallback,
         Application.IActivityLifecycleCallbacks
@@ -123,12 +149,14 @@ internal sealed class WearOSAmbientMode(WearOSScreen screen, WearOSAppLifecycle 
         private readonly LifecycleRegistry _registry;
         private readonly IAmbientLifecycleObserver _observer;
         private readonly Action<bool> _changed;
+        private readonly Action _ticked;
         private bool _isDestroyed;
 
-        public AmbientOwner(Activity activity, Action<bool> changed)
+        public AmbientOwner(Activity activity, Action<bool> changed, Action ticked)
         {
             _activity = activity;
             _changed = changed;
+            _ticked = ticked;
             _registry = new LifecycleRegistry(this);
             _observer = AmbientLifecycleObserverKt.AmbientLifecycleObserver(activity, this);
         }
@@ -180,7 +208,7 @@ internal sealed class WearOSAmbientMode(WearOSScreen screen, WearOSAppLifecycle 
 
         public void OnUpdateAmbient()
         {
-            ComposeWatchiousHost.UpdateAmbient(_activity);
+            _ticked();
         }
 
         public void OnActivityStarted(Activity activity)

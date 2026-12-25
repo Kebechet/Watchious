@@ -124,8 +124,10 @@ internal fun ScreenContent(page: UiNode, edges: ScreenEdges, dispatch: EventDisp
                     LocalScreenCrown.current?.let { TakeCrown(it) }
                     val stepper = page.onlyStepper(edges)
                     if (stepper != null) {
-                        // Material's stepper has its button where the time is.
-                        ScreenScaffold(timeText = {}) { key(stepper.id) { RenderNode(stepper, dispatch, LayoutParent.SCREEN) } }
+                        // Material's stepper has its button where the time is, but not on the dimmed screen.
+                        ScreenScaffold(timeText = if (LocalIsAmbient.current) null else ({})) {
+                            key(stepper.id) { RenderNode(stepper, dispatch, LayoutParent.SCREEN) }
+                        }
                     } else {
                         RoundScreen {
                             if (!edges.isEmpty) {

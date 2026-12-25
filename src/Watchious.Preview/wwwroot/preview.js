@@ -33,6 +33,9 @@ const watches = platform === "watchos" ? [
 const watchPicker = document.getElementById("watches");
 let shownWatch = watches.find((candidate) => candidate.id === new URLSearchParams(location.search).get("watch")) ?? watches[0];
 showWatch();
+// ?ambient=true starts on the dimmed always-on screen, which the switch turns on and off. The inspector doesn't know when its watch is.
+let isAmbient = !isInspector && new URLSearchParams(location.search).get("ambient") === "true";
+watch.classList.toggle("ambient", isAmbient);
 const errorView = document.getElementById("error");
 const decoder = new TextDecoder();
 
@@ -53,7 +56,7 @@ const route = new URLSearchParams(location.search).get("route") ?? "";
 // ?language=sk starts the app as on a watch in Slovak.
 const language = new URLSearchParams(location.search).get("language") ?? "";
 // Relative to the page, whose address has the inspector's token.
-const sessionPath = isInspector ? "inspector/page" : `session?platform=${platform}&route=${encodeURIComponent(route)}&languages=${encodeURIComponent(language)}&${new URLSearchParams(screenOf(shownWatch))}`;
+const sessionPath = isInspector ? "inspector/page" : `session?platform=${platform}&route=${encodeURIComponent(route)}&languages=${encodeURIComponent(language)}&ambient=${isAmbient}&${new URLSearchParams(screenOf(shownWatch))}`;
 const sessionUrl = new URL(sessionPath, location.href);
 sessionUrl.protocol = location.protocol === "https:" ? "wss:" : "ws:";
 const socket = new WebSocket(sessionUrl);
@@ -114,6 +117,21 @@ watchPicker.onchange = () => {
     // The app creates its pages again for the other screen, and the page's next patches build them from nothing.
     if (!isInspector && socket.readyState === WebSocket.OPEN) {
         socket.send(JSON.stringify({ screen: screenOf(shownWatch) }));
+    }
+};
+
+const ambientSwitch = isInspector ? {} : document.getElementById("ambient");
+ambientSwitch.checked = isAmbient;
+ambientSwitch.onchange = () => {
+    isAmbient = ambientSwitch.checked;
+    watch.classList.toggle("ambient", isAmbient);
+    const address = new URL(location.href);
+    address.searchParams.set("ambient", isAmbient);
+    history.replaceState(null, "", address);
+    markSubtree(root);
+    redraw();
+    if (socket.readyState === WebSocket.OPEN) {
+        socket.send(JSON.stringify({ ambient: isAmbient }));
     }
 };
 
@@ -818,7 +836,7 @@ function showValue(node, target) {
         })]);
     } else if (!notBlankChildren(node).some((child) => child.type === "#text" || isShown(child))) {
         const number = element("span", "stepper-value");
-        number.style.color = cssColor(attribute(node, "TextColor")) ?? "";
+        number.style.color = contentColor(attribute(node, "TextColor")) ?? "";
         number.textContent = new Intl.NumberFormat(appLanguage, { maximumFractionDigits: 9 }).format(value);
         setChildren(target.content, [number]);
     } else {
@@ -1349,7 +1367,7 @@ function isClickableCard(node) {
 function showCardBackground(node, style) {
     const isOutlined = attribute(node, "Style") === "Outlined";
     const source = attribute(node, "BackgroundImageSource");
-    const address = source && pictureAddress(source);
+    const address = source && !isWithoutFills() && pictureAddress(source);
     const isLoaded = loadedPictures.has(address);
     if (address && !isLoaded) {
         const loading = new Image();
@@ -1367,7 +1385,7 @@ function showCardBackground(node, style) {
     style.boxShadow = isOutlined ? `inset 0 0 0 1px ${platform === "wearos" ? "#948f9a" : "#ffffff59"}` : "";
     node.element.classList.toggle("filled", isLoaded || background !== "");
     node.element.classList.toggle("with-picture", isLoaded);
-    node.element.style.color = isLoaded ? "#ffffff" : cssColor(attribute(node, "TextColor")) ?? "";
+    node.element.style.color = isLoaded ? "#ffffff" : contentColor(attribute(node, "TextColor")) ?? "";
 }
 
 function isCompact(node) {
@@ -1403,7 +1421,7 @@ function iconButtonSide(node) {
 function renderImage(node, target) {
     const width = attribute(node, "WidthRequest");
     const height = attribute(node, "HeightRequest");
-    const tint = cssColor(attribute(node, "TintColor"));
+    const tint = contentColor(attribute(node, "TintColor"));
     const glyph = iconGlyph(node, height || width ? Math.min(width ?? Infinity, height ?? Infinity) : null);
     target.classList.toggle("picture", glyph === null);
     if (glyph !== null) {
@@ -1933,6 +1951,9 @@ function applyViewProperties(node) {
     }
     target.classList.toggle("listens", gestures.some((name) => node.events.has(name)));
     node.requiredTaps = Number(attribute(node, "NumberOfTapsRequired") ?? 1);
+    target.classList.toggle("private", attribute(node, "IsPrivate") === "true");
+    // A block for a page's whole List would be too large.
+    target.classList.toggle("private-page", scrolls(node));
     applyAccessibility(node, { Toggle: target.input, Picker: target.select }[node.type] ?? target);
 
     const [left, top, right, bottom] = thickness(node, "Margin");
@@ -1983,7 +2004,7 @@ function applyViewProperties(node) {
     }
     if (node.type !== "Card" && (ownShapeTypes.has(node.type) || node.type === "Label" || node.type === "LabeledContent")) {
         target.classList.toggle("filled", shapeStyle.background !== "");
-        style.color = cssColor(attribute(node, "TextColor")) ?? "";
+        style.color = contentColor(attribute(node, "TextColor")) ?? "";
     }
 
     const opacity = Number(attribute(node, "Opacity") ?? 1) * (!isEnabled(node) && (dimmedTypes.has(node.type) || (node.type === "Card" && node.events.has("click"))) ? 0.4 : 1);
@@ -2235,6 +2256,18 @@ function cssColor(value) {
     return themeColors.get(value) ?? hexColor(value);
 }
 
+// Of a text or an icon. On Wear OS's dimmed screen it stands on black, whatever is behind it on the lit one, so a dark one is the theme's.
+function contentColor(value) {
+    const color = cssColor(value);
+    const [red, green, blue] = [1, 3, 5].map((start) => (parseInt((color ?? "#ffffffff").slice(start, start + 2), 16) / 255) ** 2.2);
+    return isWithoutFills() && 0.2126 * red + 0.7152 * green + 0.0722 * blue < 0.18 ? null : color;
+}
+
+// Wear OS wants most of its dimmed screen black.
+function isWithoutFills() {
+    return isAmbient && platform === "wearos";
+}
+
 function hexColor(value) {
     return /^#[0-9A-Fa-f]{8}$/.test(value ?? "") ? value : null;
 }
@@ -2245,7 +2278,7 @@ function hexColor(value) {
 // SVG picture without a size of its own, which follows the element's.
 function cssBackground(node) {
     const value = attribute(node, "Background");
-    if (!value) {
+    if (!value || isWithoutFills() || (isAmbient && (node.type === "Page" || node.type === "Tab"))) {
         return "";
     }
     const parsed = parseBackground(value.split(" "));
@@ -2379,10 +2412,15 @@ function isCounting(node) {
 }
 
 function labelText(node) {
+    const ambientText = attribute(node, "AmbientText");
+    if (isAmbient && ambientText !== null) {
+        return ambientText;
+    }
     const timer = timerOf(node);
     if (timer !== null) {
         const now = Math.min(Math.max(Date.now(), timer.start), timer.end);
-        return clockText(timer.countsDown ? Math.ceil((timer.end - now) / 1000) : Math.floor((now - timer.start) / 1000));
+        const isRunning = now >= timer.start && now < timer.end;
+        return clockText(timer.countsDown ? Math.ceil((timer.end - now) / 1000) : Math.floor((now - timer.start) / 1000), isAmbient && isRunning);
     }
     const date = attribute(node, "Date");
     if (date === null) {
@@ -2399,17 +2437,19 @@ function labelText(node) {
             return `${elapsed < 0 ? "\u2212" : "+"}${unitText(unit, amount, "long")}`;
         }
         case "Timer":
-            return clockText(Math.abs(elapsed));
+            return clockText(Math.abs(elapsed), isAmbient);
         default:
             // "Time"
             return new Intl.DateTimeFormat(appLanguage, { timeStyle: "short" }).format(new Date(Number(date)));
     }
 }
 
-function clockText(seconds) {
+// On the dimmed screen both watches hide the seconds, which would stand still.
+function clockText(seconds, hidesSeconds) {
     const twoDigits = (number) => String(number).padStart(2, "0");
     const [hours, minutes] = [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60];
-    return hours > 0 ? `${hours}:${twoDigits(minutes)}:${twoDigits(seconds % 60)}` : `${minutes}:${twoDigits(seconds % 60)}`;
+    const lastPart = hidesSeconds ? "--" : twoDigits(seconds % 60);
+    return hours > 0 ? `${hours}:${twoDigits(minutes)}:${lastPart}` : `${minutes}:${lastPart}`;
 }
 
 function unitText(unit, amount, unitDisplay) {
@@ -2434,7 +2474,7 @@ function distance(date, elapsedSeconds) {
         ["hour", Math.floor(seconds / 3600) % 24],
         ["minute", Math.floor(seconds / 60) % 60],
         ["second", seconds % 60],
-    ];
+    ].slice(0, isAmbient ? 5 : 6);
     const largest = units.findIndex(([, amount]) => amount > 0);
     const shown = largest < 0 ? units.slice(-1) : units.slice(largest, largest + 2);
     return shown.filter(([, amount], index) => index === 0 || amount > 0 || ["hour", "minute"].includes(shown[0][0]));

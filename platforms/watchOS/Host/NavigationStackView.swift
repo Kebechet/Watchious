@@ -80,6 +80,8 @@ struct PageView: View {
             }
             // This stops the edge swipe too.
             .navigationBarBackButtonHidden(!page.isBackEnabled || page.asksOnBack)
+            // The NavigationStack gives each page the screen's own state again.
+            .modifier(SimulatedAmbientModifier())
     }
 }
 

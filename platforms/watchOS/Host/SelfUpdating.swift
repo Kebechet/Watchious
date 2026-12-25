@@ -15,7 +15,10 @@ extension UiNode {
     }
 
     // What a Label shows.
-    var shownText: Text {
+    func shownText(isAmbient: Bool) -> Text {
+        if let ambientText = attribute("AmbientText"), isAmbient {
+            return Text(ambientText)
+        }
         if let timerInterval {
             // Digits of one width, or the text would tremble.
             return Text(timerInterval: timerInterval, countsDown: countsDown).monospacedDigit()

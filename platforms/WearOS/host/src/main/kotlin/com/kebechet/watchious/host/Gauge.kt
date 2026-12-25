@@ -27,9 +27,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.wear.compose.material3.CircularProgressIndicator
 import androidx.wear.compose.material3.CircularProgressIndicatorDefaults
-import androidx.wear.compose.material3.LinearProgressIndicator
 import androidx.wear.compose.material3.LocalContentColor
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
@@ -93,7 +91,7 @@ internal fun UiNode.isBarGauge(): Boolean = type == "Gauge" && attributes["Style
 private fun RingGauge(node: UiNode, fraction: () -> Float, texts: GaugeTexts, isOpen: Boolean, modifier: Modifier) {
     val side = listOfNotNull(node.dimension("WidthRequest"), node.dimension("HeightRequest"), RING_SIZE.withTextSize).min()
     Box(modifier.size(side), contentAlignment = Alignment.Center) {
-        CircularProgressIndicator(
+        ProgressRing(
             progress = fraction,
             modifier = Modifier.fillMaxSize(),
             startAngle = if (isOpen) OPEN_RING_START else CircularProgressIndicatorDefaults.StartAngle,
@@ -141,7 +139,7 @@ private fun BarGauge(fraction: () -> Float, texts: GaugeTexts, modifier: Modifie
     val style = MaterialTheme.typography.labelMedium
     Row(modifier.fillMaxWidth(), Arrangement.spacedBy(BAR_SPACING), Alignment.CenterVertically) {
         (texts.minimum ?: texts.current)?.let { Text(it, style = style, maxLines = 1) }
-        LinearProgressIndicator(fraction, Modifier.weight(1f))
+        ProgressBar(fraction, Modifier.weight(1f))
         texts.maximum?.let { Text(it, style = style, maxLines = 1) }
     }
 }
@@ -154,7 +152,7 @@ private fun CapacityBarGauge(fraction: () -> Float, texts: GaugeTexts, modifier:
         texts.minimum?.let { Text(it, besideBar, style = style, maxLines = 1) }
         Column(Modifier.weight(1f).alignBy(BarMiddle)) {
             texts.name?.let { Text(it, Modifier.silentIf(true), style = style, textAlign = TextAlign.Start) }
-            LinearProgressIndicator(fraction, Modifier.barMiddle())
+            ProgressBar(fraction, Modifier.barMiddle())
             texts.current?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, style = style, textAlign = TextAlign.Start) }
         }
         texts.maximum?.let { Text(it, besideBar, style = style, maxLines = 1) }

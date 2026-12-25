@@ -3,6 +3,7 @@ package com.kebechet.watchious.host
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Path
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.junit4.createComposeRule
 import org.junit.Rule
 import org.junit.Test
@@ -35,6 +36,10 @@ internal class DialogScreenshotTest {
 
     @Test
     @Config(qualifiers = "w192dp-h192dp-small-notlong-round-watch-xhdpi-keyshidden-nonav")
+    fun dimmedScreen() = looksAsRecorded("dialog", "ambient", isAmbient = true)
+
+    @Test
+    @Config(qualifiers = "w192dp-h192dp-small-notlong-round-watch-xhdpi-keyshidden-nonav")
     fun confirmations_smallWatch() = looksAsRecorded("confirmation", "small")
 
     @Test
@@ -45,10 +50,12 @@ internal class DialogScreenshotTest {
     @Config(qualifiers = "w192dp-h192dp-small-notlong-round-watch-xhdpi-keyshidden-nonav", fontScale = 1.24f)
     fun confirmations_largestText() = looksAsRecorded("confirmation", "largest-text")
 
-    private fun looksAsRecorded(file: String, watch: String) {
+    private fun looksAsRecorded(file: String, watch: String, isAmbient: Boolean = false) {
         val tree = UiTree()
         compose.setContent {
-            WatchiousScreen(tree.root, error = null, onDismissError = {}, dispatch = { _, _, _ -> })
+            CompositionLocalProvider(LocalIsAmbient provides isAmbient) {
+                WatchiousScreen(tree.root, error = null, onDismissError = {}, dispatch = { _, _, _ -> })
+            }
         }
 
         val screens = Golden.read(file).mapNotNull { batch ->

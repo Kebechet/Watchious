@@ -6,7 +6,7 @@
 
 <List>
     <Label Style="TextStyle.Headline" IsHeading="true">Heart rate</Label>
-    <Label>@(reading?.HeartRate.BeatsPerMinute.ToString("F0", CultureInfo.InvariantCulture) ?? "--") bpm</Label>
+    <Label AmbientText="-- bpm">@(reading?.HeartRate.BeatsPerMinute.ToString("F0", CultureInfo.InvariantCulture) ?? "--") bpm</Label>
     <Label Style="TextStyle.Caption">@When</Label>
     <Button Text="@(Health.HeartRate.IsMonitoring ? "Stop" : "Start")" OnClick="StartOrStopAsync" />
     <Button Text="Allow" OnClick="RequestPermissionAsync" />

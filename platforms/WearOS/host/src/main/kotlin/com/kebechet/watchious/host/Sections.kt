@@ -183,7 +183,7 @@ internal fun WatchNavigationLink(node: UiNode, dispatch: EventDispatch, modifier
         }
     }
     if (background == null) {
-        Button(onClick = onClick, modifier = modifier, enabled = isEnabled, colors = colors, content = content)
+        Button(onClick = onClick, modifier = modifier, enabled = isEnabled, colors = colors, border = ambientBorder(isEnabled), content = content)
     } else {
         Button(
             onClick = onClick,

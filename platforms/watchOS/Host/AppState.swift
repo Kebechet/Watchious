@@ -7,6 +7,8 @@ final class WatchiousAppState: @unchecked Sendable {
 
     private(set) var phase: Int32 = 2
     private(set) var isLuminanceReduced = false
+    // Only touched on the main thread.
+    private var minuteTimer: Timer?
 
     func update(phase scenePhase: ScenePhase) {
         let value: Int32
@@ -36,6 +38,19 @@ final class WatchiousAppState: @unchecked Sendable {
         }
         isLuminanceReduced = isReduced
         WatchiousEssentialsCallbacks.shared.ambient?(isReduced ? 1 : 0)
+        minuteTimer?.invalidate()
+        minuteTimer = isReduced ? startMinuteTimer() : nil
+    }
+
+    // For IAmbientMode.AmbientTick, with each new minute. It only runs while the app does, which it does on the dimmed screen as long as it
+    // has a session. SwiftUI's TimelineView goes on without one, but draws all of the next minutes at once, before C# can answer.
+    private func startMinuteTimer() -> Timer {
+        let nextMinute = Date(timeIntervalSinceReferenceDate: (Date.timeIntervalSinceReferenceDate / 60).rounded(.down) * 60 + 60)
+        let timer = Timer(fire: nextMinute, interval: 60, repeats: true) { _ in
+            WatchiousEssentialsCallbacks.shared.ambientTick?()
+        }
+        RunLoop.main.add(timer, forMode: .common)
+        return timer
     }
 }
 

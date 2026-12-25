@@ -131,6 +131,8 @@ public sealed class WatchiousAppBuilder
         Services.AddSingleton(services => new NotificationResponses(
             services, services.GetRequiredService<WatchEvents>(), services.GetRequiredService<ErrorReporter>().ReportFromEventHandler));
         Services.AddSingleton(services => new BackgroundTransferResults((result, cancellationToken) => HandleTransferAsync(services, result, cancellationToken)));
+        Services.AddSingleton<AmbientCascade>();
+        Services.AddCascadingValue(services => services.GetRequiredService<AmbientCascade>().Source);
         Services.TryAddSingleton(_theme);
         Services.TryAddSingleton<ITheme>(services => services.GetRequiredService<WatchiousTheme>());
         Services.AddSingleton(services => new NavigationService(

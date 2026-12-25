@@ -28,6 +28,7 @@ struct WatchiousHostApp: App {
         WindowGroup {
             RootView(store: store)
                 .modifier(WatchiousHostExtensionEvents())
+                .modifier(SimulatedAmbientModifier())
         }
         .watchiousBackgroundRefresh()
         .watchiousBackgroundTransfers()

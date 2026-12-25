@@ -68,6 +68,10 @@ internal fun UiNode.isCounting(): Boolean = attribute("TimerStart") != null || (
 // What a Label shows.
 @Composable
 internal fun UiNode.shownText(): String {
+    val ambientText = attribute("AmbientText")
+    if (ambientText != null && LocalIsAmbient.current) {
+        return ambientText
+    }
     val timer = timerInterval()
     val date = attribute("Date")?.toLongOrNull()
     return when {

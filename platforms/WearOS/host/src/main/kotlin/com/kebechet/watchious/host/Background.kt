@@ -3,7 +3,6 @@ package com.kebechet.watchious.host
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -19,29 +18,25 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.wear.compose.material3.ColorScheme
 import androidx.wear.compose.material3.MaterialTheme
 
-// Whether the watch shows the dimmed always-on screen, which C#'s WearOSAmbientMode reports (WatchiousComposeHost.setAmbient).
-internal val LocalIsAmbient = compositionLocalOf { false }
-
-// The page drawn on its background, which is left black (the AppScaffold's) on the always-on screen, as Wear OS
-// requires there. The same Box with or without a background keeps the page's state when the background changes.
+// The page drawn on its background. The same Box with or without one keeps the page's state when the background changes.
 @Composable
 internal fun PageBackground(page: UiNode, content: @Composable () -> Unit) {
     val brush = page.background()
-    val isAmbient = LocalIsAmbient.current
-    Box(Modifier.fillMaxSize().drawBehind { if (brush != null && !isAmbient) drawRect(brush) }) {
+    Box(Modifier.fillMaxSize().drawBehind { if (brush != null) drawRect(brush) }) {
         content()
     }
 }
 
 // The Background of a page or a control as C# resolved it (Brush.ToProtocol): a color (parseColor), or "linear x1 y1 x2 y2" or
 // "radial cx cy r" followed by each stop's color and offset. Points are relative to what it is drawn on, and a radial radius is a
-// fraction of the longer side, as in MAUI.
+// fraction of the longer side, as in MAUI. There is none on the dimmed screen.
 @Composable
 internal fun UiNode.background(): Brush? {
     val value = attribute("Background")
     val theme = MaterialTheme.colorScheme
-    return remember(value, theme) {
-        if (value.isNullOrEmpty()) null else parseBrush(value.split(' '), theme) ?: run {
+    val isAmbient = LocalIsAmbient.current
+    return remember(value, theme, isAmbient) {
+        if (value.isNullOrEmpty() || isAmbient) null else parseBrush(value.split(' '), theme) ?: run {
             reportUnknownValue(value, "Background", type)
             null
         }

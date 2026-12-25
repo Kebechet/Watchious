@@ -90,6 +90,9 @@
   <data name="Timer" xml:space="preserve">
     <value>Timer</value>
   </data>
+  <data name="DimmedScreen" xml:space="preserve">
+    <value>Dimmed screen</value>
+  </data>
   <data name="Language" xml:space="preserve">
     <value>Language</value>
   </data>

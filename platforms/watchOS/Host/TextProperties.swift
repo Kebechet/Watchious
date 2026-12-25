@@ -8,13 +8,14 @@ struct LabelNode: View {
     @Environment(\.watchiousIsListRow) private var isListRow
     @Environment(\.watchiousIsInSectionPart) private var isInSectionPart
     @Environment(\.appTheme) private var theme
+    @Environment(\.isLuminanceReduced) private var isLuminanceReduced
 
     var body: some View {
         // As in MAUI, a text with an alignment of its own has the whole width to align in.
         let spansWidth = parent != .row && node.attribute("HorizontalTextAlignment") != nil && !node.keepsOwnWidth
         let alignment = node.textAlignment(isLeading: isListRow || isInSectionPart || parent == .card)
         let style = node.attribute("Style")
-        StyledText(text: node.shownText, node: node, font: isInSectionPart && style == "Body" ? nil : TextFont(named: style))
+        StyledText(text: node.shownText(isAmbient: isLuminanceReduced), node: node, font: isInSectionPart && style == "Body" ? nil : TextFont(named: style))
             .foregroundStyle(ifSet: node.textColor(in: theme))
             .multilineTextAlignment(alignment == .leading ? .leading : alignment == .trailing ? .trailing : .center)
             .frame(maxWidth: spansWidth ? .infinity : nil, alignment: Alignment(horizontal: alignment, vertical: .center))

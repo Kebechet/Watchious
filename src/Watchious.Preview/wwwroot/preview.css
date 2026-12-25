@@ -2202,3 +2202,104 @@ main.inspector {
     overflow-wrap: normal !important;
     white-space: normal !important;
 }
+
+/* The dimmed always-on screen. Wear OS wants most of it black, so its controls have lines instead of fills, as in Ambient.kt; watchOS dims
+   what is there. */
+nav label {
+    margin-left: 16px;
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.ambient > .screen {
+    filter: brightness(0.75);
+}
+
+.ambient .spinner {
+    animation: none;
+}
+
+.wearos.ambient .spinner {
+    border: 1px solid #ffffff55;
+}
+
+.wearos.ambient :is(.button:not(.look-plain), .icon-button:not(.look-plain), .toggle, .text-field, .picker select, .card, .slider, .stepper > .step-button, .toolbar-button, .edge-button) {
+    background: none;
+    color: var(--on-surface);
+    outline: 1px solid #938f99;
+    outline-offset: -1px;
+}
+
+.wearos.ambient :is(.button, .icon-button).destructive {
+    color: var(--error);
+}
+
+/* Its own border is that line. */
+.wearos.ambient .look-outlined {
+    outline: none;
+}
+
+.wearos.ambient .slider-mark.reached {
+    background: #000;
+}
+
+.wearos.ambient .ring {
+    -webkit-mask: radial-gradient(closest-side, transparent 88%, #000 92%);
+    mask: radial-gradient(closest-side, transparent 88%, #000 92%);
+}
+
+.wearos.ambient .gauge.circle::before {
+    -webkit-mask: radial-gradient(closest-side, transparent 90%, #000 94%);
+    mask: radial-gradient(closest-side, transparent 90%, #000 94%);
+}
+
+.wearos.ambient :is(.progress-view progress, .gauge-track) {
+    height: 2px;
+    margin-block: 5px;
+}
+
+.wearos.ambient .progress-view progress {
+    appearance: none;
+    border: none;
+    background: #ffffff33;
+}
+
+.wearos.ambient .progress-view progress::-webkit-progress-bar {
+    background: #ffffff33;
+}
+
+.wearos.ambient .progress-view progress::-webkit-progress-value {
+    background: var(--primary);
+}
+
+.wearos.ambient .image.picture > img {
+    opacity: 0.5;
+}
+
+/* The time has the place of the upper one. */
+.wearos.ambient .page > .stepper:only-child:not(.placed) > .step-button {
+    visibility: hidden;
+}
+
+/* A control with IsPrivate is a dark block, whose place and size stay. */
+.ambient .private {
+    outline: none !important;
+    border-color: transparent !important;
+    border-radius: 8px;
+    background: #3c3b41 !important;
+    box-shadow: none !important;
+    color: transparent !important;
+}
+
+.ambient .private-page.private {
+    background: none !important;
+}
+
+.ambient .private > * {
+    visibility: hidden !important;
+}
+
+.ambient .private::before,
+.ambient .private::after {
+    content: none !important;
+}

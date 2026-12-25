@@ -159,7 +159,7 @@ private fun RenderView(node: UiNode, dispatch: EventDispatch, parent: LayoutPare
             SwitchButton(
                 checked = node.attribute("IsOn") == "true",
                 onCheckedChange = { isOn -> node.dispatch("toggled", isOn.toString(), dispatch) },
-                modifier = if (background != null) shownModifier.background(background, shape) else shownModifier,
+                modifier = (if (background != null) shownModifier.background(background, shape) else shownModifier).ambientOutline(shape),
                 enabled = isEnabled,
                 shape = shape,
                 colors = if (background != null) clearSwitchColors(node.textColor()) else SwitchButtonDefaults.switchButtonColors(),

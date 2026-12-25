@@ -48,6 +48,8 @@ internal sealed class WatchOSAmbientMode : IAmbientMode, IDisposable
 
     public event EventHandler<AmbientModeChangedEventArgs>? AmbientModeChanged;
 
+    public event EventHandler? AmbientTick;
+
     public void Dispose()
     {
         if (WatchOSCallbacks.AmbientMode == this)
@@ -59,6 +61,11 @@ internal sealed class WatchOSAmbientMode : IAmbientMode, IDisposable
     internal void OnNativeAmbient(bool isAmbient)
     {
         _events.Raise(AmbientModeChanged, this, new AmbientModeChangedEventArgs(isAmbient));
+    }
+
+    internal void OnNativeAmbientTick()
+    {
+        _events.Raise(AmbientTick, this);
     }
 }
 

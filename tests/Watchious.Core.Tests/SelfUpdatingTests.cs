@@ -134,12 +134,15 @@ public class SelfUpdatingTests
     }
 
     [Theory]
-    [InlineData(0, "3 min 23 sec|+3 minutes|3:23")]
-    [InlineData(1, "2 hr 23 min|\u22122 hours|2:23:00")]
-    [InlineData(2, "1 mo 9 days|+1 month|962:00:00")]
-    [InlineData(3, "4:37")]
-    [InlineData(4, "0:23")]
-    public void Preview_WritesTheTextsItself(int step, string expected)
+    [InlineData(0, false, "3 min 23 sec|+3 minutes|3:23")]
+    [InlineData(1, false, "2 hr 23 min|\u22122 hours|2:23:00")]
+    [InlineData(2, false, "1 mo 9 days|+1 month|962:00:00")]
+    [InlineData(3, false, "4:37")]
+    [InlineData(4, false, "0:23")]
+    [InlineData(0, true, "3 min|+3 minutes|3:--")]
+    [InlineData(1, true, "2 hr 23 min|\u22122 hours|2:23:--")]
+    [InlineData(3, true, "4:--")]
+    public void Preview_WritesTheTextsItself(int step, bool isAmbient, string expected)
     {
         // Arrange
         using var page = new PreviewPage("wearos");
@@ -149,7 +152,7 @@ public class SelfUpdatingTests
         }
 
         // Act
-        var texts = page.LabelTexts(GoldenTimersPage.Now);
+        var texts = page.LabelTexts(GoldenTimersPage.Now, isAmbient);
 
         // Assert
         texts.ShouldBe(expected);

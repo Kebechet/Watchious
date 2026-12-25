@@ -33,7 +33,8 @@ internal static class PreviewEssentials
         services.AddSingleton<IPreferences>(Preferences);
         services.AddSingleton<ISecureStorage>(SecureStorage);
         services.AddSingleton<IAppLifecycle, PreviewAppLifecycle>();
-        services.AddSingleton<IAmbientMode, PreviewAmbientMode>();
+        services.AddSingleton<IAmbientMode>(provider => new PreviewAmbientMode(
+            watch, provider.GetRequiredService<WatchEvents>(), provider.GetService<TimeProvider>() ?? TimeProvider.System));
         services.AddSingleton<ILocalNotifications, PreviewLocalNotifications>();
         services.AddSingleton<IBackgroundTasks, PreviewBackgroundTasks>();
         services.AddSingleton<IBackgroundTransfers, PreviewBackgroundTransfers>();
@@ -109,19 +110,6 @@ internal static class PreviewEssentials
         public AppState State => AppState.Active;
 
         public event EventHandler<AppStateChangedEventArgs>? StateChanged
-        {
-            add { }
-            remove { }
-        }
-    }
-
-    private sealed class PreviewAmbientMode : IAmbientMode
-    {
-        public bool IsSupported => false;
-
-        public bool IsAmbient => false;
-
-        public event EventHandler<AmbientModeChangedEventArgs>? AmbientModeChanged
         {
             add { }
             remove { }

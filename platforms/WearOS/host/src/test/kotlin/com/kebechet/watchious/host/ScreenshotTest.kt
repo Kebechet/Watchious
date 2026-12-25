@@ -80,7 +80,7 @@ internal class ScreenshotTest(private val name: String) {
                         configurationOfSize(watch.size),
                 ) {
                     Box(Modifier.clip(CircleShape).background(Color.Black)) {
-                        CompositionLocalProvider(LocalClock provides { NOW }) {
+                        CompositionLocalProvider(LocalClock provides { NOW }, LocalIsAmbient provides (name == "ambient")) {
                             WatchiousScreen(tree.root, error = null, onDismissError = {}, dispatch = { _, _, _ -> })
                         }
                     }

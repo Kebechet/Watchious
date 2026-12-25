@@ -8,6 +8,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.DefaultAlpha
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
@@ -24,7 +25,7 @@ import kotlin.math.roundToInt
 // A system icon, or an app image, which Watchious.Sdk adds to the app as an Android drawable named like the file.
 @Composable
 internal fun WatchImage(node: UiNode, parent: LayoutParent, modifier: Modifier) {
-    val tint = node.attribute("TintColor")?.let { parseColor(it) }
+    val tint = node.attribute("TintColor")?.let { parseContentColor(it) }
     if (node.hasIcon()) {
         // An icon is square, so one side sets both, as SwiftUI's scaledToFit does.
         WatchIcon(node, side = node.dimension("WidthRequest") ?: node.dimension("HeightRequest"), modifier, tint = tint)
@@ -54,6 +55,7 @@ internal fun WatchImage(node: UiNode, parent: LayoutParent, modifier: Modifier) 
         contentDescription = null,
         modifier = modifier.then(width).pictureArea(painter.intrinsicSize),
         contentScale = node.contentScale(),
+        alpha = if (tint == null && LocalIsAmbient.current) DIMMED_PICTURE_ALPHA else DefaultAlpha,
         colorFilter = tint?.let { ColorFilter.tint(it) },
     )
 }

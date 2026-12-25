@@ -103,6 +103,7 @@ private fun ToolbarButton(item: ToolbarItem, dispatch: EventDispatch) {
             onClick = onClick,
             modifier = Modifier.accessibility(item.node).touchTargetAwareSize(IconButtonDefaults.ExtraSmallButtonSize),
             enabled = item.isEnabled,
+            border = ambientBorder(item.isEnabled),
         ) {
             WatchIcon(
                 item.node,
@@ -111,7 +112,13 @@ private fun ToolbarButton(item: ToolbarItem, dispatch: EventDispatch) {
             )
         }
     } else {
-        CompactButton(onClick = onClick, Modifier.accessibility(item.node), enabled = item.isEnabled, colors = ButtonDefaults.filledTonalButtonColors()) {
+        CompactButton(
+            onClick = onClick,
+            Modifier.accessibility(item.node),
+            enabled = item.isEnabled,
+            colors = ButtonDefaults.filledTonalButtonColors(),
+            border = ambientBorder(item.isEnabled),
+        ) {
             Text(text.orEmpty(), Modifier.silentIfSpoken(item.node), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
@@ -149,6 +156,8 @@ internal fun BoxScope.PrimaryButton(item: ToolbarItem, dispatch: EventDispatch) 
         onClick = onClick,
         modifier = Modifier.accessibility(item.node).onVisibilityChanged { isShown = it }.then(gestureModifier),
         enabled = item.isEnabled,
+        colors = if (LocalIsAmbient.current) ButtonDefaults.outlinedButtonColors() else ButtonDefaults.buttonColors(),
+        border = ambientBorder(item.isEnabled),
         interactionSource = interactions,
     ) {
         OneHandedGestureClickIndicator(gesture, hint) {

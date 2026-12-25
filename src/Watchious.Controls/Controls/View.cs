@@ -86,6 +86,11 @@ public abstract class View : ComponentBase
     [Parameter]
     public string? AutomationId { get; set; }
 
+    // Hidden while the screen is dimmed, where others can see it: a message, a health value, a balance. On a stack it covers all that is
+    // in it.
+    [Parameter]
+    public bool IsPrivate { get; set; }
+
     // A tap anywhere on the control, also between what is in a stack. What takes taps itself keeps them, such as a Button in it.
     [Parameter]
     public EventCallback OnTapped { get; set; }
@@ -124,19 +129,20 @@ public abstract class View : ComponentBase
         builder.AddAttribute(FirstSequence + 14, nameof(IsHeading), IsHeading ?? IsHeadingByDefault ? ProtocolValue.Of(true) : null);
         builder.AddAttribute(FirstSequence + 15, nameof(IsAccessibilityHidden), IsAccessibilityHidden ? ProtocolValue.Of(true) : null);
         builder.AddAttribute(FirstSequence + 16, nameof(AutomationId), ProtocolValue.UnlessEmpty(AutomationId));
-        builder.AddAttribute(FirstSequence + 17, "ontapped", OnTapped);
-        builder.AddAttribute(FirstSequence + 18, nameof(NumberOfTapsRequired), OnTapped.HasDelegate && NumberOfTapsRequired > 1 ? ProtocolValue.Of(NumberOfTapsRequired) : null);
-        builder.AddAttribute(FirstSequence + 19, "onlongpressed", OnLongPressed);
+        builder.AddAttribute(FirstSequence + 17, nameof(IsPrivate), IsPrivate ? ProtocolValue.Of(true) : null);
+        builder.AddAttribute(FirstSequence + 18, "ontapped", OnTapped);
+        builder.AddAttribute(FirstSequence + 19, nameof(NumberOfTapsRequired), OnTapped.HasDelegate && NumberOfTapsRequired > 1 ? ProtocolValue.Of(NumberOfTapsRequired) : null);
+        builder.AddAttribute(FirstSequence + 20, "onlongpressed", OnLongPressed);
         if (OnSwiped.HasDelegate)
         {
-            builder.AddAttribute(FirstSequence + 20, "onswiped", EventCallback.Factory.Create<NativeEventArgs>(this, OnNativeSwipedAsync));
+            builder.AddAttribute(FirstSequence + 21, "onswiped", EventCallback.Factory.Create<NativeEventArgs>(this, OnNativeSwipedAsync));
         }
     }
 
     // For a control that shows text on its own background: the page's color, or one that can be read on the Background.
     private protected void AddTextColor(RenderTreeBuilder builder, Color? textColor = null)
     {
-        builder.AddAttribute(FirstSequence + 21, "TextColor", (textColor ?? ReadableColor.On(Background, BackgroundColor))?.ToProtocol());
+        builder.AddAttribute(FirstSequence + 22, "TextColor", (textColor ?? ReadableColor.On(Background, BackgroundColor))?.ToProtocol());
     }
 
     private Task OnNativeSwipedAsync(NativeEventArgs args)
