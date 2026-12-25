@@ -1,0 +1,84 @@
+@page "/power"
+@inherits PageBase
+@implements IDisposable
+@inject IBattery Battery
+@inject IThermalStatus ThermalStatus
+@inject IOffBodySensor OffBodySensor
+@inject IWaterLock WaterLock
+
+<List>
+    <Section Header="Battery" Footer="@changes">
+        <LabeledContent Text="Level" Value="@(Battery.ChargeLevel?.ToString("P0") ?? "Unknown")" />
+        <LabeledContent Text="State" Value="@Battery.State.ToString()" />
+        <LabeledContent Text="Source" Value="@Battery.PowerSource.ToString()" />
+        <LabeledContent Text="Saver" Value="@Battery.EnergySaverStatus.ToString()" />
+    </Section>
+    <Section Header="Watch">
+        <LabeledContent Text="Heat" Value="@ThermalStatus.State.ToString()" />
+        @if (OffBodySensor.IsSupported)
+        {
+            <LabeledContent Text="Worn" Value="@worn" />
+        }
+        @if (WaterLock.IsSupported)
+        {
+            <Button Text="Water Lock" OnClick="WaterLock.Enable" />
+        }
+    </Section>
+</List>
+
+@code {
+    private string changes = "Nothing has changed yet";
+    private string worn = "-";
+
+    protected override void OnInitialized()
+    {
+        Title = "Power";
+        Battery.BatteryInfoChanged += OnBatteryInfoChanged;
+        Battery.EnergySaverStatusChanged += OnEnergySaverStatusChanged;
+        ThermalStatus.StateChanged += OnThermalStateChanged;
+        OffBodySensor.ReadingChanged += OnOffBodyChanged;
+        if (OffBodySensor.IsSupported)
+        {
+            OffBodySensor.Start();
+        }
+    }
+
+    public void Dispose()
+    {
+        Battery.BatteryInfoChanged -= OnBatteryInfoChanged;
+        Battery.EnergySaverStatusChanged -= OnEnergySaverStatusChanged;
+        ThermalStatus.StateChanged -= OnThermalStateChanged;
+        OffBodySensor.ReadingChanged -= OnOffBodyChanged;
+        OffBodySensor.Stop();
+    }
+
+    private void OnBatteryInfoChanged(object? sender, BatteryInfoChangedEventArgs e)
+    {
+        Show($"Battery: {e.ChargeLevel:P0}, {e.State}, {e.PowerSource}");
+    }
+
+    private void OnEnergySaverStatusChanged(object? sender, EnergySaverStatusChangedEventArgs e)
+    {
+        Show($"Saver: {e.EnergySaverStatus}");
+    }
+
+    private void OnThermalStateChanged(object? sender, ThermalStateChangedEventArgs e)
+    {
+        Show($"Heat: {e.State}");
+    }
+
+    private void OnOffBodyChanged(object? sender, OffBodyChangedEventArgs e)
+    {
+        worn = e.Reading.IsWorn ? "Yes" : "No";
+        Show($"Worn: {worn}");
+    }
+
+    private void Show(string change)
+    {
+        _ = InvokeAsync(() =>
+        {
+            changes = change;
+            StateHasChanged();
+        });
+    }
+}

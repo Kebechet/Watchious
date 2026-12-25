@@ -35,7 +35,7 @@ public class PreviewTests
         var contents = tree.Root.Descendants().Select(node => node.Content).ToList();
         contents.ShouldContain("Count: 1");
         contents.ShouldContain("watchOS");
-        contents.ShouldContain("Watchious Preview");
+        contents.ShouldContain("Watchious Preview, virtual");
         contents.OfType<string>().ShouldContain(content => content.StartsWith("Battery: 80", StringComparison.Ordinal));
     }
 

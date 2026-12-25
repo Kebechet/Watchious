@@ -53,7 +53,7 @@ internal static class WatchOSBackgroundRefresh
             var cancellation = new CancellationTokenSource();
             Interlocked.Exchange(ref _cancellation, cancellation);
             var hasNetwork = new WatchOSConnectivity().NetworkAccess == NetworkAccess.Internet;
-            var isCharging = new WatchOSBattery().State is BatteryState.Charging or BatteryState.Full;
+            var isCharging = WatchOSBattery.Read().State is BatteryState.Charging or BatteryState.Full;
             var ids = Schedule.TakeDue(DateTimeOffset.UtcNow, hasNetwork, isCharging);
             Request(RetryDelay);
             if (App is not null)
