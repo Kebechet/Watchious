@@ -308,7 +308,7 @@ use_project_references="$(property "$APP1" WatchiousUseProjectReferences -p:Targ
 watchious_version="$(property "$APP1" WatchiousVersion -p:TargetFramework=$FRAMEWORK)"
 [ "$watchious_version" = "$VERSION" ] || fail "the SDK's WatchiousVersion is '$watchious_version', expected $VERSION."
 sdk_directory="$(property "$APP1" WatchiousSdkDirectory -p:TargetFramework=$FRAMEWORK)"
-printf '%s' "$sdk_directory" | tr '\\' '/' | grep -qi "kebechet.watchious.sdk/$VERSION_LOWER/\$" \
+grep -qi "kebechet.watchious.sdk/$VERSION_LOWER/\$" <<< "${sdk_directory//\\//}" \
     || fail "the SDK isn't the package: WatchiousSdkDirectory is '$sdk_directory'."
 echo "== the SDK is the package: $sdk_directory"
 run build-preview "$DOTNET" build "$APP1" -f $FRAMEWORK -nologo
@@ -322,7 +322,7 @@ check_served run-preview-script http://localhost:5391/preview.js 'function' \
     "$DOTNET" "$preview_app" --no-browser --urls=http://localhost:5391
 # The target creates this user's token and the app reads it, as when a live host starts before the app.
 live_token="$(property "$APP1" WatchiousLiveToken -p:TargetFramework=$FRAMEWORK -t:_WatchiousReadLiveToken)"
-printf '%s' "$live_token" | grep -qE '^[0-9a-f]{32}$' || fail "the SDK's live token is '$live_token', not 32 hexadecimal digits."
+grep -qE '^[0-9a-f]{32}$' <<< "$live_token" || fail "the SDK's live token is '$live_token', not 32 hexadecimal digits."
 check_served run-inspector "http://localhost:5392/$live_token/" '<title>Watchious inspector</title>' \
     "$DOTNET" "$preview_app" --inspector --no-browser --urls=http://localhost:5392
 if [ "$PREVIEW_ONLY" = true ]; then
@@ -414,14 +414,14 @@ run restore-optional "$DOTNET" restore "$APP2" -nologo
 check_restore WatchiousOptional "${BASE_PACKAGES[@]}" Health Messaging Push
 host_sources="$("$DOTNET" msbuild "$APP2" -nologo -getItem:WatchiousWatchOSHostSource -p:TargetFramework=$FRAMEWORK | tr -d '\r' | tr -s '\\/' '/')"
 printf '%s\n' "$host_sources" > "$LOGS/host-sources.json"
-printf '%s\n' "$host_sources" | grep -qiE "kebechet\.watchious\.health/$VERSION_LOWER/.*HealthKitWorkout\.swift" \
+grep -qiE "kebechet\.watchious\.health/$VERSION_LOWER/.*HealthKitWorkout\.swift" <<< "$host_sources" \
     || fail "Kebechet.Watchious.Health added no HealthKitWorkout.swift to WatchiousWatchOSHostSource (is its build/ targets file named after the package?)."
-printf '%s\n' "$host_sources" | grep -qiE "kebechet\.watchious\.messaging/$VERSION_LOWER/.*WatchConnectivity\.swift" \
+grep -qiE "kebechet\.watchious\.messaging/$VERSION_LOWER/.*WatchConnectivity\.swift" <<< "$host_sources" \
     || fail "Kebechet.Watchious.Messaging added no WatchConnectivity.swift to WatchiousWatchOSHostSource (is its build/ targets file named after the package?)."
-printf '%s\n' "$host_sources" | grep -qiE "kebechet\.watchious\.push/$VERSION_LOWER/.*Push\.swift" \
+grep -qiE "kebechet\.watchious\.push/$VERSION_LOWER/.*Push\.swift" <<< "$host_sources" \
     || fail "Kebechet.Watchious.Push added no Push.swift to WatchiousWatchOSHostSource (is its build/ targets file named after the package?)."
 echo "== Health, Messaging and Push add their Swift to the watchOS host"
-"$DOTNET" msbuild "$APP2" -nologo -getItem:GoogleServicesJson -p:TargetFramework=$FRAMEWORK-android | grep -q 'google-services\.json' \
+"$DOTNET" msbuild "$APP2" -nologo -getItem:GoogleServicesJson -p:TargetFramework=$FRAMEWORK-android | grep 'google-services\.json' > /dev/null \
     || fail "Kebechet.Watchious.Push didn't find Platforms/WearOS/google-services.json."
 echo "== Push finds the app's google-services.json"
 if [ "$WATCHOS" != true ]; then
@@ -436,16 +436,16 @@ if [ "$WATCHOS" != true ]; then
     ! grep -q 'WATCHIOUS023' "$LOGS/build-android-release.log" \
         || fail "the Wear OS build warns about a socket, which works there (log: $LOGS/build-android-release.log)."
     # The icons are classes in the app's dex files.
-    icons="$(read_apk "$(printf '%s\n' "$apks" | head -1)" 'classes*.dex' | grep -aoE 'Landroidx/compose/material/icons/rounded/(Hiking|Sailing)Kt;' | sort -u | tr -d '\n' || true)"
+    icons="$(read_apk "${apks%%$'\n'*}" 'classes*.dex' | grep -aoE 'Landroidx/compose/material/icons/rounded/(Hiking|Sailing)Kt;' | sort -u | tr -d '\n' || true)"
     [ "$icons" = 'Landroidx/compose/material/icons/rounded/HikingKt;' ] \
         || fail "the Wear OS Release app doesn't have the one Material icon that its page names (${icons:-none})."
     echo "== Wear OS Release app: the Material icon that a page names, without an item; WATCHIOUS016 for an icon only an expression names"
     # The template's WatchiousAppIcon: the SDK's icon tool drew an adaptive icon, which the manifest names.
-    apk="$(printf '%s\n' "$apks" | head -1)"
+    apk="${apks%%$'\n'*}"
     aapt2="$(find "${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/nonexistent}}/build-tools" -name 'aapt2*' -type f 2>/dev/null | sort | tail -1 || true)"
     [ -n "$aapt2" ] || fail "no aapt2 in the Android SDK's build-tools, to read the Wear OS app's icon."
     icon="$("$aapt2" dump badging "$apk" | tr -d '\r' | grep -oE "application-icon-[0-9]+:'[^']*'" | head -1 || true)"
-    printf '%s\n' "$icon" | grep -q 'mipmap-anydpi-v26/appicon\.xml' \
+    grep -q 'mipmap-anydpi-v26/appicon\.xml' <<< "$icon" \
         || fail "the Wear OS app's icon isn't the adaptive icon its WatchiousAppIcon draws (${icon:-none})."
     echo "== Wear OS app icon: drawn from the WatchiousAppIcon ($icon)"
     # Its shape in one color, which the host looks up by name, and which Firebase, that shows an alert itself while the app
@@ -697,7 +697,7 @@ EOF
     app_bundle="$(find "$WORK_ABS/WatchiousOptional/bin" -path "*$FRAMEWORK-watchos*" -name '*.app' -type d 2>/dev/null | head -1)"
     [ -n "$app_bundle" ] || fail "the watchOS build made no .app."
     echo "== watchOS simulator app: $app_bundle"
-    xcrun assetutil --info "$app_bundle/Assets.car" 2>/dev/null | grep -q '"Name" : "AppIcon"' \
+    xcrun assetutil --info "$app_bundle/Assets.car" 2>/dev/null | grep '"Name" : "AppIcon"' > /dev/null \
         || fail "the watchOS app's Assets.car has no AppIcon: the template's WatchiousAppIcon wasn't drawn."
     echo "== watchOS app icon: drawn from the WatchiousAppIcon"
     info_plist="$app_bundle/Info.plist"
@@ -806,10 +806,10 @@ check_restore WatchiousFromSourceVersion "${BASE_PACKAGES[@]}"
 
 # 5. Live mode: dotnet build -t:WatchiousLive starts a live host, which comes from the SDK package.
 live_apk="$(property "$APP1" WatchiousWearOSLiveApk -p:TargetFramework=$FRAMEWORK-android | tr '\\' '/')"
-printf '%s' "$live_apk" | grep -qi "kebechet.watchious.sdk/$VERSION_LOWER/live/WearOS/watchious-live\.apk\$" && [ -f "$live_apk" ] \
+grep -qi "kebechet.watchious.sdk/$VERSION_LOWER/live/WearOS/watchious-live\.apk\$" <<< "$live_apk" && [ -f "$live_apk" ] \
     || fail "the Wear OS live host isn't the SDK package's: WatchiousWearOSLiveApk is '$live_apk'."
 live_sources="$(property "$APP1" WatchiousWatchOSLiveDirectory -p:TargetFramework=$FRAMEWORK | tr '\\' '/')"
-printf '%s' "$live_sources" | grep -qi "kebechet.watchious.sdk/$VERSION_LOWER/live/watchOS/\$" \
+grep -qi "kebechet.watchious.sdk/$VERSION_LOWER/live/watchOS/\$" <<< "$live_sources" \
     && [ -f "$live_sources/LiveRuntime.swift" ] && [ -f "$live_sources/Info.plist" ] \
     || fail "the watchOS live host's sources aren't the SDK package's: WatchiousWatchOSLiveDirectory is '$live_sources'."
 echo "== the live hosts are the SDK package's: $live_apk, $live_sources"
