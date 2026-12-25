@@ -167,7 +167,7 @@ internal fun UiNode.minimumBottomPadding(): Dp = when (type) {
 
 @Composable
 private fun UiNode.minimumPadding(): Dp = when (type) {
-    "Image", "ProgressView", "Gauge", TOOLBAR_ROW_TYPE -> IconButtonDefaults.minimumVerticalListContentPadding
+    "Image", "ProgressView", "Gauge", "IconButton", TOOLBAR_ROW_TYPE -> IconButtonDefaults.minimumVerticalListContentPadding
     else -> ButtonDefaults.minimumVerticalListContentPadding
 }
 
@@ -178,7 +178,7 @@ internal fun UiNode.edgeRow(select: (List<UiNode>) -> UiNode?): UiNode? {
 }
 
 internal fun UiNode.corner(): Dp = when (type) {
-    "Button", "NavigationLink", "Toggle", "TextField", TOOLBAR_ROW_TYPE -> CONTROL_CORNER
+    "Button", "IconButton", "NavigationLink", "Toggle", "TextField", TOOLBAR_ROW_TYPE -> CONTROL_CORNER
     else -> TEXT_CORNER
 }
 

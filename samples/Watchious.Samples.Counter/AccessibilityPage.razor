@@ -15,9 +15,9 @@
     </Section>
     <Section Header="A group">
         <HStack Description="Sets" AutomationId="sets">
-            <Button Text="−" Description="Remove a set" AutomationId="remove-set" OnClick="() => ChangeSets(-1)" />
+            <IconButton Icon="Icon.Minus" Description="Remove a set" AutomationId="remove-set" OnClick="() => ChangeSets(-1)" />
             <Label AutomationId="set-count">@sets</Label>
-            <Button Text="+" Description="Add a set" Hint="Says how many there are" AutomationId="add-set" OnClick="() => ChangeSets(1)" />
+            <IconButton Icon="Icon.Plus" Description="Add a set" Hint="Says how many there are" AutomationId="add-set" OnClick="() => ChangeSets(1)" />
         </HStack>
     </Section>
     <Section Header="Names">

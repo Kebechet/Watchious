@@ -348,7 +348,8 @@ its code creates a `ClientWebSocket`, a `SocketsHttpHandler` or a class of `Syst
 | ✅ `LabeledContent` (a text and its value) | `LabeledContent` | the same as a row of texts |
 | ✅ `NavigationLink` (a row that opens a page) | `Button` with a chevron | tonal `Button` with a chevron, the value below its text |
 | ✅ `Label` | `Text` | `Text` |
-| ✅ `Button` | `Button` | `Button` |
+| ✅ `Button` | `Button` | `Button`, or `CompactButton` |
+| ✅ `IconButton` (a round button with an icon) | `Button` with a circle as its shape | `IconButton` |
 | ✅ `Toggle` (with a `Text` label) | `Toggle` | `SwitchButton` |
 | ✅ `Image` (app images and system icons) | `Image`, `Image(systemName:)` for SF Symbols | `Image`, `Icon` for Material icons |
 | ✅ `ProgressView` | `ProgressView` | `CircularProgressIndicator` / `LinearProgressIndicator` |
@@ -632,6 +633,34 @@ round screen while their page is shown, wherever the page puts them. An Apple Wa
 Styling uses semantic tokens (`TextStyle.Title`, `ThemeColors.Primary`) plus a few explicit values such as colour, padding and
 font size. There is no CSS.
 
+### Buttons
+
+```razor
+<Button Text="Start run" SecondaryText="5 km" Icon="Icon.Play" OnClick="StartAsync" />
+<Button Text="Delete" Style="ButtonStyle.Tonal" Role="ButtonRole.Destructive" OnClick="DeleteAsync" />
+<Button Text="Undo" Size="ButtonSize.Compact" OnClick="Undo" />
+<IconButton Icon="Icon.Plus" Description="Add a set" OnClick="AddSet" />
+```
+
+| `Style` | watchOS | Wear OS |
+|---|---|---|
+| `Automatic` (the default) | SwiftUI's gray button, or the row itself in a `List` | `Filled`, an `IconButton` `Tonal`, a `Button` with `ButtonRole.Cancel` `Outlined` |
+| `Filled`: the page's main action | `.borderedProminent`: the theme's `Primary`, or a lighter gray | `Button` |
+| `Tonal` | `.bordered` | `FilledTonalButton` |
+| `Outlined` | `.bordered`, as watchOS has no outlined buttons | `OutlinedButton` |
+| `Plain`: only its text | `.plain` | `ChildButton` |
+
+- `Role="ButtonRole.Destructive"` gives every style the theme's `Error` color. `TextColor` and `Background` win over the colors of
+  the style and the role.
+- `Icon` is before the text, with `AppleSymbol` and `MaterialIcon` for one platform's own, as in `Image`. `SecondaryText` is a smaller
+  text below the `Text`.
+- `Size="ButtonSize.Compact"` is a lower button with one line of text, without the `SecondaryText`. On Wear OS it is only as wide as
+  its content, unless it has `LayoutOptions.Fill`.
+- An `IconButton` is round. A `WidthRequest` or a `HeightRequest` alone sets both its sides, and its icon grows with them.
+- In a `List` on an Apple Watch a `Button` is the row. A compact one, an `IconButton`, and buttons in a stack keep their own shape.
+
+The Counter sample's Buttons page shows them.
+
 ### Screen sizes
 
 An Apple Watch is 162 to 211 points wide, and a Wear OS watch has 192 dp or more, usually round. A page doesn't have to do much
@@ -670,7 +699,7 @@ section's header as headings. A page adds what they can't know, and every contro
     <Image Icon="Icon.Heart" />
     <Label Style="TextStyle.LargeNumeral">@bpm</Label>
 </HStack>
-<Button Text="+" Description="Add a set" Hint="Says how many there are" AutomationId="add-set" OnClick="AddSet" />
+<IconButton Icon="Icon.Plus" Description="Add a set" Hint="Says how many there are" AutomationId="add-set" OnClick="AddSet" />
 <Toggle Description="Sound" @bind-IsOn="hasSound" />
 ```
 
@@ -684,6 +713,8 @@ section's header as headings. A page adds what they can't know, and every contro
 
 - **Every control needs a name.** A `Toggle` with neither a `Text` nor a `Description` gets the build warning
   [WATCHIOUS028](docs/troubleshooting.md#watchious028). A `ToolbarItem` that shows an `Icon` says its `Text`.
+  An `IconButton`, and a `Button` with only an icon, say the icon's own name, which Wear OS has only in English: give them a
+  `Description`.
 - `DigitalCrownRotation` is a slider for both screen readers, so it can be turned without the crown. A `Description` says what is turned.
 - `ISemanticScreenReader.Announce("4 sets")` says a change that happened elsewhere on the page. It says nothing while the screen
   reader is off.
@@ -745,8 +776,8 @@ apps have such actions:
 | `TopLeading`, `TopTrailing` | the top left and top right corner; on an opened page `TopLeading` takes the place of the back button, and the swipe from the left edge still goes back | a row of buttons above the page's content |
 | `Bottom` | beside the main action | a row of buttons below the page's content |
 
-- An item shows its `Icon`, or else its `Text`. With an `Icon`, the `Text` is what VoiceOver and TalkBack say, unless it has a
-  `Description` ([Accessibility](#accessibility)).
+- An item shows its `Icon` (or one platform's own, `AppleSymbol` or `MaterialIcon`), or else its `Text`. With an `Icon`, the `Text` is
+  what VoiceOver and TalkBack say, unless it has a `Description` ([Accessibility](#accessibility)).
 - An item can be anywhere in the page's markup, and it takes no place there. `@if` and `IsVisible` add and remove it, `IsEnabled`
   disables it, and so does a disabled control around it.
 - A page has one item in each of the first three places. Each further one there is shown like `Bottom`.

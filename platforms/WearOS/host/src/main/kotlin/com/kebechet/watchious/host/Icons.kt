@@ -1,6 +1,8 @@
 package com.kebechet.watchious.host
 
+import android.content.pm.ApplicationInfo
 import android.util.Log
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Chat
 import androidx.compose.material.icons.automirrored.rounded.DirectionsBike
@@ -50,7 +52,15 @@ import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.material.icons.rounded.Wifi
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.Dp
+import androidx.wear.compose.material3.Icon
+import androidx.wear.compose.material3.MaterialTheme
+import androidx.wear.compose.material3.Text
 
 // Watchious's shared icons (Watchious.Controls.Icon) as Material icons of the Rounded style, the style of Wear OS.
 // Referenced one by one, so that R8 keeps these and drops the rest of material-icons-extended from a release app.
@@ -127,3 +137,51 @@ internal fun materialIcon(name: String): ImageVector? {
     Log.w(LOG_TAG, "Unknown Material icon $name: no Icons.Rounded.$name or Icons.AutoMirrored.Rounded.$name")
     return null
 }
+
+internal fun UiNode.hasIcon(): Boolean = !attribute("MaterialIcon").isNullOrEmpty() || !attribute("Icon").isNullOrEmpty()
+
+// MaterialIcon names any Material icon and wins over Icon, the shared set, which stands in when the name isn't found (such as an icon
+// R8 left out of a release build).
+@Composable
+internal fun UiNode.icon(): ImageVector? {
+    val materialName = attribute("MaterialIcon")
+    val iconName = attribute("Icon")
+    return remember(materialName, iconName) {
+        val own = if (materialName.isNullOrEmpty()) null else materialIcon(materialName)
+        own ?: iconName?.let { name ->
+            watchiousIcon(name) ?: run {
+                reportUnknownValue(name, "Icon", type)
+                null
+            }
+        }
+    }
+}
+
+// The icon that a control names. One that isn't found is logged, and shows as a warning in a debuggable build.
+@Composable
+internal fun WatchIcon(node: UiNode, side: Dp?, modifier: Modifier = Modifier, contentDescription: String? = null) {
+    val icon = node.icon()
+    if (icon == null) {
+        val isDebuggable = (LocalContext.current.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
+        if (isDebuggable) {
+            Text(
+                "⚠️ ${node.attribute("MaterialIcon") ?: node.attribute("Icon")}",
+                modifier = modifier,
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+        return
+    }
+
+    // Compose scales a vector up only when both sides are fixed.
+    Icon(imageVector = icon, contentDescription = contentDescription, modifier = if (side != null) modifier.size(side) else modifier)
+}
+
+// What TalkBack says for an icon that nothing else names: "Chevron left" for ChevronLeft.
+internal fun UiNode.iconName(): String? {
+    val name = attribute("Icon")?.takeIf { it.isNotEmpty() } ?: attribute("MaterialIcon")?.takeIf { it.isNotEmpty() } ?: return null
+    return name.replace(WORD_START) { " " + it.value.lowercase() }
+}
+
+private val WORD_START = Regex("(?<=[a-z0-9])[A-Z]")

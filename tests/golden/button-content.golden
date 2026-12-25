@@ -1,0 +1,312 @@
+# Buttons with an icon and a second text, small ones, and ones in a List.
+> AwAAAAsAAAAAAQEAAAAPAAAATmF2aWdhdGlvblN0YWNrBQEAAAAEAAAAYmFjawEAAAAAAAAAAQIAAAAEAAAAUGFnZQMCAAAABQAAAFJvdXRlAQAAAC8IAQAAAAAAAAACAAAACAAAAAAAAAAAAQAAAAEDAAAACgAAAFNjcm9sbFZpZXcCBAAAAA0AAAAKICAgICAgICAgICAgCAMAAAAAAAAABAAAAAIFAAAADQAAAAogICAgICAgICAgICAIAwAAAAEAAAAFAAAACAIAAAAAAAAAAwAAAAEGAAAABgAAAEJ1dHRvbgMGAAAABAAAAFRleHQJAAAAU3RhcnQgcnVuBQYAAAAFAAAAY2xpY2sCAAAAAAAAAAMGAAAADQAAAFNlY29uZGFyeVRleHQEAAAANSBrbQMGAAAABAAAAEljb24EAAAAUGxheQgDAAAAAAAAAAYAAAABBwAAAAYAAABCdXR0b24DBwAAAAQAAABUZXh0CAAAAExhc3QgcnVuBQcAAAAFAAAAY2xpY2sDAAAAAAAAAAMHAAAADQAAAFNlY29uZGFyeVRleHQVAAAAWWVzdGVyZGF5LCA0MiBtaW51dGVzAwcAAAAFAAAAU3R5bGUFAAAAVG9uYWwIAwAAAAIAAAAHAAAAAQgAAAAGAAAAQnV0dG9uBQgAAAAFAAAAY2xpY2sEAAAAAAAAAAMIAAAABAAAAEljb24IAAAAU2V0dGluZ3MDCAAAAAUAAABTdHlsZQgAAABPdXRsaW5lZAgDAAAABAAAAAgAAAA=
+  Reset
+  CreateElement 1 NavigationStack
+  SetEvent 1 back=1
+  CreateElement 2 Page
+  SetAttribute 2 Route=/
+  InsertChild 1[0] 2
+  InsertChild 0[0] 1
+  CreateElement 3 ScrollView
+  CreateText 4 "\n            "
+  InsertChild 3[0] 4
+  CreateText 5 "\n            "
+  InsertChild 3[1] 5
+  InsertChild 2[0] 3
+  CreateElement 6 Button
+  SetAttribute 6 Text=Start run
+  SetEvent 6 click=2
+  SetAttribute 6 SecondaryText=5 km
+  SetAttribute 6 Icon=Play
+  InsertChild 3[0] 6
+  CreateElement 7 Button
+  SetAttribute 7 Text=Last run
+  SetEvent 7 click=3
+  SetAttribute 7 SecondaryText=Yesterday, 42 minutes
+  SetAttribute 7 Style=Tonal
+  InsertChild 3[2] 7
+  CreateElement 8 Button
+  SetEvent 8 click=4
+  SetAttribute 8 Icon=Settings
+  SetAttribute 8 Style=Outlined
+  InsertChild 3[4] 8
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 ScrollView
+|         6 Button Icon="Play" SecondaryText="5 km" Text="Start run" @click=2
+|         4 #text "\n            "
+|         7 Button SecondaryText="Yesterday, 42 minutes" Style="Tonal" Text="Last run" @click=3
+|         5 #text "\n            "
+|         8 Button Icon="Settings" Style="Outlined" @click=4
+> AwAAAAkCAAAAAAAAAAEJAAAACgAAAFNjcm9sbFZpZXcDCQAAAAkAAABJc0VuYWJsZWQFAAAAZmFsc2UCCgAAAA0AAAAKICAgICAgICAgICAgCAkAAAAAAAAACgAAAAILAAAADQAAAAogICAgICAgICAgICAICQAAAAEAAAALAAAACAIAAAAAAAAACQAAAAEMAAAABgAAAEJ1dHRvbgMMAAAABAAAAFRleHQJAAAAU3RhcnQgcnVuBQwAAAAFAAAAY2xpY2sFAAAAAAAAAAMMAAAADQAAAFNlY29uZGFyeVRleHQEAAAANSBrbQMMAAAABAAAAEljb24EAAAAUGxheQgJAAAAAAAAAAwAAAABDQAAAAYAAABCdXR0b24DDQAAAAQAAABUZXh0CAAAAExhc3QgcnVuBQ0AAAAFAAAAY2xpY2sGAAAAAAAAAAMNAAAABQAAAFN0eWxlBgAAAEZpbGxlZAMNAAAABAAAAFJvbGULAAAARGVzdHJ1Y3RpdmUICQAAAAIAAAANAAAAAQ4AAAAGAAAASFN0YWNrAg8AAAARAAAACiAgICAgICAgICAgICAgICAIDgAAAAAAAAAPAAAAAhAAAAARAAAACiAgICAgICAgICAgICAgICAIDgAAAAEAAAAQAAAACAkAAAAEAAAADgAAAAERAAAACgAAAEljb25CdXR0b24DEQAAAAQAAABJY29uBAAAAFBsdXMFEQAAAAUAAABjbGljawcAAAAAAAAACA4AAAAAAAAAEQAAAAESAAAACgAAAEljb25CdXR0b24DEgAAAAQAAABJY29uBAAAAFBsdXMFEgAAAAUAAABjbGljawgAAAAAAAAAAxIAAAAKAAAAQmFja2dyb3VuZAkAAAAjMDA4MDgwRkYDEgAAAAkAAABUZXh0Q29sb3IJAAAAI0ZGRkZGRkZGCA4AAAACAAAAEgAAAAETAAAABgAAAEJ1dHRvbgMTAAAABAAAAFRleHQDAAAAU2V0BRMAAAAFAAAAY2xpY2sJAAAAAAAAAAMTAAAABAAAAEljb24EAAAAUGx1cwMTAAAABAAAAFNpemUHAAAAQ29tcGFjdAgOAAAABAAAABMAAAA=
+  RemoveChild 2[0]
+  CreateElement 9 ScrollView
+  SetAttribute 9 IsEnabled=false
+  CreateText 10 "\n            "
+  InsertChild 9[0] 10
+  CreateText 11 "\n            "
+  InsertChild 9[1] 11
+  InsertChild 2[0] 9
+  CreateElement 12 Button
+  SetAttribute 12 Text=Start run
+  SetEvent 12 click=5
+  SetAttribute 12 SecondaryText=5 km
+  SetAttribute 12 Icon=Play
+  InsertChild 9[0] 12
+  CreateElement 13 Button
+  SetAttribute 13 Text=Last run
+  SetEvent 13 click=6
+  SetAttribute 13 Style=Filled
+  SetAttribute 13 Role=Destructive
+  InsertChild 9[2] 13
+  CreateElement 14 HStack
+  CreateText 15 "\n                "
+  InsertChild 14[0] 15
+  CreateText 16 "\n                "
+  InsertChild 14[1] 16
+  InsertChild 9[4] 14
+  CreateElement 17 IconButton
+  SetAttribute 17 Icon=Plus
+  SetEvent 17 click=7
+  InsertChild 14[0] 17
+  CreateElement 18 IconButton
+  SetAttribute 18 Icon=Plus
+  SetEvent 18 click=8
+  SetAttribute 18 Background=#008080FF
+  SetAttribute 18 TextColor=#FFFFFFFF
+  InsertChild 14[2] 18
+  CreateElement 19 Button
+  SetAttribute 19 Text=Set
+  SetEvent 19 click=9
+  SetAttribute 19 Icon=Plus
+  SetAttribute 19 Size=Compact
+  InsertChild 14[4] 19
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       9 ScrollView IsEnabled="false"
+|         12 Button Icon="Play" SecondaryText="5 km" Text="Start run" @click=5
+|         10 #text "\n            "
+|         13 Button Role="Destructive" Style="Filled" Text="Last run" @click=6
+|         11 #text "\n            "
+|         14 HStack
+|           17 IconButton Icon="Plus" @click=7
+|           15 #text "\n                "
+|           18 IconButton Background="#008080FF" Icon="Plus" TextColor="#FFFFFFFF" @click=8
+|           16 #text "\n                "
+|           19 Button Icon="Plus" Size="Compact" Text="Set" @click=9
+> AwAAAAkCAAAAAAAAAAEUAAAABgAAAFZTdGFjawIVAAAADQAAAAogICAgICAgICAgICAIFAAAAAAAAAAVAAAAAhYAAAANAAAACiAgICAgICAgICAgIAgUAAAAAQAAABYAAAAIAgAAAAAAAAAUAAAAARcAAAAGAAAAQnV0dG9uAxcAAAAEAAAAVGV4dAQAAABVbmRvBRcAAAAFAAAAY2xpY2sKAAAAAAAAAAMXAAAABAAAAFNpemUHAAAAQ29tcGFjdAgUAAAAAAAAABcAAAABGAAAAAYAAABCdXR0b24DGAAAAAQAAABUZXh0AwAAAFNldAUYAAAABQAAAGNsaWNrCwAAAAAAAAADGAAAAAQAAABJY29uBAAAAFBsdXMDGAAAAAUAAABTdHlsZQUAAABUb25hbAMYAAAABAAAAFNpemUHAAAAQ29tcGFjdAgUAAAAAgAAABgAAAABGQAAAAYAAABIU3RhY2sCGgAAABEAAAAKICAgICAgICAgICAgICAgIAgZAAAAAAAAABoAAAACGwAAABEAAAAKICAgICAgICAgICAgICAgIAgZAAAAAQAAABsAAAAIFAAAAAQAAAAZAAAAARwAAAAGAAAAQnV0dG9uBRwAAAAFAAAAY2xpY2sMAAAAAAAAAAMcAAAABAAAAEljb24EAAAARWRpdAMcAAAABQAAAFN0eWxlCAAAAE91dGxpbmVkAxwAAAAEAAAAU2l6ZQcAAABDb21wYWN0CBkAAAAAAAAAHAAAAAEdAAAACgAAAEljb25CdXR0b24DHQAAAAQAAABJY29uBAAAAEVkaXQDHQAAAAQAAABTaXplBwAAAENvbXBhY3QFHQAAAAUAAABjbGljaw0AAAAAAAAACBkAAAACAAAAHQAAAAEeAAAABgAAAEJ1dHRvbgMeAAAABAAAAFRleHQDAAAAUmVkBR4AAAAFAAAAY2xpY2sOAAAAAAAAAAMeAAAABAAAAFNpemUHAAAAQ29tcGFjdAMeAAAACgAAAEJhY2tncm91bmQJAAAAI0ZGMDAwMEZGAx4AAAAJAAAAVGV4dENvbG9yCQAAACNGRkZGRkZGRggZAAAABAAAAB4AAAA=
+  RemoveChild 2[0]
+  CreateElement 20 VStack
+  CreateText 21 "\n            "
+  InsertChild 20[0] 21
+  CreateText 22 "\n            "
+  InsertChild 20[1] 22
+  InsertChild 2[0] 20
+  CreateElement 23 Button
+  SetAttribute 23 Text=Undo
+  SetEvent 23 click=10
+  SetAttribute 23 Size=Compact
+  InsertChild 20[0] 23
+  CreateElement 24 Button
+  SetAttribute 24 Text=Set
+  SetEvent 24 click=11
+  SetAttribute 24 Icon=Plus
+  SetAttribute 24 Style=Tonal
+  SetAttribute 24 Size=Compact
+  InsertChild 20[2] 24
+  CreateElement 25 HStack
+  CreateText 26 "\n                "
+  InsertChild 25[0] 26
+  CreateText 27 "\n                "
+  InsertChild 25[1] 27
+  InsertChild 20[4] 25
+  CreateElement 28 Button
+  SetEvent 28 click=12
+  SetAttribute 28 Icon=Edit
+  SetAttribute 28 Style=Outlined
+  SetAttribute 28 Size=Compact
+  InsertChild 25[0] 28
+  CreateElement 29 IconButton
+  SetAttribute 29 Icon=Edit
+  SetAttribute 29 Size=Compact
+  SetEvent 29 click=13
+  InsertChild 25[2] 29
+  CreateElement 30 Button
+  SetAttribute 30 Text=Red
+  SetEvent 30 click=14
+  SetAttribute 30 Size=Compact
+  SetAttribute 30 Background=#FF0000FF
+  SetAttribute 30 TextColor=#FFFFFFFF
+  InsertChild 25[4] 30
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       20 VStack
+|         23 Button Size="Compact" Text="Undo" @click=10
+|         21 #text "\n            "
+|         24 Button Icon="Plus" Size="Compact" Style="Tonal" Text="Set" @click=11
+|         22 #text "\n            "
+|         25 HStack
+|           28 Button Icon="Edit" Size="Compact" Style="Outlined" @click=12
+|           26 #text "\n                "
+|           29 IconButton Icon="Edit" Size="Compact" @click=13
+|           27 #text "\n                "
+|           30 Button Background="#FF0000FF" Size="Compact" Text="Red" TextColor="#FFFFFFFF" @click=14
+> AwAAAAkCAAAAAAAAAAEfAAAABgAAAFZTdGFjawIgAAAADQAAAAogICAgICAgICAgICAIHwAAAAAAAAAgAAAAAiEAAAANAAAACiAgICAgICAgICAgIAgfAAAAAQAAACEAAAAIAgAAAAAAAAAfAAAAASIAAAAGAAAASFN0YWNrAiMAAAARAAAACiAgICAgICAgICAgICAgICAIIgAAAAAAAAAjAAAAAiQAAAARAAAACiAgICAgICAgICAgICAgICAIIgAAAAEAAAAkAAAACB8AAAAAAAAAIgAAAAElAAAABgAAAEJ1dHRvbgMlAAAABAAAAFRleHQEAAAAQnVybgUlAAAABQAAAGNsaWNrDwAAAAAAAAADJQAAAA0AAABTZWNvbmRhcnlUZXh0CAAAADMwMCBrY2FsAyUAAAAEAAAASWNvbgUAAABGbGFtZQMlAAAACgAAAEJhY2tncm91bmQmAAAAbGluZWFyIDAgMCAxIDAgI0ZGRDcwMEZGIDAgI0ZGNDUwMEZGIDEDJQAAAAkAAABUZXh0Q29sb3IJAAAAIzAwMDAwMEZGCB8AAAACAAAAJQAAAAEmAAAABgAAAEJ1dHRvbgMmAAAABAAAAFRleHQDAAAATG93BSYAAAAFAAAAY2xpY2sQAAAAAAAAAAMmAAAABQAAAFN0eWxlBQAAAFRvbmFsAyYAAAANAAAASGVpZ2h0UmVxdWVzdAIAAAAzMAgfAAAABAAAACYAAAABJwAAAAoAAABJY29uQnV0dG9uAycAAAAEAAAASWNvbgQAAABQbGF5AycAAAAFAAAAU3R5bGUGAAAARmlsbGVkBScAAAAFAAAAY2xpY2sRAAAAAAAAAAMnAAAADAAAAFdpZHRoUmVxdWVzdAIAAAA1NggiAAAAAAAAACcAAAABKAAAAAoAAABJY29uQnV0dG9uAygAAAAEAAAASWNvbgQAAABTdG9wBSgAAAAFAAAAY2xpY2sSAAAAAAAAAAMoAAAADQAAAEhlaWdodFJlcXVlc3QCAAAAMzYDKAAAAAkAAABUZXh0Q29sb3IJAAAAI0ZGQTUwMEZGCCIAAAACAAAAKAAAAAEpAAAACgAAAEljb25CdXR0b24DKQAAAAQAAABJY29uBQAAAEhlYXJ0BSkAAAAFAAAAY2xpY2sTAAAAAAAAAAMpAAAACgAAAEJhY2tncm91bmQmAAAAbGluZWFyIDAgMCAxIDAgI0ZGRDcwMEZGIDAgI0ZGNDUwMEZGIDEDKQAAAAkAAABUZXh0Q29sb3IJAAAAIzAwMDAwMEZGCCIAAAAEAAAAKQAAAA==
+  RemoveChild 2[0]
+  CreateElement 31 VStack
+  CreateText 32 "\n            "
+  InsertChild 31[0] 32
+  CreateText 33 "\n            "
+  InsertChild 31[1] 33
+  InsertChild 2[0] 31
+  CreateElement 34 HStack
+  CreateText 35 "\n                "
+  InsertChild 34[0] 35
+  CreateText 36 "\n                "
+  InsertChild 34[1] 36
+  InsertChild 31[0] 34
+  CreateElement 37 Button
+  SetAttribute 37 Text=Burn
+  SetEvent 37 click=15
+  SetAttribute 37 SecondaryText=300 kcal
+  SetAttribute 37 Icon=Flame
+  SetAttribute 37 Background=linear 0 0 1 0 #FFD700FF 0 #FF4500FF 1
+  SetAttribute 37 TextColor=#000000FF
+  InsertChild 31[2] 37
+  CreateElement 38 Button
+  SetAttribute 38 Text=Low
+  SetEvent 38 click=16
+  SetAttribute 38 Style=Tonal
+  SetAttribute 38 HeightRequest=30
+  InsertChild 31[4] 38
+  CreateElement 39 IconButton
+  SetAttribute 39 Icon=Play
+  SetAttribute 39 Style=Filled
+  SetEvent 39 click=17
+  SetAttribute 39 WidthRequest=56
+  InsertChild 34[0] 39
+  CreateElement 40 IconButton
+  SetAttribute 40 Icon=Stop
+  SetEvent 40 click=18
+  SetAttribute 40 HeightRequest=36
+  SetAttribute 40 TextColor=#FFA500FF
+  InsertChild 34[2] 40
+  CreateElement 41 IconButton
+  SetAttribute 41 Icon=Heart
+  SetEvent 41 click=19
+  SetAttribute 41 Background=linear 0 0 1 0 #FFD700FF 0 #FF4500FF 1
+  SetAttribute 41 TextColor=#000000FF
+  InsertChild 34[4] 41
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       31 VStack
+|         34 HStack
+|           39 IconButton Icon="Play" Style="Filled" WidthRequest="56" @click=17
+|           35 #text "\n                "
+|           40 IconButton HeightRequest="36" Icon="Stop" TextColor="#FFA500FF" @click=18
+|           36 #text "\n                "
+|           41 IconButton Background="linear 0 0 1 0 #FFD700FF 0 #FF4500FF 1" Icon="Heart" TextColor="#000000FF" @click=19
+|         32 #text "\n            "
+|         37 Button Background="linear 0 0 1 0 #FFD700FF 0 #FF4500FF 1" Icon="Flame" SecondaryText="300 kcal" Text="Burn" TextColor="#000000FF" @click=15
+|         33 #text "\n            "
+|         38 Button HeightRequest="30" Style="Tonal" Text="Low" @click=16
+> AwAAAAkCAAAAAAAAAAEqAAAABAAAAExpc3QCKwAAAA0AAAAKICAgICAgICAgICAgCCoAAAAAAAAAKwAAAAIsAAAADQAAAAogICAgICAgICAgICAIKgAAAAEAAAAsAAAAAi0AAAANAAAACiAgICAgICAgICAgIAgqAAAAAgAAAC0AAAAIAgAAAAAAAAAqAAAAAS4AAAAGAAAAQnV0dG9uAy4AAAAEAAAAVGV4dAkAAABTdGFydCBydW4FLgAAAAUAAABjbGljaxQAAAAAAAAAAy4AAAANAAAAU2Vjb25kYXJ5VGV4dAQAAAA1IGttAy4AAAAEAAAASWNvbgQAAABQbGF5CCoAAAAAAAAALgAAAAEvAAAABgAAAEJ1dHRvbgMvAAAABAAAAFRleHQGAAAARmlsbGVkBS8AAAAFAAAAY2xpY2sVAAAAAAAAAAMvAAAABQAAAFN0eWxlBgAAAEZpbGxlZAgqAAAAAgAAAC8AAAABMAAAAAYAAABCdXR0b24DMAAAAAQAAABUZXh0BgAAAERlbGV0ZQUwAAAABQAAAGNsaWNrFgAAAAAAAAADMAAAAAUAAABTdHlsZQUAAABQbGFpbgMwAAAABAAAAFJvbGULAAAARGVzdHJ1Y3RpdmUIKgAAAAQAAAAwAAAAATEAAAAGAAAAQnV0dG9uAzEAAAAEAAAAVGV4dAcAAABDb21wYWN0BTEAAAAFAAAAY2xpY2sXAAAAAAAAAAMxAAAABAAAAFNpemUHAAAAQ29tcGFjdAgqAAAABgAAADEAAAA=
+  RemoveChild 2[0]
+  CreateElement 42 List
+  CreateText 43 "\n            "
+  InsertChild 42[0] 43
+  CreateText 44 "\n            "
+  InsertChild 42[1] 44
+  CreateText 45 "\n            "
+  InsertChild 42[2] 45
+  InsertChild 2[0] 42
+  CreateElement 46 Button
+  SetAttribute 46 Text=Start run
+  SetEvent 46 click=20
+  SetAttribute 46 SecondaryText=5 km
+  SetAttribute 46 Icon=Play
+  InsertChild 42[0] 46
+  CreateElement 47 Button
+  SetAttribute 47 Text=Filled
+  SetEvent 47 click=21
+  SetAttribute 47 Style=Filled
+  InsertChild 42[2] 47
+  CreateElement 48 Button
+  SetAttribute 48 Text=Delete
+  SetEvent 48 click=22
+  SetAttribute 48 Style=Plain
+  SetAttribute 48 Role=Destructive
+  InsertChild 42[4] 48
+  CreateElement 49 Button
+  SetAttribute 49 Text=Compact
+  SetEvent 49 click=23
+  SetAttribute 49 Size=Compact
+  InsertChild 42[6] 49
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       42 List
+|         46 Button Icon="Play" SecondaryText="5 km" Text="Start run" @click=20
+|         43 #text "\n            "
+|         47 Button Style="Filled" Text="Filled" @click=21
+|         44 #text "\n            "
+|         48 Button Role="Destructive" Style="Plain" Text="Delete" @click=22
+|         45 #text "\n            "
+|         49 Button Size="Compact" Text="Compact" @click=23
+> AwAAAAkCAAAAAAAAAAEyAAAABAAAAExpc3QCMwAAAA0AAAAKICAgICAgICAgICAgCDIAAAAAAAAAMwAAAAI0AAAADQAAAAogICAgICAgICAgICAIMgAAAAEAAAA0AAAACAIAAAAAAAAAMgAAAAE1AAAACgAAAEljb25CdXR0b24DNQAAAAQAAABJY29uBAAAAFBsdXMFNQAAAAUAAABjbGljaxgAAAAAAAAACDIAAAAAAAAANQAAAAE2AAAABgAAAEhTdGFjawI3AAAAEQAAAAogICAgICAgICAgICAgICAgCDYAAAAAAAAANwAAAAI4AAAAEQAAAAogICAgICAgICAgICAgICAgCDYAAAABAAAAOAAAAAgyAAAAAgAAADYAAAABOQAAAAYAAABCdXR0b24DOQAAAAQAAABUZXh0BgAAAERlbGV0ZQU5AAAABQAAAGNsaWNrGQAAAAAAAAADOQAAAAQAAABSb2xlCwAAAERlc3RydWN0aXZlCDIAAAAEAAAAOQAAAAE6AAAACgAAAEljb25CdXR0b24DOgAAAAQAAABJY29uBQAAAE1pbnVzAzoAAAAFAAAAU3R5bGUIAAAAT3V0bGluZWQFOgAAAAUAAABjbGljaxoAAAAAAAAACDYAAAAAAAAAOgAAAAE7AAAABQAAAExhYmVsAzsAAAAFAAAAU3R5bGUEAAAAQm9keQI8AAAAAgAAADEyCDsAAAAAAAAAPAAAAAg2AAAAAgAAADsAAAABPQAAAAoAAABJY29uQnV0dG9uAz0AAAAEAAAASWNvbgQAAABQbHVzAz0AAAAFAAAAU3R5bGUGAAAARmlsbGVkBT0AAAAFAAAAY2xpY2sbAAAAAAAAAAg2AAAABAAAAD0AAAA=
+  RemoveChild 2[0]
+  CreateElement 50 List
+  CreateText 51 "\n            "
+  InsertChild 50[0] 51
+  CreateText 52 "\n            "
+  InsertChild 50[1] 52
+  InsertChild 2[0] 50
+  CreateElement 53 IconButton
+  SetAttribute 53 Icon=Plus
+  SetEvent 53 click=24
+  InsertChild 50[0] 53
+  CreateElement 54 HStack
+  CreateText 55 "\n                "
+  InsertChild 54[0] 55
+  CreateText 56 "\n                "
+  InsertChild 54[1] 56
+  InsertChild 50[2] 54
+  CreateElement 57 Button
+  SetAttribute 57 Text=Delete
+  SetEvent 57 click=25
+  SetAttribute 57 Role=Destructive
+  InsertChild 50[4] 57
+  CreateElement 58 IconButton
+  SetAttribute 58 Icon=Minus
+  SetAttribute 58 Style=Outlined
+  SetEvent 58 click=26
+  InsertChild 54[0] 58
+  CreateElement 59 Label
+  SetAttribute 59 Style=Body
+  CreateText 60 "12"
+  InsertChild 59[0] 60
+  InsertChild 54[2] 59
+  CreateElement 61 IconButton
+  SetAttribute 61 Icon=Plus
+  SetAttribute 61 Style=Filled
+  SetEvent 61 click=27
+  InsertChild 54[4] 61
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       50 List
+|         53 IconButton Icon="Plus" @click=24
+|         51 #text "\n            "
+|         54 HStack
+|           58 IconButton Icon="Minus" Style="Outlined" @click=26
+|           55 #text "\n                "
+|           59 Label Style="Body"
+|             60 #text "12"
+|           56 #text "\n                "
+|           61 IconButton Icon="Plus" Style="Filled" @click=27
+|         52 #text "\n            "
+|         57 Button Role="Destructive" Text="Delete" @click=25

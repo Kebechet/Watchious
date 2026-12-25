@@ -8,6 +8,11 @@ struct Toolbar {
         let isEnabled: Bool
 
         var id: UInt32 { node.id }
+
+        // The text stands in for a symbol that this watchOS doesn't have.
+        var symbolName: String? {
+            node.symbolName.flatMap { UIImage(systemName: $0) != nil || node.attribute("Text") == nil ? $0 : nil }
+        }
     }
 
     private(set) var primary: Item?
@@ -101,7 +106,7 @@ private struct PrimaryToolbarButton: View {
     var body: some View {
         ToolbarButton(item: item, store: store)
             // Only an icon: a large text would leave no room for the other items.
-            .controlSize(item.node.attribute("Icon") == nil ? .regular : .large)
+            .controlSize(item.symbolName == nil ? .regular : .large)
             .handGestureShortcut(.primaryAction)
     }
 }
@@ -117,8 +122,8 @@ private struct ToolbarButton: View {
                 store.dispatch(eventHandlerId, "click", value: nil)
             }
         } label: {
-            if let icon = item.node.attribute("Icon") {
-                Image(systemName: watchiousSymbols[icon] ?? icon)
+            if let symbolName = item.symbolName {
+                SymbolImage(name: symbolName)
                     .accessibilityLabel(ifSet: text)
             } else {
                 Text(text ?? "")

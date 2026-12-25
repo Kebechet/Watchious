@@ -1,6 +1,5 @@
 package com.kebechet.watchious.host
 
-import android.content.pm.ApplicationInfo
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -55,7 +54,6 @@ import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
 import androidx.wear.compose.foundation.rotary.RotaryScrollableDefaults
 import androidx.wear.compose.material3.CircularProgressIndicator
 import androidx.wear.compose.material3.CircularProgressIndicatorDefaults
-import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.LinearProgressIndicator
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Picker
@@ -329,10 +327,9 @@ private const val PLACEHOLDER_ALPHA = 0.7f
 // A system icon, or an app image, which Watchious.Sdk adds to the app as an Android drawable named like the file.
 @Composable
 internal fun WatchImage(node: UiNode, modifier: Modifier) {
-    val materialName = node.attribute("MaterialIcon")
-    val iconName = node.attribute("Icon")
-    if (!materialName.isNullOrEmpty() || !iconName.isNullOrEmpty()) {
-        WatchIcon(node, materialName, iconName, modifier)
+    if (node.hasIcon()) {
+        // An icon is square, so one side sets both, as SwiftUI's scaledToFit does.
+        WatchIcon(node, side = node.dimension("WidthRequest") ?: node.dimension("HeightRequest"), modifier)
         return
     }
 
@@ -351,40 +348,6 @@ internal fun WatchImage(node: UiNode, modifier: Modifier) {
         modifier = modifier,
         contentScale = ContentScale.Fit,
     )
-}
-
-// MaterialIcon names any Material icon and wins over Icon, the shared set, which stands in when the name isn't found
-// (such as an icon R8 left out of a release build). An icon neither finds is logged, and shows as a warning in a
-// debuggable build.
-@Composable
-private fun WatchIcon(node: UiNode, materialName: String?, iconName: String?, modifier: Modifier) {
-    val icon = remember(materialName, iconName) {
-        val own = if (materialName.isNullOrEmpty()) null else materialIcon(materialName)
-        own ?: iconName?.let { name ->
-            watchiousIcon(name) ?: run {
-                reportUnknownValue(name, "Icon", node.type)
-                null
-            }
-        }
-    }
-    if (icon == null) {
-        val isDebuggable = (LocalContext.current.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
-        if (isDebuggable) {
-            Text(
-                "⚠️ ${materialName ?: iconName}",
-                modifier = modifier,
-                color = MaterialTheme.colorScheme.error,
-                style = MaterialTheme.typography.bodySmall,
-            )
-        }
-        return
-    }
-
-    // An icon is square, so one side sets both, as SwiftUI's scaledToFit does: Compose scales a vector up only when both
-    // sides are fixed.
-    val side = node.dimension("WidthRequest") ?: node.dimension("HeightRequest")
-    val square = if (side != null) Modifier.size(side) else Modifier
-    Icon(imageVector = icon, contentDescription = null, modifier = modifier.then(square))
 }
 
 internal fun UiNode.isBlankText(): Boolean = type == UiNode.TEXT_TYPE && text.isNullOrBlank()

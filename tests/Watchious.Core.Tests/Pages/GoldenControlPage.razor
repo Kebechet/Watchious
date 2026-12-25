@@ -20,6 +20,7 @@
         "HStack" => Row,
         "Label" => Label,
         "Button" => Button,
+        "IconButton" => IconButton,
         "Toggle" => Toggle,
         "TextField" => TextField,
         "Picker" => Picker,
@@ -52,6 +53,11 @@
                                             VerticalOptions="@vertical">Count: @State.Step</Label>;
 
     private RenderFragment Button => @<Button Text="@AtStep("Start", null, "Stop")" IsEnabled="@AtStep(true, true, false)"
+                                              SecondaryText="@AtStep("5 km", null, "Now")" Icon="@(AtStep<Icon?>(Icon.Play, null, Icon.Stop))"
+                                              AppleSymbol="@AtStep(null, null, "stop.circle")" MaterialIcon="@AtStep(null, null, "StopCircle")"
+                                              Style="AtStep(ButtonStyle.Tonal, ButtonStyle.Automatic, ButtonStyle.Outlined)"
+                                              Role="@(AtStep<ButtonRole?>(ButtonRole.Destructive, null, ButtonRole.Cancel))"
+                                              Size="AtStep(ButtonSize.Automatic, ButtonSize.Automatic, ButtonSize.Compact)"
                                               TextColor="@AtStep(Colors.Orange, null, ThemeColors.Error)" FontSize="@(AtStep<double?>(20, null, 12.5))"
                                               FontAttributes="AtStep(FontAttributes.Bold, FontAttributes.None, FontAttributes.Italic)"
                                               LineBreakMode="AtStep(LineBreakMode.TailTruncation, LineBreakMode.WordWrap, LineBreakMode.HeadTruncation)"
@@ -66,6 +72,16 @@
 
     private RenderFragment Picker => @<Picker Text="@AtStep("Reps", null, "Sets")" Items="@(AtStep<string[]>(["8", "10", "12"], [], ["1", "2"]))"
                                               SelectedIndex="@AtStep(2, 0, 1)" HorizontalOptions="@horizontal" VerticalOptions="@vertical" />;
+
+    private RenderFragment IconButton => @<IconButton Icon="@(AtStep<Icon?>(Icon.Plus, Icon.Checkmark, null))" IsEnabled="@AtStep(true, true, false)"
+                                                      AppleSymbol="@AtStep(null, null, "figure.hiking")" MaterialIcon="@AtStep(null, null, "Hiking")"
+                                                      Style="AtStep(ButtonStyle.Filled, ButtonStyle.Automatic, ButtonStyle.Plain)"
+                                                      Role="@(AtStep<ButtonRole?>(ButtonRole.Destructive, null, ButtonRole.Cancel))"
+                                                      Size="AtStep(ButtonSize.Compact, ButtonSize.Automatic, ButtonSize.Automatic)"
+                                                      IconColor="@AtStep(Colors.Orange, null, ThemeColors.Error)"
+                                                      WidthRequest="@(AtStep<double?>(null, null, 60))"
+                                                      Description="@AtStep("Add a set", null, "Hike")" OnClick="Nothing"
+                                                      HorizontalOptions="@horizontal" VerticalOptions="@vertical" />;
 
     private RenderFragment ProgressView => @<ProgressView Value="@(AtStep<double?>(0.25, null, 1))" Text="@AtStep("Upload", null, "Done")"
                                                           Style="AtStep(ProgressViewStyle.Linear, ProgressViewStyle.Automatic, ProgressViewStyle.Circular)"
@@ -102,6 +118,7 @@
                                             HorizontalOptions="@horizontal" VerticalOptions="@vertical" />;
 
     private RenderFragment ToolbarItem => @<ToolbarItem Text="@AtStep("Add", null, "Save")" Icon="@(AtStep<Icon?>(Icon.Plus, Icon.Checkmark, null))"
+                                                        AppleSymbol="@AtStep(null, "checkmark.seal", null)" MaterialIcon="@AtStep(null, "Verified", null)"
                                                         Placement="AtStep(ToolbarItemPlacement.TopTrailing, ToolbarItemPlacement.Primary, ToolbarItemPlacement.Bottom)"
                                                         IsEnabled="@AtStep(true, false, true)" OnClick="Nothing"
                                                         Description="@AtStep("Add a workout", null, "Save the workout")"

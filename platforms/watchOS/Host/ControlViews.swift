@@ -20,8 +20,12 @@ struct ListRowBackground: View {
     @Environment(\.appTheme) private var theme
 
     var body: some View {
-        if row.drawsOwnBackground, let style = BackgroundStyle(of: row, in: theme) {
+        if row.type == "IconButton" || (row.type == "Button" && (row.isCompactButton || ButtonLook(of: row) == .plain)) {
+            Color.clear
+        } else if row.drawsOwnBackground, let style = BackgroundStyle(of: row, in: theme) {
             FillView(node: row, style: style, shape: ContainerRelativeShape())
+        } else if row.type == "Button", ButtonLook(of: row) == .filled {
+            FillView(node: row, style: .color(row.buttonFill(.filled, in: theme)), shape: ContainerRelativeShape())
         } else {
             (theme.surface ?? AppTheme.plainSurface)
                 .clipShape(ContainerRelativeShape())
@@ -200,8 +204,8 @@ struct ImageNode: View {
     let node: UiNode
 
     var body: some View {
-        if let symbolName {
-            SymbolImage(name: symbolName, node: node)
+        if let symbolName = node.symbolName {
+            SymbolImage(name: symbolName, isResizable: node.number("WidthRequest") != nil || node.number("HeightRequest") != nil)
         // UIImage(named:) finds a PNG by its name alone; a JPEG needs its extension.
         } else if let source = node.attribute("Source"), let image = UIImage(named: source) ?? UIImage(named: source + ".jpg") {
             Image(uiImage: image)
@@ -209,12 +213,14 @@ struct ImageNode: View {
                 .scaledToFit()
         }
     }
+}
 
+extension UiNode {
     // AppleSymbol names any SF Symbol and wins over Icon, the shared set, which stands in when this watchOS doesn't have
     // that symbol (one of a newer watchOS, say). An Icon value this host doesn't map shows as a missing symbol.
-    private var symbolName: String? {
-        let own = node.attribute("AppleSymbol").flatMap { $0.isEmpty ? nil : $0 }
-        let shared = node.attribute("Icon").flatMap { $0.isEmpty ? nil : (watchiousSymbols[$0] ?? $0) }
+    var symbolName: String? {
+        let own = attribute("AppleSymbol").flatMap { $0.isEmpty ? nil : $0 }
+        let shared = attribute("Icon").flatMap { $0.isEmpty ? nil : (watchiousSymbols[$0] ?? $0) }
         if let own, UIImage(systemName: own) != nil || shared == nil {
             return own
         }
@@ -222,11 +228,11 @@ struct ImageNode: View {
     }
 }
 
-// An SF Symbol, sized to the text around it, or to WidthRequest and HeightRequest. A name watchOS doesn't have is logged, and shows
-// as a warning in a debug build.
-private struct SymbolImage: View {
+// An SF Symbol, sized to the text around it, or to the space there is. A name watchOS doesn't have is logged, and shows as a warning
+// in a debug build.
+struct SymbolImage: View {
     let name: String
-    let node: UiNode
+    var isResizable = false
     @Environment(\.appTheme) private var theme
 
     var body: some View {
@@ -239,7 +245,7 @@ private struct SymbolImage: View {
 
     @ViewBuilder
     private var symbol: some View {
-        if node.number("WidthRequest") != nil || node.number("HeightRequest") != nil {
+        if isResizable {
             Image(systemName: name)
                 .resizable()
                 .scaledToFit()

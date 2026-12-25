@@ -26,20 +26,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.painter.BrushPainter
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.rotary.RotaryScrollableDefaults
 import androidx.wear.compose.material3.AppScaffold
-import androidx.wear.compose.material3.Button
-import androidx.wear.compose.material3.ButtonDefaults
-import androidx.wear.compose.material3.LocalTextConfiguration
-import androidx.wear.compose.material3.LocalTextStyle
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.SwitchButton
 import androidx.wear.compose.material3.SwitchButtonColors
@@ -92,7 +86,7 @@ private fun RenderView(node: UiNode, dispatch: EventDispatch, parent: LayoutPare
     // Like MAUI's default HorizontalOptions.Fill: a control (a VStack too) spans the width of a vertical stack, but
     // takes only the width it needs in an HStack, where filling would push its siblings out. Its own Start, Center or
     // End keeps its width too. With a WidthRequest it spans that.
-    val keepsWidth = (parent == LayoutParent.ROW || node.keepsOwnWidth()) && node.attribute("WidthRequest") == null
+    val keepsWidth = (parent == LayoutParent.ROW || node.keepsOwnWidth() || node.keepsCompactWidth()) && node.attribute("WidthRequest") == null
     val fillWidth = if (keepsWidth) Modifier else Modifier.fillMaxWidth()
     // For a control that has something at both of its ends, which also takes the width that is left in an HStack.
     val spansRow = !node.keepsOwnWidth() || node.attribute("WidthRequest") != null
@@ -110,6 +104,7 @@ private fun RenderView(node: UiNode, dispatch: EventDispatch, parent: LayoutPare
         "HStack" -> HStackLayout(node, node.spacing().dp, dispatch, modifier.containerPadding(node))
         "Label" -> WatchLabel(node, parent, modifier)
         "Button" -> WatchButton(node, dispatch, modifier.then(fillWidth))
+        "IconButton" -> WatchIconButton(node, dispatch, modifier)
         "NavigationLink" -> WatchNavigationLink(node, dispatch, modifier.then(fillRow), spansRow)
         "LabeledContent" -> {
             val padding = if (parent == LayoutParent.LIST) Modifier.padding(horizontal = ROW_PADDING, vertical = LABELED_ROW_PADDING) else Modifier
@@ -152,37 +147,6 @@ private fun RenderView(node: UiNode, dispatch: EventDispatch, parent: LayoutPare
         // Blank text is the whitespace between controls in the Razor markup.
         UiNode.TEXT_TYPE -> node.text?.takeIf { it.isNotBlank() }?.let { Text(it) }
         else -> UnknownNode(node, dispatch, modifier)
-    }
-}
-
-@Composable
-private fun WatchButton(node: UiNode, dispatch: EventDispatch, modifier: Modifier) {
-    val onClick = { node.dispatch("click", null, dispatch) }
-    val isEnabled = LocalIsEnabled.current
-    val background = node.background()
-    val label: @Composable () -> Unit = {
-        Text(
-            text = node.attribute("Text").orEmpty(),
-            modifier = Modifier.fillMaxWidth().silentIfSpoken(node),
-            style = node.textStyle(LocalTextStyle.current),
-            textAlign = TextAlign.Center,
-            maxLines = node.maxLines() ?: LocalTextConfiguration.current.maxLines,
-            overflow = node.textOverflow(),
-        )
-    }
-    if (background == null) {
-        val textColor = node.textColor()
-        val colors = if (textColor == null) ButtonDefaults.buttonColors() else ButtonDefaults.buttonColors(contentColor = textColor)
-        Button(onClick = onClick, modifier = modifier, enabled = isEnabled, colors = colors, label = { label() })
-    } else {
-        Button(
-            onClick = onClick,
-            containerPainter = remember(background) { BrushPainter(background) },
-            modifier = modifier,
-            enabled = isEnabled,
-            colors = ButtonDefaults.buttonWithContainerPainterColors(contentColor = node.textColor() ?: Color.Unspecified),
-            label = { label() },
-        )
     }
 }
 

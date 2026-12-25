@@ -1,0 +1,49 @@
+@page "/buttons"
+@inherits PageBase
+
+<List>
+    <Label IsHeading="true">@(last is null ? "Tap a button" : $"Last: {last}")</Label>
+    <Button Text="Start run" SecondaryText="5 km" Icon="Icon.Play" OnClick="@(() => last = "Start run")" />
+    <Button Text="Delete" Icon="Icon.Delete" Role="ButtonRole.Destructive" Style="ButtonStyle.Tonal" OnClick="@(() => last = "Delete")" />
+    <HStack>
+        <IconButton Icon="Icon.Minus" Description="Remove a set" IsEnabled="@(sets > 0)" OnClick="() => ChangeSets(-1)" />
+        <Label>@sets</Label>
+        <IconButton Icon="Icon.Plus" Description="Add a set" Style="ButtonStyle.Filled" OnClick="() => ChangeSets(1)" />
+    </HStack>
+    <Button Text="Undo" Size="ButtonSize.Compact" OnClick="@(() => last = "Undo")" />
+    <Section Header="Styles">
+        @foreach (var style in Enum.GetValues<ButtonStyle>())
+        {
+            <Button @key="style" Text="@style.ToString()" Style="style" OnClick="() => last = style.ToString()" />
+        }
+    </Section>
+    <Section Header="Outside a row">
+        <VStack>
+            @foreach (var style in Enum.GetValues<ButtonStyle>())
+            {
+                <HStack @key="style">
+                    <IconButton Icon="Icon.Heart" Description="@($"{style} heart")" Style="style" OnClick="@(() => last = $"{style} heart")" />
+                    <IconButton Icon="Icon.Delete" Description="@($"{style} delete")" Style="style" Role="ButtonRole.Destructive"
+                                OnClick="@(() => last = $"{style} delete")" />
+                    <IconButton Icon="Icon.Edit" Description="@($"{style} edit")" Style="style" Size="ButtonSize.Compact" OnClick="@(() => last = $"{style} edit")" />
+                </HStack>
+            }
+        </VStack>
+    </Section>
+</List>
+
+@code {
+    private string? last;
+    private int sets = 3;
+
+    protected override void OnInitialized()
+    {
+        Title = "Buttons";
+    }
+
+    private void ChangeSets(int change)
+    {
+        sets += change;
+        last = $"{sets} sets";
+    }
+}

@@ -199,15 +199,4 @@ private extension UiNode {
     var dialogButtons: [UiNode] {
         children.filter { $0.type == "Button" }
     }
-
-    var buttonRole: ButtonRole? {
-        switch attribute("Role") {
-        case "Destructive":
-            .destructive
-        case "Cancel":
-            .cancel
-        default:
-            nil
-        }
-    }
 }
