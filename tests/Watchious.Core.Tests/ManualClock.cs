@@ -29,34 +29,41 @@ internal sealed class ManualClock : TimeProvider
         _now += time;
         foreach (var timer in _timers.Where(timer => _now >= timer.Due).ToList())
         {
-            timer.Due = _now + timer.Period;
+            timer.Due = After(timer.Period);
             timer.Callback();
         }
     }
 
     public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
     {
-        var timer = new ManualTimer(_timers) { Callback = () => callback(state), Due = _now + dueTime, Period = period };
+        var timer = new ManualTimer(this) { Callback = () => callback(state), Due = After(dueTime), Period = period };
         _timers.Add(timer);
         return timer;
     }
 
-    private sealed class ManualTimer(List<ManualTimer> timers) : ITimer
+    private DateTimeOffset After(TimeSpan time)
+    {
+        return time == Timeout.InfiniteTimeSpan ? DateTimeOffset.MaxValue : _now + time;
+    }
+
+    private sealed class ManualTimer(ManualClock clock) : ITimer
     {
         public required Action Callback { get; init; }
 
         public DateTimeOffset Due { get; set; }
 
-        public TimeSpan Period { get; init; }
+        public TimeSpan Period { get; set; }
 
         public bool Change(TimeSpan dueTime, TimeSpan period)
         {
-            throw new NotSupportedException();
+            Due = clock.After(dueTime);
+            Period = period;
+            return true;
         }
 
         public void Dispose()
         {
-            timers.Remove(this);
+            clock._timers.Remove(this);
         }
 
         public ValueTask DisposeAsync()

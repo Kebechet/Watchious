@@ -2,12 +2,15 @@ namespace Watchious.Essentials;
 
 // MAUI Essentials' IGeolocation, for the watch's own position: one reading, or updates while the app is in the
 // foreground. Each call asks for the location permission first if the user hasn't answered yet, and throws
-// PermissionException when it's denied. The app declares it in its project:
+// PermissionException when it's denied, or FeatureNotEnabledException while the watch's location is turned off. The app declares it in its project:
 // <WatchiousUsageDescription Include="Location" Text="Why the app needs it." />.
 // LocationChanged and ListeningFailed are raised on the platform's thread; a page updates itself through InvokeAsync.
 public interface IGeolocation
 {
     bool IsSupported { get; }
+
+    // Whether the watch has a GPS of its own. Without one it knows its position only near its phone, or near a Wi-Fi that Google knows.
+    bool HasGps { get; }
 
     bool IsListeningForeground { get; }
 
@@ -22,6 +25,8 @@ public interface IGeolocation
 
     event EventHandler<GeolocationLocationChangedEventArgs>? LocationChanged;
 
+    // PositionUnavailable: no position can be found now, on Wear OS none has come for a minute. The listening goes on, and
+    // LocationChanged comes again once there is one.
     event EventHandler<GeolocationListeningFailedEventArgs>? ListeningFailed;
 }
 
@@ -63,6 +68,11 @@ public sealed class GeolocationListeningRequest
     public GeolocationAccuracy DesiredAccuracy { get; init; } = GeolocationAccuracy.Default;
 
     public TimeSpan MinimumTime { get; init; } = TimeSpan.FromSeconds(1);
+
+    // How much later than measured a position may come, several of them together then, which lets the watch sleep in between. Wear OS
+    // groups only from twice MinimumTime on, and hands over what it has when the screen comes back on. Not on an Apple Watch and
+    // on Wear OS 3, where each position comes at once.
+    public TimeSpan MaximumDelay { get; init; }
 }
 
 public sealed class GeolocationLocationChangedEventArgs(Location location) : EventArgs
