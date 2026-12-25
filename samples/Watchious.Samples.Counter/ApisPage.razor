@@ -14,7 +14,7 @@
 @inject IOrientationSensor OrientationSensor
 
 <List>
-    <Label Style="TextStyle.Headline">@(AmbientMode.IsAmbient ? "Dimmed" : AppLifecycle.State.ToString())</Label>
+    <Label Style="TextStyle.Headline" IsHeading="true">@(AmbientMode.IsAmbient ? "Dimmed" : AppLifecycle.State.ToString())</Label>
     <Label Style="TextStyle.Caption">@stateLog</Label>
     <Button Text="Save a secret" OnClick="SaveSecretAsync" />
     <Label>Secret: @(secret ?? "none")</Label>

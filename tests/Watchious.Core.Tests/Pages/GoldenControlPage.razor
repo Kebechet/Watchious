@@ -103,7 +103,9 @@
 
     private RenderFragment ToolbarItem => @<ToolbarItem Text="@AtStep("Add", null, "Save")" Icon="@(AtStep<Icon?>(Icon.Plus, Icon.Checkmark, null))"
                                                         Placement="AtStep(ToolbarItemPlacement.TopTrailing, ToolbarItemPlacement.Primary, ToolbarItemPlacement.Bottom)"
-                                                        IsEnabled="@AtStep(true, false, true)" OnClick="Nothing" />;
+                                                        IsEnabled="@AtStep(true, false, true)" OnClick="Nothing"
+                                                        Description="@AtStep("Add a workout", null, "Save the workout")"
+                                                        Hint="@AtStep("Opens the list", null, null)" AutomationId="@AtStep("add", null, "save")" />;
 
     private RenderFragment TimeText => @<Wear.TimeText Text="@AtStep("Run", null, "Walk")" />;
 

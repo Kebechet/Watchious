@@ -2,7 +2,7 @@
 @inject ILocalNotifications Notifications
 
 <List>
-    <Label Style="TextStyle.Headline">Notifications</Label>
+    <Label Style="TextStyle.Headline" IsHeading="true">Notifications</Label>
     <Button Text="Daily" OnClick="ScheduleDailyAsync" />
     <Button Text="Every minute" OnClick="ScheduleEveryMinuteAsync" />
     <Button Text="Two stacked" OnClick="ShowTwoAsync" />

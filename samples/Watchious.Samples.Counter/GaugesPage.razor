@@ -1,7 +1,7 @@
 @page "/gauges"
 
 <List>
-    <Label Style="TextStyle.Headline">Gauges</Label>
+    <Label Style="TextStyle.Headline" IsHeading="true">Gauges</Label>
     <HStack Spacing="8">
         <Gauge Value="heartRate" From="40" Through="180" Text="Heart rate" CurrentValueText="@heartRate.ToString()"
                MinimumText="40" MaximumText="180" Style="GaugeStyle.Circular" />

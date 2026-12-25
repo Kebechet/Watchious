@@ -5,7 +5,7 @@
 @* What fits between two buttons at the screen's edges depends on its size. *@
 <Button Text="Top" VerticalOptions="LayoutOptions.Start" />
 <VStack Spacing="0">
-    <Label Style="TextStyle.Headline">@display.ScreenSize screen</Label>
+    <Label Style="TextStyle.Headline" IsHeading="true">@display.ScreenSize screen</Label>
     <Label>@($"{display.Width / display.Density:0} x {display.Height / display.Density:0}")</Label>
     @if (display.ScreenSize == ScreenSize.Large)
     {

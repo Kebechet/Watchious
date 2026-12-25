@@ -23,6 +23,16 @@ public sealed class ToolbarItem : ComponentBase
     [Parameter]
     public bool IsVisible { get; set; } = true;
 
+    // As every control has them (View.cs).
+    [Parameter]
+    public string? Description { get; set; }
+
+    [Parameter]
+    public string? Hint { get; set; }
+
+    [Parameter]
+    public string? AutomationId { get; set; }
+
     [Parameter]
     public EventCallback OnClick { get; set; }
 
@@ -34,7 +44,10 @@ public sealed class ToolbarItem : ComponentBase
         builder.AddAttribute(3, nameof(Placement), Placement == ToolbarItemPlacement.Primary ? null : Placement.ToString());
         builder.AddAttribute(4, nameof(IsEnabled), ProtocolValue.UnlessTrue(IsEnabled));
         builder.AddAttribute(5, nameof(IsVisible), ProtocolValue.UnlessTrue(IsVisible));
-        builder.AddAttribute(6, "onclick", OnClick);
+        builder.AddAttribute(6, nameof(Description), ProtocolValue.UnlessEmpty(Description));
+        builder.AddAttribute(7, nameof(Hint), ProtocolValue.UnlessEmpty(Hint));
+        builder.AddAttribute(8, nameof(AutomationId), ProtocolValue.UnlessEmpty(AutomationId));
+        builder.AddAttribute(9, "onclick", OnClick);
         builder.CloseElement();
     }
 }

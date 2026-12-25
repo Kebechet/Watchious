@@ -3,7 +3,7 @@
 
 <ScrollView>
     <VStack Spacing="8">
-        <Label Style="TextStyle.Headline">Errors</Label>
+        <Label Style="TextStyle.Headline" IsHeading="true">Errors</Label>
         <Label Style="TextStyle.Caption">Reported to the app: @Reported.Count</Label>
         <Button Text="Throw" OnClick="@(() => throw new InvalidOperationException("The button threw."))" />
         <Button Text="Throw later" OnClick="ThrowLaterAsync" />

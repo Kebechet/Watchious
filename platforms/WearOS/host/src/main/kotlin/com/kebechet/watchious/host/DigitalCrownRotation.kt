@@ -6,6 +6,7 @@ import android.view.ViewConfiguration
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
@@ -16,8 +17,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.semantics.stateDescription
 import kotlinx.coroutines.delay
+import java.math.BigDecimal
+import kotlin.math.roundToInt
 import kotlin.math.roundToLong
+import kotlin.math.sign
 
 // While the crown turns, C#'s answers to earlier steps arrive after newer steps and would set the value back: the
 // control keeps its own value until the crown has rested this long, then follows C# again.
@@ -45,7 +55,20 @@ internal fun WatchDigitalCrownRotation(node: UiNode, dispatch: EventDispatch, mo
 
     val view = LocalView.current
     val pixelsPerStep = remember(view) { ViewConfiguration.get(view.context).scaledVerticalScrollFactor }
-    val crown = if (LocalIsEnabled.current) {
+    // Returns whether that changed the value.
+    val turn = { steps: Int ->
+        lastTurnAt = SystemClock.uptimeMillis()
+        val next = step(value, steps, from, through, by)
+        val isChanged = next != value
+        if (isChanged) {
+            value = next
+            view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+            node.dispatch("changed", next.toString(), dispatch)
+        }
+        isChanged
+    }
+    val isEnabled = LocalIsEnabled.current
+    val crown = if (isEnabled) {
         Modifier.controlCrown { event ->
             partialStep += event.verticalScrollPixels / pixelsPerStep
             val steps = partialStep.toInt()
@@ -53,23 +76,35 @@ internal fun WatchDigitalCrownRotation(node: UiNode, dispatch: EventDispatch, mo
                 return@controlCrown
             }
             partialStep -= steps
-            lastTurnAt = SystemClock.uptimeMillis()
-            val next = step(value, steps, from, through, by)
-            if (next != value) {
-                value = next
-                view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
-                node.dispatch("changed", next.toString(), dispatch)
-            }
+            turn(steps)
         }
     } else {
         Modifier
     }
+    // TalkBack turns it like a slider.
+    val slider = Modifier.semantics(mergeDescendants = true) {
+        val stepCount = ((through - from) / by).roundToInt()
+        progressBarRangeInfo = ProgressBarRangeInfo(value.toFloat(), from.toFloat()..through.toFloat(), (stepCount - 1).coerceAtLeast(0))
+        // Compose would say how many percent that is.
+        stateDescription = BigDecimal.valueOf(value).stripTrailingZeros().toPlainString()
+        if (isEnabled) {
+            setProgress { target ->
+                val steps = ((target - value) / by).roundToInt()
+                turn(if (steps != 0) steps else (target - value).sign.toInt())
+            }
+        } else {
+            disabled()
+        }
+    }
+    val isNamed = node.spokenText() != null
     Column(
-        modifier = modifier.then(crown).containerPadding(node),
+        modifier = modifier.then(slider).then(crown).containerPadding(node),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        ColumnChildren(node.children, dispatch)
+        CompositionLocalProvider(LocalIsSilent provides (LocalIsSilent.current || isNamed)) {
+            ColumnChildren(node.children, dispatch)
+        }
     }
 }
 

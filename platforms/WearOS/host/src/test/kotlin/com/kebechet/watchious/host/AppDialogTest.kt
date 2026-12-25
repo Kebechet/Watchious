@@ -1,6 +1,7 @@
 package com.kebechet.watchious.host
 
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
@@ -68,7 +69,7 @@ internal class AppDialogTest {
         field.events["changed"] = handler("changed")
         show(node("Dialog", field, button("Save"), button("Cancel", "Cancel")).with("Title" to "Name"))
 
-        compose.onNodeWithText("Run").assertIsDisplayed()
+        compose.onNode(hasSetTextAction()).assertIsDisplayed().assertContentDescriptionEquals("Run")
         compose.onNode(hasSetTextAction()).performTextReplacement("Evening run")
 
         compose.runOnIdle { assertEquals(listOf("changed=Evening run"), sent) }

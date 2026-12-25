@@ -4,10 +4,10 @@
 @* The app's colors (WatchiousTheme), which the controls show by themselves, or where the page says so (ThemeColors). *@
 <ScrollView>
     <VStack Spacing="6">
-        <Label Style="TextStyle.Headline">Theme</Label>
+        <Label Style="TextStyle.Headline" IsHeading="true">Theme</Label>
         <Button Text="Button" />
         <Toggle Text="Toggle" @bind-IsOn="_isOn" />
-        <ProgressView Value="0.7" Style="ProgressViewStyle.Linear" />
+        <ProgressView Value="0.7" Style="ProgressViewStyle.Linear" Description="Progress" />
         <TextField Placeholder="Name" @bind-Text="_name" />
         <Button Text="Error" BackgroundColor="ThemeColors.Error" />
         <VStack BackgroundColor="ThemeColors.Surface" Padding="8">

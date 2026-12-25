@@ -125,5 +125,6 @@ private struct ToolbarButton: View {
             }
         }
         .disabled(!item.isEnabled)
+        .modifier(AccessibilityModifier(node: item.node))
     }
 }

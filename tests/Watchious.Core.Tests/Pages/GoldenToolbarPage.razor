@@ -20,7 +20,7 @@
         {
             <ToolbarItem Icon="Icon.Settings" Text="Settings" Placement="ToolbarItemPlacement.TopLeading" OnClick="Nothing" />
             <ToolbarItem Text="Edit" Placement="ToolbarItemPlacement.TopTrailing" OnClick="Nothing" />
-            <ToolbarItem Icon="Icon.Plus" Text="Add" OnClick="Nothing" />
+            <ToolbarItem Icon="Icon.Plus" Text="Add" Description="Add a workout" Hint="Opens the list" AutomationId="add" OnClick="Nothing" />
             <ToolbarItem Icon="Icon.Star" Text="Rate" Placement="ToolbarItemPlacement.Bottom" IsVisible="@(State.Step == 0)" OnClick="Nothing" />
         }
         @if (State.Step == 1)

@@ -81,6 +81,15 @@ internal sealed class WatchOSDeviceDisplay : IDeviceDisplay
     }
 }
 
+internal sealed class WatchOSSemanticScreenReader : ISemanticScreenReader
+{
+    public void Announce(string text)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(text);
+        WatchOSNative.AccessibilityAnnounce(text);
+    }
+}
+
 // AVSpeechSynthesizer (platforms/watchOS/Host/Speech.swift), which speaks one text after the other.
 internal sealed class WatchOSTextToSpeech : ITextToSpeech
 {

@@ -102,18 +102,18 @@ private fun ToolbarButton(item: ToolbarItem, dispatch: EventDispatch) {
         // As high as a CompactButton, with the same space for the finger around it.
         FilledTonalIconButton(
             onClick = onClick,
-            modifier = Modifier.touchTargetAwareSize(IconButtonDefaults.ExtraSmallButtonSize),
+            modifier = Modifier.accessibility(item.node).touchTargetAwareSize(IconButtonDefaults.ExtraSmallButtonSize),
             enabled = item.isEnabled,
         ) {
             Icon(
                 imageVector = icon,
-                contentDescription = text,
+                contentDescription = text.takeIf { item.node.spokenText() == null },
                 modifier = Modifier.size(IconButtonDefaults.iconSizeFor(IconButtonDefaults.ExtraSmallButtonSize)),
             )
         }
     } else {
-        CompactButton(onClick = onClick, enabled = item.isEnabled, colors = ButtonDefaults.filledTonalButtonColors()) {
-            Text(text.orEmpty(), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        CompactButton(onClick = onClick, Modifier.accessibility(item.node), enabled = item.isEnabled, colors = ButtonDefaults.filledTonalButtonColors()) {
+            Text(text.orEmpty(), Modifier.silentIfSpoken(item.node), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -141,16 +141,16 @@ internal fun BoxScope.PrimaryButton(item: ToolbarItem, dispatch: EventDispatch) 
     }
     EdgeButton(
         onClick = onClick,
-        modifier = Modifier.onVisibilityChanged { isShown = it }.then(gestureModifier),
+        modifier = Modifier.accessibility(item.node).onVisibilityChanged { isShown = it }.then(gestureModifier),
         enabled = item.isEnabled,
         interactionSource = interactions,
     ) {
         OneHandedGestureClickIndicator(gesture, hint) {
             val icon = item.node.attribute("Icon")?.let(::watchiousIcon)
             if (icon != null) {
-                Icon(imageVector = icon, contentDescription = text)
+                Icon(imageVector = icon, contentDescription = text.takeIf { item.node.spokenText() == null })
             } else {
-                Text(text.orEmpty())
+                Text(text.orEmpty(), Modifier.silentIfSpoken(item.node))
             }
         }
     }

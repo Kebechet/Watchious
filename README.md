@@ -660,6 +660,38 @@ about it:
 The [preview](#preview-inspector-and-live-mode) has a list of watches to try a page on, from the smallest to the largest. The Counter
 sample's Screen page shows all of it.
 
+### Accessibility
+
+VoiceOver and TalkBack read a control's `Text`, whether it is on or off, how far a progress view or gauge is, and a page's title and a
+section's header as headings. A page adds what they can't know, and every control has the parameters for it:
+
+```razor
+<HStack Description="@($"Heart rate: {bpm} beats per minute")">
+    <Image Icon="Icon.Heart" />
+    <Label Style="TextStyle.LargeNumeral">@bpm</Label>
+</HStack>
+<Button Text="+" Description="Add a set" Hint="Says how many there are" AutomationId="add-set" OnClick="AddSet" />
+<Toggle Description="Sound" @bind-IsOn="hasSound" />
+```
+
+| Parameter | |
+| --- | --- |
+| `Description` | What is said instead of the control's text. On a stack it stands for all that is in it; when something in it can be used, such as a button, it names the group |
+| `Hint` | What using the control does. VoiceOver says it after a pause, and the user can turn that off. ⚠️ TalkBack says it right after the name, as Compose has no place for it, so keep it short |
+| `IsHeading` | Screen readers jump from heading to heading. A `Label` with `TextStyle.Title` or `TextStyle.LargeTitle` is one, unless it is `false` |
+| `IsAccessibilityHidden` | Skips the control and all that is in it: a decoration, or something that is said elsewhere |
+| `AutomationId` | What UI tests find the control by, and nobody hears: `accessibilityIdentifier` for XCUITest, the resource id for UI Automator, `data-automation-id` in the preview |
+
+- **Every control needs a name.** A `Toggle` with neither a `Text` nor a `Description` gets the build warning
+  [WATCHIOUS028](docs/troubleshooting.md#watchious028). A `ToolbarItem` that shows an `Icon` says its `Text`.
+- `DigitalCrownRotation` is a slider for both screen readers, so it can be turned without the crown. A `Description` says what is turned.
+- `ISemanticScreenReader.Announce("4 sets")` says a change that happened elsewhere on the page. It says nothing while the screen
+  reader is off.
+- Texts grow with the text size in the watch's settings, and with them the wheel of a `Picker` and, on Wear OS, the rings of
+  `ProgressView` and `Gauge`. A `WidthRequest` or `HeightRequest` doesn't, so leave a text its own size.
+
+The Counter sample's Accessibility page shows all of it.
+
 ### Lists with sections
 
 A settings page is a `List` of `Section`s with labeled rows and rows that open a page:
@@ -713,7 +745,8 @@ apps have such actions:
 | `TopLeading`, `TopTrailing` | the top left and top right corner; on an opened page `TopLeading` takes the place of the back button, and the swipe from the left edge still goes back | a row of buttons above the page's content |
 | `Bottom` | beside the main action | a row of buttons below the page's content |
 
-- An item shows its `Icon`, or else its `Text`. With an `Icon`, the `Text` is what VoiceOver and TalkBack say.
+- An item shows its `Icon`, or else its `Text`. With an `Icon`, the `Text` is what VoiceOver and TalkBack say, unless it has a
+  `Description` ([Accessibility](#accessibility)).
 - An item can be anywhere in the page's markup, and it takes no place there. `@if` and `IsVisible` add and remove it, `IsEnabled`
   disables it, and so does a disabled control around it.
 - A page has one item in each of the first three places. Each further one there is shown like `Bottom`.
@@ -827,6 +860,7 @@ The Counter sample's Dialogs page has one of each.
 | `IAppInfo` | the app's Info.plist | `PackageManager` |
 | `IFileSystem` | `Library` and `Library/Caches` | the app's files and cache folders |
 | `ITextToSpeech` | `AVSpeechSynthesizer` | `TextToSpeech`: ⚠️ at most 4,000 characters at a time, a longer text throws `ArgumentException` (https://github.com/Kebechet/Watchious/issues/31) |
+| `ISemanticScreenReader` | `AccessibilityNotification.Announcement`, for VoiceOver | an `AccessibilityEvent` of type announcement, for TalkBack |
 
 The names and shapes are MAUI Essentials' where it has the API (`IGeolocation`, `ISecureStorage`, `IAccelerometer`,
 `SensorSpeed`...). A sensor or service a watch doesn't have says so in `IsSupported`, and using it anyway throws

@@ -30,6 +30,8 @@ import androidx.compose.ui.graphics.painter.BrushPainter
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.rotary.RotaryScrollableDefaults
@@ -49,7 +51,8 @@ internal typealias EventDispatch = (eventHandlerId: Long, eventName: String, val
 @Composable
 internal fun WatchiousScreen(root: UiNode, error: HostError?, onDismissError: () -> Unit, dispatch: EventDispatch) {
     MaterialTheme(colorScheme = appColorScheme(root)) {
-        AppScaffold {
+        // UI Automator finds a control by its AutomationId as its resource id.
+        AppScaffold(Modifier.semantics { testTagsAsResourceId = true }) {
             RenderNodes(root.children, dispatch)
         }
         ErrorDialog(error, onDismissError)
@@ -141,7 +144,7 @@ private fun RenderView(node: UiNode, dispatch: EventDispatch, parent: LayoutPare
                 enabled = isEnabled,
                 shape = shape,
                 colors = if (background != null) clearSwitchColors(node.textColor()) else SwitchButtonDefaults.switchButtonColors(),
-                label = { if (!text.isNullOrEmpty()) Text(text) },
+                label = { if (!text.isNullOrEmpty()) Text(text, Modifier.silentIfSpoken(node)) },
             )
         }
         // Shown on the screen's edges by the page's ScreenScaffold (ScreenEdges.kt), not in the layout.
@@ -160,7 +163,7 @@ private fun WatchButton(node: UiNode, dispatch: EventDispatch, modifier: Modifie
     val label: @Composable () -> Unit = {
         Text(
             text = node.attribute("Text").orEmpty(),
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().silentIfSpoken(node),
             style = node.textStyle(LocalTextStyle.current),
             textAlign = TextAlign.Center,
             maxLines = node.maxLines() ?: LocalTextConfiguration.current.maxLines,

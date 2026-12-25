@@ -51,6 +51,8 @@ class FakeElement {
 
     setAttribute() {}
 
+    removeAttribute() {}
+
     getContext() {
         return { measureText: (text) => ({ width: text.length * 9 }) };
     }

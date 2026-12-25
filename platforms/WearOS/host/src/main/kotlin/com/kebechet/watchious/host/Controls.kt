@@ -37,9 +37,15 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
@@ -124,6 +130,7 @@ internal fun WatchList(node: UiNode, dispatch: EventDispatch) {
 private const val TO_TOP = -1_000_000
 
 private val RING_SIZE = 48.dp
+private val SPINNER_SIZE = 32.dp
 
 @Composable
 internal fun WatchProgressView(node: UiNode, modifier: Modifier, fillWidth: Modifier) {
@@ -132,12 +139,15 @@ internal fun WatchProgressView(node: UiNode, modifier: Modifier, fillWidth: Modi
     val progress = { node.progress() ?: 0f }
     val text = node.attribute("Text")
     Column(
-        modifier = modifier,
+        // The indicators themselves say nothing.
+        modifier = modifier.semantics(mergeDescendants = true) {
+            progressBarRangeInfo = node.progress()?.let { ProgressBarRangeInfo(it, 0f..1f) } ?: ProgressBarRangeInfo.Indeterminate
+        },
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
     ) {
         if (!text.isNullOrEmpty()) {
-            Text(text, style = MaterialTheme.typography.bodySmall)
+            Text(text, Modifier.silentIfSpoken(node), style = MaterialTheme.typography.bodySmall)
         }
         val isLinear = when (val style = node.attribute("Style")) {
             "Linear" -> true
@@ -149,10 +159,10 @@ internal fun WatchProgressView(node: UiNode, modifier: Modifier, fillWidth: Modi
             }
         }
         when {
-            !hasValue -> CircularProgressIndicator(modifier = Modifier.size(32.dp))
+            !hasValue -> CircularProgressIndicator(modifier = Modifier.size(SPINNER_SIZE.withTextSize))
             isLinear -> LinearProgressIndicator(progress, fillWidth)
             else -> {
-                val side = listOfNotNull(node.dimension("WidthRequest"), node.dimension("HeightRequest"), RING_SIZE).min()
+                val side = listOfNotNull(node.dimension("WidthRequest"), node.dimension("HeightRequest"), RING_SIZE.withTextSize).min()
                 CircularProgressIndicator(
                     progress = progress,
                     modifier = Modifier.size(side),
@@ -162,6 +172,12 @@ internal fun WatchProgressView(node: UiNode, modifier: Modifier, fillWidth: Modi
         }
     }
 }
+
+private val WHEEL_WIDTH = 120.dp
+private val WHEEL_HEIGHT = 100.dp
+
+// Of the screen's height, so that all of it can be seen at once.
+private const val LARGEST_WHEEL = 0.6f
 
 private fun UiNode.progress(): Float? = attribute("Value")?.toFloatOrNull()
 
@@ -203,6 +219,8 @@ internal fun WatchPicker(node: UiNode, dispatch: EventDispatch, modifier: Modifi
     }
 
     val text = node.attribute("Text")
+    val name = (node.spokenText() ?: text)?.takeIf { it.isNotEmpty() }
+    val wheelHeight = minOf(WHEEL_HEIGHT.withTextSize, LocalConfiguration.current.screenHeightDp.dp * LARGEST_WHEEL)
     val isEnabled = LocalIsEnabled.current
     Column(
         modifier = if (isEnabled) modifier else modifier.alpha(DISABLED_ALPHA),
@@ -210,16 +228,17 @@ internal fun WatchPicker(node: UiNode, dispatch: EventDispatch, modifier: Modifi
         verticalArrangement = Arrangement.Center,
     ) {
         if (!text.isNullOrEmpty()) {
-            Text(text, style = MaterialTheme.typography.bodySmall)
+            // The wheel says it.
+            Text(text, Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.bodySmall)
         }
         // The crown turns the wheel once it is touched (pickerCrown); Picker's own crown handling waits for a focus that a
         // screen with a scrolling list never gives it.
         Picker(
             state = state,
-            contentDescription = { listOfNotNull(text, items.getOrNull(state.selectedOptionIndex)).joinToString(" ") },
+            contentDescription = { listOfNotNull(name, items.getOrNull(state.selectedOptionIndex)).joinToString(", ") },
             modifier = Modifier
-                .then(if (node.dimension("WidthRequest") == null) Modifier.width(120.dp) else Modifier.fillMaxWidth())
-                .then(if (node.dimension("HeightRequest") == null) Modifier.height(100.dp) else Modifier.weight(1f))
+                .then(if (node.dimension("WidthRequest") == null) Modifier.width(WHEEL_WIDTH.withTextSize) else Modifier.fillMaxWidth())
+                .then(if (node.dimension("HeightRequest") == null) Modifier.height(wheelHeight) else Modifier.weight(1f))
                 .then(if (isEnabled) Modifier.pickerCrown(PickerDefaults.rotarySnapBehavior(state)) else Modifier)
                 .fadeOutAtTopAndBottom(),
             // It would draw the theme's background over the options at the top and bottom, whatever is behind the picker.
@@ -250,6 +269,7 @@ private fun Modifier.fadeOutAtTopAndBottom(): Modifier = this
 @Composable
 internal fun WatchTextField(node: UiNode, dispatch: EventDispatch, modifier: Modifier) {
     val text = node.attribute("Text").orEmpty()
+    val placeholder = node.attribute("Placeholder").orEmpty()
     var value by remember { mutableStateOf(TextFieldValue(text, TextRange(text.length))) }
     // While the user types, C#'s answers to earlier edits arrive after newer edits, and would set the text back. So the field keeps
     // its own text until the user has rested for a moment, then shows C#'s, which is another one when the page changed or refused it.
@@ -290,10 +310,12 @@ internal fun WatchTextField(node: UiNode, dispatch: EventDispatch, modifier: Mod
         cursorBrush = SolidColor(if (background == null) colors.primary else textColor),
         singleLine = true,
         decorationBox = { innerTextField ->
-            Box {
+            // TalkBack would read a name on the field itself instead of the text in it.
+            val name = node.spokenText(ownText = placeholder) ?: placeholder
+            Box(if (name.isEmpty()) Modifier else Modifier.semantics { contentDescription = name }) {
                 if (value.text.isEmpty()) {
                     val placeholderColor = if (background == null) colors.onSurfaceVariant else textColor.copy(alpha = PLACEHOLDER_ALPHA)
-                    Text(node.attribute("Placeholder").orEmpty(), style = textStyle, color = placeholderColor)
+                    Text(placeholder, Modifier.clearAndSetSemantics {}, style = textStyle, color = placeholderColor)
                 }
                 innerTextField()
             }
@@ -325,7 +347,7 @@ internal fun WatchImage(node: UiNode, modifier: Modifier) {
 
     Image(
         painter = painterResource(resourceId),
-        contentDescription = node.attribute("Description"),
+        contentDescription = null,
         modifier = modifier,
         contentScale = ContentScale.Fit,
     )
@@ -362,7 +384,7 @@ private fun WatchIcon(node: UiNode, materialName: String?, iconName: String?, mo
     // sides are fixed.
     val side = node.dimension("WidthRequest") ?: node.dimension("HeightRequest")
     val square = if (side != null) Modifier.size(side) else Modifier
-    Icon(imageVector = icon, contentDescription = node.attribute("Description"), modifier = modifier.then(square))
+    Icon(imageVector = icon, contentDescription = null, modifier = modifier.then(square))
 }
 
 internal fun UiNode.isBlankText(): Boolean = type == UiNode.TEXT_TYPE && text.isNullOrBlank()

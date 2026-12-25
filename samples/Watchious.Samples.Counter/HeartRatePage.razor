@@ -5,7 +5,7 @@
 @inject IPreferences Preferences
 
 <List>
-    <Label Style="TextStyle.Headline">Heart rate</Label>
+    <Label Style="TextStyle.Headline" IsHeading="true">Heart rate</Label>
     <Label>@(reading?.HeartRate.BeatsPerMinute.ToString("F0", CultureInfo.InvariantCulture) ?? "--") bpm</Label>
     <Label Style="TextStyle.Caption">@When</Label>
     <Button Text="@(Health.HeartRate.IsMonitoring ? "Stop" : "Start")" OnClick="StartOrStopAsync" />

@@ -27,6 +27,8 @@ public sealed class Label : TextControl
     [Parameter]
     public RenderFragment? ChildContent { get; set; }
 
+    private protected override bool IsHeadingByDefault => Style is TextStyle.LargeTitle or TextStyle.Title;
+
     // Wear OS can cut only a single line there.
     private bool HasOneLine => LineBreakMode is LineBreakMode.HeadTruncation or LineBreakMode.MiddleTruncation;
 

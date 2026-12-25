@@ -81,28 +81,34 @@ struct PickerNode: View {
     let node: UiNode
     let store: WatchiousStore
     @Environment(\.watchiousIsInList) private var isInList
+    @ScaledMetric(relativeTo: .body) private var wheelHeight: CGFloat = 80
 
     var body: some View {
         let items = self.items
-        let picker = Picker(node.attribute("Text") ?? "", selection: selection(count: items.count)) {
+        let selection = selection(count: items.count)
+        let selected = items.isEmpty ? nil : items[selection.wrappedValue]
+        let picker = Picker(node.attribute("Text") ?? "", selection: selection) {
             ForEach(items.indices, id: \.self) { index in
                 Text(items[index]).tag(index)
             }
         }
         if isInList {
-            // SwiftUI's own: a row that opens the choices.
+            // SwiftUI's own: a row that opens the choices. A Description takes the place of all its texts, also of the chosen one.
             picker
+                .accessibilityValue(Text(selected ?? ""), isEnabled: selected != nil && node.attribute("Description") != nil)
         } else {
             // A wheel the crown turns under its title, as on Wear OS. SwiftUI's wheel shows the title only while it
             // has the crown, and a stack gives it almost no height of its own: the choices were a thin bar.
             VStack(spacing: 2) {
                 if let title = node.attribute("Text"), !title.isEmpty {
                     Text(title)
+                        // The wheel says it.
+                        .accessibilityHidden(true)
                 }
                 picker
                     .pickerStyle(.wheel)
                     .labelsHidden()
-                    .frame(height: node.number("HeightRequest") == nil ? 80 : nil)
+                    .frame(height: node.number("HeightRequest") == nil ? wheelHeight : nil)
             }
         }
     }
@@ -132,6 +138,13 @@ struct GaugeNode: View {
     let node: UiNode
 
     var body: some View {
+        // A Description takes the place of all its texts, also of the current value's.
+        let current = node.attribute("CurrentValueText") ?? ""
+        gauge.accessibilityValue(Text(current), isEnabled: !current.isEmpty && node.attribute("Description") != nil)
+    }
+
+    @ViewBuilder
+    private var gauge: some View {
         let from = number("From") ?? 0
         let through = max(number("Through") ?? 1, from)
         let value = min(max(number("Value") ?? from, from), through)
@@ -194,7 +207,6 @@ struct ImageNode: View {
             Image(uiImage: image)
                 .resizable()
                 .scaledToFit()
-                .accessibilityLabel(ifSet: node.attribute("Description"))
         }
     }
 
@@ -220,7 +232,6 @@ private struct SymbolImage: View {
     var body: some View {
         if UIImage(systemName: name) != nil {
             symbol
-                .accessibilityLabel(ifSet: node.attribute("Description"))
         } else {
             missing
         }

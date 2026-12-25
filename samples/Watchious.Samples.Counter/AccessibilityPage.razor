@@ -1,0 +1,55 @@
+@page "/accessibility"
+@inherits PageBase
+@inject ISemanticScreenReader ScreenReader
+
+@* What VoiceOver and TalkBack say for it. *@
+<List>
+    <Section Header="One element">
+        <HStack Description="Heart rate: 72 beats per minute" AutomationId="heart-rate">
+            <Image Icon="Icon.Heart" />
+            <Label Style="TextStyle.SmallNumeral">72</Label>
+            <Label Style="TextStyle.Caption">bpm</Label>
+        </HStack>
+        <LabeledContent Text="Steps" Value="8,000" />
+        <ProgressView Text="Goal" Value="0.4" />
+    </Section>
+    <Section Header="A group">
+        <HStack Description="Sets" AutomationId="sets">
+            <Button Text="−" Description="Remove a set" AutomationId="remove-set" OnClick="() => ChangeSets(-1)" />
+            <Label AutomationId="set-count">@sets</Label>
+            <Button Text="+" Description="Add a set" Hint="Says how many there are" AutomationId="add-set" OnClick="() => ChangeSets(1)" />
+        </HStack>
+    </Section>
+    <Section Header="Names">
+        <Toggle Description="Sound" AutomationId="sound" @bind-IsOn="hasSound" />
+        <Picker Text="Reps" Description="Repetitions" Items="@Reps" @bind-SelectedIndex="reps" />
+        <TextField Placeholder="Name" Description="Name of the workout" @bind-Text="name" />
+        <DigitalCrownRotation Description="Weight" AutomationId="weight" From="0" Through="200" By="2.5" @bind-Value="weight">
+            <Label Style="TextStyle.Title">@weight kg</Label>
+        </DigitalCrownRotation>
+    </Section>
+    <Label IsHeading="true">A heading</Label>
+    <Label IsAccessibilityHidden="true">Not for screen readers</Label>
+</List>
+
+@code {
+    private static readonly string[] Reps = ["8", "10", "12"];
+
+    private int sets = 3;
+    private bool hasSound = true;
+    private int reps = 1;
+    private string? name;
+    private double weight = 72.5;
+
+    protected override void OnInitialized()
+    {
+        Title = "Accessibility";
+    }
+
+    // The number is beside the buttons, so a screen reader wouldn't say it by itself.
+    private void ChangeSets(int change)
+    {
+        sets = Math.Max(0, sets + change);
+        ScreenReader.Announce($"{sets} sets");
+    }
+}

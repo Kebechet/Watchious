@@ -23,6 +23,14 @@ struct DigitalCrownRotationNode: View {
         .containerPadding(node)
         .focusable()
         .digitalCrownRotation($value, from: from, through: through, by: by)
+        // VoiceOver turns it like a slider.
+        .accessibilityElement(children: .combine)
+        // A large number in it isn't the page's heading.
+        .accessibilityRemoveTraits(.isHeader)
+        .accessibilityValue(Text(Self.rounded(value), format: .number))
+        .accessibilityAdjustableAction { direction in
+            value = min(max(value + (direction == .increment ? by : -by), from), through)
+        }
         .onChange(of: value) { _, newValue in
             let turned = Self.rounded(newValue)
             guard turned != knownValue, let eventHandlerId = node.eventHandlerId("changed") else {
