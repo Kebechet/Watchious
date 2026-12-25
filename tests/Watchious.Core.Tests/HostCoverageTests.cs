@@ -22,10 +22,13 @@ public partial class HostCoverageTests
         [nameof(Image.MaterialIcon)] = "WearOS",
         [nameof(ITheme.UseDynamicColor)] = "WearOS",
         ["DismissText"] = "watchOS",
+        ["BackText"] = "watchOS",
+        ["CancelledBackCount"] = "watchOS",
     };
 
-    // The preview shows the exception itself where a watch says that something went wrong.
-    private static readonly string[] NotInPreview = ["ErrorText", "DismissText"];
+    // The preview shows the exception itself where a watch says that something went wrong. And it shows only what C# has changed, so a
+    // cancelled way back leaves nothing to undo.
+    private static readonly string[] NotInPreview = ["ErrorText", "DismissText", "CancelledBackCount"];
 
     private static readonly string Root = FindRepositoryRoot();
 

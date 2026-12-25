@@ -169,10 +169,24 @@ internal sealed partial class NavigationService : INavigation
         return ChangeAsync(entries => GoBack(entries, 1));
     }
 
-    // The user went back natively (back button, swipe) and the host reports how many pages are left.
-    public void OnNativeBack(int remainingPageCount)
+    // The user went back natively (back button, swipe) and the host reports how many pages are left. False when the pages stay, which the
+    // host has to show again.
+    public bool OnNativeBack(int remainingPageCount)
     {
-        Show(GoBack(_entries, remainingPageCount), _currentHandler.Value, null);
+        var entries = _entries;
+        var remaining = GoBack(entries, remainingPageCount);
+        if (remaining == entries)
+        {
+            return true;
+        }
+
+        if (IsCancelled(entries, remaining))
+        {
+            return false;
+        }
+
+        Show(remaining, _currentHandler.Value, null);
+        return true;
     }
 
     // For the renderer, on its dispatcher: an event handler of the page on top, whose navigation is dropped once another page is
@@ -313,15 +327,20 @@ internal sealed partial class NavigationService : INavigation
             return false;
         }
 
-        var args = new NavigatingEventArgs(entries[^1].Route, changed[^1].Route);
-        _events.Raise(Navigating, this, args);
-        if (args.IsCancelled)
+        if (IsCancelled(entries, changed))
         {
             return false;
         }
 
         Show(changed, handler, result);
         return true;
+    }
+
+    private bool IsCancelled(IReadOnlyList<NavigationEntry> entries, IReadOnlyList<NavigationEntry> changed)
+    {
+        var args = new NavigatingEventArgs(entries[^1].Route, changed[^1].Route);
+        _events.Raise(Navigating, this, args);
+        return args.IsCancelled;
     }
 
     private void Show(IReadOnlyList<NavigationEntry> entries, EventHandlerRun? handler, object? result)

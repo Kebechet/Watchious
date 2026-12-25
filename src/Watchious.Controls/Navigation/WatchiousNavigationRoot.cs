@@ -17,7 +17,7 @@ internal sealed class WatchiousNavigationRoot : ComponentBase, IDisposable
 {
     private static readonly HashSet<string> AppearanceProperties =
     [
-        nameof(IPage.Background), nameof(IPage.BackgroundColor), nameof(IPage.Title),
+        nameof(IPage.Background), nameof(IPage.BackgroundColor), nameof(IPage.Title), nameof(IPage.IsBackEnabled),
         nameof(ITheme.PageBackground), nameof(ITheme.PageBackgroundColor),
         nameof(ITheme.Primary), nameof(ITheme.OnPrimary), nameof(ITheme.Surface), nameof(ITheme.Error),
         nameof(ITheme.UseDynamicColor),
@@ -26,8 +26,11 @@ internal sealed class WatchiousNavigationRoot : ComponentBase, IDisposable
     // The pages that are IPage, by navigation entry, whose PropertyChanged this root follows while they are open.
     private readonly Dictionary<long, IPage> _pages = [];
     private readonly Dictionary<long, PageErrorBoundary> _boundaries = [];
+    // The pages that were asked whether the user may go back, and haven't answered yet.
+    private readonly HashSet<IPage> _askedPages = [];
     // The page that was told last that it appeared, until it is told that it disappeared.
     private (long EntryId, IPage Page)? _shown;
+    private int _cancelledBackCount;
 
     [Inject]
     private NavigationService Navigation { get; set; } = default!;
@@ -75,22 +78,34 @@ internal sealed class WatchiousNavigationRoot : ComponentBase, IDisposable
         builder.AddAttribute(8, "UseDynamicColor", Theme.UseDynamicColor ? ProtocolValue.Of(true) : null);
         builder.AddAttribute(9, "ErrorText", Texts.FindError());
         builder.AddAttribute(10, "DismissText", Texts.FindDismiss());
+        builder.AddAttribute(11, "BackText", Texts.FindBack());
+        // Another number each time, for a host that has to show the pages again that the user has left.
+        builder.AddAttribute(12, "CancelledBackCount", _cancelledBackCount == 0 ? null : ProtocolValue.Of(_cancelledBackCount));
         foreach (var entry in Navigation.Entries)
         {
             var page = _pages.GetValueOrDefault(entry.Id);
-            builder.OpenElement(11, "Page");
+            // Of a page that failed, only its error is left, which the user can always leave.
+            var backPage = HasFailed(entry.Id) ? null : page;
+            builder.OpenElement(13, "Page");
             builder.SetKey(entry.Id);
-            builder.AddAttribute(12, "Route", entry.Route);
-            builder.AddAttribute(13, "Background", PageBackground.Resolve(page, Theme));
-            builder.AddAttribute(14, "Title", string.IsNullOrEmpty(page?.Title) ? null : page.Title);
-            builder.OpenComponent<PageErrorBoundary>(15);
-            builder.AddComponentParameter(16, nameof(PageErrorBoundary.ChildContent), (RenderFragment)(content => BuildPage(content, entry)));
-            builder.AddComponentReferenceCapture(17, boundary => _boundaries[entry.Id] = (PageErrorBoundary)boundary);
+            builder.AddAttribute(14, "Route", entry.Route);
+            builder.AddAttribute(15, "Background", PageBackground.Resolve(page, Theme));
+            builder.AddAttribute(16, "Title", string.IsNullOrEmpty(page?.Title) ? null : page.Title);
+            builder.AddAttribute(17, "IsBackEnabled", backPage?.IsBackEnabled is false ? ProtocolValue.Of(false) : null);
+            if (backPage?.HandlesBack is true && entry != Navigation.Entries[0])
+            {
+                builder.AddAttribute(18, "onbackpressed", EventCallback.Factory.Create<NativeEventArgs>(this, () => OnBackPressedAsync(entry.Id, backPage)));
+            }
+
+            builder.OpenComponent<PageErrorBoundary>(19);
+            builder.AddComponentParameter(20, nameof(PageErrorBoundary.ChildContent), (RenderFragment)(content => BuildPage(content, entry)));
+            builder.AddComponentParameter(21, nameof(PageErrorBoundary.HasFailedChanged), (Action)StateHasChanged);
+            builder.AddComponentReferenceCapture(22, boundary => _boundaries[entry.Id] = (PageErrorBoundary)boundary);
             builder.CloseComponent();
             builder.CloseElement();
         }
 
-        builder.OpenComponent<DialogView>(18);
+        builder.OpenComponent<DialogView>(23);
         builder.CloseComponent();
         builder.CloseElement();
     }
@@ -135,7 +150,7 @@ internal sealed class WatchiousNavigationRoot : ComponentBase, IDisposable
 
         ShowTopPage();
         // What the page set in OnInitialized, before this, goes to the host in the same batch as the page.
-        if (page.Background is not null || page.BackgroundColor is not null || !string.IsNullOrEmpty(page.Title))
+        if (page.Background is not null || page.BackgroundColor is not null || !string.IsNullOrEmpty(page.Title) || !page.IsBackEnabled || page.HandlesBack)
         {
             StateHasChanged();
         }
@@ -249,7 +264,35 @@ internal sealed class WatchiousNavigationRoot : ComponentBase, IDisposable
     {
         if (int.TryParse(args.Value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var remainingPageCount))
         {
-            Navigation.OnNativeBack(remainingPageCount);
+            var isShown = Navigation.OnNativeBack(remainingPageCount);
+            if (!isShown)
+            {
+                _cancelledBackCount++;
+            }
+        }
+    }
+
+    // The host asks and shows the page as before, so nothing has to change there when the page stays.
+    private async Task OnBackPressedAsync(long entryId, IPage page)
+    {
+        if (!page.IsBackEnabled || !_askedPages.Add(page))
+        {
+            return;
+        }
+
+        var staysOpen = true;
+        try
+        {
+            await CallPageAsync(entryId, async () => staysOpen = await page.BackPressedAsync());
+        }
+        finally
+        {
+            _askedPages.Remove(page);
+        }
+
+        if (!staysOpen)
+        {
+            await Navigation.GoBackAsync();
         }
     }
 }

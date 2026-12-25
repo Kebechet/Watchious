@@ -167,11 +167,29 @@ document.addEventListener("keydown", (keyEvent) => {
         const dialog = stack && openDialog(stack);
         if (dialog) {
             send(dialog, "dismissed");
-        } else if (stack && pages(stack).length > 1) {
-            send(stack, "back", String(pages(stack).length - 1));
+        } else if (stack) {
+            goBack(stack);
         }
     }
 });
+
+// The watch's own way back. A page that decides itself (IPage.HandlesBack) is asked.
+function goBack(stack) {
+    const stackPages = pages(stack);
+    const page = stackPages.at(-1);
+    if (stackPages.length < 2 || !isBackEnabled(page)) {
+        return;
+    }
+    if (page.events.has("backpressed")) {
+        send(page, "backpressed");
+    } else {
+        send(stack, "back", String(stackPages.length - 1));
+    }
+}
+
+function isBackEnabled(page) {
+    return attribute(page, "IsBackEnabled") !== "false";
+}
 
 function showError(message) {
     errorView.textContent = message;
@@ -436,7 +454,7 @@ function createElement(node) {
             const stack = element("div", "navigation-stack");
             const back = element("button", "back-button");
             back.textContent = "‹";
-            back.onclick = () => send(node, "back", String(pages(node).length - 1));
+            back.onclick = () => goBack(node);
             stack.back = back;
             return stack;
         }
@@ -711,6 +729,10 @@ function pages(stack) {
     return stack.children.filter((child) => child.type === "Page");
 }
 
+function isOnTop(page) {
+    return Boolean(page.parent) && pages(page.parent).at(-1) === page;
+}
+
 function tabs(tabView) {
     return tabView.children.filter((child) => child.type === "Tab");
 }
@@ -746,6 +768,7 @@ function render(node) {
             return;
         case "NavigationStack": {
             showTheme(node);
+            target.back.setAttribute("aria-label", attribute(node, "BackText") ?? "Back");
             const stackPages = pages(node);
             const dialog = openDialog(node);
             stackPages.forEach((page, index) => {
@@ -1198,6 +1221,9 @@ function toolbarButton(item, className) {
 // further item of a place that holds one goes to the bottom. watchOS has bars above and below the content; Wear OS has rows in what
 // the page scrolls, and its edge button. The shown tab of a page has the ones of its page too, after its own.
 function showAroundPage(page) {
+    if (isOnTop(page)) {
+        page.parent.element.back.hidden = !isBackEnabled(page);
+    }
     const screens = shownScreens(page);
     for (const covered of screens.slice(0, -1)) {
         const area = scrollArea(covered);
@@ -1246,8 +1272,8 @@ function showAroundContent(stackPage, page, items, title) {
         page.element.classList.toggle("has-top-bar", hasTop);
         page.element.classList.toggle("has-bottom-bar", hasBottom);
         surround(page.element, [...(scrolledTitles.length > 0 ? [] : titles), ...(hasTop ? [topBar.element] : [])], hasBottom ? [bottomBar.element] : []);
-        if (stackPage.parent && pages(stackPage.parent).at(-1) === stackPage) {
-            stackPage.parent.element.back.hidden = Boolean(leading);
+        if (leading && isOnTop(stackPage)) {
+            stackPage.parent.element.back.hidden = true;
         }
         return;
     }

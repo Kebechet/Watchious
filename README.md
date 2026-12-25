@@ -182,13 +182,50 @@ unit = await Navigation.GoToForResultAsync<string>(Routes.Unit()) ?? unit;
 - A query string takes the types of a route's parameters, `DateOnly`, `TimeOnly`, and all of them nullable. A name that the page
   doesn't have is ignored; a value that doesn't fit throws. Blazor's `[SupplyParameterFromQuery]` doesn't work here, as it reads the
   one address of a browser: use `[Parameter]` alone.
-- `INavigation.Navigating` is raised before the app navigates, with the current and the target route, and `args.Cancel()` stops it.
-  It isn't raised when the user goes back with the watch's own button or swipe.
+- `INavigation.Navigating` is raised before another page is on top, with the current and the target route, and `args.Cancel()` stops
+  that. When the user goes back with the watch's own button or swipe, the screen shows it already, and a cancelled page comes back:
+  on watchOS scrolled to its top. A page that wants to be [asked before](#keeping-the-user-on-a-page) says so itself.
 - An event handler that awaited something navigates only while its page, or one it opened itself, is still on top. So two taps on a
   button that does `await SaveAsync(); await Navigation.GoToAsync(...)` open one page, though they save twice: set `IsEnabled` to
   avoid that. Work that goes on after its handler has ended, such as a timer, can navigate at any time.
 - ⚠️ A page that got an object, or that another one waits for, isn't [brought back](#the-apps-lifetime) after the watch ended the
   app, nor are the pages above it: a route can be stored, an object can't.
+
+### Keeping the user on a page
+
+A page that inherits `PageBase` decides what the watch's own ways back do: the back button and the edge swipe on watchOS, the
+swipe and the back button on Wear OS. With MAUI's `IsBackEnabled`, a sleeve that brushes over the watch doesn't close the page
+of a running workout. It then needs a button that does:
+
+```csharp
+IsBackEnabled = false;
+```
+
+An editor can ask first, in MAUI's `OnBackButtonPressed`, which is asynchronous here. True keeps the page:
+
+```csharp
+protected override async Task<bool> OnBackButtonPressedAsync()
+{
+    if (!hasChanges)
+    {
+        return false;
+    }
+
+    var isDiscarded = await Dialogs.DisplayAlertAsync("Discard changes?", "The note isn't saved.", "Discard", "Keep");
+    return !isDiscarded;
+}
+```
+
+- On **Wear OS** the page follows the finger and slides back when it stays.
+- On **watchOS** a page that overrides `OnBackButtonPressedAsync` has no edge swipe, because SwiftUI doesn't ask before it. Its back
+  button does. ⚠️ With a [toolbar item](#toolbar-items) in `TopLeading`, which takes the back button's place, such a page has no way back but
+  the app's own.
+- `Navigation.GoBackAsync()` closes the page in any case, without asking.
+- The first page isn't asked, as there is nothing to go back to. With `IsBackEnabled = false` it keeps Wear OS from closing the app.
+  Pressing the crown or the home button always leaves the app.
+- A page that [shows its error](#errors) can always be left.
+
+The Counter sample's Navigation page opens one of each.
 
 ### Page titles
 
@@ -1237,7 +1274,7 @@ names. One that isn't there stays in English.
 | Name | English | |
 | --- | --- | --- |
 | `Watchious.Error` | Something went wrong | [Instead of a page that throws](#errors), and over the app |
-| `Watchious.Back`, `Watchious.Retry` | Back, Retry | The buttons under it on a page |
+| `Watchious.Back`, `Watchious.Retry` | Back, Retry | The buttons under it on a page. VoiceOver also says Back for the back button of a page that is [asked](#keeping-the-user-on-a-page) |
 | `Watchious.Dismiss` | Dismiss | The button under it over the app, on watchOS |
 | `Watchious.OK`, `Watchious.Cancel` | OK, Cancel | The buttons of `DisplayPromptAsync` without texts of their own |
 | `Watchious.StopAlarm` | Stop | The button that ends a ringing alarm on Wear OS |

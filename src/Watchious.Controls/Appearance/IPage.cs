@@ -1,4 +1,6 @@
 using System.ComponentModel;
+using System.Diagnostics.CodeAnalysis;
+using System.Reflection;
 using System.Runtime.CompilerServices;
 using Microsoft.AspNetCore.Components;
 
@@ -16,6 +18,19 @@ public interface IPage : INotifyPropertyChanged
 
     string? Title => null;
 
+    // Whether the watch's own ways back leave the page: Wear OS' swipe and back button, and watchOS' back button and edge swipe. The app
+    // itself can always close it.
+    bool IsBackEnabled => true;
+
+    // Whether the page decides in BackPressedAsync what a way back does. Only such a page is asked, as the others close with the finger.
+    bool HandlesBack => false;
+
+    // The user wants to go back. True keeps the page.
+    Task<bool> BackPressedAsync()
+    {
+        return Task.FromResult(false);
+    }
+
     // The page became the top one of the stack: it was opened, and is created and initialized but not drawn yet, or the page above
     // it was closed. An exception shows as the page's error. Ignored for a component inside another page.
     Task AppearAsync()
@@ -32,6 +47,7 @@ public interface IPage : INotifyPropertyChanged
 
 // Watchious' counterpart of MAUI's ContentPage: a page inherits it (@inherits PageBase) and sets its properties in its
 // code, for example in OnInitialized.
+[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.NonPublicMethods)]
 public abstract class PageBase : ComponentBase, IPage
 {
     public event PropertyChangedEventHandler? PropertyChanged;
@@ -56,29 +72,35 @@ public abstract class PageBase : ComponentBase, IPage
         set => Set(ref field, value);
     }
 
+    // MAUI's Shell.BackButtonBehavior. False keeps the user on the page until the app closes it, such as during a workout, so the page
+    // needs a button for that. On the root page, it keeps Wear OS from closing the app.
+    public bool IsBackEnabled
+    {
+        get;
+        set => Set(ref field, value);
+    } = true;
+
+    bool IPage.HandlesBack => GetType()
+        .GetMethod(nameof(OnBackButtonPressedAsync), BindingFlags.Instance | BindingFlags.NonPublic, [])?
+        .DeclaringType != typeof(PageBase);
+
     async Task IPage.AppearAsync()
     {
         OnAppearing();
-        var appearing = OnAppearingAsync();
-        // As after Blazor's own methods: what changed until the first await shows at once, and the rest when it is done.
-        StateHasChanged();
-        if (!appearing.IsCompletedSuccessfully)
-        {
-            try
-            {
-                await appearing;
-            }
-            finally
-            {
-                StateHasChanged();
-            }
-        }
+        await ShowChangesOfAsync(OnAppearingAsync());
     }
 
     Task IPage.DisappearAsync()
     {
         OnDisappearing();
         return OnDisappearingAsync();
+    }
+
+    async Task<bool> IPage.BackPressedAsync()
+    {
+        var pressed = OnBackButtonPressedAsync();
+        await ShowChangesOfAsync(pressed);
+        return await pressed;
     }
 
     // MAUI's page lifecycle. The page is on top of the stack: after it was opened, OnInitialized first, and each time the page above
@@ -102,6 +124,31 @@ public abstract class PageBase : ComponentBase, IPage
     protected virtual Task OnDisappearingAsync()
     {
         return Task.CompletedTask;
+    }
+
+    // MAUI's OnBackButtonPressed, which a watch has to wait for: a page that overrides it is asked before the user leaves it with the
+    // watch's back button or swipe, and may ask in turn ("Discard changes?"). True keeps the page. Not called for the root page, which
+    // has nothing to go back to, nor when the app itself closes the page.
+    protected virtual Task<bool> OnBackButtonPressedAsync()
+    {
+        return Task.FromResult(false);
+    }
+
+    // As after Blazor's own methods: what changed until the first await shows at once, and the rest when it is done.
+    private async Task ShowChangesOfAsync(Task task)
+    {
+        StateHasChanged();
+        if (!task.IsCompletedSuccessfully)
+        {
+            try
+            {
+                await task;
+            }
+            finally
+            {
+                StateHasChanged();
+            }
+        }
     }
 
     private void Set<T>(ref T field, T value, [CallerMemberName] string? propertyName = null)

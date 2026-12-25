@@ -69,12 +69,18 @@ extension UiNode {
 
 struct PageToolbar: ToolbarContent {
     let toolbar: Toolbar
+    let askedPage: UiNode?
     let store: WatchiousStore
 
     var body: some ToolbarContent {
+        // As with SwiftUI's own back button, an item in its place wins.
         if let item = toolbar.topLeading {
             ToolbarItem(placement: .topBarLeading) {
                 ToolbarButton(item: item, store: store)
+            }
+        } else if let askedPage {
+            ToolbarItem(placement: .topBarLeading) {
+                BackButton(page: askedPage, store: store)
             }
         }
         if let item = toolbar.topTrailing {
@@ -104,6 +110,21 @@ struct PageToolbar: ToolbarContent {
         } else {
             ForEach(toolbar.bottom) { ToolbarButton(item: $0, store: store) }
         }
+    }
+}
+
+// Looks as SwiftUI's own.
+private struct BackButton: View {
+    let page: UiNode
+    let store: WatchiousStore
+
+    var body: some View {
+        Button {
+            store.askOnBack(page)
+        } label: {
+            Image(systemName: "chevron.backward")
+        }
+        .accessibilityLabel(store.tree.root.children.first?.attribute("BackText") ?? "Back")
     }
 }
 

@@ -69,10 +69,25 @@ public class ErrorBoundary : ErrorBoundaryBase
 
 internal sealed class PageErrorBoundary : ErrorBoundary
 {
+    private bool _hadFailed;
+
+    [Parameter]
+    public Action? HasFailedChanged { get; set; }
+
     // The page is disposed, and its error shows until the user goes back or retries.
     public bool HasFailed => CurrentException is not null;
 
     private protected override bool IsPage => true;
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        base.OnAfterRender(firstRender);
+        if (HasFailed != _hadFailed)
+        {
+            _hadFailed = HasFailed;
+            HasFailedChanged?.Invoke();
+        }
+    }
 
     public Task FailAsync(Exception exception)
     {
