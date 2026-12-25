@@ -30,12 +30,14 @@ struct Presentations: ViewModifier {
             .sheet(isPresented: isPresented(.prompt), onDismiss: showNext) {
                 if let shown {
                     PromptView(dialog: shown, store: store, answer: click)
+                        .modifier(ErrorModifier(store: store))
                         // A sheet starts again with watchOS' own.
                         .environment(\.layoutDirection, layoutDirection)
                 }
             }
             .sheet(isPresented: isPresented(.modal), onDismiss: showNext) {
                 PageLevelView(level: level + 1, pages: sheetPages, store: store)
+                    .modifier(ErrorModifier(store: store))
                     .environment(\.layoutDirection, layoutDirection)
             }
             .onChange(of: nextLevel.map(\.id), initial: true) {
@@ -271,10 +273,16 @@ private struct PromptView: View {
         }
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
-                ForEach(dialog.dialogButtons.filter { $0.buttonRole == .cancel }) { button in
-                    Button(button.attribute("Text") ?? "", systemImage: "xmark") {
-                        answer(button)
+                if store.lastError == nil {
+                    ForEach(dialog.dialogButtons.filter { $0.buttonRole == .cancel }) { button in
+                        Button(button.attribute("Text") ?? "", systemImage: "xmark") {
+                            answer(button)
+                        }
                     }
+                } else {
+                    // The sheet's button would be over the error, and without an item SwiftUI shows its own.
+                    Color.clear
+                        .frame(width: 1, height: 1)
                 }
             }
         }
