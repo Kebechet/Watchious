@@ -78,6 +78,9 @@
   <data name="Images" xml:space="preserve">
     <value>Obrázky</value>
   </data>
+  <data name="Gestures" xml:space="preserve">
+    <value>Gestá</value>
+  </data>
   <data name="Timer" xml:space="preserve">
     <value>Časovač</value>
   </data>

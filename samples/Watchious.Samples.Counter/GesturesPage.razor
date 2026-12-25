@@ -1,0 +1,30 @@
+@page "/gestures"
+@inherits PageBase
+@inject INavigation Navigation
+
+<ScrollView>
+    <VStack Spacing="8">
+        <Label Style="TextStyle.Headline" AutomationId="last">@last</Label>
+        <HStack OnTapped="@(() => last = "Tapped the run")" OnLongPressed="@(() => last = "Held the run")" OnSwiped="@(way => last = $"Swiped {way}")"
+                Padding="12" Background="@runBackground">
+            <Label>5 km</Label>
+            <Spacer />
+            <Label Style="TextStyle.Caption">Today</Label>
+        </HStack>
+        <Image Source="lake" HorizontalOptions="LayoutOptions.Fill" Aspect="Aspect.AspectFill" HeightRequest="60" Description="Lake"
+               OnLongPressed="@(() => last = "Held the photo")" />
+        <Image Icon="Icon.Heart" WidthRequest="40" HeightRequest="40" TintColor="@(isLiked ? Colors.Red : null)" Description="Like"
+               OnTapped="@(() => isLiked = !isLiked)" NumberOfTapsRequired="2" />
+        <Label Style="TextStyle.Caption">Double tap the heart</Label>
+        <Button Text="Hold me" OnClick="@(() => last = "Clicked")" OnLongPressed="@(() => last = "Held the button")" />
+        <Button Text="Swipes" OnClick="() => Navigation.GoToAsync(Routes.Swipes())" />
+    </VStack>
+</ScrollView>
+
+@code {
+    private readonly Brush runBackground = new SolidColorBrush(Color.FromArgb("#2A3A4A"));
+    private string last = "Tap, hold or swipe";
+    private bool isLiked;
+
+    protected override void OnInitialized() => Title = "Gestures";
+}

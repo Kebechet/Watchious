@@ -80,7 +80,7 @@ internal fun WatchList(node: UiNode, dispatch: EventDispatch) {
     }
     val roundArea = rememberRoundArea()
     EdgesScreenScaffold(state, crown, dispatch) { contentPadding: PaddingValues ->
-        CompositionLocalProvider(LocalScreenCrown provides crown) {
+        CompositionLocalProvider(LocalScreenCrown provides crown, LocalTakenSwipes provides LocalTakenSwipes.current + setOf("Up", "Down")) {
             // The list's own crown handling, like ScrollView's, so that it can let a Picker have the crown.
             TransformingLazyColumn(
                 state = state,

@@ -18,7 +18,7 @@ struct NodeView: View {
 
     private var view: some View {
         control
-            .modifier(ViewPropertiesModifier(node: node))
+            .modifier(ViewPropertiesModifier(node: node, store: store))
             .modifier(LayoutOptionsModifier(node: node))
     }
 

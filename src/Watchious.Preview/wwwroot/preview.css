@@ -376,6 +376,12 @@ main {
     place-content: center;
 }
 
+/* A control with gestures: a mouse that moves doesn't select its text. */
+.listens {
+    cursor: pointer;
+    user-select: none;
+}
+
 .invisible,
 .row:has(> .invisible),
 .slot:has(> .invisible) {

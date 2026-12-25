@@ -1,0 +1,89 @@
+# Taps, long presses and swipes on controls that aren't buttons.
+> AwAAAAsAAAAAAQEAAAAPAAAATmF2aWdhdGlvblN0YWNrBQEAAAAEAAAAYmFjawEAAAAAAAAAAQIAAAAEAAAAUGFnZQMCAAAABQAAAFJvdXRlAQAAAC8IAQAAAAAAAAACAAAACAAAAAAAAAAAAQAAAAEDAAAABgAAAFZTdGFjawIEAAAABQAAAAogICAgCAMAAAAAAAAABAAAAAIFAAAABQAAAAogICAgCAMAAAABAAAABQAAAAgCAAAAAAAAAAMAAAABBgAAAAYAAABIU3RhY2sDBgAAAAsAAABEZXNjcmlwdGlvbgMAAABSdW4FBgAAAAYAAAB0YXBwZWQCAAAAAAAAAAUGAAAACwAAAGxvbmdwcmVzc2VkAwAAAAAAAAAFBgAAAAYAAABzd2lwZWQEAAAAAAAAAAIHAAAACQAAAAogICAgICAgIAgGAAAAAAAAAAcAAAACCAAAAAkAAAAKICAgICAgICAIBgAAAAEAAAAIAAAACAMAAAAAAAAABgAAAAEJAAAABQAAAExhYmVsAwkAAAAFAAAAU3R5bGUEAAAAQm9keQUJAAAABgAAAHRhcHBlZAUAAAAAAAAAAwkAAAAUAAAATnVtYmVyT2ZUYXBzUmVxdWlyZWQBAAAAMgIKAAAAAQAAADAICQAAAAAAAAAKAAAACAMAAAACAAAACQAAAAELAAAABQAAAExhYmVsAwsAAAAFAAAAU3R5bGUEAAAAQm9keQIMAAAABQAAAFRocmVlCAsAAAAAAAAADAAAAAgDAAAABAAAAAsAAAABDQAAAAUAAABMYWJlbAMNAAAABQAAAFN0eWxlBAAAAEJvZHkCDgAAAAQAAAA1IGttCA0AAAAAAAAADgAAAAgGAAAAAAAAAA0AAAABDwAAAAUAAABJbWFnZQMPAAAABgAAAFNvdXJjZQwAAABnb2xkZW5fcGhvdG8DDwAAAAwAAABXaWR0aFJlcXVlc3QCAAAAMzAFDwAAAAsAAABsb25ncHJlc3NlZAYAAAAAAAAACAYAAAACAAAADwAAAAEQAAAABgAAAEJ1dHRvbgMQAAAABAAAAFRleHQCAAAAR28FEAAAAAUAAABjbGljawcAAAAAAAAACAYAAAAEAAAAEAAAAA==
+  Reset
+  CreateElement 1 NavigationStack
+  SetEvent 1 back=1
+  CreateElement 2 Page
+  SetAttribute 2 Route=/
+  InsertChild 1[0] 2
+  InsertChild 0[0] 1
+  CreateElement 3 VStack
+  CreateText 4 "\n    "
+  InsertChild 3[0] 4
+  CreateText 5 "\n    "
+  InsertChild 3[1] 5
+  InsertChild 2[0] 3
+  CreateElement 6 HStack
+  SetAttribute 6 Description=Run
+  SetEvent 6 tapped=2
+  SetEvent 6 longpressed=3
+  SetEvent 6 swiped=4
+  CreateText 7 "\n        "
+  InsertChild 6[0] 7
+  CreateText 8 "\n        "
+  InsertChild 6[1] 8
+  InsertChild 3[0] 6
+  CreateElement 9 Label
+  SetAttribute 9 Style=Body
+  SetEvent 9 tapped=5
+  SetAttribute 9 NumberOfTapsRequired=2
+  CreateText 10 "0"
+  InsertChild 9[0] 10
+  InsertChild 3[2] 9
+  CreateElement 11 Label
+  SetAttribute 11 Style=Body
+  CreateText 12 "Three"
+  InsertChild 11[0] 12
+  InsertChild 3[4] 11
+  CreateElement 13 Label
+  SetAttribute 13 Style=Body
+  CreateText 14 "5 km"
+  InsertChild 13[0] 14
+  InsertChild 6[0] 13
+  CreateElement 15 Image
+  SetAttribute 15 Source=golden_photo
+  SetAttribute 15 WidthRequest=30
+  SetEvent 15 longpressed=6
+  InsertChild 6[2] 15
+  CreateElement 16 Button
+  SetAttribute 16 Text=Go
+  SetEvent 16 click=7
+  InsertChild 6[4] 16
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 VStack
+|         6 HStack Description="Run" @longpressed=3 @swiped=4 @tapped=2
+|           13 Label Style="Body"
+|             14 #text "5 km"
+|           7 #text "\n        "
+|           15 Image Source="golden_photo" WidthRequest="30" @longpressed=6
+|           8 #text "\n        "
+|           16 Button Text="Go" @click=7
+|         4 #text "\n    "
+|         9 Label NumberOfTapsRequired="2" Style="Body" @tapped=5
+|           10 #text "0"
+|         5 #text "\n    "
+|         11 Label Style="Body"
+|           12 #text "Three"
+> AwAAAAQJAAAAFAAAAE51bWJlck9mVGFwc1JlcXVpcmVkBQsAAAAGAAAAdGFwcGVkCAAAAAAAAAADCwAAABQAAABOdW1iZXJPZlRhcHNSZXF1aXJlZAEAAAAz
+  RemoveAttribute 9 NumberOfTapsRequired
+  SetEvent 11 tapped=8
+  SetAttribute 11 NumberOfTapsRequired=3
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 VStack
+|         6 HStack Description="Run" @longpressed=3 @swiped=4 @tapped=2
+|           13 Label Style="Body"
+|             14 #text "5 km"
+|           7 #text "\n        "
+|           15 Image Source="golden_photo" WidthRequest="30" @longpressed=6
+|           8 #text "\n        "
+|           16 Button Text="Go" @click=7
+|         4 #text "\n    "
+|         9 Label Style="Body" @tapped=5
+|           10 #text "0"
+|         5 #text "\n    "
+|         11 Label NumberOfTapsRequired="3" Style="Body" @tapped=8
+|           12 #text "Three"

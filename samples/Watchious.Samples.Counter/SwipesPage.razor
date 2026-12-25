@@ -1,0 +1,39 @@
+@page "/swipes"
+@inherits PageBase
+@inject INavigation Navigation
+
+@* A small game: it takes the swipe to the right too, so it has a way back of its own. *@
+<ZStack HorizontalOptions="LayoutOptions.Fill" VerticalOptions="LayoutOptions.Fill" OnSwiped="Move" OnLongPressed="@(() => Navigation.GoBackAsync())"
+        Description="Board" Hint="Hold to leave">
+    <VStack Spacing="2">
+        @foreach (var row in Enumerable.Range(0, Size))
+        {
+            <HStack Spacing="2">
+                @foreach (var column in Enumerable.Range(0, Size))
+                {
+                    <Label WidthRequest="26" HeightRequest="26" BackgroundColor="@(row == y && column == x ? Colors.Orange : Colors.DimGray)" />
+                }
+            </HStack>
+        }
+        <Label Style="TextStyle.Caption">Hold to leave</Label>
+    </VStack>
+</ZStack>
+
+@code {
+    private const int Size = 4;
+    private int x;
+    private int y;
+
+    protected override void OnInitialized() => IsBackEnabled = false;
+
+    private void Move(SwipeDirection direction)
+    {
+        (x, y) = direction switch
+        {
+            SwipeDirection.Right => (Math.Min(x + 1, Size - 1), y),
+            SwipeDirection.Left => (Math.Max(x - 1, 0), y),
+            SwipeDirection.Up => (x, Math.Max(y - 1, 0)),
+            _ => (x, Math.Min(y + 1, Size - 1)),
+        };
+    }
+}

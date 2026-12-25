@@ -39,7 +39,7 @@ internal fun Modifier.accessibility(node: UiNode, isSilent: Boolean = false): Mo
             heading()
         }
     }
-    return if (spokenText != null && node.type in CONTAINERS && !node.canBeUsed()) clearAndSetSemantics(properties) else semantics(properties = properties)
+    return if (spokenText != null && node.type in CONTAINERS && node.children.none { it.canBeUsed() }) clearAndSetSemantics(properties) else semantics(properties = properties)
 }
 
 // These put their name on a part of theirs.

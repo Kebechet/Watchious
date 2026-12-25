@@ -8,6 +8,7 @@ const console = { info() {}, warn: (message) => window.warnings.push(message) };
 const performance = { now: () => 0 };
 window.warnings = [];
 window.setTimeout = () => 0;
+window.addEventListener = () => {};
 
 // Never loads.
 window.Image = class {};
@@ -55,6 +56,8 @@ class FakeElement {
         [...this.childNodes].forEach((child) => child.remove());
         this.append(...children);
     }
+
+    addEventListener() {}
 
     setAttribute() {}
 

@@ -48,5 +48,9 @@ public sealed class GoldenEveryViewPage : GoldenPage
         builder.AddComponentParameter(16, nameof(View.IsHeading), true);
         builder.AddComponentParameter(17, nameof(View.IsAccessibilityHidden), true);
         builder.AddComponentParameter(18, nameof(View.AutomationId), "control");
+        builder.AddComponentParameter(19, nameof(View.OnTapped), new EventCallback(null, () => { }));
+        builder.AddComponentParameter(20, nameof(View.NumberOfTapsRequired), 2);
+        builder.AddComponentParameter(21, nameof(View.OnLongPressed), new EventCallback(null, () => { }));
+        builder.AddComponentParameter(22, nameof(View.OnSwiped), new EventCallback<SwipeDirection>(null, (SwipeDirection _) => { }));
     }
 }

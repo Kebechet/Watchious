@@ -7,7 +7,7 @@ namespace Watchious.Controls;
 public abstract class TextControl : View
 {
     // Behind View's attributes and before the content.
-    private const int FirstSequence = 120;
+    private const int FirstSequence = 130;
 
     private protected TextControl()
     {
