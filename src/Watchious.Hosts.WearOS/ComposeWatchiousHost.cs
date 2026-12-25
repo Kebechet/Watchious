@@ -91,6 +91,14 @@ public sealed class ComposeWatchiousHost : Java.Lang.Object, IWatchiousHost, IWa
         }
     }
 
+    internal static void UpdateAmbient(Activity activity)
+    {
+        if (HostsByActivity.TryGetValue(activity, out var composeHost))
+        {
+            composeHost.UpdateAmbient();
+        }
+    }
+
     // Another activity shows the app now, and this one's controls belong to no page any more.
     internal void Detach()
     {

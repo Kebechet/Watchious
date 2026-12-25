@@ -14,7 +14,7 @@ struct LabelNode: View {
         let spansWidth = parent != .row && node.attribute("HorizontalTextAlignment") != nil && !node.keepsOwnWidth
         let alignment = node.textAlignment(isListRow: isListRow || isInSectionPart)
         let style = node.attribute("Style")
-        StyledText(text: node.joinedText, node: node, font: isInSectionPart && style == "Body" ? nil : TextFont(named: style))
+        StyledText(text: node.shownText, node: node, font: isInSectionPart && style == "Body" ? nil : TextFont(named: style))
             .foregroundStyle(ifSet: node.textColor(in: theme))
             .multilineTextAlignment(alignment == .leading ? .leading : alignment == .trailing ? .trailing : .center)
             .frame(maxWidth: spansWidth ? .infinity : nil, alignment: Alignment(horizontal: alignment, vertical: .center))
@@ -22,7 +22,7 @@ struct LabelNode: View {
 }
 
 struct StyledText: View {
-    let text: String
+    let text: Text
     let node: UiNode
     // Nil is the one around it.
     let font: TextFont?
@@ -34,7 +34,7 @@ struct StyledText: View {
         let attributes = node.flags("FontAttributes", known: ["Bold", "Italic"])
         let decorations = node.flags("TextDecorations", known: ["Underline", "Strikethrough"])
         // A nil font would be SwiftUI's default instead of the one around it.
-        let styled = (shownFont.map { Text(text).font($0) } ?? Text(text))
+        let styled = (shownFont.map { text.font($0) } ?? text)
             // bold() would lose to the weight that a Button gives its text.
             .fontWeight(attributes.contains("Bold") ? .bold : nil)
             .italic(attributes.contains("Italic"))

@@ -24,7 +24,7 @@ final class GoldenRuntime: @unchecked Sendable {
 
     // Not about what a control looks like here: they show what other files show too, or only Wear OS draws them.
     private static let withoutPicture: Set<String> = [
-        "every-view", "failed-batch", "navigation", "refused-batches", "watchious-texts", "wearcurvedtext", "weartimetext",
+        "every-view", "failed-batch", "navigation", "refused-batches", "timers", "watchious-texts", "wearcurvedtext", "weartimetext",
     ]
 
     // In seconds. A dialog waits until the one before it has left the screen.
@@ -163,10 +163,10 @@ final class GoldenRuntime: @unchecked Sendable {
         return settled
     }
 
-    // A ProgressView without a value turns forever, so there is no picture of it.
+    // A ProgressView without a value or a timer turns forever, so there is no picture of it.
     private func isSpinning() -> Bool {
         func isSpinning(_ node: UiNode) -> Bool {
-            node.type == "ProgressView" && node.attributes["Value"] == nil || node.children.contains(where: isSpinning)
+            node.type == "ProgressView" && node.attributes["Value"] == nil && node.attributes["TimerStart"] == nil || node.children.contains(where: isSpinning)
         }
         return MainActor.assumeIsolated { isSpinning(WatchiousStore.shared.tree.root) }
     }

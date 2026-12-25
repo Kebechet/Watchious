@@ -26,6 +26,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.then
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import java.time.Instant
 import java.util.TimeZone
 import org.junit.After
 import org.junit.Before
@@ -79,7 +80,9 @@ internal class ScreenshotTest(private val name: String) {
                         configurationOfSize(watch.size),
                 ) {
                     Box(Modifier.clip(CircleShape).background(Color.Black)) {
-                        WatchiousScreen(tree.root, error = null, onDismissError = {}, dispatch = { _, _, _ -> })
+                        CompositionLocalProvider(LocalClock provides { NOW }) {
+                            WatchiousScreen(tree.root, error = null, onDismissError = {}, dispatch = { _, _, _ -> })
+                        }
                     }
                 }
             }
@@ -118,6 +121,9 @@ internal class ScreenshotTest(private val name: String) {
     companion object {
         private const val TEN_PAST_TEN = (10 * 60 + 10) * 60_000L
         private const val PIXELS_PER_DP = 2
+
+        // For the texts that update themselves (GoldenTimersPage.razor).
+        private val NOW = Instant.parse("2026-11-24T18:00:00Z").toEpochMilli()
 
         // The smallest and the largest common screen, and the largest text of Wear OS' settings.
         private val WATCHES = listOf(Watch(192, 1f), Watch(227, 1f), Watch(192, 1.24f))

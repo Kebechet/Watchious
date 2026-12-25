@@ -24,6 +24,26 @@ public sealed class Label : TextControl
     [Parameter]
     public TextDecorations TextDecorations { get; set; }
 
+    // SwiftUI's Text(date, style:), in place of the content. The watch keeps the text up to date by itself, also on the always-on screen,
+    // and the page isn't drawn again for it.
+    [Parameter]
+    public DateTimeOffset? Date { get; set; }
+
+    [Parameter]
+    public DateStyle DateStyle { get; set; }
+
+    // SwiftUI's Text(timerInterval:countsDown:), which the watch updates too: a countdown from the time between the two to 0:00, where it
+    // stays.
+    [Parameter]
+    public DateTimeOffset? TimerStart { get; set; }
+
+    [Parameter]
+    public DateTimeOffset? TimerEnd { get; set; }
+
+    // False counts up from 0:00, until the TimerEnd.
+    [Parameter]
+    public bool CountsDown { get; set; } = true;
+
     [Parameter]
     public RenderFragment? ChildContent { get; set; }
 
@@ -39,9 +59,21 @@ public sealed class Label : TextControl
         builder.AddAttribute(2, nameof(HorizontalTextAlignment), HorizontalTextAlignment?.ToString());
         builder.AddAttribute(3, nameof(MaxLines), MaxLines > 0 && !HasOneLine ? ProtocolValue.Of(MaxLines.Value) : null);
         builder.AddAttribute(4, nameof(TextDecorations), TextDecorations == TextDecorations.None ? null : TextDecorations.ToString());
+        var isTimer = builder.AddTimer(5, TimerStart, TimerEnd, CountsDown);
+        var isDate = !isTimer && Date is not null;
+        if (isDate)
+        {
+            builder.AddAttribute(8, nameof(Date), ProtocolValue.Of(Date!.Value));
+            builder.AddAttribute(9, nameof(DateStyle), DateStyle.ToString());
+        }
+
         AddViewAttributes(builder);
         AddTextAttributes(builder);
-        builder.AddContent(ContentSequence, ChildContent);
+        if (!isTimer && !isDate)
+        {
+            builder.AddContent(ContentSequence, ChildContent);
+        }
+
         builder.CloseElement();
     }
 }

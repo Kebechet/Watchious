@@ -75,6 +75,9 @@
   <data name="Tabs" xml:space="preserve">
     <value>Tabs</value>
   </data>
+  <data name="Timer" xml:space="preserve">
+    <value>Timer</value>
+  </data>
   <data name="Language" xml:space="preserve">
     <value>Language</value>
   </data>

@@ -39,6 +39,12 @@ internal static class ProtocolValue
         return value.ToString(CultureInfo.InvariantCulture);
     }
 
+    // Milliseconds since 1970.
+    public static string Of(DateTimeOffset value)
+    {
+        return value.ToUnixTimeMilliseconds().ToString(CultureInfo.InvariantCulture);
+    }
+
     public static bool TryParseInt(string? value, out int result)
     {
         return int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out result);

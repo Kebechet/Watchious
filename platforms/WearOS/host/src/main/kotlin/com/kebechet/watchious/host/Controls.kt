@@ -60,6 +60,7 @@ import androidx.wear.compose.material3.Picker
 import androidx.wear.compose.material3.PickerDefaults
 import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.rememberPickerState
+import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 
 @Composable
@@ -132,14 +133,21 @@ private val SPINNER_SIZE = 32.dp
 
 @Composable
 internal fun WatchProgressView(node: UiNode, modifier: Modifier, fillWidth: Modifier) {
-    val hasValue = node.progress() != null
+    val timer = node.timerInterval()
+    val now = rememberNow(timer)
+    val hasValue = timer != null || node.progress() != null
     // The indicators call only the first function they get, so it has to read the value itself.
-    val progress = { node.progress() ?: 0f }
+    val progress = { node.timerInterval()?.fraction(now.longValue) ?: node.progress() ?: 0f }
     val text = node.attribute("Text")
     Column(
         // The indicators themselves say nothing.
         modifier = modifier.semantics(mergeDescendants = true) {
-            progressBarRangeInfo = node.progress()?.let { ProgressBarRangeInfo(it, 0f..1f) } ?: ProgressBarRangeInfo.Indeterminate
+            progressBarRangeInfo = when {
+                // In whole percent: TalkBack hears of each change.
+                timer != null -> ProgressBarRangeInfo((progress() * 100).roundToInt() / 100f, 0f..1f)
+                hasValue -> ProgressBarRangeInfo(progress(), 0f..1f)
+                else -> ProgressBarRangeInfo.Indeterminate
+            }
         },
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),

@@ -8,6 +8,7 @@ import android.os.Looper
 import android.view.View
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
@@ -33,6 +34,7 @@ internal class ComposeHost(private val activity: Activity) {
     private val pendingPatches = ConcurrentLinkedQueue<ByteArray>()
     private var eventListener: WatchiousEventListener? = null
     private val isAmbient = mutableStateOf(false)
+    private val ambientUpdates = mutableIntStateOf(0)
     private val error = mutableStateOf<HostError?>(null)
 
     val view: View = ComposeView(activity).apply {
@@ -42,6 +44,7 @@ internal class ComposeHost(private val activity: Activity) {
             CompositionLocalProvider(
                 LocalBackNavigation provides backNavigation,
                 LocalIsAmbient provides isAmbient.value,
+                LocalAmbientUpdates provides ambientUpdates.intValue,
             ) {
                 WatchiousScreen(tree.root, error.value, ::dismissError, ::dispatch)
             }
@@ -91,6 +94,10 @@ internal class ComposeHost(private val activity: Activity) {
 
     fun setAmbient(ambient: Boolean) {
         mainHandler.post { isAmbient.value = ambient }
+    }
+
+    fun updateAmbient() {
+        mainHandler.post { ambientUpdates.intValue++ }
     }
 
     fun showError(details: String?) {

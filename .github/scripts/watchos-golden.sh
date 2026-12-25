@@ -49,7 +49,8 @@ find_watch() {
 # draw <simulator> [arguments of the app]
 draw() {
     : > "$RESULT"
-    bash "$TOOLS/run-watch-app.sh" simulator "$WORK/WatchiousLive.app" "$BUNDLE_ID" "$1" \
+    # The app shows times of the day.
+    SIMCTL_CHILD_TZ=UTC bash "$TOOLS/run-watch-app.sh" simulator "$WORK/WatchiousLive.app" "$BUNDLE_ID" "$1" \
         "--watchious-golden=$ROOT/tests/golden" "--watchious-result=$RESULT" "${@:2}"
     for _ in $(seq 240); do
         grep -qx done "$RESULT" && break

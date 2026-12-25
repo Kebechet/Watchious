@@ -1,0 +1,24 @@
+@* Texts and rings that the watch updates by itself, as they look at one moment. *@
+@inherits GoldenPage
+
+<VStack>
+    @if (State.Step < 3)
+    {
+        // The last one has two hours more, because the clocks changed since then in some time zones.
+        var date = Now + AtStep(TimeSpan.FromSeconds(-203), TimeSpan.FromMinutes(143), TimeSpan.FromHours(-962));
+        <Label Date="date" DateStyle="DateStyle.Relative" />
+        <Label Date="date" DateStyle="DateStyle.Offset" />
+        <Label Date="date" DateStyle="DateStyle.Timer" />
+    }
+    else
+    {
+        <Label Style="TextStyle.LargeNumeral" TimerStart="Now.AddSeconds(-23)" TimerEnd="@Now.AddSeconds(277)" CountsDown="@(State.Step == 3)" />
+        <ProgressView TimerStart="Now.AddSeconds(-90)" TimerEnd="@Now.AddSeconds(210)" CountsDown="@(State.Step == 3)" />
+        <ProgressView Style="ProgressViewStyle.Linear" TimerStart="Now.AddSeconds(-90)" TimerEnd="@Now.AddSeconds(210)" CountsDown="@(State.Step == 3)" />
+    }
+</VStack>
+
+@code {
+    // The time in the pictures (ScreenshotTest.kt).
+    public static readonly DateTimeOffset Now = new(2026, 11, 24, 18, 0, 0, TimeSpan.Zero);
+}

@@ -27,11 +27,16 @@ internal fun WatchLabel(node: UiNode, parent: LayoutParent, modifier: Modifier) 
     val spansWidth = parent != LayoutParent.ROW && node.attribute("HorizontalTextAlignment") != null && !node.keepsOwnWidth()
     val style = node.attribute("Style")
     val isInSectionPart = LocalIsInSectionPart.current
+    val text = node.shownText()
+    val textStyle = node.textStyle(if (isInSectionPart && style == "Body") LocalTextStyle.current else MaterialTheme.typography.style(style))
     Text(
-        text = node.joinedText(),
-        modifier = modifier.then(if (spansWidth) Modifier.fillMaxWidth() else Modifier).wrapContentHeight(),
+        text = text,
+        modifier = modifier
+            .hintOfDate(node, text)
+            .then(if (spansWidth) Modifier.fillMaxWidth() else Modifier)
+            .wrapContentHeight(),
         color = node.textColor() ?: Color.Unspecified,
-        style = node.textStyle(if (isInSectionPart && style == "Body") LocalTextStyle.current else MaterialTheme.typography.style(style)),
+        style = if (node.isCounting()) textStyle.copy(fontFeatureSettings = EQUAL_DIGITS) else textStyle,
         textAlign = node.textAlign(default = if (isInSectionPart) LocalTextConfiguration.current.textAlign ?: TextAlign.Start else TextAlign.Center),
         maxLines = node.maxLines() ?: Int.MAX_VALUE,
         overflow = node.textOverflow(),
