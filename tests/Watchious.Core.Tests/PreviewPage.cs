@@ -35,6 +35,14 @@ public sealed class PreviewPage : IDisposable
         return failure.IsNull() ? null : failure.AsString();
     }
 
+    // What the page's Labels show at a time, with "|" between them.
+    public string LabelTexts(DateTimeOffset now)
+    {
+        _engine.SetValue("testNow", now.ToUnixTimeMilliseconds());
+        _engine.Execute("Date.now = () => testNow; appLanguage = 'en-US';");
+        return _engine.Evaluate("[...nodes.values()].filter((node) => node.type === 'Label').map(labelText).join('|')").AsString();
+    }
+
     // A step on every control that a crown turns.
     public void TurnCrowns()
     {

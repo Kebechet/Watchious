@@ -50,4 +50,9 @@ public final class WatchiousComposeHost {
     public void setAmbient(boolean isAmbient) {
         host.setAmbient(isAmbient);
     }
+
+    // The system draws the dimmed screen again, about once a minute.
+    public void updateAmbient() {
+        host.updateAmbient();
+    }
 }

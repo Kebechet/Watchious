@@ -195,7 +195,7 @@ private struct ButtonTexts: View {
     let alignment: HorizontalAlignment
 
     var body: some View {
-        let title = StyledText(text: text, node: node, font: nil)
+        let title = StyledText(text: Text(text), node: node, font: nil)
             .modifier(CompactTextModifier(isUsed: node.isCompactButton))
         Group {
             if secondaryText.isEmpty {

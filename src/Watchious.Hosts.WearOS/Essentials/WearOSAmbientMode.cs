@@ -180,6 +180,7 @@ internal sealed class WearOSAmbientMode(WearOSScreen screen, WearOSAppLifecycle 
 
         public void OnUpdateAmbient()
         {
+            ComposeWatchiousHost.UpdateAmbient(_activity);
         }
 
         public void OnActivityStarted(Activity activity)

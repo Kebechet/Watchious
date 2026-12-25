@@ -1,0 +1,16 @@
+@* Texts and rings of the watch's own that look the same whenever they are drawn: a time, a date, and timers that have ended. *@
+@inherits GoldenPage
+
+<VStack>
+    <Label Date="@AtStep(GoldenTimersPage.Now, GoldenTimersPage.Now, GoldenTimersPage.Now.AddHours(15.5))" />
+    <Label Date="@(AtStep<DateTimeOffset?>(GoldenTimersPage.Now, null, GoldenTimersPage.Now.AddDays(-300)))" DateStyle="DateStyle.Date">No date</Label>
+    <Label Style="TextStyle.Numeral" TimerStart="GoldenTimersPage.Now.AddYears(-1)" TimerEnd="GoldenTimersPage.Now.AddYears(-1).AddMinutes(5)" CountsDown="@AtStep(true, false, true)" />
+    @if (State.Step < 2)
+    {
+        <ProgressView TimerStart="GoldenTimersPage.Now.AddYears(-1)" TimerEnd="GoldenTimersPage.Now.AddYears(-1).AddMinutes(5)" CountsDown="@AtStep(false, true, false)" />
+    }
+    else
+    {
+        <ProgressView Text="Rest" Style="ProgressViewStyle.Linear" TimerStart="GoldenTimersPage.Now.AddYears(-1)" TimerEnd="GoldenTimersPage.Now.AddYears(-1).AddHours(2)" CountsDown="false" />
+    }
+</VStack>

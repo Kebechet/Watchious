@@ -53,11 +53,19 @@ private fun UiNode.canBeUsed(): Boolean = events.isNotEmpty() || fillsPage() || 
 // What TalkBack says instead of the control's own text, or null for that. Compose has no place for a hint, so it follows the name.
 internal fun UiNode.spokenText(ownText: String? = ownText()): String? {
     val description = attribute("Description")
-    val hint = attribute("Hint")
+    val hint = attribute("Hint").takeIf { description != null || !showsDate() }
     return if (description == null && hint == null) null else listOfNotNull(description ?: ownText, hint).filter { it.isNotEmpty() }.joinToString(", ")
 }
 
+private fun UiNode.showsDate(): Boolean = type == "Label" && (attribute("Date") != null || attribute("TimerStart") != null)
+
+internal fun Modifier.hintOfDate(node: UiNode, text: String): Modifier {
+    val hint = node.attribute("Hint")
+    return if (hint == null || node.attribute("Description") != null || !node.showsDate()) this else semantics { contentDescription = "$text, $hint" }
+}
+
 private fun UiNode.ownText(): String? = when (type) {
+    // Without a content, a text that updates itself is only known where it is drawn (hintOfDate).
     "Label" -> joinedText()
     "NavigationLink", "LabeledContent" -> listOfNotNull(attribute("Text"), attribute("Value")).filter { it.isNotEmpty() }.joinToString(", ")
     "Button" -> listOfNotNull(attribute("Text"), attribute("SecondaryText")).filter { it.isNotEmpty() }.joinToString(", ").ifEmpty { iconName() }

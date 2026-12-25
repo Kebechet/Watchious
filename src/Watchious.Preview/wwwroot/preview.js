@@ -41,6 +41,11 @@ const nodes = new Map([[0, root]]);
 const changedNodes = new Set();
 // Since a batch that failed, until the next reset.
 let isDamaged = false;
+// The browser's until the app says that it has others.
+let appLanguage;
+// The labels and rings that the watches update by themselves (Label.cs, ProgressView.cs): C# sends their dates once.
+const selfUpdatingNodes = new Set();
+let isFollowingTime = false;
 window.watchiousPreview = { root, nodes };
 
 // ?route=/detail/7 opens a page as a tapped notification does.
@@ -137,6 +142,7 @@ function receiveText(message) {
         showError(message.error);
         hooks.onError?.(message.error);
     } else if (message.languages) {
+        appLanguage = message.language;
         showLanguages(message.languages, message.language);
     } else if (message.status) {
         if (message.status === "reset") {
@@ -905,7 +911,10 @@ function render(node) {
             target.className = `label ${(attribute(node, "Style") ?? "Body").toLowerCase()}`;
             const text = element("span", "text");
             target.replaceChildren(text);
-            renderText(node, text, node.children.filter((child) => child.type === "#text").map((child) => child.text ?? "").join(""));
+            node.shownText = labelText(node);
+            renderText(node, text, node.shownText);
+            text.className += isCounting(node) ? " counting" : "";
+            followTime(node, isCounting(node));
             return;
         }
         case "Button":
@@ -1981,10 +1990,121 @@ function flexAlignment(options, stretches) {
     }
 }
 
+function followTime(node, isSelfUpdating) {
+    if (!isSelfUpdating) {
+        selfUpdatingNodes.delete(node);
+        return;
+    }
+    selfUpdatingNodes.add(node);
+    if (!isFollowingTime) {
+        isFollowingTime = true;
+        setTimeout(showTime, 100);
+    }
+}
+
+function showTime() {
+    for (const node of [...selfUpdatingNodes]) {
+        if (nodes.get(node.id) !== node) {
+            selfUpdatingNodes.delete(node);
+        } else if (node.type === "ProgressView") {
+            renderProgress(node);
+        } else if (labelText(node) !== node.shownText) {
+            markChanged(node);
+        }
+    }
+    if (changedNodes.size > 0) {
+        redraw();
+    }
+    isFollowingTime = selfUpdatingNodes.size > 0;
+    if (isFollowingTime) {
+        setTimeout(showTime, 100);
+    }
+}
+
+function timerOf(node) {
+    const start = attribute(node, "TimerStart");
+    const end = attribute(node, "TimerEnd");
+    return start === null || end === null ? null : { start: Number(start), end: Number(end), countsDown: attribute(node, "CountsDown") !== "false" };
+}
+
+function timerFraction(timer) {
+    const elapsed = timer.end === timer.start ? 1 : Math.min(Math.max((Date.now() - timer.start) / (timer.end - timer.start), 0), 1);
+    return timer.countsDown ? 1 - elapsed : elapsed;
+}
+
+// Whether the text has digits that change while someone looks at it.
+function isCounting(node) {
+    return attribute(node, "TimerStart") !== null || (attribute(node, "Date") !== null && !["Time", "Date"].includes(attribute(node, "DateStyle")));
+}
+
+function labelText(node) {
+    const timer = timerOf(node);
+    if (timer !== null) {
+        const now = Math.min(Math.max(Date.now(), timer.start), timer.end);
+        return clockText(timer.countsDown ? Math.ceil((timer.end - now) / 1000) : Math.floor((now - timer.start) / 1000));
+    }
+    const date = attribute(node, "Date");
+    if (date === null) {
+        return node.children.filter((child) => child.type === "#text").map((child) => child.text ?? "").join("");
+    }
+    const elapsed = Math.floor((Date.now() - Number(date)) / 1000);
+    switch (attribute(node, "DateStyle")) {
+        case "Date":
+            return new Intl.DateTimeFormat(appLanguage, { dateStyle: "long" }).format(new Date(Number(date)));
+        case "Relative":
+            return distance(Number(date), elapsed).map(([unit, amount]) => unitText(unit, amount, "short")).join(" ");
+        case "Offset": {
+            const [unit, amount] = distance(Number(date), elapsed)[0];
+            return `${elapsed < 0 ? "\u2212" : "+"}${unitText(unit, amount, "long")}`;
+        }
+        case "Timer":
+            return clockText(Math.abs(elapsed));
+        default:
+            // "Time"
+            return new Intl.DateTimeFormat(appLanguage, { timeStyle: "short" }).format(new Date(Number(date)));
+    }
+}
+
+function clockText(seconds) {
+    const twoDigits = (number) => String(number).padStart(2, "0");
+    const [hours, minutes] = [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60];
+    return hours > 0 ? `${hours}:${twoDigits(minutes)}:${twoDigits(seconds % 60)}` : `${minutes}:${twoDigits(seconds % 60)}`;
+}
+
+function unitText(unit, amount, unitDisplay) {
+    return new Intl.NumberFormat(appLanguage, { style: "unit", unit, unitDisplay }).format(amount);
+}
+
+// In the largest unit that fits and the next one, as on both watches: "1 hr 0 min", but "1 day" without its 0 hours.
+function distance(date, elapsedSeconds) {
+    const [from, to] = [date, date + elapsedSeconds * 1000].sort((first, second) => first - second).map((time) => new Date(time));
+    const after = (months) => {
+        const time = new Date(from);
+        time.setMonth(time.getMonth() + months);
+        return time;
+    };
+    let months = (to.getFullYear() - from.getFullYear()) * 12 + to.getMonth() - from.getMonth();
+    months -= after(months) > to ? 1 : 0;
+    const seconds = Math.floor((to - after(months)) / 1000);
+    const units = [
+        ["year", Math.floor(months / 12)],
+        ["month", months % 12],
+        ["day", Math.floor(seconds / 86400)],
+        ["hour", Math.floor(seconds / 3600) % 24],
+        ["minute", Math.floor(seconds / 60) % 60],
+        ["second", seconds % 60],
+    ];
+    const largest = units.findIndex(([, amount]) => amount > 0);
+    const shown = largest < 0 ? units.slice(-1) : units.slice(largest, largest + 2);
+    return shown.filter(([, amount], index) => index === 0 || amount > 0 || ["hour", "minute"].includes(shown[0][0]));
+}
+
 function renderProgress(node) {
     const target = node.element;
     const text = attribute(node, "Text");
-    const value = attribute(node, "Value");
+    const timer = timerOf(node);
+    const value = timer === null ? attribute(node, "Value") : timerFraction(timer);
+    followTime(node, timer !== null);
     const parts = [];
     if (text) {
         const label = element("span", "label note");

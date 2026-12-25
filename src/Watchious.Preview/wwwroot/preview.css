@@ -538,7 +538,8 @@ main {
 
 .label.largenumeral,
 .label.numeral,
-.label.smallnumeral {
+.label.smallnumeral,
+.label .counting {
     font-variant-numeric: tabular-nums;
 }
 

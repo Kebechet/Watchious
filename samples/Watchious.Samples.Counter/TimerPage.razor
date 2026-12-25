@@ -1,0 +1,47 @@
+@page "/timer"
+@inherits PageBase
+@inject IAmbientMode AmbientMode
+@inject IRuntimeSession Session
+
+<List>
+    <VStack>
+        <Label Style="TextStyle.LargeNumeral" TimerStart="start" TimerEnd="end">5:00</Label>
+        <ProgressView Value="1" TimerStart="start" TimerEnd="end" Style="ProgressViewStyle.Linear" Description="Time left" />
+    </VStack>
+    <Button Text="@(start is null ? "Start" : "Reset")" OnClick="StartOrResetAsync" />
+    <LabeledContent Text="Stopwatch"><Label Date="opened" DateStyle="DateStyle.Timer" /></LabeledContent>
+    <LabeledContent Text="Opened at"><Label Date="opened" DateStyle="DateStyle.Time" /></LabeledContent>
+    <LabeledContent Text="Time since"><Label Date="opened" DateStyle="DateStyle.Relative" /></LabeledContent>
+    <LabeledContent Text="Next hour"><Label Date="nextHour" DateStyle="DateStyle.Offset" /></LabeledContent>
+    <Label Style="TextStyle.Caption" Date="opened" DateStyle="DateStyle.Date" />
+</List>
+
+@code {
+    private readonly DateTimeOffset opened = DateTimeOffset.Now;
+    private DateTimeOffset nextHour;
+    private DateTimeOffset? start;
+    private DateTimeOffset? end;
+
+    protected override void OnInitialized()
+    {
+        Title = "Timer";
+        nextHour = opened.AddHours(1).AddMinutes(-opened.Minute);
+        // Wear OS 5 and older leave an app on the dimmed screen only when it uses this service.
+        _ = AmbientMode.IsAmbient;
+    }
+
+    private async Task StartOrResetAsync()
+    {
+        start = start is null ? DateTimeOffset.Now : null;
+        end = start?.AddMinutes(5);
+        // Without a session, the watch goes back to its watch face a while after the wrist was lowered.
+        if (start is null)
+        {
+            Session.Stop();
+        }
+        else if (Session.State == RuntimeSessionState.None && Session.Kind is not (null or RuntimeSessionKind.SmartAlarm))
+        {
+            await Session.StartAsync(new RuntimeSessionRequest { Text = "Timer", Route = Routes.Timer() });
+        }
+    }
+}

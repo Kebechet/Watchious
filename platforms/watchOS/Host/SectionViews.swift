@@ -101,7 +101,7 @@ struct NavigationLinkLabel: View {
     @Environment(\.watchiousIsListRow) private var isListRow
 
     var body: some View {
-        let title = StyledText(text: node.attribute("Text") ?? "", node: node, font: nil)
+        let title = StyledText(text: Text(node.attribute("Text") ?? ""), node: node, font: nil)
         HStack {
             if let value = node.attribute("Value"), !value.isEmpty {
                 LabeledContent {

@@ -389,12 +389,12 @@ its code creates a `ClientWebSocket`, a `SocketsHttpHandler` or a class of `Syst
 | ✅ `Section` (rows of a `List` with a header and a footer) | `Section` | `ListHeader` for the list's first row, else `ListSubHeader`; the footer is small text |
 | ✅ `LabeledContent` (a text and its value) | `LabeledContent` | the same as a row of texts |
 | ✅ `NavigationLink` (a row that opens a page) | `Button` with a chevron | tonal `Button` with a chevron, the value below its text |
-| ✅ `Label` | `Text` | `Text` |
+| ✅ `Label` | `Text`, also with a date or a timer | `Text` |
 | ✅ `Button` | `Button` | `Button`, or `CompactButton` |
 | ✅ `IconButton` (a round button with an icon) | `Button` with a circle as its shape | `IconButton` |
 | ✅ `Toggle` (with a `Text` label) | `Toggle` | `SwitchButton` |
 | ✅ `Image` (app images and system icons) | `Image`, `Image(systemName:)` for SF Symbols | `Image`, `Icon` for Material icons |
-| ✅ `ProgressView` | `ProgressView` | `CircularProgressIndicator` / `LinearProgressIndicator` |
+| ✅ `ProgressView` | `ProgressView`, also with a timer | `CircularProgressIndicator` / `LinearProgressIndicator` |
 | ✅ `Picker` | `Picker`: a wheel, or in a `List` a row that opens the choices | `Picker`, which the crown turns once it is touched |
 | ✅ `DigitalCrownRotation` (the crown turns a value) | `.digitalCrownRotation` on its content | its content with `onRotaryScrollEvent` |
 | ✅ `TextField` | `TextField` | `BasicTextField` with the system keyboard |
@@ -526,7 +526,7 @@ rest, and look the same on both watches and in the preview:
 | `HorizontalTextAlignment` | `Start`, `Center` or `End`, in the whole width |
 
 ```razor
-<Label Style="TextStyle.LargeNumeral" TextColor="Colors.Orange">@timeLeft.ToString(@"mm\:ss")</Label>
+<Label Style="TextStyle.LargeNumeral" TextColor="Colors.Orange">@heartRate</Label>
 <Label MaxLines="2" HorizontalOptions="LayoutOptions.Start">@exercise.Name</Label>
 <Button Text="Stop" TextColor="Colors.Red" FontAttributes="FontAttributes.Bold" OnClick="Stop" />
 ```
@@ -537,6 +537,53 @@ rest, and look the same on both watches and in the preview:
   a `WidthRequest`.
 
 The Counter sample's Text page shows all of it.
+
+### Times and timers
+
+A time that changes by itself needs no `PeriodicTimer`. The page gives a `Label` or a `ProgressView` the dates once, and the watch
+updates them. That saves the battery, and goes on on the always-on screen, where C# may run only once a minute or not at all:
+
+```razor
+@* Five minutes that count down, 5:00 until they start, with a bar that empties. *@
+<Label Style="TextStyle.LargeNumeral" TimerStart="start" TimerEnd="end">5:00</Label>
+<ProgressView Value="1" TimerStart="start" TimerEnd="end" />
+
+@* A stopwatch without an end. *@
+<Label Date="startedAt" DateStyle="DateStyle.Timer" />
+
+@code {
+    private DateTimeOffset? start;
+    private DateTimeOffset? end;
+
+    private void Start()
+    {
+        start = DateTimeOffset.Now;
+        end = start.Value.AddMinutes(5);
+    }
+}
+```
+
+| `DateStyle` | What a `Label` shows of its `Date` |
+|---|---|
+| `Time`, the default | 18:05, or 6:05 PM where the watch is set to that |
+| `Date` | 24 November 2026 |
+| `Relative` | How far away it is, before or after, in the two largest units: 2 hr 23 min |
+| `Offset` | +2 hours since then, or −2 hours until then |
+| `Timer` | 2:23:16 until then, and then up |
+
+- `TimerStart` and `TimerEnd` belong together. The timer counts down to 0:00 and stays there; with `CountsDown="false"` it counts up
+  from 0:00 to the whole time. Before the start it waits.
+- They take the place of the `Label`'s content and of the `ProgressView`'s `Value`, which show while there is no date.
+- The texts are in the watch's language, its digits are equally wide, and both watches word them their own way ("3min 23secs" and
+  "3 min, 23 sec").
+- On the always-on screen both watches hide the seconds (`4:--`), as they are updated about once a minute there.
+- ⚠️ Keep the dates in fields. `TimerEnd="DateTimeOffset.Now.AddMinutes(5)"` in the markup starts again each time the page is drawn.
+- ⚠️ The watch goes back to its watch face a while after the wrist was lowered. An app that shows a timer for longer starts a
+  [runtime session](src/Watchious.Sdk/README.md#runtime-sessions-and-alarms), which keeps it on the always-on screen.
+- ⚠️ Nothing tells the page that a timer has ended. To tap the wrist then, schedule a notification or an alarm session for the
+  `TimerEnd`.
+
+The Counter sample's Timer page shows all of it.
 
 A page's background works as in MAUI. A page inherits `PageBase` (`@inherits PageBase`, Watchious' counterpart of
 MAUI's `ContentPage`, which the template's page already does) and sets `BackgroundColor` or `Background` in its code;

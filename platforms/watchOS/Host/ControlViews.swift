@@ -67,7 +67,16 @@ struct ProgressViewNode: View {
     @ViewBuilder
     private var progress: some View {
         let text = node.attribute("Text") ?? ""
-        if let value = node.attribute("Value").flatMap(Double.init) {
+        if let timerInterval = node.timerInterval {
+            // Without a label for the current value, SwiftUI writes the time under it.
+            ProgressView(timerInterval: timerInterval, countsDown: node.countsDown) {
+                if !text.isEmpty {
+                    Text(text)
+                }
+            } currentValueLabel: {
+                EmptyView()
+            }
+        } else if let value = node.attribute("Value").flatMap(Double.init) {
             if text.isEmpty {
                 ProgressView(value: value)
             } else {

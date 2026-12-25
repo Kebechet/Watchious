@@ -1,0 +1,112 @@
+# Texts and rings that the watch updates by itself.
+> AwAAAAsAAAAAAQEAAAAPAAAATmF2aWdhdGlvblN0YWNrBQEAAAAEAAAAYmFjawEAAAAAAAAAAQIAAAAEAAAAUGFnZQMCAAAABQAAAFJvdXRlAQAAAC8IAQAAAAAAAAACAAAACAAAAAAAAAAAAQAAAAEDAAAABgAAAFZTdGFjawIEAAAACQAAAAogICAgICAgIAgDAAAAAAAAAAQAAAACBQAAAAkAAAAKICAgICAgICAIAwAAAAEAAAAFAAAACAIAAAAAAAAAAwAAAAEGAAAABQAAAExhYmVsAwYAAAAFAAAAU3R5bGUEAAAAQm9keQMGAAAABAAAAERhdGUNAAAAMTc5NTU0Mjk5NzAwMAMGAAAACQAAAERhdGVTdHlsZQgAAABSZWxhdGl2ZQgDAAAAAAAAAAYAAAABBwAAAAUAAABMYWJlbAMHAAAABQAAAFN0eWxlBAAAAEJvZHkDBwAAAAQAAABEYXRlDQAAADE3OTU1NDI5OTcwMDADBwAAAAkAAABEYXRlU3R5bGUGAAAAT2Zmc2V0CAMAAAACAAAABwAAAAEIAAAABQAAAExhYmVsAwgAAAAFAAAAU3R5bGUEAAAAQm9keQMIAAAABAAAAERhdGUNAAAAMTc5NTU0Mjk5NzAwMAMIAAAACQAAAERhdGVTdHlsZQUAAABUaW1lcggDAAAABAAAAAgAAAA=
+  Reset
+  CreateElement 1 NavigationStack
+  SetEvent 1 back=1
+  CreateElement 2 Page
+  SetAttribute 2 Route=/
+  InsertChild 1[0] 2
+  InsertChild 0[0] 1
+  CreateElement 3 VStack
+  CreateText 4 "\n        "
+  InsertChild 3[0] 4
+  CreateText 5 "\n        "
+  InsertChild 3[1] 5
+  InsertChild 2[0] 3
+  CreateElement 6 Label
+  SetAttribute 6 Style=Body
+  SetAttribute 6 Date=1795542997000
+  SetAttribute 6 DateStyle=Relative
+  InsertChild 3[0] 6
+  CreateElement 7 Label
+  SetAttribute 7 Style=Body
+  SetAttribute 7 Date=1795542997000
+  SetAttribute 7 DateStyle=Offset
+  InsertChild 3[2] 7
+  CreateElement 8 Label
+  SetAttribute 8 Style=Body
+  SetAttribute 8 Date=1795542997000
+  SetAttribute 8 DateStyle=Timer
+  InsertChild 3[4] 8
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 VStack
+|         6 Label Date="1795542997000" DateStyle="Relative" Style="Body"
+|         4 #text "\n        "
+|         7 Label Date="1795542997000" DateStyle="Offset" Style="Body"
+|         5 #text "\n        "
+|         8 Label Date="1795542997000" DateStyle="Timer" Style="Body"
+> AwAAAAMGAAAABAAAAERhdGUNAAAAMTc5NTU1MTc4MDAwMAMHAAAABAAAAERhdGUNAAAAMTc5NTU1MTc4MDAwMAMIAAAABAAAAERhdGUNAAAAMTc5NTU1MTc4MDAwMA==
+  SetAttribute 6 Date=1795551780000
+  SetAttribute 7 Date=1795551780000
+  SetAttribute 8 Date=1795551780000
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 VStack
+|         6 Label Date="1795551780000" DateStyle="Relative" Style="Body"
+|         4 #text "\n        "
+|         7 Label Date="1795551780000" DateStyle="Offset" Style="Body"
+|         5 #text "\n        "
+|         8 Label Date="1795551780000" DateStyle="Timer" Style="Body"
+> AwAAAAMGAAAABAAAAERhdGUNAAAAMTc5MjA4MDAwMDAwMAMHAAAABAAAAERhdGUNAAAAMTc5MjA4MDAwMDAwMAMIAAAABAAAAERhdGUNAAAAMTc5MjA4MDAwMDAwMA==
+  SetAttribute 6 Date=1792080000000
+  SetAttribute 7 Date=1792080000000
+  SetAttribute 8 Date=1792080000000
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 VStack
+|         6 Label Date="1792080000000" DateStyle="Relative" Style="Body"
+|         4 #text "\n        "
+|         7 Label Date="1792080000000" DateStyle="Offset" Style="Body"
+|         5 #text "\n        "
+|         8 Label Date="1792080000000" DateStyle="Timer" Style="Body"
+> AwAAAAkDAAAAAAAAAAkDAAAAAAAAAAkDAAAAAAAAAAkDAAAAAAAAAAkDAAAAAAAAAAIJAAAACQAAAAogICAgICAgIAgDAAAAAAAAAAkAAAACCgAAAAkAAAAKICAgICAgICAIAwAAAAEAAAAKAAAAAQsAAAAFAAAATGFiZWwDCwAAAAUAAABTdHlsZQwAAABMYXJnZU51bWVyYWwDCwAAAAoAAABUaW1lclN0YXJ0DQAAADE3OTU1NDMxNzcwMDADCwAAAAgAAABUaW1lckVuZA0AAAAxNzk1NTQzNDc3MDAwCAMAAAAAAAAACwAAAAEMAAAADAAAAFByb2dyZXNzVmlldwMMAAAABQAAAFN0eWxlCQAAAEF1dG9tYXRpYwMMAAAACgAAAFRpbWVyU3RhcnQNAAAAMTc5NTU0MzExMDAwMAMMAAAACAAAAFRpbWVyRW5kDQAAADE3OTU1NDM0MTAwMDAIAwAAAAIAAAAMAAAAAQ0AAAAMAAAAUHJvZ3Jlc3NWaWV3Aw0AAAAFAAAAU3R5bGUGAAAATGluZWFyAw0AAAAKAAAAVGltZXJTdGFydA0AAAAxNzk1NTQzMTEwMDAwAw0AAAAIAAAAVGltZXJFbmQNAAAAMTc5NTU0MzQxMDAwMAgDAAAABAAAAA0AAAA=
+  RemoveChild 3[0]
+  RemoveChild 3[0]
+  RemoveChild 3[0]
+  RemoveChild 3[0]
+  RemoveChild 3[0]
+  CreateText 9 "\n        "
+  InsertChild 3[0] 9
+  CreateText 10 "\n        "
+  InsertChild 3[1] 10
+  CreateElement 11 Label
+  SetAttribute 11 Style=LargeNumeral
+  SetAttribute 11 TimerStart=1795543177000
+  SetAttribute 11 TimerEnd=1795543477000
+  InsertChild 3[0] 11
+  CreateElement 12 ProgressView
+  SetAttribute 12 Style=Automatic
+  SetAttribute 12 TimerStart=1795543110000
+  SetAttribute 12 TimerEnd=1795543410000
+  InsertChild 3[2] 12
+  CreateElement 13 ProgressView
+  SetAttribute 13 Style=Linear
+  SetAttribute 13 TimerStart=1795543110000
+  SetAttribute 13 TimerEnd=1795543410000
+  InsertChild 3[4] 13
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 VStack
+|         11 Label Style="LargeNumeral" TimerEnd="1795543477000" TimerStart="1795543177000"
+|         9 #text "\n        "
+|         12 ProgressView Style="Automatic" TimerEnd="1795543410000" TimerStart="1795543110000"
+|         10 #text "\n        "
+|         13 ProgressView Style="Linear" TimerEnd="1795543410000" TimerStart="1795543110000"
+> AwAAAAMLAAAACgAAAENvdW50c0Rvd24FAAAAZmFsc2UDDAAAAAoAAABDb3VudHNEb3duBQAAAGZhbHNlAw0AAAAKAAAAQ291bnRzRG93bgUAAABmYWxzZQ==
+  SetAttribute 11 CountsDown=false
+  SetAttribute 12 CountsDown=false
+  SetAttribute 13 CountsDown=false
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 VStack
+|         11 Label CountsDown="false" Style="LargeNumeral" TimerEnd="1795543477000" TimerStart="1795543177000"
+|         9 #text "\n        "
+|         12 ProgressView CountsDown="false" Style="Automatic" TimerEnd="1795543410000" TimerStart="1795543110000"
+|         10 #text "\n        "
+|         13 ProgressView CountsDown="false" Style="Linear" TimerEnd="1795543410000" TimerStart="1795543110000"
