@@ -35,12 +35,12 @@ public class SamplePagesTests
         await app.Services.GetRequiredService<INavigation>().GoToAsync(route);
 
         // Assert
+        host.Errors.ShouldBeEmpty();
         var page = host.LastTree.Descendants().Last(node => node.Type == "Page");
         Unnamed(page).ShouldBeEmpty();
         var scrolls = page.Descendants().Any(node => node.Type is "List" or "ScrollView");
         var hasHeading = page.Attributes.ContainsKey("Title") || page.Descendants().Any(node => node.Attributes.GetValueOrDefault("IsHeading") == "true");
         (hasHeading || !scrolls).ShouldBeTrue("The page's name isn't a heading.");
-        host.Errors.ShouldBeEmpty();
     }
 
     // A stack with a Description speaks for what is in it.

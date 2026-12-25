@@ -10,6 +10,8 @@ namespace Watchious.Controls;
 // the page fails the page, also when its button is inside the boundary. Recover() shows the content again, created anew.
 public class ErrorBoundary : ErrorBoundaryBase
 {
+    private bool _hasFailedAgain;
+
     [Inject]
     private ErrorReporter Errors { get; set; } = default!;
 
@@ -17,8 +19,21 @@ public class ErrorBoundary : ErrorBoundaryBase
 
     protected override Task OnErrorAsync(Exception exception)
     {
+        _hasFailedAgain |= CurrentException is not null;
         Errors.ReportFromBoundary(exception);
         return Task.CompletedTask;
+    }
+
+    // For each failure Blazor draws the boundary empty and then with its error, but StateHasChanged does nothing while an earlier
+    // one waits. So after several failures in one render the empty one comes last, and the error has to be drawn again.
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (!_hasFailedAgain)
+        {
+            return;
+        }
+        _hasFailedAgain = false;
+        StateHasChanged();
     }
 
     protected override void BuildRenderTree(RenderTreeBuilder builder)
