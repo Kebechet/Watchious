@@ -20,6 +20,18 @@
     <string>Shows the workout that runs on your watch.</string>
     <key>NSHealthUpdateUsageDescription</key>
     <string>Shows the workout that runs on your watch.</string>
+    <!-- WatchSignIn.CallbackScheme, without which MAUI's WebAuthenticator refuses to start. -->
+    <key>CFBundleURLTypes</key>
+    <array>
+        <dict>
+            <key>CFBundleURLName</key>
+            <string>com.kebechet.watchious.counter</string>
+            <key>CFBundleURLSchemes</key>
+            <array>
+                <string>watchious-phone</string>
+            </array>
+        </dict>
+    </array>
     <key>UILaunchScreen</key>
     <dict/>
     <key>UIApplicationSceneManifest</key>

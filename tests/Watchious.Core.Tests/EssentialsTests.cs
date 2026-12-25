@@ -216,9 +216,10 @@ public class EssentialsTests
     // These are the app's to implement.
     private static readonly Type[] AppInterfaces = [typeof(INotificationHandler), typeof(IBackgroundTask), typeof(IBackgroundTransferHandler), typeof(IRuntimeSessionHandler)];
 
+    // Without IOAuthSignIn, which an app adds itself, with its server.
     private static List<Type> FindHostServices()
     {
-        return [.. typeof(IHaptics).Assembly.GetExportedTypes().Where(type => type.IsInterface && !AppInterfaces.Contains(type))];
+        return [.. typeof(IHaptics).Assembly.GetExportedTypes().Where(type => type.IsInterface && !AppInterfaces.Contains(type) && type != typeof(IOAuthSignIn))];
     }
 
     private sealed class RecordingHaptics : IHaptics

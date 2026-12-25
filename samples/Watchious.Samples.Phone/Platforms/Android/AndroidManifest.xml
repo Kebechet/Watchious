@@ -4,6 +4,10 @@
   <uses-permission android:name="android.permission.health.WRITE_EXERCISE" />
   <queries>
     <package android:name="com.google.android.apps.healthdata" />
+    <!-- MAUI's WebAuthenticator looks for a browser. -->
+    <intent>
+      <action android:name="android.support.customtabs.action.CustomTabsService" />
+    </intent>
   </queries>
   <application android:allowBackup="true" android:supportsRtl="true">
     <!-- As PermissionsRationaleActivity.cs, from Android 14 on. -->

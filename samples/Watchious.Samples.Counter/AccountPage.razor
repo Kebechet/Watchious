@@ -1,0 +1,122 @@
+@page "/account"
+@using QRCoder
+@inherits PageBase
+@implements IDisposable
+@inject IOAuthSignIn SignIn
+@inject ILauncher Launcher
+
+<List>
+    @if (request is not null)
+    {
+        <Label Style="TextStyle.Title" AutomationId="code">@request.UserCode</Label>
+        <Label Style="TextStyle.Caption">Enter it at @request.Page.Host@request.Page.AbsolutePath</Label>
+        <Button Text="Open on phone" OnClick="OpenOnPhoneAsync" />
+        <Image Source="@qrCode" WidthRequest="110" Description="QR code of the page" />
+        <Button Text="Cancel" Style="ButtonStyle.Tonal" OnClick="StopWaiting" />
+    }
+    else if (name is not null)
+    {
+        <LabeledContent Text="Signed in" Value="@name" />
+        <Button Text="Sign out" OnClick="SignIn.SignOutAsync" />
+    }
+    else
+    {
+        <Button Text="Sign in" OnClick="SignInAsync" />
+    }
+    @if (status.Length > 0)
+    {
+        <Label Style="TextStyle.Caption">@status</Label>
+    }
+</List>
+
+@code {
+    private readonly CancellationTokenSource closed = new();
+    private CancellationTokenSource? waiting;
+    private SignInCode? request;
+    private string qrCode = "";
+    private string? name;
+    private string status = "";
+
+    protected override void OnInitialized()
+    {
+        Title = "Account";
+        SignIn.SignedInChanged += OnSignedInChanged;
+    }
+
+    protected override Task OnInitializedAsync() => ShowAccountAsync();
+
+    public void Dispose()
+    {
+        SignIn.SignedInChanged -= OnSignedInChanged;
+        closed.Cancel();
+    }
+
+    // Also when the phone signed the watch in.
+    private void OnSignedInChanged(object? sender, EventArgs args) => _ = InvokeAsync(ShowAccountAsync);
+
+    private async Task ShowAccountAsync()
+    {
+        try
+        {
+            var tokens = await SignIn.GetTokensAsync(closed.Token);
+            name = tokens is null ? null : await Account.GetNameAsync(tokens, closed.Token);
+            status = "";
+        }
+        catch (HttpRequestException)
+        {
+            status = "No connection";
+        }
+
+        StateHasChanged();
+    }
+
+    private async Task SignInAsync()
+    {
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(closed.Token);
+        waiting = stop;
+        try
+        {
+            status = "Asking for a code …";
+            StateHasChanged();
+            request = await SignIn.RequestCodeAsync(stop.Token);
+            using var qr = QRCodeGenerator.GenerateQrCode((request.PageWithCode ?? request.Page).AbsoluteUri, QRCodeGenerator.ECCLevel.L);
+            qrCode = ImageSource.FromBytes(new PngByteQRCode(qr).GetGraphic(pixelsPerModule: 6));
+            status = "";
+            StateHasChanged();
+
+            var result = await SignIn.WaitForUserAsync(request, stop.Token);
+            status = result switch
+            {
+                SignInResult.Denied => "You said no on the other device",
+                SignInResult.Expired => "The code has expired",
+                _ => "",
+            };
+        }
+        catch (HttpRequestException)
+        {
+            status = "No connection";
+        }
+        catch (OperationCanceledException)
+        {
+            status = "";
+        }
+        finally
+        {
+            waiting = null;
+            request = null;
+        }
+    }
+
+    private void StopWaiting() => waiting?.Cancel();
+
+    private async Task OpenOnPhoneAsync()
+    {
+        var result = await Launcher.OpenOnPhoneAsync(request!.PageWithCode ?? request.Page);
+        status = result switch
+        {
+            OpenOnPhoneResult.Opened => "Open on your phone",
+            OpenOnPhoneResult.Offered => "Tap Safari in your iPhone's app switcher",
+            _ => "Your phone isn't near",
+        };
+    }
+}
