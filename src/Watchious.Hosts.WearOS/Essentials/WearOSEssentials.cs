@@ -24,6 +24,7 @@ internal static class WearOSEssentials
             .UseBuildDefaults(ComposeWatchiousHost.IsDebuggable));
 
         services.AddSingleton<IHaptics>(new WearOSHaptics(context));
+        services.AddSingleton<IVibration>(new WearOSVibration(context));
         services.AddSingleton<IDeviceInfo>(new WearOSDeviceInfo(context));
         services.AddSingleton<IBattery>(new WearOSBattery(context));
         services.AddSingleton<IConnectivity>(new WearOSConnectivity(context));

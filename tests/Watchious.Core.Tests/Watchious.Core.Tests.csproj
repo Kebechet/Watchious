@@ -39,6 +39,11 @@
     <ProjectReference Include="..\..\src\Watchious.Doctor\Watchious.Doctor.csproj" />
   </ItemGroup>
 
+  <!-- The Wear OS host itself builds for Android only. -->
+  <ItemGroup>
+    <Compile Include="..\..\src\Watchious.Hosts.WearOS\Essentials\HapticPattern.cs" LinkBase="WearOS" />
+  </ItemGroup>
+
   <!-- Only the native libraries the tool ships, without their debug symbols, of the SkiaSharp it brings. -->
   <Import Project="..\..\src\Watchious.Images\Watchious.Images.Runtimes.targets" />
 

@@ -1,20 +1,12 @@
 using Android.Content;
 using Android.OS;
-using Android.Runtime;
 using Watchious.Essentials;
 
 namespace Watchious.Hosts.WearOS.Essentials;
 
-internal sealed class WearOSHaptics : IHaptics
+internal sealed class WearOSHaptics(Context context) : IHaptics
 {
-    private readonly Vibrator? _vibrator;
-
-    public WearOSHaptics(Context context)
-    {
-        _vibrator = OperatingSystem.IsAndroidVersionAtLeast(31)
-            ? context.GetSystemService(Context.VibratorManagerService)?.JavaCast<VibratorManager>().DefaultVibrator
-            : context.GetSystemService(Context.VibratorService)?.JavaCast<Vibrator>();
-    }
+    private readonly Vibrator? _vibrator = WearOSVibrator.Of(context);
 
     public void Play(HapticFeedback feedback)
     {
@@ -23,18 +15,24 @@ internal sealed class WearOSHaptics : IHaptics
             return;
         }
 
-        _vibrator.Vibrate(VibrationEffect.CreatePredefined(ToEffect(feedback)));
+        var pattern = HapticPattern.Of(feedback);
+        using var effect = HasPrimitivesOf(pattern) ? Compose(pattern.Steps) : VibrationEffect.CreateWaveform(pattern.Rhythm, -1);
+        _vibrator.Vibrate(effect);
     }
 
-    // Wear OS has no haptic per meaning, unlike watchOS, so each maps to the closest predefined vibration.
-    private static int ToEffect(HapticFeedback feedback)
+    private bool HasPrimitivesOf(HapticPattern pattern)
     {
-        return feedback switch
+        return _vibrator!.AreAllPrimitivesSupported([.. pattern.Steps.Select(step => (int)step.Primitive).Distinct()]);
+    }
+
+    private static VibrationEffect Compose(HapticStep[] steps)
+    {
+        using var composition = VibrationEffect.StartComposition();
+        foreach (var step in steps)
         {
-            HapticFeedback.Click => VibrationEffect.EffectClick,
-            HapticFeedback.DirectionUp or HapticFeedback.DirectionDown => VibrationEffect.EffectTick,
-            HapticFeedback.Success or HapticFeedback.Stop => VibrationEffect.EffectDoubleClick,
-            _ => VibrationEffect.EffectHeavyClick,
-        };
+            composition.AddPrimitive((int)step.Primitive, 1, step.Delay);
+        }
+
+        return composition.Compose();
     }
 }
