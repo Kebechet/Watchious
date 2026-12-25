@@ -7,7 +7,7 @@ struct ListRows: View {
     @Environment(\.appTheme) private var theme
 
     var body: some View {
-        ForEach(nodes) { row in
+        ForEach(nodes.filter { $0.type != "Spacer" }) { row in
             if row.type == "Section" {
                 Section {
                     ListRows(nodes: row.placedChildren.filter { !$0.isSectionPart }, store: store)

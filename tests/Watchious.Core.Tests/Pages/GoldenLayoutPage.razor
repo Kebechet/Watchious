@@ -1,0 +1,67 @@
+@* Layouts that need more than stacks: on a page that doesn't scroll, and on one that does. *@
+@inherits GoldenPage
+
+@switch (State.Step)
+{
+    case 0:
+        <Grid ColumnDefinitions="*,*">
+            <GridRow><Label Style="TextStyle.Headline">142 bpm</Label><Label Style="TextStyle.Headline">5:12</Label></GridRow>
+            <GridRow><Label>3.4 km</Label><Label>18.01</Label></GridRow>
+        </Grid>
+        <ZStack>
+            <ProgressView Style="ProgressViewStyle.Circular" Value="0.7" />
+            <Label Style="TextStyle.Caption">70</Label>
+        </ZStack>
+        <Spacer />
+        <Button Text="Pause" Size="ButtonSize.Compact" />
+        break;
+    case 1:
+        <ZStack HorizontalOptions="LayoutOptions.Fill" VerticalOptions="LayoutOptions.Fill" BackgroundColor="Colors.MidnightBlue">
+            <Label HorizontalOptions="LayoutOptions.Start" VerticalOptions="LayoutOptions.Start">A</Label>
+            <Label HorizontalOptions="LayoutOptions.End" VerticalOptions="LayoutOptions.Start">B</Label>
+            <VStack BackgroundColor="Colors.Teal" Padding="4">
+                <Label>Middle</Label>
+            </VStack>
+            <Label HorizontalOptions="LayoutOptions.Start" VerticalOptions="LayoutOptions.End">C</Label>
+            <Label HorizontalOptions="LayoutOptions.End" VerticalOptions="LayoutOptions.End">D</Label>
+        </ZStack>
+        break;
+    case 2:
+        <VStack>
+            <HStack><Label>Start</Label><Spacer /><Label>End</Label></HStack>
+            <Spacer />
+            <Label>Middle</Label>
+            <Spacer />
+            <HStack><Spacer /><Label>Right</Label></HStack>
+        </VStack>
+        break;
+    case 3:
+        <ScrollView>
+            <Grid ColumnSpacing="12">
+                <GridRow><Image Icon="Icon.Heart" /><Label HorizontalOptions="LayoutOptions.Start">Heart rate</Label><Label HorizontalOptions="LayoutOptions.End">142</Label></GridRow>
+                <GridRow><Image Icon="Icon.Run" /><Label HorizontalOptions="LayoutOptions.Start">Pace</Label><Label HorizontalOptions="LayoutOptions.End">5:12</Label></GridRow>
+                <Label Style="TextStyle.Caption">Since midnight</Label>
+            </Grid>
+            <Grid ColumnDefinitions="2*,*">
+                <GridRow><Button Text="Start" /><IconButton Icon="Icon.Delete" /></GridRow>
+            </Grid>
+            <Spacer MinLength="20" />
+            <Label>20 below</Label>
+        </ScrollView>
+        break;
+    default:
+        <ViewThatFits>
+            <HStack><Label>Resume the workout</Label><Label>after the break</Label></HStack>
+            <VStack><Label>Resume the workout</Label><Label>after it</Label></VStack>
+            <Label>Resume</Label>
+        </ViewThatFits>
+        <ViewThatFits HeightRequest="30">
+            <VStack><Label>Too high</Label><Label>for this</Label></VStack>
+            <Label>Low</Label>
+        </ViewThatFits>
+        <ViewThatFits Axes="Axes.Vertical">
+            <Label>May wrap, as only its height counts</Label>
+            <Label>Never</Label>
+        </ViewThatFits>
+        break;
+}

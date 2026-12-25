@@ -342,6 +342,10 @@ its code creates a `ClientWebSocket`, a `SocketsHttpHandler` or a class of `Syst
 | Watchious (SwiftUI's names) | watchOS (SwiftUI) | Wear OS (Compose) |
 |---|---|---|
 | ✅ `VStack` / `HStack` | `VStack` / `HStack` | `Column` / `Row` |
+| ✅ `ZStack` (views on top of each other) | `ZStack` | `Box` |
+| ✅ `Grid` and its `GridRow`s (cells in columns) | `Grid`, with MAUI's `ColumnDefinitions` | a `Layout` of its own |
+| ✅ `Spacer` (takes the free space) | `Spacer` | `Spacer` with a `weight` |
+| ✅ `ViewThatFits` (the first child there is room for) | `ViewThatFits` | a `Layout` of its own |
 | ✅ `ScrollView` | `ScrollView` | `Column` with rotary scrolling |
 | ✅ `List` | `List` | `TransformingLazyColumn` |
 | ✅ `Section` (rows of a `List` with a header and a footer) | `Section` | `ListHeader` for the list's first row, else `ListSubHeader`; the footer is small text |
@@ -366,13 +370,13 @@ its code creates a `ClientWebSocket`, a `SocketsHttpHandler` or a class of `Syst
 > the Razor team keeps by design (https://github.com/dotnet/razor/issues/12620). So the text control keeps MAUI's
 > name. Its content is the text, as in SwiftUI: `<Label>Count: @count</Label>`.
 
-Every control but `Section`, `ToolbarItem` and the ones on a Wear OS screen's edges (the `Wear` namespace) has the properties of MAUI's views,
+Every control but `Section`, `GridRow`, `Spacer`, `ToolbarItem` and the ones on a Wear OS screen's edges (the `Wear` namespace) has the properties of MAUI's views,
 under MAUI's names, and they look the same on both watches and in the preview:
 
 | Property | What it does |
 |---|---|
 | `Margin` | Space around the control: `Margin="8"`, `Margin="@(new(8, 4))"` (left and right, above and below) or `@(new(1, 2, 3, 4))` (left, top, right, bottom) |
-| `Padding` | Space inside a `VStack`, `HStack`, `ScrollView` or `DigitalCrownRotation`, written like a `Margin` |
+| `Padding` | Space inside a `VStack`, `HStack`, `ZStack`, `Grid`, `ScrollView` or `DigitalCrownRotation`, written like a `Margin` |
 | `WidthRequest`, `HeightRequest` | The control's size, with its padding and without its margin. It is never larger than the space there is |
 | `MinimumWidthRequest`, `MinimumHeightRequest` | The least size; the control still grows with its content |
 | `IsVisible` | `false` takes the control and its place off the screen. Unlike with `@if`, the components in it stay, with their fields |
@@ -408,8 +412,8 @@ The Counter sample's Properties page has switches for some of them. MAUI's `Hori
   both options, and each one with `VerticalOptions` gets an equal share of the height the others leave, so `Start` puts
   it at the top and `End` at the bottom.
 - `Start`, `Center` and `End` keep a control's own size; a long text still wraps. `Fill` stretches a `VStack`,
-  `Button`, `TextField` or labeled `Toggle` across the width; any other control sits centered, and nothing stretches
-  vertically. A linear `ProgressView` always spans the width.
+  `Button`, `TextField` or labeled `Toggle` across the width; any other control sits centered, and nothing but a `ZStack`
+  stretches vertically. A linear `ProgressView` always spans the width.
 - Without options a control keeps its place: centered, with buttons, text fields, labeled toggles and linear progress
   views across the width of a vertical stack. In a `List` row each platform keeps its own place: leading on watchOS,
   centered on Wear OS.
@@ -422,6 +426,38 @@ The Counter sample's Properties page has switches for some of them. MAUI's `Hori
 ```
 
 The Counter sample's Layout page shows each of them.
+
+For more than rows and columns there are four other containers, which work the same on both watches and in the preview:
+
+```razor
+<Grid ColumnDefinitions="*,*">
+    <GridRow><Label>142 bpm</Label><Label>5:12</Label></GridRow>
+    <GridRow><Label>3.4 km</Label><Label>318 kcal</Label></GridRow>
+</Grid>
+<ZStack>
+    <ProgressView Style="ProgressViewStyle.Circular" Value="0.7" />
+    <Label>70%</Label>
+</ZStack>
+<Spacer />
+<Button Text="Pause" OnClick="Pause" />
+```
+
+- A `ZStack` is as large as its largest child, and places each one within that by both options, centered without them. The last one
+  is on top. `Fill` in its own options makes it as wide as there is space, and on a page that doesn't scroll as high as its share.
+  A `VStack` in it is only as wide as its content.
+- A `Grid` puts the cells of its `GridRow`s in columns, and places each within its column and row by both options. A child that
+  isn't a `GridRow` spans all columns. `ColumnDefinitions` are MAUI's: a width (`40`), `Auto` for the widest cell's, which is also what a
+  column without a definition has, or a share of the rest (`*`, `2*`). With a share the grid spans the width, unless its own options
+  keep it as wide as its cells want. `ColumnSpacing` and `RowSpacing` set the gaps.
+- A `Spacer` takes the space that the others leave: the width in an `HStack`, the height in a `VStack` and on a page that doesn't
+  scroll, both of which then are as large as they can be. Several share it equally. Where there is no end to the space, as in a
+  `ScrollView`, it is only as high as its `MinLength`, and a `List` leaves it out. Beside one in an `HStack` a `Button` is only as
+  wide as its content.
+- A `ViewThatFits` shows the first of its children that fits, as wide as it is without wrapping its texts, and the last one if none
+  does: `<ViewThatFits><Label>142 bpm</Label><Label>142</Label></ViewThatFits>`. With `Axes="Axes.Vertical"` only the height counts,
+  so texts may wrap. All of its children stay alive with their fields, and only the one that is shown can be seen, tapped or heard.
+
+The Counter sample's Dashboard page, which its Layout page opens, uses all four.
 
 A `Label` has a `Style`, which is one of the watch's own:
 

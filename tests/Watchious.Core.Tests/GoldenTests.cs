@@ -19,7 +19,7 @@ public class GoldenTests
     // Each has a page in GoldenControlPage.
     private static readonly string[] Controls =
     [
-        "VStack", "HStack", "Label", "Button", "IconButton", "Toggle", "TextField", "Picker", "ProgressView", "Image", "DigitalCrownRotation",
+        "VStack", "HStack", "ZStack", "Grid", "Spacer", "ViewThatFits", "Label", "Button", "IconButton", "Toggle", "TextField", "Picker", "ProgressView", "Image", "DigitalCrownRotation",
         "Section", "LabeledContent", "NavigationLink", "Gauge", "ToolbarItem", "Wear.TimeText", "Wear.CurvedText",
     ];
 
@@ -31,6 +31,7 @@ public class GoldenTests
         ["row-buttons"] = () => RecordStepsAsync<GoldenRowButtonsPage>("Buttons in a List's rows: one that is the row, and others that are a part of it.", 2),
         ["button-styles"] = () => RecordStepsAsync<GoldenButtonStylesPage>("Buttons in every style.", 5),
         ["button-content"] = () => RecordStepsAsync<GoldenButtonContentPage>("Buttons with an icon and a second text, small ones, and ones in a List.", 6),
+        ["layout"] = () => RecordStepsAsync<GoldenLayoutPage>("Grids, a ZStack, Spacers and views that fit, on pages.", 5),
         ["toolbar"] = () => RecordStepsAsync<GoldenToolbarPage>("The toolbar items of pages that scroll and of one that doesn't.", 6),
         ["text"] = () => RecordStepsAsync<GoldenTextPage>("Text between controls, in a Label and in an attribute.", 3),
         ["long-text"] = () => RecordStepsAsync<GoldenLongTextPage>("Texts that don't fit in one line.", 4),

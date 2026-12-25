@@ -3,7 +3,6 @@ package com.kebechet.watchious.host
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.unit.Constraints
@@ -24,17 +23,22 @@ internal fun HStackLayout(node: UiNode, spacing: Dp, dispatch: EventDispatch, mo
         modifier = modifier,
     ) { measurables, constraints ->
         val gaps = spacing.roundToPx() * (measurables.size - 1).coerceAtLeast(0)
-        val wanted = measurables.mapIndexed { index, measurable ->
-            if (children[index].takesAnyWidth()) Constraints.Infinity else measurable.maxIntrinsicWidth(constraints.maxHeight)
-        }
+        val (spacers, others) = children.indices.partition { children[it].type == "Spacer" }
+        val leastSpaces = spacers.map { measurables[it].minIntrinsicWidth(constraints.maxHeight) }
+        val wanted = others.map { if (children[it].takesAnyWidth()) Constraints.Infinity else measurables[it].maxIntrinsicWidth(constraints.maxHeight) }
         val widths = if (constraints.hasBoundedWidth) {
-            shareWidth(wanted, children.map { it.stretchesInRow() }, (constraints.maxWidth - gaps).coerceAtLeast(0))
+            // A Spacer takes what the others leave, so none of them stretches.
+            val stretches = others.map { spacers.isEmpty() && children[it].stretchesInRow() }
+            shareWidth(wanted, stretches, (constraints.maxWidth - gaps - leastSpaces.sum()).coerceAtLeast(0))
         } else {
             wanted
         }
-        val placeables = measurables.mapIndexed { index, measurable ->
-            measurable.measure(Constraints(maxWidth = widths[index], maxHeight = constraints.maxHeight))
+        val placed = others.zip(widths).associate { (index, width) ->
+            index to measurables[index].measure(Constraints(maxWidth = width, maxHeight = constraints.maxHeight))
         }
+        val spaces = if (constraints.hasBoundedWidth) shareRest(leastSpaces, constraints.maxWidth - gaps - placed.values.sumOf { it.width }) else leastSpaces
+        val placedSpacers = spacers.zip(spaces).associate { (index, width) -> index to measurables[index].measure(Constraints.fixedWidth(width)) }
+        val placeables = children.indices.map { placed[it] ?: placedSpacers.getValue(it) }
         val contentWidth = placeables.sumOf { it.width } + gaps
         val width = constraints.constrainWidth(contentWidth)
         val height = constraints.constrainHeight(placeables.maxOfOrNull { it.height } ?: 0)
@@ -60,11 +64,9 @@ internal fun shareWidth(wanted: List<Int>, stretches: List<Boolean>, available: 
         left -= widths[index]
     }
 
-    val stretching = fromNarrowest.filter { stretches[it] }.reversed()
-    left += stretching.sumOf { widths[it] }
-    stretching.forEachIndexed { position, index ->
-        widths[index] = maxOf(widths[index], left / (stretching.size - position))
-        left -= widths[index]
+    val stretching = wanted.indices.filter { stretches[it] }
+    shareRest(stretching.map { widths[it] }, left + stretching.sumOf { widths[it] }).forEachIndexed { position, width ->
+        widths[stretching[position]] = width
     }
     return widths
 }
@@ -72,11 +74,11 @@ internal fun shareWidth(wanted: List<Int>, stretches: List<Boolean>, available: 
 // Its own children stretch across the width it gets.
 private fun UiNode.stretchesInRow(): Boolean = type in STRETCHING_IN_ROW && !hasOwnWidth()
 
-private val STRETCHING_IN_ROW = setOf("VStack", "DigitalCrownRotation", "Section", "LabeledContent", "NavigationLink")
+private val STRETCHING_IN_ROW = setOf("VStack", "ZStack", "DigitalCrownRotation", "Section", "LabeledContent", "NavigationLink")
 
 // Compose can't tell how wide a List or ScrollView wants to be, and for a text field or a bar it says how wide their text is.
 internal fun UiNode.takesAnyWidth(): Boolean = !hasOwnWidth() && !takesNoPlace() && (
     type == "List" || type == "ScrollView" || type == "TextField" || (type == "ProgressView" && attributes["Style"] == "Linear") || isBarGauge() ||
-        children.any { it.takesAnyWidth() })
+        isGridAcrossWidth() || (type == "HStack" && children.any { it.type == "Spacer" }) || children.any { it.takesAnyWidth() })
 
 private fun UiNode.hasOwnWidth(): Boolean = attributes["WidthRequest"] != null

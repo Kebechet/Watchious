@@ -14,7 +14,7 @@ struct DigitalCrownRotationNode: View {
     @Environment(\.watchiousLayoutParent) private var parent
 
     var body: some View {
-        StackLayout(spacing: nil, fillsWidth: parent != .row && !node.keepsOwnWidth) {
+        StackLayout(spacing: nil, fillsWidth: node.stackFillsWidth(in: parent)) {
             ForEach(node.placedChildren) { child in
                 NodeView(node: child, store: store)
             }

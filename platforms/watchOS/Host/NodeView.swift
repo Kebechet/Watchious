@@ -7,6 +7,16 @@ struct NodeView: View {
     @Environment(\.watchiousLayoutParent) private var parent
 
     var body: some View {
+        if node.type == "Spacer" {
+            // Without a View's properties, in which SwiftUI's stacks don't see it.
+            SpacerNode(node: node)
+                .modifier(SpacerPlaceModifier(node: node))
+        } else {
+            view
+        }
+    }
+
+    private var view: some View {
         control
             .modifier(ViewPropertiesModifier(node: node))
             .modifier(LayoutOptionsModifier(node: node))
@@ -25,20 +35,37 @@ struct NodeView: View {
             }
             .environment(\.watchiousLayoutParent, .column)
         case "VStack":
-            StackLayout(spacing: spacing, fillsWidth: parent != .row && !node.keepsOwnWidth) {
+            StackLayout(spacing: spacing, fillsWidth: node.stackFillsWidth(in: parent)) {
                 children
             }
             .containerPadding(node)
             .environment(\.watchiousLayoutParent, .stack)
-        case "HStack":
+        // A GridRow is a row of its own only outside a Grid.
+        case "HStack", "GridRow":
             // A child's VerticalOptions places it within the row's height: its frame takes the height, and the row
             // keeps the height of its tallest child.
+            let hasSpacer = node.children.contains { $0.type == "Spacer" }
             HStack(spacing: spacing) {
-                children
+                ForEach(node.placedChildren) { child in
+                    if child.type == "Spacer" {
+                        NodeView(node: child, store: store)
+                    } else {
+                        // A Spacer takes what the others leave, so none of them stretches.
+                        IdealWidthLayout(isEnabled: hasSpacer && stretchingTypes.contains(child.type) && child.type != "TextField") {
+                            NodeView(node: child, store: store)
+                        }
+                    }
+                }
             }
-            .fixedSize(horizontal: false, vertical: node.children.contains { $0.hasVerticalOptions })
+            .fixedSize(horizontal: false, vertical: !node.fillsHeight && node.children.contains { $0.hasVerticalOptions })
             .containerPadding(node)
             .environment(\.watchiousLayoutParent, .row)
+        case "ZStack":
+            ZStackNode(node: node, store: store)
+        case "Grid":
+            GridNode(node: node, store: store)
+        case "ViewThatFits":
+            ViewThatFitsNode(node: node, store: store)
         case "Label":
             LabelNode(node: node)
         case "Button", "NavigationLink", "IconButton":

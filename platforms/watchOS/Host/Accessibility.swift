@@ -31,7 +31,7 @@ struct AccessibilityModifier: ViewModifier {
 
 extension UiNode {
     fileprivate var isAccessibilityContainer: Bool {
-        ["VStack", "HStack", "LabeledContent", "ScrollView", "List"].contains(type)
+        ["VStack", "HStack", "ZStack", "Grid", "ViewThatFits", "LabeledContent", "ScrollView", "List"].contains(type)
     }
 
     // Whether there is something in the control that a finger can do something with.

@@ -353,15 +353,24 @@ function applyPatches(buffer) {
 
 function redraw() {
     changedNodes.forEach(render);
-    // After all of them have their place: a List's row can have its control's background.
-    for (const node of changedNodes) {
+    // After all of them have their place: a List's row can have its control's background. And a Spacer makes the stacks around it as
+    // high as they can be, and what is beside it narrower.
+    const hasSpacer = [...nodes.values()].some((node) => node.type === "Spacer");
+    for (const node of hasSpacer ? nodes.values() : changedNodes) {
         placeByOptions(node);
         applyViewProperties(node);
     }
     changedNodes.clear();
     [...nodes.values()].filter((node) => node.type === "Page").forEach(showAroundContent);
+    const choices = [...nodes.values()].filter((node) => node.type === "ViewThatFits");
+    choices.forEach(showWhatFits);
     if (platform === "wearos") {
         fitScreen();
+        if (choices.length > 0) {
+            // What it shows can be too wide for the round screen.
+            choices.forEach(showWhatFits);
+            fitScreen();
+        }
     }
 }
 
@@ -376,10 +385,11 @@ function create(id, type) {
     return node;
 }
 
-// A Label shows the text inside it, so a change to that text redraws the Label. And a List shows what is in its sections.
+// A Label shows the text inside it, so a change to that text redraws the Label. And a List shows what is in its sections, and a Grid
+// what is in its rows.
 function markChanged(node) {
     changedNodes.add(node);
-    if ((node.type === "#text" || sectionTypes.has(node.type)) && node.parent) {
+    if ((node.type === "#text" || node.type === "GridRow" || sectionTypes.has(node.type)) && node.parent) {
         markChanged(node.parent);
     }
 }
@@ -458,7 +468,16 @@ function createElement(node) {
         case "VStack":
             return element("div", "vstack");
         case "HStack":
+        case "GridRow":
             return element("div", "hstack");
+        case "ZStack":
+            return element("div", "zstack");
+        case "Grid":
+            return element("div", "grid");
+        case "Spacer":
+            return element("div", "spacer");
+        case "ViewThatFits":
+            return element("div", "view-that-fits");
         case "Section":
             return element("div", "vstack section");
         case "SectionHeader": {
@@ -739,6 +758,31 @@ function render(node) {
             target.style.background = cssBackground(node);
             return;
         }
+        case "Grid": {
+            target.style.columnGap = `${attribute(node, "ColumnSpacing") ?? defaultSpacing}px`;
+            target.style.rowGap = `${attribute(node, "RowSpacing") ?? defaultSpacing}px`;
+            target.style.gridTemplateColumns = gridColumns(node);
+            setChildren(target, node.children.map((child) => child.element));
+            gridRows(node).forEach((row, index) => {
+                const cells = row.type === "GridRow" ? gridCells(row) : [row];
+                cells.forEach((cell, column) => {
+                    cell.element.style.gridRow = String(index + 1);
+                    cell.element.style.gridColumn = row.type === "GridRow" ? String(column + 1) : "1 / -1";
+                });
+            });
+            return;
+        }
+        case "ZStack":
+        case "ViewThatFits":
+            setChildren(target, node.children.map((child) => child.element));
+            return;
+        case "Spacer":
+            target.style.setProperty("--least-length", `${attribute(node, "MinLength") ?? 0}px`);
+            return;
+        case "GridRow":
+            // In a Grid its cells are the Grid's.
+            target.className = node.parent?.type === "Grid" ? "grid-row" : "hstack";
+        // falls through
         case "VStack":
         case "HStack": {
             const spacing = Number(attribute(node, "Spacing") ?? defaultSpacing);
@@ -1204,7 +1248,7 @@ const sectionTypes = new Set(["Section", "SectionHeader", "SectionFooter"]);
 // What a List shows, one after the other: its rows, and the header, rows and footer of its sections (Section.cs).
 function listItems(node) {
     return notBlankChildren(node)
-        .filter((child) => !isEmptyPart(child))
+        .filter((child) => !isEmptyPart(child) && child.type !== "Spacer")
         .flatMap((child) => (child.type !== "Section" ? [child] : isVisible(child) ? listItems(child) : []));
 }
 
@@ -1231,12 +1275,24 @@ function placeByOptions(node) {
     if (!style || node.type === "#text") {
         return;
     }
-    const isInRow = rowTypes.has(node.parent?.type);
+    const isInRow = isPlacedInRow(node);
+    const isInOverlay = node.parent?.type === "ZStack";
+    const isBesideSpacer = isInRow && node.parent.children.some((child) => child.type === "Spacer");
     const horizontal = attribute(node, "HorizontalOptions");
     const keepsOwnWidth = keepWidthOptions.includes(horizontal);
+    if (isInOverlay || isGridCell(node)) {
+        const stretches = stretchingTypes.has(node.type) || stackTypes.has(node.type);
+        style.justifySelf = flexAlignment(horizontal, false);
+        style.alignSelf = isInOverlay && fillsHeight(node) ? "stretch" : flexAlignment(attribute(node, "VerticalOptions"), false);
+        style.width = stretches && (keepsOwnWidth || (isInOverlay && !stretchesAcrossOverlay(node))) ? "auto" : "";
+        if (node.type === "ZStack" || node.type === "ViewThatFits" || node.type === "Label") {
+            placeContent(node, horizontal === "Fill");
+        }
+        return;
+    }
     if (isInRow) {
         // Fill centers too: no control stretches vertically.
-        style.alignSelf = flexAlignment(attribute(node, "VerticalOptions"), false);
+        style.alignSelf = fillsHeight(node) ? "stretch" : flexAlignment(attribute(node, "VerticalOptions"), false);
     } else {
         style.alignSelf = flexAlignment(horizontal, stretchingTypes.has(node.type) || stackTypes.has(node.type));
     }
@@ -1244,27 +1300,121 @@ function placeByOptions(node) {
     if (stackTypes.has(node.type)) {
         // A stack spans the width unless it is in a row or keeps its own width; then it is as wide as its widest child,
         // unless a child stretches across it, and in a row it gets the width its siblings leave.
-        const hasStretchingChild = node.children.some(stretchesAcrossStack);
+        const hasStretchingChild = !isBesideSpacer && node.children.some(stretchesAcrossStack);
         style.width = (isInRow || keepsOwnWidth) && !hasStretchingChild ? "auto" : "";
         style.flex = isInRow && hasStretchingChild ? "1 1 0" : "";
         style.minWidth = isInRow && hasStretchingChild ? "0" : "";
     } else {
         style.width = (keepsOwnWidth || keepsCompactWidth(node)) && !isInRow && stretchingTypes.has(node.type) ? "auto" : "";
-        const spansRow = isInRow && fillsRow(node);
+        const spansRow = isInRow && fillsRow(node) && !(isBesideSpacer && stretchingTypes.has(node.type));
         style.flex = spansRow ? "1 1 0" : "";
         style.minWidth = spansRow ? "0" : "";
-        if (node.type === "HStack" && !isInRow && fillsRow(node)) {
+        if (rowsAcrossTypes.has(node.type) && !isInRow && fillsRow(node)) {
             style.width = "calc(100% - var(--margin-width))";
         }
-        if (node.type === "Label") {
-            alignText(node);
-            node.element.classList.toggle("spanning", !isInRow && spansWidth(node));
-        }
+        placeContent(node, false);
+    }
+    // As much of the height as the others leave. The page has a slot for one that asks for it by its options.
+    const fillsSlot = node.type === "ZStack" && node.parent?.type === "Page" && attribute(node, "VerticalOptions") === "Fill";
+    if (!isInRow && ((fillsHeight(node) && heightTypes.has(node.parent?.type)) || fillsSlot)) {
+        style.flex = "1 1 0";
     }
 }
 
+function placeContent(node, fillsWidth) {
+    if (node.type === "Label") {
+        alignText(node);
+        node.element.classList.toggle("spanning", !isPlacedInRow(node) && spansWidth(node));
+    } else if (node.type === "ViewThatFits") {
+        node.element.classList.toggle("spanning", node.children.some((child) => stretchesAcrossStack(child) || attribute(child, "HorizontalOptions") !== null));
+    } else if (node.type === "ZStack" && (fillsWidth || fillsRow(node))) {
+        node.element.style.width = "calc(100% - var(--margin-width))";
+    }
+}
+
+// What a ViewThatFits shows is where it is itself.
+function isPlacedInRow(node) {
+    return node.parent?.type === "ViewThatFits" ? isPlacedInRow(node.parent)
+        : rowTypes.has(node.parent?.type) || (node.parent?.type === "GridRow" && node.parent.parent?.type !== "Grid");
+}
+
+function isGridCell(node) {
+    return node.parent?.type === "Grid" || (node.parent?.type === "GridRow" && node.parent.parent?.type === "Grid");
+}
+
+function gridCells(row) {
+    return notBlankChildren(row).filter((cell) => cell.type !== "#text" && isShown(cell));
+}
+
+function gridRows(grid) {
+    return gridCells(grid).filter((row) => row.type !== "GridRow" || gridCells(row).length > 0);
+}
+
+// "Auto 1* 2* 80" (Grid.cs) in CSS. A share is never so small that a word breaks beside a long text in an Auto column.
+function gridColumns(node) {
+    const defined = (attribute(node, "ColumnDefinitions") ?? "").split(" ").filter(Boolean);
+    const count = Math.max(defined.length, ...gridRows(node).map((row) => (row.type === "GridRow" ? gridCells(row).length : 0)));
+    return Array.from({ length: count }, (_, index) => {
+        const column = defined[index] ?? "Auto";
+        return column === "Auto" ? "auto" : column.endsWith("*") ? `minmax(min-content, ${column.slice(0, -1)}fr)` : `${column}px`;
+    }).join(" ");
+}
+
+// Whether a Spacer in it makes it as high as it can be.
+function fillsHeight(node) {
+    if (!isVisible(node) || attribute(node, "HeightRequest") !== null) {
+        return false;
+    }
+    if (node.type === "VStack" || node.type === "DigitalCrownRotation") {
+        return node.children.some((child) => child.type === "Spacer" || fillsHeight(child));
+    }
+    return (node.type === "HStack" || node.type === "ZStack" || node.type === "ViewThatFits") && node.children.some(fillsHeight);
+}
+
+// Shows the first child whose own size fits the space there is, else the last one.
+function showWhatFits(node) {
+    const children = notBlankChildren(node).filter((child) => child.type !== "#text" && isShown(child));
+    const target = node.element;
+    const axes = attribute(node, "Axes") ?? "Horizontal, Vertical";
+    const show = (shown) => children.forEach((child) => child.element.classList.toggle("not-fitting", child !== shown));
+    // The stacks around it, too, may take the space that is left.
+    const around = [];
+    for (let parent = node.parent; parent && parent.type !== "Page"; parent = parent.parent) {
+        around.push(parent.element);
+    }
+    // A Grid's column is as wide as the first, the widest one, wants, if there is room.
+    show(isGridCell(node) ? children[0] : null);
+    target.classList.toggle("measured", true);
+    around.forEach((stack) => stack.classList?.toggle("around-measured", true));
+    const space = target.getBoundingClientRect();
+    target.classList.toggle("measured", false);
+    around.forEach((stack) => stack.classList?.toggle("around-measured", false));
+    const hasEndlessHeight = attribute(node, "HeightRequest") === null && isWhereHeightIsEndless(node);
+    // Not <=, as only a browser measures (PreviewGoldenTests doesn't).
+    const fits = (child) => {
+        show(child);
+        const element = child.element;
+        element.classList.toggle("as-ideal", axes.includes("Horizontal"));
+        element.classList.toggle("as-wide-as-space", !axes.includes("Horizontal"));
+        element.style.setProperty("--space-width", `${space.width}px`);
+        const size = element.getBoundingClientRect();
+        element.classList.toggle("as-ideal", false);
+        element.classList.toggle("as-wide-as-space", false);
+        const isTooWide = axes.includes("Horizontal") && size.width > space.width + 0.5;
+        const isTooHigh = axes.includes("Vertical") && !hasEndlessHeight && size.height > space.height + 0.5;
+        return (!isTooWide && !isTooHigh) || containsScrolling(child);
+    };
+    node.fitting = children.find(fits) ?? children.at(-1);
+    show(node.fitting);
+}
+
+function isWhereHeightIsEndless(node) {
+    const type = node.parent?.type;
+    return type !== undefined && (type === "List" || type === "ScrollView" || type === "Grid" || isWhereHeightIsEndless(node.parent));
+}
+
 const valueRoles = { ProgressView: "progressbar", Gauge: "meter", DigitalCrownRotation: "slider" };
-const containerTypes = new Set(["VStack", "HStack", "LabeledContent", "ScrollView", "List"]);
+const containerTypes = new Set(["VStack", "HStack", "ZStack", "Grid", "ViewThatFits", "LabeledContent", "ScrollView", "List"]);
 
 // What VoiceOver and TalkBack say on the watch (View.cs) for the browser's screen reader, and what a test finds the control by.
 function applyAccessibility(node, target) {
@@ -1314,7 +1464,7 @@ function applyViewProperties(node) {
     }
     const style = target.style;
     target.classList.toggle("invisible", !isVisible(node));
-    if (node.type.startsWith("Wear.") || node.type === "ToolbarItem" || sectionTypes.has(node.type)) {
+    if (node.type.startsWith("Wear.") || node.type === "ToolbarItem" || node.type === "Spacer" || node.type === "GridRow" || sectionTypes.has(node.type)) {
         return;
     }
     applyAccessibility(node, { Toggle: target.input, Picker: target.select }[node.type] ?? target);
@@ -1401,12 +1551,12 @@ function* descendants(node) {
 }
 
 function rowsOf(node) {
-    return node.children.filter((child) => child.type !== "#text" && isShown(child));
+    return node.children.filter((child) => child.type !== "#text" && isShown(child) && (node.type !== "ViewThatFits" || child === node.fitting));
 }
 
 function edgeRow(node, index) {
     const row = rowsOf(node).at(index);
-    return row && stackTypes.has(row.type) ? edgeRow(row, index) ?? row : row;
+    return row && columnTypes.has(row.type) ? edgeRow(row, index) ?? row : row;
 }
 
 function showEdgePadding(node) {
@@ -1445,7 +1595,7 @@ function fitRows(area) {
 
 // The rows of an area's stacks, each at a height of its own.
 function columnRows(node) {
-    return rowsOf(node).flatMap((child) => (stackTypes.has(child.type) ? columnRows(child) : [child]));
+    return rowsOf(node).flatMap((child) => (columnTypes.has(child.type) ? columnRows(child) : [child]));
 }
 
 // How much of the left and right side of a row's column isn't on the round screen at the row's height, once its area is scrolled
@@ -1507,7 +1657,7 @@ function setOutside(node, left, right) {
 
 const buttonTypes = new Set(["Button", "IconButton"]);
 const ownShapeTypes = new Set(["Button", "IconButton", "NavigationLink", "Toggle", "TextField"]);
-const paddedTypes = new Set(["VStack", "HStack", "ScrollView", "DigitalCrownRotation"]);
+const paddedTypes = new Set(["VStack", "HStack", "ZStack", "Grid", "ScrollView", "DigitalCrownRotation"]);
 const dimmedTypes = new Set(["Button", "IconButton", "NavigationLink", "Toggle", "TextField", "Picker"]);
 
 // "left top right bottom".
@@ -1524,6 +1674,12 @@ function thickness(node, name) {
 const keepWidthOptions = ["Start", "Center", "End"];
 const stretchingTypes = new Set(["Button", "NavigationLink", "LabeledContent", "Toggle", "TextField"]);
 const stackTypes = new Set(["VStack", "DigitalCrownRotation", "Section"]);
+// Whose own rows are kept to the round screen's width.
+const columnTypes = new Set([...stackTypes, "ViewThatFits"]);
+// In which a control can take the height that the others leave.
+const heightTypes = new Set(["Page", "VStack", "DigitalCrownRotation", "ViewThatFits"]);
+// As wide as their content, unless something in them takes the whole width.
+const rowsAcrossTypes = new Set(["HStack", "GridRow", "Grid", "ZStack"]);
 // What lays its children out side by side.
 const rowTypes = new Set(["HStack", "SectionHeader", "SectionFooter", "LabeledContent"]);
 
@@ -1532,7 +1688,7 @@ function stretchesAcrossStack(child) {
         return false;
     }
     return (stretchingTypes.has(child.type) && !keepsCompactWidth(child)) || stackTypes.has(child.type) || (child.type === "Label" && spansWidth(child))
-        || isBar(child);
+        || isBar(child) || (rowsAcrossTypes.has(child.type) && fillsRow(child));
 }
 
 // Material's compact button is as wide as its content, also in a column, unless the page wants it to fill that.
@@ -1542,7 +1698,8 @@ function keepsCompactWidth(node) {
 
 function isBar(node) {
     const style = attribute(node, "Style");
-    return (node.type === "ProgressView" && style === "Linear") || (node.type === "Gauge" && style !== "Circular" && style !== "CircularCapacity");
+    return (node.type === "ProgressView" && (style === "Linear" || (platform === "watchos" && style !== "Circular" && attribute(node, "Value") !== null)))
+        || (node.type === "Gauge" && style !== "Circular" && style !== "CircularCapacity");
 }
 
 // Whether it takes the width that the others in its HStack leave, and so makes the HStack as wide as it can be.
@@ -1553,7 +1710,26 @@ function fillsRow(node) {
     if (node.type === "LabeledContent" || node.type === "NavigationLink") {
         return !keepWidthOptions.includes(attribute(node, "HorizontalOptions"));
     }
-    return isBar(node) || (node.type === "HStack" && node.children.some(fillsRow));
+    switch (node.type) {
+        case "HStack":
+        case "GridRow":
+            return node.children.some((child) => child.type === "Spacer" || fillsRow(child));
+        case "ZStack":
+            return (attribute(node, "HorizontalOptions") === "Fill" && !isPlacedInRow(node))
+                || node.children.some((child) => child.type !== "Spacer" && stretchesAcrossOverlay(child));
+        case "Grid":
+            return (attribute(node, "ColumnDefinitions") ?? "").includes("*") && !keepWidthOptions.includes(attribute(node, "HorizontalOptions"));
+        default:
+            return isBar(node);
+    }
+}
+
+// A stack in a ZStack is only as wide as its content.
+function stretchesAcrossOverlay(child) {
+    return stackTypes.has(child.type)
+        ? isVisible(child) && attribute(child, "WidthRequest") === null
+            && (attribute(child, "HorizontalOptions") === "Fill" || child.children.some(stretchesAcrossStack))
+        : stretchesAcrossStack(child);
 }
 
 // The app's theme (ITheme), whose colors the NavigationStack has. The ones it doesn't set are the platform's own.

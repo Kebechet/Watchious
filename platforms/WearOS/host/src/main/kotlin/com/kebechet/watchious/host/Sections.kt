@@ -54,7 +54,7 @@ internal val LocalIsInSectionPart = compositionLocalOf { false }
 internal class ListItem(val node: UiNode, val isEnabled: Boolean, val toolbarItems: List<ToolbarItem> = emptyList())
 
 // What a List shows, one after the other: its rows, and the header, rows and footer of its sections (Section.cs).
-internal fun UiNode.listItems(isEnabled: Boolean = true): List<ListItem> = children.filterNot { it.takesNoPlace() }.flatMap { child ->
+internal fun UiNode.listItems(isEnabled: Boolean = true): List<ListItem> = children.filterNot { it.takesNoPlace() || it.type == "Spacer" }.flatMap { child ->
     if (child.type == "Section") {
         child.listItems(isEnabled && child.attribute("IsEnabled") != "false")
     } else {

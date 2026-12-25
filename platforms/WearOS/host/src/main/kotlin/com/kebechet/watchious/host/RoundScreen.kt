@@ -57,7 +57,9 @@ internal class RoundArea(private val diameter: Float, private val edgePadding: F
         val below = height - top - row.size.height
         val distanceToEdge = min(top + space.top, below + space.bottom)
         val halfWidth = halfWidth(distanceToMiddle = diameter / 2 - distanceToEdge, min(corner, row.size.height / 2f))
-        val left = area.localPositionOf(column, Offset.Zero).x
+        val columnLeft = area.localPositionOf(column, Offset.Zero).x
+        // In a child that a ViewThatFits doesn't show now.
+        val left = if (columnLeft >= BESIDE_SCREEN / 2) columnLeft - BESIDE_SCREEN else columnLeft
         return outside(left + space.side, left + column.size.width - space.side, halfWidth)
     }
 
@@ -206,7 +208,7 @@ internal fun Modifier.insideOf(row: UiNode, sides: () -> Sides): Modifier = layo
 }
 
 // Its own rows are kept to the screen's width.
-private fun UiNode.isColumn(): Boolean = type == "VStack" || type == "DigitalCrownRotation" || type == "Section"
+private fun UiNode.isColumn(): Boolean = type == "VStack" || type == "DigitalCrownRotation" || type == "Section" || type == "ViewThatFits"
 
 private class RoundFit {
     var sides by mutableStateOf(Sides.None)
