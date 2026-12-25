@@ -1,0 +1,24 @@
+@page "/welcome/{Step:int?}"
+@inherits PageBase
+@inject INavigation Navigation
+
+@* The app's root page while it runs, and gone for good once it ends. *@
+<ScrollView>
+    <VStack Spacing="8">
+        <Label Style="TextStyle.Title">@(Step is null ? "Welcome" : "All set")</Label>
+        @if (Step is null)
+        {
+            <Label>Each step takes the place of the one before it.</Label>
+            <Button Text="Next" OnClick="@(() => Navigation.GoToAsync($"..{Routes.Welcome(step: 2)}"))" />
+        }
+        else
+        {
+            <Button Text="Start" OnClick="@(() => Navigation.GoToAsync($"/{Routes.Counter()}"))" />
+        }
+    </VStack>
+</ScrollView>
+
+@code {
+    [Parameter]
+    public int? Step { get; set; }
+}

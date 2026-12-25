@@ -1,0 +1,45 @@
+@page "/navigation"
+@inherits PageBase
+@inject INavigation Navigation
+
+<List>
+    <Section Header="Result" Footer="Also when you go back without choosing.">
+        <Button Text="@($"Unit: {unit}")" OnClick="ChooseUnitAsync" />
+    </Section>
+    <Section Header="Object">
+        @foreach (var exercise in Exercises)
+        {
+            <NavigationLink Text="@exercise.Name" Route="@Routes.Exercise()" Parameters="@(new Dictionary<string, object?> { ["Exercise"] = exercise })" />
+        }
+    </Section>
+    <Section Header="Double tap" Footer="@($"Saved {saveCount} times. However often you tap, one page opens.")">
+        <Button Text="Save and open" OnClick="SaveAsync" />
+    </Section>
+    <Section Header="New root" Footer="There is no way back from it.">
+        <Button Text="Welcome" OnClick="@(() => Navigation.GoToAsync($"/{Routes.Welcome()}"))" />
+    </Section>
+</List>
+
+@code {
+    private static readonly ExercisePage.WatchExercise[] Exercises = [new("Squat", 5), new("Bench press", 8)];
+
+    private string unit = "Kilometres";
+    private int saveCount;
+
+    protected override void OnInitialized()
+    {
+        Title = "Navigation";
+    }
+
+    private async Task ChooseUnitAsync()
+    {
+        unit = await Navigation.GoToForResultAsync<string>($"{Routes.Unit()}?selected={unit}") ?? unit;
+    }
+
+    private async Task SaveAsync()
+    {
+        await Task.Delay(TimeSpan.FromSeconds(1));
+        saveCount++;
+        await Navigation.GoToAsync(Routes.Goals());
+    }
+}

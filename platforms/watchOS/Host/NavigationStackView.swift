@@ -11,7 +11,9 @@ struct NavigationStackView: View {
     var body: some View {
         NavigationStack(path: $path) {
             if let root = pages.first {
+                // By its id: another root page starts at its top, and not where the one before it was scrolled to.
                 PageView(page: root, store: store)
+                    .id(root.id)
                     .navigationDestination(for: UInt32.self) { id in
                         if let page = pages.first(where: { $0.id == id }) {
                             PageView(page: page, store: store)

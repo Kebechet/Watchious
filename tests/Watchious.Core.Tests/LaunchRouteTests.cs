@@ -105,6 +105,8 @@ public class LaunchRouteTests
     [Theory]
     [InlineData("/detail/7")]
     [InlineData("/detail/7?from=tile")]
+    [InlineData("//detail/7")]
+    [InlineData("https://example.com//detail/7")]
     [InlineData("myapp://detail/7")]
     [InlineData("myapp:///detail/7")]
     [InlineData("myapp:detail/7#top")]

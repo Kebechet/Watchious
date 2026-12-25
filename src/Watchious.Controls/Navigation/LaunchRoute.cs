@@ -8,7 +8,8 @@ internal static class LaunchRoute
     {
         if (routeOrLink.StartsWith('/'))
         {
-            return routeOrLink;
+            // Another app doesn't get to replace the whole stack ("//home", see RouteChange).
+            return "/" + routeOrLink.TrimStart('/');
         }
 
         if (!Uri.TryCreate(routeOrLink, UriKind.Absolute, out var link))
@@ -18,7 +19,7 @@ internal static class LaunchRoute
 
         if (link.Scheme == Uri.UriSchemeHttp || link.Scheme == Uri.UriSchemeHttps)
         {
-            return link.PathAndQuery;
+            return "/" + link.PathAndQuery.TrimStart('/');
         }
 
         // Not from the Uri, which lowercases the part it takes for a host name.

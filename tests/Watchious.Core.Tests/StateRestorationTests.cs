@@ -56,6 +56,55 @@ public class StateRestorationTests
     }
 
     [Fact]
+    public async Task Restore_PageThatBecameTheRoot_IsTheRootAgain()
+    {
+        // Arrange
+        await using var ended = CreateApp();
+        await ended.StartAsync(new RecordingHost());
+        await GoToAsync(ended, "//kept/1");
+        await GoToAsync(ended, "/detail/7");
+        var host = new RecordingHost();
+        await using var app = CreateApp();
+
+        // Act
+        app.RestoreState(ended.SaveState()!);
+        await app.StartAsync(host);
+
+        // Assert
+        Stack(app).ShouldBe(["/kept/1", "/detail/7"]);
+        Labels(host).ShouldBe(["Kept 1: 0", "Detail 7"]);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Save_StopsBelowAPageThatAnotherProcessCouldNotShow(bool hasParameters)
+    {
+        // Arrange
+        await using var app = CreateApp();
+        await app.StartAsync(new RecordingHost());
+        await GoToAsync(app, "/kept/1");
+        var navigation = app.Services.GetRequiredService<INavigation>();
+        if (hasParameters)
+        {
+            await navigation.GoToAsync("/kept/2", new Dictionary<string, object?> { ["Id"] = 3 });
+        }
+        else
+        {
+            _ = navigation.GoToForResultAsync<string>("/kept/2");
+        }
+
+        await GoToAsync(app, "/detail/7");
+        await using var restored = CreateApp();
+
+        // Act
+        restored.RestoreState(app.SaveState()!);
+
+        // Assert
+        Stack(restored).ShouldBe(["/", "/kept/1"]);
+    }
+
+    [Fact]
     public async Task ClosedPage_LosesItsValues()
     {
         // Arrange

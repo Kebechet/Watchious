@@ -92,6 +92,147 @@ public class StaleTapTests
         host.Errors.ShouldBeEmpty();
     }
 
+    [Fact]
+    public async Task DoubleTap_OnAButtonThatSavesAndThenOpensAPage_OpensItOnce()
+    {
+        // Arrange
+        var (app, host, state) = await StartSavingAsync();
+        await using var disposeApp = app;
+
+        // Act
+        var taps = await TapTwiceWhileSavingAsync(app, host);
+        state.Saved.SetResult();
+        await taps;
+
+        // Assert
+        state.SaveCount.ShouldBe(2);
+        Stack(app).ShouldBe(["/saving", "/detail/7"]);
+        host.Errors.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task DoubleTap_OnAButtonThatSavesAndThenGoesBack_GoesBackOnce()
+    {
+        // Arrange
+        var (app, host, state) = await StartSavingAsync();
+        await using var disposeApp = app;
+        state.RoutesAfterSave = [".."];
+        var navigation = app.Services.GetRequiredService<INavigation>();
+        await navigation.GoToAsync("/detail/1");
+        await navigation.GoToAsync("/saving");
+        host.ApplyPending();
+
+        // Act
+        var taps = await TapTwiceWhileSavingAsync(app, host);
+        state.Saved.SetResult();
+        await taps;
+
+        // Assert
+        Stack(app).ShouldBe(["/saving", "/detail/1"]);
+    }
+
+    [Fact]
+    public async Task HandlerThatOpensSeveralPages_OpensThemAll()
+    {
+        // Arrange
+        var (app, host, state) = await StartSavingAsync();
+        await using var disposeApp = app;
+        state.RoutesAfterSave = ["/detail/1", "/detail/2", "../detail/3", "..", "/detail/4"];
+        state.Saved.SetResult();
+
+        // Act
+        await app.DispatchEventAsync(host.Button("Save").Events["click"], "click", null);
+
+        // Assert
+        Stack(app).ShouldBe(["/saving", "/detail/1", "/detail/4"]);
+    }
+
+    [Fact]
+    public async Task HandlerThatEndsAfterTheUserLeftItsPage_DoesNotNavigate()
+    {
+        // Arrange
+        var (app, host, state) = await StartSavingAsync();
+        await using var disposeApp = app;
+        await app.Services.GetRequiredService<INavigation>().GoToAsync("/saving");
+        host.ApplyPending();
+        var save = app.DispatchEventAsync(host.Tree.Root.Descendants().Last(node => node.Content == "Save").Events["click"], "click", null);
+
+        // Act
+        await app.DispatchEventAsync(host.Tree.Root.Single("NavigationStack").Events["back"], "back", "1");
+        state.Saved.SetResult();
+        await save;
+
+        // Assert
+        Stack(app).ShouldBe(["/saving"]);
+    }
+
+    [Fact]
+    public async Task HandlerThatGotAResult_NavigatesOnFromItsPage()
+    {
+        // Arrange
+        var (app, host, state) = await StartSavingAsync();
+        await using var disposeApp = app;
+        state.RouteAfterChoice = "/detail/7";
+        state.Parameters = new() { ["Goal"] = new ParametersPage.NamedGoal("Steps") };
+        var choose = app.DispatchEventAsync(host.Button("Choose").Events["click"], "click", null);
+        host.ApplyPending();
+
+        // Act
+        await app.DispatchEventAsync(host.Tree.Root.Descendants().Last(node => node.Content == "Choose").Events["click"], "click", null);
+        await choose;
+        host.ApplyPending();
+
+        // Assert
+        Stack(app).ShouldBe(["/saving", "/detail/7"]);
+        host.Tree.Root.Descendants().First(node => node.Type == "Label").Content.ShouldBe("Chosen: Steps");
+        host.Errors.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task WorkThatGoesOnAfterItsHandlerEnded_NavigatesFromAnyPage()
+    {
+        // Arrange
+        var (app, host, state) = await StartSavingAsync();
+        await using var disposeApp = app;
+        await app.DispatchEventAsync(host.Button("Start").Events["click"], "click", null);
+        await app.Services.GetRequiredService<INavigation>().GoToAsync("/detail/1");
+
+        // Act
+        state.Saved.SetResult();
+        await state.Background;
+
+        // Assert
+        Stack(app).ShouldBe(["/saving", "/detail/1", "/detail/7"]);
+    }
+
+    // The task inside completes with both handlers.
+    private static async Task<Task> TapTwiceWhileSavingAsync(WatchiousApp app, DeferredHost host)
+    {
+        var saveHandlerId = host.Tree.Root.Descendants().Last(node => node.Content == "Save").Events["click"];
+        var first = app.DispatchEventAsync(saveHandlerId, "click", null);
+        var second = app.DispatchEventAsync(saveHandlerId, "click", null);
+        await Task.Yield();
+        first.IsCompleted.ShouldBeFalse();
+        second.IsCompleted.ShouldBeFalse();
+        return Task.WhenAll(first, second);
+    }
+
+    private static async Task<(WatchiousApp App, DeferredHost Host, SavingPageState State)> StartSavingAsync()
+    {
+        var host = new DeferredHost();
+        var state = new SavingPageState();
+        var builder = WatchiousApp.CreateBuilder()
+            .UseWatchiousApp<SavingPage>()
+            .AddRoute<SavingPage>("/saving")
+            .AddRoute<ParametersPage>("/parameters")
+            .AddRoute<DetailPage>("/detail/{Id:int}");
+        builder.Services.AddSingleton(state);
+        var app = builder.Build();
+        await app.StartAsync(host);
+        host.ApplyPending();
+        return (app, host, state);
+    }
+
     private static async Task<(WatchiousApp App, DeferredHost Host)> StartAsync()
     {
         var host = new DeferredHost();

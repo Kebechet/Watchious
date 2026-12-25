@@ -34,6 +34,9 @@ public sealed class WatchiousRenderer : Renderer
     // element that covers it reached the screen, such as the second tap of a double tap on a button that opens a page.
     public IReadOnlyCollection<string> CoveringElementTypes { get; init; } = [];
 
+    // Runs around each event handler, on the dispatcher, until the handler has ended.
+    public Func<Func<Task>, Task> RunEventHandlerAsync { get; init; } = handler => handler();
+
     protected override RendererInfo RendererInfo { get; } = new("Watchious", isInteractive: true);
 
     public Task AddRootComponentAsync(
@@ -58,7 +61,7 @@ public sealed class WatchiousRenderer : Renderer
                 return Task.CompletedTask;
             }
 
-            return DispatchEventAsync(eventHandlerId, null, new NativeEventArgs(eventName, value));
+            return RunEventHandlerAsync(() => DispatchEventAsync(eventHandlerId, null, new NativeEventArgs(eventName, value)));
         });
     }
 

@@ -1,5 +1,4 @@
 using System.Diagnostics.CodeAnalysis;
-using System.Globalization;
 
 namespace Watchious.Navigation;
 
@@ -22,7 +21,7 @@ internal sealed class RouteTemplate
     // Higher first. Fewer optional parameters is higher, hence the negative count.
     public (int Literals, int ConstrainedParameters, int NegativeOptionalParameters, int Segments) Precedence => (
         _segments.Count(segment => segment.ParameterName is null),
-        _segments.Count(segment => segment.Constraint is not null),
+        _segments.Count(segment => segment.IsConstrained),
         -_segments.Count(segment => segment.IsOptional),
         _segments.Length);
 
@@ -92,11 +91,13 @@ internal sealed class RouteTemplate
 
     private sealed class Segment
     {
-        private Segment(string? literal, string? parameterName, string? constraint, bool isOptional)
+        private readonly Type _type;
+
+        private Segment(string? literal, string? parameterName, Type type, bool isOptional)
         {
             Literal = literal;
             ParameterName = parameterName;
-            Constraint = constraint;
+            _type = type;
             IsOptional = isOptional;
         }
 
@@ -104,7 +105,7 @@ internal sealed class RouteTemplate
 
         public string? ParameterName { get; }
 
-        public string? Constraint { get; }
+        public bool IsConstrained => _type != typeof(string);
 
         public bool IsOptional { get; }
 
@@ -112,7 +113,7 @@ internal sealed class RouteTemplate
         {
             if (!part.StartsWith('{'))
             {
-                return new Segment(part, null, null, false);
+                return new Segment(part, null, typeof(string), false);
             }
 
             if (!part.EndsWith('}') || part.StartsWith("{*", StringComparison.Ordinal))
@@ -130,59 +131,31 @@ internal sealed class RouteTemplate
             var colon = body.IndexOf(':');
             var name = colon < 0 ? body : body[..colon];
             var constraint = colon < 0 ? null : body[(colon + 1)..].ToLowerInvariant();
-            if (constraint is not (null or "int" or "long" or "bool" or "double" or "float" or "decimal" or "guid" or "datetime"))
+            var type = constraint switch
+            {
+                null => typeof(string),
+                "int" => typeof(int),
+                "long" => typeof(long),
+                "bool" => typeof(bool),
+                "double" => typeof(double),
+                "float" => typeof(float),
+                "decimal" => typeof(decimal),
+                "guid" => typeof(Guid),
+                "datetime" => typeof(DateTime),
+                _ => null,
+            };
+            if (type is null)
             {
                 throw new ArgumentException($"The route \"{template}\" has an unsupported constraint \"{constraint}\".", nameof(template));
             }
 
-            return new Segment(null, name, constraint, isOptional);
+            return new Segment(null, name, type, isOptional);
         }
 
         public bool TryConvert(string text, out object? value)
         {
-            var culture = CultureInfo.InvariantCulture;
-            bool isValid;
-            switch (Constraint)
-            {
-                case "int":
-                    isValid = int.TryParse(text, NumberStyles.Integer, culture, out var intValue);
-                    value = intValue;
-                    break;
-                case "long":
-                    isValid = long.TryParse(text, NumberStyles.Integer, culture, out var longValue);
-                    value = longValue;
-                    break;
-                case "bool":
-                    isValid = bool.TryParse(text, out var boolValue);
-                    value = boolValue;
-                    break;
-                case "double":
-                    isValid = double.TryParse(text, NumberStyles.Float, culture, out var doubleValue);
-                    value = doubleValue;
-                    break;
-                case "float":
-                    isValid = float.TryParse(text, NumberStyles.Float, culture, out var floatValue);
-                    value = floatValue;
-                    break;
-                case "decimal":
-                    isValid = decimal.TryParse(text, NumberStyles.Number, culture, out var decimalValue);
-                    value = decimalValue;
-                    break;
-                case "guid":
-                    isValid = Guid.TryParse(text, out var guidValue);
-                    value = guidValue;
-                    break;
-                case "datetime":
-                    isValid = DateTime.TryParse(text, culture, DateTimeStyles.RoundtripKind, out var dateValue);
-                    value = dateValue;
-                    break;
-                default:
-                    isValid = true;
-                    value = text;
-                    break;
-            }
-
-            return isValid;
+            value = RouteValue.Parse(_type, text);
+            return value is not null;
         }
     }
 }

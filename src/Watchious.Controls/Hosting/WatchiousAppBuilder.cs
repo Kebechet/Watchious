@@ -104,7 +104,11 @@ public sealed class WatchiousAppBuilder
         Services.AddSingleton(services => new BackgroundTransferResults((result, cancellationToken) => HandleTransferAsync(services, result, cancellationToken)));
         Services.TryAddSingleton(_theme);
         Services.TryAddSingleton<ITheme>(services => services.GetRequiredService<WatchiousTheme>());
-        Services.AddSingleton(services => new NavigationService(rootComponentType, _routes, services.GetRequiredService<WatchEvents>()));
+        Services.AddSingleton(services => new NavigationService(
+            rootComponentType,
+            _routes,
+            services.GetRequiredService<WatchEvents>(),
+            services.GetRequiredService<ILogger<NavigationService>>()));
         Services.AddSingleton<INavigation>(services => services.GetRequiredService<NavigationService>());
         Services.AddSingleton<DialogService>();
         Services.TryAddSingleton<IDialogService>(services => services.GetRequiredService<DialogService>());

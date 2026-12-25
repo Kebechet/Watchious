@@ -1,0 +1,33 @@
+@inject INavigation Navigation
+
+<Label>@(FormattableString.Invariant($"{Id}|{Name}|{IsNew}|{Day:yyyy-MM-dd}|{Distance}|{Goal?.Name}"))</Label>
+<Button Text="Choose" OnClick="() => Navigation.GoBackWithResultAsync(Goal)" />
+<Button Text="Back" OnClick="Navigation.GoBackAsync" />
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    [Parameter]
+    public string? Name { get; set; }
+
+    [Parameter]
+    public bool IsNew { get; set; }
+
+    [Parameter]
+    public DateOnly? Day { get; set; }
+
+    [Parameter]
+    public double Distance { get; set; }
+
+    [Parameter]
+    public NamedGoal? Goal { get; set; }
+
+    [SupplyParameterFromQuery(Name = "filter")]
+    public string? BrowserFilter { get; set; }
+
+    // Not a parameter, so no route may set it.
+    public string Secret { get; set; } = "";
+
+    public sealed record NamedGoal(string Name);
+}

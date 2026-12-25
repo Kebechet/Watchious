@@ -17,6 +17,10 @@ public sealed class NavigationLink : TextControl
     [Parameter, EditorRequired]
     public string Route { get; set; } = default!;
 
+    // For the page, next to the values in the route (INavigation.GoToAsync).
+    [Parameter]
+    public IDictionary<string, object?>? Parameters { get; set; }
+
     [Inject]
     private INavigation Navigation { get; set; } = default!;
 
@@ -33,6 +37,6 @@ public sealed class NavigationLink : TextControl
 
     private Task OpenPageAsync()
     {
-        return Navigation.GoToAsync(Route);
+        return Parameters is null ? Navigation.GoToAsync(Route) : Navigation.GoToAsync(Route, Parameters);
     }
 }
