@@ -13,7 +13,7 @@
 #   WATCHIOUS_ENTITLEMENTS    the app's entitlements plist, if any
 #   WATCHIOUS_BUNDLE_ID       the watch app's bundle identifier
 #   WATCHIOUS_EXTRA_SOURCES_FILE Swift and C files optional packages add to the host, one per line, and the generated
-#                             list of their host extensions
+#                             lists of their host extensions and native views
 #   WATCHIOUS_HOST_CONSTANTS  what these packages need compiled into the host, separated by spaces
 #   WATCHIOUS_CONFIGURATION   the build configuration (Debug compiles the host with DEBUG)
 #   WATCHIOUS_INFO_PLIST      the app's Info.plist, if any

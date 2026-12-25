@@ -2,7 +2,7 @@ import Foundation
 import os
 import WatchKit
 
-// The packages' Swift belongs to the app's C#, which runs on the computer.
+// The packages' Swift belongs to the app's C#, which runs on the computer. Only its native views are here.
 @MainActor let watchiousHostExtensions: [any WatchiousHostExtension] = []
 
 // Live mode's host on watchOS: the SwiftUI host built without .NET, from the sources Kebechet.Watchious.Sdk ships

@@ -28,6 +28,7 @@ internal class HostCoverageTest {
 
     @Test
     fun everyAttributeOfEveryControlIsRead() {
+        registerMeter()
         val sent = sortedSetOf<String>()
         val read = mutableSetOf<String>()
         UiNode.onAttributeRead = { type, name -> read += "$type.$name" }

@@ -1,6 +1,34 @@
 import Foundation
+import SwiftUI
 
 @MainActor let watchiousHostExtensions: [any WatchiousHostExtension] = []
+
+@MainActor func registerWatchiousNativeViews() {
+    WatchiousNativeViews.register("Meter") { Meter(view: $0) }
+}
+
+// The native view of the golden files (GoldenNativeView.cs).
+private struct Meter: View {
+    let view: WatchiousNativeView
+    @Environment(\.isEnabled) private var isEnabled
+
+    var body: some View {
+        let level = view.attribute("Level").flatMap(Double.init) ?? 0
+        VStack(spacing: 4) {
+            if let text = view.attribute("Text") {
+                Text(text)
+                    .bold(view.attribute("IsBold") == "true")
+            }
+            GeometryReader { geometry in
+                (view.color("BarColor") ?? .green)
+                    .frame(width: geometry.size.width * level)
+            }
+            .frame(height: 8)
+            .background(.gray)
+        }
+        .opacity(isEnabled ? 1 : 0.4)
+    }
+}
 
 // Draws the golden files (tests/golden) in the watchOS simulator, to see that each control reads what C# sends it: the files
 // have every attribute of every control (HostCoverageTests in C# checks it). .github/scripts/watchos-golden.sh compiles the

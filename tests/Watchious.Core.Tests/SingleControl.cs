@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
+using Watchious.Controls;
 using Watchious.Core.Tests.Pages;
 using Watchious.Hosting;
 
@@ -23,6 +24,7 @@ internal static class SingleControl
         var host = new RecordingHost();
         await app.StartAsync(host);
         host.Errors.ShouldBeEmpty();
-        return host.LastTree.Descendants().Single(node => node.Type.Split('.')[^1] == type.Name);
+        var control = type.IsSubclassOf(typeof(NativeView)) ? nameof(NativeView) : type.Name;
+        return host.LastTree.Descendants().Single(node => node.Type.Split('.')[^1] == control);
     }
 }

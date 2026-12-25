@@ -15,6 +15,7 @@ struct WatchiousHostApp: App {
         WatchiousAccessibilitySettings.shared.readAtStart()
         // Created here, as the C# that starts below may already call their Swift.
         _ = watchiousHostExtensions
+        registerWatchiousNativeViews()
         watchious_start_runtime()
         let result = watchious_start(watchiousPatchesCallback, watchiousErrorCallback)
         if result != 0 {

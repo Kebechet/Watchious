@@ -1,0 +1,89 @@
+# NativeView: with all it can send, without what is optional, and with other values.
+> AwAAAAsAAAAAAQEAAAAPAAAATmF2aWdhdGlvblN0YWNrBQEAAAAEAAAAYmFjawEAAAAAAAAAAQIAAAAEAAAAUGFnZQMCAAAABQAAAFJvdXRlAQAAAC8IAQAAAAAAAAACAAAACAAAAAAAAAAAAQAAAAEDAAAABgAAAFZTdGFjawIEAAAABQAAAAogICAgCAMAAAAAAAAABAAAAAgCAAAAAAAAAAMAAAABBQAAAAoAAABOYXRpdmVWaWV3AwUAAAAIAAAAVmlld05hbWUFAAAATWV0ZXIDBQAAABEAAABIb3Jpem9udGFsT3B0aW9ucwUAAABTdGFydAMFAAAADwAAAFZlcnRpY2FsT3B0aW9ucwMAAABFbmQDBQAAAAsAAABOYXRpdmUuVGV4dAcAAAAxNDIgYnBtAwUAAAAMAAAATmF0aXZlLkxldmVsAwAAADAuOAMFAAAADQAAAE5hdGl2ZS5Jc0JvbGQEAAAAdHJ1ZQMFAAAADwAAAE5hdGl2ZS5CYXJDb2xvcgkAAAAjRkZBNTAwRkYFBQAAAA4AAABOYXRpdmUuY2hhbmdlZAIAAAAAAAAACAMAAAAAAAAABQAAAAEGAAAABgAAAEhTdGFjawgDAAAAAgAAAAYAAAABBwAAAAoAAABOYXRpdmVWaWV3AwcAAAAIAAAAVmlld05hbWUFAAAATWV0ZXIDBwAAABEAAABIb3Jpem9udGFsT3B0aW9ucwUAAABTdGFydAMHAAAADwAAAFZlcnRpY2FsT3B0aW9ucwMAAABFbmQDBwAAAAsAAABOYXRpdmUuVGV4dAcAAAAxNDIgYnBtAwcAAAAMAAAATmF0aXZlLkxldmVsAwAAADAuOAMHAAAADQAAAE5hdGl2ZS5Jc0JvbGQEAAAAdHJ1ZQMHAAAADwAAAE5hdGl2ZS5CYXJDb2xvcgkAAAAjRkZBNTAwRkYFBwAAAA4AAABOYXRpdmUuY2hhbmdlZAMAAAAAAAAACAYAAAAAAAAABwAAAA==
+  Reset
+  CreateElement 1 NavigationStack
+  SetEvent 1 back=1
+  CreateElement 2 Page
+  SetAttribute 2 Route=/
+  InsertChild 1[0] 2
+  InsertChild 0[0] 1
+  CreateElement 3 VStack
+  CreateText 4 "\n    "
+  InsertChild 3[0] 4
+  InsertChild 2[0] 3
+  CreateElement 5 NativeView
+  SetAttribute 5 ViewName=Meter
+  SetAttribute 5 HorizontalOptions=Start
+  SetAttribute 5 VerticalOptions=End
+  SetAttribute 5 Native.Text=142 bpm
+  SetAttribute 5 Native.Level=0.8
+  SetAttribute 5 Native.IsBold=true
+  SetAttribute 5 Native.BarColor=#FFA500FF
+  SetEvent 5 Native.changed=2
+  InsertChild 3[0] 5
+  CreateElement 6 HStack
+  InsertChild 3[2] 6
+  CreateElement 7 NativeView
+  SetAttribute 7 ViewName=Meter
+  SetAttribute 7 HorizontalOptions=Start
+  SetAttribute 7 VerticalOptions=End
+  SetAttribute 7 Native.Text=142 bpm
+  SetAttribute 7 Native.Level=0.8
+  SetAttribute 7 Native.IsBold=true
+  SetAttribute 7 Native.BarColor=#FFA500FF
+  SetEvent 7 Native.changed=3
+  InsertChild 6[0] 7
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 VStack
+|         5 NativeView HorizontalOptions="Start" Native.BarColor="#FFA500FF" Native.IsBold="true" Native.Level="0.8" Native.Text="142 bpm" VerticalOptions="End" ViewName="Meter" @Native.changed=2
+|         4 #text "\n    "
+|         6 HStack
+|           7 NativeView HorizontalOptions="Start" Native.BarColor="#FFA500FF" Native.IsBold="true" Native.Level="0.8" Native.Text="142 bpm" VerticalOptions="End" ViewName="Meter" @Native.changed=3
+> AwAAAAQFAAAAEQAAAEhvcml6b250YWxPcHRpb25zBAUAAAAPAAAAVmVydGljYWxPcHRpb25zAwUAAAAJAAAASXNFbmFibGVkBQAAAGZhbHNlBAUAAAALAAAATmF0aXZlLlRleHQDBQAAAAwAAABOYXRpdmUuTGV2ZWwEAAAAMC4yNQMFAAAADQAAAE5hdGl2ZS5Jc0JvbGQFAAAAZmFsc2UEBQAAAA8AAABOYXRpdmUuQmFyQ29sb3IEBwAAABEAAABIb3Jpem9udGFsT3B0aW9ucwQHAAAADwAAAFZlcnRpY2FsT3B0aW9ucwMHAAAACQAAAElzRW5hYmxlZAUAAABmYWxzZQQHAAAACwAAAE5hdGl2ZS5UZXh0AwcAAAAMAAAATmF0aXZlLkxldmVsBAAAADAuMjUDBwAAAA0AAABOYXRpdmUuSXNCb2xkBQAAAGZhbHNlBAcAAAAPAAAATmF0aXZlLkJhckNvbG9y
+  RemoveAttribute 5 HorizontalOptions
+  RemoveAttribute 5 VerticalOptions
+  SetAttribute 5 IsEnabled=false
+  RemoveAttribute 5 Native.Text
+  SetAttribute 5 Native.Level=0.25
+  SetAttribute 5 Native.IsBold=false
+  RemoveAttribute 5 Native.BarColor
+  RemoveAttribute 7 HorizontalOptions
+  RemoveAttribute 7 VerticalOptions
+  SetAttribute 7 IsEnabled=false
+  RemoveAttribute 7 Native.Text
+  SetAttribute 7 Native.Level=0.25
+  SetAttribute 7 Native.IsBold=false
+  RemoveAttribute 7 Native.BarColor
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 VStack
+|         5 NativeView IsEnabled="false" Native.IsBold="false" Native.Level="0.25" ViewName="Meter" @Native.changed=2
+|         4 #text "\n    "
+|         6 HStack
+|           7 NativeView IsEnabled="false" Native.IsBold="false" Native.Level="0.25" ViewName="Meter" @Native.changed=3
+> AwAAAAMFAAAACAAAAFZpZXdOYW1lBwAAAE1pc3NpbmcDBQAAABEAAABIb3Jpem9udGFsT3B0aW9ucwQAAABGaWxsAwUAAAAPAAAAVmVydGljYWxPcHRpb25zBgAAAENlbnRlcgQFAAAACQAAAElzRW5hYmxlZAMFAAAACwAAAE5hdGl2ZS5UZXh0BQAAADAgYnBtAwUAAAAMAAAATmF0aXZlLkxldmVsAQAAADADBQAAAA8AAABOYXRpdmUuQmFyQ29sb3IHAAAAUHJpbWFyeQMHAAAACAAAAFZpZXdOYW1lBwAAAE1pc3NpbmcDBwAAABEAAABIb3Jpem9udGFsT3B0aW9ucwQAAABGaWxsAwcAAAAPAAAAVmVydGljYWxPcHRpb25zBgAAAENlbnRlcgQHAAAACQAAAElzRW5hYmxlZAMHAAAACwAAAE5hdGl2ZS5UZXh0BQAAADAgYnBtAwcAAAAMAAAATmF0aXZlLkxldmVsAQAAADADBwAAAA8AAABOYXRpdmUuQmFyQ29sb3IHAAAAUHJpbWFyeQ==
+  SetAttribute 5 ViewName=Missing
+  SetAttribute 5 HorizontalOptions=Fill
+  SetAttribute 5 VerticalOptions=Center
+  RemoveAttribute 5 IsEnabled
+  SetAttribute 5 Native.Text=0 bpm
+  SetAttribute 5 Native.Level=0
+  SetAttribute 5 Native.BarColor=Primary
+  SetAttribute 7 ViewName=Missing
+  SetAttribute 7 HorizontalOptions=Fill
+  SetAttribute 7 VerticalOptions=Center
+  RemoveAttribute 7 IsEnabled
+  SetAttribute 7 Native.Text=0 bpm
+  SetAttribute 7 Native.Level=0
+  SetAttribute 7 Native.BarColor=Primary
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 VStack
+|         5 NativeView HorizontalOptions="Fill" Native.BarColor="Primary" Native.IsBold="false" Native.Level="0" Native.Text="0 bpm" VerticalOptions="Center" ViewName="Missing" @Native.changed=2
+|         4 #text "\n    "
+|         6 HStack
+|           7 NativeView HorizontalOptions="Fill" Native.BarColor="Primary" Native.IsBold="false" Native.Level="0" Native.Text="0 bpm" VerticalOptions="Center" ViewName="Missing" @Native.changed=3

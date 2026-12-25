@@ -10,7 +10,9 @@ public sealed class GoldenEveryViewPage : GoldenPage
 {
     public static readonly Dictionary<string, Type> Views = typeof(View).Assembly.GetExportedTypes()
         .Where(type => !type.IsAbstract && type.GetProperty(nameof(View.IsVisible)) is not null)
-        .ToDictionary(type => type.Name);
+        .ToDictionary(type => type.Name)
+        .Append(KeyValuePair.Create(nameof(NativeView), typeof(GoldenNativeView)))
+        .ToDictionary();
 
     protected override void BuildRenderTree(RenderTreeBuilder builder)
     {

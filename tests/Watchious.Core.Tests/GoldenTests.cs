@@ -19,7 +19,7 @@ public class GoldenTests
     // Each has a page in GoldenControlPage.
     private static readonly string[] Controls =
     [
-        "VStack", "HStack", "ZStack", "Grid", "Spacer", "ViewThatFits", "Label", "Button", "IconButton", "Toggle", "TextField", "Editor", "Picker", "ProgressView", "Image", "DigitalCrownRotation", "Slider", "Stepper",
+        "VStack", "HStack", "ZStack", "Grid", "Spacer", "ViewThatFits", "Label", "Button", "IconButton", "Toggle", "TextField", "Editor", "Picker", "ProgressView", "Image", "DigitalCrownRotation", "Slider", "Stepper", "NativeView",
         "Section", "LabeledContent", "NavigationLink", "Gauge", "ToolbarItem", "Wear.TimeText", "Wear.CurvedText",
     ];
 

@@ -384,6 +384,7 @@ main {
 .gauge.bar,
 .slider,
 .stepper,
+.native-view,
 .label.spanning,
 .view-that-fits.spanning {
     width: calc(100% - var(--margin-width));
@@ -2046,6 +2047,17 @@ main.inspector {
 .unknown::before {
     content: "⚠️ " attr(data-type);
     color: #ff9f0a;
+    font-size: 12px;
+}
+
+.native-view {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 48px;
+    border: 1px dashed #8e8e93;
+    border-radius: 8px;
+    color: #aeaeb2;
     font-size: 12px;
 }
 

@@ -81,9 +81,10 @@ private fun UiNode.stretchesInRow(): Boolean = type in STRETCHING_IN_ROW && !has
 
 private val STRETCHING_IN_ROW = setOf("VStack", "ZStack", "DigitalCrownRotation", "Section", "LabeledContent", "NavigationLink", "Card")
 
-// Compose can't tell how wide a List or ScrollView wants to be, and for a text field or a bar it says how wide their text is.
+// Compose can't tell how wide a List or ScrollView wants to be, and for a text field or a bar it says how wide their text is. What a
+// NativeView draws may have no width of its own, such as a chart.
 internal fun UiNode.takesAnyWidth(): Boolean = !hasOwnWidth() && !takesNoPlace() && (
-    fillsPage() || type == "TextField" || type == "Editor" || type == "Slider" || type == "Stepper" || (type == "ProgressView" && attributes["Style"] == "Linear") || isBarGauge() ||
+    fillsPage() || type == "TextField" || type == "Editor" || type == "Slider" || type == "Stepper" || type == "NativeView" || (type == "ProgressView" && attributes["Style"] == "Linear") || isBarGauge() ||
         isGridAcrossWidth() || (type == "HStack" && children.any { it.type == "Spacer" }) || children.any { it.takesAnyWidth() })
 
 private fun UiNode.hasOwnWidth(): Boolean = attributes["WidthRequest"] != null

@@ -1,0 +1,26 @@
+<!-- A control that this project draws itself: a line chart, with Swift Charts on watchOS and a Canvas of Compose on Wear OS.
+     The Kotlin is a Gradle module, which platforms/WearOS builds with Watchious's own ones. The Swift file goes to the app's
+     host (WatchiousWatchOSHostSource in Watchious.Samples.Counter.App.csproj). -->
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFrameworks>net10.0;net10.0-android</TargetFrameworks>
+    <SupportedOSPlatformVersion Condition="'$(TargetFramework)' == 'net10.0-android'">30</SupportedOSPlatformVersion>
+    <IsAotCompatible>true</IsAotCompatible>
+    <!-- NativeView is experimental. -->
+    <NoWarn>$(NoWarn);WATCHIOUS032</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Watchious.Controls\Watchious.Controls.csproj" />
+  </ItemGroup>
+
+  <!-- The host brings Compose and androidx.startup. .NET for Android takes every .aar in the project's folder by itself, but
+       makes C# classes for what is in it, which nothing here needs. -->
+  <ItemGroup Condition="'$(TargetFramework)' == 'net10.0-android'">
+    <ProjectReference Include="..\..\src\Watchious.Hosts.WearOS\Watchious.Hosts.WearOS.csproj" />
+    <AndroidLibrary Remove="WearOS\**" />
+    <AndroidLibrary Include="WearOS\build\outputs\aar\sample-native-views-release.aar" Bind="false" />
+  </ItemGroup>
+
+</Project>

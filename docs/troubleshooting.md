@@ -48,6 +48,12 @@ When the page is in a class library, the list still goes in the app's project. T
 `NoWarn` in the library. The build doesn't see an icon that C# code names (`MaterialIcon = "Hiking"` in a page written in C#)
 and gives no warning for it: list that one too. So does an app whose pages come from a NuGet package.
 
+### WATCHIOUS032
+
+*Error.* The code uses `NativeView`, with which an app draws a control itself. Its API is experimental and can change with any
+version. To use it, turn the error off, for example in the project: `<NoWarn>$(NoWarn);WATCHIOUS032</NoWarn>`. See
+[Native views](../README.md#native-views).
+
 ## The project
 
 ### WATCHIOUS006

@@ -6,7 +6,7 @@
     <IsTestProject>true</IsTestProject>
     <OutputType>Exe</OutputType>
     <!-- An icon known only at run time needs an entry in an app's project; the golden pages are no app. -->
-    <NoWarn>$(NoWarn);WATCHIOUS016</NoWarn>
+    <NoWarn>$(NoWarn);WATCHIOUS016;WATCHIOUS032</NoWarn>
   </PropertyGroup>
 
   <!-- The Counter sample's languages, which an app's own project finds itself (Watchious.Sdk.Localization.targets). -->

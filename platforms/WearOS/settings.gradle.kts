@@ -25,3 +25,6 @@ include(":messaging")
 include(":health")
 // Live mode's host app (Watchious.Preview's --live), the Compose host without .NET.
 include(":live")
+// The Kotlin of samples/Watchious.Samples.NativeViews.
+include(":sample-native-views")
+project(":sample-native-views").projectDir = file("../../samples/Watchious.Samples.NativeViews/WearOS")

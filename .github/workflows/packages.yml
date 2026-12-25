@@ -106,6 +106,7 @@ jobs:
           sample=samples/Watchious.Samples.Counter.App
           mkdir -p artifacts/apks
           cp "$RUNNER_TEMP"/package-smoke/WatchiousOptional/bin/Release/net10.0-android/*-Signed.apk artifacts/apks/template-net10.0.apk
+          (cd platforms/WearOS && ./gradlew --console=plain :sample-native-views:assembleRelease)
           dotnet build "$sample/Watchious.Samples.Counter.App.csproj" -f net10.0-android -c Release -r android-x64 -nologo
           cp "$sample"/bin/Release/net10.0-android/android-x64/*-Signed.apk artifacts/apks/sample-net10.0.apk
 
