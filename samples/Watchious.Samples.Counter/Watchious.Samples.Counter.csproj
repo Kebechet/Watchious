@@ -6,6 +6,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="QRCoder" Version="1.10.0" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\src\Watchious.Controls\Watchious.Controls.csproj" />
     <ProjectReference Include="..\..\src\Watchious.Essentials\Watchious.Essentials.csproj" />
     <ProjectReference Include="..\..\src\Watchious.Messaging\Watchious.Messaging.csproj" />

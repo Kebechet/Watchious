@@ -1,7 +1,8 @@
 @inherits GoldenPage
 
 @* An app's image of 60 x 40, from tests/images. Step 0: every Aspect in a square. Step 1: tinted. Step 2: its own size, and one side
-   given. Step 3: across the width, and one that is larger than a watch. *@
+   given. Step 3: across the width, and one that is larger than a watch. Step 4: a picture of 48 x 32 in the page's own bytes, and an
+   address without a server: without a Placeholder only its room shows, and with one that stays. *@
 @if (State.Step < 2)
 {
     <ScrollView>
@@ -32,7 +33,7 @@ else if (State.Step == 2)
         <Image Source="golden_photo" MinimumWidthRequest="80" MinimumHeightRequest="30" BackgroundColor="@background" />
     </ScrollView>
 }
-else
+else if (State.Step == 3)
 {
     <ScrollView>
         <Image Source="golden_photo" Aspect="Aspect.AspectFill" HeightRequest="50" HorizontalOptions="LayoutOptions.Fill" />
@@ -40,8 +41,24 @@ else
         <Image Source="golden_photo" WidthRequest="400" HeightRequest="60" Aspect="Aspect.Fill" />
     </ScrollView>
 }
+else
+{
+    <ScrollView>
+        <HStack Spacing="6">
+            <Image Source="@Flag" />
+            <Image Source="@Flag" WidthRequest="40" HeightRequest="40" Aspect="Aspect.AspectFill" />
+            <Image Source="@Flag" WidthRequest="40" HeightRequest="40" Aspect="Aspect.Center" />
+        </HStack>
+        <Image Source="https://watchious.invalid/photo.jpg" WidthRequest="60" HeightRequest="12" BackgroundColor="@background" />
+        <Image Source="https://watchious.invalid/photo.jpg" Placeholder="golden_photo" />
+        <Image Source="@Flag" HorizontalOptions="LayoutOptions.Fill" />
+    </ScrollView>
+}
 
 @code {
+    private static readonly string Flag = ImageSource.FromBytes(Convert.FromBase64String(
+        "iVBORw0KGgoAAAANSUhEUgAAADAAAAAgAgMAAAApuhOPAAAADFBMVEXmUFBQePD/yFA+jmAKmSALAAAAIElEQVR42mNkYGBgYGAIZWBgYGBgYkACQ5PDuGp4+QcAiN8BkxdpiisAAAAASUVORK5CYII="));
+
     private readonly Color background = Color.FromArgb("#303030");
 
     private Color? tint => AtStep<Color?>(null, Color.FromArgb("#FFC850"), null, null);

@@ -219,9 +219,10 @@ struct ImageNode: View {
                 name: symbolName,
                 isResizable: node.number("WidthRequest") != nil || node.number("HeightRequest") != nil,
                 tint: node.tintColor(in: theme))
-        // UIImage(named:) finds a PNG by its name alone; a JPEG needs its extension.
-        } else if let source = node.attribute("Source"), let image = UIImage(named: source) ?? UIImage(named: source + ".jpg") {
-            PictureView(node: node, picture: image)
+        } else if let source = node.attribute("Source"), PictureSource.isAddress(source) {
+            LoadedPictureView(node: node, address: source)
+        } else if let picture = node.appPicture("Source") ?? node.appPicture("Placeholder") {
+            PictureView(node: node, picture: picture)
         }
     }
 }

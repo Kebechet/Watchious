@@ -9,6 +9,9 @@ const performance = { now: () => 0 };
 window.warnings = [];
 window.setTimeout = () => 0;
 
+// Never loads.
+window.Image = class {};
+
 const textTags = new Set(["button", "input", "select", "option"]);
 
 class FakeElement {

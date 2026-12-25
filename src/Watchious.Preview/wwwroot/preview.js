@@ -1150,8 +1150,13 @@ function renderImage(node, target) {
         return;
     }
 
+    const source = attribute(node, "Source") ?? "";
+    const placeholder = attribute(node, "Placeholder");
     const image = element("img");
-    image.src = `images/${encodeURIComponent(attribute(node, "Source") ?? "")}`;
+    image.src = pictureAddress(source);
+    if (placeholder !== null) {
+        showPlaceholder(target, image, placeholder);
+    }
     // The Description is on the control (applyAccessibility).
     image.alt = "";
     image.style.width = width ? `${width}px` : isPictureAcrossWidth(node) ? "100%" : "";
@@ -1171,6 +1176,32 @@ function renderImage(node, target) {
     color.style.mask = `url("${image.src}") center / ${maskSize} no-repeat`;
     target.replaceChildren(image, color);
 }
+
+// The app's images are on this server.
+function pictureAddress(source) {
+    return /^(https?|data):/.test(source) ? source : `images/${encodeURIComponent(source)}`;
+}
+
+// Until the picture is loaded, or for good when it can't be.
+function showPlaceholder(target, image, placeholder) {
+    const address = image.src;
+    if (loadedPictures.has(address)) {
+        return;
+    }
+    const loading = new Image();
+    loading.onload = () => {
+        loadedPictures.add(address);
+        // The page may show another picture by now.
+        if (target.contains(image)) {
+            image.src = address;
+            target.querySelector(".picture-tint")?.style.setProperty("mask-image", `url("${address}")`);
+        }
+    };
+    loading.src = address;
+    image.src = pictureAddress(placeholder);
+}
+
+const loadedPictures = new Set();
 
 // MAUI's Aspect as an object-fit, and as a mask's size.
 const aspects = { AspectFit: ["contain", "contain"], AspectFill: ["cover", "cover"], Fill: ["fill", "100% 100%"], Center: ["none", "auto"] };

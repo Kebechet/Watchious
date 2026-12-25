@@ -1,19 +1,24 @@
 package com.kebechet.watchious.host
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
+import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 
 // A system icon, or an app image, which Watchious.Sdk adds to the app as an Android drawable named like the file.
@@ -26,17 +31,24 @@ internal fun WatchImage(node: UiNode, parent: LayoutParent, modifier: Modifier) 
         return
     }
 
-    val context = LocalContext.current
-    val source = node.attribute("Source").orEmpty()
-    val resourceId = remember(source) {
-        if (source.isEmpty()) 0 else context.resources.getIdentifier(source, "drawable", context.packageName)
+    val fillsWidth = parent != LayoutParent.ROW && node.isPictureAcrossWidth()
+    val placeholder = appPicture(node.attribute("Placeholder"))
+    val source = node.attribute("Source")
+    val picture = when {
+        source == null -> null
+        PictureSource.isAddress(source) -> rememberPicture(node.pictureSource(source, fillsWidth))
+        else -> appPicture(source)
     }
-    if (resourceId == 0) {
+    val width = if (fillsWidth) Modifier.fillMaxWidth() else Modifier
+    val painter = picture ?: placeholder
+    if (painter == null) {
+        if (source != null && PictureSource.isAddress(source)) {
+            // Its room, as far as the page gives it, so that nothing moves when it arrives.
+            Spacer(modifier.then(width))
+        }
         return
     }
 
-    val painter = painterResource(resourceId)
-    val width = if (parent != LayoutParent.ROW && node.isPictureAcrossWidth()) Modifier.fillMaxWidth() else Modifier
     Image(
         painter = painter,
         contentDescription = null,
@@ -44,6 +56,32 @@ internal fun WatchImage(node: UiNode, parent: LayoutParent, modifier: Modifier) 
         contentScale = node.contentScale(),
         colorFilter = tint?.let { ColorFilter.tint(it) },
     )
+}
+
+@Composable
+private fun appPicture(name: String?): Painter? {
+    val context = LocalContext.current
+    val resourceId = remember(name) {
+        if (name.isNullOrEmpty()) 0 else context.resources.getIdentifier(name, "drawable", context.packageName)
+    }
+    return if (resourceId == 0) null else painterResource(resourceId)
+}
+
+@Composable
+private fun UiNode.pictureSource(address: String, fillsWidth: Boolean): PictureSource {
+    val density = LocalDensity.current
+    val configuration = LocalConfiguration.current
+    return with(density) {
+        val screen = Size(configuration.screenWidthDp.dp.toPx(), configuration.screenHeightDp.dp.toPx())
+        PictureSource(
+            address,
+            width = dimension("WidthRequest")?.toPx() ?: if (fillsWidth) screen.width else null,
+            height = dimension("HeightRequest")?.toPx(),
+            attribute("Aspect"),
+            screen,
+            density.density,
+        )
+    }
 }
 
 internal fun UiNode.isPictureAcrossWidth(): Boolean =
