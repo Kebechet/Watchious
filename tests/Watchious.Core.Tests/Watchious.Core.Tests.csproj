@@ -42,6 +42,7 @@
   <!-- The hosts themselves build for their platform only. -->
   <ItemGroup>
     <Compile Include="..\..\src\Watchious.Hosts.WearOS\Essentials\HapticPattern.cs" LinkBase="WearOS" />
+    <Compile Include="..\..\src\Watchious.Hosts.WearOS\Essentials\PositionTimeout.cs" LinkBase="WearOS" />
     <Compile Include="..\..\src\Watchious.Hosts.WearOS\Essentials\WearOSPermissionStatus.cs" LinkBase="WearOS" />
     <Compile Include="..\..\src\Watchious.Hosts.WearOS\Essentials\WearOSPower.cs" LinkBase="WearOS" />
     <Compile Include="..\..\src\Watchious.Hosts.watchOS\Essentials\WatchOSPermissionStatus.cs" LinkBase="watchOS" />

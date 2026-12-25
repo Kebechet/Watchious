@@ -40,7 +40,7 @@ public class ApisPageTests
 
         // Assert
         host.Errors.ShouldBeEmpty();
-        handledWhileShown.ShouldBe(11);
+        handledWhileShown.ShouldBe(12);
         handledAfterDispose.ShouldBe(0);
     }
 
@@ -124,6 +124,8 @@ public class ApisPageTests
         public bool IsMonitoring => false;
 
         public bool IsListeningForeground => false;
+
+        public bool HasGps => true;
 
         // Raises each event once and returns how many handlers ran.
         public int RaiseEveryEvent()

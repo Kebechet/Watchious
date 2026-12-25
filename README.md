@@ -1441,7 +1441,7 @@ dependencies {
 | `IBackgroundTasks` | background app refresh | `JobScheduler` |
 | `IBackgroundTransfers` | background `URLSession` | `JobScheduler` and `HttpClient` |
 | `IRuntimeSession` | an extended runtime session | a foreground service with an ongoing activity; `AlarmManager.setAlarmClock` for an alarm |
-| `IGeolocation` | `CLLocationManager` | `LocationManager`, GPS for `High` and `Best` |
+| `IGeolocation` ([more](#location)) | `CLLocationManager` | `LocationManager`: GPS for `High` and `Best`, else Play services' fused provider, which also takes the phone's position |
 | `IAccelerometer`, `IGyroscope`, `IOrientationSensor` | Core Motion | `SensorManager` |
 | `IMagnetometer` | not on Apple Watch (`IsSupported` is false) | `SensorManager` |
 | `ICompass` | Core Location's heading | the rotation vector's azimuth |
@@ -1460,8 +1460,8 @@ The names and shapes are MAUI Essentials' where it has the API (`IGeolocation`, 
 `SensorSpeed`...). A sensor or service a watch doesn't have says so in `IsSupported`, and using it anyway throws
 `FeatureNotSupportedException`. Location and notifications ask for their permission on first use and throw
 `PermissionException` when it's denied, and so does `IPedometer.StartAsync`; `IPermissions` asks
-[at a better time](#asking-for-a-permission). While the user has turned the watch's location off, `IGeolocation` returns no
-location. The app declares in its project what it asks
+[at a better time](#asking-for-a-permission). While the user has turned the watch's location off, `IGeolocation`
+throws `FeatureNotEnabledException`. The app declares in its project what it asks
 for ("Permissions and capabilities" below). ⚠️ The watchOS host builds its location and compass code only with the usage
 description `Location`, its barometer and pedometer only with `Motion`, and the questions for the microphone and Bluetooth only
 with theirs: App Store Connect refuses an app whose code uses them without the text (ITMS-90683). An app made from the template, with neither, went through App Store Connect's
@@ -1705,6 +1705,33 @@ An app that fetches, records or draws a lot does less when the user wants the wa
 - ⚠️ watchOS tells no app about its battery, so Watchious reads it every ten seconds while `BatteryInfoChanged` has a handler. An app that
   isn't on the screen and has no session gets no event, on Wear OS once Android freezes it.
 - The events cost nothing while nobody listens.
+
+### Location
+
+```csharp
+try
+{
+    await Geolocation.StartListeningForegroundAsync(new GeolocationListeningRequest
+    {
+        DesiredAccuracy = GeolocationAccuracy.High,
+        MinimumTime = TimeSpan.FromSeconds(5),
+        MaximumDelay = TimeSpan.FromMinutes(1),
+    });
+}
+catch (FeatureNotEnabledException)
+{
+    text = "Turn the watch's location on";
+}
+```
+
+- `HasGps` says whether the watch has a GPS of its own. ⚠️ Without one, a Wear OS watch knows its position only near its phone or near a
+  known Wi-Fi, so a running app tells its user to take the phone along.
+- `ListeningFailed` with `PositionUnavailable` means that there is no position at the moment: the watch lost its phone, or is indoors.
+  Wear OS doesn't tell, so Watchious says it when none has come for a minute (for three times `MinimumTime` when that is longer).
+  The listening goes on, and `LocationChanged` comes again with the next position.
+- With `MaximumDelay` a Wear OS watch may sleep and hand over several positions at once, when it is at least twice `MinimumTime`. They also
+  come when the screen comes back on. An Apple Watch and Wear OS 3 give each position at once.
+- For a workout use [`Kebechet.Watchious.Health`](src/Watchious.Health/README.md), which records the route with the screen off too.
 
 ### Asking for a permission
 

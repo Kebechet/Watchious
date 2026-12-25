@@ -117,21 +117,33 @@ public class PermissionTests
     }
 
     [Theory]
-    [InlineData(Status.Granted, true)]
-    [InlineData(Status.Limited, true)]
-    [InlineData(Status.Disabled, false)]
-    public async Task Service_AsksOnItsFirstUse(Status answer, bool isAllowed)
+    [InlineData(Status.Granted)]
+    [InlineData(Status.Limited)]
+    public async Task Service_AsksOnItsFirstUse(Status answer)
     {
         // Arrange
         var permissions = CreatePermissions(PreviewPlatform.WearOS, answer);
 
         // Act
-        var first = await permissions.EnsureAllowedAsync<Permissions.LocationWhenInUse>("Refused");
-        var second = await permissions.EnsureAllowedAsync<Permissions.LocationWhenInUse>("Refused");
+        await permissions.EnsureAllowedAsync<Permissions.LocationWhenInUse>("Refused");
 
         // Assert
-        first.ShouldBe(isAllowed);
-        second.ShouldBe(isAllowed);
+        var status = await permissions.CheckStatusAsync<Permissions.LocationWhenInUse>();
+        status.ShouldBe(answer);
+    }
+
+    [Fact]
+    public async Task Service_LocationTurnedOff_SaysSo()
+    {
+        // Arrange
+        var permissions = CreatePermissions(PreviewPlatform.WearOS, Status.Disabled);
+
+        // Act
+        var ensure = () => permissions.EnsureAllowedAsync<Permissions.LocationWhenInUse>("Refused");
+
+        // Assert
+        var exception = await ensure.ShouldThrowAsync<FeatureNotEnabledException>();
+        exception.Message.ShouldContain("turned off");
     }
 
     [Theory]

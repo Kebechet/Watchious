@@ -286,6 +286,8 @@ internal static class PreviewEssentials
     {
         public bool IsSupported => false;
 
+        public bool HasGps => false;
+
         public bool IsListeningForeground => false;
 
         public event EventHandler<GeolocationLocationChangedEventArgs>? LocationChanged

@@ -23,6 +23,8 @@ internal sealed class WatchOSGeolocation : IGeolocation, IDisposable
 
     public bool IsSupported => WatchOSNative.LocationIsSupported() == LocationSupport.Supported;
 
+    public bool HasGps => true;
+
     public bool IsListeningForeground { get; private set; }
 
     public event EventHandler<GeolocationLocationChangedEventArgs>? LocationChanged;
@@ -31,19 +33,14 @@ internal sealed class WatchOSGeolocation : IGeolocation, IDisposable
 
     public async Task<Location?> GetLastKnownLocationAsync()
     {
-        var isTurnedOn = await EnsureAllowedAsync();
-        return isTurnedOn ? ReadLastKnown() : null;
+        await EnsureAllowedAsync();
+        return ReadLastKnown();
     }
 
     public async Task<Location?> GetLocationAsync(GeolocationRequest? request = null, CancellationToken cancellationToken = default)
     {
         request ??= new GeolocationRequest();
-        var isTurnedOn = await EnsureAllowedAsync();
-        if (!isTurnedOn)
-        {
-            return null;
-        }
-
+        await EnsureAllowedAsync();
         var token = WatchOSCallbacks.NextToken();
         var result = new TaskCompletionSource<Location?>(TaskCreationOptions.RunContinuationsAsynchronously);
         _requests[token] = result;
@@ -65,12 +62,7 @@ internal sealed class WatchOSGeolocation : IGeolocation, IDisposable
 
     public async Task<bool> StartListeningForegroundAsync(GeolocationListeningRequest request)
     {
-        var isTurnedOn = await EnsureAllowedAsync();
-        if (!isTurnedOn)
-        {
-            return false;
-        }
-
+        await EnsureAllowedAsync();
         lock (_lock)
         {
             if (IsListeningForeground)
@@ -175,8 +167,7 @@ internal sealed class WatchOSGeolocation : IGeolocation, IDisposable
         return WatchOSNative.LocationLastKnown(values) == 0 ? null : ToLocation(new ReadOnlySpan<double>(values, 8));
     }
 
-    // Whether the watch's location is turned on.
-    private Task<bool> EnsureAllowedAsync()
+    private Task EnsureAllowedAsync()
     {
         if (WatchOSNative.LocationIsSupported() == LocationSupport.LeftOut)
         {

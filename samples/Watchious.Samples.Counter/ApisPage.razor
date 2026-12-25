@@ -63,6 +63,7 @@
         AppLifecycle.StateChanged += OnAppStateChanged;
         AmbientMode.AmbientModeChanged += OnAmbientModeChanged;
         Geolocation.LocationChanged += OnLocationChanged;
+        Geolocation.ListeningFailed += OnListeningFailed;
         Accelerometer.ReadingChanged += OnAccelerometerReading;
         Gyroscope.ReadingChanged += OnGyroscopeReading;
         Magnetometer.ReadingChanged += OnMagnetometerReading;
@@ -79,6 +80,7 @@
         AppLifecycle.StateChanged -= OnAppStateChanged;
         AmbientMode.AmbientModeChanged -= OnAmbientModeChanged;
         Geolocation.LocationChanged -= OnLocationChanged;
+        Geolocation.ListeningFailed -= OnListeningFailed;
         Accelerometer.ReadingChanged -= OnAccelerometerReading;
         Gyroscope.ReadingChanged -= OnGyroscopeReading;
         Magnetometer.ReadingChanged -= OnMagnetometerReading;
@@ -143,9 +145,9 @@
         try
         {
             var location = await Geolocation.GetLocationAsync(new GeolocationRequest { DesiredAccuracy = GeolocationAccuracy.Best, Timeout = TimeSpan.FromSeconds(20) });
-            locationText = location is null ? "No position" : Describe(location);
+            locationText = location is null ? NoPosition : Describe(location);
         }
-        catch (Exception exception) when (exception is PermissionException or FeatureNotSupportedException)
+        catch (Exception exception) when (exception is PermissionException or FeatureNotSupportedException or FeatureNotEnabledException)
         {
             locationText = exception.Message;
         }
@@ -165,7 +167,7 @@
             isFollowing = await Geolocation.StartListeningForegroundAsync(new GeolocationListeningRequest { DesiredAccuracy = GeolocationAccuracy.Best });
             locationText = isFollowing ? "Waiting for a position..." : "No location provider";
         }
-        catch (Exception exception) when (exception is PermissionException or FeatureNotSupportedException)
+        catch (Exception exception) when (exception is PermissionException or FeatureNotSupportedException or FeatureNotEnabledException)
         {
             isFollowing = false;
             locationText = exception.Message;
@@ -227,6 +229,17 @@
         _ = InvokeAsync(() =>
         {
             stateLog = $"{stateLog} {(e.IsAmbient ? "Dimmed" : "Lit")}".Trim();
+            StateHasChanged();
+        });
+    }
+
+    private string NoPosition => Geolocation.HasGps ? "No position" : "No position, keep the phone near";
+
+    private void OnListeningFailed(object? sender, GeolocationListeningFailedEventArgs e)
+    {
+        _ = InvokeAsync(() =>
+        {
+            locationText = NoPosition;
             StateHasChanged();
         });
     }
