@@ -420,6 +420,7 @@ under MAUI's names, and they look the same on both watches and in the preview:
 | `IsVisible` | `false` takes the control and its place off the screen. Unlike with `@if`, the components in it stay, with their fields |
 | `IsEnabled` | `false` disables the control and every one in it |
 | `Opacity` | From 0, which can't be seen but keeps its place, to 1 |
+| `OnTapped`, `NumberOfTapsRequired`, `OnLongPressed`, `OnSwiped` | [Taps, long presses and swipes](#taps-long-presses-and-swipes) |
 | `InputTransparent` | `true` lets touches through the control and every one in it |
 | `BackgroundColor`, `Background` | A color or one of MAUI's brushes. The brush wins |
 
@@ -817,6 +818,34 @@ font size. There is no CSS.
 - In a `List` on an Apple Watch a `Button` is the row. A compact one, an `IconButton`, and buttons in a stack keep their own shape.
 
 The Counter sample's Buttons page shows them.
+
+### Taps, long presses and swipes
+
+Every control in the layout can listen to them, such as a stack or an `Image`:
+
+```razor
+<HStack OnTapped="OpenRunAsync" OnLongPressed="AskToDeleteAsync" OnSwiped="Move">
+    <Label>5 km</Label>
+    <Label Style="TextStyle.Caption">Today</Label>
+</HStack>
+<Image Icon="Icon.Heart" OnTapped="Like" NumberOfTapsRequired="2" Description="Like" />
+
+@code {
+    private void Move(SwipeDirection direction) => position += direction == SwipeDirection.Left ? -1 : 1;
+}
+```
+
+- A control that takes taps itself keeps them: a `Button` in the stack has its own `OnClick`. A long press or a swipe that starts on it goes
+  to `OnLongPressed` and `OnSwiped`, and the `Button` isn't clicked. A `Button` can have an `OnLongPressed` too.
+- Of controls in each other that listen to the same gesture, the innermost one gets it.
+- `OnSwiped` comes once, when the finger lifts, with `Right`, `Left`, `Up` or `Down`. What the page does with a swipe goes first: up and
+  down scroll a `List` and a `ScrollView`, and a `TabView` turns its tabs.
+- Wear OS goes back on every swipe to the right, or closes the app on its first page. A page with `IsBackEnabled = false` gets that swipe. An
+  Apple Watch goes back only from the screen's left edge.
+- VoiceOver and TalkBack say that a control with `OnTapped` is a button. Not everybody can swipe or hold, so offer the same in another way.
+- In the preview, click, hold or drag with the mouse.
+
+The Counter sample's Gestures page shows them.
 
 ### Screen sizes
 

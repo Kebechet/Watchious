@@ -78,6 +78,9 @@
   <data name="Images" xml:space="preserve">
     <value>Images</value>
   </data>
+  <data name="Gestures" xml:space="preserve">
+    <value>Gestures</value>
+  </data>
   <data name="Timer" xml:space="preserve">
     <value>Timer</value>
   </data>

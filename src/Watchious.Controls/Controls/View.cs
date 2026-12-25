@@ -86,6 +86,23 @@ public abstract class View : ComponentBase
     [Parameter]
     public string? AutomationId { get; set; }
 
+    // A tap anywhere on the control, also between what is in a stack. What takes taps itself keeps them, such as a Button in it.
+    [Parameter]
+    public EventCallback OnTapped { get; set; }
+
+    // 2 for a double tap.
+    [Parameter]
+    public int NumberOfTapsRequired { get; set; } = 1;
+
+    // The finger stays for half a second. On a Button that is no click then.
+    [Parameter]
+    public EventCallback OnLongPressed { get; set; }
+
+    // One swipe, when the finger lifts. Those that the page uses itself don't come here: up and down where it scrolls, the ones that turn
+    // the tabs of a TabView, and the one that goes back.
+    [Parameter]
+    public EventCallback<SwipeDirection> OnSwiped { get; set; }
+
     private protected virtual bool IsHeadingByDefault => false;
 
     private protected void AddViewAttributes(RenderTreeBuilder builder)
@@ -107,11 +124,23 @@ public abstract class View : ComponentBase
         builder.AddAttribute(FirstSequence + 14, nameof(IsHeading), IsHeading ?? IsHeadingByDefault ? ProtocolValue.Of(true) : null);
         builder.AddAttribute(FirstSequence + 15, nameof(IsAccessibilityHidden), IsAccessibilityHidden ? ProtocolValue.Of(true) : null);
         builder.AddAttribute(FirstSequence + 16, nameof(AutomationId), ProtocolValue.UnlessEmpty(AutomationId));
+        builder.AddAttribute(FirstSequence + 17, "ontapped", OnTapped);
+        builder.AddAttribute(FirstSequence + 18, nameof(NumberOfTapsRequired), OnTapped.HasDelegate && NumberOfTapsRequired > 1 ? ProtocolValue.Of(NumberOfTapsRequired) : null);
+        builder.AddAttribute(FirstSequence + 19, "onlongpressed", OnLongPressed);
+        if (OnSwiped.HasDelegate)
+        {
+            builder.AddAttribute(FirstSequence + 20, "onswiped", EventCallback.Factory.Create<NativeEventArgs>(this, OnNativeSwipedAsync));
+        }
     }
 
     // For a control that shows text on its own background: the page's color, or one that can be read on the Background.
     private protected void AddTextColor(RenderTreeBuilder builder, Color? textColor = null)
     {
-        builder.AddAttribute(FirstSequence + 17, "TextColor", (textColor ?? ReadableColor.On(Background, BackgroundColor))?.ToProtocol());
+        builder.AddAttribute(FirstSequence + 21, "TextColor", (textColor ?? ReadableColor.On(Background, BackgroundColor))?.ToProtocol());
+    }
+
+    private Task OnNativeSwipedAsync(NativeEventArgs args)
+    {
+        return Enum.TryParse<SwipeDirection>(args.Value, out var direction) ? OnSwiped.InvokeAsync(direction) : Task.CompletedTask;
     }
 }

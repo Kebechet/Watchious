@@ -42,6 +42,7 @@ public class GoldenTests
         ["timers"] = () => RecordStepsAsync<GoldenTimersPage>("Texts and rings that the watch updates by itself.", 5),
         ["view"] = () => RecordStepsAsync<GoldenViewPage>("What every control has: space around and in it, its size, how it looks, and its background.", 8),
         ["every-view"] = RecordEveryViewAsync,
+        ["gestures"] = () => RecordStepsAsync<GoldenGesturesPage>("Taps, long presses and swipes on controls that aren't buttons.", 2),
         ["navigation"] = RecordNavigationAsync,
         ["back"] = RecordBackAsync,
         ["page-title"] = RecordPageTitlesAsync,

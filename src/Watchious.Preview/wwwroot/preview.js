@@ -179,6 +179,94 @@ document.addEventListener("keydown", (keyEvent) => {
     }
 });
 
+// The finger on the watch, and the controls under it that listen to taps, long presses or swipes (View.cs), the innermost one first.
+let touch = null;
+const gestures = ["tapped", "longpressed", "swiped"];
+const LongPressTime = 500;
+const TouchSlop = 8;
+const SwipeLength = 24;
+
+watch.addEventListener("pointerdown", (event) => {
+    const listeners = [...nodes.values()]
+        .filter((node) => gestures.some((name) => node.events.has(name)) && node.element.contains(event.target) && isEnabled(node))
+        .sort((one, other) => one.element.contains(other.element) ? 1 : -1);
+    clearTimeout(touch?.timer);
+    touch = { x: event.clientX, y: event.clientY, listeners, hasMoved: false, isUsed: false, timer: null };
+    const held = listenerTo("longpressed");
+    if (held) {
+        touch.timer = setTimeout(() => use(held, "longpressed"), LongPressTime);
+    }
+});
+
+window.addEventListener("pointermove", (event) => {
+    if (touch && Math.hypot(event.clientX - touch.x, event.clientY - touch.y) > TouchSlop) {
+        touch.hasMoved = true;
+        clearTimeout(touch.timer);
+    }
+});
+
+window.addEventListener("pointerup", (event) => {
+    if (!touch) {
+        return;
+    }
+    clearTimeout(touch.timer);
+    const [x, y] = [event.clientX - touch.x, event.clientY - touch.y];
+    const swiped = listenerTo("swiped");
+    if (!swiped || touch.isUsed || Math.max(Math.abs(x), Math.abs(y)) < SwipeLength) {
+        return;
+    }
+    const direction = Math.abs(x) > Math.abs(y) ? (x > 0 ? "Right" : "Left") : (y > 0 ? "Down" : "Up");
+    if (!isPagesOwnSwipe(swiped, direction)) {
+        use(swiped, "swiped", direction);
+    }
+});
+
+// A swipe or long press on a Button is no click.
+watch.addEventListener("click", (event) => {
+    if (touch?.isUsed) {
+        touch.isUsed = false;
+        event.stopPropagation();
+        event.preventDefault();
+    }
+}, true);
+
+watch.addEventListener("click", (event) => {
+    const tapped = touch && listenerTo("tapped");
+    const control = event.target.closest("button, input, select, label");
+    if (tapped && !touch.hasMoved && !(control && tapped.element.contains(control)) && event.detail % tapped.requiredTaps === 0) {
+        send(tapped, "tapped");
+    }
+});
+
+// The browser would take a picture along.
+watch.addEventListener("dragstart", (event) => event.preventDefault());
+
+function listenerTo(name) {
+    return touch.listeners.find((node) => node.events.has(name));
+}
+
+function use(node, name, value) {
+    touch.isUsed = true;
+    send(node, name, value);
+}
+
+// The mouse wheel does these here: it scrolls and turns tabs. And Wear OS goes back on a swipe to the right.
+function isPagesOwnSwipe(node, direction) {
+    const isVertical = direction === "Up" || direction === "Down";
+    for (let around = node.parent; around; around = around.parent) {
+        if ((around.type === "ScrollView" || around.type === "List") && isVertical) {
+            return true;
+        }
+        if (around.type === "TabView" && isVertical === (attribute(around, "Style") !== "HorizontalPage")) {
+            return true;
+        }
+        if (around.type === "Page") {
+            return platform === "wearos" && direction === "Right" && isBackEnabled(around);
+        }
+    }
+    return false;
+}
+
 // The watch's own way back. A page that decides itself (IPage.HandlesBack) is asked.
 function goBack(stack) {
     const stackPages = pages(stack);
@@ -1621,6 +1709,7 @@ function applyAccessibility(node, target) {
     const valueRole = valueRoles[node.type];
     const role = attribute(node, "IsHeading") === "true" ? "heading"
         : valueRole ? valueRole
+        : node.events.has("tapped") && !buttonTypes.has(node.type) && !node.children.some(canBeUsed) ? "button"
         : description !== null && containerTypes.has(node.type) ? (canBeUsed(node) ? "group" : "img")
         : description !== null && node.type === "Image" ? "img"
         : null;
@@ -1666,6 +1755,8 @@ function applyViewProperties(node) {
     if (node.type.startsWith("Wear.") || node.type === "ToolbarItem" || node.type === "Spacer" || node.type === "GridRow" || sectionTypes.has(node.type)) {
         return;
     }
+    target.classList.toggle("listens", gestures.some((name) => node.events.has(name)));
+    node.requiredTaps = Number(attribute(node, "NumberOfTapsRequired") ?? 1);
     applyAccessibility(node, { Toggle: target.input, Picker: target.select }[node.type] ?? target);
 
     const [left, top, right, bottom] = thickness(node, "Margin");

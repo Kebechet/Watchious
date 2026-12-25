@@ -54,10 +54,15 @@ internal fun WatchTabView(node: UiNode, dispatch: EventDispatch) {
 
     val pageEdges = LocalScreenEdges.current
     val isRound = LocalConfiguration.current.isScreenRound
+    val takenSwipes = LocalTakenSwipes.current + if (node.attribute("Style") == "HorizontalPage") setOf("Left", "Right") else setOf("Up", "Down")
     val showTab: @Composable (Int) -> Unit = { index ->
         tabs.getOrNull(index)?.let { tab ->
             key(tab.id) {
-                val content = @Composable { ScreenContent(tab, tab.screenEdges().within(pageEdges), dispatch) }
+                val content = @Composable {
+                    CompositionLocalProvider(LocalTakenSwipes provides takenSwipes) {
+                        ScreenContent(tab, tab.screenEdges().within(pageEdges), dispatch)
+                    }
+                }
                 // It cuts a circle out of the tab.
                 if (isRound) AnimatedPage(index, state, content = content) else content()
             }

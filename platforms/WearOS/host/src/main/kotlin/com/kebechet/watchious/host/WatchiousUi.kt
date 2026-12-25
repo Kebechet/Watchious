@@ -81,7 +81,7 @@ internal fun RenderNode(node: UiNode, dispatch: EventDispatch, parent: LayoutPar
 
     val isEnabled = LocalIsEnabled.current && node.attribute("IsEnabled") != "false"
     CompositionLocalProvider(LocalIsEnabled provides isEnabled) {
-        RenderView(node, dispatch, parent, node.viewModifier())
+        RenderView(node, dispatch, parent, node.viewModifier(dispatch))
     }
 }
 
@@ -213,7 +213,8 @@ private fun WatchScrollView(node: UiNode, dispatch: EventDispatch) {
         val lastRow = toolbar.bottomRow?.node ?: node.edgeRow { it.lastOrNull() }
         val top = maxOf(contentPadding.calculateTopPadding(), firstRow?.minimumTopPadding() ?: 0.dp)
         val bottom = maxOf(contentPadding.calculateBottomPadding(), lastRow?.minimumBottomPadding() ?: 0.dp)
-        CompositionLocalProvider(LocalScreenCrown provides crown, LocalRoundArea provides roundArea) {
+        val takenSwipes = LocalTakenSwipes.current + setOf("Up", "Down")
+        CompositionLocalProvider(LocalScreenCrown provides crown, LocalRoundArea provides roundArea, LocalTakenSwipes provides takenSwipes) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()

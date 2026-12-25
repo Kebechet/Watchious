@@ -10,10 +10,11 @@ struct AccessibilityModifier: ViewModifier {
         let hint = node.attribute("Hint") ?? ""
         let automationId = node.attribute("AutomationId") ?? ""
         let isHeading = node.attribute("IsHeading") == "true"
-        element(content, isUsed: !description.isEmpty || !hint.isEmpty || !automationId.isEmpty || isHeading, isNamed: !description.isEmpty)
+        element(content, isUsed: !description.isEmpty || !hint.isEmpty || !automationId.isEmpty || isHeading || node.isTappable, isNamed: !description.isEmpty)
             .accessibilityLabel(Text(description), isEnabled: !description.isEmpty)
             .accessibilityHint(Text(hint), isEnabled: !hint.isEmpty)
             .accessibilityAddTraits(isHeading ? .isHeader : [])
+            .accessibilityAddTraits(node.isTappable ? .isButton : [])
             .accessibilityIdentifier(automationId, isEnabled: !automationId.isEmpty)
             .accessibilityHidden(node.attribute("IsAccessibilityHidden") == "true", isEnabled: node.attribute("IsAccessibilityHidden") == "true")
     }
@@ -22,7 +23,8 @@ struct AccessibilityModifier: ViewModifier {
     @ViewBuilder
     private func element(_ content: Content, isUsed: Bool, isNamed: Bool) -> some View {
         if isUsed, node.isAccessibilityContainer {
-            content.accessibilityElement(children: isNamed && !node.canBeUsed ? .ignore : .contain)
+            let canPartsBeUsed = node.fillsPage || node.children.contains { $0.canBeUsed }
+            content.accessibilityElement(children: canPartsBeUsed ? .contain : isNamed ? .ignore : node.isTappable ? .combine : .contain)
         } else {
             content
         }

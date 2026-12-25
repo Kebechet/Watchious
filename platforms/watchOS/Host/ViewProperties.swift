@@ -1,10 +1,11 @@
 import SwiftUI
 
 // What every control has in C# (View.cs), from the outside in: the margin, what VoiceOver says (AccessibilityModifier), whether it is
-// enabled, the opacity, the background and the size. A container puts its padding inside of that (containerPadding). None of it is left out when it isn't set, as SwiftUI would
+// enabled, its gestures, the opacity, the background and the size. A container puts its padding inside of that (containerPadding). None of it is left out when it isn't set, as SwiftUI would
 // give the control a new identity, without its state, when that changes.
 struct ViewPropertiesModifier: ViewModifier {
     let node: UiNode
+    let store: WatchiousStore
     @Environment(\.appTheme) private var theme
     @Environment(\.watchiousIsListRow) private var isListRow
 
@@ -19,6 +20,7 @@ struct ViewPropertiesModifier: ViewModifier {
             }
         }
         .opacity(node.number("Opacity") ?? 1)
+        .modifier(GesturesModifier(node: node, store: store))
         .allowsHitTesting(node.attribute("InputTransparent") != "true")
         .disabled(node.attribute("IsEnabled") == "false")
         .modifier(AccessibilityModifier(node: node))
