@@ -1,0 +1,33 @@
+@* A page's tabs, above each other and then side by side: one that shows its content in the middle, one with a List, one with a background
+   and a button of its own, and one that comes last. *@
+@inherits GoldenPage
+
+@if (State.Step < 3)
+{
+    <ToolbarItem Text="Lock" Icon="Icon.Lock" Placement="ToolbarItemPlacement.TopTrailing" />
+}
+<TabView Style="@(State.Step < 3 ? TabViewStyle.VerticalPage : TabViewStyle.HorizontalPage)" SelectedIndex="@AtStep(0, 1, 2, 2, 0, 3)">
+    <Tab>
+        <Label Style="TextStyle.LargeTitle">142</Label>
+        <Label>Heart rate</Label>
+    </Tab>
+    <Tab Title="Laps">
+        <List>
+            <Label>Lap 1</Label>
+            <Label>Lap 2</Label>
+            <Label>Lap 3</Label>
+            <Label>Lap 4</Label>
+        </List>
+    </Tab>
+    <Tab BackgroundColor="Colors.DarkRed">
+        <Label>5.2 km</Label>
+        <ToolbarItem Text="Pause" Icon="Icon.Pause" />
+    </Tab>
+    @if (State.Step == 5)
+    {
+        <Tab Background="@(new LinearGradientBrush([new GradientStop(Colors.MidnightBlue, 0), new GradientStop(Colors.Black, 1)]))">
+            <Label VerticalOptions="LayoutOptions.Start">Top</Label>
+            <Label VerticalOptions="LayoutOptions.End">Bottom</Label>
+        </Tab>
+    }
+</TabView>

@@ -1,0 +1,300 @@
+# A page's tabs, turned by the page.
+> AwAAAAsAAAAAAQEAAAAPAAAATmF2aWdhdGlvblN0YWNrBQEAAAAEAAAAYmFjawEAAAAAAAAAAQIAAAAEAAAAUGFnZQMCAAAABQAAAFJvdXRlAQAAAC8IAQAAAAAAAAACAAAACAAAAAAAAAAAAQAAAAEDAAAACwAAAFRvb2xiYXJJdGVtAwMAAAAEAAAAVGV4dAQAAABMb2NrAwMAAAAEAAAASWNvbgQAAABMb2NrAwMAAAAJAAAAUGxhY2VtZW50CwAAAFRvcFRyYWlsaW5nCAIAAAAAAAAAAwAAAAEEAAAABwAAAFRhYlZpZXcDBAAAAAUAAABTdHlsZQwAAABWZXJ0aWNhbFBhZ2UDBAAAAA0AAABTZWxlY3RlZEluZGV4AQAAADAFBAAAAAgAAABzZWxlY3RlZAIAAAAAAAAAAgUAAAAFAAAACiAgICAIBAAAAAAAAAAFAAAAAgYAAAAFAAAACiAgICAIBAAAAAEAAAAGAAAACAIAAAABAAAABAAAAAEHAAAAAwAAAFRhYgIIAAAACQAAAAogICAgICAgIAgHAAAAAAAAAAgAAAAIBAAAAAAAAAAHAAAAAQkAAAADAAAAVGFiAwkAAAAFAAAAVGl0bGUEAAAATGFwcwgEAAAAAgAAAAkAAAABCgAAAAMAAABUYWIDCgAAAAoAAABCYWNrZ3JvdW5kCQAAACM4QjAwMDBGRgILAAAACQAAAAogICAgICAgIAgKAAAAAAAAAAsAAAAIBAAAAAQAAAAKAAAAAQwAAAAFAAAATGFiZWwDDAAAAAUAAABTdHlsZQoAAABMYXJnZVRpdGxlAwwAAAAJAAAASXNIZWFkaW5nBAAAAHRydWUCDQAAAAMAAAAxNDIIDAAAAAAAAAANAAAACAcAAAAAAAAADAAAAAEOAAAABQAAAExhYmVsAw4AAAAFAAAAU3R5bGUEAAAAQm9keQIPAAAACgAAAEhlYXJ0IHJhdGUIDgAAAAAAAAAPAAAACAcAAAACAAAADgAAAAEQAAAABAAAAExpc3QCEQAAAA0AAAAKICAgICAgICAgICAgCBAAAAAAAAAAEQAAAAISAAAADQAAAAogICAgICAgICAgICAIEAAAAAEAAAASAAAAAhMAAAANAAAACiAgICAgICAgICAgIAgQAAAAAgAAABMAAAAICQAAAAAAAAAQAAAAARQAAAAFAAAATGFiZWwDFAAAAAUAAABTdHlsZQQAAABCb2R5AhUAAAAGAAAANS4yIGttCBQAAAAAAAAAFQAAAAgKAAAAAAAAABQAAAABFgAAAAsAAABUb29sYmFySXRlbQMWAAAABAAAAFRleHQFAAAAUGF1c2UDFgAAAAQAAABJY29uBQAAAFBhdXNlCAoAAAACAAAAFgAAAAEXAAAABQAAAExhYmVsAxcAAAAFAAAAU3R5bGUEAAAAQm9keQIYAAAABQAAAExhcCAxCBcAAAAAAAAAGAAAAAgQAAAAAAAAABcAAAABGQAAAAUAAABMYWJlbAMZAAAABQAAAFN0eWxlBAAAAEJvZHkCGgAAAAUAAABMYXAgMggZAAAAAAAAABoAAAAIEAAAAAIAAAAZAAAAARsAAAAFAAAATGFiZWwDGwAAAAUAAABTdHlsZQQAAABCb2R5AhwAAAAFAAAATGFwIDMIGwAAAAAAAAAcAAAACBAAAAAEAAAAGwAAAAEdAAAABQAAAExhYmVsAx0AAAAFAAAAU3R5bGUEAAAAQm9keQIeAAAABQAAAExhcCA0CB0AAAAAAAAAHgAAAAgQAAAABgAAAB0AAAA=
+  Reset
+  CreateElement 1 NavigationStack
+  SetEvent 1 back=1
+  CreateElement 2 Page
+  SetAttribute 2 Route=/
+  InsertChild 1[0] 2
+  InsertChild 0[0] 1
+  CreateElement 3 ToolbarItem
+  SetAttribute 3 Text=Lock
+  SetAttribute 3 Icon=Lock
+  SetAttribute 3 Placement=TopTrailing
+  InsertChild 2[0] 3
+  CreateElement 4 TabView
+  SetAttribute 4 Style=VerticalPage
+  SetAttribute 4 SelectedIndex=0
+  SetEvent 4 selected=2
+  CreateText 5 "\n    "
+  InsertChild 4[0] 5
+  CreateText 6 "\n    "
+  InsertChild 4[1] 6
+  InsertChild 2[1] 4
+  CreateElement 7 Tab
+  CreateText 8 "\n        "
+  InsertChild 7[0] 8
+  InsertChild 4[0] 7
+  CreateElement 9 Tab
+  SetAttribute 9 Title=Laps
+  InsertChild 4[2] 9
+  CreateElement 10 Tab
+  SetAttribute 10 Background=#8B0000FF
+  CreateText 11 "\n        "
+  InsertChild 10[0] 11
+  InsertChild 4[4] 10
+  CreateElement 12 Label
+  SetAttribute 12 Style=LargeTitle
+  SetAttribute 12 IsHeading=true
+  CreateText 13 "142"
+  InsertChild 12[0] 13
+  InsertChild 7[0] 12
+  CreateElement 14 Label
+  SetAttribute 14 Style=Body
+  CreateText 15 "Heart rate"
+  InsertChild 14[0] 15
+  InsertChild 7[2] 14
+  CreateElement 16 List
+  CreateText 17 "\n            "
+  InsertChild 16[0] 17
+  CreateText 18 "\n            "
+  InsertChild 16[1] 18
+  CreateText 19 "\n            "
+  InsertChild 16[2] 19
+  InsertChild 9[0] 16
+  CreateElement 20 Label
+  SetAttribute 20 Style=Body
+  CreateText 21 "5.2 km"
+  InsertChild 20[0] 21
+  InsertChild 10[0] 20
+  CreateElement 22 ToolbarItem
+  SetAttribute 22 Text=Pause
+  SetAttribute 22 Icon=Pause
+  InsertChild 10[2] 22
+  CreateElement 23 Label
+  SetAttribute 23 Style=Body
+  CreateText 24 "Lap 1"
+  InsertChild 23[0] 24
+  InsertChild 16[0] 23
+  CreateElement 25 Label
+  SetAttribute 25 Style=Body
+  CreateText 26 "Lap 2"
+  InsertChild 25[0] 26
+  InsertChild 16[2] 25
+  CreateElement 27 Label
+  SetAttribute 27 Style=Body
+  CreateText 28 "Lap 3"
+  InsertChild 27[0] 28
+  InsertChild 16[4] 27
+  CreateElement 29 Label
+  SetAttribute 29 Style=Body
+  CreateText 30 "Lap 4"
+  InsertChild 29[0] 30
+  InsertChild 16[6] 29
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 ToolbarItem Icon="Lock" Placement="TopTrailing" Text="Lock"
+|       4 TabView SelectedIndex="0" Style="VerticalPage" @selected=2
+|         7 Tab
+|           12 Label IsHeading="true" Style="LargeTitle"
+|             13 #text "142"
+|           8 #text "\n        "
+|           14 Label Style="Body"
+|             15 #text "Heart rate"
+|         5 #text "\n    "
+|         9 Tab Title="Laps"
+|           16 List
+|             23 Label Style="Body"
+|               24 #text "Lap 1"
+|             17 #text "\n            "
+|             25 Label Style="Body"
+|               26 #text "Lap 2"
+|             18 #text "\n            "
+|             27 Label Style="Body"
+|               28 #text "Lap 3"
+|             19 #text "\n            "
+|             29 Label Style="Body"
+|               30 #text "Lap 4"
+|         6 #text "\n    "
+|         10 Tab Background="#8B0000FF"
+|           20 Label Style="Body"
+|             21 #text "5.2 km"
+|           11 #text "\n        "
+|           22 ToolbarItem Icon="Pause" Text="Pause"
+> AwAAAAMEAAAADQAAAFNlbGVjdGVkSW5kZXgBAAAAMQ==
+  SetAttribute 4 SelectedIndex=1
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 ToolbarItem Icon="Lock" Placement="TopTrailing" Text="Lock"
+|       4 TabView SelectedIndex="1" Style="VerticalPage" @selected=2
+|         7 Tab
+|           12 Label IsHeading="true" Style="LargeTitle"
+|             13 #text "142"
+|           8 #text "\n        "
+|           14 Label Style="Body"
+|             15 #text "Heart rate"
+|         5 #text "\n    "
+|         9 Tab Title="Laps"
+|           16 List
+|             23 Label Style="Body"
+|               24 #text "Lap 1"
+|             17 #text "\n            "
+|             25 Label Style="Body"
+|               26 #text "Lap 2"
+|             18 #text "\n            "
+|             27 Label Style="Body"
+|               28 #text "Lap 3"
+|             19 #text "\n            "
+|             29 Label Style="Body"
+|               30 #text "Lap 4"
+|         6 #text "\n    "
+|         10 Tab Background="#8B0000FF"
+|           20 Label Style="Body"
+|             21 #text "5.2 km"
+|           11 #text "\n        "
+|           22 ToolbarItem Icon="Pause" Text="Pause"
+> AwAAAAMEAAAADQAAAFNlbGVjdGVkSW5kZXgBAAAAMg==
+  SetAttribute 4 SelectedIndex=2
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 ToolbarItem Icon="Lock" Placement="TopTrailing" Text="Lock"
+|       4 TabView SelectedIndex="2" Style="VerticalPage" @selected=2
+|         7 Tab
+|           12 Label IsHeading="true" Style="LargeTitle"
+|             13 #text "142"
+|           8 #text "\n        "
+|           14 Label Style="Body"
+|             15 #text "Heart rate"
+|         5 #text "\n    "
+|         9 Tab Title="Laps"
+|           16 List
+|             23 Label Style="Body"
+|               24 #text "Lap 1"
+|             17 #text "\n            "
+|             25 Label Style="Body"
+|               26 #text "Lap 2"
+|             18 #text "\n            "
+|             27 Label Style="Body"
+|               28 #text "Lap 3"
+|             19 #text "\n            "
+|             29 Label Style="Body"
+|               30 #text "Lap 4"
+|         6 #text "\n    "
+|         10 Tab Background="#8B0000FF"
+|           20 Label Style="Body"
+|             21 #text "5.2 km"
+|           11 #text "\n        "
+|           22 ToolbarItem Icon="Pause" Text="Pause"
+> AwAAAAkCAAAAAAAAAAMEAAAABQAAAFN0eWxlDgAAAEhvcml6b250YWxQYWdl
+  RemoveChild 2[0]
+  SetAttribute 4 Style=HorizontalPage
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       4 TabView SelectedIndex="2" Style="HorizontalPage" @selected=2
+|         7 Tab
+|           12 Label IsHeading="true" Style="LargeTitle"
+|             13 #text "142"
+|           8 #text "\n        "
+|           14 Label Style="Body"
+|             15 #text "Heart rate"
+|         5 #text "\n    "
+|         9 Tab Title="Laps"
+|           16 List
+|             23 Label Style="Body"
+|               24 #text "Lap 1"
+|             17 #text "\n            "
+|             25 Label Style="Body"
+|               26 #text "Lap 2"
+|             18 #text "\n            "
+|             27 Label Style="Body"
+|               28 #text "Lap 3"
+|             19 #text "\n            "
+|             29 Label Style="Body"
+|               30 #text "Lap 4"
+|         6 #text "\n    "
+|         10 Tab Background="#8B0000FF"
+|           20 Label Style="Body"
+|             21 #text "5.2 km"
+|           11 #text "\n        "
+|           22 ToolbarItem Icon="Pause" Text="Pause"
+> AwAAAAMEAAAADQAAAFNlbGVjdGVkSW5kZXgBAAAAMA==
+  SetAttribute 4 SelectedIndex=0
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       4 TabView SelectedIndex="0" Style="HorizontalPage" @selected=2
+|         7 Tab
+|           12 Label IsHeading="true" Style="LargeTitle"
+|             13 #text "142"
+|           8 #text "\n        "
+|           14 Label Style="Body"
+|             15 #text "Heart rate"
+|         5 #text "\n    "
+|         9 Tab Title="Laps"
+|           16 List
+|             23 Label Style="Body"
+|               24 #text "Lap 1"
+|             17 #text "\n            "
+|             25 Label Style="Body"
+|               26 #text "Lap 2"
+|             18 #text "\n            "
+|             27 Label Style="Body"
+|               28 #text "Lap 3"
+|             19 #text "\n            "
+|             29 Label Style="Body"
+|               30 #text "Lap 4"
+|         6 #text "\n    "
+|         10 Tab Background="#8B0000FF"
+|           20 Label Style="Body"
+|             21 #text "5.2 km"
+|           11 #text "\n        "
+|           22 ToolbarItem Icon="Pause" Text="Pause"
+> AwAAAAMEAAAADQAAAFNlbGVjdGVkSW5kZXgBAAAAMwEfAAAAAwAAAFRhYgMfAAAACgAAAEJhY2tncm91bmQmAAAAbGluZWFyIDAgMCAxIDEgIzE5MTk3MEZGIDAgIzAwMDAwMEZGIDECIAAAAA0AAAAKICAgICAgICAgICAgCB8AAAAAAAAAIAAAAAgEAAAABQAAAB8AAAABIQAAAAUAAABMYWJlbAMhAAAABQAAAFN0eWxlBAAAAEJvZHkDIQAAAA8AAABWZXJ0aWNhbE9wdGlvbnMFAAAAU3RhcnQCIgAAAAMAAABUb3AIIQAAAAAAAAAiAAAACB8AAAAAAAAAIQAAAAEjAAAABQAAAExhYmVsAyMAAAAFAAAAU3R5bGUEAAAAQm9keQMjAAAADwAAAFZlcnRpY2FsT3B0aW9ucwMAAABFbmQCJAAAAAYAAABCb3R0b20IIwAAAAAAAAAkAAAACB8AAAACAAAAIwAAAA==
+  SetAttribute 4 SelectedIndex=3
+  CreateElement 31 Tab
+  SetAttribute 31 Background=linear 0 0 1 1 #191970FF 0 #000000FF 1
+  CreateText 32 "\n            "
+  InsertChild 31[0] 32
+  InsertChild 4[5] 31
+  CreateElement 33 Label
+  SetAttribute 33 Style=Body
+  SetAttribute 33 VerticalOptions=Start
+  CreateText 34 "Top"
+  InsertChild 33[0] 34
+  InsertChild 31[0] 33
+  CreateElement 35 Label
+  SetAttribute 35 Style=Body
+  SetAttribute 35 VerticalOptions=End
+  CreateText 36 "Bottom"
+  InsertChild 35[0] 36
+  InsertChild 31[2] 35
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       4 TabView SelectedIndex="3" Style="HorizontalPage" @selected=2
+|         7 Tab
+|           12 Label IsHeading="true" Style="LargeTitle"
+|             13 #text "142"
+|           8 #text "\n        "
+|           14 Label Style="Body"
+|             15 #text "Heart rate"
+|         5 #text "\n    "
+|         9 Tab Title="Laps"
+|           16 List
+|             23 Label Style="Body"
+|               24 #text "Lap 1"
+|             17 #text "\n            "
+|             25 Label Style="Body"
+|               26 #text "Lap 2"
+|             18 #text "\n            "
+|             27 Label Style="Body"
+|               28 #text "Lap 3"
+|             19 #text "\n            "
+|             29 Label Style="Body"
+|               30 #text "Lap 4"
+|         6 #text "\n    "
+|         10 Tab Background="#8B0000FF"
+|           20 Label Style="Body"
+|             21 #text "5.2 km"
+|           11 #text "\n        "
+|           22 ToolbarItem Icon="Pause" Text="Pause"
+|         31 Tab Background="linear 0 0 1 1 #191970FF 0 #000000FF 1"
+|           33 Label Style="Body" VerticalOptions="Start"
+|             34 #text "Top"
+|           32 #text "\n            "
+|           35 Label Style="Body" VerticalOptions="End"
+|             36 #text "Bottom"

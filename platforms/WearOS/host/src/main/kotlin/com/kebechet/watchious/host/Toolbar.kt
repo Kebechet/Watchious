@@ -49,6 +49,8 @@ internal data class Toolbar(val primary: ToolbarItem?, val top: List<ToolbarItem
     val topRow: ListItem? = row(TOP_ROW_ID, top)
     val bottomRow: ListItem? = row(BOTTOM_ROW_ID, bottom)
 
+    val items: List<ToolbarItem> get() = listOfNotNull(primary) + top + bottom
+
     private fun row(id: Int, items: List<ToolbarItem>): ListItem? =
         if (items.isEmpty()) null else ListItem(UiNode(id, TOOLBAR_ROW_TYPE), isEnabled = true, items)
 

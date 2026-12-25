@@ -1,7 +1,11 @@
 package com.kebechet.watchious.host
 
 import android.util.Log
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -21,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.wear.compose.foundation.CurvedDirection
 import androidx.wear.compose.foundation.CurvedLayout
+import androidx.wear.compose.foundation.LocalScreenIsActive
 import androidx.wear.compose.foundation.ScrollInfoProvider
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumnState
 import androidx.wear.compose.material3.CurvedTextDefaults
@@ -30,6 +35,7 @@ import androidx.wear.compose.material3.TimeText
 import androidx.wear.compose.material3.curvedText
 import androidx.wear.compose.material3.timeTextCurvedText
 import androidx.wear.compose.material3.timeTextSeparator
+import kotlinx.coroutines.delay
 
 // What a page shows on the screen's edges and around its content, wherever it puts it: Wear.TimeText, Wear.CurvedText and its toolbar
 // items (ToolbarItem in C#), the main one of which is the edge button. They take no place in the layout. And its title, which is the
@@ -49,6 +55,10 @@ internal data class ScreenEdges(
 
     val isEmpty: Boolean get() = timeText == null && curvedText == null && toolbar.primary == null
 
+    // A tab's edges on its page, which has some for all of its tabs. The tab's own come first.
+    fun within(page: ScreenEdges): ScreenEdges =
+        ScreenEdges(timeText ?: page.timeText, curvedText ?: page.curvedText, Toolbar.of(toolbar.items + page.toolbar.items), title ?: page.title)
+
     companion object {
         val None = ScreenEdges(null, null, Toolbar.None)
     }
@@ -67,7 +77,8 @@ internal fun UiNode.screenEdges(): ScreenEdges {
     var curvedText: UiNode? = null
     val toolbarItems = mutableListOf<ToolbarItem>()
     fun visit(node: UiNode, isParentEnabled: Boolean) {
-        if (node.isInvisible()) {
+        // Each tab has its own.
+        if (node.isInvisible() || node.type == "TabView") {
             return
         }
         val isEnabled = isParentEnabled && node.attribute("IsEnabled") != "false"
@@ -83,8 +94,10 @@ internal fun UiNode.screenEdges(): ScreenEdges {
 }
 
 // Whether a page draws its own ScreenScaffold, which shows the edges; another page gets one from the navigation stack.
-internal fun UiNode.hasScreenScaffold(): Boolean =
-    !isInvisible() && (type == "List" || type == "ScrollView" || children.any { it.hasScreenScaffold() })
+internal fun UiNode.hasScreenScaffold(): Boolean = !isInvisible() && (fillsPage() || children.any { it.hasScreenScaffold() })
+
+// Compose can't tell how large these want to be: they take all there is.
+internal fun UiNode.fillsPage(): Boolean = type == "List" || type == "ScrollView" || type == "TabView"
 
 @Composable
 internal fun EdgesScreenScaffold(
@@ -95,14 +108,18 @@ internal fun EdgesScreenScaffold(
 ) {
     val edges = LocalScreenEdges.current
     val primary = edges.toolbar.primary
-    KeepListCrown(crown, hasEdgeButton = primary != null)
+    TakeCrown(crown, primary != null)
+    val scrollIndicator: @Composable BoxScope.() -> Unit = { ScrollIndicatorSlot(state) { ScrollIndicator(state) } }
     if (primary == null) {
-        ScreenScaffold(scrollState = state, timeText = edges.timeTextSlot()) { padding -> Edges(edges, padding, content) }
+        ScreenScaffold(scrollState = state, timeText = edges.timeTextSlot(), scrollIndicator = scrollIndicator) { padding ->
+            Edges(edges, padding, content)
+        }
     } else {
         ScreenScaffold(
             scrollState = state,
             edgeButton = { PrimaryButton(primary, dispatch) },
             timeText = edges.timeTextSlot(),
+            scrollIndicator = scrollIndicator,
         ) { padding -> Edges(edges, padding, content) }
     }
 }
@@ -127,10 +144,10 @@ internal fun EdgesScreenScaffold(
     val edges = LocalScreenEdges.current
     val primary = edges.toolbar.primary
     if (crown != null) {
-        KeepListCrown(crown, hasEdgeButton = primary != null)
+        TakeCrown(crown, primary != null)
     }
     val scrollIndicator: (@Composable BoxScope.() -> Unit)? = if (crown != null) {
-        { ScrollIndicator(state) }
+        { ScrollIndicatorSlot(state) { ScrollIndicator(state) } }
     } else {
         null
     }
@@ -163,16 +180,28 @@ internal fun EdgesPage(dispatch: EventDispatch, content: @Composable () -> Unit)
     }
 }
 
-// Adding or removing the edge button moves the content into the other ScreenScaffold, and the list's crown focus
-// doesn't come along: the list asks for the crown again, unless a control has it.
+// In a TabView's tab the list's scroll indicator has the place of the page indicator, while the list scrolls and a moment longer.
 @Composable
-private fun KeepListCrown(crown: ScreenCrown, hasEdgeButton: Boolean) {
-    LaunchedEffect(hasEdgeButton) {
-        if (crown.control == null) {
-            crown.focusRequester.requestFocus()
+private fun ScrollIndicatorSlot(list: ScrollableState, indicator: @Composable () -> Unit) {
+    val tabs = LocalTabsCrown.current
+    if (tabs == null) {
+        indicator()
+        return
+    }
+    val isShown = LocalScreenIsActive.current
+    val isScrolling = list.isScrollInProgress
+    LaunchedEffect(isShown, isScrolling) {
+        if (isShown && isScrolling) {
+            tabs.showsScrolling = true
+        } else if (isShown) {
+            delay(SCROLL_INDICATOR_MILLIS)
+            tabs.showsScrolling = false
         }
     }
+    AnimatedVisibility(visible = isShown && tabs.showsScrolling, enter = fadeIn(), exit = fadeOut()) { indicator() }
 }
+
+private const val SCROLL_INDICATOR_MILLIS = 1000L
 
 // The curved text and the edge button share the bottom edge, so the edge button wins.
 @Composable

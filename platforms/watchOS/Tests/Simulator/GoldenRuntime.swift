@@ -28,7 +28,7 @@ final class GoldenRuntime: @unchecked Sendable {
     ]
 
     // In seconds. A dialog waits until the one before it has left the screen.
-    private static let animated: [String: TimeInterval] = ["navigation": 1, "page-title": 1, "dialog": 3, "confirmation": 1]
+    private static let animated: [String: TimeInterval] = ["navigation": 1, "page-title": 1, "tabs": 1, "dialog": 3, "confirmation": 1]
 
     // How many pictures may still get more time to become the recorded one, so that a change of the look doesn't take forever.
     private var latePictures = 10

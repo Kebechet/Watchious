@@ -63,28 +63,68 @@ struct PageView: View {
     let store: WatchiousStore
     @Environment(\.appTheme) private var theme
 
-    // The page's content in the middle of the screen, unless its controls' options put it elsewhere. A List or ScrollView
-    // takes the whole page and keeps its content off the screen's sides itself; other content gets the same margin.
     var body: some View {
+        let screen = Screen().with(page, in: theme)
+        ScreenView(node: page, screen: screen, store: store)
+            .containerBackground(for: .navigation) {
+                PageBackgroundView(style: screen.background)
+            }
+    }
+}
+
+// What a page or a TabView's tab shows around its content. A tab has that of its page too, after its own.
+struct Screen {
+    private(set) var background: BackgroundStyle?
+    private(set) var title: String?
+    private(set) var toolbarItems: [Toolbar.Item] = []
+
+    func with(_ node: UiNode, in theme: AppTheme) -> Screen {
+        var screen = self
+        screen.background = BackgroundStyle(of: node, in: theme) ?? background
+        screen.title = node.attribute("Title") ?? title
+        screen.toolbarItems = node.toolbarItems + toolbarItems
+        return screen
+    }
+}
+
+private struct ScreenKey: EnvironmentKey {
+    static let defaultValue = Screen()
+}
+
+extension EnvironmentValues {
+    var watchiousScreen: Screen {
+        get { self[ScreenKey.self] }
+        set { self[ScreenKey.self] = newValue }
+    }
+}
+
+// The content of a page or a tab in the middle of the screen, unless its controls' options put it elsewhere. A List, ScrollView or
+// TabView takes the whole page, and the first two keep their content off the screen's sides themselves; other content gets the same margin.
+struct ScreenView: View {
+    let node: UiNode
+    let screen: Screen
+    let store: WatchiousStore
+
+    var body: some View {
+        // The tabs show what is around the content.
+        let shown = node.hasTabView ? Screen() : screen
         VStack(spacing: 0) {
-            ForEach(page.placedChildren) { child in
+            ForEach(node.placedChildren) { child in
                 NodeView(node: child, store: store)
             }
         }
-        .environment(\.watchiousLayoutParent, page.scrolls ? .column : .page)
-        .scenePadding(page.scrolls ? [] : .horizontal)
+        .environment(\.watchiousScreen, screen)
+        .environment(\.watchiousLayoutParent, node.fillsPage ? .column : .page)
+        .scenePadding(node.fillsPage ? [] : .horizontal)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .containerBackground(for: .navigation) {
-            PageBackgroundView(style: BackgroundStyle(of: page, in: theme))
-        }
         // An empty title would still move the content down. Behind the content, it comes and goes without a new page's views.
         .background {
-            if let title = page.attribute("Title") {
+            if let title = shown.title {
                 Color.clear.navigationTitle(title)
             }
         }
         .toolbar {
-            PageToolbar(toolbar: Toolbar(of: page), store: store)
+            PageToolbar(toolbar: Toolbar(of: shown.toolbarItems), store: store)
         }
     }
 }

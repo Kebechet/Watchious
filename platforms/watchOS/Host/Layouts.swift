@@ -293,7 +293,7 @@ extension UiNode {
     // Whether what it shows depends on the height it gets, which is then what the controls around it leave. In a Grid, a List and a
     // ScrollView the height has no end.
     var adaptsToHeight: Bool {
-        !isInvisible && (type == "ViewThatFits" || (!["Grid", "List", "ScrollView"].contains(type) && children.contains { $0.adaptsToHeight }))
+        !isInvisible && (type == "ViewThatFits" || (!["Grid", "List", "ScrollView", "TabView"].contains(type) && children.contains { $0.adaptsToHeight }))
     }
 
     // Whether it is as wide as its place, whatever is in it.
@@ -302,7 +302,7 @@ extension UiNode {
             return false
         }
         switch type {
-        case "List", "ScrollView", "TextField":
+        case "List", "ScrollView", "TabView", "TextField":
             return true
         case "ProgressView":
             return attributes["Style"] == "Linear"

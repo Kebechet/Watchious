@@ -48,7 +48,7 @@ private val SPEAKING_THEMSELVES = setOf("Picker", "TextField")
 private val CONTAINERS = setOf("VStack", "HStack", "ZStack", "Grid", "ViewThatFits", "LabeledContent")
 
 // Whether there is something in the control that a finger can do something with.
-private fun UiNode.canBeUsed(): Boolean = events.isNotEmpty() || type == "List" || type == "ScrollView" || children.any { it.canBeUsed() }
+private fun UiNode.canBeUsed(): Boolean = events.isNotEmpty() || fillsPage() || children.any { it.canBeUsed() }
 
 // What TalkBack says instead of the control's own text, or null for that. Compose has no place for a hint, so it follows the name.
 internal fun UiNode.spokenText(ownText: String? = ownText()): String? {

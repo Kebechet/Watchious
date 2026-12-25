@@ -1,0 +1,31 @@
+@page "/tabs"
+@inject INavigation Navigation
+
+@* As in a workout app: the crown turns from the metrics to the laps, whose list scrolls to its end first, and on to the buttons. *@
+<TabView @bind-SelectedIndex="shown">
+    <Tab>
+        <Label Style="TextStyle.LargeTitle">5:12</Label>
+        <Label>142 bpm</Label>
+        <Label>@laps.Count laps</Label>
+    </Tab>
+    <Tab Title="Laps">
+        <List>
+            @foreach (var lap in laps)
+            {
+                <LabeledContent Text="@($"Lap {lap}")" Value="@($"5:{10 + lap}")" />
+            }
+        </List>
+    </Tab>
+    <Tab BackgroundColor="Colors.MidnightBlue">
+        <Label Style="TextStyle.Caption">Tab @(shown + 1) of 3</Label>
+        <Button Text="New lap" OnClick="() => laps.Add(laps.Count + 1)" />
+        <Button Text="Metrics" OnClick="() => shown = 0" />
+        <Button Text="Week" OnClick="() => Navigation.GoToAsync(Routes.Week())" />
+    </Tab>
+</TabView>
+
+@code {
+    private readonly List<int> laps = [.. Enumerable.Range(1, 8)];
+
+    private int shown;
+}

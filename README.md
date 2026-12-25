@@ -348,6 +348,7 @@ its code creates a `ClientWebSocket`, a `SocketsHttpHandler` or a class of `Syst
 | ✅ `ViewThatFits` (the first child there is room for) | `ViewThatFits` | a `Layout` of its own |
 | ✅ `ScrollView` | `ScrollView` | `Column` with rotary scrolling |
 | ✅ `List` | `List` | `TransformingLazyColumn` |
+| ✅ `TabView` and its `Tab`s (pages above each other or side by side) | `TabView` with `.verticalPage` or `.page` | `VerticalPager` / `HorizontalPager` with Material's page indicator |
 | ✅ `Section` (rows of a `List` with a header and a footer) | `Section` | `ListHeader` for the list's first row, else `ListSubHeader`; the footer is small text |
 | ✅ `LabeledContent` (a text and its value) | `LabeledContent` | the same as a row of texts |
 | ✅ `NavigationLink` (a row that opens a page) | `Button` with a chevron | tonal `Button` with a chevron, the value below its text |
@@ -370,7 +371,7 @@ its code creates a `ClientWebSocket`, a `SocketsHttpHandler` or a class of `Syst
 > the Razor team keeps by design (https://github.com/dotnet/razor/issues/12620). So the text control keeps MAUI's
 > name. Its content is the text, as in SwiftUI: `<Label>Count: @count</Label>`.
 
-Every control but `Section`, `GridRow`, `Spacer`, `ToolbarItem` and the ones on a Wear OS screen's edges (the `Wear` namespace) has the properties of MAUI's views,
+Every control but `Section`, `Tab`, `GridRow`, `Spacer`, `ToolbarItem` and the ones on a Wear OS screen's edges (the `Wear` namespace) has the properties of MAUI's views,
 under MAUI's names, and they look the same on both watches and in the preview:
 
 | Property | What it does |
@@ -792,6 +793,41 @@ A settings page is a `List` of `Section`s with labeled rows and rows that open a
 - ⚠️ Don't put a section into another one: a watch has no room for two levels of headers.
 
 The Counter sample's Settings page has all of them.
+
+### Paged screens
+
+A `TabView` holds pages that the user turns, such as a workout's metrics, its laps and its buttons. It fills the page, and dots
+tell which `Tab` is shown:
+
+```razor
+<TabView @bind-SelectedIndex="shown">
+    <Tab>
+        <Label Style="TextStyle.LargeTitle">5:12</Label>
+        <Label>142 bpm</Label>
+    </Tab>
+    <Tab Title="Laps">
+        <List>…</List>
+    </Tab>
+    <Tab BackgroundColor="Colors.MidnightBlue">
+        <Button Text="Pause" OnClick="Pause" />
+        <Button Text="Metrics" OnClick="() => shown = 0" />
+    </Tab>
+</TabView>
+```
+
+- **`Style`**: with `TabViewStyle.VerticalPage`, the default, the tabs are above each other, and the crown or a swipe up or down turns
+  them. With `HorizontalPage` they are side by side, for a swipe to the left or right.
+- **`SelectedIndex`** is the shown tab, from 0. Setting it turns to another tab, and with `@bind-SelectedIndex` it follows the user. A
+  page can't keep the user from turning; use `IsEnabled="false"` for that, which disables what is in the tabs too.
+- **A `Tab` has all that a page has:** its controls are in the middle of the screen unless their options place them, and it can hold a
+  `List` or `ScrollView`, `ToolbarItem`s, a `Title` and a background. The page's own `ToolbarItem`s, title and background show on every
+  tab, except where the tab has its own title or background.
+- **A `List` or `ScrollView` in a vertical tab scrolls to its end first.** The crown stops there, and the next turn shows the next tab. On
+  Wear OS a quick turn over several tabs also stops at one with a list.
+- **Going back on Wear OS** from a page with horizontal tabs: a swipe from the left edge of the first tab, or the button at the watch's
+  side. A swipe that starts elsewhere belongs to the tabs.
+
+The Counter sample's Tabs page has three vertical tabs, and its Week page, which the last tab opens, horizontal ones.
 
 ### Toolbar items
 

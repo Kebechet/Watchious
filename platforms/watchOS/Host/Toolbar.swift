@@ -20,23 +20,14 @@ struct Toolbar {
     private(set) var topTrailing: Item?
     private(set) var bottom: [Item] = []
 
-    init(of page: UiNode) {
-        page.children.forEach { add($0, isParentEnabled: true) }
+    init(of items: [Item]) {
+        items.forEach { add($0) }
     }
 
     // SwiftUI shows only one item in each of the top corners, and the middle of the bottom bar has place for one too, so each further one
     // goes to the bottom.
-    private mutating func add(_ node: UiNode, isParentEnabled: Bool) {
-        guard !node.isInvisible else {
-            return
-        }
-        let isEnabled = isParentEnabled && node.attribute("IsEnabled") != "false"
-        guard node.type == "ToolbarItem" else {
-            node.children.forEach { add($0, isParentEnabled: isEnabled) }
-            return
-        }
-        let item = Item(node: node, isEnabled: isEnabled)
-        switch placement(of: node) {
+    private mutating func add(_ item: Item) {
+        switch placement(of: item.node) {
         case nil where primary == nil:
             primary = item
         case "TopLeading" where topLeading == nil:
@@ -56,6 +47,23 @@ struct Toolbar {
         }
         reportUnknownValue(placement, of: "Placement", on: node.type)
         return nil
+    }
+}
+
+extension UiNode {
+    // The ones of a page or a tab. Those in a TabView are its tabs' own.
+    var toolbarItems: [Toolbar.Item] {
+        children.flatMap { $0.toolbarItems(isParentEnabled: true) }
+    }
+
+    private func toolbarItems(isParentEnabled: Bool) -> [Toolbar.Item] {
+        guard !isInvisible, type != "TabView" else {
+            return []
+        }
+        let isEnabled = isParentEnabled && attribute("IsEnabled") != "false"
+        return type == "ToolbarItem"
+            ? [Toolbar.Item(node: self, isEnabled: isEnabled)]
+            : children.flatMap { $0.toolbarItems(isParentEnabled: isEnabled) }
     }
 }
 

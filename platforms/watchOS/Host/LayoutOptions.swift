@@ -11,7 +11,7 @@ enum LayoutParent {
     case row
     // A ZStack: places a child by both, within its own size. A stack in it is only as wide as its content.
     case overlay
-    // A page without a List or ScrollView: places a child by both, each with VerticalOptions in an equal share of the
+    // A page without a List, ScrollView or TabView: places a child by both, each with VerticalOptions in an equal share of the
     // height the others leave.
     case page
 }
@@ -42,8 +42,13 @@ extension UiNode {
         attributes["VerticalOptions"] != nil
     }
 
-    var scrolls: Bool {
-        !isInvisible && (type == "List" || type == "ScrollView" || children.contains { $0.scrolls })
+    var fillsPage: Bool {
+        !isInvisible && (["List", "ScrollView", "TabView"].contains(type) || children.contains { $0.fillsPage })
+    }
+
+    // Not the ones in its tabs.
+    var hasTabView: Bool {
+        children.contains { !$0.isInvisible && ($0.type == "TabView" || $0.hasTabView) }
     }
 
     // Blank text between the markup's tags, toolbar items, Wear OS's own controls, invisible ones and a section's header or footer without

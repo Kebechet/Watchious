@@ -91,7 +91,6 @@ internal fun UiNode.fillsHeight(): Boolean = !takesNoPlace() && attributes["Heig
 
 // In a Grid, a List and a ScrollView the height has no end.
 private fun UiNode.adaptsToHeight(): Boolean =
-    type == "ViewThatFits" || (type != "Grid" && type != "List" && type != "ScrollView" && children.any { it.adaptsToHeight() })
+    type == "ViewThatFits" || (type != "Grid" && !fillsPage() && children.any { it.adaptsToHeight() })
 
-// Compose can't tell how large what scrolls wants to be.
-internal fun UiNode.scrolls(): Boolean = !takesNoPlace() && (type == "List" || type == "ScrollView" || children.any { it.scrolls() })
+internal fun UiNode.scrolls(): Boolean = !takesNoPlace() && (fillsPage() || children.any { it.scrolls() })

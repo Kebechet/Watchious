@@ -32,6 +32,7 @@ public class GoldenTests
         ["button-styles"] = () => RecordStepsAsync<GoldenButtonStylesPage>("Buttons in every style.", 5),
         ["button-content"] = () => RecordStepsAsync<GoldenButtonContentPage>("Buttons with an icon and a second text, small ones, and ones in a List.", 6),
         ["layout"] = () => RecordStepsAsync<GoldenLayoutPage>("Grids, a ZStack, Spacers and views that fit, on pages.", 5),
+        ["tabs"] = () => RecordStepsAsync<GoldenTabsPage>("A page's tabs, turned by the page.", 6),
         ["toolbar"] = () => RecordStepsAsync<GoldenToolbarPage>("The toolbar items of pages that scroll and of one that doesn't.", 6),
         ["text"] = () => RecordStepsAsync<GoldenTextPage>("Text between controls, in a Label and in an attribute.", 3),
         ["long-text"] = () => RecordStepsAsync<GoldenLongTextPage>("Texts that don't fit in one line.", 4),
