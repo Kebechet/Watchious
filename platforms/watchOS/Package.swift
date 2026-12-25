@@ -2,9 +2,9 @@
 import Foundation
 import PackageDescription
 
-// Only for the tests of the host's tree, which need no watch: `swift test` in this folder. The host itself is compiled by
+// Only for the tests of the host's tree and texts, which need no watch: `swift test` in this folder. The host itself is compiled by
 // Kebechet.Watchious.Sdk's build scripts, from the sources in Host.
-let tree = ["UiTree.swift", "UiNode.swift"]
+let tree = ["UiTree.swift", "UiNode.swift", "TypedText.swift"]
 let rest = try FileManager.default.contentsOfDirectory(atPath: Context.packageDirectory + "/Host").filter { !tree.contains($0) }
 
 let package = Package(

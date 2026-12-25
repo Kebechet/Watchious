@@ -17,7 +17,7 @@ final class GoldenRuntime: @unchecked Sendable {
     // The C# side's own, and what only Wear OS has.
     private static let notForThisHost: Set<String> = [
         "Page.Route", "Image.MaterialIcon", "Button.MaterialIcon", "IconButton.MaterialIcon", "ToolbarItem.MaterialIcon", "Card.MaterialIcon",
-        "NavigationStack.UseDynamicColor",
+        "NavigationStack.UseDynamicColor", "TextField.UseSystemInput",
         // Over the app once something fails (ErrorOverlay).
         "NavigationStack.ErrorText", "NavigationStack.DismissText",
     ]

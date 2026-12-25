@@ -3,34 +3,30 @@ using Microsoft.AspNetCore.Components.Rendering;
 
 namespace Watchious.Controls;
 
-// Text input: on watchOS SwiftUI's TextField, which opens the system's dictation, Scribble and keyboard input; on
-// Wear OS a text field that brings up the system keyboard.
-// <TextField Placeholder="Name" @bind-Text="name" />
-public sealed class TextField : View
+// A line of text. On watchOS SwiftUI's TextField, which opens the system's input: keyboard, dictation and Scribble. On Wear OS a text
+// field that brings up the system's keyboard, which has a key for dictation.
+// <TextField Placeholder="Name" @bind-Text="name" Completed="SaveAsync" />
+public sealed class TextField : TextInput
 {
+    // Shows dots. ⚠️ Not for the password of an account on Wear OS: Google's quality guidelines forbid to ask for one on the watch, and
+    // sign-in goes through the phone (https://developer.android.com/docs/quality-guidelines/wear-app-quality, WO-P6).
     [Parameter]
-    public string? Placeholder { get; set; }
+    public bool IsPassword { get; set; }
 
+    // Wear OS only, for a reply and the like: a tap opens the system's full-screen input, where the user picks between voice, keyboard,
+    // handwriting and emoji. ⚠️ It always starts empty, and what the user writes replaces the Text. An Apple Watch does the same for any
+    // TextField, there with the Text to start from.
     [Parameter]
-    public string? Text { get; set; }
-
-    [Parameter]
-    public EventCallback<string> TextChanged { get; set; }
+    public bool UseSystemInput { get; set; }
 
     protected override void BuildRenderTree(RenderTreeBuilder builder)
     {
         builder.OpenElement(0, nameof(TextField));
-        builder.AddAttribute(1, nameof(Placeholder), Placeholder);
-        builder.AddAttribute(2, nameof(Text), Text ?? "");
-        builder.AddAttribute(3, "onchanged", EventCallback.Factory.Create<NativeEventArgs>(this, OnNativeChangedAsync));
+        AddInputAttributes(builder);
+        builder.AddAttribute(8, nameof(IsPassword), IsPassword ? ProtocolValue.Of(true) : null);
+        builder.AddAttribute(9, nameof(UseSystemInput), UseSystemInput && !IsPassword ? ProtocolValue.Of(true) : null);
         AddViewAttributes(builder);
         AddTextColor(builder);
         builder.CloseElement();
-    }
-
-    // The page decides, as with Toggle: a page that refuses the new text gets its own shown again.
-    private Task OnNativeChangedAsync(NativeEventArgs args)
-    {
-        return TextChanged.InvokeAsync(args.Value ?? "");
     }
 }

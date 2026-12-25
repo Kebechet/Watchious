@@ -1,5 +1,6 @@
 package com.kebechet.watchious.host
 
+import android.app.Activity
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -80,7 +81,11 @@ internal class ScreenshotTest(private val name: String) {
                         configurationOfSize(watch.size),
                 ) {
                     Box(Modifier.clip(CircleShape).background(Color.Black)) {
-                        CompositionLocalProvider(LocalClock provides { NOW }, LocalIsAmbient provides (name == "ambient")) {
+                        CompositionLocalProvider(
+                            LocalClock provides { NOW },
+                            LocalIsAmbient provides (name == "ambient"),
+                            LocalSystemInput provides SystemInput(view.context as Activity),
+                        ) {
                             WatchiousScreen(tree.root, error = null, onDismissError = {}, dispatch = { _, _, _ -> })
                         }
                     }

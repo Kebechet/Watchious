@@ -27,6 +27,7 @@
         "IconButton" => IconButton,
         "Toggle" => Toggle,
         "TextField" => TextField,
+        "Editor" => Editor,
         "Picker" => Picker,
         "ProgressView" => ProgressView,
         "Image" => Image,
@@ -101,7 +102,17 @@
                                               VerticalOptions="@vertical" />;
 
     private RenderFragment TextField => @<TextField Placeholder="@AtStep("Name", null, "Nickname")" Text="@AtStep("Ada", null, "Grace")"
+                                                    Keyboard="AtStep(Keyboard.Numeric, Keyboard.Default, Keyboard.Email)" MaxLength="AtStep(20, int.MaxValue, 5)"
+                                                    IsReadOnly="AtStep(true, false, false)" IsPassword="AtStep(false, false, true)"
+                                                    UseSystemInput="AtStep(true, false, false)"
+                                                    Completed="@AtStep(EventCallback.Factory.Create(this, Nothing), default, EventCallback.Factory.Create(this, Nothing))"
                                                     HorizontalOptions="@horizontal" VerticalOptions="@vertical" />;
+
+    private RenderFragment Editor => @<Editor Placeholder="@AtStep("Note", null, "Diary")" Text="@AtStep("Milk", null, "Milk and\nbread")"
+                                              Keyboard="AtStep(Keyboard.Plain, Keyboard.Default, Keyboard.Url)" MaxLength="AtStep(200, int.MaxValue, 50)"
+                                              IsReadOnly="AtStep(true, false, false)"
+                                              Completed="@AtStep(EventCallback.Factory.Create(this, Nothing), default, EventCallback.Factory.Create(this, Nothing))"
+                                              HorizontalOptions="@horizontal" VerticalOptions="@vertical" />;
 
     private RenderFragment Picker => @<Picker Text="@AtStep("Reps", null, "Sets")" Items="@(AtStep<string[]>(["8", "10", "12"], [], ["1", "2"]))"
                                               SelectedIndex="@AtStep(2, 0, 1)" HorizontalOptions="@horizontal" VerticalOptions="@vertical" />;

@@ -427,7 +427,8 @@ its code creates a `ClientWebSocket`, a `SocketsHttpHandler` or a class of `Syst
 | ✅ `Slider` (a value as a bar with − and +) | `Slider` | `Slider`, which the crown turns too |
 | ✅ `Stepper` (a value between − and +) | `Stepper` | `Stepper` on a page of its own, else the same buttons in a row |
 | ✅ `DigitalCrownRotation` (the crown turns a value) | `.digitalCrownRotation` on its content | its content with `onRotaryScrollEvent` |
-| ✅ `TextField` | `TextField` | `BasicTextField` with the system keyboard |
+| ✅ `TextField` ([a line of text](#text-input)) | `TextField` / `SecureField` | `BasicTextField` with the system keyboard, or the system's full-screen input |
+| ✅ `Editor` (a text of several lines) | `TextField` with a vertical axis under the drawn text | `BasicTextField` of several lines |
 | ✅ `Gauge` (a value in a range) | `Gauge` | `CircularProgressIndicator` / `LinearProgressIndicator` with the gauge's texts |
 | ✅ `ToolbarItem` (an action of the page) | `ToolbarItem` in the bars at the top and bottom | `EdgeButton`, and rows of `IconButton` / `CompactButton` around the content |
 | ✅ `Wear.TimeText` (Wear OS only) | nothing | `TimeText` on the screen's top edge |
@@ -457,7 +458,7 @@ under MAUI's names, and they look the same on both watches and in the preview:
 | `BackgroundColor`, `Background` | A color or one of MAUI's brushes. The brush wins |
 
 - A control that is smaller than its size sits in the middle of it.
-- The background is a rectangle behind the control, inside its margin. A `Button`, `Card`, `Toggle`, `Slider` and `TextField` have a shape of
+- The background is a rectangle behind the control, inside its margin. A `Button`, `Card`, `Toggle`, `Slider`, `TextField` and `Editor` have a shape of
   their own, and their background fills that: the capsule of a button, or the whole row of a `List` on an Apple Watch. Their
   text and a `Label`'s turns white or black, whichever can be read on it, unless a `TextColor` says otherwise.
 - The controls on a Wear OS screen's edges have `IsVisible`, and `ToolbarItem` has `IsEnabled` too.
@@ -483,7 +484,7 @@ The Counter sample's Properties page has switches for some of them. MAUI's `Hori
   both options, and each one with `VerticalOptions` gets an equal share of the height the others leave, so `Start` puts
   it at the top and `End` at the bottom.
 - `Start`, `Center` and `End` keep a control's own size; a long text still wraps. `Fill` stretches a `VStack`,
-  `Button`, `TextField` or labeled `Toggle` across the width; any other control sits centered, and nothing but a `ZStack`
+  `Button`, `TextField`, `Editor` or labeled `Toggle` across the width; any other control sits centered, and nothing but a `ZStack`
   stretches vertically. A linear `ProgressView` always spans the width.
 - Without options a control keeps its place: centered, with buttons, text fields, labeled toggles and linear progress
   views across the width of a vertical stack. In a `List` row each platform keeps its own place: leading on watchOS,
@@ -681,7 +682,7 @@ builder.ConfigureTheme(theme =>
 
 The Counter sample's Theme page changes all of them while the app runs.
 
-A control with a value (`Toggle`, `Picker`, `Slider`, `Stepper`, `DigitalCrownRotation`, `TextField`) shows the value the page passes it. With
+A control with a value (`Toggle`, `Picker`, `Slider`, `Stepper`, `DigitalCrownRotation`, `TextField`, `Editor`) shows the value the page passes it. With
 `@bind-IsOn`, `@bind-SelectedIndex`, `@bind-Value` or `@bind-Text` the page takes the user's change; a page that handles the
 change itself and doesn't take it, because what it starts failed, keeps the control as it was. While the user types or turns the
 crown, the control shows the user's value, and half a second after the last change the page's.
@@ -907,6 +908,37 @@ A volume, a number of reps or a weight is set by touch, by the crown or by the s
 - In the preview the mouse wheel and the arrow keys stand in for the crown.
 
 The Counter sample's Sliders page shows them.
+
+### Text input
+
+`TextField` takes a line of text and `Editor` a longer one, such as a note, which grows with its text:
+
+```razor
+<TextField Placeholder="Distance in km" @bind-Text="distance" Keyboard="Keyboard.Numeric" Completed="SaveAsync" />
+<TextField Placeholder="PIN" @bind-Text="pin" Keyboard="Keyboard.Numeric" IsPassword="true" MaxLength="4" />
+<TextField Placeholder="Reply" @bind-Text="reply" UseSystemInput="true" Completed="SendAsync" />
+<Editor Placeholder="Note" @bind-Text="note" />
+```
+
+- `Completed` runs when the user is done: with "Done" on an Apple Watch and with the keyboard's ✓ on Wear OS. The bound text is the new
+  one by then. Leaving the keyboard in another way doesn't run it.
+- `Keyboard` tells the watch what the text is: `Default`, `Plain` (no corrections, no capital letters), `Numeric`, `Telephone`, `Email`
+  or `Url`.
+- ⚠️ **An Apple Watch shows its letters first for each of them.** Apple's documentation promises a number pad for phone numbers, but
+  watchOS 27.2 has none in the simulator. A `Picker`, `Stepper`, `Slider` or `DigitalCrownRotation` is the better way to a number on both
+  watches.
+- On Wear OS `UseSystemInput` opens the system's full-screen input instead of the keyboard: the user picks between voice, keyboard and
+  emoji. It suits a reply, because it always starts empty, and what the user writes replaces the text. On a watch without it the
+  keyboard opens. An Apple Watch has the same choice for every field, and starts with its text.
+- `MaxLength` cuts off what the user writes beyond it, never in the middle of an emoji. `IsReadOnly` shows the text as usual and
+  doesn't open the keyboard, while `IsEnabled="false"` dims the field too.
+- The Apple Watch's keyboard and Google's on Wear OS have no key for a new line, and show the ones in an `Editor`'s text as spaces. They
+  stay in the text.
+- ⚠️ **Don't let the user type the password of an account on Wear OS.** [Google's quality guidelines](docs/wear-os-quality.md) forbid it; the
+  user signs in on the phone.
+- In the preview Enter is "Done", and in an `Editor` Ctrl+Enter.
+
+The Counter sample's Text input page has one of each.
 
 ### Taps, long presses and swipes
 
@@ -1253,7 +1285,7 @@ in every style. It is for a value that goes up and down; `ProgressView` is for s
 | `DisplayAlertAsync(title, message, cancel)` | `.alert` | `AlertDialog` with an edge button | |
 | `DisplayAlertAsync(title, message, accept, cancel, isDestructive)` | `.alert` | `AlertDialog` with ✓ and ✕ | `true` for accept |
 | `DisplayActionSheetAsync(title, cancel, destructive, buttons)` | `.confirmationDialog`, whose ✕ is cancel | `AlertDialog` with a list of buttons | The text of the chosen button |
-| `DisplayPromptAsync(title, message, accept, cancel, placeholder, initialValue)` | A sheet with a `TextField`, whose ✕ is cancel | `AlertDialog` with a text field, ✓ and ✕ | The text, or `null` for cancel |
+| `DisplayPromptAsync(title, message, accept, cancel, placeholder, maxLength, keyboard, initialValue)` | A sheet with a `TextField`, whose ✕ is cancel | `AlertDialog` with a text field, ✓ and ✕ | The text, or `null` for cancel |
 | `DisplayConfirmationAsync(kind, text, duration)` | The host's own, with an SF Symbol | `SuccessConfirmationDialog`, `FailureConfirmationDialog` or `OpenOnPhoneDialog` | None: it closes by itself |
 
 - ⚠️ **Wear OS shows accept and cancel as ✓ and ✕**, as its own dialogs do; only TalkBack reads their texts. So let the title ask

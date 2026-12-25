@@ -140,6 +140,11 @@ public abstract class WatchiousActivity : Activity
     protected override void OnActivityResult(int requestCode, Result resultCode, Intent? data)
     {
         base.OnActivityResult(requestCode, resultCode, data);
+        if (_host is not null && _host.HandleActivityResult(requestCode, data))
+        {
+            return;
+        }
+
         if (!WatchiousProcess.OnActivityResult(requestCode))
         {
             WatchiousProcess.CallExtensions(extension => extension.OnActivityResult(this, requestCode, resultCode, data));

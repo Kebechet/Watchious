@@ -1,0 +1,47 @@
+@* Text fields and editors where they look different: with and without a text, on a color, in a List, dimmed, and with a height. *@
+@inherits GoldenPage
+
+@if (State.Step == 0)
+{
+    <ScrollView>
+        <VStack Spacing="6">
+            <Editor Placeholder="Note" />
+            <Editor Text="Milk, bread and a lot of other things for the whole week" />
+            <TextField Placeholder="PIN" Text="1234" IsPassword="true" />
+        </VStack>
+    </ScrollView>
+}
+else if (State.Step == 1)
+{
+    <ScrollView>
+        <VStack Spacing="6">
+            <Editor Text="@("Milk\nBread\nEggs\nButter")" BackgroundColor="Colors.DarkSlateBlue" />
+            <Editor Placeholder="Note" BackgroundColor="Colors.Orange" />
+            <TextField Text="1234" IsPassword="true" BackgroundColor="Colors.DarkSlateBlue" />
+        </VStack>
+    </ScrollView>
+}
+else if (State.Step == 2)
+{
+    <List>
+        <Editor Text="Milk, bread and a lot of other things for the whole week" />
+        <TextField Text="1234" IsPassword="true" />
+        <TextField Text="WX-1024" IsReadOnly="true" />
+        <TextField Placeholder="Reply" UseSystemInput="true" />
+    </List>
+}
+else if (State.Step == 3)
+{
+    <VStack Spacing="6">
+        <Editor Text="Milk, bread and a lot of other things for the whole week" HeightRequest="60" />
+        <Editor Text="Milk" IsEnabled="false" />
+    </VStack>
+}
+else
+{
+    <VStack Spacing="6">
+        <TextField Text="On my way to the park" UseSystemInput="true" />
+        <TextField Text="Milk" UseSystemInput="true" IsEnabled="false" BackgroundColor="Colors.Orange" />
+        <TextField Text="WX-1024" IsReadOnly="true" />
+    </VStack>
+}

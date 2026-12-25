@@ -1,3 +1,4 @@
+using Watchious.Controls;
 using Watchious.Essentials;
 
 namespace Watchious.Navigation;
@@ -34,6 +35,10 @@ internal sealed class DialogRequest(DialogStyle style, string title, string? mes
     public bool HasTextField { get; init; }
 
     public string? Placeholder { get; init; }
+
+    public int MaxLength { get; init; } = int.MaxValue;
+
+    public Keyboard Keyboard { get; init; }
 
     public ConfirmationKind? Kind { get; init; }
 
@@ -114,13 +119,18 @@ internal sealed class DialogService(WatchiousTexts texts) : IDialogService
         string? accept = null,
         string? cancel = null,
         string? placeholder = null,
+        int maxLength = int.MaxValue,
+        Keyboard keyboard = Keyboard.Default,
         string initialValue = "")
     {
+        ArgumentOutOfRangeException.ThrowIfNegative(maxLength);
         var acceptButton = Button(accept ?? texts.OK, DialogButtonRole.None);
         var request = new DialogRequest(DialogStyle.Alert, title, message, [acceptButton, Cancel(cancel ?? texts.Cancel)])
         {
             HasTextField = true,
             Placeholder = placeholder,
+            MaxLength = maxLength,
+            Keyboard = keyboard,
             Text = initialValue,
         };
         var answer = await ShowAsync(request);

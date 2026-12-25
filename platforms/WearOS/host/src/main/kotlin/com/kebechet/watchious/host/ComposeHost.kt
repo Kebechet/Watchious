@@ -2,6 +2,7 @@ package com.kebechet.watchious.host
 
 import android.app.Activity
 import android.app.Application
+import android.content.Intent
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -31,6 +32,7 @@ internal class ComposeHost(private val activity: Activity) {
     private val owner = HostOwner(activity)
     private val tree = UiTree()
     private val backNavigation = BackNavigation(activity)
+    private val systemInput = SystemInput(activity)
     private val pendingPatches = ConcurrentLinkedQueue<ByteArray>()
     private var eventListener: WatchiousEventListener? = null
     private val isAmbient = mutableStateOf(false)
@@ -43,6 +45,7 @@ internal class ComposeHost(private val activity: Activity) {
         setContent {
             CompositionLocalProvider(
                 LocalBackNavigation provides backNavigation,
+                LocalSystemInput provides systemInput,
                 LocalIsAmbient provides isAmbient.value,
                 LocalAmbientUpdates provides ambientUpdates.intValue,
             ) {
@@ -91,6 +94,8 @@ internal class ComposeHost(private val activity: Activity) {
     }
 
     fun handleBack(): Boolean = backNavigation.handleBack()
+
+    fun handleActivityResult(requestCode: Int, data: Intent?): Boolean = systemInput.onActivityResult(requestCode, data)
 
     fun setAmbient(ambient: Boolean) {
         mainHandler.post { isAmbient.value = ambient }

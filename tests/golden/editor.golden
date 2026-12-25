@@ -1,0 +1,93 @@
+# Editor: with all it can send, without what is optional, and with other values.
+> AwAAAAsAAAAAAQEAAAAPAAAATmF2aWdhdGlvblN0YWNrBQEAAAAEAAAAYmFjawEAAAAAAAAAAQIAAAAEAAAAUGFnZQMCAAAABQAAAFJvdXRlAQAAAC8IAQAAAAAAAAACAAAACAAAAAAAAAAAAQAAAAEDAAAABgAAAFZTdGFjawIEAAAABQAAAAogICAgCAMAAAAAAAAABAAAAAgCAAAAAAAAAAMAAAABBQAAAAYAAABFZGl0b3IDBQAAAAsAAABQbGFjZWhvbGRlcgQAAABOb3RlAwUAAAAEAAAAVGV4dAQAAABNaWxrBQUAAAAHAAAAY2hhbmdlZAIAAAAAAAAABQUAAAAJAAAAY29tcGxldGVkAwAAAAAAAAADBQAAAAgAAABLZXlib2FyZAUAAABQbGFpbgMFAAAACQAAAE1heExlbmd0aAMAAAAyMDADBQAAAAoAAABJc1JlYWRPbmx5BAAAAHRydWUDBQAAABEAAABIb3Jpem9udGFsT3B0aW9ucwUAAABTdGFydAMFAAAADwAAAFZlcnRpY2FsT3B0aW9ucwMAAABFbmQIAwAAAAAAAAAFAAAAAQYAAAAGAAAASFN0YWNrCAMAAAACAAAABgAAAAEHAAAABgAAAEVkaXRvcgMHAAAACwAAAFBsYWNlaG9sZGVyBAAAAE5vdGUDBwAAAAQAAABUZXh0BAAAAE1pbGsFBwAAAAcAAABjaGFuZ2VkBAAAAAAAAAAFBwAAAAkAAABjb21wbGV0ZWQFAAAAAAAAAAMHAAAACAAAAEtleWJvYXJkBQAAAFBsYWluAwcAAAAJAAAATWF4TGVuZ3RoAwAAADIwMAMHAAAACgAAAElzUmVhZE9ubHkEAAAAdHJ1ZQMHAAAAEQAAAEhvcml6b250YWxPcHRpb25zBQAAAFN0YXJ0AwcAAAAPAAAAVmVydGljYWxPcHRpb25zAwAAAEVuZAgGAAAAAAAAAAcAAAA=
+  Reset
+  CreateElement 1 NavigationStack
+  SetEvent 1 back=1
+  CreateElement 2 Page
+  SetAttribute 2 Route=/
+  InsertChild 1[0] 2
+  InsertChild 0[0] 1
+  CreateElement 3 VStack
+  CreateText 4 "\n    "
+  InsertChild 3[0] 4
+  InsertChild 2[0] 3
+  CreateElement 5 Editor
+  SetAttribute 5 Placeholder=Note
+  SetAttribute 5 Text=Milk
+  SetEvent 5 changed=2
+  SetEvent 5 completed=3
+  SetAttribute 5 Keyboard=Plain
+  SetAttribute 5 MaxLength=200
+  SetAttribute 5 IsReadOnly=true
+  SetAttribute 5 HorizontalOptions=Start
+  SetAttribute 5 VerticalOptions=End
+  InsertChild 3[0] 5
+  CreateElement 6 HStack
+  InsertChild 3[2] 6
+  CreateElement 7 Editor
+  SetAttribute 7 Placeholder=Note
+  SetAttribute 7 Text=Milk
+  SetEvent 7 changed=4
+  SetEvent 7 completed=5
+  SetAttribute 7 Keyboard=Plain
+  SetAttribute 7 MaxLength=200
+  SetAttribute 7 IsReadOnly=true
+  SetAttribute 7 HorizontalOptions=Start
+  SetAttribute 7 VerticalOptions=End
+  InsertChild 6[0] 7
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 VStack
+|         5 Editor HorizontalOptions="Start" IsReadOnly="true" Keyboard="Plain" MaxLength="200" Placeholder="Note" Text="Milk" VerticalOptions="End" @changed=2 @completed=3
+|         4 #text "\n    "
+|         6 HStack
+|           7 Editor HorizontalOptions="Start" IsReadOnly="true" Keyboard="Plain" MaxLength="200" Placeholder="Note" Text="Milk" VerticalOptions="End" @changed=4 @completed=5
+> AwAAAAQFAAAACwAAAFBsYWNlaG9sZGVyAwUAAAAEAAAAVGV4dAAAAAAGBQAAAAkAAABjb21wbGV0ZWQEBQAAAAgAAABLZXlib2FyZAQFAAAACQAAAE1heExlbmd0aAQFAAAACgAAAElzUmVhZE9ubHkEBQAAABEAAABIb3Jpem9udGFsT3B0aW9ucwQFAAAADwAAAFZlcnRpY2FsT3B0aW9ucwQHAAAACwAAAFBsYWNlaG9sZGVyAwcAAAAEAAAAVGV4dAAAAAAGBwAAAAkAAABjb21wbGV0ZWQEBwAAAAgAAABLZXlib2FyZAQHAAAACQAAAE1heExlbmd0aAQHAAAACgAAAElzUmVhZE9ubHkEBwAAABEAAABIb3Jpem9udGFsT3B0aW9ucwQHAAAADwAAAFZlcnRpY2FsT3B0aW9ucw==
+  RemoveAttribute 5 Placeholder
+  SetAttribute 5 Text=
+  RemoveEvent 5 completed
+  RemoveAttribute 5 Keyboard
+  RemoveAttribute 5 MaxLength
+  RemoveAttribute 5 IsReadOnly
+  RemoveAttribute 5 HorizontalOptions
+  RemoveAttribute 5 VerticalOptions
+  RemoveAttribute 7 Placeholder
+  SetAttribute 7 Text=
+  RemoveEvent 7 completed
+  RemoveAttribute 7 Keyboard
+  RemoveAttribute 7 MaxLength
+  RemoveAttribute 7 IsReadOnly
+  RemoveAttribute 7 HorizontalOptions
+  RemoveAttribute 7 VerticalOptions
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 VStack
+|         5 Editor Text="" @changed=2
+|         4 #text "\n    "
+|         6 HStack
+|           7 Editor Text="" @changed=4
+> AwAAAAMFAAAACwAAAFBsYWNlaG9sZGVyBQAAAERpYXJ5AwUAAAAEAAAAVGV4dA4AAABNaWxrIGFuZApicmVhZAUFAAAACQAAAGNvbXBsZXRlZAYAAAAAAAAAAwUAAAAIAAAAS2V5Ym9hcmQDAAAAVXJsAwUAAAAJAAAATWF4TGVuZ3RoAgAAADUwAwUAAAARAAAASG9yaXpvbnRhbE9wdGlvbnMEAAAARmlsbAMFAAAADwAAAFZlcnRpY2FsT3B0aW9ucwYAAABDZW50ZXIDBwAAAAsAAABQbGFjZWhvbGRlcgUAAABEaWFyeQMHAAAABAAAAFRleHQOAAAATWlsayBhbmQKYnJlYWQFBwAAAAkAAABjb21wbGV0ZWQHAAAAAAAAAAMHAAAACAAAAEtleWJvYXJkAwAAAFVybAMHAAAACQAAAE1heExlbmd0aAIAAAA1MAMHAAAAEQAAAEhvcml6b250YWxPcHRpb25zBAAAAEZpbGwDBwAAAA8AAABWZXJ0aWNhbE9wdGlvbnMGAAAAQ2VudGVy
+  SetAttribute 5 Placeholder=Diary
+  SetAttribute 5 Text=Milk and\nbread
+  SetEvent 5 completed=6
+  SetAttribute 5 Keyboard=Url
+  SetAttribute 5 MaxLength=50
+  SetAttribute 5 HorizontalOptions=Fill
+  SetAttribute 5 VerticalOptions=Center
+  SetAttribute 7 Placeholder=Diary
+  SetAttribute 7 Text=Milk and\nbread
+  SetEvent 7 completed=7
+  SetAttribute 7 Keyboard=Url
+  SetAttribute 7 MaxLength=50
+  SetAttribute 7 HorizontalOptions=Fill
+  SetAttribute 7 VerticalOptions=Center
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 VStack
+|         5 Editor HorizontalOptions="Fill" Keyboard="Url" MaxLength="50" Placeholder="Diary" Text="Milk and\nbread" VerticalOptions="Center" @changed=2 @completed=6
+|         4 #text "\n    "
+|         6 HStack
+|           7 Editor HorizontalOptions="Fill" Keyboard="Url" MaxLength="50" Placeholder="Diary" Text="Milk and\nbread" VerticalOptions="Center" @changed=4 @completed=7

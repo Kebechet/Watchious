@@ -87,6 +87,9 @@
   <data name="Gestures" xml:space="preserve">
     <value>الإيماءات</value>
   </data>
+  <data name="TextInput" xml:space="preserve">
+    <value>إدخال النص</value>
+  </data>
   <data name="Timer" xml:space="preserve">
     <value>المؤقت</value>
   </data>

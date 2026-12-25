@@ -106,6 +106,7 @@ built, with the third-party libraries of components 8 to 12 below, each under it
      androidx.transition:transition:1.6.0
      androidx.versionedparcelable:versionedparcelable:1.1.1
      androidx.wear:wear-core:1.1.0
+     androidx.wear:wear-input:1.2.0
      androidx.wear.compose:compose-foundation:1.7.2
      androidx.wear.compose:compose-material-core:1.7.2
      androidx.wear.compose:compose-material3:1.7.2

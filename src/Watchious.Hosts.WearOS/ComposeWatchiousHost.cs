@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Runtime.CompilerServices;
 using Android.App;
+using Android.Content;
 using Android.Content.PM;
 using Android.Views;
 using Watchious.Hosting;
@@ -35,6 +36,11 @@ public sealed class ComposeWatchiousHost : Java.Lang.Object, IWatchiousHost, IWa
     public bool HandleBack()
     {
         return _composeHost.HandleBack();
+    }
+
+    public bool HandleActivityResult(int requestCode, Intent? data)
+    {
+        return _composeHost.HandleActivityResult(requestCode, data);
     }
 
     public Task StartAsync(WatchiousApp app)

@@ -21,6 +21,7 @@ public partial class HostCoverageTests
         [nameof(Image.AppleSymbol)] = "watchOS",
         [nameof(Image.MaterialIcon)] = "WearOS",
         [nameof(ITheme.UseDynamicColor)] = "WearOS",
+        [nameof(TextField.UseSystemInput)] = "WearOS",
         ["DismissText"] = "watchOS",
         ["BackText"] = "watchOS",
         ["CancelledBackCount"] = "watchOS",
@@ -28,8 +29,8 @@ public partial class HostCoverageTests
     };
 
     // The preview shows the exception itself where a watch says that something went wrong. And it shows only what C# has changed, so a
-    // cancelled way back leaves nothing to undo.
-    private static readonly string[] NotInPreview = ["ErrorText", "DismissText", "CancelledBackCount"];
+    // cancelled way back leaves nothing to undo. Every text is written with the computer's keyboard.
+    private static readonly string[] NotInPreview = ["ErrorText", "DismissText", "CancelledBackCount", nameof(TextField.UseSystemInput)];
 
     private static readonly string Root = FindRepositoryRoot();
 
@@ -243,11 +244,11 @@ public partial class HostCoverageTests
         return names;
     }
 
-    // The attributes that a method of View or TextControl adds to each control that calls it.
+    // The attributes that a method of View, TextControl or TextInput adds to each control that calls it.
     private static string SharedAttributes(string method)
     {
         var folder = Path.Combine(Root, "src", "Watchious.Controls", "Controls");
-        var source = File.ReadAllText(Path.Combine(folder, "View.cs")) + File.ReadAllText(Path.Combine(folder, "TextControl.cs"));
+        var source = string.Concat(new[] { "View.cs", "TextControl.cs", "TextInput.cs" }.Select(file => File.ReadAllText(Path.Combine(folder, file))));
         var start = source.IndexOf($"void {method}(", StringComparison.Ordinal);
         return source[start..source.IndexOf("    }", start, StringComparison.Ordinal)];
     }
@@ -294,7 +295,7 @@ public partial class HostCoverageTests
     [GeneratedRegex(@"OpenElement\(\d+,\s*(nameof\((?<name>\w+)\)|""(?<name>[\w.]+)"")\)")]
     private static partial Regex OpenElement();
 
-    [GeneratedRegex(@"\b(?<method>AddViewAttributes|AddTextAttributes|AddTextColor)\(builder(, TextColor)?\);")]
+    [GeneratedRegex(@"\b(?<method>AddViewAttributes|AddTextAttributes|AddInputAttributes|AddTextColor)\(builder(, TextColor)?\);")]
     private static partial Regex SharedAttributesCall();
 
     [GeneratedRegex(@"AddAttribute\([\w +]+,\s*(nameof\((?<name>\w+)\)|""(?<name>\w+)"")")]

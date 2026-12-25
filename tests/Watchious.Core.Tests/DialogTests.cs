@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
+using Watchious.Controls;
 using Watchious.Core.Tests.Pages;
 using Watchious.Hosting;
 using Watchious.Navigation;
@@ -123,6 +124,25 @@ public class DialogTests
         initialText.ShouldBe("Morning run");
         field.Attribute("Placeholder").ShouldBe("Run");
         (await answer).ShouldBe(expected);
+    }
+
+    [Fact]
+    public async Task Prompt_HasTheKeyboardForItsAnswer()
+    {
+        // Arrange
+        var (app, host) = await StartAsync();
+        await using var disposeApp = app;
+        var dialogs = app.Services.GetRequiredService<IDialogService>();
+
+        // Act
+        var answer = dialogs.DisplayPromptAsync("Distance", maxLength: 5, keyboard: Keyboard.Numeric);
+
+        // Assert
+        var field = Dialog(host)!.Single("TextField");
+        field.Attribute("Keyboard").ShouldBe("Numeric");
+        field.Attribute("MaxLength").ShouldBe("5");
+        await DismissAsync(app, host);
+        (await answer).ShouldBeNull();
     }
 
     [Fact]

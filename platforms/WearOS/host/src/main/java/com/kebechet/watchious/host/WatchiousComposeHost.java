@@ -1,6 +1,7 @@
 package com.kebechet.watchious.host;
 
 import android.app.Activity;
+import android.content.Intent;
 import android.view.View;
 
 import androidx.annotation.NonNull;
@@ -39,6 +40,11 @@ public final class WatchiousComposeHost {
     // deliver the back button to the host directly.
     public boolean handleBack() {
         return host.handleBack();
+    }
+
+    // For Activity.onActivityResult. False when the host didn't start the activity that the result is from.
+    public boolean handleActivityResult(int requestCode, @Nullable Intent data) {
+        return host.handleActivityResult(requestCode, data);
     }
 
     public void setEventListener(@Nullable WatchiousEventListener listener) {

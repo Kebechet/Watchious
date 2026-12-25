@@ -1,6 +1,7 @@
 package com.kebechet.watchious.live
 
 import android.app.Activity
+import android.content.Intent
 import android.os.Bundle
 import com.kebechet.watchious.host.WatchiousComposeHost
 
@@ -39,6 +40,13 @@ class LiveActivity : Activity() {
             @Suppress("DEPRECATION")
             super.onBackPressed()
         }
+    }
+
+    @Deprecated("The way for an activity without androidx.activity.")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        @Suppress("DEPRECATION")
+        super.onActivityResult(requestCode, resultCode, data)
+        host.handleActivityResult(requestCode, data)
     }
 
     override fun onDestroy() {

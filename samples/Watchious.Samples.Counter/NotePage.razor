@@ -5,7 +5,7 @@
 @inject IPreferences Preferences
 
 <ScrollView>
-    <TextField Placeholder="Note" @bind-Text="note" />
+    <Editor Placeholder="Note" @bind-Text="note" />
     <Button Text="Save" OnClick="SaveAsync" />
 </ScrollView>
 
