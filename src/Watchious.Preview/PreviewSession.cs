@@ -1,4 +1,6 @@
+using System.Globalization;
 using System.Net.WebSockets;
+using System.Text.Json;
 using Watchious.Hosting;
 
 namespace Watchious.Preview;
@@ -69,6 +71,11 @@ internal sealed class PreviewSession(WebSocket socket, Func<WatchiousApp> create
     {
         try
         {
+            if (AppLanguages.All.Count > 1)
+            {
+                await socket.SendAsync(Languages(), WebSocketMessageType.Text, endOfMessage: true, cancellationToken);
+            }
+
             await foreach (var message in session.Outgoing.ReadAllAsync(cancellationToken))
             {
                 var type = message.IsText ? WebSocketMessageType.Text : WebSocketMessageType.Binary;
@@ -84,5 +91,11 @@ internal sealed class PreviewSession(WebSocket socket, Func<WatchiousApp> create
         {
             // The page went away; there is no one left to tell.
         }
+    }
+
+    // For the page's choice of them, with the one the app runs in.
+    private byte[] Languages()
+    {
+        return JsonSerializer.SerializeToUtf8Bytes(new { languages = AppLanguages.All, language = (watch.Language ?? CultureInfo.CurrentUICulture).Name });
     }
 }

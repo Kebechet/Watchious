@@ -1,6 +1,7 @@
 using System.Globalization;
 using Microsoft.AspNetCore.Http;
 using Watchious.Essentials;
+using Watchious.Hosting;
 
 namespace Watchious.Preview;
 
@@ -48,6 +49,25 @@ internal sealed class PreviewWatch(PreviewPlatform platform, PreviewScreen scree
     }
 
     public PreviewPlatform Platform => platform;
+
+    // Null for this computer's own.
+    public CultureInfo? Language { get; init; }
+
+    // The watch in a page's or a live host's address: platform, the screen and languages.
+    public static PreviewWatch Parse(IQueryCollection query)
+    {
+        var platform = query["platform"] == "watchos" ? PreviewPlatform.watchOS : PreviewPlatform.WearOS;
+        return new PreviewWatch(platform, PreviewScreen.Parse(query, platform)) { Language = ParseLanguage(query["languages"]) };
+    }
+
+    // The user's languages in their order, such as de-DE,sk-SK from a live host, or the one picked on the page.
+    private static CultureInfo? ParseLanguage(string? languages)
+    {
+        var preferred = AppLanguages.Read(languages);
+        var language = AppLanguages.Find(preferred, AppLanguages.All) ?? AppLanguages.Find(preferred, preferred);
+        // The page's "sk" stands for a watch in sk-SK, which has its formats.
+        return language is not null && language.IsNeutralCulture ? CultureInfo.CreateSpecificCulture(language.Name) : language;
+    }
 
     public PreviewScreen Screen
     {

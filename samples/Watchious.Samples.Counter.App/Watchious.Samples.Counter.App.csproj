@@ -16,7 +16,8 @@
     <OutputType>Exe</OutputType>
     <RootNamespace>Watchious.Samples.Counter.App</RootNamespace>
     <ApplicationId>com.kebechet.watchious.counter</ApplicationId>
-    <ApplicationTitle>Watchious</ApplicationTitle>
+    <ApplicationTitle>Watchious Counter</ApplicationTitle>
+    <NeutralLanguage>en</NeutralLanguage>
     <ApplicationDisplayVersion>0.1.0</ApplicationDisplayVersion>
     <ApplicationVersion>1</ApplicationVersion>
     <!-- The Watch APIs page schedules a notification. -->
@@ -49,12 +50,21 @@
     <WatchiousWatchOSHostSource Include="..\Watchious.Samples.HostEvents\watchOS\*.swift" HostExtensionType="HostEventsExtension" />
   </ItemGroup>
 
+  <!-- The app's name in the other language of its texts (Watchious.Samples.Counter, Resources). -->
+  <ItemGroup>
+    <WatchiousApplicationTitle Include="Počítadlo Watchious" Language="sk" />
+  </ItemGroup>
+
   <!-- What the pages ask the watch for. A real Apple Watch also needs a provisioning profile whose App ID has HealthKit. -->
   <ItemGroup>
     <WatchiousUsageDescription Include="Location" Text="The Watch APIs page shows where you are, and the Workout page records your way." />
     <WatchiousUsageDescription Include="Motion" Text="The Watch APIs pages show the air pressure and count your steps." />
     <WatchiousUsageDescription Include="HealthRead" Text="The Workout and Heart rate pages show your heart rate." />
     <WatchiousUsageDescription Include="HealthWrite" Text="The Workout page saves your workouts." />
+    <WatchiousUsageDescription Include="Location" Language="sk" Text="Stránka Rozhrania hodiniek ukazuje, kde si, a stránka Tréning zaznamenáva tvoju trasu." />
+    <WatchiousUsageDescription Include="Motion" Language="sk" Text="Stránky rozhraní hodiniek ukazujú tlak vzduchu a počítajú tvoje kroky." />
+    <WatchiousUsageDescription Include="HealthRead" Language="sk" Text="Stránky Tréning a Tep ukazujú tvoj tep." />
+    <WatchiousUsageDescription Include="HealthWrite" Language="sk" Text="Stránka Tréning ukladá tvoje tréningy." />
     <WatchiousEntitlement Include="HealthKit;HealthKitBackgroundDelivery" />
   </ItemGroup>
 

@@ -1,6 +1,7 @@
 using System.Net.WebSockets;
 using System.Text;
 using System.Text.Json;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Shouldly;
 using Watchious.Core.Tests.Pages;
@@ -20,9 +21,7 @@ public class PreviewTests
         var options = new WatchiousPreviewOptions { Url = "http://127.0.0.1:0", OpenBrowser = false };
         await using var server = WatchiousPreview.Start(CounterApp.CreateWatchiousApp, options);
         await server.StartAsync(TestContext.Current.CancellationToken);
-        using var socket = new ClientWebSocket();
-        var sessionUrl = new Uri(server.Urls.First().Replace("http://", "ws://", StringComparison.Ordinal) + "/session?platform=watchos");
-        await socket.ConnectAsync(sessionUrl, TestContext.Current.CancellationToken);
+        using var socket = await ConnectAsync(server, "platform=watchos");
         var tree = new HostTree();
         tree.Apply(Patch.ReadAll(await ReceiveAsync(socket)));
 
@@ -47,12 +46,10 @@ public class PreviewTests
         var options = new WatchiousPreviewOptions { Url = "http://127.0.0.1:0", OpenBrowser = false };
         await using var server = WatchiousPreview.Start(CounterApp.CreateWatchiousApp, options);
         await server.StartAsync(TestContext.Current.CancellationToken);
-        using var socket = new ClientWebSocket();
-        var sessionUrl = new Uri(server.Urls.First().Replace("http://", "ws://", StringComparison.Ordinal) + "/session?platform=watchos&route=%2Fsummary%2F7");
         var tree = new HostTree();
 
         // Act
-        await socket.ConnectAsync(sessionUrl, TestContext.Current.CancellationToken);
+        using var socket = await ConnectAsync(server, "platform=watchos&route=%2Fsummary%2F7");
         tree.Apply(Patch.ReadAll(await ReceiveAsync(socket)));
         tree.Apply(Patch.ReadAll(await ReceiveAsync(socket)));
 
@@ -67,10 +64,7 @@ public class PreviewTests
         var options = new WatchiousPreviewOptions { Url = "http://127.0.0.1:0", OpenBrowser = false };
         await using var server = WatchiousPreview.Start(CounterApp.CreateWatchiousApp, options);
         await server.StartAsync(TestContext.Current.CancellationToken);
-        using var socket = new ClientWebSocket();
-        var sessionUrl = new Uri(server.Urls.First().Replace("http://", "ws://", StringComparison.Ordinal)
-            + "/session?platform=wearos&width=454&height=454&density=2&isRound=true&route=%2Fscreen");
-        await socket.ConnectAsync(sessionUrl, TestContext.Current.CancellationToken);
+        using var socket = await ConnectAsync(server, "platform=wearos&width=454&height=454&density=2&isRound=true&route=%2Fscreen");
         var large = new HostTree();
         large.Apply(Patch.ReadAll(await ReceiveAsync(socket)));
         large.Apply(Patch.ReadAll(await ReceiveAsync(socket)));
@@ -86,6 +80,27 @@ public class PreviewTests
         status.ShouldBe("""{"status":"reset"}""");
         small.Root.Descendants().Select(node => node.Content).ShouldContain("Small screen");
         small.Root.Descendants().Where(node => node.Type == "Page").Select(page => page.Attribute("Route")).ShouldBe(["/", "/screen"]);
+    }
+
+    [Theory]
+    [InlineData("sk", "sk-SK", "Počet: 0")]
+    [InlineData("en", "en-US", "Count: 0")]
+    public async Task Session_WithALanguage_ShowsTheAppInIt_AndNamesTheOthers(string language, string culture, string text)
+    {
+        // Arrange
+        var options = new WatchiousPreviewOptions { Url = "http://127.0.0.1:0", OpenBrowser = false };
+        await using var server = WatchiousPreview.Start(CounterApp.CreateWatchiousApp, options);
+        await server.StartAsync(TestContext.Current.CancellationToken);
+        using var socket = await OpenAsync(server, $"platform=wearos&languages={language}");
+        var tree = new HostTree();
+
+        // Act
+        var languages = Encoding.UTF8.GetString(await ReceiveAsync(socket, WebSocketMessageType.Text));
+        tree.Apply(Patch.ReadAll(await ReceiveAsync(socket)));
+
+        // Assert
+        languages.ShouldBe($$"""{"languages":["en","sk"],"language":"{{culture}}"}""");
+        tree.Root.Descendants().Select(node => node.Content).ShouldContain(text);
     }
 
     [Fact]
@@ -117,9 +132,7 @@ public class PreviewTests
             () => WatchiousApp.CreateBuilder().UseWatchiousApp<StartStopPage>().Build(),
             options);
         await server.StartAsync(TestContext.Current.CancellationToken);
-        using var socket = new ClientWebSocket();
-        var sessionUrl = new Uri(server.Urls.First().Replace("http://", "ws://", StringComparison.Ordinal) + "/session");
-        await socket.ConnectAsync(sessionUrl, TestContext.Current.CancellationToken);
+        using var socket = await ConnectAsync(server, "platform=wearos");
         var tree = new HostTree();
         tree.Apply(Patch.ReadAll(await ReceiveAsync(socket)));
         await ClickAsync(socket, tree, "Start");
@@ -156,6 +169,22 @@ public class PreviewTests
         {
             folder.Delete(recursive: true);
         }
+    }
+
+    private static async Task<ClientWebSocket> OpenAsync(WebApplication server, string query)
+    {
+        var socket = new ClientWebSocket();
+        var sessionUrl = new Uri(server.Urls.First().Replace("http://", "ws://", StringComparison.Ordinal) + "/session?" + query);
+        await socket.ConnectAsync(sessionUrl, TestContext.Current.CancellationToken);
+        return socket;
+    }
+
+    // Past the first message, which names the app's languages.
+    private static async Task<ClientWebSocket> ConnectAsync(WebApplication server, string query)
+    {
+        var socket = await OpenAsync(server, query);
+        await ReceiveAsync(socket, WebSocketMessageType.Text);
+        return socket;
     }
 
     private static async Task<byte[]> ReceiveAsync(ClientWebSocket socket, WebSocketMessageType type = WebSocketMessageType.Binary)

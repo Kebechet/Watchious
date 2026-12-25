@@ -106,17 +106,21 @@
     </PropertyGroup>
   </Target>
 
-  <Target Name="_WatchiousWriteDeclarations" BeforeTargets="CoreCompile" DependsOnTargets="_WatchiousReadDeclarations"
+  <Target Name="_WatchiousWriteDeclarations" BeforeTargets="CoreCompile;_CollectBundleResources" DependsOnTargets="_WatchiousReadDeclarations;_WatchiousFindLanguages"
           Condition="'$(_WatchiousDeclarationPlatform)' == 'watchOS' And '$(DesignTimeBuild)' != 'true'">
     <PropertyGroup>
       <_WatchiousDeclarationsFile>$(_WatchiousWorkDirectory)declarations.txt</_WatchiousDeclarationsFile>
       <_WatchiousDeclaredInfoPlist>$(_WatchiousWorkDirectory)Declared-Info.plist</_WatchiousDeclaredInfoPlist>
       <_WatchiousDeclaredEntitlements>$(_WatchiousWorkDirectory)Declared-Entitlements.plist</_WatchiousDeclaredEntitlements>
+      <_WatchiousDeclaredTranslations>$(_WatchiousWorkDirectory)Translations/</_WatchiousDeclaredTranslations>
     </PropertyGroup>
     <ItemGroup>
       <_WatchiousDeclarationLine Include="@(_WatchiousKnownUsage->'usage-key%09%(Identity)%09%(InfoPlistKey)')" />
       <_WatchiousDeclarationLine Include="@(_WatchiousKnownEntitlement->'entitlement-key%09%(Identity)%09%(Key)')" />
-      <_WatchiousDeclarationLine Include="@(WatchiousUsageDescription->'usage%09%(Identity)%09%(Text)')" />
+      <_WatchiousDeclarationLine Include="@(WatchiousUsageDescription->'usage%09%(Identity)%09%(Text)%09%(Language)')" />
+      <_WatchiousDeclarationLine Include="neutral-language%09$(_WatchiousNeutralLanguage)%09" />
+      <_WatchiousDeclarationLine Include="@(_WatchiousTranslation->'translation%09%(Identity)%09')" />
+      <_WatchiousDeclarationLine Include="@(WatchiousApplicationTitle->'title%09%(Language)%09%(Identity)')" />
       <_WatchiousDeclarationLine Include="@(WatchiousEntitlement->'entitlement%09%(Identity)%09%(Value)')" />
       <_WatchiousDeclarationLine Include="@(WatchiousBackgroundMode->'background-mode%09%(Identity)%09')" />
       <_WatchiousDeclarationLine Include="@(WatchiousRequiredUsageDescription->'required-usage%09%(Identity)%09%(RequiredBy)')" />
@@ -125,13 +129,17 @@
     <MakeDir Directories="$(_WatchiousWorkDirectory)" />
     <WriteLinesToFile File="$(_WatchiousDeclarationsFile)" Lines="@(_WatchiousDeclarationLine)" Overwrite="true" WriteOnlyWhenDifferent="true" />
     <!-- The tool reports what is missing as an error of the project; the check after it covers a crash that printed none. -->
-    <Exec Command="python3 &quot;$(WatchiousToolsDirectory)write-declarations.py&quot; &quot;$(_WatchiousDeclarationsFile)&quot; &quot;$(MSBuildProjectFullPath)&quot; &quot;$(_WatchiousDeclaredInfoPlist)&quot; &quot;$(_WatchiousDeclaredEntitlements)&quot; &quot;$(_WatchiousInfoPlist)&quot; &quot;$(_WatchiousEntitlements)&quot;"
+    <Exec Command="python3 &quot;$(WatchiousToolsDirectory)write-declarations.py&quot; &quot;$(_WatchiousDeclarationsFile)&quot; &quot;$(MSBuildProjectFullPath)&quot; &quot;$(_WatchiousDeclaredInfoPlist)&quot; &quot;$(_WatchiousDeclaredEntitlements)&quot; &quot;$(_WatchiousInfoPlist)&quot; &quot;$(_WatchiousEntitlements)&quot; &quot;$(_WatchiousDeclaredTranslations)&quot;"
           IgnoreExitCode="true">
       <Output TaskParameter="ExitCode" PropertyName="_WatchiousDeclarationsExitCode" />
     </Exec>
     <Error Condition="'$(_WatchiousDeclarationsExitCode)' != '0'"
            Code="WATCHIOUS012" HelpLink="$(_WatchiousHelpLink)012" File="$(MSBuildProjectFullPath)"
            Text="Watchious: write-declarations.py failed with exit code $(_WatchiousDeclarationsExitCode)." />
+    <ItemGroup>
+      <_WatchiousTranslationFile Include="$(_WatchiousDeclaredTranslations)**/InfoPlist.strings" />
+      <BundleResource Include="@(_WatchiousTranslationFile)" LogicalName="%(_WatchiousTranslationFile.RecursiveDir)InfoPlist.strings" />
+    </ItemGroup>
     <!-- What the link and complete-watch-app.sh read from here on. -->
     <PropertyGroup>
       <_WatchiousInfoPlist>$(_WatchiousDeclaredInfoPlist)</_WatchiousInfoPlist>
@@ -150,7 +158,7 @@
   </ItemGroup>
 
   <!-- Written without a declaration too, so that a build after the last one is gone merges the manifest again. -->
-  <Target Name="_WatchiousWriteManifestOverlay" BeforeTargets="_ManifestMerger" DependsOnTargets="_WatchiousListDeclarations"
+  <Target Name="_WatchiousWriteManifestOverlay" BeforeTargets="_ManifestMerger" DependsOnTargets="_WatchiousListDeclarations;_WatchiousWriteLanguageResources"
           Condition="'$(_WatchiousManifestOverlay)' != ''">
     <ItemGroup>
       <!-- Android's merger refuses a manifest that has one twice, such as a package's location and the app's own. -->
@@ -161,9 +169,11 @@
     </PropertyGroup>
     <WriteLinesToFile File="$(_WatchiousManifestOverlay)" Overwrite="true" WriteOnlyWhenDifferent="true"
                       Lines="&lt;?xml version=&quot;1.0&quot; encoding=&quot;utf-8&quot;?&gt;
-&lt;manifest xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;&gt;
+&lt;manifest xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot; xmlns:tools=&quot;http://schemas.android.com/tools&quot;&gt;
 $(_WatchiousManifestPermissions)
+  &lt;application$(_WatchiousApplicationAttributes)&gt;
 $(_WatchiousManifestApplication)
+  &lt;/application&gt;
 &lt;/manifest&gt;" />
     <ItemGroup>
       <FileWrites Include="$(_WatchiousManifestOverlay)" />

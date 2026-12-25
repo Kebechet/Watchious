@@ -24,7 +24,7 @@ internal class LiveConnection(
     private val baseUrl: String,
     private val route: String?,
     // The computer has no watch, so the app's IDeviceDisplay and IDeviceInfo describe this one.
-    private val screenQuery: String,
+    private val watchQuery: String,
     private val host: WatchiousComposeHost,
     private val onAppRestarted: () -> Unit,
 ) : WatchiousEventListener {
@@ -91,7 +91,7 @@ internal class LiveConnection(
     }
 
     private fun startSession(): String {
-        val id = request("POST", "/live/start?platform=wearos&$screenQuery", null)?.toString(Charsets.UTF_8)
+        val id = request("POST", "/live/start?platform=wearos&$watchQuery", null)?.toString(Charsets.UTF_8)
             ?: throw IOException("The computer didn't start a session.")
         lastSequence = 0
         session = id

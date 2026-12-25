@@ -1,0 +1,146 @@
+<!--
+  The app's languages, and its texts that the watch itself shows (README, "Localization"):
+
+    <NeutralLanguage>en</NeutralLanguage>
+    <ApplicationTitle>Counter</ApplicationTitle>
+    <WatchiousApplicationTitle Include="Počítadlo" Language="sk" />
+    <WatchiousUsageDescription Include="Location" Language="sk" Text="Ukazuje, kde si na mape." />
+
+  The languages come from these items and from the resx files of the project and of the projects it references.
+  WatchiousLanguages (sk;cs) takes the place of the resx files, for an app whose texts are elsewhere.
+
+  For watchOS tools/write-declarations.py writes them into the app's Info.plist and its InfoPlist.strings files. For Wear OS
+  they become a string resource, a locale config and a manifest overlay. The app reads them as Watchious.Languages
+  (AppLanguages in Watchious.Controls).
+-->
+<Project>
+
+  <PropertyGroup>
+    <_WatchiousLocalizationDirectory>$(MSBuildProjectDirectory)/$(IntermediateOutputPath)watchious-localization/</_WatchiousLocalizationDirectory>
+  </PropertyGroup>
+
+  <!-- AssignCulture and not Microsoft.Common's own targets: run this early, before the resx files have their cultures, those
+       skip the satellite assemblies for the rest of the build. -->
+  <Target Name="_WatchiousFindLanguages" DependsOnTargets="ResolveAssemblyReferences"
+          Condition="'$(_WatchiousDeclarationPlatform)' != '' Or '$(WatchiousIsPreview)' == 'true'">
+    <PropertyGroup>
+      <_WatchiousNeutralLanguage>$(NeutralLanguage)</_WatchiousNeutralLanguage>
+      <_WatchiousNeutralLanguage Condition="'$(_WatchiousNeutralLanguage)' == ''">en</_WatchiousNeutralLanguage>
+    </PropertyGroup>
+    <AssignCulture Condition="'$(WatchiousLanguages)' == ''" Files="@(EmbeddedResource)">
+      <Output TaskParameter="AssignedFilesWithCulture" ItemName="_WatchiousTranslatedResource" />
+    </AssignCulture>
+    <ItemGroup>
+      <_WatchiousFoundLanguage Include="$(WatchiousLanguages)" />
+      <!-- Not a package's: many bring translations of their own messages, whatever languages the app has. -->
+      <_WatchiousReferencedLanguage Condition="'$(WatchiousLanguages)' == '' And '%(ReferenceSatellitePaths.ReferenceSourceTarget)' == 'ProjectReference'"
+                                    Include="@(ReferenceSatellitePaths->'%(DestinationSubDirectory)')" />
+      <_WatchiousFoundLanguage Include="$([System.String]::Copy('%(_WatchiousReferencedLanguage.Identity)').TrimEnd('\/'))"
+                               Condition="'@(_WatchiousReferencedLanguage)' != ''" />
+      <_WatchiousFoundLanguage Include="@(_WatchiousTranslatedResource->'%(Culture)')" />
+      <_WatchiousTextLanguage Include="%(WatchiousApplicationTitle.Language);%(WatchiousUsageDescription.Language)" />
+      <_WatchiousFoundLanguage Include="@(_WatchiousTextLanguage)" />
+      <_WatchiousFoundLanguage Remove="$(_WatchiousNeutralLanguage)" />
+      <_WatchiousWrongLanguage Include="@(_WatchiousFoundLanguage)"
+                               Condition="!$([System.Text.RegularExpressions.Regex]::IsMatch('%(_WatchiousFoundLanguage.Identity)', '^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$'))" />
+      <_WatchiousTitleWithoutLanguage Include="@(WatchiousApplicationTitle)" Condition="'%(WatchiousApplicationTitle.Language)' == ''" />
+    </ItemGroup>
+    <RemoveDuplicates Inputs="@(_WatchiousFoundLanguage)">
+      <Output TaskParameter="Filtered" ItemName="_WatchiousTranslation" />
+    </RemoveDuplicates>
+    <Error Condition="'@(_WatchiousTitleWithoutLanguage)' != ''"
+           Code="WATCHIOUS029" HelpLink="$(_WatchiousHelpLink)029" File="$(MSBuildProjectFullPath)"
+           Text="WatchiousApplicationTitle: @(_WatchiousTitleWithoutLanguage, ', ') needs a Language, such as Language=&quot;sk&quot;. ApplicationTitle is the app's name in all other languages." />
+    <Error Condition="'@(_WatchiousWrongLanguage)' != ''"
+           Code="WATCHIOUS029" HelpLink="$(_WatchiousHelpLink)029" File="$(MSBuildProjectFullPath)"
+           Text="Watchious: not a language: @(_WatchiousWrongLanguage, ', '). A language is a culture's name, such as sk or pt-BR." />
+    <ItemGroup Condition="'@(_WatchiousTranslation)' != ''">
+      <_WatchiousLanguage Include="$(_WatchiousNeutralLanguage);@(_WatchiousTranslation)" />
+      <RuntimeHostConfigurationOption Include="Watchious.Languages" Value="@(_WatchiousLanguage, ',')" />
+    </ItemGroup>
+  </Target>
+
+  <!-- What the app itself reads (AppLanguages): from its runtimeconfig.json, or NativeAOT's arguments. -->
+  <Target Name="_WatchiousTellAppItsLanguages" DependsOnTargets="_WatchiousFindLanguages"
+          BeforeTargets="CoreCompile;GenerateBuildRuntimeConfigurationFiles;_GenerateRuntimeConfigurationFilesInputCache" />
+
+  <!-- Android names an app by its manifest's label. It picks an app's language among those it has resources in, so each language
+       gets the name, also where it is the same. -->
+  <Target Name="_WatchiousListTitles" DependsOnTargets="_WatchiousFindLanguages">
+    <ItemGroup>
+      <_WatchiousTitle Condition="'@(WatchiousApplicationTitle)' != ''" Include="%(WatchiousApplicationTitle.Language)" Title="%(WatchiousApplicationTitle.Identity)" />
+      <_WatchiousUntitledLanguage Include="@(_WatchiousLanguage)" Exclude="@(_WatchiousTitle)" />
+      <_WatchiousTitle Include="@(_WatchiousUntitledLanguage)" Title="$(ApplicationTitle)" />
+      <!-- values-b+pt+BR is Android's form for every language. -->
+      <_WatchiousTitle>
+        <Folder>values-b+$([System.String]::Copy('%(_WatchiousTitle.Identity)').Replace('-', '+'))</Folder>
+      </_WatchiousTitle>
+      <_WatchiousTitle Condition="'%(_WatchiousTitle.Identity)' == '$(_WatchiousNeutralLanguage)'">
+        <Folder>values</Folder>
+      </_WatchiousTitle>
+    </ItemGroup>
+    <XmlPeek Condition="'@(WatchiousApplicationTitle)' != '' And '$(AndroidManifest)' != '' And Exists('$(AndroidManifest)')"
+             XmlInputPath="$(AndroidManifest)" Query="/manifest/application/@android:label"
+             Namespaces="&lt;Namespace Prefix='android' Uri='http://schemas.android.com/apk/res/android' /&gt;">
+      <Output TaskParameter="Result" PropertyName="_WatchiousManifestLabel" />
+    </XmlPeek>
+    <Error Condition="'$(_WatchiousManifestLabel)' != ''"
+           Code="WATCHIOUS029" HelpLink="$(_WatchiousHelpLink)029" File="$(MSBuildProjectFullPath)"
+           Text="WatchiousApplicationTitle: $(AndroidManifest) names the app too (android:label=&quot;$(_WatchiousManifestLabel)&quot;). Remove the label: ApplicationTitle and WatchiousApplicationTitle name the app on both watches." />
+  </Target>
+
+  <!-- Once for each language. -->
+  <Target Name="_WatchiousWriteTitles" DependsOnTargets="_WatchiousListTitles" Inputs="@(_WatchiousTitle)" Outputs="%(_WatchiousTitle.Folder)/always">
+    <PropertyGroup>
+      <_WatchiousTitleText>%(_WatchiousTitle.Title)</_WatchiousTitleText>
+      <!-- XML's escapes, then Android's (https://developer.android.com/guide/topics/resources/string-resource#FormattingAndStyling),
+           with the backslash as an XML escape too: on macOS and Linux MSBuild takes it for a path's and makes it a slash. -->
+      <_WatchiousBackslash>&amp;#92%3b</_WatchiousBackslash>
+      <_WatchiousTitleText>$(_WatchiousTitleText.Replace('&amp;', '&amp;amp;').Replace('&lt;', '&amp;lt;'))</_WatchiousTitleText>
+      <_WatchiousTitleText>$(_WatchiousTitleText.Replace('%5c', '$(_WatchiousBackslash)$(_WatchiousBackslash)').Replace(`'`, `$(_WatchiousBackslash)'`).Replace(`"`, `$(_WatchiousBackslash)"`))</_WatchiousTitleText>
+      <_WatchiousTitleText Condition="$(_WatchiousTitleText.StartsWith('@')) Or $(_WatchiousTitleText.StartsWith('?'))">$(_WatchiousBackslash)$(_WatchiousTitleText)</_WatchiousTitleText>
+    </PropertyGroup>
+    <WriteLinesToFile File="$(_WatchiousLocalizationDirectory)%(_WatchiousTitle.Folder)/watchious_app_title.xml" Overwrite="true" WriteOnlyWhenDifferent="true"
+                      Lines="&lt;?xml version=&quot;1.0&quot; encoding=&quot;utf-8&quot;?&gt;
+&lt;resources&gt;
+  &lt;string name=&quot;watchious_app_title&quot;&gt;$(_WatchiousTitleText)&lt;/string&gt;
+&lt;/resources&gt;" />
+  </Target>
+
+  <!-- The locale config lists the languages for the watch's settings of the app
+       (https://developer.android.com/guide/topics/resources/app-languages). -->
+  <Target Name="_WatchiousWriteLanguageResources" BeforeTargets="_ComputeAndroidResourcePaths" DependsOnTargets="_WatchiousWriteTitles"
+          Condition="'$(_WatchiousDeclarationPlatform)' == 'Wear OS' And '$(DesignTimeBuild)' != 'true'">
+    <PropertyGroup Condition="'@(_WatchiousLanguage)' != ''">
+      <_WatchiousLocales>@(_WatchiousLanguage->'  &lt;locale android:name=&quot;%(Identity)&quot; /&gt;', '%0a')</_WatchiousLocales>
+      <_WatchiousLocaleConfig>$(_WatchiousLocalizationDirectory)xml/watchious_locales.xml</_WatchiousLocaleConfig>
+      <_WatchiousApplicationAttributes> android:localeConfig=&quot;@xml/watchious_locales&quot;</_WatchiousApplicationAttributes>
+      <!-- .NET for Android writes ApplicationTitle into the app's manifest itself. -->
+      <_WatchiousApplicationAttributes Condition="'@(WatchiousApplicationTitle)' != ''">$(_WatchiousApplicationAttributes) android:label=&quot;@string/watchious_app_title&quot; tools:replace=&quot;android:label&quot;</_WatchiousApplicationAttributes>
+    </PropertyGroup>
+    <WriteLinesToFile Condition="'$(_WatchiousLocaleConfig)' != ''" File="$(_WatchiousLocaleConfig)" Overwrite="true" WriteOnlyWhenDifferent="true"
+                      Lines="&lt;?xml version=&quot;1.0&quot; encoding=&quot;utf-8&quot;?&gt;
+&lt;locale-config xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot; android:defaultLocale=&quot;$(_WatchiousNeutralLanguage)&quot;&gt;
+$(_WatchiousLocales)
+&lt;/locale-config&gt;" />
+    <ItemGroup Condition="'$(_WatchiousLocaleConfig)' != ''">
+      <_WatchiousLanguageResource Include="@(_WatchiousTitle->'$(_WatchiousLocalizationDirectory)%(Folder)/watchious_app_title.xml')" ResourcePath="%(_WatchiousTitle.Folder)\watchious_app_title.xml" />
+      <_WatchiousLanguageResource Include="$(_WatchiousLocaleConfig)" ResourcePath="xml\watchious_locales.xml" />
+      <AndroidResource Include="@(_WatchiousLanguageResource)" Link="$(MonoAndroidResourcePrefix)\%(_WatchiousLanguageResource.ResourcePath)" />
+      <FileWrites Include="@(_WatchiousLanguageResource)" />
+    </ItemGroup>
+  </Target>
+
+  <!-- A launcher shows the label of the app's activity in place of the app's own. -->
+  <Target Name="_WatchiousCheckActivityLabel" AfterTargets="_ManifestMerger" Condition="'$(_WatchiousDeclarationPlatform)' == 'Wear OS' And '@(WatchiousApplicationTitle)' != ''">
+    <XmlPeek XmlInputPath="$(IntermediateOutputPath)android/AndroidManifest.xml"
+             Query="/manifest/application/activity[intent-filter/category/@android:name='android.intent.category.LAUNCHER']/@android:label"
+             Namespaces="&lt;Namespace Prefix='android' Uri='http://schemas.android.com/apk/res/android' /&gt;">
+      <Output TaskParameter="Result" PropertyName="_WatchiousActivityLabel" />
+    </XmlPeek>
+    <Error Condition="'$(_WatchiousActivityLabel)' != '' And !$(_WatchiousActivityLabel.StartsWith('@'))"
+           Code="WATCHIOUS029" HelpLink="$(_WatchiousHelpLink)029" File="$(MSBuildProjectFullPath)"
+           Text="WatchiousApplicationTitle: the app's activity has a name of its own, which the watch's list of apps shows (Label = &quot;$(_WatchiousActivityLabel)&quot; in the [Activity] of MainActivity.cs). Remove the Label." />
+  </Target>
+
+</Project>

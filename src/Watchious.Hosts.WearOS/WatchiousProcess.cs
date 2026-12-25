@@ -30,6 +30,7 @@ public static class WatchiousProcess
     // From WatchiousAppProvider.
     internal static void CreateApp(Func<WatchiousApp> createWatchiousApp)
     {
+        WearOSLanguage.Start(Application.Context, OnLanguageChanged);
         try
         {
             using (WatchiousPlatform.ConfigureServices(services => WearOSEssentials.AddTo(services, Screen, Permissions)))
@@ -220,6 +221,21 @@ public static class WatchiousProcess
                 _app.ReportError(exception);
             }
         }
+    }
+
+    // The texts of the notifications' actions and channels. The activity creates the pages again itself.
+    private static void OnLanguageChanged()
+    {
+        if (_app is null)
+        {
+            return;
+        }
+
+        _ = ReportFailureAsync(Task.Run(() =>
+        {
+            NotificationOptions!.Reload();
+            WearOSNotificationContent.CreateChannels(Application.Context, NotificationOptions);
+        }), _app);
     }
 
     private static void RestoreNotifications()

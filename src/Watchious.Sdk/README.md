@@ -124,6 +124,35 @@ unsupported file, a size or color it can't read (`WATCHIOUS006`, with the reason
 The icon tool (`appicon/` in this package) runs with the `dotnet` that builds the app and draws with SkiaSharp and
 Svg.Skia, as MAUI's own icon tool does. It carries their native libraries for Windows, macOS and Linux (x64 and Arm64).
 
+## Languages
+
+The app's languages are those of its resx files, and the watch's own texts of it are items
+([how an app is translated](https://github.com/Kebechet/Watchious#localization)):
+
+```xml
+<PropertyGroup>
+  <NeutralLanguage>en</NeutralLanguage>
+  <ApplicationTitle>Counter</ApplicationTitle>
+</PropertyGroup>
+<ItemGroup>
+  <WatchiousApplicationTitle Include="Zähler" Language="de" />
+  <WatchiousUsageDescription Include="Location" Language="de" Text="Zeigt, wo du bist." />
+</ItemGroup>
+```
+
+| Setting | What it is | Default |
+|---|---|---|
+| `NeutralLanguage` | The language of `ApplicationTitle`, of the texts without a `Language` and of the resx file without one | `en` |
+| `WatchiousApplicationTitle` | The app's name in another language | `ApplicationTitle` |
+| `Language` of `WatchiousUsageDescription` | The text of a permission question in another language | the text without a `Language` |
+| `WatchiousLanguages` | The app's other languages (`de;pt-BR`), in place of those of the resx files, for texts that are elsewhere | the languages of the resx files of the project and of the projects it references |
+
+- watchOS: `CFBundleDevelopmentRegion` and `CFBundleLocalizations` in Info.plist, and an `InfoPlist.strings` for each language.
+- Wear OS: the string `@string/watchious_app_title` as the app's `android:label`, and a
+  [locale config](https://developer.android.com/guide/topics/resources/app-languages), with which the user can pick the app's
+  language where the watch's settings have that. ⚠️ `android:label` in the manifest and `Label` in `MainActivity.cs` would be a
+  second name: with a `WatchiousApplicationTitle` the build stops at them (`WATCHIOUS029`).
+
 ## Runtime sessions and alarms
 
 `<WatchiousRuntimeSession>` names the kind of the app's `IRuntimeSession` (`Kebechet.Watchious.Essentials`): `SelfCare`,

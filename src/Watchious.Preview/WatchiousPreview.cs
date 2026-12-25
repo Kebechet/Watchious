@@ -94,12 +94,11 @@ public static class WatchiousPreview
                 return;
             }
 
-            var platform = context.Request.Query["platform"] == "watchos" ? PreviewPlatform.watchOS : PreviewPlatform.WearOS;
             // Stopping the server ends the sessions; on its own it would wait for each page to close them.
             var lifetime = context.RequestServices.GetRequiredService<IHostApplicationLifetime>();
             using var stopping = CancellationTokenSource.CreateLinkedTokenSource(context.RequestAborted, lifetime.ApplicationStopping);
             using var socket = await context.WebSockets.AcceptWebSocketAsync();
-            var watch = new PreviewWatch(platform, PreviewScreen.Parse(context.Request.Query, platform));
+            var watch = PreviewWatch.Parse(context.Request.Query);
             await new PreviewSession(socket, createApp, watch, options.RuntimeSessionDuration, context.Request.Query["route"]).RunAsync(stopping.Token);
         });
         return web;

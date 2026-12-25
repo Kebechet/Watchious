@@ -1,45 +1,47 @@
 @page "/"
 @inject INavigation Navigation
+@inject IStringLocalizer<Strings> Texts
 
 <ScrollView>
     <VStack Spacing="8">
         <Label Style="TextStyle.Title">Watchious</Label>
-        <Label>Count: @count</Label>
+        <Label>@Texts["Count", count]</Label>
         <Button Text="+1" OnClick="Increment" />
-        <Toggle Text="Warm-up" @bind-IsOn="isWarmup" />
+        <Toggle Text="@Texts["WarmUp"]" @bind-IsOn="isWarmup" />
         @if (isWarmup)
         {
-            <Label Style="TextStyle.Caption">Warm-up set</Label>
+            <Label Style="TextStyle.Caption">@Texts["WarmUpSet"]</Label>
         }
-        <Button Text="Summary" OnClick="ShowSummaryAsync" />
-        <Button Text="Controls" OnClick="ShowControlsAsync" />
-        <Button Text="Buttons" OnClick="() => Navigation.GoToAsync(Routes.Buttons())" />
-        <Button Text="Icons" OnClick="() => Navigation.GoToAsync(Routes.Icons())" />
-        <Button Text="Layout" OnClick="() => Navigation.GoToAsync(Routes.Layout())" />
-        <Button Text="Screen" OnClick="() => Navigation.GoToAsync(Routes.Screen())" />
-        <Button Text="Text" OnClick="() => Navigation.GoToAsync(Routes.Text())" />
-        <Button Text="Properties" OnClick="() => Navigation.GoToAsync(Routes.Properties())" />
-        <Button Text="Background" OnClick="() => Navigation.GoToAsync(Routes.Background())" />
-        <Button Text="Theme" OnClick="() => Navigation.GoToAsync(Routes.Theme())" />
-        <Button Text="Settings" OnClick="() => Navigation.GoToAsync(Routes.Settings())" />
-        <Button Text="Goals" OnClick="() => Navigation.GoToAsync(Routes.Goals())" />
-        <Button Text="Navigation" OnClick="() => Navigation.GoToAsync(Routes.Navigation())" />
-        <Button Text="Accessibility" OnClick="() => Navigation.GoToAsync(Routes.Accessibility())" />
-        <Button Text="Dialogs" OnClick="() => Navigation.GoToAsync(Routes.Dialogs())" />
-        <Button Text="Toolbar" OnClick="() => Navigation.GoToAsync(Routes.Toolbar())" />
-        <Button Text="Gauges" OnClick="() => Navigation.GoToAsync(Routes.Gauges())" />
-        <Button Text="Device" OnClick="ShowDeviceAsync" />
-        <Button Text="Watch APIs" OnClick="() => Navigation.GoToAsync(Routes.Apis())" />
-        <Button Text="Notifications" OnClick="() => Navigation.GoToAsync(Routes.Notifications())" />
-        <Button Text="More APIs" OnClick="() => Navigation.GoToAsync(Routes.MoreApis())" />
-        <Button Text="Push" OnClick="() => Navigation.GoToAsync(Routes.Push())" />
-        <Button Text="Session" OnClick="() => Navigation.GoToAsync(Routes.Session())" />
-        <Button Text="Transfers" OnClick="() => Navigation.GoToAsync(Routes.Transfers())" />
-        <Button Text="Workout" OnClick="() => Navigation.GoToAsync(Routes.Workout())" />
-        <Button Text="Heart rate" OnClick="() => Navigation.GoToAsync(Routes.HeartRate())" />
-        <Button Text="Phone" OnClick="() => Navigation.GoToAsync(Routes.Phone())" />
-        <Button Text="Network" OnClick="() => Navigation.GoToAsync(Routes.Network())" />
-        <Button Text="Errors" OnClick="() => Navigation.GoToAsync(Routes.Errors())" />
+        <Button Text="@Texts["Summary"]" OnClick="ShowSummaryAsync" />
+        <Button Text="@Texts["Controls"]" OnClick="ShowControlsAsync" />
+        <Button Text="@Texts["Buttons"]" OnClick="() => Navigation.GoToAsync(Routes.Buttons())" />
+        <Button Text="@Texts["Icons"]" OnClick="() => Navigation.GoToAsync(Routes.Icons())" />
+        <Button Text="@Texts["Layout"]" OnClick="() => Navigation.GoToAsync(Routes.Layout())" />
+        <Button Text="@Texts["Screen"]" OnClick="() => Navigation.GoToAsync(Routes.Screen())" />
+        <Button Text="@Texts["Text"]" OnClick="() => Navigation.GoToAsync(Routes.Text())" />
+        <Button Text="@Texts["Properties"]" OnClick="() => Navigation.GoToAsync(Routes.Properties())" />
+        <Button Text="@Texts["Background"]" OnClick="() => Navigation.GoToAsync(Routes.Background())" />
+        <Button Text="@Texts["Theme"]" OnClick="() => Navigation.GoToAsync(Routes.Theme())" />
+        <Button Text="@Texts["Settings"]" OnClick="() => Navigation.GoToAsync(Routes.Settings())" />
+        <Button Text="@Texts["Goals"]" OnClick="() => Navigation.GoToAsync(Routes.Goals())" />
+        <Button Text="@Texts["Navigation"]" OnClick="() => Navigation.GoToAsync(Routes.Navigation())" />
+        <Button Text="@Texts["Accessibility"]" OnClick="() => Navigation.GoToAsync(Routes.Accessibility())" />
+        <Button Text="@Texts["Dialogs"]" OnClick="() => Navigation.GoToAsync(Routes.Dialogs())" />
+        <Button Text="@Texts["Toolbar"]" OnClick="() => Navigation.GoToAsync(Routes.Toolbar())" />
+        <Button Text="@Texts["Gauges"]" OnClick="() => Navigation.GoToAsync(Routes.Gauges())" />
+        <Button Text="@Texts["Language"]" OnClick="() => Navigation.GoToAsync(Routes.Language())" />
+        <Button Text="@Texts["Device"]" OnClick="ShowDeviceAsync" />
+        <Button Text="@Texts["WatchApis"]" OnClick="() => Navigation.GoToAsync(Routes.Apis())" />
+        <Button Text="@Texts["Notifications"]" OnClick="() => Navigation.GoToAsync(Routes.Notifications())" />
+        <Button Text="@Texts["MoreApis"]" OnClick="() => Navigation.GoToAsync(Routes.MoreApis())" />
+        <Button Text="@Texts["Push"]" OnClick="() => Navigation.GoToAsync(Routes.Push())" />
+        <Button Text="@Texts["Session"]" OnClick="() => Navigation.GoToAsync(Routes.Session())" />
+        <Button Text="@Texts["Transfers"]" OnClick="() => Navigation.GoToAsync(Routes.Transfers())" />
+        <Button Text="@Texts["Workout"]" OnClick="() => Navigation.GoToAsync(Routes.Workout())" />
+        <Button Text="@Texts["HeartRate"]" OnClick="() => Navigation.GoToAsync(Routes.HeartRate())" />
+        <Button Text="@Texts["Phone"]" OnClick="() => Navigation.GoToAsync(Routes.Phone())" />
+        <Button Text="@Texts["Network"]" OnClick="() => Navigation.GoToAsync(Routes.Network())" />
+        <Button Text="@Texts["Errors"]" OnClick="() => Navigation.GoToAsync(Routes.Errors())" />
     </VStack>
 </ScrollView>
 

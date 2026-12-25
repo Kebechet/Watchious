@@ -1,9 +1,10 @@
 @inherits PageBase
+@inject IStringLocalizer<Strings> Texts
 
 <ScrollView>
     <VStack Spacing="8">
-        <Label Style="TextStyle.Title">Hello, watch!</Label>
-        <Label>Count: @count</Label>
+        <Label Style="TextStyle.Title">@Texts["Hello"]</Label>
+        <Label>@Texts["Count", count]</Label>
         <Button Text="+1" OnClick="() => count++" />
     </VStack>
 </ScrollView>

@@ -4,8 +4,19 @@ namespace Watchious.Essentials;
 // notification can come, and an action can run, in a process that shows no page.
 public sealed class NotificationOptions
 {
-    private readonly List<NotificationCategory> _categories = [];
-    private readonly List<NotificationChannel> _channels = [];
+    private readonly Action<NotificationOptions>? _configure;
+    private List<NotificationCategory> _categories = [];
+    private List<NotificationChannel> _channels = [];
+
+    public NotificationOptions()
+    {
+    }
+
+    internal NotificationOptions(Action<NotificationOptions> configure)
+    {
+        _configure = configure;
+        configure(this);
+    }
 
     public IReadOnlyList<NotificationCategory> Categories => _categories;
 
@@ -33,6 +44,19 @@ public sealed class NotificationOptions
 
         _channels.Add(channel);
         return this;
+    }
+
+    // The same with the texts of the watch's new language: Wear OS lets the app run on when the user changes it.
+    internal void Reload()
+    {
+        if (_configure is null)
+        {
+            return;
+        }
+
+        var reloaded = new NotificationOptions(_configure);
+        _categories = reloaded._categories;
+        _channels = reloaded._channels;
     }
 
     internal NotificationChannel? FindChannel(string? id)

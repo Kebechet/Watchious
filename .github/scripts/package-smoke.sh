@@ -316,6 +316,10 @@ run build-preview "$DOTNET" build "$APP1" -f $FRAMEWORK -nologo
 preview_dll=WatchiousApp1/bin/Debug/$FRAMEWORK/WatchiousApp1.dll
 [ -f "$WORK_ABS/$preview_dll" ] || fail "the preview build made no $WORK/$preview_dll."
 preview_app="$WORK/$preview_dll"
+# The languages of the template's Resources/Strings*.resx, for the preview's choice of them and its pages.
+grep -q '"Watchious.Languages": "en,de"' "${WORK_ABS}/${preview_dll%.dll}.runtimeconfig.json" && [ -f "$WORK_ABS/$(dirname "$preview_dll")/de/WatchiousApp1.resources.dll" ] \
+    || fail "the preview doesn't have the languages of the template's texts, en and de."
+echo "== the preview has the template's languages"
 check_served run-preview http://localhost:5390/ '<title>Watchious preview</title>' \
     "$DOTNET" "$preview_app" --no-browser --urls=http://localhost:5390
 check_served run-preview-script http://localhost:5391/preview.js 'function' \
@@ -361,6 +365,9 @@ add_to_project "$WORK_ABS/WatchiousOptional/WatchiousOptional.csproj" '
 
   <ItemGroup>
     <WatchiousUsageDescription Include="Location" Text="Shows where you are; &quot;near&quot; &amp; far, 50 % of it." />
+    <WatchiousUsageDescription Include="Location" Language="de" Text="Zeigt, wo du bist." />
+    <WatchiousApplicationTitle Include="It&apos;s &quot;Watchious&quot; &amp; &lt;3" Language="de" />
+    <WatchiousApplicationTitle Include="Meu app" Language="pt-BR" />
   </ItemGroup>
 '
 # The code the packages' READMEs show.
@@ -421,6 +428,9 @@ grep -qiE "kebechet\.watchious\.messaging/$VERSION_LOWER/.*WatchConnectivity\.sw
 grep -qiE "kebechet\.watchious\.push/$VERSION_LOWER/.*Push\.swift" <<< "$host_sources" \
     || fail "Kebechet.Watchious.Push added no Push.swift to WatchiousWatchOSHostSource (is its build/ targets file named after the package?)."
 echo "== Health, Messaging and Push add their Swift to the watchOS host"
+expect_failure languages 'error WATCHIOUS029: Watchious: not a language: Slovak_SK' \
+    "$DOTNET" msbuild "$APP2" -nologo -t:_WatchiousFindLanguages -p:TargetFramework=$FRAMEWORK -p:WatchiousLanguages=Slovak_SK
+echo "== WATCHIOUS029: an error for something that isn't a language"
 "$DOTNET" msbuild "$APP2" -nologo -getItem:GoogleServicesJson -p:TargetFramework=$FRAMEWORK-android | grep 'google-services\.json' > /dev/null \
     || fail "Kebechet.Watchious.Push didn't find Platforms/WearOS/google-services.json."
 echo "== Push finds the app's google-services.json"
@@ -448,9 +458,15 @@ if [ "$WATCHOS" != true ]; then
     grep -q 'mipmap-anydpi-v26/appicon\.xml' <<< "$icon" \
         || fail "the Wear OS app's icon isn't the adaptive icon its WatchiousAppIcon draws (${icon:-none})."
     echo "== Wear OS app icon: drawn from the WatchiousAppIcon ($icon)"
+    "$aapt2" dump resources "$apk" | tr -d '\r' > "$LOGS/apk-resources.txt"
+    titles="$(grep -A3 'string/watchious_app_title$' "$LOGS/apk-resources.txt" | sed -n 's/^ *(/(/p')"
+    label="$("$aapt2" dump badging "$apk" | tr -d '\r' | grep '^application-label-pt-BR:' || true)"
+    [ "$titles" = "$(printf '%s\n' '() "WatchiousOptional"' "(de) \"It's \"Watchious\" & <3\"" '(pt-rBR) "Meu app"')" ] \
+        && [ "$label" = "application-label-pt-BR:'Meu app'" ] \
+        || fail "the Wear OS app doesn't have its name in each language: $titles $label"
+    echo "== Wear OS app: its name in each language"
     # Its shape in one color, which the host looks up by name, and which Firebase, that shows an alert itself while the app
     # isn't on the screen, finds in the manifest.
-    "$aapt2" dump resources "$apk" | tr -d '\r' > "$LOGS/apk-resources.txt"
     grep -q 'drawable/watchious_notification_icon$' "$LOGS/apk-resources.txt" \
         || fail "the Wear OS app has no notification icon: the template's WatchiousAppIcon should give it one (log: $LOGS/apk-resources.txt)."
     "$aapt2" dump xmltree --file AndroidManifest.xml "$apk" | tr -d '\r' > "$LOGS/apk-manifest.txt"
@@ -478,6 +494,8 @@ if [ "$WATCHOS" != true ]; then
         grep -F "$name\"" "$LOGS/merged-manifest.txt" > /dev/null \
             || fail "the Wear OS Release app's merged manifest has no $name (log: $LOGS/merged-manifest.txt)."
     done
+    grep -q 'android:localeConfig' "$LOGS/merged-manifest.txt" && grep -qF 'xml/watchious_locales' "$LOGS/resources.txt" \
+        || fail "the Wear OS app doesn't list its languages for the watch's settings (logs: $LOGS/merged-manifest.txt, $LOGS/resources.txt)."
     echo "== Wear OS Release app: the merged manifest has what the host and the packages need"
     ! grep -q 'WATCHIOUS013' "$LOGS/build-android-release.log" \
         || fail "the Wear OS build warns about a service whose declaration the app has (log: $LOGS/build-android-release.log)."
@@ -709,6 +727,13 @@ EOF
         && [ "$(plutil -extract NSHealthShareUsageDescription raw "$info_plist")" = 'From the Info.plist.' ] \
         || fail "the watchOS app's Info.plist doesn't have the project's usage descriptions, or they replaced the app's own."
     echo "== watchOS app: usage descriptions and background modes from the project, the packages and the app's own Info.plist"
+    [ "$(plutil -extract CFBundleLocalizations json -o - "$info_plist")" = '["en","de","pt-BR"]' ] \
+        && [ "$(plutil -extract CFBundleDevelopmentRegion raw "$info_plist")" = en ] \
+        && [ "$(plutil -extract CFBundleDisplayName raw "$app_bundle/de.lproj/InfoPlist.strings")" = "It's \"Watchious\" & <3" ] \
+        && [ "$(plutil -extract NSLocationWhenInUseUsageDescription raw "$app_bundle/de.lproj/InfoPlist.strings")" = 'Zeigt, wo du bist.' ] \
+        && [ "$(plutil -extract CFBundleDisplayName raw "$app_bundle/pt-BR.lproj/InfoPlist.strings")" = 'Meu app' ] \
+        || fail "the watchOS app doesn't have its languages with its name and usage descriptions: $(plutil -p "$info_plist"; ls "$app_bundle")"
+    echo "== watchOS app: its languages, with its name and usage descriptions"
     grep -q 'warning WATCHIOUS013: IPushNotifications' "$LOGS/build-watchos.log" && ! grep -q 'WATCHIOUS013: IGeolocation' "$LOGS/build-watchos.log" \
         || fail "the watchOS build doesn't warn about push without its entitlement alone (log: $LOGS/build-watchos.log)."
     echo "== WATCHIOUS013: a warning for push notifications without their entitlement"

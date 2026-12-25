@@ -1,6 +1,7 @@
 using Android.App;
 using Android.Content;
 using Android.Content.PM;
+using Android.Content.Res;
 using Android.OS;
 using Watchious.Hosts.WearOS.Essentials;
 
@@ -14,6 +15,8 @@ public abstract class WatchiousActivity : Activity
     public const string RouteExtra = "watchious_route";
 
     private const string StateKey = "watchious_saved_state";
+
+    private readonly string _language = WearOSLanguage.Current;
 
     private ComposeWatchiousHost? _host;
 
@@ -44,6 +47,17 @@ public abstract class WatchiousActivity : Activity
         }
 
         base.OnStart();
+    }
+
+    // The pages again in the watch's new language. An activity says itself which changes it handles, and Watchious's template
+    // names the locale among them.
+    public override void OnConfigurationChanged(Configuration newConfig)
+    {
+        base.OnConfigurationChanged(newConfig);
+        if (WearOSLanguage.Current != _language)
+        {
+            Recreate();
+        }
     }
 
     // Android calls it when the activity isn't on the screen any more, and gives the bundle back if it ends the process and
