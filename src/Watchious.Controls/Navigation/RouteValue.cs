@@ -3,10 +3,25 @@ using System.Globalization;
 
 namespace Watchious.Navigation;
 
-// Formats route parameters for the generated Routes helpers, the way RouteTemplate parses them back.
+// Formats route parameters for the generated Routes helpers, and parses them back.
 [EditorBrowsable(EditorBrowsableState.Never)]
 public static class RouteValue
 {
+    private static readonly Dictionary<Type, Func<string, object?>> Parsers = new()
+    {
+        [typeof(string)] = text => text,
+        [typeof(int)] = text => int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var value) ? value : null,
+        [typeof(long)] = text => long.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var value) ? value : null,
+        [typeof(bool)] = text => bool.TryParse(text, out var value) ? value : null,
+        [typeof(double)] = text => double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var value) ? value : null,
+        [typeof(float)] = text => float.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var value) ? value : null,
+        [typeof(decimal)] = text => decimal.TryParse(text, NumberStyles.Number, CultureInfo.InvariantCulture, out var value) ? value : null,
+        [typeof(Guid)] = text => Guid.TryParse(text, out var value) ? value : null,
+        [typeof(DateTime)] = text => DateTime.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var value) ? value : null,
+        [typeof(DateOnly)] = text => DateOnly.TryParse(text, CultureInfo.InvariantCulture, out var value) ? value : null,
+        [typeof(TimeOnly)] = text => TimeOnly.TryParse(text, CultureInfo.InvariantCulture, out var value) ? value : null,
+    };
+
     public static string Format(string value)
     {
         return Uri.EscapeDataString(value);
@@ -51,5 +66,11 @@ public static class RouteValue
     {
         // The round-trip format keeps the fractions of a second and the kind (UTC, local).
         return Uri.EscapeDataString(value.ToString("o", CultureInfo.InvariantCulture));
+    }
+
+    // Null when the text isn't of the type, or the type can't be in a route.
+    internal static object? Parse(Type type, string text)
+    {
+        return Parsers.GetValueOrDefault(type)?.Invoke(text);
     }
 }

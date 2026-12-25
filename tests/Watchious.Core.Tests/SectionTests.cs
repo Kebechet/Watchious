@@ -67,14 +67,18 @@ public class SectionTests
         Texts(row).ShouldBe(["Content"]);
     }
 
-    [Fact]
-    public async Task TapOnANavigationLink_OpensItsPage()
+    [Theory]
+    [InlineData(null, "Detail 7")]
+    [InlineData(8, "Detail 8")]
+    public async Task TapOnANavigationLink_OpensItsPage(int? id, string shown)
     {
         // Arrange
+        var parameters = id is null ? null : new Dictionary<string, object?> { ["Id"] = id };
         RenderFragment content = builder =>
         {
             builder.OpenComponent<NavigationLink>(0);
             builder.AddComponentParameter(1, nameof(NavigationLink.Route), "/detail/7");
+            builder.AddComponentParameter(2, nameof(NavigationLink.Parameters), parameters);
             builder.CloseComponent();
         };
         var appBuilder = WatchiousApp.CreateBuilder().UseWatchiousApp<FragmentPage>().AddRoute<DetailPage>("/detail/{Id:int}");
@@ -88,6 +92,7 @@ public class SectionTests
 
         // Assert
         app.Services.GetRequiredService<INavigation>().Stack.ShouldBe(["/", "/detail/7"]);
+        host.LastTree.Descendants().Last(node => node.Type == "Page").Single("Label").Content.ShouldBe(shown);
         host.Errors.ShouldBeEmpty();
     }
 

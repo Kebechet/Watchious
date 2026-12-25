@@ -1,0 +1,23 @@
+@page "/unit"
+@inherits PageBase
+@inject INavigation Navigation
+
+<List>
+    @foreach (var unit in Units)
+    {
+        <Button Text="@(unit == Selected ? $"✓ {unit}" : unit)" OnClick="() => Navigation.GoBackWithResultAsync(unit)" />
+    }
+</List>
+
+@code {
+    private static readonly string[] Units = ["Kilometres", "Miles", "Metres"];
+
+    // From the query string of the route.
+    [Parameter]
+    public string? Selected { get; set; }
+
+    protected override void OnInitialized()
+    {
+        Title = "Unit";
+    }
+}

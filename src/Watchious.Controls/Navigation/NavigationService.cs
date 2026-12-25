@@ -1,35 +1,20 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.Logging;
 using Watchious.Essentials;
 
 namespace Watchious.Navigation;
 
-internal sealed class NavigationEntry(
-    long id,
-    string route,
-    [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] Type pageType,
-    IReadOnlyDictionary<string, object?> parameters,
-    StoredPageState? state = null)
-{
-    public long Id { get; } = id;
-
-    public string Route { get; } = route;
-
-    [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)]
-    public Type PageType { get; } = pageType;
-
-    public IReadOnlyDictionary<string, object?> Parameters { get; } = parameters;
-
-    public StoredPageState State { get; } = state ?? new StoredPageState();
-}
-
-internal sealed class NavigationService : INavigation
+internal sealed partial class NavigationService : INavigation
 {
     private static readonly Dictionary<string, object?> NoParameters = [];
 
     private readonly List<PageRoute> _routes;
     private readonly WatchEvents _events;
+    private readonly ILogger _logger;
+    private readonly NavigationEntry _appRoot;
+    private readonly AsyncLocal<EventHandlerRun?> _currentHandler = new();
     // Replaced, never changed: Save reads it on another thread.
     private volatile IReadOnlyList<NavigationEntry> _entries;
     private long _lastEntryId;
@@ -40,15 +25,20 @@ internal sealed class NavigationService : INavigation
     public NavigationService(
         [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] Type rootPageType,
         IEnumerable<PageRoute> routes,
-        WatchEvents events)
+        WatchEvents events,
+        ILogger<NavigationService> logger)
     {
         _events = events;
+        _logger = logger;
         // More specific routes first: literal segments before parameters, constrained parameters before
         // unconstrained ones, a route without an optional parameter before one with it.
         _routes = [.. routes.OrderByDescending(route => route.Template.Precedence)];
         var rootRoute = _routes.FirstOrDefault(route => route.PageType == rootPageType && !route.Template.HasParameters);
-        _entries = [new NavigationEntry(++_lastEntryId, rootRoute?.Template.Template ?? "/", rootPageType, NoParameters)];
+        _appRoot = new NavigationEntry(++_lastEntryId, rootRoute?.Template.Template ?? "/", rootPageType, NoParameters);
+        _entries = [_appRoot];
     }
+
+    public event EventHandler<NavigatingEventArgs>? Navigating;
 
     public event EventHandler<NavigatedEventArgs>? Navigated;
 
@@ -70,11 +60,12 @@ internal sealed class NavigationService : INavigation
         _isShown = true;
     }
 
-    // The stack and the state of its pages, from any thread. Null when they are as in an app that was just started.
+    // The stack and the state of its pages, from any thread, up to the first page that another process couldn't show. Null when they
+    // are as in an app that was just started.
     public string? Save()
     {
-        var pages = _entries.Select(entry => new SavedPage(entry.Route, entry.State.Values)).ToList();
-        return pages.Count == 1 && pages[0].State is null
+        var pages = _entries.TakeWhile(entry => entry.CanBeSaved).Select(entry => new SavedPage(entry.Route, entry.State.Values)).ToList();
+        return pages.Count == 0 || (pages.Count == 1 && pages[0].State is null && pages[0].Route == _appRoot.Route)
             ? null
             : JsonSerializer.Serialize(new SavedStack(pages), SavedStackJsonContext.Default.SavedStack);
     }
@@ -83,24 +74,31 @@ internal sealed class NavigationService : INavigation
     // out what is no page any more: another version of the app may have saved it.
     public void Restore(string saved)
     {
-        if (_isShown || _entries.Count > 1)
+        if (_isShown || _entries.Count > 1 || _entries[0] != _appRoot)
         {
             return;
         }
 
-        var root = _entries[0];
-        var entries = new List<NavigationEntry> { root };
-        foreach (var page in ReadPages(saved))
+        var entries = new List<NavigationEntry> { _appRoot };
+        var pages = ReadPages(saved);
+        for (var index = 0; index < pages.Count; index++)
         {
-            var state = new StoredPageState(page.State);
-            if (page.Route == root.Route && entries.Count == 1)
+            var route = pages[index].Route;
+            var state = new StoredPageState(pages[index].State);
+            var entry = index == 0 && route == _appRoot.Route
+                ? new NavigationEntry(_appRoot.Id, route, _appRoot.PageType, _appRoot.Parameters, state)
+                : FindPage(route, state: state);
+            if (entry is null)
             {
-                entries[0] = new NavigationEntry(root.Id, root.Route, root.PageType, root.Parameters, state);
                 continue;
             }
 
-            var entry = FindPage(page.Route, state);
-            if (entry is not null)
+            // An app may have made another page its root ("//home").
+            if (index == 0)
+            {
+                entries[0] = entry;
+            }
+            else
             {
                 entries.Add(entry);
             }
@@ -111,48 +109,87 @@ internal sealed class NavigationService : INavigation
 
     public bool HasPage(string route)
     {
-        return _routes.Any(pageRoute => pageRoute.Template.TryMatch(route, out _));
+        return TryFindPage(route, out _, out _, out _);
     }
 
     public Task GoToAsync(string route)
     {
-        var page = FindPage(route) ?? throw NoPage(route);
-        return ChangeAsync(() => _entries = [.. _entries, page]);
+        return OpenAsync(route, null, null);
+    }
+
+    public Task GoToAsync(string route, IDictionary<string, object?> parameters)
+    {
+        ArgumentNullException.ThrowIfNull(parameters);
+        return OpenAsync(route, parameters, null);
+    }
+
+    public async Task<TResult?> GoToForResultAsync<TResult>(string route, IDictionary<string, object?>? parameters = null)
+    {
+        // Asynchronously, so that the page that waits goes on once this change of the stack is done.
+        var result = new TaskCompletionSource<object?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var isOpened = await OpenAsync(route, parameters, result);
+        if (!isOpened)
+        {
+            return default;
+        }
+
+        var value = await result.Task;
+        if (value is null)
+        {
+            return default;
+        }
+
+        if (value is not TResult)
+        {
+            throw new InvalidCastException($"The page \"{route}\" returned a {value.GetType()} instead of a {typeof(TResult)}.");
+        }
+
+        return (TResult)value;
     }
 
     // The page on top of the root page, in one change. A page that is on top already keeps its state.
     public Task OpenOnRootAsync(string route)
     {
         var page = FindPage(route) ?? throw NoPage(route);
-        return ChangeAsync(() =>
-        {
-            if (IsSamePage(_entries[^1], page))
-            {
-                return;
-            }
-
-            GoBackTo(1);
-            if (!IsSamePage(_entries[0], page))
-            {
-                _entries = [.. _entries, page];
-            }
-        });
+        return ChangeAsync(entries => entries[^1].IsSamePage(page) ? entries : GoToRootPage(entries, page) ?? [entries[0], page]);
     }
 
     public Task GoBackAsync()
     {
-        return ChangeAsync(() => GoBackTo(_entries.Count - 1));
+        return GoBackWithResultAsync(null);
+    }
+
+    public Task GoBackWithResultAsync(object? result)
+    {
+        return ChangeAsync(entries => GoBack(entries, entries.Count - 1), result);
     }
 
     public Task GoBackToRootAsync()
     {
-        return ChangeAsync(() => GoBackTo(1));
+        return ChangeAsync(entries => GoBack(entries, 1));
     }
 
     // The user went back natively (back button, swipe) and the host reports how many pages are left.
     public void OnNativeBack(int remainingPageCount)
     {
-        Change(() => GoBackTo(remainingPageCount));
+        Show(GoBack(_entries, remainingPageCount), _currentHandler.Value, null);
+    }
+
+    // For the renderer, on its dispatcher: an event handler of the page on top, whose navigation is dropped once another page is
+    // there (TryChange).
+    public async Task RunEventHandlerAsync(Func<Task> handler)
+    {
+        var run = new EventHandlerRun(_entries[^1]);
+        _currentHandler.Value = run;
+        try
+        {
+            await handler();
+        }
+        finally
+        {
+            // What the handler started and didn't wait for, such as a timer, goes on in the same context, and may navigate whenever.
+            run.HasEnded = true;
+        }
     }
 
     private static IReadOnlyList<SavedPage> ReadPages(string saved)
@@ -167,56 +204,158 @@ internal sealed class NavigationService : INavigation
         }
     }
 
-    private NavigationEntry? FindPage(string route, StoredPageState? state = null)
+    private Task<bool> OpenAsync(string route, IDictionary<string, object?>? parameters, TaskCompletionSource<object?>? result)
     {
-        foreach (var pageRoute in _routes)
+        ArgumentNullException.ThrowIfNull(route);
+        var change = RouteChange.Parse(route);
+        if (result is not null && (change.ReplacesStack || change.PagesToClose > 0))
         {
-            if (pageRoute.Template.TryMatch(route, out var parameters))
+            throw new ArgumentException($"\"{route}\" closes the page that waits for the result.", nameof(route));
+        }
+
+        if (change.Route is null)
+        {
+            return parameters is null
+                ? ChangeAsync(entries => GoBack(entries, Math.Max(1, entries.Count - change.PagesToClose)))
+                : throw new ArgumentException($"\"{route}\" opens no page that could get the parameters.", nameof(parameters));
+        }
+
+        var page = FindPage(change.Route, parameters, result) ?? throw NoPage(route);
+        if (change.ReplacesStack)
+        {
+            return ChangeAsync(entries => GoToRootPage(entries, page) ?? [page]);
+        }
+
+        return ChangeAsync(entries => [.. entries.Take(entries.Count - change.PagesToClose), page]);
+    }
+
+    private NavigationEntry? FindPage(
+        string route,
+        IDictionary<string, object?>? parameters = null,
+        TaskCompletionSource<object?>? result = null,
+        StoredPageState? state = null)
+    {
+        if (!TryFindPage(route, out var pageRoute, out var values, out _))
+        {
+            return null;
+        }
+
+        foreach (var (name, value) in parameters ?? NoParameters)
+        {
+            values[name] = value;
+        }
+
+        return new NavigationEntry(Interlocked.Increment(ref _lastEntryId), route, pageRoute.PageType, values, state)
+        {
+            Result = result,
+            CanBeSaved = result is null && (parameters is null || parameters.Count == 0),
+        };
+    }
+
+    // The page of a route with the values in it. The problem says why there is none.
+    private bool TryFindPage(
+        string route,
+        [NotNullWhen(true)] out PageRoute? pageRoute,
+        [NotNullWhen(true)] out Dictionary<string, object?>? parameters,
+        [NotNullWhen(false)] out string? problem)
+    {
+        foreach (var candidate in _routes)
+        {
+            if (candidate.Template.TryMatch(route, out parameters))
             {
-                return new NavigationEntry(++_lastEntryId, route, pageRoute.PageType, parameters, state);
+                pageRoute = candidate;
+                return QueryString.TryRead(route, candidate.PageType, parameters, out problem);
             }
         }
 
-        return null;
+        pageRoute = null;
+        parameters = null;
+        problem = $"No page has the route \"{route}\".";
+        return false;
     }
 
-    private static ArgumentException NoPage(string route)
+    private ArgumentException NoPage(string route)
     {
-        return new ArgumentException($"No page has the route \"{route}\".", nameof(route));
+        TryFindPage(RouteChange.Parse(route).Route ?? route, out _, out _, out var problem);
+        return new ArgumentException(problem, nameof(route));
     }
 
-    private static bool IsSamePage(NavigationEntry entry, NavigationEntry other)
+    // Back to the root page when it is the one to show, which keeps its state. Null when it is another.
+    private static IReadOnlyList<NavigationEntry>? GoToRootPage(IReadOnlyList<NavigationEntry> entries, NavigationEntry page)
     {
-        return entry.PageType == other.PageType
-            && entry.Parameters.Count == other.Parameters.Count
-            && entry.Parameters.All(parameter => other.Parameters.TryGetValue(parameter.Key, out var value) && Equals(value, parameter.Value));
+        return entries[0].IsSamePage(page) ? GoBack(entries, 1) : null;
     }
 
-    private void GoBackTo(int pageCount)
+    private static IReadOnlyList<NavigationEntry> GoBack(IReadOnlyList<NavigationEntry> entries, int pageCount)
     {
-        if (pageCount >= 1 && pageCount < _entries.Count)
+        return pageCount >= 1 && pageCount < entries.Count ? [.. entries.Take(pageCount)] : entries;
+    }
+
+    private Task<bool> ChangeAsync(Func<IReadOnlyList<NavigationEntry>, IReadOnlyList<NavigationEntry>> change, object? result = null)
+    {
+        var handler = _currentHandler.Value;
+        return _dispatcher.InvokeAsync(() => TryChange(change, handler, result));
+    }
+
+    // False when the stack stays as it is.
+    private bool TryChange(Func<IReadOnlyList<NavigationEntry>, IReadOnlyList<NavigationEntry>> change, EventHandlerRun? handler, object? result)
+    {
+        var entries = _entries;
+        var changed = change(entries);
+        if (changed == entries)
         {
-            _entries = [.. _entries.Take(pageCount)];
+            return false;
         }
+
+        if (handler is not null && !handler.MayNavigateFrom(entries[^1]))
+        {
+            LogDroppedNavigation(changed[^1].Route, entries[^1].Route);
+            return false;
+        }
+
+        var args = new NavigatingEventArgs(entries[^1].Route, changed[^1].Route);
+        _events.Raise(Navigating, this, args);
+        if (args.IsCancelled)
+        {
+            return false;
+        }
+
+        Show(changed, handler, result);
+        return true;
     }
 
-    private Task ChangeAsync(Action change)
+    private void Show(IReadOnlyList<NavigationEntry> entries, EventHandlerRun? handler, object? result)
     {
-        return _dispatcher.InvokeAsync(() => Change(change));
-    }
-
-    private void Change(Action change)
-    {
-        var previous = _entries[^1];
-        change();
-        var current = _entries[^1];
-        if (current == previous)
+        var previousEntries = _entries;
+        if (entries == previousEntries)
         {
             return;
         }
 
+        _entries = entries;
+        handler?.PagesOnTop.Add(entries[^1]);
         // First, as a page may open another one in its OnAppearing, which Changed calls.
-        _events.Raise(Navigated, this, new NavigatedEventArgs(previous.Route, current.Route));
+        _events.Raise(Navigated, this, new NavigatedEventArgs(previousEntries[^1].Route, entries[^1].Route));
         Changed?.Invoke();
+        foreach (var closed in previousEntries.Except(entries))
+        {
+            closed.Result?.TrySetResult(closed == previousEntries[^1] ? result : null);
+        }
+    }
+
+    [LoggerMessage(LogLevel.Information, "Didn't navigate to {Route}: the page whose event handler asked for it is no longer on top, {TopRoute} is.")]
+    private partial void LogDroppedNavigation(string route, string topRoute);
+
+    private sealed class EventHandlerRun(NavigationEntry page)
+    {
+        // The page of the event, and the ones that this handler put on top itself.
+        public HashSet<NavigationEntry> PagesOnTop { get; } = [page];
+
+        public bool HasEnded { get; set; }
+
+        public bool MayNavigateFrom(NavigationEntry top)
+        {
+            return HasEnded || PagesOnTop.Contains(top);
+        }
     }
 }

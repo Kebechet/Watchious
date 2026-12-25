@@ -1,0 +1,20 @@
+@page "/exercise"
+@inherits PageBase
+
+<VStack>
+    <Label Style="TextStyle.Title">@Exercise.Name</Label>
+    <Label>@Exercise.Reps reps</Label>
+</VStack>
+
+@code {
+    // The object itself, from NavigationPage.
+    [Parameter, EditorRequired]
+    public WatchExercise Exercise { get; set; } = default!;
+
+    protected override void OnInitialized()
+    {
+        Title = "Exercise";
+    }
+
+    public sealed record WatchExercise(string Name, int Reps);
+}

@@ -1,0 +1,43 @@
+@inject INavigation Navigation
+@inject SavingPageState State
+
+<Label>Chosen: @chosen</Label>
+<Button Text="Save" OnClick="SaveAsync" />
+<Button Text="Choose" OnClick="ChooseAsync" />
+<Button Text="Start" OnClick="Start" />
+
+@code {
+    private string chosen = "";
+
+    private async Task SaveAsync()
+    {
+        State.SaveCount++;
+        await State.Saved.Task;
+        foreach (var route in State.RoutesAfterSave)
+        {
+            await Navigation.GoToAsync(route);
+        }
+    }
+
+    private async Task ChooseAsync()
+    {
+        var goal = await Navigation.GoToForResultAsync<ParametersPage.NamedGoal>("/parameters", State.Parameters);
+        chosen = goal?.Name ?? "nothing";
+        if (State.RouteAfterChoice is not null)
+        {
+            await Navigation.GoToAsync(State.RouteAfterChoice);
+        }
+    }
+
+    // Goes on after the event handler has ended, as a timer would.
+    private void Start()
+    {
+        State.Background = FinishAsync();
+    }
+
+    private async Task FinishAsync()
+    {
+        await State.Saved.Task;
+        await Navigation.GoToAsync(State.RoutesAfterSave[0]);
+    }
+}

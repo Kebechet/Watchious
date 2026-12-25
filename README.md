@@ -155,9 +155,40 @@ checked by the compiler instead of relying on raw strings. The pages form a stac
 own navigation: SwiftUI's `NavigationStack` with its back button and edge swipe on watchOS, swipe-to-dismiss and
 the back button on Wear OS. Pages below the top one keep their state, and ignore a tap that reaches them once
 another page covers them: the second tap of a double tap on a button that opens a page, which the watch delivers
-before the new page is on its screen, opens it only once. That holds for a handler that navigates before its first
-`await`; one that awaits something else first (`await SaveAsync(); await Navigation.GoToAsync(...)`) handles the
-second tap too, since no page covers its own yet.
+before the new page is on its screen, opens it only once.
+
+### More ways to navigate
+
+```razor
+@* An object for the page's [Parameter] of the same name, next to the values in the route. *@
+<NavigationLink Text="@exercise.Name" Route="@Routes.Exercise()" Parameters="@(new Dictionary<string, object?> { ["Exercise"] = exercise })" />
+```
+
+```csharp
+await Navigation.GoToAsync(Routes.Exercise(), new Dictionary<string, object?> { ["Exercise"] = exercise });
+
+// What the page passes to Navigation.GoBackWithResultAsync(...), or null when the user goes back without choosing.
+unit = await Navigation.GoToForResultAsync<string>(Routes.Unit()) ?? unit;
+```
+
+| Route | As in MAUI's Shell |
+|---|---|
+| `/detail?id=5` | fills the page's `[Parameter]` properties of these names |
+| `//home` | makes the page the root of the stack, in place of all others: the end of an onboarding or a sign-in |
+| `..`, `../..` | goes back, once or twice |
+| `../next` | opens the page in place of the one on top |
+
+- The generated helpers fit in: `$"/{Routes.Home()}"`, `$"..{Routes.Next()}"`, `$"{Routes.Detail()}?id=5"`.
+- A query string takes the types of a route's parameters, `DateOnly`, `TimeOnly`, and all of them nullable. A name that the page
+  doesn't have is ignored; a value that doesn't fit throws. Blazor's `[SupplyParameterFromQuery]` doesn't work here, as it reads the
+  one address of a browser: use `[Parameter]` alone.
+- `INavigation.Navigating` is raised before the app navigates, with the current and the target route, and `args.Cancel()` stops it.
+  It isn't raised when the user goes back with the watch's own button or swipe.
+- An event handler that awaited something navigates only while its page, or one it opened itself, is still on top. So two taps on a
+  button that does `await SaveAsync(); await Navigation.GoToAsync(...)` open one page, though they save twice: set `IsEnabled` to
+  avoid that. Work that goes on after its handler has ended, such as a timer, can navigate at any time.
+- ⚠️ A page that got an object, or that another one waits for, isn't [brought back](#the-apps-lifetime) after the watch ended the
+  app, nor are the pages above it: a route can be stored, an object can't.
 
 ### Page titles
 
@@ -238,8 +269,8 @@ top already stays as it is. To do something else first, such as a sign-in, regis
 | A link | `[IntentFilter]` on the `MainActivity`; `myapp://detail/7` and `https://example.com/detail/7` both open `/detail/7` | the same links; `<WatchiousUrlScheme>myapp</WatchiousUrlScheme>` declares the app's scheme |
 | Your own Android code (a Tile) | an intent with the extra `WatchiousActivity.RouteExtra` | |
 
-⚠️ Another app can send a route too, so a page checks its parameters like any other input. Watchious ignores a route that
-isn't one of the app's pages.
+⚠️ Another app can send a route too, and its query string can fill any `[Parameter]` of the page, so a page checks its parameters
+like any other input. Watchious ignores a route that isn't one of the app's pages.
 
 To try a route: `adb shell am start -n <app>/<activity> --es watchious_route /detail/7` on Wear OS,
 `-p:WatchiousLaunchArguments=--watchious-route=/detail/7` with `-t:Run` on watchOS (a Debug build), and `?route=/detail/7` in the
@@ -655,7 +686,7 @@ A settings page is a `List` of `Section`s with labeled rows and rows that open a
 - `HeaderContent` and `FooterContent` take controls instead of a text and put them side by side. A `Label` without a `Style`
   looks like the header or footer it is in.
 - `LabeledContent` takes controls instead of its `Value` too. When its text and value are both long, they share the row's width.
-- `NavigationLink` calls `INavigation.GoToAsync` with its `Route`. It is styled like a `Button`, with `TextColor`, `FontSize` and
+- `NavigationLink` calls `INavigation.GoToAsync` with its `Route`, and its `Parameters` if it has any. It is styled like a `Button`, with `TextColor`, `FontSize` and
   the others.
 - `IsVisible` and `IsEnabled` of a section count for all of its rows, and `IsVisible` for its header and footer too. A section
   has no other properties of a view.
