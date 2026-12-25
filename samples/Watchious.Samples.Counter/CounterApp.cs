@@ -19,6 +19,8 @@ public static class CounterApp
         builder.Services.AddPhoneMessaging();
         builder.Services.AddPhoneMessageHandler<PhoneLog>();
         builder.Services.AddPhoneFileHandler<PhoneLog>();
+        builder.Services.AddOAuthSignIn(Account.Configure);
+        builder.Services.AddPhoneMessageHandler<AccountFromPhone>();
         builder.Services.AddWatchiousHealth(options => options.WorkoutRoute = Routes.Workout());
         builder.Services.AddWorkoutHandler<WorkoutLog>();
         builder.Services.AddHeartRateHandler<HeartRateLog>();

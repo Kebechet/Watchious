@@ -35,7 +35,7 @@ watch faces. WO-V7, WO-V11, WO-P4 and WO-P9 are no longer in use.
 | WO-P1: [the target API level](https://support.google.com/googleplay/android-developer/answer/11926878) | Watchious | The .NET SDK sets it: 36 with .NET 10, 37 with .NET 11. Play asks for 35 |
 | WO-P2: the app installs, starts and works without a crash | The app | An exception in a page shows [an error page](../README.md#errors) instead of ending the app. Test the Release build: it is a smaller app than the Debug one |
 | WO-P5: the companion app connects | The app | Only for an app that needs its phone app. The template says that the app works alone (`com.google.android.wearable.standalone`); set it to `false` when it doesn't |
-| WO-P6: no user name or password typed on the watch | Open | Watchious has no sign-in of its own yet (https://github.com/Kebechet/Watchious/issues/153). `TextField.IsPassword` is for a PIN or the like, not for an account. Let the user sign in on the phone and send the result with [phone messages](../README.md#phone-messages) |
+| WO-P6: no user name or password typed on the watch | The app | `IOAuthSignIn` shows a code that the user confirms on another device, or takes tokens from the phone app ([Signing in](../README.md#signing-in)). `TextField.IsPassword` is for a PIN or the like, not for an account |
 | 64-bit code, since 15 September 2026 | Watchious | A Release build has 32-bit and 64-bit code |
 
 ## The Play listing

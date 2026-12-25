@@ -21,6 +21,8 @@ The watch APIs as C# services, with MAUI Essentials' names, the same on Wear OS 
 <Button Text="Done" OnClick="() => Haptics.Play(HapticFeedback.Success)" />
 ```
 
+`IOAuthSignIn` signs the user in without a password on the watch. The app adds it itself, with its server: `AddOAuthSignIn`.
+
 ## When an app needs it
 
 Always, but an app doesn't reference it: it comes with the hosts and the preview, which `Kebechet.Watchious.Sdk` adds

@@ -17,7 +17,8 @@ public sealed class PhoneLog(IPreferences preferences) : IPhoneMessageHandler, I
 
     public Task OnUserInfoReceivedAsync(IReadOnlyDictionary<string, string> userInfo, CancellationToken cancellationToken)
     {
-        Add($"info {Describe(userInfo)}");
+        // AccountFromPhone gets the tokens in a payload, which belong into no log.
+        Add(userInfo.ContainsKey(PhonePayloadExtensions.PayloadKey) ? "info with a payload" : $"info {Describe(userInfo)}");
         return Task.CompletedTask;
     }
 

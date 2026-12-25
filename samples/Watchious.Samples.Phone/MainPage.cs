@@ -13,7 +13,7 @@ namespace Watchious.Samples.Phone;
 
 // Everything Watchious.Messaging does, from the phone: reachability, a message, a message that waits for the watch's
 // answer, the application context, user infos, files, an object as JSON, and answers to the watch's own questions. The Counter
-// sample's Phone page is the other side. Its Workout page is the other side of the workouts: a finished one goes to Health Connect,
+// sample's Phone page is the other side. Its Account page shows whom "Sign the watch in" signed in. Its Workout page is the other side of the workouts: a finished one goes to Health Connect,
 // and one that runs on an Apple Watch is live here.
 public sealed class MainPage : ContentPage
 {
@@ -53,6 +53,7 @@ public sealed class MainPage : ContentPage
                     CreateButton("Transfer an info", TransferAsync),
                     CreateButton("Send a workout", SendWorkoutAsync),
                     CreateButton("Transfer 1 MB", TransferFileAsync),
+                    CreateButton("Sign the watch in", SignWatchInAsync),
 #if ANDROID
                     CreateButton("Allow Health Connect", AllowWorkoutsAsync),
 #elif IOS
@@ -233,6 +234,15 @@ public sealed class MainPage : ContentPage
         await File.WriteAllBytesAsync(filePath, content);
         await _messaging.TransferFileAsync(filePath, new Dictionary<string, object> { ["from"] = "phone" });
         Log($"File {Checksum(content)} on its way");
+    }
+
+    // A transfer rather than a message, so that it also reaches a watch app that is closed, and rather than the application
+    // context, which would keep the tokens on both devices.
+    private async Task SignWatchInAsync()
+    {
+        var tokens = await WatchSignIn.GetTokensAsync();
+        await _messaging.TransferUserInfoAsync(new Dictionary<string, object> { [PayloadKey] = tokens });
+        Log("Tokens on their way to the watch");
     }
 
 #if ANDROID
