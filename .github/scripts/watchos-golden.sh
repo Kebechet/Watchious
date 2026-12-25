@@ -83,7 +83,7 @@ echo "== Building the host for the simulator"
 # The script of live mode's host, which also replaces .NET with one Swift file.
 cat "$HOST/Tests/Golden.swift" "$HOST"/Tests/Simulator/*.swift > "$WORK/live/LiveRuntime.swift"
 cp "$HOST/Live/Info.plist" "$WORK/live/Info.plist"
-: > "$WORK/images.txt"
+find "$ROOT/tests/images/watchos" -type f > "$WORK/images.txt"
 WATCHIOUS_SDK_NAME=watchsimulator \
 WATCHIOUS_MIN_OS=27.0 \
 WATCHIOUS_HOST_DIR="$HOST/Host" \

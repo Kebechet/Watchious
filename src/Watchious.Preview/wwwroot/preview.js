@@ -1141,8 +1141,11 @@ function iconButtonSide(node) {
 function renderImage(node, target) {
     const width = attribute(node, "WidthRequest");
     const height = attribute(node, "HeightRequest");
+    const tint = cssColor(attribute(node, "TintColor"));
     const glyph = iconGlyph(node, height || width ? Math.min(width ?? Infinity, height ?? Infinity) : null);
+    target.classList.toggle("picture", glyph === null);
     if (glyph !== null) {
+        glyph.style.color = tint ?? "";
         target.replaceChildren(glyph);
         return;
     }
@@ -1151,9 +1154,34 @@ function renderImage(node, target) {
     image.src = `images/${encodeURIComponent(attribute(node, "Source") ?? "")}`;
     // The Description is on the control (applyAccessibility).
     image.alt = "";
-    image.style.width = width ? `${width}px` : "";
+    image.style.width = width ? `${width}px` : isPictureAcrossWidth(node) ? "100%" : "";
     image.style.height = height ? `${height}px` : "";
-    target.replaceChildren(image);
+    image.style.minWidth = pixels(attribute(node, "MinimumWidthRequest"));
+    image.style.minHeight = pixels(attribute(node, "MinimumHeightRequest"));
+    const [fit, maskSize] = aspects[attribute(node, "Aspect") ?? "AspectFit"] ?? aspects.AspectFit;
+    image.style.objectFit = fit;
+    if (tint === null) {
+        target.replaceChildren(image);
+        return;
+    }
+    // CSS can't color a picture, but can cut a color out by one.
+    image.style.opacity = "0";
+    const color = element("span", "picture-tint");
+    color.style.backgroundColor = tint;
+    color.style.mask = `url("${image.src}") center / ${maskSize} no-repeat`;
+    target.replaceChildren(image, color);
+}
+
+// MAUI's Aspect as an object-fit, and as a mask's size.
+const aspects = { AspectFit: ["contain", "contain"], AspectFill: ["cover", "cover"], Fill: ["fill", "100% 100%"], Center: ["none", "auto"] };
+
+function pixels(size) {
+    return size === null ? "" : `${size}px`;
+}
+
+function isPictureAcrossWidth(node) {
+    return node.type === "Image" && !isPlacedInRow(node) && attribute(node, "HorizontalOptions") === "Fill" && attribute(node, "WidthRequest") === null
+        && iconGlyph(node) === null;
 }
 
 // Which of its texts show where is in GaugeStyle.cs.
@@ -1422,6 +1450,9 @@ function placeByOptions(node) {
         style.justifySelf = flexAlignment(horizontal, false);
         style.alignSelf = isInOverlay && fillsHeight(node) ? "stretch" : flexAlignment(attribute(node, "VerticalOptions"), false);
         style.width = stretches && (keepsOwnWidth || (isInOverlay && !stretchesAcrossOverlay(node))) ? "auto" : "";
+        if (isPictureAcrossWidth(node)) {
+            style.width = "calc(100% - var(--margin-width))";
+        }
         if (node.type === "ZStack" || node.type === "ViewThatFits" || node.type === "Label") {
             placeContent(node, horizontal === "Fill");
         }
@@ -1446,7 +1477,7 @@ function placeByOptions(node) {
         const spansRow = isInRow && fillsRow(node) && !(isBesideSpacer && stretchingTypes.has(node.type));
         style.flex = spansRow ? "1 1 0" : "";
         style.minWidth = spansRow ? "0" : "";
-        if (rowsAcrossTypes.has(node.type) && !isInRow && fillsRow(node)) {
+        if (isPictureAcrossWidth(node) || (rowsAcrossTypes.has(node.type) && !isInRow && fillsRow(node))) {
             style.width = "calc(100% - var(--margin-width))";
         }
         placeContent(node, false);

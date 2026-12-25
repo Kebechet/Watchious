@@ -11,7 +11,7 @@ updates:
   # Not src/Watchious.Sdk and src/Watchious.Templates, whose projects reference Watchious's own packages only.
   - package-ecosystem: nuget
     directories:
-      - /src/Watchious.AppIcon
+      - /src/Watchious.Images
       - /src/Watchious.Controls
       - /src/Watchious.Core
       - /src/Watchious.Health

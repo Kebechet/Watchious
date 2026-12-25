@@ -43,4 +43,10 @@
     <EmbedAssembliesIntoApk Condition="'$(EmbedAssembliesIntoApk)' == ''">true</EmbedAssembliesIntoApk>
   </PropertyGroup>
 
+  <!-- The app's images (Watchious.Sdk.Images.targets). Here and not in the targets, so that the project file can give one of
+       them a setting: <WatchiousImage Update="Resources/Images/photo.jpg" BaseSize="120,80" />. -->
+  <ItemGroup Condition="'$(EnableDefaultWatchiousImages)' != 'false'">
+    <WatchiousImage Include="Resources/Images/*.png;Resources/Images/*.jpg;Resources/Images/*.svg" />
+  </ItemGroup>
+
 </Project>

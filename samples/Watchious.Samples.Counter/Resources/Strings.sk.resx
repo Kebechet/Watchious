@@ -75,6 +75,9 @@
   <data name="Tabs" xml:space="preserve">
     <value>Karty</value>
   </data>
+  <data name="Images" xml:space="preserve">
+    <value>Obrázky</value>
+  </data>
   <data name="Timer" xml:space="preserve">
     <value>Časovač</value>
   </data>

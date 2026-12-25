@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- For an app without a WatchiousAppIcon. With one, the SDK writes a theme of the same name into the app, whose splash
-         screen shows the icon (Watchious.AppIcon). -->
+         screen shows the icon (Watchious.Images). -->
     <style name="Theme.Watchious" parent="@android:style/Theme.DeviceDefault">
         <item name="android:windowBackground">@android:color/black</item>
     </style>

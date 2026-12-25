@@ -30,20 +30,7 @@
     <Content Remove="@(Content->WithMetadataValue('Extension', '.razor'))" />
   </ItemGroup>
 
-  <!-- App images, like MAUI's: Resources/Images/*.png and *.jpg, shown with <Image Source="name" />. Wear OS gets
-       them as Android drawables, watchOS as files in the app bundle (Watchious.Sdk.watchOS.targets), the preview
-       next to its program. -->
-  <ItemGroup Condition="'$(EnableDefaultWatchiousImages)' != 'false'">
-    <WatchiousImage Include="Resources/Images/*.png;Resources/Images/*.jpg" />
-    <None Remove="Resources/Images/**" />
-    <Content Remove="Resources/Images/**" />
-  </ItemGroup>
-  <ItemGroup Condition="'$(WatchiousTargetPlatform)' == 'android'">
-    <!-- .NET for Android names a resource after its path below MonoAndroidResourcePrefix. -->
-    <AndroidResource Include="@(WatchiousImage)" Link="$(MonoAndroidResourcePrefix)\drawable\%(Filename)%(Extension)" />
-  </ItemGroup>
   <ItemGroup Condition="'$(WatchiousIsPreview)' == 'true'">
-    <None Include="@(WatchiousImage)" Link="Resources\Images\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <!-- The preview's IAppInfo reads the app's name and version from these, as a watch reads them from its app. -->
     <AssemblyMetadata Include="WatchiousApplicationTitle" Value="$(ApplicationTitle)" />
     <AssemblyMetadata Include="WatchiousApplicationId" Value="$(ApplicationId)" />
@@ -123,13 +110,6 @@
                              Exclude="@(ProguardConfiguration->'%(FullPath)')" />
       <ProguardConfiguration Include="@(_WatchiousLibraryRule)" Condition="Exists('%(FullPath)')" />
     </ItemGroup>
-  </Target>
-
-  <!-- Android's rule for resource names, checked on both platforms so an image that works on one works on both. -->
-  <Target Name="_WatchiousCheckImageNames" BeforeTargets="BeforeBuild" Condition="'@(WatchiousImage)' != ''">
-    <Error Condition="!$([System.Text.RegularExpressions.Regex]::IsMatch('%(WatchiousImage.Filename)', '^[a-z][a-z0-9_]*$'))"
-           Code="WATCHIOUS015" HelpLink="$(_WatchiousHelpLink)015" File="$(MSBuildProjectFullPath)"
-           Text="Watchious: the image name '%(WatchiousImage.Filename)' must be lowercase letters, digits and _, starting with a letter, as Android requires of resource names." />
   </Target>
 
   <!-- Inside the Watchious repository the SDK references the source projects; a packed SDK references the packages
@@ -255,6 +235,7 @@ public sealed class WatchiousWearOSAppProvider : global::Watchious.Hosts.WearOS.
   <Import Project="$(MSBuildThisFileDirectory)Watchious.Sdk.Doctor.targets" />
   <Import Project="$(MSBuildThisFileDirectory)Watchious.Sdk.Live.targets" />
   <Import Project="$(MSBuildThisFileDirectory)Watchious.Sdk.WearOS.targets" Condition="'$(WatchiousTargetPlatform)' == 'android'" />
+  <Import Project="$(MSBuildThisFileDirectory)Watchious.Sdk.Images.targets" />
   <Import Project="$(MSBuildThisFileDirectory)Watchious.Sdk.AppIcon.targets" />
   <Import Project="$(MSBuildThisFileDirectory)Watchious.Sdk.Declarations.targets" />
   <Import Project="$(MSBuildThisFileDirectory)Watchious.Sdk.RuntimeSession.targets" />

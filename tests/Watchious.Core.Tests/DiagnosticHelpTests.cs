@@ -64,7 +64,7 @@ public partial class DiagnosticHelpTests
     {
         // Arrange
         string[] extensions = [".targets", ".cs", ".py", ".sh"];
-        var codes = new[] { "Watchious.Sdk", "Watchious.SourceGenerators", "Watchious.AppIcon" }
+        var codes = new[] { "Watchious.Sdk", "Watchious.SourceGenerators", "Watchious.Images" }
             .SelectMany(project => Directory.GetFiles(Path.Combine(Root, "src", project), "*", SearchOption.AllDirectories))
             .Where(file => extensions.Contains(Path.GetExtension(file)))
             .SelectMany(file => Code().Matches(File.ReadAllText(file)), (_, match) => match.Value)

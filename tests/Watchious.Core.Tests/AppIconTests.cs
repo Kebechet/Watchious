@@ -1,7 +1,7 @@
 using System.Xml.Linq;
 using Shouldly;
 using SkiaSharp;
-using Watchious.AppIcon;
+using Watchious.Images;
 using Xunit;
 
 namespace Watchious.Core.Tests;
@@ -44,7 +44,7 @@ public sealed class AppIconTests : IDisposable
         Action parse = () => AppIconSettings.ParseSize(text);
 
         // Assert
-        parse.ShouldThrow<AppIconException>().Message.ShouldContain("ForegroundSize");
+        parse.ShouldThrow<ImageException>().Message.ShouldContain("ForegroundSize");
     }
 
     [Theory]
@@ -71,7 +71,7 @@ public sealed class AppIconTests : IDisposable
         Action parse = () => AppIconSettings.ParseColor(text, "BackgroundColor");
 
         // Assert
-        parse.ShouldThrow<AppIconException>().Message.ShouldContain("BackgroundColor");
+        parse.ShouldThrow<ImageException>().Message.ShouldContain("BackgroundColor");
     }
 
     [Fact]
@@ -274,8 +274,8 @@ public sealed class AppIconTests : IDisposable
         Action drawUnsupported = () => AppIconRenderer.DrawWatchOS(unsupported);
 
         // Assert
-        drawMissing.ShouldThrow<AppIconException>().Message.ShouldContain("doesn't exist");
-        drawUnsupported.ShouldThrow<AppIconException>().Message.ShouldContain("SVG, PNG or JPEG");
+        drawMissing.ShouldThrow<ImageException>().Message.ShouldContain("doesn't exist");
+        drawUnsupported.ShouldThrow<ImageException>().Message.ShouldContain("SVG, PNG or JPEG");
     }
 
     // Skia opens a file so that a process which another test starts at that moment keeps it open too, and Dispose can't delete it.

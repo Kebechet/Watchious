@@ -15,7 +15,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Compile Include="..\Watchious.AppIcon\SettingsFile.cs" Link="SettingsFile.cs" />
+    <Compile Include="..\Watchious.Images\SettingsFile.cs" Link="SettingsFile.cs" />
   </ItemGroup>
 
 </Project>

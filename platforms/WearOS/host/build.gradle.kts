@@ -25,6 +25,11 @@ android {
     }
 }
 
+// The images of the golden files. A library's unit tests see only the resources of the build they test.
+androidComponents {
+    onVariants(selector().withBuildType("debug")) { it.sources.res?.addStaticSourceDirectory("../../../tests/images/wearos") }
+}
+
 // The Android that Robolectric 4.18.1 runs the tests on (@Config(sdk = [36])). It would download it by itself, but only once and
 // without Gradle's cache, and Maven Central refuses a request now and then in CI.
 val robolectricAndroid = configurations.create("robolectricAndroid") { isTransitive = false }

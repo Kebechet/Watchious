@@ -1,0 +1,168 @@
+# An app's image in every aspect, color and size.
+> AwAAAAsAAAAAAQEAAAAPAAAATmF2aWdhdGlvblN0YWNrBQEAAAAEAAAAYmFjawEAAAAAAAAAAQIAAAAEAAAAUGFnZQMCAAAABQAAAFJvdXRlAQAAAC8IAQAAAAAAAAACAAAACAAAAAAAAAAAAQAAAAEDAAAACgAAAFNjcm9sbFZpZXcCBAAAAAkAAAAKICAgICAgICAIAwAAAAAAAAAEAAAAAgUAAAAJAAAACiAgICAgICAgCAMAAAABAAAABQAAAAgCAAAAAAAAAAMAAAABBgAAAAYAAABIU3RhY2sDBgAAAAcAAABTcGFjaW5nAQAAADgIAwAAAAAAAAAGAAAAAQcAAAAGAAAASFN0YWNrAwcAAAAHAAAAU3BhY2luZwEAAAA4CAMAAAACAAAABwAAAAEIAAAABQAAAEltYWdlAwgAAAAEAAAASWNvbgUAAABIZWFydAgDAAAABAAAAAgAAAABCQAAAAUAAABJbWFnZQMJAAAABgAAAFNvdXJjZQwAAABnb2xkZW5fcGhvdG8DCQAAAAwAAABXaWR0aFJlcXVlc3QCAAAANTYDCQAAAA0AAABIZWlnaHRSZXF1ZXN0AgAAADU2AwkAAAAKAAAAQmFja2dyb3VuZAkAAAAjMzAzMDMwRkYIBgAAAAAAAAAJAAAAAQoAAAAFAAAASW1hZ2UDCgAAAAYAAABTb3VyY2UMAAAAZ29sZGVuX3Bob3RvAwoAAAAGAAAAQXNwZWN0CgAAAEFzcGVjdEZpbGwDCgAAAAwAAABXaWR0aFJlcXVlc3QCAAAANTYDCgAAAA0AAABIZWlnaHRSZXF1ZXN0AgAAADU2AwoAAAAKAAAAQmFja2dyb3VuZAkAAAAjMzAzMDMwRkYIBgAAAAEAAAAKAAAAAQsAAAAFAAAASW1hZ2UDCwAAAAYAAABTb3VyY2UMAAAAZ29sZGVuX3Bob3RvAwsAAAAGAAAAQXNwZWN0BAAAAEZpbGwDCwAAAAwAAABXaWR0aFJlcXVlc3QCAAAANTYDCwAAAA0AAABIZWlnaHRSZXF1ZXN0AgAAADU2AwsAAAAKAAAAQmFja2dyb3VuZAkAAAAjMzAzMDMwRkYIBwAAAAAAAAALAAAAAQwAAAAFAAAASW1hZ2UDDAAAAAYAAABTb3VyY2UMAAAAZ29sZGVuX3Bob3RvAwwAAAAGAAAAQXNwZWN0BgAAAENlbnRlcgMMAAAADAAAAFdpZHRoUmVxdWVzdAIAAAA1NgMMAAAADQAAAEhlaWdodFJlcXVlc3QCAAAANTYDDAAAAAoAAABCYWNrZ3JvdW5kCQAAACMzMDMwMzBGRggHAAAAAQAAAAwAAAA=
+  Reset
+  CreateElement 1 NavigationStack
+  SetEvent 1 back=1
+  CreateElement 2 Page
+  SetAttribute 2 Route=/
+  InsertChild 1[0] 2
+  InsertChild 0[0] 1
+  CreateElement 3 ScrollView
+  CreateText 4 "\n        "
+  InsertChild 3[0] 4
+  CreateText 5 "\n        "
+  InsertChild 3[1] 5
+  InsertChild 2[0] 3
+  CreateElement 6 HStack
+  SetAttribute 6 Spacing=8
+  InsertChild 3[0] 6
+  CreateElement 7 HStack
+  SetAttribute 7 Spacing=8
+  InsertChild 3[2] 7
+  CreateElement 8 Image
+  SetAttribute 8 Icon=Heart
+  InsertChild 3[4] 8
+  CreateElement 9 Image
+  SetAttribute 9 Source=golden_photo
+  SetAttribute 9 WidthRequest=56
+  SetAttribute 9 HeightRequest=56
+  SetAttribute 9 Background=#303030FF
+  InsertChild 6[0] 9
+  CreateElement 10 Image
+  SetAttribute 10 Source=golden_photo
+  SetAttribute 10 Aspect=AspectFill
+  SetAttribute 10 WidthRequest=56
+  SetAttribute 10 HeightRequest=56
+  SetAttribute 10 Background=#303030FF
+  InsertChild 6[1] 10
+  CreateElement 11 Image
+  SetAttribute 11 Source=golden_photo
+  SetAttribute 11 Aspect=Fill
+  SetAttribute 11 WidthRequest=56
+  SetAttribute 11 HeightRequest=56
+  SetAttribute 11 Background=#303030FF
+  InsertChild 7[0] 11
+  CreateElement 12 Image
+  SetAttribute 12 Source=golden_photo
+  SetAttribute 12 Aspect=Center
+  SetAttribute 12 WidthRequest=56
+  SetAttribute 12 HeightRequest=56
+  SetAttribute 12 Background=#303030FF
+  InsertChild 7[1] 12
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 ScrollView
+|         6 HStack Spacing="8"
+|           9 Image Background="#303030FF" HeightRequest="56" Source="golden_photo" WidthRequest="56"
+|           10 Image Aspect="AspectFill" Background="#303030FF" HeightRequest="56" Source="golden_photo" WidthRequest="56"
+|         4 #text "\n        "
+|         7 HStack Spacing="8"
+|           11 Image Aspect="Fill" Background="#303030FF" HeightRequest="56" Source="golden_photo" WidthRequest="56"
+|           12 Image Aspect="Center" Background="#303030FF" HeightRequest="56" Source="golden_photo" WidthRequest="56"
+|         5 #text "\n        "
+|         8 Image Icon="Heart"
+> AwAAAAMIAAAACQAAAFRpbnRDb2xvcgkAAAAjRkZDODUwRkYDCQAAAAkAAABUaW50Q29sb3IJAAAAI0ZGQzg1MEZGAwoAAAAJAAAAVGludENvbG9yCQAAACNGRkM4NTBGRgMLAAAACQAAAFRpbnRDb2xvcgkAAAAjRkZDODUwRkYDDAAAAAkAAABUaW50Q29sb3IJAAAAI0ZGQzg1MEZG
+  SetAttribute 8 TintColor=#FFC850FF
+  SetAttribute 9 TintColor=#FFC850FF
+  SetAttribute 10 TintColor=#FFC850FF
+  SetAttribute 11 TintColor=#FFC850FF
+  SetAttribute 12 TintColor=#FFC850FF
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 ScrollView
+|         6 HStack Spacing="8"
+|           9 Image Background="#303030FF" HeightRequest="56" Source="golden_photo" TintColor="#FFC850FF" WidthRequest="56"
+|           10 Image Aspect="AspectFill" Background="#303030FF" HeightRequest="56" Source="golden_photo" TintColor="#FFC850FF" WidthRequest="56"
+|         4 #text "\n        "
+|         7 HStack Spacing="8"
+|           11 Image Aspect="Fill" Background="#303030FF" HeightRequest="56" Source="golden_photo" TintColor="#FFC850FF" WidthRequest="56"
+|           12 Image Aspect="Center" Background="#303030FF" HeightRequest="56" Source="golden_photo" TintColor="#FFC850FF" WidthRequest="56"
+|         5 #text "\n        "
+|         8 Image Icon="Heart" TintColor="#FFC850FF"
+> AwAAAAkCAAAAAAAAAAENAAAACgAAAFNjcm9sbFZpZXcCDgAAAAkAAAAKICAgICAgICAIDQAAAAAAAAAOAAAAAg8AAAAJAAAACiAgICAgICAgCA0AAAABAAAADwAAAAgCAAAAAAAAAA0AAAABEAAAAAYAAABIU3RhY2sDEAAAAAcAAABTcGFjaW5nAQAAADYCEQAAAA0AAAAKICAgICAgICAgICAgCBAAAAAAAAAAEQAAAAISAAAADQAAAAogICAgICAgICAgICAIEAAAAAEAAAASAAAACA0AAAAAAAAAEAAAAAETAAAABQAAAEltYWdlAxMAAAAGAAAAU291cmNlDAAAAGdvbGRlbl9waG90bwMTAAAADAAAAFdpZHRoUmVxdWVzdAIAAAA5MAgNAAAAAgAAABMAAAABFAAAAAUAAABJbWFnZQMUAAAABgAAAFNvdXJjZQwAAABnb2xkZW5fcGhvdG8DFAAAABMAAABNaW5pbXVtV2lkdGhSZXF1ZXN0AgAAADgwAxQAAAAUAAAATWluaW11bUhlaWdodFJlcXVlc3QCAAAAMzADFAAAAAoAAABCYWNrZ3JvdW5kCQAAACMzMDMwMzBGRggNAAAABAAAABQAAAABFQAAAAUAAABJbWFnZQMVAAAABgAAAFNvdXJjZQwAAABnb2xkZW5fcGhvdG8IEAAAAAAAAAAVAAAAARYAAAAFAAAASW1hZ2UDFgAAAAYAAABTb3VyY2UMAAAAZ29sZGVuX3Bob3RvAxYAAAAMAAAAV2lkdGhSZXF1ZXN0AgAAADMwCBAAAAACAAAAFgAAAAEXAAAABQAAAEltYWdlAxcAAAAGAAAAU291cmNlDAAAAGdvbGRlbl9waG90bwMXAAAADQAAAEhlaWdodFJlcXVlc3QCAAAAMzAIEAAAAAQAAAAXAAAA
+  RemoveChild 2[0]
+  CreateElement 13 ScrollView
+  CreateText 14 "\n        "
+  InsertChild 13[0] 14
+  CreateText 15 "\n        "
+  InsertChild 13[1] 15
+  InsertChild 2[0] 13
+  CreateElement 16 HStack
+  SetAttribute 16 Spacing=6
+  CreateText 17 "\n            "
+  InsertChild 16[0] 17
+  CreateText 18 "\n            "
+  InsertChild 16[1] 18
+  InsertChild 13[0] 16
+  CreateElement 19 Image
+  SetAttribute 19 Source=golden_photo
+  SetAttribute 19 WidthRequest=90
+  InsertChild 13[2] 19
+  CreateElement 20 Image
+  SetAttribute 20 Source=golden_photo
+  SetAttribute 20 MinimumWidthRequest=80
+  SetAttribute 20 MinimumHeightRequest=30
+  SetAttribute 20 Background=#303030FF
+  InsertChild 13[4] 20
+  CreateElement 21 Image
+  SetAttribute 21 Source=golden_photo
+  InsertChild 16[0] 21
+  CreateElement 22 Image
+  SetAttribute 22 Source=golden_photo
+  SetAttribute 22 WidthRequest=30
+  InsertChild 16[2] 22
+  CreateElement 23 Image
+  SetAttribute 23 Source=golden_photo
+  SetAttribute 23 HeightRequest=30
+  InsertChild 16[4] 23
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       13 ScrollView
+|         16 HStack Spacing="6"
+|           21 Image Source="golden_photo"
+|           17 #text "\n            "
+|           22 Image Source="golden_photo" WidthRequest="30"
+|           18 #text "\n            "
+|           23 Image HeightRequest="30" Source="golden_photo"
+|         14 #text "\n        "
+|         19 Image Source="golden_photo" WidthRequest="90"
+|         15 #text "\n        "
+|         20 Image Background="#303030FF" MinimumHeightRequest="30" MinimumWidthRequest="80" Source="golden_photo"
+> AwAAAAkCAAAAAAAAAAEYAAAACgAAAFNjcm9sbFZpZXcCGQAAAAkAAAAKICAgICAgICAIGAAAAAAAAAAZAAAAAhoAAAAJAAAACiAgICAgICAgCBgAAAABAAAAGgAAAAgCAAAAAAAAABgAAAABGwAAAAUAAABJbWFnZQMbAAAABgAAAFNvdXJjZQwAAABnb2xkZW5fcGhvdG8DGwAAAAYAAABBc3BlY3QKAAAAQXNwZWN0RmlsbAMbAAAAEQAAAEhvcml6b250YWxPcHRpb25zBAAAAEZpbGwDGwAAAA0AAABIZWlnaHRSZXF1ZXN0AgAAADUwCBgAAAAAAAAAGwAAAAEcAAAABQAAAExhYmVsAxwAAAAFAAAAU3R5bGUEAAAAQm9keQIdAAAABAAAAExha2UIHAAAAAAAAAAdAAAACBgAAAACAAAAHAAAAAEeAAAABQAAAEltYWdlAx4AAAAGAAAAU291cmNlDAAAAGdvbGRlbl9waG90bwMeAAAABgAAAEFzcGVjdAQAAABGaWxsAx4AAAAMAAAAV2lkdGhSZXF1ZXN0AwAAADQwMAMeAAAADQAAAEhlaWdodFJlcXVlc3QCAAAANjAIGAAAAAQAAAAeAAAA
+  RemoveChild 2[0]
+  CreateElement 24 ScrollView
+  CreateText 25 "\n        "
+  InsertChild 24[0] 25
+  CreateText 26 "\n        "
+  InsertChild 24[1] 26
+  InsertChild 2[0] 24
+  CreateElement 27 Image
+  SetAttribute 27 Source=golden_photo
+  SetAttribute 27 Aspect=AspectFill
+  SetAttribute 27 HorizontalOptions=Fill
+  SetAttribute 27 HeightRequest=50
+  InsertChild 24[0] 27
+  CreateElement 28 Label
+  SetAttribute 28 Style=Body
+  CreateText 29 "Lake"
+  InsertChild 28[0] 29
+  InsertChild 24[2] 28
+  CreateElement 30 Image
+  SetAttribute 30 Source=golden_photo
+  SetAttribute 30 Aspect=Fill
+  SetAttribute 30 WidthRequest=400
+  SetAttribute 30 HeightRequest=60
+  InsertChild 24[4] 30
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       24 ScrollView
+|         27 Image Aspect="AspectFill" HeightRequest="50" HorizontalOptions="Fill" Source="golden_photo"
+|         25 #text "\n        "
+|         28 Label Style="Body"
+|           29 #text "Lake"
+|         26 #text "\n        "
+|         30 Image Aspect="Fill" HeightRequest="60" Source="golden_photo" WidthRequest="400"

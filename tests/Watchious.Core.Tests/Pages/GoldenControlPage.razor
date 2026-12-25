@@ -122,6 +122,7 @@
     private RenderFragment Image => @<Image Icon="@(AtStep<Icon?>(Icon.Heart, null, Icon.Run))" Source="@AtStep(null, "logo", null)"
                                             AppleSymbol="@AtStep(null, null, "figure.hiking")" MaterialIcon="@AtStep(null, null, "Hiking")"
                                             WidthRequest="@(AtStep<double?>(24, null, 32))" HeightRequest="@(AtStep<double?>(20, null, 32))"
+                                            TintColor="@(AtStep<Color?>(null, null, ThemeColors.Primary))" Aspect="@AtStep(Aspect.AspectFit, Aspect.Fill, Aspect.AspectFit)"
                                             Description="@AtStep("Heart rate", null, "Hike")" HorizontalOptions="@horizontal" VerticalOptions="@vertical" />;
 
     private RenderFragment DigitalCrownRotation => @<DigitalCrownRotation Value="@AtStep(2.5, 0, 7)" From="@AtStep(1, 0, 5)" Through="@AtStep(20, 10, 8)"

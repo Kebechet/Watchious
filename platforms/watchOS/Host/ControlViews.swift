@@ -211,15 +211,17 @@ struct GaugeNode: View {
 // A system icon, or an app image, which Watchious.Sdk copies into the app bundle under its file name.
 struct ImageNode: View {
     let node: UiNode
+    @Environment(\.appTheme) private var theme
 
     var body: some View {
         if let symbolName = node.symbolName {
-            SymbolImage(name: symbolName, isResizable: node.number("WidthRequest") != nil || node.number("HeightRequest") != nil)
+            SymbolImage(
+                name: symbolName,
+                isResizable: node.number("WidthRequest") != nil || node.number("HeightRequest") != nil,
+                tint: node.tintColor(in: theme))
         // UIImage(named:) finds a PNG by its name alone; a JPEG needs its extension.
         } else if let source = node.attribute("Source"), let image = UIImage(named: source) ?? UIImage(named: source + ".jpg") {
-            Image(uiImage: image)
-                .resizable()
-                .scaledToFit()
+            PictureView(node: node, picture: image)
         }
     }
 }
@@ -242,13 +244,16 @@ extension UiNode {
 struct SymbolImage: View {
     let name: String
     var isResizable = false
+    var tint: Color?
     @Environment(\.appTheme) private var theme
 
     var body: some View {
-        if UIImage(systemName: name) != nil {
-            symbol
-        } else {
+        if UIImage(systemName: name) == nil {
             missing
+        } else if let tint {
+            symbol.foregroundStyle(tint)
+        } else {
+            symbol
         }
     }
 

@@ -142,7 +142,7 @@ private fun RenderView(node: UiNode, dispatch: EventDispatch, parent: LayoutPare
         }
         "SectionHeader" -> SectionHeader(node, isListTitle = false, dispatch)
         "SectionFooter" -> SectionFooter(node, dispatch)
-        "Image" -> WatchImage(node, modifier)
+        "Image" -> WatchImage(node, parent, modifier)
         "ProgressView" -> WatchProgressView(node, modifier, fillWidth)
         "Gauge" -> WatchGauge(node, modifier)
         "Picker" -> WatchPicker(node, dispatch, modifier)

@@ -1,6 +1,5 @@
 package com.kebechet.watchious.host
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -35,11 +34,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -331,31 +327,5 @@ internal fun WatchTextField(node: UiNode, dispatch: EventDispatch, modifier: Mod
 
 // How much the placeholder stands back behind a text, on a Background the theme has no color for.
 private const val PLACEHOLDER_ALPHA = 0.7f
-
-// A system icon, or an app image, which Watchious.Sdk adds to the app as an Android drawable named like the file.
-@Composable
-internal fun WatchImage(node: UiNode, modifier: Modifier) {
-    if (node.hasIcon()) {
-        // An icon is square, so one side sets both, as SwiftUI's scaledToFit does.
-        WatchIcon(node, side = node.dimension("WidthRequest") ?: node.dimension("HeightRequest"), modifier)
-        return
-    }
-
-    val context = LocalContext.current
-    val source = node.attribute("Source").orEmpty()
-    val resourceId = remember(source) {
-        if (source.isEmpty()) 0 else context.resources.getIdentifier(source, "drawable", context.packageName)
-    }
-    if (resourceId == 0) {
-        return
-    }
-
-    Image(
-        painter = painterResource(resourceId),
-        contentDescription = null,
-        modifier = modifier,
-        contentScale = ContentScale.Fit,
-    )
-}
 
 internal fun UiNode.isBlankText(): Boolean = type == UiNode.TEXT_TYPE && text.isNullOrBlank()

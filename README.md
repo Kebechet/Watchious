@@ -393,7 +393,7 @@ its code creates a `ClientWebSocket`, a `SocketsHttpHandler` or a class of `Syst
 | ✅ `Button` | `Button` | `Button`, or `CompactButton` |
 | ✅ `IconButton` (a round button with an icon) | `Button` with a circle as its shape | `IconButton` |
 | ✅ `Toggle` (with a `Text` label) | `Toggle` | `SwitchButton` |
-| ✅ `Image` (app images and system icons) | `Image`, `Image(systemName:)` for SF Symbols | `Image`, `Icon` for Material icons |
+| ✅ `Image` (app images, `Aspect`, `TintColor`, and system icons) | `Image`, `Image(systemName:)` for SF Symbols | `Image`, `Icon` for Material icons |
 | ✅ `ProgressView` | `ProgressView`, also with a timer | `CircularProgressIndicator` / `LinearProgressIndicator` |
 | ✅ `Picker` | `Picker`: a wheel, or in a `List` a row that opens the choices | `Picker`, which the crown turns once it is touched |
 | ✅ `DigitalCrownRotation` (the crown turns a value) | `.digitalCrownRotation` on its content | its content with `onRotaryScrollEvent` |
@@ -669,6 +669,20 @@ touches the content, as with a `Picker`:
     <Label Style="TextStyle.Title">@weight kg</Label>
 </DigitalCrownRotation>
 ```
+
+`Image` shows a file of `Resources/Images` by its name: `<Image Source="lake" />` for `lake.svg`, `lake.png` or `lake.jpg`. The build
+draws an SVG in the pixels of each watch, and makes a photo as small as its `BaseSize`
+([Images](src/Watchious.Sdk/README.md#images)):
+
+```razor
+<Image Source="lake" Aspect="Aspect.AspectFill" HeightRequest="70" HorizontalOptions="LayoutOptions.Fill" />
+<Image Source="mountain" TintColor="ThemeColors.Primary" />
+```
+
+It has the size of its picture, or less where there is less room. With a `WidthRequest` or a `HeightRequest`, or with
+`HorizontalOptions` `Fill`, the other side follows the picture's proportions. When both are given, `Aspect` says how the picture is drawn
+into them, as in MAUI: `AspectFit` shows all of it (the default), `AspectFill` fills them and cuts off what doesn't fit, `Fill`
+stretches it, and `Center` shows it in its own size. `TintColor` draws an icon, or a picture's opaque parts, in one color.
 
 `Image` also shows system icons in each platform's own style: `<Image Icon="Icon.Heart" />` is the SF Symbol
 `heart.fill` on watchOS and the Material icon `Favorite` (Rounded, the style of Wear OS) on Wear OS. An icon takes the
@@ -1785,7 +1799,7 @@ later stand in for the published one on that machine, and the test refuses a ver
   </Project>
   ```
   with shared `.razor` pages, shared images in `Resources/Images` (`<Image Source="logo" />` shows
-  `logo.png`), `Platforms/WearOS` (`MainActivity`, `AndroidManifest.xml`, Android resources in `Resources/`) and
+  `logo.svg`, `logo.png` or `logo.jpg`), `Platforms/WearOS` (`MainActivity`, `AndroidManifest.xml`, Android resources in `Resources/`) and
   `Platforms/watchOS` (optional: `Info.plist`, `Entitlements.plist` or MAUI's `CodesignEntitlements`, and
   `PrivacyInfo.xcprivacy`), permissions and capabilities as items of the project ("Permissions and capabilities"), and the app icon for both watches from one item, as MAUI's `MauiIcon`:
   `<WatchiousAppIcon Include="Resources/AppIcon/appicon.svg" BackgroundColor="#512BD4" />`, with `ForegroundSize`,

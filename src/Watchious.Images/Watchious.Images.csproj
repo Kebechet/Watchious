@@ -1,5 +1,5 @@
-<!-- Draws an app's icon for each platform from its WatchiousAppIcon item (Kebechet.Watchious.Sdk's
-     Watchious.Sdk.AppIcon.targets runs it). Not a package of its own: .github/scripts/pack.sh publishes it into the
+<!-- Draws an app's icon and images for each platform from its WatchiousAppIcon and WatchiousImage items
+     (Kebechet.Watchious.Sdk's Watchious.Sdk.AppIcon.targets and Watchious.Sdk.Images.targets run it). Not a package of its own: .github/scripts/pack.sh publishes it into the
      SDK package, with SkiaSharp's and HarfBuzzSharp's native libraries for each platform an app is built on. -->
 <Project Sdk="Microsoft.NET.Sdk">
 
@@ -23,7 +23,7 @@
     <PackageReference Include="HarfBuzzSharp.NativeAssets.Win32" Version="14.4.0" GeneratePathProperty="true" />
   </ItemGroup>
 
-  <Import Project="Watchious.AppIcon.Runtimes.targets" />
+  <Import Project="Watchious.Images.Runtimes.targets" />
 
   <!-- The native libraries' licenses, and the notices of what they are built from (Skia, HarfBuzz, FreeType, libpng...),
        the same for every platform, go with them into the SDK package. -->

@@ -5,7 +5,7 @@ namespace Watchious.Hosts.WearOS.Essentials;
 // The icon of the app's notifications and ongoing activities. Wear OS draws it in one color, so only its shape shows.
 internal static class WearOSSmallIcon
 {
-    // Kebechet.Watchious.Sdk's icon tool draws it from the app's WatchiousAppIcon or WatchiousNotificationIcon.
+    // Kebechet.Watchious.Sdk's image tool draws it from the app's WatchiousAppIcon or WatchiousNotificationIcon.
     private const string ShapeName = "watchious_notification_icon";
 
     public static int Get(Context context)

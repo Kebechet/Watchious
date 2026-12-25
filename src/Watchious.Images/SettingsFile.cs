@@ -3,7 +3,7 @@ namespace Watchious.Tools;
 /// <summary>The key=value lines in which a target of the SDK gives a tool its settings.</summary>
 internal sealed class SettingsFile
 {
-    private readonly Dictionary<string, string> _values = [];
+    private readonly List<KeyValuePair<string, string>> _values = [];
 
     public static SettingsFile Read(string path)
     {
@@ -13,7 +13,7 @@ internal sealed class SettingsFile
             var separator = line.IndexOf('=');
             if (separator > 0)
             {
-                file._values[line[..separator].Trim()] = line[(separator + 1)..].Trim();
+                file._values.Add(new(line[..separator].Trim(), line[(separator + 1)..].Trim()));
             }
         }
 
@@ -22,7 +22,12 @@ internal sealed class SettingsFile
 
     public string? Get(string key)
     {
-        var hasValue = _values.TryGetValue(key, out var value);
-        return hasValue && !string.IsNullOrWhiteSpace(value) ? value : null;
+        return GetAll(key).LastOrDefault();
+    }
+
+    /// <summary>For a key with a line for each value.</summary>
+    public IEnumerable<string> GetAll(string key)
+    {
+        return _values.Where(line => line.Key == key && !string.IsNullOrWhiteSpace(line.Value)).Select(line => line.Value);
     }
 }
