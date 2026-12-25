@@ -288,7 +288,7 @@ public class DialogTests
 
     private static UiNode? Dialog(RecordingHost host)
     {
-        return host.LastTree.Descendants().SingleOrDefault(node => node.Type == "Dialog");
+        return host.Read(tree => tree.Descendants().SingleOrDefault(node => node.Type == "Dialog"));
     }
 
     private static string? CountLabel(RecordingHost host)
