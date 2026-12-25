@@ -1,12 +1,31 @@
 import SwiftUI
 
-// The pages of a Watchious NavigationStack element in SwiftUI's NavigationStack: the root page first, the others
-// pushed. The back button and edge swipe pop natively; the host then tells C# how many pages are left, and C#
-// removes the rest. A page that decides itself (IPage.HandlesBack in C#) has a back button of the host's instead, and no edge swipe.
+// The pages of a Watchious NavigationStack element. The modal ones, with those above them, are in sheets of their own (Presentations).
 struct NavigationStackView: View {
     let node: UiNode
     let store: WatchiousStore
+
+    var body: some View {
+        PageLevelView(level: 0, pages: node.pageLevels.first ?? [], store: store)
+            .modifier(FlowDirectionModifier(node: node))
+            .environment(\.appTheme, theme)
+            .tint(theme.primary)
+    }
+
+    private var theme: AppTheme {
+        AppTheme(stack: node)
+    }
+}
+
+// The pages of a level in SwiftUI's NavigationStack: the root or modal page first, the others pushed. The back button and edge swipe
+// pop natively; the host then tells C# how many pages are left, and C# removes the rest. A page that decides itself
+// (IPage.HandlesBack in C#) has a back button of the host's instead, and no edge swipe.
+struct PageLevelView: View {
+    let level: Int
+    let pages: [UiNode]
+    let store: WatchiousStore
     @State private var path: [UInt32] = []
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -21,10 +40,7 @@ struct NavigationStackView: View {
                     }
             }
         }
-        .modifier(OpenDialog(store: store))
-        .modifier(FlowDirectionModifier(node: node))
-        .environment(\.appTheme, theme)
-        .tint(theme.primary)
+        .modifier(Presentations(level: level, store: store))
         .onAppear {
             path = pushedPageIds
         }
@@ -32,35 +48,29 @@ struct NavigationStackView: View {
             path = ids
         }
         // C# kept the pages that the user has left already.
-        .onChange(of: node.attribute("CancelledBackCount")) {
+        .onChange(of: store.navigationStack?.attribute("CancelledBackCount")) {
             path = pushedPageIds
         }
         .onChange(of: store.automatedBackCount) {
-            guard !path.isEmpty, let page = pages.last, page.isBackEnabled else {
+            let isOnTop = store.navigationStack?.pageLevels.count == level + 1
+            guard isOnTop, pages.count > 1 || level > 0, let page = pages.last, page.isBackEnabled else {
                 return
             }
             if page.asksOnBack {
                 store.askOnBack(page)
+            } else if path.isEmpty {
+                dismiss()
             } else {
                 path.removeLast()
             }
         }
         .onChange(of: path) { _, newPath in
             let pushed = pushedPageIds
-            guard newPath.count < pushed.count, newPath == Array(pushed.prefix(newPath.count)),
-                  let eventHandlerId = node.eventHandlerId("back") else {
+            guard newPath.count < pushed.count, newPath == Array(pushed.prefix(newPath.count)) else {
                 return
             }
-            store.dispatch(eventHandlerId, "back", value: String(newPath.count + 1))
+            store.goBack(toLevel: level, pageCount: newPath.count + 1)
         }
-    }
-
-    private var theme: AppTheme {
-        AppTheme(stack: node)
-    }
-
-    private var pages: [UiNode] {
-        node.children.filter { $0.type == "Page" }
     }
 
     private var pushedPageIds: [UInt32] {
@@ -88,6 +98,24 @@ struct PageView: View {
 }
 
 extension UiNode {
+    // Of a NavigationStack: the root page with those above it, and a level more from each modal page on (INavigation.PushModalAsync in C#).
+    var pageLevels: [[UiNode]] {
+        var levels: [[UiNode]] = []
+        for page in children where page.type == "Page" {
+            if levels.isEmpty || page.isModal {
+                levels.append([page])
+            } else {
+                levels[levels.count - 1].append(page)
+            }
+        }
+        return levels
+    }
+
+    // Of a page.
+    var isModal: Bool {
+        attribute("IsModal") == "true"
+    }
+
     // Of a page.
     var isBackEnabled: Bool {
         attribute("IsBackEnabled") != "false"
@@ -100,6 +128,19 @@ extension UiNode {
 }
 
 extension WatchiousStore {
+    var navigationStack: UiNode? {
+        tree.root.children.first { $0.type == "NavigationStack" }
+    }
+
+    // The user did, and C# removes the pages that are not left.
+    func goBack(toLevel level: Int, pageCount: Int) {
+        guard let stack = navigationStack, let eventHandlerId = stack.eventHandlerId("back") else {
+            return
+        }
+        let lowerPages = stack.pageLevels.prefix(level).joined()
+        dispatch(eventHandlerId, "back", value: String(lowerPages.count + pageCount))
+    }
+
     func askOnBack(_ page: UiNode) {
         if let eventHandlerId = page.eventHandlerId("backpressed") {
             dispatch(eventHandlerId, "backpressed", value: nil)
@@ -113,7 +154,7 @@ struct Screen {
     private(set) var backgroundAnimation: Animation?
     private(set) var title: String?
     private(set) var toolbarItems: [Toolbar.Item] = []
-    private(set) var askedPage: UiNode?
+    private(set) var page: UiNode?
 
     func with(_ node: UiNode, in theme: AppTheme) -> Screen {
         var screen = self
@@ -121,7 +162,7 @@ struct Screen {
         screen.backgroundAnimation = node.animation("BackgroundAnimation") ?? backgroundAnimation
         screen.title = node.attribute("Title") ?? title
         screen.toolbarItems = node.toolbarItems + toolbarItems
-        screen.askedPage = node.asksOnBack ? node : askedPage
+        screen.page = node.type == "Page" ? node : page
         return screen
     }
 }
@@ -164,7 +205,7 @@ struct ScreenView: View {
             }
         }
         .toolbar {
-            PageToolbar(toolbar: Toolbar(of: shown.toolbarItems), askedPage: shown.askedPage, store: store)
+            PageToolbar(toolbar: Toolbar(of: shown.toolbarItems), page: shown.page, store: store)
         }
     }
 }

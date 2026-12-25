@@ -69,18 +69,22 @@ extension UiNode {
 
 struct PageToolbar: ToolbarContent {
     let toolbar: Toolbar
-    let askedPage: UiNode?
+    let page: UiNode?
     let store: WatchiousStore
 
     var body: some ToolbarContent {
         // As with SwiftUI's own back button, an item in its place wins.
-        if let item = toolbar.topLeading {
+        if let page, page.isModal {
+            ToolbarItem(placement: .cancellationAction) {
+                closeItem(of: page)
+            }
+        } else if let item = toolbar.topLeading {
             ToolbarItem(placement: .topBarLeading) {
                 ToolbarButton(item: item, store: store)
             }
-        } else if let askedPage {
+        } else if let page, page.asksOnBack {
             ToolbarItem(placement: .topBarLeading) {
-                BackButton(page: askedPage, store: store)
+                BackButton(page: page, store: store)
             }
         }
         if let item = toolbar.topTrailing {
@@ -92,6 +96,22 @@ struct PageToolbar: ToolbarContent {
             ToolbarItemGroup(placement: .bottomBar) {
                 bottomItems
             }
+        }
+    }
+
+    // SwiftUI shows its close button, or whatever isn't empty here instead.
+    @ViewBuilder
+    private func closeItem(of page: UiNode) -> some View {
+        if let item = toolbar.topLeading {
+            ToolbarButton(item: item, store: store)
+        } else if page.asksOnBack {
+            Button(role: .close) {
+                store.askOnBack(page)
+            }
+        } else if !page.isBackEnabled {
+            Color.clear
+                .frame(width: 1, height: 1)
+                .accessibilityHidden(true)
         }
     }
 

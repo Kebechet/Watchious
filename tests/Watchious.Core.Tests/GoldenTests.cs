@@ -49,6 +49,7 @@ public class GoldenTests
         ["cards"] = () => RecordStepsAsync<GoldenCardsPage>("Cards with a title, a time, a picture and controls, also in a List and side by side.", 6),
         ["navigation"] = RecordNavigationAsync,
         ["back"] = RecordBackAsync,
+        ["modal"] = RecordModalPagesAsync,
         ["page-title"] = RecordPageTitlesAsync,
         ["flow-direction"] = RecordFlowDirectionAsync,
         ["dialog"] = RecordDialogsAsync,
@@ -248,6 +249,35 @@ public class GoldenTests
         {
             args.Cancel();
         }
+    }
+
+    private static async Task<GoldenHost> RecordModalPagesAsync()
+    {
+        var state = new GoldenState();
+        var host = new GoldenHost("Modal pages: one with a page opened on it, and another that asks before it closes.");
+        var builder = WatchiousApp.CreateBuilder()
+            .UseWatchiousApp<GoldenModalPage>()
+            .AddRoute<GoldenModalPage>("/{Name?}")
+            .AddRoute<EditorPage>("/editor")
+            .ConfigureTheme(theme => theme.Primary = Colors.Orange);
+        builder.Services.AddSingleton(state);
+        builder.Services.AddSingleton<EditorPageState>();
+        await using var app = builder.Build();
+        await app.StartAsync(host);
+        var navigation = app.Services.GetRequiredService<INavigation>();
+        await navigation.PushModalAsync("/modal");
+        await navigation.GoToAsync("/step");
+        await navigation.PushModalAsync("/editor");
+        await navigation.PopModalAsync();
+        await navigation.GoBackAsync();
+        host.Comment("Back turned off, and an item in the place of the close button");
+        for (state.Step = 1; state.Step < 3; state.Step++)
+        {
+            await state.RefreshAsync();
+        }
+
+        await navigation.PopModalAsync();
+        return host;
     }
 
     private static async Task<GoldenHost> RecordPageTitlesAsync()

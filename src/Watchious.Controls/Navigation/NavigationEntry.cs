@@ -21,6 +21,9 @@ internal sealed class NavigationEntry(
 
     public StoredPageState State { get; } = state ?? new StoredPageState();
 
+    // Whether the page, with those above it, is shown for itself (INavigation.PushModalAsync). Set before it is on the stack.
+    public bool IsModal { get; set; }
+
     // Of the page that waits for what this one returns.
     public TaskCompletionSource<object?>? Result { get; init; }
 

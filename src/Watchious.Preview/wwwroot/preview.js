@@ -621,7 +621,6 @@ function createElement(node) {
         case "NavigationStack": {
             const stack = element("div", "navigation-stack");
             const back = element("button", "back-button");
-            back.textContent = "‹";
             back.onclick = () => goBack(node);
             stack.back = back;
             return stack;
@@ -1024,8 +1023,12 @@ function render(node) {
         case "NavigationStack": {
             showTheme(node);
             showDirection(node);
-            target.back.setAttribute("aria-label", attribute(node, "BackText") ?? "Back");
             const stackPages = pages(node);
+            // A sheet's own, for the first page in it. On Wear OS a modal page is one as any other.
+            const top = stackPages.at(-1);
+            const isClose = platform === "watchos" && top !== undefined && attribute(top, "IsModal") === "true";
+            target.back.textContent = isClose ? "✕" : "‹";
+            target.back.setAttribute("aria-label", isClose ? "Close" : attribute(node, "BackText") ?? "Back");
             const dialog = openDialog(node);
             stackPages.forEach((page, index) => {
                 page.element.hidden = index !== stackPages.length - 1;

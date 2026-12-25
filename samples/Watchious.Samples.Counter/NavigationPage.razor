@@ -19,6 +19,10 @@
         <NavigationLink Text="Note" Route="@Routes.Note()" />
         <NavigationLink Text="Run" Route="@Routes.Run()" />
     </Section>
+    <Section Header="Modal pages" Footer="In a sheet with a close button on an Apple Watch.">
+        <Button Text="Set up" OnClick="@(() => Navigation.PushModalAsync(Routes.Setup()))" />
+        <Button Text="Edit the note" OnClick="@(() => Navigation.PushModalAsync(Routes.Note()))" />
+    </Section>
     <Section Header="New root" Footer="There is no way back from it.">
         <Button Text="Welcome" OnClick="@(() => Navigation.GoToAsync($"/{Routes.Welcome()}"))" />
     </Section>

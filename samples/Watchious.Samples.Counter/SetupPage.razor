@@ -1,0 +1,31 @@
+@page "/setup/{Step:int?}"
+@inherits PageBase
+@inject INavigation Navigation
+
+@* Opened as a modal page. The steps after the first are opened on it, so an Apple Watch shows them in the same sheet. *@
+<ScrollView>
+    <VStack Spacing="8">
+        @if (Step is null)
+        {
+            <Label>One question before you start.</Label>
+            <Button Text="Next" OnClick="@(() => Navigation.GoToAsync(Routes.Setup(step: 2)))" />
+        }
+        else
+        {
+            <Toggle Text="Metric units" @bind-IsOn="isMetric" />
+            <Button Text="Done" OnClick="Navigation.PopModalAsync" />
+        }
+    </VStack>
+</ScrollView>
+
+@code {
+    private bool isMetric = true;
+
+    [Parameter]
+    public int? Step { get; set; }
+
+    protected override void OnInitialized()
+    {
+        Title = "Set up";
+    }
+}

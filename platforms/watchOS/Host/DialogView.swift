@@ -1,12 +1,16 @@
 import SwiftUI
 
-// The dialog the app opened (IDialogService in C#), over the pages of its NavigationStack. C# removes it when it has the answer.
-struct OpenDialog: ViewModifier {
+// What is over the pages of a level (UiNode.pageLevels), one at a time as SwiftUI wants it: the next level in a sheet, or on the last one
+// the dialog the app opened (IDialogService in C#). C# removes either when it knows that the user has closed it.
+struct Presentations: ViewModifier {
+    let level: Int
     let store: WatchiousStore
 
-    // What SwiftUI shows, which the closed dialog stays until it's gone from the screen.
+    // What SwiftUI shows, a dialog or the first page of the next level. What was closed stays it until it's gone from the screen.
     @State private var shown: UiNode?
-    @State private var answeredId: UInt32?
+    // The sheet's, also while it closes, when C# has removed them.
+    @State private var sheetPages: [UiNode] = []
+    @State private var leftId: UInt32?
     @State private var closing: Kind?
     @Environment(\.layoutDirection) private var layoutDirection
 
@@ -30,6 +34,15 @@ struct OpenDialog: ViewModifier {
                         .environment(\.layoutDirection, layoutDirection)
                 }
             }
+            .sheet(isPresented: isPresented(.modal), onDismiss: showNext) {
+                PageLevelView(level: level + 1, pages: sheetPages, store: store)
+                    .environment(\.layoutDirection, layoutDirection)
+            }
+            .onChange(of: nextLevel.map(\.id), initial: true) {
+                if !nextLevel.isEmpty {
+                    sheetPages = nextLevel
+                }
+            }
             .overlay {
                 if let shown, isPresented(.confirmation).wrappedValue {
                     ConfirmationView(dialog: shown) {
@@ -43,21 +56,29 @@ struct OpenDialog: ViewModifier {
             .onChange(of: open?.id, initial: true) {
                 // SwiftUI doesn't tell about a confirmation that C# closed, as it isn't SwiftUI's own.
                 let isConfirmation = shown.map(Kind.init) == .confirmation
-                if closing == nil, shown == nil || isConfirmation {
+                // Another page in place of the modal one, in the same sheet.
+                let isSameSheet = shown?.type == "Page" && open?.type == "Page"
+                if closing == nil, shown == nil || isConfirmation || isSameSheet {
                     showNext()
                 }
             }
-            // A later dialog can have the same id: C# numbers its nodes anew when it starts again in this host, as in live mode.
-            .onChange(of: isAnsweredGone) {
-                if isAnsweredGone {
-                    answeredId = nil
+            // A later dialog or page can have the same id: C# numbers its nodes anew when it starts again in this host, as in live mode.
+            .onChange(of: isLeftGone) {
+                if isLeftGone {
+                    leftId = nil
+                }
+            }
+            // C# kept the pages that the user has left already.
+            .onChange(of: stack?.attribute("CancelledBackCount")) {
+                if nextLevel.first?.id == leftId {
+                    leftId = nil
                 }
             }
             .task(id: closing) {
                 guard let closing else {
                     return
                 }
-                if closing == .prompt {
+                if closing == .prompt || closing == .modal {
                     // SwiftUI tells when a sheet is gone, usually.
                     try? await Task.sleep(for: .seconds(2))
                 } else {
@@ -79,9 +100,13 @@ struct OpenDialog: ViewModifier {
     }
 
     private enum Kind {
-        case alert, actionSheet, prompt, confirmation
+        case alert, actionSheet, prompt, confirmation, modal
 
         init(_ dialog: UiNode) {
+            if dialog.type == "Page" {
+                self = .modal
+                return
+            }
             if dialog.children.contains(where: { $0.type == "TextField" }) {
                 // SwiftUI leaves a text field out of an alert on watchOS.
                 self = .prompt
@@ -100,18 +125,32 @@ struct OpenDialog: ViewModifier {
 
     // Not given to this view: SwiftUI may call a closure that it got before .NET drew the screen anew, with the pages of then.
     private var stack: UiNode? {
-        store.tree.root.children.first { $0.type == "NavigationStack" }
+        store.navigationStack
     }
 
-    private var isAnsweredGone: Bool {
-        guard let answeredId else {
+    private var nextLevel: [UiNode] {
+        let levels = stack?.pageLevels ?? []
+        return level + 1 < levels.count ? levels[level + 1] : []
+    }
+
+    private var isLeftGone: Bool {
+        guard let leftId else {
             return false
         }
-        return stack?.children.contains { $0.id == answeredId } != true
+        return stack?.children.contains { $0.id == leftId } != true
     }
 
     private var open: UiNode? {
-        stack?.children.first { $0.type == "Dialog" && $0.id != answeredId }
+        let dialog = stack?.children.first { $0.type == "Dialog" && $0.id != leftId }
+        if let dialog, dialog.id == shown?.id {
+            // A modal page that comes now waits for its answer.
+            return dialog
+        }
+        if let page = nextLevel.first {
+            return page.id == leftId ? nil : page
+        }
+        let isLastLevel = stack?.pageLevels.count == level + 1
+        return isLastLevel ? dialog : nil
     }
 
     private func isPresented(_ kind: Kind) -> Binding<Bool> {
@@ -120,7 +159,8 @@ struct OpenDialog: ViewModifier {
                 guard let shown else {
                     return false
                 }
-                return shown.id == open?.id && Kind(shown) == kind
+                let isOpen = kind == .modal ? open?.type == "Page" : shown.id == open?.id
+                return isOpen && Kind(shown) == kind
             },
             set: { isPresented in
                 if !isPresented {
@@ -136,7 +176,12 @@ struct OpenDialog: ViewModifier {
         guard let dialog = shown, Kind(dialog) == kind else {
             return
         }
-        if dialog.id == open?.id {
+        if kind == .modal {
+            if let page = nextLevel.first {
+                leftId = page.id
+                store.goBack(toLevel: level, pageCount: stack?.pageLevels[level].count ?? 0)
+            }
+        } else if dialog.id == open?.id {
             guard kind == .prompt else {
                 return
             }
@@ -165,7 +210,7 @@ struct OpenDialog: ViewModifier {
     }
 
     private func answer(_ dialog: UiNode, _ sender: UiNode, _ eventName: String) {
-        answeredId = dialog.id
+        leftId = dialog.id
         if let eventHandlerId = sender.eventHandlerId(eventName) {
             store.dispatch(eventHandlerId, eventName)
         }

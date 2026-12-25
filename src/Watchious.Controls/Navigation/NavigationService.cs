@@ -52,6 +52,8 @@ internal sealed partial class NavigationService : INavigation
 
     public IReadOnlyList<string> Stack => [.. _entries.Select(entry => entry.Route)];
 
+    public IReadOnlyList<string> ModalStack => [.. _entries.Where(entry => entry.IsModal).Select(entry => entry.Route)];
+
     public bool CanGoBack => _entries.Count > 1;
 
     public void Start(Dispatcher dispatcher)
@@ -64,7 +66,7 @@ internal sealed partial class NavigationService : INavigation
     // are as in an app that was just started.
     public string? Save()
     {
-        var pages = _entries.TakeWhile(entry => entry.CanBeSaved).Select(entry => new SavedPage(entry.Route, entry.State.Values)).ToList();
+        var pages = _entries.TakeWhile(entry => entry.CanBeSaved).Select(entry => new SavedPage(entry.Route, entry.State.Values, entry.IsModal)).ToList();
         return pages.Count == 0 || (pages.Count == 1 && pages[0].State is null && pages[0].Route == _appRoot.Route)
             ? null
             : JsonSerializer.Serialize(new SavedStack(pages), SavedStackJsonContext.Default.SavedStack);
@@ -100,6 +102,7 @@ internal sealed partial class NavigationService : INavigation
             }
             else
             {
+                entry.IsModal = pages[index].IsModal;
                 entries.Add(entry);
             }
         }
@@ -114,37 +117,43 @@ internal sealed partial class NavigationService : INavigation
 
     public Task GoToAsync(string route)
     {
-        return OpenAsync(route, null, null);
+        return OpenAsync(route, null, null, false);
     }
 
     public Task GoToAsync(string route, IDictionary<string, object?> parameters)
     {
         ArgumentNullException.ThrowIfNull(parameters);
-        return OpenAsync(route, parameters, null);
+        return OpenAsync(route, parameters, null, false);
     }
 
-    public async Task<TResult?> GoToForResultAsync<TResult>(string route, IDictionary<string, object?>? parameters = null)
+    public Task<TResult?> GoToForResultAsync<TResult>(string route, IDictionary<string, object?>? parameters = null)
     {
-        // Asynchronously, so that the page that waits goes on once this change of the stack is done.
-        var result = new TaskCompletionSource<object?>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var isOpened = await OpenAsync(route, parameters, result);
-        if (!isOpened)
-        {
-            return default;
-        }
+        return OpenForResultAsync<TResult>(route, parameters, false);
+    }
 
-        var value = await result.Task;
-        if (value is null)
-        {
-            return default;
-        }
+    public Task PushModalAsync(string route)
+    {
+        return OpenAsync(route, null, null, true);
+    }
 
-        if (value is not TResult)
-        {
-            throw new InvalidCastException($"The page \"{route}\" returned a {value.GetType()} instead of a {typeof(TResult)}.");
-        }
+    public Task PushModalAsync(string route, IDictionary<string, object?> parameters)
+    {
+        ArgumentNullException.ThrowIfNull(parameters);
+        return OpenAsync(route, parameters, null, true);
+    }
 
-        return (TResult)value;
+    public Task<TResult?> PushModalForResultAsync<TResult>(string route, IDictionary<string, object?>? parameters = null)
+    {
+        return OpenForResultAsync<TResult>(route, parameters, true);
+    }
+
+    public Task PopModalAsync()
+    {
+        return ChangeAsync(entries =>
+        {
+            var modal = entries.LastOrDefault(entry => entry.IsModal);
+            return modal is null ? entries : [.. entries.TakeWhile(entry => entry != modal)];
+        });
     }
 
     // The page on top of the root page, in one change. A page that is on top already keeps its state.
@@ -218,13 +227,42 @@ internal sealed partial class NavigationService : INavigation
         }
     }
 
-    private Task<bool> OpenAsync(string route, IDictionary<string, object?>? parameters, TaskCompletionSource<object?>? result)
+    private async Task<TResult?> OpenForResultAsync<TResult>(string route, IDictionary<string, object?>? parameters, bool isModal)
+    {
+        // Asynchronously, so that the page that waits goes on once this change of the stack is done.
+        var result = new TaskCompletionSource<object?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var isOpened = await OpenAsync(route, parameters, result, isModal);
+        if (!isOpened)
+        {
+            return default;
+        }
+
+        var value = await result.Task;
+        if (value is null)
+        {
+            return default;
+        }
+
+        if (value is not TResult)
+        {
+            throw new InvalidCastException($"The page \"{route}\" returned a {value.GetType()} instead of a {typeof(TResult)}.");
+        }
+
+        return (TResult)value;
+    }
+
+    private Task<bool> OpenAsync(string route, IDictionary<string, object?>? parameters, TaskCompletionSource<object?>? result, bool isModal)
     {
         ArgumentNullException.ThrowIfNull(route);
         var change = RouteChange.Parse(route);
         if (result is not null && (change.ReplacesStack || change.PagesToClose > 0))
         {
             throw new ArgumentException($"\"{route}\" closes the page that waits for the result.", nameof(route));
+        }
+
+        if (isModal && (change.ReplacesStack || change.Route is null))
+        {
+            throw new ArgumentException($"\"{route}\" opens no page over the others, as a modal page is.", nameof(route));
         }
 
         if (change.Route is null)
@@ -240,7 +278,13 @@ internal sealed partial class NavigationService : INavigation
             return ChangeAsync(entries => GoToRootPage(entries, page) ?? [page]);
         }
 
-        return ChangeAsync(entries => [.. entries.Take(entries.Count - change.PagesToClose), page]);
+        return ChangeAsync(entries =>
+        {
+            var kept = entries.Take(entries.Count - change.PagesToClose).ToList();
+            // A page in place of a modal one stays in its sheet.
+            page.IsModal = kept.Count > 0 && (isModal || (kept.Count < entries.Count && entries[kept.Count].IsModal));
+            return [.. kept, page];
+        });
     }
 
     private NavigationEntry? FindPage(

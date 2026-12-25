@@ -227,6 +227,33 @@ protected override async Task<bool> OnBackButtonPressedAsync()
 
 The Counter sample's Navigation page opens one of each.
 
+### Modal pages
+
+A task of its own, such as an onboarding, a sign-in or an editor, opens as a modal page, with MAUI's names:
+
+```csharp
+await Navigation.PushModalAsync(Routes.Setup());
+
+// What the page passes to Navigation.GoBackWithResultAsync(...), or null when the user closes it.
+goal = await Navigation.PushModalForResultAsync<int?>(Routes.Goal()) ?? goal;
+
+// From any of its pages: closes the modal page and those that were opened on it.
+await Navigation.PopModalAsync();
+```
+
+- On **watchOS** it comes up as a sheet with a close button. `GoToAsync` opens the next step in the same sheet, with a back button.
+  A swipe doesn't close a sheet.
+- On **Wear OS** it looks and closes like any other page, with a swipe or the back button, as
+  [Google's guidelines](https://developer.android.com/docs/quality-guidelines/wear-app-quality) expect of almost every screen.
+- `IsBackEnabled = false` takes the close button away, and a page that overrides `OnBackButtonPressedAsync` is asked when the user
+  taps it, just as [other pages](#keeping-the-user-on-a-page).
+- ⚠️ A [toolbar item](#toolbar-items) in `TopLeading` takes the close button's place on the sheet's first page, and then has to
+  close the page itself.
+- `Stack` has the modal pages among the others and `ModalStack` only them. `GoBackAsync` closes the page on top, modal or not, and
+  `GoBackToRootAsync` all but the first.
+- `../next` on a modal page puts the next one in its place, in the same sheet.
+- A page that is opened while a [dialog](#dialogs) waits for its answer comes up after that on watchOS.
+
 ### Page titles
 
 A page that inherits `PageBase` has MAUI's `Title`:
@@ -1170,7 +1197,7 @@ apps have such actions:
 | `Placement` | watchOS | Wear OS |
 |---|---|---|
 | `Primary` (the default): the page's main action | the middle of the bar at the bottom | the edge button |
-| `TopLeading`, `TopTrailing` | the top left and top right corner; on an opened page `TopLeading` takes the place of the back button, and the swipe from the left edge still goes back | a row of buttons above the page's content |
+| `TopLeading`, `TopTrailing` | the top left and top right corner; on an opened page `TopLeading` takes the place of the back button, and the swipe from the left edge still goes back; on a [modal page](#modal-pages) that of the close button | a row of buttons above the page's content |
 | `Bottom` | beside the main action | a row of buttons below the page's content |
 
 - An item shows its `Icon` (or one platform's own, `AppleSymbol` or `MaterialIcon`), or else its `Text`. With an `Icon`, the `Text` is

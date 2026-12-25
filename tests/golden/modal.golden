@@ -1,0 +1,241 @@
+# Modal pages: one with a page opened on it, and another that asks before it closes.
+> AwAAAAsAAAAAAQEAAAAPAAAATmF2aWdhdGlvblN0YWNrBQEAAAAEAAAAYmFjawEAAAAAAAAAAwEAAAAHAAAAUHJpbWFyeQkAAAAjRkZBNTAwRkYDAQAAAAkAAABPblByaW1hcnkJAAAAIzAwMDAwMEZGAQIAAAAEAAAAUGFnZQMCAAAABQAAAFJvdXRlAQAAAC8IAQAAAAAAAAACAAAACAAAAAAAAAAAAQAAAAMCAAAABQAAAFRpdGxlBAAAAFJ1bnMBAwAAAAYAAABWU3RhY2sCBAAAAAUAAAAKICAgIAgDAAAAAAAAAAQAAAAIAgAAAAAAAAADAAAAAQUAAAAFAAAATGFiZWwDBQAAAAUAAABTdHlsZQQAAABCb2R5AgYAAAAPAAAAQmVsb3cgdGhlIHNoZWV0CAUAAAAAAAAABgAAAAgDAAAAAAAAAAUAAAABBwAAAAYAAABCdXR0b24DBwAAAAQAAABUZXh0BAAAAE5leHQDBwAAAAUAAABTdHlsZQYAAABGaWxsZWQIAwAAAAIAAAAHAAAA
+  Reset
+  CreateElement 1 NavigationStack
+  SetEvent 1 back=1
+  SetAttribute 1 Primary=#FFA500FF
+  SetAttribute 1 OnPrimary=#000000FF
+  CreateElement 2 Page
+  SetAttribute 2 Route=/
+  InsertChild 1[0] 2
+  InsertChild 0[0] 1
+  SetAttribute 2 Title=Runs
+  CreateElement 3 VStack
+  CreateText 4 "\n    "
+  InsertChild 3[0] 4
+  InsertChild 2[0] 3
+  CreateElement 5 Label
+  SetAttribute 5 Style=Body
+  CreateText 6 "Below the sheet"
+  InsertChild 5[0] 6
+  InsertChild 3[0] 5
+  CreateElement 7 Button
+  SetAttribute 7 Text=Next
+  SetAttribute 7 Style=Filled
+  InsertChild 3[2] 7
+| 0 #root
+|   1 NavigationStack OnPrimary="#000000FF" Primary="#FFA500FF" @back=1
+|     2 Page Route="/" Title="Runs"
+|       3 VStack
+|         5 Label Style="Body"
+|           6 #text "Below the sheet"
+|         4 #text "\n    "
+|         7 Button Style="Filled" Text="Next"
+> AwAAAAEIAAAABAAAAFBhZ2UDCAAAAAUAAABSb3V0ZQYAAAAvbW9kYWwDCAAAAAcAAABJc01vZGFsBAAAAHRydWUIAQAAAAEAAAAIAAAAAwgAAAAFAAAAVGl0bGUHAAAAV2VsY29tZQEJAAAABgAAAFZTdGFjawIKAAAABQAAAAogICAgCAkAAAAAAAAACgAAAAgIAAAAAAAAAAkAAAABCwAAAAUAAABMYWJlbAMLAAAABQAAAFN0eWxlBAAAAEJvZHkCDAAAAAYAAABTZXQgdXAICwAAAAAAAAAMAAAACAkAAAAAAAAACwAAAAENAAAABgAAAEJ1dHRvbgMNAAAABAAAAFRleHQEAAAATmV4dAMNAAAABQAAAFN0eWxlBgAAAEZpbGxlZAgJAAAAAgAAAA0AAAA=
+  CreateElement 8 Page
+  SetAttribute 8 Route=/modal
+  SetAttribute 8 IsModal=true
+  InsertChild 1[1] 8
+  SetAttribute 8 Title=Welcome
+  CreateElement 9 VStack
+  CreateText 10 "\n    "
+  InsertChild 9[0] 10
+  InsertChild 8[0] 9
+  CreateElement 11 Label
+  SetAttribute 11 Style=Body
+  CreateText 12 "Set up"
+  InsertChild 11[0] 12
+  InsertChild 9[0] 11
+  CreateElement 13 Button
+  SetAttribute 13 Text=Next
+  SetAttribute 13 Style=Filled
+  InsertChild 9[2] 13
+| 0 #root
+|   1 NavigationStack OnPrimary="#000000FF" Primary="#FFA500FF" @back=1
+|     2 Page Route="/" Title="Runs"
+|       3 VStack
+|         5 Label Style="Body"
+|           6 #text "Below the sheet"
+|         4 #text "\n    "
+|         7 Button Style="Filled" Text="Next"
+|     8 Page IsModal="true" Route="/modal" Title="Welcome"
+|       9 VStack
+|         11 Label Style="Body"
+|           12 #text "Set up"
+|         10 #text "\n    "
+|         13 Button Style="Filled" Text="Next"
+> AwAAAAEOAAAABAAAAFBhZ2UDDgAAAAUAAABSb3V0ZQUAAAAvc3RlcAgBAAAAAgAAAA4AAAADDgAAAAUAAABUaXRsZQcAAABXZWxjb21lAQ8AAAAGAAAAVlN0YWNrAhAAAAAFAAAACiAgICAIDwAAAAAAAAAQAAAACA4AAAAAAAAADwAAAAERAAAABQAAAExhYmVsAxEAAAAFAAAAU3R5bGUEAAAAQm9keQISAAAACwAAAFNlY29uZCBzdGVwCBEAAAAAAAAAEgAAAAgPAAAAAAAAABEAAAABEwAAAAYAAABCdXR0b24DEwAAAAQAAABUZXh0BAAAAE5leHQDEwAAAAUAAABTdHlsZQYAAABGaWxsZWQIDwAAAAIAAAATAAAA
+  CreateElement 14 Page
+  SetAttribute 14 Route=/step
+  InsertChild 1[2] 14
+  SetAttribute 14 Title=Welcome
+  CreateElement 15 VStack
+  CreateText 16 "\n    "
+  InsertChild 15[0] 16
+  InsertChild 14[0] 15
+  CreateElement 17 Label
+  SetAttribute 17 Style=Body
+  CreateText 18 "Second step"
+  InsertChild 17[0] 18
+  InsertChild 15[0] 17
+  CreateElement 19 Button
+  SetAttribute 19 Text=Next
+  SetAttribute 19 Style=Filled
+  InsertChild 15[2] 19
+| 0 #root
+|   1 NavigationStack OnPrimary="#000000FF" Primary="#FFA500FF" @back=1
+|     2 Page Route="/" Title="Runs"
+|       3 VStack
+|         5 Label Style="Body"
+|           6 #text "Below the sheet"
+|         4 #text "\n    "
+|         7 Button Style="Filled" Text="Next"
+|     8 Page IsModal="true" Route="/modal" Title="Welcome"
+|       9 VStack
+|         11 Label Style="Body"
+|           12 #text "Set up"
+|         10 #text "\n    "
+|         13 Button Style="Filled" Text="Next"
+|     14 Page Route="/step" Title="Welcome"
+|       15 VStack
+|         17 Label Style="Body"
+|           18 #text "Second step"
+|         16 #text "\n    "
+|         19 Button Style="Filled" Text="Next"
+> AwAAAAEUAAAABAAAAFBhZ2UDFAAAAAUAAABSb3V0ZQcAAAAvZWRpdG9yAxQAAAAHAAAASXNNb2RhbAQAAAB0cnVlCAEAAAADAAAAFAAAAAUUAAAACwAAAGJhY2twcmVzc2VkAgAAAAAAAAABFQAAAAUAAABMYWJlbAMVAAAABQAAAFN0eWxlBAAAAEJvZHkCFgAAAAcAAABBc2tlZCAwCBUAAAAAAAAAFgAAAAgUAAAAAAAAABUAAAA=
+  CreateElement 20 Page
+  SetAttribute 20 Route=/editor
+  SetAttribute 20 IsModal=true
+  InsertChild 1[3] 20
+  SetEvent 20 backpressed=2
+  CreateElement 21 Label
+  SetAttribute 21 Style=Body
+  CreateText 22 "Asked 0"
+  InsertChild 21[0] 22
+  InsertChild 20[0] 21
+| 0 #root
+|   1 NavigationStack OnPrimary="#000000FF" Primary="#FFA500FF" @back=1
+|     2 Page Route="/" Title="Runs"
+|       3 VStack
+|         5 Label Style="Body"
+|           6 #text "Below the sheet"
+|         4 #text "\n    "
+|         7 Button Style="Filled" Text="Next"
+|     8 Page IsModal="true" Route="/modal" Title="Welcome"
+|       9 VStack
+|         11 Label Style="Body"
+|           12 #text "Set up"
+|         10 #text "\n    "
+|         13 Button Style="Filled" Text="Next"
+|     14 Page Route="/step" Title="Welcome"
+|       15 VStack
+|         17 Label Style="Body"
+|           18 #text "Second step"
+|         16 #text "\n    "
+|         19 Button Style="Filled" Text="Next"
+|     20 Page IsModal="true" Route="/editor" @backpressed=2
+|       21 Label Style="Body"
+|         22 #text "Asked 0"
+> AwAAAAkBAAAAAwAAAA==
+  RemoveChild 1[3]
+| 0 #root
+|   1 NavigationStack OnPrimary="#000000FF" Primary="#FFA500FF" @back=1
+|     2 Page Route="/" Title="Runs"
+|       3 VStack
+|         5 Label Style="Body"
+|           6 #text "Below the sheet"
+|         4 #text "\n    "
+|         7 Button Style="Filled" Text="Next"
+|     8 Page IsModal="true" Route="/modal" Title="Welcome"
+|       9 VStack
+|         11 Label Style="Body"
+|           12 #text "Set up"
+|         10 #text "\n    "
+|         13 Button Style="Filled" Text="Next"
+|     14 Page Route="/step" Title="Welcome"
+|       15 VStack
+|         17 Label Style="Body"
+|           18 #text "Second step"
+|         16 #text "\n    "
+|         19 Button Style="Filled" Text="Next"
+> AwAAAAkBAAAAAgAAAA==
+  RemoveChild 1[2]
+| 0 #root
+|   1 NavigationStack OnPrimary="#000000FF" Primary="#FFA500FF" @back=1
+|     2 Page Route="/" Title="Runs"
+|       3 VStack
+|         5 Label Style="Body"
+|           6 #text "Below the sheet"
+|         4 #text "\n    "
+|         7 Button Style="Filled" Text="Next"
+|     8 Page IsModal="true" Route="/modal" Title="Welcome"
+|       9 VStack
+|         11 Label Style="Body"
+|           12 #text "Set up"
+|         10 #text "\n    "
+|         13 Button Style="Filled" Text="Next"
+
+# Back turned off, and an item in the place of the close button
+> AwAAAAMIAAAADQAAAElzQmFja0VuYWJsZWQFAAAAZmFsc2U=
+  SetAttribute 8 IsBackEnabled=false
+| 0 #root
+|   1 NavigationStack OnPrimary="#000000FF" Primary="#FFA500FF" @back=1
+|     2 Page Route="/" Title="Runs"
+|       3 VStack
+|         5 Label Style="Body"
+|           6 #text "Below the sheet"
+|         4 #text "\n    "
+|         7 Button Style="Filled" Text="Next"
+|     8 Page IsBackEnabled="false" IsModal="true" Route="/modal" Title="Welcome"
+|       9 VStack
+|         11 Label Style="Body"
+|           12 #text "Set up"
+|         10 #text "\n    "
+|         13 Button Style="Filled" Text="Next"
+> AwAAAAQIAAAADQAAAElzQmFja0VuYWJsZWQ=
+  RemoveAttribute 8 IsBackEnabled
+| 0 #root
+|   1 NavigationStack OnPrimary="#000000FF" Primary="#FFA500FF" @back=1
+|     2 Page Route="/" Title="Runs"
+|       3 VStack
+|         5 Label Style="Body"
+|           6 #text "Below the sheet"
+|         4 #text "\n    "
+|         7 Button Style="Filled" Text="Next"
+|     8 Page IsModal="true" Route="/modal" Title="Welcome"
+|       9 VStack
+|         11 Label Style="Body"
+|           12 #text "Set up"
+|         10 #text "\n    "
+|         13 Button Style="Filled" Text="Next"
+> AwAAAAEXAAAACwAAAFRvb2xiYXJJdGVtAxcAAAAEAAAAVGV4dAgAAABTZXR0aW5ncwMXAAAABAAAAEljb24IAAAAU2V0dGluZ3MDFwAAAAkAAABQbGFjZW1lbnQKAAAAVG9wTGVhZGluZwgIAAAAAQAAABcAAAA=
+  CreateElement 23 ToolbarItem
+  SetAttribute 23 Text=Settings
+  SetAttribute 23 Icon=Settings
+  SetAttribute 23 Placement=TopLeading
+  InsertChild 8[1] 23
+| 0 #root
+|   1 NavigationStack OnPrimary="#000000FF" Primary="#FFA500FF" @back=1
+|     2 Page Route="/" Title="Runs"
+|       3 VStack
+|         5 Label Style="Body"
+|           6 #text "Below the sheet"
+|         4 #text "\n    "
+|         7 Button Style="Filled" Text="Next"
+|     8 Page IsModal="true" Route="/modal" Title="Welcome"
+|       9 VStack
+|         11 Label Style="Body"
+|           12 #text "Set up"
+|         10 #text "\n    "
+|         13 Button Style="Filled" Text="Next"
+|       23 ToolbarItem Icon="Settings" Placement="TopLeading" Text="Settings"
+> AwAAAAkBAAAAAQAAAA==
+  RemoveChild 1[1]
+| 0 #root
+|   1 NavigationStack OnPrimary="#000000FF" Primary="#FFA500FF" @back=1
+|     2 Page Route="/" Title="Runs"
+|       3 VStack
+|         5 Label Style="Body"
+|           6 #text "Below the sheet"
+|         4 #text "\n    "
+|         7 Button Style="Filled" Text="Next"
