@@ -5,7 +5,7 @@ start-wear-apks.py <logs folder> <apk> [<apk> ...]
 
 Each app has the template's "Count: 0" and "+1" on its start page. The script taps "+1", expects "Count: 1", then opens the
 page behind every other button there and goes back. It fails when the app crashes, shows an error or logs one of
-ERROR_LINES. A Release app has no automation hooks, so all of this goes through adb: uiautomator reads the texts that the
+ERROR_LINES. When the emulator reboots meanwhile, the script tries that app once more. A Release app has no automation hooks, so all of this goes through adb: uiautomator reads the texts that the
 app gives to screen readers, and `input` taps.
 
   ANDROID_HOME    the Android SDK
@@ -39,6 +39,21 @@ def adb(*arguments):
 
 def shell(command):
     return adb("shell", command)
+
+
+def running_system():
+    """Another value after a reboot, and after a restart of Android alone, which looks the same to the app."""
+    return shell("cat /proc/sys/kernel/random/boot_id; pidof system_server").split()
+
+
+def wait_for_system(seconds=300):
+    end = time.monotonic() + seconds
+    while shell("getprop sys.boot_completed").strip() != "1" or "package:" not in shell("pm path android"):
+        if time.monotonic() > end:
+            sys.exit("::error::The watch rebooted and didn't come back.")
+        time.sleep(2)
+    # Right after a reboot the emulator's graphics can stand still so long that Android ends the app as not responding.
+    time.sleep(45)
 
 
 def package_of(apk):
@@ -206,6 +221,18 @@ class App:
         (self.logs / "screen.png").write_bytes(screenshot)
 
 
+def try_app(app):
+    """What went wrong, or None. The second value tells whether the watch rebooted meanwhile."""
+    system = running_system()
+    try:
+        app.use()
+        return None, False
+    except Failure as failure:
+        return str(failure), running_system() != system
+    finally:
+        app.save_logs()
+
+
 def main():
     if len(sys.argv) < 3:
         sys.exit(__doc__)
@@ -215,13 +242,17 @@ def main():
     for apk in sys.argv[2:]:
         app = App(apk, pathlib.Path(sys.argv[1]))
         print(f"== {apk}: {app.package}", flush=True)
-        try:
-            app.use()
-        except Failure as failure:
+        failure, has_rebooted = try_app(app)
+        if has_rebooted:
+            print(f"::warning::{app.package}: the watch rebooted ({failure}). Trying once more.", flush=True)
+            wait_for_system()
+            failure, has_rebooted = try_app(app)
+            if has_rebooted:
+                failure = f"the watch rebooted again ({failure})"
+                wait_for_system()
+        if failure:
             failed = True
             print(f"::error::{app.package}: {failure}. The log and a screenshot are in {app.logs}.", flush=True)
-        finally:
-            app.save_logs()
     sys.exit(1 if failed else 0)
 
 
