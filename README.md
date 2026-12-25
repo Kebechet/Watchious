@@ -1428,8 +1428,10 @@ dependencies {
 |---|---|---|
 | `IHaptics` | `WKInterfaceDevice.play`, one haptic per meaning | one vibration per meaning, made of Android's haptic primitives, or on a watch without them of short and long pulses |
 | `IVibration` | not on Apple Watch (`IsSupported` is false) | a vibration of a set length, at most 5 seconds |
-| `IDeviceInfo` | `WKInterfaceDevice`, model identifier | `Build`, round screen |
-| `IBattery` | `WKInterfaceDevice` battery (unknown in the simulator) | the battery broadcast |
+| `IDeviceInfo` | `WKInterfaceDevice`, model identifier. `WristSide` and `CrownSide` as the user set the watch up | `Build`, round screen, the watch's name. No `WristSide` and `CrownSide` |
+| `IBattery` ([more](#battery-and-heat)) | `WKInterfaceDevice` battery (unknown in the simulator), Low Power Mode | the battery broadcast, Battery Saver |
+| `IThermalStatus` ([more](#battery-and-heat)) | `ProcessInfo.thermalState` | `PowerManager`'s thermal status |
+| `IWaterLock` | `WKInterfaceDevice.enableWaterLock`. ⚠️ watchOS turns Water Lock on only for an app on the screen with a running workout or while it listens to the location, and otherwise does nothing. Only the user can turn it off | not on Wear OS (`IsSupported` is false) |
 | `IConnectivity` | Always `Internet`, since [watchOS doesn't tell](https://developer.apple.com/documentation/technotes/tn3135-low-level-networking-on-watchos). A request without a network throws an `HttpRequestException` | `ConnectivityManager` |
 | `IPreferences` | `UserDefaults` (suite `watchious`) | `SharedPreferences` (file `watchious`) |
 | `ISecureStorage` | the Keychain | AES-GCM with a key in the Android Keystore |
@@ -1445,6 +1447,7 @@ dependencies {
 | `ICompass` | Core Location's heading | the rotation vector's azimuth |
 | `IBarometer` | `CMAltimeter` | the pressure sensor |
 | `IPedometer` | `CMPedometer` | the step counter |
+| `IOffBodySensor` | not on Apple Watch (`IsSupported` is false) | whether the watch is on the wrist: the low-latency off-body sensor |
 | `IPermissions` ([more](#asking-for-a-permission)) | each framework's own question: Core Location, `UNUserNotificationCenter`, `AVAudioApplication`, Core Bluetooth, Core Motion | Android's runtime permissions |
 | `IDeviceDisplay` | `KeepScreenOn`: an extended runtime session. `MainDisplayInfo`: `WKInterfaceDevice.screenBounds` and `screenScale` | `KeepScreenOn`: `FLAG_KEEP_SCREEN_ON`. `MainDisplayInfo`: `DisplayMetrics`; `MainDisplayInfoChanged` when its density changes |
 | `IAppInfo` | the app's Info.plist. `ShowSettingsUI` throws `FeatureNotSupportedException` | `PackageManager`. `ShowSettingsUI` opens the app's page in the settings |
@@ -1667,6 +1670,41 @@ permissions in the manifest. `<WatchiousEntitlement Include="HealthKit" />` and 
 do the same for watchOS's entitlements and background modes. The build warns about a service whose declaration is missing
 (`WATCHIOUS013`). All names, and how they go together with an `Info.plist` or a manifest of the app's own:
 "Permissions and capabilities" in [`Kebechet.Watchious.Sdk`'s README](src/Watchious.Sdk/README.md#permissions-and-capabilities).
+
+### Battery and heat
+
+An app that fetches, records or draws a lot does less when the user wants the watch to last, or when the watch is hot:
+
+```razor
+@implements IDisposable
+@inject IBattery Battery
+@inject IThermalStatus ThermalStatus
+
+@code {
+    protected override void OnInitialized()
+    {
+        Battery.EnergySaverStatusChanged += OnEnergySaverStatusChanged;
+    }
+
+    public void Dispose()
+    {
+        Battery.EnergySaverStatusChanged -= OnEnergySaverStatusChanged;
+    }
+
+    private bool ShouldSave => Battery.EnergySaverStatus == EnergySaverStatus.On || ThermalStatus.State >= ThermalState.Serious;
+
+    private void OnEnergySaverStatusChanged(object? sender, EnergySaverStatusChangedEventArgs e)
+    {
+        _ = InvokeAsync(StateHasChanged);
+    }
+}
+```
+
+- `BatteryInfoChanged` comes when the level, the state or the power source changes, and `IThermalStatus.StateChanged` when the watch gets
+  warmer or cooler.
+- ⚠️ watchOS tells no app about its battery, so Watchious reads it every ten seconds while `BatteryInfoChanged` has a handler. An app that
+  isn't on the screen and has no session gets no event, on Wear OS once Android freezes it.
+- The events cost nothing while nobody listens.
 
 ### Asking for a permission
 

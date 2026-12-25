@@ -7,12 +7,18 @@
 
 <List>
     <Label Style="TextStyle.Headline" IsHeading="true">@DeviceInfo.Platform</Label>
-    <Label>@DeviceInfo.Manufacturer @DeviceInfo.Model</Label>
+    <Label>@DeviceInfo.Name</Label>
+    <Label>@DeviceInfo.Manufacturer @DeviceInfo.Model@(DeviceInfo.DeviceType == DeviceType.Virtual ? ", virtual" : "")</Label>
     <Label>OS @DeviceInfo.OSVersion@(DeviceInfo.IsRoundScreen ? ", round" : "")</Label>
     <Label>Screen: @ScreenText</Label>
     <Label>Battery: @BatteryText</Label>
+    @if (DeviceInfo.WristSide is not null)
+    {
+        <Label>@DeviceInfo.WristSide wrist, crown on the @DeviceInfo.CrownSide</Label>
+    }
     <Label>Network: @Connectivity.NetworkAccess</Label>
     <Label>Opened @openCount times</Label>
+    <NavigationLink Text="Power" Route="@Routes.Power()" />
     <NavigationLink Text="Haptics" Route="@Routes.Haptics()" />
     <NavigationLink Text="Permissions" Route="@Routes.Permissions()" />
 </List>

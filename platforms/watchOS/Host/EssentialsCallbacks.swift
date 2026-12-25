@@ -20,6 +20,7 @@ final class WatchiousEssentialsCallbacks: @unchecked Sendable {
     var ambient: WatchiousEssentialsStateCallback?
     var ambientTick: WatchiousSignalCallback?
     var accessibilitySettings: WatchiousSignalCallback?
+    var deviceState: WatchiousEssentialsStateCallback?
     var location: WatchiousLocationCallback?
     var locationFailed: WatchiousEssentialsCompletionCallback?
     var sensor: WatchiousSensorCallback?
@@ -40,6 +41,7 @@ public func watchiousEssentialsSetCallbacks(
     _ ambient: WatchiousEssentialsStateCallback,
     _ ambientTick: WatchiousSignalCallback,
     _ accessibilitySettings: WatchiousSignalCallback,
+    _ deviceState: WatchiousEssentialsStateCallback,
     _ location: WatchiousLocationCallback,
     _ locationFailed: WatchiousEssentialsCompletionCallback,
     _ sensor: WatchiousSensorCallback,
@@ -54,6 +56,7 @@ public func watchiousEssentialsSetCallbacks(
     callbacks.ambient = ambient
     callbacks.ambientTick = ambientTick
     callbacks.accessibilitySettings = accessibilitySettings
+    callbacks.deviceState = deviceState
     callbacks.location = location
     callbacks.locationFailed = locationFailed
     callbacks.sensor = sensor

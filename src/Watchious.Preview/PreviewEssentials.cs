@@ -30,6 +30,8 @@ internal static class PreviewEssentials
         services.AddSingleton<IVibration>(provider => new PreviewVibration(watch, provider.GetRequiredService<ILoggerFactory>()));
         services.AddSingleton<IDeviceInfo>(new PreviewDeviceInfo(watch));
         services.AddSingleton<IBattery, PreviewBattery>();
+        services.AddSingleton<IThermalStatus, PreviewThermalStatus>();
+        services.AddSingleton<IWaterLock>(provider => new PreviewWaterLock(watch, provider.GetRequiredService<ILoggerFactory>()));
         services.AddSingleton<IConnectivity, PreviewConnectivity>();
         services.AddSingleton<IPreferences>(Preferences);
         services.AddSingleton<ISecureStorage>(SecureStorage);
@@ -46,6 +48,7 @@ internal static class PreviewEssentials
         services.AddSingleton<ICompass, PreviewCompass>();
         services.AddSingleton<IBarometer, PreviewBarometer>();
         services.AddSingleton<IOrientationSensor, PreviewOrientationSensor>();
+        services.AddSingleton<IOffBodySensor, PreviewOffBodySensor>();
         services.AddSingleton<IPedometer, PreviewPedometer>();
         services.AddSingleton<IDeviceDisplay>(provider => new PreviewDeviceDisplay(
             watch, provider.GetRequiredService<WatchEvents>(), provider.GetRequiredService<ILoggerFactory>()));
@@ -106,16 +109,73 @@ internal static class PreviewEssentials
 
         public string Model => "Preview";
 
+        public string Name => "Preview";
+
+        public DeviceIdiom Idiom => DeviceIdiom.Watch;
+
+        public DeviceType DeviceType => DeviceType.Virtual;
+
         public Version OSVersion => Environment.Version;
 
         public bool IsRoundScreen => watch.Screen.IsRound;
+
+        public WatchSide? WristSide => watch.Platform == PreviewPlatform.watchOS ? WatchSide.Left : null;
+
+        public WatchSide? CrownSide => watch.Platform == PreviewPlatform.watchOS ? WatchSide.Right : null;
     }
 
-    private sealed class PreviewBattery : IBattery
+    private sealed class PreviewBattery(WatchEvents events) : Battery(events)
     {
-        public double? ChargeLevel => 0.8;
+        public override EnergySaverStatus EnergySaverStatus => EnergySaverStatus.Off;
 
-        public BatteryState State => BatteryState.Discharging;
+        protected override BatteryInfo Info => new(0.8, BatteryState.Discharging, BatteryPowerSource.Battery);
+
+        protected override void StartInfo()
+        {
+        }
+
+        protected override void StopInfo()
+        {
+        }
+
+        protected override void StartEnergySaverStatus()
+        {
+        }
+
+        protected override void StopEnergySaverStatus()
+        {
+        }
+    }
+
+    private sealed class PreviewThermalStatus(WatchEvents events) : ThermalStatus(events)
+    {
+        public override ThermalState State => ThermalState.Nominal;
+
+        protected override void Start()
+        {
+        }
+
+        protected override void Stop()
+        {
+        }
+    }
+
+    // The page stays usable.
+    private sealed class PreviewWaterLock(PreviewWatch watch, ILoggerFactory loggers) : IWaterLock
+    {
+        public bool IsSupported => watch.Platform == PreviewPlatform.watchOS;
+
+        public bool IsEnabled => false;
+
+        public void Enable()
+        {
+            if (!IsSupported)
+            {
+                throw new FeatureNotSupportedException("Wear OS lets no app turn its touch lock on.");
+            }
+
+            PreviewLog(loggers).LogInformation("Water Lock");
+        }
     }
 
     private sealed class PreviewConnectivity : IConnectivity
@@ -359,6 +419,28 @@ internal static class PreviewEssentials
             _values[key] = value;
         }
     }
+    private sealed class PreviewOffBodySensor : IOffBodySensor
+    {
+        public bool IsSupported => false;
+
+        public bool IsMonitoring => false;
+
+        public event EventHandler<OffBodyChangedEventArgs>? ReadingChanged
+        {
+            add { }
+            remove { }
+        }
+
+        public void Start()
+        {
+            throw NotInThePreview("off-body sensor");
+        }
+
+        public void Stop()
+        {
+        }
+    }
+
     private sealed class PreviewPedometer : IPedometer
     {
         public bool IsSupported => false;

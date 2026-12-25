@@ -51,7 +51,14 @@ public func watchiousHapticsPlay(_ feedback: Int32) {
 // The caller frees the string.
 @_cdecl("watchious_device_string")
 public func watchiousDeviceString(_ field: Int32) -> UnsafeMutablePointer<CChar>? {
-    let value = field == 0 ? modelIdentifier() : onMainThread { WKInterfaceDevice.current().systemVersion }
+    let value = switch field {
+    case 0:
+        modelIdentifier()
+    case 1:
+        onMainThread { WKInterfaceDevice.current().systemVersion }
+    default:
+        onMainThread { WKInterfaceDevice.current().name }
+    }
     return strdup(value)
 }
 

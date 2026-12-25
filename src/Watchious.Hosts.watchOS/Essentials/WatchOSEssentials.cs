@@ -20,6 +20,8 @@ internal static class WatchOSEssentials
         services.AddSingleton<IVibration, WatchOSVibration>();
         services.AddSingleton<IDeviceInfo, WatchOSDeviceInfo>();
         services.AddSingleton<IBattery, WatchOSBattery>();
+        services.AddSingleton<IThermalStatus, WatchOSThermalStatus>();
+        services.AddSingleton<IWaterLock, WatchOSWaterLock>();
         services.AddSingleton<IConnectivity, WatchOSConnectivity>();
         services.AddSingleton<IPreferences, WatchOSPreferences>();
         services.AddSingleton<ISecureStorage, WatchOSSecureStorage>();
@@ -35,6 +37,7 @@ internal static class WatchOSEssentials
         services.AddSingleton<ICompass, WatchOSCompass>();
         services.AddSingleton<IBarometer, WatchOSBarometer>();
         services.AddSingleton<IOrientationSensor, WatchOSOrientationSensor>();
+        services.AddSingleton<IOffBodySensor, WatchOSOffBodySensor>();
         services.AddSingleton<IPedometer, WatchOSPedometer>();
         services.AddSingleton<IDeviceDisplay, WatchOSDeviceDisplay>();
         services.AddSingleton<IRuntimeSession, WatchOSRuntimeSession>();
@@ -79,9 +82,24 @@ internal sealed class WatchOSDeviceInfo : IDeviceInfo
 
     public string Model => _model.Value;
 
+    public string Name => WatchOSNative.TakeString(WatchOSNative.DeviceString(WatchOSNative.DeviceName)) ?? "";
+
+    public DeviceIdiom Idiom => DeviceIdiom.Watch;
+
+    public DeviceType DeviceType => WatchOSNative.DeviceState(WatchOSDeviceState.IsSimulator) != 0 ? DeviceType.Virtual : DeviceType.Physical;
+
     public Version OSVersion => _osVersion.Value;
 
     public bool IsRoundScreen => false;
+
+    public WatchSide? WristSide => ReadSide(WatchOSDeviceState.IsWornOnRightWrist);
+
+    public WatchSide? CrownSide => ReadSide(WatchOSDeviceState.IsCrownOnRightSide);
+
+    private static WatchSide ReadSide(WatchOSDeviceState isRight)
+    {
+        return WatchOSNative.DeviceState(isRight) != 0 ? WatchSide.Right : WatchSide.Left;
+    }
 
     // watchOS reports "27.2" or "27.2.1".
     private static Version ReadOSVersion()
@@ -89,26 +107,6 @@ internal sealed class WatchOSDeviceInfo : IDeviceInfo
         var text = WatchOSNative.TakeString(WatchOSNative.DeviceString(WatchOSNative.DeviceSystemVersion)) ?? "";
         return Version.TryParse(text.Contains('.') ? text : text + ".0", out var version) ? version : new Version(0, 0);
     }
-}
-
-internal sealed class WatchOSBattery : IBattery
-{
-    public double? ChargeLevel
-    {
-        get
-        {
-            var level = WatchOSNative.BatteryLevel();
-            return level < 0 ? null : level;
-        }
-    }
-
-    public BatteryState State => WatchOSNative.BatteryState() switch
-    {
-        1 => BatteryState.Charging,
-        2 => BatteryState.Discharging,
-        3 => BatteryState.Full,
-        _ => BatteryState.Unknown,
-    };
 }
 
 internal sealed class WatchOSConnectivity : IConnectivity

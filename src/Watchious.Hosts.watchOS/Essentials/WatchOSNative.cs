@@ -9,6 +9,7 @@ internal static unsafe partial class WatchOSNative
 {
     public const int DeviceModel = 0;
     public const int DeviceSystemVersion = 1;
+    public const int DeviceName = 2;
 
     // platforms/watchOS/Host/Log.swift: the level is Microsoft.Extensions.Logging's LogLevel.
     [LibraryImport("__Internal", EntryPoint = "watchious_log_write", StringMarshalling = StringMarshalling.Utf8)]
@@ -24,6 +25,17 @@ internal static unsafe partial class WatchOSNative
     // Returns a UTF-8 string allocated with malloc; TakeString frees it.
     [LibraryImport("__Internal", EntryPoint = "watchious_device_string")]
     public static partial nint DeviceString(int field);
+
+    // platforms/watchOS/Host/DeviceState.swift
+    [LibraryImport("__Internal", EntryPoint = "watchious_device_state")]
+    public static partial int DeviceState(WatchOSDeviceState state);
+
+    // Turns the deviceState callback on or off for LowPowerMode and ThermalState.
+    [LibraryImport("__Internal", EntryPoint = "watchious_device_state_observe")]
+    public static partial void DeviceStateObserve(WatchOSDeviceState state, int isOn);
+
+    [LibraryImport("__Internal", EntryPoint = "watchious_water_lock_enable")]
+    public static partial void WaterLockEnable();
 
     // platforms/watchOS/Host/AppServices.swift: 0 name, 1 bundle identifier, 2 version, 3 build, 10 the app data folder,
     // 11 the cache folder. A string to TakeString.
@@ -88,7 +100,7 @@ internal static unsafe partial class WatchOSNative
     public static partial void PreferencesClear();
 
     // platforms/watchOS/Host/EssentialsCallbacks.swift: completion (token, result), app state, dimming and the minute's tick while
-    // dimmed, a change of the accessibility settings, position (token, 8 doubles), position failure (token, code), sensor reading (kind,
+    // dimmed, a change of the accessibility settings, a change of a device state (WatchOSDeviceState), position (token, 8 doubles), position failure (token, code), sensor reading (kind,
     // x, y, z, w) and notification response (token, JSON), background refresh (token, or 0 when its time is up), the end of a transfer
     // (token, or 0, and JSON), and the runtime session (1 started, 2 expiring, 3 ended, and how it ended). WorkDone takes the tokens of
     // the three before the last.
@@ -99,6 +111,7 @@ internal static unsafe partial class WatchOSNative
         delegate* unmanaged<int, void> ambient,
         delegate* unmanaged<void> ambientTick,
         delegate* unmanaged<void> accessibilitySettings,
+        delegate* unmanaged<int, void> deviceState,
         delegate* unmanaged<long, double*, void> location,
         delegate* unmanaged<long, int, void> locationFailed,
         delegate* unmanaged<int, double, double, double, double, void> sensor,

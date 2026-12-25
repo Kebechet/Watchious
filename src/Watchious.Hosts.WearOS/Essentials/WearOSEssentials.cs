@@ -28,7 +28,9 @@ internal static class WearOSEssentials
         services.AddSingleton<IHaptics>(new WearOSHaptics(context));
         services.AddSingleton<IVibration>(new WearOSVibration(context));
         services.AddSingleton<IDeviceInfo>(new WearOSDeviceInfo(context));
-        services.AddSingleton<IBattery>(new WearOSBattery(context));
+        services.AddSingleton<IBattery>(provider => new WearOSBattery(context, provider.GetRequiredService<WatchEvents>()));
+        services.AddSingleton<IThermalStatus>(provider => new WearOSThermalStatus(context, provider.GetRequiredService<WatchEvents>()));
+        services.AddSingleton<IWaterLock, WearOSWaterLock>();
         services.AddSingleton<IConnectivity>(new WearOSConnectivity(context));
         services.AddSingleton<IPreferences>(new WearOSPreferences(context));
         services.AddSingleton<ISecureStorage>(new WearOSSecureStorage(context));
@@ -55,6 +57,7 @@ internal static class WearOSEssentials
         services.AddSingleton<ICompass>(provider => new WearOSCompass(context, provider.GetRequiredService<WatchEvents>()));
         services.AddSingleton<IBarometer>(provider => new WearOSBarometer(context, provider.GetRequiredService<WatchEvents>()));
         services.AddSingleton<IOrientationSensor>(provider => new WearOSOrientationSensor(context, provider.GetRequiredService<WatchEvents>()));
+        services.AddSingleton<IOffBodySensor>(provider => new WearOSOffBodySensor(context, provider.GetRequiredService<WatchEvents>()));
         services.AddSingleton<IPedometer>(provider => new WearOSPedometer(context, provider.GetRequiredService<WatchEvents>(), permissions));
 
         services.AddSingleton<IDeviceDisplay>(provider => new WearOSDeviceDisplay(context, screen, provider.GetRequiredService<WatchEvents>()));

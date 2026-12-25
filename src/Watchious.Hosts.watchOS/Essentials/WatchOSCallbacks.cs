@@ -24,6 +24,10 @@ internal static unsafe class WatchOSCallbacks
 
     public static WatchOSAccessibilitySettings? AccessibilitySettings { get; set; }
 
+    public static WatchOSBattery? Battery { get; set; }
+
+    public static WatchOSThermalStatus? ThermalStatus { get; set; }
+
     public static WatchOSGeolocation? Geolocation { get; set; }
 
     public static void Register()
@@ -33,7 +37,7 @@ internal static unsafe class WatchOSCallbacks
             return;
         }
 
-        WatchOSNative.EssentialsSetCallbacks(&OnCompleted, &OnAppState, &OnAmbient, &OnAmbientTick, &OnAccessibilitySettings, &OnLocation, &OnLocationFailed, &OnSensor, &OnNotificationResponse, &OnBackgroundRefresh, &OnTransferFinished, &OnSession);
+        WatchOSNative.EssentialsSetCallbacks(&OnCompleted, &OnAppState, &OnAmbient, &OnAmbientTick, &OnAccessibilitySettings, &OnDeviceState, &OnLocation, &OnLocationFailed, &OnSensor, &OnNotificationResponse, &OnBackgroundRefresh, &OnTransferFinished, &OnSession);
     }
 
     public static long NextToken()
@@ -118,6 +122,22 @@ internal static unsafe class WatchOSCallbacks
     private static void OnAccessibilitySettings()
     {
         Raise(() => AccessibilitySettings?.OnNativeChanged());
+    }
+
+    [UnmanagedCallersOnly]
+    private static void OnDeviceState(int state)
+    {
+        Raise(() =>
+        {
+            if ((WatchOSDeviceState)state == WatchOSDeviceState.LowPowerMode)
+            {
+                Battery?.OnNativeLowPowerMode();
+            }
+            else
+            {
+                ThermalStatus?.OnNativeChanged();
+            }
+        });
     }
 
     [UnmanagedCallersOnly]
