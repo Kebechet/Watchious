@@ -3,7 +3,6 @@ import WatchKit
 
 // Compares what the host draws for a golden file with the picture in tests/screenshots/watchos/<watch>, which has a column for
 // each batch. A picture that doesn't match is written to the results folder, with another one that shows where in red.
-@MainActor
 struct Screenshots {
     let references: URL
     let results: URL
@@ -17,6 +16,7 @@ struct Screenshots {
 
     // The app's window, without the time, which the system draws on top of it. watchOS has no public API for it; this app is
     // never published.
+    @MainActor
     static func drawWindow() -> UIImage? {
         guard let applicationType = NSClassFromString("UIApplication") as? NSObject.Type,
               let application = applicationType.value(forKey: "sharedApplication") as? NSObject,
@@ -35,7 +35,22 @@ struct Screenshots {
         return UIGraphicsGetImageFromCurrentImageContext()
     }
 
+    // Nil when there is none yet.
+    func recorded(_ name: String) -> Pixels? {
+        UIImage(contentsOfFile: references.appending(path: "\(name).png").path).flatMap { Pixels($0) }
+    }
+
+    // Whether the picture has this screen as its column with this number.
+    static func has(_ picture: Pixels, _ screen: UIImage, asColumn index: Int) -> Bool {
+        guard let screen = Pixels(screen), let column = picture.column(index, width: screen.width, gap: gap),
+              column.height == screen.height else {
+            return false
+        }
+        return screen.differences(from: column, tolerance: colorTolerance).count <= differentPixelsAllowed
+    }
+
     // Returns what is wrong, or nil.
+    @MainActor
     func compare(_ name: String, _ screens: [UIImage]) -> String? {
         let actual = Pixels.joined(screens, gap: Self.gap)
         let reference = references.appending(path: "\(name).png")
@@ -47,7 +62,7 @@ struct Screenshots {
 
         try? FileManager.default.removeItem(at: result)
         try? FileManager.default.removeItem(at: resultDifference)
-        guard let image = UIImage(contentsOfFile: reference.path), let expected = Pixels(image) else {
+        guard let expected = recorded(name) else {
             _ = actual.write(to: result)
             return "\(reference.path) doesn't exist"
         }
@@ -67,7 +82,7 @@ struct Screenshots {
 }
 
 struct Pixels {
-    let width: Int
+    private(set) var width: Int
     let height: Int
     private(set) var bytes: [UInt8]
 
@@ -101,6 +116,17 @@ struct Pixels {
                 left += image.width + gap
             }
         }
+    }
+
+    func column(_ index: Int, width columnWidth: Int, gap: Int) -> Pixels? {
+        let left = index * (columnWidth + gap)
+        guard left + columnWidth <= width else {
+            return nil
+        }
+        var column = self
+        column.width = columnWidth
+        column.bytes = (0..<height).flatMap { y in bytes[(y * width + left) * 4..<(y * width + left + columnWidth) * 4] }
+        return column
     }
 
     func differences(from expected: Pixels, tolerance: Int) -> (picture: Pixels, count: Int) {
