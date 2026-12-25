@@ -1,0 +1,253 @@
+# Grid: with all it can send, without what is optional, and with other values.
+> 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
+  Reset
+  CreateElement 1 NavigationStack
+  SetEvent 1 back=1
+  CreateElement 2 Page
+  SetAttribute 2 Route=/
+  InsertChild 1[0] 2
+  InsertChild 0[0] 1
+  CreateElement 3 VStack
+  CreateText 4 "\n    "
+  InsertChild 3[0] 4
+  InsertChild 2[0] 3
+  CreateElement 5 Grid
+  SetAttribute 5 ColumnDefinitions=1* 2*
+  SetAttribute 5 ColumnSpacing=10
+  SetAttribute 5 RowSpacing=0
+  SetAttribute 5 Padding=4 4 4 4
+  SetAttribute 5 HorizontalOptions=Start
+  SetAttribute 5 VerticalOptions=End
+  CreateText 6 "\n        "
+  InsertChild 5[0] 6
+  CreateText 7 "\n        "
+  InsertChild 5[1] 7
+  InsertChild 3[0] 5
+  CreateElement 8 HStack
+  InsertChild 3[2] 8
+  CreateElement 9 GridRow
+  InsertChild 5[0] 9
+  CreateElement 10 Label
+  SetAttribute 10 Style=Caption
+  CreateText 11 "Across"
+  InsertChild 10[0] 11
+  InsertChild 5[2] 10
+  CreateElement 12 GridRow
+  InsertChild 5[4] 12
+  CreateElement 13 Grid
+  SetAttribute 13 ColumnDefinitions=1* 2*
+  SetAttribute 13 ColumnSpacing=10
+  SetAttribute 13 RowSpacing=0
+  SetAttribute 13 Padding=4 4 4 4
+  SetAttribute 13 HorizontalOptions=Start
+  SetAttribute 13 VerticalOptions=End
+  CreateText 14 "\n        "
+  InsertChild 13[0] 14
+  CreateText 15 "\n        "
+  InsertChild 13[1] 15
+  InsertChild 8[0] 13
+  CreateElement 16 Label
+  SetAttribute 16 Style=Body
+  CreateText 17 "A"
+  InsertChild 16[0] 17
+  InsertChild 9[0] 16
+  CreateElement 18 Label
+  SetAttribute 18 Style=Body
+  CreateText 19 "Label"
+  InsertChild 18[0] 19
+  InsertChild 9[1] 18
+  CreateElement 20 Label
+  SetAttribute 20 Style=Body
+  CreateText 21 "Bcd"
+  InsertChild 20[0] 21
+  InsertChild 12[0] 20
+  CreateElement 22 Label
+  SetAttribute 22 Style=Body
+  CreateText 23 "E"
+  InsertChild 22[0] 23
+  InsertChild 12[1] 22
+  CreateElement 24 Label
+  SetAttribute 24 Style=Body
+  CreateText 25 "F"
+  InsertChild 24[0] 25
+  InsertChild 12[2] 24
+  CreateElement 26 GridRow
+  InsertChild 13[0] 26
+  CreateElement 27 Label
+  SetAttribute 27 Style=Caption
+  CreateText 28 "Across"
+  InsertChild 27[0] 28
+  InsertChild 13[2] 27
+  CreateElement 29 GridRow
+  InsertChild 13[4] 29
+  CreateElement 30 Label
+  SetAttribute 30 Style=Body
+  CreateText 31 "A"
+  InsertChild 30[0] 31
+  InsertChild 26[0] 30
+  CreateElement 32 Label
+  SetAttribute 32 Style=Body
+  CreateText 33 "Label"
+  InsertChild 32[0] 33
+  InsertChild 26[1] 32
+  CreateElement 34 Label
+  SetAttribute 34 Style=Body
+  CreateText 35 "Bcd"
+  InsertChild 34[0] 35
+  InsertChild 29[0] 34
+  CreateElement 36 Label
+  SetAttribute 36 Style=Body
+  CreateText 37 "E"
+  InsertChild 36[0] 37
+  InsertChild 29[1] 36
+  CreateElement 38 Label
+  SetAttribute 38 Style=Body
+  CreateText 39 "F"
+  InsertChild 38[0] 39
+  InsertChild 29[2] 38
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 VStack
+|         5 Grid ColumnDefinitions="1* 2*" ColumnSpacing="10" HorizontalOptions="Start" Padding="4 4 4 4" RowSpacing="0" VerticalOptions="End"
+|           9 GridRow
+|             16 Label Style="Body"
+|               17 #text "A"
+|             18 Label Style="Body"
+|               19 #text "Label"
+|           6 #text "\n        "
+|           10 Label Style="Caption"
+|             11 #text "Across"
+|           7 #text "\n        "
+|           12 GridRow
+|             20 Label Style="Body"
+|               21 #text "Bcd"
+|             22 Label Style="Body"
+|               23 #text "E"
+|             24 Label Style="Body"
+|               25 #text "F"
+|         4 #text "\n    "
+|         8 HStack
+|           13 Grid ColumnDefinitions="1* 2*" ColumnSpacing="10" HorizontalOptions="Start" Padding="4 4 4 4" RowSpacing="0" VerticalOptions="End"
+|             26 GridRow
+|               30 Label Style="Body"
+|                 31 #text "A"
+|               32 Label Style="Body"
+|                 33 #text "Label"
+|             14 #text "\n        "
+|             27 Label Style="Caption"
+|               28 #text "Across"
+|             15 #text "\n        "
+|             29 GridRow
+|               34 Label Style="Body"
+|                 35 #text "Bcd"
+|               36 Label Style="Body"
+|                 37 #text "E"
+|               38 Label Style="Body"
+|                 39 #text "F"
+> AwAAAAQFAAAAEQAAAENvbHVtbkRlZmluaXRpb25zBAUAAAANAAAAQ29sdW1uU3BhY2luZwQFAAAACgAAAFJvd1NwYWNpbmcEBQAAAAcAAABQYWRkaW5nBAUAAAARAAAASG9yaXpvbnRhbE9wdGlvbnMEBQAAAA8AAABWZXJ0aWNhbE9wdGlvbnMEDQAAABEAAABDb2x1bW5EZWZpbml0aW9ucwQNAAAADQAAAENvbHVtblNwYWNpbmcEDQAAAAoAAABSb3dTcGFjaW5nBA0AAAAHAAAAUGFkZGluZwQNAAAAEQAAAEhvcml6b250YWxPcHRpb25zBA0AAAAPAAAAVmVydGljYWxPcHRpb25z
+  RemoveAttribute 5 ColumnDefinitions
+  RemoveAttribute 5 ColumnSpacing
+  RemoveAttribute 5 RowSpacing
+  RemoveAttribute 5 Padding
+  RemoveAttribute 5 HorizontalOptions
+  RemoveAttribute 5 VerticalOptions
+  RemoveAttribute 13 ColumnDefinitions
+  RemoveAttribute 13 ColumnSpacing
+  RemoveAttribute 13 RowSpacing
+  RemoveAttribute 13 Padding
+  RemoveAttribute 13 HorizontalOptions
+  RemoveAttribute 13 VerticalOptions
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 VStack
+|         5 Grid
+|           9 GridRow
+|             16 Label Style="Body"
+|               17 #text "A"
+|             18 Label Style="Body"
+|               19 #text "Label"
+|           6 #text "\n        "
+|           10 Label Style="Caption"
+|             11 #text "Across"
+|           7 #text "\n        "
+|           12 GridRow
+|             20 Label Style="Body"
+|               21 #text "Bcd"
+|             22 Label Style="Body"
+|               23 #text "E"
+|             24 Label Style="Body"
+|               25 #text "F"
+|         4 #text "\n    "
+|         8 HStack
+|           13 Grid
+|             26 GridRow
+|               30 Label Style="Body"
+|                 31 #text "A"
+|               32 Label Style="Body"
+|                 33 #text "Label"
+|             14 #text "\n        "
+|             27 Label Style="Caption"
+|               28 #text "Across"
+|             15 #text "\n        "
+|             29 GridRow
+|               34 Label Style="Body"
+|                 35 #text "Bcd"
+|               36 Label Style="Body"
+|                 37 #text "E"
+|               38 Label Style="Body"
+|                 39 #text "F"
+> AwAAAAMFAAAAEQAAAENvbHVtbkRlZmluaXRpb25zCgAAAEF1dG8gNTAgMSoDBQAAAA0AAABDb2x1bW5TcGFjaW5nAQAAADADBQAAAAoAAABSb3dTcGFjaW5nBAAAADEyLjUDBQAAAAcAAABQYWRkaW5nCQAAADEyIDAgMTIgMAMFAAAAEQAAAEhvcml6b250YWxPcHRpb25zBAAAAEZpbGwDBQAAAA8AAABWZXJ0aWNhbE9wdGlvbnMGAAAAQ2VudGVyAw0AAAARAAAAQ29sdW1uRGVmaW5pdGlvbnMKAAAAQXV0byA1MCAxKgMNAAAADQAAAENvbHVtblNwYWNpbmcBAAAAMAMNAAAACgAAAFJvd1NwYWNpbmcEAAAAMTIuNQMNAAAABwAAAFBhZGRpbmcJAAAAMTIgMCAxMiAwAw0AAAARAAAASG9yaXpvbnRhbE9wdGlvbnMEAAAARmlsbAMNAAAADwAAAFZlcnRpY2FsT3B0aW9ucwYAAABDZW50ZXI=
+  SetAttribute 5 ColumnDefinitions=Auto 50 1*
+  SetAttribute 5 ColumnSpacing=0
+  SetAttribute 5 RowSpacing=12.5
+  SetAttribute 5 Padding=12 0 12 0
+  SetAttribute 5 HorizontalOptions=Fill
+  SetAttribute 5 VerticalOptions=Center
+  SetAttribute 13 ColumnDefinitions=Auto 50 1*
+  SetAttribute 13 ColumnSpacing=0
+  SetAttribute 13 RowSpacing=12.5
+  SetAttribute 13 Padding=12 0 12 0
+  SetAttribute 13 HorizontalOptions=Fill
+  SetAttribute 13 VerticalOptions=Center
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 VStack
+|         5 Grid ColumnDefinitions="Auto 50 1*" ColumnSpacing="0" HorizontalOptions="Fill" Padding="12 0 12 0" RowSpacing="12.5" VerticalOptions="Center"
+|           9 GridRow
+|             16 Label Style="Body"
+|               17 #text "A"
+|             18 Label Style="Body"
+|               19 #text "Label"
+|           6 #text "\n        "
+|           10 Label Style="Caption"
+|             11 #text "Across"
+|           7 #text "\n        "
+|           12 GridRow
+|             20 Label Style="Body"
+|               21 #text "Bcd"
+|             22 Label Style="Body"
+|               23 #text "E"
+|             24 Label Style="Body"
+|               25 #text "F"
+|         4 #text "\n    "
+|         8 HStack
+|           13 Grid ColumnDefinitions="Auto 50 1*" ColumnSpacing="0" HorizontalOptions="Fill" Padding="12 0 12 0" RowSpacing="12.5" VerticalOptions="Center"
+|             26 GridRow
+|               30 Label Style="Body"
+|                 31 #text "A"
+|               32 Label Style="Body"
+|                 33 #text "Label"
+|             14 #text "\n        "
+|             27 Label Style="Caption"
+|               28 #text "Across"
+|             15 #text "\n        "
+|             29 GridRow
+|               34 Label Style="Body"
+|                 35 #text "Bcd"
+|               36 Label Style="Body"
+|                 37 #text "E"
+|               38 Label Style="Body"
+|                 39 #text "F"

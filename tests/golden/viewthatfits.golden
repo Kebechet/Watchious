@@ -1,0 +1,117 @@
+# ViewThatFits: with all it can send, without what is optional, and with other values.
+> AwAAAAsAAAAAAQEAAAAPAAAATmF2aWdhdGlvblN0YWNrBQEAAAAEAAAAYmFjawEAAAAAAAAAAQIAAAAEAAAAUGFnZQMCAAAABQAAAFJvdXRlAQAAAC8IAQAAAAAAAAACAAAACAAAAAAAAAAAAQAAAAEDAAAABgAAAFZTdGFjawIEAAAABQAAAAogICAgCAMAAAAAAAAABAAAAAgCAAAAAAAAAAMAAAABBQAAAAwAAABWaWV3VGhhdEZpdHMDBQAAAAQAAABBeGVzCgAAAEhvcml6b250YWwDBQAAABEAAABIb3Jpem9udGFsT3B0aW9ucwUAAABTdGFydAMFAAAADwAAAFZlcnRpY2FsT3B0aW9ucwMAAABFbmQCBgAAAAkAAAAKICAgICAgICAIBQAAAAAAAAAGAAAACAMAAAAAAAAABQAAAAEHAAAABgAAAEhTdGFjawgDAAAAAgAAAAcAAAABCAAAAAUAAABMYWJlbAMIAAAABQAAAFN0eWxlBAAAAEJvZHkCCQAAACIAAABSZXN1bWUgdGhlIHdvcmtvdXQgYWZ0ZXIgdGhlIGJyZWFrCAgAAAAAAAAACQAAAAgFAAAAAAAAAAgAAAABCgAAAAUAAABMYWJlbAMKAAAABQAAAFN0eWxlBAAAAEJvZHkCCwAAAAYAAABSZXN1bWUICgAAAAAAAAALAAAACAUAAAACAAAACgAAAAEMAAAADAAAAFZpZXdUaGF0Rml0cwMMAAAABAAAAEF4ZXMKAAAASG9yaXpvbnRhbAMMAAAAEQAAAEhvcml6b250YWxPcHRpb25zBQAAAFN0YXJ0AwwAAAAPAAAAVmVydGljYWxPcHRpb25zAwAAAEVuZAINAAAACQAAAAogICAgICAgIAgMAAAAAAAAAA0AAAAIBwAAAAAAAAAMAAAAAQ4AAAAFAAAATGFiZWwDDgAAAAUAAABTdHlsZQQAAABCb2R5Ag8AAAAiAAAAUmVzdW1lIHRoZSB3b3Jrb3V0IGFmdGVyIHRoZSBicmVhawgOAAAAAAAAAA8AAAAIDAAAAAAAAAAOAAAAARAAAAAFAAAATGFiZWwDEAAAAAUAAABTdHlsZQQAAABCb2R5AhEAAAAGAAAAUmVzdW1lCBAAAAAAAAAAEQAAAAgMAAAAAgAAABAAAAA=
+  Reset
+  CreateElement 1 NavigationStack
+  SetEvent 1 back=1
+  CreateElement 2 Page
+  SetAttribute 2 Route=/
+  InsertChild 1[0] 2
+  InsertChild 0[0] 1
+  CreateElement 3 VStack
+  CreateText 4 "\n    "
+  InsertChild 3[0] 4
+  InsertChild 2[0] 3
+  CreateElement 5 ViewThatFits
+  SetAttribute 5 Axes=Horizontal
+  SetAttribute 5 HorizontalOptions=Start
+  SetAttribute 5 VerticalOptions=End
+  CreateText 6 "\n        "
+  InsertChild 5[0] 6
+  InsertChild 3[0] 5
+  CreateElement 7 HStack
+  InsertChild 3[2] 7
+  CreateElement 8 Label
+  SetAttribute 8 Style=Body
+  CreateText 9 "Resume the workout after the break"
+  InsertChild 8[0] 9
+  InsertChild 5[0] 8
+  CreateElement 10 Label
+  SetAttribute 10 Style=Body
+  CreateText 11 "Resume"
+  InsertChild 10[0] 11
+  InsertChild 5[2] 10
+  CreateElement 12 ViewThatFits
+  SetAttribute 12 Axes=Horizontal
+  SetAttribute 12 HorizontalOptions=Start
+  SetAttribute 12 VerticalOptions=End
+  CreateText 13 "\n        "
+  InsertChild 12[0] 13
+  InsertChild 7[0] 12
+  CreateElement 14 Label
+  SetAttribute 14 Style=Body
+  CreateText 15 "Resume the workout after the break"
+  InsertChild 14[0] 15
+  InsertChild 12[0] 14
+  CreateElement 16 Label
+  SetAttribute 16 Style=Body
+  CreateText 17 "Resume"
+  InsertChild 16[0] 17
+  InsertChild 12[2] 16
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 VStack
+|         5 ViewThatFits Axes="Horizontal" HorizontalOptions="Start" VerticalOptions="End"
+|           8 Label Style="Body"
+|             9 #text "Resume the workout after the break"
+|           6 #text "\n        "
+|           10 Label Style="Body"
+|             11 #text "Resume"
+|         4 #text "\n    "
+|         7 HStack
+|           12 ViewThatFits Axes="Horizontal" HorizontalOptions="Start" VerticalOptions="End"
+|             14 Label Style="Body"
+|               15 #text "Resume the workout after the break"
+|             13 #text "\n        "
+|             16 Label Style="Body"
+|               17 #text "Resume"
+> AwAAAAQFAAAABAAAAEF4ZXMEBQAAABEAAABIb3Jpem9udGFsT3B0aW9ucwQFAAAADwAAAFZlcnRpY2FsT3B0aW9ucwQMAAAABAAAAEF4ZXMEDAAAABEAAABIb3Jpem9udGFsT3B0aW9ucwQMAAAADwAAAFZlcnRpY2FsT3B0aW9ucw==
+  RemoveAttribute 5 Axes
+  RemoveAttribute 5 HorizontalOptions
+  RemoveAttribute 5 VerticalOptions
+  RemoveAttribute 12 Axes
+  RemoveAttribute 12 HorizontalOptions
+  RemoveAttribute 12 VerticalOptions
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 VStack
+|         5 ViewThatFits
+|           8 Label Style="Body"
+|             9 #text "Resume the workout after the break"
+|           6 #text "\n        "
+|           10 Label Style="Body"
+|             11 #text "Resume"
+|         4 #text "\n    "
+|         7 HStack
+|           12 ViewThatFits
+|             14 Label Style="Body"
+|               15 #text "Resume the workout after the break"
+|             13 #text "\n        "
+|             16 Label Style="Body"
+|               17 #text "Resume"
+> AwAAAAMFAAAABAAAAEF4ZXMIAAAAVmVydGljYWwDBQAAABEAAABIb3Jpem9udGFsT3B0aW9ucwQAAABGaWxsAwUAAAAPAAAAVmVydGljYWxPcHRpb25zBgAAAENlbnRlcgMMAAAABAAAAEF4ZXMIAAAAVmVydGljYWwDDAAAABEAAABIb3Jpem9udGFsT3B0aW9ucwQAAABGaWxsAwwAAAAPAAAAVmVydGljYWxPcHRpb25zBgAAAENlbnRlcg==
+  SetAttribute 5 Axes=Vertical
+  SetAttribute 5 HorizontalOptions=Fill
+  SetAttribute 5 VerticalOptions=Center
+  SetAttribute 12 Axes=Vertical
+  SetAttribute 12 HorizontalOptions=Fill
+  SetAttribute 12 VerticalOptions=Center
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 VStack
+|         5 ViewThatFits Axes="Vertical" HorizontalOptions="Fill" VerticalOptions="Center"
+|           8 Label Style="Body"
+|             9 #text "Resume the workout after the break"
+|           6 #text "\n        "
+|           10 Label Style="Body"
+|             11 #text "Resume"
+|         4 #text "\n    "
+|         7 HStack
+|           12 ViewThatFits Axes="Vertical" HorizontalOptions="Fill" VerticalOptions="Center"
+|             14 Label Style="Body"
+|               15 #text "Resume the workout after the break"
+|             13 #text "\n        "
+|             16 Label Style="Body"
+|               17 #text "Resume"

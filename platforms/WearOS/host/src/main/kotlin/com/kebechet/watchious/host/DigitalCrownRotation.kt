@@ -3,8 +3,6 @@ package com.kebechet.watchious.host
 import android.os.SystemClock
 import android.view.HapticFeedbackConstants
 import android.view.ViewConfiguration
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -14,7 +12,6 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
@@ -23,6 +20,7 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import java.math.BigDecimal
 import kotlin.math.roundToInt
@@ -97,14 +95,8 @@ internal fun WatchDigitalCrownRotation(node: UiNode, dispatch: EventDispatch, mo
         }
     }
     val isNamed = node.spokenText() != null
-    Column(
-        modifier = modifier.then(slider).then(crown).containerPadding(node),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        CompositionLocalProvider(LocalIsSilent provides (LocalIsSilent.current || isNamed)) {
-            ColumnChildren(node.children, dispatch)
-        }
+    CompositionLocalProvider(LocalIsSilent provides (LocalIsSilent.current || isNamed)) {
+        VStackLayout(node.children, 0.dp, dispatch, modifier.then(slider).then(crown).containerPadding(node))
     }
 }
 

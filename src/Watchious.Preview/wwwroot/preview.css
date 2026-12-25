@@ -303,7 +303,8 @@ main {
 .picker,
 .text-field,
 .gauge.bar,
-.label.spanning {
+.label.spanning,
+.view-that-fits.spanning {
     width: calc(100% - var(--margin-width));
 }
 
@@ -315,7 +316,8 @@ main {
 .vstack.sized,
 .hstack.sized,
 .progress-view.sized,
-.picker.sized {
+.picker.sized,
+.view-that-fits.sized {
     justify-content: center;
 }
 
@@ -335,6 +337,91 @@ main {
     display: flex;
     flex-direction: row;
     align-items: center;
+}
+
+/* Its children lie on each other. */
+.zstack {
+    display: grid;
+    justify-items: center;
+    align-items: center;
+}
+
+.zstack > * {
+    grid-area: 1 / 1;
+}
+
+.zstack > .spacer {
+    display: none;
+}
+
+.grid {
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    align-items: center;
+}
+
+.zstack,
+.grid {
+    padding: var(--padding-top) var(--padding-right) var(--padding-bottom) var(--padding-left);
+    max-width: calc(100% - var(--margin-width));
+}
+
+/* Its cells are the grid's. */
+.grid-row {
+    display: contents;
+}
+
+.spacer {
+    flex: 1 1 0;
+    min-height: var(--least-length, 0);
+}
+
+.hstack > .spacer {
+    min-width: var(--least-length, 0);
+    min-height: 0;
+}
+
+/* Their height has no end. */
+:is(.scroll-view, .list) > .spacer {
+    flex: none;
+}
+
+.view-that-fits {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    max-width: calc(100% - var(--margin-width));
+}
+
+.view-that-fits > .not-fitting {
+    display: none !important;
+}
+
+/* Only while showWhatFits measures: all the space there is, and the size a child wants. */
+.measured,
+.around-measured {
+    align-self: stretch !important;
+    justify-self: stretch !important;
+    max-width: none;
+}
+
+.measured:not(.sized),
+.around-measured:not(.sized) {
+    flex: 1000 1 0 !important;
+    min-width: 0;
+    min-height: 0;
+}
+
+.as-ideal {
+    width: max-content !important;
+    max-width: none !important;
+    flex: none !important;
+}
+
+.as-wide-as-space {
+    max-width: var(--space-width) !important;
+    flex: none !important;
 }
 
 /* Controls. */
@@ -889,7 +976,7 @@ main {
 }
 
 /* A row gives these their own width. */
-.hstack > .progress-view:has(> .ring, > .spinner):not(.sized) {
+:is(.hstack, .zstack, .grid, .grid-row) > .progress-view:has(> .ring, > .spinner):not(.sized) {
     width: auto;
 }
 

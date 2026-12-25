@@ -1,0 +1,135 @@
+# Spacer: with all it can send, without what is optional, and with other values.
+> AwAAAAsAAAAAAQEAAAAPAAAATmF2aWdhdGlvblN0YWNrBQEAAAAEAAAAYmFjawEAAAAAAAAAAQIAAAAEAAAAUGFnZQMCAAAABQAAAFJvdXRlAQAAAC8IAQAAAAAAAAACAAAACAAAAAAAAAAAAQAAAAEDAAAABgAAAFZTdGFjawIEAAAACQAAAAogICAgICAgIAgDAAAAAAAAAAQAAAACBQAAAAkAAAAKICAgICAgICAIAwAAAAEAAAAFAAAAAgYAAAAJAAAACiAgICAgICAgCAMAAAACAAAABgAAAAIHAAAABQAAAAogICAgCAMAAAADAAAABwAAAAIIAAAABQAAAAogICAgCAMAAAAEAAAACAAAAAgCAAAAAAAAAAMAAAABCQAAAAUAAABMYWJlbAMJAAAABQAAAFN0eWxlBAAAAEJvZHkCCgAAAAEAAABBCAkAAAAAAAAACgAAAAgDAAAAAQAAAAkAAAABCwAAAAYAAABTcGFjZXIDCwAAAAkAAABNaW5MZW5ndGgCAAAAMjAIAwAAAAMAAAALAAAAAQwAAAAFAAAATGFiZWwDDAAAAAUAAABTdHlsZQQAAABCb2R5Ag0AAAABAAAAQggMAAAAAAAAAA0AAAAIAwAAAAUAAAAMAAAAAQ4AAAAGAAAASFN0YWNrAg8AAAAJAAAACiAgICAgICAgCA4AAAAAAAAADwAAAAIQAAAACQAAAAogICAgICAgIAgOAAAAAQAAABAAAAACEQAAAAkAAAAKICAgICAgICAIDgAAAAIAAAARAAAAAhIAAAAFAAAACiAgICAIDgAAAAMAAAASAAAACAMAAAAIAAAADgAAAAETAAAABQAAAExhYmVsAxMAAAAFAAAAU3R5bGUEAAAAQm9keQIUAAAAAQAAAEEIEwAAAAAAAAAUAAAACA4AAAABAAAAEwAAAAEVAAAABgAAAFNwYWNlcgMVAAAACQAAAE1pbkxlbmd0aAIAAAAyMAgOAAAAAwAAABUAAAABFgAAAAUAAABMYWJlbAMWAAAABQAAAFN0eWxlBAAAAEJvZHkCFwAAAAEAAABCCBYAAAAAAAAAFwAAAAgOAAAABQAAABYAAAA=
+  Reset
+  CreateElement 1 NavigationStack
+  SetEvent 1 back=1
+  CreateElement 2 Page
+  SetAttribute 2 Route=/
+  InsertChild 1[0] 2
+  InsertChild 0[0] 1
+  CreateElement 3 VStack
+  CreateText 4 "\n        "
+  InsertChild 3[0] 4
+  CreateText 5 "\n        "
+  InsertChild 3[1] 5
+  CreateText 6 "\n        "
+  InsertChild 3[2] 6
+  CreateText 7 "\n    "
+  InsertChild 3[3] 7
+  CreateText 8 "\n    "
+  InsertChild 3[4] 8
+  InsertChild 2[0] 3
+  CreateElement 9 Label
+  SetAttribute 9 Style=Body
+  CreateText 10 "A"
+  InsertChild 9[0] 10
+  InsertChild 3[1] 9
+  CreateElement 11 Spacer
+  SetAttribute 11 MinLength=20
+  InsertChild 3[3] 11
+  CreateElement 12 Label
+  SetAttribute 12 Style=Body
+  CreateText 13 "B"
+  InsertChild 12[0] 13
+  InsertChild 3[5] 12
+  CreateElement 14 HStack
+  CreateText 15 "\n        "
+  InsertChild 14[0] 15
+  CreateText 16 "\n        "
+  InsertChild 14[1] 16
+  CreateText 17 "\n        "
+  InsertChild 14[2] 17
+  CreateText 18 "\n    "
+  InsertChild 14[3] 18
+  InsertChild 3[8] 14
+  CreateElement 19 Label
+  SetAttribute 19 Style=Body
+  CreateText 20 "A"
+  InsertChild 19[0] 20
+  InsertChild 14[1] 19
+  CreateElement 21 Spacer
+  SetAttribute 21 MinLength=20
+  InsertChild 14[3] 21
+  CreateElement 22 Label
+  SetAttribute 22 Style=Body
+  CreateText 23 "B"
+  InsertChild 22[0] 23
+  InsertChild 14[5] 22
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 VStack
+|         4 #text "\n        "
+|         9 Label Style="Body"
+|           10 #text "A"
+|         5 #text "\n        "
+|         11 Spacer MinLength="20"
+|         6 #text "\n        "
+|         12 Label Style="Body"
+|           13 #text "B"
+|         7 #text "\n    "
+|         8 #text "\n    "
+|         14 HStack
+|           15 #text "\n        "
+|           19 Label Style="Body"
+|             20 #text "A"
+|           16 #text "\n        "
+|           21 Spacer MinLength="20"
+|           17 #text "\n        "
+|           22 Label Style="Body"
+|             23 #text "B"
+|           18 #text "\n    "
+> AwAAAAQLAAAACQAAAE1pbkxlbmd0aAQVAAAACQAAAE1pbkxlbmd0aA==
+  RemoveAttribute 11 MinLength
+  RemoveAttribute 21 MinLength
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 VStack
+|         4 #text "\n        "
+|         9 Label Style="Body"
+|           10 #text "A"
+|         5 #text "\n        "
+|         11 Spacer
+|         6 #text "\n        "
+|         12 Label Style="Body"
+|           13 #text "B"
+|         7 #text "\n    "
+|         8 #text "\n    "
+|         14 HStack
+|           15 #text "\n        "
+|           19 Label Style="Body"
+|             20 #text "A"
+|           16 #text "\n        "
+|           21 Spacer
+|           17 #text "\n        "
+|           22 Label Style="Body"
+|             23 #text "B"
+|           18 #text "\n    "
+> AwAAAAMLAAAACQAAAE1pbkxlbmd0aAMAAAA3LjUDFQAAAAkAAABNaW5MZW5ndGgDAAAANy41
+  SetAttribute 11 MinLength=7.5
+  SetAttribute 21 MinLength=7.5
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 VStack
+|         4 #text "\n        "
+|         9 Label Style="Body"
+|           10 #text "A"
+|         5 #text "\n        "
+|         11 Spacer MinLength="7.5"
+|         6 #text "\n        "
+|         12 Label Style="Body"
+|           13 #text "B"
+|         7 #text "\n    "
+|         8 #text "\n    "
+|         14 HStack
+|           15 #text "\n        "
+|           19 Label Style="Body"
+|             20 #text "A"
+|           16 #text "\n        "
+|           21 Spacer MinLength="7.5"
+|           17 #text "\n        "
+|           22 Label Style="Body"
+|             23 #text "B"
+|           18 #text "\n    "

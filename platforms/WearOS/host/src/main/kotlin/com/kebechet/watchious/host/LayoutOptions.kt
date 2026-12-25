@@ -1,6 +1,5 @@
 package com.kebechet.watchious.host
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -30,6 +29,13 @@ internal enum class LayoutParent {
 
     // An HStack: places a child by its VerticalOptions, within the row's height.
     ROW,
+
+    // A page without a List or ScrollView: places a child by both, each with VerticalOptions in an equal share of the height the others
+    // leave.
+    PAGE,
+
+    // A ZStack: places a child by both, within its own size. A stack in it is only as wide as its content.
+    OVERLAY,
 }
 
 internal enum class LayoutOption { START, CENTER, END, FILL }
@@ -126,31 +132,12 @@ internal fun PageContent(page: UiNode, toolbar: Toolbar, dispatch: EventDispatch
         ),
     ) {
         ColumnToolbarRow(toolbar.topRow, TOP_ROW_PADDING, dispatch)
-        PageControls(page, dispatch, Modifier.weight(1f).fillMaxWidth())
+        VStackLayout(page.children, spacing = 0.dp, dispatch, Modifier.weight(1f).fillMaxWidth(), LayoutParent.PAGE)
         ColumnToolbarRow(toolbar.bottomRow, BOTTOM_ROW_PADDING, dispatch)
     }
 }
 
-@Composable
-private fun PageControls(page: UiNode, dispatch: EventDispatch, modifier: Modifier) {
-    Column(modifier, verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-        page.children.filterNot { it.takesNoPlace() }.forEach { child ->
-            key(child.id) {
-                val vertical = child.verticalOptions()
-                Box(
-                    modifier = (if (vertical != null) Modifier.weight(1f) else Modifier).fillMaxWidth(),
-                    contentAlignment = alignment(child.horizontalOptions(), vertical),
-                ) {
-                    Box(Modifier.withinRoundScreen(child, LayoutParent.COLUMN)) {
-                        RenderNode(child, dispatch, LayoutParent.COLUMN)
-                    }
-                }
-            }
-        }
-    }
-}
-
-private fun LayoutOption?.horizontal(): Alignment.Horizontal = when (this) {
+internal fun LayoutOption?.horizontal(): Alignment.Horizontal = when (this) {
     LayoutOption.START -> Alignment.Start
     LayoutOption.END -> Alignment.End
     LayoutOption.CENTER, LayoutOption.FILL, null -> Alignment.CenterHorizontally

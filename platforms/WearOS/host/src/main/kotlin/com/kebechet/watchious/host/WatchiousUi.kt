@@ -6,11 +6,15 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.background
 import androidx.compose.foundation.rememberScrollState
@@ -94,14 +98,29 @@ private fun RenderView(node: UiNode, dispatch: EventDispatch, parent: LayoutPare
     val isEnabled = LocalIsEnabled.current
     when (node.type) {
         "ScrollView" -> Box(modifier) { WatchScrollView(node, dispatch) }
-        "VStack" -> Column(
-            modifier = modifier.then(fillWidth).containerPadding(node),
-            verticalArrangement = Arrangement.spacedBy(node.spacing().dp, Alignment.CenterVertically),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            ColumnChildren(node.children, dispatch)
+        "VStack" -> {
+            val stackWidth = if (parent == LayoutParent.OVERLAY && node.horizontalOptions() != LayoutOption.FILL) Modifier else fillWidth
+            VStackLayout(node.children, node.spacing().dp, dispatch, modifier.then(stackWidth).containerPadding(node))
         }
-        "HStack" -> HStackLayout(node, node.spacing().dp, dispatch, modifier.containerPadding(node))
+        // A GridRow is a row of its own only outside a Grid.
+        "HStack", "GridRow" -> HStackLayout(node, node.spacing().dp, dispatch, modifier.containerPadding(node))
+        "ZStack" -> {
+            val width = if (node.horizontalOptions() == LayoutOption.FILL) fillWidth else Modifier
+            val height = if (parent == LayoutParent.PAGE && node.verticalOptions() == LayoutOption.FILL) Modifier.fillMaxHeight() else Modifier
+            Box(modifier.then(width).then(height).containerPadding(node)) {
+                node.children.filterNot { it.takesNoPlace() || it.type == "Spacer" }.forEach { child ->
+                    key(child.id) {
+                        Box(Modifier.align(alignment(child.horizontalOptions(), child.verticalOptions()))) { RenderNode(child, dispatch, LayoutParent.OVERLAY) }
+                    }
+                }
+            }
+        }
+        "Grid" -> WatchGrid(node, dispatch, modifier.containerPadding(node))
+        "ViewThatFits" -> WatchViewThatFits(node, dispatch, parent, modifier)
+        "Spacer" -> {
+            val length = node.dimension("MinLength") ?: 0.dp
+            Spacer(if (parent == LayoutParent.ROW) Modifier.width(length) else Modifier.height(length))
+        }
         "Label" -> WatchLabel(node, parent, modifier)
         "Button" -> WatchButton(node, dispatch, modifier.then(fillWidth))
         "IconButton" -> WatchIconButton(node, dispatch, modifier)
@@ -232,7 +251,7 @@ internal fun reportUnknownValue(value: String?, attribute: String, type: String)
 }
 
 // Without Spacing a stack uses the platform's default, as SwiftUI does.
-private const val DEFAULT_SPACING = 4f
+internal const val DEFAULT_SPACING = 4f
 
 private fun UiNode.spacing(): Float = attribute("Spacing")?.toFloatOrNull() ?: DEFAULT_SPACING
 

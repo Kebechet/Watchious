@@ -45,7 +45,7 @@ internal fun Modifier.accessibility(node: UiNode, isSilent: Boolean = false): Mo
 // These put their name on a part of theirs.
 private val SPEAKING_THEMSELVES = setOf("Picker", "TextField")
 
-private val CONTAINERS = setOf("VStack", "HStack", "LabeledContent")
+private val CONTAINERS = setOf("VStack", "HStack", "ZStack", "Grid", "ViewThatFits", "LabeledContent")
 
 // Whether there is something in the control that a finger can do something with.
 private fun UiNode.canBeUsed(): Boolean = events.isNotEmpty() || type == "List" || type == "ScrollView" || children.any { it.canBeUsed() }

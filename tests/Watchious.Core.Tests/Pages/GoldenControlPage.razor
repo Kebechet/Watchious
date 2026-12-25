@@ -18,6 +18,10 @@
     {
         "VStack" => Column,
         "HStack" => Row,
+        "ZStack" => Overlay,
+        "Grid" => Grid,
+        "Spacer" => Spacer,
+        "ViewThatFits" => ViewThatFits,
         "Label" => Label,
         "Button" => Button,
         "IconButton" => IconButton,
@@ -42,6 +46,33 @@
 
     private RenderFragment Row => @<HStack Spacing="@(AtStep<double?>(2, null, 12))" HorizontalOptions="@horizontal"
                                             VerticalOptions="@vertical"><Label>A</Label><Label>Label</Label></HStack>;
+
+    private RenderFragment Overlay => @<ZStack Padding="@AtStep(new Thickness(4), default, new Thickness(12, 0))" HorizontalOptions="@horizontal"
+                                               VerticalOptions="@vertical" BackgroundColor="@AtStep(null, null, Colors.DarkSlateBlue)">
+        <ProgressView Value="0.7" />
+        <Label Style="TextStyle.Caption" HorizontalOptions="@(AtStep<LayoutOptions?>(LayoutOptions.End, null, LayoutOptions.Start))"
+               VerticalOptions="@(AtStep<LayoutOptions?>(LayoutOptions.End, null, LayoutOptions.Start))">70</Label>
+    </ZStack>;
+
+    private RenderFragment Grid => @<Grid ColumnDefinitions="@AtStep("*,2*", null, "Auto, 50, *")" ColumnSpacing="@(AtStep<double?>(10, null, 0))"
+                                          RowSpacing="@(AtStep<double?>(0, null, 12.5))" Padding="@AtStep(new Thickness(4), default, new Thickness(12, 0))"
+                                          HorizontalOptions="@horizontal" VerticalOptions="@vertical">
+        <GridRow><Label>A</Label><Label>Label</Label></GridRow>
+        <Label Style="TextStyle.Caption">Across</Label>
+        <GridRow><Label>Bcd</Label><Label>E</Label><Label>F</Label></GridRow>
+    </Grid>;
+
+    private RenderFragment Spacer => @<text>
+        <Label>A</Label>
+        <Spacer MinLength="@AtStep(20, 0, 7.5)" />
+        <Label>B</Label>
+    </text>;
+
+    private RenderFragment ViewThatFits => @<ViewThatFits Axes="AtStep(Axes.Horizontal, Axes.Horizontal | Axes.Vertical, Axes.Vertical)"
+                                                          HorizontalOptions="@horizontal" VerticalOptions="@vertical">
+        <Label>Resume the workout after the break</Label>
+        <Label>Resume</Label>
+    </ViewThatFits>;
 
     private RenderFragment Label => @<Label Style="AtStep(TextStyle.Title, TextStyle.Body, TextStyle.Caption)"
                                             TextColor="@AtStep(Colors.Orange, null, ThemeColors.Error)" FontSize="@(AtStep<double?>(20, null, 12.5))"

@@ -1,0 +1,32 @@
+@page "/dashboard"
+
+@* A page that doesn't scroll: the metrics line up in a grid, the percentage is inside the ring, and the Spacer pushes the button to
+   the bottom, whatever the watch's size. *@
+<Grid ColumnDefinitions="*,*">
+    <GridRow>
+        <ViewThatFits>
+            <Label Style="TextStyle.Headline">142 bpm</Label>
+            <Label Style="TextStyle.Headline" Description="142 bpm">142</Label>
+        </ViewThatFits>
+        <Label Style="TextStyle.Headline">5:12</Label>
+    </GridRow>
+    <GridRow>
+        <Label>@distance.ToString("0.0") km</Label>
+        <Label>318 kcal</Label>
+    </GridRow>
+</Grid>
+<Spacer />
+<ZStack>
+    <ProgressView Style="ProgressViewStyle.Circular" Value="Share" Description="Distance goal" />
+    <Label Style="TextStyle.Caption" IsAccessibilityHidden="true">@Share.ToString("P0")</Label>
+</ZStack>
+<Spacer />
+<Button Text="+0.5 km" Size="ButtonSize.Compact" OnClick="() => distance = distance < Goal ? distance + 0.5 : 0" />
+
+@code {
+    private const double Goal = 5;
+
+    private double distance = 3.5;
+
+    private double Share => distance / Goal;
+}
