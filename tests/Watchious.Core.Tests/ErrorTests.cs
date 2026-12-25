@@ -1,7 +1,9 @@
 using System.Globalization;
+using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Shouldly;
+using Watchious.Controls;
 using Watchious.Core.Tests.Pages;
 using Watchious.Hosting;
 using Watchious.Navigation;
@@ -148,6 +150,46 @@ public class ErrorTests
         _handler.Exceptions.ShouldHaveSingleItem().Message.ShouldBe("Inner click failed");
     }
 
+    // More than 100 are too many for Blazor, which then gives them to the host instead of the boundary.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(150)]
+    public async Task ComponentsOfAPage_ThatFailAtOnce_ShowThePagesError(int count)
+    {
+        // Arrange
+        var host = new RecordingHost();
+        await using var app = CreateAppWith(FailingControls(count));
+
+        // Act
+        await app.StartAsync(host);
+
+        // Assert
+        TextsOf(host).ShouldContain("Retry");
+        _handler.Exceptions.Count.ShouldBe(count);
+    }
+
+    [Fact]
+    public async Task ErrorBoundary_WithSeveralComponentsThatFailAtOnce_ShowsItsErrorContent()
+    {
+        // Arrange
+        RenderFragment content = builder =>
+        {
+            builder.OpenComponent<ErrorBoundary>(0);
+            builder.AddComponentParameter(1, nameof(ErrorBoundary.ChildContent), FailingControls(3));
+            builder.AddComponentParameter(2, nameof(ErrorBoundary.ErrorContent), (RenderFragment<Exception>)(_ => error => error.AddContent(0, "Caught")));
+            builder.CloseComponent();
+        };
+        var host = new RecordingHost();
+        await using var app = CreateAppWith(content);
+
+        // Act
+        await app.StartAsync(host);
+
+        // Assert
+        host.LastTree.Descendants().ShouldContain(node => node.Content == "Caught");
+        _handler.Exceptions.Count.ShouldBe(3);
+    }
+
     [Fact]
     public async Task ReportError_GoesToTheLogTheHandlersAndTheHost()
     {
@@ -251,6 +293,29 @@ public class ErrorTests
         builder.Services.AddSingleton<IWatchiousErrorHandler>(_handler);
         builder.Logging.AddProvider(_log);
         return builder.Build();
+    }
+
+    private WatchiousApp CreateAppWith(RenderFragment content)
+    {
+        var builder = WatchiousApp.CreateBuilder().UseWatchiousApp<FragmentPage>();
+        builder.Services.AddSingleton(content);
+        builder.Services.AddSingleton<IWatchiousErrorHandler>(_handler);
+        builder.Logging.AddProvider(_log);
+        return builder.Build();
+    }
+
+    // Labels with a parameter that they don't have.
+    private static RenderFragment FailingControls(int count)
+    {
+        return builder =>
+        {
+            foreach (var index in Enumerable.Range(0, count))
+            {
+                builder.OpenComponent<Label>(0);
+                builder.AddComponentParameter(1, "Unknown", index);
+                builder.CloseComponent();
+            }
+        };
     }
 
     private WatchiousApp CreateApp(bool isDebug = false)
