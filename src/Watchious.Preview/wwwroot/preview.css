@@ -127,6 +127,26 @@ main {
     overflow: hidden;
     background: #000;
     font-size: 15px;
+    text-align: var(--start);
+}
+
+/* The sides at which the layout starts and ends (preview.js, isRightToLeft), and what to multiply a way to the right with. */
+.screen,
+[dir="ltr"] {
+    --start: left;
+    --end: right;
+    --flip: 1;
+}
+
+[dir="rtl"] {
+    --start: right;
+    --end: left;
+    --flip: -1;
+}
+
+/* A text runs as its first letter does, whatever the layout: "5.2 km" isn't "km 5.2" in an Arabic app. */
+.screen * {
+    unicode-bidi: plaintext;
 }
 
 /* Layout. */
@@ -198,8 +218,6 @@ main {
 .back-button {
     position: absolute;
     z-index: 1;
-    top: 10px;
-    left: 14px;
     width: 30px;
     height: 30px;
     border: none;
@@ -212,9 +230,11 @@ main {
 
 .watchos .back-button {
     top: calc(var(--screen-margin-top) - 26px);
-    left: var(--screen-margin-side);
+    inset-inline-start: var(--screen-margin-side);
+    transform: scaleX(var(--flip));
 }
 
+/* At the left in every language: Wear OS goes back on a swipe to the right. */
 .wearos .back-button {
     top: 50%;
     left: 4px;
@@ -241,7 +261,7 @@ main {
 
 .tab-view.vertical > .tab-dots {
     flex-direction: column;
-    right: 2px;
+    inset-inline-end: 2px;
 }
 
 .tab-view.horizontal > .tab-dots {
@@ -288,14 +308,14 @@ main {
 .wearos .scroll-view,
 .wearos .list {
     /* preview.js sets the top and bottom ones (showEdgePadding). */
-    padding: calc(var(--edge-top, 23cqh) + var(--padding-top)) calc(5.2cqw + var(--padding-right))
-        calc(var(--edge-bottom, 23cqh) + var(--padding-bottom)) calc(5.2cqw + var(--padding-left));
+    padding-block: calc(var(--edge-top, 23cqh) + var(--padding-top)) calc(var(--edge-bottom, 23cqh) + var(--padding-bottom));
+    padding-inline: calc(5.2cqw + var(--padding-left)) calc(5.2cqw + var(--padding-right));
 }
 
 .watchos .scroll-view,
 .watchos .list {
-    padding: calc(var(--content-top) + var(--padding-top)) calc(var(--screen-margin-side) + var(--padding-right))
-        calc(var(--content-bottom) + var(--padding-bottom)) calc(var(--screen-margin-side) + var(--padding-left));
+    padding-block: calc(var(--content-top) + var(--padding-top)) calc(var(--content-bottom) + var(--padding-bottom));
+    padding-inline: calc(var(--screen-margin-side) + var(--padding-left)) calc(var(--screen-margin-side) + var(--padding-right));
 }
 
 /* Its rows are wider than a page's content. */
@@ -332,7 +352,7 @@ main {
     background: none;
     color: inherit;
     font-weight: 400;
-    text-align: start;
+    text-align: var(--start);
 }
 
 .wearos .list > .row {
@@ -346,9 +366,11 @@ main {
     width: 100%;
 }
 
+/* The left one of a Thickness is where the layout starts, as on both watches. */
 .vstack,
 .hstack {
-    padding: var(--padding-top) var(--padding-right) var(--padding-bottom) var(--padding-left);
+    padding-block: var(--padding-top) var(--padding-bottom);
+    padding-inline: var(--padding-left) var(--padding-right);
 }
 
 /* These take the whole width, less their margin. */
@@ -428,7 +450,8 @@ main {
 
 .zstack,
 .grid {
-    padding: var(--padding-top) var(--padding-right) var(--padding-bottom) var(--padding-left);
+    padding-block: var(--padding-top) var(--padding-bottom);
+    padding-inline: var(--padding-left) var(--padding-right);
     max-width: calc(100% - var(--margin-width));
 }
 
@@ -498,7 +521,7 @@ main {
 }
 
 .watchos .list > .row > .label {
-    text-align: start;
+    text-align: var(--start);
 }
 
 .text {
@@ -520,9 +543,9 @@ main {
     text-overflow: ellipsis;
 }
 
-/* A line that runs from right to left ends at its left side, and only the line does: its text is isolated from it (preview.js). */
-.one-line.head {
-    direction: rtl;
+/* preview.js sets the direction of the line, at whose end the "…" is, and isolates the text from it. */
+:is(.one-line, .one-line > bdi) {
+    unicode-bidi: normal;
 }
 
 .text.middle {
@@ -582,7 +605,7 @@ main {
 }
 
 :is(.section-header, .section-footer) .label {
-    text-align: start;
+    text-align: var(--start);
 }
 
 :is(.section-header, .section-footer) .label.body {
@@ -668,7 +691,7 @@ main {
     display: flex;
     align-items: center;
     gap: 6px;
-    text-align: end;
+    text-align: var(--end);
 }
 
 /* A Button with a chevron, and its value below the text on Wear OS or after it on watchOS. */
@@ -678,7 +701,7 @@ main {
     gap: 6px;
     padding: 6px 14px;
     line-height: 1.2;
-    text-align: start;
+    text-align: var(--start);
 }
 
 .wearos .button.navigation-link {
@@ -708,6 +731,7 @@ main {
 }
 
 .watchos .navigation-link > .texts {
+    flex-direction: row;
     align-items: center;
     justify-content: space-between;
     gap: 4px;
@@ -729,7 +753,7 @@ main {
 
 .watchos .navigation-link .value {
     font-size: 17px;
-    text-align: end;
+    text-align: var(--end);
 }
 
 /* Card.cs. In a watchOS List the row is its shape (preview.js, applyViewProperties). */
@@ -740,7 +764,7 @@ main {
     padding: 10px 12px;
     border-radius: 20px;
     gap: 2px;
-    text-align: start;
+    text-align: var(--start);
     overflow-wrap: break-word;
 }
 
@@ -782,6 +806,7 @@ main {
 
 .card-heading.stacked {
     flex-direction: column-reverse;
+    align-items: flex-start;
 }
 
 .card-title {
@@ -841,7 +866,7 @@ main {
 }
 
 .card .label {
-    text-align: start;
+    text-align: var(--start);
 }
 
 .chevron {
@@ -914,7 +939,7 @@ main {
     align-items: center;
     gap: 6px;
     padding-inline: 14px;
-    text-align: start;
+    text-align: var(--start);
 }
 
 .button.with-icon > .icon {
@@ -946,7 +971,7 @@ main {
 
 .wearos .button:not(.with-icon) > .texts,
 .watchos .list > .row > .button > .texts {
-    text-align: start;
+    text-align: var(--start);
 }
 
 .wearos .button:not(.compact):has(> .texts) {
@@ -1120,12 +1145,12 @@ main {
     content: "";
     position: absolute;
     top: 3px;
-    left: 3px;
+    inset-inline-start: 3px;
     width: 18px;
     height: 18px;
     border-radius: 50%;
     background: #fff;
-    transition: left 0.15s;
+    transition: inset-inline-start 0.15s;
 }
 
 .toggle input:checked {
@@ -1138,7 +1163,7 @@ main {
 }
 
 .toggle input:checked::after {
-    left: 19px;
+    inset-inline-start: 19px;
 }
 
 .progress-view {
@@ -1152,7 +1177,7 @@ main {
     width: 100%;
     height: 8px;
     border-radius: 4px;
-    background: linear-gradient(90deg, var(--primary) calc(var(--fraction) * 100%), #ffffff33 0);
+    background: linear-gradient(calc(90deg * var(--flip)), var(--primary) calc(var(--fraction) * 100%), #ffffff33 0);
 }
 
 /* A row gives these their own width. */
@@ -1167,6 +1192,12 @@ main {
     background: conic-gradient(var(--primary) calc(var(--fraction) * 360deg), #ffffff33 0);
     -webkit-mask: radial-gradient(closest-side, transparent 74%, #000 77%);
     mask: radial-gradient(closest-side, transparent 74%, #000 77%);
+}
+
+/* SwiftUI's run the other way around in a right-to-left layout, Material's don't. */
+.watchos .ring,
+.watchos .gauge.circle::before {
+    transform: scaleX(var(--flip));
 }
 
 .spinner {
@@ -1210,6 +1241,11 @@ main {
     border-radius: 13px;
 }
 
+/* On an Apple Watch it is where the text itself starts. */
+.wearos .text-field {
+    text-align: var(--start);
+}
+
 .text-field::placeholder {
     color: color-mix(in srgb, currentColor 60%, transparent);
 }
@@ -1248,6 +1284,10 @@ main {
     line-height: 1;
 }
 
+:is(.icon.directional, .chevron) {
+    transform: scaleX(var(--flip));
+}
+
 /* Gauge: a ring or a bar. SwiftUI marks the value on Circular and Linear, Wear OS fills them up to it. */
 .gauge {
     --gauge-track: #444;
@@ -1281,7 +1321,9 @@ main {
     mask: radial-gradient(closest-side, transparent 81%, #000 84%);
 }
 
+/* Its ends are where the texts of its range are, which the layout turns around. */
 .gauge.circle.open::before {
+    transform: scaleX(var(--flip));
     background: conic-gradient(from 225deg, var(--primary) calc(var(--fraction) * 270deg), var(--gauge-track) 0 270deg, transparent 0);
 }
 
@@ -1298,7 +1340,7 @@ main {
     border-radius: 50%;
     background: var(--primary);
     box-sizing: content-box;
-    transform: rotate(calc(225deg + var(--fraction) * 270deg)) translateY(-24px);
+    transform: scaleX(var(--flip)) rotate(calc(225deg + var(--fraction) * 270deg)) translateY(-24px);
 }
 
 .gauge-value {
@@ -1337,7 +1379,7 @@ main {
     flex: 1;
     height: 12px;
     border-radius: 6px;
-    background: linear-gradient(90deg, var(--primary) calc(var(--fraction) * 100%), var(--gauge-track) 0);
+    background: linear-gradient(calc(90deg * var(--flip)), var(--primary) calc(var(--fraction) * 100%), var(--gauge-track) 0);
 }
 
 .watchos .gauge.bar:not(.capacity) > .gauge-track {
@@ -1348,20 +1390,20 @@ main {
     content: "";
     position: absolute;
     top: 50%;
-    left: calc(var(--fraction) * (100% - 12px));
+    inset-inline-start: calc(var(--fraction) * (100% - 12px));
     width: 12px;
     height: 12px;
     border: 2px solid #000;
     border-radius: 50%;
     background: var(--primary);
     box-sizing: content-box;
-    transform: translate(-2px, -50%);
+    transform: translate(calc(-2px * var(--flip)), -50%);
 }
 
 .gauge-middle {
     flex: 1;
     min-width: 0;
-    text-align: start;
+    text-align: var(--start);
 }
 
 .gauge-current {
@@ -1372,33 +1414,31 @@ main {
 .watchos .page-title {
     position: absolute;
     top: calc(var(--screen-margin-top) - 8px);
-    left: 60px;
-    right: 25px;
+    inset-inline: 60px 25px;
     overflow: hidden;
     color: var(--muted);
     font-size: 15px;
     line-height: 18px;
-    text-align: end;
+    text-align: var(--end);
     text-overflow: ellipsis;
     white-space: nowrap;
 }
 
 .watchos .page-title.beside-item {
-    right: 64px;
+    inset-inline-end: 64px;
 }
 
 .watchos .page:not(.opened) > .page-title.beside-item {
-    left: 15px;
-    text-align: start;
+    inset-inline-start: 15px;
+    text-align: var(--start);
 }
 
 .watchos .page-title.large {
     top: calc(var(--screen-margin-top) - 17px);
-    left: 15px;
-    right: 15px;
+    inset-inline: 15px;
     font-size: 25px;
     line-height: 30px;
-    text-align: start;
+    text-align: var(--start);
     white-space: normal;
 }
 
@@ -1546,6 +1586,7 @@ main {
     right: 0;
     text-align: center;
     font-size: 12px;
+    unicode-bidi: normal;
 }
 
 .curved-text {
@@ -1558,6 +1599,7 @@ main {
 }
 
 .curved-text svg {
+    direction: ltr;
     width: 100%;
     height: 100%;
 }
@@ -1886,7 +1928,7 @@ main {
 .dialog-close {
     position: absolute;
     top: calc(var(--screen-margin-top) - 26px);
-    left: var(--screen-margin-side);
+    inset-inline-start: var(--screen-margin-side);
     width: 34px;
     height: 34px;
     border: none;
@@ -2187,6 +2229,7 @@ main.inspector {
     display: block;
     inset: 2px;
     border-radius: 50%;
+    transform: scaleX(var(--flip));
     background: conic-gradient(from 234deg, var(--primary) calc(var(--fraction) * 72deg), var(--surface) 0 72deg, transparent 0);
     mask: radial-gradient(farthest-side, transparent calc(100% - 6px), #000 calc(100% - 5px));
     pointer-events: none;

@@ -8,6 +8,7 @@ struct OpenDialog: ViewModifier {
     @State private var shown: UiNode?
     @State private var answeredId: UInt32?
     @State private var closing: Kind?
+    @Environment(\.layoutDirection) private var layoutDirection
 
     func body(content: Content) -> some View {
         let title = shown?.attribute("Title") ?? ""
@@ -25,6 +26,8 @@ struct OpenDialog: ViewModifier {
             .sheet(isPresented: isPresented(.prompt), onDismiss: showNext) {
                 if let shown {
                     PromptView(dialog: shown, store: store, answer: click)
+                        // A sheet starts again with watchOS' own.
+                        .environment(\.layoutDirection, layoutDirection)
                 }
             }
             .overlay {

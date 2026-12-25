@@ -97,11 +97,11 @@ private fun CardContent(node: UiNode, colors: CardColors, dispatch: EventDispatc
                 Spacer(Modifier.width(ICON_SPACING))
             }
             if (title != null) {
-                Text(title, textModifier)
+                Text(title, textModifier, textAlign = startOfLayout)
             }
         },
         time = if (time == null) null else ({ Text(time, textModifier, maxLines = 1) }),
-        subtitle = if (subtitle == null) null else ({ Text(subtitle, textModifier) }),
+        subtitle = if (subtitle == null) null else ({ Text(subtitle, textModifier, textAlign = startOfLayout) }),
         colors = colors,
         content = if (hasContent) content else null,
     )

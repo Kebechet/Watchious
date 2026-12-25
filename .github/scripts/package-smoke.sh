@@ -484,6 +484,9 @@ if [ "$WATCHOS" != true ]; then
     grep -q 'com\.google\.firebase\.messaging\.default_notification_icon' "$LOGS/apk-manifest.txt" \
         || fail "the Wear OS app's manifest doesn't name the notification icon for Firebase (log: $LOGS/apk-manifest.txt)."
     echo "== Wear OS notification icon: drawn from the WatchiousAppIcon"
+    grep -q 'supportsRtl.*=true' "$LOGS/apk-manifest.txt" \
+        || fail "the Wear OS app's manifest doesn't have the host's supportsRtl, so Android lays it out from left to right in every language (log: $LOGS/apk-manifest.txt)."
+    echo "== Wear OS app: laid out from right to left in the languages that are read so"
     densities="$(sed -n '/drawable\/smoke_logo$/,/ resource /p' "$LOGS/apk-resources.txt" | grep -oE '\([a-z]+dpi\)' | sort | tr '\n' ' ')"
     [ "$densities" = '(hdpi) (xhdpi) (xxhdpi) ' ] && grep -q 'drawable/smoke_photo$' "$LOGS/apk-resources.txt" \
         || fail "the Wear OS app doesn't have its SVG for each density (${densities:-none}) or its PNG (log: $LOGS/apk-resources.txt)."

@@ -150,8 +150,33 @@ public class PreviewTests
         tree.Apply(Patch.ReadAll(await ReceiveAsync(socket)));
 
         // Assert
-        languages.ShouldBe($$"""{"languages":["en","sk"],"language":"{{culture}}"}""");
+        languages.ShouldBe($$"""{"languages":["en","ar","sk"],"language":"{{culture}}"}""");
         tree.Root.Descendants().Select(node => node.Content).ShouldContain(text);
+    }
+
+    // As the watches do: Wear OS lays out every app in the user's direction, an Apple Watch only one that has their language.
+    [Theory]
+    [InlineData("wearos", "ar", true)]
+    [InlineData("watchos", "ar", true)]
+    [InlineData("wearos", "he", true)]
+    [InlineData("watchos", "he", false)]
+    [InlineData("wearos", "sk", false)]
+    public async Task Session_InARightToLeftLanguage_TurnsTheScreenAround(string platform, string language, bool isRightToLeft)
+    {
+        // Arrange
+        var options = new WatchiousPreviewOptions { Url = "http://127.0.0.1:0", OpenBrowser = false };
+        await using var server = WatchiousPreview.Start(CounterApp.CreateWatchiousApp, options);
+        await server.StartAsync(TestContext.Current.CancellationToken);
+        using var socket = await OpenAsync(server, $"platform={platform}&languages={language}");
+        await ReceiveAsync(socket, WebSocketMessageType.Text);
+
+        // Act
+        var next = isRightToLeft ? Encoding.UTF8.GetString(await ReceiveAsync(socket, WebSocketMessageType.Text)) : null;
+        var patches = Patch.ReadAll(await ReceiveAsync(socket));
+
+        // Assert
+        next.ShouldBe(isRightToLeft ? """{"isRightToLeft":true}""" : null);
+        patches.ShouldNotBeEmpty();
     }
 
     [Fact]

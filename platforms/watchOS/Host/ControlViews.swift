@@ -330,6 +330,8 @@ let watchiousSymbols: [String: String] = [
     "ChevronRight": "chevron.right",
     "ChevronUp": "chevron.up",
     "ChevronDown": "chevron.down",
+    "ChevronBackward": "chevron.backward",
+    "ChevronForward": "chevron.forward",
     "Play": "play.fill",
     "Pause": "pause.fill",
     "Stop": "stop.fill",

@@ -44,7 +44,7 @@ public sealed class AppLanguagesTests : IDisposable
     public void All_AreTheLanguagesOfTheProject()
     {
         // Assert
-        AppLanguages.All.ShouldBe(["en", "sk"]);
+        AppLanguages.All.ShouldBe(["en", "ar", "sk"]);
     }
 
     [Fact]

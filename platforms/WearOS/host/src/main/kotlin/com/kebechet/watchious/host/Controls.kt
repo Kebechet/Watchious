@@ -352,7 +352,7 @@ internal fun WatchTextField(node: UiNode, dispatch: EventDispatch, modifier: Mod
             .padding(horizontal = 16.dp, vertical = if (node.dimension("HeightRequest") == null) 12.dp else 0.dp)
             .wrapContentHeight(),
         enabled = isEnabled,
-        textStyle = textStyle.copy(color = textColor),
+        textStyle = textStyle.copy(color = textColor, textAlign = startOfLayout),
         cursorBrush = SolidColor(if (background == null) colors.primary else textColor),
         singleLine = true,
         decorationBox = { innerTextField ->

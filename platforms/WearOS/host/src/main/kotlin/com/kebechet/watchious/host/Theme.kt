@@ -14,8 +14,7 @@ import androidx.wear.compose.material3.dynamicColorScheme
 
 // The app's theme (ITheme), whose colors the NavigationStack has, as Material's color scheme.
 @Composable
-internal fun appColorScheme(root: UiNode): ColorScheme {
-    val stack = root.children.firstOrNull { it.type == "NavigationStack" }
+internal fun appColorScheme(stack: UiNode?): ColorScheme {
     val context = LocalContext.current
     // The watch face's colors are resources, which change with the configuration. Null before Wear OS 6, or without colors of a watch face.
     // Its background is a dark gray, but a page without a background of its own is black, as on the always-on screen.

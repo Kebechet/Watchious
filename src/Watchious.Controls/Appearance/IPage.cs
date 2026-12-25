@@ -21,6 +21,8 @@ public interface IPage : INotifyPropertyChanged
 
     string? Title => null;
 
+    FlowDirection FlowDirection => FlowDirection.MatchParent;
+
     // Whether the watch's own ways back leave the page: Wear OS' swipe and back button, and watchOS' back button and edge swipe. The app
     // itself can always close it.
     bool IsBackEnabled => true;
@@ -78,6 +80,13 @@ public abstract class PageBase : ComponentBase, IPage
     // What the page is about, in a word or two. watchOS shows it beside the clock, and large on the first page. Wear OS shows it as the
     // header above the content of a List or ScrollView, and not at all on a page without one, where the clock has its place.
     public string? Title
+    {
+        get;
+        set => Set(ref field, value);
+    }
+
+    // For a page that isn't in the user's language, or to look at one the other way around.
+    public FlowDirection FlowDirection
     {
         get;
         set => Set(ref field, value);

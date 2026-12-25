@@ -54,6 +54,8 @@ let appLanguage;
 // The labels and rings that the watches update by themselves (Label.cs, ProgressView.cs): C# sends their dates once.
 const selfUpdatingNodes = new Set();
 let isFollowingTime = false;
+// Whether the watch lays its pages out from right to left: as the app's language does, until the page's switch says.
+let isWatchRightToLeft = false;
 window.watchiousPreview = { root, nodes };
 
 // ?route=/detail/7 opens a page as a tapped notification does.
@@ -148,6 +150,21 @@ for (const name of isInspector ? [] : ["ReduceMotion", "ReduceTransparency", "Hi
     };
 }
 
+// ?rtl=true turns the watch around in any language.
+const directionSwitch = isInspector ? {} : document.getElementById("right-to-left");
+directionSwitch.onchange = () => {
+    turnWatch(directionSwitch.checked);
+    keepInAddress("rtl", isWatchRightToLeft);
+    redrawAtOnce();
+};
+turnWatch(!isInspector && new URLSearchParams(location.search).get("rtl") === "true");
+
+function turnWatch(isRightToLeft) {
+    isWatchRightToLeft = isRightToLeft;
+    directionSwitch.checked = isRightToLeft;
+    root.element.dir = isRightToLeft ? "rtl" : "ltr";
+}
+
 function keepInAddress(name, value) {
     const address = new URL(location.href);
     address.searchParams.set(name, value);
@@ -179,11 +196,12 @@ function showLanguages(languages, current) {
     picker.onchange = () => {
         const address = new URL(location.href);
         address.searchParams.set("language", picker.value);
+        address.searchParams.delete("rtl");
         location.href = address;
     };
 }
 
-// Errors from the app, and its languages; and for the inspector, the events the watch dispatched, the app's log and its connection status.
+// Errors from the app, its languages and their direction; and for the inspector, the events the watch dispatched, the app's log and its connection status.
 function receiveText(message) {
     if (message.error) {
         showError(message.error);
@@ -191,6 +209,10 @@ function receiveText(message) {
     } else if (message.languages) {
         appLanguage = message.language;
         showLanguages(message.languages, message.language);
+    } else if (message.isRightToLeft) {
+        if (isInspector || !new URLSearchParams(location.search).has("rtl")) {
+            turnWatch(true);
+        }
     } else if (message.status) {
         if (message.status === "reset") {
             reset();
@@ -569,7 +591,7 @@ function markOthersOf(node, name) {
             changedNodes.add(parent);
         }
     }
-    if (name === "IsEnabled" || node.type === "NavigationStack") {
+    if (name === "IsEnabled" || name === "FlowDirection" || node.type === "NavigationStack") {
         markSubtree(node);
     }
 }
@@ -810,7 +832,8 @@ function withSteps(node, target) {
         changeValue(node, target, steps);
     };
     target.onkeydown = (event) => {
-        const steps = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }[event.key];
+        const toRight = isRightToLeft(node) ? -1 : 1;
+        const steps = { ArrowUp: 1, ArrowRight: toRight, ArrowDown: -1, ArrowLeft: -toRight }[event.key];
         if (steps && event.target === target && isEnabled(node)) {
             event.preventDefault();
             changeValue(node, target, steps);
@@ -884,7 +907,7 @@ const placingAttributes = [
 // a list in the tab to its end. Tabs side by side turn with a swipe on a touchpad, or the wheel and the Shift key.
 function turnTabsWithWheel(node, event) {
     const isVertical = attribute(node, "Style") !== "HorizontalPage";
-    const distance = isVertical ? event.deltaY : event.deltaX;
+    const distance = isVertical ? event.deltaY : isRightToLeft(node) ? -event.deltaX : event.deltaX;
     const tab = shownTab(node);
     // A control in the tab may have turned already.
     if (distance === 0 || event.defaultPrevented || !tab) {
@@ -1000,6 +1023,7 @@ function render(node) {
             return;
         case "NavigationStack": {
             showTheme(node);
+            showDirection(node);
             target.back.setAttribute("aria-label", attribute(node, "BackText") ?? "Back");
             const stackPages = pages(node);
             const dialog = openDialog(node);
@@ -1092,6 +1116,7 @@ function render(node) {
             // A page that doesn't scroll gives each control with VerticalOptions an equal share of the height the others
             // leave, as the hosts do, and places it in its share.
             const isScrolling = scrolls(node);
+            showDirection(node);
             setChildren(target, node.children.map((child) => {
                 const vertical = attribute(child, "VerticalOptions");
                 if (isScrolling || vertical === null || child.type === "#text") {
@@ -1194,7 +1219,12 @@ function render(node) {
             target.hidden = platform !== "wearos";
             const text = attribute(node, "Text");
             const time = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-            target.textContent = text ? `${text} · ${time}` : time;
+            const parts = [text, time].filter(Boolean).map((part) => {
+                const span = element("span");
+                span.textContent = part;
+                return span;
+            });
+            target.replaceChildren(...(parts.length > 1 ? [parts[0], document.createTextNode(" · "), parts[1]] : parts));
             return;
         }
         case "Wear.CurvedText":
@@ -1204,6 +1234,27 @@ function render(node) {
         default:
             setChildren(target, node.children.map((child) => child.element));
     }
+}
+
+// The FlowDirection (FlowDirection.cs) of the NavigationStack, which has the theme's, or of a page. Without one, it is as around it.
+function showDirection(node) {
+    node.element.dir = { LeftToRight: "ltr", RightToLeft: "rtl" }[attribute(node, "FlowDirection")] ?? "";
+}
+
+// Whether the layout that a control is in runs from right to left.
+function isRightToLeft(node) {
+    for (let around = node; around; around = around.parent) {
+        const direction = around.attributes.has("FlowDirection") ? attribute(around, "FlowDirection") : null;
+        if (direction !== null) {
+            return direction === "RightToLeft";
+        }
+    }
+    return isWatchRightToLeft;
+}
+
+// As a text's first letter does, in any layout.
+function startsRightToLeft(text) {
+    return /^\P{L}*[\p{Script=Arabic}\p{Script=Hebrew}\p{Script=Syriac}\p{Script=Thaana}\p{Script=Nko}]/u.test(text);
 }
 
 // As the platform's own dialogs. Wear OS shows an alert's two buttons as ✓ and ✕, a single one at the bottom edge, and lists an
@@ -1239,6 +1290,9 @@ function renderText(node, span, text) {
     const maxLines = attribute(node, "MaxLines") ?? (mode !== "WordWrap" ? "1" : node.type === "Button" || node.type === "NavigationLink" ? "3" : null);
     span.style.webkitLineClamp = maxLines === null || maxLines === "1" ? "" : maxLines;
     span.className = "text";
+    // A line loses what is at its end.
+    const [direction, opposite] = startsRightToLeft(text) ? ["rtl", "ltr"] : ["ltr", "rtl"];
+    span.style.direction = mode === "HeadTruncation" ? opposite : mode === "MiddleTruncation" || maxLines === "1" ? direction : "";
     if (mode === "HeadTruncation") {
         span.className += " one-line head";
         const isolated = element("bdi");
@@ -1251,6 +1305,7 @@ function renderText(node, span, text) {
         const start = element("span", "one-line");
         start.textContent = letters.slice(0, Math.ceil(letters.length / 2)).join("");
         const end = element("span", "one-line head");
+        end.style.direction = opposite;
         const isolated = element("bdi");
         isolated.textContent = letters.slice(Math.ceil(letters.length / 2)).join("");
         end.append(isolated);
@@ -1274,7 +1329,7 @@ function renderText(node, span, text) {
 function alignText(node) {
     const placed = ["Start", "End"].find((options) => options === attribute(node, "HorizontalOptions"));
     const alignment = (attribute(node, "HorizontalTextAlignment") ?? placed ?? "").toLowerCase();
-    node.element.style.textAlign = alignment;
+    node.element.style.textAlign = { start: "var(--start)", end: "var(--end)" }[alignment] ?? alignment;
     node.element.style.justifyContent = alignment;
 }
 
@@ -1290,6 +1345,7 @@ const materialSymbols = {
     Info: "info", Warning: "warning", Search: "search", Lock: "lock", Plus: "add", Minus: "remove", Checkmark: "check",
     Close: "close", Edit: "edit", Delete: "delete", Refresh: "refresh", Share: "share", ChevronLeft: "chevron_left",
     ChevronRight: "chevron_right", ChevronUp: "keyboard_arrow_up", ChevronDown: "keyboard_arrow_down",
+    ChevronBackward: "keyboard_arrow_left", ChevronForward: "keyboard_arrow_right",
     Play: "play_arrow", Pause: "pause", Stop: "stop", Microphone: "mic", Speaker: "volume_up", Music: "music_note",
     Phone: "call", Message: "chat", Location: "location_on", Calendar: "calendar_today", Clock: "schedule",
     Timer: "timer", Alarm: "alarm", Run: "directions_run", Walk: "directions_walk", Bike: "directions_bike",
@@ -1309,6 +1365,12 @@ function materialSymbolName(composeName) {
 
 // The icon that a control names, or null: a glyph of Google's Material Symbols font, which the page loads when it is online (offline,
 // its name shows). The platform's own name wins over Icon, as on the watch; an SF Symbol can't be drawn here, so its name shows.
+// The shared icons that the watch turns around in a right-to-left layout: Material's AutoMirrored ones and Apple's own choice.
+const turningIcons = {
+    wearos: ["ChevronBackward", "ChevronForward", "Speaker", "Message", "Run", "Walk", "Bike", "List"],
+    watchos: ["ChevronBackward", "ChevronForward", "Speaker", "Run", "Walk", "Battery", "List"],
+};
+
 function iconGlyph(node, size = null) {
     const ownName = attribute(node, platform === "watchos" ? "AppleSymbol" : "MaterialIcon");
     const icon = attribute(node, "Icon");
@@ -1322,6 +1384,7 @@ function iconGlyph(node, size = null) {
     }
     const glyph = element("span", "icon material-symbols-rounded");
     glyph.textContent = ownName ? materialSymbolName(ownName) : materialSymbols[icon] ?? icon;
+    glyph.classList.toggle("directional", !ownName && turningIcons[platform].includes(icon));
     glyph.style.fontSize = size === null ? "" : `${size}px`;
     return glyph;
 }
@@ -1634,6 +1697,11 @@ function showAroundContent(stackPage, page, items, title) {
     const titles = title === null ? [] : [titleRow.element];
     const top = [leading, trailing].map((item) => (item ? toolbarButton(item, "toolbar-button") : null));
     if (platform === "watchos") {
+        // They are the NavigationStack's in SwiftUI, and don't follow a page's own FlowDirection.
+        const direction = isRightToLeft(stackPage.parent) ? "rtl" : "ltr";
+        for (const row of [topBar, bottomBar, titleRow]) {
+            row.element.dir = direction;
+        }
         setChildren(topBar.element, top.map((button) => button ?? element("span")));
         if (primary) {
             const half = Math.ceil(others.length / 2);
@@ -2115,11 +2183,11 @@ function fitRows(area) {
         const outside = rows.map((row) => sidesOutside(row, area.element, bounds));
         let hasChanged = false;
         rows.forEach((row, index) => {
-            const [left, right] = outside[index];
-            const [shownLeft, shownRight] = row.outside ?? [0, 0];
-            const isNarrower = left >= shownLeft && right >= shownRight;
-            if ((left !== shownLeft || right !== shownRight) && (isNarrower || round < 4)) {
-                setOutside(row, left, right);
+            const [start, end] = outside[index];
+            const [shownStart, shownEnd] = row.outside ?? [0, 0];
+            const isNarrower = start >= shownStart && end >= shownEnd;
+            if ((start !== shownStart || end !== shownEnd) && (isNarrower || round < 4)) {
+                setOutside(row, start, end);
                 narrowedNodes.add(row);
                 hasChanged = true;
             }
@@ -2135,7 +2203,7 @@ function columnRows(node) {
     return rowsOf(node).flatMap((child) => (columnTypes.has(child.type) ? columnRows(child) : [child]));
 }
 
-// How much of the left and right side of a row's column isn't on the round screen at the row's height, once its area is scrolled
+// How much of a row's column, where it starts and where it ends, isn't on the round screen at the row's height, once its area is scrolled
 // to the top or the bottom.
 function sidesOutside(row, areaElement, area) {
     const box = row.element.getBoundingClientRect();
@@ -2155,7 +2223,8 @@ function sidesOutside(row, areaElement, area) {
     const style = getComputedStyle(column);
     const left = columnBox.left - area.left + parseFloat(style.paddingLeft) + space.side;
     const right = columnBox.right - area.left - parseFloat(style.paddingRight) - space.side;
-    const outside = [Math.max(0, Math.round(radius - halfWidth - left)), Math.max(0, Math.round(right - radius - halfWidth))];
+    const sides = [Math.max(0, Math.round(radius - halfWidth - left)), Math.max(0, Math.round(right - radius - halfWidth))];
+    const outside = style.direction === "rtl" ? sides.reverse() : sides;
     const sum = outside[0] + outside[1];
     if (sum === 0 || row.type === "TextField") {
         return outside;
@@ -2185,11 +2254,11 @@ function longestWordWidth(element) {
 }
 
 // On top of the control's own margin.
-function setOutside(node, left, right) {
+function setOutside(node, start, end) {
     const margin = thickness(node, "Margin");
-    node.outside = [left, right];
-    node.element.style.marginInline = `${margin[0] + left}px ${margin[2] + right}px`;
-    node.element.style.setProperty("--margin-width", `${margin[0] + margin[2] + left + right}px`);
+    node.outside = [start, end];
+    node.element.style.marginInline = `${margin[0] + start}px ${margin[2] + end}px`;
+    node.element.style.setProperty("--margin-width", `${margin[0] + margin[2] + start + end}px`);
 }
 
 const buttonTypes = new Set(["Button", "IconButton"]);
@@ -2320,7 +2389,7 @@ function hexColor(value) {
 // A background as C# resolved it (Brush.ToProtocol): a color (cssColor), or "linear x1 y1 x2 y2" or "radial cx cy r" followed
 // by each stop's color and offset, with MAUI's points relative to the page or control. Both gradients are drawn in its pixels, as the
 // hosts draw them (a linear one's bands are square to the line on screen, a radial one is a circle sized from the longer side), by an
-// SVG picture without a size of its own, which follows the element's.
+// SVG picture without a size of its own, which follows the element's. A right-to-left layout turns them around like what is on them.
 function cssBackground(node) {
     return drawnBackground(backgroundOf(node));
 }
@@ -2334,7 +2403,13 @@ function backgroundOf(node) {
     if (!parsed) {
         console.warn(`Watchious: unknown Background value ${value} on ${node.type}`);
     }
-    return parsed;
+    return parsed?.numbers && isRightToLeft(node) ? { ...parsed, numbers: turnedAround(parsed) } : parsed;
+}
+
+function turnedAround({ shape, numbers }) {
+    // Each x is the first number of its point.
+    const isX = (index) => index === 0 || (shape === "linear" && index === 2);
+    return numbers.map((number, index) => (isX(index) ? 1 - number : number));
 }
 
 function drawnBackground(parsed) {
@@ -2787,13 +2862,13 @@ function showWays(node, places, newPlaces, animation, containersWay) {
     node.children.forEach((child) => showWays(child, places, newPlaces, animation, way));
 }
 
-// How a control looks before it has come, or after it has left on the other side. The rows of a List only fade, as on both watches.
+// How a control looks before it has come from where the layout starts, or after it has left at the other side. The rows of a List only fade, as on both watches.
 function lookOutside(node, side) {
     const kinds = isInList(node) ? ["Opacity"] : node.transitions;
     return {
         ...(kinds.includes("Opacity") ? { opacity: 0 } : {}),
         ...(kinds.includes("Scale") ? { scale: 0 } : {}),
-        ...(kinds.includes("Slide") ? { translate: `${side * 100}% 0` } : {}),
+        ...(kinds.includes("Slide") ? { translate: `${(isRightToLeft(node) ? -side : side) * 100}% 0` } : {}),
     };
 }
 
@@ -2850,6 +2925,7 @@ function rollDigits({ node, span, from, to }) {
 
 // Its digits as one number, which is enough to tell which one of two times or prices is larger.
 function numberIn(text) {
-    const digits = Number(text.replace(/\D/g, ""));
-    return /^\s*[-\u2212]/.test(text) ? -digits : digits;
+    // Also Arabic ones, whose minus comes after a mark that isn't shown.
+    const digits = Number(text.replace(/[\u0660-\u0669\u06F0-\u06F9]/g, (digit) => digit.charCodeAt(0) % 16).replace(/\D/g, ""));
+    return /^[\s\p{Cf}]*[-\u2212]/u.test(text) ? -digits : digits;
 }

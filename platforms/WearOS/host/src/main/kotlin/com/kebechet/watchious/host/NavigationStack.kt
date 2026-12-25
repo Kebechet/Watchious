@@ -90,10 +90,10 @@ internal fun NavigationStack(node: UiNode, dispatch: EventDispatch) {
         if (page != null) {
             key(page.id) {
                 pageStates.SaveableStateProvider(page.id) {
-                    // Wear OS goes back, or closes the app on its first page, on a swipe to the right.
+                    // Wear OS goes back, or closes the app on its first page, on a swipe to the right, in every language.
                     val takenSwipes = if (page.attribute("IsBackEnabled") == "false") emptySet() else setOf("Right")
                     CompositionLocalProvider(LocalTakenSwipes provides takenSwipes) {
-                        ScreenContent(page, page.screenEdges(), dispatch)
+                        WithFlowDirection(page) { ScreenContent(page, page.screenEdges(), dispatch) }
                     }
                 }
             }

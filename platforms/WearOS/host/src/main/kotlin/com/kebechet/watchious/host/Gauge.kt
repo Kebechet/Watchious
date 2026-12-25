@@ -15,9 +15,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.layout.HorizontalAlignmentLine
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -27,6 +29,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.material3.CircularProgressIndicatorDefaults
 import androidx.wear.compose.material3.LocalContentColor
@@ -94,9 +97,12 @@ internal fun UiNode.isBarGauge(): Boolean = type == "Gauge" && attributes["Style
 private fun RingGauge(node: UiNode, fraction: () -> Float, texts: GaugeTexts, isOpen: Boolean, modifier: Modifier) {
     val side = listOfNotNull(node.dimension("WidthRequest"), node.dimension("HeightRequest"), RING_SIZE.withTextSize).min()
     Box(modifier.size(side), contentAlignment = Alignment.Center) {
+        // Its ends are where the texts of From and Through are, which the layout turns around. A closed ring runs clockwise in every language,
+        // as Material's.
+        val isMirrored = isOpen && LocalLayoutDirection.current == LayoutDirection.Rtl
         ProgressRing(
             progress = fraction,
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().scale(scaleX = if (isMirrored) -1f else 1f, scaleY = 1f),
             startAngle = if (isOpen) OPEN_RING_START else CircularProgressIndicatorDefaults.StartAngle,
             endAngle = if (isOpen) OPEN_RING_END else CircularProgressIndicatorDefaults.StartAngle,
             strokeWidth = side / 12,
@@ -154,9 +160,9 @@ private fun CapacityBarGauge(fraction: () -> Float, texts: GaugeTexts, modifier:
         val besideBar = Modifier.alignBy { it.measuredHeight / 2 }
         texts.minimum?.let { Text(it, besideBar, style = style, maxLines = 1) }
         Column(Modifier.weight(1f).alignBy(BarMiddle)) {
-            texts.name?.let { Text(it, Modifier.silentIf(true), style = style, textAlign = TextAlign.Start) }
+            texts.name?.let { Text(it, Modifier.silentIf(true), style = style, textAlign = startOfLayout) }
             ProgressBar(fraction, Modifier.barMiddle())
-            texts.current?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, style = style, textAlign = TextAlign.Start) }
+            texts.current?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, style = style, textAlign = startOfLayout) }
         }
         texts.maximum?.let { Text(it, besideBar, style = style, maxLines = 1) }
     }

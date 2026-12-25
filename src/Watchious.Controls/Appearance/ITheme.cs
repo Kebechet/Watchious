@@ -24,6 +24,8 @@ public interface ITheme : INotifyPropertyChanged
 
     // On Wear OS 6 and newer, the colors of the watch face instead of the ones above, if the user's watch face has some.
     bool UseDynamicColor { get; }
+
+    FlowDirection FlowDirection => FlowDirection.MatchParent;
 }
 
 // The built-in theme: builder.ConfigureTheme(theme => theme.PageBackgroundColor = ...) sets it up, and a page or service
@@ -69,6 +71,12 @@ public sealed class WatchiousTheme : ITheme
     }
 
     public bool UseDynamicColor
+    {
+        get;
+        set => Set(ref field, value);
+    }
+
+    public FlowDirection FlowDirection
     {
         get;
         set => Set(ref field, value);

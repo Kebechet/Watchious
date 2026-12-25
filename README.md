@@ -747,6 +747,8 @@ the icons with Google's Material Symbols font when it is online, and shows an `A
 | `ChevronRight` | `chevron.right` | `ChevronRight` |
 | `ChevronUp` | `chevron.up` | `KeyboardArrowUp` |
 | `ChevronDown` | `chevron.down` | `KeyboardArrowDown` |
+| `ChevronBackward` | `chevron.backward` | `KeyboardArrowLeft` |
+| `ChevronForward` | `chevron.forward` | `KeyboardArrowRight` |
 | `Play` | `play.fill` | `PlayArrow` |
 | `Pause` | `pause.fill` | `Pause` |
 | `Stop` | `stop.fill` | `Stop` |
@@ -1568,7 +1570,44 @@ names. One that isn't there stays in English.
 | `Watchious.WorkoutInProgress` | Workout in progress | The notification of a running workout on Wear OS |
 | `Watchious.Notifications`, `Watchious.Workout`, `Watchious.Session`, `Watchious.Alarm` | Notifications, Workout, Session, Alarm | The channels that Watchious makes itself, in the settings of a Wear OS watch: for notifications without a channel, for workouts, and for a [runtime session](src/Watchious.Sdk/README.md#runtime-sessions-and-alarms) |
 
-The Counter sample is in English and Slovak: its first page, its Language page and its notifications.
+The Counter sample is in English, Slovak and Arabic: its first page, its Language page and its notifications.
+
+### Right-to-left layout
+
+In Arabic, Hebrew and the other languages that are read from right to left, both watches turn the whole layout around: rows start at
+the right, `Start` is the right side, chevrons, sliders and bars point the other way. The app does nothing for it. MAUI's
+`FlowDirection` changes it for the whole app in its theme, or for one page:
+
+```csharp
+builder.ConfigureTheme(theme => theme.FlowDirection = FlowDirection.LeftToRight);
+```
+
+```csharp
+@code {
+    // A game board, on which a swipe to the right moves to the right in every language.
+    protected override void OnInitialized()
+    {
+        FlowDirection = FlowDirection.LeftToRight;
+    }
+}
+```
+
+`MatchParent`, the default, is the theme's direction for a page, and the watch's for the theme.
+
+- **What turns around:** `Left` and `Right` of a `Thickness`, which are the start and the end, the points of a gradient, tabs
+  that turn sideways, a `Slide` transition, and the icons that show a direction, such as `Run` and `List`. An `Image` with a `Source`
+  doesn't. `ChevronLeft` and `ChevronRight` stay as they are; `ChevronBackward` and `ChevronForward` turn around.
+- **What doesn't:** each text runs as its first letter does, so "5.2 km" stays "5.2 km" in an Arabic app. `OnSwiped` tells where the
+  finger really moved. Wear OS goes back on a swipe to the right in every language; on an Apple Watch the swipe starts at the right edge.
+- ⚠️ **Which apps the watch turns around:** Wear OS every app, also one without a translation in the user's language. watchOS only one
+  that has the language. An app that isn't made for it sets its theme's `FlowDirection` to `LeftToRight`.
+- ⚠️ On an Apple Watch the clock, the page's title, the toolbar and the back button don't follow a page's own `FlowDirection`, and the
+  clock doesn't follow the theme's either: in a direction that isn't the app language's, it lies over the back button.
+- ⚠️ **Digits:** .NET writes 0 to 9 in every culture. What the watch writes itself, its clock, the [dates and
+  timers](#times-and-timers) of a `Label` and the number of a `Stepper`, has the digits of the user's region, such as ٣ in Egypt. For the
+  same ones in a text of the app, take them from `CultureInfo.CurrentCulture.NumberFormat.NativeDigits`.
+- **In the preview,** "Right-to-left" at the top turns the layout around in any language, as `?rtl=true` in the address does. In live mode
+  an Apple Watch has the live host's language, which is English, so the theme has to say `RightToLeft`.
 
 ## The app's lifetime
 
@@ -1907,8 +1946,9 @@ NativeAOT has no C# debugger on Apple Watch, so Watchious brings two development
   breakpoints in its pages and services work. The watch APIs have stand-ins (haptics are logged). The list at the
   top of the page changes the watch: every Apple Watch size that watchOS 27 runs on, and small, large, square and
   rectangular Wear OS watches. The app gets the new size (`IDeviceDisplay`) and shows its open pages again. An app in several
-  [languages](#localization) has a list of them, too, "Always-on" dims the watch's [screen](#the-always-on-screen), and "Accessibility"
-  has the watch's settings that [IAccessibilitySettings](#animations) tells.
+  [languages](#localization) has a list of them, too, "Right-to-left" turns the [layout](#right-to-left-layout) around, "Always-on" dims
+  the watch's [screen](#the-always-on-screen), and "Accessibility" has the watch's settings that [IAccessibilitySettings](#animations)
+  tells.
 - **Inspector:** `dotnet run -f net10.0 -- --inspector` starts a page that mirrors an app running on a watch,
   simulator or emulator, next to its live UI tree and a log of patches, events and errors. Clicks on the mirror
   happen in the app on the watch. A Debug build of the app connects when it is started with the inspector's address,

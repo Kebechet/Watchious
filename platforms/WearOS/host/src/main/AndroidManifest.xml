@@ -1,7 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- ITextToSpeech: from Android 11 an app sees a text-to-speech engine only when it says that it looks for one.
-         The manifest merger adds this to every app that uses the host. -->
+    <!-- The manifest merger adds all of this to every app that uses the host. -->
+
+    <!-- Else Android lays the app out from left to right in every language. An app that never wants anything else sets
+         the FlowDirection of its theme. -->
+    <application android:supportsRtl="true" />
+
+    <!-- ITextToSpeech: from Android 11 an app sees a text-to-speech engine only when it says that it looks for one. -->
     <queries>
         <intent>
             <action android:name="android.intent.action.TTS_SERVICE" />

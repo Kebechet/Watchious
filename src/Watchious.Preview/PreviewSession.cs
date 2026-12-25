@@ -76,6 +76,11 @@ internal sealed class PreviewSession(WebSocket socket, Func<WatchiousApp> create
                 await socket.SendAsync(Languages(), WebSocketMessageType.Text, endOfMessage: true, cancellationToken);
             }
 
+            if (IsRightToLeft())
+            {
+                await socket.SendAsync("""{"isRightToLeft":true}"""u8.ToArray(), WebSocketMessageType.Text, endOfMessage: true, cancellationToken);
+            }
+
             await foreach (var message in session.Outgoing.ReadAllAsync(cancellationToken))
             {
                 var type = message.IsText ? WebSocketMessageType.Text : WebSocketMessageType.Binary;
@@ -93,9 +98,18 @@ internal sealed class PreviewSession(WebSocket socket, Func<WatchiousApp> create
         }
     }
 
+    private CultureInfo Language => watch.Language ?? CultureInfo.CurrentUICulture;
+
     // For the page's choice of them, with the one the app runs in.
     private byte[] Languages()
     {
-        return JsonSerializer.SerializeToUtf8Bytes(new { languages = AppLanguages.All, language = (watch.Language ?? CultureInfo.CurrentUICulture).Name });
+        return JsonSerializer.SerializeToUtf8Bytes(new { languages = AppLanguages.All, language = Language.Name });
+    }
+
+    // Wear OS lays out every app as the user's language runs, watchOS only one that has that language.
+    private bool IsRightToLeft()
+    {
+        return Language.TextInfo.IsRightToLeft
+            && (watch.Platform == PreviewPlatform.WearOS || AppLanguages.Find([Language.Name], AppLanguages.All) is not null);
     }
 }

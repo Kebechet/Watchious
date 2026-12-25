@@ -55,9 +55,10 @@
     <WatchiousWatchOSHostSource Include="..\Watchious.Samples.HostEvents\watchOS\*.swift" HostExtensionType="HostEventsExtension" />
   </ItemGroup>
 
-  <!-- The app's name in the other language of its texts (Watchious.Samples.Counter, Resources). -->
+  <!-- The app's name in the other languages of its texts (Watchious.Samples.Counter, Resources). -->
   <ItemGroup>
     <WatchiousApplicationTitle Include="Počítadlo Watchious" Language="sk" />
+    <WatchiousApplicationTitle Include="عداد Watchious" Language="ar" />
   </ItemGroup>
 
   <!-- What the pages ask the watch for. A real Apple Watch also needs a provisioning profile whose App ID has HealthKit. -->
@@ -70,6 +71,10 @@
     <WatchiousUsageDescription Include="Motion" Language="sk" Text="Stránky rozhraní hodiniek ukazujú tlak vzduchu a počítajú tvoje kroky." />
     <WatchiousUsageDescription Include="HealthRead" Language="sk" Text="Stránky Tréning a Tep ukazujú tvoj tep." />
     <WatchiousUsageDescription Include="HealthWrite" Language="sk" Text="Stránka Tréning ukladá tvoje tréningy." />
+    <WatchiousUsageDescription Include="Location" Language="ar" Text="تعرض صفحة واجهات الساعة موقعك، وتسجل صفحة التمرين مسارك." />
+    <WatchiousUsageDescription Include="Motion" Language="ar" Text="تعرض صفحات واجهات الساعة ضغط الهواء وتحسب خطواتك." />
+    <WatchiousUsageDescription Include="HealthRead" Language="ar" Text="تعرض صفحتا التمرين ونبض القلب نبض قلبك." />
+    <WatchiousUsageDescription Include="HealthWrite" Language="ar" Text="تحفظ صفحة التمرين تمارينك." />
     <WatchiousEntitlement Include="HealthKit;HealthKitBackgroundDelivery" />
   </ItemGroup>
 

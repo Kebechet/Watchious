@@ -1,0 +1,83 @@
+@* A right-to-left layout with Arabic and English texts. Step 0: rows of a List with a title. Step 1: what has an icon, a picture's place
+   or a value in them. Step 2: icons, gauges, a gradient and a padding. Step 3: the lines of texts. Step 4: step 2 on a page that is
+   left-to-right itself. Step 5: a page that is right-to-left itself, opened in an app that isn't. *@
+@inherits PageBase
+@inject GoldenState State
+
+@switch (State.Step)
+{
+    case 0:
+        <List>
+            <Section Header="اليوم">
+                <LabeledContent Text="المسافة" Value="5.2 km" />
+                <NavigationLink Text="Units" Value="Kilometres" Route="/opened" />
+                <Toggle Text="الصوت" IsOn="true" />
+            </Section>
+        </List>
+        break;
+    case 1:
+        <List>
+            <Button Icon="Icon.Run" Text="ابدأ" SecondaryText="5 km" Background="@fade" />
+            <Card Title="Lake" Time="7:30" Subtitle="8 km" />
+            <Slider Value="2" Maximum="8" Step="1" />
+        </List>
+        break;
+    case 2 or 4:
+        <VStack Background="@fade" Padding="@(new Thickness(24, 4, 4, 4))" HorizontalOptions="LayoutOptions.Fill">
+            <HStack HorizontalOptions="LayoutOptions.Start">
+                <Image Icon="Icon.ChevronBackward" />
+                <Image Icon="Icon.ChevronForward" />
+                <Image Icon="Icon.ChevronLeft" />
+                <Image Icon="Icon.List" />
+            </HStack>
+            <HStack>
+                <Gauge Style="GaugeStyle.Circular" Value="60" From="40" Through="180" CurrentValueText="60" MinimumText="40" MaximumText="180" />
+                <ProgressView Style="ProgressViewStyle.Circular" Value="0.2" />
+            </HStack>
+            <Gauge Style="GaugeStyle.Linear" Value="0.2" MinimumText="0" MaximumText="1" />
+        </VStack>
+        break;
+    case 3:
+        <VStack>
+            <Label MaxLines="1" LineBreakMode="LineBreakMode.TailTruncation">Resume the workout after the long break</Label>
+            <Label MaxLines="1" LineBreakMode="LineBreakMode.TailTruncation">استأنف التمرين بعد الاستراحة الطويلة مع صديقك</Label>
+            <Label MaxLines="1" LineBreakMode="LineBreakMode.HeadTruncation">Resume the workout after the long break</Label>
+            <Label HorizontalTextAlignment="TextAlignment.Start">استأنف التمرين بعد الاستراحة, at 5.2 km!</Label>
+            <Label HorizontalTextAlignment="TextAlignment.End">+1</Label>
+            <TextField Text="Ada" />
+        </VStack>
+        break;
+    default:
+        <List>
+            <Label HorizontalOptions="LayoutOptions.Start">Start</Label>
+            <Label HorizontalOptions="LayoutOptions.End">End</Label>
+        </List>
+        <ToolbarItem Icon="Icon.Settings" Text="Settings" Placement="ToolbarItemPlacement.TopTrailing" />
+        <Wear.TimeText Text="Run" />
+        break;
+}
+
+@code {
+    private readonly Brush fade = new LinearGradientBrush([new(Colors.Navy, 0), new(Colors.DarkOrange, 1)], new Point(0, 0), new Point(1, 0));
+
+    protected override void OnInitialized()
+    {
+        ShowStep();
+        State.RefreshAsync = () => InvokeAsync(() =>
+        {
+            ShowStep();
+            StateHasChanged();
+        });
+    }
+
+    private void ShowStep()
+    {
+        Title = State.Step is 0 or 5 ? "تمارين" : null;
+        FlowDirection = State.Step switch
+        {
+            4 => FlowDirection.LeftToRight,
+            5 => FlowDirection.RightToLeft,
+            _ => FlowDirection.MatchParent,
+        };
+    }
+}

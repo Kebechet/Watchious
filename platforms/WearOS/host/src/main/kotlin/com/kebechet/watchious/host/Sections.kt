@@ -76,7 +76,7 @@ internal fun SectionFooter(node: UiNode, dispatch: EventDispatch) {
     CompositionLocalProvider(
         LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant,
         LocalTextStyle provides MaterialTheme.typography.bodySmall,
-        LocalTextConfiguration provides TextConfiguration(TextAlign.Start, LocalTextConfiguration.current.overflow, Int.MAX_VALUE),
+        LocalTextConfiguration provides TextConfiguration(startOfLayout, LocalTextConfiguration.current.overflow, Int.MAX_VALUE),
     ) {
         Row(Modifier.fillMaxWidth().padding(start = ROW_PADDING, top = FOOTER_TOP_PADDING, end = ROW_PADDING, bottom = FOOTER_BOTTOM_PADDING)) {
             SectionPartContent(node, dispatch)
@@ -99,7 +99,7 @@ internal fun WatchLabeledContent(node: UiNode, dispatch: EventDispatch, modifier
         // TalkBack reads both as one.
         modifier = modifier.semantics(mergeDescendants = true) {},
         valueTakesAnyWidth = node.takesAnyWidth(),
-        label = { Text(node.attribute("Text").orEmpty(), color = textColor ?: Color.Unspecified, style = style, textAlign = TextAlign.Start) },
+        label = { Text(node.attribute("Text").orEmpty(), color = textColor ?: Color.Unspecified, style = style, textAlign = startOfLayout) },
         value = {
             CompositionLocalProvider(
                 LocalContentColor provides (textColor?.copy(alpha = SECONDARY_ALPHA) ?: MaterialTheme.colorScheme.onSurfaceVariant),
@@ -107,7 +107,7 @@ internal fun WatchLabeledContent(node: UiNode, dispatch: EventDispatch, modifier
             ) {
                 val value = node.attribute("Value")
                 if (value != null) {
-                    Text(value, textAlign = TextAlign.End)
+                    Text(value, textAlign = endOfLayout)
                 } else {
                     HStackLayout(node, PART_SPACING, dispatch)
                 }
@@ -165,13 +165,13 @@ internal fun WatchNavigationLink(node: UiNode, dispatch: EventDispatch, modifier
                 Text(
                     text = node.attribute("Text").orEmpty(),
                     style = node.textStyle(LocalTextStyle.current),
-                    textAlign = TextAlign.Start,
+                    textAlign = startOfLayout,
                     maxLines = node.maxLines() ?: 3,
                     overflow = node.textOverflow(),
                 )
                 val value = node.attribute("Value")
                 if (!value.isNullOrEmpty()) {
-                    Text(value, color = secondaryColor, style = MaterialTheme.typography.labelSmall, textAlign = TextAlign.Start, maxLines = 2)
+                    Text(value, color = secondaryColor, style = MaterialTheme.typography.labelSmall, textAlign = startOfLayout, maxLines = 2)
                 }
             }
             Icon(

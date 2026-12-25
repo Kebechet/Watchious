@@ -70,7 +70,7 @@ internal fun WatchButton(node: UiNode, dispatch: EventDispatch, modifier: Modifi
 
     val hasTextOnly = !node.hasIcon() && secondaryText.isEmpty()
     val icon: (@Composable BoxScope.() -> Unit)? = if (!node.hasIcon() || isIconOnly) null else ({ WatchIcon(node, ButtonDefaults.IconSize) })
-    val secondaryLabel: (@Composable RowScope.() -> Unit)? = if (secondaryText.isEmpty()) null else ({ Text(secondaryText, Modifier.silentIfSpoken(node)) })
+    val secondaryLabel: (@Composable RowScope.() -> Unit)? = if (secondaryText.isEmpty()) null else ({ Text(secondaryText, Modifier.silentIfSpoken(node), textAlign = startOfLayout) })
     val label: @Composable RowScope.() -> Unit = {
         if (isIconOnly) {
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { WatchIcon(node, ButtonDefaults.IconSize, Modifier, spokenIcon) }
@@ -110,7 +110,7 @@ private fun ButtonText(node: UiNode, text: String, modifier: Modifier, hasTextOn
         text = text,
         modifier = modifier.silentIfSpoken(node),
         style = node.textStyle(LocalTextStyle.current),
-        textAlign = if (hasTextOnly) TextAlign.Center else TextAlign.Start,
+        textAlign = if (hasTextOnly) TextAlign.Center else startOfLayout,
         maxLines = node.maxLines() ?: LocalTextConfiguration.current.maxLines,
         overflow = node.textOverflow(),
     )

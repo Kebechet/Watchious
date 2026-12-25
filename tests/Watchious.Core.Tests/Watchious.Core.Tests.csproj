@@ -11,7 +11,7 @@
 
   <!-- The Counter sample's languages, which an app's own project finds itself (Watchious.Sdk.Localization.targets). -->
   <ItemGroup>
-    <RuntimeHostConfigurationOption Include="Watchious.Languages" Value="en,sk" />
+    <RuntimeHostConfigurationOption Include="Watchious.Languages" Value="en,ar,sk" />
   </ItemGroup>
 
   <ItemGroup>

@@ -50,6 +50,7 @@ public class GoldenTests
         ["navigation"] = RecordNavigationAsync,
         ["back"] = RecordBackAsync,
         ["page-title"] = RecordPageTitlesAsync,
+        ["flow-direction"] = RecordFlowDirectionAsync,
         ["dialog"] = RecordDialogsAsync,
         ["confirmation"] = RecordConfirmationsAsync,
         ["background"] = RecordBackgroundAsync,
@@ -266,6 +267,30 @@ public class GoldenTests
         await app.Services.GetRequiredService<INavigation>().GoToAsync("/opened");
         state.Step = 3;
         await state.RefreshAsync();
+        return host;
+    }
+
+    private static async Task<GoldenHost> RecordFlowDirectionAsync()
+    {
+        var state = new GoldenState();
+        var host = new GoldenHost("A theme that is right-to-left, a page in it that isn't, and the other way around.");
+        var builder = WatchiousApp.CreateBuilder()
+            .UseWatchiousApp<GoldenFlowDirectionPage>()
+            .AddRoute<GoldenFlowDirectionPage>("/")
+            .AddRoute<GoldenFlowDirectionPage>("/opened")
+            .ConfigureTheme(theme => theme.FlowDirection = FlowDirection.RightToLeft);
+        builder.Services.AddSingleton(state);
+        await using var app = builder.Build();
+        await app.StartAsync(host);
+        for (state.Step = 1; state.Step < 5; state.Step++)
+        {
+            await state.RefreshAsync();
+        }
+
+        host.Comment("The theme isn't any more");
+        app.Services.GetRequiredService<WatchiousTheme>().FlowDirection = FlowDirection.MatchParent;
+        host.Comment("Opened");
+        await app.Services.GetRequiredService<INavigation>().GoToAsync("/opened");
         return host;
     }
 

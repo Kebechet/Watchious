@@ -20,6 +20,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.style.TextOverflow
@@ -222,9 +223,14 @@ private fun Edges(edges: ScreenEdges, padding: PaddingValues, content: @Composab
     }
 }
 
+@Composable
 private fun ScreenEdges.timeTextSlot(): (@Composable () -> Unit)? {
     val node = timeText ?: return null
-    return { ScreenTimeText(node) }
+    // The AppScaffold draws it, which knows only the app's FlowDirection and not the page's.
+    val direction = LocalLayoutDirection.current
+    return remember(node, direction) {
+        { CompositionLocalProvider(LocalLayoutDirection provides direction) { ScreenTimeText(node) } }
+    }
 }
 
 @Composable
@@ -239,7 +245,8 @@ private fun ScreenTimeText(node: UiNode) {
     }
 }
 
-// Along the bottom edge, read from left to right.
+// Along the bottom edge, where a text reads counterclockwise. It does so in a right-to-left layout too, which would only change the order of
+// several texts.
 @Composable
 private fun ScreenCurvedText(node: UiNode) {
     CurvedLayout(

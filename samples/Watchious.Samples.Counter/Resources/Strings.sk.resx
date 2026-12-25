@@ -147,6 +147,15 @@
   <data name="Number" xml:space="preserve">
     <value>Číslo</value>
   </data>
+  <data name="AsTheLanguage" xml:space="preserve">
+    <value>Podľa jazyka</value>
+  </data>
+  <data name="LeftToRight" xml:space="preserve">
+    <value>Zľava doprava</value>
+  </data>
+  <data name="RightToLeft" xml:space="preserve">
+    <value>Sprava doľava</value>
+  </data>
   <data name="YourName" xml:space="preserve">
     <value>Tvoje meno</value>
   </data>

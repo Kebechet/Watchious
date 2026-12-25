@@ -147,6 +147,15 @@
   <data name="Number" xml:space="preserve">
     <value>Number</value>
   </data>
+  <data name="AsTheLanguage" xml:space="preserve">
+    <value>As the language</value>
+  </data>
+  <data name="LeftToRight" xml:space="preserve">
+    <value>Left to right</value>
+  </data>
+  <data name="RightToLeft" xml:space="preserve">
+    <value>Right to left</value>
+  </data>
   <data name="YourName" xml:space="preserve">
     <value>Your name</value>
   </data>

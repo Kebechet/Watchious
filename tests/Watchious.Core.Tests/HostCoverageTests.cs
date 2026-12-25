@@ -141,7 +141,7 @@ public partial class HostCoverageTests
         var source = HostSource(host);
         var values = typeof(Label).Assembly.GetExportedTypes()
             .Where(type => type.IsEnum)
-            .SelectMany(type => Enum.GetNames(type).Where(name => !IsNoFlag(type, name)).Select(name => $"{type.Name}.{name}"))
+            .SelectMany(type => Enum.GetNames(type).Where(name => !IsNoFlag(type, name) && !IsNotSent(type, name)).Select(name => $"{type.Name}.{name}"))
             .ToList();
 
         // Act
@@ -150,6 +150,12 @@ public partial class HostCoverageTests
         // Assert
         values.ShouldContain($"{nameof(TextStyle)}.{nameof(TextStyle.Body)}");
         missing.ShouldBeEmpty($"{host} doesn't know these values");
+    }
+
+    // MatchParent is an attribute that isn't there.
+    private static bool IsNotSent(Type type, string name)
+    {
+        return type == typeof(FlowDirection) && name == nameof(FlowDirection.MatchParent);
     }
 
     // Each host's own table of the shared icons. EveryEnumValue_IsKnownToTheHost can't see a missing one when its name
@@ -173,6 +179,23 @@ public partial class HostCoverageTests
         missingOnWatchOS.ShouldBeEmpty("watchOS has no SF Symbol for these icons");
         missingOnWearOS.ShouldBeEmpty("Wear OS has no Material icon for these icons");
         missingInPreview.ShouldBeEmpty("the preview has no Material Symbol for these icons");
+    }
+
+    // In a right-to-left layout. For watchOS only Apple knows them.
+    [Fact]
+    public void IconsThatTurnAroundOnWearOS_DoSoInThePreviewToo()
+    {
+        // Arrange
+        var kotlin = File.ReadAllText(Path.Combine(Root, "platforms", "WearOS", "host", "src", "main", "kotlin", "com", "kebechet", "watchious", "host", "Icons.kt"));
+        var preview = File.ReadAllText(Path.Combine(Root, "src", "Watchious.Preview", "wwwroot", "preview.js"));
+
+        // Act
+        var onTheWatch = Regex.Matches(kotlin, @"""(\w+)"" -> Icons\.AutoMirrored").Select(match => match.Groups[1].Value);
+        var inThePreview = Regex.Matches(Regex.Match(preview, @"turningIcons = \{\s*wearos: \[([^\]]*)\]").Groups[1].Value, @"\w+").Select(match => match.Value);
+
+        // Assert
+        inThePreview.ShouldBe(onTheWatch, ignoreOrder: true);
+        inThePreview.ShouldContain(nameof(Icon.ChevronBackward));
     }
 
     private static string HostSource(string host)

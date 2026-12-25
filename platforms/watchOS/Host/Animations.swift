@@ -120,7 +120,9 @@ extension UiNode {
 // The digits of a text as one number, which is enough to tell which one of two times or prices is larger.
 func number(in text: String) -> Double {
     let digits = Double(text.compactMap(\.wholeNumberValue).map(String.init).joined()) ?? 0
-    return ["-", "\u{2212}"].contains(text.trimmingCharacters(in: .whitespaces).prefix(1)) ? -digits : digits
+    // An Arabic minus comes after a mark that isn't shown.
+    let first = text.unicodeScalars.first { !$0.properties.isWhitespace && $0.properties.generalCategory != .format }
+    return first == "-" || first == "\u{2212}" ? -digits : digits
 }
 
 extension View {
