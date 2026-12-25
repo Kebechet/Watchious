@@ -431,6 +431,7 @@ its code creates a `ClientWebSocket`, a `SocketsHttpHandler` or a class of `Syst
 | ✅ `Editor` (a text of several lines) | `TextField` with a vertical axis under the drawn text | `BasicTextField` of several lines |
 | ✅ `Gauge` (a value in a range) | `Gauge` | `CircularProgressIndicator` / `LinearProgressIndicator` with the gauge's texts |
 | ✅ `ToolbarItem` (an action of the page) | `ToolbarItem` in the bars at the top and bottom | `EdgeButton`, and rows of `IconButton` / `CompactButton` around the content |
+| ✅ `NativeView` ([a view of the app's own](#native-views), experimental) | the app's SwiftUI view | the app's composable |
 | ✅ `Wear.TimeText` (Wear OS only) | nothing | `TimeText` on the screen's top edge |
 | ✅ `Wear.CurvedText` (Wear OS only) | nothing | `curvedText` along the screen's bottom edge |
 
@@ -1312,6 +1313,106 @@ await Navigation.GoBackAsync();
 
 The Counter sample's Dialogs page has one of each.
 
+### Native views
+
+A control that Watchious doesn't have, such as a chart or a map, can be the app's own: a SwiftUI view and a composable, which both
+hosts know under one name, and a C# class that brings them to Razor. ⚠️ This is experimental and can change with any version. The
+project says that it knows: `<NoWarn>$(NoWarn);WATCHIOUS032</NoWarn>`.
+[Watchious.Samples.NativeViews](https://github.com/Kebechet/Watchious/tree/main/samples/Watchious.Samples.NativeViews) has a whole one.
+
+```csharp
+public sealed class LineChart : NativeView
+{
+    [Parameter, EditorRequired]
+    public IReadOnlyList<int> Values { get; set; } = [];
+
+    [Parameter]
+    public EventCallback<int> OnSelected { get; set; }
+
+    protected override string ViewName => "LineChart";
+
+    protected override void AddNativeAttributes(NativeViewAttributes attributes)
+    {
+        attributes.Add("Values", string.Join(' ', Values));
+        attributes.Add("LineColor", ThemeColors.Primary);
+        attributes.AddEvent("selected", args => OnSelected.InvokeAsync(int.Parse(args.Value!)));
+    }
+}
+```
+
+It has the properties that every control has, and Razor shows it as any other: `<LineChart Values="@rates" HeightRequest="80" />`.
+Attributes and the values of events are text.
+
+**watchOS:** a Swift file in the project, which the SDK compiles into the host. `NativeViewSource` names the type that registers
+the views:
+
+```xml
+<WatchiousWatchOSHostSource Include="Platforms/watchOS/LineChart.swift" NativeViewSource="ChartViews" />
+```
+
+```swift
+import Charts
+import SwiftUI
+
+enum ChartViews: WatchiousNativeViewSource {
+    static func register() {
+        WatchiousNativeViews.register("LineChart") { LineChart(view: $0) }
+    }
+}
+
+struct LineChart: View {
+    let view: WatchiousNativeView
+
+    var body: some View {
+        // view.attribute("Values"), view.color("LineColor"), view.dispatch("selected", value: "3")
+    }
+}
+```
+
+**Wear OS:** an Android library, which a Gradle project builds with Kotlin and Compose. An `Initializer` of
+[androidx.startup](https://developer.android.com/topic/libraries/app-startup), named in the library's `AndroidManifest.xml`,
+registers the views when the app starts:
+
+```kotlin
+class ChartViewsInitializer : Initializer<Unit> {
+    override fun create(context: Context) {
+        WatchiousNativeViews.register("LineChart") { LineChart(it) }
+    }
+
+    override fun dependencies(): List<Class<out Initializer<*>>> = emptyList()
+}
+
+@Composable
+private fun LineChart(view: WatchiousNativeView) {
+    // view.attribute("Values"), view.color("LineColor"), view.dispatch("selected", "3"), view.isEnabled, view.isAmbient
+}
+```
+
+```kotlin
+// build.gradle.kts of the library. The app has all of these already, through Kebechet.Watchious.Hosts.WearOS.
+dependencies {
+    compileOnly(files("${System.getProperty("user.home")}/.nuget/packages/kebechet.watchious.hosts.wearos/<version>/lib/net10.0-android36.0/host-release.aar"))
+    compileOnly("androidx.wear.compose:compose-material3:1.7.2")
+    compileOnly("androidx.startup:startup-runtime:1.1.1")
+}
+```
+
+```xml
+<!-- Built with the app, by Gradle in its own folder. Or, for one that is built already: -->
+<AndroidGradleProject Include="../Charts.WearOS/build.gradle.kts" ModuleName="views" Bind="false" />
+<AndroidLibrary Include="../Charts.WearOS/views/build/outputs/aar/views-release.aar" Bind="false" />
+```
+
+- ⚠️ Keep the Gradle project outside the app's folder: .NET for Android takes every `.jar` and `.aar` in it for a library.
+- ⚠️ `AndroidGradleProject` needs Gradle 8 until .NET for Android has its
+  [fix for Gradle 9](https://github.com/dotnet/android/issues/10737). The Kotlin plugin has to be 2.3 or newer, as the host is
+  compiled with Kotlin 2.4.
+- A view that takes the height it is given, such as a chart, needs a `HeightRequest` on a page that scrolls.
+- On the always-on screen, `isLuminanceReduced` of SwiftUI's environment and `view.isAmbient` say that the screen is dimmed.
+- The desktop preview shows a box with the view's name in its place, and so does live mode on Wear OS, whose host is prebuilt. Live
+  mode on an Apple Watch has the app's views; run `-t:WatchiousLive` again after changing the Swift.
+- When only one platform has the view, the other shows its name in a Debug build and nothing in a Release build.
+
 ## Watch APIs
 
 `Watchious.Essentials` has the watch APIs as C# services, like MAUI Essentials but injected:
@@ -1964,6 +2065,9 @@ small one that logs them.
   `BackgroundTasks` (`WatchiousBackgroundTaskExtension`, for kinds of background tasks other than those of
   `IBackgroundTasks`).
 
+A package can bring [native views](#native-views) of its own the same way, with `NativeViewSource` on such an item and its Android
+library.
+
 ## Running, logs and quick changes
 
 `dotnet run` builds the app, starts it on a watch, a simulator or an emulator, and shows what it logs until Ctrl+C, which on
@@ -2043,9 +2147,9 @@ NativeAOT has no C# debugger on Apple Watch, so Watchious brings two development
     (`com.kebechet.watchious.live`), on the emulator or on a watch connected to adb, runs
     `adb reverse tcp:5293 tcp:5293` and starts it. `-p:Device=<serial>` picks one of several devices
     (`adb devices`). The live host is built once for every app, so it has none of the app's images
-    (`<Image Source>`); icons (`Icon`, `MaterialIcon`) show.
+    (`<Image Source>`) and [native views](#native-views); icons (`Icon`, `MaterialIcon`) show.
   - watchOS simulator: `dotnet build -t:WatchiousLive -tl:off -f net10.0-watchos` builds the live host on the Mac,
-    from the SwiftUI host's sources and `LiveRuntime.swift` in place of .NET, with the app's images, and starts it in
+    from the SwiftUI host's sources and `LiveRuntime.swift` in place of .NET, with the app's images and native views, and starts it in
     the simulator, next to the app. On Windows, with `-p:WatchiousRemoteMac=user@host` as for a remote build, the Mac
     builds and starts it, and the command then keeps an ssh tunnel open from the Mac's port 5293 to this computer's
     until Ctrl+C, the remote-Mac version of `adb reverse`. The app on Windows still listens on localhost only. A port

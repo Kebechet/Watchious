@@ -11,6 +11,7 @@
 #   WATCHIOUS_APP             the .app bundle to write
 #   WATCHIOUS_BUNDLE_ID       its bundle identifier
 #   WATCHIOUS_IMAGES_FILE     the app's images (<Image Source>), one per line
+#   WATCHIOUS_EXTRA_SOURCES_FILE  the Swift files of the app's native views and the generated one that registers them, one per line
 #   WATCHIOUS_SIGN_IDENTITY   signing identity and
 #   WATCHIOUS_PROFILE         provisioning profile, for a real watch; the simulator's is signed ad hoc
 set -euo pipefail
@@ -20,6 +21,14 @@ if [ "$WATCHIOUS_SDK_NAME" = "watchsimulator" ]; then
     TARGET_TRIPLE="arm64-apple-watchos${WATCHIOUS_MIN_OS}-simulator"
 else
     TARGET_TRIPLE="arm64-apple-watchos${WATCHIOUS_MIN_OS}"
+fi
+
+EXTRA_SOURCES=()
+if [ -n "${WATCHIOUS_EXTRA_SOURCES_FILE:-}" ]; then
+    while IFS= read -r source || [ -n "$source" ]; do
+        source="${source%$'\r'}"
+        [ -n "$source" ] && EXTRA_SOURCES+=("$source")
+    done < "$WATCHIOUS_EXTRA_SOURCES_FILE"
 fi
 
 rm -rf "$APP"
@@ -34,6 +43,7 @@ xcrun --sdk "$WATCHIOUS_SDK_NAME" swiftc \
     -import-objc-header "$WATCHIOUS_HOST_DIR/Watchious.h" \
     "$WATCHIOUS_HOST_DIR"/*.swift \
     "$WATCHIOUS_LIVE_DIR/LiveRuntime.swift" \
+    ${EXTRA_SOURCES[@]+"${EXTRA_SOURCES[@]}"} \
     -o "$APP/WatchiousLive"
 cp "$WATCHIOUS_LIVE_DIR/Info.plist" "$APP/Info.plist"
 

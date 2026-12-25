@@ -155,6 +155,7 @@ private fun RenderView(node: UiNode, dispatch: EventDispatch, parent: LayoutPare
         "DigitalCrownRotation" -> WatchDigitalCrownRotation(node, dispatch, modifier.then(fillWidth))
         "Slider" -> WatchSlider(node, dispatch, modifier)
         "Stepper" -> WatchStepper(node, dispatch, modifier, parent)
+        "NativeView" -> NativeView(node, dispatch, modifier)
         "Toggle" -> {
             val text = node.attribute("Text")
             val background = node.background()
@@ -174,7 +175,7 @@ private fun RenderView(node: UiNode, dispatch: EventDispatch, parent: LayoutPare
         "Wear.TimeText", "Wear.CurvedText", "ToolbarItem" -> {}
         // Blank text is the whitespace between controls in the Razor markup.
         UiNode.TEXT_TYPE -> node.text?.takeIf { it.isNotBlank() }?.let { Text(it) }
-        else -> UnknownNode(node, dispatch, modifier)
+        else -> UnknownNode(node, node.type, dispatch, modifier)
     }
 }
 
@@ -189,17 +190,19 @@ private fun clearSwitchColors(textColor: Color?): SwitchButtonColors = SwitchBut
     disabledUncheckedContainerColor = Color.Transparent,
 )
 
-// A control this host has no view for: a misspelled element in the Razor markup, or a control that C# has and this host
-// doesn't yet. Its children are still shown; a debug build also shows a warning in its place.
+// A control this host has no view for: a misspelled element in the Razor markup, a control that C# has and this host
+// doesn't yet, or a NativeView that nothing registered, as in live mode. Its children are still shown; a debug build and live mode's
+// host also show a warning in its place.
 @Composable
-private fun UnknownNode(node: UiNode, dispatch: EventDispatch, modifier: Modifier) {
-    LaunchedEffect(node.type) {
-        Log.w(LOG_TAG, "Unknown control ${node.type}: this host has no view for it")
+internal fun UnknownNode(node: UiNode, name: String, dispatch: EventDispatch, modifier: Modifier) {
+    LaunchedEffect(name) {
+        Log.w(LOG_TAG, "Unknown control $name: this host has no view for it")
     }
-    val isDebuggable = (LocalContext.current.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
+    val context = LocalContext.current
+    val isForDevelopment = (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0 || context.packageName == LIVE_HOST
     Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        if (isDebuggable) {
-            Text("⚠️ ${node.type}", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+        if (isForDevelopment) {
+            Text("⚠️ $name", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
         }
         ColumnChildren(node.children, dispatch)
     }
@@ -262,6 +265,9 @@ internal fun reportUnknownValue(value: String?, attribute: String, type: String)
 
 // Without Spacing a stack uses the platform's default, as SwiftUI does.
 internal const val DEFAULT_SPACING = 4f
+
+// The app ID of live mode's host, a Release build.
+private const val LIVE_HOST = "com.kebechet.watchious.live"
 
 private fun UiNode.spacing(): Float = attribute("Spacing")?.toFloatOrNull() ?: DEFAULT_SPACING
 

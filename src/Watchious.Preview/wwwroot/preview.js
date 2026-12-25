@@ -789,6 +789,9 @@ function createElement(node) {
             stepper.append(stepper.less, stepper.content, stepper.more, element("div", "stepper-level"));
             return stepper;
         }
+        // SwiftUI and Compose draw it on the watch, so here is only its place.
+        case "NativeView":
+            return element("div", "native-view");
         default: {
             // A control this page has no element for (https://github.com/Kebechet/Watchious/issues/3): shown as a
             // warning, with its children, instead of dropped.
@@ -1229,6 +1232,9 @@ function render(node) {
             return;
         case "Slider":
             showValue(node, target);
+            return;
+        case "NativeView":
+            target.textContent = attribute(node, "ViewName") ?? "";
             return;
         case "ToolbarItem":
             return;
@@ -2299,7 +2305,7 @@ function thickness(node, name) {
 }
 
 const keepWidthOptions = ["Start", "Center", "End"];
-const stretchingTypes = new Set(["Button", "NavigationLink", "LabeledContent", "Toggle", "TextField", "Editor"]);
+const stretchingTypes = new Set(["Button", "NavigationLink", "LabeledContent", "Toggle", "TextField", "Editor", "NativeView"]);
 const stackTypes = new Set(["VStack", "DigitalCrownRotation", "Section"]);
 // Whose own rows are kept to the round screen's width.
 const columnTypes = new Set([...stackTypes, "ViewThatFits"]);
@@ -2337,7 +2343,7 @@ function fillsRow(node) {
     if (!isVisible(node) || attribute(node, "WidthRequest") !== null) {
         return false;
     }
-    if (node.type === "Slider" || node.type === "Stepper" || (platform === "watchos" && (node.type === "TextField" || node.type === "Editor"))) {
+    if (node.type === "Slider" || node.type === "Stepper" || node.type === "NativeView" || (platform === "watchos" && (node.type === "TextField" || node.type === "Editor"))) {
         return true;
     }
     if (node.type === "LabeledContent" || node.type === "NavigationLink") {

@@ -107,6 +107,8 @@ struct NodeView: View {
             SliderNode(node: node, store: store)
         case "Stepper":
             StepperNode(node: node, store: store)
+        case "NativeView":
+            NativeViewNode(node: node, store: store)
         case "DigitalCrownRotation":
             DigitalCrownRotationNode(node: node, store: store)
         case "Gauge":
@@ -124,7 +126,7 @@ struct NodeView: View {
                 Text(node.text ?? "")
             }
         default:
-            UnknownNodeView(node: node, store: store)
+            UnknownNodeView(node: node, name: node.type, store: store)
         }
     }
 
@@ -162,16 +164,17 @@ func reportUnknownValue(_ value: String, of attribute: String, on type: String) 
     hostLog.warning("Unknown \(attribute, privacy: .public) value \(value, privacy: .public) on \(type, privacy: .public)")
 }
 
-// A control this host has no view for: a misspelled element in the Razor markup, or a control that C# has and this host
-// doesn't yet. Its children are still shown; a debug build also shows a warning in its place.
+// A control this host has no view for: a misspelled element in the Razor markup, a control that C# has and this host
+// doesn't yet, or a NativeView that nothing registered. Its children are still shown; a debug build also shows a warning in its place.
 struct UnknownNodeView: View {
     let node: UiNode
+    let name: String
     let store: WatchiousStore
 
     var body: some View {
         VStack {
             #if DEBUG
-            Text("⚠️ \(node.type)")
+            Text("⚠️ \(name)")
                 .font(.caption)
                 .foregroundStyle(.orange)
             #endif
@@ -181,7 +184,7 @@ struct UnknownNodeView: View {
         }
         .environment(\.watchiousLayoutParent, .column)
         .onAppear {
-            hostLog.warning("Unknown control \(node.type, privacy: .public): this host has no view for it")
+            hostLog.warning("Unknown control \(name, privacy: .public): this host has no view for it")
         }
     }
 }

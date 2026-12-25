@@ -1,0 +1,15 @@
+@page "/chart"
+@inherits PageBase
+
+<VStack Spacing="8">
+    <Label Style="TextStyle.Headline">@($"{rates[selected ?? rates.Length - 1]} bpm")</Label>
+    <LineChart Values="@rates" LineColor="Colors.Orange" @bind-SelectedIndex="selected" HeightRequest="80" Description="Heart rate of the last hour" />
+    <Label Style="TextStyle.Caption">@(selected is null ? "Touch the line" : $"{(rates.Length - 1 - selected) * 5} minutes ago")</Label>
+</VStack>
+
+@code {
+    private readonly double[] rates = [72, 75, 74, 90, 118, 131, 142, 138, 145, 120, 98, 84, 79];
+    private int? selected;
+
+    protected override void OnInitialized() => Title = "Chart";
+}

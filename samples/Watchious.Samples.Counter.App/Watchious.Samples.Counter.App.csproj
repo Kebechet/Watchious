@@ -53,6 +53,7 @@
     <WatchiousWatchOSHostSource Include="..\..\src\Watchious.Messaging\watchOS\*.swift" HostExtensionType="WatchiousMessagingExtension" HostCapabilities="BackgroundTasks" />
     <WatchiousWatchOSHostSource Include="..\..\src\Watchious.Push\watchOS\*.swift" HostExtensionType="WatchiousPushExtension" HostCapabilities="RemoteNotifications" />
     <WatchiousWatchOSHostSource Include="..\Watchious.Samples.HostEvents\watchOS\*.swift" HostExtensionType="HostEventsExtension" />
+    <WatchiousWatchOSHostSource Include="..\Watchious.Samples.NativeViews\watchOS\*.swift" NativeViewSource="ChartViews" />
   </ItemGroup>
 
   <!-- The app's name in the other languages of its texts (Watchious.Samples.Counter, Resources). -->

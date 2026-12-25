@@ -34,6 +34,7 @@
         "DigitalCrownRotation" => DigitalCrownRotation,
         "Slider" => Slider,
         "Stepper" => Stepper,
+        "NativeView" => NativeView,
         "Section" => Section,
         "LabeledContent" => LabeledContent,
         "NavigationLink" => NavigationLink,
@@ -147,6 +148,10 @@
 
     private RenderFragment Stepper => @<Stepper Value="@AtStep(2.5, 0, 7)" Minimum="@AtStep(1, 0, 5)" Maximum="@AtStep(5, 100, 8)" Increment="@AtStep(0.5, 1, 2)"
                                                 HorizontalOptions="@horizontal" VerticalOptions="@vertical" />;
+
+    private RenderFragment NativeView => @<GoldenNativeView Name="@AtStep("Meter", "Meter", "Missing")" Text="@AtStep("142 bpm", null, "0 bpm")" Level="@AtStep(0.8, 0.25, 0)"
+                                                            IsBold="@AtStep(true, false, false)" BarColor="@(AtStep<Color?>(Colors.Orange, null, ThemeColors.Primary))"
+                                                            OnChanged="@(_ => { })" IsEnabled="@AtStep(true, false, true)" HorizontalOptions="@horizontal" VerticalOptions="@vertical" />;
 
     private RenderFragment Section => @<Section Header="@AtStep("Today", null, "Earlier")" Footer="@AtStep("Since midnight", null, "This week")"
                                                 IsEnabled="@AtStep(true, true, false)"><Label>Run</Label></Section>;

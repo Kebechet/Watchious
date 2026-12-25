@@ -106,8 +106,8 @@
 
   <!-- Replaces the .NET for iOS link of an iPhone executable. -->
   <Target Name="_LinkNativeExecutable"
-          DependsOnTargets="$(_LinkNativeExecutableDependsOn);_WatchiousCheckStartUpFunctions;_WatchiousGenerateHostExtensions;_WatchiousWriteDeclarations"
-          Inputs="@(_LinkNativeExecutableInputs);@(_WatchiousHostSource);$(_WatchiousHostExtensionsFile);$(_WatchiousEntitlements);$(_WatchiousInfoPlist);$(WatchiousToolsDirectory)link-watch-app.sh;$(WatchiousToolsDirectory)retag-macho.py"
+          DependsOnTargets="$(_LinkNativeExecutableDependsOn);_WatchiousCheckStartUpFunctions;_WatchiousGenerateHostExtensions;_WatchiousGenerateNativeViews;_WatchiousWriteDeclarations"
+          Inputs="@(_LinkNativeExecutableInputs);@(_WatchiousHostSource);$(_WatchiousHostExtensionsFile);$(_WatchiousNativeViewsFile);$(_WatchiousEntitlements);$(_WatchiousInfoPlist);$(WatchiousToolsDirectory)link-watch-app.sh;$(WatchiousToolsDirectory)retag-macho.py"
           Outputs="@(_LinkNativeExecutableOutputs)">
     <PropertyGroup>
       <_WatchiousInputsFile>$(_WatchiousWorkDirectory)link-inputs.txt</_WatchiousInputsFile>
@@ -120,7 +120,7 @@
                       Lines="@(_NativeExecutableObjectFiles->'%(FullPath)');@(_XamarinMainLibraries->'%(FullPath)');@(_BindingLibraryLinkWith->'%(FullPath)');@(_MainLinkWith->'%(FullPath)')" />
     <WriteLinesToFile File="$(_WatchiousFlagsFile)" Overwrite="true" Lines="@(_AllLinkerFlags)" />
     <WriteLinesToFile File="$(_WatchiousFrameworksFile)" Overwrite="true" Lines="@(_NativeExecutableFrameworks);@(_BindingLibraryFrameworks)" />
-    <WriteLinesToFile File="$(_WatchiousExtraSourcesFile)" Overwrite="true" Lines="@(WatchiousWatchOSHostSource->'%(FullPath)');$(_WatchiousHostExtensionsFile)" />
+    <WriteLinesToFile File="$(_WatchiousExtraSourcesFile)" Overwrite="true" Lines="@(WatchiousWatchOSHostSource->'%(FullPath)');$(_WatchiousHostExtensionsFile);$(_WatchiousNativeViewsFile)" />
     <Exec Command="bash &quot;$(WatchiousToolsDirectory)link-watch-app.sh&quot;"
           IgnoreStandardErrorWarningFormat="true"
           EnvironmentVariables="WATCHIOUS_SDK_NAME=$(_WatchiousSdkName);WATCHIOUS_MIN_OS=$(WatchiousMinimumWatchOSVersion);WATCHIOUS_HOST_DIR=$(WatchiousWatchOSHostDirectory);WATCHIOUS_TOOLS_DIR=$(WatchiousToolsDirectory);WATCHIOUS_WORK_DIR=$(_WatchiousWorkDirectory);WATCHIOUS_OUTPUT=$(MSBuildProjectDirectory)/$(_IntermediateNativeLibraryDir)$(_NativeExecutableName);WATCHIOUS_INPUTS_FILE=$(_WatchiousInputsFile);WATCHIOUS_FLAGS_FILE=$(_WatchiousFlagsFile);WATCHIOUS_FRAMEWORKS_FILE=$(_WatchiousFrameworksFile);WATCHIOUS_ENTITLEMENTS=$(_WatchiousEntitlements);WATCHIOUS_EXTRA_SOURCES_FILE=$(_WatchiousExtraSourcesFile);WATCHIOUS_HOST_CONSTANTS=$(_WatchiousHostConstants);WATCHIOUS_BUNDLE_ID=$(WatchiousBundleIdentifier);WATCHIOUS_CONFIGURATION=$(Configuration);WATCHIOUS_INFO_PLIST=$(_WatchiousInfoPlist)" />
@@ -207,7 +207,8 @@
   </Target>
 
   <!-- Live mode's host (dotnet build -t:WatchiousLive, Watchious.Sdk.Live.targets): the SwiftUI host compiled with
-       LiveRuntime.swift, which stands in for the app's .NET code, from the sources the SDK ships, with the app's images.
+       LiveRuntime.swift, which stands in for the app's .NET code, from the sources the SDK ships, with the app's images and
+       native views.
        In the simulator it is an app of its own next to the app. A real watch installs only what the app's profile
        signs, so there it is the app itself (its bundle identifier, certificate and profile), which it
        replaces until the app is run again. -->
@@ -218,10 +219,14 @@
     <_WatchiousLiveStamp>$(_WatchiousLiveWorkDirectory)live.stamp</_WatchiousLiveStamp>
     <_WatchiousLiveParameters>$(_WatchiousLiveWorkDirectory)parameters.txt</_WatchiousLiveParameters>
     <_WatchiousLiveImagesFile>$(_WatchiousLiveWorkDirectory)images.txt</_WatchiousLiveImagesFile>
+    <_WatchiousLiveExtraSourcesFile>$(_WatchiousLiveWorkDirectory)host-sources.txt</_WatchiousLiveExtraSourcesFile>
     <_WatchiousLiveBundleIdentifier Condition="'$(_SdkIsSimulator)' == 'true'">com.kebechet.watchious.live</_WatchiousLiveBundleIdentifier>
     <_WatchiousLiveBundleIdentifier Condition="'$(_SdkIsSimulator)' != 'true'">$(WatchiousBundleIdentifier)</_WatchiousLiveBundleIdentifier>
   </PropertyGroup>
   <ItemGroup Condition="'$(OutputType)' == 'Exe'">
+    <!-- The other Swift of an app's packages belongs to their C#, which runs on the computer. -->
+    <_WatchiousLiveExtraSource Include="@(WatchiousWatchOSHostSource->HasMetadata('NativeViewSource'))" />
+    <_WatchiousLiveInput Include="@(_WatchiousLiveExtraSource)" />
     <_WatchiousLiveInput Include="$(WatchiousWatchOSHostDirectory)*.swift;$(WatchiousWatchOSHostDirectory)*.h" />
     <_WatchiousLiveInput Include="$(WatchiousWatchOSLiveDirectory)LiveRuntime.swift;$(WatchiousWatchOSLiveDirectory)Info.plist" />
     <_WatchiousLiveInput Include="$(WatchiousToolsDirectory)build-live-watch-app.sh;$(WatchiousToolsDirectory)complete-watch-app.sh" />
@@ -230,7 +235,7 @@
   <!-- What the live host is built from, for and signed with, written only when it changes, so that a change rebuilds
        it. The source folders are there for another version of the SDK: NuGet gives the files it extracts the time
        they were packed, which can be older than the live host built from the version before. -->
-  <Target Name="_WatchiousWriteLiveParameters" DependsOnTargets="_WatchiousResolveProfile;_WatchiousDrawImages">
+  <Target Name="_WatchiousWriteLiveParameters" DependsOnTargets="_WatchiousResolveProfile;_WatchiousDrawImages;_WatchiousGenerateNativeViews">
     <PropertyGroup>
       <_WatchiousLiveSignIdentity>$(_WatchiousSigningIdentity)</_WatchiousLiveSignIdentity>
       <_WatchiousLiveProfile>$(_WatchiousProfile)</_WatchiousLiveProfile>
@@ -240,16 +245,18 @@
                       Lines="$(WatchiousWatchOSHostDirectory);$(WatchiousWatchOSLiveDirectory);$(WatchiousToolsDirectory);$(_WatchiousSdkName);$(WatchiousMinimumWatchOSVersion);$(_WatchiousLiveBundleIdentifier);$(_WatchiousLiveSignIdentity);$(_WatchiousLiveProfile)" />
     <WriteLinesToFile File="$(_WatchiousLiveImagesFile)" Overwrite="true" WriteOnlyWhenDifferent="true"
                       Lines="@(_WatchiousAppImageFile->'%(FullPath)')" />
+    <WriteLinesToFile File="$(_WatchiousLiveExtraSourcesFile)" Overwrite="true" WriteOnlyWhenDifferent="true"
+                      Lines="@(_WatchiousLiveExtraSource->'%(FullPath)');$(_WatchiousNativeViewsFile)" />
   </Target>
 
   <!-- The profile is an input too: one saved again under the same path (with another watch, or renewed) is embedded
        only when the live host is built. -->
   <Target Name="_WatchiousBuildLiveWatchApp" DependsOnTargets="_WatchiousWriteLiveParameters"
-          Inputs="@(_WatchiousLiveInput);@(_WatchiousAppImageFile);$(_WatchiousLiveParameters);$(_WatchiousLiveImagesFile);$(_WatchiousLiveProfile)"
+          Inputs="@(_WatchiousLiveInput);@(_WatchiousAppImageFile);$(_WatchiousLiveParameters);$(_WatchiousLiveImagesFile);$(_WatchiousLiveExtraSourcesFile);$(_WatchiousNativeViewsFile);$(_WatchiousLiveProfile)"
           Outputs="$(_WatchiousLiveStamp)">
     <Message Importance="high" Text="Watchious: building Watchious Live for $(_WatchiousSdkName) ($(_WatchiousLiveBundleIdentifier))" />
     <Exec Command="bash &quot;$(WatchiousToolsDirectory)build-live-watch-app.sh&quot;"
-          EnvironmentVariables="WATCHIOUS_SDK_NAME=$(_WatchiousSdkName);WATCHIOUS_MIN_OS=$(WatchiousMinimumWatchOSVersion);WATCHIOUS_HOST_DIR=$(WatchiousWatchOSHostDirectory);WATCHIOUS_LIVE_DIR=$(WatchiousWatchOSLiveDirectory);WATCHIOUS_TOOLS_DIR=$(WatchiousToolsDirectory);WATCHIOUS_WORK_DIR=$(_WatchiousLiveWorkDirectory);WATCHIOUS_APP=$(_WatchiousLiveApp);WATCHIOUS_BUNDLE_ID=$(_WatchiousLiveBundleIdentifier);WATCHIOUS_IMAGES_FILE=$(_WatchiousLiveImagesFile);WATCHIOUS_SIGN_IDENTITY=$(_WatchiousLiveSignIdentity);WATCHIOUS_PROFILE=$(_WatchiousLiveProfile)" />
+          EnvironmentVariables="WATCHIOUS_SDK_NAME=$(_WatchiousSdkName);WATCHIOUS_MIN_OS=$(WatchiousMinimumWatchOSVersion);WATCHIOUS_HOST_DIR=$(WatchiousWatchOSHostDirectory);WATCHIOUS_LIVE_DIR=$(WatchiousWatchOSLiveDirectory);WATCHIOUS_TOOLS_DIR=$(WatchiousToolsDirectory);WATCHIOUS_WORK_DIR=$(_WatchiousLiveWorkDirectory);WATCHIOUS_APP=$(_WatchiousLiveApp);WATCHIOUS_BUNDLE_ID=$(_WatchiousLiveBundleIdentifier);WATCHIOUS_IMAGES_FILE=$(_WatchiousLiveImagesFile);WATCHIOUS_EXTRA_SOURCES_FILE=$(_WatchiousLiveExtraSourcesFile);WATCHIOUS_SIGN_IDENTITY=$(_WatchiousLiveSignIdentity);WATCHIOUS_PROFILE=$(_WatchiousLiveProfile)" />
     <Touch Files="$(_WatchiousLiveStamp)" AlwaysCreate="true" />
   </Target>
 
