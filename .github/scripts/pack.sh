@@ -63,11 +63,11 @@ echo "== Gradle: the Wear OS libraries and live host"
 (cd "$ROOT/platforms/WearOS" && ./gradlew --console=plain :host:assembleRelease :messaging:assembleRelease :health:assembleRelease \
     :live:assembleRelease "-PwatchiousVersion=$VERSION")
 
-# The icon tool that Kebechet.Watchious.Sdk carries (Watchious.Sdk.csproj packs it from there). A fresh folder, so a
+# The image tool that Kebechet.Watchious.Sdk carries (Watchious.Sdk.csproj packs it from there). A fresh folder, so a
 # file an earlier version had doesn't ship.
-echo "== dotnet publish Watchious.AppIcon, the SDK's icon tool"
-rm -rf "$ROOT/artifacts/appicon"
-"$DOTNET" publish "$ROOT/src/Watchious.AppIcon/Watchious.AppIcon.csproj" -c Release -o "$ROOT/artifacts/appicon" -nologo
+echo "== dotnet publish Watchious.Images, the SDK's image tool"
+rm -rf "$ROOT/artifacts/imagetool"
+"$DOTNET" publish "$ROOT/src/Watchious.Images/Watchious.Images.csproj" -c Release -o "$ROOT/artifacts/imagetool" -nologo
 
 echo "== dotnet publish Watchious.Doctor, the SDK's environment check"
 rm -rf "$ROOT/artifacts/doctor"

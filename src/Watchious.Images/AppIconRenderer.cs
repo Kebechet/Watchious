@@ -1,6 +1,6 @@
 using SkiaSharp;
 
-namespace Watchious.AppIcon;
+namespace Watchious.Images;
 
 // Draws a WatchiousAppIcon as each platform takes an app icon. Both show the icon cut into a circle; ForegroundSize is a
 // share of the width each of them shows, so the picture is as large on both.

@@ -55,10 +55,12 @@ import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.wear.compose.material3.Icon
+import androidx.wear.compose.material3.LocalContentColor
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
 
@@ -159,7 +161,7 @@ internal fun UiNode.icon(): ImageVector? {
 
 // The icon that a control names. One that isn't found is logged, and shows as a warning in a debuggable build.
 @Composable
-internal fun WatchIcon(node: UiNode, side: Dp?, modifier: Modifier = Modifier, contentDescription: String? = null) {
+internal fun WatchIcon(node: UiNode, side: Dp?, modifier: Modifier = Modifier, contentDescription: String? = null, tint: Color? = null) {
     val icon = node.icon()
     if (icon == null) {
         val isDebuggable = (LocalContext.current.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
@@ -175,7 +177,12 @@ internal fun WatchIcon(node: UiNode, side: Dp?, modifier: Modifier = Modifier, c
     }
 
     // Compose scales a vector up only when both sides are fixed.
-    Icon(imageVector = icon, contentDescription = contentDescription, modifier = if (side != null) modifier.size(side) else modifier)
+    Icon(
+        imageVector = icon,
+        contentDescription = contentDescription,
+        modifier = if (side != null) modifier.size(side) else modifier,
+        tint = tint ?: LocalContentColor.current,
+    )
 }
 
 // What TalkBack says for an icon that nothing else names: "Chevron left" for ChevronLeft.

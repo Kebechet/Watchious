@@ -144,7 +144,8 @@ internal static class PreviewImages
             return Results.NotFound();
         }
 
-        foreach (var (extension, contentType) in new[] { (".png", "image/png"), (".jpg", "image/jpeg") })
+        // The build draws an SVG, and an image with a BaseSize, into an SVG (AppImageRenderer.WritePreview).
+        foreach (var (extension, contentType) in new[] { (".svg", "image/svg+xml"), (".png", "image/png"), (".jpg", "image/jpeg") })
         {
             var path = Path.Combine(directory, name + extension);
             if (File.Exists(path))

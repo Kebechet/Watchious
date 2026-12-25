@@ -1,0 +1,23 @@
+@page "/images"
+@inherits PageBase
+
+<List>
+    <Image Source="lake" Aspect="Aspect.AspectFill" HeightRequest="70" HorizontalOptions="LayoutOptions.Fill" Description="A lake at sunset" />
+    <HStack Spacing="12">
+        <Image Source="watchious_logo" Description="Watchious logo" />
+        <Image Source="mountain" TintColor="@Sunset" Description="Mountain" />
+        <Image Icon="Icon.Heart" TintColor="ThemeColors.Primary" WidthRequest="32" Description="Heart" />
+    </HStack>
+    <Image Source="lake" Aspect="aspect" WidthRequest="80" HeightRequest="80" BackgroundColor="ThemeColors.Surface" Description="The lake in a square" />
+    <Button Text="@aspect.ToString()" OnClick="ShowNextAspect" />
+</List>
+
+@code {
+    private static readonly Color Sunset = Color.FromArgb("#FFB46E");
+
+    private Aspect aspect;
+
+    protected override void OnInitialized() => Title = "Images";
+
+    private void ShowNextAspect() => aspect = (Aspect)(((int)aspect + 1) % Enum.GetValues<Aspect>().Length);
+}

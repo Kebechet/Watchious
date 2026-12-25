@@ -37,9 +37,10 @@
 |         4 #text "\n    "
 |         6 HStack
 |           7 Image Description="Heart rate" HeightRequest="20" HorizontalOptions="Start" Icon="Heart" VerticalOptions="End" WidthRequest="24"
-> AwAAAAMFAAAABgAAAFNvdXJjZQQAAABsb2dvBAUAAAAEAAAASWNvbgQFAAAAEQAAAEhvcml6b250YWxPcHRpb25zBAUAAAAPAAAAVmVydGljYWxPcHRpb25zBAUAAAAMAAAAV2lkdGhSZXF1ZXN0BAUAAAANAAAASGVpZ2h0UmVxdWVzdAQFAAAACwAAAERlc2NyaXB0aW9uAwcAAAAGAAAAU291cmNlBAAAAGxvZ28EBwAAAAQAAABJY29uBAcAAAARAAAASG9yaXpvbnRhbE9wdGlvbnMEBwAAAA8AAABWZXJ0aWNhbE9wdGlvbnMEBwAAAAwAAABXaWR0aFJlcXVlc3QEBwAAAA0AAABIZWlnaHRSZXF1ZXN0BAcAAAALAAAARGVzY3JpcHRpb24=
+> AwAAAAMFAAAABgAAAFNvdXJjZQQAAABsb2dvBAUAAAAEAAAASWNvbgMFAAAABgAAAEFzcGVjdAQAAABGaWxsBAUAAAARAAAASG9yaXpvbnRhbE9wdGlvbnMEBQAAAA8AAABWZXJ0aWNhbE9wdGlvbnMEBQAAAAwAAABXaWR0aFJlcXVlc3QEBQAAAA0AAABIZWlnaHRSZXF1ZXN0BAUAAAALAAAARGVzY3JpcHRpb24DBwAAAAYAAABTb3VyY2UEAAAAbG9nbwQHAAAABAAAAEljb24DBwAAAAYAAABBc3BlY3QEAAAARmlsbAQHAAAAEQAAAEhvcml6b250YWxPcHRpb25zBAcAAAAPAAAAVmVydGljYWxPcHRpb25zBAcAAAAMAAAAV2lkdGhSZXF1ZXN0BAcAAAANAAAASGVpZ2h0UmVxdWVzdAQHAAAACwAAAERlc2NyaXB0aW9u
   SetAttribute 5 Source=logo
   RemoveAttribute 5 Icon
+  SetAttribute 5 Aspect=Fill
   RemoveAttribute 5 HorizontalOptions
   RemoveAttribute 5 VerticalOptions
   RemoveAttribute 5 WidthRequest
@@ -47,6 +48,7 @@
   RemoveAttribute 5 Description
   SetAttribute 7 Source=logo
   RemoveAttribute 7 Icon
+  SetAttribute 7 Aspect=Fill
   RemoveAttribute 7 HorizontalOptions
   RemoveAttribute 7 VerticalOptions
   RemoveAttribute 7 WidthRequest
@@ -56,15 +58,17 @@
 |   1 NavigationStack @back=1
 |     2 Page Route="/"
 |       3 VStack
-|         5 Image Source="logo"
+|         5 Image Aspect="Fill" Source="logo"
 |         4 #text "\n    "
 |         6 HStack
-|           7 Image Source="logo"
-> AwAAAAQFAAAABgAAAFNvdXJjZQMFAAAABAAAAEljb24DAAAAUnVuAwUAAAALAAAAQXBwbGVTeW1ib2wNAAAAZmlndXJlLmhpa2luZwMFAAAADAAAAE1hdGVyaWFsSWNvbgYAAABIaWtpbmcDBQAAABEAAABIb3Jpem9udGFsT3B0aW9ucwQAAABGaWxsAwUAAAAPAAAAVmVydGljYWxPcHRpb25zBgAAAENlbnRlcgMFAAAADAAAAFdpZHRoUmVxdWVzdAIAAAAzMgMFAAAADQAAAEhlaWdodFJlcXVlc3QCAAAAMzIDBQAAAAsAAABEZXNjcmlwdGlvbgQAAABIaWtlBAcAAAAGAAAAU291cmNlAwcAAAAEAAAASWNvbgMAAABSdW4DBwAAAAsAAABBcHBsZVN5bWJvbA0AAABmaWd1cmUuaGlraW5nAwcAAAAMAAAATWF0ZXJpYWxJY29uBgAAAEhpa2luZwMHAAAAEQAAAEhvcml6b250YWxPcHRpb25zBAAAAEZpbGwDBwAAAA8AAABWZXJ0aWNhbE9wdGlvbnMGAAAAQ2VudGVyAwcAAAAMAAAAV2lkdGhSZXF1ZXN0AgAAADMyAwcAAAANAAAASGVpZ2h0UmVxdWVzdAIAAAAzMgMHAAAACwAAAERlc2NyaXB0aW9uBAAAAEhpa2U=
+|           7 Image Aspect="Fill" Source="logo"
+> AwAAAAQFAAAABgAAAFNvdXJjZQMFAAAABAAAAEljb24DAAAAUnVuAwUAAAALAAAAQXBwbGVTeW1ib2wNAAAAZmlndXJlLmhpa2luZwMFAAAADAAAAE1hdGVyaWFsSWNvbgYAAABIaWtpbmcEBQAAAAYAAABBc3BlY3QDBQAAAAkAAABUaW50Q29sb3IHAAAAUHJpbWFyeQMFAAAAEQAAAEhvcml6b250YWxPcHRpb25zBAAAAEZpbGwDBQAAAA8AAABWZXJ0aWNhbE9wdGlvbnMGAAAAQ2VudGVyAwUAAAAMAAAAV2lkdGhSZXF1ZXN0AgAAADMyAwUAAAANAAAASGVpZ2h0UmVxdWVzdAIAAAAzMgMFAAAACwAAAERlc2NyaXB0aW9uBAAAAEhpa2UEBwAAAAYAAABTb3VyY2UDBwAAAAQAAABJY29uAwAAAFJ1bgMHAAAACwAAAEFwcGxlU3ltYm9sDQAAAGZpZ3VyZS5oaWtpbmcDBwAAAAwAAABNYXRlcmlhbEljb24GAAAASGlraW5nBAcAAAAGAAAAQXNwZWN0AwcAAAAJAAAAVGludENvbG9yBwAAAFByaW1hcnkDBwAAABEAAABIb3Jpem9udGFsT3B0aW9ucwQAAABGaWxsAwcAAAAPAAAAVmVydGljYWxPcHRpb25zBgAAAENlbnRlcgMHAAAADAAAAFdpZHRoUmVxdWVzdAIAAAAzMgMHAAAADQAAAEhlaWdodFJlcXVlc3QCAAAAMzIDBwAAAAsAAABEZXNjcmlwdGlvbgQAAABIaWtl
   RemoveAttribute 5 Source
   SetAttribute 5 Icon=Run
   SetAttribute 5 AppleSymbol=figure.hiking
   SetAttribute 5 MaterialIcon=Hiking
+  RemoveAttribute 5 Aspect
+  SetAttribute 5 TintColor=Primary
   SetAttribute 5 HorizontalOptions=Fill
   SetAttribute 5 VerticalOptions=Center
   SetAttribute 5 WidthRequest=32
@@ -74,6 +78,8 @@
   SetAttribute 7 Icon=Run
   SetAttribute 7 AppleSymbol=figure.hiking
   SetAttribute 7 MaterialIcon=Hiking
+  RemoveAttribute 7 Aspect
+  SetAttribute 7 TintColor=Primary
   SetAttribute 7 HorizontalOptions=Fill
   SetAttribute 7 VerticalOptions=Center
   SetAttribute 7 WidthRequest=32
@@ -83,7 +89,7 @@
 |   1 NavigationStack @back=1
 |     2 Page Route="/"
 |       3 VStack
-|         5 Image AppleSymbol="figure.hiking" Description="Hike" HeightRequest="32" HorizontalOptions="Fill" Icon="Run" MaterialIcon="Hiking" VerticalOptions="Center" WidthRequest="32"
+|         5 Image AppleSymbol="figure.hiking" Description="Hike" HeightRequest="32" HorizontalOptions="Fill" Icon="Run" MaterialIcon="Hiking" TintColor="Primary" VerticalOptions="Center" WidthRequest="32"
 |         4 #text "\n    "
 |         6 HStack
-|           7 Image AppleSymbol="figure.hiking" Description="Hike" HeightRequest="32" HorizontalOptions="Fill" Icon="Run" MaterialIcon="Hiking" VerticalOptions="Center" WidthRequest="32"
+|           7 Image AppleSymbol="figure.hiking" Description="Hike" HeightRequest="32" HorizontalOptions="Fill" Icon="Run" MaterialIcon="Hiking" TintColor="Primary" VerticalOptions="Center" WidthRequest="32"

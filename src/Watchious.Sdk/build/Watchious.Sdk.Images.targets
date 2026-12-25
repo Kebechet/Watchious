@@ -1,0 +1,124 @@
+<!--
+  The app's images, like MAUI's: Resources/Images/*.png, *.jpg and *.svg (Watchious.Sdk.props), shown with
+  <Image Source="name" />. Wear OS gets them as Android drawables, watchOS as files in the app bundle, the preview next to
+  its program.
+
+  An SVG, and a PNG or JPEG with a BaseSize, is drawn when the app is built (README, "Images"), in the sizes the watches need:
+    <WatchiousImage Update="Resources/Images/photo.jpg" BaseSize="120,80" />
+  The others go into the app as they are.
+-->
+<Project>
+
+  <ItemGroup Condition="'$(EnableDefaultWatchiousImages)' != 'false'">
+    <None Remove="Resources/Images/**" />
+    <Content Remove="Resources/Images/**" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <_WatchiousImagePlatform Condition="'$(WatchiousTargetPlatform)' == 'android'">wearos</_WatchiousImagePlatform>
+    <!-- On Windows a watchOS build happens on the Mac, which draws them there. -->
+    <_WatchiousImagePlatform Condition="'$(WatchiousTargetPlatform)' == 'watchos' And '$(WatchiousBuildsOnRemoteMac)' != 'true'">watchos</_WatchiousImagePlatform>
+    <_WatchiousImagePlatform Condition="'$(WatchiousIsPreview)' == 'true'">preview</_WatchiousImagePlatform>
+    <_WatchiousImageDirectory>$(MSBuildProjectDirectory)/$(IntermediateOutputPath)watchious-images/</_WatchiousImageDirectory>
+    <!-- Inside the Watchious repository the app builds the tool from source (the reference below); a packed SDK
+         carries it. -->
+    <WatchiousImageTool Condition="'$(WatchiousImageTool)' == '' And '$(WatchiousUseProjectReferences)' == 'true'">$(WatchiousRepositoryRoot)src/Watchious.Images/bin/$(Configuration)/net10.0/Watchious.Images.dll</WatchiousImageTool>
+    <WatchiousImageTool Condition="'$(WatchiousImageTool)' == ''">$(WatchiousSdkDirectory)imagetool/Watchious.Images.dll</WatchiousImageTool>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <_WatchiousPlainImage Include="@(WatchiousImage->WithMetadataValue('BaseSize', '')->WithoutMetadataValue('Extension', '.svg'))" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(_WatchiousImagePlatform)' == 'wearos'">
+    <!-- .NET for Android names a resource after its path below MonoAndroidResourcePrefix. -->
+    <AndroidResource Include="@(_WatchiousPlainImage)" Link="$(MonoAndroidResourcePrefix)\drawable\%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(_WatchiousImagePlatform)' == 'preview'">
+    <None Include="@(_WatchiousPlainImage)" Link="Resources\Images\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!-- The tool draws the app's icon too. -->
+  <ItemGroup Condition="'$(WatchiousUseProjectReferences)' == 'true' And '$(_WatchiousImagePlatform)' != '' And '@(WatchiousAppIcon)@(WatchiousNotificationIcon)@(WatchiousImage)' != ''">
+    <ProjectReference Include="$(WatchiousRepositoryRoot)src/Watchious.Images/Watchious.Images.csproj"
+                      ReferenceOutputAssembly="false" Private="false" SkipGetTargetFrameworkProperties="true"
+                      GlobalPropertiesToRemove="TargetFramework;RuntimeIdentifier;SelfContained" />
+  </ItemGroup>
+
+  <!-- Android's rule for resource names, checked on both platforms so an image that works on one works on both. -->
+  <Target Name="_WatchiousCheckImageNames" BeforeTargets="BeforeBuild" Condition="'@(WatchiousImage)' != ''">
+    <Error Condition="!$([System.Text.RegularExpressions.Regex]::IsMatch('%(WatchiousImage.Filename)', '^[a-z][a-z0-9_]*$'))"
+           Code="WATCHIOUS015" HelpLink="$(_WatchiousHelpLink)015" File="$(MSBuildProjectFullPath)"
+           Text="Watchious: the image name '%(WatchiousImage.Filename)' must be lowercase letters, digits and _, starting with a letter, as Android requires of resource names." />
+  </Target>
+
+  <!-- The images and their settings in a file: the tool reads them from it, and a change to them draws the images again. -->
+  <Target Name="_WatchiousImageSettings">
+    <PropertyGroup>
+      <_WatchiousImageOutput>$(_WatchiousImageDirectory)$(_WatchiousImagePlatform)/</_WatchiousImageOutput>
+      <_WatchiousImageSettingsFile>$(_WatchiousImageDirectory)$(_WatchiousImagePlatform).settings</_WatchiousImageSettingsFile>
+      <_WatchiousImageStamp>$(_WatchiousImageDirectory)$(_WatchiousImagePlatform).stamp</_WatchiousImageStamp>
+    </PropertyGroup>
+    <ItemGroup>
+      <_WatchiousImageSetting Include="platform=$(_WatchiousImagePlatform)" />
+      <_WatchiousImageSetting Include="origin=$(MSBuildProjectFullPath)" />
+      <_WatchiousImageSetting Include="output=$(_WatchiousImageOutput)" />
+      <_WatchiousImageSetting Include="@(WatchiousImage->'image=%(BaseSize)|%(FullPath)')" />
+    </ItemGroup>
+    <WriteLinesToFile File="$(_WatchiousImageSettingsFile)" Lines="@(_WatchiousImageSetting)" Overwrite="true"
+                      WriteOnlyWhenDifferent="true" />
+    <ItemGroup>
+      <FileWrites Include="$(_WatchiousImageSettingsFile)" />
+    </ItemGroup>
+  </Target>
+
+  <Target Name="_WatchiousDrawImageFiles" DependsOnTargets="_WatchiousImageSettings"
+          Inputs="@(WatchiousImage);$(_WatchiousImageSettingsFile);$(WatchiousImageTool)"
+          Outputs="$(_WatchiousImageStamp)">
+    <PropertyGroup>
+      <_WatchiousDotNet>$(DOTNET_HOST_PATH)</_WatchiousDotNet>
+      <_WatchiousDotNet Condition="'$(_WatchiousDotNet)' == ''">dotnet</_WatchiousDotNet>
+    </PropertyGroup>
+    <!-- Building only the live host builds no referenced project before it. -->
+    <MSBuild Condition="'$(WatchiousUseProjectReferences)' == 'true' And !Exists('$(WatchiousImageTool)')"
+             Projects="$(WatchiousRepositoryRoot)src/Watchious.Images/Watchious.Images.csproj"
+             RemoveProperties="TargetFramework;RuntimeIdentifier;SelfContained" />
+    <RemoveDir Directories="$(_WatchiousImageOutput)" />
+    <!-- The tool reports a problem as an error of the project; the check after it covers a crash that printed none. -->
+    <Exec Command="&quot;$(_WatchiousDotNet)&quot; &quot;$(WatchiousImageTool)&quot; images &quot;$(_WatchiousImageSettingsFile)&quot;" IgnoreExitCode="true">
+      <Output TaskParameter="ExitCode" PropertyName="_WatchiousImageExitCode" />
+    </Exec>
+    <Error Condition="'$(_WatchiousImageExitCode)' != '0'"
+           Code="WATCHIOUS031" HelpLink="$(_WatchiousHelpLink)031" File="$(MSBuildProjectFullPath)"
+           Text="WatchiousImage: drawing the images failed ($(WatchiousImageTool) exited with $(_WatchiousImageExitCode))." />
+    <Touch Files="$(_WatchiousImageStamp)" AlwaysCreate="true" />
+  </Target>
+
+  <!-- _WatchiousDrawnImage are the files it drew, and _WatchiousAppImageFile all that go into a watch app's bundle. -->
+  <Target Name="_WatchiousDrawImages" DependsOnTargets="_WatchiousDrawImageFiles"
+          Condition="'@(WatchiousImage)' != '' And '$(_WatchiousImagePlatform)' != '' And '$(DesignTimeBuild)' != 'true'">
+    <ItemGroup>
+      <_WatchiousDrawnImage Include="$(_WatchiousImageOutput)**/*" />
+      <_WatchiousAppImageFile Include="@(_WatchiousPlainImage);@(_WatchiousDrawnImage)" />
+      <FileWrites Include="$(_WatchiousImageStamp);@(_WatchiousDrawnImage)" />
+    </ItemGroup>
+  </Target>
+
+  <!-- Before .NET for Android collects the resources. Metadata named with its item type: an unqualified %(RecursiveDir) in a
+       target batches over the app's other AndroidResource items too and moves them. -->
+  <Target Name="_WatchiousWearOSImages" BeforeTargets="_ComputeAndroidResourcePaths" DependsOnTargets="_WatchiousDrawImages"
+          Condition="'$(_WatchiousImagePlatform)' == 'wearos'">
+    <ItemGroup>
+      <AndroidResource Include="@(_WatchiousDrawnImage)"
+                       Link="$(MonoAndroidResourcePrefix)\%(_WatchiousDrawnImage.RecursiveDir)%(_WatchiousDrawnImage.Filename)%(_WatchiousDrawnImage.Extension)" />
+    </ItemGroup>
+  </Target>
+
+  <!-- Before IncrementalClean, which deletes the ones that a build no longer writes. -->
+  <Target Name="_WatchiousPreviewImages" AfterTargets="CopyFilesToOutputDirectory" DependsOnTargets="_WatchiousDrawImages"
+          Condition="'$(_WatchiousImagePlatform)' == 'preview'">
+    <Copy SourceFiles="@(_WatchiousDrawnImage)" DestinationFolder="$(OutDir)Resources/Images" SkipUnchangedFiles="true">
+      <Output TaskParameter="CopiedFiles" ItemName="FileWrites" />
+    </Copy>
+  </Target>
+
+</Project>

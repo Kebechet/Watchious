@@ -1094,10 +1094,22 @@ main {
     justify-content: center;
 }
 
+.image.picture {
+    position: relative;
+}
+
+.image.picture.sized {
+    display: inline-flex;
+}
+
 .image img {
     max-width: 100%;
     max-height: 100%;
-    object-fit: contain;
+}
+
+.picture-tint {
+    position: absolute;
+    inset: 0;
 }
 
 .icon {

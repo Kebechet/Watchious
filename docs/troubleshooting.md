@@ -75,6 +75,22 @@ full white rectangle there. Either the `WatchiousAppIcon` is such a picture, for
 `<WatchiousNotificationIcon Include="Resources/AppIcon/notification.svg" />`. The build says it only when it draws the icon. See
 [App icon](../src/Watchious.Sdk/README.md#app-icon).
 
+### WATCHIOUS030
+
+*Warning.* A picture in `Resources/Images` is far larger than any watch's screen. It makes the app larger, and a watch decodes all of
+its pixels to show it, four bytes for each one, so a large one can end the app. Give it the size it is shown at, and the build makes a
+small one for each watch: `<WatchiousImage Update="Resources/Images/photo.jpg" BaseSize="200,150" />`. The build says it only when it
+looks at the images again, after one of them has changed. See [Images](../src/Watchious.Sdk/README.md#images).
+
+### WATCHIOUS031
+
+*Error.* An image in `Resources/Images` can't be drawn. The message says which one and why:
+
+- It isn't an SVG, PNG or JPEG file, or it is damaged.
+- Its `BaseSize` isn't a size, such as `40,20`, or `40` for both sides.
+- Two have the same name, such as `logo.svg` and `logo.png`: `<Image Source="logo" />` could be either. Or the project file has a
+  `<WatchiousImage Include="..." />` for a file in `Resources/Images`, which the SDK takes by itself: write `Update`.
+
 ### WATCHIOUS029
 
 *Error.* Something is wrong with the app's [languages](../README.md#localization) or its translated names:

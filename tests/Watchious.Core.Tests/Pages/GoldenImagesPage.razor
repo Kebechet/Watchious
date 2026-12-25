@@ -1,0 +1,48 @@
+@inherits GoldenPage
+
+@* An app's image of 60 x 40, from tests/images. Step 0: every Aspect in a square. Step 1: tinted. Step 2: its own size, and one side
+   given. Step 3: across the width, and one that is larger than a watch. *@
+@if (State.Step < 2)
+{
+    <ScrollView>
+        <HStack Spacing="8">
+            @foreach (var aspect in new[] { Aspect.AspectFit, Aspect.AspectFill })
+            {
+                <Image Source="golden_photo" Aspect="aspect" WidthRequest="56" HeightRequest="56" TintColor="@tint" BackgroundColor="@background" />
+            }
+        </HStack>
+        <HStack Spacing="8">
+            @foreach (var aspect in new[] { Aspect.Fill, Aspect.Center })
+            {
+                <Image Source="golden_photo" Aspect="aspect" WidthRequest="56" HeightRequest="56" TintColor="@tint" BackgroundColor="@background" />
+            }
+        </HStack>
+        <Image Icon="Icon.Heart" TintColor="@tint" />
+    </ScrollView>
+}
+else if (State.Step == 2)
+{
+    <ScrollView>
+        <HStack Spacing="6">
+            <Image Source="golden_photo" />
+            <Image Source="golden_photo" WidthRequest="30" />
+            <Image Source="golden_photo" HeightRequest="30" />
+        </HStack>
+        <Image Source="golden_photo" WidthRequest="90" />
+        <Image Source="golden_photo" MinimumWidthRequest="80" MinimumHeightRequest="30" BackgroundColor="@background" />
+    </ScrollView>
+}
+else
+{
+    <ScrollView>
+        <Image Source="golden_photo" Aspect="Aspect.AspectFill" HeightRequest="50" HorizontalOptions="LayoutOptions.Fill" />
+        <Label>Lake</Label>
+        <Image Source="golden_photo" WidthRequest="400" HeightRequest="60" Aspect="Aspect.Fill" />
+    </ScrollView>
+}
+
+@code {
+    private readonly Color background = Color.FromArgb("#303030");
+
+    private Color? tint => AtStep<Color?>(null, Color.FromArgb("#FFC850"), null, null);
+}

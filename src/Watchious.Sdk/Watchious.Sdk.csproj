@@ -11,7 +11,7 @@
     <PackageType>MSBuildSdk</PackageType>
     <Description>The Watchious MSBuild SDK: one project for Wear OS and watchOS watch apps written in Razor.</Description>
     <PackageTags>$(PackageTags);msbuild;msbuild-sdk</PackageTags>
-    <!-- The Wear OS live host is built with AndroidX, Kotlin and other Apache-2.0 libraries; the icon tool carries
+    <!-- The Wear OS live host is built with AndroidX, Kotlin and other Apache-2.0 libraries; the image tool carries
          SkiaSharp (with Skia, BSD-3-Clause), HarfBuzzSharp and Svg.Skia, whose Svg.Custom is MS-PL
          (THIRD-PARTY-NOTICES.txt). -->
     <PackageLicenseExpression>MIT AND Apache-2.0 AND MS-PL AND BSD-3-Clause</PackageLicenseExpression>
@@ -20,10 +20,10 @@
     <EnableDefaultItems>false</EnableDefaultItems>
     <!-- NU5128: an SDK package has no lib/ assembly on purpose. NU5129: NuGet looks for build/<package id>.props and
          .targets, but an SDK package is never a PackageReference: Sdk/Sdk.props and Sdk.targets import the build/
-         files by path. NU5100: the assemblies of the icon tool and the doctor are run with dotnet, never referenced. -->
+         files by path. NU5100: the assemblies of the image tool and the doctor are run with dotnet, never referenced. -->
     <NoWarn>$(NoWarn);NU5128;NU5129;NU5100</NoWarn>
     <_WatchiousWearOSLiveApk>..\..\platforms\WearOS\live\build\outputs\apk\release\live-release.apk</_WatchiousWearOSLiveApk>
-    <_WatchiousAppIconTool>..\..\artifacts\appicon\</_WatchiousAppIconTool>
+    <_WatchiousImageTool>..\..\artifacts\imagetool\</_WatchiousImageTool>
     <_WatchiousDoctor>..\..\artifacts\doctor\</_WatchiousDoctor>
   </PropertyGroup>
 
@@ -39,13 +39,13 @@
     <None Include="THIRD-PARTY-NOTICES.txt" Pack="true" PackagePath="" />
   </ItemGroup>
 
-  <!-- The icon tool (Watchious.Sdk.AppIcon.targets), published by .github/scripts/pack.sh: its assemblies, the licenses,
+  <!-- The image tool (Watchious.Sdk.AppIcon.targets), published by .github/scripts/pack.sh: its assemblies, the licenses,
        and the native libraries for the computers an app is built on (Windows, macOS, Linux; x64 and Arm64), which the
        tool's project keeps, without their debug symbols. -->
   <ItemGroup>
-    <None Include="$(_WatchiousAppIconTool)*.dll;$(_WatchiousAppIconTool)*.json" Pack="true" PackagePath="appicon/" />
-    <None Include="$(_WatchiousAppIconTool)notices/*" Pack="true" PackagePath="appicon/notices/" />
-    <None Include="$(_WatchiousAppIconTool)runtimes/**" Pack="true" PackagePath="appicon/runtimes/" />
+    <None Include="$(_WatchiousImageTool)*.dll;$(_WatchiousImageTool)*.json" Pack="true" PackagePath="imagetool/" />
+    <None Include="$(_WatchiousImageTool)notices/*" Pack="true" PackagePath="imagetool/notices/" />
+    <None Include="$(_WatchiousImageTool)runtimes/**" Pack="true" PackagePath="imagetool/runtimes/" />
   </ItemGroup>
 
   <!-- The doctor (Watchious.Sdk.Doctor.targets), also published by .github/scripts/pack.sh. -->
@@ -58,9 +58,9 @@
            Text="Watchious: the doctor isn't published: run dotnet publish src/Watchious.Doctor -c Release -o artifacts/doctor, or pack with .github/scripts/pack.sh, which does." />
   </Target>
 
-  <Target Name="_WatchiousCheckAppIconTool" BeforeTargets="_GetPackageFiles">
-    <Error Condition="!Exists('$(_WatchiousAppIconTool)Watchious.AppIcon.dll')"
-           Text="Watchious: the icon tool isn't published: run dotnet publish src/Watchious.AppIcon -c Release -o artifacts/appicon, or pack with .github/scripts/pack.sh, which does." />
+  <Target Name="_WatchiousCheckImageTool" BeforeTargets="_GetPackageFiles">
+    <Error Condition="!Exists('$(_WatchiousImageTool)Watchious.Images.dll')"
+           Text="Watchious: the image tool isn't published: run dotnet publish src/Watchious.Images -c Release -o artifacts/imagetool, or pack with .github/scripts/pack.sh, which does." />
   </Target>
 
   <!-- Gradle builds the Wear OS live host, signed with the repository's live key: .github/scripts/pack.sh runs it first. -->

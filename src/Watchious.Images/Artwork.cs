@@ -1,7 +1,7 @@
 using SkiaSharp;
 using Svg.Skia;
 
-namespace Watchious.AppIcon;
+namespace Watchious.Images;
 
 // A picture or background from a file: an SVG, drawn as vectors at whatever size it is drawn, or a PNG or JPEG.
 internal sealed class Artwork : IDisposable
@@ -29,7 +29,7 @@ internal sealed class Artwork : IDisposable
     {
         if (!File.Exists(path))
         {
-            throw new AppIconException($"{setting} '{path}' doesn't exist.");
+            throw new ImageException($"{setting} '{path}' doesn't exist.");
         }
 
         var extension = Path.GetExtension(path).ToLowerInvariant();
@@ -37,12 +37,12 @@ internal sealed class Artwork : IDisposable
         {
             ".svg" => LoadSvg(path, setting),
             ".png" or ".jpg" or ".jpeg" => LoadImage(path, setting),
-            _ => throw new AppIconException($"{setting} '{path}' is a {extension} file: use an SVG, PNG or JPEG."),
+            _ => throw new ImageException($"{setting} '{path}' is a {extension} file: use an SVG, PNG or JPEG."),
         };
         if (artwork.Bounds.Width <= 0 || artwork.Bounds.Height <= 0)
         {
             artwork.Dispose();
-            throw new AppIconException($"{setting} '{path}' has no size: give the SVG a width and height, or a viewBox.");
+            throw new ImageException($"{setting} '{path}' has no size: give the SVG a width and height, or a viewBox.");
         }
 
         return artwork;
@@ -54,6 +54,9 @@ internal sealed class Artwork : IDisposable
         var scale = Math.Min(box.Width / Bounds.Width, box.Height / Bounds.Height);
         Draw(canvas, Centered(box, scale), paint);
     }
+
+    // In the size of the box, whatever its own proportions.
+    public void DrawInto(SKCanvas canvas, SKRect box) => Draw(canvas, box, null);
 
     // Filling the box, centered, and cut where it is longer than the box.
     public void DrawCovering(SKCanvas canvas, SKRect box)
@@ -78,7 +81,7 @@ internal sealed class Artwork : IDisposable
         if (picture is null)
         {
             svg.Dispose();
-            throw new AppIconException($"{setting} '{path}' isn't an SVG that can be drawn.");
+            throw new ImageException($"{setting} '{path}' isn't an SVG that can be drawn.");
         }
 
         return new Artwork(svg, picture);
@@ -89,7 +92,7 @@ internal sealed class Artwork : IDisposable
         var image = SKImage.FromEncodedData(path);
         if (image is null)
         {
-            throw new AppIconException($"{setting} '{path}' isn't a PNG or JPEG that can be read.");
+            throw new ImageException($"{setting} '{path}' isn't a PNG or JPEG that can be read.");
         }
 
         return new Artwork(image);
@@ -115,7 +118,10 @@ internal sealed class Artwork : IDisposable
         }
         else if (_image is not null)
         {
-            canvas.DrawImage(_image, destination, new SKSamplingOptions(SKCubicResampler.Mitchell), paint);
+            // The cubic one looks at 16 pixels only, and would leave out most of a photo that gets far smaller.
+            var isFarSmaller = destination.Width * 2 < Bounds.Width;
+            var sampling = isFarSmaller ? new SKSamplingOptions(SKFilterMode.Linear, SKMipmapMode.Linear) : new SKSamplingOptions(SKCubicResampler.Mitchell);
+            canvas.DrawImage(_image, destination, sampling, paint);
         }
     }
 }

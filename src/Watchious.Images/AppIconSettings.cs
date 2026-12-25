@@ -1,7 +1,7 @@
 using System.Globalization;
 using SkiaSharp;
 
-namespace Watchious.AppIcon;
+namespace Watchious.Images;
 
 // A WatchiousAppIcon item: the picture (its Include), how much of the icon's width it takes, the color it is painted
 // in, and what is behind it.
@@ -26,7 +26,7 @@ public sealed record AppIconSettings(
         var isNumber = float.TryParse(number, NumberStyles.Float, CultureInfo.InvariantCulture, out var percent);
         if (!isPercentage || !isNumber || percent < 1 || percent > 100)
         {
-            throw new AppIconException($"ForegroundSize '{text}' isn't a percentage from 1% to 100%, such as 65%.");
+            throw new ImageException($"ForegroundSize '{text}' isn't a percentage from 1% to 100%, such as 65%.");
         }
 
         return percent / 100;
@@ -39,7 +39,7 @@ public sealed record AppIconSettings(
         var isHex = digits.Length is 3 or 6 or 8 && digits.All(char.IsAsciiHexDigit);
         if (!isHex)
         {
-            throw new AppIconException($"{setting} '{text}' isn't a color: use #RRGGBB, #AARRGGBB or #RGB.");
+            throw new ImageException($"{setting} '{text}' isn't a color: use #RRGGBB, #AARRGGBB or #RGB.");
         }
 
         if (digits.Length == 3)
@@ -56,6 +56,3 @@ public sealed record AppIconSettings(
         return new SKColor(argb);
     }
 }
-
-// A setting or a file the icon can't be drawn from, reported as a build error.
-public sealed class AppIconException(string message) : Exception(message);

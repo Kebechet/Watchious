@@ -9,7 +9,7 @@ Maven Central, https://repo1.maven.org/maven2/; for Guava ListenableFuture, its 
 the Apache License, Version 2.0. The libraries are the release runtime classpath of the Gradle module
 platforms/WearOS/live (./gradlew :live:dependencies --configuration releaseRuntimeClasspath).
 
-It also contains the icon tool, appicon/: Watchious.AppIcon.dll, which draws an app's WatchiousAppIcon when the app is
+It also contains the image tool, imagetool/: Watchious.Images.dll, which draws an app's WatchiousAppIcon when the app is
 built, with the third-party libraries of components 8 to 12 below, each under its own license.
 
 1. AndroidX (Android Jetpack) libraries, among them Compose and Wear Compose
@@ -173,37 +173,37 @@ built, with the third-party libraries of components 8 to 12 below, each under it
 8. SkiaSharp
    NuGet packages: SkiaSharp 4.158.0, SkiaSharp.NativeAssets.Win32 4.158.0, SkiaSharp.NativeAssets.macOS 4.158.0,
      SkiaSharp.NativeAssets.Linux.NoDependencies 4.158.0
-   In this package: appicon/SkiaSharp.dll, and its native library in appicon/runtimes/<platform>/native/:
+   In this package: imagetool/SkiaSharp.dll, and its native library in imagetool/runtimes/<platform>/native/:
      libSkiaSharp.dll (Windows), libSkiaSharp.dylib (macOS), libSkiaSharp.so (Linux)
    Project: https://github.com/mono/SkiaSharp
-   License: MIT, in appicon/notices/SkiaSharp-LICENSE.txt. The native library is built from Skia (BSD-3-Clause) and
-     the other libraries that appicon/notices/SkiaSharp-THIRD-PARTY-NOTICES.txt names, with their licenses.
+   License: MIT, in imagetool/notices/SkiaSharp-LICENSE.txt. The native library is built from Skia (BSD-3-Clause) and
+     the other libraries that imagetool/notices/SkiaSharp-THIRD-PARTY-NOTICES.txt names, with their licenses.
 
 9. HarfBuzzSharp
    NuGet packages: HarfBuzzSharp 14.4.0, HarfBuzzSharp.NativeAssets.Win32 14.4.0, HarfBuzzSharp.NativeAssets.macOS
      14.4.0, HarfBuzzSharp.NativeAssets.Linux 14.4.0
-   In this package: appicon/HarfBuzzSharp.dll, and its native library in appicon/runtimes/<platform>/native/:
+   In this package: imagetool/HarfBuzzSharp.dll, and its native library in imagetool/runtimes/<platform>/native/:
      libHarfBuzzSharp.dll (Windows), libHarfBuzzSharp.dylib (macOS), libHarfBuzzSharp.so (Linux)
    Project: https://github.com/mono/SkiaSharp
-   License: MIT, in appicon/notices/HarfBuzzSharp-LICENSE.txt. The native library is built from HarfBuzz and the other
-     libraries that appicon/notices/HarfBuzzSharp-THIRD-PARTY-NOTICES.txt names, with their licenses.
+   License: MIT, in imagetool/notices/HarfBuzzSharp-LICENSE.txt. The native library is built from HarfBuzz and the other
+     libraries that imagetool/notices/HarfBuzzSharp-THIRD-PARTY-NOTICES.txt names, with their licenses.
 
 10. Svg.Skia
    NuGet packages: Svg.Skia 5.2.4, Svg.Model 5.2.4, Svg.Animation 5.2.4, Svg.SceneGraph 5.2.4, ShimSkiaSharp 5.2.4
-   In this package: appicon/Svg.Skia.dll, appicon/Svg.Model.dll, appicon/Svg.Animation.dll,
-     appicon/Svg.SceneGraph.dll, appicon/ShimSkiaSharp.dll
+   In this package: imagetool/Svg.Skia.dll, imagetool/Svg.Model.dll, imagetool/Svg.Animation.dll,
+     imagetool/Svg.SceneGraph.dll, imagetool/ShimSkiaSharp.dll
    Project: https://github.com/wieslawsoltes/Svg.Skia
    License: MIT, below
 
 11. Svg.Custom
    NuGet package: Svg.Custom 5.2.4, Svg.Skia's build of the SVG library (https://github.com/svg-net/SVG)
-   In this package: appicon/Svg.Custom.dll
+   In this package: imagetool/Svg.Custom.dll
    Project: https://github.com/wieslawsoltes/Svg.Skia
    License: MS-PL (Microsoft Public License), below
 
 12. ExCSS
    NuGet package: ExCSS 4.3.1
-   In this package: appicon/ExCSS.dll
+   In this package: imagetool/ExCSS.dll
    Project: https://github.com/TylerBrinks/ExCSS
    License: MIT, below
 

@@ -121,8 +121,34 @@ Without the item, an app keeps its icon each platform's own way: `Platforms/watc
 with the item (`WATCHIOUS007`), and when a platform has more than one item or the item can't be drawn: a missing or
 unsupported file, a size or color it can't read (`WATCHIOUS006`, with the reason).
 
-The icon tool (`appicon/` in this package) runs with the `dotnet` that builds the app and draws with SkiaSharp and
-Svg.Skia, as MAUI's own icon tool does. It carries their native libraries for Windows, macOS and Linux (x64 and Arm64).
+The image tool (`imagetool/` in this package) runs with the `dotnet` that builds the app and draws with SkiaSharp and
+Svg.Skia, as MAUI's own image tool does. It carries their native libraries for Windows, macOS and Linux (x64 and Arm64).
+
+## Images
+
+The files in `Resources/Images` (`.svg`, `.png` and `.jpg`) are the app's images, which `<Image Source="logo" />` shows by their name
+without the extension. A name has only lowercase letters, digits and `_`, and starts with a letter (`WATCHIOUS015`).
+
+An SVG is drawn when the app is built, in the pixels each watch needs, so that it is sharp. It has its own size, unless the project
+file gives it another one, in points on watchOS and dp on Wear OS, as MAUI's `BaseSize`:
+
+```xml
+<ItemGroup>
+  <WatchiousImage Update="Resources/Images/logo.svg" BaseSize="40,40" />
+  <WatchiousImage Update="Resources/Images/photo.jpg" BaseSize="200,150" />
+</ItemGroup>
+```
+
+A PNG or JPEG with a `BaseSize` is made smaller in the same way, which a photo needs: a watch decodes all pixels of a picture to
+show it, four bytes for each, so one of 4000 x 3000 takes 46 MB and more. ⚠️ Without a `BaseSize` it goes into the app as it is, with one
+pixel for each point or dp, and one that is far larger than a screen gets the warning `WATCHIOUS030`. A picture keeps its proportions
+within the `BaseSize`.
+
+- watchOS: `logo@2x.png` in the app's bundle, as every Apple Watch has two pixels for a point.
+- Wear OS: `drawable-hdpi`, `drawable-xhdpi` and `drawable-xxhdpi`. No watch has fewer pixels, so there is no `drawable-mdpi`.
+- The preview shows the picture of an Apple Watch.
+
+`EnableDefaultWatchiousImages` set to `false` takes only the files that the project names with `<WatchiousImage Include="..." />`.
 
 ## Languages
 
@@ -353,7 +379,7 @@ Watch7 over adb, and on an Apple Watch SE 3 with the app on Windows.
 ## License
 
 Watchious is MIT-licensed. The Wear OS live host in this package (`live/WearOS/watchious-live.apk`) is built with
-AndroidX, Kotlin and other libraries under the Apache License 2.0, and the icon tool (`appicon/`) carries SkiaSharp
+AndroidX, Kotlin and other libraries under the Apache License 2.0, and the image tool (`imagetool/`) carries SkiaSharp
 (with Skia, BSD-3-Clause), HarfBuzzSharp and Svg.Skia (MIT; its Svg.Custom under the MS-PL): `THIRD-PARTY-NOTICES.txt`
 in the package lists them, with their licenses.
 

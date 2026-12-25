@@ -403,6 +403,17 @@ cat > "$WORK_ABS/WatchiousOptional/Traps.razor" <<'EOF'
     private readonly System.Net.WebSockets.ClientWebSocket _socket = new();
 }
 EOF
+# An SVG that is drawn in a size of its own, and a PNG of 600 x 600, which is too large for a watch.
+mkdir -p "$WORK_ABS/WatchiousOptional/Resources/Images"
+printf '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"><circle cx="4" cy="4" r="4"/></svg>\n' \
+    > "$WORK_ABS/WatchiousOptional/Resources/Images/smoke_logo.svg"
+printf '%s' 'iVBORw0KGgoAAAANSUhEUgAAAlgAAAJYAQAAAACWHaVxAAAAtklEQVR42u3MMQ0AAAwDoPo33ZpYsgcEkN6Jy+VyuVwul8vlcrlcLpfL5XK5XC6Xy+VyuVwul8vlcrlcLpfL5XK5XC6Xy+VyuVwul8vlcrlcLpfL5XK5XC6Xy+VyuVwul8vlcrlcLpfL5XK5XC6Xy+VyuVwul8vlcrlcLpfL5XK5XC6Xy+VyuVwul8vlcrlcLpfL5XK5XC6Xy+VyuVwul8vlcrlcLpfL5XK5XC6Xy+VyuVwu18M1nqEiemOHnqAAAAAASUVORK5CYII=' \
+    | base64 --decode > "$WORK_ABS/WatchiousOptional/Resources/Images/smoke_photo.png"
+add_to_project "$WORK_ABS/WatchiousOptional/WatchiousOptional.csproj" '
+  <ItemGroup>
+    <WatchiousImage Update="Resources/Images/smoke_logo.svg" BaseSize="40" />
+  </ItemGroup>
+'
 # An invented Firebase project. Push finds the file itself, and the Release build below makes Android resources of it.
 cat > "$WORK_ABS/WatchiousOptional/Platforms/WearOS/google-services.json" <<EOF
 {
@@ -450,7 +461,7 @@ if [ "$WATCHOS" != true ]; then
     [ "$icons" = 'Landroidx/compose/material/icons/rounded/HikingKt;' ] \
         || fail "the Wear OS Release app doesn't have the one Material icon that its page names (${icons:-none})."
     echo "== Wear OS Release app: the Material icon that a page names, without an item; WATCHIOUS016 for an icon only an expression names"
-    # The template's WatchiousAppIcon: the SDK's icon tool drew an adaptive icon, which the manifest names.
+    # The template's WatchiousAppIcon: the SDK's image tool drew an adaptive icon, which the manifest names.
     apk="${apks%%$'\n'*}"
     aapt2="$(find "${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/nonexistent}}/build-tools" -name 'aapt2*' -type f 2>/dev/null | sort | tail -1 || true)"
     [ -n "$aapt2" ] || fail "no aapt2 in the Android SDK's build-tools, to read the Wear OS app's icon."
@@ -473,6 +484,12 @@ if [ "$WATCHOS" != true ]; then
     grep -q 'com\.google\.firebase\.messaging\.default_notification_icon' "$LOGS/apk-manifest.txt" \
         || fail "the Wear OS app's manifest doesn't name the notification icon for Firebase (log: $LOGS/apk-manifest.txt)."
     echo "== Wear OS notification icon: drawn from the WatchiousAppIcon"
+    densities="$(sed -n '/drawable\/smoke_logo$/,/ resource /p' "$LOGS/apk-resources.txt" | grep -oE '\([a-z]+dpi\)' | sort | tr '\n' ' ')"
+    [ "$densities" = '(hdpi) (xhdpi) (xxhdpi) ' ] && grep -q 'drawable/smoke_photo$' "$LOGS/apk-resources.txt" \
+        || fail "the Wear OS app doesn't have its SVG for each density (${densities:-none}) or its PNG (log: $LOGS/apk-resources.txt)."
+    grep -q 'warning WATCHIOUS030.*smoke_photo\.png' "$LOGS/build-android-release.log" && ! grep -q 'WATCHIOUS030.*smoke_logo' "$LOGS/build-android-release.log" \
+        || fail "the Wear OS build doesn't warn about the large PNG alone (log: $LOGS/build-android-release.log)."
+    echo "== Wear OS images: an SVG drawn for each density, and WATCHIOUS030 for a large PNG"
     # What the host and the optional packages need of the merged manifest, whichever Android version the .NET targets.
     # The names of C# classes have a generated package. INTERNET: .NET for Android adds it to debuggable builds only.
     # ACCESS_FINE_LOCATION: from the project's WatchiousUsageDescription Location.
@@ -718,6 +735,9 @@ EOF
     xcrun assetutil --info "$app_bundle/Assets.car" 2>/dev/null | grep '"Name" : "AppIcon"' > /dev/null \
         || fail "the watchOS app's Assets.car has no AppIcon: the template's WatchiousAppIcon wasn't drawn."
     echo "== watchOS app icon: drawn from the WatchiousAppIcon"
+    [ "$(sips -g pixelWidth "$app_bundle/smoke_logo@2x.png" | awk '/pixelWidth/ { print $2 }')" = 80 ] && [ -f "$app_bundle/smoke_photo.png" ] \
+        || fail "the watchOS app doesn't have its SVG in 80 pixels or its PNG: $(ls "$app_bundle")"
+    echo "== watchOS images: an SVG drawn for the watch, next to a PNG"
     info_plist="$app_bundle/Info.plist"
     ui_modes="$(plutil -extract UIBackgroundModes json -o - "$info_plist" | tr -d '[]"' | tr ',' '\n' | sort | tr '\n' ' ')"
     [ "$(plutil -extract WKBackgroundModes json -o - "$info_plist")" = '["workout-processing"]' ] && [ "$ui_modes" = 'audio location remote-notification ' ] \
@@ -859,6 +879,7 @@ else
     run live-watchos "$DOTNET" build "$APP2" -t:_WatchiousBuildLiveWatchApp -f $FRAMEWORK-watchos -nologo
     live_app="$(find "$WORK_ABS/WatchiousOptional/obj" -path "*$FRAMEWORK-watchos*" -name WatchiousLive.app -type d 2>/dev/null | head -1)"
     [ -n "$live_app" ] || fail "the watchOS live host wasn't built (no WatchiousLive.app in obj)."
+    [ -f "$live_app/smoke_logo@2x.png" ] || fail "the watchOS live host doesn't have the app's images: $(ls "$live_app")"
     codesign --verify "$live_app" || fail "the watchOS live host $live_app isn't signed."
     live_bundle_id="$(plutil -extract CFBundleIdentifier raw "$live_app/Info.plist")"
     live_platform="$(plutil -extract CFBundleSupportedPlatforms.0 raw "$live_app/Info.plist")"

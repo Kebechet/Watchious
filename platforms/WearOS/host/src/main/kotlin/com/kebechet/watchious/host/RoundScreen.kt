@@ -197,7 +197,7 @@ private fun UiNode.innerSpace(density: Density, parent: LayoutParent): InnerSpac
 // Never narrower than its longest word: a corner that is a little off the screen reads better than half a word on each line.
 internal fun Modifier.insideOf(row: UiNode, sides: () -> Sides): Modifier = layout { measurable, constraints ->
     val wanted = sides()
-    val (left, right) = if (wanted == Sides.None || row.takesAnyWidth()) {
+    val (left, right) = if (wanted == Sides.None || row.takesAnyWidth() || row.isPictureAcrossWidth()) {
         wanted
     } else {
         wanted.atMost(constraints.maxWidth - measurable.minIntrinsicWidth(constraints.maxHeight))

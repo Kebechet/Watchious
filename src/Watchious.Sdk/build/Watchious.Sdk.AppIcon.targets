@@ -1,7 +1,7 @@
 <!--
   The app's icon on both platforms, from one item (README, "App icon"):
     <WatchiousAppIcon Include="Resources/AppIcon/appicon.svg" BackgroundColor="#512BD4" />
-  with ForegroundSize (65% by default), ForegroundTintColor and BackgroundFile. The SDK's Watchious.AppIcon tool draws
+  with ForegroundSize (65% by default), ForegroundTintColor and BackgroundFile. The SDK's Watchious.Images tool draws
   it: for watchOS the AppIcon set of an asset catalog, for Wear OS an adaptive icon that the manifest names. Without the
   item, an app keeps its icon the platforms' own way (Platforms/watchOS/Assets.xcassets, the Wear OS manifest).
 
@@ -16,10 +16,6 @@
     <!-- On Windows a watchOS build happens on the Mac, which draws the icon there. -->
     <_WatchiousAppIconPlatform Condition="'$(WatchiousTargetPlatform)' == 'watchos' And '$(WatchiousBuildsOnRemoteMac)' != 'true'">watchos</_WatchiousAppIconPlatform>
     <_WatchiousAppIconDirectory>$(MSBuildProjectDirectory)/$(IntermediateOutputPath)watchious-appicon/</_WatchiousAppIconDirectory>
-    <!-- Inside the Watchious repository the app builds the tool from source (the reference below); a packed SDK
-         carries it. -->
-    <WatchiousAppIconTool Condition="'$(WatchiousAppIconTool)' == '' And '$(WatchiousUseProjectReferences)' == 'true'">$(WatchiousRepositoryRoot)src/Watchious.AppIcon/bin/$(Configuration)/net10.0/Watchious.AppIcon.dll</WatchiousAppIconTool>
-    <WatchiousAppIconTool Condition="'$(WatchiousAppIconTool)' == ''">$(WatchiousSdkDirectory)appicon/Watchious.AppIcon.dll</WatchiousAppIconTool>
   </PropertyGroup>
 
   <ItemGroup Condition="'$(_WatchiousAppIconPlatform)' == 'wearos' And '@(WatchiousAppIcon)' != ''">
@@ -29,12 +25,6 @@
   <!-- watchOS shows the app's icon by itself. -->
   <ItemGroup Condition="'$(_WatchiousAppIconPlatform)' != 'wearos'">
     <WatchiousNotificationIcon Remove="@(WatchiousNotificationIcon)" />
-  </ItemGroup>
-
-  <ItemGroup Condition="'$(WatchiousUseProjectReferences)' == 'true' And '$(_WatchiousAppIconPlatform)' != '' And '@(WatchiousAppIcon)@(WatchiousNotificationIcon)' != ''">
-    <ProjectReference Include="$(WatchiousRepositoryRoot)src/Watchious.AppIcon/Watchious.AppIcon.csproj"
-                      ReferenceOutputAssembly="false" Private="false" SkipGetTargetFrameworkProperties="true"
-                      GlobalPropertiesToRemove="TargetFramework;RuntimeIdentifier;SelfContained" />
   </ItemGroup>
 
   <!-- Before .NET for Android collects the resources, and before the watch app is completed with its icon. Only for the
@@ -113,7 +103,7 @@
   </Target>
 
   <Target Name="_WatchiousDrawAppIcon" DependsOnTargets="_WatchiousAppIconSettings"
-          Inputs="@(WatchiousAppIcon);@(WatchiousNotificationIcon);$(_WatchiousAppIconBackgroundFile);@(_WatchiousAppAssetFile);$(_WatchiousAppIconSettingsFile);$(WatchiousAppIconTool)"
+          Inputs="@(WatchiousAppIcon);@(WatchiousNotificationIcon);$(_WatchiousAppIconBackgroundFile);@(_WatchiousAppAssetFile);$(_WatchiousAppIconSettingsFile);$(WatchiousImageTool)"
           Outputs="$(_WatchiousAppIconStamp)">
     <PropertyGroup>
       <_WatchiousDotNet>$(DOTNET_HOST_PATH)</_WatchiousDotNet>
@@ -122,12 +112,12 @@
     <RemoveDir Directories="$(_WatchiousAppIconOutput)" />
     <Copy SourceFiles="@(_WatchiousAppAssetFile)" DestinationFiles="@(_WatchiousAppAssetFile->'$(_WatchiousAppIconOutput)%(RecursiveDir)%(Filename)%(Extension)')" />
     <!-- The tool reports a problem as an error of the project; the check after it covers a crash that printed none. -->
-    <Exec Command="&quot;$(_WatchiousDotNet)&quot; &quot;$(WatchiousAppIconTool)&quot; &quot;$(_WatchiousAppIconSettingsFile)&quot;" IgnoreExitCode="true">
+    <Exec Command="&quot;$(_WatchiousDotNet)&quot; &quot;$(WatchiousImageTool)&quot; icon &quot;$(_WatchiousAppIconSettingsFile)&quot;" IgnoreExitCode="true">
       <Output TaskParameter="ExitCode" PropertyName="_WatchiousAppIconExitCode" />
     </Exec>
     <Error Condition="'$(_WatchiousAppIconExitCode)' != '0'"
            Code="WATCHIOUS006" HelpLink="$(_WatchiousHelpLink)006" File="$(MSBuildProjectFullPath)"
-           Text="WatchiousAppIcon: drawing the icon failed ($(WatchiousAppIconTool) exited with $(_WatchiousAppIconExitCode))." />
+           Text="WatchiousAppIcon: drawing the icon failed ($(WatchiousImageTool) exited with $(_WatchiousAppIconExitCode))." />
     <Touch Files="$(_WatchiousAppIconStamp)" AlwaysCreate="true" />
     <ItemGroup>
       <FileWrites Include="$(_WatchiousAppIconStamp)" />
