@@ -1,0 +1,11 @@
+@using Watchious.Essentials
+@inject ILocalNotifications Notifications
+
+<Button Text="Remind" OnClick="RemindAsync" />
+
+@code {
+    private Task RemindAsync()
+    {
+        return Notifications.ShowAsync(new LocalNotification(3, "Charge the watch") { Route = "/charger" });
+    }
+}

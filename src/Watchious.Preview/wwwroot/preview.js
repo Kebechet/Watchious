@@ -11,6 +11,7 @@ const defaultSpacing = platform === "watchos" ? 8 : 4;
 document.getElementById(platform).classList.add("active");
 const watch = document.getElementById("watch");
 watch.classList.add(platform);
+document.body.dataset.platform = platform;
 
 // Wear OS's are Android Studio's watch emulators, in dp; Apple's are the watches of watchOS 27, in points, with the corners of
 // their simulators and the margins that SwiftUI keeps there at the top, the sides and the bottom (estimated for 41 mm, 45 mm and
@@ -33,14 +34,21 @@ const watches = platform === "watchos" ? [
 const watchPicker = document.getElementById("watches");
 let shownWatch = watches.find((candidate) => candidate.id === new URLSearchParams(location.search).get("watch")) ?? watches[0];
 showWatch();
-// ?ambient=true starts on the dimmed always-on screen, which the switch turns on and off. The inspector doesn't know when its watch is.
-let isAmbient = !isInspector && new URLSearchParams(location.search).get("ambient") === "true";
-watch.classList.toggle("ambient", isAmbient);
-// ?accessibility=ReduceMotion,HighContrast, by the names of PreviewAccessibility (PreviewAccessibilitySettings.cs). Without it the
-// browser says whether things should move, as it does for the inspector.
-const accessibility = new Set((isInspector ? null : new URLSearchParams(location.search).get("accessibility"))?.split(",").filter(Boolean)
-    ?? (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? ["ReduceMotion"] : []));
-watch.classList.toggle("without-motion", accessibility.has("ReduceMotion"));
+// The controls beside the watch (simulation.js), which start as the page's address says: ?ambient=true&battery=20. The inspector has
+// none, as it doesn't know when its watch is dimmed. Without ?accessibility=... the browser says whether things should move.
+const simulation = window.watchiousSimulation;
+if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+    simulation?.show("accessibility", "ReduceMotion");
+}
+for (const name of simulation?.names ?? []) {
+    const value = new URLSearchParams(location.search).get(name);
+    if (value !== null) {
+        simulation.show(name, value);
+    }
+}
+let isAmbient = false;
+let isMotionReduced = false;
+showSettings();
 const errorView = document.getElementById("error");
 const decoder = new TextDecoder();
 
@@ -62,10 +70,8 @@ window.watchiousPreview = { root, nodes };
 const route = new URLSearchParams(location.search).get("route") ?? "";
 // ?language=sk starts the app as on a watch in Slovak.
 const language = new URLSearchParams(location.search).get("language") ?? "";
-// ?permissions=Denied, by the names of PermissionStatus: what the user answers.
-const permissions = new URLSearchParams(location.search).get("permissions") ?? "Granted";
 // Relative to the page, whose address has the inspector's token.
-const sessionPath = isInspector ? "inspector/page" : `session?platform=${platform}&route=${encodeURIComponent(route)}&languages=${encodeURIComponent(language)}&ambient=${isAmbient}&accessibility=${[...accessibility]}&permissions=${encodeURIComponent(permissions)}&${new URLSearchParams(screenOf(shownWatch))}`;
+const sessionPath = isInspector ? "inspector/page" : `session?platform=${platform}&route=${encodeURIComponent(route)}&languages=${encodeURIComponent(language)}&${settingsInAddress()}&${new URLSearchParams(screenOf(shownWatch))}`;
 const sessionUrl = new URL(sessionPath, location.href);
 sessionUrl.protocol = location.protocol === "https:" ? "wss:" : "ws:";
 const socket = new WebSocket(sessionUrl);
@@ -126,40 +132,41 @@ watchPicker.onchange = () => {
     }
 };
 
-const ambientSwitch = isInspector ? {} : document.getElementById("ambient");
-ambientSwitch.checked = isAmbient;
-ambientSwitch.onchange = () => {
-    isAmbient = ambientSwitch.checked;
-    watch.classList.toggle("ambient", isAmbient);
-    keepInAddress("ambient", isAmbient);
-    redrawAtOnce();
+simulation?.connect((message) => {
     if (socket.readyState === WebSocket.OPEN) {
-        socket.send(JSON.stringify({ ambient: isAmbient }));
+        socket.send(JSON.stringify(message));
     }
-};
-
-for (const name of isInspector ? [] : ["ReduceMotion", "ReduceTransparency", "HighContrast", "ScreenReader"]) {
-    const setting = document.getElementById(name);
-    setting.checked = accessibility.has(name);
-    setting.onchange = () => {
-        accessibility[setting.checked ? "add" : "delete"](name);
-        watch.classList.toggle("without-motion", accessibility.has("ReduceMotion"));
-        keepInAddress("accessibility", [...accessibility]);
+});
+simulation?.onChange((name, value) => {
+    keepInAddress(name, value);
+    showSettings();
+    if (name === "ambient" || name === "accessibility") {
         redrawAtOnce();
-        if (socket.readyState === WebSocket.OPEN) {
-            socket.send(JSON.stringify({ accessibility: [...accessibility].join(",") }));
-        }
-    };
+    }
+});
+
+function settingsInAddress() {
+    return new URLSearchParams((simulation?.names ?? []).map((name) => [name, simulation.get(name)]));
 }
 
-const permissionPicker = isInspector ? {} : document.getElementById("permissions");
-permissionPicker.value = permissions;
-permissionPicker.onchange = () => {
-    keepInAddress("permissions", permissionPicker.value);
-    if (socket.readyState === WebSocket.OPEN) {
-        socket.send(JSON.stringify({ permissions: permissionPicker.value }));
-    }
-};
+// What the watch itself shows of them. While the app isn't on the screen, the watch shows its face.
+function showSettings() {
+    isAmbient = simulation?.get("ambient") === "true";
+    isMotionReduced = simulation
+        ? simulation.get("accessibility").includes("ReduceMotion")
+        : window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
+    watch.classList.toggle("ambient", isAmbient);
+    watch.classList.toggle("without-motion", isMotionReduced);
+    watch.classList.toggle("in-background", simulation?.get("app") === "Background");
+}
+
+if (simulation) {
+    const face = document.getElementById("face");
+    const showTime = () => (face.textContent = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }));
+    showTime();
+    setInterval(showTime, 1000);
+    face.onclick = () => simulation.set("app", "Active");
+}
 
 // ?rtl=true turns the watch around in any language.
 const directionSwitch = isInspector ? {} : document.getElementById("right-to-left");
@@ -214,6 +221,9 @@ function showLanguages(languages, current) {
 
 // Errors from the app, its languages and their direction; and for the inspector, the events the watch dispatched, the app's log and its connection status.
 function receiveText(message) {
+    if (simulation?.receive(message)) {
+        return;
+    }
     if (message.error) {
         showError(message.error);
         hooks.onError?.(message.error);
@@ -2732,7 +2742,7 @@ function springOf(seconds = 0.5, bounce = 0) {
 }
 
 function canMove() {
-    return !isAmbient && !accessibility.has("ReduceMotion") && root.element.animate !== undefined;
+    return !isAmbient && !isMotionReduced && root.element.animate !== undefined;
 }
 
 function showTransitions(node, animation, styles) {

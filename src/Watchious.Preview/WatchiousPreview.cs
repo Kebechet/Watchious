@@ -82,7 +82,9 @@ public static class WatchiousPreview
         web.UseLocalOnlyRequests();
         web.UseWebSockets();
 
-        web.MapGet("/", () => Results.Content(PageResources.Read("index.html"), "text/html"));
+        var notificationSchedule = PreviewWatch.NewSchedule();
+        web.MapGet("/", () => Results.Content(PageResources.ReadWithSimulation("index.html"), "text/html"));
+        web.MapGet("/simulation.js", () => Results.Content(PageResources.Read("simulation.js"), "text/javascript"));
         web.MapGet("/preview.js", () => Results.Content(PageResources.Read("preview.js"), "text/javascript"));
         web.MapGet("/preview.css", () => Results.Content(PageResources.Read("preview.css"), "text/css"));
         web.MapGet("/images/{name}", (string name) => PreviewImages.Find(options.ImagesDirectory, name));
@@ -98,7 +100,7 @@ public static class WatchiousPreview
             var lifetime = context.RequestServices.GetRequiredService<IHostApplicationLifetime>();
             using var stopping = CancellationTokenSource.CreateLinkedTokenSource(context.RequestAborted, lifetime.ApplicationStopping);
             using var socket = await context.WebSockets.AcceptWebSocketAsync();
-            var watch = PreviewWatch.Parse(context.Request.Query);
+            var watch = PreviewWatch.Parse(context.Request.Query, notificationSchedule);
             await new PreviewSession(socket, createApp, watch, options.RuntimeSessionDuration, context.Request.Query["route"]).RunAsync(stopping.Token);
         });
         return web;
@@ -130,6 +132,12 @@ internal static class PageResources
             ?? throw new InvalidOperationException($"The preview page resource {name} is missing.");
         using var reader = new StreamReader(stream);
         return reader.ReadToEnd();
+    }
+
+    // The preview's and live mode's page have the same controls.
+    public static string ReadWithSimulation(string name)
+    {
+        return Read(name).Replace("<!-- simulation.html -->", Read("simulation.html"), StringComparison.Ordinal);
     }
 }
 

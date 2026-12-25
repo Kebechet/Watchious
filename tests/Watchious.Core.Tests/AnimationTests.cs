@@ -146,7 +146,8 @@ public class AnimationTests
     public void Preview_HasTheAccessibilitySettingsOfThePagesAddress(string? names, bool isMotionReduced, bool isTransparencyReduced, bool isContrastHigh, bool isScreenReaderOn)
     {
         // Arrange
-        var watch = new PreviewWatch(PreviewPlatform.watchOS) { Accessibility = PreviewWatch.ParseAccessibility(names) ?? PreviewAccessibility.None };
+        var address = names is null ? new Dictionary<string, string>() : new() { ["accessibility"] = names };
+        var watch = new PreviewWatch(PreviewPlatform.watchOS) { Settings = PreviewSettings.Default.With(address) };
         using var provider = CreatePreview(watch);
 
         // Act
@@ -170,11 +171,11 @@ public class AnimationTests
         settings.SettingsChanged += (_, _) => seen.Add(settings.IsReduceMotionEnabled);
 
         // Act
-        watch.Accessibility = PreviewAccessibility.ReduceMotion;
-        watch.Accessibility = PreviewAccessibility.ReduceMotion;
-        watch.Accessibility = PreviewAccessibility.None;
+        watch.Settings = new() { Accessibility = PreviewAccessibility.ReduceMotion };
+        watch.Settings = new() { Accessibility = PreviewAccessibility.ReduceMotion };
+        watch.Settings = new();
         provider.Dispose();
-        watch.Accessibility = PreviewAccessibility.ReduceMotion;
+        watch.Settings = new() { Accessibility = PreviewAccessibility.ReduceMotion };
 
         // Assert
         seen.ShouldBe([true, false]);

@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Watchious.Essentials;
 using Watchious.Hosting;
 
 namespace Watchious.Preview;
@@ -45,6 +46,7 @@ public sealed class WatchiousLiveOptions
 //   POST /live/events?session=...             one message of the host: an event, {"applied": true}, {"failed": "..."} or
 //                                             {"route": "/detail/7"}, the page it was opened with
 //   POST /live/stop?session=...               ends the session
+// A browser gets the page of LivePages at http://<this>/<token>/.
 // A session whose live host asks for nothing for a minute ends too: the live host is gone.
 public static class WatchiousLive
 {
@@ -55,6 +57,8 @@ public static class WatchiousLive
         await server.StartAsync(cancellationToken);
         var hostUrl = options.Url.Replace("0.0.0.0", "<this computer>", StringComparison.Ordinal);
         Console.WriteLine($"Watchious live: {options.Url}");
+
+        Console.WriteLine($"The watch's battery, network, permissions and notifications: {hostUrl.Replace("<this computer>", "localhost", StringComparison.Ordinal)}/{options.AccessToken}/");
 
         // The live hosts ship with Kebechet.Watchious.Sdk, whose WatchiousLive target starts them (Watchious.Sdk.Live.targets).
         var startLiveHost = StartLiveHostCommand(server.Urls.FirstOrDefault() ?? options.Url);
@@ -103,10 +107,27 @@ public static class WatchiousLive
         var web = builder.Build();
         web.UseLocalOnlyRequests();
         web.UseDevelopmentToken(options.AccessToken ?? DevelopmentToken.ReadOrCreate());
+        web.UseWebSockets();
 
+        web.MapGet("/", () => Results.Content(PageResources.ReadWithSimulation("live.html"), "text/html"));
+        web.MapGet("/live.js", () => Results.Content(PageResources.Read("live.js"), "text/javascript"));
+        web.MapGet("/simulation.js", () => Results.Content(PageResources.Read("simulation.js"), "text/javascript"));
+        web.MapGet("/preview.css", () => Results.Content(PageResources.Read("preview.css"), "text/css"));
+        web.Map("/live/page", async (HttpContext context, LiveSessions sessions, IHostApplicationLifetime lifetime) =>
+        {
+            if (!context.WebSockets.IsWebSocketRequest)
+            {
+                context.Response.StatusCode = StatusCodes.Status400BadRequest;
+                return;
+            }
+
+            using var stopping = CancellationTokenSource.CreateLinkedTokenSource(context.RequestAborted, lifetime.ApplicationStopping);
+            using var socket = await context.WebSockets.AcceptWebSocketAsync();
+            await sessions.Pages.RunAsync(socket, sessions, stopping.Token);
+        });
         web.MapPost("/live/start", (HttpContext context, LiveSessions sessions) =>
         {
-            return Results.Text(sessions.Start(PreviewWatch.Parse(context.Request.Query)));
+            return Results.Text(sessions.Start(PreviewWatch.Parse(context.Request.Query, sessions.NotificationSchedule)));
         });
         web.MapGet("/live/messages", async (HttpContext context, LiveSessions sessions, IHostApplicationLifetime lifetime) =>
         {
@@ -160,11 +181,36 @@ internal sealed class LiveSessions : IAsyncDisposable
         _sweeping = SweepAsync(_disposed.Token);
     }
 
+    public LivePages Pages { get; } = new();
+
+    public NotificationSchedule NotificationSchedule { get; } = PreviewWatch.NewSchedule();
+
     public string Start(PreviewWatch watch)
     {
         var id = Guid.NewGuid().ToString("N");
-        _sessions[id] = new LiveSession(AppRun.Start(_createApp, watch, _runtimeSessionDuration));
+        watch.Settings = Pages.Settings;
+        _sessions[id] = new LiveSession(watch, Pages, () => AppRun.Start(_createApp, watch, _runtimeSessionDuration, isForPage: false));
+        Pages.SendWatchCount(_sessions.Count);
         return id;
+    }
+
+    // What the pages change, for every watch.
+    public void Receive(ReadOnlySpan<byte> json)
+    {
+        foreach (var session in _sessions.Values)
+        {
+            session.ReceiveFromPage(json);
+        }
+    }
+
+    // For a page that opens later than the live hosts.
+    public void ShowOnPages()
+    {
+        Pages.SendWatchCount(_sessions.Count);
+        foreach (var session in _sessions.Values)
+        {
+            session.ShowOnPages();
+        }
     }
 
     public LiveSession? Find(string? id)
@@ -177,6 +223,7 @@ internal sealed class LiveSessions : IAsyncDisposable
         if (id is not null && _sessions.TryRemove(id, out var session))
         {
             await session.DisposeAsync();
+            Pages.SendWatchCount(_sessions.Count);
         }
     }
 
@@ -214,7 +261,7 @@ internal sealed class LiveSessions : IAsyncDisposable
     }
 }
 
-internal sealed class LiveSession(AppRun run) : IAsyncDisposable
+internal sealed class LiveSession : IAsyncDisposable
 {
     public static readonly TimeSpan SweepInterval = TimeSpan.FromSeconds(10);
 
@@ -227,6 +274,9 @@ internal sealed class LiveSession(AppRun run) : IAsyncDisposable
     // or on a computer that slept, keeps the session of the live host that waited for it.
     private const int MaxSilentSweeps = 6;
 
+    private readonly PreviewWatch _watch;
+    private readonly LivePages _pages;
+    private readonly AppRun _run;
     private readonly Lock _lock = new();
     // What the live host hasn't confirmed it got, oldest first, numbered from 1.
     private readonly Queue<(long Sequence, SessionMessage Message)> _unconfirmed = new();
@@ -237,6 +287,15 @@ internal sealed class LiveSession(AppRun run) : IAsyncDisposable
     private CancellationTokenSource? _waiting;
     private int _silentSweeps;
 
+    public LiveSession(PreviewWatch watch, LivePages pages, Func<AppRun> start)
+    {
+        _watch = watch;
+        _pages = pages;
+        // First, as an app may show a notification at once.
+        watch.PageMessage += pages.Send;
+        _run = start();
+    }
+
     public bool IsGoneAfterSweep()
     {
         return Interlocked.Increment(ref _silentSweeps) > MaxSilentSweeps;
@@ -245,7 +304,17 @@ internal sealed class LiveSession(AppRun run) : IAsyncDisposable
     public void Receive(ReadOnlySpan<byte> json)
     {
         Touch();
-        run.Receive(json);
+        _run.Receive(json);
+    }
+
+    public void ReceiveFromPage(ReadOnlySpan<byte> json)
+    {
+        _run.Receive(json);
+    }
+
+    public void ShowOnPages()
+    {
+        _run.Notifications.ShowAgain();
     }
 
     // The messages after the received sequence number: first those the live host may have lost, then what the app sent
@@ -273,7 +342,7 @@ internal sealed class LiveSession(AppRun run) : IAsyncDisposable
             {
                 if (!HasUnconfirmed())
                 {
-                    var hasMessages = await run.Outgoing.WaitToReadAsync(waiting.Token);
+                    var hasMessages = await _run.Outgoing.WaitToReadAsync(waiting.Token);
                     if (!hasMessages)
                     {
                         return [];
@@ -309,7 +378,8 @@ internal sealed class LiveSession(AppRun run) : IAsyncDisposable
 
     public ValueTask DisposeAsync()
     {
-        return run.DisposeAsync();
+        _watch.PageMessage -= _pages.Send;
+        return _run.DisposeAsync();
     }
 
     private bool HasUnconfirmed()
@@ -336,7 +406,7 @@ internal sealed class LiveSession(AppRun run) : IAsyncDisposable
                 Write(answer, sequence, message);
             }
 
-            while (answer.WrittenCount < MaxAnswerBytes && run.Outgoing.TryRead(out var message))
+            while (answer.WrittenCount < MaxAnswerBytes && _run.Outgoing.TryRead(out var message))
             {
                 var sequence = ++_lastSequence;
                 _unconfirmed.Enqueue((sequence, message));

@@ -1,7 +1,9 @@
 using System.Buffers.Binary;
 using System.Net;
 using System.Net.Http.Json;
+using System.Net.WebSockets;
 using System.Text;
+using System.Text.Json;
 using Shouldly;
 using Watchious.Preview;
 using Watchious.Samples.Counter;
@@ -86,6 +88,81 @@ public class LiveTests
         // Assert
         await host.ReceiveUntilAsync(
             () => host.Mirror.Root.Descendants().Any(node => node.Content == "Screen: 432 x 432 pixels, density 2.125"), cancellationToken);
+    }
+
+    [Fact]
+    public async Task Page_ChangesTheWatchOfEachLiveHost_AlsoOfOneThatStartsLater()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var server = await StartServerAsync(cancellationToken);
+        using var http = new HttpClient { BaseAddress = new Uri($"{server.Urls.First()}/{Token}/") };
+        using var page = await OpenPageAsync(server, cancellationToken);
+        var settings = await ReceiveAsync(page, cancellationToken);
+        var watches = await ReceiveAsync(page, cancellationToken);
+        var first = await StartHostAsync(http, "/power", cancellationToken);
+        await first.ReceiveUntilAsync(() => Values(first).Contains("80%"), cancellationToken);
+
+        // Act
+        await page.SendAsync("""{"settings":{"battery":"15"}}"""u8.ToArray(), WebSocketMessageType.Text, endOfMessage: true, cancellationToken);
+        await first.ReceiveUntilAsync(() => Values(first).Contains("15%"), cancellationToken);
+        var second = await StartHostAsync(http, "/power", cancellationToken);
+
+        // Assert
+        await second.ReceiveUntilAsync(() => Values(second).Contains("15%"), cancellationToken);
+        settings.GetProperty("settings").GetProperty("battery").GetString().ShouldBe("80");
+        watches.GetProperty("watches").GetInt32().ShouldBe(0);
+        (await ReceiveAsync(page, cancellationToken)).GetProperty("watches").GetInt32().ShouldBe(1);
+        (await ReceiveAsync(page, cancellationToken)).GetProperty("watches").GetInt32().ShouldBe(2);
+
+        static List<string?> Values(FakeLiveHost host)
+        {
+            return host.Mirror.Root.Descendants().Where(node => node.Type == "LabeledContent").Select(node => node.Attribute("Value")).ToList();
+        }
+    }
+
+    [Fact]
+    public async Task Page_ShowsTheNotifications_AlsoWhenItOpensLater_AndTheLiveHostGetsNone()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var server = await StartServerAsync(cancellationToken);
+        using var http = new HttpClient { BaseAddress = new Uri($"{server.Urls.First()}/{Token}/") };
+        var host = await StartHostAsync(http, "/notifications", cancellationToken);
+        await host.ReceiveUntilAsync(() => host.Mirror.Root.Descendants().Any(IsTip), cancellationToken);
+        await host.ClickAsync(host.Mirror.Root.Descendants().Single(IsTip), cancellationToken);
+        await host.ReceiveUntilAsync(() => host.Mirror.Root.Descendants().Any(node => node.Content == "Tip: done"), cancellationToken);
+
+        // Act
+        using var page = await OpenPageAsync(server, cancellationToken);
+        await ReceiveAsync(page, cancellationToken);
+        await ReceiveAsync(page, cancellationToken);
+        var shown = await ReceiveAsync(page, cancellationToken);
+
+        // Assert
+        shown.GetProperty("notification").GetProperty("body").GetString().ShouldBe("Keep your back straight");
+
+        static bool IsTip(UiNode node)
+        {
+            return node.Type == "Button" && node.Content == "Tip";
+        }
+    }
+
+    [Fact]
+    public async Task Page_WithoutTheToken_IsRefused()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var server = await StartServerAsync(cancellationToken);
+        using var http = new HttpClient { BaseAddress = new Uri(server.Urls.First()) };
+
+        // Act
+        var refused = await http.GetAsync("/", cancellationToken);
+        var page = await http.GetStringAsync($"/{Token}/", cancellationToken);
+
+        // Assert
+        refused.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        page.ShouldContain("data-setting=\"battery\"");
     }
 
     [Fact]
@@ -183,6 +260,31 @@ public class LiveTests
         var server = WatchiousLive.Start(CounterApp.CreateWatchiousApp, new WatchiousLiveOptions { Url = "http://127.0.0.1:0", AccessToken = Token });
         await server.StartAsync(cancellationToken);
         return server;
+    }
+
+    private static async Task<FakeLiveHost> StartHostAsync(HttpClient http, string route, CancellationToken cancellationToken)
+    {
+        var start = await http.PostAsync("live/start?platform=wearos", content: null, cancellationToken);
+        var session = await start.Content.ReadAsStringAsync(cancellationToken);
+        await http.PostAsJsonAsync($"live/events?session={session}", new { route }, cancellationToken);
+        return new FakeLiveHost(http, session);
+    }
+
+    private static async Task<ClientWebSocket> OpenPageAsync(Microsoft.AspNetCore.Builder.WebApplication server, CancellationToken cancellationToken)
+    {
+        var page = new ClientWebSocket();
+        await page.ConnectAsync(new Uri($"{server.Urls.First().Replace("http://", "ws://", StringComparison.Ordinal)}/{Token}/live/page"), cancellationToken);
+        return page;
+    }
+
+    private static async Task<JsonElement> ReceiveAsync(ClientWebSocket page, CancellationToken cancellationToken)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeout.CancelAfter(TimeSpan.FromSeconds(10));
+        var buffer = new byte[8192];
+        var result = await page.ReceiveAsync(buffer, timeout.Token);
+        result.EndOfMessage.ShouldBeTrue();
+        return JsonDocument.Parse(buffer.AsMemory(0, result.Count)).RootElement;
     }
 
     private static bool IsPlusOne(UiNode node)

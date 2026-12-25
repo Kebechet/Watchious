@@ -17,7 +17,7 @@ internal sealed class PreviewAmbientMode : IAmbientMode, IDisposable
         _watch = watch;
         _events = events;
         _time = time;
-        watch.IsAmbientChanged += OnIsAmbientChanged;
+        watch.SettingsChanged += OnSettingsChanged;
         FollowTime();
     }
 
@@ -27,16 +27,21 @@ internal sealed class PreviewAmbientMode : IAmbientMode, IDisposable
 
     public bool IsSupported => true;
 
-    public bool IsAmbient => _watch.IsAmbient;
+    public bool IsAmbient => _watch.Settings.IsAmbient;
 
     public void Dispose()
     {
-        _watch.IsAmbientChanged -= OnIsAmbientChanged;
+        _watch.SettingsChanged -= OnSettingsChanged;
         _ticking?.Dispose();
     }
 
-    private void OnIsAmbientChanged()
+    private void OnSettingsChanged(PreviewSettings previous)
     {
+        if (previous.IsAmbient == IsAmbient)
+        {
+            return;
+        }
+
         FollowTime();
         _events.Raise(AmbientModeChanged, this, new AmbientModeChangedEventArgs(IsAmbient));
     }

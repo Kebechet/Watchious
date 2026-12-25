@@ -1048,7 +1048,7 @@ A page says what else has to change:
   screen, so no `AmbientTick` comes, and both watches soon go back to the watch face.
 - ⚠️ Wear OS 5 and older show an app on the dimmed screen only once it uses `IAmbientMode` or the `IsAmbient` parameter. Wear OS 6 and
   newer, and an Apple Watch, show every app.
-- To see it, turn on "Always-on" at the top of the [preview](#preview-inspector-and-live-mode), press the power button of a Wear OS
+- To see it, turn on "Always-on screen" beside the watch in the [preview](#preview-inspector-and-live-mode), press the power button of a Wear OS
   emulator (`adb shell input keyevent 223`, and `224` to wake it), or start the app in the watchOS simulator, which never dims, with
   `--watchious-ambient` (`dotnet run -f net10.0-watchos -- --watchious-ambient`).
 
@@ -1905,7 +1905,7 @@ helps a user who said no:
 - After that only the watch's settings help. `IAppInfo.ShowSettingsUI()` opens the app's page there on Wear OS. ⚠️ No app can open
   the settings of an Apple Watch: say where they are, Privacy & Security for all of these but the notifications.
 - `RequestAsync` needs the app on the screen.
-- The [preview](#preview-inspector-and-live-mode) asks nobody: "Permissions" at its top is the user's answer to each question, as
+- The [preview](#preview-inspector-and-live-mode) asks nobody: "Permissions" beside its watch is the user's answer to each question, as
   `?permissions=Denied` in the address is.
 - ⚠️ Google Play wants a [declaration](docs/shipping.md) from an app with `LocationAlways`, and Watchious itself uses the location
   only while the app is on the screen or records a workout's route.
@@ -2359,13 +2359,10 @@ NativeAOT has no C# debugger on Apple Watch, so Watchious brings two development
 - **Preview:** `dotnet run -f net10.0` (or the `net10.0` framework picked in Visual Studio) runs the app on the
   desktop and opens a page that renders it in a Wear OS or Apple Watch frame. The page applies the same patches
   as the watch hosts and sends clicks, toggles and text back as events. The app runs in the desktop process, so
-  breakpoints in its pages and services work. The watch APIs have stand-ins (haptics are logged). The list at the
+  breakpoints in its pages and services work. The watch APIs have [stand-ins](#the-simulated-watch). The list at the
   top of the page changes the watch: every Apple Watch size that watchOS 27 runs on, and small, large, square and
   rectangular Wear OS watches. The app gets the new size (`IDeviceDisplay`) and shows its open pages again. An app in several
-  [languages](#localization) has a list of them, too, "Right-to-left" turns the [layout](#right-to-left-layout) around, "Always-on" dims
-  the watch's [screen](#the-always-on-screen), "Permissions" is what the user answers when the app
-  [asks for one](#asking-for-a-permission), and "Accessibility" has the watch's settings that [IAccessibilitySettings](#animations)
-  tells.
+  [languages](#localization) has a list of them, too, and "Right-to-left" turns the [layout](#right-to-left-layout) around.
 - **Inspector:** `dotnet run -f net10.0 -- --inspector` starts a page that mirrors an app running on a watch,
   simulator or emulator, next to its live UI tree and a log of patches, events and errors. Clicks on the mirror
   happen in the app on the watch. A Debug build of the app connects when it is started with the inspector's address,
@@ -2388,7 +2385,8 @@ NativeAOT has no C# debugger on Apple Watch, so Watchious brings two development
   debug it, start the `net10.0` framework from the IDE with the argument `--live`), and a live host, a watch host app
   without .NET, draws it on a watch, an emulator or a simulator with the real Compose and SwiftUI controls. Taps go
   back to the computer, and when the app is started again, the live host starts over by itself. The watch APIs are the
-  preview's stand-ins, but for the screen's size and shape and the user's languages, which are the watch's. The live host talks plain HTTP to the computer, like the inspector's app side.
+  preview's [stand-ins](#the-simulated-watch), which a page on the computer changes (`dotnet run` prints its address), but for the
+  screen's size and shape and the user's languages, which are the watch's. The live host talks plain HTTP to the computer, like the inspector's app side.
   Kebechet.Watchious.Sdk ships the live hosts, and `dotnet build -t:WatchiousLive` starts one, as `-t:Run` starts the
   app. Either side can start first: the live host retries until it reaches the app.
   - ⚠️ **Keep `-tl:off` in `dotnet build -t:WatchiousLive` to see what it prints:** where the live host runs, how to
@@ -2424,6 +2422,33 @@ NativeAOT has no C# debugger on Apple Watch, so Watchious brings two development
     restart of the app, after which the live host starts over by itself.
   - Inside this repository the samples use the live hosts' sources: `./gradlew :live:assembleRelease` in
     `platforms/WearOS` builds the Wear OS one first.
+
+### The simulated watch
+
+In the preview and in live mode the app's C# runs on the computer, so the watch APIs are stand-ins there. What they tell the app is
+set beside the watch in the preview, and in live mode on a page of its own, whose address `dotnet run -f net10.0 -- --live` prints. The
+app's events come as on a watch.
+
+| On the page | What the app sees |
+| --- | --- |
+| Battery, On the charger, Power saving | `IBattery`: the level, `State`, `PowerSource` and `EnergySaverStatus` |
+| Heat | `IThermalStatus` |
+| Online (Wear OS) | `IConnectivity`. An Apple Watch doesn't tell, so it always says `Internet`. Requests still go through the computer's network. |
+| On the wrist (Wear OS) | `IOffBodySensor` |
+| Always-on screen | [`IAmbientMode`](#the-always-on-screen), and in the preview the dimmed screen |
+| State | `IAppLifecycle`. In the `Background` the preview shows a watch face; a click on it opens the app again. |
+| Permissions | The user's answer when the app [asks for one](#asking-for-a-permission) |
+| Accessibility | [`IAccessibilitySettings`](#animations) |
+
+The app's notifications (`ILocalNotifications`) show over the preview's watch and on live mode's page, with their actions, text input and
+picture. A tap opens the notification's route and calls the app's `INotificationHandler`, as on a watch. Scheduled ones come at
+their time, also after the page was loaded again, but not once `dotnet run` has ended.
+
+The preview's page keeps the settings in its address, so an address such as
+`http://localhost:5290/?platform=watchos&battery=15&ambient=true&permissions=Denied&route=/workout` opens the app in just that state.
+
+- The [inspector](#preview-inspector-and-live-mode) has none of these: its app runs on a watch with the real APIs.
+- Haptics are logged. Health, location, sensors and phone messaging have no data yet.
 
 ### The token
 

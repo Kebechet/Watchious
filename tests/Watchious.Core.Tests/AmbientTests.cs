@@ -94,12 +94,12 @@ public class AmbientTests
         var ticksWhileLit = ticks;
 
         // Act
-        watch.IsAmbient = true;
+        watch.Settings = watch.Settings with { IsAmbient = true };
         clock.Advance(TimeSpan.FromSeconds(59));
         var ticksBeforeAMinute = ticks;
         clock.Advance(TimeSpan.FromSeconds(1));
         clock.Advance(TimeSpan.FromMinutes(1));
-        watch.IsAmbient = false;
+        watch.Settings = watch.Settings with { IsAmbient = false };
         clock.Advance(TimeSpan.FromMinutes(1));
 
         // Assert
@@ -114,7 +114,7 @@ public class AmbientTests
     {
         // Arrange
         var clock = new ManualClock();
-        var watch = new PreviewWatch(PreviewPlatform.WearOS) { IsAmbient = true };
+        var watch = new PreviewWatch(PreviewPlatform.WearOS) { Settings = new() { IsAmbient = true } };
         var provider = CreatePreview(watch, clock);
         var ambientMode = provider.GetRequiredService<IAmbientMode>();
         var raised = 0;
@@ -124,7 +124,7 @@ public class AmbientTests
         // Act
         provider.Dispose();
         clock.Advance(TimeSpan.FromMinutes(1));
-        watch.IsAmbient = false;
+        watch.Settings = PreviewSettings.Default;
 
         // Assert
         raised.ShouldBe(0);

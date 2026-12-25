@@ -1,0 +1,158 @@
+"use strict";
+
+// What stands beside the watch, on the preview's and on live mode's page: the controls of simulation.html, each for one of
+// PreviewSettings.cs, and the app's notifications.
+window.watchiousSimulation = (() => {
+    const controls = [...document.querySelectorAll("[data-setting]")];
+    const names = [...new Set(controls.map((control) => control.dataset.setting))];
+    const listeners = [];
+    let send = () => {};
+
+    for (const control of controls) {
+        control.addEventListener("change", () => changed(control.dataset.setting));
+    }
+    document.querySelector("[data-setting=battery]").addEventListener("input", showLevel);
+    showLevel();
+
+    function showLevel() {
+        document.getElementById("battery-level").textContent = `${get("battery")} %`;
+    }
+
+    function controlsOf(name) {
+        return controls.filter((control) => control.dataset.setting === name);
+    }
+
+    // As text. Several checkboxes with one name are a list: "ReduceMotion,HighContrast".
+    function get(name) {
+        const [control, ...others] = controlsOf(name);
+        if (others.length > 0) {
+            return controlsOf(name).filter((box) => box.checked).map((box) => box.value).join(",");
+        }
+        return control.type === "checkbox" ? String(control.checked) : control.value;
+    }
+
+    function show(name, value) {
+        const [control, ...others] = controlsOf(name);
+        if (others.length > 0) {
+            const chosen = value.split(",");
+            controlsOf(name).forEach((box) => (box.checked = chosen.includes(box.value)));
+        } else if (control.type === "checkbox") {
+            control.checked = value === "true";
+        } else {
+            control.value = value;
+        }
+        showLevel();
+    }
+
+    function changed(name) {
+        showLevel();
+        listeners.forEach((listener) => listener(name, get(name)));
+        send({ settings: { [name]: get(name) } });
+    }
+
+    function set(name, value) {
+        if (get(name) !== value) {
+            show(name, value);
+            changed(name);
+        }
+    }
+
+    // The app's notifications, the newest first. A new one with the id of another replaces it.
+    const list = document.getElementById("notifications");
+    const cards = new Map();
+
+    function part(tag, className, text) {
+        const created = document.createElement(tag);
+        created.className = className;
+        created.textContent = text;
+        return created;
+    }
+
+    function removeNotification(id) {
+        cards.get(id)?.remove();
+        cards.delete(id);
+    }
+
+    function answer(notification, action, text) {
+        // The user is in the app then.
+        if (!action || action.opensApp) {
+            set("ambient", "false");
+            set("app", "Active");
+        }
+        send({ notification: { id: notification.id, action: action?.id ?? null, text: text ?? null } });
+        removeNotification(notification.id);
+    }
+
+    function showNotification(notification) {
+        removeNotification(notification.id);
+        const card = part("article", "notification", "");
+        const content = part("button", "notification-content", "");
+        content.title = "Tap the notification";
+        content.onclick = () => answer(notification);
+        content.append(part("strong", "", notification.title));
+        for (const text of [notification.subtitle, notification.body].filter(Boolean)) {
+            content.append(part("span", "", text));
+        }
+        if (notification.image) {
+            const image = document.createElement("img");
+            image.alt = "";
+            image.src = notification.image;
+            image.onerror = () => image.remove();
+            content.append(image);
+        }
+        const dismiss = part("button", "notification-dismiss", "✕");
+        dismiss.title = "Dismiss the notification";
+        dismiss.onclick = () => {
+            send({ notification: { id: notification.id, isDismissed: true } });
+            removeNotification(notification.id);
+        };
+        card.append(content, dismiss, ...notification.actions.map((action) => actionView(notification, action)));
+        cards.set(notification.id, card);
+        list.prepend(card);
+    }
+
+    function actionView(notification, action) {
+        if (action.placeholder === null) {
+            const button = part("button", action.isDestructive ? "notification-action destructive" : "notification-action", action.title);
+            button.onclick = () => answer(notification, action);
+            return button;
+        }
+        const form = part("form", "notification-reply", "");
+        const input = document.createElement("input");
+        input.placeholder = action.placeholder || action.title;
+        input.setAttribute("aria-label", action.title);
+        form.onsubmit = (event) => {
+            event.preventDefault();
+            answer(notification, action, input.value);
+        };
+        form.append(input, part("button", "notification-action", action.title), ...action.replies.map((reply) => {
+            const button = part("button", "notification-action", reply);
+            button.type = "button";
+            button.onclick = () => answer(notification, action, reply);
+            return button;
+        }));
+        return form;
+    }
+
+    return {
+        names,
+        get,
+        set,
+        show,
+        onChange: (listener) => listeners.push(listener),
+        connect: (sender) => (send = sender),
+        // Whether the message was for these.
+        receive(message) {
+            if (message.settings) {
+                Object.entries(message.settings).filter(([name]) => names.includes(name)).forEach(([name, value]) => show(name, value));
+            } else if (message.notification) {
+                showNotification(message.notification);
+            } else if (message.goneNotification !== undefined) {
+                removeNotification(message.goneNotification);
+            } else {
+                return false;
+            }
+            return true;
+        },
+    };
+})();
