@@ -48,14 +48,8 @@ struct RootView: View {
             ForEach(store.tree.root.children) { node in
                 NodeView(node: node, store: store)
             }
-            if let error = store.lastError {
-                // Behind the error of an app that didn't start is nothing to go back to.
-                ErrorOverlay(error: error, root: store.tree.root.children.first) {
-                    store.dismissError()
-                }
-                .modifier(FlowDirectionModifier(node: store.tree.root.children.first))
-            }
         }
+        .modifier(ErrorModifier(store: store))
         #if DEBUG
         .task {
             await DebugAutomation.runIfRequested(store: store)
@@ -71,8 +65,30 @@ struct RootView: View {
     }
 }
 
-// Over the app's screen, which keeps its state behind it.
-struct ErrorOverlay: View {
+// The app's error over what is on the screen, which keeps its state behind it. Each sheet needs it too, as it lies over the view it
+// comes from (https://github.com/Kebechet/Watchious/issues/282). SwiftUI's own alert and action sheet can't have it: there it shows after
+// the answer.
+struct ErrorModifier: ViewModifier {
+    let store: WatchiousStore
+
+    func body(content: Content) -> some View {
+        ZStack {
+            content
+            if let error = store.lastError {
+                let root = store.tree.root.children.first
+                // Behind the error of an app that didn't start is nothing to go back to.
+                ErrorOverlay(error: error, root: root) {
+                    store.dismissError()
+                }
+                .modifier(FlowDirectionModifier(node: root))
+                // A sheet has the app's theme.
+                .tint(nil)
+            }
+        }
+    }
+}
+
+private struct ErrorOverlay: View {
     let error: HostError
     // The NavigationStack, with the app's own words for the texts. Nil when the app didn't start.
     let root: UiNode?

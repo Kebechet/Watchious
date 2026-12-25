@@ -1727,7 +1727,8 @@ content, and the rest of the navigation stack keeps working. In a Debug build it
   boundary's `ErrorContent`, or by the same message. As in Blazor, an event handler belongs to the component whose markup
   it is written in, so one written in the page fails the page, also when its button is inside the boundary.
 - What no page can catch, such as an exception while the app starts or in an `async void` method, is shown over the app:
-  with the exception in a Debug build, as a short message in a Release build.
+  with the exception in a Debug build, as a short message in a Release build. It covers a modal page and a prompt too; an alert or an
+  action sheet on an Apple Watch is answered first.
 - A handler of a watch API's event (a sensor, location, heart rate, phone message...) that throws is shown over the app in
   a Debug build only. Release logs it and runs on.
 - `builder.Services.AddSingleton<IWatchiousErrorHandler, MyCrashReporter>()` gives the app every one of these exceptions,
