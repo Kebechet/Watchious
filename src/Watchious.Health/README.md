@@ -154,7 +154,7 @@ var isAllowed = await Health.Activity.RequestRoutePermission();
 await Health.Activity.Start(ActivityType.Running, options: new WorkoutOptions { RecordRoute = isAllowed });
 ```
 
-`RequestRoutePermission` asks for the precise location, and on an Apple Watch also whether the app may save routes in Health. A
+`RequestRoutePermission` asks for the precise location (`Permissions.LocationWhenInUse`), and on an Apple Watch also whether the app may save routes in Health. A
 workout with `RecordRoute` starts only when it can have a route. Otherwise `Start` throws a `WorkoutStartException`, and the app
 can start one without:
 

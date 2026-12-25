@@ -33,7 +33,6 @@ final class WatchiousWorkoutRoute: NSObject, CLLocationManagerDelegate, @uncheck
         manager.activityType = .fitness
         return manager
     }()
-    private var authorizationHandlers: [() -> Void] = []
     private var session: HKWorkoutSession?
     private var startDate = Date.distantPast
     // Nil when the user doesn't let the app save routes: C# gets the positions all the same.
@@ -60,43 +59,6 @@ final class WatchiousWorkoutRoute: NSObject, CLLocationManagerDelegate, @uncheck
     private var isAllowed: Bool {
         let status = manager.authorizationStatus
         return (status == .authorizedWhenInUse || status == .authorizedAlways) && manager.accuracyAuthorization == .fullAccuracy
-    }
-
-    // The location first, and only with it whether the app may save the route.
-    func requestAuthorization(_ store: HKHealthStore, _ completion: @escaping (Error?) -> Void) {
-        guard isDeclared else {
-            completion(nil)
-            return
-        }
-        requestLocation {
-            if self.isAllowed {
-                // HealthKit throws for routes alone, and doesn't ask again about the workouts.
-                let types: Set<HKSampleType> = [HKObjectType.workoutType(), HKSeriesType.workoutRoute()]
-                store.requestAuthorization(toShare: types, read: []) { _, error in completion(error) }
-            } else {
-                completion(nil)
-            }
-        }
-    }
-
-    private func requestLocation(_ handler: @escaping () -> Void) {
-        if manager.authorizationStatus == .notDetermined {
-            authorizationHandlers.append(handler)
-            manager.requestWhenInUseAuthorization()
-        } else {
-            handler()
-        }
-    }
-
-    func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
-        guard manager.authorizationStatus != .notDetermined else {
-            return
-        }
-        let handlers = authorizationHandlers
-        authorizationHandlers.removeAll()
-        for handler in handlers {
-            handler()
-        }
     }
 
     // workoutBuilder finishes and saves the route together with the workout. It is nil for a workout that isn't saved.
@@ -172,10 +134,6 @@ final class WatchiousWorkoutRoute: @unchecked Sendable {
 
     func getAccess(_ completion: @escaping @Sendable (WorkoutLocationAccess) -> Void) {
         completion(.notDeclared)
-    }
-
-    func requestAuthorization(_ store: HKHealthStore, _ completion: @escaping (Error?) -> Void) {
-        completion(nil)
     }
 
     func start(_ session: HKWorkoutSession, _ workoutBuilder: HKLiveWorkoutBuilder?, _ store: HKHealthStore) {

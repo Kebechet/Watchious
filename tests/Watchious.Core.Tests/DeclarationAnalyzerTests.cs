@@ -86,6 +86,75 @@ public class DeclarationAnalyzerTests
         diagnostic.GetMessage().ShouldStartWith("IPedometer, which Pages uses, doesn't work on Wear OS");
     }
 
+    [Theory]
+    [InlineData("LocationAlways", "NSLocationAlwaysAndWhenInUseUsageDescription", "android.permission.ACCESS_BACKGROUND_LOCATION")]
+    [InlineData("Microphone", "NSMicrophoneUsageDescription", "android.permission.RECORD_AUDIO")]
+    [InlineData("Bluetooth", "NSBluetoothAlwaysUsageDescription", "android.permission.BLUETOOTH_CONNECT")]
+    public async Task PermissionWithoutItsDeclaration_Warns(string permission, string infoPlistKey, string androidPermission)
+    {
+        // Arrange
+        var page = $"public class Page(IPermissions permissions) {{ public void Ask() => permissions.RequestAsync<Permissions.{permission}>(); }}";
+
+        // Act
+        var onWatchOS = await AnalyzeAsync(page, "watchOS");
+        var onWearOS = await AnalyzeAsync(page, "Wear OS");
+        var declaredOnWatchOS = await AnalyzeAsync(page, "watchOS", infoPlistKey);
+        var declaredOnWearOS = await AnalyzeAsync(page, "Wear OS", androidPermission);
+
+        // Assert
+        var item = $"<WatchiousUsageDescription Include=\"{permission}\" Text=\"...\" />";
+        onWatchOS.ShouldHaveSingleItem().GetMessage().ShouldBe($"Permissions.{permission} doesn't work on watchOS until the app's project has {item}");
+        onWearOS.ShouldHaveSingleItem().GetMessage().ShouldBe($"Permissions.{permission} doesn't work on Wear OS until the app's project has {item}");
+        declaredOnWatchOS.ShouldBeEmpty();
+        declaredOnWearOS.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task PermissionWithoutAnyDeclaration_IsFine()
+    {
+        // Act
+        var diagnostics = await AnalyzeAsync("public class Page(IPermissions permissions) { public void Ask() => permissions.RequestAsync<Permissions.PostNotifications>(); }", "Wear OS");
+
+        // Assert
+        diagnostics.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task PermissionAskedForInALibrary_WarnsInTheApp()
+    {
+        // Arrange
+        var library = Compile("Pages", "public class MemoPage(IPermissions permissions) { public void Ask() => permissions.RequestAsync<Permissions.Microphone>(); }", References());
+
+        // Act
+        var diagnostics = await AnalyzeAsync("", "watchOS", references: [ToReference(library)]);
+
+        // Assert
+        diagnostics.ShouldHaveSingleItem().GetMessage().ShouldStartWith("Permissions.Microphone, which Pages uses, doesn't work on watchOS");
+    }
+
+    [Fact]
+    public async Task LibraryThatAnswersThePermissions_IsFine()
+    {
+        // Arrange
+        var library = Compile(
+            "Fakes",
+            """
+            public class FakePermissions : IPermissions
+            {
+                public System.Threading.Tasks.Task<PermissionStatus> CheckStatusAsync<T>() where T : Permissions.BasePermission, new() => System.Threading.Tasks.Task.FromResult(typeof(T) == typeof(Permissions.Microphone) ? PermissionStatus.Denied : PermissionStatus.Granted);
+                public System.Threading.Tasks.Task<PermissionStatus> RequestAsync<T>() where T : Permissions.BasePermission, new() => CheckStatusAsync<T>();
+                public bool ShouldShowRationale<T>() where T : Permissions.BasePermission, new() => false;
+            }
+            """,
+            References());
+
+        // Act
+        var diagnostics = await AnalyzeAsync("", "watchOS", references: [ToReference(library)]);
+
+        // Assert
+        diagnostics.ShouldBeEmpty();
+    }
+
     [Fact]
     public async Task LibraryThatProvidesTheService_IsFine()
     {

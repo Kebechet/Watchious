@@ -1445,8 +1445,9 @@ dependencies {
 | `ICompass` | Core Location's heading | the rotation vector's azimuth |
 | `IBarometer` | `CMAltimeter` | the pressure sensor |
 | `IPedometer` | `CMPedometer` | the step counter |
+| `IPermissions` ([more](#asking-for-a-permission)) | each framework's own question: Core Location, `UNUserNotificationCenter`, `AVAudioApplication`, Core Bluetooth, Core Motion | Android's runtime permissions |
 | `IDeviceDisplay` | `KeepScreenOn`: an extended runtime session. `MainDisplayInfo`: `WKInterfaceDevice.screenBounds` and `screenScale` | `KeepScreenOn`: `FLAG_KEEP_SCREEN_ON`. `MainDisplayInfo`: `DisplayMetrics`; `MainDisplayInfoChanged` when its density changes |
-| `IAppInfo` | the app's Info.plist | `PackageManager` |
+| `IAppInfo` | the app's Info.plist. `ShowSettingsUI` throws `FeatureNotSupportedException` | `PackageManager`. `ShowSettingsUI` opens the app's page in the settings |
 | `IFileSystem` | `Library` and `Library/Caches` | the app's files and cache folders |
 | `ITextToSpeech` | `AVSpeechSynthesizer` | `TextToSpeech`: ⚠️ at most 4,000 characters at a time, a longer text throws `ArgumentException` (https://github.com/Kebechet/Watchious/issues/31) |
 | `IAccessibilitySettings` ([more](#animations)) | SwiftUI's environment: `accessibilityReduceMotion`, `accessibilityReduceTransparency`, `colorSchemeContrast`, `accessibilityVoiceOverEnabled` | `AccessibilityManager` and the "Remove animations" setting |
@@ -1455,10 +1456,12 @@ dependencies {
 The names and shapes are MAUI Essentials' where it has the API (`IGeolocation`, `ISecureStorage`, `IAccelerometer`,
 `SensorSpeed`...). A sensor or service a watch doesn't have says so in `IsSupported`, and using it anyway throws
 `FeatureNotSupportedException`. Location and notifications ask for their permission on first use and throw
-`PermissionException` when it's denied, and so does `IPedometer.StartAsync`. The app declares in its project what it asks
+`PermissionException` when it's denied, and so does `IPedometer.StartAsync`; `IPermissions` asks
+[at a better time](#asking-for-a-permission). While the user has turned the watch's location off, `IGeolocation` returns no
+location. The app declares in its project what it asks
 for ("Permissions and capabilities" below). ⚠️ The watchOS host builds its location and compass code only with the usage
-description `Location`, and its barometer and pedometer only with `Motion`: App Store Connect refuses an app whose code
-uses them without the text (ITMS-90683). An app made from the template, with neither, went through App Store Connect's
+description `Location`, its barometer and pedometer only with `Motion`, and the questions for the microphone and Bluetooth only
+with theirs: App Store Connect refuses an app whose code uses them without the text (ITMS-90683). An app made from the template, with neither, went through App Store Connect's
 processing without ITMS-90683 (2026-11-25); its watch app references only `CMMotionManager`, which the accelerometer and
 gyroscope use and which needs no text. Without the usage description, `IsSupported` is false and using the API throws
 `FeatureNotSupportedException` naming it. Events come on the platform's thread, often many times a second for a sensor: a
@@ -1664,6 +1667,67 @@ permissions in the manifest. `<WatchiousEntitlement Include="HealthKit" />` and 
 do the same for watchOS's entitlements and background modes. The build warns about a service whose declaration is missing
 (`WATCHIOUS013`). All names, and how they go together with an `Info.plist` or a manifest of the app's own:
 "Permissions and capabilities" in [`Kebechet.Watchious.Sdk`'s README](src/Watchious.Sdk/README.md#permissions-and-capabilities).
+
+### Asking for a permission
+
+`IPermissions` is MAUI Essentials' `Permissions` as a service. A page explains why it asks, asks when it needs the answer, and
+helps a user who said no:
+
+```razor
+@inject IPermissions Permissions
+@inject IDialogService Dialogs
+
+<Button Text="Show the way" OnClick="ShowWayAsync" />
+
+@code {
+    private async Task ShowWayAsync()
+    {
+        if (Permissions.ShouldShowRationale<Permissions.LocationWhenInUse>())
+        {
+            await Dialogs.DisplayAlertAsync("Location", "The way home starts where you are.", "OK");
+        }
+
+        var status = await Permissions.RequestAsync<Permissions.LocationWhenInUse>();
+        if (status is not (PermissionStatus.Granted or PermissionStatus.Limited))
+        {
+            await Dialogs.DisplayAlertAsync("Location", "Allow it in the watch's settings to see the way.", "OK");
+            return;
+        }
+
+        // ...
+    }
+}
+```
+
+| Permission | Declared as | |
+|---|---|---|
+| `LocationWhenInUse` | `Location` | what `IGeolocation` asks for |
+| `LocationAlways` | `Location` and `LocationAlways` | the user is asked for the first, and then for this one |
+| `PostNotifications` | nothing | what `ILocalNotifications` asks for. Before Wear OS 4 there is no question, and the status tells whether the user turned the app's notifications off |
+| `Motion` | `Motion` | what `IPedometer` asks for |
+| `Microphone` | `Microphone` | for the app's own native code |
+| `Bluetooth` | `Bluetooth` | for the app's own native code. Before Android 12 the app has it without asking |
+| your own class, derived from `Permissions.AndroidPermission` | the app's `AndroidManifest.xml` | Android's permissions by name, such as `android.permission.CAMERA`. An Apple Watch reports `Granted` |
+
+| `PermissionStatus` | |
+|---|---|
+| `Unknown` | the app hasn't asked, or the user closed the question without an answer |
+| `Granted` | |
+| `Limited` | with less than the app asked for: ⚠️ only the approximate location (MAUI says `Restricted` for it on Android), or on watchOS notifications that come without a sound |
+| `Denied` | the user refused |
+| `Disabled` | the user turned the watch's location off. Nothing is asked then |
+| `Restricted` | watchOS only: the user can't allow it, for example because of Screen Time |
+
+- `CheckStatusAsync` never asks. A permission that the app's project doesn't declare throws `PermissionException`, which says
+  what to add, and the build warns about it (`WATCHIOUS013`).
+- An Apple Watch asks once. Wear OS stops asking after the second refusal, and `ShouldShowRationale` is true between the two.
+- After that only the watch's settings help. `IAppInfo.ShowSettingsUI()` opens the app's page there on Wear OS. ⚠️ No app can open
+  the settings of an Apple Watch: say where they are, Privacy & Security for all of these but the notifications.
+- `RequestAsync` needs the app on the screen.
+- The [preview](#preview-inspector-and-live-mode) asks nobody: "Permissions" at its top is the user's answer to each question, as
+  `?permissions=Denied` in the address is.
+- ⚠️ Google Play wants a [declaration](docs/shipping.md) from an app with `LocationAlways`, and Watchious itself uses the location
+  only while the app is on the screen or records a workout's route.
 
 ## Localization
 
@@ -2118,7 +2182,8 @@ NativeAOT has no C# debugger on Apple Watch, so Watchious brings two development
   top of the page changes the watch: every Apple Watch size that watchOS 27 runs on, and small, large, square and
   rectangular Wear OS watches. The app gets the new size (`IDeviceDisplay`) and shows its open pages again. An app in several
   [languages](#localization) has a list of them, too, "Right-to-left" turns the [layout](#right-to-left-layout) around, "Always-on" dims
-  the watch's [screen](#the-always-on-screen), and "Accessibility" has the watch's settings that [IAccessibilitySettings](#animations)
+  the watch's [screen](#the-always-on-screen), "Permissions" is what the user answers when the app
+  [asks for one](#asking-for-a-permission), and "Accessibility" has the watch's settings that [IAccessibilitySettings](#animations)
   tells.
 - **Inspector:** `dotnet run -f net10.0 -- --inspector` starts a page that mirrors an app running on a watch,
   simulator or emulator, next to its live UI tree and a log of patches, events and errors. Clicks on the mirror

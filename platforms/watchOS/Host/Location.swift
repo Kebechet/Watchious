@@ -12,6 +12,9 @@ import CoreLocation
 // Without it the host leaves Core Location out, since App Store Connect refuses an app whose code uses location
 // without that text (ITMS-90683), and the functions below report location as left out.
 #if WATCHIOUS_LOCATION
+// watchOS doesn't tell a refusal of the location while the app isn't used from a question that never came.
+private let askedForAlwaysKey = "watchious.askedForAlwaysLocation"
+
 final class WatchiousLocation: NSObject, CLLocationManagerDelegate, @unchecked Sendable {
     static let shared = WatchiousLocation()
 
@@ -20,7 +23,7 @@ final class WatchiousLocation: NSObject, CLLocationManagerDelegate, @unchecked S
         manager.delegate = self
         return manager
     }()
-    private var authorizationTokens: [Int64] = []
+    private var authorizationCompletions: [@Sendable () -> Void] = []
     private var requestTokens: [Int64] = []
     private var isListening = false
 
@@ -28,34 +31,50 @@ final class WatchiousLocation: NSObject, CLLocationManagerDelegate, @unchecked S
         CLLocationManager.locationServicesEnabled()
     }
 
-    // Completes with 1 when allowed, 0 when denied, 2 when the app's Info.plist has no
-    // NSLocationWhenInUseUsageDescription, without which watchOS never asks.
-    func requestAuthorization(_ token: Int64) {
-        guard Bundle.main.object(forInfoDictionaryKey: "NSLocationWhenInUseUsageDescription") != nil else {
-            WatchiousEssentialsCallbacks.shared.complete(token, 2)
-            return
-        }
-        switch manager.authorizationStatus {
-        case .notDetermined:
-            authorizationTokens.append(token)
-            manager.requestWhenInUseAuthorization()
-        case .authorizedWhenInUse, .authorizedAlways:
-            WatchiousEssentialsCallbacks.shared.complete(token, 1)
-        default:
-            WatchiousEssentialsCallbacks.shared.complete(token, 0)
-        }
+    // CLAuthorizationStatus with the flags of WatchOSPermissionStatus.
+    var permissionStatus: Int32 {
+        manager.authorizationStatus.rawValue
+            | (manager.accuracyAuthorization == .reducedAccuracy ? 0x200 : 0)
+            | (UserDefaults.standard.bool(forKey: askedForAlwaysKey) ? 0x400 : 0)
     }
 
-    func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
-        let status = manager.authorizationStatus
-        guard status != .notDetermined else {
+    // Completes with the user's answer. watchOS asks only once.
+    func requestAuthorization(_ completion: @escaping @Sendable () -> Void) {
+        guard manager.authorizationStatus == .notDetermined else {
+            completion()
             return
         }
-        let result: Int32 = status == .authorizedWhenInUse || status == .authorizedAlways ? 1 : 0
-        let tokens = authorizationTokens
-        authorizationTokens.removeAll()
-        for token in tokens {
-            WatchiousEssentialsCallbacks.shared.complete(token, result)
+        // The user can reset the watch's answers, and then it asks both questions again.
+        UserDefaults.standard.removeObject(forKey: askedForAlwaysKey)
+        authorizationCompletions.append(completion)
+        manager.requestWhenInUseAuthorization()
+    }
+
+    #if WATCHIOUS_LOCATION_ALWAYS
+    // Two questions: watchOS gives an app that asks for this one first only the location while the user uses it.
+    func requestAlwaysAuthorization(_ completion: @escaping @Sendable () -> Void) {
+        requestAuthorization {
+            DispatchQueue.main.async {
+                guard self.manager.authorizationStatus == .authorizedWhenInUse else {
+                    completion()
+                    return
+                }
+                UserDefaults.standard.set(true, forKey: askedForAlwaysKey)
+                WatchiousQuestion.wait(completion)
+                self.manager.requestAlwaysAuthorization()
+            }
+        }
+    }
+    #endif
+
+    func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
+        guard manager.authorizationStatus != .notDetermined else {
+            return
+        }
+        let completions = authorizationCompletions
+        authorizationCompletions.removeAll()
+        for completion in completions {
+            completion()
         }
     }
 
@@ -149,13 +168,6 @@ public func watchiousLocationIsSupported() -> Int32 {
     WatchiousLocation.shared.isSupported ? 1 : 0
 }
 
-@_cdecl("watchious_location_request_authorization")
-public func watchiousLocationRequestAuthorization(_ token: Int64) {
-    DispatchQueue.main.async {
-        WatchiousLocation.shared.requestAuthorization(token)
-    }
-}
-
 @_cdecl("watchious_location_request")
 public func watchiousLocationRequest(_ token: Int64, _ accuracy: Double) {
     DispatchQueue.main.async {
@@ -196,11 +208,6 @@ public func watchiousLocationLastKnown(_ values: UnsafeMutablePointer<Double>) -
 @_cdecl("watchious_location_is_supported")
 public func watchiousLocationIsSupported() -> Int32 {
     2
-}
-
-@_cdecl("watchious_location_request_authorization")
-public func watchiousLocationRequestAuthorization(_ token: Int64) {
-    WatchiousEssentialsCallbacks.shared.complete(token, 2)
 }
 
 @_cdecl("watchious_location_request")

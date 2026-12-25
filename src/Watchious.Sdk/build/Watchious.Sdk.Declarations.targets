@@ -17,7 +17,10 @@
 
   <ItemGroup>
     <_WatchiousKnownUsage Include="Location" InfoPlistKey="NSLocationWhenInUseUsageDescription" Permissions="ACCESS_FINE_LOCATION;ACCESS_COARSE_LOCATION" />
+    <_WatchiousKnownUsage Include="LocationAlways" InfoPlistKey="NSLocationAlwaysAndWhenInUseUsageDescription" Permissions="ACCESS_BACKGROUND_LOCATION" />
     <_WatchiousKnownUsage Include="Motion" InfoPlistKey="NSMotionUsageDescription" Permissions="ACTIVITY_RECOGNITION" />
+    <_WatchiousKnownUsage Include="Microphone" InfoPlistKey="NSMicrophoneUsageDescription" Permissions="RECORD_AUDIO" />
+    <_WatchiousKnownUsage Include="Bluetooth" InfoPlistKey="NSBluetoothAlwaysUsageDescription" Permissions="BLUETOOTH_CONNECT;BLUETOOTH_SCAN;BLUETOOTH;BLUETOOTH_ADMIN" />
     <!-- The Health package's Android library brings its permissions itself. -->
     <_WatchiousKnownUsage Include="HealthRead" InfoPlistKey="NSHealthShareUsageDescription" />
     <_WatchiousKnownUsage Include="HealthWrite" InfoPlistKey="NSHealthUpdateUsageDescription" />
@@ -47,10 +50,13 @@
     </ItemGroup>
     <Error Condition="'@(_WatchiousUnknownUsage)' != ''"
            Code="WATCHIOUS014" HelpLink="$(_WatchiousHelpLink)014" File="$(MSBuildProjectFullPath)"
-           Text="Watchious: unknown WatchiousUsageDescription: @(_WatchiousUnknownUsage, ', '). Known are @(_WatchiousKnownUsage, ', ') and every key of Info.plist, such as NSBluetoothAlwaysUsageDescription." />
+           Text="Watchious: unknown WatchiousUsageDescription: @(_WatchiousUnknownUsage, ', '). Known are @(_WatchiousKnownUsage, ', ') and every key of Info.plist, such as NSSpeechRecognitionUsageDescription." />
     <Error Condition="'@(_WatchiousUsageWithoutText)' != ''"
            Code="WATCHIOUS014" HelpLink="$(_WatchiousHelpLink)014" File="$(MSBuildProjectFullPath)"
            Text="Watchious: a WatchiousUsageDescription needs a Text, which watchOS shows when it asks the user: @(_WatchiousUsageWithoutText, ', ')." />
+    <Error Condition="'@(WatchiousUsageDescription->AnyHaveMetadataValue('Identity', 'LocationAlways'))' == 'true' And '@(WatchiousUsageDescription->AnyHaveMetadataValue('Identity', 'Location'))' != 'true'"
+           Code="WATCHIOUS014" HelpLink="$(_WatchiousHelpLink)014" File="$(MSBuildProjectFullPath)"
+           Text="Watchious: the WatchiousUsageDescription LocationAlways needs one for Location too: both platforms ask for the location while the app is used first." />
     <Error Condition="'@(_WatchiousUnknownEntitlement)' != ''"
            Code="WATCHIOUS014" HelpLink="$(_WatchiousHelpLink)014" File="$(MSBuildProjectFullPath)"
            Text="Watchious: unknown WatchiousEntitlement: @(_WatchiousUnknownEntitlement, ', '). Known are @(_WatchiousKnownEntitlement, ', ') and every entitlement by its key, such as com.apple.developer.weatherkit." />
@@ -97,6 +103,10 @@
     </ItemGroup>
     <ItemGroup Condition="'$(_WatchiousDeclarationPlatform)' == 'Wear OS'">
       <_WatchiousUsagePermission Include="%(_WatchiousUsedUsage.Permissions)" />
+      <!-- Android 12 replaced these two. -->
+      <_WatchiousUsagePermission Condition="'%(Identity)' == 'BLUETOOTH' Or '%(Identity)' == 'BLUETOOTH_ADMIN'">
+        <Attributes>android:maxSdkVersion=&quot;30&quot; </Attributes>
+      </_WatchiousUsagePermission>
       <_WatchiousDeclaration Include="@(_WatchiousUsagePermission->'android.permission.%(Identity)');@(WatchiousPackagePermission)" />
     </ItemGroup>
     <PropertyGroup>

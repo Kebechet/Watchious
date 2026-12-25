@@ -14,7 +14,6 @@ internal static class PreviewEssentials
     // Shared by all page loads, as preferences and secrets outlive an app's restarts on a watch.
     private static readonly PreviewPreferences Preferences = new();
     private static readonly PreviewSecureStorage SecureStorage = new();
-    private static readonly PreviewAppInfo AppInfo = new(Assembly.GetEntryAssembly());
 
     private static readonly bool IsDebugBuild =
         Assembly.GetEntryAssembly()?.GetCustomAttribute<DebuggableAttribute>()?.IsJITOptimizerDisabled ?? false;
@@ -26,6 +25,7 @@ internal static class PreviewEssentials
             .AddSimpleConsole(options => options.SingleLine = true)
             .UseBuildDefaults(IsDebugBuild));
 
+        services.AddSingleton<IPermissions>(provider => new PreviewPermissions(watch, provider.GetRequiredService<ILoggerFactory>()));
         services.AddSingleton<IHaptics, PreviewHaptics>();
         services.AddSingleton<IVibration>(provider => new PreviewVibration(watch, provider.GetRequiredService<ILoggerFactory>()));
         services.AddSingleton<IDeviceInfo>(new PreviewDeviceInfo(watch));
@@ -54,10 +54,12 @@ internal static class PreviewEssentials
             provider.GetRequiredService<WatchEvents>(),
             provider.GetRequiredService<ILoggerFactory>(),
             watch.Platform,
-            AppInfo.RuntimeSessionKind,
+            provider.GetRequiredService<PreviewAppInfo>().RuntimeSessionKind,
             runtimeSessionDuration));
-        services.AddSingleton<IAppInfo>(AppInfo);
-        services.AddSingleton<IFileSystem>(new PreviewFileSystem(AppInfo));
+        services.AddSingleton(provider => new PreviewAppInfo(
+            Assembly.GetEntryAssembly(), watch, provider.GetRequiredService<ILoggerFactory>()));
+        services.AddSingleton<IAppInfo>(provider => provider.GetRequiredService<PreviewAppInfo>());
+        services.AddSingleton<IFileSystem, PreviewFileSystem>();
         services.AddSingleton<ITextToSpeech, PreviewTextToSpeech>();
         services.AddSingleton<ISemanticScreenReader, PreviewSemanticScreenReader>();
         services.AddSingleton<IAccessibilitySettings>(provider => new PreviewAccessibilitySettings(watch, provider.GetRequiredService<WatchEvents>()));
@@ -421,7 +423,7 @@ internal static class PreviewEssentials
 
     // The app's name and version as Watchious.Sdk stamps them into a preview build, from ApplicationTitle,
     // ApplicationId, ApplicationDisplayVersion and ApplicationVersion.
-    private sealed class PreviewAppInfo(Assembly? app) : IAppInfo
+    private sealed class PreviewAppInfo(Assembly? app, PreviewWatch watch, ILoggerFactory loggers) : IAppInfo
     {
         public string Name => Metadata("WatchiousApplicationTitle") ?? app?.GetName().Name ?? "";
 
@@ -439,6 +441,16 @@ internal static class PreviewEssentials
         }
 
         public string BuildString => Metadata("WatchiousApplicationVersion") ?? "1";
+
+        public void ShowSettingsUI()
+        {
+            if (watch.Platform == PreviewPlatform.watchOS)
+            {
+                throw new FeatureNotSupportedException("watchOS lets no app open its settings.");
+            }
+
+            PreviewLog(loggers).LogInformation("The app's settings open");
+        }
 
         public RuntimeSessionKind? RuntimeSessionKind =>
             Enum.TryParse<RuntimeSessionKind>(Metadata("WatchiousRuntimeSession"), out var kind) ? kind : null;

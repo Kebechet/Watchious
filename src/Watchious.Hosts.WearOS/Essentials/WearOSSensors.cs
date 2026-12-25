@@ -351,10 +351,10 @@ internal sealed class WearOSPedometer : IPedometer, IDisposable
 {
     private readonly WearOSSensor<long> _sensor;
     private readonly WatchEvents _events;
-    private readonly WearOSPermissions _permissions;
+    private readonly IPermissions _permissions;
     private long? _firstCount;
 
-    public WearOSPedometer(Context context, WatchEvents events, WearOSPermissions permissions)
+    public WearOSPedometer(Context context, WatchEvents events, IPermissions permissions)
     {
         _events = events;
         _permissions = permissions;
@@ -380,12 +380,7 @@ internal sealed class WearOSPedometer : IPedometer, IDisposable
             throw new InvalidOperationException("The pedometer is already monitoring; call Stop first.");
         }
 
-        var isAllowed = await _permissions.RequestAnyAsync(Android.Manifest.Permission.ActivityRecognition);
-        if (!isAllowed)
-        {
-            throw new PermissionException("Physical activity isn't allowed for this app, or its project has no <WatchiousUsageDescription Include=\"Motion\" Text=\"...\" />, which declares the permission.");
-        }
-
+        await _permissions.EnsureAllowedAsync<Permissions.Motion>("The user didn't allow physical activity.");
         _firstCount = null;
         _sensor.Start(SensorSpeed.Default);
     }

@@ -49,13 +49,12 @@ internal static unsafe partial class WatchOSNative
     [LibraryImport("__Internal", EntryPoint = "watchious_speech_voices")]
     public static partial nint SpeechVoices();
 
-    // CMAuthorizationStatus: 0 not asked yet, 1 restricted, 2 denied, 3 allowed; -1 when the host has no pedometer.
-    [LibraryImport("__Internal", EntryPoint = "watchious_pedometer_authorization")]
-    public static partial int PedometerAuthorization();
+    // Both take a WatchOSPermission, and complete with what WatchOSPermissionStatus reads.
+    [LibraryImport("__Internal", EntryPoint = "watchious_permission_status")]
+    public static partial void PermissionStatus(int permission, long token);
 
-    // Asks for Motion & Fitness; completes with 1 when allowed, 0 when not.
-    [LibraryImport("__Internal", EntryPoint = "watchious_pedometer_request")]
-    public static partial void PedometerRequest(long token);
+    [LibraryImport("__Internal", EntryPoint = "watchious_permission_request")]
+    public static partial void PermissionRequest(int permission, int withCriticalAlerts, long token);
 
     // The screen's width and height in pixels, and the pixels of a point.
     [LibraryImport("__Internal", EntryPoint = "watchious_display_info")]
@@ -167,9 +166,6 @@ internal static unsafe partial class WatchOSNative
     [LibraryImport("__Internal", EntryPoint = "watchious_secure_remove_all")]
     public static partial void SecureRemoveAll();
 
-    [LibraryImport("__Internal", EntryPoint = "watchious_notifications_request_permission")]
-    public static partial void NotificationsRequestPermission(int withCriticalAlerts, long token);
-
     [LibraryImport("__Internal", EntryPoint = "watchious_notifications_set_categories", StringMarshalling = StringMarshalling.Utf8)]
     public static partial void NotificationsSetCategories(string json);
 
@@ -191,10 +187,6 @@ internal static unsafe partial class WatchOSNative
     // Info.plist has no NSLocationWhenInUseUsageDescription.
     [LibraryImport("__Internal", EntryPoint = "watchious_location_is_supported")]
     public static partial int LocationIsSupported();
-
-    // Completes with 1 allowed, 0 denied, 2 no NSLocationWhenInUseUsageDescription in the app's Info.plist.
-    [LibraryImport("__Internal", EntryPoint = "watchious_location_request_authorization")]
-    public static partial void LocationRequestAuthorization(long token);
 
     // Core Location's desired accuracy in metres; -1 is the best it can.
     [LibraryImport("__Internal", EntryPoint = "watchious_location_request")]

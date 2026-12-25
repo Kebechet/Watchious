@@ -366,6 +366,7 @@ add_to_project "$WORK_ABS/WatchiousOptional/WatchiousOptional.csproj" '
   <ItemGroup>
     <WatchiousUsageDescription Include="Location" Text="Shows where you are; &quot;near&quot; &amp; far, 50 % of it." />
     <WatchiousUsageDescription Include="Location" Language="de" Text="Zeigt, wo du bist." />
+    <WatchiousUsageDescription Include="LocationAlways;Microphone;Bluetooth" Text="Asked for through IPermissions." />
     <WatchiousApplicationTitle Include="It&apos;s &quot;Watchious&quot; &amp; &lt;3" Language="de" />
     <WatchiousApplicationTitle Include="Meu app" Language="pt-BR" />
   </ItemGroup>
@@ -507,6 +508,7 @@ if [ "$WATCHOS" != true ]; then
     for name in android.hardware.type.watch com.google.android.wearable.standalone com.kebechet.watchious.WatchiousAppProvider \
         android.permission.{INTERNET,WAKE_LOCK,VIBRATE,POST_NOTIFICATIONS,RECEIVE_BOOT_COMPLETED} \
         android.permission.{FOREGROUND_SERVICE,FOREGROUND_SERVICE_HEALTH,ACTIVITY_RECOGNITION,BODY_SENSORS,ACCESS_FINE_LOCATION} \
+        android.permission.{ACCESS_BACKGROUND_LOCATION,RECORD_AUDIO,BLUETOOTH_CONNECT,BLUETOOTH_SCAN,BLUETOOTH} \
         android.permission.health.READ_HEART_RATE com.google.android.c2dm.permission.RECEIVE \
         com.kebechet.watchious.health.WatchiousWorkoutService \
         com.kebechet.watchious.messaging.WatchiousMessagingService \
@@ -757,6 +759,7 @@ EOF
     [ "$(plutil -extract NSLocationWhenInUseUsageDescription raw "$info_plist")" = 'Shows where you are; "near" & far, 50 % of it.' ] \
         && [ "$(plutil -extract NSHealthUpdateUsageDescription raw "$info_plist")" = 'Saves your workouts.' ] \
         && [ "$(plutil -extract NSHealthShareUsageDescription raw "$info_plist")" = 'From the Info.plist.' ] \
+        && [ "$(plutil -extract NSMicrophoneUsageDescription raw "$info_plist")" = 'Asked for through IPermissions.' ] \
         || fail "the watchOS app's Info.plist doesn't have the project's usage descriptions, or they replaced the app's own."
     echo "== watchOS app: usage descriptions and background modes from the project, the packages and the app's own Info.plist"
     [ "$(plutil -extract CFBundleLocalizations json -o - "$info_plist")" = '["en","de","pt-BR"]' ] \

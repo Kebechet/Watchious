@@ -15,6 +15,7 @@ internal static class WatchOSEssentials
         services.AddLogging(logging => logging
             .AddProvider(new UnifiedLogLoggerProvider())
             .UseBuildDefaults(isDebugBuild));
+        services.AddSingleton<IPermissions, WatchOSPermissions>();
         services.AddSingleton<IHaptics, WatchOSHaptics>();
         services.AddSingleton<IVibration, WatchOSVibration>();
         services.AddSingleton<IDeviceInfo, WatchOSDeviceInfo>();

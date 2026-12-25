@@ -6,7 +6,7 @@ using Watchious.Hosting;
 
 namespace Watchious.Hosts.watchOS.Essentials;
 
-internal sealed class WatchOSLocalNotifications(NotificationResponses responses, NotificationOptions options) : ILocalNotifications
+internal sealed class WatchOSLocalNotifications(IPermissions permissions, NotificationResponses responses, NotificationOptions options) : ILocalNotifications
 {
     public event EventHandler<NotificationTappedEventArgs>? NotificationTapped
     {
@@ -26,9 +26,8 @@ internal sealed class WatchOSLocalNotifications(NotificationResponses responses,
 
     public async Task<bool> RequestPermissionAsync()
     {
-        var withCriticalAlerts = options.Channels.Any(channel => channel.Level == NotificationInterruptionLevel.Critical) ? 1 : 0;
-        var result = await WatchOSCallbacks.RunAsync(token => WatchOSNative.NotificationsRequestPermission(withCriticalAlerts, token));
-        return result == 1;
+        var status = await permissions.RequestAsync<Permissions.PostNotifications>();
+        return status is PermissionStatus.Granted or PermissionStatus.Limited;
     }
 
     public Task<bool> RequestExactAlarmPermissionAsync()

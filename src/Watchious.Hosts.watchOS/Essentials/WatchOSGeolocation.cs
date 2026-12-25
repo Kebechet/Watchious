@@ -9,12 +9,14 @@ internal sealed class WatchOSGeolocation : IGeolocation, IDisposable
 {
     private readonly ConcurrentDictionary<long, TaskCompletionSource<Location?>> _requests = new();
     private readonly Lock _lock = new();
+    private readonly IPermissions _permissions;
     private readonly WatchEvents _events;
     private TimeSpan _minimumTime;
     private DateTimeOffset _lastDelivered = DateTimeOffset.MinValue;
 
-    public WatchOSGeolocation(WatchEvents events)
+    public WatchOSGeolocation(IPermissions permissions, WatchEvents events)
     {
+        _permissions = permissions;
         _events = events;
         WatchOSCallbacks.Geolocation = this;
     }
@@ -29,14 +31,19 @@ internal sealed class WatchOSGeolocation : IGeolocation, IDisposable
 
     public async Task<Location?> GetLastKnownLocationAsync()
     {
-        await EnsurePermissionAsync();
-        return ReadLastKnown();
+        var isTurnedOn = await EnsureAllowedAsync();
+        return isTurnedOn ? ReadLastKnown() : null;
     }
 
     public async Task<Location?> GetLocationAsync(GeolocationRequest? request = null, CancellationToken cancellationToken = default)
     {
         request ??= new GeolocationRequest();
-        await EnsurePermissionAsync();
+        var isTurnedOn = await EnsureAllowedAsync();
+        if (!isTurnedOn)
+        {
+            return null;
+        }
+
         var token = WatchOSCallbacks.NextToken();
         var result = new TaskCompletionSource<Location?>(TaskCreationOptions.RunContinuationsAsynchronously);
         _requests[token] = result;
@@ -58,7 +65,12 @@ internal sealed class WatchOSGeolocation : IGeolocation, IDisposable
 
     public async Task<bool> StartListeningForegroundAsync(GeolocationListeningRequest request)
     {
-        await EnsurePermissionAsync();
+        var isTurnedOn = await EnsureAllowedAsync();
+        if (!isTurnedOn)
+        {
+            return false;
+        }
+
         lock (_lock)
         {
             if (IsListeningForeground)
@@ -163,23 +175,15 @@ internal sealed class WatchOSGeolocation : IGeolocation, IDisposable
         return WatchOSNative.LocationLastKnown(values) == 0 ? null : ToLocation(new ReadOnlySpan<double>(values, 8));
     }
 
-    private static async Task EnsurePermissionAsync()
+    // Whether the watch's location is turned on.
+    private Task<bool> EnsureAllowedAsync()
     {
         if (WatchOSNative.LocationIsSupported() == LocationSupport.LeftOut)
         {
             throw new FeatureNotSupportedException("Location is left out of this app: its project has no <WatchiousUsageDescription Include=\"Location\" Text=\"...\" />, the text watchOS shows when it asks for location (and that App Store Connect requires of an app that uses location).");
         }
 
-        var result = await WatchOSCallbacks.RunAsync(WatchOSNative.LocationRequestAuthorization);
-        if (result == 2)
-        {
-            throw new PermissionException("The app's project needs <WatchiousUsageDescription Include=\"Location\" Text=\"...\" />, the text watchOS shows when it asks for location.");
-        }
-
-        if (result != 1)
-        {
-            throw new PermissionException("The user didn't allow location.");
-        }
+        return _permissions.EnsureAllowedAsync<Permissions.LocationWhenInUse>("The user didn't allow location.");
     }
 
     // watchious_location_is_supported's answers.

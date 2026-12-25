@@ -138,7 +138,8 @@ the service throws on the watch. Add the item that the message names. See
 ### WATCHIOUS014
 
 *Error.* A `WatchiousUsageDescription` or `WatchiousEntitlement` has a name that neither Watchious nor the platform knows, or a
-usage description has no `Text`. The message lists the known names.
+usage description has no `Text`, or `LocationAlways` stands without `Location`. The message lists the known names, or what is
+missing.
 
 ### WATCHIOUS015
 

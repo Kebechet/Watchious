@@ -5,10 +5,12 @@ using Android.Content;
 using Android.Content.PM;
 using Android.Content.Res;
 using Android.OS;
+using Android.Provider;
 using Android.Speech.Tts;
 using Android.Views;
 using Watchious.Essentials;
 using Locale = Watchious.Essentials.Locale;
+using Uri = Android.Net.Uri;
 
 namespace Watchious.Hosts.WearOS.Essentials;
 
@@ -33,6 +35,20 @@ internal sealed class WearOSAppInfo(Context context) : IAppInfo
     }
 
     public string BuildString => _package.Value.LongVersionCode.ToString(CultureInfo.InvariantCulture);
+
+    public void ShowSettingsUI()
+    {
+        using var intent = new Intent(Settings.ActionApplicationDetailsSettings, Uri.FromParts("package", PackageName, null));
+        intent.AddFlags(ActivityFlags.NewTask);
+        try
+        {
+            context.StartActivity(intent);
+        }
+        catch (ActivityNotFoundException)
+        {
+            throw new FeatureNotSupportedException("This watch has no settings page for an app.");
+        }
+    }
 
     private static PackageInfo ReadPackage(Context context)
     {

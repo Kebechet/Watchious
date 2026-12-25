@@ -61,11 +61,16 @@ public static class HealthServiceCollectionExtensions
     {
 #if ANDROID
         return new WearOS.WearOSHealthBackend(
-            options.WorkoutRoute, services.GetRequiredService<WatchiousTexts>(), services.GetRequiredService<ILogger<WearOS.WearOSHealthBackend>>());
+            options.WorkoutRoute,
+            services.GetRequiredService<IPermissions>(),
+            services.GetRequiredService<IRuntimePermissions>(),
+            services.GetRequiredService<IAppInfo>(),
+            services.GetRequiredService<WatchiousTexts>(),
+            services.GetRequiredService<ILogger<WearOS.WearOSHealthBackend>>());
 #else
         // The watchOS build runs .NET for iOS's runtime, which reports iOS; the preview and tests run on a desktop.
         return OperatingSystem.IsIOS()
-            ? new HealthKitBackend(options.ActivityTypes, services.GetRequiredService<ILogger<HealthKitBackend>>())
+            ? new HealthKitBackend(options.ActivityTypes, services.GetRequiredService<IPermissions>(), services.GetRequiredService<ILogger<HealthKitBackend>>())
             : new UnavailableHealthBackend();
 #endif
     }

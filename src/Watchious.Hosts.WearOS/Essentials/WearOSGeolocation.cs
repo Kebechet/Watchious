@@ -11,10 +11,8 @@ namespace Watchious.Hosts.WearOS.Essentials;
 // Android's LocationManager. The fused provider (which may use the phone's position) serves most requests, at the
 // requested accuracy from Android 12; High and Best prefer the watch's own GPS when it has one. Balanced accuracy
 // (Default, Medium) doesn't turn GPS on, so away from its phone and Wi-Fi a watch may find no position for it.
-internal sealed class WearOSGeolocation(Context context, WearOSPermissions permissions, WatchEvents events) : IGeolocation, IDisposable
+internal sealed class WearOSGeolocation(Context context, IPermissions permissions, WatchEvents events) : IGeolocation, IDisposable
 {
-    private static readonly string[] LocationPermissions = [Manifest.Permission.AccessFineLocation, Manifest.Permission.AccessCoarseLocation];
-
     private readonly LocationManager _manager = (LocationManager)context.GetSystemService(Context.LocationService)!;
     private readonly Lock _lock = new();
     private Listener? _listener;
@@ -30,7 +28,12 @@ internal sealed class WearOSGeolocation(Context context, WearOSPermissions permi
 
     public async Task<Location?> GetLastKnownLocationAsync()
     {
-        await EnsurePermissionAsync();
+        var isTurnedOn = await EnsureAllowedAsync();
+        if (!isTurnedOn)
+        {
+            return null;
+        }
+
         var latest = _manager.GetProviders(true)
             .Select(_manager.GetLastKnownLocation)
             .Where(location => location is not null)
@@ -41,8 +44,8 @@ internal sealed class WearOSGeolocation(Context context, WearOSPermissions permi
     public async Task<Location?> GetLocationAsync(GeolocationRequest? request = null, CancellationToken cancellationToken = default)
     {
         request ??= new GeolocationRequest();
-        await EnsurePermissionAsync();
-        var provider = ChooseProvider(request.DesiredAccuracy);
+        var isTurnedOn = await EnsureAllowedAsync();
+        var provider = isTurnedOn ? ChooseProvider(request.DesiredAccuracy) : null;
         if (provider is null)
         {
             return null;
@@ -79,8 +82,8 @@ internal sealed class WearOSGeolocation(Context context, WearOSPermissions permi
 
     public async Task<bool> StartListeningForegroundAsync(GeolocationListeningRequest request)
     {
-        await EnsurePermissionAsync();
-        var provider = ChooseProvider(request.DesiredAccuracy);
+        var isTurnedOn = await EnsureAllowedAsync();
+        var provider = isTurnedOn ? ChooseProvider(request.DesiredAccuracy) : null;
         if (provider is null)
         {
             return false;
@@ -139,13 +142,10 @@ internal sealed class WearOSGeolocation(Context context, WearOSPermissions permi
         StopListeningForeground();
     }
 
-    private async Task EnsurePermissionAsync()
+    // Whether the watch's location is turned on.
+    private Task<bool> EnsureAllowedAsync()
     {
-        var isGranted = await permissions.RequestAnyAsync(LocationPermissions);
-        if (!isGranted)
-        {
-            throw new PermissionException("The user didn't allow location, or the app's project has no <WatchiousUsageDescription Include=\"Location\" Text=\"...\" />, which declares the permissions.");
-        }
+        return permissions.EnsureAllowedAsync<Permissions.LocationWhenInUse>("The user didn't allow location.");
     }
 
     // Only approximate location allowed, while the request picked the GPS provider, which needs precise location.

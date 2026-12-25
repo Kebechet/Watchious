@@ -19,7 +19,7 @@ internal sealed class WearOSRuntimeSession : RuntimeSession, IDisposable
     private static readonly TimeSpan ScreenOnTime = TimeSpan.FromSeconds(30);
 
     private readonly Context _context;
-    private readonly WearOSPermissions _permissions;
+    private readonly IPermissions _permissions;
     private readonly IAppLifecycle _lifecycle;
     private readonly WatchiousTexts _texts;
     private readonly WearOSAlarmVibration _vibration;
@@ -28,7 +28,7 @@ internal sealed class WearOSRuntimeSession : RuntimeSession, IDisposable
     private readonly Timer _expired;
     private TaskCompletionSource? _start;
 
-    public WearOSRuntimeSession(Context context, WearOSPermissions permissions, IAppLifecycle lifecycle, IServiceProvider services, WatchEvents events)
+    public WearOSRuntimeSession(Context context, IPermissions permissions, IAppLifecycle lifecycle, IServiceProvider services, WatchEvents events)
         : base(services, events, Path.Combine(context.FilesDir!.AbsolutePath, "Watchious", "session.json"))
     {
         _context = context;
@@ -107,11 +107,11 @@ internal sealed class WearOSRuntimeSession : RuntimeSession, IDisposable
 
     protected override async Task StartPlatformAsync(RuntimeSessionRequest request)
     {
-        var canNotify = !OperatingSystem.IsAndroidVersionAtLeast(33) || await _permissions.RequestAnyAsync(Android.Manifest.Permission.PostNotifications);
+        var notifications = await _permissions.RequestAsync<Permissions.PostNotifications>();
         if (request.StartAt is not null)
         {
             // The user could neither see the alarm nor stop it.
-            if (!canNotify)
+            if (notifications != PermissionStatus.Granted)
             {
                 throw new PermissionException("The user didn't allow notifications, through which an alarm rings.");
             }

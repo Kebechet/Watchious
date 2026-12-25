@@ -128,20 +128,15 @@ final class WatchiousWorkout: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutB
         typesByBit.filter { bits & $0.key != 0 }.map { $0.value }
     }
 
-    // The result is a WorkoutLocationAccess.
+    // To save routes. HealthKit throws for routes alone, and doesn't ask again about the workouts.
     func requestRouteAuthorization(token: Int64) {
-        WatchiousWorkoutRoute.shared.requestAuthorization(store) { error in
-            DispatchQueue.main.async {
-                if let error {
-                    self.complete(token, error)
-                } else {
-                    self.getLocationAccess(token: token)
-                }
-            }
+        let types: Set<HKSampleType> = [HKObjectType.workoutType(), HKSeriesType.workoutRoute()]
+        store.requestAuthorization(toShare: types, read: []) { _, error in
+            self.complete(token, error)
         }
     }
 
-    // As above, without asking.
+    // The result is a WorkoutLocationAccess.
     func getLocationAccess(token: Int64) {
         WatchiousWorkoutRoute.shared.getAccess { self.complete(token, nil, result: $0.rawValue) }
     }
