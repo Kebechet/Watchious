@@ -79,6 +79,7 @@ you may not know that your app has them:
 | `WatchiousRuntimeSession` | `FOREGROUND_SERVICE_*` of the session's type, `WAKE_LOCK` | the foreground service declaration for that type |
 | `WatchiousExactAlarms` = `Use`, and a `SmartAlarm` session | `USE_EXACT_ALARM` | only [alarm clock and calendar apps](https://developer.android.com/about/versions/14/changes/schedule-exact-alarms) should have it. `Schedule` needs no form, but the user has to allow it |
 | Your `WatchiousUsageDescription Location` | `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION` | nothing, while the app uses the location only when it is open |
+| Your `WatchiousUsageDescription LocationAlways` | `ACCESS_BACKGROUND_LOCATION` | the [location permissions declaration](https://support.google.com/googleplay/android-developer/answer/9799150), with a video of the feature that needs it. Google refuses an app that could do with the location while it is open |
 
 Every app fills in these two as well, whatever its packages:
 

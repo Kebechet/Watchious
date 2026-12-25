@@ -4,19 +4,23 @@ using Android.App;
 using Android.Content;
 using Android.Content.PM;
 using Android.Locations;
-using Android.Provider;
 using Kebechet.Types.Health.Enums;
 using Kebechet.Types.Health.Models;
 using Microsoft.Extensions.Logging;
 using Watchious.Essentials;
 using Watchious.Health.Native;
 using Location = Watchious.Essentials.Location;
-using Uri = Android.Net.Uri;
 
 namespace Watchious.Health.WearOS;
 
 // Wear OS Health Services through the module's Java API (platforms/WearOS/health).
-internal sealed class WearOSHealthBackend(string? workoutRoute, WatchiousTexts texts, ILogger<WearOSHealthBackend> logger)
+internal sealed class WearOSHealthBackend(
+    string? workoutRoute,
+    IPermissions appPermissions,
+    IRuntimePermissions runtimePermissions,
+    IAppInfo appInfo,
+    WatchiousTexts texts,
+    ILogger<WearOSHealthBackend> logger)
     : Java.Lang.Object, IHealthBackend, WatchiousHealthServices.IListener
 {
     // Android 16 replaced BODY_SENSORS and BODY_SENSORS_BACKGROUND with these health permissions:
@@ -65,7 +69,7 @@ internal sealed class WearOSHealthBackend(string? workoutRoute, WatchiousTexts t
         CancellationToken cancellationToken)
     {
         string[] androidPermissions = [.. permissions.SelectMany(permission => ToRequested(permission.HealthDataType)).Distinct()];
-        var isScreenShown = await RequestAsync(androidPermissions, cancellationToken);
+        var isScreenShown = await runtimePermissions.RequestAsync(androidPermissions, cancellationToken);
         var backgroundPermission = GetBackgroundPermission();
         if (!canRequestBackgroundRead || backgroundPermission is null)
         {
@@ -75,7 +79,7 @@ internal sealed class WearOSHealthBackend(string? workoutRoute, WatchiousTexts t
         // On its own, and only when the app may read at all: Android ignores a request for both at once.
         if (IsGranted(HeartRatePermission))
         {
-            var isBackgroundScreenShown = await RequestAsync([backgroundPermission], cancellationToken);
+            var isBackgroundScreenShown = await runtimePermissions.RequestAsync([backgroundPermission], cancellationToken);
             isScreenShown |= isBackgroundScreenShown;
         }
 
@@ -85,7 +89,7 @@ internal sealed class WearOSHealthBackend(string? workoutRoute, WatchiousTexts t
     public void EnsureBackgroundReadDeclared()
     {
         var permission = GetBackgroundPermission();
-        if (permission is not null && !IsDeclared(permission))
+        if (permission is not null && !runtimePermissions.IsDeclared(permission))
         {
             throw new InvalidOperationException(
                 $"To read health data in the background, the app's project needs <WatchiousHealthInBackground>true</WatchiousHealthInBackground>, which declares {permission}.");
@@ -94,15 +98,12 @@ internal sealed class WearOSHealthBackend(string? workoutRoute, WatchiousTexts t
 
     public bool OpenPermissionSettings()
     {
-        var context = Application.Context;
-        var intent = new Intent(Settings.ActionApplicationDetailsSettings, Uri.FromParts("package", context.PackageName, null));
-        intent.AddFlags(ActivityFlags.NewTask);
         try
         {
-            context.StartActivity(intent);
+            appInfo.ShowSettingsUI();
             return true;
         }
-        catch (ActivityNotFoundException)
+        catch (FeatureNotSupportedException)
         {
             return false;
         }
@@ -111,15 +112,14 @@ internal sealed class WearOSHealthBackend(string? workoutRoute, WatchiousTexts t
     public async Task<bool> RequestRoutePermissionAsync(CancellationToken cancellationToken)
     {
         EnsureRouteDeclared();
-        // Android gives the precise location only to an app that asks for the approximate one with it.
-        await RequestAsync([Manifest.Permission.AccessFineLocation, Manifest.Permission.AccessCoarseLocation], cancellationToken);
-        return IsGranted(Manifest.Permission.AccessFineLocation);
+        var location = await appPermissions.RequestAsync<Permissions.LocationWhenInUse>().WaitAsync(cancellationToken);
+        return location == PermissionStatus.Granted;
     }
 
     // Of the permissions that WatchiousWorkoutRoutes adds, the one that nothing else does.
-    private static void EnsureRouteDeclared()
+    private void EnsureRouteDeclared()
     {
-        if (!IsDeclared(LocationServicePermission))
+        if (!runtimePermissions.IsDeclared(LocationServicePermission))
         {
             throw new InvalidOperationException(
                 "To record routes, the app's project needs <WatchiousWorkoutRoutes>true</WatchiousWorkoutRoutes>, which declares the location for its workouts.");
@@ -206,7 +206,7 @@ internal sealed class WearOSHealthBackend(string? workoutRoute, WatchiousTexts t
 
     // Google's guide has an app check both before it starts:
     // https://developer.android.com/health-and-fitness/health-services/active-data
-    private static void EnsureRouteAllowed()
+    private void EnsureRouteAllowed()
     {
         EnsureRouteDeclared();
         if (!IsGranted(Manifest.Permission.AccessFineLocation))
@@ -319,13 +319,6 @@ internal sealed class WearOSHealthBackend(string? workoutRoute, WatchiousTexts t
         }
     }
 
-    private static bool IsDeclared(string permission)
-    {
-        var context = Application.Context;
-        var package = context.PackageManager!.GetPackageInfo(context.PackageName!, PackageInfoFlags.Permissions);
-        return package?.RequestedPermissions?.Contains(permission) == true;
-    }
-
     internal static bool IsGranted(string permission)
     {
         return Application.Context.CheckSelfPermission(permission) == Permission.Granted;
@@ -334,14 +327,6 @@ internal sealed class WearOSHealthBackend(string? workoutRoute, WatchiousTexts t
     private static HealthPermissionStatus ToStatus(bool isGranted)
     {
         return isGranted ? HealthPermissionStatus.Granted : HealthPermissionStatus.Denied;
-    }
-
-    // Whether Android asked the user.
-    private static async Task<bool> RequestAsync(string[] permissions, CancellationToken cancellationToken)
-    {
-        var result = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-        WatchiousPermissionActivity.Request(Application.Context, permissions, new PermissionCallback(result));
-        return await result.Task.WaitAsync(cancellationToken);
     }
 
     private async Task<IReadOnlyDictionary<ExerciseType, IReadOnlyCollection<WorkoutMetric>>> GetExerciseTypesAsync()
@@ -399,14 +384,6 @@ internal sealed class WearOSHealthBackend(string? workoutRoute, WatchiousTexts t
         public void OnRecovered(bool isRunning)
         {
             result.TrySetResult(isRunning);
-        }
-    }
-
-    private sealed class PermissionCallback(TaskCompletionSource<bool> result) : Java.Lang.Object, WatchiousPermissionActivity.ICallback
-    {
-        public void OnResult(bool isScreenShown)
-        {
-            result.TrySetResult(isScreenShown);
         }
     }
 

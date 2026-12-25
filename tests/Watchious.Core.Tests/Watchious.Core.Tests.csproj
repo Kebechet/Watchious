@@ -39,9 +39,11 @@
     <ProjectReference Include="..\..\src\Watchious.Doctor\Watchious.Doctor.csproj" />
   </ItemGroup>
 
-  <!-- The Wear OS host itself builds for Android only. -->
+  <!-- The hosts themselves build for their platform only. -->
   <ItemGroup>
     <Compile Include="..\..\src\Watchious.Hosts.WearOS\Essentials\HapticPattern.cs" LinkBase="WearOS" />
+    <Compile Include="..\..\src\Watchious.Hosts.WearOS\Essentials\WearOSPermissionStatus.cs" LinkBase="WearOS" />
+    <Compile Include="..\..\src\Watchious.Hosts.watchOS\Essentials\WatchOSPermissionStatus.cs" LinkBase="watchOS" />
   </ItemGroup>
 
   <!-- Only the native libraries the tool ships, without their debug symbols, of the SkiaSharp it brings. -->

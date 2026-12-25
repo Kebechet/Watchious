@@ -247,6 +247,30 @@ public class PreviewTests
         }
     }
 
+    [Fact]
+    public async Task Session_AnswersPermissionQuestions_AsPickedOnThePage()
+    {
+        // Arrange
+        var options = new WatchiousPreviewOptions { Url = "http://127.0.0.1:0", OpenBrowser = false };
+        await using var server = WatchiousPreview.Start(
+            () => WatchiousApp.CreateBuilder().UseWatchiousApp<MicrophonePage>().Build(),
+            options);
+        await server.StartAsync(TestContext.Current.CancellationToken);
+        using var socket = await ConnectAsync(server, "platform=watchos&permissions=Restricted");
+        var tree = new HostTree();
+        tree.Apply(Patch.ReadAll(await ReceiveAsync(socket)));
+        var before = tree.Root.Descendants().Single(node => node.Type == "Label").Content;
+
+        // Act
+        await SendAsync(socket, new { permissions = "Limited" });
+        await ClickAsync(socket, tree, "Ask");
+        tree.Apply(Patch.ReadAll(await ReceiveAsync(socket)));
+
+        // Assert
+        before.ShouldBe("Restricted");
+        tree.Root.Descendants().Single(node => node.Type == "Label").Content.ShouldBe("Limited");
+    }
+
     private static async Task<ClientWebSocket> OpenAsync(WebApplication server, string query)
     {
         var socket = new ClientWebSocket();

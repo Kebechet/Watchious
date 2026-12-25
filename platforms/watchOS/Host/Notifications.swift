@@ -240,15 +240,6 @@ private func decode<T: Decodable>(_ json: UnsafePointer<CChar>) -> T? {
     }
 }
 
-// Completes with 1 when notifications are allowed; asks the user only the first time.
-@_cdecl("watchious_notifications_request_permission")
-public func watchiousNotificationsRequestPermission(_ withCriticalAlerts: Int32, _ token: Int64) {
-    let options: UNAuthorizationOptions = withCriticalAlerts != 0 ? [.alert, .sound, .criticalAlert] : [.alert, .sound]
-    WatchiousNotifications.shared.center.requestAuthorization(options: options) { isGranted, _ in
-        WatchiousEssentialsCallbacks.shared.complete(token, isGranted ? 1 : 0)
-    }
-}
-
 @_cdecl("watchious_notifications_set_categories")
 public func watchiousNotificationsSetCategories(_ json: UnsafePointer<CChar>) {
     if let categories: [NotificationCategory] = decode(json) {

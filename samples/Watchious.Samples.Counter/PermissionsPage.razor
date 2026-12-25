@@ -1,0 +1,123 @@
+@page "/permissions"
+@inherits PageBase
+@implements IDisposable
+@inject IPermissions Permissions
+@inject IAppInfo AppInfo
+@inject IAppLifecycle Lifecycle
+@inject IDialogService Dialogs
+
+<List>
+    @foreach (var row in rows)
+    {
+        <Card @key="row" Title="@row.Name" Subtitle="@row.Status.ToString()" OnClick="() => AskAsync(row)" />
+    }
+    <Button Text="Open settings" OnClick="OpenSettingsAsync" />
+</List>
+
+@code {
+    private IReadOnlyList<Row> rows = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        Title = "Permissions";
+        rows =
+        [
+            Create<Permissions.LocationWhenInUse>("Location"),
+            Create<Permissions.LocationAlways>("Location, always"),
+            Create<Permissions.PostNotifications>("Notifications"),
+            Create<Permissions.Motion>("Motion"),
+            Create<Permissions.Microphone>("Microphone"),
+            Create<Permissions.Bluetooth>("Bluetooth"),
+        ];
+        Lifecycle.StateChanged += OnStateChanged;
+        await CheckAsync();
+    }
+
+    public void Dispose()
+    {
+        Lifecycle.StateChanged -= OnStateChanged;
+    }
+
+    private async Task AskAsync(Row row)
+    {
+        if (row.ShouldShowRationale())
+        {
+            var mayAsk = await Dialogs.DisplayAlertAsync(row.Name, "This page shows how an app asks. It uses nothing that you allow.", "Ask", "Not now");
+            if (!mayAsk)
+            {
+                return;
+            }
+        }
+
+        var status = await row.RequestAsync();
+        await CheckAsync();
+        if (status == PermissionStatus.Disabled)
+        {
+            await Dialogs.DisplayAlertAsync(row.Name, "It is turned off in the watch's settings.", "OK");
+        }
+        else if (status == PermissionStatus.Denied && !row.ShouldShowRationale())
+        {
+            await Dialogs.DisplayAlertAsync(row.Name, "The watch doesn't ask again. You can still allow it in its settings.", "OK");
+        }
+    }
+
+    private async Task CheckAsync()
+    {
+        foreach (var row in rows)
+        {
+            row.Status = await row.CheckStatusAsync();
+        }
+    }
+
+    // The user may come back from the settings.
+    private void OnStateChanged(object? sender, AppStateChangedEventArgs args)
+    {
+        if (args.State == AppState.Active)
+        {
+            _ = InvokeAsync(async () =>
+            {
+                await CheckAsync();
+                StateHasChanged();
+            });
+        }
+    }
+
+    private async Task OpenSettingsAsync()
+    {
+        try
+        {
+            AppInfo.ShowSettingsUI();
+        }
+        catch (FeatureNotSupportedException)
+        {
+            await Dialogs.DisplayAlertAsync("Settings", "Open them on the watch, under Privacy & Security.", "OK");
+        }
+    }
+
+    private Row Create<TPermission>(string name)
+        where TPermission : Permissions.BasePermission, new()
+    {
+        return new Row(
+            name,
+            Permissions.CheckStatusAsync<TPermission>,
+            Permissions.RequestAsync<TPermission>,
+            Permissions.ShouldShowRationale<TPermission>);
+    }
+
+    private sealed class Row(
+        string name,
+        Func<Task<PermissionStatus>> checkStatusAsync,
+        Func<Task<PermissionStatus>> requestAsync,
+        Func<bool> shouldShowRationale)
+    {
+        public string Name { get; } = name;
+
+        public PermissionStatus Status { get; set; }
+
+        public Func<Task<PermissionStatus>> CheckStatusAsync { get; } = checkStatusAsync;
+
+        public Func<Task<PermissionStatus>> RequestAsync { get; } = requestAsync;
+
+        public Func<bool> ShouldShowRationale { get; } = shouldShowRationale;
+    }
+}

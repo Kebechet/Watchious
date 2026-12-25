@@ -37,7 +37,6 @@ tasks.register<Jar>("watchiousBindingApi") {
         include("com/kebechet/watchious/health/WatchiousHealthServices\$StartCallback.class")
         include("com/kebechet/watchious/health/WatchiousHealthServices\$Callback.class")
         include("com/kebechet/watchious/health/WatchiousHealthServices\$RecoveryCallback.class")
-        include("com/kebechet/watchious/health/WatchiousPermissionActivity*.class")
         include("com/kebechet/watchious/health/WatchiousHeartRate.class")
         include("com/kebechet/watchious/health/WatchiousHeartRate\$Listener.class")
         include("com/kebechet/watchious/health/WatchiousHeartRate\$BackgroundListener.class")

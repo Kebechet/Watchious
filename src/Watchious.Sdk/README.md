@@ -211,7 +211,10 @@ What an app asks the watch for stands once in its project, for both platforms:
 | `WatchiousUsageDescription` | For | Info.plist on watchOS | Permissions on Wear OS |
 |---|---|---|---|
 | `Location` | `IGeolocation`; `ICompass` on watchOS; routes of workouts (`Kebechet.Watchious.Health`) | `NSLocationWhenInUseUsageDescription` | `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION` |
+| `LocationAlways`, with `Location` | `Permissions.LocationAlways` | `NSLocationAlwaysAndWhenInUseUsageDescription` | `ACCESS_BACKGROUND_LOCATION` |
 | `Motion` | `IPedometer`; `IBarometer` on watchOS | `NSMotionUsageDescription` | `ACTIVITY_RECOGNITION` |
+| `Microphone` | `Permissions.Microphone` | `NSMicrophoneUsageDescription` | `RECORD_AUDIO` |
+| `Bluetooth` | `Permissions.Bluetooth` | `NSBluetoothAlwaysUsageDescription` | `BLUETOOTH_CONNECT`, `BLUETOOTH_SCAN`; up to Android 11 `BLUETOOTH`, `BLUETOOTH_ADMIN` |
 | `HealthRead`, `HealthWrite` | `Kebechet.Watchious.Health` | `NSHealthShareUsageDescription`, `NSHealthUpdateUsageDescription` | the package brings them |
 | any key of Info.plist that starts with `NS` | your own Swift | that key | none |
 
@@ -234,6 +237,9 @@ What an app asks the watch for stands once in its project, for both platforms:
 - A key in the app's own `Platforms/watchOS/Info.plist` or `Platforms/watchOS/Entitlements.plist` (or the file that
   `CodesignEntitlements` names) wins over the item. Background modes from both come together. An entitlement with a list,
   such as app groups, belongs in that file. The app's own Wear OS manifest works along with the items too.
+- An app that never finds out where the user is from the Bluetooth devices around tells Android so in its own manifest, and Android
+  then doesn't want the location for a scan:
+  `<uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" />`.
 - An app that needs an item on one platform only gives it a condition. An app with `IBarometer` and no `IPedometer` needs no
   permission on Wear OS:
   `Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'watchos'"`.
@@ -244,7 +250,8 @@ What an app asks the watch for stands once in its project, for both platforms:
   service throws on the watch. It comes from a build for a watch, not from one for the preview.
 - `WATCHIOUS012`, an error of the watchOS build: a package can't work without a usage description or an entitlement. It names
   the package and the items to add.
-- `WATCHIOUS014`, an error: an item with an unknown name, or a usage description without a `Text`.
+- `WATCHIOUS014`, an error: an item with an unknown name, a usage description without a `Text`, or `LocationAlways` without
+  `Location`.
 
 A package of your own states its needs in its `build/<package id>.targets`:
 

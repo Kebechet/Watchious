@@ -374,18 +374,13 @@ internal sealed class WatchOSOrientationSensor : IOrientationSensor, IDisposable
 // throws, rather than starting a pedometer that never counts.
 internal sealed class WatchOSPedometer : IPedometer, IDisposable
 {
-    // CMAuthorizationStatus, and the answer of watchious_pedometer_request.
-    private const int NotAsked = 0;
-    private const int Restricted = 1;
-    private const int Denied = 2;
-    private const int Authorized = 3;
-    private const int RequestAllowed = 1;
-
     private readonly WatchOSSensor<PedometerData> _sensor;
+    private readonly IPermissions _permissions;
     private readonly WatchEvents _events;
 
-    public WatchOSPedometer(WatchEvents events)
+    public WatchOSPedometer(IPermissions permissions, WatchEvents events)
     {
+        _permissions = permissions;
         _events = events;
         _sensor = new(WatchOSSensorKind.Pedometer, "pedometer", Read, OnReading);
     }
@@ -404,18 +399,8 @@ internal sealed class WatchOSPedometer : IPedometer, IDisposable
             throw new InvalidOperationException("The pedometer is already monitoring; call Stop first.");
         }
 
-        var authorization = WatchOSNative.PedometerAuthorization();
-        if (authorization == NotAsked)
-        {
-            var answer = await WatchOSCallbacks.RunAsync(WatchOSNative.PedometerRequest);
-            authorization = answer == RequestAllowed ? Authorized : Denied;
-        }
-
-        if (authorization is Restricted or Denied)
-        {
-            throw new PermissionException("Motion & Fitness isn't allowed for this app; the user can allow it in the watch's Settings, under Privacy & Security.");
-        }
-
+        await _permissions.EnsureAllowedAsync<Permissions.Motion>(
+            "Motion & Fitness isn't allowed for this app; the user can allow it in the watch's Settings, under Privacy & Security.");
         _sensor.Start(SensorSpeed.Default);
     }
 

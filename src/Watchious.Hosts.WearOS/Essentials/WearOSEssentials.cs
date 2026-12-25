@@ -23,6 +23,8 @@ internal static class WearOSEssentials
             .AddProvider(new LogcatLoggerProvider())
             .UseBuildDefaults(ComposeWatchiousHost.IsDebuggable));
 
+        services.AddSingleton<IPermissions>(permissions);
+        services.AddSingleton<IRuntimePermissions>(permissions);
         services.AddSingleton<IHaptics>(new WearOSHaptics(context));
         services.AddSingleton<IVibration>(new WearOSVibration(context));
         services.AddSingleton<IDeviceInfo>(new WearOSDeviceInfo(context));

@@ -18,11 +18,13 @@ internal sealed partial class HealthKitBackend : IHealthBackend, IDisposable
 
     private readonly ConcurrentDictionary<long, TaskCompletionSource<int>> _pending = new();
     private readonly IReadOnlyCollection<ActivityType>? _activityTypes;
+    private readonly IPermissions _permissions;
     private readonly ILogger _logger;
     private long _lastToken;
 
-    public unsafe HealthKitBackend(IReadOnlyCollection<ActivityType>? activityTypes, ILogger<HealthKitBackend> logger)
+    public unsafe HealthKitBackend(IReadOnlyCollection<ActivityType>? activityTypes, IPermissions permissions, ILogger<HealthKitBackend> logger)
     {
+        _permissions = permissions;
         _activityTypes = activityTypes;
         _logger = logger;
         _current = this;
@@ -92,8 +94,21 @@ internal sealed partial class HealthKitBackend : IHealthBackend, IDisposable
 
     public async Task<bool> RequestRoutePermissionAsync(CancellationToken cancellationToken)
     {
-        var access = (LocationAccess)await RunAsync(RequestRouteAuthorization).WaitAsync(cancellationToken);
-        return access == LocationAccess.NotDeclared ? throw RouteNotDeclared() : access == LocationAccess.Allowed;
+        var access = (LocationAccess)await RunAsync(GetLocationAccess);
+        if (access == LocationAccess.NotDeclared)
+        {
+            throw RouteNotDeclared();
+        }
+
+        var location = await _permissions.RequestAsync<Permissions.LocationWhenInUse>().WaitAsync(cancellationToken);
+        if (location != PermissionStatus.Granted)
+        {
+            return false;
+        }
+
+        // Whether the app may also save the route in Health. A workout records one without that too.
+        await RunAsync(RequestRouteAuthorization).WaitAsync(cancellationToken);
+        return true;
     }
 
     public Task<WorkoutCapabilities> GetCapabilitiesAsync()

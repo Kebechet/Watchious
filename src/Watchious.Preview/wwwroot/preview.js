@@ -62,8 +62,10 @@ window.watchiousPreview = { root, nodes };
 const route = new URLSearchParams(location.search).get("route") ?? "";
 // ?language=sk starts the app as on a watch in Slovak.
 const language = new URLSearchParams(location.search).get("language") ?? "";
+// ?permissions=Denied, by the names of PermissionStatus: what the user answers.
+const permissions = new URLSearchParams(location.search).get("permissions") ?? "Granted";
 // Relative to the page, whose address has the inspector's token.
-const sessionPath = isInspector ? "inspector/page" : `session?platform=${platform}&route=${encodeURIComponent(route)}&languages=${encodeURIComponent(language)}&ambient=${isAmbient}&accessibility=${[...accessibility]}&${new URLSearchParams(screenOf(shownWatch))}`;
+const sessionPath = isInspector ? "inspector/page" : `session?platform=${platform}&route=${encodeURIComponent(route)}&languages=${encodeURIComponent(language)}&ambient=${isAmbient}&accessibility=${[...accessibility]}&permissions=${encodeURIComponent(permissions)}&${new URLSearchParams(screenOf(shownWatch))}`;
 const sessionUrl = new URL(sessionPath, location.href);
 sessionUrl.protocol = location.protocol === "https:" ? "wss:" : "ws:";
 const socket = new WebSocket(sessionUrl);
@@ -149,6 +151,15 @@ for (const name of isInspector ? [] : ["ReduceMotion", "ReduceTransparency", "Hi
         }
     };
 }
+
+const permissionPicker = isInspector ? {} : document.getElementById("permissions");
+permissionPicker.value = permissions;
+permissionPicker.onchange = () => {
+    keepInAddress("permissions", permissionPicker.value);
+    if (socket.readyState === WebSocket.OPEN) {
+        socket.send(JSON.stringify({ permissions: permissionPicker.value }));
+    }
+};
 
 // ?rtl=true turns the watch around in any language.
 const directionSwitch = isInspector ? {} : document.getElementById("right-to-left");

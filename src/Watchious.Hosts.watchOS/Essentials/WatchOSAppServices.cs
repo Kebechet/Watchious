@@ -22,6 +22,11 @@ internal sealed class WatchOSAppInfo : IAppInfo
 
     public string BuildString => Read(3);
 
+    public void ShowSettingsUI()
+    {
+        throw new FeatureNotSupportedException("watchOS lets no app open its settings: the user finds them in the watch's Settings app, under Privacy & Security.");
+    }
+
     private static string Read(int field)
     {
         return WatchOSNative.TakeString(WatchOSNative.AppString(field)) ?? "";

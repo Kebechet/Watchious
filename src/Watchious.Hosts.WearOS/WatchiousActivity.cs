@@ -49,6 +49,12 @@ public abstract class WatchiousActivity : Activity
         base.OnStart();
     }
 
+    protected override void OnStop()
+    {
+        base.OnStop();
+        WatchiousProcess.OnActivityStopped(this);
+    }
+
     // The pages again in the watch's new language. An activity says itself which changes it handles, and Watchious's template
     // names the locale among them.
     public override void OnConfigurationChanged(Configuration newConfig)

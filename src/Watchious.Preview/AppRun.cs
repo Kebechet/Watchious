@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using System.Threading.Channels;
+using Watchious.Essentials;
 using Watchious.Hosting;
 
 namespace Watchious.Preview;
@@ -20,13 +21,14 @@ internal enum ClientMessageKind
     Screen,
     Ambient,
     Accessibility,
+    Permissions,
 }
 
 // What a client sends: an event, {"id": 1, "name": "click", "value": null}; {"applied": true} once it shows a batch;
 // {"failed": "..."} when it couldn't apply one, with the reason (Value here); {"route": "/detail/7"} for a page to open,
 // as a tapped notification does (Value too); {"screen": {"width": 384, "height": 384, "density": 2, "isRound": true}} when
-// the page shows another watch; {"ambient": true} when it dims the screen; or {"accessibility": "ReduceMotion,HighContrast"},
-// all the settings that are on, when one is switched.
+// the page shows another watch; {"ambient": true} when it dims the screen; {"accessibility": "ReduceMotion,HighContrast"},
+// all the settings that are on, when one is switched; or {"permissions": "Denied"} when it picks what the user answers.
 internal readonly record struct ClientMessage(
     ClientMessageKind Kind,
     ulong EventHandlerId,
@@ -34,7 +36,8 @@ internal readonly record struct ClientMessage(
     string? Value,
     PreviewScreen? Screen = null,
     bool IsAmbient = false,
-    PreviewAccessibility Accessibility = PreviewAccessibility.None)
+    PreviewAccessibility Accessibility = PreviewAccessibility.None,
+    PermissionStatus PermissionAnswer = PermissionStatus.Granted)
 {
     // A malformed message is skipped: one bad message must not end the session.
     public static ClientMessage? Parse(ReadOnlySpan<byte> json)
@@ -78,6 +81,12 @@ internal readonly record struct ClientMessage(
             {
                 var accessibility = PreviewWatch.ParseAccessibility(names.GetString());
                 return accessibility is null ? null : new ClientMessage(ClientMessageKind.Accessibility, 0, "", null, Accessibility: accessibility.Value);
+            }
+
+            if (root.TryGetProperty("permissions", out var answer))
+            {
+                var permissionAnswer = PreviewWatch.ParsePermissionAnswer(answer.GetString());
+                return permissionAnswer is null ? null : new ClientMessage(ClientMessageKind.Permissions, 0, "", null, PermissionAnswer: permissionAnswer.Value);
             }
 
             if (!root.TryGetProperty("id", out var id) || !root.TryGetProperty("name", out var name))
@@ -179,6 +188,9 @@ internal sealed class AppRun : IAsyncDisposable
                     _watch.Accessibility = received.Accessibility;
                     return Task.CompletedTask;
                 });
+                break;
+            case ClientMessageKind.Permissions:
+                _watch.PermissionAnswer = received.PermissionAnswer;
                 break;
             default:
                 _ = ObserveAsync(() => _app.DispatchEventAsync(received.EventHandlerId, received.Name, received.Value));

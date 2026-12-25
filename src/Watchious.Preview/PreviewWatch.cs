@@ -55,7 +55,8 @@ internal sealed class PreviewWatch(PreviewPlatform platform, PreviewScreen scree
     // Null for this computer's own.
     public CultureInfo? Language { get; init; }
 
-    // The watch in a page's or a live host's address: platform, the screen, languages and, from a page, ambient and accessibility.
+    // The watch in a page's or a live host's address: platform, the screen, languages and, from a page, ambient, accessibility and
+    // permissions.
     public static PreviewWatch Parse(IQueryCollection query)
     {
         var platform = query["platform"] == "watchos" ? PreviewPlatform.watchOS : PreviewPlatform.WearOS;
@@ -64,6 +65,7 @@ internal sealed class PreviewWatch(PreviewPlatform platform, PreviewScreen scree
             Language = ParseLanguage(query["languages"]),
             IsAmbient = query["ambient"] == "true",
             Accessibility = ParseAccessibility(query["accessibility"]) ?? PreviewAccessibility.None,
+            PermissionAnswer = ParsePermissionAnswer(query["permissions"]) ?? PermissionStatus.Granted,
         };
     }
 
@@ -71,6 +73,12 @@ internal sealed class PreviewWatch(PreviewPlatform platform, PreviewScreen scree
     public static PreviewAccessibility? ParseAccessibility(string? names)
     {
         return string.IsNullOrEmpty(names) ? PreviewAccessibility.None : Enum.TryParse<PreviewAccessibility>(names, out var accessibility) ? accessibility : null;
+    }
+
+    // Null for a name that isn't a status.
+    public static PermissionStatus? ParsePermissionAnswer(string? name)
+    {
+        return Enum.TryParse<PermissionStatus>(name, out var status) && Enum.IsDefined(status) ? status : null;
     }
 
     // The user's languages in their order, such as de-DE,sk-SK from a live host, or the one picked on the page.
@@ -134,4 +142,7 @@ internal sealed class PreviewWatch(PreviewPlatform platform, PreviewScreen scree
     }
 
     public event Action? AccessibilityChanged;
+
+    // What the user answers when the app asks for a permission, picked on the page.
+    public PermissionStatus PermissionAnswer { get; set; } = PermissionStatus.Granted;
 }

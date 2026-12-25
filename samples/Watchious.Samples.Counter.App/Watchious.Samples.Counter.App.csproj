@@ -66,14 +66,23 @@
   <ItemGroup>
     <WatchiousUsageDescription Include="Location" Text="The Watch APIs page shows where you are, and the Workout page records your way." />
     <WatchiousUsageDescription Include="Motion" Text="The Watch APIs pages show the air pressure and count your steps." />
+    <WatchiousUsageDescription Include="LocationAlways" Text="The Permissions page asks for it, and uses nothing." />
+    <WatchiousUsageDescription Include="Microphone" Text="The Permissions page asks for it, and records nothing." />
+    <WatchiousUsageDescription Include="Bluetooth" Text="The Permissions page asks for it, and connects to nothing." />
     <WatchiousUsageDescription Include="HealthRead" Text="The Workout and Heart rate pages show your heart rate." />
     <WatchiousUsageDescription Include="HealthWrite" Text="The Workout page saves your workouts." />
     <WatchiousUsageDescription Include="Location" Language="sk" Text="Stránka Rozhrania hodiniek ukazuje, kde si, a stránka Tréning zaznamenáva tvoju trasu." />
     <WatchiousUsageDescription Include="Motion" Language="sk" Text="Stránky rozhraní hodiniek ukazujú tlak vzduchu a počítajú tvoje kroky." />
+    <WatchiousUsageDescription Include="LocationAlways" Language="sk" Text="Stránka Povolenia si toto povolenie len vypýta a polohu na nič nepoužíva." />
+    <WatchiousUsageDescription Include="Microphone" Language="sk" Text="Stránka Povolenia si prístup k mikrofónu len vypýta a nič nenahráva." />
+    <WatchiousUsageDescription Include="Bluetooth" Language="sk" Text="Stránka Povolenia si toto povolenie len vypýta a k žiadnemu zariadeniu sa nepripája." />
     <WatchiousUsageDescription Include="HealthRead" Language="sk" Text="Stránky Tréning a Tep ukazujú tvoj tep." />
     <WatchiousUsageDescription Include="HealthWrite" Language="sk" Text="Stránka Tréning ukladá tvoje tréningy." />
     <WatchiousUsageDescription Include="Location" Language="ar" Text="تعرض صفحة واجهات الساعة موقعك، وتسجل صفحة التمرين مسارك." />
     <WatchiousUsageDescription Include="Motion" Language="ar" Text="تعرض صفحات واجهات الساعة ضغط الهواء وتحسب خطواتك." />
+    <WatchiousUsageDescription Include="LocationAlways" Language="ar" Text="تطلب صفحة الأذونات هذا الإذن فقط، ولا تستخدمه." />
+    <WatchiousUsageDescription Include="Microphone" Language="ar" Text="تطلب صفحة الأذونات هذا الإذن فقط، ولا تسجل شيئا." />
+    <WatchiousUsageDescription Include="Bluetooth" Language="ar" Text="تطلب صفحة الأذونات هذا الإذن فقط، ولا تتصل بأي جهاز." />
     <WatchiousUsageDescription Include="HealthRead" Language="ar" Text="تعرض صفحتا التمرين ونبض القلب نبض قلبك." />
     <WatchiousUsageDescription Include="HealthWrite" Language="ar" Text="تحفظ صفحة التمرين تمارينك." />
     <WatchiousEntitlement Include="HealthKit;HealthKitBackgroundDelivery" />

@@ -22,6 +22,9 @@ public sealed class DeclarationAnalyzer : DiagnosticAnalyzer
     private const string MotionKey = "NSMotionUsageDescription";
     private const string Essentials = "Watchious.Essentials";
 
+    // It asks for the location only in an app that records routes, and says itself what that needs.
+    private const string HealthPackage = "Watchious.Health";
+
     private static readonly DiagnosticDescriptor MissingDeclaration = new(
         "WATCHIOUS013",
         "Service without its declaration",
@@ -38,6 +41,11 @@ public sealed class DeclarationAnalyzer : DiagnosticAnalyzer
         new(Essentials, "IPedometer", MotionItem, MotionKey, "android.permission.ACTIVITY_RECOGNITION"),
         new(Essentials, "ICompass", LocationItem, LocationKey),
         new(Essentials, "IBarometer", MotionItem, MotionKey),
+        new(Essentials, "LocationWhenInUse", LocationItem, LocationKey, "android.permission.ACCESS_FINE_LOCATION", "android.permission.ACCESS_COARSE_LOCATION") { IsPermission = true },
+        new(Essentials, "LocationAlways", "<WatchiousUsageDescription Include=\"LocationAlways\" Text=\"...\" />", "NSLocationAlwaysAndWhenInUseUsageDescription", "android.permission.ACCESS_BACKGROUND_LOCATION") { IsPermission = true },
+        new(Essentials, "Microphone", "<WatchiousUsageDescription Include=\"Microphone\" Text=\"...\" />", "NSMicrophoneUsageDescription", "android.permission.RECORD_AUDIO") { IsPermission = true },
+        new(Essentials, "Bluetooth", "<WatchiousUsageDescription Include=\"Bluetooth\" Text=\"...\" />", "NSBluetoothAlwaysUsageDescription", "android.permission.BLUETOOTH_CONNECT", "android.permission.BLUETOOTH_SCAN") { IsPermission = true },
+        new(Essentials, "Motion", MotionItem, MotionKey, "android.permission.ACTIVITY_RECOGNITION") { IsPermission = true },
         new("Watchious.Push", "IPushNotifications", "<WatchiousEntitlement Include=\"PushNotifications\" />", "aps-environment"),
     ];
 
@@ -80,7 +88,9 @@ public sealed class DeclarationAnalyzer : DiagnosticAnalyzer
                 }
 
                 var symbol = nodeContext.SemanticModel.GetSymbolInfo(name, nodeContext.CancellationToken).Symbol;
-                if (symbol?.Kind == SymbolKind.NamedType && symbol.ContainingNamespace.ToDisplayString() == service.Namespace)
+                if (symbol?.Kind == SymbolKind.NamedType
+                    && symbol.ContainingNamespace.ToDisplayString() == service.Namespace
+                    && symbol.ContainingType?.Name == service.ContainingType)
                 {
                     uses.Add((service, name.GetLocation()));
                 }
@@ -105,17 +115,17 @@ public sealed class DeclarationAnalyzer : DiagnosticAnalyzer
                 .FirstOrDefault();
             if (location is not null)
             {
-                context.ReportDiagnostic(Diagnostic.Create(MissingDeclaration, location, service.Name, "", platform, service.Item));
+                context.ReportDiagnostic(Diagnostic.Create(MissingDeclaration, location, service.DisplayName, "", platform, service.Item));
                 continue;
             }
 
             var library = context.Compilation.References
                 .Select(context.Compilation.GetAssemblyOrModuleSymbol)
                 .OfType<IAssemblySymbol>()
-                .FirstOrDefault(assembly => Uses(assembly, service));
+                .FirstOrDefault(assembly => assembly.Name != HealthPackage && Uses(assembly, service));
             if (library is not null)
             {
-                context.ReportDiagnostic(Diagnostic.Create(MissingDeclaration, Location.None, service.Name, $", which {library.Name} uses,", platform, service.Item));
+                context.ReportDiagnostic(Diagnostic.Create(MissingDeclaration, Location.None, service.DisplayName, $", which {library.Name} uses,", platform, service.Item));
             }
         }
     }
@@ -145,17 +155,31 @@ public sealed class DeclarationAnalyzer : DiagnosticAnalyzer
 
         var reader = metadata.GetModules()[0].GetMetadataReader();
         var isUsed = reader.TypeReferences.Any(handle => IsService(reader, handle, service));
-        // Watchious's own host packages and the preview implement the services.
+        // Watchious's own host packages and the preview implement the services, and IPermissions for the permissions.
         return isUsed && !reader.TypeDefinitions
             .SelectMany(handle => reader.GetTypeDefinition(handle).GetInterfaceImplementations())
             .Select(handle => reader.GetInterfaceImplementation(handle).Interface)
-            .Any(handle => handle.Kind == HandleKind.TypeReference && IsService(reader, (TypeReferenceHandle)handle, service));
+            .Any(handle => handle.Kind == HandleKind.TypeReference && IsType(reader, (TypeReferenceHandle)handle, service.Namespace, service.Interface));
     }
 
     private static bool IsService(MetadataReader reader, TypeReferenceHandle handle, Service service)
     {
+        if (service.ContainingType is null)
+        {
+            return IsType(reader, handle, service.Namespace, service.Name);
+        }
+
+        // A nested type has no namespace of its own.
+        var scope = reader.GetTypeReference(handle).ResolutionScope;
+        return IsType(reader, handle, "", service.Name)
+            && scope.Kind == HandleKind.TypeReference
+            && IsType(reader, (TypeReferenceHandle)scope, service.Namespace, service.ContainingType);
+    }
+
+    private static bool IsType(MetadataReader reader, TypeReferenceHandle handle, string @namespace, string name)
+    {
         var type = reader.GetTypeReference(handle);
-        return reader.StringComparer.Equals(type.Name, service.Name) && reader.StringComparer.Equals(type.Namespace, service.Namespace);
+        return reader.StringComparer.Equals(type.Name, name) && reader.StringComparer.Equals(type.Namespace, @namespace);
     }
 
     // Any one of the permissions is enough. Without permissions, the service needs no declaration on Wear OS.
@@ -166,6 +190,15 @@ public sealed class DeclarationAnalyzer : DiagnosticAnalyzer
         public string Name { get; } = name;
 
         public string Item { get; } = item;
+
+        // A type in Permissions, which IPermissions asks for.
+        public bool IsPermission { get; init; }
+
+        public string? ContainingType => IsPermission ? "Permissions" : null;
+
+        public string Interface => IsPermission ? "IPermissions" : Name;
+
+        public string DisplayName => IsPermission ? $"{ContainingType}.{Name}" : Name;
 
         public bool IsMissing(string platform, HashSet<string> declarations)
         {

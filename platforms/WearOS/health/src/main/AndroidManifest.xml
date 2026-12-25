@@ -16,11 +16,6 @@
     </queries>
 
     <application>
-        <activity
-            android:name=".WatchiousPermissionActivity"
-            android:excludeFromRecents="true"
-            android:exported="false"
-            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
         <service
             android:name=".WatchiousWorkoutService"
             android:exported="false"

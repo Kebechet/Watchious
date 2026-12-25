@@ -195,6 +195,14 @@ public static class WatchiousProcess
     }
 
     // Whether the answer was to a request of Watchious's own services.
+    internal static void OnActivityStopped(Activity activity)
+    {
+        if (Screen.Activity == activity)
+        {
+            Permissions.OnActivityStopped();
+        }
+    }
+
     internal static bool OnRequestPermissionsResult(int requestCode, Permission[] grantResults)
     {
         return Permissions.OnRequestPermissionsResult(requestCode, grantResults);

@@ -1,0 +1,21 @@
+@using Watchious.Essentials
+@inject IPermissions Permissions
+
+<VStack>
+    <Label>@status</Label>
+    <Button Text="Ask" OnClick="AskAsync" />
+</VStack>
+
+@code {
+    private PermissionStatus status;
+
+    protected override async Task OnInitializedAsync()
+    {
+        status = await Permissions.CheckStatusAsync<Permissions.Microphone>();
+    }
+
+    private async Task AskAsync()
+    {
+        status = await Permissions.RequestAsync<Permissions.Microphone>();
+    }
+}
