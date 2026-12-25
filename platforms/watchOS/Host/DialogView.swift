@@ -8,7 +8,6 @@ struct OpenDialog: ViewModifier {
     // What SwiftUI shows, which the closed dialog stays until it's gone from the screen.
     @State private var shown: UiNode?
     @State private var answeredId: UInt32?
-    @State private var shownSince = ContinuousClock.now
     @State private var closing: Kind?
 
     func body(content: Content) -> some View {
@@ -98,13 +97,14 @@ struct OpenDialog: ViewModifier {
     }
 
     // SwiftUI calls it when the user taps a button, after the button's own action, and once more when an alert or action sheet has
-    // left the screen, half a second later. That second call isn't for the dialog that already took its place.
+    // left the screen: half a second later, or much later on a busy watch. That second call isn't for the dialog that already took
+    // its place, which still has no answer: only a button closes an alert or action sheet.
     private func close(_ kind: Kind) {
         guard let dialog = shown, Kind(dialog) == kind else {
             return
         }
         if dialog.id == open?.id {
-            if ContinuousClock.now - shownSince < .seconds(1) {
+            guard kind == .prompt else {
                 return
             }
             answer(dialog, dialog, "dismissed")
@@ -123,7 +123,6 @@ struct OpenDialog: ViewModifier {
     private func showNext() {
         closing = nil
         shown = open
-        shownSince = .now
     }
 
     private func click(_ button: UiNode) {
@@ -139,10 +138,19 @@ struct OpenDialog: ViewModifier {
         }
     }
 
+    @ViewBuilder
     private func buttons(of dialog: UiNode) -> some View {
         ForEach(dialog.dialogButtons) { button in
             Button(button.attribute("Text") ?? "", role: button.buttonRole) {
                 click(button)
+            }
+        }
+        if Kind(dialog) == .actionSheet, !dialog.dialogButtons.contains(where: { $0.buttonRole == .cancel }) {
+            // The ✕ that SwiftUI shows in any case.
+            Button("", role: .cancel) {
+                if dialog.id == open?.id {
+                    answer(dialog, dialog, "dismissed")
+                }
             }
         }
     }
