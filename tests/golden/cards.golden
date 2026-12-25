@@ -1,0 +1,168 @@
+# Cards with a title, a time, a picture and controls, also in a List and side by side.
+> AwAAAAsAAAAAAQEAAAAPAAAATmF2aWdhdGlvblN0YWNrBQEAAAAEAAAAYmFjawEAAAAAAAAAAQIAAAAEAAAAUGFnZQMCAAAABQAAAFJvdXRlAQAAAC8IAQAAAAAAAAACAAAACAAAAAAAAAAAAQAAAAEDAAAACgAAAFNjcm9sbFZpZXcIAgAAAAAAAAADAAAAAQQAAAAGAAAAVlN0YWNrAgUAAAANAAAACiAgICAgICAgICAgIAgEAAAAAAAAAAUAAAAIAwAAAAAAAAAEAAAAAQYAAAAEAAAAQ2FyZAMGAAAABQAAAFRpdGxlCwAAAE1vcm5pbmcgcnVuBQYAAAAFAAAAY2xpY2sCAAAAAAAAAAMGAAAACAAAAFN1YnRpdGxlBQAAAFRvZGF5AwYAAAAEAAAAVGltZQQAAAA3OjMwAwYAAAAEAAAASWNvbgMAAABSdW4IBAAAAAAAAAAGAAAAAQcAAAAEAAAAQ2FyZAIIAAAAEQAAAAogICAgICAgICAgICAgICAgCAcAAAAAAAAACAAAAAgEAAAAAgAAAAcAAAABCQAAAAUAAABMYWJlbAMJAAAABQAAAFN0eWxlBAAAAEJvZHkCCgAAAAQAAAA1IGttCAkAAAAAAAAACgAAAAgGAAAAAAAAAAkAAAABCwAAAAUAAABMYWJlbAMLAAAABQAAAFN0eWxlCAAAAEhlYWRsaW5lAgwAAAABAAAAMAgLAAAAAAAAAAwAAAACDQAAAAUAAAAgcnVucwgLAAAAAQAAAA0AAAAIBwAAAAAAAAALAAAAAQ4AAAAFAAAATGFiZWwDDgAAAAUAAABTdHlsZQQAAABCb2R5Aw4AAAARAAAASG9yaXpvbnRhbE9wdGlvbnMDAAAARW5kAg8AAAAJAAAAVGhpcyB3ZWVrCA4AAAAAAAAADwAAAAgHAAAAAgAAAA4AAAA=
+  Reset
+  CreateElement 1 NavigationStack
+  SetEvent 1 back=1
+  CreateElement 2 Page
+  SetAttribute 2 Route=/
+  InsertChild 1[0] 2
+  InsertChild 0[0] 1
+  CreateElement 3 ScrollView
+  InsertChild 2[0] 3
+  CreateElement 4 VStack
+  CreateText 5 "\n            "
+  InsertChild 4[0] 5
+  InsertChild 3[0] 4
+  CreateElement 6 Card
+  SetAttribute 6 Title=Morning run
+  SetEvent 6 click=2
+  SetAttribute 6 Subtitle=Today
+  SetAttribute 6 Time=7:30
+  SetAttribute 6 Icon=Run
+  InsertChild 4[0] 6
+  CreateElement 7 Card
+  CreateText 8 "\n                "
+  InsertChild 7[0] 8
+  InsertChild 4[2] 7
+  CreateElement 9 Label
+  SetAttribute 9 Style=Body
+  CreateText 10 "5 km"
+  InsertChild 9[0] 10
+  InsertChild 6[0] 9
+  CreateElement 11 Label
+  SetAttribute 11 Style=Headline
+  CreateText 12 "0"
+  InsertChild 11[0] 12
+  CreateText 13 " runs"
+  InsertChild 11[1] 13
+  InsertChild 7[0] 11
+  CreateElement 14 Label
+  SetAttribute 14 Style=Body
+  SetAttribute 14 HorizontalOptions=End
+  CreateText 15 "This week"
+  InsertChild 14[0] 15
+  InsertChild 7[2] 14
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 ScrollView
+|         4 VStack
+|           6 Card Icon="Run" Subtitle="Today" Time="7:30" Title="Morning run" @click=2
+|             9 Label Style="Body"
+|               10 #text "5 km"
+|           5 #text "\n            "
+|           7 Card
+|             11 Label Style="Headline"
+|               12 #text "0"
+|               13 #text " runs"
+|             8 #text "\n                "
+|             14 Label HorizontalOptions="End" Style="Body"
+|               15 #text "This week"
+> AwAAAAYGAAAABQAAAGNsaWNrBAYAAAAEAAAASWNvbgMGAAAABQAAAFN0eWxlCAAAAE91dGxpbmVkAwcAAAAKAAAAQmFja2dyb3VuZAkAAAAjRkZENzAwRkYDBwAAAAkAAABUZXh0Q29sb3IJAAAAIzAwMDAwMEZG
+  RemoveEvent 6 click
+  RemoveAttribute 6 Icon
+  SetAttribute 6 Style=Outlined
+  SetAttribute 7 Background=#FFD700FF
+  SetAttribute 7 TextColor=#000000FF
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 ScrollView
+|         4 VStack
+|           6 Card Style="Outlined" Subtitle="Today" Time="7:30" Title="Morning run"
+|             9 Label Style="Body"
+|               10 #text "5 km"
+|           5 #text "\n            "
+|           7 Card Background="#FFD700FF" TextColor="#000000FF"
+|             11 Label Style="Headline"
+|               12 #text "0"
+|               13 #text " runs"
+|             8 #text "\n                "
+|             14 Label HorizontalOptions="End" Style="Body"
+|               15 #text "This week"
+> AwAAAAUGAAAABQAAAGNsaWNrAwAAAAAAAAAEBgAAAAgAAABTdWJ0aXRsZQQGAAAABQAAAFN0eWxlAwYAAAAVAAAAQmFja2dyb3VuZEltYWdlU291cmNlDAAAAGdvbGRlbl9waG90bwkGAAAAAAAAAAUHAAAABQAAAGNsaWNrBAAAAAAAAAADBwAAAAkAAABJc0VuYWJsZWQFAAAAZmFsc2UEBwAAAAoAAABCYWNrZ3JvdW5kBAcAAAAJAAAAVGV4dENvbG9y
+  SetEvent 6 click=3
+  RemoveAttribute 6 Subtitle
+  RemoveAttribute 6 Style
+  SetAttribute 6 BackgroundImageSource=golden_photo
+  RemoveChild 6[0]
+  SetEvent 7 click=4
+  SetAttribute 7 IsEnabled=false
+  RemoveAttribute 7 Background
+  RemoveAttribute 7 TextColor
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 ScrollView
+|         4 VStack
+|           6 Card BackgroundImageSource="golden_photo" Time="7:30" Title="Morning run" @click=3
+|           5 #text "\n            "
+|           7 Card IsEnabled="false" @click=4
+|             11 Label Style="Headline"
+|               12 #text "0"
+|               13 #text " runs"
+|             8 #text "\n                "
+|             14 Label HorizontalOptions="End" Style="Body"
+|               15 #text "This week"
+> AwAAAAkCAAAAAAAAAAEQAAAABAAAAExpc3QCEQAAAAkAAAAKICAgICAgICAIEAAAAAAAAAARAAAACAIAAAAAAAAAEAAAAAESAAAABAAAAENhcmQDEgAAAAUAAABUaXRsZQQAAABMYWtlBRIAAAAFAAAAY2xpY2sFAAAAAAAAAAMSAAAACAAAAFN1YnRpdGxlBAAAADgga20IEAAAAAAAAAASAAAAARMAAAAEAAAAQ2FyZAMTAAAABQAAAFRpdGxlBgAAAEZvcmVzdAMTAAAACwAAAEFwcGxlU3ltYm9sBAAAAHRyZWUDEwAAAAwAAABNYXRlcmlhbEljb24EAAAAUGFyawgQAAAAAgAAABMAAAABFAAAAAYAAABCdXR0b24DFAAAAAQAAABUZXh0AgAAAEdvBRQAAAAFAAAAY2xpY2sGAAAAAAAAAAgTAAAAAAAAABQAAAA=
+  RemoveChild 2[0]
+  CreateElement 16 List
+  CreateText 17 "\n        "
+  InsertChild 16[0] 17
+  InsertChild 2[0] 16
+  CreateElement 18 Card
+  SetAttribute 18 Title=Lake
+  SetEvent 18 click=5
+  SetAttribute 18 Subtitle=8 km
+  InsertChild 16[0] 18
+  CreateElement 19 Card
+  SetAttribute 19 Title=Forest
+  SetAttribute 19 AppleSymbol=tree
+  SetAttribute 19 MaterialIcon=Park
+  InsertChild 16[2] 19
+  CreateElement 20 Button
+  SetAttribute 20 Text=Go
+  SetEvent 20 click=6
+  InsertChild 19[0] 20
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       16 List
+|         18 Card Subtitle="8 km" Title="Lake" @click=5
+|         17 #text "\n        "
+|         19 Card AppleSymbol="tree" MaterialIcon="Park" Title="Forest"
+|           20 Button Text="Go" @click=6
+> AwAAAAMSAAAABQAAAFN0eWxlCAAAAE91dGxpbmVkAxMAAAAVAAAAQmFja2dyb3VuZEltYWdlU291cmNlDAAAAGdvbGRlbl9waG90bw==
+  SetAttribute 18 Style=Outlined
+  SetAttribute 19 BackgroundImageSource=golden_photo
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       16 List
+|         18 Card Style="Outlined" Subtitle="8 km" Title="Lake" @click=5
+|         17 #text "\n        "
+|         19 Card AppleSymbol="tree" BackgroundImageSource="golden_photo" MaterialIcon="Park" Title="Forest"
+|           20 Button Text="Go" @click=6
+> AwAAAAkCAAAAAAAAAAEVAAAABgAAAEhTdGFjawMVAAAABwAAAFNwYWNpbmcBAAAANgIWAAAACQAAAAogICAgICAgIAgVAAAAAAAAABYAAAAIAgAAAAAAAAAVAAAAARcAAAAEAAAAQ2FyZAMXAAAABQAAAFRpdGxlAwAAADE0MgMXAAAACAAAAFN1YnRpdGxlAwAAAGJwbQgVAAAAAAAAABcAAAABGAAAAAQAAABDYXJkAxgAAAAFAAAAVGl0bGUDAAAANS4yAxgAAAAIAAAAU3VidGl0bGUCAAAAa20DGAAAABQAAABNaW5pbXVtSGVpZ2h0UmVxdWVzdAIAAAA5MAgVAAAAAgAAABgAAAA=
+  RemoveChild 2[0]
+  CreateElement 21 HStack
+  SetAttribute 21 Spacing=6
+  CreateText 22 "\n        "
+  InsertChild 21[0] 22
+  InsertChild 2[0] 21
+  CreateElement 23 Card
+  SetAttribute 23 Title=142
+  SetAttribute 23 Subtitle=bpm
+  InsertChild 21[0] 23
+  CreateElement 24 Card
+  SetAttribute 24 Title=5.2
+  SetAttribute 24 Subtitle=km
+  SetAttribute 24 MinimumHeightRequest=90
+  InsertChild 21[2] 24
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       21 HStack Spacing="6"
+|         23 Card Subtitle="bpm" Title="142"
+|         22 #text "\n        "
+|         24 Card MinimumHeightRequest="90" Subtitle="km" Title="5.2"

@@ -58,8 +58,8 @@ internal class HostCoverageTest {
     private companion object {
         // The C# side's own, and what only watchOS has.
         val NOT_FOR_THIS_HOST = setOf(
-            "Page.Route", "Image.AppleSymbol", "Button.AppleSymbol", "IconButton.AppleSymbol", "ToolbarItem.AppleSymbol", "NavigationStack.DismissText",
-            "NavigationStack.BackText", "NavigationStack.CancelledBackCount",
+            "Page.Route", "Image.AppleSymbol", "Button.AppleSymbol", "IconButton.AppleSymbol", "ToolbarItem.AppleSymbol", "Card.AppleSymbol",
+            "NavigationStack.DismissText", "NavigationStack.BackText", "NavigationStack.CancelledBackCount",
         )
     }
 }

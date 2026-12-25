@@ -125,6 +125,7 @@ private fun RenderView(node: UiNode, dispatch: EventDispatch, parent: LayoutPare
         "Button" -> WatchButton(node, dispatch, modifier.then(fillWidth))
         "IconButton" -> WatchIconButton(node, dispatch, modifier)
         "NavigationLink" -> WatchNavigationLink(node, dispatch, modifier.then(fillRow), spansRow)
+        "Card" -> WatchCard(node, dispatch, modifier)
         "LabeledContent" -> {
             val padding = if (parent == LayoutParent.LIST) Modifier.padding(horizontal = ROW_PADDING, vertical = LABELED_ROW_PADDING) else Modifier
             WatchLabeledContent(node, dispatch, modifier.then(fillRow).then(padding))

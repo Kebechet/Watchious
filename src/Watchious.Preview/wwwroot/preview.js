@@ -232,11 +232,14 @@ watch.addEventListener("click", (event) => {
 
 watch.addEventListener("click", (event) => {
     const tapped = touch && listenerTo("tapped");
-    const control = event.target.closest("button, input, select, label");
+    const control = event.target.closest(clickableControls);
     if (tapped && !touch.hasMoved && !(control && tapped.element.contains(control)) && event.detail % tapped.requiredTaps === 0) {
         send(tapped, "tapped");
     }
 });
+
+// A Card is only one with an OnClick.
+const clickableControls = "button, input, select, label, .card.clickable";
 
 // The browser would take a picture along.
 watch.addEventListener("dragstart", (event) => event.preventDefault());
@@ -624,6 +627,8 @@ function createElement(node) {
             link.onclick = () => send(node, "click");
             return link;
         }
+        case "Card":
+            return createCard(node);
         case "Label":
             return element("div", "label");
         case "Button": {
@@ -925,6 +930,9 @@ function render(node) {
             target.disabled = !isEnabled(node);
             return;
         }
+        case "Card":
+            renderCard(node, target);
+            return;
         case "TabView": {
             const index = Number(attribute(node, "SelectedIndex") ?? 0);
             if (index !== target.knownIndex) {
@@ -1194,6 +1202,81 @@ function renderButton(node, target) {
     target.classList.toggle("with-icon", glyph !== null);
     target.classList.toggle("icon-only", glyph !== null && !text && !secondaryText);
     showButtonLook(node, target);
+}
+
+function createCard(node) {
+    const card = element("div", "card");
+    card.heading = element("div", "card-heading");
+    card.name = element("span", "card-title");
+    card.time = element("span", "card-time");
+    card.subtitle = element("div", "card-subtitle");
+    card.parts = element("div", "card-parts");
+    // Not for a click on a control in it.
+    card.onclick = (event) => {
+        if (isClickableCard(node) && event.target.closest(clickableControls) === card) {
+            send(node, "click");
+        }
+    };
+    card.onkeydown = (event) => {
+        if (event.target === card && (event.key === "Enter" || event.key === " ")) {
+            event.preventDefault();
+            card.click();
+        }
+    };
+    return card;
+}
+
+// Material has the subtitle under the content, and without content the time above the title.
+function renderCard(node, target) {
+    const [title, time, subtitle] = ["Title", "Time", "Subtitle"].map((name) => attribute(node, name));
+    const glyph = iconGlyph(node);
+    const isWearOS = platform === "wearos";
+    const hasParts = notBlankChildren(node).some((child) => child.type === "#text" || isShown(child));
+    target.time.textContent = time ?? "";
+    target.subtitle.textContent = subtitle ?? "";
+    setChildren(target.name, [...(glyph ? [glyph] : []), document.createTextNode(title ?? "")]);
+    setChildren(target.heading, [...(title || glyph ? [target.name] : []), ...(time ? [target.time] : [])]);
+    target.heading.classList.toggle("stacked", isWearOS && !hasParts);
+    target.parts.style.gap = `${defaultSpacing}px`;
+    setChildren(target.parts, node.children.map((child) => child.element));
+    const texts = title || glyph || time ? [target.heading] : [];
+    const under = subtitle ? [target.subtitle] : [];
+    setChildren(target, isWearOS ? [...texts, target.parts, ...under] : [...texts, ...under, target.parts]);
+    target.classList.toggle("clickable", isClickableCard(node));
+    if (isClickableCard(node)) {
+        target.setAttribute("tabindex", "0");
+    } else {
+        target.removeAttribute("tabindex");
+    }
+}
+
+function isClickableCard(node) {
+    return node.events.has("click") && isEnabled(node);
+}
+
+// What is behind a card's texts. The Background shows until the picture is loaded, or for good when it can't be.
+function showCardBackground(node, style) {
+    const isOutlined = attribute(node, "Style") === "Outlined";
+    const source = attribute(node, "BackgroundImageSource");
+    const address = source && pictureAddress(source);
+    const isLoaded = loadedPictures.has(address);
+    if (address && !isLoaded) {
+        const loading = new Image();
+        loading.onload = () => {
+            loadedPictures.add(address);
+            if (nodes.get(node.id) === node) {
+                applyViewProperties(node);
+            }
+        };
+        loading.src = address;
+    }
+    const background = cssBackground(node);
+    style.background = isLoaded ? `linear-gradient(#00000080, #00000080), url("${address}") center / cover no-repeat ${isOutlined ? "" : ", var(--surface)"}`
+        : background || (isOutlined ? "transparent" : "");
+    style.boxShadow = isOutlined ? `inset 0 0 0 1px ${platform === "wearos" ? "#948f9a" : "#ffffff59"}` : "";
+    node.element.classList.toggle("filled", isLoaded || background !== "");
+    node.element.classList.toggle("with-picture", isLoaded);
+    node.element.style.color = isLoaded ? "#ffffff" : cssColor(attribute(node, "TextColor")) ?? "";
 }
 
 function isCompact(node) {
@@ -1701,7 +1784,7 @@ function isWhereHeightIsEndless(node) {
 }
 
 const valueRoles = { ProgressView: "progressbar", Gauge: "meter", DigitalCrownRotation: "slider" };
-const containerTypes = new Set(["VStack", "HStack", "ZStack", "Grid", "ViewThatFits", "LabeledContent", "ScrollView", "List", "TabView"]);
+const containerTypes = new Set(["VStack", "HStack", "ZStack", "Grid", "ViewThatFits", "LabeledContent", "Card", "ScrollView", "List", "TabView"]);
 
 // What VoiceOver and TalkBack say on the watch (View.cs) for the browser's screen reader, and what a test finds the control by.
 function applyAccessibility(node, target) {
@@ -1709,6 +1792,7 @@ function applyAccessibility(node, target) {
     const valueRole = valueRoles[node.type];
     const role = attribute(node, "IsHeading") === "true" ? "heading"
         : valueRole ? valueRole
+        : node.type === "Card" && node.events.has("click") ? "button"
         : node.events.has("tapped") && !buttonTypes.has(node.type) && !node.children.some(canBeUsed) ? "button"
         : description !== null && containerTypes.has(node.type) ? (canBeUsed(node) ? "group" : "img")
         : description !== null && node.type === "Image" ? "img"
@@ -1800,13 +1884,17 @@ function applyViewProperties(node) {
     // An Apple Watch shows a control with a shape of its own as the List's row itself.
     const isRow = platform === "watchos" && ownShapeTypes.has(node.type) && isInList(node) && !target.classList.contains("compact") && node.type !== "IconButton";
     const shapeStyle = isRow ? node.wrapper.style : style;
-    shapeStyle.background = cssBackground(node);
-    if (ownShapeTypes.has(node.type) || node.type === "Label" || node.type === "LabeledContent") {
+    if (node.type === "Card") {
+        showCardBackground(node, shapeStyle);
+    } else {
+        shapeStyle.background = cssBackground(node);
+    }
+    if (node.type !== "Card" && (ownShapeTypes.has(node.type) || node.type === "Label" || node.type === "LabeledContent")) {
         target.classList.toggle("filled", shapeStyle.background !== "");
         style.color = cssColor(attribute(node, "TextColor")) ?? "";
     }
 
-    const opacity = Number(attribute(node, "Opacity") ?? 1) * (!isEnabled(node) && dimmedTypes.has(node.type) ? 0.4 : 1);
+    const opacity = Number(attribute(node, "Opacity") ?? 1) * (!isEnabled(node) && (dimmedTypes.has(node.type) || (node.type === "Card" && node.events.has("click"))) ? 0.4 : 1);
     shapeStyle.opacity = opacity === 1 ? "" : String(opacity);
     style.pointerEvents = attribute(node, "InputTransparent") === "true" ? "none" : "";
 }
@@ -1947,7 +2035,7 @@ function setOutside(node, left, right) {
 }
 
 const buttonTypes = new Set(["Button", "IconButton"]);
-const ownShapeTypes = new Set(["Button", "IconButton", "NavigationLink", "Toggle", "TextField"]);
+const ownShapeTypes = new Set(["Button", "IconButton", "NavigationLink", "Toggle", "TextField", "Card"]);
 const paddedTypes = new Set(["VStack", "HStack", "ZStack", "Grid", "ScrollView", "DigitalCrownRotation"]);
 const dimmedTypes = new Set(["Button", "IconButton", "NavigationLink", "Toggle", "TextField", "Picker"]);
 
@@ -1975,6 +2063,9 @@ const rowsAcrossTypes = new Set(["HStack", "GridRow", "Grid", "ZStack"]);
 const rowTypes = new Set(["HStack", "SectionHeader", "SectionFooter", "LabeledContent"]);
 
 function stretchesAcrossStack(child) {
+    if (child.type === "Card") {
+        return fillsRow(child);
+    }
     if (keepWidthOptions.includes(attribute(child, "HorizontalOptions")) || attribute(child, "WidthRequest") !== null || !isVisible(child)) {
         return false;
     }
@@ -2002,6 +2093,8 @@ function fillsRow(node) {
         return !keepWidthOptions.includes(attribute(node, "HorizontalOptions"));
     }
     switch (node.type) {
+        case "Card":
+            return true;
         case "HStack":
         case "GridRow":
             return node.children.some((child) => child.type === "Spacer" || fillsRow(child));

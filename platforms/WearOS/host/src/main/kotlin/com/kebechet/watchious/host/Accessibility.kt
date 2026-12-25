@@ -68,6 +68,8 @@ private fun UiNode.ownText(): String? = when (type) {
     // Without a content, a text that updates itself is only known where it is drawn (hintOfDate).
     "Label" -> joinedText()
     "NavigationLink", "LabeledContent" -> listOfNotNull(attribute("Text"), attribute("Value")).filter { it.isNotEmpty() }.joinToString(", ")
+    "Card" -> (listOf("Title", "Time", "Subtitle").map { attribute(it) } + children.map { it.spokenText() ?: it.ownText() })
+        .filterNot { it.isNullOrEmpty() }.joinToString(", ")
     "Button" -> listOfNotNull(attribute("Text"), attribute("SecondaryText")).filter { it.isNotEmpty() }.joinToString(", ").ifEmpty { iconName() }
     "IconButton" -> iconName()
     "ToolbarItem" -> attribute("Text")?.takeIf { it.isNotEmpty() } ?: iconName()

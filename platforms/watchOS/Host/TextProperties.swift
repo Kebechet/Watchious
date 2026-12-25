@@ -12,7 +12,7 @@ struct LabelNode: View {
     var body: some View {
         // As in MAUI, a text with an alignment of its own has the whole width to align in.
         let spansWidth = parent != .row && node.attribute("HorizontalTextAlignment") != nil && !node.keepsOwnWidth
-        let alignment = node.textAlignment(isListRow: isListRow || isInSectionPart)
+        let alignment = node.textAlignment(isLeading: isListRow || isInSectionPart || parent == .card)
         let style = node.attribute("Style")
         StyledText(text: node.shownText, node: node, font: isInSectionPart && style == "Body" ? nil : TextFont(named: style))
             .foregroundStyle(ifSet: node.textColor(in: theme))
@@ -112,7 +112,7 @@ struct TextFont {
 
 extension UiNode {
     // The lines of a long text go where the control itself is.
-    func textAlignment(isListRow: Bool) -> HorizontalAlignment {
+    func textAlignment(isLeading: Bool) -> HorizontalAlignment {
         switch attribute("HorizontalTextAlignment") {
         case "Start":
             return .leading
@@ -125,7 +125,7 @@ extension UiNode {
                 reportUnknownValue(alignment, of: "HorizontalTextAlignment", on: type)
             }
             guard let options = layoutOption("HorizontalOptions") else {
-                return isListRow ? .leading : .center
+                return isLeading ? .leading : .center
             }
             return Optional(options).horizontal
         }

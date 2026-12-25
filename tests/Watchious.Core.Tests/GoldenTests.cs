@@ -43,6 +43,7 @@ public class GoldenTests
         ["view"] = () => RecordStepsAsync<GoldenViewPage>("What every control has: space around and in it, its size, how it looks, and its background.", 8),
         ["every-view"] = RecordEveryViewAsync,
         ["gestures"] = () => RecordStepsAsync<GoldenGesturesPage>("Taps, long presses and swipes on controls that aren't buttons.", 2),
+        ["cards"] = () => RecordStepsAsync<GoldenCardsPage>("Cards with a title, a time, a picture and controls, also in a List and side by side.", 6),
         ["navigation"] = RecordNavigationAsync,
         ["back"] = RecordBackAsync,
         ["page-title"] = RecordPageTitlesAsync,
