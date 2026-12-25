@@ -7,8 +7,11 @@ namespace Watchious.Navigation;
 // after the second tap on a button that saves and then opens a page. That navigation does nothing.
 public interface INavigation
 {
-    // The routes of the pages on the stack, the root page first.
+    // The routes of the pages on the stack, the root page first and the modal ones among them.
     IReadOnlyList<string> Stack { get; }
+
+    // The routes of the open modal pages (PushModalAsync), the one that was opened first at the start.
+    IReadOnlyList<string> ModalStack { get; }
 
     bool CanGoBack { get; }
 
@@ -35,9 +38,22 @@ public interface INavigation
     // another way, such as when the user went back. So a value type is best asked for as a nullable one (int?).
     Task<TResult?> GoToForResultAsync<TResult>(string route, IDictionary<string, object?>? parameters = null);
 
+    // Opens a page for a task of its own, such as an onboarding or an editor: a sheet with a close button on watchOS, on Wear OS a
+    // page like any other. It is on top of the stack too, so GoToAsync opens further pages on it, in the same sheet, and
+    // GoBackAsync closes it when there are none. The route is that of GoToAsync, but can't make the page the root.
+    Task PushModalAsync(string route);
+
+    Task PushModalAsync(string route, IDictionary<string, object?> parameters);
+
+    // As GoToForResultAsync, with a modal page.
+    Task<TResult?> PushModalForResultAsync<TResult>(string route, IDictionary<string, object?>? parameters = null);
+
+    // Closes the modal page that was opened last, and the pages that were opened on it.
+    Task PopModalAsync();
+
     Task GoBackAsync();
 
-    // For a page that was opened with GoToForResultAsync. No overload of GoBackAsync, which would make
+    // For a page that was opened with GoToForResultAsync or PushModalForResultAsync. No overload of GoBackAsync, which would make
     // OnClick="Navigation.GoBackAsync" ambiguous.
     Task GoBackWithResultAsync(object? result);
 

@@ -1,0 +1,38 @@
+@* The first page, a modal one over it, and one that was opened on that. The modal one keeps the user, and then has an item where its
+   close button is. *@
+@inherits PageBase
+@inject GoldenState State
+
+<VStack>
+    <Label>@Text</Label>
+    <Button Text="Next" Style="ButtonStyle.Filled" />
+</VStack>
+@if (Name == "modal" && State.Step == 2)
+{
+    <ToolbarItem Icon="Icon.Settings" Text="Settings" Placement="ToolbarItemPlacement.TopLeading" />
+}
+
+@code {
+    [Parameter]
+    public string? Name { get; set; }
+
+    private string Text => Name switch
+    {
+        null => "Below the sheet",
+        "modal" => "Set up",
+        _ => "Second step",
+    };
+
+    protected override void OnInitialized()
+    {
+        Title = Name is null ? "Runs" : "Welcome";
+        if (Name == "modal")
+        {
+            State.RefreshAsync = () => InvokeAsync(() =>
+            {
+                IsBackEnabled = State.Step != 1;
+                StateHasChanged();
+            });
+        }
+    }
+}

@@ -24,6 +24,7 @@ public partial class HostCoverageTests
         ["DismissText"] = "watchOS",
         ["BackText"] = "watchOS",
         ["CancelledBackCount"] = "watchOS",
+        ["IsModal"] = "watchOS",
     };
 
     // The preview shows the exception itself where a watch says that something went wrong. And it shows only what C# has changed, so a

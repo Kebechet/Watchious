@@ -90,25 +90,26 @@ internal sealed class WatchiousNavigationRoot : ComponentBase, IDisposable
             builder.OpenElement(14, "Page");
             builder.SetKey(entry.Id);
             builder.AddAttribute(15, "Route", entry.Route);
-            builder.AddAttribute(16, "Background", PageBackground.Resolve(page, Theme));
-            builder.AddAttribute(17, "BackgroundAnimation", page?.BackgroundAnimation?.ToProtocol());
-            builder.AddAttribute(18, "Title", string.IsNullOrEmpty(page?.Title) ? null : page.Title);
-            builder.AddAttribute(19, "IsBackEnabled", backPage?.IsBackEnabled is false ? ProtocolValue.Of(false) : null);
-            builder.AddAttribute(20, "FlowDirection", ToProtocol(page?.FlowDirection));
+            builder.AddAttribute(16, "IsModal", entry.IsModal ? ProtocolValue.Of(true) : null);
+            builder.AddAttribute(17, "Background", PageBackground.Resolve(page, Theme));
+            builder.AddAttribute(18, "BackgroundAnimation", page?.BackgroundAnimation?.ToProtocol());
+            builder.AddAttribute(19, "Title", string.IsNullOrEmpty(page?.Title) ? null : page.Title);
+            builder.AddAttribute(20, "IsBackEnabled", backPage?.IsBackEnabled is false ? ProtocolValue.Of(false) : null);
+            builder.AddAttribute(21, "FlowDirection", ToProtocol(page?.FlowDirection));
             if (backPage?.HandlesBack is true && entry != Navigation.Entries[0])
             {
-                builder.AddAttribute(21, "onbackpressed", EventCallback.Factory.Create<NativeEventArgs>(this, () => OnBackPressedAsync(entry.Id, backPage)));
+                builder.AddAttribute(22, "onbackpressed", EventCallback.Factory.Create<NativeEventArgs>(this, () => OnBackPressedAsync(entry.Id, backPage)));
             }
 
-            builder.OpenComponent<PageErrorBoundary>(22);
-            builder.AddComponentParameter(23, nameof(PageErrorBoundary.ChildContent), (RenderFragment)(content => BuildPage(content, entry)));
-            builder.AddComponentParameter(24, nameof(PageErrorBoundary.HasFailedChanged), (Action)StateHasChanged);
-            builder.AddComponentReferenceCapture(25, boundary => _boundaries[entry.Id] = (PageErrorBoundary)boundary);
+            builder.OpenComponent<PageErrorBoundary>(23);
+            builder.AddComponentParameter(24, nameof(PageErrorBoundary.ChildContent), (RenderFragment)(content => BuildPage(content, entry)));
+            builder.AddComponentParameter(25, nameof(PageErrorBoundary.HasFailedChanged), (Action)StateHasChanged);
+            builder.AddComponentReferenceCapture(26, boundary => _boundaries[entry.Id] = (PageErrorBoundary)boundary);
             builder.CloseComponent();
             builder.CloseElement();
         }
 
-        builder.OpenComponent<DialogView>(26);
+        builder.OpenComponent<DialogView>(27);
         builder.CloseComponent();
         builder.CloseElement();
     }
