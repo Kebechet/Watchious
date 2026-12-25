@@ -226,9 +226,14 @@
     <Message Importance="high" Text="Watchious: building $(MSBuildProjectName) ($(TargetFramework)) on $(WatchiousRemoteMac)" />
     <!-- The archives go through files, not pipes: cmd.exe takes a pipe's exit code from its last command alone, so a
          failure before it would pass, and a redirection cmd.exe can't make fails nothing at all, hence MakeDir. tar
-         gets paths with /, because Git's GNU tar reads the \t of E:\temp as a tab. -->
+         gets paths with /, because Git's GNU tar reads the \t of E:\temp as a tab. Of a Gradle module's build folder only
+         what Gradle writes there stays here: a NuGet package's targets are in a folder with that name too. -->
+    <ItemGroup>
+      <_WatchiousNotSent Include="bin;obj;.git;.vs;.gradle;artifacts" />
+      <_WatchiousNotSent Include="build/intermediates;build/outputs;build/generated;build/kotlin;build/tmp;build/reports;build/test-results" />
+    </ItemGroup>
     <MakeDir Directories="$(MSBuildProjectDirectory)/$(IntermediateOutputPath)" />
-    <Exec Command="tar -C &quot;$(WatchiousRemoteSourceRoot.Replace('\', '/'))&quot; --exclude=bin --exclude=obj --exclude=.git --exclude=.vs --exclude=.gradle --exclude=artifacts -cf - . &gt; &quot;$(_WatchiousSourcesArchive)&quot;" />
+    <Exec Command="tar -C &quot;$(WatchiousRemoteSourceRoot.Replace('\', '/'))&quot; @(_WatchiousNotSent->'--exclude=%(Identity)', ' ') -cf - . &gt; &quot;$(_WatchiousSourcesArchive)&quot;" />
     <Exec Command="$(_WatchiousSsh) &quot;mkdir -p $(_WatchiousRemoteDirectoryArgument) &amp;&amp; cat &gt; $(_WatchiousRemoteDirectoryArgument)/.watchious-sources.tar&quot; &lt; &quot;$(_WatchiousSourcesArchive)&quot;" />
     <!-- Unpacking and building reach the Mac as a script on ssh's input, so no value passes through the local shell,
          which on Windows is cmd.exe and would read <, > and | in it. Escape keeps ; and wildcards in the values
