@@ -162,7 +162,6 @@ internal static class PreviewEssentials
         }
     }
 
-    // The page stays usable.
     // Opens nothing on the computer: the log has the links.
     private sealed class PreviewLauncher(PreviewWatch watch, ILoggerFactory loggers) : ILauncher
     {
@@ -206,6 +205,7 @@ internal static class PreviewEssentials
         }
     }
 
+    // The page stays usable.
     private sealed class PreviewWaterLock(PreviewWatch watch, ILoggerFactory loggers) : IWaterLock
     {
         public bool IsSupported => watch.Platform == PreviewPlatform.watchOS;
