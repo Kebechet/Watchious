@@ -1,0 +1,83 @@
+# Slider: with all it can send, without what is optional, and with other values.
+> AwAAAAsAAAAAAQEAAAAPAAAATmF2aWdhdGlvblN0YWNrBQEAAAAEAAAAYmFjawEAAAAAAAAAAQIAAAAEAAAAUGFnZQMCAAAABQAAAFJvdXRlAQAAAC8IAQAAAAAAAAACAAAACAAAAAAAAAAAAQAAAAEDAAAABgAAAFZTdGFjawIEAAAABQAAAAogICAgCAMAAAAAAAAABAAAAAgCAAAAAAAAAAMAAAABBQAAAAYAAABTbGlkZXIDBQAAAAUAAABWYWx1ZQMAAAAyLjUDBQAAAAcAAABNaW5pbXVtAQAAADEDBQAAAAcAAABNYXhpbXVtAQAAADUDBQAAAAQAAABTdGVwAwAAADAuNQUFAAAABwAAAGNoYW5nZWQCAAAAAAAAAAMFAAAAEQAAAEhvcml6b250YWxPcHRpb25zBQAAAFN0YXJ0AwUAAAAPAAAAVmVydGljYWxPcHRpb25zAwAAAEVuZAgDAAAAAAAAAAUAAAABBgAAAAYAAABIU3RhY2sIAwAAAAIAAAAGAAAAAQcAAAAGAAAAU2xpZGVyAwcAAAAFAAAAVmFsdWUDAAAAMi41AwcAAAAHAAAATWluaW11bQEAAAAxAwcAAAAHAAAATWF4aW11bQEAAAA1AwcAAAAEAAAAU3RlcAMAAAAwLjUFBwAAAAcAAABjaGFuZ2VkAwAAAAAAAAADBwAAABEAAABIb3Jpem9udGFsT3B0aW9ucwUAAABTdGFydAMHAAAADwAAAFZlcnRpY2FsT3B0aW9ucwMAAABFbmQIBgAAAAAAAAAHAAAA
+  Reset
+  CreateElement 1 NavigationStack
+  SetEvent 1 back=1
+  CreateElement 2 Page
+  SetAttribute 2 Route=/
+  InsertChild 1[0] 2
+  InsertChild 0[0] 1
+  CreateElement 3 VStack
+  CreateText 4 "\n    "
+  InsertChild 3[0] 4
+  InsertChild 2[0] 3
+  CreateElement 5 Slider
+  SetAttribute 5 Value=2.5
+  SetAttribute 5 Minimum=1
+  SetAttribute 5 Maximum=5
+  SetAttribute 5 Step=0.5
+  SetEvent 5 changed=2
+  SetAttribute 5 HorizontalOptions=Start
+  SetAttribute 5 VerticalOptions=End
+  InsertChild 3[0] 5
+  CreateElement 6 HStack
+  InsertChild 3[2] 6
+  CreateElement 7 Slider
+  SetAttribute 7 Value=2.5
+  SetAttribute 7 Minimum=1
+  SetAttribute 7 Maximum=5
+  SetAttribute 7 Step=0.5
+  SetEvent 7 changed=3
+  SetAttribute 7 HorizontalOptions=Start
+  SetAttribute 7 VerticalOptions=End
+  InsertChild 6[0] 7
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 VStack
+|         5 Slider HorizontalOptions="Start" Maximum="5" Minimum="1" Step="0.5" Value="2.5" VerticalOptions="End" @changed=2
+|         4 #text "\n    "
+|         6 HStack
+|           7 Slider HorizontalOptions="Start" Maximum="5" Minimum="1" Step="0.5" Value="2.5" VerticalOptions="End" @changed=3
+> AwAAAAMFAAAABQAAAFZhbHVlAQAAADADBQAAAAcAAABNaW5pbXVtAQAAADADBQAAAAcAAABNYXhpbXVtAgAAADEwAwUAAAAEAAAAU3RlcAEAAAAxBAUAAAARAAAASG9yaXpvbnRhbE9wdGlvbnMEBQAAAA8AAABWZXJ0aWNhbE9wdGlvbnMDBwAAAAUAAABWYWx1ZQEAAAAwAwcAAAAHAAAATWluaW11bQEAAAAwAwcAAAAHAAAATWF4aW11bQIAAAAxMAMHAAAABAAAAFN0ZXABAAAAMQQHAAAAEQAAAEhvcml6b250YWxPcHRpb25zBAcAAAAPAAAAVmVydGljYWxPcHRpb25z
+  SetAttribute 5 Value=0
+  SetAttribute 5 Minimum=0
+  SetAttribute 5 Maximum=10
+  SetAttribute 5 Step=1
+  RemoveAttribute 5 HorizontalOptions
+  RemoveAttribute 5 VerticalOptions
+  SetAttribute 7 Value=0
+  SetAttribute 7 Minimum=0
+  SetAttribute 7 Maximum=10
+  SetAttribute 7 Step=1
+  RemoveAttribute 7 HorizontalOptions
+  RemoveAttribute 7 VerticalOptions
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 VStack
+|         5 Slider Maximum="10" Minimum="0" Step="1" Value="0" @changed=2
+|         4 #text "\n    "
+|         6 HStack
+|           7 Slider Maximum="10" Minimum="0" Step="1" Value="0" @changed=3
+> AwAAAAMFAAAABQAAAFZhbHVlAQAAADcDBQAAAAcAAABNaW5pbXVtAQAAADUDBQAAAAcAAABNYXhpbXVtAQAAADgDBQAAAAQAAABTdGVwAQAAADIDBQAAABEAAABIb3Jpem9udGFsT3B0aW9ucwQAAABGaWxsAwUAAAAPAAAAVmVydGljYWxPcHRpb25zBgAAAENlbnRlcgMHAAAABQAAAFZhbHVlAQAAADcDBwAAAAcAAABNaW5pbXVtAQAAADUDBwAAAAcAAABNYXhpbXVtAQAAADgDBwAAAAQAAABTdGVwAQAAADIDBwAAABEAAABIb3Jpem9udGFsT3B0aW9ucwQAAABGaWxsAwcAAAAPAAAAVmVydGljYWxPcHRpb25zBgAAAENlbnRlcg==
+  SetAttribute 5 Value=7
+  SetAttribute 5 Minimum=5
+  SetAttribute 5 Maximum=8
+  SetAttribute 5 Step=2
+  SetAttribute 5 HorizontalOptions=Fill
+  SetAttribute 5 VerticalOptions=Center
+  SetAttribute 7 Value=7
+  SetAttribute 7 Minimum=5
+  SetAttribute 7 Maximum=8
+  SetAttribute 7 Step=2
+  SetAttribute 7 HorizontalOptions=Fill
+  SetAttribute 7 VerticalOptions=Center
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 VStack
+|         5 Slider HorizontalOptions="Fill" Maximum="8" Minimum="5" Step="2" Value="7" VerticalOptions="Center" @changed=2
+|         4 #text "\n    "
+|         6 HStack
+|           7 Slider HorizontalOptions="Fill" Maximum="8" Minimum="5" Step="2" Value="7" VerticalOptions="Center" @changed=3

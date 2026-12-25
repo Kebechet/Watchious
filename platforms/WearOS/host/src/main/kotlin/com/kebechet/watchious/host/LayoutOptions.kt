@@ -39,6 +39,9 @@ internal enum class LayoutParent {
 
     // A ZStack: places a child by both, within its own size. A stack in it is only as wide as its content.
     OVERLAY,
+
+    // A page that has nothing but this control, which fills it.
+    SCREEN,
 }
 
 internal enum class LayoutOption { START, CENTER, END, FILL }

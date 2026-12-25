@@ -1,8 +1,10 @@
-@* A page that keeps its picker, crown value and text, as one does when what they would change fails. *@
+@* A page that keeps its picker, values and text, as one does when what they would change fails. *@
 <Picker Text="Reps" Items="reps" SelectedIndex="0" SelectedIndexChanged="Refuse" />
 <DigitalCrownRotation Value="1" From="0" Through="10" ValueChanged="Refuse">
     <Label>Speed</Label>
 </DigitalCrownRotation>
+<Slider Value="1" Maximum="10" ValueChanged="Refuse" />
+<Stepper Value="1" ValueChanged="Refuse" />
 <TextField Text="old" TextChanged="Refuse" />
 <Label>Tries: @tries</Label>
 

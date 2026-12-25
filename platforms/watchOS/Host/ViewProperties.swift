@@ -38,7 +38,7 @@ extension View {
 extension UiNode {
     // These have a shape of their own, which their Background fills.
     var drawsOwnBackground: Bool {
-        ["Button", "IconButton", "Toggle", "TextField", "NavigationLink", "Card"].contains(type)
+        ["Button", "IconButton", "Toggle", "TextField", "NavigationLink", "Card", "Slider"].contains(type)
     }
 
     var isInvisible: Bool {

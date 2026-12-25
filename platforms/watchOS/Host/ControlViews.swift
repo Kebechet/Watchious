@@ -20,7 +20,8 @@ struct ListRowBackground: View {
     @Environment(\.appTheme) private var theme
 
     var body: some View {
-        if row.type == "IconButton" || (row.type == "Button" && (row.isCompactButton || ButtonLook(of: row) == .plain)) {
+        // An IconButton and a Slider draw their own shape.
+        if row.type == "IconButton" || row.type == "Slider" || (row.type == "Button" && (row.isCompactButton || ButtonLook(of: row) == .plain)) {
             Color.clear
         } else if row.type == "Card" {
             CardBackground(node: row, shape: ContainerRelativeShape())

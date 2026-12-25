@@ -32,15 +32,8 @@ public sealed class DigitalCrownRotation : View
 
     protected override void OnParametersSet()
     {
-        if (!(By > 0) || double.IsInfinity(By))
-        {
-            throw new ArgumentOutOfRangeException(nameof(By), By, "By must be a positive number.");
-        }
-
-        if (!(From <= Through))
-        {
-            throw new ArgumentOutOfRangeException(nameof(Through), Through, $"Through must not be less than From ({From}).");
-        }
+        SteppedValue.CheckStep(By, nameof(By));
+        SteppedValue.CheckRange(From, Through, nameof(From), nameof(Through));
     }
 
     protected override void BuildRenderTree(RenderTreeBuilder builder)
@@ -59,12 +52,6 @@ public sealed class DigitalCrownRotation : View
 
     private Task OnNativeChangedAsync(NativeEventArgs args)
     {
-        if (!ProtocolValue.TryParseDouble(args.Value, out var value))
-        {
-            return Task.CompletedTask;
-        }
-
-        // The page decides, as with Toggle: a page that refuses the new value keeps the old one.
-        return ValueChanged.InvokeAsync(Math.Clamp(value, From, Through));
+        return SteppedValue.ChangeAsync(args, ValueChanged, From, Through);
     }
 }

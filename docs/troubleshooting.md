@@ -63,9 +63,11 @@ file is missing or has an unsupported format, or a size or color in the item can
 
 ### WATCHIOUS028
 
-*Warning.* A `Toggle` has neither a `Text` nor a `Description`, so all that VoiceOver and TalkBack can say for it is whether it is
-on. Give it a `Text`. When the page shows that text elsewhere, for example in a `Label` above it, give it a `Description` instead,
-which only screen readers say: `<Toggle Description="Sound" @bind-IsOn="hasSound" />`.
+*Warning.* A `Toggle` has neither a `Text` nor a `Description`, or a `Slider` or `Stepper` has no `Description`, so all that VoiceOver
+and TalkBack can say for it is whether it is on, or its value. Give a `Toggle` a `Text`. When the page shows the control's name
+elsewhere, for example in a `Label` above it, give it a `Description`, which only screen readers say:
+`<Toggle Description="Sound" @bind-IsOn="hasSound" />`, `<Slider Description="Volume" @bind-Value="volume" />`. A `Stepper` with a
+content of its own says that.
 
 ### WATCHIOUS027
 

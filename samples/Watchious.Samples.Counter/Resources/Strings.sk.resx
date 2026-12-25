@@ -81,6 +81,9 @@
   <data name="Cards" xml:space="preserve">
     <value>Kartičky</value>
   </data>
+  <data name="Sliders" xml:space="preserve">
+    <value>Posuvníky</value>
+  </data>
   <data name="Gestures" xml:space="preserve">
     <value>Gestá</value>
   </data>

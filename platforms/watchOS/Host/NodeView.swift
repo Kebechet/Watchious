@@ -99,6 +99,10 @@ struct NodeView: View {
             PickerNode(node: node, store: store)
         case "TextField":
             TextFieldNode(node: node, store: store)
+        case "Slider":
+            SliderNode(node: node, store: store)
+        case "Stepper":
+            StepperNode(node: node, store: store)
         case "DigitalCrownRotation":
             DigitalCrownRotationNode(node: node, store: store)
         case "Gauge":

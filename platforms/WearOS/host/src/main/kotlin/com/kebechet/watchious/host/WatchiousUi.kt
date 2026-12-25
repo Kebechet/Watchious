@@ -149,6 +149,8 @@ private fun RenderView(node: UiNode, dispatch: EventDispatch, parent: LayoutPare
         "Picker" -> WatchPicker(node, dispatch, modifier)
         "TextField" -> WatchTextField(node, dispatch, modifier.then(fillWidth))
         "DigitalCrownRotation" -> WatchDigitalCrownRotation(node, dispatch, modifier.then(fillWidth))
+        "Slider" -> WatchSlider(node, dispatch, modifier)
+        "Stepper" -> WatchStepper(node, dispatch, modifier, parent)
         "Toggle" -> {
             val text = node.attribute("Text")
             val background = node.background()

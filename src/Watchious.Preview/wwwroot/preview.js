@@ -697,26 +697,19 @@ function createElement(node) {
             return element("div", "time-text");
         case "Wear.CurvedText":
             return element("div", "curved-text");
-        case "DigitalCrownRotation": {
-            // The mouse wheel stands in for the crown: down turns the value up, as the crown scrolls a list down.
-            const crown = element("div", "vstack crown-rotation");
-            crown.tabIndex = 0;
-            crown.partialStep = 0;
-            crown.onwheel = (event) => {
-                if (!isEnabled(node)) {
-                    return;
-                }
-                event.preventDefault();
-                // One notch is one step, whether the browser reports it as about 100 pixels or as 3 lines.
-                const notches = event.deltaMode === WheelEvent.DOM_DELTA_PIXEL ? event.deltaY / 100
-                    : event.deltaMode === WheelEvent.DOM_DELTA_LINE ? event.deltaY / 3
-                    : event.deltaY;
-                crown.partialStep += notches;
-                const steps = Math.trunc(crown.partialStep);
-                crown.partialStep -= steps;
-                turnCrown(node, crown, steps);
-            };
-            return crown;
+        case "DigitalCrownRotation":
+            return withSteps(node, element("div", "vstack crown-rotation"));
+        case "Slider": {
+            const slider = withSteps(node, element("div", "slider"));
+            slider.bar = element("div", "slider-bar");
+            slider.append(slider.less, slider.bar, slider.more);
+            return slider;
+        }
+        case "Stepper": {
+            const stepper = withSteps(node, element("div", "stepper"));
+            stepper.content = element("div", "stepper-content");
+            stepper.append(stepper.less, stepper.content, stepper.more, element("div", "stepper-level"));
+            return stepper;
         }
         default: {
             // A control this page has no element for (https://github.com/Kebechet/Watchious/issues/3): shown as a
@@ -729,23 +722,114 @@ function createElement(node) {
     }
 }
 
-// The value on By's grid from From, within the range, as the watch hosts step it. Like them, it steps from its own value
-// while the wheel turns, since C#'s answers to earlier steps arrive after newer steps, and follows C# again after a
-// 0.5 s rest.
-function turnCrown(node, crown, steps) {
-    const from = Number(attribute(node, "From") ?? 0);
-    const through = Math.max(Number(attribute(node, "Through") ?? from), from);
-    const by = Number(attribute(node, "By") ?? 1) || 1;
-    const isTurning = crown.lastTurn !== undefined && performance.now() - crown.lastTurn < 500;
-    const value = isTurning ? crown.value : Number(attribute(node, "Value") ?? from);
-    const index = Math.round((value - from) / by) + steps;
-    const next = Math.round(Math.min(through, Math.max(from, from + index * by)) * 1e9) / 1e9;
-    if (steps !== 0 && next !== value) {
-        crown.value = next;
-        crown.lastTurn = performance.now();
-        send(node, "changed", String(next));
+// The names that a control has for its range and its step.
+const rangeNames = {
+    DigitalCrownRotation: ["From", "Through", "By"],
+    Slider: ["Minimum", "Maximum", "Step"],
+    Stepper: ["Minimum", "Maximum", "Increment"],
+};
+const restMilliseconds = 500;
+
+function rangeOf(node) {
+    const [minimumName, maximumName, stepName] = rangeNames[node.type];
+    const minimum = Number(attribute(node, minimumName) ?? 0);
+    const maximum = Math.max(Number(attribute(node, maximumName) ?? minimum), minimum);
+    const step = Number(attribute(node, stepName) ?? 1) || 1;
+    // The last step is a smaller one if they don't end at the maximum.
+    return { minimum, maximum, step, count: Math.ceil((maximum - minimum) / step - 1e-9) };
+}
+
+// The buttons, the arrow keys and the mouse wheel, which stands in for the crown, change its value: down turns it up, as the crown
+// scrolls a list down.
+function withSteps(node, target) {
+    target.tabIndex = 0;
+    target.partialStep = 0;
+    target.less = stepButton(node, target, "less", "Decrease", -1);
+    target.more = stepButton(node, target, "more", "Increase", 1);
+    target.onwheel = (event) => {
+        if (!isEnabled(node)) {
+            return;
+        }
+        event.preventDefault();
+        // One notch is one step, whether the browser reports it as about 100 pixels or as 3 lines.
+        const notches = event.deltaMode === WheelEvent.DOM_DELTA_PIXEL ? event.deltaY / 100
+            : event.deltaMode === WheelEvent.DOM_DELTA_LINE ? event.deltaY / 3
+            : event.deltaY;
+        target.partialStep += notches;
+        const steps = Math.trunc(target.partialStep);
+        target.partialStep -= steps;
+        changeValue(node, target, steps);
+    };
+    target.onkeydown = (event) => {
+        const steps = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }[event.key];
+        if (steps && event.target === target && isEnabled(node)) {
+            event.preventDefault();
+            changeValue(node, target, steps);
+        }
+    };
+    return target;
+}
+
+function stepButton(node, target, className, name, steps) {
+    const button = element("button", `step-button ${className}`);
+    button.setAttribute("aria-label", name);
+    button.onclick = () => changeValue(node, target, steps);
+    return button;
+}
+
+// Its own value while it changes, since C#'s answers to earlier steps arrive after newer steps, and C#'s again after a rest.
+function currentValue(node, target) {
+    const isChanging = target.lastChange !== undefined && performance.now() - target.lastChange < restMilliseconds;
+    return isChanging ? target.ownValue : Number(attribute(node, "Value") ?? rangeOf(node).minimum);
+}
+
+function changeValue(node, target, steps) {
+    const { minimum, maximum, step, count } = rangeOf(node);
+    const value = currentValue(node, target);
+    const position = (value >= maximum ? count : Math.round((value - minimum) / step)) + steps;
+    const next = Math.round(Math.min(maximum, Math.max(minimum, minimum + position * step)) * 1e9) / 1e9;
+    if (steps === 0 || next === value) {
+        return;
+    }
+    target.ownValue = next;
+    target.lastChange = performance.now();
+    send(node, "changed", String(next));
+    if (node.type !== "DigitalCrownRotation") {
+        showValue(node, target);
+        clearTimeout(target.rest);
+        target.rest = setTimeout(() => showValue(node, target), restMilliseconds + 1);
     }
 }
+
+function showValue(node, target) {
+    const { minimum, maximum, count } = rangeOf(node);
+    const value = currentValue(node, target);
+    const fraction = maximum > minimum ? (value - minimum) / (maximum - minimum) : 0;
+    target.less.disabled = !isEnabled(node) || value <= minimum;
+    target.more.disabled = !isEnabled(node) || value >= maximum;
+    target.style.setProperty("--fraction", String(fraction));
+    if (node.type === "Slider") {
+        // With more steps their marks would be too close to each other.
+        const marks = count <= (platform === "wearos" ? 9 : 20) ? Math.max(count - 1, 0) : 0;
+        setChildren(target.bar, [element("div", "slider-fill"), ...Array.from({ length: marks }, (_, index) => {
+            const mark = element("div", index + 1 <= Math.round(fraction * count) ? "slider-mark reached" : "slider-mark");
+            mark.style.insetInlineStart = `${(index + 1) / count * 100}%`;
+            return mark;
+        })]);
+    } else if (!notBlankChildren(node).some((child) => child.type === "#text" || isShown(child))) {
+        const number = element("span", "stepper-value");
+        number.style.color = cssColor(attribute(node, "TextColor")) ?? "";
+        number.textContent = new Intl.NumberFormat(appLanguage, { maximumFractionDigits: 9 }).format(value);
+        setChildren(target.content, [number]);
+    } else {
+        setChildren(target.content, node.children.map((child) => child.element));
+    }
+}
+
+// Wear OS's stepper fills a page that has nothing else (preview.css), unless the page gives it a place or a size.
+const placingAttributes = [
+    "HorizontalOptions", "VerticalOptions", "Margin", "WidthRequest", "HeightRequest", "MinimumWidthRequest", "MinimumHeightRequest", "Background",
+];
 
 // The mouse wheel stands in for the crown, which turns the tabs above each other: one for each turn, and not in the turn that brought
 // a list in the tab to its end. Tabs side by side turn with a swipe on a touchpad, or the wheel and the Shift key.
@@ -1042,6 +1126,13 @@ function render(node) {
             return;
         case "Gauge":
             renderGauge(node, target);
+            return;
+        case "Stepper":
+            target.classList.toggle("placed", placingAttributes.some((name) => node.attributes.has(name)));
+            showValue(node, target);
+            return;
+        case "Slider":
+            showValue(node, target);
             return;
         case "ToolbarItem":
             return;
@@ -1783,7 +1874,7 @@ function isWhereHeightIsEndless(node) {
     return type !== undefined && (type === "List" || type === "ScrollView" || type === "Grid" || isWhereHeightIsEndless(node.parent));
 }
 
-const valueRoles = { ProgressView: "progressbar", Gauge: "meter", DigitalCrownRotation: "slider" };
+const valueRoles = { ProgressView: "progressbar", Gauge: "meter", DigitalCrownRotation: "slider", Slider: "slider", Stepper: "spinbutton" };
 const containerTypes = new Set(["VStack", "HStack", "ZStack", "Grid", "ViewThatFits", "LabeledContent", "Card", "ScrollView", "List", "TabView"]);
 
 // What VoiceOver and TalkBack say on the watch (View.cs) for the browser's screen reader, and what a test finds the control by.
@@ -1798,14 +1889,15 @@ function applyAccessibility(node, target) {
         : description !== null && node.type === "Image" ? "img"
         : null;
     const value = valueRole ? attribute(node, "Value") : null;
+    const [minimumName, maximumName] = rangeNames[node.type] ?? ["From", "Through"];
     const shown = {
         "role": role,
         "aria-label": description ?? (valueRole ? attribute(node, "Text") : hasOnlyAnIcon(node) ? iconName(node) : null),
         "aria-description": attribute(node, "Hint"),
         "aria-hidden": attribute(node, "IsAccessibilityHidden"),
         "aria-valuenow": value,
-        "aria-valuemin": value === null ? null : attribute(node, "From") ?? "0",
-        "aria-valuemax": value === null ? null : attribute(node, "Through") ?? "1",
+        "aria-valuemin": value === null ? null : attribute(node, minimumName) ?? "0",
+        "aria-valuemax": value === null ? null : attribute(node, maximumName) ?? "1",
         "data-automation-id": attribute(node, "AutomationId"),
     };
     for (const [name, text] of Object.entries(shown)) {
@@ -1882,7 +1974,7 @@ function applyViewProperties(node) {
     }
 
     // An Apple Watch shows a control with a shape of its own as the List's row itself.
-    const isRow = platform === "watchos" && ownShapeTypes.has(node.type) && isInList(node) && !target.classList.contains("compact") && node.type !== "IconButton";
+    const isRow = platform === "watchos" && ownShapeTypes.has(node.type) && isInList(node) && !target.classList.contains("compact") && node.type !== "IconButton" && node.type !== "Slider";
     const shapeStyle = isRow ? node.wrapper.style : style;
     if (node.type === "Card") {
         showCardBackground(node, shapeStyle);
@@ -2035,9 +2127,9 @@ function setOutside(node, left, right) {
 }
 
 const buttonTypes = new Set(["Button", "IconButton"]);
-const ownShapeTypes = new Set(["Button", "IconButton", "NavigationLink", "Toggle", "TextField", "Card"]);
+const ownShapeTypes = new Set(["Button", "IconButton", "NavigationLink", "Toggle", "TextField", "Card", "Slider"]);
 const paddedTypes = new Set(["VStack", "HStack", "ZStack", "Grid", "ScrollView", "DigitalCrownRotation"]);
-const dimmedTypes = new Set(["Button", "IconButton", "NavigationLink", "Toggle", "TextField", "Picker"]);
+const dimmedTypes = new Set(["Button", "IconButton", "NavigationLink", "Toggle", "TextField", "Picker", "Slider", "Stepper"]);
 
 // "left top right bottom".
 function thickness(node, name) {
@@ -2063,7 +2155,7 @@ const rowsAcrossTypes = new Set(["HStack", "GridRow", "Grid", "ZStack"]);
 const rowTypes = new Set(["HStack", "SectionHeader", "SectionFooter", "LabeledContent"]);
 
 function stretchesAcrossStack(child) {
-    if (child.type === "Card") {
+    if (child.type === "Card" || child.type === "Slider" || child.type === "Stepper") {
         return fillsRow(child);
     }
     if (keepWidthOptions.includes(attribute(child, "HorizontalOptions")) || attribute(child, "WidthRequest") !== null || !isVisible(child)) {
@@ -2088,6 +2180,9 @@ function isBar(node) {
 function fillsRow(node) {
     if (!isVisible(node) || attribute(node, "WidthRequest") !== null) {
         return false;
+    }
+    if (node.type === "Slider" || node.type === "Stepper") {
+        return true;
     }
     if (node.type === "LabeledContent" || node.type === "NavigationLink") {
         return !keepWidthOptions.includes(attribute(node, "HorizontalOptions"));
