@@ -38,7 +38,7 @@
     <AndroidLibrary Include="$(WatchiousWearOSMessagingBuildDir)outputs\aar\messaging-release.aar" Bind="false"
                     Manifest="$(WatchiousWearOSMessagingBuildDir)watchious-pom\messaging.pom"
                     JavaArtifact="com.kebechet.watchious:messaging:1.0.0" />
-    <PackageReference Include="Xamarin.GooglePlayServices.Wearable" Version="120.0.1.2" />
+    <PackageReference Include="Xamarin.GooglePlayServices.Wearable" Version="120.0.1.3" />
   </ItemGroup>
 
   <!-- The SwiftUI host compiles the WatchConnectivity file of an app that uses this package. NuGet imports only

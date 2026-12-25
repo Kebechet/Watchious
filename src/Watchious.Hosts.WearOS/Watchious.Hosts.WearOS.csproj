@@ -64,6 +64,8 @@
     <PackageReference Include="Xamarin.AndroidX.Wear" Version="1.4.0.2" />
     <!-- The system's full-screen text input. -->
     <PackageReference Include="Xamarin.AndroidX.Wear.Input" Version="1.2.0.3" />
+    <!-- ILauncher.OpenOnPhoneAsync. -->
+    <PackageReference Include="Xamarin.AndroidX.Wear.RemoteInteractions" Version="1.2.0.4" />
     <!-- The ongoing activity of IRuntimeSession. -->
     <PackageReference Include="Xamarin.AndroidX.Wear.Ongoing" Version="1.1.0.3" />
     <PackageReference Include="Xamarin.KotlinX.Coroutines.Core" Version="1.11.0.1" />

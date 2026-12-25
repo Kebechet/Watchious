@@ -37,8 +37,15 @@ internal static unsafe partial class WatchOSNative
     [LibraryImport("__Internal", EntryPoint = "watchious_water_lock_enable")]
     public static partial void WaterLockEnable();
 
+    // platforms/watchOS/Host/Links.swift
+    [LibraryImport("__Internal", EntryPoint = "watchious_link_open", StringMarshalling = StringMarshalling.Utf8)]
+    public static partial void LinkOpen(string url);
+
+    [LibraryImport("__Internal", EntryPoint = "watchious_link_offer_on_phone", StringMarshalling = StringMarshalling.Utf8)]
+    public static partial void LinkOfferOnPhone(string url);
+
     // platforms/watchOS/Host/AppServices.swift: 0 name, 1 bundle identifier, 2 version, 3 build, 10 the app data folder,
-    // 11 the cache folder. A string to TakeString.
+    // 11 the cache folder, 12 the app's bundle. A string to TakeString.
     [LibraryImport("__Internal", EntryPoint = "watchious_app_string")]
     public static partial nint AppString(int field);
 

@@ -43,6 +43,8 @@ internal static class WatchOSEssentials
         services.AddSingleton<IRuntimeSession, WatchOSRuntimeSession>();
         services.AddSingleton<IAppInfo, WatchOSAppInfo>();
         services.AddSingleton<IFileSystem, WatchOSFileSystem>();
+        services.AddSingleton<ILauncher, WatchOSLauncher>();
+        services.AddSingleton<IBrowser, WatchOSBrowser>();
         services.AddSingleton<ITextToSpeech, WatchOSTextToSpeech>();
         services.AddSingleton<ISemanticScreenReader, WatchOSSemanticScreenReader>();
         services.AddSingleton<IAccessibilitySettings, WatchOSAccessibilitySettings>();

@@ -1,0 +1,59 @@
+@page "/links"
+@inherits PageBase
+@inject ILauncher Launcher
+@inject IBrowser Browser
+@inject IDialogService Dialogs
+
+<List>
+    <Section Header="On the phone" Footer="@phoneStatus">
+        <Button Text="Watchious" OnClick="OpenOnPhoneAsync" />
+    </Section>
+    <Section Header="On the watch" Footer="@watchStatus">
+        <Button Text="Call" OnClick="@(() => OpenAsync("tel:+421900123456"))" />
+        <Button Text="Message" OnClick="@(() => OpenAsync("sms:+421900123456"))" />
+        <Button Text="E-mail" OnClick="@(() => OpenAsync("mailto:someone@example.com"))" />
+        <Button Text="Web page" OnClick="@(() => OpenAsync("https://example.com"))" />
+        <Button Text="Browser" OnClick="BrowseAsync" />
+    </Section>
+</List>
+
+@code {
+    private string phoneStatus = "";
+    private string watchStatus = "";
+
+    protected override void OnInitialized()
+    {
+        Title = "Links";
+    }
+
+    private async Task OpenOnPhoneAsync()
+    {
+        phoneStatus = "Sending …";
+        StateHasChanged();
+        var result = await Launcher.OpenOnPhoneAsync(new Uri("https://github.com/Kebechet/Watchious"));
+        phoneStatus = result switch
+        {
+            OpenOnPhoneResult.Opened => "Open on your phone",
+            OpenOnPhoneResult.Offered => "Tap Safari in your iPhone's app switcher",
+            _ => "Keep your phone near and try again",
+        };
+        if (result == OpenOnPhoneResult.Opened)
+        {
+            await Dialogs.DisplayConfirmationAsync(ConfirmationKind.OpenOnPhone, "On your phone");
+        }
+    }
+
+    private async Task OpenAsync(string link)
+    {
+        var uri = new Uri(link);
+        var canOpen = await Launcher.CanOpenAsync(uri);
+        var isOpened = await Launcher.OpenAsync(uri);
+        watchStatus = $"{uri.Scheme}: can open {canOpen}, opened {isOpened}";
+    }
+
+    private async Task BrowseAsync()
+    {
+        var isOpened = await Browser.OpenAsync(new Uri("https://example.com"));
+        watchStatus = isOpened ? "In the watch's browser" : "The watch has no browser";
+    }
+}
