@@ -25,6 +25,10 @@ class FakeElement {
             let text = "";
             Object.defineProperty(this, name, { get: () => text, set: (value) => (text = String(value)) });
         }
+        if (tag === "input") {
+            // Of every <input> in a browser, so no sign of a Picker.
+            this.select = () => {};
+        }
     }
 
     append(...children) {
