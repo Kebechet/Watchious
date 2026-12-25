@@ -15,7 +15,7 @@ import androidx.wear.compose.material3.Text
 internal class HostError(val details: String?)
 
 @Composable
-internal fun ErrorDialog(error: HostError?, onDismiss: () -> Unit) {
+internal fun ErrorDialog(error: HostError?, title: String?, onDismiss: () -> Unit) {
     // The dialog still shows the error while it slides away.
     var shown by remember { mutableStateOf(error) }
     if (error != null) {
@@ -25,7 +25,7 @@ internal fun ErrorDialog(error: HostError?, onDismiss: () -> Unit) {
     AlertDialog(
         visible = error != null,
         onDismissRequest = onDismiss,
-        title = { Text("Something went wrong", textAlign = TextAlign.Center) },
+        title = { Text(title ?: "Something went wrong", textAlign = TextAlign.Center) },
         text = if (details == null) null else ({ Text(details, style = MaterialTheme.typography.bodyExtraSmall) }),
         edgeButton = { AlertDialogDefaults.EdgeButton(onClick = onDismiss) },
     )

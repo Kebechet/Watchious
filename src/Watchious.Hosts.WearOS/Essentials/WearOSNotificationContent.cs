@@ -31,6 +31,12 @@ internal static class WearOSNotificationContent
 
             manager.CreateNotificationChannel(androidChannel);
         }
+
+        using var defaultChannel = manager.GetNotificationChannel(DefaultChannelId);
+        if (defaultChannel is not null)
+        {
+            CreateDefaultChannel(context);
+        }
     }
 
     public static void Post(Context context, LocalNotification notification)
@@ -97,7 +103,7 @@ internal static class WearOSNotificationContent
 
     private static string CreateDefaultChannel(Context context)
     {
-        using var channel = new AndroidChannel(DefaultChannelId, "Notifications", NotificationImportance.High);
+        using var channel = new AndroidChannel(DefaultChannelId, WatchiousProcess.Texts.Notifications, NotificationImportance.High);
         channel.EnableVibration(true);
         NotificationManager.FromContext(context)!.CreateNotificationChannel(channel);
         return DefaultChannelId;

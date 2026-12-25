@@ -159,4 +159,40 @@
   <data name="Urgent" xml:space="preserve">
     <value>Urgent</value>
   </data>
+  <data name="Watchious.Error" xml:space="preserve">
+    <value>Something went wrong</value>
+  </data>
+  <data name="Watchious.Back" xml:space="preserve">
+    <value>Back</value>
+  </data>
+  <data name="Watchious.Retry" xml:space="preserve">
+    <value>Retry</value>
+  </data>
+  <data name="Watchious.Dismiss" xml:space="preserve">
+    <value>Dismiss</value>
+  </data>
+  <data name="Watchious.OK" xml:space="preserve">
+    <value>OK</value>
+  </data>
+  <data name="Watchious.Cancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="Watchious.Notifications" xml:space="preserve">
+    <value>Notifications</value>
+  </data>
+  <data name="Watchious.Workout" xml:space="preserve">
+    <value>Workout</value>
+  </data>
+  <data name="Watchious.WorkoutInProgress" xml:space="preserve">
+    <value>Workout in progress</value>
+  </data>
+  <data name="Watchious.Session" xml:space="preserve">
+    <value>Session</value>
+  </data>
+  <data name="Watchious.Alarm" xml:space="preserve">
+    <value>Alarm</value>
+  </data>
+  <data name="Watchious.StopAlarm" xml:space="preserve">
+    <value>Stop</value>
+  </data>
 </root>

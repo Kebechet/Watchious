@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- What the host itself shows. An app translates or changes a text with a string of the same name. -->
-<resources>
-    <!-- The kinds of notification of IRuntimeSession, as the watch's settings list them. -->
-    <string name="watchious_session">Session</string>
-    <string name="watchious_alarm">Alarm</string>
-    <!-- The button that ends a ringing alarm. -->
-    <string name="watchious_alarm_stop">Stop</string>
-</resources>

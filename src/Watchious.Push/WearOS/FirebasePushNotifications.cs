@@ -21,6 +21,7 @@ internal sealed class FirebasePushNotifications : IPushNotifications
     public const string ChannelId = "watchious_notifications";
 
     private readonly PushReceiver _receiver;
+    private readonly WatchiousTexts _texts;
 
     // Firebase gives the token to the service, not to who asked. Everyone who waits shares this until it comes, so that one
     // that gives up doesn't take the token from the others.
@@ -28,9 +29,10 @@ internal sealed class FirebasePushNotifications : IPushNotifications
 
     // Only Android names the service, so a release build would trim it, and with it its entry in the manifest.
     [DynamicDependency(DynamicallyAccessedMemberTypes.All, typeof(WatchiousFirebaseService))]
-    public FirebasePushNotifications(PushReceiver receiver)
+    public FirebasePushNotifications(PushReceiver receiver, WatchiousTexts texts)
     {
         _receiver = receiver;
+        _texts = texts;
     }
 
     public event EventHandler<PushTokenChangedEventArgs>? TokenChanged
@@ -82,9 +84,9 @@ internal sealed class FirebasePushNotifications : IPushNotifications
 
     // As the host does it before the first notification of the app. Without it, Firebase shows an alert in a channel of its own,
     // which doesn't vibrate.
-    private static void CreateChannel()
+    private void CreateChannel()
     {
-        using var channel = new Android.App.NotificationChannel(ChannelId, "Notifications", NotificationImportance.High);
+        using var channel = new Android.App.NotificationChannel(ChannelId, _texts.Notifications, NotificationImportance.High);
         channel.EnableVibration(true);
         NotificationManager.FromContext(Application.Context)!.CreateNotificationChannel(channel);
     }

@@ -1,3 +1,5 @@
+using Watchious.Essentials;
+
 namespace Watchious.Navigation;
 
 internal enum DialogStyle
@@ -50,7 +52,7 @@ internal sealed class DialogRequest(DialogStyle style, string title, string? mes
 
 // The dialogs to show, which DialogView draws one after the other. As the stack of pages, they outlive the host: a dialog that is
 // open when Wear OS replaces the activity shows again on the next one.
-internal sealed class DialogService : IDialogService
+internal sealed class DialogService(WatchiousTexts texts) : IDialogService
 {
     private readonly Lock _lock = new();
     private readonly Queue<DialogRequest> _requests = [];
@@ -109,13 +111,13 @@ internal sealed class DialogService : IDialogService
     public async Task<string?> DisplayPromptAsync(
         string title,
         string? message = null,
-        string accept = "OK",
-        string cancel = "Cancel",
+        string? accept = null,
+        string? cancel = null,
         string? placeholder = null,
         string initialValue = "")
     {
-        var acceptButton = Button(accept, DialogButtonRole.None);
-        var request = new DialogRequest(DialogStyle.Alert, title, message, [acceptButton, Cancel(cancel)])
+        var acceptButton = Button(accept ?? texts.OK, DialogButtonRole.None);
+        var request = new DialogRequest(DialogStyle.Alert, title, message, [acceptButton, Cancel(cancel ?? texts.Cancel)])
         {
             HasTextField = true,
             Placeholder = placeholder,

@@ -21,6 +21,7 @@
     <InternalsVisibleTo Include="Watchious.Hosts.watchOS" />
     <InternalsVisibleTo Include="Watchious.Messaging" />
     <InternalsVisibleTo Include="Watchious.Preview" />
+    <InternalsVisibleTo Include="Watchious.Push" />
     <InternalsVisibleTo Include="Watchious.Core.Tests" />
   </ItemGroup>
 

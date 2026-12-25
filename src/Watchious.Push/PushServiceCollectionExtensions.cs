@@ -25,7 +25,7 @@ public static class PushServiceCollectionExtensions
     {
         var receiver = services.GetRequiredService<PushReceiver>();
 #if ANDROID
-        return new WearOS.FirebasePushNotifications(receiver);
+        return new WearOS.FirebasePushNotifications(receiver, services.GetRequiredService<WatchiousTexts>());
 #else
         // The watchOS build runs .NET for iOS's runtime, which reports iOS; the preview and tests run on a desktop.
         return OperatingSystem.IsIOS() ? new ApplePushNotifications(receiver) : new UnavailablePushNotifications();

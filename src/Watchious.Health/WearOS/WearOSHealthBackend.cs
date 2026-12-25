@@ -16,7 +16,7 @@ using Uri = Android.Net.Uri;
 namespace Watchious.Health.WearOS;
 
 // Wear OS Health Services through the module's Java API (platforms/WearOS/health).
-internal sealed class WearOSHealthBackend(string? workoutRoute, ILogger<WearOSHealthBackend> logger)
+internal sealed class WearOSHealthBackend(string? workoutRoute, WatchiousTexts texts, ILogger<WearOSHealthBackend> logger)
     : Java.Lang.Object, IHealthBackend, WatchiousHealthServices.IListener
 {
     // Android 16 replaced BODY_SENSORS and BODY_SENSORS_BACKGROUND with these health permissions:
@@ -193,6 +193,7 @@ internal sealed class WearOSHealthBackend(string? workoutRoute, ILogger<WearOSHe
         }
 
         var result = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _healthServices.SetWorkoutTexts(texts.Workout, texts.WorkoutInProgress);
         _healthServices.StartExercise(
             (int)exerciseType.Value,
             metrics.Aggregate(0, (bits, metric) => bits | 1 << (int)metric),
@@ -238,6 +239,7 @@ internal sealed class WearOSHealthBackend(string? workoutRoute, ILogger<WearOSHe
     public Task<bool> RecoverWorkoutAsync(WorkoutOptions options)
     {
         var result = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _healthServices.SetWorkoutTexts(texts.Workout, texts.WorkoutInProgress);
         _healthServices.RecoverExercise(options.RecordRoute, this, new RecoveryCallback(result));
         return result.Task;
     }

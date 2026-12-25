@@ -18,11 +18,13 @@ final class GoldenRuntime: @unchecked Sendable {
     private static let notForThisHost: Set<String> = [
         "Page.Route", "Image.MaterialIcon", "Button.MaterialIcon", "IconButton.MaterialIcon", "ToolbarItem.MaterialIcon",
         "NavigationStack.UseDynamicColor",
+        // Over the app once something fails (ErrorOverlay).
+        "NavigationStack.ErrorText", "NavigationStack.DismissText",
     ]
 
     // Not about what a control looks like here: they show what other files show too, or only Wear OS draws them.
     private static let withoutPicture: Set<String> = [
-        "every-view", "failed-batch", "navigation", "refused-batches", "wearcurvedtext", "weartimetext",
+        "every-view", "failed-batch", "navigation", "refused-batches", "watchious-texts", "wearcurvedtext", "weartimetext",
     ]
 
     // In seconds. A dialog waits until the one before it has left the screen.

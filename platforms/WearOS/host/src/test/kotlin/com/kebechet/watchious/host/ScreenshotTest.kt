@@ -124,7 +124,7 @@ internal class ScreenshotTest(private val name: String) {
 
         // Not about what a control looks like here: they show what other files show too, or only watchOS draws them. And the dialogs,
         // which DialogScreenshotTest draws.
-        private val WITHOUT_PICTURE = setOf("confirmation", "dialog", "every-view", "failed-batch", "navigation", "refused-batches")
+        private val WITHOUT_PICTURE = setOf("confirmation", "dialog", "every-view", "failed-batch", "navigation", "refused-batches", "watchious-texts")
 
         @JvmStatic
         @ParameterizedRobolectricTestRunner.Parameters(name = "{0}")

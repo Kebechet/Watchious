@@ -1,9 +1,11 @@
+using System.Globalization;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Shouldly;
 using Watchious.Core.Tests.Pages;
 using Watchious.Hosting;
 using Watchious.Navigation;
+using Watchious.Samples.Counter.Resources;
 using Xunit;
 
 namespace Watchious.Core.Tests;
@@ -50,6 +52,40 @@ public class ErrorTests
         var texts = TextsOf(host);
         texts[..3].ShouldBe(["Something went wrong", "Click failed", "Retry"]);
         texts[3].ShouldStartWith("System.InvalidOperationException: Click failed");
+    }
+
+    [Fact]
+    public async Task OwnTexts_ComeFromTheAppsResources_InTheWatchsLanguage()
+    {
+        // Arrange
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("sk-SK");
+        var host = new RecordingHost();
+        await using var app = CreateBuilder(isDebug: false).UseWatchiousTexts<Strings>().Build();
+        await app.StartAsync(host);
+
+        // Act
+        await ClickAsync(app, host, "Throw");
+
+        // Assert
+        TextsOf(host).ShouldBe(["Niečo sa pokazilo", "Skúsiť znova"]);
+        host.LastTree.Single("NavigationStack").Attribute("ErrorText").ShouldBe("Niečo sa pokazilo");
+        host.LastTree.Single("NavigationStack").Attribute("DismissText").ShouldBe("Zavrieť");
+    }
+
+    [Fact]
+    public async Task OwnTexts_ThatTheAppDoesntHave_StayInEnglish()
+    {
+        // Arrange
+        var host = new RecordingHost();
+        await using var app = CreateBuilder(isDebug: false).UseWatchiousTexts<ErrorTests>().Build();
+        await app.StartAsync(host);
+
+        // Act
+        await ClickAsync(app, host, "Throw");
+
+        // Assert
+        TextsOf(host).ShouldBe(["Something went wrong", "Retry"]);
+        host.LastTree.Single("NavigationStack").Attributes.ShouldNotContainKey("ErrorText");
     }
 
     [Fact]

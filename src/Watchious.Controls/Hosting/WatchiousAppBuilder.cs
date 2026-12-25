@@ -3,6 +3,7 @@ using System.Reflection;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using Watchious.Controls;
 using Watchious.Essentials;
@@ -60,6 +61,22 @@ public sealed class WatchiousAppBuilder
         return this;
     }
 
+    // Watchious's own texts, such as "Something went wrong", in the app's words and languages: the ones that the resx files of T have
+    // under names such as Watchious.Error (README, "Localization"). The others stay in English.
+    public WatchiousAppBuilder UseWatchiousTexts<T>()
+    {
+        Services.AddSingleton(services =>
+        {
+            var localizer = services.GetRequiredService<IStringLocalizer<T>>();
+            return new WatchiousTexts(name =>
+            {
+                var text = localizer[name];
+                return text.ResourceNotFound ? null : text.Value;
+            });
+        });
+        return this;
+    }
+
     // The actions of the app's notifications (ILocalNotifications):
     //     builder.ConfigureNotifications(notifications => notifications
     //         .AddCategory("reminder", new NotificationAction("done", "Done"), new NotificationAction("snooze", "Snooze")));
@@ -109,6 +126,7 @@ public sealed class WatchiousAppBuilder
         Services.AddSingleton(services => new WatchEvents(services.GetRequiredService<ErrorReporter>().ReportFromEventHandler));
         Services.AddSingleton(services => new NotificationOptions(
             notifications => _notificationConfigurations.ForEach(configure => configure(notifications, services))));
+        Services.TryAddSingleton(new WatchiousTexts());
         Services.AddSingleton(_backgroundTasks);
         Services.AddSingleton(services => new NotificationResponses(
             services, services.GetRequiredService<WatchEvents>(), services.GetRequiredService<ErrorReporter>().ReportFromEventHandler));

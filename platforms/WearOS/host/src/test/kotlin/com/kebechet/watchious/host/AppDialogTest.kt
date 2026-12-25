@@ -151,6 +151,15 @@ internal class AppDialogTest {
         compose.onNodeWithText("Your workout couldn't be sent to the phone").assertIsDisplayed()
     }
 
+    @Test
+    fun errorOverTheApp_hasTheAppsWordsForIt() {
+        val stack = node("NavigationStack").with("ErrorText" to "Niečo sa pokazilo")
+        compose.setContent { WatchiousScreen(node("Root", stack), HostError("Late click failed"), onDismissError = {}, dispatch = { _, _, _ -> }) }
+
+        compose.onNodeWithText("Niečo sa pokazilo").assertIsDisplayed()
+        compose.onNodeWithText("Late click failed").assertExists()
+    }
+
     private fun confirmation(kind: String, text: String) =
         node("Dialog").with("Style" to "Confirmation", "Kind" to kind, "Title" to text)
 

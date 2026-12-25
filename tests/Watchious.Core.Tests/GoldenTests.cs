@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
@@ -6,6 +7,7 @@ using Watchious.Core.Tests.Pages;
 using Watchious.Hosting;
 using Watchious.Navigation;
 using Watchious.Protocol;
+using Watchious.Samples.Counter.Resources;
 using Xunit;
 
 namespace Watchious.Core.Tests;
@@ -41,6 +43,7 @@ public class GoldenTests
         ["confirmation"] = RecordConfirmationsAsync,
         ["background"] = RecordBackgroundAsync,
         ["theme"] = RecordThemeAsync,
+        ["watchious-texts"] = RecordWatchiousTextsAsync,
         ["failed-batch"] = RecordFailedBatchAsync,
         ["refused-batches"] = () => Task.FromResult(RecordRefusedBatches()),
     }.Concat(Controls.Select(control => KeyValuePair.Create(FileName(control), () => RecordControlAsync(control)))).ToDictionary();
@@ -255,6 +258,18 @@ public class GoldenTests
             await app.DispatchEventAsync(node.Events["click"], "click", null);
         }
 
+        return host;
+    }
+
+    private static async Task<GoldenHost> RecordWatchiousTextsAsync()
+    {
+        CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("sk-SK");
+        var host = new GoldenHost("Watchious's own texts in the app's words: over a page that failed, in a prompt, and for the host's own error.");
+        var builder = WatchiousApp.CreateBuilder().UseWatchiousApp<FailingPage>().UseWatchiousTexts<Strings>();
+        builder.Services.AddSingleton(new FailingPageState { FailsToRender = true });
+        await using var app = builder.Build();
+        await app.StartAsync(host);
+        _ = app.Services.GetRequiredService<IDialogService>().DisplayPromptAsync("Name");
         return host;
     }
 

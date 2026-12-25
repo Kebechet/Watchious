@@ -60,7 +60,8 @@ public static class HealthServiceCollectionExtensions
     private static IHealthBackend CreateBackend(IServiceProvider services, WatchiousHealthOptions options)
     {
 #if ANDROID
-        return new WearOS.WearOSHealthBackend(options.WorkoutRoute, services.GetRequiredService<ILogger<WearOS.WearOSHealthBackend>>());
+        return new WearOS.WearOSHealthBackend(
+            options.WorkoutRoute, services.GetRequiredService<WatchiousTexts>(), services.GetRequiredService<ILogger<WearOS.WearOSHealthBackend>>());
 #else
         // The watchOS build runs .NET for iOS's runtime, which reports iOS; the preview and tests run on a desktop.
         return OperatingSystem.IsIOS()
