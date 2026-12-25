@@ -1,0 +1,56 @@
+@page "/input"
+@inherits PageBase
+
+<List>
+    <Section Header="Workout" Footer="@saved">
+        <TextField Placeholder="Name" @bind-Text="name" MaxLength="20" Completed="SaveName" AutomationId="name" />
+        <TextField Placeholder="Distance in km" @bind-Text="distance" Keyboard="Keyboard.Numeric" Completed="SaveDistance" AutomationId="distance" />
+    </Section>
+    <Section Header="Contact">
+        <TextField Placeholder="Phone" @bind-Text="phone" Keyboard="Keyboard.Telephone" />
+        <TextField Placeholder="Email" @bind-Text="email" Keyboard="Keyboard.Email" />
+        <TextField Placeholder="Website" @bind-Text="website" Keyboard="Keyboard.Url" />
+        <TextField Placeholder="PIN" @bind-Text="pin" Keyboard="Keyboard.Numeric" IsPassword="true" />
+    </Section>
+    <Section Header="Messages">
+        @foreach (var message in messages)
+        {
+            <Label>@message</Label>
+        }
+        <TextField Placeholder="Reply" @bind-Text="reply" UseSystemInput="true" Completed="Send" AutomationId="reply" />
+    </Section>
+    <Section Header="Note">
+        <Editor Placeholder="Note" @bind-Text="note" AutomationId="note" />
+    </Section>
+    <Section Header="Watch">
+        <TextField Description="Serial number" Text="WX-1024" IsReadOnly="true" />
+    </Section>
+</List>
+
+@code {
+    private readonly List<string> messages = ["Are you coming?"];
+    private string name = "";
+    private string distance = "";
+    private string phone = "";
+    private string email = "";
+    private string website = "";
+    private string pin = "";
+    private string reply = "";
+    private string note = "Milk\nBread";
+    private string? saved;
+
+    protected override void OnInitialized() => Title = "Text input";
+
+    private void SaveName() => saved = $"Saved {name}";
+
+    private void SaveDistance() => saved = double.TryParse(distance, out var kilometers) ? $"Saved {kilometers} km" : "Not a number";
+
+    private void Send()
+    {
+        if (reply.Length > 0)
+        {
+            messages.Add($"You: {reply}");
+            reply = "";
+        }
+    }
+}

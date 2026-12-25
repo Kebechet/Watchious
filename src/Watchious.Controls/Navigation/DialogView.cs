@@ -44,15 +44,17 @@ internal sealed class DialogView : ComponentBase, IDisposable
             builder.AddComponentParameter(8, nameof(TextField.Placeholder), dialog.Placeholder);
             builder.AddComponentParameter(9, nameof(TextField.Text), dialog.Text);
             builder.AddComponentParameter(10, nameof(TextField.TextChanged), EventCallback.Factory.Create<string>(this, text => dialog.Text = text));
+            builder.AddComponentParameter(11, nameof(TextField.Keyboard), dialog.Keyboard);
+            builder.AddComponentParameter(12, nameof(TextField.MaxLength), dialog.MaxLength);
             builder.CloseComponent();
         }
 
         foreach (var button in dialog.Buttons)
         {
-            builder.OpenElement(11, "Button");
-            builder.AddAttribute(12, "Text", button.Text);
-            builder.AddAttribute(13, "Role", button.Role == DialogButtonRole.None ? null : button.Role.ToString());
-            builder.AddAttribute(14, "onclick", EventCallback.Factory.Create<NativeEventArgs>(this, () => Dialogs.Answer(dialog, button)));
+            builder.OpenElement(13, "Button");
+            builder.AddAttribute(14, "Text", button.Text);
+            builder.AddAttribute(15, "Role", button.Role == DialogButtonRole.None ? null : button.Role.ToString());
+            builder.AddAttribute(16, "onclick", EventCallback.Factory.Create<NativeEventArgs>(this, () => Dialogs.Answer(dialog, button)));
             builder.CloseElement();
         }
 

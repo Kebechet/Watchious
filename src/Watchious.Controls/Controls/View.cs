@@ -57,7 +57,7 @@ public abstract class View : ComponentBase
     [Parameter]
     public bool InputTransparent { get; set; }
 
-    // The color of a Button, Toggle or TextField, in its own shape, and a rectangle behind any other control.
+    // The color of a Button, Toggle, TextField or Editor, in its own shape, and a rectangle behind any other control.
     [Parameter]
     public Color? BackgroundColor { get; set; }
 

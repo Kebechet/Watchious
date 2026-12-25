@@ -1,3 +1,5 @@
+using Watchious.Controls;
+
 namespace Watchious.Navigation;
 
 // MAUI's dialogs (Page.DisplayAlertAsync and the like) as a service, so that a page, a component or another service can ask the
@@ -19,13 +21,15 @@ public interface IDialogService
     Task<string?> DisplayActionSheetAsync(string title, string? cancel, string? destructive, params string[] buttons);
 
     // A line of text from the watch's keyboard, dictation or handwriting. Null for cancel. Without their texts the buttons say "OK"
-    // and "Cancel", or the app's words for them (WatchiousAppBuilder.UseWatchiousTexts).
+    // and "Cancel", or the app's words for them (WatchiousAppBuilder.UseWatchiousTexts). maxLength and keyboard are TextField's.
     Task<string?> DisplayPromptAsync(
         string title,
         string? message = null,
         string? accept = null,
         string? cancel = null,
         string? placeholder = null,
+        int maxLength = int.MaxValue,
+        Keyboard keyboard = Keyboard.Default,
         string initialValue = "");
 
     // Tells how something went, and closes by itself. The task completes once it has closed, so what follows, such as going back,

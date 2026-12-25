@@ -1,0 +1,185 @@
+# Text fields and editors in a List, on a color, and with a height of their own.
+> AwAAAAsAAAAAAQEAAAAPAAAATmF2aWdhdGlvblN0YWNrBQEAAAAEAAAAYmFjawEAAAAAAAAAAQIAAAAEAAAAUGFnZQMCAAAABQAAAFJvdXRlAQAAAC8IAQAAAAAAAAACAAAACAAAAAAAAAAAAQAAAAEDAAAACgAAAFNjcm9sbFZpZXcIAgAAAAAAAAADAAAAAQQAAAAGAAAAVlN0YWNrAwQAAAAHAAAAU3BhY2luZwEAAAA2AgUAAAANAAAACiAgICAgICAgICAgIAgEAAAAAAAAAAUAAAACBgAAAA0AAAAKICAgICAgICAgICAgCAQAAAABAAAABgAAAAgDAAAAAAAAAAQAAAABBwAAAAYAAABFZGl0b3IDBwAAAAsAAABQbGFjZWhvbGRlcgQAAABOb3RlAwcAAAAEAAAAVGV4dAAAAAAFBwAAAAcAAABjaGFuZ2VkAgAAAAAAAAAIBAAAAAAAAAAHAAAAAQgAAAAGAAAARWRpdG9yAwgAAAAEAAAAVGV4dDgAAABNaWxrLCBicmVhZCBhbmQgYSBsb3Qgb2Ygb3RoZXIgdGhpbmdzIGZvciB0aGUgd2hvbGUgd2VlawUIAAAABwAAAGNoYW5nZWQDAAAAAAAAAAgEAAAAAgAAAAgAAAABCQAAAAkAAABUZXh0RmllbGQDCQAAAAsAAABQbGFjZWhvbGRlcgMAAABQSU4DCQAAAAQAAABUZXh0BAAAADEyMzQFCQAAAAcAAABjaGFuZ2VkBAAAAAAAAAADCQAAAAoAAABJc1Bhc3N3b3JkBAAAAHRydWUIBAAAAAQAAAAJAAAA
+  Reset
+  CreateElement 1 NavigationStack
+  SetEvent 1 back=1
+  CreateElement 2 Page
+  SetAttribute 2 Route=/
+  InsertChild 1[0] 2
+  InsertChild 0[0] 1
+  CreateElement 3 ScrollView
+  InsertChild 2[0] 3
+  CreateElement 4 VStack
+  SetAttribute 4 Spacing=6
+  CreateText 5 "\n            "
+  InsertChild 4[0] 5
+  CreateText 6 "\n            "
+  InsertChild 4[1] 6
+  InsertChild 3[0] 4
+  CreateElement 7 Editor
+  SetAttribute 7 Placeholder=Note
+  SetAttribute 7 Text=
+  SetEvent 7 changed=2
+  InsertChild 4[0] 7
+  CreateElement 8 Editor
+  SetAttribute 8 Text=Milk, bread and a lot of other things for the whole week
+  SetEvent 8 changed=3
+  InsertChild 4[2] 8
+  CreateElement 9 TextField
+  SetAttribute 9 Placeholder=PIN
+  SetAttribute 9 Text=1234
+  SetEvent 9 changed=4
+  SetAttribute 9 IsPassword=true
+  InsertChild 4[4] 9
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 ScrollView
+|         4 VStack Spacing="6"
+|           7 Editor Placeholder="Note" Text="" @changed=2
+|           5 #text "\n            "
+|           8 Editor Text="Milk, bread and a lot of other things for the whole week" @changed=3
+|           6 #text "\n            "
+|           9 TextField IsPassword="true" Placeholder="PIN" Text="1234" @changed=4
+> AwAAAAkCAAAAAAAAAAEKAAAACgAAAFNjcm9sbFZpZXcIAgAAAAAAAAAKAAAAAQsAAAAGAAAAVlN0YWNrAwsAAAAHAAAAU3BhY2luZwEAAAA2AgwAAAANAAAACiAgICAgICAgICAgIAgLAAAAAAAAAAwAAAACDQAAAA0AAAAKICAgICAgICAgICAgCAsAAAABAAAADQAAAAgKAAAAAAAAAAsAAAABDgAAAAYAAABFZGl0b3IDDgAAAAQAAABUZXh0FgAAAE1pbGsKQnJlYWQKRWdncwpCdXR0ZXIFDgAAAAcAAABjaGFuZ2VkBQAAAAAAAAADDgAAAAoAAABCYWNrZ3JvdW5kCQAAACM0ODNEOEJGRgMOAAAACQAAAFRleHRDb2xvcgkAAAAjRkZGRkZGRkYICwAAAAAAAAAOAAAAAQ8AAAAGAAAARWRpdG9yAw8AAAALAAAAUGxhY2Vob2xkZXIEAAAATm90ZQMPAAAABAAAAFRleHQAAAAABQ8AAAAHAAAAY2hhbmdlZAYAAAAAAAAAAw8AAAAKAAAAQmFja2dyb3VuZAkAAAAjRkZBNTAwRkYDDwAAAAkAAABUZXh0Q29sb3IJAAAAIzAwMDAwMEZGCAsAAAACAAAADwAAAAEQAAAACQAAAFRleHRGaWVsZAMQAAAABAAAAFRleHQEAAAAMTIzNAUQAAAABwAAAGNoYW5nZWQHAAAAAAAAAAMQAAAACgAAAElzUGFzc3dvcmQEAAAAdHJ1ZQMQAAAACgAAAEJhY2tncm91bmQJAAAAIzQ4M0Q4QkZGAxAAAAAJAAAAVGV4dENvbG9yCQAAACNGRkZGRkZGRggLAAAABAAAABAAAAA=
+  RemoveChild 2[0]
+  CreateElement 10 ScrollView
+  InsertChild 2[0] 10
+  CreateElement 11 VStack
+  SetAttribute 11 Spacing=6
+  CreateText 12 "\n            "
+  InsertChild 11[0] 12
+  CreateText 13 "\n            "
+  InsertChild 11[1] 13
+  InsertChild 10[0] 11
+  CreateElement 14 Editor
+  SetAttribute 14 Text=Milk\nBread\nEggs\nButter
+  SetEvent 14 changed=5
+  SetAttribute 14 Background=#483D8BFF
+  SetAttribute 14 TextColor=#FFFFFFFF
+  InsertChild 11[0] 14
+  CreateElement 15 Editor
+  SetAttribute 15 Placeholder=Note
+  SetAttribute 15 Text=
+  SetEvent 15 changed=6
+  SetAttribute 15 Background=#FFA500FF
+  SetAttribute 15 TextColor=#000000FF
+  InsertChild 11[2] 15
+  CreateElement 16 TextField
+  SetAttribute 16 Text=1234
+  SetEvent 16 changed=7
+  SetAttribute 16 IsPassword=true
+  SetAttribute 16 Background=#483D8BFF
+  SetAttribute 16 TextColor=#FFFFFFFF
+  InsertChild 11[4] 16
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       10 ScrollView
+|         11 VStack Spacing="6"
+|           14 Editor Background="#483D8BFF" Text="Milk\nBread\nEggs\nButter" TextColor="#FFFFFFFF" @changed=5
+|           12 #text "\n            "
+|           15 Editor Background="#FFA500FF" Placeholder="Note" Text="" TextColor="#000000FF" @changed=6
+|           13 #text "\n            "
+|           16 TextField Background="#483D8BFF" IsPassword="true" Text="1234" TextColor="#FFFFFFFF" @changed=7
+> AwAAAAkCAAAAAAAAAAERAAAABAAAAExpc3QCEgAAAAkAAAAKICAgICAgICAIEQAAAAAAAAASAAAAAhMAAAAJAAAACiAgICAgICAgCBEAAAABAAAAEwAAAAIUAAAACQAAAAogICAgICAgIAgRAAAAAgAAABQAAAAIAgAAAAAAAAARAAAAARUAAAAGAAAARWRpdG9yAxUAAAAEAAAAVGV4dDgAAABNaWxrLCBicmVhZCBhbmQgYSBsb3Qgb2Ygb3RoZXIgdGhpbmdzIGZvciB0aGUgd2hvbGUgd2VlawUVAAAABwAAAGNoYW5nZWQIAAAAAAAAAAgRAAAAAAAAABUAAAABFgAAAAkAAABUZXh0RmllbGQDFgAAAAQAAABUZXh0BAAAADEyMzQFFgAAAAcAAABjaGFuZ2VkCQAAAAAAAAADFgAAAAoAAABJc1Bhc3N3b3JkBAAAAHRydWUIEQAAAAIAAAAWAAAAARcAAAAJAAAAVGV4dEZpZWxkAxcAAAAEAAAAVGV4dAcAAABXWC0xMDI0BRcAAAAHAAAAY2hhbmdlZAoAAAAAAAAAAxcAAAAKAAAASXNSZWFkT25seQQAAAB0cnVlCBEAAAAEAAAAFwAAAAEYAAAACQAAAFRleHRGaWVsZAMYAAAACwAAAFBsYWNlaG9sZGVyBQAAAFJlcGx5AxgAAAAEAAAAVGV4dAAAAAAFGAAAAAcAAABjaGFuZ2VkCwAAAAAAAAADGAAAAA4AAABVc2VTeXN0ZW1JbnB1dAQAAAB0cnVlCBEAAAAGAAAAGAAAAA==
+  RemoveChild 2[0]
+  CreateElement 17 List
+  CreateText 18 "\n        "
+  InsertChild 17[0] 18
+  CreateText 19 "\n        "
+  InsertChild 17[1] 19
+  CreateText 20 "\n        "
+  InsertChild 17[2] 20
+  InsertChild 2[0] 17
+  CreateElement 21 Editor
+  SetAttribute 21 Text=Milk, bread and a lot of other things for the whole week
+  SetEvent 21 changed=8
+  InsertChild 17[0] 21
+  CreateElement 22 TextField
+  SetAttribute 22 Text=1234
+  SetEvent 22 changed=9
+  SetAttribute 22 IsPassword=true
+  InsertChild 17[2] 22
+  CreateElement 23 TextField
+  SetAttribute 23 Text=WX-1024
+  SetEvent 23 changed=10
+  SetAttribute 23 IsReadOnly=true
+  InsertChild 17[4] 23
+  CreateElement 24 TextField
+  SetAttribute 24 Placeholder=Reply
+  SetAttribute 24 Text=
+  SetEvent 24 changed=11
+  SetAttribute 24 UseSystemInput=true
+  InsertChild 17[6] 24
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       17 List
+|         21 Editor Text="Milk, bread and a lot of other things for the whole week" @changed=8
+|         18 #text "\n        "
+|         22 TextField IsPassword="true" Text="1234" @changed=9
+|         19 #text "\n        "
+|         23 TextField IsReadOnly="true" Text="WX-1024" @changed=10
+|         20 #text "\n        "
+|         24 TextField Placeholder="Reply" Text="" UseSystemInput="true" @changed=11
+> AwAAAAkCAAAAAAAAAAEZAAAABgAAAFZTdGFjawMZAAAABwAAAFNwYWNpbmcBAAAANgIaAAAACQAAAAogICAgICAgIAgZAAAAAAAAABoAAAAIAgAAAAAAAAAZAAAAARsAAAAGAAAARWRpdG9yAxsAAAAEAAAAVGV4dDgAAABNaWxrLCBicmVhZCBhbmQgYSBsb3Qgb2Ygb3RoZXIgdGhpbmdzIGZvciB0aGUgd2hvbGUgd2VlawUbAAAABwAAAGNoYW5nZWQMAAAAAAAAAAMbAAAADQAAAEhlaWdodFJlcXVlc3QCAAAANjAIGQAAAAAAAAAbAAAAARwAAAAGAAAARWRpdG9yAxwAAAAEAAAAVGV4dAQAAABNaWxrBRwAAAAHAAAAY2hhbmdlZA0AAAAAAAAAAxwAAAAJAAAASXNFbmFibGVkBQAAAGZhbHNlCBkAAAACAAAAHAAAAA==
+  RemoveChild 2[0]
+  CreateElement 25 VStack
+  SetAttribute 25 Spacing=6
+  CreateText 26 "\n        "
+  InsertChild 25[0] 26
+  InsertChild 2[0] 25
+  CreateElement 27 Editor
+  SetAttribute 27 Text=Milk, bread and a lot of other things for the whole week
+  SetEvent 27 changed=12
+  SetAttribute 27 HeightRequest=60
+  InsertChild 25[0] 27
+  CreateElement 28 Editor
+  SetAttribute 28 Text=Milk
+  SetEvent 28 changed=13
+  SetAttribute 28 IsEnabled=false
+  InsertChild 25[2] 28
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       25 VStack Spacing="6"
+|         27 Editor HeightRequest="60" Text="Milk, bread and a lot of other things for the whole week" @changed=12
+|         26 #text "\n        "
+|         28 Editor IsEnabled="false" Text="Milk" @changed=13
+> AwAAAAkCAAAAAAAAAAEdAAAABgAAAFZTdGFjawMdAAAABwAAAFNwYWNpbmcBAAAANgIeAAAACQAAAAogICAgICAgIAgdAAAAAAAAAB4AAAACHwAAAAkAAAAKICAgICAgICAIHQAAAAEAAAAfAAAACAIAAAAAAAAAHQAAAAEgAAAACQAAAFRleHRGaWVsZAMgAAAABAAAAFRleHQVAAAAT24gbXkgd2F5IHRvIHRoZSBwYXJrBSAAAAAHAAAAY2hhbmdlZA4AAAAAAAAAAyAAAAAOAAAAVXNlU3lzdGVtSW5wdXQEAAAAdHJ1ZQgdAAAAAAAAACAAAAABIQAAAAkAAABUZXh0RmllbGQDIQAAAAQAAABUZXh0BAAAAE1pbGsFIQAAAAcAAABjaGFuZ2VkDwAAAAAAAAADIQAAAA4AAABVc2VTeXN0ZW1JbnB1dAQAAAB0cnVlAyEAAAAJAAAASXNFbmFibGVkBQAAAGZhbHNlAyEAAAAKAAAAQmFja2dyb3VuZAkAAAAjRkZBNTAwRkYDIQAAAAkAAABUZXh0Q29sb3IJAAAAIzAwMDAwMEZGCB0AAAACAAAAIQAAAAEiAAAACQAAAFRleHRGaWVsZAMiAAAABAAAAFRleHQHAAAAV1gtMTAyNAUiAAAABwAAAGNoYW5nZWQQAAAAAAAAAAMiAAAACgAAAElzUmVhZE9ubHkEAAAAdHJ1ZQgdAAAABAAAACIAAAA=
+  RemoveChild 2[0]
+  CreateElement 29 VStack
+  SetAttribute 29 Spacing=6
+  CreateText 30 "\n        "
+  InsertChild 29[0] 30
+  CreateText 31 "\n        "
+  InsertChild 29[1] 31
+  InsertChild 2[0] 29
+  CreateElement 32 TextField
+  SetAttribute 32 Text=On my way to the park
+  SetEvent 32 changed=14
+  SetAttribute 32 UseSystemInput=true
+  InsertChild 29[0] 32
+  CreateElement 33 TextField
+  SetAttribute 33 Text=Milk
+  SetEvent 33 changed=15
+  SetAttribute 33 UseSystemInput=true
+  SetAttribute 33 IsEnabled=false
+  SetAttribute 33 Background=#FFA500FF
+  SetAttribute 33 TextColor=#000000FF
+  InsertChild 29[2] 33
+  CreateElement 34 TextField
+  SetAttribute 34 Text=WX-1024
+  SetEvent 34 changed=16
+  SetAttribute 34 IsReadOnly=true
+  InsertChild 29[4] 34
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       29 VStack Spacing="6"
+|         32 TextField Text="On my way to the park" UseSystemInput="true" @changed=14
+|         30 #text "\n        "
+|         33 TextField Background="#FFA500FF" IsEnabled="false" Text="Milk" TextColor="#000000FF" UseSystemInput="true" @changed=15
+|         31 #text "\n        "
+|         34 TextField IsReadOnly="true" Text="WX-1024" @changed=16

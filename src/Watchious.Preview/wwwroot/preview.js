@@ -737,8 +737,10 @@ function createElement(node) {
             picker.append(picker.text, picker.select);
             return picker;
         }
-        case "TextField": {
-            const input = element("input", "text-field");
+        case "TextField":
+        case "Editor": {
+            const isEditor = node.type === "Editor";
+            const input = element(isEditor ? "textarea" : "input", isEditor ? "text-field editor" : "text-field");
             // As on the watches: while the user types, C#'s answers to earlier edits arrive after newer ones. After a 0.5 s rest the
             // page decides, which can change or refuse the text.
             input.oninput = () => {
@@ -748,6 +750,12 @@ function createElement(node) {
                     input.rest = undefined;
                     showText(node);
                 }, 500);
+            };
+            // "Done". In an Editor Enter is a new line.
+            input.onkeydown = (event) => {
+                if (event.key === "Enter" && !event.isComposing && (!isEditor || event.ctrlKey)) {
+                    send(node, "completed");
+                }
             };
             return input;
         }
@@ -1197,12 +1205,18 @@ function render(node) {
         case "Picker":
             renderPicker(node);
             return;
-        case "TextField": {
+        case "TextField":
+        case "Editor":
             target.placeholder = attribute(node, "Placeholder") ?? "";
             target.disabled = !isEnabled(node);
+            target.readOnly = attribute(node, "IsReadOnly") === "true";
+            if (node.type === "TextField") {
+                target.type = attribute(node, "IsPassword") === "true" ? "password" : "text";
+            }
+            setOrRemove(target, "maxlength", attribute(node, "MaxLength"));
+            setOrRemove(target, "inputmode", inputModes[attribute(node, "Keyboard")] ?? null);
             showText(node);
             return;
-        }
         case "Image":
             renderImage(node, target);
             return;
@@ -1857,7 +1871,7 @@ function isInList(node) {
 // A control's HorizontalOptions and VerticalOptions (MAUI's LayoutOptions, see LayoutOptions.cs), with the hosts' rules.
 // A stack ignores its children's options along its own direction, and places a child within its own width; a page that
 // doesn't scroll puts a control with VerticalOptions in a slot (render's Page). Fill stretches only what stretches by
-// itself (a stack, a Button, Toggle or TextField; a ProgressView always spans the width) and centers anything else.
+// itself (a stack, a Button, Toggle, TextField or Editor; a ProgressView always spans the width) and centers anything else.
 function placeByOptions(node) {
     const style = node.element?.style;
     if (!style || node.type === "#text") {
@@ -2031,11 +2045,15 @@ function applyAccessibility(node, target) {
         "data-automation-id": attribute(node, "AutomationId"),
     };
     for (const [name, text] of Object.entries(shown)) {
-        if (text === null) {
-            target.removeAttribute(name);
-        } else {
-            target.setAttribute(name, text);
-        }
+        setOrRemove(target, name, text);
+    }
+}
+
+function setOrRemove(target, name, text) {
+    if (text === null) {
+        target.removeAttribute(name);
+    } else {
+        target.setAttribute(name, text);
     }
 }
 
@@ -2229,7 +2247,7 @@ function sidesOutside(row, areaElement, area) {
     const sides = [Math.max(0, Math.round(radius - halfWidth - left)), Math.max(0, Math.round(right - radius - halfWidth))];
     const outside = style.direction === "rtl" ? sides.reverse() : sides;
     const sum = outside[0] + outside[1];
-    if (sum === 0 || row.type === "TextField") {
+    if (sum === 0 || row.type === "TextField" || row.type === "Editor") {
         return outside;
     }
     const margin = thickness(row, "Margin");
@@ -2265,9 +2283,9 @@ function setOutside(node, start, end) {
 }
 
 const buttonTypes = new Set(["Button", "IconButton"]);
-const ownShapeTypes = new Set(["Button", "IconButton", "NavigationLink", "Toggle", "TextField", "Card", "Slider"]);
+const ownShapeTypes = new Set(["Button", "IconButton", "NavigationLink", "Toggle", "TextField", "Editor", "Card", "Slider"]);
 const paddedTypes = new Set(["VStack", "HStack", "ZStack", "Grid", "ScrollView", "DigitalCrownRotation"]);
-const dimmedTypes = new Set(["Button", "IconButton", "NavigationLink", "Toggle", "TextField", "Picker", "Slider", "Stepper"]);
+const dimmedTypes = new Set(["Button", "IconButton", "NavigationLink", "Toggle", "TextField", "Editor", "Picker", "Slider", "Stepper"]);
 
 // "left top right bottom".
 function thickness(node, name) {
@@ -2281,7 +2299,7 @@ function thickness(node, name) {
 }
 
 const keepWidthOptions = ["Start", "Center", "End"];
-const stretchingTypes = new Set(["Button", "NavigationLink", "LabeledContent", "Toggle", "TextField"]);
+const stretchingTypes = new Set(["Button", "NavigationLink", "LabeledContent", "Toggle", "TextField", "Editor"]);
 const stackTypes = new Set(["VStack", "DigitalCrownRotation", "Section"]);
 // Whose own rows are kept to the round screen's width.
 const columnTypes = new Set([...stackTypes, "ViewThatFits"]);
@@ -2319,7 +2337,7 @@ function fillsRow(node) {
     if (!isVisible(node) || attribute(node, "WidthRequest") !== null) {
         return false;
     }
-    if (node.type === "Slider" || node.type === "Stepper") {
+    if (node.type === "Slider" || node.type === "Stepper" || (platform === "watchos" && (node.type === "TextField" || node.type === "Editor"))) {
         return true;
     }
     if (node.type === "LabeledContent" || node.type === "NavigationLink") {
@@ -2636,6 +2654,9 @@ function renderProgress(node) {
     target.style.setProperty("--fraction", Math.min(Math.max(Number(value ?? 0), 0), 1));
     target.replaceChildren(...parts);
 }
+
+// The keys that a phone or tablet shows for a TextField's Keyboard.
+const inputModes = { Numeric: "decimal", Telephone: "tel", Email: "email", Url: "url" };
 
 function showText(node) {
     const input = node.element;

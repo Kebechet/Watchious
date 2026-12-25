@@ -1235,10 +1235,33 @@ main {
     background: var(--surface);
     color: var(--on-surface);
     font: inherit;
+    text-overflow: ellipsis;
+    field-sizing: content;
+}
+
+/* Compose keeps room for ten letters. */
+.wearos .text-field {
+    min-width: 132px;
 }
 
 .watchos .text-field {
     border-radius: 13px;
+}
+
+/* Three lines and more, or the height it is given. */
+.text-field.editor {
+    min-height: calc(3lh + 24px);
+    padding-block: 12px;
+    resize: none;
+    scrollbar-width: none;
+}
+
+.wearos .text-field.editor {
+    border-radius: 21px;
+}
+
+.watchos .list > .row > .text-field.editor {
+    min-height: 3lh;
 }
 
 /* On an Apple Watch it is where the text itself starts. */

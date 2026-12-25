@@ -19,7 +19,7 @@ public class GoldenTests
     // Each has a page in GoldenControlPage.
     private static readonly string[] Controls =
     [
-        "VStack", "HStack", "ZStack", "Grid", "Spacer", "ViewThatFits", "Label", "Button", "IconButton", "Toggle", "TextField", "Picker", "ProgressView", "Image", "DigitalCrownRotation", "Slider", "Stepper",
+        "VStack", "HStack", "ZStack", "Grid", "Spacer", "ViewThatFits", "Label", "Button", "IconButton", "Toggle", "TextField", "Editor", "Picker", "ProgressView", "Image", "DigitalCrownRotation", "Slider", "Stepper",
         "Section", "LabeledContent", "NavigationLink", "Gauge", "ToolbarItem", "Wear.TimeText", "Wear.CurvedText",
     ];
 
@@ -44,6 +44,7 @@ public class GoldenTests
         ["animations"] = () => RecordStepsAsync<GoldenAnimationsPage>("A look, a value and a page's background that move to the next one, and controls that come and go.", 3),
         ["view"] = () => RecordStepsAsync<GoldenViewPage>("What every control has: space around and in it, its size, how it looks, and its background.", 8),
         ["every-view"] = RecordEveryViewAsync,
+        ["text-input"] = () => RecordStepsAsync<GoldenTextInputPage>("Text fields and editors in a List, on a color, and with a height of their own.", 5),
         ["gestures"] = () => RecordStepsAsync<GoldenGesturesPage>("Taps, long presses and swipes on controls that aren't buttons.", 2),
         ["steps"] = () => RecordStepsAsync<GoldenStepsPage>("Sliders and steppers on a page, in a List, alone on a page and beside other controls.", 6),
         ["cards"] = () => RecordStepsAsync<GoldenCardsPage>("Cards with a title, a time, a picture and controls, also in a List and side by side.", 6),
@@ -336,7 +337,7 @@ public class GoldenTests
         _ = dialogs.DisplayAlertAsync("Phone not reachable", "Try again next to it.", "OK");
         _ = dialogs.DisplayActionSheetAsync("Workout", "Cancel", "Delete", "Rename");
         _ = dialogs.DisplayPromptAsync("Name", "Of the workout", "Save", placeholder: "Run");
-        _ = dialogs.DisplayPromptAsync("Name", accept: "Save", initialValue: "Morning run");
+        _ = dialogs.DisplayPromptAsync("Name", accept: "Save", maxLength: 20, keyboard: Keyboard.Plain, initialValue: "Morning run");
         foreach (var (comment, button) in new[]
         {
             ("Without a message, for something that deletes nothing", "Delete"),

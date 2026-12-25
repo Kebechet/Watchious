@@ -151,7 +151,7 @@ private fun RenderView(node: UiNode, dispatch: EventDispatch, parent: LayoutPare
         "ProgressView" -> WatchProgressView(node, modifier, fillWidth)
         "Gauge" -> WatchGauge(node, modifier)
         "Picker" -> WatchPicker(node, dispatch, modifier)
-        "TextField" -> WatchTextField(node, dispatch, modifier.then(fillWidth))
+        "TextField", "Editor" -> WatchTextField(node, dispatch, modifier.then(fillWidth))
         "DigitalCrownRotation" -> WatchDigitalCrownRotation(node, dispatch, modifier.then(fillWidth))
         "Slider" -> WatchSlider(node, dispatch, modifier)
         "Stepper" -> WatchStepper(node, dispatch, modifier, parent)

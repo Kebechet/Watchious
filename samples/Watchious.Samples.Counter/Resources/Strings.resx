@@ -87,6 +87,9 @@
   <data name="Gestures" xml:space="preserve">
     <value>Gestures</value>
   </data>
+  <data name="TextInput" xml:space="preserve">
+    <value>Text input</value>
+  </data>
   <data name="Timer" xml:space="preserve">
     <value>Timer</value>
   </data>

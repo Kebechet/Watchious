@@ -2,7 +2,6 @@ package com.kebechet.watchious.host
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -11,15 +10,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -34,7 +29,6 @@ import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -43,8 +37,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextRange
-import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumnItemScope
@@ -59,7 +51,6 @@ import androidx.wear.compose.material3.PickerDefaults
 import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.rememberPickerState
 import kotlin.math.roundToInt
-import kotlinx.coroutines.delay
 
 @Composable
 internal fun WatchList(node: UiNode, dispatch: EventDispatch) {
@@ -309,67 +300,5 @@ private fun Modifier.fadeOutAtTopAndBottom(): Modifier = this
             blendMode = BlendMode.DstIn,
         )
     }
-
-@Composable
-internal fun WatchTextField(node: UiNode, dispatch: EventDispatch, modifier: Modifier) {
-    val text = node.attribute("Text").orEmpty()
-    val placeholder = node.attribute("Placeholder").orEmpty()
-    var value by remember { mutableStateOf(TextFieldValue(text, TextRange(text.length))) }
-    // While the user types, C#'s answers to earlier edits arrive after newer edits, and would set the text back. So the field keeps
-    // its own text until the user has rested for a moment, then shows C#'s, which is another one when the page changed or refused it.
-    var editCount by remember { mutableIntStateOf(0) }
-    var isTyping by remember { mutableStateOf(false) }
-    LaunchedEffect(editCount) {
-        delay(500)
-        isTyping = false
-    }
-    LaunchedEffect(text, isTyping) {
-        if (!isTyping && text != value.text) {
-            value = TextFieldValue(text, TextRange(text.length))
-        }
-    }
-
-    val isEnabled = LocalIsEnabled.current
-    val background = node.background()
-    val colors = MaterialTheme.colorScheme
-    val textColor = node.textColor() ?: colors.onSurface
-    val textStyle = MaterialTheme.typography.bodyMedium
-    val shape = RoundedCornerShape(percent = 50)
-    BasicTextField(
-        value = value,
-        onValueChange = { newValue ->
-            val isChanged = newValue.text != value.text
-            value = newValue
-            if (isChanged) {
-                isTyping = true
-                editCount++
-                node.dispatch("changed", newValue.text, dispatch)
-            }
-        },
-        modifier = (if (isEnabled) modifier else modifier.alpha(DISABLED_ALPHA))
-            .background(background ?: SolidColor(colors.surfaceContainer), shape)
-            .ambientOutline(shape)
-            .padding(horizontal = 16.dp, vertical = if (node.dimension("HeightRequest") == null) 12.dp else 0.dp)
-            .wrapContentHeight(),
-        enabled = isEnabled,
-        textStyle = textStyle.copy(color = textColor, textAlign = startOfLayout),
-        cursorBrush = SolidColor(if (background == null) colors.primary else textColor),
-        singleLine = true,
-        decorationBox = { innerTextField ->
-            // TalkBack would read a name on the field itself instead of the text in it.
-            val name = node.spokenText(ownText = placeholder) ?: placeholder
-            Box(if (name.isEmpty()) Modifier else Modifier.semantics { contentDescription = name }) {
-                if (value.text.isEmpty()) {
-                    val placeholderColor = if (background == null) colors.onSurfaceVariant else textColor.copy(alpha = PLACEHOLDER_ALPHA)
-                    Text(placeholder, Modifier.clearAndSetSemantics {}, style = textStyle, color = placeholderColor)
-                }
-                innerTextField()
-            }
-        },
-    )
-}
-
-// How much the placeholder stands back behind a text, on a Background the theme has no color for.
-private const val PLACEHOLDER_ALPHA = 0.7f
 
 internal fun UiNode.isBlankText(): Boolean = type == UiNode.TEXT_TYPE && text.isNullOrBlank()

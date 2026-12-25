@@ -54,7 +54,7 @@ struct NodeView: View {
                         NodeView(node: child, store: store)
                     } else {
                         // A Spacer takes what the others leave, so none of them stretches.
-                        IdealWidthLayout(isEnabled: hasSpacer && stretchingTypes.contains(child.type) && child.type != "TextField") {
+                        IdealWidthLayout(isEnabled: hasSpacer && stretchingTypes.contains(child.type) && child.type != "TextField" && child.type != "Editor") {
                             NodeView(node: child, store: store)
                         }
                         .transition(child.transition)
@@ -101,7 +101,7 @@ struct NodeView: View {
             ProgressViewNode(node: node)
         case "Picker":
             PickerNode(node: node, store: store)
-        case "TextField":
+        case "TextField", "Editor":
             TextFieldNode(node: node, store: store)
         case "Slider":
             SliderNode(node: node, store: store)
