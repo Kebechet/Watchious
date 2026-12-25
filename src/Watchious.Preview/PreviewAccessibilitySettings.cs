@@ -23,26 +23,34 @@ internal sealed class PreviewAccessibilitySettings : IAccessibilitySettings, IDi
     {
         _watch = watch;
         _events = events;
-        watch.AccessibilityChanged += OnAccessibilityChanged;
+        watch.SettingsChanged += OnSettingsChanged;
     }
 
     public event EventHandler? SettingsChanged;
 
-    public bool IsReduceMotionEnabled => _watch.Accessibility.HasFlag(PreviewAccessibility.ReduceMotion);
+    public bool IsReduceMotionEnabled => IsOn(PreviewAccessibility.ReduceMotion);
 
-    public bool IsReduceTransparencyEnabled => _watch.Accessibility.HasFlag(PreviewAccessibility.ReduceTransparency);
+    public bool IsReduceTransparencyEnabled => IsOn(PreviewAccessibility.ReduceTransparency);
 
-    public bool IsHighContrastEnabled => _watch.Accessibility.HasFlag(PreviewAccessibility.HighContrast);
+    public bool IsHighContrastEnabled => IsOn(PreviewAccessibility.HighContrast);
 
-    public bool IsScreenReaderEnabled => _watch.Accessibility.HasFlag(PreviewAccessibility.ScreenReader);
+    public bool IsScreenReaderEnabled => IsOn(PreviewAccessibility.ScreenReader);
 
     public void Dispose()
     {
-        _watch.AccessibilityChanged -= OnAccessibilityChanged;
+        _watch.SettingsChanged -= OnSettingsChanged;
     }
 
-    private void OnAccessibilityChanged()
+    private bool IsOn(PreviewAccessibility setting)
     {
-        _events.Raise(SettingsChanged, this);
+        return _watch.Settings.Accessibility.HasFlag(setting);
+    }
+
+    private void OnSettingsChanged(PreviewSettings previous)
+    {
+        if (previous.Accessibility != _watch.Settings.Accessibility)
+        {
+            _events.Raise(SettingsChanged, this);
+        }
     }
 }

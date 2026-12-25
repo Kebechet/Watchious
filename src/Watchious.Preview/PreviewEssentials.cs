@@ -29,18 +29,25 @@ internal static class PreviewEssentials
         services.AddSingleton<IHaptics, PreviewHaptics>();
         services.AddSingleton<IVibration>(provider => new PreviewVibration(watch, provider.GetRequiredService<ILoggerFactory>()));
         services.AddSingleton<IDeviceInfo>(new PreviewDeviceInfo(watch));
-        services.AddSingleton<IBattery, PreviewBattery>();
-        services.AddSingleton<IThermalStatus, PreviewThermalStatus>();
+        services.AddSingleton<IBattery>(provider => new PreviewBattery(watch, provider.GetRequiredService<WatchEvents>()));
+        services.AddSingleton<IThermalStatus>(provider => new PreviewThermalStatus(watch, provider.GetRequiredService<WatchEvents>()));
         services.AddSingleton<IWaterLock>(provider => new PreviewWaterLock(watch, provider.GetRequiredService<ILoggerFactory>()));
         services.AddSingleton<ILauncher>(provider => new PreviewLauncher(watch, provider.GetRequiredService<ILoggerFactory>()));
         services.AddSingleton<IBrowser, PreviewBrowser>();
-        services.AddSingleton<IConnectivity, PreviewConnectivity>();
+        services.AddSingleton<IConnectivity>(new PreviewConnectivity(watch));
         services.AddSingleton<IPreferences>(Preferences);
         services.AddSingleton<ISecureStorage>(SecureStorage);
-        services.AddSingleton<IAppLifecycle, PreviewAppLifecycle>();
+        services.AddSingleton<IAppLifecycle>(provider => new PreviewAppLifecycle(watch, provider.GetRequiredService<WatchEvents>()));
         services.AddSingleton<IAmbientMode>(provider => new PreviewAmbientMode(
             watch, provider.GetRequiredService<WatchEvents>(), provider.GetService<TimeProvider>() ?? TimeProvider.System));
-        services.AddSingleton<ILocalNotifications, PreviewLocalNotifications>();
+        services.AddSingleton(provider => new PreviewLocalNotifications(
+            watch,
+            provider.GetRequiredService<IPermissions>(),
+            provider.GetRequiredService<NotificationResponses>(),
+            provider.GetRequiredService<NotificationOptions>(),
+            PreviewLog(provider.GetRequiredService<ILoggerFactory>()),
+            provider.GetService<TimeProvider>() ?? TimeProvider.System));
+        services.AddSingleton<ILocalNotifications>(provider => provider.GetRequiredService<PreviewLocalNotifications>());
         services.AddSingleton<IBackgroundTasks, PreviewBackgroundTasks>();
         services.AddSingleton<IBackgroundTransfers, PreviewBackgroundTransfers>();
         services.AddSingleton<IGeolocation, PreviewGeolocation>();
@@ -50,7 +57,7 @@ internal static class PreviewEssentials
         services.AddSingleton<ICompass, PreviewCompass>();
         services.AddSingleton<IBarometer, PreviewBarometer>();
         services.AddSingleton<IOrientationSensor, PreviewOrientationSensor>();
-        services.AddSingleton<IOffBodySensor, PreviewOffBodySensor>();
+        services.AddSingleton<IOffBodySensor>(provider => new PreviewOffBodySensor(watch, provider.GetRequiredService<WatchEvents>()));
         services.AddSingleton<IPedometer, PreviewPedometer>();
         services.AddSingleton<IDeviceDisplay>(provider => new PreviewDeviceDisplay(
             watch, provider.GetRequiredService<WatchEvents>(), provider.GetRequiredService<ILoggerFactory>()));
@@ -126,42 +133,6 @@ internal static class PreviewEssentials
         public WatchSide? CrownSide => watch.Platform == PreviewPlatform.watchOS ? WatchSide.Right : null;
     }
 
-    private sealed class PreviewBattery(WatchEvents events) : Battery(events)
-    {
-        public override EnergySaverStatus EnergySaverStatus => EnergySaverStatus.Off;
-
-        protected override BatteryInfo Info => new(0.8, BatteryState.Discharging, BatteryPowerSource.Battery);
-
-        protected override void StartInfo()
-        {
-        }
-
-        protected override void StopInfo()
-        {
-        }
-
-        protected override void StartEnergySaverStatus()
-        {
-        }
-
-        protected override void StopEnergySaverStatus()
-        {
-        }
-    }
-
-    private sealed class PreviewThermalStatus(WatchEvents events) : ThermalStatus(events)
-    {
-        public override ThermalState State => ThermalState.Nominal;
-
-        protected override void Start()
-        {
-        }
-
-        protected override void Stop()
-        {
-        }
-    }
-
     // Opens nothing on the computer: the log has the links.
     private sealed class PreviewLauncher(PreviewWatch watch, ILoggerFactory loggers) : ILauncher
     {
@@ -223,23 +194,6 @@ internal static class PreviewEssentials
         }
     }
 
-    private sealed class PreviewConnectivity : IConnectivity
-    {
-        public NetworkAccess NetworkAccess => NetworkAccess.Internet;
-    }
-
-    // A page in the browser is always on screen and in use.
-    private sealed class PreviewAppLifecycle : IAppLifecycle
-    {
-        public AppState State => AppState.Active;
-
-        public event EventHandler<AppStateChangedEventArgs>? StateChanged
-        {
-            add { }
-            remove { }
-        }
-    }
-
     private sealed class PreviewSecureStorage : ISecureStorage
     {
         private readonly ConcurrentDictionary<string, string> _values = new();
@@ -276,53 +230,6 @@ internal static class PreviewEssentials
         }
 
         public void Cancel(string id)
-        {
-        }
-    }
-
-    private sealed class PreviewLocalNotifications : ILocalNotifications
-    {
-        public event EventHandler<NotificationTappedEventArgs>? NotificationTapped
-        {
-            add { }
-            remove { }
-        }
-
-        public event EventHandler<NotificationActionEventArgs>? ActionInvoked
-        {
-            add { }
-            remove { }
-        }
-
-        public bool IsSupported => false;
-
-        public Task<bool> RequestPermissionAsync()
-        {
-            return Task.FromResult(false);
-        }
-
-        public bool CanScheduleExactAlarms => false;
-
-        public Task<bool> RequestExactAlarmPermissionAsync()
-        {
-            return Task.FromResult(false);
-        }
-
-        public Task ShowAsync(LocalNotification notification)
-        {
-            throw NotInThePreview("notifications");
-        }
-
-        public Task<IReadOnlyList<LocalNotification>> GetPendingAsync()
-        {
-            return Task.FromResult<IReadOnlyList<LocalNotification>>([]);
-        }
-
-        public void Cancel(int id)
-        {
-        }
-
-        public void CancelAll()
         {
         }
     }
@@ -464,27 +371,6 @@ internal static class PreviewEssentials
         protected override void SetString(string key, string value)
         {
             _values[key] = value;
-        }
-    }
-    private sealed class PreviewOffBodySensor : IOffBodySensor
-    {
-        public bool IsSupported => false;
-
-        public bool IsMonitoring => false;
-
-        public event EventHandler<OffBodyChangedEventArgs>? ReadingChanged
-        {
-            add { }
-            remove { }
-        }
-
-        public void Start()
-        {
-            throw NotInThePreview("off-body sensor");
-        }
-
-        public void Stop()
-        {
         }
     }
 

@@ -18,7 +18,7 @@ internal sealed class PreviewSession(WebSocket socket, Func<WatchiousApp> create
 {
     public async Task RunAsync(CancellationToken cancellationToken)
     {
-        await using var session = AppRun.Start(createApp, watch, sessionDuration);
+        await using var session = AppRun.Start(createApp, watch, sessionDuration, isForPage: true);
         if (!string.IsNullOrEmpty(route))
         {
             session.OpenRoute(route);
@@ -27,7 +27,7 @@ internal sealed class PreviewSession(WebSocket socket, Func<WatchiousApp> create
         var sending = SendAsync(session, cancellationToken);
         try
         {
-            await ReceiveAsync(session, cancellationToken);
+            await PageSocket.ReceiveAllAsync(socket, session.Receive, cancellationToken);
         }
         catch (WebSocketException)
         {
@@ -41,29 +41,6 @@ internal sealed class PreviewSession(WebSocket socket, Func<WatchiousApp> create
         {
             session.Complete();
             await sending;
-        }
-    }
-
-    private async Task ReceiveAsync(AppRun session, CancellationToken cancellationToken)
-    {
-        var buffer = new byte[4096];
-        using var message = new MemoryStream();
-        while (socket.State == WebSocketState.Open)
-        {
-            var result = await socket.ReceiveAsync(buffer, cancellationToken);
-            if (result.MessageType == WebSocketMessageType.Close)
-            {
-                return;
-            }
-
-            message.Write(buffer, 0, result.Count);
-            if (!result.EndOfMessage)
-            {
-                continue;
-            }
-
-            session.Receive(message.GetBuffer().AsSpan(0, (int)message.Length));
-            message.SetLength(0);
         }
     }
 
@@ -81,21 +58,14 @@ internal sealed class PreviewSession(WebSocket socket, Func<WatchiousApp> create
                 await socket.SendAsync("""{"isRightToLeft":true}"""u8.ToArray(), WebSocketMessageType.Text, endOfMessage: true, cancellationToken);
             }
 
-            await foreach (var message in session.Outgoing.ReadAllAsync(cancellationToken))
-            {
-                var type = message.IsText ? WebSocketMessageType.Text : WebSocketMessageType.Binary;
-                await socket.SendAsync(message.Bytes, type, endOfMessage: true, cancellationToken);
-            }
-
-            if (socket.State == WebSocketState.Open)
-            {
-                await socket.CloseAsync(WebSocketCloseStatus.NormalClosure, null, cancellationToken);
-            }
         }
         catch (Exception exception) when (exception is WebSocketException or OperationCanceledException)
         {
             // The page went away; there is no one left to tell.
+            return;
         }
+
+        await PageSocket.SendAllAsync(socket, session.Outgoing, cancellationToken);
     }
 
     private CultureInfo Language => watch.Language ?? CultureInfo.CurrentUICulture;

@@ -97,7 +97,7 @@ public class PreviewTests
         var dimmed = tree.Root.Descendants().Single(node => node.Type == "Label").Content;
 
         // Act
-        await SendAsync(socket, new { ambient = false });
+        await SendAsync(socket, new { settings = new { ambient = "false" } });
         tree.Apply(Patch.ReadAll(await ReceiveAsync(socket)));
 
         // Assert
@@ -120,7 +120,7 @@ public class PreviewTests
         var before = Texts(tree);
 
         // Act
-        await SendAsync(socket, new { accessibility = "HighContrast" });
+        await SendAsync(socket, new { settings = new { accessibility = "HighContrast" } });
         tree.Apply(Patch.ReadAll(await ReceiveAsync(socket)));
 
         // Assert
@@ -262,13 +262,71 @@ public class PreviewTests
         var before = tree.Root.Descendants().Single(node => node.Type == "Label").Content;
 
         // Act
-        await SendAsync(socket, new { permissions = "Limited" });
+        await SendAsync(socket, new { settings = new { permissions = "Limited" } });
         await ClickAsync(socket, tree, "Ask");
         tree.Apply(Patch.ReadAll(await ReceiveAsync(socket)));
 
         // Assert
         before.ShouldBe("Restricted");
         tree.Root.Descendants().Single(node => node.Type == "Label").Content.ShouldBe("Limited");
+    }
+
+    [Fact]
+    public async Task Session_WhenThePageDrainsTheBattery_ShowsItInTheApp()
+    {
+        // Arrange
+        var options = new WatchiousPreviewOptions { Url = "http://127.0.0.1:0", OpenBrowser = false };
+        await using var server = WatchiousPreview.Start(
+            () => WatchiousApp.CreateBuilder().UseWatchiousApp<PowerPage>().Build(),
+            options);
+        await server.StartAsync(TestContext.Current.CancellationToken);
+        using var socket = await ConnectAsync(server, "platform=wearos&battery=20");
+        var tree = new HostTree();
+        tree.Apply(Patch.ReadAll(await ReceiveAsync(socket)));
+        var before = Numbers(tree);
+
+        // Act
+        await SendAsync(socket, new { settings = new { battery = "5" } });
+        while (!Numbers(tree).Contains("5"))
+        {
+            tree.Apply(Patch.ReadAll(await ReceiveAsync(socket)));
+        }
+
+        // Assert
+        before.ShouldContain("20");
+
+        // Without the percent sign, which has a space before it in some languages.
+        static List<string> Numbers(HostTree tree)
+        {
+            return tree.Root.Descendants().Where(node => node.Type == "LabeledContent")
+                .Select(node => string.Concat(node.Attribute("Value")!.Where(char.IsAsciiDigit))).ToList();
+        }
+    }
+
+    [Fact]
+    public async Task Session_ShowsTheAppsNotificationOnThePage_WhoseTapOpensItsPage()
+    {
+        // Arrange
+        var options = new WatchiousPreviewOptions { Url = "http://127.0.0.1:0", OpenBrowser = false };
+        await using var server = WatchiousPreview.Start(
+            () => WatchiousApp.CreateBuilder().UseWatchiousApp<ReminderPage>().AddRoute<StaticPage>("/charger").Build(),
+            options);
+        await server.StartAsync(TestContext.Current.CancellationToken);
+        using var socket = await ConnectAsync(server, "platform=wearos");
+        var tree = new HostTree();
+        tree.Apply(Patch.ReadAll(await ReceiveAsync(socket)));
+
+        // Act
+        await ClickAsync(socket, tree, "Remind");
+        var shown = JsonDocument.Parse(await ReceiveAsync(socket, WebSocketMessageType.Text)).RootElement.GetProperty("notification");
+        await SendAsync(socket, new { notification = new { id = shown.GetProperty("id").GetInt32() } });
+        var gone = Encoding.UTF8.GetString(await ReceiveAsync(socket, WebSocketMessageType.Text));
+        tree.Apply(Patch.ReadAll(await ReceiveAsync(socket)));
+
+        // Assert
+        shown.GetProperty("title").GetString().ShouldBe("Charge the watch");
+        gone.ShouldBe("""{"goneNotification":3}""");
+        tree.Root.Descendants().Where(node => node.Type == "Page").Select(page => page.Attribute("Route")).ShouldBe(["/", "/charger"]);
     }
 
     private static async Task<ClientWebSocket> OpenAsync(WebApplication server, string query)

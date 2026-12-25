@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json;
 using Microsoft.AspNetCore.Http;
 using Watchious.Essentials;
 using Watchious.Hosting;
@@ -42,8 +43,7 @@ internal readonly record struct PreviewScreen(DisplayInfo Display, bool IsRound)
 internal sealed class PreviewWatch(PreviewPlatform platform, PreviewScreen screen)
 {
     private PreviewScreen _screen = screen;
-    private bool _isAmbient;
-    private PreviewAccessibility _accessibility;
+    private PreviewSettings _settings = PreviewSettings.Default;
 
     public PreviewWatch(PreviewPlatform platform)
         : this(platform, PreviewScreen.Default(platform))
@@ -55,30 +55,24 @@ internal sealed class PreviewWatch(PreviewPlatform platform, PreviewScreen scree
     // Null for this computer's own.
     public CultureInfo? Language { get; init; }
 
-    // The watch in a page's or a live host's address: platform, the screen, languages and, from a page, ambient, accessibility and
-    // permissions.
-    public static PreviewWatch Parse(IQueryCollection query)
+    // The notifications that wait for their time. They outlive a run of the app, as on a watch.
+    public NotificationSchedule NotificationSchedule { get; init; } = NewSchedule();
+
+    // The watch in a page's or a live host's address: platform, the screen, languages and, from a page, its settings.
+    public static PreviewWatch Parse(IQueryCollection query, NotificationSchedule notificationSchedule)
     {
         var platform = query["platform"] == "watchos" ? PreviewPlatform.watchOS : PreviewPlatform.WearOS;
         return new PreviewWatch(platform, PreviewScreen.Parse(query, platform))
         {
             Language = ParseLanguage(query["languages"]),
-            IsAmbient = query["ambient"] == "true",
-            Accessibility = ParseAccessibility(query["accessibility"]) ?? PreviewAccessibility.None,
-            PermissionAnswer = ParsePermissionAnswer(query["permissions"]) ?? PermissionStatus.Granted,
+            Settings = PreviewSettings.Parse(query),
+            NotificationSchedule = notificationSchedule,
         };
     }
 
-    // "ReduceMotion,HighContrast". Null for a name that isn't one.
-    public static PreviewAccessibility? ParseAccessibility(string? names)
+    public static NotificationSchedule NewSchedule()
     {
-        return string.IsNullOrEmpty(names) ? PreviewAccessibility.None : Enum.TryParse<PreviewAccessibility>(names, out var accessibility) ? accessibility : null;
-    }
-
-    // Null for a name that isn't a status.
-    public static PermissionStatus? ParsePermissionAnswer(string? name)
-    {
-        return Enum.TryParse<PermissionStatus>(name, out var status) && Enum.IsDefined(status) ? status : null;
+        return new NotificationSchedule(new PreviewNotificationList());
     }
 
     // The user's languages in their order, such as de-DE,sk-SK from a live host, or the one picked on the page.
@@ -107,42 +101,31 @@ internal sealed class PreviewWatch(PreviewPlatform platform, PreviewScreen scree
 
     public event Action? ScreenChanged;
 
-    // The page's switch for the always-on screen. A live host has none.
-    public bool IsAmbient
+    // What the page's controls say. A live host doesn't tell its watch's own.
+    public PreviewSettings Settings
     {
-        get => _isAmbient;
+        get => _settings;
         set
         {
-            if (_isAmbient == value)
+            var previous = _settings;
+            if (previous == value)
             {
                 return;
             }
 
-            _isAmbient = value;
-            IsAmbientChanged?.Invoke();
+            _settings = value;
+            SettingsChanged?.Invoke(previous);
         }
     }
 
-    public event Action? IsAmbientChanged;
+    // With the settings before.
+    public event Action<PreviewSettings>? SettingsChanged;
 
-    // The page's switches for the accessibility settings. A live host doesn't tell its own.
-    public PreviewAccessibility Accessibility
+    // JSON for the page beside the watch, which shows what a live host can't, such as a notification (simulation.js).
+    public event Action<byte[]>? PageMessage;
+
+    public void SendToPage(object message)
     {
-        get => _accessibility;
-        set
-        {
-            if (_accessibility == value)
-            {
-                return;
-            }
-
-            _accessibility = value;
-            AccessibilityChanged?.Invoke();
-        }
+        PageMessage?.Invoke(JsonSerializer.SerializeToUtf8Bytes(message));
     }
-
-    public event Action? AccessibilityChanged;
-
-    // What the user answers when the app asks for a permission, picked on the page.
-    public PermissionStatus PermissionAnswer { get; set; } = PermissionStatus.Granted;
 }

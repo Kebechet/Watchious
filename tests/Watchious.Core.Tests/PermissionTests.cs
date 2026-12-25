@@ -202,12 +202,12 @@ public class PermissionTests
     public async Task Preview_FollowsThePagesAnswer()
     {
         // Arrange
-        var watch = new PreviewWatch(PreviewPlatform.watchOS) { PermissionAnswer = Status.Denied };
+        var watch = new PreviewWatch(PreviewPlatform.watchOS) { Settings = new() { PermissionAnswer = Status.Denied } };
         var permissions = CreatePermissions(watch);
         await permissions.RequestAsync<Permissions.PostNotifications>();
 
         // Act
-        watch.PermissionAnswer = Status.Granted;
+        watch.Settings = PreviewSettings.Default;
 
         // Assert
         var status = await permissions.CheckStatusAsync<Permissions.PostNotifications>();
@@ -223,10 +223,10 @@ public class PermissionTests
     public void Preview_TakesTheAnswerFromItsAddress(string? answer, Status expected)
     {
         // Act
-        var parsed = PreviewWatch.ParsePermissionAnswer(answer) ?? Status.Granted;
+        var settings = PreviewSettings.Default.With(answer is null ? new Dictionary<string, string>() : new() { ["permissions"] = answer });
 
         // Assert
-        parsed.ShouldBe(expected);
+        settings.PermissionAnswer.ShouldBe(expected);
     }
 
     [Fact]
@@ -243,7 +243,7 @@ public class PermissionTests
 
     private static IPermissions CreatePermissions(PreviewPlatform platform, Status answer)
     {
-        return CreatePermissions(new PreviewWatch(platform) { PermissionAnswer = answer });
+        return CreatePermissions(new PreviewWatch(platform) { Settings = new() { PermissionAnswer = answer } });
     }
 
     private static IPermissions CreatePermissions(PreviewWatch watch)

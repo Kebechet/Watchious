@@ -113,6 +113,8 @@ public class EssentialsTests
         PreviewEssentials.AddTo(services, new PreviewWatch(PreviewPlatform.WearOS));
         // From WatchiousAppBuilder.
         services.AddSingleton(new BackgroundTransferResults((_, _) => Task.CompletedTask));
+        services.AddSingleton(new NotificationOptions());
+        services.AddSingleton(provider => new NotificationResponses(provider, TestWatchEvents.Unguarded, (_, _) => { }));
         services.AddSingleton(TestWatchEvents.Unguarded);
         using var provider = services.BuildServiceProvider();
         var interfaces = FindHostServices();

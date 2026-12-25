@@ -3,7 +3,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using System.Threading.Channels;
-using Watchious.Essentials;
+using Microsoft.Extensions.DependencyInjection;
 using Watchious.Hosting;
 
 namespace Watchious.Preview;
@@ -19,25 +19,26 @@ internal enum ClientMessageKind
     BatchFailed,
     Route,
     Screen,
-    Ambient,
-    Accessibility,
-    Permissions,
+    Settings,
+    Notification,
 }
+
+// What the user did with a notification on the page: a tap when there is no ActionId.
+internal sealed record PreviewNotificationAnswer(int Id, string? ActionId, string? Text, bool IsDismissed);
 
 // What a client sends: an event, {"id": 1, "name": "click", "value": null}; {"applied": true} once it shows a batch;
 // {"failed": "..."} when it couldn't apply one, with the reason (Value here); {"route": "/detail/7"} for a page to open,
 // as a tapped notification does (Value too); {"screen": {"width": 384, "height": 384, "density": 2, "isRound": true}} when
-// the page shows another watch; {"ambient": true} when it dims the screen; {"accessibility": "ReduceMotion,HighContrast"},
-// all the settings that are on, when one is switched; or {"permissions": "Denied"} when it picks what the user answers.
+// the page shows another watch; {"settings": {"ambient": "true"}} for the PreviewSettings that its controls change; or
+// {"notification": {"id": 7, "action": "later", "text": null}}, the user's answer to one.
 internal readonly record struct ClientMessage(
     ClientMessageKind Kind,
     ulong EventHandlerId,
     string Name,
     string? Value,
     PreviewScreen? Screen = null,
-    bool IsAmbient = false,
-    PreviewAccessibility Accessibility = PreviewAccessibility.None,
-    PermissionStatus PermissionAnswer = PermissionStatus.Granted)
+    IReadOnlyDictionary<string, string>? Settings = null,
+    PreviewNotificationAnswer? Notification = null)
 {
     // A malformed message is skipped: one bad message must not end the session.
     public static ClientMessage? Parse(ReadOnlySpan<byte> json)
@@ -72,21 +73,20 @@ internal readonly record struct ClientMessage(
                 return parsed is null ? null : new ClientMessage(ClientMessageKind.Screen, 0, "", null, parsed);
             }
 
-            if (root.TryGetProperty("ambient", out var ambient))
+            if (root.TryGetProperty("settings", out var settings))
             {
-                return new ClientMessage(ClientMessageKind.Ambient, 0, "", null, IsAmbient: ambient.GetBoolean());
+                var values = settings.EnumerateObject().ToDictionary(setting => setting.Name, setting => setting.Value.GetString() ?? "");
+                return new ClientMessage(ClientMessageKind.Settings, 0, "", null, Settings: values);
             }
 
-            if (root.TryGetProperty("accessibility", out var names))
+            if (root.TryGetProperty("notification", out var notification))
             {
-                var accessibility = PreviewWatch.ParseAccessibility(names.GetString());
-                return accessibility is null ? null : new ClientMessage(ClientMessageKind.Accessibility, 0, "", null, Accessibility: accessibility.Value);
-            }
-
-            if (root.TryGetProperty("permissions", out var answer))
-            {
-                var permissionAnswer = PreviewWatch.ParsePermissionAnswer(answer.GetString());
-                return permissionAnswer is null ? null : new ClientMessage(ClientMessageKind.Permissions, 0, "", null, PermissionAnswer: permissionAnswer.Value);
+                var answer = new PreviewNotificationAnswer(
+                    notification.GetProperty("id").GetInt32(),
+                    Text(notification, "action"),
+                    Text(notification, "text"),
+                    notification.TryGetProperty("isDismissed", out var isDismissed) && isDismissed.GetBoolean());
+                return new ClientMessage(ClientMessageKind.Notification, 0, "", null, Notification: answer);
             }
 
             if (!root.TryGetProperty("id", out var id) || !root.TryGetProperty("name", out var name))
@@ -94,15 +94,17 @@ internal readonly record struct ClientMessage(
                 return null;
             }
 
-            var value = root.TryGetProperty("value", out var valueElement) && valueElement.ValueKind == JsonValueKind.String
-                ? valueElement.GetString()
-                : null;
-            return new ClientMessage(ClientMessageKind.Event, id.GetUInt64(), name.GetString() ?? "", value);
+            return new ClientMessage(ClientMessageKind.Event, id.GetUInt64(), name.GetString() ?? "", Text(root, "value"));
         }
         catch (Exception exception) when (exception is JsonException or InvalidOperationException or FormatException or KeyNotFoundException)
         {
             return null;
         }
+    }
+
+    private static string? Text(JsonElement element, string name)
+    {
+        return element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
     }
 }
 
@@ -115,11 +117,13 @@ internal sealed class AppRun : IAsyncDisposable
     private readonly WatchiousApp _app;
     private readonly SessionHost _host;
     private readonly PreviewWatch _watch;
+    private readonly bool _isForPage;
     private readonly SemaphoreSlim _screenLock = new(1, 1);
 
-    private AppRun(Func<WatchiousApp> createApp, PreviewWatch watch, TimeSpan? sessionDuration)
+    private AppRun(Func<WatchiousApp> createApp, PreviewWatch watch, TimeSpan? sessionDuration, bool isForPage)
     {
         _watch = watch;
+        _isForPage = isForPage;
         var culture = CultureInfo.CurrentCulture;
         var uiCulture = CultureInfo.CurrentUICulture;
         UseWatchLanguage();
@@ -137,17 +141,26 @@ internal sealed class AppRun : IAsyncDisposable
         }
 
         _host = new SessionHost(_outgoing.Writer);
+        if (isForPage)
+        {
+            watch.PageMessage += OnPageMessage;
+        }
     }
 
     public ChannelReader<SessionMessage> Outgoing => _outgoing.Reader;
 
+    public PreviewLocalNotifications Notifications => _app.Services.GetRequiredService<PreviewLocalNotifications>();
+
     // Neither the start nor a handler is awaited, as on the watch hosts: the client's messages are read on, so a page
     // whose OnInitializedAsync keeps running, or a handler that waits for a later click, can't hold up the clicks or
     // the end of the run, which disposes the app. The start runs on the thread pool, as the first render runs the
-    // pages' synchronous OnInitialized, which mustn't hold up the request that started the run.
-    public static AppRun Start(Func<WatchiousApp> createApp, PreviewWatch watch, TimeSpan? sessionDuration)
+    // pages' synchronous OnInitialized, which mustn't hold up the request that started the run. A live host, which isn't a page,
+    // gets only what it can show: the rest goes to live mode's page (LivePages).
+    public static AppRun Start(Func<WatchiousApp> createApp, PreviewWatch watch, TimeSpan? sessionDuration, bool isForPage)
     {
-        var run = new AppRun(createApp, watch, sessionDuration);
+        var run = new AppRun(createApp, watch, sessionDuration, isForPage);
+        // Those that an earlier run scheduled come in this one, whether or not a page of the app asks for ILocalNotifications.
+        _ = run.Notifications;
         _ = run.ObserveAsync(() => Task.Run(() => run._app.StartAsync(run._host)));
         return run;
     }
@@ -175,22 +188,11 @@ internal sealed class AppRun : IAsyncDisposable
             case ClientMessageKind.Screen when received.Screen is not null:
                 _ = ObserveAsync(() => ShowOnAsync(received.Screen.Value));
                 break;
-            case ClientMessageKind.Ambient:
-                _ = ObserveAsync(() =>
-                {
-                    _watch.IsAmbient = received.IsAmbient;
-                    return Task.CompletedTask;
-                });
+            case ClientMessageKind.Settings when received.Settings is not null:
+                Observe(() => _watch.Settings = _watch.Settings.With(received.Settings));
                 break;
-            case ClientMessageKind.Accessibility:
-                _ = ObserveAsync(() =>
-                {
-                    _watch.Accessibility = received.Accessibility;
-                    return Task.CompletedTask;
-                });
-                break;
-            case ClientMessageKind.Permissions:
-                _watch.PermissionAnswer = received.PermissionAnswer;
+            case ClientMessageKind.Notification when received.Notification is not null:
+                Observe(() => Answer(received.Notification));
                 break;
             default:
                 _ = ObserveAsync(() => _app.DispatchEventAsync(received.EventHandlerId, received.Name, received.Value));
@@ -206,6 +208,20 @@ internal sealed class AppRun : IAsyncDisposable
     public void ReportError(Exception exception)
     {
         _app.ReportError(exception);
+    }
+
+    private void Answer(PreviewNotificationAnswer answer)
+    {
+        var route = Notifications.Answer(answer);
+        if (route is not null)
+        {
+            OpenRoute(route);
+        }
+    }
+
+    private void OnPageMessage(byte[] json)
+    {
+        _outgoing.Writer.TryWrite(new SessionMessage(json, IsText: true));
     }
 
     // The open pages again on another screen, created anew: a page may read the screen's size only once, as it never changes on
@@ -245,7 +261,21 @@ internal sealed class AppRun : IAsyncDisposable
     public async ValueTask DisposeAsync()
     {
         Complete();
+        if (_isForPage)
+        {
+            _watch.PageMessage -= OnPageMessage;
+        }
+
         await _app.DisposeAsync();
+    }
+
+    private void Observe(Action action)
+    {
+        _ = ObserveAsync(() =>
+        {
+            action();
+            return Task.CompletedTask;
+        });
     }
 
     private async Task ObserveAsync(Func<Task> action)

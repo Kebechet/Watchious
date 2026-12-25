@@ -1,0 +1,46 @@
+<!-- The values here are those of PreviewSettings.Default. -->
+<aside id="simulation" class="simulation" aria-label="The watch and its user">
+    <fieldset>
+        <legend>Watch</legend>
+        <label title="IBattery.ChargeLevel">Battery <input data-setting="battery" type="range" min="0" max="100" value="80"> <output id="battery-level"></output></label>
+        <label title="IBattery.State and PowerSource"><input data-setting="charging" type="checkbox"> On the charger</label>
+        <label title="IBattery.EnergySaverStatus"><input data-setting="powerSaving" type="checkbox"> Power saving</label>
+        <label title="IThermalStatus">Heat
+            <select data-setting="heat">
+                <option selected>Nominal</option>
+                <option>Fair</option>
+                <option>Serious</option>
+                <option>Critical</option>
+            </select>
+        </label>
+        <label class="only-wearos" title="IConnectivity, which an Apple Watch doesn't answer"><input data-setting="online" type="checkbox" checked> Online</label>
+        <label class="only-wearos" title="IOffBodySensor, which an Apple Watch doesn't have"><input data-setting="worn" type="checkbox" checked> On the wrist</label>
+    </fieldset>
+    <fieldset>
+        <legend>App</legend>
+        <label title="IAmbientMode: the dimmed screen with the wrist down"><input id="ambient" data-setting="ambient" type="checkbox"> Always-on screen</label>
+        <label title="IAppLifecycle.State">State
+            <select data-setting="app">
+                <option selected>Active</option>
+                <option>Inactive</option>
+                <option>Background</option>
+            </select>
+        </label>
+        <label title="What the user answers when the app asks for a permission (IPermissions)">Permissions
+            <select id="permissions" data-setting="permissions">
+                <option selected>Granted</option>
+                <option>Limited</option>
+                <option>Denied</option>
+                <option>Disabled</option>
+                <option>Restricted</option>
+            </select>
+        </label>
+    </fieldset>
+    <fieldset title="IAccessibilitySettings">
+        <legend>Accessibility</legend>
+        <label><input id="ReduceMotion" data-setting="accessibility" type="checkbox" value="ReduceMotion"> Reduce Motion</label>
+        <label><input data-setting="accessibility" type="checkbox" value="ReduceTransparency"> Reduce Transparency</label>
+        <label><input data-setting="accessibility" type="checkbox" value="HighContrast"> High contrast</label>
+        <label><input data-setting="accessibility" type="checkbox" value="ScreenReader"> VoiceOver or TalkBack</label>
+    </fieldset>
+</aside>

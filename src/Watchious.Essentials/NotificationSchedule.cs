@@ -5,10 +5,15 @@ namespace Watchious.Essentials;
 // The notifications that wait for their time, in a JSON file in the app's own data folder, so that they outlive the
 // process and a restart of the watch. For Wear OS, whose alarms don't; watchOS keeps its notifications itself. Whoever
 // takes a notification out shows it, so an alarm that comes twice shows it once.
-internal sealed class NotificationSchedule(string path)
+internal sealed class NotificationSchedule(IListStore<LocalNotification> file)
 {
     private readonly Lock _lock = new();
-    private readonly JsonListFile<LocalNotification> _file = new(path, NotificationScheduleJsonContext.Default.ListLocalNotification);
+    private readonly IListStore<LocalNotification> _file = file;
+
+    public NotificationSchedule(string path)
+        : this(new JsonListFile<LocalNotification>(path, NotificationScheduleJsonContext.Default.ListLocalNotification))
+    {
+    }
 
     public IReadOnlyList<LocalNotification> GetAll()
     {

@@ -3,9 +3,16 @@ using System.Text.Json.Serialization.Metadata;
 
 namespace Watchious.Essentials;
 
+internal interface IListStore<T>
+{
+    List<T> Load();
+
+    void Save(List<T> items);
+}
+
 // A list in the app's own data folder, which outlives the process and a restart of the watch. A file that can't be read counts
 // as empty.
-internal sealed class JsonListFile<T>(string path, JsonTypeInfo<List<T>> typeInfo)
+internal sealed class JsonListFile<T>(string path, JsonTypeInfo<List<T>> typeInfo) : IListStore<T>
 {
     public List<T> Load()
     {

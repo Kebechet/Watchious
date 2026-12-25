@@ -16,35 +16,22 @@
             <a id="watchos" href="?platform=watchos">watchOS</a>
             <select id="watches" aria-label="Watch"></select>
             <select id="languages" aria-label="Language" hidden></select>
-            <label title="The dimmed screen with the wrist down"><input id="ambient" type="checkbox"> Always-on</label>
             <label title="The layout of a watch in Arabic or Hebrew, in any language"><input id="right-to-left" type="checkbox"> Right-to-left</label>
-            <label title="What the user answers when the app asks for a permission (IPermissions)">Permissions
-                <select id="permissions">
-                    <option>Granted</option>
-                    <option>Limited</option>
-                    <option>Denied</option>
-                    <option>Disabled</option>
-                    <option>Restricted</option>
-                </select>
-            </label>
-            <details title="What IAccessibilitySettings tells the app">
-                <summary>Accessibility</summary>
-                <div>
-                    <label><input id="ReduceMotion" type="checkbox"> Reduce Motion</label>
-                    <label><input id="ReduceTransparency" type="checkbox"> Reduce Transparency</label>
-                    <label><input id="HighContrast" type="checkbox"> High contrast</label>
-                    <label><input id="ScreenReader" type="checkbox"> VoiceOver or TalkBack</label>
-                </div>
-            </details>
         </nav>
     </header>
-    <main>
-        <div id="watch" class="watch">
-            <div id="screen" class="screen"></div>
-        </div>
-        <p class="hint">Click and type as on the watch. Esc goes back. Reload to restart the app.</p>
-        <pre id="error" hidden></pre>
+    <main class="preview">
+        <section class="stage">
+            <div id="watch" class="watch">
+                <div id="screen" class="screen"></div>
+                <button id="face" class="face" title="Opens the app again"></button>
+                <section id="notifications" class="notifications" aria-label="Notifications"></section>
+            </div>
+            <p class="hint">Click and type as on the watch. Esc goes back. Reload to restart the app.</p>
+            <pre id="error" hidden></pre>
+        </section>
+        <!-- simulation.html -->
     </main>
+    <script src="simulation.js"></script>
     <script src="preview.js"></script>
 </body>
 </html>
