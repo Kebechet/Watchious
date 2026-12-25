@@ -336,7 +336,7 @@ function redraw() {
         applyViewProperties(node);
     }
     changedNodes.clear();
-    [...nodes.values()].filter((node) => node.type === "Page").forEach(showToolbar);
+    [...nodes.values()].filter((node) => node.type === "Page").forEach(showAroundContent);
     if (platform === "wearos") {
         fitScreen();
     }
@@ -411,6 +411,8 @@ function createElement(node) {
             const page = element("div", "page");
             page.topBar = newNode(-1, toolbarType, element("div", "toolbar top"));
             page.bottomBar = newNode(-2, toolbarType, element("div", "toolbar bottom"));
+            page.titleRow = newNode(-3, "SectionHeader", element("div", "page-title section-header"));
+            page.titleRow.element.setAttribute("role", "heading");
             return page;
         }
         case "Dialog": {
@@ -510,7 +512,7 @@ function createElement(node) {
         case "Gauge":
             return element("div", "gauge");
         case "ToolbarItem": {
-            // Its place in the markup, which stays empty: the page shows its button (showToolbar).
+            // Its place in the markup, which stays empty: the page shows its button (showAroundContent).
             const place = element("span");
             place.hidden = true;
             place.button = element("button");
@@ -970,14 +972,18 @@ function toolbarButton(item, className) {
     return button;
 }
 
-// The page's ToolbarItems, wherever they are in its markup, with the hosts' rules (ToolbarItemPlacement.cs): each further item of a
-// place that holds one goes to the bottom. watchOS has bars above and below the content; Wear OS has rows in what the page scrolls,
-// and its edge button.
-function showToolbar(page) {
+// The page's title, and its ToolbarItems, wherever they are in its markup, with the hosts' rules (ToolbarItemPlacement.cs): each
+// further item of a place that holds one goes to the bottom. watchOS has bars above and below the content; Wear OS has rows in what
+// the page scrolls, and its edge button.
+function showAroundContent(page) {
     const items = toolbarItems(page);
     const [primary, leading, trailing] = ["Primary", "TopLeading", "TopTrailing"].map((placement) => items.find((item) => placementOf(item) === placement));
     const others = items.filter((item) => item !== primary && item !== leading && item !== trailing).map((item) => toolbarButton(item, "toolbar-button"));
-    const { topBar, bottomBar } = page.element;
+    const { topBar, bottomBar, titleRow } = page.element;
+    const area = scrollArea(page);
+    const title = attribute(page, "Title");
+    titleRow.element.textContent = title ?? "";
+    const titles = title === null ? [] : [titleRow.element];
     const top = [leading, trailing].map((item) => (item ? toolbarButton(item, "toolbar-button") : null));
     if (platform === "watchos") {
         setChildren(topBar.element, top.map((button) => button ?? element("span")));
@@ -993,11 +999,19 @@ function showToolbar(page) {
             setChildren(bottomBar.element, others);
         }
         bottomBar.element.classList.toggle("around", Boolean(primary));
+        // As SwiftUI: large above the content of the first page, small under the clock of an opened one.
+        const isOpened = Boolean(page.parent) && pages(page.parent)[0] !== page;
+        const isLarge = !isOpened && !leading && !trailing;
+        titleRow.element.className = `page-title${isLarge ? " large" : trailing ? " beside-item" : ""}`;
+        const scrolledTitles = isLarge && area ? titles : [];
+        if (area) {
+            surround(area.element, scrolledTitles, []);
+        }
         const hasTop = Boolean(leading || trailing);
         const hasBottom = Boolean(primary) || others.length > 0;
         page.element.classList.toggle("has-top-bar", hasTop);
         page.element.classList.toggle("has-bottom-bar", hasBottom);
-        surround(page.element, hasTop ? [topBar.element] : [], hasBottom ? [bottomBar.element] : []);
+        surround(page.element, [...(scrolledTitles.length > 0 ? [] : titles), ...(hasTop ? [topBar.element] : [])], hasBottom ? [bottomBar.element] : []);
         if (page.parent && pages(page.parent).at(-1) === page) {
             page.parent.element.back.hidden = Boolean(leading);
         }
@@ -1006,10 +1020,9 @@ function showToolbar(page) {
 
     setChildren(topBar.element, top.filter(Boolean));
     setChildren(bottomBar.element, others);
-    const area = scrollArea(page);
     const edge = primary ? [toolbarButton(primary, "edge-button")] : [];
     if (area) {
-        surround(area.element, topBar.element.childNodes.length > 0 ? [topBar.element] : [], [...(others.length > 0 ? [bottomBar.element] : []), ...edge]);
+        surround(area.element, [...titles, ...(topBar.element.childNodes.length > 0 ? [topBar.element] : [])], [...(others.length > 0 ? [bottomBar.element] : []), ...edge]);
         surround(page.element, [], []);
     } else {
         // Both, even when one is empty: the space that is left is shared above and below the content.
@@ -1018,9 +1031,9 @@ function showToolbar(page) {
     }
 }
 
-// Around the element's own children, in place of what the toolbar had there before.
+// Around the element's own children, in place of what the title and the toolbar had there before.
 function surround(target, before, after) {
-    const own = [...target.childNodes].filter((child) => !/^(toolbar|edge-button)\b/.test(child.className ?? ""));
+    const own = [...target.childNodes].filter((child) => !/^(page-title|toolbar|edge-button)\b/.test(child.className ?? ""));
     setChildren(target, [...before, ...own, ...after]);
 }
 
@@ -1031,8 +1044,8 @@ function scrollArea(node) {
     return node.type === "List" || node.type === "ScrollView" ? node : node.children.map(scrollArea).find(Boolean);
 }
 
-// The toolbar's row at the start or end of what the page scrolls.
-function toolbarRow(area, name) {
+// The title's or toolbar's row at the start or end of what the page scrolls.
+function pageRow(area, name) {
     let page = area;
     while (page.type !== "Page") {
         page = page.parent;
@@ -1259,8 +1272,8 @@ function edgeRow(node, index) {
 function showEdgePadding(node) {
     const small = new Set(["Image", "ProgressView", "Gauge", toolbarType]);
     const texts = new Set(["Label", "LabeledContent", "SectionHeader", "SectionFooter"]);
-    const first = (toolbarRow(node, "topBar") ?? edgeRow(node, 0))?.type;
-    const last = (toolbarRow(node, "bottomBar") ?? edgeRow(node, -1))?.type;
+    const first = (pageRow(node, "titleRow") ?? pageRow(node, "topBar") ?? edgeRow(node, 0))?.type;
+    const last = (pageRow(node, "bottomBar") ?? edgeRow(node, -1))?.type;
     node.element.style.setProperty("--edge-top", texts.has(first) || small.has(first) ? "13cqh" : "23cqh");
     node.element.style.setProperty("--edge-bottom", small.has(last) ? "13cqh" : "23cqh");
 }
@@ -1268,7 +1281,7 @@ function showEdgePadding(node) {
 // A narrower text gets higher and moves the other rows, so this takes a few rounds, the last of which only make rows narrower.
 function fitRows(area) {
     const controls = area.type === "List" ? listItems(area).filter((item) => item.type !== "#text" && isShown(item)) : columnRows(area);
-    const items = [toolbarRow(area, "topBar"), ...controls, toolbarRow(area, "bottomBar")].filter(Boolean);
+    const items = [pageRow(area, "titleRow"), pageRow(area, "topBar"), ...controls, pageRow(area, "bottomBar")].filter(Boolean);
     const rows = area.type === "List" ? [items.at(0), items.at(-1)].filter(Boolean) : items;
     for (let round = 0; round < 8; round++) {
         const bounds = area.element.getBoundingClientRect();

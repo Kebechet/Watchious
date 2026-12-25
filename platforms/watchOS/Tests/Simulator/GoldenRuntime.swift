@@ -23,7 +23,10 @@ final class GoldenRuntime: @unchecked Sendable {
     ]
 
     // In seconds. A dialog waits until the one before it has left the screen.
-    private static let animated: [String: TimeInterval] = ["navigation": 1, "dialog": 2, "confirmation": 1]
+    private static let animated: [String: TimeInterval] = ["navigation": 1, "page-title": 1, "dialog": 2, "confirmation": 1]
+
+    // How many pictures may still get more time to become the recorded one, so that a change of the look doesn't take forever.
+    private var latePictures = 10
 
     private let answers = DispatchSemaphore(value: 0)
     private var isApplied = false
@@ -54,6 +57,10 @@ final class GoldenRuntime: @unchecked Sendable {
             UiNode.onAttributeRead = { type, name in read.insert("\(type).\(name)") }
         }
         let screenshots = Self.argument("screenshots")
+        let pictures = Screenshots(
+            references: URL(filePath: screenshots), results: URL(filePath: Self.argument("differences")),
+            isUpdate: Self.argument("update-screenshots") == "1"
+        )
         let files = try GoldenFile.all(in: URL(filePath: Self.argument("golden")))
         if files.isEmpty {
             problems.append("There are no golden files in \(Self.argument("golden")).")
@@ -61,6 +68,7 @@ final class GoldenRuntime: @unchecked Sendable {
 
         for file in files {
             var screens: [UIImage] = []
+            let recorded = screenshots.isEmpty || pictures.isUpdate ? nil : pictures.recorded(file.name)
             for (index, batch) in file.batches.enumerated() {
                 let bytes = [UInt8](batch.patches)
                 applyPatches(bytes, Int32(bytes.count))
@@ -76,7 +84,9 @@ final class GoldenRuntime: @unchecked Sendable {
                     }
                 }
                 if !screenshots.isEmpty, !Self.withoutPicture.contains(file.name), !DispatchQueue.main.sync(execute: isSpinning) {
-                    if let screen = drawSettledWindow() {
+                    if let screen = drawSettledWindow(looksRecorded: { screen in
+                        recorded.map { Screenshots.has($0, screen, asColumn: screens.count) } ?? true
+                    }) {
                         screens.append(screen)
                     } else {
                         problems.append("\(file.name), batch \(index + 1): never looks the same twice")
@@ -85,12 +95,7 @@ final class GoldenRuntime: @unchecked Sendable {
             }
             if !screens.isEmpty {
                 let problem = DispatchQueue.main.sync {
-                    MainActor.assumeIsolated {
-                        Screenshots(
-                            references: URL(filePath: screenshots), results: URL(filePath: Self.argument("differences")),
-                            isUpdate: Self.argument("update-screenshots") == "1"
-                        ).compare(file.name, screens)
-                    }
+                    MainActor.assumeIsolated { pictures.compare(file.name, screens) }
                 }
                 if let problem {
                     problems.append(problem)
@@ -104,19 +109,27 @@ final class GoldenRuntime: @unchecked Sendable {
         }
     }
 
-    // Once it looks the same twice: a toggle, for example, moves its knob first.
-    private func drawSettledWindow() -> UIImage? {
+    // Once it looks the same twice: a toggle, for example, moves its knob first. On a slow simulator it may do so before it is done,
+    // as SwiftUI gives a Picker the focus late, so one that isn't the recorded one gets the rest of the time to become it.
+    private func drawSettledWindow(looksRecorded: (UIImage) -> Bool) -> UIImage? {
         var last: Data?
+        var settled: UIImage?
         for _ in 0..<50 {
             let image = DispatchQueue.main.sync { MainActor.assumeIsolated { Screenshots.drawWindow() } }
             let png = image?.pngData()
-            if png != nil, png == last {
-                return image
+            if let image, png == last {
+                if latePictures == 0 || looksRecorded(image) {
+                    return image
+                }
+                settled = image
             }
             last = png
             Thread.sleep(forTimeInterval: 0.1)
         }
-        return nil
+        if settled != nil {
+            latePictures -= 1
+        }
+        return settled
     }
 
     // A ProgressView without a value turns forever, so there is no picture of it.

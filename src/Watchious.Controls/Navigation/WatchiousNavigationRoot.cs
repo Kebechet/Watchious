@@ -9,14 +9,14 @@ namespace Watchious.Navigation;
 
 // The renderer's root: a NavigationStack element with one Page element per page on the stack. Keeping the pages
 // below the top one rendered keeps their state, so going back shows them as they were, as on both platforms.
-// Each Page element carries the page's background, resolved from the page (when it is an IPage) and the theme, and the
-// NavigationStack the theme's colors; a change to either renders the root again. Each page has an error boundary of its own, so
+// Each Page element carries the page's title and its background, resolved from the page (when it is an IPage) and the theme, and
+// the NavigationStack the theme's colors; a change to either renders the root again. Each page has an error boundary of its own, so
 // one that throws shows its error while the rest of the stack keeps working. The open dialog is the last in the stack.
 internal sealed class WatchiousNavigationRoot : ComponentBase, IDisposable
 {
     private static readonly HashSet<string> AppearanceProperties =
     [
-        nameof(IPage.Background), nameof(IPage.BackgroundColor),
+        nameof(IPage.Background), nameof(IPage.BackgroundColor), nameof(IPage.Title),
         nameof(ITheme.PageBackground), nameof(ITheme.PageBackgroundColor),
         nameof(ITheme.Primary), nameof(ITheme.OnPrimary), nameof(ITheme.Surface), nameof(ITheme.Error),
         nameof(ITheme.UseDynamicColor),
@@ -71,18 +71,20 @@ internal sealed class WatchiousNavigationRoot : ComponentBase, IDisposable
         builder.AddAttribute(8, "UseDynamicColor", Theme.UseDynamicColor ? ProtocolValue.Of(true) : null);
         foreach (var entry in Navigation.Entries)
         {
+            var page = _pages.GetValueOrDefault(entry.Id);
             builder.OpenElement(9, "Page");
             builder.SetKey(entry.Id);
             builder.AddAttribute(10, "Route", entry.Route);
-            builder.AddAttribute(11, "Background", PageBackground.Resolve(_pages.GetValueOrDefault(entry.Id), Theme));
-            builder.OpenComponent<PageErrorBoundary>(12);
-            builder.AddComponentParameter(13, nameof(PageErrorBoundary.ChildContent), (RenderFragment)(content => BuildPage(content, entry)));
-            builder.AddComponentReferenceCapture(14, boundary => _boundaries[entry.Id] = (PageErrorBoundary)boundary);
+            builder.AddAttribute(11, "Background", PageBackground.Resolve(page, Theme));
+            builder.AddAttribute(12, "Title", string.IsNullOrEmpty(page?.Title) ? null : page.Title);
+            builder.OpenComponent<PageErrorBoundary>(13);
+            builder.AddComponentParameter(14, nameof(PageErrorBoundary.ChildContent), (RenderFragment)(content => BuildPage(content, entry)));
+            builder.AddComponentReferenceCapture(15, boundary => _boundaries[entry.Id] = (PageErrorBoundary)boundary);
             builder.CloseComponent();
             builder.CloseElement();
         }
 
-        builder.OpenComponent<DialogView>(15);
+        builder.OpenComponent<DialogView>(16);
         builder.CloseComponent();
         builder.CloseElement();
     }
@@ -126,8 +128,8 @@ internal sealed class WatchiousNavigationRoot : ComponentBase, IDisposable
         }
 
         ShowTopPage();
-        // A background the page set in OnInitialized, before this, goes to the host in the same batch as the page.
-        if (page.Background is not null || page.BackgroundColor is not null)
+        // What the page set in OnInitialized, before this, goes to the host in the same batch as the page.
+        if (page.Background is not null || page.BackgroundColor is not null || !string.IsNullOrEmpty(page.Title))
         {
             StateHasChanged();
         }

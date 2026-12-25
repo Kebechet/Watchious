@@ -33,6 +33,7 @@ public class GoldenTests
         ["view"] = () => RecordStepsAsync<GoldenViewPage>("What every control has: space around and in it, its size, how it looks, and its background.", 8),
         ["every-view"] = RecordEveryViewAsync,
         ["navigation"] = RecordNavigationAsync,
+        ["page-title"] = RecordPageTitlesAsync,
         ["dialog"] = RecordDialogsAsync,
         ["confirmation"] = RecordConfirmationsAsync,
         ["background"] = RecordBackgroundAsync,
@@ -200,6 +201,26 @@ public class GoldenTests
         await app.DispatchEventAsync(host.Tree.Root.Single("NavigationStack").Events["back"], "back", "1");
         await navigation.GoToAsync("/detail/9");
         await navigation.GoBackAsync();
+        return host;
+    }
+
+    private static async Task<GoldenHost> RecordPageTitlesAsync()
+    {
+        var state = new GoldenState();
+        var host = new GoldenHost("The title of a page with a List, changed and gone, of one with a ScrollView, of one that doesn't scroll, and of an opened one.");
+        var builder = WatchiousApp.CreateBuilder().UseWatchiousApp<GoldenTitlePage>().AddRoute<GoldenTitlePage>("/").AddRoute<GoldenTitlePage>("/opened");
+        builder.Services.AddSingleton(state);
+        await using var app = builder.Build();
+        await app.StartAsync(host);
+        for (state.Step = 1; state.Step < 6; state.Step++)
+        {
+            await state.RefreshAsync();
+        }
+
+        state.Step = 1;
+        await app.Services.GetRequiredService<INavigation>().GoToAsync("/opened");
+        state.Step = 3;
+        await state.RefreshAsync();
         return host;
     }
 

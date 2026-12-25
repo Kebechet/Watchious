@@ -51,7 +51,7 @@ draw() {
     : > "$RESULT"
     bash "$TOOLS/run-watch-app.sh" simulator "$WORK/WatchiousLive.app" "$BUNDLE_ID" "$1" \
         "--watchious-golden=$ROOT/tests/golden" "--watchious-result=$RESULT" "${@:2}"
-    for _ in $(seq 90); do
+    for _ in $(seq 240); do
         grep -qx done "$RESULT" && break
         sleep 2
     done

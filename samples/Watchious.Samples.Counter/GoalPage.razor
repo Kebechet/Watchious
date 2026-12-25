@@ -6,8 +6,8 @@
 @* Saves when it is closed, in whatever way. *@
 <ScrollView>
     <VStack Spacing="8">
-        <Label Style="TextStyle.Title">@Name: @value</Label>
-        <Button Text="+1" OnClick="() => value++" />
+        <Label Style="TextStyle.LargeTitle">@value</Label>
+        <Button Text="+1" OnClick="Increase" />
         <Button Text="Done" OnClick="() => Navigation.GoBackAsync()" />
     </VStack>
 </ScrollView>
@@ -20,7 +20,14 @@
 
     protected override void OnInitialized()
     {
+        Title = Name;
         value = Goals.Load(Name);
+    }
+
+    private void Increase()
+    {
+        value++;
+        Title = $"{Name} (changed)";
     }
 
     protected override void OnDisappearing()

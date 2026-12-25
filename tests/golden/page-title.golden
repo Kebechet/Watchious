@@ -1,0 +1,221 @@
+# The title of a page with a List, changed and gone, of one with a ScrollView, of one that doesn't scroll, and of an opened one.
+> AwAAAAsAAAAAAQEAAAAPAAAATmF2aWdhdGlvblN0YWNrBQEAAAAEAAAAYmFjawEAAAAAAAAAAQIAAAAEAAAAUGFnZQMCAAAABQAAAFJvdXRlBwAAAC9vcGVuZWQIAQAAAAAAAAACAAAACAAAAAAAAAAAAQAAAAMCAAAABQAAAFRpdGxlFQAAAFdvcmtvdXRzIG9mIHRoaXMgd2VlawEDAAAABAAAAExpc3QCBAAAAA0AAAAKICAgICAgICAgICAgCAMAAAAAAAAABAAAAAgCAAAAAAAAAAMAAAABBQAAAAcAAABTZWN0aW9uAQYAAAANAAAAU2VjdGlvbkhlYWRlcgIHAAAABQAAAFRvZGF5CAYAAAAAAAAABwAAAAgFAAAAAAAAAAYAAAAIAwAAAAAAAAAFAAAAAQgAAAAGAAAAQnV0dG9uAwgAAAAEAAAAVGV4dAQAAABZb2dhCAMAAAACAAAACAAAAAEJAAAABgAAAEJ1dHRvbgMJAAAABAAAAFRleHQDAAAAUnVuCAUAAAABAAAACQAAAA==
+  Reset
+  CreateElement 1 NavigationStack
+  SetEvent 1 back=1
+  CreateElement 2 Page
+  SetAttribute 2 Route=/opened
+  InsertChild 1[0] 2
+  InsertChild 0[0] 1
+  SetAttribute 2 Title=Workouts of this week
+  CreateElement 3 List
+  CreateText 4 "\n            "
+  InsertChild 3[0] 4
+  InsertChild 2[0] 3
+  CreateElement 5 Section
+  CreateElement 6 SectionHeader
+  CreateText 7 "Today"
+  InsertChild 6[0] 7
+  InsertChild 5[0] 6
+  InsertChild 3[0] 5
+  CreateElement 8 Button
+  SetAttribute 8 Text=Yoga
+  InsertChild 3[2] 8
+  CreateElement 9 Button
+  SetAttribute 9 Text=Run
+  InsertChild 5[1] 9
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/opened" Title="Workouts of this week"
+|       3 List
+|         5 Section
+|           6 SectionHeader
+|             7 #text "Today"
+|           9 Button Text="Run"
+|         4 #text "\n            "
+|         8 Button Text="Yoga"
+> AwAAAAMCAAAABQAAAFRpdGxlCAAAAFdvcmtvdXRz
+  SetAttribute 2 Title=Workouts
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/opened" Title="Workouts"
+|       3 List
+|         5 Section
+|           6 SectionHeader
+|             7 #text "Today"
+|           9 Button Text="Run"
+|         4 #text "\n            "
+|         8 Button Text="Yoga"
+> AwAAAAEKAAAACwAAAFRvb2xiYXJJdGVtAwoAAAAEAAAAVGV4dAgAAABTZXR0aW5ncwMKAAAABAAAAEljb24IAAAAU2V0dGluZ3MDCgAAAAkAAABQbGFjZW1lbnQLAAAAVG9wVHJhaWxpbmcIAgAAAAEAAAAKAAAA
+  CreateElement 10 ToolbarItem
+  SetAttribute 10 Text=Settings
+  SetAttribute 10 Icon=Settings
+  SetAttribute 10 Placement=TopTrailing
+  InsertChild 2[1] 10
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/opened" Title="Workouts"
+|       3 List
+|         5 Section
+|           6 SectionHeader
+|             7 #text "Today"
+|           9 Button Text="Run"
+|         4 #text "\n            "
+|         8 Button Text="Yoga"
+|       10 ToolbarItem Icon="Settings" Placement="TopTrailing" Text="Settings"
+> AwAAAAQCAAAABQAAAFRpdGxl
+  RemoveAttribute 2 Title
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/opened"
+|       3 List
+|         5 Section
+|           6 SectionHeader
+|             7 #text "Today"
+|           9 Button Text="Run"
+|         4 #text "\n            "
+|         8 Button Text="Yoga"
+|       10 ToolbarItem Icon="Settings" Placement="TopTrailing" Text="Settings"
+> AwAAAAkCAAAAAQAAAA==
+  RemoveChild 2[1]
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/opened"
+|       3 List
+|         5 Section
+|           6 SectionHeader
+|             7 #text "Today"
+|           9 Button Text="Run"
+|         4 #text "\n            "
+|         8 Button Text="Yoga"
+> AwAAAAMCAAAABQAAAFRpdGxlCAAAAFdvcmtvdXRz
+  SetAttribute 2 Title=Workouts
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/opened" Title="Workouts"
+|       3 List
+|         5 Section
+|           6 SectionHeader
+|             7 #text "Today"
+|           9 Button Text="Run"
+|         4 #text "\n            "
+|         8 Button Text="Yoga"
+> AwAAAAkCAAAAAAAAAAELAAAACgAAAFNjcm9sbFZpZXcIAgAAAAAAAAALAAAAAQwAAAAGAAAAVlN0YWNrAg0AAAARAAAACiAgICAgICAgICAgICAgICAIDAAAAAAAAAANAAAAAg4AAAARAAAACiAgICAgICAgICAgICAgICAIDAAAAAEAAAAOAAAAAg8AAAARAAAACiAgICAgICAgICAgICAgICAIDAAAAAIAAAAPAAAACAsAAAAAAAAADAAAAAEQAAAABQAAAExhYmVsAxAAAAAFAAAAU3R5bGUEAAAAQm9keQIRAAAAAwAAAFJ1bggQAAAAAAAAABEAAAAIDAAAAAAAAAAQAAAAARIAAAAGAAAAQnV0dG9uAxIAAAAEAAAAVGV4dAUAAABTdGFydAgMAAAAAgAAABIAAAABEwAAAAUAAABMYWJlbAMTAAAABQAAAFN0eWxlBAAAAEJvZHkCFAAAAAQAAABZb2dhCBMAAAAAAAAAFAAAAAgMAAAABAAAABMAAAABFQAAAAYAAABCdXR0b24DFQAAAAQAAABUZXh0BAAAAEpvaW4IDAAAAAYAAAAVAAAA
+  RemoveChild 2[0]
+  CreateElement 11 ScrollView
+  InsertChild 2[0] 11
+  CreateElement 12 VStack
+  CreateText 13 "\n                "
+  InsertChild 12[0] 13
+  CreateText 14 "\n                "
+  InsertChild 12[1] 14
+  CreateText 15 "\n                "
+  InsertChild 12[2] 15
+  InsertChild 11[0] 12
+  CreateElement 16 Label
+  SetAttribute 16 Style=Body
+  CreateText 17 "Run"
+  InsertChild 16[0] 17
+  InsertChild 12[0] 16
+  CreateElement 18 Button
+  SetAttribute 18 Text=Start
+  InsertChild 12[2] 18
+  CreateElement 19 Label
+  SetAttribute 19 Style=Body
+  CreateText 20 "Yoga"
+  InsertChild 19[0] 20
+  InsertChild 12[4] 19
+  CreateElement 21 Button
+  SetAttribute 21 Text=Join
+  InsertChild 12[6] 21
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/opened" Title="Workouts"
+|       11 ScrollView
+|         12 VStack
+|           16 Label Style="Body"
+|             17 #text "Run"
+|           13 #text "\n                "
+|           18 Button Text="Start"
+|           14 #text "\n                "
+|           19 Label Style="Body"
+|             20 #text "Yoga"
+|           15 #text "\n                "
+|           21 Button Text="Join"
+> AwAAAAkCAAAAAAAAAAEWAAAABgAAAFZTdGFjawIXAAAADQAAAAogICAgICAgICAgICAIFgAAAAAAAAAXAAAACAIAAAAAAAAAFgAAAAEYAAAABQAAAExhYmVsAxgAAAAFAAAAU3R5bGUEAAAAQm9keQIZAAAABQAAADEyOjMwCBgAAAAAAAAAGQAAAAgWAAAAAAAAABgAAAABGgAAAAYAAABCdXR0b24DGgAAAAQAAABUZXh0BgAAAEZpbmlzaAgWAAAAAgAAABoAAAA=
+  RemoveChild 2[0]
+  CreateElement 22 VStack
+  CreateText 23 "\n            "
+  InsertChild 22[0] 23
+  InsertChild 2[0] 22
+  CreateElement 24 Label
+  SetAttribute 24 Style=Body
+  CreateText 25 "12:30"
+  InsertChild 24[0] 25
+  InsertChild 22[0] 24
+  CreateElement 26 Button
+  SetAttribute 26 Text=Finish
+  InsertChild 22[2] 26
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/opened" Title="Workouts"
+|       22 VStack
+|         24 Label Style="Body"
+|           25 #text "12:30"
+|         23 #text "\n            "
+|         26 Button Text="Finish"
+> AwAAAAEbAAAABAAAAFBhZ2UDGwAAAAUAAABSb3V0ZQcAAAAvb3BlbmVkCAEAAAABAAAAGwAAAAMbAAAABQAAAFRpdGxlCAAAAFdvcmtvdXRzARwAAAAEAAAATGlzdAIdAAAADQAAAAogICAgICAgICAgICAIHAAAAAAAAAAdAAAACBsAAAAAAAAAHAAAAAEeAAAABwAAAFNlY3Rpb24BHwAAAA0AAABTZWN0aW9uSGVhZGVyAiAAAAAFAAAAVG9kYXkIHwAAAAAAAAAgAAAACB4AAAAAAAAAHwAAAAgcAAAAAAAAAB4AAAABIQAAAAYAAABCdXR0b24DIQAAAAQAAABUZXh0BAAAAFlvZ2EIHAAAAAIAAAAhAAAAASIAAAAGAAAAQnV0dG9uAyIAAAAEAAAAVGV4dAMAAABSdW4IHgAAAAEAAAAiAAAA
+  CreateElement 27 Page
+  SetAttribute 27 Route=/opened
+  InsertChild 1[1] 27
+  SetAttribute 27 Title=Workouts
+  CreateElement 28 List
+  CreateText 29 "\n            "
+  InsertChild 28[0] 29
+  InsertChild 27[0] 28
+  CreateElement 30 Section
+  CreateElement 31 SectionHeader
+  CreateText 32 "Today"
+  InsertChild 31[0] 32
+  InsertChild 30[0] 31
+  InsertChild 28[0] 30
+  CreateElement 33 Button
+  SetAttribute 33 Text=Yoga
+  InsertChild 28[2] 33
+  CreateElement 34 Button
+  SetAttribute 34 Text=Run
+  InsertChild 30[1] 34
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/opened" Title="Workouts"
+|       22 VStack
+|         24 Label Style="Body"
+|           25 #text "12:30"
+|         23 #text "\n            "
+|         26 Button Text="Finish"
+|     27 Page Route="/opened" Title="Workouts"
+|       28 List
+|         30 Section
+|           31 SectionHeader
+|             32 #text "Today"
+|           34 Button Text="Run"
+|         29 #text "\n            "
+|         33 Button Text="Yoga"
+> AwAAAAQbAAAABQAAAFRpdGxl
+  RemoveAttribute 27 Title
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/opened" Title="Workouts"
+|       22 VStack
+|         24 Label Style="Body"
+|           25 #text "12:30"
+|         23 #text "\n            "
+|         26 Button Text="Finish"
+|     27 Page Route="/opened"
+|       28 List
+|         30 Section
+|           31 SectionHeader
+|             32 #text "Today"
+|           34 Button Text="Run"
+|         29 #text "\n            "
+|         33 Button Text="Yoga"

@@ -4,7 +4,7 @@
 
 @* Loads the goals each time it is on top, so it shows what GoalPage saved. *@
 <List>
-    <Section Header="Goals" Footer="@($"Loaded: {loads}")">
+    <Section Footer="@($"Loaded: {loads}")">
         @foreach (var (name, value) in goals)
         {
             <NavigationLink @key="name" Text="@name" Value="@value.ToString()" Route="@Routes.Goal(name: name)" />
@@ -15,6 +15,11 @@
 @code {
     private IReadOnlyList<(string Name, int Value)> goals = [];
     private int loads;
+
+    protected override void OnInitialized()
+    {
+        Title = "Goals";
+    }
 
     protected override async Task OnAppearingAsync()
     {

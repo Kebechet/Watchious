@@ -75,6 +75,12 @@ struct PageView: View {
         .containerBackground(for: .navigation) {
             PageBackgroundView(style: BackgroundStyle(of: page, in: theme))
         }
+        // An empty title would still move the content down. Behind the content, it comes and goes without a new page's views.
+        .background {
+            if let title = page.attribute("Title") {
+                Color.clear.navigationTitle(title)
+            }
+        }
         .toolbar {
             PageToolbar(toolbar: Toolbar(of: page), store: store)
         }

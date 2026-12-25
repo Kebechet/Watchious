@@ -75,6 +75,17 @@ internal fun ColumnScope.ColumnChildren(nodes: List<UiNode>, dispatch: EventDisp
 }
 
 @Composable
+internal fun ColumnScope.ColumnTitleRow(row: ListItem?, dispatch: EventDispatch) {
+    if (row != null) {
+        key(row.node.id) {
+            Box(Modifier.align(Alignment.CenterHorizontally).withinRoundScreen(row.node, LayoutParent.COLUMN)) {
+                SectionHeader(row.node, isListTitle = true, dispatch)
+            }
+        }
+    }
+}
+
+@Composable
 internal fun ColumnScope.ColumnToolbarRow(row: ListItem?, padding: PaddingValues, dispatch: EventDispatch) {
     if (row != null) {
         key(row.node.id) {

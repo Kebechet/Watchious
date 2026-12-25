@@ -32,19 +32,31 @@ import androidx.wear.compose.material3.timeTextCurvedText
 import androidx.wear.compose.material3.timeTextSeparator
 
 // What a page shows on the screen's edges and around its content, wherever it puts it: Wear.TimeText, Wear.CurvedText and its toolbar
-// items (ToolbarItem in C#), the main one of which is the edge button. They take no place in the layout.
+// items (ToolbarItem in C#), the main one of which is the edge button. They take no place in the layout. And its title, which is the
+// header of what it scrolls; a page that doesn't scroll shows none, as the time has its place.
 // A data class, so that a page that rebuilds it with the same nodes doesn't recompose what reads it.
 internal data class ScreenEdges(
     val timeText: UiNode?,
     val curvedText: UiNode?,
     val toolbar: Toolbar,
+    val title: String? = null,
 ) {
+    val titleRow: ListItem? = title?.let { text ->
+        val header = UiNode(TITLE_ROW_ID, "SectionHeader")
+        header.children += UiNode(TITLE_TEXT_ID, UiNode.TEXT_TYPE).also { it.text = text }
+        ListItem(header, isEnabled = true)
+    }
+
     val isEmpty: Boolean get() = timeText == null && curvedText == null && toolbar.primary == null
 
     companion object {
         val None = ScreenEdges(null, null, Toolbar.None)
     }
 }
+
+// Which no control from C# has, nor a toolbar's row.
+private const val TITLE_ROW_ID = -3
+private const val TITLE_TEXT_ID = -4
 
 internal val LocalScreenEdges = compositionLocalOf { ScreenEdges.None }
 
@@ -67,7 +79,7 @@ internal fun UiNode.screenEdges(): ScreenEdges {
         node.children.forEach { visit(it, isEnabled) }
     }
     children.forEach { visit(it, isParentEnabled = true) }
-    return ScreenEdges(timeText, curvedText, Toolbar.of(toolbarItems))
+    return ScreenEdges(timeText, curvedText, Toolbar.of(toolbarItems), attribute("Title"))
 }
 
 // Whether a page draws its own ScreenScaffold, which shows the edges; another page gets one from the navigation stack.
