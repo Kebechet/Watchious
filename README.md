@@ -1451,6 +1451,7 @@ dependencies {
 | `IPermissions` ([more](#asking-for-a-permission)) | each framework's own question: Core Location, `UNUserNotificationCenter`, `AVAudioApplication`, Core Bluetooth, Core Motion | Android's runtime permissions |
 | `IDeviceDisplay` | `KeepScreenOn`: an extended runtime session. `MainDisplayInfo`: `WKInterfaceDevice.screenBounds` and `screenScale` | `KeepScreenOn`: `FLAG_KEEP_SCREEN_ON`. `MainDisplayInfo`: `DisplayMetrics`; `MainDisplayInfoChanged` when its density changes |
 | `IAppInfo` | the app's Info.plist. `ShowSettingsUI` throws `FeatureNotSupportedException` | `PackageManager`. `ShowSettingsUI` opens the app's page in the settings |
+| `ILauncher`, `IBrowser` ([more](#links)) | `openSystemURL`, Handoff | an `ACTION_VIEW` intent, `RemoteActivityHelper` for the phone |
 | `IFileSystem` ([more](#files-in-the-app)) | `Library` and `Library/Caches`, and the app's bundle | the app's files and cache folders, and its assets |
 | `ITextToSpeech` | `AVSpeechSynthesizer` | `TextToSpeech`: ⚠️ at most 4,000 characters at a time, a longer text throws `ArgumentException` (https://github.com/Kebechet/Watchious/issues/31) |
 | `IAccessibilitySettings` ([more](#animations)) | SwiftUI's environment: `accessibilityReduceMotion`, `accessibilityReduceTransparency`, `colorSchemeContrast`, `accessibilityVoiceOverEnabled` | `AccessibilityManager` and the "Remove animations" setting |
@@ -1705,6 +1706,42 @@ An app that fetches, records or draws a lot does less when the user wants the wa
 - ⚠️ watchOS tells no app about its battery, so Watchious reads it every ten seconds while `BatteryInfoChanged` has a handler. An app that
   isn't on the screen and has no session gets no event, on Wear OS once Android freezes it.
 - The events cost nothing while nobody listens.
+
+### Links
+
+A link belongs on the phone: hardly any watch has a browser. `ILauncher.OpenOnPhoneAsync` sends it there, such as a "read more" or the phone
+app's page in its store:
+
+```csharp
+var result = await Launcher.OpenOnPhoneAsync(new Uri("https://example.com/article"));
+text = result switch
+{
+    OpenOnPhoneResult.Opened => "Open on your phone",
+    OpenOnPhoneResult.Offered => "Tap Safari in your iPhone's app switcher",
+    _ => "Keep your phone near and try again",
+};
+```
+
+- Wear OS opens the link on the paired phone, also on an iPhone: `Opened`. `Failed` means that no phone is near, or that it has nothing for the
+  link.
+- ⚠️ watchOS lets no app open something on the iPhone. The watch offers the page there with Handoff: `Offered`. It stands at the bottom of the
+  iPhone's app switcher as long as the watch app is on the screen, for ten minutes at most, so tell the user where to look.
+
+On the watch itself, `ILauncher.OpenAsync` opens a link with another app and returns false when there is none: `tel:` calls and `sms:` writes a
+message. An Apple Watch knows only these two, and the links of other watch apps (universal links); for other web pages watchOS tells the user to
+use the iPhone. `CanOpenAsync` asks without opening. ⚠️ Android shows an app only the apps it looks for. The host names the common links; add
+the scheme of another app to your `Platforms/WearOS/AndroidManifest.xml`:
+
+```xml
+<queries>
+  <intent>
+    <action android:name="android.intent.action.VIEW" />
+    <data android:scheme="spotify" />
+  </intent>
+</queries>
+```
+
+`IBrowser.OpenAsync` shows a page in the watch's browser, and returns false without one, as on every Apple Watch.
 
 ### Files in the app
 

@@ -32,6 +32,8 @@ internal static class PreviewEssentials
         services.AddSingleton<IBattery, PreviewBattery>();
         services.AddSingleton<IThermalStatus, PreviewThermalStatus>();
         services.AddSingleton<IWaterLock>(provider => new PreviewWaterLock(watch, provider.GetRequiredService<ILoggerFactory>()));
+        services.AddSingleton<ILauncher>(provider => new PreviewLauncher(watch, provider.GetRequiredService<ILoggerFactory>()));
+        services.AddSingleton<IBrowser, PreviewBrowser>();
         services.AddSingleton<IConnectivity, PreviewConnectivity>();
         services.AddSingleton<IPreferences>(Preferences);
         services.AddSingleton<ISecureStorage>(SecureStorage);
@@ -161,6 +163,49 @@ internal static class PreviewEssentials
     }
 
     // The page stays usable.
+    // Opens nothing on the computer: the log has the links.
+    private sealed class PreviewLauncher(PreviewWatch watch, ILoggerFactory loggers) : ILauncher
+    {
+        private bool IsAppleWatch => watch.Platform == PreviewPlatform.watchOS;
+
+        public Task<bool> CanOpenAsync(Uri uri)
+        {
+            return Task.FromResult(Link.IsAppleWatchLink(uri));
+        }
+
+        public Task<bool> OpenAsync(Uri uri)
+        {
+            var isOpened = Link.IsAppleWatchLink(uri) || Link.IsWebPage(uri);
+            if (isOpened)
+            {
+                PreviewLog(loggers).LogInformation("Opens {Link} on the watch", uri);
+            }
+
+            return Task.FromResult(isOpened);
+        }
+
+        public Task<OpenOnPhoneResult> OpenOnPhoneAsync(Uri uri)
+        {
+            Link.ThrowIfRelative(uri);
+            if (IsAppleWatch)
+            {
+                Link.ThrowIfNotForAppleWatch(uri);
+            }
+
+            PreviewLog(loggers).LogInformation(IsAppleWatch ? "Offers {Link} on the iPhone" : "Opens {Link} on the phone", uri);
+            return Task.FromResult(IsAppleWatch ? OpenOnPhoneResult.Offered : OpenOnPhoneResult.Opened);
+        }
+    }
+
+    private sealed class PreviewBrowser : IBrowser
+    {
+        public Task<bool> OpenAsync(Uri uri)
+        {
+            Link.ThrowIfNoWebPage(uri);
+            return Task.FromResult(false);
+        }
+    }
+
     private sealed class PreviewWaterLock(PreviewWatch watch, ILoggerFactory loggers) : IWaterLock
     {
         public bool IsSupported => watch.Platform == PreviewPlatform.watchOS;
