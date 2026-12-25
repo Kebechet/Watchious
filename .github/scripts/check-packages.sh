@@ -141,7 +141,7 @@ expect_entries() {
     local id="$1" pattern
     shift
     for pattern in "$@"; do
-        printf '%s\n' "$ENTRIES" | grep -qE "^$pattern\$" || error "$id has no file matching $pattern."
+        grep -qE "^$pattern\$" <<< "$ENTRIES" || error "$id has no file matching $pattern."
     done
 }
 
@@ -186,7 +186,7 @@ appicon_binaries() {
 # For an error about a native library inside the AAR .NET for Android makes of the project: .NET for Android 36.1.69
 # (workload set 10.0.401) on Windows copies a dependency's native libraries into it, CI's (10.0.404) doesn't.
 native_hint() {
-    if printf '%s\n' "$1" | grep -q '\.so$'; then
+    if grep -q '\.so$' <<< "$1"; then
         echo " A native library inside $name.aar can come from the .NET for Android that packed it: pack with the workload set CI uses (10.0.404, DOTNET_WORKLOAD_SET in .github/workflows/packages.yml), or check the packages artifact of a CI run."
     fi
 }
@@ -214,7 +214,7 @@ apk_libraries() {
                 echo "$library:"
             fi
         done
-        if printf '%s\n' "$entries" | grep -qxF kotlin/kotlin.kotlin_builtins; then
+        if grep -qxF kotlin/kotlin.kotlin_builtins <<< "$entries"; then
             echo "org.jetbrains.kotlin:kotlin-stdlib:"
         fi
         printf '%s\n' "$entries" | grep -E '^lib/[^/]+/[^/]+\.so$' | sed 's|.*/||' || true
@@ -315,8 +315,8 @@ for id in "${IDS[@]}"; do
     # Packed on Linux, a PackagePath such as host\watchOS\ gives entries like host/watchOS//file.
     malformed="$(printf '%s\n' "$ENTRIES" | grep -F -e '//' -e "$BACKSLASH" || true)"
     [ -z "$malformed" ] || error "$id has entries with an empty folder or a backslash in their path: $(words "$malformed")"
-    printf '%s\n' "$nuspec" | grep -qF "<id>$id</id>" || error "$id: its nuspec doesn't say <id>$id</id>."
-    printf '%s\n' "$nuspec" | grep -qF "<version>$VERSION</version>" || error "$id: its nuspec doesn't say <version>$VERSION</version>."
+    grep -qF "<id>$id</id>" <<< "$nuspec" || error "$id: its nuspec doesn't say <id>$id</id>."
+    grep -qF "<version>$VERSION</version>" <<< "$nuspec" || error "$id: its nuspec doesn't say <version>$VERSION</version>."
 
     while IFS= read -r dependency; do
         [ -n "$dependency" ] || continue
@@ -325,7 +325,7 @@ for id in "${IDS[@]}"; do
         case "$dependency_id" in
             Watchious.*) error "$id depends on the old id $dependency_id." ;;
             Kebechet.Watchious.*)
-                printf '%s\n' "${IDS[@]}" | grep -qxF "$dependency_id" || error "$id depends on $dependency_id, which isn't one of the 11 packages."
+                [[ " ${IDS[*]} " = *" $dependency_id "* ]] || error "$id depends on $dependency_id, which isn't one of the 11 packages."
                 [ "$dependency_version" = "$VERSION" ] || [ "$dependency_version" = "[$VERSION]" ] \
                     || error "$id depends on $dependency_id $dependency_version, not $VERSION."
                 ;;
@@ -369,7 +369,7 @@ for id in "${IDS[@]}"; do
             expect_exactly "$id" host/watchOS/ "$(source_files "$ROOT/src/$name/watchOS" '*.swift')"
             ;;
         Sdk)
-            printf '%s\n' "$nuspec" | grep -q '<packageType name="MSBuildSdk"' || error "$id isn't of package type MSBuildSdk."
+            grep -q '<packageType name="MSBuildSdk"' <<< "$nuspec" || error "$id isn't of package type MSBuildSdk."
             expect_exactly "$id" Sdk/ "$(source_files "$ROOT/src/$name/Sdk")"
             expect_exactly "$id" build/ "$(source_files "$ROOT/src/$name/build"; echo Watchious.Sdk.Version.props)"
             expect_exactly "$id" tools/ "$(source_files "$ROOT/src/$name/tools")"
@@ -394,12 +394,12 @@ for id in "${IDS[@]}"; do
             license='MIT AND Apache-2.0 AND MS-PL AND BSD-3-Clause'
             # The version the SDK adds its packages at, its own, written at pack time.
             version_props="$(unzip -p "$PACKAGE" build/Watchious.Sdk.Version.props 2>/dev/null | tr -d '\r' || true)"
-            printf '%s\n' "$version_props" | grep -qF "<WatchiousVersion>$VERSION</WatchiousVersion>" \
+            grep -qF "<WatchiousVersion>$VERSION</WatchiousVersion>" <<< "$version_props" \
                 || error "$id: build/Watchious.Sdk.Version.props doesn't set WatchiousVersion to $VERSION."
             symbols=false
             ;;
         Templates)
-            printf '%s\n' "$nuspec" | grep -q '<packageType name="Template"' || error "$id isn't of package type Template."
+            grep -q '<packageType name="Template"' <<< "$nuspec" || error "$id isn't of package type Template."
             expect_exactly "$id" content/ "$(source_files "$ROOT/src/$name/content")"
             template_project="$(unzip -p "$PACKAGE" content/watchious/WatchiousApp1.csproj 2>/dev/null | tr -d '\r' | head -1 || true)"
             [ "$template_project" = '<Project Sdk="Kebechet.Watchious.Sdk/WATCHIOUS_SDK_VERSION">' ] \
@@ -426,9 +426,9 @@ for id in "${IDS[@]}"; do
             ;;
     esac
 
-    printf '%s\n' "$nuspec" | grep -qF '<readme>README.md</readme>' || error "$id: its nuspec has no <readme>README.md</readme>."
+    grep -qF '<readme>README.md</readme>' <<< "$nuspec" || error "$id: its nuspec has no <readme>README.md</readme>."
     readme_source="$ROOT/src/$name/README.md"
-    if ! printf '%s\n' "$ENTRIES" | grep -qxF README.md; then
+    if ! grep -qxF README.md <<< "$ENTRIES"; then
         error "$id has no README.md."
     elif [ ! -f "$readme_source" ]; then
         error "$id: src/$name/README.md doesn't exist."
@@ -440,13 +440,13 @@ for id in "${IDS[@]}"; do
         relative_links="$(grep -oE '\]\([^)]*\)' "$readme_source" | grep -vE '^\]\((https?://|#)' || true)"
         [ -z "$relative_links" ] || error "$id: src/$name/README.md has links relative to the repository, which nuget.org can't follow: $(words "$relative_links")"
     fi
-    printf '%s\n' "$nuspec" | grep -qF '<icon>icon.png</icon>' || error "$id: its nuspec has no <icon>icon.png</icon>."
-    if ! printf '%s\n' "$ENTRIES" | grep -qxF icon.png; then
+    grep -qF '<icon>icon.png</icon>' <<< "$nuspec" || error "$id: its nuspec has no <icon>icon.png</icon>."
+    if ! grep -qxF icon.png <<< "$ENTRIES"; then
         error "$id has no icon.png."
     elif [ -f "$ICON" ]; then
         unzip -p "$PACKAGE" icon.png | cmp -s - "$ICON" || error "$id: its icon.png isn't the repository's icon.png."
     fi
-    printf '%s\n' "$nuspec" | grep -qE '<copyright>Copyright \(c\) [0-9]{4} Kebechet</copyright>' \
+    grep -qE '<copyright>Copyright \(c\) [0-9]{4} Kebechet</copyright>' <<< "$nuspec" \
         || error "$id: its nuspec has no <copyright> of Kebechet."
     tags="$(printf '%s\n' "$nuspec" | sed -n 's|.*<tags>\(.*\)</tags>.*|\1|p' | tr ' ' '\n' | sed '/^$/d' | sort -u)"
     missing_tags="$(comm -23 <(printf '%s\n' "$SHARED_TAGS") <(printf '%s\n' "$tags"))"
@@ -454,11 +454,11 @@ for id in "${IDS[@]}"; do
     [ -n "$(comm -13 <(printf '%s\n' "$SHARED_TAGS") <(printf '%s\n' "$tags") | sed '/^$/d')" ] \
         || error "$id has no tags of its own besides the shared ones; add them to its PackageTags."
     release_notes="https://github.com/Kebechet/Watchious/releases/tag/v$VERSION"
-    printf '%s\n' "$nuspec" | grep -qF "<releaseNotes>$release_notes</releaseNotes>" || error "$id: its release notes aren't $release_notes."
-    printf '%s\n' "$nuspec" | grep -qE '<repository type="git" url="https://github.com/Kebechet/Watchious"[^>]* commit="[0-9a-f]{40}"' \
+    grep -qF "<releaseNotes>$release_notes</releaseNotes>" <<< "$nuspec" || error "$id: its release notes aren't $release_notes."
+    grep -qE '<repository type="git" url="https://github.com/Kebechet/Watchious"[^>]* commit="[0-9a-f]{40}"' <<< "$nuspec" \
         || error "$id: its nuspec has no <repository> with the commit."
 
-    printf '%s\n' "$nuspec" | grep -qF "<license type=\"expression\">$license</license>" \
+    grep -qF "<license type=\"expression\">$license</license>" <<< "$nuspec" \
         || error "$id: its license isn't the expression '$license': $(printf '%s\n' "$nuspec" | grep -oE '<license[^<]*</license>' || echo none)."
     bundled="$(maven_libraries "$ROOT/src/$name/$name.csproj"; bundled_binaries; apk_libraries; appicon_binaries)"
     notices="$(unzip -p "$PACKAGE" THIRD-PARTY-NOTICES.txt 2>/dev/null | tr -d '\r' || true)"
@@ -469,7 +469,7 @@ for id in "${IDS[@]}"; do
         error "$id: its license is '$license', but it has no THIRD-PARTY-NOTICES.txt."
     else
         unnamed="$(printf '%s\n' "$bundled" | sed '/^$/d' | while IFS= read -r binary; do
-            printf '%s\n' "$notices" | grep -qF "$binary" || echo "$binary"
+            grep -qF "$binary" <<< "$notices" || echo "$binary"
         done)"
         [ -z "$unnamed" ] || error "$id: its THIRD-PARTY-NOTICES.txt doesn't name what it bundles: $(words "$unnamed").$(native_hint "$unnamed")"
     fi
