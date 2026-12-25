@@ -283,21 +283,23 @@ public class PreviewTests
         using var socket = await ConnectAsync(server, "platform=wearos&battery=20");
         var tree = new HostTree();
         tree.Apply(Patch.ReadAll(await ReceiveAsync(socket)));
-        var before = Values(tree);
+        var before = Numbers(tree);
 
         // Act
         await SendAsync(socket, new { settings = new { battery = "5" } });
-        while (!Values(tree).Contains("5%"))
+        while (!Numbers(tree).Contains("5"))
         {
             tree.Apply(Patch.ReadAll(await ReceiveAsync(socket)));
         }
 
         // Assert
-        before.ShouldContain("20%");
+        before.ShouldContain("20");
 
-        static List<string?> Values(HostTree tree)
+        // Without the percent sign, which has a space before it in some languages.
+        static List<string> Numbers(HostTree tree)
         {
-            return tree.Root.Descendants().Where(node => node.Type == "LabeledContent").Select(node => node.Attribute("Value")).ToList();
+            return tree.Root.Descendants().Where(node => node.Type == "LabeledContent")
+                .Select(node => string.Concat(node.Attribute("Value")!.Where(char.IsAsciiDigit))).ToList();
         }
     }
 

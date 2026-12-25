@@ -101,23 +101,25 @@ public class LiveTests
         var settings = await ReceiveAsync(page, cancellationToken);
         var watches = await ReceiveAsync(page, cancellationToken);
         var first = await StartHostAsync(http, "/power", cancellationToken);
-        await first.ReceiveUntilAsync(() => Values(first).Contains("80%"), cancellationToken);
+        await first.ReceiveUntilAsync(() => Numbers(first).Contains("80"), cancellationToken);
 
         // Act
         await page.SendAsync("""{"settings":{"battery":"15"}}"""u8.ToArray(), WebSocketMessageType.Text, endOfMessage: true, cancellationToken);
-        await first.ReceiveUntilAsync(() => Values(first).Contains("15%"), cancellationToken);
+        await first.ReceiveUntilAsync(() => Numbers(first).Contains("15"), cancellationToken);
         var second = await StartHostAsync(http, "/power", cancellationToken);
 
         // Assert
-        await second.ReceiveUntilAsync(() => Values(second).Contains("15%"), cancellationToken);
+        await second.ReceiveUntilAsync(() => Numbers(second).Contains("15"), cancellationToken);
         settings.GetProperty("settings").GetProperty("battery").GetString().ShouldBe("80");
         watches.GetProperty("watches").GetInt32().ShouldBe(0);
         (await ReceiveAsync(page, cancellationToken)).GetProperty("watches").GetInt32().ShouldBe(1);
         (await ReceiveAsync(page, cancellationToken)).GetProperty("watches").GetInt32().ShouldBe(2);
 
-        static List<string?> Values(FakeLiveHost host)
+        // Without the percent sign, which has a space before it in some languages.
+        static List<string> Numbers(FakeLiveHost host)
         {
-            return host.Mirror.Root.Descendants().Where(node => node.Type == "LabeledContent").Select(node => node.Attribute("Value")).ToList();
+            return host.Mirror.Root.Descendants().Where(node => node.Type == "LabeledContent")
+                .Select(node => string.Concat(node.Attribute("Value")!.Where(char.IsAsciiDigit))).ToList();
         }
     }
 
