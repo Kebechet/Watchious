@@ -37,7 +37,9 @@ internal fun WatchLabel(node: UiNode, parent: LayoutParent, modifier: Modifier) 
             .wrapContentHeight(),
         color = node.textColor() ?: Color.Unspecified,
         style = if (node.isCounting()) textStyle.copy(fontFeatureSettings = EQUAL_DIGITS) else textStyle,
-        textAlign = node.textAlign(default = if (isInSectionPart) LocalTextConfiguration.current.textAlign ?: TextAlign.Start else TextAlign.Center),
+        textAlign = node.textAlign(
+            default = if (isInSectionPart) LocalTextConfiguration.current.textAlign ?: TextAlign.Start else if (parent == LayoutParent.CARD) TextAlign.Start else TextAlign.Center,
+        ),
         maxLines = node.maxLines() ?: Int.MAX_VALUE,
         overflow = node.textOverflow(),
     )

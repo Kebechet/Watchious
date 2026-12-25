@@ -1,0 +1,31 @@
+@page "/trip/{Name}"
+@inherits PageBase
+@inject INavigation Navigation
+
+<ScrollView>
+    <VStack Spacing="8">
+        @if (trip is null)
+        {
+            <Label>There is no such run.</Label>
+        }
+        else
+        {
+            <Label Style="TextStyle.LargeTitle">@trip.Distance</Label>
+            <Label Style="TextStyle.Caption">@trip.Time</Label>
+        }
+        <Button Text="Done" OnClick="() => Navigation.GoBackAsync()" />
+    </VStack>
+</ScrollView>
+
+@code {
+    private Trip? trip;
+
+    [Parameter]
+    public string Name { get; set; } = "";
+
+    protected override void OnInitialized()
+    {
+        Title = Name;
+        trip = Trip.All.FirstOrDefault(known => known.Name == Name);
+    }
+}

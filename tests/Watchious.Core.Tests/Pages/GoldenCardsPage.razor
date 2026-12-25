@@ -1,0 +1,45 @@
+@inherits GoldenPage
+
+@* Step 0: a card that is a button, and one that is not. Step 1: other looks of the same cards. Step 2: a picture and a disabled card.
+   Step 3: cards in a List. Step 4: their other looks there. Step 5: side by side. *@
+@if (State.Step < 3)
+{
+    <ScrollView>
+        <VStack>
+            <Card Title="Morning run" Time="7:30" Subtitle="@(State.Step == 2 ? null : "Today")" Icon="@(State.Step == 0 ? Icon.Run : null)"
+                  Style="@(State.Step == 1 ? CardStyle.Outlined : CardStyle.Filled)" BackgroundImageSource="@(State.Step == 2 ? "golden_photo" : null)"
+                  OnClick="@(State.Step == 1 ? default : EventCallback.Factory.Create(this, Count))">
+                @if (State.Step < 2)
+                {
+                    <Label>5 km</Label>
+                }
+            </Card>
+            <Card BackgroundColor="@(State.Step == 1 ? Colors.Gold : null)" IsEnabled="@(State.Step < 2)" OnClick="@(State.Step < 2 ? default : EventCallback.Factory.Create(this, Count))">
+                <Label Style="TextStyle.Headline">@count runs</Label>
+                <Label HorizontalOptions="LayoutOptions.End">This week</Label>
+            </Card>
+        </VStack>
+    </ScrollView>
+}
+else if (State.Step < 5)
+{
+    <List>
+        <Card Title="Lake" Subtitle="8 km" Style="@(State.Step == 3 ? CardStyle.Filled : CardStyle.Outlined)" OnClick="Count" />
+        <Card Title="Forest" AppleSymbol="tree" MaterialIcon="Park" BackgroundImageSource="@(State.Step == 3 ? null : "golden_photo")">
+            <Button Text="Go" OnClick="Count" />
+        </Card>
+    </List>
+}
+else
+{
+    <HStack Spacing="6">
+        <Card Title="142" Subtitle="bpm" />
+        <Card Title="5.2" Subtitle="km" MinimumHeightRequest="90" />
+    </HStack>
+}
+
+@code {
+    private int count;
+
+    private void Count() => count++;
+}

@@ -46,7 +46,7 @@ internal fun UiNode.viewModifier(dispatch: EventDispatch): Modifier {
 }
 
 // These have a shape of their own, which their Background fills.
-private val OWN_SHAPES = setOf("Button", "IconButton", "Toggle", "TextField", "NavigationLink")
+private val OWN_SHAPES = setOf("Button", "IconButton", "Toggle", "TextField", "NavigationLink", "Card")
 
 private fun UiNode.drawsOwnBackground(): Boolean = type in OWN_SHAPES
 

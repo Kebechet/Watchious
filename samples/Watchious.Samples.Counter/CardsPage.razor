@@ -1,0 +1,32 @@
+@page "/cards"
+@inherits PageBase
+@inject INavigation Navigation
+
+<List>
+    @foreach (var trip in Trip.All)
+    {
+        <Card @key="trip" Title="@trip.Name" Time="@trip.Time" Subtitle="@trip.Distance" Icon="Icon.Run" BackgroundImageSource="@trip.Picture"
+              OnClick="() => Navigation.GoToAsync(Routes.Trip(name: trip.Name))" />
+    }
+    <Card Title="This week" Style="CardStyle.Outlined">
+        <Label>34 km in 3 runs</Label>
+    </Card>
+    <Card Title="Next goal" Background="@Evening">
+        <Label>@($"{goal} km")</Label>
+        <Button Text="+5 km" OnClick="() => goal += 5" />
+    </Card>
+</List>
+
+@code {
+    private static readonly Brush Evening = new LinearGradientBrush(
+        [new GradientStop(Color.FromArgb("#1F4E79"), 0), new GradientStop(Color.FromArgb("#7A3E9D"), 1)],
+        new Point(0, 0),
+        new Point(1, 1));
+
+    private int goal = 40;
+
+    protected override void OnInitialized()
+    {
+        Title = "Cards";
+    }
+}

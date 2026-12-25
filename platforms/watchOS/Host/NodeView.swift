@@ -85,6 +85,10 @@ struct NodeView: View {
             .environment(\.watchiousLayoutParent, .stack)
         case "SectionHeader", "SectionFooter":
             SectionPartView(node: node, store: store)
+        case "Card":
+            CardNode(node: node, store: store) {
+                dispatch("click")
+            }
         case "LabeledContent":
             LabeledContentNode(node: node, store: store)
         case "Image":

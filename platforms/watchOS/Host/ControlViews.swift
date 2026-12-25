@@ -22,6 +22,8 @@ struct ListRowBackground: View {
     var body: some View {
         if row.type == "IconButton" || (row.type == "Button" && (row.isCompactButton || ButtonLook(of: row) == .plain)) {
             Color.clear
+        } else if row.type == "Card" {
+            CardBackground(node: row, shape: ContainerRelativeShape())
         } else if row.drawsOwnBackground, let style = BackgroundStyle(of: row, in: theme) {
             FillView(node: row, style: style, shape: ContainerRelativeShape())
         } else if row.type == "Button", ButtonLook(of: row) == .filled {

@@ -22,9 +22,10 @@ struct AccessibilityModifier: ViewModifier {
     // SwiftUI gives what a stack gets to each control in it, unless it is an element itself.
     @ViewBuilder
     private func element(_ content: Content, isUsed: Bool, isNamed: Bool) -> some View {
-        if isUsed, node.isAccessibilityContainer {
+        let isPlainCard = node.type == "Card" && !node.isCardButton
+        if isPlainCard || (isUsed && node.isAccessibilityContainer) {
             let canPartsBeUsed = node.fillsPage || node.children.contains { $0.canBeUsed }
-            content.accessibilityElement(children: canPartsBeUsed ? .contain : isNamed ? .ignore : node.isTappable ? .combine : .contain)
+            content.accessibilityElement(children: canPartsBeUsed ? .contain : isNamed ? .ignore : isPlainCard || node.isTappable ? .combine : .contain)
         } else {
             content
         }

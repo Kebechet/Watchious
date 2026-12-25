@@ -8,9 +8,10 @@ struct ViewPropertiesModifier: ViewModifier {
     let store: WatchiousStore
     @Environment(\.appTheme) private var theme
     @Environment(\.watchiousIsListRow) private var isListRow
+    @Environment(\.watchiousLayoutParent) private var parent
 
     func body(content: Content) -> some View {
-        let alignment = node.type == "Label" ? node.textAlignment(isListRow: isListRow) : .center
+        let alignment = node.type == "Label" ? node.textAlignment(isLeading: isListRow || parent == .card) : .center
         RequestedSizeLayout(size: RequestedSize(of: node), alignment: alignment) {
             content
         }
@@ -37,7 +38,7 @@ extension View {
 extension UiNode {
     // These have a shape of their own, which their Background fills.
     var drawsOwnBackground: Bool {
-        ["Button", "IconButton", "Toggle", "TextField", "NavigationLink"].contains(type)
+        ["Button", "IconButton", "Toggle", "TextField", "NavigationLink", "Card"].contains(type)
     }
 
     var isInvisible: Bool {

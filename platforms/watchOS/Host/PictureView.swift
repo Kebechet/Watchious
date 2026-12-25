@@ -40,13 +40,12 @@ struct PictureView: View {
     }
 }
 
-// A picture that the page has as bytes, or one from the web with its Placeholder until it is loaded.
-struct LoadedPictureView: View {
-    let node: UiNode
-    let address: String
+// A picture that the page has as bytes, or one from the web, which is nil until it is loaded.
+struct PictureLoader<Content: View>: View {
+    let source: PictureSource
+    // SwiftUI doesn't run the task of an EmptyView.
+    @ViewBuilder let content: (UIImage?) -> Content
     @State private var loaded: Loaded?
-    @Environment(\.watchiousLayoutParent) private var parent
-    @Environment(\.displayScale) private var displayScale
     @Environment(\.scenePhase) private var scenePhase
 
     private struct Loaded {
@@ -60,14 +59,10 @@ struct LoadedPictureView: View {
     }
 
     var body: some View {
-        let source = source
         if source.isInPage {
-            if let picture = ImageLoader.shared.decodedPicture(source) {
-                PictureView(node: node, picture: picture)
-            }
+            content(ImageLoader.shared.decodedPicture(source))
         } else {
-            let picture = loaded?.source == source ? loaded?.picture : ImageLoader.shared.loadedPicture(source)
-            content(picture ?? node.appPicture("Placeholder"))
+            content(loaded?.source == source ? loaded?.picture : ImageLoader.shared.loadedPicture(source))
                 // Again when the app comes back: a watch is often without a connection for a while.
                 .task(id: Attempt(source: source, isActive: scenePhase == .active)) {
                     if loaded?.source != source, let picture = await ImageLoader.shared.load(source) {
@@ -76,13 +71,27 @@ struct LoadedPictureView: View {
                 }
         }
     }
+}
+
+// An Image's, with its Placeholder until it is loaded.
+struct LoadedPictureView: View {
+    let node: UiNode
+    let address: String
+    @Environment(\.watchiousLayoutParent) private var parent
+    @Environment(\.displayScale) private var displayScale
+
+    var body: some View {
+        PictureLoader(source: source) { picture in
+            content(picture)
+        }
+    }
 
     @ViewBuilder
-    private func content(_ picture: UIImage?) -> some View {
-        if let picture {
+    private func content(_ loaded: UIImage?) -> some View {
+        if let picture = loaded ?? node.appPicture("Placeholder") {
             PictureView(node: node, picture: picture)
-        } else {
-            // Its room, as far as the page gives it, so that nothing moves when it arrives. SwiftUI doesn't run the task of an EmptyView.
+        } else if !source.isInPage {
+            // Its room, as far as the page gives it, so that nothing moves when it arrives.
             let requested = RequestedSize(of: node)
             let width = node.isPictureAcrossWidth(in: parent) ? .infinity : requested.width ?? 0
             Color.clear.frame(maxWidth: width, maxHeight: requested.height ?? 0)

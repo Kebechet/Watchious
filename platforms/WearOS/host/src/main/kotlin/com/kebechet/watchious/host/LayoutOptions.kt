@@ -27,6 +27,9 @@ internal enum class LayoutParent {
     // A List or a Section: the same, with a LabeledContent's texts in line with the ones in buttons and headers.
     LIST,
 
+    // A Card: the same as a COLUMN, but what has no HorizontalOptions is at the start.
+    CARD,
+
     // An HStack: places a child by its VerticalOptions, within the row's height.
     ROW,
 
@@ -71,9 +74,10 @@ internal fun UiNode.takesNoPlace(): Boolean =
 // Every child gets the same box, so a change of options keeps the control's state.
 @Composable
 internal fun ColumnScope.ColumnChildren(nodes: List<UiNode>, dispatch: EventDispatch, parent: LayoutParent = LayoutParent.COLUMN) {
+    val default = if (parent == LayoutParent.CARD) LayoutOption.START else null
     nodes.filterNot { it.takesNoPlace() }.forEach { node ->
         key(node.id) {
-            Box(Modifier.align(node.horizontalOptions().horizontal()).withinRoundScreen(node, parent)) {
+            Box(Modifier.align((node.horizontalOptions() ?: default).horizontal()).withinRoundScreen(node, parent)) {
                 RenderNode(node, dispatch, parent)
             }
         }

@@ -346,6 +346,7 @@ main {
 
 /* These take the whole width, less their margin. */
 .vstack,
+.card,
 .button,
 .toggle,
 .progress-view,
@@ -720,6 +721,118 @@ main {
 .watchos .navigation-link .value {
     font-size: 17px;
     text-align: end;
+}
+
+/* Card.cs. In a watchOS List the row is its shape (preview.js, applyViewProperties). */
+.card {
+    display: flex;
+    flex-direction: column;
+    min-height: 44px;
+    padding: 10px 12px;
+    border-radius: 20px;
+    gap: 2px;
+    text-align: start;
+    overflow-wrap: break-word;
+}
+
+.wearos .card {
+    min-height: 64px;
+    padding: 12px;
+    border-radius: 26px;
+    gap: 0;
+}
+
+.watchos .list > .row > .card {
+    min-height: 0;
+    padding: 0;
+    border-radius: 0;
+}
+
+.wearos .card,
+.watchos :not(.row) > .card {
+    background: var(--surface);
+    color: var(--on-surface);
+}
+
+.card.clickable {
+    cursor: pointer;
+    user-select: none;
+}
+
+/* On an Apple Watch a time that has no room beside the title is above it. */
+.card-heading {
+    display: flex;
+    flex-wrap: wrap-reverse;
+    align-items: baseline;
+    column-gap: 4px;
+}
+
+.wearos .card-heading {
+    flex-wrap: nowrap;
+}
+
+.card-heading.stacked {
+    flex-direction: column-reverse;
+}
+
+.card-title {
+    flex: 1 0 auto;
+    max-width: 100%;
+    font-size: 17px;
+    font-weight: 600;
+}
+
+.wearos .card-title {
+    flex: 1;
+    min-width: 0;
+    font-size: 16px;
+    font-weight: 550;
+}
+
+.card-title > .icon {
+    margin-inline-end: 4px;
+    font-size: 18px;
+    vertical-align: text-bottom;
+}
+
+.card-time,
+.card-subtitle {
+    color: color-mix(in srgb, currentColor 65%, transparent);
+    font-size: 14px;
+}
+
+.card-time {
+    white-space: nowrap;
+}
+
+.wearos .card-subtitle {
+    margin-top: 4px;
+    color: #ffdcc2;
+    font-size: 15px;
+    font-weight: 500;
+}
+
+.wearos .card.filled:not(.with-picture) > .card-subtitle {
+    color: color-mix(in srgb, currentColor 65%, transparent);
+}
+
+.card.with-picture :is(.card-time, .card-parts),
+.watchos .card.with-picture > .card-subtitle {
+    color: inherit;
+}
+
+.card-parts {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+.wearos .card:not(.filled) > .card-parts {
+    color: color-mix(in srgb, currentColor 80%, transparent);
+}
+
+.card .label {
+    text-align: start;
 }
 
 .chevron {

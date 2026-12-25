@@ -59,7 +59,7 @@ internal fun WatchImage(node: UiNode, parent: LayoutParent, modifier: Modifier) 
 }
 
 @Composable
-private fun appPicture(name: String?): Painter? {
+internal fun appPicture(name: String?): Painter? {
     val context = LocalContext.current
     val resourceId = remember(name) {
         if (name.isNullOrEmpty()) 0 else context.resources.getIdentifier(name, "drawable", context.packageName)
@@ -81,6 +81,17 @@ private fun UiNode.pictureSource(address: String, fillsWidth: Boolean): PictureS
             screen,
             density.density,
         )
+    }
+}
+
+// What a picture that fills a Card needs.
+@Composable
+internal fun acrossScreen(address: String): PictureSource {
+    val density = LocalDensity.current
+    val configuration = LocalConfiguration.current
+    return with(density) {
+        val screen = Size(configuration.screenWidthDp.dp.toPx(), configuration.screenHeightDp.dp.toPx())
+        PictureSource(address, width = screen.width, height = null, "AspectFill", screen, density.density)
     }
 }
 

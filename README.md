@@ -389,6 +389,7 @@ its code creates a `ClientWebSocket`, a `SocketsHttpHandler` or a class of `Syst
 | ✅ `Section` (rows of a `List` with a header and a footer) | `Section` | `ListHeader` for the list's first row, else `ListSubHeader`; the footer is small text |
 | ✅ `LabeledContent` (a text and its value) | `LabeledContent` | the same as a row of texts |
 | ✅ `NavigationLink` (a row that opens a page) | `Button` with a chevron | tonal `Button` with a chevron, the value below its text |
+| ✅ `Card` (what belongs together, with a title, a time and a picture) | a row of the `List`, or a platter that looks like one | `Card` with the content of a `TitleCard` |
 | ✅ `Label` | `Text`, also with a date or a timer | `Text` |
 | ✅ `Button` | `Button` | `Button`, or `CompactButton` |
 | ✅ `IconButton` (a round button with an icon) | `Button` with a circle as its shape | `IconButton` |
@@ -425,7 +426,7 @@ under MAUI's names, and they look the same on both watches and in the preview:
 | `BackgroundColor`, `Background` | A color or one of MAUI's brushes. The brush wins |
 
 - A control that is smaller than its size sits in the middle of it.
-- The background is a rectangle behind the control, inside its margin. A `Button`, `Toggle` and `TextField` have a shape of
+- The background is a rectangle behind the control, inside its margin. A `Button`, `Card`, `Toggle` and `TextField` have a shape of
   their own, and their background fills that: the capsule of a button, or the whole row of a `List` on an Apple Watch. Their
   text and a `Label`'s turns white or black, whichever can be read on it, unless a `TextColor` says otherwise.
 - The controls on a Wear OS screen's edges have `IsVisible`, and `ToolbarItem` has `IsEnabled` too.
@@ -818,6 +819,37 @@ font size. There is no CSS.
 - In a `List` on an Apple Watch a `Button` is the row. A compact one, an `IconButton`, and buttons in a stack keep their own shape.
 
 The Counter sample's Buttons page shows them.
+
+### Cards
+
+A `Card` shows what belongs together, such as one run of a list. With an `OnClick` the whole card is a button:
+
+```razor
+<List>
+    @foreach (var run in runs)
+    {
+        <Card Title="@run.Name" Time="@run.Time" Icon="Icon.Run" OnClick="() => Navigation.GoToAsync(Routes.Run(run.Id))">
+            <Label>@run.Distance</Label>
+        </Card>
+    }
+    <Card Title="This week" Subtitle="3 runs" Style="CardStyle.Outlined" />
+    <Card Title="Lake" BackgroundImageSource="lake" />
+</List>
+```
+
+- All of its texts are optional. Each platform puts them where its own cards have them: the `Subtitle` is under the `Title` on an Apple Watch
+  and under the content on Wear OS. The `Time` is beside the `Title`, or above it when there is no room, and on Wear OS also when the card has
+  no content.
+- `Icon` is before the `Title`, with `AppleSymbol` and `MaterialIcon` for one platform's own, as in `Image`.
+- `Style="CardStyle.Outlined"` is a line around the card instead of the filled background.
+- `BackgroundImageSource` takes what an `Image`'s `Source` takes. The picture fills the card, and is darkened so that the texts can be read. The
+  card's `Background` shows until a picture from the web is loaded.
+- A card is as wide as there is space, unless it has a `WidthRequest`, and cards in an `HStack` share the width. What is in it starts at its
+  left side, unless it has `HorizontalOptions`.
+- A `Button` in a card keeps its own `OnClick`.
+- VoiceOver and TalkBack read a card's texts together.
+
+The Counter sample's Cards page shows them.
 
 ### Taps, long presses and swipes
 

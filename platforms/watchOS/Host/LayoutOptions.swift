@@ -5,6 +5,8 @@ import SwiftUI
 enum LayoutParent {
     // A VStack or DigitalCrownRotation (StackLayout): places a child by its HorizontalOptions, within its own width.
     case stack
+    // A Card: the same, but what has no HorizontalOptions is at the start.
+    case card
     // A ScrollView or List row, which spans the screen's width: places a child by its HorizontalOptions.
     case column
     // An HStack: places a child by its VerticalOptions, within the row's height.
@@ -142,9 +144,9 @@ struct LayoutOptionsModifier: ViewModifier {
     func body(content: Content) -> some View {
         let keepsIdealWidth = node.keepsOwnWidth && stretchingTypes.contains(node.type)
         switch parent {
-        case .stack, .overlay:
+        case .stack, .card, .overlay:
             content
-                .layoutValue(key: HorizontalOptionKey.self, value: node.layoutOption("HorizontalOptions"))
+                .layoutValue(key: HorizontalOptionKey.self, value: node.layoutOption("HorizontalOptions") ?? (parent == .card ? .start : nil))
                 .layoutValue(key: VerticalOptionKey.self, value: node.layoutOption("VerticalOptions"))
                 .layoutValue(key: KeepsIdealWidthKey.self, value: keepsIdealWidth)
                 .layoutValue(key: HeightUseKey.self, value: HeightUse(of: node))
@@ -176,7 +178,7 @@ struct SpacerPlaceModifier: ViewModifier {
         switch parent {
         case .row, .column, .overlay:
             content
-        case .stack:
+        case .stack, .card:
             content.layoutValue(key: HeightUseKey.self, value: .takesRest)
         case .page:
             content.layoutPriority(HeightUse.takesRest.priority)
