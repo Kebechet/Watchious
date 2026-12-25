@@ -1,5 +1,5 @@
 # Label: with all it can send, without what is optional, and with other values.
-> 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
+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
   Reset
   CreateElement 1 NavigationStack
   SetEvent 1 back=1
@@ -16,6 +16,7 @@
   SetAttribute 5 HorizontalTextAlignment=End
   SetAttribute 5 MaxLines=2
   SetAttribute 5 TextDecorations=Underline
+  SetAttribute 5 AmbientText=--
   SetAttribute 5 HorizontalOptions=Start
   SetAttribute 5 VerticalOptions=End
   SetAttribute 5 IsHeading=true
@@ -35,6 +36,7 @@
   SetAttribute 9 HorizontalTextAlignment=End
   SetAttribute 9 MaxLines=2
   SetAttribute 9 TextDecorations=Underline
+  SetAttribute 9 AmbientText=--
   SetAttribute 9 HorizontalOptions=Start
   SetAttribute 9 VerticalOptions=End
   SetAttribute 9 IsHeading=true
@@ -51,19 +53,20 @@
 |   1 NavigationStack @back=1
 |     2 Page Route="/"
 |       3 VStack
-|         5 Label FontAttributes="Bold" FontSize="20" HorizontalOptions="Start" HorizontalTextAlignment="End" IsHeading="true" LineBreakMode="TailTruncation" MaxLines="2" Style="Title" TextColor="#FFA500FF" TextDecorations="Underline" VerticalOptions="End"
+|         5 Label AmbientText="--" FontAttributes="Bold" FontSize="20" HorizontalOptions="Start" HorizontalTextAlignment="End" IsHeading="true" LineBreakMode="TailTruncation" MaxLines="2" Style="Title" TextColor="#FFA500FF" TextDecorations="Underline" VerticalOptions="End"
 |           6 #text "Count: "
 |           7 #text "0"
 |         4 #text "\n    "
 |         8 HStack
-|           9 Label FontAttributes="Bold" FontSize="20" HorizontalOptions="Start" HorizontalTextAlignment="End" IsHeading="true" LineBreakMode="TailTruncation" MaxLines="2" Style="Title" TextColor="#FFA500FF" TextDecorations="Underline" VerticalOptions="End"
+|           9 Label AmbientText="--" FontAttributes="Bold" FontSize="20" HorizontalOptions="Start" HorizontalTextAlignment="End" IsHeading="true" LineBreakMode="TailTruncation" MaxLines="2" Style="Title" TextColor="#FFA500FF" TextDecorations="Underline" VerticalOptions="End"
 |             10 #text "Count: "
 |             11 #text "0"
-> AwAAAAMFAAAABQAAAFN0eWxlBAAAAEJvZHkEBQAAABcAAABIb3Jpem9udGFsVGV4dEFsaWdubWVudAQFAAAACAAAAE1heExpbmVzBAUAAAAPAAAAVGV4dERlY29yYXRpb25zBAUAAAARAAAASG9yaXpvbnRhbE9wdGlvbnMEBQAAAA8AAABWZXJ0aWNhbE9wdGlvbnMEBQAAAAkAAABJc0hlYWRpbmcEBQAAAAkAAABUZXh0Q29sb3IEBQAAAAgAAABGb250U2l6ZQQFAAAADgAAAEZvbnRBdHRyaWJ1dGVzBAUAAAANAAAATGluZUJyZWFrTW9kZQcHAAAAAQAAADEDCQAAAAUAAABTdHlsZQQAAABCb2R5BAkAAAAXAAAASG9yaXpvbnRhbFRleHRBbGlnbm1lbnQECQAAAAgAAABNYXhMaW5lcwQJAAAADwAAAFRleHREZWNvcmF0aW9ucwQJAAAAEQAAAEhvcml6b250YWxPcHRpb25zBAkAAAAPAAAAVmVydGljYWxPcHRpb25zBAkAAAAJAAAASXNIZWFkaW5nBAkAAAAJAAAAVGV4dENvbG9yBAkAAAAIAAAARm9udFNpemUECQAAAA4AAABGb250QXR0cmlidXRlcwQJAAAADQAAAExpbmVCcmVha01vZGUHCwAAAAEAAAAx
+> AwAAAAMFAAAABQAAAFN0eWxlBAAAAEJvZHkEBQAAABcAAABIb3Jpem9udGFsVGV4dEFsaWdubWVudAQFAAAACAAAAE1heExpbmVzBAUAAAAPAAAAVGV4dERlY29yYXRpb25zBAUAAAALAAAAQW1iaWVudFRleHQEBQAAABEAAABIb3Jpem9udGFsT3B0aW9ucwQFAAAADwAAAFZlcnRpY2FsT3B0aW9ucwQFAAAACQAAAElzSGVhZGluZwQFAAAACQAAAFRleHRDb2xvcgQFAAAACAAAAEZvbnRTaXplBAUAAAAOAAAARm9udEF0dHJpYnV0ZXMEBQAAAA0AAABMaW5lQnJlYWtNb2RlBwcAAAABAAAAMQMJAAAABQAAAFN0eWxlBAAAAEJvZHkECQAAABcAAABIb3Jpem9udGFsVGV4dEFsaWdubWVudAQJAAAACAAAAE1heExpbmVzBAkAAAAPAAAAVGV4dERlY29yYXRpb25zBAkAAAALAAAAQW1iaWVudFRleHQECQAAABEAAABIb3Jpem9udGFsT3B0aW9ucwQJAAAADwAAAFZlcnRpY2FsT3B0aW9ucwQJAAAACQAAAElzSGVhZGluZwQJAAAACQAAAFRleHRDb2xvcgQJAAAACAAAAEZvbnRTaXplBAkAAAAOAAAARm9udEF0dHJpYnV0ZXMECQAAAA0AAABMaW5lQnJlYWtNb2RlBwsAAAABAAAAMQ==
   SetAttribute 5 Style=Body
   RemoveAttribute 5 HorizontalTextAlignment
   RemoveAttribute 5 MaxLines
   RemoveAttribute 5 TextDecorations
+  RemoveAttribute 5 AmbientText
   RemoveAttribute 5 HorizontalOptions
   RemoveAttribute 5 VerticalOptions
   RemoveAttribute 5 IsHeading
@@ -76,6 +79,7 @@
   RemoveAttribute 9 HorizontalTextAlignment
   RemoveAttribute 9 MaxLines
   RemoveAttribute 9 TextDecorations
+  RemoveAttribute 9 AmbientText
   RemoveAttribute 9 HorizontalOptions
   RemoveAttribute 9 VerticalOptions
   RemoveAttribute 9 IsHeading
@@ -96,10 +100,11 @@
 |           9 Label Style="Body"
 |             10 #text "Count: "
 |             11 #text "1"
-> AwAAAAMFAAAABQAAAFN0eWxlBwAAAENhcHRpb24DBQAAABcAAABIb3Jpem9udGFsVGV4dEFsaWdubWVudAUAAABTdGFydAMFAAAADwAAAFRleHREZWNvcmF0aW9ucw0AAABTdHJpa2V0aHJvdWdoAwUAAAARAAAASG9yaXpvbnRhbE9wdGlvbnMEAAAARmlsbAMFAAAADwAAAFZlcnRpY2FsT3B0aW9ucwYAAABDZW50ZXIDBQAAAAkAAABUZXh0Q29sb3IFAAAARXJyb3IDBQAAAAgAAABGb250U2l6ZQQAAAAxMi41AwUAAAAOAAAARm9udEF0dHJpYnV0ZXMMAAAAQm9sZCwgSXRhbGljAwUAAAANAAAATGluZUJyZWFrTW9kZRAAAABNaWRkbGVUcnVuY2F0aW9uBwcAAAABAAAAMgMJAAAABQAAAFN0eWxlBwAAAENhcHRpb24DCQAAABcAAABIb3Jpem9udGFsVGV4dEFsaWdubWVudAUAAABTdGFydAMJAAAADwAAAFRleHREZWNvcmF0aW9ucw0AAABTdHJpa2V0aHJvdWdoAwkAAAARAAAASG9yaXpvbnRhbE9wdGlvbnMEAAAARmlsbAMJAAAADwAAAFZlcnRpY2FsT3B0aW9ucwYAAABDZW50ZXIDCQAAAAkAAABUZXh0Q29sb3IFAAAARXJyb3IDCQAAAAgAAABGb250U2l6ZQQAAAAxMi41AwkAAAAOAAAARm9udEF0dHJpYnV0ZXMMAAAAQm9sZCwgSXRhbGljAwkAAAANAAAATGluZUJyZWFrTW9kZRAAAABNaWRkbGVUcnVuY2F0aW9uBwsAAAABAAAAMg==
+> AwAAAAMFAAAABQAAAFN0eWxlBwAAAENhcHRpb24DBQAAABcAAABIb3Jpem9udGFsVGV4dEFsaWdubWVudAUAAABTdGFydAMFAAAADwAAAFRleHREZWNvcmF0aW9ucw0AAABTdHJpa2V0aHJvdWdoAwUAAAALAAAAQW1iaWVudFRleHQBAAAAPwMFAAAAEQAAAEhvcml6b250YWxPcHRpb25zBAAAAEZpbGwDBQAAAA8AAABWZXJ0aWNhbE9wdGlvbnMGAAAAQ2VudGVyAwUAAAAJAAAAVGV4dENvbG9yBQAAAEVycm9yAwUAAAAIAAAARm9udFNpemUEAAAAMTIuNQMFAAAADgAAAEZvbnRBdHRyaWJ1dGVzDAAAAEJvbGQsIEl0YWxpYwMFAAAADQAAAExpbmVCcmVha01vZGUQAAAATWlkZGxlVHJ1bmNhdGlvbgcHAAAAAQAAADIDCQAAAAUAAABTdHlsZQcAAABDYXB0aW9uAwkAAAAXAAAASG9yaXpvbnRhbFRleHRBbGlnbm1lbnQFAAAAU3RhcnQDCQAAAA8AAABUZXh0RGVjb3JhdGlvbnMNAAAAU3RyaWtldGhyb3VnaAMJAAAACwAAAEFtYmllbnRUZXh0AQAAAD8DCQAAABEAAABIb3Jpem9udGFsT3B0aW9ucwQAAABGaWxsAwkAAAAPAAAAVmVydGljYWxPcHRpb25zBgAAAENlbnRlcgMJAAAACQAAAFRleHRDb2xvcgUAAABFcnJvcgMJAAAACAAAAEZvbnRTaXplBAAAADEyLjUDCQAAAA4AAABGb250QXR0cmlidXRlcwwAAABCb2xkLCBJdGFsaWMDCQAAAA0AAABMaW5lQnJlYWtNb2RlEAAAAE1pZGRsZVRydW5jYXRpb24HCwAAAAEAAAAy
   SetAttribute 5 Style=Caption
   SetAttribute 5 HorizontalTextAlignment=Start
   SetAttribute 5 TextDecorations=Strikethrough
+  SetAttribute 5 AmbientText=?
   SetAttribute 5 HorizontalOptions=Fill
   SetAttribute 5 VerticalOptions=Center
   SetAttribute 5 TextColor=Error
@@ -110,6 +115,7 @@
   SetAttribute 9 Style=Caption
   SetAttribute 9 HorizontalTextAlignment=Start
   SetAttribute 9 TextDecorations=Strikethrough
+  SetAttribute 9 AmbientText=?
   SetAttribute 9 HorizontalOptions=Fill
   SetAttribute 9 VerticalOptions=Center
   SetAttribute 9 TextColor=Error
@@ -121,11 +127,11 @@
 |   1 NavigationStack @back=1
 |     2 Page Route="/"
 |       3 VStack
-|         5 Label FontAttributes="Bold, Italic" FontSize="12.5" HorizontalOptions="Fill" HorizontalTextAlignment="Start" LineBreakMode="MiddleTruncation" Style="Caption" TextColor="Error" TextDecorations="Strikethrough" VerticalOptions="Center"
+|         5 Label AmbientText="?" FontAttributes="Bold, Italic" FontSize="12.5" HorizontalOptions="Fill" HorizontalTextAlignment="Start" LineBreakMode="MiddleTruncation" Style="Caption" TextColor="Error" TextDecorations="Strikethrough" VerticalOptions="Center"
 |           6 #text "Count: "
 |           7 #text "2"
 |         4 #text "\n    "
 |         8 HStack
-|           9 Label FontAttributes="Bold, Italic" FontSize="12.5" HorizontalOptions="Fill" HorizontalTextAlignment="Start" LineBreakMode="MiddleTruncation" Style="Caption" TextColor="Error" TextDecorations="Strikethrough" VerticalOptions="Center"
+|           9 Label AmbientText="?" FontAttributes="Bold, Italic" FontSize="12.5" HorizontalOptions="Fill" HorizontalTextAlignment="Start" LineBreakMode="MiddleTruncation" Style="Caption" TextColor="Error" TextDecorations="Strikethrough" VerticalOptions="Center"
 |             10 #text "Count: "
 |             11 #text "2"

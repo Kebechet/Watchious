@@ -1,0 +1,323 @@
+# What the hosts draw differently on the dimmed always-on screen.
+> AwAAAAsAAAAAAQEAAAAPAAAATmF2aWdhdGlvblN0YWNrBQEAAAAEAAAAYmFjawEAAAAAAAAAAQIAAAAEAAAAUGFnZQMCAAAABQAAAFJvdXRlAQAAAC8IAQAAAAAAAAACAAAACAAAAAAAAAAAAQAAAAEDAAAABgAAAFZTdGFjawMDAAAACgAAAEJhY2tncm91bmQJAAAAIzQ4M0Q4QkZGAgQAAAAJAAAACiAgICAgICAgCAMAAAAAAAAABAAAAAIFAAAACQAAAAogICAgICAgIAgDAAAAAQAAAAUAAAACBgAAAAkAAAAKICAgICAgICAIAwAAAAIAAAAGAAAACAIAAAAAAAAAAwAAAAEHAAAABgAAAEhTdGFjawIIAAAADQAAAAogICAgICAgICAgICAIBwAAAAAAAAAIAAAACAMAAAAAAAAABwAAAAEJAAAABQAAAExhYmVsAwkAAAAFAAAAU3R5bGUEAAAAQm9keQMJAAAACQAAAElzUHJpdmF0ZQQAAAB0cnVlAgoAAAAJAAAAQWRhJ3MgcnVuCAkAAAAAAAAACgAAAAgDAAAAAgAAAAkAAAABCwAAAAUAAABMYWJlbAMLAAAABQAAAFN0eWxlBAAAAEJvZHkDCwAAAAkAAABUZXh0Q29sb3IJAAAAI0ZGRkYwMEZGAgwAAAAGAAAANS4yIGttCAsAAAAAAAAADAAAAAgDAAAABAAAAAsAAAABDQAAAAYAAABIU3RhY2sDDQAAAAcAAABTcGFjaW5nAQAAADgCDgAAAA0AAAAKICAgICAgICAgICAgCA0AAAAAAAAADgAAAAgDAAAABgAAAA0AAAABDwAAAAUAAABJbWFnZQMPAAAABAAAAEljb24FAAAASGVhcnQDDwAAAAkAAABUaW50Q29sb3IJAAAAI0ZGMDAwMEZGCAcAAAAAAAAADwAAAAEQAAAABQAAAExhYmVsAxAAAAAFAAAAU3R5bGUMAAAATGFyZ2VOdW1lcmFsAxAAAAALAAAAQW1iaWVudFRleHQCAAAALS0CEQAAAAMAAAAxNDIIEAAAAAAAAAARAAAACAcAAAACAAAAEAAAAAESAAAACgAAAEljb25CdXR0b24DEgAAAAQAAABJY29uBAAAAFN0b3ADEgAAAAUAAABTdHlsZQYAAABGaWxsZWQDEgAAAAQAAABSb2xlCwAAAERlc3RydWN0aXZlBRIAAAAFAAAAY2xpY2sCAAAAAAAAAAgNAAAAAAAAABIAAAABEwAAAAoAAABJY29uQnV0dG9uAxMAAAAEAAAASWNvbgUAAABQYXVzZQUTAAAABQAAAGNsaWNrAwAAAAAAAAAIDQAAAAIAAAATAAAA
+  Reset
+  CreateElement 1 NavigationStack
+  SetEvent 1 back=1
+  CreateElement 2 Page
+  SetAttribute 2 Route=/
+  InsertChild 1[0] 2
+  InsertChild 0[0] 1
+  CreateElement 3 VStack
+  SetAttribute 3 Background=#483D8BFF
+  CreateText 4 "\n        "
+  InsertChild 3[0] 4
+  CreateText 5 "\n        "
+  InsertChild 3[1] 5
+  CreateText 6 "\n        "
+  InsertChild 3[2] 6
+  InsertChild 2[0] 3
+  CreateElement 7 HStack
+  CreateText 8 "\n            "
+  InsertChild 7[0] 8
+  InsertChild 3[0] 7
+  CreateElement 9 Label
+  SetAttribute 9 Style=Body
+  SetAttribute 9 IsPrivate=true
+  CreateText 10 "Ada's run"
+  InsertChild 9[0] 10
+  InsertChild 3[2] 9
+  CreateElement 11 Label
+  SetAttribute 11 Style=Body
+  SetAttribute 11 TextColor=#FFFF00FF
+  CreateText 12 "5.2 km"
+  InsertChild 11[0] 12
+  InsertChild 3[4] 11
+  CreateElement 13 HStack
+  SetAttribute 13 Spacing=8
+  CreateText 14 "\n            "
+  InsertChild 13[0] 14
+  InsertChild 3[6] 13
+  CreateElement 15 Image
+  SetAttribute 15 Icon=Heart
+  SetAttribute 15 TintColor=#FF0000FF
+  InsertChild 7[0] 15
+  CreateElement 16 Label
+  SetAttribute 16 Style=LargeNumeral
+  SetAttribute 16 AmbientText=--
+  CreateText 17 "142"
+  InsertChild 16[0] 17
+  InsertChild 7[2] 16
+  CreateElement 18 IconButton
+  SetAttribute 18 Icon=Stop
+  SetAttribute 18 Style=Filled
+  SetAttribute 18 Role=Destructive
+  SetEvent 18 click=2
+  InsertChild 13[0] 18
+  CreateElement 19 IconButton
+  SetAttribute 19 Icon=Pause
+  SetEvent 19 click=3
+  InsertChild 13[2] 19
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 VStack Background="#483D8BFF"
+|         7 HStack
+|           15 Image Icon="Heart" TintColor="#FF0000FF"
+|           8 #text "\n            "
+|           16 Label AmbientText="--" Style="LargeNumeral"
+|             17 #text "142"
+|         4 #text "\n        "
+|         9 Label IsPrivate="true" Style="Body"
+|           10 #text "Ada's run"
+|         5 #text "\n        "
+|         11 Label Style="Body" TextColor="#FFFF00FF"
+|           12 #text "5.2 km"
+|         6 #text "\n        "
+|         13 HStack Spacing="8"
+|           18 IconButton Icon="Stop" Role="Destructive" Style="Filled" @click=2
+|           14 #text "\n            "
+|           19 IconButton Icon="Pause" @click=3
+> AwAAAAkCAAAAAAAAAAIUAAAABQAAAAogICAgCAIAAAAAAAAAFAAAAAEVAAAABAAAAExpc3QCFgAAAAkAAAAKICAgICAgICAIFQAAAAAAAAAWAAAAAhcAAAAJAAAACiAgICAgICAgCBUAAAABAAAAFwAAAAIYAAAACQAAAAogICAgICAgIAgVAAAAAgAAABgAAAACGQAAAAkAAAAKICAgICAgICAIFQAAAAMAAAAZAAAACAIAAAAAAAAAFQAAAAEaAAAACwAAAFRvb2xiYXJJdGVtAxoAAAAEAAAAVGV4dAMAAABBZGQDGgAAAAQAAABJY29uBAAAAFBsdXMFGgAAAAUAAABjbGljawQAAAAAAAAACAIAAAACAAAAGgAAAAEbAAAABgAAAEJ1dHRvbgMbAAAABAAAAFRleHQFAAAAUGF1c2UFGwAAAAUAAABjbGljawUAAAAAAAAACBUAAAAAAAAAGwAAAAEcAAAABgAAAFRvZ2dsZQMcAAAABAAAAFRleHQFAAAAU291bmQDHAAAAAQAAABJc09uBAAAAHRydWUFHAAAAAcAAAB0b2dnbGVkBgAAAAAAAAAIFQAAAAIAAAAcAAAAAR0AAAAGAAAAU2xpZGVyAx0AAAAFAAAAVmFsdWUBAAAAMwMdAAAABwAAAE1pbmltdW0BAAAAMAMdAAAABwAAAE1heGltdW0CAAAAMTADHQAAAAQAAABTdGVwAQAAADEFHQAAAAcAAABjaGFuZ2VkBwAAAAAAAAADHQAAAAsAAABEZXNjcmlwdGlvbgYAAABWb2x1bWUIFQAAAAQAAAAdAAAAAR4AAAAOAAAATmF2aWdhdGlvbkxpbmsDHgAAAAQAAABUZXh0BQAAAFVuaXRzAx4AAAAFAAAAVmFsdWUCAAAAa20FHgAAAAUAAABjbGljawgAAAAAAAAACBUAAAAGAAAAHgAAAAEfAAAABwAAAFN0ZXBwZXIDHwAAAAUAAABWYWx1ZQEAAAA4Ax8AAAAHAAAATWluaW11bQEAAAAwAx8AAAAHAAAATWF4aW11bQIAAAAzMAMfAAAACQAAAEluY3JlbWVudAEAAAAxBR8AAAAHAAAAY2hhbmdlZAkAAAAAAAAAAx8AAAALAAAARGVzY3JpcHRpb24EAAAAUmVwcwgVAAAACAAAAB8AAAA=
+  RemoveChild 2[0]
+  CreateText 20 "\n    "
+  InsertChild 2[0] 20
+  CreateElement 21 List
+  CreateText 22 "\n        "
+  InsertChild 21[0] 22
+  CreateText 23 "\n        "
+  InsertChild 21[1] 23
+  CreateText 24 "\n        "
+  InsertChild 21[2] 24
+  CreateText 25 "\n        "
+  InsertChild 21[3] 25
+  InsertChild 2[0] 21
+  CreateElement 26 ToolbarItem
+  SetAttribute 26 Text=Add
+  SetAttribute 26 Icon=Plus
+  SetEvent 26 click=4
+  InsertChild 2[2] 26
+  CreateElement 27 Button
+  SetAttribute 27 Text=Pause
+  SetEvent 27 click=5
+  InsertChild 21[0] 27
+  CreateElement 28 Toggle
+  SetAttribute 28 Text=Sound
+  SetAttribute 28 IsOn=true
+  SetEvent 28 toggled=6
+  InsertChild 21[2] 28
+  CreateElement 29 Slider
+  SetAttribute 29 Value=3
+  SetAttribute 29 Minimum=0
+  SetAttribute 29 Maximum=10
+  SetAttribute 29 Step=1
+  SetEvent 29 changed=7
+  SetAttribute 29 Description=Volume
+  InsertChild 21[4] 29
+  CreateElement 30 NavigationLink
+  SetAttribute 30 Text=Units
+  SetAttribute 30 Value=km
+  SetEvent 30 click=8
+  InsertChild 21[6] 30
+  CreateElement 31 Stepper
+  SetAttribute 31 Value=8
+  SetAttribute 31 Minimum=0
+  SetAttribute 31 Maximum=30
+  SetAttribute 31 Increment=1
+  SetEvent 31 changed=9
+  SetAttribute 31 Description=Reps
+  InsertChild 21[8] 31
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       21 List
+|         27 Button Text="Pause" @click=5
+|         22 #text "\n        "
+|         28 Toggle IsOn="true" Text="Sound" @toggled=6
+|         23 #text "\n        "
+|         29 Slider Description="Volume" Maximum="10" Minimum="0" Step="1" Value="3" @changed=7
+|         24 #text "\n        "
+|         30 NavigationLink Text="Units" Value="km" @click=8
+|         25 #text "\n        "
+|         31 Stepper Description="Reps" Increment="1" Maximum="30" Minimum="0" Value="8" @changed=9
+|       20 #text "\n    "
+|       26 ToolbarItem Icon="Plus" Text="Add" @click=4
+> AwAAAAkCAAAAAAAAAAkCAAAAAAAAAAkCAAAAAAAAAAEgAAAABgAAAFZTdGFjawIhAAAACQAAAAogICAgICAgIAggAAAAAAAAACEAAAACIgAAAAkAAAAKICAgICAgICAIIAAAAAEAAAAiAAAACAIAAAAAAAAAIAAAAAEjAAAABQAAAEltYWdlAyMAAAAGAAAAU291cmNlDAAAAGdvbGRlbl9waG90bwMjAAAADAAAAFdpZHRoUmVxdWVzdAIAAAA1MAMjAAAADQAAAEhlaWdodFJlcXVlc3QCAAAAMzAIIAAAAAAAAAAjAAAAASQAAAAEAAAAQ2FyZAMkAAAABQAAAFRpdGxlBAAAAExha2UFJAAAAAUAAABjbGljawoAAAAAAAAAAyQAAAAEAAAAVGltZQQAAAA3OjMwAyQAAAAVAAAAQmFja2dyb3VuZEltYWdlU291cmNlDAAAAGdvbGRlbl9waG90bwggAAAAAgAAACQAAAABJQAAAAQAAABDYXJkAyUAAAAKAAAAQmFja2dyb3VuZAkAAAAjRkZENzAwRkYDJQAAAAkAAABUZXh0Q29sb3IJAAAAIzAwMDAwMEZGCCAAAAAEAAAAJQAAAAEmAAAABQAAAExhYmVsAyYAAAAFAAAAU3R5bGUEAAAAQm9keQInAAAABgAAADMgcnVucwgmAAAAAAAAACcAAAAIJQAAAAAAAAAmAAAA
+  RemoveChild 2[0]
+  RemoveChild 2[0]
+  RemoveChild 2[0]
+  CreateElement 32 VStack
+  CreateText 33 "\n        "
+  InsertChild 32[0] 33
+  CreateText 34 "\n        "
+  InsertChild 32[1] 34
+  InsertChild 2[0] 32
+  CreateElement 35 Image
+  SetAttribute 35 Source=golden_photo
+  SetAttribute 35 WidthRequest=50
+  SetAttribute 35 HeightRequest=30
+  InsertChild 32[0] 35
+  CreateElement 36 Card
+  SetAttribute 36 Title=Lake
+  SetEvent 36 click=10
+  SetAttribute 36 Time=7:30
+  SetAttribute 36 BackgroundImageSource=golden_photo
+  InsertChild 32[2] 36
+  CreateElement 37 Card
+  SetAttribute 37 Background=#FFD700FF
+  SetAttribute 37 TextColor=#000000FF
+  InsertChild 32[4] 37
+  CreateElement 38 Label
+  SetAttribute 38 Style=Body
+  CreateText 39 "3 runs"
+  InsertChild 38[0] 39
+  InsertChild 37[0] 38
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       32 VStack
+|         35 Image HeightRequest="30" Source="golden_photo" WidthRequest="50"
+|         33 #text "\n        "
+|         36 Card BackgroundImageSource="golden_photo" Time="7:30" Title="Lake" @click=10
+|         34 #text "\n        "
+|         37 Card Background="#FFD700FF" TextColor="#000000FF"
+|           38 Label Style="Body"
+|             39 #text "3 runs"
+> AwAAAAkCAAAAAAAAAAEoAAAABgAAAFZTdGFjawIpAAAACQAAAAogICAgICAgIAgoAAAAAAAAACkAAAACKgAAAAkAAAAKICAgICAgICAIKAAAAAEAAAAqAAAAAisAAAAJAAAACiAgICAgICAgCCgAAAACAAAAKwAAAAgCAAAAAAAAACgAAAABLAAAAAYAAABIU3RhY2sCLQAAAA0AAAAKICAgICAgICAgICAgCCwAAAAAAAAALQAAAAgoAAAAAAAAACwAAAABLgAAAAwAAABQcm9ncmVzc1ZpZXcDLgAAAAUAAABWYWx1ZQMAAAAwLjQDLgAAAAUAAABTdHlsZQYAAABMaW5lYXIIKAAAAAIAAAAuAAAAAS8AAAAJAAAAVGV4dEZpZWxkAy8AAAALAAAAUGxhY2Vob2xkZXIEAAAATmFtZQMvAAAABAAAAFRleHQDAAAAQWRhBS8AAAAHAAAAY2hhbmdlZAsAAAAAAAAACCgAAAAEAAAALwAAAAEwAAAABgAAAEJ1dHRvbgMwAAAABAAAAFRleHQCAAAAR28FMAAAAAUAAABjbGljawwAAAAAAAAAAzAAAAAKAAAAQmFja2dyb3VuZAkAAAAjRkZGRjAwRkYDMAAAAAkAAABUZXh0Q29sb3IJAAAAIzAwMDAwMEZGCCgAAAAGAAAAMAAAAAExAAAABQAAAEdhdWdlAzEAAAAFAAAAVmFsdWUDAAAAMTIwAzEAAAAEAAAARnJvbQIAAAA0MAMxAAAABwAAAFRocm91Z2gDAAAAMTgwAzEAAAAQAAAAQ3VycmVudFZhbHVlVGV4dAMAAAAxMjADMQAAAAUAAABTdHlsZQgAAABDaXJjdWxhcggsAAAAAAAAADEAAAABMgAAAAwAAABQcm9ncmVzc1ZpZXcDMgAAAAUAAABWYWx1ZQMAAAAwLjcDMgAAAAQAAABUZXh0AgAAADcwAzIAAAAFAAAAU3R5bGUJAAAAQXV0b21hdGljCCwAAAACAAAAMgAAAA==
+  RemoveChild 2[0]
+  CreateElement 40 VStack
+  CreateText 41 "\n        "
+  InsertChild 40[0] 41
+  CreateText 42 "\n        "
+  InsertChild 40[1] 42
+  CreateText 43 "\n        "
+  InsertChild 40[2] 43
+  InsertChild 2[0] 40
+  CreateElement 44 HStack
+  CreateText 45 "\n            "
+  InsertChild 44[0] 45
+  InsertChild 40[0] 44
+  CreateElement 46 ProgressView
+  SetAttribute 46 Value=0.4
+  SetAttribute 46 Style=Linear
+  InsertChild 40[2] 46
+  CreateElement 47 TextField
+  SetAttribute 47 Placeholder=Name
+  SetAttribute 47 Text=Ada
+  SetEvent 47 changed=11
+  InsertChild 40[4] 47
+  CreateElement 48 Button
+  SetAttribute 48 Text=Go
+  SetEvent 48 click=12
+  SetAttribute 48 Background=#FFFF00FF
+  SetAttribute 48 TextColor=#000000FF
+  InsertChild 40[6] 48
+  CreateElement 49 Gauge
+  SetAttribute 49 Value=120
+  SetAttribute 49 From=40
+  SetAttribute 49 Through=180
+  SetAttribute 49 CurrentValueText=120
+  SetAttribute 49 Style=Circular
+  InsertChild 44[0] 49
+  CreateElement 50 ProgressView
+  SetAttribute 50 Value=0.7
+  SetAttribute 50 Text=70
+  SetAttribute 50 Style=Automatic
+  InsertChild 44[2] 50
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       40 VStack
+|         44 HStack
+|           49 Gauge CurrentValueText="120" From="40" Style="Circular" Through="180" Value="120"
+|           45 #text "\n            "
+|           50 ProgressView Style="Automatic" Text="70" Value="0.7"
+|         41 #text "\n        "
+|         46 ProgressView Style="Linear" Value="0.4"
+|         42 #text "\n        "
+|         47 TextField Placeholder="Name" Text="Ada" @changed=11
+|         43 #text "\n        "
+|         48 Button Background="#FFFF00FF" Text="Go" TextColor="#000000FF" @click=12
+> AwAAAAkCAAAAAAAAAAEzAAAABwAAAFN0ZXBwZXIDMwAAAAUAAABWYWx1ZQEAAAA4AzMAAAAHAAAATWluaW11bQEAAAAwAzMAAAAHAAAATWF4aW11bQIAAAAzMAMzAAAACQAAAEluY3JlbWVudAEAAAAxBTMAAAAHAAAAY2hhbmdlZA0AAAAAAAAAAzMAAAALAAAARGVzY3JpcHRpb24EAAAAUmVwcwgCAAAAAAAAADMAAAA=
+  RemoveChild 2[0]
+  CreateElement 51 Stepper
+  SetAttribute 51 Value=8
+  SetAttribute 51 Minimum=0
+  SetAttribute 51 Maximum=30
+  SetAttribute 51 Increment=1
+  SetEvent 51 changed=13
+  SetAttribute 51 Description=Reps
+  InsertChild 2[0] 51
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       51 Stepper Description="Reps" Increment="1" Maximum="30" Minimum="0" Value="8" @changed=13
+> AwAAAAkCAAAAAAAAAAE0AAAABgAAAFZTdGFjawI1AAAACQAAAAogICAgICAgIAg0AAAAAAAAADUAAAACNgAAAAkAAAAKICAgICAgICAINAAAAAEAAAA2AAAAAjcAAAAJAAAACiAgICAgICAgCDQAAAACAAAANwAAAAI4AAAACQAAAAogICAgICAgIAg0AAAAAwAAADgAAAAIAgAAAAAAAAA0AAAAATkAAAAGAAAASFN0YWNrAzkAAAAHAAAAUGFkZGluZwcAAAA2IDYgNiA2AzkAAAAKAAAAQmFja2dyb3VuZAkAAAAjMDA4MDgwRkYDOQAAAAkAAABJc1ByaXZhdGUEAAAAdHJ1ZQI6AAAADQAAAAogICAgICAgICAgICAIOQAAAAAAAAA6AAAACDQAAAAAAAAAOQAAAAE7AAAABgAAAFRvZ2dsZQM7AAAABAAAAFRleHQIAAAATWVkaWNpbmUDOwAAAAQAAABJc09uBAAAAHRydWUFOwAAAAcAAAB0b2dnbGVkDgAAAAAAAAADOwAAAAkAAABJc1ByaXZhdGUEAAAAdHJ1ZQg0AAAAAgAAADsAAAABPAAAAAwAAABQcm9ncmVzc1ZpZXcDPAAAAAUAAABWYWx1ZQMAAAAwLjQDPAAAAAUAAABTdHlsZQYAAABMaW5lYXIDPAAAAAkAAABJc1ByaXZhdGUEAAAAdHJ1ZQg0AAAABAAAADwAAAABPQAAAAYAAABTbGlkZXIDPQAAAAUAAABWYWx1ZQEAAAAzAz0AAAAHAAAATWluaW11bQEAAAAwAz0AAAAHAAAATWF4aW11bQIAAAAxMAM9AAAABAAAAFN0ZXABAAAAMQU9AAAABwAAAGNoYW5nZWQPAAAAAAAAAAM9AAAACwAAAERlc2NyaXB0aW9uBAAAAERvc2UDPQAAAAkAAABJc1ByaXZhdGUEAAAAdHJ1ZQg0AAAABgAAAD0AAAABPgAAAAUAAABMYWJlbAM+AAAABQAAAFN0eWxlBAAAAEJvZHkCPwAAAA0AAABOZXh0IGF0IDE4LjAwCD4AAAAAAAAAPwAAAAg0AAAACAAAAD4AAAABQAAAAAUAAABJbWFnZQNAAAAABAAAAEljb24FAAAASGVhcnQIOQAAAAAAAABAAAAAAUEAAAAFAAAATGFiZWwDQQAAAAUAAABTdHlsZQQAAABCb2R5AkIAAAAHAAAAMTQyIGJwbQhBAAAAAAAAAEIAAAAIOQAAAAIAAABBAAAA
+  RemoveChild 2[0]
+  CreateElement 52 VStack
+  CreateText 53 "\n        "
+  InsertChild 52[0] 53
+  CreateText 54 "\n        "
+  InsertChild 52[1] 54
+  CreateText 55 "\n        "
+  InsertChild 52[2] 55
+  CreateText 56 "\n        "
+  InsertChild 52[3] 56
+  InsertChild 2[0] 52
+  CreateElement 57 HStack
+  SetAttribute 57 Padding=6 6 6 6
+  SetAttribute 57 Background=#008080FF
+  SetAttribute 57 IsPrivate=true
+  CreateText 58 "\n            "
+  InsertChild 57[0] 58
+  InsertChild 52[0] 57
+  CreateElement 59 Toggle
+  SetAttribute 59 Text=Medicine
+  SetAttribute 59 IsOn=true
+  SetEvent 59 toggled=14
+  SetAttribute 59 IsPrivate=true
+  InsertChild 52[2] 59
+  CreateElement 60 ProgressView
+  SetAttribute 60 Value=0.4
+  SetAttribute 60 Style=Linear
+  SetAttribute 60 IsPrivate=true
+  InsertChild 52[4] 60
+  CreateElement 61 Slider
+  SetAttribute 61 Value=3
+  SetAttribute 61 Minimum=0
+  SetAttribute 61 Maximum=10
+  SetAttribute 61 Step=1
+  SetEvent 61 changed=15
+  SetAttribute 61 Description=Dose
+  SetAttribute 61 IsPrivate=true
+  InsertChild 52[6] 61
+  CreateElement 62 Label
+  SetAttribute 62 Style=Body
+  CreateText 63 "Next at 18.00"
+  InsertChild 62[0] 63
+  InsertChild 52[8] 62
+  CreateElement 64 Image
+  SetAttribute 64 Icon=Heart
+  InsertChild 57[0] 64
+  CreateElement 65 Label
+  SetAttribute 65 Style=Body
+  CreateText 66 "142 bpm"
+  InsertChild 65[0] 66
+  InsertChild 57[2] 65
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       52 VStack
+|         57 HStack Background="#008080FF" IsPrivate="true" Padding="6 6 6 6"
+|           64 Image Icon="Heart"
+|           58 #text "\n            "
+|           65 Label Style="Body"
+|             66 #text "142 bpm"
+|         53 #text "\n        "
+|         59 Toggle IsOn="true" IsPrivate="true" Text="Medicine" @toggled=14
+|         54 #text "\n        "
+|         60 ProgressView IsPrivate="true" Style="Linear" Value="0.4"
+|         55 #text "\n        "
+|         61 Slider Description="Dose" IsPrivate="true" Maximum="10" Minimum="0" Step="1" Value="3" @changed=15
+|         56 #text "\n        "
+|         62 Label Style="Body"
+|           63 #text "Next at 18.00"

@@ -36,7 +36,8 @@ internal fun WatchSlider(node: UiNode, dispatch: EventDispatch, modifier: Modifi
         modifier = modifier
             .stepped(value) { level?.show(value) }
             .then(SliderSize)
-            .then(if (background != null) Modifier.background(background, SliderDefaults.shape) else Modifier),
+            .then(if (background != null) Modifier.background(background, SliderDefaults.shape) else Modifier)
+            .ambientOutline(SliderDefaults.shape),
         enabled = LocalIsEnabled.current && value.maximum > value.minimum,
         valueRange = 0f..stepCount.toFloat(),
         colors = if (background == null) colors else SliderDefaults.sliderColors(

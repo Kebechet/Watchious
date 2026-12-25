@@ -82,6 +82,29 @@ public class PreviewTests
         small.Root.Descendants().Where(node => node.Type == "Page").Select(page => page.Attribute("Route")).ShouldBe(["/", "/screen"]);
     }
 
+    [Fact]
+    public async Task Session_WhenThePageDimsTheScreen_TellsTheApp()
+    {
+        // Arrange
+        var options = new WatchiousPreviewOptions { Url = "http://127.0.0.1:0", OpenBrowser = false };
+        await using var server = WatchiousPreview.Start(
+            () => WatchiousApp.CreateBuilder().UseWatchiousApp<AmbientPage>().Build(),
+            options);
+        await server.StartAsync(TestContext.Current.CancellationToken);
+        using var socket = await ConnectAsync(server, "platform=wearos&ambient=true");
+        var tree = new HostTree();
+        tree.Apply(Patch.ReadAll(await ReceiveAsync(socket)));
+        var dimmed = tree.Root.Descendants().Single(node => node.Type == "Label").Content;
+
+        // Act
+        await SendAsync(socket, new { ambient = false });
+        tree.Apply(Patch.ReadAll(await ReceiveAsync(socket)));
+
+        // Assert
+        dimmed.ShouldBe("Dimmed");
+        tree.Root.Descendants().Single(node => node.Type == "Label").Content.ShouldBe("Lit");
+    }
+
     [Theory]
     [InlineData("sk", "sk-SK", "Počet: 0")]
     [InlineData("en", "en-US", "Count: 0")]

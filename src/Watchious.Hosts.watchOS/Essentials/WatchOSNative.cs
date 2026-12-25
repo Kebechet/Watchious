@@ -88,15 +88,17 @@ internal static unsafe partial class WatchOSNative
     [LibraryImport("__Internal", EntryPoint = "watchious_preferences_clear")]
     public static partial void PreferencesClear();
 
-    // platforms/watchOS/Host/EssentialsCallbacks.swift: completion (token, result), app state, dimming, position
-    // (token, 8 doubles), position failure (token, code), sensor reading (kind, x, y, z, w) and notification response
-    // (token, JSON), background refresh (token, or 0 when its time is up), the end of a transfer (token, or 0, and JSON), and the
-    // runtime session (1 started, 2 expiring, 3 ended, and how it ended). WorkDone takes the tokens of the three before the last.
+    // platforms/watchOS/Host/EssentialsCallbacks.swift: completion (token, result), app state, dimming and the minute's tick while
+    // dimmed, position (token, 8 doubles), position failure (token, code), sensor reading (kind, x, y, z, w) and notification
+    // response (token, JSON), background refresh (token, or 0 when its time is up), the end of a transfer (token, or 0, and JSON),
+    // and the runtime session (1 started, 2 expiring, 3 ended, and how it ended). WorkDone takes the tokens of the three before the
+    // last.
     [LibraryImport("__Internal", EntryPoint = "watchious_essentials_set_callbacks")]
     public static partial void EssentialsSetCallbacks(
         delegate* unmanaged<long, int, void> completion,
         delegate* unmanaged<int, void> appState,
         delegate* unmanaged<int, void> ambient,
+        delegate* unmanaged<void> ambientTick,
         delegate* unmanaged<long, double*, void> location,
         delegate* unmanaged<long, int, void> locationFailed,
         delegate* unmanaged<int, double, double, double, double, void> sensor,

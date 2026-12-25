@@ -77,13 +77,15 @@ internal fun WatchStepper(node: UiNode, dispatch: EventDispatch, modifier: Modif
 private fun FullScreenStepper(value: SteppedValue, colors: StepperColors, modifier: Modifier, content: @Composable () -> Unit) {
     val stepCount = value.stepCount.coerceAtLeast(1)
     val isEnabled = LocalIsEnabled.current
+    val isAmbient = LocalIsAmbient.current
     Box(modifier.fillMaxSize().stepped(value)) {
         Stepper(
             value = value.position.toFloat(),
             onValueChange = { value.change((it - value.position).sign.toInt(), hasHaptics = false) },
             steps = stepCount - 1,
-            decreaseIcon = { SliderDefaults.DecreaseIcon() },
-            increaseIcon = { SliderDefaults.IncreaseIcon() },
+            // On the dimmed screen the time has the place of the upper one.
+            decreaseIcon = { if (!isAmbient) SliderDefaults.DecreaseIcon() },
+            increaseIcon = { if (!isAmbient) SliderDefaults.IncreaseIcon() },
             enabled = isEnabled && value.maximum > value.minimum,
             valueRange = 0f..stepCount.toFloat(),
             colors = colors,
@@ -145,6 +147,7 @@ private fun StepButton(canStep: Boolean, colors: StepperColors, onStep: () -> Un
             disabledContainerColor = colors.disabledButtonContainerColor,
             disabledContentColor = colors.disabledButtonIconColor,
         ),
+        border = ambientBorder(LocalIsEnabled.current && canStep),
         interactionSource = interactions,
     ) {
         icon()

@@ -25,7 +25,11 @@ internal fun appColorScheme(root: UiNode): ColorScheme {
         null
     }
     val colors = listOf("Primary", "OnPrimary", "Surface", "OnSurface", "Error", "OnError").map { stack?.themeColor(it) }
-    return remember(dynamic, colors) { dynamic ?: colorScheme(colors) }
+    val isAmbient = LocalIsAmbient.current
+    return remember(dynamic, colors, isAmbient) {
+        val scheme = dynamic ?: colorScheme(colors)
+        if (isAmbient) scheme.dimmed() else scheme
+    }
 }
 
 private fun UiNode.themeColor(name: String): Color? {
@@ -73,7 +77,7 @@ private fun colorScheme(colors: List<Color?>): ColorScheme {
 private fun containerTone(tone: Float): Float = minOf(30f, tone / 2)
 
 // The same hue in another tone, from 0 (black) to 100 (white), as Material makes its own palettes.
-private fun Color.withTone(change: (Float) -> Float): Color {
+internal fun Color.withTone(change: (Float) -> Float): Color {
     val hueChromaTone = FloatArray(3)
     ColorUtils.colorToM3HCT(toArgb(), hueChromaTone)
     val tone = change(hueChromaTone[2]).coerceIn(0f, 100f)
@@ -84,6 +88,14 @@ private fun Color.withTone(change: (Float) -> Float): Color {
 @Composable
 @ReadOnlyComposable
 internal fun parseColor(value: String): Color? = MaterialTheme.colorScheme.parseColor(value)
+
+// Of a text or an icon.
+@Composable
+@ReadOnlyComposable
+internal fun parseContentColor(value: String): Color? {
+    val color = parseColor(value)
+    return if (LocalIsAmbient.current) color?.dimmedContent(MaterialTheme.colorScheme) else color
+}
 
 internal fun ColorScheme.parseColor(value: String): Color? = when (value) {
     "Primary" -> primary

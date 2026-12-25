@@ -31,7 +31,7 @@ internal static unsafe class WatchOSCallbacks
             return;
         }
 
-        WatchOSNative.EssentialsSetCallbacks(&OnCompleted, &OnAppState, &OnAmbient, &OnLocation, &OnLocationFailed, &OnSensor, &OnNotificationResponse, &OnBackgroundRefresh, &OnTransferFinished, &OnSession);
+        WatchOSNative.EssentialsSetCallbacks(&OnCompleted, &OnAppState, &OnAmbient, &OnAmbientTick, &OnLocation, &OnLocationFailed, &OnSensor, &OnNotificationResponse, &OnBackgroundRefresh, &OnTransferFinished, &OnSession);
     }
 
     public static long NextToken()
@@ -104,6 +104,12 @@ internal static unsafe class WatchOSCallbacks
     private static void OnAmbient(int isAmbient)
     {
         Raise(() => AmbientMode?.OnNativeAmbient(isAmbient != 0));
+    }
+
+    [UnmanagedCallersOnly]
+    private static void OnAmbientTick()
+    {
+        Raise(() => AmbientMode?.OnNativeAmbientTick());
     }
 
     [UnmanagedCallersOnly]

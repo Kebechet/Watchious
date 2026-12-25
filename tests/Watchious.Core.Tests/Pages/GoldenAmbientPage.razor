@@ -1,0 +1,74 @@
+@inherits GoldenPage
+
+@* The hosts draw it as on the dimmed always-on screen. Step 0: a workout. Step 1: controls that are filled on the lit screen, in a List.
+   Step 2: cards and pictures. Step 3: gauges, a colored button and what one can type in. Step 4: a page that has only a Stepper.
+   Step 5: private controls. *@
+@if (State.Step == 0)
+{
+    <VStack BackgroundColor="Colors.DarkSlateBlue">
+        <HStack>
+            <Image Icon="Icon.Heart" TintColor="Colors.Red" />
+            <Label Style="TextStyle.LargeNumeral" AmbientText="--">142</Label>
+        </HStack>
+        <Label IsPrivate="true">Ada's run</Label>
+        <Label TextColor="Colors.Yellow">5.2 km</Label>
+        <HStack Spacing="8">
+            <IconButton Icon="Icon.Stop" Role="ButtonRole.Destructive" Style="ButtonStyle.Filled" OnClick="Nothing" />
+            <IconButton Icon="Icon.Pause" OnClick="Nothing" />
+        </HStack>
+    </VStack>
+}
+else if (State.Step == 1)
+{
+    <List>
+        <Button Text="Pause" OnClick="Nothing" />
+        <Toggle Text="Sound" IsOn="true" />
+        <Slider Value="3" Maximum="10" Step="1" Description="Volume" />
+        <NavigationLink Text="Units" Value="km" Route="/units" />
+        <Stepper Value="8" Maximum="30" Description="Reps" />
+    </List>
+    <ToolbarItem Icon="Icon.Plus" Text="Add" OnClick="Nothing" />
+}
+else if (State.Step == 2)
+{
+    <VStack>
+        <Image Source="golden_photo" WidthRequest="50" HeightRequest="30" />
+        <Card Title="Lake" Time="7:30" BackgroundImageSource="golden_photo" OnClick="Nothing" />
+        <Card BackgroundColor="Colors.Gold"><Label>3 runs</Label></Card>
+    </VStack>
+}
+else if (State.Step == 3)
+{
+    <VStack>
+        <HStack>
+            <Gauge Value="120" From="40" Through="180" CurrentValueText="120" Style="GaugeStyle.Circular" />
+            <ProgressView Value="0.7" Text="70" />
+        </HStack>
+        <ProgressView Value="0.4" Style="ProgressViewStyle.Linear" />
+        <TextField Placeholder="Name" Text="Ada" />
+        <Button Text="Go" BackgroundColor="Colors.Yellow" TextColor="Colors.Black" OnClick="Nothing" />
+    </VStack>
+}
+else if (State.Step == 4)
+{
+    <Stepper Value="8" Maximum="30" Description="Reps" />
+}
+else
+{
+    <VStack>
+        <HStack BackgroundColor="Colors.Teal" Padding="6" IsPrivate="true">
+            <Image Icon="Icon.Heart" />
+            <Label>142 bpm</Label>
+        </HStack>
+        <Toggle Text="Medicine" IsOn="true" IsPrivate="true" />
+        <ProgressView Value="0.4" Style="ProgressViewStyle.Linear" IsPrivate="true" />
+        <Slider Value="3" Maximum="10" Step="1" Description="Dose" IsPrivate="true" />
+        <Label>Next at 18.00</Label>
+    </VStack>
+}
+
+@code {
+    private void Nothing()
+    {
+    }
+}

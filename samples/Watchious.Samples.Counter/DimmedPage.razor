@@ -1,0 +1,100 @@
+@page "/dimmed"
+@inherits PageBase
+@implements IDisposable
+@inject IAmbientMode AmbientMode
+@inject IRuntimeSession Session
+
+<VStack Spacing="6">
+    <HStack Spacing="6">
+        <Image Icon="Icon.Heart" TintColor="Colors.Red" Description="Heart rate" />
+        <Label Style="TextStyle.LargeNumeral" AmbientText="--">@heartRate</Label>
+    </HStack>
+    <Label IsPrivate="true">Ada's morning run</Label>
+    <Label Style="TextStyle.Caption">@(IsAmbient ? $"{updated:t}, {ticks} updates" : "Lower your wrist")</Label>
+    <Button Text="@(isRunning ? "Stop" : "Start")" OnClick="StartOrStopAsync" />
+</VStack>
+
+@code {
+    private readonly PeriodicTimer second = new(TimeSpan.FromSeconds(1));
+    private int heartRate = 142;
+    private DateTimeOffset updated;
+    private int ticks;
+    private bool isRunning;
+
+    [CascadingParameter(Name = "IsAmbient")]
+    public bool IsAmbient { get; set; }
+
+    protected override void OnInitialized()
+    {
+        Title = "Dimmed screen";
+        isRunning = Session.State == RuntimeSessionState.Running;
+        AmbientMode.AmbientModeChanged += OnAmbientModeChanged;
+        AmbientMode.AmbientTick += OnAmbientTick;
+        Session.Ended += OnSessionEnded;
+        _ = MeasureAsync();
+    }
+
+    public void Dispose()
+    {
+        AmbientMode.AmbientModeChanged -= OnAmbientModeChanged;
+        AmbientMode.AmbientTick -= OnAmbientTick;
+        Session.Ended -= OnSessionEnded;
+        second.Dispose();
+    }
+
+    // Stands in for the sensor. Nobody sees the value on the dimmed screen, so the page isn't drawn for it there.
+    private async Task MeasureAsync()
+    {
+        while (await second.WaitForNextTickAsync())
+        {
+            if (!IsAmbient)
+            {
+                heartRate = Random.Shared.Next(138, 147);
+                StateHasChanged();
+            }
+        }
+    }
+
+    // Without a session the app wouldn't run on the dimmed screen, and get no ticks.
+    private async Task StartOrStopAsync()
+    {
+        if (isRunning)
+        {
+            Session.Stop();
+        }
+        else if (Session.Kind is not (null or RuntimeSessionKind.SmartAlarm))
+        {
+            await Session.StartAsync(new RuntimeSessionRequest { Text = "Dimmed screen", Route = Routes.Dimmed() });
+            isRunning = true;
+        }
+    }
+
+    private void OnAmbientModeChanged(object? sender, AmbientModeChangedEventArgs args)
+    {
+        _ = InvokeAsync(() =>
+        {
+            updated = DateTimeOffset.Now;
+            ticks = 0;
+            StateHasChanged();
+        });
+    }
+
+    private void OnAmbientTick(object? sender, EventArgs args)
+    {
+        _ = InvokeAsync(() =>
+        {
+            updated = DateTimeOffset.Now;
+            ticks++;
+            StateHasChanged();
+        });
+    }
+
+    private void OnSessionEnded(object? sender, RuntimeSessionEndedEventArgs args)
+    {
+        _ = InvokeAsync(() =>
+        {
+            isRunning = false;
+            StateHasChanged();
+        });
+    }
+}

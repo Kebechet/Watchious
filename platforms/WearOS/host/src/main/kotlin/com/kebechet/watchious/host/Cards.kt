@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.BrushPainter
+import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
@@ -33,16 +34,20 @@ private val ICON_SPACING = 6.dp
 // Material's TitleCard (Card.cs), also with only a line around it or a picture behind it.
 @Composable
 internal fun WatchCard(node: UiNode, dispatch: EventDispatch, modifier: Modifier) {
+    val isAmbient = LocalIsAmbient.current
     val picture = node.attribute("BackgroundImageSource")?.let { rememberCardPicture(it) }
     val brush = if (picture == null) node.background() else null
-    val isOutlined = node.isOutlinedCard()
+    val isOutlined = node.isOutlinedCard() || isAmbient
     val colors = when {
+        isAmbient -> CardDefaults.outlinedCardColors()
         picture != null -> CardDefaults.cardWithContainerPainterColors()
         brush != null -> brushColors(node.textColor() ?: Color.Unspecified)
         isOutlined -> CardDefaults.outlinedCardColors()
         else -> CardDefaults.cardColors()
     }
+    // Also for one that isn't shown on the dimmed screen: a card without a painter is another one, whose content would start anew.
     val painter = when {
+        isAmbient && (picture != null || node.attribute("Background") != null) -> remember { ColorPainter(Color.Transparent) }
         // Without its own size Material would stretch it.
         picture != null -> CardDefaults.containerPainter(picture, sizeToIntrinsics = true, contentScale = ContentScale.Crop)
         brush != null -> remember(brush) { BrushPainter(brush) }

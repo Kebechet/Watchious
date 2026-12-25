@@ -150,16 +150,22 @@ internal fun UiNode.isCompact(): Boolean = when (val size = attribute("Size")) {
 // Material's compact button is as wide as its content, also in a column, unless the page wants it to fill that.
 internal fun UiNode.keepsCompactWidth(): Boolean = isCompact() && horizontalOptions() != LayoutOption.FILL
 
-private fun UiNode.buttonLook(automatic: ButtonLook): ButtonLook = when (val style = attribute("Style")) {
-    "Filled" -> ButtonLook.FILLED
-    "Tonal" -> ButtonLook.TONAL
-    "Outlined" -> ButtonLook.OUTLINED
-    "Plain" -> ButtonLook.PLAIN
-    "Automatic", null -> automatic
-    else -> {
-        reportUnknownValue(style, "Style", type)
-        automatic
+// On the dimmed screen one that has a container has a line around it instead.
+@Composable
+private fun UiNode.buttonLook(automatic: ButtonLook): ButtonLook {
+    val look = when (val style = attribute("Style")) {
+        "Filled" -> ButtonLook.FILLED
+        "Tonal" -> ButtonLook.TONAL
+        "Outlined" -> ButtonLook.OUTLINED
+        "Plain" -> ButtonLook.PLAIN
+        "Automatic", null -> automatic
+        else -> {
+            reportUnknownValue(style, "Style", type)
+            automatic
+        }
     }
+    val hasContainer = look != ButtonLook.PLAIN || attribute("Background") != null
+    return if (LocalIsAmbient.current && hasContainer) ButtonLook.OUTLINED else look
 }
 
 private fun UiNode.isDestructive(): Boolean = when (val role = attribute("Role")) {

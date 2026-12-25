@@ -42,6 +42,7 @@ internal readonly record struct PreviewScreen(DisplayInfo Display, bool IsRound)
 internal sealed class PreviewWatch(PreviewPlatform platform, PreviewScreen screen)
 {
     private PreviewScreen _screen = screen;
+    private bool _isAmbient;
 
     public PreviewWatch(PreviewPlatform platform)
         : this(platform, PreviewScreen.Default(platform))
@@ -53,11 +54,15 @@ internal sealed class PreviewWatch(PreviewPlatform platform, PreviewScreen scree
     // Null for this computer's own.
     public CultureInfo? Language { get; init; }
 
-    // The watch in a page's or a live host's address: platform, the screen and languages.
+    // The watch in a page's or a live host's address: platform, the screen, languages and, from a page, ambient.
     public static PreviewWatch Parse(IQueryCollection query)
     {
         var platform = query["platform"] == "watchos" ? PreviewPlatform.watchOS : PreviewPlatform.WearOS;
-        return new PreviewWatch(platform, PreviewScreen.Parse(query, platform)) { Language = ParseLanguage(query["languages"]) };
+        return new PreviewWatch(platform, PreviewScreen.Parse(query, platform))
+        {
+            Language = ParseLanguage(query["languages"]),
+            IsAmbient = query["ambient"] == "true",
+        };
     }
 
     // The user's languages in their order, such as de-DE,sk-SK from a live host, or the one picked on the page.
@@ -85,4 +90,22 @@ internal sealed class PreviewWatch(PreviewPlatform platform, PreviewScreen scree
     }
 
     public event Action? ScreenChanged;
+
+    // The page's switch for the always-on screen. A live host has none.
+    public bool IsAmbient
+    {
+        get => _isAmbient;
+        set
+        {
+            if (_isAmbient == value)
+            {
+                return;
+            }
+
+            _isAmbient = value;
+            IsAmbientChanged?.Invoke();
+        }
+    }
+
+    public event Action? IsAmbientChanged;
 }

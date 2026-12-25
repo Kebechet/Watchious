@@ -64,6 +64,13 @@ public class ApisPageTests
 
         public event EventHandler<AmbientModeChangedEventArgs>? AmbientModeChanged;
 
+        // The page doesn't use it.
+        public event EventHandler? AmbientTick
+        {
+            add { }
+            remove { }
+        }
+
         public event EventHandler<GeolocationLocationChangedEventArgs>? LocationChanged;
 
         public event EventHandler<GeolocationListeningFailedEventArgs>? ListeningFailed;

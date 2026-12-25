@@ -425,6 +425,7 @@ under MAUI's names, and they look the same on both watches and in the preview:
 | `Opacity` | From 0, which can't be seen but keeps its place, to 1 |
 | `OnTapped`, `NumberOfTapsRequired`, `OnLongPressed`, `OnSwiped` | [Taps, long presses and swipes](#taps-long-presses-and-swipes) |
 | `InputTransparent` | `true` lets touches through the control and every one in it |
+| `IsPrivate` | `true` hides the control [on the always-on screen](#the-always-on-screen) |
 | `BackgroundColor`, `Background` | A color or one of MAUI's brushes. The brush wins |
 
 - A control that is smaller than its size sits in the middle of it.
@@ -580,7 +581,7 @@ updates them. That saves the battery, and goes on on the always-on screen, where
 - They take the place of the `Label`'s content and of the `ProgressView`'s `Value`, which show while there is no date.
 - The texts are in the watch's language, its digits are equally wide, and both watches word them their own way ("3min 23secs" and
   "3 min, 23 sec").
-- On the always-on screen both watches hide the seconds (`4:--`), as they are updated about once a minute there.
+- On the [always-on screen](#the-always-on-screen) both watches hide the seconds (`4:--`), as they are updated about once a minute there.
 - ⚠️ Keep the dates in fields. `TimerEnd="DateTimeOffset.Now.AddMinutes(5)"` in the markup starts again each time the page is drawn.
 - ⚠️ The watch goes back to its watch face a while after the wrist was lowered. An app that shows a timer for longer starts a
   [runtime session](src/Watchious.Sdk/README.md#runtime-sessions-and-alarms), which keeps it on the always-on screen.
@@ -620,8 +621,7 @@ builder.ConfigureTheme(theme => theme.PageBackgroundColor = Color.FromArgb("#512
 - Underneath, the navigation reads a page through `IPage` and the theme through `ITheme`, so an app can write its own
   page base class, or register its own `ITheme` in the builder's `Services`.
 - Only a page the navigation opens counts: a `PageBase` component used inside another page is part of that page.
-- ⚠️ **On the always-on screen both watches show every page black**, as Wear OS requires there. Apple Watch and Wear OS 6 keep
-  every app on that screen; on Wear OS 5 and older an app stays there only once it uses `IAmbientMode`.
+- ⚠️ **On the [always-on screen](#the-always-on-screen) both watches show every page black**, as Wear OS requires there.
 
 The Counter sample's Background page shows a color, both gradients and the theme's default.
 
@@ -934,6 +934,63 @@ about it:
 The [preview](#preview-inspector-and-live-mode) has a list of watches to try a page on, from the smallest to the largest. The Counter
 sample's Screen page shows all of it.
 
+### The always-on screen
+
+When the user lowers the wrist, the watch dims the screen, and the app stays on it. Everyone nearby can read it then, and the watch
+redraws it only now and then. The controls follow by themselves:
+
+| | On the dimmed screen |
+|---|---|
+| Wear OS | Mostly black, as [Google asks](https://developer.android.com/training/wearables/always-on): buttons, cards and switches are outlines instead of filled shapes, rings and bars are thin lines, and pictures are darker |
+| Apple Watch | watchOS darkens the whole screen; the controls look as before |
+| Both | Pages are black, a spinner stands still, and timers hide their seconds |
+
+A page says what else has to change:
+
+```razor
+<Label Style="TextStyle.LargeNumeral" AmbientText="--">@heartRate</Label>
+<Label IsPrivate="true">@patientName</Label>
+@if (!IsAmbient)
+{
+    <Button Text="Stop" OnClick="Stop" />
+}
+
+@code {
+    [CascadingParameter(Name = "IsAmbient")]
+    public bool IsAmbient { get; set; }
+}
+```
+
+- A `Label`'s `AmbientText` is shown instead of its text, for a value that would be old by the time the user looks.
+- `IsPrivate` puts a dark block in the place of a control, for a name, a message or a health value. On a stack it covers all that is in it.
+- The watch shows both by itself, without C#. `IsAmbient` draws the page again when the screen dims and when it lights up. Leave a
+  control where it is if you can, so that the page doesn't jump.
+- `IAmbientMode.AmbientTick` comes about once a minute while the screen is dimmed, for a page that shows new values there:
+
+```razor
+@implements IDisposable
+@inject IAmbientMode AmbientMode
+
+@code {
+    protected override void OnInitialized() => AmbientMode.AmbientTick += OnAmbientTick;
+
+    public void Dispose() => AmbientMode.AmbientTick -= OnAmbientTick;
+
+    private void OnAmbientTick(object? sender, EventArgs args) => _ = InvokeAsync(StateHasChanged);
+}
+```
+
+- ⚠️ **To stay on the dimmed screen, an app needs a workout or a
+  [runtime session](src/Watchious.Sdk/README.md#runtime-sessions-and-alarms).** Without one, an Apple Watch pauses the app when it dims the
+  screen, so no `AmbientTick` comes, and both watches soon go back to the watch face.
+- ⚠️ Wear OS 5 and older show an app on the dimmed screen only once it uses `IAmbientMode` or the `IsAmbient` parameter. Wear OS 6 and
+  newer, and an Apple Watch, show every app.
+- To see it, turn on "Always-on" at the top of the [preview](#preview-inspector-and-live-mode), press the power button of a Wear OS
+  emulator (`adb shell input keyevent 223`, and `224` to wake it), or start the app in the watchOS simulator, which never dims, with
+  `--watchious-ambient` (`dotnet run -f net10.0-watchos -- --watchious-ambient`).
+
+The Counter sample's Dimmed screen page shows all of it.
+
 ### Accessibility
 
 VoiceOver and TalkBack read a control's `Text`, whether it is on or off, how far a progress view or gauge is, and a page's title and a
@@ -1156,7 +1213,7 @@ The Counter sample's Dialogs page has one of each.
 | `IPreferences` | `UserDefaults` (suite `watchious`) | `SharedPreferences` (file `watchious`) |
 | `ISecureStorage` | the Keychain | AES-GCM with a key in the Android Keystore |
 | `IAppLifecycle` | SwiftUI's scene phase | the activity's lifecycle |
-| `IAmbientMode` | `isLuminanceReduced` | `AmbientLifecycleObserver`; on Wear OS 5 and older it is turned on only when the app uses the service |
+| `IAmbientMode` ([more](#the-always-on-screen)) | `isLuminanceReduced`, and a timer for `AmbientTick` | `AmbientLifecycleObserver`; on Wear OS 5 and older it is turned on only when the app uses the service |
 | `ILocalNotifications` | `UNUserNotificationCenter`, shown while the app is open too | a notification channel; `AlarmManager` for a later time (⚠️ see "Notifications at a time" below) |
 | `IBackgroundTasks` | background app refresh | `JobScheduler` |
 | `IBackgroundTransfers` | background `URLSession` | `JobScheduler` and `HttpClient` |
@@ -1791,7 +1848,7 @@ NativeAOT has no C# debugger on Apple Watch, so Watchious brings two development
   breakpoints in its pages and services work. The watch APIs have stand-ins (haptics are logged). The list at the
   top of the page changes the watch: every Apple Watch size that watchOS 27 runs on, and small, large, square and
   rectangular Wear OS watches. The app gets the new size (`IDeviceDisplay`) and shows its open pages again. An app in several
-  [languages](#localization) has a list of them, too.
+  [languages](#localization) has a list of them, too, and "Always-on" dims the watch's [screen](#the-always-on-screen).
 - **Inspector:** `dotnet run -f net10.0 -- --inspector` starts a page that mirrors an app running on a watch,
   simulator or emulator, next to its live UI tree and a log of patches, events and errors. Clicks on the mirror
   happen in the app on the watch. A Debug build of the app connects when it is started with the inspector's address,

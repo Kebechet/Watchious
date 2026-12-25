@@ -86,7 +86,10 @@ final class GoldenRuntime: @unchecked Sendable {
         }
 
         for file in files {
-            DispatchQueue.main.sync { drawnFile = file.name }
+            DispatchQueue.main.sync {
+                drawnFile = file.name
+                MainActor.assumeIsolated { SimulatedAmbient.shared.isAmbient = file.name == "ambient" }
+            }
             var screens: [UIImage] = []
             let recorded = screenshots.isEmpty || pictures.isUpdate ? nil : pictures.recorded(file.name)
             for (index, batch) in file.batches.enumerated() {

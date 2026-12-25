@@ -83,7 +83,7 @@
                                             HorizontalTextAlignment="@(AtStep<TextAlignment?>(TextAlignment.End, null, TextAlignment.Start))"
                                             MaxLines="@(AtStep<int?>(2, null, 1))" HorizontalOptions="@horizontal"
                                             LineBreakMode="AtStep(LineBreakMode.TailTruncation, LineBreakMode.WordWrap, LineBreakMode.MiddleTruncation)"
-                                            VerticalOptions="@vertical">Count: @State.Step</Label>;
+                                            VerticalOptions="@vertical" AmbientText="@AtStep("--", null, "?")">Count: @State.Step</Label>;
 
     private RenderFragment Button => @<Button Text="@AtStep("Start", null, "Stop")" IsEnabled="@AtStep(true, true, false)"
                                               SecondaryText="@AtStep("5 km", null, "Now")" Icon="@(AtStep<Icon?>(Icon.Play, null, Icon.Stop))"

@@ -12,6 +12,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.ScalingLazyListScope
@@ -20,6 +21,8 @@ import androidx.wear.compose.material3.AlertDialog
 import androidx.wear.compose.material3.AlertDialogDefaults
 import androidx.wear.compose.material3.Button
 import androidx.wear.compose.material3.ButtonDefaults
+import androidx.wear.compose.material3.EdgeButton
+import androidx.wear.compose.material3.EdgeButtonSize
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.IconButtonDefaults
 import androidx.wear.compose.material3.MaterialTheme
@@ -70,6 +73,7 @@ private fun AppDialog(node: UiNode, isOpen: Boolean, dispatch: EventDispatch) {
         { item { WatchTextField(textField, dispatchWhileOpen, Modifier.fillMaxWidth()) } }
     }
 
+    val isAmbient = LocalIsAmbient.current
     val cancel = buttons.firstOrNull { it.attribute("Role") == "Cancel" }
     val accept = buttons.firstOrNull { it != cancel }
     if (node.attribute("Style") == "ActionSheet") {
@@ -87,7 +91,15 @@ private fun AppDialog(node: UiNode, isOpen: Boolean, dispatch: EventDispatch) {
             onDismissRequest = dismiss,
             title = title,
             text = text,
-            edgeButton = { AlertDialogDefaults.EdgeButton(onClick = { click(button) }) { Text(button.attribute("Text").orEmpty()) } },
+            edgeButton = {
+                // AlertDialogDefaults.EdgeButton, which takes no border.
+                EdgeButton(
+                    onClick = { click(button) },
+                    buttonSize = EdgeButtonSize.Medium,
+                    colors = if (isAmbient) ButtonDefaults.outlinedButtonColors() else ButtonDefaults.buttonColors(),
+                    border = ambientBorder(isEnabled = true),
+                ) { Text(button.attribute("Text").orEmpty()) }
+            },
             content = content,
         )
     } else {
@@ -100,7 +112,9 @@ private fun AppDialog(node: UiNode, isOpen: Boolean, dispatch: EventDispatch) {
                 val colors = MaterialTheme.colorScheme
                 AlertDialogDefaults.ConfirmButton(
                     onClick = { click(accept) },
-                    colors = if (accept.isDestructive()) {
+                    colors = if (isAmbient) {
+                        IconButtonDefaults.outlinedIconButtonColors(if (accept.isDestructive()) colors.error else Color.Unspecified)
+                    } else if (accept.isDestructive()) {
                         IconButtonDefaults.filledIconButtonColors(containerColor = colors.error, contentColor = colors.onError)
                     } else {
                         IconButtonDefaults.filledIconButtonColors()
@@ -122,16 +136,17 @@ private fun AppDialog(node: UiNode, isOpen: Boolean, dispatch: EventDispatch) {
 @Composable
 private fun ListButton(node: UiNode, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    val isCancel = node.attribute("Role") == "Cancel"
+    val isOutlined = node.attribute("Role") == "Cancel" || LocalIsAmbient.current
     Button(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
         colors = when {
+            node.isDestructive() && isOutlined -> ButtonDefaults.outlinedButtonColors(colors.error)
             node.isDestructive() -> ButtonDefaults.buttonColors(containerColor = colors.error, contentColor = colors.onError)
-            isCancel -> ButtonDefaults.outlinedButtonColors()
+            isOutlined -> ButtonDefaults.outlinedButtonColors()
             else -> ButtonDefaults.filledTonalButtonColors()
         },
-        border = if (isCancel) ButtonDefaults.outlinedButtonBorder(enabled = true) else null,
+        border = if (isOutlined) ButtonDefaults.outlinedButtonBorder(enabled = true) else null,
         label = { Text(node.attribute("Text").orEmpty(), modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center) },
     )
 }

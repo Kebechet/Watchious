@@ -36,10 +36,11 @@ public sealed class PreviewPage : IDisposable
     }
 
     // What the page's Labels show at a time, with "|" between them.
-    public string LabelTexts(DateTimeOffset now)
+    public string LabelTexts(DateTimeOffset now, bool isAmbient = false)
     {
+        _engine.SetValue("testIsAmbient", isAmbient);
         _engine.SetValue("testNow", now.ToUnixTimeMilliseconds());
-        _engine.Execute("Date.now = () => testNow; appLanguage = 'en-US';");
+        _engine.Execute("Date.now = () => testNow; appLanguage = 'en-US'; isAmbient = testIsAmbient;");
         return _engine.Evaluate("[...nodes.values()].filter((node) => node.type === 'Label').map(labelText).join('|')").AsString();
     }
 

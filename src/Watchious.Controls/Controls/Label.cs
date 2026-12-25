@@ -44,6 +44,10 @@ public sealed class Label : TextControl
     [Parameter]
     public bool CountsDown { get; set; } = true;
 
+    // What stands there while the screen is dimmed, for a value that changes too often to be right on it: "--".
+    [Parameter]
+    public string? AmbientText { get; set; }
+
     [Parameter]
     public RenderFragment? ChildContent { get; set; }
 
@@ -67,6 +71,7 @@ public sealed class Label : TextControl
             builder.AddAttribute(9, nameof(DateStyle), DateStyle.ToString());
         }
 
+        builder.AddAttribute(10, nameof(AmbientText), ProtocolValue.UnlessEmpty(AmbientText));
         AddViewAttributes(builder);
         AddTextAttributes(builder);
         if (!isTimer && !isDate)

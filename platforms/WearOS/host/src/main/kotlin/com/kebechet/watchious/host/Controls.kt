@@ -50,7 +50,6 @@ import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
 import androidx.wear.compose.foundation.rotary.RotaryScrollableDefaults
 import androidx.wear.compose.material3.CircularProgressIndicator
 import androidx.wear.compose.material3.CircularProgressIndicatorDefaults
-import androidx.wear.compose.material3.LinearProgressIndicator
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Picker
 import androidx.wear.compose.material3.PickerDefaults
@@ -161,11 +160,14 @@ internal fun WatchProgressView(node: UiNode, modifier: Modifier, fillWidth: Modi
             }
         }
         when {
+            // An empty ring instead of one that turns.
+            !hasValue && LocalIsAmbient.current ->
+                ProgressRing({ 0f }, Modifier.size(SPINNER_SIZE.withTextSize), CircularProgressIndicatorDefaults.IndeterminateStrokeWidth)
             !hasValue -> CircularProgressIndicator(modifier = Modifier.size(SPINNER_SIZE.withTextSize))
-            isLinear -> LinearProgressIndicator(progress, fillWidth)
+            isLinear -> ProgressBar(progress, fillWidth)
             else -> {
                 val side = listOfNotNull(node.dimension("WidthRequest"), node.dimension("HeightRequest"), RING_SIZE.withTextSize).min()
-                CircularProgressIndicator(
+                ProgressRing(
                     progress = progress,
                     modifier = Modifier.size(side),
                     strokeWidth = if (side < RING_SIZE) side / 6 else CircularProgressIndicatorDefaults.largeStrokeWidth,
@@ -292,6 +294,7 @@ internal fun WatchTextField(node: UiNode, dispatch: EventDispatch, modifier: Mod
     val colors = MaterialTheme.colorScheme
     val textColor = node.textColor() ?: colors.onSurface
     val textStyle = MaterialTheme.typography.bodyMedium
+    val shape = RoundedCornerShape(percent = 50)
     BasicTextField(
         value = value,
         onValueChange = { newValue ->
@@ -304,7 +307,8 @@ internal fun WatchTextField(node: UiNode, dispatch: EventDispatch, modifier: Mod
             }
         },
         modifier = (if (isEnabled) modifier else modifier.alpha(DISABLED_ALPHA))
-            .background(background ?: SolidColor(colors.surfaceContainer), RoundedCornerShape(percent = 50))
+            .background(background ?: SolidColor(colors.surfaceContainer), shape)
+            .ambientOutline(shape)
             .padding(horizontal = 16.dp, vertical = if (node.dimension("HeightRequest") == null) 12.dp else 0.dp)
             .wrapContentHeight(),
         enabled = isEnabled,
