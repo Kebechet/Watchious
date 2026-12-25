@@ -1,0 +1,41 @@
+@page "/note"
+@inherits PageBase
+@inject INavigation Navigation
+@inject IDialogService Dialogs
+@inject IPreferences Preferences
+
+<ScrollView>
+    <TextField Placeholder="Note" @bind-Text="note" />
+    <Button Text="Save" OnClick="SaveAsync" />
+</ScrollView>
+
+@code {
+    private const string NoteKey = "note";
+
+    private string savedNote = "";
+    private string note = "";
+
+    protected override void OnInitialized()
+    {
+        Title = "Note";
+        savedNote = Preferences.Get(NoteKey, "");
+        note = savedNote;
+    }
+
+    protected override async Task<bool> OnBackButtonPressedAsync()
+    {
+        if (note == savedNote)
+        {
+            return false;
+        }
+
+        var isDiscarded = await Dialogs.DisplayAlertAsync("Discard changes?", "The note isn't saved.", "Discard", "Keep");
+        return !isDiscarded;
+    }
+
+    private Task SaveAsync()
+    {
+        Preferences.Set(NoteKey, note);
+        return Navigation.GoBackAsync();
+    }
+}

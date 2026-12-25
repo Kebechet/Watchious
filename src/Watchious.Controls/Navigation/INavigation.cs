@@ -12,8 +12,9 @@ public interface INavigation
 
     bool CanGoBack { get; }
 
-    // The app is about to put another page on top of the stack, and a handler can stop it with Cancel. Not raised when the user goes
-    // back with the watch's own button or swipe, which the screen shows already.
+    // Another page is about to be on top of the stack, and a handler can stop it with Cancel. When the user goes back with the watch's own
+    // button or swipe, the screen shows that already, and a cancelled page comes back: a page that wants to be asked before that
+    // overrides PageBase.OnBackButtonPressedAsync.
     event EventHandler<NavigatingEventArgs>? Navigating;
 
     // Another page is on top of the stack, as Stack says already: one was opened, or the user or the app went back. Raised before

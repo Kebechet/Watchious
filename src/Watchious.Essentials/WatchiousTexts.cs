@@ -6,7 +6,7 @@ internal sealed class WatchiousTexts(Func<string, string?>? find = null)
 {
     public string Error => FindError() ?? "Something went wrong";
 
-    public string Back => Find("Back") ?? "Back";
+    public string Back => FindBack() ?? "Back";
 
     public string Retry => Find("Retry") ?? "Retry";
 
@@ -30,7 +30,12 @@ internal sealed class WatchiousTexts(Func<string, string?>? find = null)
     // The button that ends a ringing alarm on Wear OS.
     public string StopAlarm => Find("StopAlarm") ?? "Stop";
 
-    // The hosts show these over the app, and have the English ones themselves for an app that couldn't start.
+    // The hosts have the English ones of these themselves, for an app that couldn't start.
+    public string? FindBack()
+    {
+        return Find("Back");
+    }
+
     public string? FindError()
     {
         return Find("Error");

@@ -2,7 +2,7 @@ import SwiftUI
 
 // The pages of a Watchious NavigationStack element in SwiftUI's NavigationStack: the root page first, the others
 // pushed. The back button and edge swipe pop natively; the host then tells C# how many pages are left, and C#
-// removes the rest.
+// removes the rest. A page that decides itself (IPage.HandlesBack in C#) has a back button of the host's instead, and no edge swipe.
 struct NavigationStackView: View {
     let node: UiNode
     let store: WatchiousStore
@@ -30,8 +30,17 @@ struct NavigationStackView: View {
         .onChange(of: pushedPageIds) { _, ids in
             path = ids
         }
+        // C# kept the pages that the user has left already.
+        .onChange(of: node.attribute("CancelledBackCount")) {
+            path = pushedPageIds
+        }
         .onChange(of: store.automatedBackCount) {
-            if !path.isEmpty {
+            guard !path.isEmpty, let page = pages.last, page.isBackEnabled else {
+                return
+            }
+            if page.asksOnBack {
+                store.askOnBack(page)
+            } else {
                 path.removeLast()
             }
         }
@@ -69,6 +78,28 @@ struct PageView: View {
             .containerBackground(for: .navigation) {
                 PageBackgroundView(style: screen.background)
             }
+            // This stops the edge swipe too.
+            .navigationBarBackButtonHidden(!page.isBackEnabled || page.asksOnBack)
+    }
+}
+
+extension UiNode {
+    // Of a page.
+    var isBackEnabled: Bool {
+        attribute("IsBackEnabled") != "false"
+    }
+
+    // C# decides whether the user may leave the page.
+    var asksOnBack: Bool {
+        isBackEnabled && eventHandlerId("backpressed") != nil
+    }
+}
+
+extension WatchiousStore {
+    func askOnBack(_ page: UiNode) {
+        if let eventHandlerId = page.eventHandlerId("backpressed") {
+            dispatch(eventHandlerId, "backpressed", value: nil)
+        }
     }
 }
 
@@ -77,12 +108,14 @@ struct Screen {
     private(set) var background: BackgroundStyle?
     private(set) var title: String?
     private(set) var toolbarItems: [Toolbar.Item] = []
+    private(set) var askedPage: UiNode?
 
     func with(_ node: UiNode, in theme: AppTheme) -> Screen {
         var screen = self
         screen.background = BackgroundStyle(of: node, in: theme) ?? background
         screen.title = node.attribute("Title") ?? title
         screen.toolbarItems = node.toolbarItems + toolbarItems
+        screen.askedPage = node.asksOnBack ? node : askedPage
         return screen
     }
 }
@@ -124,7 +157,7 @@ struct ScreenView: View {
             }
         }
         .toolbar {
-            PageToolbar(toolbar: Toolbar(of: shown.toolbarItems), store: store)
+            PageToolbar(toolbar: Toolbar(of: shown.toolbarItems), askedPage: shown.askedPage, store: store)
         }
     }
 }

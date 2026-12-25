@@ -1,0 +1,70 @@
+# A page that decides itself whether the user may go back.
+> AwAAAAsAAAAAAQEAAAAPAAAATmF2aWdhdGlvblN0YWNrBQEAAAAEAAAAYmFjawEAAAAAAAAAAQIAAAAEAAAAUGFnZQMCAAAABQAAAFJvdXRlAQAAAC8IAQAAAAAAAAACAAAACAAAAAAAAAAAAQAAAA==
+  Reset
+  CreateElement 1 NavigationStack
+  SetEvent 1 back=1
+  CreateElement 2 Page
+  SetAttribute 2 Route=/
+  InsertChild 1[0] 2
+  InsertChild 0[0] 1
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+> AwAAAAEDAAAABAAAAFBhZ2UDAwAAAAUAAABSb3V0ZQcAAAAvZWRpdG9yCAEAAAABAAAAAwAAAAUDAAAACwAAAGJhY2twcmVzc2VkAgAAAAAAAAABBAAAAAUAAABMYWJlbAMEAAAABQAAAFN0eWxlBAAAAEJvZHkCBQAAAAcAAABBc2tlZCAwCAQAAAAAAAAABQAAAAgDAAAAAAAAAAQAAAA=
+  CreateElement 3 Page
+  SetAttribute 3 Route=/editor
+  InsertChild 1[1] 3
+  SetEvent 3 backpressed=2
+  CreateElement 4 Label
+  SetAttribute 4 Style=Body
+  CreateText 5 "Asked 0"
+  InsertChild 4[0] 5
+  InsertChild 3[0] 4
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|     3 Page Route="/editor" @backpressed=2
+|       4 Label Style="Body"
+|         5 #text "Asked 0"
+
+# Asked, and stays
+> AwAAAAUDAAAACwAAAGJhY2twcmVzc2VkAwAAAAAAAAAHBQAAAAcAAABBc2tlZCAx
+  SetEvent 3 backpressed=3
+  SetText 5 "Asked 1"
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|     3 Page Route="/editor" @backpressed=3
+|       4 Label Style="Body"
+|         5 #text "Asked 1"
+
+# Back turned off, and on again
+> AwAAAAMDAAAADQAAAElzQmFja0VuYWJsZWQFAAAAZmFsc2UFAwAAAAsAAABiYWNrcHJlc3NlZAQAAAAAAAAA
+  SetAttribute 3 IsBackEnabled=false
+  SetEvent 3 backpressed=4
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|     3 Page IsBackEnabled="false" Route="/editor" @backpressed=4
+|       4 Label Style="Body"
+|         5 #text "Asked 1"
+> AwAAAAQDAAAADQAAAElzQmFja0VuYWJsZWQFAwAAAAsAAABiYWNrcHJlc3NlZAUAAAAAAAAA
+  RemoveAttribute 3 IsBackEnabled
+  SetEvent 3 backpressed=5
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|     3 Page Route="/editor" @backpressed=5
+|       4 Label Style="Body"
+|         5 #text "Asked 1"
+
+# The user has left the page, which the app doesn't allow
+> AwAAAAMBAAAAEgAAAENhbmNlbGxlZEJhY2tDb3VudAEAAAAxBQMAAAALAAAAYmFja3ByZXNzZWQGAAAAAAAAAA==
+  SetAttribute 1 CancelledBackCount=1
+  SetEvent 3 backpressed=6
+| 0 #root
+|   1 NavigationStack CancelledBackCount="1" @back=1
+|     2 Page Route="/"
+|     3 Page Route="/editor" @backpressed=6
+|       4 Label Style="Body"
+|         5 #text "Asked 1"

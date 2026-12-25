@@ -15,6 +15,10 @@
     <Section Header="Double tap" Footer="@($"Saved {saveCount} times. However often you tap, one page opens.")">
         <Button Text="Save and open" OnClick="SaveAsync" />
     </Section>
+    <Section Header="Going back" Footer="The note asks when it isn't saved, and a run has to end first.">
+        <NavigationLink Text="Note" Route="@Routes.Note()" />
+        <NavigationLink Text="Run" Route="@Routes.Run()" />
+    </Section>
     <Section Header="New root" Footer="There is no way back from it.">
         <Button Text="Welcome" OnClick="@(() => Navigation.GoToAsync($"/{Routes.Welcome()}"))" />
     </Section>

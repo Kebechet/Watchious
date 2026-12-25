@@ -1,10 +1,11 @@
 # Watchious's own texts in the app's words: over a page that failed, in a prompt, and for the host's own error.
-> AwAAAAsAAAAAAQEAAAAPAAAATmF2aWdhdGlvblN0YWNrBQEAAAAEAAAAYmFjawEAAAAAAAAAAwEAAAAJAAAARXJyb3JUZXh0EgAAAE5pZcSNbyBzYSBwb2themlsbwMBAAAACwAAAERpc21pc3NUZXh0CAAAAFphdnJpZcWlAQIAAAAEAAAAUGFnZQMCAAAABQAAAFJvdXRlAQAAAC8IAQAAAAAAAAACAAAACAAAAAAAAAAAAQAAAAEDAAAACgAAAFNjcm9sbFZpZXcIAgAAAAAAAAADAAAAAQQAAAAGAAAAVlN0YWNrAwQAAAAHAAAAU3BhY2luZwEAAAA4CAMAAAAAAAAABAAAAAEFAAAABQAAAExhYmVsAwUAAAAFAAAAU3R5bGUIAAAASGVhZGxpbmUCBgAAABIAAABOaWXEjW8gc2EgcG9rYXppbG8IBQAAAAAAAAAGAAAACAQAAAAAAAAABQAAAAEHAAAABgAAAEJ1dHRvbgMHAAAABAAAAFRleHQOAAAAU2vDunNpxaUgem5vdmEFBwAAAAUAAABjbGljawIAAAAAAAAACAQAAAABAAAABwAAAA==
+> AwAAAAsAAAAAAQEAAAAPAAAATmF2aWdhdGlvblN0YWNrBQEAAAAEAAAAYmFjawEAAAAAAAAAAwEAAAAJAAAARXJyb3JUZXh0EgAAAE5pZcSNbyBzYSBwb2themlsbwMBAAAACwAAAERpc21pc3NUZXh0CAAAAFphdnJpZcWlAwEAAAAIAAAAQmFja1RleHQGAAAAU3DDpMWlAQIAAAAEAAAAUGFnZQMCAAAABQAAAFJvdXRlAQAAAC8IAQAAAAAAAAACAAAACAAAAAAAAAAAAQAAAAEDAAAACgAAAFNjcm9sbFZpZXcIAgAAAAAAAAADAAAAAQQAAAAGAAAAVlN0YWNrAwQAAAAHAAAAU3BhY2luZwEAAAA4CAMAAAAAAAAABAAAAAEFAAAABQAAAExhYmVsAwUAAAAFAAAAU3R5bGUIAAAASGVhZGxpbmUCBgAAABIAAABOaWXEjW8gc2EgcG9rYXppbG8IBQAAAAAAAAAGAAAACAQAAAAAAAAABQAAAAEHAAAABgAAAEJ1dHRvbgMHAAAABAAAAFRleHQOAAAAU2vDunNpxaUgem5vdmEFBwAAAAUAAABjbGljawIAAAAAAAAACAQAAAABAAAABwAAAA==
   Reset
   CreateElement 1 NavigationStack
   SetEvent 1 back=1
   SetAttribute 1 ErrorText=Niečo sa pokazilo
   SetAttribute 1 DismissText=Zavrieť
+  SetAttribute 1 BackText=Späť
   CreateElement 2 Page
   SetAttribute 2 Route=/
   InsertChild 1[0] 2
@@ -24,7 +25,7 @@
   SetEvent 7 click=2
   InsertChild 4[1] 7
 | 0 #root
-|   1 NavigationStack DismissText="Zavrieť" ErrorText="Niečo sa pokazilo" @back=1
+|   1 NavigationStack BackText="Späť" DismissText="Zavrieť" ErrorText="Niečo sa pokazilo" @back=1
 |     2 Page Route="/"
 |       3 ScrollView
 |         4 VStack Spacing="8"
@@ -51,7 +52,7 @@
   SetEvent 11 changed=6
   InsertChild 8[0] 11
 | 0 #root
-|   1 NavigationStack DismissText="Zavrieť" ErrorText="Niečo sa pokazilo" @back=1
+|   1 NavigationStack BackText="Späť" DismissText="Zavrieť" ErrorText="Niečo sa pokazilo" @back=1
 |     2 Page Route="/"
 |       3 ScrollView
 |         4 VStack Spacing="8"

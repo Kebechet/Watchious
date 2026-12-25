@@ -1,0 +1,8 @@
+@page "/run"
+@inherits PageBase
+
+<VStack>
+    <Label Style="TextStyle.Headline">@(IsBackEnabled ? "Ready" : "Running")</Label>
+    <Label Style="TextStyle.Caption">@(IsBackEnabled ? "Go back as you like." : "Only \"End\" lets you leave.")</Label>
+    <Button Text="@(IsBackEnabled ? "Start" : "End")" OnClick="() => IsBackEnabled = !IsBackEnabled" />
+</VStack>

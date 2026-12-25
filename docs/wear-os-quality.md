@@ -17,7 +17,7 @@ watch faces. WO-V7, WO-V11, WO-P4 and WO-P9 are no longer in use.
 | --- | --- | --- |
 | WO-V1: text follows the font size in the watch's settings | Open | Text grows with the setting, and with it the `Picker` and the rings of `ProgressView` and `Gauge`; pages scroll. The preview can't show large text yet (https://github.com/Kebechet/Watchious/issues/102). Try your pages on a watch or an emulator with the largest size |
 | WO-V2: touch targets of at least 48x48 dp | Open | Buttons and switches have the size of Wear Compose's own. Not checked for every control (https://github.com/Kebechet/Watchious/issues/102) |
-| WO-V3: swipe to go back or close | Watchious | On every page |
+| WO-V3: swipe to go back or close | Watchious | On every page, except where the app turns it off with [`IsBackEnabled`](../README.md#keeping-the-user-on-a-page). Do that only where leaving by accident costs something, such as during a workout |
 | WO-V4: a long activity shows as ongoing | Watchious | Workouts and [runtime sessions](../README.md#watch-apis) do. Anything else that goes on in the background is the app's |
 | WO-V5: the app comes back as the user left it | The app | Watchious opens the same pages again. What a page has to remember goes into its [`IPageState`](../README.md#the-apps-lifetime) |
 | WO-V6: icon and name in the launcher | The app | `WatchiousAppIcon` in the project, and `android:label` in `Platforms/WearOS/AndroidManifest.xml` |

@@ -461,8 +461,15 @@ public class NavigationTests
         await Navigation(app).GoToAsync("/detail/3");
         await app.DispatchEventAsync(host.LastTree.Single("NavigationStack").Events["back"], "back", "1");
 
-        // Assert: neither for going back from the root page, which changes nothing, nor for the watch's own back.
-        raised.ShouldBe(["/ > /detail/1 at /", "/detail/1 > /detail/2 at /detail/1", "/detail/2 > / at /detail/2", "/ > /detail/3 at /"]);
+        // Assert: not for going back from the root page, which changes nothing.
+        raised.ShouldBe(
+        [
+            "/ > /detail/1 at /",
+            "/detail/1 > /detail/2 at /detail/1",
+            "/detail/2 > / at /detail/2",
+            "/ > /detail/3 at /",
+            "/detail/3 > / at /detail/3",
+        ]);
     }
 
     [Fact]

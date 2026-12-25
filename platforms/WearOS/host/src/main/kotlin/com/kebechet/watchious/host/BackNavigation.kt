@@ -6,8 +6,8 @@ import android.window.OnBackInvokedCallback
 import android.window.OnBackInvokedDispatcher
 import androidx.compose.runtime.staticCompositionLocalOf
 
-// The back button goes back a page while there is one, and leaves the app on the root page. Android 13+ delivers
-// it to an OnBackInvokedCallback (always so for apps built for Android 16 on Android 16, where onBackPressed is no
+// The back button goes back a page while there is one, and leaves the app on the root page unless that turns it off. Android 13+
+// delivers it to an OnBackInvokedCallback (always so for apps built for Android 16 on Android 16, where onBackPressed is no
 // longer called); older versions call Activity.onBackPressed, which WatchiousActivity forwards to handleBack.
 internal class BackNavigation(private val activity: Activity) {
     private var onBack: (() -> Unit)? = null

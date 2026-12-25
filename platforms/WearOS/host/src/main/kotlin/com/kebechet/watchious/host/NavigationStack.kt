@@ -1,5 +1,10 @@
 package com.kebechet.watchious.host
 
+import android.os.Build
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -9,13 +14,19 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.ScrollAxisRange
+import androidx.compose.ui.semantics.horizontalScrollAxisRange
+import androidx.compose.ui.semantics.semantics
 import androidx.wear.compose.foundation.BasicSwipeToDismissBox
+import androidx.wear.compose.foundation.SwipeToDismissValue
+import androidx.wear.compose.foundation.rememberSwipeToDismissBoxState
 
 private const val NO_PAGE = -1
 
 // The pages of a Watchious NavigationStack element: the top page is shown, and swiping it away reveals the page
 // below, as in Wear OS navigation. The back button goes through BackNavigation. Either way the host reports how
-// many pages are left, and C# removes the rest.
+// many pages are left, and C# removes the rest. A page that decides itself (IPage.HandlesBack in C#) stays, and C# closes it.
 @Composable
 internal fun NavigationStack(node: UiNode, dispatch: EventDispatch) {
     val pages = node.children.filter { it.type == "Page" }
@@ -32,21 +43,47 @@ internal fun NavigationStack(node: UiNode, dispatch: EventDispatch) {
         shownPageIds.addAll(pageIds)
     }
 
+    val isBackEnabled = top.attribute("IsBackEnabled") != "false"
+    val asksPage by rememberUpdatedState(top.events.containsKey("backpressed"))
+    val askPage by rememberUpdatedState { top.dispatch("backpressed", null, dispatch) }
     val goBack by rememberUpdatedState { node.dispatch("back", (pages.size - 1).toString(), dispatch) }
+    val pressBack by rememberUpdatedState {
+        when {
+            !isBackEnabled -> {}
+            asksPage -> askPage()
+            else -> goBack()
+        }
+    }
     val backNavigation = LocalBackNavigation.current
     val canGoBack = previous != null
-    DisposableEffect(backNavigation, canGoBack) {
-        if (canGoBack) {
-            backNavigation?.enable { goBack() }
+    // On the root page, Wear OS would leave the app.
+    val takesBack = canGoBack || !isBackEnabled
+    DisposableEffect(backNavigation, takesBack) {
+        if (takesBack) {
+            backNavigation?.enable { pressBack() }
         }
         onDispose { backNavigation?.disable() }
     }
 
+    // The page follows the finger, and slides back when it decides itself.
+    val swipe = rememberSwipeToDismissBoxState(
+        confirmStateChange = remember {
+            { value ->
+                val isAsked = value == SwipeToDismissValue.Dismissed && asksPage
+                if (isAsked) {
+                    askPage()
+                }
+                !isAsked
+            }
+        },
+    )
     BasicSwipeToDismissBox(
         onDismissed = { goBack() },
+        modifier = if (isBackEnabled) Modifier else Modifier.withoutSwipeBack(),
+        state = swipe,
         backgroundKey = previous?.id ?: NO_PAGE,
         contentKey = top.id,
-        userSwipeEnabled = canGoBack,
+        userSwipeEnabled = canGoBack && isBackEnabled,
     ) { isBackground ->
         val page = if (isBackground) previous else top
         if (page != null) {
@@ -58,6 +95,16 @@ internal fun NavigationStack(node: UiNode, dispatch: EventDispatch) {
         }
     }
     OpenDialog(node, dispatch)
+}
+
+// Takes the swipes that would go back, and does nothing with them. Otherwise a button under the finger would be pressed. And Wear OS
+// closes the app on a swipe to the right where nothing scrolls that way: as Wear's own swipeableV2, this says that something does.
+@Composable
+private fun Modifier.withoutSwipeBack(): Modifier {
+    val modifier = if (Build.VERSION.SDK_INT > Build.VERSION_CODES.TIRAMISU) systemGestureExclusion() else this
+    return modifier
+        .semantics { horizontalScrollAxisRange = ScrollAxisRange(value = { 1f }, maxValue = { 1f }) }
+        .draggable(rememberDraggableState { }, Orientation.Horizontal)
 }
 
 // What a page shows, or a tab of its TabView.

@@ -40,6 +40,7 @@ public class GoldenTests
         ["view"] = () => RecordStepsAsync<GoldenViewPage>("What every control has: space around and in it, its size, how it looks, and its background.", 8),
         ["every-view"] = RecordEveryViewAsync,
         ["navigation"] = RecordNavigationAsync,
+        ["back"] = RecordBackAsync,
         ["page-title"] = RecordPageTitlesAsync,
         ["dialog"] = RecordDialogsAsync,
         ["confirmation"] = RecordConfirmationsAsync,
@@ -210,6 +211,34 @@ public class GoldenTests
         await navigation.GoToAsync("/detail/9");
         await navigation.GoBackAsync();
         return host;
+    }
+
+    private static async Task<GoldenHost> RecordBackAsync()
+    {
+        var state = new EditorPageState { OnBack = () => Task.FromResult(true) };
+        var host = new GoldenHost("A page that decides itself whether the user may go back.");
+        var builder = WatchiousApp.CreateBuilder().UseWatchiousApp<TitledPage>().AddRoute<TitledPage>("/").AddRoute<EditorPage>("/editor");
+        builder.Services.AddSingleton(state);
+        builder.Services.AddSingleton<TitledPageState>();
+        await using var app = builder.Build();
+        await app.StartAsync(host);
+        var navigation = app.Services.GetRequiredService<INavigation>();
+        await navigation.GoToAsync("/editor");
+        host.Comment("Asked, and stays");
+        await app.DispatchEventAsync(host.Tree.Root.Descendants().Last(node => node.Type == "Page").Events["backpressed"], "backpressed", null);
+        host.Comment("Back turned off, and on again");
+        state.Page!.IsBackEnabled = false;
+        state.Page.IsBackEnabled = true;
+        host.Comment("The user has left the page, which the app doesn't allow");
+        navigation.Navigating += Cancel;
+        await app.DispatchEventAsync(host.Tree.Root.Single("NavigationStack").Events["back"], "back", "1");
+        navigation.Navigating -= Cancel;
+        return host;
+
+        static void Cancel(object? sender, NavigatingEventArgs args)
+        {
+            args.Cancel();
+        }
     }
 
     private static async Task<GoldenHost> RecordPageTitlesAsync()
