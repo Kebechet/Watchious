@@ -1,0 +1,162 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Count" xml:space="preserve">
+    <value>Počet: {0}</value>
+  </data>
+  <data name="WarmUp" xml:space="preserve">
+    <value>Rozcvička</value>
+  </data>
+  <data name="WarmUpSet" xml:space="preserve">
+    <value>Rozcvičková séria</value>
+  </data>
+  <data name="Summary" xml:space="preserve">
+    <value>Súhrn</value>
+  </data>
+  <data name="Controls" xml:space="preserve">
+    <value>Ovládacie prvky</value>
+  </data>
+  <data name="Buttons" xml:space="preserve">
+    <value>Tlačidlá</value>
+  </data>
+  <data name="Icons" xml:space="preserve">
+    <value>Ikony</value>
+  </data>
+  <data name="Layout" xml:space="preserve">
+    <value>Rozloženie</value>
+  </data>
+  <data name="Screen" xml:space="preserve">
+    <value>Obrazovka</value>
+  </data>
+  <data name="Text" xml:space="preserve">
+    <value>Text</value>
+  </data>
+  <data name="Properties" xml:space="preserve">
+    <value>Vlastnosti</value>
+  </data>
+  <data name="Background" xml:space="preserve">
+    <value>Pozadie</value>
+  </data>
+  <data name="Theme" xml:space="preserve">
+    <value>Motív</value>
+  </data>
+  <data name="Settings" xml:space="preserve">
+    <value>Nastavenia</value>
+  </data>
+  <data name="Goals" xml:space="preserve">
+    <value>Ciele</value>
+  </data>
+  <data name="Navigation" xml:space="preserve">
+    <value>Navigácia</value>
+  </data>
+  <data name="Accessibility" xml:space="preserve">
+    <value>Prístupnosť</value>
+  </data>
+  <data name="Dialogs" xml:space="preserve">
+    <value>Dialógy</value>
+  </data>
+  <data name="Toolbar" xml:space="preserve">
+    <value>Panel nástrojov</value>
+  </data>
+  <data name="Gauges" xml:space="preserve">
+    <value>Ukazovatele</value>
+  </data>
+  <data name="Language" xml:space="preserve">
+    <value>Jazyk</value>
+  </data>
+  <data name="Device" xml:space="preserve">
+    <value>Zariadenie</value>
+  </data>
+  <data name="WatchApis" xml:space="preserve">
+    <value>Rozhrania hodiniek</value>
+  </data>
+  <data name="Notifications" xml:space="preserve">
+    <value>Upozornenia</value>
+  </data>
+  <data name="MoreApis" xml:space="preserve">
+    <value>Ďalšie rozhrania</value>
+  </data>
+  <data name="Push" xml:space="preserve">
+    <value>Push</value>
+  </data>
+  <data name="Session" xml:space="preserve">
+    <value>Relácia</value>
+  </data>
+  <data name="Transfers" xml:space="preserve">
+    <value>Prenosy</value>
+  </data>
+  <data name="Workout" xml:space="preserve">
+    <value>Tréning</value>
+  </data>
+  <data name="HeartRate" xml:space="preserve">
+    <value>Tep</value>
+  </data>
+  <data name="Phone" xml:space="preserve">
+    <value>Telefón</value>
+  </data>
+  <data name="Network" xml:space="preserve">
+    <value>Sieť</value>
+  </data>
+  <data name="Errors" xml:space="preserve">
+    <value>Chyby</value>
+  </data>
+  <data name="Hello" xml:space="preserve">
+    <value>Ahoj!</value>
+  </data>
+  <data name="Today" xml:space="preserve">
+    <value>Dnes je {0:D}.</value>
+  </data>
+  <data name="Time" xml:space="preserve">
+    <value>Čas</value>
+  </data>
+  <data name="Number" xml:space="preserve">
+    <value>Číslo</value>
+  </data>
+  <data name="YourName" xml:space="preserve">
+    <value>Tvoje meno</value>
+  </data>
+  <data name="Done" xml:space="preserve">
+    <value>Hotovo</value>
+  </data>
+  <data name="Snooze" xml:space="preserve">
+    <value>Odložiť</value>
+  </data>
+  <data name="Reply" xml:space="preserve">
+    <value>Odpovedať</value>
+  </data>
+  <data name="HowWasIt" xml:space="preserve">
+    <value>Aké to bolo?</value>
+  </data>
+  <data name="Good" xml:space="preserve">
+    <value>Dobré</value>
+  </data>
+  <data name="TooHard" xml:space="preserve">
+    <value>Príliš ťažké</value>
+  </data>
+  <data name="Open" xml:space="preserve">
+    <value>Otvoriť</value>
+  </data>
+  <data name="Coach" xml:space="preserve">
+    <value>Tréner</value>
+  </data>
+  <data name="CoachDescription" xml:space="preserve">
+    <value>Správy od tvojho trénera</value>
+  </data>
+  <data name="Tips" xml:space="preserve">
+    <value>Tipy</value>
+  </data>
+  <data name="Urgent" xml:space="preserve">
+    <value>Naliehavé</value>
+  </data>
+</root>

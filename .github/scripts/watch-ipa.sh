@@ -99,6 +99,11 @@ plist="$watch/Info.plist"
 [ "$(value "$plist" CFBundleIdentifier)" = "$WATCH_ID" ] && [ "$(value "$plist" WKApplication)" = true ] \
     && [ "$(value "$plist" CFBundleSupportedPlatforms.0)" = WatchOS ] \
     || fail "the watch app isn't $WATCH_ID for a real Apple Watch: $(plutil -p "$plist")"
+[ -n "$(value "$plist" CFBundleLocalizations.0)" ] || fail "the watch app names no languages: $(plutil -p "$plist")"
+for key in CFBundleDevelopmentRegion CFBundleLocalizations.0 CFBundleLocalizations.1; do
+    [ "$(value "$container/Info.plist" "$key")" = "$(value "$plist" "$key")" ] \
+        || fail "the iPhone app has other languages than the watch app: $(plutil -p "$container/Info.plist")"
+done
 executable="$watch/$(value "$plist" CFBundleExecutable)"
 lipo "$executable" -verify_arch arm64 || fail "the watch app has no arm64 executable."
 # 4 is PLATFORM_WATCHOS (mach-o/loader.h). .NET for iOS makes the code for 2, an iPhone, and retag-macho.py relabels it.

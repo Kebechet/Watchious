@@ -34,6 +34,7 @@ public static unsafe class WatchOSBridge
             return InvalidArgument;
         }
 
+        AppLanguages.Use(AppLanguages.Read(WatchOSNative.TakeString(WatchOSNative.AppString(20))));
         var host = new NativeWatchiousHost(applyPatches, reportError);
         WatchiousApp app;
         try

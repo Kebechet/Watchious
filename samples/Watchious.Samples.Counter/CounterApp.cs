@@ -1,9 +1,11 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Localization;
 using Watchious.Essentials;
 using Watchious.Health;
 using Watchious.Hosting;
 using Watchious.Messaging;
 using Watchious.Push;
+using Watchious.Samples.Counter.Resources;
 using Watchious.Samples.HostEvents;
 
 namespace Watchious.Samples.Counter;
@@ -23,15 +25,19 @@ public static class CounterApp
         builder.Services.AddHostEvents();
         builder.Services.AddPushNotifications();
         builder.Services.AddPushHandler<PushLog>();
-        builder.ConfigureNotifications(notifications => notifications.AddCategory(
-            Reminders.CategoryId,
-            new NotificationAction(Reminders.Done, "Done"),
-            new NotificationAction(Reminders.Snooze, "Snooze"),
-            new NotificationAction(Reminders.Reply, "Reply") { TextInput = new NotificationTextInput("How was it?", "Good", "Too hard") },
-            new NotificationAction(Reminders.Open, "Open") { OpensApp = true })
-            .AddChannel(new NotificationChannel(NotificationsPage.CoachChannel, "Coach") { Description = "Messages from your coach" })
-            .AddChannel(new NotificationChannel(NotificationsPage.TipsChannel, "Tips") { Level = NotificationInterruptionLevel.Passive })
-            .AddChannel(new NotificationChannel(NotificationsPage.UrgentChannel, "Urgent") { Level = NotificationInterruptionLevel.TimeSensitive }));
+        builder.ConfigureNotifications((notifications, services) =>
+        {
+            var texts = services.GetRequiredService<IStringLocalizer<Strings>>();
+            notifications.AddCategory(
+                Reminders.CategoryId,
+                new NotificationAction(Reminders.Done, texts["Done"]),
+                new NotificationAction(Reminders.Snooze, texts["Snooze"]),
+                new NotificationAction(Reminders.Reply, texts["Reply"]) { TextInput = new NotificationTextInput(texts["HowWasIt"], texts["Good"], texts["TooHard"]) },
+                new NotificationAction(Reminders.Open, texts["Open"]) { OpensApp = true })
+                .AddChannel(new NotificationChannel(NotificationsPage.CoachChannel, texts["Coach"]) { Description = texts["CoachDescription"] })
+                .AddChannel(new NotificationChannel(NotificationsPage.TipsChannel, texts["Tips"]) { Level = NotificationInterruptionLevel.Passive })
+                .AddChannel(new NotificationChannel(NotificationsPage.UrgentChannel, texts["Urgent"]) { Level = NotificationInterruptionLevel.TimeSensitive });
+        });
         builder.AddBackgroundTask<SyncTask>(SyncTask.Id);
         builder.AddBackgroundTransferHandler<TransferLog>();
         builder.Services.AddSingleton<SessionLog>();

@@ -106,8 +106,7 @@ public static class WatchiousLive
 
         web.MapPost("/live/start", (HttpContext context, LiveSessions sessions) =>
         {
-            var platform = context.Request.Query["platform"] == "watchos" ? PreviewPlatform.watchOS : PreviewPlatform.WearOS;
-            return Results.Text(sessions.Start(new PreviewWatch(platform, PreviewScreen.Parse(context.Request.Query, platform))));
+            return Results.Text(sessions.Start(PreviewWatch.Parse(context.Request.Query)));
         });
         web.MapGet("/live/messages", async (HttpContext context, LiveSessions sessions, IHostApplicationLifetime lifetime) =>
         {

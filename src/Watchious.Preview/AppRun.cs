@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using System.Threading.Channels;
@@ -89,9 +90,20 @@ internal sealed class AppRun : IAsyncDisposable
     private AppRun(Func<WatchiousApp> createApp, PreviewWatch watch, TimeSpan? sessionDuration)
     {
         _watch = watch;
-        using (WatchiousPlatform.ConfigureServices(services => PreviewEssentials.AddTo(services, watch, sessionDuration)))
+        var culture = CultureInfo.CurrentCulture;
+        var uiCulture = CultureInfo.CurrentUICulture;
+        UseWatchLanguage();
+        try
         {
-            _app = createApp();
+            using (WatchiousPlatform.ConfigureServices(services => PreviewEssentials.AddTo(services, watch, sessionDuration)))
+            {
+                _app = createApp();
+            }
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = culture;
+            CultureInfo.CurrentUICulture = uiCulture;
         }
 
         _host = new SessionHost(_outgoing.Writer);
@@ -191,6 +203,7 @@ internal sealed class AppRun : IAsyncDisposable
 
     private async Task ObserveAsync(Func<Task> action)
     {
+        UseWatchLanguage();
         try
         {
             await action();
@@ -199,6 +212,18 @@ internal sealed class AppRun : IAsyncDisposable
         {
             _app.ReportError(exception);
         }
+    }
+
+    // For the current method and what it starts: other runs in this process can have other languages.
+    private void UseWatchLanguage()
+    {
+        if (_watch.Language is null)
+        {
+            return;
+        }
+
+        CultureInfo.CurrentCulture = _watch.Language;
+        CultureInfo.CurrentUICulture = _watch.Language;
     }
 
     // Renders run on the renderer's dispatcher while the client is sent its messages on its own; the channel keeps the

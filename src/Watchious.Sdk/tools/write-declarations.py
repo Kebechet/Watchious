@@ -1,13 +1,16 @@
 """Writes a watch app's Info.plist and Entitlements.plist: the app's own, with what the project declares added.
 
-write-declarations.py <declarations> <project> <Info.plist> <Entitlements.plist> <own Info.plist> <own Entitlements.plist>
+write-declarations.py <declarations> <project> <Info.plist> <Entitlements.plist> <own Info.plist> <own Entitlements.plist> <translations>
 
 Watchious.Sdk.Declarations.targets writes the declarations, one per line, with tabs between the fields. An own file that the
-app doesn't have is an empty argument. A key in it wins over the project's.
+app doesn't have is an empty argument. A key in it wins over the project's. The folder of the translations gets an
+InfoPlist.strings for each language, with the app's name and the usage descriptions
+(https://developer.apple.com/documentation/bundleresources/localizing-the-contents-of-an-information-property-list).
 """
 
 import os
 import plistlib
+import shutil
 import sys
 
 # https://developer.apple.com/documentation/bundleresources/information-property-list/wkbackgroundmodes. The others are
@@ -41,22 +44,43 @@ def entitlement_value(key, text):
     return {"": DEFAULT_VALUES.get(key, True), "true": True, "false": False}.get(text.lower(), text)
 
 
+def write_translations(folder, translations):
+    os.makedirs(folder, exist_ok=True)
+    for name in os.listdir(folder):
+        if name.removesuffix(".lproj") not in translations:
+            shutil.rmtree(os.path.join(folder, name))
+    for language, texts in translations.items():
+        os.makedirs(os.path.join(folder, f"{language}.lproj"), exist_ok=True)
+        write_if_changed(os.path.join(folder, f"{language}.lproj", "InfoPlist.strings"), texts)
+
+
 def main():
-    declarations_path, project, info_path, entitlements_path, own_info_path, own_entitlements_path = sys.argv[1:]
+    declarations_path, project, info_path, entitlements_path, own_info_path, own_entitlements_path, translations_path = sys.argv[1:]
     info = read(own_info_path)
     entitlements = read(own_entitlements_path)
     usage_keys = {}
     entitlement_keys = {}
     missing = {}
+    neutral_language = "en"
+    translations = {}
     with open(declarations_path, encoding="utf-8") as file:
-        declarations = [line.rstrip("\r\n").split("\t") for line in file if line.strip()]
+        # Only a usage description has a fourth field, its language.
+        declarations = [(line.rstrip("\r\n").split("\t") + [""])[:4] for line in file if line.strip()]
 
     # The names come first in the file.
-    for kind, name, value in declarations:
+    for kind, name, value, language in declarations:
         if kind == "usage-key":
             usage_keys[name] = value
         elif kind == "entitlement-key":
             entitlement_keys[name] = value
+        elif kind == "neutral-language":
+            neutral_language = name
+        elif kind == "translation":
+            translations.setdefault(name, {})
+        elif kind == "title":
+            translations.setdefault(name, {})["CFBundleDisplayName"] = value
+        elif kind == "usage" and language:
+            translations.setdefault(language, {})[usage_keys.get(name, name)] = value
         elif kind == "usage":
             info.setdefault(usage_keys.get(name, name), value)
         elif kind == "entitlement":
@@ -79,6 +103,11 @@ def main():
     if missing:
         sys.exit(1)
 
+    info.setdefault("CFBundleDevelopmentRegion", neutral_language)
+    if translations:
+        info.setdefault("CFBundleLocalizations", list(dict.fromkeys([neutral_language, *translations])))
+
+    write_translations(translations_path, translations)
     write_if_changed(info_path, info)
     write_if_changed(entitlements_path, entitlements)
 

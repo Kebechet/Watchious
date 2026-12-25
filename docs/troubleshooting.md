@@ -75,6 +75,15 @@ full white rectangle there. Either the `WatchiousAppIcon` is such a picture, for
 `<WatchiousNotificationIcon Include="Resources/AppIcon/notification.svg" />`. The build says it only when it draws the icon. See
 [App icon](../src/Watchious.Sdk/README.md#app-icon).
 
+### WATCHIOUS029
+
+*Error.* Something is wrong with the app's [languages](../README.md#localization) or its translated names:
+
+- A `WatchiousApplicationTitle` has no `Language`. `ApplicationTitle` is the name in the app's own language and in all that have none.
+- Something isn't the name of a language, such as `sk` or `pt-BR`: a `Language`, or one in `WatchiousLanguages`.
+- The app has a second name, which Wear OS would show in every language: remove `android:label` from `<application>` in
+  `Platforms/WearOS/AndroidManifest.xml`, and `Label` from `[Activity]` in `MainActivity.cs`. `ApplicationTitle` takes their place.
+
 ### WATCHIOUS008
 
 *Error.* A package's `WatchiousWatchOSHostSource` item names `HostCapabilities` that the watchOS host doesn't know. It comes

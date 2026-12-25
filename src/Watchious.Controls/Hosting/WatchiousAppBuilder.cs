@@ -14,7 +14,7 @@ public sealed class WatchiousAppBuilder
 {
     private readonly List<PageRoute> _routes = [];
     private readonly WatchiousTheme _theme = new();
-    private readonly NotificationOptions _notifications = new();
+    private readonly List<Action<NotificationOptions, IServiceProvider>> _notificationConfigurations = [];
     private readonly BackgroundTaskRegistry _backgroundTasks = new();
 
     [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)]
@@ -23,6 +23,8 @@ public sealed class WatchiousAppBuilder
     internal WatchiousAppBuilder()
     {
         Services.AddLogging();
+        // IStringLocalizer<T>, for the texts in an app's resx files.
+        Services.AddLocalization();
         Logging = new LoggingBuilder(Services);
         WatchiousPlatform.AddServices(Services);
     }
@@ -64,7 +66,15 @@ public sealed class WatchiousAppBuilder
     public WatchiousAppBuilder ConfigureNotifications(Action<NotificationOptions> configure)
     {
         ArgumentNullException.ThrowIfNull(configure);
-        configure(_notifications);
+        return ConfigureNotifications((notifications, _) => configure(notifications));
+    }
+
+    // With the app's services, such as the IStringLocalizer<T> of the actions' texts. Runs again when the user changes the
+    // watch's language while the app runs.
+    public WatchiousAppBuilder ConfigureNotifications(Action<NotificationOptions, IServiceProvider> configure)
+    {
+        ArgumentNullException.ThrowIfNull(configure);
+        _notificationConfigurations.Add(configure);
         return this;
     }
 
@@ -97,7 +107,8 @@ public sealed class WatchiousAppBuilder
         Services.TryAddSingleton(new PlatformBuild(IsDebug: false));
         Services.AddSingleton<ErrorReporter>();
         Services.AddSingleton(services => new WatchEvents(services.GetRequiredService<ErrorReporter>().ReportFromEventHandler));
-        Services.AddSingleton(_notifications);
+        Services.AddSingleton(services => new NotificationOptions(
+            notifications => _notificationConfigurations.ForEach(configure => configure(notifications, services))));
         Services.AddSingleton(_backgroundTasks);
         Services.AddSingleton(services => new NotificationResponses(
             services, services.GetRequiredService<WatchEvents>(), services.GetRequiredService<ErrorReporter>().ReportFromEventHandler));
@@ -113,7 +124,10 @@ public sealed class WatchiousAppBuilder
         Services.AddSingleton<DialogService>();
         Services.TryAddSingleton<IDialogService>(services => services.GetRequiredService<DialogService>());
         Services.TryAddSingleton<ILaunchRouteHandler, RootLaunchRouteHandler>();
-        return new WatchiousApp(Services.BuildServiceProvider());
+        var provider = Services.BuildServiceProvider();
+        // A mistake in them fails here, as one in the rest of the builder does.
+        provider.GetRequiredService<NotificationOptions>();
+        return new WatchiousApp(provider);
     }
 
     private static async Task HandleTransferAsync(IServiceProvider services, BackgroundTransferResult result, CancellationToken cancellationToken)

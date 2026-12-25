@@ -9,6 +9,11 @@
     <NoWarn>$(NoWarn);WATCHIOUS016</NoWarn>
   </PropertyGroup>
 
+  <!-- The Counter sample's languages, which an app's own project finds itself (Watchious.Sdk.Localization.targets). -->
+  <ItemGroup>
+    <RuntimeHostConfigurationOption Include="Watchious.Languages" Value="en,sk" />
+  </ItemGroup>
+
   <ItemGroup>
     <PackageReference Include="coverlet.collector" Version="6.0.4" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />

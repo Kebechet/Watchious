@@ -33,6 +33,8 @@ version="$(plutil -extract CFBundleShortVersionString raw "$APP/Info.plist")"
 build="$(plutil -extract CFBundleVersion raw "$APP/Info.plist")"
 non_exempt_encryption="$(plutil -extract ITSAppUsesNonExemptEncryption raw "$APP/Info.plist")"
 
+development_region="$(plutil -extract CFBundleDevelopmentRegion raw "$APP/Info.plist")"
+
 # The names go into XML, where & and < must be escaped.
 xml_text() {
     printf '%s' "$1" | sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g'
@@ -45,7 +47,7 @@ cat > "$CONTAINER/Info.plist" <<EOF
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-    <key>CFBundleDevelopmentRegion</key><string>en</string>
+    <key>CFBundleDevelopmentRegion</key><string>$development_region</string>
     <key>CFBundleDisplayName</key><string>$display_name</string>
     <key>CFBundleExecutable</key><string>$app_name</string>
     <key>CFBundleIdentifier</key><string>$WATCHIOUS_CONTAINER_ID</string>
@@ -74,6 +76,10 @@ cat > "$CONTAINER/Info.plist" <<EOF
 </dict>
 </plist>
 EOF
+# The App Store lists the languages of this app.
+if localizations="$(plutil -extract CFBundleLocalizations json -o - "$APP/Info.plist" 2> /dev/null)"; then
+    plutil -insert CFBundleLocalizations -json "$localizations" "$CONTAINER/Info.plist"
+fi
 xcrun actool "$STUB_DIR/MessagesApplicationStub.xcassets" --compile "$CONTAINER" --platform iphoneos --target-device iphone \
     --minimum-deployment-target "$minimum_ios" --app-icon MessagesApplicationStub \
     --output-partial-info-plist "$WORK/stub-icon.plist" --output-format human-readable-text --errors > "$WORK/actool.log" \

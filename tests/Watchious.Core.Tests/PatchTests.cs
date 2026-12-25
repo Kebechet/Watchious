@@ -32,13 +32,13 @@ public class PatchTests
         var host = new RecordingHost();
         await using var app = SampleApp.Create();
         await app.StartAsync(host);
-        var countValue = LabelWithContent(host, "Count: 0").Children.Single(node => node.Text == "0");
+        var count = LabelWithContent(host, "Count: 0").Children.Single();
 
         // Act
         await app.DispatchEventAsync(host.Button("+1").Events["click"], "click", null);
 
         // Assert
-        host.LastBatch.ShouldBe([new Patch(PatchOperation.SetText, countValue.Id, 0, 0, 0, null, "1", 0)]);
+        host.LastBatch.ShouldBe([new Patch(PatchOperation.SetText, count.Id, 0, 0, 0, null, "Count: 1", 0)]);
     }
 
     [Fact]

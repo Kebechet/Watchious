@@ -54,6 +54,22 @@ public class LiveTests
     }
 
     [Fact]
+    public async Task App_OnALiveHost_ComesInTheWatchsFirstLanguageThatItHas()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var server = await StartServerAsync(cancellationToken);
+        using var http = new HttpClient { BaseAddress = new Uri($"{server.Urls.First()}/{Token}/") };
+
+        // Act
+        var start = await http.PostAsync("live/start?platform=watchos&languages=de-DE,sk-SK,en-GB", content: null, cancellationToken);
+        var host = new FakeLiveHost(http, await start.Content.ReadAsStringAsync(cancellationToken));
+
+        // Assert
+        await host.ReceiveUntilAsync(() => host.Mirror.Root.Descendants().Any(node => node.Content == "Počet: 0"), cancellationToken);
+    }
+
+    [Fact]
     public async Task App_OnALiveHost_KnowsItsScreen()
     {
         // Arrange

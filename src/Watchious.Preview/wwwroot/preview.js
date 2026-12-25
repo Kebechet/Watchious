@@ -45,8 +45,10 @@ window.watchiousPreview = { root, nodes };
 
 // ?route=/detail/7 opens a page as a tapped notification does.
 const route = new URLSearchParams(location.search).get("route") ?? "";
+// ?language=sk starts the app as on a watch in Slovak.
+const language = new URLSearchParams(location.search).get("language") ?? "";
 // Relative to the page, whose address has the inspector's token.
-const sessionPath = isInspector ? "inspector/page" : `session?platform=${platform}&route=${encodeURIComponent(route)}&${new URLSearchParams(screenOf(shownWatch))}`;
+const sessionPath = isInspector ? "inspector/page" : `session?platform=${platform}&route=${encodeURIComponent(route)}&languages=${encodeURIComponent(language)}&${new URLSearchParams(screenOf(shownWatch))}`;
 const sessionUrl = new URL(sessionPath, location.href);
 sessionUrl.protocol = location.protocol === "https:" ? "wss:" : "ws:";
 const socket = new WebSocket(sessionUrl);
@@ -110,11 +112,32 @@ watchPicker.onchange = () => {
     }
 };
 
-// Errors from the app; and for the inspector, the events the watch dispatched, the app's log and its connection status.
+// The languages of the app's texts. A watch starts the app again in its new language.
+function showLanguages(languages, current) {
+    const picker = document.getElementById("languages");
+    const shown = languages.find((candidate) => current === candidate || current.startsWith(`${candidate}-`)) ?? languages[0];
+    picker.hidden = false;
+    picker.replaceChildren(...languages.map((candidate) => {
+        const option = element("option");
+        option.value = candidate;
+        option.textContent = new Intl.DisplayNames([candidate], { type: "language" }).of(candidate);
+        option.selected = candidate === shown;
+        return option;
+    }));
+    picker.onchange = () => {
+        const address = new URL(location.href);
+        address.searchParams.set("language", picker.value);
+        location.href = address;
+    };
+}
+
+// Errors from the app, and its languages; and for the inspector, the events the watch dispatched, the app's log and its connection status.
 function receiveText(message) {
     if (message.error) {
         showError(message.error);
         hooks.onError?.(message.error);
+    } else if (message.languages) {
+        showLanguages(message.languages, message.language);
     } else if (message.status) {
         if (message.status === "reset") {
             reset();

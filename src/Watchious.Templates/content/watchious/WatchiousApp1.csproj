@@ -24,6 +24,8 @@
     <RootNamespace>WatchiousApp1</RootNamespace>
     <ApplicationId>com.companyname.watchiousapp1</ApplicationId>
     <ApplicationTitle>WatchiousApp1</ApplicationTitle>
+    <!-- The language of ApplicationTitle and of Resources/Strings.resx. -->
+    <NeutralLanguage>en</NeutralLanguage>
     <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
     <ApplicationVersion>1</ApplicationVersion>
   </PropertyGroup>
@@ -34,12 +36,19 @@
     <WatchiousAppIcon Include="Resources/AppIcon/appicon.svg" BackgroundColor="#17122B" />
   </ItemGroup>
 
+  <!-- The app's name in the other languages of its texts, which are those of Resources/Strings.*.resx.
+  <ItemGroup>
+    <WatchiousApplicationTitle Include="Meine Uhr-App" Language="de" />
+  </ItemGroup>
+  -->
+
   <!-- What the app asks the watch for. Apple Watch shows the Text when it asks the user.
        Location: IGeolocation and ICompass. Motion: IPedometer and IBarometer.
        HealthRead, HealthWrite and HealthKit: Kebechet.Watchious.Health. PushNotifications: Kebechet.Watchious.Push.
        A real Apple Watch also needs the entitlements as capabilities of the App ID on developer.apple.com.
   <ItemGroup>
     <WatchiousUsageDescription Include="Location" Text="Shows how far you are from home." />
+    <WatchiousUsageDescription Include="Location" Language="de" Text="Zeigt, wie weit du von zu Hause weg bist." />
     <WatchiousUsageDescription Include="Motion" Text="Counts your steps." />
     <WatchiousUsageDescription Include="HealthRead" Text="Shows your heart rate during a workout." />
     <WatchiousUsageDescription Include="HealthWrite" Text="Saves your workouts." />

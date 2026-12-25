@@ -954,7 +954,7 @@ shown uses `ILocalNotifications.ActionInvoked` and `NotificationTapped`. `IsDest
 suggested replies of a `NotificationTextInput` go only to Wear OS, whose system decides whether it shows them.
 
 **Kinds of notifications.** A channel is a kind of notification with its own level and sound. On Wear OS the user can mute
-each in the watch's settings.
+each in the watch's settings. Another overload gives the app's services, for [translated names](#localization).
 
 ```csharp
 builder.ConfigureNotifications(notifications => notifications
@@ -1099,6 +1099,70 @@ permissions in the manifest. `<WatchiousEntitlement Include="HealthKit" />` and 
 do the same for watchOS's entitlements and background modes. The build warns about a service whose declaration is missing
 (`WATCHIOUS013`). All names, and how they go together with an `Info.plist` or a manifest of the app's own:
 "Permissions and capabilities" in [`Kebechet.Watchious.Sdk`'s README](src/Watchious.Sdk/README.md#permissions-and-capabilities).
+
+## Localization
+
+Texts are .NET's: a resx file for each language and `IStringLocalizer<T>`, which every app has without registering it. The
+template starts with both.
+
+| File | |
+| --- | --- |
+| `Resources/Strings.resx` | The texts in the app's own language, `<NeutralLanguage>en</NeutralLanguage>` in the project |
+| `Resources/Strings.sk.resx` | Their Slovak translation. A text that isn't in it comes in the app's own language |
+| `Resources/Strings.cs` | `public sealed class Strings;`, which names the files |
+
+```razor
+@inject IStringLocalizer<Strings> Texts
+
+<Label>@Texts["Hello"]</Label>
+<Label>@Texts["Count", count]</Label>
+```
+
+**What the watch itself shows,** the app's name in the list of apps and the texts of its permission questions, is in the project:
+
+```xml
+<PropertyGroup>
+  <ApplicationTitle>Watchious Counter</ApplicationTitle>
+</PropertyGroup>
+<ItemGroup>
+  <WatchiousApplicationTitle Include="Počítadlo Watchious" Language="sk" />
+  <WatchiousUsageDescription Include="Location" Text="Shows where you are." />
+  <WatchiousUsageDescription Include="Location" Language="sk" Text="Ukazuje, kde si." />
+</ItemGroup>
+```
+
+The build finds the app's languages in these items and the resx files, and tells both watches, so that what they add to the app,
+such as the back button's name for VoiceOver, is in the same language. The names of notification channels and actions take their
+texts from the app's services:
+
+```csharp
+builder.ConfigureNotifications((notifications, services) =>
+{
+    var texts = services.GetRequiredService<IStringLocalizer<Strings>>();
+    notifications.AddChannel(new NotificationChannel("reminders", texts["Reminders"]));
+});
+```
+
+- **The watch's language is the phone's.** An Apple Watch can have
+  [one of its own](https://support.apple.com/guide/watch/change-the-language-and-orientation-apd0bf18f46b/watchos) in the iPhone's
+  Watch app. The app comes in the first of the user's languages that it has: for German, then Slovak, an app in English and Slovak is
+  in Slovak. `CultureInfo.CurrentUICulture` is that language, and `CurrentCulture` its formats.
+- **When the user changes it,** the app on an Apple Watch has the new language from its next start. On Wear OS the app runs on: it
+  creates its pages again in the new language, with the same navigation stack, and renames its notification channels. Keep a text's
+  key in a service, not the text.
+- ⚠️ **Dates, numbers and sorting come from the watch,** so they differ in details: the same Slovak date is "piatok 25. decembra
+  2026" on Wear OS and "piatok, 25. decembra 2026" on an Apple Watch. .NET uses its ICU library on Wear OS and Apple's own functions
+  on watchOS ([hybrid globalization](https://github.com/dotnet/runtime/blob/main/docs/design/features/globalization-hybrid-mode.md)),
+  where the overloads of `CompareInfo.IsPrefix` and `IsSuffix` that return a `matchLength` throw. For text that a program reads, use
+  `CultureInfo.InvariantCulture`.
+- **In the preview,** the list next to the watch's changes the language, as `?language=sk` in the address does. Live mode uses the watch's.
+- Texts that aren't in the project's resx files or those of a project it references, such as a package's, need the list of
+  languages: `<WatchiousLanguages>sk;cs</WatchiousLanguages>`.
+- A string of the same name in `Platforms/WearOS/Resources/values-sk/strings.xml` translates what the Wear OS host calls a
+  [runtime session](src/Watchious.Sdk/README.md#runtime-sessions-and-alarms) and its alarm: `watchious_session`, `watchious_alarm` and
+  `watchious_alarm_stop`.
+
+The Counter sample is in English and Slovak: its first page, its Language page and its notifications.
 
 ## The app's lifetime
 
@@ -1436,7 +1500,8 @@ NativeAOT has no C# debugger on Apple Watch, so Watchious brings two development
   as the watch hosts and sends clicks, toggles and text back as events. The app runs in the desktop process, so
   breakpoints in its pages and services work. The watch APIs have stand-ins (haptics are logged). The list at the
   top of the page changes the watch: every Apple Watch size that watchOS 27 runs on, and small, large, square and
-  rectangular Wear OS watches. The app gets the new size (`IDeviceDisplay`) and shows its open pages again.
+  rectangular Wear OS watches. The app gets the new size (`IDeviceDisplay`) and shows its open pages again. An app in several
+  [languages](#localization) has a list of them, too.
 - **Inspector:** `dotnet run -f net10.0 -- --inspector` starts a page that mirrors an app running on a watch,
   simulator or emulator, next to its live UI tree and a log of patches, events and errors. Clicks on the mirror
   happen in the app on the watch. A Debug build of the app connects when it is started with the inspector's address,
@@ -1459,7 +1524,7 @@ NativeAOT has no C# debugger on Apple Watch, so Watchious brings two development
   debug it, start the `net10.0` framework from the IDE with the argument `--live`), and a live host, a watch host app
   without .NET, draws it on a watch, an emulator or a simulator with the real Compose and SwiftUI controls. Taps go
   back to the computer, and when the app is started again, the live host starts over by itself. The watch APIs are the
-  preview's stand-ins, but for the screen's size and shape, which are the watch's. The live host talks plain HTTP to the computer, like the inspector's app side.
+  preview's stand-ins, but for the screen's size and shape and the user's languages, which are the watch's. The live host talks plain HTTP to the computer, like the inspector's app side.
   Kebechet.Watchious.Sdk ships the live hosts, and `dotnet build -t:WatchiousLive` starts one, as `-t:Run` starts the
   app. Either side can start first: the live host retries until it reaches the app.
   - ⚠️ **Keep `-tl:off` in `dotnet build -t:WatchiousLive` to see what it prints:** where the live host runs, how to

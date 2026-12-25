@@ -1,0 +1,25 @@
+@page "/language"
+@using System.Globalization
+@inherits PageBase
+@inject IStringLocalizer<Strings> Texts
+
+<List>
+    <Label Style="TextStyle.Title">@Texts["Hello"]</Label>
+    <Label>@Texts["Today", now]</Label>
+    <LabeledContent Text="@Texts["Time"]" Value="@now.ToString("t")" />
+    <LabeledContent Text="@Texts["Number"]" Value="@Number.ToString("N1")" />
+    <LabeledContent Text="@Texts["Language"]" Value="@CultureInfo.CurrentUICulture.Name" />
+    <TextField Placeholder="@Texts["YourName"]" @bind-Text="name" />
+</List>
+
+@code {
+    private const double Number = 12345.6;
+
+    private readonly DateTime now = DateTime.Now;
+    private string? name;
+
+    protected override void OnInitialized()
+    {
+        Title = Texts["Language"];
+    }
+}

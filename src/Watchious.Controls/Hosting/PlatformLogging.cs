@@ -12,6 +12,8 @@ public static class PlatformLogging
     {
         return logging
             .SetMinimumLevel(isDebugBuild ? LogLevel.Debug : LogLevel.Information)
-            .AddFilter("Microsoft.AspNetCore", LogLevel.Warning);
+            .AddFilter("Microsoft.AspNetCore", LogLevel.Warning)
+            // Otherwise a line for every text that a page reads from its resx files, at each of its draws.
+            .AddFilter("Microsoft.Extensions.Localization", LogLevel.Information);
     }
 }

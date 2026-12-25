@@ -1,7 +1,10 @@
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using Shouldly;
 using Watchious.Core.Tests.Pages;
 using Watchious.Hosting;
+using Watchious.Samples.Counter.Resources;
 using Xunit;
 
 namespace Watchious.Core.Tests;
@@ -54,6 +57,25 @@ public class LoggingTests
         await app.StartAsync(new RecordingHost());
 
         // Assert
+        provider.Entries.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void DebugBuild_LogsNoLineForEachTextOfAPage()
+    {
+        // Arrange
+        var provider = new RecordingLoggerProvider();
+        using var services = new ServiceCollection()
+            .AddLogging(logging => logging.AddProvider(provider).UseBuildDefaults(isDebugBuild: true))
+            .AddLocalization()
+            .BuildServiceProvider();
+        var texts = services.GetRequiredService<IStringLocalizer<Strings>>();
+
+        // Act
+        var text = texts["Done"].Value;
+
+        // Assert
+        text.ShouldNotBeEmpty();
         provider.Entries.ShouldBeEmpty();
     }
 }

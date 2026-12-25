@@ -105,7 +105,7 @@ final class WatchiousLiveConnection: @unchecked Sendable {
         if let id = lock.withLock({ sessionId }) {
             return id
         }
-        guard let answer = try request("POST", "/live/start?platform=watchos&\(screenQuery)", body: nil) else {
+        guard let answer = try request("POST", "/live/start?platform=watchos&languages=\(Locale.preferredLanguages.joined(separator: ","))&\(screenQuery)", body: nil) else {
             throw URLError(.badServerResponse)
         }
         let id = String(decoding: answer, as: UTF8.self)

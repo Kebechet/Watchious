@@ -39,11 +39,9 @@
     <WatchiousRuntimeSessionServiceType Condition="'$(WatchiousRuntimeSessionServiceType)' == ''">health</WatchiousRuntimeSessionServiceType>
     <!-- mediaPlayback has the permission FOREGROUND_SERVICE_MEDIA_PLAYBACK. -->
     <_WatchiousSessionServicePermission>FOREGROUND_SERVICE_$([System.Text.RegularExpressions.Regex]::Replace('$(WatchiousRuntimeSessionServiceType)', '([A-Z])', '_$1').ToUpperInvariant())</_WatchiousSessionServicePermission>
-    <_WatchiousManifestApplication>  &lt;application&gt;
-    &lt;service android:name=&quot;com.kebechet.watchious.WatchiousSessionService&quot; android:exported=&quot;false&quot; android:foregroundServiceType=&quot;$(WatchiousRuntimeSessionServiceType)&quot;&gt;
+    <_WatchiousManifestApplication>    &lt;service android:name=&quot;com.kebechet.watchious.WatchiousSessionService&quot; android:exported=&quot;false&quot; android:foregroundServiceType=&quot;$(WatchiousRuntimeSessionServiceType)&quot;&gt;
       &lt;meta-data android:name=&quot;watchious_session_kind&quot; android:value=&quot;$(WatchiousRuntimeSession)&quot; /&gt;
-    &lt;/service&gt;
-  &lt;/application&gt;</_WatchiousManifestApplication>
+    &lt;/service&gt;</_WatchiousManifestApplication>
   </PropertyGroup>
 
   <ItemGroup Condition="'$(_WatchiousDeclarationPlatform)' == 'Wear OS' And '$(_WatchiousSessionMode)' != ''">
