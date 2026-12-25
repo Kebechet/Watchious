@@ -1223,7 +1223,7 @@ function applyViewProperties(node) {
     if (node.type.startsWith("Wear.") || node.type === "ToolbarItem" || sectionTypes.has(node.type)) {
         return;
     }
-    applyAccessibility(node, target.input ?? target.select ?? target);
+    applyAccessibility(node, { Toggle: target.input, Picker: target.select }[node.type] ?? target);
 
     const [left, top, right, bottom] = thickness(node, "Margin");
     style.marginBlock = `${top}px ${bottom}px`;
