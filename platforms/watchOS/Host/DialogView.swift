@@ -45,6 +45,12 @@ struct OpenDialog: ViewModifier {
                     showNext()
                 }
             }
+            // A later dialog can have the same id: C# numbers its nodes anew when it starts again in this host, as in live mode.
+            .onChange(of: isAnsweredGone) {
+                if isAnsweredGone {
+                    answeredId = nil
+                }
+            }
             .task(id: closing) {
                 guard let closing else {
                     return
@@ -75,6 +81,10 @@ struct OpenDialog: ViewModifier {
                 self = .alert
             }
         }
+    }
+
+    private var isAnsweredGone: Bool {
+        answeredId != nil && !stack.children.contains { $0.id == answeredId }
     }
 
     private var open: UiNode? {

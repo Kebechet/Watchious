@@ -39,6 +39,7 @@ final class GoldenRuntime: @unchecked Sendable {
     // Only touched on the main thread.
     private var drawnFile = ""
     private var unexpectedEvents: [String] = []
+    private let closedConfirmations = DispatchSemaphore(value: 0)
 
     func start(_ applyPatches: @escaping watchious_patches_callback) {
         Thread.detachNewThread {
@@ -60,7 +61,9 @@ final class GoldenRuntime: @unchecked Sendable {
     // The host's controls call it on the main thread. Nobody touches this watch, so only a confirmation has something to tell: that its
     // time is over.
     func receive(_ eventName: String) {
-        if drawnFile != "confirmation" {
+        if drawnFile == "confirmation" {
+            closedConfirmations.signal()
+        } else {
             unexpectedEvents.append("\(drawnFile): \(eventName) without a touch")
         }
     }
@@ -114,6 +117,10 @@ final class GoldenRuntime: @unchecked Sendable {
                     } else {
                         problems.append("\(file.name), batch \(index + 1): never looks the same twice")
                     }
+                }
+                // The first dialog of the next file has the id of this one, which has its answer then.
+                if file.name == "confirmation", index == 1, closedConfirmations.wait(timeout: .now() + 20) == .timedOut {
+                    problems.append("\(file.name): never closes by itself")
                 }
             }
             if !screens.isEmpty {
