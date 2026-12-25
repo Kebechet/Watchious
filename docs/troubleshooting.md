@@ -61,6 +61,12 @@ file is missing or has an unsupported format, or a size or color in the item can
 *Error.* The app has a `WatchiousAppIcon` and an icon of the platform's own: an `AppIcon` set in
 `Platforms/watchOS/Assets.xcassets`, or an `android:icon` in the Wear OS manifest. Remove one of the two.
 
+### WATCHIOUS028
+
+*Warning.* A `Toggle` has neither a `Text` nor a `Description`, so all that VoiceOver and TalkBack can say for it is whether it is
+on. Give it a `Text`. When the page shows that text elsewhere, for example in a `Label` above it, give it a `Description` instead,
+which only screen readers say: `<Toggle Description="Sound" @bind-IsOn="hasSound" />`.
+
 ### WATCHIOUS027
 
 *Warning.* The picture that Wear OS shows a notification with has no transparent part. Wear OS draws it in one color, so it is a

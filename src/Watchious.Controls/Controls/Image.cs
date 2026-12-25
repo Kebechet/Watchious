@@ -25,18 +25,13 @@ public sealed class Image : View
     [Parameter]
     public string? MaterialIcon { get; set; }
 
-    // What screen readers say for the image.
-    [Parameter]
-    public string? Description { get; set; }
-
     protected override void BuildRenderTree(RenderTreeBuilder builder)
     {
         builder.OpenElement(0, nameof(Image));
         builder.AddAttribute(1, nameof(Source), Source);
-        builder.AddAttribute(2, nameof(Description), Description);
-        builder.AddAttribute(3, nameof(Icon), Icon?.ToString());
-        builder.AddAttribute(4, nameof(AppleSymbol), AppleSymbol);
-        builder.AddAttribute(5, nameof(MaterialIcon), MaterialIcon);
+        builder.AddAttribute(2, nameof(Icon), Icon?.ToString());
+        builder.AddAttribute(3, nameof(AppleSymbol), AppleSymbol);
+        builder.AddAttribute(4, nameof(MaterialIcon), MaterialIcon);
         AddViewAttributes(builder);
         builder.CloseElement();
     }

@@ -12,3 +12,4 @@ WATCHIOUS005 | Watchious.Navigation | Warning | RoutesGenerator
 WATCHIOUS013 | Watchious.Declarations | Warning | DeclarationAnalyzer
 WATCHIOUS016 | Watchious.Controls | Warning | MaterialIconAnalyzer
 WATCHIOUS023 | Watchious.Platforms | Warning | SocketAnalyzer
+WATCHIOUS028 | Watchious.Controls | Warning | ToggleNameAnalyzer

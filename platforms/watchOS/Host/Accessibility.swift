@@ -1,0 +1,46 @@
+import Accessibility
+import SwiftUI
+
+// What VoiceOver says for a control and what UI tests find it by (View.cs).
+struct AccessibilityModifier: ViewModifier {
+    let node: UiNode
+
+    func body(content: Content) -> some View {
+        let description = node.attribute("Description") ?? ""
+        let hint = node.attribute("Hint") ?? ""
+        let automationId = node.attribute("AutomationId") ?? ""
+        let isHeading = node.attribute("IsHeading") == "true"
+        element(content, isUsed: !description.isEmpty || !hint.isEmpty || !automationId.isEmpty || isHeading, isNamed: !description.isEmpty)
+            .accessibilityLabel(Text(description), isEnabled: !description.isEmpty)
+            .accessibilityHint(Text(hint), isEnabled: !hint.isEmpty)
+            .accessibilityAddTraits(isHeading ? .isHeader : [])
+            .accessibilityIdentifier(automationId, isEnabled: !automationId.isEmpty)
+            .accessibilityHidden(node.attribute("IsAccessibilityHidden") == "true", isEnabled: node.attribute("IsAccessibilityHidden") == "true")
+    }
+
+    // SwiftUI gives what a stack gets to each control in it, unless it is an element itself.
+    @ViewBuilder
+    private func element(_ content: Content, isUsed: Bool, isNamed: Bool) -> some View {
+        if isUsed, node.isAccessibilityContainer {
+            content.accessibilityElement(children: isNamed && !node.canBeUsed ? .ignore : .contain)
+        } else {
+            content
+        }
+    }
+}
+
+extension UiNode {
+    fileprivate var isAccessibilityContainer: Bool {
+        ["VStack", "HStack", "LabeledContent", "ScrollView", "List"].contains(type)
+    }
+
+    // Whether there is something in the control that a finger can do something with.
+    fileprivate var canBeUsed: Bool {
+        !events.isEmpty || type == "List" || type == "ScrollView" || children.contains { $0.canBeUsed }
+    }
+}
+
+@_cdecl("watchious_accessibility_announce")
+public func watchiousAccessibilityAnnounce(_ text: UnsafePointer<CChar>) {
+    AccessibilityNotification.Announcement(String(cString: text)).post()
+}

@@ -112,5 +112,5 @@ private fun Typography.style(name: String?): TextStyle = when (name) {
 // Material's documentation says that its numerals have it, but its styles ask for the opposite.
 private const val EQUAL_DIGITS = "tnum"
 
-private fun UiNode.joinedText(): String =
+internal fun UiNode.joinedText(): String =
     children.filter { it.type == UiNode.TEXT_TYPE }.joinToString("") { it.text.orEmpty() }

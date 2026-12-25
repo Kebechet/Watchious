@@ -7,7 +7,7 @@
 @inject IPreferences Preferences
 
 <List>
-    <Label Style="TextStyle.Headline">@DeviceInfo.Platform</Label>
+    <Label Style="TextStyle.Headline" IsHeading="true">@DeviceInfo.Platform</Label>
     <Label>@DeviceInfo.Manufacturer @DeviceInfo.Model</Label>
     <Label>OS @DeviceInfo.OSVersion@(DeviceInfo.IsRoundScreen ? ", round" : "")</Label>
     <Label>Screen: @ScreenText</Label>

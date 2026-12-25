@@ -1,10 +1,8 @@
-using System;
 using System.Collections.Immutable;
 using System.Linq;
 using System.Text.RegularExpressions;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Diagnostics;
-using Microsoft.CodeAnalysis.Text;
 
 namespace Watchious.SourceGenerators;
 
@@ -23,8 +21,6 @@ public sealed class MaterialIconAnalyzer : DiagnosticAnalyzer
         DiagnosticSeverity.Warning,
         isEnabledByDefault: true,
         helpLinkUri: HelpLinks.For(Id));
-
-    private static readonly Regex Comment = new(@"@\*.*?\*@|<!--.*?-->", RegexOptions.Singleline);
 
     // An attribute with a C# expression: MaterialIcon="@name", but not C#'s own MaterialIcon = @"Hiking".
     private static readonly Regex Expression = new(@"(?<![\w-])MaterialIcon\s*=\s*[""']?@(?!"")");
@@ -54,17 +50,15 @@ public sealed class MaterialIconAnalyzer : DiagnosticAnalyzer
     private static void Check(AdditionalFileAnalysisContext context)
     {
         var file = context.AdditionalFile;
-        var text = file.Path.EndsWith(".razor", StringComparison.OrdinalIgnoreCase) ? file.GetText(context.CancellationToken) : null;
+        var text = RazorMarkup.Read(file, context.CancellationToken);
         if (text is null)
         {
             return;
         }
 
-        var markup = Comment.Replace(text.ToString(), comment => new string(' ', comment.Length));
-        foreach (var match in Expression.Matches(markup).Cast<Match>())
+        foreach (var icon in Expression.Matches(RazorMarkup.WithoutComments(text)).Cast<Match>())
         {
-            var span = new TextSpan(match.Index, match.Length);
-            context.ReportDiagnostic(Diagnostic.Create(UnknownIcon, Location.Create(file.Path, span, text.Lines.GetLinePositionSpan(span))));
+            context.ReportDiagnostic(Diagnostic.Create(UnknownIcon, RazorMarkup.LocationOf(icon, file, text)));
         }
     }
 }

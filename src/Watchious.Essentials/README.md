@@ -12,7 +12,7 @@ The watch APIs as C# services, with MAUI Essentials' names, the same on Wear OS 
 `IDeviceInfo`, `IBattery`, `IConnectivity`, `IPreferences`, `ISecureStorage`, `IAppLifecycle`, `IAmbientMode`,
 `ILocalNotifications`, `IBackgroundTasks`, `IBackgroundTransfers`, `IRuntimeSession`, `IGeolocation`, the sensors (`IAccelerometer`,
 `IGyroscope`, `IOrientationSensor`, `IMagnetometer`, `ICompass`, `IBarometer`, `IPedometer`), `IDeviceDisplay`,
-`IAppInfo`, `IFileSystem` and `ITextToSpeech`. The hosts register the platform implementations; a page injects the service:
+`IAppInfo`, `IFileSystem`, `ITextToSpeech` and `ISemanticScreenReader`. The hosts register the platform implementations; a page injects the service:
 
 ```razor
 @using Watchious.Essentials

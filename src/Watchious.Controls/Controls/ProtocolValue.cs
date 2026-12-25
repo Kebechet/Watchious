@@ -29,6 +29,11 @@ internal static class ProtocolValue
         return value ? null : Of(false);
     }
 
+    public static string? UnlessEmpty(string? value)
+    {
+        return string.IsNullOrEmpty(value) ? null : value;
+    }
+
     public static string Of(int value)
     {
         return value.ToString(CultureInfo.InvariantCulture);

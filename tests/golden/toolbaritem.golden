@@ -1,5 +1,5 @@
 # ToolbarItem: with all it can send, without what is optional, and with other values.
-> AwAAAAsAAAAAAQEAAAAPAAAATmF2aWdhdGlvblN0YWNrBQEAAAAEAAAAYmFjawEAAAAAAAAAAQIAAAAEAAAAUGFnZQMCAAAABQAAAFJvdXRlAQAAAC8IAQAAAAAAAAACAAAACAAAAAAAAAAAAQAAAAEDAAAABgAAAFZTdGFjawIEAAAABQAAAAogICAgCAMAAAAAAAAABAAAAAgCAAAAAAAAAAMAAAABBQAAAAsAAABUb29sYmFySXRlbQMFAAAABAAAAFRleHQDAAAAQWRkAwUAAAAEAAAASWNvbgQAAABQbHVzAwUAAAAJAAAAUGxhY2VtZW50CwAAAFRvcFRyYWlsaW5nBQUAAAAFAAAAY2xpY2sCAAAAAAAAAAgDAAAAAAAAAAUAAAABBgAAAAYAAABIU3RhY2sIAwAAAAIAAAAGAAAAAQcAAAALAAAAVG9vbGJhckl0ZW0DBwAAAAQAAABUZXh0AwAAAEFkZAMHAAAABAAAAEljb24EAAAAUGx1cwMHAAAACQAAAFBsYWNlbWVudAsAAABUb3BUcmFpbGluZwUHAAAABQAAAGNsaWNrAwAAAAAAAAAIBgAAAAAAAAAHAAAA
+> AwAAAAsAAAAAAQEAAAAPAAAATmF2aWdhdGlvblN0YWNrBQEAAAAEAAAAYmFjawEAAAAAAAAAAQIAAAAEAAAAUGFnZQMCAAAABQAAAFJvdXRlAQAAAC8IAQAAAAAAAAACAAAACAAAAAAAAAAAAQAAAAEDAAAABgAAAFZTdGFjawIEAAAABQAAAAogICAgCAMAAAAAAAAABAAAAAgCAAAAAAAAAAMAAAABBQAAAAsAAABUb29sYmFySXRlbQMFAAAABAAAAFRleHQDAAAAQWRkAwUAAAAEAAAASWNvbgQAAABQbHVzAwUAAAAJAAAAUGxhY2VtZW50CwAAAFRvcFRyYWlsaW5nAwUAAAALAAAARGVzY3JpcHRpb24NAAAAQWRkIGEgd29ya291dAMFAAAABAAAAEhpbnQOAAAAT3BlbnMgdGhlIGxpc3QDBQAAAAwAAABBdXRvbWF0aW9uSWQDAAAAYWRkBQUAAAAFAAAAY2xpY2sCAAAAAAAAAAgDAAAAAAAAAAUAAAABBgAAAAYAAABIU3RhY2sIAwAAAAIAAAAGAAAAAQcAAAALAAAAVG9vbGJhckl0ZW0DBwAAAAQAAABUZXh0AwAAAEFkZAMHAAAABAAAAEljb24EAAAAUGx1cwMHAAAACQAAAFBsYWNlbWVudAsAAABUb3BUcmFpbGluZwMHAAAACwAAAERlc2NyaXB0aW9uDQAAAEFkZCBhIHdvcmtvdXQDBwAAAAQAAABIaW50DgAAAE9wZW5zIHRoZSBsaXN0AwcAAAAMAAAAQXV0b21hdGlvbklkAwAAAGFkZAUHAAAABQAAAGNsaWNrAwAAAAAAAAAIBgAAAAAAAAAHAAAA
   Reset
   CreateElement 1 NavigationStack
   SetEvent 1 back=1
@@ -15,6 +15,9 @@
   SetAttribute 5 Text=Add
   SetAttribute 5 Icon=Plus
   SetAttribute 5 Placement=TopTrailing
+  SetAttribute 5 Description=Add a workout
+  SetAttribute 5 Hint=Opens the list
+  SetAttribute 5 AutomationId=add
   SetEvent 5 click=2
   InsertChild 3[0] 5
   CreateElement 6 HStack
@@ -23,25 +26,34 @@
   SetAttribute 7 Text=Add
   SetAttribute 7 Icon=Plus
   SetAttribute 7 Placement=TopTrailing
+  SetAttribute 7 Description=Add a workout
+  SetAttribute 7 Hint=Opens the list
+  SetAttribute 7 AutomationId=add
   SetEvent 7 click=3
   InsertChild 6[0] 7
 | 0 #root
 |   1 NavigationStack @back=1
 |     2 Page Route="/"
 |       3 VStack
-|         5 ToolbarItem Icon="Plus" Placement="TopTrailing" Text="Add" @click=2
+|         5 ToolbarItem AutomationId="add" Description="Add a workout" Hint="Opens the list" Icon="Plus" Placement="TopTrailing" Text="Add" @click=2
 |         4 #text "\n    "
 |         6 HStack
-|           7 ToolbarItem Icon="Plus" Placement="TopTrailing" Text="Add" @click=3
-> AwAAAAQFAAAABAAAAFRleHQDBQAAAAQAAABJY29uCQAAAENoZWNrbWFyawQFAAAACQAAAFBsYWNlbWVudAMFAAAACQAAAElzRW5hYmxlZAUAAABmYWxzZQQHAAAABAAAAFRleHQDBwAAAAQAAABJY29uCQAAAENoZWNrbWFyawQHAAAACQAAAFBsYWNlbWVudAMHAAAACQAAAElzRW5hYmxlZAUAAABmYWxzZQ==
+|           7 ToolbarItem AutomationId="add" Description="Add a workout" Hint="Opens the list" Icon="Plus" Placement="TopTrailing" Text="Add" @click=3
+> AwAAAAQFAAAABAAAAFRleHQDBQAAAAQAAABJY29uCQAAAENoZWNrbWFyawQFAAAACQAAAFBsYWNlbWVudAMFAAAACQAAAElzRW5hYmxlZAUAAABmYWxzZQQFAAAACwAAAERlc2NyaXB0aW9uBAUAAAAEAAAASGludAQFAAAADAAAAEF1dG9tYXRpb25JZAQHAAAABAAAAFRleHQDBwAAAAQAAABJY29uCQAAAENoZWNrbWFyawQHAAAACQAAAFBsYWNlbWVudAMHAAAACQAAAElzRW5hYmxlZAUAAABmYWxzZQQHAAAACwAAAERlc2NyaXB0aW9uBAcAAAAEAAAASGludAQHAAAADAAAAEF1dG9tYXRpb25JZA==
   RemoveAttribute 5 Text
   SetAttribute 5 Icon=Checkmark
   RemoveAttribute 5 Placement
   SetAttribute 5 IsEnabled=false
+  RemoveAttribute 5 Description
+  RemoveAttribute 5 Hint
+  RemoveAttribute 5 AutomationId
   RemoveAttribute 7 Text
   SetAttribute 7 Icon=Checkmark
   RemoveAttribute 7 Placement
   SetAttribute 7 IsEnabled=false
+  RemoveAttribute 7 Description
+  RemoveAttribute 7 Hint
+  RemoveAttribute 7 AutomationId
 | 0 #root
 |   1 NavigationStack @back=1
 |     2 Page Route="/"
@@ -50,20 +62,24 @@
 |         4 #text "\n    "
 |         6 HStack
 |           7 ToolbarItem Icon="Checkmark" IsEnabled="false" @click=3
-> AwAAAAMFAAAABAAAAFRleHQEAAAAU2F2ZQQFAAAABAAAAEljb24DBQAAAAkAAABQbGFjZW1lbnQGAAAAQm90dG9tBAUAAAAJAAAASXNFbmFibGVkAwcAAAAEAAAAVGV4dAQAAABTYXZlBAcAAAAEAAAASWNvbgMHAAAACQAAAFBsYWNlbWVudAYAAABCb3R0b20EBwAAAAkAAABJc0VuYWJsZWQ=
+> AwAAAAMFAAAABAAAAFRleHQEAAAAU2F2ZQQFAAAABAAAAEljb24DBQAAAAkAAABQbGFjZW1lbnQGAAAAQm90dG9tBAUAAAAJAAAASXNFbmFibGVkAwUAAAALAAAARGVzY3JpcHRpb24QAAAAU2F2ZSB0aGUgd29ya291dAMFAAAADAAAAEF1dG9tYXRpb25JZAQAAABzYXZlAwcAAAAEAAAAVGV4dAQAAABTYXZlBAcAAAAEAAAASWNvbgMHAAAACQAAAFBsYWNlbWVudAYAAABCb3R0b20EBwAAAAkAAABJc0VuYWJsZWQDBwAAAAsAAABEZXNjcmlwdGlvbhAAAABTYXZlIHRoZSB3b3Jrb3V0AwcAAAAMAAAAQXV0b21hdGlvbklkBAAAAHNhdmU=
   SetAttribute 5 Text=Save
   RemoveAttribute 5 Icon
   SetAttribute 5 Placement=Bottom
   RemoveAttribute 5 IsEnabled
+  SetAttribute 5 Description=Save the workout
+  SetAttribute 5 AutomationId=save
   SetAttribute 7 Text=Save
   RemoveAttribute 7 Icon
   SetAttribute 7 Placement=Bottom
   RemoveAttribute 7 IsEnabled
+  SetAttribute 7 Description=Save the workout
+  SetAttribute 7 AutomationId=save
 | 0 #root
 |   1 NavigationStack @back=1
 |     2 Page Route="/"
 |       3 VStack
-|         5 ToolbarItem Placement="Bottom" Text="Save" @click=2
+|         5 ToolbarItem AutomationId="save" Description="Save the workout" Placement="Bottom" Text="Save" @click=2
 |         4 #text "\n    "
 |         6 HStack
-|           7 ToolbarItem Placement="Bottom" Text="Save" @click=3
+|           7 ToolbarItem AutomationId="save" Description="Save the workout" Placement="Bottom" Text="Save" @click=3

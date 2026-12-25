@@ -34,6 +34,9 @@ internal static unsafe partial class WatchOSNative
     [LibraryImport("__Internal", EntryPoint = "watchious_display_keep_on")]
     public static partial int DisplayKeepOn(int isOn);
 
+    [LibraryImport("__Internal", EntryPoint = "watchious_accessibility_announce", StringMarshalling = StringMarshalling.Utf8)]
+    public static partial void AccessibilityAnnounce(string text);
+
     // platforms/watchOS/Host/Speech.swift: completes with 1 when spoken, 0 when stopped. A negative pitch or volume keeps
     // the voice's own.
     [LibraryImport("__Internal", EntryPoint = "watchious_speech_speak", StringMarshalling = StringMarshalling.Utf8)]

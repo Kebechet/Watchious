@@ -876,7 +876,6 @@ function materialSymbolName(composeName) {
 function renderImage(node, target) {
     const width = attribute(node, "WidthRequest");
     const height = attribute(node, "HeightRequest");
-    const description = attribute(node, "Description") ?? "";
     const ownName = attribute(node, platform === "watchos" ? "AppleSymbol" : "MaterialIcon");
     const icon = attribute(node, "Icon");
     if (ownName || icon) {
@@ -889,14 +888,14 @@ function renderImage(node, target) {
             glyph.textContent = ownName ? materialSymbolName(ownName) : materialSymbols[icon] ?? icon;
             glyph.style.fontSize = height || width ? `${Math.min(width ?? Infinity, height ?? Infinity)}px` : "";
         }
-        glyph.title = description;
         target.replaceChildren(glyph);
         return;
     }
 
     const image = element("img");
     image.src = `images/${encodeURIComponent(attribute(node, "Source") ?? "")}`;
-    image.alt = description;
+    // The Description is on the control (applyAccessibility).
+    image.alt = "";
     image.style.width = width ? `${width}px` : "";
     image.style.height = height ? `${height}px` : "";
     target.replaceChildren(image);
@@ -962,6 +961,7 @@ function toolbarButton(item, className) {
     button.className = icon ? `${className} icon-only` : className;
     button.disabled = !isEnabled(item);
     button.title = icon ? text : "";
+    applyAccessibility(item, button);
     if (icon) {
         const glyph = element("span", "icon material-symbols-rounded");
         glyph.textContent = materialSymbols[icon] ?? icon;
@@ -1174,6 +1174,43 @@ function placeByOptions(node) {
     }
 }
 
+const valueRoles = { ProgressView: "progressbar", Gauge: "meter", DigitalCrownRotation: "slider" };
+const containerTypes = new Set(["VStack", "HStack", "LabeledContent", "ScrollView", "List"]);
+
+// What VoiceOver and TalkBack say on the watch (View.cs) for the browser's screen reader, and what a test finds the control by.
+function applyAccessibility(node, target) {
+    const description = attribute(node, "Description");
+    const valueRole = valueRoles[node.type];
+    const role = attribute(node, "IsHeading") === "true" ? "heading"
+        : valueRole ? valueRole
+        : description !== null && containerTypes.has(node.type) ? (canBeUsed(node) ? "group" : "img")
+        : description !== null && node.type === "Image" ? "img"
+        : null;
+    const value = valueRole ? attribute(node, "Value") : null;
+    const shown = {
+        "role": role,
+        "aria-label": description ?? (valueRole ? attribute(node, "Text") : null),
+        "aria-description": attribute(node, "Hint"),
+        "aria-hidden": attribute(node, "IsAccessibilityHidden"),
+        "aria-valuenow": value,
+        "aria-valuemin": value === null ? null : attribute(node, "From") ?? "0",
+        "aria-valuemax": value === null ? null : attribute(node, "Through") ?? "1",
+        "data-automation-id": attribute(node, "AutomationId"),
+    };
+    for (const [name, text] of Object.entries(shown)) {
+        if (text === null) {
+            target.removeAttribute(name);
+        } else {
+            target.setAttribute(name, text);
+        }
+    }
+}
+
+// Whether there is something in the control that a finger can do something with.
+function canBeUsed(node) {
+    return node.events.size > 0 || node.type === "List" || node.type === "ScrollView" || node.children.some(canBeUsed);
+}
+
 // What every control has (View.cs), after placeByOptions, whose width a WidthRequest replaces. The controls on the screen's edges only
 // have IsVisible.
 function applyViewProperties(node) {
@@ -1186,6 +1223,7 @@ function applyViewProperties(node) {
     if (node.type.startsWith("Wear.") || node.type === "ToolbarItem" || sectionTypes.has(node.type)) {
         return;
     }
+    applyAccessibility(node, { Toggle: target.input, Picker: target.select }[node.type] ?? target);
 
     const [left, top, right, bottom] = thickness(node, "Margin");
     style.marginBlock = `${top}px ${bottom}px`;

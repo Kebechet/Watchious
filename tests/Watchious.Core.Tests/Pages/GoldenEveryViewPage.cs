@@ -42,5 +42,11 @@ public sealed class GoldenEveryViewPage : GoldenPage
         {
             builder.AddComponentParameter(13, nameof(VStack.Padding), new Thickness(5));
         }
+
+        builder.AddComponentParameter(14, nameof(View.Description), "Description");
+        builder.AddComponentParameter(15, nameof(View.Hint), "Hint");
+        builder.AddComponentParameter(16, nameof(View.IsHeading), true);
+        builder.AddComponentParameter(17, nameof(View.IsAccessibilityHidden), true);
+        builder.AddComponentParameter(18, nameof(View.AutomationId), "control");
     }
 }

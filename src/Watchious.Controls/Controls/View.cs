@@ -65,6 +65,29 @@ public abstract class View : ComponentBase
     [Parameter]
     public Brush? Background { get; set; }
 
+    // What VoiceOver and TalkBack say for the control, instead of its text. On a stack it stands for all that is in it, unless some of
+    // that can be used: then it names the group.
+    [Parameter]
+    public string? Description { get; set; }
+
+    // What using the control does, said after its name: "Starts a new workout".
+    [Parameter]
+    public string? Hint { get; set; }
+
+    // Screen readers can jump from heading to heading. Without a value only a Label with the style of a title is one.
+    [Parameter]
+    public bool? IsHeading { get; set; }
+
+    // Whether screen readers skip the control and the ones in it, as it only decorates the page or repeats what is next to it.
+    [Parameter]
+    public bool IsAccessibilityHidden { get; set; }
+
+    // What UI tests find the control by. Nobody sees or hears it.
+    [Parameter]
+    public string? AutomationId { get; set; }
+
+    private protected virtual bool IsHeadingByDefault => false;
+
     private protected void AddViewAttributes(RenderTreeBuilder builder)
     {
         builder.AddAttribute(FirstSequence, nameof(HorizontalOptions), HorizontalOptions?.ToString());
@@ -79,11 +102,16 @@ public abstract class View : ComponentBase
         builder.AddAttribute(FirstSequence + 9, nameof(Opacity), Opacity >= 1 || double.IsNaN(Opacity) ? null : ProtocolValue.Of(Math.Max(Opacity, 0)));
         builder.AddAttribute(FirstSequence + 10, nameof(InputTransparent), InputTransparent ? ProtocolValue.Of(true) : null);
         builder.AddAttribute(FirstSequence + 11, nameof(Background), Brush.ToProtocol(Background, BackgroundColor));
+        builder.AddAttribute(FirstSequence + 12, nameof(Description), ProtocolValue.UnlessEmpty(Description));
+        builder.AddAttribute(FirstSequence + 13, nameof(Hint), ProtocolValue.UnlessEmpty(Hint));
+        builder.AddAttribute(FirstSequence + 14, nameof(IsHeading), IsHeading ?? IsHeadingByDefault ? ProtocolValue.Of(true) : null);
+        builder.AddAttribute(FirstSequence + 15, nameof(IsAccessibilityHidden), IsAccessibilityHidden ? ProtocolValue.Of(true) : null);
+        builder.AddAttribute(FirstSequence + 16, nameof(AutomationId), ProtocolValue.UnlessEmpty(AutomationId));
     }
 
     // For a control that shows text on its own background: the page's color, or one that can be read on the Background.
     private protected void AddTextColor(RenderTreeBuilder builder, Color? textColor = null)
     {
-        builder.AddAttribute(FirstSequence + 12, "TextColor", (textColor ?? ReadableColor.On(Background, BackgroundColor))?.ToProtocol());
+        builder.AddAttribute(FirstSequence + 17, "TextColor", (textColor ?? ReadableColor.On(Background, BackgroundColor))?.ToProtocol());
     }
 }

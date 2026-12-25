@@ -9,7 +9,7 @@
 
 @* The watch side of every Watchious.Messaging call; samples/Watchious.Samples.Phone is the phone side. *@
 <List>
-    <Label Style="TextStyle.Headline">Phone</Label>
+    <Label Style="TextStyle.Headline" IsHeading="true">Phone</Label>
     <Label>@(isReachable ? "Phone reachable" : "Phone not reachable")</Label>
     <Label>@(isInstalled ? "Phone app installed" : "No phone app")</Label>
     <Button Text="Check" OnClick="CheckAsync" />

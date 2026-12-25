@@ -4,7 +4,7 @@
 @inject SessionLog Log
 
 <List>
-    <Label Style="TextStyle.Headline">Session</Label>
+    <Label Style="TextStyle.Headline" IsHeading="true">Session</Label>
     <Label Style="TextStyle.Caption">@(Session.Kind?.ToString() ?? "No kind"): @Session.State</Label>
     <Label>Ticks: @ticks</Label>
     @if (Session.Kind == RuntimeSessionKind.SmartAlarm)

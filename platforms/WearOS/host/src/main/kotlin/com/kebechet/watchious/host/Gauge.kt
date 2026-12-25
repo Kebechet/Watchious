@@ -18,6 +18,7 @@ import androidx.compose.ui.layout.HorizontalAlignmentLine
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
@@ -87,10 +88,10 @@ private class GaugeTexts(node: UiNode) {
 
 internal fun UiNode.isBarGauge(): Boolean = type == "Gauge" && attributes["Style"] != "Circular" && attributes["Style"] != "CircularCapacity"
 
-// The texts in the ring keep their size with a larger text size in the settings, as the ring does.
+// The ring grows with the text size in the watch's settings, and its texts with it.
 @Composable
 private fun RingGauge(node: UiNode, fraction: () -> Float, texts: GaugeTexts, isOpen: Boolean, modifier: Modifier) {
-    val side = listOfNotNull(node.dimension("WidthRequest"), node.dimension("HeightRequest"), RING_SIZE).min()
+    val side = listOfNotNull(node.dimension("WidthRequest"), node.dimension("HeightRequest"), RING_SIZE.withTextSize).min()
     Box(modifier.size(side), contentAlignment = Alignment.Center) {
         CircularProgressIndicator(
             progress = fraction,
@@ -101,7 +102,7 @@ private fun RingGauge(node: UiNode, fraction: () -> Float, texts: GaugeTexts, is
         )
         val inside = if (isOpen) texts.current else texts.current ?: texts.name
         if (inside != null) {
-            RingText(inside, largest = side * 0.32f, Modifier.width(side * 0.68f), MaterialTheme.typography.numeralExtraSmall)
+            RingText(inside, largest = side * 0.32f, Modifier.width(side * 0.68f).silentIf(inside == texts.name), MaterialTheme.typography.numeralExtraSmall)
         }
         if (isOpen) {
             val style = MaterialTheme.typography.labelSmall
@@ -110,11 +111,14 @@ private fun RingGauge(node: UiNode, fraction: () -> Float, texts: GaugeTexts, is
                 horizontalArrangement = Arrangement.spacedBy(side * 0.05f, Alignment.CenterHorizontally),
             ) {
                 val range = listOfNotNull(texts.minimum, texts.maximum).ifEmpty { listOfNotNull(texts.name) }
-                range.forEach { RingText(it, largest = side * 0.17f, Modifier.weight(1f, fill = false), style) }
+                range.forEach { RingText(it, largest = side * 0.17f, Modifier.weight(1f, fill = false).silentIf(it == texts.name), style) }
             }
         }
     }
 }
+
+// The gauge's name, which TalkBack reads on the gauge itself.
+private fun Modifier.silentIf(isName: Boolean): Modifier = if (isName) clearAndSetSemantics {} else this
 
 // As large as fits.
 @Composable
@@ -149,7 +153,7 @@ private fun CapacityBarGauge(fraction: () -> Float, texts: GaugeTexts, modifier:
         val besideBar = Modifier.alignBy { it.measuredHeight / 2 }
         texts.minimum?.let { Text(it, besideBar, style = style, maxLines = 1) }
         Column(Modifier.weight(1f).alignBy(BarMiddle)) {
-            texts.name?.let { Text(it, style = style, textAlign = TextAlign.Start) }
+            texts.name?.let { Text(it, Modifier.silentIf(true), style = style, textAlign = TextAlign.Start) }
             LinearProgressIndicator(fraction, Modifier.barMiddle())
             texts.current?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, style = style, textAlign = TextAlign.Start) }
         }

@@ -4,7 +4,7 @@
 @inject IPreferences Preferences
 
 <List>
-    <Label Style="TextStyle.Headline">Transfers</Label>
+    <Label Style="TextStyle.Headline" IsHeading="true">Transfers</Label>
     <Button Text="Download 20 MB" OnClick="DownloadAsync" />
     <Button Text="Upload 2 MB" OnClick="() => UploadAsync(requiresUnmeteredNetwork: false)" />
     <Button Text="Upload on Wi-Fi" OnClick="() => UploadAsync(requiresUnmeteredNetwork: true)" />

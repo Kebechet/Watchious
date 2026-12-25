@@ -161,7 +161,7 @@ internal fun WatchNavigationLink(node: UiNode, dispatch: EventDispatch, modifier
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(Modifier.weight(1f, fill = false)) {
+            Column(Modifier.weight(1f, fill = false).silentIfSpoken(node)) {
                 Text(
                     text = node.attribute("Text").orEmpty(),
                     style = node.textStyle(LocalTextStyle.current),

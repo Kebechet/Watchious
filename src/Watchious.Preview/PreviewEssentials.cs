@@ -57,6 +57,7 @@ internal static class PreviewEssentials
         services.AddSingleton<IAppInfo>(AppInfo);
         services.AddSingleton<IFileSystem>(new PreviewFileSystem(AppInfo));
         services.AddSingleton<ITextToSpeech, PreviewTextToSpeech>();
+        services.AddSingleton<ISemanticScreenReader, PreviewSemanticScreenReader>();
     }
 
     private static ILogger PreviewLog(ILoggerFactory loggers)
@@ -454,6 +455,15 @@ internal static class PreviewEssentials
         private string Folder(string name)
         {
             return Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "Watchious preview", appInfo.PackageName, name)).FullName;
+        }
+    }
+
+    private sealed class PreviewSemanticScreenReader(ILoggerFactory loggers) : ISemanticScreenReader
+    {
+        public void Announce(string text)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(text);
+            PreviewLog(loggers).LogInformation("The screen reader says \"{Text}\"", text);
         }
     }
 

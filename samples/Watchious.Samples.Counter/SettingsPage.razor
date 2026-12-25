@@ -11,13 +11,13 @@
     </Section>
     <Section IsEnabled="hasSound" Footer="@(hasSound ? null : "Turn on Sound to change these.")">
         <HeaderContent>
-            <Image Icon="Icon.Speaker" WidthRequest="16" HeightRequest="16" />
+            <Image Icon="Icon.Speaker" WidthRequest="16" HeightRequest="16" IsAccessibilityHidden="true" />
             <Label>Sound</Label>
         </HeaderContent>
         <ChildContent>
             <NavigationLink Text="Volume" Route="@Routes.Setting(name: "Volume")" />
             <LabeledContent Text="Output">
-                <Image Icon="Icon.Phone" WidthRequest="16" HeightRequest="16" />
+                <Image Icon="Icon.Phone" WidthRequest="16" HeightRequest="16" IsAccessibilityHidden="true" />
                 <Label>Phone</Label>
             </LabeledContent>
         </ChildContent>

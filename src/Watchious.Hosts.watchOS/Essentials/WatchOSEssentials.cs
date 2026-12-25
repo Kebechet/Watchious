@@ -39,6 +39,7 @@ internal static class WatchOSEssentials
         services.AddSingleton<IAppInfo, WatchOSAppInfo>();
         services.AddSingleton<IFileSystem, WatchOSFileSystem>();
         services.AddSingleton<ITextToSpeech, WatchOSTextToSpeech>();
+        services.AddSingleton<ISemanticScreenReader, WatchOSSemanticScreenReader>();
     }
 }
 
