@@ -1,0 +1,44 @@
+@inherits GoldenPage
+
+@* Step 0: on a page that doesn't scroll. Step 1: at the ends of their ranges. Step 2: in a List, with a background and disabled.
+   Step 3: a page that has only a Stepper. Step 4: that one disabled, with a content. Step 5: beside other controls. *@
+@if (State.Step < 2)
+{
+    <VStack>
+        <Slider Value="@(State.Step == 0 ? volume : 5)" ValueChanged="value => volume = value" Maximum="@(State.Step == 0 ? 10 : 5)" Step="1" Description="Volume" />
+        <Stepper Value="@(State.Step == 0 ? reps : 0)" ValueChanged="value => reps = value" Maximum="30" Description="Reps" />
+    </VStack>
+}
+else if (State.Step == 2)
+{
+    <List>
+        <Slider @bind-Value="volume" Maximum="100" Step="5" BackgroundColor="Colors.DarkSlateBlue" Description="Volume" />
+        <Stepper @bind-Value="weight" Maximum="200" Increment="0.25" Description="Weight" />
+        <Slider @bind-Value="volume" Maximum="6" Step="1" IsEnabled="false" Description="Volume" />
+        <Stepper @bind-Value="reps" IsEnabled="false"><Label>@reps reps</Label></Stepper>
+    </List>
+}
+else if (State.Step == 3)
+{
+    <Stepper @bind-Value="reps" Maximum="30" Description="Reps" />
+}
+else if (State.Step == 4)
+{
+    <Stepper @bind-Value="reps" Maximum="30" IsEnabled="false">
+        <Label Style="TextStyle.Headline">@reps</Label>
+        <Label>reps</Label>
+    </Stepper>
+}
+else
+{
+    <HStack>
+        <Image Icon="Icon.Heart" />
+        <Slider @bind-Value="volume" Maximum="10" Step="1" Description="Volume" />
+    </HStack>
+}
+
+@code {
+    private double volume = 3;
+    private double reps = 8;
+    private double weight = 72.25;
+}

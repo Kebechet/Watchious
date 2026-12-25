@@ -1,0 +1,9 @@
+<Slider @bind-Value="volume" Maximum="10" Step="1" Description="Volume" />
+<Stepper @bind-Value="reps" Maximum="10" Description="Reps">
+    <Label>@reps of 10</Label>
+</Stepper>
+
+@code {
+    private double volume = 3;
+    private double reps = 3;
+}

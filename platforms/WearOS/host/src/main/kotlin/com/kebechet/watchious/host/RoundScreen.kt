@@ -180,7 +180,7 @@ internal fun UiNode.edgeRow(select: (List<UiNode>) -> UiNode?): UiNode? {
 }
 
 internal fun UiNode.corner(): Dp = when (type) {
-    "Button", "IconButton", "NavigationLink", "Toggle", "TextField", "Card", TOOLBAR_ROW_TYPE -> CONTROL_CORNER
+    "Button", "IconButton", "NavigationLink", "Toggle", "TextField", "Card", "Slider", "Stepper", TOOLBAR_ROW_TYPE -> CONTROL_CORNER
     else -> TEXT_CORNER
 }
 

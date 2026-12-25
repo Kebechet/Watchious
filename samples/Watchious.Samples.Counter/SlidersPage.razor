@@ -1,0 +1,32 @@
+@page "/sliders"
+@inherits PageBase
+
+<List>
+    <Section Header="@($"Volume {volume}")">
+        <Slider @bind-Value="volume" Maximum="10" Step="1" Description="Volume" />
+    </Section>
+    <Section Header="Reps">
+        <Stepper @bind-Value="reps" Minimum="1" Maximum="30" Description="Reps" />
+    </Section>
+    <Section Header="@($"Brightness {brightness} %")">
+        <Slider @bind-Value="brightness" Maximum="100" Step="2" Description="Brightness" />
+    </Section>
+    <Section Header="Weight">
+        <Stepper @bind-Value="weight" Maximum="200" Increment="2.5" Description="Weight">
+            <Label Style="TextStyle.Headline">@($"{weight} kg")</Label>
+        </Stepper>
+    </Section>
+    <NavigationLink Text="Laps" Route="@Routes.Laps()" />
+</List>
+
+@code {
+    private double volume = 3;
+    private double reps = 8;
+    private double brightness = 60;
+    private double weight = 72.5;
+
+    protected override void OnInitialized()
+    {
+        Title = "Sliders";
+    }
+}

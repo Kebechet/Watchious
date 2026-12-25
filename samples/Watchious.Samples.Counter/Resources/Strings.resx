@@ -81,6 +81,9 @@
   <data name="Cards" xml:space="preserve">
     <value>Cards</value>
   </data>
+  <data name="Sliders" xml:space="preserve">
+    <value>Sliders</value>
+  </data>
   <data name="Gestures" xml:space="preserve">
     <value>Gestures</value>
   </data>

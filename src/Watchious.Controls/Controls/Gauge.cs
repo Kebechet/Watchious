@@ -33,16 +33,13 @@ public sealed class Gauge : View
 
     protected override void OnParametersSet()
     {
-        if (!(From <= Through))
-        {
-            throw new ArgumentOutOfRangeException(nameof(Through), Through, $"Through must not be less than From ({From}).");
-        }
+        SteppedValue.CheckRange(From, Through, nameof(From), nameof(Through));
     }
 
     protected override void BuildRenderTree(RenderTreeBuilder builder)
     {
         builder.OpenElement(0, nameof(Gauge));
-        builder.AddAttribute(1, nameof(Value), ProtocolValue.Of(double.IsNaN(Value) ? From : Math.Clamp(Value, From, Through)));
+        builder.AddAttribute(1, nameof(Value), ProtocolValue.Of(SteppedValue.Within(Value, From, Through)));
         builder.AddAttribute(2, nameof(From), ProtocolValue.Of(From));
         builder.AddAttribute(3, nameof(Through), ProtocolValue.Of(Through));
         builder.AddAttribute(4, nameof(Text), Text);

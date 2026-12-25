@@ -19,7 +19,7 @@ public class GoldenTests
     // Each has a page in GoldenControlPage.
     private static readonly string[] Controls =
     [
-        "VStack", "HStack", "ZStack", "Grid", "Spacer", "ViewThatFits", "Label", "Button", "IconButton", "Toggle", "TextField", "Picker", "ProgressView", "Image", "DigitalCrownRotation",
+        "VStack", "HStack", "ZStack", "Grid", "Spacer", "ViewThatFits", "Label", "Button", "IconButton", "Toggle", "TextField", "Picker", "ProgressView", "Image", "DigitalCrownRotation", "Slider", "Stepper",
         "Section", "LabeledContent", "NavigationLink", "Gauge", "ToolbarItem", "Wear.TimeText", "Wear.CurvedText",
     ];
 
@@ -43,6 +43,7 @@ public class GoldenTests
         ["view"] = () => RecordStepsAsync<GoldenViewPage>("What every control has: space around and in it, its size, how it looks, and its background.", 8),
         ["every-view"] = RecordEveryViewAsync,
         ["gestures"] = () => RecordStepsAsync<GoldenGesturesPage>("Taps, long presses and swipes on controls that aren't buttons.", 2),
+        ["steps"] = () => RecordStepsAsync<GoldenStepsPage>("Sliders and steppers on a page, in a List, alone on a page and beside other controls.", 6),
         ["cards"] = () => RecordStepsAsync<GoldenCardsPage>("Cards with a title, a time, a picture and controls, also in a List and side by side.", 6),
         ["navigation"] = RecordNavigationAsync,
         ["back"] = RecordBackAsync,

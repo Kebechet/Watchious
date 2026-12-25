@@ -21,6 +21,8 @@ struct ListRows: View {
                 NodeView(node: row, store: store)
                     .foregroundStyle(theme.onSurface.map { AnyShapeStyle($0) } ?? AnyShapeStyle(.foreground))
                     .listRowBackground(ListRowBackground(row: row))
+                    // It has the shape of a row itself.
+                    .listRowInsets(row.type == "Slider" ? EdgeInsets() : nil)
             }
         }
     }

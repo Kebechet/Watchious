@@ -21,6 +21,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.wear.compose.foundation.BasicSwipeToDismissBox
 import androidx.wear.compose.foundation.SwipeToDismissValue
 import androidx.wear.compose.foundation.rememberSwipeToDismissBoxState
+import androidx.wear.compose.material3.ScreenScaffold
 
 private const val NO_PAGE = -1
 
@@ -116,15 +117,23 @@ private fun Modifier.withoutSwipeBack(): Modifier {
 internal fun ScreenContent(page: UiNode, edges: ScreenEdges, dispatch: EventDispatch) {
     CompositionLocalProvider(LocalScreenEdges provides edges) {
         PageBackground(page) {
-            if (page.hasScreenScaffold()) {
-                RenderNodes(page.children, dispatch)
-            } else {
-                LocalScreenCrown.current?.let { TakeCrown(it) }
-                RoundScreen {
-                    if (!edges.isEmpty) {
-                        EdgesPage(dispatch) { PageContent(page, edges.toolbar, dispatch) }
+            WithScreenLevel {
+                if (page.hasScreenScaffold()) {
+                    RenderNodes(page.children, dispatch)
+                } else {
+                    LocalScreenCrown.current?.let { TakeCrown(it) }
+                    val stepper = page.onlyStepper(edges)
+                    if (stepper != null) {
+                        // Material's stepper has its button where the time is.
+                        ScreenScaffold(timeText = {}) { key(stepper.id) { RenderNode(stepper, dispatch, LayoutParent.SCREEN) } }
                     } else {
-                        PageContent(page, edges.toolbar, dispatch)
+                        RoundScreen {
+                            if (!edges.isEmpty) {
+                                EdgesPage(dispatch) { PageContent(page, edges.toolbar, dispatch) }
+                            } else {
+                                PageContent(page, edges.toolbar, dispatch)
+                            }
+                        }
                     }
                 }
             }

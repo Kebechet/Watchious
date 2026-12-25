@@ -397,6 +397,8 @@ its code creates a `ClientWebSocket`, a `SocketsHttpHandler` or a class of `Syst
 | ✅ `Image` (app images, `https` addresses, bytes, `Aspect`, `TintColor`, and system icons) | `Image`, `Image(systemName:)` for SF Symbols | `Image`, `Icon` for Material icons |
 | ✅ `ProgressView` | `ProgressView`, also with a timer | `CircularProgressIndicator` / `LinearProgressIndicator` |
 | ✅ `Picker` | `Picker`: a wheel, or in a `List` a row that opens the choices | `Picker`, which the crown turns once it is touched |
+| ✅ `Slider` (a value as a bar with − and +) | `Slider` | `Slider`, which the crown turns too |
+| ✅ `Stepper` (a value between − and +) | `Stepper` | `Stepper` on a page of its own, else the same buttons in a row |
 | ✅ `DigitalCrownRotation` (the crown turns a value) | `.digitalCrownRotation` on its content | its content with `onRotaryScrollEvent` |
 | ✅ `TextField` | `TextField` | `BasicTextField` with the system keyboard |
 | ✅ `Gauge` (a value in a range) | `Gauge` | `CircularProgressIndicator` / `LinearProgressIndicator` with the gauge's texts |
@@ -426,7 +428,7 @@ under MAUI's names, and they look the same on both watches and in the preview:
 | `BackgroundColor`, `Background` | A color or one of MAUI's brushes. The brush wins |
 
 - A control that is smaller than its size sits in the middle of it.
-- The background is a rectangle behind the control, inside its margin. A `Button`, `Card`, `Toggle` and `TextField` have a shape of
+- The background is a rectangle behind the control, inside its margin. A `Button`, `Card`, `Toggle`, `Slider` and `TextField` have a shape of
   their own, and their background fills that: the capsule of a button, or the whole row of a `List` on an Apple Watch. Their
   text and a `Label`'s turns white or black, whichever can be read on it, unless a `TextColor` says otherwise.
 - The controls on a Wear OS screen's edges have `IsVisible`, and `ToolbarItem` has `IsEnabled` too.
@@ -651,7 +653,7 @@ builder.ConfigureTheme(theme =>
 
 The Counter sample's Theme page changes all of them while the app runs.
 
-A control with a value (`Toggle`, `Picker`, `DigitalCrownRotation`, `TextField`) shows the value the page passes it. With
+A control with a value (`Toggle`, `Picker`, `Slider`, `Stepper`, `DigitalCrownRotation`, `TextField`) shows the value the page passes it. With
 `@bind-IsOn`, `@bind-SelectedIndex`, `@bind-Value` or `@bind-Text` the page takes the user's change; a page that handles the
 change itself and doesn't take it, because what it starts failed, keeps the control as it was. While the user types or turns the
 crown, the control shows the user's value, and half a second after the last change the page's.
@@ -851,6 +853,31 @@ A `Card` shows what belongs together, such as one run of a list. With an `OnClic
 
 The Counter sample's Cards page shows them.
 
+### Sliders and steppers
+
+A volume, a number of reps or a weight is set by touch, by the crown or by the screen reader:
+
+```razor
+<Slider @bind-Value="volume" Maximum="10" Step="1" Description="Volume" />
+<Stepper @bind-Value="reps" Minimum="1" Maximum="30" Description="Reps" />
+<Stepper @bind-Value="weight" Maximum="200" Increment="2.5" Description="Weight">
+    <Label>@($"{weight} kg")</Label>
+</Stepper>
+```
+
+- A `Slider` goes from `Minimum` (0) to `Maximum` (1), and one tap or one step of the crown changes its `Value` by `Step`, a tenth of the
+  range by default. With few steps the bar has a part for each of them.
+- A `Stepper` goes from 0 to 100 and changes by an `Increment` of 1. It shows the number in the watch's language, or its content.
+- The last step may be a smaller one: with an `Increment` of 3 and a `Maximum` of 10, 9 goes to 10, and back to 9.
+- The crown turns the one that was touched last, and on a page that doesn't scroll the only one from the start. While it turns, Wear OS shows
+  the level on the screen's edge.
+- A `Stepper` that is all a page has is Material's own on Wear OS. It fills the screen, also where the time is. A `Wear.TimeText`, a
+  `ToolbarItem`, a `Margin` or a size makes it a row again, as it is between other controls.
+- Both are as wide as there is space, unless they have a `WidthRequest`.
+- In the preview the mouse wheel and the arrow keys stand in for the crown.
+
+The Counter sample's Sliders page shows them.
+
 ### Taps, long presses and swipes
 
 Every control in the layout can listen to them, such as a stack or an `Image`:
@@ -930,7 +957,7 @@ section's header as headings. A page adds what they can't know, and every contro
 | `AutomationId` | What UI tests find the control by, and nobody hears: `accessibilityIdentifier` for XCUITest, the resource id for UI Automator, `data-automation-id` in the preview |
 
 - **Every control needs a name.** A `Toggle` with neither a `Text` nor a `Description` gets the build warning
-  [WATCHIOUS028](docs/troubleshooting.md#watchious028). A `ToolbarItem` that shows an `Icon` says its `Text`.
+  [WATCHIOUS028](docs/troubleshooting.md#watchious028), and so does a `Slider` or `Stepper` without a `Description`. A `ToolbarItem` that shows an `Icon` says its `Text`.
   An `IconButton`, and a `Button` with only an icon, say the icon's own name, which Wear OS has only in English: give them a
   `Description`.
 - `DigitalCrownRotation` is a slider for both screen readers, so it can be turned without the crown. A `Description` says what is turned.

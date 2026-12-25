@@ -302,7 +302,7 @@ extension UiNode {
             return false
         }
         switch type {
-        case "List", "ScrollView", "TabView", "TextField":
+        case "List", "ScrollView", "TabView", "TextField", "Slider", "Stepper":
             return true
         case "ProgressView":
             return attributes["Style"] == "Linear"

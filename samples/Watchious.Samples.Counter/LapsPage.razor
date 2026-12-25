@@ -1,0 +1,9 @@
+@page "/laps"
+@inherits PageBase
+
+@* The only control of its page, so on Wear OS it fills the screen. *@
+<Stepper @bind-Value="laps" Minimum="1" Maximum="20" Description="Laps" />
+
+@code {
+    private double laps = 5;
+}

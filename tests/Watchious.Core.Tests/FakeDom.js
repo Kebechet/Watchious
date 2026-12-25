@@ -8,6 +8,7 @@ const console = { info() {}, warn: (message) => window.warnings.push(message) };
 const performance = { now: () => 0 };
 window.warnings = [];
 window.setTimeout = () => 0;
+window.clearTimeout = () => { };
 window.addEventListener = () => {};
 
 // Never loads.
