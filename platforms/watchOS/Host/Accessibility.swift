@@ -31,12 +31,12 @@ struct AccessibilityModifier: ViewModifier {
 
 extension UiNode {
     fileprivate var isAccessibilityContainer: Bool {
-        ["VStack", "HStack", "ZStack", "Grid", "ViewThatFits", "LabeledContent", "ScrollView", "List"].contains(type)
+        ["VStack", "HStack", "ZStack", "Grid", "ViewThatFits", "LabeledContent", "ScrollView", "List", "TabView"].contains(type)
     }
 
     // Whether there is something in the control that a finger can do something with.
     fileprivate var canBeUsed: Bool {
-        !events.isEmpty || type == "List" || type == "ScrollView" || children.contains { $0.canBeUsed }
+        !events.isEmpty || type == "List" || type == "ScrollView" || type == "TabView" || children.contains { $0.canBeUsed }
     }
 }
 

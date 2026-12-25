@@ -52,25 +52,31 @@ internal fun NavigationStack(node: UiNode, dispatch: EventDispatch) {
         if (page != null) {
             key(page.id) {
                 pageStates.SaveableStateProvider(page.id) {
-                    val edges = page.screenEdges()
-                    CompositionLocalProvider(LocalScreenEdges provides edges) {
-                        PageBackground(page) {
-                            if (page.hasScreenScaffold()) {
-                                RenderNodes(page.children, dispatch)
-                            } else {
-                                RoundScreen {
-                                    if (!edges.isEmpty) {
-                                        EdgesPage(dispatch) { PageContent(page, edges.toolbar, dispatch) }
-                                    } else {
-                                        PageContent(page, edges.toolbar, dispatch)
-                                    }
-                                }
-                            }
-                        }
-                    }
+                    ScreenContent(page, page.screenEdges(), dispatch)
                 }
             }
         }
     }
     OpenDialog(node, dispatch)
+}
+
+// What a page shows, or a tab of its TabView.
+@Composable
+internal fun ScreenContent(page: UiNode, edges: ScreenEdges, dispatch: EventDispatch) {
+    CompositionLocalProvider(LocalScreenEdges provides edges) {
+        PageBackground(page) {
+            if (page.hasScreenScaffold()) {
+                RenderNodes(page.children, dispatch)
+            } else {
+                LocalScreenCrown.current?.let { TakeCrown(it) }
+                RoundScreen {
+                    if (!edges.isEmpty) {
+                        EdgesPage(dispatch) { PageContent(page, edges.toolbar, dispatch) }
+                    } else {
+                        PageContent(page, edges.toolbar, dispatch)
+                    }
+                }
+            }
+        }
+    }
 }

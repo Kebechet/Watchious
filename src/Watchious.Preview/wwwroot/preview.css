@@ -138,7 +138,7 @@ main {
     align-items: center;
 }
 
-.wearos .page:not(:has(:is(.scroll-view, .list):not(.invisible, .invisible *))) {
+.wearos .page:not(:has(:is(.scroll-view, .list, .tab-view):not(.invisible, .invisible *))) {
     padding: 10cqh 5.2cqw;
 }
 
@@ -152,7 +152,7 @@ main {
     padding-bottom: 3px;
 }
 
-.watchos .page:not(:has(:is(.scroll-view, .list):not(.invisible, .invisible *))) {
+.watchos .page:not(:has(:is(.scroll-view, .list, .tab-view):not(.invisible, .invisible *))) {
     padding: var(--content-top) var(--screen-margin-side) var(--content-bottom);
 }
 
@@ -161,7 +161,7 @@ main {
     --content-top: calc(var(--screen-margin-top) + 12px);
 }
 
-.watchos .page:first-child:not(.has-top-bar) {
+.watchos .page:not(.opened, .has-top-bar) {
     --content-top: var(--screen-margin-top);
 }
 
@@ -216,6 +216,55 @@ main {
     height: 44px;
     border-radius: 11px;
     background: #ffffff22;
+}
+
+/* The page's tabs, one of which is shown (preview.js, turnTabs), and the dots that tell which one. */
+.tab-view {
+    flex: 1;
+    align-self: stretch;
+    position: relative;
+}
+
+.tab-dots {
+    position: absolute;
+    z-index: 2;
+    display: flex;
+    gap: 3px;
+}
+
+.tab-view.vertical > .tab-dots {
+    flex-direction: column;
+    right: 2px;
+}
+
+.tab-view.horizontal > .tab-dots {
+    bottom: 3px;
+    left: 50%;
+    transform: translateX(-50%);
+}
+
+.wearos .tab-view.vertical > .tab-dots {
+    top: 50%;
+    transform: translateY(-50%);
+}
+
+.watchos .tab-view.vertical > .tab-dots {
+    top: calc(var(--screen-margin-top) + 14px);
+}
+
+.tab-dot {
+    width: 6px;
+    height: 6px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: var(--text);
+    opacity: 0.35;
+    cursor: pointer;
+}
+
+.tab-dot.shown {
+    opacity: 1;
 }
 
 .scroll-view,
@@ -1194,7 +1243,7 @@ main {
     right: 64px;
 }
 
-.watchos .page:first-child > .page-title.beside-item {
+.watchos .page:not(.opened) > .page-title.beside-item {
     left: 15px;
     text-align: start;
 }

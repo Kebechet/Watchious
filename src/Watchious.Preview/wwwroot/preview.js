@@ -361,7 +361,7 @@ function redraw() {
         applyViewProperties(node);
     }
     changedNodes.clear();
-    [...nodes.values()].filter((node) => node.type === "Page").forEach(showAroundContent);
+    [...nodes.values()].filter((node) => node.type === "Page").forEach(showAroundPage);
     const choices = [...nodes.values()].filter((node) => node.type === "ViewThatFits");
     choices.forEach(showWhatFits);
     if (platform === "wearos") {
@@ -440,8 +440,9 @@ function createElement(node) {
             stack.back = back;
             return stack;
         }
-        case "Page": {
-            const page = element("div", "page");
+        case "Page":
+        case "Tab": {
+            const page = element("div", node.type === "Tab" ? "page tab" : "page");
             page.topBar = newNode(-1, toolbarType, element("div", "toolbar top"));
             page.bottomBar = newNode(-2, toolbarType, element("div", "toolbar bottom"));
             page.titleRow = newNode(-3, "SectionHeader", element("div", "page-title section-header"));
@@ -460,6 +461,13 @@ function createElement(node) {
             dialog.close.textContent = "✕";
             dialog.close.onclick = () => send(node, "dismissed");
             return dialog;
+        }
+        case "TabView": {
+            const view = element("div", "tab-view");
+            view.dots = element("div", "tab-dots");
+            view.shownIndex = 0;
+            view.onwheel = (event) => turnTabsWithWheel(node, event);
+            return view;
         }
         case "ScrollView":
             return element("div", "scroll-view");
@@ -622,6 +630,41 @@ function turnCrown(node, crown, steps) {
     }
 }
 
+// The mouse wheel stands in for the crown, which turns the tabs above each other: one for each turn, and not in the turn that brought
+// a list in the tab to its end. Tabs side by side turn with a swipe on a touchpad, or the wheel and the Shift key.
+function turnTabsWithWheel(node, event) {
+    const isVertical = attribute(node, "Style") !== "HorizontalPage";
+    const distance = isVertical ? event.deltaY : event.deltaX;
+    const tab = shownTab(node);
+    // A control in the tab may have turned already.
+    if (distance === 0 || event.defaultPrevented || !tab) {
+        return;
+    }
+    const view = node.element;
+    const isNewTurn = view.lastTurn === undefined || performance.now() - view.lastTurn > 200;
+    view.lastTurn = performance.now();
+    const list = isVertical ? scrollArea(tab)?.element : undefined;
+    if (list && (distance > 0 ? list.scrollTop + list.clientHeight < list.scrollHeight - 1 : list.scrollTop > 0)) {
+        return;
+    }
+    event.preventDefault();
+    if (isNewTurn) {
+        turnTabs(node, view.shownIndex + Math.sign(distance));
+    }
+}
+
+// As the user does it on the watch: the page hears of it, and can't refuse it.
+function turnTabs(node, index) {
+    if (index < 0 || index >= tabs(node).length || index === node.element.shownIndex) {
+        return;
+    }
+    node.element.shownIndex = index;
+    node.element.knownIndex = index;
+    markChanged(node);
+    redraw();
+    send(node, "selected", String(index));
+}
+
 function attribute(node, name) {
     return node.attributes.get(name) ?? null;
 }
@@ -666,6 +709,29 @@ function unwrapped(node) {
 
 function pages(stack) {
     return stack.children.filter((child) => child.type === "Page");
+}
+
+function tabs(tabView) {
+    return tabView.children.filter((child) => child.type === "Tab");
+}
+
+function shownTab(tabView) {
+    return tabs(tabView)[tabView.element.shownIndex];
+}
+
+// The TabView that fills a page, or a tab.
+function tabViewIn(node) {
+    if (!isVisible(node)) {
+        return undefined;
+    }
+    return node.type === "TabView" ? node : node.children.map(tabViewIn).find(Boolean);
+}
+
+// The page and the shown tab of its TabView, and so on. The last one is on the screen with the title and the toolbars of all of them.
+function shownScreens(page) {
+    const tabView = tabViewIn(page);
+    const tab = tabView && shownTab(tabView);
+    return tab ? [page, ...shownScreens(tab)] : [page];
 }
 
 function openDialog(stack) {
@@ -742,7 +808,29 @@ function render(node) {
             target.disabled = !isEnabled(node);
             return;
         }
-        case "Page": {
+        case "TabView": {
+            const index = Number(attribute(node, "SelectedIndex") ?? 0);
+            if (index !== target.knownIndex) {
+                target.knownIndex = index;
+                target.shownIndex = index;
+            }
+            const all = tabs(node);
+            target.shownIndex = Math.max(0, Math.min(target.shownIndex, all.length - 1));
+            all.forEach((tab, tabIndex) => {
+                tab.element.hidden = tabIndex !== target.shownIndex;
+            });
+            target.className = `tab-view ${attribute(node, "Style") === "HorizontalPage" ? "horizontal" : "vertical"}`;
+            setChildren(target.dots, all.map((tab, tabIndex) => {
+                const dot = element("button", tabIndex === target.shownIndex ? "tab-dot shown" : "tab-dot");
+                dot.setAttribute("aria-label", `${tabIndex + 1} / ${all.length}`);
+                dot.onclick = () => turnTabs(node, tabIndex);
+                return dot;
+            }));
+            setChildren(target, [...all.map((tab) => tab.element), target.dots]);
+            return;
+        }
+        case "Page":
+        case "Tab": {
             // A page that doesn't scroll gives each control with VerticalOptions an equal share of the height the others
             // leave, as the hosts do, and places it in its share.
             const isScrolling = scrolls(node);
@@ -1078,7 +1166,8 @@ function renderGauge(node, target) {
 const toolbarType = "ToolbarRow";
 
 function toolbarItems(node) {
-    if (!isVisible(node)) {
+    // A tab shows its own.
+    if (!isVisible(node) || node.type === "TabView") {
         return [];
     }
     return node.type === "ToolbarItem" ? [node] : node.children.flatMap(toolbarItems);
@@ -1107,14 +1196,25 @@ function toolbarButton(item, className) {
 
 // The page's title, and its ToolbarItems, wherever they are in its markup, with the hosts' rules (ToolbarItemPlacement.cs): each
 // further item of a place that holds one goes to the bottom. watchOS has bars above and below the content; Wear OS has rows in what
-// the page scrolls, and its edge button.
-function showAroundContent(page) {
-    const items = toolbarItems(page);
+// the page scrolls, and its edge button. The shown tab of a page has the ones of its page too, after its own.
+function showAroundPage(page) {
+    const screens = shownScreens(page);
+    for (const covered of screens.slice(0, -1)) {
+        const area = scrollArea(covered);
+        if (area) {
+            surround(area.element, [], []);
+        }
+        surround(covered.element, [], []);
+    }
+    screens.reverse();
+    showAroundContent(page, screens[0], screens.flatMap(toolbarItems), screens.map((screen) => attribute(screen, "Title")).find((title) => title !== null) ?? null);
+}
+
+function showAroundContent(stackPage, page, items, title) {
     const [primary, leading, trailing] = ["Primary", "TopLeading", "TopTrailing"].map((placement) => items.find((item) => placementOf(item) === placement));
     const others = items.filter((item) => item !== primary && item !== leading && item !== trailing).map((item) => toolbarButton(item, "toolbar-button"));
     const { topBar, bottomBar, titleRow } = page.element;
     const area = scrollArea(page);
-    const title = attribute(page, "Title");
     titleRow.element.textContent = title ?? "";
     const titles = title === null ? [] : [titleRow.element];
     const top = [leading, trailing].map((item) => (item ? toolbarButton(item, "toolbar-button") : null));
@@ -1133,7 +1233,8 @@ function showAroundContent(page) {
         }
         bottomBar.element.classList.toggle("around", Boolean(primary));
         // As SwiftUI: large above the content of the first page, small under the clock of an opened one.
-        const isOpened = Boolean(page.parent) && pages(page.parent)[0] !== page;
+        const isOpened = Boolean(stackPage.parent) && pages(stackPage.parent)[0] !== stackPage;
+        page.element.classList.toggle("opened", isOpened);
         const isLarge = !isOpened && !leading && !trailing;
         titleRow.element.className = `page-title${isLarge ? " large" : trailing ? " beside-item" : ""}`;
         const scrolledTitles = isLarge && area ? titles : [];
@@ -1145,8 +1246,8 @@ function showAroundContent(page) {
         page.element.classList.toggle("has-top-bar", hasTop);
         page.element.classList.toggle("has-bottom-bar", hasBottom);
         surround(page.element, [...(scrolledTitles.length > 0 ? [] : titles), ...(hasTop ? [topBar.element] : [])], hasBottom ? [bottomBar.element] : []);
-        if (page.parent && pages(page.parent).at(-1) === page) {
-            page.parent.element.back.hidden = Boolean(leading);
+        if (stackPage.parent && pages(stackPage.parent).at(-1) === stackPage) {
+            stackPage.parent.element.back.hidden = Boolean(leading);
         }
         return;
     }
@@ -1171,7 +1272,8 @@ function surround(target, before, after) {
 }
 
 function scrollArea(node) {
-    if (!isVisible(node)) {
+    // A tab's own.
+    if (!isVisible(node) || node.type === "TabView") {
         return undefined;
     }
     return node.type === "List" || node.type === "ScrollView" ? node : node.children.map(scrollArea).find(Boolean);
@@ -1180,7 +1282,7 @@ function scrollArea(node) {
 // The title's or toolbar's row at the start or end of what the page scrolls.
 function pageRow(area, name) {
     let page = area;
-    while (page.type !== "Page") {
+    while (page.type !== "Page" && page.type !== "Tab") {
         page = page.parent;
     }
     const row = page.element[name];
@@ -1315,7 +1417,7 @@ function placeByOptions(node) {
         placeContent(node, false);
     }
     // As much of the height as the others leave. The page has a slot for one that asks for it by its options.
-    const fillsSlot = node.type === "ZStack" && node.parent?.type === "Page" && attribute(node, "VerticalOptions") === "Fill";
+    const fillsSlot = node.type === "ZStack" && (node.parent?.type === "Page" || node.parent?.type === "Tab") && attribute(node, "VerticalOptions") === "Fill";
     if (!isInRow && ((fillsHeight(node) && heightTypes.has(node.parent?.type)) || fillsSlot)) {
         style.flex = "1 1 0";
     }
@@ -1379,7 +1481,7 @@ function showWhatFits(node) {
     const show = (shown) => children.forEach((child) => child.element.classList.toggle("not-fitting", child !== shown));
     // The stacks around it, too, may take the space that is left.
     const around = [];
-    for (let parent = node.parent; parent && parent.type !== "Page"; parent = parent.parent) {
+    for (let parent = node.parent; parent && parent.type !== "Page" && parent.type !== "Tab"; parent = parent.parent) {
         around.push(parent.element);
     }
     // A Grid's column is as wide as the first, the widest one, wants, if there is room.
@@ -1414,7 +1516,7 @@ function isWhereHeightIsEndless(node) {
 }
 
 const valueRoles = { ProgressView: "progressbar", Gauge: "meter", DigitalCrownRotation: "slider" };
-const containerTypes = new Set(["VStack", "HStack", "ZStack", "Grid", "ViewThatFits", "LabeledContent", "ScrollView", "List"]);
+const containerTypes = new Set(["VStack", "HStack", "ZStack", "Grid", "ViewThatFits", "LabeledContent", "ScrollView", "List", "TabView"]);
 
 // What VoiceOver and TalkBack say on the watch (View.cs) for the browser's screen reader, and what a test finds the control by.
 function applyAccessibility(node, target) {
@@ -1459,7 +1561,7 @@ function canBeUsed(node) {
 // have IsVisible.
 function applyViewProperties(node) {
     const target = node.element;
-    if (!target.style || node.type === "NavigationStack" || node.type === "Page" || node.type === "Dialog" || node === root) {
+    if (!target.style || node.type === "NavigationStack" || node.type === "Page" || node.type === "Tab" || node.type === "Dialog" || node === root) {
         return;
     }
     const style = target.style;
@@ -1530,10 +1632,11 @@ function fitScreen() {
     narrowedNodes.clear();
 
     const stack = [...nodes.values()].find((node) => node.type === "NavigationStack");
-    const page = stack ? pages(stack).at(-1) : undefined;
-    if (!page) {
+    const stackPage = stack ? pages(stack).at(-1) : undefined;
+    if (!stackPage) {
         return;
     }
+    const page = shownScreens(stackPage).at(-1);
     const areas = [...descendants(page)].filter((node) => (node.type === "List" || node.type === "ScrollView") && isVisible(node));
     areas.forEach(showEdgePadding);
     if (shownWatch.isRound) {
@@ -1677,7 +1780,7 @@ const stackTypes = new Set(["VStack", "DigitalCrownRotation", "Section"]);
 // Whose own rows are kept to the round screen's width.
 const columnTypes = new Set([...stackTypes, "ViewThatFits"]);
 // In which a control can take the height that the others leave.
-const heightTypes = new Set(["Page", "VStack", "DigitalCrownRotation", "ViewThatFits"]);
+const heightTypes = new Set(["Page", "Tab", "VStack", "DigitalCrownRotation", "ViewThatFits"]);
 // As wide as their content, unless something in them takes the whole width.
 const rowsAcrossTypes = new Set(["HStack", "GridRow", "Grid", "ZStack"]);
 // What lays its children out side by side.
@@ -1826,12 +1929,15 @@ function parseBackground(parts) {
     return isValid ? { shape, numbers, stops } : null;
 }
 
+const screenTypes = new Set(["List", "ScrollView", "TabView"]);
+
+// Whether it fills the page.
 function scrolls(node) {
-    return isVisible(node) && (node.type === "List" || node.type === "ScrollView" || node.children.some(scrolls));
+    return isVisible(node) && (screenTypes.has(node.type) || node.children.some(scrolls));
 }
 
 function containsScrolling(node) {
-    return node.type === "List" || node.type === "ScrollView" || node.children.some(containsScrolling);
+    return screenTypes.has(node.type) || node.children.some(containsScrolling);
 }
 
 function flexAlignment(options, stretches) {

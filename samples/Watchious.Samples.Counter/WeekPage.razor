@@ -1,0 +1,17 @@
+@page "/week"
+
+@* Side by side: a swipe turns them. On Wear OS a swipe from the left edge on the first one goes back. *@
+<TabView Style="TabViewStyle.HorizontalPage">
+    @foreach (var (day, kilometers) in days)
+    {
+        <Tab>
+            <Label Style="TextStyle.Headline">@day</Label>
+            <Label Style="TextStyle.LargeTitle">@kilometers.ToString("0.0")</Label>
+            <Label Style="TextStyle.Caption">km</Label>
+        </Tab>
+    }
+</TabView>
+
+@code {
+    private readonly (string Day, double Kilometers)[] days = [("Monday", 5.2), ("Wednesday", 8), ("Friday", 3.4), ("Sunday", 12.1)];
+}

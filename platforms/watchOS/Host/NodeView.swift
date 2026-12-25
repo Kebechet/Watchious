@@ -74,6 +74,9 @@ struct NodeView: View {
             }
         case "List":
             ListNodeView(node: node, store: store)
+        // It shows its Tabs.
+        case "TabView":
+            TabViewNode(node: node, store: store)
         // In a List its rows are the List's (ListRows).
         case "Section":
             StackLayout(spacing: nil, fillsWidth: true) {

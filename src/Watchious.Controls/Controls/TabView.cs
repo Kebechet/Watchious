@@ -1,0 +1,46 @@
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Rendering;
+
+namespace Watchious.Controls;
+
+// SwiftUI's: pages next to each other on one page of the app, such as a workout's metrics and its buttons, with dots that tell which
+// one is shown. It fills the page, like a List.
+// <TabView @bind-SelectedIndex="shown"><Tab>…</Tab><Tab>…</Tab></TabView>
+public sealed class TabView : View
+{
+    [Parameter]
+    public TabViewStyle Style { get; set; }
+
+    // The shown Tab, from 0. Setting it turns to another one. The user turns them without it too, and the page can't refuse that.
+    [Parameter]
+    public int SelectedIndex { get; set; }
+
+    // Once the user has turned to another Tab.
+    [Parameter]
+    public EventCallback<int> SelectedIndexChanged { get; set; }
+
+    // Its Tabs. Anything else in it isn't shown.
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    protected override void BuildRenderTree(RenderTreeBuilder builder)
+    {
+        builder.OpenElement(0, nameof(TabView));
+        builder.AddAttribute(1, nameof(Style), Style.ToString());
+        builder.AddAttribute(2, nameof(SelectedIndex), ProtocolValue.Of(SelectedIndex));
+        builder.AddAttribute(3, "onselected", EventCallback.Factory.Create<NativeEventArgs>(this, OnNativeSelectedAsync));
+        AddViewAttributes(builder);
+        builder.AddContent(ContentSequence, ChildContent);
+        builder.CloseElement();
+    }
+
+    private Task OnNativeSelectedAsync(NativeEventArgs args)
+    {
+        if (!ProtocolValue.TryParseInt(args.Value, out var index) || index < 0)
+        {
+            return Task.CompletedTask;
+        }
+
+        return SelectedIndexChanged.InvokeAsync(index);
+    }
+}

@@ -65,7 +65,7 @@ import kotlinx.coroutines.delay
 @Composable
 internal fun WatchList(node: UiNode, dispatch: EventDispatch) {
     val state = rememberTransformingLazyColumnState()
-    val crown = rememberScreenCrown()
+    val crown = rememberScreenCrown(state)
     // What takes no place would otherwise become an empty row.
     val rows = node.listItems()
     val edges = LocalScreenEdges.current

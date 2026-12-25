@@ -57,7 +57,7 @@ internal fun WatchiousScreen(root: UiNode, error: HostError?, onDismissError: ()
     }
 }
 
-// Controls outside a stack: a NavigationStack, or a page that a List or ScrollView fills, unless a WidthRequest or HeightRequest makes
+// Controls outside a stack: a NavigationStack, or a page that a List, ScrollView or TabView fills, unless a WidthRequest or HeightRequest makes
 // it smaller.
 @Composable
 internal fun RenderNodes(nodes: List<UiNode>, dispatch: EventDispatch) {
@@ -130,6 +130,8 @@ private fun RenderView(node: UiNode, dispatch: EventDispatch, parent: LayoutPare
             WatchLabeledContent(node, dispatch, modifier.then(fillRow).then(padding))
         }
         "List" -> Box(modifier) { WatchList(node, dispatch) }
+        // It draws its Tabs.
+        "TabView" -> Box(modifier) { WatchTabView(node, dispatch) }
         // In a List its rows are the List's (listItems).
         "Section" -> Column(
             modifier = modifier.then(fillWidth),
@@ -199,7 +201,7 @@ private fun UnknownNode(node: UiNode, dispatch: EventDispatch, modifier: Modifie
 @Composable
 private fun WatchScrollView(node: UiNode, dispatch: EventDispatch) {
     val scrollState = rememberScrollState()
-    val crown = rememberScreenCrown()
+    val crown = rememberScreenCrown(scrollState)
     // How far down the content ends in what scrolls, without the padding below it.
     var contentBottom by remember { mutableIntStateOf(0) }
     val spaceBelowContent = { scrollState.viewportSize + scrollState.value - contentBottom }

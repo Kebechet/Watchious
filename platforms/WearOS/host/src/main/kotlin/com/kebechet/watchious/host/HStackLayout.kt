@@ -78,7 +78,7 @@ private val STRETCHING_IN_ROW = setOf("VStack", "ZStack", "DigitalCrownRotation"
 
 // Compose can't tell how wide a List or ScrollView wants to be, and for a text field or a bar it says how wide their text is.
 internal fun UiNode.takesAnyWidth(): Boolean = !hasOwnWidth() && !takesNoPlace() && (
-    type == "List" || type == "ScrollView" || type == "TextField" || (type == "ProgressView" && attributes["Style"] == "Linear") || isBarGauge() ||
+    fillsPage() || type == "TextField" || (type == "ProgressView" && attributes["Style"] == "Linear") || isBarGauge() ||
         isGridAcrossWidth() || (type == "HStack" && children.any { it.type == "Spacer" }) || children.any { it.takesAnyWidth() })
 
 private fun UiNode.hasOwnWidth(): Boolean = attributes["WidthRequest"] != null

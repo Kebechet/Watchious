@@ -72,6 +72,9 @@
   <data name="Gauges" xml:space="preserve">
     <value>Ukazovatele</value>
   </data>
+  <data name="Tabs" xml:space="preserve">
+    <value>Karty</value>
+  </data>
   <data name="Language" xml:space="preserve">
     <value>Jazyk</value>
   </data>
