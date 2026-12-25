@@ -91,6 +91,16 @@ public abstract class View : ComponentBase
     [Parameter]
     public bool IsPrivate { get; set; }
 
+    // How the control gets to a new Opacity, Background, TextColor or TintColor, and to a new Value of a ProgressView or Gauge. All that
+    // changes at the same time moves together. Without one it changes at once.
+    [Parameter]
+    public Animation? Animation { get; set; }
+
+    // How the control comes and goes, in the time of its Animation or else of Animation.Default. In a @foreach it needs a @key, as Blazor
+    // takes a row in the middle for the last one otherwise.
+    [Parameter]
+    public Transition Transition { get; set; }
+
     // A tap anywhere on the control, also between what is in a stack. What takes taps itself keeps them, such as a Button in it.
     [Parameter]
     public EventCallback OnTapped { get; set; }
@@ -130,19 +140,21 @@ public abstract class View : ComponentBase
         builder.AddAttribute(FirstSequence + 15, nameof(IsAccessibilityHidden), IsAccessibilityHidden ? ProtocolValue.Of(true) : null);
         builder.AddAttribute(FirstSequence + 16, nameof(AutomationId), ProtocolValue.UnlessEmpty(AutomationId));
         builder.AddAttribute(FirstSequence + 17, nameof(IsPrivate), IsPrivate ? ProtocolValue.Of(true) : null);
-        builder.AddAttribute(FirstSequence + 18, "ontapped", OnTapped);
-        builder.AddAttribute(FirstSequence + 19, nameof(NumberOfTapsRequired), OnTapped.HasDelegate && NumberOfTapsRequired > 1 ? ProtocolValue.Of(NumberOfTapsRequired) : null);
-        builder.AddAttribute(FirstSequence + 20, "onlongpressed", OnLongPressed);
+        builder.AddAttribute(FirstSequence + 18, nameof(Animation), Animation?.ToProtocol());
+        builder.AddAttribute(FirstSequence + 19, nameof(Transition), Transition == Transition.None ? null : Transition.ToString());
+        builder.AddAttribute(FirstSequence + 20, "ontapped", OnTapped);
+        builder.AddAttribute(FirstSequence + 21, nameof(NumberOfTapsRequired), OnTapped.HasDelegate && NumberOfTapsRequired > 1 ? ProtocolValue.Of(NumberOfTapsRequired) : null);
+        builder.AddAttribute(FirstSequence + 22, "onlongpressed", OnLongPressed);
         if (OnSwiped.HasDelegate)
         {
-            builder.AddAttribute(FirstSequence + 21, "onswiped", EventCallback.Factory.Create<NativeEventArgs>(this, OnNativeSwipedAsync));
+            builder.AddAttribute(FirstSequence + 23, "onswiped", EventCallback.Factory.Create<NativeEventArgs>(this, OnNativeSwipedAsync));
         }
     }
 
     // For a control that shows text on its own background: the page's color, or one that can be read on the Background.
     private protected void AddTextColor(RenderTreeBuilder builder, Color? textColor = null)
     {
-        builder.AddAttribute(FirstSequence + 22, "TextColor", (textColor ?? ReadableColor.On(Background, BackgroundColor))?.ToProtocol());
+        builder.AddAttribute(FirstSequence + 24, "TextColor", (textColor ?? ReadableColor.On(Background, BackgroundColor))?.ToProtocol());
     }
 
     private Task OnNativeSwipedAsync(NativeEventArgs args)

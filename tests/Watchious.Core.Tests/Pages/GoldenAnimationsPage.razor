@@ -1,0 +1,43 @@
+@inherits PageBase
+@inject GoldenState State
+
+@* Step 1 gets there with other animations, and a control and a row of the Grid come. Step 2: they leave, and nothing is animated. *@
+<VStack Opacity="@AtStep(0.5, 1, 1)" Animation="@AtStep(null, Animation.Linear(0.1), null)">
+    <Label Style="TextStyle.Title" ContentTransition="@AtStep(ContentTransition.NumericText, ContentTransition.NumericText, ContentTransition.Identity)"
+           TextColor="@AtStep(null, Colors.Gold, null)" Animation="@AtStep(null, Animation.Spring(0.1, 0.2), null)">@AtStep("9 km", "10 km", "3 km")</Label>
+    <ProgressView Value="@AtStep(0.2, 0.7, 0.4)" Style="ProgressViewStyle.Linear" Animation="@AtStep(null, Animation.EaseInOut(0.1), null)" />
+    @if (State.Step == 1)
+    {
+        <Label BackgroundColor="Colors.Teal" Transition="Transition.Opacity | Transition.Scale" Animation="Animation.EaseOut(0.1)">New</Label>
+    }
+    <Grid>
+        <GridRow><Label>Pace</Label><Label>5:12</Label></GridRow>
+        @if (State.Step == 1)
+        {
+            <GridRow><Label Transition="Transition.Slide" Animation="Animation.EaseIn(0.1)">Best</Label><Label Transition="Transition.Slide">4:58</Label></GridRow>
+        }
+    </Grid>
+</VStack>
+
+@code {
+    protected override void OnInitialized()
+    {
+        State.RefreshAsync = () => InvokeAsync(() =>
+        {
+            ShowBackground();
+            StateHasChanged();
+        });
+        ShowBackground();
+    }
+
+    private void ShowBackground()
+    {
+        BackgroundAnimation = AtStep(null, Animation.EaseInOut(0.1), null);
+        Background = new RadialGradientBrush([new GradientStop(Colors.Teal, 0), new GradientStop(Colors.Black, 1)], new Point(0.5, 0.5), AtStep(0.2, 0.6, 0.4));
+    }
+
+    private T AtStep<T>(params T[] values)
+    {
+        return values[State.Step];
+    }
+}

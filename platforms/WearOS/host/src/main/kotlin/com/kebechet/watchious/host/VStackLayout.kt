@@ -16,17 +16,20 @@ import kotlin.math.roundToInt
 // would leave it none at all, not even its MinLength, where the height has no end.
 @Composable
 internal fun VStackLayout(nodes: List<UiNode>, spacing: Dp, dispatch: EventDispatch, modifier: Modifier, parent: LayoutParent = LayoutParent.COLUMN) {
-    val children = nodes.filterNot { it.takesNoPlace() }
+    val shown = rememberShownChildren(nodes.filterNot { it.takesNoPlace() })
+    val children = shown.map { it.node }
     Layout(
         content = {
-            children.forEach { child ->
-                key(child.id) { Box(Modifier.withinRoundScreen(child, parent)) { RenderNode(child, dispatch, parent) } }
+            shown.forEach { child ->
+                key(child.node.id) {
+                    Box(child.modifier().withinRoundScreen(child.node, parent)) { RenderNode(child.node, dispatch, parent) }
+                }
             }
         },
         modifier = modifier,
     ) { measurables, constraints ->
-        val gap = spacing.roundToPx()
-        val gaps = gap * (measurables.size - 1).coerceAtLeast(0)
+        val gaps = shown.gapsBefore(spacing.roundToPx())
+        val allGaps = gaps.sum()
         val space = Constraints(maxWidth = constraints.maxWidth, maxHeight = constraints.maxHeight)
         val placeables = arrayOfNulls<Placeable>(measurables.size)
         val heights = IntArray(measurables.size)
@@ -36,16 +39,16 @@ internal fun VStackLayout(nodes: List<UiNode>, spacing: Dp, dispatch: EventDispa
         // One that depends on the height it gets comes after the ones that don't.
         children.indices.filterNot { takesRest[it] }.sortedBy { children[it].adaptsToHeight() }.forEachIndexed { position, index ->
             // In content that is too high the gaps of the later ones don't count, as in a Column.
-            val gapsBefore = if (children[index].adaptsToHeight()) gaps else gap * position
+            val gapsBefore = if (children[index].adaptsToHeight()) allGaps else gaps.take(position + 1).sum()
             val rest = if (constraints.hasBoundedHeight) space.copy(maxHeight = (left - gapsBefore).coerceAtLeast(0)) else space
             val placeable = measurables[index].measure(rest)
             placeables[index] = placeable
-            heights[index] = placeable.height
-            left -= placeable.height
+            heights[index] = (placeable.height * shown[index].share).roundToInt()
+            left -= heights[index]
         }
         val takingRest = children.indices.filter { takesRest[it] }
         val least = takingRest.map { if (children[it].scrolls()) 0 else measurables[it].minIntrinsicHeight(constraints.maxWidth) }
-        shareRest(least, left - gaps).forEachIndexed { position, height ->
+        shareRest(least, left - allGaps).forEachIndexed { position, height ->
             val index = takingRest[position]
             val isSpacer = children[index].type == "Spacer"
             placeables[index] = measurables[index].measure(space.copy(minHeight = if (isSpacer) height else 0, maxHeight = height))
@@ -53,16 +56,19 @@ internal fun VStackLayout(nodes: List<UiNode>, spacing: Dp, dispatch: EventDispa
         }
 
         val width = constraints.constrainWidth(placeables.maxOfOrNull { it?.width ?: 0 } ?: 0)
-        val contentHeight = heights.sum() + gaps
+        val contentHeight = heights.sum() + allGaps
         val height = constraints.constrainHeight(contentHeight)
         layout(width, height) {
             var y = ((height - contentHeight).coerceAtLeast(0) / 2f).roundToInt()
             placeables.forEachIndexed { index, placeable ->
+                y += gaps[index]
                 if (placeable != null) {
                     val x = children[index].horizontalOptions().horizontal().align(placeable.width, width, layoutDirection)
-                    placeable.place(x, y + children[index].verticalOptions().vertical().align(placeable.height, heights[index]))
+                    // Its top stays where it is while it comes or goes.
+                    val space = maxOf(heights[index], placeable.height)
+                    placeable.place(x, y + children[index].verticalOptions().vertical().align(placeable.height, space))
                 }
-                y += heights[index] + gap
+                y += heights[index]
             }
         }
     }

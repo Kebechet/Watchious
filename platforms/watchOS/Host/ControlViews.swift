@@ -74,7 +74,7 @@ struct ProgressViewNode: View {
             // Without a label for the current value, SwiftUI writes the time under it.
             ProgressView(timerInterval: timerInterval, countsDown: node.countsDown) {
                 if !text.isEmpty {
-                    Text(text)
+                    ChangingText(text)
                 }
             } currentValueLabel: {
                 EmptyView()
@@ -83,7 +83,9 @@ struct ProgressViewNode: View {
             if text.isEmpty {
                 ProgressView(value: value)
             } else {
-                ProgressView(text, value: value)
+                ProgressView(value: value) {
+                    ChangingText(text)
+                }
             }
         } else if text.isEmpty {
             ProgressView()
@@ -165,7 +167,7 @@ struct GaugeNode: View {
         let through = max(number("Through") ?? 1, from)
         let value = min(max(number("Value") ?? from, from), through)
         let gauge = Gauge(value: value, in: from...through) {
-            Text(node.attribute("Text") ?? "")
+            ChangingText(node.attribute("Text") ?? "")
         } currentValueLabel: {
             optionalText("CurrentValueText")
         } minimumValueLabel: {
@@ -202,7 +204,7 @@ struct GaugeNode: View {
     @ViewBuilder
     private func optionalText(_ attribute: String) -> some View {
         if let text = node.attribute(attribute), !text.isEmpty {
-            Text(text)
+            ChangingText(text)
         }
     }
 

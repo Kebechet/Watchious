@@ -48,6 +48,10 @@ public sealed class Label : TextControl
     [Parameter]
     public string? AmbientText { get; set; }
 
+    // With NumericText a counter rolls to its new number, and a timer from second to second.
+    [Parameter]
+    public ContentTransition ContentTransition { get; set; }
+
     [Parameter]
     public RenderFragment? ChildContent { get; set; }
 
@@ -72,6 +76,7 @@ public sealed class Label : TextControl
         }
 
         builder.AddAttribute(10, nameof(AmbientText), ProtocolValue.UnlessEmpty(AmbientText));
+        builder.AddAttribute(11, nameof(ContentTransition), ContentTransition == ContentTransition.Identity ? null : ContentTransition.ToString());
         AddViewAttributes(builder);
         AddTextAttributes(builder);
         if (!isTimer && !isDate)

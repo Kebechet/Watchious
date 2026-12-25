@@ -123,21 +123,23 @@ internal fun ProgressRing(
     endAngle: Float = startAngle,
 ) {
     val isAmbient = LocalIsAmbient.current
-    CircularProgressIndicator(
-        progress = progress,
-        modifier = if (isAmbient) modifier.padding((strokeWidth - THIN_STROKE).coerceAtLeast(0.dp) / 2) else modifier,
-        startAngle = startAngle,
-        endAngle = endAngle,
-        colors = if (isAmbient) ProgressIndicatorDefaults.colors(trackColor = MaterialTheme.colorScheme.outlineVariant) else ProgressIndicatorDefaults.colors(),
-        strokeWidth = if (isAmbient) minOf(strokeWidth, THIN_STROKE) else strokeWidth,
-    )
+    WithoutOwnMotion {
+        CircularProgressIndicator(
+            progress = progress,
+            modifier = if (isAmbient) modifier.padding((strokeWidth - THIN_STROKE).coerceAtLeast(0.dp) / 2) else modifier,
+            startAngle = startAngle,
+            endAngle = endAngle,
+            colors = if (isAmbient) ProgressIndicatorDefaults.colors(trackColor = MaterialTheme.colorScheme.outlineVariant) else ProgressIndicatorDefaults.colors(),
+            strokeWidth = if (isAmbient) minOf(strokeWidth, THIN_STROKE) else strokeWidth,
+        )
+    }
 }
 
 // The same for its bar, which can't be that thin itself.
 @Composable
 internal fun ProgressBar(progress: () -> Float, modifier: Modifier) {
     if (!LocalIsAmbient.current) {
-        LinearProgressIndicator(progress, modifier)
+        WithoutOwnMotion { LinearProgressIndicator(progress, modifier) }
         return
     }
 

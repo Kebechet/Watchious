@@ -22,8 +22,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -45,6 +47,7 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
+import androidx.wear.compose.foundation.lazy.TransformingLazyColumnItemScope
 import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
 import androidx.wear.compose.foundation.rotary.RotaryScrollableDefaults
@@ -66,7 +69,12 @@ internal fun WatchList(node: UiNode, dispatch: EventDispatch) {
     val rows = node.listItems()
     val edges = LocalScreenEdges.current
     val toolbar = edges.toolbar
-    val items = listOfNotNull(edges.titleRow, toolbar.topRow) + rows + listOfNotNull(toolbar.bottomRow)
+    // Also after the last row with a Transition has gone, as the others then still move.
+    val rowsMove = remember { mutableStateOf(false) }
+    if (!rowsMove.value && rows.any { it.node.hasTransition() }) {
+        rowsMove.value = true
+    }
+    val items = rememberRows(listOfNotNull(edges.titleRow, toolbar.topRow) + rows + listOfNotNull(toolbar.bottomRow), rowsMove.value && canMove())
     // When rows come or go, or the title gets another height, the list holds on to the row in its middle. One at its top stays there
     // instead, as on watchOS: a footer that shows while the rows above it load would otherwise push the header off the screen.
     DisposableEffect(edges.title, items.map { it.node.id }) {
@@ -107,17 +115,47 @@ internal fun WatchList(node: UiNode, dispatch: EventDispatch) {
                     } else {
                         Modifier
                     }
+                    val rowModifier = if (rowsMove.value && canMove()) moving(row).then(edgeModifier) else edgeModifier
                     if (item.toolbarItems.isNotEmpty()) {
-                        ToolbarRow(item.toolbarItems, dispatch, edgeModifier)
+                        ToolbarRow(item.toolbarItems, dispatch, rowModifier)
                     } else {
                         CompositionLocalProvider(LocalIsEnabled provides (LocalIsEnabled.current && item.isEnabled)) {
-                            ListRow(row, isFirst = row === (edges.titleRow ?: rows.first()).node, dispatch, edgeModifier)
+                            ListRow(row, isFirst = row === (edges.titleRow ?: rows.first()).node, dispatch, rowModifier)
                         }
                     }
                 }
             }
         }
     }
+}
+
+// The list only knows from where a row comes that it has drawn with animateItem before. So when the first row with a Transition comes, the ones
+// that are there already are drawn once more without it.
+@Composable
+private fun <T> rememberRows(rows: List<T>, areAnimated: Boolean): List<T> {
+    val drawn = remember { DrawnRows<T>() }
+    if (areAnimated && !drawn.areAnimated && drawn.rows.isNotEmpty()) {
+        LaunchedEffect(Unit) {
+            withFrameNanos {}
+            drawn.areAnimated = true
+        }
+    } else {
+        drawn.rows = rows
+        drawn.areAnimated = areAnimated
+    }
+    return drawn.rows
+}
+
+private class DrawnRows<T> {
+    var rows = emptyList<T>()
+    var areAnimated by mutableStateOf(false)
+}
+
+// A List only builds the rows on the screen, and has its own way for them to come and go: they fade, whatever their Transition is.
+@Composable
+private fun TransformingLazyColumnItemScope.moving(row: UiNode): Modifier {
+    val fade = if (row.hasTransition()) row.animation() ?: DEFAULT_ANIMATION else null
+    return Modifier.animateItem(fadeInSpec = fade, placementSpec = DEFAULT_MOVE, fadeOutSpec = fade)
 }
 
 // Far below the middle of the screen, where the list puts an item by itself. It corrects that to the top.
@@ -131,8 +169,18 @@ internal fun WatchProgressView(node: UiNode, modifier: Modifier, fillWidth: Modi
     val timer = node.timerInterval()
     val now = rememberNow(timer)
     val hasValue = timer != null || node.progress() != null
+    val isLinear = when (val style = node.attribute("Style")) {
+        "Linear" -> true
+        // Automatic is the platform's own, a ring on Wear OS.
+        "Circular", "Automatic", null -> false
+        else -> {
+            reportUnknownValue(style, "Style", node.type)
+            false
+        }
+    }
+    val value by rememberProgress(node, node.progress(), isBar = isLinear)
     // The indicators call only the first function they get, so it has to read the value itself.
-    val progress = { node.timerInterval()?.fraction(now.longValue) ?: node.progress() ?: 0f }
+    val progress = { node.timerInterval()?.fraction(now.longValue) ?: value.value?.coerceIn(0f, 1f) ?: 0f }
     val text = node.attribute("Text")
     Column(
         // The indicators themselves say nothing.
@@ -140,7 +188,8 @@ internal fun WatchProgressView(node: UiNode, modifier: Modifier, fillWidth: Modi
             progressBarRangeInfo = when {
                 // In whole percent: TalkBack hears of each change.
                 timer != null -> ProgressBarRangeInfo((progress() * 100).roundToInt() / 100f, 0f..1f)
-                hasValue -> ProgressBarRangeInfo(progress(), 0f..1f)
+                // Where it goes, not each step on the way.
+                hasValue -> ProgressBarRangeInfo(node.progress() ?: 0f, 0f..1f)
                 else -> ProgressBarRangeInfo.Indeterminate
             }
         },
@@ -149,15 +198,6 @@ internal fun WatchProgressView(node: UiNode, modifier: Modifier, fillWidth: Modi
     ) {
         if (!text.isNullOrEmpty()) {
             Text(text, Modifier.silentIfSpoken(node), style = MaterialTheme.typography.bodySmall)
-        }
-        val isLinear = when (val style = node.attribute("Style")) {
-            "Linear" -> true
-            // Automatic is the platform's own, a ring on Wear OS.
-            "Circular", "Automatic", null -> false
-            else -> {
-                reportUnknownValue(style, "Style", node.type)
-                false
-            }
         }
         when {
             // An empty ring instead of one that turns.

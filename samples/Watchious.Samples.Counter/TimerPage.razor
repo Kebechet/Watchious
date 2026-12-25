@@ -5,7 +5,7 @@
 
 <List>
     <VStack>
-        <Label Style="TextStyle.LargeNumeral" TimerStart="start" TimerEnd="end">5:00</Label>
+        <Label Style="TextStyle.LargeNumeral" TimerStart="start" TimerEnd="end" ContentTransition="ContentTransition.NumericText">5:00</Label>
         <ProgressView Value="1" TimerStart="start" TimerEnd="end" Style="ProgressViewStyle.Linear" Description="Time left" />
     </VStack>
     <Button Text="@(start is null ? "Start" : "Reset")" OnClick="StartOrResetAsync" />

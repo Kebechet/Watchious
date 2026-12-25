@@ -18,8 +18,11 @@ struct NodeView: View {
 
     private var view: some View {
         control
+            .modifier(LookModifier(node: node))
+            .animatesChildren(node.movingChildren)
             .modifier(ViewPropertiesModifier(node: node, store: store))
             .modifier(LayoutOptionsModifier(node: node))
+            .transition(node.transition)
     }
 
     @ViewBuilder
@@ -54,6 +57,7 @@ struct NodeView: View {
                         IdealWidthLayout(isEnabled: hasSpacer && stretchingTypes.contains(child.type) && child.type != "TextField") {
                             NodeView(node: child, store: store)
                         }
+                        .transition(child.transition)
                     }
                 }
             }

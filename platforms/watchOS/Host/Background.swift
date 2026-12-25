@@ -89,14 +89,17 @@ struct BackgroundView: View {
 // The page's background behind its navigation container, and black while the watch shows the dimmed always-on screen
 // (as Wear OS requires there, and so both watches behave alike).
 struct PageBackgroundView: View {
-    let style: BackgroundStyle?
+    let screen: Screen
     @Environment(\.isLuminanceReduced) private var isLuminanceReduced
+    @Environment(\.canMove) private var canMove
 
     var body: some View {
-        if let style, !isLuminanceReduced {
-            BackgroundView(style: style)
-        } else {
+        ZStack {
             Color.black
+            if let style = screen.background, !isLuminanceReduced {
+                BackgroundView(style: style)
+            }
         }
+        .animation(canMove ? screen.backgroundAnimation : nil, value: screen.background)
     }
 }

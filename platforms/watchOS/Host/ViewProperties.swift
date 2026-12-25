@@ -10,18 +10,26 @@ struct ViewPropertiesModifier: ViewModifier {
     @Environment(\.appTheme) private var theme
     @Environment(\.watchiousIsListRow) private var isListRow
     @Environment(\.watchiousLayoutParent) private var parent
+    @Environment(\.canMove) private var canMove
 
     func body(content: Content) -> some View {
         let alignment = node.type == "Label" ? node.textAlignment(isLeading: isListRow || parent == .card) : .center
+        let animation = canMove ? node.animation() : nil
         RequestedSizeLayout(size: RequestedSize(of: node), alignment: alignment) {
             content
         }
         .background {
-            if !node.drawsOwnBackground, let style = BackgroundStyle(of: node, in: theme) {
-                BackgroundView(style: style)
+            let style = node.drawsOwnBackground ? nil : BackgroundStyle(of: node, in: theme)
+            ZStack {
+                if let style {
+                    BackgroundView(style: style)
+                }
             }
+            .animation(animation, value: style)
         }
-        .opacity(node.number("Opacity") ?? 1)
+        .animation(animation) {
+            $0.opacity(node.number("Opacity") ?? 1)
+        }
         .modifier(PrivateModifier(node: node))
         .modifier(GesturesModifier(node: node, store: store))
         .allowsHitTesting(node.attribute("InputTransparent") != "true")

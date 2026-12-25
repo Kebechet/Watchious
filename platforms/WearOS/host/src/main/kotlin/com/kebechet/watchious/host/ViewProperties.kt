@@ -1,6 +1,5 @@
 package com.kebechet.watchious.host
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -9,8 +8,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEvent
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerInputChange
@@ -33,18 +32,18 @@ internal const val DISABLED_ALPHA = 0.38f
 
 @Composable
 internal fun UiNode.viewModifier(dispatch: EventDispatch): Modifier {
-    val background = if (drawsOwnBackground()) null else background()
-    val opacity = attribute("Opacity")?.toFloatOrNull()
+    val background = if (drawsOwnBackground()) Modifier else drawnBackground("Animation")
+    val opacity = rememberMove(attribute("Opacity")?.toFloatOrNull() ?: 1f, animation(), ::between)
     return Modifier
         .thickness(this, "Margin")
         .requestedSize(this)
         .gestureActions(this, dispatch)
         .accessibility(this, LocalIsSilent.current)
-        .then(if (attribute("InputTransparent") == "true") InputTransparentElement else Modifier)
+        .then(if (attribute("InputTransparent") == "true") Modifier.inputTransparent() else Modifier)
         .gestures(this, dispatch)
         .hiddenWhileAmbient(this)
-        .then(if (opacity != null) Modifier.alpha(opacity) else Modifier)
-        .then(if (background != null) Modifier.background(background) else Modifier)
+        .then(if (opacity.to != 1f || opacity.isAnimated) Modifier.graphicsLayer(opacity) else Modifier)
+        .then(background)
 }
 
 // These have a shape of their own, which their Background fills.
@@ -58,7 +57,12 @@ internal fun UiNode.dimension(name: String): Dp? = attribute(name)?.toFloatOrNul
 
 // Can be read on the Background; null without one.
 @Composable
-internal fun UiNode.textColor(): Color? = attribute("TextColor")?.let { parseContentColor(it) }
+internal fun UiNode.textColor(): Color? = animated(attribute("TextColor")?.let { parseContentColor(it) })
+
+private fun Modifier.graphicsLayer(opacity: Move<Float>): Modifier = graphicsLayer {
+    alpha = opacity.value.coerceIn(0f, 1f)
+    clip = true
+}
 
 internal fun Modifier.containerPadding(node: UiNode): Modifier = thickness(node, "Padding")
 
@@ -87,6 +91,8 @@ private fun Modifier.requestedSize(node: UiNode): Modifier {
 
 // Compose always gives a touch to the controls under the finger. These see it as already used, and what is around or behind them
 // sees it as it was.
+internal fun Modifier.inputTransparent(): Modifier = then(InputTransparentElement)
+
 private object InputTransparentElement : ModifierNodeElement<InputTransparentNode>() {
     override fun create() = InputTransparentNode()
 

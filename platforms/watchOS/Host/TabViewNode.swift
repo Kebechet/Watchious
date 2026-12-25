@@ -38,7 +38,7 @@ struct TabViewNode: View {
                     ScreenView(node: tab, screen: screen, store: store)
                         // Side by side, SwiftUI goes on showing the first tab's containerBackground.
                         .background {
-                            PageBackgroundView(style: screen.background)
+                            PageBackgroundView(screen: screen)
                                 .ignoresSafeArea()
                         }
                         .tag(index)
@@ -51,7 +51,7 @@ struct TabViewNode: View {
                     let screen = page.with(tab, in: theme)
                     ScreenView(node: tab, screen: screen, store: store)
                         .containerBackground(for: .tabView) {
-                            PageBackgroundView(style: screen.background)
+                            PageBackgroundView(screen: screen)
                         }
                         .tag(index)
                 }

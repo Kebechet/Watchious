@@ -41,6 +41,7 @@ public class GoldenTests
         ["dates"] = () => RecordStepsAsync<GoldenDatesPage>("A time, a date and timers that have ended.", 3),
         ["timers"] = () => RecordStepsAsync<GoldenTimersPage>("Texts and rings that the watch updates by itself.", 5),
         ["ambient"] = () => RecordStepsAsync<GoldenAmbientPage>("What the hosts draw differently on the dimmed always-on screen.", 6),
+        ["animations"] = () => RecordStepsAsync<GoldenAnimationsPage>("A look, a value and a page's background that move to the next one, and controls that come and go.", 3),
         ["view"] = () => RecordStepsAsync<GoldenViewPage>("What every control has: space around and in it, its size, how it looks, and its background.", 8),
         ["every-view"] = RecordEveryViewAsync,
         ["gestures"] = () => RecordStepsAsync<GoldenGesturesPage>("Taps, long presses and swipes on controls that aren't buttons.", 2),

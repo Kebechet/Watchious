@@ -1,0 +1,44 @@
+@page "/animations"
+@inherits PageBase
+@implements IDisposable
+@inject IAccessibilitySettings Accessibility
+
+<List>
+    <HStack Spacing="16">
+        <Label Style="TextStyle.Numeral" ContentTransition="ContentTransition.NumericText" AutomationId="laps">@laps</Label>
+        <ProgressView Style="ProgressViewStyle.Circular" Value="@(laps / 10.0)" Animation="Animation.EaseInOut(0.8)" Description="Laps" />
+    </HStack>
+    <Button Text="Lap" OnClick="AddLap" />
+    @foreach (var lap in Enumerable.Range(1, laps).Reverse().Take(3))
+    {
+        <Label @key="lap" Transition="Transition.Opacity">Lap @lap</Label>
+    }
+    <Button Text="Start again" OnClick="() => laps = 0" />
+    <NavigationLink Text="Breathe" Route="@Routes.Breathe()" />
+    <Label Style="TextStyle.Caption">Reduce Motion is @(Accessibility.IsReduceMotionEnabled ? "on" : "off")</Label>
+</List>
+
+@code {
+    private int laps;
+
+    protected override void OnInitialized()
+    {
+        Title = "Animations";
+        Accessibility.SettingsChanged += OnSettingsChanged;
+    }
+
+    public void Dispose()
+    {
+        Accessibility.SettingsChanged -= OnSettingsChanged;
+    }
+
+    private void AddLap()
+    {
+        laps = laps == 10 ? 0 : laps + 1;
+    }
+
+    private void OnSettingsChanged(object? sender, EventArgs args)
+    {
+        _ = InvokeAsync(StateHasChanged);
+    }
+}

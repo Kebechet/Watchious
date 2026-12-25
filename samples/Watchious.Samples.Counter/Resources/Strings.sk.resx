@@ -93,6 +93,9 @@
   <data name="DimmedScreen" xml:space="preserve">
     <value>Stlmený displej</value>
   </data>
+  <data name="Animations" xml:space="preserve">
+    <value>Animácie</value>
+  </data>
   <data name="Language" xml:space="preserve">
     <value>Jazyk</value>
   </data>

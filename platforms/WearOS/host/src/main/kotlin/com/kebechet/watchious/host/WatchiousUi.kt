@@ -2,7 +2,6 @@ package com.kebechet.watchious.host
 
 import android.content.pm.ApplicationInfo
 import android.util.Log
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -57,18 +56,21 @@ internal fun WatchiousScreen(root: UiNode, error: HostError?, onDismissError: ()
     }
 }
 
-// Controls outside a stack: a NavigationStack, or a page that a List, ScrollView or TabView fills, unless a WidthRequest or HeightRequest makes
-// it smaller.
 @Composable
-internal fun RenderNodes(nodes: List<UiNode>, dispatch: EventDispatch) {
+private fun RenderNodes(nodes: List<UiNode>, dispatch: EventDispatch) {
     // The node id keeps a control's Compose state (and animations) with its node when siblings are inserted,
     // removed or moved.
     nodes.filterNot { it.takesNoPlace() }.forEach { node ->
-        key(node.id) {
-            Box(Modifier.fillMaxSize(), contentAlignment = alignment(node.horizontalOptions(), node.verticalOptions())) {
-                RenderNode(node, dispatch, LayoutParent.COLUMN)
-            }
-        }
+        key(node.id) { FillingNode(node, dispatch, Modifier) }
+    }
+}
+
+// A control outside a stack: a NavigationStack, or a List, ScrollView or TabView that fills a page, unless a WidthRequest or HeightRequest makes
+// it smaller.
+@Composable
+internal fun FillingNode(node: UiNode, dispatch: EventDispatch, modifier: Modifier) {
+    Box(modifier.fillMaxSize(), contentAlignment = alignment(node.horizontalOptions(), node.verticalOptions())) {
+        RenderNode(node, dispatch, LayoutParent.COLUMN)
     }
 }
 
@@ -108,9 +110,12 @@ private fun RenderView(node: UiNode, dispatch: EventDispatch, parent: LayoutPare
             val width = if (node.horizontalOptions() == LayoutOption.FILL) fillWidth else Modifier
             val height = if (parent == LayoutParent.PAGE && node.verticalOptions() == LayoutOption.FILL) Modifier.fillMaxHeight() else Modifier
             Box(modifier.then(width).then(height).containerPadding(node)) {
-                node.children.filterNot { it.takesNoPlace() || it.type == "Spacer" }.forEach { child ->
+                rememberShownChildren(node.children.filterNot { it.takesNoPlace() || it.type == "Spacer" }).forEach { shown ->
+                    val child = shown.node
                     key(child.id) {
-                        Box(Modifier.align(alignment(child.horizontalOptions(), child.verticalOptions()))) { RenderNode(child, dispatch, LayoutParent.OVERLAY) }
+                        Box(Modifier.align(alignment(child.horizontalOptions(), child.verticalOptions())).then(shown.modifier())) {
+                            RenderNode(child, dispatch, LayoutParent.OVERLAY)
+                        }
                     }
                 }
             }
@@ -134,12 +139,8 @@ private fun RenderView(node: UiNode, dispatch: EventDispatch, parent: LayoutPare
         // It draws its Tabs.
         "TabView" -> Box(modifier) { WatchTabView(node, dispatch) }
         // In a List its rows are the List's (listItems).
-        "Section" -> Column(
-            modifier = modifier.then(fillWidth),
-            verticalArrangement = Arrangement.spacedBy(DEFAULT_SPACING.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            ColumnChildren(node.children, dispatch, LayoutParent.LIST)
+        "Section" -> Column(modifier.then(fillWidth), horizontalAlignment = Alignment.CenterHorizontally) {
+            ColumnChildren(node.children, dispatch, LayoutParent.LIST, DEFAULT_SPACING.dp)
         }
         "SectionHeader" -> SectionHeader(node, isListTitle = false, dispatch)
         "SectionFooter" -> SectionFooter(node, dispatch)

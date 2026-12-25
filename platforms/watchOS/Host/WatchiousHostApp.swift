@@ -12,6 +12,7 @@ struct WatchiousHostApp: App {
         DebugAutomation.clearResultsIfRequested()
         #endif
         WatchiousNotifications.shared.attach()
+        WatchiousAccessibilitySettings.shared.readAtStart()
         // Created here, as the C# that starts below may already call their Swift.
         _ = watchiousHostExtensions
         watchious_start_runtime()
@@ -28,6 +29,7 @@ struct WatchiousHostApp: App {
         WindowGroup {
             RootView(store: store)
                 .modifier(WatchiousHostExtensionEvents())
+                .modifier(AccessibilitySettingsReporter())
                 .modifier(SimulatedAmbientModifier())
         }
         .watchiousBackgroundRefresh()

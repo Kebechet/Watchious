@@ -25,7 +25,7 @@ import kotlin.math.roundToInt
 // A system icon, or an app image, which Watchious.Sdk adds to the app as an Android drawable named like the file.
 @Composable
 internal fun WatchImage(node: UiNode, parent: LayoutParent, modifier: Modifier) {
-    val tint = node.attribute("TintColor")?.let { parseContentColor(it) }
+    val tint = node.animated(node.attribute("TintColor")?.let { parseContentColor(it) })
     if (node.hasIcon()) {
         // An icon is square, so one side sets both, as SwiftUI's scaledToFit does.
         WatchIcon(node, side = node.dimension("WidthRequest") ?: node.dimension("HeightRequest"), modifier, tint = tint)

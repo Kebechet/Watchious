@@ -19,14 +19,22 @@ internal enum ClientMessageKind
     Route,
     Screen,
     Ambient,
+    Accessibility,
 }
 
 // What a client sends: an event, {"id": 1, "name": "click", "value": null}; {"applied": true} once it shows a batch;
 // {"failed": "..."} when it couldn't apply one, with the reason (Value here); {"route": "/detail/7"} for a page to open,
 // as a tapped notification does (Value too); {"screen": {"width": 384, "height": 384, "density": 2, "isRound": true}} when
-// the page shows another watch; or {"ambient": true} when it dims the screen.
+// the page shows another watch; {"ambient": true} when it dims the screen; or {"accessibility": "ReduceMotion,HighContrast"},
+// all the settings that are on, when one is switched.
 internal readonly record struct ClientMessage(
-    ClientMessageKind Kind, ulong EventHandlerId, string Name, string? Value, PreviewScreen? Screen = null, bool IsAmbient = false)
+    ClientMessageKind Kind,
+    ulong EventHandlerId,
+    string Name,
+    string? Value,
+    PreviewScreen? Screen = null,
+    bool IsAmbient = false,
+    PreviewAccessibility Accessibility = PreviewAccessibility.None)
 {
     // A malformed message is skipped: one bad message must not end the session.
     public static ClientMessage? Parse(ReadOnlySpan<byte> json)
@@ -64,6 +72,12 @@ internal readonly record struct ClientMessage(
             if (root.TryGetProperty("ambient", out var ambient))
             {
                 return new ClientMessage(ClientMessageKind.Ambient, 0, "", null, IsAmbient: ambient.GetBoolean());
+            }
+
+            if (root.TryGetProperty("accessibility", out var names))
+            {
+                var accessibility = PreviewWatch.ParseAccessibility(names.GetString());
+                return accessibility is null ? null : new ClientMessage(ClientMessageKind.Accessibility, 0, "", null, Accessibility: accessibility.Value);
             }
 
             if (!root.TryGetProperty("id", out var id) || !root.TryGetProperty("name", out var name))
@@ -156,6 +170,13 @@ internal sealed class AppRun : IAsyncDisposable
                 _ = ObserveAsync(() =>
                 {
                     _watch.IsAmbient = received.IsAmbient;
+                    return Task.CompletedTask;
+                });
+                break;
+            case ClientMessageKind.Accessibility:
+                _ = ObserveAsync(() =>
+                {
+                    _watch.Accessibility = received.Accessibility;
                     return Task.CompletedTask;
                 });
                 break;

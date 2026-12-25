@@ -115,11 +115,14 @@ private fun Modifier.withoutSwipeBack(): Modifier {
 // What a page shows, or a tab of its TabView.
 @Composable
 internal fun ScreenContent(page: UiNode, edges: ScreenEdges, dispatch: EventDispatch) {
+    val children = rememberPageChildren(page)
     CompositionLocalProvider(LocalScreenEdges provides edges) {
         PageBackground(page) {
             WithScreenLevel {
                 if (page.hasScreenScaffold()) {
-                    RenderNodes(page.children, dispatch)
+                    children.forEach { child ->
+                        key(child.node.id) { FillingNode(child.node, dispatch, child.modifier()) }
+                    }
                 } else {
                     LocalScreenCrown.current?.let { TakeCrown(it) }
                     val stepper = page.onlyStepper(edges)

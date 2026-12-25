@@ -27,22 +27,25 @@ private class GridCell(val node: UiNode, val row: Int, val column: Int?)
 
 @Composable
 internal fun WatchGrid(node: UiNode, dispatch: EventDispatch, modifier: Modifier) {
-    val rows = node.children.filterNot { it.takesNoPlace() || (it.type == "GridRow" && it.cells().isEmpty()) }
+    val rows = rememberShownChildren(node.children.filterNot { it.takesNoPlace() || (it.type == "GridRow" && it.cells().isEmpty()) })
     val cells = rows.flatMapIndexed { row, child ->
-        if (child.type == "GridRow") child.cells().mapIndexed { column, cell -> GridCell(cell, row, column) } else listOf(GridCell(child, row, null))
+        val isRow = child.node.type == "GridRow"
+        child.gridCells().mapIndexed { column, cell -> GridCell(cell, row, if (isRow) column else null) }
     }
     Layout(
         content = {
             rows.forEach { row ->
-                key(row.id) {
-                    (if (row.type == "GridRow") row.cells() else listOf(row)).forEach { cell ->
-                        key(cell.id) { Box { RenderNode(cell, dispatch, LayoutParent.COLUMN) } }
+                key(row.node.id) {
+                    row.Move()
+                    row.gridCells().forEach { cell ->
+                        key(cell.id) { Box(row.modifier(cell)) { RenderNode(cell, dispatch, LayoutParent.COLUMN) } }
                     }
                 }
             }
         },
         modifier = modifier,
         measurePolicy = GridMeasurePolicy(
+            rows,
             cells,
             node.gridColumns(),
             fillsWidth = !node.keepsOwnWidth() || node.attributes["WidthRequest"] != null,
@@ -53,6 +56,7 @@ internal fun WatchGrid(node: UiNode, dispatch: EventDispatch, modifier: Modifier
 }
 
 private class GridMeasurePolicy(
+    private val rows: List<ShownChild>,
     private val cells: List<GridCell>,
     definedColumns: List<GridColumn>,
     private val fillsWidth: Boolean,
@@ -61,11 +65,10 @@ private class GridMeasurePolicy(
 ) : MeasurePolicy {
     private val columnCount = maxOf(definedColumns.size, cells.maxOfOrNull { (it.column ?: -1) + 1 } ?: 0)
     private val columns = List(columnCount) { definedColumns.getOrNull(it) ?: GridColumn() }
-    private val rowCount = (cells.maxOfOrNull { it.row } ?: -1) + 1
 
     override fun MeasureScope.measure(measurables: List<Measurable>, constraints: Constraints): MeasureResult {
         val columnGap = columnSpacing.roundToPx()
-        val rowGap = rowSpacing.roundToPx()
+        val rowGaps = rows.gapsBefore(rowSpacing.roundToPx())
         val gaps = columnGap * (columnCount - 1).coerceAtLeast(0)
         val wanted = wantedWidths(measurables) { cell, measurable ->
             if (cell.takesAnyWidth() && constraints.hasBoundedWidth) Constraints.Infinity else measurable.widestWidth(cell)
@@ -83,8 +86,9 @@ private class GridMeasurePolicy(
             val maxHeight = if (cell.node.scrolls()) constraints.maxHeight else Constraints.Infinity
             measurables[index].measure(Constraints(maxWidth = if (cell.column == null) contentWidth else widths[cell.column], maxHeight = maxHeight))
         }
-        val rowHeights = List(rowCount) { row -> cells.indices.filter { cells[it].row == row }.maxOfOrNull { placeables[it].height } ?: 0 }
-        val contentHeight = rowHeights.sum() + rowGap * (rowCount - 1).coerceAtLeast(0)
+        val rowHeights = List(rows.size) { row -> cells.indices.filter { cells[it].row == row }.maxOfOrNull { placeables[it].height } ?: 0 }
+        val shownHeights = rowHeights.mapIndexed { row, height -> (height * rows[row].share).roundToInt() }
+        val contentHeight = shownHeights.sum() + rowGaps.sum()
         val width = constraints.constrainWidth(contentWidth)
         val height = constraints.constrainHeight(contentHeight)
         return layout(width, height) {
@@ -95,7 +99,7 @@ private class GridMeasurePolicy(
                 val placeable = placeables[index]
                 val cellLeft = if (cell.column == null) left else columnsLeft + widths.take(cell.column).sum() + columnGap * cell.column
                 val cellWidth = if (cell.column == null) contentWidth else widths[cell.column]
-                val cellTop = top + rowHeights.take(cell.row).sum() + rowGap * cell.row
+                val cellTop = top + shownHeights.take(cell.row).sum() + rowGaps.take(cell.row + 1).sum()
                 placeable.placeRelative(
                     cellLeft + cell.node.horizontalOptions().horizontal().align(placeable.width, cellWidth, LayoutDirection.Ltr),
                     cellTop + cell.node.verticalOptions().vertical().align(placeable.height, rowHeights[cell.row]),
@@ -151,6 +155,8 @@ internal fun columnWidths(own: List<Int?>, shares: List<Float?>, wanted: List<In
 }
 
 private fun UiNode.cells(): List<UiNode> = children.filterNot { it.takesNoPlace() }
+
+private fun ShownChild.gridCells(): List<UiNode> = if (node.type == "GridRow") node.cells() else listOf(node)
 
 // "Auto 1* 2* 80"
 private fun UiNode.gridColumns(): List<GridColumn> = attribute("ColumnDefinitions")?.split(' ')?.map { column ->

@@ -4,7 +4,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -13,6 +13,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.sp
+import androidx.wear.compose.material3.LocalContentColor
 import androidx.wear.compose.material3.LocalTextConfiguration
 import androidx.wear.compose.material3.LocalTextStyle
 import androidx.wear.compose.material3.MaterialTheme
@@ -29,19 +30,23 @@ internal fun WatchLabel(node: UiNode, parent: LayoutParent, modifier: Modifier) 
     val isInSectionPart = LocalIsInSectionPart.current
     val text = node.shownText()
     val textStyle = node.textStyle(if (isInSectionPart && style == "Body") LocalTextStyle.current else MaterialTheme.typography.style(style))
+    val color = node.textColor() ?: textStyle.color.takeOrElse { LocalContentColor.current }
+    val digits = rememberRollingDigits(node)
     Text(
         text = text,
         modifier = modifier
             .hintOfDate(node, text)
             .then(if (spansWidth) Modifier.fillMaxWidth() else Modifier)
-            .wrapContentHeight(),
-        color = node.textColor() ?: Color.Unspecified,
-        style = if (node.isCounting()) textStyle.copy(fontFeatureSettings = EQUAL_DIGITS) else textStyle,
+            .wrapContentHeight()
+            .then(if (digits != null) Modifier.rolling(digits, color) else Modifier),
+        color = color,
+        style = if (node.isCounting() || digits != null) textStyle.copy(fontFeatureSettings = EQUAL_DIGITS) else textStyle,
         textAlign = node.textAlign(
             default = if (isInSectionPart) LocalTextConfiguration.current.textAlign ?: TextAlign.Start else if (parent == LayoutParent.CARD) TextAlign.Start else TextAlign.Center,
         ),
         maxLines = node.maxLines() ?: Int.MAX_VALUE,
         overflow = node.textOverflow(),
+        onTextLayout = digits?.onTextLayout ?: {},
     )
 }
 
@@ -93,7 +98,7 @@ private fun UiNode.textAlign(default: TextAlign): TextAlign = when (val alignmen
 }
 
 // "Bold, Italic", as C# writes the values of a [Flags] enum.
-private fun UiNode.flags(name: String, isKnown: (String) -> Boolean): List<String> {
+internal fun UiNode.flags(name: String, isKnown: (String) -> Boolean): List<String> {
     val (known, unknown) = attribute(name)?.split(", ").orEmpty().partition(isKnown)
     unknown.forEach { reportUnknownValue(it, name, type) }
     return known

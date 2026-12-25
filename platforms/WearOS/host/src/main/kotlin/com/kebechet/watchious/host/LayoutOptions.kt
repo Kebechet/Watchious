@@ -15,6 +15,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.material3.ScreenScaffoldDefaults
 
@@ -76,11 +77,24 @@ internal fun UiNode.takesNoPlace(): Boolean =
 // alignment, Fill by stretching (RenderNode's fillWidth), so that no child widens the column beyond its widest child.
 // Every child gets the same box, so a change of options keeps the control's state.
 @Composable
-internal fun ColumnScope.ColumnChildren(nodes: List<UiNode>, dispatch: EventDispatch, parent: LayoutParent = LayoutParent.COLUMN) {
+internal fun ColumnScope.ColumnChildren(
+    nodes: List<UiNode>,
+    dispatch: EventDispatch,
+    parent: LayoutParent = LayoutParent.COLUMN,
+    spacing: Dp = 0.dp,
+) {
     val default = if (parent == LayoutParent.CARD) LayoutOption.START else null
-    nodes.filterNot { it.takesNoPlace() }.forEach { node ->
+    val shown = rememberShownChildren(nodes.filterNot { it.takesNoPlace() })
+    shown.forEachIndexed { index, child ->
+        val node = child.node
         key(node.id) {
-            Box(Modifier.align((node.horizontalOptions() ?: default).horizontal()).withinRoundScreen(node, parent)) {
+            Box(
+                Modifier
+                    .align((node.horizontalOptions() ?: default).horizontal())
+                    .placeInColumn(child) { shown.gapsBefore(spacing.roundToPx())[index] }
+                    .then(child.modifier())
+                    .withinRoundScreen(node, parent),
+            ) {
                 RenderNode(node, dispatch, parent)
             }
         }

@@ -69,6 +69,52 @@ internal sealed class WatchOSAmbientMode : IAmbientMode, IDisposable
     }
 }
 
+// What SwiftUI's environment says (platforms/watchOS/Host/Accessibility.swift).
+internal sealed class WatchOSAccessibilitySettings : IAccessibilitySettings, IDisposable
+{
+    private readonly WatchEvents _events;
+
+    public WatchOSAccessibilitySettings(WatchEvents events)
+    {
+        _events = events;
+        WatchOSCallbacks.AccessibilitySettings = this;
+    }
+
+    public event EventHandler? SettingsChanged;
+
+    public bool IsReduceMotionEnabled => Current.HasFlag(Settings.ReduceMotion);
+
+    public bool IsReduceTransparencyEnabled => Current.HasFlag(Settings.ReduceTransparency);
+
+    public bool IsHighContrastEnabled => Current.HasFlag(Settings.HighContrast);
+
+    public bool IsScreenReaderEnabled => Current.HasFlag(Settings.ScreenReader);
+
+    private static Settings Current => (Settings)WatchOSNative.AccessibilitySettings();
+
+    public void Dispose()
+    {
+        if (WatchOSCallbacks.AccessibilitySettings == this)
+        {
+            WatchOSCallbacks.AccessibilitySettings = null;
+        }
+    }
+
+    internal void OnNativeChanged()
+    {
+        _events.Raise(SettingsChanged, this);
+    }
+
+    [Flags]
+    private enum Settings
+    {
+        ReduceMotion = 1,
+        ReduceTransparency = 2,
+        HighContrast = 4,
+        ScreenReader = 8,
+    }
+}
+
 // The Keychain (platforms/watchOS/Host/SecureStorage.swift).
 internal sealed class WatchOSSecureStorage : ISecureStorage
 {
