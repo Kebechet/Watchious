@@ -112,6 +112,18 @@
     </ItemGroup>
   </Target>
 
+  <!-- The same for the rules that keep what only the manifest names (activities, services, providers), which .NET for Android
+       fixed for net11.0 only, in https://github.com/dotnet/android/pull/12950: it forgets them when the resources are up to
+       date, as after a build that failed later. Such an app crashed at start. Goes away with net10.0. -->
+  <Target Name="_WatchiousKeepManifestRules" AfterTargets="_CreateBaseApk"
+          Condition="'$(WatchiousTargetPlatform)' == 'android' And '$(AndroidLinkTool)' != '' And $([MSBuild]::VersionLessThan('$(TargetFrameworkVersion)', '11.0'))">
+    <ItemGroup>
+      <_WatchiousManifestRule Include="$(IntermediateOutputPath)aapt_rules.txt" Condition="Exists('$(IntermediateOutputPath)aapt_rules.txt')" />
+      <ProguardConfiguration Include="@(_WatchiousManifestRule)" Exclude="@(ProguardConfiguration)" />
+      <FileWrites Include="@(_WatchiousManifestRule)" />
+    </ItemGroup>
+  </Target>
+
   <!-- Inside the Watchious repository the SDK references the source projects; a packed SDK references the packages
        of its own version instead. -->
   <ItemGroup Condition="'$(WatchiousUseProjectReferences)' == 'true' And '$(TargetFramework)' != ''">

@@ -565,6 +565,15 @@ if [ "$WATCHOS" != true ]; then
     [ "$java_code_again" = "$java_code" ] \
         || fail "the second Wear OS Release build has other Java code than the first ($java_code_again instead of $java_code), so R8 didn't get the same shrinker rules."
     echo "== Wear OS Release app: a second build keeps the Java libraries' shrinker rules"
+    # And a build that only shrinks again, as after one that failed there, lost the rules for the manifest's classes
+    # (https://github.com/dotnet/android/pull/12950).
+    stamps="$(find "$(dirname "$APP2")/obj/Release" -name _CompileToDalvik.stamp -print -exec touch -t 200001010000 {} ';')"
+    [ -n "$stamps" ] || fail "the Wear OS Release build has no _CompileToDalvik.stamp, which this check makes old to shrink again."
+    run build-android-release-shrink "$DOTNET" build "$APP2" -f $FRAMEWORK-android -c Release -nologo
+    java_code_again="$(java_code_of "$apk")"
+    [ "$java_code_again" = "$java_code" ] \
+        || fail "a Wear OS Release build that only shrinks again has other Java code ($java_code_again instead of $java_code), so R8 didn't get the rules for the manifest's classes."
+    echo "== Wear OS Release app: shrinking again keeps the manifest's classes"
 
     # The two problems a WatchiousAppIcon reports itself (Kebechet.Watchious.Sdk's README), each checked with its one
     # target: an icon the Wear OS manifest names too, and a second item for the platform.
