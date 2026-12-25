@@ -2,13 +2,11 @@ import SwiftUI
 
 // The dialog the app opened (IDialogService in C#), over the pages of its NavigationStack. C# removes it when it has the answer.
 struct OpenDialog: ViewModifier {
-    let stack: UiNode
     let store: WatchiousStore
 
     // What SwiftUI shows, which the closed dialog stays until it's gone from the screen.
     @State private var shown: UiNode?
     @State private var answeredId: UInt32?
-    @State private var shownSince = ContinuousClock.now
     @State private var closing: Kind?
 
     func body(content: Content) -> some View {
@@ -46,16 +44,35 @@ struct OpenDialog: ViewModifier {
                     showNext()
                 }
             }
+            // A later dialog can have the same id: C# numbers its nodes anew when it starts again in this host, as in live mode.
+            .onChange(of: isAnsweredGone) {
+                if isAnsweredGone {
+                    answeredId = nil
+                }
+            }
             .task(id: closing) {
                 guard let closing else {
                     return
                 }
-                // SwiftUI tells when a sheet is gone, usually. It takes the next alert or action sheet while the one before it fades out.
-                try? await Task.sleep(for: closing == .prompt ? .seconds(2) : .seconds(0.1))
+                if closing == .prompt {
+                    // SwiftUI tells when a sheet is gone, usually.
+                    try? await Task.sleep(for: .seconds(2))
+                } else {
+                    await Self.waitForFadeOut()
+                }
                 if !Task.isCancelled {
                     showNext()
                 }
             }
+    }
+
+    // SwiftUI doesn't tell when an alert or action sheet has left the screen. The next one must not come before that: SwiftUI then takes the
+    // next one for the closed one, and shows it not at all or for good. It takes about 0.7 seconds, in which the time that the main thread
+    // is busy doesn't count, so this waits in steps that need the main thread too.
+    private static func waitForFadeOut() async {
+        for _ in 0..<20 {
+            try? await Task.sleep(for: .milliseconds(50))
+        }
     }
 
     private enum Kind {
@@ -78,8 +95,20 @@ struct OpenDialog: ViewModifier {
         }
     }
 
+    // Not given to this view: SwiftUI may call a closure that it got before .NET drew the screen anew, with the pages of then.
+    private var stack: UiNode? {
+        store.tree.root.children.first { $0.type == "NavigationStack" }
+    }
+
+    private var isAnsweredGone: Bool {
+        guard let answeredId else {
+            return false
+        }
+        return stack?.children.contains { $0.id == answeredId } != true
+    }
+
     private var open: UiNode? {
-        stack.children.first { $0.type == "Dialog" && $0.id != answeredId }
+        stack?.children.first { $0.type == "Dialog" && $0.id != answeredId }
     }
 
     private func isPresented(_ kind: Kind) -> Binding<Bool> {
@@ -98,13 +127,14 @@ struct OpenDialog: ViewModifier {
     }
 
     // SwiftUI calls it when the user taps a button, after the button's own action, and once more when an alert or action sheet has
-    // left the screen, half a second later. That second call isn't for the dialog that already took its place.
+    // left the screen. That second call isn't for a dialog that already took its place after all (waitForFadeOut), which still has no
+    // answer: only a button closes an alert or action sheet.
     private func close(_ kind: Kind) {
         guard let dialog = shown, Kind(dialog) == kind else {
             return
         }
         if dialog.id == open?.id {
-            if ContinuousClock.now - shownSince < .seconds(1) {
+            guard kind == .prompt else {
                 return
             }
             answer(dialog, dialog, "dismissed")
@@ -123,7 +153,6 @@ struct OpenDialog: ViewModifier {
     private func showNext() {
         closing = nil
         shown = open
-        shownSince = .now
     }
 
     private func click(_ button: UiNode) {
@@ -139,10 +168,19 @@ struct OpenDialog: ViewModifier {
         }
     }
 
+    @ViewBuilder
     private func buttons(of dialog: UiNode) -> some View {
         ForEach(dialog.dialogButtons) { button in
             Button(button.attribute("Text") ?? "", role: button.buttonRole) {
                 click(button)
+            }
+        }
+        if Kind(dialog) == .actionSheet, !dialog.dialogButtons.contains(where: { $0.buttonRole == .cancel }) {
+            // The ✕ that SwiftUI shows in any case.
+            Button("", role: .cancel) {
+                if dialog.id == open?.id {
+                    answer(dialog, dialog, "dismissed")
+                }
             }
         }
     }

@@ -28,7 +28,7 @@ final class GoldenRuntime: @unchecked Sendable {
     ]
 
     // In seconds. A dialog waits until the one before it has left the screen.
-    private static let animated: [String: TimeInterval] = ["navigation": 1, "page-title": 1, "dialog": 2, "confirmation": 1]
+    private static let animated: [String: TimeInterval] = ["navigation": 1, "page-title": 1, "dialog": 3, "confirmation": 1]
 
     // How many pictures may still get more time to become the recorded one, so that a change of the look doesn't take forever.
     private var latePictures = 10
@@ -36,6 +36,10 @@ final class GoldenRuntime: @unchecked Sendable {
     private let answers = DispatchSemaphore(value: 0)
     private var isApplied = false
     private var problems: [String] = []
+    // Only touched on the main thread.
+    private var drawnFile = ""
+    private var unexpectedEvents: [String] = []
+    private let closedConfirmations = DispatchSemaphore(value: 0)
 
     func start(_ applyPatches: @escaping watchious_patches_callback) {
         Thread.detachNewThread {
@@ -52,6 +56,16 @@ final class GoldenRuntime: @unchecked Sendable {
     func answer(isApplied: Bool) {
         self.isApplied = isApplied
         answers.signal()
+    }
+
+    // The host's controls call it on the main thread. Nobody touches this watch, so only a confirmation has something to tell: that its
+    // time is over.
+    func receive(_ eventName: String) {
+        if drawnFile == "confirmation" {
+            closedConfirmations.signal()
+        } else {
+            unexpectedEvents.append("\(drawnFile): \(eventName) without a touch")
+        }
     }
 
     private func drawAll(_ applyPatches: watchious_patches_callback) throws {
@@ -72,6 +86,7 @@ final class GoldenRuntime: @unchecked Sendable {
         }
 
         for file in files {
+            DispatchQueue.main.sync { drawnFile = file.name }
             var screens: [UIImage] = []
             let recorded = screenshots.isEmpty || pictures.isUpdate ? nil : pictures.recorded(file.name)
             for (index, batch) in file.batches.enumerated() {
@@ -80,6 +95,12 @@ final class GoldenRuntime: @unchecked Sendable {
                 answers.wait()
                 if isApplied == batch.isRefused {
                     problems.append("\(file.name), batch \(index + 1): \(isApplied ? "applied, but it must be refused" : "refused")")
+                }
+                if file.name == "dialog" {
+                    // As on a busy watch, where SwiftUI tells that a dialog has left the screen only when the next one has long been there.
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                        Thread.sleep(forTimeInterval: 1.5)
+                    }
                 }
                 // The host answers once it has the batch; SwiftUI draws it after that, a pushed page and a dialog with an animation.
                 Thread.sleep(forTimeInterval: Self.animated[file.name] ?? 0.2)
@@ -97,6 +118,10 @@ final class GoldenRuntime: @unchecked Sendable {
                         problems.append("\(file.name), batch \(index + 1): never looks the same twice")
                     }
                 }
+                // The first dialog of the next file has the id of this one, which has its answer then.
+                if file.name == "confirmation", index == 1, closedConfirmations.wait(timeout: .now() + 20) == .timedOut {
+                    problems.append("\(file.name): never closes by itself")
+                }
             }
             if !screens.isEmpty {
                 let problem = DispatchQueue.main.sync {
@@ -108,6 +133,7 @@ final class GoldenRuntime: @unchecked Sendable {
             }
         }
 
+        problems += DispatchQueue.main.sync { unexpectedEvents }
         let unread = DispatchQueue.main.sync { sent.subtracting(read).subtracting(Self.notForThisHost) }
         for name in unread.sorted() where !name.hasPrefix("Wear.") {
             problems.append("\(name) is never read")
@@ -175,7 +201,8 @@ public func watchiousGoldenStart(_ applyPatches: watchious_patches_callback?, _ 
 
 @_cdecl("watchious_dispatch")
 public func watchiousGoldenDispatch(_ eventHandlerId: UInt64, _ eventName: UnsafePointer<CChar>?, _ value: UnsafePointer<CChar>?) -> Int32 {
-    0
+    GoldenRuntime.shared.receive(eventName.map { String(cString: $0) } ?? "")
+    return 0
 }
 
 @_cdecl("watchious_open_route")

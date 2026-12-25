@@ -21,7 +21,7 @@ struct NavigationStackView: View {
                     }
             }
         }
-        .modifier(OpenDialog(stack: node, store: store))
+        .modifier(OpenDialog(store: store))
         .environment(\.appTheme, theme)
         .tint(theme.primary)
         .onAppear {
