@@ -93,10 +93,12 @@
   <Target Name="_WatchiousWriteTitles" DependsOnTargets="_WatchiousListTitles" Inputs="@(_WatchiousTitle)" Outputs="%(_WatchiousTitle.Folder)/always">
     <PropertyGroup>
       <_WatchiousTitleText>%(_WatchiousTitle.Title)</_WatchiousTitleText>
-      <!-- Android's escapes (https://developer.android.com/guide/topics/resources/string-resource#FormattingAndStyling), then XML's. -->
-      <_WatchiousTitleText>$(_WatchiousTitleText.Replace(`\`, `\\`).Replace(`'`, `\'`).Replace(`"`, `\"`))</_WatchiousTitleText>
-      <_WatchiousTitleText Condition="$(_WatchiousTitleText.StartsWith('@')) Or $(_WatchiousTitleText.StartsWith('?'))">\$(_WatchiousTitleText)</_WatchiousTitleText>
+      <!-- XML's escapes, then Android's (https://developer.android.com/guide/topics/resources/string-resource#FormattingAndStyling),
+           with the backslash as an XML escape too: on macOS and Linux MSBuild takes it for a path's and makes it a slash. -->
+      <_WatchiousBackslash>&amp;#92%3b</_WatchiousBackslash>
       <_WatchiousTitleText>$(_WatchiousTitleText.Replace('&amp;', '&amp;amp;').Replace('&lt;', '&amp;lt;'))</_WatchiousTitleText>
+      <_WatchiousTitleText>$(_WatchiousTitleText.Replace('%5c', '$(_WatchiousBackslash)$(_WatchiousBackslash)').Replace(`'`, `$(_WatchiousBackslash)'`).Replace(`"`, `$(_WatchiousBackslash)"`))</_WatchiousTitleText>
+      <_WatchiousTitleText Condition="$(_WatchiousTitleText.StartsWith('@')) Or $(_WatchiousTitleText.StartsWith('?'))">$(_WatchiousBackslash)$(_WatchiousTitleText)</_WatchiousTitleText>
     </PropertyGroup>
     <WriteLinesToFile File="$(_WatchiousLocalizationDirectory)%(_WatchiousTitle.Folder)/watchious_app_title.xml" Overwrite="true" WriteOnlyWhenDifferent="true"
                       Lines="&lt;?xml version=&quot;1.0&quot; encoding=&quot;utf-8&quot;?&gt;
