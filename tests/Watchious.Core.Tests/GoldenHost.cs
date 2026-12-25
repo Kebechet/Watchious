@@ -7,13 +7,14 @@ namespace Watchious.Core.Tests;
 public sealed class GoldenHost(string comment) : IWatchiousHost
 {
     private readonly StringBuilder _text = new($"# {comment}\n");
+    private readonly List<Exception> _reportedErrors = [];
 
     // Cuts off the end of the next batch, which no host can apply then.
     public bool IsNextBatchCut { get; set; }
 
     public HostTree Tree { get; } = new();
 
-    public List<Exception> Errors { get; } = [];
+    public List<Exception> Errors => [.. _reportedErrors, .. Tree.ShownErrors];
 
     public string Text => _text.ToString();
 
@@ -33,7 +34,7 @@ public sealed class GoldenHost(string comment) : IWatchiousHost
 
     public void ReportError(Exception exception)
     {
-        Errors.Add(exception);
+        _reportedErrors.Add(exception);
     }
 
     public void Comment(string comment)

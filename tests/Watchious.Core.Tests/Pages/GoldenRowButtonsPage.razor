@@ -1,0 +1,21 @@
+@inherits GoldenPage
+
+@* Buttons in a List's rows: the row itself, two in one row, and one below a text. Step 1: disabled, and one in a color. *@
+<List>
+    <Button Text="Row" OnClick="Nothing" />
+    <HStack IsEnabled="@AtStep(true, false)">
+        <Button Text="−" OnClick="Nothing" />
+        <Label>3</Label>
+        <Button Text="+" BackgroundColor="@(AtStep<Color?>(null, ThemeColors.Primary))" OnClick="Nothing" />
+    </HStack>
+    <VStack>
+        <Label>Goals</Label>
+        <NavigationLink Text="Open" Route="/" />
+    </VStack>
+</List>
+
+@code {
+    private static void Nothing()
+    {
+    }
+}
