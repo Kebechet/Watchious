@@ -25,6 +25,7 @@ public static class CounterApp
         builder.Services.AddHostEvents();
         builder.Services.AddPushNotifications();
         builder.Services.AddPushHandler<PushLog>();
+        builder.UseWatchiousTexts<Strings>();
         builder.ConfigureNotifications((notifications, services) =>
         {
             var texts = services.GetRequiredService<IStringLocalizer<Strings>>();

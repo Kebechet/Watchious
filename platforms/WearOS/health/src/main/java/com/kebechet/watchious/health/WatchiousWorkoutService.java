@@ -44,6 +44,8 @@ public class WatchiousWorkoutService extends Service {
     // The page to open, which the app's activity reads (WatchiousActivity.RouteExtra).
     private static final String ROUTE_EXTRA = "watchious_route";
     private static final String USES_LOCATION_EXTRA = "usesLocation";
+    private static final String CHANNEL_NAME_EXTRA = "channelName";
+    private static final String TEXT_EXTRA = "text";
     // A little more than the five minutes after which Health Services ends an exercise whose app doesn't listen
     // (AUTO_END_MISSING_LISTENER).
     private static final long APP_GONE_CHECK_MILLISECONDS = 330_000;
@@ -69,11 +71,15 @@ public class WatchiousWorkoutService extends Service {
         Context context,
         Class<? extends WatchiousWorkoutService> service,
         @Nullable String route,
-        boolean usesLocation) {
+        boolean usesLocation,
+        @Nullable String channelName,
+        @Nullable String text) {
         try {
             context.startService(new Intent(context, service)
                 .putExtra(ROUTE_EXTRA, route)
-                .putExtra(USES_LOCATION_EXTRA, usesLocation));
+                .putExtra(USES_LOCATION_EXTRA, usesLocation)
+                .putExtra(CHANNEL_NAME_EXTRA, channelName)
+                .putExtra(TEXT_EXTRA, text));
         } catch (IllegalStateException exception) {
             Log.w("Watchious", "The workout goes on without its service: " + exception.getMessage());
         }
@@ -104,6 +110,8 @@ public class WatchiousWorkoutService extends Service {
             saved.edit()
                 .putString(ROUTE_EXTRA, intent.getStringExtra(ROUTE_EXTRA))
                 .putBoolean(USES_LOCATION_EXTRA, intent.getBooleanExtra(USES_LOCATION_EXTRA, false))
+                .putString(CHANNEL_NAME_EXTRA, intent.getStringExtra(CHANNEL_NAME_EXTRA))
+                .putString(TEXT_EXTRA, intent.getStringExtra(TEXT_EXTRA))
                 .apply();
         }
         String route = saved.getString(ROUTE_EXTRA, null);
@@ -111,7 +119,8 @@ public class WatchiousWorkoutService extends Service {
 
         NotificationManager notifications = getSystemService(NotificationManager.class);
         notifications.createNotificationChannel(
-            new NotificationChannel(CHANNEL_ID, "Workout", NotificationManager.IMPORTANCE_DEFAULT));
+            new NotificationChannel(
+                CHANNEL_ID, saved.getString(CHANNEL_NAME_EXTRA, "Workout"), NotificationManager.IMPORTANCE_DEFAULT));
 
         // Its own identifier: Android takes PendingIntents that differ only in their extras for the same one.
         Intent launch = getPackageManager().getLaunchIntentForPackage(getPackageName())
@@ -123,7 +132,7 @@ public class WatchiousWorkoutService extends Service {
         NotificationCompat.Builder notification = new NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(icon)
             .setContentTitle(getApplicationInfo().loadLabel(getPackageManager()))
-            .setContentText("Workout in progress")
+            .setContentText(saved.getString(TEXT_EXTRA, "Workout in progress"))
             .setContentIntent(open)
             .setOngoing(true)
             .setCategory(NotificationCompat.CATEGORY_WORKOUT)

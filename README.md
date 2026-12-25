@@ -1158,9 +1158,19 @@ builder.ConfigureNotifications((notifications, services) =>
 - **In the preview,** the list next to the watch's changes the language, as `?language=sk` in the address does. Live mode uses the watch's.
 - Texts that aren't in the project's resx files or those of a project it references, such as a package's, need the list of
   languages: `<WatchiousLanguages>sk;cs</WatchiousLanguages>`.
-- A string of the same name in `Platforms/WearOS/Resources/values-sk/strings.xml` translates what the Wear OS host calls a
-  [runtime session](src/Watchious.Sdk/README.md#runtime-sessions-and-alarms) and its alarm: `watchious_session`, `watchious_alarm` and
-  `watchious_alarm_stop`.
+
+**Watchious's own texts** are in English. With `builder.UseWatchiousTexts<Strings>()` they come from the app's resx files, under these
+names. One that isn't there stays in English.
+
+| Name | English | |
+| --- | --- | --- |
+| `Watchious.Error` | Something went wrong | [Instead of a page that throws](#errors), and over the app |
+| `Watchious.Back`, `Watchious.Retry` | Back, Retry | The buttons under it on a page |
+| `Watchious.Dismiss` | Dismiss | The button under it over the app, on watchOS |
+| `Watchious.OK`, `Watchious.Cancel` | OK, Cancel | The buttons of `DisplayPromptAsync` without texts of their own |
+| `Watchious.StopAlarm` | Stop | The button that ends a ringing alarm on Wear OS |
+| `Watchious.WorkoutInProgress` | Workout in progress | The notification of a running workout on Wear OS |
+| `Watchious.Notifications`, `Watchious.Workout`, `Watchious.Session`, `Watchious.Alarm` | Notifications, Workout, Session, Alarm | The channels that Watchious makes itself, in the settings of a Wear OS watch: for notifications without a channel, for workouts, and for a [runtime session](src/Watchious.Sdk/README.md#runtime-sessions-and-alarms) |
 
 The Counter sample is in English and Slovak: its first page, its Language page and its notifications.
 
@@ -1216,8 +1226,8 @@ opens the app, Watchious opens the same pages again, by their routes. A page sta
 
 ## Errors
 
-A page that throws shows a native "Something went wrong" with "Back" and "Retry" instead of its content, and the rest of
-the navigation stack keeps working. In a Debug build it also shows the exception. "Retry" creates the page anew.
+A page that throws shows a native "Something went wrong" with "Back" and "Retry" ([or your words for them](#localization)) instead of its
+content, and the rest of the navigation stack keeps working. In a Debug build it also shows the exception. "Retry" creates the page anew.
 
 - `<ErrorBoundary>` keeps an error in one part of a page: a component inside it that throws is replaced by the
   boundary's `ErrorContent`, or by the same message. As in Blazor, an event handler belongs to the component whose markup

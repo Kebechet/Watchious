@@ -1,0 +1,64 @@
+# Watchious's own texts in the app's words: over a page that failed, in a prompt, and for the host's own error.
+> AwAAAAsAAAAAAQEAAAAPAAAATmF2aWdhdGlvblN0YWNrBQEAAAAEAAAAYmFjawEAAAAAAAAAAwEAAAAJAAAARXJyb3JUZXh0EgAAAE5pZcSNbyBzYSBwb2themlsbwMBAAAACwAAAERpc21pc3NUZXh0CAAAAFphdnJpZcWlAQIAAAAEAAAAUGFnZQMCAAAABQAAAFJvdXRlAQAAAC8IAQAAAAAAAAACAAAACAAAAAAAAAAAAQAAAAEDAAAACgAAAFNjcm9sbFZpZXcIAgAAAAAAAAADAAAAAQQAAAAGAAAAVlN0YWNrAwQAAAAHAAAAU3BhY2luZwEAAAA4CAMAAAAAAAAABAAAAAEFAAAABQAAAExhYmVsAwUAAAAFAAAAU3R5bGUIAAAASGVhZGxpbmUCBgAAABIAAABOaWXEjW8gc2EgcG9rYXppbG8IBQAAAAAAAAAGAAAACAQAAAAAAAAABQAAAAEHAAAABgAAAEJ1dHRvbgMHAAAABAAAAFRleHQOAAAAU2vDunNpxaUgem5vdmEFBwAAAAUAAABjbGljawIAAAAAAAAACAQAAAABAAAABwAAAA==
+  Reset
+  CreateElement 1 NavigationStack
+  SetEvent 1 back=1
+  SetAttribute 1 ErrorText=Niečo sa pokazilo
+  SetAttribute 1 DismissText=Zavrieť
+  CreateElement 2 Page
+  SetAttribute 2 Route=/
+  InsertChild 1[0] 2
+  InsertChild 0[0] 1
+  CreateElement 3 ScrollView
+  InsertChild 2[0] 3
+  CreateElement 4 VStack
+  SetAttribute 4 Spacing=8
+  InsertChild 3[0] 4
+  CreateElement 5 Label
+  SetAttribute 5 Style=Headline
+  CreateText 6 "Niečo sa pokazilo"
+  InsertChild 5[0] 6
+  InsertChild 4[0] 5
+  CreateElement 7 Button
+  SetAttribute 7 Text=Skúsiť znova
+  SetEvent 7 click=2
+  InsertChild 4[1] 7
+| 0 #root
+|   1 NavigationStack DismissText="Zavrieť" ErrorText="Niečo sa pokazilo" @back=1
+|     2 Page Route="/"
+|       3 ScrollView
+|         4 VStack Spacing="8"
+|           5 Label Style="Headline"
+|             6 #text "Niečo sa pokazilo"
+|           7 Button Text="Skúsiť znova" @click=2
+> AwAAAAEIAAAABgAAAERpYWxvZwMIAAAABQAAAFN0eWxlBQAAAEFsZXJ0AwgAAAAFAAAAVGl0bGUEAAAATmFtZQUIAAAACQAAAGRpc21pc3NlZAMAAAAAAAAAAQkAAAAGAAAAQnV0dG9uAwkAAAAEAAAAVGV4dAIAAABPSwUJAAAABQAAAGNsaWNrBAAAAAAAAAAICAAAAAAAAAAJAAAAAQoAAAAGAAAAQnV0dG9uAwoAAAAEAAAAVGV4dAgAAABacnXFoWnFpQMKAAAABAAAAFJvbGUGAAAAQ2FuY2VsBQoAAAAFAAAAY2xpY2sFAAAAAAAAAAgIAAAAAQAAAAoAAAAIAQAAAAEAAAAIAAAAAQsAAAAJAAAAVGV4dEZpZWxkAwsAAAAEAAAAVGV4dAAAAAAFCwAAAAcAAABjaGFuZ2VkBgAAAAAAAAAICAAAAAAAAAALAAAA
+  CreateElement 8 Dialog
+  SetAttribute 8 Style=Alert
+  SetAttribute 8 Title=Name
+  SetEvent 8 dismissed=3
+  CreateElement 9 Button
+  SetAttribute 9 Text=OK
+  SetEvent 9 click=4
+  InsertChild 8[0] 9
+  CreateElement 10 Button
+  SetAttribute 10 Text=Zrušiť
+  SetAttribute 10 Role=Cancel
+  SetEvent 10 click=5
+  InsertChild 8[1] 10
+  InsertChild 1[1] 8
+  CreateElement 11 TextField
+  SetAttribute 11 Text=
+  SetEvent 11 changed=6
+  InsertChild 8[0] 11
+| 0 #root
+|   1 NavigationStack DismissText="Zavrieť" ErrorText="Niečo sa pokazilo" @back=1
+|     2 Page Route="/"
+|       3 ScrollView
+|         4 VStack Spacing="8"
+|           5 Label Style="Headline"
+|             6 #text "Niečo sa pokazilo"
+|           7 Button Text="Skúsiť znova" @click=2
+|     8 Dialog Style="Alert" Title="Name" @dismissed=3
+|       11 TextField Text="" @changed=6
+|       9 Button Text="OK" @click=4
+|       10 Button Role="Cancel" Text="Zrušiť" @click=5

@@ -21,7 +21,11 @@ public partial class HostCoverageTests
         [nameof(Image.AppleSymbol)] = "watchOS",
         [nameof(Image.MaterialIcon)] = "WearOS",
         [nameof(ITheme.UseDynamicColor)] = "WearOS",
+        ["DismissText"] = "watchOS",
     };
+
+    // The preview shows the exception itself where a watch says that something went wrong.
+    private static readonly string[] NotInPreview = ["ErrorText", "DismissText"];
 
     private static readonly string Root = FindRepositoryRoot();
 
@@ -63,6 +67,7 @@ public partial class HostCoverageTests
         var attributes = ControlsSource(AddAttribute(), host)
             .Except(CSharpOnlyAttributes)
             .Where(attribute => !PlatformOnlyAttributes.TryGetValue(attribute, out var platform) || platform == host || host == "Preview")
+            .Where(attribute => host != "Preview" || !NotInPreview.Contains(attribute))
             .Select(attribute => attribute.StartsWith("on", StringComparison.Ordinal) ? attribute[2..] : attribute)
             .ToList();
 
@@ -101,7 +106,7 @@ public partial class HostCoverageTests
     {
         // Arrange
         var sent = ControlSources().SelectMany(file => NamesByControl(File.ReadAllText(file)))
-            .Where(name => !name.Contains('@') && !CSharpOnlyAttributes.Contains(name.Split('.')[^1]))
+            .Where(name => !name.Contains('@') && !CSharpOnlyAttributes.Contains(name.Split('.')[^1]) && !NotInPreview.Contains(name.Split('.')[^1]))
             .Distinct();
 
         // Act

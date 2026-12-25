@@ -3,6 +3,7 @@ using Android.Content;
 using Android.Content.PM;
 using Android.OS;
 using Android.Runtime;
+using Microsoft.Extensions.DependencyInjection;
 using Watchious.Essentials;
 
 namespace Watchious.Hosts.WearOS.Essentials;
@@ -20,6 +21,7 @@ internal sealed class WearOSRuntimeSession : RuntimeSession, IDisposable
     private readonly Context _context;
     private readonly WearOSPermissions _permissions;
     private readonly IAppLifecycle _lifecycle;
+    private readonly WatchiousTexts _texts;
     private readonly WearOSAlarmVibration _vibration;
     private readonly PowerManager.WakeLock _wakeLock;
     private readonly Timer _expiring;
@@ -32,6 +34,7 @@ internal sealed class WearOSRuntimeSession : RuntimeSession, IDisposable
         _context = context;
         _permissions = permissions;
         _lifecycle = lifecycle;
+        _texts = services.GetRequiredService<WatchiousTexts>();
         _vibration = new WearOSAlarmVibration(context);
         _wakeLock = PowerManager.FromContext(context)!.NewWakeLock(WakeLockFlags.Partial, "watchious:session")!;
         _wakeLock.SetReferenceCounted(false);
@@ -71,7 +74,7 @@ internal sealed class WearOSRuntimeSession : RuntimeSession, IDisposable
     // Main thread. Returns the notification to run with.
     public Notification OnServiceStarting()
     {
-        return WearOSSessionNotifications.CreateOngoing(_context, Request);
+        return WearOSSessionNotifications.CreateOngoing(_context, _texts, Request);
     }
 
     // Main thread.
@@ -164,7 +167,7 @@ internal sealed class WearOSRuntimeSession : RuntimeSession, IDisposable
         if (_lifecycle.State == AppState.Background)
         {
             WakeScreen();
-            WearOSSessionNotifications.ShowAlarm(_context, request);
+            WearOSSessionNotifications.ShowAlarm(_context, _texts, request);
         }
         else if (request.Route is not null)
         {

@@ -27,6 +27,8 @@ public static class WatchiousProcess
 
     internal static NotificationOptions? NotificationOptions => _app?.Services.GetRequiredService<NotificationOptions>();
 
+    internal static WatchiousTexts Texts => _app?.Services.GetRequiredService<WatchiousTexts>() ?? new WatchiousTexts();
+
     // From WatchiousAppProvider.
     internal static void CreateApp(Func<WatchiousApp> createWatchiousApp)
     {

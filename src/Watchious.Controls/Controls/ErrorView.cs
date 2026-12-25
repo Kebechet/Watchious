@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Rendering;
+using Watchious.Essentials;
 using Watchious.Hosting;
 using Watchious.Navigation;
 
@@ -20,6 +21,9 @@ internal sealed class ErrorView : ComponentBase
     [Inject]
     private PlatformBuild Build { get; set; } = default!;
 
+    [Inject]
+    private WatchiousTexts Texts { get; set; } = default!;
+
     protected override void BuildRenderTree(RenderTreeBuilder builder)
     {
         builder.OpenComponent<VStack>(0);
@@ -30,7 +34,7 @@ internal sealed class ErrorView : ComponentBase
 
     private void BuildContent(RenderTreeBuilder builder)
     {
-        BuildLabel(builder, 0, TextStyle.Headline, "Something went wrong");
+        BuildLabel(builder, 0, TextStyle.Headline, Texts.Error);
         if (Build.IsDebug && Exception is not null)
         {
             BuildLabel(builder, 1, TextStyle.Caption, Exception.Message);
@@ -38,10 +42,10 @@ internal sealed class ErrorView : ComponentBase
 
         if (Navigation.CanGoBack)
         {
-            BuildButton(builder, 2, "Back", EventCallback.Factory.Create(this, Navigation.GoBackAsync));
+            BuildButton(builder, 2, Texts.Back, EventCallback.Factory.Create(this, Navigation.GoBackAsync));
         }
 
-        BuildButton(builder, 3, "Retry", OnRetry);
+        BuildButton(builder, 3, Texts.Retry, OnRetry);
         if (Build.IsDebug && Exception is not null)
         {
             BuildLabel(builder, 4, TextStyle.Caption, Exception.ToString());

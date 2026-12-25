@@ -159,4 +159,40 @@
   <data name="Urgent" xml:space="preserve">
     <value>Naliehavé</value>
   </data>
+  <data name="Watchious.Error" xml:space="preserve">
+    <value>Niečo sa pokazilo</value>
+  </data>
+  <data name="Watchious.Back" xml:space="preserve">
+    <value>Späť</value>
+  </data>
+  <data name="Watchious.Retry" xml:space="preserve">
+    <value>Skúsiť znova</value>
+  </data>
+  <data name="Watchious.Dismiss" xml:space="preserve">
+    <value>Zavrieť</value>
+  </data>
+  <data name="Watchious.OK" xml:space="preserve">
+    <value>OK</value>
+  </data>
+  <data name="Watchious.Cancel" xml:space="preserve">
+    <value>Zrušiť</value>
+  </data>
+  <data name="Watchious.Notifications" xml:space="preserve">
+    <value>Upozornenia</value>
+  </data>
+  <data name="Watchious.Workout" xml:space="preserve">
+    <value>Tréning</value>
+  </data>
+  <data name="Watchious.WorkoutInProgress" xml:space="preserve">
+    <value>Tréning prebieha</value>
+  </data>
+  <data name="Watchious.Session" xml:space="preserve">
+    <value>Relácia</value>
+  </data>
+  <data name="Watchious.Alarm" xml:space="preserve">
+    <value>Budík</value>
+  </data>
+  <data name="Watchious.StopAlarm" xml:space="preserve">
+    <value>Zastaviť</value>
+  </data>
 </root>

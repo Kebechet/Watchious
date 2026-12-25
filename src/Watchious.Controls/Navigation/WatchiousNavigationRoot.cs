@@ -3,6 +3,7 @@ using System.Globalization;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Rendering;
 using Watchious.Controls;
+using Watchious.Essentials;
 using Watchious.Hosting;
 
 namespace Watchious.Navigation;
@@ -37,6 +38,9 @@ internal sealed class WatchiousNavigationRoot : ComponentBase, IDisposable
     [Inject]
     private ErrorReporter Errors { get; set; } = default!;
 
+    [Inject]
+    private WatchiousTexts Texts { get; set; } = default!;
+
     // Blazor disposes the root before the pages in it.
     public void Dispose()
     {
@@ -69,22 +73,24 @@ internal sealed class WatchiousNavigationRoot : ComponentBase, IDisposable
         builder.AddAttribute(6, "Error", Theme.Error?.ToProtocol());
         builder.AddAttribute(7, "OnError", ReadableColor.On(null, Theme.Error)?.ToProtocol());
         builder.AddAttribute(8, "UseDynamicColor", Theme.UseDynamicColor ? ProtocolValue.Of(true) : null);
+        builder.AddAttribute(9, "ErrorText", Texts.FindError());
+        builder.AddAttribute(10, "DismissText", Texts.FindDismiss());
         foreach (var entry in Navigation.Entries)
         {
             var page = _pages.GetValueOrDefault(entry.Id);
-            builder.OpenElement(9, "Page");
+            builder.OpenElement(11, "Page");
             builder.SetKey(entry.Id);
-            builder.AddAttribute(10, "Route", entry.Route);
-            builder.AddAttribute(11, "Background", PageBackground.Resolve(page, Theme));
-            builder.AddAttribute(12, "Title", string.IsNullOrEmpty(page?.Title) ? null : page.Title);
-            builder.OpenComponent<PageErrorBoundary>(13);
-            builder.AddComponentParameter(14, nameof(PageErrorBoundary.ChildContent), (RenderFragment)(content => BuildPage(content, entry)));
-            builder.AddComponentReferenceCapture(15, boundary => _boundaries[entry.Id] = (PageErrorBoundary)boundary);
+            builder.AddAttribute(12, "Route", entry.Route);
+            builder.AddAttribute(13, "Background", PageBackground.Resolve(page, Theme));
+            builder.AddAttribute(14, "Title", string.IsNullOrEmpty(page?.Title) ? null : page.Title);
+            builder.OpenComponent<PageErrorBoundary>(15);
+            builder.AddComponentParameter(16, nameof(PageErrorBoundary.ChildContent), (RenderFragment)(content => BuildPage(content, entry)));
+            builder.AddComponentReferenceCapture(17, boundary => _boundaries[entry.Id] = (PageErrorBoundary)boundary);
             builder.CloseComponent();
             builder.CloseElement();
         }
 
-        builder.OpenComponent<DialogView>(16);
+        builder.OpenComponent<DialogView>(18);
         builder.CloseComponent();
         builder.CloseElement();
     }

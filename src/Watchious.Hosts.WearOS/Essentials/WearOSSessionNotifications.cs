@@ -17,9 +17,9 @@ internal static class WearOSSessionNotifications
     private const string SessionChannelId = "watchious_session";
     private const string AlarmChannelId = "watchious_alarm";
 
-    public static Notification CreateOngoing(Context context, RuntimeSessionRequest? request)
+    public static Notification CreateOngoing(Context context, WatchiousTexts texts, RuntimeSessionRequest? request)
     {
-        CreateChannel(context, SessionChannelId, NotificationImportance.Low);
+        CreateChannel(context, SessionChannelId, texts.Session, NotificationImportance.Low);
         var open = CreateOpenIntent(context, request);
         var builder = CreateBuilder(context, SessionChannelId, request, open);
         using var ongoing = new OngoingActivity.Builder(context, OngoingId, builder);
@@ -38,15 +38,15 @@ internal static class WearOSSessionNotifications
 
     // Comes over what the user does. Android phones let an alarm open its app (setFullScreenIntent), but Wear OS doesn't:
     // https://developer.android.com/training/wearables/notifications/creating
-    public static void ShowAlarm(Context context, RuntimeSessionRequest request)
+    public static void ShowAlarm(Context context, WatchiousTexts texts, RuntimeSessionRequest request)
     {
-        CreateChannel(context, AlarmChannelId, NotificationImportance.High);
+        CreateChannel(context, AlarmChannelId, texts.Alarm, NotificationImportance.High);
         var open = CreateOpenIntent(context, request);
         var stop = WatchiousSessionService.CreateStopIntent(context);
         var notification = CreateBuilder(context, AlarmChannelId, request, open)
             .SetCategory(NotificationCompat.CategoryAlarm)!
             .SetPriority(NotificationCompat.PriorityMax)!
-            .AddAction(0, GetText(context, "watchious_alarm_stop"), stop)!
+            .AddAction(0, texts.StopAlarm, stop)!
             .SetDeleteIntent(stop)!
             .Build();
         NotificationManager.FromContext(context)!.Notify(AlarmId, notification);
@@ -77,19 +77,13 @@ internal static class WearOSSessionNotifications
             .SetOngoing(true)!;
     }
 
-    // Its name is the string of the same name (platforms/WearOS/host/src/main/res/values/strings.xml).
-    private static void CreateChannel(Context context, string id, NotificationImportance importance)
+    private static void CreateChannel(Context context, string id, string name, NotificationImportance importance)
     {
-        using var channel = new AndroidChannel(id, GetText(context, id), importance);
+        using var channel = new AndroidChannel(id, name, importance);
         // Wear OS shows a notification over the screen only when its channel makes itself heard ("Not alerting: Notification is
         // not noisy"), though a ringing alarm vibrates by itself until it is stopped.
         channel.EnableVibration(importance == NotificationImportance.High);
         channel.SetSound(null, null);
         NotificationManager.FromContext(context)!.CreateNotificationChannel(channel);
-    }
-
-    private static string GetText(Context context, string name)
-    {
-        return context.GetString(context.Resources!.GetIdentifier(name, "string", context.PackageName));
     }
 }

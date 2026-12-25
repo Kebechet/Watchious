@@ -49,7 +49,7 @@ internal fun WatchiousScreen(root: UiNode, error: HostError?, onDismissError: ()
         AppScaffold(Modifier.semantics { testTagsAsResourceId = true }) {
             RenderNodes(root.children, dispatch)
         }
-        ErrorDialog(error, onDismissError)
+        ErrorDialog(error, root.children.firstOrNull { it.type == "NavigationStack" }?.attribute("ErrorText"), onDismissError)
     }
 }
 

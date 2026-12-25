@@ -18,12 +18,13 @@ public interface IDialogService
     // A list of choices. Returns the text of the chosen button, which is cancel when the user closed the dialog.
     Task<string?> DisplayActionSheetAsync(string title, string? cancel, string? destructive, params string[] buttons);
 
-    // A line of text from the watch's keyboard, dictation or handwriting. Null for cancel.
+    // A line of text from the watch's keyboard, dictation or handwriting. Null for cancel. Without their texts the buttons say "OK"
+    // and "Cancel", or the app's words for them (WatchiousAppBuilder.UseWatchiousTexts).
     Task<string?> DisplayPromptAsync(
         string title,
         string? message = null,
-        string accept = "OK",
-        string cancel = "Cancel",
+        string? accept = null,
+        string? cancel = null,
         string? placeholder = null,
         string initialValue = "");
 

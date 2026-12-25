@@ -47,7 +47,7 @@ struct RootView: View {
             }
             if let error = store.lastError {
                 // Behind the error of an app that didn't start is nothing to go back to.
-                ErrorOverlay(error: error, isDismissible: !store.tree.root.children.isEmpty) {
+                ErrorOverlay(error: error, root: store.tree.root.children.first) {
                     store.dismissError()
                 }
             }
@@ -70,17 +70,18 @@ struct RootView: View {
 // Over the app's screen, which keeps its state behind it.
 struct ErrorOverlay: View {
     let error: HostError
-    let isDismissible: Bool
+    // The NavigationStack, with the app's own words for the texts. Nil when the app didn't start.
+    let root: UiNode?
     let onDismiss: () -> Void
 
     var body: some View {
         ScrollView {
             VStack(spacing: 8) {
-                Text("Something went wrong")
+                Text(root?.attribute("ErrorText") ?? "Something went wrong")
                     .font(.headline)
                     .multilineTextAlignment(.center)
-                if isDismissible {
-                    Button("Dismiss", action: onDismiss)
+                if let root {
+                    Button(root.attribute("DismissText") ?? "Dismiss", action: onDismiss)
                 }
                 if let details = error.details {
                     Text(details)
