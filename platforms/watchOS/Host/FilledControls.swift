@@ -27,6 +27,7 @@ struct ButtonNode: View {
     let node: UiNode
     let onClick: () -> Void
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.watchiousIsInList) private var isInList
     @Environment(\.watchiousIsListRow) private var isListRow
     @Environment(\.appTheme) private var theme
 
@@ -36,16 +37,19 @@ struct ButtonNode: View {
         let text = label
             .foregroundStyle(ifSet: node.textColor(in: theme) ?? (isDrawnHere && background == nil ? theme.primary : nil))
         if !isDrawnHere {
-            // SwiftUI dims only its own color.
+            // SwiftUI dims only its own color, and what is in a List's row has one from the row (ListRows).
+            let hasOwnColor = node.attribute("TextColor") != nil || (isInList && !isListRow)
             Button(action: onClick) {
                 text
-                    .opacity(isEnabled || node.attribute("TextColor") == nil ? 1 : disabledOpacity)
+                    .opacity(isEnabled || !hasOwnColor ? 1 : disabledOpacity)
             }
+            .modifier(OwnShapeInRow())
         } else if let background, node.number("HeightRequest") == nil {
             Button(action: onClick) {
                 text
                     .opacity(isEnabled ? 1 : disabledOpacity)
             }
+            .modifier(OwnShapeInRow())
             .tint(.clear)
             .background {
                 FillView(node: node, style: background, shape: Capsule(style: .continuous))
@@ -71,6 +75,21 @@ struct ButtonNode: View {
             NavigationLinkLabel(node: node)
         } else {
             StyledText(text: node.attribute("Text") ?? "", node: node, font: nil)
+        }
+    }
+}
+
+// SwiftUI's automatic style makes a button in a List part of its row: it has no shape there, and a tap on the row runs all of its
+// buttons. That is right only for a button that is the row (https://github.com/Kebechet/Watchious/issues/256).
+private struct OwnShapeInRow: ViewModifier {
+    @Environment(\.watchiousIsInList) private var isInList
+    @Environment(\.watchiousIsListRow) private var isListRow
+
+    func body(content: Content) -> some View {
+        if isInList && !isListRow {
+            content.buttonStyle(.bordered)
+        } else {
+            content
         }
     }
 }
