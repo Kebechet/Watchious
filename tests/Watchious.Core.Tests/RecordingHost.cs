@@ -2,6 +2,8 @@ namespace Watchious.Core.Tests;
 
 public sealed class RecordingHost : IWatchiousHost
 {
+    private readonly Lock _lock = new();
+
     public List<byte[]> RawBatches { get; } = [];
 
     public List<List<Patch>> Batches { get; } = [];
@@ -26,7 +28,24 @@ public sealed class RecordingHost : IWatchiousHost
         return LastTree.Descendants().Single(node => node.Type == "Button" && node.Content == text);
     }
 
+    // For a test that looks at the tree while the app may still draw on another thread.
+    public T Read<T>(Func<UiNode, T> read)
+    {
+        lock (_lock)
+        {
+            return read(LastTree);
+        }
+    }
+
     public Task ApplyPatches(ReadOnlySpan<byte> patches)
+    {
+        lock (_lock)
+        {
+            return Apply(patches);
+        }
+    }
+
+    private Task Apply(ReadOnlySpan<byte> patches)
     {
         RawBatches.Add(patches.ToArray());
         var batch = Patch.ReadAll(patches);

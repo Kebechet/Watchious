@@ -126,7 +126,7 @@ public class BatchRecoveryTests
 
         // Act
         host.ApplyPending();
-        await WaitForAsync(() => host.PendingCount > 0);
+        await host.WaitForBatchAsync();
         await Task.Delay(50, TestContext.Current.CancellationToken);
         var redraws = host.PendingCount;
         host.ApplyPending();
@@ -150,7 +150,7 @@ public class BatchRecoveryTests
         await ClickAsync(app, host.Button("Refresh"));
         host.BatchesToBreak = 1;
         host.ApplyPending();
-        await WaitForAsync(() => host.PendingCount > 0);
+        await host.WaitForBatchAsync();
 
         // Act
         await app.DispatchEventAsync(shownId, "click", null);
@@ -205,14 +205,5 @@ public class BatchRecoveryTests
     private static Task ClickAsync(WatchiousApp app, UiNode button)
     {
         return app.DispatchEventAsync(button.Events["click"], "click", null);
-    }
-
-    private static async Task WaitForAsync(Func<bool> condition)
-    {
-        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
-        while (!condition())
-        {
-            await Task.Delay(10, timeout.Token);
-        }
     }
 }

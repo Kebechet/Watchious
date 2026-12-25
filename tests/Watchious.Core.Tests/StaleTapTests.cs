@@ -100,7 +100,7 @@ public class StaleTapTests
         await using var disposeApp = app;
 
         // Act
-        var taps = await TapTwiceWhileSavingAsync(app, host);
+        var taps = await TapTwiceWhileSavingAsync(app, host, state);
         state.Saved.SetResult();
         await taps;
 
@@ -123,7 +123,7 @@ public class StaleTapTests
         host.ApplyPending();
 
         // Act
-        var taps = await TapTwiceWhileSavingAsync(app, host);
+        var taps = await TapTwiceWhileSavingAsync(app, host, state);
         state.Saved.SetResult();
         await taps;
 
@@ -175,6 +175,7 @@ public class StaleTapTests
         state.RouteAfterChoice = "/detail/7";
         state.Parameters = new() { ["Goal"] = new ParametersPage.NamedGoal("Steps") };
         var choose = app.DispatchEventAsync(host.Button("Choose").Events["click"], "click", null);
+        await host.WaitForBatchAsync();
         host.ApplyPending();
 
         // Act
@@ -206,12 +207,17 @@ public class StaleTapTests
     }
 
     // The task inside completes with both handlers.
-    private static async Task<Task> TapTwiceWhileSavingAsync(WatchiousApp app, DeferredHost host)
+    private static async Task<Task> TapTwiceWhileSavingAsync(WatchiousApp app, DeferredHost host, SavingPageState state)
     {
         var saveHandlerId = host.Tree.Root.Descendants().Last(node => node.Content == "Save").Events["click"];
         var first = app.DispatchEventAsync(saveHandlerId, "click", null);
         var second = app.DispatchEventAsync(saveHandlerId, "click", null);
-        await Task.Yield();
+        // They may start later, on another thread. Else the first could end, and open its page, before the second one starts.
+        while (state.SaveCount < 2)
+        {
+            await Task.Delay(1, TestContext.Current.CancellationToken);
+        }
+
         first.IsCompleted.ShouldBeFalse();
         second.IsCompleted.ShouldBeFalse();
         return Task.WhenAll(first, second);

@@ -155,7 +155,7 @@ public sealed class PageLifecycleTests : IAsyncLifetime
         load.SetResult();
 
         // Assert
-        await WaitUntilAsync(() => ShownData() == "new");
+        await WaitUntilAsync(() => _host.Read(_ => ShownData()) == "new");
     }
 
     [Fact]
@@ -205,7 +205,7 @@ public sealed class PageLifecycleTests : IAsyncLifetime
         await _navigation.GoBackAsync();
 
         // Assert
-        await WaitUntilAsync(() => _host.LastTree.Descendants().Any(node => node.Content == "Retry"));
+        await WaitUntilAsync(() => _host.Read(tree => tree.Descendants().Any(node => node.Content == "Retry")));
         _errors.Exceptions.ShouldHaveSingleItem().Message.ShouldBe("No data");
 
         // Act

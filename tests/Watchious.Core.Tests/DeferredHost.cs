@@ -30,6 +30,15 @@ public sealed class DeferredHost : IWatchiousHost
         return Tree.Root.Descendants().Single(node => node.Type == "Button" && node.Content == text);
     }
 
+    public async Task WaitForBatchAsync()
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        while (PendingCount == 0)
+        {
+            await Task.Delay(10, timeout.Token);
+        }
+    }
+
     public Task ApplyPatches(ReadOnlySpan<byte> patches)
     {
         var applied = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -41,18 +50,14 @@ public sealed class DeferredHost : IWatchiousHost
         return applied.Task;
     }
 
+    // Not what the renderer sends in the meantime, such as the redraw after a batch that breaks.
     public void ApplyPending()
     {
-        while (true)
+        for (var count = PendingCount; count > 0; count--)
         {
             (byte[] Patches, TaskCompletionSource Applied) batch;
             lock (_pending)
             {
-                if (_pending.Count == 0)
-                {
-                    return;
-                }
-
                 batch = _pending.Dequeue();
             }
 

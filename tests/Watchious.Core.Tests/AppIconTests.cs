@@ -237,10 +237,10 @@ public sealed class AppIconTests : IDisposable
 
         // Assert
         File.ReadAllText(Path.Combine(resources, "mipmap-anydpi-v26", "appicon.xml")).ShouldContain("<monochrome android:drawable=\"@mipmap/appicon_monochrome\" />");
-        using var monochrome = SKBitmap.Decode(Path.Combine(resources, "mipmap-xxxhdpi", "appicon_monochrome.png"));
+        using var monochrome = Decode(Path.Combine(resources, "mipmap-xxxhdpi", "appicon_monochrome.png"));
         monochrome.GetPixel(216, 216).Alpha.ShouldBe((byte)255);
         monochrome.GetPixel(216 - 70, 216).Alpha.ShouldBe((byte)0);
-        using var notificationIcon = SKBitmap.Decode(Path.Combine(resources, "drawable-xxxhdpi", "watchious_notification_icon.png"));
+        using var notificationIcon = Decode(Path.Combine(resources, "drawable-xxxhdpi", "watchious_notification_icon.png"));
         notificationIcon.GetPixel(48, 48).ShouldBe(SKColors.White);
         notificationIcon.GetPixel(48 - 24, 48).Alpha.ShouldBe((byte)0);
     }
@@ -276,6 +276,12 @@ public sealed class AppIconTests : IDisposable
         // Assert
         drawMissing.ShouldThrow<AppIconException>().Message.ShouldContain("doesn't exist");
         drawUnsupported.ShouldThrow<AppIconException>().Message.ShouldContain("SVG, PNG or JPEG");
+    }
+
+    // Skia opens a file so that a process which another test starts at that moment keeps it open too, and Dispose can't delete it.
+    private static SKBitmap Decode(string path)
+    {
+        return SKBitmap.Decode(File.ReadAllBytes(path));
     }
 
     // The template's icon: a ring and a dot in a 760 wide square.
