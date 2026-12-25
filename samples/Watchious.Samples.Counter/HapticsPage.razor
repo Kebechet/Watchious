@@ -1,0 +1,34 @@
+@page "/haptics"
+@inherits PageBase
+@inject IHaptics Haptics
+@inject IVibration Vibration
+
+<List>
+    @foreach (var feedback in Enum.GetValues<HapticFeedback>())
+    {
+        <Button Text="@NameOf(feedback)" OnClick="() => Haptics.Play(feedback)" />
+    }
+    @if (Vibration.IsSupported)
+    {
+        <Button Text="Vibrate 1 s" OnClick="() => Vibration.Vibrate(TimeSpan.FromSeconds(1))" />
+        <Button Text="Vibrate 5 s" OnClick="() => Vibration.Vibrate(TimeSpan.FromSeconds(5))" />
+        <Button Text="Stop vibrating" OnClick="Vibration.Cancel" />
+    }
+</List>
+
+@code {
+    protected override void OnInitialized() => Title = "Haptics";
+
+    private static string NameOf(HapticFeedback feedback)
+    {
+        return feedback switch
+        {
+            HapticFeedback.DirectionUp => "Up",
+            HapticFeedback.DirectionDown => "Down",
+            HapticFeedback.NavigationLeftTurn => "Turn left",
+            HapticFeedback.NavigationRightTurn => "Turn right",
+            HapticFeedback.NavigationGenericManeuver => "Next step",
+            _ => feedback.ToString(),
+        };
+    }
+}

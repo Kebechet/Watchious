@@ -1,7 +1,6 @@
 using Android.Content;
 using Android.Media;
 using Android.OS;
-using Android.Runtime;
 
 namespace Watchious.Hosts.WearOS.Essentials;
 
@@ -10,9 +9,7 @@ internal sealed class WearOSAlarmVibration(Context context)
 {
     private static readonly TimeSpan LongestPulse = TimeSpan.FromMilliseconds(400);
 
-    private readonly Vibrator? _vibrator = OperatingSystem.IsAndroidVersionAtLeast(31)
-        ? context.GetSystemService(Context.VibratorManagerService)?.JavaCast<VibratorManager>().DefaultVibrator
-        : context.GetSystemService(Context.VibratorService)?.JavaCast<Vibrator>();
+    private readonly Vibrator? _vibrator = WearOSVibrator.Of(context);
 
     public void Start(TimeSpan repeatEvery)
     {

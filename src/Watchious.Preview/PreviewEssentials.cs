@@ -27,6 +27,7 @@ internal static class PreviewEssentials
             .UseBuildDefaults(IsDebugBuild));
 
         services.AddSingleton<IHaptics, PreviewHaptics>();
+        services.AddSingleton<IVibration>(provider => new PreviewVibration(watch, provider.GetRequiredService<ILoggerFactory>()));
         services.AddSingleton<IDeviceInfo>(new PreviewDeviceInfo(watch));
         services.AddSingleton<IBattery, PreviewBattery>();
         services.AddSingleton<IConnectivity, PreviewConnectivity>();
@@ -77,6 +78,21 @@ internal static class PreviewEssentials
         public void Play(HapticFeedback feedback)
         {
             PreviewLog(loggers).LogInformation("Haptic {Feedback}", feedback);
+        }
+    }
+
+    private sealed class PreviewVibration(PreviewWatch watch, ILoggerFactory loggers) : Vibration
+    {
+        public override bool IsSupported => watch.Platform == PreviewPlatform.WearOS;
+
+        protected override void VibratePlatform(TimeSpan duration)
+        {
+            PreviewLog(loggers).LogInformation("Vibration of {Duration} ms", duration.TotalMilliseconds);
+        }
+
+        protected override void CancelPlatform()
+        {
+            PreviewLog(loggers).LogInformation("Vibration cancelled");
         }
     }
 

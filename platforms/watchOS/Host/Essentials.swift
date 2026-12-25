@@ -29,6 +29,12 @@ func watchiousHapticType(_ feedback: Int32) -> WKHapticType {
         .directionUp
     case 8:
         .directionDown
+    case 9:
+        .navigationLeftTurn
+    case 10:
+        .navigationRightTurn
+    case 11:
+        .navigationGenericManeuver
     default:
         .click
     }

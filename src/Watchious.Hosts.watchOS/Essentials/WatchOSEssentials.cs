@@ -16,6 +16,7 @@ internal static class WatchOSEssentials
             .AddProvider(new UnifiedLogLoggerProvider())
             .UseBuildDefaults(isDebugBuild));
         services.AddSingleton<IHaptics, WatchOSHaptics>();
+        services.AddSingleton<IVibration, WatchOSVibration>();
         services.AddSingleton<IDeviceInfo, WatchOSDeviceInfo>();
         services.AddSingleton<IBattery, WatchOSBattery>();
         services.AddSingleton<IConnectivity, WatchOSConnectivity>();
@@ -50,6 +51,19 @@ internal sealed class WatchOSHaptics : IHaptics
     public void Play(HapticFeedback feedback)
     {
         WatchOSNative.HapticsPlay((int)feedback);
+    }
+}
+
+internal sealed class WatchOSVibration : Vibration
+{
+    public override bool IsSupported => false;
+
+    protected override void VibratePlatform(TimeSpan duration)
+    {
+    }
+
+    protected override void CancelPlatform()
+    {
     }
 }
 

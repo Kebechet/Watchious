@@ -1426,7 +1426,8 @@ dependencies {
 
 | Service | watchOS | Wear OS |
 |---|---|---|
-| `IHaptics` | `WKInterfaceDevice.play`, one haptic per meaning | the closest predefined vibration |
+| `IHaptics` | `WKInterfaceDevice.play`, one haptic per meaning | one vibration per meaning, made of Android's haptic primitives, or on a watch without them of short and long pulses |
+| `IVibration` | not on Apple Watch (`IsSupported` is false) | a vibration of a set length, at most 5 seconds |
 | `IDeviceInfo` | `WKInterfaceDevice`, model identifier | `Build`, round screen |
 | `IBattery` | `WKInterfaceDevice` battery (unknown in the simulator) | the battery broadcast |
 | `IConnectivity` | Always `Internet`, since [watchOS doesn't tell](https://developer.apple.com/documentation/technotes/tn3135-low-level-networking-on-watchos). A request without a network throws an `HttpRequestException` | `ConnectivityManager` |
@@ -1463,6 +1464,12 @@ gyroscope use and which needs no text. Without the usage description, `IsSupport
 `FeatureNotSupportedException` naming it. Events come on the platform's thread, often many times a second for a sensor: a
 page updates itself through `InvokeAsync`, and unsubscribes in `Dispose`. A handler that throws doesn't end the app or stop
 the other handlers: the exception is logged with the event's name (see [Errors](#errors)).
+
+⚠️ **An Apple Watch plays the three navigation haptics** (`NavigationLeftTurn`, `NavigationRightTurn` and
+`NavigationGenericManeuver`) only while the app runs a
+[background location session](https://developer.apple.com/documentation/watchkit/wkhaptictype/navigationleftturn), which Watchious
+can't start yet (https://github.com/Kebechet/Watchious/issues/143). While the app isn't on the screen, it plays any haptic only
+during a workout.
 
 ⚠️ **Notifications at a time (`NotifyTime`) come up to an hour late on Wear OS by default.** Android 12 and later let an app
 set an exact alarm only with a permission, which the app asks for with a property in its project:

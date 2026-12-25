@@ -3,7 +3,6 @@
 @inject IDeviceDisplay DeviceDisplay
 @inject IBattery Battery
 @inject IConnectivity Connectivity
-@inject IHaptics Haptics
 @inject IPreferences Preferences
 
 <List>
@@ -14,7 +13,7 @@
     <Label>Battery: @BatteryText</Label>
     <Label>Network: @Connectivity.NetworkAccess</Label>
     <Label>Opened @openCount times</Label>
-    <Button Text="Buzz" OnClick="Buzz" />
+    <NavigationLink Text="Haptics" Route="@Routes.Haptics()" />
 </List>
 
 @code {
@@ -39,10 +38,5 @@
     {
         openCount = Preferences.Get(OpenCountKey, 0) + 1;
         Preferences.Set(OpenCountKey, openCount);
-    }
-
-    private void Buzz()
-    {
-        Haptics.Play(HapticFeedback.Success);
     }
 }
