@@ -139,20 +139,21 @@
   <Target Name="_WatchiousCompleteWatchApp" AfterTargets="_CreateAppBundle" Condition="'$(_CanOutputAppBundle)' == 'true'"
           DependsOnTargets="_WatchiousWriteDeclarations;_WatchiousResolveProfile;_WatchiousDrawImages">
     <!-- Before complete-watch-app.sh, which signs the bundle. SwiftUI loads them with UIImage(named:), which takes a logo@2x.png
-         over a logo.png, so the ones of the last build that the app no longer has are deleted. -->
+         over a logo.png, so the ones of the last build that the app no longer has are deleted, and so are the app's own files. -->
     <PropertyGroup>
-      <_WatchiousBundledImagesFile>$(_WatchiousWorkDirectory)images.txt</_WatchiousBundledImagesFile>
+      <_WatchiousBundledFilesFile>$(_WatchiousWorkDirectory)bundled-files.txt</_WatchiousBundledFilesFile>
     </PropertyGroup>
-    <ReadLinesFromFile File="$(_WatchiousBundledImagesFile)">
-      <Output TaskParameter="Lines" ItemName="_WatchiousObsoleteImage" />
+    <ReadLinesFromFile File="$(_WatchiousBundledFilesFile)">
+      <Output TaskParameter="Lines" ItemName="_WatchiousObsoleteFile" />
     </ReadLinesFromFile>
     <ItemGroup>
-      <_WatchiousBundledImage Include="@(_WatchiousAppImageFile->'%(Filename)%(Extension)')" />
-      <_WatchiousObsoleteImage Remove="@(_WatchiousBundledImage)" />
+      <_WatchiousBundledFile Include="@(_WatchiousAppImageFile->'%(Filename)%(Extension)');@(_WatchiousAssetFile->'%(LogicalName)')" />
+      <_WatchiousObsoleteFile Remove="@(_WatchiousBundledFile)" />
     </ItemGroup>
-    <Delete Files="@(_WatchiousObsoleteImage->'$(MSBuildProjectDirectory)/$(_AppBundlePath)%(Identity)')" />
+    <Delete Files="@(_WatchiousObsoleteFile->'$(MSBuildProjectDirectory)/$(_AppBundlePath)%(Identity)')" />
     <Copy SourceFiles="@(_WatchiousAppImageFile)" DestinationFolder="$(MSBuildProjectDirectory)/$(_AppBundlePath)" SkipUnchangedFiles="true" />
-    <WriteLinesToFile File="$(_WatchiousBundledImagesFile)" Lines="@(_WatchiousBundledImage)" Overwrite="true" />
+    <Copy SourceFiles="@(_WatchiousAssetFile)" DestinationFiles="@(_WatchiousAssetFile->'$(MSBuildProjectDirectory)/$(_AppBundlePath)%(LogicalName)')" SkipUnchangedFiles="true" />
+    <WriteLinesToFile File="$(_WatchiousBundledFilesFile)" Lines="@(_WatchiousBundledFile)" Overwrite="true" />
     <Exec Command="bash &quot;$(WatchiousToolsDirectory)complete-watch-app.sh&quot;"
           EnvironmentVariables="WATCHIOUS_APP=$(MSBuildProjectDirectory)/$(_AppBundlePath);WATCHIOUS_SDK_NAME=$(_WatchiousSdkName);WATCHIOUS_MIN_OS=$(WatchiousMinimumWatchOSVersion);WATCHIOUS_BUNDLE_ID=$(WatchiousBundleIdentifier);WATCHIOUS_INFO_PLIST=$(_WatchiousInfoPlist);WATCHIOUS_PRIVACY=$(_WatchiousPrivacyManifest);WATCHIOUS_ASSETS=$(_WatchiousAssets);WATCHIOUS_WORK_DIR=$(_WatchiousWorkDirectory);WATCHIOUS_SIGN_IDENTITY=$(_WatchiousSigningIdentity);WATCHIOUS_PROFILE=$(_WatchiousProfile);WATCHIOUS_ENTITLEMENTS=$(_WatchiousEntitlements);WATCHIOUS_COMPANION_ID=$(WatchiousCompanionAppBundleIdentifier);WATCHIOUS_URL_SCHEME=$(WatchiousUrlScheme);WATCHIOUS_CONFIGURATION=$(Configuration)" />
   </Target>

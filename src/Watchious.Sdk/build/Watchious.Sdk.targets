@@ -248,6 +248,7 @@ public sealed class WatchiousWearOSAppProvider : global::Watchious.Hosts.WearOS.
   <Import Project="$(MSBuildThisFileDirectory)Watchious.Sdk.Live.targets" />
   <Import Project="$(MSBuildThisFileDirectory)Watchious.Sdk.WearOS.targets" Condition="'$(WatchiousTargetPlatform)' == 'android'" />
   <Import Project="$(MSBuildThisFileDirectory)Watchious.Sdk.Images.targets" />
+  <Import Project="$(MSBuildThisFileDirectory)Watchious.Sdk.Assets.targets" />
   <Import Project="$(MSBuildThisFileDirectory)Watchious.Sdk.AppIcon.targets" />
   <Import Project="$(MSBuildThisFileDirectory)Watchious.Sdk.Declarations.targets" />
   <Import Project="$(MSBuildThisFileDirectory)Watchious.Sdk.RuntimeSession.targets" />

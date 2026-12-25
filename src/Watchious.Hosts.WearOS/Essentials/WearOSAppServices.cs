@@ -66,6 +66,31 @@ internal sealed class WearOSFileSystem(Context context) : IFileSystem
     public string CacheDirectory => context.CacheDir!.AbsolutePath;
 
     public string AppDataDirectory => context.FilesDir!.AbsolutePath;
+
+    public Task<Stream> OpenAppPackageFileAsync(string filename)
+    {
+        try
+        {
+            return Task.FromResult(context.Assets!.Open(AppPackageFile.GetPath(filename)));
+        }
+        catch (Java.IO.FileNotFoundException)
+        {
+            throw AppPackageFile.NotFound(filename);
+        }
+    }
+
+    public Task<bool> AppPackageFileExistsAsync(string filename)
+    {
+        try
+        {
+            using var stream = context.Assets!.Open(AppPackageFile.GetPath(filename));
+            return Task.FromResult(true);
+        }
+        catch (Java.IO.FileNotFoundException)
+        {
+            return Task.FromResult(false);
+        }
+    }
 }
 
 internal sealed class WearOSDeviceDisplay : IDeviceDisplay, IDisposable

@@ -9,6 +9,7 @@
     <Button Text="Chat" OnClick="ShowChatAsync" />
     <Button Text="Tip" OnClick="ShowTipAsync" />
     <Button Text="Urgent in 10 s" OnClick="ScheduleUrgentAsync" />
+    <Button Text="Chime" OnClick="ShowChimeAsync" />
     <Button Text="Cancel all" OnClick="CancelAllAsync" />
     <Label Style="TextStyle.Caption">@status</Label>
     @foreach (var notification in pending)
@@ -21,6 +22,7 @@
     public const string CoachChannel = "coach";
     public const string TipsChannel = "tips";
     public const string UrgentChannel = "urgent";
+    public const string ChimeChannel = "chime";
 
     private string status = "";
     private IReadOnlyList<LocalNotification> pending = [];
@@ -70,6 +72,12 @@
     private Task ScheduleUrgentAsync()
     {
         return ShowAsync(new LocalNotification(26, "Urgent", "Your next set is up", DateTimeOffset.Now.AddSeconds(10)) { ChannelId = UrgentChannel });
+    }
+
+    // Its own sound on Wear OS, watchOS's on an Apple Watch.
+    private Task ShowChimeAsync()
+    {
+        return ShowAsync(new LocalNotification(27, "Chime", "The rest is over") { ChannelId = ChimeChannel });
     }
 
     private Task CancelAllAsync()

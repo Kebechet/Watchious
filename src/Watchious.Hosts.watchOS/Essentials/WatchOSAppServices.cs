@@ -37,11 +37,22 @@ internal sealed class WatchOSAppInfo : IAppInfo
 internal sealed class WatchOSFileSystem : IFileSystem
 {
     private readonly Lazy<string> _cacheDirectory = new(() => WatchOSNative.TakeString(WatchOSNative.AppString(11)) ?? "");
+    private readonly Lazy<string> _bundleDirectory = new(() => WatchOSNative.TakeString(WatchOSNative.AppString(12)) ?? "");
     private readonly Lazy<string> _appDataDirectory = new(() => WatchOSNative.TakeString(WatchOSNative.AppString(10)) ?? "");
 
     public string CacheDirectory => _cacheDirectory.Value;
 
     public string AppDataDirectory => _appDataDirectory.Value;
+
+    public Task<Stream> OpenAppPackageFileAsync(string filename)
+    {
+        return Task.FromResult(AppPackageFile.Open(_bundleDirectory.Value, filename));
+    }
+
+    public Task<bool> AppPackageFileExistsAsync(string filename)
+    {
+        return Task.FromResult(AppPackageFile.Find(_bundleDirectory.Value, filename) is not null);
+    }
 }
 
 // An extended runtime session (platforms/watchOS/Host/AppServices.swift) keeps the app on screen. It ends by itself when

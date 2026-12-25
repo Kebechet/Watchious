@@ -42,6 +42,11 @@ public sealed class NotificationOptions
             throw new ArgumentException($"There is already a notification channel '{channel.Id}'.", nameof(channel));
         }
 
+        if (channel.IsSilent && channel.Sound is not null)
+        {
+            throw new ArgumentException($"The notification channel '{channel.Id}' is silent, so it can't have a sound.", nameof(channel));
+        }
+
         _channels.Add(channel);
         return this;
     }

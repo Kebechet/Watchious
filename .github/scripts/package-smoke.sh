@@ -311,6 +311,8 @@ sdk_directory="$(property "$APP1" WatchiousSdkDirectory -p:TargetFramework=$FRAM
 grep -qi "kebechet.watchious.sdk/$VERSION_LOWER/\$" <<< "${sdk_directory//\\//}" \
     || fail "the SDK isn't the package: WatchiousSdkDirectory is '$sdk_directory'."
 echo "== the SDK is the package: $sdk_directory"
+mkdir -p "$WORK_ABS/WatchiousApp1/Resources/Raw/plans"
+echo '{ "name": "Week 1" }' > "$WORK_ABS/WatchiousApp1/Resources/Raw/plans/week.json"
 run build-preview "$DOTNET" build "$APP1" -f $FRAMEWORK -nologo
 # dotnet run -f <framework> [-- --inspector] (Kebechet.Watchious.Preview's README), on ports of their own (-- --urls=...).
 preview_dll=WatchiousApp1/bin/Debug/$FRAMEWORK/WatchiousApp1.dll
@@ -320,6 +322,8 @@ preview_app="$WORK/$preview_dll"
 grep -q '"Watchious.Languages": "en,de"' "${WORK_ABS}/${preview_dll%.dll}.runtimeconfig.json" && [ -f "$WORK_ABS/$(dirname "$preview_dll")/de/WatchiousApp1.resources.dll" ] \
     || fail "the preview doesn't have the languages of the template's texts, en and de."
 echo "== the preview has the template's languages"
+[ -f "$WORK_ABS/$(dirname "$preview_dll")/Resources/Raw/plans/week.json" ] || fail "the preview doesn't have the app's file of Resources/Raw."
+echo "== the preview has the app's file of Resources/Raw"
 check_served run-preview http://localhost:5390/ '<title>Watchious preview</title>' \
     "$DOTNET" "$preview_app" --no-browser --urls=http://localhost:5390
 check_served run-preview-script http://localhost:5391/preview.js 'function' \
@@ -410,9 +414,14 @@ printf '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8"><circle cx="4"
     > "$WORK_ABS/WatchiousOptional/Resources/Images/smoke_logo.svg"
 printf '%s' 'iVBORw0KGgoAAAANSUhEUgAAAlgAAAJYAQAAAACWHaVxAAAAtklEQVR42u3MMQ0AAAwDoPo33ZpYsgcEkN6Jy+VyuVwul8vlcrlcLpfL5XK5XC6Xy+VyuVwul8vlcrlcLpfL5XK5XC6Xy+VyuVwul8vlcrlcLpfL5XK5XC6Xy+VyuVwul8vlcrlcLpfL5XK5XC6Xy+VyuVwul8vlcrlcLpfL5XK5XC6Xy+VyuVwul8vlcrlcLpfL5XK5XC6Xy+VyuVwul8vlcrlcLpfL5XK5XC6Xy+VyuVwu18M1nqEiemOHnqAAAAAASUVORK5CYII=' \
     | base64 --decode > "$WORK_ABS/WatchiousOptional/Resources/Images/smoke_photo.png"
+# A file of the app's own in a folder, and a notification sound, whose bytes no build reads.
+mkdir -p "$WORK_ABS/WatchiousOptional/Resources/Raw/plans" "$WORK_ABS/WatchiousOptional/Resources/Sounds"
+echo '{ "name": "Week 1" }' > "$WORK_ABS/WatchiousOptional/Resources/Raw/plans/week.json"
+echo 'RIFF' > "$WORK_ABS/WatchiousOptional/Resources/Sounds/smoke_chime.wav"
 add_to_project "$WORK_ABS/WatchiousOptional/WatchiousOptional.csproj" '
   <ItemGroup>
     <WatchiousImage Update="Resources/Images/smoke_logo.svg" BaseSize="40" />
+    <WatchiousNotificationSound Include="Resources/Sounds/smoke_chime.wav" />
   </ItemGroup>
 '
 # An invented Firebase project. Push finds the file itself, and the Release build below makes Android resources of it.
@@ -494,6 +503,9 @@ if [ "$WATCHOS" != true ]; then
     grep -q 'warning WATCHIOUS030.*smoke_photo\.png' "$LOGS/build-android-release.log" && ! grep -q 'WATCHIOUS030.*smoke_logo' "$LOGS/build-android-release.log" \
         || fail "the Wear OS build doesn't warn about the large PNG alone (log: $LOGS/build-android-release.log)."
     echo "== Wear OS images: an SVG drawn for each density, and WATCHIOUS030 for a large PNG"
+    grep -q 'Week 1' <<< "$(read_apk "$apk" 'assets/plans/week.json')" && grep -q 'raw/smoke_chime$' "$LOGS/apk-resources.txt" \
+        || fail "the Wear OS app doesn't have its file of Resources/Raw as an asset, or its notification sound (log: $LOGS/apk-resources.txt)."
+    echo "== Wear OS app: a file of Resources/Raw, and a notification sound"
     # What the host and the optional packages need of the merged manifest, whichever Android version the .NET targets.
     # The names of C# classes have a generated package. INTERNET: .NET for Android adds it to debuggable builds only.
     # ACCESS_FINE_LOCATION: from the project's WatchiousUsageDescription Location.
@@ -752,6 +764,8 @@ EOF
     [ "$(sips -g pixelWidth "$app_bundle/smoke_logo@2x.png" | awk '/pixelWidth/ { print $2 }')" = 80 ] && [ -f "$app_bundle/smoke_photo.png" ] \
         || fail "the watchOS app doesn't have its SVG in 80 pixels or its PNG: $(ls "$app_bundle")"
     echo "== watchOS images: an SVG drawn for the watch, next to a PNG"
+    [ -f "$app_bundle/plans/week.json" ] || fail "the watchOS app doesn't have its file of Resources/Raw: $(ls "$app_bundle")"
+    echo "== watchOS app: a file of Resources/Raw"
     info_plist="$app_bundle/Info.plist"
     ui_modes="$(plutil -extract UIBackgroundModes json -o - "$info_plist" | tr -d '[]"' | tr ',' '\n' | sort | tr '\n' ' ')"
     [ "$(plutil -extract WKBackgroundModes json -o - "$info_plist")" = '["workout-processing"]' ] && [ "$ui_modes" = 'audio location remote-notification ' ] \

@@ -49,4 +49,9 @@
     <WatchiousImage Include="Resources/Images/*.png;Resources/Images/*.jpg;Resources/Images/*.svg" />
   </ItemGroup>
 
+  <!-- The app's own files (Watchious.Sdk.Assets.targets). Android's packager leaves out names that start with a dot. -->
+  <ItemGroup Condition="'$(EnableDefaultWatchiousAssets)' != 'false'">
+    <WatchiousAsset Include="Resources/Raw/**" Exclude="Resources/Raw/**/.*" />
+  </ItemGroup>
+
 </Project>

@@ -11,6 +11,10 @@ public sealed record NotificationChannel(string Id, string Name)
 
     // Neither a sound nor a vibration.
     public bool IsSilent { get; init; }
+
+    // A sound of the app's own by its name, on Wear OS: "chime" for <WatchiousNotificationSound Include="Resources/Sounds/chime.wav" />
+    // in the project. An Apple Watch plays its own sound, as watchOS lets an app choose none.
+    public string? Sound { get; init; }
 }
 
 public enum NotificationInterruptionLevel

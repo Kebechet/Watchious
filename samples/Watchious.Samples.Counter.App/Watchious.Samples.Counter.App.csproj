@@ -41,6 +41,11 @@
     <WatchiousAppIcon Include="Resources/AppIcon/appicon.svg" BackgroundColor="#17122B" />
   </ItemGroup>
 
+  <!-- The sound of a notification channel on Wear OS (Notifications page, "Chime"). -->
+  <ItemGroup>
+    <WatchiousNotificationSound Include="Resources/Sounds/chime.wav" />
+  </ItemGroup>
+
   <!-- A photo of 1200 x 800 pixels, which the build makes smaller for each watch. -->
   <ItemGroup>
     <WatchiousImage Update="Resources/Images/lake.jpg" BaseSize="240,160" />
