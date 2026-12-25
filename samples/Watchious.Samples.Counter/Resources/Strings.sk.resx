@@ -195,6 +195,9 @@
   <data name="Tips" xml:space="preserve">
     <value>Tipy</value>
   </data>
+  <data name="Chime" xml:space="preserve">
+    <value>Zvonček</value>
+  </data>
   <data name="Urgent" xml:space="preserve">
     <value>Naliehavé</value>
   </data>

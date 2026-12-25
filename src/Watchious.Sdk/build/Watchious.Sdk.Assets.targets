@@ -1,0 +1,35 @@
+<!--
+  The app's own files, like MAUI's MauiAsset: everything in Resources/Raw (Watchious.Sdk.props), opened with
+  IFileSystem.OpenAppPackageFileAsync("plans/week.json"). Wear OS gets them as Android assets, watchOS in the app bundle, the
+  preview next to its program. LogicalName is the name in the app, for a file from another folder:
+    <WatchiousAsset Include="../Shared/week.json" LogicalName="plans/week.json" />
+
+  A notification channel's sound (NotificationChannel.Sound = "chime") is one too, but Android plays only a resource:
+    <WatchiousNotificationSound Include="Resources/Sounds/chime.wav" />
+-->
+<Project>
+
+  <ItemGroup Condition="'$(EnableDefaultWatchiousAssets)' != 'false'">
+    <None Remove="Resources/Raw/**" />
+    <Content Remove="Resources/Raw/**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <_WatchiousAssetFile Include="@(WatchiousAsset->WithMetadataValue('LogicalName', ''))" LogicalName="%(RecursiveDir)%(Filename)%(Extension)" />
+    <_WatchiousAssetFile Include="@(WatchiousAsset->HasMetadata('LogicalName'))" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(WatchiousTargetPlatform)' == 'android'">
+    <AndroidAsset Include="@(_WatchiousAssetFile)" Link="$(MonoAndroidAssetsPrefix)\%(LogicalName)" />
+    <AndroidResource Include="@(WatchiousNotificationSound)" Link="$(MonoAndroidResourcePrefix)\raw\%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(WatchiousIsPreview)' == 'true'">
+    <None Include="@(_WatchiousAssetFile)" Link="Resources\Raw\%(LogicalName)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <Target Name="_WatchiousCheckSoundNames" BeforeTargets="BeforeBuild" Condition="'@(WatchiousNotificationSound)' != ''">
+    <Error Condition="!$([System.Text.RegularExpressions.Regex]::IsMatch('%(WatchiousNotificationSound.Filename)', '^[a-z][a-z0-9_]*$'))"
+           Code="WATCHIOUS015" HelpLink="$(_WatchiousHelpLink)015" File="$(MSBuildProjectFullPath)"
+           Text="Watchious: the sound name '%(WatchiousNotificationSound.Filename)' must be lowercase letters, digits and _, starting with a letter, as Android requires of resource names." />
+  </Target>
+
+</Project>

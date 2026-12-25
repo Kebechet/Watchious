@@ -195,6 +195,9 @@
   <data name="Tips" xml:space="preserve">
     <value>نصائح</value>
   </data>
+  <data name="Chime" xml:space="preserve">
+    <value>رنين</value>
+  </data>
   <data name="Urgent" xml:space="preserve">
     <value>عاجل</value>
   </data>

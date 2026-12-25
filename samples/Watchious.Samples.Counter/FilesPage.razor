@@ -1,0 +1,39 @@
+@page "/files"
+@inherits PageBase
+@inject IFileSystem FileSystem
+
+<List>
+    <Section Header="@plan" Footer="Read from plans/week.json">
+        @foreach (var exercise in exercises)
+        {
+            <Label>@exercise</Label>
+        }
+    </Section>
+</List>
+
+@code {
+    private const string FileName = "plans/week.json";
+
+    private string plan = "";
+    private IReadOnlyList<string> exercises = [];
+
+    protected override void OnInitialized()
+    {
+        Title = "Files";
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        var isInApp = await FileSystem.AppPackageFileExistsAsync(FileName);
+        if (!isInApp)
+        {
+            plan = "The app has no such file";
+            return;
+        }
+
+        await using var file = await FileSystem.OpenAppPackageFileAsync(FileName);
+        using var json = await JsonDocument.ParseAsync(file);
+        plan = json.RootElement.GetProperty("name").GetString() ?? "";
+        exercises = json.RootElement.GetProperty("exercises").EnumerateArray().Select(exercise => exercise.GetString() ?? "").ToList();
+    }
+}

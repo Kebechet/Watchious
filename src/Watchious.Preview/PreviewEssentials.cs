@@ -553,6 +553,18 @@ internal static class PreviewEssentials
 
         public string AppDataDirectory => Folder("AppData");
 
+        private static string PackageDirectory => Path.Combine(AppContext.BaseDirectory, "Resources", "Raw");
+
+        public Task<Stream> OpenAppPackageFileAsync(string filename)
+        {
+            return Task.FromResult(AppPackageFile.Open(PackageDirectory, filename));
+        }
+
+        public Task<bool> AppPackageFileExistsAsync(string filename)
+        {
+            return Task.FromResult(AppPackageFile.Find(PackageDirectory, filename) is not null);
+        }
+
         private string Folder(string name)
         {
             return Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "Watchious preview", appInfo.PackageName, name)).FullName;

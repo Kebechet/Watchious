@@ -150,6 +150,24 @@ within the `BaseSize`.
 
 `EnableDefaultWatchiousImages` set to `false` takes only the files that the project names with `<WatchiousImage Include="..." />`.
 
+## Files
+
+The files in `Resources/Raw` and its folders go into the app as they are: `IFileSystem.OpenAppPackageFileAsync("plans/week.json")` opens
+`Resources/Raw/plans/week.json`. Wear OS has them as assets, watchOS in the app's bundle, and the preview next to its program. Names that
+start with a dot are left out.
+
+```xml
+<ItemGroup>
+  <WatchiousAsset Include="../Shared/week.json" LogicalName="plans/week.json" />
+  <WatchiousNotificationSound Include="Resources/Sounds/chime.wav" />
+</ItemGroup>
+```
+
+`LogicalName` is a file's name in the app. `WatchiousNotificationSound` is the sound of a notification channel on Wear OS
+(`NotificationChannel.Sound = "chime"`), an Android resource, so its name has the same rule as an image's (`WATCHIOUS015`).
+
+`EnableDefaultWatchiousAssets` set to `false` takes only the files that the project names with `<WatchiousAsset Include="..." />`.
+
 ## Languages
 
 The app's languages are those of its resx files, and the watch's own texts of it are items

@@ -1,6 +1,7 @@
 using Android.App;
 using Android.Content;
 using Android.Graphics;
+using Android.Media;
 using Watchious.Essentials;
 using AndroidChannel = Android.App.NotificationChannel;
 
@@ -28,6 +29,14 @@ internal static class WearOSNotificationContent
             {
                 androidChannel.SetSound(null, null);
             }
+            else if (channel.Sound is not null)
+            {
+                using var attributes = new AudioAttributes.Builder()
+                    .SetUsage(AudioUsageKind.Notification)!
+                    .SetContentType(AudioContentType.Sonification)!
+                    .Build();
+                androidChannel.SetSound(GetSound(context, channel), attributes);
+            }
 
             manager.CreateNotificationChannel(androidChannel);
         }
@@ -37,6 +46,17 @@ internal static class WearOSNotificationContent
         {
             CreateDefaultChannel(context);
         }
+    }
+
+    // By its name: Android keeps the address of the channel's sound, and a resource's number can change with an update of the app.
+    private static Android.Net.Uri GetSound(Context context, Watchious.Essentials.NotificationChannel channel)
+    {
+        if (context.Resources!.GetIdentifier(channel.Sound, "raw", context.PackageName) == 0)
+        {
+            throw new InvalidOperationException($"The app has no sound '{channel.Sound}' for its notification channel '{channel.Id}'. Its project needs <WatchiousNotificationSound Include=\"Resources/Sounds/{channel.Sound}.wav\" />.");
+        }
+
+        return Android.Net.Uri.Parse($"{ContentResolver.SchemeAndroidResource}://{context.PackageName}/raw/{channel.Sound}")!;
     }
 
     public static void Post(Context context, LocalNotification notification)

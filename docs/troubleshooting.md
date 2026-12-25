@@ -143,8 +143,9 @@ missing.
 
 ### WATCHIOUS015
 
-*Error.* A file in `Resources/Images` has a name that Android doesn't take for a resource. Use lowercase letters, digits and
-`_`, and start with a letter: `my_photo.png`, not `My-Photo.png`. `Source` in `<Image Source="my_photo" />` changes with it.
+*Error.* A file in `Resources/Images`, or a `WatchiousNotificationSound`, has a name that Android doesn't take for a resource. Use lowercase letters, digits and
+`_`, and start with a letter: `my_photo.png`, not `My-Photo.png`. `Source` in `<Image Source="my_photo" />` changes with it, and so does
+the channel's `Sound`.
 
 ### WATCHIOUS022
 

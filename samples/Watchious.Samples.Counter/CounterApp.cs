@@ -37,7 +37,8 @@ public static class CounterApp
                 new NotificationAction(Reminders.Open, texts["Open"]) { OpensApp = true })
                 .AddChannel(new NotificationChannel(NotificationsPage.CoachChannel, texts["Coach"]) { Description = texts["CoachDescription"] })
                 .AddChannel(new NotificationChannel(NotificationsPage.TipsChannel, texts["Tips"]) { Level = NotificationInterruptionLevel.Passive })
-                .AddChannel(new NotificationChannel(NotificationsPage.UrgentChannel, texts["Urgent"]) { Level = NotificationInterruptionLevel.TimeSensitive });
+                .AddChannel(new NotificationChannel(NotificationsPage.UrgentChannel, texts["Urgent"]) { Level = NotificationInterruptionLevel.TimeSensitive })
+                .AddChannel(new NotificationChannel(NotificationsPage.ChimeChannel, texts["Chime"]) { Sound = "chime" });
         });
         builder.AddBackgroundTask<SyncTask>(SyncTask.Id);
         builder.AddBackgroundTransferHandler<TransferLog>();

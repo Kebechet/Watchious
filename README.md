@@ -1451,7 +1451,7 @@ dependencies {
 | `IPermissions` ([more](#asking-for-a-permission)) | each framework's own question: Core Location, `UNUserNotificationCenter`, `AVAudioApplication`, Core Bluetooth, Core Motion | Android's runtime permissions |
 | `IDeviceDisplay` | `KeepScreenOn`: an extended runtime session. `MainDisplayInfo`: `WKInterfaceDevice.screenBounds` and `screenScale` | `KeepScreenOn`: `FLAG_KEEP_SCREEN_ON`. `MainDisplayInfo`: `DisplayMetrics`; `MainDisplayInfoChanged` when its density changes |
 | `IAppInfo` | the app's Info.plist. `ShowSettingsUI` throws `FeatureNotSupportedException` | `PackageManager`. `ShowSettingsUI` opens the app's page in the settings |
-| `IFileSystem` | `Library` and `Library/Caches` | the app's files and cache folders |
+| `IFileSystem` ([more](#files-in-the-app)) | `Library` and `Library/Caches`, and the app's bundle | the app's files and cache folders, and its assets |
 | `ITextToSpeech` | `AVSpeechSynthesizer` | `TextToSpeech`: ⚠️ at most 4,000 characters at a time, a longer text throws `ArgumentException` (https://github.com/Kebechet/Watchious/issues/31) |
 | `IAccessibilitySettings` ([more](#animations)) | SwiftUI's environment: `accessibilityReduceMotion`, `accessibilityReduceTransparency`, `colorSchemeContrast`, `accessibilityVoiceOverEnabled` | `AccessibilityManager` and the "Remove animations" setting |
 | `ISemanticScreenReader` | `AccessibilityNotification.Announcement`, for VoiceOver | an `AccessibilityEvent` of type announcement, for TalkBack |
@@ -1705,6 +1705,27 @@ An app that fetches, records or draws a lot does less when the user wants the wa
 - ⚠️ watchOS tells no app about its battery, so Watchious reads it every ten seconds while `BatteryInfoChanged` has a handler. An app that
   isn't on the screen and has no session gets no event, on Wear OS once Android freezes it.
 - The events cost nothing while nobody listens.
+
+### Files in the app
+
+Everything in the app project's `Resources/Raw` folder goes into the app, as MAUI's `MauiAsset` does: a list to start with, a sound, a small
+model. The app reads it by its path in that folder, on both watches and in the preview:
+
+```csharp
+await using var file = await FileSystem.OpenAppPackageFileAsync("plans/week.json");
+var plan = await JsonSerializer.DeserializeAsync(file, PlanJsonContext.Default.Plan);
+```
+
+- `AppPackageFileExistsAsync` tells whether the app has a file. A missing one throws `FileNotFoundException`. ⚠️ Upper and lower case count,
+  also in the preview on Windows.
+- ⚠️ On Wear OS the stream only goes forward and doesn't know its length. Copy it to a `MemoryStream`, or to a file in `AppDataDirectory`,
+  for code that needs more.
+- `<WatchiousAsset Include="../Shared/week.json" LogicalName="plans/week.json" />` in the project takes a file from another folder.
+
+A notification channel can have a sound of the app's own on Wear OS. Android plays only a resource, so the project names the file:
+`<WatchiousNotificationSound Include="Resources/Sounds/chime.wav" />`, and the channel its name:
+`new NotificationChannel("rest", "Rest") { Sound = "chime" }`. ⚠️ Android keeps a channel's sound from the app's first start with it.
+An Apple Watch always plays its own sound: watchOS has no way to choose one.
 
 ### Location
 
@@ -2367,7 +2388,7 @@ later stand in for the published one on that machine, and the test refuses a ver
   </Project>
   ```
   with shared `.razor` pages, shared images in `Resources/Images` (`<Image Source="logo" />` shows
-  `logo.svg`, `logo.png` or `logo.jpg`), `Platforms/WearOS` (`MainActivity`, `AndroidManifest.xml`, Android resources in `Resources/`) and
+  `logo.svg`, `logo.png` or `logo.jpg`), the app's own files in `Resources/Raw`, `Platforms/WearOS` (`MainActivity`, `AndroidManifest.xml`, Android resources in `Resources/`) and
   `Platforms/watchOS` (optional: `Info.plist`, `Entitlements.plist` or MAUI's `CodesignEntitlements`, and
   `PrivacyInfo.xcprivacy`), permissions and capabilities as items of the project ("Permissions and capabilities"), and the app icon for both watches from one item, as MAUI's `MauiIcon`:
   `<WatchiousAppIcon Include="Resources/AppIcon/appicon.svg" BackgroundColor="#512BD4" />`, with `ForegroundSize`,

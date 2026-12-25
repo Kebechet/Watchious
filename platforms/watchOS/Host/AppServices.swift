@@ -21,6 +21,8 @@ public func watchiousAppString(_ field: Int32) -> UnsafeMutablePointer<CChar>? {
         value = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask).first?.path ?? ""
     case 11:
         value = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first?.path ?? ""
+    case 12:
+        value = Bundle.main.bundlePath
     case 20:
         value = Locale.preferredLanguages.joined(separator: ",")
     default:
