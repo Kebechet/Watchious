@@ -27,6 +27,12 @@ public enum Icon
     ChevronRight,
     ChevronUp,
     ChevronDown,
+
+    // To where the page before this one is, and to where the next one is: left and right, and the other way around in a right-to-left
+    // layout. ChevronLeft and ChevronRight point there in every language.
+    ChevronBackward,
+    ChevronForward,
+
     Play,
     Pause,
     Stop,

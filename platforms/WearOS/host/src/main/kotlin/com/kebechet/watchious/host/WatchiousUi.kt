@@ -47,12 +47,15 @@ internal typealias EventDispatch = (eventHandlerId: Long, eventName: String, val
 
 @Composable
 internal fun WatchiousScreen(root: UiNode, error: HostError?, onDismissError: () -> Unit, dispatch: EventDispatch) {
-    MaterialTheme(colorScheme = appColorScheme(root)) {
-        // UI Automator finds a control by its AutomationId as its resource id.
-        AppScaffold(Modifier.semantics { testTagsAsResourceId = true }) {
-            RenderNodes(root.children, dispatch)
+    val stack = root.children.firstOrNull { it.type == "NavigationStack" }
+    MaterialTheme(colorScheme = appColorScheme(stack), typography = appTypography) {
+        WithFlowDirection(stack) {
+            // UI Automator finds a control by its AutomationId as its resource id.
+            AppScaffold(Modifier.semantics { testTagsAsResourceId = true }) {
+                RenderNodes(root.children, dispatch)
+            }
+            ErrorDialog(error, stack?.attribute("ErrorText"), onDismissError)
         }
-        ErrorDialog(error, root.children.firstOrNull { it.type == "NavigationStack" }?.attribute("ErrorText"), onDismissError)
     }
 }
 
@@ -164,7 +167,7 @@ private fun RenderView(node: UiNode, dispatch: EventDispatch, parent: LayoutPare
                 enabled = isEnabled,
                 shape = shape,
                 colors = if (background != null) clearSwitchColors(node.textColor()) else SwitchButtonDefaults.switchButtonColors(),
-                label = { if (!text.isNullOrEmpty()) Text(text, Modifier.silentIfSpoken(node)) },
+                label = { if (!text.isNullOrEmpty()) Text(text, Modifier.silentIfSpoken(node), textAlign = startOfLayout) },
             )
         }
         // Shown on the screen's edges by the page's ScreenScaffold (ScreenEdges.kt), not in the layout.

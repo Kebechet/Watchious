@@ -62,10 +62,9 @@ internal class ThemeTest {
     }
 
     private fun scheme(vararg attributes: Pair<String, String>): ColorScheme {
-        val root = UiNode(0, "#root")
-        root.children.add(UiNode(1, "NavigationStack").also { it.attributes.putAll(attributes) })
+        val stack = UiNode(1, "NavigationStack").also { it.attributes.putAll(attributes) }
         lateinit var scheme: ColorScheme
-        compose.setContent { scheme = appColorScheme(root) }
+        compose.setContent { scheme = appColorScheme(stack) }
         compose.waitForIdle()
         return scheme
     }

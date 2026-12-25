@@ -68,7 +68,8 @@ public sealed class GradientStop(Color color, float offset)
     }
 }
 
-// A point relative to the page or control: (0, 0) its top left, (1, 1) its bottom right.
+// A point relative to the page or control: (0, 0) its top left, (1, 1) its bottom right. In a right-to-left layout (FlowDirection.cs) X
+// starts at the right.
 public readonly record struct Point(double X, double Y);
 
 public abstract class GradientBrush : Brush

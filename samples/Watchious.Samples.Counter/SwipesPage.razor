@@ -24,7 +24,12 @@
     private int x;
     private int y;
 
-    protected override void OnInitialized() => IsBackEnabled = false;
+    protected override void OnInitialized()
+    {
+        IsBackEnabled = false;
+        // A swipe to the right moves to the right in every language.
+        FlowDirection = FlowDirection.LeftToRight;
+    }
 
     private void Move(SwipeDirection direction)
     {

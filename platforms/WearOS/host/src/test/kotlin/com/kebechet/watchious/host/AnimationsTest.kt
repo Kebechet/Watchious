@@ -532,6 +532,8 @@ internal class AnimationsTest {
     @Test
     fun number_isTheOneOfAllDigits() {
         assertEquals(listOf(959.0, 1000.0, -5.0, -12.0, 0.0), listOf("9:59", "1,000 kcal", "-5\u00B0", "\u221212", "Done").map(::number))
+        // Arabic digits, and the mark before an Arabic minus.
+        assertEquals(listOf(959.0, -12.0), listOf("\u0669:\u0665\u0669", "\u061C-\u0661\u0662").map(::number))
     }
 
     // How high the text is, shortly before its end and there.

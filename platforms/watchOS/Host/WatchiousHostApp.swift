@@ -53,6 +53,7 @@ struct RootView: View {
                 ErrorOverlay(error: error, root: store.tree.root.children.first) {
                     store.dismissError()
                 }
+                .modifier(FlowDirectionModifier(node: store.tree.root.children.first))
             }
         }
         #if DEBUG

@@ -84,8 +84,10 @@ private val TextLayoutResult.text: String
 
 // Its digits as one number, which is enough to tell which one of two times or prices is larger.
 internal fun number(text: String): Double {
-    val digits = text.filter { it.isDigit() }.toDoubleOrNull() ?: 0.0
-    return if (text.trimStart().firstOrNull() in listOf('-', '\u2212')) -digits else digits
+    // Also Arabic ones, whose minus comes after a mark that isn't shown.
+    val digits = text.filter { it.isDigit() }.map { it.digitToInt() }.joinToString("").toDoubleOrNull() ?: 0.0
+    val first = text.firstOrNull { !it.isWhitespace() && it.category != CharCategory.FORMAT }
+    return if (first in listOf('-', '\u2212')) -digits else digits
 }
 
 // Null for a text that changes at once.

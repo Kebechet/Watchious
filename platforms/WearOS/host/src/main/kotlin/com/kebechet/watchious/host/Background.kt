@@ -17,6 +17,8 @@ import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.wear.compose.material3.ColorScheme
 import androidx.wear.compose.material3.MaterialTheme
 
@@ -44,14 +46,16 @@ internal fun UiNode.drawnBackground(animation: String): Modifier {
 
 // The Background of a page or a control as C# resolved it (Brush.ToProtocol): a color (parseColor), or "linear x1 y1 x2 y2" or
 // "radial cx cy r" followed by each stop's color and offset. Points are relative to what it is drawn on, and a radial radius is a
-// fraction of the longer side, as in MAUI. There is none on the dimmed screen.
+// fraction of the longer side, as in MAUI. In a right-to-left layout it is turned around like what is on it, as SwiftUI does by itself.
+// There is none on the dimmed screen.
 @Composable
 private fun UiNode.movingBackground(animation: String): Move<Fill?> {
     val value = attribute("Background")
     val theme = MaterialTheme.colorScheme
     val isAmbient = LocalIsAmbient.current
-    val fill = remember(value, theme, isAmbient) {
-        if (value.isNullOrEmpty() || isAmbient) null else parseFill(value.split(' '), theme) ?: run {
+    val direction = LocalLayoutDirection.current
+    val fill = remember(value, theme, isAmbient, direction) {
+        if (value.isNullOrEmpty() || isAmbient) null else parseFill(value.split(' '), theme, direction) ?: run {
             reportUnknownValue(value, "Background", type)
             null
         }
@@ -110,7 +114,7 @@ private fun between(from: Fill?, to: Fill?, progress: Float): Fill? {
     )
 }
 
-private fun parseFill(parts: List<String>, theme: ColorScheme): Fill? {
+private fun parseFill(parts: List<String>, theme: ColorScheme, direction: LayoutDirection): Fill? {
     if (parts.size == 1) {
         return theme.parseColor(parts[0])?.let { BrushFill(FillShape.COLOR, emptyList(), listOf(it), emptyList()) }
     }
@@ -125,7 +129,10 @@ private fun parseFill(parts: List<String>, theme: ColorScheme): Fill? {
         return null
     }
 
-    val numbers = parts.subList(1, 1 + shape.numberCount).map { it.toFloatOrNull() ?: return null }
+    val places = parts.subList(1, 1 + shape.numberCount).map { it.toFloatOrNull() ?: return null }
+    // Each x is the first number of its point.
+    val isX = { index: Int -> index == 0 || shape == FillShape.LINEAR && index == 2 }
+    val numbers = if (direction == LayoutDirection.Rtl) places.mapIndexed { index, place -> if (isX(index)) 1 - place else place } else places
     val colors = stops.filterIndexed { index, _ -> index % 2 == 0 }.map { theme.parseColor(it) ?: return null }
     val offsets = stops.filterIndexed { index, _ -> index % 2 == 1 }.map { it.toFloatOrNull() ?: return null }
     return BrushFill(shape, numbers, colors, offsets)

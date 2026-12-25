@@ -8,6 +8,8 @@ import androidx.compose.material.icons.automirrored.rounded.Chat
 import androidx.compose.material.icons.automirrored.rounded.DirectionsBike
 import androidx.compose.material.icons.automirrored.rounded.DirectionsRun
 import androidx.compose.material.icons.automirrored.rounded.DirectionsWalk
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.List
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Add
@@ -89,6 +91,8 @@ internal fun watchiousIcon(name: String): ImageVector? = when (name) {
     "ChevronRight" -> Icons.Rounded.ChevronRight
     "ChevronUp" -> Icons.Rounded.KeyboardArrowUp
     "ChevronDown" -> Icons.Rounded.KeyboardArrowDown
+    "ChevronBackward" -> Icons.AutoMirrored.Rounded.KeyboardArrowLeft
+    "ChevronForward" -> Icons.AutoMirrored.Rounded.KeyboardArrowRight
     "Play" -> Icons.Rounded.PlayArrow
     "Pause" -> Icons.Rounded.Pause
     "Stop" -> Icons.Rounded.Stop

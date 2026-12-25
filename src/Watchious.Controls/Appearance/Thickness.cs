@@ -3,7 +3,8 @@ using System.Globalization;
 namespace Watchious.Controls;
 
 // MAUI's Thickness, for a Margin or a Padding: the space at each side. In markup Margin="8" is the same space at every side,
-// Margin="@(new(8, 4))" is 8 at the left and right and 4 above and below. Less than 0 counts as 0.
+// Margin="@(new(8, 4))" is 8 at the left and right and 4 above and below. Less than 0 counts as 0. In a right-to-left layout
+// (FlowDirection.cs) Left is at the right side and Right at the left one.
 public readonly record struct Thickness(double Left, double Top, double Right, double Bottom)
 {
     public Thickness(double uniformSize)

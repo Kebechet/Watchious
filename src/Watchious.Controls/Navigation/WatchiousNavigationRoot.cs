@@ -20,7 +20,7 @@ internal sealed class WatchiousNavigationRoot : ComponentBase, IDisposable
         nameof(IPage.Background), nameof(IPage.BackgroundColor), nameof(IPage.BackgroundAnimation), nameof(IPage.Title), nameof(IPage.IsBackEnabled),
         nameof(ITheme.PageBackground), nameof(ITheme.PageBackgroundColor),
         nameof(ITheme.Primary), nameof(ITheme.OnPrimary), nameof(ITheme.Surface), nameof(ITheme.Error),
-        nameof(ITheme.UseDynamicColor),
+        nameof(ITheme.UseDynamicColor), nameof(ITheme.FlowDirection),
     ];
 
     // The pages that are IPage, by navigation entry, whose PropertyChanged this root follows while they are open.
@@ -81,34 +81,41 @@ internal sealed class WatchiousNavigationRoot : ComponentBase, IDisposable
         builder.AddAttribute(11, "BackText", Texts.FindBack());
         // Another number each time, for a host that has to show the pages again that the user has left.
         builder.AddAttribute(12, "CancelledBackCount", _cancelledBackCount == 0 ? null : ProtocolValue.Of(_cancelledBackCount));
+        builder.AddAttribute(13, "FlowDirection", ToProtocol(Theme.FlowDirection));
         foreach (var entry in Navigation.Entries)
         {
             var page = _pages.GetValueOrDefault(entry.Id);
             // Of a page that failed, only its error is left, which the user can always leave.
             var backPage = HasFailed(entry.Id) ? null : page;
-            builder.OpenElement(13, "Page");
+            builder.OpenElement(14, "Page");
             builder.SetKey(entry.Id);
-            builder.AddAttribute(14, "Route", entry.Route);
-            builder.AddAttribute(15, "Background", PageBackground.Resolve(page, Theme));
-            builder.AddAttribute(16, "BackgroundAnimation", page?.BackgroundAnimation?.ToProtocol());
-            builder.AddAttribute(17, "Title", string.IsNullOrEmpty(page?.Title) ? null : page.Title);
-            builder.AddAttribute(18, "IsBackEnabled", backPage?.IsBackEnabled is false ? ProtocolValue.Of(false) : null);
+            builder.AddAttribute(15, "Route", entry.Route);
+            builder.AddAttribute(16, "Background", PageBackground.Resolve(page, Theme));
+            builder.AddAttribute(17, "BackgroundAnimation", page?.BackgroundAnimation?.ToProtocol());
+            builder.AddAttribute(18, "Title", string.IsNullOrEmpty(page?.Title) ? null : page.Title);
+            builder.AddAttribute(19, "IsBackEnabled", backPage?.IsBackEnabled is false ? ProtocolValue.Of(false) : null);
+            builder.AddAttribute(20, "FlowDirection", ToProtocol(page?.FlowDirection));
             if (backPage?.HandlesBack is true && entry != Navigation.Entries[0])
             {
-                builder.AddAttribute(19, "onbackpressed", EventCallback.Factory.Create<NativeEventArgs>(this, () => OnBackPressedAsync(entry.Id, backPage)));
+                builder.AddAttribute(21, "onbackpressed", EventCallback.Factory.Create<NativeEventArgs>(this, () => OnBackPressedAsync(entry.Id, backPage)));
             }
 
-            builder.OpenComponent<PageErrorBoundary>(20);
-            builder.AddComponentParameter(21, nameof(PageErrorBoundary.ChildContent), (RenderFragment)(content => BuildPage(content, entry)));
-            builder.AddComponentParameter(22, nameof(PageErrorBoundary.HasFailedChanged), (Action)StateHasChanged);
-            builder.AddComponentReferenceCapture(23, boundary => _boundaries[entry.Id] = (PageErrorBoundary)boundary);
+            builder.OpenComponent<PageErrorBoundary>(22);
+            builder.AddComponentParameter(23, nameof(PageErrorBoundary.ChildContent), (RenderFragment)(content => BuildPage(content, entry)));
+            builder.AddComponentParameter(24, nameof(PageErrorBoundary.HasFailedChanged), (Action)StateHasChanged);
+            builder.AddComponentReferenceCapture(25, boundary => _boundaries[entry.Id] = (PageErrorBoundary)boundary);
             builder.CloseComponent();
             builder.CloseElement();
         }
 
-        builder.OpenComponent<DialogView>(24);
+        builder.OpenComponent<DialogView>(26);
         builder.CloseComponent();
         builder.CloseElement();
+    }
+
+    private static string? ToProtocol(FlowDirection? direction)
+    {
+        return direction is null or FlowDirection.MatchParent ? null : direction.ToString();
     }
 
     private void BuildPage(RenderTreeBuilder builder, NavigationEntry entry)

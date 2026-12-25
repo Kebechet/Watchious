@@ -1,0 +1,231 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="Count" xml:space="preserve">
+    <value>العدد: {0}</value>
+  </data>
+  <data name="WarmUp" xml:space="preserve">
+    <value>الإحماء</value>
+  </data>
+  <data name="WarmUpSet" xml:space="preserve">
+    <value>مجموعة الإحماء</value>
+  </data>
+  <data name="Summary" xml:space="preserve">
+    <value>الملخص</value>
+  </data>
+  <data name="Controls" xml:space="preserve">
+    <value>عناصر التحكم</value>
+  </data>
+  <data name="Buttons" xml:space="preserve">
+    <value>الأزرار</value>
+  </data>
+  <data name="Icons" xml:space="preserve">
+    <value>الأيقونات</value>
+  </data>
+  <data name="Layout" xml:space="preserve">
+    <value>التخطيط</value>
+  </data>
+  <data name="Screen" xml:space="preserve">
+    <value>الشاشة</value>
+  </data>
+  <data name="Text" xml:space="preserve">
+    <value>النص</value>
+  </data>
+  <data name="Properties" xml:space="preserve">
+    <value>الخصائص</value>
+  </data>
+  <data name="Background" xml:space="preserve">
+    <value>الخلفية</value>
+  </data>
+  <data name="Theme" xml:space="preserve">
+    <value>السمة</value>
+  </data>
+  <data name="Settings" xml:space="preserve">
+    <value>الإعدادات</value>
+  </data>
+  <data name="Goals" xml:space="preserve">
+    <value>الأهداف</value>
+  </data>
+  <data name="Navigation" xml:space="preserve">
+    <value>التنقل</value>
+  </data>
+  <data name="Accessibility" xml:space="preserve">
+    <value>إمكانية الوصول</value>
+  </data>
+  <data name="Dialogs" xml:space="preserve">
+    <value>مربعات الحوار</value>
+  </data>
+  <data name="Toolbar" xml:space="preserve">
+    <value>شريط الأدوات</value>
+  </data>
+  <data name="Gauges" xml:space="preserve">
+    <value>المقاييس</value>
+  </data>
+  <data name="Tabs" xml:space="preserve">
+    <value>علامات التبويب</value>
+  </data>
+  <data name="Images" xml:space="preserve">
+    <value>الصور</value>
+  </data>
+  <data name="Cards" xml:space="preserve">
+    <value>البطاقات</value>
+  </data>
+  <data name="Sliders" xml:space="preserve">
+    <value>أشرطة التمرير</value>
+  </data>
+  <data name="Gestures" xml:space="preserve">
+    <value>الإيماءات</value>
+  </data>
+  <data name="Timer" xml:space="preserve">
+    <value>المؤقت</value>
+  </data>
+  <data name="DimmedScreen" xml:space="preserve">
+    <value>الشاشة الخافتة</value>
+  </data>
+  <data name="Animations" xml:space="preserve">
+    <value>الرسوم المتحركة</value>
+  </data>
+  <data name="Language" xml:space="preserve">
+    <value>اللغة</value>
+  </data>
+  <data name="Device" xml:space="preserve">
+    <value>الجهاز</value>
+  </data>
+  <data name="WatchApis" xml:space="preserve">
+    <value>واجهات الساعة</value>
+  </data>
+  <data name="Notifications" xml:space="preserve">
+    <value>الإشعارات</value>
+  </data>
+  <data name="MoreApis" xml:space="preserve">
+    <value>واجهات أخرى</value>
+  </data>
+  <data name="Push" xml:space="preserve">
+    <value>الإشعارات الفورية</value>
+  </data>
+  <data name="Session" xml:space="preserve">
+    <value>الجلسة</value>
+  </data>
+  <data name="Transfers" xml:space="preserve">
+    <value>عمليات النقل</value>
+  </data>
+  <data name="Workout" xml:space="preserve">
+    <value>التمرين</value>
+  </data>
+  <data name="HeartRate" xml:space="preserve">
+    <value>نبض القلب</value>
+  </data>
+  <data name="Phone" xml:space="preserve">
+    <value>الهاتف</value>
+  </data>
+  <data name="Network" xml:space="preserve">
+    <value>الشبكة</value>
+  </data>
+  <data name="Errors" xml:space="preserve">
+    <value>الأخطاء</value>
+  </data>
+  <data name="Hello" xml:space="preserve">
+    <value>مرحبًا!</value>
+  </data>
+  <data name="Today" xml:space="preserve">
+    <value>اليوم هو {0:D}.</value>
+  </data>
+  <data name="Time" xml:space="preserve">
+    <value>الوقت</value>
+  </data>
+  <data name="Number" xml:space="preserve">
+    <value>الرقم</value>
+  </data>
+  <data name="AsTheLanguage" xml:space="preserve">
+    <value>حسب اللغة</value>
+  </data>
+  <data name="LeftToRight" xml:space="preserve">
+    <value>من اليسار إلى اليمين</value>
+  </data>
+  <data name="RightToLeft" xml:space="preserve">
+    <value>من اليمين إلى اليسار</value>
+  </data>
+  <data name="YourName" xml:space="preserve">
+    <value>اسمك</value>
+  </data>
+  <data name="Done" xml:space="preserve">
+    <value>تم</value>
+  </data>
+  <data name="Snooze" xml:space="preserve">
+    <value>غفوة</value>
+  </data>
+  <data name="Reply" xml:space="preserve">
+    <value>رد</value>
+  </data>
+  <data name="HowWasIt" xml:space="preserve">
+    <value>كيف كان؟</value>
+  </data>
+  <data name="Good" xml:space="preserve">
+    <value>جيد</value>
+  </data>
+  <data name="TooHard" xml:space="preserve">
+    <value>أصعب من اللازم</value>
+  </data>
+  <data name="Open" xml:space="preserve">
+    <value>فتح</value>
+  </data>
+  <data name="Coach" xml:space="preserve">
+    <value>المدرب</value>
+  </data>
+  <data name="CoachDescription" xml:space="preserve">
+    <value>رسائل من مدربك</value>
+  </data>
+  <data name="Tips" xml:space="preserve">
+    <value>نصائح</value>
+  </data>
+  <data name="Urgent" xml:space="preserve">
+    <value>عاجل</value>
+  </data>
+  <data name="Watchious.Error" xml:space="preserve">
+    <value>حدث خطأ ما</value>
+  </data>
+  <data name="Watchious.Back" xml:space="preserve">
+    <value>رجوع</value>
+  </data>
+  <data name="Watchious.Retry" xml:space="preserve">
+    <value>إعادة المحاولة</value>
+  </data>
+  <data name="Watchious.Dismiss" xml:space="preserve">
+    <value>إغلاق</value>
+  </data>
+  <data name="Watchious.OK" xml:space="preserve">
+    <value>حسنًا</value>
+  </data>
+  <data name="Watchious.Cancel" xml:space="preserve">
+    <value>إلغاء</value>
+  </data>
+  <data name="Watchious.Notifications" xml:space="preserve">
+    <value>الإشعارات</value>
+  </data>
+  <data name="Watchious.Workout" xml:space="preserve">
+    <value>التمرين</value>
+  </data>
+  <data name="Watchious.WorkoutInProgress" xml:space="preserve">
+    <value>التمرين جارٍ</value>
+  </data>
+  <data name="Watchious.Session" xml:space="preserve">
+    <value>الجلسة</value>
+  </data>
+  <data name="Watchious.Alarm" xml:space="preserve">
+    <value>المنبه</value>
+  </data>
+  <data name="Watchious.StopAlarm" xml:space="preserve">
+    <value>إيقاف</value>
+  </data>
+</root>

@@ -3,6 +3,7 @@ package com.kebechet.watchious.host
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.text.TextStyle
@@ -42,7 +43,7 @@ internal fun WatchLabel(node: UiNode, parent: LayoutParent, modifier: Modifier) 
         color = color,
         style = if (node.isCounting() || digits != null) textStyle.copy(fontFeatureSettings = EQUAL_DIGITS) else textStyle,
         textAlign = node.textAlign(
-            default = if (isInSectionPart) LocalTextConfiguration.current.textAlign ?: TextAlign.Start else if (parent == LayoutParent.CARD) TextAlign.Start else TextAlign.Center,
+            default = if (isInSectionPart) sectionTextAlign() else if (parent == LayoutParent.CARD) startOfLayout else TextAlign.Center,
         ),
         maxLines = node.maxLines() ?: Int.MAX_VALUE,
         overflow = node.textOverflow(),
@@ -79,18 +80,25 @@ internal fun UiNode.textOverflow(): TextOverflow = when (val mode = attribute("L
     }
 }
 
+// A header in the middle, as Material's ListHeader has it, or where the section starts.
+@Composable
+@ReadOnlyComposable
+private fun sectionTextAlign(): TextAlign = if (LocalTextConfiguration.current.textAlign == TextAlign.Center) TextAlign.Center else startOfLayout
+
 // The lines of a long text go where the control itself is.
+@Composable
+@ReadOnlyComposable
 private fun UiNode.textAlign(default: TextAlign): TextAlign = when (val alignment = attribute("HorizontalTextAlignment")) {
-    "Start" -> TextAlign.Start
+    "Start" -> startOfLayout
     "Center" -> TextAlign.Center
-    "End" -> TextAlign.End
+    "End" -> endOfLayout
     else -> {
         if (alignment != null) {
             reportUnknownValue(alignment, "HorizontalTextAlignment", type)
         }
         when (horizontalOptions()) {
-            LayoutOption.START -> TextAlign.Start
-            LayoutOption.END -> TextAlign.End
+            LayoutOption.START -> startOfLayout
+            LayoutOption.END -> endOfLayout
             LayoutOption.CENTER, LayoutOption.FILL -> TextAlign.Center
             null -> default
         }

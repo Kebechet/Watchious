@@ -73,6 +73,7 @@ public partial class LocalizationTests
     // A text without a translation comes in English and would go unnoticed; a wrong placeholder throws in one language only.
     [Theory]
     [InlineData("samples/Watchious.Samples.Counter/Resources", "sk")]
+    [InlineData("samples/Watchious.Samples.Counter/Resources", "ar")]
     [InlineData("src/Watchious.Templates/content/watchious/Resources", "de")]
     public void Translation_HasEveryText_WithItsPlaceholders(string folder, string language)
     {

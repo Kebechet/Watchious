@@ -22,6 +22,7 @@ struct NavigationStackView: View {
             }
         }
         .modifier(OpenDialog(store: store))
+        .modifier(FlowDirectionModifier(node: node))
         .environment(\.appTheme, theme)
         .tint(theme.primary)
         .onAppear {
@@ -80,6 +81,7 @@ struct PageView: View {
             }
             // This stops the edge swipe too.
             .navigationBarBackButtonHidden(!page.isBackEnabled || page.asksOnBack)
+            .modifier(FlowDirectionModifier(node: page))
             // The NavigationStack gives each page the screen's own state again.
             .modifier(SimulatedAmbientModifier())
     }

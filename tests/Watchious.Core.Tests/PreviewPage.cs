@@ -44,6 +44,12 @@ public sealed class PreviewPage : IDisposable
         return _engine.Evaluate("[...nodes.values()].filter((node) => node.type === 'Label').map(labelText).join('|')").AsString();
     }
 
+    // Of an expression that is a text.
+    public string Evaluate(string script)
+    {
+        return _engine.Evaluate(script).AsString();
+    }
+
     // A step on every control that a crown turns.
     public void TurnCrowns()
     {
