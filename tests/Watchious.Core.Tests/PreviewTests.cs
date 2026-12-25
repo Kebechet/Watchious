@@ -105,6 +105,34 @@ public class PreviewTests
         tree.Root.Descendants().Single(node => node.Type == "Label").Content.ShouldBe("Lit");
     }
 
+    [Fact]
+    public async Task Session_WhenThePageSwitchesAnAccessibilitySetting_TellsTheApp()
+    {
+        // Arrange
+        var options = new WatchiousPreviewOptions { Url = "http://127.0.0.1:0", OpenBrowser = false };
+        await using var server = WatchiousPreview.Start(
+            () => WatchiousApp.CreateBuilder().UseWatchiousApp<AnimationsPage>().Build(),
+            options);
+        await server.StartAsync(TestContext.Current.CancellationToken);
+        using var socket = await ConnectAsync(server, "platform=watchos&accessibility=ReduceMotion,HighContrast");
+        var tree = new HostTree();
+        tree.Apply(Patch.ReadAll(await ReceiveAsync(socket)));
+        var before = Texts(tree);
+
+        // Act
+        await SendAsync(socket, new { accessibility = "HighContrast" });
+        tree.Apply(Patch.ReadAll(await ReceiveAsync(socket)));
+
+        // Assert
+        before.ShouldContain("Reduce Motion is on");
+        Texts(tree).ShouldContain("Reduce Motion is off");
+
+        static List<string> Texts(HostTree tree)
+        {
+            return tree.Root.Descendants().Where(node => node.Type == "Label").Select(node => node.Content).ToList();
+        }
+    }
+
     [Theory]
     [InlineData("sk", "sk-SK", "Počet: 0")]
     [InlineData("en", "en-US", "Count: 0")]

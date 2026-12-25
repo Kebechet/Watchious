@@ -1,3 +1,10 @@
+/* How much of a ring or a bar is filled. As a number the browser can move it (preview.js, showTransitions). */
+@property --fraction {
+    syntax: "<number>";
+    inherits: true;
+    initial-value: 0;
+}
+
 /* preview.js sets these on a control, and the ones in it have their own. */
 @property --margin-width {
     syntax: "<length>";
@@ -1141,9 +1148,11 @@ main {
     gap: 4px;
 }
 
-.progress-view progress {
+.progress-bar {
     width: 100%;
-    accent-color: var(--primary);
+    height: 8px;
+    border-radius: 4px;
+    background: linear-gradient(90deg, var(--primary) calc(var(--fraction) * 100%), #ffffff33 0);
 }
 
 /* A row gives these their own width. */
@@ -1231,6 +1240,7 @@ main {
 .picture-tint {
     position: absolute;
     inset: 0;
+    background-color: currentColor;
 }
 
 .icon {
@@ -1869,10 +1879,8 @@ main {
     }
 }
 
-@media (prefers-reduced-motion: reduce) {
-    .confirmation-icon {
-        animation: none;
-    }
+.without-motion :is(.confirmation, .confirmation-icon) {
+    animation: none;
 }
 
 .dialog-close {
@@ -2203,6 +2211,61 @@ main.inspector {
     white-space: normal !important;
 }
 
+/* What the page's own switches change is there at once (preview.js, redrawAtOnce). */
+.still * {
+    transition: none !important;
+}
+
+/* A digit that rolls away lies where the new ones are (preview.js, rollDigits). */
+.rolling {
+    position: relative;
+    display: inline-block;
+    white-space: pre;
+}
+
+.rolling > span {
+    display: inline-block;
+}
+
+.rolling > .old {
+    position: absolute;
+    inset-inline-start: 0;
+    top: 0;
+}
+
+/* It has left already, but still fades, shrinks or slides away over the place that it had. */
+.leaving {
+    position: absolute !important;
+    margin: 0 !important;
+    pointer-events: none;
+}
+
+nav details {
+    position: relative;
+    display: inline-block;
+    margin-left: 16px;
+    color: var(--muted);
+    font-size: 13px;
+}
+
+nav summary {
+    cursor: pointer;
+}
+
+nav details > div {
+    position: absolute;
+    z-index: 2;
+    right: 0;
+    display: grid;
+    gap: 8px;
+    margin-top: 8px;
+    padding: 12px 16px 12px 0;
+    border: 1px solid #3a3a42;
+    border-radius: 6px;
+    background: var(--page);
+    white-space: nowrap;
+}
+
 /* The dimmed always-on screen. Wear OS wants most of it black, so its controls have lines instead of fills, as in Ambient.kt; watchOS dims
    what is there. */
 nav label {
@@ -2253,23 +2316,9 @@ nav label {
     mask: radial-gradient(closest-side, transparent 90%, #000 94%);
 }
 
-.wearos.ambient :is(.progress-view progress, .gauge-track) {
+.wearos.ambient :is(.progress-bar, .gauge-track) {
     height: 2px;
     margin-block: 5px;
-}
-
-.wearos.ambient .progress-view progress {
-    appearance: none;
-    border: none;
-    background: #ffffff33;
-}
-
-.wearos.ambient .progress-view progress::-webkit-progress-bar {
-    background: #ffffff33;
-}
-
-.wearos.ambient .progress-view progress::-webkit-progress-value {
-    background: var(--primary);
 }
 
 .wearos.ambient .image.picture > img {

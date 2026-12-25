@@ -36,6 +36,11 @@ showWatch();
 // ?ambient=true starts on the dimmed always-on screen, which the switch turns on and off. The inspector doesn't know when its watch is.
 let isAmbient = !isInspector && new URLSearchParams(location.search).get("ambient") === "true";
 watch.classList.toggle("ambient", isAmbient);
+// ?accessibility=ReduceMotion,HighContrast, by the names of PreviewAccessibility (PreviewAccessibilitySettings.cs). Without it the
+// browser says whether things should move, as it does for the inspector.
+const accessibility = new Set((isInspector ? null : new URLSearchParams(location.search).get("accessibility"))?.split(",").filter(Boolean)
+    ?? (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? ["ReduceMotion"] : []));
+watch.classList.toggle("without-motion", accessibility.has("ReduceMotion"));
 const errorView = document.getElementById("error");
 const decoder = new TextDecoder();
 
@@ -56,7 +61,7 @@ const route = new URLSearchParams(location.search).get("route") ?? "";
 // ?language=sk starts the app as on a watch in Slovak.
 const language = new URLSearchParams(location.search).get("language") ?? "";
 // Relative to the page, whose address has the inspector's token.
-const sessionPath = isInspector ? "inspector/page" : `session?platform=${platform}&route=${encodeURIComponent(route)}&languages=${encodeURIComponent(language)}&ambient=${isAmbient}&${new URLSearchParams(screenOf(shownWatch))}`;
+const sessionPath = isInspector ? "inspector/page" : `session?platform=${platform}&route=${encodeURIComponent(route)}&languages=${encodeURIComponent(language)}&ambient=${isAmbient}&accessibility=${[...accessibility]}&${new URLSearchParams(screenOf(shownWatch))}`;
 const sessionUrl = new URL(sessionPath, location.href);
 sessionUrl.protocol = location.protocol === "https:" ? "wss:" : "ws:";
 const socket = new WebSocket(sessionUrl);
@@ -109,11 +114,8 @@ function screenOf(shown) {
 watchPicker.onchange = () => {
     shownWatch = watches[watchPicker.selectedIndex];
     showWatch();
-    const address = new URL(location.href);
-    address.searchParams.set("watch", shownWatch.id);
-    history.replaceState(null, "", address);
-    markSubtree(root);
-    redraw();
+    keepInAddress("watch", shownWatch.id);
+    redrawAtOnce();
     // The app creates its pages again for the other screen, and the page's next patches build them from nothing.
     if (!isInspector && socket.readyState === WebSocket.OPEN) {
         socket.send(JSON.stringify({ screen: screenOf(shownWatch) }));
@@ -125,15 +127,42 @@ ambientSwitch.checked = isAmbient;
 ambientSwitch.onchange = () => {
     isAmbient = ambientSwitch.checked;
     watch.classList.toggle("ambient", isAmbient);
-    const address = new URL(location.href);
-    address.searchParams.set("ambient", isAmbient);
-    history.replaceState(null, "", address);
-    markSubtree(root);
-    redraw();
+    keepInAddress("ambient", isAmbient);
+    redrawAtOnce();
     if (socket.readyState === WebSocket.OPEN) {
         socket.send(JSON.stringify({ ambient: isAmbient }));
     }
 };
+
+for (const name of isInspector ? [] : ["ReduceMotion", "ReduceTransparency", "HighContrast", "ScreenReader"]) {
+    const setting = document.getElementById(name);
+    setting.checked = accessibility.has(name);
+    setting.onchange = () => {
+        accessibility[setting.checked ? "add" : "delete"](name);
+        watch.classList.toggle("without-motion", accessibility.has("ReduceMotion"));
+        keepInAddress("accessibility", [...accessibility]);
+        redrawAtOnce();
+        if (socket.readyState === WebSocket.OPEN) {
+            socket.send(JSON.stringify({ accessibility: [...accessibility].join(",") }));
+        }
+    };
+}
+
+function keepInAddress(name, value) {
+    const address = new URL(location.href);
+    address.searchParams.set(name, value);
+    history.replaceState(null, "", address);
+}
+
+// What only the page's own switches change doesn't move.
+function redrawAtOnce() {
+    stopMoves();
+    watch.classList.add("still");
+    markSubtree(root);
+    redraw();
+    watch.getBoundingClientRect();
+    watch.classList.remove("still");
+}
 
 // The languages of the app's texts. A watch starts the app again in its new language.
 function showLanguages(languages, current) {
@@ -485,6 +514,7 @@ function applyPatches(buffer) {
 }
 
 function redraw() {
+    const showMoves = startMoves();
     changedNodes.forEach(render);
     // After all of them have their place: a List's row can have its control's background. And a Spacer makes the stacks around it as
     // high as they can be, and what is beside it narrower.
@@ -505,6 +535,7 @@ function redraw() {
             fitScreen();
         }
     }
+    showMoves();
 }
 
 function create(id, type) {
@@ -900,7 +931,7 @@ function isVisible(node) {
 function setChildren(target, children) {
     const kept = new Set(children);
     for (const child of [...target.childNodes]) {
-        if (!kept.has(child)) {
+        if (!kept.has(child) && !leavingBoxes.has(child)) {
             child.remove();
         }
     }
@@ -1070,7 +1101,7 @@ function render(node) {
                 slot.style.justifyContent = vertical === "Start" ? "flex-start" : vertical === "End" ? "flex-end" : "center";
                 return slot;
             }));
-            target.style.background = cssBackground(node);
+            showBackground(node, target.style, animationOf(node, "BackgroundAnimation"));
             return;
         }
         case "Grid": {
@@ -1109,9 +1140,14 @@ function render(node) {
             target.className = `label ${(attribute(node, "Style") ?? "Body").toLowerCase()}`;
             const text = element("span", "text");
             target.replaceChildren(text);
+            const previousText = node.shownText;
             node.shownText = labelText(node);
             renderText(node, text, node.shownText);
-            text.className += isCounting(node) ? " counting" : "";
+            const rolls = attribute(node, "ContentTransition") === "NumericText";
+            text.className += isCounting(node) || rolls ? " counting" : "";
+            if (rolls && previousText !== undefined && previousText !== node.shownText) {
+                rollingLabels.push({ node, span: text, from: previousText, to: node.shownText });
+            }
             followTime(node, isCounting(node));
             return;
         }
@@ -1364,7 +1400,7 @@ function isClickableCard(node) {
 }
 
 // What is behind a card's texts. The Background shows until the picture is loaded, or for good when it can't be.
-function showCardBackground(node, style) {
+function showCardBackground(node, style, animation) {
     const isOutlined = attribute(node, "Style") === "Outlined";
     const source = attribute(node, "BackgroundImageSource");
     const address = source && !isWithoutFills() && pictureAddress(source);
@@ -1380,8 +1416,13 @@ function showCardBackground(node, style) {
         loading.src = address;
     }
     const background = cssBackground(node);
-    style.background = isLoaded ? `linear-gradient(#00000080, #00000080), url("${address}") center / cover no-repeat ${isOutlined ? "" : ", var(--surface)"}`
-        : background || (isOutlined ? "transparent" : "");
+    if (background !== "" && !isLoaded) {
+        showBackground(node, style, animation);
+    } else {
+        node.background = null;
+        style.background = isLoaded ? `linear-gradient(#00000080, #00000080), url("${address}") center / cover no-repeat ${isOutlined ? "" : ", var(--surface)"}`
+            : isOutlined ? "transparent" : "";
+    }
     style.boxShadow = isOutlined ? `inset 0 0 0 1px ${platform === "wearos" ? "#948f9a" : "#ffffff59"}` : "";
     node.element.classList.toggle("filled", isLoaded || background !== "");
     node.element.classList.toggle("with-picture", isLoaded);
@@ -1422,10 +1463,11 @@ function renderImage(node, target) {
     const width = attribute(node, "WidthRequest");
     const height = attribute(node, "HeightRequest");
     const tint = contentColor(attribute(node, "TintColor"));
+    // An icon and a tinted picture get it from there.
+    target.style.color = tint ?? "";
     const glyph = iconGlyph(node, height || width ? Math.min(width ?? Infinity, height ?? Infinity) : null);
     target.classList.toggle("picture", glyph === null);
     if (glyph !== null) {
-        glyph.style.color = tint ?? "";
         target.replaceChildren(glyph);
         return;
     }
@@ -1452,7 +1494,6 @@ function renderImage(node, target) {
     // CSS can't color a picture, but can cut a color out by one.
     image.style.opacity = "0";
     const color = element("span", "picture-tint");
-    color.style.backgroundColor = tint;
     color.style.mask = `url("${image.src}") center / ${maskSize} no-repeat`;
     target.replaceChildren(image, color);
 }
@@ -1997,13 +2038,17 @@ function applyViewProperties(node) {
     // An Apple Watch shows a control with a shape of its own as the List's row itself.
     const isRow = platform === "watchos" && ownShapeTypes.has(node.type) && isInList(node) && !target.classList.contains("compact") && node.type !== "IconButton" && node.type !== "Slider";
     const shapeStyle = isRow ? node.wrapper.style : style;
+    const animation = animationOf(node);
+    // Also for when it has left (lookOutside).
+    node.transitions = (attribute(node, "Transition") ?? "").split(", ");
+    showTransitions(node, animation, new Set([style, shapeStyle]));
     if (node.type === "Card") {
-        showCardBackground(node, shapeStyle);
+        showCardBackground(node, shapeStyle, animation);
     } else {
-        shapeStyle.background = cssBackground(node);
+        showBackground(node, shapeStyle, animation);
     }
     if (node.type !== "Card" && (ownShapeTypes.has(node.type) || node.type === "Label" || node.type === "LabeledContent")) {
-        target.classList.toggle("filled", shapeStyle.background !== "");
+        target.classList.toggle("filled", node.background.css !== "");
         style.color = contentColor(attribute(node, "TextColor")) ?? "";
     }
 
@@ -2277,17 +2322,24 @@ function hexColor(value) {
 // hosts draw them (a linear one's bands are square to the line on screen, a radial one is a circle sized from the longer side), by an
 // SVG picture without a size of its own, which follows the element's.
 function cssBackground(node) {
+    return drawnBackground(backgroundOf(node));
+}
+
+function backgroundOf(node) {
     const value = attribute(node, "Background");
     if (!value || isWithoutFills() || (isAmbient && (node.type === "Page" || node.type === "Tab"))) {
-        return "";
+        return null;
     }
     const parsed = parseBackground(value.split(" "));
     if (!parsed) {
         console.warn(`Watchious: unknown Background value ${value} on ${node.type}`);
-        return "";
     }
-    if (parsed.shape === "color") {
-        return parsed.color;
+    return parsed;
+}
+
+function drawnBackground(parsed) {
+    if (parsed === null || parsed.shape === "color") {
+        return parsed?.color ?? "";
     }
     const percent = (number) => `${number * 100}%`;
     let content;
@@ -2498,14 +2550,12 @@ function renderProgress(node) {
     } else if (style === "Circular" || (style === "Automatic" && platform === "wearos")) {
         const ring = element("div", "ring");
         ring.style.width = `${Math.min(attribute(node, "WidthRequest") ?? 48, attribute(node, "HeightRequest") ?? 48, 48)}px`;
-        ring.style.setProperty("--fraction", Math.min(Math.max(Number(value), 0), 1));
         parts.push(ring);
     } else {
-        const progress = element("progress");
-        progress.max = 1;
-        progress.value = Number(value);
-        parts.push(progress);
+        parts.push(element("div", "progress-bar"));
     }
+    // On the control, which stays, so that it can move.
+    target.style.setProperty("--fraction", Math.min(Math.max(Number(value ?? 0), 0), 1));
     target.replaceChildren(...parts);
 }
 
@@ -2531,4 +2581,275 @@ function renderPicker(node) {
         }));
     }
     target.select.selectedIndex = Number(attribute(node, "SelectedIndex") ?? 0);
+}
+
+// How a control gets to its new look (View.Animation in C#), with the curves that both hosts have. Null for one that is there at once.
+function animationOf(node, name = "Animation") {
+    const value = attribute(node, name);
+    if (value === null) {
+        return null;
+    }
+    const [curve, seconds, bounce] = value.split(" ");
+    const easing = { Linear: "linear", EaseIn: "ease-in", EaseOut: "ease-out", EaseInOut: "ease-in-out" }[curve];
+    if (easing) {
+        return { seconds: Number(seconds), easing };
+    }
+    if (curve !== "Spring") {
+        console.warn(`Watchious: unknown ${name} value ${value} on ${node.type}`);
+        return springOf();
+    }
+    return springOf(Number(seconds), Number(bounce));
+}
+
+// CSS has no springs, but takes the points of a curve.
+function springOf(seconds = 0.5, bounce = 0) {
+    const speed = 2 * Math.PI / seconds;
+    const damping = 1 - bounce;
+    const swing = speed * Math.sqrt(1 - damping ** 2);
+    const rest = (time) => Math.exp(-damping * speed * time)
+        * (bounce === 0 ? 1 + speed * time : Math.cos(swing * time) + damping * speed / swing * Math.sin(swing * time));
+    // By then less than a thousandth of the way is left.
+    const duration = 9.3 / (damping * speed);
+    const count = Math.ceil(40 / damping);
+    const points = Array.from({ length: count }, (_, index) => (1 - rest(index / count * duration)).toFixed(4));
+    return { seconds: duration, easing: `linear(${points.join(", ")}, 1)` };
+}
+
+function canMove() {
+    return !isAmbient && !accessibility.has("ReduceMotion") && root.element.animate !== undefined;
+}
+
+function showTransitions(node, animation, styles) {
+    // Without an Animation, Wear OS's rings and bars move as Material's do. A timer's move all the time.
+    const isValue = (node.type === "ProgressView" || node.type === "Gauge") && !node.attributes.has("TimerStart");
+    const fraction = isValue ? animation ?? (platform === "wearos" ? springOf(0.35) : null) : null;
+    const transitions = [["opacity", animation], ["color", animation], ["background-color", animation], ["--fraction", fraction]]
+        .filter(([, used]) => used !== null && canMove())
+        .map(([name, used]) => `${name} ${used.seconds}s ${used.easing}`);
+    for (const style of styles) {
+        style.transition = transitions.join(", ");
+    }
+}
+
+// CSS moves a color, but no gradient, so the page draws each picture of its way.
+function showBackground(node, style, animation) {
+    const last = node.background?.style === style ? node.background : null;
+    const to = backgroundOf(node);
+    const css = drawnBackground(to);
+    if (last?.css === css) {
+        return;
+    }
+    const isColor = (background) => !background?.numbers;
+    const from = last ? last.shown : to;
+    node.background = { style, css, shown: to };
+    last?.clock?.cancel();
+    style.background = css;
+    const way = animation !== null && canMove() && !(isColor(from) && isColor(to)) ? alikeGradients(from, to) : null;
+    if (way === null) {
+        return;
+    }
+    const background = node.background;
+    background.clock = play(node.element, [], animation);
+    const draw = () => {
+        const progress = background.clock.effect.getComputedTiming().progress;
+        background.shown = progress === null ? to : gradientBetween(...way, progress);
+        if (node.background === background) {
+            style.background = drawnBackground(background.shown);
+            if (progress !== null) {
+                requestAnimationFrame(draw);
+            }
+        }
+    };
+    draw();
+}
+
+// From or to a color, or nothing, it is the same gradient in only that color. Null for two of another kind.
+function alikeGradients(one, other) {
+    const like = (background, gradient) => background?.numbers ? background : {
+        ...gradient,
+        stops: gradient.stops.map((stop) => ({ ...stop, color: background?.color ?? `${stop.color.slice(0, 7)}00` })),
+    };
+    const gradients = [like(one, other), like(other, one)];
+    return gradients[0].shape === gradients[1].shape && gradients[0].stops.length === gradients[1].stops.length ? gradients : null;
+}
+
+function gradientBetween(from, to, progress) {
+    const between = (one, other) => one + (other - one) * progress;
+    return {
+        shape: to.shape,
+        numbers: to.numbers.map((number, index) => between(from.numbers[index], number)),
+        stops: to.stops.map((stop, index) => ({ offset: between(from.stops[index].offset, stop.offset), color: colorBetween(from.stops[index].color, stop.color, between) })),
+    };
+}
+
+function colorBetween(from, to, between) {
+    // A transparent color has none of its own.
+    const [first, second] = [from, to].map((color, index) => (color.endsWith("00") ? `${[to, from][index].slice(0, 7)}00` : color));
+    const channel = (color, start) => parseInt(color.slice(start, start + 2), 16);
+    return `#${[1, 3, 5, 7].map((start) => Math.round(Math.min(Math.max(between(channel(first, start), channel(second, start)), 0), 255)).toString(16).padStart(2, "0")).join("")}`;
+}
+
+// The animations that run now.
+const moves = new Set();
+
+function play(target, keyframes, { seconds, easing }, onEnd = () => {}) {
+    const move = target.animate(keyframes, { duration: seconds * 1000, easing });
+    move.target = target;
+    moves.add(move);
+    move.onfinish = () => {
+        moves.delete(move);
+        onEnd();
+    };
+    return move;
+}
+
+function stopMoves() {
+    for (const move of [...moves]) {
+        move.finish();
+        move.onfinish();
+    }
+}
+
+// The controls in the tree and visible, since the last time the page was drawn.
+let shownNodes = new Set();
+// Pictures of the controls that have left, for as long as that takes.
+const leavingBoxes = new Set();
+// The labels whose digits roll to another text.
+const rollingLabels = [];
+
+// How controls come and go (View.Transition in C#), and those beside them make room. This is before the page is drawn again, and what
+// it returns is for afterwards.
+function startMoves() {
+    if (root.element.animate === undefined) {
+        return () => {};
+    }
+
+    const lastNodes = shownNodes;
+    shownNodes = new Set([...nodes.values()].filter(isVisible));
+    const isMoving = (node, others) => canMove() && node.attributes.has("Transition") && others.has(containerOf(node));
+    const coming = [...shownNodes].filter((node) => !lastNodes.has(node) && isMoving(node, lastNodes));
+    const leaving = [...lastNodes].filter((node) => !shownNodes.has(node) && isMoving(node, shownNodes)).map((node) => {
+        const box = boxOf(node);
+        return { node, container: box.parentNode, picture: box.cloneNode(true) };
+    });
+    const hasChanged = coming.length + leaving.length > 0;
+    // Where the controls are on their way, but not how those that come look.
+    const [ways, looks] = [[...moves].filter((move) => move.isWay), [...moves].filter((move) => !move.isWay)];
+    looks.forEach((move) => (move.effect.target = null));
+    const places = hasChanged ? placesOf(lastNodes) : null;
+    ways.forEach((move) => (move.effect.target = null));
+
+    return () => {
+        if (hasChanged) {
+            const animation = animationOf((coming[0] ?? leaving[0].node)) ?? springOf();
+            const newPlaces = placesOf(shownNodes);
+            ways.forEach((move) => {
+                move.cancel();
+                moves.delete(move);
+            });
+            showWays(root, places, newPlaces, animation, [0, 0]);
+            leaving.forEach((left) => leave(left, places.get(left.node)));
+            coming.forEach((node) => play(boxOf(node), [{ ...lookOutside(node, -1), offset: 0 }], animationOf(node) ?? springOf()));
+        } else {
+            ways.forEach((move) => (move.effect.target = move.target));
+        }
+        looks.forEach((move) => (move.effect.target = move.target));
+        rollingLabels.splice(0).forEach(rollDigits);
+    };
+}
+
+// A Grid's cells are in the Grid itself.
+function containerOf(node) {
+    return node.parent?.type === "GridRow" ? node.parent.parent : node.parent;
+}
+
+// With the row of a List around it.
+function boxOf(node) {
+    return node.wrapper ?? node.element;
+}
+
+function placesOf(shown) {
+    const boxes = [...shown].filter((node) => node !== root && node.element.style && boxOf(node).isConnected);
+    return new Map(boxes.map((node) => [node, boxOf(node).getBoundingClientRect()]));
+}
+
+// From where a control was to where it is now. What is in it goes along, and has only its own way on top of that.
+function showWays(node, places, newPlaces, animation, containersWay) {
+    const [from, to] = [places.get(node), newPlaces.get(node)];
+    let way = containersWay;
+    if (from?.width > 0 && to?.width > 0) {
+        way = [from.left + from.width / 2 - to.left - to.width / 2, from.top + from.height / 2 - to.top - to.height / 2];
+        const [x, y] = [way[0] - containersWay[0], way[1] - containersWay[1]];
+        if (Math.hypot(x, y) > 0.5) {
+            play(boxOf(node), [{ transform: `translate(${x}px, ${y}px)`, offset: 0 }], animation).isWay = true;
+        }
+    }
+    node.children.forEach((child) => showWays(child, places, newPlaces, animation, way));
+}
+
+// How a control looks before it has come, or after it has left on the other side. The rows of a List only fade, as on both watches.
+function lookOutside(node, side) {
+    const kinds = isInList(node) ? ["Opacity"] : node.transitions;
+    return {
+        ...(kinds.includes("Opacity") ? { opacity: 0 } : {}),
+        ...(kinds.includes("Scale") ? { scale: 0 } : {}),
+        ...(kinds.includes("Slide") ? { translate: `${side * 100}% 0` } : {}),
+    };
+}
+
+function leave({ node, container, picture }, place) {
+    if (!place || !container.isConnected) {
+        return;
+    }
+    picture.classList.add("leaving");
+    picture.inert = true;
+    Object.assign(picture.style, { left: "0", top: "0", width: `${place.width}px`, height: `${place.height}px` });
+    leavingBoxes.add(picture);
+    container.append(picture);
+    const now = picture.getBoundingClientRect();
+    picture.style.left = `${place.left - now.left}px`;
+    picture.style.top = `${place.top - now.top}px`;
+    play(picture, [{ ...lookOutside(node, 1), offset: 1 }], animationOf(node) ?? springOf(), () => {
+        leavingBoxes.delete(picture);
+        picture.remove();
+    });
+}
+
+// The changed part of a text rolls up to a larger number and down to a smaller one, as on both watches.
+function rollDigits({ node, span, from, to }) {
+    const isOneLine = () => span.getBoundingClientRect().height < 2 * parseFloat(getComputedStyle(span).fontSize);
+    if (!canMove() || !span.isConnected || span.childElementCount > 0 || !isOneLine()) {
+        return;
+    }
+    const shorter = Math.min(from.length, to.length);
+    let start = 0;
+    while (start < shorter && from[start] === to[start]) {
+        start++;
+    }
+    let end = 0;
+    while (end < shorter - start && from.at(-1 - end) === to.at(-1 - end)) {
+        end++;
+    }
+    const rolling = element("span", "rolling");
+    const [oldPart, newPart] = [element("span", "old"), element("span")];
+    oldPart.textContent = from.slice(start, from.length - end);
+    oldPart.setAttribute("aria-hidden", "true");
+    newPart.textContent = to.slice(start, to.length - end);
+    rolling.append(newPart, oldPart);
+    span.replaceChildren(to.slice(0, start), rolling, to.slice(to.length - end));
+
+    const animation = animationOf(node) ?? springOf();
+    const side = numberIn(to) < numberIn(from) ? -1 : 1;
+    play(newPart, [{ translate: `0 ${side * 50}%`, opacity: 0, offset: 0 }], animation);
+    play(oldPart, [{ translate: `0 ${side * -50}%`, opacity: 0, offset: 1 }], animation, () => {
+        if (rolling.parentNode === span) {
+            span.textContent = to;
+        }
+    });
+}
+
+// Its digits as one number, which is enough to tell which one of two times or prices is larger.
+function numberIn(text) {
+    const digits = Number(text.replace(/\D/g, ""));
+    return /^\s*[-\u2212]/.test(text) ? -digits : digits;
 }

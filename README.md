@@ -426,6 +426,7 @@ under MAUI's names, and they look the same on both watches and in the preview:
 | `OnTapped`, `NumberOfTapsRequired`, `OnLongPressed`, `OnSwiped` | [Taps, long presses and swipes](#taps-long-presses-and-swipes) |
 | `InputTransparent` | `true` lets touches through the control and every one in it |
 | `IsPrivate` | `true` hides the control [on the always-on screen](#the-always-on-screen) |
+| `Animation`, `Transition` | How the control gets to its next look, and how it [comes and goes](#animations) |
 | `BackgroundColor`, `Background` | A color or one of MAUI's brushes. The brush wins |
 
 - A control that is smaller than its size sits in the middle of it.
@@ -991,6 +992,63 @@ A page says what else has to change:
 
 The Counter sample's Dimmed screen page shows all of it.
 
+### Animations
+
+C# says how a change should look, and the watch draws every step of it by itself:
+
+```razor
+<ProgressView Value="@done" Animation="Animation.EaseInOut(0.8)" />
+<Label ContentTransition="ContentTransition.NumericText">@laps</Label>
+@if (isRecord)
+{
+    <Label Transition="Transition.Opacity | Transition.Scale">New record!</Label>
+}
+```
+
+| | What moves |
+|---|---|
+| `Animation` | A control's `Opacity`, `Background` and `TextColor`, an `Image`'s `TintColor`, and the value of a `ProgressView` or `Gauge`. Anything else, such as another text or size, is there at once |
+| `Transition` | The control when it comes or goes, with `@if`, in a loop or by `IsVisible`: it fades (`Opacity`), grows (`Scale`) or slides in from the left and out to the right (`Slide`), alone or together. The ones beside it make room |
+| `ContentTransition` | The digits of a `Label` that change: they roll up to a larger number and down to a smaller one. `NumericText` works for a timer, too |
+| `BackgroundAnimation` | A page's own background, set in C# like its `Background` |
+
+- `Animation.Linear`, `EaseIn`, `EaseOut` and `EaseInOut` take their seconds, and `Spring` also a bounce. A `Transition` and
+  `ContentTransition` use the control's `Animation`, or `Animation.Default`, a spring of half a second.
+- A glow that breathes needs one change for each breath, instead of one for each step:
+
+```razor
+@inherits PageBase
+
+@code {
+    private void BreatheIn()
+    {
+        BackgroundAnimation = Animation.EaseInOut(4);
+        Background = new RadialGradientBrush([new GradientStop(Colors.Teal, 0), new GradientStop(Colors.Black, 1)], new Point(0.5, 0.5), 0.75);
+    }
+}
+```
+
+- Give a control in a loop a `@key`. Without one, Blazor changes the texts of the rows and removes the last one, so that is the row that
+  leaves.
+- A `List`, `ScrollView` or `TabView` with a `Transition` comes in place of a page's spinner with it.
+- A row of a `List` that has a `Transition` always fades, in the platform's own way. Digits roll at SwiftUI's own speed on an Apple Watch.
+- A gradient moves into another one of the same kind with as many stops. Other backgrounds fade into each other.
+- With the watch's setting for less motion (Reduce Motion on an Apple Watch, Remove animations on Wear OS), and on the
+  [dimmed screen](#the-always-on-screen), everything changes at once. `IAccessibilitySettings` tells the page, for what it moves itself:
+
+```razor
+@inject IAccessibilitySettings Accessibility
+
+@if (!Accessibility.IsReduceMotionEnabled)
+{
+    <Confetti />
+}
+```
+
+It also knows `IsReduceTransparencyEnabled` (Apple Watch only), `IsHighContrastEnabled` (on Wear OS since version 6) and
+`IsScreenReaderEnabled`, and raises `SettingsChanged`. The [preview](#preview-inspector-and-live-mode) has a switch for each under
+"Accessibility". The Counter sample's Animations page shows all of it.
+
 ### Accessibility
 
 VoiceOver and TalkBack read a control's `Text`, whether it is on or off, how far a progress view or gauge is, and a page's title and a
@@ -1228,6 +1286,7 @@ The Counter sample's Dialogs page has one of each.
 | `IAppInfo` | the app's Info.plist | `PackageManager` |
 | `IFileSystem` | `Library` and `Library/Caches` | the app's files and cache folders |
 | `ITextToSpeech` | `AVSpeechSynthesizer` | `TextToSpeech`: ⚠️ at most 4,000 characters at a time, a longer text throws `ArgumentException` (https://github.com/Kebechet/Watchious/issues/31) |
+| `IAccessibilitySettings` ([more](#animations)) | SwiftUI's environment: `accessibilityReduceMotion`, `accessibilityReduceTransparency`, `colorSchemeContrast`, `accessibilityVoiceOverEnabled` | `AccessibilityManager` and the "Remove animations" setting |
 | `ISemanticScreenReader` | `AccessibilityNotification.Announcement`, for VoiceOver | an `AccessibilityEvent` of type announcement, for TalkBack |
 
 The names and shapes are MAUI Essentials' where it has the API (`IGeolocation`, `ISecureStorage`, `IAccelerometer`,
@@ -1848,7 +1907,8 @@ NativeAOT has no C# debugger on Apple Watch, so Watchious brings two development
   breakpoints in its pages and services work. The watch APIs have stand-ins (haptics are logged). The list at the
   top of the page changes the watch: every Apple Watch size that watchOS 27 runs on, and small, large, square and
   rectangular Wear OS watches. The app gets the new size (`IDeviceDisplay`) and shows its open pages again. An app in several
-  [languages](#localization) has a list of them, too, and "Always-on" dims the watch's [screen](#the-always-on-screen).
+  [languages](#localization) has a list of them, too, "Always-on" dims the watch's [screen](#the-always-on-screen), and "Accessibility"
+  has the watch's settings that [IAccessibilitySettings](#animations) tells.
 - **Inspector:** `dotnet run -f net10.0 -- --inspector` starts a page that mirrors an app running on a watch,
   simulator or emulator, next to its live UI tree and a log of patches, events and errors. Clicks on the mirror
   happen in the app on the watch. A Debug build of the app connects when it is started with the inspector's address,

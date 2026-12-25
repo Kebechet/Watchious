@@ -4,7 +4,7 @@ import Foundation
 // app starts. A completion carries the token C# passed to the call it finishes and a result.
 public typealias WatchiousEssentialsCompletionCallback = @convention(c) (Int64, Int32) -> Void
 public typealias WatchiousEssentialsStateCallback = @convention(c) (Int32) -> Void
-public typealias WatchiousAmbientTickCallback = @convention(c) () -> Void
+public typealias WatchiousSignalCallback = @convention(c) () -> Void
 public typealias WatchiousLocationCallback = @convention(c) (Int64, UnsafePointer<Double>) -> Void
 public typealias WatchiousSensorCallback = @convention(c) (Int32, Double, Double, Double, Double) -> Void
 public typealias WatchiousNotificationResponseCallback = @convention(c) (Int64, UnsafePointer<CChar>) -> Void
@@ -18,7 +18,8 @@ final class WatchiousEssentialsCallbacks: @unchecked Sendable {
     var completion: WatchiousEssentialsCompletionCallback?
     var appState: WatchiousEssentialsStateCallback?
     var ambient: WatchiousEssentialsStateCallback?
-    var ambientTick: WatchiousAmbientTickCallback?
+    var ambientTick: WatchiousSignalCallback?
+    var accessibilitySettings: WatchiousSignalCallback?
     var location: WatchiousLocationCallback?
     var locationFailed: WatchiousEssentialsCompletionCallback?
     var sensor: WatchiousSensorCallback?
@@ -37,7 +38,8 @@ public func watchiousEssentialsSetCallbacks(
     _ completion: WatchiousEssentialsCompletionCallback,
     _ appState: WatchiousEssentialsStateCallback,
     _ ambient: WatchiousEssentialsStateCallback,
-    _ ambientTick: WatchiousAmbientTickCallback,
+    _ ambientTick: WatchiousSignalCallback,
+    _ accessibilitySettings: WatchiousSignalCallback,
     _ location: WatchiousLocationCallback,
     _ locationFailed: WatchiousEssentialsCompletionCallback,
     _ sensor: WatchiousSensorCallback,
@@ -51,6 +53,7 @@ public func watchiousEssentialsSetCallbacks(
     callbacks.appState = appState
     callbacks.ambient = ambient
     callbacks.ambientTick = ambientTick
+    callbacks.accessibilitySettings = accessibilitySettings
     callbacks.location = location
     callbacks.locationFailed = locationFailed
     callbacks.sensor = sensor

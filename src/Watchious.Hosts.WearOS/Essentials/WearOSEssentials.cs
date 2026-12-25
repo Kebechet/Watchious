@@ -61,5 +61,6 @@ internal static class WearOSEssentials
         services.AddSingleton<IFileSystem>(new WearOSFileSystem(context));
         services.AddSingleton<ITextToSpeech>(_ => new WearOSTextToSpeech(context));
         services.AddSingleton<ISemanticScreenReader>(new WearOSSemanticScreenReader(context));
+        services.AddSingleton<IAccessibilitySettings>(provider => new WearOSAccessibilitySettings(context, provider.GetRequiredService<WatchEvents>()));
     }
 }

@@ -1,5 +1,6 @@
 import Accessibility
 import SwiftUI
+import WatchKit
 
 // What VoiceOver says for a control and what UI tests find it by (View.cs).
 struct AccessibilityModifier: ViewModifier {
@@ -41,6 +42,53 @@ extension UiNode {
     fileprivate var canBeUsed: Bool {
         !events.isEmpty || type == "List" || type == "ScrollView" || type == "TabView" || children.contains { $0.canBeUsed }
     }
+}
+
+// The user's settings for IAccessibilitySettings, as the bits of WatchOSAccessibilitySettings in C#.
+final class WatchiousAccessibilitySettings: @unchecked Sendable {
+    static let shared = WatchiousAccessibilitySettings()
+
+    private(set) var bits: Int32 = 0
+
+    // Before the app starts, and so before SwiftUI has an environment. WatchKit doesn't know the other two.
+    @MainActor
+    func readAtStart() {
+        bits = Self.bits(
+            reduceMotion: WKAccessibilityIsReduceMotionEnabled(), reduceTransparency: false, highContrast: false,
+            voiceOver: WKAccessibilityIsVoiceOverRunning())
+    }
+
+    func update(_ newBits: Int32) {
+        guard newBits != bits else {
+            return
+        }
+        bits = newBits
+        WatchiousEssentialsCallbacks.shared.accessibilitySettings?()
+    }
+
+    static func bits(reduceMotion: Bool, reduceTransparency: Bool, highContrast: Bool, voiceOver: Bool) -> Int32 {
+        (reduceMotion ? 1 : 0) | (reduceTransparency ? 2 : 0) | (highContrast ? 4 : 0) | (voiceOver ? 8 : 0)
+    }
+}
+
+struct AccessibilitySettingsReporter: ViewModifier {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+
+    func body(content: Content) -> some View {
+        let bits = WatchiousAccessibilitySettings.bits(
+            reduceMotion: reduceMotion, reduceTransparency: reduceTransparency, highContrast: contrast == .increased, voiceOver: voiceOver)
+        content.onChange(of: bits, initial: true) { _, bits in
+            WatchiousAccessibilitySettings.shared.update(bits)
+        }
+    }
+}
+
+@_cdecl("watchious_accessibility_settings")
+public func watchiousAccessibilitySettings() -> Int32 {
+    WatchiousAccessibilitySettings.shared.bits
 }
 
 @_cdecl("watchious_accessibility_announce")

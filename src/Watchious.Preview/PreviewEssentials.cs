@@ -59,6 +59,7 @@ internal static class PreviewEssentials
         services.AddSingleton<IFileSystem>(new PreviewFileSystem(AppInfo));
         services.AddSingleton<ITextToSpeech, PreviewTextToSpeech>();
         services.AddSingleton<ISemanticScreenReader, PreviewSemanticScreenReader>();
+        services.AddSingleton<IAccessibilitySettings>(provider => new PreviewAccessibilitySettings(watch, provider.GetRequiredService<WatchEvents>()));
     }
 
     private static ILogger PreviewLog(ILoggerFactory loggers)

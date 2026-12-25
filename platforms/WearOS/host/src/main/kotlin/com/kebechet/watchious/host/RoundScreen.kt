@@ -48,6 +48,9 @@ private const val MAX_UNSETTLED_CHANGES = 5
 internal class RoundArea(private val diameter: Float, private val edgePadding: Float) {
     var coordinates: LayoutCoordinates? = null
 
+    // The ones that come or go now, with which the rows beside them move.
+    val moving = mutableSetOf<ShownChild>()
+
     // How much of the left and the right side of a column isn't on the screen where the row is; with scrolling, where it is once
     // the content is scrolled to the top or the bottom, as in between it can be anywhere.
     fun sidesOutside(row: LayoutCoordinates, column: LayoutCoordinates, corner: Float, space: InnerSpace): Sides {
@@ -146,7 +149,7 @@ internal fun Modifier.withinRoundScreen(node: UiNode, parent: LayoutParent): Mod
     return onGloballyPositioned { row ->
         val column = row.parentLayoutCoordinates
         if (column != null) {
-            fit.change(area.sidesOutside(row, column, corner, space))
+            fit.change(area.sidesOutside(row, column, corner, space), isMoving = area.moving.any { it.isMoving })
         }
     }.insideOf(node) { fit.sides }
 }
@@ -213,15 +216,18 @@ private fun UiNode.isColumn(): Boolean = type == "VStack" || type == "DigitalCro
 private class RoundFit {
     var sides by mutableStateOf(Sides.None)
         private set
+    private var hasPlace = false
     private var changes = 0
     private var changedAt = 0L
 
     // A narrower text gets higher and moves the other rows, which may then get another width and move this one. So that they
     // can't push each other back and forth forever, a row that keeps changing only gets narrower.
-    fun change(newSides: Sides) {
-        if (newSides == sides) {
+    fun change(newSides: Sides, isMoving: Boolean) {
+        // A row that moves gets the width of its last place, instead of another one at each step.
+        if (newSides == sides || (isMoving && hasPlace)) {
             return
         }
+        hasPlace = true
         val now = SystemClock.uptimeMillis()
         if (now - changedAt > SETTLED_MILLIS) {
             changes = 0

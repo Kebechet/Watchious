@@ -15,81 +15,118 @@ import androidx.compose.ui.graphics.RadialGradientShader
 import androidx.compose.ui.graphics.Shader
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.lerp
 import androidx.wear.compose.material3.ColorScheme
 import androidx.wear.compose.material3.MaterialTheme
 
 // The page drawn on its background. The same Box with or without one keeps the page's state when the background changes.
 @Composable
 internal fun PageBackground(page: UiNode, content: @Composable () -> Unit) {
-    val brush = page.background()
-    Box(Modifier.fillMaxSize().drawBehind { if (brush != null) drawRect(brush) }) {
+    Box(Modifier.fillMaxSize().then(page.drawnBackground(animation = "BackgroundAnimation"))) {
         content()
     }
+}
+
+// For a control with a shape of its own. From one brush to another kind it changes at once.
+@Composable
+internal fun UiNode.background(): Brush? {
+    val move = movingBackground("Animation")
+    return ((move.value as? BrushFill) ?: (move.to as? BrushFill))?.brush
+}
+
+// A rectangle behind the page or the control. While it changes, only that is drawn again.
+@Composable
+internal fun UiNode.drawnBackground(animation: String): Modifier {
+    val move = movingBackground(animation)
+    return if (move.to == null && !move.isAnimated) Modifier else Modifier.drawBehind { move.value?.draw(this, alpha = 1f) }
 }
 
 // The Background of a page or a control as C# resolved it (Brush.ToProtocol): a color (parseColor), or "linear x1 y1 x2 y2" or
 // "radial cx cy r" followed by each stop's color and offset. Points are relative to what it is drawn on, and a radial radius is a
 // fraction of the longer side, as in MAUI. There is none on the dimmed screen.
 @Composable
-internal fun UiNode.background(): Brush? {
+private fun UiNode.movingBackground(animation: String): Move<Fill?> {
     val value = attribute("Background")
     val theme = MaterialTheme.colorScheme
     val isAmbient = LocalIsAmbient.current
-    return remember(value, theme, isAmbient) {
-        if (value.isNullOrEmpty() || isAmbient) null else parseBrush(value.split(' '), theme) ?: run {
+    val fill = remember(value, theme, isAmbient) {
+        if (value.isNullOrEmpty() || isAmbient) null else parseFill(value.split(' '), theme) ?: run {
             reportUnknownValue(value, "Background", type)
             null
         }
     }
+    return rememberMove(fill, animation(animation), ::between)
 }
 
-private fun parseBrush(parts: List<String>, theme: ColorScheme): Brush? {
+private sealed interface Fill {
+    fun draw(scope: DrawScope, alpha: Float)
+}
+
+private enum class FillShape(val numberCount: Int) { COLOR(0), LINEAR(4), RADIAL(3) }
+
+private data class BrushFill(val shape: FillShape, val numbers: List<Float>, val colors: List<Color>, val offsets: List<Float>) : Fill {
+    val brush: Brush = if (shape == FillShape.COLOR) SolidColor(colors[0]) else object : ShaderBrush() {
+        override fun createShader(size: Size): Shader = shader(size)
+    }
+
+    override fun draw(scope: DrawScope, alpha: Float) = scope.drawRect(brush, alpha = alpha)
+
+    private fun shader(size: Size): Shader = if (shape == FillShape.LINEAR) {
+        LinearGradientShader(
+            from = Offset(numbers[0] * size.width, numbers[1] * size.height),
+            to = Offset(numbers[2] * size.width, numbers[3] * size.height),
+            colors = colors,
+            colorStops = offsets,
+        )
+    } else {
+        RadialGradientShader(
+            center = Offset(numbers[0] * size.width, numbers[1] * size.height),
+            // Android refuses a radius of 0.
+            radius = maxOf(numbers[2] * maxOf(size.width, size.height), 0.5f),
+            colors = colors,
+            colorStops = offsets,
+        )
+    }
+}
+
+private class FadingFill(private val from: Fill?, private val to: Fill?, private val progress: Float) : Fill {
+    override fun draw(scope: DrawScope, alpha: Float) {
+        from?.draw(scope, alpha * (1 - progress))
+        to?.draw(scope, alpha * progress)
+    }
+}
+
+private fun between(from: Fill?, to: Fill?, progress: Float): Fill? {
+    val share = progress.coerceIn(0f, 1f)
+    if (from !is BrushFill || to !is BrushFill || from.shape != to.shape || from.colors.size != to.colors.size) {
+        return FadingFill(from, to, share)
+    }
+    return BrushFill(
+        to.shape,
+        from.numbers.zip(to.numbers) { start, end -> between(start, end, share) },
+        from.colors.zip(to.colors) { start, end -> lerp(start, end, share) },
+        from.offsets.zip(to.offsets) { start, end -> between(start, end, share) },
+    )
+}
+
+private fun parseFill(parts: List<String>, theme: ColorScheme): Fill? {
     if (parts.size == 1) {
-        return theme.parseColor(parts[0])?.let(::SolidColor)
+        return theme.parseColor(parts[0])?.let { BrushFill(FillShape.COLOR, emptyList(), listOf(it), emptyList()) }
     }
 
-    return when (parts[0]) {
-        "linear" -> {
-            if (parts.size < 5) return null
-            val numbers = parts.slice(1..4).map { it.toFloatOrNull() ?: return null }
-            gradient(parts.drop(5), theme) { size, colors, offsets ->
-                LinearGradientShader(
-                    from = Offset(numbers[0] * size.width, numbers[1] * size.height),
-                    to = Offset(numbers[2] * size.width, numbers[3] * size.height),
-                    colors = colors,
-                    colorStops = offsets,
-                )
-            }
-        }
-        "radial" -> {
-            if (parts.size < 4) return null
-            val numbers = parts.slice(1..3).map { it.toFloatOrNull() ?: return null }
-            gradient(parts.drop(4), theme) { size, colors, offsets ->
-                RadialGradientShader(
-                    center = Offset(numbers[0] * size.width, numbers[1] * size.height),
-                    // Android refuses a radius of 0.
-                    radius = maxOf(numbers[2] * maxOf(size.width, size.height), 0.5f),
-                    colors = colors,
-                    colorStops = offsets,
-                )
-            }
-        }
-        else -> null
+    val shape = when (parts[0]) {
+        "linear" -> FillShape.LINEAR
+        "radial" -> FillShape.RADIAL
+        else -> return null
     }
-}
-
-private fun gradient(
-    stops: List<String>,
-    theme: ColorScheme,
-    shader: (size: Size, colors: List<Color>, offsets: List<Float>) -> Shader,
-): Brush? {
+    val stops = parts.drop(1 + shape.numberCount)
     if (stops.size < 4 || stops.size % 2 != 0) {
         return null
     }
 
+    val numbers = parts.subList(1, 1 + shape.numberCount).map { it.toFloatOrNull() ?: return null }
     val colors = stops.filterIndexed { index, _ -> index % 2 == 0 }.map { theme.parseColor(it) ?: return null }
     val offsets = stops.filterIndexed { index, _ -> index % 2 == 1 }.map { it.toFloatOrNull() ?: return null }
-    return object : ShaderBrush() {
-        override fun createShader(size: Size): Shader = shader(size, colors, offsets)
-    }
+    return BrushFill(shape, numbers, colors, offsets)
 }

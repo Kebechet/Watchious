@@ -22,6 +22,8 @@ internal static unsafe class WatchOSCallbacks
 
     public static WatchOSAmbientMode? AmbientMode { get; set; }
 
+    public static WatchOSAccessibilitySettings? AccessibilitySettings { get; set; }
+
     public static WatchOSGeolocation? Geolocation { get; set; }
 
     public static void Register()
@@ -31,7 +33,7 @@ internal static unsafe class WatchOSCallbacks
             return;
         }
 
-        WatchOSNative.EssentialsSetCallbacks(&OnCompleted, &OnAppState, &OnAmbient, &OnAmbientTick, &OnLocation, &OnLocationFailed, &OnSensor, &OnNotificationResponse, &OnBackgroundRefresh, &OnTransferFinished, &OnSession);
+        WatchOSNative.EssentialsSetCallbacks(&OnCompleted, &OnAppState, &OnAmbient, &OnAmbientTick, &OnAccessibilitySettings, &OnLocation, &OnLocationFailed, &OnSensor, &OnNotificationResponse, &OnBackgroundRefresh, &OnTransferFinished, &OnSession);
     }
 
     public static long NextToken()
@@ -110,6 +112,12 @@ internal static unsafe class WatchOSCallbacks
     private static void OnAmbientTick()
     {
         Raise(() => AmbientMode?.OnNativeAmbientTick());
+    }
+
+    [UnmanagedCallersOnly]
+    private static void OnAccessibilitySettings()
+    {
+        Raise(() => AccessibilitySettings?.OnNativeChanged());
     }
 
     [UnmanagedCallersOnly]

@@ -1,0 +1,59 @@
+@page "/breathe"
+@inherits PageBase
+@implements IDisposable
+
+@* One change for each breath: the watch draws every step of the glow by itself. *@
+<VStack Spacing="8">
+    <Label Style="TextStyle.Title">@(isIn ? "Breathe in" : "Breathe out")</Label>
+    @if (breaths > 0)
+    {
+        <Label Style="TextStyle.Numeral" ContentTransition="ContentTransition.NumericText" Transition="Transition.Opacity | Transition.Scale">@breaths</Label>
+    }
+</VStack>
+
+@code {
+    private const double BreathSeconds = 4;
+
+    private static readonly Color InColor = Color.FromArgb("#2BB3A3");
+    private static readonly Color OutColor = Color.FromArgb("#3D63D9");
+
+    private readonly PeriodicTimer timer = new(TimeSpan.FromSeconds(BreathSeconds));
+    private bool isIn;
+    private int breaths;
+
+    protected override void OnInitialized()
+    {
+        Background = Glow(OutColor, 0.25);
+        BackgroundAnimation = Animation.EaseInOut(BreathSeconds);
+    }
+
+    protected override void OnAfterRender(bool isFirst)
+    {
+        if (isFirst)
+        {
+            _ = BreatheAsync();
+        }
+    }
+
+    public void Dispose()
+    {
+        timer.Dispose();
+    }
+
+    private async Task BreatheAsync()
+    {
+        do
+        {
+            isIn = !isIn;
+            breaths += isIn ? 0 : 1;
+            Background = isIn ? Glow(InColor, 0.75) : Glow(OutColor, 0.25);
+            StateHasChanged();
+        }
+        while (await timer.WaitForNextTickAsync());
+    }
+
+    private static RadialGradientBrush Glow(Color color, double radius)
+    {
+        return new RadialGradientBrush([new GradientStop(color, 0), new GradientStop(Colors.Black, 1)], new Point(0.5, 0.5), radius);
+    }
+}

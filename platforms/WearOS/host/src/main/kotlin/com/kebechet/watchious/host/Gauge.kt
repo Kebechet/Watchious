@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.HorizontalAlignmentLine
@@ -50,12 +51,9 @@ internal fun WatchGauge(node: UiNode, modifier: Modifier) {
         progressBarRangeInfo = node.rangeInfo()
         texts.name?.let { contentDescription = it }
     }
+    val value by rememberProgress(node, node.rangeInfo().fraction(), isBar = node.isBarGauge())
     // As in WatchProgressView, the indicators need a function that reads the value itself.
-    val fraction = {
-        val info = node.rangeInfo()
-        val length = info.range.endInclusive - info.range.start
-        if (length > 0) (info.current - info.range.start) / length else 0f
-    }
+    val fraction = { value.value?.coerceIn(0f, 1f) ?: 0f }
     when (val style = node.attribute("Style")) {
         "Circular" -> RingGauge(node, fraction, texts, isOpen = true, gauge)
         "CircularCapacity" -> RingGauge(node, fraction, texts, isOpen = false, gauge)
@@ -73,6 +71,11 @@ private fun UiNode.rangeInfo(): ProgressBarRangeInfo {
     val from = attribute("From")?.toFloatOrNull() ?: 0f
     val through = maxOf(attribute("Through")?.toFloatOrNull() ?: 1f, from)
     return ProgressBarRangeInfo((attribute("Value")?.toFloatOrNull() ?: from).coerceIn(from, through), from..through)
+}
+
+private fun ProgressBarRangeInfo.fraction(): Float {
+    val length = range.endInclusive - range.start
+    return if (length > 0) (current - range.start) / length else 0f
 }
 
 private class GaugeTexts(node: UiNode) {

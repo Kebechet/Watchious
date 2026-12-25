@@ -1,7 +1,6 @@
 package com.kebechet.watchious.host
 
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
@@ -115,8 +114,8 @@ private fun CardChildren(node: UiNode, dispatch: EventDispatch) {
         LocalRoundArea provides null,
         LocalIsSilent provides (LocalIsSilent.current || node.spokenText() != null),
     ) {
-        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(DEFAULT_SPACING.dp)) {
-            ColumnChildren(node.children, dispatch, LayoutParent.CARD)
+        Column(Modifier.fillMaxWidth()) {
+            ColumnChildren(node.children, dispatch, LayoutParent.CARD, DEFAULT_SPACING.dp)
         }
     }
 }

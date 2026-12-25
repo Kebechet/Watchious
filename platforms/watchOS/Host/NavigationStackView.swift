@@ -76,7 +76,7 @@ struct PageView: View {
         let screen = Screen().with(page, in: theme)
         ScreenView(node: page, screen: screen, store: store)
             .containerBackground(for: .navigation) {
-                PageBackgroundView(style: screen.background)
+                PageBackgroundView(screen: screen)
             }
             // This stops the edge swipe too.
             .navigationBarBackButtonHidden(!page.isBackEnabled || page.asksOnBack)
@@ -108,6 +108,7 @@ extension WatchiousStore {
 // What a page or a TabView's tab shows around its content. A tab has that of its page too, after its own.
 struct Screen {
     private(set) var background: BackgroundStyle?
+    private(set) var backgroundAnimation: Animation?
     private(set) var title: String?
     private(set) var toolbarItems: [Toolbar.Item] = []
     private(set) var askedPage: UiNode?
@@ -115,6 +116,7 @@ struct Screen {
     func with(_ node: UiNode, in theme: AppTheme) -> Screen {
         var screen = self
         screen.background = BackgroundStyle(of: node, in: theme) ?? background
+        screen.backgroundAnimation = node.animation("BackgroundAnimation") ?? backgroundAnimation
         screen.title = node.attribute("Title") ?? title
         screen.toolbarItems = node.toolbarItems + toolbarItems
         screen.askedPage = node.asksOnBack ? node : askedPage
@@ -148,6 +150,7 @@ struct ScreenView: View {
                 NodeView(node: child, store: store)
             }
         }
+        .animatesChildren(node.placedChildren)
         .environment(\.watchiousScreen, screen)
         .environment(\.watchiousLayoutParent, node.fillsPage ? .column : .page)
         .scenePadding(node.fillsPage ? [] : .horizontal)

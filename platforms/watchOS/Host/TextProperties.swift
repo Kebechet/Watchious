@@ -9,16 +9,33 @@ struct LabelNode: View {
     @Environment(\.watchiousIsInSectionPart) private var isInSectionPart
     @Environment(\.appTheme) private var theme
     @Environment(\.isLuminanceReduced) private var isLuminanceReduced
+    @Environment(\.canMove) private var canMove
 
     var body: some View {
         // As in MAUI, a text with an alignment of its own has the whole width to align in.
         let spansWidth = parent != .row && node.attribute("HorizontalTextAlignment") != nil && !node.keepsOwnWidth
         let alignment = node.textAlignment(isLeading: isListRow || isInSectionPart || parent == .card)
-        let style = node.attribute("Style")
-        StyledText(text: node.shownText(isAmbient: isLuminanceReduced), node: node, font: isInSectionPart && style == "Body" ? nil : TextFont(named: style))
+        shownText
             .foregroundStyle(ifSet: node.textColor(in: theme))
             .multilineTextAlignment(alignment == .leading ? .leading : alignment == .trailing ? .trailing : .center)
             .frame(maxWidth: spansWidth ? .infinity : nil, alignment: Alignment(horizontal: alignment, vertical: .center))
+    }
+
+    @ViewBuilder
+    private var shownText: some View {
+        let style = node.attribute("Style")
+        let font = isInSectionPart && style == "Body" ? nil : TextFont(named: style)
+        let hasRollingDigits = node.hasRollingDigits
+        if hasRollingDigits, canMove, let interval = node.timerInterval {
+            RollingTimer(interval: interval, countsDown: node.countsDown) { text, seconds in
+                StyledText(text: text, node: node, font: font, number: seconds)
+            }
+        } else {
+            let text = node.shownText(isAmbient: isLuminanceReduced)
+            StyledText(
+                text: hasRollingDigits ? text.monospacedDigit() : text, node: node, font: font,
+                number: hasRollingDigits ? number(in: node.joinedText) : nil)
+        }
     }
 }
 
@@ -27,6 +44,8 @@ struct StyledText: View {
     let node: UiNode
     // Nil is the one around it.
     let font: TextFont?
+    // Of a Label whose digits roll.
+    var number: Double?
     // What a point becomes at the text size the user picked. As with Apple's styles, a large text grows less.
     @ScaledMetric(relativeTo: .body) private var hundredPoints: CGFloat = 100
     @ScaledMetric(relativeTo: .largeTitle) private var hundredLargePoints: CGFloat = 100
@@ -42,12 +61,15 @@ struct StyledText: View {
             .underline(decorations.contains("Underline"))
             .strikethrough(decorations.contains("Strikethrough"))
             .truncationMode(node.truncationMode)
-        // A Button has a limit of its own.
-        if let maxLines = node.maxLines {
-            styled.lineLimit(maxLines)
-        } else {
-            styled
+        Group {
+            // A Button has a limit of its own.
+            if let maxLines = node.maxLines {
+                styled.lineLimit(maxLines)
+            } else {
+                styled
+            }
         }
+        .modifier(TextChangeModifier(text: text, animation: node.animation(), number: number))
     }
 
     private var shownFont: Font? {

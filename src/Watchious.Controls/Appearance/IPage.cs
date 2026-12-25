@@ -16,6 +16,9 @@ public interface IPage : INotifyPropertyChanged
 
     Brush? Background { get; }
 
+    // How the page gets from one background to the next. Without one it changes at once.
+    Animation? BackgroundAnimation => null;
+
     string? Title => null;
 
     // Whether the watch's own ways back leave the page: Wear OS' swipe and back button, and watchOS' back button and edge swipe. The app
@@ -59,6 +62,14 @@ public abstract class PageBase : ComponentBase, IPage
     }
 
     public Brush? Background
+    {
+        get;
+        set => Set(ref field, value);
+    }
+
+    // How the page gets to a new Background, BackgroundColor or background of the theme. Set it before or with the background. Between
+    // brushes of the same kind with as many stops, each stop moves to its new place and color, such as a glow that grows; others fade.
+    public Animation? BackgroundAnimation
     {
         get;
         set => Set(ref field, value);

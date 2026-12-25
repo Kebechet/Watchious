@@ -13,10 +13,15 @@ struct FillView<S: Shape>: View {
     let style: BackgroundStyle
     let shape: S
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.canMove) private var canMove
 
     var body: some View {
         let isDimmed = !isEnabled || node.attribute("IsEnabled") == "false"
-        BackgroundView(style: style)
+        ZStack {
+            BackgroundView(style: style)
+        }
+            // A List's row is behind the control, and not part of it.
+            .animation(canMove ? node.animation() : nil, value: style)
             .clipShape(shape)
             .opacity(isDimmed ? disabledOpacity : 1)
     }

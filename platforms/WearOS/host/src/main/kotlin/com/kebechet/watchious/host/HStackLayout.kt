@@ -9,20 +9,23 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
+import kotlin.math.roundToInt
 
 // An HStack, whose children share its width as SwiftUI's do. Compose's Row gives each child all that is left, so a long text
 // would leave the next child no width at all, and that child, wrapped after every letter, the controls below it no height
 // (https://github.com/Kebechet/Watchious/issues/229).
 @Composable
 internal fun HStackLayout(node: UiNode, spacing: Dp, dispatch: EventDispatch, modifier: Modifier = Modifier) {
-    val children = node.children.filterNot { it.takesNoPlace() }
+    val shown = rememberShownChildren(node.children.filterNot { it.takesNoPlace() })
+    val children = shown.map { it.node }
     Layout(
         content = {
-            children.forEach { child -> key(child.id) { Box { RenderNode(child, dispatch, LayoutParent.ROW) } } }
+            shown.forEach { child -> key(child.node.id) { Box(child.modifier()) { RenderNode(child.node, dispatch, LayoutParent.ROW) } } }
         },
         modifier = modifier,
     ) { measurables, constraints ->
-        val gaps = spacing.roundToPx() * (measurables.size - 1).coerceAtLeast(0)
+        val gapsBefore = shown.gapsBefore(spacing.roundToPx())
+        val gaps = gapsBefore.sum()
         val (spacers, others) = children.indices.partition { children[it].type == "Spacer" }
         val leastSpaces = spacers.map { measurables[it].minIntrinsicWidth(constraints.maxHeight) }
         val wanted = others.map { if (children[it].takesAnyWidth()) Constraints.Infinity else measurables[it].maxIntrinsicWidth(constraints.maxHeight) }
@@ -39,15 +42,17 @@ internal fun HStackLayout(node: UiNode, spacing: Dp, dispatch: EventDispatch, mo
         val spaces = if (constraints.hasBoundedWidth) shareRest(leastSpaces, constraints.maxWidth - gaps - placed.values.sumOf { it.width }) else leastSpaces
         val placedSpacers = spacers.zip(spaces).associate { (index, width) -> index to measurables[index].measure(Constraints.fixedWidth(width)) }
         val placeables = children.indices.map { placed[it] ?: placedSpacers.getValue(it) }
-        val contentWidth = placeables.sumOf { it.width } + gaps
+        val placeWidths = placeables.mapIndexed { index, placeable -> (placeable.width * shown[index].share).roundToInt() }
+        val contentWidth = placeWidths.sum() + gaps
         val width = constraints.constrainWidth(contentWidth)
         val height = constraints.constrainHeight(placeables.maxOfOrNull { it.height } ?: 0)
         layout(width, height) {
             var x = (width - contentWidth).coerceAtLeast(0) / 2
             placeables.forEachIndexed { index, placeable ->
+                x += gapsBefore[index]
                 // Fill centers it too: no control stretches vertically.
                 placeable.placeRelative(x, children[index].verticalOptions().vertical().align(placeable.height, height))
-                x += placeable.width + spacing.roundToPx()
+                x += placeWidths[index]
             }
         }
     }
