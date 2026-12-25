@@ -159,6 +159,25 @@ before the new page is on its screen, opens it only once. That holds for a handl
 `await`; one that awaits something else first (`await SaveAsync(); await Navigation.GoToAsync(...)`) handles the
 second tap too, since no page covers its own yet.
 
+### Page titles
+
+A page that inherits `PageBase` has MAUI's `Title`:
+
+```razor
+@inherits PageBase
+
+@code {
+    protected override void OnInitialized() => Title = "Workouts";
+}
+```
+
+- **watchOS** shows it large above the content of the first page, and small under the clock on a page that was opened from another, as
+  SwiftUI's `navigationTitle`. A long one there runs along.
+- **Wear OS** has no title bar, so it follows Material: the title is the header above the content of the page's `List` or
+  `ScrollView`, and scrolls away with it. ⚠️ A page without one of these shows no title, because the clock has its place.
+- A change of `Title` changes the shown one. A screen reader reads it as a heading.
+- `Wear.TimeText` still puts a text before the clock, on Wear OS only.
+
 ### When a page appears
 
 A page below the top one stays as it is, so `OnInitialized` runs only once. To load again what another page may have changed,

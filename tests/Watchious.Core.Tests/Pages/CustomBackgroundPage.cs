@@ -40,9 +40,9 @@ public sealed class CustomBackgroundPage : ComponentBase, IPage
     }
 
     // A page's own data, which an app may also report through PropertyChanged.
-    public void ChangeTitle()
+    public void ChangeDistance()
     {
-        _propertyChanged?.Invoke(this, new PropertyChangedEventArgs("Title"));
+        _propertyChanged?.Invoke(this, new PropertyChangedEventArgs("Distance"));
     }
 
     protected override void OnInitialized()

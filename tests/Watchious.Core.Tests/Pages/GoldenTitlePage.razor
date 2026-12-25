@@ -1,0 +1,59 @@
+@* A page's title: a long one over a List with a section, changed to a short one, beside a toolbar item, gone, in a ScrollView, on a
+   page that doesn't scroll, and on a page opened from this one. Only the first page starts with the long one: watchOS scrolls it
+   sideways on others, which no picture can hold. *@
+@inherits PageBase
+@inject GoldenState State
+
+@switch (State.Step)
+{
+    case < 4:
+        <List>
+            <Section Header="Today">
+                <Button Text="Run" />
+            </Section>
+            <Button Text="Yoga" />
+        </List>
+        @if (State.Step == 2)
+        {
+            <ToolbarItem Icon="Icon.Settings" Text="Settings" Placement="ToolbarItemPlacement.TopTrailing" />
+        }
+        break;
+    case 4:
+        <ScrollView>
+            <VStack>
+                <Label>Run</Label>
+                <Button Text="Start" />
+                <Label>Yoga</Label>
+                <Button Text="Join" />
+            </VStack>
+        </ScrollView>
+        break;
+    default:
+        <VStack>
+            <Label>12:30</Label>
+            <Button Text="Finish" />
+        </VStack>
+        break;
+}
+
+@code {
+    protected override void OnInitialized()
+    {
+        SetTitle();
+        State.RefreshAsync = () => InvokeAsync(() =>
+        {
+            SetTitle();
+            StateHasChanged();
+        });
+    }
+
+    private void SetTitle()
+    {
+        Title = State.Step switch
+        {
+            0 => "Workouts of this week",
+            3 => null,
+            _ => "Workouts",
+        };
+    }
+}

@@ -14,6 +14,8 @@ public interface IPage : INotifyPropertyChanged
 
     Brush? Background { get; }
 
+    string? Title => null;
+
     // The page became the top one of the stack: it was opened, and is created and initialized but not drawn yet, or the page above
     // it was closed. An exception shows as the page's error. Ignored for a component inside another page.
     Task AppearAsync()
@@ -41,6 +43,14 @@ public abstract class PageBase : ComponentBase, IPage
     }
 
     public Brush? Background
+    {
+        get;
+        set => Set(ref field, value);
+    }
+
+    // What the page is about, in a word or two. watchOS shows it beside the clock, and large on the first page. Wear OS shows it as the
+    // header above the content of a List or ScrollView, and not at all on a page without one, where the clock has its place.
+    public string? Title
     {
         get;
         set => Set(ref field, value);

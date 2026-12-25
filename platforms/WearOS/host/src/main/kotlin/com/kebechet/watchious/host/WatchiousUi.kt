@@ -218,9 +218,10 @@ private fun WatchScrollView(node: UiNode, dispatch: EventDispatch) {
     var contentBottom by remember { mutableIntStateOf(0) }
     val spaceBelowContent = { scrollState.viewportSize + scrollState.value - contentBottom }
     val roundArea = rememberRoundArea()
-    val toolbar = LocalScreenEdges.current.toolbar
+    val edges = LocalScreenEdges.current
+    val toolbar = edges.toolbar
     EdgesScreenScaffold(scrollState, crown, spaceBelowContent, dispatch) { contentPadding: PaddingValues ->
-        val firstRow = toolbar.topRow?.node ?: node.edgeRow { it.firstOrNull() }
+        val firstRow = (edges.titleRow ?: toolbar.topRow)?.node ?: node.edgeRow { it.firstOrNull() }
         val lastRow = toolbar.bottomRow?.node ?: node.edgeRow { it.lastOrNull() }
         val top = maxOf(contentPadding.calculateTopPadding(), firstRow?.minimumTopPadding() ?: 0.dp)
         val bottom = maxOf(contentPadding.calculateBottomPadding(), lastRow?.minimumBottomPadding() ?: 0.dp)
@@ -246,6 +247,7 @@ private fun WatchScrollView(node: UiNode, dispatch: EventDispatch) {
                         .containerPadding(node),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
+                    ColumnTitleRow(edges.titleRow, dispatch)
                     ColumnToolbarRow(toolbar.topRow, TOP_ROW_PADDING, dispatch)
                     ColumnChildren(node.children, dispatch)
                     ColumnToolbarRow(toolbar.bottomRow, BOTTOM_ROW_PADDING, dispatch)

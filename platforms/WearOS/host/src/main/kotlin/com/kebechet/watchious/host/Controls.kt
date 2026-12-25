@@ -64,11 +64,12 @@ internal fun WatchList(node: UiNode, dispatch: EventDispatch) {
     val crown = rememberScreenCrown()
     // What takes no place would otherwise become an empty row.
     val rows = node.listItems()
-    val toolbar = LocalScreenEdges.current.toolbar
-    val items = listOfNotNull(toolbar.topRow) + rows + listOfNotNull(toolbar.bottomRow)
-    // When rows come or go, the list holds on to the one in its middle. One at its top stays there instead, as on watchOS: a
-    // footer that shows while the rows above it load would otherwise push the header off the screen.
-    DisposableEffect(items.map { it.node.id }) {
+    val edges = LocalScreenEdges.current
+    val toolbar = edges.toolbar
+    val items = listOfNotNull(edges.titleRow, toolbar.topRow) + rows + listOfNotNull(toolbar.bottomRow)
+    // When rows come or go, or the title gets another height, the list holds on to the row in its middle. One at its top stays there
+    // instead, as on watchOS: a footer that shows while the rows above it load would otherwise push the header off the screen.
+    DisposableEffect(edges.title, items.map { it.node.id }) {
         // Not drawn yet, it may be about to return to where the user left it.
         val isDrawn = state.layoutInfo.totalItemsCount > 0
         if (isDrawn && !state.canScrollBackward) {
@@ -110,7 +111,7 @@ internal fun WatchList(node: UiNode, dispatch: EventDispatch) {
                         ToolbarRow(item.toolbarItems, dispatch, edgeModifier)
                     } else {
                         CompositionLocalProvider(LocalIsEnabled provides (LocalIsEnabled.current && item.isEnabled)) {
-                            ListRow(row, isFirst = row === rows.first().node, dispatch, edgeModifier)
+                            ListRow(row, isFirst = row === (edges.titleRow ?: rows.first()).node, dispatch, edgeModifier)
                         }
                     }
                 }

@@ -205,7 +205,7 @@ public class PageBackgroundTests
         var reads = page.BackgroundReads;
 
         // Act
-        page.ChangeTitle();
+        page.ChangeDistance();
         await WaitForBatchAsync();
 
         // Assert

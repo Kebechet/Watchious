@@ -447,7 +447,8 @@ main {
     font-weight: 550;
 }
 
-.wearos .list > .section-header.first {
+.wearos .page-title,
+.wearos .list:not(:has(> .page-title)) > .section-header.first {
     justify-content: center;
     padding-bottom: 12px;
     font-size: 16px;
@@ -904,6 +905,57 @@ main {
 
 .gauge-current {
     color: var(--muted);
+}
+
+/* The page's title (preview.js, showAroundContent). On Wear OS it is a section's header. */
+.watchos .page-title {
+    position: absolute;
+    top: calc(var(--screen-margin-top) - 8px);
+    left: 60px;
+    right: 25px;
+    overflow: hidden;
+    color: var(--muted);
+    font-size: 15px;
+    line-height: 18px;
+    text-align: end;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.watchos .page-title.beside-item {
+    right: 64px;
+}
+
+.watchos .page:first-child > .page-title.beside-item {
+    left: 15px;
+    text-align: start;
+}
+
+.watchos .page-title.large {
+    top: calc(var(--screen-margin-top) - 17px);
+    left: 15px;
+    right: 15px;
+    font-size: 25px;
+    line-height: 30px;
+    text-align: start;
+    white-space: normal;
+}
+
+.watchos .page:has(.page-title.large) {
+    --content-top: calc(var(--screen-margin-top) + 17px);
+}
+
+/* Scrolls with the content, which starts below it. */
+.watchos :is(.list, .scroll-view) > .page-title.large {
+    position: static;
+    flex: none;
+    align-self: stretch;
+    margin: -34px 13px 0;
+}
+
+/* Whose content has the screen's side margin already. */
+.watchos .scroll-view > .page-title.large {
+    margin-inline: calc(15px - var(--screen-margin-side));
 }
 
 /* The page's toolbar items: bars over the content on watchOS, rows around it on Wear OS (preview.js, showToolbar). */
