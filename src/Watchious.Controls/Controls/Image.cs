@@ -7,6 +7,7 @@ namespace Watchious.Controls;
 // Watchious.Sdk puts the images into each platform's app; their names must be lowercase letters, digits and _,
 // starting with a letter, which is what Android requires of resource names. Without a WidthRequest or HeightRequest it has its own
 // size, or less where there is less room. With one of them, or HorizontalOptions Fill, the other side follows its proportions.
+// Source is also an https address, which the watch downloads and keeps, or what ImageSource makes of a picture's bytes.
 // Or a system icon: <Image Icon="Icon.Heart" /> is an SF Symbol on watchOS and a Material icon on Wear OS. A platform's
 // own name (AppleSymbol, MaterialIcon) wins over Icon there, and an icon wins over Source.
 public sealed class Image : View
@@ -26,6 +27,10 @@ public sealed class Image : View
     [Parameter]
     public string? MaterialIcon { get; set; }
 
+    // The app's image that shows while the one of an https address isn't loaded, or can't be.
+    [Parameter]
+    public string? Placeholder { get; set; }
+
     // How the picture is drawn into the Image. An icon always fits.
     [Parameter]
     public Aspect Aspect { get; set; }
@@ -43,6 +48,7 @@ public sealed class Image : View
         builder.AddAttribute(4, nameof(MaterialIcon), MaterialIcon);
         builder.AddAttribute(5, nameof(Aspect), Aspect == Aspect.AspectFit ? null : Aspect.ToString());
         builder.AddAttribute(6, nameof(TintColor), TintColor?.ToProtocol());
+        builder.AddAttribute(7, nameof(Placeholder), Placeholder);
         AddViewAttributes(builder);
         builder.CloseElement();
     }

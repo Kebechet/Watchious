@@ -1,4 +1,5 @@
 @page "/images"
+@using QRCoder
 @inherits PageBase
 
 <List>
@@ -10,14 +11,23 @@
     </HStack>
     <Image Source="lake" Aspect="aspect" WidthRequest="80" HeightRequest="80" BackgroundColor="ThemeColors.Surface" Description="The lake in a square" />
     <Button Text="@aspect.ToString()" OnClick="ShowNextAspect" />
+    <Image Source="https://raw.githubusercontent.com/Kebechet/Watchious/main/icon.png" Placeholder="mountain" WidthRequest="64"
+           Description="Watchious icon from GitHub" />
+    <Image Source="@qrCode" WidthRequest="110" Description="QR code of Watchious on GitHub" />
 </List>
 
 @code {
     private static readonly Color Sunset = Color.FromArgb("#FFB46E");
 
     private Aspect aspect;
+    private string qrCode = "";
 
-    protected override void OnInitialized() => Title = "Images";
+    protected override void OnInitialized()
+    {
+        Title = "Images";
+        using var code = QRCodeGenerator.GenerateQrCode("https://github.com/Kebechet/Watchious", QRCodeGenerator.ECCLevel.M);
+        qrCode = ImageSource.FromBytes(new PngByteQRCode(code).GetGraphic(pixelsPerModule: 8));
+    }
 
     private void ShowNextAspect() => aspect = (Aspect)(((int)aspect + 1) % Enum.GetValues<Aspect>().Length);
 }

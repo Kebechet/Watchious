@@ -50,12 +50,17 @@ function describe(node, depth, lines) {
         return;
     }
 
-    const attributes = [...node.attributes].map(([name, value]) => `${name}=${JSON.stringify(value)}`);
+    const attributes = [...node.attributes].map(([name, value]) => `${name}=${JSON.stringify(shorten(value))}`);
     const events = [...node.events].map(([name, handler]) => `on${name}=${handler}`);
     lines.push(`${indent}<${node.type}> #${node.id} ${[...attributes, ...events].join(" ")}`.trimEnd());
     for (const child of node.children) {
         describe(child, depth + 1, lines);
     }
+}
+
+// The bytes of a picture (ImageSource) would push everything else out of the window.
+function shorten(value) {
+    return typeof value === "string" && value.startsWith("data:") && value.length > 60 ? `${value.slice(0, 50)}… (${value.length} characters)` : value;
 }
 
 function addLogEntry(kind, title, details) {

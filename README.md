@@ -393,7 +393,7 @@ its code creates a `ClientWebSocket`, a `SocketsHttpHandler` or a class of `Syst
 | ✅ `Button` | `Button` | `Button`, or `CompactButton` |
 | ✅ `IconButton` (a round button with an icon) | `Button` with a circle as its shape | `IconButton` |
 | ✅ `Toggle` (with a `Text` label) | `Toggle` | `SwitchButton` |
-| ✅ `Image` (app images, `Aspect`, `TintColor`, and system icons) | `Image`, `Image(systemName:)` for SF Symbols | `Image`, `Icon` for Material icons |
+| ✅ `Image` (app images, `https` addresses, bytes, `Aspect`, `TintColor`, and system icons) | `Image`, `Image(systemName:)` for SF Symbols | `Image`, `Icon` for Material icons |
 | ✅ `ProgressView` | `ProgressView`, also with a timer | `CircularProgressIndicator` / `LinearProgressIndicator` |
 | ✅ `Picker` | `Picker`: a wheel, or in a `List` a row that opens the choices | `Picker`, which the crown turns once it is touched |
 | ✅ `DigitalCrownRotation` (the crown turns a value) | `.digitalCrownRotation` on its content | its content with `onRotaryScrollEvent` |
@@ -683,6 +683,28 @@ It has the size of its picture, or less where there is less room. With a `WidthR
 `HorizontalOptions` `Fill`, the other side follows the picture's proportions. When both are given, `Aspect` says how the picture is drawn
 into them, as in MAUI: `AspectFit` shows all of it (the default), `AspectFill` fills them and cuts off what doesn't fit, `Fill`
 stretches it, and `Center` shows it in its own size. `TintColor` draws an icon, or a picture's opaque parts, in one color.
+
+`Source` also takes an `https` address, and a picture that the page has as bytes, such as a QR code or a download that needs the
+user's sign-in:
+
+```razor
+<Image Source="https://example.com/avatar.jpg" Placeholder="person" WidthRequest="40" HeightRequest="40" />
+<Image Source="@qrCode" WidthRequest="110" />
+
+@code {
+    private string? qrCode;
+
+    protected override void OnInitialized() => qrCode = ImageSource.FromBytes(MakeQrCode());
+}
+```
+
+- The watch downloads the picture when its row comes onto the screen, and decodes only the pixels that it shows. It keeps the file as
+  long as the server's `Cache-Control` says, and shows an old one while it has no connection.
+- `Placeholder` names an app image that shows until then, and when the picture can't be loaded, which is in the log. When the app comes
+  back to the screen, it tries again. Give the `Image` its width and height, so that the page doesn't move when the picture arrives.
+- PNG, JPEG and WebP work on both watches. A watch can't draw an SVG from the web.
+- `ImageSource.FromBytes` and `FromStreamAsync` make a text of the bytes, which goes to the screen with the page: make it once and
+  not on every render, and use it for small pictures.
 
 `Image` also shows system icons in each platform's own style: `<Image Icon="Icon.Heart" />` is the SF Symbol
 `heart.fill` on watchOS and the Material icon `Favorite` (Rounded, the style of Wear OS) on Wear OS. An icon takes the

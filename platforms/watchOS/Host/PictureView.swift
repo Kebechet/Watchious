@@ -1,6 +1,7 @@
 import SwiftUI
+import WatchKit
 
-// An app's image (Image.cs), from its bundle.
+// An Image's picture (Image.cs) in its area.
 struct PictureView: View {
     let node: UiNode
     let picture: UIImage
@@ -8,8 +9,7 @@ struct PictureView: View {
     @Environment(\.watchiousLayoutParent) private var parent
 
     var body: some View {
-        let fillsWidth = parent != .row && node.layoutOption("HorizontalOptions") == .fill
-        PictureLayout(picture: picture.size, requested: RequestedSize(of: node), fillsWidth: fillsWidth) {
+        PictureLayout(picture: picture.size, requested: RequestedSize(of: node), fillsWidth: node.isPictureAcrossWidth(in: parent)) {
             if let tint = node.tintColor(in: theme) {
                 content(Image(uiImage: picture).renderingMode(.template))
                     .foregroundStyle(tint)
@@ -40,7 +40,74 @@ struct PictureView: View {
     }
 }
 
+// A picture that the page has as bytes, or one from the web with its Placeholder until it is loaded.
+struct LoadedPictureView: View {
+    let node: UiNode
+    let address: String
+    @State private var loaded: Loaded?
+    @Environment(\.watchiousLayoutParent) private var parent
+    @Environment(\.displayScale) private var displayScale
+    @Environment(\.scenePhase) private var scenePhase
+
+    private struct Loaded {
+        let source: PictureSource
+        let picture: UIImage
+    }
+
+    private struct Attempt: Equatable {
+        let source: PictureSource
+        let isActive: Bool
+    }
+
+    var body: some View {
+        let source = source
+        if source.isInPage {
+            if let picture = ImageLoader.shared.decodedPicture(source) {
+                PictureView(node: node, picture: picture)
+            }
+        } else {
+            let picture = loaded?.source == source ? loaded?.picture : ImageLoader.shared.loadedPicture(source)
+            content(picture ?? node.appPicture("Placeholder"))
+                // Again when the app comes back: a watch is often without a connection for a while.
+                .task(id: Attempt(source: source, isActive: scenePhase == .active)) {
+                    if loaded?.source != source, let picture = await ImageLoader.shared.load(source) {
+                        loaded = Loaded(source: source, picture: picture)
+                    }
+                }
+        }
+    }
+
+    @ViewBuilder
+    private func content(_ picture: UIImage?) -> some View {
+        if let picture {
+            PictureView(node: node, picture: picture)
+        } else {
+            // Its room, as far as the page gives it, so that nothing moves when it arrives. SwiftUI doesn't run the task of an EmptyView.
+            let requested = RequestedSize(of: node)
+            let width = node.isPictureAcrossWidth(in: parent) ? .infinity : requested.width ?? 0
+            Color.clear.frame(maxWidth: width, maxHeight: requested.height ?? 0)
+        }
+    }
+
+    private var source: PictureSource {
+        let screen = WKInterfaceDevice.current().screenBounds.size
+        let requested = RequestedSize(of: node)
+        return PictureSource(
+            address: address, width: requested.width ?? (node.isPictureAcrossWidth(in: parent) ? screen.width : nil), height: requested.height,
+            aspect: node.attribute("Aspect"), screen: screen, displayScale: displayScale)
+    }
+}
+
 extension UiNode {
+    // UIImage(named:) finds a PNG by its name alone; a JPEG needs its extension.
+    func appPicture(_ name: String) -> UIImage? {
+        attribute(name).flatMap { UIImage(named: $0) ?? UIImage(named: $0 + ".jpg") }
+    }
+
+    fileprivate func isPictureAcrossWidth(in parent: LayoutParent) -> Bool {
+        parent != .row && layoutOption("HorizontalOptions") == .fill
+    }
+
     func tintColor(in theme: AppTheme) -> Color? {
         attribute("TintColor").flatMap { theme.color(Substring($0)) }
     }
