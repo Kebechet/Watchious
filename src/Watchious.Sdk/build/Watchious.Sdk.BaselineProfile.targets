@@ -1,0 +1,74 @@
+<!--
+  Wear OS: a Baseline Profile (https://developer.android.com/topic/performance/baselineprofiles/overview), which tells
+  Android what of an app's Java code to compile when it installs the app. Otherwise it interprets Compose at the first starts.
+
+  Google's libraries and the Wear OS host bring rules for their part in their .aar. Android's own build tools merge and
+  compile them for every app, and .NET for Android drops them. The compiled profile goes into the app bundle's metadata,
+  from where Google Play installs it, and bundletool copies it into the APKs for AndroidX's ProfileInstaller.
+-->
+<Project>
+
+  <PropertyGroup Condition="'$(AndroidApplication)' == 'true' And '$(AndroidLinkTool)' != '' And '$(AndroidPackageFormat)' == 'aab'">
+    <WatchiousUseBaselineProfile Condition="'$(WatchiousUseBaselineProfile)' == ''">true</WatchiousUseBaselineProfile>
+    <_WatchiousBaselineProfileDirectory>$(IntermediateOutputPath)watchious\baselineprofile\</_WatchiousBaselineProfileDirectory>
+  </PropertyGroup>
+
+  <!-- profgen is in the Android command-line tools, which .NET for Android needs too. -->
+  <Target Name="_WatchiousFindProfgen" AfterTargets="_CompileDex"
+          Condition="'$(WatchiousUseBaselineProfile)' == 'true' And '$(_WatchiousBaselineProfileDirectory)' != ''">
+    <PropertyGroup>
+      <_WatchiousProfgen>$(_AndroidToolsDirectory)/bin/profgen</_WatchiousProfgen>
+      <_WatchiousProfgen Condition="$([MSBuild]::IsOSPlatform('Windows'))">$(_AndroidToolsDirectory)\bin\profgen.bat</_WatchiousProfgen>
+    </PropertyGroup>
+    <ItemGroup>
+      <_WatchiousBaselineProfileRules Include="$(_AndroidLibrayProjectIntermediatePath)**\baseline-prof.txt" />
+      <_WatchiousBaselineProfileRules Include="$(MSBuildThisFileDirectory)Watchious.baseline-prof.txt" />
+    </ItemGroup>
+  </Target>
+
+  <Target Name="_WatchiousCompileBaselineProfile" AfterTargets="_WatchiousFindProfgen"
+          Condition="'$(_WatchiousProfgen)' != ''"
+          Inputs="@(_DexFile);@(_WatchiousBaselineProfileRules);$(MSBuildThisFileFullPath)"
+          Outputs="$(_WatchiousBaselineProfileDirectory)profile.stamp">
+    <!-- Line by line, as not every file ends with a line break. -->
+    <ReadLinesFromFile File="%(_WatchiousBaselineProfileRules.FullPath)">
+      <Output TaskParameter="Lines" ItemName="_WatchiousBaselineProfileRule" />
+    </ReadLinesFromFile>
+    <RemoveDir Directories="$(_WatchiousBaselineProfileDirectory)" />
+    <WriteLinesToFile File="$(_WatchiousBaselineProfileDirectory)rules.txt" Lines="@(_WatchiousBaselineProfileRule)" Overwrite="true" />
+
+    <!-- It wants an APK, of which it reads only the code. -->
+    <Copy SourceFiles="@(_DexFile)" DestinationFolder="$(_WatchiousBaselineProfileDirectory)code" />
+    <ZipDirectory SourceDirectory="$(_WatchiousBaselineProfileDirectory)code" DestinationFile="$(_WatchiousBaselineProfileDirectory)code.apk" />
+    <PropertyGroup>
+      <_WatchiousBaselineProfileFullPath>$([System.IO.Path]::GetFullPath('$(_WatchiousBaselineProfileDirectory)', '$(MSBuildProjectDirectory)'))</_WatchiousBaselineProfileFullPath>
+    </PropertyGroup>
+    <Exec Condition="Exists('$(_WatchiousProfgen)')"
+          Command="&quot;$(_WatchiousProfgen)&quot; bin &quot;$(_WatchiousBaselineProfileFullPath)rules.txt&quot; --apk &quot;$(_WatchiousBaselineProfileFullPath)code.apk&quot; --output &quot;$(_WatchiousBaselineProfileFullPath)baseline.prof&quot; --output-meta &quot;$(_WatchiousBaselineProfileFullPath)baseline.profm&quot;"
+          EnvironmentVariables="JAVA_HOME=$(JavaSdkDirectory)" ConsoleToMSBuild="true" IgnoreExitCode="true"
+          IgnoreStandardErrorWarningFormat="true" StandardOutputImportance="low" StandardErrorImportance="low">
+      <Output TaskParameter="ConsoleOutput" PropertyName="_WatchiousProfgenOutput" />
+    </Exec>
+    <PropertyGroup>
+      <_WatchiousProfgenOutput Condition="!Exists('$(_WatchiousProfgen)')">$(_WatchiousProfgen) doesn't exist. Install the Android command-line tools.</_WatchiousProfgenOutput>
+    </PropertyGroup>
+    <Warning Condition="!Exists('$(_WatchiousBaselineProfileDirectory)baseline.prof')"
+             Code="WATCHIOUS034" HelpLink="$(_WatchiousHelpLink)034" File="$(MSBuildProjectFullPath)"
+             Text="Watchious: the app gets no Baseline Profile, so it starts more slowly after an installation: $(_WatchiousProfgenOutput)" />
+    <Touch Condition="Exists('$(_WatchiousBaselineProfileDirectory)baseline.prof')"
+           Files="$(_WatchiousBaselineProfileDirectory)profile.stamp" AlwaysCreate="true" />
+  </Target>
+
+  <Target Name="_WatchiousAddBaselineProfile" AfterTargets="_WatchiousCompileBaselineProfile"
+          Condition="'$(_WatchiousProfgen)' != '' And Exists('$(_WatchiousBaselineProfileDirectory)baseline.prof')">
+    <PropertyGroup>
+      <_BuildApkEmbedInputs>$(_BuildApkEmbedInputs);$(_WatchiousBaselineProfileDirectory)baseline.prof</_BuildApkEmbedInputs>
+    </PropertyGroup>
+    <ItemGroup>
+      <AndroidAppBundleMetaDataFile Include="com.android.tools.build.profiles/baseline.prof:$(_WatchiousBaselineProfileDirectory)baseline.prof" />
+      <AndroidAppBundleMetaDataFile Include="com.android.tools.build.profiles/baseline.profm:$(_WatchiousBaselineProfileDirectory)baseline.profm" />
+      <FileWrites Include="$(_WatchiousBaselineProfileDirectory)baseline.prof;$(_WatchiousBaselineProfileDirectory)baseline.profm;$(_WatchiousBaselineProfileDirectory)profile.stamp" />
+    </ItemGroup>
+  </Target>
+
+</Project>

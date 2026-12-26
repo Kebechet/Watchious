@@ -2867,7 +2867,7 @@ later stand in for the published one on that machine, and the test refuses a ver
   Google Play and TestFlight. A Wear OS release build runs R8, which drops the
   Java code the app never calls (the sample's code shrinks from 52 MB to 13 MB); an app that sets `AndroidLinkTool`
   itself keeps its own choice. On .NET 10 the SDK also tells .NET for Android which methods of Blazor and Watchious to compile
-  ahead of time ([the start-up profile](#start-up-profile)). [Shipping to the stores](docs/shipping.md) has the rest: signing, version numbers, what each store asks
+  ahead of time, and Android which of the app's Java code ([the start-up profiles](#start-up-profile)). [Shipping to the stores](docs/shipping.md) has the rest: signing, version numbers, what each store asks
   for, and crash reports with method names. [The Wear OS quality checklist](docs/wear-os-quality.md) says which of Google's rules
   Watchious takes care of.
 - The repository itself still builds with .NET 10 (`net10.0-*`) until .NET 11 is installed on its
@@ -2982,9 +2982,13 @@ cd platforms/WearOS && WATCHIOUS_UPDATE_SCREENSHOTS=1 ./gradlew :host:testDebugU
 WATCHIOUS_UPDATE_SCREENSHOTS=1 .github/scripts/watchos-golden.sh <work folder>   # with the watchOS version in the script
 ```
 
-### <a id="start-up-profile"></a>The start-up profile
+### <a id="start-up-profile"></a>The start-up profiles
 
-Mono, the runtime of `net10.0-android`, compiles an app ahead of time only where a profile says so, and the rest on the watch, at
+A Wear OS app is C# and Java code (Compose, Google's libraries and the host), and a watch starts it faster the less of both it has to
+compile or interpret. Two profiles say what to compile before the first start. For the Counter sample on the Wear OS 5 emulator they cut the
+processor time of a start from 957 ms to 376 ms, Android's own compiler included.
+
+**C#.** Mono, the runtime of `net10.0-android`, compiles an app ahead of time only where a profile says so, and the rest on the watch, at
 every start. .NET for Android's own profile knows neither Blazor nor Watchious, so the SDK adds
 `src/Watchious.Sdk/build/Watchious.aotprofile`. What it does for the Counter sample's Release build on the Wear OS 5 emulator:
 
@@ -3003,6 +3007,23 @@ renderer or the Wear OS host, on an emulator:
 
 ```bash
 ANDROID_SERIAL=emulator-5554 python3 .github/scripts/record-aot-profile.py <work folder>
+```
+
+**Java.** Android only verifies the code of an app when it installs it, and interprets it at first, unless the app has a
+[Baseline Profile](https://developer.android.com/topic/performance/baselineprofiles/overview). Google's libraries bring the rules for one,
+which .NET for Android drops. The SDK (`Watchious.Sdk.BaselineProfile.targets`) collects them in a Release build, together with
+the host's (`platforms/WearOS/host/src/main/baseline-prof.txt`) and those for .NET's own Java classes
+(`src/Watchious.Sdk/build/Watchious.baseline-prof.txt`), compiles them with `profgen` from the Android command-line tools, and puts them into the app
+bundle. A library of an app that has a `baseline-prof.txt` in its `.aar` is included.
+
+⚠️ Google Play has Android compile them at the installation. An APK installed with adb is only verified: AndroidX's ProfileInstaller then
+hands the profile over some seconds after the first start, and Android uses it when the watch is idle on its charger. To have it at once:
+
+```bash
+adb shell am broadcast -a androidx.profileinstaller.action.INSTALL_PROFILE <package>/androidx.profileinstaller.ProfileInstallReceiver   # result=1
+adb shell am force-stop <package>
+adb shell cmd package compile -m speed-profile -f <package>
+adb shell dumpsys package dexopt | grep -A3 <package>                                                                               # status=speed-profile
 ```
 
 ### Testing the watch APIs

@@ -242,6 +242,18 @@ The app runs, but a change doesn't show. Any of these does:
 - `dotnet watch -f net10.0`, the preview on the computer.
 - [Live mode](../README.md#preview-inspector-and-live-mode): the watch draws the app that runs on the computer.
 
+### WATCHIOUS034
+
+*Warning.* The Wear OS app gets no [Baseline Profile](../README.md#start-up-profile), so Android interprets its Java code at the first
+starts after an installation. The app works all the same. The text after it says why:
+
+- `…profgen doesn't exist`: the Android SDK has no command-line tools. Install them with Android Studio's SDK Manager
+  ("Android SDK Command-line Tools"), or with `dotnet build -t:InstallAndroidDependencies -f net10.0-android
+  -p:AndroidSdkDirectory=<Android SDK> -p:AcceptAndroidSDKLicenses=true`.
+- `Failed to parse …rules.txt`: a library of the app has a `baseline-prof.txt` with a mistake in it. The text shows the line.
+
+`<WatchiousUseBaselineProfile>false</WatchiousUseBaselineProfile>` in the project builds without a profile and without this warning.
+
 ### WATCHIOUS033
 
 `dotnet build -t:WatchiousScreenshots` takes [pictures of the app's pages](../src/Watchious.Sdk/README.md#pictures-for-the-stores) for the

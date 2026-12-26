@@ -369,6 +369,7 @@ script.
 | Property | What it does |
 |---|---|
 | `WatchiousUseAotProfile` | Wear OS on .NET 10: `false` leaves out the SDK's profile of the Blazor and Watchious methods that a Release build compiles ahead of time. The app gets about 0.7 MB smaller and starts more slowly. Default: `true`. |
+| `WatchiousUseBaselineProfile` | Wear OS: `false` leaves the [Baseline Profile](https://developer.android.com/topic/performance/baselineprofiles/overview) out of the Release bundle, which tells Android what of Compose to compile when it installs the app. Default: `true`. |
 | `WatchiousLogcatFilter` | Wear OS: which lines `dotnet run` shows, as a [logcat filter](https://developer.android.com/tools/logcat#filteringOutput). Default: the app's own lines and Android's errors |
 | `WatchiousDevice` | watchOS: the simulator (name or UDID) or the Apple Watch (UDID), as `--device` |
 
