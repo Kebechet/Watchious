@@ -12,6 +12,9 @@ platforms/WearOS/live (./gradlew :live:dependencies --configuration releaseRunti
 It also contains the image tool, imagetool/: Watchious.Images.dll, which draws an app's WatchiousAppIcon when the app is
 built, with the third-party libraries of components 8 to 12 below, each under its own license.
 
+And it contains the screenshot tool, screenshottool/: Watchious's own assemblies, of which Watchious.Preview.dll has the font
+of component 13 below in it.
+
 1. AndroidX (Android Jetpack) libraries, among them Compose and Wear Compose
    Maven artifacts (Google's Maven repository):
      androidx.activity:activity:1.10.0
@@ -208,8 +211,16 @@ built, with the third-party libraries of components 8 to 12 below, each under it
    Project: https://github.com/TylerBrinks/ExCSS
    License: MIT, below
 
+13. Material Icons Round, version 109 of Google Fonts
+   In this package: material-icons-round.woff2 inside screenshottool/Watchious.Preview.dll, and the outlines of three of its
+   icons in preview.js there
+   From: https://fonts.gstatic.com/s/materialiconsround/v109/LDItaoyNOAY6Uewc665JcIzCKsKc_M9flwmP.woff2
+   Project: https://github.com/google/material-design-icons
+   Copyright 2019 Google LLC. All Rights Reserved.
+   License: Apache-2.0, below, as in the project's LICENSE
+
 ========================================================================================================================
-Apache License, Version 2.0 (components 1 to 7)
+Apache License, Version 2.0 (components 1 to 7, and 13)
 ========================================================================================================================
 
                                  Apache License

@@ -20,11 +20,13 @@
     <EnableDefaultItems>false</EnableDefaultItems>
     <!-- NU5128: an SDK package has no lib/ assembly on purpose. NU5129: NuGet looks for build/<package id>.props and
          .targets, but an SDK package is never a PackageReference: Sdk/Sdk.props and Sdk.targets import the build/
-         files by path. NU5100: the assemblies of the image tool and the doctor are run with dotnet, never referenced. -->
+         files by path. NU5100: the assemblies of the image tool, the doctor and the screenshot tool are run with dotnet,
+         never referenced. -->
     <NoWarn>$(NoWarn);NU5128;NU5129;NU5100</NoWarn>
     <_WatchiousWearOSLiveApk>..\..\platforms\WearOS\live\build\outputs\apk\release\live-release.apk</_WatchiousWearOSLiveApk>
     <_WatchiousImageTool>..\..\artifacts\imagetool\</_WatchiousImageTool>
     <_WatchiousDoctor>..\..\artifacts\doctor\</_WatchiousDoctor>
+    <_WatchiousScreenshotTool>..\..\artifacts\screenshottool\</_WatchiousScreenshotTool>
   </PropertyGroup>
 
   <!-- host/watchOS/ with forward slashes: packed on Linux, host\watchOS\ gives entries like
@@ -52,6 +54,17 @@
   <ItemGroup>
     <None Include="$(_WatchiousDoctor)*.dll;$(_WatchiousDoctor)*.json" Pack="true" PackagePath="doctor/" />
   </ItemGroup>
+
+  <!-- What takes the pictures for the stores (Watchious.Sdk.Screenshots.targets), published there too, with the
+       Watchious assemblies that it drives the app with. -->
+  <ItemGroup>
+    <None Include="$(_WatchiousScreenshotTool)*.dll;$(_WatchiousScreenshotTool)*.json" Pack="true" PackagePath="screenshottool/" />
+  </ItemGroup>
+
+  <Target Name="_WatchiousCheckScreenshotTool" BeforeTargets="_GetPackageFiles">
+    <Error Condition="!Exists('$(_WatchiousScreenshotTool)Watchious.Screenshots.dll')"
+           Text="Watchious: the screenshot tool isn't published: run dotnet publish src/Watchious.Screenshots -c Release -o artifacts/screenshottool, or pack with .github/scripts/pack.sh, which does." />
+  </Target>
 
   <Target Name="_WatchiousCheckDoctor" BeforeTargets="_GetPackageFiles">
     <Error Condition="!Exists('$(_WatchiousDoctor)Watchious.Doctor.dll')"

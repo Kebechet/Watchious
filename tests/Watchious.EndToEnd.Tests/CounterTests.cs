@@ -70,6 +70,28 @@ public class CounterTests
     }
 
     [Fact]
+    public async Task Screenshot_ShowsWhatHasChanged()
+    {
+        // Arrange
+        await using var watch = await CounterWatch.StartAsync("/goal/Steps");
+        var remote = watch as RemoteWatch;
+        Assert.SkipWhen(remote is null, "Only a watch has a screen to take a picture of.");
+        var (before, after) = (Path.GetTempFileName(), Path.GetTempFileName());
+
+        // Act
+        await remote.TakeScreenshotAsync(before, TestContext.Current.CancellationToken);
+        await remote.Find<Button>("Done").TapAsync();
+        await remote.TakeScreenshotAsync(after, TestContext.Current.CancellationToken);
+
+        // Assert
+        var pictures = new[] { before, after }.Select(File.ReadAllBytes).ToList();
+        File.Delete(before);
+        File.Delete(after);
+        pictures.ShouldAllBe(picture => picture.Length > 1000);
+        pictures[1].ShouldNotBe(pictures[0]);
+    }
+
+    [Fact]
     public async Task Error_OfTheApp_FailsTheTest()
     {
         // Arrange

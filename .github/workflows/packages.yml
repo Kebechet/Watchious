@@ -530,6 +530,15 @@ jobs:
           dotnet build samples/Watchious.Samples.Counter.App/Watchious.Samples.Counter.App.csproj -t:Run -f net10.0-watchos -nologo
           WATCHIOUS_TEST_WATCH=watchos dotnet test --project tests/Watchious.EndToEnd.Tests/Watchious.EndToEnd.Tests.csproj -c Release
 
+      # With the tool in the SDK package, of an app that the packed template made.
+      - name: Take the pictures for the App Store
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/package-smoke/WatchiousApp1"
+          dotnet build -t:WatchiousScreenshots -tl:off -f ${{ matrix.framework }}-watchos -nologo | tee "$RUNNER_TEMP/package-smoke/logs/screenshots.log"
+          [ -s bin/Screenshots/watchos/start.png ]
+          if grep -F WATCHIOUS033 "$RUNNER_TEMP/package-smoke/logs/screenshots.log"; then exit 1; fi
+
       # Without signing secrets, so that it also runs for a fork's pull request.
       - name: Build and check an App Store package
         run: bash .github/scripts/watch-ipa.sh "$RUNNER_TEMP/package-smoke/WatchiousOptional/WatchiousOptional.csproj" ${{ matrix.framework }} "$RUNNER_TEMP/watch-ipa"
@@ -541,5 +550,6 @@ jobs:
           name: ${{ matrix.logs }}
           path: |
             ${{ runner.temp }}/package-smoke/logs
+            ${{ runner.temp }}/package-smoke/WatchiousApp1/bin/Screenshots
             ${{ runner.temp }}/device-tests
           if-no-files-found: ignore

@@ -2634,6 +2634,9 @@ It starts a Debug build that is on the watch already (`dotnet build -t:Run` puts
   `Device` names, which has to be in the Mac's network.
 - An action completes once the watch shows its result. An exception of the app, also one that ends it, fails the test with the app's stack
   trace, and `watch.Log` has the app's log.
+- `watch.TakeScreenshotAsync("workout.png")` saves what the watch shows, once it rests, as a picture that both stores take. For pages that need
+  no taps first, [`dotnet build -t:WatchiousScreenshots`](src/Watchious.Sdk/README.md#pictures-for-the-stores) does it without a test.
+- `Language = "sk-SK"` on either starts the app in that language, on Wear OS since version 4.
 - What an earlier run stored is still there, and a permission question of the watch waits for a tap that no test can do: give the
   permission before, for example with `adb install -g`.
 - There is one app on a watch, so these tests can't run side by side. With xUnit, `[assembly: Parallelization(Mode = ParallelMode.None)]`
@@ -2814,7 +2817,7 @@ later stand in for the published one on that machine, and the test refuses a ver
 | `Kebechet.Watchious.Push` | none | Push notifications from a server (Apple's push service / Firebase Cloud Messaging). Optional. |
 | `Kebechet.Watchious.Preview` | none | The desktop preview, the live inspector and live mode's server |
 | `Kebechet.Watchious.Testing` | none | [Tests of an app's screens](#testing-an-app) without a watch. For the test project. |
-| `Kebechet.Watchious.Sdk` | the `maui` workload | `<Project Sdk="Kebechet.Watchious.Sdk/<version>">`: the `net*-watchos` target, building, running, remote Mac builds and App Store packaging, and live mode's hosts (`-t:WatchiousLive`) |
+| `Kebechet.Watchious.Sdk` | the `maui` workload | `<Project Sdk="Kebechet.Watchious.Sdk/<version>">`: the `net*-watchos` target, building, running, remote Mac builds and App Store packaging, live mode's hosts (`-t:WatchiousLive`) and pictures for the stores (`-t:WatchiousScreenshots`) |
 | `Kebechet.Watchious.Templates` | `Microsoft.Maui.Templates` | `dotnet new watchious` |
 
 Versions stay at `0.x.x` until the API is stable.

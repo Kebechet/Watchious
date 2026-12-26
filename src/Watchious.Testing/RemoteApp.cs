@@ -12,4 +12,10 @@ public abstract class RemoteApp
     protected internal abstract Task StartAsync(Uri inspectorUrl, CancellationToken cancellationToken);
 
     protected internal abstract Task StopAsync();
+
+    // A PNG file of what the screen shows, for RemoteWatch.TakeScreenshotAsync.
+    protected internal virtual Task<byte[]> TakeScreenshotAsync(CancellationToken cancellationToken)
+    {
+        throw new NotSupportedException($"{GetType().Name} doesn't take screenshots: override its {nameof(TakeScreenshotAsync)}.");
+    }
 }

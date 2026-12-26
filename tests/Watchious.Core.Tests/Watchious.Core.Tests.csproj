@@ -40,6 +40,7 @@
     <ProjectReference Include="..\Watchious.TemplateApp\Watchious.TemplateApp.csproj" />
     <ProjectReference Include="..\..\src\Watchious.Images\Watchious.Images.csproj" />
     <ProjectReference Include="..\..\src\Watchious.Doctor\Watchious.Doctor.csproj" />
+    <ProjectReference Include="..\..\src\Watchious.Screenshots\Watchious.Screenshots.csproj" />
   </ItemGroup>
 
   <!-- The hosts themselves build for their platform only. -->

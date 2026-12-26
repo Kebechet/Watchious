@@ -242,6 +242,23 @@ The app runs, but a change doesn't show. Any of these does:
 - `dotnet watch -f net10.0`, the preview on the computer.
 - [Live mode](../README.md#preview-inspector-and-live-mode): the watch draws the app that runs on the computer.
 
+### WATCHIOUS033
+
+`dotnet build -t:WatchiousScreenshots` takes [pictures of the app's pages](../src/Watchious.Sdk/README.md#pictures-for-the-stores) for the
+stores.
+
+*Error.* It couldn't take them:
+
+- `The app has no page for /…`: a `WatchiousScreenshot` item has a route that no page has.
+- It ran for the preview (`-f net10.0`), for a Release build, or for a real Apple Watch (`-r ios-arm64`). The pictures come from a Debug
+  build, on a Wear OS emulator or watch, or in the watchOS simulator.
+- An error of the app, whose text follows.
+- The Mac has no simulator of the name or UDID that `Device` gives, or none of a size that App Store Connect takes.
+
+*Warning.* The pictures are there, but the store won't take their size. Google Play wants square ones of 384x384 pixels or more: take them on
+a round watch. App Store Connect has a [list of sizes](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/),
+which the 40, 41 and 42 mm watches aren't on.
+
 ## This computer and the Mac
 
 ### WATCHIOUS025

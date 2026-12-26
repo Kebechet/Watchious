@@ -15,6 +15,9 @@ public sealed class WatchOSApp(string bundleIdentifier) : RemoteApp
     // The name or the UDID of an Apple Watch, instead of a simulator. It has to be on the Mac's network.
     public string? Device { get; init; }
 
+    // Starts the app in this language, whatever the watch's own is: "sk-SK".
+    public string? Language { get; init; }
+
     protected internal override bool IsOnNetwork => Device is not null;
 
     public override string ToString()
@@ -29,10 +32,15 @@ public sealed class WatchOSApp(string bundleIdentifier) : RemoteApp
             throw new PlatformNotSupportedException("Apple Watch apps, also those in the simulator, can only be tested on a Mac.");
         }
 
-        var argument = $"--watchious-inspector={inspectorUrl}";
+        string[] arguments = [$"--watchious-inspector={inspectorUrl}"];
+        if (Language is not null)
+        {
+            arguments = [.. arguments, "-AppleLanguages", $"({Language})", "-AppleLocale", Language.Replace('-', '_')];
+        }
+
         if (Device is not null)
         {
-            await StartOnDeviceAsync(argument, cancellationToken);
+            await StartOnDeviceAsync(arguments, cancellationToken);
             return;
         }
 
@@ -51,7 +59,7 @@ public sealed class WatchOSApp(string bundleIdentifier) : RemoteApp
         }
 
         await TerminateAsync();
-        await SimctlAsync(["launch", Simulator ?? "booted", bundleIdentifier, argument], cancellationToken);
+        await SimctlAsync(["launch", Simulator ?? "booted", bundleIdentifier, .. arguments], cancellationToken);
         _isStarted = true;
     }
 
@@ -72,19 +80,42 @@ public sealed class WatchOSApp(string bundleIdentifier) : RemoteApp
         await TerminateAsync();
     }
 
+    protected internal override async Task<byte[]> TakeScreenshotAsync(CancellationToken cancellationToken)
+    {
+        // Both take a file only.
+        var file = Path.Combine(Path.GetTempPath(), $"watchious-{Guid.NewGuid():N}.png");
+        try
+        {
+            if (Device is not null)
+            {
+                await Tool.RunAsync("xcrun", ["devicectl", "device", "capture", "screenshot", "--device", Device, "--destination", file], cancellationToken);
+            }
+            else
+            {
+                await SimctlAsync(["io", Simulator ?? "booted", "screenshot", "--type=png", "--mask=ignored", file], cancellationToken);
+            }
+
+            return await File.ReadAllBytesAsync(file, cancellationToken);
+        }
+        finally
+        {
+            File.Delete(file);
+        }
+    }
+
     private static Task<string> SimctlAsync(string[] arguments, CancellationToken cancellationToken)
     {
         return Tool.RunAsync("xcrun", ["simctl", .. arguments], cancellationToken);
     }
 
-    private async Task StartOnDeviceAsync(string argument, CancellationToken cancellationToken)
+    private async Task StartOnDeviceAsync(string[] arguments, CancellationToken cancellationToken)
     {
         var resultFile = Path.GetTempFileName();
         try
         {
             await Tool.RunAsync(
                 "xcrun",
-                ["devicectl", "device", "process", "launch", "--terminate-existing", "--device", Device!, "--json-output", resultFile, bundleIdentifier, "--", argument],
+                ["devicectl", "device", "process", "launch", "--terminate-existing", "--device", Device!, "--json-output", resultFile, bundleIdentifier, "--", .. arguments],
                 cancellationToken);
             using var result = JsonDocument.Parse(await File.ReadAllBytesAsync(resultFile, cancellationToken));
             _processId = result.RootElement.GetProperty("result").GetProperty("process").GetProperty("processIdentifier").GetInt32();

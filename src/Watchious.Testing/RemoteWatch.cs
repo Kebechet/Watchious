@@ -70,6 +70,14 @@ public sealed class RemoteWatch : WatchScreen
         return watch;
     }
 
+    // Saves what the watch shows as a PNG file that Google Play and the App Store take: as large as the screen, without a frame and without
+    // an alpha channel. It waits until the screen rests, as after an animation. A screen that never does, such as one with a timer, is taken as it
+    // is after 15 seconds.
+    public async Task TakeScreenshotAsync(string path, CancellationToken cancellationToken = default)
+    {
+        await SaveScreenshotAsync(path, cancellationToken);
+    }
+
     // Ends the app too.
     public override async ValueTask DisposeAsync()
     {
@@ -86,6 +94,23 @@ public sealed class RemoteWatch : WatchScreen
             await _inspector.DisposeAsync();
             _stopping.Dispose();
         }
+    }
+
+    internal async Task<Screenshot> SaveScreenshotAsync(string path, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+        var screenshot = await Screenshot.TakeAtRestAsync(
+            async () =>
+            {
+                Read(ThrowIfFailed);
+                var png = await _remoteApp.TakeScreenshotAsync(cancellationToken);
+                return Screenshot.Read(png);
+            },
+            TimeProvider.System,
+            cancellationToken);
+        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
+        await File.WriteAllBytesAsync(path, screenshot.ToPng(), cancellationToken);
+        return screenshot;
     }
 
     private protected override Task<string?> DispatchAsync(ulong eventHandlerId, string eventName, string? value)

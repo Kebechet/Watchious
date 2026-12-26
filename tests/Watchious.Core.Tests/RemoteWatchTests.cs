@@ -2,6 +2,7 @@ using System.Diagnostics;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Rendering;
 using Shouldly;
+using SkiaSharp;
 using Watchious.Controls;
 using Watchious.Hosting;
 using Xunit;
@@ -236,11 +237,50 @@ public class RemoteWatchTests
         watch.Find<Label>("Count: 1").IsShown.ShouldBeTrue();
     }
 
+    [Fact]
+    public async Task TakeScreenshot_SavesWhatTheWatchShows()
+    {
+        // Arrange
+        using var screen = new SKBitmap(new SKImageInfo(20, 20, SKColorType.Rgba8888, SKAlphaType.Unpremul));
+        screen.Erase(SKColors.Orange);
+        var app = new AppInThisProcess(SampleApp.Create) { Screen = screen };
+        await using var watch = await RemoteWatch.StartAsync(app, cancellationToken: TestContext.Current.CancellationToken);
+        var folder = Path.Combine(Path.GetTempPath(), $"watchious-{Guid.NewGuid():N}");
+
+        // Act
+        await watch.TakeScreenshotAsync(Path.Combine(folder, "start.png"), TestContext.Current.CancellationToken);
+
+        // Assert
+        using var picture = SKBitmap.Decode(await File.ReadAllBytesAsync(Path.Combine(folder, "start.png"), TestContext.Current.CancellationToken));
+        Directory.Delete(folder, recursive: true);
+        picture.Pixels.ShouldBe(screen.Pixels);
+        picture.Info.AlphaType.ShouldBe(SKAlphaType.Opaque);
+    }
+
+    [Fact]
+    public async Task TakeScreenshot_AfterAnErrorOfTheApp_Throws()
+    {
+        // Arrange
+        await using var watch = await RemoteWatch.StartAsync(
+            new AppInThisProcess(SampleApp.Create),
+            new RemoteWatchOptions { Route = "/errors" },
+            TestContext.Current.CancellationToken);
+        await Should.ThrowAsync<AppErrorException>(() => watch.Find<Button>("Throw").TapAsync());
+
+        // Act
+        var take = () => watch.TakeScreenshotAsync("never.png", TestContext.Current.CancellationToken);
+
+        // Assert
+        await take.ShouldThrowAsync<AppErrorException>();
+    }
+
     private sealed class AppInThisProcess(Func<WatchiousApp> createApp, IWatchiousHost? host = null) : RemoteApp
     {
         private WatchiousApp? _app;
 
         public bool DoesCall { get; init; } = true;
+
+        public SKBitmap? Screen { get; init; }
 
         public bool IsStopped { get; private set; }
 
@@ -268,6 +308,12 @@ public class RemoteWatchTests
             _app.InspectorUrl = DoesCall ? inspectorUrl : null;
             _ = _app.StartAsync(host ?? Host);
             return Task.CompletedTask;
+        }
+
+        protected internal override Task<byte[]> TakeScreenshotAsync(CancellationToken cancellationToken)
+        {
+            using var png = Screen!.Encode(SKEncodedImageFormat.Png, 100);
+            return Task.FromResult(png.ToArray());
         }
 
         protected internal override async Task StopAsync()

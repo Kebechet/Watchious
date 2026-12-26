@@ -90,6 +90,11 @@
                               Condition="'$(WatchiousLiveUrl)' != ''" />
     <_WatchiousRemoteProperty Include="WatchiousLiveToken" Value="$(WatchiousLiveToken.Replace(&quot;'&quot;, &quot;'\''&quot;))"
                               Condition="'$(WatchiousLiveToken)' != ''" />
+    <_WatchiousRemoteProperty Include="WatchiousScreenshotLanguages" Value="$(WatchiousScreenshotLanguages.Replace(&quot;'&quot;, &quot;'\''&quot;))"
+                              Condition="'$(WatchiousScreenshotLanguages)' != ''" />
+    <!-- One of this computer's folders, which the pictures come back to. -->
+    <_WatchiousRemoteProperty Include="WatchiousScreenshotsDirectory" Value="$(_WatchiousRemoteScreenshots)"
+                              Condition="'$(_WatchiousRemoteTargets)' == 'WatchiousScreenshots'" />
   </ItemGroup>
 
   <Target Name="Build" DependsOnTargets="_WatchiousBuildOnRemoteMac" />
@@ -153,6 +158,28 @@
          nothing. -->
     <Exec Condition="'$(_WatchiousLiveTunnel)' == 'true'"
           Command="ssh -N -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 -R $(WatchiousLivePort):localhost:$(WatchiousLivePort) $(WatchiousRemoteSshOptions) $(WatchiousRemoteMac)" />
+  </Target>
+
+  <!-- The pictures for the store listing (Watchious.Sdk.Screenshots.targets): the Mac takes them, and they come back. -->
+  <PropertyGroup>
+    <_WatchiousRemoteScreenshots>bin/Screenshots/</_WatchiousRemoteScreenshots>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(OutputType)' == 'Exe'">
+    <_WatchiousScreenshotsDependsOn>_WatchiousCheckScreenshots;_WatchiousScreenshotsOnRemoteMac</_WatchiousScreenshotsDependsOn>
+  </PropertyGroup>
+
+  <Target Name="_WatchiousScreenshotsOnRemoteMac">
+    <PropertyGroup>
+      <_WatchiousScreenshotsArchive>$(MSBuildProjectDirectory)/$(IntermediateOutputPath)watchious-screenshots.tar</_WatchiousScreenshotsArchive>
+      <!-- Sent right before the build: only pictures newer than it are this run's. -->
+      <_WatchiousScreenshotsStart>'$([MSBuild]::MakeRelative('$(MSBuildProjectDirectory)/$(_WatchiousRemoteScreenshots)', '$(WatchiousRemoteSourceRoot)/.watchious-sources.tar').Replace('\', '/').Replace("'", "'\''"))'</_WatchiousScreenshotsStart>
+      <_WatchiousScreenshotsOutput>$([System.IO.Path]::GetFullPath($([System.IO.Path]::Combine('$(MSBuildProjectDirectory)', '$(WatchiousScreenshotsDirectory)'))).TrimEnd('\').TrimEnd('/'))</_WatchiousScreenshotsOutput>
+    </PropertyGroup>
+    <MSBuild Projects="$(MSBuildProjectFullPath)" Targets="_WatchiousBuildOnRemoteMac" Properties="TargetFramework=$(TargetFramework);_WatchiousRemoteTargets=WatchiousScreenshots" />
+    <MakeDir Directories="$(_WatchiousScreenshotsOutput)" />
+    <Exec Command="$(_WatchiousSsh) &quot;cd $(_WatchiousRemoteProjectDirectoryArgument)/$(_WatchiousRemoteScreenshots) &amp;&amp; find watchos -name '*.png' -newer $(_WatchiousScreenshotsStart) -print0 | tar --null --no-xattrs -cf - -T -&quot; &gt; &quot;$(_WatchiousScreenshotsArchive)&quot;" />
+    <Exec Command="tar -xf - -C &quot;$(_WatchiousScreenshotsOutput.Replace('\', '/'))&quot; &lt; &quot;$(_WatchiousScreenshotsArchive)&quot;" />
+    <Message Importance="high" Text="Watchious: the pictures are in $(_WatchiousScreenshotsOutput)" />
   </Target>
 
   <!-- Rebuild is Clean, then Build: the Mac's bin and obj go too, so that the build there starts from scratch. An
@@ -243,11 +270,11 @@
                       Lines="set -e;cd $([MSBuild]::Escape('$(_WatchiousRemoteDirectoryArgument)'));$([MSBuild]::Escape('$(_WatchiousRemoteUnpack)'));cd;cd $([MSBuild]::Escape('$(_WatchiousRemoteProjectDirectoryArgument)'));$([MSBuild]::Escape('$(_WatchiousRemoteBeforeBuildLine)'));$([MSBuild]::Escape('$(_WatchiousRemoteDotnetLine)'));$([MSBuild]::Escape('$(_WatchiousRemoteBuild)')) &lt; /dev/null" />
     <Exec Command="$(_WatchiousSsh) &quot;tr -d '\r' | bash -s&quot; &lt; &quot;$(_WatchiousRemoteScript)&quot;" />
     <!-- Only the app (and the App Store package, if any) comes back, and an app's build without one fails; a library
-         has nothing to bring back, and live mode builds no app. The .dSYM comes with an App Store package only: crash
+         has nothing to bring back, live mode builds no app, and of the store's pictures only they are wanted. The .dSYM comes with an App Store package only: crash
          reports of that very build need it, and the Mac's next build overwrites it. find, because the Mac's login shell (zsh) aborts on a
          wildcard that matches nothing; -print0, for names with spaces. -->
     <PropertyGroup>
-      <_WatchiousBringBackApp Condition="'$(OutputType)' == 'Exe' And '$(_WatchiousRemoteTargets)' != 'WatchiousLive'">true</_WatchiousBringBackApp>
+      <_WatchiousBringBackApp Condition="'$(OutputType)' == 'Exe' And '$(_WatchiousRemoteTargets)' != 'WatchiousLive' And '$(_WatchiousRemoteTargets)' != 'WatchiousScreenshots'">true</_WatchiousBringBackApp>
       <_WatchiousBringBackSymbols Condition="'$(BuildIpa)' == 'true'"> -o -name '*.dSYM'</_WatchiousBringBackSymbols>
     </PropertyGroup>
     <Exec Condition="'$(_WatchiousBringBackApp)' == 'true'" Command="$(_WatchiousSsh) &quot;cd $(_WatchiousRemoteProjectDirectoryArgument) &amp;&amp; find $(_WatchiousRemoteBinDirectory) -maxdepth 2 -name '*.app' | grep -q . &amp;&amp; find $(_WatchiousRemoteBinDirectory) -maxdepth 2 \( -name '*.app' -o -name '*.ipa'$(_WatchiousBringBackSymbols) \) -print0 | tar --null -cf - -T -&quot; &gt; &quot;$(_WatchiousAppArchive)&quot;" />

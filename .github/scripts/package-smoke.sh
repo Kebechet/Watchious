@@ -39,7 +39,8 @@
 #     target framework to run it for, and how to start the app on the port it is given (WatchiousLivePort), and for
 #     an Apple Watch it refuses a localhost address. On Wear OS it finds adb and asks it for the device it is given,
 #     one that doesn't exist, so that no emulator or watch connected here is touched, and adb answers; with --watchos
-#     it builds the watchOS live host for the simulator from the SDK package's sources, without starting it.
+#     it builds the watchOS live host for the simulator from the SDK package's sources, without starting it;
+#   - dotnet build -t:WatchiousScreenshots says for the preview which target frameworks have a watch to take pictures of.
 # Runs in bash on Linux and macOS and in Git Bash on Windows:
 #
 #   .github/scripts/package-smoke.sh [--watchos | --preview] [--framework net11.0] <package folder> <version> [work folder, default a new temp folder]
@@ -913,6 +914,8 @@ expect_failure live-preview "WatchiousLive starts the live host on a watch" \
 grep -qF "dotnet run -f $FRAMEWORK -- --live --urls=http://localhost:5300" "$LOGS/live-preview.log" \
     || fail "-t:WatchiousLive -p:WatchiousLivePort=5300 doesn't tell to start the app on port 5300 (log: $LOGS/live-preview.log)."
 echo "== it tells to start the app on its port: dotnet run -f $FRAMEWORK -- --live --urls=http://localhost:5300"
+expect_failure screenshots-preview "error WATCHIOUS033" \
+    "$DOTNET" build "$APP1" -t:WatchiousScreenshots -f $FRAMEWORK -nologo
 expect_failure live-watch-url "an Apple Watch can't reach the app at http://localhost:5293" \
     "$DOTNET" msbuild "$APP1" -nologo -t:_WatchiousCheckLiveWatchUrl -p:TargetFramework=$FRAMEWORK-watchos -p:RuntimeIdentifier=ios-arm64
 if [ "$WATCHOS" != true ]; then
