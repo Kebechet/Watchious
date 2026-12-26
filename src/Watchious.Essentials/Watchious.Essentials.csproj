@@ -22,6 +22,7 @@
     <InternalsVisibleTo Include="Watchious.Messaging" />
     <InternalsVisibleTo Include="Watchious.Preview" />
     <InternalsVisibleTo Include="Watchious.Push" />
+    <InternalsVisibleTo Include="Watchious.Testing" />
     <InternalsVisibleTo Include="Watchious.Core.Tests" />
   </ItemGroup>
 

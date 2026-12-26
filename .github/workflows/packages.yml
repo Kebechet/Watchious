@@ -1,6 +1,6 @@
 name: Packages
 
-# Packs the 11 Kebechet.Watchious.* packages at one version and tests them as an app outside the repository uses them,
+# Packs the 12 Kebechet.Watchious.* packages at one version and tests them as an app outside the repository uses them,
 # the same way for pull requests (build.yml) and for a publish (publish.yml). In-repo builds never use the packages, so
 # only these checks catch a package that is wrong. The steps are the repository's scripts, which also run on a
 # developer's machine: .github/scripts/pack.sh, check-packages.sh and package-smoke.sh.

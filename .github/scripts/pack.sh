@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Packs the 11 Watchious packages (Kebechet.Watchious.*) at one version: first the Wear OS libraries with Gradle,
+# Packs the 12 Watchious packages (Kebechet.Watchious.*) at one version: first the Wear OS libraries with Gradle,
 # whose AARs, POMs and binding jars Kebechet.Watchious.Hosts.WearOS, .Health and .Messaging build from, and the Wear OS
 # live host, which Kebechet.Watchious.Sdk ships (an R8 release APK, signed with the repository's live key), then each
 # packable project with dotnet pack. The one way to pack, for developers and CI alike. Runs in bash on Linux and macOS
@@ -43,7 +43,7 @@ else
     OUT="$(cd "$OUT" && pwd)"
 fi
 
-PROJECTS=(Core Controls Essentials Preview Hosts.watchOS Hosts.WearOS Messaging Health Push Sdk Templates)
+PROJECTS=(Core Controls Essentials Preview Hosts.watchOS Hosts.WearOS Messaging Health Push Testing Sdk Templates)
 
 # The list must match the projects that opt in to packing: a new packable project left out of it would not ship with
 # the others, and nothing after this would notice, since only the listed projects are packed.
@@ -78,7 +78,7 @@ for project in "${PROJECTS[@]}"; do
     "$DOTNET" pack "$ROOT/src/Watchious.$project/Watchious.$project.csproj" -c Release "-p:Version=$VERSION" -o "$OUT" -nologo
 done
 
-# Exactly the 11 packages, each under its Kebechet.Watchious.* id: a package missing, or one more (a stray package of
+# Exactly the 12 packages, each under its Kebechet.Watchious.* id: a package missing, or one more (a stray package of
 # this version in the folder), fails the run.
 missing=()
 for project in "${PROJECTS[@]}"; do

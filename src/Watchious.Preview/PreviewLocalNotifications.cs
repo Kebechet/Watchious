@@ -67,6 +67,8 @@ internal sealed class PreviewLocalNotifications : ILocalNotifications, IDisposab
 
     public bool IsSupported => true;
 
+    public IReadOnlyCollection<LocalNotification> Shown => [.. _shown.Values];
+
     public bool CanScheduleExactAlarms => true;
 
     private NotificationSchedule Schedule => _watch.NotificationSchedule;

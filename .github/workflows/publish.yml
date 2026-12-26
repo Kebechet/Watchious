@@ -1,6 +1,6 @@
 name: Publish
 
-# Publishes the 11 Kebechet.Watchious.* packages at the version in Directory.Build.props: to nuget.org with Trusted
+# Publishes the 12 Kebechet.Watchious.* packages at the version in Directory.Build.props: to nuget.org with Trusted
 # Publishing (no API key: nuget.org trusts this workflow file of this repository), to GitHub Packages, and as the GitHub
 # release v<version>. Only by hand ("Run workflow" on main), after the version was bumped and merged. The packages are
 # packed and tested by the same reusable workflow as every pull request, and nothing is pushed unless all of it passes.
@@ -10,7 +10,7 @@ name: Publish
 # The packages go out libraries first, then the SDK that references them at its exact version, then the template that
 # names the SDK, so a run that stops halfway never leaves a pushed package that references one that wasn't pushed.
 # nuget.org then lists each package on its own, minutes later and not always in that order, so the release waits until
-# it lists all 11. Every push skips a version that is already there, so a re-run of a run that stopped halfway ("Re-run
+# it lists all 12. Every push skips a version that is already there, so a re-run of a run that stopped halfway ("Re-run
 # failed jobs", or "Re-run all jobs") pushes the rest, symbol packages included, from the same commit. ⚠️ A new run of a version is refused once its tag v<version> exists or nuget.org lists any
 # Kebechet.Watchious.* package at it, since it would pack the current main next to the packages already pushed: re-run
 # the run that stopped, or bump the version. The publish job creates the tag right before its first push, because
@@ -26,7 +26,7 @@ concurrency: publish
 
 env:
   # In push order: libraries first, then Sdk, then Templates (see the top).
-  PACKAGES: Core Controls Essentials Preview Hosts.watchOS Hosts.WearOS Messaging Health Push Sdk Templates
+  PACKAGES: Core Controls Essentials Preview Hosts.watchOS Hosts.WearOS Messaging Health Push Testing Sdk Templates
 
 jobs:
   refuse-branch:
@@ -145,14 +145,14 @@ jobs:
           name: packages
           path: packages
 
-      - name: Check that these are the 11 packages
+      - name: Check that these are the 12 packages
         run: |
           set -euo pipefail
           for package in $PACKAGES; do
             test -f "packages/Kebechet.Watchious.$package.$VERSION.nupkg" || { echo "::error::No Kebechet.Watchious.$package.$VERSION.nupkg."; exit 1; }
           done
           count="$(find packages -name '*.nupkg' | wc -l)"
-          [ "$count" -eq 11 ] || { echo "::error::Expected 11 packages, found $count."; exit 1; }
+          [ "$count" -eq 12 ] || { echo "::error::Expected 12 packages, found $count."; exit 1; }
 
       # Directly before the push: the API key it returns is valid for 1 hour. The nuget.org policy names this file,
       # publish.yml, so the login must stay in this workflow, not in the reusable one.
@@ -244,7 +244,7 @@ jobs:
           prerelease=()
           case "$VERSION" in *-*) prerelease=(--prerelease) ;; esac
           notes="$(cat <<EOF
-          All 11 Kebechet.Watchious.* packages at $VERSION, on [nuget.org](https://www.nuget.org/packages/Kebechet.Watchious.Sdk/$VERSION).
+          All 12 Kebechet.Watchious.* packages at $VERSION, on [nuget.org](https://www.nuget.org/packages/Kebechet.Watchious.Sdk/$VERSION).
 
           \`\`\`bash
           dotnet new install Kebechet.Watchious.Templates@$VERSION

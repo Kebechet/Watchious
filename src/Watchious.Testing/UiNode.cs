@@ -1,6 +1,6 @@
-namespace Watchious.Core.Tests;
+namespace Watchious.Testing;
 
-public sealed class UiNode(uint id, string type)
+internal sealed class UiNode(uint id, string type)
 {
     public const string TextType = "#text";
 
@@ -62,6 +62,15 @@ public sealed class UiNode(uint id, string type)
     public UiNode Single(string type)
     {
         return Descendants().Single(node => node.Type == type);
+    }
+
+    // From itself up to the root.
+    public IEnumerable<UiNode> WithParents()
+    {
+        for (var node = this; node is not null; node = node.Parent)
+        {
+            yield return node;
+        }
     }
 
     public IEnumerable<UiNode> Descendants()

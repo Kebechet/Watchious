@@ -12,7 +12,8 @@ internal sealed class PreviewRuntimeSession(
     ILoggerFactory loggers,
     PreviewPlatform platform,
     RuntimeSessionKind? kind,
-    TimeSpan? duration) : RuntimeSession(services, events, path: null), IDisposable
+    TimeProvider clock,
+    TimeSpan? duration) : RuntimeSession(services, events, path: null, clock), IDisposable
 {
     // Expiring comes this long before the end, as in the watchOS simulator.
     private static readonly TimeSpan ExpiryWarning = TimeSpan.FromSeconds(15);
@@ -61,7 +62,7 @@ internal sealed class PreviewRuntimeSession(
         {
             if (request.StartAt is not null)
             {
-                await Task.Delay(UntilStart(request.StartAt.Value), token);
+                await Task.Delay(UntilStart(request.StartAt.Value), Time, token);
                 _log.LogInformation("Session {Kind}: started", kind);
                 await OnStartedAsync();
             }
@@ -73,10 +74,10 @@ internal sealed class PreviewRuntimeSession(
             }
 
             var warning = ExpiryWarning < length.Value / 2 ? ExpiryWarning : length.Value / 2;
-            await Task.Delay(length.Value - warning, token);
+            await Task.Delay(length.Value - warning, Time, token);
             _log.LogInformation("Session {Kind}: ends in {Warning} s", kind, warning.TotalSeconds);
             OnExpiring();
-            await Task.Delay(warning, token);
+            await Task.Delay(warning, Time, token);
             _log.LogInformation("Session {Kind}: expired", kind);
             OnEnded(RuntimeSessionEndReason.Expired);
         }
@@ -86,9 +87,9 @@ internal sealed class PreviewRuntimeSession(
         }
     }
 
-    private static TimeSpan UntilStart(DateTimeOffset startAt)
+    private TimeSpan UntilStart(DateTimeOffset startAt)
     {
-        var delay = startAt - DateTimeOffset.UtcNow;
+        var delay = startAt - Time.GetUtcNow();
         return delay > TimeSpan.Zero ? delay : TimeSpan.Zero;
     }
 

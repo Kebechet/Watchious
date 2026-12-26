@@ -1,0 +1,103 @@
+using System.Reflection;
+using Watchious.Controls;
+
+namespace Watchious.Testing;
+
+// What a test looks for. A null says that any will do.
+internal sealed class ControlQuery
+{
+    private static readonly Assembly Controls = typeof(View).Assembly;
+
+    // What a user reads on a control, the first of which counts as its Text.
+    private static readonly string[] TextAttributes = ["Text", "Title", "Header", "Message", "Placeholder"];
+
+    private readonly Type? _type;
+    private readonly string? _text;
+    private readonly string? _automationId;
+
+    public ControlQuery(Type? type, string? text, string? automationId)
+    {
+        if (type is not null && type.Assembly != Controls && !type.IsSubclassOf(typeof(NativeView)))
+        {
+            throw new ArgumentException($"{type.Name} is no control but a component of the app, which leaves nothing of its own on the screen. Look for a control in it, such as Button or Label.");
+        }
+
+        _type = type;
+        _text = text;
+        _automationId = automationId;
+    }
+
+    public static string TextOf(UiNode node)
+    {
+        return node.Type switch
+        {
+            "Label" => node.Content!.Trim(),
+            "Section" => HeaderOf(node),
+            _ => TextAttributes.Select(node.Attributes.GetValueOrDefault).FirstOrDefault(text => !string.IsNullOrEmpty(text)) ?? "",
+        };
+    }
+
+    public static string HeaderOf(UiNode section)
+    {
+        return PartOf(section, "SectionHeader");
+    }
+
+    public static string FooterOf(UiNode section)
+    {
+        return PartOf(section, "SectionFooter");
+    }
+
+    public bool Matches(UiNode node)
+    {
+        return IsOfType(node)
+            && (_text is null || HasText(node, _text))
+            && (_automationId is null || node.Attributes.GetValueOrDefault("AutomationId") == _automationId);
+    }
+
+    public override string ToString()
+    {
+        return (_type?.Name ?? "control")
+            + (_text is null ? "" : $" \"{_text}\"")
+            + (_automationId is null ? "" : $" with the AutomationId \"{_automationId}\"");
+    }
+
+    private static bool HasText(UiNode node, string text)
+    {
+        return TextOf(node) == text
+            || (node.Type == "Section" && FooterOf(node) == text)
+            || node.Attributes.GetValueOrDefault("Description") == text
+            || TextAttributes.Any(name => node.Attributes.GetValueOrDefault(name) == text);
+    }
+
+    // Either a text, or controls such as an Image and a Label.
+    private static string PartOf(UiNode section, string type)
+    {
+        var part = section.Children.Find(child => child.Type == type);
+        if (part is null)
+        {
+            return "";
+        }
+
+        var labels = part.Descendants().Where(node => node.Type == "Label").Select(TextOf);
+        return string.Join(' ', part.Children.Where(child => child.Type == UiNode.TextType).Select(child => child.Text!.Trim()).Concat(labels).Where(text => text.Length > 0));
+    }
+
+    private bool IsOfType(UiNode node)
+    {
+        if (_type is null)
+        {
+            return node.Type != "Page";
+        }
+
+        // "Label", and "Wear.TimeText". A page and a dialog are no controls.
+        var type = Controls.GetType($"Watchious.Controls.{node.Type}");
+        return type is not null && (_type.IsAssignableFrom(type) || (_type.IsSubclassOf(type) && HasViewName(node, _type)));
+    }
+
+    // Of an app's NativeView.
+    private static bool HasViewName(UiNode node, Type type)
+    {
+        var name = type.GetProperty("ViewName", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(Activator.CreateInstance(type));
+        return node.Attributes.GetValueOrDefault("ViewName") == (string?)name;
+    }
+}

@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Reflection;
 using Microsoft.Extensions.DependencyInjection;
@@ -11,10 +10,6 @@ namespace Watchious.Preview;
 // Stand-ins for the watch APIs, so pages that use them run in the preview.
 internal static class PreviewEssentials
 {
-    // Shared by all page loads, as preferences and secrets outlive an app's restarts on a watch.
-    private static readonly PreviewPreferences Preferences = new();
-    private static readonly PreviewSecureStorage SecureStorage = new();
-
     private static readonly bool IsDebugBuild =
         Assembly.GetEntryAssembly()?.GetCustomAttribute<DebuggableAttribute>()?.IsJITOptimizerDisabled ?? false;
 
@@ -27,7 +22,7 @@ internal static class PreviewEssentials
 
         services.AddSingleton(provider => new PreviewPermissions(watch, provider.GetRequiredService<ILoggerFactory>()));
         services.AddSingleton<IPermissions>(provider => provider.GetRequiredService<PreviewPermissions>());
-        services.AddSingleton<IHaptics, PreviewHaptics>();
+        services.AddSingleton<IHaptics>(provider => new PreviewHaptics(watch, provider.GetRequiredService<ILoggerFactory>()));
         services.AddSingleton<IVibration>(provider => new PreviewVibration(watch, provider.GetRequiredService<ILoggerFactory>()));
         services.AddSingleton<IDeviceInfo>(new PreviewDeviceInfo(watch));
         services.AddSingleton<IBattery>(provider => new PreviewBattery(watch, provider.GetRequiredService<WatchEvents>()));
@@ -36,8 +31,8 @@ internal static class PreviewEssentials
         services.AddSingleton<ILauncher>(provider => new PreviewLauncher(watch, provider.GetRequiredService<ILoggerFactory>()));
         services.AddSingleton<IBrowser, PreviewBrowser>();
         services.AddSingleton<IConnectivity>(new PreviewConnectivity(watch));
-        services.AddSingleton<IPreferences>(Preferences);
-        services.AddSingleton<ISecureStorage>(SecureStorage);
+        services.AddSingleton<IPreferences>(watch.Storage.Preferences);
+        services.AddSingleton<ISecureStorage>(watch.Storage.SecureStorage);
         services.AddSingleton<IAppLifecycle>(provider => new PreviewAppLifecycle(watch, provider.GetRequiredService<WatchEvents>()));
         services.AddSingleton<IAmbientMode>(provider => new PreviewAmbientMode(
             watch, Events(provider), Clock(provider)));
@@ -75,11 +70,12 @@ internal static class PreviewEssentials
             provider.GetRequiredService<ILoggerFactory>(),
             watch.Platform,
             provider.GetRequiredService<PreviewAppInfo>().RuntimeSessionKind,
+            Clock(provider),
             runtimeSessionDuration));
         services.AddSingleton(provider => new PreviewAppInfo(
-            Assembly.GetEntryAssembly(), watch, provider.GetRequiredService<ILoggerFactory>()));
+            watch.AppAssembly, watch, provider.GetRequiredService<ILoggerFactory>()));
         services.AddSingleton<IAppInfo>(provider => provider.GetRequiredService<PreviewAppInfo>());
-        services.AddSingleton<IFileSystem, PreviewFileSystem>();
+        services.AddSingleton<IFileSystem>(provider => new PreviewFileSystem(watch, provider.GetRequiredService<PreviewAppInfo>()));
         services.AddSingleton<ITextToSpeech, PreviewTextToSpeech>();
         services.AddSingleton<ISemanticScreenReader, PreviewSemanticScreenReader>();
         services.AddSingleton<IAccessibilitySettings>(provider => new PreviewAccessibilitySettings(watch, provider.GetRequiredService<WatchEvents>()));
@@ -110,10 +106,11 @@ internal static class PreviewEssentials
         return new FeatureNotSupportedException($"The preview has no {feature}; run the app on a watch or an emulator.");
     }
 
-    private sealed class PreviewHaptics(ILoggerFactory loggers) : IHaptics
+    private sealed class PreviewHaptics(PreviewWatch watch, ILoggerFactory loggers) : IHaptics
     {
         public void Play(HapticFeedback feedback)
         {
+            watch.OnHapticPlayed(feedback);
             PreviewLog(loggers).LogInformation("Haptic {Feedback}", feedback);
         }
     }
@@ -217,32 +214,6 @@ internal static class PreviewEssentials
         }
     }
 
-    private sealed class PreviewSecureStorage : ISecureStorage
-    {
-        private readonly ConcurrentDictionary<string, string> _values = new();
-
-        public Task<string?> GetAsync(string key)
-        {
-            return Task.FromResult(_values.TryGetValue(key, out var value) ? value : null);
-        }
-
-        public Task SetAsync(string key, string value)
-        {
-            _values[key] = value;
-            return Task.CompletedTask;
-        }
-
-        public bool Remove(string key)
-        {
-            return _values.TryRemove(key, out _);
-        }
-
-        public void RemoveAll()
-        {
-            _values.Clear();
-        }
-    }
-
     private sealed class PreviewBackgroundTasks : IBackgroundTasks
     {
         public bool IsSupported => false;
@@ -254,36 +225,6 @@ internal static class PreviewEssentials
 
         public void Cancel(string id)
         {
-        }
-    }
-
-    private sealed class PreviewPreferences : StringPreferences
-    {
-        private readonly ConcurrentDictionary<string, string> _values = new();
-
-        public override bool ContainsKey(string key)
-        {
-            return _values.ContainsKey(key);
-        }
-
-        public override void Remove(string key)
-        {
-            _values.TryRemove(key, out _);
-        }
-
-        public override void Clear()
-        {
-            _values.Clear();
-        }
-
-        protected override string? GetString(string key)
-        {
-            return _values.TryGetValue(key, out var value) ? value : null;
-        }
-
-        protected override void SetString(string key, string value)
-        {
-            _values[key] = value;
         }
     }
 
@@ -368,8 +309,7 @@ internal static class PreviewEssentials
         }
     }
 
-    // Folders of the app's own under the computer's temporary folder.
-    private sealed class PreviewFileSystem(PreviewAppInfo appInfo) : IFileSystem
+    private sealed class PreviewFileSystem(PreviewWatch watch, PreviewAppInfo appInfo) : IFileSystem
     {
         public string CacheDirectory => Folder("Cache");
 
@@ -389,7 +329,8 @@ internal static class PreviewEssentials
 
         private string Folder(string name)
         {
-            return Directory.CreateDirectory(Path.Combine(Path.GetTempPath(), "Watchious preview", appInfo.PackageName, name)).FullName;
+            var folder = watch.Storage.Folder ?? Path.Combine(Path.GetTempPath(), "Watchious preview", appInfo.PackageName);
+            return Directory.CreateDirectory(Path.Combine(folder, name)).FullName;
         }
     }
 

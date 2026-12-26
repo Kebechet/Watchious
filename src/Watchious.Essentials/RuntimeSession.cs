@@ -15,7 +15,6 @@ internal abstract class RuntimeSession : IRuntimeSession
 
     private readonly IServiceProvider _services;
     private readonly WatchEvents _events;
-    private readonly TimeProvider _time;
     // The alarm until it ends, for the process that it starts, or that comes after one that crashed while it rang.
     private readonly JsonListFile<RuntimeSessionRequest>? _file;
     private readonly Lock _lock = new();
@@ -27,7 +26,7 @@ internal abstract class RuntimeSession : IRuntimeSession
     {
         _services = services;
         _events = events;
-        _time = time ?? TimeProvider.System;
+        Time = time ?? TimeProvider.System;
         _file = path is null ? null : new JsonListFile<RuntimeSessionRequest>(path, RuntimeSessionJsonContext.Default.ListRuntimeSessionRequest);
         _request = _file?.Load().FirstOrDefault();
         _state = _request is null ? RuntimeSessionState.None : RuntimeSessionState.Scheduled;
@@ -38,6 +37,8 @@ internal abstract class RuntimeSession : IRuntimeSession
     public event EventHandler<RuntimeSessionEndedEventArgs>? Ended;
 
     public abstract RuntimeSessionKind? Kind { get; }
+
+    protected TimeProvider Time { get; }
 
     public RuntimeSessionState State
     {
@@ -139,7 +140,7 @@ internal abstract class RuntimeSession : IRuntimeSession
                 return;
             }
 
-            isExpected = _state == RuntimeSessionState.Scheduled && _request!.StartAt <= _time.GetUtcNow() + EarlyTolerance;
+            isExpected = _state == RuntimeSessionState.Scheduled && _request!.StartAt <= Time.GetUtcNow() + EarlyTolerance;
             if (isExpected)
             {
                 _state = RuntimeSessionState.Running;
@@ -203,7 +204,7 @@ internal abstract class RuntimeSession : IRuntimeSession
             throw new ArgumentException($"A SmartAlarm needs a StartAt, and the other kinds of session can't have one. This app's kind is {Kind}.", nameof(request));
         }
 
-        if (request.StartAt <= _time.GetUtcNow())
+        if (request.StartAt <= Time.GetUtcNow())
         {
             throw new ArgumentOutOfRangeException(nameof(request), request.StartAt, "The StartAt has passed.");
         }
@@ -227,7 +228,7 @@ internal abstract class RuntimeSession : IRuntimeSession
     private void DropMissedAlarm()
     {
         if (_state == RuntimeSessionState.Scheduled
-            && (Kind != RuntimeSessionKind.SmartAlarm || _request!.StartAt < _time.GetUtcNow() - AlarmDuration))
+            && (Kind != RuntimeSessionKind.SmartAlarm || _request!.StartAt < Time.GetUtcNow() - AlarmDuration))
         {
             Reset();
         }

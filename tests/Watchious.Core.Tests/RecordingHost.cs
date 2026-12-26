@@ -1,6 +1,6 @@
 namespace Watchious.Core.Tests;
 
-public sealed class RecordingHost : IWatchiousHost
+internal sealed class RecordingHost : IWatchiousHost
 {
     private readonly Lock _lock = new();
 

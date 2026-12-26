@@ -18,6 +18,12 @@ internal interface ISimulatedPhone
     // The app project's Simulation/phone.json. Null without one.
     string? ReadScript();
 
+    // A test's own answers, instead of the script's: from a message to its reply, or null for none.
+    Func<string, string?>? FindReply { get; }
+
+    // The phone app has got it.
+    void Receive(PhoneDelivery delivery, string values);
+
     // For the page's list of what went from one to the other.
     void Show(PhoneDelivery delivery, string values, bool isFromWatch, string? note = null);
 }

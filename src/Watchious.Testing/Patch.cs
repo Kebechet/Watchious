@@ -1,8 +1,8 @@
 using Watchious.Protocol;
 
-namespace Watchious.Core.Tests;
+namespace Watchious.Testing;
 
-public sealed record Patch(
+internal sealed record Patch(
     PatchOperation Operation,
     uint NodeId,
     uint ChildId,

@@ -144,6 +144,7 @@ public sealed class WatchiousAppBuilder
         Services.AddSingleton<DialogService>();
         Services.TryAddSingleton<IDialogService>(services => services.GetRequiredService<DialogService>());
         Services.TryAddSingleton<ILaunchRouteHandler, RootLaunchRouteHandler>();
+        WatchiousPlatform.ReplaceServices(Services);
         var provider = Services.BuildServiceProvider();
         // A mistake in them fails here, as one in the rest of the builder does.
         provider.GetRequiredService<NotificationOptions>();
