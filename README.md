@@ -48,12 +48,12 @@ project with [tests of its screens](#testing-an-app).
 `--platforms` says which watches the app is for: `wearos`, `watchos`, or both, which is the default. What each needs:
 
 - **Wear OS:** the `android` workload (`dotnet workload install android`), already for the restore, so also for the preview
-  of an app that targets Wear OS. And Android Studio, for the Android SDK, a JDK and a Wear OS emulator (Device Manager), or
-  a watch with adb debugging on.
-- **watchOS:** a Mac with Xcode and its watchOS simulator (`xcodebuild -downloadPlatform watchOS`), and on it .NET with
-  the `ios` workload, and the `android` one too if the app also targets Wear OS, in the [versions](#supported-versions) that
-  Watchious is tested with. From Windows the Mac builds the watch app over
-  ssh: turn on Remote Login, add your ssh key, and connect once with `ssh me@my-mac`, so that its host key is known.
+  of an app that targets Wear OS. And a JDK (17 to 21), the Android SDK, and an emulator or a watch.
+  [Setting up a Wear OS app](docs/setup-wearos.md) goes through it step by step, up to the app on your own watch.
+- **watchOS:** a Mac with Xcode and its watchOS simulator, and on it .NET with the `ios` workload, and the `android` one too if
+  the app also targets Wear OS, in the [versions](#supported-versions) that Watchious is tested with. From Windows the Mac builds
+  the watch app over ssh. [Setting up an Apple Watch app](docs/setup-watchos.md) goes through it step by step, also from Windows
+  and up to the app on your own watch.
   ⚠️ When .NET 11 is the newest SDK on that Mac, with workloads older than `11.101.2`, an app that targets
   `net10.0-watchos` needs a `global.json`: `dotnet new globaljson --sdk-version 10.0.404 --roll-forward latestFeature`.
 
@@ -117,7 +117,7 @@ and shows every control and watch API.
 | Wear OS watch | Wear OS 3 (Android 11, API level 30) or newer | Galaxy Watch7, and the emulators of Wear OS 3 to 7 |
 | Android API level that the app targets | 36 with .NET 10, 37 with .NET 11 | The same |
 | Wear Compose, which comes with Watchious | Material 3 1.7.2 | The same |
-| Your computer | Windows, macOS and Linux. A watchOS build needs a Mac, also a remote one | Windows 11, macOS, Ubuntu 24.04 |
+| Your computer | Windows, macOS and Linux. A watchOS build needs a Mac with Apple silicon, also a remote one | Windows 11, macOS, Ubuntu 24.04 |
 
 A [canary](https://github.com/Kebechet/Watchious/actions/workflows/watchos-canary.yml) tries every new .NET for iOS and Xcode with the watch
 sample, betas included. Its badge at the top of this page is red when one of them breaks something.
@@ -3101,7 +3101,8 @@ Versions stay at `0.x.x` until the API is stable.
 ### Signing for an Apple Watch
 
 A real Apple Watch installs an app only with a certificate and a provisioning profile, a file from Apple that says which app
-may run on which watches with which capabilities. When the project names neither, the build looks on the Mac for a pair that
+may run on which watches with which capabilities. [Setting up an Apple Watch app](docs/setup-watchos.md#a-real-apple-watch) has the
+steps before it: the account, pairing and Developer Mode. When the project names neither, the build looks on the Mac for a pair that
 the watch would accept, and says which one it took. The simulator needs none of this.
 
 ```bash
@@ -3115,7 +3116,7 @@ dotnet run -f net10.0-watchos -r ios-arm64 --device <UDID> -p:WatchiousAutomatic
 - **`WatchiousAutomaticProvisioning=true`** lets Xcode make what is missing, as it does for an Xcode project. ⚠️ It changes your
   Apple developer account: it adds an App ID with the app's capabilities, registers the watch, and makes a certificate and a
   profile. It runs only when nothing on the Mac fits.
-  - Xcode uses the Apple account that is signed in on the Mac (Settings > Accounts). A CI machine, or a Mac that you reach only
+  - Xcode uses the Apple account that is signed in on the Mac (Settings > Apple Accounts). A CI machine, or a Mac that you reach only
     over ssh, can use an App Store Connect API key instead: `WatchiousAppStoreConnectKeyPath` (the `.p8` file on the Mac),
     `WatchiousAppStoreConnectKeyId` and `WatchiousAppStoreConnectIssuerId`.
   - With certificates of several teams on the Mac, or none yet, `WatchiousDevelopmentTeam` names the team.

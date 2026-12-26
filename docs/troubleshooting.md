@@ -247,8 +247,8 @@ them, such as `-p:ApplicationId=...`. The Mac's build uses the project's own val
 ### WATCHIOUS020
 
 *Error.* Nothing on the Mac can sign the app for a real Apple Watch, and the message says what the closest provisioning
-profiles lack. [Signing for an Apple Watch](../README.md#signing-for-an-apple-watch) says how the build chooses. What each
-reason means:
+profiles lack. [Signing for an Apple Watch](../README.md#signing-for-an-apple-watch) says how the build chooses, and
+[the setup guide](setup-watchos.md#a-real-apple-watch) has all steps for a first watch. What each reason means:
 
 - **None is for the app, or there is no certificate:** let Xcode make both with `WatchiousAutomaticProvisioning=true`. The watch
   app's bundle identifier is `<ApplicationId>.watchkitapp`, unless `WatchiousBundleIdentifier` says otherwise.
@@ -311,7 +311,8 @@ The warning's list comes from the headers of Apple's SDKs for iOS and watchOS 27
 
 *Error.* The app couldn't be installed or started on the Apple Watch. The message has the reason that Apple's `devicectl` gave.
 A watch that wasn't reachable is most often asleep: wake it, keep it on the Mac's Wi-Fi with Bluetooth on, and look for it in
-`xcrun devicectl list devices`.
+`xcrun devicectl list devices`. A watch that isn't there hasn't been [paired with the Mac](setup-watchos.md#2-pair-the-watch-with-the-mac), or
+not since its last update of watchOS.
 
 ## Running the app
 
@@ -359,7 +360,8 @@ which the 40, 41 and 42 mm watches aren't on.
 ### WATCHIOUS025
 
 *Error.* The doctor (`dotnet msbuild -t:WatchiousDoctor -tl:off`) found something missing that a build needs. The message
-says what, and the command or the page to install it. Run the doctor again afterwards. Where a build has an error of its own
+says what, and the command or the page to install it. Run the doctor again afterwards. The guides for [an Apple Watch
+app](setup-watchos.md) and [a Wear OS app](setup-wearos.md) go through all of it in order. Where a build has an error of its own
 for a problem, the doctor uses that code: `WATCHIOUS011`, `WATCHIOUS018` or `WATCHIOUS020`.
 
 It checks what the project's `TargetFrameworks` need:
