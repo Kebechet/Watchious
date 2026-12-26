@@ -2508,6 +2508,89 @@ user, add `-p:WatchiousLiveToken=<token>`, which `dotnet run` prints.
 open Wi-Fi, sees the token and the app's screens. On a remote Mac, its other accounts can see the token among the running
 commands.
 
+## Testing an app
+
+`Kebechet.Watchious.Testing` runs the whole app inside a test, without a watch, an emulator or a window. A test finds controls by
+what the user sees, uses them, and looks at what the app shows then:
+
+```csharp
+[Fact]
+public async Task PlusOne_Counts()
+{
+    await using var watch = await TestWatch.StartAsync(WatchiousProgram.CreateWatchiousApp);
+
+    await watch.Find<Button>("+1").TapAsync();
+
+    watch.Find<Label>("Count: 1");
+}
+```
+
+It works with xUnit, NUnit and MSTest. The test project targets `net10.0`, references the app, whose preview build it runs, and has the
+package at the version of the app's `Kebechet.Watchious.Sdk`:
+
+```xml
+<ItemGroup>
+  <PackageReference Include="Kebechet.Watchious.Testing" Version="0.3.1-preview.1" />
+  <ProjectReference Include="..\MyWatchApp\MyWatchApp.csproj" SetTargetFramework="TargetFramework=net10.0" />
+</ItemGroup>
+```
+
+**What is on the screen.** Only the page on top counts, or the dialog over it, but with all that the user can scroll to, the shown tab of a
+`TabView`, and the first child of a `ViewThatFits`.
+
+| | |
+| --- | --- |
+| `watch.Find<Button>("Save")` | The one button with that text. The text is the control's `Text`, `Title`, `Header`, `Footer`, `Message` or `Placeholder`, what a `Label` says, or the `Description`. None or several of them fail the test, with a list of all that is on the screen. |
+| `watch.Find<TextField>(automationId: "name")` | The one with that [`AutomationId`](#accessibility) |
+| `watch.Find("Delete this workout?")` | Any kind of control, or a dialog |
+| `watch.FindAll<Label>()` | All of them, from top to bottom |
+| `watch.Find<Section>("Sound").Find<Toggle>()` | Only in that section, card or other control |
+| `watch.WaitForAsync<Label>("Synced")`, `watch.WaitUntilAsync(() => ...)` | What shows up later: ten seconds at most, or the options' `Timeout` |
+| `watch.Route`, `watch.Title`, `watch.Describe()` | The page on top, and all that it shows as a text |
+
+**What a user does.** Each action completes once the app has handled it, or waits for something itself, such as the answer to a dialog. It
+fails when the user couldn't do it: on a disabled control, or on one of a page that is covered or closed.
+
+| | |
+| --- | --- |
+| `TapAsync()`, `TapAsync(2)` | Presses a `Button`, opens a `NavigationLink`, switches a `Toggle`, or calls the `OnTapped` of the control or of the closest one around it |
+| `LongPressAsync()`, `SwipeAsync(SwipeDirection.Left)` | The same for `OnLongPressed` and `OnSwiped`. A swipe also turns a `TabView`. |
+| `EnterTextAsync("Milk")` | Writes into a `TextField` or an `Editor`, and confirms |
+| `SetValueAsync(7)` | Moves a `Slider`, a `Stepper` or a `DigitalCrownRotation` |
+| `SelectAsync("Run")`, `SelectAsync(2)` | Turns a `Picker` or a `TabView` |
+| `watch.GoBackAsync()` | The swipe or button back, which [the page may refuse](#keeping-the-user-on-a-page). It closes a dialog without an answer. |
+| `watch.OpenRouteAsync("/goal/Steps")` | What a tapped notification opens |
+
+**The watch around the app.** The watch APIs are the [preview's stand-ins](#the-simulated-watch). Each `TestWatch` is a new watch: its
+preferences and files are empty, and tests can run side by side.
+
+```csharp
+await using var watch = await TestWatch.StartAsync(WatchiousProgram.CreateWatchiousApp, new TestWatchOptions
+{
+    Platform = WatchPlatform.watchOS,
+    Language = "sk",                                       // "en-US" by default, whatever the computer has
+    Route = "/workout",
+    Device = new TestDevice { BatteryPercent = 10, PermissionAnswer = PermissionStatus.Denied },
+    ConfigureServices = services => services.AddSingleton<IWeather>(new FakeWeather()),
+});
+
+watch.Device.AppState = AppState.Background;               // and later: the app gets the event
+watch.Device.HeartRate = 150;
+```
+
+- `ConfigureServices` comes after the app's own registrations, so it can replace each of them. A `TimeProvider` there, such as
+  `FakeTimeProvider` from `Microsoft.Extensions.TimeProvider.Testing`, is the stand-ins' clock too: a workout of an hour takes no time.
+- `watch.Haptics` has what the app played, and `watch.Notifications` what it shows, to tap or to answer.
+- `watch.Phone` is the phone with its app: `Received` has what the watch app sent, `Answer` what the phone replies, and `Send` sends
+  something itself. Without an `Answer` the app's [`Simulation/phone.json`](#a-phone-with-its-app) replies.
+- `watch.Services` has the app's services, for all that isn't on the screen: `watch.Services.GetRequiredService<IDeviceDisplay>().KeepScreenOn`.
+
+**Errors.** An exception that the app doesn't catch fails the test at its next step, although the app itself shows a page's error and
+goes on. A test about just that sets `ThrowsAppErrors = false` and reads `watch.Errors`.
+
+⚠️ A test sees what the app asks for, not how a watch draws it: a text that is cut off, or a button outside the screen, needs a watch, an
+emulator or a simulator.
+
 ## Project and packaging
 
 Watchious copies MAUI's project model and packaging as closely as possible. Its packages are named
@@ -2680,6 +2763,7 @@ later stand in for the published one on that machine, and the test refuses a ver
 | `Kebechet.Watchious.Health` | [`Kebechet.Maui.Health`](https://github.com/Kebechet/Maui.Health) (not part of MAUI itself) | Permissions, live workouts with heart rate, calories, distance, pace and route, and the heart rate without a workout (HealthKit / Health Services), with its names and its types (`Kebechet.Types.Health`). Optional. |
 | `Kebechet.Watchious.Push` | none | Push notifications from a server (Apple's push service / Firebase Cloud Messaging). Optional. |
 | `Kebechet.Watchious.Preview` | none | The desktop preview, the live inspector and live mode's server |
+| `Kebechet.Watchious.Testing` | none | [Tests of an app's screens](#testing-an-app) without a watch. For the test project. |
 | `Kebechet.Watchious.Sdk` | the `maui` workload | `<Project Sdk="Kebechet.Watchious.Sdk/<version>">`: the `net*-watchos` target, building, running, remote Mac builds and App Store packaging, and live mode's hosts (`-t:WatchiousLive`) |
 | `Kebechet.Watchious.Templates` | `Microsoft.Maui.Templates` | `dotnet new watchious` |
 
@@ -2772,7 +2856,7 @@ skipped: in the simulator a workout is one of them, as only a tap can allow the 
 
 ## Publishing
 
-All 11 packages always go out together, at the one version in `Directory.Build.props` (`<Version>`), and only by hand:
+All 12 packages always go out together, at the one version in `Directory.Build.props` (`<Version>`), and only by hand:
 
 1. Bump `<Version>` in `Directory.Build.props` and merge it to `main`.
 2. In GitHub Actions, run the **Publish** workflow (`.github/workflows/publish.yml`) on `main`.
@@ -2793,7 +2877,7 @@ The workflow then:
 - pushes to nuget.org, each package with its symbol package: the libraries first, then `Kebechet.Watchious.Sdk`, which
   references them at its exact version, then `Kebechet.Watchious.Templates`, which names the SDK;
 - pushes the same packages to GitHub Packages;
-- waits until nuget.org lists all 11, which takes minutes after the pushes (up to 45, or the job fails and a re-run
+- waits until nuget.org lists them all, which takes minutes after the pushes (up to 45, or the job fails and a re-run
   finishes it);
 - creates the GitHub release `v<version>` on that tag, with the packages and generated notes (a prerelease for a
   version with a `-` suffix).
@@ -2804,7 +2888,7 @@ unlisted when a new one ships.
 
 ⚠️ **Once, before the first publish, nuget.org needs a Trusted Publishing policy** (user menu → Trusted Publishing)
 with repository owner `Kebechet`, repository `Watchious`, workflow file `publish.yml` and no environment, whose scope
-allows new packages: the first publish creates all 10 ids. Renaming `publish.yml` breaks publishing until the policy
+allows new packages, as a release can bring some. Renaming `publish.yml` breaks publishing until the policy
 names the new file.
 
 ⚠️ **If a publish stops halfway** (some packages pushed, then an error), **re-run that run, don't start a new one.**

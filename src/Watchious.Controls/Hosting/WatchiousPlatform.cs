@@ -9,12 +9,20 @@ namespace Watchious.Hosting;
 public static class WatchiousPlatform
 {
     private static readonly AsyncLocal<Action<IServiceCollection>?> _configureServices = new();
+    private static readonly AsyncLocal<Action<IServiceCollection>?> _replaceServices = new();
 
     public static IDisposable ConfigureServices(Action<IServiceCollection> configureServices)
     {
-        var previous = _configureServices.Value;
+        return ConfigureServices(configureServices, null);
+    }
+
+    // For tests, whose replacements come after the app's own registrations and win.
+    internal static IDisposable ConfigureServices(Action<IServiceCollection> configureServices, Action<IServiceCollection>? replaceServices)
+    {
+        var scope = new Scope(_configureServices.Value, _replaceServices.Value);
         _configureServices.Value = configureServices;
-        return new Scope(previous);
+        _replaceServices.Value = replaceServices;
+        return scope;
     }
 
     internal static void AddServices(IServiceCollection services)
@@ -22,11 +30,17 @@ public static class WatchiousPlatform
         _configureServices.Value?.Invoke(services);
     }
 
-    private sealed class Scope(Action<IServiceCollection>? previous) : IDisposable
+    internal static void ReplaceServices(IServiceCollection services)
+    {
+        _replaceServices.Value?.Invoke(services);
+    }
+
+    private sealed class Scope(Action<IServiceCollection>? configureServices, Action<IServiceCollection>? replaceServices) : IDisposable
     {
         public void Dispose()
         {
-            _configureServices.Value = previous;
+            _configureServices.Value = configureServices;
+            _replaceServices.Value = replaceServices;
         }
     }
 }

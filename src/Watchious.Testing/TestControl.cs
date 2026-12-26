@@ -1,0 +1,288 @@
+using System.Globalization;
+using Microsoft.AspNetCore.Components;
+using Watchious.Controls;
+
+namespace Watchious.Testing;
+
+// A control on the screen. What it says is always the latest, also when the app has drawn it anew since it was found. Using it does what
+// the user's finger or the crown would: it fails on a control that is disabled or that the user has left behind.
+public sealed class TestControl
+{
+    // They keep a tap to themselves, whatever they are in.
+    private static readonly HashSet<string> TappableTypes =
+        ["Button", "IconButton", "NavigationLink", "Toggle", "Picker", "Slider", "Stepper", "TextField", "Editor", "ToolbarItem"];
+
+    private readonly WatchScreen _screen;
+    private readonly UiNode _node;
+
+    internal TestControl(WatchScreen screen, UiNode node)
+    {
+        _screen = screen;
+        _node = node;
+    }
+
+    // Its name in Watchious.Controls: "Button", "Wear.CurvedText". A dialog is a "Dialog".
+    public string Type => _node.Type;
+
+    // What it shows: the text of a Label or a TextField, the Title of a Card, the Header of a Section. Empty without one. What is next to
+    // it, such as a LabeledContent's Value and a Card's Subtitle, is in GetAttribute. A Label with a Date or a timer has its text from the
+    // watch, so it is empty here.
+    public string Text => _screen.Read(() => ControlQuery.TextOf(_node));
+
+    // Whether the control is still there for the user.
+    public bool IsShown => _screen.Read(() => _screen.IsShown(_node));
+
+    // A control in a disabled one is disabled too.
+    public bool IsEnabled => _screen.Read(() => !_node.WithParents().Any(node => node.Attributes.GetValueOrDefault("IsEnabled") == "false"));
+
+    // Of a Toggle.
+    public bool IsOn => Required("IsOn") == "true";
+
+    // Of a Slider, Stepper, DigitalCrownRotation, Gauge or ProgressView.
+    public double Value => double.Parse(Required("Value"), CultureInfo.InvariantCulture);
+
+    // Of a Picker or TabView.
+    public int SelectedIndex => int.Parse(Required("SelectedIndex"), CultureInfo.InvariantCulture);
+
+    // Of a Picker.
+    public string SelectedItem => Required("Items").Split('\n')[SelectedIndex];
+
+    // Anything else as it goes to the watch, by its name on the control: "Style", "MaxLength". Null when it has the default value.
+    public string? GetAttribute(string name)
+    {
+        return _screen.Read(() => _node.Attributes.GetValueOrDefault(name));
+    }
+
+    // Like WatchScreen's, but only in this control, such as a Card or a Section.
+    public TestControl Find<TControl>(string? text = null, string? automationId = null)
+        where TControl : IComponent
+    {
+        return _screen.FindOne(new ControlQuery(typeof(TControl), text, automationId), _node);
+    }
+
+    public TestControl Find(string? text = null, string? automationId = null)
+    {
+        return _screen.FindOne(new ControlQuery(null, text, automationId), _node);
+    }
+
+    public IReadOnlyList<TestControl> FindAll<TControl>(string? text = null, string? automationId = null)
+        where TControl : IComponent
+    {
+        return _screen.FindAll(new ControlQuery(typeof(TControl), text, automationId), _node);
+    }
+
+    public IReadOnlyList<TestControl> FindAll(string? text = null, string? automationId = null)
+    {
+        return _screen.FindAll(new ControlQuery(null, text, automationId), _node);
+    }
+
+    // Presses a button, opens a link, switches a Toggle, or calls the OnTapped of the control or of the closest one that it is in.
+    // Completes once the app has handled it: its handler has ended, or waits for something, such as the answer to a dialog. For what
+    // comes after that, there is WatchScreen.WaitForAsync.
+    public async Task TapAsync(int numberOfTaps = 1)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(numberOfTaps, 1);
+        var (node, name) = FindListener(node =>
+        {
+            if (node.Events.ContainsKey("click"))
+            {
+                return "click";
+            }
+
+            if (node.Events.ContainsKey("toggled"))
+            {
+                return "toggled";
+            }
+
+            if (TappableTypes.Contains(node.Type))
+            {
+                throw new InvalidOperationException($"A tap on {Describe(node)} does nothing in a test.{HintFor(node.Type)}");
+            }
+
+            return node.Events.ContainsKey("tapped") ? "tapped" : null;
+        }, "a tap");
+        if (name == "tapped")
+        {
+            var requiredTaps = node.Attributes.GetValueOrDefault("NumberOfTapsRequired") ?? "1";
+            if (requiredTaps != numberOfTaps.ToString(CultureInfo.InvariantCulture))
+            {
+                throw new InvalidOperationException($"{Describe(node)} needs TapAsync({requiredTaps}).");
+            }
+
+            await _screen.UseAsync(node, name, null);
+            return;
+        }
+
+        for (var tap = 0; tap < numberOfTaps; tap++)
+        {
+            var isOn = _screen.Read(() => node.Attributes.GetValueOrDefault("IsOn")) == "true";
+            await _screen.UseAsync(node, name, name == "toggled" ? ProtocolValue.Of(!isOn) : null);
+        }
+    }
+
+    // Calls the OnLongPressed of the control or of the closest one that it is in.
+    public Task LongPressAsync()
+    {
+        var (node, name) = FindListener(node => node.Events.ContainsKey("longpressed") ? "longpressed" : null, "a long press");
+        return _screen.UseAsync(node, name, null);
+    }
+
+    // Turns the tabs of a TabView, or calls the OnSwiped of the control or of the closest one that it is in. To go back, there is
+    // WatchScreen.GoBackAsync.
+    public Task SwipeAsync(SwipeDirection direction)
+    {
+        var isVertical = direction is SwipeDirection.Up or SwipeDirection.Down;
+        var (node, name) = FindListener(node =>
+        {
+            if (isVertical && node.Type is "List" or "ScrollView")
+            {
+                throw new InvalidOperationException($"A swipe {direction} only scrolls the {node.Type}. A test sees all that is in it without scrolling.");
+            }
+
+            if (node.Type == "TabView" && isVertical == (node.Attributes.GetValueOrDefault("Style") != "HorizontalPage"))
+            {
+                return "selected";
+            }
+
+            return node.Events.ContainsKey("swiped") ? "swiped" : null;
+        }, $"a swipe {direction}");
+        if (name == "swiped")
+        {
+            return _screen.UseAsync(node, name, direction.ToString());
+        }
+
+        var tabs = new TestControl(_screen, node);
+        return tabs.SelectAsync(tabs.SelectedIndex + (direction is SwipeDirection.Up or SwipeDirection.Left ? 1 : -1));
+    }
+
+    // Writes a new text into a TextField or an Editor instead of the one that is there, and confirms it. As on a watch, what is longer than
+    // the MaxLength is cut off.
+    public async Task EnterTextAsync(string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        RequireUsable("TextField", "Editor");
+        if (GetAttribute("IsReadOnly") == "true")
+        {
+            throw new InvalidOperationException($"{this} is read-only.");
+        }
+
+        var maxLength = GetAttribute("MaxLength") is null ? int.MaxValue : int.Parse(Required("MaxLength"), CultureInfo.InvariantCulture);
+        await _screen.UseAsync(_node, "changed", text[..Math.Min(text.Length, maxLength)]);
+        if (_screen.Read(() => _node.Events.ContainsKey("completed") && _screen.IsShown(_node)))
+        {
+            await _screen.UseAsync(_node, "completed", null);
+        }
+    }
+
+    // Moves a Slider, a Stepper or a DigitalCrownRotation.
+    public Task SetValueAsync(double value)
+    {
+        RequireUsable("Slider", "Stepper", "DigitalCrownRotation");
+        var isCrown = Type == "DigitalCrownRotation";
+        var smallest = double.Parse(Required(isCrown ? "From" : "Minimum"), CultureInfo.InvariantCulture);
+        var largest = double.Parse(Required(isCrown ? "Through" : "Maximum"), CultureInfo.InvariantCulture);
+        if (!(value >= smallest && value <= largest))
+        {
+            throw new ArgumentOutOfRangeException(nameof(value), value, string.Create(CultureInfo.InvariantCulture, $"{this} goes from {smallest} to {largest}."));
+        }
+
+        return _screen.UseAsync(_node, "changed", ProtocolValue.Of(value));
+    }
+
+    // Turns a Picker to an item, or a TabView to a tab.
+    public Task SelectAsync(int index)
+    {
+        RequireUsable("Picker", "TabView");
+        var count = Type == "Picker" ? Required("Items").Split('\n').Length : _screen.Read(() => _node.Children.Count(child => child.Type == "Tab"));
+        if (index < 0 || index >= count)
+        {
+            throw new ArgumentOutOfRangeException(nameof(index), index, $"{this} has {count} {(Type == "Picker" ? "items" : "tabs")}.");
+        }
+
+        return _screen.UseAsync(_node, "selected", index.ToString(CultureInfo.InvariantCulture));
+    }
+
+    // Turns a Picker to one of its Items.
+    public Task SelectAsync(string item)
+    {
+        RequireUsable("Picker");
+        var index = Array.IndexOf(Required("Items").Split('\n'), item);
+        return index >= 0
+            ? SelectAsync(index)
+            : throw new ArgumentException($"{this} has no item \"{item}\", but: {Required("Items").ReplaceLineEndings(", ")}.", nameof(item));
+    }
+
+    public override string ToString()
+    {
+        return _screen.Read(() => Describe(_node));
+    }
+
+    private static string Describe(UiNode node)
+    {
+        var text = ControlQuery.TextOf(node);
+        var name = text.Length > 0 ? text : node.Attributes.GetValueOrDefault("Description");
+        return name is null ? node.Type : $"{node.Type} \"{name}\"";
+    }
+
+    private static string HintFor(string type)
+    {
+        return type switch
+        {
+            "TextField" or "Editor" => " Use EnterTextAsync.",
+            "Slider" or "Stepper" => " Use SetValueAsync.",
+            "Picker" => " Use SelectAsync.",
+            _ => " It has no handler.",
+        };
+    }
+
+    // The control or the closest one around it that the predicate has an event name for.
+    private (UiNode Node, string Name) FindListener(Func<UiNode, string?> findEvent, string gesture)
+    {
+        return _screen.Read(() =>
+        {
+            ThrowIfUnusable();
+            foreach (var node in _node.WithParents().TakeWhile(node => node.Type is not ("Page" or "Dialog")))
+            {
+                var name = findEvent(node);
+                if (name is not null)
+                {
+                    return (node, name);
+                }
+            }
+
+            throw new InvalidOperationException($"Nothing listens to {gesture} on {Describe(_node)}, nor on what it is in.");
+        });
+    }
+
+    private void RequireUsable(params string[] types)
+    {
+        _screen.Read(() =>
+        {
+            if (!types.Contains(_node.Type))
+            {
+                throw new InvalidOperationException($"{Describe(_node)} can't do this, only a {string.Join(" or ", types)}.");
+            }
+
+            ThrowIfUnusable();
+        });
+    }
+
+    private void ThrowIfUnusable()
+    {
+        _screen.ThrowIfFailed();
+        if (!_screen.IsShown(_node))
+        {
+            throw new InvalidOperationException($"{Describe(_node)} is no longer on the screen.");
+        }
+
+        if (!IsEnabled)
+        {
+            throw new InvalidOperationException($"{Describe(_node)} is disabled.");
+        }
+    }
+
+    private string Required(string name)
+    {
+        return GetAttribute(name) ?? throw new InvalidOperationException($"{this} has no {name}.");
+    }
+}

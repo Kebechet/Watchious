@@ -77,7 +77,7 @@ public sealed class PreviewSessionTests
             services.AddSingleton(handler);
         }
 
-        return new PreviewRuntimeSession(services.BuildServiceProvider(), TestWatchEvents.Unguarded, NullLoggerFactory.Instance, PreviewPlatform.WearOS, kind, duration);
+        return new PreviewRuntimeSession(services.BuildServiceProvider(), TestWatchEvents.Unguarded, NullLoggerFactory.Instance, PreviewPlatform.WearOS, kind, TimeProvider.System, duration);
     }
 
     private sealed class Handler(TaskCompletionSource<RuntimeSessionState> started) : IRuntimeSessionHandler

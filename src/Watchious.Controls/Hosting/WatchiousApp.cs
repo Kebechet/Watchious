@@ -8,6 +8,9 @@ namespace Watchious.Hosting;
 
 public sealed class WatchiousApp : IAsyncDisposable
 {
+    // Long enough for work of the app's own, such as reading a file, and short enough to wait for at each open dialog.
+    private static readonly TimeSpan SettleTime = TimeSpan.FromMilliseconds(100);
+
     private readonly ServiceProvider _services;
     private readonly NavigationService _navigation;
     private readonly ErrorReporter _errors;
@@ -202,6 +205,28 @@ public sealed class WatchiousApp : IAsyncDisposable
         return _renderer.DispatchNativeEventAsync(eventHandlerId, eventName, value);
     }
 
+    // For tests: completes once the app has done what the work makes it do, or waits for something itself, such as the user's
+    // answer to a dialog. Work that goes on then reports its failure to the app.
+    internal async Task SettleAsync(Task work)
+    {
+        await Task.WhenAny(work, Task.Delay(SettleTime));
+        if (work.IsCompleted)
+        {
+            await work;
+        }
+        else
+        {
+            _ = ObserveAsync(work);
+        }
+
+        // What waits for its turn, such as a page that another thread told of a change.
+        var renderer = _renderer;
+        if (renderer is not null)
+        {
+            await renderer.Dispatcher.InvokeAsync(() => { });
+        }
+    }
+
     // For an exception nothing in the app caught, such as one from StartAsync or DispatchEventAsync: it is logged, the
     // app's IWatchiousErrorHandlers get it, and the host shows it. The renderer reports its own.
     public void ReportError(Exception exception)
@@ -226,6 +251,18 @@ public sealed class WatchiousApp : IAsyncDisposable
         {
             _hostLock.Release();
             await _services.DisposeAsync();
+        }
+    }
+
+    private async Task ObserveAsync(Task work)
+    {
+        try
+        {
+            await work;
+        }
+        catch (Exception exception)
+        {
+            ReportError(exception);
         }
     }
 

@@ -23,6 +23,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="Watchious.Testing" />
     <InternalsVisibleTo Include="Watchious.Core.Tests" />
   </ItemGroup>
 

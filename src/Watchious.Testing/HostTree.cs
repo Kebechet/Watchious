@@ -1,9 +1,9 @@
 using Watchious.Protocol;
 
-namespace Watchious.Core.Tests;
+namespace Watchious.Testing;
 
 // Applies patches the way the native hosts do, and fails on anything a host couldn't apply.
-public sealed class HostTree
+internal sealed class HostTree
 {
     private readonly Dictionary<uint, UiNode> _nodes = [];
     // Since a batch that failed, until the next Reset.

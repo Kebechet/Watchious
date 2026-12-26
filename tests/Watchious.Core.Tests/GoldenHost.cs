@@ -4,7 +4,7 @@ using Watchious.Protocol;
 namespace Watchious.Core.Tests;
 
 // Writes down what the renderer sends as a golden file (see GoldenFile).
-public sealed class GoldenHost(string comment) : IWatchiousHost
+internal sealed class GoldenHost(string comment) : IWatchiousHost
 {
     private readonly StringBuilder _text = new($"# {comment}\n");
     private readonly List<Exception> _reportedErrors = [];

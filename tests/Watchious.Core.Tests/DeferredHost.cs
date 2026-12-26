@@ -2,7 +2,7 @@ namespace Watchious.Core.Tests;
 
 // A host like the SwiftUI one, or the Compose one called off the main thread: it applies a batch later, when its
 // main thread gets to it, and only then confirms it.
-public sealed class DeferredHost : IWatchiousHost
+internal sealed class DeferredHost : IWatchiousHost
 {
     private readonly Queue<(byte[] Patches, TaskCompletionSource Applied)> _pending = new();
     private readonly List<Exception> _reportedErrors = [];

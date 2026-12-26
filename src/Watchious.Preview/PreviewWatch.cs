@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Reflection;
 using System.Text.Json;
 using Microsoft.AspNetCore.Http;
 using Watchious.Essentials;
@@ -58,6 +59,11 @@ internal sealed class PreviewWatch(PreviewPlatform platform, PreviewScreen scree
     // The notifications that wait for their time. They outlive a run of the app, as on a watch.
     public NotificationSchedule NotificationSchedule { get; init; } = NewSchedule();
 
+    public PreviewStorage Storage { get; init; } = PreviewStorage.Shared;
+
+    // With the app's name and version (Watchious.Sdk).
+    public Assembly? AppAssembly { get; init; } = Assembly.GetEntryAssembly();
+
     // The app project's folder Simulation: the user's routes and the phone's answers.
     public string? SimulationDirectory { get; init; }
 
@@ -82,7 +88,7 @@ internal sealed class PreviewWatch(PreviewPlatform platform, PreviewScreen scree
     }
 
     // The user's languages in their order, such as de-DE,sk-SK from a live host, or the one picked on the page.
-    private static CultureInfo? ParseLanguage(string? languages)
+    public static CultureInfo? ParseLanguage(string? languages)
     {
         var preferred = AppLanguages.Read(languages);
         var language = AppLanguages.Find(preferred, AppLanguages.All) ?? AppLanguages.Find(preferred, preferred);
@@ -129,6 +135,14 @@ internal sealed class PreviewWatch(PreviewPlatform platform, PreviewScreen scree
 
     // JSON for the page beside the watch, which shows what a live host can't, such as a notification (simulation.js).
     public event Action<byte[]>? PageMessage;
+
+    // By the app.
+    public event Action<HapticFeedback>? HapticPlayed;
+
+    public void OnHapticPlayed(HapticFeedback feedback)
+    {
+        HapticPlayed?.Invoke(feedback);
+    }
 
     public void SendToPage(object message)
     {

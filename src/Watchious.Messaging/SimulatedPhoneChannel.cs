@@ -72,13 +72,15 @@ internal sealed class SimulatedPhoneChannel : IDataLayerChannel, IDisposable
         message.Remove(DataLayerPhoneMessaging.RequestIdKey, out var requestId);
         var isAnswer = message.Remove(DataLayerPhoneMessaging.ReplyToIdKey);
         var delivery = isAnswer ? PhoneDelivery.Answer : requestId is null ? PhoneDelivery.Message : PhoneDelivery.Question;
-        _phone.Show(delivery, ToText(message), isFromWatch: true, _phone.IsAppInstalled ? null : "no phone app gets it");
-        if (isAnswer || !_phone.IsAppInstalled)
+        var text = ToText(message);
+        _phone.Show(delivery, text, isFromWatch: true, _phone.IsAppInstalled ? null : "no phone app gets it");
+        if (!_phone.IsAppInstalled)
         {
             return Task.CompletedTask;
         }
 
-        var reply = _script.FindReply(message) ?? (requestId is null ? null : message);
+        _phone.Receive(delivery, text);
+        var reply = isAnswer ? null : FindReply(message, text, isQuestion: requestId is not null);
         if (reply is not null)
         {
             SendToWatch(requestId is null ? PhoneDelivery.Message : PhoneDelivery.Answer, reply, requestId);
@@ -120,6 +122,17 @@ internal sealed class SimulatedPhoneChannel : IDataLayerChannel, IDisposable
     private static string ToText(IReadOnlyDictionary<string, string> values)
     {
         return Encoding.UTF8.GetString(MessageJson.Encode(values));
+    }
+
+    private Dictionary<string, string>? FindReply(Dictionary<string, string> message, string text, bool isQuestion)
+    {
+        if (_phone.FindReply is null)
+        {
+            return _script.FindReply(message) ?? (isQuestion ? message : null);
+        }
+
+        var reply = _phone.FindReply(text);
+        return reply is null ? null : MessageJson.Decode(Encoding.UTF8.GetBytes(reply));
     }
 
     private PhoneScript ReadScript()
@@ -216,6 +229,11 @@ internal sealed class SimulatedPhoneChannel : IDataLayerChannel, IDisposable
     private void Arrive(WaitingItem item)
     {
         _phone.Show(item.Delivery, item.Values, item.IsFromWatch, item.Note);
+        if (item.IsFromWatch)
+        {
+            _phone.Receive(item.Delivery, item.Values);
+        }
+
         item.Deliver();
     }
 

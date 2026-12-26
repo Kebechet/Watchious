@@ -17,6 +17,10 @@ internal sealed class SimulatedPhone : ISimulatedPhone, IDisposable
 
     public event Action<PhoneDelivery, string>? Sending;
 
+    public event Action<PhoneDelivery, string>? Received;
+
+    public Func<string, string?>? FindReply { get; set; }
+
     // Wear OS tells of the phone, an Apple Watch of the phone's app.
     public bool IsReachable => _watch.Settings.IsPhoneInReach && (_watch.Platform == PreviewPlatform.WearOS || IsAppInstalled);
 
@@ -42,6 +46,11 @@ internal sealed class SimulatedPhone : ISimulatedPhone, IDisposable
     {
         var path = _watch.SimulationDirectory is null ? null : Path.Combine(_watch.SimulationDirectory, "phone.json");
         return File.Exists(path) ? File.ReadAllText(path) : null;
+    }
+
+    public void Receive(PhoneDelivery delivery, string values)
+    {
+        Received?.Invoke(delivery, values);
     }
 
     public void Show(PhoneDelivery delivery, string values, bool isFromWatch, string? note)

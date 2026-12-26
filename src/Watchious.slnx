@@ -5,6 +5,7 @@
     <Project Path="Watchious.SourceGenerators\Watchious.SourceGenerators.csproj" />
     <Project Path="Watchious.Essentials\Watchious.Essentials.csproj" />
     <Project Path="Watchious.Preview\Watchious.Preview.csproj" />
+    <Project Path="Watchious.Testing\Watchious.Testing.csproj" />
     <Project Path="Watchious.Hosts.watchOS\Watchious.Hosts.watchOS.csproj" />
   </Folder>
   <Folder Name="/samples/">
