@@ -1,0 +1,90 @@
+<!--
+  Pictures of the app's pages for its store listings, taken on a watch and not in the preview:
+    dotnet build -t:WatchiousScreenshots -f net10.0-android     the Wear OS emulator, or a watch over adb
+    dotnet build -t:WatchiousScreenshots -f net10.0-watchos     the watchOS simulator (on a Mac, or a remote Mac from Windows)
+  It builds the app, installs it, opens each page in it and saves what the watch shows, in a size and a format that Google
+  Play and App Store Connect take.
+    <WatchiousScreenshot Include="/workout" />               a page, by its route; "/" is the app's first page
+    <WatchiousScreenshot Include="/goal/Steps" Name="goal" /> with a name for the file (default: from the route, goal-Steps)
+    WatchiousScreenshotLanguages     the languages to take each page in ("en;sk"), a folder for each (default: the watch's)
+    WatchiousScreenshotsDirectory    where the pictures go (default: bin/Screenshots/), below it wearos/ and watchos/
+    Device                           the emulator's or watch's adb serial, or the simulator's name or UDID (default on
+                                     watchOS: the largest one whose pictures App Store Connect takes)
+-->
+<Project>
+
+  <PropertyGroup>
+    <!-- Inside the Watchious repository the tool is built from source (below); a packed SDK carries it. -->
+    <WatchiousScreenshotTool Condition="'$(WatchiousScreenshotTool)' == '' And '$(WatchiousUseProjectReferences)' == 'true'">$(WatchiousRepositoryRoot)src/Watchious.Screenshots/bin/Debug/net10.0/Watchious.Screenshots.dll</WatchiousScreenshotTool>
+    <WatchiousScreenshotTool Condition="'$(WatchiousScreenshotTool)' == ''">$(WatchiousSdkDirectory)screenshottool/Watchious.Screenshots.dll</WatchiousScreenshotTool>
+    <WatchiousScreenshotsDirectory Condition="'$(WatchiousScreenshotsDirectory)' == ''">$(BaseOutputPath)Screenshots/</WatchiousScreenshotsDirectory>
+    <!-- Watchious.Sdk.watchOS.targets and Watchious.Sdk.watchOS.Remote.targets set it for watchOS. -->
+    <_WatchiousScreenshotsDependsOn Condition="'$(WatchiousTargetPlatform)' == 'android' And '$(AndroidApplication)' == 'true'">_WatchiousCheckScreenshots;_WatchiousFindAdb;Install;_WatchiousTakeScreenshots</_WatchiousScreenshotsDependsOn>
+  </PropertyGroup>
+
+  <Target Name="WatchiousScreenshots" DependsOnTargets="$(_WatchiousScreenshotsDependsOn)">
+    <Error Condition="'$(_WatchiousScreenshotsDependsOn)' == ''"
+           Code="WATCHIOUS033" HelpLink="$(_WatchiousHelpLink)033" File="$(MSBuildProjectFullPath)"
+           Text="Watchious: WatchiousScreenshots takes its pictures on a watch, an emulator or a simulator: run it for the app's Wear OS or watchOS target framework (-f $(_WatchiousLiveNet)-android or -f $(_WatchiousLiveNet)-watchos)." />
+  </Target>
+
+  <Target Name="_WatchiousCheckScreenshots">
+    <Error Condition="'$(Configuration)' != 'Debug'"
+           Code="WATCHIOUS033" HelpLink="$(_WatchiousHelpLink)033" File="$(MSBuildProjectFullPath)"
+           Text="Watchious: the pictures need a Debug build, as only that one lets the computer open the app's pages. It looks the same as a Release build." />
+    <Error Condition="$(RuntimeIdentifier.StartsWith('ios-'))"
+           Code="WATCHIOUS033" HelpLink="$(_WatchiousHelpLink)033" File="$(MSBuildProjectFullPath)"
+           Text="Watchious: the pictures of an Apple Watch app are taken in the simulator: leave out -r $(RuntimeIdentifier)." />
+  </Target>
+
+  <Target Name="_WatchiousBuildScreenshotTool">
+    <MSBuild Condition="'$(WatchiousUseProjectReferences)' == 'true'"
+             Projects="$(WatchiousRepositoryRoot)src/Watchious.Screenshots/Watchious.Screenshots.csproj" Targets="Restore;Build"
+             Properties="Configuration=Debug" RemoveProperties="TargetFramework;TargetFrameworks;RuntimeIdentifier;SelfContained;WatchiousRemoteMac;Device" />
+  </Target>
+
+  <Target Name="_WatchiousTakeScreenshots" DependsOnTargets="_WatchiousBuildScreenshotTool">
+    <ItemGroup Condition="'@(WatchiousScreenshot)' == ''">
+      <WatchiousScreenshot Include="/" />
+    </ItemGroup>
+    <PropertyGroup>
+      <_WatchiousScreenshotSettingsFile>$(MSBuildProjectDirectory)/$(IntermediateOutputPath)watchious-screenshots.settings</_WatchiousScreenshotSettingsFile>
+      <_WatchiousScreenshotPlatform>wearos</_WatchiousScreenshotPlatform>
+      <_WatchiousScreenshotPlatform Condition="'$(WatchiousTargetPlatform)' == 'watchos'">watchos</_WatchiousScreenshotPlatform>
+      <_WatchiousScreenshotApp>$(ApplicationId)</_WatchiousScreenshotApp>
+      <_WatchiousScreenshotApp Condition="'$(_AndroidPackage)' != ''">$(_AndroidPackage)</_WatchiousScreenshotApp>
+      <_WatchiousScreenshotApp Condition="'$(WatchiousTargetPlatform)' == 'watchos'">$(WatchiousBundleIdentifier)</_WatchiousScreenshotApp>
+      <_WatchiousScreenshotWatch>$(Device)</_WatchiousScreenshotWatch>
+      <_WatchiousScreenshotWatch Condition="'$(WatchiousTargetPlatform)' == 'watchos'">$(WatchiousDevice)</_WatchiousScreenshotWatch>
+      <_WatchiousScreenshotOutput>$([System.IO.Path]::GetFullPath($([System.IO.Path]::Combine('$(MSBuildProjectDirectory)', '$(WatchiousScreenshotsDirectory)', '$(_WatchiousScreenshotPlatform)'))))</_WatchiousScreenshotOutput>
+      <_WatchiousDotNet>$(DOTNET_HOST_PATH)</_WatchiousDotNet>
+      <_WatchiousDotNet Condition="'$(_WatchiousDotNet)' == ''">dotnet</_WatchiousDotNet>
+    </PropertyGroup>
+    <ItemGroup>
+      <!-- Unescape: a command line, the remote Mac's too, can hold the ; between two languages only as %3B. -->
+      <_WatchiousScreenshotLanguage Include="$([MSBuild]::Unescape('$(WatchiousScreenshotLanguages)'))" />
+      <_WatchiousScreenshotSetting Include="project=$([MSBuild]::Escape('$(MSBuildProjectFullPath)'))" />
+      <_WatchiousScreenshotSetting Include="platform=$(_WatchiousScreenshotPlatform)" />
+      <_WatchiousScreenshotSetting Include="app=$(_WatchiousScreenshotApp)" />
+      <_WatchiousScreenshotSetting Condition="'$(WatchiousTargetPlatform)' == 'watchos'" Include="app-bundle=$([MSBuild]::Escape('$(MSBuildProjectDirectory)/$(_AppBundlePath)'))" />
+      <_WatchiousScreenshotSetting Include="minimum-watchos=$(WatchiousMinimumWatchOSVersion)" />
+      <_WatchiousScreenshotSetting Include="watch=$([MSBuild]::Escape('$(_WatchiousScreenshotWatch)'))" />
+      <_WatchiousScreenshotSetting Include="android-sdk=$([MSBuild]::Escape('$(_AndroidSdkDirectory)'))" />
+      <_WatchiousScreenshotSetting Include="output=$([MSBuild]::Escape('$(_WatchiousScreenshotOutput)'))" />
+      <_WatchiousScreenshotSetting Include="help-link=$([MSBuild]::Escape('$(_WatchiousHelpLink)'))" />
+      <_WatchiousScreenshotSetting Include="@(_WatchiousScreenshotLanguage->'language=%(Identity)')" />
+      <_WatchiousScreenshotSetting Include="@(WatchiousScreenshot->'page=%(Name)|%(Identity)')" />
+    </ItemGroup>
+    <WriteLinesToFile File="$(_WatchiousScreenshotSettingsFile)" Lines="@(_WatchiousScreenshotSetting)" Overwrite="true" />
+    <!-- The tool prints a problem as an error of the project. That alone doesn't fail the build in every MSBuild. -->
+    <Exec Command="&quot;$(_WatchiousDotNet)&quot; &quot;$(WatchiousScreenshotTool)&quot; &quot;$(_WatchiousScreenshotSettingsFile)&quot;"
+          IgnoreExitCode="true" StandardOutputImportance="high" StdOutEncoding="utf-8">
+      <Output TaskParameter="ExitCode" PropertyName="_WatchiousScreenshotsExitCode" />
+    </Exec>
+    <Error Condition="'$(_WatchiousScreenshotsExitCode)' != '0'"
+           Code="WATCHIOUS033" HelpLink="$(_WatchiousHelpLink)033" File="$(MSBuildProjectFullPath)"
+           Text="Watchious: the pictures of the app's pages couldn't all be taken, see the error above." />
+    <Message Importance="high" Text="Watchious: the pictures are in $(_WatchiousScreenshotOutput)" />
+  </Target>
+
+</Project>

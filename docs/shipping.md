@@ -59,7 +59,8 @@ app a range of its own. Google's example puts the target API level first, then t
 4. **The listing** has to say "Wear OS", and needs
    [at least one square screenshot from the watch](https://support.google.com/googleplay/android-developer/answer/9866151), 384x384
    pixels or more, with nothing around the app: no frame, no added text, no transparency.
-   `adb exec-out screencap -p > screenshot.png` on an emulator or a watch makes one.
+   [`dotnet build -t:WatchiousScreenshots -f net10.0-android`](../src/Watchious.Sdk/README.md#pictures-for-the-stores) makes them, in each
+   language of the listing, on the emulator or a watch.
 
 The template's manifest already says what Play looks for: the feature `android.hardware.type.watch`, and
 `com.google.android.wearable.standalone`, which is `true` for an app that works without a phone.
@@ -143,7 +144,7 @@ can install it at once, and up to 10,000 others after a review of the first buil
 | Background modes | a workout (`workout-processing`) and the [runtime session](../README.md#watch-apis) you chose. ⚠️ Apple accepts a mode [only for what it is meant for](https://developer.apple.com/app-store/review/guidelines/#software-requirements). Say in the review notes where the reviewer finds the feature |
 | HealthKit | the data [must not be used for advertising](https://developer.apple.com/app-store/review/guidelines/#health-and-health-research), and nothing made up may be written to it. The app's description should mention the Health app |
 | A login | a demo account in the review notes |
-| Screenshots | one size for the whole listing, [any of Apple's](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/): 422x514 (Ultra 3 and 4), 416x496 (Series 10 to 12), 368x448 (SE), for example. `xcrun simctl io booted screenshot screenshot.png` makes one in the simulator |
+| Screenshots | one size for the whole listing, [any of Apple's](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/): 422x514 (Ultra 3 and 4), 416x496 (Series 10 to 12), 368x448 (SE), for example. [`dotnet build -t:WatchiousScreenshots -f net10.0-watchos`](../src/Watchious.Sdk/README.md#pictures-for-the-stores) makes them in the simulator, in each language of the listing |
 
 ## Reading a crash report
 

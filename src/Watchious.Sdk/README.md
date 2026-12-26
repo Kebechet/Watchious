@@ -374,6 +374,39 @@ script.
 `dotnet watch -f net11.0-android` changes the running app on a Wear OS watch by Hot Reload. With `net10.0-android` that doesn't
 work (`WATCHIOUS026`), and watchOS has none.
 
+## Pictures for the stores
+
+Both stores want screenshots from a watch. List the pages by their routes, `/` for the first one:
+
+```xml
+<ItemGroup>
+  <WatchiousScreenshot Include="/" Name="start" />
+  <WatchiousScreenshot Include="/workout;/goal/Steps" />
+</ItemGroup>
+```
+
+```bash
+dotnet build -t:WatchiousScreenshots -tl:off -f net10.0-android   # a Wear OS emulator or watch connected to adb
+dotnet build -t:WatchiousScreenshots -tl:off -f net10.0-watchos   # the watchOS simulator, on a Mac or a remote Mac
+```
+
+It builds the app, installs it, opens each page in a newly started app, waits until the screen rests, and saves what the watch
+shows as `bin/Screenshots/wearos/<name>.png` or `bin/Screenshots/watchos/<name>.png`. Google Play and App Store Connect take
+these files as they are: as large as the screen, without a frame and without an alpha channel.
+
+| Property | What it does |
+|---|---|
+| `Device` | the watch: its adb serial, or the simulator's name or UDID. On watchOS the default is the largest simulator whose pictures App Store Connect takes: 49 mm, then 46, 45 and 44 mm |
+| `WatchiousScreenshotLanguages` | takes each page in these languages, each in a folder of its own: `en;sk` in the project file, `-p:WatchiousScreenshotLanguages=en%3Bsk` in a command. Wear OS can do it since version 4. Default: the watch's language |
+| `WatchiousScreenshotsDirectory` | another folder than `bin/Screenshots/` |
+
+- The app has the data that it stored before. So open it once to fill its pages, and to answer the watch's permission questions, which
+  would be in the picture.
+- For a page that needs a few taps first, write a test with [`RemoteWatch`](https://github.com/Kebechet/Watchious#testing-an-app) and its
+  `TakeScreenshotAsync`, which makes the same pictures.
+- The time on the picture is the real one.
+- A picture of a size that the store refuses gets the warning `WATCHIOUS033`, such as one of a 40, 41 or 42 mm Apple Watch.
+
 ## Live mode
 
 `dotnet run -f net10.0 -- --live` runs the app's C# on the computer, where a .NET debugger works (to debug it, start
@@ -408,8 +441,9 @@ Watch7 over adb, and on an Apple Watch SE 3 with the app on Windows.
 
 Watchious is MIT-licensed. The Wear OS live host in this package (`live/WearOS/watchious-live.apk`) is built with
 AndroidX, Kotlin and other libraries under the Apache License 2.0, and the image tool (`imagetool/`) carries SkiaSharp
-(with Skia, BSD-3-Clause), HarfBuzzSharp and Svg.Skia (MIT; its Svg.Custom under the MS-PL): `THIRD-PARTY-NOTICES.txt`
-in the package lists them, with their licenses.
+(with Skia, BSD-3-Clause), HarfBuzzSharp and Svg.Skia (MIT; its Svg.Custom under the MS-PL). The screenshot tool
+(`screenshottool/`) has the preview's icon font in it (Apache License 2.0). `THIRD-PARTY-NOTICES.txt` in the package lists
+them, with their licenses.
 
 ## More
 

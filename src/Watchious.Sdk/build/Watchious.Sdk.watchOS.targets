@@ -207,6 +207,11 @@
     </PropertyGroup>
   </Target>
 
+  <!-- The pictures for the store listing (Watchious.Sdk.Screenshots.targets). -->
+  <PropertyGroup Condition="'$(OutputType)' == 'Exe'">
+    <_WatchiousScreenshotsDependsOn>_WatchiousCheckScreenshots;Build;_GenerateBundleName;_WatchiousTakeScreenshots</_WatchiousScreenshotsDependsOn>
+  </PropertyGroup>
+
   <!-- Live mode's host (dotnet build -t:WatchiousLive, Watchious.Sdk.Live.targets): the SwiftUI host compiled with
        LiveRuntime.swift, which stands in for the app's .NET code, from the sources the SDK ships, with the app's images and
        native views.

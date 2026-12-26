@@ -73,6 +73,10 @@ echo "== dotnet publish Watchious.Doctor, the SDK's environment check"
 rm -rf "$ROOT/artifacts/doctor"
 "$DOTNET" publish "$ROOT/src/Watchious.Doctor/Watchious.Doctor.csproj" -c Release -o "$ROOT/artifacts/doctor" -nologo
 
+echo "== dotnet publish Watchious.Screenshots, which takes the pictures for the stores"
+rm -rf "$ROOT/artifacts/screenshottool"
+"$DOTNET" publish "$ROOT/src/Watchious.Screenshots/Watchious.Screenshots.csproj" -c Release -o "$ROOT/artifacts/screenshottool" -nologo
+
 for project in "${PROJECTS[@]}"; do
     echo "== dotnet pack Watchious.$project $VERSION"
     "$DOTNET" pack "$ROOT/src/Watchious.$project/Watchious.$project.csproj" -c Release "-p:Version=$VERSION" -o "$OUT" -nologo

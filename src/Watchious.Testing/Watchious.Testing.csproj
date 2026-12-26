@@ -20,6 +20,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Watchious.Core.Tests" />
+    <InternalsVisibleTo Include="Watchious.Screenshots" />
   </ItemGroup>
 
   <!-- It uses internals of the packages above, so it works with their version only: with another one, the restore fails. A

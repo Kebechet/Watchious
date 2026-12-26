@@ -5,6 +5,7 @@ public sealed class WearOSApp(string packageName) : RemoteApp
 {
     private string? _adb;
     private int _port;
+    private string? _earlierLanguages;
 
     // As "adb devices" names the watch: "emulator-5554". By default the one in the environment variable ANDROID_SERIAL, or else the only
     // one there.
@@ -12,6 +13,10 @@ public sealed class WearOSApp(string packageName) : RemoteApp
 
     // Takes away what the app has stored, and its permissions, before it starts.
     public bool ClearsData { get; init; }
+
+    // Starts the app in this language, as if the user had picked it for the app in the watch's settings: "sk-SK". When the test ends, the app
+    // gets back the one it had. It needs Wear OS 4 or later. By default the app has the watch's language.
+    public string? Language { get; init; }
 
     // By default the Android SDK in the environment variable ANDROID_HOME, or where Android Studio and Visual Studio install it.
     public string? AndroidSdkDirectory { get; init; }
@@ -40,6 +45,7 @@ public sealed class WearOSApp(string packageName) : RemoteApp
         var activity = launcher.Split('\n', StringSplitOptions.TrimEntries).LastOrDefault(line => line.StartsWith(packageName + "/", StringComparison.Ordinal))
             ?? throw new InvalidOperationException($"{this} has no activity for the launcher.");
         await ShellAsync(ClearsData ? $"pm clear {packageName}" : $"am force-stop {packageName}", cancellationToken);
+        await UseLanguageAsync(cancellationToken);
         await RunAsync(["reverse", $"tcp:{inspectorUrl.Port}", $"tcp:{inspectorUrl.Port}"], cancellationToken);
         _port = inspectorUrl.Port;
         await ShellAsync("input keyevent KEYCODE_WAKEUP", cancellationToken);
@@ -52,14 +58,51 @@ public sealed class WearOSApp(string packageName) : RemoteApp
 
     protected internal override async Task StopAsync()
     {
-        if (_port == 0)
+        if (_port != 0)
+        {
+            await ShellAsync($"am force-stop {packageName}", CancellationToken.None);
+            await RunAsync(["reverse", "--remove", $"tcp:{_port}"], CancellationToken.None);
+            _port = 0;
+        }
+
+        if (_earlierLanguages is not null)
+        {
+            await SetLanguagesAsync(_earlierLanguages, CancellationToken.None);
+            _earlierLanguages = null;
+        }
+    }
+
+    protected internal override Task<byte[]> TakeScreenshotAsync(CancellationToken cancellationToken)
+    {
+        // exec-out, as adb's shell can change the bytes on their way.
+        return Tool.RunForBytesAsync(_adb!, Arguments(["exec-out", "screencap", "-p"]), cancellationToken);
+    }
+
+    private async Task UseLanguageAsync(CancellationToken cancellationToken)
+    {
+        if (Language is null)
         {
             return;
         }
 
-        await ShellAsync($"am force-stop {packageName}", CancellationToken.None);
-        await RunAsync(["reverse", "--remove", $"tcp:{_port}"], CancellationToken.None);
-        _port = 0;
+        string languages;
+        try
+        {
+            languages = await ShellAsync($"cmd locale get-app-locales {packageName} --user current", cancellationToken);
+        }
+        catch (InvalidOperationException exception)
+        {
+            throw new InvalidOperationException($"The watch can't start {packageName} in the language {Language}, which needs Wear OS 4 or later: {exception.Message}", exception);
+        }
+
+        // "Locales for com.companyname.myapp for user 0 are [sk-SK]"
+        _earlierLanguages = languages[(languages.LastIndexOf('[') + 1)..].TrimEnd().TrimEnd(']');
+        await SetLanguagesAsync(Language, cancellationToken);
+    }
+
+    private Task SetLanguagesAsync(string languages, CancellationToken cancellationToken)
+    {
+        return ShellAsync($"cmd locale set-app-locales {packageName} --user current --locales '{languages}'", cancellationToken);
     }
 
     private Task<string> ShellAsync(string command, CancellationToken cancellationToken)
@@ -69,7 +112,12 @@ public sealed class WearOSApp(string packageName) : RemoteApp
 
     private Task<string> RunAsync(string[] arguments, CancellationToken cancellationToken)
     {
-        return Tool.RunAsync(_adb!, Serial is null ? arguments : ["-s", Serial, .. arguments], cancellationToken);
+        return Tool.RunAsync(_adb!, Arguments(arguments), cancellationToken);
+    }
+
+    private string[] Arguments(string[] arguments)
+    {
+        return Serial is null ? arguments : ["-s", Serial, .. arguments];
     }
 
     private string FindAdb()

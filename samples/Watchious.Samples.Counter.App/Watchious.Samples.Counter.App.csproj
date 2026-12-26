@@ -67,6 +67,12 @@
     <WatchiousApplicationTitle Include="عداد Watchious" Language="ar" />
   </ItemGroup>
 
+  <!-- The pages that dotnet build -t:WatchiousScreenshots takes pictures of. -->
+  <ItemGroup>
+    <WatchiousScreenshot Include="/" Name="counter" />
+    <WatchiousScreenshot Include="/goal/Steps;/cards" />
+  </ItemGroup>
+
   <!-- What the pages ask the watch for. A real Apple Watch also needs a provisioning profile whose App ID has HealthKit. -->
   <ItemGroup>
     <WatchiousUsageDescription Include="Location" Text="The Watch APIs page shows where you are, and the Workout page records your way." />

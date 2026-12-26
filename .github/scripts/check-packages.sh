@@ -183,9 +183,12 @@ image_tool_binaries() {
         | grep -vxF Watchious.Images.dll | sort -u || true
 }
 
-# The fonts of the package's pages, which are inside its assembly (the preview's wwwroot).
+# The fonts of the pages in the package, which are inside an assembly: the project's own pages, and the preview's in the
+# SDK's screenshot tool.
 page_fonts() {
-    [ ! -d "$ROOT/src/$name/wwwroot" ] || source_files "$ROOT/src/$name/wwwroot" '*.woff2'
+    local project="$name"
+    ! grep -qxF screenshottool/Watchious.Preview.dll <<< "$ENTRIES" || project=Watchious.Preview
+    [ ! -d "$ROOT/src/$project/wwwroot" ] || source_files "$ROOT/src/$project/wwwroot" '*.woff2'
 }
 
 # For an error about a native library inside the AAR .NET for Android makes of the project: .NET for Android 36.1.69
@@ -407,6 +410,10 @@ for id in "${IDS[@]}"; do
             [ -z "$pdbs" ] || error "$id carries debug symbols in imagetool/: $(words "$pdbs")"
             # The environment check (dotnet msbuild -t:WatchiousDoctor), which bundles nothing of other projects.
             expect_exactly "$id" doctor/ "$(printf '%s\n' Watchious.Doctor.dll Watchious.Doctor.runtimeconfig.json Watchious.Doctor.deps.json)"
+            # What takes the pictures for the stores (dotnet build -t:WatchiousScreenshots), with Watchious's own assemblies.
+            # Its Watchious.Preview.dll has the fonts of the preview's pages in it.
+            expect_exactly "$id" screenshottool/ "$(printf 'Watchious.%s\n' Screenshots.dll Screenshots.runtimeconfig.json \
+                Screenshots.deps.json Testing.dll Preview.dll Controls.dll Core.dll Essentials.dll)"
             # The Wear OS live host's AndroidX, Kotlin and other libraries (Apache-2.0); the image tool's SkiaSharp
             # (Skia: BSD-3-Clause), HarfBuzzSharp and Svg.Skia, whose Svg.Custom is MS-PL.
             license='MIT AND Apache-2.0 AND MS-PL AND BSD-3-Clause'
