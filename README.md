@@ -17,8 +17,8 @@ the watch itself** on both platforms, so the app keeps working without the phone
 > ⚠️ **Status: preview.** The packages are on nuget.org (`Kebechet.Watchious.*`) and the template starts an app in
 > three commands ("Try it" below), but the API can still change from one version to the next. The same Razor app runs as
 > native UI on a real Apple Watch SE 3 (watchOS 27) and a Galaxy Watch7, and in the watchOS simulator and the Wear OS
-> emulator; the watchOS device build passes App Store validation. This README also records the design, the decisions
-> made so far and the open questions.
+> emulator; the watchOS device build passes App Store validation. Before you decide: [known limitations](#known-limitations) and
+> [supported versions](#supported-versions). This README also records the design, the decisions made so far and the open questions.
 
 ## Why
 
@@ -50,9 +50,9 @@ project with [tests of its screens](#testing-an-app).
 - **Wear OS:** the `android` workload (`dotnet workload install android`), already for the restore, so also for the preview
   of an app that targets Wear OS. And Android Studio, for the Android SDK, a JDK and a Wear OS emulator (Device Manager), or
   a watch with adb debugging on.
-- **watchOS:** a Mac with Xcode 27.2 and its watchOS simulator (`xcodebuild -downloadPlatform watchOS`), and on it .NET with
-  the `ios` workload, and the `android` one too if the app also targets Wear OS, at a .NET for iOS version Watchious is
-  tested with ("Tested .NET for iOS versions" under "Project and packaging"). From Windows the Mac builds the watch app over
+- **watchOS:** a Mac with Xcode and its watchOS simulator (`xcodebuild -downloadPlatform watchOS`), and on it .NET with
+  the `ios` workload, and the `android` one too if the app also targets Wear OS, in the [versions](#supported-versions) that
+  Watchious is tested with. From Windows the Mac builds the watch app over
   ssh: turn on Remote Login, add your ssh key, and connect once with `ssh me@my-mac`, so that its host key is known.
   ⚠️ When .NET 11 is the newest SDK on that Mac, with workloads older than `11.101.2`, an app that targets
   `net10.0-watchos` needs a `global.json`: `dotnet new globaljson --sdk-version 10.0.404 --roll-forward latestFeature`.
@@ -85,6 +85,63 @@ Two finished apps made this way are in [`demo/`](demo/): `DotNetSplash`, the .NE
 and `Breathing`, a guided breathing app that taps your wrist at each step. They build from the packages on nuget.org,
 as your app does. [`samples/`](samples/) is for working on Watchious itself: it builds from this repository's sources
 and shows every control and watch API.
+
+## Known limitations
+
+| Where | What doesn't work | What to do |
+|---|---|---|
+| Both | HTML, CSS, JavaScript, and Blazor component libraries made of them | Watchious's own [controls](#controls), or [a view of your own](#native-views) in SwiftUI and Compose |
+| Both | Complications, Tiles, Smart Stack widgets and watch faces | Planned: https://github.com/Kebechet/Watchious/issues/60, https://github.com/Kebechet/Watchious/issues/61, https://github.com/Kebechet/Watchious/issues/62, https://github.com/Kebechet/Watchious/issues/80 |
+| Both | A control for a map, a chart, or a date and time | Planned: https://github.com/Kebechet/Watchious/issues/143, https://github.com/Kebechet/Watchious/issues/131, https://github.com/Kebechet/Watchious/issues/130. Until then [a view of your own](#native-views) |
+| Both | A service for Bluetooth accessories, for sound and music, or for purchases | Planned: https://github.com/Kebechet/Watchious/issues/144, https://github.com/Kebechet/Watchious/issues/162, https://github.com/Kebechet/Watchious/issues/164. Until then [Apple's and Google's own APIs](#apples-and-googles-own-apis) from C# |
+| Apple Watch | A C# debugger on the watch and in the simulator | Debug the same pages in the preview or in [live mode](#preview-inspector-and-live-mode), and read the [log](#running-logs-and-quick-changes) |
+| Apple Watch | Catching a `NullReferenceException`: a null dereference ends the app ([why](#platforms)) | Nullable warnings as errors, which the template turns on |
+| Apple Watch | Sockets, so also WebSockets, on a real watch. The simulator has them | `HttpClient` |
+| Apple Watch | C# that looks types up at run time (reflection) can fail | [What to write instead](#c-that-fails-only-on-an-apple-watch). The build warns |
+| Apple Watch | Hot Reload in the app itself | The preview or live mode |
+| Apple Watch | A build without a Mac | [A remote Mac](#project-and-packaging) or CI |
+| Apple Watch | Watches before Series 9, Ultra 2 and SE 3, and watchOS before 27 | None |
+| Apple Watch in an iPhone app | .NET for iOS can't put a watch app into an iPhone app yet | An `Import` in the iPhone project does it ([Companion apps](#project-and-packaging)), until https://github.com/Kebechet/Watchious/issues/33 |
+| Wear OS on .NET 10 | Hot Reload in the app itself ([`WATCHIOUS026`](docs/troubleshooting.md#watchious026)) | The preview, live mode or .NET 11 |
+| Wear OS on .NET 11 | The app starts slowly on some 64-bit watches ([which](#net-11)) | .NET 10, until a .NET 11 update has the fix |
+| Wear OS | Reading a text of more than 4,000 characters aloud | Several texts, until https://github.com/Kebechet/Watchious/issues/31 |
+
+## Supported versions
+
+| | Works with | Tested with |
+|---|---|---|
+| .NET SDK | 10 and 11 | `10.0.404` and `11.0.100` |
+| .NET for iOS, for watchOS builds | 27.0 or newer. Another version than the tested ones gives a [warning](docs/troubleshooting.md#watchious003) | `27.2.10000` (.NET 10, workload set `10.0.404`), in the simulator and on a watch. `27.2.11039` (.NET 11), in the simulator |
+| Xcode | The one that this .NET for iOS asks for | 27.2 |
+| Apple Watch | Series 9, Ultra 2, SE 3 and newer, with watchOS 27 or newer | SE 3, and the simulators of the other sizes |
+| Wear OS watch | Wear OS 3 (Android 11, API level 30) or newer | Galaxy Watch7, and the emulators of Wear OS 3 to 7 |
+| Android API level that the app targets | 36 with .NET 10, 37 with .NET 11 | The same |
+| Wear Compose, which comes with Watchious | Material 3 1.7.2 | The same |
+| Your computer | Windows, macOS and Linux. A watchOS build needs a Mac, also a remote one | Windows 11, macOS, Ubuntu 24.04 |
+
+A [canary](https://github.com/Kebechet/Watchious/actions/workflows/watchos-canary.yml) tries every new .NET for iOS and Xcode with the watch
+sample, betas included. Its badge at the top of this page is red when one of them breaks something.
+
+## Updating Watchious
+
+An app names Watchious's version in one place, and the SDK adds its packages in the same version:
+
+```diff
+-<Project Sdk="Kebechet.Watchious.Sdk/0.3.0-preview.1">
++<Project Sdk="Kebechet.Watchious.Sdk/0.3.1-preview.1">
+```
+
+⚠️ **No tool tells you about a new version:** `dotnet package update` and `dotnet package list --outdated` say that everything is up to date.
+`dotnet package search Kebechet.Watchious.Sdk --prerelease --exact-match` lists the versions, and [the releases](https://github.com/Kebechet/Watchious/releases)
+say what changed. While Watchious is in preview, a new version can need changes in the app.
+
+Change these too, when the solution has them ([`WATCHIOUS022`](docs/troubleshooting.md#watchious022) or `NU1107` reports one that you forgot):
+
+- the `Kebechet.Watchious.*` entries in `Directory.Packages.props` (Central Package Management);
+- the `Version` of `Kebechet.Watchious.Testing` in a test project;
+- the `Version` of the `Import` in an iPhone app that has the watch app inside.
+
+`dotnet new update` updates the template for the next app.
 
 ## How it works
 
@@ -2906,7 +2963,7 @@ later stand in for the published one on that machine, and the test refuses a ver
   NuGet restore runs. The SDK adds the `Kebechet.Watchious.*` packages of its own version itself, so `<version>`, the
   version of `Kebechet.Watchious.Sdk`, is the one number to change to update Watchious in an app (⚠️ plus, with
   Central Package Management, the `Kebechet.Watchious.*` entries in `Directory.Packages.props`, and in an iPhone app
-  that embeds the watch app, its companion `Import`'s `Version`), and `WatchiousProgram.CreateWatchiousApp()` creates
+  that embeds the watch app, its companion `Import`'s `Version`: [Updating Watchious](#updating-watchious)), and `WatchiousProgram.CreateWatchiousApp()` creates
   the app (the `WatchiousAppFactory` property can name another method).
 - **Template:** `dotnet new install Kebechet.Watchious.Templates`, then `dotnet new watchious`. The app names
   `Kebechet.Watchious.Sdk` of the template's own version, which the pack writes into the template package
@@ -2941,11 +2998,10 @@ later stand in for the published one on that machine, and the test refuses a ver
     `MSYS_NO_PATHCONV=1` when a property holds a path on the Mac (such as `CodesignProvision=/Users/...`), or Git Bash
     turns it into a Windows path. ⚠️ The Mac builds from the project's files, and of the properties given with `-p:` it
     gets only the ones [`WATCHIOUS019`](docs/troubleshooting.md#watchious019) lists; the build warns about any other.
-  - ⚠️ **Tested .NET for iOS versions.** The watch app starts .NET for iOS through internal functions (see
+  - ⚠️ **[Tested .NET for iOS versions](#supported-versions).** The watch app starts .NET for iOS through internal functions (see
     "watchOS runtime" under Design decisions). A version without one of them fails the build with `WATCHIOUS003`, and one
-    that has them all but wasn't tested gives the warning `WATCHIOUS003`: start the app before you release it. Tested:
-    `27.2.10000` (.NET 10, workload set `10.0.404`: `dotnet workload update --version 10.0.404`; also on a real watch) and
-    `27.2.11039` (.NET 11.0.100, in the watch simulator). A canary CI job
+    that has them all but wasn't tested gives the warning `WATCHIOUS003`: start the app before you release it, or go back to the tested one
+    of .NET 10 with `dotnet workload update --version 10.0.404`. A canary CI job
     (`.github/workflows/watchos-canary.yml`) builds and starts the watch sample on each new .NET for iOS version
     and with the newest Xcode, betas included, and opens a pull request that adds a version that passed to the list
     (`WatchiousTestedIOSSdkVersions`). Its badge at the top turns red when a newer
@@ -3273,7 +3329,7 @@ which versions are updated by hand.
 | UI language | Razor only (no XAML) |
 | Wear OS native layer | Compose for Wear OS host written in Kotlin |
 | Android libraries | The host and the optional packages take AndroidX, Compose, Kotlin and Play Services from Microsoft's NuGet bindings (`Xamarin.AndroidX.*`, `Xamarin.GooglePlayServices.*`), like a MAUI app. NuGet then keeps one copy of each library, shared with any other package the app adds; bundling the jars inside Watchious's own packages made the app's build fail with duplicate classes as soon as a second package brought the same library. The few libraries Microsoft doesn't publish (Wear Compose Material3, Health Services 1.1) come from Google's Maven repository (`AndroidMavenLibrary`), and .NET for Android's Java dependency verification fails the build when a dependency has no package. |
-| Target versions | .NET 10 and 11 ([what differs](#net-11)). Minimum Wear OS 3 (Android API 30), built for 32-bit and 64-bit ARM: Samsung's Galaxy Watches run 32-bit Android even on 64-bit chips, and .NET builds 64-bit only by default. Minimum watchOS 27: below it the App Store requires an `arm64_32` slice (ITMS-90733), which NativeAOT cannot build. |
+| Target versions | .NET 10 and 11 ([what differs](#net-11), [all versions](#supported-versions)). Minimum Wear OS 3 (Android API 30), built for 32-bit and 64-bit ARM: Samsung's Galaxy Watches run 32-bit Android even on 64-bit chips, and .NET builds 64-bit only by default. Minimum watchOS 27: below it the App Store requires an `arm64_32` slice (ITMS-90733), which NativeAOT cannot build. |
 | Target frameworks | Wear OS uses the standard `net11.0-android`, so the .NET for Android build, debugger and Android NuGet packages keep working. A custom `net11.0-wearos` would lose all of them. watchOS gets Watchious's own `net11.0-watchos`, because .NET has none and there are no watchOS packages to lose. |
 | Naming | Watchious's own folders, projects and packages say `WearOS` and `watchOS`, never `Android` or `iOS`. Those names mean the phone, where the messaging code also runs. Like MAUI (`Platforms/iOS`, `DevicePlatform.watchOS`), a platform name on its own keeps Apple's casing (`Watchious.Hosts.watchOS`); inside a longer identifier it is Pascal-cased, as in .NET's `OperatingSystem.IsWatchOS()` (`WatchOSBridge`). Names are lowercase only where the tool requires it: the `net11.0-watchos` target framework, compiler target triples and Gradle project names. |
 | Supported Apple Watches | Series 9 / Ultra 2 / SE 3 and newer (`arm64`). No `arm64_32` watches. |
@@ -3309,8 +3365,8 @@ which versions are updated by hand.
 - ⚠️ **Not a way to run existing Blazor component libraries.** HTML, CSS and JS interop are not
   available. Watchious has its own set of watch controls.
 
-Complications, Tiles, Smart Stack widgets and watch faces are not supported yet, but they are planned (items 13
-and 14 of the roadmap below).
+What a watch app can't have yet, or only another way: [Known limitations](#known-limitations). Complications, Tiles, Smart Stack widgets and
+watch faces are items 13 and 14 of the roadmap below.
 
 ## Roadmap
 
