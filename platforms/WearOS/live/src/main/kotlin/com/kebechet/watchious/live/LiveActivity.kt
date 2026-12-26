@@ -33,6 +33,7 @@ class LiveActivity : Activity() {
     override fun onStart() {
         super.onStart()
         watch.follow(Lifecycle.State.STARTED)
+        connection.setOnScreen(true)
     }
 
     override fun onResume() {
@@ -46,6 +47,7 @@ class LiveActivity : Activity() {
     }
 
     override fun onStop() {
+        connection.setOnScreen(false)
         watch.follow(Lifecycle.State.CREATED)
         super.onStop()
     }
