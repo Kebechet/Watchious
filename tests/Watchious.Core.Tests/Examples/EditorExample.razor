@@ -1,0 +1,9 @@
+<List>
+    <Editor Placeholder="Your note" @bind-Text="_note" MaxLength="200" />
+    <Button Text="Save" IsEnabled="@(_note.Length > 0)" OnClick="() => _saved = _note" />
+</List>
+
+@code {
+    private string _note = "Buy milk, and call Anna about Saturday";
+    private string? _saved;
+}

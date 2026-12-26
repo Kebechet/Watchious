@@ -1,0 +1,9 @@
+<List>
+    <Toggle Text="Sounds" @bind-IsOn="_hasSounds" />
+    <Toggle Text="Haptics" @bind-IsOn="_hasHaptics" />
+</List>
+
+@code {
+    private bool _hasSounds;
+    private bool _hasHaptics = true;
+}

@@ -1,0 +1,16 @@
+<List>
+    <Card Title="Morning run" Time="8:05" Icon="Icon.Run" OnClick="() => _isOpen = !_isOpen">
+        <Label>5.2 km in 28 minutes</Label>
+        @if (_isOpen)
+        {
+            <Label Style="TextStyle.Caption">142 bpm on average</Label>
+        }
+    </Card>
+    <Card Title="Swim" Time="Friday" Icon="Icon.Swim" Style="CardStyle.Outlined">
+        <Label>40 lengths</Label>
+    </Card>
+</List>
+
+@code {
+    private bool _isOpen;
+}

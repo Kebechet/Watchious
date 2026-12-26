@@ -31,6 +31,9 @@ Watchious copies the MAUI way of doing things (single project, app builder, depe
 code in C#), so a MAUI developer feels at home. Its controls use SwiftUI's names, the vocabulary of watch UI,
 which Compose for Wear OS largely shares.
 
+**[Reference](https://kebechet.github.io/Watchious/):** every control and service of the newest version with its parameters, how each control
+looks on both watches, and the code for it.
+
 ## Try it
 
 For a first look you need only the .NET 10 or 11 SDK. The preview shows the app in the browser:
@@ -483,7 +486,8 @@ through `AddHttpClient`. The build warns the same way about [an iPhone API that 
 
 ## Controls
 
-✅ = built. The editor says what each control and parameter is for, in a `.razor` file too: point at its name. The same goes for the
+✅ = built. [How each one looks on both watches](https://kebechet.github.io/Watchious/controls.html), with its parameters, is in the reference.
+The editor says what each control and parameter is for too, also in a `.razor` file: point at its name. The same goes for the
 [watch APIs](#watch-apis).
 
 | Watchious (SwiftUI's names) | watchOS (SwiftUI) | Wear OS (Compose) |
@@ -515,6 +519,7 @@ through `AddHttpClient`. The build warns the same way about [an iPhone API that 
 | ✅ `Editor` (a text of several lines) | `TextField` with a vertical axis under the drawn text | `BasicTextField` of several lines |
 | ✅ `Gauge` (a value in a range) | `Gauge` | `CircularProgressIndicator` / `LinearProgressIndicator` with the gauge's texts |
 | ✅ `ToolbarItem` (an action of the page) | `ToolbarItem` in the bars at the top and bottom | `EdgeButton`, and rows of `IconButton` / `CompactButton` around the content |
+| ✅ `ErrorBoundary` ([keeps the rest of a page](#errors) when a part of it fails) | its content, or its `ErrorContent` | the same |
 | ✅ `NativeView` ([a view of the app's own](#native-views), experimental) | the app's SwiftUI view | the app's composable |
 | ✅ `Wear.TimeText` (Wear OS only) | nothing | `TimeText` on the screen's top edge |
 | ✅ `Wear.CurvedText` (Wear OS only) | nothing | `curvedText` along the screen's bottom edge |
@@ -1597,7 +1602,7 @@ as complications, Tiles, notifications and background work, and what it has to d
 | `IOAuthSignIn` ([more](#signing-in)) | shared code | shared code |
 | `IAppLifecycle` | SwiftUI's scene phase | the activity's lifecycle |
 | `IAmbientMode` ([more](#the-always-on-screen)) | `isLuminanceReduced`, and a timer for `AmbientTick` | `AmbientLifecycleObserver`; on Wear OS 5 and older it is turned on only when the app uses the service |
-| `ILocalNotifications` | `UNUserNotificationCenter`, shown while the app is open too | a notification channel; `AlarmManager` for a later time (⚠️ see "Notifications at a time" below) |
+| `ILocalNotifications` | `UNUserNotificationCenter`, shown while the app is open too | a notification channel; `AlarmManager` for a later time, ⚠️ [by default up to an hour late](#watch-apis) |
 | `IBackgroundTasks` | background app refresh | `JobScheduler` |
 | `IBackgroundTransfers` | background `URLSession` | `JobScheduler` and `HttpClient` |
 | `IRuntimeSession` | an extended runtime session | a foreground service with an ongoing activity; `AlarmManager.setAlarmClock` for an alarm |
@@ -3181,7 +3186,7 @@ hosts can scroll through these pages with the largest text of the watch's settin
 
 A new control, attribute or event needs a place in `Pages/GoldenControlPage.razor` of the C# tests, which
 `HostCoverageTests` asks for. When the patches change on purpose, write the files again and look at the difference: next to each
-batch they say in words what is in it.
+batch they say in words what is in it. A new control also needs an example for the [reference site](#reference-site).
 
 ```bash
 WATCHIOUS_UPDATE_GOLDEN=1 dotnet test --project tests/Watchious.Core.Tests/Watchious.Core.Tests.csproj -- --filter-class "*.GoldenTests"
@@ -3196,6 +3201,25 @@ When a control should look different now, write the pictures again, look at them
 ```bash
 cd platforms/WearOS && WATCHIOUS_UPDATE_SCREENSHOTS=1 ./gradlew :host:testDebugUnitTest --tests '*ScreenshotTest*'
 WATCHIOUS_UPDATE_SCREENSHOTS=1 .github/scripts/watchos-golden.sh <work folder>   # with the watchOS version in the script
+```
+
+### <a id="reference-site"></a>The reference site
+
+[kebechet.github.io/Watchious](https://kebechet.github.io/Watchious/) is of the newest version. [DocFX](https://dotnet.github.io/docfx/) makes a
+page for each public type out of the packages, and `.github/scripts/reference-site.py` adds what is about a watch:
+
+- **A control's page** has its example, `tests/Watchious.Core.Tests/Examples/<control>Example.razor`: a short page that an app could have. The
+  C# tests compile and record it, and both hosts draw it when they look through the sample's pages (above), so the pictures are never old.
+- **What a control or a service is on each watch** comes from the tables under [Controls](#controls) and [Watch APIs](#watch-apis), and from
+  `docs/reference/services.md` for the services of the other packages.
+
+`ReferenceSiteTests` fails when a control or a service has none of it. Each pull request makes the whole site, in the artifact `reference-site`,
+and "Publish" puts it online. On your computer, with the packages of `pack.sh` and the pictures from CI (`example-pictures-wearos` and
+`example-pictures-watchos` in one folder):
+
+```bash
+(cd docs/reference && dotnet tool restore)
+python3 .github/scripts/reference-site.py artifacts/packages <pictures folder> <work folder>
 ```
 
 ### <a id="start-up-profile"></a>The start-up profiles
@@ -3333,7 +3357,9 @@ The workflow then:
 - waits until nuget.org lists them all, which takes minutes after the pushes (up to 45, or the job fails and a re-run
   finishes it);
 - creates the GitHub release `v<version>` on that tag, with the packages, the version's section of `CHANGELOG.md` and generated notes
-  (a prerelease for a version with a `-` suffix). nuget.org's release notes of each package lead there.
+  (a prerelease for a version with a `-` suffix). nuget.org's release notes of each package lead there;
+- puts the [reference site](#reference-site) of this version online. ⚠️ GitHub Pages has to be on for it, once: **GitHub Actions** under
+  Settings > Pages > Source. Without it only this last job fails, and a re-run of it finishes the publish.
 
 ⚠️ **A pull request that changes something for apps adds it to "Unreleased" in `CHANGELOG.md`**, a breaking change with what the app has to do.
 

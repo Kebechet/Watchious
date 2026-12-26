@@ -1,0 +1,16 @@
+<VStack>
+    <Label Style="TextStyle.Headline">Steps a day</Label>
+    <ErrorBoundary>
+        <ChildContent>
+            <Label Style="TextStyle.Numeral">@(_steps / _days)</Label>
+        </ChildContent>
+        <ErrorContent>
+            <Label>Nothing yet. Come back tomorrow.</Label>
+        </ErrorContent>
+    </ErrorBoundary>
+</VStack>
+
+@code {
+    private int _steps;
+    private int _days;
+}

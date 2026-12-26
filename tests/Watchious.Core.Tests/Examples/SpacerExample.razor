@@ -1,0 +1,13 @@
+<VStack>
+    <HStack>
+        <Label>Set 2</Label>
+        <Spacer />
+        <Label TextColor="Colors.Orange">1:30</Label>
+    </HStack>
+    <Spacer />
+    <Button Text="Skip the rest" OnClick="() => _isResting = false" />
+</VStack>
+
+@code {
+    private bool _isResting = true;
+}

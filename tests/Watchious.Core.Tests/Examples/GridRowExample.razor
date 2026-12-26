@@ -1,0 +1,13 @@
+<Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" RowSpacing="6">
+    @foreach (var (day, steps) in _days)
+    {
+        <GridRow>
+            <Label>@day</Label>
+            <ProgressView Value="@(steps / 10000d)" Style="ProgressViewStyle.Linear" />
+        </GridRow>
+    }
+</Grid>
+
+@code {
+    private readonly (string Day, int Steps)[] _days = [("Mon", 8200), ("Tue", 4100), ("Wed", 9800), ("Thu", 6300)];
+}

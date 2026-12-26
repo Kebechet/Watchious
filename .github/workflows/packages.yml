@@ -80,11 +80,13 @@ jobs:
           dotnet test --project tests/Watchious.EndToEnd.Tests/Watchious.EndToEnd.Tests.csproj -c Release
           dotnet run --project tests/Watchious.Benchmarks -c Release -- sizes | tee -a "$GITHUB_STEP_SUMMARY"
 
-      - name: Upload the recorded pages of the sample
+      - name: Upload the recorded pages of the sample and the recorded examples
         uses: actions/upload-artifact@v7
         with:
-          name: sample-pages
-          path: artifacts/sample-pages
+          name: recorded-pages
+          path: |
+            artifacts/sample-pages
+            artifacts/examples
           if-no-files-found: error
 
       # The Compose host applies and draws the golden files that the tests above check.
@@ -98,6 +100,14 @@ jobs:
         with:
           name: sample-pages-wearos
           path: artifacts/sample-pictures
+          if-no-files-found: ignore
+
+      - name: Upload the pictures of the examples
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: example-pictures-wearos
+          path: artifacts/example-pictures
           if-no-files-found: ignore
 
       - name: Upload the Wear OS host's test report
@@ -469,8 +479,8 @@ jobs:
       - name: Download the recorded pages
         uses: actions/download-artifact@v8
         with:
-          name: sample-pages
-          path: artifacts/sample-pages
+          name: recorded-pages
+          path: artifacts
 
       - name: Test the pages
         run: bash .github/scripts/watchos-golden.sh "$RUNNER_TEMP/watchos-pages" --pages
@@ -482,6 +492,58 @@ jobs:
           name: sample-pages-watchos
           path: ${{ runner.temp }}/watchos-pages/pages
           if-no-files-found: ignore
+
+      - name: Upload the pictures of the examples
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: example-pictures-watchos
+          path: ${{ runner.temp }}/watchos-pages/examples
+          if-no-files-found: ignore
+
+  # publish.yml puts it on GitHub Pages.
+  reference-site:
+    name: Make the reference site
+    needs: [pack-test, test-watchos-pages]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install .NET ${{ env.DOTNET_SDK_VERSION }}
+        run: |
+          set -euo pipefail
+          install_dir="$RUNNER_TEMP/dotnet"
+          curl -sSL https://dot.net/v1/dotnet-install.sh -o "$RUNNER_TEMP/dotnet-install.sh"
+          bash "$RUNNER_TEMP/dotnet-install.sh" --version "$DOTNET_SDK_VERSION" --install-dir "$install_dir" --no-path
+          echo "DOTNET_ROOT=$install_dir" >> "$GITHUB_ENV"
+          echo "$install_dir" >> "$GITHUB_PATH"
+
+      - name: Download the packages
+        uses: actions/download-artifact@v8
+        with:
+          name: packages
+          path: ${{ runner.temp }}/packages
+
+      - name: Download the pictures of the examples
+        uses: actions/download-artifact@v8
+        with:
+          pattern: example-pictures-*
+          path: ${{ runner.temp }}/pictures
+          merge-multiple: true
+
+      - name: Make the site
+        run: |
+          set -euo pipefail
+          (cd docs/reference && dotnet tool restore)
+          python3 .github/scripts/reference-site.py "$RUNNER_TEMP/packages" "$RUNNER_TEMP/pictures" "$RUNNER_TEMP/reference"
+
+      - name: Upload the site
+        uses: actions/upload-artifact@v7
+        with:
+          name: reference-site
+          path: ${{ runner.temp }}/reference/site
+          if-no-files-found: error
 
   smoke-watchos:
     name: ${{ matrix.name }}

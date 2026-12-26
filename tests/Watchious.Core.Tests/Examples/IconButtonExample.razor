@@ -1,0 +1,11 @@
+<HStack Spacing="8">
+    <IconButton Icon="Icon.ChevronBackward" Description="Previous" OnClick="() => _track--" />
+    <IconButton Icon="@(_isPlaying ? Icon.Pause : Icon.Play)" Description="@(_isPlaying ? "Pause" : "Play")"
+                Style="ButtonStyle.Filled" OnClick="() => _isPlaying = !_isPlaying" />
+    <IconButton Icon="Icon.ChevronForward" Description="Next" OnClick="() => _track++" />
+</HStack>
+
+@code {
+    private bool _isPlaying;
+    private int _track = 1;
+}

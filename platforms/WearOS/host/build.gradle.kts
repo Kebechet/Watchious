@@ -57,14 +57,15 @@ dependencies {
 // The tests replay what the C# renderer sends: see tests/Watchious.Core.Tests/GoldenFile.cs.
 tasks.withType<Test>().configureEach {
     val golden = rootProject.file("../../tests/golden")
-    val pages = rootProject.file("../../artifacts/sample-pages")
+    val artifacts = rootProject.file("../../artifacts")
     val screenshots = rootProject.file("../../tests/screenshots/wearos")
     inputs.dir(golden)
-    inputs.files(fileTree(pages))
+    inputs.files(fileTree(artifacts.resolve("sample-pages")))
+    inputs.files(fileTree(artifacts.resolve("examples")))
     inputs.files(fileTree(screenshots))
     inputs.property("updateScreenshots", providers.environmentVariable("WATCHIOUS_UPDATE_SCREENSHOTS").orElse(""))
     systemProperty("watchious.golden", golden.path)
-    systemProperty("watchious.pages", pages.path)
+    systemProperty("watchious.artifacts", artifacts.path)
     systemProperty("watchious.screenshots", screenshots.path)
     systemProperty("watchious.screenshots.results", layout.buildDirectory.dir("screenshots").get().asFile.path)
     inputs.files(robolectricAndroid)

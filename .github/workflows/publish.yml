@@ -272,3 +272,42 @@ jobs:
             gh release create "v$VERSION" packages/*.nupkg --repo "$GITHUB_REPOSITORY" --verify-tag \
               --title "v$VERSION" --notes "$notes" --generate-notes "${prerelease[@]}"
           fi
+
+  # The site that packages.yml made of these packages, at https://kebechet.github.io/Watchious/. It is of the newest version only.
+  reference-site:
+    name: Publish the reference site
+    needs: publish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pages: write
+      id-token: write   # GitHub Pages takes a site only from a workflow that can prove what it is
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Check that GitHub Pages is on
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if ! build_type="$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .build_type)" || [ "$build_type" != workflow ]; then
+            echo "::error::The packages are published, only the reference site isn't. Choose 'GitHub Actions' under Settings > Pages > Source, and re-run the failed jobs."
+            exit 1
+          fi
+
+      - name: Download the site
+        uses: actions/download-artifact@v8
+        with:
+          name: reference-site
+          path: site
+
+      - name: Hand it to GitHub Pages
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+
+      - name: Deploy it
+        id: deploy
+        uses: actions/deploy-pages@v5

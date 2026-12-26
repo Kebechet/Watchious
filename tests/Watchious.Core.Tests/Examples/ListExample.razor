@@ -1,0 +1,10 @@
+<List>
+    <Button Text="Run" Icon="Icon.Run" OnClick="@(() => _last = "Run")" />
+    <Button Text="Walk" Icon="Icon.Walk" OnClick="@(() => _last = "Walk")" />
+    <Button Text="Bike" Icon="Icon.Bike" OnClick="@(() => _last = "Bike")" />
+    <Label Style="TextStyle.Caption">Last time: @_last</Label>
+</List>
+
+@code {
+    private string _last = "Walk";
+}
