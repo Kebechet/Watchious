@@ -15,7 +15,7 @@ watch faces. WO-V7, WO-V11, WO-P4 and WO-P9 are no longer in use.
 
 | Rule | | What Watchious does, and what is left |
 | --- | --- | --- |
-| WO-V1: text follows the font size in the watch's settings | Watchious | Text grows with the setting, and with it the `Picker` and the rings of `ProgressView` and `Gauge`. What then doesn't fit gets smaller, and a page that gets too high scrolls ([Screen sizes](../README.md#screen-sizes)). The preview can't show large text yet (https://github.com/Kebechet/Watchious/issues/102): look at your pages on a watch or an emulator with the largest size |
+| WO-V1: text follows the font size in the watch's settings | Watchious | Text grows with the setting, and with it the `Picker` and the rings of `ProgressView` and `Gauge`. What then doesn't fit gets smaller, and a page that gets too high scrolls ([Screen sizes](../README.md#screen-sizes)). "All watches" in the [preview](../README.md#preview-inspector-and-live-mode) shows a page with the largest size on small and large watches |
 | WO-V2: touch targets of at least 48x48 dp | Watchious | Every control takes touches on that much, also one that is drawn smaller, such as a `Compact` button. If you give a control a smaller `WidthRequest` or `HeightRequest`, leave space around it: where another control is, that one gets the touch |
 | WO-V3: swipe to go back or close | Watchious | On every page, except where the app turns it off with [`IsBackEnabled`](../README.md#keeping-the-user-on-a-page). Do that only where leaving by accident costs something, such as during a workout |
 | WO-V4: a long activity shows as ongoing | Watchious | Workouts and [runtime sessions](../README.md#watch-apis) do. Anything else that goes on in the background is the app's |

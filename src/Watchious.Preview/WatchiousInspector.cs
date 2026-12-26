@@ -65,9 +65,7 @@ public static class WatchiousInspector
         web.UseWebSockets();
 
         web.MapGet("/", () => Results.Content(PageResources.Read("inspector.html"), "text/html"));
-        web.MapGet("/preview.js", () => Results.Content(PageResources.Read("preview.js"), "text/javascript"));
-        web.MapGet("/inspector.js", () => Results.Content(PageResources.Read("inspector.js"), "text/javascript"));
-        web.MapGet("/preview.css", () => Results.Content(PageResources.Read("preview.css"), "text/css"));
+        web.MapPageResources("preview.js", "inspector.js", "preview.css", PageResources.IconFont);
         web.MapGet("/images/{name}", (string name) => PreviewImages.Find(options.ImagesDirectory, name));
         web.MapPost("/inspector/app/start", () => Results.Text(relay.StartApp()));
         web.MapPost("/inspector/app/messages", async (HttpContext context) =>

@@ -23,7 +23,7 @@ class FakeElement {
         this.childNodes = [];
         this.dataset = {};
         this.style = { setProperty() {} };
-        this.classList = { add() {}, toggle() {} };
+        this.classList = { add() {}, remove() {}, toggle() {} };
         this.parentNode = null;
         // As in a browser, where these are texts: an element that is kept under one of these names is lost.
         for (const name of textTags.has(tag) ? ["title", "value"] : ["title"]) {
@@ -63,6 +63,11 @@ class FakeElement {
     setAttribute() {}
 
     removeAttribute() {}
+
+    // Nothing has a size here, so nothing to measure.
+    querySelectorAll() {
+        return [];
+    }
 
     getContext() {
         return { measureText: (text) => ({ width: text.length * 9 }) };

@@ -1,3 +1,10 @@
+/* Google's icons, the ones that Compose draws: the name of an icon is a single letter in it (THIRD-PARTY-NOTICES.txt). */
+@font-face {
+    font-family: "Material Icons Round";
+    font-display: block;
+    src: url("material-icons-round.woff2") format("woff2");
+}
+
 /* How much of a ring or a bar is filled. As a number the browser can move it (preview.js, showTransitions). */
 @property --fraction {
     syntax: "<number>";
@@ -126,7 +133,7 @@ main {
     container-type: size;
     overflow: hidden;
     background: #000;
-    font-size: 15px;
+    font-size: var(--text-15);
     text-align: var(--start);
 }
 
@@ -483,6 +490,42 @@ main {
     max-width: calc(100% - var(--margin-width));
 }
 
+/* A picture without a height of its own gets lower before the page scrolls (preview.js, fitPage), and is a part of the screen where it does, so
+   that one sees that there is more. */
+.adapting:not(:is(.scroll-view, .list) *) {
+    min-height: 0;
+}
+
+/* Nothing else does. */
+:is(.page, .slot, .scroll-view, .list, .vstack, .view-that-fits) > :not(.adapting),
+:is(.scroll-view, .list) .adapting {
+    flex-shrink: 0 !important;
+}
+
+.too-high .adapting > img {
+    max-height: 60cqh;
+}
+
+/* Only while neededHeight measures. */
+.page.as-high-as-needed {
+    bottom: auto;
+    height: max-content;
+}
+
+.as-high-as-needed > *,
+.as-high-as-needed > :is(.slot, .too-high) > * {
+    flex: none !important;
+}
+
+.as-high-as-needed .adapting {
+    flex: none !important;
+    min-height: auto;
+}
+
+.as-high-as-needed .adapting > img {
+    max-height: 48px;
+}
+
 .view-that-fits > .not-fitting {
     display: none !important;
 }
@@ -564,17 +607,18 @@ main {
     text-overflow: clip;
 }
 
-/* The sizes of Wear OS's and watchOS's own styles (TextStyle.cs). */
-.label.body { font-size: 14px; }
-.label.display { font-size: 40px; }
-.label.largetitle { font-size: 30px; }
-.label.title { font-size: 16px; font-weight: 550; }
-.label.headline { font-size: 14px; font-weight: 550; }
-.label.caption { font-size: 12px; }
-.label.footnote { font-size: 10px; }
-.label.largenumeral { font-size: 50px; }
-.label.numeral { font-size: 40px; }
-.label.smallnumeral { font-size: 30px; }
+/* The sizes of Wear OS's and watchOS's own styles (TextStyle.cs). preview.js sets each --text-<size> to what the text size in the watch's
+   settings makes of it (showTextSize). */
+.label.body { font-size: var(--text-14); }
+.label.display { font-size: var(--text-40); }
+.label.largetitle { font-size: var(--text-30); }
+.label.title { font-size: var(--text-16); font-weight: 550; }
+.label.headline { font-size: var(--text-14); font-weight: 550; }
+.label.caption { font-size: var(--text-12); }
+.label.footnote { font-size: var(--text-10); }
+.label.largenumeral { font-size: var(--text-50); }
+.label.numeral { font-size: var(--text-40); }
+.label.smallnumeral { font-size: var(--text-30); }
 
 .label.largenumeral,
 .label.numeral,
@@ -589,11 +633,11 @@ main {
     font-weight: 550;
 }
 
-.watchos .label.body { font-size: 17px; }
-.watchos .label.title { font-size: 20px; font-weight: 400; }
-.watchos .label.headline { font-size: 17px; font-weight: 600; }
-.watchos .label.caption { font-size: 16px; }
-.watchos .label.footnote { font-size: 14px; }
+.watchos .label.body { font-size: var(--text-17); }
+.watchos .label.title { font-size: var(--text-20); font-weight: 400; }
+.watchos .label.headline { font-size: var(--text-17); font-weight: 600; }
+.watchos .label.caption { font-size: var(--text-16); }
+.watchos .label.footnote { font-size: var(--text-14); }
 
 /* The header and footer of a Section, whose text style a Label without a Style has. The first row of a List is its title on Wear OS. */
 .section-header,
@@ -620,7 +664,7 @@ main {
 
 .wearos .section-header {
     padding: 16px 14px 8px;
-    font-size: 14px;
+    font-size: var(--text-14);
     font-weight: 550;
 }
 
@@ -628,23 +672,23 @@ main {
 .wearos .list:not(:has(> .page-title)) > .section-header.first {
     justify-content: center;
     padding-bottom: 12px;
-    font-size: 16px;
+    font-size: var(--text-16);
     text-align: center;
 }
 
 .wearos .section-footer {
     padding: 4px 14px 8px;
-    font-size: 12px;
+    font-size: var(--text-12);
     color: #cac5d0;
 }
 
 .watchos .section-header {
-    font-size: 14px;
+    font-size: var(--text-14);
     font-weight: 600;
 }
 
 .watchos .section-footer {
-    font-size: 14px;
+    font-size: var(--text-14);
     color: var(--muted);
 }
 
@@ -663,7 +707,7 @@ main {
     justify-content: space-between;
     gap: 8px;
     width: calc(100% - var(--margin-width));
-    font-size: 14px;
+    font-size: var(--text-14);
     line-height: 1.25;
 }
 
@@ -672,7 +716,7 @@ main {
 .watchos .toggle,
 .watchos .text-field,
 .watchos .picker {
-    font-size: 17px;
+    font-size: var(--text-17);
 }
 
 /* In line with the texts in buttons and headers. */
@@ -693,6 +737,20 @@ main {
     align-items: center;
     gap: 6px;
     text-align: var(--end);
+}
+
+/* The two don't fit side by side (preview.js, placeValues). */
+.labeled-content.value-below,
+.watchos .navigation-link > .texts.value-below {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+}
+
+.labeled-content.value-below > .value,
+.watchos .navigation-link > .value-below > .value {
+    max-width: 100%;
+    text-align: var(--start);
 }
 
 /* A Button with a chevron, and its value below the text on Wear OS or after it on watchOS. */
@@ -747,13 +805,13 @@ main {
 
 .navigation-link .value {
     overflow-wrap: anywhere;
-    font-size: 13px;
+    font-size: var(--text-13);
     font-style: normal;
     font-weight: 400;
 }
 
 .watchos .navigation-link .value {
-    font-size: 17px;
+    font-size: var(--text-17);
     text-align: var(--end);
 }
 
@@ -813,14 +871,14 @@ main {
 .card-title {
     flex: 1 0 auto;
     max-width: 100%;
-    font-size: 17px;
+    font-size: var(--text-17);
     font-weight: 600;
 }
 
 .wearos .card-title {
     flex: 1;
     min-width: 0;
-    font-size: 16px;
+    font-size: var(--text-16);
     font-weight: 550;
 }
 
@@ -833,7 +891,7 @@ main {
 .card-time,
 .card-subtitle {
     color: color-mix(in srgb, currentColor 65%, transparent);
-    font-size: 14px;
+    font-size: var(--text-14);
 }
 
 .card-time {
@@ -843,7 +901,7 @@ main {
 .wearos .card-subtitle {
     margin-top: 4px;
     color: #ffdcc2;
-    font-size: 15px;
+    font-size: var(--text-15);
     font-weight: 500;
 }
 
@@ -879,7 +937,7 @@ main {
 
 /* The text of a ProgressView. */
 .label.note {
-    font-size: 12px;
+    font-size: var(--text-12);
     color: var(--muted);
 }
 
@@ -965,7 +1023,7 @@ main {
 .secondary-text {
     overflow-wrap: anywhere;
     color: color-mix(in srgb, currentColor 65%, transparent);
-    font-size: 13px;
+    font-size: var(--text-13);
     font-style: normal;
     font-weight: 400;
 }
@@ -987,7 +1045,7 @@ main {
     border-radius: 16px;
 }
 
-.button.compact > .icon.material-symbols-rounded {
+.button.compact > .icon.material-icon {
     font-size: 20px;
 }
 
@@ -1007,7 +1065,7 @@ main {
     height: 28px;
 }
 
-.icon-button.compact > .icon.material-symbols-rounded {
+.icon-button.compact > .icon.material-icon {
     font-size: 18px;
 }
 
@@ -1202,8 +1260,8 @@ main {
 }
 
 .spinner {
-    width: 26px;
-    height: 26px;
+    width: calc(26px * var(--ring-scale));
+    height: calc(26px * var(--ring-scale));
     border: 3px solid #ffffff33;
     border-top-color: var(--primary);
     border-radius: 50%;
@@ -1321,13 +1379,13 @@ main {
     position: relative;
     display: grid;
     place-items: center;
-    width: 52px;
-    height: 52px;
+    width: calc(52px * var(--ring-scale));
+    height: calc(52px * var(--ring-scale));
 }
 
 .wearos .gauge.circle {
-    width: 60px;
-    height: 60px;
+    width: calc(60px * var(--ring-scale));
+    height: calc(60px * var(--ring-scale));
 }
 
 /* The ring itself, so that its mask doesn't hide the value in the middle. */
@@ -1335,8 +1393,8 @@ main {
     content: "";
     position: absolute;
     inset: 0;
-    max-width: 60px;
-    max-height: 60px;
+    max-width: calc(60px * var(--ring-scale));
+    max-height: calc(60px * var(--ring-scale));
     margin: auto;
     aspect-ratio: 1;
     border-radius: 50%;
@@ -1364,13 +1422,13 @@ main {
     border-radius: 50%;
     background: var(--primary);
     box-sizing: content-box;
-    transform: scaleX(var(--flip)) rotate(calc(225deg + var(--fraction) * 270deg)) translateY(-24px);
+    transform: scaleX(var(--flip)) rotate(calc(225deg + var(--fraction) * 270deg)) translateY(calc(-24px * var(--ring-scale)));
 }
 
 .gauge-value {
-    max-width: 38px;
+    max-width: calc(38px * var(--ring-scale));
     overflow: hidden;
-    font-size: 16px;
+    font-size: calc(16px * var(--ring-scale));
     font-weight: 600;
     white-space: nowrap;
 }
@@ -1381,9 +1439,9 @@ main {
     display: flex;
     justify-content: center;
     gap: 3px;
-    max-width: 36px;
+    max-width: calc(36px * var(--ring-scale));
     overflow: hidden;
-    font-size: 9px;
+    font-size: calc(9px * var(--ring-scale));
     white-space: nowrap;
 }
 
@@ -1396,6 +1454,10 @@ main {
 .gauge.bar > .gauge-end {
     font-size: 12px;
     white-space: nowrap;
+}
+
+.wearos .gauge.bar > .gauge-end {
+    font-size: var(--text-12);
 }
 
 .gauge-track {
@@ -1437,12 +1499,14 @@ main {
 /* The page's title (preview.js, showAroundContent). On Wear OS it is a section's header. */
 .watchos .page-title {
     position: absolute;
-    top: calc(var(--screen-margin-top) - 8px);
-    inset-inline: 60px 25px;
+    /* Its middle stays where it is with larger text. */
+    top: calc(var(--screen-margin-top) + 1px - 0.7em);
+    /* Between the back button and the screen's corner, under the clock. */
+    inset-inline: calc(var(--screen-margin-side) + 36px) calc(var(--screen-corner) / 2);
     overflow: hidden;
     color: var(--muted);
-    font-size: 15px;
-    line-height: 18px;
+    font-size: var(--text-15);
+    line-height: 1.4;
     text-align: var(--end);
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -1527,7 +1591,7 @@ main {
     border-radius: 16px;
     background: var(--surface);
     color: var(--on-surface);
-    font-size: 13px;
+    font-size: var(--text-13);
 }
 
 .wearos .toolbar-button.icon-only {
@@ -1609,7 +1673,7 @@ main {
     left: 0;
     right: 0;
     text-align: center;
-    font-size: 12px;
+    font-size: var(--text-12);
     unicode-bidi: normal;
 }
 
@@ -1618,7 +1682,7 @@ main {
     z-index: 2;
     inset: 0;
     pointer-events: none;
-    font-size: 12px;
+    font-size: var(--text-12);
     fill: var(--text);
 }
 
@@ -1669,13 +1733,13 @@ main {
 }
 
 .dialog-title {
-    font-size: 16px;
+    font-size: var(--text-16);
     font-weight: 600;
     line-height: 1.1;
 }
 
 .dialog-message {
-    font-size: 14px;
+    font-size: var(--text-14);
     line-height: 1.25;
 }
 
@@ -1787,12 +1851,12 @@ main {
     padding: var(--screen-margin-top) var(--screen-margin-side) 14px;
     background: #000c;
     backdrop-filter: blur(12px);
-    font-size: 17px;
+    font-size: var(--text-17);
 }
 
 .watchos .dialog-title,
 .watchos .dialog-message {
-    font-size: 17px;
+    font-size: var(--text-17);
     line-height: 1.2;
 }
 
@@ -1896,7 +1960,7 @@ main {
 }
 
 .confirmation .curved-text {
-    font-size: 18px;
+    font-size: var(--text-18);
     font-weight: 600;
 }
 
@@ -1971,11 +2035,30 @@ main {
 }
 
 .watchos .icon {
-    font-size: 20px;
+    font-size: var(--text-20);
 }
 
-.icon.material-symbols-rounded {
-    font-variation-settings: "FILL" 1;
+.watchos :is(.button, .icon-button).compact > .icon.material-icon {
+    font-size: var(--text-17);
+}
+
+.watchos .card-title > .icon.material-icon {
+    font-size: var(--text-18);
+}
+
+.icon.material-icon {
+    direction: ltr;
+    font-family: "Material Icons Round";
+    font-style: normal;
+    font-weight: 400;
+    white-space: nowrap;
+}
+
+.icon > svg {
+    display: block;
+    width: 1em;
+    height: 1em;
+    fill: currentColor;
 }
 
 .icon.symbol-name {
@@ -2252,7 +2335,7 @@ main.inspector {
 }
 
 .wearos .page > .stepper:only-child:not(.placed) .stepper-value {
-    font-size: 50px;
+    font-size: var(--text-50);
 }
 
 .stepper-level {
@@ -2322,6 +2405,70 @@ nav label {
     margin-left: 16px;
     color: var(--muted);
     font-size: 13px;
+}
+
+nav form {
+    display: inline;
+}
+
+nav input[name="route"] {
+    width: 140px;
+    padding: 4px 8px;
+    border: 1px solid #3a3a42;
+    border-radius: 6px;
+    background: var(--page);
+    color: var(--text);
+    font: inherit;
+}
+
+/* watches.html: preview pages in frames, each of which shows its watch only. */
+main.watches {
+    display: grid;
+    justify-content: safe center;
+    gap: 24px 32px;
+}
+
+.watches > figure {
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 6px;
+    margin: 0;
+}
+
+.watches iframe {
+    border: none;
+}
+
+.watches figcaption {
+    color: var(--muted);
+    font-size: 13px;
+    text-align: center;
+}
+
+body.frame {
+    min-height: 0;
+    overflow: hidden;
+}
+
+.frame > header,
+.frame :is(.hint, .simulation) {
+    display: none;
+}
+
+.frame > main.preview {
+    display: block;
+    padding: 0;
+}
+
+.frame .stage {
+    position: static;
+    width: max-content;
+    padding: 12px;
+}
+
+.frame #error {
+    max-width: 240px;
 }
 
 /* The watch in the middle, and beside it what the app is told about it (simulation.html). */

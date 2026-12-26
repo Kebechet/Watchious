@@ -11,3 +11,4 @@ tests/Watchious.Core.Tests/Pages/*.razor text eol=lf
 
 # The live host's signing key (platforms/WearOS/live/build.gradle.kts), which a line-ending change would break.
 *.keystore binary
+*.woff2 binary

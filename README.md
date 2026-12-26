@@ -747,8 +747,8 @@ colour of the text around it, and on watchOS its size too (Wear OS draws it 24 d
 sizes it, and one of them sizes both sides, as icons are square. `AppleSymbol` and `MaterialIcon` name any other icon of one platform,
 and win over `Icon` there: `<Image Icon="Icon.Walk" AppleSymbol="figure.hiking" MaterialIcon="Hiking" />`. When that
 name isn't found, `Icon` stands in. A name a platform doesn't have is logged, and a debug build shows a ⚠️ with the name
-in its place. The preview draws
-the icons with Google's Material Symbols font when it is online, and shows an `AppleSymbol` by its name.
+in its place. The preview draws the icons, and any `MaterialIcon`, with the font that comes with it, Google's Material Icons Round, and shows
+an `AppleSymbol` by its name: Apple allows its symbols only on its own platforms.
 
 <details>
 <summary>The shared icons</summary>
@@ -1001,8 +1001,9 @@ about it:
 }
 ```
 
-The [preview](#preview-inspector-and-live-mode) has a list of watches to try a page on, from the smallest to the largest. The Counter
-sample's Screen page shows all of it.
+The [preview](#preview-inspector-and-live-mode) has a list of watches to try a page on, from the smallest to the largest, and one of the
+text sizes in a watch's settings. Its "All watches" shows the page on small, large and square watches side by side, with normal and with the
+largest text. The Counter sample's Screen page shows all of `IDeviceDisplay`.
 
 ### The always-on screen
 
@@ -2369,8 +2370,13 @@ NativeAOT has no C# debugger on Apple Watch, so Watchious brings two development
   as the watch hosts and sends clicks, toggles and text back as events. The app runs in the desktop process, so
   breakpoints in its pages and services work. The watch APIs have [stand-ins](#the-simulated-watch). The list at the
   top of the page changes the watch: every Apple Watch size that watchOS 27 runs on, and small, large, square and
-  rectangular Wear OS watches. The app gets the new size (`IDeviceDisplay`) and shows its open pages again. An app in several
-  [languages](#localization) has a list of them, too, and "Right-to-left" turns the [layout](#right-to-left-layout) around.
+  rectangular Wear OS watches. The app gets the new size (`IDeviceDisplay`) and shows its open pages again. The list beside it has the text
+  sizes of the watch's settings. An app in several [languages](#localization) has a list of them, too, and "Right-to-left" turns the
+  [layout](#right-to-left-layout) around.
+- **All watches:** the link of that name on the preview's page, or `http://localhost:5290/watches?route=/settings`, shows one page of the app
+  on several watches side by side, with their normal and with the largest text. Each of them runs an app of its own that you can click through.
+  What else the address says is for all of them, such as `&language=sk`, `&rtl=true` or `&ambient=true`, and
+  `&watches=small,large,rectangular&textSizes=Normal,Large,Largest` picks others, by the names that they have in the address of the preview's page.
 - **Inspector:** `dotnet run -f net10.0 -- --inspector` starts a page that mirrors an app running on a watch,
   simulator or emulator, next to its live UI tree and a log of patches, events and errors. Clicks on the mirror
   happen in the app on the watch. A Debug build of the app connects when it is started with the inspector's address,
@@ -3120,9 +3126,9 @@ and 14 of the roadmap below).
 
 ## License
 
-[MIT](LICENSE). Three packages also bundle third-party libraries under their own licenses, each listed with its license
+[MIT](LICENSE). Four packages also bundle third-party software under its own licenses, each listed with its license
 in the package's `THIRD-PARTY-NOTICES.txt`. Two bundle Google's Android libraries, unchanged:
 `Kebechet.Watchious.Hosts.WearOS` (Wear Compose Material 3, Apache-2.0) and `Kebechet.Watchious.Health` (Health
 Services and its protos, Apache-2.0, and the protobuf runtime it repackages, BSD-3-Clause). `Kebechet.Watchious.Sdk`
 ships the Wear OS live host (`live/WearOS/watchious-live.apk`), an app built with AndroidX, Kotlin, kotlinx and other
-libraries, all Apache-2.0, and shrunk by R8.
+libraries, all Apache-2.0, and shrunk by R8. `Kebechet.Watchious.Preview` has Google's Material Icons Round font (Apache-2.0).

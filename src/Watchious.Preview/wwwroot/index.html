@@ -4,8 +4,6 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Watchious preview</title>
-    <!-- Material Symbols draw Image icons; offline, the icon's name shows instead. -->
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400,0..1,0">
     <link rel="stylesheet" href="preview.css">
 </head>
 <body>
@@ -15,6 +13,8 @@
             <a id="wearos" href="?platform=wearos">Wear OS</a>
             <a id="watchos" href="?platform=watchos">watchOS</a>
             <select id="watches" aria-label="Watch"></select>
+            <select id="text-sizes" aria-label="Text size"></select>
+            <a id="all-watches" href="watches" title="This page on several watches, with normal and with the largest text">All watches</a>
             <select id="languages" aria-label="Language" hidden></select>
             <label title="The layout of a watch in Arabic or Hebrew, in any language"><input id="right-to-left" type="checkbox"> Right-to-left</label>
         </nav>
