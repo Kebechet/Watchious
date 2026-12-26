@@ -1,0 +1,144 @@
+@page "/assistant"
+@using Microsoft.Extensions.AI
+@inherits PageBase
+@implements IDisposable
+@inject IChatClient Chat
+@inject IAppLifecycle AppLifecycle
+@inject IBattery Battery
+@inject ITextToSpeech TextToSpeech
+
+<List>
+    <TextField Placeholder="Question" @bind-Text="question" UseSystemInput="true" Completed="AskAsync" AutomationId="question" />
+    @if (answer.Length > 0)
+    {
+        <Label AutomationId="answer">@answer</Label>
+    }
+    @if (status.Length > 0)
+    {
+        <Label Style="TextStyle.Caption" AutomationId="status">@status</Label>
+    }
+    @if (answer.Length > 0 && !isAnswering)
+    {
+        <Button Text="Read aloud" OnClick="ReadAloudAsync" />
+    }
+</List>
+
+@code {
+    private readonly CancellationTokenSource closed = new();
+    private readonly List<ChatMessage> conversation = [];
+    private readonly ChatOptions options = new();
+    private TaskCompletionSource? isBack;
+    private bool wasAway;
+    private bool isAnswering;
+    private string question = "";
+    private string answer = "";
+    private string status = "";
+
+    protected override void OnInitialized()
+    {
+        Title = "Assistant";
+        options.Tools = [AIFunctionFactory.Create(GetBattery, "get_battery")];
+        AppLifecycle.StateChanged += OnAppStateChanged;
+    }
+
+    public void Dispose()
+    {
+        AppLifecycle.StateChanged -= OnAppStateChanged;
+        closed.Cancel();
+    }
+
+    private async Task AskAsync()
+    {
+        if (question.Length == 0 || isAnswering)
+        {
+            return;
+        }
+
+        var asked = new ChatMessage(ChatRole.User, question);
+        isAnswering = true;
+        try
+        {
+            // watchOS stops an app soon after the wrist goes down, which ends its connections. Then the question is asked again.
+            var hasToAskAgain = await AnswerAsync(asked);
+            while (hasToAskAgain)
+            {
+                await WaitUntilActiveAsync();
+                hasToAskAgain = await AnswerAsync(asked);
+            }
+        }
+        finally
+        {
+            isAnswering = false;
+        }
+    }
+
+    private async Task<bool> AnswerAsync(ChatMessage asked)
+    {
+        answer = "";
+        status = "Thinking …";
+        wasAway = AppLifecycle.State != AppState.Active;
+        StateHasChanged();
+        try
+        {
+            var updates = new List<ChatResponseUpdate>();
+            await foreach (var update in Chat.GetStreamingResponseAsync([.. conversation, asked], options, closed.Token))
+            {
+                updates.Add(update);
+                answer += update.Text;
+                if (answer.Length > 0)
+                {
+                    status = "";
+                }
+
+                StateHasChanged();
+            }
+
+            conversation.Add(asked);
+            conversation.AddMessages(updates);
+            return false;
+        }
+        catch (Exception exception) when (exception is HttpRequestException or IOException)
+        {
+            status = "That didn't work. Try again.";
+            return wasAway;
+        }
+    }
+
+    private async Task WaitUntilActiveAsync()
+    {
+        isBack = new TaskCompletionSource();
+        if (AppLifecycle.State != AppState.Active)
+        {
+            await isBack.Task.WaitAsync(closed.Token);
+        }
+    }
+
+    private void OnAppStateChanged(object? sender, AppStateChangedEventArgs args)
+    {
+        _ = InvokeAsync(() =>
+        {
+            if (args.State == AppState.Active)
+            {
+                isBack?.TrySetResult();
+            }
+            else
+            {
+                wasAway = true;
+            }
+        });
+    }
+
+    private async Task ReadAloudAsync()
+    {
+        try
+        {
+            await TextToSpeech.SpeakAsync(answer, cancelToken: closed.Token);
+        }
+        catch (FeatureNotSupportedException)
+        {
+            status = "This watch has no voice.";
+        }
+    }
+
+    private string GetBattery() => Battery.ChargeLevel is null ? "unknown" : $"{Battery.ChargeLevel.Value:P0}";
+}

@@ -14,6 +14,9 @@ namespace Watchious.EndToEnd.Tests;
 // a Debug build of samples/Watchious.Samples.Counter.App on the watch.
 internal static class CounterWatch
 {
+    // The Assistant page's server, at the address in CounterApp.
+    public const int AssistantPort = 5294;
+
     private const string ApplicationId = "com.kebechet.watchious.counter";
 
     public static async Task<WatchScreen> StartAsync(string? route = null)
@@ -23,7 +26,7 @@ internal static class CounterWatch
         return kind switch
         {
             null or "" => await TestWatch.StartAsync(CounterApp.CreateWatchiousApp, new TestWatchOptions { Route = route }),
-            "wearos" => await RemoteWatch.StartAsync(new WearOSApp(ApplicationId), new RemoteWatchOptions { Route = route }, cancellationToken),
+            "wearos" => await RemoteWatch.StartAsync(new WearOSApp(ApplicationId) { ComputerPorts = [AssistantPort] }, new RemoteWatchOptions { Route = route }, cancellationToken),
             "watchos" => await RemoteWatch.StartAsync(new WatchOSApp($"{ApplicationId}.watchkitapp"), new RemoteWatchOptions { Route = route }, cancellationToken),
             _ => throw new InvalidOperationException($"WATCHIOUS_TEST_WATCH is \"{kind}\", neither wearos nor watchos."),
         };

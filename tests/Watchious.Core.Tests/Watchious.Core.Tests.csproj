@@ -36,6 +36,7 @@
     <Using Include="Watchious.Testing" />
     <!-- The Kebechet.Watchious.Controls package ships the routes source generator; here it is referenced directly. -->
     <ProjectReference Include="..\..\src\Watchious.SourceGenerators\Watchious.SourceGenerators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\..\samples\Watchious.Samples.AssistantServer\Watchious.Samples.AssistantServer.csproj" />
     <ProjectReference Include="..\..\samples\Watchious.Samples.Counter\Watchious.Samples.Counter.csproj" />
     <ProjectReference Include="..\Watchious.TemplateApp\Watchious.TemplateApp.csproj" />
     <ProjectReference Include="..\..\src\Watchious.Images\Watchious.Images.csproj" />

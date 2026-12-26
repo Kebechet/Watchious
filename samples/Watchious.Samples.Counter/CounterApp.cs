@@ -1,3 +1,4 @@
+using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Watchious.Essentials;
@@ -12,6 +13,10 @@ namespace Watchious.Samples.Counter;
 
 public static class CounterApp
 {
+    // The Assistant page's server (samples/Watchious.Samples.AssistantServer) on the developer's computer. The preview and the watchOS
+    // simulator reach it here, an emulator after "adb reverse tcp:5294 tcp:5294". A real watch needs an https address.
+    private static readonly Uri AssistantServer = new("http://localhost:5294/");
+
     public static WatchiousApp CreateWatchiousApp()
     {
         var builder = WatchiousApp.CreateBuilder();
@@ -21,6 +26,10 @@ public static class CounterApp
         builder.Services.AddPhoneFileHandler<PhoneLog>();
         builder.Services.AddOAuthSignIn(Account.Configure);
         builder.Services.AddPhoneMessageHandler<AccountFromPhone>();
+        builder.Services
+            .AddChatClient(services => new BackendChatClient(
+                new HttpClient { BaseAddress = AssistantServer }, services.GetRequiredService<IOAuthSignIn>()))
+            .UseFunctionInvocation();
         builder.Services.AddWatchiousHealth(options => options.WorkoutRoute = Routes.Workout());
         builder.Services.AddWorkoutHandler<WorkoutLog>();
         builder.Services.AddHeartRateHandler<HeartRateLog>();

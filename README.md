@@ -1920,6 +1920,13 @@ sign-in from the phone, and about one that the server ended.
 
 Device > Account in the samples shows both ways, against a public demo server.
 
+### AI
+
+A page asks a model through `IChatClient` of Microsoft.Extensions.AI and shows the answer while it arrives. 🛑 The key of the provider stays on
+a server of your own, which the app asks with the user's token. [AI in a watch app](docs/ai.md) has the recipe: the client and the server to copy, what
+to do when the wrist goes down in the middle of an answer, functions of the watch for the model, and which providers' packages work with NativeAOT.
+Device > Assistant in the samples shows it.
+
 ### Files in the app
 
 Everything in the app project's `Resources/Raw` folder goes into the app, as MAUI's `MauiAsset` does: a list to start with, a sound, a small
@@ -2825,7 +2832,8 @@ It starts a Debug build that is on the watch already (`dotnet build -t:Run` puts
 [inspector](#preview-inspector-and-live-mode) does, and ends it with the test. A Release build doesn't take part.
 
 - `WearOSApp` uses `adb`. `Serial` picks one of several devices, as the environment variable `ANDROID_SERIAL` does, and `ClearsData` takes
-  away what the app has stored, and its permissions.
+  away what the app has stored, and its permissions. `ComputerPorts = [5294]` lets the app reach a server of the test at
+  `http://localhost:5294`, as in the watchOS simulator.
 - `WatchOSApp` needs a test that runs on a Mac. It uses the simulator that is open, the one that `Simulator` names, or the Apple Watch that
   `Device` names, which has to be in the Mac's network.
 - An action completes once the watch shows its result. An exception of the app, also one that ends it, fails the test with the app's stack
