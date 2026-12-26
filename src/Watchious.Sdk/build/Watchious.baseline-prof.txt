@@ -1,0 +1,4 @@
+# The Java side of .NET for Android and the Java classes that it makes for C# ones, all of which an app needs from its start on.
+HSPLmono/**->**(**)**
+Lmono/**;
+HSPLcrc64**->**(**)**

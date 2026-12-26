@@ -535,7 +535,14 @@ if [ "$WATCHOS" != true ]; then
     done
     [ -s "$WORK_ABS/WatchiousOptional/bin/Release/$FRAMEWORK-android/mapping.txt" ] \
         || fail "the Release build for Wear OS left no mapping.txt, which docs/shipping.md points to."
-    echo "== Wear OS Release app: a splash screen from the app icon, and R8's mapping.txt next to the APK"
+    # Google Play installs the Baseline Profile from there (Watchious.Sdk.BaselineProfile.targets).
+    bundle="$WORK_ABS/WatchiousOptional/bin/Release/$FRAMEWORK-android/com.companyname.watchiousoptional.aab"
+    bundle_files="$(files_of_apk "$bundle")"
+    for file in baseline.prof baseline.profm; do
+        grep -qxF "BUNDLE-METADATA/com.android.tools.build.profiles/$file" <<< "$bundle_files" \
+            || fail "the Release bundle for Wear OS has no $file, so Android won't compile Compose when it installs the app."
+    done
+    echo "== Wear OS Release app: a splash screen from the app icon, a Baseline Profile, and R8's mapping.txt next to the APK"
     "$aapt2" dump xmltree --file AndroidManifest.xml "$apk" | tr -d '\r' > "$LOGS/merged-manifest.txt"
     for name in android.hardware.type.watch com.google.android.wearable.standalone com.kebechet.watchious.WatchiousAppProvider \
         android.permission.{INTERNET,WAKE_LOCK,VIBRATE,POST_NOTIFICATIONS,RECEIVE_BOOT_COMPLETED} \
