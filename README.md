@@ -3089,7 +3089,7 @@ CI measures three things of every pull request and fails when one is over its li
 | Memory | After all of the app's pages on Wear OS, after 30 taps and ten pages on watchOS (`measure-watch-app.py memory <Debug app>`) |
 
 The scripts are in `.github/scripts` and work with any emulator or simulator that runs. A start in CI takes about as long from run to run
-(±6 %), but it isn't the start on a watch: only compare it with other runs in CI.
+(±6 %, on the Wear OS 7 emulator up to 30 % more), but it isn't the start on a watch: only compare it with other runs in CI.
 
 ⚠️ When a change is worth more than its limit, raise the limit in the same pull request and write the reason next to it. When a value got
 clearly better, lower the limit, so that it stays that way.
