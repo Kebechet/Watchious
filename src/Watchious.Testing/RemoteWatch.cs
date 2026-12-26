@@ -81,6 +81,8 @@ public sealed class RemoteWatch : WatchScreen
         {
             await _stopping.CancelAsync();
             await _listening;
+            // Ends the request that the app left open for its next event. Disposing alone would make the server log an error.
+            await _inspector.StopAsync();
             await _inspector.DisposeAsync();
             _stopping.Dispose();
         }
