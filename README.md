@@ -2588,8 +2588,35 @@ watch.Device.HeartRate = 150;
 **Errors.** An exception that the app doesn't catch fails the test at its next step, although the app itself shows a page's error and
 goes on. A test about just that sets `ThrowsAppErrors = false` and reads `watch.Errors`.
 
-⚠️ A test sees what the app asks for, not how a watch draws it: a text that is cut off, or a button outside the screen, needs a watch, an
-emulator or a simulator.
+⚠️ A test sees what the app asks for, not how a watch draws it, such as a text that is cut off.
+
+### On a watch, an emulator or a simulator
+
+`RemoteWatch` does the same with the app on a real screen, with the watch's own APIs. Only its start differs, so one test can run in both:
+
+```csharp
+await using var watch = await RemoteWatch.StartAsync(new WearOSApp("com.companyname.mywatchapp"));
+await using var watch = await RemoteWatch.StartAsync(new WatchOSApp("com.companyname.mywatchapp.watchkitapp"));
+
+await watch.Find<Button>("+1").TapAsync();
+watch.Find<Label>("Count: 1");
+```
+
+It starts a Debug build that is on the watch already (`dotnet build -t:Run` puts it there), talks to it as the
+[inspector](#preview-inspector-and-live-mode) does, and ends it with the test. A Release build doesn't take part.
+
+- `WearOSApp` uses `adb`. `Serial` picks one of several devices, as the environment variable `ANDROID_SERIAL` does, and `ClearsData` takes
+  away what the app has stored, and its permissions.
+- `WatchOSApp` needs a test that runs on a Mac. It uses the simulator that is open, the one that `Simulator` names, or the Apple Watch that
+  `Device` names, which has to be in the Mac's network.
+- An action completes once the watch shows its result. An exception of the app, also one that ends it, fails the test with the app's stack
+  trace, and `watch.Log` has the app's log.
+- What an earlier run stored is still there, and a permission question of the watch waits for a tap that no test can do: give the
+  permission before, for example with `adb install -g`.
+- There is one app on a watch, so these tests can't run side by side. With xUnit, `[assembly: Parallelization(Mode = ParallelMode.None)]`
+  sees to that.
+
+⚠️ `RemoteWatch` calls the app's handlers and doesn't touch the glass. It finds a button that lies outside the screen, too.
 
 ## Project and packaging
 
@@ -2854,6 +2881,22 @@ itself is in `Watch` and `FakePhone`, once for each platform. The simulator has 
 so there Swift code of the app (`Tests.swift`) tells the host what watchOS would. A test that a watch can't run says so and is
 skipped: in the simulator a workout is one of them, as only a tap can allow the app to use HealthKit.
 
+### Using the sample on a watch
+
+`tests/Watchious.EndToEnd.Tests` uses the Counter sample as its user does, with `Kebechet.Watchious.Testing`: the same tests without a
+watch, on a Wear OS emulator and in the watchOS simulator. The two need the sample's Debug build:
+
+```bash
+dotnet test --project tests/Watchious.EndToEnd.Tests
+
+dotnet build samples/Watchious.Samples.Counter.App -t:Run -f net10.0-android
+WATCHIOUS_TEST_WATCH=wearos dotnet test --project tests/Watchious.EndToEnd.Tests
+
+# On a Mac
+dotnet build samples/Watchious.Samples.Counter.App -t:Run -f net10.0-watchos
+WATCHIOUS_TEST_WATCH=watchos dotnet test --project tests/Watchious.EndToEnd.Tests
+```
+
 ## Publishing
 
 All 12 packages always go out together, at the one version in `Directory.Build.props` (`<Version>`), and only by hand:
@@ -2870,7 +2913,8 @@ The workflow then:
   mode), once more on Linux without any workload (`--preview`), on Windows, and on macOS (watchOS simulator, watchOS live
   host, and the SwiftUI host's own tests), where `watch-ipa.sh` also builds an App Store package and checks it.
   `start-wear-apks.py` starts the Release APKs on a Wear OS 4 and a Wear OS 7 emulator and opens every page, and
-  `run-device-tests.py` runs the device tests there and in the watchOS simulator. Nothing is pushed unless all of it passes;
+  `run-device-tests.py` runs the device tests there and in the watchOS simulator, as do the end-to-end tests. Nothing is pushed unless all
+  of it passes;
 - logs in to nuget.org with Trusted Publishing: `NuGet/login` trades the job's GitHub OIDC token for an API key that is
   valid for an hour, so the repository holds no API key;
 - tags the commit `v<version>`, right before the first push;

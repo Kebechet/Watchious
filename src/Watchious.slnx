@@ -13,5 +13,6 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="..\tests\Watchious.Core.Tests\Watchious.Core.Tests.csproj" />
+    <Project Path="..\tests\Watchious.EndToEnd.Tests\Watchious.EndToEnd.Tests.csproj" />
   </Folder>
 </Solution>

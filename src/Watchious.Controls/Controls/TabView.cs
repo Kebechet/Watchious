@@ -8,6 +8,9 @@ namespace Watchious.Controls;
 // <TabView @bind-SelectedIndex="shown"><Tab>…</Tab><Tab>…</Tab></TabView>
 public sealed class TabView : View
 {
+    private int _shownIndex;
+    private int? _lastSelectedIndex;
+
     [Parameter]
     public TabViewStyle Style { get; set; }
 
@@ -23,11 +26,20 @@ public sealed class TabView : View
     [Parameter]
     public RenderFragment? ChildContent { get; set; }
 
+    protected override void OnParametersSet()
+    {
+        if (SelectedIndex != _lastSelectedIndex)
+        {
+            _lastSelectedIndex = SelectedIndex;
+            _shownIndex = SelectedIndex;
+        }
+    }
+
     protected override void BuildRenderTree(RenderTreeBuilder builder)
     {
         builder.OpenElement(0, nameof(TabView));
         builder.AddAttribute(1, nameof(Style), Style.ToString());
-        builder.AddAttribute(2, nameof(SelectedIndex), ProtocolValue.Of(SelectedIndex));
+        builder.AddAttribute(2, nameof(SelectedIndex), ProtocolValue.Of(_shownIndex));
         builder.AddAttribute(3, "onselected", EventCallback.Factory.Create<NativeEventArgs>(this, OnNativeSelectedAsync));
         AddViewAttributes(builder);
         builder.AddContent(ContentSequence, ChildContent);
@@ -41,6 +53,8 @@ public sealed class TabView : View
             return Task.CompletedTask;
         }
 
+        // The watch has turned them already. This tells the inspector and a test, and is there when the watch needs the whole page again.
+        _shownIndex = index;
         return SelectedIndexChanged.InvokeAsync(index);
     }
 }

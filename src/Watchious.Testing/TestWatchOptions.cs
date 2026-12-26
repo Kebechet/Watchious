@@ -10,9 +10,6 @@ public sealed class TestWatchOptions : WatchScreenOptions
     // The watch's language and formats, whatever those of the computer are: "sk", "ar-EG".
     public string Language { get; set; } = "en-US";
 
-    // The page to open on top of the app's first one, as a tapped notification does: "/session/calm/3".
-    public string? Route { get; set; }
-
     // The state the watch is in from the start. The same object changes it later (TestWatch.Device).
     public TestDevice Device { get; set; } = new();
 

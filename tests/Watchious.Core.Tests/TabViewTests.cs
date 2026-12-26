@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Rendering;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 using Watchious.Controls;
@@ -71,6 +72,43 @@ public class TabViewTests
         selected.ShouldBe([2]);
     }
 
+    // Its page doesn't bind the SelectedIndex.
+    [Fact]
+    public async Task Selected_StaysWhenThePageIsDrawnAnew()
+    {
+        // Arrange
+        var selected = new List<int>();
+        await using var app = CreateApp(selected);
+        var host = new RecordingHost();
+        await app.StartAsync(host);
+        var tabView = host.LastTree.Single(nameof(TabView));
+
+        // Act
+        await app.DispatchEventAsync(tabView.Events["selected"], "selected", "2");
+        await app.DispatchEventAsync(host.Button("Draw").Events["click"], "click", null);
+
+        // Assert
+        host.LastTree.Single(nameof(TabView)).Attribute(nameof(TabView.SelectedIndex)).ShouldBe("2");
+    }
+
+    [Fact]
+    public async Task SelectedIndex_ThatThePageChanges_TurnsTheTabs()
+    {
+        // Arrange
+        var selected = new List<int>();
+        await using var app = CreateApp(selected);
+        var host = new RecordingHost();
+        await app.StartAsync(host);
+        var tabView = host.LastTree.Single(nameof(TabView));
+        await app.DispatchEventAsync(tabView.Events["selected"], "selected", "2");
+
+        // Act
+        await app.DispatchEventAsync(host.Button("Turn to the second").Events["click"], "click", null);
+
+        // Assert
+        host.LastTree.Single(nameof(TabView)).Attribute(nameof(TabView.SelectedIndex)).ShouldBe("1");
+    }
+
     [Theory]
     [InlineData("-1")]
     [InlineData("two")]
@@ -94,14 +132,32 @@ public class TabViewTests
 
     private static WatchiousApp CreateApp(List<int> selected)
     {
-        RenderFragment content = builder =>
+        var appBuilder = WatchiousApp.CreateBuilder().UseWatchiousApp<TabsPage>();
+        appBuilder.Services.AddSingleton(selected);
+        return appBuilder.Build();
+    }
+
+    private sealed class TabsPage : ComponentBase
+    {
+        private int _index;
+
+        [Inject]
+        public required List<int> Selected { get; set; }
+
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
         {
             builder.OpenComponent<TabView>(0);
-            builder.AddComponentParameter(1, nameof(TabView.SelectedIndexChanged), EventCallback.Factory.Create<int>(selected, selected.Add));
+            builder.AddComponentParameter(1, nameof(TabView.SelectedIndex), _index);
+            builder.AddComponentParameter(2, nameof(TabView.SelectedIndexChanged), EventCallback.Factory.Create<int>(Selected, Selected.Add));
             builder.CloseComponent();
-        };
-        var appBuilder = WatchiousApp.CreateBuilder().UseWatchiousApp<FragmentPage>();
-        appBuilder.Services.AddSingleton(content);
-        return appBuilder.Build();
+            builder.OpenComponent<Button>(3);
+            builder.AddComponentParameter(4, nameof(Button.Text), "Draw");
+            builder.AddComponentParameter(5, nameof(Button.OnClick), EventCallback.Factory.Create(this, () => { }));
+            builder.CloseComponent();
+            builder.OpenComponent<Button>(6);
+            builder.AddComponentParameter(7, nameof(Button.Text), "Turn to the second");
+            builder.AddComponentParameter(8, nameof(Button.OnClick), EventCallback.Factory.Create(this, () => _index = 1));
+            builder.CloseComponent();
+        }
     }
 }

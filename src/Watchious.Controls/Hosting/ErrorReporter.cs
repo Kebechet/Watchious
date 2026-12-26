@@ -23,6 +23,8 @@ internal sealed class ErrorReporter : IDisposable
     // Set once the app starts.
     public IWatchiousHost? Host { get; set; }
 
+    public InspectorHost? Inspector { get; set; }
+
     public void Dispose()
     {
         AppDomain.CurrentDomain.UnhandledException -= OnProcessEnds;
@@ -70,6 +72,7 @@ internal sealed class ErrorReporter : IDisposable
 
     private void CallHandlers(Exception exception)
     {
+        Inspector?.ReportUncaught(exception);
         foreach (var handler in FindHandlers())
         {
             try

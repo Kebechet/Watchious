@@ -5,8 +5,8 @@
     <RootNamespace>Watchious.Testing</RootNamespace>
     <IsPackable>true</IsPackable>
     <PackageId>Kebechet.Watchious.Testing</PackageId>
-    <Description>Tests for the screens of a Watchious app: finds and uses its controls without a watch, with stand-ins for the watch APIs.</Description>
-    <PackageTags>$(PackageTags);testing;ui-testing;headless</PackageTags>
+    <Description>Tests for the screens of a Watchious app: finds and uses its controls, without a watch or on one.</Description>
+    <PackageTags>$(PackageTags);testing;ui-testing;headless;end-to-end</PackageTags>
     <!-- An app's NativeView, whose use the app itself has agreed to. -->
     <NoWarn>$(NoWarn);WATCHIOUS032</NoWarn>
   </PropertyGroup>
