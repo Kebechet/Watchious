@@ -26,6 +26,9 @@ On Windows, a Mac builds the watchOS app: `-p:WatchiousRemoteMac=user@host` (REA
 (`WatchiousPlatform.ConfigureServices`, then `WatchiousApp.StartAsync` with a host that takes the render batches):
 `dotnet test --project demo/Breathing.Tests/Breathing.Tests.csproj`.
 
+The workflows that ship a watch app to Google Play and TestFlight ([From CI](../docs/shipping.md#from-ci)) are set to Breathing, and
+`release-recipes.yml` tries them with it.
+
 ## What each demo changed
 
 The first commit of `demo/` is the template's output as it is (of 0.2.0-preview.1); the commits after it are what each

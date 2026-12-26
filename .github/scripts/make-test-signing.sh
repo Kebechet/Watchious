@@ -1,0 +1,51 @@
+#!/usr/bin/env bash
+# Makes what signs an App Store package of a watch app: a certificate and the provisioning profiles of the watch app and of the
+# iPhone app around it. Everything is like Apple's but for the trust, so a build takes them and the App Store doesn't.
+#
+#   .github/scripts/make-test-signing.sh <folder> <team id> <iPhone app's bundle id> <watch app's bundle id>
+#
+# It writes certificate.pem, key.pem, certificate.p12 (password: test), watch.mobileprovision and container.mobileprovision.
+set -euo pipefail
+
+if [ $# -ne 4 ]; then
+    echo "usage: $0 <folder> <team id> <iPhone app's bundle id> <watch app's bundle id>" >&2
+    exit 2
+fi
+FOLDER="$1"
+TEAM="$2"
+
+openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj "/CN=Apple Distribution: Watchious test ($TEAM)/OU=$TEAM" \
+    -addext "keyUsage=critical,digitalSignature" -addext "extendedKeyUsage=critical,codeSigning" \
+    -keyout "$FOLDER/key.pem" -out "$FOLDER/certificate.pem" 2> /dev/null
+# macOS's keychain only reads the old algorithms.
+openssl pkcs12 -export -inkey "$FOLDER/key.pem" -in "$FOLDER/certificate.pem" -name "Watchious test" -passout pass:test \
+    -keypbe PBE-SHA1-3DES -certpbe PBE-SHA1-3DES -macalg sha1 -out "$FOLDER/certificate.p12"
+
+# A profile is a property list in a signed message, whose signature only a watch and the App Store check.
+# HealthKit: the build refuses a profile without it for package-smoke.sh's app, which declares the entitlement.
+make_profile() {
+    cat > "$FOLDER/$1.plist" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Name</key><string>Watchious test, $1</string>
+    <key>ApplicationIdentifierPrefix</key><array><string>$TEAM</string></array>
+    <key>TeamIdentifier</key><array><string>$TEAM</string></array>
+    <key>DeveloperCertificates</key><array><data>$(openssl x509 -in "$FOLDER/certificate.pem" -outform DER | openssl base64 -A)</data></array>
+    <key>Entitlements</key>
+    <dict>
+        <key>application-identifier</key><string>$TEAM.$2</string>
+        <key>beta-reports-active</key><true/>
+        <key>com.apple.developer.healthkit</key><true/>
+        <key>com.apple.developer.team-identifier</key><string>$TEAM</string>
+        <key>get-task-allow</key><false/>
+    </dict>
+</dict>
+</plist>
+PLIST
+    openssl cms -sign -nodetach -binary -outform DER -signer "$FOLDER/certificate.pem" -inkey "$FOLDER/key.pem" \
+        -in "$FOLDER/$1.plist" -out "$FOLDER/$1.mobileprovision"
+}
+make_profile container "$3"
+make_profile watch "$4"
