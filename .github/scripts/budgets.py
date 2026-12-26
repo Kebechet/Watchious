@@ -12,9 +12,24 @@ next to it.
 import json
 import os
 import pathlib
+import platform
+import re
+import subprocess
 import sys
 
 FILE = pathlib.Path(__file__).resolve().parents[2] / "tests" / "budgets.json"
+
+
+def processor():
+    """The processor's name, as CI's machines differ in how fast they start an app."""
+    cpuinfo = pathlib.Path("/proc/cpuinfo")
+    if cpuinfo.exists():
+        name = re.search(r"^model name\s*:\s*(.+)$", cpuinfo.read_text(encoding="utf-8"), re.MULTILINE)
+        if name is not None:
+            return name.group(1)
+    if platform.system() == "Darwin":
+        return subprocess.run(["sysctl", "-n", "machdep.cpu.brand_string"], capture_output=True, text=True).stdout.strip()
+    return platform.processor()
 
 
 def main():
@@ -38,7 +53,7 @@ def main():
                 f"{budget['what']}: {value} {budget['unit']} instead of at most {budget['limit']} {budget['unit']}. If the change is worth it, "
                 f"raise the limit of {name} in tests/{FILE.name} and say why there.")
 
-    table = "\n".join(rows) + "\n"
+    table = "\n".join(rows) + f"\n\nMeasured on: {processor()}, {os.cpu_count()} cores\n"
     print(table)
     if "GITHUB_STEP_SUMMARY" in os.environ:
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
