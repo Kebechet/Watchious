@@ -3246,8 +3246,9 @@ CI measures three things of every pull request and fails when one is over its li
 | Start | The median of ten cold starts until the first page is drawn. Wear OS: "Fully drawn" in logcat, of the Release APKs (`start-wear-apks.py`). watchOS: the signpost "First screen", of a Release build in the simulator (`measure-watch-app.py start <app>`) |
 | Memory | After all of the app's pages on Wear OS, after 30 taps and ten pages on watchOS (`measure-watch-app.py memory <Debug app>`) |
 
-The scripts are in `.github/scripts` and work with any emulator or simulator that runs. A start in CI takes about as long from run to run
-(±6 %, on the Wear OS 7 emulator up to 30 % more), but it isn't the start on a watch: only compare it with other runs in CI.
+The scripts are in `.github/scripts` and work with any emulator or simulator that runs. A start in CI isn't the start on a watch: only compare it
+with other runs in CI, and with the same processor, which the run's summary names. The slowest machine takes up to 1.5 times as long as the
+usual one, so the limits of a start stop only a change that makes it much slower.
 
 ⚠️ When a change is worth more than its limit, raise the limit in the same pull request and write the reason next to it. When a value got
 clearly better, lower the limit, so that it stays that way.
