@@ -130,10 +130,7 @@ struct NodeView: View {
         case "Toggle":
             ToggleNode(node: node, isOn: isOnBinding)
         case UiNode.textType:
-            // Blank text is the whitespace between controls in the Razor markup.
-            if !node.isBlankText {
-                WholeWords(node.text ?? "")
-            }
+            WholeWords(node.text ?? "")
         default:
             UnknownNodeView(node: node, name: node.type, store: store)
         }

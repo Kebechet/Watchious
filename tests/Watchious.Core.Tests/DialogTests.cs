@@ -30,7 +30,7 @@ public class DialogTests
         dialog.Attribute("Style").ShouldBe("Alert");
         dialog.Attribute("Title").ShouldBe("Delete this workout?");
         dialog.Attribute("Message").ShouldBe("It can't be undone.");
-        dialog.VisibleChildren.Select(child => (child.Content, child.Attribute("Role"))).ShouldBe([("Delete", "Destructive"), ("Cancel", "Cancel")]);
+        dialog.Children.Select(child => (child.Content, child.Attribute("Role"))).ShouldBe([("Delete", "Destructive"), ("Cancel", "Cancel")]);
         Dialog(host).ShouldBeNull();
         host.LastTree.Descendants().ShouldContain(node => node.Content == expected);
         host.Errors.ShouldBeEmpty();
@@ -93,7 +93,7 @@ public class DialogTests
         await using var disposeApp = app;
         var dialogs = app.Services.GetRequiredService<IDialogService>();
         var choice = dialogs.DisplayActionSheetAsync("Workout", "Cancel", "Delete", "Rename", "Share");
-        var buttons = Dialog(host)!.VisibleChildren.Select(child => (child.Content, child.Attributes.GetValueOrDefault("Role"))).ToList();
+        var buttons = Dialog(host)!.Children.Select(child => (child.Content, child.Attributes.GetValueOrDefault("Role"))).ToList();
 
         // Act
         await ClickAsync(app, host, "Share");
@@ -262,7 +262,7 @@ public class DialogTests
         dialog.Attribute("Kind").ShouldBe("Failure");
         dialog.Attribute("Title").ShouldBe("Couldn't connect");
         dialog.Attribute("Duration").ShouldBe("1500");
-        dialog.VisibleChildren.ShouldBeEmpty();
+        dialog.Children.ShouldBeEmpty();
         Dialog(host).ShouldBeNull();
         CountLabel(host).ShouldBe("Count: 0");
     }

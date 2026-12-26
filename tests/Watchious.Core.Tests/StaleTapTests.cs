@@ -93,6 +93,27 @@ public class StaleTapTests
     }
 
     [Fact]
+    public async Task DoubleTap_OnADialogsButton_AnswersOnce()
+    {
+        // Arrange
+        var (app, host) = await StartAsync();
+        await using var disposeApp = app;
+        var answer = app.Services.GetRequiredService<IDialogService>().DisplayAlertAsync("Delete?", "It is gone then.", "Delete", "Cancel");
+        await host.WaitForBatchAsync();
+        host.ApplyPending();
+        var deleteHandlerId = host.Button("Delete").Events["click"];
+
+        // Act
+        await app.DispatchEventAsync(deleteHandlerId, "click", null);
+        await app.DispatchEventAsync(deleteHandlerId, "click", null);
+        host.ApplyPending();
+
+        // Assert
+        (await answer).ShouldBeTrue();
+        host.Errors.ShouldBeEmpty();
+    }
+
+    [Fact]
     public async Task DoubleTap_OnAButtonThatSavesAndThenOpensAPage_OpensItOnce()
     {
         // Arrange

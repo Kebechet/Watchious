@@ -1,5 +1,5 @@
 # Buttons in a List's rows: one that is the row, and others that are a part of it.
-> AwAAAAsAAAAAAQEAAAAPAAAATmF2aWdhdGlvblN0YWNrBQEAAAAEAAAAYmFjawEAAAAAAAAAAQIAAAAEAAAAUGFnZQMCAAAABQAAAFJvdXRlAQAAAC8IAQAAAAAAAAACAAAACAAAAAAAAAAAAQAAAAEDAAAABAAAAExpc3QCBAAAAAUAAAAKICAgIAgDAAAAAAAAAAQAAAACBQAAAAUAAAAKICAgIAgDAAAAAQAAAAUAAAAIAgAAAAAAAAADAAAAAQYAAAAGAAAAQnV0dG9uAwYAAAAEAAAAVGV4dAMAAABSb3cFBgAAAAUAAABjbGljawIAAAAAAAAACAMAAAAAAAAABgAAAAEHAAAABgAAAEhTdGFjawIIAAAACQAAAAogICAgICAgIAgHAAAAAAAAAAgAAAACCQAAAAkAAAAKICAgICAgICAIBwAAAAEAAAAJAAAACAMAAAACAAAABwAAAAEKAAAABgAAAFZTdGFjawILAAAACQAAAAogICAgICAgIAgKAAAAAAAAAAsAAAAIAwAAAAQAAAAKAAAAAQwAAAAGAAAAQnV0dG9uAwwAAAAEAAAAVGV4dAMAAADiiJIFDAAAAAUAAABjbGljawMAAAAAAAAACAcAAAAAAAAADAAAAAENAAAABQAAAExhYmVsAw0AAAAFAAAAU3R5bGUEAAAAQm9keQIOAAAAAQAAADMIDQAAAAAAAAAOAAAACAcAAAACAAAADQAAAAEPAAAABgAAAEJ1dHRvbgMPAAAABAAAAFRleHQBAAAAKwUPAAAABQAAAGNsaWNrBAAAAAAAAAAIBwAAAAQAAAAPAAAAARAAAAAFAAAATGFiZWwDEAAAAAUAAABTdHlsZQQAAABCb2R5AhEAAAAFAAAAR29hbHMIEAAAAAAAAAARAAAACAoAAAAAAAAAEAAAAAESAAAADgAAAE5hdmlnYXRpb25MaW5rAxIAAAAEAAAAVGV4dAQAAABPcGVuBRIAAAAFAAAAY2xpY2sFAAAAAAAAAAgKAAAAAgAAABIAAAA=
+> AwAAAAsAAAAAAQEAAAAPAAAATmF2aWdhdGlvblN0YWNrBQEAAAAEAAAAYmFjawEAAAAAAAAAAQIAAAAEAAAAUGFnZQMCAAAABQAAAFJvdXRlAQAAAC8IAQAAAAAAAAACAAAACAAAAAAAAAAAAQAAAAEDAAAABAAAAExpc3QIAgAAAAAAAAADAAAAAQYAAAAGAAAAQnV0dG9uAwYAAAAEAAAAVGV4dAMAAABSb3cFBgAAAAUAAABjbGljawIAAAAAAAAACAMAAAAAAAAABgAAAAEHAAAABgAAAEhTdGFjawgDAAAAAQAAAAcAAAABCgAAAAYAAABWU3RhY2sIAwAAAAIAAAAKAAAAAQwAAAAGAAAAQnV0dG9uAwwAAAAEAAAAVGV4dAMAAADiiJIFDAAAAAUAAABjbGljawMAAAAAAAAACAcAAAAAAAAADAAAAAENAAAABQAAAExhYmVsAw0AAAAFAAAAU3R5bGUEAAAAQm9keQIOAAAAAQAAADMIDQAAAAAAAAAOAAAACAcAAAABAAAADQAAAAEPAAAABgAAAEJ1dHRvbgMPAAAABAAAAFRleHQBAAAAKwUPAAAABQAAAGNsaWNrBAAAAAAAAAAIBwAAAAIAAAAPAAAAARAAAAAFAAAATGFiZWwDEAAAAAUAAABTdHlsZQQAAABCb2R5AhEAAAAFAAAAR29hbHMIEAAAAAAAAAARAAAACAoAAAAAAAAAEAAAAAESAAAADgAAAE5hdmlnYXRpb25MaW5rAxIAAAAEAAAAVGV4dAQAAABPcGVuBRIAAAAFAAAAY2xpY2sFAAAAAAAAAAgKAAAAAQAAABIAAAA=
   Reset
   CreateElement 1 NavigationStack
   SetEvent 1 back=1
@@ -8,25 +8,15 @@
   InsertChild 1[0] 2
   InsertChild 0[0] 1
   CreateElement 3 List
-  CreateText 4 "\n    "
-  InsertChild 3[0] 4
-  CreateText 5 "\n    "
-  InsertChild 3[1] 5
   InsertChild 2[0] 3
   CreateElement 6 Button
   SetAttribute 6 Text=Row
   SetEvent 6 click=2
   InsertChild 3[0] 6
   CreateElement 7 HStack
-  CreateText 8 "\n        "
-  InsertChild 7[0] 8
-  CreateText 9 "\n        "
-  InsertChild 7[1] 9
-  InsertChild 3[2] 7
+  InsertChild 3[1] 7
   CreateElement 10 VStack
-  CreateText 11 "\n        "
-  InsertChild 10[0] 11
-  InsertChild 3[4] 10
+  InsertChild 3[2] 10
   CreateElement 12 Button
   SetAttribute 12 Text=−
   SetEvent 12 click=3
@@ -35,11 +25,11 @@
   SetAttribute 13 Style=Body
   CreateText 14 "3"
   InsertChild 13[0] 14
-  InsertChild 7[2] 13
+  InsertChild 7[1] 13
   CreateElement 15 Button
   SetAttribute 15 Text=+
   SetEvent 15 click=4
-  InsertChild 7[4] 15
+  InsertChild 7[2] 15
   CreateElement 16 Label
   SetAttribute 16 Style=Body
   CreateText 17 "Goals"
@@ -48,25 +38,20 @@
   CreateElement 18 NavigationLink
   SetAttribute 18 Text=Open
   SetEvent 18 click=5
-  InsertChild 10[2] 18
+  InsertChild 10[1] 18
 | 0 #root
 |   1 NavigationStack @back=1
 |     2 Page Route="/"
 |       3 List
 |         6 Button Text="Row" @click=2
-|         4 #text "\n    "
 |         7 HStack
 |           12 Button Text="−" @click=3
-|           8 #text "\n        "
 |           13 Label Style="Body"
 |             14 #text "3"
-|           9 #text "\n        "
 |           15 Button Text="+" @click=4
-|         5 #text "\n    "
 |         10 VStack
 |           16 Label Style="Body"
 |             17 #text "Goals"
-|           11 #text "\n        "
 |           18 NavigationLink Text="Open" @click=5
 > AwAAAAMHAAAACQAAAElzRW5hYmxlZAUAAABmYWxzZQMPAAAACgAAAEJhY2tncm91bmQHAAAAUHJpbWFyeQMPAAAACQAAAFRleHRDb2xvcgkAAABPblByaW1hcnk=
   SetAttribute 7 IsEnabled=false
@@ -77,17 +62,12 @@
 |     2 Page Route="/"
 |       3 List
 |         6 Button Text="Row" @click=2
-|         4 #text "\n    "
 |         7 HStack IsEnabled="false"
 |           12 Button Text="−" @click=3
-|           8 #text "\n        "
 |           13 Label Style="Body"
 |             14 #text "3"
-|           9 #text "\n        "
 |           15 Button Background="Primary" Text="+" TextColor="OnPrimary" @click=4
-|         5 #text "\n    "
 |         10 VStack
 |           16 Label Style="Body"
 |             17 #text "Goals"
-|           11 #text "\n        "
 |           18 NavigationLink Text="Open" @click=5

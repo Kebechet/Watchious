@@ -1,5 +1,5 @@
 # Wear.CurvedText: with all it can send, without what is optional, and with other values.
-> AwAAAAsAAAAAAQEAAAAPAAAATmF2aWdhdGlvblN0YWNrBQEAAAAEAAAAYmFjawEAAAAAAAAAAQIAAAAEAAAAUGFnZQMCAAAABQAAAFJvdXRlAQAAAC8IAQAAAAAAAAACAAAACAAAAAAAAAAAAQAAAAEDAAAABgAAAFZTdGFjawIEAAAABQAAAAogICAgCAMAAAAAAAAABAAAAAgCAAAAAAAAAAMAAAABBQAAAA8AAABXZWFyLkN1cnZlZFRleHQDBQAAAAQAAABUZXh0CAAAAFN3aXBlIHVwCAMAAAAAAAAABQAAAAEGAAAABgAAAEhTdGFjawgDAAAAAgAAAAYAAAABBwAAAA8AAABXZWFyLkN1cnZlZFRleHQDBwAAAAQAAABUZXh0CAAAAFN3aXBlIHVwCAYAAAAAAAAABwAAAA==
+> AwAAAAsAAAAAAQEAAAAPAAAATmF2aWdhdGlvblN0YWNrBQEAAAAEAAAAYmFjawEAAAAAAAAAAQIAAAAEAAAAUGFnZQMCAAAABQAAAFJvdXRlAQAAAC8IAQAAAAAAAAACAAAACAAAAAAAAAAAAQAAAAEDAAAABgAAAFZTdGFjawgCAAAAAAAAAAMAAAABBQAAAA8AAABXZWFyLkN1cnZlZFRleHQDBQAAAAQAAABUZXh0CAAAAFN3aXBlIHVwCAMAAAAAAAAABQAAAAEGAAAABgAAAEhTdGFjawgDAAAAAQAAAAYAAAABBwAAAA8AAABXZWFyLkN1cnZlZFRleHQDBwAAAAQAAABUZXh0CAAAAFN3aXBlIHVwCAYAAAAAAAAABwAAAA==
   Reset
   CreateElement 1 NavigationStack
   SetEvent 1 back=1
@@ -8,14 +8,12 @@
   InsertChild 1[0] 2
   InsertChild 0[0] 1
   CreateElement 3 VStack
-  CreateText 4 "\n    "
-  InsertChild 3[0] 4
   InsertChild 2[0] 3
   CreateElement 5 Wear.CurvedText
   SetAttribute 5 Text=Swipe up
   InsertChild 3[0] 5
   CreateElement 6 HStack
-  InsertChild 3[2] 6
+  InsertChild 3[1] 6
   CreateElement 7 Wear.CurvedText
   SetAttribute 7 Text=Swipe up
   InsertChild 6[0] 7
@@ -24,7 +22,6 @@
 |     2 Page Route="/"
 |       3 VStack
 |         5 Wear.CurvedText Text="Swipe up"
-|         4 #text "\n    "
 |         6 HStack
 |           7 Wear.CurvedText Text="Swipe up"
 > AwAAAAQFAAAABAAAAFRleHQEBwAAAAQAAABUZXh0
@@ -35,7 +32,6 @@
 |     2 Page Route="/"
 |       3 VStack
 |         5 Wear.CurvedText
-|         4 #text "\n    "
 |         6 HStack
 |           7 Wear.CurvedText
 > AwAAAAMFAAAABAAAAFRleHQDAAAAVGFwAwcAAAAEAAAAVGV4dAMAAABUYXA=
@@ -46,6 +42,5 @@
 |     2 Page Route="/"
 |       3 VStack
 |         5 Wear.CurvedText Text="Tap"
-|         4 #text "\n    "
 |         6 HStack
 |           7 Wear.CurvedText Text="Tap"

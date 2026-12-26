@@ -39,7 +39,7 @@ public class GeneratedRoutesTests
         await app.Services.GetRequiredService<INavigation>().GoToAsync(Routes.Search(query: "café au lait"));
 
         // Assert
-        host.LastTree.Single("NavigationStack").VisibleChildren.Last().Single("Label").Content.ShouldBe("Search: café au lait");
+        host.LastTree.Single("NavigationStack").Children.Last().Single("Label").Content.ShouldBe("Search: café au lait");
     }
 
     [Fact]

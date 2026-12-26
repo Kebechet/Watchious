@@ -19,7 +19,7 @@ public class ControlsTests
         var list = host.LastTree.Single("List");
 
         // Assert
-        list.VisibleChildren.ShouldHaveSingleItem().Content.ShouldBe("Row");
+        list.Children.ShouldHaveSingleItem().Content.ShouldBe("Row");
     }
 
     [Fact]
@@ -161,7 +161,7 @@ public class ControlsTests
         crown.Attribute("From").ShouldBe("0");
         crown.Attribute("Through").ShouldBe("20");
         crown.Attribute("By").ShouldBe("0.5");
-        crown.VisibleChildren.ShouldHaveSingleItem().Content.ShouldBe("Speed: 2.5");
+        crown.Children.ShouldHaveSingleItem().Content.ShouldBe("Speed: 2.5");
     }
 
     [Theory]

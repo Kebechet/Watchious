@@ -86,6 +86,7 @@ public sealed class WatchiousApp : IAsyncDisposable
             _renderer = new WatchiousRenderer(_services, loggerFactory, new ReportingHost(host, this))
             {
                 CoveringElementTypes = ["Page", "Dialog"],
+                TextElementTypes = ["Label"],
                 RunEventHandlerAsync = _navigation.RunEventHandlerAsync,
             };
             _navigation.Start(_renderer.Dispatcher);

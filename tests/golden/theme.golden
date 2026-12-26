@@ -1,7 +1,7 @@
 # The app's theme, whose colors the controls have by themselves and through ThemeColors.
 
 # No colors: the platform's own
-> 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
+> AwAAAAsAAAAAAQEAAAAPAAAATmF2aWdhdGlvblN0YWNrBQEAAAAEAAAAYmFjawEAAAAAAAAAAQIAAAAEAAAAUGFnZQMCAAAABQAAAFJvdXRlAQAAAC8IAQAAAAAAAAACAAAACAAAAAAAAAAAAQAAAAEDAAAABgAAAFZTdGFjawMDAAAABwAAAFNwYWNpbmcBAAAANAgCAAAAAAAAAAMAAAABBwAAAAYAAABIU3RhY2sDBwAAAAcAAABTcGFjaW5nAQAAADQIAwAAAAAAAAAHAAAAAQoAAAAGAAAASFN0YWNrAwoAAAAHAAAAU3BhY2luZwEAAAA0CAMAAAABAAAACgAAAAEMAAAACQAAAFRleHRGaWVsZAMMAAAABAAAAFRleHQEAAAAVGV4dAUMAAAABwAAAGNoYW5nZWQCAAAAAAAAAAMMAAAADQAAAEhlaWdodFJlcXVlc3QCAAAAMjgIAwAAAAIAAAAMAAAAAQ0AAAAGAAAAVG9nZ2xlAw0AAAAEAAAAVGV4dAYAAABUb2dnbGUDDQAAAAQAAABJc09uBAAAAHRydWUFDQAAAAcAAAB0b2dnbGVkAwAAAAAAAAAIAwAAAAMAAAANAAAAAQ4AAAAMAAAAUHJvZ3Jlc3NWaWV3Aw4AAAAFAAAAVmFsdWUDAAAAMC43Aw4AAAAFAAAAU3R5bGUIAAAAQ2lyY3VsYXIDDgAAAAwAAABXaWR0aFJlcXVlc3QCAAAAMjgDDgAAAA0AAABIZWlnaHRSZXF1ZXN0AgAAADI4CAcAAAAAAAAADgAAAAEPAAAABgAAAEJ1dHRvbgMPAAAABAAAAFRleHQEAAAARmFkZQMPAAAADQAAAEhlaWdodFJlcXVlc3QCAAAAMjgDDwAAAAoAAABCYWNrZ3JvdW5kIgAAAGxpbmVhciAwIDAgMSAwIFByaW1hcnkgMCBTdXJmYWNlIDEDDwAAAAkAAABUZXh0Q29sb3IJAAAAT25QcmltYXJ5CAcAAAABAAAADwAAAAEQAAAABgAAAEJ1dHRvbgMQAAAABAAAAFRleHQCAAAAT24DEAAAAA0AAABIZWlnaHRSZXF1ZXN0AgAAADI4AxAAAAAKAAAAQmFja2dyb3VuZAkAAABPblByaW1hcnkDEAAAAAkAAABUZXh0Q29sb3IHAAAAUHJpbWFyeQgHAAAAAgAAABAAAAABEQAAAAYAAABCdXR0b24DEQAAAAQAAABUZXh0BgAAAEJ1dHRvbggKAAAAAAAAABEAAAABEgAAAAYAAABCdXR0b24DEgAAAAQAAABUZXh0BQAAAEVycm9yAxIAAAAKAAAAQmFja2dyb3VuZAUAAABFcnJvcgMSAAAACQAAAFRleHRDb2xvcgcAAABPbkVycm9yCAoAAAABAAAAEgAAAA==
   Reset
   CreateElement 1 NavigationStack
   SetEvent 1 back=1
@@ -11,35 +11,23 @@
   InsertChild 0[0] 1
   CreateElement 3 VStack
   SetAttribute 3 Spacing=4
-  CreateText 4 "\n        "
-  InsertChild 3[0] 4
-  CreateText 5 "\n        "
-  InsertChild 3[1] 5
-  CreateText 6 "\n        "
-  InsertChild 3[2] 6
   InsertChild 2[0] 3
   CreateElement 7 HStack
   SetAttribute 7 Spacing=4
-  CreateText 8 "\n            "
-  InsertChild 7[0] 8
-  CreateText 9 "\n            "
-  InsertChild 7[1] 9
   InsertChild 3[0] 7
   CreateElement 10 HStack
   SetAttribute 10 Spacing=4
-  CreateText 11 "\n            "
-  InsertChild 10[0] 11
-  InsertChild 3[2] 10
+  InsertChild 3[1] 10
   CreateElement 12 TextField
   SetAttribute 12 Text=Text
   SetEvent 12 changed=2
   SetAttribute 12 HeightRequest=28
-  InsertChild 3[4] 12
+  InsertChild 3[2] 12
   CreateElement 13 Toggle
   SetAttribute 13 Text=Toggle
   SetAttribute 13 IsOn=true
   SetEvent 13 toggled=3
-  InsertChild 3[6] 13
+  InsertChild 3[3] 13
   CreateElement 14 ProgressView
   SetAttribute 14 Value=0.7
   SetAttribute 14 Style=Circular
@@ -51,13 +39,13 @@
   SetAttribute 15 HeightRequest=28
   SetAttribute 15 Background=linear 0 0 1 0 Primary 0 Surface 1
   SetAttribute 15 TextColor=OnPrimary
-  InsertChild 7[2] 15
+  InsertChild 7[1] 15
   CreateElement 16 Button
   SetAttribute 16 Text=On
   SetAttribute 16 HeightRequest=28
   SetAttribute 16 Background=OnPrimary
   SetAttribute 16 TextColor=Primary
-  InsertChild 7[4] 16
+  InsertChild 7[2] 16
   CreateElement 17 Button
   SetAttribute 17 Text=Button
   InsertChild 10[0] 17
@@ -65,25 +53,19 @@
   SetAttribute 18 Text=Error
   SetAttribute 18 Background=Error
   SetAttribute 18 TextColor=OnError
-  InsertChild 10[2] 18
+  InsertChild 10[1] 18
 | 0 #root
 |   1 NavigationStack @back=1
 |     2 Page Route="/"
 |       3 VStack Spacing="4"
 |         7 HStack Spacing="4"
 |           14 ProgressView HeightRequest="28" Style="Circular" Value="0.7" WidthRequest="28"
-|           8 #text "\n            "
 |           15 Button Background="linear 0 0 1 0 Primary 0 Surface 1" HeightRequest="28" Text="Fade" TextColor="OnPrimary"
-|           9 #text "\n            "
 |           16 Button Background="OnPrimary" HeightRequest="28" Text="On" TextColor="Primary"
-|         4 #text "\n        "
 |         10 HStack Spacing="4"
 |           17 Button Text="Button"
-|           11 #text "\n            "
 |           18 Button Background="Error" Text="Error" TextColor="OnError"
-|         5 #text "\n        "
 |         12 TextField HeightRequest="28" Text="Text" @changed=2
-|         6 #text "\n        "
 |         13 Toggle IsOn="true" Text="Toggle" @toggled=3
 
 # All colors, dark ones
@@ -101,18 +83,12 @@
 |       3 VStack Spacing="4"
 |         7 HStack Spacing="4"
 |           14 ProgressView HeightRequest="28" Style="Circular" Value="0.7" WidthRequest="28"
-|           8 #text "\n            "
 |           15 Button Background="linear 0 0 1 0 Primary 0 Surface 1" HeightRequest="28" Text="Fade" TextColor="OnPrimary"
-|           9 #text "\n            "
 |           16 Button Background="OnPrimary" HeightRequest="28" Text="On" TextColor="Primary"
-|         4 #text "\n        "
 |         10 HStack Spacing="4"
 |           17 Button Text="Button"
-|           11 #text "\n            "
 |           18 Button Background="Error" Text="Error" TextColor="OnError"
-|         5 #text "\n        "
 |         12 TextField HeightRequest="28" Text="Text" @changed=2
-|         6 #text "\n        "
 |         13 Toggle IsOn="true" Text="Toggle" @toggled=3
 
 # Light ones, whose text color follows from them
@@ -130,18 +106,12 @@
 |       3 VStack Spacing="4"
 |         7 HStack Spacing="4"
 |           14 ProgressView HeightRequest="28" Style="Circular" Value="0.7" WidthRequest="28"
-|           8 #text "\n            "
 |           15 Button Background="linear 0 0 1 0 Primary 0 Surface 1" HeightRequest="28" Text="Fade" TextColor="OnPrimary"
-|           9 #text "\n            "
 |           16 Button Background="OnPrimary" HeightRequest="28" Text="On" TextColor="Primary"
-|         4 #text "\n        "
 |         10 HStack Spacing="4"
 |           17 Button Text="Button"
-|           11 #text "\n            "
 |           18 Button Background="Error" Text="Error" TextColor="OnError"
-|         5 #text "\n        "
 |         12 TextField HeightRequest="28" Text="Text" @changed=2
-|         6 #text "\n        "
 |         13 Toggle IsOn="true" Text="Toggle" @toggled=3
 
 # None again
@@ -158,34 +128,18 @@
 |       3 VStack Spacing="4"
 |         7 HStack Spacing="4"
 |           14 ProgressView HeightRequest="28" Style="Circular" Value="0.7" WidthRequest="28"
-|           8 #text "\n            "
 |           15 Button Background="linear 0 0 1 0 Primary 0 Surface 1" HeightRequest="28" Text="Fade" TextColor="OnPrimary"
-|           9 #text "\n            "
 |           16 Button Background="OnPrimary" HeightRequest="28" Text="On" TextColor="Primary"
-|         4 #text "\n        "
 |         10 HStack Spacing="4"
 |           17 Button Text="Button"
-|           11 #text "\n            "
 |           18 Button Background="Error" Text="Error" TextColor="OnError"
-|         5 #text "\n        "
 |         12 TextField HeightRequest="28" Text="Text" @changed=2
-|         6 #text "\n        "
 |         13 Toggle IsOn="true" Text="Toggle" @toggled=3
 
 # In a List
-> AwAAAAkCAAAAAAAAAAETAAAABAAAAExpc3QCFAAAAAkAAAAKICAgICAgICAIEwAAAAAAAAAUAAAAAhUAAAAJAAAACiAgICAgICAgCBMAAAABAAAAFQAAAAIWAAAACQAAAAogICAgICAgIAgTAAAAAgAAABYAAAACFwAAAAkAAAAKICAgICAgICAIEwAAAAMAAAAXAAAAAhgAAAAJAAAACiAgICAgICAgCBMAAAAEAAAAGAAAAAgCAAAAAAAAABMAAAABGQAAAAYAAABCdXR0b24DGQAAAAQAAABUZXh0BgAAAEJ1dHRvbggTAAAAAAAAABkAAAABGgAAAAYAAABUb2dnbGUDGgAAAAQAAABUZXh0BgAAAFRvZ2dsZQMaAAAABAAAAElzT24EAAAAdHJ1ZQUaAAAABwAAAHRvZ2dsZWQEAAAAAAAAAAgTAAAAAgAAABoAAAABGwAAAAUAAABMYWJlbAMbAAAABQAAAFN0eWxlBAAAAEJvZHkCHAAAAAUAAABMYWJlbAgbAAAAAAAAABwAAAAIEwAAAAQAAAAbAAAAAR0AAAAJAAAAVGV4dEZpZWxkAx0AAAAEAAAAVGV4dAQAAABUZXh0BR0AAAAHAAAAY2hhbmdlZAUAAAAAAAAACBMAAAAGAAAAHQAAAAEeAAAABgAAAFRvZ2dsZQMeAAAABAAAAFRleHQHAAAAU3VyZmFjZQMeAAAABAAAAElzT24FAAAAZmFsc2UFHgAAAAcAAAB0b2dnbGVkBgAAAAAAAAADHgAAAAoAAABCYWNrZ3JvdW5kBwAAAFN1cmZhY2UDHgAAAAkAAABUZXh0Q29sb3IJAAAAT25TdXJmYWNlCBMAAAAIAAAAHgAAAAEfAAAABgAAAEJ1dHRvbgMfAAAABAAAAFRleHQFAAAARXJyb3IDHwAAAAoAAABCYWNrZ3JvdW5kBQAAAEVycm9yAx8AAAAJAAAAVGV4dENvbG9yBwAAAE9uRXJyb3IIEwAAAAoAAAAfAAAA
+> AwAAAAkCAAAAAAAAAAETAAAABAAAAExpc3QIAgAAAAAAAAATAAAAARkAAAAGAAAAQnV0dG9uAxkAAAAEAAAAVGV4dAYAAABCdXR0b24IEwAAAAAAAAAZAAAAARoAAAAGAAAAVG9nZ2xlAxoAAAAEAAAAVGV4dAYAAABUb2dnbGUDGgAAAAQAAABJc09uBAAAAHRydWUFGgAAAAcAAAB0b2dnbGVkBAAAAAAAAAAIEwAAAAEAAAAaAAAAARsAAAAFAAAATGFiZWwDGwAAAAUAAABTdHlsZQQAAABCb2R5AhwAAAAFAAAATGFiZWwIGwAAAAAAAAAcAAAACBMAAAACAAAAGwAAAAEdAAAACQAAAFRleHRGaWVsZAMdAAAABAAAAFRleHQEAAAAVGV4dAUdAAAABwAAAGNoYW5nZWQFAAAAAAAAAAgTAAAAAwAAAB0AAAABHgAAAAYAAABUb2dnbGUDHgAAAAQAAABUZXh0BwAAAFN1cmZhY2UDHgAAAAQAAABJc09uBQAAAGZhbHNlBR4AAAAHAAAAdG9nZ2xlZAYAAAAAAAAAAx4AAAAKAAAAQmFja2dyb3VuZAcAAABTdXJmYWNlAx4AAAAJAAAAVGV4dENvbG9yCQAAAE9uU3VyZmFjZQgTAAAABAAAAB4AAAABHwAAAAYAAABCdXR0b24DHwAAAAQAAABUZXh0BQAAAEVycm9yAx8AAAAKAAAAQmFja2dyb3VuZAUAAABFcnJvcgMfAAAACQAAAFRleHRDb2xvcgcAAABPbkVycm9yCBMAAAAFAAAAHwAAAA==
   RemoveChild 2[0]
   CreateElement 19 List
-  CreateText 20 "\n        "
-  InsertChild 19[0] 20
-  CreateText 21 "\n        "
-  InsertChild 19[1] 21
-  CreateText 22 "\n        "
-  InsertChild 19[2] 22
-  CreateText 23 "\n        "
-  InsertChild 19[3] 23
-  CreateText 24 "\n        "
-  InsertChild 19[4] 24
   InsertChild 2[0] 19
   CreateElement 25 Button
   SetAttribute 25 Text=Button
@@ -194,43 +148,38 @@
   SetAttribute 26 Text=Toggle
   SetAttribute 26 IsOn=true
   SetEvent 26 toggled=4
-  InsertChild 19[2] 26
+  InsertChild 19[1] 26
   CreateElement 27 Label
   SetAttribute 27 Style=Body
   CreateText 28 "Label"
   InsertChild 27[0] 28
-  InsertChild 19[4] 27
+  InsertChild 19[2] 27
   CreateElement 29 TextField
   SetAttribute 29 Text=Text
   SetEvent 29 changed=5
-  InsertChild 19[6] 29
+  InsertChild 19[3] 29
   CreateElement 30 Toggle
   SetAttribute 30 Text=Surface
   SetAttribute 30 IsOn=false
   SetEvent 30 toggled=6
   SetAttribute 30 Background=Surface
   SetAttribute 30 TextColor=OnSurface
-  InsertChild 19[8] 30
+  InsertChild 19[4] 30
   CreateElement 31 Button
   SetAttribute 31 Text=Error
   SetAttribute 31 Background=Error
   SetAttribute 31 TextColor=OnError
-  InsertChild 19[10] 31
+  InsertChild 19[5] 31
 | 0 #root
 |   1 NavigationStack @back=1
 |     2 Page Route="/"
 |       19 List
 |         25 Button Text="Button"
-|         20 #text "\n        "
 |         26 Toggle IsOn="true" Text="Toggle" @toggled=4
-|         21 #text "\n        "
 |         27 Label Style="Body"
 |           28 #text "Label"
-|         22 #text "\n        "
 |         29 TextField Text="Text" @changed=5
-|         23 #text "\n        "
 |         30 Toggle Background="Surface" IsOn="false" Text="Surface" TextColor="OnSurface" @toggled=6
-|         24 #text "\n        "
 |         31 Button Background="Error" Text="Error" TextColor="OnError"
 
 # All colors, dark ones
@@ -247,16 +196,11 @@
 |     2 Page Route="/"
 |       19 List
 |         25 Button Text="Button"
-|         20 #text "\n        "
 |         26 Toggle IsOn="true" Text="Toggle" @toggled=4
-|         21 #text "\n        "
 |         27 Label Style="Body"
 |           28 #text "Label"
-|         22 #text "\n        "
 |         29 TextField Text="Text" @changed=5
-|         23 #text "\n        "
 |         30 Toggle Background="Surface" IsOn="false" Text="Surface" TextColor="OnSurface" @toggled=6
-|         24 #text "\n        "
 |         31 Button Background="Error" Text="Error" TextColor="OnError"
 
 # Light ones, whose text color follows from them
@@ -273,16 +217,11 @@
 |     2 Page Route="/"
 |       19 List
 |         25 Button Text="Button"
-|         20 #text "\n        "
 |         26 Toggle IsOn="true" Text="Toggle" @toggled=4
-|         21 #text "\n        "
 |         27 Label Style="Body"
 |           28 #text "Label"
-|         22 #text "\n        "
 |         29 TextField Text="Text" @changed=5
-|         23 #text "\n        "
 |         30 Toggle Background="Surface" IsOn="false" Text="Surface" TextColor="OnSurface" @toggled=6
-|         24 #text "\n        "
 |         31 Button Background="Error" Text="Error" TextColor="OnError"
 
 # None again
@@ -298,14 +237,9 @@
 |     2 Page Route="/"
 |       19 List
 |         25 Button Text="Button"
-|         20 #text "\n        "
 |         26 Toggle IsOn="true" Text="Toggle" @toggled=4
-|         21 #text "\n        "
 |         27 Label Style="Body"
 |           28 #text "Label"
-|         22 #text "\n        "
 |         29 TextField Text="Text" @changed=5
-|         23 #text "\n        "
 |         30 Toggle Background="Surface" IsOn="false" Text="Surface" TextColor="OnSurface" @toggled=6
-|         24 #text "\n        "
 |         31 Button Background="Error" Text="Error" TextColor="OnError"

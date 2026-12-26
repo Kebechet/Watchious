@@ -1,5 +1,5 @@
 # Dialogs over a page, one after the other.
-> AwAAAAsAAAAAAQEAAAAPAAAATmF2aWdhdGlvblN0YWNrBQEAAAAEAAAAYmFjawEAAAAAAAAAAQIAAAAEAAAAUGFnZQMCAAAABQAAAFJvdXRlAQAAAC8IAQAAAAAAAAACAAAACAAAAAAAAAAAAQAAAAIDAAAAAQAAAAoIAgAAAAAAAAADAAAAAgQAAAABAAAACggCAAAAAQAAAAQAAAACBQAAAAEAAAAKCAIAAAACAAAABQAAAAEGAAAABQAAAExhYmVsAwYAAAAFAAAAU3R5bGUEAAAAQm9keQIHAAAACQAAAE5vdCBhc2tlZAgGAAAAAAAAAAcAAAAIAgAAAAAAAAAGAAAAAQgAAAAGAAAAQnV0dG9uAwgAAAAEAAAAVGV4dAMAAABBc2sFCAAAAAUAAABjbGljawIAAAAAAAAACAIAAAACAAAACAAAAAEJAAAABgAAAEJ1dHRvbgMJAAAABAAAAFRleHQFAAAAQ291bnQFCQAAAAUAAABjbGljawMAAAAAAAAACAIAAAAEAAAACQAAAAEKAAAABQAAAExhYmVsAwoAAAAFAAAAU3R5bGUEAAAAQm9keQILAAAABwAAAENvdW50OiAICgAAAAAAAAALAAAAAgwAAAABAAAAMAgKAAAAAQAAAAwAAAAIAgAAAAYAAAAKAAAA
+> AwAAAAsAAAAAAQEAAAAPAAAATmF2aWdhdGlvblN0YWNrBQEAAAAEAAAAYmFjawEAAAAAAAAAAQIAAAAEAAAAUGFnZQMCAAAABQAAAFJvdXRlAQAAAC8IAQAAAAAAAAACAAAACAAAAAAAAAAAAQAAAAEGAAAABQAAAExhYmVsAwYAAAAFAAAAU3R5bGUEAAAAQm9keQIHAAAACQAAAE5vdCBhc2tlZAgGAAAAAAAAAAcAAAAIAgAAAAAAAAAGAAAAAQgAAAAGAAAAQnV0dG9uAwgAAAAEAAAAVGV4dAMAAABBc2sFCAAAAAUAAABjbGljawIAAAAAAAAACAIAAAABAAAACAAAAAEJAAAABgAAAEJ1dHRvbgMJAAAABAAAAFRleHQFAAAAQ291bnQFCQAAAAUAAABjbGljawMAAAAAAAAACAIAAAACAAAACQAAAAEKAAAABQAAAExhYmVsAwoAAAAFAAAAU3R5bGUEAAAAQm9keQILAAAABwAAAENvdW50OiAICgAAAAAAAAALAAAAAgwAAAABAAAAMAgKAAAAAQAAAAwAAAAIAgAAAAMAAAAKAAAA
   Reset
   CreateElement 1 NavigationStack
   SetEvent 1 back=1
@@ -7,12 +7,6 @@
   SetAttribute 2 Route=/
   InsertChild 1[0] 2
   InsertChild 0[0] 1
-  CreateText 3 "\n"
-  InsertChild 2[0] 3
-  CreateText 4 "\n"
-  InsertChild 2[1] 4
-  CreateText 5 "\n"
-  InsertChild 2[2] 5
   CreateElement 6 Label
   SetAttribute 6 Style=Body
   CreateText 7 "Not asked"
@@ -21,28 +15,25 @@
   CreateElement 8 Button
   SetAttribute 8 Text=Ask
   SetEvent 8 click=2
-  InsertChild 2[2] 8
+  InsertChild 2[1] 8
   CreateElement 9 Button
   SetAttribute 9 Text=Count
   SetEvent 9 click=3
-  InsertChild 2[4] 9
+  InsertChild 2[2] 9
   CreateElement 10 Label
   SetAttribute 10 Style=Body
   CreateText 11 "Count: "
   InsertChild 10[0] 11
   CreateText 12 "0"
   InsertChild 10[1] 12
-  InsertChild 2[6] 10
+  InsertChild 2[3] 10
 | 0 #root
 |   1 NavigationStack @back=1
 |     2 Page Route="/"
 |       6 Label Style="Body"
 |         7 #text "Not asked"
-|       3 #text "\n"
 |       8 Button Text="Ask" @click=2
-|       4 #text "\n"
 |       9 Button Text="Count" @click=3
-|       5 #text "\n"
 |       10 Label Style="Body"
 |         11 #text "Count: "
 |         12 #text "0"
@@ -70,11 +61,8 @@
 |     2 Page Route="/"
 |       6 Label Style="Body"
 |         7 #text "Not asked"
-|       3 #text "\n"
 |       8 Button Text="Ask" @click=2
-|       4 #text "\n"
 |       9 Button Text="Count" @click=3
-|       5 #text "\n"
 |       10 Label Style="Body"
 |         11 #text "Count: "
 |         12 #text "0"
@@ -104,11 +92,8 @@
 |     2 Page Route="/"
 |       6 Label Style="Body"
 |         7 #text "Not asked"
-|       3 #text "\n"
 |       8 Button Text="Ask" @click=2
-|       4 #text "\n"
 |       9 Button Text="Count" @click=3
-|       5 #text "\n"
 |       10 Label Style="Body"
 |         11 #text "Count: "
 |         12 #text "0"
@@ -135,11 +120,8 @@
 |     2 Page Route="/"
 |       6 Label Style="Body"
 |         7 #text "Not asked"
-|       3 #text "\n"
 |       8 Button Text="Ask" @click=2
-|       4 #text "\n"
 |       9 Button Text="Count" @click=3
-|       5 #text "\n"
 |       10 Label Style="Body"
 |         11 #text "Count: "
 |         12 #text "0"
@@ -173,11 +155,8 @@
 |     2 Page Route="/"
 |       6 Label Style="Body"
 |         7 #text "Not asked"
-|       3 #text "\n"
 |       8 Button Text="Ask" @click=2
-|       4 #text "\n"
 |       9 Button Text="Count" @click=3
-|       5 #text "\n"
 |       10 Label Style="Body"
 |         11 #text "Count: "
 |         12 #text "0"
@@ -214,11 +193,8 @@
 |     2 Page Route="/"
 |       6 Label Style="Body"
 |         7 #text "Not asked"
-|       3 #text "\n"
 |       8 Button Text="Ask" @click=2
-|       4 #text "\n"
 |       9 Button Text="Count" @click=3
-|       5 #text "\n"
 |       10 Label Style="Body"
 |         11 #text "Count: "
 |         12 #text "0"
@@ -255,11 +231,8 @@
 |     2 Page Route="/"
 |       6 Label Style="Body"
 |         7 #text "Not asked"
-|       3 #text "\n"
 |       8 Button Text="Ask" @click=2
-|       4 #text "\n"
 |       9 Button Text="Count" @click=3
-|       5 #text "\n"
 |       10 Label Style="Body"
 |         11 #text "Count: "
 |         12 #text "0"
@@ -276,11 +249,8 @@
 |     2 Page Route="/"
 |       6 Label Style="Body"
 |         7 #text "Not asked"
-|       3 #text "\n"
 |       8 Button Text="Ask" @click=2
-|       4 #text "\n"
 |       9 Button Text="Count" @click=3
-|       5 #text "\n"
 |       10 Label Style="Body"
 |         11 #text "Count: "
 |         12 #text "0"

@@ -271,7 +271,7 @@ public class ModalPagesTests
 
     private static List<bool> ModalPages(RecordingHost host)
     {
-        return [.. host.LastTree.Single("NavigationStack").VisibleChildren.Select(page => page.Attributes.GetValueOrDefault("IsModal") == "true")];
+        return [.. host.LastTree.Single("NavigationStack").Children.Select(page => page.Attributes.GetValueOrDefault("IsModal") == "true")];
     }
 
     private static async Task<(WatchiousApp App, RecordingHost Host)> StartAsync()

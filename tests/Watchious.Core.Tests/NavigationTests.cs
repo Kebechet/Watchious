@@ -17,11 +17,11 @@ public class NavigationTests
         await using var disposeApp = app;
 
         // Act
-        var stack = host.LastTree.VisibleChildren.ShouldHaveSingleItem();
+        var stack = host.LastTree.Children.ShouldHaveSingleItem();
 
         // Assert
         stack.Type.ShouldBe("NavigationStack");
-        var page = stack.VisibleChildren.ShouldHaveSingleItem();
+        var page = stack.Children.ShouldHaveSingleItem();
         page.Type.ShouldBe("Page");
         page.Attribute("Route").ShouldBe("/");
         app.Services.GetRequiredService<INavigation>().Stack.ShouldBe(["/"]);
@@ -556,6 +556,6 @@ public class NavigationTests
 
     private static List<UiNode> Pages(RecordingHost host)
     {
-        return [.. host.LastTree.Single("NavigationStack").VisibleChildren];
+        return [.. host.LastTree.Single("NavigationStack").Children];
     }
 }

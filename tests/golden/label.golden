@@ -1,5 +1,5 @@
 # Label: with all it can send, without what is optional, and with other values.
-> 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
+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
   Reset
   CreateElement 1 NavigationStack
   SetEvent 1 back=1
@@ -8,8 +8,6 @@
   InsertChild 1[0] 2
   InsertChild 0[0] 1
   CreateElement 3 VStack
-  CreateText 4 "\n    "
-  InsertChild 3[0] 4
   InsertChild 2[0] 3
   CreateElement 5 Label
   SetAttribute 5 Style=Title
@@ -30,7 +28,7 @@
   InsertChild 5[1] 7
   InsertChild 3[0] 5
   CreateElement 8 HStack
-  InsertChild 3[2] 8
+  InsertChild 3[1] 8
   CreateElement 9 Label
   SetAttribute 9 Style=Title
   SetAttribute 9 HorizontalTextAlignment=End
@@ -56,7 +54,6 @@
 |         5 Label AmbientText="--" FontAttributes="Bold" FontSize="20" HorizontalOptions="Start" HorizontalTextAlignment="End" IsHeading="true" LineBreakMode="TailTruncation" MaxLines="2" Style="Title" TextColor="#FFA500FF" TextDecorations="Underline" VerticalOptions="End"
 |           6 #text "Count: "
 |           7 #text "0"
-|         4 #text "\n    "
 |         8 HStack
 |           9 Label AmbientText="--" FontAttributes="Bold" FontSize="20" HorizontalOptions="Start" HorizontalTextAlignment="End" IsHeading="true" LineBreakMode="TailTruncation" MaxLines="2" Style="Title" TextColor="#FFA500FF" TextDecorations="Underline" VerticalOptions="End"
 |             10 #text "Count: "
@@ -95,7 +92,6 @@
 |         5 Label Style="Body"
 |           6 #text "Count: "
 |           7 #text "1"
-|         4 #text "\n    "
 |         8 HStack
 |           9 Label Style="Body"
 |             10 #text "Count: "
@@ -130,7 +126,6 @@
 |         5 Label AmbientText="?" FontAttributes="Bold, Italic" FontSize="12.5" HorizontalOptions="Fill" HorizontalTextAlignment="Start" LineBreakMode="MiddleTruncation" Style="Caption" TextColor="Error" TextDecorations="Strikethrough" VerticalOptions="Center"
 |           6 #text "Count: "
 |           7 #text "2"
-|         4 #text "\n    "
 |         8 HStack
 |           9 Label AmbientText="?" FontAttributes="Bold, Italic" FontSize="12.5" HorizontalOptions="Fill" HorizontalTextAlignment="Start" LineBreakMode="MiddleTruncation" Style="Caption" TextColor="Error" TextDecorations="Strikethrough" VerticalOptions="Center"
 |             10 #text "Count: "

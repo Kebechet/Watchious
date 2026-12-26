@@ -92,7 +92,7 @@ public class BatchRecoveryTests
             {
                 state.Items = [.. items];
                 state.Flag = step % 2 == 0;
-                state.Text = $"step {step / 3}";
+                state.Text = step % 4 == 0 ? " " : $"step {step / 3}";
             }
 
             brokenHost.BatchesToBreak = random.Next(3) == 0 ? 1 : 0;

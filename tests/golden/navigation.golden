@@ -1,5 +1,5 @@
 # Pages pushed on each other and gone back from.
-> AwAAAAsAAAAAAQEAAAAPAAAATmF2aWdhdGlvblN0YWNrBQEAAAAEAAAAYmFjawEAAAAAAAAAAQIAAAAEAAAAUGFnZQMCAAAABQAAAFJvdXRlAQAAAC8IAQAAAAAAAAACAAAACAAAAAAAAAAAAQAAAAEDAAAABgAAAFZTdGFjawIEAAAABQAAAAogICAgCAMAAAAAAAAABAAAAAIFAAAABQAAAAogICAgCAMAAAABAAAABQAAAAgCAAAAAAAAAAMAAAABBgAAAAUAAABMYWJlbAMGAAAABQAAAFN0eWxlBAAAAEJvZHkCBwAAAAcAAABDb3VudDogCAYAAAAAAAAABwAAAAIIAAAAAQAAADAIBgAAAAEAAAAIAAAACAMAAAAAAAAABgAAAAEJAAAABgAAAEJ1dHRvbgMJAAAABAAAAFRleHQCAAAAKzEFCQAAAAUAAABjbGljawIAAAAAAAAACAMAAAACAAAACQAAAAEKAAAABgAAAEJ1dHRvbgMKAAAABAAAAFRleHQEAAAAT3BlbgUKAAAABQAAAGNsaWNrAwAAAAAAAAAIAwAAAAQAAAAKAAAA
+> AwAAAAsAAAAAAQEAAAAPAAAATmF2aWdhdGlvblN0YWNrBQEAAAAEAAAAYmFjawEAAAAAAAAAAQIAAAAEAAAAUGFnZQMCAAAABQAAAFJvdXRlAQAAAC8IAQAAAAAAAAACAAAACAAAAAAAAAAAAQAAAAEDAAAABgAAAFZTdGFjawgCAAAAAAAAAAMAAAABBgAAAAUAAABMYWJlbAMGAAAABQAAAFN0eWxlBAAAAEJvZHkCBwAAAAcAAABDb3VudDogCAYAAAAAAAAABwAAAAIIAAAAAQAAADAIBgAAAAEAAAAIAAAACAMAAAAAAAAABgAAAAEJAAAABgAAAEJ1dHRvbgMJAAAABAAAAFRleHQCAAAAKzEFCQAAAAUAAABjbGljawIAAAAAAAAACAMAAAABAAAACQAAAAEKAAAABgAAAEJ1dHRvbgMKAAAABAAAAFRleHQEAAAAT3BlbgUKAAAABQAAAGNsaWNrAwAAAAAAAAAIAwAAAAIAAAAKAAAA
   Reset
   CreateElement 1 NavigationStack
   SetEvent 1 back=1
@@ -8,10 +8,6 @@
   InsertChild 1[0] 2
   InsertChild 0[0] 1
   CreateElement 3 VStack
-  CreateText 4 "\n    "
-  InsertChild 3[0] 4
-  CreateText 5 "\n    "
-  InsertChild 3[1] 5
   InsertChild 2[0] 3
   CreateElement 6 Label
   SetAttribute 6 Style=Body
@@ -23,11 +19,11 @@
   CreateElement 9 Button
   SetAttribute 9 Text=+1
   SetEvent 9 click=2
-  InsertChild 3[2] 9
+  InsertChild 3[1] 9
   CreateElement 10 Button
   SetAttribute 10 Text=Open
   SetEvent 10 click=3
-  InsertChild 3[4] 10
+  InsertChild 3[2] 10
 | 0 #root
 |   1 NavigationStack @back=1
 |     2 Page Route="/"
@@ -35,9 +31,7 @@
 |         6 Label Style="Body"
 |           7 #text "Count: "
 |           8 #text "0"
-|         4 #text "\n    "
 |         9 Button Text="+1" @click=2
-|         5 #text "\n    "
 |         10 Button Text="Open" @click=3
 > AwAAAAELAAAABAAAAFBhZ2UDCwAAAAUAAABSb3V0ZQkAAAAvZGV0YWlsLzcIAQAAAAEAAAALAAAAAQwAAAAFAAAATGFiZWwDDAAAAAUAAABTdHlsZQQAAABCb2R5Ag0AAAAHAAAARGV0YWlsIAgMAAAAAAAAAA0AAAACDgAAAAEAAAA3CAwAAAABAAAADgAAAAgLAAAAAAAAAAwAAAA=
   CreateElement 11 Page
@@ -57,9 +51,7 @@
 |         6 Label Style="Body"
 |           7 #text "Count: "
 |           8 #text "0"
-|         4 #text "\n    "
 |         9 Button Text="+1" @click=2
-|         5 #text "\n    "
 |         10 Button Text="Open" @click=3
 |     11 Page Route="/detail/7"
 |       12 Label Style="Body"
@@ -83,9 +75,7 @@
 |         6 Label Style="Body"
 |           7 #text "Count: "
 |           8 #text "0"
-|         4 #text "\n    "
 |         9 Button Text="+1" @click=2
-|         5 #text "\n    "
 |         10 Button Text="Open" @click=3
 |     11 Page Route="/detail/7"
 |       12 Label Style="Body"
@@ -107,9 +97,7 @@
 |         6 Label Style="Body"
 |           7 #text "Count: "
 |           8 #text "0"
-|         4 #text "\n    "
 |         9 Button Text="+1" @click=2
-|         5 #text "\n    "
 |         10 Button Text="Open" @click=3
 > AwAAAAETAAAABAAAAFBhZ2UDEwAAAAUAAABSb3V0ZQkAAAAvZGV0YWlsLzkIAQAAAAEAAAATAAAAARQAAAAFAAAATGFiZWwDFAAAAAUAAABTdHlsZQQAAABCb2R5AhUAAAAHAAAARGV0YWlsIAgUAAAAAAAAABUAAAACFgAAAAEAAAA5CBQAAAABAAAAFgAAAAgTAAAAAAAAABQAAAA=
   CreateElement 19 Page
@@ -129,9 +117,7 @@
 |         6 Label Style="Body"
 |           7 #text "Count: "
 |           8 #text "0"
-|         4 #text "\n    "
 |         9 Button Text="+1" @click=2
-|         5 #text "\n    "
 |         10 Button Text="Open" @click=3
 |     19 Page Route="/detail/9"
 |       20 Label Style="Body"
@@ -146,7 +132,5 @@
 |         6 Label Style="Body"
 |           7 #text "Count: "
 |           8 #text "0"
-|         4 #text "\n    "
 |         9 Button Text="+1" @click=2
-|         5 #text "\n    "
 |         10 Button Text="Open" @click=3

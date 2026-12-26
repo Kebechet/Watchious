@@ -174,8 +174,7 @@ private fun RenderView(node: UiNode, dispatch: EventDispatch, parent: LayoutPare
         }
         // Shown on the screen's edges by the page's ScreenScaffold (ScreenEdges.kt), not in the layout.
         "Wear.TimeText", "Wear.CurvedText", "ToolbarItem" -> {}
-        // Blank text is the whitespace between controls in the Razor markup.
-        UiNode.TEXT_TYPE -> node.text?.takeIf { it.isNotBlank() }?.let { WatchText(it) }
+        UiNode.TEXT_TYPE -> WatchText(node.text.orEmpty())
         else -> UnknownNode(node, node.type, dispatch, modifier)
     }
 }

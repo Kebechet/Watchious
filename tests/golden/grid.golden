@@ -1,5 +1,5 @@
 # Grid: with all it can send, without what is optional, and with other values.
-> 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
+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
   Reset
   CreateElement 1 NavigationStack
   SetEvent 1 back=1
@@ -8,8 +8,6 @@
   InsertChild 1[0] 2
   InsertChild 0[0] 1
   CreateElement 3 VStack
-  CreateText 4 "\n    "
-  InsertChild 3[0] 4
   InsertChild 2[0] 3
   CreateElement 5 Grid
   SetAttribute 5 ColumnDefinitions=1* 2*
@@ -18,22 +16,18 @@
   SetAttribute 5 Padding=4 4 4 4
   SetAttribute 5 HorizontalOptions=Start
   SetAttribute 5 VerticalOptions=End
-  CreateText 6 "\n        "
-  InsertChild 5[0] 6
-  CreateText 7 "\n        "
-  InsertChild 5[1] 7
   InsertChild 3[0] 5
   CreateElement 8 HStack
-  InsertChild 3[2] 8
+  InsertChild 3[1] 8
   CreateElement 9 GridRow
   InsertChild 5[0] 9
   CreateElement 10 Label
   SetAttribute 10 Style=Caption
   CreateText 11 "Across"
   InsertChild 10[0] 11
-  InsertChild 5[2] 10
+  InsertChild 5[1] 10
   CreateElement 12 GridRow
-  InsertChild 5[4] 12
+  InsertChild 5[2] 12
   CreateElement 13 Grid
   SetAttribute 13 ColumnDefinitions=1* 2*
   SetAttribute 13 ColumnSpacing=10
@@ -41,10 +35,6 @@
   SetAttribute 13 Padding=4 4 4 4
   SetAttribute 13 HorizontalOptions=Start
   SetAttribute 13 VerticalOptions=End
-  CreateText 14 "\n        "
-  InsertChild 13[0] 14
-  CreateText 15 "\n        "
-  InsertChild 13[1] 15
   InsertChild 8[0] 13
   CreateElement 16 Label
   SetAttribute 16 Style=Body
@@ -77,9 +67,9 @@
   SetAttribute 27 Style=Caption
   CreateText 28 "Across"
   InsertChild 27[0] 28
-  InsertChild 13[2] 27
+  InsertChild 13[1] 27
   CreateElement 29 GridRow
-  InsertChild 13[4] 29
+  InsertChild 13[2] 29
   CreateElement 30 Label
   SetAttribute 30 Style=Body
   CreateText 31 "A"
@@ -115,10 +105,8 @@
 |               17 #text "A"
 |             18 Label Style="Body"
 |               19 #text "Label"
-|           6 #text "\n        "
 |           10 Label Style="Caption"
 |             11 #text "Across"
-|           7 #text "\n        "
 |           12 GridRow
 |             20 Label Style="Body"
 |               21 #text "Bcd"
@@ -126,7 +114,6 @@
 |               23 #text "E"
 |             24 Label Style="Body"
 |               25 #text "F"
-|         4 #text "\n    "
 |         8 HStack
 |           13 Grid ColumnDefinitions="1* 2*" ColumnSpacing="10" HorizontalOptions="Start" Padding="4 4 4 4" RowSpacing="0" VerticalOptions="End"
 |             26 GridRow
@@ -134,10 +121,8 @@
 |                 31 #text "A"
 |               32 Label Style="Body"
 |                 33 #text "Label"
-|             14 #text "\n        "
 |             27 Label Style="Caption"
 |               28 #text "Across"
-|             15 #text "\n        "
 |             29 GridRow
 |               34 Label Style="Body"
 |                 35 #text "Bcd"
@@ -168,10 +153,8 @@
 |               17 #text "A"
 |             18 Label Style="Body"
 |               19 #text "Label"
-|           6 #text "\n        "
 |           10 Label Style="Caption"
 |             11 #text "Across"
-|           7 #text "\n        "
 |           12 GridRow
 |             20 Label Style="Body"
 |               21 #text "Bcd"
@@ -179,7 +162,6 @@
 |               23 #text "E"
 |             24 Label Style="Body"
 |               25 #text "F"
-|         4 #text "\n    "
 |         8 HStack
 |           13 Grid
 |             26 GridRow
@@ -187,10 +169,8 @@
 |                 31 #text "A"
 |               32 Label Style="Body"
 |                 33 #text "Label"
-|             14 #text "\n        "
 |             27 Label Style="Caption"
 |               28 #text "Across"
-|             15 #text "\n        "
 |             29 GridRow
 |               34 Label Style="Body"
 |                 35 #text "Bcd"
@@ -221,10 +201,8 @@
 |               17 #text "A"
 |             18 Label Style="Body"
 |               19 #text "Label"
-|           6 #text "\n        "
 |           10 Label Style="Caption"
 |             11 #text "Across"
-|           7 #text "\n        "
 |           12 GridRow
 |             20 Label Style="Body"
 |               21 #text "Bcd"
@@ -232,7 +210,6 @@
 |               23 #text "E"
 |             24 Label Style="Body"
 |               25 #text "F"
-|         4 #text "\n    "
 |         8 HStack
 |           13 Grid ColumnDefinitions="Auto 50 1*" ColumnSpacing="0" HorizontalOptions="Fill" Padding="12 0 12 0" RowSpacing="12.5" VerticalOptions="Center"
 |             26 GridRow
@@ -240,10 +217,8 @@
 |                 31 #text "A"
 |               32 Label Style="Body"
 |                 33 #text "Label"
-|             14 #text "\n        "
 |             27 Label Style="Caption"
 |               28 #text "Across"
-|             15 #text "\n        "
 |             29 GridRow
 |               34 Label Style="Body"
 |                 35 #text "Bcd"

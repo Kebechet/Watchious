@@ -55,7 +55,7 @@ public class PatchTests
 
         // Assert
         host.LastBatch.Count(patch => patch.Operation == PatchOperation.CreateElement).ShouldBe(1);
-        var types = host.LastTree.Single("VStack").VisibleChildren.Select(node => node.Type).ToList();
+        var types = host.LastTree.Single("VStack").Children.Select(node => node.Type).ToList();
         types.Skip(types.IndexOf("Toggle")).Take(2).ShouldBe(["Toggle", "Label"]);
         host.LastTree.Descendants().Select(node => node.Id).Where(nodeIds.Contains).ShouldBe(nodeIds);
     }
@@ -260,6 +260,11 @@ public class PatchTests
             foreach (var group in state.Items)
             {
                 var count = group[^1] - '0';
+                if (count == 3)
+                {
+                    expected.Add("three");
+                }
+
                 expected.AddRange(Enumerable.Range(1, count).Select(number => $"{group[0]}{number}"));
                 if (count % 2 == 1)
                 {
@@ -275,12 +280,50 @@ public class PatchTests
     }
 
     [Fact]
+    public async Task TextBetweenControls_IsSentOnlyWhileItIsNotBlank()
+    {
+        // Arrange
+        var (app, host, state) = await StartAsync<ChangingPage>(text: "");
+        await using var disposeApp = app;
+        var stack = host.LastTree.Single("VStack");
+        var types = stack.Children.Select(node => node.Type).ToList();
+
+        // Act
+        state.Text = "Hello";
+        await RefreshAsync(app, host);
+        var shown = stack.Children.Select(node => node.Content).ToList();
+        state.Text = " ";
+        await RefreshAsync(app, host);
+        var hidden = host.LastBatch;
+
+        // Assert
+        types.ShouldBe(["Button", "Button", "Button"]);
+        shown.ShouldBe([null, "Hello", "Maybe", "Refresh"]);
+        hidden.ShouldBe([new Patch(PatchOperation.RemoveChild, stack.Id, 0, 1, 0, null, null, 0)]);
+        host.Errors.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task BlankTextInALabel_IsSent()
+    {
+        // Arrange
+        var (app, host, _) = await StartAsync<TwoValuesPage>();
+        await using var disposeApp = app;
+
+        // Act
+        var label = host.LastTree.Descendants().First(node => node.Type == "Label");
+
+        // Assert
+        label.Children.Select(node => node.Text).ShouldContain(" ");
+    }
+
+    [Fact]
     public async Task AttributeAndEvent_RemovedAndAddedAgain()
     {
         // Arrange
         var (app, host, state) = await StartAsync<ChangingPage>(flag: true);
         await using var disposeApp = app;
-        var buttons = host.LastTree.Single("VStack").VisibleChildren.Where(node => node.Type == "Button").ToList();
+        var buttons = host.LastTree.Single("VStack").Children.Where(node => node.Type == "Button").ToList();
         var labelled = buttons[0];
         var maybe = buttons.Single(node => node.Content == "Maybe");
         labelled.Content.ShouldBe("on");
@@ -361,7 +404,7 @@ public class PatchTests
 
     private static List<string?> StackContents(RecordingHost host)
     {
-        return [.. host.LastTree.Single("VStack").VisibleChildren.Select(node => node.Content)];
+        return [.. host.LastTree.Single("VStack").Children.Select(node => node.Content)];
     }
 
     private static Dictionary<uint, string?> ContentsById(RecordingHost host)
@@ -371,7 +414,7 @@ public class PatchTests
 
     private static Dictionary<string, uint> ItemLabelIds(RecordingHost host)
     {
-        return host.LastTree.Single("VStack").VisibleChildren
+        return host.LastTree.Single("VStack").Children
             .Where(node => node.Type == "Label" && node.Content is not ("Header" or "(starred)"))
             .ToDictionary(node => node.Content!, node => node.Id);
     }

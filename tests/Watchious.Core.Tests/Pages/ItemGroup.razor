@@ -1,4 +1,5 @@
 @* "a:2" is the group a with two rows. *@
+@(Count == 3 ? "three" : " ")
 @for (var number = 1; number <= Count; number++)
 {
     <ItemRow @key="number" Name="@($"{NameOf(Text)}{number}")" />

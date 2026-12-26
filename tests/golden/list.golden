@@ -1,5 +1,5 @@
 # List: rows with keys that move, come and go. One with a ! has two elements.
-> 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
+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
   Reset
   CreateElement 1 NavigationStack
   SetEvent 1 back=1
@@ -8,54 +8,51 @@
   InsertChild 1[0] 2
   InsertChild 0[0] 1
   CreateElement 3 List
-  CreateText 4 "\n        "
-  InsertChild 3[0] 4
   InsertChild 2[0] 3
   CreateElement 5 Label
   SetAttribute 5 Style=Headline
   CreateText 6 "Rows"
   InsertChild 5[0] 6
-  InsertChild 3[1] 5
+  InsertChild 3[0] 5
   CreateElement 7 Label
   SetAttribute 7 Style=Body
   CreateText 8 "a"
   InsertChild 7[0] 8
-  InsertChild 3[2] 7
+  InsertChild 3[1] 7
   CreateElement 9 Label
   SetAttribute 9 Style=Body
   CreateText 10 "b!"
   InsertChild 9[0] 10
-  InsertChild 3[3] 9
+  InsertChild 3[2] 9
   CreateElement 11 Label
   SetAttribute 11 Style=Caption
   CreateText 12 "(starred)"
   InsertChild 11[0] 12
-  InsertChild 3[4] 11
+  InsertChild 3[3] 11
   CreateElement 13 Label
   SetAttribute 13 Style=Body
   CreateText 14 "c"
   InsertChild 13[0] 14
-  InsertChild 3[5] 13
+  InsertChild 3[4] 13
   CreateElement 15 Label
   SetAttribute 15 Style=Body
   CreateText 16 "d!"
   InsertChild 15[0] 16
-  InsertChild 3[6] 15
+  InsertChild 3[5] 15
   CreateElement 17 Label
   SetAttribute 17 Style=Caption
   CreateText 18 "(starred)"
   InsertChild 17[0] 18
-  InsertChild 3[7] 17
+  InsertChild 3[6] 17
   CreateElement 19 Label
   SetAttribute 19 Style=Body
   CreateText 20 "e"
   InsertChild 19[0] 20
-  InsertChild 3[8] 19
+  InsertChild 3[7] 19
 | 0 #root
 |   1 NavigationStack @back=1
 |     2 Page Route="/"
 |       3 List
-|         4 #text "\n        "
 |         5 Label Style="Headline"
 |           6 #text "Rows"
 |         7 Label Style="Body"
@@ -74,13 +71,12 @@
 |           20 #text "e"
 
 # The last row to the top
-> AwAAAAoDAAAACAAAAAIAAAA=
-  MoveChild 3[8] to [2]
+> AwAAAAoDAAAABwAAAAEAAAA=
+  MoveChild 3[7] to [1]
 | 0 #root
 |   1 NavigationStack @back=1
 |     2 Page Route="/"
 |       3 List
-|         4 #text "\n        "
 |         5 Label Style="Headline"
 |           6 #text "Rows"
 |         19 Label Style="Body"
@@ -99,18 +95,17 @@
 |           18 #text "(starred)"
 
 # Turned around
-> AwAAAAoDAAAABwAAAAIAAAAKAwAAAAgAAAADAAAACgMAAAAIAAAABAAAAAoDAAAABwAAAAUAAAAKAwAAAAgAAAAGAAAACgMAAAAIAAAABwAAAA==
+> AwAAAAoDAAAABgAAAAEAAAAKAwAAAAcAAAACAAAACgMAAAAHAAAAAwAAAAoDAAAABgAAAAQAAAAKAwAAAAcAAAAFAAAACgMAAAAHAAAABgAAAA==
+  MoveChild 3[6] to [1]
   MoveChild 3[7] to [2]
-  MoveChild 3[8] to [3]
-  MoveChild 3[8] to [4]
+  MoveChild 3[7] to [3]
+  MoveChild 3[6] to [4]
   MoveChild 3[7] to [5]
-  MoveChild 3[8] to [6]
-  MoveChild 3[8] to [7]
+  MoveChild 3[7] to [6]
 | 0 #root
 |   1 NavigationStack @back=1
 |     2 Page Route="/"
 |       3 List
-|         4 #text "\n        "
 |         5 Label Style="Headline"
 |           6 #text "Rows"
 |         15 Label Style="Body"
@@ -129,30 +124,29 @@
 |           20 #text "e"
 
 # Some go, some come and some move at once
-> AwAAAAkDAAAABAAAAAkDAAAABwAAAAoDAAAABgAAAAIAAAABFQAAAAUAAABMYWJlbAMVAAAABQAAAFN0eWxlBAAAAEJvZHkCFgAAAAEAAABmCBUAAAAAAAAAFgAAAAgDAAAAAgAAABUAAAABFwAAAAUAAABMYWJlbAMXAAAABQAAAFN0eWxlBAAAAEJvZHkCGAAAAAIAAABnIQgXAAAAAAAAABgAAAAIAwAAAAQAAAAXAAAAARkAAAAFAAAATGFiZWwDGQAAAAUAAABTdHlsZQcAAABDYXB0aW9uAhoAAAAJAAAAKHN0YXJyZWQpCBkAAAAAAAAAGgAAAAgDAAAABQAAABkAAAA=
-  RemoveChild 3[4]
-  RemoveChild 3[7]
-  MoveChild 3[6] to [2]
+> AwAAAAkDAAAAAwAAAAkDAAAABgAAAAoDAAAABQAAAAEAAAABFQAAAAUAAABMYWJlbAMVAAAABQAAAFN0eWxlBAAAAEJvZHkCFgAAAAEAAABmCBUAAAAAAAAAFgAAAAgDAAAAAQAAABUAAAABFwAAAAUAAABMYWJlbAMXAAAABQAAAFN0eWxlBAAAAEJvZHkCGAAAAAIAAABnIQgXAAAAAAAAABgAAAAIAwAAAAMAAAAXAAAAARkAAAAFAAAATGFiZWwDGQAAAAUAAABTdHlsZQcAAABDYXB0aW9uAhoAAAAJAAAAKHN0YXJyZWQpCBkAAAAAAAAAGgAAAAgDAAAABAAAABkAAAA=
+  RemoveChild 3[3]
+  RemoveChild 3[6]
+  MoveChild 3[5] to [1]
   CreateElement 21 Label
   SetAttribute 21 Style=Body
   CreateText 22 "f"
   InsertChild 21[0] 22
-  InsertChild 3[2] 21
+  InsertChild 3[1] 21
   CreateElement 23 Label
   SetAttribute 23 Style=Body
   CreateText 24 "g!"
   InsertChild 23[0] 24
-  InsertChild 3[4] 23
+  InsertChild 3[3] 23
   CreateElement 25 Label
   SetAttribute 25 Style=Caption
   CreateText 26 "(starred)"
   InsertChild 25[0] 26
-  InsertChild 3[5] 25
+  InsertChild 3[4] 25
 | 0 #root
 |   1 NavigationStack @back=1
 |     2 Page Route="/"
 |       3 List
-|         4 #text "\n        "
 |         5 Label Style="Headline"
 |           6 #text "Rows"
 |         21 Label Style="Body"
@@ -173,53 +167,51 @@
 |           12 #text "(starred)"
 
 # None left
-> AwAAAAkDAAAAAgAAAAkDAAAAAgAAAAkDAAAAAgAAAAkDAAAAAgAAAAkDAAAAAgAAAAkDAAAAAgAAAAkDAAAAAgAAAAkDAAAAAgAAAAEbAAAABQAAAExhYmVsAxsAAAAFAAAAU3R5bGUEAAAAQm9keQIcAAAADAAAAE5vdGhpbmcgaGVyZQgbAAAAAAAAABwAAAAIAwAAAAIAAAAbAAAA
-  RemoveChild 3[2]
-  RemoveChild 3[2]
-  RemoveChild 3[2]
-  RemoveChild 3[2]
-  RemoveChild 3[2]
-  RemoveChild 3[2]
-  RemoveChild 3[2]
-  RemoveChild 3[2]
+> AwAAAAkDAAAAAQAAAAkDAAAAAQAAAAkDAAAAAQAAAAkDAAAAAQAAAAkDAAAAAQAAAAkDAAAAAQAAAAkDAAAAAQAAAAkDAAAAAQAAAAEbAAAABQAAAExhYmVsAxsAAAAFAAAAU3R5bGUEAAAAQm9keQIcAAAADAAAAE5vdGhpbmcgaGVyZQgbAAAAAAAAABwAAAAIAwAAAAEAAAAbAAAA
+  RemoveChild 3[1]
+  RemoveChild 3[1]
+  RemoveChild 3[1]
+  RemoveChild 3[1]
+  RemoveChild 3[1]
+  RemoveChild 3[1]
+  RemoveChild 3[1]
+  RemoveChild 3[1]
   CreateElement 27 Label
   SetAttribute 27 Style=Body
   CreateText 28 "Nothing here"
   InsertChild 27[0] 28
-  InsertChild 3[2] 27
+  InsertChild 3[1] 27
 | 0 #root
 |   1 NavigationStack @back=1
 |     2 Page Route="/"
 |       3 List
-|         4 #text "\n        "
 |         5 Label Style="Headline"
 |           6 #text "Rows"
 |         27 Label Style="Body"
 |           28 #text "Nothing here"
 
 # And again
-> AwAAAAkDAAAAAgAAAAEdAAAABQAAAExhYmVsAx0AAAAFAAAAU3R5bGUEAAAAQm9keQIeAAAAAgAAAGQhCB0AAAAAAAAAHgAAAAgDAAAAAgAAAB0AAAABHwAAAAUAAABMYWJlbAMfAAAABQAAAFN0eWxlBwAAAENhcHRpb24CIAAAAAkAAAAoc3RhcnJlZCkIHwAAAAAAAAAgAAAACAMAAAADAAAAHwAAAAEhAAAABQAAAExhYmVsAyEAAAAFAAAAU3R5bGUEAAAAQm9keQIiAAAAAQAAAGEIIQAAAAAAAAAiAAAACAMAAAAEAAAAIQAAAA==
-  RemoveChild 3[2]
+> AwAAAAkDAAAAAQAAAAEdAAAABQAAAExhYmVsAx0AAAAFAAAAU3R5bGUEAAAAQm9keQIeAAAAAgAAAGQhCB0AAAAAAAAAHgAAAAgDAAAAAQAAAB0AAAABHwAAAAUAAABMYWJlbAMfAAAABQAAAFN0eWxlBwAAAENhcHRpb24CIAAAAAkAAAAoc3RhcnJlZCkIHwAAAAAAAAAgAAAACAMAAAACAAAAHwAAAAEhAAAABQAAAExhYmVsAyEAAAAFAAAAU3R5bGUEAAAAQm9keQIiAAAAAQAAAGEIIQAAAAAAAAAiAAAACAMAAAADAAAAIQAAAA==
+  RemoveChild 3[1]
   CreateElement 29 Label
   SetAttribute 29 Style=Body
   CreateText 30 "d!"
   InsertChild 29[0] 30
-  InsertChild 3[2] 29
+  InsertChild 3[1] 29
   CreateElement 31 Label
   SetAttribute 31 Style=Caption
   CreateText 32 "(starred)"
   InsertChild 31[0] 32
-  InsertChild 3[3] 31
+  InsertChild 3[2] 31
   CreateElement 33 Label
   SetAttribute 33 Style=Body
   CreateText 34 "a"
   InsertChild 33[0] 34
-  InsertChild 3[4] 33
+  InsertChild 3[3] 33
 | 0 #root
 |   1 NavigationStack @back=1
 |     2 Page Route="/"
 |       3 List
-|         4 #text "\n        "
 |         5 Label Style="Headline"
 |           6 #text "Rows"
 |         29 Label Style="Body"

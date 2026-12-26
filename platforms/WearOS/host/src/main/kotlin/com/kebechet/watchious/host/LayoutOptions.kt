@@ -69,10 +69,10 @@ private fun UiNode.layoutOption(name: String): LayoutOption? = when (val options
     }
 }
 
-// Blank text between the markup's tags, what is shown on the screen's edges, invisible controls and a section's header or footer
-// without content draw nothing here, and must not take a place (or a stack's spacing) either.
+// What is shown on the screen's edges, invisible controls and a section's header or footer without content draw nothing here, and must
+// not take a place (or a stack's spacing) either.
 internal fun UiNode.takesNoPlace(): Boolean =
-    isBlankText() || isScreenEdge() || isInvisible() || (isSectionPart() && children.all { it.takesNoPlace() })
+    isScreenEdge() || isInvisible() || (isSectionPart() && children.all { it.takesNoPlace() })
 
 // A column's children, each within the column's own width as its HorizontalOptions say: Start, Center and End by
 // alignment, Fill by stretching (RenderNode's fillWidth), so that no child widens the column beyond its widest child.

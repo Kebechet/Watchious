@@ -53,11 +53,11 @@ extension UiNode {
         children.contains { !$0.isInvisible && ($0.type == "TabView" || $0.hasTabView) }
     }
 
-    // Blank text between the markup's tags, toolbar items, Wear OS's own controls, invisible ones and a section's header or footer without
-    // content draw nothing here, and must not take a place (or a stack's spacing) either.
+    // Toolbar items, Wear OS's own controls, invisible ones and a section's header or footer without content draw nothing here, and must
+    // not take a place (or a stack's spacing) either.
     var placedChildren: [UiNode] {
         children.filter {
-            !$0.isBlankText && $0.type != "ToolbarItem" && !$0.type.hasPrefix("Wear.") && !$0.isInvisible
+            $0.type != "ToolbarItem" && !$0.type.hasPrefix("Wear.") && !$0.isInvisible
                 && !($0.isSectionPart && $0.placedChildren.isEmpty)
         }
     }

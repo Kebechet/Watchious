@@ -1,5 +1,5 @@
 # A theme that is right-to-left, a page in it that isn't, and the other way around.
-> AwAAAAsAAAAAAQEAAAAPAAAATmF2aWdhdGlvblN0YWNrBQEAAAAEAAAAYmFjawEAAAAAAAAAAwEAAAANAAAARmxvd0RpcmVjdGlvbgsAAABSaWdodFRvTGVmdAECAAAABAAAAFBhZ2UDAgAAAAUAAABSb3V0ZQcAAAAvb3BlbmVkCAEAAAAAAAAAAgAAAAgAAAAAAAAAAAEAAAADAgAAAAUAAABUaXRsZQwAAADYqtmF2KfYsdmK2YYBAwAAAAQAAABMaXN0CAIAAAAAAAAAAwAAAAEEAAAABwAAAFNlY3Rpb24BBQAAAA0AAABTZWN0aW9uSGVhZGVyAgYAAAAKAAAA2KfZhNmK2YjZhQgFAAAAAAAAAAYAAAAIBAAAAAAAAAAFAAAAAgcAAAARAAAACiAgICAgICAgICAgICAgICAIBAAAAAEAAAAHAAAAAggAAAARAAAACiAgICAgICAgICAgICAgICAIBAAAAAIAAAAIAAAACAMAAAAAAAAABAAAAAEJAAAADgAAAExhYmVsZWRDb250ZW50AwkAAAAEAAAAVGV4dA4AAADYp9mE2YXYs9in2YHYqQMJAAAABQAAAFZhbHVlBgAAADUuMiBrbQgEAAAAAQAAAAkAAAABCgAAAA4AAABOYXZpZ2F0aW9uTGluawMKAAAABAAAAFRleHQFAAAAVW5pdHMDCgAAAAUAAABWYWx1ZQoAAABLaWxvbWV0cmVzBQoAAAAFAAAAY2xpY2sCAAAAAAAAAAgEAAAAAwAAAAoAAAABCwAAAAYAAABUb2dnbGUDCwAAAAQAAABUZXh0CgAAANin2YTYtdmI2KoDCwAAAAQAAABJc09uBAAAAHRydWUFCwAAAAcAAAB0b2dnbGVkAwAAAAAAAAAIBAAAAAUAAAALAAAA
+> AwAAAAsAAAAAAQEAAAAPAAAATmF2aWdhdGlvblN0YWNrBQEAAAAEAAAAYmFjawEAAAAAAAAAAwEAAAANAAAARmxvd0RpcmVjdGlvbgsAAABSaWdodFRvTGVmdAECAAAABAAAAFBhZ2UDAgAAAAUAAABSb3V0ZQcAAAAvb3BlbmVkCAEAAAAAAAAAAgAAAAgAAAAAAAAAAAEAAAADAgAAAAUAAABUaXRsZQwAAADYqtmF2KfYsdmK2YYBAwAAAAQAAABMaXN0CAIAAAAAAAAAAwAAAAEEAAAABwAAAFNlY3Rpb24BBQAAAA0AAABTZWN0aW9uSGVhZGVyAgYAAAAKAAAA2KfZhNmK2YjZhQgFAAAAAAAAAAYAAAAIBAAAAAAAAAAFAAAACAMAAAAAAAAABAAAAAEJAAAADgAAAExhYmVsZWRDb250ZW50AwkAAAAEAAAAVGV4dA4AAADYp9mE2YXYs9in2YHYqQMJAAAABQAAAFZhbHVlBgAAADUuMiBrbQgEAAAAAQAAAAkAAAABCgAAAA4AAABOYXZpZ2F0aW9uTGluawMKAAAABAAAAFRleHQFAAAAVW5pdHMDCgAAAAUAAABWYWx1ZQoAAABLaWxvbWV0cmVzBQoAAAAFAAAAY2xpY2sCAAAAAAAAAAgEAAAAAgAAAAoAAAABCwAAAAYAAABUb2dnbGUDCwAAAAQAAABUZXh0CgAAANin2YTYtdmI2KoDCwAAAAQAAABJc09uBAAAAHRydWUFCwAAAAcAAAB0b2dnbGVkAwAAAAAAAAAIBAAAAAMAAAALAAAA
   Reset
   CreateElement 1 NavigationStack
   SetEvent 1 back=1
@@ -16,10 +16,6 @@
   CreateText 6 "اليوم"
   InsertChild 5[0] 6
   InsertChild 4[0] 5
-  CreateText 7 "\n                "
-  InsertChild 4[1] 7
-  CreateText 8 "\n                "
-  InsertChild 4[2] 8
   InsertChild 3[0] 4
   CreateElement 9 LabeledContent
   SetAttribute 9 Text=المسافة
@@ -29,12 +25,12 @@
   SetAttribute 10 Text=Units
   SetAttribute 10 Value=Kilometres
   SetEvent 10 click=2
-  InsertChild 4[3] 10
+  InsertChild 4[2] 10
   CreateElement 11 Toggle
   SetAttribute 11 Text=الصوت
   SetAttribute 11 IsOn=true
   SetEvent 11 toggled=3
-  InsertChild 4[5] 11
+  InsertChild 4[3] 11
 | 0 #root
 |   1 NavigationStack FlowDirection="RightToLeft" @back=1
 |     2 Page Route="/opened" Title="تمارين"
@@ -43,9 +39,7 @@
 |           5 SectionHeader
 |             6 #text "اليوم"
 |           9 LabeledContent Text="المسافة" Value="5.2 km"
-|           7 #text "\n                "
 |           10 NavigationLink Text="Units" Value="Kilometres" @click=2
-|           8 #text "\n                "
 |           11 Toggle IsOn="true" Text="الصوت" @toggled=3
 > AwAAAAQCAAAABQAAAFRpdGxl
   RemoveAttribute 2 Title
@@ -57,17 +51,11 @@
 |           5 SectionHeader
 |             6 #text "اليوم"
 |           9 LabeledContent Text="المسافة" Value="5.2 km"
-|           7 #text "\n                "
 |           10 NavigationLink Text="Units" Value="Kilometres" @click=2
-|           8 #text "\n                "
 |           11 Toggle IsOn="true" Text="الصوت" @toggled=3
-> AwAAAAkCAAAAAAAAAAEMAAAABAAAAExpc3QCDQAAAA0AAAAKICAgICAgICAgICAgCAwAAAAAAAAADQAAAAIOAAAADQAAAAogICAgICAgICAgICAIDAAAAAEAAAAOAAAACAIAAAAAAAAADAAAAAEPAAAABgAAAEJ1dHRvbgMPAAAABAAAAFRleHQIAAAA2KfYqNiv2KMDDwAAAA0AAABTZWNvbmRhcnlUZXh0BAAAADUga20DDwAAAAQAAABJY29uAwAAAFJ1bgMPAAAACgAAAEJhY2tncm91bmQmAAAAbGluZWFyIDAgMCAxIDAgIzAwMDA4MEZGIDAgI0ZGOEMwMEZGIDEDDwAAAAkAAABUZXh0Q29sb3IJAAAAI0ZGRkZGRkZGCAwAAAAAAAAADwAAAAEQAAAABAAAAENhcmQDEAAAAAUAAABUaXRsZQQAAABMYWtlAxAAAAAIAAAAU3VidGl0bGUEAAAAOCBrbQMQAAAABAAAAFRpbWUEAAAANzozMAgMAAAAAgAAABAAAAABEQAAAAYAAABTbGlkZXIDEQAAAAUAAABWYWx1ZQEAAAAyAxEAAAAHAAAATWluaW11bQEAAAAwAxEAAAAHAAAATWF4aW11bQEAAAA4AxEAAAAEAAAAU3RlcAEAAAAxBREAAAAHAAAAY2hhbmdlZAQAAAAAAAAACAwAAAAEAAAAEQAAAA==
+> AwAAAAkCAAAAAAAAAAEMAAAABAAAAExpc3QIAgAAAAAAAAAMAAAAAQ8AAAAGAAAAQnV0dG9uAw8AAAAEAAAAVGV4dAgAAADYp9io2K/YowMPAAAADQAAAFNlY29uZGFyeVRleHQEAAAANSBrbQMPAAAABAAAAEljb24DAAAAUnVuAw8AAAAKAAAAQmFja2dyb3VuZCYAAABsaW5lYXIgMCAwIDEgMCAjMDAwMDgwRkYgMCAjRkY4QzAwRkYgMQMPAAAACQAAAFRleHRDb2xvcgkAAAAjRkZGRkZGRkYIDAAAAAAAAAAPAAAAARAAAAAEAAAAQ2FyZAMQAAAABQAAAFRpdGxlBAAAAExha2UDEAAAAAgAAABTdWJ0aXRsZQQAAAA4IGttAxAAAAAEAAAAVGltZQQAAAA3OjMwCAwAAAABAAAAEAAAAAERAAAABgAAAFNsaWRlcgMRAAAABQAAAFZhbHVlAQAAADIDEQAAAAcAAABNaW5pbXVtAQAAADADEQAAAAcAAABNYXhpbXVtAQAAADgDEQAAAAQAAABTdGVwAQAAADEFEQAAAAcAAABjaGFuZ2VkBAAAAAAAAAAIDAAAAAIAAAARAAAA
   RemoveChild 2[0]
   CreateElement 12 List
-  CreateText 13 "\n            "
-  InsertChild 12[0] 13
-  CreateText 14 "\n            "
-  InsertChild 12[1] 14
   InsertChild 2[0] 12
   CreateElement 15 Button
   SetAttribute 15 Text=ابدأ
@@ -80,47 +68,33 @@
   SetAttribute 16 Title=Lake
   SetAttribute 16 Subtitle=8 km
   SetAttribute 16 Time=7:30
-  InsertChild 12[2] 16
+  InsertChild 12[1] 16
   CreateElement 17 Slider
   SetAttribute 17 Value=2
   SetAttribute 17 Minimum=0
   SetAttribute 17 Maximum=8
   SetAttribute 17 Step=1
   SetEvent 17 changed=4
-  InsertChild 12[4] 17
+  InsertChild 12[2] 17
 | 0 #root
 |   1 NavigationStack FlowDirection="RightToLeft" @back=1
 |     2 Page Route="/opened"
 |       12 List
 |         15 Button Background="linear 0 0 1 0 #000080FF 0 #FF8C00FF 1" Icon="Run" SecondaryText="5 km" Text="ابدأ" TextColor="#FFFFFFFF"
-|         13 #text "\n            "
 |         16 Card Subtitle="8 km" Time="7:30" Title="Lake"
-|         14 #text "\n            "
 |         17 Slider Maximum="8" Minimum="0" Step="1" Value="2" @changed=4
-> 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
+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
   RemoveChild 2[0]
   CreateElement 18 VStack
   SetAttribute 18 Padding=24 4 4 4
   SetAttribute 18 HorizontalOptions=Fill
   SetAttribute 18 Background=linear 0 0 1 0 #000080FF 0 #FF8C00FF 1
-  CreateText 19 "\n            "
-  InsertChild 18[0] 19
-  CreateText 20 "\n            "
-  InsertChild 18[1] 20
   InsertChild 2[0] 18
   CreateElement 21 HStack
   SetAttribute 21 HorizontalOptions=Start
-  CreateText 22 "\n                "
-  InsertChild 21[0] 22
-  CreateText 23 "\n                "
-  InsertChild 21[1] 23
-  CreateText 24 "\n                "
-  InsertChild 21[2] 24
   InsertChild 18[0] 21
   CreateElement 25 HStack
-  CreateText 26 "\n                "
-  InsertChild 25[0] 26
-  InsertChild 18[2] 25
+  InsertChild 18[1] 25
   CreateElement 27 Gauge
   SetAttribute 27 Value=0.2
   SetAttribute 27 From=0
@@ -128,19 +102,19 @@
   SetAttribute 27 MinimumText=0
   SetAttribute 27 MaximumText=1
   SetAttribute 27 Style=Linear
-  InsertChild 18[4] 27
+  InsertChild 18[2] 27
   CreateElement 28 Image
   SetAttribute 28 Icon=ChevronBackward
   InsertChild 21[0] 28
   CreateElement 29 Image
   SetAttribute 29 Icon=ChevronForward
-  InsertChild 21[2] 29
+  InsertChild 21[1] 29
   CreateElement 30 Image
   SetAttribute 30 Icon=ChevronLeft
-  InsertChild 21[4] 30
+  InsertChild 21[2] 30
   CreateElement 31 Image
   SetAttribute 31 Icon=List
-  InsertChild 21[6] 31
+  InsertChild 21[3] 31
   CreateElement 32 Gauge
   SetAttribute 32 Value=60
   SetAttribute 32 From=40
@@ -153,39 +127,23 @@
   CreateElement 33 ProgressView
   SetAttribute 33 Value=0.2
   SetAttribute 33 Style=Circular
-  InsertChild 25[2] 33
+  InsertChild 25[1] 33
 | 0 #root
 |   1 NavigationStack FlowDirection="RightToLeft" @back=1
 |     2 Page Route="/opened"
 |       18 VStack Background="linear 0 0 1 0 #000080FF 0 #FF8C00FF 1" HorizontalOptions="Fill" Padding="24 4 4 4"
 |         21 HStack HorizontalOptions="Start"
 |           28 Image Icon="ChevronBackward"
-|           22 #text "\n                "
 |           29 Image Icon="ChevronForward"
-|           23 #text "\n                "
 |           30 Image Icon="ChevronLeft"
-|           24 #text "\n                "
 |           31 Image Icon="List"
-|         19 #text "\n            "
 |         25 HStack
 |           32 Gauge CurrentValueText="60" From="40" MaximumText="180" MinimumText="40" Style="Circular" Through="180" Value="60"
-|           26 #text "\n                "
 |           33 ProgressView Style="Circular" Value="0.2"
-|         20 #text "\n            "
 |         27 Gauge From="0" MaximumText="1" MinimumText="0" Style="Linear" Through="1" Value="0.2"
-> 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
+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
   RemoveChild 2[0]
   CreateElement 34 VStack
-  CreateText 35 "\n            "
-  InsertChild 34[0] 35
-  CreateText 36 "\n            "
-  InsertChild 34[1] 36
-  CreateText 37 "\n            "
-  InsertChild 34[2] 37
-  CreateText 38 "\n            "
-  InsertChild 34[3] 38
-  CreateText 39 "\n            "
-  InsertChild 34[4] 39
   InsertChild 2[0] 34
   CreateElement 40 Label
   SetAttribute 40 Style=Body
@@ -200,48 +158,43 @@
   SetAttribute 42 LineBreakMode=TailTruncation
   CreateText 43 "استأنف التمرين بعد الاستراحة الطويلة مع صديقك"
   InsertChild 42[0] 43
-  InsertChild 34[2] 42
+  InsertChild 34[1] 42
   CreateElement 44 Label
   SetAttribute 44 Style=Body
   SetAttribute 44 LineBreakMode=HeadTruncation
   CreateText 45 "Resume the workout after the long break"
   InsertChild 44[0] 45
-  InsertChild 34[4] 44
+  InsertChild 34[2] 44
   CreateElement 46 Label
   SetAttribute 46 Style=Body
   SetAttribute 46 HorizontalTextAlignment=Start
   CreateText 47 "استأنف التمرين بعد الاستراحة, at 5.2 km!"
   InsertChild 46[0] 47
-  InsertChild 34[6] 46
+  InsertChild 34[3] 46
   CreateElement 48 Label
   SetAttribute 48 Style=Body
   SetAttribute 48 HorizontalTextAlignment=End
   CreateText 49 "+1"
   InsertChild 48[0] 49
-  InsertChild 34[8] 48
+  InsertChild 34[4] 48
   CreateElement 50 TextField
   SetAttribute 50 Text=Ada
   SetEvent 50 changed=5
-  InsertChild 34[10] 50
+  InsertChild 34[5] 50
 | 0 #root
 |   1 NavigationStack FlowDirection="RightToLeft" @back=1
 |     2 Page Route="/opened"
 |       34 VStack
 |         40 Label LineBreakMode="TailTruncation" MaxLines="1" Style="Body"
 |           41 #text "Resume the workout after the long break"
-|         35 #text "\n            "
 |         42 Label LineBreakMode="TailTruncation" MaxLines="1" Style="Body"
 |           43 #text "استأنف التمرين بعد الاستراحة الطويلة مع صديقك"
-|         36 #text "\n            "
 |         44 Label LineBreakMode="HeadTruncation" Style="Body"
 |           45 #text "Resume the workout after the long break"
-|         37 #text "\n            "
 |         46 Label HorizontalTextAlignment="Start" Style="Body"
 |           47 #text "استأنف التمرين بعد الاستراحة, at 5.2 km!"
-|         38 #text "\n            "
 |         48 Label HorizontalTextAlignment="End" Style="Body"
 |           49 #text "+1"
-|         39 #text "\n            "
 |         50 TextField Text="Ada" @changed=5
 > AwAAAAMCAAAADQAAAEZsb3dEaXJlY3Rpb24LAAAATGVmdFRvUmlnaHQ=
   SetAttribute 2 FlowDirection=LeftToRight
@@ -251,44 +204,27 @@
 |       34 VStack
 |         40 Label LineBreakMode="TailTruncation" MaxLines="1" Style="Body"
 |           41 #text "Resume the workout after the long break"
-|         35 #text "\n            "
 |         42 Label LineBreakMode="TailTruncation" MaxLines="1" Style="Body"
 |           43 #text "استأنف التمرين بعد الاستراحة الطويلة مع صديقك"
-|         36 #text "\n            "
 |         44 Label LineBreakMode="HeadTruncation" Style="Body"
 |           45 #text "Resume the workout after the long break"
-|         37 #text "\n            "
 |         46 Label HorizontalTextAlignment="Start" Style="Body"
 |           47 #text "استأنف التمرين بعد الاستراحة, at 5.2 km!"
-|         38 #text "\n            "
 |         48 Label HorizontalTextAlignment="End" Style="Body"
 |           49 #text "+1"
-|         39 #text "\n            "
 |         50 TextField Text="Ada" @changed=5
-> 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
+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
   RemoveChild 2[0]
   CreateElement 51 VStack
   SetAttribute 51 Padding=24 4 4 4
   SetAttribute 51 HorizontalOptions=Fill
   SetAttribute 51 Background=linear 0 0 1 0 #000080FF 0 #FF8C00FF 1
-  CreateText 52 "\n            "
-  InsertChild 51[0] 52
-  CreateText 53 "\n            "
-  InsertChild 51[1] 53
   InsertChild 2[0] 51
   CreateElement 54 HStack
   SetAttribute 54 HorizontalOptions=Start
-  CreateText 55 "\n                "
-  InsertChild 54[0] 55
-  CreateText 56 "\n                "
-  InsertChild 54[1] 56
-  CreateText 57 "\n                "
-  InsertChild 54[2] 57
   InsertChild 51[0] 54
   CreateElement 58 HStack
-  CreateText 59 "\n                "
-  InsertChild 58[0] 59
-  InsertChild 51[2] 58
+  InsertChild 51[1] 58
   CreateElement 60 Gauge
   SetAttribute 60 Value=0.2
   SetAttribute 60 From=0
@@ -296,19 +232,19 @@
   SetAttribute 60 MinimumText=0
   SetAttribute 60 MaximumText=1
   SetAttribute 60 Style=Linear
-  InsertChild 51[4] 60
+  InsertChild 51[2] 60
   CreateElement 61 Image
   SetAttribute 61 Icon=ChevronBackward
   InsertChild 54[0] 61
   CreateElement 62 Image
   SetAttribute 62 Icon=ChevronForward
-  InsertChild 54[2] 62
+  InsertChild 54[1] 62
   CreateElement 63 Image
   SetAttribute 63 Icon=ChevronLeft
-  InsertChild 54[4] 63
+  InsertChild 54[2] 63
   CreateElement 64 Image
   SetAttribute 64 Icon=List
-  InsertChild 54[6] 64
+  InsertChild 54[3] 64
   CreateElement 65 Gauge
   SetAttribute 65 Value=60
   SetAttribute 65 From=40
@@ -321,25 +257,19 @@
   CreateElement 66 ProgressView
   SetAttribute 66 Value=0.2
   SetAttribute 66 Style=Circular
-  InsertChild 58[2] 66
+  InsertChild 58[1] 66
 | 0 #root
 |   1 NavigationStack FlowDirection="RightToLeft" @back=1
 |     2 Page FlowDirection="LeftToRight" Route="/opened"
 |       51 VStack Background="linear 0 0 1 0 #000080FF 0 #FF8C00FF 1" HorizontalOptions="Fill" Padding="24 4 4 4"
 |         54 HStack HorizontalOptions="Start"
 |           61 Image Icon="ChevronBackward"
-|           55 #text "\n                "
 |           62 Image Icon="ChevronForward"
-|           56 #text "\n                "
 |           63 Image Icon="ChevronLeft"
-|           57 #text "\n                "
 |           64 Image Icon="List"
-|         52 #text "\n            "
 |         58 HStack
 |           65 Gauge CurrentValueText="60" From="40" MaximumText="180" MinimumText="40" Style="Circular" Through="180" Value="60"
-|           59 #text "\n                "
 |           66 ProgressView Style="Circular" Value="0.2"
-|         53 #text "\n            "
 |         60 Gauge From="0" MaximumText="1" MinimumText="0" Style="Linear" Through="1" Value="0.2"
 
 # The theme isn't any more
@@ -351,43 +281,31 @@
 |       51 VStack Background="linear 0 0 1 0 #000080FF 0 #FF8C00FF 1" HorizontalOptions="Fill" Padding="24 4 4 4"
 |         54 HStack HorizontalOptions="Start"
 |           61 Image Icon="ChevronBackward"
-|           55 #text "\n                "
 |           62 Image Icon="ChevronForward"
-|           56 #text "\n                "
 |           63 Image Icon="ChevronLeft"
-|           57 #text "\n                "
 |           64 Image Icon="List"
-|         52 #text "\n            "
 |         58 HStack
 |           65 Gauge CurrentValueText="60" From="40" MaximumText="180" MinimumText="40" Style="Circular" Through="180" Value="60"
-|           59 #text "\n                "
 |           66 ProgressView Style="Circular" Value="0.2"
-|         53 #text "\n            "
 |         60 Gauge From="0" MaximumText="1" MinimumText="0" Style="Linear" Through="1" Value="0.2"
 
 # Opened
-> AwAAAAFDAAAABAAAAFBhZ2UDQwAAAAUAAABSb3V0ZQcAAAAvb3BlbmVkCAEAAAABAAAAQwAAAAJEAAAACQAAAAogICAgICAgIAhDAAAAAAAAAEQAAAACRQAAAAkAAAAKICAgICAgICAIQwAAAAEAAABFAAAAA0MAAAAFAAAAVGl0bGUMAAAA2KrZhdin2LHZitmGA0MAAAANAAAARmxvd0RpcmVjdGlvbgsAAABSaWdodFRvTGVmdAFGAAAABAAAAExpc3QCRwAAAA0AAAAKICAgICAgICAgICAgCEYAAAAAAAAARwAAAAhDAAAAAAAAAEYAAAABSAAAAAsAAABUb29sYmFySXRlbQNIAAAABAAAAFRleHQIAAAAU2V0dGluZ3MDSAAAAAQAAABJY29uCAAAAFNldHRpbmdzA0gAAAAJAAAAUGxhY2VtZW50CwAAAFRvcFRyYWlsaW5nCEMAAAACAAAASAAAAAFJAAAADQAAAFdlYXIuVGltZVRleHQDSQAAAAQAAABUZXh0AwAAAFJ1bghDAAAABAAAAEkAAAABSgAAAAUAAABMYWJlbANKAAAABQAAAFN0eWxlBAAAAEJvZHkDSgAAABEAAABIb3Jpem9udGFsT3B0aW9ucwUAAABTdGFydAJLAAAABQAAAFN0YXJ0CEoAAAAAAAAASwAAAAhGAAAAAAAAAEoAAAABTAAAAAUAAABMYWJlbANMAAAABQAAAFN0eWxlBAAAAEJvZHkDTAAAABEAAABIb3Jpem9udGFsT3B0aW9ucwMAAABFbmQCTQAAAAMAAABFbmQITAAAAAAAAABNAAAACEYAAAACAAAATAAAAA==
+> AwAAAAFDAAAABAAAAFBhZ2UDQwAAAAUAAABSb3V0ZQcAAAAvb3BlbmVkCAEAAAABAAAAQwAAAANDAAAABQAAAFRpdGxlDAAAANiq2YXYp9ix2YrZhgNDAAAADQAAAEZsb3dEaXJlY3Rpb24LAAAAUmlnaHRUb0xlZnQBRgAAAAQAAABMaXN0CEMAAAAAAAAARgAAAAFIAAAACwAAAFRvb2xiYXJJdGVtA0gAAAAEAAAAVGV4dAgAAABTZXR0aW5ncwNIAAAABAAAAEljb24IAAAAU2V0dGluZ3MDSAAAAAkAAABQbGFjZW1lbnQLAAAAVG9wVHJhaWxpbmcIQwAAAAEAAABIAAAAAUkAAAANAAAAV2Vhci5UaW1lVGV4dANJAAAABAAAAFRleHQDAAAAUnVuCEMAAAACAAAASQAAAAFKAAAABQAAAExhYmVsA0oAAAAFAAAAU3R5bGUEAAAAQm9keQNKAAAAEQAAAEhvcml6b250YWxPcHRpb25zBQAAAFN0YXJ0AksAAAAFAAAAU3RhcnQISgAAAAAAAABLAAAACEYAAAAAAAAASgAAAAFMAAAABQAAAExhYmVsA0wAAAAFAAAAU3R5bGUEAAAAQm9keQNMAAAAEQAAAEhvcml6b250YWxPcHRpb25zAwAAAEVuZAJNAAAAAwAAAEVuZAhMAAAAAAAAAE0AAAAIRgAAAAEAAABMAAAA
   CreateElement 67 Page
   SetAttribute 67 Route=/opened
   InsertChild 1[1] 67
-  CreateText 68 "\n        "
-  InsertChild 67[0] 68
-  CreateText 69 "\n        "
-  InsertChild 67[1] 69
   SetAttribute 67 Title=تمارين
   SetAttribute 67 FlowDirection=RightToLeft
   CreateElement 70 List
-  CreateText 71 "\n            "
-  InsertChild 70[0] 71
   InsertChild 67[0] 70
   CreateElement 72 ToolbarItem
   SetAttribute 72 Text=Settings
   SetAttribute 72 Icon=Settings
   SetAttribute 72 Placement=TopTrailing
-  InsertChild 67[2] 72
+  InsertChild 67[1] 72
   CreateElement 73 Wear.TimeText
   SetAttribute 73 Text=Run
-  InsertChild 67[4] 73
+  InsertChild 67[2] 73
   CreateElement 74 Label
   SetAttribute 74 Style=Body
   SetAttribute 74 HorizontalOptions=Start
@@ -399,34 +317,25 @@
   SetAttribute 76 HorizontalOptions=End
   CreateText 77 "End"
   InsertChild 76[0] 77
-  InsertChild 70[2] 76
+  InsertChild 70[1] 76
 | 0 #root
 |   1 NavigationStack @back=1
 |     2 Page FlowDirection="LeftToRight" Route="/opened"
 |       51 VStack Background="linear 0 0 1 0 #000080FF 0 #FF8C00FF 1" HorizontalOptions="Fill" Padding="24 4 4 4"
 |         54 HStack HorizontalOptions="Start"
 |           61 Image Icon="ChevronBackward"
-|           55 #text "\n                "
 |           62 Image Icon="ChevronForward"
-|           56 #text "\n                "
 |           63 Image Icon="ChevronLeft"
-|           57 #text "\n                "
 |           64 Image Icon="List"
-|         52 #text "\n            "
 |         58 HStack
 |           65 Gauge CurrentValueText="60" From="40" MaximumText="180" MinimumText="40" Style="Circular" Through="180" Value="60"
-|           59 #text "\n                "
 |           66 ProgressView Style="Circular" Value="0.2"
-|         53 #text "\n            "
 |         60 Gauge From="0" MaximumText="1" MinimumText="0" Style="Linear" Through="1" Value="0.2"
 |     67 Page FlowDirection="RightToLeft" Route="/opened" Title="تمارين"
 |       70 List
 |         74 Label HorizontalOptions="Start" Style="Body"
 |           75 #text "Start"
-|         71 #text "\n            "
 |         76 Label HorizontalOptions="End" Style="Body"
 |           77 #text "End"
-|       68 #text "\n        "
 |       72 ToolbarItem Icon="Settings" Placement="TopTrailing" Text="Settings"
-|       69 #text "\n        "
 |       73 Wear.TimeText Text="Run"

@@ -122,7 +122,7 @@ public class SteppersTests
         // Assert
         host.LastTree.Single("Slider").Attribute("Value").ShouldBe(expected);
         host.LastTree.Single("Stepper").Attribute("Value").ShouldBe(expected);
-        host.LastTree.Single("Stepper").VisibleChildren.ShouldHaveSingleItem().Content.ShouldBe(expectedText);
+        host.LastTree.Single("Stepper").Children.ShouldHaveSingleItem().Content.ShouldBe(expectedText);
         host.Errors.ShouldBeEmpty();
     }
 }
