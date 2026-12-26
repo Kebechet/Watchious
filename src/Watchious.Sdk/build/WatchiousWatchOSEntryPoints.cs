@@ -24,7 +24,8 @@ internal static unsafe partial class WatchiousWatchOSEntryPoints
     [global::System.Runtime.InteropServices.UnmanagedCallersOnly(EntryPoint = "watchious_start")]
     private static int Start(delegate* unmanaged<byte*, int, void> applyPatches, delegate* unmanaged<byte*, int, void> reportError)
     {
-        return global::Watchious.Hosts.watchOS.WatchOSBridge.Start(CreateWatchiousApp, applyPatches, reportError);
+        return global::Watchious.Hosts.watchOS.WatchOSBridge.Start(
+            CreateWatchiousApp, services => AddHttpClientDefaults(services), applyPatches, reportError);
     }
 
     [global::System.Runtime.InteropServices.UnmanagedCallersOnly(EntryPoint = "watchious_dispatch")]
@@ -52,4 +53,7 @@ internal static unsafe partial class WatchiousWatchOSEntryPoints
     }
 
     private static partial global::Watchious.Hosting.WatchiousApp CreateWatchiousApp();
+
+    // WatchiousWatchOSHttpClients.cs, which only an app with Microsoft.Extensions.Http has.
+    static partial void AddHttpClientDefaults(global::Microsoft.Extensions.DependencyInjection.IServiceCollection services);
 }

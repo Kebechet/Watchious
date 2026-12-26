@@ -16,7 +16,9 @@ internal static partial class Watch
 
     public static void AddTests(DeviceTestRunner runner)
     {
-        runner.Add<FrameworkTests>();
+        runner
+            .Add<FrameworkTests>()
+            .Add<HttpClientFactoryTests>();
     }
 
     public static void Write(string line)

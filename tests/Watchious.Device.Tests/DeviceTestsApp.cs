@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using Watchious.Essentials;
 using Watchious.Health;
 using Watchious.Hosting;
@@ -8,6 +9,7 @@ namespace Watchious.DeviceTests;
 public static class DeviceTestsApp
 {
     public const string Channel = "tests";
+    public const string ClientWithItsOwnHandler = "own handler";
 
     public static WatchiousApp CreateWatchiousApp()
     {
@@ -15,6 +17,8 @@ public static class DeviceTestsApp
         builder.UseWatchiousApp<TestsPage>();
         builder.Services.AddPhoneMessaging();
         builder.Services.AddWatchiousHealth();
+        builder.Services.AddHttpClient();
+        builder.Services.AddHttpClient(ClientWithItsOwnHandler).ConfigurePrimaryHttpMessageHandler(() => new OwnHandler());
         builder.ConfigureNotifications(notifications => notifications.AddChannel(new Essentials.NotificationChannel(Channel, "Tests")));
         return builder.Build();
     }

@@ -224,7 +224,8 @@ or `CFBundleVersion` in the watch project's `Platforms/watchOS/Info.plist` wins 
 [don't work on watchOS](https://developer.apple.com/documentation/technotes/tn3135-low-level-networking-on-watchos). The
 simulator allows them, so the code works until it runs on a watch.
 
-⚠️ Use `HttpClient` without a handler of your own: it goes through Apple's URLSession. In place of a WebSocket, ask the server
+⚠️ Use `HttpClient` without a handler of your own: it goes through Apple's URLSession. So does a client from `AddHttpClient`
+(`IHttpClientFactory`), for which the watchOS build replaces .NET's default handler. In place of a WebSocket, ask the server
 again at an interval, or let it send a [push notification](../README.md#push-notifications).
 
 Apple allows an app low-level networking while it streams audio or runs a call, but only through its own Network framework and

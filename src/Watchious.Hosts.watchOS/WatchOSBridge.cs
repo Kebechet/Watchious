@@ -21,6 +21,7 @@ public static unsafe class WatchOSBridge
 
     public static int Start(
         Func<WatchiousApp> createApp,
+        Action<IServiceCollection> addServices,
         delegate* unmanaged<byte*, int, void> applyPatches,
         delegate* unmanaged<byte*, int, void> reportError)
     {
@@ -39,7 +40,7 @@ public static unsafe class WatchOSBridge
         WatchiousApp app;
         try
         {
-            using (WatchiousPlatform.ConfigureServices(WatchOSEssentials.AddTo))
+            using (WatchiousPlatform.ConfigureServices(WatchOSEssentials.AddTo + addServices))
             {
                 app = createApp();
             }
