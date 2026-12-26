@@ -2442,6 +2442,7 @@ app's events come as on a watch.
 | Heart rate | The one of [workouts and `IHealthService.HeartRate`](src/Watchious.Health/README.md#in-the-preview). `auto` fits the speed: about 100 for a walk and 150 for a run of 10 km/h, which it takes the heart a minute to reach. |
 | Route | The way that `IGeolocation` follows, a [GPX file](#a-route-of-your-own) of the app |
 | Position found | Off: `IGeolocation` finds no position, as indoors. `GetLocationAsync` gives `null` once its timeout is over, and `ListeningFailed` tells `PositionUnavailable`. |
+| In reach, Phone app installed | What [`IPhoneMessaging`](#a-phone-with-its-app) says of the phone |
 | Accessibility | [`IAccessibilitySettings`](#animations) |
 
 The app's notifications (`ILocalNotifications`) show over the preview's watch and on live mode's page, with their actions, text input and
@@ -2452,7 +2453,7 @@ The preview's page keeps the settings in its address, so an address such as
 `http://localhost:5290/?platform=watchos&battery=15&ambient=true&permissions=Denied&route=/workout` opens the app in just that state.
 
 - The [inspector](#preview-inspector-and-live-mode) has none of these: its app runs on a watch with the real APIs.
-- Haptics are logged. Phone messaging has no phone yet.
+- Haptics are logged.
 
 #### A route of your own
 
@@ -2467,6 +2468,33 @@ MyWatchApp/
 The page's `Route` lists them by name, and the user follows the first one until you pick another. A route that ends where it starts goes
 round and round, any other one there and back. The points' own times aren't used, as the speed is the one on the page. Without a GPX file
 there is a built-in round of 1 km. The folder is only for the preview and live mode: no watch app contains it.
+
+#### A phone with its app
+
+An app with `Kebechet.Watchious.Messaging` has a phone there too. `Phone` on the page lists what the two sent each other, and sends the
+watch app what the phone app would: a message, a question that waits for the watch's answer, the application context or a user info, with
+values that you write as a JSON object. While the phone is out of reach or lacks the app, messages fail as on a watch, and what is
+transferred waits.
+
+By itself the phone answers a question with the question's own values, and a message not at all. What your phone app would say goes into
+`Simulation/phone.json`:
+
+```json
+{
+  "applicationContext": { "units": "km" },
+  "answers": [
+    { "when": { "question": "How are you?" }, "reply": { "answer": "Fine" } },
+    { "when": { "action": "load" }, "reply": { "payload": { "id": 7, "name": "Monday" } } }
+  ]
+}
+```
+
+- `applicationContext` is what the watch has from the phone when the app starts.
+- The first of the `answers` counts whose `when` values the message has; without `when` it fits any. A message gets its `reply` as a
+  message, a question as its answer.
+- A value that isn't a text, as `payload` here, arrives as its JSON, which `TryGetPayload` and `SendMessageWithReplyAsync<TRequest, TReply>`
+  read.
+- The phone sends no files. Those of the watch app show up in the list, and count as transferred at once.
 
 ### The token
 
@@ -2526,7 +2554,7 @@ later stand in for the published one on that machine, and the test refuses a ver
   </Project>
   ```
   with shared `.razor` pages, shared images in `Resources/Images` (`<Image Source="logo" />` shows
-  `logo.svg`, `logo.png` or `logo.jpg`), the app's own files in `Resources/Raw`, [routes for the preview](#a-route-of-your-own) in `Simulation`, `Platforms/WearOS` (`MainActivity`, `AndroidManifest.xml`, Android resources in `Resources/`) and
+  `logo.svg`, `logo.png` or `logo.jpg`), the app's own files in `Resources/Raw`, [routes](#a-route-of-your-own) and [the phone's answers](#a-phone-with-its-app) for the preview in `Simulation`, `Platforms/WearOS` (`MainActivity`, `AndroidManifest.xml`, Android resources in `Resources/`) and
   `Platforms/watchOS` (optional: `Info.plist`, `Entitlements.plist` or MAUI's `CodesignEntitlements`, and
   `PrivacyInfo.xcprivacy`), permissions and capabilities as items of the project ("Permissions and capabilities"), and the app icon for both watches from one item, as MAUI's `MauiIcon`:
   `<WatchiousAppIcon Include="Resources/AppIcon/appicon.svg" BackgroundColor="#512BD4" />`, with `ForegroundSize`,

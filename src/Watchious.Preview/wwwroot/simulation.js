@@ -1,7 +1,7 @@
 "use strict";
 
 // What stands beside the watch, on the preview's and on live mode's page: the controls of simulation.html, each for one of
-// PreviewSettings.cs, and the app's notifications.
+// PreviewSettings.cs, the app's notifications, and the phone.
 window.watchiousSimulation = (() => {
     const controls = [...document.querySelectorAll("[data-setting]")];
     const names = [...new Set(controls.map((control) => control.dataset.setting))];
@@ -138,6 +138,27 @@ window.watchiousSimulation = (() => {
         return form;
     }
 
+    // The phone, which sends and shows what it and the watch app sent.
+    const phoneLog = document.getElementById("phone-log");
+    const longestPhoneLog = 20;
+    const deliveryNames = { applicationContext: "context", userInfo: "user info" };
+
+    document.getElementById("phone-form").onsubmit = (event) => {
+        event.preventDefault();
+        const [kind, values] = ["phone-kind", "phone-values"].map((id) => document.getElementById(id).value);
+        send({ phone: { kind, values } });
+    };
+
+    function showDelivery({ kind, values, isFromWatch, note }) {
+        const entry = part("li", isFromWatch ? "from-watch" : "from-phone", "");
+        entry.append(part("strong", "", `${isFromWatch ? "Watch" : "Phone"}: ${deliveryNames[kind] ?? kind}`), part("code", "", values));
+        if (note) {
+            entry.append(part("em", "", note));
+        }
+        phoneLog.prepend(entry);
+        phoneLog.children[longestPhoneLog]?.remove();
+    }
+
     return {
         names,
         get,
@@ -153,6 +174,8 @@ window.watchiousSimulation = (() => {
                 showNotification(message.notification);
             } else if (message.goneNotification !== undefined) {
                 removeNotification(message.goneNotification);
+            } else if (message.phone) {
+                showDelivery(message.phone);
             } else {
                 return false;
             }

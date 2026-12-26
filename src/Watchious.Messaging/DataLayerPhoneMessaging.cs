@@ -254,7 +254,8 @@ internal sealed class DataLayerPhoneMessaging : IPhoneMessaging, IDisposable
             return Task.CompletedTask;
         }
 
-        if (message.TryGetValue(ReplyToIdKey, out var replyToId))
+        // The app gets only what the phone app sent, as on an Apple Watch.
+        if (message.Remove(ReplyToIdKey, out var replyToId))
         {
             if (_pendingReplies.TryGetValue(replyToId, out var pending))
             {
@@ -265,7 +266,7 @@ internal sealed class DataLayerPhoneMessaging : IPhoneMessaging, IDisposable
         }
 
         Func<IReadOnlyDictionary<string, string>, Task>? reply = null;
-        if (message.TryGetValue(RequestIdKey, out var requestId))
+        if (message.Remove(RequestIdKey, out var requestId))
         {
             reply = answer => SendMessageAsync(new Dictionary<string, string>(answer) { [ReplyToIdKey] = requestId });
         }

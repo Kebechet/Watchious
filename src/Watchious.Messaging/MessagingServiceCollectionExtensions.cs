@@ -36,12 +36,19 @@ public static class MessagingServiceCollectionExtensions
         return WearOS.WearOSDataLayerChannel.CreateMessaging(CreateInbox(services), services.GetRequiredService<WatchEvents>());
 #else
         // The watchOS build runs .NET for iOS's runtime, which reports iOS; the preview and tests run on a desktop.
-        return OperatingSystem.IsIOS()
-            ? new WatchConnectivityPhoneMessaging(
+        if (OperatingSystem.IsIOS())
+        {
+            return new WatchConnectivityPhoneMessaging(
                 CreateInbox(services),
                 services.GetRequiredService<WatchEvents>(),
-                services.GetRequiredService<ILogger<WatchConnectivityPhoneMessaging>>())
-            : new UnavailablePhoneMessaging();
+                services.GetRequiredService<ILogger<WatchConnectivityPhoneMessaging>>());
+        }
+
+        var phone = services.GetService<ISimulatedPhone>();
+        return phone is null
+            ? new UnavailablePhoneMessaging()
+            : SimulatedPhoneChannel.CreateMessaging(
+                phone, CreateInbox(services), services.GetRequiredService<WatchEvents>(), services.GetRequiredService<ILogger<SimulatedPhoneChannel>>());
 #endif
     }
 
@@ -67,7 +74,7 @@ internal sealed class PhoneMessagingStartup(IServiceProvider services) : IHosted
     }
 }
 
-// Where no phone can be connected, such as the desktop preview.
+// Where no phone can be connected, such as in a test on a computer.
 internal sealed class UnavailablePhoneMessaging : IPhoneMessaging
 {
     private static readonly IReadOnlyDictionary<string, string> Empty = new Dictionary<string, string>();

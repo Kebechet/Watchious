@@ -1,0 +1,7 @@
+{
+  "applicationContext": { "from": "phone", "units": "km" },
+  "answers": [
+    { "when": { "question": "How are you?" }, "reply": { "answer": "Fine, says the phone" } },
+    { "when": { "text": "Hello again" }, "reply": { "text": "Welcome back" } }
+  ]
+}

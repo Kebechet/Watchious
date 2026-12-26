@@ -422,6 +422,7 @@ mkdir -p "$WORK_ABS/WatchiousOptional/Resources/Raw/plans" "$WORK_ABS/WatchiousO
 echo '{ "name": "Week 1" }' > "$WORK_ABS/WatchiousOptional/Resources/Raw/plans/week.json"
 mkdir -p "$WORK_ABS/WatchiousOptional/Simulation"
 cp "$WORK_ABS/WatchiousApp1/Simulation/morning_run.gpx" "$WORK_ABS/WatchiousOptional/Simulation/"
+echo '{ "answers": [] }' > "$WORK_ABS/WatchiousOptional/Simulation/phone.json"
 echo 'RIFF' > "$WORK_ABS/WatchiousOptional/Resources/Sounds/smoke_chime.wav"
 add_to_project "$WORK_ABS/WatchiousOptional/WatchiousOptional.csproj" '
   <ItemGroup>
@@ -770,7 +771,8 @@ EOF
         || fail "the watchOS app doesn't have its SVG in 80 pixels or its PNG: $(ls "$app_bundle")"
     echo "== watchOS images: an SVG drawn for the watch, next to a PNG"
     [ -f "$app_bundle/plans/week.json" ] || fail "the watchOS app doesn't have its file of Resources/Raw: $(ls "$app_bundle")"
-    [ -z "$(find "$app_bundle" -name '*.gpx')" ] || fail "the watchOS app has the preview's route: $(find "$app_bundle" -name '*.gpx')"
+    simulation_files="$(find "$app_bundle" -name '*.gpx' -o -name 'phone.json')"
+    [ -z "$simulation_files" ] || fail "the watchOS app has the preview's files of the folder Simulation: $simulation_files"
     echo "== watchOS app: a file of Resources/Raw"
     info_plist="$app_bundle/Info.plist"
     ui_modes="$(plutil -extract UIBackgroundModes json -o - "$info_plist" | tr -d '[]"' | tr ',' '\n' | sort | tr '\n' ' ')"

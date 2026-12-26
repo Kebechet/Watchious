@@ -26,6 +26,8 @@ internal sealed record PreviewSettings
         ["heartRate"] = Number(0, 220, settings => settings.HeartRate, (settings, value) => settings with { HeartRate = value }),
         ["gpx"] = new(settings => settings.Route, (settings, text) => settings with { Route = text }),
         ["gps"] = Flag(settings => settings.IsPositionFound, (settings, value) => settings with { IsPositionFound = value }),
+        ["phone"] = Flag(settings => settings.IsPhoneInReach, (settings, value) => settings with { IsPhoneInReach = value }),
+        ["phoneApp"] = Flag(settings => settings.IsPhoneAppInstalled, (settings, value) => settings with { IsPhoneAppInstalled = value }),
     };
 
     public static PreviewSettings Default { get; } = new();
@@ -64,6 +66,10 @@ internal sealed record PreviewSettings
     public string Route { get; init; } = "";
 
     public bool IsPositionFound { get; init; } = true;
+
+    public bool IsPhoneInReach { get; init; } = true;
+
+    public bool IsPhoneAppInstalled { get; init; } = true;
 
     public static PreviewSettings Parse(IQueryCollection query)
     {

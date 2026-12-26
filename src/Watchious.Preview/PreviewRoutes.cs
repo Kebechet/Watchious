@@ -9,8 +9,6 @@ internal sealed class PreviewRoutes(string? directory)
 {
     private const string BuiltInName = "Built-in";
 
-    public static PreviewRoutes None { get; } = new(null);
-
     // Without the file extension.
     private List<string> Names => directory is null || !Directory.Exists(directory)
         ? []

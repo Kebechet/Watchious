@@ -2332,7 +2332,10 @@ main.preview {
     gap: 40px;
 }
 
+/* Stays in view while the controls scroll. */
 .stage {
+    position: sticky;
+    top: 40px;
     grid-column: 2;
     display: flex;
     flex-direction: column;
@@ -2392,7 +2395,60 @@ main.preview {
     font-variant-numeric: tabular-nums;
 }
 
+.simulation form {
+    display: grid;
+    gap: 8px;
+}
+
+.simulation textarea {
+    box-sizing: border-box;
+    width: 100%;
+    resize: vertical;
+}
+
+.simulation button {
+    padding: 4px 8px;
+    border: 0;
+    border-radius: 6px;
+    background: #3a3a42;
+    color: var(--text);
+    font: inherit;
+    cursor: pointer;
+}
+
+/* What the phone and the watch sent. */
+.simulation ol {
+    display: grid;
+    gap: 6px;
+    max-height: 220px;
+    margin: 0;
+    padding: 0;
+    overflow-y: auto;
+    list-style: none;
+    font-size: 12px;
+}
+
+.simulation li {
+    display: grid;
+    padding-inline-start: 8px;
+    border-inline-start: 2px solid var(--accent);
+}
+
+.simulation li.from-watch {
+    border-color: #3a3a42;
+}
+
+.simulation li strong {
+    color: var(--text);
+    font-weight: 600;
+}
+
+.simulation li code {
+    overflow-wrap: anywhere;
+}
+
 .simulation select,
+.simulation textarea,
 .notification-reply input {
     padding: 4px 8px;
     border: 1px solid #3a3a42;
@@ -2410,6 +2466,10 @@ main.preview {
     main.preview {
         display: flex;
         align-items: center;
+    }
+
+    .stage {
+        position: static;
     }
 }
 
