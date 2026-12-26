@@ -22,8 +22,8 @@ public class WatchiousRendererTests
         // Assert
         var stack = host.LastTree.Single("VStack");
         stack.Attribute("Spacing").ShouldBe("8");
-        stack.VisibleChildren.Select(child => child.Type).ShouldBe(["Label", "Button"]);
-        var title = stack.VisibleChildren.First();
+        stack.Children.Select(child => child.Type).ShouldBe(["Label", "Button"]);
+        var title = stack.Children.First();
         title.Content.ShouldBe("Hello");
         title.Attribute("Style").ShouldBe("Title");
     }
@@ -156,8 +156,8 @@ public class WatchiousRendererTests
 
         // Assert
         var stack = host.LastTree.Single("VStack");
-        stack.VisibleChildren.Select(child => child.Type).ShouldBe(["Label", "Label", "Label"]);
-        stack.VisibleChildren.Select(child => child.Content).ShouldBe(["Ann", "Bob", "Cid"]);
+        stack.Children.Select(child => child.Type).ShouldBe(["Label", "Label", "Label"]);
+        stack.Children.Select(child => child.Content).ShouldBe(["Ann", "Bob", "Cid"]);
     }
 
     [Fact]

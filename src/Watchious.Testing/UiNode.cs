@@ -18,11 +18,6 @@ internal sealed class UiNode(uint id, string type)
 
     public UiNode? Parent { get; set; }
 
-    public bool IsBlankText => Type == TextType && string.IsNullOrWhiteSpace(Text);
-
-    // The hosts skip blank text in layouts, as a browser collapses whitespace between blocks.
-    public IEnumerable<UiNode> VisibleChildren => Children.Where(child => !child.IsBlankText);
-
     // What the hosts show: a Label joins its text, other controls show their Text attribute.
     public string? Content => Type switch
     {

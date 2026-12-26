@@ -28,7 +28,7 @@ public class RouteTemplateTests
         await app.Services.GetRequiredService<INavigation>().GoToAsync(route);
 
         // Assert
-        host.LastTree.Single("NavigationStack").VisibleChildren.Last().Single("Label").Content.ShouldBe(expectedContent);
+        host.LastTree.Single("NavigationStack").Children.Last().Single("Label").Content.ShouldBe(expectedContent);
     }
 
     [Theory]
@@ -100,9 +100,9 @@ public class RouteTemplateTests
 
         // Act
         await navigation.GoToAsync("/search");
-        var literal = host.LastTree.Single("NavigationStack").VisibleChildren.Last().Single("Label").Content;
+        var literal = host.LastTree.Single("NavigationStack").Children.Last().Single("Label").Content;
         await navigation.GoToAsync("/search/tea");
-        var optional = host.LastTree.Single("NavigationStack").VisibleChildren.Last().Single("Label").Content;
+        var optional = host.LastTree.Single("NavigationStack").Children.Last().Single("Label").Content;
 
         // Assert
         literal.ShouldBe("New item");
@@ -125,7 +125,7 @@ public class RouteTemplateTests
         await app.Services.GetRequiredService<INavigation>().GoToAsync("/at/" + RouteValue.Format(when));
 
         // Assert
-        host.LastTree.Single("NavigationStack").VisibleChildren.Last().Single("Label").Content
+        host.LastTree.Single("NavigationStack").Children.Last().Single("Label").Content
             .ShouldBe($"At {when.Ticks} Utc");
     }
 

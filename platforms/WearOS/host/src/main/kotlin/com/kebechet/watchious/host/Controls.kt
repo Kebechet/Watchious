@@ -299,5 +299,3 @@ private fun Modifier.fadeOutAtTopAndBottom(): Modifier = this
             blendMode = BlendMode.DstIn,
         )
     }
-
-internal fun UiNode.isBlankText(): Boolean = type == UiNode.TEXT_TYPE && text.isNullOrBlank()

@@ -26,7 +26,7 @@ public sealed class RowsApp : IWatchiousHost, IAsyncDisposable
     {
         Rows.Items.AddRange(Enumerable.Range(1, count).Select(number => new RowItem($"Walk {number}")));
         _services = new ServiceCollection().AddSingleton(Rows).BuildServiceProvider();
-        _renderer = new WatchiousRenderer(_services, NullLoggerFactory.Instance, this);
+        _renderer = new WatchiousRenderer(_services, NullLoggerFactory.Instance, this) { TextElementTypes = ["Label"] };
     }
 
     public Rows Rows { get; } = new();

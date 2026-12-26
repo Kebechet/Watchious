@@ -18,10 +18,6 @@ final class UiNode: Identifiable {
         self.type = type
     }
 
-    var isBlankText: Bool {
-        type == Self.textType && (text ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-    }
-
     // A Label's text: its text children joined, so a value change updates just that part.
     var joinedText: String {
         children.filter { $0.type == Self.textType }.map { $0.text ?? "" }.joined()

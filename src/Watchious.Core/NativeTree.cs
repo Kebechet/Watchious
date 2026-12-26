@@ -19,6 +19,9 @@ internal sealed class NativeTree
     private readonly Dictionary<ulong, ElementNode> _eventElements = [];
     private uint _lastNodeId = PatchProtocol.RootNodeId;
 
+    // See WatchiousRenderer.TextElementTypes.
+    public IReadOnlyCollection<string> TextElementTypes { get; set; } = [];
+
     public void AddRootComponent(int componentId)
     {
         var component = new ComponentNode();
@@ -103,10 +106,10 @@ internal sealed class NativeTree
                     RemoveAttribute(ElementAt(parent, edit.SiblingIndex), edit.RemovedAttributeName!, writer);
                     break;
                 case RenderTreeEditType.UpdateText:
-                    SetText(TextAt(parent, edit.SiblingIndex), referenceFrames[edit.ReferenceFrameIndex].TextContent, writer);
+                    SetText(parent, edit.SiblingIndex, referenceFrames[edit.ReferenceFrameIndex].TextContent, writer);
                     break;
                 case RenderTreeEditType.UpdateMarkup:
-                    SetText(TextAt(parent, edit.SiblingIndex), referenceFrames[edit.ReferenceFrameIndex].MarkupContent, writer);
+                    SetText(parent, edit.SiblingIndex, referenceFrames[edit.ReferenceFrameIndex].MarkupContent, writer);
                     break;
                 case RenderTreeEditType.StepIn:
                     parent = ElementAt(parent, edit.SiblingIndex);
@@ -135,9 +138,9 @@ internal sealed class NativeTree
             case RenderTreeFrameType.Element:
                 return CreateElement(frames, frameIndex, writer);
             case RenderTreeFrameType.Text:
-                return CreateText(frame.TextContent, writer);
+                return new TextNode(++_lastNodeId, frame.TextContent);
             case RenderTreeFrameType.Markup:
-                return CreateText(frame.MarkupContent, writer);
+                return new TextNode(++_lastNodeId, frame.MarkupContent);
             case RenderTreeFrameType.Component:
                 // Its content arrives in the component's own diff, later in the same batch.
                 var component = new ComponentNode();
@@ -165,17 +168,36 @@ internal sealed class NativeTree
         return element;
     }
 
-    private TextNode CreateText(string text, PatchWriter writer)
+    private void SetText(Container parent, int childIndex, string text, PatchWriter writer)
     {
-        var node = new TextNode(++_lastNodeId, text);
-        writer.CreateText(node.Id, text);
-        return node;
+        var node = TextAt(parent, childIndex);
+        node.Text = text;
+        var isShown = IsShown(text, parent);
+        if (isShown && node.IsInHost)
+        {
+            writer.SetText(node.Id, text);
+        }
+        else if (isShown != node.IsInHost)
+        {
+            var (host, hostIndex) = HostPosition(parent, childIndex);
+            node.IsInHost = isShown;
+            parent.OnHostNodesAddedTo(node, isShown ? 1 : -1);
+            if (isShown)
+            {
+                writer.CreateText(node.Id, text);
+                writer.InsertChild(host.Id, hostIndex, node.Id);
+            }
+            else
+            {
+                writer.RemoveChild(host.Id, hostIndex);
+            }
+        }
     }
 
-    private static void SetText(TextNode node, string text, PatchWriter writer)
+    // Razor keeps the line breaks between two controls as text. Only where text is joined does blank text make a difference.
+    private bool IsShown(string text, Container parent)
     {
-        node.Text = text;
-        writer.SetText(node.Id, text);
+        return !string.IsNullOrWhiteSpace(text) || TextElementTypes.Contains(HostElement(parent)?.Type);
     }
 
     private static void WriteChildren(ElementNode element, PatchWriter writer)
@@ -244,8 +266,17 @@ internal sealed class NativeTree
         }
     }
 
-    private static void Attach(Container parent, int childIndex, Node node, PatchWriter writer)
+    private void Attach(Container parent, int childIndex, Node node, PatchWriter writer)
     {
+        if (node is TextNode text)
+        {
+            text.IsInHost = IsShown(text.Text, parent);
+            if (text.IsInHost)
+            {
+                writer.CreateText(text.Id, text.Text);
+            }
+        }
+
         parent.Insert(childIndex, node);
         var (host, hostIndex) = HostPosition(parent, childIndex);
         foreach (var hostNodeId in HostNodeIds(node))
@@ -370,7 +401,7 @@ internal sealed class NativeTree
             case ElementNode element:
                 yield return element.Id;
                 break;
-            case TextNode text:
+            case TextNode text when text.IsInHost:
                 yield return text.Id;
                 break;
             case ComponentNode component:
@@ -396,12 +427,7 @@ internal sealed class NativeTree
     // element around it, so a page wrapped in a component still has the other pages as siblings.
     private static bool HasLaterHostSibling(ElementNode element, IReadOnlyCollection<string> elementTypes)
     {
-        var host = element.Parent;
-        while (host is ComponentNode)
-        {
-            host = host.Parent;
-        }
-
+        var host = HostElement(element.Parent);
         if (host is null)
         {
             return false;
@@ -423,6 +449,17 @@ internal sealed class NativeTree
         return false;
     }
 
+    // The container itself, or for a component, the nearest element around it. Null when that component was removed.
+    private static ElementNode? HostElement(Container? container)
+    {
+        while (container is ComponentNode)
+        {
+            container = container.Parent;
+        }
+
+        return container as ElementNode;
+    }
+
     private static IEnumerable<Node> HostChildren(Container container)
     {
         foreach (var child in container.Children)
@@ -434,7 +471,7 @@ internal sealed class NativeTree
                     yield return node;
                 }
             }
-            else
+            else if (child.HostNodeCount > 0)
             {
                 yield return child;
             }
@@ -575,6 +612,10 @@ internal sealed class NativeTree
         public uint Id { get; } = id;
 
         public string Text { get; set; } = text;
+
+        public bool IsInHost { get; set; }
+
+        public override int HostNodeCount => IsInHost ? 1 : 0;
     }
 
     // Counts in a few steps how many positions before one are in the set (a Fenwick tree).

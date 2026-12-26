@@ -1,5 +1,5 @@
 # A look, a value and a page's background that move to the next one, and controls that come and go.
-> AwAAAAsAAAAAAQEAAAAPAAAATmF2aWdhdGlvblN0YWNrBQEAAAAEAAAAYmFjawEAAAAAAAAAAQIAAAAEAAAAUGFnZQMCAAAABQAAAFJvdXRlAQAAAC8IAQAAAAAAAAACAAAACAAAAAAAAAAAAQAAAAMCAAAACgAAAEJhY2tncm91bmQqAAAAcmFkaWFsIDAuNSAwLjUgMC4yICMwMDgwODBGRiAwICMwMDAwMDBGRiAxAQMAAAAGAAAAVlN0YWNrAwMAAAAHAAAAT3BhY2l0eQMAAAAwLjUCBAAAAAUAAAAKICAgIAgDAAAAAAAAAAQAAAAIAgAAAAAAAAADAAAAAQUAAAAFAAAATGFiZWwDBQAAAAUAAABTdHlsZQUAAABUaXRsZQMFAAAAEQAAAENvbnRlbnRUcmFuc2l0aW9uCwAAAE51bWVyaWNUZXh0AwUAAAAJAAAASXNIZWFkaW5nBAAAAHRydWUCBgAAAAQAAAA5IGttCAUAAAAAAAAABgAAAAgDAAAAAAAAAAUAAAABBwAAAAwAAABQcm9ncmVzc1ZpZXcDBwAAAAUAAABWYWx1ZQMAAAAwLjIDBwAAAAUAAABTdHlsZQYAAABMaW5lYXIIAwAAAAIAAAAHAAAAAQgAAAAEAAAAR3JpZAgDAAAAAwAAAAgAAAABCQAAAAcAAABHcmlkUm93CAgAAAAAAAAACQAAAAEKAAAABQAAAExhYmVsAwoAAAAFAAAAU3R5bGUEAAAAQm9keQILAAAABAAAAFBhY2UICgAAAAAAAAALAAAACAkAAAAAAAAACgAAAAEMAAAABQAAAExhYmVsAwwAAAAFAAAAU3R5bGUEAAAAQm9keQINAAAABAAAADU6MTIIDAAAAAAAAAANAAAACAkAAAABAAAADAAAAA==
+> AwAAAAsAAAAAAQEAAAAPAAAATmF2aWdhdGlvblN0YWNrBQEAAAAEAAAAYmFjawEAAAAAAAAAAQIAAAAEAAAAUGFnZQMCAAAABQAAAFJvdXRlAQAAAC8IAQAAAAAAAAACAAAACAAAAAAAAAAAAQAAAAMCAAAACgAAAEJhY2tncm91bmQqAAAAcmFkaWFsIDAuNSAwLjUgMC4yICMwMDgwODBGRiAwICMwMDAwMDBGRiAxAQMAAAAGAAAAVlN0YWNrAwMAAAAHAAAAT3BhY2l0eQMAAAAwLjUIAgAAAAAAAAADAAAAAQUAAAAFAAAATGFiZWwDBQAAAAUAAABTdHlsZQUAAABUaXRsZQMFAAAAEQAAAENvbnRlbnRUcmFuc2l0aW9uCwAAAE51bWVyaWNUZXh0AwUAAAAJAAAASXNIZWFkaW5nBAAAAHRydWUCBgAAAAQAAAA5IGttCAUAAAAAAAAABgAAAAgDAAAAAAAAAAUAAAABBwAAAAwAAABQcm9ncmVzc1ZpZXcDBwAAAAUAAABWYWx1ZQMAAAAwLjIDBwAAAAUAAABTdHlsZQYAAABMaW5lYXIIAwAAAAEAAAAHAAAAAQgAAAAEAAAAR3JpZAgDAAAAAgAAAAgAAAABCQAAAAcAAABHcmlkUm93CAgAAAAAAAAACQAAAAEKAAAABQAAAExhYmVsAwoAAAAFAAAAU3R5bGUEAAAAQm9keQILAAAABAAAAFBhY2UICgAAAAAAAAALAAAACAkAAAAAAAAACgAAAAEMAAAABQAAAExhYmVsAwwAAAAFAAAAU3R5bGUEAAAAQm9keQINAAAABAAAADU6MTIIDAAAAAAAAAANAAAACAkAAAABAAAADAAAAA==
   Reset
   CreateElement 1 NavigationStack
   SetEvent 1 back=1
@@ -10,8 +10,6 @@
   SetAttribute 2 Background=radial 0.5 0.5 0.2 #008080FF 0 #000000FF 1
   CreateElement 3 VStack
   SetAttribute 3 Opacity=0.5
-  CreateText 4 "\n    "
-  InsertChild 3[0] 4
   InsertChild 2[0] 3
   CreateElement 5 Label
   SetAttribute 5 Style=Title
@@ -23,9 +21,9 @@
   CreateElement 7 ProgressView
   SetAttribute 7 Value=0.2
   SetAttribute 7 Style=Linear
-  InsertChild 3[2] 7
+  InsertChild 3[1] 7
   CreateElement 8 Grid
-  InsertChild 3[3] 8
+  InsertChild 3[2] 8
   CreateElement 9 GridRow
   InsertChild 8[0] 9
   CreateElement 10 Label
@@ -44,7 +42,6 @@
 |       3 VStack Opacity="0.5"
 |         5 Label ContentTransition="NumericText" IsHeading="true" Style="Title"
 |           6 #text "9 km"
-|         4 #text "\n    "
 |         7 ProgressView Style="Linear" Value="0.2"
 |         8 Grid
 |           9 GridRow
@@ -60,7 +57,6 @@
 |       3 VStack Opacity="0.5"
 |         5 Label ContentTransition="NumericText" IsHeading="true" Style="Title"
 |           6 #text "9 km"
-|         4 #text "\n    "
 |         7 ProgressView Style="Linear" Value="0.2"
 |         8 Grid
 |           9 GridRow
@@ -76,7 +72,6 @@
 |       3 VStack Opacity="0.5"
 |         5 Label ContentTransition="NumericText" IsHeading="true" Style="Title"
 |           6 #text "9 km"
-|         4 #text "\n    "
 |         7 ProgressView Style="Linear" Value="0.2"
 |         8 Grid
 |           9 GridRow
@@ -84,7 +79,7 @@
 |               11 #text "Pace"
 |             12 Label Style="Body"
 |               13 #text "5:12"
-> AwAAAAQDAAAABwAAAE9wYWNpdHkDAwAAAAkAAABBbmltYXRpb24KAAAATGluZWFyIDAuMQMFAAAACQAAAEFuaW1hdGlvbg4AAABTcHJpbmcgMC4xIDAuMgMFAAAACQAAAFRleHRDb2xvcgkAAAAjRkZENzAwRkYHBgAAAAUAAAAxMCBrbQMHAAAABQAAAFZhbHVlAwAAADAuNwMHAAAACQAAAEFuaW1hdGlvbg0AAABFYXNlSW5PdXQgMC4xAQ4AAAAFAAAATGFiZWwDDgAAAAUAAABTdHlsZQQAAABCb2R5Aw4AAAAKAAAAQmFja2dyb3VuZAkAAAAjMDA4MDgwRkYDDgAAAAkAAABBbmltYXRpb24LAAAARWFzZU91dCAwLjEDDgAAAAoAAABUcmFuc2l0aW9uDgAAAE9wYWNpdHksIFNjYWxlAw4AAAAJAAAAVGV4dENvbG9yCQAAACNGRkZGRkZGRgIPAAAAAwAAAE5ldwgOAAAAAAAAAA8AAAAIAwAAAAMAAAAOAAAAARAAAAAHAAAAR3JpZFJvdwgIAAAAAQAAABAAAAABEQAAAAUAAABMYWJlbAMRAAAABQAAAFN0eWxlBAAAAEJvZHkDEQAAAAkAAABBbmltYXRpb24KAAAARWFzZUluIDAuMQMRAAAACgAAAFRyYW5zaXRpb24FAAAAU2xpZGUCEgAAAAQAAABCZXN0CBEAAAAAAAAAEgAAAAgQAAAAAAAAABEAAAABEwAAAAUAAABMYWJlbAMTAAAABQAAAFN0eWxlBAAAAEJvZHkDEwAAAAoAAABUcmFuc2l0aW9uBQAAAFNsaWRlAhQAAAAEAAAANDo1OAgTAAAAAAAAABQAAAAIEAAAAAEAAAATAAAA
+> AwAAAAQDAAAABwAAAE9wYWNpdHkDAwAAAAkAAABBbmltYXRpb24KAAAATGluZWFyIDAuMQMFAAAACQAAAEFuaW1hdGlvbg4AAABTcHJpbmcgMC4xIDAuMgMFAAAACQAAAFRleHRDb2xvcgkAAAAjRkZENzAwRkYHBgAAAAUAAAAxMCBrbQMHAAAABQAAAFZhbHVlAwAAADAuNwMHAAAACQAAAEFuaW1hdGlvbg0AAABFYXNlSW5PdXQgMC4xAQ4AAAAFAAAATGFiZWwDDgAAAAUAAABTdHlsZQQAAABCb2R5Aw4AAAAKAAAAQmFja2dyb3VuZAkAAAAjMDA4MDgwRkYDDgAAAAkAAABBbmltYXRpb24LAAAARWFzZU91dCAwLjEDDgAAAAoAAABUcmFuc2l0aW9uDgAAAE9wYWNpdHksIFNjYWxlAw4AAAAJAAAAVGV4dENvbG9yCQAAACNGRkZGRkZGRgIPAAAAAwAAAE5ldwgOAAAAAAAAAA8AAAAIAwAAAAIAAAAOAAAAARAAAAAHAAAAR3JpZFJvdwgIAAAAAQAAABAAAAABEQAAAAUAAABMYWJlbAMRAAAABQAAAFN0eWxlBAAAAEJvZHkDEQAAAAkAAABBbmltYXRpb24KAAAARWFzZUluIDAuMQMRAAAACgAAAFRyYW5zaXRpb24FAAAAU2xpZGUCEgAAAAQAAABCZXN0CBEAAAAAAAAAEgAAAAgQAAAAAAAAABEAAAABEwAAAAUAAABMYWJlbAMTAAAABQAAAFN0eWxlBAAAAEJvZHkDEwAAAAoAAABUcmFuc2l0aW9uBQAAAFNsaWRlAhQAAAAEAAAANDo1OAgTAAAAAAAAABQAAAAIEAAAAAEAAAATAAAA
   RemoveAttribute 3 Opacity
   SetAttribute 3 Animation=Linear 0.1
   SetAttribute 5 Animation=Spring 0.1 0.2
@@ -100,7 +95,7 @@
   SetAttribute 14 TextColor=#FFFFFFFF
   CreateText 15 "New"
   InsertChild 14[0] 15
-  InsertChild 3[3] 14
+  InsertChild 3[2] 14
   CreateElement 16 GridRow
   InsertChild 8[1] 16
   CreateElement 17 Label
@@ -122,7 +117,6 @@
 |       3 VStack Animation="Linear 0.1"
 |         5 Label Animation="Spring 0.1 0.2" ContentTransition="NumericText" IsHeading="true" Style="Title" TextColor="#FFD700FF"
 |           6 #text "10 km"
-|         4 #text "\n    "
 |         7 ProgressView Animation="EaseInOut 0.1" Style="Linear" Value="0.7"
 |         14 Label Animation="EaseOut 0.1" Background="#008080FF" Style="Body" TextColor="#FFFFFFFF" Transition="Opacity, Scale"
 |           15 #text "New"
@@ -145,7 +139,6 @@
 |       3 VStack Animation="Linear 0.1"
 |         5 Label Animation="Spring 0.1 0.2" ContentTransition="NumericText" IsHeading="true" Style="Title" TextColor="#FFD700FF"
 |           6 #text "10 km"
-|         4 #text "\n    "
 |         7 ProgressView Animation="EaseInOut 0.1" Style="Linear" Value="0.7"
 |         14 Label Animation="EaseOut 0.1" Background="#008080FF" Style="Body" TextColor="#FFFFFFFF" Transition="Opacity, Scale"
 |           15 #text "New"
@@ -168,7 +161,6 @@
 |       3 VStack Animation="Linear 0.1"
 |         5 Label Animation="Spring 0.1 0.2" ContentTransition="NumericText" IsHeading="true" Style="Title" TextColor="#FFD700FF"
 |           6 #text "10 km"
-|         4 #text "\n    "
 |         7 ProgressView Animation="EaseInOut 0.1" Style="Linear" Value="0.7"
 |         14 Label Animation="EaseOut 0.1" Background="#008080FF" Style="Body" TextColor="#FFFFFFFF" Transition="Opacity, Scale"
 |           15 #text "New"
@@ -183,9 +175,9 @@
 |               18 #text "Best"
 |             19 Label Style="Body" Transition="Slide"
 |               20 #text "4:58"
-> AwAAAAQDAAAACQAAAEFuaW1hdGlvbgkDAAAAAwAAAAQFAAAAEQAAAENvbnRlbnRUcmFuc2l0aW9uBAUAAAAJAAAAQW5pbWF0aW9uBAUAAAAJAAAAVGV4dENvbG9yBwYAAAAEAAAAMyBrbQMHAAAABQAAAFZhbHVlAwAAADAuNAQHAAAACQAAAEFuaW1hdGlvbgkIAAAAAQAAAA==
+> AwAAAAQDAAAACQAAAEFuaW1hdGlvbgkDAAAAAgAAAAQFAAAAEQAAAENvbnRlbnRUcmFuc2l0aW9uBAUAAAAJAAAAQW5pbWF0aW9uBAUAAAAJAAAAVGV4dENvbG9yBwYAAAAEAAAAMyBrbQMHAAAABQAAAFZhbHVlAwAAADAuNAQHAAAACQAAAEFuaW1hdGlvbgkIAAAAAQAAAA==
   RemoveAttribute 3 Animation
-  RemoveChild 3[3]
+  RemoveChild 3[2]
   RemoveAttribute 5 ContentTransition
   RemoveAttribute 5 Animation
   RemoveAttribute 5 TextColor
@@ -199,7 +191,6 @@
 |       3 VStack
 |         5 Label IsHeading="true" Style="Title"
 |           6 #text "3 km"
-|         4 #text "\n    "
 |         7 ProgressView Style="Linear" Value="0.4"
 |         8 Grid
 |           9 GridRow

@@ -1020,7 +1020,7 @@ function showValue(node, target) {
             mark.style.insetInlineStart = `${(index + 1) / count * 100}%`;
             return mark;
         })]);
-    } else if (!notBlankChildren(node).some((child) => child.type === "#text" || isShown(child))) {
+    } else if (!node.children.some((child) => child.type === "#text" || isShown(child))) {
         const number = element("span", "stepper-value");
         number.style.color = contentColor(attribute(node, "TextColor")) ?? "";
         number.textContent = new Intl.NumberFormat(appLanguage, { maximumFractionDigits: 9 }).format(value);
@@ -1614,7 +1614,7 @@ function renderCard(node, target) {
     const [title, time, subtitle] = ["Title", "Time", "Subtitle"].map((name) => attribute(node, name));
     const glyph = iconGlyph(node);
     const isWearOS = platform === "wearos";
-    const hasParts = notBlankChildren(node).some((child) => child.type === "#text" || isShown(child));
+    const hasParts = node.children.some((child) => child.type === "#text" || isShown(child));
     target.time.textContent = time ?? "";
     target.subtitle.textContent = subtitle ?? "";
     setChildren(target.name, [...(glyph ? [glyph] : []), document.createTextNode(title ?? "")]);
@@ -2003,23 +2003,18 @@ function renderCurvedText(id, text, target, depth = 14) {
     target.replaceChildren(svg);
 }
 
-// Blank text is the whitespace between controls in the Razor markup.
-function notBlankChildren(node) {
-    return node.children.filter((child) => child.type !== "#text" || (child.text ?? "").trim() !== "");
-}
-
 const sectionTypes = new Set(["Section", "SectionHeader", "SectionFooter"]);
 
 // What a List shows, one after the other: its rows, and the header, rows and footer of its sections (Section.cs).
 function listItems(node) {
-    return notBlankChildren(node)
+    return node.children
         .filter((child) => !isEmptyPart(child) && child.type !== "Spacer")
         .flatMap((child) => (child.type !== "Section" ? [child] : isVisible(child) ? listItems(child) : []));
 }
 
 // A section's header or footer whose controls are all gone.
 function isEmptyPart(node) {
-    return (node.type === "SectionHeader" || node.type === "SectionFooter") && !notBlankChildren(node).some(isShown);
+    return (node.type === "SectionHeader" || node.type === "SectionFooter") && !node.children.some(isShown);
 }
 
 function isShown(node) {
@@ -2119,7 +2114,7 @@ function isGridCell(node) {
 }
 
 function gridCells(row) {
-    return notBlankChildren(row).filter((cell) => cell.type !== "#text" && isShown(cell));
+    return row.children.filter((cell) => cell.type !== "#text" && isShown(cell));
 }
 
 function gridRows(grid) {
@@ -2149,7 +2144,7 @@ function fillsHeight(node) {
 
 // Shows the first child whose own size fits the space there is, else the last one.
 function showWhatFits(node) {
-    const children = notBlankChildren(node).filter((child) => child.type !== "#text" && isShown(child));
+    const children = node.children.filter((child) => child.type !== "#text" && isShown(child));
     const target = node.element;
     const axes = attribute(node, "Axes") ?? "Horizontal, Vertical";
     const show = (shown) => children.forEach((child) => child.element.classList.toggle("not-fitting", child !== shown));

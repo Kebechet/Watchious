@@ -1,5 +1,5 @@
 # ZStack: with all it can send, without what is optional, and with other values.
-> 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
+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
   Reset
   CreateElement 1 NavigationStack
   SetEvent 1 back=1
@@ -8,18 +8,14 @@
   InsertChild 1[0] 2
   InsertChild 0[0] 1
   CreateElement 3 VStack
-  CreateText 4 "\n    "
-  InsertChild 3[0] 4
   InsertChild 2[0] 3
   CreateElement 5 ZStack
   SetAttribute 5 Padding=4 4 4 4
   SetAttribute 5 HorizontalOptions=Start
   SetAttribute 5 VerticalOptions=End
-  CreateText 6 "\n        "
-  InsertChild 5[0] 6
   InsertChild 3[0] 5
   CreateElement 7 HStack
-  InsertChild 3[2] 7
+  InsertChild 3[1] 7
   CreateElement 8 ProgressView
   SetAttribute 8 Value=0.7
   SetAttribute 8 Style=Automatic
@@ -30,13 +26,11 @@
   SetAttribute 9 VerticalOptions=End
   CreateText 10 "70"
   InsertChild 9[0] 10
-  InsertChild 5[2] 9
+  InsertChild 5[1] 9
   CreateElement 11 ZStack
   SetAttribute 11 Padding=4 4 4 4
   SetAttribute 11 HorizontalOptions=Start
   SetAttribute 11 VerticalOptions=End
-  CreateText 12 "\n        "
-  InsertChild 11[0] 12
   InsertChild 7[0] 11
   CreateElement 13 ProgressView
   SetAttribute 13 Value=0.7
@@ -48,21 +42,18 @@
   SetAttribute 14 VerticalOptions=End
   CreateText 15 "70"
   InsertChild 14[0] 15
-  InsertChild 11[2] 14
+  InsertChild 11[1] 14
 | 0 #root
 |   1 NavigationStack @back=1
 |     2 Page Route="/"
 |       3 VStack
 |         5 ZStack HorizontalOptions="Start" Padding="4 4 4 4" VerticalOptions="End"
 |           8 ProgressView Style="Automatic" Value="0.7"
-|           6 #text "\n        "
 |           9 Label HorizontalOptions="End" Style="Caption" VerticalOptions="End"
 |             10 #text "70"
-|         4 #text "\n    "
 |         7 HStack
 |           11 ZStack HorizontalOptions="Start" Padding="4 4 4 4" VerticalOptions="End"
 |             13 ProgressView Style="Automatic" Value="0.7"
-|             12 #text "\n        "
 |             14 Label HorizontalOptions="End" Style="Caption" VerticalOptions="End"
 |               15 #text "70"
 > AwAAAAQFAAAABwAAAFBhZGRpbmcEBQAAABEAAABIb3Jpem9udGFsT3B0aW9ucwQFAAAADwAAAFZlcnRpY2FsT3B0aW9ucwQJAAAAEQAAAEhvcml6b250YWxPcHRpb25zBAkAAAAPAAAAVmVydGljYWxPcHRpb25zBAsAAAAHAAAAUGFkZGluZwQLAAAAEQAAAEhvcml6b250YWxPcHRpb25zBAsAAAAPAAAAVmVydGljYWxPcHRpb25zBA4AAAARAAAASG9yaXpvbnRhbE9wdGlvbnMEDgAAAA8AAABWZXJ0aWNhbE9wdGlvbnM=
@@ -82,14 +73,11 @@
 |       3 VStack
 |         5 ZStack
 |           8 ProgressView Style="Automatic" Value="0.7"
-|           6 #text "\n        "
 |           9 Label Style="Caption"
 |             10 #text "70"
-|         4 #text "\n    "
 |         7 HStack
 |           11 ZStack
 |             13 ProgressView Style="Automatic" Value="0.7"
-|             12 #text "\n        "
 |             14 Label Style="Caption"
 |               15 #text "70"
 > AwAAAAMFAAAABwAAAFBhZGRpbmcJAAAAMTIgMCAxMiAwAwUAAAARAAAASG9yaXpvbnRhbE9wdGlvbnMEAAAARmlsbAMFAAAADwAAAFZlcnRpY2FsT3B0aW9ucwYAAABDZW50ZXIDBQAAAAoAAABCYWNrZ3JvdW5kCQAAACM0ODNEOEJGRgMJAAAAEQAAAEhvcml6b250YWxPcHRpb25zBQAAAFN0YXJ0AwkAAAAPAAAAVmVydGljYWxPcHRpb25zBQAAAFN0YXJ0AwsAAAAHAAAAUGFkZGluZwkAAAAxMiAwIDEyIDADCwAAABEAAABIb3Jpem9udGFsT3B0aW9ucwQAAABGaWxsAwsAAAAPAAAAVmVydGljYWxPcHRpb25zBgAAAENlbnRlcgMLAAAACgAAAEJhY2tncm91bmQJAAAAIzQ4M0Q4QkZGAw4AAAARAAAASG9yaXpvbnRhbE9wdGlvbnMFAAAAU3RhcnQDDgAAAA8AAABWZXJ0aWNhbE9wdGlvbnMFAAAAU3RhcnQ=
@@ -111,13 +99,10 @@
 |       3 VStack
 |         5 ZStack Background="#483D8BFF" HorizontalOptions="Fill" Padding="12 0 12 0" VerticalOptions="Center"
 |           8 ProgressView Style="Automatic" Value="0.7"
-|           6 #text "\n        "
 |           9 Label HorizontalOptions="Start" Style="Caption" VerticalOptions="Start"
 |             10 #text "70"
-|         4 #text "\n    "
 |         7 HStack
 |           11 ZStack Background="#483D8BFF" HorizontalOptions="Fill" Padding="12 0 12 0" VerticalOptions="Center"
 |             13 ProgressView Style="Automatic" Value="0.7"
-|             12 #text "\n        "
 |             14 Label HorizontalOptions="Start" Style="Caption" VerticalOptions="Start"
 |               15 #text "70"

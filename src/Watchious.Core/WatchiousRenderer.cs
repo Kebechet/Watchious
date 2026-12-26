@@ -34,6 +34,14 @@ public sealed class WatchiousRenderer : Renderer
     // element that covers it reached the screen, such as the second tap of a double tap on a button that opens a page.
     public IReadOnlyCollection<string> CoveringElementTypes { get; init; } = [];
 
+    // The types of elements that join the text in them ("Label" in Watchious.Controls), so that the space in "@Count @Unit" counts.
+    // Elsewhere blank text, such as the line breaks between two controls in the Razor markup, isn't sent to the host.
+    public IReadOnlyCollection<string> TextElementTypes
+    {
+        get => _tree.TextElementTypes;
+        init => _tree.TextElementTypes = value;
+    }
+
     // Runs around each event handler, on the dispatcher, until the handler has ended.
     public Func<Func<Task>, Task> RunEventHandlerAsync { get; init; } = handler => handler();
 

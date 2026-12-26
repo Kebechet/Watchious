@@ -443,7 +443,7 @@ public class PageBackgroundTests
 
     private static List<UiNode> Pages(RecordingHost host)
     {
-        return [.. host.LastTree.Single("NavigationStack").VisibleChildren];
+        return [.. host.LastTree.Single("NavigationStack").Children];
     }
 
     private sealed class BrushPage(Brush brush) : IPage

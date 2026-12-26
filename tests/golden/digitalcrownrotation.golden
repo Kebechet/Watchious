@@ -1,5 +1,5 @@
 # DigitalCrownRotation: with all it can send, without what is optional, and with other values.
-> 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
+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
   Reset
   CreateElement 1 NavigationStack
   SetEvent 1 back=1
@@ -8,8 +8,6 @@
   InsertChild 1[0] 2
   InsertChild 0[0] 1
   CreateElement 3 VStack
-  CreateText 4 "\n    "
-  InsertChild 3[0] 4
   InsertChild 2[0] 3
   CreateElement 5 DigitalCrownRotation
   SetAttribute 5 Value=2.5
@@ -21,7 +19,7 @@
   SetAttribute 5 VerticalOptions=End
   InsertChild 3[0] 5
   CreateElement 6 HStack
-  InsertChild 3[2] 6
+  InsertChild 3[1] 6
   CreateElement 7 Label
   SetAttribute 7 Style=Body
   CreateText 8 "Speed"
@@ -48,7 +46,6 @@
 |         5 DigitalCrownRotation By="0.5" From="1" HorizontalOptions="Start" Through="20" Value="2.5" VerticalOptions="End" @changed=2
 |           7 Label Style="Body"
 |             8 #text "Speed"
-|         4 #text "\n    "
 |         6 HStack
 |           9 DigitalCrownRotation By="0.5" From="1" HorizontalOptions="Start" Through="20" Value="2.5" VerticalOptions="End" @changed=3
 |             10 Label Style="Body"
@@ -73,7 +70,6 @@
 |         5 DigitalCrownRotation By="1" From="0" Through="10" Value="0" @changed=2
 |           7 Label Style="Body"
 |             8 #text "Speed"
-|         4 #text "\n    "
 |         6 HStack
 |           9 DigitalCrownRotation By="1" From="0" Through="10" Value="0" @changed=3
 |             10 Label Style="Body"
@@ -98,7 +94,6 @@
 |         5 DigitalCrownRotation By="2" From="5" HorizontalOptions="Fill" Through="8" Value="7" VerticalOptions="Center" @changed=2
 |           7 Label Style="Body"
 |             8 #text "Speed"
-|         4 #text "\n    "
 |         6 HStack
 |           9 DigitalCrownRotation By="2" From="5" HorizontalOptions="Fill" Through="8" Value="7" VerticalOptions="Center" @changed=3
 |             10 Label Style="Body"
