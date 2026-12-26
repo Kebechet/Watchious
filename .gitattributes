@@ -7,6 +7,8 @@ gradlew text eol=lf
 # Read line by line by tests on every platform. They hold the line breaks of the pages' markup too.
 *.golden text eol=lf
 tests/Watchious.Core.Tests/Pages/*.razor text eol=lf
+# The same patch sizes everywhere.
+tests/Watchious.Benchmarks/*.razor text eol=lf
 *.bat text eol=crlf
 
 # The live host's signing key (platforms/WearOS/live/build.gradle.kts), which a line-ending change would break.

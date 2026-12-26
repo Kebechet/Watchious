@@ -1,0 +1,18 @@
+@* "a:2" is the group a with two rows. *@
+@for (var number = 1; number <= Count; number++)
+{
+    <ItemRow @key="number" Name="@($"{NameOf(Text)}{number}")" />
+}
+@if (Count % 2 == 1)
+{
+    <Label>@($"end of {NameOf(Text)}")</Label>
+}
+
+@code {
+    [Parameter]
+    public string Text { get; set; } = "";
+
+    private int Count => int.Parse(Text.Split(':')[1]);
+
+    public static string NameOf(string group) => group.Split(':')[0];
+}

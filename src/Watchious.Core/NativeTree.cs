@@ -22,7 +22,7 @@ internal sealed class NativeTree
     public void AddRootComponent(int componentId)
     {
         var component = new ComponentNode();
-        Attach(_root, _root.Children.Count, component, writer: null);
+        _root.Insert(_root.Children.Count, component);
         _components.Add(componentId, component);
     }
 
@@ -244,15 +244,9 @@ internal sealed class NativeTree
         }
     }
 
-    private static void Attach(Container parent, int childIndex, Node node, PatchWriter? writer)
+    private static void Attach(Container parent, int childIndex, Node node, PatchWriter writer)
     {
-        parent.Children.Insert(childIndex, node);
-        node.Parent = parent;
-        if (writer is null)
-        {
-            return;
-        }
-
+        parent.Insert(childIndex, node);
         var (host, hostIndex) = HostPosition(parent, childIndex);
         foreach (var hostNodeId in HostNodeIds(node))
         {
@@ -264,49 +258,40 @@ internal sealed class NativeTree
     {
         var node = parent.Children[childIndex];
         var (host, hostIndex) = HostPosition(parent, childIndex);
-        for (var count = HostNodeCount(node); count > 0; count--)
+        for (var count = node.HostNodeCount; count > 0; count--)
         {
             writer.RemoveChild(host.Id, hostIndex);
         }
 
-        parent.Children.RemoveAt(childIndex);
-        node.Parent = null;
+        parent.RemoveAt(childIndex);
     }
 
     // A permutation moves each child from its old position to its new one in one step (new[to] = old[from]).
     private void Permute(Container parent, PatchWriter writer)
     {
-        var children = parent.Children;
-        var original = children.ToArray();
-        foreach (var (from, to) in _permutation)
+        var original = new Dictionary<uint, int>();
+        foreach (var id in parent.Children.SelectMany(HostNodeIds))
         {
-            children[to] = original[from];
+            original.Add(id, original.Count);
         }
 
+        parent.Permute(_permutation);
+
+        // The host moves one node after the other to its new place, so the ones that are still to be moved keep their order.
         var (host, start) = HostPosition(parent, 0);
-        var current = new List<uint>();
-        foreach (var child in original)
+        var moved = new PositionSet(original.Count);
+        var index = 0;
+        foreach (var id in parent.Children.SelectMany(HostNodeIds))
         {
-            current.AddRange(HostNodeIds(child));
-        }
-
-        var target = new List<uint>(current.Count);
-        foreach (var child in children)
-        {
-            target.AddRange(HostNodeIds(child));
-        }
-
-        for (var index = 0; index < target.Count; index++)
-        {
-            if (current[index] == target[index])
+            var position = original[id];
+            var nodesBetween = position - moved.CountBefore(position);
+            if (nodesBetween > 0)
             {
-                continue;
+                writer.MoveChild(host.Id, start + index + nodesBetween, start + index);
             }
 
-            var fromIndex = current.IndexOf(target[index], index + 1);
-            writer.MoveChild(host.Id, start + fromIndex, start + index);
-            current.RemoveAt(fromIndex);
-            current.Insert(index, target[index]);
+            moved.Add(position);
+            index++;
         }
     }
 
@@ -367,42 +352,15 @@ internal sealed class NativeTree
     // element around it, after the host nodes of everything before the component.
     private static (ElementNode Host, int Index) HostPosition(Container container, int childIndex)
     {
-        var index = 0;
-        for (var sibling = 0; sibling < childIndex; sibling++)
-        {
-            index += HostNodeCount(container.Children[sibling]);
-        }
-
+        var index = container.HostIndexAt(childIndex);
         while (container is ComponentNode)
         {
             var parent = container.Parent ?? throw new InvalidOperationException("A component isn't in the tree.");
-            var position = parent.Children.IndexOf(container);
-            for (var sibling = 0; sibling < position; sibling++)
-            {
-                index += HostNodeCount(parent.Children[sibling]);
-            }
-
+            index += parent.HostIndexOf(container);
             container = parent;
         }
 
         return ((ElementNode)container, index);
-    }
-
-    private static int HostNodeCount(Node node)
-    {
-        switch (node)
-        {
-            case ComponentNode component:
-                var count = 0;
-                foreach (var child in component.Children)
-                {
-                    count += HostNodeCount(child);
-                }
-
-                return count;
-            default:
-                return 1;
-        }
     }
 
     private static IEnumerable<uint> HostNodeIds(Node node)
@@ -492,11 +450,98 @@ internal sealed class NativeTree
     private abstract class Node
     {
         public Container? Parent { get; set; }
+
+        // The place in the parent, and the number of host nodes before it there. Only its Container knows whether they are up to date.
+        public int Index { get; set; }
+
+        public int HostIndex { get; set; }
+
+        public virtual int HostNodeCount => 1;
     }
 
+    // Counting the siblings before a child for each edit takes time that grows with the square of the rows in a list. So the children
+    // remember their places. Blazor's edits go from the first child to the last, so only the ones after the last edit are counted.
     private abstract class Container : Node
     {
-        public List<Node> Children { get; } = [];
+        private readonly List<Node> _children = [];
+        // So many of the first ones know their places.
+        private int _placed;
+
+        public IReadOnlyList<Node> Children => _children;
+
+        public void Insert(int index, Node child)
+        {
+            _children.Insert(index, child);
+            child.Parent = this;
+            _placed = Math.Min(_placed, index);
+            OnHostNodesAdded(child.HostNodeCount);
+        }
+
+        public void RemoveAt(int index)
+        {
+            var child = _children[index];
+            _children.RemoveAt(index);
+            child.Parent = null;
+            _placed = Math.Min(_placed, index);
+            OnHostNodesAdded(-child.HostNodeCount);
+        }
+
+        public void Permute(IReadOnlyList<(int From, int To)> permutation)
+        {
+            var original = _children.ToArray();
+            foreach (var (from, to) in permutation)
+            {
+                _children[to] = original[from];
+            }
+
+            _placed = 0;
+        }
+
+        // The number of host nodes in the children before that index.
+        public int HostIndexAt(int index)
+        {
+            while (_placed < index)
+            {
+                PlaceNext();
+            }
+
+            return index == 0 ? 0 : _children[index - 1].HostIndex + _children[index - 1].HostNodeCount;
+        }
+
+        public int HostIndexOf(Node child)
+        {
+            while (!IsPlaced(child))
+            {
+                PlaceNext();
+            }
+
+            return child.HostIndex;
+        }
+
+        // Less than none: they were removed.
+        protected virtual void OnHostNodesAdded(int count)
+        {
+        }
+
+        public void OnHostNodesAddedTo(Node child, int count)
+        {
+            if (IsPlaced(child))
+            {
+                _placed = child.Index + 1;
+            }
+
+            OnHostNodesAdded(count);
+        }
+
+        private bool IsPlaced(Node child) => child.Index < _placed && ReferenceEquals(_children[child.Index], child);
+
+        private void PlaceNext()
+        {
+            var child = _children[_placed];
+            child.Index = _placed;
+            child.HostIndex = HostIndexAt(_placed);
+            _placed++;
+        }
     }
 
     private sealed class ElementNode(uint id, string type) : Container
@@ -511,12 +556,49 @@ internal sealed class NativeTree
         public Dictionary<string, ulong> Events { get; } = [];
     }
 
-    private sealed class ComponentNode : Container;
+    // Not in the host itself: its children are in the element around it.
+    private sealed class ComponentNode : Container
+    {
+        private int _hostNodeCount;
+
+        public override int HostNodeCount => _hostNodeCount;
+
+        protected override void OnHostNodesAdded(int count)
+        {
+            _hostNodeCount += count;
+            Parent?.OnHostNodesAddedTo(this, count);
+        }
+    }
 
     private sealed class TextNode(uint id, string text) : Node
     {
         public uint Id { get; } = id;
 
         public string Text { get; set; } = text;
+    }
+
+    // Counts in a few steps how many positions before one are in the set (a Fenwick tree).
+    private sealed class PositionSet(int size)
+    {
+        private readonly int[] _counts = new int[size + 1];
+
+        public void Add(int position)
+        {
+            for (var index = position + 1; index < _counts.Length; index += index & -index)
+            {
+                _counts[index]++;
+            }
+        }
+
+        public int CountBefore(int position)
+        {
+            var count = 0;
+            for (var index = position; index > 0; index -= index & -index)
+            {
+                count += _counts[index];
+            }
+
+            return count;
+        }
     }
 }

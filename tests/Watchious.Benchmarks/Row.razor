@@ -1,0 +1,11 @@
+@using Watchious.Controls
+
+<HStack>
+    <Image Icon="Icon.Walk" />
+    <Label>@Text</Label>
+</HStack>
+
+@code {
+    [Parameter, EditorRequired]
+    public required string Text { get; set; }
+}

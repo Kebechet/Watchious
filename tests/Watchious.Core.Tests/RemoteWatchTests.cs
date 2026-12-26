@@ -305,7 +305,8 @@ public class RemoteWatchTests
         protected internal override Task StartAsync(Uri inspectorUrl, CancellationToken cancellationToken)
         {
             _app = createApp();
-            _app.InspectorUrl = DoesCall ? inspectorUrl : null;
+            // The test listens there. For localhost, Windows first tries the IPv6 address and gives up after two seconds.
+            _app.InspectorUrl = DoesCall ? new UriBuilder(inspectorUrl) { Host = "127.0.0.1" }.Uri : null;
             _ = _app.StartAsync(host ?? Host);
             return Task.CompletedTask;
         }

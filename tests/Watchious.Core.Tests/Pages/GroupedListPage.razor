@@ -1,0 +1,17 @@
+@inject PageState State
+
+<VStack>
+    <Label>Header</Label>
+    @foreach (var group in State.Items)
+    {
+        <ItemGroup @key="ItemGroup.NameOf(group)" Text="@group" />
+    }
+    <Label>Footer</Label>
+    <Button Text="Refresh" OnClick="Refresh" />
+</VStack>
+
+@code {
+    private void Refresh()
+    {
+    }
+}

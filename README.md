@@ -3098,7 +3098,8 @@ and 14 of the roadmap below).
    observable node tree, so SwiftUI and Compose redraw only the changed controls. A counter tap now sends
    29 bytes instead of 569, and adding a row to a 50-row list 243 bytes instead of 13,965. On a Galaxy Watch7,
    50 counter taps grew the app's memory by 8.6 MB instead of 10.9 MB. When a host can't apply a batch, the
-   renderer sends it the whole tree again.
+   renderer sends it the whole tree again. `dotnet run -c Release --project tests/Watchious.Benchmarks` measures
+   the changes of lists with 1,000 and 5,000 rows on the computer, and with `-- sizes` prints their bytes.
 5. ✅ **Controls and navigation:** the controls under SwiftUI's names, the rest of the planned controls including
    `List`, and navigation with typed routes. ✅ All controls in the table above, and navigation (`@page` routes,
    `INavigation`, generated `Routes` helpers, native back on both platforms). ✅ System icons for `Image`: a shared set
