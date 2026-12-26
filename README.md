@@ -2778,7 +2778,8 @@ later stand in for the published one on that machine, and the test refuses a ver
 - **Release:** from CI pipelines, like a MAUI app: `dotnet publish -f net10.0-android` gives the Play Store
   bundle, and `dotnet build -f net10.0-watchos -r ios-arm64 -p:BuildIpa=true` on a macOS runner gives the
   App Store `.ipa`, inside the watch-only container Apple requires (`WatchiousContainerProvision` is the
-  container's profile). Signing comes from the pipeline's secrets. A Wear OS release build runs R8, which drops the
+  container's profile). [Two workflows to copy](docs/shipping.md#from-ci) do both on GitHub, sign with secrets, and upload to
+  Google Play and TestFlight. A Wear OS release build runs R8, which drops the
   Java code the app never calls (the sample's code shrinks from 52 MB to 13 MB); an app that sets `AndroidLinkTool`
   itself keeps its own choice. [Shipping to the stores](docs/shipping.md) has the rest: signing, version numbers, what each store asks
   for, and crash reports with method names. [The Wear OS quality checklist](docs/wear-os-quality.md) says which of Google's rules

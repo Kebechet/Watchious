@@ -1,0 +1,105 @@
+name: Release recipes
+
+# Tries the workflows that apps copy, ship-wear-os.yml and ship-apple-watch.yml, on a demo app and without a store: with a keystore, a
+# certificate and profiles made for the run, which sign a complete package that only the stores would refuse, and with a stand-in for
+# Google Play. Also weekly, as the runners and the actions change on their own.
+
+on:
+  pull_request:
+    paths: &paths
+      - 'demo/Breathing/**'
+      - '.github/workflows/release-recipes.yml'
+      - '.github/workflows/ship-*.yml'
+      - '.github/scripts/make-test-signing.sh'
+      - '.github/scripts/test-play-upload.py'
+  push:
+    branches: [main]
+    paths: *paths
+  schedule:
+    - cron: '0 7 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-recipes-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  signing:
+    name: Make the keys
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      keystore: ${{ steps.make.outputs.keystore }}
+      certificate: ${{ steps.make.outputs.certificate }}
+      watch-app-profile: ${{ steps.make.outputs.watch-app-profile }}
+      iphone-stub-profile: ${{ steps.make.outputs.iphone-stub-profile }}
+    steps:
+      - uses: actions/checkout@v7
+
+      # They are for this run only and open nothing, so they may be read by anyone.
+      - name: Make a keystore, a certificate and two profiles
+        id: make
+        run: |
+          set -euo pipefail
+          app="$(sed -n 's:.*<ApplicationId>\(.*\)</ApplicationId>.*:\1:p' demo/Breathing/Breathing.csproj)"
+          cd "$RUNNER_TEMP"
+          keytool -genkeypair -keystore upload.keystore -storepass testtest -alias upload -keyalg RSA -keysize 2048 -validity 2 \
+            -dname "CN=Watchious test"
+          "$GITHUB_WORKSPACE/.github/scripts/make-test-signing.sh" . WATCHIOUS1 "$app" "$app.watchkitapp"
+          {
+            echo "keystore=$(base64 -w0 upload.keystore)"
+            echo "certificate=$(base64 -w0 certificate.p12)"
+            echo "watch-app-profile=$(base64 -w0 watch.mobileprovision)"
+            echo "iphone-stub-profile=$(base64 -w0 container.mobileprovision)"
+          } >> "$GITHUB_OUTPUT"
+
+  wear-os:
+    name: Wear OS
+    needs: signing
+    uses: ./.github/workflows/ship-wear-os.yml
+    with:
+      build-only: true
+    secrets:
+      UPLOAD_KEYSTORE: ${{ needs.signing.outputs.keystore }}
+      UPLOAD_KEYSTORE_PASSWORD: testtest
+
+  apple-watch:
+    name: Apple Watch
+    needs: signing
+    uses: ./.github/workflows/ship-apple-watch.yml
+    with:
+      build-only: true
+      trust-certificate: true
+    secrets:
+      DISTRIBUTION_CERTIFICATE: ${{ needs.signing.outputs.certificate }}
+      DISTRIBUTION_CERTIFICATE_PASSWORD: test
+      WATCH_APP_PROFILE: ${{ needs.signing.outputs.watch-app-profile }}
+      IPHONE_STUB_PROFILE: ${{ needs.signing.outputs.iphone-stub-profile }}
+
+  play:
+    name: Upload to a stand-in for Google Play
+    needs: wear-os
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: wear-os-bundle
+          path: ${{ runner.temp }}/bundle
+
+      - name: Check who signed the bundle
+        run: |
+          set -euo pipefail
+          signer="$(keytool -printcert -jarfile "$RUNNER_TEMP/bundle/app.aab")"
+          grep -q "^Owner: CN=Watchious test$" <<< "$signer" || { echo "$signer"; echo "::error::The bundle isn't signed with the keystore of this run."; exit 1; }
+
+      - name: Upload it
+        run: |
+          set -euo pipefail
+          app="$(sed -n 's:.*<ApplicationId>\(.*\)</ApplicationId>.*:\1:p' demo/Breathing/Breathing.csproj)"
+          python3 .github/scripts/test-play-upload.py "$RUNNER_TEMP/bundle/app.aab" "$app"

@@ -1,0 +1,140 @@
+name: Ship to Google Play
+
+# Builds a Wear OS app's bundle, signs it with your upload key and puts it on a testing track of Google Play. To use it for your
+# app, copy this file into its repository, change the values under env, and add three secrets (Settings > Secrets and variables >
+# Actions):
+#
+#   UPLOAD_KEYSTORE            the keystore as text: base64 -w0 upload.keystore
+#   UPLOAD_KEYSTORE_PASSWORD   the password of the keystore and of its key
+#   PLAY_SERVICE_ACCOUNT       the JSON key of the Google Cloud service account that releases the app
+#
+# Where they come from, and what Play wants before the first upload:
+# https://github.com/Kebechet/Watchious/blob/main/docs/shipping.md#from-ci
+
+on:
+  workflow_dispatch:
+    inputs:
+      track:
+        description: 'Track: wear:qa is internal testing, wear:<its name> a closed test'
+        default: 'wear:qa'
+      draft:
+        description: 'Upload as a draft, which you release in the Play Console (all that Play takes before the app is published)'
+        type: boolean
+        default: false
+      build-only:
+        description: 'Only build and sign, without an upload'
+        type: boolean
+        default: false
+  # For Watchious's own release-recipes.yml, which tries this file without a store. Your copy doesn't need it.
+  workflow_call:
+    inputs:
+      build-only:
+        type: boolean
+        default: false
+    secrets:
+      UPLOAD_KEYSTORE:
+        required: true
+      UPLOAD_KEYSTORE_PASSWORD:
+        required: true
+
+permissions:
+  contents: read
+
+env:
+  PROJECT: demo/Breathing/Breathing.csproj
+  FRAMEWORK: net10.0
+  # Of the SDK and of its workloads. Watchious's README says which versions it was tested with.
+  DOTNET_VERSION: '10.0.404'
+  ANDROID_PACKAGES: 'platforms;android-36 build-tools;36.0.0'
+  UPLOAD_KEY_ALIAS: upload
+  # The bundle's versionCode is this number plus the number of the run, as every upload needs a higher one. Set it to the versionCode of
+  # your last upload.
+  LAST_VERSION_CODE: 0
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  ship:
+    name: Build, sign and upload
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      # A folder of its own, as the runner has newer SDKs, which dotnet would take instead.
+      - name: Install .NET
+        uses: actions/setup-dotnet@v6
+        env:
+          DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: Install the android workload and the Android SDK's packages
+        run: |
+          set -euo pipefail
+          dotnet workload install android --version "$DOTNET_VERSION"
+          echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
+          read -ra packages <<< "$ANDROID_PACKAGES"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "${packages[@]}"
+
+      - name: Build and sign the bundle
+        env:
+          KEYSTORE: ${{ secrets.UPLOAD_KEYSTORE }}
+          KEYSTORE_PASSWORD: ${{ secrets.UPLOAD_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for secret in KEYSTORE KEYSTORE_PASSWORD; do
+            [ -n "${!secret}" ] || { echo "::error::The secret UPLOAD_$secret is missing."; exit 1; }
+          done
+          base64 --decode <<< "$KEYSTORE" > "$RUNNER_TEMP/upload.keystore"
+          dotnet publish "$PROJECT" -f "$FRAMEWORK-android" -c Release \
+            "-p:ApplicationVersion=$((LAST_VERSION_CODE + GITHUB_RUN_NUMBER))" \
+            -p:AndroidKeyStore=true "-p:AndroidSigningKeyStore=$RUNNER_TEMP/upload.keystore" "-p:AndroidSigningKeyAlias=$UPLOAD_KEY_ALIAS" \
+            -p:AndroidSigningKeyPass=env:KEYSTORE_PASSWORD -p:AndroidSigningStorePass=env:KEYSTORE_PASSWORD
+          cp "$(dirname "$PROJECT")/bin/Release/$FRAMEWORK-android/publish/"*-Signed.aab "$RUNNER_TEMP/app.aab"
+
+      - name: Keep the bundle
+        uses: actions/upload-artifact@v7
+        with:
+          name: wear-os-bundle
+          path: ${{ runner.temp }}/app.aab
+          if-no-files-found: error
+
+      - name: Upload to Google Play
+        if: ${{ !inputs.build-only }}
+        env:
+          SERVICE_ACCOUNT: ${{ secrets.PLAY_SERVICE_ACCOUNT }}
+          TRACK: ${{ inputs.track }}
+          STATUS: ${{ inputs.draft && 'draft' || 'completed' }}
+          PLAY: https://androidpublisher.googleapis.com
+        run: |
+          set -euo pipefail
+          [ -n "$SERVICE_ACCOUNT" ] || { echo "::error::The secret PLAY_SERVICE_ACCOUNT is missing."; exit 1; }
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/service-account.json"
+          printf '%s' "$SERVICE_ACCOUNT" > "$GOOGLE_APPLICATION_CREDENTIALS"
+          # gcloud blames the scopes for everything that goes wrong here.
+          token="$(gcloud auth application-default print-access-token --scopes=https://www.googleapis.com/auth/androidpublisher)" \
+            || { echo "::error::Google gave no access to the service account in PLAY_SERVICE_ACCOUNT. Was its key deleted?"; exit 1; }
+          echo "::add-mask::$token"
+
+          answer="$RUNNER_TEMP/answer.json"
+          call() {
+            curl --silent --show-error --fail-with-body --output "$answer" -H "Authorization: Bearer $token" "$@" && return
+            echo "::error::Google Play refused the upload: $(jq -r '.error.message // .' "$answer")"
+            exit 1
+          }
+
+          # An edit is a draft of all changes, which Play takes over at once with the commit.
+          app="$(dotnet msbuild "$PROJECT" "-p:TargetFramework=$FRAMEWORK-android" -getProperty:ApplicationId)"
+          edits="androidpublisher/v3/applications/$app/edits"
+          call -X POST -H 'Content-Length: 0' "$PLAY/$edits"
+          edit="$(jq -r .id "$answer")"
+
+          call -X POST -H 'Content-Type: application/octet-stream' -T "$RUNNER_TEMP/app.aab" "$PLAY/upload/$edits/$edit/bundles?uploadType=media"
+          version="$(jq -r .versionCode "$answer")"
+
+          release="$(jq -n --arg version "$version" --arg status "$STATUS" '{ releases: [{ versionCodes: [$version], status: $status }] }')"
+          call -X PUT -H 'Content-Type: application/json' -d "$release" "$PLAY/$edits/$edit/tracks/$(jq -rn --arg track "$TRACK" '$track | @uri')"
+
+          call -X POST -H 'Content-Length: 0' "$PLAY/$edits/$edit:commit"
+          echo "$app, version code $version, is on the track $TRACK ($STATUS)." | tee -a "$GITHUB_STEP_SUMMARY"

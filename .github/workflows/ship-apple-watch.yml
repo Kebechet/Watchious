@@ -1,0 +1,150 @@
+name: Ship to TestFlight
+
+# Builds an Apple Watch app's App Store package, signs it with your certificate and uploads it to App Store Connect, where it appears in
+# TestFlight. To use it for your app, copy this file into its repository, change the values under env, and add these secrets
+# (Settings > Secrets and variables > Actions):
+#
+#   DISTRIBUTION_CERTIFICATE            the Apple Distribution certificate with its private key, as text: base64 -i certificate.p12
+#   DISTRIBUTION_CERTIFICATE_PASSWORD   the password that you gave the .p12
+#   WATCH_APP_PROFILE                   the App Store profile of <ApplicationId>.watchkitapp, as text: base64 -i watch.mobileprovision
+#   IPHONE_STUB_PROFILE                 the App Store profile of <ApplicationId>, the empty iPhone app around the watch app, the same way
+#   APP_STORE_CONNECT_KEY               the content of the API key's file, AuthKey_<id>.p8
+#   APP_STORE_CONNECT_KEY_ID            the key's ID
+#   APP_STORE_CONNECT_ISSUER_ID         the issuer ID above the list of keys
+#
+# Where they come from, and what App Store Connect wants before the first upload:
+# https://github.com/Kebechet/Watchious/blob/main/docs/shipping.md#from-ci
+
+on:
+  workflow_dispatch:
+    inputs:
+      build-only:
+        description: 'Only build and sign, without an upload'
+        type: boolean
+        default: false
+  # For Watchious's own release-recipes.yml, which tries this file without a store. Your copy doesn't need it.
+  workflow_call:
+    inputs:
+      build-only:
+        type: boolean
+        default: false
+      trust-certificate:
+        type: boolean
+        default: false
+    secrets:
+      DISTRIBUTION_CERTIFICATE:
+        required: true
+      DISTRIBUTION_CERTIFICATE_PASSWORD:
+        required: true
+      WATCH_APP_PROFILE:
+        required: true
+      IPHONE_STUB_PROFILE:
+        required: true
+
+permissions:
+  contents: read
+
+env:
+  PROJECT: demo/Breathing/Breathing.csproj
+  FRAMEWORK: net10.0
+  # Of the SDK and of its workloads. Watchious's README says which versions it was tested with.
+  DOTNET_VERSION: '10.0.404'
+  XCODE_VERSION: '27.2'
+  # The package's build number is this number plus the number of the run, as every upload needs a higher one. Set it to the build number of
+  # your last upload.
+  LAST_BUILD_NUMBER: 0
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  ship:
+    name: Build, sign and upload
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Select Xcode
+        run: sudo xcode-select -s "/Applications/Xcode_$XCODE_VERSION.app"
+
+      # A folder of its own, as the runner has newer SDKs, which dotnet would take instead.
+      - name: Install .NET
+        uses: actions/setup-dotnet@v6
+        env:
+          DOTNET_INSTALL_DIR: ${{ runner.temp }}/dotnet
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      # android too, as the project also has the Wear OS app and its restore covers both.
+      - name: Install the workloads
+        run: dotnet workload install ios android --version "$DOTNET_VERSION"
+
+      # The keychain and the files go away with the runner. On a Mac of your own, end with security delete-keychain.
+      - name: Import the certificate and the profiles
+        env:
+          DISTRIBUTION_CERTIFICATE: ${{ secrets.DISTRIBUTION_CERTIFICATE }}
+          DISTRIBUTION_CERTIFICATE_PASSWORD: ${{ secrets.DISTRIBUTION_CERTIFICATE_PASSWORD }}
+          WATCH_APP_PROFILE: ${{ secrets.WATCH_APP_PROFILE }}
+          IPHONE_STUB_PROFILE: ${{ secrets.IPHONE_STUB_PROFILE }}
+        run: |
+          set -euo pipefail
+          for secret in DISTRIBUTION_CERTIFICATE DISTRIBUTION_CERTIFICATE_PASSWORD WATCH_APP_PROFILE IPHONE_STUB_PROFILE; do
+            [ -n "${!secret}" ] || { echo "::error::The secret $secret is missing."; exit 1; }
+          done
+          cd "$RUNNER_TEMP"
+          base64 --decode <<< "$DISTRIBUTION_CERTIFICATE" > certificate.p12
+          base64 --decode <<< "$WATCH_APP_PROFILE" > watch.mobileprovision
+          base64 --decode <<< "$IPHONE_STUB_PROFILE" > stub.mobileprovision
+
+          keychain="$RUNNER_TEMP/signing.keychain-db"
+          password="$(uuidgen)"
+          security create-keychain -p "$password" "$keychain"
+          security set-keychain-settings -lut 21600 "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          security import certificate.p12 -f pkcs12 -k "$keychain" -P "$DISTRIBUTION_CERTIFICATE_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$password" "$keychain" > /dev/null
+          security list-keychains -d user -s "$keychain" login.keychain-db
+          identity="$(security find-identity -p codesigning "$keychain" | awk '$1 == "1)" { print $2; exit }')"
+          [ -n "$identity" ] || { echo "::error::DISTRIBUTION_CERTIFICATE has no certificate with its private key."; exit 1; }
+          echo "SIGNING_IDENTITY=$identity" >> "$GITHUB_ENV"
+
+      # For release-recipes.yml too, whose certificate isn't Apple's: the build only takes one that the Mac trusts.
+      - name: Trust the certificate
+        if: inputs.trust-certificate
+        run: |
+          security find-certificate -p "$RUNNER_TEMP/signing.keychain-db" > "$RUNNER_TEMP/certificate.pem"
+          sudo security add-trusted-cert -d -r trustRoot -p codeSign -k /Library/Keychains/System.keychain "$RUNNER_TEMP/certificate.pem"
+
+      - name: Build and sign the package
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/package"
+          dotnet build "$PROJECT" -f "$FRAMEWORK-watchos" -c Release -r ios-arm64 -p:BuildIpa=true \
+            "-p:ApplicationVersion=$((LAST_BUILD_NUMBER + GITHUB_RUN_NUMBER))" "-p:CodesignKey=$SIGNING_IDENTITY" \
+            "-p:CodesignProvision=$RUNNER_TEMP/watch.mobileprovision" "-p:WatchiousContainerProvision=$RUNNER_TEMP/stub.mobileprovision" \
+            "-p:WatchiousIpaPath=$RUNNER_TEMP/package/app.ipa"
+          cp -R "$(dirname "$PROJECT")/bin/Release/$FRAMEWORK-watchos/ios-arm64/"*.app.dSYM "$RUNNER_TEMP/package/"
+
+      # With the .dSYM, which names the methods in a crash report of exactly this build.
+      - name: Keep the package
+        uses: actions/upload-artifact@v7
+        with:
+          name: apple-watch-package
+          path: ${{ runner.temp }}/package
+          if-no-files-found: error
+
+      - name: Upload to TestFlight
+        if: ${{ !inputs.build-only }}
+        env:
+          API_KEY: ${{ secrets.APP_STORE_CONNECT_KEY }}
+          API_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          API_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+        run: |
+          set -euo pipefail
+          for secret in KEY KEY_ID ISSUER_ID; do
+            value="API_$secret"
+            [ -n "${!value}" ] || { echo "::error::The secret APP_STORE_CONNECT_$secret is missing."; exit 1; }
+          done
+          printf '%s\n' "$API_KEY" > "$RUNNER_TEMP/key.p8"
+          xcrun altool --upload-package "$RUNNER_TEMP/package/app.ipa" --api-key "$API_KEY_ID" --api-issuer "$API_ISSUER_ID" \
+            --p8-file-path "$RUNNER_TEMP/key.p8"

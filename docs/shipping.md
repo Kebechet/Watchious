@@ -6,6 +6,7 @@ links to its page, and was read in December 2026.
 
 - [Google Play](#google-play)
 - [App Store](#app-store)
+- [From CI](#from-ci)
 - [Reading a crash report](#reading-a-crash-report)
 
 Before that: try the app on a real watch ([signing for an Apple Watch](../README.md#signing-for-an-apple-watch)), and go through
@@ -126,7 +127,7 @@ dotnet build -f net10.0-watchos -c Release -r ios-arm64 -p:BuildIpa=true
 ```
 
 `bin/Release/net10.0-watchos/ios-arm64/<project>.ipa` is what you upload, with Apple's
-[Transporter app or `altool`](https://developer.apple.com/help/app-store-connect/manage-builds/upload-builds/). Raise `ApplicationVersion` for each
+[Transporter app or `altool`](https://developer.apple.com/help/app-store-connect/manage-builds/upload-builds/), or [from CI](#from-ci). Raise `ApplicationVersion` for each
 upload. The build then appears under TestFlight, where [100 people of your team](https://developer.apple.com/help/app-store-connect/test-a-beta-version/testflight-overview/)
 can install it at once, and up to 10,000 others after a review of the first build.
 
@@ -145,6 +146,80 @@ can install it at once, and up to 10,000 others after a review of the first buil
 | HealthKit | the data [must not be used for advertising](https://developer.apple.com/app-store/review/guidelines/#health-and-health-research), and nothing made up may be written to it. The app's description should mention the Health app |
 | A login | a demo account in the review notes |
 | Screenshots | one size for the whole listing, [any of Apple's](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/): 422x514 (Ultra 3 and 4), 416x496 (Series 10 to 12), 368x448 (SE), for example. [`dotnet build -t:WatchiousScreenshots -f net10.0-watchos`](../src/Watchious.Sdk/README.md#pictures-for-the-stores) makes them in the simulator, in each language of the listing |
+
+## From CI
+
+Two GitHub Actions workflows build the app, sign it with secrets and upload it. Copy the file for each store into your repository's
+`.github/workflows`, change the values under `env` (the project, the .NET and Xcode versions, the last version you uploaded), and add
+the secrets that its first lines list:
+
+| Workflow | Uploads to | Runs on |
+| --- | --- | --- |
+| [`ship-wear-os.yml`](../.github/workflows/ship-wear-os.yml) | Google Play's internal testing, or another track of yours | Linux |
+| [`ship-apple-watch.yml`](../.github/workflows/ship-apple-watch.yml) | TestFlight | macOS |
+
+They run when you start them (Actions > Ship to … > Run workflow), and "Only build and sign" tries everything but the upload. Each
+run raises the version number by itself. Watchious runs both every week on a demo app with keys made for the run.
+
+⚠️ Whoever can change a workflow in the repository can read its secrets. In a team, put them into an
+[environment](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments) that only your main branch
+may use, and name it in the job (`environment: stores`).
+
+### Google Play's secrets
+
+⚠️ Upload the first bundle by hand in the Play Console:
+[the API only changes an app that has one](https://developers.google.com/android-publisher/edits). Take the bundle that the workflow keeps
+with the run, and add the Wear OS form factor before ([In the Play Console](#in-the-play-console)).
+
+1. **`UPLOAD_KEYSTORE`** and **`UPLOAD_KEYSTORE_PASSWORD`:** the keystore of [the bundle](#the-bundle) as text, and its password.
+2. **`PLAY_SERVICE_ACCOUNT`:** in the Google Cloud Console, enable the
+   [Google Play Developer API](https://developers.google.com/android-publisher/getting_started) for a project, make a service account and a JSON
+   key for it. The secret is the content of that file. Then invite the account's e-mail address in the Play Console (Users and
+   permissions) with the permission "Release apps to testing tracks" for this app, which can't publish to production.
+
+The tracks for watches have [names of their own](https://developers.google.com/android-publisher/tracks#ff-track-name): `wear:qa` is internal
+testing, `wear:beta` open testing, and `wear:<name>` a closed test with that name. Until the app was published once, Play takes only
+drafts ("Only releases with status draft may be created on draft app"): choose "Upload as a draft" and release it in the Play Console.
+
+### TestFlight's secrets
+
+⚠️ The app's record has to be in App Store Connect before ([What to set up once](#what-to-set-up-once)).
+
+1. **`DISTRIBUTION_CERTIFICATE`** and **`DISTRIBUTION_CERTIFICATE_PASSWORD`:** in Keychain Access on the Mac, export the Apple Distribution
+   certificate together with its private key as a `.p12` file, with a password. The secrets are the file as text, and the password.
+2. **`WATCH_APP_PROFILE`** and **`IPHONE_STUB_PROFILE`:** the two App Store profiles as text, from
+   [developer.apple.com](https://developer.apple.com/account/resources/profiles/list). ⚠️ They are for one certificate: a new certificate needs new
+   profiles.
+3. **`APP_STORE_CONNECT_KEY`**, **`APP_STORE_CONNECT_KEY_ID`** and **`APP_STORE_CONNECT_ISSUER_ID`:** a
+   [team key](https://developer.apple.com/documentation/appstoreconnectapi/creating-api-keys-for-app-store-connect-api) with the role Developer
+   (App Store Connect > Users and Access > Integrations). ⚠️ Apple lets you download its file only once.
+
+A file as text, for a secret:
+
+```bash
+base64 -i certificate.p12 | pbcopy      # macOS
+base64 -w0 upload.keystore              # Linux
+```
+
+```powershell
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("$PWD\upload.keystore")) | Set-Clipboard
+```
+
+### Another CI system
+
+The steps are the same everywhere, and the two workflows have them as commands that run in any shell:
+
+1. **Wear OS**, on any computer: the .NET SDK, `dotnet workload install android`, a JDK (17 to 21) and the Android SDK. Write the keystore
+   from its secret to a file, then build [the bundle](#the-bundle) with `-p:ApplicationVersion=<a higher number>`.
+2. **Upload it** with four requests to the
+   [Google Play Developer API](https://developers.google.com/android-publisher/edits): open an edit, upload the bundle, put its version code on the
+   track, commit the edit. `gcloud` makes the access token from the service account's key. Until the commit nothing has changed in Play.
+3. **Apple Watch**, on a Mac with Xcode: the .NET SDK and `dotnet workload install ios android`. Import the `.p12` into a keychain made for
+   the run, and allow `codesign` to use it (`security set-key-partition-list`), or the build waits for someone to enter a password.
+   Then build [the package](#the-package) with `CodesignKey` (the certificate's SHA-1), `CodesignProvision`, `WatchiousContainerProvision` and
+   `ApplicationVersion`.
+4. **Upload it** with `xcrun altool --upload-package <file>.ipa --api-key <id> --api-issuer <id> --p8-file-path <file>.p8`. App Store Connect
+   takes a while to process it, and sends an e-mail when something is wrong with it.
 
 ## Reading a crash report
 

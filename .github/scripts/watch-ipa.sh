@@ -35,34 +35,7 @@ WATCH_ID="$(property WatchiousBundleIdentifier)"
 VERSION="$(property ApplicationDisplayVersion)"
 [ -n "$CONTAINER_ID" ] && [ -n "$WATCH_ID" ] || fail "the project names no bundle identifiers."
 
-# A provisioning profile is a property list in a signed message, whose signature only a watch and the App Store check.
-# HealthKit: the build refuses a profile without it for package-smoke.sh's app, which declares the entitlement.
-openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj "/CN=Watchious test" -keyout "$WORK/key.pem" -out "$WORK/certificate.pem" 2> /dev/null
-make_profile() {
-    cat > "$WORK/$1.plist" <<EOF
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0">
-<dict>
-    <key>Name</key><string>Watchious test, $1</string>
-    <key>ApplicationIdentifierPrefix</key><array><string>$TEAM</string></array>
-    <key>TeamIdentifier</key><array><string>$TEAM</string></array>
-    <key>Entitlements</key>
-    <dict>
-        <key>application-identifier</key><string>$TEAM.$2</string>
-        <key>beta-reports-active</key><true/>
-        <key>com.apple.developer.healthkit</key><true/>
-        <key>com.apple.developer.team-identifier</key><string>$TEAM</string>
-        <key>get-task-allow</key><false/>
-    </dict>
-</dict>
-</plist>
-EOF
-    openssl cms -sign -nodetach -binary -outform DER -signer "$WORK/certificate.pem" -inkey "$WORK/key.pem" \
-        -in "$WORK/$1.plist" -out "$WORK/$1.mobileprovision"
-}
-make_profile watch "$WATCH_ID"
-make_profile container "$CONTAINER_ID"
+"$(dirname "$0")/make-test-signing.sh" "$WORK" "$TEAM" "$CONTAINER_ID" "$WATCH_ID"
 
 # The iPhone stub's profile for the watch app, which has to stop the build with the reason.
 echo "== dotnet build $PROJECT with another app's provisioning profile"
