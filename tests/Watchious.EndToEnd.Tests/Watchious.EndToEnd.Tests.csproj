@@ -1,0 +1,28 @@
+<!-- The Counter sample, used as its user does (Kebechet.Watchious.Testing): without a watch, and on one (CounterWatch). -->
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+
+  <!-- The Counter sample's languages, which an app's own project finds itself (Watchious.Sdk.Localization.targets). -->
+  <ItemGroup>
+    <RuntimeHostConfigurationOption Include="Watchious.Languages" Value="en,ar,sk" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
+    <PackageReference Include="xunit.v3" Version="4.0.4" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="4.0.2" />
+    <PackageReference Include="Shouldly" Version="4.3.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Watchious.Testing\Watchious.Testing.csproj" />
+    <ProjectReference Include="..\..\samples\Watchious.Samples.Counter\Watchious.Samples.Counter.csproj" />
+  </ItemGroup>
+
+</Project>

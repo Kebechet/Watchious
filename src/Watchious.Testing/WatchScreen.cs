@@ -10,6 +10,9 @@ public abstract class WatchScreenOptions
     // How long the methods that wait for something do so at most.
     public TimeSpan Timeout { get; set; } = TimeSpan.FromSeconds(10);
 
+    // The page to open on top of the app's first one, as a tapped notification does: "/session/calm/3".
+    public string? Route { get; set; }
+
     // Whether an exception that the app didn't catch fails the test: the next call of WatchScreen or TestControl throws an
     // AppErrorException with it. False for a test about just that, which reads WatchScreen.Errors.
     public bool ThrowsAppErrors { get; set; } = true;
@@ -23,7 +26,7 @@ public abstract class WatchScreen : IAsyncDisposable
     private static readonly string[] DescribedAttributes = ["Subtitle", "Value", "IsOn", "SelectedIndex", "Description", "AutomationId"];
 
     private readonly WatchScreenOptions _options;
-    private readonly HostTree _tree = new();
+    private HostTree _tree = new();
     private readonly List<Exception> _errors = [];
     private TaskCompletionSource _changed = NewSignal();
 
@@ -87,10 +90,15 @@ public abstract class WatchScreen : IAsyncDisposable
 
     // await watch.WaitUntilAsync(() => watch.FindAll<Label>("Loading").Count == 0);
     // A control that the condition doesn't find counts as false.
-    public async Task WaitUntilAsync(
+    public Task WaitUntilAsync(
         Func<bool> condition,
         CancellationToken cancellationToken = default,
         [CallerArgumentExpression(nameof(condition))] string description = "")
+    {
+        return WaitUntilAsync(condition, _options.Timeout, description, cancellationToken);
+    }
+
+    private async Task WaitUntilAsync(Func<bool> condition, TimeSpan timeout, string description, CancellationToken cancellationToken)
     {
         var watch = Stopwatch.StartNew();
         while (true)
@@ -110,11 +118,11 @@ public abstract class WatchScreen : IAsyncDisposable
                 missing = exception;
             }
 
-            var left = _options.Timeout - watch.Elapsed;
+            var left = timeout - watch.Elapsed;
             if (left <= TimeSpan.Zero)
             {
                 throw new TimeoutException(
-                    missing?.Message ?? string.Create(CultureInfo.InvariantCulture, $"Waited {_options.Timeout.TotalSeconds:0.#} s in vain for {description}. {DescribeShown()}"),
+                    missing?.Message ?? string.Create(CultureInfo.InvariantCulture, $"Waited {timeout.TotalSeconds:0.#} s in vain for {description}. {DescribeShown()}"),
                     missing);
             }
 
@@ -154,7 +162,17 @@ public abstract class WatchScreen : IAsyncDisposable
     }
 
     // As a tapped notification does: the page opens on the app's first one. The app's ILaunchRouteHandler decides.
-    public abstract Task OpenRouteAsync(string route);
+    public async Task OpenRouteAsync(string route)
+    {
+        ArgumentNullException.ThrowIfNull(route);
+        var hasPage = await TryOpenRouteAsync(route);
+        if (!hasPage)
+        {
+            throw new ArgumentException($"The app has no page for {route}.", nameof(route));
+        }
+
+        Read(ThrowIfFailed);
+    }
 
     // What is on the screen, a control a line. The exceptions of this class have it too.
     public string Describe()
@@ -195,18 +213,23 @@ public abstract class WatchScreen : IAsyncDisposable
     // Sends an event as the watch does, and completes once the app has handled it.
     internal async Task UseAsync(UiNode node, string eventName, string? value)
     {
-        var handlerId = Read(() =>
+        while (true)
         {
-            // The watch itself turns the tabs, whether the page binds the SelectedIndex or not.
-            if (node.Type == "TabView" && eventName == "selected")
+            var handlerId = Read(() => node.Events[eventName]);
+            var problem = await DispatchAsync(handlerId, eventName, value);
+            Read(ThrowIfFailed);
+            if (problem is null)
             {
-                node.Attributes["SelectedIndex"] = value;
+                return;
             }
 
-            return node.Events[eventName];
-        });
-        await DispatchAsync(handlerId, eventName, value);
-        Read(ThrowIfFailed);
+            // The page has drawn the control anew since it was read, such as one with a timer. Its handler is another one now.
+            var isOutdated = Read(() => IsShown(node) && node.Events.TryGetValue(eventName, out var newId) && newId != handlerId);
+            if (!isOutdated)
+            {
+                throw new InvalidOperationException($"The app couldn't take the {eventName} event: {problem}");
+            }
+        }
     }
 
     internal void Read(Action read)
@@ -240,7 +263,31 @@ public abstract class WatchScreen : IAsyncDisposable
         }
     }
 
-    private protected abstract Task DispatchAsync(ulong eventHandlerId, string eventName, string? value);
+    // Null, or what kept the event from its handler.
+    private protected abstract Task<string?> DispatchAsync(ulong eventHandlerId, string eventName, string? value);
+
+    // False when the app has no such page.
+    private protected abstract Task<bool> TryOpenRouteAsync(string route);
+
+    private protected async Task ShowFirstPageAsync(TimeSpan timeout)
+    {
+        await WaitUntilAsync(() => HasPage, timeout, "the app's first page", CancellationToken.None);
+        if (_options.Route is not null)
+        {
+            await OpenRouteAsync(_options.Route);
+        }
+    }
+
+    // For an app that starts again.
+    private protected void Clear()
+    {
+        lock (Lock)
+        {
+            _tree = new HostTree();
+        }
+
+        SignalChange();
+    }
 
     private protected void ApplyPatches(ReadOnlySpan<byte> patches)
     {

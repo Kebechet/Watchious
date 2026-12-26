@@ -3,7 +3,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Watchious.Essentials;
 using Watchious.Hosting;
-using Watchious.Navigation;
 using Watchious.Preview;
 
 namespace Watchious.Testing;
@@ -73,7 +72,7 @@ public sealed class TestWatch : WatchScreen
         var watch = new TestWatch(createApp, options);
         try
         {
-            await watch.ShowAsync(options.Route);
+            await watch.ShowAsync(options.Timeout);
         }
         catch
         {
@@ -82,20 +81,6 @@ public sealed class TestWatch : WatchScreen
         }
 
         return watch;
-    }
-
-    public override async Task OpenRouteAsync(string route)
-    {
-        ArgumentNullException.ThrowIfNull(route);
-        var launchRoute = LaunchRoute.Parse(route);
-        if (launchRoute is null || !_app.Services.GetRequiredService<NavigationService>().HasPage(launchRoute))
-        {
-            throw new ArgumentException($"The app has no page for {route}.", nameof(route));
-        }
-
-        UseItsLanguage();
-        await _app.SettleAsync(_app.OpenRouteAsync(route));
-        Read(ThrowIfFailed);
     }
 
     public override async ValueTask DisposeAsync()
@@ -131,21 +116,38 @@ public sealed class TestWatch : WatchScreen
         Read(ThrowIfFailed);
     }
 
-    private protected override Task DispatchAsync(ulong eventHandlerId, string eventName, string? value)
+    private protected override async Task<string?> DispatchAsync(ulong eventHandlerId, string eventName, string? value)
     {
-        return RunInItsLanguage(() => _app.SettleAsync(_app.DispatchEventAsync(eventHandlerId, eventName, value)));
+        UseItsLanguage();
+        try
+        {
+            await _app.SettleAsync(_app.DispatchEventAsync(eventHandlerId, eventName, value));
+            return null;
+        }
+        catch (ArgumentException exception)
+        {
+            return exception.Message;
+        }
     }
 
-    private async Task ShowAsync(string? route)
+    private protected override async Task<bool> TryOpenRouteAsync(string route)
+    {
+        if (!_app.HasPage(route))
+        {
+            return false;
+        }
+
+        UseItsLanguage();
+        await _app.SettleAsync(_app.OpenRouteAsync(route));
+        return true;
+    }
+
+    private async Task ShowAsync(TimeSpan timeout)
     {
         UseItsLanguage();
         // On the thread pool, as on a watch: a page's own work mustn't hold up the test.
         await _app.SettleAsync(Task.Run(() => _app.StartAsync(_host)));
-        await WaitUntilAsync(() => HasPage, description: "the app's first page");
-        if (route is not null)
-        {
-            await OpenRouteAsync(route);
-        }
+        await ShowFirstPageAsync(timeout);
     }
 
     private void AddStandIns(IServiceCollection services)

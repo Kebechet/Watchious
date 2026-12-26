@@ -74,7 +74,10 @@ jobs:
         run: bash .github/scripts/pack.sh "$VERSION" artifacts/packages
 
       - name: Test
-        run: dotnet test --project tests/Watchious.Core.Tests/Watchious.Core.Tests.csproj -c Release
+        run: |
+          set -euo pipefail
+          dotnet test --project tests/Watchious.Core.Tests/Watchious.Core.Tests.csproj -c Release
+          dotnet test --project tests/Watchious.EndToEnd.Tests/Watchious.EndToEnd.Tests.csproj -c Release
 
       # The Compose host applies and draws the golden files that the tests above check.
       - name: Test the Wear OS host
@@ -125,6 +128,23 @@ jobs:
         with:
           name: device-tests-wearos
           path: tests/Watchious.Device.Tests/bin/Release/net10.0-android/android-x64/*-Signed.apk
+          if-no-files-found: error
+
+      # The emulator's job has neither the workload nor the sources' packages.
+      - name: Collect the end-to-end tests, and the Debug build that they use
+        run: |
+          set -euo pipefail
+          sample=samples/Watchious.Samples.Counter.App
+          mkdir -p artifacts/end-to-end
+          cp -r tests/Watchious.EndToEnd.Tests/bin/Release/net10.0 artifacts/end-to-end/tests
+          dotnet build "$sample/Watchious.Samples.Counter.App.csproj" -f net10.0-android -c Debug -r android-x64 -p:EmbedAssembliesIntoApk=true -nologo
+          cp "$sample"/bin/Debug/net10.0-android/android-x64/*-Signed.apk artifacts/end-to-end/
+
+      - name: Upload the end-to-end tests
+        uses: actions/upload-artifact@v7
+        with:
+          name: end-to-end-tests-wearos
+          path: artifacts/end-to-end
           if-no-files-found: error
 
       - name: Upload the packages
@@ -272,6 +292,21 @@ jobs:
           name: device-tests-wearos
           path: ${{ runner.temp }}/device-tests
 
+      - name: Download the end-to-end tests
+        uses: actions/download-artifact@v8
+        with:
+          name: end-to-end-tests-wearos
+          path: ${{ runner.temp }}/end-to-end
+
+      - name: Install the .NET runtime of the end-to-end tests
+        run: |
+          set -euo pipefail
+          install_dir="$RUNNER_TEMP/dotnet"
+          curl -sSL https://dot.net/v1/dotnet-install.sh -o "$RUNNER_TEMP/dotnet-install.sh"
+          bash "$RUNNER_TEMP/dotnet-install.sh" --channel 10.0 --runtime aspnetcore --install-dir "$install_dir" --no-path
+          echo "DOTNET_ROOT=$install_dir" >> "$GITHUB_ENV"
+          echo "$install_dir" >> "$GITHUB_PATH"
+
       # https://github.blog/changelog/2024-04-02-github-actions-hardware-accelerated-android-virtualization-now-available/
       - name: Let the emulator use the hardware
         run: |
@@ -292,7 +327,7 @@ jobs:
           mv "$tools/24.0" "$tools/latest"
           "$tools/latest/bin/sdkmanager" --version
 
-      - name: Start the apps and use them, and run the device tests
+      - name: Start the apps and use them, and run the device tests and the end-to-end tests
         uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: ${{ matrix.api-level }}
@@ -304,6 +339,8 @@ jobs:
             adb shell dumpsys battery unplug
             python3 .github/scripts/start-wear-apks.py "$RUNNER_TEMP/wear-logs" "$RUNNER_TEMP"/apks/*.apk
             python3 .github/scripts/run-device-tests.py wearos "$RUNNER_TEMP/wear-logs/device-tests" "$RUNNER_TEMP"/device-tests/*.apk
+            adb install -r -g "$RUNNER_TEMP"/end-to-end/*.apk
+            WATCHIOUS_TEST_WATCH=wearos dotnet "$RUNNER_TEMP/end-to-end/tests/Watchious.EndToEnd.Tests.dll" || { adb logcat -d > "$RUNNER_TEMP/wear-logs/end-to-end.txt"; exit 1; }
 
       - name: Upload the logs and screenshots
         if: ${{ !cancelled() }}
@@ -440,6 +477,14 @@ jobs:
           tests=tests/Watchious.Device.Tests
           dotnet build "$tests/Watchious.Device.Tests.csproj" -p:WatchiousAppDotNet=${{ matrix.framework }} -f ${{ matrix.framework }}-watchos -c Release -nologo
           python3 .github/scripts/run-device-tests.py watchos "$RUNNER_TEMP/device-tests" "$tests"/bin/Release/${{ matrix.framework }}-watchos/iossimulator-arm64/*.app
+
+      # They run on .NET 10 alone.
+      - name: Run the end-to-end tests in the watchOS simulator
+        if: ${{ matrix.framework == 'net10.0' }}
+        run: |
+          set -euo pipefail
+          dotnet build samples/Watchious.Samples.Counter.App/Watchious.Samples.Counter.App.csproj -t:Run -f net10.0-watchos -nologo
+          WATCHIOUS_TEST_WATCH=watchos dotnet test --project tests/Watchious.EndToEnd.Tests/Watchious.EndToEnd.Tests.csproj -c Release
 
       # Without signing secrets, so that it also runs for a fork's pull request.
       - name: Build and check an App Store package

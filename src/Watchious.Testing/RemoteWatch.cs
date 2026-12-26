@@ -1,0 +1,237 @@
+using System.Globalization;
+using System.Net;
+using System.Net.Sockets;
+using System.Net.WebSockets;
+using System.Security.Cryptography;
+using System.Text.Json;
+using Microsoft.AspNetCore.Builder;
+using Watchious.Hosting;
+using Watchious.Preview;
+
+namespace Watchious.Testing;
+
+public sealed class RemoteWatchOptions : WatchScreenOptions
+{
+    // How long the app may take from its start until it shows its first page.
+    public TimeSpan StartTimeout { get; set; } = TimeSpan.FromSeconds(60);
+}
+
+// An app that runs on a watch, an emulator or a simulator, with the real watch APIs. A test looks at it and uses it as a TestWatch:
+//     await using var watch = await RemoteWatch.StartAsync(new WearOSApp("com.companyname.myapp"));
+//     await watch.Find<Button>("+1").TapAsync();
+//     watch.Find<Label>("Count: 1");
+// Only a Debug build of the app takes part, which has to be installed. What it stored earlier is still there. Its events go to the app
+// itself and not through the watch's touch screen, and a control counts as shown however the watch draws it. As the app is
+// started anew for each RemoteWatch, two on the same watch can't be used at the same time.
+public sealed class RemoteWatch : WatchScreen
+{
+    private readonly RemoteApp _remoteApp;
+    private readonly RemoteWatchOptions _options;
+    private readonly InspectorRelay _relay = new();
+    private readonly CancellationTokenSource _stopping = new();
+    private readonly Dictionary<string, TaskCompletionSource<string?>> _answers = [];
+    private readonly List<string> _log = [];
+    private readonly string _token = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(16));
+    private readonly WebApplication _inspector;
+    private Task _listening = Task.CompletedTask;
+    private bool _isConnected;
+    private int _requestCount;
+
+    private RemoteWatch(RemoteApp app, RemoteWatchOptions options)
+        : base(options)
+    {
+        _remoteApp = app;
+        _options = options;
+        var url = app.IsOnNetwork ? "http://0.0.0.0:0" : "http://127.0.0.1:0";
+        _inspector = WatchiousInspector.Start(new WatchiousInspectorOptions { Url = url, AccessToken = _token, OpenBrowser = false }, _relay);
+    }
+
+    // The app's log, the oldest line first: "Information MyApp.HomePage: The page was opened."
+    public IReadOnlyList<string> Log => Read<IReadOnlyList<string>>(() => [.. _log]);
+
+    // Starts the app, anew when it runs already, and completes once its first page is there, or the one of the options' Route.
+    public static async Task<RemoteWatch> StartAsync(RemoteApp app, RemoteWatchOptions? options = null, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(app);
+        options ??= new RemoteWatchOptions();
+        var watch = new RemoteWatch(app, options);
+        try
+        {
+            await watch.ConnectAsync(cancellationToken);
+            await watch.ShowFirstPageAsync(options.StartTimeout);
+        }
+        catch
+        {
+            // What failed first says more than what fails after it.
+            await watch.DisposeAsync().AsTask().ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+            throw;
+        }
+
+        return watch;
+    }
+
+    // Ends the app too.
+    public override async ValueTask DisposeAsync()
+    {
+        try
+        {
+            await _remoteApp.StopAsync();
+        }
+        finally
+        {
+            await _stopping.CancelAsync();
+            await _listening;
+            await _inspector.DisposeAsync();
+            _stopping.Dispose();
+        }
+    }
+
+    private protected override Task<string?> DispatchAsync(ulong eventHandlerId, string eventName, string? value)
+    {
+        return AskAsync(new InspectorRequest(Id: eventHandlerId, Name: eventName, Value: value));
+    }
+
+    private protected override async Task<bool> TryOpenRouteAsync(string route)
+    {
+        var problem = await AskAsync(new InspectorRequest(Route: route));
+        return problem is null;
+    }
+
+    private async Task ConnectAsync(CancellationToken cancellationToken)
+    {
+        await _inspector.StartAsync(cancellationToken);
+        _listening = ListenAsync();
+        var port = new Uri(_inspector.Urls.First()).Port;
+        var computer = _remoteApp.IsOnNetwork ? FindAddressInNetwork() : "localhost";
+        await _remoteApp.StartAsync(new Uri($"http://{computer}:{port}/{_token}/inspector/app"), cancellationToken);
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        while (!Read(() => _isConnected))
+        {
+            if (watch.Elapsed > _options.StartTimeout)
+            {
+                throw new TimeoutException(string.Create(
+                    CultureInfo.InvariantCulture,
+                    $"{_remoteApp} was started, but didn't call back within {_options.StartTimeout.TotalSeconds:0.#} s. Only a Debug build does so."));
+            }
+
+            await Task.Delay(50, cancellationToken);
+        }
+    }
+
+    // The app answers once it has handled the request and the watch shows the result.
+    private async Task<string?> AskAsync(InspectorRequest request)
+    {
+        var id = Interlocked.Increment(ref _requestCount).ToString(CultureInfo.InvariantCulture);
+        var answer = new TaskCompletionSource<string?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        Read(() =>
+        {
+            ThrowIfFailed();
+            if (!_isConnected)
+            {
+                throw Ended();
+            }
+
+            _answers.Add(id, answer);
+        });
+        _relay.EnqueueFromPage(JsonSerializer.SerializeToUtf8Bytes(request with { Request = id }, InspectorJsonContext.Default.InspectorRequest));
+        try
+        {
+            return await answer.Task.WaitAsync(_options.Timeout);
+        }
+        catch (TimeoutException)
+        {
+            Read(ThrowIfFailed);
+            throw new TimeoutException(string.Create(
+                CultureInfo.InvariantCulture,
+                $"{_remoteApp} didn't answer within {_options.Timeout.TotalSeconds:0.#} s. It may have ended, its page {Route} may be busy, or the watch has put it to sleep."));
+        }
+        finally
+        {
+            Read(() => _answers.Remove(id));
+        }
+    }
+
+    private async Task ListenAsync()
+    {
+        try
+        {
+            await foreach (var (bytes, type) in _relay.ListenAsync(_stopping.Token))
+            {
+                if (type == WebSocketMessageType.Binary)
+                {
+                    ApplyPatches(bytes);
+                }
+                else
+                {
+                    Receive(JsonDocument.Parse(bytes).RootElement);
+                }
+            }
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception exception)
+        {
+            // Another version of Watchious than the test's, perhaps.
+            AddError(new InvalidOperationException($"{_remoteApp} sent something that the test can't read: {exception.Message}", exception));
+            Disconnect();
+        }
+    }
+
+    private void Receive(JsonElement message)
+    {
+        if (message.TryGetProperty("answer", out var answer))
+        {
+            var id = answer.GetProperty("request").GetString()!;
+            Read(() => _answers.GetValueOrDefault(id))?.TrySetResult(answer.GetProperty("problem").GetString());
+        }
+        else if (message.TryGetProperty("uncaught", out var exception))
+        {
+            AddError(new RemoteAppException(exception.GetString()!));
+        }
+        else if (message.TryGetProperty("log", out var line))
+        {
+            var text = $"{line.GetProperty("level").GetString()} {line.GetProperty("category").GetString()}: {line.GetProperty("message").GetString()}";
+            Read(() => _log.Add(text));
+        }
+        else if (message.TryGetProperty("status", out var status))
+        {
+            if (status.GetString() == "reset")
+            {
+                Clear();
+                Read(() => _isConnected = true);
+            }
+            else if (status.GetString() == "waiting")
+            {
+                Disconnect();
+            }
+        }
+    }
+
+    // The app has ended, or its activity was replaced, in which case it calls again.
+    private void Disconnect()
+    {
+        var waiting = Read(() =>
+        {
+            _isConnected = false;
+            return _answers.Values.ToArray();
+        });
+        foreach (var answer in waiting)
+        {
+            answer.TrySetException(Ended());
+        }
+    }
+
+    private InvalidOperationException Ended()
+    {
+        return new InvalidOperationException($"{_remoteApp} has ended. If nothing in the test or the app's Log tells why, another test may have started it anew.");
+    }
+
+    // Of the network that leads out of this computer. Nothing is sent: 192.0.2.1 is an address for documentation.
+    private static string FindAddressInNetwork()
+    {
+        using var socket = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
+        socket.Connect("192.0.2.1", 9);
+        return ((IPEndPoint)socket.LocalEndPoint!).Address.ToString();
+    }
+}

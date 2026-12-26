@@ -1,0 +1,110 @@
+using System.Text.Json;
+
+namespace Watchious.Testing;
+
+// An app in the watchOS simulator or on an Apple Watch, by its bundle identifier: the ApplicationId with .watchkitapp behind it. The test
+// has to run on the Mac.
+public sealed class WatchOSApp(string bundleIdentifier) : RemoteApp
+{
+    private bool _isStarted;
+    private int _processId;
+
+    // The name or the UDID of the simulator, which is started if need be. By default the one that runs already.
+    public string? Simulator { get; init; }
+
+    // The name or the UDID of an Apple Watch, instead of a simulator. It has to be on the Mac's network.
+    public string? Device { get; init; }
+
+    protected internal override bool IsOnNetwork => Device is not null;
+
+    public override string ToString()
+    {
+        return $"The app {bundleIdentifier}";
+    }
+
+    protected internal override async Task StartAsync(Uri inspectorUrl, CancellationToken cancellationToken)
+    {
+        if (!OperatingSystem.IsMacOS())
+        {
+            throw new PlatformNotSupportedException("Apple Watch apps, also those in the simulator, can only be tested on a Mac.");
+        }
+
+        var argument = $"--watchious-inspector={inspectorUrl}";
+        if (Device is not null)
+        {
+            await StartOnDeviceAsync(argument, cancellationToken);
+            return;
+        }
+
+        if (Simulator is not null)
+        {
+            await SimctlAsync(["bootstatus", Simulator, "-b"], cancellationToken);
+        }
+
+        try
+        {
+            await SimctlAsync(["get_app_container", Simulator ?? "booted", bundleIdentifier], cancellationToken);
+        }
+        catch (InvalidOperationException exception) when (exception.Message.Contains("No such file", StringComparison.Ordinal))
+        {
+            throw new InvalidOperationException($"{this} isn't in the simulator. dotnet build -t:Run -f net10.0-watchos puts it there.", exception);
+        }
+
+        await TerminateAsync();
+        await SimctlAsync(["launch", Simulator ?? "booted", bundleIdentifier, argument], cancellationToken);
+        _isStarted = true;
+    }
+
+    protected internal override async Task StopAsync()
+    {
+        if (!_isStarted)
+        {
+            return;
+        }
+
+        _isStarted = false;
+        if (Device is not null)
+        {
+            await Tool.RunAsync("xcrun", ["devicectl", "device", "process", "terminate", "--device", Device, "--pid", $"{_processId}"], CancellationToken.None);
+            return;
+        }
+
+        await TerminateAsync();
+    }
+
+    private static Task<string> SimctlAsync(string[] arguments, CancellationToken cancellationToken)
+    {
+        return Tool.RunAsync("xcrun", ["simctl", .. arguments], cancellationToken);
+    }
+
+    private async Task StartOnDeviceAsync(string argument, CancellationToken cancellationToken)
+    {
+        var resultFile = Path.GetTempFileName();
+        try
+        {
+            await Tool.RunAsync(
+                "xcrun",
+                ["devicectl", "device", "process", "launch", "--terminate-existing", "--device", Device!, "--json-output", resultFile, bundleIdentifier, "--", argument],
+                cancellationToken);
+            using var result = JsonDocument.Parse(await File.ReadAllBytesAsync(resultFile, cancellationToken));
+            _processId = result.RootElement.GetProperty("result").GetProperty("process").GetProperty("processIdentifier").GetInt32();
+            _isStarted = true;
+        }
+        finally
+        {
+            File.Delete(resultFile);
+        }
+    }
+
+    // An app that doesn't run is no failure.
+    private async Task TerminateAsync()
+    {
+        try
+        {
+            await SimctlAsync(["terminate", Simulator ?? "booted", bundleIdentifier], CancellationToken.None);
+        }
+        catch (InvalidOperationException)
+        {
+        }
+    }
+}

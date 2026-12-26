@@ -75,11 +75,12 @@ public sealed class WatchiousApp : IAsyncDisposable
             var loggerFactory = _services.GetRequiredService<ILoggerFactory>();
             if (InspectorUrl is not null)
             {
-                _inspector = new InspectorHost(host, InspectorUrl, DispatchEventAsync, loggerFactory.CreateLogger<InspectorHost>());
+                _inspector = new InspectorHost(host, InspectorUrl, this, loggerFactory.CreateLogger<InspectorHost>());
                 loggerFactory.AddProvider(new InspectorLoggerProvider(_inspector));
                 host = _inspector;
             }
 
+            _errors.Inspector = _inspector;
             _errors.Host = host;
             await StartServicesAsync();
             // A tap on a page under the top one, or under a dialog, came before that reached the screen (WatchiousNavigationRoot).
@@ -210,6 +211,13 @@ public sealed class WatchiousApp : IAsyncDisposable
     internal async Task SettleAsync(Task work)
     {
         await Task.WhenAny(work, Task.Delay(SettleTime));
+        // What waits for its turn, such as a page that another thread told of a change, or the work itself in a busy app.
+        var renderer = _renderer;
+        if (renderer is not null)
+        {
+            await renderer.Dispatcher.InvokeAsync(() => { });
+        }
+
         if (work.IsCompleted)
         {
             await work;
@@ -218,13 +226,13 @@ public sealed class WatchiousApp : IAsyncDisposable
         {
             _ = ObserveAsync(work);
         }
+    }
 
-        // What waits for its turn, such as a page that another thread told of a change.
-        var renderer = _renderer;
-        if (renderer is not null)
-        {
-            await renderer.Dispatcher.InvokeAsync(() => { });
-        }
+    // For tests.
+    internal bool HasPage(string routeOrLink)
+    {
+        var route = LaunchRoute.Parse(routeOrLink);
+        return route is not null && _navigation.HasPage(route);
     }
 
     // For an exception nothing in the app caught, such as one from StartAsync or DispatchEventAsync: it is logged, the
@@ -291,6 +299,7 @@ public sealed class WatchiousApp : IAsyncDisposable
             await inspector.DisposeAsync();
         }
 
+        _errors.Inspector = null;
         _errors.Host = null;
         _host = null;
     }

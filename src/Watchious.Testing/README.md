@@ -22,14 +22,21 @@ public async Task PlusOne_Counts()
 }
 ```
 
-The app's pages, services and navigation are the real ones. The watch APIs are stand-ins that the test sets, the same as in the
+`RemoteWatch` runs the same test with a Debug build of the app on a Wear OS watch or emulator, in the watchOS simulator or on an Apple
+Watch:
+
+```csharp
+await using var watch = await RemoteWatch.StartAsync(new WearOSApp("com.companyname.mywatchapp"));
+```
+
+In a `TestWatch` the app's pages, services and navigation are the real ones. The watch APIs are stand-ins that the test sets, the same as in the
 [preview](https://github.com/Kebechet/Watchious#the-simulated-watch): the battery, the heart rate, the user's way, the phone, and
 the answer to a permission question.
 
 ## When an app needs it
 
-When its tests shall cover the pages and not only the services behind them. How a control is drawn is the platform's own matter,
-so that needs a watch, an emulator or a simulator.
+When its tests shall cover the pages and not only the services behind them. How a control is drawn is the platform's own matter, which no
+test sees.
 
 ## A test project
 

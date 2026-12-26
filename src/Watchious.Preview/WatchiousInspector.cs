@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
 using System.Diagnostics;
 using System.Net.WebSockets;
+using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.Json;
 using System.Threading.Channels;
@@ -52,8 +53,9 @@ public static class WatchiousInspector
         await server.WaitForShutdownAsync(cancellationToken);
     }
 
-    internal static WebApplication Start(WatchiousInspectorOptions options)
+    internal static WebApplication Start(WatchiousInspectorOptions options, InspectorRelay? relay = null)
     {
+        relay ??= new InspectorRelay();
         var builder = WebApplication.CreateSlimBuilder();
         builder.WebHost.UseUrls(options.Url);
         builder.Logging.SetMinimumLevel(LogLevel.Warning);
@@ -62,7 +64,6 @@ public static class WatchiousInspector
         web.UseDevelopmentToken(options.AccessToken ?? DevelopmentToken.ReadOrCreate());
         web.UseWebSockets();
 
-        var relay = new InspectorRelay();
         web.MapGet("/", () => Results.Content(PageResources.Read("inspector.html"), "text/html"));
         web.MapGet("/preview.js", () => Results.Content(PageResources.Read("preview.js"), "text/javascript"));
         web.MapGet("/inspector.js", () => Results.Content(PageResources.Read("inspector.js"), "text/javascript"));
@@ -220,19 +221,8 @@ internal sealed class InspectorRelay
 
     public async Task RunPageAsync(WebSocket socket, CancellationToken cancellationToken)
     {
-        var page = new Page(socket);
-        lock (_lock)
-        {
-            page.Enqueue(_app is null ? WaitingMessage : ConnectedMessage, WebSocketMessageType.Text);
-            foreach (var batch in _batches)
-            {
-                page.Enqueue(batch, WebSocketMessageType.Binary);
-            }
-
-            _pages.Add(page);
-        }
-
-        var sending = page.SendQueuedAsync(cancellationToken);
+        var page = Connect();
+        var sending = page.SendQueuedAsync(socket, cancellationToken);
         try
         {
             await foreach (var (bytes, type) in Page.ReceiveAsync(socket, cancellationToken))
@@ -245,14 +235,54 @@ internal sealed class InspectorRelay
         }
         finally
         {
-            lock (_lock)
-            {
-                _pages.Remove(page);
-            }
-
-            page.Complete();
+            Disconnect(page);
             await sending;
         }
+    }
+
+    // What a page gets, for a test in this process, until it is disposed. The page's events go to EnqueueFromPage.
+    public async IAsyncEnumerable<(byte[] Bytes, WebSocketMessageType Type)> ListenAsync(
+        [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        var page = Connect();
+        try
+        {
+            await foreach (var message in page.ReadAllAsync(cancellationToken))
+            {
+                yield return message;
+            }
+        }
+        finally
+        {
+            Disconnect(page);
+        }
+    }
+
+    private Page Connect()
+    {
+        var page = new Page();
+        lock (_lock)
+        {
+            page.Enqueue(_app is null ? WaitingMessage : ConnectedMessage, WebSocketMessageType.Text);
+            foreach (var batch in _batches)
+            {
+                page.Enqueue(batch, WebSocketMessageType.Binary);
+            }
+
+            _pages.Add(page);
+        }
+
+        return page;
+    }
+
+    private void Disconnect(Page page)
+    {
+        lock (_lock)
+        {
+            _pages.Remove(page);
+        }
+
+        page.Complete();
     }
 
     // The app reads its events as one JSON array of the page's messages, so a message that isn't a JSON object would
@@ -404,7 +434,7 @@ internal sealed class InspectorRelay
         }
     }
 
-    private sealed class Page(WebSocket socket)
+    private sealed class Page
     {
         private readonly Channel<(byte[] Bytes, WebSocketMessageType Type)> _queue =
             Channel.CreateUnbounded<(byte[] Bytes, WebSocketMessageType Type)>(new UnboundedChannelOptions { SingleReader = true });
@@ -419,11 +449,16 @@ internal sealed class InspectorRelay
             _queue.Writer.TryComplete();
         }
 
-        public async Task SendQueuedAsync(CancellationToken cancellationToken)
+        public IAsyncEnumerable<(byte[] Bytes, WebSocketMessageType Type)> ReadAllAsync(CancellationToken cancellationToken)
+        {
+            return _queue.Reader.ReadAllAsync(cancellationToken);
+        }
+
+        public async Task SendQueuedAsync(WebSocket socket, CancellationToken cancellationToken)
         {
             try
             {
-                await foreach (var (bytes, type) in _queue.Reader.ReadAllAsync(cancellationToken))
+                await foreach (var (bytes, type) in ReadAllAsync(cancellationToken))
                 {
                     await socket.SendAsync(bytes, type, endOfMessage: true, cancellationToken);
                 }
@@ -436,7 +471,7 @@ internal sealed class InspectorRelay
 
         public static async IAsyncEnumerable<(byte[] Bytes, WebSocketMessageType Type)> ReceiveAsync(
             WebSocket socket,
-            [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken)
+            [EnumeratorCancellation] CancellationToken cancellationToken)
         {
             var buffer = new byte[16 * 1024];
             using var message = new MemoryStream();

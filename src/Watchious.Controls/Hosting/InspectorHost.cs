@@ -9,6 +9,7 @@ namespace Watchious.Hosting;
 // Mirrors a running app to the Watchious inspector (dotnet run -f net10.0 -- --inspector on the developer's
 // machine): every patch batch the native host gets, the events the watch dispatches, the app's log and the errors, and
 // it dispatches the events the inspector page sends. The native host keeps working if the inspector is unreachable.
+// Kebechet.Watchious.Testing's RemoteWatch is such an inspector too, which a test uses the app through.
 //
 // Plain HTTP requests, because a real Apple Watch gives apps no sockets, and WebSockets only while they stream audio
 // (https://developer.apple.com/documentation/technotes/tn3135-low-level-networking-on-watchos); URLSession's HTTP is what
@@ -34,7 +35,7 @@ internal sealed class InspectorHost : IWatchiousHost, IAsyncDisposable
     private static readonly TimeSpan StopTimeout = TimeSpan.FromSeconds(2);
 
     private readonly IWatchiousHost _host;
-    private readonly Func<ulong, string, string?, Task> _dispatchEventAsync;
+    private readonly WatchiousApp _app;
     private readonly ILogger _logger;
     private readonly HttpClient _http = CreateHttpClient();
     private readonly CancellationTokenSource _stopping = new();
@@ -43,15 +44,16 @@ internal sealed class InspectorHost : IWatchiousHost, IAsyncDisposable
 
     private readonly Task _connection;
     private volatile bool _isStopped;
+    private volatile Task _lastApplied = Task.CompletedTask;
 
     public InspectorHost(
         IWatchiousHost host,
         Uri inspectorUrl,
-        Func<ulong, string, string?, Task> dispatchEventAsync,
+        WatchiousApp app,
         ILogger logger)
     {
         _host = host;
-        _dispatchEventAsync = dispatchEventAsync;
+        _app = app;
         _logger = logger;
         _connection = RunAsync(inspectorUrl, _stopping.Token);
     }
@@ -59,6 +61,7 @@ internal sealed class InspectorHost : IWatchiousHost, IAsyncDisposable
     public Task ApplyPatches(ReadOnlySpan<byte> patches)
     {
         var applied = _host.ApplyPatches(patches);
+        _lastApplied = applied;
         if (!_isStopped)
         {
             Enqueue(new OutgoingMessage(BatchFrame, patches.ToArray()));
@@ -71,6 +74,12 @@ internal sealed class InspectorHost : IWatchiousHost, IAsyncDisposable
     {
         _host.ReportError(exception);
         WriteJson(new Dictionary<string, string> { ["error"] = exception.ToString() });
+    }
+
+    // Also what a page shows itself, or what only a developer hears of.
+    public void ReportUncaught(Exception exception)
+    {
+        WriteJson(new Dictionary<string, string> { ["uncaught"] = exception.ToString() });
     }
 
     public void ReportEvent(ulong eventHandlerId, string eventName, string? value)
@@ -219,11 +228,11 @@ internal sealed class InspectorHost : IWatchiousHost, IAsyncDisposable
                 }
 
                 var json = await response.Content.ReadAsByteArrayAsync(cancellationToken);
-                foreach (var pageEvent in ReadEvents(json))
+                foreach (var request in ReadRequests(json))
                 {
                     // Not awaited, as on the watch hosts: a handler that waits for a later click must not hold that click
                     // up.
-                    _ = DispatchFromPageAsync(pageEvent);
+                    _ = request.Request is null ? DispatchFromPageAsync(request) : AnswerAsync(request, request.Request);
                 }
             }
         }
@@ -251,11 +260,11 @@ internal sealed class InspectorHost : IWatchiousHost, IAsyncDisposable
 
     // The inspector sends only JSON objects; a batch that still can't be read is skipped, so that it doesn't end the
     // inspector's clicks.
-    private static InspectorEvent[] ReadEvents(byte[] json)
+    private static InspectorRequest[] ReadRequests(byte[] json)
     {
         try
         {
-            return JsonSerializer.Deserialize(json, InspectorJsonContext.Default.InspectorEventArray) ?? [];
+            return JsonSerializer.Deserialize(json, InspectorJsonContext.Default.InspectorRequestArray) ?? [];
         }
         catch (JsonException)
         {
@@ -266,16 +275,45 @@ internal sealed class InspectorHost : IWatchiousHost, IAsyncDisposable
     // An exception in the app's handler reaches the watch through the renderer. What fails here is the dispatch
     // itself, such as a click on a handler that a newer batch replaced before the page showed it: that is the
     // inspector's problem, so only the inspector hears of it and the watch keeps its screen.
-    private async Task DispatchFromPageAsync(InspectorEvent pageEvent)
+    private async Task DispatchFromPageAsync(InspectorRequest request)
     {
         try
         {
-            await _dispatchEventAsync(pageEvent.Id, pageEvent.Name, pageEvent.Value);
+            await _app.DispatchEventAsync(request.Id, request.Name ?? "", request.Value);
         }
         catch (Exception exception)
         {
             WriteJson(new Dictionary<string, string> { ["error"] = exception.ToString() });
         }
+    }
+
+    // A test goes on once the app has done what it was asked to, or waits for something itself, and the watch shows that.
+    private async Task AnswerAsync(InspectorRequest request, string id)
+    {
+        string? problem = null;
+        try
+        {
+            if (request.Route is null)
+            {
+                await _app.SettleAsync(_app.DispatchEventAsync(request.Id, request.Name ?? "", request.Value));
+            }
+            else if (_app.HasPage(request.Route))
+            {
+                await _app.SettleAsync(_app.OpenRouteAsync(request.Route));
+            }
+            else
+            {
+                problem = $"The app has no page for {request.Route}.";
+            }
+        }
+        catch (Exception exception)
+        {
+            problem = exception.Message;
+        }
+
+        // The renderer takes care of a batch that failed.
+        await _lastApplied.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+        WriteJson(new InspectorAnswer(new InspectorAnswerLine(id, problem)));
     }
 
     private static Uri Endpoint(Uri inspectorUrl, string relative)
@@ -286,8 +324,16 @@ internal sealed class InspectorHost : IWatchiousHost, IAsyncDisposable
     private readonly record struct OutgoingMessage(byte Kind, byte[] Payload);
 }
 
-// The inspector's event message, in both directions: {"id": 1, "name": "click", "value": null}.
+// To the inspector: {"id": 1, "name": "click", "value": null}.
 internal sealed record InspectorEvent(ulong Id, string Name, string? Value);
+
+// To the app: an event as above, or {"route": "/session"}. With a "request": "7", it gets an InspectorAnswer.
+internal sealed record InspectorRequest(ulong Id = 0, string? Name = null, string? Value = null, string? Route = null, string? Request = null);
+
+// To the inspector: {"answer": {"request": "7", "problem": null}}.
+internal sealed record InspectorAnswer(InspectorAnswerLine Answer);
+
+internal sealed record InspectorAnswerLine(string Request, string? Problem);
 
 // To the inspector only: {"log": {"level": "Information", "category": "MyApp.HomePage", "message": "..."}}.
 internal sealed record InspectorLog(InspectorLogLine Log);
