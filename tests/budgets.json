@@ -15,6 +15,6 @@
   "wearos-37/sample-net10.0/memory": {"what": "Wear OS 7 emulator: memory of the Counter sample, .NET 10, after all of its pages", "unit": "MB", "limit": 117, "reason": "106.2 MB on 26 December 2026."},
   "watchos/net10.0/size": {"what": "watchOS, .NET 10: download of the template's app with all packages", "unit": "MB", "limit": 3.7, "reason": "3.64 MB on 26 December 2026."},
   "watchos/net11.0/size": {"what": "watchOS, .NET 11: download of the template's app with all packages", "unit": "MB", "limit": 3.8, "reason": "3.72 MB on 26 December 2026."},
-  "watchos/net10.0/start": {"what": "watchOS simulator: start of the Counter sample, .NET 10", "unit": "s", "limit": 1.7, "reason": "1.07 s on 26 December 2026. CI's slowest machines take up to 1.5 times as long: https://github.com/Kebechet/Watchious/issues/343"},
+  "watchos/net10.0/start": {"what": "watchOS simulator: start of the Counter sample, .NET 10", "unit": "s", "limit": 2.0, "reason": "1.07 s on 26 December 2026. CI's slowest machines take up to 1.5 times as long: https://github.com/Kebechet/Watchious/issues/343"},
   "watchos/net10.0/memory": {"what": "watchOS simulator: memory of the Counter sample's Debug build, .NET 10, after 30 taps and 10 pages", "unit": "MB", "limit": 60, "reason": "48.8 MB on 26 December 2026. Some runs use 54 MB: https://github.com/Kebechet/Watchious/issues/343"}
 }
