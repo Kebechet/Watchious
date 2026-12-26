@@ -211,6 +211,12 @@ reason means:
 *Error.* iOS installs a watch app from inside an iPhone app only when its bundle identifier begins with the iPhone app's and a
 dot. Give both projects the same `ApplicationId`, or set `WatchiousBundleIdentifier` in the watch project.
 
+### WATCHIOUS036
+
+*Error.* The watch app inside an iPhone app has another version than the iPhone app, which App Store Connect refuses. The build
+passes the iPhone project's `ApplicationDisplayVersion` and `ApplicationVersion` on to the watch app, but a `CFBundleShortVersionString`
+or `CFBundleVersion` in the watch project's `Platforms/watchOS/Info.plist` wins over them. Remove both keys there.
+
 ### WATCHIOUS023
 
 *Warning of the watchOS build.* The code opens a socket with .NET's own classes: `Socket`, `TcpClient`, `TcpListener`,

@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Text.RegularExpressions;
 using Shouldly;
 using Xunit;
@@ -111,17 +110,9 @@ public sealed partial class HostExtensionTests
             </Project>
             """);
 
-        var start = new ProcessStartInfo("dotnet") { RedirectStandardOutput = true, WorkingDirectory = folder };
-        foreach (var argument in (string[])["msbuild", project, "-nologo", "-t:Generate", "-nodeReuse:false"])
-        {
-            start.ArgumentList.Add(argument);
-        }
-
-        using var process = Process.Start(start)!;
-        var output = await process.StandardOutput.ReadToEndAsync(TestContext.Current.CancellationToken);
-        await process.WaitForExitAsync(TestContext.Current.CancellationToken);
+        var (exitCode, output) = await MSBuildRun.StartAsync(project, "Generate");
         var swift = Path.Combine(folder, "obj", "WatchiousHostExtensions.g.swift");
-        return (process.ExitCode, output, File.Exists(swift) ? await File.ReadAllTextAsync(swift) : "");
+        return (exitCode, output, File.Exists(swift) ? await File.ReadAllTextAsync(swift) : "");
     }
 
     [GeneratedRegex(@"^protocol .*?^}", RegexOptions.Multiline | RegexOptions.Singleline)]

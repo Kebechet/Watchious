@@ -2980,8 +2980,10 @@ later stand in for the published one on that machine, and the test refuses a ver
   iPhone build then builds the watch app for the same device or simulator, as its companion
   (`WatchiousCompanionAppBundleIdentifier`, which also works on its own), and puts it into the app's `Watch/` folder
   before signing it. The watch app is signed with the iPhone app's certificate and a
-  [profile](#signing-for-an-apple-watch) of the same kind, or the one that the item's `CodesignProvision` names;
-  `samples/Watchious.Samples.Phone` does this. It needs a Mac. The watch app's bundle identifier
+  [profile](#signing-for-an-apple-watch) of the same kind, or the one that the item's `CodesignProvision` names. It gets the iPhone
+  app's version, too, since App Store Connect wants the same in both; the watch project's own version is then only for Wear OS.
+  `samples/Watchious.Samples.Phone` does this, and [Shipping to the stores](docs/shipping.md#with-an-iphone-app) has the steps of
+  a release. It needs a Mac. The watch app's bundle identifier
   must start with the iPhone app's (the same `ApplicationId` in both projects does that), and the watch project is
   built only through the iPhone project, not also in parallel in the same solution build.
   ⚠️ The `Import`'s `Version` must be the watch project's Kebechet.Watchious.Sdk version, and an update changes both:

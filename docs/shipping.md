@@ -117,8 +117,7 @@ code that watches like the Galaxy Watch run.
    [a watch-only app counts as iOS there](https://developer.apple.com/help/app-store-connect/create-an-app-record/add-a-new-app/), with the
    `ApplicationId` as its bundle ID.
 
-A watch app that ships inside your own iPhone app needs none of the empty app's parts: it goes to the App Store with the iPhone app
-("Companion apps" in the [README](../README.md#project-and-packaging)).
+A watch app that ships inside your own iPhone app needs none of the empty app's parts: see [With an iPhone app](#with-an-iphone-app).
 
 ### The package
 
@@ -133,6 +132,32 @@ can install it at once, and up to 10,000 others after a review of the first buil
 
 ⚠️ A build made in Windows needs the Mac's keychain unlocked, see
 [signing](../README.md#signing-for-an-apple-watch).
+
+### With an iPhone app
+
+The watch app goes to the App Store inside the iPhone app, in one package and with one record. How the iPhone project takes in the
+watch project is under "Companion apps" in the [README](../README.md#project-and-packaging). For a release:
+
+1. **The same two App IDs and App Store profiles**, but the first one is now your iPhone app's: it needs the capabilities of the iPhone app,
+   and the `.watchkitapp` one those of the watch app. Both profiles need the same certificate.
+2. **One version.** App Store Connect refuses a package whose two apps have different versions. The build therefore gives the watch app the
+   iPhone project's `ApplicationDisplayVersion` and `ApplicationVersion`, whatever the watch project says. ⚠️ Only a version in the watch
+   project's own `Info.plist` wins, and stops the build ([`WATCHIOUS036`](troubleshooting.md#watchious036)).
+3. **The package**, on a Mac, from the iPhone project:
+
+   ```bash
+   dotnet publish MyPhone.csproj -f net10.0-ios -c Release -r ios-arm64 -p:ArchiveOnBuild=true \
+     "-p:CodesignKey=Apple Distribution: <your name> (<team id>)" "-p:CodesignProvision=<the iPhone app's profile>"
+   ```
+
+   This is [the command of any MAUI app](https://learn.microsoft.com/dotnet/maui/ios/deployment/publish-cli). The build signs the watch app with
+   the same certificate, and with the installed App Store profile of its bundle identifier. The `CodesignProvision` of the
+   `WatchiousWatchApp` item names another one.
+4. **The upload** is the `.ipa` in `bin/Release/net10.0-ios/ios-arm64/publish`, as [above](#the-package). It has the
+   [symbols](#apple-watch) of both apps.
+
+CI builds this package from the phone sample every week, signs it with a certificate made for the run, and checks both apps in it.
+⚠️ App Store Connect itself hasn't seen such a package yet, only the one of a watch-only app.
 
 ### What App Store Connect and the reviewers ask
 
@@ -235,7 +260,8 @@ A crash report from an Apple Watch has addresses instead of names. The symbols t
 - **In the `.ipa`.** App Store Connect uses them for the crashes of TestFlight and App Store users, and Xcode shows those with names
   (Window > Organizer > Crashes). `IpaIncludeSymbols=false` leaves them out.
 - **In `<app>.app.dSYM`**, next to the app in `bin/Release/net10.0-watchos/ios-arm64`, for a report that you have as a file. ⚠️ The next
-  build overwrites it: keep it with each version you ship. A `BuildIpa` build from Windows brings it back from the Mac.
+  build overwrites it: keep it with each version you ship. A `BuildIpa` build from Windows brings it back from the Mac. An iPhone app with
+  a watch app inside has it next to itself, as `<app>.watch.app.dSYM`.
 
 To name the addresses of a report (`.ips`) on a Mac, with
 [the script that comes with Xcode](https://developer.apple.com/documentation/xcode/adding-identifiable-symbol-names-to-a-crash-report):
