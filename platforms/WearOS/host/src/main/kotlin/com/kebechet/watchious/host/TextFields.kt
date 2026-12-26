@@ -32,7 +32,6 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.material3.MaterialTheme
-import androidx.wear.compose.material3.Text
 import java.text.BreakIterator
 import kotlinx.coroutines.delay
 
@@ -96,7 +95,7 @@ internal fun WatchTextField(node: UiNode, dispatch: EventDispatch, modifier: Mod
         Box(if (name.isEmpty()) Modifier else Modifier.semantics { contentDescription = name }) {
             if (value.text.isEmpty()) {
                 val placeholderColor = if (background == null) colors.onSurfaceVariant else textColor.copy(alpha = PLACEHOLDER_ALPHA)
-                Text(placeholder, Modifier.clearAndSetSemantics {}, style = textStyle, color = placeholderColor)
+                WatchText(placeholder, Modifier.clearAndSetSemantics {}, color = placeholderColor, style = textStyle, canBeCut = true)
             }
             ownText()
         }
@@ -115,8 +114,8 @@ internal fun WatchTextField(node: UiNode, dispatch: EventDispatch, modifier: Mod
         Box(field.clickable(enabled = isEnabled && !isReadOnly, onClick = open).then(space)) {
             content {
                 // As wide as a BasicTextField, which has room for ten letters.
-                Text("H".repeat(10), Modifier.alpha(0f).clearAndSetSemantics {}, style = textStyle, maxLines = 1)
-                Text(value.text, style = textStyle, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                WatchText("H".repeat(10), Modifier.alpha(0f).clearAndSetSemantics {}, style = textStyle, maxLines = 1, canBeCut = true)
+                WatchText(value.text, style = textStyle, overflow = TextOverflow.Ellipsis, maxLines = 1, canBeCut = true)
             }
         }
         return

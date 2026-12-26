@@ -193,9 +193,46 @@ internal class LayoutsTest {
         compose.onNodeWithText("Resume the workout now").assertIsDisplayed()
     }
 
+    @Test
+    fun labeledContent_bothFit_standBesideEachOther() {
+        show(node("LabeledContent").with("Text", "Distance").with("Value", "5.2 km"))
+
+        assertEquals(bounds("Distance").top.value, bounds("5.2 km").top.value, 1f)
+        assertTrue(bounds("5.2 km").left > bounds("Distance").right)
+    }
+
+    @Test
+    fun labeledContent_longTexts_wrapBesideEachOther() {
+        show(node("LabeledContent").with("Text", "Average heart rate").with("Value", "132 beats per minute"))
+
+        assertTrue(bounds("132 beats per minute").left > bounds("Average heart rate").right)
+    }
+
+    // Beside the label, its longest word would be broken into two.
+    @Test
+    @Config(qualifiers = "w192dp-h192dp-small-notlong-round-watch-xhdpi-keyshidden-nonav", fontScale = 2f)
+    fun labeledContent_wordIsWiderThanItsShare_theValueStandsBelow() {
+        show(node("LabeledContent").with("Text", "State").with("Value", "Discharging"))
+
+        assertTrue(bounds("Discharging").top >= bounds("State").bottom)
+        assertEquals(bounds("State").left.value, bounds("Discharging").left.value, 1f)
+    }
+
+    @Test
+    @Config(qualifiers = "w192dp-h192dp-small-notlong-round-watch-xhdpi-keyshidden-nonav", fontScale = 2f)
+    fun labeledContent_getsAShorterValue_standsBesideTheLabelAgain() {
+        val row = node("LabeledContent").with("Text", "State").with("Value", "Discharging")
+        show(row)
+
+        compose.runOnIdle { row.attributes["Value"] = "Full" }
+
+        assertEquals(bounds("State").top.value, bounds("Full").top.value, 1f)
+        assertTrue(bounds("Full").left > bounds("State").right)
+    }
+
     private val DpRect.center: Dp get() = (left + right) / 2
 
-    private fun bounds(text: String): DpRect = compose.onNodeWithText(text).getUnclippedBoundsInRoot()
+    private fun bounds(text: String): DpRect = compose.onNodeWithText(text, useUnmergedTree = true).getUnclippedBoundsInRoot()
 
     private fun show(vararg content: UiNode) {
         val page = node("Page", *content).with("Route", "/")

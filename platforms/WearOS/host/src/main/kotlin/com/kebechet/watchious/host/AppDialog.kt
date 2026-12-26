@@ -26,7 +26,6 @@ import androidx.wear.compose.material3.EdgeButtonSize
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.IconButtonDefaults
 import androidx.wear.compose.material3.MaterialTheme
-import androidx.wear.compose.material3.Text
 
 // The dialog the app opened (IDialogService in C#), over the pages of its NavigationStack. C# removes it when it has the answer.
 @Composable
@@ -65,8 +64,8 @@ private fun AppDialog(node: UiNode, isOpen: Boolean, dispatch: EventDispatch) {
     val buttons = node.children.filter { it.type == "Button" }
     val textField = node.children.firstOrNull { it.type == "TextField" }
     val message = node.attribute("Message")
-    val title: @Composable () -> Unit = { Text(node.attribute("Title").orEmpty(), textAlign = TextAlign.Center) }
-    val text: (@Composable () -> Unit)? = if (message.isNullOrEmpty()) null else ({ Text(message, textAlign = TextAlign.Center) })
+    val title: @Composable () -> Unit = { WatchText(node.attribute("Title").orEmpty(), textAlign = TextAlign.Center) }
+    val text: (@Composable () -> Unit)? = if (message.isNullOrEmpty()) null else ({ WatchText(message, textAlign = TextAlign.Center) })
     val content: (ScalingLazyListScope.() -> Unit)? = if (textField == null) {
         null
     } else {
@@ -98,7 +97,7 @@ private fun AppDialog(node: UiNode, isOpen: Boolean, dispatch: EventDispatch) {
                     buttonSize = EdgeButtonSize.Medium,
                     colors = if (isAmbient) ButtonDefaults.outlinedButtonColors() else ButtonDefaults.buttonColors(),
                     border = ambientBorder(isEnabled = true),
-                ) { Text(button.attribute("Text").orEmpty()) }
+                ) { WatchText(button.attribute("Text").orEmpty()) }
             },
             content = content,
         )
@@ -147,7 +146,7 @@ private fun ListButton(node: UiNode, onClick: () -> Unit) {
             else -> ButtonDefaults.filledTonalButtonColors()
         },
         border = if (isOutlined) ButtonDefaults.outlinedButtonBorder(enabled = true) else null,
-        label = { Text(node.attribute("Text").orEmpty(), modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center) },
+        label = { WatchText(node.attribute("Text").orEmpty(), modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center) },
     )
 }
 

@@ -9,7 +9,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.wear.compose.material3.AlertDialog
 import androidx.wear.compose.material3.AlertDialogDefaults
 import androidx.wear.compose.material3.MaterialTheme
-import androidx.wear.compose.material3.Text
 
 // Something no error boundary in the app caught. The details are the exception, which only a debug build gives.
 internal class HostError(val details: String?)
@@ -25,8 +24,8 @@ internal fun ErrorDialog(error: HostError?, title: String?, onDismiss: () -> Uni
     AlertDialog(
         visible = error != null,
         onDismissRequest = onDismiss,
-        title = { Text(title ?: "Something went wrong", textAlign = TextAlign.Center) },
-        text = if (details == null) null else ({ Text(details, style = MaterialTheme.typography.bodyExtraSmall) }),
+        title = { WatchText(title ?: "Something went wrong", textAlign = TextAlign.Center) },
+        text = if (details == null) null else ({ WatchText(details, style = MaterialTheme.typography.bodyExtraSmall) }),
         edgeButton = { AlertDialogDefaults.EdgeButton(onClick = onDismiss) },
     )
 }

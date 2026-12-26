@@ -14,6 +14,7 @@ import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -140,20 +141,24 @@ internal fun ListRow(row: UiNode, isFirst: Boolean, dispatch: EventDispatch, mod
 // SwiftUI frame with an unlimited height does. The padding, which grows with the screen, is the one that Material gives content
 // that scrolls; near the top and bottom of a round screen a row gets less than the whole width (withinRoundScreen).
 @Composable
-internal fun PageContent(page: UiNode, toolbar: Toolbar, dispatch: EventDispatch) {
+internal fun PageContent(page: UiNode, toolbar: Toolbar, pageHeight: PageHeight, dispatch: EventDispatch) {
     val padding = ScreenScaffoldDefaults.contentPadding
     val direction = LocalLayoutDirection.current
     Column(
         Modifier.fillMaxSize().padding(
             start = padding.calculateStartPadding(direction),
-            top = padding.calculateTopPadding(),
+            top = maxOf(padding.calculateTopPadding(), bottomOfTime()),
             end = padding.calculateEndPadding(direction),
             // EdgesPage already keeps the space of the edge button free.
             bottom = if (toolbar.primary == null) padding.calculateBottomPadding() else 0.dp,
-        ),
+        ).layout { measurable, constraints ->
+            pageHeight.available = constraints.maxHeight
+            val placeable = measurable.measure(constraints)
+            layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+        },
     ) {
         ColumnToolbarRow(toolbar.topRow, TOP_ROW_PADDING, dispatch)
-        VStackLayout(page.children, spacing = 0.dp, dispatch, Modifier.weight(1f).fillMaxWidth(), LayoutParent.PAGE)
+        VStackLayout(page.children, spacing = 0.dp, dispatch, Modifier.weight(1f).fillMaxWidth(), LayoutParent.PAGE, pageHeight)
         ColumnToolbarRow(toolbar.bottomRow, BOTTOM_ROW_PADDING, dispatch)
     }
 }

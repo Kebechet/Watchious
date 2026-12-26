@@ -15,8 +15,8 @@ watch faces. WO-V7, WO-V11, WO-P4 and WO-P9 are no longer in use.
 
 | Rule | | What Watchious does, and what is left |
 | --- | --- | --- |
-| WO-V1: text follows the font size in the watch's settings | Open | Text grows with the setting, and with it the `Picker` and the rings of `ProgressView` and `Gauge`; pages scroll. The preview can't show large text yet (https://github.com/Kebechet/Watchious/issues/102). Try your pages on a watch or an emulator with the largest size |
-| WO-V2: touch targets of at least 48x48 dp | Open | Buttons and switches have the size of Wear Compose's own. Not checked for every control (https://github.com/Kebechet/Watchious/issues/102) |
+| WO-V1: text follows the font size in the watch's settings | Watchious | Text grows with the setting, and with it the `Picker` and the rings of `ProgressView` and `Gauge`. What then doesn't fit gets smaller, and a page that gets too high scrolls ([Screen sizes](../README.md#screen-sizes)). The preview can't show large text yet (https://github.com/Kebechet/Watchious/issues/102): look at your pages on a watch or an emulator with the largest size |
+| WO-V2: touch targets of at least 48x48 dp | Watchious | Every control takes touches on that much, also one that is drawn smaller, such as a `Compact` button. If you give a control a smaller `WidthRequest` or `HeightRequest`, leave space around it: where another control is, that one gets the touch |
 | WO-V3: swipe to go back or close | Watchious | On every page, except where the app turns it off with [`IsBackEnabled`](../README.md#keeping-the-user-on-a-page). Do that only where leaving by accident costs something, such as during a workout |
 | WO-V4: a long activity shows as ongoing | Watchious | Workouts and [runtime sessions](../README.md#watch-apis) do. Anything else that goes on in the background is the app's |
 | WO-V5: the app comes back as the user left it | The app | Watchious opens the same pages again. What a page has to remember goes into its [`IPageState`](../README.md#the-apps-lifetime) |
@@ -24,9 +24,9 @@ watch faces. WO-V7, WO-V11, WO-P4 and WO-P9 are no longer in use.
 | WO-V8: a scroll bar while scrolling | Watchious | In `ScrollView` and lists |
 | WO-V9, WO-V10: Tiles | Open | Watchious makes no Tiles yet (https://github.com/Kebechet/Watchious/issues/62). For one you write in Kotlin or C# yourself, both rules are yours |
 | WO-V13: a black background | Watchious | On every page, and [on the always-on screen](../README.md#the-always-on-screen) also where the app has a background of its own. An app that paints its own background has to keep to black |
-| WO-V14: text of at least 12 sp, or 10 sp when it isn't essential | Watchious | The smallest text style, `Caption`, is 12 sp |
+| WO-V14: text of at least 12 sp, or 10 sp when it isn't essential | Watchious | `Caption` is 12 sp, and text that gets smaller to fit stays at 12 dp or more. `Footnote` is 10 sp: use it only for what isn't essential |
 | WO-V15: the app's icon, 48x48 dp on black, while the app starts | Watchious | Drawn from the `WatchiousAppIcon`. ⚠️ An app made before this existed sets `android:theme="@style/Theme.Watchious"` in its manifest ([App icon](../src/Watchious.Sdk/README.md#app-icon)) |
-| WO-V16: nothing overlaps or is cut off, on every screen from 192 dp | The app | Controls near the top and bottom of a round screen get the width there is. A page that doesn't scroll has to fit the smallest screen: try it in the preview's sizes, and [show less on a small one](../README.md#screen-sizes) |
+| WO-V16: nothing overlaps or is cut off, on every screen from 192 dp | Watchious | Controls near the top and bottom of a round screen get the width there is, text that doesn't fit gets smaller, and a page that is too high scrolls. What you place yourself is yours: a `ZStack`, a `NativeView`, and controls with a `WidthRequest` or `HeightRequest`. For a page that should fit without scrolling, [show less on a small screen](../README.md#screen-sizes) |
 
 ## How the app works
 

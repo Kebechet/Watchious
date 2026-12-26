@@ -979,7 +979,13 @@ about it:
 - **Round screens** have less width near the top and bottom. A `List` and a `ScrollView` start and end farther from the edge
   when a wide control such as a `Button` is there. On top of that, each control in a page or `ScrollView` that stands near the top
   or bottom, and the first and last row of a `List`, gets only the width that the screen has there: a button gets narrower, and
-  a long text takes more lines. A row never gets narrower than its longest word.
+  a long text takes more lines.
+- **Text that doesn't fit** gets smaller on Wear OS, instead of breaking a word into two or losing its last line, as can happen on a small watch
+  with the largest text of the watch's settings. It never gets smaller than 12 dp; what is too long even then, such as a web address, keeps its
+  size. A control with `MaxLines` or a `LineBreakMode` still cuts its text off as you say, and a `LabeledContent` puts its value below the label
+  when a word of one of them doesn't fit beside the other.
+- **A page without a `List` or `ScrollView`** that needs more height than the screen has scrolls on Wear OS, until it fits again. An `Image` or
+  `NativeView` without a `HeightRequest` gets smaller first.
 - `IDeviceDisplay.MainDisplayInfo` tells the size, for a page that shows less on a small watch. As in MAUI, `Width` and `Height`
   are in pixels, and `Density` is the pixels of a dp or point. `ScreenSize` is `Small` or `Large`: large is 225 dp and more on
   Wear OS ([Google's breakpoint](https://developer.android.com/training/wearables/compose/screen-size)), and 45 mm and more on
@@ -2849,6 +2855,11 @@ replays the same files:
 
 They also check that a host reads each attribute on the control that sends it, by drawing the files (on Wear OS with
 Robolectric).
+
+The C# tests also record what each page of the Counter sample and of the template's app sends, in `artifacts/sample-pages`. After them, the Wear
+OS tests scroll through each of these pages on a small and a large watch with the largest text, and fail when a control takes touches on less than
+48x48 dp or stands too close to another one, a text is smaller than 12 dp, cut off or broken within a word, or something can't be brought onto the round screen as a whole. The
+pictures of all pages are in `artifacts/sample-pictures` afterwards, and in CI in the artifact `sample-pages-wearos`.
 
 A new control, attribute or event needs a place in `Pages/GoldenControlPage.razor` of the C# tests, which
 `HostCoverageTests` asks for. When the patches change on purpose, write the files again and look at the difference: next to each

@@ -12,7 +12,10 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -31,7 +34,6 @@ import androidx.wear.compose.material3.LocalContentColor
 import androidx.wear.compose.material3.LocalTextConfiguration
 import androidx.wear.compose.material3.LocalTextStyle
 import androidx.wear.compose.material3.MaterialTheme
-import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.TextConfiguration
 
 // The space beside a text that lines it up with the ones in Material's buttons and list headers.
@@ -99,15 +101,15 @@ internal fun WatchLabeledContent(node: UiNode, dispatch: EventDispatch, modifier
         // TalkBack reads both as one.
         modifier = modifier.semantics(mergeDescendants = true) {},
         valueTakesAnyWidth = node.takesAnyWidth(),
-        label = { Text(node.attribute("Text").orEmpty(), color = textColor ?: Color.Unspecified, style = style, textAlign = startOfLayout) },
-        value = {
+        label = { WatchText(node.attribute("Text").orEmpty(), color = textColor ?: Color.Unspecified, style = style, textAlign = startOfLayout) },
+        value = { isBelow ->
             CompositionLocalProvider(
                 LocalContentColor provides (textColor?.copy(alpha = SECONDARY_ALPHA) ?: MaterialTheme.colorScheme.onSurfaceVariant),
                 LocalTextStyle provides style,
             ) {
                 val value = node.attribute("Value")
                 if (value != null) {
-                    Text(value, textAlign = endOfLayout)
+                    WatchText(value, textAlign = if (isBelow) startOfLayout else endOfLayout)
                 } else {
                     HStackLayout(node, PART_SPACING, dispatch)
                 }
@@ -116,10 +118,12 @@ internal fun WatchLabeledContent(node: UiNode, dispatch: EventDispatch, modifier
     )
 }
 
-// The label at the start and the value at the end of the width, which they share like the children of an HStack when both are long.
+// The label at the start and the value at the end of the width, which they share like the children of an HStack when both are long. Where one
+// of their words is wider than its share, the value is below the label.
 @Composable
-private fun LabeledRow(modifier: Modifier, valueTakesAnyWidth: Boolean, label: @Composable () -> Unit, value: @Composable () -> Unit) {
-    Layout(contents = listOf(label, value), modifier = modifier) { (labels, values), constraints ->
+private fun LabeledRow(modifier: Modifier, valueTakesAnyWidth: Boolean, label: @Composable () -> Unit, value: @Composable (isBelow: Boolean) -> Unit) {
+    var isBelow by remember { mutableStateOf(false) }
+    Layout(contents = listOf(label, { value(isBelow) }), modifier = modifier) { (labels, values), constraints ->
         val gap = VALUE_SPACING.roundToPx()
         val wanted = listOf(
             labels.first().maxIntrinsicWidth(constraints.maxHeight),
@@ -130,6 +134,23 @@ private fun LabeledRow(modifier: Modifier, valueTakesAnyWidth: Boolean, label: @
         } else {
             wanted
         }
+        val longestWords = listOf(
+            labels.first().minIntrinsicWidth(constraints.maxHeight),
+            if (valueTakesAnyWidth) 0 else values.first().minIntrinsicWidth(constraints.maxHeight),
+        )
+        if (longestWords.zip(widths).any { (word, width) -> word > width }) {
+            isBelow = true
+            val space = Constraints(maxWidth = constraints.maxWidth, maxHeight = constraints.maxHeight)
+            val top = labels.first().measure(space)
+            val bottom = values.first().measure(space)
+            val width = maxOf(top.width, bottom.width).coerceIn(constraints.minWidth, constraints.maxWidth)
+            val height = (top.height + bottom.height).coerceIn(constraints.minHeight, constraints.maxHeight)
+            return@Layout layout(width, height) {
+                top.placeRelative(0, 0)
+                bottom.placeRelative(0, top.height)
+            }
+        }
+        isBelow = false
         val (start, end) = listOf(labels.first(), values.first()).mapIndexed { index, measurable ->
             measurable.measure(Constraints(maxWidth = widths[index], maxHeight = constraints.maxHeight))
         }
@@ -162,16 +183,17 @@ internal fun WatchNavigationLink(node: UiNode, dispatch: EventDispatch, modifier
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f, fill = false).silentIfSpoken(node)) {
-                Text(
+                WatchText(
                     text = node.attribute("Text").orEmpty(),
                     style = node.textStyle(LocalTextStyle.current),
                     textAlign = startOfLayout,
                     maxLines = node.maxLines() ?: 3,
                     overflow = node.textOverflow(),
+                    canBeCut = node.maxLines() != null,
                 )
                 val value = node.attribute("Value")
                 if (!value.isNullOrEmpty()) {
-                    Text(value, color = secondaryColor, style = MaterialTheme.typography.labelSmall, textAlign = startOfLayout, maxLines = 2)
+                    WatchText(value, color = secondaryColor, style = MaterialTheme.typography.labelSmall, textAlign = startOfLayout, maxLines = 2)
                 }
             }
             Icon(

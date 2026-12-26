@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.offset
 import androidx.wear.compose.material3.ButtonDefaults
 import androidx.wear.compose.material3.IconButtonDefaults
 import androidx.wear.compose.material3.ListHeaderDefaults
+import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.TextDefaults
 import kotlin.math.max
 import kotlin.math.min
@@ -157,11 +158,18 @@ internal fun Modifier.withinRoundScreen(node: UiNode, parent: LayoutParent): Mod
 // The distance that Material keeps between a list's first or last item and the screen's edge, by what the item is, as a wide
 // item needs more of it on a round screen.
 @Composable
-internal fun UiNode.minimumTopPadding(): Dp = when (type) {
-    "Label", "LabeledContent", "SectionFooter", UiNode.TEXT_TYPE -> TextDefaults.minimumTopListContentPadding
-    "SectionHeader" -> ListHeaderDefaults.minimumTopListContentPadding
-    else -> minimumPadding()
+internal fun UiNode.minimumTopPadding(): Dp {
+    val padding = when (type) {
+        "Label", "LabeledContent", "SectionFooter", UiNode.TEXT_TYPE -> TextDefaults.minimumTopListContentPadding
+        "SectionHeader" -> ListHeaderDefaults.minimumTopListContentPadding
+        else -> minimumPadding()
+    }
+    return maxOf(padding, bottomOfTime())
 }
+
+// Material's paddings don't grow with the user's text size, and the time does.
+@Composable
+internal fun bottomOfTime(): Dp = EDGE_PADDING + with(LocalDensity.current) { MaterialTheme.typography.arcMedium.fontSize.toDp() }
 
 @Composable
 internal fun UiNode.minimumBottomPadding(): Dp = when (type) {
@@ -197,17 +205,23 @@ private fun UiNode.innerSpace(density: Density, parent: LayoutParent): InnerSpac
     }
 }
 
-// Never narrower than its longest word: a corner that is a little off the screen reads better than half a word on each line.
+// Not much narrower than its longest word, with which its text would get too small (WatchText): a corner that is a little off the screen reads
+// better.
 internal fun Modifier.insideOf(row: UiNode, sides: () -> Sides): Modifier = layout { measurable, constraints ->
     val wanted = sides()
     val (left, right) = if (wanted == Sides.None || row.takesAnyWidth() || row.isPictureAcrossWidth()) {
         wanted
     } else {
-        wanted.atMost(constraints.maxWidth - measurable.minIntrinsicWidth(constraints.maxHeight))
+        wanted.atMost(constraints.maxWidth - (measurable.minIntrinsicWidth(constraints.maxHeight) * row.leastShareOfWidth()).roundToInt())
     }
     val placeable = measurable.measure(constraints.offset(horizontal = -left - right))
     val width = constraints.constrainWidth(placeable.width + left + right)
     layout(width, placeable.height) { placeable.place(left, 0) }
+}
+
+private fun UiNode.leastShareOfWidth(): Float = when (type) {
+    "Label", "LabeledContent", "SectionHeader", "SectionFooter", "Button", "NavigationLink", "Toggle", "Card" -> 0.7f
+    else -> 1f
 }
 
 // Its own rows are kept to the screen's width.

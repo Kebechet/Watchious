@@ -5,17 +5,27 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.Measurable
 import androidx.compose.ui.layout.Placeable
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
+import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 
 // A VStack, or a page that doesn't scroll. A Spacer takes the height that is free, as Modifier.weight does in Compose's Column, which
-// would leave it none at all, not even its MinLength, where the height has no end.
+// would leave it none at all, not even its MinLength, where the height has no end. pageHeight hears when that of the page isn't enough.
 @Composable
-internal fun VStackLayout(nodes: List<UiNode>, spacing: Dp, dispatch: EventDispatch, modifier: Modifier, parent: LayoutParent = LayoutParent.COLUMN) {
+internal fun VStackLayout(
+    nodes: List<UiNode>,
+    spacing: Dp,
+    dispatch: EventDispatch,
+    modifier: Modifier,
+    parent: LayoutParent = LayoutParent.COLUMN,
+    pageHeight: PageHeight? = null,
+) {
     val shown = rememberShownChildren(nodes.filterNot { it.takesNoPlace() })
     val children = shown.map { it.node }
     Layout(
@@ -34,6 +44,7 @@ internal fun VStackLayout(nodes: List<UiNode>, spacing: Dp, dispatch: EventDispa
         val placeables = arrayOfNulls<Placeable>(measurables.size)
         val heights = IntArray(measurables.size)
         val takesRest = children.map { constraints.hasBoundedHeight && it.takesFreeHeight(parent) }
+        var isTooSmall = false
 
         var left = constraints.maxHeight
         // One that depends on the height it gets comes after the ones that don't.
@@ -41,6 +52,10 @@ internal fun VStackLayout(nodes: List<UiNode>, spacing: Dp, dispatch: EventDispa
             // In content that is too high the gaps of the later ones don't count, as in a Column.
             val gapsBefore = if (children[index].adaptsToHeight()) allGaps else gaps.take(position + 1).sum()
             val rest = if (constraints.hasBoundedHeight) space.copy(maxHeight = (left - gapsBefore).coerceAtLeast(0)) else space
+            if (pageHeight != null && rest.hasBoundedHeight) {
+                // Compose lays out a child again that is asked after it was measured, so this one would be again and again.
+                isTooSmall = isTooSmall || measurables[index].leastHeight(children[index], rest.maxWidth, density = this) > rest.maxHeight
+            }
             val placeable = measurables[index].measure(rest)
             placeables[index] = placeable
             heights[index] = (placeable.height * shown[index].share).roundToInt()
@@ -57,6 +72,9 @@ internal fun VStackLayout(nodes: List<UiNode>, spacing: Dp, dispatch: EventDispa
 
         val width = constraints.constrainWidth(placeables.maxOfOrNull { it?.width ?: 0 } ?: 0)
         val contentHeight = heights.sum() + allGaps
+        if (pageHeight != null && constraints.hasBoundedHeight && (isTooSmall || contentHeight > constraints.maxHeight)) {
+            pageHeight.needsMore()
+        }
         val height = constraints.constrainHeight(contentHeight)
         layout(width, height) {
             var y = ((height - contentHeight).coerceAtLeast(0) / 2f).roundToInt()
@@ -73,6 +91,12 @@ internal fun VStackLayout(nodes: List<UiNode>, spacing: Dp, dispatch: EventDispa
         }
     }
 }
+
+// A picture gets smaller instead, and so does a NativeView, which Compose can't always ask how high it wants to be.
+private fun Measurable.leastHeight(child: UiNode, width: Int, density: Density): Int =
+    if (child.hasPicture()) with(density) { SMALLEST_PICTURE.roundToPx() } else minIntrinsicHeight(width)
+
+private val SMALLEST_PICTURE = 48.dp
 
 // Each gets an equal share of what is left, unless it needs more.
 internal fun shareRest(least: List<Int>, left: Int): List<Int> {
@@ -97,6 +121,11 @@ internal fun UiNode.fillsHeight(): Boolean = !takesNoPlace() && attributes["Heig
 
 // In a Grid, a List and a ScrollView the height has no end.
 private fun UiNode.adaptsToHeight(): Boolean =
-    type == "ViewThatFits" || (type != "Grid" && !fillsPage() && children.any { it.adaptsToHeight() })
+    type == "ViewThatFits" || isPicture() || (type != "Grid" && !fillsPage() && children.any { it.adaptsToHeight() })
+
+private fun UiNode.hasPicture(): Boolean = isPicture() || children.any { it.hasPicture() }
+
+// Without a height of its own it is as large as there is space for.
+internal fun UiNode.isPicture(): Boolean = (type == "Image" || type == "NativeView") && attributes["HeightRequest"] == null
 
 internal fun UiNode.scrolls(): Boolean = !takesNoPlace() && (fillsPage() || children.any { it.scrolls() })

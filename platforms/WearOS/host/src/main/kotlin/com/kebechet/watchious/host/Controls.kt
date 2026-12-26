@@ -48,7 +48,6 @@ import androidx.wear.compose.material3.CircularProgressIndicatorDefaults
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Picker
 import androidx.wear.compose.material3.PickerDefaults
-import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.rememberPickerState
 import kotlin.math.roundToInt
 
@@ -188,7 +187,7 @@ internal fun WatchProgressView(node: UiNode, modifier: Modifier, fillWidth: Modi
         verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
     ) {
         if (!text.isNullOrEmpty()) {
-            Text(text, Modifier.silentIfSpoken(node), style = MaterialTheme.typography.bodySmall)
+            WatchText(text, Modifier.silentIfSpoken(node), style = MaterialTheme.typography.bodySmall)
         }
         when {
             // An empty ring instead of one that turns.
@@ -264,7 +263,7 @@ internal fun WatchPicker(node: UiNode, dispatch: EventDispatch, modifier: Modifi
     ) {
         if (!text.isNullOrEmpty()) {
             // The wheel says it.
-            Text(text, Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.bodySmall)
+            WatchText(text, Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.bodySmall)
         }
         // The crown turns the wheel once it is touched (pickerCrown); Picker's own crown handling waits for a focus that a
         // screen with a scrolling list never gives it.
@@ -281,7 +280,7 @@ internal fun WatchPicker(node: UiNode, dispatch: EventDispatch, modifier: Modifi
             userScrollEnabled = isEnabled,
             rotaryScrollableBehavior = null,
         ) { optionIndex ->
-            Text(items[optionIndex], style = MaterialTheme.typography.titleMedium)
+            WatchText(items[optionIndex], style = MaterialTheme.typography.titleMedium)
         }
     }
 }
