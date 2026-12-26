@@ -2438,6 +2438,9 @@ app's events come as on a watch.
 | Always-on screen | [`IAmbientMode`](#the-always-on-screen), and in the preview the dimmed screen |
 | State | `IAppLifecycle`. In the `Background` the preview shows a watch face; a click on it opens the app again. |
 | Permissions | The user's answer when the app [asks for one](#asking-for-a-permission) |
+| Speed | How the user moves: walks, runs from 7 km/h on, and rides a bike from 20 km/h on. The positions, the steps of `IPedometer` and the sensors all tell of the same walk. |
+| Route | The way that `IGeolocation` follows, a [GPX file](#a-route-of-your-own) of the app |
+| Position found | Off: `IGeolocation` finds no position, as indoors. `GetLocationAsync` gives `null` once its timeout is over, and `ListeningFailed` tells `PositionUnavailable`. |
 | Accessibility | [`IAccessibilitySettings`](#animations) |
 
 The app's notifications (`ILocalNotifications`) show over the preview's watch and on live mode's page, with their actions, text input and
@@ -2448,7 +2451,21 @@ The preview's page keeps the settings in its address, so an address such as
 `http://localhost:5290/?platform=watchos&battery=15&ambient=true&permissions=Denied&route=/workout` opens the app in just that state.
 
 - The [inspector](#preview-inspector-and-live-mode) has none of these: its app runs on a watch with the real APIs.
-- Haptics are logged. Health, location, sensors and phone messaging have no data yet.
+- Haptics are logged. Health and phone messaging have no data yet.
+
+#### A route of your own
+
+Put GPX files, which most sport apps and route planners export, into the app project's `Simulation` folder:
+
+```
+MyWatchApp/
+  Simulation/
+    morning-run.gpx
+```
+
+The page's `Route` lists them by name, and the user follows the first one until you pick another. A route that ends where it starts goes
+round and round, any other one there and back. The points' own times aren't used, as the speed is the one on the page. Without a GPX file
+there is a built-in round of 1 km. The folder is only for the preview and live mode: no watch app contains it.
 
 ### The token
 
@@ -2508,7 +2525,7 @@ later stand in for the published one on that machine, and the test refuses a ver
   </Project>
   ```
   with shared `.razor` pages, shared images in `Resources/Images` (`<Image Source="logo" />` shows
-  `logo.svg`, `logo.png` or `logo.jpg`), the app's own files in `Resources/Raw`, `Platforms/WearOS` (`MainActivity`, `AndroidManifest.xml`, Android resources in `Resources/`) and
+  `logo.svg`, `logo.png` or `logo.jpg`), the app's own files in `Resources/Raw`, [routes for the preview](#a-route-of-your-own) in `Simulation`, `Platforms/WearOS` (`MainActivity`, `AndroidManifest.xml`, Android resources in `Resources/`) and
   `Platforms/watchOS` (optional: `Info.plist`, `Entitlements.plist` or MAUI's `CodesignEntitlements`, and
   `PrivacyInfo.xcprivacy`), permissions and capabilities as items of the project ("Permissions and capabilities"), and the app icon for both watches from one item, as MAUI's `MauiIcon`:
   `<WatchiousAppIcon Include="Resources/AppIcon/appicon.svg" BackgroundColor="#512BD4" />`, with `ForegroundSize`,

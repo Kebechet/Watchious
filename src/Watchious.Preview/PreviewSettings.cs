@@ -22,6 +22,9 @@ internal sealed record PreviewSettings
         ["online"] = Flag(settings => settings.IsOnline, (settings, value) => settings with { IsOnline = value }),
         ["app"] = Choice(settings => settings.AppState, (settings, value) => settings with { AppState = value }),
         ["worn"] = Flag(settings => settings.IsWorn, (settings, value) => settings with { IsWorn = value }),
+        ["speed"] = Number(0, 40, settings => settings.Speed, (settings, value) => settings with { Speed = value }),
+        ["gpx"] = new(settings => settings.Route, (settings, text) => settings with { Route = text }),
+        ["gps"] = Flag(settings => settings.IsPositionFound, (settings, value) => settings with { IsPositionFound = value }),
     };
 
     public static PreviewSettings Default { get; } = new();
@@ -49,6 +52,14 @@ internal sealed record PreviewSettings
     public AppState AppState { get; init; }
 
     public bool IsWorn { get; init; } = true;
+
+    // Of the user, in kilometres per hour.
+    public int Speed { get; init; } = 5;
+
+    // A name that PreviewRoutes has. Empty for the app's first one.
+    public string Route { get; init; } = "";
+
+    public bool IsPositionFound { get; init; } = true;
 
     public static PreviewSettings Parse(IQueryCollection query)
     {

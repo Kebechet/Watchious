@@ -2,7 +2,7 @@
 <aside id="simulation" class="simulation" aria-label="The watch and its user">
     <fieldset>
         <legend>Watch</legend>
-        <label title="IBattery.ChargeLevel">Battery <input data-setting="battery" type="range" min="0" max="100" value="80"> <output id="battery-level"></output></label>
+        <label title="IBattery.ChargeLevel">Battery <input data-setting="battery" data-unit="%" type="range" min="0" max="100" value="80"> <output></output></label>
         <label title="IBattery.State and PowerSource"><input data-setting="charging" type="checkbox"> On the charger</label>
         <label title="IBattery.EnergySaverStatus"><input data-setting="powerSaving" type="checkbox"> Power saving</label>
         <label title="IThermalStatus">Heat
@@ -35,6 +35,16 @@
                 <option>Restricted</option>
             </select>
         </label>
+    </fieldset>
+    <fieldset>
+        <legend>User</legend>
+        <label title="Walks, runs from 7 km/h on and rides a bike from 20 km/h on: IGeolocation, IPedometer and the sensors">Speed <input data-setting="speed" data-unit="km/h" type="range" min="0" max="40" value="5"> <output></output></label>
+        <label title="A GPX file in the app project's folder Simulation">Route
+            <select data-setting="gpx">
+                <!-- routes -->
+            </select>
+        </label>
+        <label title="Off: IGeolocation finds no position, as indoors"><input data-setting="gps" type="checkbox" checked> Position found</label>
     </fieldset>
     <fieldset title="IAccessibilitySettings">
         <legend>Accessibility</legend>

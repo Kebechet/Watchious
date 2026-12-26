@@ -11,11 +11,12 @@ window.watchiousSimulation = (() => {
     for (const control of controls) {
         control.addEventListener("change", () => changed(control.dataset.setting));
     }
-    document.querySelector("[data-setting=battery]").addEventListener("input", showLevel);
-    showLevel();
+    const sliders = controls.filter((control) => control.type === "range");
+    sliders.forEach((slider) => slider.addEventListener("input", showNumbers));
+    showNumbers();
 
-    function showLevel() {
-        document.getElementById("battery-level").textContent = `${get("battery")} %`;
+    function showNumbers() {
+        sliders.forEach((slider) => (slider.nextElementSibling.textContent = `${slider.value} ${slider.dataset.unit}`));
     }
 
     function controlsOf(name) {
@@ -41,11 +42,11 @@ window.watchiousSimulation = (() => {
         } else {
             control.value = value;
         }
-        showLevel();
+        showNumbers();
     }
 
     function changed(name) {
-        showLevel();
+        showNumbers();
         listeners.forEach((listener) => listener(name, get(name)));
         send({ settings: { [name]: get(name) } });
     }

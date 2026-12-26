@@ -71,7 +71,7 @@ public class PreviewSettingsTests
         var provider = CreatePreview(watch);
         var battery = provider.GetRequiredService<IBattery>();
         var seen = new List<string>();
-        battery.BatteryInfoChanged += (_, e) => seen.Add($"{e.ChargeLevel} {e.State} {e.PowerSource}");
+        battery.BatteryInfoChanged += (_, e) => seen.Add(FormattableString.Invariant($"{e.ChargeLevel} {e.State} {e.PowerSource}"));
         battery.EnergySaverStatusChanged += (_, e) => seen.Add($"Saver {e.EnergySaverStatus}");
 
         // Act
@@ -187,7 +187,9 @@ public class PreviewSettingsTests
         var control = controls[0];
         if (control.Groups[1].Value == "select")
         {
-            return Regex.Match(html[control.Index..], "<option selected>(\\w+)<").Groups[1].Value;
+            // The routes are the app's, and the first one of them has no value.
+            var options = html[control.Index..html.IndexOf("</select>", control.Index, StringComparison.Ordinal)];
+            return Regex.Match(options, "<option selected>(\\w+)<").Groups[1].Value;
         }
 
         return control.Value.Contains("type=\"checkbox\"", StringComparison.Ordinal)

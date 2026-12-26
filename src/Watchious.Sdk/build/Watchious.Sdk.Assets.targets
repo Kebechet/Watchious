@@ -6,6 +6,8 @@
 
   A notification channel's sound (NotificationChannel.Sound = "chime") is one too, but Android plays only a resource:
     <WatchiousNotificationSound Include="Resources/Sounds/chime.wav" />
+
+  The folder Simulation is for the simulated watch of the preview and live mode only: a route in a GPX file. No watch app gets it.
 -->
 <Project>
 
@@ -24,6 +26,9 @@
   </ItemGroup>
   <ItemGroup Condition="'$(WatchiousIsPreview)' == 'true'">
     <None Include="@(_WatchiousAssetFile)" Link="Resources\Raw\%(LogicalName)" CopyToOutputDirectory="PreserveNewest" />
+    <None Remove="Simulation/**" />
+    <Content Remove="Simulation/**" />
+    <None Include="Simulation/**" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Never" />
   </ItemGroup>
 
   <Target Name="_WatchiousCheckSoundNames" BeforeTargets="BeforeBuild" Condition="'@(WatchiousNotificationSound)' != ''">

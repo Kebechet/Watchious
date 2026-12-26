@@ -28,6 +28,9 @@ public sealed class WatchiousLiveOptions
     // WatchiousLiveToken too.
     public string? AccessToken { get; set; }
 
+    // As WatchiousPreviewOptions.SimulationDirectory.
+    public string SimulationDirectory { get; set; } = Path.Combine(AppContext.BaseDirectory, "Simulation");
+
     // As WatchiousPreviewOptions.RuntimeSessionDuration.
     public TimeSpan? RuntimeSessionDuration { get; set; }
 }
@@ -58,7 +61,7 @@ public static class WatchiousLive
         var hostUrl = options.Url.Replace("0.0.0.0", "<this computer>", StringComparison.Ordinal);
         Console.WriteLine($"Watchious live: {options.Url}");
 
-        Console.WriteLine($"The watch's battery, network, permissions and notifications: {hostUrl.Replace("<this computer>", "localhost", StringComparison.Ordinal)}/{options.AccessToken}/");
+        Console.WriteLine($"The watch's battery, position, permissions and notifications: {hostUrl.Replace("<this computer>", "localhost", StringComparison.Ordinal)}/{options.AccessToken}/");
 
         // The live hosts ship with Kebechet.Watchious.Sdk, whose WatchiousLive target starts them (Watchious.Sdk.Live.targets).
         var startLiveHost = StartLiveHostCommand(server.Urls.FirstOrDefault() ?? options.Url);
@@ -109,7 +112,8 @@ public static class WatchiousLive
         web.UseDevelopmentToken(options.AccessToken ?? DevelopmentToken.ReadOrCreate());
         web.UseWebSockets();
 
-        web.MapGet("/", () => Results.Content(PageResources.ReadWithSimulation("live.html"), "text/html"));
+        var routes = new PreviewRoutes(options.SimulationDirectory);
+        web.MapGet("/", () => Results.Content(PageResources.ReadWithSimulation("live.html", routes), "text/html"));
         web.MapGet("/live.js", () => Results.Content(PageResources.Read("live.js"), "text/javascript"));
         web.MapGet("/simulation.js", () => Results.Content(PageResources.Read("simulation.js"), "text/javascript"));
         web.MapGet("/preview.css", () => Results.Content(PageResources.Read("preview.css"), "text/css"));
@@ -127,7 +131,7 @@ public static class WatchiousLive
         });
         web.MapPost("/live/start", (HttpContext context, LiveSessions sessions) =>
         {
-            return Results.Text(sessions.Start(PreviewWatch.Parse(context.Request.Query, sessions.NotificationSchedule)));
+            return Results.Text(sessions.Start(PreviewWatch.Parse(context.Request.Query, sessions.NotificationSchedule, routes)));
         });
         web.MapGet("/live/messages", async (HttpContext context, LiveSessions sessions, IHostApplicationLifetime lifetime) =>
         {
