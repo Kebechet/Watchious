@@ -62,10 +62,15 @@ internal fun WatchImage(node: UiNode, parent: LayoutParent, modifier: Modifier) 
 
 @Composable
 internal fun appPicture(name: String?): Painter? {
-    val context = LocalContext.current
-    val resourceId = remember(name) {
-        if (name.isNullOrEmpty()) 0 else context.resources.getIdentifier(name, "drawable", context.packageName)
+    if (name.isNullOrEmpty()) {
+        return null
     }
+    val images = AppImages.source
+    if (images != null) {
+        return images.rememberPicture(name)
+    }
+    val context = LocalContext.current
+    val resourceId = remember(name) { context.resources.getIdentifier(name, "drawable", context.packageName) }
     return if (resourceId == 0) null else painterResource(resourceId)
 }
 

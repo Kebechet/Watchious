@@ -168,28 +168,3 @@ internal static class PageResources
             ?? throw new InvalidOperationException($"The preview page resource {name} is missing.");
     }
 }
-
-internal static class PreviewImages
-{
-    // Image names are restricted to letters, digits and _ (Watchious.Sdk checks them), so a name can't leave the
-    // folder.
-    public static IResult Find(string directory, string name)
-    {
-        if (!name.All(character => char.IsAsciiLetterOrDigit(character) || character == '_'))
-        {
-            return Results.NotFound();
-        }
-
-        // The build draws an SVG, and an image with a BaseSize, into an SVG (AppImageRenderer.WritePreview).
-        foreach (var (extension, contentType) in new[] { (".svg", "image/svg+xml"), (".png", "image/png"), (".jpg", "image/jpeg") })
-        {
-            var path = Path.Combine(directory, name + extension);
-            if (File.Exists(path))
-            {
-                return Results.File(path, contentType);
-            }
-        }
-
-        return Results.NotFound();
-    }
-}
