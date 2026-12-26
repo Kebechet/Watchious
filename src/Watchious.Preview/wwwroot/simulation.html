@@ -47,6 +47,24 @@
         </label>
         <label title="Off: IGeolocation finds no position, as indoors"><input data-setting="gps" type="checkbox" checked> Position found</label>
     </fieldset>
+    <fieldset title="IPhoneMessaging">
+        <legend>Phone</legend>
+        <label title="IPhoneMessaging.IsPhoneReachableAsync"><input data-setting="phone" type="checkbox" checked> In reach</label>
+        <label title="IPhoneMessaging.IsCompanionAppInstalledAsync"><input data-setting="phoneApp" type="checkbox" checked> Phone app installed</label>
+        <form id="phone-form">
+            <label>Send
+                <select id="phone-kind">
+                    <option value="message">Message</option>
+                    <option value="question" title="A message that waits for the watch's answer">Question</option>
+                    <option value="applicationContext">Context</option>
+                    <option value="userInfo">User info</option>
+                </select>
+            </label>
+            <textarea id="phone-values" rows="2" spellcheck="false" aria-label="The values, a JSON object">{ "text": "Hello" }</textarea>
+            <button>Send to the watch</button>
+        </form>
+        <ol id="phone-log" aria-label="What the phone and the watch sent, the newest first"></ol>
+    </fieldset>
     <fieldset title="IAccessibilitySettings">
         <legend>Accessibility</legend>
         <label><input id="ReduceMotion" data-setting="accessibility" type="checkbox" value="ReduceMotion"> Reduce Motion</label>

@@ -127,7 +127,7 @@ public sealed class SimulatedMovementTests : IDisposable
         var routes = new PreviewRoutes(_folder);
 
         // Act
-        var html = PageResources.ReadWithSimulation("index.html", routes);
+        var html = PageResources.ReadWithSimulation("index.html", _folder);
 
         // Assert
         html.ShouldContain("""
@@ -262,7 +262,7 @@ public sealed class SimulatedMovementTests : IDisposable
     {
         // Arrange
         File.WriteAllText(Path.Combine(_folder, "run.gpx"), "<gpx><trkpt lat='48.1486' lon='17.1077'/></gpx>");
-        var watch = new PreviewWatch(PreviewPlatform.WearOS) { Settings = new() { PermissionAnswer = PermissionStatus.Limited }, Routes = new PreviewRoutes(_folder) };
+        var watch = new PreviewWatch(PreviewPlatform.WearOS) { Settings = new() { PermissionAnswer = PermissionStatus.Limited }, SimulationDirectory = _folder };
         var geolocation = CreatePreview(watch).GetRequiredService<IGeolocation>();
 
         // Act
@@ -383,7 +383,7 @@ public sealed class SimulatedMovementTests : IDisposable
     private PreviewWatch CreateWatch(PreviewSettings settings)
     {
         File.WriteAllText(Path.Combine(_folder, "run.gpx"), NorthEast);
-        return new PreviewWatch(PreviewPlatform.WearOS) { Settings = settings, Routes = new PreviewRoutes(_folder) };
+        return new PreviewWatch(PreviewPlatform.WearOS) { Settings = settings, SimulationDirectory = _folder };
     }
 
     private ServiceProvider CreatePreview(PreviewWatch watch)

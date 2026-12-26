@@ -7,7 +7,7 @@
   A notification channel's sound (NotificationChannel.Sound = "chime") is one too, but Android plays only a resource:
     <WatchiousNotificationSound Include="Resources/Sounds/chime.wav" />
 
-  The folder Simulation is for the simulated watch of the preview and live mode only: a route in a GPX file. No watch app gets it.
+  The folder Simulation is for the simulated watch of the preview and live mode only: routes in GPX files, and phone.json. No watch app gets it.
 -->
 <Project>
 

@@ -19,8 +19,8 @@ public sealed class WatchiousPreviewOptions
     // The app's images (Resources/Images); Watchious.Sdk copies them next to the preview.
     public string ImagesDirectory { get; set; } = Path.Combine(AppContext.BaseDirectory, "Resources", "Images");
 
-    // The routes that the simulated watch's user can follow (*.gpx), in the app project's folder of the same name; Watchious.Sdk copies it
-    // next to the preview.
+    // The routes that the simulated watch's user can follow (*.gpx) and what its phone answers (phone.json), in the app project's
+    // folder of the same name; Watchious.Sdk copies it next to the preview.
     public string SimulationDirectory { get; set; } = Path.Combine(AppContext.BaseDirectory, "Simulation");
 
     // Ends the app's IRuntimeSession this long after its start, to try Expiring and Ended without waiting. Null: as on a watch.
@@ -87,8 +87,7 @@ public static class WatchiousPreview
         web.UseWebSockets();
 
         var notificationSchedule = PreviewWatch.NewSchedule();
-        var routes = new PreviewRoutes(options.SimulationDirectory);
-        web.MapGet("/", () => Results.Content(PageResources.ReadWithSimulation("index.html", routes), "text/html"));
+        web.MapGet("/", () => Results.Content(PageResources.ReadWithSimulation("index.html", options.SimulationDirectory), "text/html"));
         web.MapGet("/simulation.js", () => Results.Content(PageResources.Read("simulation.js"), "text/javascript"));
         web.MapGet("/preview.js", () => Results.Content(PageResources.Read("preview.js"), "text/javascript"));
         web.MapGet("/preview.css", () => Results.Content(PageResources.Read("preview.css"), "text/css"));
@@ -105,7 +104,7 @@ public static class WatchiousPreview
             var lifetime = context.RequestServices.GetRequiredService<IHostApplicationLifetime>();
             using var stopping = CancellationTokenSource.CreateLinkedTokenSource(context.RequestAborted, lifetime.ApplicationStopping);
             using var socket = await context.WebSockets.AcceptWebSocketAsync();
-            var watch = PreviewWatch.Parse(context.Request.Query, notificationSchedule, routes);
+            var watch = PreviewWatch.Parse(context.Request.Query, notificationSchedule, options.SimulationDirectory);
             await new PreviewSession(socket, createApp, watch, options.RuntimeSessionDuration, context.Request.Query["route"]).RunAsync(stopping.Token);
         });
         return web;
@@ -140,11 +139,11 @@ internal static class PageResources
     }
 
     // The preview's and live mode's page have the same controls.
-    public static string ReadWithSimulation(string name, PreviewRoutes routes)
+    public static string ReadWithSimulation(string name, string simulationDirectory)
     {
         return Read(name)
             .Replace("<!-- simulation.html -->", Read("simulation.html"), StringComparison.Ordinal)
-            .Replace("<!-- routes -->", routes.ToOptions(), StringComparison.Ordinal);
+            .Replace("<!-- routes -->", new PreviewRoutes(simulationDirectory).ToOptions(), StringComparison.Ordinal);
     }
 }
 

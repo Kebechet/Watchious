@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json;
 using System.Threading.Channels;
 using Microsoft.Extensions.DependencyInjection;
+using Watchious.Essentials;
 using Watchious.Hosting;
 
 namespace Watchious.Preview;
@@ -21,16 +22,21 @@ internal enum ClientMessageKind
     Screen,
     Settings,
     Notification,
+    Phone,
 }
 
 // What the user did with a notification on the page: a tap when there is no ActionId.
 internal sealed record PreviewNotificationAnswer(int Id, string? ActionId, string? Text, bool IsDismissed);
 
+// What the user sends from the phone on the page. Values is a JSON object.
+internal sealed record PreviewPhoneMessage(PhoneDelivery Delivery, string Values);
+
 // What a client sends: an event, {"id": 1, "name": "click", "value": null}; {"applied": true} once it shows a batch;
 // {"failed": "..."} when it couldn't apply one, with the reason (Value here); {"route": "/detail/7"} for a page to open,
 // as a tapped notification does (Value too); {"screen": {"width": 384, "height": 384, "density": 2, "isRound": true}} when
-// the page shows another watch; {"settings": {"ambient": "true"}} for the PreviewSettings that its controls change; or
-// {"notification": {"id": 7, "action": "later", "text": null}}, the user's answer to one.
+// the page shows another watch; {"settings": {"ambient": "true"}} for the PreviewSettings that its controls change;
+// {"notification": {"id": 7, "action": "later", "text": null}}, the user's answer to one; or
+// {"phone": {"kind": "message", "values": "{\"text\": \"Hello\"}"}} from the phone.
 internal readonly record struct ClientMessage(
     ClientMessageKind Kind,
     ulong EventHandlerId,
@@ -38,7 +44,8 @@ internal readonly record struct ClientMessage(
     string? Value,
     PreviewScreen? Screen = null,
     IReadOnlyDictionary<string, string>? Settings = null,
-    PreviewNotificationAnswer? Notification = null)
+    PreviewNotificationAnswer? Notification = null,
+    PreviewPhoneMessage? Phone = null)
 {
     // A malformed message is skipped: one bad message must not end the session.
     public static ClientMessage? Parse(ReadOnlySpan<byte> json)
@@ -87,6 +94,14 @@ internal readonly record struct ClientMessage(
                     Text(notification, "text"),
                     notification.TryGetProperty("isDismissed", out var isDismissed) && isDismissed.GetBoolean());
                 return new ClientMessage(ClientMessageKind.Notification, 0, "", null, Notification: answer);
+            }
+
+            if (root.TryGetProperty("phone", out var phone))
+            {
+                var isKnown = Enum.TryParse<PhoneDelivery>(Text(phone, "kind"), ignoreCase: true, out var delivery);
+                return isKnown
+                    ? new ClientMessage(ClientMessageKind.Phone, 0, "", null, Phone: new PreviewPhoneMessage(delivery, Text(phone, "values") ?? ""))
+                    : null;
             }
 
             if (!root.TryGetProperty("id", out var id) || !root.TryGetProperty("name", out var name))
@@ -193,6 +208,9 @@ internal sealed class AppRun : IAsyncDisposable
                 break;
             case ClientMessageKind.Notification when received.Notification is not null:
                 Observe(() => Answer(received.Notification));
+                break;
+            case ClientMessageKind.Phone when received.Phone is not null:
+                Observe(() => _app.Services.GetRequiredService<SimulatedPhone>().Send(received.Phone.Delivery, received.Phone.Values));
                 break;
             default:
                 _ = ObserveAsync(() => _app.DispatchEventAsync(received.EventHandlerId, received.Name, received.Value));

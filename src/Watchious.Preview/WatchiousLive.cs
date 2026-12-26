@@ -112,8 +112,7 @@ public static class WatchiousLive
         web.UseDevelopmentToken(options.AccessToken ?? DevelopmentToken.ReadOrCreate());
         web.UseWebSockets();
 
-        var routes = new PreviewRoutes(options.SimulationDirectory);
-        web.MapGet("/", () => Results.Content(PageResources.ReadWithSimulation("live.html", routes), "text/html"));
+        web.MapGet("/", () => Results.Content(PageResources.ReadWithSimulation("live.html", options.SimulationDirectory), "text/html"));
         web.MapGet("/live.js", () => Results.Content(PageResources.Read("live.js"), "text/javascript"));
         web.MapGet("/simulation.js", () => Results.Content(PageResources.Read("simulation.js"), "text/javascript"));
         web.MapGet("/preview.css", () => Results.Content(PageResources.Read("preview.css"), "text/css"));
@@ -131,7 +130,7 @@ public static class WatchiousLive
         });
         web.MapPost("/live/start", (HttpContext context, LiveSessions sessions) =>
         {
-            return Results.Text(sessions.Start(PreviewWatch.Parse(context.Request.Query, sessions.NotificationSchedule, routes)));
+            return Results.Text(sessions.Start(PreviewWatch.Parse(context.Request.Query, sessions.NotificationSchedule, options.SimulationDirectory)));
         });
         web.MapGet("/live/messages", async (HttpContext context, LiveSessions sessions, IHostApplicationLifetime lifetime) =>
         {

@@ -41,6 +41,12 @@ builder.Services.AddPhoneFileHandler<PlanFiles>(); // an IPhoneFileHandler, the 
 Then a page or service injects `IPhoneMessaging`. On watchOS, the SDK compiles the package's Swift
 (`WatchConnectivity.swift`) into the app's SwiftUI host.
 
+## In the preview
+
+`dotnet run -f net10.0` and live mode have a [simulated phone](https://github.com/Kebechet/Watchious#a-phone-with-its-app), so messages can
+be tried there with a debugger: it lists what the watch app sends, sends what you write, and answers from the project's
+`Simulation/phone.json`.
+
 ## More
 
 "Phone messaging, health and push notifications" and "Phone messages" in the

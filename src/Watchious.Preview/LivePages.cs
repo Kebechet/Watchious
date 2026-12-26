@@ -64,7 +64,7 @@ internal sealed class LivePages
         }
 
         // Not the rest, which only a live host sends.
-        if (message?.Kind is ClientMessageKind.Settings or ClientMessageKind.Notification)
+        if (message?.Kind is ClientMessageKind.Settings or ClientMessageKind.Notification or ClientMessageKind.Phone)
         {
             sessions.Receive(json);
         }

@@ -58,11 +58,13 @@ internal sealed class PreviewWatch(PreviewPlatform platform, PreviewScreen scree
     // The notifications that wait for their time. They outlive a run of the app, as on a watch.
     public NotificationSchedule NotificationSchedule { get; init; } = NewSchedule();
 
-    // Those that the page offers for the user's way.
-    public PreviewRoutes Routes { get; init; } = PreviewRoutes.None;
+    // The app project's folder Simulation: the user's routes and the phone's answers.
+    public string? SimulationDirectory { get; init; }
+
+    public PreviewRoutes Routes => new(SimulationDirectory);
 
     // The watch in a page's or a live host's address: platform, the screen, languages and, from a page, its settings.
-    public static PreviewWatch Parse(IQueryCollection query, NotificationSchedule notificationSchedule, PreviewRoutes routes)
+    public static PreviewWatch Parse(IQueryCollection query, NotificationSchedule notificationSchedule, string simulationDirectory)
     {
         var platform = query["platform"] == "watchos" ? PreviewPlatform.watchOS : PreviewPlatform.WearOS;
         return new PreviewWatch(platform, PreviewScreen.Parse(query, platform))
@@ -70,7 +72,7 @@ internal sealed class PreviewWatch(PreviewPlatform platform, PreviewScreen scree
             Language = ParseLanguage(query["languages"]),
             Settings = PreviewSettings.Parse(query),
             NotificationSchedule = notificationSchedule,
-            Routes = routes,
+            SimulationDirectory = simulationDirectory,
         };
     }
 
