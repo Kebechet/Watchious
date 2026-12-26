@@ -8,18 +8,52 @@ enum WatchiousLiveWatch {
     private static let heats = ["Nominal", "Fair", "Serious", "Critical"]
     private static let batteryStates = ["Unknown", "Charging", "Discharging", "Full"]
     private static let accessibilityBits = ["ReduceMotion", "ReduceTransparency", "HighContrast", "ScreenReader"]
+    // Each with how many numbers a reading has.
+    private static let sensors: [(name: String, numbers: Int)] = [
+        ("Accelerometer", 3), ("Gyroscope", 3), ("Magnetometer", 3), ("Compass", 1), ("Barometer", 1), ("OrientationSensor", 4), (pedometer, 1),
+    ]
+    private static let pedometer = "Pedometer"
+    private static let sensorIntervals = ["UI": 0.06, "Game": 0.02, "Fastest": 0.01]
+    // In metres. Core Location's best is -1.
+    private static let accuracies: [String: Double] = ["Lowest": 3000, "Low": 1000, "High": 10, "Best": -1]
+    // Those that the host has the code for (host-permission-flags.sh), with their numbers there.
+    private static let permissions: [String: Int32] = {
+        var permissions: [String: Int32] = [:]
+        #if WATCHIOUS_LOCATION
+        permissions["Permissions.LocationWhenInUse"] = 0
+        #endif
+        #if WATCHIOUS_LOCATION_ALWAYS
+        permissions["Permissions.LocationAlways"] = 1
+        #endif
+        #if WATCHIOUS_MICROPHONE
+        permissions["Permissions.Microphone"] = 3
+        #endif
+        #if WATCHIOUS_BLUETOOTH
+        permissions["Permissions.Bluetooth"] = 4
+        #endif
+        // watchOS asks for the motion data only on a watch that counts steps, which the simulator doesn't.
+        if features.contains(pedometer) {
+            permissions["Permissions.Motion"] = 5
+        }
+        return permissions
+    }()
+    private static let features: [String] = sensors.enumerated().filter { watchiousSensorIsSupported(Int32($0.offset)) == 1 }.map(\.element.name)
+        + (watchiousLocationIsSupported() == 1 ? ["Location", "Gps"] : [])
 
     static func start() {
         watchiousEssentialsSetCallbacks(
-            { _, _ in },
+            { question, result in WatchiousLiveWatch.answer(question, result) },
             { _ in WatchiousLiveConnection.shared.sendWatchSettings() },
             { _ in WatchiousLiveConnection.shared.sendWatchSettings() },
             {},
             { WatchiousLiveConnection.shared.sendWatchSettings() },
             { _ in WatchiousLiveConnection.shared.sendWatchSettings() },
-            { _, _ in },
-            { _, _ in },
-            { _, _, _, _, _ in },
+            { question, values in WatchiousLiveWatch.receive(position: WatchiousLiveWatch.describe(position: values), for: question) },
+            { question, error in WatchiousLiveWatch.receive(locationError: error, for: question) },
+            { sensor, x, y, z, w in
+                let (name, numbers) = WatchiousLiveWatch.sensors[Int(sensor)]
+                WatchiousLiveConnection.shared.send(reading: Array([x, y, z, w].prefix(numbers)), of: name)
+            },
             { _, _ in },
             { _ in },
             { _, _ in },
@@ -66,7 +100,22 @@ enum WatchiousLiveWatch {
         return settings
     }
 
-    static func call(_ api: String, _ arguments: [String: Any]) {
+    // What the watch has of what not every one does, and the permissions that it can ask for (LiveWatch.cs).
+    static func allFeatures() -> [String] {
+        features + permissions.keys
+    }
+
+    // For an app that isn't there any more.
+    static func stopReading() {
+        for sensor in sensors.indices {
+            watchiousSensorStop(Int32(sensor))
+        }
+        watchiousLocationStop()
+    }
+
+    // A call with an id waits for an answer.
+    static func call(_ api: String, _ id: Int64, _ arguments: [String: Any]) {
+        let accuracy = accuracies[arguments["accuracy"] as? String ?? ""] ?? 100
         switch api {
         case "haptics.play":
             watchiousHapticsPlay(Int32(arguments["feedback"] as? Int ?? 0))
@@ -77,10 +126,82 @@ enum WatchiousLiveWatch {
         case "ambient.observe":
             // The host does so in any case.
             break
+        case "sensors.start":
+            if let sensor = sensorNumber(arguments) {
+                _ = watchiousSensorStart(sensor, sensorIntervals[arguments["speed"] as? String ?? ""] ?? 0.2)
+            }
+        case "sensors.stop":
+            if let sensor = sensorNumber(arguments) {
+                watchiousSensorStop(sensor)
+            }
+        case "permissions.check":
+            watchiousPermissionStatus(permissionNumber(arguments), id)
+        case "permissions.request":
+            watchiousPermissionRequest(permissionNumber(arguments), 0, id)
+        case "location.last":
+            var values = [Double](repeating: 0, count: 8)
+            answer(id, watchiousLocationLastKnown(&values) == 0 ? NSNull() : describe(position: values))
+        case "location.get":
+            watchiousLocationRequest(id, accuracy)
+        case "location.cancel":
+            watchiousLocationCancel((arguments["id"] as? NSNumber)?.int64Value ?? 0)
+        case "location.start":
+            watchiousLocationStart(accuracy)
+            answer(id, true)
+        case "location.stop":
+            watchiousLocationStop()
         default:
             // The app's Watchious is a newer one than this live host's.
-            hostLog.warning("This live host doesn't know \(api, privacy: .public). dotnet build -t:WatchiousLive builds the app's own.")
+            let text = "This live host doesn't know \(api). dotnet build -t:WatchiousLive builds the app's own."
+            hostLog.warning("\(text, privacy: .public)")
+            WatchiousLiveConnection.shared.send(["watch": ["answer": id, "error": text]])
         }
+    }
+
+    private static func sensorNumber(_ arguments: [String: Any]) -> Int32? {
+        sensors.firstIndex { $0.name == arguments["sensor"] as? String }.map(Int32.init)
+    }
+
+    private static func permissionNumber(_ arguments: [String: Any]) -> Int32 {
+        permissions[arguments["permission"] as? String ?? ""] ?? -1
+    }
+
+    private static func answer(_ question: Int64, _ result: Any) {
+        WatchiousLiveConnection.shared.send(["watch": ["answer": question, "result": result]])
+    }
+
+    // Question 0 is the listening.
+    private static func receive(position: [String: Any], for question: Int64) {
+        if question == 0 {
+            WatchiousLiveConnection.shared.send(["watch": ["location": position]])
+        } else {
+            answer(question, position)
+        }
+    }
+
+    private static func receive(locationError error: Int32, for question: Int64) {
+        if question == 0 {
+            WatchiousLiveConnection.shared.send(["watch": ["locationFailed": error == 1 ? "Unauthorized" : "PositionUnavailable"]])
+        } else {
+            answer(question, NSNull())
+        }
+    }
+
+    // The names of Watchious.Essentials' Location. One that is missing is unknown, which Core Location says with a negative number, for
+    // the altitude with that of its accuracy (WatchOSGeolocation.cs).
+    private static func describe(position values: UnsafePointer<Double>) -> [String: Any] {
+        var position: [String: Any] = [
+            "latitude": values[0],
+            "longitude": values[1],
+            "timestamp": Date(timeIntervalSince1970: values[7]).formatted(Date.ISO8601FormatStyle(includingFractionalSeconds: true)),
+        ]
+        if values[4] >= 0 {
+            position["altitude"] = values[2]
+        }
+        for (name, index) in [("accuracy", 3), ("verticalAccuracy", 4), ("speed", 5), ("course", 6)] where values[index] >= 0 {
+            position[name] = values[index]
+        }
+        return position
     }
 
     static func keepScreenOn(_ isOn: Bool) {

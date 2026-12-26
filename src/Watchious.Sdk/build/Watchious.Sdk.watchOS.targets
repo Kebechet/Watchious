@@ -107,7 +107,7 @@
   <!-- Replaces the .NET for iOS link of an iPhone executable. -->
   <Target Name="_LinkNativeExecutable"
           DependsOnTargets="$(_LinkNativeExecutableDependsOn);_WatchiousCheckStartUpFunctions;_WatchiousGenerateHostExtensions;_WatchiousGenerateNativeViews;_WatchiousWriteDeclarations"
-          Inputs="@(_LinkNativeExecutableInputs);@(_WatchiousHostSource);$(_WatchiousHostExtensionsFile);$(_WatchiousNativeViewsFile);$(_WatchiousEntitlements);$(_WatchiousInfoPlist);$(WatchiousToolsDirectory)link-watch-app.sh;$(WatchiousToolsDirectory)retag-macho.py"
+          Inputs="@(_LinkNativeExecutableInputs);@(_WatchiousHostSource);$(_WatchiousHostExtensionsFile);$(_WatchiousNativeViewsFile);$(_WatchiousEntitlements);$(_WatchiousInfoPlist);$(WatchiousToolsDirectory)link-watch-app.sh;$(WatchiousToolsDirectory)host-permission-flags.sh;$(WatchiousToolsDirectory)retag-macho.py"
           Outputs="@(_LinkNativeExecutableOutputs)">
     <PropertyGroup>
       <_WatchiousInputsFile>$(_WatchiousWorkDirectory)link-inputs.txt</_WatchiousInputsFile>
@@ -235,7 +235,7 @@
     <_WatchiousLiveInput Include="@(_WatchiousLiveExtraSource)" />
     <_WatchiousLiveInput Include="$(WatchiousWatchOSHostDirectory)*.swift;$(WatchiousWatchOSHostDirectory)*.h" />
     <_WatchiousLiveInput Include="$(WatchiousWatchOSLiveDirectory)*.swift;$(WatchiousWatchOSLiveDirectory)Info.plist" />
-    <_WatchiousLiveInput Include="$(WatchiousToolsDirectory)build-live-watch-app.sh;$(WatchiousToolsDirectory)complete-watch-app.sh" />
+    <_WatchiousLiveInput Include="$(WatchiousToolsDirectory)build-live-watch-app.sh;$(WatchiousToolsDirectory)host-permission-flags.sh;$(WatchiousToolsDirectory)complete-watch-app.sh" />
   </ItemGroup>
 
   <!-- What the live host is built from, for and signed with, written only when it changes, so that a change rebuilds

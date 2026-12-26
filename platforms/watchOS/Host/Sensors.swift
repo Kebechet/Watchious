@@ -10,8 +10,8 @@ import CoreLocation
 // arrive on a queue of their own and go to C# as up to four numbers.
 //
 // As for location (Location.swift), the compass is built in only with WATCHIOUS_LOCATION, and the barometer and the
-// pedometer, which read motion data, only with WATCHIOUS_MOTION_DATA, which link-watch-app.sh defines when the app's Info.plist
-// has NSMotionUsageDescription: App Store Connect refuses code that uses them without the text (ITMS-90683). The
+// pedometer, which read motion data, only with WATCHIOUS_MOTION_DATA, which host-permission-flags.sh defines when the app's
+// Info.plist has NSMotionUsageDescription: App Store Connect refuses code that uses them without the text (ITMS-90683). The
 // accelerometer, gyroscope, magnetometer and device motion need no permission.
 final class WatchiousSensors: NSObject, @unchecked Sendable {
     static let shared = WatchiousSensors()

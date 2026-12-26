@@ -3,14 +3,17 @@ package com.kebechet.watchious.live
 import android.util.Log
 import com.kebechet.watchious.host.WatchiousComposeHost
 import com.kebechet.watchious.host.WatchiousEventListener
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.thread
 import kotlin.concurrent.withLock
@@ -40,6 +43,9 @@ internal class LiveConnection(
     @Volatile private var isStopped = false
     // What the computer knows of the watch. Only by the sender, as the poller waits for it when a session starts.
     private var sentSettings = emptyMap<String, String>()
+    // Not yet sent, by the sensor's name.
+    private val readings = ConcurrentHashMap<String, DoubleArray>()
+    private val isReadingWaiting = AtomicBoolean()
     private var hasShownPatches = false
     // The last message of the session this host got, which the next request confirms.
     private var lastSequence = 0L
@@ -108,6 +114,24 @@ internal class LiveConnection(
         }
     }
 
+    // {"watch": {...}}, as LiveWatch.cs reads it. Callable from any thread.
+    fun sendFromWatch(message: JSONObject) = send(JSONObject().put("watch", message).toString())
+
+    // Sensors read more often than the computer can be told, so it gets the latest of each. Callable from any thread.
+    fun sendReading(sensor: String, values: DoubleArray) {
+        readings[sensor] = values
+        val id = session ?: return
+        if (isStopped || !isReadingWaiting.compareAndSet(false, true)) {
+            return
+        }
+        sender.execute {
+            isReadingWaiting.set(false)
+            val latest = JSONObject()
+            readings.keys.forEach { name -> readings.remove(name)?.let { latest.put(name, JSONArray(it)) } }
+            post(id, JSONObject().put("watch", JSONObject().put("readings", latest)).toString())
+        }
+    }
+
     private fun poll() {
         while (!isStopped) {
             try {
@@ -133,7 +157,7 @@ internal class LiveConnection(
 
     private fun startSession(): String {
         val settings = watch.settings()
-        val start = JSONObject().put("device", watch.describe()).put("settings", JSONObject(settings))
+        val start = JSONObject().put("device", watch.describe()).put("settings", JSONObject(settings)).put("features", JSONArray(watch.features()))
         val id = request("POST", "/live/start?platform=wearos&$watchQuery", start.toString())?.toString(Charsets.UTF_8)
             ?: throw IOException("The computer didn't start a session.")
         lastSequence = 0
@@ -179,7 +203,7 @@ internal class LiveConnection(
     private fun receive(text: String) {
         val message = runCatching { JSONObject(text) }.getOrDefault(JSONObject())
         if (message.has("call")) {
-            watch.call(message.getString("call"), message.optJSONObject("arguments") ?: JSONObject())
+            watch.call(message.getString("call"), message.optLong("id"), message.optJSONObject("arguments") ?: JSONObject())
             return
         }
         val error = message.optString("error", text)

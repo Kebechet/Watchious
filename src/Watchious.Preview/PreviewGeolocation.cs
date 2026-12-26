@@ -1,11 +1,14 @@
 using Watchious.Essentials;
+using Watchious.Hosts.WearOS.Essentials;
 
 namespace Watchious.Preview;
 
-// The positions of the simulated watch's user, as a watch with a GPS finds them.
+// The positions of the simulated watch's user, as a watch with a GPS finds them, or in live mode the watch's own.
 internal sealed class PreviewGeolocation(
     PreviewWatch watch, SimulatedMovement movement, IPermissions permissions, WatchEvents events, TimeProvider clock) : IGeolocation, IDisposable
 {
+    // The live host's name for it (LiveWatch).
+    private const string Feature = "Location";
     // As often as a GPS finds one.
     private static readonly TimeSpan GpsInterval = TimeSpan.FromSeconds(1);
     // Of a position that the user allowed only approximately: about two kilometres.
@@ -13,22 +16,27 @@ internal sealed class PreviewGeolocation(
     private const double ApproximateAccuracy = 2000;
 
     private readonly Lock _lock = new();
-    private PreviewTicker? _listening;
+    private SwitchedSource? _listening;
     private Location? _last;
 
     public event EventHandler<GeolocationLocationChangedEventArgs>? LocationChanged;
 
     public event EventHandler<GeolocationListeningFailedEventArgs>? ListeningFailed;
 
-    public bool IsSupported => true;
+    public bool IsSupported => watch.Find(Feature) != FeatureSource.Missing;
 
-    public bool HasGps => true;
+    public bool HasGps => watch.Find(Feature) == FeatureSource.Simulated || watch.Find("Gps") == FeatureSource.Watch;
 
     public bool IsListeningForeground => _listening is not null;
 
     public async Task<Location?> GetLastKnownLocationAsync()
     {
         await EnsureAllowedAsync();
+        if (watch.Find(Feature) == FeatureSource.Watch)
+        {
+            return await watch.Live!.GetLastKnownLocationAsync();
+        }
+
         return FindProblem() is null ? Locate(GeolocationAccuracy.Default) : _last;
     }
 
@@ -36,6 +44,11 @@ internal sealed class PreviewGeolocation(
     {
         request ??= new GeolocationRequest();
         await EnsureAllowedAsync();
+        if (watch.Find(Feature) == FeatureSource.Watch)
+        {
+            return await watch.Live!.GetLocationAsync(request, cancellationToken);
+        }
+
         var start = clock.GetTimestamp();
         while (FindProblem() is not null)
         {
@@ -55,6 +68,7 @@ internal sealed class PreviewGeolocation(
     public async Task<bool> StartListeningForegroundAsync(GeolocationListeningRequest request)
     {
         await EnsureAllowedAsync();
+        LivePositions? own = null;
         lock (_lock)
         {
             if (_listening is not null)
@@ -62,24 +76,47 @@ internal sealed class PreviewGeolocation(
                 throw new InvalidOperationException("Already listening for location updates; call StopListeningForeground first.");
             }
 
-            GeolocationError? lastProblem = null;
-            _listening = new PreviewTicker(clock, request.MinimumTime < GpsInterval ? GpsInterval : request.MinimumTime, () =>
+            _listening = new SwitchedSource(watch, () =>
             {
-                var problem = FindProblem();
-                if (problem is null)
+                if (watch.Find(Feature) != FeatureSource.Watch)
                 {
-                    events.Raise(LocationChanged, this, new GeolocationLocationChangedEventArgs(Locate(request.DesiredAccuracy)));
-                }
-                else if (problem != lastProblem)
-                {
-                    events.Raise(ListeningFailed, this, new GeolocationListeningFailedEventArgs(problem.Value));
+                    return IsSupported ? Simulate(request) : null;
                 }
 
-                lastProblem = problem;
+                var positions = watch.Live!.ListenToPositions(request, CreateTimeout(request), SkipTooEarly(request.MinimumTime), OnListeningFailed);
+                if (IsListeningForeground)
+                {
+                    _ = ReportRefusalAsync(positions);
+                }
+                else
+                {
+                    own = positions;
+                }
+
+                return positions;
             });
         }
 
-        return true;
+        if (own is null)
+        {
+            return true;
+        }
+
+        try
+        {
+            var isStarted = await own.IsStarted;
+            if (!isStarted)
+            {
+                StopListeningForeground();
+            }
+
+            return isStarted;
+        }
+        catch (PermissionException)
+        {
+            StopListeningForeground();
+            throw;
+        }
     }
 
     public void StopListeningForeground()
@@ -96,8 +133,91 @@ internal sealed class PreviewGeolocation(
         StopListeningForeground();
     }
 
+    // The page has switched to the watch, which the app hasn't asked for the permission.
+    private async Task ReportRefusalAsync(LivePositions positions)
+    {
+        try
+        {
+            var isStarted = await positions.IsStarted;
+            if (!isStarted)
+            {
+                positions.OnFailed(GeolocationError.PositionUnavailable);
+            }
+        }
+        catch (PermissionException)
+        {
+            positions.OnFailed(GeolocationError.Unauthorized);
+        }
+    }
+
+    private PreviewTicker Simulate(GeolocationListeningRequest request)
+    {
+        GeolocationError? lastProblem = null;
+        return new PreviewTicker(clock, request.MinimumTime < GpsInterval ? GpsInterval : request.MinimumTime, () =>
+        {
+            var problem = FindProblem();
+            if (problem is null)
+            {
+                OnLocationChanged(Locate(request.DesiredAccuracy));
+            }
+            else if (problem != lastProblem)
+            {
+                OnListeningFailed(problem.Value);
+            }
+
+            lastProblem = problem;
+        });
+    }
+
+    // An Apple Watch says it by itself.
+    private PositionTimeout? CreateTimeout(GeolocationListeningRequest request)
+    {
+        return watch.Platform == PreviewPlatform.WearOS
+            ? new PositionTimeout(request.MinimumTime, request.MaximumDelay, clock, () => OnListeningFailed(GeolocationError.PositionUnavailable))
+            : null;
+    }
+
+    // Core Location has no minimum time between updates, as WatchOSGeolocation says.
+    private Action<Location> SkipTooEarly(TimeSpan minimumTime)
+    {
+        if (watch.Platform == PreviewPlatform.WearOS)
+        {
+            return OnLocationChanged;
+        }
+
+        var lastDelivered = DateTimeOffset.MinValue;
+        return location =>
+        {
+            if (location.Timestamp - lastDelivered >= minimumTime)
+            {
+                lastDelivered = location.Timestamp;
+                OnLocationChanged(location);
+            }
+        };
+    }
+
+    private void OnLocationChanged(Location location)
+    {
+        events.Raise(LocationChanged, this, new GeolocationLocationChangedEventArgs(location));
+    }
+
+    private void OnListeningFailed(GeolocationError error)
+    {
+        if (!IsListeningForeground)
+        {
+            return;
+        }
+
+        events.Raise(ListeningFailed, this, new GeolocationListeningFailedEventArgs(error));
+    }
+
     private Task EnsureAllowedAsync()
     {
+        if (!IsSupported)
+        {
+            throw new FeatureNotSupportedException("The watch can't find its position, or the app's project lacks the usage description that it needs.");
+        }
+
         return permissions.EnsureAllowedAsync<Permissions.LocationWhenInUse>("The user didn't allow location.");
     }
 

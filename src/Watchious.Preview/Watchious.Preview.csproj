@@ -20,6 +20,13 @@
     <ProjectReference Include="..\Watchious.Essentials\Watchious.Essentials.csproj" />
   </ItemGroup>
 
+  <!-- For live mode, where the watch tells what the hosts read with these. -->
+  <ItemGroup>
+    <Compile Include="..\Watchious.Hosts.WearOS\Essentials\PositionTimeout.cs" LinkBase="WearOS" />
+    <Compile Include="..\Watchious.Hosts.WearOS\Essentials\WearOSPermissionStatus.cs" LinkBase="WearOS" />
+    <Compile Include="..\Watchious.Hosts.watchOS\Essentials\WatchOSPermissionStatus.cs" LinkBase="watchOS" />
+  </ItemGroup>
+
   <ItemGroup>
     <EmbeddedResource Include="wwwroot\**" LogicalName="wwwroot/%(Filename)%(Extension)" />
     <None Include="THIRD-PARTY-NOTICES.txt" Pack="true" PackagePath="" />

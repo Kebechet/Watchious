@@ -5,6 +5,11 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <!-- The always-on screen (LiveAmbient). -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- What the live host can ask the user for (LivePermissions). -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
+    <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
     <!-- Live mode talks plain HTTP to the computer, through adb reverse or on the local network. -->
     <application
         android:label="Watchious Live"

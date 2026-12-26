@@ -42,7 +42,8 @@ public sealed class WatchiousLiveOptions
 //   POST /live/start?platform=wearos|watchos&width=&height=&density=&isRound=
 //                                              starts a new instance of the app for the watch's screen (its size in
 //                                              pixels); the response is its session id. The body is what the watch says of
-//                                              itself: {"device": <PreviewDevice>, "settings": <as those below>}
+//                                              itself: {"device": <PreviewDevice>, "settings": <as those below>,
+//                                              "features": <as LiveWatch has them>}
 //   GET  /live/messages?session=...&ack=N     waits up to 20 s for what the app sends. Each message is a kind byte (1 a
 //                                             patch batch, 2 JSON: {"error": ...}, or a call to one of the watch's APIs, as
 //                                             LiveWatch has them), its sequence number and its
@@ -50,9 +51,10 @@ public sealed class WatchiousLiveOptions
 //                                             sequence number the live host got: the messages after it are sent again,
 //                                             as an answer can be lost on the way, and the live host skips any it has.
 //   POST /live/events?session=...             one message of the host: an event, {"applied": true}, {"failed": "..."},
-//                                             {"route": "/detail/7"}, the page it was opened with, or
+//                                             {"route": "/detail/7"}, the page it was opened with,
 //                                             {"settings": {"battery": "83"}}, what changed of the watch, by the names
-//                                             of PreviewSettings
+//                                             of PreviewSettings, or {"watch": {...}}, an answer or a reading of the
+//                                             watch's APIs, as LiveWatch has them
 //   POST /live/stop?session=...               ends the session
 // A browser gets the page of LivePages at http://<this>/<token>/.
 // A session whose live host asks for nothing for a minute ends too: the live host is gone.
@@ -135,7 +137,7 @@ public static class WatchiousLive
         {
             var start = context.Request.HasJsonContentType() ? await context.Request.ReadFromJsonAsync<LiveStart>(context.RequestAborted) : null;
             var watch = PreviewWatch.Parse(
-                context.Request.Query, sessions.NotificationSchedule, options.SimulationDirectory, new LiveWatch(), start?.Device);
+                context.Request.Query, sessions.NotificationSchedule, options.SimulationDirectory, new LiveWatch(start?.Features), start?.Device);
             return Results.Text(sessions.Start(watch, start?.Settings ?? []));
         });
         web.MapGet("/live/messages", async (HttpContext context, LiveSessions sessions, IHostApplicationLifetime lifetime) =>
@@ -175,7 +177,7 @@ public static class WatchiousLive
     }
 }
 
-internal sealed record LiveStart(PreviewDevice? Device, Dictionary<string, string>? Settings);
+internal sealed record LiveStart(PreviewDevice? Device, Dictionary<string, string>? Settings, string[]? Features);
 
 internal sealed class LiveSessions : IAsyncDisposable
 {

@@ -21,7 +21,7 @@ internal static class PreviewEssentials
             .UseBuildDefaults(IsDebugBuild));
 
         services.AddSingleton(provider => new PreviewPermissions(watch, provider.GetRequiredService<ILoggerFactory>()));
-        services.AddSingleton<IPermissions>(provider => provider.GetRequiredService<PreviewPermissions>());
+        services.AddSingleton<IPermissions>(provider => LivePermissions.Create(watch, provider.GetRequiredService<PreviewPermissions>()));
         services.AddSingleton<IHaptics>(provider => new PreviewHaptics(watch, provider.GetRequiredService<ILoggerFactory>()));
         services.AddSingleton<IVibration>(provider => new PreviewVibration(watch, provider.GetRequiredService<ILoggerFactory>()));
         services.AddSingleton<IDeviceInfo>(new PreviewDeviceInfo(watch));
@@ -53,15 +53,15 @@ internal static class PreviewEssentials
         services.AddSingleton<ISimulatedPhone>(provider => provider.GetRequiredService<SimulatedPhone>());
         services.AddSingleton<IGeolocation>(provider => new PreviewGeolocation(
             watch, Movement(provider), provider.GetRequiredService<IPermissions>(), Events(provider), Clock(provider)));
-        services.AddSingleton<IAccelerometer>(provider => new PreviewAccelerometer(Movement(provider), Events(provider), Clock(provider)));
-        services.AddSingleton<IGyroscope>(provider => new PreviewGyroscope(Movement(provider), Events(provider), Clock(provider)));
+        services.AddSingleton<IAccelerometer>(provider => new PreviewAccelerometer(watch, Movement(provider), Events(provider), Clock(provider)));
+        services.AddSingleton<IGyroscope>(provider => new PreviewGyroscope(watch, Movement(provider), Events(provider), Clock(provider)));
         services.AddSingleton<IMagnetometer>(provider => new PreviewMagnetometer(watch, Movement(provider), Events(provider), Clock(provider)));
-        services.AddSingleton<ICompass>(provider => new PreviewCompass(Movement(provider), Events(provider), Clock(provider)));
-        services.AddSingleton<IBarometer>(provider => new PreviewBarometer(Movement(provider), Events(provider), Clock(provider)));
-        services.AddSingleton<IOrientationSensor>(provider => new PreviewOrientationSensor(Movement(provider), Events(provider), Clock(provider)));
+        services.AddSingleton<ICompass>(provider => new PreviewCompass(watch, Movement(provider), Events(provider), Clock(provider)));
+        services.AddSingleton<IBarometer>(provider => new PreviewBarometer(watch, Movement(provider), Events(provider), Clock(provider)));
+        services.AddSingleton<IOrientationSensor>(provider => new PreviewOrientationSensor(watch, Movement(provider), Events(provider), Clock(provider)));
         services.AddSingleton<IOffBodySensor>(provider => new PreviewOffBodySensor(watch, provider.GetRequiredService<WatchEvents>()));
         services.AddSingleton<IPedometer>(provider => new PreviewPedometer(
-            Movement(provider), provider.GetRequiredService<IPermissions>(), Events(provider), Clock(provider)));
+            watch, Movement(provider), provider.GetRequiredService<IPermissions>(), Events(provider), Clock(provider)));
         services.AddSingleton<IDeviceDisplay>(provider => new PreviewDeviceDisplay(
             watch, provider.GetRequiredService<WatchEvents>(), provider.GetRequiredService<ILoggerFactory>()));
         services.AddSingleton<IRuntimeSession>(provider => new PreviewRuntimeSession(
@@ -303,6 +303,11 @@ internal static class PreviewEssentials
             if (watch.Platform == PreviewPlatform.watchOS)
             {
                 throw new FeatureNotSupportedException("watchOS lets no app open its settings.");
+            }
+
+            if (!watch.Settings.IsSimulated)
+            {
+                watch.Live?.ShowAppSettings();
             }
 
             PreviewLog(loggers).LogInformation("The app's settings open");
