@@ -253,10 +253,10 @@ private struct PromptView: View {
         ScrollView {
             VStack(spacing: 8) {
                 VStack(spacing: 0) {
-                    Text(dialog.attribute("Title") ?? "")
+                    WholeWords(dialog.attribute("Title") ?? "")
                         .font(.headline)
                     if let message = dialog.attribute("Message") {
-                        Text(message)
+                        WholeWords(message)
                     }
                 }
                 .multilineTextAlignment(.center)

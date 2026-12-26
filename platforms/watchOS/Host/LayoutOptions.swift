@@ -157,7 +157,9 @@ struct LayoutOptionsModifier: ViewModifier {
                 .frame(maxHeight: vertical == nil ? nil : .infinity, alignment: Alignment(horizontal: .center, vertical: vertical.vertical))
         case .column, .page:
             let horizontal = node.layoutOption("HorizontalOptions")
-            let vertical = parent == .page ? node.layoutOption("VerticalOptions") : nil
+            // A column has no height to be placed in.
+            let ownVertical = node.layoutOption("VerticalOptions")
+            let vertical = parent == .page ? ownVertical : nil
             IdealWidthLayout(isEnabled: keepsIdealWidth) {
                 content
             }

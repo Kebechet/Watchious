@@ -18,6 +18,7 @@ struct NodeView: View {
 
     private var view: some View {
         control
+            .modifier(AdaptingHeightModifier(isUsed: node.isPicture))
             .modifier(LookModifier(node: node))
             .animatesChildren(node.movingChildren)
             .modifier(ViewPropertiesModifier(node: node, store: store))
@@ -37,6 +38,7 @@ struct NodeView: View {
                     .scenePadding(.horizontal)
             }
             .environment(\.watchiousLayoutParent, .column)
+            .environment(\.watchiousPageHeight, .unlimited)
         case "VStack":
             StackLayout(spacing: spacing, fillsWidth: node.stackFillsWidth(in: parent)) {
                 children
@@ -48,6 +50,7 @@ struct NodeView: View {
             // A child's VerticalOptions places it within the row's height: its frame takes the height, and the row
             // keeps the height of its tallest child.
             let hasSpacer = node.children.contains { $0.type == "Spacer" }
+            let hasOwnHeight = !node.fillsHeight && node.children.contains { $0.hasVerticalOptions }
             HStack(spacing: spacing) {
                 ForEach(node.placedChildren) { child in
                     if child.type == "Spacer" {
@@ -61,7 +64,13 @@ struct NodeView: View {
                     }
                 }
             }
-            .fixedSize(horizontal: false, vertical: !node.fillsHeight && node.children.contains { $0.hasVerticalOptions })
+            .fixedSize(horizontal: false, vertical: hasOwnHeight)
+            .transformEnvironment(\.watchiousPageHeight) { pageHeight in
+                // It is never asked again with the height that the page has for it, so a picture in it can't start with its least height.
+                if hasOwnHeight, pageHeight == .fitting {
+                    pageHeight = .scrolling
+                }
+            }
             .containerPadding(node)
             .environment(\.watchiousLayoutParent, .row)
         case "ZStack":
@@ -123,7 +132,7 @@ struct NodeView: View {
         case UiNode.textType:
             // Blank text is the whitespace between controls in the Razor markup.
             if !node.isBlankText {
-                Text(node.text ?? "")
+                WholeWords(node.text ?? "")
             }
         default:
             UnknownNodeView(node: node, name: node.type, store: store)

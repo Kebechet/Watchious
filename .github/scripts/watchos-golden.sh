@@ -2,6 +2,7 @@
 # Tests the SwiftUI host with the golden files (tests/golden), without .NET. Runs on any Mac with Xcode:
 #
 #   .github/scripts/watchos-golden.sh <work folder> [simulator UDID or name]
+#   .github/scripts/watchos-golden.sh <work folder> --pages
 #
 # First the host's tree on the Mac itself (platforms/watchOS/Tests), then the whole host in the watchOS simulator, which draws
 # the files and reports the attributes that no control reads (Tests/Simulator/GoldenRuntime.swift).
@@ -10,10 +11,14 @@
 # the pictures in tests/screenshots/watchos. Those are of one watchOS version, whose simulator has to be installed. The ones
 # that don't match are written to <work folder>/screenshots, with the places of the views. A file is drawn once more then, and one
 # that matches the second time is only a warning. WATCHIOUS_UPDATE_SCREENSHOTS=1 writes the pictures again.
+#
+# With --pages it draws the pages of the Counter sample and of the template's app instead, which the C# tests record in
+# artifacts/sample-pages: on the smallest watch with the largest text in bold, from top to bottom. It fails when something can't be
+# read there (Tests/Simulator/PagesCheck.swift). Their pictures are in <work folder>/pages.
 set -euo pipefail
 
 if [ $# -lt 1 ]; then
-    sed -n '2,12p' "$0"
+    sed -n '2,18p' "$0"
     exit 2
 fi
 
@@ -21,6 +26,10 @@ ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 mkdir -p "$1/live"
 WORK="$(cd "$1" && pwd)"
 SIMULATOR="${2:-}"
+PAGES=false
+if [ "$SIMULATOR" = --pages ]; then
+    PAGES=true
+fi
 TOOLS="$ROOT/src/Watchious.Sdk/tools"
 HOST="$ROOT/platforms/watchOS"
 BUNDLE_ID=com.kebechet.watchious.golden
@@ -53,14 +62,14 @@ draw() {
     # The app shows times of the day.
     SIMCTL_CHILD_TZ=UTC bash "$TOOLS/run-watch-app.sh" simulator "$WORK/WatchiousLive.app" "$BUNDLE_ID" "$1" \
         "--watchious-golden=$ROOT/tests/golden" "--watchious-result=$RESULT" "${@:2}"
-    for _ in $(seq 240); do
+    for _ in $(seq 450); do
         grep -qx done "$RESULT" && break
         sleep 2
     done
 
     cat "$RESULT"
     if ! grep -qx done "$RESULT"; then
-        echo "::error::The host didn't finish drawing the golden files. A crash is in ~/Library/Logs/DiagnosticReports."
+        echo "::error::The host didn't finish drawing. A crash is in ~/Library/Logs/DiagnosticReports."
         exit 1
     fi
     sed -n 's/^note: /::warning::/p' "$RESULT"
@@ -78,8 +87,19 @@ draw_pictures() {
     xcrun simctl shutdown "$2"
 }
 
-echo "== swift test"
-swift test --package-path "$HOST" --scratch-path "$WORK/swift"
+# set_bold_text <simulator> true|false: its Bold Text setting, which no argument of the app sets.
+set_bold_text() {
+    if [ "$2" = true ]; then
+        xcrun simctl spawn "$1" defaults write com.apple.Accessibility EnhancedTextLegibilityEnabled -bool true
+    else
+        xcrun simctl spawn "$1" defaults delete com.apple.Accessibility EnhancedTextLegibilityEnabled
+    fi
+}
+
+if [ "$PAGES" = false ]; then
+    echo "== swift test"
+    swift test --package-path "$HOST" --scratch-path "$WORK/swift"
+fi
 
 echo "== Building the host for the simulator"
 # The script of live mode's host, which also replaces .NET with one Swift file.
@@ -98,6 +118,21 @@ WATCHIOUS_IMAGES_FILE="$WORK/images.txt" \
     bash "$TOOLS/build-live-watch-app.sh"
 
 HAS_PROBLEMS=false
+if [ "$PAGES" = true ]; then
+    echo "== Drawing the recorded pages"
+    mkdir -p "$WORK/pages"
+    SMALLEST="$(find_watch "$SMALLEST_WATCH")"
+    xcrun simctl bootstatus "$SMALLEST" -b > /dev/null
+    set_bold_text "$SMALLEST" true
+    trap 'set_bold_text "$SMALLEST" false; xcrun simctl shutdown "$SMALLEST"' EXIT
+    draw "$SMALLEST" "--watchious-pages=$ROOT/artifacts/sample-pages" "--watchious-page-pictures=$WORK/pages" "${LANGUAGE[@]}" "${LARGEST_TEXT[@]}"
+    if [ "$HAS_PROBLEMS" = true ]; then
+        echo "::error::Pages of the sample can't be read on the smallest watch with the largest text, see above and their pictures."
+        exit 1
+    fi
+    exit 0
+fi
+
 if [ -n "$SIMULATOR" ]; then
     echo "== Drawing the golden files in the simulator $SIMULATOR"
     draw "$SIMULATOR"

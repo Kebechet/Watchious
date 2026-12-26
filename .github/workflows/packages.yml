@@ -79,6 +79,13 @@ jobs:
           dotnet test --project tests/Watchious.Core.Tests/Watchious.Core.Tests.csproj -c Release
           dotnet test --project tests/Watchious.EndToEnd.Tests/Watchious.EndToEnd.Tests.csproj -c Release
 
+      - name: Upload the recorded pages of the sample
+        uses: actions/upload-artifact@v7
+        with:
+          name: sample-pages
+          path: artifacts/sample-pages
+          if-no-files-found: error
+
       # The Compose host applies and draws the golden files that the tests above check.
       - name: Test the Wear OS host
         run: ./gradlew --console=plain :host:testDebugUnitTest
@@ -429,6 +436,35 @@ jobs:
         with:
           name: watchos-host-screenshots
           path: ${{ runner.temp }}/watchos-golden/screenshots
+          if-no-files-found: ignore
+
+  # The SwiftUI host draws the sample's pages, which pack-test records, on the smallest watch with the largest text.
+  test-watchos-pages:
+    name: Test the sample's pages (macOS)
+    needs: pack-test
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Select Xcode ${{ env.XCODE_VERSION }}
+        run: sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app"
+
+      - name: Download the recorded pages
+        uses: actions/download-artifact@v8
+        with:
+          name: sample-pages
+          path: artifacts/sample-pages
+
+      - name: Test the pages
+        run: bash .github/scripts/watchos-golden.sh "$RUNNER_TEMP/watchos-pages" --pages
+
+      - name: Upload the pictures of the pages
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: sample-pages-watchos
+          path: ${{ runner.temp }}/watchos-pages/pages
           if-no-files-found: ignore
 
   smoke-watchos:

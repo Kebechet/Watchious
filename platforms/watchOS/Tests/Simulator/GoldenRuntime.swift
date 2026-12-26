@@ -39,6 +39,11 @@ private struct Meter: View {
 //   --watchious-screenshots=<folder>   the pictures the files are compared with (Screenshots.swift), if they should be
 //   --watchious-differences=<folder>   gets the pictures that don't match
 //   --watchious-update-screenshots=1   writes the pictures instead
+//
+// or, for the pages that the C# tests record (RecordedPagesTests), which PagesCheck.swift looks at:
+//
+//   --watchious-pages=<folder>         the recorded pages
+//   --watchious-page-pictures=<folder> gets a picture of each
 final class GoldenRuntime: @unchecked Sendable {
     static let shared = GoldenRuntime()
 
@@ -77,7 +82,11 @@ final class GoldenRuntime: @unchecked Sendable {
     func start(_ applyPatches: @escaping watchious_patches_callback) {
         Thread.detachNewThread {
             do {
-                try self.drawAll(applyPatches)
+                if Self.argument("pages").isEmpty {
+                    try self.drawAll(applyPatches)
+                } else {
+                    try self.checkPages(applyPatches)
+                }
             } catch {
                 self.problems.append("\(error)")
             }
@@ -136,6 +145,60 @@ final class GoldenRuntime: @unchecked Sendable {
         let unread = DispatchQueue.main.sync { sent.subtracting(read).subtracting(Self.notForThisHost) }
         for name in unread.sorted() where !name.hasPrefix("Wear.") {
             problems.append("\(name) is never read")
+        }
+    }
+
+    private func checkPages(_ applyPatches: watchious_patches_callback) throws {
+        let files = try GoldenFile.all(in: URL(filePath: Self.argument("pages")))
+        if files.isEmpty {
+            problems.append("There are no recorded pages in \(Self.argument("pages")).")
+        }
+        DispatchQueue.main.sync {
+            MainActor.assumeIsolated {
+                TextLayoutReporter.onTextLayouts = { PagesCheck.shared.report($0, $1, $2) }
+            }
+        }
+        for file in files {
+            DispatchQueue.main.sync {
+                MainActor.assumeIsolated {
+                    WatchiousStore.shared.reset()
+                    PagesCheck.shared.start()
+                }
+            }
+            Thread.sleep(forTimeInterval: 0.2)
+            for batch in file.batches {
+                let bytes = [UInt8](batch.patches)
+                applyPatches(bytes, Int32(bytes.count))
+                answers.wait()
+            }
+            // The page moves in.
+            Thread.sleep(forTimeInterval: 1)
+
+            var screens: [UIImage] = []
+            var hasMore = true
+            while hasMore, screens.count < 100 {
+                // A page that never rests has a ProgressView without a value or a running timer.
+                let settled = DispatchQueue.main.sync(execute: isSpinning) ? nil : drawSettledWindow { _ in true }
+                // TextLayoutReporter tells the texts' places twice in this time.
+                Thread.sleep(forTimeInterval: 0.1)
+                hasMore = DispatchQueue.main.sync {
+                    MainActor.assumeIsolated {
+                        PagesCheck.shared.check()
+                        if let screen = settled ?? Screenshots.drawWindow() {
+                            screens.append(screen)
+                        }
+                        return PagesCheck.shared.scroll()
+                    }
+                }
+                Thread.sleep(forTimeInterval: 0.1)
+            }
+            DispatchQueue.main.sync {
+                MainActor.assumeIsolated {
+                    problems += PagesCheck.shared.problems().map { "\(file.name): \($0)" }
+                    let picture = URL(filePath: Self.argument("page-pictures")).appending(path: "\(file.name).png")
+                    _ = Pixels.joined(Array(screens.prefix(12)), gap: 8).write(to: picture)
+                }
+            }
         }
     }
 

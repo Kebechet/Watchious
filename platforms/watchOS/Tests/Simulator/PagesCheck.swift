@@ -1,0 +1,168 @@
+import Foundation
+import SwiftUI
+import WatchKit
+
+// Looks at a page as a user does who scrolls through it, and says what can't be read there. The texts are where SwiftUI says it has
+// put them.
+@MainActor
+final class PagesCheck {
+    static let shared = PagesCheck()
+
+    // The Text page shows what LineBreakMode and MaxLines do.
+    private static let cutOnPurpose: Set<String> = ["Three sets of twelve squats, then rest for a minute"]
+
+    private struct Line {
+        let rect: CGRect
+        let first: Int
+        let last: Int
+    }
+
+    private struct ShownText {
+        // Nil for one that SwiftUI writes itself, such as a date.
+        let text: String?
+        let lines: [Line]
+        let isCut: Bool
+
+        var name: String {
+            text.map { "\"\($0)\"" } ?? "A text of \((lines.map(\.last).max() ?? -1) + 1) characters"
+        }
+    }
+
+    // By the id of the page.
+    private var texts: [UInt32: [ShownText]] = [:]
+    private var findings: Set<String> = []
+    // Whether the user can bring it onto the screen as a whole.
+    private var reached: [String: Bool] = [:]
+    // Whether two texts lie on each other in each picture that has both. Those of the content scroll under those of the toolbar.
+    private var overlaps: [String: Bool] = [:]
+
+    func start() {
+        texts = [:]
+        findings = []
+        reached = [:]
+        overlaps = [:]
+    }
+
+    func report(_ page: UiNode, _ layouts: Text.LayoutKey.Value, _ geometry: GeometryProxy) {
+        let place = geometry.frame(in: .global).origin
+        texts[page.id] = layouts.map { item in
+            let origin = geometry[item.origin]
+            let lines = item.layout.compactMap { line -> Line? in
+                let characters = line.flatMap(\.characterIndices)
+                guard let first = characters.min(), let last = characters.max() else {
+                    return nil
+                }
+                let start = CharacterIndexes.value(of: first)
+                return Line(
+                    rect: line.typographicBounds.rect.offsetBy(dx: origin.x + place.x, dy: origin.y + place.y), first: start,
+                    last: CharacterIndexes.value(of: last))
+            }
+            let name = item.layout.lazy.flatMap { $0 }.compactMap { $0[TextName.self]?.name }.first
+            return ShownText(text: name, lines: lines, isCut: item.layout.isTruncated)
+        }
+    }
+
+    func check() {
+        let screen = WKInterfaceDevice.current().screenBounds
+        let page = WatchiousStore.shared.navigationStack?.children.last { $0.type == "Page" }
+        let shown = page.flatMap { texts[$0.id] } ?? []
+        let views = Self.shownViews()
+        // The innermost view tells where the clock and the title end.
+        let top = views.filter { ($0.value(forKey: "bounds") as? CGRect)?.height == screen.height }
+            .map { Self.insets(of: $0, "safeAreaInsets").top }.last { $0 > 0 } ?? 0
+        // A List draws a row smaller at the screen's edge, and SwiftUI goes on telling where its lines started there.
+        let isList = views.contains { $0.isKind(of: NSClassFromString("UICollectionView")!) }
+        for text in shown {
+            if text.isCut, !Self.cutOnPurpose.contains(text.text ?? "") {
+                findings.insert("\(text.name) is cut")
+            }
+            for (index, line) in text.lines.enumerated() {
+                let isWhole = line.rect.minY >= top - 1 && line.rect.maxY <= screen.maxY + 1
+                    && (isList ? line.rect.width <= screen.width : line.rect.minX >= -1 && line.rect.maxX <= screen.maxX + 1)
+                let name = "Line \(index + 1) of \(text.name)"
+                reached[name] = reached[name, default: false] || isWhole
+                // A hyphen has the number of the letter before it, which is also the first of the next line.
+                if index + 1 < text.lines.count, text.lines[index + 1].first == line.last + 1, let string = text.text, Self.couldBeWhole(string, line) {
+                    let characters = Array(string.utf16)
+                    let parts = [characters[line.last], characters[line.last + 1]].map { Character(Unicode.Scalar($0) ?? " ") }
+                    if parts.allSatisfy({ $0.isLetter || $0.isNumber }) {
+                        findings.insert("\(text.name) is broken after \"\(String(decoding: characters[...line.last], as: UTF16.self))\"")
+                    }
+                }
+            }
+        }
+        for (index, text) in shown.enumerated() {
+            for other in shown.dropFirst(index + 1) {
+                let isOverlap = text.lines.contains { line in
+                    other.lines.contains { line.rect.insetBy(dx: 1, dy: 3).intersects($0.rect.insetBy(dx: 1, dy: 3)) }
+                }
+                let areOnScreen = (text.lines + other.lines).contains { $0.rect.intersects(screen) }
+                if areOnScreen {
+                    let pair = "\(text.name) and \(other.name)"
+                    overlaps[pair] = overlaps[pair, default: true] && isOverlap
+                }
+            }
+        }
+    }
+
+    func problems() -> [String] {
+        findings.sorted() + reached.filter { !$0.value }.keys.sorted().map { "\($0) can't be brought onto the screen" }
+            + overlaps.filter(\.value).keys.sorted().map { "\($0) lie on each other" }
+    }
+
+    // False at the end of the page.
+    func scroll() -> Bool {
+        let screen = WKInterfaceDevice.current().screenBounds
+        let scrollView: AnyClass = NSClassFromString("UIScrollView")!
+        let views = Self.shownViews().filter { view in
+            guard view.isKind(of: scrollView), let size = view.value(forKey: "contentSize") as? CGSize,
+                  let bounds = view.value(forKey: "bounds") as? CGRect, bounds.width > screen.width * 0.7, bounds.height > screen.height * 0.6 else {
+                return false
+            }
+            return Self.end(of: view, size, bounds) > bounds.minY + 1
+        }
+        guard let view = views.last, let bounds = view.value(forKey: "bounds") as? CGRect, let size = view.value(forKey: "contentSize") as? CGSize else {
+            return false
+        }
+        // Between two tabs SwiftUI draws both blurred.
+        let step = view.value(forKey: "pagingEnabled") as? Bool == true ? bounds.height : screen.height * 0.4
+        view.setValue(NSValue(cgPoint: CGPoint(x: bounds.minX, y: min(bounds.minY + step, Self.end(of: view, size, bounds)))), forKey: "contentOffset")
+        return true
+    }
+
+    private static func end(of view: NSObject, _ size: CGSize, _ bounds: CGRect) -> CGFloat {
+        size.height + insets(of: view, "adjustedContentInset").bottom - bounds.height
+    }
+
+    private static func insets(of view: NSObject, _ name: String) -> UIEdgeInsets {
+        (view.value(forKey: name) as? NSValue)?.uiEdgeInsetsValue ?? .zero
+    }
+
+    // Those in the middle of the screen, which the views of the other tabs aren't.
+    private static func shownViews() -> [NSObject] {
+        let screen = WKInterfaceDevice.current().screenBounds
+        func shown(_ view: NSObject, _ origin: CGPoint) -> [NSObject] {
+            let bounds = view.value(forKey: "bounds") as? CGRect ?? .zero
+            return (view.value(forKey: "subviews") as? [NSObject] ?? []).flatMap { subview -> [NSObject] in
+                let frame = (subview.value(forKey: "frame") as? CGRect ?? .zero).offsetBy(dx: origin.x - bounds.minX, dy: origin.y - bounds.minY)
+                return (frame.contains(CGPoint(x: screen.midX, y: screen.midY)) ? [subview] : []) + shown(subview, frame.origin)
+            }
+        }
+        return Screenshots.window().map { shown($0, .zero) } ?? []
+    }
+
+    // Whether the longest word of the text would fit in the least size, such as not one of a file's path.
+    private static func couldBeWhole(_ text: String, _ line: Line) -> Bool {
+        let letters = widestWords(in: text).first?.count ?? 0
+        let letterWidth = line.rect.width / CGFloat(line.last - line.first + 1)
+        // The font's lines are 1.2 times as high as its size.
+        return CGFloat(letters) * letterWidth * smallestScale(of: line.rect.height / 1.2) < WKInterfaceDevice.current().screenBounds.width * 0.9
+    }
+}
+
+// Text.Layout.CharacterIndex tells its number only in its description.
+private enum CharacterIndexes {
+    static func value(of index: Text.Layout.CharacterIndex) -> Int {
+        Int("\(index)".filter(\.isNumber)) ?? 0
+    }
+}

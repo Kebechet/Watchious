@@ -94,8 +94,39 @@ struct PageView: View {
             .modifier(FlowDirectionModifier(node: page))
             // The NavigationStack gives each page the screen's own state again.
             .modifier(SimulatedAmbientModifier())
+            #if DEBUG
+            .modifier(TextLayoutReporter(page: page))
+            #endif
     }
 }
+
+#if DEBUG
+// Tells where SwiftUI has put a page's texts, and whether they are cut off.
+struct TextLayoutReporter: ViewModifier {
+    // Only a test sets it (Tests/Simulator/PagesCheck.swift).
+    static var onTextLayouts: ((_ page: UiNode, Text.LayoutKey.Value, GeometryProxy) -> Void)?
+
+    let page: UiNode
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if let report = Self.onTextLayouts {
+            content.overlayPreferenceValue(Text.LayoutKey.self) { layouts in
+                // SwiftUI doesn't always tell when a List has scrolled.
+                TimelineView(.periodic(from: .now, by: 0.05)) { _ in
+                    GeometryReader { geometry in
+                        let _ = report(page, layouts, geometry)
+                        Color.clear
+                    }
+                }
+                .allowsHitTesting(false)
+            }
+        } else {
+            content
+        }
+    }
+}
+#endif
 
 extension UiNode {
     // Of a NavigationStack: the root page with those above it, and a level more from each modal page on (INavigation.PushModalAsync in C#).
@@ -179,7 +210,8 @@ extension EnvironmentValues {
 }
 
 // The content of a page or a tab in the middle of the screen, unless its controls' options put it elsewhere. A List, ScrollView or
-// TabView takes the whole page, and the first two keep their content off the screen's sides themselves; other content gets the same margin.
+// TabView takes the whole page, and the first two keep their content off the screen's sides themselves; other content gets the same margin,
+// and scrolls where it is too high (PageHeight).
 struct ScreenView: View {
     let node: UiNode
     let screen: Screen
@@ -188,15 +220,27 @@ struct ScreenView: View {
     var body: some View {
         // The tabs show what is around the content.
         let shown = node.hasTabView ? Screen() : screen
-        VStack(spacing: 0) {
-            ForEach(node.placedChildren) { child in
-                NodeView(node: child, store: store)
+        Group {
+            if node.fillsPage {
+                content
+                    .environment(\.watchiousLayoutParent, .column)
+            } else {
+                ViewThatFits(in: .vertical) {
+                    content
+                        .scenePadding(.horizontal)
+                        .environment(\.watchiousLayoutParent, .page)
+                        .environment(\.watchiousPageHeight, .fitting)
+                    ScrollView {
+                        content
+                            .scenePadding(.horizontal)
+                            .frame(maxWidth: .infinity)
+                    }
+                    .environment(\.watchiousLayoutParent, .column)
+                    .environment(\.watchiousPageHeight, .scrolling)
+                }
             }
         }
-        .animatesChildren(node.placedChildren)
         .environment(\.watchiousScreen, screen)
-        .environment(\.watchiousLayoutParent, node.fillsPage ? .column : .page)
-        .scenePadding(node.fillsPage ? [] : .horizontal)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         // An empty title would still move the content down. Behind the content, it comes and goes without a new page's views.
         .background {
@@ -207,5 +251,14 @@ struct ScreenView: View {
         .toolbar {
             PageToolbar(toolbar: Toolbar(of: shown.toolbarItems), page: shown.page, store: store)
         }
+    }
+
+    private var content: some View {
+        VStack(spacing: 0) {
+            ForEach(node.placedChildren) { child in
+                NodeView(node: child, store: store)
+            }
+        }
+        .animatesChildren(node.placedChildren)
     }
 }
