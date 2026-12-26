@@ -126,6 +126,7 @@ public static class WatchiousLive
 
         web.MapGet("/", () => Results.Content(PageResources.ReadWithSimulation("live.html", options.SimulationDirectory), "text/html"));
         web.MapPageResources("live.js", "simulation.js", "preview.css");
+        web.MapRunningCode();
         web.MapGet("/images", () => PreviewImages.List(options.ImagesDirectory));
         web.MapGet("/images/{name}", (string name, HttpResponse response) => PreviewImages.FindPicture(options.ImagesDirectory, name, response));
         web.Map("/live/page", async (HttpContext context, LiveSessions sessions, IHostApplicationLifetime lifetime) =>

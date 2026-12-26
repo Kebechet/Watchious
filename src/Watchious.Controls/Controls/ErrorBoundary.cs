@@ -11,6 +11,7 @@ namespace Watchious.Controls;
 public class ErrorBoundary : ErrorBoundaryBase
 {
     private bool _hasFailedAgain;
+    private int _codeChanges;
 
     [Inject]
     private ErrorReporter Errors { get; set; } = default!;
@@ -22,6 +23,16 @@ public class ErrorBoundary : ErrorBoundaryBase
         _hasFailedAgain |= CurrentException is not null;
         Errors.ReportFromBoundary(exception);
         return Task.CompletedTask;
+    }
+
+    // Hot Reload renders everything again, this boundary too: the changed code may be the one that failed.
+    protected override void OnParametersSet()
+    {
+        if (_codeChanges != HotReload.Changes)
+        {
+            _codeChanges = HotReload.Changes;
+            Recover();
+        }
     }
 
     // For each failure Blazor draws the boundary empty and then with its error, but StateHasChanged does nothing while an earlier

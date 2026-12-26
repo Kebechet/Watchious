@@ -132,9 +132,16 @@ socket.onmessage = (message) => {
     // whole screen again after one that failed. The inspector's app is confirmed by its own watch.
     socket.send(JSON.stringify(failure === null ? { applied: true } : { failed: failure }));
 };
-socket.onclose = () => showError(isInspector
-    ? "The inspector stopped."
-    : "The app stopped. Reload the page to start it again.");
+socket.onclose = () => {
+    if (isInspector) {
+        showError("The inspector stopped.");
+        return;
+    }
+    // An app that couldn't start has said why.
+    const reason = errorView.hidden ? "" : `${errorView.textContent}\n\n`;
+    showError(`${reason}The app stopped. This page shows it again once it is started or its code changes.`);
+    window.watchiousRunningCode.reloadAfterChange();
+};
 
 function showWatch() {
     watch.style.setProperty("--screen-width", `${shownWatch.width}px`);

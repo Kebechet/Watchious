@@ -10,7 +10,7 @@ internal sealed partial class NavigationService : INavigation
 {
     private static readonly Dictionary<string, object?> NoParameters = [];
 
-    private readonly List<PageRoute> _routes;
+    private readonly RouteTable _routes;
     private readonly WatchEvents _events;
     private readonly ILogger _logger;
     private readonly NavigationEntry _appRoot;
@@ -24,16 +24,14 @@ internal sealed partial class NavigationService : INavigation
 
     public NavigationService(
         [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] Type rootPageType,
-        IEnumerable<PageRoute> routes,
+        RouteTable routes,
         WatchEvents events,
         ILogger<NavigationService> logger)
     {
         _events = events;
         _logger = logger;
-        // More specific routes first: literal segments before parameters, constrained parameters before
-        // unconstrained ones, a route without an optional parameter before one with it.
-        _routes = [.. routes.OrderByDescending(route => route.Template.Precedence)];
-        var rootRoute = _routes.FirstOrDefault(route => route.PageType == rootPageType && !route.Template.HasParameters);
+        _routes = routes;
+        var rootRoute = routes.Routes.FirstOrDefault(route => route.PageType == rootPageType && !route.Template.HasParameters);
         _appRoot = new NavigationEntry(++_lastEntryId, rootRoute?.Template.Template ?? "/", rootPageType, NoParameters);
         _entries = [_appRoot];
     }
@@ -317,7 +315,7 @@ internal sealed partial class NavigationService : INavigation
         [NotNullWhen(true)] out Dictionary<string, object?>? parameters,
         [NotNullWhen(false)] out string? problem)
     {
-        foreach (var candidate in _routes)
+        foreach (var candidate in _routes.Routes)
         {
             if (candidate.Template.TryMatch(route, out parameters))
             {

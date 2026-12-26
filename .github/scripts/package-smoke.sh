@@ -31,8 +31,9 @@
 #     compile the SwiftUI host again, and dotnet run lists the watch simulators. That build needs Xcode and the
 #     ios workload; the Wear OS one a JDK and the Android SDK. All restores need the android workload, since the
 #     template targets Wear OS everywhere;
-#   - with --preview, only this: an app made with --platforms watchos builds and serves its preview, and its tests
-#     pass, which needs no workload at all, so CI runs it on a machine with nothing but the .NET SDK;
+#   - with --preview, only this: an app made with --platforms watchos builds and serves its preview, its tests pass, and
+#     dotnet watch changes it while it runs (a text, a page that failed, new pages, and a change that restarts it), which
+#     needs no workload at all, so CI runs it on a machine with nothing but the .NET SDK;
 #   - with --framework net11.0, all of this for apps made with that option, which target net11.0-*. The machine then
 #     needs the .NET 11 SDK with its workloads and Android platform 37;
 #   - live mode (dotnet build -t:WatchiousLive) takes its hosts from the SDK package; for the preview it says which
@@ -328,6 +329,7 @@ grep -q '"Watchious.Languages": "en,de"' "${WORK_ABS}/${preview_dll%.dll}.runtim
 echo "== the preview has the template's languages"
 [ -f "$WORK_ABS/$(dirname "$preview_dll")/Resources/Raw/plans/week.json" ] || fail "the preview doesn't have the app's file of Resources/Raw."
 echo "== the preview has the app's file of Resources/Raw"
+[ ! -e "$WORK_ABS/$(dirname "$preview_dll")/Properties" ] || fail "the preview's output has the project's folder Properties, which is only for dotnet run and Visual Studio."
 # With the app's route of the folder Simulation in the list for the simulated watch.
 check_served run-preview http://localhost:5390/ '<option value="" selected>morning_run</option>' \
     "$DOTNET" "$preview_app" --no-browser --urls=http://localhost:5390
@@ -350,7 +352,125 @@ run new-tested "$DOTNET" new watchious -n Watchious-Tested -o "$WORK/Watchious-T
 grep -qE 'Passed: +2,' "$LOGS/test-tested.log" || fail "the template's two tests didn't run (log: $LOGS/test-tested.log)."
 check_restore Watchious-Tested/Watchious-Tested.Tests Controls Core Essentials Preview Testing
 echo "== the template's tests pass"
+
+# dotnet watch (README, "Hot Reload") on WatchiousApp1. start_watch <log> <url> <the app's arguments>.
+start_watch() {
+    local log="$1" url="$2"
+    shift 2
+    echo "== dotnet watch -f $FRAMEWORK -- $* --urls=$url"
+    (cd "$WORK_ABS/WatchiousApp1" && exec "$DOTNET" watch --non-interactive -f $FRAMEWORK -- "$@" "--urls=$url" > "$LOGS/$log.log" 2>&1) &
+    watch_pid=$!
+    watch_url="$url"
+    watch_log="$LOGS/$log.log"
+}
+
+# The app is a process of its own, which outlives dotnet watch when that is ended.
+stop_watch() {
+    kill "$watch_pid" 2>/dev/null || true
+    wait "$watch_pid" 2>/dev/null || true
+    ! command -v pkill > /dev/null || pkill -f -- "--urls=$watch_url" || true
+}
+
+# wait_until <seconds> <what> <command…>
+wait_until() {
+    local seconds="$1" what="$2" end
+    shift 2
+    end=$((SECONDS + seconds))
+    until "$@"; do
+        [ "$SECONDS" -lt "$end" ] || { stop_watch; fail "after $seconds seconds dotnet watch hasn't shown $what (log: $watch_log)."; }
+        sleep 0.3
+    done
+    echo "== dotnet watch: $what"
+}
+
+# running_code <base url>: the process and the number of the changes it got.
+running_code() {
+    curl -sf "$1/running-code"
+}
+
+has_other_code() {
+    local now
+    now="$(running_code "$1")" && [ "$now" != "$2" ]
+}
+
+is_restarted() {
+    local now
+    now="$(running_code "$1")" && [ "${now%-*}" != "${2%-*}" ]
+}
+
 if [ "$PREVIEW_ONLY" = true ]; then
+    page="$WORK_ABS/WatchiousApp1/MainPage.razor"
+    edit_page() {
+        local text
+        text="$(cat "$page")"
+        grep -qF -- "$1" <<< "$text" || { stop_watch; fail "the template's MainPage.razor has no '$1'."; }
+        printf '%s\n' "${text/"$1"/$2}" > "$page"
+    }
+
+    add_page() {
+        printf '@page "/%s"\n@inherits PageBase\n<Label>This is %s</Label>\n' "$1" "$1" > "$WORK_ABS/WatchiousApp1/$2.razor"
+    }
+
+    # Live mode, whose watch talks plain HTTP: curl is the watch (WatchiousLive.cs has the protocol).
+    live=http://localhost:5393/$live_token
+    start_session() {
+        session="$(curl -sf -X POST "$live/live/start?platform=wearos&width=454&height=454&density=2&isRound=true")"
+    }
+
+    # In all that the app has sent since the session's start, as it is sent again until the watch confirms it.
+    has_sent() {
+        curl -sf --max-time 30 "$live/live/messages?session=$session&ack=0" | grep -aF -- "$1" > /dev/null
+    }
+
+    start_watch watch-live http://localhost:5393 --live
+    wait_until 180 "the app's start" start_session
+    wait_until 30 "the page" has_sent "Hello, watch!"
+    edit_page 'Text="+1"' 'Text="Plus one"'
+    wait_until 30 "a changed text" has_sent "Plus one"
+    edit_page '@Texts["Count", count]' '@(count == 0 ? throw new InvalidOperationException("Broken") : count)'
+    wait_until 30 "a page that fails" has_sent "Something went wrong"
+    edit_page '@(count == 0 ? throw new InvalidOperationException("Broken") : count)' '@("Fixed " + count)'
+    wait_until 30 "the page whose error was fixed" has_sent "Fixed 0"
+    # The first route of an app adds an attribute to its assembly, for which dotnet watch starts the app again.
+    before="$(running_code "$live")"
+    add_page second SecondPage
+    wait_until 60 "the app with its first route" has_other_code "$live" "$before"
+    wait_until 30 "a session of the app that runs now" start_session
+    before="$(running_code "$live")"
+    add_page third ThirdPage
+    wait_until 60 "the app with another route" has_other_code "$live" "$before"
+    curl -sf -X POST "$live/live/events?session=$session" -d '{"route":"/third"}' > /dev/null || fail "the app didn't take a route."
+    wait_until 30 "the page of the new route" has_sent "This is third"
+    stop_watch
+
+    # The preview opens the browser once: a page that is still there after a restart comes back by itself. Linux looks for the
+    # browser in the PATH.
+    if [ "$(uname -s)" = Linux ]; then
+        mkdir -p "$WORK_ABS/browser"
+        printf '#!/bin/sh\necho "$1" >> "%s"\n' "$LOGS/browser.txt" > "$WORK_ABS/browser/xdg-open"
+        chmod +x "$WORK_ABS/browser/xdg-open"
+        opened() { [ "$(grep -c . "$LOGS/browser.txt" 2>/dev/null)" = "$1" ]; }
+        restarts="$WORK_ABS/WatchiousApp1/Restarts.cs"
+        echo 'public class Restarts;' > "$restarts"
+        preview=http://localhost:5394
+        PATH="$WORK_ABS/browser:$PATH" start_watch watch-preview $preview
+        wait_until 180 "the page in the browser" opened 1
+        before="$(running_code $preview)"
+        echo 'public struct Restarts;' > "$restarts"
+        # What the page asks until the app is there again (running-code.js).
+        wait_until 60 "a restart, for a page that waits for it" is_restarted $preview "$before"
+        sleep 4
+        opened 1 || { stop_watch; fail "dotnet watch opened another page, although one was waiting (log: $watch_log)."; }
+        echo 'public class Restarts;' > "$restarts"
+        wait_until 60 "a page in the browser again, after a restart without one" opened 2
+        stop_watch
+    fi
+
+    # The template's profiles for dotnet run and Visual Studio.
+    check_served run-profile-live "http://localhost:5293/$live_token/" '<title>Watchious live</title>' \
+        "$DOTNET" run --project "$APP1" -f $FRAMEWORK --launch-profile Live
+    grep -qF '"Preview"' "$WORK_ABS/WatchiousApp1/Properties/launchSettings.json" && grep -qF '"commandLineArgs": "--inspector"' "$WORK_ABS/WatchiousApp1/Properties/launchSettings.json" \
+        || fail "the template has no launch profiles for the preview and the inspector."
     echo "== package smoke passed for the preview: $VERSION (logs in $LOGS)"
     exit 0
 fi
@@ -792,8 +912,8 @@ EOF
         || fail "the watchOS app doesn't have its SVG in 80 pixels or its PNG: $(ls "$app_bundle")"
     echo "== watchOS images: an SVG drawn for the watch, next to a PNG"
     [ -f "$app_bundle/plans/week.json" ] || fail "the watchOS app doesn't have its file of Resources/Raw: $(ls "$app_bundle")"
-    simulation_files="$(find "$app_bundle" -name '*.gpx' -o -name 'phone.json')"
-    [ -z "$simulation_files" ] || fail "the watchOS app has the preview's files of the folder Simulation: $simulation_files"
+    simulation_files="$(find "$app_bundle" -name '*.gpx' -o -name 'phone.json' -o -name 'launchSettings.json')"
+    [ -z "$simulation_files" ] || fail "the watchOS app has files that are only for the preview: $simulation_files"
     echo "== watchOS app: a file of Resources/Raw"
     info_plist="$app_bundle/Info.plist"
     ui_modes="$(plutil -extract UIBackgroundModes json -o - "$info_plist" | tr -d '[]"' | tr ',' '\n' | sort | tr '\n' ' ')"

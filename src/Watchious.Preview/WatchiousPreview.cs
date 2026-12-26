@@ -70,7 +70,8 @@ public static class WatchiousPreview
         await using var server = Start(createApp, options);
         await server.StartAsync(cancellationToken);
         Console.WriteLine($"Watchious preview: {options.Url}");
-        if (options.OpenBrowser)
+        var isPageOpen = await RunningCode.IsPageOpenAsync(cancellationToken);
+        if (options.OpenBrowser && !isPageOpen)
         {
             Process.Start(new ProcessStartInfo(options.Url) { UseShellExecute = true });
         }
@@ -91,6 +92,7 @@ public static class WatchiousPreview
         web.MapGet("/", () => Results.Content(PageResources.ReadWithSimulation("index.html", options.SimulationDirectory), "text/html"));
         web.MapGet("/watches", () => Results.Content(PageResources.Read("watches.html"), "text/html"));
         web.MapPageResources("simulation.js", "preview.js", "watches.js", "preview.css", PageResources.IconFont);
+        web.MapRunningCode();
         web.MapGet("/images/{name}", (string name) => PreviewImages.Find(options.ImagesDirectory, name));
         web.Map("/session", async context =>
         {
