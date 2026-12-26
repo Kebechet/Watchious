@@ -4,7 +4,8 @@
 #
 #   .github/scripts/make-test-signing.sh <folder> <team id> <iPhone app's bundle id> <watch app's bundle id>
 #
-# It writes certificate.pem, key.pem, certificate.p12 (password: test), watch.mobileprovision and container.mobileprovision.
+# It writes certificate.pem, key.pem, certificate.p12 (password: test), and watch.mobileprovision and container.mobileprovision, whose
+# content is also in watch.plist and container.plist.
 set -euo pipefail
 
 if [ $# -ne 4 ]; then
@@ -22,14 +23,23 @@ openssl pkcs12 -export -inkey "$FOLDER/key.pem" -in "$FOLDER/certificate.pem" -n
     -keypbe PBE-SHA1-3DES -certpbe PBE-SHA1-3DES -macalg sha1 -out "$FOLDER/certificate.p12"
 
 # A profile is a property list in a signed message, whose signature only a watch and the App Store check.
-# HealthKit: the build refuses a profile without it for package-smoke.sh's app, which declares the entitlement.
+# HealthKit: the build refuses a profile without it for package-smoke.sh's app and the Counter sample, which declare the entitlements.
+# UUID, Platform and the dates: .NET for iOS looks for the iPhone app's profile by them.
+created="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+expires="$(date -u -v+2d +%Y-%m-%dT%H:%M:%SZ 2> /dev/null || date -u -d '+2 days' +%Y-%m-%dT%H:%M:%SZ)"
 make_profile() {
+    local uuid
+    uuid="$(openssl rand -hex 16 | sed -E 's/(.{8})(.{4})(.{4})(.{4})/\1-\2-\3-\4-/')"
     cat > "$FOLDER/$1.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
     <key>Name</key><string>Watchious test, $1</string>
+    <key>UUID</key><string>$uuid</string>
+    <key>Platform</key><array><string>iOS</string></array>
+    <key>CreationDate</key><date>$created</date>
+    <key>ExpirationDate</key><date>$expires</date>
     <key>ApplicationIdentifierPrefix</key><array><string>$TEAM</string></array>
     <key>TeamIdentifier</key><array><string>$TEAM</string></array>
     <key>DeveloperCertificates</key><array><data>$(openssl x509 -in "$FOLDER/certificate.pem" -outform DER | openssl base64 -A)</data></array>
@@ -38,6 +48,7 @@ make_profile() {
         <key>application-identifier</key><string>$TEAM.$2</string>
         <key>beta-reports-active</key><true/>
         <key>com.apple.developer.healthkit</key><true/>
+        <key>com.apple.developer.healthkit.background-delivery</key><true/>
         <key>com.apple.developer.team-identifier</key><string>$TEAM</string>
         <key>get-task-allow</key><false/>
     </dict>

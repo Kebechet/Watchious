@@ -947,7 +947,8 @@ else
         || fail "the watchOS live host is $live_bundle_id for $live_platform, not com.kebechet.watchious.live for WatchSimulator."
     echo "== watchOS live host for the simulator: $live_app"
 
-    # An iPhone app with the watch app inside. The item names no provisioning profile, as only a device needs one.
+    # An iPhone app with the watch app inside, whose project has another version. The item names no provisioning profile, as only a
+    # device needs one.
     phone_id="$(property "$APP2" ApplicationId -p:TargetFramework=$FRAMEWORK-watchos)"
     mkdir -p "$WORK_ABS/WatchiousPhone"
     cat > "$WORK_ABS/WatchiousPhone/WatchiousPhone.csproj" <<EOF
@@ -957,8 +958,8 @@ else
     <OutputType>Exe</OutputType>
     <ApplicationId>$phone_id</ApplicationId>
     <ApplicationTitle>Phone</ApplicationTitle>
-    <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
-    <ApplicationVersion>1</ApplicationVersion>
+    <ApplicationDisplayVersion>2.5</ApplicationDisplayVersion>
+    <ApplicationVersion>42</ApplicationVersion>
     <SupportedOSPlatformVersion>18.0</SupportedOSPlatformVersion>
   </PropertyGroup>
   <Import Project="../build/Watchious.Sdk.Companion.targets" Sdk="Kebechet.Watchious.Sdk" Version="$VERSION" />
@@ -982,12 +983,22 @@ EOF
 EOF
     printf 'UIKit.UIApplication.Main(args, null, typeof(AppDelegate));\n\n[Foundation.Register("AppDelegate")]\npublic class AppDelegate : UIKit.UIApplicationDelegate;\n' \
         > "$WORK_ABS/WatchiousPhone/Program.cs"
+
+    # A version in the watch app's own Info.plist wins over the iPhone app's, which only the App Store would notice.
+    watch_plist="$WORK_ABS/WatchiousOptional/Platforms/watchOS/Info.plist"
+    plutil -insert CFBundleVersion -string 7 "$watch_plist"
+    expect_failure build-phone-refused 'WATCHIOUS036: Watchious: the watch app has version 2.5 (7) and the iPhone app 2.5 (42).' \
+        "$DOTNET" build "$WORK/WatchiousPhone/WatchiousPhone.csproj" -nologo
+    plutil -remove CFBundleVersion "$watch_plist"
+
     run build-phone "$DOTNET" build "$WORK/WatchiousPhone/WatchiousPhone.csproj" -nologo
     phone_app="$(find "$WORK_ABS/WatchiousPhone/bin" -name WatchiousPhone.app -type d 2>/dev/null | head -1)"
     [ -n "$phone_app" ] || fail "the iPhone app with the watch app inside wasn't built (log: $LOGS/build-phone.log)."
     embedded="$(find "$phone_app/Watch" -maxdepth 1 -name '*.app' -type d 2>/dev/null)"
     [ -d "$embedded" ] && [ "$(plutil -extract WKCompanionAppBundleIdentifier raw "$embedded/Info.plist")" = "$phone_id" ] \
         || fail "the iPhone app $phone_app has no watch app in Watch that names it, $phone_id, as its companion."
+    embedded_version="$(plutil -extract CFBundleShortVersionString raw "$embedded/Info.plist") ($(plutil -extract CFBundleVersion raw "$embedded/Info.plist"))"
+    [ "$embedded_version" = "2.5 (42)" ] || fail "the watch app in the iPhone app has version $embedded_version, not the iPhone app's 2.5 (42)."
     codesign --verify --strict "$embedded" || fail "the signature of the watch app in the iPhone app is broken."
     echo "== iPhone app with the watch app as its companion: $phone_app"
 fi
