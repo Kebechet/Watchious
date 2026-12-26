@@ -57,7 +57,7 @@ run="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
 body="The watchOS canary built the sample with .NET for iOS $names, started it in the watch simulator and clicked through it: $run
 
 - [ ] Start the app on a real Apple Watch.
-- [ ] Name the version in the README (\"Tested .NET for iOS versions\") and move the workload set that the workflows pin.
+- [ ] Name the version in the README (\"Supported versions\"; a unit test fails until then) and move the workload set that the workflows pin.
 
 GitHub waits for \"Approve workflows to run\" before it tests a pull request that a workflow opened."
 if ! gh pr create --base main --head "$branch" --title "$title" --body "$body"; then
