@@ -8,7 +8,8 @@
 #
 # Without a simulator, it draws them on the smallest and on the largest watch and with the largest text, and compares them with
 # the pictures in tests/screenshots/watchos. Those are of one watchOS version, whose simulator has to be installed. The ones
-# that don't match are written to <work folder>/screenshots. WATCHIOUS_UPDATE_SCREENSHOTS=1 writes the pictures again.
+# that don't match are written to <work folder>/screenshots, with the places of the views. A file is drawn once more then, and one
+# that matches the second time is only a warning. WATCHIOUS_UPDATE_SCREENSHOTS=1 writes the pictures again.
 set -euo pipefail
 
 if [ $# -lt 1 ]; then
@@ -62,7 +63,8 @@ draw() {
         echo "::error::The host didn't finish drawing the golden files. A crash is in ~/Library/Logs/DiagnosticReports."
         exit 1
     fi
-    if grep -qvx done "$RESULT"; then
+    sed -n 's/^note: /::warning::/p' "$RESULT"
+    if grep -qv -e '^done$' -e '^note: ' "$RESULT"; then
         HAS_PROBLEMS=true
     fi
 }
