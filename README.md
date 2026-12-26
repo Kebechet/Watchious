@@ -1120,6 +1120,29 @@ It also knows `IsReduceTransparencyEnabled` (Apple Watch only), `IsHighContrastE
 `IsScreenReaderEnabled`, and raises `SettingsChanged`. The [preview](#preview-inspector-and-live-mode) has a switch for each under
 "Accessibility". The Counter sample's Animations page shows all of it.
 
+#### What an animation costs the battery
+
+Every frame costs, whoever computes it. One label that fades in and out, in a Release build on the Wear OS 5 emulator, in processor time
+per second:
+
+| | The app's own threads | Drawing | Frames |
+|---|---:|---:|---|
+| Nothing moves | 0 ms | 0 ms | None |
+| `Animation="Animation.EaseInOut(4)"`, a change every four seconds | 22 ms | 108 ms | As many as the display shows |
+| A `PeriodicTimer` that changes `Opacity` 60 times a second | 81 ms | 100 ms | As many as the display shows |
+| The same, 30 times a second | 51 ms | 75 ms | 30 a second |
+| The same, ten times a second | 19 ms | 22 ms | 10 a second, which looks jerky |
+
+The emulator doesn't draw like a watch, so the second column only shows that frames cost. The first one is the app's own work, which a
+watch's slower processor takes longer for.
+
+- Let the watch do the steps (`Animation`, `Transition`, `ContentTransition`). It is as smooth as it gets, for a quarter of the app's
+  own work.
+- Let nothing move without end. A page that stands still costs nothing, while the calmest endless animation keeps the processor and the
+  display busy. Play it a few times, or only while something really happens.
+- For a value that changes, send it as often as someone can read it: a heart rate once a second, not with each reading.
+- A clock or a countdown needs neither: [the watch updates it](#times-and-timers), also on the dimmed screen.
+
 ### Accessibility
 
 VoiceOver and TalkBack read a control's `Text`, whether it is on or off, how far a progress view or gauge is, and a page's title and a
@@ -2845,6 +2868,13 @@ later stand in for the published one on that machine, and the test refuses a ver
     | Memory (PSS) | 84 MB | 115 MB |
     | Code for one processor type and the rest, as the watch downloads them | 14 MB | 17 MB |
 
+    ⚠️ **On a 64-bit watch with an older processor, .NET 11 starts far more slowly for now.** .NET 11.0 ignores all the code that was
+    compiled ahead of time when the processor lacks the "LSE atomics" (such as a Cortex-A53), and compiles it on the watch at every start,
+    without a word in the log (https://github.com/dotnet/runtime/issues/137348). A phone started 2.3 times as slowly as with .NET 10
+    (https://github.com/dotnet/android/issues/13848). The fix is merged for a .NET 11 update (https://github.com/dotnet/runtime/pull/138926). To see whether a watch is affected, look for
+    `atomics` in `adb shell grep -m1 Features /proc/cpuinfo`, and at `adb shell getprop ro.product.cpu.abi`: only `arm64-v8a` is. Until
+    the update is out, .NET 10 is the better choice for such watches.
+
     ⚠️ CoreCLR passed on the Wear OS 5 and 7 emulators only (every page of the sample, sensors, exceptions in Java
     callbacks, a workout that survives the end of its process, notifications and background tasks with the app closed), not
     yet on a watch.
@@ -3059,7 +3089,7 @@ CI measures three things of every pull request and fails when one is over its li
 | Memory | After all of the app's pages on Wear OS, after 30 taps and ten pages on watchOS (`measure-watch-app.py memory <Debug app>`) |
 
 The scripts are in `.github/scripts` and work with any emulator or simulator that runs. A start in CI takes about as long from run to run
-(±6 %), but it isn't the start on a watch: only compare it with other runs in CI.
+(±6 %, on the Wear OS 7 emulator up to 30 % more), but it isn't the start on a watch: only compare it with other runs in CI.
 
 ⚠️ When a change is worth more than its limit, raise the limit in the same pull request and write the reason next to it. When a value got
 clearly better, lower the limit, so that it stays that way.
