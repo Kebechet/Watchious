@@ -45,8 +45,9 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 // Google's rules for sizes (WO-V1, WO-V2 and WO-V14 in docs/wear-os-quality.md) on every page of the Counter sample and the template's app, as
-// the unit tests recorded them (RecordedPagesTests.cs). Rules rather than pictures to compare with: the pages show dates, versions and paths.
-// What each page looked like from its top to its bottom is in artifacts/sample-pictures.
+// the unit tests recorded them (RecordedPagesTests.cs), and on the examples of the reference site (ReferenceSiteTests.cs). Rules rather than pictures to
+// compare with: the pages show dates, versions and paths. What each page looked like from its top to its bottom is in artifacts/sample-pictures,
+// and the examples' pictures for the site are in artifacts/example-pictures.
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @Config(
     sdk = [36],
@@ -54,7 +55,7 @@ import org.robolectric.annotation.GraphicsMode
     instrumentedPackages = ["androidx.wear.compose"],
 )
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-internal class PagesTest(private val name: String, private val size: Int, private val fontScale: Float) {
+internal class PagesTest(private val folder: String, private val name: String, private val size: Int, private val fontScale: Float) {
     @get:Rule
     val compose = createComposeRule()
 
@@ -68,7 +69,7 @@ internal class PagesTest(private val name: String, private val size: Int, privat
     fun page_isReadableAndReachable() {
         SystemClock.setCurrentTimeMillis((10 * 60 + 10) * 60_000L)
         val tree = UiTree()
-        Golden.read(File(FOLDER, "$name.golden")).forEach { tree.apply(it.patches) }
+        Golden.read(ARTIFACTS.resolve("$folder/$name.golden")).forEach { tree.apply(it.patches) }
         lateinit var view: View
         compose.setContent {
             view = LocalView.current
@@ -98,7 +99,11 @@ internal class PagesTest(private val name: String, private val size: Int, privat
             checkNeighbours(nodes().filter { it.takesTouches() && it.isShown() && !it.boundsInRoot.isEmpty })
         } while (scroll())
 
-        savePictures(pictures)
+        if (folder == EXAMPLES) {
+            save(pictures.first(), "example-pictures/wearos/$name.png")
+        } else {
+            save(joined(pictures), "sample-pictures/$name-$size-$fontScale.png")
+        }
         findings += reached.filterValues { !it }.keys.map { "$it can't be brought onto the screen" }
         assertEquals("", findings.joinToString("\n"))
     }
@@ -213,15 +218,19 @@ internal class PagesTest(private val name: String, private val size: Int, privat
         return true
     }
 
-    private fun savePictures(pictures: List<Bitmap>) {
+    private fun joined(pictures: List<Bitmap>): Bitmap {
         val shown = pictures.filterIndexed { index, _ -> index % 3 == 0 }.take(12) + pictures.last()
         val row = Bitmap.createBitmap(shown.size * (pixels + 8), pixels, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(row)
         canvas.drawColor(android.graphics.Color.GRAY)
         shown.forEachIndexed { index, picture -> canvas.drawBitmap(picture, index * (pixels + 8f), 0f, null) }
-        val file = File(FOLDER.resolveSibling("sample-pictures"), "$name-$size-$fontScale.png")
+        return row
+    }
+
+    private fun save(picture: Bitmap, path: String) {
+        val file = ARTIFACTS.resolve(path)
         file.parentFile!!.mkdirs()
-        file.outputStream().use { row.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        file.outputStream().use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
     private fun configurationOfSize(size: Int) = DeviceConfigurationOverride { content ->
@@ -233,7 +242,9 @@ internal class PagesTest(private val name: String, private val size: Int, privat
     }
 
     companion object {
-        private val FOLDER = File(System.getProperty("watchious.pages")!!)
+        private val ARTIFACTS = File(System.getProperty("watchious.artifacts")!!)
+        private const val SAMPLE = "sample-pages"
+        private const val EXAMPLES = "examples"
 
         private const val DENSITY = 2
         private const val SMALLEST_TARGET = 48f
@@ -251,11 +262,15 @@ internal class PagesTest(private val name: String, private val size: Int, privat
         private const val MAX_STEPS = 400
 
         @JvmStatic
-        @ParameterizedRobolectricTestRunner.Parameters(name = "{0} {1} {2}")
-        fun pages(): List<Array<Any>> {
-            val names = FOLDER.listFiles().orEmpty().filter { it.extension == "golden" }.map { it.nameWithoutExtension }.sorted()
-            check(names.isNotEmpty() || System.getenv("CI") != "true") { "No recorded pages in $FOLDER: run the unit tests first." }
-            return names.flatMap { listOf(arrayOf(it, 192, 2f), arrayOf(it, 227, 2f), arrayOf(it, 192, 1f)) }
+        @ParameterizedRobolectricTestRunner.Parameters(name = "{0} {1} {2} {3}")
+        fun pages(): List<Array<Any>> =
+            namesIn(SAMPLE).flatMap { name -> listOf(192 to 2f, 227 to 2f, 192 to 1f).map { (size, scale) -> arrayOf<Any>(SAMPLE, name, size, scale) } } +
+                namesIn(EXAMPLES).map { arrayOf<Any>(EXAMPLES, it, 227, 1f) }
+
+        private fun namesIn(folder: String): List<String> {
+            val names = ARTIFACTS.resolve(folder).listFiles().orEmpty().filter { it.extension == "golden" }.map { it.nameWithoutExtension }.sorted()
+            check(names.isNotEmpty() || System.getenv("CI") != "true") { "No recorded pages in $ARTIFACTS/$folder: run the unit tests first." }
+            return names
         }
     }
 }

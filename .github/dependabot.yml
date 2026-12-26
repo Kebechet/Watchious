@@ -21,6 +21,8 @@ updates:
       - /src/Watchious.Messaging
       - /src/Watchious.Preview
       - /src/Watchious.Push
+      # DocFX, a tool in a manifest of its own.
+      - /docs/reference
       - /samples/Watchious.Samples.AssistantServer
       - /samples/Watchious.Samples.Counter
       - /samples/Watchious.Samples.Phone

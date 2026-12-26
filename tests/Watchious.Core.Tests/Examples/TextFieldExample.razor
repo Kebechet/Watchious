@@ -1,0 +1,9 @@
+<List>
+    <TextField Placeholder="Name" @bind-Text="_name" MaxLength="20" />
+    <TextField Placeholder="PIN" @bind-Text="_pin" Keyboard="Keyboard.Numeric" IsPassword="true" />
+</List>
+
+@code {
+    private string _name = "Anna";
+    private string _pin = "";
+}

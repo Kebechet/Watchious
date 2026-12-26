@@ -1,0 +1,11 @@
+<List>
+    <Section Header="Reminders" Footer="Only while you sit">
+        <Toggle Text="Stand up" @bind-IsOn="_standUp" />
+        <Toggle Text="Drink" @bind-IsOn="_drink" />
+    </Section>
+</List>
+
+@code {
+    private bool _standUp = true;
+    private bool _drink;
+}

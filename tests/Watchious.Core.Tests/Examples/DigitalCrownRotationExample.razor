@@ -1,0 +1,10 @@
+<DigitalCrownRotation @bind-Value="_minutes" From="1" Through="60">
+    <VStack>
+        <Label Style="TextStyle.LargeNumeral">@_minutes</Label>
+        <Label Style="TextStyle.Caption">minutes</Label>
+    </VStack>
+</DigitalCrownRotation>
+
+@code {
+    private double _minutes = 25;
+}

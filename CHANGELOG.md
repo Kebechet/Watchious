@@ -130,6 +130,8 @@ Without the two labels the app has the name that `ApplicationTitle` in the proje
   [Wear OS](docs/setup-wearos.md) (https://github.com/Kebechet/Watchious/issues/78).
 - The editor shows what every control, parameter, service and method is for, and how the two watches differ
   (https://github.com/Kebechet/Watchious/issues/85).
+- [A reference site](https://kebechet.github.io/Watchious/) has a page for every control and service: its parameters, how the control looks on
+  both watches, and the code for it (https://github.com/Kebechet/Watchious/issues/89).
 - [Which versions get fixes](README.md#support), how fast Watchious follows a new Xcode or .NET, and
   [how to report a vulnerability](SECURITY.md) (https://github.com/Kebechet/Watchious/issues/89).
 - Signing for an Apple Watch by itself (https://github.com/Kebechet/Watchious/issues/88), pictures for the stores, workflows that

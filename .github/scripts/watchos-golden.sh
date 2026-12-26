@@ -14,7 +14,8 @@
 #
 # With --pages it draws the pages of the Counter sample and of the template's app instead, which the C# tests record in
 # artifacts/sample-pages: on the smallest watch with the largest text in bold, from top to bottom. It fails when something can't be
-# read there (Tests/Simulator/PagesCheck.swift). Their pictures are in <work folder>/pages.
+# read there (Tests/Simulator/PagesCheck.swift). Their pictures are in <work folder>/pages. Then the examples of the reference site
+# (artifacts/examples) on a usual watch, whose pictures for the site are in <work folder>/examples/watchos.
 set -euo pipefail
 
 if [ $# -lt 1 ]; then
@@ -38,6 +39,7 @@ SCREENSHOTS_VERSION=27.2
 SCREENSHOTS="$ROOT/tests/screenshots/watchos"
 SMALLEST_WATCH="Apple Watch SE 3 (40mm)"
 LARGEST_WATCH="Apple Watch Ultra 4 (49mm)"
+USUAL_WATCH="Apple Watch Series 12 (46mm)"
 # A simulator takes the language of the Mac, and hyphenates words in some languages only.
 LANGUAGE=(-AppleLanguages "(en-US)" -AppleLocale en_US)
 # The largest text of the watch's settings.
@@ -120,7 +122,7 @@ WATCHIOUS_IMAGES_FILE="$WORK/images.txt" \
 HAS_PROBLEMS=false
 if [ "$PAGES" = true ]; then
     echo "== Drawing the recorded pages"
-    mkdir -p "$WORK/pages"
+    mkdir -p "$WORK/pages" "$WORK/examples/watchos"
     SMALLEST="$(find_watch "$SMALLEST_WATCH")"
     xcrun simctl bootstatus "$SMALLEST" -b > /dev/null
     set_bold_text "$SMALLEST" true
@@ -128,6 +130,18 @@ if [ "$PAGES" = true ]; then
     draw "$SMALLEST" "--watchious-pages=$ROOT/artifacts/sample-pages" "--watchious-page-pictures=$WORK/pages" "${LANGUAGE[@]}" "${LARGEST_TEXT[@]}"
     if [ "$HAS_PROBLEMS" = true ]; then
         echo "::error::Pages of the sample can't be read on the smallest watch with the largest text, see above and their pictures."
+        exit 1
+    fi
+    trap - EXIT
+    set_bold_text "$SMALLEST" false
+    xcrun simctl shutdown "$SMALLEST"
+
+    echo "== Drawing the examples of the reference site"
+    USUAL="$(find_watch "$USUAL_WATCH")"
+    trap 'xcrun simctl shutdown "$USUAL"' EXIT
+    draw "$USUAL" "--watchious-pages=$ROOT/artifacts/examples" "--watchious-page-pictures=$WORK/examples/watchos" --watchious-screens=1 "${LANGUAGE[@]}"
+    if [ "$HAS_PROBLEMS" = true ]; then
+        echo "::error::Examples of the reference site can't be read, see above and their pictures."
         exit 1
     fi
     exit 0

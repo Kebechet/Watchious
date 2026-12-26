@@ -1,0 +1,10 @@
+<VStack>
+    <Label Style="TextStyle.LargeNumeral">@_laps</Label>
+    <Label>laps</Label>
+</VStack>
+<ToolbarItem Icon="Icon.Refresh" Text="Start again" Placement="ToolbarItemPlacement.TopTrailing" OnClick="() => _laps = 0" />
+<ToolbarItem Icon="Icon.Plus" Text="Lap" OnClick="() => _laps++" />
+
+@code {
+    private int _laps = 3;
+}

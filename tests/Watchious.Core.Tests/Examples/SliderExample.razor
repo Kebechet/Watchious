@@ -1,0 +1,8 @@
+<VStack Spacing="8">
+    <Label>Volume @_volume %</Label>
+    <Slider @bind-Value="_volume" Maximum="100" Step="10" Description="Volume" />
+</VStack>
+
+@code {
+    private double _volume = 60;
+}

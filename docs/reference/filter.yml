@@ -1,0 +1,7 @@
+# What a public type has only because .NET, Blazor or a trimmer needs it, and no app calls.
+apiRules:
+  - exclude:
+      uidRegex: \.(BuildRenderTree|OnInitialized|OnInitializedAsync|OnParametersSet|OnParametersSetAsync|OnAfterRender|OnAfterRenderAsync|SetParametersAsync|ShouldRender|OnErrorAsync|Dispose|DisposeAsync|Dispose\(System\.Boolean\))($|\()
+      type: Method
+  - exclude:
+      uidRegex: ^(Watchious\.Controls|Wear)\.[A-Za-z]+(`1)?\.#ctor$

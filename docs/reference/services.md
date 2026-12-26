@@ -1,0 +1,41 @@
+---
+title: Services
+---
+
+# Services
+
+An app gets them from dependency injection, in a page with `@inject`.
+
+## Watch APIs
+
+{services}
+
+## Pages, health, the phone and push
+
+| Service | watchOS | Wear OS |
+|---|---|---|
+| `INavigation` | `NavigationStack`, and sheets for modal pages | `BasicSwipeToDismissBox` for each page, and the back button |
+| `IDialogService` | `alert`, `confirmationDialog` and sheets | `AlertDialog`, `ConfirmationDialog` and the system's text input |
+| `ITheme` | the colors of the controls | Material's `ColorScheme`, with the watch face's own colors when the app wants them |
+| `IPageState` | `UserDefaults` | the activity's saved state |
+| `IHealthService`, `IHealthWorkoutService` | HealthKit: `HKWorkoutSession` with `HKLiveWorkoutBuilder` | Health Services' `ExerciseClient` in a foreground service |
+| `IHeartRateService` | HealthKit, each heart rate that the watch records | Health Services, live |
+| `IPhoneMessaging`, `IPhoneFileTransfer` | WatchConnectivity | the Wearable Data Layer |
+| `IPushNotifications` | Apple Push Notification service | Firebase Cloud Messaging |
+
+## What the app writes itself
+
+Watchious calls these, some of them while no page is open or in an app that the watch started only for that.
+
+- `IWatchiousErrorHandler`: every exception that the app didn't catch.
+- `ILaunchRouteHandler`: which page a tapped notification or a link opens.
+- `INotificationHandler`: a tapped notification, its buttons and its answers.
+- `IBackgroundTask`: what `IBackgroundTasks` runs.
+- `IBackgroundTransferHandler`: a finished download or upload.
+- `IRuntimeSessionHandler`: a smart alarm that starts.
+- `IWorkoutHandler`: each finished workout.
+- `IHeartRateHandler`: the heart rates of the day.
+- `IPhoneMessageHandler`: a message from the phone.
+- `IPhoneFileHandler`: a file from the phone.
+- `IPushHandler`: a push from the app's server.
+- `IPage`: a base class for pages, when an app doesn't want `PageBase`.

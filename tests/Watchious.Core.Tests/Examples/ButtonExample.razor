@@ -1,0 +1,9 @@
+<List>
+    <Button Text="Start" Icon="Icon.Run" Style="ButtonStyle.Filled" OnClick="() => _runs++" />
+    <Button Text="Last run" SecondaryText="5.2 km" />
+    <Button Text="Delete" Role="ButtonRole.Destructive" OnClick="() => _runs = 0" />
+</List>
+
+@code {
+    private int _runs;
+}

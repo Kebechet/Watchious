@@ -40,10 +40,11 @@ private struct Meter: View {
 //   --watchious-differences=<folder>   gets the pictures that don't match
 //   --watchious-update-screenshots=1   writes the pictures instead
 //
-// or, for the pages that the C# tests record (RecordedPagesTests), which PagesCheck.swift looks at:
+// or, for the pages that the C# tests record (RecordedPagesTests, ReferenceSiteTests), which PagesCheck.swift looks at:
 //
 //   --watchious-pages=<folder>         the recorded pages
 //   --watchious-page-pictures=<folder> gets a picture of each
+//   --watchious-screens=<number>       how many screens of a page the picture has at most
 final class GoldenRuntime: @unchecked Sendable {
     static let shared = GoldenRuntime()
 
@@ -196,7 +197,7 @@ final class GoldenRuntime: @unchecked Sendable {
                 MainActor.assumeIsolated {
                     problems += PagesCheck.shared.problems().map { "\(file.name): \($0)" }
                     let picture = URL(filePath: Self.argument("page-pictures")).appending(path: "\(file.name).png")
-                    _ = Pixels.joined(Array(screens.prefix(12)), gap: 8).write(to: picture)
+                    _ = Pixels.joined(Array(screens.prefix(Int(Self.argument("screens")) ?? 12)), gap: 8).write(to: picture)
                 }
             }
         }

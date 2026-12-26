@@ -1,0 +1,27 @@
+{
+  "metadata": [
+    {
+      "src": [{ "src": "packages", "files": ["Watchious.*.dll"] }],
+      "dest": "api",
+      "filter": "filter.yml",
+      "namespaceLayout": "flattened",
+      "memberLayout": "samePage"
+    }
+  ],
+  "build": {
+    "content": [{ "files": ["api/**.yml", "*.md", "toc.yml"] }],
+    "resource": [{ "files": ["images/**"] }],
+    "overwrite": [{ "files": ["overwrite/*.md"] }],
+    "output": "site",
+    "template": ["default", "modern", "template"],
+    "globalMetadata": {
+      "_appTitle": "Watchious",
+      "_appName": "Watchious",
+      "_appLogoPath": "images/icon.png",
+      "_appFaviconPath": "images/icon.png",
+      "_appFooter": "<a href=\"https://github.com/Kebechet/Watchious\">Watchious on GitHub</a>",
+      "_disableContribution": true,
+      "_enableSearch": true
+    }
+  }
+}

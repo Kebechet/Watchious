@@ -1,0 +1,13 @@
+<List>
+    <Section Header="200 runs">
+        <Virtualize Items="_runs" ItemKey="run => run.Number">
+            <LabeledContent Text="@($"Run {context.Number}")" Value="@($"{context.Kilometers} km")" />
+        </Virtualize>
+    </Section>
+</List>
+
+@code {
+    private readonly Run[] _runs = [.. Enumerable.Range(1, 200).Reverse().Select(number => new Run(number, 3 + number % 7))];
+
+    private sealed record Run(int Number, int Kilometers);
+}

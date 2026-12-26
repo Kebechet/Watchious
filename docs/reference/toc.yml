@@ -1,0 +1,10 @@
+- name: Controls
+  href: controls.md
+- name: Services
+  href: services.md
+- name: All types
+  href: api/
+- name: Guide
+  href: https://github.com/Kebechet/Watchious#readme
+- name: Changelog
+  href: https://github.com/Kebechet/Watchious/blob/main/CHANGELOG.md

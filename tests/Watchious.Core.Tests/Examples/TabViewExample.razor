@@ -1,0 +1,15 @@
+<TabView @bind-SelectedIndex="_tab">
+    <Tab Title="Pace">
+        <Label Style="TextStyle.LargeNumeral">5:26</Label>
+    </Tab>
+    <Tab Title="Heart">
+        <Label Style="TextStyle.LargeNumeral">142</Label>
+    </Tab>
+    <Tab Title="Controls">
+        <Button Text="Pause" Icon="Icon.Pause" OnClick="() => _tab = 0" />
+    </Tab>
+</TabView>
+
+@code {
+    private int _tab;
+}

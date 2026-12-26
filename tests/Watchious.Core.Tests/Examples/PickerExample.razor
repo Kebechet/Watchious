@@ -1,0 +1,6 @@
+<Picker Text="Drink" Items="_drinks" @bind-SelectedIndex="_selected" />
+
+@code {
+    private readonly string[] _drinks = ["Water", "Tea", "Coffee", "Juice"];
+    private int _selected = 1;
+}
