@@ -15,7 +15,7 @@ public class PreviewSettingsTests
     public void Page_HasAControlForEverySetting_ThatStartsWithItsDefault()
     {
         // Arrange
-        var html = PageResources.Read("simulation.html");
+        var html = PageResources.Read("live.html") + PageResources.Read("simulation.html");
 
         // Act
         var values = Regex.Matches(html, """<(input|select)[^>]*data-setting="(\w+)"[^>]*>""")

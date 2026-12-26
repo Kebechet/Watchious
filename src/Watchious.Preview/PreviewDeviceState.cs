@@ -23,8 +23,8 @@ internal sealed class PreviewBattery : Battery
             var settings = _watch.Settings;
             return new BatteryInfo(
                 settings.BatteryPercent / 100.0,
-                !settings.IsCharging ? BatteryState.Discharging : settings.BatteryPercent == 100 ? BatteryState.Full : BatteryState.Charging,
-                settings.IsCharging ? BatteryPowerSource.Wireless : BatteryPowerSource.Battery);
+                settings.BatteryState == BatteryState.Charging && settings.BatteryPercent == 100 ? BatteryState.Full : settings.BatteryState,
+                settings.PowerSource);
         }
     }
 

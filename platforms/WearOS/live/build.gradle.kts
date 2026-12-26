@@ -47,4 +47,7 @@ android {
 
 dependencies {
     implementation(project(":host"))
+    // The always-on screen (LiveAmbient), in the version of Watchious.Hosts.WearOS, and a lifecycle for it, in the host's.
+    implementation("androidx.wear:wear:1.4.0")
+    implementation("androidx.lifecycle:lifecycle-runtime:2.9.4")
 }

@@ -6,6 +6,8 @@ window.watchiousSimulation = (() => {
     const controls = [...document.querySelectorAll("[data-setting]")];
     const names = [...new Set(controls.map((control) => control.dataset.setting))];
     const listeners = [];
+    // The values that these controls had before live mode's watch told its own.
+    const untold = new Map();
     let send = () => {};
 
     for (const control of controls) {
@@ -54,8 +56,25 @@ window.watchiousSimulation = (() => {
         send({ settings: { [name]: get(name) } });
     }
 
+    // What the watch says of itself, which nobody can change here.
+    function showTold(told) {
+        for (const name of names) {
+            const isTold = name in told;
+            if (isTold && !untold.has(name)) {
+                untold.set(name, get(name));
+            }
+            if (isTold || untold.has(name)) {
+                show(name, isTold ? told[name] : untold.get(name));
+            }
+            if (!isTold) {
+                untold.delete(name);
+            }
+            controlsOf(name).forEach((control) => (control.disabled = isTold));
+        }
+    }
+
     function set(name, value) {
-        if (get(name) !== value) {
+        if (!untold.has(name) && get(name) !== value) {
             show(name, value);
             changed(name);
         }
@@ -164,12 +183,19 @@ window.watchiousSimulation = (() => {
         get,
         set,
         show,
+        showTold,
         onChange: (listener) => listeners.push(listener),
         connect: (sender) => (send = sender),
         // Whether the message was for these.
         receive(message) {
             if (message.settings) {
-                Object.entries(message.settings).filter(([name]) => names.includes(name)).forEach(([name, value]) => show(name, value));
+                for (const [name, value] of Object.entries(message.settings).filter(([name]) => names.includes(name))) {
+                    if (untold.has(name)) {
+                        untold.set(name, value);
+                    } else {
+                        show(name, value);
+                    }
+                }
             } else if (message.notification) {
                 showNotification(message.notification);
             } else if (message.goneNotification !== undefined) {

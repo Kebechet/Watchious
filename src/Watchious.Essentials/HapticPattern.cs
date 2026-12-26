@@ -1,10 +1,8 @@
-using Watchious.Essentials;
-
-namespace Watchious.Hosts.WearOS.Essentials;
+namespace Watchious.Essentials;
 
 // The vibration of each HapticFeedback, as Wear OS has none per meaning. Steps are effects that the watch's maker tuned. Not every
 // watch has them, and Android plays nothing at all then, so Rhythm tells the meanings apart by short and long pulses only.
-// Without Android's types, so that a test can compare the patterns.
+// Here rather than in the Wear OS host, as live mode sends them to its watch (Watchious.Preview's LiveWatch.cs).
 internal sealed record HapticPattern(HapticStep[] Steps, long[] Rhythm)
 {
     public static HapticPattern Of(HapticFeedback feedback)

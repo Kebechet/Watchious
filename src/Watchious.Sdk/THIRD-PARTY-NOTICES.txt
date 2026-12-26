@@ -69,10 +69,12 @@ of component 13 below in it.
      androidx.core:core:1.16.0
      androidx.core:core-ktx:1.16.0
      androidx.core:core-viewtree:1.0.0
+     androidx.customview:customview:1.0.0
      androidx.customview:customview-poolingcontainer:1.0.0
      androidx.documentfile:documentfile:1.0.0
      androidx.dynamicanimation:dynamicanimation:1.0.0
      androidx.emoji2:emoji2:1.4.0
+     androidx.fragment:fragment:1.2.4
      androidx.graphics:graphics-path:1.0.1
      androidx.graphics:graphics-shapes:1.0.1
      androidx.graphics:graphics-shapes-android:1.0.1
@@ -99,15 +101,19 @@ of component 13 below in it.
      androidx.localbroadcastmanager:localbroadcastmanager:1.0.0
      androidx.print:print:1.0.0
      androidx.profileinstaller:profileinstaller:1.4.0
+     androidx.recyclerview:recyclerview:1.1.0
      androidx.savedstate:savedstate:1.4.0
      androidx.savedstate:savedstate-android:1.4.0
      androidx.savedstate:savedstate-compose:1.4.0
      androidx.savedstate:savedstate-compose-android:1.4.0
      androidx.savedstate:savedstate-ktx:1.4.0
      androidx.startup:startup-runtime:1.1.1
+     androidx.swiperefreshlayout:swiperefreshlayout:1.0.0
      androidx.tracing:tracing:1.2.0
      androidx.transition:transition:1.6.0
      androidx.versionedparcelable:versionedparcelable:1.1.1
+     androidx.viewpager:viewpager:1.0.0
+     androidx.wear:wear:1.4.0
      androidx.wear:wear-core:1.1.0
      androidx.wear:wear-input:1.2.0
      androidx.wear.compose:compose-foundation:1.7.2

@@ -77,7 +77,7 @@ internal static class PreviewEssentials
         services.AddSingleton<IAppInfo>(provider => provider.GetRequiredService<PreviewAppInfo>());
         services.AddSingleton<IFileSystem>(provider => new PreviewFileSystem(watch, provider.GetRequiredService<PreviewAppInfo>()));
         services.AddSingleton<ITextToSpeech, PreviewTextToSpeech>();
-        services.AddSingleton<ISemanticScreenReader, PreviewSemanticScreenReader>();
+        services.AddSingleton<ISemanticScreenReader>(provider => new PreviewSemanticScreenReader(watch, provider.GetRequiredService<ILoggerFactory>()));
         services.AddSingleton<IAccessibilitySettings>(provider => new PreviewAccessibilitySettings(watch, provider.GetRequiredService<WatchEvents>()));
     }
 
@@ -101,6 +101,12 @@ internal static class PreviewEssentials
         return provider.GetService<TimeProvider>() ?? TimeProvider.System;
     }
 
+    // "16" too, which Version can't read.
+    private static Version ParseVersion(string text)
+    {
+        return Version.TryParse(text.Contains('.') ? text : text + ".0", out var version) ? version : new Version(0, 0);
+    }
+
     private static FeatureNotSupportedException NotInThePreview(string feature)
     {
         return new FeatureNotSupportedException($"The preview has no {feature}; run the app on a watch or an emulator.");
@@ -111,6 +117,7 @@ internal static class PreviewEssentials
         public void Play(HapticFeedback feedback)
         {
             watch.OnHapticPlayed(feedback);
+            watch.Live?.PlayHaptic(feedback);
             PreviewLog(loggers).LogInformation("Haptic {Feedback}", feedback);
         }
     }
@@ -121,11 +128,13 @@ internal static class PreviewEssentials
 
         protected override void VibratePlatform(TimeSpan duration)
         {
+            watch.Live?.Vibrate(duration);
             PreviewLog(loggers).LogInformation("Vibration of {Duration} ms", duration.TotalMilliseconds);
         }
 
         protected override void CancelPlatform()
         {
+            watch.Live?.StopVibrating();
             PreviewLog(loggers).LogInformation("Vibration cancelled");
         }
     }
@@ -134,23 +143,23 @@ internal static class PreviewEssentials
     {
         public WatchPlatform Platform => watch.Platform == PreviewPlatform.watchOS ? WatchPlatform.watchOS : WatchPlatform.WearOS;
 
-        public string Manufacturer => "Watchious";
+        public string Manufacturer => watch.Device.Manufacturer;
 
-        public string Model => "Preview";
+        public string Model => watch.Device.Model;
 
-        public string Name => "Preview";
+        public string Name => watch.Device.Name;
 
         public DeviceIdiom Idiom => DeviceIdiom.Watch;
 
-        public DeviceType DeviceType => DeviceType.Virtual;
+        public DeviceType DeviceType => watch.Device.IsVirtual ? DeviceType.Virtual : DeviceType.Physical;
 
-        public Version OSVersion => Environment.Version;
+        public Version OSVersion => ParseVersion(watch.Device.SystemVersion);
 
         public bool IsRoundScreen => watch.Screen.IsRound;
 
-        public WatchSide? WristSide => watch.Platform == PreviewPlatform.watchOS ? WatchSide.Left : null;
+        public WatchSide? WristSide => watch.Device.WristSide;
 
-        public WatchSide? CrownSide => watch.Platform == PreviewPlatform.watchOS ? WatchSide.Right : null;
+        public WatchSide? CrownSide => watch.Device.CrownSide;
     }
 
     // Opens nothing on the computer: the log has the links.
@@ -253,6 +262,7 @@ internal static class PreviewEssentials
             set
             {
                 _keepScreenOn = value;
+                _watch.Live?.KeepScreenOn(value);
                 PreviewLog(_loggers).LogInformation("Keep the screen on: {KeepScreenOn}", value);
             }
         }
@@ -282,8 +292,7 @@ internal static class PreviewEssentials
         {
             get
             {
-                var text = VersionString;
-                return Version.TryParse(text.Contains('.') ? text : text + ".0", out var version) ? version : new Version(0, 0);
+                return ParseVersion(VersionString);
             }
         }
 
@@ -334,11 +343,12 @@ internal static class PreviewEssentials
         }
     }
 
-    private sealed class PreviewSemanticScreenReader(ILoggerFactory loggers) : ISemanticScreenReader
+    private sealed class PreviewSemanticScreenReader(PreviewWatch watch, ILoggerFactory loggers) : ISemanticScreenReader
     {
         public void Announce(string text)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(text);
+            watch.Live?.Announce(text);
             PreviewLog(loggers).LogInformation("The screen reader says \"{Text}\"", text);
         }
     }

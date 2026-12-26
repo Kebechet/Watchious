@@ -158,7 +158,12 @@ internal sealed class AppRun : IAsyncDisposable
         _host = new SessionHost(_outgoing.Writer);
         if (isForPage)
         {
-            watch.PageMessage += OnPageMessage;
+            watch.PageMessage += SendText;
+        }
+
+        if (watch.Live is not null)
+        {
+            watch.Live.Called += SendText;
         }
     }
 
@@ -170,7 +175,7 @@ internal sealed class AppRun : IAsyncDisposable
     // whose OnInitializedAsync keeps running, or a handler that waits for a later click, can't hold up the clicks or
     // the end of the run, which disposes the app. The start runs on the thread pool, as the first render runs the
     // pages' synchronous OnInitialized, which mustn't hold up the request that started the run. A live host, which isn't a page,
-    // gets only what it can show: the rest goes to live mode's page (LivePages).
+    // gets only what it can do: the rest goes to live mode's page (LivePages).
     public static AppRun Start(Func<WatchiousApp> createApp, PreviewWatch watch, TimeSpan? sessionDuration, bool isForPage)
     {
         var run = new AppRun(createApp, watch, sessionDuration, isForPage);
@@ -183,12 +188,14 @@ internal sealed class AppRun : IAsyncDisposable
     public void Receive(ReadOnlySpan<byte> json)
     {
         var message = ClientMessage.Parse(json);
-        if (message is null)
+        if (message is not null)
         {
-            return;
+            Receive(message.Value);
         }
+    }
 
-        var received = message.Value;
+    public void Receive(ClientMessage received)
+    {
         switch (received.Kind)
         {
             case ClientMessageKind.BatchApplied:
@@ -204,7 +211,7 @@ internal sealed class AppRun : IAsyncDisposable
                 _ = ObserveAsync(() => ShowOnAsync(received.Screen.Value));
                 break;
             case ClientMessageKind.Settings when received.Settings is not null:
-                Observe(() => _watch.Settings = _watch.Settings.With(received.Settings));
+                ChangeSettings(_watch.Settings.With(received.Settings));
                 break;
             case ClientMessageKind.Notification when received.Notification is not null:
                 Observe(() => Answer(received.Notification));
@@ -216,6 +223,11 @@ internal sealed class AppRun : IAsyncDisposable
                 _ = ObserveAsync(() => _app.DispatchEventAsync(received.EventHandlerId, received.Name, received.Value));
                 break;
         }
+    }
+
+    public void ChangeSettings(PreviewSettings settings)
+    {
+        Observe(() => _watch.Settings = settings);
     }
 
     public void OpenRoute(string route)
@@ -237,7 +249,7 @@ internal sealed class AppRun : IAsyncDisposable
         }
     }
 
-    private void OnPageMessage(byte[] json)
+    private void SendText(byte[] json)
     {
         _outgoing.Writer.TryWrite(new SessionMessage(json, IsText: true));
     }
@@ -281,7 +293,12 @@ internal sealed class AppRun : IAsyncDisposable
         Complete();
         if (_isForPage)
         {
-            _watch.PageMessage -= OnPageMessage;
+            _watch.PageMessage -= SendText;
+        }
+
+        if (_watch.Live is not null)
+        {
+            _watch.Live.Called -= SendText;
         }
 
         await _app.DisposeAsync();

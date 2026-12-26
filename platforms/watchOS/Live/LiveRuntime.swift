@@ -16,6 +16,8 @@ final class WatchiousLiveConnection: @unchecked Sendable {
     private static let patchBatch: UInt8 = 1
     private static let json: UInt8 = 2
     private static let headerBytes = 1 + 8 + 4
+    // As often as WatchOSBattery in C#, since watchOS tells no change of the battery.
+    private static let batteryInterval: TimeInterval = 10
 
     private let baseURL: URL
     private let urlSession: URLSession
@@ -30,6 +32,9 @@ final class WatchiousLiveConnection: @unchecked Sendable {
     private var waitingRoute: String?
     // The last message of the session this host got, which the next request confirms. Read on the polling thread only.
     private var lastSequence: Int64 = 0
+    // What the computer knows of the watch. On the sendQueue only.
+    private var sentSettings: [String: String] = [:]
+    private var batteryTimer: DispatchSourceTimer?
 
     init() {
         let prefix = "--watchious-live="
@@ -45,7 +50,31 @@ final class WatchiousLiveConnection: @unchecked Sendable {
     func start(_ apply: watchious_patches_callback?, _ report: watchious_text_callback?) {
         applyPatches = apply
         reportError = report
+        WatchiousLiveWatch.start()
+        let timer = DispatchSource.makeTimerSource(queue: sendQueue)
+        timer.schedule(deadline: .now() + Self.batteryInterval, repeating: Self.batteryInterval)
+        timer.setEventHandler { self.sendWatchSettings() }
+        timer.resume()
+        batteryTimer = timer
         Thread.detachNewThread { self.poll() }
+    }
+
+    // Only what has changed. Callable from any thread.
+    func sendWatchSettings() {
+        guard let id = lock.withLock({ sessionId }) else {
+            return
+        }
+        sendQueue.async {
+            let settings = WatchiousLiveWatch.settings()
+            let changed = settings.filter { self.sentSettings[$0.key] != $0.value }
+            // A session that started meanwhile has them all.
+            guard !changed.isEmpty, id == self.lock.withLock({ self.sessionId }),
+                  let body = try? JSONSerialization.data(withJSONObject: ["settings": changed]) else {
+                return
+            }
+            self.sentSettings = settings
+            self.post(id, body)
+        }
     }
 
     func open(route: String) {
@@ -66,12 +95,14 @@ final class WatchiousLiveConnection: @unchecked Sendable {
               let body = try? JSONSerialization.data(withJSONObject: message) else {
             return
         }
-        sendQueue.async {
-            do {
-                _ = try self.request("POST", "/live/events?session=\(id)", body: body)
-            } catch {
-                hostLog.warning("An event didn't reach the computer: \(error.localizedDescription, privacy: .public)")
-            }
+        sendQueue.async { self.post(id, body) }
+    }
+
+    private func post(_ session: String, _ body: Data) {
+        do {
+            _ = try request("POST", "/live/events?session=\(session)", body: body)
+        } catch {
+            hostLog.warning("An event didn't reach the computer: \(error.localizedDescription, privacy: .public)")
         }
     }
 
@@ -84,6 +115,7 @@ final class WatchiousLiveConnection: @unchecked Sendable {
                     lock.withLock { sessionId = nil }
                     if hasShownPatches {
                         hasShownPatches = false
+                        WatchiousLiveWatch.keepScreenOn(false)
                         DispatchQueue.main.async {
                             WatchiousStore.shared.reset()
                         }
@@ -105,7 +137,9 @@ final class WatchiousLiveConnection: @unchecked Sendable {
         if let id = lock.withLock({ sessionId }) {
             return id
         }
-        guard let answer = try request("POST", "/live/start?platform=watchos&languages=\(Locale.preferredLanguages.joined(separator: ","))&\(screenQuery)", body: nil) else {
+        let settings = WatchiousLiveWatch.settings()
+        let start = try JSONSerialization.data(withJSONObject: ["device": WatchiousLiveWatch.describe(), "settings": settings])
+        guard let answer = try request("POST", "/live/start?platform=watchos&languages=\(Locale.preferredLanguages.joined(separator: ","))&\(screenQuery)", body: start) else {
             throw URLError(.badServerResponse)
         }
         let id = String(decoding: answer, as: UTF8.self)
@@ -118,6 +152,9 @@ final class WatchiousLiveConnection: @unchecked Sendable {
         if let route {
             send(["route": route])
         }
+        sendQueue.async { self.sentSettings = settings }
+        // What has changed since they were read.
+        sendWatchSettings()
         return id
     }
 
@@ -158,10 +195,7 @@ final class WatchiousLiveConnection: @unchecked Sendable {
                     applyPatches?(buffer.baseAddress, Int32(buffer.count))
                 }
             case Self.json:
-                let text = Array(Self.errorText(message).utf8)
-                text.withUnsafeBufferPointer { buffer in
-                    reportError?(buffer.baseAddress, Int32(buffer.count))
-                }
+                receive(message)
             default:
                 break
             }
@@ -176,10 +210,17 @@ final class WatchiousLiveConnection: @unchecked Sendable {
         return value
     }
 
-    // The app's error, which comes as {"error": "..."}, as the text .NET would report.
-    private static func errorText(_ message: [UInt8]) -> String {
+    // {"call": "haptics.play", "arguments": {...}} for the watch, or the app's error, {"error": "..."}, as the text .NET would report.
+    private func receive(_ message: [UInt8]) {
         let object = try? JSONSerialization.jsonObject(with: Data(message)) as? [String: Any]
-        return object?["error"] as? String ?? String(decoding: message, as: UTF8.self)
+        if let api = object?["call"] as? String {
+            WatchiousLiveWatch.call(api, object?["arguments"] as? [String: Any] ?? [:])
+            return
+        }
+        let text = Array((object?["error"] as? String ?? String(decoding: message, as: UTF8.self)).utf8)
+        text.withUnsafeBufferPointer { buffer in
+            reportError?(buffer.baseAddress, Int32(buffer.count))
+        }
     }
 
     // The response's bytes, or nil when the computer doesn't know the session (404).

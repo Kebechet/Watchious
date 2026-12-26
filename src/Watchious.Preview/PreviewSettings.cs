@@ -28,6 +28,14 @@ internal sealed record PreviewSettings
         ["gps"] = Flag(settings => settings.IsPositionFound, (settings, value) => settings with { IsPositionFound = value }),
         ["phone"] = Flag(settings => settings.IsPhoneInReach, (settings, value) => settings with { IsPhoneInReach = value }),
         ["phoneApp"] = Flag(settings => settings.IsPhoneAppInstalled, (settings, value) => settings with { IsPhoneAppInstalled = value }),
+        ["simulated"] = Flag(settings => settings.IsSimulated, (settings, value) => settings with { IsSimulated = value }),
+    };
+
+    // What only a live host says, as the page's charger is always a wireless one that charges.
+    private static readonly Dictionary<string, Setting> LiveSettings = new()
+    {
+        ["batteryState"] = Choice(settings => settings.BatteryState, (settings, value) => settings with { BatteryState = value }),
+        ["powerSource"] = Choice(settings => settings.PowerSource, (settings, value) => settings with { PowerSource = value }),
     };
 
     public static PreviewSettings Default { get; } = new();
@@ -44,7 +52,19 @@ internal sealed record PreviewSettings
 
     public int BatteryPercent { get; init; } = 80;
 
-    public bool IsCharging { get; init; }
+    public BatteryState BatteryState { get; init; } = BatteryState.Discharging;
+
+    public BatteryPowerSource PowerSource { get; init; } = BatteryPowerSource.Battery;
+
+    public bool IsCharging
+    {
+        get => PowerSource != BatteryPowerSource.Battery;
+        init
+        {
+            BatteryState = value ? BatteryState.Charging : BatteryState.Discharging;
+            PowerSource = value ? BatteryPowerSource.Wireless : BatteryPowerSource.Battery;
+        }
+    }
 
     public bool IsPowerSaving { get; init; }
 
@@ -71,6 +91,9 @@ internal sealed record PreviewSettings
 
     public bool IsPhoneAppInstalled { get; init; } = true;
 
+    // Live mode only: what the page says also holds for what the watch could tell by itself (LiveSession).
+    public bool IsSimulated { get; init; }
+
     public static PreviewSettings Parse(IQueryCollection query)
     {
         return Default.With(Names.Where(query.ContainsKey).ToDictionary(name => name, name => query[name].ToString()));
@@ -79,7 +102,13 @@ internal sealed record PreviewSettings
     // Unchanged by a name that isn't a setting, and by a value that the setting can't have.
     public PreviewSettings With(IReadOnlyDictionary<string, string> values)
     {
-        return values.Aggregate(this, (settings, value) => Settings.TryGetValue(value.Key, out var setting) ? setting.Write(settings, value.Value) : settings);
+        // The live host's last, as they are more exact than "charging".
+        return Write(LiveSettings, Write(Settings, this));
+
+        PreviewSettings Write(Dictionary<string, Setting> known, PreviewSettings settings)
+        {
+            return values.Aggregate(settings, (written, value) => known.TryGetValue(value.Key, out var setting) ? setting.Write(written, value.Value) : written);
+        }
     }
 
     public Dictionary<string, string> ToValues()

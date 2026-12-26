@@ -2531,6 +2531,11 @@ main.preview {
     accent-color: var(--accent);
 }
 
+/* The watch tells it in live mode. */
+.simulation label:has(:disabled) {
+    opacity: 0.45;
+}
+
 .simulation select {
     min-width: 0;
     max-width: 150px;
@@ -2622,6 +2627,14 @@ main.preview {
 
 main.live {
     gap: 24px;
+}
+
+.simulated {
+    font-size: 14px;
+}
+
+.simulated input {
+    accent-color: var(--accent);
 }
 
 main.live .simulation {

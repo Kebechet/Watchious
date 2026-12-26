@@ -36,7 +36,7 @@
     <None Include="build\**" Pack="true" PackagePath="build\" />
     <None Include="tools\**" Pack="true" PackagePath="tools\" />
     <None Include="..\..\platforms\watchOS\Host\**" Pack="true" PackagePath="host/watchOS/" />
-    <None Include="..\..\platforms\watchOS\Live\LiveRuntime.swift;..\..\platforms\watchOS\Live\Info.plist" Pack="true" PackagePath="live/watchOS/" />
+    <None Include="..\..\platforms\watchOS\Live\*.swift;..\..\platforms\watchOS\Live\Info.plist" Pack="true" PackagePath="live/watchOS/" />
     <None Include="$(_WatchiousWearOSLiveApk)" Pack="true" PackagePath="live/WearOS/watchious-live.apk" />
     <None Include="THIRD-PARTY-NOTICES.txt" Pack="true" PackagePath="" />
   </ItemGroup>

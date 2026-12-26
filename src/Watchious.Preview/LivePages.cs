@@ -6,7 +6,8 @@ using System.Threading.Channels;
 namespace Watchious.Preview;
 
 // Live mode's own page (live.html), in a browser on the computer: the settings of the watches, which the app's stand-ins for the
-// watch APIs tell (PreviewSettings), and what a live host can't show, such as a notification. It belongs to all live hosts at once.
+// watch APIs tell (PreviewSettings) unless the watch tells them by itself, and what a live host can't show, such as a notification.
+// It belongs to all live hosts at once.
 internal sealed class LivePages
 {
     private readonly ConcurrentDictionary<ChannelWriter<SessionMessage>, bool> _pages = new();
@@ -22,9 +23,10 @@ internal sealed class LivePages
         }
     }
 
-    public void SendWatchCount(int count)
+    // Told is what the watches say of themselves, which the page can't change.
+    public void SendWatches(int count, IReadOnlyDictionary<string, string> told)
     {
-        Send(ToJson(new { watches = count }));
+        Send(ToJson(new { watches = count, told }));
     }
 
     public async Task RunAsync(WebSocket socket, LiveSessions sessions, CancellationToken cancellationToken)
@@ -66,7 +68,7 @@ internal sealed class LivePages
         // Not the rest, which only a live host sends.
         if (message?.Kind is ClientMessageKind.Settings or ClientMessageKind.Notification or ClientMessageKind.Phone)
         {
-            sessions.Receive(json);
+            sessions.ReceiveFromPage(message.Value);
         }
     }
 

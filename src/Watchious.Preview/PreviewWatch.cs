@@ -53,6 +53,11 @@ internal sealed class PreviewWatch(PreviewPlatform platform, PreviewScreen scree
 
     public PreviewPlatform Platform => platform;
 
+    public PreviewDevice Device { get; init; } = PreviewDevice.Default(platform);
+
+    // The one that draws the app in live mode. Null in the preview.
+    public LiveWatch? Live { get; init; }
+
     // Null for this computer's own.
     public CultureInfo? Language { get; init; }
 
@@ -70,11 +75,14 @@ internal sealed class PreviewWatch(PreviewPlatform platform, PreviewScreen scree
     public PreviewRoutes Routes => new(SimulationDirectory);
 
     // The watch in a page's or a live host's address: platform, the screen, languages and, from a page, its settings.
-    public static PreviewWatch Parse(IQueryCollection query, NotificationSchedule notificationSchedule, string simulationDirectory)
+    public static PreviewWatch Parse(
+        IQueryCollection query, NotificationSchedule notificationSchedule, string simulationDirectory, LiveWatch? live = null, PreviewDevice? device = null)
     {
         var platform = query["platform"] == "watchos" ? PreviewPlatform.watchOS : PreviewPlatform.WearOS;
         return new PreviewWatch(platform, PreviewScreen.Parse(query, platform))
         {
+            Live = live,
+            Device = device ?? PreviewDevice.Default(platform),
             Language = ParseLanguage(query["languages"]),
             Settings = PreviewSettings.Parse(query),
             NotificationSchedule = notificationSchedule,
@@ -113,7 +121,7 @@ internal sealed class PreviewWatch(PreviewPlatform platform, PreviewScreen scree
 
     public event Action? ScreenChanged;
 
-    // What the page's controls say. A live host doesn't tell its watch's own.
+    // What the page's controls say, and in live mode the watch itself (LiveSession).
     public PreviewSettings Settings
     {
         get => _settings;

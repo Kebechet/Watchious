@@ -26,11 +26,14 @@ internal class LiveConnection(
     // The computer has no watch, so the app's IDeviceDisplay and IDeviceInfo describe this one.
     private val watchQuery: String,
     private val host: WatchiousComposeHost,
+    private val watch: LiveWatch,
     private val onAppRestarted: () -> Unit,
 ) : WatchiousEventListener {
     private val sender = Executors.newSingleThreadExecutor()
     @Volatile private var session: String? = null
     @Volatile private var isStopped = false
+    // What the computer knows of the watch. Only by the sender, as the poller waits for it when a session starts.
+    private var sentSettings = emptyMap<String, String>()
     private var hasShownPatches = false
     // The last message of the session this host got, which the next request confirms.
     private var lastSequence = 0L
@@ -68,6 +71,23 @@ internal class LiveConnection(
         send(JSONObject().put("failed", error).toString())
     }
 
+    // Only what has changed, as a battery's broadcast, say, often tells nothing new. Callable from any thread.
+    fun sendWatchSettings() {
+        val id = session ?: return
+        if (isStopped) {
+            return
+        }
+        sender.execute {
+            val settings = watch.settings()
+            val changed = settings.filter { (name, value) -> sentSettings[name] != value }
+            // A session that started meanwhile has them all.
+            if (changed.isNotEmpty() && id == session) {
+                sentSettings = settings
+                post(id, JSONObject().put("settings", JSONObject(changed)).toString())
+            }
+        }
+    }
+
     private fun poll() {
         while (!isStopped) {
             try {
@@ -91,10 +111,15 @@ internal class LiveConnection(
     }
 
     private fun startSession(): String {
-        val id = request("POST", "/live/start?platform=wearos&$watchQuery", null)?.toString(Charsets.UTF_8)
+        val settings = watch.settings()
+        val start = JSONObject().put("device", watch.describe()).put("settings", JSONObject(settings))
+        val id = request("POST", "/live/start?platform=wearos&$watchQuery", start.toString())?.toString(Charsets.UTF_8)
             ?: throw IOException("The computer didn't start a session.")
         lastSequence = 0
         session = id
+        sender.execute { sentSettings = settings }
+        // What has changed since they were read.
+        sendWatchSettings()
         if (route != null) {
             send(JSONObject().put("route", route).toString())
         }
@@ -124,19 +149,21 @@ internal class LiveConnection(
                     hasShownPatches = true
                     host.render(bytes)
                 }
-                JSON -> {
-                    val error = errorText(bytes)
-                    Log.e(LOG_TAG, error)
-                    host.showError(error)
-                }
+                JSON -> receive(bytes.toString(Charsets.UTF_8))
             }
         }
     }
 
-    // The app's error, which comes as {"error": "..."}.
-    private fun errorText(bytes: ByteArray): String {
-        val text = bytes.toString(Charsets.UTF_8)
-        return runCatching { JSONObject(text).optString("error", text) }.getOrDefault(text)
+    // {"call": "haptics.play", "arguments": {...}} for the watch, or the app's error, {"error": "..."}.
+    private fun receive(text: String) {
+        val message = runCatching { JSONObject(text) }.getOrDefault(JSONObject())
+        if (message.has("call")) {
+            watch.call(message.getString("call"), message.optJSONObject("arguments") ?: JSONObject())
+            return
+        }
+        val error = message.optString("error", text)
+        Log.e(LOG_TAG, error)
+        host.showError(error)
     }
 
     private fun send(json: String) {
@@ -144,12 +171,14 @@ internal class LiveConnection(
         if (isStopped) {
             return
         }
-        sender.execute {
-            try {
-                request("POST", "/live/events?session=$id", json)
-            } catch (exception: IOException) {
-                Log.w(LOG_TAG, "An event didn't reach the computer: ${exception.message}")
-            }
+        sender.execute { post(id, json) }
+    }
+
+    private fun post(session: String, json: String) {
+        try {
+            request("POST", "/live/events?session=$session", json)
+        } catch (exception: IOException) {
+            Log.w(LOG_TAG, "An event didn't reach the computer: ${exception.message}")
         }
     }
 
