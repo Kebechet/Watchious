@@ -25,7 +25,11 @@ internal static class RazorMarkup
 
     public static Location LocationOf(Capture found, AdditionalText file, SourceText text)
     {
-        var span = new TextSpan(found.Index, found.Length);
+        return LocationOf(new TextSpan(found.Index, found.Length), file, text);
+    }
+
+    public static Location LocationOf(TextSpan span, AdditionalText file, SourceText text)
+    {
         return Location.Create(file.Path, span, text.Lines.GetLinePositionSpan(span));
     }
 }

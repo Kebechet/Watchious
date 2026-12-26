@@ -797,6 +797,24 @@ EOF
                 || fail "a $framework build doesn't report JSON without a context ($code, log: $LOGS/watch-only-$framework.log)."
         done
     done
+    # What Razor lets through, although the page could never be drawn.
+    cat > "$WORK_ABS/WatchiousWatchOnly/UnknownNames.razor" <<'EOF'
+@page "/unknown"
+
+<Image Source="logo" Width="40" />
+<Button>Save</Button>
+<Apple.Gauge Value="0.4" />
+<div><Label>Hello</Label></div>
+EOF
+    expect_failure unknown-names "error WATCHIOUS037: Image has no parameter 'Width'. Did you mean 'WidthRequest'?" \
+        "$DOTNET" build "$WORK/WatchiousWatchOnly/WatchiousWatchOnly.csproj" -f $FRAMEWORK -nologo
+    for message in "(4,2): error WATCHIOUS037: Button has no content of its own" "(5,2): error WATCHIOUS037: There is no control 'Apple.Gauge'" \
+        "(6,2): warning WATCHIOUS038: A watch has no view for the HTML element <div>"; do
+        grep -qF "UnknownNames.razor$message" "$LOGS/unknown-names.log" || fail "the build doesn't report $message (log: $LOGS/unknown-names.log)."
+    done
+    printf '@page "/unknown"\n\n<Label>Known</Label>\n' > "$WORK_ABS/WatchiousWatchOnly/UnknownNames.razor"
+    echo "== a control, a parameter and a content that don't exist are errors in the .razor file, HTML is a warning"
+
     printf 'namespace WatchiousWatchOnly;\n\npublic static class Null\n{\n    public static int Length(string? text) => text.Length;\n}\n' \
         > "$WORK_ABS/WatchiousWatchOnly/Null.cs"
     expect_failure watch-only-null 'error CS8602' \

@@ -11,13 +11,13 @@ The versions up to `0.3.1-preview.1` have only their [release pages](https://git
 
 ### Breaking changes and how to update
 
-⚠️ **Search the app's pages for the first three:** the build doesn't stop at them. The other changes of names stop it.
+The build stops at each of the changed names, so change the version first and then go through its errors.
 
 | Was | Now |
 |---|---|
-| `<Image Width="40" Height="40" />` | `<Image WidthRequest="40" HeightRequest="40" />`, as on every control. ⚠️ The build says nothing, and the page shows an error when it opens (https://github.com/Kebechet/Watchious/issues/53) |
-| `<Wear.EdgeButton Icon="..." Text="..." OnClick="..." />` | `<ToolbarItem Icon="..." Text="..." OnClick="..." />`. It shows on an Apple Watch too, so remove the `Button` that a page had there for the same action. ⚠️ The build only warns, `RZ10012` (https://github.com/Kebechet/Watchious/issues/73) |
-| `<Apple.Gauge ... />` | `<Gauge ... />`, with the same parameters. It shows on Wear OS too. ⚠️ The build only warns, `RZ10012` (https://github.com/Kebechet/Watchious/issues/73) |
+| `<Image Width="40" Height="40" />` | `<Image WidthRequest="40" HeightRequest="40" />`, as on every control (https://github.com/Kebechet/Watchious/issues/53) |
+| `<Wear.EdgeButton Icon="..." Text="..." OnClick="..." />` | `<ToolbarItem Icon="..." Text="..." OnClick="..." />`. It shows on an Apple Watch too, so remove the `Button` that a page had there for the same action (https://github.com/Kebechet/Watchious/issues/73) |
+| `<Apple.Gauge ... />` | `<Gauge ... />`, with the same parameters. It shows on Wear OS too (https://github.com/Kebechet/Watchious/issues/73) |
 | `MainActivity` overrides `CreateWatchiousApp()` | Delete the method. `WatchiousProgram.CreateWatchiousApp` makes the app, as on an Apple Watch, or the method that `WatchiousAppFactory` in the project names (https://github.com/Kebechet/Watchious/issues/71) |
 | `Health.RequestPermissions(permissions, token)` | `Health.RequestPermissions(permissions, cancellationToken: token)` (https://github.com/Kebechet/Watchious/issues/136) |
 | The result's `DeniedPermissions` had the platform's names | It has the permissions themselves (`Kebechet.Types.Health` 7, https://github.com/Kebechet/Watchious/issues/134) |
@@ -69,6 +69,7 @@ Without the two labels the app has the name that `ApplicationTitle` in the proje
 
 **Controls and pages**
 
+- The build stops at a control or a parameter that doesn't exist, and warns about HTML (https://github.com/Kebechet/Watchious/issues/341).
 - Dialogs: alert, action sheet, prompt and confirmations that close by themselves (https://github.com/Kebechet/Watchious/issues/55, https://github.com/Kebechet/Watchious/issues/112).
 - `Card`, `Slider`, `Stepper`, `Editor`, `IconButton`, `TabView`, `Grid`, `ZStack`, `Spacer`, `ViewThatFits`, `Section`, `LabeledContent` and
   `Virtualize` for long lists (https://github.com/Kebechet/Watchious/issues/123, https://github.com/Kebechet/Watchious/issues/124,
