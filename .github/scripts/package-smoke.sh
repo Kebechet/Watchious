@@ -778,6 +778,34 @@ if [ "$WATCHOS" != true ]; then
         || fail "an app with only a WatchiousNotificationIcon got an app icon too."
     echo "== WatchiousNotificationIcon: drawn without a WatchiousAppIcon, WATCHIOUS027 for a picture without a transparent part"
 
+    # The Tile, the complication and the ongoing activity of docs/system-integration.md, with the packages that the page names.
+    new_app MyWatchApp "$TEMPLATE_HIVE" "$VERSION"
+    page_block() { # <language> <text in the block>
+        tr -d '\r' < "$ROOT/docs/system-integration.md" | awk -v start="\`\`\`$1" -v text="$2" '
+            $0 == start { inside = 1; block = ""; next }
+            /^```$/ { if (inside && index(block, text)) printf "%s", block; inside = 0; next }
+            inside { block = block $0 "\n" }'
+    }
+    wear="$WORK_ABS/MyWatchApp/Platforms/WearOS"
+    mkdir -p "$wear/Resources/drawable"
+    printf '<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24"><path android:fillColor="#FFFFFF" android:pathData="M4,20L20,20L12,4Z" /></vector>\n' \
+        > "$wear/Resources/drawable/steps.xml"
+    { printf 'using Watchious.Essentials;\n\nnamespace MyWatchApp;\n\n'; page_block csharp 'class Steps('; } > "$WORK_ABS/MyWatchApp/Steps.cs"
+    for service in StepsTile StepsComplication TourService; do
+        page_block csharp "class $service " > "$wear/$service.cs"
+        grep -q "class $service " "$wear/$service.cs" || fail "docs/system-integration.md no longer has the code of $service."
+    done
+    add_to_project "$WORK_ABS/MyWatchApp/MyWatchApp.csproj" "$(page_block xml Xamarin.AndroidX.Wear.Tiles)"
+    run system-integration "$DOTNET" build "$WORK/MyWatchApp/MyWatchApp.csproj" -f $FRAMEWORK-android -nologo
+    apk="$(find "$WORK_ABS/MyWatchApp/bin/Debug" -name '*-Signed.apk' | head -1)"
+    [ -n "$apk" ] || fail "the app with the services of docs/system-integration.md has no APK."
+    "$aapt2" dump xmltree --file AndroidManifest.xml "$apk" | tr -d '\r' > "$LOGS/system-integration-manifest.txt"
+    for service in StepsTile StepsComplication TourService; do
+        grep -F ".$service\"" "$LOGS/system-integration-manifest.txt" > /dev/null \
+            || fail "the manifest has no $service of docs/system-integration.md (log: $LOGS/system-integration-manifest.txt)."
+    done
+    echo "== docs/system-integration.md: its Tile, complication and ongoing activity compile, and are in the manifest"
+
     # C# that fails only on an Apple Watch is reported in the other builds too, and a possible null fails them.
     new_app WatchiousWatchOnly "$TEMPLATE_HIVE" "$VERSION"
     cat > "$WORK_ABS/WatchiousWatchOnly/WatchOnly.cs" <<'EOF'

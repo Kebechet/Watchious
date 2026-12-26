@@ -111,6 +111,8 @@ Without the two labels the app has the name that `ApplicationTitle` in the proje
 - Logs in logcat and Apple's unified log, through `ILogger` (https://github.com/Kebechet/Watchious/issues/93).
 - Databases, more of Apple's own frameworks, and a warning for iPhone APIs that an Apple Watch lacks (https://github.com/Kebechet/Watchious/issues/108).
   [An AI model with `IChatClient`](docs/ai.md) (https://github.com/Kebechet/Watchious/issues/160).
+- [What works outside the app's pages](docs/system-integration.md), such as a Tile and a complication for Wear OS, written in C#
+  (https://github.com/Kebechet/Watchious/issues/79).
 
 **Tools**
 
