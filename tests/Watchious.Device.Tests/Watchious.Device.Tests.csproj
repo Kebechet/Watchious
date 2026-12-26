@@ -21,6 +21,7 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Data.Sqlite" Version="11.0.1" />
+    <PackageReference Include="Microsoft.Extensions.Http" Version="$(WatchiousDotNetPackagesVersion)" />
     <PackageReference Include="xunit.v3.assert.aot" Version="4.0.4" />
     <ProjectReference Include="..\..\src\Watchious.Messaging\Watchious.Messaging.csproj" />
     <ProjectReference Include="..\..\src\Watchious.Health\Watchious.Health.csproj" />

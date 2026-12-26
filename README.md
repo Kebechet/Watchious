@@ -389,8 +389,8 @@ Blazor's components, parameters, `[Inject]` and cascading values work as usual.
 
 An Apple Watch also has no network for .NET's own sockets, though the simulator does. The watchOS build of an app warns when
 its code creates a `ClientWebSocket`, a `SocketsHttpHandler` or a class of `System.Net.Sockets`
-([`WATCHIOUS023`](docs/troubleshooting.md#watchious023)); `HttpClient` works. It warns the same way about
-[an iPhone API that a watch doesn't have](#apples-and-googles-own-apis).
+([`WATCHIOUS023`](docs/troubleshooting.md#watchious023)). `HttpClient` works, whether the app creates it with `new` or gets it
+through `AddHttpClient`. The build warns the same way about [an iPhone API that a watch doesn't have](#apples-and-googles-own-apis).
 
 - **Another project of the solution** with a part of the app's code, such as a Razor library, needs
   `<IsAotCompatible>true</IsAotCompatible>` to report the same.
