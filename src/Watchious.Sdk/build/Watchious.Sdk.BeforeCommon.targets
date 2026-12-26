@@ -28,8 +28,9 @@
     watchOS: .NET has no watchOS target, so a net*-watchos project is built by .NET for iOS, which brings
     Microsoft's C# bindings for Apple's frameworks (HealthKit, Foundation...). Its native output is then relinked
     into a watchOS app by Watchious.Sdk.watchOS.targets. The .NET SDK derives the platform from TargetFramework
-    only when TargetPlatformIdentifier is empty, so setting it here hands the build to .NET for iOS, while NuGet
-    still resolves packages for net*-watchos and so never picks iPhone-only package assets.
+    only when TargetPlatformIdentifier is empty, so setting it here hands the build to .NET for iOS. NuGet then
+    resolves packages for an iPhone app, too (net10.0-ios27.2), which gives the watch app a package's static library
+    for iOS, such as SQLite's.
   -->
   <PropertyGroup Condition="'$(WatchiousTargetPlatform)' == 'watchos' And '$(WatchiousBuildsOnRemoteMac)' != 'true'">
     <TargetPlatformIdentifier>ios</TargetPlatformIdentifier>

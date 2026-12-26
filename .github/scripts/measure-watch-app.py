@@ -17,6 +17,8 @@ import sys
 import time
 
 STARTS = 10
+# Starts whose first screen the log doesn't show, which a busy machine has now and then.
+UNMARKED_STARTS = 2
 PAGES = ["/history", "/controls", "/text", "/images", "/cards", "/week", "/gauges", "/sliders", "/tabs", "/settings"]
 
 
@@ -29,21 +31,35 @@ def launch(bundle_id, *arguments):
     return re.search(r": (\d+)", output)[1]
 
 
-def measure_start(bundle_id):
-    processes = []
-    for _ in range(STARTS):
-        processes.append(int(launch(bundle_id)))
+def show_log(*arguments):
+    return simctl("spawn", "booted", "log", "show", "--last", "1m", *arguments).splitlines()
+
+
+def wait_for_first_screen(bundle_id, process):
+    for _ in range(5):
         time.sleep(4)
-    log = simctl("spawn", "booted", "log", "show", "--last", "5m", "--signpost", "--style", "ndjson", "--predicate", f"subsystem == '{bundle_id}'")
-    marks = {}
-    for line in log.splitlines():
-        entry = json.loads(line)
-        if entry.get("signpostName") == "First screen":
-            marks[entry["processID"]] = int(entry["eventMessage"].split()[0])
-    times = [marks[process] for process in processes if process in marks]
+        for line in show_log("--signpost", "--style", "ndjson", "--predicate", f"subsystem == '{bundle_id}'"):
+            entry = json.loads(line)
+            if entry.get("signpostName") == "First screen" and entry["processID"] == process:
+                return int(entry["eventMessage"].split()[0])
+    return None
+
+
+def measure_start(bundle_id):
+    times = []
+    unmarked = 0
+    while len(times) < STARTS:
+        process = int(launch(bundle_id))
+        milliseconds = wait_for_first_screen(bundle_id, process)
+        if milliseconds is not None:
+            times.append(milliseconds)
+            continue
+        unmarked += 1
+        print(f"::warning::A start of {bundle_id} didn't mark its first screen within 20 seconds. The end of its log:", file=sys.stderr)
+        print("\n".join(show_log("--style", "compact", "--predicate", f"processIdentifier == {process}")[-40:]), file=sys.stderr)
+        if unmarked > UNMARKED_STARTS:
+            sys.exit(f"{unmarked} starts didn't mark their first screen.")
     print(f"Starts in ms: {times}", file=sys.stderr)
-    if len(times) < STARTS:
-        sys.exit(f"Only {len(times)} of {STARTS} starts marked their first screen.")
     return f"{statistics.median(times) / 1000:.2f}"
 
 

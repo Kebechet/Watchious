@@ -14,6 +14,11 @@ internal static partial class Watch
 
     public static bool CanDenyNotifications => false;
 
+    public static void AddTests(DeviceTestRunner runner)
+    {
+        runner.Add<FrameworkTests>();
+    }
+
     public static void Write(string line)
     {
         Console.WriteLine(line);

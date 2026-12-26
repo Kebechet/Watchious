@@ -3,8 +3,8 @@ name: watchOS canary
 # Watchious starts .NET for iOS through internal functions (platforms/watchOS/Host/StartRuntime.c) that any .NET for
 # iOS release can change. A build notices when one is gone, but not when one does something else. Weekly and on demand,
 # this builds the watch sample with each current .NET for iOS and with the newest Xcode, starts it in the watchOS
-# simulator and checks that it renders its page and handles a click. A break shows up here before it reaches users. A new
-# version that passes gets a pull request that adds it to WatchiousTestedIOSSdkVersions (propose-ios-versions.sh). The
+# simulator and checks that it renders its page and handles a click, and that Apple's frameworks answer to C#
+# (tests/Watchious.Device.Tests). A break shows up here before it reaches users. A new version that passes gets a pull request that adds it to WatchiousTestedIOSSdkVersions (propose-ios-versions.sh). The
 # check itself is .github/scripts/watchos-canary.sh, which also runs on any Mac.
 
 on:

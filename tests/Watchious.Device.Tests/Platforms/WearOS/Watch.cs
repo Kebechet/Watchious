@@ -15,6 +15,10 @@ internal static class Watch
 
     public static bool CanDenyNotifications => true;
 
+    public static void AddTests(DeviceTestRunner runner)
+    {
+    }
+
     public static void Write(string line)
     {
         Log.Info(Tag, line);

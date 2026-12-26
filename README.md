@@ -389,7 +389,8 @@ Blazor's components, parameters, `[Inject]` and cascading values work as usual.
 
 An Apple Watch also has no network for .NET's own sockets, though the simulator does. The watchOS build of an app warns when
 its code creates a `ClientWebSocket`, a `SocketsHttpHandler` or a class of `System.Net.Sockets`
-([`WATCHIOUS023`](docs/troubleshooting.md#watchious023)); `HttpClient` works.
+([`WATCHIOUS023`](docs/troubleshooting.md#watchious023)); `HttpClient` works. It warns the same way about
+[an iPhone API that a watch doesn't have](#apples-and-googles-own-apis).
 
 - **Another project of the solution** with a part of the app's code, such as a Razor library, needs
   `<IsAotCompatible>true</IsAotCompatible>` to report the same.
@@ -1734,6 +1735,46 @@ Each host registers its platform's implementations before the app's `CreateWatch
 test) can replace any of them with its own registration. WatchKit, which .NET for iOS has no bindings for,
 is reached through small C functions in the SwiftUI host (`platforms/watchOS/Host/Essentials.swift`).
 
+### Apple's and Google's own APIs
+
+For what no service above has, an app calls the platform itself, in C#. Code in `Platforms/WearOS` has all of Android and, as NuGet packages,
+AndroidX and Google Play services. Code in `Platforms/watchOS` has Apple's frameworks through the C# bindings of .NET for iOS:
+
+```csharp
+// Platforms/watchOS/Pedometer.cs
+using CoreMotion;
+
+public sealed class Pedometer : IPedometer
+{
+    public bool IsAvailable => CMPedometer.IsStepCountingAvailable;
+}
+```
+
+CI calls each of these frameworks in the watchOS simulator, with every change and with each new version of .NET for iOS
+(`FrameworkTests.cs` in `tests/Watchious.Device.Tests`):
+
+| Framework | Simulator | Apple Watch SE 3 | Good to know |
+|---|---|---|---|
+| Foundation | ✅ | ✅ | |
+| HealthKit | ✅ | ✅ | needs `<WatchiousEntitlement Include="HealthKit" />`; `Kebechet.Watchious.Health` has workouts and heart rate |
+| CoreMotion | ✅ | ✅ | |
+| CoreLocation | ✅ | not tried yet | no regions, beacons or significant changes on a watch |
+| AVFoundation | ✅ | not tried yet | sound and speech; no camera |
+| CoreBluetooth | ✅ | not tried yet | a watch connects to devices, but can't be one itself (`CBPeripheralManager`) |
+| StoreKit | ✅ | not tried yet | only the older API, which Apple has deprecated. The newer one is for Swift only |
+| AuthenticationServices | ✅ | not tried yet | Sign in with Apple and `ASWebAuthenticationSession` |
+| CloudKit | ✅ | not tried yet | records without a server; reading from iCloud needs an iCloud container in the app's provisioning profile |
+| UserNotifications | ✅ | not tried yet | `ILocalNotifications` covers most of it |
+| WatchConnectivity | ✅ | not tried yet | `Kebechet.Watchious.Messaging` uses it |
+| Security | ✅ | not tried yet | the keychain, as `ISecureStorage` does |
+
+- ⚠️ **The bindings are made for the iPhone, so they also have APIs that a watch lacks.** The build warns about each one that the app
+  calls ([`WATCHIOUS035`](docs/troubleshooting.md#watchious035)).
+- **A framework for Swift only**, such as WidgetKit, or one without bindings, such as WatchKit, needs a little Swift: a
+  [native view](#native-views) or a [host extension](#system-callbacks-for-your-own-package).
+- **A NuGet package with native code** works on an Apple Watch when it brings a static library for iOS
+  (`runtimes/ios-arm64/native/*.a`): the build relabels it for watchOS. ⚠️ An iOS framework (`.framework`, `.xcframework`) isn't linked.
+
 ### Permissions and capabilities
 
 The app says once, in its project, what it asks the watch for:
@@ -1899,6 +1940,30 @@ A notification channel can have a sound of the app's own on Wear OS. Android pla
 `<WatchiousNotificationSound Include="Resources/Sounds/chime.wav" />`, and the channel its name:
 `new NotificationChannel("rest", "Rest") { Sound = "chime" }`. ⚠️ Android keeps a channel's sound from the app's first start with it.
 An Apple Watch always plays its own sound: watchOS has no way to choose one.
+
+### A database
+
+For more than settings and a few files, take SQLite with
+[`Microsoft.Data.Sqlite`](https://learn.microsoft.com/dotnet/standard/data/sqlite/). It works on both watches and in the preview, with
+nothing else to set up:
+
+```xml
+<PackageReference Include="Microsoft.Data.Sqlite" Version="11.0.1" />
+```
+
+```csharp
+await using var connection = new SqliteConnection($"Data Source={Path.Combine(FileSystem.AppDataDirectory, "workouts.db")}");
+await connection.OpenAsync();
+await using var command = connection.CreateCommand();
+command.CommandText = "select name from workouts where distance > $distance";
+command.Parameters.AddWithValue("$distance", 5);
+```
+
+- ⚠️ **Take version 11 in a .NET 10 app, too.** Version 10 brings an older SQLite with a
+  [known vulnerability](https://github.com/advisories/GHSA-2m69-gcr7-jv3q), which NuGet warns about (`NU1903`).
+- The package brings SQLite itself, so every watch has the same version of it.
+- `sqlite-net-pcl` works on both watches, too, on an Apple Watch with the SQLite of watchOS. But its `Insert` and `Update` find the
+  columns by reflection, which the build warns about ([`IL2026`](#c-that-fails-only-on-an-apple-watch)).
 
 ### Location
 
@@ -3059,8 +3124,8 @@ adb shell dumpsys package dexopt | grep -A3 <package>                           
 ### Testing the watch APIs
 
 `tests/Watchious.Device.Tests` is an app that runs tests of the C# for the watch's own APIs: the screen's size, preferences,
-secure storage, notifications, sensors, the app's lifecycle and the dimmed screen, health, phone messages, and what happens
-without a permission.
+secure storage, notifications, sensors, the app's lifecycle and the dimmed screen, health, phone messages, Apple's frameworks through
+.NET for iOS's bindings, a SQLite database, and what happens without a permission.
 `run-device-tests.py` starts it on a Wear OS emulator or in the watchOS simulator, stops and starts it once more, and prints the
 results:
 
@@ -3186,7 +3251,7 @@ which versions are updated by hand.
 | Watch API events | Raised on the platform's thread, as the platform delivers them. A page updates itself through `InvokeAsync`, the normal Blazor pattern; Watchious doesn't move events to the UI thread, so a handler of a frequent sensor can do its work, or skip readings, off the UI thread. |
 | App state | Blazor style: state in components with `@bind`, shared logic in services through dependency injection |
 | Watch APIs | All common watch APIs wrapped as C# services in dependency injection, unified across the platforms as far as possible, in the style of [`Kebechet.Maui.RevenueCat.InAppBilling`](https://github.com/Kebechet/Maui.RevenueCat.InAppBilling). A feature only one platform has stays in the API and throws on the other. |
-| Platform-specific code | C# in `Platforms/WearOS` and `Platforms/watchOS`, like MAUI. Wear OS: Android and AndroidX APIs through .NET for Android. watchOS: Apple's frameworks (HealthKit, Foundation, CoreMotion...) through Microsoft's .NET for iOS bindings, which run on the watch (shown on an Apple Watch SE 3). Watch-only Apple APIs that .NET for iOS lacks get small bindings in Watchious. |
+| Platform-specific code | C# in `Platforms/WearOS` and `Platforms/watchOS`, like MAUI. Wear OS: Android and AndroidX APIs through .NET for Android. watchOS: Apple's frameworks (HealthKit, Foundation, CoreMotion...) through Microsoft's .NET for iOS bindings, which run on the watch ([what was tried](#apples-and-googles-own-apis)). An analyzer warns about the iPhone APIs among them that a watch lacks, from a table made of Apple's own headers. Watch-only Apple APIs that .NET for iOS lacks get small bindings in Watchious. |
 | Health and workouts | A separate, optional `Kebechet.Watchious.Health` package. Its data types (workouts, metrics, routes) live in [`Kebechet.Types.Health`](https://www.nuget.org/packages/Kebechet.Types.Health), which the phone's `Kebechet.Maui.Health` uses too, so a new type goes there, not into Watchious. |
 | Styling | Semantic tokens plus a few explicit values. Never CSS. |
 | Navigation | Blazor `@page` routes plus source-generated typed helpers: `Navigation.GoToAsync(Routes.Workout(exerciseId: 5))`. A stack of pages, shown with each platform's own navigation and back gestures. |

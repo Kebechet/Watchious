@@ -224,6 +224,27 @@ again at an interval, or let it send a [push notification](../README.md#push-not
 Apple allows an app low-level networking while it streams audio or runs a call, but only through its own Network framework and
 URLSession, not through these classes. Turn the warning off for code that never runs on an Apple Watch.
 
+### WATCHIOUS035
+
+*Warning of the watchOS build.* The code uses a class, method or property of the iPhone that Apple doesn't offer on watchOS. A watch
+app is built with the C# bindings of .NET for iOS, which has all of the iPhone's, so the compiler accepts it. What happens when the app
+runs differs. In the simulator of watchOS 27.2, for example:
+
+| C# | |
+|---|---|
+| `new CHHapticEngine(out _)` | throws a `RuntimeException` |
+| `new WKWebViewConfiguration()` | ⚠️ ends the app |
+| `new CLLocationManager().StartMonitoringSignificantLocationChanges()` | comes back without an error |
+| `UIDevice.CurrentDevice` | answers, because watchOS has the class for itself |
+
+⚠️ Don't use one that answers either: an app in the App Store
+[may only use public APIs](https://developer.apple.com/app-store/review/guidelines/#2.5.1).
+
+Look the API up in [Apple's documentation](https://developer.apple.com/documentation/), which names the platforms of each one. Often a
+service of Watchious does the same, or there is a class for the watch, such as `CBCentralManager` where `CBPeripheralManager` is missing.
+
+The warning's list comes from the headers of Apple's SDKs for iOS and watchOS 27.2.
+
 ### WATCHIOUS024
 
 *Error.* The app couldn't be installed or started on the Apple Watch. The message has the reason that Apple's `devicectl` gave.

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # The watchOS canary: builds the Counter sample for the watchOS simulator with the dotnet on PATH (or $DOTNET),
-# starts it, clicks "+1" and checks that the page shows "Count: 1". Watchious starts .NET for iOS through internal
+# starts it, clicks "+1" and checks that the page shows "Count: 1". Then it runs tests/Watchious.Device.Tests, with a call into each of
+# Apple's frameworks that the README names. Watchious starts .NET for iOS through internal
 # functions (platforms/watchOS/Host/StartRuntime.c) that a new .NET for iOS version can change, so this runs on each
 # new version before it goes into WatchiousTestedIOSSdkVersions. Used by .github/workflows/watchos-canary.yml, and
 # runnable on any Mac with Xcode and the ios and android workloads:
@@ -109,6 +110,17 @@ if ! grep -q '\[Watchious\] click +1 ' "$LOG_DIR/run.log"; then
     exit 1
 fi
 echo "== watchOS canary ($APP_DOTNET): dotnet run showed the app's log lines."
+
+DEVICE_TESTS=tests/Watchious.Device.Tests
+"$DOTNET" build "$DEVICE_TESTS/Watchious.Device.Tests.csproj" -f "$APP_DOTNET-watchos" -c Release -nologo \
+    "-p:WatchiousAppDotNet=$APP_DOTNET" -p:TreatWarningsAsErrors=false ${XCODE_OPTION[@]+"${XCODE_OPTION[@]}"} \
+    2>&1 | tee "$LOG_DIR/build-device-tests.log"
+if ! python3 .github/scripts/run-device-tests.py watchos "$LOG_DIR/device-tests" \
+    "$DEVICE_TESTS/bin/Release/$APP_DOTNET-watchos/iossimulator-arm64/"*.app "$DEVICE_ID"; then
+    echo "::error::watchOS canary ($APP_DOTNET): the tests of the watch's own APIs failed."
+    exit 1
+fi
+echo "== watchOS canary ($APP_DOTNET): the tests of the watch's own APIs passed."
 
 untested="$(sed -n "s/.*warning WATCHIOUS003: .*hasn't been tested with .NET for iOS \([0-9.]*[0-9]\).*/\1/p" "$LOG_DIR/build.log" | sort -u)"
 if [ -n "$untested" ] && [ "${ANY_XCODE:-false}" != true ]; then
