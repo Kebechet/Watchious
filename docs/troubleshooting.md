@@ -10,6 +10,22 @@ all of it at once.
 
 ## Pages and routes
 
+### WATCHIOUS037
+
+*Error.* A page names a control or a parameter that doesn't exist, or gives a control a content that it doesn't have. Without this error
+the page would build, and then show "Something went wrong" when it opens, or nothing at the control's place. Correct the name. The
+[changelog](../CHANGELOG.md) lists what was renamed or removed. For a component in another namespace, add its `@using`; the compiler's
+own warning `RZ10012` for the same place says so too.
+
+A component of your own that passes unknown names on to something else has a `[Parameter(CaptureUnmatchedValues = true)]` and gets no
+error.
+
+### WATCHIOUS038
+
+*Warning.* A page has an HTML element, such as `<div>` or `<p>`. No watch draws HTML: a Debug build marks the place with ⚠️, and a
+Release build shows only the controls inside. Use `VStack`, `HStack` and `Label` instead. For a class library whose pages are also for a
+browser, turn the warning off with `NoWarn`.
+
 ### WATCHIOUS001
 
 *Warning.* Two pages would get the same helper in `Routes`, such as `Routes.Workout(int)`: their class names are the same, or

@@ -495,6 +495,9 @@ through `AddHttpClient`. The build warns the same way about [an iPhone API that 
 | ✅ `Wear.TimeText` (Wear OS only) | nothing | `TimeText` on the screen's top edge |
 | ✅ `Wear.CurvedText` (Wear OS only) | nothing | `curvedText` along the screen's bottom edge |
 
+The build stops at a control or a parameter that doesn't exist, and names the one that was probably meant
+([`WATCHIOUS037`](docs/troubleshooting.md#watchious037)).
+
 > ⚠️ **SwiftUI's `Text` is `Label` in Watchious.** Razor reserves the `<text>` tag, in any casing, inside `@if`
 > and `@foreach` blocks: there a `<Text>` component would fail to compile or quietly turn into plain markup, which
 > the Razor team keeps by design (https://github.com/dotnet/razor/issues/12620). So the text control keeps MAUI's
@@ -3364,7 +3367,8 @@ which versions are updated by hand.
 
 ## What Watchious is not
 
-- ⚠️ **Not a WebView or HTML renderer.** Neither Wear OS nor watchOS gives apps an embeddable WebView.
+- ⚠️ **Not a WebView or HTML renderer.** Neither Wear OS nor watchOS gives apps an embeddable WebView. The build warns about an HTML
+  element in a page ([`WATCHIOUS038`](docs/troubleshooting.md#watchious038)).
 - ⚠️ **Not a way to run existing Blazor component libraries.** HTML, CSS and JS interop are not
   available. Watchious has its own set of watch controls.
 
