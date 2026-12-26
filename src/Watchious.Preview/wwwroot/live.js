@@ -20,6 +20,7 @@ socket.onmessage = (event) => {
 };
 socket.onclose = () => {
     const error = document.getElementById("error");
-    error.textContent = "The app stopped. Start it again and reload the page.";
+    error.textContent = "The app stopped. This page shows it again once it runs.";
     error.hidden = false;
+    window.watchiousRunningCode.reloadAfterChange();
 };

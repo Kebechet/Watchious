@@ -18,7 +18,19 @@ internal sealed class PreviewSession(WebSocket socket, Func<WatchiousApp> create
 {
     public async Task RunAsync(CancellationToken cancellationToken)
     {
-        await using var session = AppRun.Start(createApp, watch, sessionDuration, isForPage: true);
+        AppRun run;
+        try
+        {
+            run = AppRun.Start(createApp, watch, sessionDuration, isForPage: true);
+        }
+        catch (Exception exception)
+        {
+            await socket.SendAsync(SessionMessage.Error(exception).Bytes, WebSocketMessageType.Text, endOfMessage: true, cancellationToken);
+            await socket.CloseAsync(WebSocketCloseStatus.InternalServerError, null, cancellationToken);
+            throw;
+        }
+
+        await using var session = run;
         if (!string.IsNullOrEmpty(route))
         {
             session.OpenRoute(route);

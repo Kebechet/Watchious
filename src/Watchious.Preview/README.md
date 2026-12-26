@@ -17,6 +17,7 @@ NativeAOT has no C# debugger on Apple Watch, so this package runs a watch app on
   always-on screen, the user's answers to permission questions, how fast the user moves along a route and the heart rate, a phone answers
   the app's messages, and the app's notifications show over it. "All watches" shows a page on several watches side by side, with normal and
   with the largest text. It all works without an internet connection.
+- **Hot Reload:** `dotnet watch -f net10.0` shows a change of a page as soon as it is saved, and with `-- --live` on the watch of live mode.
 - **Live mode:** `dotnet run -f net10.0 -- --live` draws the app on a real watch, an emulator or a simulator, while its C# runs on
   the computer. The watch plays the haptics, shows the notifications and tells its sensors, position, battery and other
   [values of its own](https://github.com/Kebechet/Watchious#the-watch-in-live-mode). The page whose address it prints has the same

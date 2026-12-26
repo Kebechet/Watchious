@@ -374,7 +374,7 @@ script.
 | `WatchiousDevice` | watchOS: the simulator (name or UDID) or the Apple Watch (UDID), as `--device` |
 
 `dotnet watch -f net11.0-android` changes the running app on a Wear OS watch by Hot Reload. With `net10.0-android` that doesn't
-work (`WATCHIOUS026`), and watchOS has none.
+work (`WATCHIOUS026`), and watchOS has none. On both, `dotnet watch -f net10.0 -- --live` does it in [live mode](#live-mode).
 
 ## Pictures for the stores
 
@@ -412,7 +412,7 @@ these files as they are: as large as the screen, without a frame and without an 
 ## Live mode
 
 `dotnet run -f net10.0 -- --live` runs the app's C# on the computer, where a .NET debugger works (to debug it, start
-the `net10.0` framework from the IDE with the argument `--live`), and a live host, a watch app without .NET that this
+the `net10.0` framework from the IDE with the argument `--live`, or with the template's launch profile `Live`), and a live host, a watch app without .NET that this
 package ships, draws it with the real Compose or SwiftUI controls. In another terminal, start the
 live host:
 

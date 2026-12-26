@@ -119,8 +119,9 @@ public sealed class WatchiousAppBuilder
             throw new InvalidOperationException("Call UseWatchiousApp<TApp>() before Build().");
         }
 
-        AddGeneratedRoutes(_rootComponentType.Assembly);
         var rootComponentType = _rootComponentType;
+        var addedRoutes = _routes.ToArray();
+        var routes = new RouteTable(() => [.. addedRoutes, .. ReadGeneratedRoutes(rootComponentType.Assembly)]);
         Services.TryAddSingleton(new PlatformBuild(IsDebug: false));
         Services.AddSingleton<ErrorReporter>();
         Services.AddSingleton(services => new WatchEvents(services.GetRequiredService<ErrorReporter>().ReportFromEventHandler));
@@ -137,7 +138,7 @@ public sealed class WatchiousAppBuilder
         Services.TryAddSingleton<ITheme>(services => services.GetRequiredService<WatchiousTheme>());
         Services.AddSingleton(services => new NavigationService(
             rootComponentType,
-            _routes,
+            routes,
             services.GetRequiredService<WatchEvents>(),
             services.GetRequiredService<ILogger<NavigationService>>()));
         Services.AddSingleton<INavigation>(services => services.GetRequiredService<NavigationService>());
@@ -167,13 +168,16 @@ public sealed class WatchiousAppBuilder
         }
     }
 
-    private void AddGeneratedRoutes(Assembly assembly)
+    private List<PageRoute> ReadGeneratedRoutes(Assembly assembly)
     {
+        _routes.Clear();
         foreach (var attribute in assembly.GetCustomAttributes<WatchiousRoutesAttribute>())
         {
             var routes = (IWatchiousRoutes)Activator.CreateInstance(attribute.RoutesType)!;
             routes.AddTo(this);
         }
+
+        return _routes;
     }
 
     private sealed class LoggingBuilder(IServiceCollection services) : ILoggingBuilder

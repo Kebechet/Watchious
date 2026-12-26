@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json.schemastore.org/launchsettings.json",
+  "profiles": {
+    "Preview": {
+      "commandName": "Project"
+    },
+    "Live": {
+      "commandName": "Project",
+      "commandLineArgs": "--live"
+    },
+    "Inspector": {
+      "commandName": "Project",
+      "commandLineArgs": "--inspector"
+    }
+  }
+}

@@ -11,7 +11,14 @@ namespace Watchious.Preview;
 
 // What a run of the app sends its client: a batch of patches (protocol v3, exactly as the watch hosts get them), or JSON
 // text such as {"error": "..."}.
-internal readonly record struct SessionMessage(byte[] Bytes, bool IsText);
+internal readonly record struct SessionMessage(byte[] Bytes, bool IsText)
+{
+    public static SessionMessage Error(Exception exception)
+    {
+        var json = JsonSerializer.Serialize(new Dictionary<string, string> { ["error"] = exception.ToString() });
+        return new SessionMessage(Encoding.UTF8.GetBytes(json), IsText: true);
+    }
+}
 
 internal enum ClientMessageKind
 {
@@ -400,8 +407,7 @@ internal sealed class AppRun : IAsyncDisposable
 
         public void ReportError(Exception exception)
         {
-            var json = JsonSerializer.Serialize(new Dictionary<string, string> { ["error"] = exception.ToString() });
-            writer.TryWrite(new SessionMessage(Encoding.UTF8.GetBytes(json), IsText: true));
+            writer.TryWrite(SessionMessage.Error(exception));
         }
     }
 }

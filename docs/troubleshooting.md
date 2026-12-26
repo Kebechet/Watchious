@@ -267,7 +267,7 @@ The app runs, but a change doesn't show. Any of these does:
 
 - `dotnet watch -f net11.0-android`, in an app [on .NET 11](../README.md#net-11): it runs on CoreCLR, where Hot Reload works.
 - `dotnet watch -f net10.0`, the preview on the computer.
-- [Live mode](../README.md#preview-inspector-and-live-mode): the watch draws the app that runs on the computer.
+- `dotnet watch -f net10.0 -- --live`, [live mode](../README.md#preview-inspector-and-live-mode): the watch draws the app that runs on the computer.
 
 ### WATCHIOUS034
 

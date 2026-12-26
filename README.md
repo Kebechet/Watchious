@@ -2486,14 +2486,38 @@ How soon a change of C# or Razor shows up:
 
 | Where | Command | A change shows |
 |---|---|---|
-| The preview | `dotnet watch -f net10.0` | At once, by Hot Reload |
+| The preview | `dotnet watch -f net10.0` | At once, by [Hot Reload](#hot-reload); the page keeps its state |
+| Any watch, in [live mode](#preview-inspector-and-live-mode) | `dotnet watch -f net10.0 -- --live` | The same, on the watch; nothing is installed |
 | Wear OS, an app on [.NET 11](#net-11) | `dotnet watch -f net11.0-android` | In about a second on the watch, by Hot Reload; the page keeps its state |
-| Any watch | [Live mode](#preview-inspector-and-live-mode) | When the app on the computer is started again; nothing is installed |
 | Wear OS on .NET 10 | `dotnet run -f net10.0-android` | After a build and an install. ⚠️ Hot Reload doesn't work there ([WATCHIOUS026](docs/troubleshooting.md#watchious026)) |
 | watchOS | `dotnet run -f net10.0-watchos` | After a build and an install. NativeAOT has no Hot Reload |
 
 A watchOS build compiles the SwiftUI host only when its sources, its settings or Xcode changed. On a Mac mini, building and
 starting the Counter sample in the simulator after a change of C# takes 20 seconds, 37 without that.
+
+### Hot Reload
+
+`dotnet watch`, or an IDE's Hot Reload, changes the app while it runs: markup, `@code`, services, and new pages with their routes. A page
+that failed is tried again with the changed code. The first change takes a second or two, the ones after it a fraction of a second. For the
+others:
+
+| Change | What to do |
+|---|---|
+| One that [.NET can't apply](https://learn.microsoft.com/visualstudio/debugger/supported-code-changes-csharp), such as a class that becomes a struct, and the first `@page` of an app | Let `dotnet watch` start the app again: it asks, or doesn't with `DOTNET_WATCH_RESTART_ON_RUDE_EDIT=1`. The preview's page and the live host then show the app again by themselves. |
+| `CreateWatchiousApp`: services, the theme, routes added there | It ran when the app started. Reload the preview's page, which starts the app again; in live mode, press Ctrl+R in `dotnet watch`. |
+| A picture, or a text in a `.resx` file | Ctrl+R in `dotnet watch`, which builds and starts the app again. |
+
+### Launch profiles
+
+The template's `Properties/launchSettings.json` has the profiles `Preview`, `Live` and `Inspector` for the `net10.0` framework. Visual Studio
+lists them at its start button, so live mode can be debugged without typing its argument. `dotnet run` takes them by name:
+
+```bash
+dotnet run -f net10.0 --launch-profile Live      # as -- --live
+dotnet watch -f net10.0 --launch-profile Live    # with Hot Reload
+```
+
+An app from before can copy [that file](src/Watchious.Templates/content/watchious/Properties/launchSettings.json). No app gets it into its package.
 
 ## Preview, inspector and live mode
 
@@ -2531,9 +2555,9 @@ NativeAOT has no C# debugger on Apple Watch, so Watchious brings two development
   - ⚠️ **Keep the watch's screen on.** watchOS runs an app only while its screen is on: an app started while the
     screen is off stays in the background, suspended, and reaches the inspector once the user raises the wrist.
 - **Live mode:** `dotnet run -f net10.0 -- --live` runs the app's C# on the computer, where a .NET debugger works (to
-  debug it, start the `net10.0` framework from the IDE with the argument `--live`), and a live host, a watch host app
+  debug it, start the `net10.0` framework from the IDE with the [profile](#launch-profiles) `Live`), and a live host, a watch host app
   without .NET, draws it on a watch, an emulator or a simulator with the real Compose and SwiftUI controls. Taps go
-  back to the computer, and when the app is started again, the live host starts over by itself. Some of the watch APIs are
+  back to the computer, [Hot Reload](#hot-reload) changes what the watch shows, and when the app is started again, the live host starts over by itself. Some of the watch APIs are
   [the watch's own](#the-watch-in-live-mode), such as haptics, sensors and notifications. The others are the preview's [stand-ins](#the-simulated-watch), which
   a page on the computer changes (`dotnet run` prints its address). The live host talks plain HTTP to the computer, like the inspector's app side.
   Kebechet.Watchious.Sdk ships the live hosts, and `dotnet build -t:WatchiousLive` starts one, as `-t:Run` starts the
