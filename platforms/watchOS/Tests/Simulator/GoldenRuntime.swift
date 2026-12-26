@@ -61,12 +61,17 @@ final class GoldenRuntime: @unchecked Sendable {
     // How many pictures may still get more time to become the recorded one, so that a change of the look doesn't take forever.
     private var latePictures = 10
 
+    // How many files may be drawn once more, for the same reason.
+    private var secondTries = 3
+
     private let answers = DispatchSemaphore(value: 0)
     private var isApplied = false
     private var problems: [String] = []
     // Only touched on the main thread.
     private var drawnFile = ""
     private var unexpectedEvents: [String] = []
+    private var sent: Set<String> = []
+    private var read: Set<String> = []
     private let closedConfirmations = DispatchSemaphore(value: 0)
 
     func start(_ applyPatches: @escaping watchious_patches_callback) {
@@ -97,14 +102,11 @@ final class GoldenRuntime: @unchecked Sendable {
     }
 
     private func drawAll(_ applyPatches: watchious_patches_callback) throws {
-        // Only touched on the main thread, where SwiftUI draws.
-        nonisolated(unsafe) var sent: Set<String> = []
-        nonisolated(unsafe) var read: Set<String> = []
         DispatchQueue.main.sync {
-            UiNode.onAttributeRead = { type, name in read.insert("\(type).\(name)") }
+            UiNode.onAttributeRead = { type, name in self.read.insert("\(type).\(name)") }
         }
         let screenshots = Self.argument("screenshots")
-        let pictures = Screenshots(
+        let pictures = screenshots.isEmpty ? nil : Screenshots(
             references: URL(filePath: screenshots), results: URL(filePath: Self.argument("differences")),
             isUpdate: Self.argument("update-screenshots") == "1"
         )
@@ -114,65 +116,87 @@ final class GoldenRuntime: @unchecked Sendable {
         }
 
         for file in files {
-            DispatchQueue.main.sync {
-                drawnFile = file.name
-                MainActor.assumeIsolated {
-                    SimulatedAmbient.shared.isAmbient = file.name == "ambient"
-                    WatchiousStore.shared.reset()
+            pictures?.removeResults(of: file.name)
+            guard let problem = draw(file, applyPatches, pictures) else {
+                continue
+            }
+            // On a slow simulator SwiftUI seldom puts a page in the wrong place: https://github.com/Kebechet/Watchious/issues/300
+            // A change of the look differs the second time too.
+            if secondTries > 0 {
+                secondTries -= 1
+                if draw(file, applyPatches, pictures, isSecondTry: true) == nil {
+                    problems.append("note: \(problem). It was as recorded the second time.")
+                    continue
                 }
             }
-            // Gone from the screen, as C# numbers the nodes of each file alike: SwiftUI would take the first page for that of the file before.
-            Thread.sleep(forTimeInterval: 0.2)
-            var screens: [UIImage] = []
-            let recorded = screenshots.isEmpty || pictures.isUpdate ? nil : pictures.recorded(file.name)
-            for (index, batch) in file.batches.enumerated() {
-                let bytes = [UInt8](batch.patches)
-                applyPatches(bytes, Int32(bytes.count))
-                answers.wait()
-                if isApplied == batch.isRefused {
-                    problems.append("\(file.name), batch \(index + 1): \(isApplied ? "applied, but it must be refused" : "refused")")
-                }
-                if file.name == "dialog" {
-                    // As on a busy watch, where SwiftUI tells that a dialog has left the screen only when the next one has long been there.
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-                        Thread.sleep(forTimeInterval: 1.5)
-                    }
-                }
-                // The host answers once it has the batch; SwiftUI draws it after that, a pushed page and a dialog with an animation.
-                Thread.sleep(forTimeInterval: Self.animated[file.name] ?? 0.2)
-                DispatchQueue.main.sync {
-                    MainActor.assumeIsolated {
-                        Self.addAttributes(of: WatchiousStore.shared.tree.root, to: &sent)
-                    }
-                }
-                if !screenshots.isEmpty, !Self.withoutPicture.contains(file.name), !DispatchQueue.main.sync(execute: isSpinning) {
-                    if let screen = drawSettledWindow(looksRecorded: { screen in
-                        recorded.map { Screenshots.has($0, screen, asColumn: screens.count) } ?? true
-                    }) {
-                        screens.append(screen)
-                    } else {
-                        problems.append("\(file.name), batch \(index + 1): never looks the same twice")
-                    }
-                }
-                // The first dialog of the next file has the id of this one, which has its answer then.
-                if file.name == "confirmation", index == 1, closedConfirmations.wait(timeout: .now() + 20) == .timedOut {
-                    problems.append("\(file.name): never closes by itself")
-                }
-            }
-            if !screens.isEmpty {
-                let problem = DispatchQueue.main.sync {
-                    MainActor.assumeIsolated { pictures.compare(file.name, screens) }
-                }
-                if let problem {
-                    problems.append(problem)
-                }
-            }
+            problems.append(problem)
         }
 
         problems += DispatchQueue.main.sync { unexpectedEvents }
         let unread = DispatchQueue.main.sync { sent.subtracting(read).subtracting(Self.notForThisHost) }
         for name in unread.sorted() where !name.hasPrefix("Wear.") {
             problems.append("\(name) is never read")
+        }
+    }
+
+    // Returns what is wrong with its pictures, or nil.
+    private func draw(
+        _ file: GoldenFile, _ applyPatches: watchious_patches_callback, _ pictures: Screenshots?, isSecondTry: Bool = false
+    ) -> String? {
+        DispatchQueue.main.sync {
+            drawnFile = file.name
+            MainActor.assumeIsolated {
+                SimulatedAmbient.shared.isAmbient = file.name == "ambient"
+                WatchiousStore.shared.reset()
+            }
+        }
+        // Gone from the screen, as C# numbers the nodes of each file alike: SwiftUI would take the first page for that of the file before.
+        Thread.sleep(forTimeInterval: 0.2)
+        var screens: [UIImage] = []
+        var layouts = ""
+        let recorded = pictures?.isUpdate == false ? pictures?.recorded(file.name) : nil
+        for (index, batch) in file.batches.enumerated() {
+            let bytes = [UInt8](batch.patches)
+            applyPatches(bytes, Int32(bytes.count))
+            answers.wait()
+            if isApplied == batch.isRefused {
+                problems.append("\(file.name), batch \(index + 1): \(isApplied ? "applied, but it must be refused" : "refused")")
+            }
+            if file.name == "dialog" {
+                // As on a busy watch, where SwiftUI tells that a dialog has left the screen only when the next one has long been there.
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                    Thread.sleep(forTimeInterval: 1.5)
+                }
+            }
+            // The host answers once it has the batch; SwiftUI draws it after that, a pushed page and a dialog with an animation.
+            Thread.sleep(forTimeInterval: Self.animated[file.name] ?? 0.2)
+            DispatchQueue.main.sync {
+                MainActor.assumeIsolated {
+                    Self.addAttributes(of: WatchiousStore.shared.tree.root, to: &sent)
+                }
+            }
+            if pictures != nil, !Self.withoutPicture.contains(file.name), !DispatchQueue.main.sync(execute: isSpinning) {
+                let looksRecorded = { screen in recorded.map { Screenshots.has($0, screen, asColumn: screens.count) } ?? true }
+                if let screen = drawSettledWindow(looksRecorded: looksRecorded) {
+                    // Of the second time all of them, to compare the wrong one with.
+                    if isSecondTry || !looksRecorded(screen) {
+                        layouts += "== screen \(screens.count + 1)\n" + DispatchQueue.main.sync { MainActor.assumeIsolated { Screenshots.describeWindow() } }
+                    }
+                    screens.append(screen)
+                } else {
+                    problems.append("\(file.name), batch \(index + 1): never looks the same twice")
+                }
+            }
+            // The first dialog of the next file has the id of this one, which has its answer then.
+            if file.name == "confirmation", index == 1, closedConfirmations.wait(timeout: .now() + 20) == .timedOut {
+                problems.append("\(file.name): never closes by itself")
+            }
+        }
+        guard let pictures, !screens.isEmpty else {
+            return nil
+        }
+        return DispatchQueue.main.sync {
+            MainActor.assumeIsolated { pictures.compare(file.name, screens, layouts: layouts, isSecondTry: isSecondTry) }
         }
     }
 

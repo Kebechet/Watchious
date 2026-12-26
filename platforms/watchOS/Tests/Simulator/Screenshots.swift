@@ -35,6 +35,21 @@ struct Screenshots {
         return UIGraphicsGetImageFromCurrentImageContext()
     }
 
+    // Each view of the window with its place and its safe area.
+    static func describeWindow() -> String {
+        guard let applicationType = NSClassFromString("UIApplication") as? NSObject.Type,
+              let application = applicationType.value(forKey: "sharedApplication") as? NSObject,
+              let window = (application.value(forKey: "windows") as? [NSObject])?.first else {
+            return ""
+        }
+        func describe(_ view: NSObject, _ indent: String) -> String {
+            let place = ["frame", "safeAreaInsets"].map { "\($0) \(view.value(forKey: $0) ?? "")" }.joined(separator: ", ")
+            let subviews = view.value(forKey: "subviews") as? [NSObject] ?? []
+            return "\(indent)\(type(of: view)): \(place)\n" + subviews.map { describe($0, indent + "  ") }.joined()
+        }
+        return describe(window, "")
+    }
+
     // Nil when there is none yet.
     func recorded(_ name: String) -> Pixels? {
         UIImage(contentsOfFile: references.appending(path: "\(name).png").path).flatMap { Pixels($0) }
@@ -49,19 +64,35 @@ struct Screenshots {
         return screen.differences(from: column, tolerance: colorTolerance).count <= differentPixelsAllowed
     }
 
+    func removeResults(of name: String) {
+        for isSecondTry in [false, true] {
+            let files = resultFiles(name, isSecondTry: isSecondTry)
+            for file in [files.picture, files.difference, files.layouts] {
+                try? FileManager.default.removeItem(at: file)
+            }
+        }
+    }
+
+    private func resultFiles(_ name: String, isSecondTry: Bool) -> (picture: URL, difference: URL, layouts: URL) {
+        let base = isSecondTry ? "\(name)-again" : name
+        return (
+            results.appending(path: "\(base).png"), results.appending(path: "\(base)-difference.png"), results.appending(path: "\(base)-layout.txt")
+        )
+    }
+
     // Returns what is wrong, or nil.
     @MainActor
-    func compare(_ name: String, _ screens: [UIImage]) -> String? {
+    func compare(_ name: String, _ screens: [UIImage], layouts: String, isSecondTry: Bool) -> String? {
         let actual = Pixels.joined(screens, gap: Self.gap)
         let reference = references.appending(path: "\(name).png")
-        let result = results.appending(path: "\(name).png")
-        let resultDifference = results.appending(path: "\(name)-difference.png")
+        let (result, resultDifference, resultLayouts) = resultFiles(name, isSecondTry: isSecondTry)
         if isUpdate {
             return actual.write(to: reference) ? nil : "\(reference.path) couldn't be written"
         }
 
-        try? FileManager.default.removeItem(at: result)
-        try? FileManager.default.removeItem(at: resultDifference)
+        if !layouts.isEmpty {
+            try? layouts.write(to: resultLayouts, atomically: true, encoding: .utf8)
+        }
         guard let expected = recorded(name) else {
             _ = actual.write(to: result)
             return "\(reference.path) doesn't exist"

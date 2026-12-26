@@ -378,7 +378,8 @@ jobs:
         run: bash .github/scripts/watchos-golden.sh "$RUNNER_TEMP/watchos-golden"
 
       - name: Upload the pictures that don't match
-        if: ${{ failure() }}
+        # Also those that did the second time.
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
         with:
           name: watchos-host-screenshots
