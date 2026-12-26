@@ -1,0 +1,18 @@
+@inject HistoryState State
+
+<List>
+    <Label>History</Label>
+    <Virtualize Items="State.Walks" ItemKey="State.Key" RemainingItemsThresholdReached="State.LoadMoreAsync" Context="walk">
+        @if (!walk.IsHidden)
+        {
+            <Label>@walk.Name</Label>
+        }
+    </Virtualize>
+    <Button Text="Refresh" OnClick="Refresh" />
+</List>
+
+@code {
+    private void Refresh()
+    {
+    }
+}

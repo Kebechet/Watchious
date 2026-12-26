@@ -19,7 +19,8 @@ public abstract class WatchScreenOptions
 }
 
 // What an app shows, for a test to look at and to use. Only the page on top is there, or the dialog over it, as for a user; what a
-// page has to be scrolled to counts as shown, as do the shown tab of a TabView and the first child of a ViewThatFits.
+// page has to be scrolled to counts as shown, as do the shown tab of a TabView and the first child of a ViewThatFits. A Virtualize has its first
+// rows, and the others after ScrollToAsync.
 public abstract class WatchScreen : IAsyncDisposable
 {
     private static readonly TimeSpan PollInterval = TimeSpan.FromMilliseconds(100);
@@ -86,6 +87,19 @@ public abstract class WatchScreen : IAsyncDisposable
     public Task<TestControl> WaitForAsync(string? text = null, string? automationId = null, CancellationToken cancellationToken = default)
     {
         return WaitForAsync(new ControlQuery(null, text, automationId), cancellationToken);
+    }
+
+    // For a row of a Virtualize, of which only those near the screen are there. Looks for it from the first row down, as a user does, and more
+    // items load on the way. Throws a ControlNotFoundException when it isn't there at the end.
+    public Task<TestControl> ScrollToAsync<TControl>(string? text = null, string? automationId = null, CancellationToken cancellationToken = default)
+        where TControl : IComponent
+    {
+        return ScrollToAsync(new ControlQuery(typeof(TControl), text, automationId), cancellationToken);
+    }
+
+    public Task<TestControl> ScrollToAsync(string? text = null, string? automationId = null, CancellationToken cancellationToken = default)
+    {
+        return ScrollToAsync(new ControlQuery(null, text, automationId), cancellationToken);
     }
 
     // await watch.WaitUntilAsync(() => watch.FindAll<Label>("Loading").Count == 0);
@@ -320,9 +334,9 @@ public abstract class WatchScreen : IAsyncDisposable
     // Without invisible controls, the tabs next to the shown one, and what a ViewThatFits has for smaller screens.
     private static IEnumerable<UiNode> ShownChildren(UiNode node)
     {
-        // A Section's header and footer are no controls, but can have some.
+        // A Section's header and footer and an item of a Virtualize are no controls, but can have some.
         var children = node.Children
-            .SelectMany(child => child.Type is "SectionHeader" or "SectionFooter" ? child.Children : [child])
+            .SelectMany(child => child.Type is "SectionHeader" or "SectionFooter" or "VirtualizeItem" ? child.Children : [child])
             .Where(child => child.Type != UiNode.TextType && child.Attributes.GetValueOrDefault("IsVisible") != "false");
         return node.Type switch
         {
@@ -353,6 +367,7 @@ public abstract class WatchScreen : IAsyncDisposable
             + (footer.Length == 0 ? "" : $" Footer=\"{footer}\"")
             + string.Concat(DescribedAttributes.Where(node.Attributes.ContainsKey).Select(name => $" {name}=\"{node.Attributes[name]}\""))
             + (node.Attributes.GetValueOrDefault("IsEnabled") == "false" ? " (disabled)" : "")
+            + (node.Type == "Virtualize" ? $" ({new VirtualRows(node)})" : "")
             + "\n"
             + string.Concat(ShownChildren(node).Select(child => Describe(child, indent + "  ")));
     }
@@ -368,6 +383,61 @@ public abstract class WatchScreen : IAsyncDisposable
             },
             cancellationToken);
         return found!;
+    }
+
+    private async Task<TestControl> ScrollToAsync(ControlQuery query, CancellationToken cancellationToken)
+    {
+        var watch = Stopwatch.StartNew();
+        for (var index = 0; FindAll(query, null).Count == 0; index++)
+        {
+            var list = Read(() => FindVirtualize(index));
+            if (list is null)
+            {
+                break;
+            }
+
+            await ScrollDownAsync(list, query, watch, cancellationToken);
+        }
+
+        return FindOne(query, null);
+    }
+
+    private UiNode? FindVirtualize(int index)
+    {
+        var top = FindTop();
+        return top is null ? null : Shown(top).Where(node => node.Type == "Virtualize").ElementAtOrDefault(index);
+    }
+
+    private async Task ScrollDownAsync(UiNode list, ControlQuery query, Stopwatch watch, CancellationToken cancellationToken)
+    {
+        // As many as a watch shows.
+        const int ShownCount = 5;
+        var last = ShownCount - 1;
+        while (true)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var count = Read(() => new VirtualRows(list).Count);
+            if (count == 0)
+            {
+                return;
+            }
+
+            last = Math.Min(last, count - 1);
+            await UseAsync(list, "range", string.Create(CultureInfo.InvariantCulture, $"{Math.Max(last - ShownCount + 1, 0)} {last}"));
+            var rows = Read(() => IsShown(list) ? new VirtualRows(list) : null);
+            if (rows is null || last >= rows.Count - 1 || FindAll(query, null).Count > 0)
+            {
+                return;
+            }
+
+            if (watch.Elapsed > _options.Timeout)
+            {
+                throw new TimeoutException(string.Create(
+                    CultureInfo.InvariantCulture, $"Scrolled for {_options.Timeout.TotalSeconds:0.#} s in vain to {query}. {DescribeShown()}"));
+            }
+
+            last = Math.Max(rows.Last, last + 1);
+        }
     }
 
     private string DescribeShown()

@@ -1,0 +1,55 @@
+@page "/history"
+@inherits PageBase
+
+@* 1,000 walks, 100 at a time. Only the rows on the screen and a few around them are rendered, wherever the user scrolls. *@
+<List>
+    <Button Text="Add a walk" OnClick="Add" />
+    <Section Header="Walks" Footer="@footer">
+        <Virtualize Items="walks" ItemKey="walk => walk.Number" RemainingItemsThresholdReached="LoadMoreAsync" Context="walk">
+            <LabeledContent Text="@($"Walk {walk.Number}")" Value="@($"{walk.Kilometers} km")" />
+        </Virtualize>
+    </Section>
+</List>
+
+@code {
+    private const int All = 1000;
+
+    private readonly List<Walk> walks = [.. Load(All, 100)];
+    private string footer = "100 of 1000 loaded";
+
+    protected override void OnInitialized()
+    {
+        Title = "History";
+    }
+
+    private void Add()
+    {
+        walks.Insert(0, Create(walks[0].Number + 1));
+    }
+
+    private async Task LoadMoreAsync()
+    {
+        var oldest = walks[^1].Number;
+        if (oldest == 1)
+        {
+            return;
+        }
+
+        // As from a server.
+        await Task.Delay(TimeSpan.FromMilliseconds(500));
+        walks.AddRange(Load(oldest - 1, 100));
+        footer = $"{All + 1 - walks[^1].Number} of {All} loaded";
+    }
+
+    private static IEnumerable<Walk> Load(int newest, int count)
+    {
+        return Enumerable.Range(0, count).Select(index => Create(newest - index));
+    }
+
+    private static Walk Create(int number)
+    {
+        return new Walk(number, 2 + number * 7 % 12);
+    }
+
+    private sealed record Walk(int Number, int Kilometers);
+}

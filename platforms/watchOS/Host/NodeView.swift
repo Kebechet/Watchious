@@ -98,6 +98,15 @@ struct NodeView: View {
             .environment(\.watchiousLayoutParent, .stack)
         case "SectionHeader", "SectionFooter":
             SectionPartView(node: node, store: store)
+        // In a List its rows are the List's (VirtualRows).
+        case "Virtualize":
+            VirtualizeNode(node: node, store: store)
+        // Of an item with several controls.
+        case "VirtualizeItem":
+            StackLayout(spacing: nil, fillsWidth: true) {
+                children
+            }
+            .environment(\.watchiousLayoutParent, .stack)
         case "Card":
             CardNode(node: node, store: store) {
                 dispatch("click")

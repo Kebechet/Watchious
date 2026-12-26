@@ -53,12 +53,12 @@ extension UiNode {
         children.contains { !$0.isInvisible && ($0.type == "TabView" || $0.hasTabView) }
     }
 
-    // Toolbar items, Wear OS's own controls, invisible ones and a section's header or footer without content draw nothing here, and must
-    // not take a place (or a stack's spacing) either.
+    // Toolbar items, Wear OS's own controls, invisible ones, a section's header or footer without content and a Virtualize without items draw
+    // nothing here, and must not take a place (or a stack's spacing) either.
     var placedChildren: [UiNode] {
         children.filter {
             $0.type != "ToolbarItem" && !$0.type.hasPrefix("Wear.") && !$0.isInvisible
-                && !($0.isSectionPart && $0.placedChildren.isEmpty)
+                && !($0.isSectionPart && $0.placedChildren.isEmpty) && !($0.type == "Virtualize" && $0.attribute("ItemIds") == nil)
         }
     }
 

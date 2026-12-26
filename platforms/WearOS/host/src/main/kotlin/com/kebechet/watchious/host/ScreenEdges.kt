@@ -78,8 +78,8 @@ internal fun UiNode.screenEdges(): ScreenEdges {
     var curvedText: UiNode? = null
     val toolbarItems = mutableListOf<ToolbarItem>()
     fun visit(node: UiNode, isParentEnabled: Boolean) {
-        // Each tab has its own.
-        if (node.isInvisible() || node.type == "TabView") {
+        // Each tab has its own. And the rows of a Virtualize come and go while the user scrolls.
+        if (node.isInvisible() || node.type == "TabView" || node.type == "Virtualize") {
             return
         }
         val isEnabled = isParentEnabled && node.attribute("IsEnabled") != "false"

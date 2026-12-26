@@ -1,0 +1,14 @@
+@using Watchious.Controls
+
+<List>
+    <Virtualize Items="Rows.Items" Context="row">
+        <Row Text="@row.Text" />
+    </Virtualize>
+</List>
+
+@code {
+    [Inject]
+    public required Rows Rows { get; set; }
+
+    protected override void OnInitialized() => Rows.Refresh = () => InvokeAsync(StateHasChanged);
+}

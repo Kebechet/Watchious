@@ -8,7 +8,7 @@ on Apple Watch and native Compose on Wear OS, and the app's C# runs on the watch
 
 ## What it is
 
-The Razor controls with SwiftUI's names (`VStack`, `HStack`, `ZStack`, `Grid`, `Spacer`, `ScrollView`, `List`, `TabView`, `Label`,
+The Razor controls with SwiftUI's names (`VStack`, `HStack`, `ZStack`, `Grid`, `Spacer`, `ScrollView`, `List` and `Virtualize` for long ones, `TabView`, `Label`,
 `Button`, `Toggle`, `Image`, `Picker`, `TextField`, `Editor`...), the controls that only Wear OS has in the `Wear` namespace, page navigation, and the app builder (`WatchiousApp.CreateBuilder()`, with dependency injection, as in MAUI). A source generator in the
 package turns each `@page` route into a typed method on `Routes`, so navigation is checked by the compiler. Every
 control has the properties of MAUI's views: `Margin`, `WidthRequest`, `HeightRequest`, `IsVisible`, `IsEnabled`, `Opacity`,

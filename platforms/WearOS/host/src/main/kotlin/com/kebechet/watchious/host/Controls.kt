@@ -65,9 +65,11 @@ internal fun WatchList(node: UiNode, dispatch: EventDispatch) {
         rowsMove.value = true
     }
     val items = rememberRows(listOfNotNull(edges.titleRow, toolbar.topRow) + rows + listOfNotNull(toolbar.bottomRow), rowsMove.value && canMove())
+    val titleRow = (edges.titleRow ?: rows.firstOrNull())?.node
+    val rowHeights = remember { RowHeights() }
     // When rows come or go, or the title gets another height, the list holds on to the row in its middle. One at its top stays there
     // instead, as on watchOS: a footer that shows while the rows above it load would otherwise push the header off the screen.
-    DisposableEffect(edges.title, items.map { it.node.id }) {
+    DisposableEffect(edges.title, items.map { it.node.id to it.virtualRows?.ids }) {
         // Not drawn yet, it may be about to return to where the user left it.
         val isDrawn = state.layoutInfo.totalItemsCount > 0
         if (isDrawn && !state.canScrollBackward) {
@@ -75,6 +77,7 @@ internal fun WatchList(node: UiNode, dispatch: EventDispatch) {
         }
         onDispose {}
     }
+    TellShownRows(state, items, dispatch)
     val roundArea = rememberRoundArea()
     EdgesScreenScaffold(state, crown, dispatch) { contentPadding: PaddingValues ->
         CompositionLocalProvider(LocalScreenCrown provides crown, LocalTakenSwipes provides LocalTakenSwipes.current + setOf("Up", "Down")) {
@@ -88,29 +91,35 @@ internal fun WatchList(node: UiNode, dispatch: EventDispatch) {
                 verticalArrangement = Arrangement.spacedBy(4.dp),
                 rotaryScrollableBehavior = null,
             ) {
-                items(items, key = { it.node.id }) { item ->
-                    val row = item.node
-                    val isFirst = row === items.first().node
-                    val isLast = row === items.last().node
-                    val edgeModifier = if (isFirst || isLast) {
-                        val top = row.minimumTopPadding()
-                        val bottom = row.minimumBottomPadding()
-                        val sides = roundArea?.edgeRowSides(
-                            row,
-                            top = if (isFirst) maxOf(top, contentPadding.calculateTopPadding()) else null,
-                            bottom = if (isLast) maxOf(bottom, contentPadding.calculateBottomPadding()) else null,
-                            padding = contentPadding.calculateLeftPadding(LocalLayoutDirection.current),
-                        ) ?: Sides.None
-                        Modifier.minimumVerticalContentPadding(top, bottom).insideOf(row) { sides }
-                    } else {
-                        Modifier
-                    }
-                    val rowModifier = if (rowsMove.value && canMove()) moving(row).then(edgeModifier) else edgeModifier
-                    if (item.toolbarItems.isNotEmpty()) {
-                        ToolbarRow(item.toolbarItems, dispatch, rowModifier)
-                    } else {
-                        CompositionLocalProvider(LocalIsEnabled provides (LocalIsEnabled.current && item.isEnabled)) {
-                            ListRow(row, isFirst = row === (edges.titleRow ?: rows.first()).node, dispatch, rowModifier)
+                items.forEach { part ->
+                    items(part.count, key = part::key) { index ->
+                        val item = part.row(index)
+                        val row = item.node
+                        val isFirst = part === items.first() && index == 0
+                        val isLast = part === items.last() && index == part.count - 1
+                        val edgeModifier = if (isFirst || isLast) {
+                            val top = row.minimumTopPadding()
+                            val bottom = row.minimumBottomPadding()
+                            val sides = roundArea?.edgeRowSides(
+                                row,
+                                top = if (isFirst) maxOf(top, contentPadding.calculateTopPadding()) else null,
+                                bottom = if (isLast) maxOf(bottom, contentPadding.calculateBottomPadding()) else null,
+                                padding = contentPadding.calculateLeftPadding(LocalLayoutDirection.current),
+                            ) ?: Sides.None
+                            Modifier.minimumVerticalContentPadding(top, bottom).insideOf(row) { sides }
+                        } else {
+                            Modifier
+                        }
+                        val rowModifier = if (rowsMove.value && canMove()) moving(row).then(edgeModifier) else edgeModifier
+                        if (item.toolbarItems.isNotEmpty()) {
+                            ToolbarRow(item.toolbarItems, dispatch, rowModifier)
+                        } else if (row.type == "Virtualize") {
+                            rowHeights.MissingRow(part.key(index), rowModifier)
+                        } else {
+                            CompositionLocalProvider(LocalIsEnabled provides (LocalIsEnabled.current && item.isEnabled)) {
+                                val measured = if (part.virtualRows != null) rowHeights.measured(part.key(index)) else Modifier
+                                ListRow(row, isFirst = part.node === titleRow, dispatch, rowModifier.then(measured))
+                            }
                         }
                     }
                 }

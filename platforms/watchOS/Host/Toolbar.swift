@@ -51,13 +51,13 @@ struct Toolbar {
 }
 
 extension UiNode {
-    // The ones of a page or a tab. Those in a TabView are its tabs' own.
+    // The ones of a page or a tab. Those in a TabView are its tabs' own. And the rows of a Virtualize come and go while the user scrolls.
     var toolbarItems: [Toolbar.Item] {
         children.flatMap { $0.toolbarItems(isParentEnabled: true) }
     }
 
     private func toolbarItems(isParentEnabled: Bool) -> [Toolbar.Item] {
-        guard !isInvisible, type != "TabView" else {
+        guard !isInvisible, type != "TabView", type != "Virtualize" else {
             return []
         }
         let isEnabled = isParentEnabled && attribute("IsEnabled") != "false"

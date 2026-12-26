@@ -1,0 +1,516 @@
+# The rows near the screen of a long list, whose others have only a place, and a short one outside a List.
+> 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
+  Reset
+  CreateElement 1 NavigationStack
+  SetEvent 1 back=1
+  CreateElement 2 Page
+  SetAttribute 2 Route=/
+  InsertChild 1[0] 2
+  InsertChild 0[0] 1
+  CreateElement 3 List
+  InsertChild 2[0] 3
+  CreateElement 4 Section
+  CreateElement 5 SectionHeader
+  CreateText 6 "Walks"
+  InsertChild 5[0] 6
+  InsertChild 4[0] 5
+  CreateElement 7 SectionFooter
+  CreateText 8 "Since 2020"
+  InsertChild 7[0] 8
+  InsertChild 4[1] 7
+  InsertChild 3[0] 4
+  CreateElement 9 Virtualize
+  SetAttribute 9 ItemIds=1-100
+  SetEvent 9 range=2
+  CreateElement 10 VirtualizeItem
+  SetAttribute 10 ItemId=1
+  InsertChild 9[0] 10
+  CreateElement 11 VirtualizeItem
+  SetAttribute 11 ItemId=2
+  InsertChild 9[1] 11
+  CreateElement 12 VirtualizeItem
+  SetAttribute 12 ItemId=3
+  InsertChild 9[2] 12
+  CreateElement 13 VirtualizeItem
+  SetAttribute 13 ItemId=4
+  InsertChild 9[3] 13
+  CreateElement 14 VirtualizeItem
+  SetAttribute 14 ItemId=5
+  InsertChild 9[4] 14
+  CreateElement 15 VirtualizeItem
+  SetAttribute 15 ItemId=6
+  InsertChild 9[5] 15
+  CreateElement 16 VirtualizeItem
+  SetAttribute 16 ItemId=7
+  InsertChild 9[6] 16
+  CreateElement 17 VirtualizeItem
+  SetAttribute 17 ItemId=8
+  InsertChild 9[7] 17
+  CreateElement 18 VirtualizeItem
+  SetAttribute 18 ItemId=9
+  InsertChild 9[8] 18
+  CreateElement 19 VirtualizeItem
+  SetAttribute 19 ItemId=10
+  InsertChild 9[9] 19
+  InsertChild 4[1] 9
+  CreateElement 20 LabeledContent
+  SetAttribute 20 Text=Walk 1
+  SetAttribute 20 Value=1 km
+  InsertChild 10[0] 20
+  CreateElement 21 Button
+  SetAttribute 21 Text=Walk 2
+  SetAttribute 21 Background=#483D8BFF
+  SetAttribute 21 TextColor=#FFFFFFFF
+  InsertChild 11[0] 21
+  CreateElement 22 LabeledContent
+  SetAttribute 22 Text=Walk 3
+  SetAttribute 22 Value=3 km
+  InsertChild 12[0] 22
+  CreateElement 23 LabeledContent
+  SetAttribute 23 Text=Walk 4
+  SetAttribute 23 Value=4 km
+  InsertChild 13[0] 23
+  CreateElement 24 Button
+  SetAttribute 24 Text=Walk 5
+  SetAttribute 24 Background=#483D8BFF
+  SetAttribute 24 TextColor=#FFFFFFFF
+  InsertChild 14[0] 24
+  CreateElement 25 LabeledContent
+  SetAttribute 25 Text=Walk 6
+  SetAttribute 25 Value=6 km
+  InsertChild 15[0] 25
+  CreateElement 26 LabeledContent
+  SetAttribute 26 Text=Walk 7
+  SetAttribute 26 Value=7 km
+  InsertChild 16[0] 26
+  CreateElement 27 Button
+  SetAttribute 27 Text=Walk 8
+  SetAttribute 27 Background=#483D8BFF
+  SetAttribute 27 TextColor=#FFFFFFFF
+  InsertChild 17[0] 27
+  CreateElement 28 LabeledContent
+  SetAttribute 28 Text=Walk 9
+  SetAttribute 28 Value=9 km
+  InsertChild 18[0] 28
+  CreateElement 29 LabeledContent
+  SetAttribute 29 Text=Walk 10
+  SetAttribute 29 Value=10 km
+  InsertChild 19[0] 29
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 List
+|         4 Section
+|           5 SectionHeader
+|             6 #text "Walks"
+|           9 Virtualize ItemIds="1-100" @range=2
+|             10 VirtualizeItem ItemId="1"
+|               20 LabeledContent Text="Walk 1" Value="1 km"
+|             11 VirtualizeItem ItemId="2"
+|               21 Button Background="#483D8BFF" Text="Walk 2" TextColor="#FFFFFFFF"
+|             12 VirtualizeItem ItemId="3"
+|               22 LabeledContent Text="Walk 3" Value="3 km"
+|             13 VirtualizeItem ItemId="4"
+|               23 LabeledContent Text="Walk 4" Value="4 km"
+|             14 VirtualizeItem ItemId="5"
+|               24 Button Background="#483D8BFF" Text="Walk 5" TextColor="#FFFFFFFF"
+|             15 VirtualizeItem ItemId="6"
+|               25 LabeledContent Text="Walk 6" Value="6 km"
+|             16 VirtualizeItem ItemId="7"
+|               26 LabeledContent Text="Walk 7" Value="7 km"
+|             17 VirtualizeItem ItemId="8"
+|               27 Button Background="#483D8BFF" Text="Walk 8" TextColor="#FFFFFFFF"
+|             18 VirtualizeItem ItemId="9"
+|               28 LabeledContent Text="Walk 9" Value="9 km"
+|             19 VirtualizeItem ItemId="10"
+|               29 LabeledContent Text="Walk 10" Value="10 km"
+|           7 SectionFooter
+|             8 #text "Since 2020"
+> AwAAAAMJAAAABwAAAEl0ZW1JZHMNAAAAMTAxLTEwMiwxLTEwMAEeAAAADgAAAFZpcnR1YWxpemVJdGVtAx4AAAAGAAAASXRlbUlkAwAAADEwMQgJAAAAAAAAAB4AAAABHwAAAA4AAABWaXJ0dWFsaXplSXRlbQMfAAAABgAAAEl0ZW1JZAMAAAAxMDIICQAAAAEAAAAfAAAACQkAAAAKAAAACQkAAAAKAAAAASAAAAAOAAAATGFiZWxlZENvbnRlbnQDIAAAAAQAAABUZXh0CAAAAFdhbGsgMTAyAyAAAAAFAAAAVmFsdWUGAAAAMTAyIGttCB4AAAAAAAAAIAAAAAEhAAAABgAAAEJ1dHRvbgMhAAAABAAAAFRleHQIAAAAV2FsayAxMDEDIQAAAAoAAABCYWNrZ3JvdW5kCQAAACM0ODNEOEJGRgMhAAAACQAAAFRleHRDb2xvcgkAAAAjRkZGRkZGRkYIHwAAAAAAAAAhAAAAASIAAAAOAAAATmF2aWdhdGlvbkxpbmsDIgAAAAQAAABUZXh0CQAAAEl0cyByb3V0ZQUiAAAABQAAAGNsaWNrAwAAAAAAAAAICgAAAAEAAAAiAAAA
+  SetAttribute 9 ItemIds=101-102,1-100
+  CreateElement 30 VirtualizeItem
+  SetAttribute 30 ItemId=101
+  InsertChild 9[0] 30
+  CreateElement 31 VirtualizeItem
+  SetAttribute 31 ItemId=102
+  InsertChild 9[1] 31
+  RemoveChild 9[10]
+  RemoveChild 9[10]
+  CreateElement 32 LabeledContent
+  SetAttribute 32 Text=Walk 102
+  SetAttribute 32 Value=102 km
+  InsertChild 30[0] 32
+  CreateElement 33 Button
+  SetAttribute 33 Text=Walk 101
+  SetAttribute 33 Background=#483D8BFF
+  SetAttribute 33 TextColor=#FFFFFFFF
+  InsertChild 31[0] 33
+  CreateElement 34 NavigationLink
+  SetAttribute 34 Text=Its route
+  SetEvent 34 click=3
+  InsertChild 10[1] 34
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 List
+|         4 Section
+|           5 SectionHeader
+|             6 #text "Walks"
+|           9 Virtualize ItemIds="101-102,1-100" @range=2
+|             30 VirtualizeItem ItemId="101"
+|               32 LabeledContent Text="Walk 102" Value="102 km"
+|             31 VirtualizeItem ItemId="102"
+|               33 Button Background="#483D8BFF" Text="Walk 101" TextColor="#FFFFFFFF"
+|             10 VirtualizeItem ItemId="1"
+|               20 LabeledContent Text="Walk 1" Value="1 km"
+|               34 NavigationLink Text="Its route" @click=3
+|             11 VirtualizeItem ItemId="2"
+|               21 Button Background="#483D8BFF" Text="Walk 2" TextColor="#FFFFFFFF"
+|             12 VirtualizeItem ItemId="3"
+|               22 LabeledContent Text="Walk 3" Value="3 km"
+|             13 VirtualizeItem ItemId="4"
+|               23 LabeledContent Text="Walk 4" Value="4 km"
+|             14 VirtualizeItem ItemId="5"
+|               24 Button Background="#483D8BFF" Text="Walk 5" TextColor="#FFFFFFFF"
+|             15 VirtualizeItem ItemId="6"
+|               25 LabeledContent Text="Walk 6" Value="6 km"
+|             16 VirtualizeItem ItemId="7"
+|               26 LabeledContent Text="Walk 7" Value="7 km"
+|             17 VirtualizeItem ItemId="8"
+|               27 Button Background="#483D8BFF" Text="Walk 8" TextColor="#FFFFFFFF"
+|           7 SectionFooter
+|             8 #text "Since 2020"
+
+# The host shows the rows from 40 to 45
+> AwAAAAEjAAAADgAAAFZpcnR1YWxpemVJdGVtAyMAAAAGAAAASXRlbUlkAgAAADI5CAkAAAAAAAAAIwAAAAEkAAAADgAAAFZpcnR1YWxpemVJdGVtAyQAAAAGAAAASXRlbUlkAgAAADMwCAkAAAABAAAAJAAAAAElAAAADgAAAFZpcnR1YWxpemVJdGVtAyUAAAAGAAAASXRlbUlkAgAAADMxCAkAAAACAAAAJQAAAAEmAAAADgAAAFZpcnR1YWxpemVJdGVtAyYAAAAGAAAASXRlbUlkAgAAADMyCAkAAAADAAAAJgAAAAEnAAAADgAAAFZpcnR1YWxpemVJdGVtAycAAAAGAAAASXRlbUlkAgAAADMzCAkAAAAEAAAAJwAAAAEoAAAADgAAAFZpcnR1YWxpemVJdGVtAygAAAAGAAAASXRlbUlkAgAAADM0CAkAAAAFAAAAKAAAAAEpAAAADgAAAFZpcnR1YWxpemVJdGVtAykAAAAGAAAASXRlbUlkAgAAADM1CAkAAAAGAAAAKQAAAAEqAAAADgAAAFZpcnR1YWxpemVJdGVtAyoAAAAGAAAASXRlbUlkAgAAADM2CAkAAAAHAAAAKgAAAAErAAAADgAAAFZpcnR1YWxpemVJdGVtAysAAAAGAAAASXRlbUlkAgAAADM3CAkAAAAIAAAAKwAAAAEsAAAADgAAAFZpcnR1YWxpemVJdGVtAywAAAAGAAAASXRlbUlkAgAAADM4CAkAAAAJAAAALAAAAAEtAAAADgAAAFZpcnR1YWxpemVJdGVtAy0AAAAGAAAASXRlbUlkAgAAADM5CAkAAAAKAAAALQAAAAEuAAAADgAAAFZpcnR1YWxpemVJdGVtAy4AAAAGAAAASXRlbUlkAgAAADQwCAkAAAALAAAALgAAAAEvAAAADgAAAFZpcnR1YWxpemVJdGVtAy8AAAAGAAAASXRlbUlkAgAAADQxCAkAAAAMAAAALwAAAAEwAAAADgAAAFZpcnR1YWxpemVJdGVtAzAAAAAGAAAASXRlbUlkAgAAADQyCAkAAAANAAAAMAAAAAExAAAADgAAAFZpcnR1YWxpemVJdGVtAzEAAAAGAAAASXRlbUlkAgAAADQzCAkAAAAOAAAAMQAAAAEyAAAADgAAAFZpcnR1YWxpemVJdGVtAzIAAAAGAAAASXRlbUlkAgAAADQ0CAkAAAAPAAAAMgAAAAEzAAAADgAAAFZpcnR1YWxpemVJdGVtAzMAAAAGAAAASXRlbUlkAgAAADQ1CAkAAAAQAAAAMwAAAAE0AAAADgAAAFZpcnR1YWxpemVJdGVtAzQAAAAGAAAASXRlbUlkAgAAADQ2CAkAAAARAAAANAAAAAE1AAAADgAAAFZpcnR1YWxpemVJdGVtAzUAAAAGAAAASXRlbUlkAgAAADQ3CAkAAAASAAAANQAAAAE2AAAADgAAAFZpcnR1YWxpemVJdGVtAzYAAAAGAAAASXRlbUlkAgAAADQ4CAkAAAATAAAANgAAAAE3AAAADgAAAFZpcnR1YWxpemVJdGVtAzcAAAAGAAAASXRlbUlkAgAAADQ5CAkAAAAUAAAANwAAAAE4AAAADgAAAFZpcnR1YWxpemVJdGVtAzgAAAAGAAAASXRlbUlkAgAAADUwCAkAAAAVAAAAOAAAAAE5AAAADgAAAFZpcnR1YWxpemVJdGVtAzkAAAAGAAAASXRlbUlkAgAAADUxCAkAAAAWAAAAOQAAAAE6AAAADgAAAFZpcnR1YWxpemVJdGVtAzoAAAAGAAAASXRlbUlkAgAAADUyCAkAAAAXAAAAOgAAAAE7AAAADgAAAFZpcnR1YWxpemVJdGVtAzsAAAAGAAAASXRlbUlkAgAAADUzCAkAAAAYAAAAOwAAAAE8AAAADgAAAFZpcnR1YWxpemVJdGVtAzwAAAAGAAAASXRlbUlkAgAAADU0CAkAAAAZAAAAPAAAAAkJAAAAGgAAAAkJAAAAGgAAAAkJAAAAGgAAAAkJAAAAGgAAAAkJAAAAGgAAAAkJAAAAGgAAAAkJAAAAGgAAAAkJAAAAGgAAAAkJAAAAGgAAAAkJAAAAGgAAAAE9AAAABgAAAEJ1dHRvbgM9AAAABAAAAFRleHQHAAAAV2FsayAyOQM9AAAACgAAAEJhY2tncm91bmQJAAAAIzQ4M0Q4QkZGAz0AAAAJAAAAVGV4dENvbG9yCQAAACNGRkZGRkZGRggjAAAAAAAAAD0AAAABPgAAAA4AAABMYWJlbGVkQ29udGVudAM+AAAABAAAAFRleHQHAAAAV2FsayAzMAM+AAAABQAAAFZhbHVlBQAAADMwIGttCCQAAAAAAAAAPgAAAAE/AAAADgAAAExhYmVsZWRDb250ZW50Az8AAAAEAAAAVGV4dAcAAABXYWxrIDMxAz8AAAAFAAAAVmFsdWUFAAAAMzEga20IJQAAAAAAAAA/AAAAAUAAAAAGAAAAQnV0dG9uA0AAAAAEAAAAVGV4dAcAAABXYWxrIDMyA0AAAAAKAAAAQmFja2dyb3VuZAkAAAAjNDgzRDhCRkYDQAAAAAkAAABUZXh0Q29sb3IJAAAAI0ZGRkZGRkZGCCYAAAAAAAAAQAAAAAFBAAAADgAAAExhYmVsZWRDb250ZW50A0EAAAAEAAAAVGV4dAcAAABXYWxrIDMzA0EAAAAFAAAAVmFsdWUFAAAAMzMga20IJwAAAAAAAABBAAAAAUIAAAAOAAAATGFiZWxlZENvbnRlbnQDQgAAAAQAAABUZXh0BwAAAFdhbGsgMzQDQgAAAAUAAABWYWx1ZQUAAAAzNCBrbQgoAAAAAAAAAEIAAAABQwAAAAYAAABCdXR0b24DQwAAAAQAAABUZXh0BwAAAFdhbGsgMzUDQwAAAAoAAABCYWNrZ3JvdW5kCQAAACM0ODNEOEJGRgNDAAAACQAAAFRleHRDb2xvcgkAAAAjRkZGRkZGRkYIKQAAAAAAAABDAAAAAUQAAAAOAAAATGFiZWxlZENvbnRlbnQDRAAAAAQAAABUZXh0BwAAAFdhbGsgMzYDRAAAAAUAAABWYWx1ZQUAAAAzNiBrbQgqAAAAAAAAAEQAAAABRQAAAA4AAABMYWJlbGVkQ29udGVudANFAAAABAAAAFRleHQHAAAAV2FsayAzNwNFAAAABQAAAFZhbHVlBQAAADM3IGttCCsAAAAAAAAARQAAAAFGAAAABgAAAEJ1dHRvbgNGAAAABAAAAFRleHQHAAAAV2FsayAzOANGAAAACgAAAEJhY2tncm91bmQJAAAAIzQ4M0Q4QkZGA0YAAAAJAAAAVGV4dENvbG9yCQAAACNGRkZGRkZGRggsAAAAAAAAAEYAAAABRwAAAA4AAABMYWJlbGVkQ29udGVudANHAAAABAAAAFRleHQHAAAAV2FsayAzOQNHAAAABQAAAFZhbHVlBQAAADM5IGttCC0AAAAAAAAARwAAAAFIAAAADgAAAExhYmVsZWRDb250ZW50A0gAAAAEAAAAVGV4dAcAAABXYWxrIDQwA0gAAAAFAAAAVmFsdWUFAAAANDAga20ILgAAAAAAAABIAAAAAUkAAAAGAAAAQnV0dG9uA0kAAAAEAAAAVGV4dAcAAABXYWxrIDQxA0kAAAAKAAAAQmFja2dyb3VuZAkAAAAjNDgzRDhCRkYDSQAAAAkAAABUZXh0Q29sb3IJAAAAI0ZGRkZGRkZGCC8AAAAAAAAASQAAAAFKAAAADgAAAExhYmVsZWRDb250ZW50A0oAAAAEAAAAVGV4dAcAAABXYWxrIDQyA0oAAAAFAAAAVmFsdWUFAAAANDIga20IMAAAAAAAAABKAAAAAUsAAAAOAAAATGFiZWxlZENvbnRlbnQDSwAAAAQAAABUZXh0BwAAAFdhbGsgNDMDSwAAAAUAAABWYWx1ZQUAAAA0MyBrbQgxAAAAAAAAAEsAAAABTAAAAAYAAABCdXR0b24DTAAAAAQAAABUZXh0BwAAAFdhbGsgNDQDTAAAAAoAAABCYWNrZ3JvdW5kCQAAACM0ODNEOEJGRgNMAAAACQAAAFRleHRDb2xvcgkAAAAjRkZGRkZGRkYIMgAAAAAAAABMAAAAAU0AAAAOAAAATGFiZWxlZENvbnRlbnQDTQAAAAQAAABUZXh0BwAAAFdhbGsgNDUDTQAAAAUAAABWYWx1ZQUAAAA0NSBrbQgzAAAAAAAAAE0AAAABTgAAAA4AAABMYWJlbGVkQ29udGVudANOAAAABAAAAFRleHQHAAAAV2FsayA0NgNOAAAABQAAAFZhbHVlBQAAADQ2IGttCDQAAAAAAAAATgAAAAFPAAAABgAAAEJ1dHRvbgNPAAAABAAAAFRleHQHAAAAV2FsayA0NwNPAAAACgAAAEJhY2tncm91bmQJAAAAIzQ4M0Q4QkZGA08AAAAJAAAAVGV4dENvbG9yCQAAACNGRkZGRkZGRgg1AAAAAAAAAE8AAAABUAAAAA4AAABMYWJlbGVkQ29udGVudANQAAAABAAAAFRleHQHAAAAV2FsayA0OANQAAAABQAAAFZhbHVlBQAAADQ4IGttCDYAAAAAAAAAUAAAAAFRAAAADgAAAExhYmVsZWRDb250ZW50A1EAAAAEAAAAVGV4dAcAAABXYWxrIDQ5A1EAAAAFAAAAVmFsdWUFAAAANDkga20INwAAAAAAAABRAAAAAVIAAAAGAAAAQnV0dG9uA1IAAAAEAAAAVGV4dAcAAABXYWxrIDUwA1IAAAAKAAAAQmFja2dyb3VuZAkAAAAjNDgzRDhCRkYDUgAAAAkAAABUZXh0Q29sb3IJAAAAI0ZGRkZGRkZGCDgAAAAAAAAAUgAAAAFTAAAADgAAAExhYmVsZWRDb250ZW50A1MAAAAEAAAAVGV4dAcAAABXYWxrIDUxA1MAAAAFAAAAVmFsdWUFAAAANTEga20IOQAAAAAAAABTAAAAAVQAAAAOAAAATGFiZWxlZENvbnRlbnQDVAAAAAQAAABUZXh0BwAAAFdhbGsgNTIDVAAAAAUAAABWYWx1ZQUAAAA1MiBrbQg6AAAAAAAAAFQAAAABVQAAAAYAAABCdXR0b24DVQAAAAQAAABUZXh0BwAAAFdhbGsgNTMDVQAAAAoAAABCYWNrZ3JvdW5kCQAAACM0ODNEOEJGRgNVAAAACQAAAFRleHRDb2xvcgkAAAAjRkZGRkZGRkYIOwAAAAAAAABVAAAAAVYAAAAOAAAATGFiZWxlZENvbnRlbnQDVgAAAAQAAABUZXh0BwAAAFdhbGsgNTQDVgAAAAUAAABWYWx1ZQUAAAA1NCBrbQg8AAAAAAAAAFYAAAA=
+  CreateElement 35 VirtualizeItem
+  SetAttribute 35 ItemId=29
+  InsertChild 9[0] 35
+  CreateElement 36 VirtualizeItem
+  SetAttribute 36 ItemId=30
+  InsertChild 9[1] 36
+  CreateElement 37 VirtualizeItem
+  SetAttribute 37 ItemId=31
+  InsertChild 9[2] 37
+  CreateElement 38 VirtualizeItem
+  SetAttribute 38 ItemId=32
+  InsertChild 9[3] 38
+  CreateElement 39 VirtualizeItem
+  SetAttribute 39 ItemId=33
+  InsertChild 9[4] 39
+  CreateElement 40 VirtualizeItem
+  SetAttribute 40 ItemId=34
+  InsertChild 9[5] 40
+  CreateElement 41 VirtualizeItem
+  SetAttribute 41 ItemId=35
+  InsertChild 9[6] 41
+  CreateElement 42 VirtualizeItem
+  SetAttribute 42 ItemId=36
+  InsertChild 9[7] 42
+  CreateElement 43 VirtualizeItem
+  SetAttribute 43 ItemId=37
+  InsertChild 9[8] 43
+  CreateElement 44 VirtualizeItem
+  SetAttribute 44 ItemId=38
+  InsertChild 9[9] 44
+  CreateElement 45 VirtualizeItem
+  SetAttribute 45 ItemId=39
+  InsertChild 9[10] 45
+  CreateElement 46 VirtualizeItem
+  SetAttribute 46 ItemId=40
+  InsertChild 9[11] 46
+  CreateElement 47 VirtualizeItem
+  SetAttribute 47 ItemId=41
+  InsertChild 9[12] 47
+  CreateElement 48 VirtualizeItem
+  SetAttribute 48 ItemId=42
+  InsertChild 9[13] 48
+  CreateElement 49 VirtualizeItem
+  SetAttribute 49 ItemId=43
+  InsertChild 9[14] 49
+  CreateElement 50 VirtualizeItem
+  SetAttribute 50 ItemId=44
+  InsertChild 9[15] 50
+  CreateElement 51 VirtualizeItem
+  SetAttribute 51 ItemId=45
+  InsertChild 9[16] 51
+  CreateElement 52 VirtualizeItem
+  SetAttribute 52 ItemId=46
+  InsertChild 9[17] 52
+  CreateElement 53 VirtualizeItem
+  SetAttribute 53 ItemId=47
+  InsertChild 9[18] 53
+  CreateElement 54 VirtualizeItem
+  SetAttribute 54 ItemId=48
+  InsertChild 9[19] 54
+  CreateElement 55 VirtualizeItem
+  SetAttribute 55 ItemId=49
+  InsertChild 9[20] 55
+  CreateElement 56 VirtualizeItem
+  SetAttribute 56 ItemId=50
+  InsertChild 9[21] 56
+  CreateElement 57 VirtualizeItem
+  SetAttribute 57 ItemId=51
+  InsertChild 9[22] 57
+  CreateElement 58 VirtualizeItem
+  SetAttribute 58 ItemId=52
+  InsertChild 9[23] 58
+  CreateElement 59 VirtualizeItem
+  SetAttribute 59 ItemId=53
+  InsertChild 9[24] 59
+  CreateElement 60 VirtualizeItem
+  SetAttribute 60 ItemId=54
+  InsertChild 9[25] 60
+  RemoveChild 9[26]
+  RemoveChild 9[26]
+  RemoveChild 9[26]
+  RemoveChild 9[26]
+  RemoveChild 9[26]
+  RemoveChild 9[26]
+  RemoveChild 9[26]
+  RemoveChild 9[26]
+  RemoveChild 9[26]
+  RemoveChild 9[26]
+  CreateElement 61 Button
+  SetAttribute 61 Text=Walk 29
+  SetAttribute 61 Background=#483D8BFF
+  SetAttribute 61 TextColor=#FFFFFFFF
+  InsertChild 35[0] 61
+  CreateElement 62 LabeledContent
+  SetAttribute 62 Text=Walk 30
+  SetAttribute 62 Value=30 km
+  InsertChild 36[0] 62
+  CreateElement 63 LabeledContent
+  SetAttribute 63 Text=Walk 31
+  SetAttribute 63 Value=31 km
+  InsertChild 37[0] 63
+  CreateElement 64 Button
+  SetAttribute 64 Text=Walk 32
+  SetAttribute 64 Background=#483D8BFF
+  SetAttribute 64 TextColor=#FFFFFFFF
+  InsertChild 38[0] 64
+  CreateElement 65 LabeledContent
+  SetAttribute 65 Text=Walk 33
+  SetAttribute 65 Value=33 km
+  InsertChild 39[0] 65
+  CreateElement 66 LabeledContent
+  SetAttribute 66 Text=Walk 34
+  SetAttribute 66 Value=34 km
+  InsertChild 40[0] 66
+  CreateElement 67 Button
+  SetAttribute 67 Text=Walk 35
+  SetAttribute 67 Background=#483D8BFF
+  SetAttribute 67 TextColor=#FFFFFFFF
+  InsertChild 41[0] 67
+  CreateElement 68 LabeledContent
+  SetAttribute 68 Text=Walk 36
+  SetAttribute 68 Value=36 km
+  InsertChild 42[0] 68
+  CreateElement 69 LabeledContent
+  SetAttribute 69 Text=Walk 37
+  SetAttribute 69 Value=37 km
+  InsertChild 43[0] 69
+  CreateElement 70 Button
+  SetAttribute 70 Text=Walk 38
+  SetAttribute 70 Background=#483D8BFF
+  SetAttribute 70 TextColor=#FFFFFFFF
+  InsertChild 44[0] 70
+  CreateElement 71 LabeledContent
+  SetAttribute 71 Text=Walk 39
+  SetAttribute 71 Value=39 km
+  InsertChild 45[0] 71
+  CreateElement 72 LabeledContent
+  SetAttribute 72 Text=Walk 40
+  SetAttribute 72 Value=40 km
+  InsertChild 46[0] 72
+  CreateElement 73 Button
+  SetAttribute 73 Text=Walk 41
+  SetAttribute 73 Background=#483D8BFF
+  SetAttribute 73 TextColor=#FFFFFFFF
+  InsertChild 47[0] 73
+  CreateElement 74 LabeledContent
+  SetAttribute 74 Text=Walk 42
+  SetAttribute 74 Value=42 km
+  InsertChild 48[0] 74
+  CreateElement 75 LabeledContent
+  SetAttribute 75 Text=Walk 43
+  SetAttribute 75 Value=43 km
+  InsertChild 49[0] 75
+  CreateElement 76 Button
+  SetAttribute 76 Text=Walk 44
+  SetAttribute 76 Background=#483D8BFF
+  SetAttribute 76 TextColor=#FFFFFFFF
+  InsertChild 50[0] 76
+  CreateElement 77 LabeledContent
+  SetAttribute 77 Text=Walk 45
+  SetAttribute 77 Value=45 km
+  InsertChild 51[0] 77
+  CreateElement 78 LabeledContent
+  SetAttribute 78 Text=Walk 46
+  SetAttribute 78 Value=46 km
+  InsertChild 52[0] 78
+  CreateElement 79 Button
+  SetAttribute 79 Text=Walk 47
+  SetAttribute 79 Background=#483D8BFF
+  SetAttribute 79 TextColor=#FFFFFFFF
+  InsertChild 53[0] 79
+  CreateElement 80 LabeledContent
+  SetAttribute 80 Text=Walk 48
+  SetAttribute 80 Value=48 km
+  InsertChild 54[0] 80
+  CreateElement 81 LabeledContent
+  SetAttribute 81 Text=Walk 49
+  SetAttribute 81 Value=49 km
+  InsertChild 55[0] 81
+  CreateElement 82 Button
+  SetAttribute 82 Text=Walk 50
+  SetAttribute 82 Background=#483D8BFF
+  SetAttribute 82 TextColor=#FFFFFFFF
+  InsertChild 56[0] 82
+  CreateElement 83 LabeledContent
+  SetAttribute 83 Text=Walk 51
+  SetAttribute 83 Value=51 km
+  InsertChild 57[0] 83
+  CreateElement 84 LabeledContent
+  SetAttribute 84 Text=Walk 52
+  SetAttribute 84 Value=52 km
+  InsertChild 58[0] 84
+  CreateElement 85 Button
+  SetAttribute 85 Text=Walk 53
+  SetAttribute 85 Background=#483D8BFF
+  SetAttribute 85 TextColor=#FFFFFFFF
+  InsertChild 59[0] 85
+  CreateElement 86 LabeledContent
+  SetAttribute 86 Text=Walk 54
+  SetAttribute 86 Value=54 km
+  InsertChild 60[0] 86
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 List
+|         4 Section
+|           5 SectionHeader
+|             6 #text "Walks"
+|           9 Virtualize ItemIds="101-102,1-100" @range=2
+|             35 VirtualizeItem ItemId="29"
+|               61 Button Background="#483D8BFF" Text="Walk 29" TextColor="#FFFFFFFF"
+|             36 VirtualizeItem ItemId="30"
+|               62 LabeledContent Text="Walk 30" Value="30 km"
+|             37 VirtualizeItem ItemId="31"
+|               63 LabeledContent Text="Walk 31" Value="31 km"
+|             38 VirtualizeItem ItemId="32"
+|               64 Button Background="#483D8BFF" Text="Walk 32" TextColor="#FFFFFFFF"
+|             39 VirtualizeItem ItemId="33"
+|               65 LabeledContent Text="Walk 33" Value="33 km"
+|             40 VirtualizeItem ItemId="34"
+|               66 LabeledContent Text="Walk 34" Value="34 km"
+|             41 VirtualizeItem ItemId="35"
+|               67 Button Background="#483D8BFF" Text="Walk 35" TextColor="#FFFFFFFF"
+|             42 VirtualizeItem ItemId="36"
+|               68 LabeledContent Text="Walk 36" Value="36 km"
+|             43 VirtualizeItem ItemId="37"
+|               69 LabeledContent Text="Walk 37" Value="37 km"
+|             44 VirtualizeItem ItemId="38"
+|               70 Button Background="#483D8BFF" Text="Walk 38" TextColor="#FFFFFFFF"
+|             45 VirtualizeItem ItemId="39"
+|               71 LabeledContent Text="Walk 39" Value="39 km"
+|             46 VirtualizeItem ItemId="40"
+|               72 LabeledContent Text="Walk 40" Value="40 km"
+|             47 VirtualizeItem ItemId="41"
+|               73 Button Background="#483D8BFF" Text="Walk 41" TextColor="#FFFFFFFF"
+|             48 VirtualizeItem ItemId="42"
+|               74 LabeledContent Text="Walk 42" Value="42 km"
+|             49 VirtualizeItem ItemId="43"
+|               75 LabeledContent Text="Walk 43" Value="43 km"
+|             50 VirtualizeItem ItemId="44"
+|               76 Button Background="#483D8BFF" Text="Walk 44" TextColor="#FFFFFFFF"
+|             51 VirtualizeItem ItemId="45"
+|               77 LabeledContent Text="Walk 45" Value="45 km"
+|             52 VirtualizeItem ItemId="46"
+|               78 LabeledContent Text="Walk 46" Value="46 km"
+|             53 VirtualizeItem ItemId="47"
+|               79 Button Background="#483D8BFF" Text="Walk 47" TextColor="#FFFFFFFF"
+|             54 VirtualizeItem ItemId="48"
+|               80 LabeledContent Text="Walk 48" Value="48 km"
+|             55 VirtualizeItem ItemId="49"
+|               81 LabeledContent Text="Walk 49" Value="49 km"
+|             56 VirtualizeItem ItemId="50"
+|               82 Button Background="#483D8BFF" Text="Walk 50" TextColor="#FFFFFFFF"
+|             57 VirtualizeItem ItemId="51"
+|               83 LabeledContent Text="Walk 51" Value="51 km"
+|             58 VirtualizeItem ItemId="52"
+|               84 LabeledContent Text="Walk 52" Value="52 km"
+|             59 VirtualizeItem ItemId="53"
+|               85 Button Background="#483D8BFF" Text="Walk 53" TextColor="#FFFFFFFF"
+|             60 VirtualizeItem ItemId="54"
+|               86 LabeledContent Text="Walk 54" Value="54 km"
+|           7 SectionFooter
+|             8 #text "Since 2020"
+> AwAAAAkCAAAAAAAAAAFXAAAACgAAAFNjcm9sbFZpZXcIAgAAAAAAAABXAAAAAVgAAAAGAAAAVlN0YWNrCFcAAAAAAAAAWAAAAAFbAAAABQAAAExhYmVsA1sAAAAFAAAAU3R5bGUIAAAASGVhZGxpbmUCXAAAAAUAAABXYWxrcwhbAAAAAAAAAFwAAAAIWAAAAAAAAABbAAAAAV0AAAAKAAAAVmlydHVhbGl6ZQNdAAAABwAAAEl0ZW1JZHMDAAAAMS0zBV0AAAAFAAAAcmFuZ2UEAAAAAAAAAAFeAAAADgAAAFZpcnR1YWxpemVJdGVtA14AAAAGAAAASXRlbUlkAQAAADEIXQAAAAAAAABeAAAAAV8AAAAOAAAAVmlydHVhbGl6ZUl0ZW0DXwAAAAYAAABJdGVtSWQBAAAAMghdAAAAAQAAAF8AAAABYAAAAA4AAABWaXJ0dWFsaXplSXRlbQNgAAAABgAAAEl0ZW1JZAEAAAAzCF0AAAACAAAAYAAAAAhYAAAAAQAAAF0AAAABYQAAAAYAAABCdXR0b24DYQAAAAQAAABUZXh0CQAAAFN0YXJ0IG9uZQhYAAAAAgAAAGEAAAABYgAAAA4AAABMYWJlbGVkQ29udGVudANiAAAABAAAAFRleHQGAAAAV2FsayAxA2IAAAAFAAAAVmFsdWUEAAAAMSBrbQheAAAAAAAAAGIAAAABYwAAAA4AAABMYWJlbGVkQ29udGVudANjAAAABAAAAFRleHQGAAAAV2FsayAyA2MAAAAFAAAAVmFsdWUEAAAAMiBrbQhfAAAAAAAAAGMAAAABZAAAAA4AAABMYWJlbGVkQ29udGVudANkAAAABAAAAFRleHQGAAAAV2FsayAzA2QAAAAFAAAAVmFsdWUEAAAAMyBrbQhgAAAAAAAAAGQAAAA=
+  RemoveChild 2[0]
+  CreateElement 87 ScrollView
+  InsertChild 2[0] 87
+  CreateElement 88 VStack
+  InsertChild 87[0] 88
+  CreateElement 91 Label
+  SetAttribute 91 Style=Headline
+  CreateText 92 "Walks"
+  InsertChild 91[0] 92
+  InsertChild 88[0] 91
+  CreateElement 93 Virtualize
+  SetAttribute 93 ItemIds=1-3
+  SetEvent 93 range=4
+  CreateElement 94 VirtualizeItem
+  SetAttribute 94 ItemId=1
+  InsertChild 93[0] 94
+  CreateElement 95 VirtualizeItem
+  SetAttribute 95 ItemId=2
+  InsertChild 93[1] 95
+  CreateElement 96 VirtualizeItem
+  SetAttribute 96 ItemId=3
+  InsertChild 93[2] 96
+  InsertChild 88[1] 93
+  CreateElement 97 Button
+  SetAttribute 97 Text=Start one
+  InsertChild 88[2] 97
+  CreateElement 98 LabeledContent
+  SetAttribute 98 Text=Walk 1
+  SetAttribute 98 Value=1 km
+  InsertChild 94[0] 98
+  CreateElement 99 LabeledContent
+  SetAttribute 99 Text=Walk 2
+  SetAttribute 99 Value=2 km
+  InsertChild 95[0] 99
+  CreateElement 100 LabeledContent
+  SetAttribute 100 Text=Walk 3
+  SetAttribute 100 Value=3 km
+  InsertChild 96[0] 100
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       87 ScrollView
+|         88 VStack
+|           91 Label Style="Headline"
+|             92 #text "Walks"
+|           93 Virtualize ItemIds="1-3" @range=4
+|             94 VirtualizeItem ItemId="1"
+|               98 LabeledContent Text="Walk 1" Value="1 km"
+|             95 VirtualizeItem ItemId="2"
+|               99 LabeledContent Text="Walk 2" Value="2 km"
+|             96 VirtualizeItem ItemId="3"
+|               100 LabeledContent Text="Walk 3" Value="3 km"
+|           97 Button Text="Start one"
+> AwAAAARdAAAABwAAAEl0ZW1JZHMJXQAAAAAAAAAJXQAAAAAAAAAJXQAAAAAAAAA=
+  RemoveAttribute 93 ItemIds
+  RemoveChild 93[0]
+  RemoveChild 93[0]
+  RemoveChild 93[0]
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       87 ScrollView
+|         88 VStack
+|           91 Label Style="Headline"
+|             92 #text "Walks"
+|           93 Virtualize @range=4
+|           97 Button Text="Start one"

@@ -146,6 +146,18 @@ private fun RenderView(node: UiNode, dispatch: EventDispatch, parent: LayoutPare
         "Section" -> Column(modifier.then(fillWidth), horizontalAlignment = Alignment.CenterHorizontally) {
             ColumnChildren(node.children, dispatch, LayoutParent.LIST, DEFAULT_SPACING.dp)
         }
+        // In a List only its rows near the screen exist (VirtualRows). Anywhere else all of them do.
+        "Virtualize" -> {
+            val count = VirtualRows(node, isEnabled).count
+            LaunchedEffect(node, count) { node.dispatch("range", "0 ${count - 1}", dispatch) }
+            Column(modifier.then(fillWidth), horizontalAlignment = Alignment.CenterHorizontally) {
+                ColumnChildren(node.children, dispatch, LayoutParent.COLUMN, DEFAULT_SPACING.dp)
+            }
+        }
+        // Of an item with several controls.
+        "VirtualizeItem" -> Column(modifier.then(fillWidth), horizontalAlignment = Alignment.CenterHorizontally) {
+            ColumnChildren(node.children, dispatch, LayoutParent.COLUMN, DEFAULT_SPACING.dp)
+        }
         "SectionHeader" -> SectionHeader(node, isListTitle = false, dispatch)
         "SectionFooter" -> SectionFooter(node, dispatch)
         "Image" -> WatchImage(node, parent, if (pageHeight != null && node.isPicture()) modifier.then(pageHeight.pictureHeight) else modifier)
