@@ -132,8 +132,8 @@ An app names Watchious's version in one place, and the SDK adds its packages in 
 ```
 
 ⚠️ **No tool tells you about a new version:** `dotnet package update` and `dotnet package list --outdated` say that everything is up to date.
-`dotnet package search Kebechet.Watchious.Sdk --prerelease --exact-match` lists the versions, and [the releases](https://github.com/Kebechet/Watchious/releases)
-say what changed. While Watchious is in preview, a new version can need changes in the app.
+`dotnet package search Kebechet.Watchious.Sdk --prerelease --exact-match` lists the versions, and [the changelog](CHANGELOG.md)
+says what changed. While Watchious is in preview, a new version can need changes in the app: the changelog lists them first.
 
 Change these too, when the solution has them ([`WATCHIOUS022`](docs/troubleshooting.md#watchious022) or `NU1107` reports one that you forgot):
 
@@ -3271,13 +3271,14 @@ WATCHIOUS_TEST_WATCH=watchos dotnet test --project tests/Watchious.EndToEnd.Test
 
 All 12 packages always go out together, at the one version in `Directory.Build.props` (`<Version>`), and only by hand:
 
-1. Bump `<Version>` in `Directory.Build.props` and merge it to `main`.
+1. Bump `<Version>` in `Directory.Build.props`, give "Unreleased" in [CHANGELOG.md](CHANGELOG.md) that version as its name, and merge both to `main`.
 2. In GitHub Actions, run the **Publish** workflow (`.github/workflows/publish.yml`) on `main`.
 
 The workflow then:
 
 - refuses to run from any other branch, and refuses the version when the tag `v<version>` exists or nuget.org already
-  has any `Kebechet.Watchious.*` package at it (a re-run of a run that passed this check skips it, see below);
+  has any `Kebechet.Watchious.*` package at it (a re-run of a run that passed this check skips it, see below), or when
+  `CHANGELOG.md` has no section for it;
 - packs and tests the packages with the same reusable workflow (`.github/workflows/packages.yml`) as every pull
   request: `pack.sh`, the tests, `check-packages.sh`, and `package-smoke.sh` on Linux (preview, Wear OS Release, live
   mode), once more on Linux without any workload (`--preview`), on Windows, and on macOS (watchOS simulator, watchOS live
@@ -3293,8 +3294,10 @@ The workflow then:
 - pushes the same packages to GitHub Packages;
 - waits until nuget.org lists them all, which takes minutes after the pushes (up to 45, or the job fails and a re-run
   finishes it);
-- creates the GitHub release `v<version>` on that tag, with the packages and generated notes (a prerelease for a
-  version with a `-` suffix).
+- creates the GitHub release `v<version>` on that tag, with the packages, the version's section of `CHANGELOG.md` and generated notes
+  (a prerelease for a version with a `-` suffix). nuget.org's release notes of each package lead there.
+
+⚠️ **A pull request that changes something for apps adds it to "Unreleased" in `CHANGELOG.md`**, a breaking change with what the app has to do.
 
 ⚠️ **Package ids and versions are permanent on nuget.org.** A pushed version can be unlisted, never deleted or
 replaced, so a fix always goes out as a new version. Earlier versions stay as they are: they are not deprecated or

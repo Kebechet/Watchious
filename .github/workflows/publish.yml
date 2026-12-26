@@ -68,6 +68,11 @@ jobs:
           echo "version=$versions" >> "$GITHUB_OUTPUT"
           echo "Version: $versions"
 
+      - name: Refuse a version without a section in CHANGELOG.md
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: python3 .github/scripts/changelog.py "$VERSION"
+
       # Decided once per run: a re-run, of all jobs or of the failed ones, builds the commit of the run's first attempt,
       # so once an earlier attempt passed this check, the re-run finishes what that attempt began. Without this, "Re-run
       # all jobs" after the first package was pushed would be refused here, and every re-run after it too.
@@ -139,6 +144,11 @@ jobs:
     env:
       VERSION: ${{ needs.version.outputs.version }}
     steps:
+      # For the changelog, in a folder of its own: the repository's global.json isn't meant for the pushes below.
+      - uses: actions/checkout@v7
+        with:
+          path: source
+
       - name: Download the packages
         uses: actions/download-artifact@v8
         with:
@@ -254,6 +264,8 @@ jobs:
           An app names the SDK: \`<Project Sdk="Kebechet.Watchious.Sdk/$VERSION">\`.
           EOF
           )"
+          # GitHub puts its generated notes below.
+          notes="$(python3 source/.github/scripts/changelog.py "$VERSION")"$'\n\n## Install\n\n'"$notes"
           if gh release view "v$VERSION" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
             gh release upload "v$VERSION" packages/*.nupkg --repo "$GITHUB_REPOSITORY" --clobber
           else

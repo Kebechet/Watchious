@@ -1,0 +1,100 @@
+name: Bug report
+description: Something in Watchious doesn't work as it should
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please look first at the [known limitations](https://github.com/Kebechet/Watchious#known-limitations) and, for an error of the build, at
+        [Troubleshooting](https://github.com/Kebechet/Watchious/blob/main/docs/troubleshooting.md).
+  - type: input
+    id: version
+    attributes:
+      label: Watchious version
+      description: The number in the project's first line, `<Project Sdk="Kebechet.Watchious.Sdk/...">`.
+      placeholder: 0.3.1-preview.1
+    validations:
+      required: true
+  - type: dropdown
+    id: target
+    attributes:
+      label: Where does it happen?
+      multiple: true
+      options:
+        - A real Apple Watch
+        - The watchOS simulator
+        - A real Wear OS watch
+        - The Wear OS emulator
+        - Live mode
+        - The preview on the computer
+        - The build, before anything runs
+    validations:
+      required: true
+  - type: input
+    id: watch
+    attributes:
+      label: Watch and its system version
+      description: Also for a simulator or an emulator. "None" for the preview and the build.
+      placeholder: Galaxy Watch7, Wear OS 6
+    validations:
+      required: true
+  - type: dropdown
+    id: configuration
+    attributes:
+      label: Debug or Release
+      options:
+        - Debug
+        - Release
+        - Both
+        - Only Release, Debug works
+    validations:
+      required: true
+  - type: dropdown
+    id: computer
+    attributes:
+      label: Computer that builds the app
+      options:
+        - Mac
+        - Windows
+        - Windows, with a remote Mac for watchOS
+        - Linux
+        - Linux, with a remote Mac for watchOS
+    validations:
+      required: true
+  - type: textarea
+    id: versions
+    attributes:
+      label: Versions
+      description: |
+        What `dotnet --version` and `dotnet workload --version` print in the project's folder. For watchOS also .NET for iOS and Xcode:
+        `dotnet msbuild -t:WatchiousDoctor -tl:off` names both, with `-p:WatchiousRemoteMac=user@host` from Windows or Linux.
+        ⚠️ This page is public. The doctor also lists certificates, provisioning profiles and devices: leave those lines out.
+      placeholder: |
+        dotnet --version: 10.0.404
+        dotnet workload --version: 10.0.404
+        .NET for iOS: 27.2.10000
+        Xcode: 27.2
+    validations:
+      required: true
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happens?
+      description: Best with the smallest page that shows it, and what you do on it.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: |
+        What `dotnet run` shows for a watch, or the build's errors
+        ([Running, logs and quick changes](https://github.com/Kebechet/Watchious#running-logs-and-quick-changes)).
+        ⚠️ Remove what is private: live mode's addresses hold a token, and your app's own lines can hold more.
+      render: text
