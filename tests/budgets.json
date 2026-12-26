@@ -1,0 +1,20 @@
+{
+  "wearos/net10.0/size": {"what": "Wear OS, .NET 10: download of the template's app with all packages", "unit": "MB", "limit": 1000, "reason": "Provisional, until CI has measured it a few times."},
+  "wearos/net11.0/size": {"what": "Wear OS, .NET 11: download of the template's app with all packages", "unit": "MB", "limit": 1000, "reason": "Provisional, until CI has measured it a few times."},
+  "wearos-33/template-net10.0/start": {"what": "Wear OS 4 emulator: cold start of the template's app with all packages, .NET 10", "unit": "s", "limit": 1000, "reason": "Provisional, until CI has measured it a few times."},
+  "wearos-33/template-net10.0/memory": {"what": "Wear OS 4 emulator: memory of the template's app with all packages, .NET 10 after all of its pages", "unit": "MB", "limit": 1000, "reason": "Provisional, until CI has measured it a few times."},
+  "wearos-33/template-net11.0/start": {"what": "Wear OS 4 emulator: cold start of the template's app with all packages, .NET 11", "unit": "s", "limit": 1000, "reason": "Provisional, until CI has measured it a few times."},
+  "wearos-33/template-net11.0/memory": {"what": "Wear OS 4 emulator: memory of the template's app with all packages, .NET 11 after all of its pages", "unit": "MB", "limit": 1000, "reason": "Provisional, until CI has measured it a few times."},
+  "wearos-33/sample-net10.0/start": {"what": "Wear OS 4 emulator: cold start of the Counter sample, .NET 10", "unit": "s", "limit": 1000, "reason": "Provisional, until CI has measured it a few times."},
+  "wearos-33/sample-net10.0/memory": {"what": "Wear OS 4 emulator: memory of the Counter sample, .NET 10 after all of its pages", "unit": "MB", "limit": 1000, "reason": "Provisional, until CI has measured it a few times."},
+  "wearos-37/template-net10.0/start": {"what": "Wear OS 7 emulator: cold start of the template's app with all packages, .NET 10", "unit": "s", "limit": 1000, "reason": "Provisional, until CI has measured it a few times."},
+  "wearos-37/template-net10.0/memory": {"what": "Wear OS 7 emulator: memory of the template's app with all packages, .NET 10 after all of its pages", "unit": "MB", "limit": 1000, "reason": "Provisional, until CI has measured it a few times."},
+  "wearos-37/template-net11.0/start": {"what": "Wear OS 7 emulator: cold start of the template's app with all packages, .NET 11", "unit": "s", "limit": 1000, "reason": "Provisional, until CI has measured it a few times."},
+  "wearos-37/template-net11.0/memory": {"what": "Wear OS 7 emulator: memory of the template's app with all packages, .NET 11 after all of its pages", "unit": "MB", "limit": 1000, "reason": "Provisional, until CI has measured it a few times."},
+  "wearos-37/sample-net10.0/start": {"what": "Wear OS 7 emulator: cold start of the Counter sample, .NET 10", "unit": "s", "limit": 1000, "reason": "Provisional, until CI has measured it a few times."},
+  "wearos-37/sample-net10.0/memory": {"what": "Wear OS 7 emulator: memory of the Counter sample, .NET 10 after all of its pages", "unit": "MB", "limit": 1000, "reason": "Provisional, until CI has measured it a few times."},
+  "watchos/net10.0/size": {"what": "watchOS, .NET 10: download of the template's app with all packages", "unit": "MB", "limit": 1000, "reason": "Provisional, until CI has measured it a few times."},
+  "watchos/net11.0/size": {"what": "watchOS, .NET 11: download of the template's app with all packages", "unit": "MB", "limit": 1000, "reason": "Provisional, until CI has measured it a few times."},
+  "watchos/net10.0/start": {"what": "watchOS simulator: start of the Counter sample, .NET 10", "unit": "s", "limit": 1000, "reason": "Provisional, until CI has measured it a few times."},
+  "watchos/net10.0/memory": {"what": "watchOS simulator: memory of the Counter sample's Debug build, .NET 10, after 30 taps and 10 pages", "unit": "MB", "limit": 1000, "reason": "Provisional, until CI has measured it a few times."}
+}

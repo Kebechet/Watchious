@@ -8,6 +8,8 @@ page behind every other button there and goes back. It fails when the app crashe
 ERROR_LINES. When the emulator reboots meanwhile, the script tries that app once more. A Release app has no automation hooks, so all of this goes through adb: uiautomator reads the texts that the
 app gives to screen readers, and `input` taps.
 
+After that it measures the app's memory, and how long cold starts take. <logs folder>/measured.txt has the numbers for budgets.py.
+
   ANDROID_HOME    the Android SDK
   ANDROID_SERIAL  the emulator to use, if more than one device is connected. ⚠️ The apps are removed from it first.
 """
@@ -15,6 +17,7 @@ app gives to screen readers, and `input` taps.
 import os
 import pathlib
 import re
+import statistics
 import subprocess
 import sys
 import time
@@ -26,6 +29,7 @@ ADB = str(SDK / "platform-tools" / f"adb{SUFFIX}")
 TAP = "+1"
 ERROR_TEXT = "Something went wrong"
 ERROR_LINES = ("Unknown Material icon", "Unhandled exception")
+STARTS = 10
 
 
 class Failure(Exception):
@@ -206,6 +210,27 @@ class App:
         if errors:
             raise Failure("the app logged errors:\n" + "\n".join(errors[:10]))
 
+    def measure(self):
+        """The MB of memory after all of the pages above, and the median of the seconds from a cold start to the first page."""
+        memory = int(re.search(r"TOTAL PSS:\s+(\d+)", shell(f"dumpsys meminfo {self.package}"))[1]) * 1024 / 1_000_000
+        starts = [self.start_cold() for _ in range(STARTS)]
+        print(f"== {self.package}: {memory:.1f} MB, cold starts in s: {starts}", flush=True)
+        return {"memory": f"{memory:.1f}", "start": f"{statistics.median(starts):.2f}"}
+
+    def start_cold(self):
+        """What Android logs once the app has called reportFullyDrawn (ComposeHost.kt), such as "+1s234ms"."""
+        shell(f"am force-stop {self.package}")
+        time.sleep(2)
+        adb("logcat", "-c")
+        self.start()
+        end = time.monotonic() + 60
+        while time.monotonic() < end:
+            drawn = re.search(rf"Fully drawn {re.escape(self.package)}/\S+ \+(?:(\d+)s)?(\d+)ms", adb("logcat", "-d", "-s", "ActivityTaskManager"))
+            if drawn:
+                return int(drawn[1] or 0) + int(drawn[2]) / 1000
+            time.sleep(0.5)
+        raise Failure("a cold start never got to the first page")
+
     def open_and_leave(self, label, x, y, others):
         shell(f"input tap {x} {y}")
         # With the time for what a page does once it is shown, such as reading a sensor.
@@ -226,6 +251,7 @@ def try_app(app):
     system = running_system()
     try:
         app.use()
+        app.measured = app.measure()
         return None, False
     except Failure as failure:
         return str(failure), running_system() != system
@@ -239,6 +265,8 @@ def main():
 
     sys.stdout.reconfigure(encoding="utf-8")
     failed = False
+    level = shell("getprop ro.build.version.sdk").strip()
+    measured = []
     for apk in sys.argv[2:]:
         app = App(apk, pathlib.Path(sys.argv[1]))
         print(f"== {apk}: {app.package}", flush=True)
@@ -253,6 +281,9 @@ def main():
         if failure:
             failed = True
             print(f"::error::{app.package}: {failure}. The log and a screenshot are in {app.logs}.", flush=True)
+        else:
+            measured += [f"wearos-{level}/{pathlib.Path(apk).stem}/{name}={value}" for name, value in app.measured.items()]
+    (pathlib.Path(sys.argv[1]) / "measured.txt").write_text("\n".join(measured) + "\n", encoding="utf-8")
     sys.exit(1 if failed else 0)
 
 

@@ -117,6 +117,12 @@ jobs:
       - name: Smoke-test the packages (preview, Wear OS Release, live mode)
         run: bash .github/scripts/package-smoke.sh artifacts/packages "$VERSION" "$RUNNER_TEMP/package-smoke"
 
+      - name: Compare the app's size with its budget
+        run: |
+          set -euo pipefail
+          size="$(python3 .github/scripts/app-size.py "$RUNNER_TEMP"/package-smoke/WatchiousOptional/bin/Release/net10.0-android/com.companyname.watchiousoptional.aab)"
+          python3 .github/scripts/budgets.py "wearos/net10.0/size=$size"
+
       # The smoke test's app, with all optional packages, and the Counter sample. Their Release builds are shrunk by R8, as
       # the ones in a store.
       - name: Collect the Release APKs for the emulator
@@ -254,6 +260,12 @@ jobs:
       - name: Smoke-test the packages (preview, Wear OS Release, live mode)
         run: bash .github/scripts/package-smoke.sh --framework net11.0 "$RUNNER_TEMP/packages" "$VERSION" "$RUNNER_TEMP/package-smoke"
 
+      - name: Compare the app's size with its budget
+        run: |
+          set -euo pipefail
+          size="$(python3 .github/scripts/app-size.py "$RUNNER_TEMP"/package-smoke/WatchiousOptional/bin/Release/net11.0-android/com.companyname.watchiousoptional.aab)"
+          python3 .github/scripts/budgets.py "wearos/net11.0/size=$size"
+
       - name: Collect the Release APK for the emulator
         run: |
           set -euo pipefail
@@ -357,6 +369,9 @@ jobs:
             python3 .github/scripts/run-device-tests.py wearos "$RUNNER_TEMP/wear-logs/device-tests" "$RUNNER_TEMP"/device-tests/*.apk
             adb install -r -g "$RUNNER_TEMP"/end-to-end/*.apk
             WATCHIOUS_TEST_WATCH=wearos dotnet "$RUNNER_TEMP/end-to-end/tests/Watchious.EndToEnd.Tests.dll" || { adb logcat -d > "$RUNNER_TEMP/wear-logs/end-to-end.txt"; exit 1; }
+
+      - name: Compare the apps' start-up and memory with their budgets
+        run: python3 .github/scripts/budgets.py $(cat "$RUNNER_TEMP/wear-logs/measured.txt")
 
       - name: Upload the logs and screenshots
         if: ${{ !cancelled() }}
@@ -531,6 +546,16 @@ jobs:
           dotnet build samples/Watchious.Samples.Counter.App/Watchious.Samples.Counter.App.csproj -t:Run -f net10.0-watchos -nologo
           WATCHIOUS_TEST_WATCH=watchos dotnet test --project tests/Watchious.EndToEnd.Tests/Watchious.EndToEnd.Tests.csproj -c Release
 
+      - name: Compare the sample's start-up and memory with their budgets
+        if: ${{ matrix.framework == 'net10.0' }}
+        run: |
+          set -euo pipefail
+          sample=samples/Watchious.Samples.Counter.App
+          memory="$(python3 .github/scripts/measure-watch-app.py memory "$sample"/bin/Debug/net10.0-watchos/iossimulator-arm64/*.app)"
+          dotnet build "$sample/Watchious.Samples.Counter.App.csproj" -f net10.0-watchos -c Release -nologo
+          start="$(python3 .github/scripts/measure-watch-app.py start "$sample"/bin/Release/net10.0-watchos/iossimulator-arm64/*.app)"
+          python3 .github/scripts/budgets.py "watchos/net10.0/memory=$memory" "watchos/net10.0/start=$start"
+
       # With the tool in the SDK package, of an app that the packed template made.
       - name: Take the pictures for the App Store
         run: |
@@ -543,6 +568,12 @@ jobs:
       # Without signing secrets, so that it also runs for a fork's pull request.
       - name: Build and check an App Store package
         run: bash .github/scripts/watch-ipa.sh "$RUNNER_TEMP/package-smoke/WatchiousOptional/WatchiousOptional.csproj" ${{ matrix.framework }} "$RUNNER_TEMP/watch-ipa"
+
+      - name: Compare the app's size with its budget
+        run: |
+          set -euo pipefail
+          size="$(python3 .github/scripts/app-size.py "$RUNNER_TEMP/watch-ipa/app.ipa")"
+          python3 .github/scripts/budgets.py "watchos/${{ matrix.framework }}/size=$size"
 
       - name: Upload the smoke test logs
         if: ${{ !cancelled() }}
