@@ -6,6 +6,8 @@
     <IsPackable>true</IsPackable>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <PackageId>Kebechet.Watchious.Testing</PackageId>
+    <!-- The package is newer than that release, so there is nothing to compare its API with. -->
+    <WatchiousNotInRelease>0.3.1-preview.1</WatchiousNotInRelease>
     <Description>Tests for the screens of a Watchious app: finds and uses its controls, without a watch or on one.</Description>
     <PackageTags>$(PackageTags);testing;ui-testing;headless;end-to-end</PackageTags>
     <!-- An app's NativeView, whose use the app itself has agreed to. -->

@@ -11,6 +11,8 @@
     <IsPackable>true</IsPackable>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <PackageId>Kebechet.Watchious.Push</PackageId>
+    <!-- The package is newer than that release, so there is nothing to compare its API with. -->
+    <WatchiousNotInRelease>0.3.1-preview.1</WatchiousNotInRelease>
     <Description>Watchious's push notifications from a server: Apple Push Notification service on watchOS and Firebase Cloud Messaging on Wear OS, with a handler that runs while the app is closed.</Description>
     <PackageTags>$(PackageTags);push;notifications;apns;firebase;fcm</PackageTags>
   </PropertyGroup>

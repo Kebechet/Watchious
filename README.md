@@ -145,6 +145,27 @@ Change these too, when the solution has them ([`WATCHIOUS022`](docs/troubleshoot
 
 `dotnet new update` updates the template for the next app.
 
+## Support
+
+- **Fixes:** while Watchious is at `0.x`, only the newest version gets them. A fix is a new version. Earlier versions stay on
+  nuget.org as they are.
+- **Changes of the API:** while Watchious is at `0.x`, any version may change or remove something, and
+  [the changelog](CHANGELOG.md) says what an app has to do. From `1.0` on, Watchious follows
+  [semantic versioning](https://semver.org): an update breaks an app only when it is a new major version.
+- **Security:** [how to report a vulnerability](SECURITY.md) without telling everybody.
+- **Bugs and questions:** [an issue](https://github.com/Kebechet/Watchious/issues/new/choose).
+
+New versions of what Watchious builds on:
+
+| When this comes out | It is tried by | The aim |
+|---|---|---|
+| .NET for iOS | The [canary](https://github.com/Kebechet/Watchious/actions/workflows/watchos-canary.yml), every Monday. When it passes, a pull request adds the version to the tested ones | Until then a build with it gives the warning [`WATCHIOUS003`](docs/troubleshooting.md#watchious003). A Watchious version without the warning follows within two weeks |
+| Xcode and watchOS | The canary, betas included, before there is a .NET for iOS for that Xcode | A Watchious version within a month after that .NET for iOS, and before the App Store asks for that Xcode |
+| The next .NET, each November | The canary, from its first preview on | A Watchious version within a month |
+| Wear OS, Android's next API level, Wear Compose | Weekly pull requests with the new libraries. Each pull request runs on emulators of Wear OS 4 and 7 | A Watchious version before Google Play asks apps to target that API level |
+
+These are aims, not promises: one person maintains Watchious. An issue says what is in the way when one takes longer.
+
 ## How it works
 
 Blazor's component model does not depend on HTML. Its `Renderer` diffs the component tree and emits
@@ -3101,7 +3122,7 @@ later stand in for the published one on that machine, and the test refuses a ver
 | `Kebechet.Watchious.Sdk` | the `maui` workload | `<Project Sdk="Kebechet.Watchious.Sdk/<version>">`: the `net*-watchos` target, building, running, remote Mac builds and App Store packaging, live mode's hosts (`-t:WatchiousLive`) and pictures for the stores (`-t:WatchiousScreenshots`) |
 | `Kebechet.Watchious.Templates` | `Microsoft.Maui.Templates` | `dotnet new watchious` |
 
-Versions stay at `0.x.x` until the API is stable.
+Versions stay at `0.x.x` until the API is stable ([what that means for an app](#support)).
 
 ### Signing for an Apple Watch
 
@@ -3282,8 +3303,14 @@ WATCHIOUS_TEST_WATCH=watchos dotnet test --project tests/Watchious.EndToEnd.Test
 
 All 12 packages always go out together, at the one version in `Directory.Build.props` (`<Version>`), and only by hand:
 
-1. Bump `<Version>` in `Directory.Build.props`, give "Unreleased" in [CHANGELOG.md](CHANGELOG.md) that version as its name, and merge both to `main`.
+1. In one pull request, bump `<Version>` in `Directory.Build.props`, give "Unreleased" in [CHANGELOG.md](CHANGELOG.md) that version as
+   its name, and move the rules in `src/Watchious.SourceGenerators/AnalyzerReleases.Unshipped.md` to a new `## Release <version>` in
+   `AnalyzerReleases.Shipped.md` (without `-preview.1`). Merge it to `main`.
 2. In GitHub Actions, run the **Publish** workflow (`.github/workflows/publish.yml`) on `main`.
+3. The next pull request that adds "Unreleased" to the changelog also writes the released version into `<WatchiousNewestRelease>` in
+   `Directory.Build.targets` and deletes every `src/*/CompatibilitySuppressions.xml`.
+
+`ReleaseTests` fails when a step is forgotten, and says which.
 
 The workflow then:
 
@@ -3309,6 +3336,12 @@ The workflow then:
   (a prerelease for a version with a `-` suffix). nuget.org's release notes of each package lead there.
 
 ⚠️ **A pull request that changes something for apps adds it to "Unreleased" in `CHANGELOG.md`**, a breaking change with what the app has to do.
+
+`dotnet pack` compares the public API of each package with the newest release
+([package validation](https://learn.microsoft.com/dotnet/fundamentals/apicompat/package-validation/baseline-version-validator)), so
+`pack.sh` fails when a public member is gone, has other parameters, or is new in an interface. When the break is wanted, add
+`-p:ApiCompatGenerateSuppressionFile=true` to the `dotnet pack` of that project. It writes the break into the project's
+`CompatibilitySuppressions.xml`, which belongs into the pull request next to the line in the changelog.
 
 ⚠️ **Package ids and versions are permanent on nuget.org.** A pushed version can be unlisted, never deleted or
 replaced, so a fix always goes out as a new version. Earlier versions stay as they are: they are not deprecated or

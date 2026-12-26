@@ -16,6 +16,17 @@
     <SymbolPackageFormat>snupkg</SymbolPackageFormat>
   </PropertyGroup>
 
+  <!-- dotnet pack compares the public API with the newest version on nuget.org, and stops at a change that breaks an app or an
+       app's own fakes, unless the project's CompatibilitySuppressions.xml has it (README, "Publishing"). Only there, as the
+       comparison downloads that version. ChangelogTests says when the version here has to change. -->
+  <PropertyGroup Condition="'$(IsPackable)' == 'true' And '$(IncludeBuildOutput)' != 'false' And '$(_IsPacking)' == 'true'">
+    <WatchiousNewestRelease>0.3.1-preview.1</WatchiousNewestRelease>
+    <EnablePackageValidation>true</EnablePackageValidation>
+    <PackageValidationBaselineVersion Condition="'$(WatchiousNotInRelease)' != '$(WatchiousNewestRelease)'">$(WatchiousNewestRelease)</PackageValidationBaselineVersion>
+    <!-- CP0003: the assemblies' version is lower than the release's, as CI packs 0.0.0-ci.<number>. -->
+    <NoWarn>$(NoWarn);CP0003</NoWarn>
+  </PropertyGroup>
+
   <ItemGroup Condition="'$(IsPackable)' == 'true'">
     <None Include="$(MSBuildThisFileDirectory)icon.png" Pack="true" PackagePath="" Visible="false" />
     <None Include="$(MSBuildProjectDirectory)/README.md" Pack="true" PackagePath="" Visible="false" />
