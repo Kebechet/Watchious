@@ -115,9 +115,13 @@
       <_WatchiousFrameworksFile>$(_WatchiousWorkDirectory)link-frameworks.txt</_WatchiousFrameworksFile>
       <_WatchiousExtraSourcesFile>$(_WatchiousWorkDirectory)host-sources.txt</_WatchiousExtraSourcesFile>
     </PropertyGroup>
+    <!-- Those of the app's packages (runtimes/ios-arm64/native/*.a) and of its own NativeReference items. -->
+    <ItemGroup>
+      <_WatchiousStaticLibrary Include="@(_NativeReferences)" Condition="'%(_NativeReferences.Kind)' == 'Static'" />
+    </ItemGroup>
     <MakeDir Directories="$(_WatchiousWorkDirectory)" />
     <WriteLinesToFile File="$(_WatchiousInputsFile)" Overwrite="true"
-                      Lines="@(_NativeExecutableObjectFiles->'%(FullPath)');@(_XamarinMainLibraries->'%(FullPath)');@(_BindingLibraryLinkWith->'%(FullPath)');@(_MainLinkWith->'%(FullPath)')" />
+                      Lines="@(_NativeExecutableObjectFiles->'%(FullPath)');@(_XamarinMainLibraries->'%(FullPath)');@(_BindingLibraryLinkWith->'%(FullPath)');@(_MainLinkWith->'%(FullPath)');@(_WatchiousStaticLibrary->'%(FullPath)')" />
     <WriteLinesToFile File="$(_WatchiousFlagsFile)" Overwrite="true" Lines="@(_AllLinkerFlags)" />
     <WriteLinesToFile File="$(_WatchiousFrameworksFile)" Overwrite="true" Lines="@(_NativeExecutableFrameworks);@(_BindingLibraryFrameworks)" />
     <WriteLinesToFile File="$(_WatchiousExtraSourcesFile)" Overwrite="true" Lines="@(WatchiousWatchOSHostSource->'%(FullPath)');$(_WatchiousHostExtensionsFile);$(_WatchiousNativeViewsFile)" />

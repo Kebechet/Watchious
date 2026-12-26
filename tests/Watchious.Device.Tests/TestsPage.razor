@@ -35,6 +35,9 @@
             runner
                 .Add<DisplayTests>()
                 .Add<AccessibilitySettingsTests>()
+                .Add<SqliteTests>();
+            Watch.AddTests(runner);
+            runner
                 .Add<PreferencesTests>()
                 .Add<PackageFileTests>()
                 .Add<LauncherTests>()

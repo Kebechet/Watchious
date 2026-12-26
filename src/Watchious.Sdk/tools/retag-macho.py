@@ -3,6 +3,7 @@
 # The arm64 code is the same, but every object carries an LC_BUILD_VERSION platform tag and Apple's linker
 # refuses to mix platforms. This rewrites that tag (iOS -> watchOS, iOS Simulator -> watchOS Simulator)
 # in standalone objects and in every member of static archives, in place, without changing any sizes.
+# Objects built for a system older than iOS 12 carry an LC_VERSION_MIN_IPHONEOS instead, which becomes an LC_VERSION_MIN_WATCHOS.
 # Fat (universal) inputs are reduced to their arm64 slice first.
 import argparse
 import struct
@@ -11,6 +12,8 @@ from pathlib import Path
 
 MH_MAGIC_64 = 0xFEEDFACF
 LC_BUILD_VERSION = 0x32
+LC_VERSION_MIN_IPHONEOS = 0x25
+LC_VERSION_MIN_WATCHOS = 0x30
 MACH_HEADER_64_SIZE = 32
 AR_MAGIC = b"!<arch>\n"
 AR_HEADER_SIZE = 60
@@ -54,6 +57,10 @@ def patch_macho(buffer, offset, platform_map, minos, sdk, name):
                 patched += 1
             elif platform not in platform_map.values():
                 raise SystemExit(f"{name}: unexpected platform {platform}")
+        elif command == LC_VERSION_MIN_IPHONEOS and PLATFORM_IOS in platform_map:
+            struct.pack_into("<I", buffer, position, LC_VERSION_MIN_WATCHOS)
+            struct.pack_into("<II", buffer, position + 8, minos, sdk)
+            patched += 1
         position += command_size
     return patched
 
