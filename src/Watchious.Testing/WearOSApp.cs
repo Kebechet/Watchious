@@ -3,8 +3,8 @@ namespace Watchious.Testing;
 // An app on a Wear OS watch or emulator, by its ApplicationId.
 public sealed class WearOSApp(string packageName) : RemoteApp
 {
+    private readonly List<int> _reversedPorts = [];
     private string? _adb;
-    private int _port;
     private string? _earlierLanguages;
 
     // As "adb devices" names the watch: "emulator-5554". By default the one in the environment variable ANDROID_SERIAL, or else the only
@@ -17,6 +17,10 @@ public sealed class WearOSApp(string packageName) : RemoteApp
     // Starts the app in this language, as if the user had picked it for the app in the watch's settings: "sk-SK". When the test ends, the app
     // gets back the one it had. It needs Wear OS 4 or later. By default the app has the watch's language.
     public string? Language { get; init; }
+
+    // Ports of this computer that the app reaches at "localhost", such as that of a server which the test starts. In the watchOS simulator
+    // all of them are there anyway. ⚠️ Android refuses plain http unless the app allows it.
+    public IReadOnlyList<int> ComputerPorts { get; init; } = [];
 
     // By default the Android SDK in the environment variable ANDROID_HOME, or where Android Studio and Visual Studio install it.
     public string? AndroidSdkDirectory { get; init; }
@@ -46,8 +50,12 @@ public sealed class WearOSApp(string packageName) : RemoteApp
             ?? throw new InvalidOperationException($"{this} has no activity for the launcher.");
         await ShellAsync(ClearsData ? $"pm clear {packageName}" : $"am force-stop {packageName}", cancellationToken);
         await UseLanguageAsync(cancellationToken);
-        await RunAsync(["reverse", $"tcp:{inspectorUrl.Port}", $"tcp:{inspectorUrl.Port}"], cancellationToken);
-        _port = inspectorUrl.Port;
+        foreach (var port in ComputerPorts.Append(inspectorUrl.Port))
+        {
+            await RunAsync(["reverse", $"tcp:{port}", $"tcp:{port}"], cancellationToken);
+            _reversedPorts.Add(port);
+        }
+
         await ShellAsync("input keyevent KEYCODE_WAKEUP", cancellationToken);
         var start = await ShellAsync($"am start -n {activity} -a android.intent.action.MAIN -c android.intent.category.LAUNCHER --es watchious_inspector {inspectorUrl}", cancellationToken);
         if (start.Contains("Error", StringComparison.Ordinal))
@@ -58,11 +66,15 @@ public sealed class WearOSApp(string packageName) : RemoteApp
 
     protected internal override async Task StopAsync()
     {
-        if (_port != 0)
+        if (_reversedPorts.Count > 0)
         {
             await ShellAsync($"am force-stop {packageName}", CancellationToken.None);
-            await RunAsync(["reverse", "--remove", $"tcp:{_port}"], CancellationToken.None);
-            _port = 0;
+            foreach (var port in _reversedPorts)
+            {
+                await RunAsync(["reverse", "--remove", $"tcp:{port}"], CancellationToken.None);
+            }
+
+            _reversedPorts.Clear();
         }
 
         if (_earlierLanguages is not null)

@@ -2,6 +2,11 @@ using Android.App;
 using Android.Content.PM;
 using Watchious.Hosts.WearOS;
 
+#if DEBUG
+// The Assistant page's server on the developer's computer has plain http, which Android refuses otherwise.
+[assembly: Application(UsesCleartextTraffic = true)]
+#endif
+
 namespace Watchious.Samples.Counter.App;
 
 // Compose redraws itself on these changes; without them Android would restart the activity, and with it every page.

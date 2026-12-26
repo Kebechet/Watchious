@@ -22,6 +22,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Watchious.Testing\Watchious.Testing.csproj" />
+    <ProjectReference Include="..\..\samples\Watchious.Samples.AssistantServer\Watchious.Samples.AssistantServer.csproj" />
     <ProjectReference Include="..\..\samples\Watchious.Samples.Counter\Watchious.Samples.Counter.csproj" />
   </ItemGroup>
 
