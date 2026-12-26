@@ -125,6 +125,7 @@ private extension UiNode {
         return controls.count == 1 ? controls[0] : self
     }
 
+    @MainActor
     func tellShownRows(_ range: String, in store: WatchiousStore) {
         if let eventHandlerId = eventHandlerId("range") {
             store.dispatch(eventHandlerId, "range", value: range)
