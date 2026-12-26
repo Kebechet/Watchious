@@ -42,7 +42,8 @@ cd MyWatchApp
 dotnet run -f net10.0
 ```
 
-`--framework net11.0` makes an app on .NET 11, and the commands here then say `net11.0` too ([what differs](#net-11)).
+`--framework net11.0` makes an app on .NET 11, and the commands here then say `net11.0` too ([what differs](#net-11)). `--tests` adds a
+project with [tests of its screens](#testing-an-app).
 
 `--platforms` says which watches the app is for: `wearos`, `watchos`, or both, which is the default. What each needs:
 
@@ -2525,8 +2526,17 @@ public async Task PlusOne_Counts()
 }
 ```
 
-It works with xUnit, NUnit and MSTest. The test project targets `net10.0`, references the app, whose preview build it runs, and has the
-package at the version of the app's `Kebechet.Watchious.Sdk`:
+`dotnet new watchious -n MyWatchApp --tests` makes an app with such tests, in xUnit:
+
+```
+MyWatchApp/
+  MyWatchApp.slnx
+  MyWatchApp/            the app: run the other commands here
+  MyWatchApp.Tests/      dotnet test MyWatchApp.Tests
+```
+
+NUnit and MSTest work as well. The test project of an app that is there already targets `net10.0`, references the app, whose preview build it
+runs, and has the package at the version of the app's `Kebechet.Watchious.Sdk`:
 
 ```xml
 <ItemGroup>

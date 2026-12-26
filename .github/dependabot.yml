@@ -8,7 +8,8 @@ updates:
       actions:
         patterns: ['*']
 
-  # Not src/Watchious.Sdk and src/Watchious.Templates, whose projects reference Watchious's own packages only.
+  # Not src/Watchious.Sdk, whose project references Watchious's own packages only, and not src/Watchious.Templates, whose
+  # test project always takes the newest xUnit of its major version.
   - package-ecosystem: nuget
     directories:
       - /src/Watchious.Images

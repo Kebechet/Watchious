@@ -17,6 +17,7 @@
 #     Directory.Packages.props versions the packages the SDK adds, for another project (NU1009 otherwise);
 #   - Kebechet.Watchious.Health, .Messaging and .Push add their Swift files to the watchOS host (WatchiousWatchOSHostSource);
 #   - the app builds the desktop preview (net10.0), and the built preview and inspector serve their pages;
+#   - --tests adds a project whose tests pass, with Kebechet.Watchious.Testing;
 #   - the app builds for Wear OS (net10.0-android) in Release (R8), with the optional packages and the code the packages'
 #     READMEs show (registering Messaging, Health and Push, injecting their services and an Essentials one), and its
 #     merged manifest has what the packages need;
@@ -30,8 +31,8 @@
 #     compile the SwiftUI host again, and dotnet run lists the watch simulators. That build needs Xcode and the
 #     ios workload; the Wear OS one a JDK and the Android SDK. All restores need the android workload, since the
 #     template targets Wear OS everywhere;
-#   - with --preview, only this: an app made with --platforms watchos builds and serves its preview, which needs no
-#     workload at all, so CI runs it on a machine with nothing but the .NET SDK;
+#   - with --preview, only this: an app made with --platforms watchos builds and serves its preview, and its tests
+#     pass, which needs no workload at all, so CI runs it on a machine with nothing but the .NET SDK;
 #   - with --framework net11.0, all of this for apps made with that option, which target net11.0-*. The machine then
 #     needs the .NET 11 SDK with its workloads and Android platform 37;
 #   - live mode (dotnet build -t:WatchiousLive) takes its hosts from the SDK package; for the preview it says which
@@ -336,6 +337,18 @@ live_token="$(property "$APP1" WatchiousLiveToken -p:TargetFramework=$FRAMEWORK 
 grep -qE '^[0-9a-f]{32}$' <<< "$live_token" || fail "the SDK's live token is '$live_token', not 32 hexadecimal digits."
 check_served run-inspector "http://localhost:5392/$live_token/" '<title>Watchious inspector</title>' \
     "$DOTNET" "$preview_app" --inspector --no-browser --urls=http://localhost:5392
+# The app and its tests get a folder each. A dash can't be in a namespace, so this name has two forms.
+tested_platforms=()
+[ "$PREVIEW_ONLY" != true ] || tested_platforms=(--platforms watchos)
+run new-tested "$DOTNET" new watchious -n Watchious-Tested -o "$WORK/Watchious-Tested" --tests --no-update-check --debug:custom-hive "$TEMPLATE_HIVE" \
+    ${FRAMEWORK_OPTION[@]+"${FRAMEWORK_OPTION[@]}"} ${tested_platforms[@]+"${tested_platforms[@]}"}
+[ -f "$WORK_ABS/Watchious-Tested/Watchious-Tested.slnx" ] && [ -f "$WORK_ABS/Watchious-Tested/.gitignore" ] \
+    || fail "dotnet new watchious --tests made no Watchious-Tested.slnx or .gitignore."
+# In the app's folder: dotnet test takes its runner from the global.json of the folder it is called in, and the repository's names another.
+(cd "$WORK_ABS/Watchious-Tested" && DOTNET_CLI_UI_LANGUAGE=en run test-tested "$DOTNET" test Watchious-Tested.Tests -nologo)
+grep -qE 'Passed: +2,' "$LOGS/test-tested.log" || fail "the template's two tests didn't run (log: $LOGS/test-tested.log)."
+check_restore Watchious-Tested/Watchious-Tested.Tests Controls Core Essentials Preview Testing
+echo "== the template's tests pass"
 if [ "$PREVIEW_ONLY" = true ]; then
     echo "== package smoke passed for the preview: $VERSION (logs in $LOGS)"
     exit 0

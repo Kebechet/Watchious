@@ -12,6 +12,10 @@
     "sdkVersion": {
       "longName": "sdk-version",
       "shortName": ""
+    },
+    "tests": {
+      "longName": "tests",
+      "shortName": ""
     }
   }
 }
