@@ -1482,6 +1482,12 @@ gyroscope use and which needs no text. Without the usage description, `IsSupport
 page updates itself through `InvokeAsync`, and unsubscribes in `Dispose`. A handler that throws doesn't end the app or stop
 the other handlers: the exception is logged with the event's name (see [Errors](#errors)).
 
+On Wear OS `SensorSpeed.Fastest` gives at most 200 readings a second from the accelerometer, the gyroscope and the
+magnetometer. For more the app needs a permission that Android grants without asking the user, in
+`Platforms/WearOS/AndroidManifest.xml`:
+`<uses-permission android:name="android.permission.HIGH_SAMPLING_RATE_SENSORS" />`. An app whose
+`WatchiousRuntimeSession` runs as a service of the type `health` has it already ("Sessions and alarms" below).
+
 ⚠️ **An Apple Watch plays the three navigation haptics** (`NavigationLeftTurn`, `NavigationRightTurn` and
 `NavigationGenericManeuver`) only while the app runs a
 [background location session](https://developer.apple.com/documentation/watchkit/wkhaptictype/navigationleftturn), which Watchious

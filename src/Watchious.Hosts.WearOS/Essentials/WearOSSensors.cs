@@ -1,5 +1,6 @@
 using System.Numerics;
 using Android.Content;
+using Android.Content.PM;
 using Android.Hardware;
 using Watchious.Essentials;
 
@@ -9,6 +10,10 @@ namespace Watchious.Hosts.WearOS.Essentials;
 internal sealed class WearOSSensor<TData>(Context context, SensorType type, string name, Func<IList<float>, TData> read, Action<TData> received)
     : Java.Lang.Object, ISensorEventListener
 {
+    // 200 readings a second: all that Android 12 and newer give an app without HIGH_SAMPLING_RATE_SENSORS. A debuggable one
+    // gets a SecurityException when it asks for more: https://developer.android.com/develop/sensors-and-location/sensors/sensors_overview
+    private const int FastestWithoutPermissionMicroseconds = 5000;
+
     private readonly SensorManager _manager = (SensorManager)context.GetSystemService(Context.SensorService)!;
     private readonly Lock _lock = new();
 
@@ -31,7 +36,7 @@ internal sealed class WearOSSensor<TData>(Context context, SensorType type, stri
             {
                 SensorSpeed.UI => SensorDelay.Ui,
                 SensorSpeed.Game => SensorDelay.Game,
-                SensorSpeed.Fastest => SensorDelay.Fastest,
+                SensorSpeed.Fastest => IsLimited() ? (SensorDelay)FastestWithoutPermissionMicroseconds : SensorDelay.Fastest,
                 _ => SensorDelay.Normal,
             };
             _manager.RegisterListener(this, sensor, delay);
@@ -64,6 +69,13 @@ internal sealed class WearOSSensor<TData>(Context context, SensorType type, stri
 
     public void OnAccuracyChanged(Sensor? sensor, SensorStatus accuracy)
     {
+    }
+
+    private bool IsLimited()
+    {
+        return OperatingSystem.IsAndroidVersionAtLeast(31)
+            && type is SensorType.Accelerometer or SensorType.Gyroscope or SensorType.MagneticField
+            && context.CheckSelfPermission(Android.Manifest.Permission.HighSamplingRateSensors) != Permission.Granted;
     }
 
     protected override void Dispose(bool disposing)

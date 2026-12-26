@@ -16,7 +16,8 @@ public enum SensorSpeed
     // About 50 a second.
     Game,
 
-    // As fast as the watch delivers them.
+    // As fast as the watch delivers them. On Wear OS the accelerometer, gyroscope and magnetometer give at most 200 a second
+    // to an app without the permission HIGH_SAMPLING_RATE_SENSORS.
     Fastest,
 }
 
