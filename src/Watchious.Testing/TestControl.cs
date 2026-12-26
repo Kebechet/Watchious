@@ -4,8 +4,11 @@ using Watchious.Controls;
 
 namespace Watchious.Testing;
 
-// A control on the screen. What it says is always the latest, also when the app has drawn it anew since it was found. Using it does what
-// the user's finger or the crown would: it fails on a control that is disabled or that the user has left behind.
+/// <summary>A control on the screen.</summary>
+/// <remarks>
+/// What it says is always the latest, also when the app has drawn it anew since it was found. Using it does what the user's
+/// finger or the crown would: it fails on a control that is disabled or that the user has left behind.
+/// </remarks>
 public sealed class TestControl
 {
     // They keep a tap to themselves, whatever they are in.
@@ -21,64 +24,95 @@ public sealed class TestControl
         _node = node;
     }
 
-    // Its name in Watchious.Controls: "Button", "Wear.CurvedText". A dialog is a "Dialog".
+    /// <summary>The control's name in Watchious.Controls: "Button", "Wear.CurvedText". A dialog is a "Dialog".</summary>
     public string Type => _node.Type;
 
-    // What it shows: the text of a Label or a TextField, the Title of a Card, the Header of a Section. Empty without one. What is next to
-    // it, such as a LabeledContent's Value and a Card's Subtitle, is in GetAttribute. A Label with a Date or a timer has its text from the
-    // watch, so it is empty here.
+    /// <summary>
+    /// What the control shows: the text of a Label or a TextField, the Title of a Card, the Header of a Section.
+    /// </summary>
+    /// <remarks>
+    /// Empty without one. What is next to it, such as a LabeledContent's Value and a Card's Subtitle, is in GetAttribute. A
+    /// Label with a Date or a timer has its text from the watch, so it is empty here.
+    /// </remarks>
     public string Text => _screen.Read(() => ControlQuery.TextOf(_node));
 
-    // Whether the control is still there for the user.
+    /// <summary>Whether the control is still there for the user.</summary>
     public bool IsShown => _screen.Read(() => _screen.IsShown(_node));
 
-    // A control in a disabled one is disabled too.
+    /// <summary>Whether the user can use the control. A control in a disabled one is disabled too.</summary>
     public bool IsEnabled => _screen.Read(() => !_node.WithParents().Any(node => node.Attributes.GetValueOrDefault("IsEnabled") == "false"));
 
-    // Of a Toggle.
+    /// <summary>Whether a Toggle is on.</summary>
     public bool IsOn => Required("IsOn") == "true";
 
-    // Of a Slider, Stepper, DigitalCrownRotation, Gauge or ProgressView.
+    /// <summary>The value of a Slider, Stepper, DigitalCrownRotation, Gauge or ProgressView.</summary>
     public double Value => double.Parse(Required("Value"), CultureInfo.InvariantCulture);
 
-    // Of a Picker or TabView.
+    /// <summary>The place of a Picker's item or of a TabView's tab, from 0.</summary>
     public int SelectedIndex => int.Parse(Required("SelectedIndex"), CultureInfo.InvariantCulture);
 
-    // Of a Picker.
+    /// <summary>The text of a Picker's item.</summary>
     public string SelectedItem => Required("Items").Split('\n')[SelectedIndex];
 
-    // Anything else as it goes to the watch, by its name on the control: "Style", "MaxLength". Null when it has the default value.
+    /// <summary>Anything else as it goes to the watch.</summary>
+    /// <param name="name">Its name on the control: "Style", "MaxLength".</param>
+    /// <returns>The value as a text. Null when it has the default value.</returns>
     public string? GetAttribute(string name)
     {
         return _screen.Read(() => _node.Attributes.GetValueOrDefault(name));
     }
 
-    // Like WatchScreen's, but only in this control, such as a Card or a Section.
+    /// <summary>Finds a control in this one, such as in a Card or a Section. Like WatchScreen's Find.</summary>
+    /// <typeparam name="TControl">The kind of control.</typeparam>
+    /// <param name="text">The text that it shows.</param>
+    /// <param name="automationId">Its AutomationId.</param>
+    /// <returns>The control.</returns>
+    /// <exception cref="ControlNotFoundException">There is none, or more than one.</exception>
     public TestControl Find<TControl>(string? text = null, string? automationId = null)
         where TControl : IComponent
     {
         return _screen.FindOne(new ControlQuery(typeof(TControl), text, automationId), _node);
     }
 
+    /// <summary>Finds a control of any kind in this one.</summary>
+    /// <param name="text">The text that it shows.</param>
+    /// <param name="automationId">Its AutomationId.</param>
+    /// <returns>The control.</returns>
+    /// <exception cref="ControlNotFoundException">There is none, or more than one.</exception>
     public TestControl Find(string? text = null, string? automationId = null)
     {
         return _screen.FindOne(new ControlQuery(null, text, automationId), _node);
     }
 
+    /// <summary>Finds the controls of a kind in this one.</summary>
+    /// <typeparam name="TControl">The kind of control.</typeparam>
+    /// <param name="text">The text that they show.</param>
+    /// <param name="automationId">Their AutomationId.</param>
+    /// <returns>The controls, from top to bottom. Empty when there is none.</returns>
     public IReadOnlyList<TestControl> FindAll<TControl>(string? text = null, string? automationId = null)
         where TControl : IComponent
     {
         return _screen.FindAll(new ControlQuery(typeof(TControl), text, automationId), _node);
     }
 
+    /// <summary>Finds controls of any kind in this one.</summary>
+    /// <param name="text">The text that they show.</param>
+    /// <param name="automationId">Their AutomationId.</param>
+    /// <returns>The controls, from top to bottom. Empty when there is none.</returns>
     public IReadOnlyList<TestControl> FindAll(string? text = null, string? automationId = null)
     {
         return _screen.FindAll(new ControlQuery(null, text, automationId), _node);
     }
 
-    // Presses a button, opens a link, switches a Toggle, or calls the OnTapped of the control or of the closest one that it is in.
-    // Completes once the app has handled it: its handler has ended, or waits for something, such as the answer to a dialog. For what
-    // comes after that, there is WatchScreen.WaitForAsync.
+    /// <summary>
+    /// Presses a button, opens a link, switches a Toggle, or calls the OnTapped of the control or of the closest one that it is
+    /// in.
+    /// </summary>
+    /// <param name="numberOfTaps">2 for a double tap.</param>
+    /// <returns>
+    /// Completes once the app has handled it: its handler has ended, or waits for something, such as the answer to a dialog.
+    /// For what comes after that, there is WatchScreen.WaitForAsync.
+    /// </returns>
     public async Task TapAsync(int numberOfTaps = 1)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(numberOfTaps, 1);
@@ -120,15 +154,20 @@ public sealed class TestControl
         }
     }
 
-    // Calls the OnLongPressed of the control or of the closest one that it is in.
+    /// <summary>Calls the OnLongPressed of the control or of the closest one that it is in.</summary>
+    /// <returns>Completes once the app has handled it.</returns>
     public Task LongPressAsync()
     {
         var (node, name) = FindListener(node => node.Events.ContainsKey("longpressed") ? "longpressed" : null, "a long press");
         return _screen.UseAsync(node, name, null);
     }
 
-    // Turns the tabs of a TabView, or calls the OnSwiped of the control or of the closest one that it is in. To go back, there is
-    // WatchScreen.GoBackAsync.
+    /// <summary>
+    /// Turns the tabs of a TabView, or calls the OnSwiped of the control or of the closest one that it is in. To go back, there
+    /// is WatchScreen.GoBackAsync.
+    /// </summary>
+    /// <param name="direction">Where the finger goes.</param>
+    /// <returns>Completes once the app has handled it.</returns>
     public Task SwipeAsync(SwipeDirection direction)
     {
         var isVertical = direction is SwipeDirection.Up or SwipeDirection.Down;
@@ -155,8 +194,12 @@ public sealed class TestControl
         return tabs.SelectAsync(tabs.SelectedIndex + (direction is SwipeDirection.Up or SwipeDirection.Left ? 1 : -1));
     }
 
-    // Writes a new text into a TextField or an Editor instead of the one that is there, and confirms it. As on a watch, what is longer than
-    // the MaxLength is cut off.
+    /// <summary>
+    /// Writes a new text into a TextField or an Editor instead of the one that is there, and confirms it. As on a watch, what
+    /// is longer than the MaxLength is cut off.
+    /// </summary>
+    /// <param name="text">The new text.</param>
+    /// <returns>Completes once the app has handled it.</returns>
     public async Task EnterTextAsync(string text)
     {
         ArgumentNullException.ThrowIfNull(text);
@@ -174,7 +217,9 @@ public sealed class TestControl
         }
     }
 
-    // Moves a Slider, a Stepper or a DigitalCrownRotation.
+    /// <summary>Moves a Slider, a Stepper or a DigitalCrownRotation.</summary>
+    /// <param name="value">The new value.</param>
+    /// <returns>Completes once the app has handled it.</returns>
     public Task SetValueAsync(double value)
     {
         RequireUsable("Slider", "Stepper", "DigitalCrownRotation");
@@ -189,7 +234,9 @@ public sealed class TestControl
         return _screen.UseAsync(_node, "changed", ProtocolValue.Of(value));
     }
 
-    // Turns a Picker to an item, or a TabView to a tab.
+    /// <summary>Turns a Picker to an item, or a TabView to a tab.</summary>
+    /// <param name="index">Its place, from 0.</param>
+    /// <returns>Completes once the app has handled it.</returns>
     public Task SelectAsync(int index)
     {
         RequireUsable("Picker", "TabView");
@@ -202,7 +249,9 @@ public sealed class TestControl
         return _screen.UseAsync(_node, "selected", index.ToString(CultureInfo.InvariantCulture));
     }
 
-    // Turns a Picker to one of its Items.
+    /// <summary>Turns a Picker to one of its Items.</summary>
+    /// <param name="item">The item's text.</param>
+    /// <returns>Completes once the app has handled it.</returns>
     public Task SelectAsync(string item)
     {
         RequireUsable("Picker");
@@ -212,6 +261,7 @@ public sealed class TestControl
             : throw new ArgumentException($"{this} has no item \"{item}\", but: {Required("Items").ReplaceLineEndings(", ")}.", nameof(item));
     }
 
+    /// <inheritdoc />
     public override string ToString()
     {
         return _screen.Read(() => Describe(_node));

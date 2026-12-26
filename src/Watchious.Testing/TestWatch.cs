@@ -7,11 +7,16 @@ using Watchious.Preview;
 
 namespace Watchious.Testing;
 
-// An app that runs in the test's process, without a watch or a window:
-//     await using var watch = await TestWatch.StartAsync(WatchiousProgram.CreateWatchiousApp);
-//     await watch.Find<Button>("+1").TapAsync();
-//     watch.Find<Label>("Count: 1");
-// The watch APIs are the preview's stand-ins, which Device sets. Each TestWatch is a new one: nothing that an earlier app stored is on it.
+/// <summary>An app that runs in the test's process, without a watch or a window.</summary>
+/// <remarks>
+/// <code>
+/// await using var watch = await TestWatch.StartAsync(WatchiousProgram.CreateWatchiousApp);
+/// await watch.Find&lt;Button&gt;("+1").TapAsync();
+/// watch.Find&lt;Label&gt;("Count: 1");
+/// </code>
+/// The watch APIs are the preview's stand-ins, which Device sets. Each TestWatch is a new one: nothing that an earlier app
+/// stored is on it.
+/// </remarks>
 public sealed class TestWatch : WatchScreen
 {
     private readonly WatchiousApp _app;
@@ -51,20 +56,25 @@ public sealed class TestWatch : WatchScreen
         }));
     }
 
+    /// <summary>The app's services.</summary>
     public IServiceProvider Services => _app.Services;
 
+    /// <summary>What the watch APIs tell the app, which a test can change.</summary>
     public TestDevice Device { get; }
 
+    /// <summary>The phone with its app.</summary>
     public TestPhone Phone { get; }
 
-    // What the app played through IHaptics, the oldest first.
+    /// <summary>What the app played through IHaptics, the oldest first.</summary>
     public IReadOnlyList<HapticFeedback> Haptics => Read<IReadOnlyList<HapticFeedback>>(() => [.. _haptics]);
 
-    // What the app's ILocalNotifications shows now.
+    /// <summary>What the app's ILocalNotifications shows now.</summary>
     public IReadOnlyList<TestNotification> Notifications => [.. _notifications.Shown.Select(notification => new TestNotification(this, notification))];
 
-    // Starts the app and completes once its first page is there, or the one of the options' Route. As long as a page still loads, it
-    // shows what the user would see meanwhile.
+    /// <summary>Starts the app. As long as a page still loads, it shows what the user would see meanwhile.</summary>
+    /// <param name="createApp">Creates the app, such as WatchiousProgram.CreateWatchiousApp.</param>
+    /// <param name="options">The watch and how to start the app.</param>
+    /// <returns>The watch, once the app's first page is there, or the one of the options' Route.</returns>
     public static async Task<TestWatch> StartAsync(Func<WatchiousApp> createApp, TestWatchOptions? options = null)
     {
         ArgumentNullException.ThrowIfNull(createApp);
@@ -83,6 +93,7 @@ public sealed class TestWatch : WatchScreen
         return watch;
     }
 
+    /// <inheritdoc />
     public override async ValueTask DisposeAsync()
     {
         await _app.DisposeAsync();

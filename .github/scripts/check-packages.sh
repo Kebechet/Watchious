@@ -499,6 +499,22 @@ for id in "${IDS[@]}"; do
         [ -z "$unnamed" ] || error "$id: its THIRD-PARTY-NOTICES.txt doesn't name what it bundles: $(words "$unnamed").$(native_hint "$unnamed")"
     fi
 
+    # The descriptions of the public API, which an editor shows (IntelliSense).
+    while IFS= read -r assembly; do
+        [ -n "$assembly" ] || continue
+        documentation="${assembly%.dll}.xml"
+        grep -qxF "$documentation" <<< "$ENTRIES" || error "$id has no $documentation, so an editor shows no descriptions."
+    done <<< "$(printf '%s\n' "$ENTRIES" | grep -E '^lib/.+\.dll$' || true)"
+    case "$short" in
+        Controls) described='P:Watchious.Controls.Picker.Text' ;;
+        Essentials) described='M:Watchious.Essentials.IHaptics.Play(' ;;
+        *) described= ;;
+    esac
+    if [ -n "$described" ]; then
+        text="$(unzip -p "$PACKAGE" "lib/net10.0/$name.xml" 2>/dev/null | tr -d '\r' | grep -A3 -F "<member name=\"$described" || true)"
+        grep -q '<summary>' <<< "$text" || error "$id: its lib/net10.0/$name.xml doesn't describe $described."
+    fi
+
     symbol_package="$FEED/$id.$VERSION.snupkg"
     if [ "$symbols" = true ]; then
         if [ ! -f "$symbol_package" ]; then

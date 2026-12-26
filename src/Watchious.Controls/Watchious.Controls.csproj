@@ -5,6 +5,7 @@
     <RootNamespace>Watchious</RootNamespace>
     <IsAotCompatible>true</IsAotCompatible>
     <IsPackable>true</IsPackable>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <PackageId>Kebechet.Watchious.Controls</PackageId>
     <Description>Watchious's Razor controls and app builder for watch apps on Wear OS and watchOS.</Description>
     <PackageTags>$(PackageTags);controls;swiftui;compose;navigation</PackageTags>

@@ -1,11 +1,13 @@
 namespace Watchious.Controls;
 
-// How a Label gets from its old text to its new one.
+/// <summary>How a Label gets from its old text to its new one.</summary>
 public enum ContentTransition
 {
-    // At once.
+    /// <summary>At once.</summary>
     Identity,
 
-    // For a number: the digits that change roll to the new ones, up to a larger number and down to a smaller one.
+    /// <summary>
+    /// For a number: the digits that change roll to the new ones, up to a larger number and down to a smaller one.
+    /// </summary>
     NumericText,
 }

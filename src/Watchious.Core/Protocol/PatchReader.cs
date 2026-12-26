@@ -3,12 +3,15 @@ using System.Text;
 
 namespace Watchious.Protocol;
 
-// Reads a patch buffer (see PatchOperation) for hosts written in C#, such as tests and tools.
+/// <summary>Reads a patch buffer (see PatchOperation) for hosts written in C#, such as tests and tools.</summary>
 public ref struct PatchReader
 {
     private readonly ReadOnlySpan<byte> _buffer;
     private int _position;
 
+    /// <summary>Reads the version, which has to be the one of this package.</summary>
+    /// <param name="buffer">The patches of one render batch.</param>
+    /// <exception cref="InvalidDataException">The buffer has another version.</exception>
     public PatchReader(ReadOnlySpan<byte> buffer)
     {
         _buffer = buffer;
@@ -20,24 +23,36 @@ public ref struct PatchReader
         }
     }
 
+    /// <summary>The version in the buffer.</summary>
     public int Version { get; }
 
+    /// <summary>What the current patch does.</summary>
     public PatchOperation Operation { get; private set; }
 
+    /// <summary>The node that the patch changes, or the parent of the child that it changes.</summary>
     public uint NodeId { get; private set; }
 
+    /// <summary>The node that InsertChild places.</summary>
     public uint ChildId { get; private set; }
 
+    /// <summary>The child's place in its parent, or the one that MoveChild takes it from.</summary>
     public int Index { get; private set; }
 
+    /// <summary>The place that MoveChild gives the child, counted after it was taken out.</summary>
     public int ToIndex { get; private set; }
 
+    /// <summary>The type of a new control, or the name of an attribute or event.</summary>
     public string? Name { get; private set; }
 
+    /// <summary>The value of an attribute, or a text.</summary>
     public string? Value { get; private set; }
 
+    /// <summary>The number that the host sends back with the event.</summary>
     public ulong EventHandlerId { get; private set; }
 
+    /// <summary>Goes on to the next patch.</summary>
+    /// <returns>False at the end of the buffer.</returns>
+    /// <exception cref="InvalidDataException">The operation is unknown.</exception>
     public bool Read()
     {
         if (_position == _buffer.Length)

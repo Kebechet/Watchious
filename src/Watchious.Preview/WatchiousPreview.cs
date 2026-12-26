@@ -11,34 +11,53 @@ using Watchious.Hosting;
 
 namespace Watchious.Preview;
 
+/// <summary>How the preview runs.</summary>
 public sealed class WatchiousPreviewOptions
 {
+    /// <summary>The preview's address. http://localhost:5290 by default.</summary>
     public string Url { get; set; } = "http://localhost:5290";
 
+    /// <summary>Whether the browser opens the preview's page, unless one is open already. True by default.</summary>
     public bool OpenBrowser { get; set; } = true;
 
-    // The app's images (Resources/Images); Watchious.Sdk copies them next to the preview.
+    /// <summary>Where the app's images (Resources/Images) are; Watchious.Sdk copies them next to the preview.</summary>
     public string ImagesDirectory { get; set; } = Path.Combine(AppContext.BaseDirectory, "Resources", "Images");
 
-    // The routes that the simulated watch's user can follow (*.gpx) and what its phone answers (phone.json), in the app project's
-    // folder of the same name; Watchious.Sdk copies it next to the preview.
+    /// <summary>
+    /// Where the routes are that the simulated watch's user can follow (*.gpx), and what its phone answers (phone.json).
+    /// </summary>
+    /// <remarks>The app project's folder Simulation; Watchious.Sdk copies it next to the preview.</remarks>
     public string SimulationDirectory { get; set; } = Path.Combine(AppContext.BaseDirectory, "Simulation");
 
-    // Ends the app's IRuntimeSession this long after its start, to try Expiring and Ended without waiting. Null: as on a watch.
+    /// <summary>
+    /// Ends the app's IRuntimeSession this long after its start, to try Expiring and Ended without waiting. Null: as on a
+    /// watch.
+    /// </summary>
     public TimeSpan? RuntimeSessionDuration { get; set; }
 }
 
-// Runs a Watchious app on the desktop: a local page renders it in a watch frame from the same patches the watch hosts
-// get, and sends taps back as events. Each page load starts a new instance of the app. The app runs in this
-// process, so a .NET debugger stops in its pages and services.
+/// <summary>
+/// Runs a Watchious app on the desktop: a local page renders it in a watch frame from the same patches the watch hosts get, and
+/// sends taps back as events.
+/// </summary>
+/// <remarks>
+/// Each page load starts a new instance of the app. The app runs in this process, so a .NET debugger stops in its pages and
+/// services.
+/// </remarks>
 public static class WatchiousPreview
 {
     private const string UrlsArgument = "--urls=";
     private const string SessionSecondsArgument = "--session-seconds=";
 
-    // The generated Main of a Watchious app's preview target:
-    // dotnet run -f net10.0 [-- --urls=... --no-browser --session-seconds=...],
-    // -- --inspector for the live inspector of the app running on a watch, or -- --live for live mode.
+    /// <summary>Runs the preview, the inspector or live mode, by the arguments of the command line.</summary>
+    /// <remarks>
+    /// The generated Main of a Watchious app's preview target: dotnet run -f net10.0 [-- --urls=... --no-browser
+    /// --session-seconds=...], -- --inspector for the live inspector of the app running on a watch, or -- --live for live mode.
+    /// </remarks>
+    /// <param name="createApp">Creates the app, for each page load anew.</param>
+    /// <param name="args">The arguments of the command line.</param>
+    /// <param name="cancellationToken">Ends it, as Ctrl+C does.</param>
+    /// <returns>A task that ends with it.</returns>
     public static async Task RunAsync(Func<WatchiousApp> createApp, string[] args, CancellationToken cancellationToken = default)
     {
         var url = FindArgument(args, UrlsArgument);
@@ -65,6 +84,11 @@ public static class WatchiousPreview
         await RunAsync(createApp, options, cancellationToken);
     }
 
+    /// <summary>Runs the preview.</summary>
+    /// <param name="createApp">Creates the app, for each page load anew.</param>
+    /// <param name="options">How the preview runs.</param>
+    /// <param name="cancellationToken">Ends it, as Ctrl+C does.</param>
+    /// <returns>A task that ends with it.</returns>
     public static async Task RunAsync(Func<WatchiousApp> createApp, WatchiousPreviewOptions options, CancellationToken cancellationToken = default)
     {
         await using var server = Start(createApp, options);

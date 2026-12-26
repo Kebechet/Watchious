@@ -3,42 +3,54 @@ using Microsoft.AspNetCore.Components.Rendering;
 
 namespace Watchious.Controls;
 
-// An image of the app, from Resources/Images like MAUI: <Image Source="logo" /> shows Resources/Images/logo.svg, or a .png or .jpg.
-// Watchious.Sdk puts the images into each platform's app; their names must be lowercase letters, digits and _,
-// starting with a letter, which is what Android requires of resource names. Without a WidthRequest or HeightRequest it has its own
-// size, or less where there is less room. With one of them, or HorizontalOptions Fill, the other side follows its proportions.
-// Source is also an https address, which the watch downloads and keeps, or what ImageSource makes of a picture's bytes.
-// Or a system icon: <Image Icon="Icon.Heart" /> is an SF Symbol on watchOS and a Material icon on Wear OS. A platform's
-// own name (AppleSymbol, MaterialIcon) wins over Icon there, and an icon wins over Source.
+/// <summary>A picture of the app, one from the web, or a system icon.</summary>
+/// <remarks>
+/// An image of the app comes from Resources/Images like MAUI: Source="logo" shows Resources/Images/logo.svg, or a .png or .jpg.
+/// Watchious.Sdk puts the images into each platform's app; their names must be lowercase letters, digits and _, starting with a
+/// letter, which is what Android requires of resource names. Without a WidthRequest or HeightRequest it has its own size, or
+/// less where there is less room. With one of them, or HorizontalOptions Fill, the other side follows its proportions. Source
+/// is also an https address, which the watch downloads and keeps, or what ImageSource makes of a picture's bytes. Or a system
+/// icon: Icon is an SF Symbol on watchOS and a Material icon on Wear OS. A platform's own name (AppleSymbol, MaterialIcon) wins
+/// over Icon there, and an icon wins over Source.
+/// <code>
+/// &lt;Image Source="logo" /&gt;
+/// &lt;Image Icon="Icon.Heart" /&gt;
+/// </code>
+/// </remarks>
 public sealed class Image : View
 {
-    // The file name without its extension.
+    /// <summary>
+    /// The app's image by its file name without the extension, an https address, or what ImageSource makes of a picture's
+    /// bytes.
+    /// </summary>
     [Parameter]
     public string? Source { get; set; }
 
+    /// <summary>One of the system's icons, in the style of each watch.</summary>
     [Parameter]
     public Icon? Icon { get; set; }
 
-    // Any SF Symbol by name, such as "figure.hiking", on watchOS.
+    /// <summary>Any SF Symbol by name, such as "figure.hiking", on watchOS.</summary>
     [Parameter]
     public string? AppleSymbol { get; set; }
 
-    // Any Material icon of the Rounded style by its Compose name, such as "Hiking", on Wear OS.
+    /// <summary>Any Material icon of the Rounded style by its Compose name, such as "Hiking", on Wear OS.</summary>
     [Parameter]
     public string? MaterialIcon { get; set; }
 
-    // The app's image that shows while the one of an https address isn't loaded, or can't be.
+    /// <summary>The app's image that shows while the one of an https address isn't loaded, or can't be.</summary>
     [Parameter]
     public string? Placeholder { get; set; }
 
-    // How the picture is drawn into the Image. An icon always fits.
+    /// <summary>How the picture is drawn into the Image. An icon always fits.</summary>
     [Parameter]
     public Aspect Aspect { get; set; }
 
-    // Draws an icon, or a picture's opaque parts, in one color.
+    /// <summary>Draws an icon, or a picture's opaque parts, in one color.</summary>
     [Parameter]
     public Color? TintColor { get; set; }
 
+    /// <inheritdoc />
     protected override void BuildRenderTree(RenderTreeBuilder builder)
     {
         builder.OpenElement(0, nameof(Image));

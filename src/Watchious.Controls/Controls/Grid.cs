@@ -4,29 +4,38 @@ using Microsoft.AspNetCore.Components.Rendering;
 
 namespace Watchious.Controls;
 
-// SwiftUI's Grid: GridRows whose cells line up in columns, with MAUI's ColumnDefinitions. A cell is placed within its column and row
-// by its HorizontalOptions and VerticalOptions. A child that isn't a GridRow spans all columns.
+/// <summary>SwiftUI's Grid: GridRows whose cells line up in columns, with MAUI's ColumnDefinitions.</summary>
+/// <remarks>
+/// A cell is placed within its column and row by its HorizontalOptions and VerticalOptions. A child that isn't a GridRow spans
+/// all columns.
+/// </remarks>
 public sealed class Grid : View
 {
-    // MAUI's, separated by commas: a width, Auto for that of the widest cell, or a share of the rest with *, so that 2* is twice as
-    // wide as *. Columns without one are Auto.
+    /// <summary>The widths of the columns, as MAUI's and separated by commas: "Auto,*,2*,80".</summary>
+    /// <remarks>
+    /// A width, Auto for that of the widest cell, or a share of the rest with *, so that 2* is twice as wide as *. Columns
+    /// without one are Auto.
+    /// </remarks>
     [Parameter]
     public string? ColumnDefinitions { get; set; }
 
-    // Without it, the platform's default, as in a stack.
+    /// <summary>The space between the columns. Without it, the platform's default, as in a stack.</summary>
     [Parameter]
     public double? ColumnSpacing { get; set; }
 
+    /// <summary>The space between the rows. By default the watch's own.</summary>
     [Parameter]
     public double? RowSpacing { get; set; }
 
-    // The space inside the control, around its content, on its background.
+    /// <summary>The space inside the control, around its content, on its background.</summary>
     [Parameter]
     public Thickness Padding { get; set; }
 
+    /// <summary>The GridRows. Any other control spans all columns.</summary>
     [Parameter]
     public RenderFragment? ChildContent { get; set; }
 
+    /// <inheritdoc />
     protected override void BuildRenderTree(RenderTreeBuilder builder)
     {
         builder.OpenElement(0, nameof(Grid));
@@ -71,12 +80,14 @@ public sealed class Grid : View
     }
 }
 
-// The cells of one row of a Grid, from the first column on.
+/// <summary>The cells of one row of a Grid, from the first column on.</summary>
 public sealed class GridRow : ComponentBase
 {
+    /// <summary>The controls of the row, one for each column.</summary>
     [Parameter]
     public RenderFragment? ChildContent { get; set; }
 
+    /// <inheritdoc />
     protected override void BuildRenderTree(RenderTreeBuilder builder)
     {
         builder.OpenElement(0, nameof(GridRow));

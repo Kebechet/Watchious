@@ -8,21 +8,37 @@ using Watchious.Essentials;
 
 namespace Watchious.Health;
 
+/// <summary>What the app tells about its workouts.</summary>
 public sealed class WatchiousHealthOptions
 {
-    // The page that a tap on a running workout's icon on the Wear OS watch face opens, such as Routes.Workout(). Without
-    // one it opens the app as the user left it, as watchOS always does.
+    /// <summary>
+    /// The page that a tap on a running workout's icon on the Wear OS watch face opens, such as Routes.Workout(). Without one
+    /// it opens the app as the user left it, as watchOS always does.
+    /// </summary>
     public string? WorkoutRoute { get; set; }
 
-    // The workouts that the app offers. RequestPermissions for HealthDataType.ExerciseSession asks an Apple Watch's user for what
-    // those measure; without it for what any workout does, which is nine kinds of distance on top.
+    /// <summary>The workouts that the app offers.</summary>
+    /// <remarks>
+    /// RequestPermissions for HealthDataType.ExerciseSession asks an Apple Watch's user for what those measure; without it for
+    /// what any workout does, which is nine kinds of distance on top.
+    /// </remarks>
     public IReadOnlyCollection<ActivityType>? ActivityTypes { get; set; }
 }
 
+/// <summary>Adds IHealthService and the app's handlers to the app.</summary>
 public static class HealthServiceCollectionExtensions
 {
-    // builder.Services.AddWatchiousHealth(), then inject IHealthService. For watchOS the project declares the entitlement
-    // HealthKit and the usage descriptions HealthRead and HealthWrite; the build fails without them (WATCHIOUS012).
+    /// <summary>Adds IHealthService to the app's services, to inject it then.</summary>
+    /// <remarks>
+    /// <code>
+    /// builder.Services.AddWatchiousHealth();
+    /// </code>
+    /// For watchOS the project declares the entitlement HealthKit and the usage descriptions HealthRead and HealthWrite; the
+    /// build fails without them (WATCHIOUS012).
+    /// </remarks>
+    /// <param name="services">The app's services.</param>
+    /// <param name="configure">Tells about the app's workouts.</param>
+    /// <returns>The same services.</returns>
     public static IServiceCollection AddWatchiousHealth(this IServiceCollection services, Action<WatchiousHealthOptions>? configure = null)
     {
         var options = new WatchiousHealthOptions();
@@ -46,12 +62,20 @@ public static class HealthServiceCollectionExtensions
         return services;
     }
 
+    /// <summary>Adds what the app does with each finished workout.</summary>
+    /// <typeparam name="THandler">The app's class.</typeparam>
+    /// <param name="services">The app's services.</param>
+    /// <returns>The same services.</returns>
     public static IServiceCollection AddWorkoutHandler<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] THandler>(this IServiceCollection services)
         where THandler : class, IWorkoutHandler
     {
         return services.AddTransient<IWorkoutHandler, THandler>();
     }
 
+    /// <summary>Adds what the app does with the heart rates that the watch measures through the day.</summary>
+    /// <typeparam name="THandler">The app's class.</typeparam>
+    /// <param name="services">The app's services.</param>
+    /// <returns>The same services.</returns>
     public static IServiceCollection AddHeartRateHandler<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] THandler>(this IServiceCollection services)
         where THandler : class, IHeartRateHandler
     {

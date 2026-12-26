@@ -9,6 +9,7 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <IsAotCompatible>true</IsAotCompatible>
     <IsPackable>true</IsPackable>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <PackageId>Kebechet.Watchious.Health</PackageId>
     <Description>Watchious's health: permissions, live workouts with heart rate, calories, distance, pace and route, and the heart rate without a workout, HealthKit on watchOS and Health Services on Wear OS, with Kebechet.Maui.Health's types (Kebechet.Types.Health).</Description>
     <PackageTags>$(PackageTags);health;healthkit;health-services;workout;heart-rate</PackageTags>

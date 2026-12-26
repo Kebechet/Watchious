@@ -3,34 +3,46 @@ using Microsoft.AspNetCore.Components.Rendering;
 
 namespace Watchious.Controls;
 
-// What a control that the user writes in has, under the names of MAUI's InputView.
+/// <summary>What a control that the user writes in has, under the names of MAUI's InputView.</summary>
 public abstract class TextInput : View
 {
     private protected TextInput()
     {
     }
 
+    /// <summary>The text in an empty field, such as "Name".</summary>
     [Parameter]
     public string? Placeholder { get; set; }
 
+    /// <summary>What the user typed.</summary>
     [Parameter]
     public string? Text { get; set; }
 
+    /// <summary>The user typed something. @bind-Text uses it.</summary>
     [Parameter]
     public EventCallback<string> TextChanged { get; set; }
 
-    // The user is done: "Done" on an Apple Watch, the keyboard's ✓ on Wear OS. The bound Text is the new one by then.
+    /// <summary>
+    /// The user is done: "Done" on an Apple Watch, the keyboard's ✓ on Wear OS. The bound Text is the new one by then.
+    /// </summary>
     [Parameter]
     public EventCallback Completed { get; set; }
 
+    /// <summary>What the text is for, so that the watch can offer the keys for it.</summary>
     [Parameter]
     public Keyboard Keyboard { get; set; }
 
-    // Counted as string.Length does. What the user writes beyond it is cut off, but not a Text that the page sets.
+    /// <summary>
+    /// How long the text may be, counted as string.Length does. What the user writes beyond it is cut off, but not a Text that
+    /// the page sets.
+    /// </summary>
     [Parameter]
     public int MaxLength { get; set; } = int.MaxValue;
 
-    // Looks as usual, but doesn't open the keyboard. One with IsEnabled="false" is dimmed too.
+    /// <summary>
+    /// Whether the text can only be read. Looks as usual, but doesn't open the keyboard. One with IsEnabled="false" is dimmed
+    /// too.
+    /// </summary>
     [Parameter]
     public bool IsReadOnly { get; set; }
 

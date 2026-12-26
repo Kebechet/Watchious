@@ -1,20 +1,20 @@
 namespace Watchious.Controls;
 
-// SwiftUI's Text.DateStyle: what a Label shows of its Date, in the language and the format of the watch.
+/// <summary>SwiftUI's Text.DateStyle: what a Label shows of its Date, in the language and the format of the watch.</summary>
 public enum DateStyle
 {
-    // 18:05
+    /// <summary>18:05</summary>
     Time,
 
-    // 24 November 2026
+    /// <summary>24 November 2026</summary>
     Date,
 
-    // How far away it is, in the two largest units: 2 hr 23 min.
+    /// <summary>How far away it is, in the two largest units: 2 hr 23 min.</summary>
     Relative,
 
-    // How long ago it was: +2 hours, or -2 hours when it is still to come.
+    /// <summary>How long ago it was: +2 hours, or -2 hours when it is still to come.</summary>
     Offset,
 
-    // A clock that counts down to it and then up: 2:23:16.
+    /// <summary>A clock that counts down to it and then up: 2:23:16.</summary>
     Timer,
 }

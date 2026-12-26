@@ -6,6 +6,8 @@ using Watchious.Navigation;
 
 namespace Watchious.Hosting;
 
+/// <summary>The app: its services and its pages, which a host shows on a watch, in the preview or in a test.</summary>
+/// <remarks>CreateBuilder starts building one.</remarks>
 public sealed class WatchiousApp : IAsyncDisposable
 {
     // Long enough for work of the app's own, such as reading a file, and short enough to wait for at each open dialog.
@@ -31,23 +33,33 @@ public sealed class WatchiousApp : IAsyncDisposable
         _errors = services.GetRequiredService<ErrorReporter>();
     }
 
+    /// <summary>The app's services, such as INavigation, for code outside its pages.</summary>
     public IServiceProvider Services => _services;
 
     private ILaunchRouteHandler LaunchRouteHandler => _services.GetRequiredService<ILaunchRouteHandler>();
 
-    // The http:// address of a Watchious inspector to mirror the app to. The platform hosts set it: watchOS from the
-    // launch argument --watchious-inspector=..., Wear OS from the watchious_inspector intent extra in debuggable
-    // builds only. Set before StartAsync.
+    /// <summary>The http:// address of a Watchious inspector to mirror the app to.</summary>
+    /// <remarks>
+    /// The platform hosts set it: watchOS from the launch argument --watchious-inspector=..., Wear OS from the
+    /// watchious_inspector intent extra in debuggable builds only. Set before StartAsync.
+    /// </remarks>
     public Uri? InspectorUrl { get; set; }
 
+    /// <summary>Starts building an app.</summary>
+    /// <returns>The builder.</returns>
     public static WatchiousAppBuilder CreateBuilder()
     {
         return new WatchiousAppBuilder();
     }
 
-    // Starts the services added with AddHostedService, as in an ASP.NET Core app, once: before the app's first page, such
-    // as Watchious.Messaging's connection to the phone, which has to listen before any page asks for it. StartAsync does
-    // it too. A platform that runs the app without a screen (Wear OS) calls it when the app's process starts.
+    /// <summary>
+    /// Starts the services added with AddHostedService, as in an ASP.NET Core app, once: before the app's first page, such as
+    /// Watchious.Messaging's connection to the phone, which has to listen before any page asks for it.
+    /// </summary>
+    /// <remarks>
+    /// StartAsync does it too. A platform that runs the app without a screen (Wear OS) calls it when the app's process starts.
+    /// </remarks>
+    /// <returns>A task that ends once they have started.</returns>
     public Task StartServicesAsync()
     {
         lock (_servicesLock)
@@ -56,8 +68,13 @@ public sealed class WatchiousApp : IAsyncDisposable
         }
     }
 
-    // Shows the app on a host. On one at a time: a new one takes the app over from the last, with its services and its
-    // stack of pages as they were, as when Wear OS opens another activity. The pages themselves are created anew.
+    /// <summary>Shows the app on a host.</summary>
+    /// <remarks>
+    /// On one at a time: a new one takes the app over from the last, with its services and its stack of pages as they were, as
+    /// when Wear OS opens another activity. The pages themselves are created anew.
+    /// </remarks>
+    /// <param name="host">Where the app shows.</param>
+    /// <returns>A task that ends once the first page is initialized.</returns>
     public async Task StartAsync(IWatchiousHost host)
     {
         Task rendering;
@@ -107,9 +124,15 @@ public sealed class WatchiousApp : IAsyncDisposable
         await rendering;
     }
 
-    // The page that something outside the app asks for, which the ILaunchRouteHandler opens: a tapped notification, a push,
-    // a link. Takes a route ("/detail/7") or a link to one (myapp://detail/7, https://example.com/detail/7), and ignores
-    // what isn't a page of the app. Without a screen the route waits for one, and there for the root page to be rendered.
+    /// <summary>Opens the page that something outside the app asks for: a tapped notification, a push, a link.</summary>
+    /// <remarks>
+    /// The ILaunchRouteHandler opens it. What isn't a page of the app is ignored. Without a screen the route waits for one, and
+    /// there for the root page to be rendered.
+    /// </remarks>
+    /// <param name="routeOrLink">
+    /// A route ("/detail/7") or a link to one (myapp://detail/7, https://example.com/detail/7).
+    /// </param>
+    /// <returns>A task that ends once the page is on the stack, not when it closes.</returns>
     public async Task OpenRouteAsync(string routeOrLink)
     {
         ArgumentNullException.ThrowIfNull(routeOrLink);
@@ -142,22 +165,32 @@ public sealed class WatchiousApp : IAsyncDisposable
         await opening;
     }
 
-    // For the hosts: the open pages and what they keep (IPageState), for RestoreState in the next process. Null when there is
-    // nothing to keep. A host calls it on any thread whenever the watch may end the app.
+    /// <summary>For the hosts: the open pages and what they keep (IPageState), for RestoreState in the next process.</summary>
+    /// <remarks>A host calls it on any thread whenever the watch may end the app.</remarks>
+    /// <returns>Null when there is nothing to keep.</returns>
     public string? SaveState()
     {
         return _navigation.Save();
     }
 
-    // For the hosts, before StartAsync. Does nothing in an app that has shown its pages already.
+    /// <summary>
+    /// For the hosts, before StartAsync: opens the pages that an earlier process of the app had open. Does nothing in an app
+    /// that has shown its pages already.
+    /// </summary>
+    /// <param name="state">What SaveState returned.</param>
     public void RestoreState(string state)
     {
         ArgumentNullException.ThrowIfNull(state);
         _navigation.Restore(state);
     }
 
-    // For the hosts: runs a background task of the app (WatchiousAppBuilder.AddBackgroundTask) and completes when it has, also
-    // when it failed. Returns false when the app has no such task, which an older version of it may have scheduled.
+    /// <summary>
+    /// For the hosts: runs a background task of the app (WatchiousAppBuilder.AddBackgroundTask) and completes when it has, also
+    /// when it failed.
+    /// </summary>
+    /// <param name="id">The task's id.</param>
+    /// <param name="cancellationToken">The watch wants the task to stop.</param>
+    /// <returns>False when the app has no such task, which an older version of it may have scheduled.</returns>
     public async Task<bool> RunBackgroundTaskAsync(string id, CancellationToken cancellationToken)
     {
         var createTask = _services.GetRequiredService<BackgroundTaskRegistry>().Find(id);
@@ -184,8 +217,12 @@ public sealed class WatchiousApp : IAsyncDisposable
         return true;
     }
 
-    // Takes the app off a host that goes away, such as a destroyed activity: its pages are disposed, while the app and its
-    // services live on. Does nothing when the app is on another host by now.
+    /// <summary>
+    /// Takes the app off a host that goes away, such as a destroyed activity: its pages are disposed, while the app and its
+    /// services live on. Does nothing when the app is on another host by now.
+    /// </summary>
+    /// <param name="host">The host that goes away.</param>
+    /// <returns>A task that ends once the pages are disposed.</returns>
     public async Task DetachAsync(IWatchiousHost host)
     {
         await _hostLock.WaitAsync();
@@ -202,6 +239,11 @@ public sealed class WatchiousApp : IAsyncDisposable
         }
     }
 
+    /// <summary>For the hosts: the user did something with a control, or a native view raised an event.</summary>
+    /// <param name="eventHandlerId">The number that the host got with the event.</param>
+    /// <param name="eventName">The event's name, such as "click".</param>
+    /// <param name="value">What the control sends with it, such as the new text of a TextField.</param>
+    /// <returns>A task that ends with the app's event handler.</returns>
     public Task DispatchEventAsync(ulong eventHandlerId, string eventName, string? value)
     {
         if (_renderer is null)
@@ -242,13 +284,19 @@ public sealed class WatchiousApp : IAsyncDisposable
         return route is not null && _navigation.HasPage(route);
     }
 
-    // For an exception nothing in the app caught, such as one from StartAsync or DispatchEventAsync: it is logged, the
-    // app's IWatchiousErrorHandlers get it, and the host shows it. The renderer reports its own.
+    /// <summary>
+    /// For an exception nothing in the app caught, such as one from StartAsync or DispatchEventAsync: it is logged, the app's
+    /// IWatchiousErrorHandlers get it, and the host shows it.
+    /// </summary>
+    /// <remarks>The renderer reports its own.</remarks>
+    /// <param name="exception">The exception.</param>
     public void ReportError(Exception exception)
     {
         _errors.ReportUnhandled(exception);
     }
 
+    /// <summary>Closes the pages, stops the services added with AddHostedService and disposes the rest.</summary>
+    /// <returns>A task that ends once all of it is gone.</returns>
     public async ValueTask DisposeAsync()
     {
         await _hostLock.WaitAsync();

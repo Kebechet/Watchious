@@ -11,6 +11,10 @@ using Watchious.Navigation;
 
 namespace Watchious.Hosting;
 
+/// <summary>
+/// Builds a WatchiousApp, as MAUI's MauiAppBuilder does a MauiApp: its root page, services, theme, notifications and background
+/// work.
+/// </summary>
 public sealed class WatchiousAppBuilder
 {
     private readonly List<PageRoute> _routes = [];
@@ -30,12 +34,16 @@ public sealed class WatchiousAppBuilder
         WatchiousPlatform.AddServices(Services);
     }
 
+    /// <summary>The app's services. Pages get them with @inject, other services in their constructor.</summary>
     public IServiceCollection Services { get; } = new ServiceCollection();
 
-    // The app's log providers and levels, as MauiAppBuilder.Logging. Any page or service injects ILogger<T>.
+    /// <summary>
+    /// The app's log providers and levels, as MauiAppBuilder.Logging. Any page or service injects ILogger&lt;T&gt;.
+    /// </summary>
     public ILoggingBuilder Logging { get; }
 
-    // The root page.
+    /// <summary>Sets the root page.</summary>
+    /// <returns>The same builder.</returns>
     public WatchiousAppBuilder UseWatchiousApp<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] TApp>()
         where TApp : IComponent
     {
@@ -43,8 +51,10 @@ public sealed class WatchiousAppBuilder
         return this;
     }
 
-    // The @page directives of the root page's assembly are added by Watchious's source generator. This adds a route
-    // by hand, for example for a page in another assembly.
+    /// <summary>Adds a page by hand, for example one in another assembly.</summary>
+    /// <remarks>The @page directives of the root page's assembly are added by Watchious's source generator.</remarks>
+    /// <param name="template">The route, as in an @page directive.</param>
+    /// <returns>The same builder.</returns>
     public WatchiousAppBuilder AddRoute<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] TPage>(string template)
         where TPage : IComponent
     {
@@ -52,8 +62,10 @@ public sealed class WatchiousAppBuilder
         return this;
     }
 
-    // The app's defaults, such as the background of every page that sets none (WatchiousTheme). An app that registers
-    // its own ITheme in Services gets that one instead, and this one goes unused.
+    /// <summary>Sets the app's defaults, such as the background of every page that sets none (WatchiousTheme).</summary>
+    /// <remarks>An app that registers its own ITheme in Services gets that one instead, and this one goes unused.</remarks>
+    /// <param name="configure">Changes the theme.</param>
+    /// <returns>The same builder.</returns>
     public WatchiousAppBuilder ConfigureTheme(Action<WatchiousTheme> configure)
     {
         ArgumentNullException.ThrowIfNull(configure);
@@ -61,8 +73,12 @@ public sealed class WatchiousAppBuilder
         return this;
     }
 
-    // Watchious's own texts, such as "Something went wrong", in the app's words and languages: the ones that the resx files of T have
-    // under names such as Watchious.Error (README, "Localization"). The others stay in English.
+    /// <summary>
+    /// Shows Watchious's own texts, such as "Something went wrong", in the app's words and languages: the ones that the resx
+    /// files of T have under names such as Watchious.Error (README, "Localization").
+    /// </summary>
+    /// <remarks>The others stay in English.</remarks>
+    /// <returns>The same builder.</returns>
     public WatchiousAppBuilder UseWatchiousTexts<T>()
     {
         Services.AddSingleton(services =>
@@ -77,17 +93,27 @@ public sealed class WatchiousAppBuilder
         return this;
     }
 
-    // The actions of the app's notifications (ILocalNotifications):
-    //     builder.ConfigureNotifications(notifications => notifications
-    //         .AddCategory("reminder", new NotificationAction("done", "Done"), new NotificationAction("snooze", "Snooze")));
+    /// <summary>Sets the actions and the kinds of the app's notifications (ILocalNotifications).</summary>
+    /// <remarks>
+    /// <code>
+    /// builder.ConfigureNotifications(notifications =&gt; notifications
+    ///     .AddCategory("reminder", new NotificationAction("done", "Done"), new NotificationAction("snooze", "Snooze")));
+    /// </code>
+    /// </remarks>
+    /// <param name="configure">Adds them.</param>
+    /// <returns>The same builder.</returns>
     public WatchiousAppBuilder ConfigureNotifications(Action<NotificationOptions> configure)
     {
         ArgumentNullException.ThrowIfNull(configure);
         return ConfigureNotifications((notifications, _) => configure(notifications));
     }
 
-    // With the app's services, such as the IStringLocalizer<T> of the actions' texts. Runs again when the user changes the
-    // watch's language while the app runs.
+    /// <summary>
+    /// Sets the actions and the kinds of the app's notifications with the app's services, such as the IStringLocalizer&lt;T&gt;
+    /// of the actions' texts. Runs again when the user changes the watch's language while the app runs.
+    /// </summary>
+    /// <param name="configure">Adds them.</param>
+    /// <returns>The same builder.</returns>
     public WatchiousAppBuilder ConfigureNotifications(Action<NotificationOptions, IServiceProvider> configure)
     {
         ArgumentNullException.ThrowIfNull(configure);
@@ -95,7 +121,11 @@ public sealed class WatchiousAppBuilder
         return this;
     }
 
-    // Work that the app does while it is closed, once IBackgroundTasks.Schedule asks for it with this id.
+    /// <summary>
+    /// Adds work that the app does while it is closed, once IBackgroundTasks.Schedule asks for it with this id.
+    /// </summary>
+    /// <param name="id">The task's id.</param>
+    /// <returns>The same builder.</returns>
     public WatchiousAppBuilder AddBackgroundTask<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] TTask>(string id)
         where TTask : class, IBackgroundTask
     {
@@ -104,7 +134,8 @@ public sealed class WatchiousAppBuilder
         return this;
     }
 
-    // Hears how each transfer of IBackgroundTransfers ended.
+    /// <summary>Adds a class that hears how each transfer of IBackgroundTransfers ended.</summary>
+    /// <returns>The same builder.</returns>
     public WatchiousAppBuilder AddBackgroundTransferHandler<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] THandler>()
         where THandler : class, IBackgroundTransferHandler
     {
@@ -112,6 +143,9 @@ public sealed class WatchiousAppBuilder
         return this;
     }
 
+    /// <summary>Builds the app.</summary>
+    /// <returns>The app, which the platform's host starts.</returns>
+    /// <exception cref="InvalidOperationException">UseWatchiousApp hasn't named the root page.</exception>
     public WatchiousApp Build()
     {
         if (_rootComponentType is null)

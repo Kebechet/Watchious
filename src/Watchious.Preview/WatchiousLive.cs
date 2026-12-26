@@ -15,33 +15,45 @@ using Watchious.Hosting;
 
 namespace Watchious.Preview;
 
+/// <summary>How live mode runs.</summary>
 public sealed class WatchiousLiveOptions
 {
     // The WatchiousLive target's default WatchiousLivePort too (Watchious.Sdk.Live.targets).
     internal const int DefaultPort = 5293;
 
-    // http://0.0.0.0:5293 is for an Apple Watch only, as it reaches the computer over the network. A simulator on a remote
-    // Mac comes through the WatchiousLive target's ssh tunnel and a Wear OS device through adb reverse, both to
-    // localhost.
+    /// <summary>The address for the live host. http://localhost:5293 by default.</summary>
+    /// <remarks>
+    /// http://0.0.0.0:5293 is for an Apple Watch only, as it reaches the computer over the network. A simulator on a remote Mac
+    /// comes through the WatchiousLive target's ssh tunnel and a Wear OS device through adb reverse, both to localhost.
+    /// </remarks>
     public string Url { get; set; } = $"http://localhost:{DefaultPort}";
 
-    // As WatchiousInspectorOptions.AccessToken. Another one than this user's own goes to the WatchiousLive target as
-    // WatchiousLiveToken too.
+    /// <summary>
+    /// As WatchiousInspectorOptions.AccessToken. Another one than this user's own goes to the WatchiousLive target as
+    /// WatchiousLiveToken too.
+    /// </summary>
     public string? AccessToken { get; set; }
 
-    // As WatchiousPreviewOptions.ImagesDirectory.
+    /// <summary>Where the app's images are, as WatchiousPreviewOptions.ImagesDirectory.</summary>
     public string ImagesDirectory { get; set; } = Path.Combine(AppContext.BaseDirectory, "Resources", "Images");
 
-    // As WatchiousPreviewOptions.SimulationDirectory.
+    /// <summary>
+    /// Where the simulated watch's routes and phone answers are, as WatchiousPreviewOptions.SimulationDirectory.
+    /// </summary>
     public string SimulationDirectory { get; set; } = Path.Combine(AppContext.BaseDirectory, "Simulation");
 
-    // As WatchiousPreviewOptions.RuntimeSessionDuration.
+    /// <summary>Ends the app's IRuntimeSession early, as WatchiousPreviewOptions.RuntimeSessionDuration.</summary>
     public TimeSpan? RuntimeSessionDuration { get; set; }
 }
 
-// Live mode: the app's C# runs here, under the debugger, and a live host (a watch host app without .NET, on a watch, an
-// emulator or a simulator) draws it with the real SwiftUI or Compose controls. The live host talks plain HTTP, like the
-// inspector's app side, as that is what every watch allows, to these paths after http://<this>/<token>:
+/// <summary>
+/// Live mode: the app's C# runs here, under the debugger, and a live host (a watch host app without .NET, on a watch, an
+/// emulator or a simulator) draws it with the real SwiftUI or Compose controls.
+/// </summary>
+/// <remarks>
+/// The live host talks plain HTTP, like the inspector's app side, as that is what every watch allows.
+/// </remarks>
+// The live host's paths after http://<this>/<token>:
 //   POST /live/start?platform=wearos|watchos&width=&height=&density=&isRound=
 //                                              starts a new instance of the app for the watch's screen (its size in
 //                                              pixels); the response is its session id. The body is what the watch says of
@@ -65,6 +77,11 @@ public sealed class WatchiousLiveOptions
 // A session whose live host asks for nothing for a minute ends too: the live host is gone.
 public static class WatchiousLive
 {
+    /// <summary>Runs live mode.</summary>
+    /// <param name="createApp">Creates the app, for each live host anew.</param>
+    /// <param name="options">How it runs.</param>
+    /// <param name="cancellationToken">Ends it, as Ctrl+C does.</param>
+    /// <returns>A task that ends with it.</returns>
     public static async Task RunAsync(Func<WatchiousApp> createApp, WatchiousLiveOptions options, CancellationToken cancellationToken = default)
     {
         options.AccessToken ??= DevelopmentToken.ReadOrCreate();

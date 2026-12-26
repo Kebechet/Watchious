@@ -1,9 +1,13 @@
 namespace Watchious.Controls;
 
+/// <summary>How the tabs of a TabView are arranged.</summary>
 public enum TabViewStyle
 {
-    // One above the other: the crown and a swipe turn them. A List or ScrollView in one scrolls to its end first.
+    /// <summary>
+    /// One above the other: the crown and a swipe turn them. A List or ScrollView in one scrolls to its end first.
+    /// </summary>
     VerticalPage,
-    // Side by side: a swipe turns them.
+
+    /// <summary>Side by side: a swipe turns them.</summary>
     HorizontalPage,
 }

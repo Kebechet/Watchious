@@ -3,55 +3,75 @@ using Microsoft.AspNetCore.Components.Rendering;
 
 namespace Watchious.Controls;
 
-// SwiftUI's Text, under MAUI's name: Razor reserves <text> (in any casing) inside @if and @foreach blocks, where
-// <Text> would turn into plain markup or fail to compile (by design: https://github.com/dotnet/razor/issues/12620).
-// <Label Style="TextStyle.Title">Count: @count</Label>. The content can mix literal text and values; the host joins
-// it into one native text, so a value change updates just that part.
+/// <summary>A text: SwiftUI's Text, under MAUI's name.</summary>
+/// <remarks>
+/// Razor reserves &lt;text&gt; (in any casing) inside @if and @foreach blocks, where &lt;Text&gt; would turn into plain markup
+/// or fail to compile (by design: <see href="https://github.com/dotnet/razor/issues/12620" />). The content can mix literal
+/// text and values; the host joins it into one native text, so a value change updates just that part.
+/// <code>
+/// &lt;Label Style="TextStyle.Title"&gt;Count: @count&lt;/Label&gt;
+/// </code>
+/// </remarks>
 public sealed class Label : TextControl
 {
+    /// <summary>The size and weight of the text, as one of the styles of the watch. Body by default.</summary>
     [Parameter]
     public TextStyle Style { get; set; } = TextStyle.Body;
 
-    // With it the Label spans the width, as MAUI's does. Without it the Label is as wide as its text, and the lines of a long one
-    // are aligned as its HorizontalOptions place it.
+    /// <summary>Where the lines of the text are.</summary>
+    /// <remarks>
+    /// With it the Label spans the width, as MAUI's does. Without it the Label is as wide as its text, and the lines of a long
+    /// one are aligned as its HorizontalOptions place it.
+    /// </remarks>
     [Parameter]
     public TextAlignment? HorizontalTextAlignment { get; set; }
 
-    // A longer text ends with "…".
+    /// <summary>How many lines the text may have. A longer text ends with "…".</summary>
     [Parameter]
     public int? MaxLines { get; set; }
 
+    /// <summary>A line under the text or through it.</summary>
     [Parameter]
     public TextDecorations TextDecorations { get; set; }
 
-    // SwiftUI's Text(date, style:), in place of the content. The watch keeps the text up to date by itself, also on the always-on screen,
-    // and the page isn't drawn again for it.
+    /// <summary>A date or time, in place of the content: SwiftUI's Text(date, style:).</summary>
+    /// <remarks>
+    /// The watch keeps the text up to date by itself, also on the always-on screen, and the page isn't drawn again for it.
+    /// </remarks>
     [Parameter]
     public DateTimeOffset? Date { get; set; }
 
+    /// <summary>How Date is written.</summary>
     [Parameter]
     public DateStyle DateStyle { get; set; }
 
-    // SwiftUI's Text(timerInterval:countsDown:), which the watch updates too: a countdown from the time between the two to 0:00, where it
-    // stays.
+    /// <summary>The start of a countdown, in place of the content: SwiftUI's Text(timerInterval:countsDown:).</summary>
+    /// <remarks>The watch updates it too: a countdown from the time between the two to 0:00, where it stays.</remarks>
     [Parameter]
     public DateTimeOffset? TimerStart { get; set; }
 
+    /// <summary>The end of the countdown or of the running time.</summary>
     [Parameter]
     public DateTimeOffset? TimerEnd { get; set; }
 
-    // False counts up from 0:00, until the TimerEnd.
+    /// <summary>Whether the timer counts down. False counts up from 0:00, until the TimerEnd.</summary>
     [Parameter]
     public bool CountsDown { get; set; } = true;
 
-    // What stands there while the screen is dimmed, for a value that changes too often to be right on it: "--".
+    /// <summary>
+    /// What stands there while the screen is dimmed, for a value that changes too often to be right on it: "--".
+    /// </summary>
     [Parameter]
     public string? AmbientText { get; set; }
 
-    // With NumericText a counter rolls to its new number, and a timer from second to second.
+    /// <summary>
+    /// How a new text replaces the old one. With NumericText a counter rolls to its new number, and a timer from second to
+    /// second.
+    /// </summary>
     [Parameter]
     public ContentTransition ContentTransition { get; set; }
 
+    /// <summary>The text.</summary>
     [Parameter]
     public RenderFragment? ChildContent { get; set; }
 
@@ -60,6 +80,7 @@ public sealed class Label : TextControl
     // Wear OS can cut only a single line there.
     private bool HasOneLine => LineBreakMode is LineBreakMode.HeadTruncation or LineBreakMode.MiddleTruncation;
 
+    /// <inheritdoc />
     protected override void BuildRenderTree(RenderTreeBuilder builder)
     {
         builder.OpenElement(0, nameof(Label));

@@ -3,29 +3,44 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Watchious.Essentials;
 
+/// <summary>Where and as what the app signs in.</summary>
 public sealed class OAuthSignInOptions
 {
+    /// <summary>The app's id at the server.</summary>
     public string ClientId { get; set; } = "";
 
-    // Only for servers that want one from every client, as Google does. Anyone can read it out of the app.
+    /// <summary>
+    /// The app's secret at the server. Only for servers that want one from every client, as Google does. Anyone can read it out
+    /// of the app.
+    /// </summary>
     public string? ClientSecret { get; set; }
 
-    // The server's device_authorization_endpoint in https://<server>/.well-known/openid-configuration. Not needed when the
-    // tokens come from the phone.
+    /// <summary>Where the app gets a code for the user.</summary>
+    /// <remarks>
+    /// The device_authorization_endpoint in the server's /.well-known/openid-configuration. Not needed when the tokens come
+    /// from the phone.
+    /// </remarks>
     public Uri? DeviceAuthorizationEndpoint { get; set; }
 
-    // The token_endpoint there.
+    /// <summary>Where the app gets its tokens.</summary>
+    /// <remarks>The token_endpoint in the server's /.well-known/openid-configuration.</remarks>
     public Uri? TokenEndpoint { get; set; }
 
-    // Separated by spaces, such as "openid offline_access".
+    /// <summary>What the app may do, separated by spaces, such as "openid offline_access".</summary>
     public string Scope { get; set; } = "";
 
-    // What the server wants besides when it gives a code, such as Auth0's "audience".
+    /// <summary>What the server wants besides when it gives a code, such as Auth0's "audience".</summary>
     public Dictionary<string, string> Parameters { get; } = [];
 }
 
+/// <summary>Adds IOAuthSignIn to the app.</summary>
 public static class OAuthSignInServiceCollectionExtensions
 {
+    /// <summary>Adds IOAuthSignIn to the app's services.</summary>
+    /// <param name="services">The app's services.</param>
+    /// <param name="configure">Sets the ClientId, the TokenEndpoint and what else the server needs.</param>
+    /// <returns>The same services.</returns>
+    /// <exception cref="InvalidOperationException">The ClientId or the TokenEndpoint is missing.</exception>
     public static IServiceCollection AddOAuthSignIn(this IServiceCollection services, Action<OAuthSignInOptions> configure)
     {
         var options = new OAuthSignInOptions();

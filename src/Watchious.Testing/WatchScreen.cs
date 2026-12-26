@@ -5,22 +5,31 @@ using Microsoft.AspNetCore.Components;
 
 namespace Watchious.Testing;
 
+/// <summary>How a test starts an app and looks at it.</summary>
 public abstract class WatchScreenOptions
 {
-    // How long the methods that wait for something do so at most.
+    /// <summary>How long the methods that wait for something do so at most.</summary>
     public TimeSpan Timeout { get; set; } = TimeSpan.FromSeconds(10);
 
-    // The page to open on top of the app's first one, as a tapped notification does: "/session/calm/3".
+    /// <summary>The page to open on top of the app's first one, as a tapped notification does: "/session/calm/3".</summary>
     public string? Route { get; set; }
 
-    // Whether an exception that the app didn't catch fails the test: the next call of WatchScreen or TestControl throws an
-    // AppErrorException with it. False for a test about just that, which reads WatchScreen.Errors.
+    /// <summary>
+    /// Whether an exception that the app didn't catch fails the test: the next call of WatchScreen or TestControl throws an
+    /// AppErrorException with it.
+    /// </summary>
+    /// <remarks>
+    /// False for a test about just that, which reads WatchScreen.Errors.
+    /// </remarks>
     public bool ThrowsAppErrors { get; set; } = true;
 }
 
-// What an app shows, for a test to look at and to use. Only the page on top is there, or the dialog over it, as for a user; what a
-// page has to be scrolled to counts as shown, as do the shown tab of a TabView and the first child of a ViewThatFits. A Virtualize has its first
-// rows, and the others after ScrollToAsync.
+/// <summary>What an app shows, for a test to look at and to use.</summary>
+/// <remarks>
+/// Only the page on top is there, or the dialog over it, as for a user; what a page has to be scrolled to counts as shown, as
+/// do the shown tab of a TabView and the first child of a ViewThatFits. A Virtualize has its first rows, and the others after
+/// ScrollToAsync.
+/// </remarks>
 public abstract class WatchScreen : IAsyncDisposable
 {
     private static readonly TimeSpan PollInterval = TimeSpan.FromMilliseconds(100);
@@ -36,13 +45,13 @@ public abstract class WatchScreen : IAsyncDisposable
         _options = options;
     }
 
-    // The route of the page on top: "/session/calm/3".
+    /// <summary>The route of the page on top: "/session/calm/3".</summary>
     public string Route => Read(() => TopPage()?.Attributes.GetValueOrDefault("Route") ?? "");
 
-    // The Title of the page on top. Empty without one.
+    /// <summary>The Title of the page on top. Empty without one.</summary>
     public string Title => Read(() => TopPage()?.Attributes.GetValueOrDefault("Title") ?? "");
 
-    // The exceptions that the app didn't catch, the oldest first.
+    /// <summary>The exceptions that the app didn't catch, the oldest first.</summary>
     public IReadOnlyList<Exception> Errors => Read<IReadOnlyList<Exception>>(() => [.. _errors]);
 
     // Of the tree, which changes on the app's threads.
@@ -50,60 +59,116 @@ public abstract class WatchScreen : IAsyncDisposable
 
     internal bool HasPage => Read(() => TopPage() is not null);
 
-    // The only control of a kind that shows a text, such as Find<Button>("+1") and Find<Label>("Count: 1"), or that has an
-    // AutomationId. The text is what the user sees of the control (its Text, Title, Header, Footer, Message or Placeholder) or its
-    // Description. Throws a ControlNotFoundException when there is none, or more than one.
+    /// <summary>
+    /// Finds the only control of a kind that shows a text, such as Find&lt;Button&gt;("+1") and Find&lt;Label&gt;("Count: 1"),
+    /// or that has an AutomationId.
+    /// </summary>
+    /// <remarks>
+    /// The text is what the user sees of the control (its Text, Title, Header, Footer, Message or Placeholder) or its
+    /// Description.
+    /// </remarks>
+    /// <typeparam name="TControl">The kind of control.</typeparam>
+    /// <param name="text">The text that it shows.</param>
+    /// <param name="automationId">Its AutomationId.</param>
+    /// <returns>The control.</returns>
+    /// <exception cref="ControlNotFoundException">There is none, or more than one.</exception>
     public TestControl Find<TControl>(string? text = null, string? automationId = null)
         where TControl : IComponent
     {
         return FindOne(new ControlQuery(typeof(TControl), text, automationId), null);
     }
 
-    // Of any kind, a dialog too, whose text is its title or its message.
+    /// <summary>Finds the only control of any kind, a dialog too, whose text is its title or its message.</summary>
+    /// <param name="text">The text that it shows.</param>
+    /// <param name="automationId">Its AutomationId.</param>
+    /// <returns>The control.</returns>
+    /// <exception cref="ControlNotFoundException">There is none, or more than one.</exception>
     public TestControl Find(string? text = null, string? automationId = null)
     {
         return FindOne(new ControlQuery(null, text, automationId), null);
     }
 
-    // From top to bottom. Empty when there is none.
+    /// <summary>Finds the controls of a kind.</summary>
+    /// <typeparam name="TControl">The kind of control.</typeparam>
+    /// <param name="text">The text that they show.</param>
+    /// <param name="automationId">Their AutomationId.</param>
+    /// <returns>The controls, from top to bottom. Empty when there is none.</returns>
     public IReadOnlyList<TestControl> FindAll<TControl>(string? text = null, string? automationId = null)
         where TControl : IComponent
     {
         return FindAll(new ControlQuery(typeof(TControl), text, automationId), null);
     }
 
+    /// <summary>Finds controls of any kind.</summary>
+    /// <param name="text">The text that they show.</param>
+    /// <param name="automationId">Their AutomationId.</param>
+    /// <returns>The controls, from top to bottom. Empty when there is none.</returns>
     public IReadOnlyList<TestControl> FindAll(string? text = null, string? automationId = null)
     {
         return FindAll(new ControlQuery(null, text, automationId), null);
     }
 
-    // For what shows up later, such as once a request has been answered. Throws a TimeoutException when it doesn't.
+    /// <summary>Waits for a control that shows up later, such as once a request has been answered.</summary>
+    /// <typeparam name="TControl">The kind of control.</typeparam>
+    /// <param name="text">The text that it shows.</param>
+    /// <param name="automationId">Its AutomationId.</param>
+    /// <param name="cancellationToken">Stops waiting.</param>
+    /// <returns>The control.</returns>
+    /// <exception cref="TimeoutException">It didn't show up in the options' Timeout.</exception>
     public Task<TestControl> WaitForAsync<TControl>(string? text = null, string? automationId = null, CancellationToken cancellationToken = default)
         where TControl : IComponent
     {
         return WaitForAsync(new ControlQuery(typeof(TControl), text, automationId), cancellationToken);
     }
 
+    /// <summary>Waits for a control of any kind that shows up later.</summary>
+    /// <param name="text">The text that it shows.</param>
+    /// <param name="automationId">Its AutomationId.</param>
+    /// <param name="cancellationToken">Stops waiting.</param>
+    /// <returns>The control.</returns>
+    /// <exception cref="TimeoutException">It didn't show up in the options' Timeout.</exception>
     public Task<TestControl> WaitForAsync(string? text = null, string? automationId = null, CancellationToken cancellationToken = default)
     {
         return WaitForAsync(new ControlQuery(null, text, automationId), cancellationToken);
     }
 
-    // For a row of a Virtualize, of which only those near the screen are there. Looks for it from the first row down, as a user does, and more
-    // items load on the way. Throws a ControlNotFoundException when it isn't there at the end.
+    /// <summary>Scrolls to a row of a Virtualize, of which only those near the screen are there.</summary>
+    /// <remarks>Looks for it from the first row down, as a user does, and more items load on the way.</remarks>
+    /// <typeparam name="TControl">The kind of control.</typeparam>
+    /// <param name="text">The text that it shows.</param>
+    /// <param name="automationId">Its AutomationId.</param>
+    /// <param name="cancellationToken">Stops the search.</param>
+    /// <returns>The control.</returns>
+    /// <exception cref="ControlNotFoundException">It isn't there at the end.</exception>
     public Task<TestControl> ScrollToAsync<TControl>(string? text = null, string? automationId = null, CancellationToken cancellationToken = default)
         where TControl : IComponent
     {
         return ScrollToAsync(new ControlQuery(typeof(TControl), text, automationId), cancellationToken);
     }
 
+    /// <summary>Scrolls to a row of a Virtualize that has a control of any kind.</summary>
+    /// <param name="text">The text that it shows.</param>
+    /// <param name="automationId">Its AutomationId.</param>
+    /// <param name="cancellationToken">Stops the search.</param>
+    /// <returns>The control.</returns>
+    /// <exception cref="ControlNotFoundException">It isn't there at the end.</exception>
     public Task<TestControl> ScrollToAsync(string? text = null, string? automationId = null, CancellationToken cancellationToken = default)
     {
         return ScrollToAsync(new ControlQuery(null, text, automationId), cancellationToken);
     }
 
-    // await watch.WaitUntilAsync(() => watch.FindAll<Label>("Loading").Count == 0);
-    // A control that the condition doesn't find counts as false.
+    /// <summary>Waits until something is so.</summary>
+    /// <remarks>
+    /// <code>
+    /// await watch.WaitUntilAsync(() =&gt; watch.FindAll&lt;Label&gt;("Loading").Count == 0);
+    /// </code>
+    /// A control that the condition doesn't find counts as false.
+    /// </remarks>
+    /// <param name="condition">What to wait for.</param>
+    /// <param name="cancellationToken">Stops waiting.</param>
+    /// <param name="description">The condition's own code, for the error message.</param>
+    /// <returns>A task that ends once it is so.</returns>
+    /// <exception cref="TimeoutException">It wasn't so in the options' Timeout.</exception>
     public Task WaitUntilAsync(
         Func<bool> condition,
         CancellationToken cancellationToken = default,
@@ -146,8 +211,12 @@ public abstract class WatchScreen : IAsyncDisposable
         }
     }
 
-    // As the user does it: the swipe or the back button, which the page may refuse (IPage.IsBackEnabled) or decide itself about
-    // (OnBackButtonPressedAsync). It closes a dialog without an answer, a confirmation before its time is up, and a modal page.
+    /// <summary>
+    /// Goes back as the user does: the swipe or the back button, which the page may refuse (IPage.IsBackEnabled) or decide
+    /// itself about (OnBackButtonPressedAsync).
+    /// </summary>
+    /// <remarks>It closes a dialog without an answer, a confirmation before its time is up, and a modal page.</remarks>
+    /// <returns>Completes once the app has handled it.</returns>
     public Task GoBackAsync()
     {
         var (node, name, value) = Read<(UiNode, string, string?)>(() =>
@@ -175,7 +244,11 @@ public abstract class WatchScreen : IAsyncDisposable
         return UseAsync(node, name, value);
     }
 
-    // As a tapped notification does: the page opens on the app's first one. The app's ILaunchRouteHandler decides.
+    /// <summary>
+    /// Opens a page as a tapped notification does: on the app's first one. The app's ILaunchRouteHandler decides.
+    /// </summary>
+    /// <param name="route">The page's route.</param>
+    /// <returns>Completes once the app has handled it.</returns>
     public async Task OpenRouteAsync(string route)
     {
         ArgumentNullException.ThrowIfNull(route);
@@ -188,7 +261,8 @@ public abstract class WatchScreen : IAsyncDisposable
         Read(ThrowIfFailed);
     }
 
-    // What is on the screen, a control a line. The exceptions of this class have it too.
+    /// <summary>What is on the screen. The exceptions of this class have it too.</summary>
+    /// <returns>A control a line.</returns>
     public string Describe()
     {
         return Read(() =>
@@ -198,6 +272,8 @@ public abstract class WatchScreen : IAsyncDisposable
         });
     }
 
+    /// <summary>Ends the test's use of the watch.</summary>
+    /// <returns>A task that ends once it has.</returns>
     public abstract ValueTask DisposeAsync();
 
     internal TestControl FindOne(ControlQuery query, UiNode? within)

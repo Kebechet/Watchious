@@ -6,9 +6,17 @@ using Watchious.Essentials;
 
 namespace Watchious.Messaging;
 
+/// <summary>Adds IPhoneMessaging and the app's handlers to the app.</summary>
 public static class MessagingServiceCollectionExtensions
 {
-    // builder.Services.AddPhoneMessaging(), then inject IPhoneMessaging.
+    /// <summary>Adds IPhoneMessaging to the app's services, to inject it then.</summary>
+    /// <remarks>
+    /// <code>
+    /// builder.Services.AddPhoneMessaging();
+    /// </code>
+    /// </remarks>
+    /// <param name="services">The app's services.</param>
+    /// <returns>The same services.</returns>
     public static IServiceCollection AddPhoneMessaging(this IServiceCollection services)
     {
         services.AddSingleton<IPhoneMessaging>(CreatePhoneMessaging);
@@ -18,12 +26,20 @@ public static class MessagingServiceCollectionExtensions
         return services;
     }
 
+    /// <summary>Adds what the app does with what the phone sends.</summary>
+    /// <typeparam name="THandler">The app's class.</typeparam>
+    /// <param name="services">The app's services.</param>
+    /// <returns>The same services.</returns>
     public static IServiceCollection AddPhoneMessageHandler<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] THandler>(this IServiceCollection services)
         where THandler : class, IPhoneMessageHandler
     {
         return services.AddTransient<IPhoneMessageHandler, THandler>();
     }
 
+    /// <summary>Adds what the app does with a file from the phone.</summary>
+    /// <typeparam name="THandler">The app's class.</typeparam>
+    /// <param name="services">The app's services.</param>
+    /// <returns>The same services.</returns>
     public static IServiceCollection AddPhoneFileHandler<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] THandler>(this IServiceCollection services)
         where THandler : class, IPhoneFileHandler
     {

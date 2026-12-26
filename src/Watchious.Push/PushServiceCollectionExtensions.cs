@@ -4,9 +4,17 @@ using Watchious.Essentials;
 
 namespace Watchious.Push;
 
+/// <summary>Adds IPushNotifications and the app's handlers to the app.</summary>
 public static class PushServiceCollectionExtensions
 {
-    // builder.Services.AddPushNotifications(), then inject IPushNotifications.
+    /// <summary>Adds IPushNotifications to the app's services, to inject it then.</summary>
+    /// <remarks>
+    /// <code>
+    /// builder.Services.AddPushNotifications();
+    /// </code>
+    /// </remarks>
+    /// <param name="services">The app's services.</param>
+    /// <returns>The same services.</returns>
     public static IServiceCollection AddPushNotifications(this IServiceCollection services)
     {
         services.AddSingleton<PushReceiver>();
@@ -15,6 +23,10 @@ public static class PushServiceCollectionExtensions
         return services;
     }
 
+    /// <summary>Adds what the app does with a push.</summary>
+    /// <typeparam name="THandler">The app's class.</typeparam>
+    /// <param name="services">The app's services.</param>
+    /// <returns>The same services.</returns>
     public static IServiceCollection AddPushHandler<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] THandler>(this IServiceCollection services)
         where THandler : class, IPushHandler
     {

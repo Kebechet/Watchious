@@ -128,6 +128,8 @@ Without the two labels the app has the name that `ApplicationTitle` in the proje
   which now also says [where the logs are](docs/troubleshooting.md#where-the-logs-are) (https://github.com/Kebechet/Watchious/issues/77).
 - **Step-by-step guides** from a new computer to the app on your own watch: [Apple Watch](docs/setup-watchos.md) and
   [Wear OS](docs/setup-wearos.md) (https://github.com/Kebechet/Watchious/issues/78).
+- The editor shows what every control, parameter, service and method is for, and how the two watches differ
+  (https://github.com/Kebechet/Watchious/issues/85).
 - Signing for an Apple Watch by itself (https://github.com/Kebechet/Watchious/issues/88), pictures for the stores, workflows that
   upload to both, and [the way there](docs/shipping.md) (https://github.com/Kebechet/Watchious/issues/90, https://github.com/Kebechet/Watchious/issues/97).
 - `dotnet new watchious` has `--platforms`, `--framework` and `--tests` (https://github.com/Kebechet/Watchious/issues/82,

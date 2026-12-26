@@ -6,7 +6,7 @@ using Watchious.Protocol;
 
 namespace Watchious;
 
-// Sends the native host only what changed: each render batch becomes one buffer of patches (protocol v3).
+/// <summary>Sends the native host only what changed: each render batch becomes one buffer of patches (protocol v3).</summary>
 public sealed class WatchiousRenderer : Renderer
 {
     private readonly IWatchiousHost _host;
@@ -19,6 +19,10 @@ public sealed class WatchiousRenderer : Renderer
     private Task _redraw = Task.CompletedTask;
     private volatile bool _hasRedrawFailed;
 
+    /// <summary>Creates the renderer of one app on one host.</summary>
+    /// <param name="services">The app's services.</param>
+    /// <param name="loggerFactory">The app's logging.</param>
+    /// <param name="host">Where the app shows.</param>
     public WatchiousRenderer(IServiceProvider services, ILoggerFactory loggerFactory, IWatchiousHost host)
         : base(services, loggerFactory)
     {
@@ -27,26 +31,43 @@ public sealed class WatchiousRenderer : Renderer
         UnhandledSynchronizationException += OnUnhandledSynchronizationException;
     }
 
+    /// <inheritdoc />
     public override Dispatcher Dispatcher { get; } = Dispatcher.CreateDefault();
 
-    // The types of elements that cover their earlier siblings of these types, as pages in a navigation stack and the dialog over
-    // them ("Page" and "Dialog" in Watchious.Controls). An event from a covered one is dropped: the user tapped it before the
-    // element that covers it reached the screen, such as the second tap of a double tap on a button that opens a page.
+    /// <summary>
+    /// The types of elements that cover their earlier siblings of these types, as pages in a navigation stack and the dialog
+    /// over them ("Page" and "Dialog" in Watchious.Controls).
+    /// </summary>
+    /// <remarks>
+    /// An event from a covered one is dropped: the user tapped it before the element that covers it reached the screen, such as
+    /// the second tap of a double tap on a button that opens a page.
+    /// </remarks>
     public IReadOnlyCollection<string> CoveringElementTypes { get; init; } = [];
 
-    // The types of elements that join the text in them ("Label" in Watchious.Controls), so that the space in "@Count @Unit" counts.
-    // Elsewhere blank text, such as the line breaks between two controls in the Razor markup, isn't sent to the host.
+    /// <summary>
+    /// The types of elements that join the text in them ("Label" in Watchious.Controls), so that the space in "@Count @Unit"
+    /// counts.
+    /// </summary>
+    /// <remarks>
+    /// Elsewhere blank text, such as the line breaks between two controls in the Razor markup, isn't sent to the host.
+    /// </remarks>
     public IReadOnlyCollection<string> TextElementTypes
     {
         get => _tree.TextElementTypes;
         init => _tree.TextElementTypes = value;
     }
 
-    // Runs around each event handler, on the dispatcher, until the handler has ended.
+    /// <summary>
+    /// Runs around each event handler, on the dispatcher, until the handler has ended. By default nothing but the handler runs.
+    /// </summary>
     public Func<Func<Task>, Task> RunEventHandlerAsync { get; init; } = handler => handler();
 
+    /// <inheritdoc />
     protected override RendererInfo RendererInfo { get; } = new("Watchious", isInteractive: true);
 
+    /// <summary>Renders a component as the root of the app.</summary>
+    /// <param name="componentType">The component.</param>
+    /// <returns>A task that ends once the component and those in it are initialized.</returns>
     public Task AddRootComponentAsync(
         [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] Type componentType)
     {
@@ -59,6 +80,11 @@ public sealed class WatchiousRenderer : Renderer
         });
     }
 
+    /// <summary>The user did something with a control, or a native view raised an event.</summary>
+    /// <param name="eventHandlerId">The number that the host got with the event.</param>
+    /// <param name="eventName">The event's name, such as "click".</param>
+    /// <param name="value">What the control sends with it, such as the new text of a TextField.</param>
+    /// <returns>A task that ends with the event handler.</returns>
     public Task DispatchNativeEventAsync(ulong eventHandlerId, string eventName, string? value)
     {
         return Dispatcher.InvokeAsync(() =>
@@ -73,6 +99,7 @@ public sealed class WatchiousRenderer : Renderer
         });
     }
 
+    /// <inheritdoc />
     protected override Task UpdateDisplayAsync(in RenderBatch renderBatch)
     {
         _patches.Begin();
@@ -149,11 +176,13 @@ public sealed class WatchiousRenderer : Renderer
         await Dispatcher.InvokeAsync(() => _tree.ForgetEventHandlers(eventHandlerIds));
     }
 
+    /// <inheritdoc />
     protected override void HandleException(Exception exception)
     {
         _host.ReportError(exception);
     }
 
+    /// <inheritdoc />
     protected override void Dispose(bool disposing)
     {
         if (disposing)

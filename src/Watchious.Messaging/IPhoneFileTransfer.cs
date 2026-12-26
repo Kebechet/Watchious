@@ -2,23 +2,26 @@ using Watchious.Essentials;
 
 namespace Watchious.Messaging;
 
-// A file on its way to the phone. It goes on when the app is closed.
+/// <summary>A file on its way to the phone. It goes on when the app is closed.</summary>
 public interface IPhoneFileTransfer
 {
-    // Keep the file there until Completion.
+    /// <summary>The file on the watch. Keep it there until Completion.</summary>
     string FilePath { get; }
 
-    // From 0 to 1. Null on Wear OS, which doesn't tell.
+    /// <summary>How much the phone has, from 0 to 1. Null on Wear OS, which doesn't tell.</summary>
     double? Progress { get; }
 
-    // Raised on any thread.
+    /// <summary>The Progress has changed. Raised on any thread.</summary>
     event EventHandler? ProgressChanged;
 
-    // watchOS: completes when the phone has the file. Wear OS: when the Data Layer has it, which takes it to the phone and
-    // doesn't tell when. Fails when the platform couldn't send it, and is cancelled by Cancel.
+    /// <summary>
+    /// Ends with the transfer: on watchOS when the phone has the file, on Wear OS when the Data Layer has it, which takes it to
+    /// the phone and doesn't tell when.
+    /// </summary>
+    /// <remarks>Fails when the platform couldn't send it, and is cancelled by Cancel.</remarks>
     Task Completion { get; }
 
-    // The phone doesn't get the file any more, unless it has it already.
+    /// <summary>Stops the transfer. The phone doesn't get the file any more, unless it has it already.</summary>
     void Cancel();
 }
 

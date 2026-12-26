@@ -3,19 +3,22 @@ using Microsoft.AspNetCore.Components.Rendering;
 
 namespace Watchious.Controls;
 
-// A text and the value that belongs to it, at the two ends of a row: "Distance" and "5.2 km".
+/// <summary>A text and the value that belongs to it, at the two ends of a row: "Distance" and "5.2 km".</summary>
 public sealed class LabeledContent : View
 {
+    /// <summary>What the value is, such as "Distance".</summary>
     [Parameter]
     public string? Text { get; set; }
 
+    /// <summary>The value, such as "5.2 km".</summary>
     [Parameter]
     public string? Value { get; set; }
 
-    // Controls side by side, instead of Value.
+    /// <summary>Controls side by side, instead of Value.</summary>
     [Parameter]
     public RenderFragment? ChildContent { get; set; }
 
+    /// <inheritdoc />
     protected override void BuildRenderTree(RenderTreeBuilder builder)
     {
         builder.OpenElement(0, nameof(LabeledContent));

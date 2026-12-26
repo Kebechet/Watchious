@@ -10,19 +10,27 @@ using Watchious.Preview;
 
 namespace Watchious.Testing;
 
+/// <summary>How a test starts an app on a watch.</summary>
 public sealed class RemoteWatchOptions : WatchScreenOptions
 {
-    // How long the app may take from its start until it shows its first page.
+    /// <summary>How long the app may take from its start until it shows its first page.</summary>
     public TimeSpan StartTimeout { get; set; } = TimeSpan.FromSeconds(60);
 }
 
-// An app that runs on a watch, an emulator or a simulator, with the real watch APIs. A test looks at it and uses it as a TestWatch:
-//     await using var watch = await RemoteWatch.StartAsync(new WearOSApp("com.companyname.myapp"));
-//     await watch.Find<Button>("+1").TapAsync();
-//     watch.Find<Label>("Count: 1");
-// Only a Debug build of the app takes part, which has to be installed. What it stored earlier is still there. Its events go to the app
-// itself and not through the watch's touch screen, and a control counts as shown however the watch draws it. As the app is
-// started anew for each RemoteWatch, two on the same watch can't be used at the same time.
+/// <summary>
+/// An app that runs on a watch, an emulator or a simulator, with the real watch APIs. A test looks at it and uses it as a
+/// TestWatch.
+/// </summary>
+/// <remarks>
+/// <code>
+/// await using var watch = await RemoteWatch.StartAsync(new WearOSApp("com.companyname.myapp"));
+/// await watch.Find&lt;Button&gt;("+1").TapAsync();
+/// watch.Find&lt;Label&gt;("Count: 1");
+/// </code>
+/// Only a Debug build of the app takes part, which has to be installed. What it stored earlier is still there. Its events go to
+/// the app itself and not through the watch's touch screen, and a control counts as shown however the watch draws it. As the
+/// app is started anew for each RemoteWatch, two on the same watch can't be used at the same time.
+/// </remarks>
 public sealed class RemoteWatch : WatchScreen
 {
     private readonly RemoteApp _remoteApp;
@@ -46,10 +54,14 @@ public sealed class RemoteWatch : WatchScreen
         _inspector = WatchiousInspector.Start(new WatchiousInspectorOptions { Url = url, AccessToken = _token, OpenBrowser = false }, _relay);
     }
 
-    // The app's log, the oldest line first: "Information MyApp.HomePage: The page was opened."
+    /// <summary>The app's log, the oldest line first: "Information MyApp.HomePage: The page was opened."</summary>
     public IReadOnlyList<string> Log => Read<IReadOnlyList<string>>(() => [.. _log]);
 
-    // Starts the app, anew when it runs already, and completes once its first page is there, or the one of the options' Route.
+    /// <summary>Starts the app, anew when it runs already.</summary>
+    /// <param name="app">The app and its watch.</param>
+    /// <param name="options">How to start it.</param>
+    /// <param name="cancellationToken">Stops the start.</param>
+    /// <returns>The watch, once the app's first page is there, or the one of the options' Route.</returns>
     public static async Task<RemoteWatch> StartAsync(RemoteApp app, RemoteWatchOptions? options = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(app);
@@ -70,15 +82,23 @@ public sealed class RemoteWatch : WatchScreen
         return watch;
     }
 
-    // Saves what the watch shows as a PNG file that Google Play and the App Store take: as large as the screen, without a frame and without
-    // an alpha channel. It waits until the screen rests, as after an animation. A screen that never does, such as one with a timer, is taken as it
-    // is after 15 seconds.
+    /// <summary>
+    /// Saves what the watch shows as a PNG file that Google Play and the App Store take: as large as the screen, without a
+    /// frame and without an alpha channel.
+    /// </summary>
+    /// <remarks>
+    /// It waits until the screen rests, as after an animation. A screen that never does, such as one with a timer, is taken as
+    /// it is after 15 seconds.
+    /// </remarks>
+    /// <param name="path">The file.</param>
+    /// <param name="cancellationToken">Stops it.</param>
+    /// <returns>A task that ends once the file is there.</returns>
     public async Task TakeScreenshotAsync(string path, CancellationToken cancellationToken = default)
     {
         await SaveScreenshotAsync(path, cancellationToken);
     }
 
-    // Ends the app too.
+    /// <summary>Ends the app too.</summary>
     public override async ValueTask DisposeAsync()
     {
         try

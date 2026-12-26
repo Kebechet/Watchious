@@ -3,27 +3,35 @@ using Microsoft.AspNetCore.Components.Rendering;
 
 namespace Watchious.Controls;
 
-// A wheel of options the crown turns: SwiftUI's Picker on watchOS, Wear OS's Picker. In a List, watchOS shows it as a
-// row that opens the options instead.
-// <Picker Text="Reps" Items="@reps" @bind-SelectedIndex="selected" />
+/// <summary>A wheel of options the crown turns: SwiftUI's Picker on watchOS, Wear OS's Picker.</summary>
+/// <remarks>
+/// In a List, watchOS shows it as a row that opens the options instead.
+/// <code>
+/// &lt;Picker Text="Reps" Items="@reps" @bind-SelectedIndex="selected" /&gt;
+/// </code>
+/// </remarks>
 public sealed class Picker : View
 {
     // Sent as one attribute with the items on separate lines, so an item's own line breaks become spaces.
     private const char ItemSeparator = '\n';
 
-    // The picker's label, which screen readers also read.
+    /// <summary>The picker's label, which screen readers also read.</summary>
     [Parameter]
     public string? Text { get; set; }
 
+    /// <summary>The texts to choose from.</summary>
     [Parameter]
     public IReadOnlyList<string> Items { get; set; } = [];
 
+    /// <summary>The place of the chosen text in Items, from 0 on.</summary>
     [Parameter]
     public int SelectedIndex { get; set; }
 
+    /// <summary>The user chose another one. @bind-SelectedIndex uses it.</summary>
     [Parameter]
     public EventCallback<int> SelectedIndexChanged { get; set; }
 
+    /// <inheritdoc />
     protected override void BuildRenderTree(RenderTreeBuilder builder)
     {
         builder.OpenElement(0, nameof(Picker));

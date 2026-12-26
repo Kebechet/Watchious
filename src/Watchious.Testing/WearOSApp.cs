@@ -1,35 +1,52 @@
 namespace Watchious.Testing;
 
-// An app on a Wear OS watch or emulator, by its ApplicationId.
+/// <summary>An app on a Wear OS watch or emulator.</summary>
+/// <param name="packageName">The app's ApplicationId.</param>
 public sealed class WearOSApp(string packageName) : RemoteApp
 {
     private readonly List<int> _reversedPorts = [];
     private string? _adb;
     private string? _earlierLanguages;
 
-    // As "adb devices" names the watch: "emulator-5554". By default the one in the environment variable ANDROID_SERIAL, or else the only
-    // one there.
+    /// <summary>
+    /// The watch, as "adb devices" names it: "emulator-5554". By default the one in the environment variable ANDROID_SERIAL, or
+    /// else the only one there.
+    /// </summary>
     public string? Serial { get; init; }
 
-    // Takes away what the app has stored, and its permissions, before it starts.
+    /// <summary>Whether to take away what the app has stored, and its permissions, before it starts.</summary>
     public bool ClearsData { get; init; }
 
-    // Starts the app in this language, as if the user had picked it for the app in the watch's settings: "sk-SK". When the test ends, the app
-    // gets back the one it had. It needs Wear OS 4 or later. By default the app has the watch's language.
+    /// <summary>
+    /// The language to start the app in, as if the user had picked it for the app in the watch's settings: "sk-SK".
+    /// </summary>
+    /// <remarks>
+    /// When the test ends, the app gets back the one it had. It needs Wear OS 4 or later. By default the app has the watch's
+    /// language.
+    /// </remarks>
     public string? Language { get; init; }
 
-    // Ports of this computer that the app reaches at "localhost", such as that of a server which the test starts. In the watchOS simulator
-    // all of them are there anyway. ⚠️ Android refuses plain http unless the app allows it.
+    /// <summary>
+    /// Ports of this computer that the app reaches at "localhost", such as that of a server which the test starts.
+    /// </summary>
+    /// <remarks>
+    /// In the watchOS simulator all of them are there anyway. ⚠️ Android refuses plain http unless the app allows it.
+    /// </remarks>
     public IReadOnlyList<int> ComputerPorts { get; init; } = [];
 
-    // By default the Android SDK in the environment variable ANDROID_HOME, or where Android Studio and Visual Studio install it.
+    /// <summary>
+    /// Where the Android SDK is. By default the one in the environment variable ANDROID_HOME, or where Android Studio and
+    /// Visual Studio install it.
+    /// </summary>
     public string? AndroidSdkDirectory { get; init; }
 
+    /// <inheritdoc />
     public override string ToString()
     {
         return $"The app {packageName}";
     }
 
+    /// <inheritdoc />
     protected internal override async Task StartAsync(Uri inspectorUrl, CancellationToken cancellationToken)
     {
         _adb = FindAdb();
@@ -64,6 +81,7 @@ public sealed class WearOSApp(string packageName) : RemoteApp
         }
     }
 
+    /// <inheritdoc />
     protected internal override async Task StopAsync()
     {
         if (_reversedPorts.Count > 0)
@@ -84,6 +102,7 @@ public sealed class WearOSApp(string packageName) : RemoteApp
         }
     }
 
+    /// <inheritdoc />
     protected internal override Task<byte[]> TakeScreenshotAsync(CancellationToken cancellationToken)
     {
         // exec-out, as adb's shell can change the bytes on their way.

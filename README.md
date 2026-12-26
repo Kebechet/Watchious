@@ -462,7 +462,8 @@ through `AddHttpClient`. The build warns the same way about [an iPhone API that 
 
 ## Controls
 
-✅ = built.
+✅ = built. The editor says what each control and parameter is for, in a `.razor` file too: point at its name. The same goes for the
+[watch APIs](#watch-apis).
 
 | Watchious (SwiftUI's names) | watchOS (SwiftUI) | Wear OS (Compose) |
 |---|---|---|

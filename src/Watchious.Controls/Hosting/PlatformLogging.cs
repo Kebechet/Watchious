@@ -3,11 +3,20 @@ using Microsoft.Extensions.Logging;
 
 namespace Watchious.Hosting;
 
+/// <summary>For the hosts: what an app logs before it says otherwise.</summary>
 public static class PlatformLogging
 {
-    // What a host logs before the app says otherwise through builder.Logging: a Debug build from Debug, a Release build
-    // from Information. Blazor's renderer writes several Debug lines for every render, so ASP.NET Core's categories start
-    // at Warning, as in its own templates.
+    /// <summary>
+    /// What a host logs before the app says otherwise through builder.Logging: a Debug build from Debug, a Release build from
+    /// Information.
+    /// </summary>
+    /// <remarks>
+    /// Blazor's renderer writes several Debug lines for every render, so ASP.NET Core's categories start at Warning, as in its
+    /// own templates.
+    /// </remarks>
+    /// <param name="logging">The app's logging.</param>
+    /// <param name="isDebugBuild">Whether it is a Debug build.</param>
+    /// <returns>The same logging.</returns>
     public static ILoggingBuilder UseBuildDefaults(this ILoggingBuilder logging, bool isDebugBuild)
     {
         return logging
