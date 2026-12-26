@@ -56,6 +56,11 @@ struct RootView: View {
             await DebugAutomation.runIfRequested(store: store)
         }
         #endif
+        .onChange(of: store.tree.root.children.isEmpty, initial: true) { _, isEmpty in
+            if !isEmpty {
+                AppStart.firstScreenIsReady()
+            }
+        }
         // For IAppLifecycle and IAmbientMode.
         .onChange(of: scenePhase, initial: true) { _, phase in
             WatchiousAppState.shared.update(phase: phase)
