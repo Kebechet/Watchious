@@ -9,7 +9,7 @@ links to its page, and was read in December 2026.
 - [From CI](#from-ci)
 - [Reading a crash report](#reading-a-crash-report)
 
-Before that: try the app on a real watch ([signing for an Apple Watch](../README.md#signing-for-an-apple-watch)), and go through
+Before that: try the app on a real watch ([Apple Watch](setup-watchos.md#a-real-apple-watch), [Wear OS](setup-wearos.md#a-real-watch)), and go through
 the [Wear OS quality checklist](wear-os-quality.md), which Google's reviewers use.
 
 ## Google Play

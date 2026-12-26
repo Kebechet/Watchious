@@ -192,7 +192,7 @@ public sealed class SigningCommand(ICommandRunner runner, SigningSettings settin
         var reason = $"Xcode couldn't make one: {(errors.Length > 0 ? string.Join(" ", errors) : result.Problem)}";
         // Over ssh, or on a CI machine.
         return reason.Contains("No Accounts", StringComparison.Ordinal) || reason.Contains("No Account for Team", StringComparison.Ordinal)
-            ? $"{reason} Sign in to your Apple account in Xcode (Settings > Accounts) on the Mac, or name an App Store Connect API key with WatchiousAppStoreConnectKeyPath, WatchiousAppStoreConnectKeyId and WatchiousAppStoreConnectIssuerId."
+            ? $"{reason} Sign in to your Apple account in Xcode (Settings > Apple Accounts) on the Mac, or name an App Store Connect API key with WatchiousAppStoreConnectKeyPath, WatchiousAppStoreConnectKeyId and WatchiousAppStoreConnectIssuerId."
             : reason;
     }
 }

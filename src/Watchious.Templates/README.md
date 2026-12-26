@@ -59,6 +59,9 @@ app on a watch, a simulator or an emulator and shows its log.
 ## More
 
 What a first run needs, and the commands: "Try it" in the [Watchious README](https://github.com/Kebechet/Watchious#try-it).
+Step by step, up to the app on your own watch:
+[Apple Watch](https://github.com/Kebechet/Watchious/blob/main/docs/setup-watchos.md),
+[Wear OS](https://github.com/Kebechet/Watchious/blob/main/docs/setup-wearos.md).
 What doesn't work yet: [Known limitations](https://github.com/Kebechet/Watchious#known-limitations). Which versions of .NET, Xcode and the
 watches it needs: [Supported versions](https://github.com/Kebechet/Watchious#supported-versions).
 Building and running on a watch, a simulator or an emulator: its
