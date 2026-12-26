@@ -91,7 +91,9 @@ and shows every control and watch API.
 | Where | What doesn't work | What to do |
 |---|---|---|
 | Both | HTML, CSS, JavaScript, and Blazor component libraries made of them | Watchious's own [controls](#controls), or [a view of your own](#native-views) in SwiftUI and Compose |
-| Both | Complications, Tiles, Smart Stack widgets and watch faces | Planned: https://github.com/Kebechet/Watchious/issues/60, https://github.com/Kebechet/Watchious/issues/61, https://github.com/Kebechet/Watchious/issues/62, https://github.com/Kebechet/Watchious/issues/80 |
+| Apple Watch | Complications and Smart Stack widgets | Planned: https://github.com/Kebechet/Watchious/issues/60, https://github.com/Kebechet/Watchious/issues/61, https://github.com/Kebechet/Watchious/issues/62 |
+| Wear OS | A control or a service for Tiles and complications | [A service of your own in C#](docs/system-integration.md#wear-os-tiles-complications-and-ongoing-activities-in-c), until https://github.com/Kebechet/Watchious/issues/61 and https://github.com/Kebechet/Watchious/issues/62 |
+| Both | Watch faces | Planned: https://github.com/Kebechet/Watchious/issues/80 |
 | Both | A control for a map, a chart, or a date and time | Planned: https://github.com/Kebechet/Watchious/issues/143, https://github.com/Kebechet/Watchious/issues/131, https://github.com/Kebechet/Watchious/issues/130. Until then [a view of your own](#native-views) |
 | Both | A service for Bluetooth accessories, for sound and music, or for purchases | Planned: https://github.com/Kebechet/Watchious/issues/144, https://github.com/Kebechet/Watchious/issues/162, https://github.com/Kebechet/Watchious/issues/164. Until then [Apple's and Google's own APIs](#apples-and-googles-own-apis) from C# |
 | Apple Watch | A C# debugger on the watch and in the simulator | Debug the same pages in the preview or in [live mode](#preview-inspector-and-live-mode), and read the [log](#running-logs-and-quick-changes) |
@@ -389,7 +391,7 @@ top already stays as it is. To do something else first, such as a sign-in, regis
 | A notification | `Route` | `Route` |
 | A running workout | `AddWatchiousHealth(options => options.WorkoutRoute = Routes.Workout())` | watchOS brings the app back as it was |
 | A link | `[IntentFilter]` on the `MainActivity`; `myapp://detail/7` and `https://example.com/detail/7` both open `/detail/7` | the same links; `<WatchiousUrlScheme>myapp</WatchiousUrlScheme>` declares the app's scheme |
-| Your own Android code (a Tile) | an intent with the extra `WatchiousActivity.RouteExtra` | |
+| Your own Android code, such as a [Tile](docs/system-integration.md#a-tile-on-wear-os) | an intent with the extra `WatchiousActivity.RouteExtra` | |
 
 ⚠️ Another app can send a route too, and its query string can fill any `[Parameter]` of the page, so a page checks its parameters
 like any other input. Watchious ignores a route that isn't one of the app's pages.
@@ -1548,7 +1550,9 @@ dependencies {
 
 ## Watch APIs
 
-`Watchious.Essentials` has the watch APIs as C# services, like MAUI Essentials but injected:
+`Watchious.Essentials` has the watch APIs as C# services, like MAUI Essentials but injected. What an app can do outside its own pages, such
+as complications, Tiles, notifications and background work, and what it has to declare for each:
+[Outside the app's pages](docs/system-integration.md).
 
 ```razor
 @inject IHaptics Haptics
@@ -3375,8 +3379,9 @@ which versions are updated by hand.
 - ⚠️ **Not a way to run existing Blazor component libraries.** HTML, CSS and JS interop are not
   available. Watchious has its own set of watch controls.
 
-What a watch app can't have yet, or only another way: [Known limitations](#known-limitations). Complications, Tiles, Smart Stack widgets and
-watch faces are items 13 and 14 of the roadmap below.
+What a watch app can't have yet, or only another way: [Known limitations](#known-limitations). What works today for complications, Tiles,
+Smart Stack widgets and watch faces: [Outside the app's pages](docs/system-integration.md). Watchious's own support for them is items 13 and
+14 of the roadmap below.
 
 ## Roadmap
 
@@ -3442,9 +3447,9 @@ watch faces are items 13 and 14 of the roadmap below.
     the renderer can't draw them. The plan: build and sign an app's own WidgetKit extension on watchOS
     (https://github.com/Kebechet/Watchious/issues/60), data-only complications fed from C# and drawn by platform
     templates (https://github.com/Kebechet/Watchious/issues/61), and Tile and Smart Stack cards from C# templates
-    (https://github.com/Kebechet/Watchious/issues/62). Today a Watchious app has none of them: on watchOS the build
-    can't add a WidgetKit extension to the app, and on Wear OS there is no documentation or sample for a Tile or
-    complication service.
+    (https://github.com/Kebechet/Watchious/issues/62). Today the build can't add a WidgetKit extension
+    to an Apple Watch app, and on Wear OS an app writes its Tile or complication itself, in C#
+    ([how](docs/system-integration.md)).
 14. **Watch faces** (postponed, the way is still to be found). Neither platform runs an app's code on a watch face:
     watchOS doesn't let apps make watch faces, and Wear OS watch faces use Watch Face Format, a declarative format.
     One way to try on Wear OS is generating Watch Face Format from the app's project at build time, and installing it

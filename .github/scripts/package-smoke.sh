@@ -578,6 +578,25 @@ cat > "$WORK_ABS/WatchiousOptional/Platforms/WearOS/google-services.json" <<EOF
   "configuration_version": "1"
 }
 EOF
+# The Tile, the complication and the ongoing activity of docs/system-integration.md, with the packages that the page names.
+if [ "$WATCHOS" != true ]; then
+    page_block() { # <language> <text in the block>
+        tr -d '\r' < "$ROOT/docs/system-integration.md" | awk -v start="\`\`\`$1" -v text="$2" '
+            $0 == start { inside = 1; block = ""; next }
+            /^```$/ { if (inside && index(block, text)) printf "%s", block; inside = 0; next }
+            inside { block = block $0 "\n" }'
+    }
+    wear="$WORK_ABS/WatchiousOptional/Platforms/WearOS"
+    mkdir -p "$wear/Resources/drawable"
+    printf '<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24"><path android:fillColor="#FFFFFF" android:pathData="M4,20L20,20L12,4Z" /></vector>\n' \
+        > "$wear/Resources/drawable/steps.xml"
+    { printf 'using Watchious.Essentials;\n\nnamespace WatchiousOptional;\n\n'; page_block csharp 'class Steps('; } > "$WORK_ABS/WatchiousOptional/Steps.cs"
+    for service in StepsTile StepsComplication TourService; do
+        page_block csharp "class $service " | sed 's/^namespace MyWatchApp;/namespace WatchiousOptional;/' > "$wear/$service.cs"
+        grep -q "class $service " "$wear/$service.cs" || fail "docs/system-integration.md no longer has the code of $service."
+    done
+    add_to_project "$WORK_ABS/WatchiousOptional/WatchiousOptional.csproj" "$(page_block xml Xamarin.AndroidX.Wear.Tiles)"
+fi
 run restore-optional "$DOTNET" restore "$APP2" -nologo
 check_restore WatchiousOptional "${BASE_PACKAGES[@]}" Health Messaging Push
 host_sources="$("$DOTNET" msbuild "$APP2" -nologo -getItem:WatchiousWatchOSHostSource -p:TargetFramework=$FRAMEWORK | tr -d '\r' | tr -s '\\/' '/')"
@@ -671,7 +690,8 @@ if [ "$WATCHOS" != true ]; then
         android.permission.health.READ_HEART_RATE com.google.android.c2dm.permission.RECEIVE \
         com.kebechet.watchious.health.WatchiousWorkoutService \
         com.kebechet.watchious.messaging.WatchiousMessagingService \
-        .WatchiousJobService .WatchiousFirebaseService .WatchiousNotificationReceiver .WatchiousNotificationRestoreReceiver; do
+        .WatchiousJobService .WatchiousFirebaseService .WatchiousNotificationReceiver .WatchiousNotificationRestoreReceiver \
+        .StepsTile .StepsComplication .TourService; do
         grep -F "$name\"" "$LOGS/merged-manifest.txt" > /dev/null \
             || fail "the Wear OS Release app's merged manifest has no $name (log: $LOGS/merged-manifest.txt)."
     done

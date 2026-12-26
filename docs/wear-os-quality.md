@@ -22,7 +22,7 @@ watch faces. WO-V7, WO-V11, WO-P4 and WO-P9 are no longer in use.
 | WO-V5: the app comes back as the user left it | The app | Watchious opens the same pages again. What a page has to remember goes into its [`IPageState`](../README.md#the-apps-lifetime) |
 | WO-V6: icon and name in the launcher | The app | `WatchiousAppIcon` in the project, and `android:label` in `Platforms/WearOS/AndroidManifest.xml` |
 | WO-V8: a scroll bar while scrolling | Watchious | In `ScrollView` and lists |
-| WO-V9, WO-V10: Tiles | Open | Watchious makes no Tiles yet (https://github.com/Kebechet/Watchious/issues/62). For one you write in Kotlin or C# yourself, both rules are yours |
+| WO-V9, WO-V10: Tiles | Open | Watchious makes no Tiles yet (https://github.com/Kebechet/Watchious/issues/62). For [one you write yourself](system-integration.md#a-tile-on-wear-os), both rules are yours |
 | WO-V13: a black background | Watchious | On every page, and [on the always-on screen](../README.md#the-always-on-screen) also where the app has a background of its own. An app that paints its own background has to keep to black |
 | WO-V14: text of at least 12 sp, or 10 sp when it isn't essential | Watchious | `Caption` is 12 sp, and text that gets smaller to fit stays at 12 dp or more. `Footnote` is 10 sp: use it only for what isn't essential |
 | WO-V15: the app's icon, 48x48 dp on black, while the app starts | Watchious | Drawn from the `WatchiousAppIcon`. ⚠️ An app made before this existed sets `android:theme="@style/Theme.Watchious"` in its manifest ([App icon](../src/Watchious.Sdk/README.md#app-icon)) |
