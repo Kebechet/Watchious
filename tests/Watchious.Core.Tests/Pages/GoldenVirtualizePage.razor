@@ -1,0 +1,41 @@
+@* 100 walks, of which C# only sends the ones around those on the screen. Then a few outside a List, and none. *@
+@inherits GoldenPage
+
+@if (State.Step < 3)
+{
+    <List>
+        <Section Header="Walks" Footer="Since 2020">
+            <Virtualize Items="Walks" Context="walk">
+                @if (walk.Number % 3 == 2)
+                {
+                    <Button Text="@walk.Name" BackgroundColor="Colors.DarkSlateBlue" />
+                }
+                else
+                {
+                    <LabeledContent Text="@walk.Name" Value="@($"{walk.Number} km")" />
+                }
+                @if (walk.Number == 1 && State.Step == 1)
+                {
+                    <NavigationLink Text="Its route" Route="/route" />
+                }
+            </Virtualize>
+        </Section>
+    </List>
+}
+else
+{
+    <ScrollView>
+        <VStack>
+            <Label Style="TextStyle.Headline">Walks</Label>
+            <Virtualize Items="Walks" Context="walk">
+                <LabeledContent Text="@walk.Name" Value="@($"{walk.Number} km")" />
+            </Virtualize>
+            <Button Text="Start one" />
+        </VStack>
+    </ScrollView>
+}
+
+@code {
+    private IReadOnlyList<Walk> Walks => AtStep<IEnumerable<int>>([.. Enumerable.Range(1, 100)], [102, 101, .. Enumerable.Range(1, 100)], [102, 101, .. Enumerable.Range(1, 100)], [1, 2, 3], [])
+        .Select(HistoryState.CreateWalk).ToList();
+}

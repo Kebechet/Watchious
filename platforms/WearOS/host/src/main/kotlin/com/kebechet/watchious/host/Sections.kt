@@ -52,15 +52,27 @@ private const val SECONDARY_ALPHA = 0.7f
 // Whether a control is in a section's header or footer, whose text style a Label without a Style has.
 internal val LocalIsInSectionPart = compositionLocalOf { false }
 
-// toolbarItems: of a row with items of the page's toolbar, which has a node only for its place in the list.
-internal class ListItem(val node: UiNode, val isEnabled: Boolean, val toolbarItems: List<ToolbarItem> = emptyList())
+// toolbarItems: of a row with items of the page's toolbar, which has a node only for its place in the list. virtualRows: all the rows of a
+// Virtualize.
+internal class ListItem(
+    val node: UiNode,
+    val isEnabled: Boolean,
+    val toolbarItems: List<ToolbarItem> = emptyList(),
+    val virtualRows: VirtualRows? = null,
+) {
+    val count: Int get() = virtualRows?.count ?: 1
+
+    fun key(index: Int): Any = virtualRows?.key(index) ?: node.id
+
+    fun row(index: Int): ListItem = virtualRows?.row(index) ?: this
+}
 
 // What a List shows, one after the other: its rows, and the header, rows and footer of its sections (Section.cs).
 internal fun UiNode.listItems(isEnabled: Boolean = true): List<ListItem> = children.filterNot { it.takesNoPlace() || it.type == "Spacer" }.flatMap { child ->
-    if (child.type == "Section") {
-        child.listItems(isEnabled && child.attribute("IsEnabled") != "false")
-    } else {
-        listOf(ListItem(child, isEnabled))
+    when (child.type) {
+        "Section" -> child.listItems(isEnabled && child.attribute("IsEnabled") != "false")
+        "Virtualize" -> listOf(ListItem(child, isEnabled, virtualRows = VirtualRows(child, isEnabled)))
+        else -> listOf(ListItem(child, isEnabled))
     }
 }
 

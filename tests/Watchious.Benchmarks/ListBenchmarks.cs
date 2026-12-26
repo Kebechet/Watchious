@@ -11,10 +11,13 @@ public class ListBenchmarks
     [Params(1_000, 5_000)]
     public int Rows { get; set; }
 
+    [Params(false, true)]
+    public bool IsVirtualized { get; set; }
+
     [GlobalSetup]
     public async Task StartAsync()
     {
-        _app = new RowsApp(Rows);
+        _app = new RowsApp(Rows, IsVirtualized);
         await _app.StartAsync();
     }
 
@@ -24,14 +27,14 @@ public class ListBenchmarks
     [Benchmark]
     public async Task FirstRender()
     {
-        await using var app = new RowsApp(Rows);
+        await using var app = new RowsApp(Rows, IsVirtualized);
         await app.StartAsync();
     }
 
     [Benchmark]
     public Task ChangeOneText()
     {
-        var row = _app.Rows.Items[^1];
+        var row = _app.Rows.Items[0];
         row.Text = row.Text == "Run" ? "Walk" : "Run";
         return _app.Rows.Refresh();
     }

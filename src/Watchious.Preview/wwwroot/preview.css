@@ -340,6 +340,15 @@ main {
     flex-direction: column;
 }
 
+/* The rows of a Virtualize that C# hasn't sent. preview.js keeps the scroll position itself. */
+.list > .missing-rows {
+    flex: none;
+}
+
+.list:has(> .missing-rows) {
+    overflow-anchor: none;
+}
+
 .watchos .list > .row {
     align-items: flex-start;
     padding: 10px 12px;

@@ -17,6 +17,8 @@ struct ListRows: View {
                     part("SectionFooter", of: row)
                 }
                 .disabled(row.attribute("IsEnabled") == "false")
+            } else if row.type == "Virtualize" {
+                VirtualRows(node: row, store: store)
             } else {
                 NodeView(node: row, store: store)
                     .foregroundStyle(theme.onSurface.map { AnyShapeStyle($0) } ?? AnyShapeStyle(.foreground))

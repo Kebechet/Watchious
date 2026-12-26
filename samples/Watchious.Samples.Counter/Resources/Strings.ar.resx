@@ -57,6 +57,9 @@
   <data name="Goals" xml:space="preserve">
     <value>الأهداف</value>
   </data>
+  <data name="History" xml:space="preserve">
+    <value>السجل</value>
+  </data>
   <data name="Navigation" xml:space="preserve">
     <value>التنقل</value>
   </data>

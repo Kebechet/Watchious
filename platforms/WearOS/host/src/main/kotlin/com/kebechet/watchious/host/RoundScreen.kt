@@ -225,7 +225,9 @@ private fun UiNode.leastShareOfWidth(): Float = when (type) {
 }
 
 // Its own rows are kept to the screen's width.
-private fun UiNode.isColumn(): Boolean = type == "VStack" || type == "DigitalCrownRotation" || type == "Section" || type == "ViewThatFits"
+private fun UiNode.isColumn(): Boolean = type in COLUMN_TYPES
+
+private val COLUMN_TYPES = setOf("VStack", "DigitalCrownRotation", "Section", "ViewThatFits", "Virtualize", "VirtualizeItem")
 
 private class RoundFit {
     var sides by mutableStateOf(Sides.None)

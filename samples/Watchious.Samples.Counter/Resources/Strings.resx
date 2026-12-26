@@ -57,6 +57,9 @@
   <data name="Goals" xml:space="preserve">
     <value>Goals</value>
   </data>
+  <data name="History" xml:space="preserve">
+    <value>History</value>
+  </data>
   <data name="Navigation" xml:space="preserve">
     <value>Navigation</value>
   </data>

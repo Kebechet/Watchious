@@ -100,12 +100,12 @@ final class GoldenRuntime: @unchecked Sendable {
         answers.signal()
     }
 
-    // The host's controls call it on the main thread. Nobody touches this watch, so only a confirmation has something to tell: that its
-    // time is over.
+    // The host's controls call it on the main thread. Nobody touches this watch, so only a confirmation has something to tell, that its
+    // time is over, and a Virtualize, which of its rows are on the screen.
     func receive(_ eventName: String) {
         if drawnFile == "confirmation" {
             closedConfirmations.signal()
-        } else {
+        } else if eventName != "range" {
             unexpectedEvents.append("\(drawnFile): \(eventName) without a touch")
         }
     }

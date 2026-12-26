@@ -489,6 +489,94 @@ public class TestWatchTests
     }
 
     [Fact]
+    public async Task ScrollTo_ARowOfAVirtualize_FindsItAndLoadsMoreOnTheWay()
+    {
+        // Arrange
+        var history = CreateHistory(100);
+        history.OnLoadMore = async () =>
+        {
+            await Task.Yield();
+            history.Walks.AddRange(Enumerable.Range(history.Walks.Count + 1, 50).Select(HistoryState.CreateWalk));
+        };
+        await using var watch = await StartHistoryAsync(history);
+        var before = watch.FindAll<Label>("Walk 237").Count;
+
+        // Act
+        var row = await watch.ScrollToAsync<Label>("Walk 237", cancellationToken: TestContext.Current.CancellationToken);
+
+        // Assert
+        before.ShouldBe(0);
+        row.IsShown.ShouldBeTrue();
+        history.Walks.Count.ShouldBe(250);
+        await watch.ScrollToAsync<Label>("Walk 1", cancellationToken: TestContext.Current.CancellationToken);
+        row.IsShown.ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task ScrollTo_ARowThatIsntThere_SaysWhatIsAtTheEnd()
+    {
+        // Arrange
+        await using var watch = await StartHistoryAsync(CreateHistory(33));
+
+        // Act
+        var exception = await Should.ThrowAsync<ControlNotFoundException>(
+            () => watch.ScrollToAsync<Label>("Walk 34", cancellationToken: TestContext.Current.CancellationToken));
+
+        // Assert
+        exception.Message.ShouldContain("""
+              Virtualize (rows 16 to 33 of 33)
+                Label "Walk 16"
+            """.ReplaceLineEndings("\n"));
+        exception.Message.ShouldContain("Label \"Walk 33\"");
+    }
+
+    [Fact]
+    public async Task Find_AVirtualize_HasItsFirstRows()
+    {
+        // Arrange
+        await using var watch = await StartHistoryAsync(CreateHistory(33));
+
+        // Act
+        var rows = watch.Find<Virtualize<Walk>>().FindAll<Label>();
+
+        // Assert
+        rows[0].Text.ShouldBe("Walk 1");
+        rows.Count.ShouldBe(10);
+    }
+
+    // A list that never ends.
+    [Fact]
+    public async Task ScrollTo_ARowOfAnEndlessList_GivesUp()
+    {
+        // Arrange
+        var history = CreateHistory(50);
+        history.OnLoadMore = async () =>
+        {
+            await Task.Delay(10);
+            history.Walks.AddRange(Enumerable.Range(history.Walks.Count + 1, 50).Select(HistoryState.CreateWalk));
+        };
+        await using var watch = await StartHistoryAsync(history, TimeSpan.FromMilliseconds(300));
+
+        // Act & Assert
+        await Should.ThrowAsync<TimeoutException>(() => watch.ScrollToAsync<Label>("Run", cancellationToken: TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task ScrollTo_AControlThatIsThere_FindsItWithoutScrolling()
+    {
+        // Arrange
+        var history = CreateHistory(8);
+        await using var watch = await StartHistoryAsync(history);
+
+        // Act
+        var row = await watch.ScrollToAsync("Walk 8", cancellationToken: TestContext.Current.CancellationToken);
+
+        // Assert
+        row.Text.ShouldBe("Walk 8");
+        history.LoadCount.ShouldBe(0);
+    }
+
+    [Fact]
     public async Task ConfigureServices_ReplacesTheAppsOwn()
     {
         // Arrange
@@ -595,6 +683,22 @@ public class TestWatchTests
         var builder = WatchiousApp.CreateBuilder().UseWatchiousApp<LifecyclePage>();
         builder.Services.AddSingleton<LifecycleScript>();
         return builder.Build();
+    }
+
+    private static HistoryState CreateHistory(int count)
+    {
+        return new HistoryState { Walks = [.. Enumerable.Range(1, count).Select(HistoryState.CreateWalk)] };
+    }
+
+    private static Task<TestWatch> StartHistoryAsync(HistoryState history, TimeSpan? timeout = null)
+    {
+        return TestWatch.StartAsync(
+            () => WatchiousApp.CreateBuilder().UseWatchiousApp<VirtualizePage>().Build(),
+            new TestWatchOptions
+            {
+                Timeout = timeout ?? TimeSpan.FromSeconds(10),
+                ConfigureServices = services => services.AddSingleton(history),
+            });
     }
 
     private static WatchiousApp CreateReminderApp()

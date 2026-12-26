@@ -136,7 +136,7 @@ public sealed class TestControl
         {
             if (isVertical && node.Type is "List" or "ScrollView")
             {
-                throw new InvalidOperationException($"A swipe {direction} only scrolls the {node.Type}. A test sees all that is in it without scrolling.");
+                throw new InvalidOperationException($"A swipe {direction} only scrolls the {node.Type}. A test sees all that is in it without scrolling, but for the rows of a Virtualize, which ScrollToAsync finds.");
             }
 
             if (node.Type == "TabView" && isVertical == (node.Attributes.GetValueOrDefault("Style") != "HorizontalPage"))

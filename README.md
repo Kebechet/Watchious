@@ -413,6 +413,7 @@ its code creates a `ClientWebSocket`, a `SocketsHttpHandler` or a class of `Syst
 | ✅ `ViewThatFits` (the first child there is room for) | `ViewThatFits` | a `Layout` of its own |
 | ✅ `ScrollView` | `ScrollView` | `Column` with rotary scrolling |
 | ✅ `List` | `List` | `TransformingLazyColumn` |
+| ✅ `Virtualize` ([a `List`'s rows for many items](#long-lists)) | rows of the `List` | items of the `TransformingLazyColumn` |
 | ✅ `TabView` and its `Tab`s (pages above each other or side by side) | `TabView` with `.verticalPage` or `.page` | `VerticalPager` / `HorizontalPager` with Material's page indicator |
 | ✅ `Section` (rows of a `List` with a header and a footer) | `Section` | `ListHeader` for the list's first row, else `ListSubHeader`; the footer is small text |
 | ✅ `LabeledContent` (a text and its value) | `LabeledContent` | the same as a row of texts |
@@ -441,7 +442,7 @@ its code creates a `ClientWebSocket`, a `SocketsHttpHandler` or a class of `Syst
 > the Razor team keeps by design (https://github.com/dotnet/razor/issues/12620). So the text control keeps MAUI's
 > name. Its content is the text, as in SwiftUI: `<Label>Count: @count</Label>`.
 
-Every control but `Section`, `Tab`, `GridRow`, `Spacer`, `ToolbarItem` and the ones on a Wear OS screen's edges (the `Wear` namespace) has the properties of MAUI's views,
+Every control but `Section`, `Virtualize`, `Tab`, `GridRow`, `Spacer`, `ToolbarItem` and the ones on a Wear OS screen's edges (the `Wear` namespace) has the properties of MAUI's views,
 under MAUI's names, and they look the same on both watches and in the preview:
 
 | Property | What it does |
@@ -1187,6 +1188,45 @@ A settings page is a `List` of `Section`s with labeled rows and rows that open a
 - ⚠️ Don't put a section into another one: a watch has no room for two levels of headers.
 
 The Counter sample's Settings page has all of them.
+
+### Long lists
+
+`@foreach` in a `List` creates every row, in C# and on the watch. For messages or a history of hundreds of items there is `Virtualize`, as in
+Blazor: only the rows on the screen and ten before and after them exist, wherever the user scrolls. The list has its whole length from the start.
+
+```razor
+<List>
+    <Section Header="Messages">
+        <Virtualize Items="messages" ItemKey="message => message.Id" RemainingItemsThresholdReached="LoadMoreAsync" Context="message">
+            <Card Title="@message.Sender" OnClick="() => Open(message)">
+                <Label>@message.Text</Label>
+            </Card>
+        </Virtualize>
+    </Section>
+</List>
+
+@code {
+    private readonly List<Message> messages = [];
+
+    private async Task LoadMoreAsync() => messages.AddRange(await Server.GetMessagesAsync(messages.Count, 50));
+}
+```
+
+- `Items` is any list of the app. Change it and let the page render, as with `@foreach`: the user goes on seeing the same rows when others
+  are added or removed above them, and new ones show up when the list is at its start.
+- `ItemKey` says what stays the same when an item changes, such as its id. Items without it are the same when they are equal, so a
+  `record` with a new value would be a new row.
+- `RemainingItemsThresholdReached` comes once no more than `RemainingItemsThreshold` items are left below the screen, 5 unless set, as in
+  MAUI's `CollectionView`. It comes once for each length of the `Items`, so a load that adds nothing ends it until the user has scrolled
+  back up and down again.
+- Several controls for one item are below each other in one row.
+- With the first 1,000 rows of a list with an icon and a text, the watch gets 2 KB instead of 155 KB, and C# takes a hundredth of the time.
+- ⚠️ What a component in a row remembers, such as an opened detail, is gone once the row is far off the screen. Keep it in the item.
+- ⚠️ A `Transition` of a row doesn't show, as rows come and go by scrolling. A `ToolbarItem` in a row doesn't either.
+- ⚠️ Only a `List` leaves rows out. In a `ScrollView` or a stack all of them are there, and `RemainingItemsThresholdReached` loads them all.
+- A user who scrolls faster than the watch gets the rows sees empty ones for a moment, as high as they were or as the last one drawn.
+
+The Counter sample's History page is a list of 1,000 walks, of which it loads 100 at a time.
 
 ### Paged screens
 
@@ -2399,6 +2439,7 @@ NativeAOT has no C# debugger on Apple Watch, so Watchious brings two development
     WebSocket version was refused on an Apple Watch SE 3. Debug watch builds allow plain HTTP on the local network
     (`NSAllowsLocalNetworking`). The HTTP version works on an Apple Watch SE 3, with clicks from the page and live
     sensor values.
+  - A [`Virtualize`](#long-lists) has the rows there that are near the watch's screen, and empty places for the others.
   - ⚠️ **Keep the watch's screen on.** watchOS runs an app only while its screen is on: an app started while the
     screen is off stays in the background, suspended, and reaches the inspector once the user raises the wrist.
 - **Live mode:** `dotnet run -f net10.0 -- --live` runs the app's C# on the computer, where a .NET debugger works (to
@@ -2611,6 +2652,7 @@ runs, and has the package at the version of the app's `Kebechet.Watchious.Sdk`:
 | `watch.FindAll<Label>()` | All of them, from top to bottom |
 | `watch.Find<Section>("Sound").Find<Toggle>()` | Only in that section, card or other control |
 | `watch.WaitForAsync<Label>("Synced")`, `watch.WaitUntilAsync(() => ...)` | What shows up later: ten seconds at most, or the options' `Timeout` |
+| `watch.ScrollToAsync<Label>("Walk 237")` | A row of a [`Virtualize`](#long-lists), which has only its first rows until then. It scrolls from the first one down, and the page loads more on the way. |
 | `watch.Route`, `watch.Title`, `watch.Describe()` | The page on top, and all that it shows as a text |
 
 **What a user does.** Each action completes once the app has handled it, or waits for something itself, such as the answer to a dialog. It
@@ -2684,7 +2726,8 @@ It starts a Debug build that is on the watch already (`dotnet build -t:Run` puts
 - There is one app on a watch, so these tests can't run side by side. With xUnit, `[assembly: Parallelization(Mode = ParallelMode.None)]`
   sees to that.
 
-⚠️ `RemoteWatch` calls the app's handlers and doesn't touch the glass. It finds a button that lies outside the screen, too.
+⚠️ `RemoteWatch` calls the app's handlers and doesn't touch the glass. It finds a button that lies outside the screen, too, and
+`ScrollToAsync` doesn't move the list on the watch, whose rows are empty then. Take a picture before it.
 
 ## Project and packaging
 
@@ -3099,7 +3142,8 @@ and 14 of the roadmap below).
    29 bytes instead of 569, and adding a row to a 50-row list 243 bytes instead of 13,965. On a Galaxy Watch7,
    50 counter taps grew the app's memory by 8.6 MB instead of 10.9 MB. When a host can't apply a batch, the
    renderer sends it the whole tree again. `dotnet run -c Release --project tests/Watchious.Benchmarks` measures
-   the changes of lists with 1,000 and 5,000 rows on the computer, and with `-- sizes` prints their bytes.
+   the changes of lists with 1,000 and 5,000 rows on the computer, and with `-- sizes` prints their bytes. In a
+   [`Virtualize`](#long-lists) only the rows near the screen exist.
 5. ✅ **Controls and navigation:** the controls under SwiftUI's names, the rest of the planned controls including
    `List`, and navigation with typed routes. ✅ All controls in the table above, and navigation (`@page` routes,
    `INavigation`, generated `Routes` helpers, native back on both platforms). ✅ System icons for `Image`: a shared set

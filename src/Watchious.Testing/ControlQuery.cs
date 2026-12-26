@@ -89,6 +89,12 @@ internal sealed class ControlQuery
             return node.Type != "Page";
         }
 
+        // Virtualize<Message>: the tree doesn't say of what its items are.
+        if (_type.IsGenericType)
+        {
+            return _type.Name.Split('`')[0] == node.Type;
+        }
+
         // "Label", and "Wear.TimeText". A page and a dialog are no controls.
         var type = Controls.GetType($"Watchious.Controls.{node.Type}");
         return type is not null && (_type.IsAssignableFrom(type) || (_type.IsSubclassOf(type) && HasViewName(node, _type)));

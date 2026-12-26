@@ -693,11 +693,11 @@ function create(id, type) {
     return node;
 }
 
-// A Label shows the text inside it, so a change to that text redraws the Label. And a List shows what is in its sections, and a Grid
-// what is in its rows.
+// A Label shows the text inside it, so a change to that text redraws the Label. And a List shows what is in its sections and in a
+// Virtualize, and a Grid what is in its rows.
 function markChanged(node) {
     changedNodes.add(node);
-    if ((node.type === "#text" || node.type === "GridRow" || sectionTypes.has(node.type)) && node.parent) {
+    if ((node.type === "#text" || node.type === "GridRow" || sectionTypes.has(node.type) || virtualTypes.has(node.type)) && node.parent) {
         markChanged(node.parent);
     }
 }
@@ -778,8 +778,19 @@ function createElement(node) {
         }
         case "ScrollView":
             return element("div", "scroll-view");
-        case "List":
-            return element("div", "list");
+        case "List": {
+            const list = element("div", "list");
+            list.onscroll = () => followVirtualRows(node);
+            return list;
+        }
+        case "Virtualize": {
+            const rows = element("div", "vstack");
+            rows.missingAbove = newNode(-5, "MissingRows", element("div", "missing-rows"));
+            rows.missingBelow = newNode(-6, "MissingRows", element("div", "missing-rows"));
+            return rows;
+        }
+        case "VirtualizeItem":
+            return element("div", "vstack");
         case "VStack":
             return element("div", "vstack");
         case "HStack":
@@ -1189,6 +1200,9 @@ function render(node) {
                     child.element.classList.toggle("first", child === first);
                     return unwrapped(child);
                 }
+                if (child.type === "MissingRows") {
+                    return child.element;
+                }
                 return wrap(child, "row");
             }));
             return;
@@ -1202,6 +1216,20 @@ function render(node) {
             if (!isInList(node)) {
                 target.style.gap = `${defaultSpacing}px`;
                 setChildren(target, node.children.filter((child) => !isEmptyPart(child)).map(unwrapped));
+            }
+            return;
+        case "Virtualize":
+            // In a List its rows are the List's (listItems), and only those near the screen exist. Anywhere else all of them do.
+            if (!isInList(node)) {
+                target.style.gap = `${defaultSpacing}px`;
+                setChildren(target, node.children.map(rowOfItem).map(unwrapped));
+                tellShownRows(node, 0, itemIds(node).length - 1);
+            }
+            return;
+        case "VirtualizeItem":
+            if (rowOfItem(node) === node) {
+                target.style.gap = `${defaultSpacing}px`;
+                setChildren(target, node.children.map(unwrapped));
             }
             return;
         case "LabeledContent": {
@@ -2004,12 +2032,117 @@ function renderCurvedText(id, text, target, depth = 14) {
 }
 
 const sectionTypes = new Set(["Section", "SectionHeader", "SectionFooter"]);
+const virtualTypes = new Set(["Virtualize", "VirtualizeItem"]);
 
-// What a List shows, one after the other: its rows, and the header, rows and footer of its sections (Section.cs).
+// What a List shows, one after the other: its rows, the header, rows and footer of its sections (Section.cs), and the rows of a Virtualize
+// (Virtualize.cs) that C# has sent, with a place for the others.
 function listItems(node) {
     return node.children
         .filter((child) => !isEmptyPart(child) && child.type !== "Spacer")
-        .flatMap((child) => (child.type !== "Section" ? [child] : isVisible(child) ? listItems(child) : []));
+        .flatMap((child) => {
+            if (child.type === "Section") {
+                return isVisible(child) ? listItems(child) : [];
+            }
+            return child.type === "Virtualize"
+                ? [child.element.missingAbove, ...child.children.map(rowOfItem), child.element.missingBelow]
+                : [child];
+        });
+}
+
+// One control is the row itself, with its place and its background. Several are a stack.
+function rowOfItem(item) {
+    const controls = item.children.filter(isShown);
+    return controls.length === 1 ? controls[0] : item;
+}
+
+// Of all the items of a Virtualize: "1001-1020,1-1000".
+function itemIds(node) {
+    const ranges = attribute(node, "ItemIds") ?? "";
+    if (node.idRanges !== ranges) {
+        node.idRanges = ranges;
+        node.ids = ranges.split(",").filter(Boolean).flatMap((range) => {
+            const [first, last = first] = range.split("-").map(Number);
+            return Array.from({ length: last - first + 1 }, (_, index) => first + index);
+        });
+    }
+    return node.ids;
+}
+
+function virtualLists(node) {
+    return node.children.flatMap((child) => (child.type === "Virtualize" ? [child] : child.type === "Section" && isVisible(child) ? virtualLists(child) : []));
+}
+
+// Where the rows of a Virtualize in a List are, also those that C# hasn't sent, which count as high as the others are on average. Null while
+// none is on the screen.
+function measureRows(node, list) {
+    const ids = itemIds(node);
+    const firstIndex = node.children.length === 0 ? 0 : ids.indexOf(Number(attribute(node.children[0], "ItemId")));
+    const rows = node.children.map(rowOfItem).map((row) => row.wrapper ?? row.element);
+    const boxes = rows.map((row) => row.getBoundingClientRect());
+    if (rows.length === 0 || !(boxes.at(-1).bottom > boxes[0].top)) {
+        return null;
+    }
+    const gap = parseFloat(getComputedStyle(list.element).rowGap) || 0;
+    const step = (boxes.at(-1).bottom + gap - boxes[0].top) / rows.length;
+    const indexAt = (y) => {
+        if (y < boxes[0].top) {
+            return firstIndex - Math.ceil((boxes[0].top - y) / step);
+        }
+        const index = boxes.findIndex((box) => y < box.bottom + gap);
+        return index >= 0 ? firstIndex + index : firstIndex + rows.length + Math.floor((y - boxes.at(-1).bottom - gap) / step);
+    };
+    return { ids, firstIndex, rows, boxes, gap, step, indexAt };
+}
+
+function placeMissingRows(list) {
+    for (const node of virtualLists(list)) {
+        const measured = measureRows(node, list);
+        const above = measured?.firstIndex ?? 0;
+        const below = measured ? measured.ids.length - above - measured.rows.length : 0;
+        for (const [missing, count] of [[node.element.missingAbove, above], [node.element.missingBelow, below]]) {
+            missing.element.hidden = count === 0;
+            missing.element.style.height = count === 0 ? "" : `${count * measured.step - measured.gap}px`;
+        }
+    }
+}
+
+// Once the user has scrolled, a List with a Virtualize holds on to the row in its middle, as the watches do.
+function holdRow(list) {
+    const { held, element: area } = list;
+    if (held && area.scrollTop > 0 && held.row.isConnected) {
+        area.scrollTop += held.row.getBoundingClientRect().top - held.top;
+    }
+}
+
+// Tells C# which of the rows are on the screen, so that it sends the ones around them.
+function followVirtualRows(list) {
+    const virtual = virtualLists(list);
+    if (virtual.length === 0) {
+        return;
+    }
+    const area = list.element.getBoundingClientRect();
+    list.held = null;
+    for (const node of virtual) {
+        const measured = measureRows(node, list);
+        if (!measured) {
+            continue;
+        }
+        tellShownRows(node, Math.max(measured.indexAt(area.top), 0), Math.min(measured.indexAt(area.bottom), measured.ids.length - 1));
+        const middle = measured.boxes.findIndex((box) => box.top <= area.top + area.height / 2 && box.bottom + measured.gap > area.top + area.height / 2);
+        if (middle >= 0) {
+            list.held = { row: measured.rows[middle], top: measured.boxes[middle].top };
+        }
+    }
+}
+
+// The inspector's app has the rows that its own watch shows.
+function tellShownRows(node, first, last) {
+    const shown = `${node.idRanges} ${first} ${last}`;
+    if (isInspector || first > last || node.toldRows === shown) {
+        return;
+    }
+    node.toldRows = shown;
+    send(node, "range", `${first} ${last}`);
 }
 
 // A section's header or footer whose controls are all gone.
@@ -2018,12 +2151,15 @@ function isEmptyPart(node) {
 }
 
 function isShown(node) {
-    return isVisible(node) && !node.type.startsWith("Wear.") && node.type !== "ToolbarItem" && !isEmptyPart(node);
+    return isVisible(node) && !node.type.startsWith("Wear.") && node.type !== "ToolbarItem" && node.type !== "MissingRows" && !isEmptyPart(node);
 }
 
 // Whether it is the List's row itself, and not a part of one.
 function isInList(node) {
-    return node.parent?.type === "List" || (node.parent?.type === "Section" && isInList(node.parent));
+    const { parent } = node;
+    return parent?.type === "List"
+        || ((parent?.type === "Section" || parent?.type === "Virtualize") && isInList(parent))
+        || (parent?.type === "VirtualizeItem" && rowOfItem(parent) === node && isInList(parent));
 }
 
 // A control's HorizontalOptions and VerticalOptions (MAUI's LayoutOptions, see LayoutOptions.cs), with the hosts' rules.
@@ -2193,7 +2329,10 @@ function fitPage() {
     const scrolled = [...watch.querySelectorAll(".list, .scroll-view")].filter((area) => area.scrollTop > 0).map((area) => [area, area.scrollTop]);
     const page = shownScreen();
     showOverflow(page, page?.overflow && !scrolls(page) && neededHeight(page) >= page.overflow.leastHeight);
+    const lists = page ? [...descendants(page)].filter((node) => node.type === "List" && isVisible(node)) : [];
+    lists.forEach(placeMissingRows);
     fitContent();
+    lists.forEach(placeMissingRows);
     if (page && !page.overflow && !scrolls(page) && neededHeight(page) > shownWatch.height + 0.5) {
         showOverflow(page, true);
         fitContent();
@@ -2202,6 +2341,8 @@ function fitPage() {
     for (const [area, top] of scrolled) {
         area.scrollTop = top;
     }
+    lists.forEach(holdRow);
+    lists.forEach(followVirtualRows);
 }
 
 // A page or a tab without a List, ScrollView or TabView shows what is in it as it is where that fits, otherwise in a ScrollView, as the
@@ -2574,7 +2715,7 @@ function innerSpace(row) {
     if (row.type === "SectionFooter") {
         return { side: 14, top: 4, bottom: 8 };
     }
-    return row.type === "LabeledContent" && (row.parent.type === "Section" || row.parent.type === "List") ? { side: 14, top: 4, bottom: 4 } : { side: 0, top: 0, bottom: 0 };
+    return row.type === "LabeledContent" && (row.parent.type === "Section" || isInList(row)) ? { side: 14, top: 4, bottom: 4 } : { side: 0, top: 0, bottom: 0 };
 }
 
 // A row is never narrower than this: a corner that is a little off the screen reads better than half a word on each line.
@@ -2615,7 +2756,7 @@ function thickness(node, name) {
 
 const keepWidthOptions = ["Start", "Center", "End"];
 const stretchingTypes = new Set(["Button", "NavigationLink", "LabeledContent", "Toggle", "TextField", "Editor", "NativeView"]);
-const stackTypes = new Set(["VStack", "DigitalCrownRotation", "Section"]);
+const stackTypes = new Set(["VStack", "DigitalCrownRotation", "Section", "Virtualize", "VirtualizeItem"]);
 // Whose own rows are kept to the round screen's width.
 const columnTypes = new Set([...stackTypes, "ViewThatFits"]);
 // In which a control can take the height that the others leave.

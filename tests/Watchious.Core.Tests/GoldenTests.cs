@@ -28,6 +28,7 @@ public class GoldenTests
         ["list"] = () => RecordRowsAsync("List"),
         ["scroll-view"] = () => RecordRowsAsync("ScrollView"),
         ["sections"] = () => RecordStepsAsync<GoldenSectionPage>("Settings in sections that change, come and go.", 5),
+        ["virtualize"] = RecordVirtualizeAsync,
         ["row-buttons"] = () => RecordStepsAsync<GoldenRowButtonsPage>("Buttons in a List's rows: one that is the row, and others that are a part of it.", 2),
         ["button-styles"] = () => RecordStepsAsync<GoldenButtonStylesPage>("Buttons in every style.", 5),
         ["button-content"] = () => RecordStepsAsync<GoldenButtonContentPage>("Buttons with an icon and a second text, small ones, and ones in a List.", 6),
@@ -198,6 +199,25 @@ public class GoldenTests
         await using var app = CreateApp<TPage>(state);
         await app.StartAsync(host);
         for (state.Step = 1; state.Step < steps; state.Step++)
+        {
+            await state.RefreshAsync();
+        }
+
+        return host;
+    }
+
+    private static async Task<GoldenHost> RecordVirtualizeAsync()
+    {
+        var state = new GoldenState();
+        var host = new GoldenHost("The rows near the screen of a long list, whose others have only a place, and a short one outside a List.");
+        await using var app = CreateApp<GoldenVirtualizePage>(state);
+        await app.StartAsync(host);
+        state.Step = 1;
+        await state.RefreshAsync();
+        state.Step = 2;
+        host.Comment("The host shows the rows from 40 to 45");
+        await app.DispatchEventAsync(host.Tree.Root.Single("Virtualize").Events["range"], "range", "40 45");
+        for (state.Step = 3; state.Step < 5; state.Step++)
         {
             await state.RefreshAsync();
         }

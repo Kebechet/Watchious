@@ -4,7 +4,7 @@ using Watchious.Benchmarks;
 // dotnet run -c Release --project tests/Watchious.Benchmarks -- sizes
 if (args is ["sizes"])
 {
-    await PatchSizes.PrintAsync(Console.Out, 50, 1_000, 5_000);
+    await PatchSizes.PrintAsync(Console.Out);
     return;
 }
 
