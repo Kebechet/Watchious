@@ -39,26 +39,29 @@ internal static class PreviewEssentials
         services.AddSingleton<ISecureStorage>(SecureStorage);
         services.AddSingleton<IAppLifecycle>(provider => new PreviewAppLifecycle(watch, provider.GetRequiredService<WatchEvents>()));
         services.AddSingleton<IAmbientMode>(provider => new PreviewAmbientMode(
-            watch, provider.GetRequiredService<WatchEvents>(), provider.GetService<TimeProvider>() ?? TimeProvider.System));
+            watch, Events(provider), Clock(provider)));
         services.AddSingleton(provider => new PreviewLocalNotifications(
             watch,
             provider.GetRequiredService<IPermissions>(),
             provider.GetRequiredService<NotificationResponses>(),
             provider.GetRequiredService<NotificationOptions>(),
             PreviewLog(provider.GetRequiredService<ILoggerFactory>()),
-            provider.GetService<TimeProvider>() ?? TimeProvider.System));
+            Clock(provider)));
         services.AddSingleton<ILocalNotifications>(provider => provider.GetRequiredService<PreviewLocalNotifications>());
         services.AddSingleton<IBackgroundTasks, PreviewBackgroundTasks>();
         services.AddSingleton<IBackgroundTransfers, PreviewBackgroundTransfers>();
-        services.AddSingleton<IGeolocation, PreviewGeolocation>();
-        services.AddSingleton<IAccelerometer, PreviewAccelerometer>();
-        services.AddSingleton<IGyroscope, PreviewGyroscope>();
-        services.AddSingleton<IMagnetometer, PreviewMagnetometer>();
-        services.AddSingleton<ICompass, PreviewCompass>();
-        services.AddSingleton<IBarometer, PreviewBarometer>();
-        services.AddSingleton<IOrientationSensor, PreviewOrientationSensor>();
+        services.AddSingleton(provider => new SimulatedMovement(watch, PreviewLog(provider.GetRequiredService<ILoggerFactory>()), Clock(provider)));
+        services.AddSingleton<IGeolocation>(provider => new PreviewGeolocation(
+            watch, Movement(provider), provider.GetRequiredService<IPermissions>(), Events(provider), Clock(provider)));
+        services.AddSingleton<IAccelerometer>(provider => new PreviewAccelerometer(Movement(provider), Events(provider), Clock(provider)));
+        services.AddSingleton<IGyroscope>(provider => new PreviewGyroscope(Movement(provider), Events(provider), Clock(provider)));
+        services.AddSingleton<IMagnetometer>(provider => new PreviewMagnetometer(watch, Movement(provider), Events(provider), Clock(provider)));
+        services.AddSingleton<ICompass>(provider => new PreviewCompass(Movement(provider), Events(provider), Clock(provider)));
+        services.AddSingleton<IBarometer>(provider => new PreviewBarometer(Movement(provider), Events(provider), Clock(provider)));
+        services.AddSingleton<IOrientationSensor>(provider => new PreviewOrientationSensor(Movement(provider), Events(provider), Clock(provider)));
         services.AddSingleton<IOffBodySensor>(provider => new PreviewOffBodySensor(watch, provider.GetRequiredService<WatchEvents>()));
-        services.AddSingleton<IPedometer, PreviewPedometer>();
+        services.AddSingleton<IPedometer>(provider => new PreviewPedometer(
+            Movement(provider), provider.GetRequiredService<IPermissions>(), Events(provider), Clock(provider)));
         services.AddSingleton<IDeviceDisplay>(provider => new PreviewDeviceDisplay(
             watch, provider.GetRequiredService<WatchEvents>(), provider.GetRequiredService<ILoggerFactory>()));
         services.AddSingleton<IRuntimeSession>(provider => new PreviewRuntimeSession(
@@ -80,6 +83,21 @@ internal static class PreviewEssentials
     private static ILogger PreviewLog(ILoggerFactory loggers)
     {
         return loggers.CreateLogger("Watchious.Preview");
+    }
+
+    private static SimulatedMovement Movement(IServiceProvider provider)
+    {
+        return provider.GetRequiredService<SimulatedMovement>();
+    }
+
+    private static WatchEvents Events(IServiceProvider provider)
+    {
+        return provider.GetRequiredService<WatchEvents>();
+    }
+
+    private static TimeProvider Clock(IServiceProvider provider)
+    {
+        return provider.GetService<TimeProvider>() ?? TimeProvider.System;
     }
 
     private static FeatureNotSupportedException NotInThePreview(string feature)
@@ -234,116 +252,6 @@ internal static class PreviewEssentials
         }
     }
 
-    private sealed class PreviewGeolocation : IGeolocation
-    {
-        public bool IsSupported => false;
-
-        public bool HasGps => false;
-
-        public bool IsListeningForeground => false;
-
-        public event EventHandler<GeolocationLocationChangedEventArgs>? LocationChanged
-        {
-            add { }
-            remove { }
-        }
-
-        public event EventHandler<GeolocationListeningFailedEventArgs>? ListeningFailed
-        {
-            add { }
-            remove { }
-        }
-
-        public Task<Location?> GetLastKnownLocationAsync()
-        {
-            throw NotInThePreview("location");
-        }
-
-        public Task<Location?> GetLocationAsync(GeolocationRequest? request = null, CancellationToken cancellationToken = default)
-        {
-            throw NotInThePreview("location");
-        }
-
-        public Task<bool> StartListeningForegroundAsync(GeolocationListeningRequest request)
-        {
-            throw NotInThePreview("location");
-        }
-
-        public void StopListeningForeground()
-        {
-        }
-    }
-
-    private abstract class PreviewSensor(string name)
-    {
-        public bool IsSupported => false;
-
-        public bool IsMonitoring => false;
-
-        public void Start(SensorSpeed sensorSpeed)
-        {
-            throw NotInThePreview(name);
-        }
-
-        public void Stop()
-        {
-        }
-    }
-
-    private sealed class PreviewAccelerometer() : PreviewSensor("accelerometer"), IAccelerometer
-    {
-        public event EventHandler<AccelerometerChangedEventArgs>? ReadingChanged
-        {
-            add { }
-            remove { }
-        }
-    }
-
-    private sealed class PreviewGyroscope() : PreviewSensor("gyroscope"), IGyroscope
-    {
-        public event EventHandler<GyroscopeChangedEventArgs>? ReadingChanged
-        {
-            add { }
-            remove { }
-        }
-    }
-
-    private sealed class PreviewMagnetometer() : PreviewSensor("magnetometer"), IMagnetometer
-    {
-        public event EventHandler<MagnetometerChangedEventArgs>? ReadingChanged
-        {
-            add { }
-            remove { }
-        }
-    }
-
-    private sealed class PreviewCompass() : PreviewSensor("compass"), ICompass
-    {
-        public event EventHandler<CompassChangedEventArgs>? ReadingChanged
-        {
-            add { }
-            remove { }
-        }
-    }
-
-    private sealed class PreviewBarometer() : PreviewSensor("barometer"), IBarometer
-    {
-        public event EventHandler<BarometerChangedEventArgs>? ReadingChanged
-        {
-            add { }
-            remove { }
-        }
-    }
-
-    private sealed class PreviewOrientationSensor() : PreviewSensor("orientation sensor"), IOrientationSensor
-    {
-        public event EventHandler<OrientationSensorChangedEventArgs>? ReadingChanged
-        {
-            add { }
-            remove { }
-        }
-    }
-
     private sealed class PreviewPreferences : StringPreferences
     {
         private readonly ConcurrentDictionary<string, string> _values = new();
@@ -371,28 +279,6 @@ internal static class PreviewEssentials
         protected override void SetString(string key, string value)
         {
             _values[key] = value;
-        }
-    }
-
-    private sealed class PreviewPedometer : IPedometer
-    {
-        public bool IsSupported => false;
-
-        public bool IsMonitoring => false;
-
-        public event EventHandler<PedometerChangedEventArgs>? ReadingChanged
-        {
-            add { }
-            remove { }
-        }
-
-        public Task StartAsync()
-        {
-            throw NotInThePreview("pedometer");
-        }
-
-        public void Stop()
-        {
         }
     }
 

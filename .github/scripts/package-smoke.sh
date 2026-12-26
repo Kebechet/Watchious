@@ -313,6 +313,8 @@ grep -qi "kebechet.watchious.sdk/$VERSION_LOWER/\$" <<< "${sdk_directory//\\//}"
 echo "== the SDK is the package: $sdk_directory"
 mkdir -p "$WORK_ABS/WatchiousApp1/Resources/Raw/plans"
 echo '{ "name": "Week 1" }' > "$WORK_ABS/WatchiousApp1/Resources/Raw/plans/week.json"
+mkdir -p "$WORK_ABS/WatchiousApp1/Simulation"
+echo '<gpx><trk><trkseg><trkpt lat="48.1486" lon="17.1077"/></trkseg></trk></gpx>' > "$WORK_ABS/WatchiousApp1/Simulation/morning_run.gpx"
 run build-preview "$DOTNET" build "$APP1" -f $FRAMEWORK -nologo
 # dotnet run -f <framework> [-- --inspector] (Kebechet.Watchious.Preview's README), on ports of their own (-- --urls=...).
 preview_dll=WatchiousApp1/bin/Debug/$FRAMEWORK/WatchiousApp1.dll
@@ -324,7 +326,8 @@ grep -q '"Watchious.Languages": "en,de"' "${WORK_ABS}/${preview_dll%.dll}.runtim
 echo "== the preview has the template's languages"
 [ -f "$WORK_ABS/$(dirname "$preview_dll")/Resources/Raw/plans/week.json" ] || fail "the preview doesn't have the app's file of Resources/Raw."
 echo "== the preview has the app's file of Resources/Raw"
-check_served run-preview http://localhost:5390/ '<title>Watchious preview</title>' \
+# With the app's route of the folder Simulation in the list for the simulated watch.
+check_served run-preview http://localhost:5390/ '<option value="" selected>morning_run</option>' \
     "$DOTNET" "$preview_app" --no-browser --urls=http://localhost:5390
 check_served run-preview-script http://localhost:5391/preview.js 'function' \
     "$DOTNET" "$preview_app" --no-browser --urls=http://localhost:5391
@@ -417,6 +420,8 @@ printf '%s' 'iVBORw0KGgoAAAANSUhEUgAAAlgAAAJYAQAAAACWHaVxAAAAtklEQVR42u3MMQ0AAAw
 # A file of the app's own in a folder, and a notification sound, whose bytes no build reads.
 mkdir -p "$WORK_ABS/WatchiousOptional/Resources/Raw/plans" "$WORK_ABS/WatchiousOptional/Resources/Sounds"
 echo '{ "name": "Week 1" }' > "$WORK_ABS/WatchiousOptional/Resources/Raw/plans/week.json"
+mkdir -p "$WORK_ABS/WatchiousOptional/Simulation"
+cp "$WORK_ABS/WatchiousApp1/Simulation/morning_run.gpx" "$WORK_ABS/WatchiousOptional/Simulation/"
 echo 'RIFF' > "$WORK_ABS/WatchiousOptional/Resources/Sounds/smoke_chime.wav"
 add_to_project "$WORK_ABS/WatchiousOptional/WatchiousOptional.csproj" '
   <ItemGroup>
@@ -765,6 +770,7 @@ EOF
         || fail "the watchOS app doesn't have its SVG in 80 pixels or its PNG: $(ls "$app_bundle")"
     echo "== watchOS images: an SVG drawn for the watch, next to a PNG"
     [ -f "$app_bundle/plans/week.json" ] || fail "the watchOS app doesn't have its file of Resources/Raw: $(ls "$app_bundle")"
+    [ -z "$(find "$app_bundle" -name '*.gpx')" ] || fail "the watchOS app has the preview's route: $(find "$app_bundle" -name '*.gpx')"
     echo "== watchOS app: a file of Resources/Raw"
     info_plist="$app_bundle/Info.plist"
     ui_modes="$(plutil -extract UIBackgroundModes json -o - "$info_plist" | tr -d '[]"' | tr ',' '\n' | sort | tr '\n' ' ')"

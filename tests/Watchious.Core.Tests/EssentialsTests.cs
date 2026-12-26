@@ -149,23 +149,6 @@ public class EssentialsTests
     }
 
     [Fact]
-    public void PreviewSensors_AreUnsupportedAndSayWhy()
-    {
-        // Arrange
-        var services = new ServiceCollection();
-        PreviewEssentials.AddTo(services, new PreviewWatch(PreviewPlatform.WearOS));
-        using var provider = services.BuildServiceProvider();
-        var accelerometer = provider.GetRequiredService<IAccelerometer>();
-
-        // Act
-        var exception = Should.Throw<FeatureNotSupportedException>(() => accelerometer.Start(SensorSpeed.UI));
-
-        // Assert
-        accelerometer.IsSupported.ShouldBeFalse();
-        exception.Message.ShouldContain("accelerometer");
-    }
-
-    [Fact]
     public void ConfigureServices_AddsThePlatformServicesToAppsCreatedInside()
     {
         // Arrange

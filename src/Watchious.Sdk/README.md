@@ -163,6 +163,8 @@ start with a dot are left out.
 </ItemGroup>
 ```
 
+GPX files in the folder `Simulation` are routes for the simulated watch of the preview and live mode. No watch app contains them.
+
 `LogicalName` is a file's name in the app. `WatchiousNotificationSound` is the sound of a notification channel on Wear OS
 (`NotificationChannel.Sound = "chime"`), an Android resource, so its name has the same rule as an image's (`WATCHIOUS015`).
 

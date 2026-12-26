@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="Watchious samples" xmlns="http://www.topografix.com/GPX/1/1">
+  <trk>
+    <name>Riverside</name>
+    <trkseg>
+      <trkpt lat="48.24080" lon="16.40700"><ele>161</ele></trkpt>
+      <trkpt lat="48.24029" lon="16.40776"><ele>161</ele></trkpt>
+      <trkpt lat="48.23978" lon="16.40853"><ele>161</ele></trkpt>
+      <trkpt lat="48.23927" lon="16.40929"><ele>161.5</ele></trkpt>
+      <trkpt lat="48.23877" lon="16.41006"><ele>162</ele></trkpt>
+      <trkpt lat="48.23818" lon="16.41079"><ele>163</ele></trkpt>
+      <trkpt lat="48.23759" lon="16.41153"><ele>165</ele></trkpt>
+      <trkpt lat="48.23701" lon="16.41227"><ele>168</ele></trkpt>
+      <trkpt lat="48.23654" lon="16.41267"><ele>169</ele></trkpt>
+      <trkpt lat="48.23627" lon="16.41338"><ele>168</ele></trkpt>
+      <trkpt lat="48.23576" lon="16.41414"><ele>165</ele></trkpt>
+      <trkpt lat="48.23525" lon="16.41490"><ele>163</ele></trkpt>
+      <trkpt lat="48.23475" lon="16.41567"><ele>162</ele></trkpt>
+      <trkpt lat="48.23424" lon="16.41643"><ele>161</ele></trkpt>
+      <trkpt lat="48.23373" lon="16.41719"><ele>161</ele></trkpt>
+      <trkpt lat="48.23321" lon="16.41812"><ele>160.5</ele></trkpt>
+      <trkpt lat="48.23269" lon="16.41906"><ele>160</ele></trkpt>
+      <trkpt lat="48.23217" lon="16.41999"><ele>160</ele></trkpt>
+      <trkpt lat="48.23165" lon="16.42092"><ele>160.5</ele></trkpt>
+      <trkpt lat="48.23109" lon="16.42150"><ele>161</ele></trkpt>
+      <trkpt lat="48.23054" lon="16.42208"><ele>161</ele></trkpt>
+    </trkseg>
+  </trk>
+</gpx>
