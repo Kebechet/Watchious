@@ -112,19 +112,10 @@ internal sealed class PreviewGeolocation(
 
     private Location Locate(GeolocationAccuracy accuracy)
     {
-        var now = movement.Read();
-        var (point, course) = now.Position;
-        var time = clock.GetUtcNow();
+        var location = movement.Read().ToLocation(clock.GetUtcNow(), Radius(accuracy));
         _last = watch.Settings.PermissionAnswer == PermissionStatus.Limited
-            ? new Location(Approximate(point.Latitude), Approximate(point.Longitude), time) { Accuracy = ApproximateAccuracy }
-            : new Location(point.Latitude, point.Longitude, time)
-            {
-                Altitude = point.Altitude,
-                Accuracy = Radius(accuracy),
-                VerticalAccuracy = Radius(accuracy),
-                Speed = now.Speed,
-                Course = now.Speed == 0 ? null : course,
-            };
+            ? new Location(Approximate(location.Latitude), Approximate(location.Longitude), location.Timestamp) { Accuracy = ApproximateAccuracy }
+            : location;
         return _last;
     }
 

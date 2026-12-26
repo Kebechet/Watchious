@@ -16,7 +16,10 @@ window.watchiousSimulation = (() => {
     showNumbers();
 
     function showNumbers() {
-        sliders.forEach((slider) => (slider.nextElementSibling.textContent = `${slider.value} ${slider.dataset.unit}`));
+        sliders.forEach((slider) => {
+            const isZero = slider.value === "0" && slider.dataset.zero;
+            slider.nextElementSibling.textContent = isZero ? slider.dataset.zero : `${slider.value} ${slider.dataset.unit}`;
+        });
     }
 
     function controlsOf(name) {

@@ -1,0 +1,319 @@
+using Kebechet.Types.Health.Enums;
+using Kebechet.Types.Health.Enums.Errors;
+using Kebechet.Types.Health.Models;
+using Kebechet.Types.Health.Models.Metrics;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Shouldly;
+using Watchious.Essentials;
+using Watchious.Health;
+using Watchious.Preview;
+using Xunit;
+
+namespace Watchious.Core.Tests;
+
+// The workouts and the heart rate of the preview's and live mode's watch.
+public sealed class SimulatedHealthTests : IDisposable
+{
+    private static readonly HealthPermissionDto[] WorkoutPermissions =
+    [
+        new() { HealthDataType = HealthDataType.HeartRate, PermissionType = PermissionType.Read },
+        new() { HealthDataType = HealthDataType.ExerciseSession, PermissionType = PermissionType.Write },
+    ];
+
+    private readonly ManualClock _clock = new();
+    private readonly List<ServiceProvider> _providers = [];
+
+    public void Dispose()
+    {
+        _providers.ForEach(provider => provider.Dispose());
+    }
+
+    [Theory]
+    [InlineData(nameof(PreviewPlatform.WearOS))]
+    [InlineData(nameof(PreviewPlatform.watchOS))]
+    public async Task Workout_MeasuresTheUserOfThePage(string platform)
+    {
+        // Arrange
+        var health = CreateHealth(CreateWatch(platform, new() { Speed = 12 }));
+        var heartRates = new List<double>();
+        var metrics = new List<WorkoutMetrics>();
+        health.Activity.HeartRateReceived += (_, heartRate) => heartRates.Add(heartRate.BeatsPerMinute);
+        health.Activity.MetricsReceived += (_, received) => metrics.Add(received);
+        await AskAsync(health);
+
+        // Act
+        await health.Activity.Start(ActivityType.Running);
+        Advance(seconds: 60);
+        var workout = await health.Activity.End();
+        Advance(seconds: 5);
+
+        // Assert
+        heartRates.Count.ShouldBe(60);
+        heartRates[0].ShouldBeLessThan(80);
+        heartRates[^1].ShouldBeInRange(145, 165);
+        metrics[^1].Distance!.Value.ShouldBe(200, 0.01);
+        metrics[^1].Speed!.Value.ShouldBe(12 / 3.6, 0.001);
+        metrics[^1].EnergyBurned!.Value.ShouldBeInRange(3, 12);
+        workout!.MaxHeartRate.ShouldBe(heartRates.Max());
+        workout.DataSdk.ShouldBe(platform == nameof(PreviewPlatform.WearOS) ? HealthDataSdk.GoogleHealthServices : HealthDataSdk.AppleHealthKit);
+    }
+
+    [Fact]
+    public async Task Workout_WhilePaused_CountsNothing()
+    {
+        // Arrange
+        var health = CreateHealth(CreateWatch(nameof(PreviewPlatform.WearOS), new() { Speed = 18 }));
+        await AskAsync(health);
+        await health.Activity.Start(ActivityType.Running);
+        Advance(seconds: 10);
+
+        // Act
+        await health.Activity.Pause();
+        var isPaused = await health.Activity.IsPaused();
+        Advance(seconds: 100);
+        await health.Activity.Resume();
+        Advance(seconds: 10);
+        var metrics = await health.Activity.GetMetrics();
+
+        // Assert
+        isPaused.ShouldBeTrue();
+        metrics!.Distance!.Value.ShouldBe(100, 0.01);
+    }
+
+    [Fact]
+    public async Task Workout_WithItsRoute_FollowsThePagesRoute()
+    {
+        // Arrange
+        var watch = CreateWatch(nameof(PreviewPlatform.WearOS), new() { Speed = 12 });
+        var health = CreateHealth(watch);
+        var isRouteAllowed = await health.Activity.RequestRoutePermission(TestContext.Current.CancellationToken);
+        await AskAsync(health);
+
+        // Act
+        await health.Activity.Start(ActivityType.Running, options: new WorkoutOptions { RecordRoute = true });
+        Advance(seconds: 5);
+        watch.Settings = watch.Settings with { IsPositionFound = false };
+        Advance(seconds: 5);
+        var route = await health.Activity.GetRoute();
+
+        // Assert
+        isRouteAllowed.ShouldBeTrue();
+        route.Count.ShouldBe(5);
+        route.Select(location => location.Latitude).Distinct().Count().ShouldBe(5);
+    }
+
+    [Theory]
+    [InlineData(nameof(PreviewPlatform.WearOS), nameof(ActivityType.Running), nameof(PermissionStatus.Denied), WorkoutStartError.MissingPermission)]
+    [InlineData(nameof(PreviewPlatform.watchOS), nameof(ActivityType.Running), nameof(PermissionStatus.Denied), WorkoutStartError.MissingPermission)]
+    [InlineData(nameof(PreviewPlatform.WearOS), nameof(ActivityType.Running), nameof(PermissionStatus.Disabled), WorkoutStartError.LocationTurnedOff)]
+    [InlineData(nameof(PreviewPlatform.WearOS), nameof(ActivityType.Running), nameof(PermissionStatus.Limited), WorkoutStartError.MissingLocationPermission)]
+    [InlineData(nameof(PreviewPlatform.WearOS), nameof(ActivityType.Yoga), nameof(PermissionStatus.Granted), WorkoutStartError.RouteNotSupported)]
+    public async Task Start_WithoutWhatTheWorkoutNeeds_SaysWhat(string platform, string activityType, string answer, WorkoutStartError error)
+    {
+        // Arrange
+        var health = CreateHealth(CreateWatch(platform, new() { PermissionAnswer = Enum.Parse<PermissionStatus>(answer) }));
+        await AskAsync(health);
+        await health.Activity.RequestRoutePermission(TestContext.Current.CancellationToken);
+
+        // Act
+        var exception = await Should.ThrowAsync<WorkoutStartException>(
+            () => health.Activity.Start(Enum.Parse<ActivityType>(activityType), options: new WorkoutOptions { RecordRoute = true }));
+
+        // Assert
+        exception.Error.ShouldBe(error);
+        (await health.Activity.IsRunning()).ShouldBeFalse();
+    }
+
+    [Theory]
+    [InlineData(nameof(PreviewPlatform.WearOS), HealthPermissionStatus.Denied, HealthPermissionStatus.Denied, HealthPermissionStatus.Granted, HealthPermissionStatus.Granted)]
+    [InlineData(nameof(PreviewPlatform.watchOS), HealthPermissionStatus.Undisclosed, HealthPermissionStatus.NotDetermined, HealthPermissionStatus.Undisclosed, HealthPermissionStatus.Granted)]
+    public async Task Permissions_AreThoseOfThePlatform(
+        string platform, HealthPermissionStatus readBefore, HealthPermissionStatus writeBefore, HealthPermissionStatus read, HealthPermissionStatus write)
+    {
+        // Arrange
+        var health = CreateHealth(CreateWatch(platform, new()));
+
+        // Act
+        var before = await health.GetPermissionStatuses(WorkoutPermissions, TestContext.Current.CancellationToken);
+        var first = await AskAsync(health);
+        var second = await AskAsync(health);
+        var after = await health.GetPermissionStatuses(WorkoutPermissions, TestContext.Current.CancellationToken);
+
+        // Assert
+        before.Select(status => status.Status).ShouldBe([readBefore, writeBefore]);
+        after.Select(status => status.Status).ShouldBe([read, write]);
+        first.IsSuccess.ShouldBeTrue();
+        first.IsPermissionScreenShown.ShouldBeTrue();
+        second.IsPermissionScreenShown.ShouldBeFalse();
+    }
+
+    // Wear OS asks a second time after a refusal, and then no more.
+    [Theory]
+    [InlineData(nameof(PreviewPlatform.WearOS), 2)]
+    [InlineData(nameof(PreviewPlatform.watchOS), 1)]
+    public async Task Permissions_ThatTheUserRefuses_AreAskedAsOftenAsOnTheWatch(string platform, int times)
+    {
+        // Arrange
+        var health = CreateHealth(CreateWatch(platform, new() { PermissionAnswer = PermissionStatus.Denied }));
+        var shown = 0;
+
+        // Act
+        for (var i = 0; i < 4; i++)
+        {
+            var result = await AskAsync(health);
+            result.Error.ShouldBe(RequestPermissionError.MissingPermissions);
+            shown += result.IsPermissionScreenShown ? 1 : 0;
+        }
+
+        // Assert
+        shown.ShouldBe(times);
+    }
+
+    [Fact]
+    public async Task HeartRate_OnWearOS_IsLive_AndFollowsThePage()
+    {
+        // Arrange
+        var watch = CreateWatch(nameof(PreviewPlatform.WearOS), new() { HeartRate = 90 });
+        var health = CreateHealth(watch);
+        var readings = new List<HeartRateReading>();
+        health.HeartRate.HeartRateReceived += (_, reading) => readings.Add(reading);
+        await Should.ThrowAsync<PermissionException>(health.HeartRate.Start);
+        await AskAsync(health);
+
+        // Act
+        await health.HeartRate.Start();
+        Advance(seconds: 1);
+        watch.Settings = watch.Settings with { HeartRate = 170 };
+        Advance(seconds: 1);
+        await health.HeartRate.Stop();
+        Advance(seconds: 5);
+
+        // Assert
+        readings.Select(reading => reading.HeartRate.BeatsPerMinute).ShouldBe([90, 170]);
+        readings.ShouldAllBe(reading => reading.IsLive);
+    }
+
+    // As HealthKit: one that the watch recorded, and live ones only during a workout.
+    [Fact]
+    public async Task HeartRate_OnAnAppleWatch_IsLiveOnlyDuringAWorkout()
+    {
+        // Arrange
+        var health = CreateHealth(CreateWatch(nameof(PreviewPlatform.watchOS), new()));
+        var readings = new List<HeartRateReading>();
+        health.HeartRate.HeartRateReceived += (_, reading) => readings.Add(reading);
+        await AskAsync(health);
+
+        // Act
+        await health.HeartRate.Start();
+        Advance(seconds: 10);
+        var recorded = readings.ToList();
+        await health.Activity.Start(ActivityType.MindAndBody, options: new WorkoutOptions { SaveInHealth = false });
+        Advance(seconds: 3);
+
+        // Assert
+        recorded.ShouldHaveSingleItem().IsLive.ShouldBeFalse();
+        readings.Skip(1).Select(reading => reading.IsLive).ShouldBe([true, true, true]);
+    }
+
+    [Fact]
+    public async Task HeartRateHandler_GetsManyAtOnce_OnceTheUserAllowsTheBackground()
+    {
+        // Arrange
+        var log = new HeartRateLog();
+        var health = CreateHealth(
+            CreateWatch(nameof(PreviewPlatform.WearOS), new()),
+            services => services.AddSingleton<IHeartRateHandler>(log));
+
+        // Act
+        await AskAsync(health);
+        Advance(seconds: 120);
+        var isReceivedBefore = log.Received.Task.IsCompleted;
+        var result = await AskAsync(health, canRequestBackgroundRead: true);
+        Advance(seconds: 60);
+        var received = await log.Received.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+
+        // Assert
+        isReceivedBefore.ShouldBeFalse();
+        result.BackgroundReadStatus.ShouldBe(HealthPermissionStatus.Granted);
+        received.Count.ShouldBe(6);
+        received.Select(heartRate => heartRate.Timestamp).ShouldBeInOrder();
+    }
+
+    [Fact]
+    public async Task Workout_EndsWithTheApp()
+    {
+        // Arrange
+        var health = CreateHealth(CreateWatch(nameof(PreviewPlatform.WearOS), new()));
+        var count = 0;
+        health.Activity.MetricsReceived += (_, _) => count++;
+        await AskAsync(health);
+        await health.Activity.Start(ActivityType.Running);
+        Advance(seconds: 2);
+
+        // Act
+        await _providers.Single().DisposeAsync();
+        Advance(seconds: 5);
+
+        // Assert
+        count.ShouldBe(2);
+    }
+
+    [Theory]
+    [InlineData(nameof(PreviewPlatform.WearOS), true)]
+    [InlineData(nameof(PreviewPlatform.watchOS), false)]
+    public void PermissionSettings_OpenOnlyOnWearOS(string platform, bool isOpened)
+    {
+        // Arrange
+        var health = CreateHealth(CreateWatch(platform, new()));
+
+        // Act
+        var result = health.OpenPermissionSettings();
+
+        // Assert
+        result.IsSuccess.ShouldBe(isOpened);
+    }
+
+    private static Task<RequestPermissionResult> AskAsync(IHealthService health, bool canRequestBackgroundRead = false)
+    {
+        return health.RequestPermissions(WorkoutPermissions, canRequestBackgroundRead, TestContext.Current.CancellationToken);
+    }
+
+    private static PreviewWatch CreateWatch(string platform, PreviewSettings settings)
+    {
+        return new PreviewWatch(Enum.Parse<PreviewPlatform>(platform)) { Settings = settings };
+    }
+
+    private IHealthService CreateHealth(PreviewWatch watch, Action<IServiceCollection>? configure = null)
+    {
+        var services = new ServiceCollection();
+        services.AddSingleton(TestWatchEvents.Unguarded);
+        services.AddSingleton<TimeProvider>(_clock);
+        PreviewEssentials.AddTo(services, watch);
+        services.AddLogging(logging => logging.ClearProviders());
+        services.AddWatchiousHealth();
+        configure?.Invoke(services);
+        var provider = services.BuildServiceProvider();
+        _providers.Add(provider);
+        return provider.GetRequiredService<IHealthService>();
+    }
+
+    private void Advance(int seconds)
+    {
+        for (var i = 0; i < seconds; i++)
+        {
+            _clock.Advance(TimeSpan.FromSeconds(1));
+        }
+    }
+
+    private sealed class HeartRateLog : IHeartRateHandler
+    {
+        public TaskCompletionSource<IReadOnlyList<HeartRateDto>> Received { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public Task OnHeartRatesReceivedAsync(IReadOnlyList<HeartRateDto> heartRates, CancellationToken cancellationToken)
+        {
+            Received.TrySetResult(heartRates);
+            return Task.CompletedTask;
+        }
+    }
+}

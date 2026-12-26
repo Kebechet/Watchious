@@ -53,6 +53,8 @@ internal sealed class FakeHealthBackend : IHealthBackend
 
     public bool IsSupported => true;
 
+    public bool KeepsWorkouts => true;
+
     public string PlatformName => "Wear OS";
 
     public IReadOnlyCollection<HealthDataType> SupportedDataTypes { get; } = HealthDataTypes.All;

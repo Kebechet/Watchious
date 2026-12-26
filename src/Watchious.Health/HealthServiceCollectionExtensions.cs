@@ -34,10 +34,11 @@ public static class HealthServiceCollectionExtensions
             return new HealthService(
                 backend,
                 events,
-                EndedWorkouts.InAppData(provider, events),
+                backend.KeepsWorkouts ? EndedWorkouts.InAppData(provider, events) : new EndedWorkouts(provider, events),
                 new HeartRateService(backend, provider.GetRequiredService<IAppLifecycle>(), events, provider),
-                backend.IsSupported ? FileWorkoutStore.InAppData() : null,
-                backend.IsSupported ? RouteFiles.InAppData() : null);
+                backend.KeepsWorkouts ? FileWorkoutStore.InAppData() : null,
+                backend.KeepsWorkouts ? RouteFiles.InAppData() : null,
+                provider.GetService<TimeProvider>());
         });
         // Started with the app, not when a page first asks for it: a workout that still runs has to be picked up soon, and one
         // that ended while the app was gone waits for its IWorkoutHandler.
@@ -68,10 +69,17 @@ public static class HealthServiceCollectionExtensions
             services.GetRequiredService<WatchiousTexts>(),
             services.GetRequiredService<ILogger<WearOS.WearOSHealthBackend>>());
 #else
+        var permissions = services.GetRequiredService<IPermissions>();
         // The watchOS build runs .NET for iOS's runtime, which reports iOS; the preview and tests run on a desktop.
-        return OperatingSystem.IsIOS()
-            ? new HealthKitBackend(options.ActivityTypes, services.GetRequiredService<IPermissions>(), services.GetRequiredService<ILogger<HealthKitBackend>>())
-            : new UnavailableHealthBackend();
+        if (OperatingSystem.IsIOS())
+        {
+            return new HealthKitBackend(options.ActivityTypes, permissions, services.GetRequiredService<ILogger<HealthKitBackend>>());
+        }
+
+        var watch = services.GetService<ISimulatedWatch>();
+        return watch is null
+            ? new UnavailableHealthBackend()
+            : new SimulatedHealthBackend(watch, permissions, services.GetRequiredService<IAppInfo>(), services.GetRequiredService<ILogger<SimulatedHealthBackend>>());
 #endif
     }
 }
@@ -91,12 +99,14 @@ internal sealed class HealthStartup(IServiceProvider services) : IHostedService
     }
 }
 
-// Where no health sensors exist, such as the desktop preview.
+// Where no health sensors exist, such as in a test on a computer.
 internal sealed class UnavailableHealthBackend : IHealthBackend, IHeartRateBackend
 {
     public bool IsSupported => false;
 
-    public string PlatformName => "the desktop preview";
+    public bool KeepsWorkouts => false;
+
+    public string PlatformName => "this computer";
 
     public IReadOnlyCollection<HealthDataType> SupportedDataTypes { get; } = HealthDataTypes.All;
 

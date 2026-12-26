@@ -331,7 +331,7 @@ public sealed class SimulatedMovementTests : IDisposable
     public void Sensors_OfAWatchThatLiesStill_TellGravityAndNorth()
     {
         // Arrange
-        var movement = new Movement(TimeSpan.Zero, 0, 0, 0, 0, new RoutePosition(new RoutePoint(0, 0, 0), 90));
+        var movement = new Movement(TimeSpan.Zero, 0, 0, 0, 0, 60, new RoutePosition(new RoutePoint(0, 0, 0), 90));
 
         // Act
         var acceleration = SimulatedWrist.Acceleration(movement);
@@ -352,7 +352,7 @@ public sealed class SimulatedMovementTests : IDisposable
     {
         // Arrange
         const double cadence = 120;
-        var start = new Movement(TimeSpan.Zero, 0, 1.4, 0.2, cadence, default);
+        var start = new Movement(TimeSpan.Zero, 0, 1.4, 0.2, cadence, 100, default);
         var step = TimeSpan.FromMilliseconds(5);
         var orientation = SimulatedWrist.Orientation(start);
 

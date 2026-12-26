@@ -9,39 +9,74 @@ namespace Watchious.Preview;
 // the watch's settings does.
 internal sealed class PreviewPermissions(PreviewWatch watch, ILoggerFactory loggers) : IPermissions
 {
-    private readonly ConcurrentDictionary<Type, int> _questions = new();
+    // By the permission's name: how often the user was asked.
+    private readonly ConcurrentDictionary<string, int> _questions = new();
 
     private PermissionStatus Answer => watch.Settings.PermissionAnswer;
 
     public Task<PermissionStatus> CheckStatusAsync<TPermission>()
         where TPermission : Permissions.BasePermission, new()
     {
-        return Task.FromResult(GetStatus(typeof(TPermission)));
+        return Task.FromResult(GetStatus(typeof(TPermission).Name));
     }
 
     public Task<PermissionStatus> RequestAsync<TPermission>()
         where TPermission : Permissions.BasePermission, new()
     {
-        if (GetStatus(typeof(TPermission)) is PermissionStatus.Unknown or PermissionStatus.Denied)
+        var permission = typeof(TPermission).Name;
+        if (GetStatus(permission) is PermissionStatus.Unknown or PermissionStatus.Denied)
         {
-            _questions.AddOrUpdate(typeof(TPermission), 1, (_, count) => count + 1);
+            CountQuestion(permission);
         }
 
-        var status = GetStatus(typeof(TPermission));
-        loggers.CreateLogger("Watchious.Preview").LogInformation("The app asks for {Permission}: {Status}", typeof(TPermission).Name, status);
+        var status = GetStatus(permission);
+        Log(permission, status);
         return Task.FromResult(status);
     }
 
-    // As on a watch: only Wear OS asks a second time.
     public bool ShouldShowRationale<TPermission>()
         where TPermission : Permissions.BasePermission, new()
     {
-        return watch.Platform == PreviewPlatform.WearOS
-            && Answer == PermissionStatus.Denied
-            && _questions.GetValueOrDefault(typeof(TPermission)) == 1;
+        return IsAskedAgain(typeof(TPermission).Name);
     }
 
-    private PermissionStatus GetStatus(Type permission)
+    // For ISimulatedWatch. Only a location can be Limited or Disabled.
+    public bool? IsAllowed(string permission)
+    {
+        return _questions.ContainsKey(permission) ? Answer is not (PermissionStatus.Denied or PermissionStatus.Restricted) : null;
+    }
+
+    public bool Ask(string permission)
+    {
+        var isShown = IsAllowed(permission) is null || IsAskedAgain(permission);
+        if (isShown)
+        {
+            CountQuestion(permission);
+        }
+
+        Log(permission, IsAllowed(permission) == true ? PermissionStatus.Granted : PermissionStatus.Denied);
+        return isShown;
+    }
+
+    private void CountQuestion(string permission)
+    {
+        _questions.AddOrUpdate(permission, 1, (_, count) => count + 1);
+    }
+
+    private void Log(string permission, PermissionStatus status)
+    {
+        loggers.CreateLogger("Watchious.Preview").LogInformation("The app asks for {Permission}: {Status}", permission, status);
+    }
+
+    // As on a watch: only Wear OS asks a second time.
+    private bool IsAskedAgain(string permission)
+    {
+        return watch.Platform == PreviewPlatform.WearOS
+            && Answer == PermissionStatus.Denied
+            && _questions.GetValueOrDefault(permission) == 1;
+    }
+
+    private PermissionStatus GetStatus(string permission)
     {
         // These two hold before the app asks as well.
         return _questions.ContainsKey(permission) || Answer is PermissionStatus.Disabled or PermissionStatus.Restricted

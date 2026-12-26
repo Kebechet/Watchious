@@ -25,7 +25,8 @@ internal static class PreviewEssentials
             .AddSimpleConsole(options => options.SingleLine = true)
             .UseBuildDefaults(IsDebugBuild));
 
-        services.AddSingleton<IPermissions>(provider => new PreviewPermissions(watch, provider.GetRequiredService<ILoggerFactory>()));
+        services.AddSingleton(provider => new PreviewPermissions(watch, provider.GetRequiredService<ILoggerFactory>()));
+        services.AddSingleton<IPermissions>(provider => provider.GetRequiredService<PreviewPermissions>());
         services.AddSingleton<IHaptics, PreviewHaptics>();
         services.AddSingleton<IVibration>(provider => new PreviewVibration(watch, provider.GetRequiredService<ILoggerFactory>()));
         services.AddSingleton<IDeviceInfo>(new PreviewDeviceInfo(watch));
@@ -51,6 +52,8 @@ internal static class PreviewEssentials
         services.AddSingleton<IBackgroundTasks, PreviewBackgroundTasks>();
         services.AddSingleton<IBackgroundTransfers, PreviewBackgroundTransfers>();
         services.AddSingleton(provider => new SimulatedMovement(watch, PreviewLog(provider.GetRequiredService<ILoggerFactory>()), Clock(provider)));
+        services.AddSingleton<ISimulatedWatch>(provider => new SimulatedWatch(
+            watch, Movement(provider), provider.GetRequiredService<PreviewPermissions>(), Clock(provider)));
         services.AddSingleton<IGeolocation>(provider => new PreviewGeolocation(
             watch, Movement(provider), provider.GetRequiredService<IPermissions>(), Events(provider), Clock(provider)));
         services.AddSingleton<IAccelerometer>(provider => new PreviewAccelerometer(Movement(provider), Events(provider), Clock(provider)));
