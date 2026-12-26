@@ -1,31 +1,40 @@
+using System.Numerics;
 using Watchious.Essentials;
 
 namespace Watchious.Preview;
 
-internal abstract class PreviewSensor(SimulatedMovement movement, TimeProvider clock) : IDisposable
+// Simulated, or in live mode the watch's own. The feature is its name there (LiveWatch).
+internal abstract class PreviewSensor(PreviewWatch watch, SimulatedMovement movement, TimeProvider clock, string feature) : IDisposable
 {
     private readonly Lock _lock = new();
-    private PreviewTicker? _ticker;
+    private SwitchedSource? _source;
 
-    public virtual bool IsSupported => true;
+    public virtual bool IsSupported => watch.Find(feature) != FeatureSource.Missing;
 
-    public bool IsMonitoring => _ticker is not null;
+    public bool IsMonitoring => _source is not null;
+
+    protected PreviewPlatform Platform => watch.Platform;
 
     public void Start(SensorSpeed sensorSpeed)
     {
         if (!IsSupported)
         {
-            throw new FeatureNotSupportedException("Apple Watch apps can't read this sensor.");
+            throw new FeatureNotSupportedException($"The watch has no sensor for this ({feature}), or the app's project lacks the usage description that it needs.");
         }
 
         lock (_lock)
         {
-            if (_ticker is not null)
+            if (_source is not null)
             {
                 throw new InvalidOperationException("The sensor is already monitoring; call Stop first.");
             }
 
-            _ticker = new PreviewTicker(clock, Interval(sensorSpeed), () => Report(movement.Read()));
+            _source = new SwitchedSource(watch, () => watch.Find(feature) switch
+            {
+                FeatureSource.Watch => watch.Live!.ReadSensor(feature, sensorSpeed, Report),
+                FeatureSource.Simulated => new PreviewTicker(clock, Interval(sensorSpeed), () => Report(movement.Read())),
+                _ => null,
+            });
         }
     }
 
@@ -33,8 +42,8 @@ internal abstract class PreviewSensor(SimulatedMovement movement, TimeProvider c
     {
         lock (_lock)
         {
-            _ticker?.Dispose();
-            _ticker = null;
+            _source?.Dispose();
+            _source = null;
         }
     }
 
@@ -44,6 +53,14 @@ internal abstract class PreviewSensor(SimulatedMovement movement, TimeProvider c
     }
 
     protected abstract void Report(Movement movement);
+
+    // The watch's own numbers.
+    protected abstract void Report(double[] values);
+
+    protected static Vector3 ToVector(double[] values)
+    {
+        return new Vector3((float)values[0], (float)values[1], (float)values[2]);
+    }
 
     // About as often as SensorSpeed says.
     private static TimeSpan Interval(SensorSpeed speed)
@@ -58,93 +75,159 @@ internal abstract class PreviewSensor(SimulatedMovement movement, TimeProvider c
     }
 }
 
-internal sealed class PreviewAccelerometer(SimulatedMovement movement, WatchEvents events, TimeProvider clock) : PreviewSensor(movement, clock), IAccelerometer
+internal sealed class PreviewAccelerometer(PreviewWatch watch, SimulatedMovement movement, WatchEvents events, TimeProvider clock) : PreviewSensor(watch, movement, clock, "Accelerometer"), IAccelerometer
 {
     public event EventHandler<AccelerometerChangedEventArgs>? ReadingChanged;
 
     protected override void Report(Movement movement)
     {
-        events.Raise(ReadingChanged, this, new AccelerometerChangedEventArgs(new AccelerometerData(SimulatedWrist.Acceleration(movement))));
+        Raise(new AccelerometerData(SimulatedWrist.Acceleration(movement)));
+    }
+
+    protected override void Report(double[] values)
+    {
+        Raise(new AccelerometerData(ToVector(values)));
+    }
+
+    private void Raise(AccelerometerData data)
+    {
+        events.Raise(ReadingChanged, this, new AccelerometerChangedEventArgs(data));
     }
 }
 
-internal sealed class PreviewGyroscope(SimulatedMovement movement, WatchEvents events, TimeProvider clock) : PreviewSensor(movement, clock), IGyroscope
+internal sealed class PreviewGyroscope(PreviewWatch watch, SimulatedMovement movement, WatchEvents events, TimeProvider clock) : PreviewSensor(watch, movement, clock, "Gyroscope"), IGyroscope
 {
     public event EventHandler<GyroscopeChangedEventArgs>? ReadingChanged;
 
     protected override void Report(Movement movement)
     {
-        events.Raise(ReadingChanged, this, new GyroscopeChangedEventArgs(new GyroscopeData(SimulatedWrist.AngularVelocity(movement))));
+        Raise(new GyroscopeData(SimulatedWrist.AngularVelocity(movement)));
+    }
+
+    protected override void Report(double[] values)
+    {
+        Raise(new GyroscopeData(ToVector(values)));
+    }
+
+    private void Raise(GyroscopeData data)
+    {
+        events.Raise(ReadingChanged, this, new GyroscopeChangedEventArgs(data));
     }
 }
 
 internal sealed class PreviewMagnetometer(PreviewWatch watch, SimulatedMovement movement, WatchEvents events, TimeProvider clock)
-    : PreviewSensor(movement, clock), IMagnetometer
+    : PreviewSensor(watch, movement, clock, "Magnetometer"), IMagnetometer
 {
     public event EventHandler<MagnetometerChangedEventArgs>? ReadingChanged;
 
-    public override bool IsSupported => watch.Platform == PreviewPlatform.WearOS;
+    public override bool IsSupported => Platform == PreviewPlatform.WearOS && base.IsSupported;
 
     protected override void Report(Movement movement)
     {
-        events.Raise(ReadingChanged, this, new MagnetometerChangedEventArgs(new MagnetometerData(SimulatedWrist.Magnetism(movement))));
+        Raise(new MagnetometerData(SimulatedWrist.Magnetism(movement)));
+    }
+
+    protected override void Report(double[] values)
+    {
+        Raise(new MagnetometerData(ToVector(values)));
+    }
+
+    private void Raise(MagnetometerData data)
+    {
+        events.Raise(ReadingChanged, this, new MagnetometerChangedEventArgs(data));
     }
 }
 
-internal sealed class PreviewCompass(SimulatedMovement movement, WatchEvents events, TimeProvider clock) : PreviewSensor(movement, clock), ICompass
+internal sealed class PreviewCompass(PreviewWatch watch, SimulatedMovement movement, WatchEvents events, TimeProvider clock) : PreviewSensor(watch, movement, clock, "Compass"), ICompass
 {
     public event EventHandler<CompassChangedEventArgs>? ReadingChanged;
 
     protected override void Report(Movement movement)
     {
-        events.Raise(ReadingChanged, this, new CompassChangedEventArgs(new CompassData(movement.Position.Course)));
+        Raise(new CompassData(movement.Position.Course));
+    }
+
+    protected override void Report(double[] values)
+    {
+        Raise(new CompassData(values[0]));
+    }
+
+    private void Raise(CompassData data)
+    {
+        events.Raise(ReadingChanged, this, new CompassChangedEventArgs(data));
     }
 }
 
-internal sealed class PreviewBarometer(SimulatedMovement movement, WatchEvents events, TimeProvider clock) : PreviewSensor(movement, clock), IBarometer
+internal sealed class PreviewBarometer(PreviewWatch watch, SimulatedMovement movement, WatchEvents events, TimeProvider clock) : PreviewSensor(watch, movement, clock, "Barometer"), IBarometer
 {
     public event EventHandler<BarometerChangedEventArgs>? ReadingChanged;
 
     protected override void Report(Movement movement)
     {
-        events.Raise(ReadingChanged, this, new BarometerChangedEventArgs(new BarometerData(SimulatedWrist.Pressure(movement))));
+        Raise(new BarometerData(SimulatedWrist.Pressure(movement)));
+    }
+
+    protected override void Report(double[] values)
+    {
+        Raise(new BarometerData(values[0]));
+    }
+
+    private void Raise(BarometerData data)
+    {
+        events.Raise(ReadingChanged, this, new BarometerChangedEventArgs(data));
     }
 }
 
-internal sealed class PreviewOrientationSensor(SimulatedMovement movement, WatchEvents events, TimeProvider clock)
-    : PreviewSensor(movement, clock), IOrientationSensor
+internal sealed class PreviewOrientationSensor(PreviewWatch watch, SimulatedMovement movement, WatchEvents events, TimeProvider clock)
+    : PreviewSensor(watch, movement, clock, "OrientationSensor"), IOrientationSensor
 {
     public event EventHandler<OrientationSensorChangedEventArgs>? ReadingChanged;
 
     protected override void Report(Movement movement)
     {
-        events.Raise(ReadingChanged, this, new OrientationSensorChangedEventArgs(new OrientationSensorData(SimulatedWrist.Orientation(movement))));
+        Raise(new OrientationSensorData(SimulatedWrist.Orientation(movement)));
+    }
+
+    protected override void Report(double[] values)
+    {
+        Raise(new OrientationSensorData(new Quaternion((float)values[0], (float)values[1], (float)values[2], (float)values[3])));
+    }
+
+    private void Raise(OrientationSensorData data)
+    {
+        events.Raise(ReadingChanged, this, new OrientationSensorChangedEventArgs(data));
     }
 }
 
-internal sealed class PreviewPedometer(SimulatedMovement movement, IPermissions permissions, WatchEvents events, TimeProvider clock) : IPedometer, IDisposable
+internal sealed class PreviewPedometer(
+    PreviewWatch watch, SimulatedMovement movement, IPermissions permissions, WatchEvents events, TimeProvider clock) : IPedometer, IDisposable
 {
+    private const string Feature = "Pedometer";
+
     private readonly Lock _lock = new();
-    private PreviewTicker? _ticker;
-    private long _firstCount;
+    private SwitchedSource? _source;
     private long _count;
 
     public event EventHandler<PedometerChangedEventArgs>? ReadingChanged;
 
-    public bool IsSupported => true;
+    public bool IsSupported => watch.Find(Feature) != FeatureSource.Missing;
 
-    public bool IsMonitoring => _ticker is not null;
+    public bool IsMonitoring => _source is not null;
 
     public async Task StartAsync()
     {
+        if (!IsSupported)
+        {
+            throw new FeatureNotSupportedException("The watch has no step counter, or the app's project lacks the usage description that it needs.");
+        }
+
         ThrowIfMonitoring();
         await permissions.EnsureAllowedAsync<Permissions.Motion>("The user didn't allow physical activity.");
         lock (_lock)
         {
             ThrowIfMonitoring();
-            _firstCount = (long)movement.Read().Steps;
             _count = 0;
-            _ticker = new PreviewTicker(clock, TimeSpan.FromSeconds(1), Report);
+            _source = new SwitchedSource(watch, CountOn);
         }
     }
 
@@ -152,8 +235,8 @@ internal sealed class PreviewPedometer(SimulatedMovement movement, IPermissions 
     {
         lock (_lock)
         {
-            _ticker?.Dispose();
-            _ticker = null;
+            _source?.Dispose();
+            _source = null;
         }
     }
 
@@ -170,9 +253,24 @@ internal sealed class PreviewPedometer(SimulatedMovement movement, IPermissions 
         }
     }
 
-    private void Report()
+    // Each source counts from its own start.
+    private IDisposable? CountOn()
     {
-        var count = (long)movement.Read().Steps - _firstCount;
+        var countBefore = _count;
+        switch (watch.Find(Feature))
+        {
+            case FeatureSource.Watch:
+                return watch.Live!.ReadSensor(Feature, SensorSpeed.Default, values => Report(countBefore + (long)values[0]));
+            case FeatureSource.Simulated:
+                var stepsBefore = (long)movement.Read().Steps;
+                return new PreviewTicker(clock, TimeSpan.FromSeconds(1), () => Report(countBefore + (long)movement.Read().Steps - stepsBefore));
+            default:
+                return null;
+        }
+    }
+
+    private void Report(long count)
+    {
         if (count != _count)
         {
             _count = count;

@@ -21,9 +21,10 @@ class LiveActivity : Activity() {
         host = WatchiousComposeHost(this)
         setContentView(host.view)
         val url = intent?.getStringExtra("watchious_live") ?: "http://localhost:5293"
-        watch = LiveWatch(this, host) { connection.sendWatchSettings() }
+        watch = LiveWatch(this, host)
         // A restarted app on the computer starts from an empty screen, which a new activity has.
         connection = LiveConnection(url, intent?.getStringExtra("watchious_route"), watchQuery(), host, watch) { runOnUiThread { recreate() } }
+        watch.computer = connection
         host.setEventListener(connection)
         watch.follow(Lifecycle.State.CREATED)
         watch.start()
@@ -74,6 +75,11 @@ class LiveActivity : Activity() {
         @Suppress("DEPRECATION")
         super.onActivityResult(requestCode, resultCode, data)
         host.handleActivityResult(requestCode, data)
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        watch.onPermissionsResult(requestCode, grantResults)
     }
 
     override fun onDestroy() {

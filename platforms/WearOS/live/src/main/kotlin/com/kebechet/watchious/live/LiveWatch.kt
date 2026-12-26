@@ -10,6 +10,7 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
+import android.net.Uri
 import android.os.BatteryManager
 import android.os.Build
 import android.os.Handler
@@ -28,16 +29,17 @@ import kotlin.math.roundToInt
 // The watch for the app on the computer: what it says of itself, by the names of Watchious.Preview's PreviewSettings.cs, and what the
 // app has it do (LiveWatch.cs there). In an app without live mode Watchious.Hosts.WearOS does this in C#, so what is not obvious here
 // is explained there. Main thread, but for describe, settings and call.
-internal class LiveWatch(
-    private val activity: Activity,
-    host: WatchiousComposeHost,
-    private val onChanged: () -> Unit,
-) {
+internal class LiveWatch(private val activity: Activity, host: WatchiousComposeHost) {
+    lateinit var computer: LiveConnection
+
     private val power = activity.getSystemService(PowerManager::class.java)
     private val accessibility = activity.getSystemService(AccessibilityManager::class.java)
     private val sensors = activity.getSystemService(SensorManager::class.java)
     private val vibrator = LiveVibrator(activity)
-    private val ambient = LiveAmbient(activity, host, onChanged)
+    private val ambient = LiveAmbient(activity, host, ::onChanged)
+    private val readableSensors = LiveSensors(activity) { sensor, values -> computer.sendReading(sensor, values) }
+    private val permissions = LivePermissions(activity, ::answer)
+    private val location = LiveLocation(activity, ::answer, ::refuse) { computer.sendFromWatch(it) }
     private val stops = mutableListOf<() -> Unit>()
     @Volatile private var appState = "Inactive"
     @Volatile private var isWorn: Boolean? = null
@@ -57,6 +59,8 @@ internal class LiveWatch(
     fun stop() {
         stops.forEach { it() }
         stops.clear()
+        readableSensors.stopAll()
+        location.stopAll()
         ambient.follow(Lifecycle.State.DESTROYED)
     }
 
@@ -68,8 +72,13 @@ internal class LiveWatch(
             else -> "Background"
         }
         ambient.follow(state)
+        if (state == Lifecycle.State.CREATED) {
+            permissions.onActivityStopped()
+        }
         onChanged()
     }
+
+    fun onPermissionsResult(requestCode: Int, grantResults: IntArray) = permissions.onResult(requestCode, grantResults)
 
     // PreviewDevice.cs.
     fun describe(): JSONObject = JSONObject()
@@ -92,7 +101,11 @@ internal class LiveWatch(
         return settings
     }
 
-    fun call(api: String, arguments: JSONObject) = activity.runOnUiThread {
+    // What the watch has of what not every one does, and the permissions that it can ask for (LiveWatch.cs).
+    fun features(): List<String> = readableSensors.features + location.features + permissions.features
+
+    // A call with an id waits for an answer.
+    fun call(api: String, id: Long, arguments: JSONObject) = activity.runOnUiThread {
         when (api) {
             "haptics.play" -> vibrator.play(arguments)
             "vibration.start" -> vibrator.vibrate(arguments.getLong("milliseconds"))
@@ -100,9 +113,40 @@ internal class LiveWatch(
             "screen.keepOn" -> keepScreenOn(arguments.getBoolean("isOn"))
             "screenReader.announce" -> announce(arguments.getString("text"))
             "ambient.observe" -> ambient.observe()
+            "app.showSettings" -> showSettings()
+            "sensors.start" -> readableSensors.start(arguments.getString("sensor"), arguments.getString("speed"))
+            "sensors.stop" -> readableSensors.stop(arguments.getString("sensor"))
+            "permissions.check" -> permissions.check(id, names(arguments))
+            "permissions.request" -> permissions.request(id, names(arguments))
+            "location.last" -> location.last(id)
+            "location.get" -> location.get(id, arguments.getString("accuracy"))
+            "location.cancel" -> location.cancel(arguments.getLong("id"))
+            "location.start" -> location.start(
+                id, arguments.getString("accuracy"), arguments.getLong("minimumTime"), arguments.getLong("maximumDelay"))
+            "location.stop" -> location.stop()
             // The app's Watchious is a newer one than this live host's.
-            else -> Log.w("WatchiousLive", "This live host doesn't know $api. dotnet build -t:WatchiousLive installs the app's own.")
+            else -> {
+                val text = "This live host doesn't know $api. dotnet build -t:WatchiousLive installs the app's own."
+                Log.w("WatchiousLive", text)
+                refuse(id, text)
+            }
         }
+    }
+
+    private fun onChanged() = computer.sendWatchSettings()
+
+    private fun answer(id: Long, result: Any?) = computer.sendFromWatch(JSONObject().put("answer", id).put("result", result ?: JSONObject.NULL))
+
+    private fun refuse(id: Long, error: String) = computer.sendFromWatch(JSONObject().put("answer", id).put("error", error))
+
+    private fun names(arguments: JSONObject): List<String> {
+        val names = arguments.getJSONArray("names")
+        return (0 until names.length()).map(names::getString)
+    }
+
+    private fun showSettings() {
+        val settings = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", activity.packageName, null))
+        activity.startActivity(settings)
     }
 
     // WearOSPower.cs has the reasons.

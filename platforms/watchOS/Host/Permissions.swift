@@ -14,8 +14,8 @@ import CoreBluetooth
 // IPermissions: what the user allows the app. Each function completes with Apple's own number for the state, which
 // WatchOSPermissionStatus.cs reads.
 //
-// link-watch-app.sh leaves out what the app's Info.plist has no text for: App Store Connect refuses an app whose code asks for
-// something without that text (ITMS-90683).
+// Left out is what the app's Info.plist has no text for (host-permission-flags.sh): App Store Connect refuses an app whose code asks
+// for something without that text (ITMS-90683).
 
 // WatchOSPermission in WatchOSPermissions.cs
 private enum WatchiousPermission: Int32 {

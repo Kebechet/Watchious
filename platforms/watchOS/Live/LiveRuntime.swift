@@ -35,6 +35,8 @@ final class WatchiousLiveConnection: @unchecked Sendable {
     // What the computer knows of the watch. On the sendQueue only.
     private var sentSettings: [String: String] = [:]
     private var batteryTimer: DispatchSourceTimer?
+    // Not yet sent, by the sensor's name.
+    private var readings: [String: [Double]] = [:]
 
     init() {
         let prefix = "--watchious-live="
@@ -98,6 +100,26 @@ final class WatchiousLiveConnection: @unchecked Sendable {
         sendQueue.async { self.post(id, body) }
     }
 
+    // Sensors read more often than the computer can be told, so it gets the latest of each. Callable from any thread.
+    func send(reading: [Double], of sensor: String) {
+        let isFirst = lock.withLock {
+            defer { readings[sensor] = reading }
+            return readings.isEmpty
+        }
+        guard isFirst else {
+            return
+        }
+        sendQueue.async {
+            let (id, latest) = self.lock.withLock {
+                defer { self.readings = [:] }
+                return (self.sessionId, self.readings)
+            }
+            if let id, let body = try? JSONSerialization.data(withJSONObject: ["watch": ["readings": latest]]) {
+                self.post(id, body)
+            }
+        }
+    }
+
     private func post(_ session: String, _ body: Data) {
         do {
             _ = try request("POST", "/live/events?session=\(session)", body: body)
@@ -113,6 +135,7 @@ final class WatchiousLiveConnection: @unchecked Sendable {
                 guard let answer = try request("GET", "/live/messages?session=\(id)&ack=\(lastSequence)", body: nil) else {
                     // The computer no longer knows the session: its app was restarted, so the screen starts over.
                     lock.withLock { sessionId = nil }
+                    WatchiousLiveWatch.stopReading()
                     if hasShownPatches {
                         hasShownPatches = false
                         WatchiousLiveWatch.keepScreenOn(false)
@@ -138,7 +161,9 @@ final class WatchiousLiveConnection: @unchecked Sendable {
             return id
         }
         let settings = WatchiousLiveWatch.settings()
-        let start = try JSONSerialization.data(withJSONObject: ["device": WatchiousLiveWatch.describe(), "settings": settings])
+        let start = try JSONSerialization.data(withJSONObject: [
+            "device": WatchiousLiveWatch.describe(), "settings": settings, "features": WatchiousLiveWatch.allFeatures(),
+        ])
         guard let answer = try request("POST", "/live/start?platform=watchos&languages=\(Locale.preferredLanguages.joined(separator: ","))&\(screenQuery)", body: start) else {
             throw URLError(.badServerResponse)
         }
@@ -214,7 +239,8 @@ final class WatchiousLiveConnection: @unchecked Sendable {
     private func receive(_ message: [UInt8]) {
         let object = try? JSONSerialization.jsonObject(with: Data(message)) as? [String: Any]
         if let api = object?["call"] as? String {
-            WatchiousLiveWatch.call(api, object?["arguments"] as? [String: Any] ?? [:])
+            let id = (object?["id"] as? NSNumber)?.int64Value ?? 0
+            WatchiousLiveWatch.call(api, id, object?["arguments"] as? [String: Any] ?? [:])
             return
         }
         let text = Array((object?["error"] as? String ?? String(decoding: message, as: UTF8.self)).utf8)

@@ -40,6 +40,14 @@ internal readonly record struct PreviewScreen(DisplayInfo Display, bool IsRound)
     }
 }
 
+// Missing is what a real watch doesn't have. For an emulator's or a simulator's gaps there is the simulated one.
+internal enum FeatureSource
+{
+    Simulated,
+    Watch,
+    Missing,
+}
+
 // The watch that a run of the app is on: a frame of the preview page, which can change, or a live host's own screen.
 internal sealed class PreviewWatch(PreviewPlatform platform, PreviewScreen screen)
 {
@@ -146,6 +154,17 @@ internal sealed class PreviewWatch(PreviewPlatform platform, PreviewScreen scree
 
     // By the app.
     public event Action<HapticFeedback>? HapticPlayed;
+
+    // By the names that LiveWatch has.
+    public FeatureSource Find(string feature)
+    {
+        if (Live is null || Settings.IsSimulated)
+        {
+            return FeatureSource.Simulated;
+        }
+
+        return Live.Has(feature) ? FeatureSource.Watch : Device.IsVirtual ? FeatureSource.Simulated : FeatureSource.Missing;
+    }
 
     public void OnHapticPlayed(HapticFeedback feedback)
     {

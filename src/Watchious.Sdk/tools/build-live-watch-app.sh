@@ -6,11 +6,12 @@
 #   WATCHIOUS_MIN_OS          minimum watchOS version
 #   WATCHIOUS_HOST_DIR        SwiftUI host sources (*.swift, Watchious.h)
 #   WATCHIOUS_LIVE_DIR        the live host's own sources (*.swift) and Info.plist
-#   WATCHIOUS_TOOLS_DIR       this directory (complete-watch-app.sh)
+#   WATCHIOUS_TOOLS_DIR       this directory (host-permission-flags.sh, complete-watch-app.sh)
 #   WATCHIOUS_WORK_DIR        intermediate directory
 #   WATCHIOUS_APP             the .app bundle to write
 #   WATCHIOUS_BUNDLE_ID       its bundle identifier
-#   WATCHIOUS_INFO_PLIST      the app's Info.plist, if any, with what it declares, such as its runtime session
+#   WATCHIOUS_INFO_PLIST      the app's Info.plist, if any, with what it declares, such as its runtime session and why it asks for the
+#                             location
 #   WATCHIOUS_IMAGES_FILE     the app's images (<Image Source>), one per line
 #   WATCHIOUS_EXTRA_SOURCES_FILE  the Swift files of the app's native views and the generated one that registers them, one per line
 #   WATCHIOUS_SIGN_IDENTITY   signing identity and
@@ -32,6 +33,9 @@ if [ -n "${WATCHIOUS_EXTRA_SOURCES_FILE:-}" ]; then
     done < "$WATCHIOUS_EXTRA_SOURCES_FILE"
 fi
 
+# PERMISSION_FLAGS
+. "$WATCHIOUS_TOOLS_DIR/host-permission-flags.sh"
+
 rm -rf "$APP"
 mkdir -p "$APP" "$WATCHIOUS_WORK_DIR"
 # Only the host's Swift: its C files start .NET, which the live host doesn't have. DEBUG: live mode is for development,
@@ -41,6 +45,7 @@ xcrun --sdk "$WATCHIOUS_SDK_NAME" swiftc \
     -parse-as-library \
     -Onone \
     -D DEBUG \
+    ${PERMISSION_FLAGS[@]+"${PERMISSION_FLAGS[@]}"} \
     -import-objc-header "$WATCHIOUS_HOST_DIR/Watchious.h" \
     "$WATCHIOUS_HOST_DIR"/*.swift \
     "${WATCHIOUS_LIVE_DIR%/}"/*.swift \

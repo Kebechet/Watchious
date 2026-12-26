@@ -8,7 +8,7 @@ import CoreLocation
 // the time in seconds since 1970, where a negative accuracy, speed or course is unknown, as in Core Location. The
 // manager lives on the main thread, whose run loop delivers its updates.
 //
-// link-watch-app.sh defines WATCHIOUS_LOCATION only when the app's Info.plist has NSLocationWhenInUseUsageDescription.
+// host-permission-flags.sh defines WATCHIOUS_LOCATION only when the app's Info.plist has NSLocationWhenInUseUsageDescription.
 // Without it the host leaves Core Location out, since App Store Connect refuses an app whose code uses location
 // without that text (ITMS-90683), and the functions below report location as left out.
 #if WATCHIOUS_LOCATION

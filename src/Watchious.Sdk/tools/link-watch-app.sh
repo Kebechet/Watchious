@@ -4,7 +4,7 @@
 #   WATCHIOUS_SDK_NAME        watchos or watchsimulator
 #   WATCHIOUS_MIN_OS          minimum watchOS version
 #   WATCHIOUS_HOST_DIR        SwiftUI host sources (*.swift, *.c, Watchious.h)
-#   WATCHIOUS_TOOLS_DIR       this directory (retag-macho.py)
+#   WATCHIOUS_TOOLS_DIR       this directory (host-permission-flags.sh, retag-macho.py)
 #   WATCHIOUS_WORK_DIR        intermediate directory
 #   WATCHIOUS_OUTPUT          executable to write
 #   WATCHIOUS_INPUTS_FILE     object files and static libraries .NET for iOS links, one per line
@@ -146,21 +146,8 @@ if [ "$(printf '%s' "${WATCHIOUS_CONFIGURATION:-}" | tr '[:upper:]' '[:lower:]')
     DEBUG_FLAGS=(-D DEBUG)
 fi
 
-# The host's code for the location, the motion data, the microphone and Bluetooth only for an app whose Info.plist explains
-# them: App Store Connect refuses code that uses them without the text (ITMS-90683), and watchOS never asks the user without
-# it either.
-PERMISSION_FLAGS=()
-add_permission_flag() {
-    plutil -extract "$1" raw "$WATCHIOUS_INFO_PLIST" > /dev/null 2>&1 && PERMISSION_FLAGS+=(-D "$2")
-}
-if [ -n "${WATCHIOUS_INFO_PLIST:-}" ] && [ -f "$WATCHIOUS_INFO_PLIST" ]; then
-    if add_permission_flag NSLocationWhenInUseUsageDescription WATCHIOUS_LOCATION; then
-        add_permission_flag NSLocationAlwaysAndWhenInUseUsageDescription WATCHIOUS_LOCATION_ALWAYS || true
-    fi
-    add_permission_flag NSMotionUsageDescription WATCHIOUS_MOTION_DATA || true
-    add_permission_flag NSMicrophoneUsageDescription WATCHIOUS_MICROPHONE || true
-    add_permission_flag NSBluetoothAlwaysUsageDescription WATCHIOUS_BLUETOOTH || true
-fi
+# PERMISSION_FLAGS
+. "$WATCHIOUS_TOOLS_DIR/host-permission-flags.sh"
 
 # Callbacks that only an app with a package that asks for them gets (Watchious.Sdk.HostExtensions.targets).
 CONSTANT_FLAGS=()

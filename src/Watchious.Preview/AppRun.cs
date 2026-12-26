@@ -23,6 +23,7 @@ internal enum ClientMessageKind
     Settings,
     Notification,
     Phone,
+    Watch,
 }
 
 // What the user did with a notification on the page: a tap when there is no ActionId.
@@ -35,8 +36,8 @@ internal sealed record PreviewPhoneMessage(PhoneDelivery Delivery, string Values
 // {"failed": "..."} when it couldn't apply one, with the reason (Value here); {"route": "/detail/7"} for a page to open,
 // as a tapped notification does (Value too); {"screen": {"width": 384, "height": 384, "density": 2, "isRound": true}} when
 // the page shows another watch; {"settings": {"ambient": "true"}} for the PreviewSettings that its controls change;
-// {"notification": {"id": 7, "action": "later", "text": null}}, the user's answer to one; or
-// {"phone": {"kind": "message", "values": "{\"text\": \"Hello\"}"}} from the phone.
+// {"notification": {"id": 7, "action": "later", "text": null}}, the user's answer to one;
+// {"phone": {"kind": "message", "values": "{\"text\": \"Hello\"}"}} from the phone; or {"watch": {...}} from a live host (LiveWatch).
 internal readonly record struct ClientMessage(
     ClientMessageKind Kind,
     ulong EventHandlerId,
@@ -45,7 +46,8 @@ internal readonly record struct ClientMessage(
     PreviewScreen? Screen = null,
     IReadOnlyDictionary<string, string>? Settings = null,
     PreviewNotificationAnswer? Notification = null,
-    PreviewPhoneMessage? Phone = null)
+    PreviewPhoneMessage? Phone = null,
+    JsonElement? Watch = null)
 {
     // A malformed message is skipped: one bad message must not end the session.
     public static ClientMessage? Parse(ReadOnlySpan<byte> json)
@@ -102,6 +104,11 @@ internal readonly record struct ClientMessage(
                 return isKnown
                     ? new ClientMessage(ClientMessageKind.Phone, 0, "", null, Phone: new PreviewPhoneMessage(delivery, Text(phone, "values") ?? ""))
                     : null;
+            }
+
+            if (root.TryGetProperty("watch", out var watch))
+            {
+                return new ClientMessage(ClientMessageKind.Watch, 0, "", null, Watch: watch.Clone());
             }
 
             if (!root.TryGetProperty("id", out var id) || !root.TryGetProperty("name", out var name))
@@ -218,6 +225,9 @@ internal sealed class AppRun : IAsyncDisposable
                 break;
             case ClientMessageKind.Phone when received.Phone is not null:
                 Observe(() => _app.Services.GetRequiredService<SimulatedPhone>().Send(received.Phone.Delivery, received.Phone.Values));
+                break;
+            case ClientMessageKind.Watch when received.Watch is not null:
+                Observe(() => _watch.Live?.Receive(received.Watch.Value));
                 break;
             default:
                 _ = ObserveAsync(() => _app.DispatchEventAsync(received.EventHandlerId, received.Name, received.Value));

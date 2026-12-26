@@ -2457,12 +2457,22 @@ The app's C# runs on the computer, but these work on the watch that draws it, al
 | `IAccessibilitySettings` | The user's on the watch |
 | `IOffBodySensor` (Wear OS) | Whether the watch is worn |
 | `IDeviceInfo` | The watch's model, name and system version, and on an Apple Watch the wrist and the crown's side |
+| `IAccelerometer`, `IGyroscope`, `IMagnetometer`, `ICompass`, `IBarometer`, `IOrientationSensor`, `IPedometer` | The watch's sensors. They read more often than the connection carries, so the app gets the latest reading of each, not every one. |
+| `IGeolocation` | Where the watch is |
+| `IPermissions` | The watch asks for the location and for the physical activity, an Apple Watch also for the microphone and Bluetooth. The live host asks for itself: on Wear OS its answers are for every app in live mode. |
+| `IAppInfo` | `ShowSettingsUI` opens the live host's settings (Wear OS) |
 
-All other watch APIs are those of [the simulated watch](#the-simulated-watch). Preferences, secure storage and files are on the computer.
+An Apple Watch asks only for what the app's project declares with `<WatchiousUsageDescription>`, and shows that text, as in the app.
+
+A real watch without a sensor says so with `IsSupported`. What an emulator or a simulator lacks is simulated: the watchOS simulator has no
+sensors at all.
+
+All other watch APIs are those of [the simulated watch](#the-simulated-watch), with the permissions they need. Preferences, secure storage and
+files are on the computer.
 
 On live mode's page what the watch tells is grayed out, and shows the watch's value. A watch without one leaves it to the page: the watchOS
-simulator has no battery, and most Wear OS emulators no off-body sensor. To see the app with an empty battery without emptying one, turn on
-`Simulate the watch`: all values are then the page's.
+simulator has no battery, and most Wear OS emulators no off-body sensor. To see the app with an empty battery without emptying one, or on a
+walk without taking one, turn on `Simulate the watch`: all values are then the page's, also for sensors that are already on.
 
 ### The simulated watch
 
