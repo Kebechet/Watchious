@@ -27,3 +27,4 @@ dotnet new watchious -n MyWatchApp
 
 How a watchOS app is built from .NET for iOS: "Project and packaging" in the
 [Watchious README](https://github.com/Kebechet/Watchious#project-and-packaging).
+[Where an app's logs are](https://github.com/Kebechet/Watchious/blob/main/docs/troubleshooting.md#where-the-logs-are).

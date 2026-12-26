@@ -122,7 +122,8 @@ Without the two labels the app has the name that `ApplicationTitle` in the proje
 - `dotnet run` shows the watch's log, and `dotnet watch` changes the running preview (https://github.com/Kebechet/Watchious/issues/87,
   https://github.com/Kebechet/Watchious/issues/81).
 - `dotnet msbuild -t:WatchiousDoctor` says what the computer still needs (https://github.com/Kebechet/Watchious/issues/86), and every error of
-  the SDK has a code and [an explanation](docs/troubleshooting.md) (https://github.com/Kebechet/Watchious/issues/83).
+  the SDK has a code and [an explanation](docs/troubleshooting.md) (https://github.com/Kebechet/Watchious/issues/83),
+  which now also says [where the logs are](docs/troubleshooting.md#where-the-logs-are) (https://github.com/Kebechet/Watchious/issues/77).
 - Signing for an Apple Watch by itself (https://github.com/Kebechet/Watchious/issues/88), pictures for the stores, workflows that
   upload to both, and [the way there](docs/shipping.md) (https://github.com/Kebechet/Watchious/issues/90, https://github.com/Kebechet/Watchious/issues/97).
 - `dotnet new watchious` has `--platforms`, `--framework` and `--tests` (https://github.com/Kebechet/Watchious/issues/82,

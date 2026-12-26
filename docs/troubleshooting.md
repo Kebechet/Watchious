@@ -1,12 +1,51 @@
 # Troubleshooting
 
-What the codes of a Watchious build mean, and what to do about each. The compiler's and the SDK's messages link here.
+[Where an app's logs are](#where-the-logs-are), what the codes of a Watchious build mean, and what to do about each. The compiler's and
+the SDK's messages link here. [Errors of .NET, Android and Apple's tools](#errors-with-other-codes) that a watch app often meets are at the end.
 
 To turn a warning off, add it to `NoWarn` in the project: `<NoWarn>$(NoWarn);WATCHIOUS023</NoWarn>`. In C# code,
 `#pragma warning disable WATCHIOUS023` turns off a compiler's one for a few lines.
 
 Something missing on the computer or on the Mac? `dotnet msbuild -t:WatchiousDoctor -tl:off` in the project's folder looks for
 all of it at once.
+
+## Where the logs are
+
+`dotnet run` starts the app and shows its log until Ctrl+C, on every platform. Write to it with `ILogger`, which any page or service can
+inject:
+
+```razor
+@using Microsoft.Extensions.Logging
+@inject ILogger<MainPage> Log
+
+<Button Text="Start" OnClick="@(() => Log.LogInformation("Started"))" />
+```
+
+An app that you started on the watch itself logs too. To read it:
+
+| The app runs on | |
+|---|---|
+| Wear OS, emulator or watch | `adb logcat -s Watchious DOTNET AndroidRuntime mono-rt`, and with `-d` only what is there already |
+| The watchOS simulator | `xcrun simctl spawn booted log stream --level debug --predicate 'subsystem == "<ApplicationId>.watchkitapp"'` on the Mac, or `log show --last 10m` in place of `log stream --level debug` for what is there already |
+| An Apple Watch | Console.app on the Mac: choose the watch on the left, press Start, and search for `<ApplicationId>.watchkitapp` |
+| The computer: the preview, live mode | The terminal that `dotnet run` was started in. In [live mode](../README.md#preview-inspector-and-live-mode) the watch only draws, and the app runs here |
+
+What shows up there:
+
+| | `dotnet run` | Wear OS | Apple Watch and simulator |
+|---|---|---|---|
+| `ILogger`, from `Debug` in a Debug build and from `Information` in a Release build | ✅ | The tag `Watchious` | The app's subsystem, with the class as the category |
+| Watchious's own messages, such as an exception in an event handler | ✅ | The tag `Watchious` | The app's subsystem |
+| `Console.WriteLine` and `Console.Error` | ✅ | The tag `DOTNET` | ⚠️ `<private>` in place of the text |
+| `Debug.WriteLine` and `Trace.WriteLine` | ❌ | A tag of Android's, `app_process64` or `app_process32` | Not tried |
+| An exception that ends the app | ✅ | The tags `Watchious` and `AndroidRuntime` | The app's subsystem, and [a crash report](shipping.md#reading-a-crash-report) |
+
+⚠️ On an Apple Watch use `ILogger`, not `Console`. .NET writes the console with Apple's `NSLog`, whose text the system log has replaced with
+`<private>` [since watchOS 26](https://developer.apple.com/documentation/watchos-release-notes/watchos-26-release-notes#NSLog). Only
+`dotnet run` and Xcode still show it. The log doesn't keep `Debug` lines for later either: `log show` has them only from `Information` up.
+
+⚠️ Before you publish a log: the live host's own lines, with the tag `WatchiousLive` on Wear OS, have
+[the development token](../README.md#the-token) in the address.
 
 ## Pages and routes
 
@@ -334,6 +373,73 @@ It checks what the project's `TargetFrameworks` need:
 
 It changes nothing. ⚠️ Use `dotnet msbuild`, not `dotnet build`: that one restores first, and stops at a missing workload
 (`NETSDK1147`) before the doctor runs.
+
+## Errors with other codes
+
+They come from .NET, Android's or Apple's tools, and don't say what they mean for a watch app.
+
+### NETSDK1147
+
+*To build this project, the following workloads must be installed.* .NET needs the `android` workload for a project that targets Wear OS,
+already for its restore, so also for the preview: `dotnet workload install android`. A Mac that builds the watchOS app needs `ios` too. The
+[doctor](#watchious025) says what is missing and in which version. To look at the preview only, make the app with `--platforms watchos`,
+which needs no workload on Windows and Linux.
+
+### NETSDK1135
+
+*SupportedOSPlatformVersion 27.0 cannot be higher than TargetPlatformVersion 26.0.* The .NET for iOS on the Mac is older than watchOS 27, as
+the first workloads of .NET 11 have it for `net10.0-watchos`. Kebechet.Watchious.Sdk now says [`WATCHIOUS011`](#watchious011) in its place, which has the
+ways out.
+
+### NETSDK1242
+
+*Building Android projects with the Mono runtime is not supported in .NET 11.0 and later.* Android has only CoreCLR there. Remove `UseMonoRuntime` from the project. An app that needs
+Mono stays on `net10.0-android`: [.NET 11](../README.md#net-11).
+
+### MSB4236
+
+*The SDK 'Kebechet.Watchious.Sdk/…' specified could not be found.* NuGet didn't find that version:
+
+- The version in the project's first line doesn't exist. The
+  [versions on nuget.org](https://www.nuget.org/packages/Kebechet.Watchious.Sdk#versions-body-tab) do.
+- A `nuget.config` in or above the project's folder leaves out nuget.org.
+- The version is `WATCHIOUS_SDK_VERSION_VALUE`: the template was installed from this repository's folder, where it has no version. Pass
+  `--sdk-version <version>` to `dotnet new watchious`.
+
+### MSB4240
+
+*Multiple versions of the same SDK … cannot be specified.* An iPhone app and the watch app inside it name two versions of
+Kebechet.Watchious.Sdk, and the build takes the iPhone app's for both. Give both the same: [`WATCHIOUS022`](#watchious022).
+
+### XA0126 and XAFD7000
+
+*Fast Deployment failed on the watch.* The project sets `EmbedAssembliesIntoApk` to `false`, which turns on Fast
+Deployment. It doesn't work on a Wear OS emulator (`XA0126`), or over wireless adb (`XAFD7000`). Remove the property: Watchious then puts the whole app
+into the APK, and only for the processor of the watch that it runs on.
+
+### This version of .NET for iOS requires Xcode …
+
+Each .NET for iOS is made for one version of Xcode. The [tested pairs](../README.md#supported-versions) are the safe choice. With several
+versions of Xcode on the Mac, `sudo xcode-select -s /Applications/Xcode_27.2.app` picks one. `-p:ValidateXcodeVersion=false` builds with
+another Xcode anyway. That is for a try, not for a release.
+
+### CoreDeviceError 4000, 4016 and 12040
+
+*An Apple Watch isn't reached.* The Mac installs over Wi-Fi, through a tunnel that is gone while the watch sleeps: it is asleep (`4016`), out of reach
+or just waking up (`4000`), or not ready for the developer files that Xcode puts on it (`12040`). `dotnet run` tries five times and then says
+[`WATCHIOUS024`](#watchious024). Keep the watch awake, on the same Wi-Fi as the Mac, with Bluetooth on.
+
+### A path on the Mac becomes a Windows path
+
+Git Bash turns an argument that looks like a path into one of Windows, such as `/Users/me/watch.mobileprovision` into
+`C:/Program Files/Git/Users/me/watch.mobileprovision`, or the route in `--watchious-route=/detail/7`. Put `MSYS_NO_PATHCONV=1` in front of the command:
+
+```bash
+MSYS_NO_PATHCONV=1 dotnet build -f net10.0-watchos -r ios-arm64 -p:WatchiousRemoteMac=me@my-mac \
+    -p:CodesignProvision=/Users/me/watch.mobileprovision
+```
+
+PowerShell and the command prompt don't do this.
 
 ## Live mode
 

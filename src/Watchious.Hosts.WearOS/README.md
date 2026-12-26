@@ -32,4 +32,5 @@ Watchious is MIT-licensed. This package also contains, unchanged, Google's Wear 
 
 ## More
 
-[Watchious README](https://github.com/Kebechet/Watchious#readme).
+[Watchious README](https://github.com/Kebechet/Watchious#readme), and
+[where an app's logs are](https://github.com/Kebechet/Watchious/blob/main/docs/troubleshooting.md#where-the-logs-are).

@@ -453,7 +453,7 @@ them, with their licenses.
 
 ## More
 
-What each `WATCHIOUS` error and warning means, and what to do about it:
+Where an app's logs are, what each `WATCHIOUS` error and warning means, and what to do about it:
 [Troubleshooting](https://github.com/Kebechet/Watchious/blob/main/docs/troubleshooting.md).
 
 Running on a watch, a simulator or an emulator, building on a remote Mac from Windows, App Store packaging and iPhone

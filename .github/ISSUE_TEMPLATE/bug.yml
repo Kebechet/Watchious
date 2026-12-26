@@ -95,6 +95,6 @@ body:
       label: Log
       description: |
         What `dotnet run` shows for a watch, or the build's errors
-        ([Running, logs and quick changes](https://github.com/Kebechet/Watchious#running-logs-and-quick-changes)).
+        ([Where the logs are](https://github.com/Kebechet/Watchious/blob/main/docs/troubleshooting.md#where-the-logs-are)).
         ⚠️ Remove what is private: live mode's addresses hold a token, and your app's own lines can hold more.
       render: text
