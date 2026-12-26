@@ -40,7 +40,8 @@ test sees.
 
 ## A test project
 
-It works with xUnit, NUnit and MSTest. The test project targets `net10.0` and references the app, whose preview build it runs:
+`dotnet new watchious -n MyWatchApp --tests` makes an app together with one, in xUnit. NUnit and MSTest work as well. The test project of an
+app that is there already targets `net10.0` and references the app, whose preview build it runs:
 
 ```xml
 <ItemGroup>

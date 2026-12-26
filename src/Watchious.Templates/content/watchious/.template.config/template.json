@@ -14,14 +14,34 @@
   },
   "sources": [
     {
+      "condition": "(!tests)",
+      "exclude": [ ".template.config/**", "WatchiousApp1.Tests/**", "WatchiousApp1.slnx" ],
       "modifiers": [
         {
           "condition": "(!forWearOS)",
           "exclude": [ "Platforms/WearOS/**" ]
         }
       ]
+    },
+    {
+      "condition": "(tests)",
+      "target": "./WatchiousApp1/",
+      "exclude": [ ".template.config/**", "WatchiousApp1.Tests/**", "WatchiousApp1.slnx", ".gitignore" ],
+      "modifiers": [
+        {
+          "condition": "(!forWearOS)",
+          "exclude": [ "Platforms/WearOS/**" ]
+        }
+      ]
+    },
+    {
+      "condition": "(tests)",
+      "include": [ "WatchiousApp1.Tests/**", "WatchiousApp1.slnx", ".gitignore" ]
     }
   ],
+  "forms": {
+    "xmlEncode": { "identifier": "xmlEncode" }
+  },
   "symbols": {
     "platforms": {
       "type": "parameter",
@@ -79,6 +99,19 @@
       "description": "The version of Kebechet.Watchious.Sdk the app is built with. By default the template package's version; installed from its source folder, the template has none, so set it.",
       "replaces": "WATCHIOUS_SDK_VERSION",
       "defaultValue": "WATCHIOUS_SDK_VERSION_VALUE"
+    },
+    "tests": {
+      "type": "parameter",
+      "datatype": "bool",
+      "description": "Also makes a project with tests of the app's screens (Kebechet.Watchious.Testing and xUnit). Each project gets a folder of its own.",
+      "defaultValue": "false"
+    },
+    "nameAsGiven": {
+      "type": "derived",
+      "valueSource": "name",
+      "valueTransform": "xmlEncode",
+      "description": "The other places get the name as a namespace: My_App for My-App.",
+      "replaces": "WATCHIOUS_APP_NAME"
     },
     "nameLower": {
       "type": "generated",

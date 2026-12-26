@@ -23,7 +23,7 @@
     <WarningsAsErrors>$(WarningsAsErrors);nullable</WarningsAsErrors>
     <RootNamespace>WatchiousApp1</RootNamespace>
     <ApplicationId>com.companyname.watchiousapp1</ApplicationId>
-    <ApplicationTitle>WatchiousApp1</ApplicationTitle>
+    <ApplicationTitle>WATCHIOUS_APP_NAME</ApplicationTitle>
     <!-- The language of ApplicationTitle and of Resources/Strings.resx. -->
     <NeutralLanguage>en</NeutralLanguage>
     <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>

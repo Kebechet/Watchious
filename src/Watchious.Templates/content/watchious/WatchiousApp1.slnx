@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="WATCHIOUS_APP_NAME/WATCHIOUS_APP_NAME.csproj" />
+  <Project Path="WATCHIOUS_APP_NAME.Tests/WATCHIOUS_APP_NAME.Tests.csproj" />
+</Solution>

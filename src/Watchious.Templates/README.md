@@ -31,6 +31,16 @@ container.
 `net11.0`, and the commands say so too. The default is `net10.0`.
 [What differs on .NET 11](https://github.com/Kebechet/Watchious#net-11).
 
+`--tests` makes a second project with [tests of the app's screens](https://github.com/Kebechet/Watchious#testing-an-app), in xUnit and with
+`Kebechet.Watchious.Testing`. The app and its tests then have a folder each, `MyWatchApp/MyWatchApp` and `MyWatchApp/MyWatchApp.Tests`, beside
+`MyWatchApp.slnx`:
+
+```bash
+dotnet new watchious -n MyWatchApp --tests
+cd MyWatchApp
+dotnet test MyWatchApp.Tests
+```
+
 The project names `Kebechet.Watchious.Sdk` of this template's version,
 `<Project Sdk="Kebechet.Watchious.Sdk/<version>">`: all Watchious packages share one version, and the SDK adds the
 others at its own. `--sdk-version` names another version:
