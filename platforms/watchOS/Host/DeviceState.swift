@@ -3,7 +3,7 @@ import WatchKit
 
 // WatchOSDeviceState in WatchOSNative.cs: what the watch says about itself as a number, for IDeviceInfo, IBattery, IThermalStatus and
 // IWaterLock.
-private enum WatchiousDeviceState: Int32 {
+enum WatchiousDeviceState: Int32 {
     case isSimulator = 0
     case isWornOnRightWrist = 1
     case isCrownOnRightSide = 2
@@ -48,7 +48,7 @@ private enum WatchiousDeviceState: Int32 {
     }
 }
 
-private final class WatchiousDeviceStateObserver: @unchecked Sendable {
+final class WatchiousDeviceStateObserver: @unchecked Sendable {
     static let shared = WatchiousDeviceStateObserver()
 
     private let lock = NSLock()

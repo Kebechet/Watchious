@@ -2398,9 +2398,9 @@ NativeAOT has no C# debugger on Apple Watch, so Watchious brings two development
 - **Live mode:** `dotnet run -f net10.0 -- --live` runs the app's C# on the computer, where a .NET debugger works (to
   debug it, start the `net10.0` framework from the IDE with the argument `--live`), and a live host, a watch host app
   without .NET, draws it on a watch, an emulator or a simulator with the real Compose and SwiftUI controls. Taps go
-  back to the computer, and when the app is started again, the live host starts over by itself. The watch APIs are the
-  preview's [stand-ins](#the-simulated-watch), which a page on the computer changes (`dotnet run` prints its address), but for the
-  screen's size and shape and the user's languages, which are the watch's. The live host talks plain HTTP to the computer, like the inspector's app side.
+  back to the computer, and when the app is started again, the live host starts over by itself. Some of the watch APIs are
+  [the watch's own](#the-watch-in-live-mode), such as haptics and the battery. The others are the preview's [stand-ins](#the-simulated-watch), which
+  a page on the computer changes (`dotnet run` prints its address). The live host talks plain HTTP to the computer, like the inspector's app side.
   Kebechet.Watchious.Sdk ships the live hosts, and `dotnet build -t:WatchiousLive` starts one, as `-t:Run` starts the
   app. Either side can start first: the live host retries until it reaches the app.
   - ⚠️ **Keep `-tl:off` in `dotnet build -t:WatchiousLive` to see what it prints:** where the live host runs, how to
@@ -2437,11 +2437,32 @@ NativeAOT has no C# debugger on Apple Watch, so Watchious brings two development
   - Inside this repository the samples use the live hosts' sources: `./gradlew :live:assembleRelease` in
     `platforms/WearOS` builds the Wear OS one first.
 
+### The watch in live mode
+
+The app's C# runs on the computer, but these work on the watch that draws it, also with a breakpoint in the page:
+
+| API | In live mode |
+| --- | --- |
+| `IHaptics`, `IVibration` | Played on the watch |
+| `IDeviceDisplay` | The watch's screen, and `KeepScreenOn` keeps it on. An Apple Watch needs the app's [`WatchiousRuntimeSession`](#watch-apis) for it, which the live host takes over. |
+| `ISemanticScreenReader` | TalkBack or VoiceOver says the text |
+| `IBattery`, `IThermalStatus` | The watch's, with their events |
+| `IAppLifecycle`, `IAmbientMode` | Whether the live host is on the screen, and whether that is dimmed |
+| `IAccessibilitySettings` | The user's on the watch |
+| `IOffBodySensor` (Wear OS) | Whether the watch is worn |
+| `IDeviceInfo` | The watch's model, name and system version, and on an Apple Watch the wrist and the crown's side |
+
+All other watch APIs are those of [the simulated watch](#the-simulated-watch). Preferences, secure storage and files are on the computer.
+
+On live mode's page what the watch tells is grayed out, and shows the watch's value. A watch without one leaves it to the page: the watchOS
+simulator has no battery, and most Wear OS emulators no off-body sensor. To see the app with an empty battery without emptying one, turn on
+`Simulate the watch`: all values are then the page's.
+
 ### The simulated watch
 
-In the preview and in live mode the app's C# runs on the computer, so the watch APIs are stand-ins there. What they tell the app is
-set beside the watch in the preview, and in live mode on a page of its own, whose address `dotnet run -f net10.0 -- --live` prints. The
-app's events come as on a watch.
+In the preview the app's C# runs on the computer, so the watch APIs are stand-ins there, and so are in live mode those that
+[the watch doesn't have itself](#the-watch-in-live-mode). What they tell the app is set beside the watch in the preview, and in live mode on a page
+of its own, whose address `dotnet run -f net10.0 -- --live` prints. The app's events come as on a watch.
 
 | On the page | What the app sees |
 | --- | --- |
@@ -2467,7 +2488,7 @@ The preview's page keeps the settings in its address, so an address such as
 `http://localhost:5290/?platform=watchos&battery=15&ambient=true&permissions=Denied&route=/workout` opens the app in just that state.
 
 - The [inspector](#preview-inspector-and-live-mode) has none of these: its app runs on a watch with the real APIs.
-- Haptics are logged.
+- Haptics are logged. In live mode the watch plays them, too.
 
 #### A route of your own
 

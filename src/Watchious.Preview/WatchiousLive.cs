@@ -1,6 +1,7 @@
 using System.Buffers;
 using System.Buffers.Binary;
 using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.Globalization;
 using System.Runtime.Versioning;
 using Microsoft.AspNetCore.Builder;
@@ -40,14 +41,18 @@ public sealed class WatchiousLiveOptions
 // inspector's app side, as that is what every watch allows, to these paths after http://<this>/<token>:
 //   POST /live/start?platform=wearos|watchos&width=&height=&density=&isRound=
 //                                              starts a new instance of the app for the watch's screen (its size in
-//                                              pixels); the response is its session id
+//                                              pixels); the response is its session id. The body is what the watch says of
+//                                              itself: {"device": <PreviewDevice>, "settings": <as those below>}
 //   GET  /live/messages?session=...&ack=N     waits up to 20 s for what the app sends. Each message is a kind byte (1 a
-//                                             patch batch, 2 JSON such as {"error": ...}), its sequence number and its
+//                                             patch batch, 2 JSON: {"error": ...}, or a call to one of the watch's APIs, as
+//                                             LiveWatch has them), its sequence number and its
 //                                             length (little-endian int64 and int32) and its bytes. N is the last
 //                                             sequence number the live host got: the messages after it are sent again,
 //                                             as an answer can be lost on the way, and the live host skips any it has.
-//   POST /live/events?session=...             one message of the host: an event, {"applied": true}, {"failed": "..."} or
-//                                             {"route": "/detail/7"}, the page it was opened with
+//   POST /live/events?session=...             one message of the host: an event, {"applied": true}, {"failed": "..."},
+//                                             {"route": "/detail/7"}, the page it was opened with, or
+//                                             {"settings": {"battery": "83"}}, what changed of the watch, by the names
+//                                             of PreviewSettings
 //   POST /live/stop?session=...               ends the session
 // A browser gets the page of LivePages at http://<this>/<token>/.
 // A session whose live host asks for nothing for a minute ends too: the live host is gone.
@@ -126,9 +131,12 @@ public static class WatchiousLive
             using var socket = await context.WebSockets.AcceptWebSocketAsync();
             await sessions.Pages.RunAsync(socket, sessions, stopping.Token);
         });
-        web.MapPost("/live/start", (HttpContext context, LiveSessions sessions) =>
+        web.MapPost("/live/start", async (HttpContext context, LiveSessions sessions) =>
         {
-            return Results.Text(sessions.Start(PreviewWatch.Parse(context.Request.Query, sessions.NotificationSchedule, options.SimulationDirectory)));
+            var start = context.Request.HasJsonContentType() ? await context.Request.ReadFromJsonAsync<LiveStart>(context.RequestAborted) : null;
+            var watch = PreviewWatch.Parse(
+                context.Request.Query, sessions.NotificationSchedule, options.SimulationDirectory, new LiveWatch(), start?.Device);
+            return Results.Text(sessions.Start(watch, start?.Settings ?? []));
         });
         web.MapGet("/live/messages", async (HttpContext context, LiveSessions sessions, IHostApplicationLifetime lifetime) =>
         {
@@ -155,7 +163,7 @@ public static class WatchiousLive
 
             using var body = new MemoryStream();
             await context.Request.Body.CopyToAsync(body, context.RequestAborted);
-            session.Receive(body.GetBuffer().AsSpan(0, (int)body.Length));
+            sessions.Receive(session, body.GetBuffer().AsSpan(0, (int)body.Length));
             return Results.NoContent();
         });
         web.MapPost("/live/stop", async (HttpContext context, LiveSessions sessions) =>
@@ -166,6 +174,8 @@ public static class WatchiousLive
         return web;
     }
 }
+
+internal sealed record LiveStart(PreviewDevice? Device, Dictionary<string, string>? Settings);
 
 internal sealed class LiveSessions : IAsyncDisposable
 {
@@ -186,28 +196,43 @@ internal sealed class LiveSessions : IAsyncDisposable
 
     public NotificationSchedule NotificationSchedule { get; } = PreviewWatch.NewSchedule();
 
-    public string Start(PreviewWatch watch)
+    // With what the live host says of its watch.
+    public string Start(PreviewWatch watch, Dictionary<string, string> told)
     {
         var id = Guid.NewGuid().ToString("N");
-        watch.Settings = Pages.Settings;
-        _sessions[id] = new LiveSession(watch, Pages, () => AppRun.Start(_createApp, watch, _runtimeSessionDuration, isForPage: false));
-        Pages.SendWatchCount(_sessions.Count);
+        _sessions[id] = new LiveSession(watch, Pages, told, () => AppRun.Start(_createApp, watch, _runtimeSessionDuration, isForPage: false));
+        ShowWatches();
         return id;
     }
 
+    // From a live host.
+    public void Receive(LiveSession session, ReadOnlySpan<byte> json)
+    {
+        var hasTold = session.Receive(json);
+        if (hasTold)
+        {
+            ShowWatches();
+        }
+    }
+
     // What the pages change, for every watch.
-    public void Receive(ReadOnlySpan<byte> json)
+    public void ReceiveFromPage(ClientMessage message)
     {
         foreach (var session in _sessions.Values)
         {
-            session.ReceiveFromPage(json);
+            session.ReceiveFromPage(message);
+        }
+
+        if (message.Settings?.ContainsKey("simulated") is true)
+        {
+            ShowWatches();
         }
     }
 
     // For a page that opens later than the live hosts.
     public void ShowOnPages()
     {
-        Pages.SendWatchCount(_sessions.Count);
+        ShowWatches();
         foreach (var session in _sessions.Values)
         {
             session.ShowOnPages();
@@ -224,7 +249,7 @@ internal sealed class LiveSessions : IAsyncDisposable
         if (id is not null && _sessions.TryRemove(id, out var session))
         {
             await session.DisposeAsync();
-            Pages.SendWatchCount(_sessions.Count);
+            ShowWatches();
         }
     }
 
@@ -238,6 +263,14 @@ internal sealed class LiveSessions : IAsyncDisposable
         }
 
         _disposed.Dispose();
+    }
+
+    // With several watches, the newest one's: a live host that was stopped by force counts until the sweep.
+    private void ShowWatches()
+    {
+        var sessions = _sessions.Values.OrderByDescending(session => session.StartedAt).ToList();
+        var told = sessions.SelectMany(session => session.ReadTold()).DistinctBy(value => value.Key).ToDictionary();
+        Pages.SendWatches(sessions.Count, told);
     }
 
     private async Task SweepAsync(CancellationToken cancellationToken)
@@ -278,6 +311,8 @@ internal sealed class LiveSession : IAsyncDisposable
     private readonly PreviewWatch _watch;
     private readonly LivePages _pages;
     private readonly AppRun _run;
+    // What the live host says of its watch, by the names of PreviewSettings.
+    private readonly ConcurrentDictionary<string, string> _told;
     private readonly Lock _lock = new();
     // What the live host hasn't confirmed it got, oldest first, numbered from 1.
     private readonly Queue<(long Sequence, SessionMessage Message)> _unconfirmed = new();
@@ -288,10 +323,12 @@ internal sealed class LiveSession : IAsyncDisposable
     private CancellationTokenSource? _waiting;
     private int _silentSweeps;
 
-    public LiveSession(PreviewWatch watch, LivePages pages, Func<AppRun> start)
+    public LiveSession(PreviewWatch watch, LivePages pages, Dictionary<string, string> told, Func<AppRun> start)
     {
         _watch = watch;
         _pages = pages;
+        _told = new ConcurrentDictionary<string, string>(told);
+        watch.Settings = ReadSettings();
         // First, as an app may show a notification at once.
         watch.PageMessage += pages.Send;
         _run = start();
@@ -302,15 +339,44 @@ internal sealed class LiveSession : IAsyncDisposable
         return Interlocked.Increment(ref _silentSweeps) > MaxSilentSweeps;
     }
 
-    public void Receive(ReadOnlySpan<byte> json)
+    public long StartedAt { get; } = Stopwatch.GetTimestamp();
+
+    // Whether the watch told something of itself.
+    public bool Receive(ReadOnlySpan<byte> json)
     {
         Touch();
-        _run.Receive(json);
+        var message = ClientMessage.Parse(json);
+        if (message?.Settings is null)
+        {
+            Handle(message);
+            return false;
+        }
+
+        foreach (var (name, value) in message.Value.Settings)
+        {
+            _told[name] = value;
+        }
+
+        FollowSettings();
+        return true;
     }
 
-    public void ReceiveFromPage(ReadOnlySpan<byte> json)
+    public void ReceiveFromPage(ClientMessage message)
     {
-        _run.Receive(json);
+        if (message.Settings is null)
+        {
+            Handle(message);
+        }
+        else
+        {
+            FollowSettings();
+        }
+    }
+
+    // Empty while the page's own values hold.
+    public IReadOnlyCollection<KeyValuePair<string, string>> ReadTold()
+    {
+        return _pages.Settings.IsSimulated ? [] : _told.ToArray();
     }
 
     public void ShowOnPages()
@@ -381,6 +447,33 @@ internal sealed class LiveSession : IAsyncDisposable
     {
         _watch.PageMessage -= _pages.Send;
         return _run.DisposeAsync();
+    }
+
+    private void Handle(ClientMessage? message)
+    {
+        if (message is not null)
+        {
+            _run.Receive(message.Value);
+        }
+    }
+
+    // The app's handlers run here, so without a lock. The page and the live host can both change something at once, and the last
+    // one to finish checks that it set what holds.
+    private void FollowSettings()
+    {
+        PreviewSettings settings;
+        do
+        {
+            settings = ReadSettings();
+            _run.ChangeSettings(settings);
+        }
+        while (settings != ReadSettings());
+    }
+
+    // The page's, but for what the watch tells by itself. That a simulator has no battery, say, leaves the page's.
+    private PreviewSettings ReadSettings()
+    {
+        return _pages.Settings.With(ReadTold().ToDictionary());
     }
 
     private bool HasUnconfirmed()

@@ -3,6 +3,7 @@ package com.kebechet.watchious.live
 import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
+import androidx.lifecycle.Lifecycle
 import com.kebechet.watchious.host.WatchiousComposeHost
 
 // Live mode's host on Wear OS: the Compose host without .NET. The app's C# runs on a computer
@@ -13,16 +14,40 @@ import com.kebechet.watchious.host.WatchiousComposeHost
 class LiveActivity : Activity() {
     private lateinit var host: WatchiousComposeHost
     private lateinit var connection: LiveConnection
+    private lateinit var watch: LiveWatch
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         host = WatchiousComposeHost(this)
         setContentView(host.view)
         val url = intent?.getStringExtra("watchious_live") ?: "http://localhost:5293"
+        watch = LiveWatch(this, host) { connection.sendWatchSettings() }
         // A restarted app on the computer starts from an empty screen, which a new activity has.
-        connection = LiveConnection(url, intent?.getStringExtra("watchious_route"), watchQuery(), host) { runOnUiThread { recreate() } }
+        connection = LiveConnection(url, intent?.getStringExtra("watchious_route"), watchQuery(), host, watch) { runOnUiThread { recreate() } }
         host.setEventListener(connection)
+        watch.follow(Lifecycle.State.CREATED)
+        watch.start()
         connection.start()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        watch.follow(Lifecycle.State.STARTED)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        watch.follow(Lifecycle.State.RESUMED)
+    }
+
+    override fun onPause() {
+        watch.follow(Lifecycle.State.STARTED)
+        super.onPause()
+    }
+
+    override fun onStop() {
+        watch.follow(Lifecycle.State.CREATED)
+        super.onStop()
     }
 
     // The computer has no watch, so the app runs there in this one's language and with its screen.
@@ -52,6 +77,7 @@ class LiveActivity : Activity() {
     override fun onDestroy() {
         host.setEventListener(null)
         connection.stop()
+        watch.stop()
         super.onDestroy()
     }
 }

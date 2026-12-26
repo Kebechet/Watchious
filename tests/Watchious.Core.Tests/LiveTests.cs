@@ -1,4 +1,3 @@
-using System.Buffers.Binary;
 using System.Net;
 using System.Net.Http.Json;
 using System.Net.WebSockets;
@@ -183,7 +182,7 @@ public class LiveTests
 
         // Assert
         lost.ShouldNotBeEmpty();
-        ReadMessages(lost)[0].Sequence.ShouldBe(1);
+        FakeLiveHost.ReadMessages(lost)[0].Sequence.ShouldBe(1);
         again.Take(lost.Length).ShouldBe(lost);
     }
 
@@ -205,7 +204,7 @@ public class LiveTests
         var answer = await http.GetByteArrayAsync($"live/messages?session={session}&ack={received}", cancellationToken);
 
         // Assert
-        var messages = ReadMessages(answer);
+        var messages = FakeLiveHost.ReadMessages(answer);
         messages.ShouldNotBeEmpty();
         messages.ShouldAllBe(message => message.Sequence > received);
     }
@@ -292,53 +291,5 @@ public class LiveTests
     private static bool IsPlusOne(UiNode node)
     {
         return node.Type == "Button" && node.Content == "+1";
-    }
-
-    private static List<LiveMessage> ReadMessages(byte[] answer)
-    {
-        var messages = new List<LiveMessage>();
-        var offset = 0;
-        while (offset < answer.Length)
-        {
-            var kind = answer[offset];
-            var sequence = BinaryPrimitives.ReadInt64LittleEndian(answer.AsSpan(offset + 1, 8));
-            var length = BinaryPrimitives.ReadInt32LittleEndian(answer.AsSpan(offset + 9, 4));
-            messages.Add(new LiveMessage(kind, sequence, answer.AsSpan(offset + 13, length).ToArray()));
-            offset += 13 + length;
-        }
-
-        return messages;
-    }
-
-    private readonly record struct LiveMessage(byte Kind, long Sequence, byte[] Bytes);
-
-    // Does what the live hosts do: applies each batch once, confirms it, and tells the server what it got.
-    private sealed class FakeLiveHost(HttpClient http, string session)
-    {
-        public HostTree Mirror { get; } = new();
-
-        public long LastSequence { get; private set; }
-
-        public Task<HttpResponseMessage> ClickAsync(UiNode node, CancellationToken cancellationToken)
-        {
-            return http.PostAsJsonAsync($"live/events?session={session}", new { id = node.Events["click"], name = "click", value = (string?)null }, cancellationToken);
-        }
-
-        public async Task ReceiveUntilAsync(Func<bool> isDone, CancellationToken cancellationToken)
-        {
-            var deadline = DateTime.UtcNow.AddSeconds(10);
-            while (!isDone())
-            {
-                DateTime.UtcNow.ShouldBeLessThan(deadline, "The app's patches didn't arrive.");
-                var answer = await http.GetByteArrayAsync($"live/messages?session={session}&ack={LastSequence}", cancellationToken);
-                foreach (var message in ReadMessages(answer).Where(message => message.Sequence > LastSequence))
-                {
-                    LastSequence = message.Sequence;
-                    message.Kind.ShouldBe((byte)1, Encoding.UTF8.GetString(message.Bytes));
-                    Mirror.Apply(Patch.ReadAll(message.Bytes));
-                    await http.PostAsJsonAsync($"live/events?session={session}", new { applied = true }, cancellationToken);
-                }
-            }
-        }
     }
 }

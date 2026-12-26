@@ -906,7 +906,7 @@ grep -qi "kebechet.watchious.sdk/$VERSION_LOWER/live/WearOS/watchious-live\.apk\
     || fail "the Wear OS live host isn't the SDK package's: WatchiousWearOSLiveApk is '$live_apk'."
 live_sources="$(property "$APP1" WatchiousWatchOSLiveDirectory -p:TargetFramework=$FRAMEWORK | tr '\\' '/')"
 grep -qi "kebechet.watchious.sdk/$VERSION_LOWER/live/watchOS/\$" <<< "$live_sources" \
-    && [ -f "$live_sources/LiveRuntime.swift" ] && [ -f "$live_sources/Info.plist" ] \
+    && [ -f "$live_sources/LiveRuntime.swift" ] && [ -f "$live_sources/LiveWatch.swift" ] && [ -f "$live_sources/Info.plist" ] \
     || fail "the watchOS live host's sources aren't the SDK package's: WatchiousWatchOSLiveDirectory is '$live_sources'."
 echo "== the live hosts are the SDK package's: $live_apk, $live_sources"
 expect_failure live-preview "WatchiousLive starts the live host on a watch" \

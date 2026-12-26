@@ -3,7 +3,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Shouldly;
 using Watchious.Essentials;
-using Watchious.Hosts.WearOS.Essentials;
 using Watchious.Preview;
 using Xunit;
 

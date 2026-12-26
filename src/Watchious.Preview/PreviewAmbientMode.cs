@@ -18,6 +18,8 @@ internal sealed class PreviewAmbientMode : IAmbientMode, IDisposable
         _events = events;
         _time = time;
         watch.SettingsChanged += OnSettingsChanged;
+        // The app has asked for this service, so it uses it.
+        watch.Live?.ObserveAmbient();
         FollowTime();
     }
 

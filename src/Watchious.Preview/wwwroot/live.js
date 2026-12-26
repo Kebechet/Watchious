@@ -13,6 +13,7 @@ simulation.connect((message) => {
 socket.onmessage = (event) => {
     const message = JSON.parse(event.data);
     if (!simulation.receive(message) && message.watches !== undefined) {
+        simulation.showTold(message.told);
         const status = document.getElementById("status");
         status.textContent = message.watches === 0 ? "waiting for a watch" : message.watches === 1 ? "one watch" : `${message.watches} watches`;
     }
