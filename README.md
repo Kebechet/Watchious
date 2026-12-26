@@ -3003,6 +3003,24 @@ itself is in `Watch` and `FakePhone`, once for each platform. The simulator has 
 so there Swift code of the app (`Tests.swift`) tells the host what watchOS would. A test that a watch can't run says so and is
 skipped: in the simulator a workout is one of them, as only a tap can allow the app to use HealthKit.
 
+### Size, start-up and memory
+
+CI measures three things of every pull request and fails when one is over its limit in `tests/budgets.json`. The run's summary lists them all:
+
+| Measured | How |
+| --- | --- |
+| Download | What a watch with an Arm64 processor gets of the template's app with all packages: `app-size.py <app.aab or app.ipa>` |
+| Start | The median of ten cold starts until the first page is drawn. Wear OS: "Fully drawn" in logcat, of the Release APKs (`start-wear-apks.py`). watchOS: the signpost "First screen", of a Release build in the simulator (`measure-watch-app.py start <app>`) |
+| Memory | After all of the app's pages on Wear OS, after 30 taps and ten pages on watchOS (`measure-watch-app.py memory <Debug app>`) |
+
+The scripts are in `.github/scripts` and work with any emulator or simulator that runs. A start in CI takes about as long from run to run
+(±6 %), but it isn't the start on a watch: only compare it with other runs in CI.
+
+⚠️ When a change is worth more than its limit, raise the limit in the same pull request and write the reason next to it. When a value got
+clearly better, lower the limit, so that it stays that way.
+
+The signpost is in every app. To see it on a real Apple Watch, record the start with Instruments (Product > Profile in Xcode, "Points of Interest").
+
 ### Using the sample on a watch
 
 `tests/Watchious.EndToEnd.Tests` uses the Counter sample as its user does, with `Kebechet.Watchious.Testing`: the same tests without a

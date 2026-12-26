@@ -214,7 +214,7 @@ class App:
         """The MB of memory after all of the pages above, and the median of the seconds from a cold start to the first page."""
         memory = int(re.search(r"TOTAL PSS:\s+(\d+)", shell(f"dumpsys meminfo {self.package}"))[1]) * 1024 / 1_000_000
         starts = [self.start_cold() for _ in range(STARTS)]
-        print(f"== {self.package}: {memory:.1f} MB, cold starts in s: {starts}", flush=True)
+        print(f"== {self.package}: {memory:.1f} MB, cold starts in s: {[round(start, 2) for start in starts]}", flush=True)
         return {"memory": f"{memory:.1f}", "start": f"{statistics.median(starts):.2f}"}
 
     def start_cold(self):
