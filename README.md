@@ -2841,9 +2841,9 @@ later stand in for the published one on that machine, and the test refuses a ver
 
     | | .NET 10 (Mono) | .NET 11 (CoreCLR) |
     |---|---|---|
-    | Cold start | 0.9 s | 0.8 s |
-    | Memory (PSS) | 90 MB | 116 MB |
-    | Code for one processor type and the rest, as the watch downloads them | 12 MB | 15 MB |
+    | Cold start | 0.6 s | 0.6 s |
+    | Memory (PSS) | 84 MB | 115 MB |
+    | Code for one processor type and the rest, as the watch downloads them | 14 MB | 17 MB |
 
     ⚠️ CoreCLR passed on the Wear OS 5 and 7 emulators only (every page of the sample, sensors, exceptions in Java
     callbacks, a workout that survives the end of its process, notifications and background tasks with the app closed), not
@@ -2866,7 +2866,8 @@ later stand in for the published one on that machine, and the test refuses a ver
   container's profile). [Two workflows to copy](docs/shipping.md#from-ci) do both on GitHub, sign with secrets, and upload to
   Google Play and TestFlight. A Wear OS release build runs R8, which drops the
   Java code the app never calls (the sample's code shrinks from 52 MB to 13 MB); an app that sets `AndroidLinkTool`
-  itself keeps its own choice. [Shipping to the stores](docs/shipping.md) has the rest: signing, version numbers, what each store asks
+  itself keeps its own choice. On .NET 10 the SDK also tells .NET for Android which methods of Blazor and Watchious to compile
+  ahead of time ([the start-up profile](#start-up-profile)). [Shipping to the stores](docs/shipping.md) has the rest: signing, version numbers, what each store asks
   for, and crash reports with method names. [The Wear OS quality checklist](docs/wear-os-quality.md) says which of Google's rules
   Watchious takes care of.
 - The repository itself still builds with .NET 10 (`net10.0-*`) until .NET 11 is installed on its
@@ -2979,6 +2980,29 @@ When a control should look different now, write the pictures again, look at them
 ```bash
 cd platforms/WearOS && WATCHIOUS_UPDATE_SCREENSHOTS=1 ./gradlew :host:testDebugUnitTest --tests '*ScreenshotTest*'
 WATCHIOUS_UPDATE_SCREENSHOTS=1 .github/scripts/watchos-golden.sh <work folder>   # with the watchOS version in the script
+```
+
+### <a id="start-up-profile"></a>The start-up profile
+
+Mono, the runtime of `net10.0-android`, compiles an app ahead of time only where a profile says so, and the rest on the watch, at
+every start. .NET for Android's own profile knows neither Blazor nor Watchious, so the SDK adds
+`src/Watchious.Sdk/build/Watchious.aotprofile`. What it does for the Counter sample's Release build on the Wear OS 5 emulator:
+
+| Compiled ahead of time | Processor time of the app's own threads until the first page | APK for one processor type |
+| --- | ---: | ---: |
+| Nothing (`RunAOTCompilation=false`) | 726 ms | 13.1 MB |
+| .NET's profile (`WatchiousUseAotProfile=false`) | 623 ms | 14.9 MB |
+| .NET's and Watchious's profiles, the default | 386 ms | 15.6 MB |
+| Everything (`AndroidEnableProfiledAot=false`) | 463 ms | 20.0 MB |
+
+An app can add a profile of its own methods with `<AndroidAotProfile Include="my.aotprofile" />`. `net11.0-android` runs on CoreCLR,
+which compiles the whole app ahead of time and takes no such profile.
+
+`AotProfileTests` fails when too many types in the profile are gone. Record it again then, and after larger changes of the
+renderer or the Wear OS host, on an emulator:
+
+```bash
+ANDROID_SERIAL=emulator-5554 python3 .github/scripts/record-aot-profile.py <work folder>
 ```
 
 ### Testing the watch APIs

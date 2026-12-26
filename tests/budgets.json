@@ -1,5 +1,5 @@
 {
-  "wearos/net10.0/size": {"what": "Wear OS, .NET 10: download of the template's app with all packages", "unit": "MB", "limit": 13.2, "reason": "12.86 MB on 26 December 2026."},
+  "wearos/net10.0/size": {"what": "Wear OS, .NET 10: download of the template's app with all packages", "unit": "MB", "limit": 13.9, "reason": "13.51 MB on 26 December 2026. 0.64 MB of it is code compiled ahead of time for a faster start: https://github.com/Kebechet/Watchious/issues/328"},
   "wearos/net11.0/size": {"what": "Wear OS, .NET 11: download of the template's app with all packages", "unit": "MB", "limit": 15.8, "reason": "15.3 MB on 26 December 2026."},
   "wearos-33/template-net10.0/start": {"what": "Wear OS 4 emulator: cold start of the template's app with all packages, .NET 10", "unit": "s", "limit": 1.4, "reason": "1.05 s on 26 December 2026."},
   "wearos-33/template-net10.0/memory": {"what": "Wear OS 4 emulator: memory of the template's app with all packages, .NET 10, after all of its pages", "unit": "MB", "limit": 98, "reason": "88.9 MB on 26 December 2026."},
