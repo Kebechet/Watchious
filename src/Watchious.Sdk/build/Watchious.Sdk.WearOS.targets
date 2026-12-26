@@ -20,6 +20,13 @@
              Text="Watchious: Hot Reload doesn't work on a watch with $(TargetFramework), so dotnet watch won't show changes there. Use it with net11.0-android or the preview, or run the app in live mode ('dotnet build -t:WatchiousLive')." />
   </Target>
 
+  <!-- Mono compiles an app ahead of time only where a profile says so, and .NET for Android's own one knows neither Blazor
+       nor Watchious: the watch would compile some 4,000 methods at every start. This one adds them
+       (.github/scripts/record-aot-profile.py). CoreCLR (net11.0) compiles the whole app and takes no such profile. -->
+  <ItemGroup Condition="'$(AndroidApplication)' == 'true' And '$(AndroidEnableProfiledAot)' == 'true' And '$(WatchiousUseAotProfile)' != 'false'">
+    <AndroidAotProfile Include="$(MSBuildThisFileDirectory)Watchious.aotprofile" />
+  </ItemGroup>
+
   <!-- .NET for Android's adb and the device it deploys to (-p:Device=<serial>, or its older -p:AdbTarget="-s <serial>"). -->
   <Target Name="_WatchiousFindAdb" DependsOnTargets="_ResolveMonoAndroidSdks">
     <PropertyGroup>
