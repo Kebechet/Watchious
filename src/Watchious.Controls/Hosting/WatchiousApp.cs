@@ -61,7 +61,6 @@ public sealed class WatchiousApp : IAsyncDisposable
     public async Task StartAsync(IWatchiousHost host)
     {
         Task rendering;
-        string? route;
         await _hostLock.WaitAsync();
         try
         {
@@ -91,17 +90,20 @@ public sealed class WatchiousApp : IAsyncDisposable
             };
             _navigation.Start(_renderer.Dispatcher);
             rendering = _renderer.AddRootComponentAsync(typeof(WatchiousNavigationRoot));
-            route = _waitingRoute;
+            var route = _waitingRoute;
             _waitingRoute = null;
+            if (route is not null)
+            {
+                rendering = Task.WhenAll(rendering, LaunchRouteHandler.OpenAsync(route));
+            }
         }
         finally
         {
             _hostLock.Release();
         }
 
-        // Outside the lock: a page whose OnInitializedAsync goes on and on must not hold up DetachAsync, nor the route
-        // the app was opened with.
-        await Task.WhenAll(rendering, route is null ? Task.CompletedTask : LaunchRouteHandler.OpenAsync(route));
+        // Outside the lock: a page whose OnInitializedAsync goes on and on must not hold up DetachAsync, nor the next route.
+        await rendering;
     }
 
     // The page that something outside the app asks for, which the ILaunchRouteHandler opens: a tapped notification, a push,
@@ -118,6 +120,7 @@ public sealed class WatchiousApp : IAsyncDisposable
             return;
         }
 
+        Task opening;
         await _hostLock.WaitAsync();
         try
         {
@@ -126,13 +129,16 @@ public sealed class WatchiousApp : IAsyncDisposable
                 _waitingRoute = route;
                 return;
             }
+
+            // Inside the lock, so that a route that came later can't open first and then be replaced by this one.
+            opening = LaunchRouteHandler.OpenAsync(route);
         }
         finally
         {
             _hostLock.Release();
         }
 
-        await LaunchRouteHandler.OpenAsync(route);
+        await opening;
     }
 
     // For the hosts: the open pages and what they keep (IPageState), for RestoreState in the next process. Null when there is

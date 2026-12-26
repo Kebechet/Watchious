@@ -195,6 +195,47 @@ public class LaunchRouteTests
         Stack(app).ShouldBe(["/"]);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task RoutesRightAfterEachOther_OpenInTheirOrder(bool isStarted)
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var handler = new RecordingLaunchRouteHandler();
+        using var isFirstOpening = new ManualResetEventSlim();
+        using var isSecondAsked = new ManualResetEventSlim();
+        var openings = 0;
+        await using var app = CreateApp(services => services.AddTransient<ILaunchRouteHandler>(_ =>
+        {
+            if (Interlocked.Increment(ref openings) == 1)
+            {
+                isFirstOpening.Set();
+                isSecondAsked.Wait(cancellationToken);
+            }
+
+            return handler;
+        }));
+        if (isStarted)
+        {
+            await app.StartAsync(new RecordingHost());
+        }
+        else
+        {
+            await app.OpenRouteAsync("/detail/7");
+        }
+
+        // Act
+        var first = Task.Run(() => isStarted ? app.OpenRouteAsync("/detail/7") : app.StartAsync(new RecordingHost()), cancellationToken);
+        isFirstOpening.Wait(cancellationToken);
+        var second = app.OpenRouteAsync("/detail/8");
+        isSecondAsked.Set();
+        await Task.WhenAll(first, second);
+
+        // Assert
+        handler.Routes.ShouldBe(["/detail/7", "/detail/8"]);
+    }
+
     private static IReadOnlyList<string> Stack(WatchiousApp app)
     {
         return app.Services.GetRequiredService<INavigation>().Stack;
