@@ -15,7 +15,7 @@ public partial class DocumentationTests
     [
         .. new[] { "docs", "demo", "src" }
             .SelectMany(folder => Directory.GetFiles(Path.Combine(Root, folder), "*.md", SearchOption.AllDirectories))
-            .Append(Path.Combine(Root, "README.md"))
+            .Concat([Path.Combine(Root, "README.md"), Path.Combine(Root, "CHANGELOG.md")])
             .Select(file => Path.GetRelativePath(Root, file).Replace('\\', '/'))
             .Where(file => !file.Contains("/bin/") && !file.Contains("/obj/")),
     ];

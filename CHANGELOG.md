@@ -1,0 +1,145 @@
+# Changelog
+
+What changed for apps, newest version first. [Updating Watchious](README.md#updating-watchious) says how to move an app to a new version.
+The versions up to `0.3.1-preview.1` have only their [release pages](https://github.com/Kebechet/Watchious/releases).
+
+## Unreleased
+
+**To update:** change the version in the app's `<Project Sdk="Kebechet.Watchious.Sdk/...">`, and the `Kebechet.Watchious.*` versions in
+`Directory.Packages.props`, in test projects and in an iPhone app's `Import`, if the solution has them
+([more](https://github.com/Kebechet/Watchious#updating-watchious)).
+
+### Breaking changes and how to update
+
+⚠️ **Search the app's pages for the first three:** the build doesn't stop at them. The other changes of names stop it.
+
+| Was | Now |
+|---|---|
+| `<Image Width="40" Height="40" />` | `<Image WidthRequest="40" HeightRequest="40" />`, as on every control. ⚠️ The build says nothing, and the page shows an error when it opens (https://github.com/Kebechet/Watchious/issues/53) |
+| `<Wear.EdgeButton Icon="..." Text="..." OnClick="..." />` | `<ToolbarItem Icon="..." Text="..." OnClick="..." />`. It shows on an Apple Watch too, so remove the `Button` that a page had there for the same action. ⚠️ The build only warns, `RZ10012` (https://github.com/Kebechet/Watchious/issues/73) |
+| `<Apple.Gauge ... />` | `<Gauge ... />`, with the same parameters. It shows on Wear OS too. ⚠️ The build only warns, `RZ10012` (https://github.com/Kebechet/Watchious/issues/73) |
+| `MainActivity` overrides `CreateWatchiousApp()` | Delete the method. `WatchiousProgram.CreateWatchiousApp` makes the app, as on an Apple Watch, or the method that `WatchiousAppFactory` in the project names (https://github.com/Kebechet/Watchious/issues/71) |
+| `Health.RequestPermissions(permissions, token)` | `Health.RequestPermissions(permissions, cancellationToken: token)` (https://github.com/Kebechet/Watchious/issues/136) |
+| The result's `DeniedPermissions` had the platform's names | It has the permissions themselves (`Kebechet.Types.Health` 7, https://github.com/Kebechet/Watchious/issues/134) |
+| An own `INavigation`, `ITheme`, `IBattery`, `IDeviceDisplay`, `IDeviceInfo`, `IGeolocation`, `ILocalNotifications`, `IAmbientMode`, `IAppInfo`, `IFileSystem`, `IPhoneMessaging`, `IHealthService` or `IHealthWorkoutService` | They have new members. For a test's fakes, use [`Kebechet.Watchious.Testing`](https://github.com/Kebechet/Watchious#testing-an-app), which has them all (https://github.com/Kebechet/Watchious/issues/104) |
+| `WatchiousAllowUntestedIOSSdk` in the project | Delete it. An untested .NET for iOS only gives a warning now (https://github.com/Kebechet/Watchious/issues/70) |
+
+These work differently, with the same code:
+
+- **A location that is turned off throws.** `GetLocationAsync` returned null and `StartListeningForegroundAsync` returned false; both throw
+  `FeatureNotEnabledException` now, as in MAUI (https://github.com/Kebechet/Watchious/issues/142).
+- **A workout can refuse to start.** `Start` throws `WorkoutStartException` for an activity that the watch doesn't have, and on Wear OS while
+  another app's workout runs, until the app passes `WorkoutOptions.ReplaceOtherAppsWorkout`. A swim needs `WorkoutOptions.Swim`
+  (https://github.com/Kebechet/Watchious/issues/68, https://github.com/Kebechet/Watchious/issues/134).
+- **`RequestPermissions` for health data that Watchious can't read throws** `HealthDataTypeNotSupportedException`. It succeeded without asking
+  (https://github.com/Kebechet/Watchious/issues/133).
+- **The build looks for permissions and capabilities that the app needs.** A missing one that the Health package needs on an Apple Watch
+  stops the build (`WATCHIOUS012`), others give a warning (`WATCHIOUS013`). The items that declare them are in
+  [Permissions and capabilities](https://github.com/Kebechet/Watchious#permissions-and-capabilities) (https://github.com/Kebechet/Watchious/issues/159).
+- **A page that fails shows "Something went wrong" with "Back" and "Retry".** An Apple Watch showed the stack trace instead of the app, and
+  Wear OS nothing. An `IWatchiousErrorHandler` in the app hears of each exception, for example for a crash reporter (https://github.com/Kebechet/Watchious/issues/91, https://github.com/Kebechet/Watchious/issues/92).
+- **An image without a size has its own size on an Apple Watch**, as on Wear OS. It filled the space around it. Two images of one name, such
+  as `logo.svg` and `logo.png`, stop the build (https://github.com/Kebechet/Watchious/issues/122).
+- **A `Button` in a stack in a `List`'s row has to be tapped itself** on an Apple Watch. For a row that is one button, put it into the `List`
+  without a stack (https://github.com/Kebechet/Watchious/issues/256).
+- **A watch on the charger that doesn't charge** is `BatteryState.NotCharging` on Wear OS, and not `Discharging`
+  (https://github.com/Kebechet/Watchious/issues/142).
+- **A watch app inside an iPhone app gets the iPhone app's version** (https://github.com/Kebechet/Watchious/issues/154).
+- **Live mode's app on the watch has to be installed again:** `dotnet build -t:WatchiousLive`. Live mode and the inspector have a
+  token in their address (https://github.com/Kebechet/Watchious/issues/98, https://github.com/Kebechet/Watchious/issues/109).
+
+An app from an older template should also take over two things for Wear OS. The first shows the app's icon while it starts, the second opens a page from a
+notification or a link in the running app:
+
+```diff
+ <!-- Platforms/WearOS/AndroidManifest.xml -->
+-<application android:label="MyWatchApp" android:theme="@android:style/Theme.DeviceDefault">
++<application android:theme="@style/Theme.Watchious">
+```
+
+```diff
+ // Platforms/WearOS/MainActivity.cs
+-[Activity(Label = "MyWatchApp", MainLauncher = true, Exported = true,
++[Activity(MainLauncher = true, Exported = true, LaunchMode = LaunchMode.SingleTop,
+```
+
+Without the two labels the app has the name that `ApplicationTitle` in the project gives it, also a translated one.
+
+### New
+
+**Controls and pages**
+
+- Dialogs: alert, action sheet, prompt and confirmations that close by themselves (https://github.com/Kebechet/Watchious/issues/55, https://github.com/Kebechet/Watchious/issues/112).
+- `Card`, `Slider`, `Stepper`, `Editor`, `IconButton`, `TabView`, `Grid`, `ZStack`, `Spacer`, `ViewThatFits`, `Section`, `LabeledContent` and
+  `Virtualize` for long lists (https://github.com/Kebechet/Watchious/issues/123, https://github.com/Kebechet/Watchious/issues/124,
+  https://github.com/Kebechet/Watchious/issues/132, https://github.com/Kebechet/Watchious/issues/117, https://github.com/Kebechet/Watchious/issues/119,
+  https://github.com/Kebechet/Watchious/issues/118, https://github.com/Kebechet/Watchious/issues/56, https://github.com/Kebechet/Watchious/issues/105).
+- MAUI's margin, padding, size, visibility, opacity and background on every control (https://github.com/Kebechet/Watchious/issues/53), styled texts
+  (https://github.com/Kebechet/Watchious/issues/54), theme colors (https://github.com/Kebechet/Watchious/issues/52), button styles
+  (https://github.com/Kebechet/Watchious/issues/117), animations (https://github.com/Kebechet/Watchious/issues/126), and taps, long presses and swipes on
+  any control (https://github.com/Kebechet/Watchious/issues/123).
+- Pages have a title, actions in a toolbar, `OnAppearing` and `OnDisappearing`, and can ask before the user leaves them
+  (https://github.com/Kebechet/Watchious/issues/113, https://github.com/Kebechet/Watchious/issues/73, https://github.com/Kebechet/Watchious/issues/57,
+  https://github.com/Kebechet/Watchious/issues/120).
+- Navigation with parameters and results, absolute and relative routes, modal pages, and pages that open from a notification or a link. The app comes back to its
+  pages after the watch ended it (https://github.com/Kebechet/Watchious/issues/114, https://github.com/Kebechet/Watchious/issues/132,
+  https://github.com/Kebechet/Watchious/issues/58, https://github.com/Kebechet/Watchious/issues/110).
+- Images from SVGs, the internet and bytes, with a tint (https://github.com/Kebechet/Watchious/issues/122). Times, timers and stopwatches that
+  update by themselves (https://github.com/Kebechet/Watchious/issues/121).
+- The dimmed always-on screen: outlines, placeholders and private texts (https://github.com/Kebechet/Watchious/issues/125).
+- Translated texts and app names, right-to-left languages, and what screen readers say (https://github.com/Kebechet/Watchious/issues/116,
+  https://github.com/Kebechet/Watchious/issues/261, https://github.com/Kebechet/Watchious/issues/127, https://github.com/Kebechet/Watchious/issues/115).
+- The app's own SwiftUI views and composables, experimental (https://github.com/Kebechet/Watchious/issues/72).
+
+**Watch APIs**
+
+- `IPermissions`, `IVibration`, `IThermalStatus`, `ILauncher`, `IBrowser` and `IOAuthSignIn`, a sign-in without typing on the watch
+  (https://github.com/Kebechet/Watchious/issues/140, https://github.com/Kebechet/Watchious/issues/141, https://github.com/Kebechet/Watchious/issues/142,
+  https://github.com/Kebechet/Watchious/issues/153).
+- Work while the app is closed, transfers that go on without it, and runtime sessions with alarms: `IBackgroundTasks`, `IBackgroundTransfers`,
+  `IRuntimeSession` (https://github.com/Kebechet/Watchious/issues/59, https://github.com/Kebechet/Watchious/issues/155,
+  https://github.com/Kebechet/Watchious/issues/150).
+- Notifications with actions, replies, channels, repeats, groups and pictures, on time on Wear OS (https://github.com/Kebechet/Watchious/issues/63,
+  https://github.com/Kebechet/Watchious/issues/149, https://github.com/Kebechet/Watchious/issues/148), and push notifications from a server in the
+  new package `Kebechet.Watchious.Push` (https://github.com/Kebechet/Watchious/issues/64).
+- Workouts with calories, distance, pace and route, that survive the end of the app's process and go to the phone. The heart rate without a workout
+  (https://github.com/Kebechet/Watchious/issues/65, https://github.com/Kebechet/Watchious/issues/66, https://github.com/Kebechet/Watchious/issues/67,
+  https://github.com/Kebechet/Watchious/issues/135, https://github.com/Kebechet/Watchious/issues/136, https://github.com/Kebechet/Watchious/issues/137).
+- Phone messages that wait for the phone and reach a closed app, files and objects (https://github.com/Kebechet/Watchious/issues/152,
+  https://github.com/Kebechet/Watchious/issues/156).
+- Logs in logcat and Apple's unified log, through `ILogger` (https://github.com/Kebechet/Watchious/issues/93).
+- Databases, more of Apple's own frameworks, and a warning for iPhone APIs that an Apple Watch lacks (https://github.com/Kebechet/Watchious/issues/108).
+  [An AI model with `IChatClient`](docs/ai.md) (https://github.com/Kebechet/Watchious/issues/160).
+
+**Tools**
+
+- .NET 11, next to .NET 10 (https://github.com/Kebechet/Watchious/issues/84).
+- `Kebechet.Watchious.Testing`: tests of an app's screens, on the computer and on a watch (https://github.com/Kebechet/Watchious/issues/104).
+- The preview simulates a watch with location, sensors, heart rate, battery and a phone, and shows every watch size
+  (https://github.com/Kebechet/Watchious/issues/161, https://github.com/Kebechet/Watchious/issues/111). Live mode uses the real watch's
+  (https://github.com/Kebechet/Watchious/issues/107).
+- `dotnet run` shows the watch's log, and `dotnet watch` changes the running preview (https://github.com/Kebechet/Watchious/issues/87,
+  https://github.com/Kebechet/Watchious/issues/81).
+- `dotnet msbuild -t:WatchiousDoctor` says what the computer still needs (https://github.com/Kebechet/Watchious/issues/86), and every error of
+  the SDK has a code and [an explanation](docs/troubleshooting.md) (https://github.com/Kebechet/Watchious/issues/83).
+- Signing for an Apple Watch by itself (https://github.com/Kebechet/Watchious/issues/88), pictures for the stores, workflows that
+  upload to both, and [the way there](docs/shipping.md) (https://github.com/Kebechet/Watchious/issues/90, https://github.com/Kebechet/Watchious/issues/97).
+- `dotnet new watchious` has `--platforms`, `--framework` and `--tests` (https://github.com/Kebechet/Watchious/issues/82,
+  https://github.com/Kebechet/Watchious/issues/84, https://github.com/Kebechet/Watchious/issues/104).
+- A faster start on Wear OS: Blazor, Watchious and Compose are compiled ahead of time (https://github.com/Kebechet/Watchious/issues/328,
+  https://github.com/Kebechet/Watchious/issues/330).
+
+### Fixed
+
+- Wear OS: Release builds had no internet (https://github.com/Kebechet/Watchious/issues/48), and every second one could crash at the start or
+  lose the heart rate (https://github.com/Kebechet/Watchious/issues/170, https://github.com/Kebechet/Watchious/issues/200,
+  https://github.com/Kebechet/Watchious/issues/287).
+- Wear OS: pages stayed colored on the always-on screen of Wear OS 6 (https://github.com/Kebechet/Watchious/issues/147), an `HStack` hid what
+  didn't fit (https://github.com/Kebechet/Watchious/issues/229), `ProgressView` kept its old value (https://github.com/Kebechet/Watchious/issues/244),
+  and a `List` opened at its end (https://github.com/Kebechet/Watchious/issues/241).
+- Apple Watch: `IConnectivity` said that there is no network (https://github.com/Kebechet/Watchious/issues/51), an `HttpClient` from
+  `AddHttpClient` had none (https://github.com/Kebechet/Watchious/issues/336), the text typed into a `TextField` was lost
+  (https://github.com/Kebechet/Watchious/issues/233), and with .NET SDK 11 every `net10.0-watchos` build failed
+  (https://github.com/Kebechet/Watchious/issues/49).
+- `ILogger<T>` couldn't be injected (https://github.com/Kebechet/Watchious/issues/50). Two routes right after each other could open in the wrong
+  order (https://github.com/Kebechet/Watchious/issues/319).
