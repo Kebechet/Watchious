@@ -233,6 +233,47 @@ public class PatchTests
         }
     }
 
+    // A group is a component of components, all without an element of their own, so a change in one moves the host nodes of all others.
+    [Fact]
+    public async Task GroupsOfRows_ThatGrowShrinkAndMove_HostTreeMatchesThePage()
+    {
+        // Arrange
+        var random = new Random(20261226);
+        var (app, host, state) = await StartAsync<GroupedListPage>("a:2", "b:0", "c:3");
+        await using var disposeApp = app;
+
+        for (var step = 0; step < 300; step++)
+        {
+            var groups = "abcdefgh".Where(_ => random.Next(4) > 0);
+            if (random.Next(3) == 0)
+            {
+                groups = groups.OrderBy(_ => random.Next());
+            }
+
+            state.Items = [.. groups.Select(name => $"{name}:{random.Next(4)}")];
+
+            // Act
+            await RefreshAsync(app, host);
+
+            // Assert
+            var expected = new List<string> { "Header" };
+            foreach (var group in state.Items)
+            {
+                var count = group[^1] - '0';
+                expected.AddRange(Enumerable.Range(1, count).Select(number => $"{group[0]}{number}"));
+                if (count % 2 == 1)
+                {
+                    expected.Add($"end of {group[0]}");
+                }
+            }
+
+            StackContents(host).ShouldBe([.. expected, "Footer", "Refresh"], $"step {step}");
+            ShouldHaveNoDetachedNodes(host);
+        }
+
+        host.Errors.ShouldBeEmpty();
+    }
+
     [Fact]
     public async Task AttributeAndEvent_RemovedAndAddedAgain()
     {

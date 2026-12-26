@@ -78,6 +78,7 @@ jobs:
           set -euo pipefail
           dotnet test --project tests/Watchious.Core.Tests/Watchious.Core.Tests.csproj -c Release
           dotnet test --project tests/Watchious.EndToEnd.Tests/Watchious.EndToEnd.Tests.csproj -c Release
+          dotnet run --project tests/Watchious.Benchmarks -c Release -- sizes | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Upload the recorded pages of the sample
         uses: actions/upload-artifact@v7

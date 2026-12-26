@@ -1,0 +1,15 @@
+@using Watchious.Controls
+
+<List>
+    @foreach (var row in Rows.Items)
+    {
+        <Row @key="row" Text="@row.Text" />
+    }
+</List>
+
+@code {
+    [Inject]
+    public required Rows Rows { get; set; }
+
+    protected override void OnInitialized() => Rows.Refresh = () => InvokeAsync(StateHasChanged);
+}
