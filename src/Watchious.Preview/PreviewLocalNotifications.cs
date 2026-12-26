@@ -20,7 +20,7 @@ internal sealed class PreviewNotificationList : IListStore<LocalNotification>
     }
 }
 
-// Shows notifications on the page, over the watch or beside a live host's.
+// Shows notifications on the page over the watch. In live mode the watch itself does, if its live host can (LiveNotifications).
 internal sealed class PreviewLocalNotifications : ILocalNotifications, IDisposable
 {
     // A timer can't wait much longer than a month.
@@ -33,7 +33,10 @@ internal sealed class PreviewLocalNotifications : ILocalNotifications, IDisposab
     private readonly ILogger _logger;
     private readonly TimeProvider _time;
     private readonly ITimer _timer;
+    // On the page.
     private readonly ConcurrentDictionary<int, LocalNotification> _shown = new();
+    // Null in the preview.
+    private readonly LiveNotifications? _live;
 
     public PreviewLocalNotifications(
         PreviewWatch watch,
@@ -50,6 +53,14 @@ internal sealed class PreviewLocalNotifications : ILocalNotifications, IDisposab
         _logger = logger;
         _time = time;
         _timer = time.CreateTimer(_ => ShowDue(), null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
+        if (watch.Live is not null)
+        {
+            _live = new LiveNotifications(watch.Live, watch.Platform, options, time);
+            watch.Live.NotificationAnswered += Handle;
+            watch.SettingsChanged += FollowSettings;
+        }
+
+        OnWatch?.Start(Schedule.GetAll());
         WaitForNext();
     }
 
@@ -72,6 +83,9 @@ internal sealed class PreviewLocalNotifications : ILocalNotifications, IDisposab
     public bool CanScheduleExactAlarms => true;
 
     private NotificationSchedule Schedule => _watch.NotificationSchedule;
+
+    // Null while they show on the page.
+    private LiveNotifications? OnWatch => _watch.Find(LiveNotifications.Feature) == FeatureSource.Watch ? _live : null;
 
     public async Task<bool> RequestPermissionAsync()
     {
@@ -98,11 +112,18 @@ internal sealed class PreviewLocalNotifications : ILocalNotifications, IDisposab
         {
             Schedule.Take(notification.Id);
             Show(notification);
-            return;
+        }
+        else
+        {
+            Schedule.Add(notification);
+            WaitForNext();
         }
 
-        Schedule.Add(notification);
-        WaitForNext();
+        var watch = OnWatch;
+        if (watch is not null)
+        {
+            await watch.ShowAsync(notification);
+        }
     }
 
     public Task<IReadOnlyList<LocalNotification>> GetPendingAsync()
@@ -114,6 +135,7 @@ internal sealed class PreviewLocalNotifications : ILocalNotifications, IDisposab
     {
         Schedule.Take(id);
         TakeShown(id);
+        OnWatch?.Cancel(id);
     }
 
     public void CancelAll()
@@ -123,6 +145,8 @@ internal sealed class PreviewLocalNotifications : ILocalNotifications, IDisposab
         {
             TakeShown(id);
         }
+
+        OnWatch?.CancelAll();
     }
 
     // The shown ones again, for a page that was opened after they came.
@@ -143,15 +167,48 @@ internal sealed class PreviewLocalNotifications : ILocalNotifications, IDisposab
             return null;
         }
 
-        // On a thread of its own, as INotificationHandler promises.
-        _ = Task.Run(() => _responses.HandleAsync(new NotificationResponse(answer.Id, answer.ActionId, answer.Text, notification.Data)));
+        Handle(new NotificationResponse(answer.Id, answer.ActionId, answer.Text, notification.Data));
         var opensApp = answer.ActionId is null || FindActions(notification).Any(action => action.Id == answer.ActionId && action.OpensApp);
         return opensApp ? notification.Route : null;
     }
 
     public void Dispose()
     {
+        if (_watch.Live is not null)
+        {
+            _watch.Live.NotificationAnswered -= Handle;
+            _watch.SettingsChanged -= FollowSettings;
+        }
+
         _timer.Dispose();
+    }
+
+    // Null for a picture that can't be read, which a watch leaves out too.
+    internal static byte[]? ReadPicture(string? path)
+    {
+        try
+        {
+            return path is null ? null : File.ReadAllBytes(path);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        {
+            return null;
+        }
+    }
+
+    // On a thread of its own, as INotificationHandler promises.
+    private void Handle(NotificationResponse response)
+    {
+        _ = Task.Run(() => _responses.HandleAsync(response));
+    }
+
+    // What waits moves between the watch and the page.
+    private void FollowSettings(PreviewSettings previous)
+    {
+        if (_watch.Settings.IsSimulated != previous.IsSimulated && _live is not null && _live.IsSupported)
+        {
+            _live.Start(OnWatch is null ? [] : Schedule.GetAll());
+        }
     }
 
     private void ShowDue()
@@ -185,9 +242,12 @@ internal sealed class PreviewLocalNotifications : ILocalNotifications, IDisposab
 
     private void Show(LocalNotification notification)
     {
-        _shown[notification.Id] = notification;
         _logger.LogInformation("Notification \"{Title}\": {Body}", notification.Title, notification.Body);
-        _watch.SendToPage(ToMessage(notification));
+        if (OnWatch is null)
+        {
+            _shown[notification.Id] = notification;
+            _watch.SendToPage(ToMessage(notification));
+        }
     }
 
     private LocalNotification? TakeShown(int id)
@@ -210,6 +270,8 @@ internal sealed class PreviewLocalNotifications : ILocalNotifications, IDisposab
     {
         // Only Wear OS shows a chat.
         var messages = _watch.Platform == PreviewPlatform.WearOS ? notification.Messages : null;
+        // The page can't read the computer's files.
+        var picture = ReadPicture(notification.ImagePath);
         return new
         {
             notification = new
@@ -218,7 +280,7 @@ internal sealed class PreviewLocalNotifications : ILocalNotifications, IDisposab
                 title = notification.Title,
                 subtitle = notification.Subtitle,
                 body = messages is null ? notification.Body : string.Join('\n', messages.Select(message => $"{message.Sender}: {message.Text}")),
-                image = ReadImage(notification.ImagePath),
+                image = picture is null ? null : $"data:;base64,{Convert.ToBase64String(picture)}",
                 actions = FindActions(notification).Select(action => new
                 {
                     id = action.Id,
@@ -230,18 +292,5 @@ internal sealed class PreviewLocalNotifications : ILocalNotifications, IDisposab
                 }),
             },
         };
-    }
-
-    // The page can't read the computer's files. Null for a picture that can't be read, which a watch leaves out too.
-    private static string? ReadImage(string? path)
-    {
-        try
-        {
-            return path is null ? null : $"data:;base64,{Convert.ToBase64String(File.ReadAllBytes(path))}";
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
-        {
-            return null;
-        }
     }
 }

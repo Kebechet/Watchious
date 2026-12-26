@@ -2,9 +2,11 @@ package com.kebechet.watchious.live
 
 import android.Manifest
 import android.app.Activity
+import android.app.NotificationManager
 import android.content.Context
 import android.content.pm.PackageManager
 import android.location.LocationManager
+import android.os.Build
 import org.json.JSONObject
 
 // Asks the user for Android's permissions. LivePermissions.cs makes one answer of them, and WearOSPermissions.cs, which does the same in
@@ -60,7 +62,7 @@ internal class LivePermissions(private val activity: Activity, private val onAns
     private fun askNext() {
         while (asked == null) {
             val question = waiting.removeFirstOrNull() ?: return
-            if (question.names.all(::isGranted)) {
+            if (question.names.all { isGranted(it) || !isAsked(it) }) {
                 onAnswered(question.id, null)
                 continue
             }
@@ -85,12 +87,23 @@ internal class LivePermissions(private val activity: Activity, private val onAns
             }
             return "Granted"
         }
+        if (!isAsked(name)) {
+            return "Denied"
+        }
         // Android wants an explanation for the background location before the first question too.
         val isExplained = name != Manifest.permission.ACCESS_BACKGROUND_LOCATION && activity.shouldShowRequestPermissionRationale(name)
         return if (isRemembered || isExplained) "Denied" else "Unknown"
     }
 
-    private fun isGranted(name: String) = activity.checkSelfPermission(name) == PackageManager.PERMISSION_GRANTED
+    private fun isGranted(name: String) =
+        if (isAsked(name)) {
+            activity.checkSelfPermission(name) == PackageManager.PERMISSION_GRANTED
+        } else {
+            activity.getSystemService(NotificationManager::class.java).areNotificationsEnabled()
+        }
+
+    // Before Android 13 the notifications need no permission, but the user can turn the app's off.
+    private fun isAsked(name: String) = name != "android.permission.POST_NOTIFICATIONS" || Build.VERSION.SDK_INT >= 33
 
     private companion object {
         const val REQUEST_CODE = 0x7300

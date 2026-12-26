@@ -20,10 +20,11 @@
     <ProjectReference Include="..\Watchious.Essentials\Watchious.Essentials.csproj" />
   </ItemGroup>
 
-  <!-- For live mode, where the watch tells what the hosts read with these. -->
+  <!-- For live mode, where the watch tells what the hosts read with these, and shows what they write. -->
   <ItemGroup>
     <Compile Include="..\Watchious.Hosts.WearOS\Essentials\PositionTimeout.cs" LinkBase="WearOS" />
     <Compile Include="..\Watchious.Hosts.WearOS\Essentials\WearOSPermissionStatus.cs" LinkBase="WearOS" />
+    <Compile Include="..\Watchious.Hosts.watchOS\Essentials\WatchOSNotification.cs" LinkBase="watchOS" />
     <Compile Include="..\Watchious.Hosts.watchOS\Essentials\WatchOSPermissionStatus.cs" LinkBase="watchOS" />
   </ItemGroup>
 

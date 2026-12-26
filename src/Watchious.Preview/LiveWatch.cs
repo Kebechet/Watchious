@@ -9,9 +9,10 @@ namespace Watchious.Preview;
 // The watch that a live host runs on, for what the app has it do. Each call is a message {"call": "haptics.play", "arguments": {...}}
 // to the live host (WatchiousLive.cs), which does it with the watch's own API: LiveWatch.kt and LiveWatch.swift. A call with an "id" is a
 // question. What the watch says is a message {"watch": {...}}: {"answer": <id>, "result": ...}, or an "error" in place of the result;
-// {"readings": {"Accelerometer": [0, 0, 1]}}, each sensor's latest; {"location": {...}} and {"locationFailed": "PositionUnavailable"}.
-// Features are the sensors that the watch has, "Location" and "Gps", and the permissions that it can ask the user for: Android's names,
-// and on an Apple Watch those of LiveWatchOSPermissions.
+// {"readings": {"Accelerometer": [0, 0, 1]}}, each sensor's latest; {"location": {...}} and {"locationFailed": "PositionUnavailable"};
+// {"notificationResponse": {...}}, what the user did with a notification.
+// Features are the sensors that the watch has, "Location" and "Gps", "Notifications", and the permissions that it can ask the user for:
+// Android's names, and on an Apple Watch those of LiveWatchOSPermissions.
 internal sealed class LiveWatch(IEnumerable<string>? features = null)
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
@@ -25,6 +26,9 @@ internal sealed class LiveWatch(IEnumerable<string>? features = null)
 
     // As JSON.
     public event Action<byte[]>? Called;
+
+    // The page that a tap opens comes in a message of its own, as from a watch host.
+    public event Action<NotificationResponse>? NotificationAnswered;
 
     public bool Has(string feature)
     {
@@ -146,6 +150,11 @@ internal sealed class LiveWatch(IEnumerable<string>? features = null)
         return AskAsync(Interlocked.Increment(ref _lastQuestion), api, arguments);
     }
 
+    public void Call(string api, object? arguments = null)
+    {
+        Send(new { call = api, arguments });
+    }
+
     // The value of "watch" in the live host's message. The app's handlers run in here.
     public void Receive(JsonElement message)
     {
@@ -175,6 +184,14 @@ internal sealed class LiveWatch(IEnumerable<string>? features = null)
         {
             _positions?.OnFailed(error.Deserialize<GeolocationError>(JsonOptions));
         }
+        else if (message.TryGetProperty("notificationResponse", out var answer))
+        {
+            var response = answer.Deserialize<NotificationResponse>(JsonOptions);
+            if (response is not null)
+            {
+                NotificationAnswered?.Invoke(response);
+            }
+        }
     }
 
     private void Answer(long id, JsonElement message)
@@ -199,11 +216,6 @@ internal sealed class LiveWatch(IEnumerable<string>? features = null)
         _questions[id] = question;
         Send(new { call = api, id, arguments });
         return question.Task;
-    }
-
-    private void Call(string api, object? arguments = null)
-    {
-        Send(new { call = api, arguments });
     }
 
     private void Send(object message)

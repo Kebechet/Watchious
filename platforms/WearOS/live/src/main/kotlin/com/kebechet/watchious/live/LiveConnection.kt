@@ -54,13 +54,18 @@ internal class LiveConnection(
     private val retryNow = retryLock.newCondition()
     private var isOnScreen = false
     private var failures = 0
+    private val onInboxAdded = ::deliverInbox
 
     fun start() {
+        LiveInbox.onAdded = onInboxAdded
         poller = thread(name = "watchious-live") { poll() }
     }
 
     fun stop() {
         isStopped = true
+        if (LiveInbox.onAdded === onInboxAdded) {
+            LiveInbox.onAdded = null
+        }
         poller?.interrupt()
         val ending = session
         sender.execute {
@@ -136,6 +141,7 @@ internal class LiveConnection(
         while (!isStopped) {
             try {
                 val id = session ?: startSession()
+                deliverInbox()
                 val answer = request("GET", "/live/messages?session=$id&ack=$lastSequence", null)
                 retryLock.withLock { failures = 0 }
                 if (answer == null) {
@@ -219,11 +225,19 @@ internal class LiveConnection(
         sender.execute { post(id, json) }
     }
 
-    private fun post(session: String, json: String) {
+    private fun deliverInbox() {
+        if (!isStopped) {
+            sender.execute { LiveInbox.deliver { message -> session?.let { post(it, message) } ?: false } }
+        }
+    }
+
+    // Whether the app got it.
+    private fun post(session: String, json: String): Boolean {
         try {
-            request("POST", "/live/events?session=$session", json)
+            return request("POST", "/live/events?session=$session", json) != null
         } catch (exception: IOException) {
             Log.w(LOG_TAG, "An event didn't reach the computer: ${exception.message}")
+            return false
         }
     }
 

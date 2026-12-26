@@ -2405,7 +2405,7 @@ NativeAOT has no C# debugger on Apple Watch, so Watchious brings two development
   debug it, start the `net10.0` framework from the IDE with the argument `--live`), and a live host, a watch host app
   without .NET, draws it on a watch, an emulator or a simulator with the real Compose and SwiftUI controls. Taps go
   back to the computer, and when the app is started again, the live host starts over by itself. Some of the watch APIs are
-  [the watch's own](#the-watch-in-live-mode), such as haptics and the battery. The others are the preview's [stand-ins](#the-simulated-watch), which
+  [the watch's own](#the-watch-in-live-mode), such as haptics, sensors and notifications. The others are the preview's [stand-ins](#the-simulated-watch), which
   a page on the computer changes (`dotnet run` prints its address). The live host talks plain HTTP to the computer, like the inspector's app side.
   Kebechet.Watchious.Sdk ships the live hosts, and `dotnet build -t:WatchiousLive` starts one, as `-t:Run` starts the
   app. Either side can start first: the live host retries until it reaches the app.
@@ -2459,7 +2459,8 @@ The app's C# runs on the computer, but these work on the watch that draws it, al
 | `IDeviceInfo` | The watch's model, name and system version, and on an Apple Watch the wrist and the crown's side |
 | `IAccelerometer`, `IGyroscope`, `IMagnetometer`, `ICompass`, `IBarometer`, `IOrientationSensor`, `IPedometer` | The watch's sensors. They read more often than the connection carries, so the app gets the latest reading of each, not every one. |
 | `IGeolocation` | Where the watch is |
-| `IPermissions` | The watch asks for the location and for the physical activity, an Apple Watch also for the microphone and Bluetooth. The live host asks for itself: on Wear OS its answers are for every app in live mode. |
+| `ILocalNotifications` | The watch shows them, with their actions, text input and picture, and tells the app what the user does with them. It also keeps the scheduled ones, so they come while the live host is closed, too. |
+| `IPermissions` | The watch asks for notifications, the location and the physical activity, an Apple Watch also for the microphone and Bluetooth. The live host asks for itself: on Wear OS its answers are for every app in live mode. |
 | `IAppInfo` | `ShowSettingsUI` opens the live host's settings (Wear OS) |
 
 An Apple Watch asks only for what the app's project declares with `<WatchiousUsageDescription>`, and shows that text, as in the app.
@@ -2467,7 +2468,11 @@ An Apple Watch asks only for what the app's project declares with `<WatchiousUsa
 A real watch without a sensor says so with `IsSupported`. What an emulator or a simulator lacks is simulated: the watchOS simulator has no
 sensors at all.
 
-All other watch APIs are those of [the simulated watch](#the-simulated-watch), with the permissions they need. Preferences, secure storage and
+Notifications come from the live host, so they have its name and icon, and on Wear OS the watch's sound instead of a `NotificationChannel`'s own.
+Each time the app starts, the watch forgets the scheduled ones of the run before. If the user answers a notification while the app doesn't
+run on the computer, the app gets the answer once it does and the live host is open again.
+
+All other watch APIs are those of [the simulated watch](#the-simulated-watch), such as `ITextToSpeech` and `IRuntimeSession`, with the permissions they need. Preferences, secure storage and
 files are on the computer.
 
 On live mode's page what the watch tells is grayed out, and shows the watch's value. A watch without one leaves it to the page: the watchOS
@@ -2496,8 +2501,8 @@ of its own, whose address `dotnet run -f net10.0 -- --live` prints. The app's ev
 | In reach, Phone app installed | What [`IPhoneMessaging`](#a-phone-with-its-app) says of the phone |
 | Accessibility | [`IAccessibilitySettings`](#animations) |
 
-The app's notifications (`ILocalNotifications`) show over the preview's watch and on live mode's page, with their actions, text input and
-picture. A tap opens the notification's route and calls the app's `INotificationHandler`, as on a watch. Scheduled ones come at
+The app's notifications (`ILocalNotifications`) show over the preview's watch, and on live mode's page while `Simulate the watch` is on, with
+their actions, text input and picture. A tap opens the notification's route and calls the app's `INotificationHandler`, as on a watch. Scheduled ones come at
 their time, also after the page was loaded again, but not once `dotnet run` has ended.
 
 The preview's page keeps the settings in its address, so an address such as
