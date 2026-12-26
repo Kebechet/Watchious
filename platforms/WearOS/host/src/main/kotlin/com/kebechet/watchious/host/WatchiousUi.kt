@@ -41,7 +41,6 @@ import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.SwitchButton
 import androidx.wear.compose.material3.SwitchButtonColors
 import androidx.wear.compose.material3.SwitchButtonDefaults
-import androidx.wear.compose.material3.Text
 
 internal typealias EventDispatch = (eventHandlerId: Long, eventName: String, value: String?) -> Unit
 
@@ -92,6 +91,7 @@ internal fun RenderNode(node: UiNode, dispatch: EventDispatch, parent: LayoutPar
 
 @Composable
 private fun RenderView(node: UiNode, dispatch: EventDispatch, parent: LayoutParent, modifier: Modifier) {
+    val pageHeight = LocalPageHeight.current
     // Like MAUI's default HorizontalOptions.Fill: a control (a VStack too) spans the width of a vertical stack, but
     // takes only the width it needs in an HStack, where filling would push its siblings out. Its own Start, Center or
     // End keeps its width too. With a WidthRequest it spans that.
@@ -105,7 +105,8 @@ private fun RenderView(node: UiNode, dispatch: EventDispatch, parent: LayoutPare
         "ScrollView" -> Box(modifier) { WatchScrollView(node, dispatch) }
         "VStack" -> {
             val stackWidth = if (parent == LayoutParent.OVERLAY && node.horizontalOptions() != LayoutOption.FILL) Modifier else fillWidth
-            VStackLayout(node.children, node.spacing().dp, dispatch, modifier.then(stackWidth).containerPadding(node))
+            val height = if (parent == LayoutParent.PAGE && node.attribute("HeightRequest") == null) pageHeight else null
+            VStackLayout(node.children, node.spacing().dp, dispatch, modifier.then(stackWidth).containerPadding(node), pageHeight = height)
         }
         // A GridRow is a row of its own only outside a Grid.
         "HStack", "GridRow" -> HStackLayout(node, node.spacing().dp, dispatch, modifier.containerPadding(node))
@@ -147,7 +148,7 @@ private fun RenderView(node: UiNode, dispatch: EventDispatch, parent: LayoutPare
         }
         "SectionHeader" -> SectionHeader(node, isListTitle = false, dispatch)
         "SectionFooter" -> SectionFooter(node, dispatch)
-        "Image" -> WatchImage(node, parent, modifier)
+        "Image" -> WatchImage(node, parent, if (pageHeight != null && node.isPicture()) modifier.then(pageHeight.pictureHeight) else modifier)
         "ProgressView" -> WatchProgressView(node, modifier, fillWidth)
         "Gauge" -> WatchGauge(node, modifier)
         "Picker" -> WatchPicker(node, dispatch, modifier)
@@ -155,7 +156,7 @@ private fun RenderView(node: UiNode, dispatch: EventDispatch, parent: LayoutPare
         "DigitalCrownRotation" -> WatchDigitalCrownRotation(node, dispatch, modifier.then(fillWidth))
         "Slider" -> WatchSlider(node, dispatch, modifier)
         "Stepper" -> WatchStepper(node, dispatch, modifier, parent)
-        "NativeView" -> NativeView(node, dispatch, modifier)
+        "NativeView" -> NativeView(node, dispatch, if (pageHeight != null && node.isPicture()) modifier.then(pageHeight.pictureHeight) else modifier)
         "Toggle" -> {
             val text = node.attribute("Text")
             val background = node.background()
@@ -168,13 +169,13 @@ private fun RenderView(node: UiNode, dispatch: EventDispatch, parent: LayoutPare
                 enabled = isEnabled,
                 shape = shape,
                 colors = if (background != null) clearSwitchColors(node.textColor()) else SwitchButtonDefaults.switchButtonColors(),
-                label = { if (!text.isNullOrEmpty()) Text(text, Modifier.silentIfSpoken(node), textAlign = startOfLayout) },
+                label = { if (!text.isNullOrEmpty()) WatchText(text, Modifier.silentIfSpoken(node), textAlign = startOfLayout) },
             )
         }
         // Shown on the screen's edges by the page's ScreenScaffold (ScreenEdges.kt), not in the layout.
         "Wear.TimeText", "Wear.CurvedText", "ToolbarItem" -> {}
         // Blank text is the whitespace between controls in the Razor markup.
-        UiNode.TEXT_TYPE -> node.text?.takeIf { it.isNotBlank() }?.let { Text(it) }
+        UiNode.TEXT_TYPE -> node.text?.takeIf { it.isNotBlank() }?.let { WatchText(it) }
         else -> UnknownNode(node, node.type, dispatch, modifier)
     }
 }
@@ -202,24 +203,27 @@ internal fun UnknownNode(node: UiNode, name: String, dispatch: EventDispatch, mo
     val isForDevelopment = (context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0 || context.packageName == LIVE_HOST
     Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         if (isForDevelopment) {
-            Text("⚠️ $name", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+            WatchText("⚠️ $name", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
         }
         ColumnChildren(node.children, dispatch)
     }
 }
 
+// Or a page that needs more height than there is, which pageHeight knows.
 @Composable
-private fun WatchScrollView(node: UiNode, dispatch: EventDispatch) {
+internal fun WatchScrollView(node: UiNode, dispatch: EventDispatch, pageHeight: PageHeight? = null) {
     val scrollState = rememberScrollState()
-    val crown = rememberScreenCrown(scrollState)
+    val crown = rememberScreenCrown(scrollState, controlIsFirst = pageHeight != null && LocalScreenCrown.current == null)
     // How far down the content ends in what scrolls, without the padding below it.
     var contentBottom by remember { mutableIntStateOf(0) }
     val spaceBelowContent = { scrollState.viewportSize + scrollState.value - contentBottom }
     val roundArea = rememberRoundArea()
     val edges = LocalScreenEdges.current
     val toolbar = edges.toolbar
+    // Without a List or ScrollView a page shows no title.
+    val titleRow = if (pageHeight == null) edges.titleRow else null
     EdgesScreenScaffold(scrollState, crown, spaceBelowContent, dispatch) { contentPadding: PaddingValues ->
-        val firstRow = (edges.titleRow ?: toolbar.topRow)?.node ?: node.edgeRow { it.firstOrNull() }
+        val firstRow = (titleRow ?: toolbar.topRow)?.node ?: node.edgeRow { it.firstOrNull() }
         val lastRow = toolbar.bottomRow?.node ?: node.edgeRow { it.lastOrNull() }
         val top = maxOf(contentPadding.calculateTopPadding(), firstRow?.minimumTopPadding() ?: 0.dp)
         val bottom = maxOf(contentPadding.calculateBottomPadding(), lastRow?.minimumBottomPadding() ?: 0.dp)
@@ -243,10 +247,11 @@ private fun WatchScrollView(node: UiNode, dispatch: EventDispatch) {
                             top = top,
                             end = contentPadding.calculateEndPadding(direction),
                         )
+                        .onSizeChanged { pageHeight?.hasScrolled(it.height) }
                         .containerPadding(node),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    ColumnTitleRow(edges.titleRow, dispatch)
+                    ColumnTitleRow(titleRow, dispatch)
                     ColumnToolbarRow(toolbar.topRow, TOP_ROW_PADDING, dispatch)
                     ColumnChildren(node.children, dispatch)
                     ColumnToolbarRow(toolbar.bottomRow, BOTTOM_ROW_PADDING, dispatch)

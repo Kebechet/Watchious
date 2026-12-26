@@ -32,7 +32,6 @@ import androidx.wear.compose.material3.IconButtonDefaults
 import androidx.wear.compose.material3.LocalTextConfiguration
 import androidx.wear.compose.material3.LocalTextStyle
 import androidx.wear.compose.material3.MaterialTheme
-import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.touchTargetAwareSize
 
 // A Button and an IconButton (Button.cs, IconButton.cs): which of Material's buttons they are follows from their Style, Role and Size.
@@ -70,7 +69,7 @@ internal fun WatchButton(node: UiNode, dispatch: EventDispatch, modifier: Modifi
 
     val hasTextOnly = !node.hasIcon() && secondaryText.isEmpty()
     val icon: (@Composable BoxScope.() -> Unit)? = if (!node.hasIcon() || isIconOnly) null else ({ WatchIcon(node, ButtonDefaults.IconSize) })
-    val secondaryLabel: (@Composable RowScope.() -> Unit)? = if (secondaryText.isEmpty()) null else ({ Text(secondaryText, Modifier.silentIfSpoken(node), textAlign = startOfLayout) })
+    val secondaryLabel: (@Composable RowScope.() -> Unit)? = if (secondaryText.isEmpty()) null else ({ WatchText(secondaryText, Modifier.silentIfSpoken(node), textAlign = startOfLayout) })
     val label: @Composable RowScope.() -> Unit = {
         if (isIconOnly) {
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { WatchIcon(node, ButtonDefaults.IconSize, Modifier, spokenIcon) }
@@ -106,13 +105,14 @@ internal fun WatchButton(node: UiNode, dispatch: EventDispatch, modifier: Modifi
 // Next to an icon or above a second text it starts at the same place on each line, as Material wants it.
 @Composable
 private fun ButtonText(node: UiNode, text: String, modifier: Modifier, hasTextOnly: Boolean) {
-    Text(
+    WatchText(
         text = text,
         modifier = modifier.silentIfSpoken(node),
         style = node.textStyle(LocalTextStyle.current),
         textAlign = if (hasTextOnly) TextAlign.Center else startOfLayout,
         maxLines = node.maxLines() ?: LocalTextConfiguration.current.maxLines,
         overflow = node.textOverflow(),
+        canBeCut = node.maxLines() != null,
     )
 }
 

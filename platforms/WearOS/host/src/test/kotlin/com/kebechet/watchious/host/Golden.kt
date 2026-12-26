@@ -10,9 +10,11 @@ internal object Golden {
 
     val names: List<String> = folder.listFiles()!!.filter { it.extension == "golden" }.map { it.nameWithoutExtension }.sorted()
 
-    fun read(name: String): List<GoldenBatch> {
+    fun read(name: String): List<GoldenBatch> = read(File(folder, "$name.golden"))
+
+    fun read(file: File): List<GoldenBatch> {
         val batches = mutableListOf<GoldenBatch>()
-        File(folder, "$name.golden").forEachLine { line ->
+        file.forEachLine { line ->
             when {
                 line.startsWith("> ") -> batches += GoldenBatch(Base64.getDecoder().decode(line.drop(2)), mutableListOf())
                 line.startsWith("| ") -> batches.last().tree += line.drop(2)

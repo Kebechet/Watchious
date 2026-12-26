@@ -64,7 +64,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.LocalContentColor
 import androidx.wear.compose.material3.MaterialTheme
-import androidx.wear.compose.material3.Text
 
 // Watchious's shared icons (Watchious.Controls.Icon) as Material icons of the Rounded style, the style of Wear OS.
 // Referenced one by one, so that R8 keeps these and drops the rest of material-icons-extended from a release app.
@@ -170,7 +169,7 @@ internal fun WatchIcon(node: UiNode, side: Dp?, modifier: Modifier = Modifier, c
     if (icon == null) {
         val isDebuggable = (LocalContext.current.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
         if (isDebuggable) {
-            Text(
+            WatchText(
                 "⚠️ ${node.attribute("MaterialIcon") ?: node.attribute("Icon")}",
                 modifier = modifier,
                 color = MaterialTheme.colorScheme.error,

@@ -18,7 +18,6 @@ import androidx.wear.compose.material3.LocalContentColor
 import androidx.wear.compose.material3.LocalTextConfiguration
 import androidx.wear.compose.material3.LocalTextStyle
 import androidx.wear.compose.material3.MaterialTheme
-import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.Typography
 
 // The text of a Label and a Button (TextControl.cs).
@@ -33,7 +32,7 @@ internal fun WatchLabel(node: UiNode, parent: LayoutParent, modifier: Modifier) 
     val textStyle = node.textStyle(if (isInSectionPart && style == "Body") LocalTextStyle.current else MaterialTheme.typography.style(style))
     val color = node.textColor() ?: textStyle.color.takeOrElse { LocalContentColor.current }
     val digits = rememberRollingDigits(node)
-    Text(
+    WatchText(
         text = text,
         modifier = modifier
             .hintOfDate(node, text)
@@ -47,7 +46,8 @@ internal fun WatchLabel(node: UiNode, parent: LayoutParent, modifier: Modifier) 
         ),
         maxLines = node.maxLines() ?: Int.MAX_VALUE,
         overflow = node.textOverflow(),
-        onTextLayout = digits?.onTextLayout ?: {},
+        canBeCut = node.maxLines() != null,
+        onTextLayout = digits?.onTextLayout,
     )
 }
 

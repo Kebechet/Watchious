@@ -34,15 +34,17 @@ import kotlin.math.sign
 // last (a Picker or a DigitalCrownRotation), as in Wear OS's own apps. Wear's crown handling takes a turn on its way
 // down to the focused control (RotaryInputNode.onPreRotaryScrollEvent), so a list that kept its handling would take
 // every turn from a control inside it: the list drops it while a control has the crown.
-internal class ScreenCrown(val focusRequester: FocusRequester = FocusRequester()) {
+// controlIsFirst: the crown turns a control that wants it from the start, and scrolls only after a touch beside it. So it is on a page that scrolls
+// just because it is too high, as on one that isn't.
+internal class ScreenCrown(val focusRequester: FocusRequester = FocusRequester(), val controlIsFirst: Boolean = false) {
     var control by mutableStateOf<Any?>(null)
 }
 
 internal val LocalScreenCrown = staticCompositionLocalOf<ScreenCrown?> { null }
 
 @Composable
-internal fun rememberScreenCrown(list: ScrollableState): ScreenCrown {
-    val crown = remember { ScreenCrown() }
+internal fun rememberScreenCrown(list: ScrollableState, controlIsFirst: Boolean = false): ScreenCrown {
+    val crown = remember { ScreenCrown(controlIsFirst = controlIsFirst) }
     TakeCrown(crown)
     val tabs = LocalTabsCrown.current
     val isShown = LocalScreenIsActive.current
@@ -200,7 +202,8 @@ internal fun Modifier.controlCrown(onTurn: (RotaryScrollEvent) -> Unit): Modifie
     val crown = LocalScreenCrown.current
     val isShown = LocalScreenIsActive.current
     LaunchedEffect(crown, isShown) {
-        if (crown == null && isShown) {
+        if ((crown == null || crown.controlIsFirst) && isShown) {
+            crown?.control = focusRequester
             focusRequester.requestFocus()
         }
     }

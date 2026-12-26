@@ -34,7 +34,6 @@ import androidx.compose.ui.unit.dp
 import androidx.wear.compose.material3.CircularProgressIndicatorDefaults
 import androidx.wear.compose.material3.LocalContentColor
 import androidx.wear.compose.material3.MaterialTheme
-import androidx.wear.compose.material3.Text
 import kotlin.math.min
 
 private val RING_SIZE = 60.dp
@@ -147,9 +146,9 @@ private fun RingText(text: String, largest: Dp, modifier: Modifier, style: TextS
 private fun BarGauge(fraction: () -> Float, texts: GaugeTexts, modifier: Modifier) {
     val style = MaterialTheme.typography.labelMedium
     Row(modifier.fillMaxWidth(), Arrangement.spacedBy(BAR_SPACING), Alignment.CenterVertically) {
-        (texts.minimum ?: texts.current)?.let { Text(it, style = style, maxLines = 1) }
+        (texts.minimum ?: texts.current)?.let { WatchText(it, style = style, maxLines = 1) }
         ProgressBar(fraction, Modifier.weight(1f))
-        texts.maximum?.let { Text(it, style = style, maxLines = 1) }
+        texts.maximum?.let { WatchText(it, style = style, maxLines = 1) }
     }
 }
 
@@ -158,13 +157,13 @@ private fun CapacityBarGauge(fraction: () -> Float, texts: GaugeTexts, modifier:
     val style = MaterialTheme.typography.bodyMedium
     Row(modifier.fillMaxWidth(), Arrangement.spacedBy(BAR_SPACING)) {
         val besideBar = Modifier.alignBy { it.measuredHeight / 2 }
-        texts.minimum?.let { Text(it, besideBar, style = style, maxLines = 1) }
+        texts.minimum?.let { WatchText(it, besideBar, style = style, maxLines = 1) }
         Column(Modifier.weight(1f).alignBy(BarMiddle)) {
-            texts.name?.let { Text(it, Modifier.silentIf(true), style = style, textAlign = startOfLayout) }
+            texts.name?.let { WatchText(it, Modifier.silentIf(true), style = style, textAlign = startOfLayout) }
             ProgressBar(fraction, Modifier.barMiddle())
-            texts.current?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, style = style, textAlign = startOfLayout) }
+            texts.current?.let { WatchText(it, color = MaterialTheme.colorScheme.onSurfaceVariant, style = style, textAlign = startOfLayout) }
         }
-        texts.maximum?.let { Text(it, besideBar, style = style, maxLines = 1) }
+        texts.maximum?.let { WatchText(it, besideBar, style = style, maxLines = 1) }
     }
 }
 

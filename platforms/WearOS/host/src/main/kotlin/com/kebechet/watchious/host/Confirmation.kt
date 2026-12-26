@@ -19,7 +19,6 @@ import androidx.wear.compose.material3.FailureConfirmationDialog
 import androidx.wear.compose.material3.OpenOnPhoneDialog
 import androidx.wear.compose.material3.OpenOnPhoneDialogDefaults
 import androidx.wear.compose.material3.SuccessConfirmationDialog
-import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.confirmationDialogCurvedText
 import androidx.wear.compose.material3.openOnPhoneDialogCurvedText
 
@@ -80,7 +79,7 @@ private fun ConfirmationInLines(text: String, kind: String?, isOpen: Boolean, du
     ConfirmationDialog(
         visible = isOpen,
         onDismissRequest = dismiss,
-        text = { Text(text) },
+        text = { WatchText(text) },
         colors = if (kind == "Failure") ConfirmationDialogDefaults.failureColors() else ConfirmationDialogDefaults.colors(),
         durationMillis = duration,
     ) {

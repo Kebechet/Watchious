@@ -84,6 +84,14 @@ jobs:
         run: ./gradlew --console=plain :host:testDebugUnitTest
         working-directory: platforms/WearOS
 
+      - name: Upload the pictures of the sample's pages
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: sample-pages-wearos
+          path: artifacts/sample-pictures
+          if-no-files-found: ignore
+
       - name: Upload the Wear OS host's test report
         if: ${{ failure() }}
         uses: actions/upload-artifact@v7

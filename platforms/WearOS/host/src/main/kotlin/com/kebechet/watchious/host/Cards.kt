@@ -26,7 +26,6 @@ import androidx.wear.compose.material3.Card
 import androidx.wear.compose.material3.CardColors
 import androidx.wear.compose.material3.CardDefaults
 import androidx.wear.compose.material3.LocalContentColor
-import androidx.wear.compose.material3.Text
 
 private val ICON_SPACING = 6.dp
 
@@ -97,11 +96,11 @@ private fun CardContent(node: UiNode, colors: CardColors, dispatch: EventDispatc
                 Spacer(Modifier.width(ICON_SPACING))
             }
             if (title != null) {
-                Text(title, textModifier, textAlign = startOfLayout)
+                WatchText(title, textModifier, textAlign = startOfLayout)
             }
         },
-        time = if (time == null) null else ({ Text(time, textModifier, maxLines = 1) }),
-        subtitle = if (subtitle == null) null else ({ Text(subtitle, textModifier, textAlign = startOfLayout) }),
+        time = if (time == null) null else ({ WatchText(time, textModifier, maxLines = 1) }),
+        subtitle = if (subtitle == null) null else ({ WatchText(subtitle, textModifier, textAlign = startOfLayout) }),
         colors = colors,
         content = if (hasContent) content else null,
     )

@@ -23,7 +23,6 @@ import androidx.wear.compose.material3.CompactButton
 import androidx.wear.compose.material3.EdgeButton
 import androidx.wear.compose.material3.FilledTonalIconButton
 import androidx.wear.compose.material3.IconButtonDefaults
-import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.onehandedgesture.OneHandedGestureAction
 import androidx.wear.compose.material3.onehandedgesture.OneHandedGestureClickIndicator
 import androidx.wear.compose.material3.onehandedgesture.OneHandedGestureClickIndicatorState
@@ -119,7 +118,7 @@ private fun ToolbarButton(item: ToolbarItem, dispatch: EventDispatch) {
             colors = ButtonDefaults.filledTonalButtonColors(),
             border = ambientBorder(item.isEnabled),
         ) {
-            Text(text.orEmpty(), Modifier.silentIfSpoken(item.node), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            WatchText(text.orEmpty(), Modifier.silentIfSpoken(item.node), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -164,7 +163,7 @@ internal fun BoxScope.PrimaryButton(item: ToolbarItem, dispatch: EventDispatch) 
             if (item.showsIcon()) {
                 WatchIcon(item.node, side = null, contentDescription = item.spokenIcon())
             } else {
-                Text(text.orEmpty(), Modifier.silentIfSpoken(item.node))
+                WatchText(text.orEmpty(), Modifier.silentIfSpoken(item.node))
             }
         }
     }
