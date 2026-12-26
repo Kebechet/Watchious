@@ -419,6 +419,20 @@ declares it, and the app asks with `RequestPermissions(permissions, canRequestBa
 `BackgroundReadStatus` has the answer. Google Play asks an app why it declares it. watchOS has no such permission, but an entitlement
 ("Through the day").
 
+## In the preview
+
+`dotnet run -f net10.0` and [live mode](https://github.com/Kebechet/Watchious#preview-inspector-and-live-mode) have a simulated watch,
+so a workout page runs there with a debugger. A workout measures the user that the page moves: its `Speed`, its `Route`, and a heart
+rate that follows the speed, or the one you pick. It has the activity types, the metrics and the permissions of the platform that the
+page shows:
+
+- `Permissions` on the page is the user's answer, also when they refuse. As on the watches, nothing is allowed before the app asks.
+- As an Apple Watch it gives live heart rates only during a workout, and otherwise one every five minutes.
+- An `IHeartRateHandler` gets a minute of heart rates every minute, much more often than on a watch.
+- A workout ends with the app, so what the app does after a restart needs an emulator or a watch, and so does
+  `WorkoutOptions.MirrorToPhone`.
+- It doesn't check the project: `WatchiousWorkoutRoutes` or a missing entitlement shows up only on a watch.
+
 ## License
 
 Watchious is MIT-licensed. This package also contains, unchanged, Google's Health Services client library and its

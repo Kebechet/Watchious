@@ -11,6 +11,9 @@ internal interface IHealthBackend
 {
     bool IsSupported { get; }
 
+    // Whether a workout runs on without the app, so that what it measured is kept for the app's next start.
+    bool KeepsWorkouts { get; }
+
     string PlatformName { get; }
 
     IReadOnlyCollection<HealthDataType> SupportedDataTypes { get; }
@@ -287,7 +290,7 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
                 throw new InvalidOperationException("A workout is already running; end it first.");
             }
 
-            session = new WorkoutSession(Guid.NewGuid().ToString(), activityType, title, _backend.DataOrigin, DateTimeOffset.UtcNow);
+            session = new WorkoutSession(Guid.NewGuid().ToString(), activityType, title, _backend.DataOrigin, _timeProvider.GetUtcNow());
             _session = session;
             _isStarting = true;
             _platformEnd = null;
@@ -383,7 +386,7 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
             }
         }
 
-        return Finish(WorkoutEndReason.User, DateTimeOffset.UtcNow);
+        return Finish(WorkoutEndReason.User, _timeProvider.GetUtcNow());
     }
 
     // A running workout runs on, and the next HealthService picks it up again. Without a store (the desktop preview)
@@ -501,7 +504,7 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
         var isStillRunning = await IsStillRunningAsync();
         lock (_lock)
         {
-            return _platformEnd ?? (isStillRunning ? null : new WorkoutEnd(WorkoutEndReason.User, DateTimeOffset.UtcNow));
+            return _platformEnd ?? (isStillRunning ? null : new WorkoutEnd(WorkoutEndReason.User, _timeProvider.GetUtcNow()));
         }
     }
 

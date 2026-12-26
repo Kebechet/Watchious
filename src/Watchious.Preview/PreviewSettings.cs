@@ -23,6 +23,7 @@ internal sealed record PreviewSettings
         ["app"] = Choice(settings => settings.AppState, (settings, value) => settings with { AppState = value }),
         ["worn"] = Flag(settings => settings.IsWorn, (settings, value) => settings with { IsWorn = value }),
         ["speed"] = Number(0, 40, settings => settings.Speed, (settings, value) => settings with { Speed = value }),
+        ["heartRate"] = Number(0, 220, settings => settings.HeartRate, (settings, value) => settings with { HeartRate = value }),
         ["gpx"] = new(settings => settings.Route, (settings, text) => settings with { Route = text }),
         ["gps"] = Flag(settings => settings.IsPositionFound, (settings, value) => settings with { IsPositionFound = value }),
     };
@@ -55,6 +56,9 @@ internal sealed record PreviewSettings
 
     // Of the user, in kilometres per hour.
     public int Speed { get; init; } = 5;
+
+    // In beats per minute. 0 for the one that fits the speed.
+    public int HeartRate { get; init; }
 
     // A name that PreviewRoutes has. Empty for the app's first one.
     public string Route { get; init; } = "";

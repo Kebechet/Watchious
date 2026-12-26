@@ -2438,7 +2438,8 @@ app's events come as on a watch.
 | Always-on screen | [`IAmbientMode`](#the-always-on-screen), and in the preview the dimmed screen |
 | State | `IAppLifecycle`. In the `Background` the preview shows a watch face; a click on it opens the app again. |
 | Permissions | The user's answer when the app [asks for one](#asking-for-a-permission) |
-| Speed | How the user moves: walks, runs from 7 km/h on, and rides a bike from 20 km/h on. The positions, the steps of `IPedometer` and the sensors all tell of the same walk. |
+| Speed | How the user moves: walks, runs from 7 km/h on, and rides a bike from 20 km/h on. The positions, the steps of `IPedometer`, the sensors and a workout all tell of the same walk. |
+| Heart rate | The one of [workouts and `IHealthService.HeartRate`](src/Watchious.Health/README.md#in-the-preview). `auto` fits the speed: about 100 for a walk and 150 for a run of 10 km/h, which it takes the heart a minute to reach. |
 | Route | The way that `IGeolocation` follows, a [GPX file](#a-route-of-your-own) of the app |
 | Position found | Off: `IGeolocation` finds no position, as indoors. `GetLocationAsync` gives `null` once its timeout is over, and `ListeningFailed` tells `PositionUnavailable`. |
 | Accessibility | [`IAccessibilitySettings`](#animations) |
@@ -2451,7 +2452,7 @@ The preview's page keeps the settings in its address, so an address such as
 `http://localhost:5290/?platform=watchos&battery=15&ambient=true&permissions=Denied&route=/workout` opens the app in just that state.
 
 - The [inspector](#preview-inspector-and-live-mode) has none of these: its app runs on a watch with the real APIs.
-- Haptics are logged. Health and phone messaging have no data yet.
+- Haptics are logged. Phone messaging has no phone yet.
 
 #### A route of your own
 

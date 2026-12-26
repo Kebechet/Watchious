@@ -34,6 +34,8 @@ internal sealed partial class HealthKitBackend : IHealthBackend, IDisposable
 
     public bool IsSupported => IsHealthDataAvailable() != 0;
 
+    public bool KeepsWorkouts => IsSupported;
+
     public string PlatformName => "watchOS";
 
     public IReadOnlyCollection<HealthDataType> SupportedDataTypes { get; } = HealthDataTypes.All;

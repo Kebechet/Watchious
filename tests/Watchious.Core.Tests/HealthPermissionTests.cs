@@ -87,7 +87,7 @@ public class HealthPermissionTests
         // Assert
         var exception = await request.ShouldThrowAsync<HealthDataTypeNotSupportedException>();
         exception.DataTypes.ShouldBe([HealthDataType.Weight]);
-        exception.Platform.ShouldBe(hasSensors ? "Wear OS" : "the desktop preview");
+        exception.Platform.ShouldBe(hasSensors ? "Wear OS" : "this computer");
         exception.Message.ShouldContain("Weight");
         backend.RequestedPermissions.ShouldBeEmpty();
     }

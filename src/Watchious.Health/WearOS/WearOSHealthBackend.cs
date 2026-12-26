@@ -37,6 +37,8 @@ internal sealed class WearOSHealthBackend(
 
     public bool IsSupported { get; } = WatchiousHealthServices.IsAvailable(Application.Context);
 
+    public bool KeepsWorkouts => IsSupported;
+
     public string PlatformName => "Wear OS";
 
     public IReadOnlyCollection<HealthDataType> SupportedDataTypes { get; } = HealthDataTypes.All;
