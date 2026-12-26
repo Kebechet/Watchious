@@ -63,3 +63,5 @@ What doesn't work yet: [Known limitations](https://github.com/Kebechet/Watchious
 watches it needs: [Supported versions](https://github.com/Kebechet/Watchious#supported-versions).
 Building and running on a watch, a simulator or an emulator: its
 [Project and packaging](https://github.com/Kebechet/Watchious#project-and-packaging).
+Where an app's logs are, and what to do about an error of the build:
+[Troubleshooting](https://github.com/Kebechet/Watchious/blob/main/docs/troubleshooting.md).

@@ -92,7 +92,9 @@ class WatchOS:
     def __init__(self, logs, app, simulator=""):
         self.logs = logs
         self.app = app
-        self.bundle_id = plistlib.loads((pathlib.Path(app) / "Info.plist").read_bytes())["CFBundleIdentifier"]
+        info = plistlib.loads((pathlib.Path(app) / "Info.plist").read_bytes())
+        self.bundle_id = info["CFBundleIdentifier"]
+        self.executable = info["CFBundleExecutable"]
         self.simulator = simulator
         self.results = logs / "results.txt"
         self.udid = None
@@ -146,8 +148,10 @@ class WatchOS:
     def save_logs(self):
         if self.udid is None:
             return
+        # By the process, not by the app's subsystem: a line of Console.WriteLine has none.
+        predicate = f"process == '{self.executable}' AND NOT subsystem BEGINSWITH 'com.apple.'"
         log = subprocess.run(
-            ["xcrun", "simctl", "spawn", self.udid, "log", "show", "--last", "15m", "--style", "compact", "--predicate", f"subsystem == '{self.bundle_id}'"],
+            ["xcrun", "simctl", "spawn", self.udid, "log", "show", "--last", "15m", "--style", "compact", "--predicate", predicate],
             capture_output=True).stdout
         (self.logs / "log.txt").write_bytes(log)
         subprocess.run(["xcrun", "simctl", "uninstall", self.udid, self.bundle_id])

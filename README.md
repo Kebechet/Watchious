@@ -78,7 +78,7 @@ dotnet run -f net10.0-watchos -p:WatchiousRemoteMac=me@my-mac    # from Windows:
 
 On a watch, `dotnet run` asks which one when there are several, and shows the app's log until Ctrl+C:
 [Running, logs and quick changes](#running-logs-and-quick-changes). `-p:WatchiousRemoteSshOptions="-i <key>"` passes ssh
-options for the Mac. More in "Project and packaging". What an error or a warning with a `WATCHIOUS` code means, and what to do about it: [Troubleshooting](docs/troubleshooting.md).
+options for the Mac. More in "Project and packaging". Where the logs are, and what to do about an error of the build: [Troubleshooting](docs/troubleshooting.md).
 From a finished app to Google Play and the App Store: [Shipping to the stores](docs/shipping.md).
 
 Two finished apps made this way are in [`demo/`](demo/): `DotNetSplash`, the .NET bot on MAUI's splash screen purple,
@@ -184,9 +184,9 @@ public static class WatchiousProgram
 ```
 
 Any page or service can inject `ILogger<T>`. [`dotnet run`](#running-logs-and-quick-changes) shows the lines on every
-platform. On Wear OS they go to logcat (`adb logcat -s Watchious`), on watchOS to the unified log with the app's bundle
-identifier as the subsystem (Console.app, or `log stream --predicate 'subsystem == "<bundle identifier>"'`), in the preview
-and live mode to the console, and the [inspector](#preview-inspector-and-live-mode) shows them next to its patches. A Debug build logs from `Debug`, a Release build from
+platform. On Wear OS they go to logcat, on watchOS to Apple's unified log, in the preview and live mode to the console
+([how to read each](docs/troubleshooting.md#where-the-logs-are)), and the [inspector](#preview-inspector-and-live-mode) shows them next to
+its patches. ⚠️ `Console.WriteLine` is no replacement on an Apple Watch: only `dotnet run` shows it there. A Debug build logs from `Debug`, a Release build from
 `Information`; `builder.Logging` changes the levels and adds providers, as `MauiAppBuilder.Logging` does.
 
 A page uses SwiftUI's control names with Blazor-style events, binding and `@page` routes (API shape not final):
@@ -2545,6 +2545,7 @@ dotnet run -f net10.0-watchos -- --watchious-route=/detail/7    # watchOS: the a
 - **What it shows:** `ILogger`, `Console.WriteLine` and an unhandled exception with its C# stack. On Wear OS that is the app's
   part of logcat and Android's errors; `-p:WatchiousLogcatFilter="*:V"` shows everything the app's process writes, in
   [logcat's own filter language](https://developer.android.com/tools/logcat#filteringOutput).
+  [Where the logs are](docs/troubleshooting.md#where-the-logs-are) has the way to an app that already runs.
 - `dotnet run` from Windows works the same with `-p:WatchiousRemoteMac=user@host`: the devices are the Mac's.
 - An Apple Watch needs a build for it, signed: `-r ios-arm64`, as in "Project and packaging".
 - ⚠️ **A script or a CI job uses `dotnet build -t:Run`,** which starts the app and returns. `dotnet run` waits for Ctrl+C.
