@@ -2417,8 +2417,8 @@ NativeAOT has no C# debugger on Apple Watch, so Watchious brings two development
   - Wear OS: `dotnet build -t:WatchiousLive -tl:off -f net10.0-android` installs the live host, an app of its own
     (`com.kebechet.watchious.live`), on the emulator or on a watch connected to adb, runs
     `adb reverse tcp:5293 tcp:5293` and starts it. `-p:Device=<serial>` picks one of several devices
-    (`adb devices`). The live host is built once for every app, so it has none of the app's images
-    (`<Image Source>`) and [native views](#native-views); icons (`Icon`, `MaterialIcon`) show.
+    (`adb devices`). The live host is built once for every app. It gets the app's images (`<Image Source>`) from the
+    computer each time the app starts there, but has none of its [native views](#native-views).
   - watchOS simulator: `dotnet build -t:WatchiousLive -tl:off -f net10.0-watchos` builds the live host on the Mac,
     from the SwiftUI host's sources and `LiveRuntime.swift` in place of .NET, with the app's images and native views, and starts it in
     the simulator, next to the app. On Windows, with `-p:WatchiousRemoteMac=user@host` as for a remote build, the Mac

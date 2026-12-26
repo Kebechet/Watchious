@@ -4,6 +4,8 @@ using System.Net.WebSockets;
 using System.Text;
 using System.Text.Json;
 using Shouldly;
+using SkiaSharp;
+using Watchious.Images;
 using Watchious.Preview;
 using Watchious.Samples.Counter;
 using Xunit;
@@ -231,6 +233,75 @@ public class LiveTests
         unknownEvent.StatusCode.ShouldBe(HttpStatusCode.NotFound);
     }
 
+    [Fact]
+    public async Task Image_ThatTheBuildDrew_IsThePictureWithTheWidthItIsShownAt()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var images = Directory.CreateTempSubdirectory("watchious").FullName;
+        var photo = Path.Combine(images, "original.png");
+        using (var bitmap = new SKBitmap(300, 200))
+        {
+            File.WriteAllBytes(photo, bitmap.Encode(SKEncodedImageFormat.Png, 100).ToArray());
+        }
+
+        AppImageRenderer.WritePreview(new AppImage(photo, new SKSize(45, 30)), images);
+        await using var server = await StartServerAsync(cancellationToken, images);
+        using var http = new HttpClient { BaseAddress = new Uri($"{server.Urls.First()}/{Token}/") };
+
+        // Act
+        var response = await http.GetAsync("images/original", cancellationToken);
+
+        // Assert
+        response.Content.Headers.ContentType!.MediaType.ShouldBe("image/png");
+        response.Headers.GetValues("Watchious-Width").ShouldBe(["45"]);
+        using var picture = SKBitmap.Decode(await response.Content.ReadAsByteArrayAsync(cancellationToken));
+        picture.Info.Size.ShouldBe(new SKSizeI(90, 60));
+    }
+
+    [Fact]
+    public async Task Image_ThatGoesIntoTheAppAsItIs_HasNoWidthOfItsOwn()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var images = Directory.CreateTempSubdirectory("watchious").FullName;
+        byte[] photo = [1, 2, 3];
+        await File.WriteAllBytesAsync(Path.Combine(images, "photo.jpg"), photo, cancellationToken);
+        await File.WriteAllTextAsync(Path.Combine(images, "notes.txt"), "No image", cancellationToken);
+        await using var server = await StartServerAsync(cancellationToken, images);
+        using var http = new HttpClient { BaseAddress = new Uri($"{server.Urls.First()}/{Token}/") };
+
+        // Act
+        var names = await http.GetFromJsonAsync<string[]>("images", cancellationToken);
+        var response = await http.GetAsync("images/photo", cancellationToken);
+        var missing = await http.GetAsync("images/other", cancellationToken);
+        var outside = await http.GetAsync("images/..%2Fphoto", cancellationToken);
+
+        // Assert
+        names.ShouldBe(["photo"]);
+        response.Content.Headers.ContentType!.MediaType.ShouldBe("image/jpeg");
+        response.Headers.Contains("Watchious-Width").ShouldBeFalse();
+        var bytes = await response.Content.ReadAsByteArrayAsync(cancellationToken);
+        bytes.ShouldBe(photo);
+        missing.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        outside.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task Images_OfAnAppWithoutAny_AreNone()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var server = await StartServerAsync(cancellationToken, Path.Combine(Path.GetTempPath(), "watchious-no-such-folder"));
+        using var http = new HttpClient { BaseAddress = new Uri($"{server.Urls.First()}/{Token}/") };
+
+        // Act
+        var names = await http.GetFromJsonAsync<string[]>("images", cancellationToken);
+
+        // Assert
+        names.ShouldBeEmpty();
+    }
+
     [Theory]
     [InlineData("http://localhost:5293", "dotnet build -t:WatchiousLive -tl:off")]
     [InlineData("http://localhost:5300", "dotnet build -t:WatchiousLive -tl:off -p:WatchiousLivePort=5300")]
@@ -256,9 +327,11 @@ public class LiveTests
         net.ShouldBe(expected);
     }
 
-    private static async Task<Microsoft.AspNetCore.Builder.WebApplication> StartServerAsync(CancellationToken cancellationToken)
+    private static async Task<Microsoft.AspNetCore.Builder.WebApplication> StartServerAsync(CancellationToken cancellationToken, string? images = null)
     {
-        var server = WatchiousLive.Start(CounterApp.CreateWatchiousApp, new WatchiousLiveOptions { Url = "http://127.0.0.1:0", AccessToken = Token });
+        var options = new WatchiousLiveOptions { Url = "http://127.0.0.1:0", AccessToken = Token };
+        options.ImagesDirectory = images ?? options.ImagesDirectory;
+        var server = WatchiousLive.Start(CounterApp.CreateWatchiousApp, options);
         await server.StartAsync(cancellationToken);
         return server;
     }

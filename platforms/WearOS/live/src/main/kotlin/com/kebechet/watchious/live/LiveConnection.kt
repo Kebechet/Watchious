@@ -1,6 +1,8 @@
 package com.kebechet.watchious.live
 
 import android.util.Log
+import com.kebechet.watchious.host.AppImage
+import com.kebechet.watchious.host.AppImages
 import com.kebechet.watchious.host.WatchiousComposeHost
 import com.kebechet.watchious.host.WatchiousEventListener
 import org.json.JSONArray
@@ -22,6 +24,8 @@ private const val LOG_TAG = "WatchiousLive"
 private const val PATCH_BATCH: Int = 1
 private const val JSON: Int = 2
 private const val HEADER_BYTES = 1 + 8 + 4
+// PreviewImages.WidthHeader
+private const val IMAGE_WIDTH = "Watchious-Width"
 // Quick while the developer starts the app again.
 private const val QUICK_RETRIES = 10
 private const val QUICK_RETRY_SECONDS = 2L
@@ -161,7 +165,22 @@ internal class LiveConnection(
         }
     }
 
+    private fun loadImages(): AppImages {
+        val names = JSONArray(request("GET", "/images", null)?.toString(Charsets.UTF_8) ?: "[]")
+        val images = mutableMapOf<String, AppImage>()
+        for (index in 0 until names.length()) {
+            val name = names.getString(index)
+            val image = request("GET", "/images/$name", null) { AppImage(it.readAnswer(), it.getHeaderField(IMAGE_WIDTH)?.toFloatOrNull()) }
+            if (image != null) {
+                images[name] = image
+            }
+        }
+        return AppImages(images)
+    }
+
     private fun startSession(): String {
+        // Before the app draws its first page: rows that grow when their images arrive would move the page.
+        AppImages.source = loadImages()
         val settings = watch.settings()
         val start = JSONObject().put("device", watch.describe()).put("settings", JSONObject(settings)).put("features", JSONArray(watch.features()))
         val id = request("POST", "/live/start?platform=wearos&$watchQuery", start.toString())?.toString(Charsets.UTF_8)
@@ -242,7 +261,9 @@ internal class LiveConnection(
     }
 
     // The response's bytes, or null when the session is unknown (404).
-    private fun request(method: String, path: String, json: String?): ByteArray? {
+    private fun request(method: String, path: String, json: String?): ByteArray? = request(method, path, json) { it.readAnswer() }
+
+    private fun <T> request(method: String, path: String, json: String?, read: (HttpURLConnection) -> T): T? {
         val connection = URL(baseUrl.trimEnd('/') + path).openConnection() as HttpURLConnection
         try {
             connection.requestMethod = method
@@ -266,11 +287,13 @@ internal class LiveConnection(
             if (status !in 200..299) {
                 throw IOException("HTTP $status for $path")
             }
-            return connection.inputStream.use { it.readBytes() }
+            return read(connection)
         } finally {
             connection.disconnect()
         }
     }
+
+    private fun HttpURLConnection.readAnswer(): ByteArray = inputStream.use { it.readBytes() }
 
     // A try that fails holds up adb on the computer: its server connects to the port of adb reverse on its only main thread, which
     // takes two seconds on Windows when nothing listens there. So a live host that was left open must not go on like at the start.

@@ -29,6 +29,9 @@ public sealed class WatchiousLiveOptions
     // WatchiousLiveToken too.
     public string? AccessToken { get; set; }
 
+    // As WatchiousPreviewOptions.ImagesDirectory.
+    public string ImagesDirectory { get; set; } = Path.Combine(AppContext.BaseDirectory, "Resources", "Images");
+
     // As WatchiousPreviewOptions.SimulationDirectory.
     public string SimulationDirectory { get; set; } = Path.Combine(AppContext.BaseDirectory, "Simulation");
 
@@ -56,6 +59,8 @@ public sealed class WatchiousLiveOptions
 //                                             of PreviewSettings, or {"watch": {...}}, an answer or a reading of the
 //                                             watch's APIs, as LiveWatch has them
 //   POST /live/stop?session=...               ends the session
+//   GET  /images and /images/<name>           the names of the app's images, and one of them, for the Wear OS live host,
+//                                             whose APK has none of them
 // A browser gets the page of LivePages at http://<this>/<token>/.
 // A session whose live host asks for nothing for a minute ends too: the live host is gone.
 public static class WatchiousLive
@@ -121,6 +126,8 @@ public static class WatchiousLive
 
         web.MapGet("/", () => Results.Content(PageResources.ReadWithSimulation("live.html", options.SimulationDirectory), "text/html"));
         web.MapPageResources("live.js", "simulation.js", "preview.css");
+        web.MapGet("/images", () => PreviewImages.List(options.ImagesDirectory));
+        web.MapGet("/images/{name}", (string name, HttpResponse response) => PreviewImages.FindPicture(options.ImagesDirectory, name, response));
         web.Map("/live/page", async (HttpContext context, LiveSessions sessions, IHostApplicationLifetime lifetime) =>
         {
             if (!context.WebSockets.IsWebSocketRequest)
