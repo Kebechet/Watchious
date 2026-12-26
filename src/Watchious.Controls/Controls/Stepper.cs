@@ -3,35 +3,47 @@ using Microsoft.AspNetCore.Components.Rendering;
 
 namespace Watchious.Controls;
 
-// A value between a − and a + button, which the crown changes too once the user touched the control: <Stepper @bind-Value="reps"
-// Maximum="30" Description="Reps" />. As the only control of a page it is Material's stepper on Wear OS, which fills the screen.
+/// <summary>A value between a − and a + button, which the crown changes too once the user touched the control.</summary>
+/// <remarks>
+/// As the only control of a page it is Material's stepper on Wear OS, which fills the screen.
+/// <code>
+/// &lt;Stepper @bind-Value="reps" Maximum="30" Description="Reps" /&gt;
+/// </code>
+/// </remarks>
 public sealed class Stepper : View
 {
+    /// <summary>The chosen value, between Minimum and Maximum.</summary>
     [Parameter]
     public double Value { get; set; }
 
+    /// <summary>The user tapped − or +, or turned the crown. @bind-Value uses it.</summary>
     [Parameter]
     public EventCallback<double> ValueChanged { get; set; }
 
+    /// <summary>The smallest value. 0 by default.</summary>
     [Parameter]
     public double Minimum { get; set; }
 
+    /// <summary>The largest value. 100 by default.</summary>
     [Parameter]
     public double Maximum { get; set; } = 100;
 
+    /// <summary>How far one tap, or one step of the crown, goes. 1 by default.</summary>
     [Parameter]
     public double Increment { get; set; } = 1;
 
-    // What is between the buttons instead of the Value.
+    /// <summary>What is between the buttons instead of the Value.</summary>
     [Parameter]
     public RenderFragment? ChildContent { get; set; }
 
+    /// <inheritdoc />
     protected override void OnParametersSet()
     {
         SteppedValue.CheckRange(Minimum, Maximum, nameof(Minimum), nameof(Maximum));
         SteppedValue.CheckStep(Increment, nameof(Increment));
     }
 
+    /// <inheritdoc />
     protected override void BuildRenderTree(RenderTreeBuilder builder)
     {
         builder.OpenElement(0, nameof(Stepper));

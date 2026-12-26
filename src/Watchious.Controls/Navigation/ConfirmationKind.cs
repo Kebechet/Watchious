@@ -1,14 +1,16 @@
 namespace Watchious.Navigation;
 
-// What IDialogService.DisplayConfirmationAsync tells the user.
+/// <summary>What IDialogService.DisplayConfirmationAsync tells the user.</summary>
 public enum ConfirmationKind
 {
-    // The action worked: "Saved".
+    /// <summary>The action worked: "Saved".</summary>
     Success,
 
-    // It didn't: "Couldn't connect".
+    /// <summary>It didn't: "Couldn't connect".</summary>
     Failure,
 
-    // The next step happens on the phone: "Continue on your phone". This only tells the user; it opens nothing there.
+    /// <summary>
+    /// The next step happens on the phone: "Continue on your phone". This only tells the user; it opens nothing there.
+    /// </summary>
     OpenOnPhone,
 }

@@ -2,29 +2,34 @@ using System.Text.Json;
 
 namespace Watchious.Testing;
 
-// An app in the watchOS simulator or on an Apple Watch, by its bundle identifier: the ApplicationId with .watchkitapp behind it. The test
-// has to run on the Mac.
+/// <summary>An app in the watchOS simulator or on an Apple Watch. The test has to run on the Mac.</summary>
+/// <param name="bundleIdentifier">The app's bundle identifier: the ApplicationId with .watchkitapp behind it.</param>
 public sealed class WatchOSApp(string bundleIdentifier) : RemoteApp
 {
     private bool _isStarted;
     private int _processId;
 
-    // The name or the UDID of the simulator, which is started if need be. By default the one that runs already.
+    /// <summary>
+    /// The name or the UDID of the simulator, which is started if need be. By default the one that runs already.
+    /// </summary>
     public string? Simulator { get; init; }
 
-    // The name or the UDID of an Apple Watch, instead of a simulator. It has to be on the Mac's network.
+    /// <summary>The name or the UDID of an Apple Watch, instead of a simulator. It has to be on the Mac's network.</summary>
     public string? Device { get; init; }
 
-    // Starts the app in this language, whatever the watch's own is: "sk-SK".
+    /// <summary>The language to start the app in, whatever the watch's own is: "sk-SK".</summary>
     public string? Language { get; init; }
 
+    /// <inheritdoc />
     protected internal override bool IsOnNetwork => Device is not null;
 
+    /// <inheritdoc />
     public override string ToString()
     {
         return $"The app {bundleIdentifier}";
     }
 
+    /// <inheritdoc />
     protected internal override async Task StartAsync(Uri inspectorUrl, CancellationToken cancellationToken)
     {
         if (!OperatingSystem.IsMacOS())
@@ -63,6 +68,7 @@ public sealed class WatchOSApp(string bundleIdentifier) : RemoteApp
         _isStarted = true;
     }
 
+    /// <inheritdoc />
     protected internal override async Task StopAsync()
     {
         if (!_isStarted)
@@ -80,6 +86,7 @@ public sealed class WatchOSApp(string bundleIdentifier) : RemoteApp
         await TerminateAsync();
     }
 
+    /// <inheritdoc />
     protected internal override async Task<byte[]> TakeScreenshotAsync(CancellationToken cancellationToken)
     {
         // Both take a file only.

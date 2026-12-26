@@ -3,30 +3,39 @@ using Microsoft.AspNetCore.Components.Rendering;
 
 namespace Watchious.Controls;
 
+/// <summary>
+/// How far something is, as a bar or a ring: a Value from 0 to 1, or a time that runs by itself from TimerStart to TimerEnd.
+/// </summary>
 public sealed class ProgressView : View
 {
-    // From 0 to 1. Without a value the progress is indeterminate, shown as a spinner.
+    /// <summary>How far it is, from 0 to 1. Without a value the progress is indeterminate, shown as a spinner.</summary>
     [Parameter]
     public double? Value { get; set; }
 
-    // SwiftUI's ProgressView(timerInterval:countsDown:), in place of the Value: the watch empties it from the one to the other by itself,
-    // and the page isn't drawn again for it.
+    /// <summary>
+    /// The start of a time that runs by itself, in place of the Value: SwiftUI's ProgressView(timerInterval:countsDown:).
+    /// </summary>
+    /// <remarks>The watch empties it from the one to the other by itself, and the page isn't drawn again for it.</remarks>
     [Parameter]
     public DateTimeOffset? TimerStart { get; set; }
 
+    /// <summary>When the time that runs by itself is over.</summary>
     [Parameter]
     public DateTimeOffset? TimerEnd { get; set; }
 
-    // False fills it.
+    /// <summary>Whether the running time empties the bar or ring. False fills it.</summary>
     [Parameter]
     public bool CountsDown { get; set; } = true;
 
+    /// <summary>What the progress is about, such as "Loading".</summary>
     [Parameter]
     public string? Text { get; set; }
 
+    /// <summary>A bar or a ring.</summary>
     [Parameter]
     public ProgressViewStyle Style { get; set; }
 
+    /// <inheritdoc />
     protected override void BuildRenderTree(RenderTreeBuilder builder)
     {
         builder.OpenElement(0, nameof(ProgressView));
@@ -40,10 +49,15 @@ public sealed class ProgressView : View
     }
 }
 
+/// <summary>How a ProgressView looks.</summary>
 public enum ProgressViewStyle
 {
-    // Each platform's own: SwiftUI shows a bar for progress with a value, Wear OS a ring.
+    /// <summary>Each platform's own: SwiftUI shows a bar for progress with a value, Wear OS a ring.</summary>
     Automatic,
+
+    /// <summary>A bar across the width.</summary>
     Linear,
+
+    /// <summary>A ring.</summary>
     Circular,
 }

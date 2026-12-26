@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Components.Rendering;
 
 namespace Watchious.Controls;
 
-// What a control that shows a text has, under MAUI's names.
+/// <summary>What a control that shows a text has, under MAUI's names.</summary>
 public abstract class TextControl : View
 {
     // Behind View's attributes and before the content.
@@ -13,17 +13,24 @@ public abstract class TextControl : View
     {
     }
 
-    // Without it the text has the platform's color, or on a Background black or white, whichever can be read on it.
+    /// <summary>
+    /// The text's color. Without it the text has the platform's color, or on a Background black or white, whichever can be read
+    /// on it.
+    /// </summary>
     [Parameter]
     public Color? TextColor { get; set; }
 
-    // Grows with the text size the user picked in the watch's settings.
+    /// <summary>
+    /// The text's size, in place of the Style's. Grows with the text size the user picked in the watch's settings.
+    /// </summary>
     [Parameter]
     public double? FontSize { get; set; }
 
+    /// <summary>Bold or italic letters, or both.</summary>
     [Parameter]
     public FontAttributes FontAttributes { get; set; }
 
+    /// <summary>What happens to a text that is longer than its line.</summary>
     [Parameter]
     public LineBreakMode LineBreakMode { get; set; }
 

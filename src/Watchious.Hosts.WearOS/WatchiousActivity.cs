@@ -7,11 +7,14 @@ using Watchious.Hosts.WearOS.Essentials;
 
 namespace Watchious.Hosts.WearOS;
 
-// Shows the process's app (WatchiousProcess) while the activity lasts.
+/// <summary>Shows the process's app (WatchiousProcess) while the activity lasts.</summary>
 public abstract class WatchiousActivity : Activity
 {
-    // The route of the page to open, as a string extra of the intent. Android code that brings the user to the app (a Tile,
-    // a complication) sets it. The other way is a link as the intent's data.
+    /// <summary>The route of the page to open, as a string extra of the intent.</summary>
+    /// <remarks>
+    /// Android code that brings the user to the app (a Tile, a complication) sets it. The other way is a link as the intent's
+    /// data.
+    /// </remarks>
     public const string RouteExtra = "watchious_route";
 
     private const string StateKey = "watchious_saved_state";
@@ -20,6 +23,7 @@ public abstract class WatchiousActivity : Activity
 
     private ComposeWatchiousHost? _host;
 
+    /// <inheritdoc />
     protected override void OnCreate(Bundle? savedInstanceState)
     {
         base.OnCreate(savedInstanceState);
@@ -38,6 +42,7 @@ public abstract class WatchiousActivity : Activity
         WatchiousProcess.CallExtensions(extension => extension.OnCreate(this, savedInstanceState));
     }
 
+    /// <inheritdoc />
     protected override void OnStart()
     {
         if (_host is not null)
@@ -49,12 +54,14 @@ public abstract class WatchiousActivity : Activity
         base.OnStart();
     }
 
+    /// <inheritdoc />
     protected override void OnStop()
     {
         base.OnStop();
         WatchiousProcess.OnActivityStopped(this);
     }
 
+    /// <inheritdoc />
     // The pages again in the watch's new language. An activity says itself which changes it handles, and Watchious's template
     // names the locale among them.
     public override void OnConfigurationChanged(Configuration newConfig)
@@ -66,6 +73,7 @@ public abstract class WatchiousActivity : Activity
         }
     }
 
+    /// <inheritdoc />
     // Android calls it when the activity isn't on the screen any more, and gives the bundle back if it ends the process and
     // the user comes back to the app.
     protected override void OnSaveInstanceState(Bundle outState)
@@ -112,6 +120,7 @@ public abstract class WatchiousActivity : Activity
     // Android 12L and older deliver the back button here; newer versions deliver it to the host's
     // OnBackInvokedCallback, so this override isn't called there.
 #pragma warning disable CS0672, CA1422
+    /// <inheritdoc />
     public override void OnBackPressed()
     {
         if (_host is not null && _host.HandleBack())
@@ -123,6 +132,7 @@ public abstract class WatchiousActivity : Activity
     }
 #pragma warning restore CS0672, CA1422
 
+    /// <inheritdoc />
     public override void OnRequestPermissionsResult(int requestCode, string[] permissions, Permission[] grantResults)
     {
         base.OnRequestPermissionsResult(requestCode, permissions, grantResults);
@@ -133,6 +143,7 @@ public abstract class WatchiousActivity : Activity
         }
     }
 
+    /// <inheritdoc />
     protected override void OnNewIntent(Intent? intent)
     {
         base.OnNewIntent(intent);
@@ -143,6 +154,7 @@ public abstract class WatchiousActivity : Activity
         }
     }
 
+    /// <inheritdoc />
     protected override void OnActivityResult(int requestCode, Result resultCode, Intent? data)
     {
         base.OnActivityResult(requestCode, resultCode, data);
@@ -157,6 +169,7 @@ public abstract class WatchiousActivity : Activity
         }
     }
 
+    /// <inheritdoc />
     protected override void OnDestroy()
     {
         if (_host is not null)

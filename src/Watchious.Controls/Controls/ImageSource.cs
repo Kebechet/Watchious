@@ -9,14 +9,19 @@ public static class ImageSource
 {
     private const int LongestSignature = 12;
 
-    /// <summary>For the bytes of a PNG, JPEG or WebP file.</summary>
+    /// <summary>A Source for the bytes of a PNG, JPEG or WebP file.</summary>
+    /// <param name="image">The bytes.</param>
+    /// <returns>The Source.</returns>
     /// <exception cref="ArgumentException">They are something else.</exception>
     public static string FromBytes(ReadOnlySpan<byte> image)
     {
         return $"data:{FindType(image)};base64,{Convert.ToBase64String(image)}";
     }
 
-    /// <summary>For a stream with a PNG, JPEG or WebP file, which stays open.</summary>
+    /// <summary>A Source for a stream with a PNG, JPEG or WebP file, which stays open.</summary>
+    /// <param name="stream">The file.</param>
+    /// <param name="cancellationToken">Stops reading.</param>
+    /// <returns>The Source.</returns>
     /// <exception cref="ArgumentException">It has something else.</exception>
     public static async Task<string> FromStreamAsync(Stream stream, CancellationToken cancellationToken = default)
     {

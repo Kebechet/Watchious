@@ -2,19 +2,29 @@ using Kebechet.Types.Health.Enums;
 
 namespace Watchious.Health;
 
-// What the watch measures while a workout runs.
+/// <summary>What the watch measures while a workout runs.</summary>
 public enum WorkoutMetric
 {
+    /// <summary>The heart rate.</summary>
     HeartRate = 0,
+
+    /// <summary>The energy that the user burns.</summary>
     EnergyBurned = 1,
+
+    /// <summary>How far the user has come.</summary>
     Distance = 2,
+
+    /// <summary>How fast the user is.</summary>
     Speed = 3,
-    // The user's way, for a workout with WorkoutOptions.RecordRoute.
+
+    /// <summary>The user's way, for a workout with WorkoutOptions.RecordRoute.</summary>
     Route = 4,
 }
 
-// The workouts that the watch the app runs on can record. Watches differ, and an update of the watch can add some, so ask each
-// time the app runs instead of storing the answer.
+/// <summary>The workouts that the watch the app runs on can record.</summary>
+/// <remarks>
+/// Watches differ, and an update of the watch can add some, so ask each time the app runs instead of storing the answer.
+/// </remarks>
 public sealed class WorkoutCapabilities
 {
     private readonly IReadOnlyDictionary<ActivityType, IReadOnlyCollection<WorkoutMetric>> _metrics;
@@ -30,16 +40,23 @@ public sealed class WorkoutCapabilities
         ActivityTypes = [.. metrics.Keys.Order()];
     }
 
-    // The types that the watch has a kind of workout for. ActivityType.Unknown is a workout of no particular kind, for an
-    // activity that isn't among them.
+    /// <summary>
+    /// The types that the watch has a kind of workout for. ActivityType.Unknown is a workout of no particular kind, for an
+    /// activity that isn't among them.
+    /// </summary>
     public IReadOnlyList<ActivityType> ActivityTypes { get; }
 
+    /// <summary>Whether the watch has a kind of workout for a type.</summary>
+    /// <param name="activityType">The type.</param>
+    /// <returns>True when it has.</returns>
     public bool IsSupported(ActivityType activityType)
     {
         return _metrics.ContainsKey(activityType);
     }
 
-    // Empty for a type that isn't supported.
+    /// <summary>What the watch measures during a workout.</summary>
+    /// <param name="activityType">The workout's type.</param>
+    /// <returns>What it measures. Empty for a type that isn't supported.</returns>
     public IReadOnlyCollection<WorkoutMetric> GetMetrics(ActivityType activityType)
     {
         return _metrics.GetValueOrDefault(activityType) ?? [];

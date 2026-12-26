@@ -1,13 +1,16 @@
 namespace Watchious.Essentials;
 
-// The app's notification settings, from builder.ConfigureNotifications. They belong to the builder because a scheduled
-// notification can come, and an action can run, in a process that shows no page.
+/// <summary>
+/// The app's notification settings, from builder.ConfigureNotifications. They belong to the builder because a scheduled
+/// notification can come, and an action can run, in a process that shows no page.
+/// </summary>
 public sealed class NotificationOptions
 {
     private readonly Action<NotificationOptions>? _configure;
     private List<NotificationCategory> _categories = [];
     private List<NotificationChannel> _channels = [];
 
+    /// <summary>Creates settings without any category or channel.</summary>
     public NotificationOptions()
     {
     }
@@ -18,11 +21,17 @@ public sealed class NotificationOptions
         configure(this);
     }
 
+    /// <summary>The categories, each with its actions.</summary>
     public IReadOnlyList<NotificationCategory> Categories => _categories;
 
+    /// <summary>The kinds of notifications.</summary>
     public IReadOnlyList<NotificationChannel> Channels => _channels;
 
-    // The actions of each notification with this CategoryId.
+    /// <summary>Sets the actions of each notification with this CategoryId.</summary>
+    /// <param name="id">The id for LocalNotification.CategoryId.</param>
+    /// <param name="actions">The buttons under the notification.</param>
+    /// <returns>The same settings.</returns>
+    /// <exception cref="ArgumentException">There is one with this id.</exception>
     public NotificationOptions AddCategory(string id, params IReadOnlyList<NotificationAction> actions)
     {
         if (FindCategory(id) is not null)
@@ -34,7 +43,10 @@ public sealed class NotificationOptions
         return this;
     }
 
-    // The kind of each notification with this ChannelId.
+    /// <summary>Adds the kind of each notification with this ChannelId.</summary>
+    /// <param name="channel">The kind.</param>
+    /// <returns>The same settings.</returns>
+    /// <exception cref="ArgumentException">There is one with this Id, or it is silent and has a sound.</exception>
     public NotificationOptions AddChannel(NotificationChannel channel)
     {
         if (FindChannel(channel.Id) is not null)
@@ -88,20 +100,31 @@ public sealed class NotificationOptions
     }
 }
 
+/// <summary>The actions of some notifications.</summary>
+/// <param name="Id">The id for LocalNotification.CategoryId.</param>
+/// <param name="Actions">The buttons under the notification.</param>
 public sealed record NotificationCategory(string Id, IReadOnlyList<NotificationAction> Actions);
 
-// A button under the notification. INotificationHandler.OnActionAsync gets its Id. The notification goes away.
+/// <summary>A button under the notification.</summary>
+/// <remarks>INotificationHandler.OnActionAsync gets its Id. The notification goes away.</remarks>
+/// <param name="Id">The id for the app's code.</param>
+/// <param name="Title">The button's text.</param>
 public sealed record NotificationAction(string Id, string Title)
 {
-    // Opens the app, on the notification's Route if it has one. Without it the action runs with the app closed.
+    /// <summary>
+    /// Whether it opens the app, on the notification's Route if it has one. Without it the action runs with the app closed.
+    /// </summary>
     public bool OpensApp { get; init; }
 
-    // Red on watchOS. Wear OS has no such style.
+    /// <summary>Whether it deletes something. Red on watchOS. Wear OS has no such style.</summary>
     public bool IsDestructive { get; init; }
 
-    // Asks the user for a text, typed or dictated.
+    /// <summary>Asks the user for a text, typed or dictated.</summary>
     public NotificationTextInput? TextInput { get; init; }
 }
 
-// Wear OS shows the suggested replies above its keyboard. watchOS offers its own.
+/// <summary>How an action asks for a text.</summary>
+/// <remarks>Wear OS shows the suggested replies above its keyboard. watchOS offers its own.</remarks>
+/// <param name="Placeholder">The text in the empty field.</param>
+/// <param name="SuggestedReplies">Answers to pick from.</param>
 public sealed record NotificationTextInput(string? Placeholder = null, params IReadOnlyList<string> SuggestedReplies);

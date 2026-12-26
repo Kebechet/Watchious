@@ -3,10 +3,12 @@ using Microsoft.AspNetCore.Components.Rendering;
 
 namespace Watchious.Controls;
 
-// What every control has, under the names of MAUI's View and VisualElement. The controls on the edges of a Wear OS screen
-// (the Wear namespace) have no place in the layout, and so aren't one. From the outside in: the Margin, the size (a
-// WidthRequest includes the Padding), the Background, the Padding and the control itself, in the middle of a size that is
-// larger than it. No size is larger than the space there is.
+/// <summary>What every control has, under the names of MAUI's View and VisualElement.</summary>
+/// <remarks>
+/// The controls on the edges of a Wear OS screen (the Wear namespace) have no place in the layout, and so aren't one. From the
+/// outside in: the Margin, the size (a WidthRequest includes the Padding), the Background, the Padding and the control itself,
+/// in the middle of a size that is larger than it. No size is larger than the space there is.
+/// </remarks>
 public abstract class View : ComponentBase
 {
     // Behind the control's own attributes and before its content, as Blazor compares them in this order.
@@ -18,103 +20,138 @@ public abstract class View : ComponentBase
     {
     }
 
+    /// <summary>
+    /// Where the control sits across the width that its parent gives it. Without a value it stays where Watchious puts it.
+    /// </summary>
     [Parameter]
     public LayoutOptions? HorizontalOptions { get; set; }
 
+    /// <summary>
+    /// Where the control sits in the height that its parent gives it. Without a value it stays where Watchious puts it.
+    /// </summary>
     [Parameter]
     public LayoutOptions? VerticalOptions { get; set; }
 
-    // The space around the control, outside its background.
+    /// <summary>The space around the control, outside its background.</summary>
     [Parameter]
     public Thickness Margin { get; set; }
 
+    /// <summary>The width, in points on watchOS and in dp on Wear OS. No wider than the space there is.</summary>
     [Parameter]
     public double? WidthRequest { get; set; }
 
+    /// <summary>The height, in points on watchOS and in dp on Wear OS. No higher than the space there is.</summary>
     [Parameter]
     public double? HeightRequest { get; set; }
 
+    /// <summary>The width the control has at least, in points on watchOS and in dp on Wear OS.</summary>
     [Parameter]
     public double? MinimumWidthRequest { get; set; }
 
+    /// <summary>The height the control has at least, in points on watchOS and in dp on Wear OS.</summary>
     [Parameter]
     public double? MinimumHeightRequest { get; set; }
 
-    // Without it the control and its place are gone from the screen. Unlike with @if, the components in it stay, with
-    // their fields.
+    /// <summary>Whether the control is there. Without it the control and its place are gone from the screen.</summary>
+    /// <remarks>Unlike with @if, the components in it stay, with their fields.</remarks>
     [Parameter]
     public bool IsVisible { get; set; } = true;
 
-    // A control in a disabled one is disabled too.
+    /// <summary>Whether the user can use the control. A control in a disabled one is disabled too.</summary>
     [Parameter]
     public bool IsEnabled { get; set; } = true;
 
-    // From 0, which can't be seen but keeps its place, to 1.
+    /// <summary>How much of the control can be seen: from 0, which can't be seen but keeps its place, to 1.</summary>
     [Parameter]
     public double Opacity { get; set; } = 1;
 
-    // Whether touches go through the control and the ones in it, to what is behind it.
+    /// <summary>Whether touches go through the control and the ones in it, to what is behind it.</summary>
     [Parameter]
     public bool InputTransparent { get; set; }
 
-    // The color of a Button, Toggle, TextField or Editor, in its own shape, and a rectangle behind any other control.
+    /// <summary>
+    /// The color behind the control: of a Button, Toggle, TextField or Editor, in its own shape, and a rectangle behind any
+    /// other control.
+    /// </summary>
     [Parameter]
     public Color? BackgroundColor { get; set; }
 
-    // Wins over BackgroundColor.
+    /// <summary>What is behind the control, such as a gradient. Wins over BackgroundColor.</summary>
     [Parameter]
     public Brush? Background { get; set; }
 
-    // What VoiceOver and TalkBack say for the control, instead of its text. On a stack it stands for all that is in it, unless some of
-    // that can be used: then it names the group.
+    /// <summary>
+    /// What VoiceOver and TalkBack say for the control, instead of its text. On a stack it stands for all that is in it, unless
+    /// some of that can be used: then it names the group.
+    /// </summary>
     [Parameter]
     public string? Description { get; set; }
 
-    // What using the control does, said after its name: "Starts a new workout".
+    /// <summary>What using the control does, said after its name: "Starts a new workout".</summary>
     [Parameter]
     public string? Hint { get; set; }
 
-    // Screen readers can jump from heading to heading. Without a value only a Label with the style of a title is one.
+    /// <summary>
+    /// Whether the control is a heading, as screen readers can jump from heading to heading. Without a value only a Label with
+    /// the style of a title is one.
+    /// </summary>
     [Parameter]
     public bool? IsHeading { get; set; }
 
-    // Whether screen readers skip the control and the ones in it, as it only decorates the page or repeats what is next to it.
+    /// <summary>
+    /// Whether screen readers skip the control and the ones in it, as it only decorates the page or repeats what is next to it.
+    /// </summary>
     [Parameter]
     public bool IsAccessibilityHidden { get; set; }
 
-    // What UI tests find the control by. Nobody sees or hears it.
+    /// <summary>What UI tests find the control by. Nobody sees or hears it.</summary>
     [Parameter]
     public string? AutomationId { get; set; }
 
-    // Hidden while the screen is dimmed, where others can see it: a message, a health value, a balance. On a stack it covers all that is
-    // in it.
+    /// <summary>
+    /// Whether the control is hidden while the screen is dimmed, where others can see it: a message, a health value, a balance.
+    /// On a stack it covers all that is in it.
+    /// </summary>
     [Parameter]
     public bool IsPrivate { get; set; }
 
-    // How the control gets to a new Opacity, Background, TextColor or TintColor, and to a new Value of a ProgressView or Gauge. All that
-    // changes at the same time moves together. Without one it changes at once.
+    /// <summary>
+    /// How the control gets to a new Opacity, Background, TextColor or TintColor, and to a new Value of a ProgressView or
+    /// Gauge.
+    /// </summary>
+    /// <remarks>
+    /// All that changes at the same time moves together. Without one it changes at once.
+    /// </remarks>
     [Parameter]
     public Animation? Animation { get; set; }
 
-    // How the control comes and goes, in the time of its Animation or else of Animation.Default. In a @foreach it needs a @key, as Blazor
-    // takes a row in the middle for the last one otherwise.
+    /// <summary>
+    /// How the control comes and goes, in the time of its Animation or else of Animation.Default. In a @foreach it needs a
+    /// @key, as Blazor takes a row in the middle for the last one otherwise.
+    /// </summary>
     [Parameter]
     public Transition Transition { get; set; }
 
-    // A tap anywhere on the control, also between what is in a stack. What takes taps itself keeps them, such as a Button in it.
+    /// <summary>
+    /// The user tapped the control, anywhere on it, also between what is in a stack. What takes taps itself keeps them, such as
+    /// a Button in it.
+    /// </summary>
     [Parameter]
     public EventCallback OnTapped { get; set; }
 
-    // 2 for a double tap.
+    /// <summary>How many taps OnTapped takes: 2 for a double tap.</summary>
     [Parameter]
     public int NumberOfTapsRequired { get; set; } = 1;
 
-    // The finger stays for half a second. On a Button that is no click then.
+    /// <summary>The user pressed the control for half a second. On a Button that is no click then.</summary>
     [Parameter]
     public EventCallback OnLongPressed { get; set; }
 
-    // One swipe, when the finger lifts. Those that the page uses itself don't come here: up and down where it scrolls, the ones that turn
-    // the tabs of a TabView, and the one that goes back.
+    /// <summary>The user swiped over the control: once for each swipe, when the finger lifts.</summary>
+    /// <remarks>
+    /// Those that the page uses itself don't come here: up and down where it scrolls, the ones that turn the tabs of a TabView,
+    /// and the one that goes back.
+    /// </remarks>
     [Parameter]
     public EventCallback<SwipeDirection> OnSwiped { get; set; }
 

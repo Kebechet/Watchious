@@ -8,9 +8,12 @@ using Watchious.Hosts.WearOS.Essentials;
 
 namespace Watchious.Hosts.WearOS;
 
-// The app of this process. It is created when the process starts, whatever Android starts it for (the app's screen, a
-// broadcast receiver, a service, a job), and lives as long as the process: activities come and go, and show it while they
-// last. A receiver or a service gets the app's services here: WatchiousProcess.App.Services.
+/// <summary>The app of this process.</summary>
+/// <remarks>
+/// It is created when the process starts, whatever Android starts it for (the app's screen, a broadcast receiver, a service, a
+/// job), and lives as long as the process: activities come and go, and show it while they last. A receiver or a service gets
+/// the app's services here: WatchiousProcess.App.Services.
+/// </remarks>
 public static class WatchiousProcess
 {
     private static readonly WearOSScreen Screen = new();
@@ -20,6 +23,8 @@ public static class WatchiousProcess
     private static Exception? _creationError;
     private static ComposeWatchiousHost? _host;
 
+    /// <summary>The app.</summary>
+    /// <exception cref="InvalidOperationException">There is none.</exception>
     public static WatchiousApp App => _app ?? throw NoApp();
 
     // Null when the app registered an IRuntimeSession of its own.

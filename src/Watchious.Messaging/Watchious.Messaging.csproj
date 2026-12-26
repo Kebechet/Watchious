@@ -9,6 +9,7 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <IsAotCompatible>true</IsAotCompatible>
     <IsPackable>true</IsPackable>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <PackageId>Kebechet.Watchious.Messaging</PackageId>
     <Description>Watchious's phone messaging: messages, application context and queued transfers with the phone app, also while the watch app is closed, wire-compatible with Plugin.Maui.WearableMessaging on the phone.</Description>
     <PackageTags>$(PackageTags);messaging;watchconnectivity;wearable-data-layer;phone</PackageTags>

@@ -3,18 +3,23 @@ using System.Globalization;
 
 namespace Watchious.Hosting;
 
-// The app's languages, and which of them the user reads. Called by the platform hosts and the preview.
+/// <summary>For the hosts and the preview: the app's languages, and which of them the user reads.</summary>
 [EditorBrowsable(EditorBrowsableState.Never)]
 public static class AppLanguages
 {
     private static CultureInfo? _chosen;
 
-    // The neutral one first, then those of the app's translations (Watchious.Sdk.Localization.targets). Empty without any.
+    /// <summary>The app's languages: the neutral one first, then those of the app's translations. Empty without any.</summary>
+    // From Watchious.Sdk.Localization.targets.
     public static IReadOnlyList<string> All { get; } = Read(AppContext.GetData("Watchious.Languages") as string);
 
-    // .NET takes the first of the user's languages, also when the app doesn't have it. The watch's own parts of the app, such as
-    // its permission questions, come in the first one that the app has, so the pages use that one too. An app that sets the
-    // default culture itself keeps its own.
+    /// <summary>Shows the app in the first of the user's languages that it has.</summary>
+    /// <remarks>
+    /// .NET takes the first of the user's languages, also when the app doesn't have it. The watch's own parts of the app, such
+    /// as its permission questions, come in the first one that the app has, so the pages use that one too. An app that sets the
+    /// default culture itself keeps its own.
+    /// </remarks>
+    /// <param name="preferred">The user's languages, the most wanted first.</param>
     public static void Use(IReadOnlyList<string> preferred)
     {
         if (!Equals(CultureInfo.DefaultThreadCurrentUICulture, _chosen))
@@ -27,13 +32,18 @@ public static class AppLanguages
         CultureInfo.DefaultThreadCurrentUICulture = _chosen;
     }
 
-    // Null when the app has none of the languages.
+    /// <summary>The first of the user's languages that the app has.</summary>
+    /// <param name="preferred">The user's languages, the most wanted first.</param>
+    /// <param name="languages">The app's languages.</param>
+    /// <returns>Null when the app has none of the languages.</returns>
     public static CultureInfo? Find(IReadOnlyList<string> preferred, IReadOnlyList<string> languages)
     {
         return preferred.Select(FindCulture).FirstOrDefault(culture => culture is not null && IsOneOf(culture, languages));
     }
 
-    // From a list with commas, such as sk-SK,en-GB.
+    /// <summary>Reads a list with commas, such as sk-SK,en-GB.</summary>
+    /// <param name="languages">The list.</param>
+    /// <returns>The languages.</returns>
     public static IReadOnlyList<string> Read(string? languages)
     {
         return languages?.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries) ?? [];

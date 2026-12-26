@@ -14,27 +14,42 @@ using Microsoft.Extensions.Logging;
 
 namespace Watchious.Preview;
 
+/// <summary>How the live inspector runs.</summary>
 public sealed class WatchiousInspectorOptions
 {
-    // http://0.0.0.0:5292 lets watches reach it over the network; with adb reverse tcp:5292 tcp:5292, Wear OS emulators
-    // and USB devices reach localhost.
+    /// <summary>The inspector's address. http://localhost:5292 by default.</summary>
+    /// <remarks>
+    /// http://0.0.0.0:5292 lets watches reach it over the network; with adb reverse tcp:5292 tcp:5292, Wear OS emulators and
+    /// USB devices reach localhost.
+    /// </remarks>
     public string Url { get; set; } = "http://localhost:5292";
 
-    // The first part of every address, without which the inspector refuses a request. Null: this user's own, which is kept
-    // between runs.
+    /// <summary>
+    /// The first part of every address, without which the inspector refuses a request. Null: this user's own, which is kept
+    /// between runs.
+    /// </summary>
     public string? AccessToken { get; set; }
 
+    /// <summary>Whether the browser opens the inspector's page. True by default.</summary>
     public bool OpenBrowser { get; set; } = true;
 
+    /// <summary>Where the app's images are, as WatchiousPreviewOptions.ImagesDirectory.</summary>
     public string ImagesDirectory { get; set; } = Path.Combine(AppContext.BaseDirectory, "Resources", "Images");
 }
 
-// The live inspector: a running watch app (started with --watchious-inspector=http://<this>/<token>/inspector/app) mirrors
-// its patches, events and errors here, and the page shows them next to the screen they build. Clicks on that
-// screen are dispatched in the app on the watch. The app talks plain HTTP (see InspectorHost in Watchious.Controls),
-// because that is all a real Apple Watch allows; the pages, on this computer, use a WebSocket.
+/// <summary>The live inspector: a page on the computer that shows what a running watch app does.</summary>
+/// <remarks>
+/// The watch app (started with --watchious-inspector=http://&lt;this&gt;/&lt;token&gt;/inspector/app) mirrors its patches,
+/// events and errors here, and the page shows them next to the screen they build. Clicks on that screen are dispatched in the
+/// app on the watch. The app talks plain HTTP (see InspectorHost in Watchious.Controls), because that is all a real Apple Watch
+/// allows; the pages, on this computer, use a WebSocket.
+/// </remarks>
 public static class WatchiousInspector
 {
+    /// <summary>Runs the inspector.</summary>
+    /// <param name="options">How it runs.</param>
+    /// <param name="cancellationToken">Ends it, as Ctrl+C does.</param>
+    /// <returns>A task that ends with it.</returns>
     public static async Task RunAsync(WatchiousInspectorOptions options, CancellationToken cancellationToken = default)
     {
         options.AccessToken ??= DevelopmentToken.ReadOrCreate();

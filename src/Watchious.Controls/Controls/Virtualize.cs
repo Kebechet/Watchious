@@ -3,9 +3,14 @@ using Microsoft.AspNetCore.Components.Rendering;
 
 namespace Watchious.Controls;
 
-// The rows of a List, or of a Section in it, for a long list of items such as messages. As Blazor's own, which needs a browser, it
-// renders only the rows on the screen and a few around them: the watch tells which ones it shows.
-// <List><Virtualize Items="messages" Context="message"><Card Title="@message.Sender" /></Virtualize></List>
+/// <summary>The rows of a List, or of a Section in it, for a long list of items such as messages.</summary>
+/// <remarks>
+/// As Blazor's own, which needs a browser, it renders only the rows on the screen and a few around them: the watch tells which
+/// ones it shows.
+/// <code>
+/// &lt;List&gt;&lt;Virtualize Items="messages" Context="message"&gt;&lt;Card Title="@message.Sender" /&gt;&lt;/Virtualize&gt;&lt;/List&gt;
+/// </code>
+/// </remarks>
 public sealed class Virtualize<TItem> : ComponentBase, IHandleEvent
 {
     // Rendered beyond the rows on the screen, for the time until the watch has the next ones. Moved once half of them are used up,
@@ -19,38 +24,52 @@ public sealed class Virtualize<TItem> : ComponentBase, IHandleEvent
     private int? _askedAtCount;
     private bool _isAskingForMore;
 
-    // A List<T>, an array, or an ObservableCollection<T>, for example. The page renders again after a change of it, as with @foreach.
+    /// <summary>
+    /// The items: a List&lt;T&gt;, an array, or an ObservableCollection&lt;T&gt;, for example. The page renders again after a
+    /// change of it, as with @foreach.
+    /// </summary>
     [Parameter, EditorRequired]
     public IReadOnlyList<TItem> Items { get; set; } = [];
 
-    // The row of an item. Several controls are below each other in one row. What a component in it remembers is gone once the row is
-    // far from the screen.
+    /// <summary>
+    /// The row of an item. Several controls are below each other in one row. What a component in it remembers is gone once the
+    /// row is far from the screen.
+    /// </summary>
     [Parameter]
     public RenderFragment<TItem>? ChildContent { get; set; }
 
-    // What an item keeps when it changes, such as its Id. Without it, the changed one is another row unless it is equal.
+    /// <summary>
+    /// What an item keeps when it changes, such as its Id. Without it, the changed one is another row unless it is equal.
+    /// </summary>
     [Parameter]
     public Func<TItem, object>? ItemKey { get; set; }
 
-    // MAUI's: when no more than this many items are below the screen, RemainingItemsThresholdReached comes.
+    /// <summary>
+    /// When to load more: when no more than this many items are below the screen, RemainingItemsThresholdReached comes. As
+    /// MAUI's. 5 by default.
+    /// </summary>
     [Parameter]
     public int RemainingItemsThreshold { get; set; } = 5;
 
-    // Load more, and add them to the Items. It comes again only for another number of Items, or when the user has scrolled back.
+    /// <summary>Only a few items are left below the screen: load more, and add them to the Items.</summary>
+    /// <remarks>It comes again only for another number of Items, or when the user has scrolled back.</remarks>
     [Parameter]
     public EventCallback RemainingItemsThresholdReached { get; set; }
 
+    /// <inheritdoc />
     protected override void OnParametersSet()
     {
         UpdateItems();
         MoveRendered();
     }
 
+    /// <inheritdoc />
     protected override Task OnAfterRenderAsync(bool firstRender)
     {
         return AskForMoreAsync();
     }
 
+    /// <inheritdoc />
     protected override void BuildRenderTree(RenderTreeBuilder builder)
     {
         builder.OpenElement(0, "Virtualize");

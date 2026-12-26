@@ -2,10 +2,14 @@ using System.Globalization;
 
 namespace Watchious.Controls;
 
-// How a control gets from its old look to its new one: SwiftUI's Animation. C# only declares it, and the watch draws every step by itself.
-// With the watch's setting for less motion, and on the dimmed screen, the new look is there at once.
-//
-// <ProgressView Value="@done" Animation="Animation.EaseInOut(2)" />
+/// <summary>How a control gets from its old look to its new one: SwiftUI's Animation.</summary>
+/// <remarks>
+/// C# only declares it, and the watch draws every step by itself. With the watch's setting for less motion, and on the dimmed
+/// screen, the new look is there at once.
+/// <code>
+/// &lt;ProgressView Value="@done" Animation="Animation.EaseInOut(2)" /&gt;
+/// </code>
+/// </remarks>
 public sealed record Animation
 {
     private readonly string _protocolValue;
@@ -24,35 +28,46 @@ public sealed record Animation
         }
     }
 
-    // What the watch uses where none is set, such as for a Transition.
+    /// <summary>What the watch uses where none is set, such as for a Transition.</summary>
     public static Animation Default { get; } = Spring();
 
-    // As fast at its end as at its start.
+    /// <summary>As fast at its end as at its start.</summary>
+    /// <param name="seconds">How long it takes.</param>
+    /// <returns>The animation.</returns>
     public static Animation Linear(double seconds = 0.35)
     {
         return new Animation(nameof(Linear), seconds);
     }
 
-    // It starts slowly.
+    /// <summary>It starts slowly.</summary>
+    /// <param name="seconds">How long it takes.</param>
+    /// <returns>The animation.</returns>
     public static Animation EaseIn(double seconds = 0.35)
     {
         return new Animation(nameof(EaseIn), seconds);
     }
 
-    // It ends slowly.
+    /// <summary>It ends slowly.</summary>
+    /// <param name="seconds">How long it takes.</param>
+    /// <returns>The animation.</returns>
     public static Animation EaseOut(double seconds = 0.35)
     {
         return new Animation(nameof(EaseOut), seconds);
     }
 
-    // It starts and ends slowly.
+    /// <summary>It starts and ends slowly.</summary>
+    /// <param name="seconds">How long it takes.</param>
+    /// <returns>The animation.</returns>
     public static Animation EaseInOut(double seconds = 0.35)
     {
         return new Animation(nameof(EaseInOut), seconds);
     }
 
-    // It moves quickly at first and gently into its place. With a bounce, from 0 to below 1, it swings past its end before it stays there,
-    // which takes longer.
+    /// <summary>It moves quickly at first and gently into its place.</summary>
+    /// <remarks>With a bounce it swings past its end before it stays there, which takes longer.</remarks>
+    /// <param name="seconds">How long it takes, without the swinging.</param>
+    /// <param name="bounce">From 0 to below 1.</param>
+    /// <returns>The animation.</returns>
     public static Animation Spring(double seconds = 0.5, double bounce = 0)
     {
         if (!(bounce >= 0 && bounce < 1))

@@ -2,27 +2,42 @@ using Kebechet.Types.Health.Enums;
 
 namespace Watchious.Health;
 
+/// <summary>Why the watch didn't start a workout.</summary>
 public enum WorkoutStartError
 {
-    // The watch refused for a reason that has no value of its own here; the message is the watch's.
+    /// <summary>The watch refused for a reason that has no value of its own here; the message is the watch's.</summary>
     Failed,
-    // Another app's workout runs, which starting this one would end. Ask the user, then start with
-    // WorkoutOptions.ReplaceOtherAppsWorkout.
+
+    /// <summary>
+    /// Another app's workout runs, which starting this one would end. Ask the user, then start with
+    /// WorkoutOptions.ReplaceOtherAppsWorkout.
+    /// </summary>
     OtherAppsWorkoutRunning,
-    // The watch has no such workout: IHealthWorkoutService.GetCapabilities tells which it has.
+
+    /// <summary>The watch has no such workout: IHealthWorkoutService.GetCapabilities tells which it has.</summary>
     ActivityTypeNotSupported,
-    // The user hasn't allowed workouts: ask with IHealthService.RequestPermissions for HealthDataType.ExerciseSession.
+
+    /// <summary>
+    /// The user hasn't allowed workouts: ask with IHealthService.RequestPermissions for HealthDataType.ExerciseSession.
+    /// </summary>
     MissingPermission,
-    // For WorkoutOptions.RecordRoute, as are the next two: start without it, or let the user change it. The user hasn't allowed
-    // the precise location, for which IHealthWorkoutService.RequestRoutePermission asks.
+
+    /// <summary>
+    /// The user hasn't allowed the precise location, for which IHealthWorkoutService.RequestRoutePermission asks.
+    /// </summary>
+    /// <remarks>For WorkoutOptions.RecordRoute, as are the next two: start without it, or let the user change it.</remarks>
     MissingLocationPermission,
-    // The user turned location off in the watch's settings, for all apps.
+
+    /// <summary>The user turned location off in the watch's settings, for all apps.</summary>
     LocationTurnedOff,
-    // The watch has no positions for this activity type: WorkoutCapabilities.GetMetrics has no WorkoutMetric.Route.
+
+    /// <summary>
+    /// The watch has no positions for this activity type: WorkoutCapabilities.GetMetrics has no WorkoutMetric.Route.
+    /// </summary>
     RouteNotSupported,
 }
 
-// The watch didn't start the workout.
+/// <summary>The watch didn't start the workout.</summary>
 public sealed class WorkoutStartException : Exception
 {
     internal WorkoutStartException(WorkoutStartError error, string message, Exception? innerException = null)
@@ -31,6 +46,7 @@ public sealed class WorkoutStartException : Exception
         Error = error;
     }
 
+    /// <summary>Why the watch didn't start it.</summary>
     public WorkoutStartError Error { get; }
 
     internal static WorkoutStartException ForMissingLocationPermission()

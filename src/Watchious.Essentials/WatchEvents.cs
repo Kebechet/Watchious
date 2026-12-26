@@ -3,14 +3,21 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Watchious.Essentials;
 
-// Raises the events of the watch APIs. They come from the platform's own callbacks, where an exception from an app's
-// handler would end the app, so each handler runs on its own: one that throws doesn't stop the others, and its exception
-// goes to the app's error path (WatchiousAppBuilder). The handlers run where the platform called; a page updates itself
-// through InvokeAsync.
+/// <summary>Raises the events of the watch APIs.</summary>
+/// <remarks>
+/// They come from the platform's own callbacks, where an exception from an app's handler would end the app, so each handler
+/// runs on its own: one that throws doesn't stop the others, and its exception goes to the app's error path
+/// (WatchiousAppBuilder). The handlers run where the platform called; a page updates itself through InvokeAsync.
+/// </remarks>
+/// <param name="onHandlerFailed">Gets the handler's name and its exception.</param>
 public sealed class WatchEvents(Action<string, Exception> onHandlerFailed)
 {
     private static readonly TimeSpan StopTime = TimeSpan.FromSeconds(2);
 
+    /// <summary>Raises an event without values.</summary>
+    /// <param name="handlers">The event.</param>
+    /// <param name="sender">Whose event it is.</param>
+    /// <param name="eventName">The event's name, for the error message.</param>
     public void Raise(EventHandler? handlers, object sender, [CallerArgumentExpression(nameof(handlers))] string eventName = "")
     {
         foreach (var handler in Delegate.EnumerateInvocationList(handlers))
@@ -19,6 +26,12 @@ public sealed class WatchEvents(Action<string, Exception> onHandlerFailed)
         }
     }
 
+    /// <summary>Raises an event.</summary>
+    /// <typeparam name="TEventArgs">What the event tells.</typeparam>
+    /// <param name="handlers">The event.</param>
+    /// <param name="sender">Whose event it is.</param>
+    /// <param name="args">What the event tells.</param>
+    /// <param name="eventName">The event's name, for the error message.</param>
     public void Raise<TEventArgs>(
         EventHandler<TEventArgs>? handlers,
         object sender,
@@ -31,7 +44,10 @@ public sealed class WatchEvents(Action<string, Exception> onHandlerFailed)
         }
     }
 
-    // For a handler that a package looks up and awaits.
+    /// <summary>Runs a handler that a package looks up and awaits.</summary>
+    /// <param name="handler">The handler.</param>
+    /// <param name="handlerName">Its name, for the error message.</param>
+    /// <returns>A task that ends with the handler, also when it throws.</returns>
     public async Task RunAsync(Func<Task> handler, string handlerName)
     {
         try
@@ -44,9 +60,17 @@ public sealed class WatchEvents(Action<string, Exception> onHandlerFailed)
         }
     }
 
-    // For the handlers that an app registers for a package, such as IPushHandler, which may run when the watch started the app
-    // only for them. Each gets the time until its token is cancelled, and then a moment to stop. Returns false when one threw
-    // or didn't stop.
+    /// <summary>
+    /// Runs the handlers that an app registers for a package, such as IPushHandler, which may run when the watch started the
+    /// app only for them.
+    /// </summary>
+    /// <remarks>Each gets the time until its token is cancelled, and then a moment to stop.</remarks>
+    /// <typeparam name="THandler">The handlers' interface.</typeparam>
+    /// <param name="services">The app's services.</param>
+    /// <param name="time">How long the watch lets the app run.</param>
+    /// <param name="handlerName">Their name, for the error message.</param>
+    /// <param name="call">Calls one handler.</param>
+    /// <returns>False when one threw or didn't stop.</returns>
     public async Task<bool> RunHandlersAsync<THandler>(
         IServiceProvider services,
         TimeSpan time,
@@ -92,7 +116,9 @@ public sealed class WatchEvents(Action<string, Exception> onHandlerFailed)
         return haveAllRun;
     }
 
-    // For what a package does on its own, with no caller to throw to.
+    /// <summary>Reports what went wrong in something that a package does on its own, with no caller to throw to.</summary>
+    /// <param name="name">What it was, for the error message.</param>
+    /// <param name="exception">The exception.</param>
     public void ReportFailure(string name, Exception exception)
     {
         onHandlerFailed(name, exception);

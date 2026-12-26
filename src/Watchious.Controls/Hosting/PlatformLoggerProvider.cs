@@ -3,22 +3,33 @@ using Microsoft.Extensions.Logging;
 
 namespace Watchious.Hosting;
 
-// The base of the hosts' log providers. A host only writes a finished text; an exception follows its message, as the
-// console logger prints it.
+/// <summary>
+/// The base of the hosts' log providers. A host only writes a finished text; an exception follows its message, as the console
+/// logger prints it.
+/// </summary>
 public abstract class PlatformLoggerProvider : ILoggerProvider
 {
-    // The platform cuts longer entries off without a word, so a longer text, such as a stack trace, takes several.
+    /// <summary>How long an entry may be.</summary>
+    /// <remarks>
+    /// The platform cuts longer entries off without a word, so a longer text, such as a stack trace, takes several.
+    /// </remarks>
     protected virtual int MaxEntryBytes => int.MaxValue;
 
+    /// <inheritdoc />
     public ILogger CreateLogger(string categoryName)
     {
         return new PlatformLogger(this, categoryName);
     }
 
+    /// <inheritdoc />
     public void Dispose()
     {
     }
 
+    /// <summary>Writes one entry to the platform's log.</summary>
+    /// <param name="level">How serious the entry is.</param>
+    /// <param name="category">The logger's category, such as the name of a class.</param>
+    /// <param name="text">The finished text, no longer than MaxEntryBytes.</param>
     protected abstract void Write(LogLevel level, string category, string text);
 
     // At line ends where there are any, so that a stack trace stays readable.

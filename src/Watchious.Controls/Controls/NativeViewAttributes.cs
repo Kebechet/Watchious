@@ -4,7 +4,9 @@ using Microsoft.AspNetCore.Components.Rendering;
 
 namespace Watchious.Controls;
 
-// What a NativeView sends to its SwiftUI view and its composable, as text, and the events that they send back.
+/// <summary>
+/// What a NativeView sends to its SwiftUI view and its composable, as text, and the events that they send back.
+/// </summary>
 [Experimental("WATCHIOUS032", UrlFormat = "https://github.com/Kebechet/Watchious/blob/main/docs/troubleshooting.md#watchious032")]
 public sealed class NativeViewAttributes
 {
@@ -22,35 +24,51 @@ public sealed class NativeViewAttributes
         _sequence = firstSequence;
     }
 
-    // Without a value the view doesn't get the attribute.
+    /// <summary>Sends a text. Without a value the view doesn't get the attribute.</summary>
+    /// <param name="name">The name under which the native view reads it.</param>
+    /// <param name="value">The text.</param>
     public void Add(string name, string? value)
     {
         _builder.AddAttribute(_sequence++, Prefix + name, value);
     }
 
-    // "true" or "false".
+    /// <summary>Sends "true" or "false".</summary>
+    /// <param name="name">The name under which the native view reads it.</param>
+    /// <param name="value">The value.</param>
     public void Add(string name, bool value)
     {
         Add(name, ProtocolValue.Of(value));
     }
 
-    // With a point in every language: "2.5".
+    /// <summary>
+    /// Sends a number, with a point in every language: "2.5". Without a value the view doesn't get the attribute.
+    /// </summary>
+    /// <param name="name">The name under which the native view reads it.</param>
+    /// <param name="value">The number.</param>
     public void Add(string name, double? value)
     {
         Add(name, ProtocolValue.Of(value));
     }
 
-    // The view reads it with color(name), which also knows the theme's colors.
+    /// <summary>Sends a color. The view reads it with color(name), which also knows the theme's colors.</summary>
+    /// <param name="name">The name under which the native view reads it.</param>
+    /// <param name="value">The color.</param>
     public void Add(string name, Color? value)
     {
         Add(name, value?.ToProtocol());
     }
 
+    /// <summary>Adds an event that the native view can raise.</summary>
+    /// <param name="name">The event's name, as the native view raises it.</param>
+    /// <param name="handler">What to do then. It gets the value that the native view sent.</param>
     public void AddEvent(string name, Func<NativeEventArgs, Task> handler)
     {
         AddEvent(name, EventCallback.Factory.Create(_view, handler));
     }
 
+    /// <summary>Adds an event that the native view can raise, for a parameter of the control.</summary>
+    /// <param name="name">The event's name, as the native view raises it.</param>
+    /// <param name="callback">The parameter. Nothing is added when the page doesn't use it.</param>
     public void AddEvent(string name, EventCallback<NativeEventArgs> callback)
     {
         _builder.AddAttribute(_sequence++, $"on{Prefix}{name}", callback);

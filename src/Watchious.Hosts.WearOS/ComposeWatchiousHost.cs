@@ -9,6 +9,7 @@ using Watchious.Hosts.WearOS.Native;
 
 namespace Watchious.Hosts.WearOS;
 
+/// <summary>Shows an app in an activity with Wear OS's own controls, from Compose. WatchiousActivity has one.</summary>
 public sealed class ComposeWatchiousHost : Java.Lang.Object, IWatchiousHost, IWatchiousEventListener
 {
     // The hosts by activity, for WearOSAmbientMode, which reports the always-on screen of its activity to that
@@ -23,6 +24,8 @@ public sealed class ComposeWatchiousHost : Java.Lang.Object, IWatchiousHost, IWa
     private readonly ConcurrentQueue<TaskCompletionSource> _pendingBatches = new();
     private WatchiousApp? _app;
 
+    /// <summary>Creates the host with its view.</summary>
+    /// <param name="activity">The activity that shows the view.</param>
     public ComposeWatchiousHost(Activity activity)
     {
         _activity = activity;
@@ -31,24 +34,35 @@ public sealed class ComposeWatchiousHost : Java.Lang.Object, IWatchiousHost, IWa
         HostsByActivity.AddOrUpdate(activity, _composeHost);
     }
 
+    /// <summary>What the activity shows.</summary>
     public View View => _composeHost.View;
 
+    /// <summary>The user pressed the back button.</summary>
+    /// <returns>True when the host or the app's page did something with it.</returns>
     public bool HandleBack()
     {
         return _composeHost.HandleBack();
     }
 
+    /// <summary>The activity got a result, such as what the user wrote with the watch's text input.</summary>
+    /// <param name="requestCode">The number of the request.</param>
+    /// <param name="data">The result.</param>
+    /// <returns>True when the host had asked for it.</returns>
     public bool HandleActivityResult(int requestCode, Intent? data)
     {
         return _composeHost.HandleActivityResult(requestCode, data);
     }
 
+    /// <summary>Shows the app.</summary>
+    /// <param name="app">The app.</param>
+    /// <returns>A task that ends once the first page is initialized.</returns>
     public Task StartAsync(WatchiousApp app)
     {
         _app = app;
         return app.StartAsync(this);
     }
 
+    /// <inheritdoc />
     // The Kotlin host takes batches from any thread and applies them on the main thread in arrival order.
     public Task ApplyPatches(ReadOnlySpan<byte> patches)
     {
@@ -58,6 +72,7 @@ public sealed class ComposeWatchiousHost : Java.Lang.Object, IWatchiousHost, IWa
         return applied.Task;
     }
 
+    /// <summary>The Kotlin host has a batch on the display now.</summary>
     public void OnPatchesApplied()
     {
         if (_pendingBatches.TryDequeue(out var applied))
@@ -66,6 +81,8 @@ public sealed class ComposeWatchiousHost : Java.Lang.Object, IWatchiousHost, IWa
         }
     }
 
+    /// <summary>The Kotlin host couldn't apply a batch.</summary>
+    /// <param name="error">Why.</param>
     public void OnPatchesFailed(string error)
     {
         if (_pendingBatches.TryDequeue(out var applied))
@@ -74,11 +91,16 @@ public sealed class ComposeWatchiousHost : Java.Lang.Object, IWatchiousHost, IWa
         }
     }
 
+    /// <inheritdoc />
     public void ReportError(Exception exception)
     {
         _composeHost.ShowError(IsDebuggable ? exception.ToString() : null);
     }
 
+    /// <summary>The user did something with a control, or a native view raised an event.</summary>
+    /// <param name="eventHandlerId">The number that the host got with the event.</param>
+    /// <param name="eventName">The event's name.</param>
+    /// <param name="value">What the control sends with it, or null.</param>
     public void OnEvent(long eventHandlerId, string eventName, string? value)
     {
         if (_app is null)
@@ -111,6 +133,7 @@ public sealed class ComposeWatchiousHost : Java.Lang.Object, IWatchiousHost, IWa
         _app = null;
     }
 
+    /// <inheritdoc />
     protected override void Dispose(bool disposing)
     {
         if (disposing)
