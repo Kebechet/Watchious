@@ -98,7 +98,7 @@ private struct ErrorOverlay: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 8) {
-                Text(root?.attribute("ErrorText") ?? "Something went wrong")
+                WholeWords(root?.attribute("ErrorText") ?? "Something went wrong")
                     .font(.headline)
                     .multilineTextAlignment(.center)
                 if let root {

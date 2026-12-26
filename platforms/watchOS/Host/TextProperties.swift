@@ -28,19 +28,19 @@ struct LabelNode: View {
         let hasRollingDigits = node.hasRollingDigits
         if hasRollingDigits, canMove, let interval = node.timerInterval {
             RollingTimer(interval: interval, countsDown: node.countsDown) { text, seconds in
-                StyledText(text: text, node: node, font: font, number: seconds)
+                StyledText(text: MeasuredText(onOneLine: text), node: node, font: font, number: seconds)
             }
         } else {
             let text = node.shownText(isAmbient: isLuminanceReduced)
             StyledText(
-                text: hasRollingDigits ? text.monospacedDigit() : text, node: node, font: font,
+                text: hasRollingDigits ? text.map { $0.monospacedDigit() } : text, node: node, font: font,
                 number: hasRollingDigits ? number(in: node.joinedText) : nil)
         }
     }
 }
 
 struct StyledText: View {
-    let text: Text
+    let text: MeasuredText
     let node: UiNode
     // Nil is the one around it.
     let font: TextFont?
@@ -54,30 +54,40 @@ struct StyledText: View {
         let attributes = node.flags("FontAttributes", known: ["Bold", "Italic"])
         let decorations = node.flags("TextDecorations", known: ["Underline", "Strikethrough"])
         // A nil font would be SwiftUI's default instead of the one around it.
-        let styled = (shownFont.map { text.font($0) } ?? text)
-            // bold() would lose to the weight that a Button gives its text.
-            .fontWeight(attributes.contains("Bold") ? .bold : nil)
-            .italic(attributes.contains("Italic"))
-            .underline(decorations.contains("Underline"))
-            .strikethrough(decorations.contains("Strikethrough"))
-            .truncationMode(node.truncationMode)
+        let styled = shownFont.map { font in text.map { $0.font(font) } } ?? text
         Group {
             // A Button has a limit of its own.
             if let maxLines = node.maxLines {
-                styled.lineLimit(maxLines)
+                styled.text.lineLimit(maxLines)
             } else {
-                styled
+                WholeWords(styled, points: points)
             }
         }
-        .modifier(TextChangeModifier(text: text, animation: node.animation(), number: number))
+        // bold() would lose to the weight that a Button gives its text.
+        .fontWeight(attributes.contains("Bold") ? .bold : nil)
+        .italic(attributes.contains("Italic"))
+        .underline(decorations.contains("Underline"))
+        .strikethrough(decorations.contains("Strikethrough"))
+        .truncationMode(node.truncationMode)
+        .modifier(TextChangeModifier(text: text.text, animation: node.animation(), number: number))
+    }
+
+    private var points: CGFloat {
+        guard let size = node.number("FontSize") ?? font?.size else {
+            return font?.stylePoints ?? WholeWords.bodyPoints
+        }
+        return size * scale(of: size)
+    }
+
+    private func scale(of size: CGFloat) -> CGFloat {
+        (size < 24 ? hundredPoints : hundredLargePoints) / 100
     }
 
     private var shownFont: Font? {
         guard let size = node.number("FontSize") ?? font?.size else {
             return font?.font(size: nil)
         }
-        let scale = (size < 24 ? hundredPoints : hundredLargePoints) / 100
-        return (font ?? .button).font(size: size * scale)
+        return (font ?? .button).font(size: size * scale(of: size))
     }
 }
 
@@ -125,6 +135,14 @@ struct TextFont {
             reportUnknownValue(name, of: "Style", on: "Label")
             self.init(.body)
         }
+    }
+
+    // At the text size that the user picked.
+    var stylePoints: CGFloat {
+        let styles: [Font.TextStyle: UIFont.TextStyle] = [
+            .largeTitle: .largeTitle, .title2: .title2, .title3: .title3, .headline: .headline, .caption: .caption1, .footnote: .footnote,
+        ]
+        return UIFont.preferredFont(forTextStyle: styles[style] ?? .body).pointSize
     }
 
     func font(size: CGFloat?) -> Font {

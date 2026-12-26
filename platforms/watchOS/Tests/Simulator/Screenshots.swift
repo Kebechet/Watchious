@@ -18,9 +18,7 @@ struct Screenshots {
     // never published.
     @MainActor
     static func drawWindow() -> UIImage? {
-        guard let applicationType = NSClassFromString("UIApplication") as? NSObject.Type,
-              let application = applicationType.value(forKey: "sharedApplication") as? NSObject,
-              let window = (application.value(forKey: "windows") as? [NSObject])?.first else {
+        guard let window = window() else {
             return nil
         }
         let device = WKInterfaceDevice.current()
@@ -35,11 +33,15 @@ struct Screenshots {
         return UIGraphicsGetImageFromCurrentImageContext()
     }
 
+    static func window() -> NSObject? {
+        let applicationType = NSClassFromString("UIApplication") as? NSObject.Type
+        let application = applicationType?.value(forKey: "sharedApplication") as? NSObject
+        return (application?.value(forKey: "windows") as? [NSObject])?.first
+    }
+
     // Each view of the window with its place and its safe area.
     static func describeWindow() -> String {
-        guard let applicationType = NSClassFromString("UIApplication") as? NSObject.Type,
-              let application = applicationType.value(forKey: "sharedApplication") as? NSObject,
-              let window = (application.value(forKey: "windows") as? [NSObject])?.first else {
+        guard let window = window() else {
             return ""
         }
         func describe(_ view: NSObject, _ indent: String) -> String {

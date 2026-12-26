@@ -980,11 +980,11 @@ about it:
   when a wide control such as a `Button` is there. On top of that, each control in a page or `ScrollView` that stands near the top
   or bottom, and the first and last row of a `List`, gets only the width that the screen has there: a button gets narrower, and
   a long text takes more lines.
-- **Text that doesn't fit** gets smaller on Wear OS, instead of breaking a word into two or losing its last line, as can happen on a small watch
-  with the largest text of the watch's settings. It never gets smaller than 12 dp; what is too long even then, such as a web address, keeps its
-  size. A control with `MaxLines` or a `LineBreakMode` still cuts its text off as you say, and a `LabeledContent` puts its value below the label
-  when a word of one of them doesn't fit beside the other.
-- **A page without a `List` or `ScrollView`** that needs more height than the screen has scrolls on Wear OS, until it fits again. An `Image` or
+- **Text that doesn't fit** gets smaller instead of breaking a word into two or, on Wear OS, losing its last line, as can happen on a small
+  watch with the largest text of the watch's settings. It never gets smaller than 12 points or dp; what is too long even then, such as a web
+  address, keeps its size. A control with `MaxLines` or a `LineBreakMode` still cuts its text off as you say, and a `LabeledContent` puts its
+  value below the label when a word of one of them doesn't fit beside the other.
+- **A page without a `List` or `ScrollView`** that needs more height than the screen has scrolls, until it fits again. An `Image` or
   `NativeView` without a `HeightRequest` gets smaller first.
 - `IDeviceDisplay.MainDisplayInfo` tells the size, for a page that shows less on a small watch. As in MAUI, `Width` and `Height`
   are in pixels, and `Density` is the pixels of a dp or point. `ScreenSize` is `Small` or `Large`: large is 225 dp and more on
@@ -1147,8 +1147,9 @@ section's header as headings. A page adds what they can't know, and every contro
 - `DigitalCrownRotation` is a slider for both screen readers, so it can be turned without the crown. A `Description` says what is turned.
 - `ISemanticScreenReader.Announce("4 sets")` says a change that happened elsewhere on the page. It says nothing while the screen
   reader is off.
-- Texts grow with the text size in the watch's settings, and with them the wheel of a `Picker` and, on Wear OS, the rings of
-  `ProgressView` and `Gauge`. A `WidthRequest` or `HeightRequest` doesn't, so leave a text its own size.
+- Texts grow with the text size in the watch's settings, and with them the rings of `ProgressView` and `Gauge` and the wheel of a `Picker`. A
+  `WidthRequest` or `HeightRequest` doesn't, so leave a text its own size. A page that gets too high scrolls ([Screen sizes](#screen-sizes)).
+  On an Apple Watch texts are also bold when the user has switched Bold Text on.
 
 The Counter sample's Accessibility page shows all of it.
 
@@ -2856,10 +2857,15 @@ replays the same files:
 They also check that a host reads each attribute on the control that sends it, by drawing the files (on Wear OS with
 Robolectric).
 
-The C# tests also record what each page of the Counter sample and of the template's app sends, in `artifacts/sample-pages`. After them, the Wear
-OS tests scroll through each of these pages on a small and a large watch with the largest text, and fail when a control takes touches on less than
-48x48 dp or stands too close to another one, a text is smaller than 12 dp, cut off or broken within a word, or something can't be brought onto the round screen as a whole. The
-pictures of all pages are in `artifacts/sample-pictures` afterwards, and in CI in the artifact `sample-pages-wearos`.
+The C# tests also record what each page of the Counter sample and of the template's app sends, in `artifacts/sample-pages`. After them, both
+hosts can scroll through these pages with the largest text of the watch's settings and look for what a user couldn't read or touch:
+
+- The Wear OS tests do it on a small and a large watch. They fail when a control takes touches on less than 48x48 dp or stands too close to
+  another one, a text is smaller than 12 dp, cut off or broken within a word, or something can't be brought onto the round screen as a whole. The
+  pictures of all pages are in `artifacts/sample-pictures` afterwards, and in CI in the artifact `sample-pages-wearos`.
+- `.github/scripts/watchos-golden.sh <work folder> --pages` does it on the smallest Apple Watch, with Bold Text. It fails when a text is cut off,
+  broken within a word without a hyphen, lies on another one or can't be brought onto the screen below the clock. The pictures are in `pages` in
+  the work folder, and in CI in the artifact `sample-pages-watchos`.
 
 A new control, attribute or event needs a place in `Pages/GoldenControlPage.razor` of the C# tests, which
 `HostCoverageTests` asks for. When the patches change on purpose, write the files again and look at the difference: next to each

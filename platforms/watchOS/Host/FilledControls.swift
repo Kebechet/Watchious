@@ -61,7 +61,7 @@ struct ToggleNode: View {
     private var toggle: some View {
         if hasText {
             Toggle(isOn: isOn) {
-                Text(node.attribute("Text") ?? "")
+                WholeWords(node.attribute("Text") ?? "")
                     .foregroundStyle(ifSet: node.textColor(in: theme))
             }
         } else {

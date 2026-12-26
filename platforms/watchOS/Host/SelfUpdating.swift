@@ -38,31 +38,33 @@ extension UiNode {
     }
 
     // What a Label shows.
-    func shownText(isAmbient: Bool) -> Text {
+    func shownText(isAmbient: Bool) -> MeasuredText {
         if let ambientText = attribute("AmbientText"), isAmbient {
-            return Text(ambientText)
+            return MeasuredText(ambientText)
         }
         if let timerInterval {
             // Digits of one width, or the text would tremble.
-            return Text(timerInterval: timerInterval, countsDown: countsDown).monospacedDigit()
+            return MeasuredText(onOneLine: Text(timerInterval: timerInterval, countsDown: countsDown).monospacedDigit())
         }
         guard let date = date("Date") else {
-            return Text(joinedText)
+            return MeasuredText(joinedText)
         }
+        // SwiftUI doesn't tell the words of a duration.
+        let unknown: [String] = []
         switch attribute("DateStyle") {
         case "Date":
-            return Text(date, style: .date)
+            return MeasuredText(text: Text(date, style: .date), words: widestWords(in: date.formatted(date: .long, time: .omitted)))
         case "Relative":
-            return Text(date, style: .relative).monospacedDigit()
+            return MeasuredText(text: Text(date, style: .relative).monospacedDigit(), words: unknown)
         case "Offset":
-            return Text(date, style: .offset).monospacedDigit()
+            return MeasuredText(text: Text(date, style: .offset).monospacedDigit(), words: unknown)
         case "Timer":
-            return Text(date, style: .timer).monospacedDigit()
+            return MeasuredText(onOneLine: Text(date, style: .timer).monospacedDigit())
         case let style:
             if let style, style != "Time" {
                 reportUnknownValue(style, of: "DateStyle", on: type)
             }
-            return Text(date, style: .time)
+            return MeasuredText(onOneLine: Text(date, style: .time))
         }
     }
 

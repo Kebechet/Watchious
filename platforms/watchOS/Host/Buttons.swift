@@ -108,6 +108,7 @@ struct ButtonNode: View {
                 } icon: {
                     SymbolImage(name: symbolName)
                 }
+                .modifier(LargeTextLabelModifier())
             } else {
                 ButtonTexts(node: node, text: text, secondaryText: secondaryText, alignment: isRow ? .leading : .center)
             }
@@ -188,6 +189,34 @@ extension UiNode {
     }
 }
 
+// With the largest texts, SwiftUI's label in a List puts the lines of a text around the icon, and cuts off one that isn't just a Text.
+private struct LargeTextLabelModifier: ViewModifier {
+    @Environment(\.dynamicTypeSize) private var textSize
+    @Environment(\.watchiousIsInList) private var isInList
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if isInList, textSize.isAccessibilitySize {
+            content.labelStyle(IconBesideTextStyle())
+        } else {
+            content
+        }
+    }
+}
+
+private struct IconBesideTextStyle: LabelStyle {
+    // As wide as each of the other rows' icons.
+    @ScaledMetric(relativeTo: .body) private var iconWidth: CGFloat = 18
+
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 8) {
+            configuration.icon
+                .frame(minWidth: iconWidth)
+            configuration.title
+        }
+    }
+}
+
 private struct ButtonTexts: View {
     let node: UiNode
     let text: String
@@ -195,7 +224,7 @@ private struct ButtonTexts: View {
     let alignment: HorizontalAlignment
 
     var body: some View {
-        let title = StyledText(text: Text(text), node: node, font: nil)
+        let title = StyledText(text: MeasuredText(text), node: node, font: nil)
             .modifier(CompactTextModifier(isUsed: node.isCompactButton))
         Group {
             if secondaryText.isEmpty {
@@ -203,7 +232,7 @@ private struct ButtonTexts: View {
             } else {
                 VStack(alignment: alignment, spacing: 0) {
                     title
-                    Text(secondaryText)
+                    WholeWords(secondaryText)
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
@@ -221,7 +250,7 @@ private struct CompactTextModifier: ViewModifier {
         if isUsed {
             content
                 .lineLimit(1)
-                .minimumScaleFactor(0.7)
+                .minimumScaleFactor(smallestScale(of: WholeWords.bodyPoints))
         } else {
             content
         }

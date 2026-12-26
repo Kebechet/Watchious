@@ -57,6 +57,8 @@ struct ProgressViewNode: View {
             progress.progressViewStyle(.linear)
         case "Circular":
             progress.progressViewStyle(.circular)
+                // With a Text, SwiftUI writes that below the ring.
+                .modifier(TextSizeModifier(isUsed: (node.attribute("Text") ?? "").isEmpty))
         case "Automatic", nil:
             progress
         case let style?:
@@ -95,6 +97,42 @@ struct ProgressViewNode: View {
     }
 }
 
+// A ring grows with the text size that the user picked, as a Label in its middle does. SwiftUI's own has one size.
+struct TextSizeModifier: ViewModifier {
+    let isUsed: Bool
+    @ScaledMetric(relativeTo: .body) private var scale: CGFloat = 1
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if isUsed, scale > 1 {
+            ScaledLayout(scale: scale) {
+                content
+                    .scaleEffect(scale)
+            }
+        } else {
+            content
+        }
+    }
+}
+
+// scaleEffect doesn't change the space that a view takes.
+private struct ScaledLayout: Layout {
+    let scale: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let size = subviews.first?.sizeThatFits(unscaled(proposal)) ?? .zero
+        return CGSize(width: size.width * scale, height: size.height * scale)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(at: CGPoint(x: bounds.midX, y: bounds.midY), anchor: .center, proposal: unscaled(ProposedViewSize(bounds.size)))
+    }
+
+    private func unscaled(_ proposal: ProposedViewSize) -> ProposedViewSize {
+        ProposedViewSize(width: proposal.width.map { $0 / scale }, height: proposal.height.map { $0 / scale })
+    }
+}
+
 struct PickerNode: View {
     let node: UiNode
     let store: WatchiousStore
@@ -119,7 +157,7 @@ struct PickerNode: View {
             // has the crown, and a stack gives it almost no height of its own: the choices were a thin bar.
             VStack(spacing: 2) {
                 if let title = node.attribute("Text"), !title.isEmpty {
-                    Text(title)
+                    WholeWords(title)
                         // The wheel says it.
                         .accessibilityHidden(true)
                 }
@@ -178,14 +216,17 @@ struct GaugeNode: View {
         switch node.attribute("Style") {
         case "Circular":
             gauge.gaugeStyle(.accessoryCircular)
+                .modifier(TextSizeModifier(isUsed: true))
         case "CircularCapacity":
             // This style leaves the name out when it has a current value to show, also for VoiceOver.
             if let name = node.attribute("Text"), let current = node.attribute("CurrentValueText"), !name.isEmpty, !current.isEmpty {
                 gauge.gaugeStyle(.accessoryCircularCapacity).accessibilityElement(children: .ignore)
                     .accessibilityLabel(name)
                     .accessibilityValue(current)
+                    .modifier(TextSizeModifier(isUsed: true))
             } else {
                 gauge.gaugeStyle(.accessoryCircularCapacity)
+                    .modifier(TextSizeModifier(isUsed: true))
             }
         case "Linear":
             gauge.gaugeStyle(.accessoryLinear)

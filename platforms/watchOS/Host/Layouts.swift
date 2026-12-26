@@ -23,14 +23,25 @@ struct ViewThatFitsNode: View {
     let node: UiNode
     let store: WatchiousStore
     @Environment(\.watchiousLayoutParent) private var parent
+    @Environment(\.watchiousPageHeight) private var pageHeight
 
     var body: some View {
+        let children = node.placedChildren
         ViewThatFits(in: axes) {
-            ForEach(node.placedChildren) { child in
-                NodeView(node: child, store: store)
+            ForEach(children) { child in
+                // Its last choice, if nothing fits, is what the page must be high enough for.
+                if pageHeight == .fitting, child === children.last {
+                    WholeHeightLayout {
+                        NodeView(node: child, store: store)
+                    }
+                } else {
+                    NodeView(node: child, store: store)
+                }
             }
         }
         .environment(\.watchiousLayoutParent, parent == .row ? .row : .column)
+        .environment(\.watchiousPageHeight, .unlimited)
+        .modifier(AdaptingHeightModifier(isUsed: true, least: 0))
     }
 
     private var axes: Axis.Set {
@@ -126,6 +137,7 @@ struct GridNode: View {
         }
         .containerPadding(node)
         .environment(\.watchiousLayoutParent, .stack)
+        .environment(\.watchiousPageHeight, .unlimited)
     }
 
     private func cellView(_ cell: UiNode, row: Int, column: Int?) -> some View {
@@ -293,7 +305,14 @@ extension UiNode {
     // Whether what it shows depends on the height it gets, which is then what the controls around it leave. In a Grid, a List and a
     // ScrollView the height has no end.
     var adaptsToHeight: Bool {
-        !isInvisible && (type == "ViewThatFits" || (!["Grid", "List", "ScrollView", "TabView"].contains(type) && children.contains { $0.adaptsToHeight }))
+        !isInvisible
+            && (type == "ViewThatFits" || isPicture
+                || (!["Grid", "List", "ScrollView", "TabView"].contains(type) && children.contains { $0.adaptsToHeight }))
+    }
+
+    // It is as large as there is space for, unless it has a height of its own.
+    var isPicture: Bool {
+        attributes["HeightRequest"] == nil && (type == "NativeView" || (type == "Image" && attributes["Source"] != nil))
     }
 
     // Whether it is as wide as its place, whatever is in it.

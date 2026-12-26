@@ -115,7 +115,7 @@ private struct CardContent: View {
     @ViewBuilder
     private var titleText: some View {
         if let title = node.attribute("Title") {
-            Text(title)
+            WholeWords(title)
                 .font(.headline)
         }
     }
@@ -130,7 +130,7 @@ private struct CardContent: View {
 
     // Gray is hard to read on a picture.
     private func small(_ text: String) -> some View {
-        Text(text)
+        WholeWords(text)
             .font(.footnote)
             .foregroundStyle(node.attribute("BackgroundImageSource") == nil ? AnyShapeStyle(.secondary) : AnyShapeStyle(.primary))
     }

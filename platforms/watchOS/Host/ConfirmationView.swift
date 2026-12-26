@@ -17,10 +17,9 @@ struct ConfirmationView: View {
                 .foregroundStyle(look.color)
                 .symbolEffect(.bounce, value: isShown && !reducesMotion)
                 .accessibilityHidden(true)
-            Text(text)
+            WholeWords(text)
                 .font(.headline)
                 .multilineTextAlignment(.center)
-                .minimumScaleFactor(0.6)
         }
         .scenePadding(.horizontal)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
