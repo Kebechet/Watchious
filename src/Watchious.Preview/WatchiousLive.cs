@@ -113,9 +113,7 @@ public static class WatchiousLive
         web.UseWebSockets();
 
         web.MapGet("/", () => Results.Content(PageResources.ReadWithSimulation("live.html", options.SimulationDirectory), "text/html"));
-        web.MapGet("/live.js", () => Results.Content(PageResources.Read("live.js"), "text/javascript"));
-        web.MapGet("/simulation.js", () => Results.Content(PageResources.Read("simulation.js"), "text/javascript"));
-        web.MapGet("/preview.css", () => Results.Content(PageResources.Read("preview.css"), "text/css"));
+        web.MapPageResources("live.js", "simulation.js", "preview.css");
         web.Map("/live/page", async (HttpContext context, LiveSessions sessions, IHostApplicationLifetime lifetime) =>
         {
             if (!context.WebSockets.IsWebSocketRequest)

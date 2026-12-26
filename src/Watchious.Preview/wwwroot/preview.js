@@ -12,15 +12,17 @@ document.getElementById(platform).classList.add("active");
 const watch = document.getElementById("watch");
 watch.classList.add(platform);
 document.body.dataset.platform = platform;
+// One of the watches of watches.html, which has the controls for all of them.
+document.body.classList.toggle("frame", new URLSearchParams(location.search).get("frame") === "true");
 
 // Wear OS's are Android Studio's watch emulators, in dp; Apple's are the watches of watchOS 27, in points, with the corners of
 // their simulators and the margins that SwiftUI keeps there at the top, the sides and the bottom (estimated for 41 mm, 45 mm and
 // Ultra 2). The page starts with the first one, which PreviewWatch.cs assumes too.
 const watches = platform === "watchos" ? [
     { id: "46mm", name: "46 mm: Series 10 to 12", width: 208, height: 248, corner: 50, margins: [44.5, 15, 36] },
-    { id: "40mm", name: "40 mm: SE 3", width: 162, height: 197, corner: 28, margins: [32.5, 9.5, 19] },
-    { id: "41mm", name: "41 mm: Series 9", width: 176, height: 215, corner: 38.5, margins: [37, 12, 27] },
-    { id: "42mm", name: "42 mm: Series 10 to 12", width: 187, height: 223, corner: 44, margins: [40, 13.5, 31] },
+    { id: "40mm", name: "40 mm: SE 3", width: 162, height: 197, corner: 28, margins: [32.5, 9.5, 19], textSize: "Large" },
+    { id: "41mm", name: "41 mm: Series 9", width: 176, height: 215, corner: 38.5, margins: [37, 12, 27], textSize: "Large" },
+    { id: "42mm", name: "42 mm: Series 10 to 12", width: 187, height: 223, corner: 44, margins: [40, 13.5, 31], textSize: "Large" },
     { id: "44mm", name: "44 mm: SE 3", width: 184, height: 224, corner: 34, margins: [38, 11, 22] },
     { id: "45mm", name: "45 mm: Series 9", width: 198, height: 242, corner: 42.5, margins: [42, 13, 30] },
     { id: "ultra2", name: "49 mm: Ultra 2", width: 205, height: 251, corner: 54, margins: [46.5, 16, 38.5] },
@@ -33,6 +35,39 @@ const watches = platform === "watchos" ? [
 ];
 const watchPicker = document.getElementById("watches");
 let shownWatch = watches.find((candidate) => candidate.id === new URLSearchParams(location.search).get("watch")) ?? watches[0];
+
+// The text sizes in the watch's settings: what each makes of a text in the sizes of `from`. One between two of these is between theirs.
+// Android enlarges small texts more than large ones (FontScaleConverterFactory; these are Wear OS's font scales 0.94 to 1.24), and
+// Apple has a table for each size (Human Interface Guidelines, Typography).
+const textSizes = platform === "watchos" ? {
+    from: [14, 15, 16, 17, 20, 30, 38, 40],
+    normal: "xLarge",
+    sizes: [
+        { id: "xSmall", to: [11, 12, 13, 14, 17, 24, 28, 30] },
+        { id: "Small", to: [12, 13, 14, 15, 18, 26, 30, 32] },
+        { id: "Large", to: [13, 14, 15, 16, 19, 28, 34, 36] },
+        { id: "xLarge", to: [14, 15, 16, 17, 20, 30, 38, 40] },
+        { id: "xxLarge", to: [15, 16, 17, 18, 21, 31, 39, 41] },
+        { id: "xxxLarge", to: [16, 17, 18, 19, 22, 32, 40, 42] },
+        { id: "AX1", to: [16, 17, 18, 21, 24, 34, 42, 44] },
+        { id: "AX2", to: [17, 18, 19, 22, 25, 35, 43, 45] },
+        { id: "AX3", to: [18, 19, 20, 23, 26, 36, 44, 46] },
+    ],
+} : {
+    from: [8, 10, 12, 14, 18, 20, 24, 30, 100],
+    normal: "Normal",
+    sizes: [
+        { id: "Small", to: [7.52, 9.4, 11.28, 13.16, 16.92, 18.8, 22.56, 28.2, 94] },
+        { id: "Normal", to: [8, 10, 12, 14, 18, 20, 24, 30, 100] },
+        { id: "Medium", to: [8.48, 10.6, 12.72, 14.96, 18.72, 20.72, 24.48, 30, 100] },
+        { id: "Large", to: [8.96, 11.2, 13.44, 15.92, 19.44, 21.44, 24.96, 30, 100] },
+        { id: "Larger", to: [9.44, 11.8, 14.16, 16.88, 20.16, 22.16, 25.44, 30, 100] },
+        { id: "Largest", to: [9.92, 12.4, 14.88, 17.84, 20.88, 22.88, 25.92, 30, 100] },
+    ],
+};
+const textSizePicker = document.getElementById("text-sizes");
+// Null for the watch's own, which small Apple Watches have a smaller one of.
+let pickedTextSize = new URLSearchParams(location.search).get("textSize");
 showWatch();
 // The controls beside the watch (simulation.js), which start as the page's address says: ?ambient=true&battery=20. The inspector has
 // none, as it doesn't know when its watch is dimmed. Without ?accessibility=... the browser says whether things should move.
@@ -113,6 +148,55 @@ function showWatch() {
         option.selected = candidate === shownWatch;
         return option;
     }));
+    showTextSize();
+}
+
+function normalTextSize() {
+    return textSizes.sizes.find((size) => size.id === (shownWatch.textSize ?? textSizes.normal));
+}
+
+function shownTextSize() {
+    return textSizes.sizes.find((size) => size.id === pickedTextSize) ?? normalTextSize();
+}
+
+function showTextSize() {
+    for (let size = 9; size <= 50; size++) {
+        watch.style.setProperty(`--text-${size}`, `${textSizeOnWatch(size)}px`);
+    }
+    watch.style.setProperty("--ring-scale", String(ringScale()));
+    textSizePicker.replaceChildren(...textSizes.sizes.map((size) => {
+        const option = element("option");
+        option.value = size.id;
+        option.textContent = `${size.id} text${size === normalTextSize() ? " (default)" : ""}`;
+        option.selected = size === shownTextSize();
+        return option;
+    }));
+}
+
+function textSizeOnWatch(size) {
+    const { from } = textSizes;
+    const { to } = shownTextSize();
+    const next = from.findIndex((step) => step >= size);
+    if (next <= 0) {
+        return size * to.at(next) / from.at(next);
+    }
+    return to[next - 1] + (to[next] - to[next - 1]) * (size - from[next - 1]) / (from[next] - from[next - 1]);
+}
+
+// A FontSize of the app's. In SwiftUI it is right for the watch's default text size, and grows as the lines of the body style do, or
+// a large one as the ones of the largest style.
+function ownTextSizeOnWatch(size) {
+    if (platform === "wearos") {
+        return textSizeOnWatch(size);
+    }
+    const style = textSizes.from.indexOf(size < 24 ? 17 : 40);
+    const lineHeight = (textSize) => textSize.to[style] + 2.5;
+    return size * lineHeight(shownTextSize()) / lineHeight(normalTextSize());
+}
+
+// A ring grows with the text in it.
+function ringScale() {
+    return platform === "wearos" ? textSizeOnWatch(16) / 16 : Math.max(ownTextSizeOnWatch(1), 1);
 }
 
 // What the app's IDeviceDisplay and IDeviceInfo tell, in pixels.
@@ -131,6 +215,27 @@ watchPicker.onchange = () => {
         socket.send(JSON.stringify({ screen: screenOf(shownWatch) }));
     }
 };
+
+textSizePicker.onchange = () => {
+    pickedTextSize = textSizePicker.value;
+    showTextSize();
+    keepInAddress("textSize", pickedTextSize);
+    redrawAtOnce();
+};
+
+// The page that is open here, with what the address says about this watch.
+if (!isInspector) {
+    const allWatches = document.getElementById("all-watches");
+    allWatches.onclick = allWatches.onauxclick = () => {
+        const address = new URL("watches", location.href);
+        address.search = location.search;
+        ["watch", "textSize"].forEach((name) => address.searchParams.delete(name));
+        const stack = [...nodes.values()].find((node) => node.type === "NavigationStack");
+        const page = stack && pages(stack).at(-1);
+        address.searchParams.set("route", (page && attribute(page, "Route")) ?? route);
+        allWatches.href = address;
+    };
+}
 
 simulation?.connect((message) => {
     if (socket.readyState === WebSocket.OPEN) {
@@ -193,6 +298,11 @@ function keepInAddress(name, value) {
 function redrawAtOnce() {
     stopMoves();
     watch.classList.add("still");
+    for (const { overflow } of nodes.values()) {
+        if (overflow) {
+            overflow.leastHeight = Infinity;
+        }
+    }
     markSubtree(root);
     redraw();
     watch.getBoundingClientRect();
@@ -568,16 +678,7 @@ function redraw() {
     }
     changedNodes.clear();
     [...nodes.values()].filter((node) => node.type === "Page").forEach(showAroundPage);
-    const choices = [...nodes.values()].filter((node) => node.type === "ViewThatFits");
-    choices.forEach(showWhatFits);
-    if (platform === "wearos") {
-        fitScreen();
-        if (choices.length > 0) {
-            // What it shows can be too wide for the round screen.
-            choices.forEach(showWhatFits);
-            fitScreen();
-        }
-    }
+    fitPage();
     showMoves();
 }
 
@@ -1152,15 +1253,21 @@ function render(node) {
             // leave, as the hosts do, and places it in its share.
             const isScrolling = scrolls(node);
             showDirection(node);
-            setChildren(target, node.children.map((child) => {
-                const vertical = attribute(child, "VerticalOptions");
-                if (isScrolling || vertical === null || child.type === "#text") {
-                    return unwrapped(child);
-                }
-                const slot = wrap(child, "slot");
-                slot.style.justifyContent = vertical === "Start" ? "flex-start" : vertical === "End" ? "flex-end" : "center";
-                return slot;
-            }));
+            if (node.overflow) {
+                const isOnEdge = (child) => child.type.startsWith("Wear.");
+                setChildren(node.overflow.element, node.children.filter((child) => !isOnEdge(child)).map(unwrapped));
+                setChildren(target, [node.overflow.element, ...node.children.filter(isOnEdge).map(unwrapped)]);
+            } else {
+                setChildren(target, node.children.map((child) => {
+                    const vertical = attribute(child, "VerticalOptions");
+                    if (isScrolling || vertical === null || child.type === "#text") {
+                        return unwrapped(child);
+                    }
+                    const slot = wrap(child, "slot");
+                    slot.style.justifyContent = vertical === "Start" ? "flex-start" : vertical === "End" ? "flex-end" : "center";
+                    return slot;
+                }));
+            }
             showBackground(node, target.style, animationOf(node, "BackgroundAnimation"));
             return;
         }
@@ -1332,6 +1439,7 @@ function renderText(node, span, text) {
     const mode = attribute(node, "LineBreakMode") ?? "WordWrap";
     // Without a limit of its own a Button has three lines on both watches.
     const maxLines = attribute(node, "MaxLines") ?? (mode !== "WordWrap" ? "1" : node.type === "Button" || node.type === "NavigationLink" ? "3" : null);
+    span.mayBeCut = node.attributes.has("MaxLines");
     span.style.webkitLineClamp = maxLines === null || maxLines === "1" ? "" : maxLines;
     span.className = "text";
     // A line loses what is at its end.
@@ -1363,7 +1471,7 @@ function renderText(node, span, text) {
     const fontSize = attribute(node, "FontSize");
     const fontAttributes = (attribute(node, "FontAttributes") ?? "").split(", ");
     const decorations = node.type === "Label" ? attribute(node, "TextDecorations") : null;
-    style.fontSize = fontSize === null ? "" : `${fontSize}px`;
+    style.fontSize = fontSize === null ? "" : `${ownTextSizeOnWatch(Number(fontSize))}px`;
     style.fontWeight = fontAttributes.includes("Bold") ? "700" : "";
     style.fontStyle = fontAttributes.includes("Italic") ? "italic" : "";
     style.textDecoration = (decorations ?? "").replace("Underline", "underline").replace("Strikethrough", "line-through").replace(",", "");
@@ -1382,9 +1490,9 @@ function spansWidth(label) {
     return attribute(label, "HorizontalTextAlignment") !== null && !keepWidthOptions.includes(attribute(label, "HorizontalOptions"));
 }
 
-// The shared icons (Watchious.Controls.Icon) as Material Symbols, which stand in for the SF Symbols in the watchOS
-// frame too.
-const materialSymbols = {
+// The shared icons (Watchious.Controls.Icon) as Material icons, which stand in for the SF Symbols in the watchOS frame too: Apple's
+// license allows those only on its own platforms.
+const materialIcons = {
     Heart: "favorite", Star: "star", Bell: "notifications", Home: "home", Person: "person", Settings: "settings",
     Info: "info", Warning: "warning", Search: "search", Lock: "lock", Plus: "add", Minus: "remove", Checkmark: "check",
     Close: "close", Edit: "edit", Delete: "delete", Refresh: "refresh", Share: "share", ChevronLeft: "chevron_left",
@@ -1397,24 +1505,37 @@ const materialSymbols = {
     Moon: "bedtime", Sun: "wb_sunny", Battery: "battery_full", Wifi: "wifi", List: "list",
 };
 
-// Compose's name of a Material icon as the font's: DirectionsRun as directions_run, Battery5Bar as battery_5_bar, and
-// _3dRotation (a Kotlin name can't start with a digit) as 3d_rotation.
-function materialSymbolName(composeName) {
-    return composeName
+// Compose's name of a Material icon as the font's: DirectionsRun as directions_run, Battery5Bar as battery_5_bar, AddAPhoto as
+// add_a_photo, and _3dRotation (a Kotlin name can't start with a digit) as 3d_rotation.
+function materialIconName(composeName) {
+    return oddIconNames[composeName] ?? composeName
         .replace(/([a-z])([A-Z0-9])/g, "$1_$2")
-        .replace(/([0-9])([A-Z])/g, "$1_$2")
+        .replace(/([0-9A-Z])([A-Z])/g, "$1_$2")
         .replace(/^_/, "")
         .toLowerCase();
 }
 
-// The icon that a control names, or null: a glyph of Google's Material Symbols font, which the page loads when it is online (offline,
-// its name shows). The platform's own name wins over Icon, as on the watch; an SF Symbol can't be drawn here, so its name shows.
+const oddIconNames = {
+    Co2: "co2", Crop169: "crop_16_9", Crop32: "crop_3_2", Crop54: "crop_5_4", Crop75: "crop_7_5", Grid3x3: "grid_3x3", Grid4x4: "grid_4x4",
+    StarBorderPurple500: "star_border_purple500", StarPurple500: "star_purple500",
+};
+
+// These icons are in the font twice, one on top of the other, and Windows leaves out what two outlines of a letter cover. Here is each once,
+// as a path, until Google's font is right: https://github.com/google/material-design-icons/issues/1034
+const iconPaths = {
+    list: "M3.98 12.98C4.55 12.98 5.02 12.56 5.02 12C5.02 11.44 4.55 11.02 3.98 11.02C3.47 11.02 3 11.44 3 12C3 12.56 3.47 12.98 3.98 12.98ZM3.98 17.02C4.55 17.02 5.02 16.55 5.02 15.98C5.02 15.47 4.55 15 3.98 15C3.47 15 3 15.47 3 15.98C3 16.55 3.47 17.02 3.98 17.02ZM3.98 9C4.55 9 5.02 8.53 5.02 8.02C5.02 7.45 4.55 6.98 3.98 6.98C3.47 6.98 3 7.45 3 8.02C3 8.53 3.47 9 3.98 9ZM8.02 12.98H20.02C20.53 12.98 21 12.56 21 12C21 11.44 20.53 11.02 20.02 11.02H8.02C7.45 11.02 6.98 11.44 6.98 12C6.98 12.56 7.45 12.98 8.02 12.98ZM8.02 17.02H20.02C20.53 17.02 21 16.55 21 15.98C21 15.47 20.53 15 20.02 15H8.02C7.45 15 6.98 15.47 6.98 15.98C6.98 16.55 7.45 17.02 8.02 17.02ZM6.98 8.02C6.98 8.53 7.45 9 8.02 9H20.02C20.53 9 21 8.53 21 8.02C21 7.45 20.53 6.98 20.02 6.98H8.02C7.45 6.98 6.98 7.45 6.98 8.02Z",
+    timeline: "M23.02 8.02C23.02 9.09 22.08 9.98 21 9.98C20.81 9.98 20.67 9.98 20.48 9.94L16.92 13.5C16.97 13.64 17.02 13.83 17.02 14.02C17.02 15.09 16.08 15.98 15 15.98C13.92 15.98 12.98 15.09 12.98 14.02C12.98 13.83 13.03 13.64 13.08 13.5L10.5 10.92C10.36 10.97 10.17 11.02 9.98 11.02C9.8 11.02 9.66 10.97 9.47 10.92L4.92 15.47C4.97 15.66 5.02 15.8 5.02 15.98C5.02 17.11 4.08 18 3 18C1.92 18 0.98 17.11 0.98 15.98C0.98 14.91 1.92 14.02 3 14.02C3.19 14.02 3.33 14.02 3.52 14.06L8.06 9.52C8.02 9.38 8.02 9.19 8.02 9C8.02 7.92 8.91 6.98 9.98 6.98C11.11 6.98 12 7.92 12 9C12 9.19 12 9.38 11.95 9.52L14.48 12.05C14.62 12 14.81 12 15 12C15.19 12 15.38 12 15.52 12.05L19.08 8.53C19.03 8.34 18.98 8.2 18.98 8.02C18.98 6.89 19.92 6 21 6C22.08 6 23.02 6.89 23.02 8.02Z",
+    directions_railway: "M3.98 15.52C3.98 17.44 5.58 18.98 7.5 18.98L6 20.48V21H18V20.48L16.5 18.98C18.42 18.98 20.02 17.44 20.02 15.52V5.02C20.02 1.5 16.41 0.98 12 0.98C7.59 0.98 3.98 1.5 3.98 5.02V15.52ZM12 17.02C10.92 17.02 9.98 16.08 9.98 15C9.98 13.92 10.92 12.98 12 12.98C13.08 12.98 14.02 13.92 14.02 15C14.02 16.08 13.08 17.02 12 17.02ZM18 9.98H6V5.02H18V9.98Z",
+};
+
 // The shared icons that the watch turns around in a right-to-left layout: Material's AutoMirrored ones and Apple's own choice.
 const turningIcons = {
     wearos: ["ChevronBackward", "ChevronForward", "Speaker", "Message", "Run", "Walk", "Bike", "List"],
     watchos: ["ChevronBackward", "ChevronForward", "Speaker", "Run", "Walk", "Battery", "List"],
 };
 
+// The icon that a control names, or null. The platform's own name wins over Icon, as on the watch; an SF Symbol can't be drawn here, so
+// its name shows.
 function iconGlyph(node, size = null) {
     const ownName = attribute(node, platform === "watchos" ? "AppleSymbol" : "MaterialIcon");
     const icon = attribute(node, "Icon");
@@ -1426,8 +1547,18 @@ function iconGlyph(node, size = null) {
         name.textContent = ownName;
         return name;
     }
-    const glyph = element("span", "icon material-symbols-rounded");
-    glyph.textContent = ownName ? materialSymbolName(ownName) : materialSymbols[icon] ?? icon;
+    const glyph = element("span", "icon material-icon");
+    const name = ownName ? materialIconName(ownName) : materialIcons[icon] ?? icon;
+    if (Object.hasOwn(iconPaths, name)) {
+        const picture = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+        picture.setAttribute("viewBox", "0 0 24 24");
+        const path = document.createElementNS(picture.namespaceURI, "path");
+        path.setAttribute("d", iconPaths[name]);
+        picture.append(path);
+        glyph.append(picture);
+    } else {
+        glyph.textContent = name;
+    }
     glyph.classList.toggle("directional", !ownName && turningIcons[platform].includes(icon));
     glyph.style.fontSize = size === null ? "" : `${size}px`;
     return glyph;
@@ -1583,6 +1714,7 @@ function renderImage(node, target) {
     const placeholder = attribute(node, "Placeholder");
     const image = element("img");
     image.src = pictureAddress(source);
+    image.onload = fitPage;
     if (placeholder !== null) {
         showPlaceholder(target, image, placeholder);
     }
@@ -1738,7 +1870,8 @@ function showAroundContent(stackPage, page, items, title) {
     const { topBar, bottomBar, titleRow } = page.element;
     const area = scrollArea(page);
     titleRow.element.textContent = title ?? "";
-    const titles = title === null ? [] : [titleRow.element];
+    // On Wear OS only a page that has a List or ScrollView shows it.
+    const titles = title === null || (page.overflow && platform === "wearos") ? [] : [titleRow.element];
     const top = [leading, trailing].map((item) => (item ? toolbarButton(item, "toolbar-button") : null));
     if (platform === "watchos") {
         // They are the NavigationStack's in SwiftUI, and don't follow a page's own FlowDirection.
@@ -1803,6 +1936,9 @@ function scrollArea(node) {
     if (!isVisible(node) || node.type === "TabView") {
         return undefined;
     }
+    if (node.overflow) {
+        return node.overflow;
+    }
     return node.type === "List" || node.type === "ScrollView" ? node : node.children.map(scrollArea).find(Boolean);
 }
 
@@ -1822,7 +1958,7 @@ function renderConfirmation(node, target) {
     const text = attribute(node, "Title") ?? "";
     const maxAngle = kind === "OpenOnPhone" ? 200 : 120;
     const isCurved = platform === "wearos" && shownWatch.isRound
-        && textWidth(text, "600 18px Roboto, system-ui, sans-serif") <= (maxAngle * Math.PI / 180) * (shownWatch.width / 2 - 14);
+        && textWidth(text, `600 ${textSizeOnWatch(18)}px Roboto, system-ui, sans-serif`) <= (maxAngle * Math.PI / 180) * (shownWatch.width / 2 - 14);
     target.className = `dialog confirmation ${kind.toLowerCase()}${isCurved ? " along-edge" : ""}`;
     target.setAttribute("role", "status");
     target.heading.textContent = text;
@@ -1904,6 +2040,7 @@ function placeByOptions(node) {
     if (!style || node.type === "#text") {
         return;
     }
+    node.element.classList.toggle("adapting", adaptsToHeight(node));
     const isInRow = isPlacedInRow(node);
     const isInOverlay = node.parent?.type === "ZStack";
     const isBesideSpacer = isInRow && node.parent.children.some((child) => child.type === "Spacer");
@@ -1962,6 +2099,13 @@ function placeContent(node, fillsWidth) {
     } else if (node.type === "ZStack" && (fillsWidth || fillsRow(node))) {
         node.element.style.width = "calc(100% - var(--margin-width))";
     }
+}
+
+// Whether it gets lower before the page scrolls: a picture without a height of its own does, and so do the stacks around it. (So does a
+// NativeView, whose place here is as low as that already.)
+function adaptsToHeight(node) {
+    return isVisible(node) && attribute(node, "HeightRequest") === null
+        && ((node.type === "Image" && iconGlyph(node) === null) || (columnTypes.has(node.type) && node.children.some(adaptsToHeight)));
 }
 
 // What a ViewThatFits shows is where it is itself.
@@ -2042,10 +2186,150 @@ function showWhatFits(node) {
 
 function isWhereHeightIsEndless(node) {
     const type = node.parent?.type;
-    return type !== undefined && (type === "List" || type === "ScrollView" || type === "Grid" || isWhereHeightIsEndless(node.parent));
+    return type !== undefined && (type === "List" || type === "ScrollView" || type === "Grid" || Boolean(node.parent.overflow) || isWhereHeightIsEndless(node.parent));
 }
 
 const valueRoles = { ProgressView: "progressbar", Gauge: "meter", DigitalCrownRotation: "slider", Slider: "slider", Stepper: "spinbutton" };
+document.fonts?.load("24px 'Material Icons Round'").then(fitPage);
+
+// What depends on how much space everything takes, so only for the page on the screen.
+function fitPage() {
+    // Measuring makes the content lower for a moment, and what scrolls would stay where that leaves it.
+    const scrolled = [...watch.querySelectorAll(".list, .scroll-view")].filter((area) => area.scrollTop > 0).map((area) => [area, area.scrollTop]);
+    const page = shownScreen();
+    showOverflow(page, page?.overflow && !scrolls(page) && neededHeight(page) >= page.overflow.leastHeight);
+    fitContent();
+    if (page && !page.overflow && !scrolls(page) && neededHeight(page) > shownWatch.height + 0.5) {
+        showOverflow(page, true);
+        fitContent();
+        page.overflow.leastHeight = neededHeight(page);
+    }
+    for (const [area, top] of scrolled) {
+        area.scrollTop = top;
+    }
+}
+
+// A page or a tab without a List, ScrollView or TabView shows what is in it as it is where that fits, otherwise in a ScrollView, as the
+// hosts do (PageHeight.kt, PageHeight.swift). It scrolls until its content gets lower than what was too high.
+function showOverflow(page, isTooHigh) {
+    if (!page || Boolean(page.overflow) === Boolean(isTooHigh)) {
+        return;
+    }
+    page.overflow = null;
+    if (isTooHigh) {
+        page.overflow = newNode(-4, "ScrollView", element("div", "scroll-view too-high"));
+        page.overflow.parent = page;
+        page.overflow.children = page.children;
+    }
+    render(page);
+    showAroundPage(pages([...nodes.values()].find((node) => node.type === "NavigationStack")).at(-1));
+}
+
+// With pictures as small as they may get before the page scrolls.
+function neededHeight(page) {
+    page.element.classList.toggle("as-high-as-needed", true);
+    const { height } = page.element.getBoundingClientRect();
+    page.element.classList.toggle("as-high-as-needed", false);
+    return height;
+}
+
+function fitContent() {
+    for (const text of smallerTexts) {
+        text.style.fontSize = "";
+    }
+    smallerTexts.clear();
+    const choices = [...nodes.values()].filter((node) => node.type === "ViewThatFits");
+    const fit = () => {
+        choices.forEach(showWhatFits);
+        if (platform === "wearos") {
+            fitScreen();
+        }
+    };
+    fit();
+    if (platform === "wearos" && choices.length > 0) {
+        // What it shows can be too wide for the round screen.
+        fit();
+    }
+    const hasMovedValues = placeValues();
+    keepWordsWhole();
+    if (hasMovedValues || smallerTexts.size > 0) {
+        fit();
+    }
+}
+
+// The value of a labelled row is beside the label, or below it where a word of one of them is wider than its share of the width: half of it,
+// unless the other one needs less (LabeledRow in both hosts).
+function placeValues() {
+    const rows = [...watch.querySelectorAll(platform === "watchos" ? ".labeled-content, .navigation-link > .texts:has(> .value)" : ".labeled-content")];
+    let hasMoved = false;
+    for (const row of rows) {
+        const wasBelow = row.classList.contains("value-below");
+        row.classList.remove("value-below");
+        const style = getComputedStyle(row);
+        const space = row.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) - parseFloat(style.columnGap);
+        const [label, value] = [...row.children].map((part) => ({ wanted: widthAs(part, "as-ideal"), word: longestWordWidth(part) }));
+        const share = (part, other) => Math.max(space / 2, space - other.wanted);
+        const isBelow = space > 0 && label.wanted + value.wanted > space && (label.word > share(label, value) || value.word > share(value, label));
+        row.classList.toggle("value-below", isBelow);
+        hasMoved ||= isBelow !== wasBelow;
+    }
+    return hasMoved;
+}
+
+// The texts that are smaller than their style.
+const smallerTexts = new Set();
+
+const textsInWatch = ".text:not(.one-line, .middle), .secondary-text, .value:not(:has(*)), .card-title, .card-subtitle, .toggle > span, .picker > span, "
+    + ".dialog-title, .dialog-message, .wearos .page-title, .page-title.large";
+
+// A text with a word that is wider than its line, or with more lines than it may have, is smaller, as in both hosts (WatchText.kt,
+// WholeWords.swift). One for which 12 isn't small enough, such as a web address, keeps its size.
+function keepWordsWhole() {
+    const smallest = 12;
+    // Texts beside each other share the width by how wide they are, so one that gets smaller gets less of it.
+    for (let round = 0; round < 10; round++) {
+        const texts = [...watch.querySelectorAll(textsInWatch)].map((text) => ({ text, width: text.getBoundingClientRect().width })).filter(({ width }) => width > 0);
+        texts.forEach(({ text }) => text.classList.toggle("as-longest-word", true));
+        const words = texts.map(({ text }) => text.getBoundingClientRect().width);
+        texts.forEach(({ text }) => text.classList.toggle("as-longest-word", false));
+        let hasChanged = false;
+        texts.forEach(({ text, width }, index) => {
+            const size = parseFloat(getComputedStyle(text).fontSize);
+            const fitting = Math.floor((size * width * 2) / words[index]) / 2;
+            if (words[index] > width + 0.05 && fitting >= smallest) {
+                showSmaller(text, fitting);
+                hasChanged = true;
+            }
+            hasChanged = (text.mayBeCut === false && showAllLines(text, smallest)) || hasChanged;
+        });
+        if (!hasChanged) {
+            return;
+        }
+    }
+}
+
+function showAllLines(text, smallest) {
+    const isCut = () => text.scrollHeight > text.clientHeight + 1;
+    if (!isCut()) {
+        return false;
+    }
+    const shownSize = text.style.fontSize;
+    for (let size = parseFloat(getComputedStyle(text).fontSize) - 0.5; size >= smallest; size -= 0.5) {
+        text.style.fontSize = `${size}px`;
+        if (!isCut()) {
+            smallerTexts.add(text);
+            return true;
+        }
+    }
+    text.style.fontSize = shownSize;
+    return false;
+}
+
+function showSmaller(text, size) {
+    text.style.fontSize = `${size}px`;
+    smallerTexts.add(text);
+}
+
 const containerTypes = new Set(["VStack", "HStack", "ZStack", "Grid", "ViewThatFits", "LabeledContent", "Card", "ScrollView", "List", "TabView"]);
 
 // What VoiceOver and TalkBack say on the watch (View.cs) for the browser's screen reader, and what a test finds the control by.
@@ -2181,17 +2465,22 @@ function fitScreen() {
     }
     narrowedNodes.clear();
 
-    const stack = [...nodes.values()].find((node) => node.type === "NavigationStack");
-    const stackPage = stack ? pages(stack).at(-1) : undefined;
-    if (!stackPage) {
+    const page = shownScreen();
+    if (!page) {
         return;
     }
-    const page = shownScreens(stackPage).at(-1);
-    const areas = [...descendants(page)].filter((node) => (node.type === "List" || node.type === "ScrollView") && isVisible(node));
+    const areas = page.overflow ? [page.overflow] : [...descendants(page)].filter((node) => (node.type === "List" || node.type === "ScrollView") && isVisible(node));
     areas.forEach(showEdgePadding);
     if (shownWatch.isRound) {
         (areas.length > 0 ? areas : [page]).forEach(fitRows);
     }
+}
+
+// The page on the screen, or the tab.
+function shownScreen() {
+    const stack = [...nodes.values()].find((node) => node.type === "NavigationStack");
+    const page = stack && pages(stack).at(-1);
+    return page && shownScreens(page).at(-1);
 }
 
 const narrowedNodes = new Set();
@@ -2295,10 +2584,14 @@ function innerSpace(row) {
 
 // A row is never narrower than this: a corner that is a little off the screen reads better than half a word on each line.
 function longestWordWidth(element) {
-    element.classList.add("as-longest-word");
-    const width = element.getBoundingClientRect().width;
-    element.classList.remove("as-longest-word");
-    return Math.ceil(width);
+    return Math.ceil(widthAs(element, "as-longest-word"));
+}
+
+function widthAs(element, className) {
+    element.classList.add(className);
+    const { width } = element.getBoundingClientRect();
+    element.classList.remove(className);
+    return width;
 }
 
 // On top of the control's own margin.
@@ -2672,7 +2965,8 @@ function renderProgress(node) {
         parts.push(element("div", "spinner"));
     } else if (style === "Circular" || (style === "Automatic" && platform === "wearos")) {
         const ring = element("div", "ring");
-        ring.style.width = `${Math.min(attribute(node, "WidthRequest") ?? 48, attribute(node, "HeightRequest") ?? 48, 48)}px`;
+        const side = 48 * ringScale();
+        ring.style.width = `${Math.min(attribute(node, "WidthRequest") ?? side, attribute(node, "HeightRequest") ?? side, side)}px`;
         parts.push(ring);
     } else {
         parts.push(element("div", "progress-bar"));

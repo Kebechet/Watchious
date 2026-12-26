@@ -1,6 +1,7 @@
 using System.Net.WebSockets;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Shouldly;
@@ -197,6 +198,60 @@ public class PreviewTests
         page.ShouldContain("preview.js");
         script.ShouldContain("applyPatches");
         missingImage.IsSuccessStatusCode.ShouldBeFalse();
+    }
+
+    [Theory]
+    [InlineData("/")]
+    [InlineData("/watches")]
+    public async Task Page_LoadsEverythingFromThePreviewItself(string path)
+    {
+        // Arrange
+        var options = new WatchiousPreviewOptions { Url = "http://127.0.0.1:0", OpenBrowser = false };
+        await using var server = WatchiousPreview.Start(CounterApp.CreateWatchiousApp, options);
+        await server.StartAsync(TestContext.Current.CancellationToken);
+
+        // Act and Assert
+        await LoadEverythingAsync(server, path);
+    }
+
+    [Fact]
+    public async Task InspectorPage_LoadsEverythingFromTheInspectorItself()
+    {
+        // Arrange
+        var options = new WatchiousInspectorOptions { Url = "http://127.0.0.1:0", OpenBrowser = false, AccessToken = "token" };
+        await using var server = WatchiousInspector.Start(options);
+        await server.StartAsync(TestContext.Current.CancellationToken);
+
+        // Act and Assert
+        await LoadEverythingAsync(server, "/token/");
+    }
+
+    // The page's script and styles, and the icon font that these name: they have to be there without a connection, too.
+    private static async Task LoadEverythingAsync(WebApplication server, string path)
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        using var client = new HttpClient { BaseAddress = new Uri(server.Urls.First()) };
+        var page = new Uri(client.BaseAddress, path);
+        var html = await client.GetStringAsync(page, cancellationToken);
+        var names = Regex.Matches(html, "<(?:script src|link [^>]*href)=\"([^\"]+)\"").Select(match => match.Groups[1].Value).ToList();
+        names.ShouldContain("preview.css");
+        var styles = await client.GetStringAsync(new Uri(page, "preview.css"), cancellationToken);
+        names.AddRange(Regex.Matches(styles, """url\("([^"]+)"\)""").Select(match => match.Groups[1].Value));
+        names.ShouldContain("material-icons-round.woff2");
+
+        foreach (var name in names)
+        {
+            var response = await client.GetAsync(new Uri(page, name), cancellationToken);
+
+            new Uri(page, name).Authority.ShouldBe(client.BaseAddress.Authority);
+            response.IsSuccessStatusCode.ShouldBeTrue(name);
+            response.Content.Headers.ContentType?.ToString().ShouldBe(Path.GetExtension(name) switch
+            {
+                ".js" => "text/javascript; charset=utf-8",
+                ".css" => "text/css; charset=utf-8",
+                _ => "font/woff2",
+            });
+        }
     }
 
     [Fact]

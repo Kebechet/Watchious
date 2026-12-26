@@ -183,6 +183,11 @@ image_tool_binaries() {
         | grep -vxF Watchious.Images.dll | sort -u || true
 }
 
+# The fonts of the package's pages, which are inside its assembly (the preview's wwwroot).
+page_fonts() {
+    [ ! -d "$ROOT/src/$name/wwwroot" ] || source_files "$ROOT/src/$name/wwwroot" '*.woff2'
+}
+
 # For an error about a native library inside the AAR .NET for Android makes of the project: .NET for Android 36.1.69
 # (workload set 10.0.401) on Windows copies a dependency's native libraries into it, CI's (10.0.404) doesn't.
 native_hint() {
@@ -344,8 +349,13 @@ for id in "${IDS[@]}"; do
     license=MIT
     symbols=true
     case "$short" in
-        Core|Essentials|Preview|Hosts.watchOS)
+        Core|Essentials|Hosts.watchOS)
             expect_entries "$id" "lib/net10\.0/$name_re\.dll"
+            ;;
+        Preview)
+            expect_entries "$id" "lib/net10\.0/$name_re\.dll"
+            # The icon font.
+            license='MIT AND Apache-2.0'
             ;;
         Testing)
             expect_entries "$id" "lib/net10\.0/$name_re\.dll"
@@ -468,7 +478,7 @@ for id in "${IDS[@]}"; do
 
     grep -qF "<license type=\"expression\">$license</license>" <<< "$nuspec" \
         || error "$id: its license isn't the expression '$license': $(printf '%s\n' "$nuspec" | grep -oE '<license[^<]*</license>' || echo none)."
-    bundled="$(maven_libraries "$ROOT/src/$name/$name.csproj"; bundled_binaries; apk_libraries; image_tool_binaries)"
+    bundled="$(maven_libraries "$ROOT/src/$name/$name.csproj"; bundled_binaries; apk_libraries; image_tool_binaries; page_fonts)"
     notices="$(unzip -p "$PACKAGE" THIRD-PARTY-NOTICES.txt 2>/dev/null | tr -d '\r' || true)"
     if [ "$license" = MIT ]; then
         [ -z "$bundled" ] || error "$id bundles other projects' binaries but its license is MIT alone: $(words "$bundled"). Name them and their licenses in a THIRD-PARTY-NOTICES.txt, and set the expression in the project and here.$(native_hint "$bundled")"

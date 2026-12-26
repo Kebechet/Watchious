@@ -3,6 +3,7 @@ using System.Globalization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -88,9 +89,8 @@ public static class WatchiousPreview
 
         var notificationSchedule = PreviewWatch.NewSchedule();
         web.MapGet("/", () => Results.Content(PageResources.ReadWithSimulation("index.html", options.SimulationDirectory), "text/html"));
-        web.MapGet("/simulation.js", () => Results.Content(PageResources.Read("simulation.js"), "text/javascript"));
-        web.MapGet("/preview.js", () => Results.Content(PageResources.Read("preview.js"), "text/javascript"));
-        web.MapGet("/preview.css", () => Results.Content(PageResources.Read("preview.css"), "text/css"));
+        web.MapGet("/watches", () => Results.Content(PageResources.Read("watches.html"), "text/html"));
+        web.MapPageResources("simulation.js", "preview.js", "watches.js", "preview.css", PageResources.IconFont);
         web.MapGet("/images/{name}", (string name) => PreviewImages.Find(options.ImagesDirectory, name));
         web.Map("/session", async context =>
         {
@@ -130,11 +130,27 @@ public static class WatchiousPreview
 
 internal static class PageResources
 {
+    public const string IconFont = "material-icons-round.woff2";
+
+    // What the pages load, under the same names.
+    public static void MapPageResources(this IEndpointRouteBuilder web, params string[] names)
+    {
+        foreach (var name in names)
+        {
+            var contentType = Path.GetExtension(name) switch
+            {
+                ".js" => "text/javascript; charset=utf-8",
+                ".css" => "text/css; charset=utf-8",
+                ".woff2" => "font/woff2",
+                var extension => throw new ArgumentException($"The preview has no content type for {extension} files.", nameof(names)),
+            };
+            web.MapGet("/" + name, () => Results.Stream(Open(name), contentType));
+        }
+    }
+
     public static string Read(string name)
     {
-        using var stream = typeof(PageResources).Assembly.GetManifestResourceStream("wwwroot/" + name)
-            ?? throw new InvalidOperationException($"The preview page resource {name} is missing.");
-        using var reader = new StreamReader(stream);
+        using var reader = new StreamReader(Open(name));
         return reader.ReadToEnd();
     }
 
@@ -144,6 +160,12 @@ internal static class PageResources
         return Read(name)
             .Replace("<!-- simulation.html -->", Read("simulation.html"), StringComparison.Ordinal)
             .Replace("<!-- routes -->", new PreviewRoutes(simulationDirectory).ToOptions(), StringComparison.Ordinal);
+    }
+
+    private static Stream Open(string name)
+    {
+        return typeof(PageResources).Assembly.GetManifestResourceStream("wwwroot/" + name)
+            ?? throw new InvalidOperationException($"The preview page resource {name} is missing.");
     }
 }
 

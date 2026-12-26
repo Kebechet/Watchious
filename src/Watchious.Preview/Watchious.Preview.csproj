@@ -7,6 +7,8 @@
     <PackageId>Kebechet.Watchious.Preview</PackageId>
     <Description>Watchious's desktop preview: runs a watch app's screens on the desktop, rendered in a browser page, so they can be debugged with a .NET debugger.</Description>
     <PackageTags>$(PackageTags);preview;inspector;debugging</PackageTags>
+    <!-- The package bundles Google's Material Icons font, which is Apache-2.0 (THIRD-PARTY-NOTICES.txt). -->
+    <PackageLicenseExpression>MIT AND Apache-2.0</PackageLicenseExpression>
   </PropertyGroup>
 
   <ItemGroup>
@@ -20,6 +22,7 @@
 
   <ItemGroup>
     <EmbeddedResource Include="wwwroot\**" LogicalName="wwwroot/%(Filename)%(Extension)" />
+    <None Include="THIRD-PARTY-NOTICES.txt" Pack="true" PackagePath="" />
   </ItemGroup>
 
   <ItemGroup>
