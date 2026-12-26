@@ -10,7 +10,7 @@ name: Publish
 # The packages go out libraries first, then the SDK that references them at its exact version, then the template that
 # names the SDK, so a run that stops halfway never leaves a pushed package that references one that wasn't pushed.
 # nuget.org then lists each package on its own, minutes later and not always in that order, so the release waits until
-# it lists all 11. Every push skips a version that is already there, so a re-run of a run that stopped halfway ("Re-run
+# it lists all 12. Every push skips a version that is already there, so a re-run of a run that stopped halfway ("Re-run
 # failed jobs", or "Re-run all jobs") pushes the rest, symbol packages included, from the same commit. ⚠️ A new run of a version is refused once its tag v<version> exists or nuget.org lists any
 # Kebechet.Watchious.* package at it, since it would pack the current main next to the packages already pushed: re-run
 # the run that stopped, or bump the version. The publish job creates the tag right before its first push, because

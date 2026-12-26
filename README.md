@@ -2595,7 +2595,7 @@ emulator or a simulator.
 
 Watchious copies MAUI's project model and packaging as closely as possible. Its packages are named
 `Kebechet.Watchious.*` (the table below); the projects, assemblies and namespaces stay `Watchious.*`. They are on
-nuget.org as previews; "Publishing" below says how a version goes out. `.github/scripts/pack.sh <version>` packs all 11
+nuget.org as previews; "Publishing" below says how a version goes out. `.github/scripts/pack.sh <version>` packs all 12
 packages at one version into `artifacts/packages`: it builds the Wear OS libraries and the Wear OS live host with Gradle
 first (`JAVA_HOME` a JDK 17 to 21, the Android SDK in `ANDROID_HOME`), and fails unless exactly the 11
 `Kebechet.Watchious.*` packages come out. It packs with the android workload of the installed workload set; CI's
