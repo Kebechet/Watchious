@@ -26,9 +26,14 @@
   </ItemGroup>
   <ItemGroup Condition="'$(WatchiousIsPreview)' == 'true'">
     <None Include="@(_WatchiousAssetFile)" Link="Resources\Raw\%(LogicalName)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!-- The Razor SDK makes a .json file Content, which .NET for iOS copies into the app. -->
+  <ItemGroup>
     <None Remove="Simulation/**" />
     <Content Remove="Simulation/**" />
-    <None Include="Simulation/**" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="Never" />
+    <None Include="Simulation/**" CopyToPublishDirectory="Never" />
+    <None Update="Simulation/**" CopyToOutputDirectory="PreserveNewest" Condition="'$(WatchiousIsPreview)' == 'true'" />
   </ItemGroup>
 
   <Target Name="_WatchiousCheckSoundNames" BeforeTargets="BeforeBuild" Condition="'@(WatchiousNotificationSound)' != ''">
