@@ -28,8 +28,9 @@ final class WatchiousLiveConnection: @unchecked Sendable {
     private var applyPatches: watchious_patches_callback?
     private var reportError: watchious_text_callback?
     private var hasShownPatches = false
-    // The page the live host was opened with, for the first session.
-    private var waitingRoute: String?
+    // What the app must get even when no session runs as it comes: the page to open, or what the user did with a notification that opened
+    // the live host.
+    private var undelivered: [(message: [String: Any], completion: () -> Void)] = []
     // The last message of the session this host got, which the next request confirms. Read on the polling thread only.
     private var lastSequence: Int64 = 0
     // What the computer knows of the watch. On the sendQueue only.
@@ -41,7 +42,12 @@ final class WatchiousLiveConnection: @unchecked Sendable {
     init() {
         let prefix = "--watchious-live="
         let argument = ProcessInfo.processInfo.arguments.first { $0.hasPrefix(prefix) }
-        let text = argument.map { String($0.dropFirst(prefix.count)) } ?? "http://localhost:5293"
+        // Opened on the watch, by its icon or a notification, it goes on with the computer that it was last started with.
+        let computer = "watchious_live"
+        if let argument {
+            UserDefaults.standard.set(String(argument.dropFirst(prefix.count)), forKey: computer)
+        }
+        let text = UserDefaults.standard.string(forKey: computer) ?? "http://localhost:5293"
         baseURL = URL(string: text) ?? URL(string: "http://localhost:5293")!
         let configuration = URLSessionConfiguration.ephemeral
         // Longer than the 20 s the computer holds a request for messages open.
@@ -79,17 +85,10 @@ final class WatchiousLiveConnection: @unchecked Sendable {
         }
     }
 
-    func open(route: String) {
-        let isWaiting = lock.withLock {
-            guard sessionId == nil else {
-                return false
-            }
-            waitingRoute = route
-            return true
-        }
-        if !isWaiting {
-            send(["route": route])
-        }
+    // The completion comes once the app has it. Callable from any thread.
+    func deliver(_ message: [String: Any], _ completion: @escaping () -> Void = {}) {
+        lock.withLock { undelivered.append((message, completion)) }
+        sendQueue.async { self.deliverWaiting() }
     }
 
     func send(_ message: [String: Any]) {
@@ -120,11 +119,25 @@ final class WatchiousLiveConnection: @unchecked Sendable {
         }
     }
 
-    private func post(_ session: String, _ body: Data) {
+    // On the sendQueue only.
+    private func deliverWaiting() {
+        while let (id, first) = lock.withLock({ sessionId.flatMap { id in undelivered.first.map { (id, $0) } } }) {
+            guard let body = try? JSONSerialization.data(withJSONObject: first.message), post(id, body) else {
+                return
+            }
+            _ = lock.withLock { undelivered.removeFirst() }
+            first.completion()
+        }
+    }
+
+    // Whether the app got it.
+    @discardableResult
+    private func post(_ session: String, _ body: Data) -> Bool {
         do {
-            _ = try request("POST", "/live/events?session=\(session)", body: body)
+            return try request("POST", "/live/events?session=\(session)", body: body) != nil
         } catch {
             hostLog.warning("An event didn't reach the computer: \(error.localizedDescription, privacy: .public)")
+            return false
         }
     }
 
@@ -132,6 +145,7 @@ final class WatchiousLiveConnection: @unchecked Sendable {
         while true {
             do {
                 let id = try currentSession()
+                sendQueue.async { self.deliverWaiting() }
                 guard let answer = try request("GET", "/live/messages?session=\(id)&ack=\(lastSequence)", body: nil) else {
                     // The computer no longer knows the session: its app was restarted, so the screen starts over.
                     lock.withLock { sessionId = nil }
@@ -169,14 +183,7 @@ final class WatchiousLiveConnection: @unchecked Sendable {
         }
         let id = String(decoding: answer, as: UTF8.self)
         lastSequence = 0
-        let route = lock.withLock {
-            sessionId = id
-            defer { waitingRoute = nil }
-            return waitingRoute
-        }
-        if let route {
-            send(["route": route])
-        }
+        lock.withLock { sessionId = id }
         sendQueue.async { self.sentSettings = settings }
         // What has changed since they were read.
         sendWatchSettings()
@@ -316,7 +323,7 @@ public func watchiousLiveDispatch(_ eventHandlerId: UInt64, _ eventName: UnsafeP
 @_cdecl("watchious_open_route")
 public func watchiousLiveOpenRoute(_ routeOrLink: UnsafePointer<CChar>?) {
     if let routeOrLink {
-        WatchiousLiveConnection.shared.open(route: String(cString: routeOrLink))
+        WatchiousLiveConnection.shared.deliver(["route": String(cString: routeOrLink)])
     }
 }
 

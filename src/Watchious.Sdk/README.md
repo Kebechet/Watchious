@@ -419,7 +419,7 @@ dotnet build -t:WatchiousLive -tl:off -f net10.0-android   # the Wear OS emulato
 dotnet build -t:WatchiousLive -tl:off -f net10.0-watchos   # the watchOS simulator, on a Mac or a remote Mac
 ```
 
-Haptics play on the watch, and its battery, always-on screen and accessibility settings reach the app
+The watch plays the haptics and shows the notifications, and its sensors, position, battery and accessibility settings reach the app
 ([all that the watch does itself](https://github.com/Kebechet/Watchious#the-watch-in-live-mode)). The rest is simulated on a page
 whose address `dotnet run` prints.
 

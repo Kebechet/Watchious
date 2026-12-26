@@ -20,15 +20,27 @@ class LiveActivity : Activity() {
         super.onCreate(savedInstanceState)
         host = WatchiousComposeHost(this)
         setContentView(host.view)
-        val url = intent?.getStringExtra("watchious_live") ?: "http://localhost:5293"
+        // Android creates an activity again with the intent of the first one, whose notification the app has already got.
+        if (savedInstanceState == null) {
+            receiveNotification(intent)
+        }
         watch = LiveWatch(this, host)
         // A restarted app on the computer starts from an empty screen, which a new activity has.
-        connection = LiveConnection(url, intent?.getStringExtra("watchious_route"), watchQuery(), host, watch) { runOnUiThread { recreate() } }
+        connection = LiveConnection(computer(), intent?.getStringExtra("watchious_route"), watchQuery(), host, watch) { runOnUiThread { recreate() } }
         watch.computer = connection
         host.setEventListener(connection)
         watch.follow(Lifecycle.State.CREATED)
         watch.start()
         connection.start()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        val isFromNotification = receiveNotification(intent)
+        if (!isFromNotification && intent.hasExtra(COMPUTER)) {
+            setIntent(intent)
+            recreate()
+        }
     }
 
     override fun onStart() {
@@ -51,6 +63,20 @@ class LiveActivity : Activity() {
         connection.setOnScreen(false)
         watch.follow(Lifecycle.State.CREATED)
         super.onStop()
+    }
+
+    // Opened on the watch, by its icon or a notification, the live host goes on with the computer that it was last started with.
+    private fun computer(): String {
+        val preferences = getPreferences(MODE_PRIVATE)
+        val url = intent?.getStringExtra(COMPUTER) ?: return preferences.getString(COMPUTER, null) ?: "http://localhost:5293"
+        preferences.edit().putString(COMPUTER, url).apply()
+        return url
+    }
+
+    // Opened from the recent apps, an activity gets the intent it was first opened with once more.
+    private fun receiveNotification(intent: Intent?): Boolean {
+        val isNew = intent != null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0
+        return isNew && LiveNotifications.receive(this, intent)
     }
 
     // The computer has no watch, so the app runs there in this one's language and with its screen.
@@ -87,5 +113,9 @@ class LiveActivity : Activity() {
         connection.stop()
         watch.stop()
         super.onDestroy()
+    }
+
+    private companion object {
+        const val COMPUTER = "watchious_live"
     }
 }

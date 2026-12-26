@@ -39,6 +39,7 @@ internal class LiveWatch(private val activity: Activity, host: WatchiousComposeH
     private val ambient = LiveAmbient(activity, host, ::onChanged)
     private val readableSensors = LiveSensors(activity) { sensor, values -> computer.sendReading(sensor, values) }
     private val permissions = LivePermissions(activity, ::answer)
+    private val notifications = LiveNotifications(activity)
     private val location = LiveLocation(activity, ::answer, ::refuse) { computer.sendFromWatch(it) }
     private val stops = mutableListOf<() -> Unit>()
     @Volatile private var appState = "Inactive"
@@ -102,7 +103,7 @@ internal class LiveWatch(private val activity: Activity, host: WatchiousComposeH
     }
 
     // What the watch has of what not every one does, and the permissions that it can ask for (LiveWatch.cs).
-    fun features(): List<String> = readableSensors.features + location.features + permissions.features
+    fun features(): List<String> = readableSensors.features + location.features + permissions.features + LiveNotifications.FEATURE
 
     // A call with an id waits for an answer.
     fun call(api: String, id: Long, arguments: JSONObject) = activity.runOnUiThread {
@@ -124,6 +125,13 @@ internal class LiveWatch(private val activity: Activity, host: WatchiousComposeH
             "location.start" -> location.start(
                 id, arguments.getString("accuracy"), arguments.getLong("minimumTime"), arguments.getLong("maximumDelay"))
             "location.stop" -> location.stop()
+            "notifications.start" -> notifications.start(arguments.getJSONArray("channels"))
+            "notifications.show" -> {
+                notifications.show(arguments)
+                answer(id, 1)
+            }
+            "notifications.cancel" -> notifications.cancel(arguments.getInt("id"))
+            "notifications.cancelAll" -> notifications.cancelAll()
             // The app's Watchious is a newer one than this live host's.
             else -> {
                 val text = "This live host doesn't know $api. dotnet build -t:WatchiousLive installs the app's own."

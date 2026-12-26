@@ -1,4 +1,5 @@
 import Foundation
+import UserNotifications
 
 // The watch for the app on the computer: what it says of itself, by the names of Watchious.Preview's PreviewSettings.cs, and what the
 // app has it do (LiveWatch.cs there). In an app without live mode Watchious.Hosts.watchOS calls the same functions of the host from C#.
@@ -18,7 +19,7 @@ enum WatchiousLiveWatch {
     private static let accuracies: [String: Double] = ["Lowest": 3000, "Low": 1000, "High": 10, "Best": -1]
     // Those that the host has the code for (host-permission-flags.sh), with their numbers there.
     private static let permissions: [String: Int32] = {
-        var permissions: [String: Int32] = [:]
+        var permissions: [String: Int32] = ["Permissions.PostNotifications": 2]
         #if WATCHIOUS_LOCATION
         permissions["Permissions.LocationWhenInUse"] = 0
         #endif
@@ -38,7 +39,7 @@ enum WatchiousLiveWatch {
         return permissions
     }()
     private static let features: [String] = sensors.enumerated().filter { watchiousSensorIsSupported(Int32($0.offset)) == 1 }.map(\.element.name)
-        + (watchiousLocationIsSupported() == 1 ? ["Location", "Gps"] : [])
+        + (watchiousLocationIsSupported() == 1 ? ["Location", "Gps"] : []) + ["Notifications"]
 
     static func start() {
         watchiousEssentialsSetCallbacks(
@@ -54,7 +55,7 @@ enum WatchiousLiveWatch {
                 let (name, numbers) = WatchiousLiveWatch.sensors[Int(sensor)]
                 WatchiousLiveConnection.shared.send(reading: Array([x, y, z, w].prefix(numbers)), of: name)
             },
-            { _, _ in },
+            { token, response in WatchiousLiveWatch.receive(notificationResponse: String(cString: response), token) },
             { _ in },
             { _, _ in },
             { _, _ in }
@@ -150,6 +151,15 @@ enum WatchiousLiveWatch {
             answer(id, true)
         case "location.stop":
             watchiousLocationStop()
+        case "notifications.start":
+            UNUserNotificationCenter.current().removeAllPendingNotificationRequests()
+            watchiousNotificationsSetCategories(json(arguments["categories"] ?? []))
+        case "notifications.show":
+            showNotification(id, arguments)
+        case "notifications.cancel":
+            watchiousNotificationsCancel((arguments["id"] as? NSNumber)?.int32Value ?? 0)
+        case "notifications.cancelAll":
+            watchiousNotificationsCancelAll()
         default:
             // The app's Watchious is a newer one than this live host's.
             let text = "This live host doesn't know \(api). dotnet build -t:WatchiousLive builds the app's own."
@@ -168,6 +178,37 @@ enum WatchiousLiveWatch {
 
     private static func answer(_ question: Int64, _ result: Any) {
         WatchiousLiveConnection.shared.send(["watch": ["answer": question, "result": result]])
+    }
+
+    // Its picture comes along, as the file is on the computer.
+    private static func showNotification(_ question: Int64, _ arguments: [String: Any]) {
+        var notification = arguments["notification"] as? [String: Any] ?? [:]
+        var file: URL?
+        if let picture = (arguments["picture"] as? String).flatMap({ Data(base64Encoded: $0) }) {
+            let url = FileManager.default.temporaryDirectory
+                .appendingPathComponent(UUID().uuidString)
+                .appendingPathExtension(arguments["pictureExtension"] as? String ?? "")
+            try? picture.write(to: url)
+            notification["imagePath"] = url.path
+            file = url
+        }
+        watchiousNotificationsShow(json(notification), question)
+        // The host has made a copy for watchOS.
+        if let file {
+            try? FileManager.default.removeItem(at: file)
+        }
+    }
+
+    // watchOS may suspend the live host once the host knows that the app has the response.
+    private static func receive(notificationResponse json: String, _ token: Int64) {
+        let response = (try? JSONSerialization.jsonObject(with: Data(json.utf8))) ?? [String: Any]()
+        WatchiousLiveConnection.shared.deliver(["watch": ["notificationResponse": response]]) {
+            watchiousWorkDone(token)
+        }
+    }
+
+    private static func json(_ value: Any) -> String {
+        String(decoding: (try? JSONSerialization.data(withJSONObject: value)) ?? Data(), as: UTF8.self)
     }
 
     // Question 0 is the listening.

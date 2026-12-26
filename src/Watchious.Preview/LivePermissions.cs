@@ -60,6 +60,7 @@ internal sealed class LiveWearOSPermissions(PreviewWatch watch, LiveWatch live, 
     private const string Approximate = "android.permission.ACCESS_COARSE_LOCATION";
     private const string Background = "android.permission.ACCESS_BACKGROUND_LOCATION";
     private const string Activity = "android.permission.ACTIVITY_RECOGNITION";
+    private const string Notifications = "android.permission.POST_NOTIFICATIONS";
 
     // By the permission's name, as the watch's last answer said: ShouldShowRationale can't wait for a new one.
     private readonly ConcurrentDictionary<string, bool> _isAskedAgain = new();
@@ -106,6 +107,7 @@ internal sealed class LiveWearOSPermissions(PreviewWatch watch, LiveWatch live, 
             Permissions.LocationWhenInUse => [Precise, Approximate],
             Permissions.LocationAlways => [Background],
             Permissions.Motion => [Activity],
+            Permissions.PostNotifications => [Notifications],
             _ => [],
         };
     }
@@ -124,7 +126,7 @@ internal sealed class LiveWearOSPermissions(PreviewWatch watch, LiveWatch live, 
         {
             Permissions.LocationWhenInUse => ReadLocation(),
             Permissions.LocationAlways => WearOSPermissionStatus.OfBackgroundLocation(ReadLocation(), ReadStatus(Background)),
-            _ => ReadStatus(Activity),
+            _ => ReadStatus(GetNames(permission).Single()),
         };
         _isAskedAgain[permission.GetType().Name] = status == PermissionStatus.Denied
             && GetNames(permission).Any(name => permissions.GetProperty(name).GetProperty("isAskedAgain").GetBoolean());
@@ -151,6 +153,7 @@ internal sealed class LiveWatchOSPermissions(PreviewWatch watch, LiveWatch live,
         {
             Permissions.LocationWhenInUse => ["Permissions.LocationWhenInUse"],
             Permissions.LocationAlways => ["Permissions.LocationAlways"],
+            Permissions.PostNotifications => ["Permissions.PostNotifications"],
             Permissions.Motion => ["Permissions.Motion"],
             Permissions.Microphone => ["Permissions.Microphone"],
             Permissions.Bluetooth => ["Permissions.Bluetooth"],
@@ -181,6 +184,7 @@ internal sealed class LiveWatchOSPermissions(PreviewWatch watch, LiveWatch live,
         {
             Permissions.LocationWhenInUse => WatchOSPermissionStatus.OfLocation(number, isAlways: false),
             Permissions.LocationAlways => WatchOSPermissionStatus.OfLocation(number, isAlways: true),
+            Permissions.PostNotifications => WatchOSPermissionStatus.OfNotifications(number),
             _ => WatchOSPermissionStatus.Of(number),
         };
     }
