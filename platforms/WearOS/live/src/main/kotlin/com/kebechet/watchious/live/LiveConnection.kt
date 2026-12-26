@@ -10,13 +10,19 @@ import java.net.URL
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.thread
+import kotlin.concurrent.withLock
 
 private const val LOG_TAG = "WatchiousLive"
 private const val PATCH_BATCH: Int = 1
 private const val JSON: Int = 2
 private const val HEADER_BYTES = 1 + 8 + 4
-private const val RETRY_MILLISECONDS = 2000L
+// Quick while the developer starts the app again.
+private const val QUICK_RETRIES = 10
+private const val QUICK_RETRY_SECONDS = 2L
+private const val RETRY_SECONDS = 15L
 
 // Watchious.Preview's live protocol (WatchiousLive.cs) over plain HTTP: a session per run of the app, its messages by
 // long polling, and the host's events and confirmations posted back in their order.
@@ -38,6 +44,10 @@ internal class LiveConnection(
     // The last message of the session this host got, which the next request confirms.
     private var lastSequence = 0L
     private var poller: Thread? = null
+    private val retryLock = ReentrantLock()
+    private val retryNow = retryLock.newCondition()
+    private var isOnScreen = false
+    private var failures = 0
 
     fun start() {
         poller = thread(name = "watchious-live") { poll() }
@@ -53,6 +63,16 @@ internal class LiveConnection(
             }
         }
         sender.shutdown()
+    }
+
+    fun setOnScreen(isOnScreen: Boolean) {
+        retryLock.withLock {
+            this.isOnScreen = isOnScreen
+            if (isOnScreen) {
+                failures = 0
+                retryNow.signalAll()
+            }
+        }
     }
 
     override fun onEvent(eventHandlerId: Long, eventName: String, value: String?) {
@@ -93,6 +113,7 @@ internal class LiveConnection(
             try {
                 val id = session ?: startSession()
                 val answer = request("GET", "/live/messages?session=$id&ack=$lastSequence", null)
+                retryLock.withLock { failures = 0 }
                 if (answer == null) {
                     // The computer no longer knows the session: its app was restarted, or this host was away too long.
                     session = null
@@ -105,7 +126,7 @@ internal class LiveConnection(
                 readMessages(answer)
             } catch (exception: IOException) {
                 Log.w(LOG_TAG, "The computer at $baseUrl can't be reached (dotnet run -f net10.0 -- --live): ${exception.message}")
-                sleepBeforeRetry()
+                waitBeforeRetry()
             }
         }
     }
@@ -213,9 +234,19 @@ internal class LiveConnection(
         }
     }
 
-    private fun sleepBeforeRetry() {
+    // A try that fails holds up adb on the computer: its server connects to the port of adb reverse on its only main thread, which
+    // takes two seconds on Windows when nothing listens there. So a live host that was left open must not go on like at the start.
+    private fun waitBeforeRetry() {
         try {
-            Thread.sleep(RETRY_MILLISECONDS)
+            retryLock.withLock {
+                failures++
+                if (isOnScreen) {
+                    retryNow.await(if (failures <= QUICK_RETRIES) QUICK_RETRY_SECONDS else RETRY_SECONDS, TimeUnit.SECONDS)
+                }
+                while (!isOnScreen) {
+                    retryNow.await()
+                }
+            }
         } catch (_: InterruptedException) {
             isStopped = true
         }

@@ -290,3 +290,11 @@ It changes nothing. ⚠️ Use `dotnet msbuild`, not `dotnet build`: that one re
 - adb isn't installed, or isn't where .NET for Android looks for it: `-p:AdbToolPath=<folder>`.
 - A real Apple Watch can't reach `localhost`: it needs this computer's address in `-p:WatchiousLiveUrl`.
 - The port is taken on the remote Mac: choose another with `-p:WatchiousLivePort`.
+
+### adb is slow or doesn't answer
+
+A live host that was left open on a Wear OS watch goes on trying to reach the computer, and each try holds up adb there: on
+Windows for two seconds when `dotnet run -- --live` has ended. Its log, `%TEMP%\adb.log`, then says
+`failed to connect to socket 'tcp:5293'`. Close the live host on the watch, or run
+`adb shell am force-stop com.kebechet.watchious.live`. It tries only while it is on the screen, and after the first ten failures
+every 15 seconds.
