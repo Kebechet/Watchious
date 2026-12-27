@@ -1,6 +1,7 @@
 using Kebechet.Types.Health.Enums;
 using Kebechet.Types.Health.Enums.Errors;
 using Kebechet.Types.Health.Models;
+using Kebechet.Types.Health.Models.Metrics;
 using Watchious.Essentials;
 using Watchious.Health;
 using Xunit;
@@ -54,6 +55,34 @@ public sealed class DeniedPermissionTests(
         await Assert.ThrowsAsync<PermissionException>(() => health.Today.Get([DailyTotal.Steps]));
         await Assert.ThrowsAsync<PermissionException>(() => health.Today.Start([DailyTotal.Steps]));
         Assert.False(health.Today.IsMonitoring);
+    }
+
+    // Only an Apple Watch keeps any, and its answers go through the same way whether they are records or a refusal.
+    public async Task RecordsAreRefused()
+    {
+        // Arrange
+        var now = DateTimeOffset.Now;
+        var lastDay = new HealthTimeRange { StartTime = now.AddDays(-1), EndTime = now };
+        var session = new MindfulSessionWriteData { StartTime = now.AddMinutes(-1), EndTime = now };
+        if (OperatingSystem.IsAndroid())
+        {
+            await Assert.ThrowsAsync<FeatureNotSupportedException>(() => health.GetHealthData<StepsDto>(lastDay, shouldCheckPermissions: false));
+            return;
+        }
+
+        // Act
+        var steps = await health.GetHealthData<StepsDto>(lastDay, shouldCheckPermissions: false);
+        var sum = await health.GetAggregatedHealthData<StepsDto>(lastDay, shouldCheckPermissions: false);
+        var rings = await health.GetHealthData<ActivityRingsDto>(lastDay, shouldCheckPermissions: false);
+        var saved = await health.WriteHealthData(session, shouldCheckPermissions: false);
+        var earliest = await health.GetEarliestAccessibleDateTime<SleepDto>();
+
+        // Assert
+        Assert.Equal(ReadHealthDataError.PermissionDenied, steps.Error);
+        Assert.Equal(ReadHealthDataError.PermissionDenied, sum.Error);
+        Assert.Equal(ReadHealthDataError.PermissionDenied, rings.Error);
+        Assert.Equal(WriteHealthDataError.PermissionDenied, saved.Error);
+        Assert.True(earliest < DateTime.UtcNow);
     }
 
     public async Task WorkoutIsRefused()

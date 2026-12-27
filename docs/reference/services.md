@@ -19,7 +19,7 @@ An app gets them from dependency injection, in a page with `@inject`.
 | `ITheme` | the colors of the controls | Material's `ColorScheme`, with the watch face's own colors when the app wants them |
 | `IPageState` | `UserDefaults` | the activity's saved state |
 | `ICanvas` | SwiftUI's `Canvas` | Compose's `DrawScope` |
-| `IHealthService`, `IHealthWorkoutService` | HealthKit: `HKWorkoutSession` with `HKLiveWorkoutBuilder` | Health Services' `ExerciseClient` in a foreground service |
+| `IHealthService`, `IHealthWorkoutService` | HealthKit: `HKWorkoutSession` with `HKLiveWorkoutBuilder`, and the records in Health | Health Services' `ExerciseClient` in a foreground service |
 | `IHeartRateService` | HealthKit, each heart rate that the watch records | Health Services, live |
 | `IDailyTotalsService` | HealthKit, the sums of the day | Health Services, the daily data types |
 | `IPhoneMessaging`, `IPhoneFileTransfer` | WatchConnectivity | the Wearable Data Layer |

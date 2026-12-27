@@ -49,6 +49,8 @@ internal sealed partial class HealthKitBackend : IHealthBackend, IDisposable
 
     public IDailyTotalsBackend Today { get; }
 
+    public IHealthRecordsBackend? Records { get; } = new HealthKitRecords();
+
     public Action<double, DateTimeOffset>? HeartRateReceived { get; set; }
 
     public Action<IReadOnlyDictionary<WorkoutMetric, double>>? MetricsReceived { get; set; }

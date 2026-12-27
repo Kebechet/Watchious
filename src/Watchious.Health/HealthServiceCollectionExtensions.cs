@@ -145,6 +145,8 @@ internal sealed class UnavailableHealthBackend : IHealthBackend, IHeartRateBacke
 
     public IDailyTotalsBackend Today => this;
 
+    public IHealthRecordsBackend? Records => null;
+
     public Action<double, DateTimeOffset>? HeartRateReceived { get; set; }
 
     public Action<IReadOnlyDictionary<WorkoutMetric, double>>? MetricsReceived { get; set; }

@@ -27,6 +27,9 @@ internal interface IHealthBackend
 
     IDailyTotalsBackend Today { get; }
 
+    // Null on a watch that keeps none.
+    IHealthRecordsBackend? Records { get; }
+
     // Each permission is one read or one write.
     HealthPermissionStatus GetPermissionStatus(HealthPermissionDto permission);
 
@@ -105,6 +108,7 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
     private readonly EndedWorkouts _endedWorkouts;
     private readonly HeartRateService _heartRate;
     private readonly DailyTotalsService _today;
+    private readonly HealthRecordsService _records;
     private readonly IWorkoutStore? _store;
     private readonly RouteFiles? _routes;
     private readonly TimeProvider _timeProvider;
@@ -152,6 +156,7 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
         _endedWorkouts = endedWorkouts;
         _heartRate = heartRate;
         _today = today;
+        _records = new HealthRecordsService(backend);
         _store = store;
         _routes = routes;
         _timeProvider = timeProvider ?? TimeProvider.System;
@@ -201,6 +206,68 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
         CancellationToken cancellationToken = default)
     {
         return Task.FromResult(_permissions.GetStatuses(permissions));
+    }
+
+    public Task<bool> RequestPermissions(IReadOnlyCollection<Type> dataTypes, CancellationToken cancellationToken = default)
+    {
+        return _records.RequestPermissionsAsync(dataTypes, cancellationToken);
+    }
+
+    public Task<HealthDataReadResult<TDto>> GetHealthData<TDto>(
+        HealthTimeRange timeRange, bool shouldCheckPermissions = true, CancellationToken cancellationToken = default)
+        where TDto : HealthMetricBase
+    {
+        return _records.ReadAsync<TDto>(timeRange, shouldCheckPermissions, cancellationToken);
+    }
+
+    public Task<AggregatedReadResult> GetAggregatedHealthData<TDto>(
+        HealthTimeRange timeRange, bool shouldCheckPermissions = true, CancellationToken cancellationToken = default)
+        where TDto : HealthMetricBase
+    {
+        return _records.SumUpAsync<TDto>(timeRange, shouldCheckPermissions, cancellationToken);
+    }
+
+    public Task<AggregatedIntervalReadResult> GetAggregatedHealthDataByInterval<TDto>(
+        HealthTimeRange timeRange,
+        TimeSpan interval,
+        TimeZoneInfo timeZone,
+        bool shouldCheckPermissions = true,
+        CancellationToken cancellationToken = default)
+        where TDto : HealthMetricBase
+    {
+        return _records.SumUpAsync<TDto>(timeRange, interval, timeZone, shouldCheckPermissions, cancellationToken);
+    }
+
+    public Task<AggregatedIntervalReadResult> GetAggregatedHealthDataByCalendarPeriod<TDto>(
+        HealthTimeRange timeRange,
+        CalendarUnit unit,
+        int count,
+        TimeZoneInfo timeZone,
+        bool shouldCheckPermissions = true,
+        CancellationToken cancellationToken = default)
+        where TDto : HealthMetricBase
+    {
+        return _records.SumUpAsync<TDto>(timeRange, unit, count, timeZone, shouldCheckPermissions, cancellationToken);
+    }
+
+    public Task<WriteHealthDataResult> WriteHealthData<TDto>(
+        TDto item, bool shouldCheckPermissions = true, CancellationToken cancellationToken = default)
+        where TDto : IHealthWritable
+    {
+        return _records.SaveAsync<TDto>([item], shouldCheckPermissions, cancellationToken);
+    }
+
+    public Task<WriteHealthDataResult> WriteHealthData<TDto>(
+        IList<TDto> items, bool shouldCheckPermissions = true, CancellationToken cancellationToken = default)
+        where TDto : IHealthWritable
+    {
+        return _records.SaveAsync(items, shouldCheckPermissions, cancellationToken);
+    }
+
+    public Task<DateTime> GetEarliestAccessibleDateTime<TDto>()
+        where TDto : HealthMetricBase
+    {
+        return _records.GetEarliestDateAsync<TDto>();
     }
 
     public Result<OpenPermissionSettingsError> OpenPermissionSettings()

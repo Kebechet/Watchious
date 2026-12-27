@@ -108,6 +108,41 @@
   </Suppression>
   <Suppression>
     <DiagnosticId>CP0006</DiagnosticId>
+    <Target>M:Watchious.Health.IHealthService.GetAggregatedHealthData``1(Kebechet.Types.Health.Models.Metrics.HealthTimeRange,System.Boolean,System.Threading.CancellationToken)</Target>
+    <Left>lib/net10.0-android36.0/Watchious.Health.dll</Left>
+    <Right>lib/net10.0-android36.0/Watchious.Health.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0006</DiagnosticId>
+    <Target>M:Watchious.Health.IHealthService.GetAggregatedHealthDataByCalendarPeriod``1(Kebechet.Types.Health.Models.Metrics.HealthTimeRange,Kebechet.Types.Health.Enums.CalendarUnit,System.Int32,System.TimeZoneInfo,System.Boolean,System.Threading.CancellationToken)</Target>
+    <Left>lib/net10.0-android36.0/Watchious.Health.dll</Left>
+    <Right>lib/net10.0-android36.0/Watchious.Health.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0006</DiagnosticId>
+    <Target>M:Watchious.Health.IHealthService.GetAggregatedHealthDataByInterval``1(Kebechet.Types.Health.Models.Metrics.HealthTimeRange,System.TimeSpan,System.TimeZoneInfo,System.Boolean,System.Threading.CancellationToken)</Target>
+    <Left>lib/net10.0-android36.0/Watchious.Health.dll</Left>
+    <Right>lib/net10.0-android36.0/Watchious.Health.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0006</DiagnosticId>
+    <Target>M:Watchious.Health.IHealthService.GetEarliestAccessibleDateTime``1</Target>
+    <Left>lib/net10.0-android36.0/Watchious.Health.dll</Left>
+    <Right>lib/net10.0-android36.0/Watchious.Health.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0006</DiagnosticId>
+    <Target>M:Watchious.Health.IHealthService.GetHealthData``1(Kebechet.Types.Health.Models.Metrics.HealthTimeRange,System.Boolean,System.Threading.CancellationToken)</Target>
+    <Left>lib/net10.0-android36.0/Watchious.Health.dll</Left>
+    <Right>lib/net10.0-android36.0/Watchious.Health.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0006</DiagnosticId>
     <Target>M:Watchious.Health.IHealthService.GetPermissionStatuses(System.Collections.Generic.IList{Kebechet.Types.Health.Models.HealthPermissionDto},System.Threading.CancellationToken)</Target>
     <Left>lib/net10.0-android36.0/Watchious.Health.dll</Left>
     <Right>lib/net10.0-android36.0/Watchious.Health.dll</Right>
@@ -123,6 +158,27 @@
   <Suppression>
     <DiagnosticId>CP0006</DiagnosticId>
     <Target>M:Watchious.Health.IHealthService.RequestPermissions(System.Collections.Generic.IList{Kebechet.Types.Health.Models.HealthPermissionDto},System.Boolean,System.Threading.CancellationToken)</Target>
+    <Left>lib/net10.0-android36.0/Watchious.Health.dll</Left>
+    <Right>lib/net10.0-android36.0/Watchious.Health.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0006</DiagnosticId>
+    <Target>M:Watchious.Health.IHealthService.RequestPermissions(System.Collections.Generic.IReadOnlyCollection{System.Type},System.Threading.CancellationToken)</Target>
+    <Left>lib/net10.0-android36.0/Watchious.Health.dll</Left>
+    <Right>lib/net10.0-android36.0/Watchious.Health.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0006</DiagnosticId>
+    <Target>M:Watchious.Health.IHealthService.WriteHealthData``1(``0,System.Boolean,System.Threading.CancellationToken)</Target>
+    <Left>lib/net10.0-android36.0/Watchious.Health.dll</Left>
+    <Right>lib/net10.0-android36.0/Watchious.Health.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0006</DiagnosticId>
+    <Target>M:Watchious.Health.IHealthService.WriteHealthData``1(System.Collections.Generic.IList{``0},System.Boolean,System.Threading.CancellationToken)</Target>
     <Left>lib/net10.0-android36.0/Watchious.Health.dll</Left>
     <Right>lib/net10.0-android36.0/Watchious.Health.dll</Right>
     <IsBaselineSuppression>true</IsBaselineSuppression>
@@ -234,6 +290,41 @@
   </Suppression>
   <Suppression>
     <DiagnosticId>CP0006</DiagnosticId>
+    <Target>M:Watchious.Health.IHealthService.GetAggregatedHealthData``1(Kebechet.Types.Health.Models.Metrics.HealthTimeRange,System.Boolean,System.Threading.CancellationToken)</Target>
+    <Left>lib/net10.0/Watchious.Health.dll</Left>
+    <Right>lib/net10.0/Watchious.Health.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0006</DiagnosticId>
+    <Target>M:Watchious.Health.IHealthService.GetAggregatedHealthDataByCalendarPeriod``1(Kebechet.Types.Health.Models.Metrics.HealthTimeRange,Kebechet.Types.Health.Enums.CalendarUnit,System.Int32,System.TimeZoneInfo,System.Boolean,System.Threading.CancellationToken)</Target>
+    <Left>lib/net10.0/Watchious.Health.dll</Left>
+    <Right>lib/net10.0/Watchious.Health.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0006</DiagnosticId>
+    <Target>M:Watchious.Health.IHealthService.GetAggregatedHealthDataByInterval``1(Kebechet.Types.Health.Models.Metrics.HealthTimeRange,System.TimeSpan,System.TimeZoneInfo,System.Boolean,System.Threading.CancellationToken)</Target>
+    <Left>lib/net10.0/Watchious.Health.dll</Left>
+    <Right>lib/net10.0/Watchious.Health.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0006</DiagnosticId>
+    <Target>M:Watchious.Health.IHealthService.GetEarliestAccessibleDateTime``1</Target>
+    <Left>lib/net10.0/Watchious.Health.dll</Left>
+    <Right>lib/net10.0/Watchious.Health.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0006</DiagnosticId>
+    <Target>M:Watchious.Health.IHealthService.GetHealthData``1(Kebechet.Types.Health.Models.Metrics.HealthTimeRange,System.Boolean,System.Threading.CancellationToken)</Target>
+    <Left>lib/net10.0/Watchious.Health.dll</Left>
+    <Right>lib/net10.0/Watchious.Health.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0006</DiagnosticId>
     <Target>M:Watchious.Health.IHealthService.GetPermissionStatuses(System.Collections.Generic.IList{Kebechet.Types.Health.Models.HealthPermissionDto},System.Threading.CancellationToken)</Target>
     <Left>lib/net10.0/Watchious.Health.dll</Left>
     <Right>lib/net10.0/Watchious.Health.dll</Right>
@@ -249,6 +340,27 @@
   <Suppression>
     <DiagnosticId>CP0006</DiagnosticId>
     <Target>M:Watchious.Health.IHealthService.RequestPermissions(System.Collections.Generic.IList{Kebechet.Types.Health.Models.HealthPermissionDto},System.Boolean,System.Threading.CancellationToken)</Target>
+    <Left>lib/net10.0/Watchious.Health.dll</Left>
+    <Right>lib/net10.0/Watchious.Health.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0006</DiagnosticId>
+    <Target>M:Watchious.Health.IHealthService.RequestPermissions(System.Collections.Generic.IReadOnlyCollection{System.Type},System.Threading.CancellationToken)</Target>
+    <Left>lib/net10.0/Watchious.Health.dll</Left>
+    <Right>lib/net10.0/Watchious.Health.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0006</DiagnosticId>
+    <Target>M:Watchious.Health.IHealthService.WriteHealthData``1(``0,System.Boolean,System.Threading.CancellationToken)</Target>
+    <Left>lib/net10.0/Watchious.Health.dll</Left>
+    <Right>lib/net10.0/Watchious.Health.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0006</DiagnosticId>
+    <Target>M:Watchious.Health.IHealthService.WriteHealthData``1(System.Collections.Generic.IList{``0},System.Boolean,System.Threading.CancellationToken)</Target>
     <Left>lib/net10.0/Watchious.Health.dll</Left>
     <Right>lib/net10.0/Watchious.Health.dll</Right>
     <IsBaselineSuppression>true</IsBaselineSuppression>

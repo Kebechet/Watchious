@@ -331,6 +331,98 @@ public sealed class SimulatedHealthTests : IDisposable
         result.IsSuccess.ShouldBe(isOpened);
     }
 
+    [Fact]
+    public async Task Records_OnWearOS_Throw()
+    {
+        // Arrange
+        var health = CreateHealth(CreateWatch(nameof(PreviewPlatform.WearOS), new()));
+
+        // Act & Assert
+        await Should.ThrowAsync<FeatureNotSupportedException>(
+            () => health.GetHealthData<StepsDto>(LastWeek, cancellationToken: TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task Records_HaveAWeekThatEndsWithToday()
+    {
+        // Arrange
+        var health = CreateHealth(CreateWatch(nameof(PreviewPlatform.watchOS), new() { Speed = 12 }));
+        var cancellationToken = TestContext.Current.CancellationToken;
+        Advance(seconds: 60);
+
+        // Act
+        var days = await health.GetAggregatedHealthDataByCalendarPeriod<StepsDto>(
+            LastWeek, CalendarUnit.Day, 1, TimeZoneInfo.Local, cancellationToken: cancellationToken);
+        var samples = await health.GetHealthData<StepsDto>(LastWeek, cancellationToken: cancellationToken);
+        var rings = await health.GetHealthData<ActivityRingsDto>(LastWeek, cancellationToken: cancellationToken);
+        var nights = await health.GetHealthData<SleepDto>(LastWeek, cancellationToken: cancellationToken);
+        await health.Today.RequestPermission([DailyTotal.Steps], cancellationToken);
+        var today = await health.Today.Get([DailyTotal.Steps]);
+
+        // Assert
+        days.Buckets.Count.ShouldBe(8);
+        days.Buckets.Sum(day => day.Value).ShouldBe(samples.Records.Sum(sample => sample.Count));
+        days.Buckets[^1].Value.ShouldBe(today.Steps!.Value);
+        rings.Records.Count.ShouldBe(8);
+        rings.Records[^1].Day.ShouldBe(today.Day);
+        nights.Records.ShouldContain(sleep => sleep.Stage == SleepStage.Deep);
+    }
+
+    [Fact]
+    public async Task Records_ThatTheAppSaves_AreThereToRead()
+    {
+        // Arrange
+        var health = CreateHealth(CreateWatch(nameof(PreviewPlatform.watchOS), new()));
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var now = _clock.GetUtcNow();
+        var session = new MindfulSessionWriteData { StartTime = now.AddMinutes(-1), EndTime = now };
+
+        // Act
+        var before = await health.GetHealthData<MindfulSessionDto>(LastWeek, cancellationToken: cancellationToken);
+        var saved = await health.WriteHealthData(session, cancellationToken: cancellationToken);
+        var after = await health.GetHealthData<MindfulSessionDto>(LastWeek, cancellationToken: cancellationToken);
+
+        // Assert
+        before.Records.ShouldBeEmpty();
+        var record = after.Records.ShouldHaveSingleItem();
+        record.Id.ShouldBe(saved.RecordIds.ShouldHaveSingleItem());
+        (record.EndTime - record.StartTime).ShouldBe(TimeSpan.FromMinutes(1));
+    }
+
+    // The user's answer to a read can't be told apart from an empty Health, as on the watch.
+    [Fact]
+    public async Task Records_RefusedByTheUser_AreEmpty()
+    {
+        // Arrange
+        var health = CreateHealth(CreateWatch(nameof(PreviewPlatform.watchOS), new() { PermissionAnswer = PermissionStatus.Denied }));
+        var cancellationToken = TestContext.Current.CancellationToken;
+
+        // Act
+        var read = await health.GetHealthData<HeartRateDto>(LastWeek, cancellationToken: cancellationToken);
+        var saved = await health.WriteHealthData(
+            new HydrationWriteData { Timestamp = _clock.GetUtcNow(), Volume = 0.25 }, cancellationToken: cancellationToken);
+
+        // Assert
+        read.IsSuccess.ShouldBeTrue();
+        read.Records.ShouldBeEmpty();
+        saved.Error.ShouldBe(WriteHealthDataError.PermissionDenied);
+    }
+
+    [Fact]
+    public async Task Records_WithoutAskingTheUser_AreRefused()
+    {
+        // Arrange
+        var health = CreateHealth(CreateWatch(nameof(PreviewPlatform.watchOS), new()));
+
+        // Act
+        var result = await health.GetHealthData<HeartRateDto>(LastWeek, shouldCheckPermissions: false, TestContext.Current.CancellationToken);
+
+        // Assert
+        result.Error.ShouldBe(ReadHealthDataError.PermissionDenied);
+    }
+
+    private HealthTimeRange LastWeek => new() { StartTime = _clock.GetLocalNow().Date.AddDays(-7), EndTime = _clock.GetLocalNow().AddMinutes(5) };
+
     private static Task<RequestPermissionResult> AskAsync(IHealthService health, bool canRequestBackgroundRead = false)
     {
         return health.RequestPermissions(WorkoutPermissions, canRequestBackgroundRead, TestContext.Current.CancellationToken);

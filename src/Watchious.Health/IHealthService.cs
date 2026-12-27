@@ -56,6 +56,135 @@ public interface IHealthService
     /// <summary>Opens the watch's settings page for the app, where the user can allow what they refused before.</summary>
     /// <returns>Whether it opened. watchOS has none that an app can open: OpenPermissionSettingsError.NotSupported.</returns>
     Result<OpenPermissionSettingsError> OpenPermissionSettings();
+
+    /// <summary>Asks the user to allow what the app reads and saves in Health, all in one question. Only on an Apple Watch.</summary>
+    /// <remarks>
+    /// The methods below ask by themselves, but each for its own type only. HealthKit asks about each type once and never tells whether
+    /// the app may read.
+    /// </remarks>
+    /// <param name="dataTypes">The types that the app reads and saves, such as typeof(SleepDto) and typeof(MindfulSessionWriteData).</param>
+    /// <param name="cancellationToken">Stops waiting for the answer.</param>
+    /// <returns>Whether the app may save all that it asked to save. True when it asked only to read.</returns>
+    /// <exception cref="FeatureNotSupportedException">The app runs on Wear OS, where only the phone keeps health records.</exception>
+    /// <exception cref="NotSupportedException">The package doesn't offer one of the types.</exception>
+    Task<bool> RequestPermissions(IReadOnlyCollection<Type> dataTypes, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Reads what the Apple Watch has recorded: StepsDto, ActiveCaloriesBurnedDto, HeartRateDto, RestingHeartRateDto, HeartRateVariabilityDto,
+    /// OxygenSaturationDto, Vo2MaxDto, HydrationDto, SleepDto, MindfulSessionDto, StateOfMindDto or ActivityRingsDto.
+    /// </summary>
+    /// <remarks>
+    /// ⚠️ The watch keeps only the last days (<see cref="GetEarliestAccessibleDateTime{TDto}"/>). ⚠️ The watch and the iPhone both record the
+    /// steps, so add them up with <see cref="GetAggregatedHealthData{TDto}"/>, which counts each only once.
+    /// </remarks>
+    /// <typeparam name="TDto">What to read.</typeparam>
+    /// <param name="timeRange">When the records began.</param>
+    /// <param name="shouldCheckPermissions">
+    /// Asks the user first, once for each type. Pass false for a read that nobody waits for: without an answer of the user it then fails with
+    /// ReadHealthDataError.PermissionDenied.
+    /// </param>
+    /// <param name="cancellationToken">Stops waiting.</param>
+    /// <returns>The records, the oldest first. ⚠️ None as well when the user refused: HealthKit doesn't tell.</returns>
+    /// <exception cref="FeatureNotSupportedException">The app runs on Wear OS, where only the phone keeps health records.</exception>
+    /// <exception cref="NotSupportedException">The package doesn't offer the type.</exception>
+    Task<HealthDataReadResult<TDto>> GetHealthData<TDto>(
+        HealthTimeRange timeRange,
+        bool shouldCheckPermissions = true,
+        CancellationToken cancellationToken = default)
+        where TDto : HealthMetricBase;
+
+    /// <summary>
+    /// The sum of the steps, the active energy or the water in a time, or the average of the heart rate, the resting heart rate, the oxygen
+    /// saturation or the VO2 max.
+    /// </summary>
+    /// <typeparam name="TDto">What to add up.</typeparam>
+    /// <param name="timeRange">When the records began.</param>
+    /// <param name="shouldCheckPermissions">As for <see cref="GetHealthData{TDto}"/>.</param>
+    /// <param name="cancellationToken">Stops waiting.</param>
+    /// <returns>The value, or null in it when Health has none for the time.</returns>
+    /// <exception cref="FeatureNotSupportedException">The app runs on Wear OS, where only the phone keeps health records.</exception>
+    /// <exception cref="NotSupportedException">The package doesn't offer the type.</exception>
+    Task<AggregatedReadResult> GetAggregatedHealthData<TDto>(
+        HealthTimeRange timeRange,
+        bool shouldCheckPermissions = true,
+        CancellationToken cancellationToken = default)
+        where TDto : HealthMetricBase;
+
+    /// <summary>As <see cref="GetAggregatedHealthData{TDto}"/>, for each part of the time, such as each hour.</summary>
+    /// <typeparam name="TDto">What to add up.</typeparam>
+    /// <param name="timeRange">The whole time.</param>
+    /// <param name="interval">How long a part is.</param>
+    /// <param name="timeZone">The first part begins at midnight there, on the day of the start.</param>
+    /// <param name="shouldCheckPermissions">As for <see cref="GetHealthData{TDto}"/>.</param>
+    /// <param name="cancellationToken">Stops waiting.</param>
+    /// <returns>The parts for which Health has something.</returns>
+    /// <exception cref="FeatureNotSupportedException">The app runs on Wear OS, where only the phone keeps health records.</exception>
+    /// <exception cref="NotSupportedException">The package doesn't offer the type.</exception>
+    Task<AggregatedIntervalReadResult> GetAggregatedHealthDataByInterval<TDto>(
+        HealthTimeRange timeRange,
+        TimeSpan interval,
+        TimeZoneInfo timeZone,
+        bool shouldCheckPermissions = true,
+        CancellationToken cancellationToken = default)
+        where TDto : HealthMetricBase;
+
+    /// <summary>As <see cref="GetAggregatedHealthData{TDto}"/>, for each day, week, month or year.</summary>
+    /// <typeparam name="TDto">What to add up.</typeparam>
+    /// <param name="timeRange">The whole time.</param>
+    /// <param name="unit">What a part is.</param>
+    /// <param name="count">How many of them a part has.</param>
+    /// <param name="timeZone">The first part begins at midnight there, on the day of the start.</param>
+    /// <param name="shouldCheckPermissions">As for <see cref="GetHealthData{TDto}"/>.</param>
+    /// <param name="cancellationToken">Stops waiting.</param>
+    /// <returns>The parts for which Health has something.</returns>
+    /// <exception cref="FeatureNotSupportedException">The app runs on Wear OS, where only the phone keeps health records.</exception>
+    /// <exception cref="NotSupportedException">The package doesn't offer the type.</exception>
+    Task<AggregatedIntervalReadResult> GetAggregatedHealthDataByCalendarPeriod<TDto>(
+        HealthTimeRange timeRange,
+        CalendarUnit unit,
+        int count,
+        TimeZoneInfo timeZone,
+        bool shouldCheckPermissions = true,
+        CancellationToken cancellationToken = default)
+        where TDto : HealthMetricBase;
+
+    /// <summary>Saves a MindfulSessionWriteData, a HydrationWriteData or a StateOfMindWriteData in Health, on an Apple Watch.</summary>
+    /// <typeparam name="TDto">What to save.</typeparam>
+    /// <param name="item">What to save.</param>
+    /// <param name="shouldCheckPermissions">Asks the user first, once for each type.</param>
+    /// <param name="cancellationToken">Stops waiting for the user's answer.</param>
+    /// <returns>The record's id, or why Health hasn't saved it.</returns>
+    /// <exception cref="FeatureNotSupportedException">The app runs on Wear OS, where only the phone keeps health records.</exception>
+    /// <exception cref="NotSupportedException">The package doesn't offer the type.</exception>
+    Task<WriteHealthDataResult> WriteHealthData<TDto>(
+        TDto item,
+        bool shouldCheckPermissions = true,
+        CancellationToken cancellationToken = default)
+        where TDto : IHealthWritable;
+
+    /// <summary>Saves several at once: all of them or, when it fails, none.</summary>
+    /// <typeparam name="TDto">What to save.</typeparam>
+    /// <param name="items">What to save.</param>
+    /// <param name="shouldCheckPermissions">Asks the user first, once for each type.</param>
+    /// <param name="cancellationToken">Stops waiting for the user's answer.</param>
+    /// <returns>The records' ids in the same order, or why Health hasn't saved them.</returns>
+    /// <exception cref="FeatureNotSupportedException">The app runs on Wear OS, where only the phone keeps health records.</exception>
+    /// <exception cref="NotSupportedException">The package doesn't offer the type.</exception>
+    Task<WriteHealthDataResult> WriteHealthData<TDto>(
+        IList<TDto> items,
+        bool shouldCheckPermissions = true,
+        CancellationToken cancellationToken = default)
+        where TDto : IHealthWritable;
+
+    /// <summary>
+    /// From when on the app can read a type: an Apple Watch keeps only the last days, and the user can allow an app only what is newer than a date.
+    /// </summary>
+    /// <typeparam name="TDto">What the app reads.</typeparam>
+    /// <returns>The time in UTC.</returns>
+    /// <exception cref="FeatureNotSupportedException">The app runs on Wear OS, where only the phone keeps health records.</exception>
+    /// <exception cref="NotSupportedException">The package doesn't offer the type.</exception>
+    Task<DateTime> GetEarliestAccessibleDateTime<TDto>()
+        where TDto : HealthMetricBase;
 }
 
 /// <summary>Records workouts, one at a time, and tells what the watch measures during them.</summary>
