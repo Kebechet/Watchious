@@ -97,11 +97,62 @@ final class TouchTests: XCTestCase {
         waitUntil("isSelected == false", miles)
     }
 
-    private func open(_ route: String) {
+    func testAPullAtTheTopLoadsAgain() {
+        open("/loading", until: "Along the river")
+
+        pull(by: 100)
+        takePicture("loading")
+
+        XCTAssertTrue(control("Evening run").waitForExistence(timeout: 10))
+        XCTAssertLessThan(control("Evening run").frame.minY, control("Along the river").frame.minY)
+        takePicture("loaded")
+        let place = control("Along the river").frame.minY
+        pull(by: 100)
+        // A second new row above it.
+        waitUntil("frame.origin.y > \(place + 20)", control("Along the river"))
+    }
+
+    func testAShortPullLoadsNothing() {
+        open("/loading", until: "Along the river")
+
+        pull(by: 40)
+
+        XCTAssertFalse(control("Evening run").waitForExistence(timeout: 4))
+    }
+
+    // Both go beyond the top, as far as a pull.
+    func testTheCrownAndAFlingLoadNothing() {
+        open("/loading", until: "Along the river")
+
+        XCUIDevice.shared.rotateDigitalCrown(delta: -3)
+        takePicture("crown")
+        app.swipeUp(velocity: .fast)
+        app.swipeUp(velocity: .fast)
+        takePicture("down")
+        app.swipeDown(velocity: .fast)
+        takePicture("up")
+
+        XCTAssertFalse(control("Evening run").waitForExistence(timeout: 4))
+    }
+
+    func testAListThatCanBePulledIsTappedAndScrolled() {
+        open("/loading", until: "Along the river")
+
+        control("Style: Automatic").tap()
+        XCTAssertTrue(control("Style: Plain").waitForExistence(timeout: 5))
+        let place = control("Along the river").frame.minY
+        pull(by: -60)
+        takePicture("scrolled")
+
+        XCTAssertLessThan(control("Along the river").frame.minY, place - 20)
+    }
+
+    // Until the page shows the text, or any.
+    private func open(_ route: String, until text: String? = nil) {
         app.launchArguments = ["--watchious-route=\(route)"]
         app.launch()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 60))
-        XCTAssertTrue(app.staticTexts.firstMatch.waitForExistence(timeout: 30))
+        XCTAssertTrue((text.map { control($0) } ?? app.staticTexts.firstMatch).waitForExistence(timeout: 30))
         takePicture("open")
     }
 
@@ -118,7 +169,12 @@ final class TouchTests: XCTestCase {
         start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: width * screen.width, dy: 0)))
     }
 
-    private func waitUntil(_ condition: String, _ element: XCUIElement) {
+    private func pull(by height: CGFloat) {
+        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45))
+        start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: height)))
+    }
+
+    private func waitUntil(_ condition: String, _ element: Any) {
         let expectation = XCTNSPredicateExpectation(predicate: NSPredicate(format: condition), object: element)
         XCTAssertEqual(XCTWaiter.wait(for: [expectation], timeout: 5), .completed, "\(condition): \(element)")
     }

@@ -1488,7 +1488,7 @@ until the handler's task has ended:
 - `IsRefreshing="true"` shows the same spinner for what the app loads by itself, such as when the page opens.
 - Only a finger pulls. The crown, which scrolls to the top too, never loads anything.
 - ⚠️ Nothing on the screen says that the list can be pulled, and not everybody can do it, so offer a button too.
-- In a tab of a vertical `TabView` a pull at the top of the `List` refreshes, and doesn't turn back to the tab before it.
+- On Wear OS, in a tab of a vertical `TabView`, a pull at the top of the `List` refreshes, and doesn't turn back to the tab before it.
 - An error in the handler goes where [the others](#errors) go, and the spinner disappears.
 - Neither SwiftUI nor the stable Wear Compose has this for a watch, so the gesture is Watchious's own. On Wear OS it becomes
   Material's with Wear Compose 1.8 (https://github.com/Kebechet/Watchious/issues/106).

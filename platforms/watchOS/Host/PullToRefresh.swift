@@ -11,7 +11,6 @@ struct RefreshableList<Rows: View>: View {
     // How many times C# had loaded the rows when the user pulled. It has done so again once it sends another number.
     @State private var refreshesBefore: String?
     @State private var showsSpinner = false
-    @GestureState private var isTouched = false
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.redactionReasons) private var redactionReasons
     @Environment(\.canMove) private var canMove
@@ -20,7 +19,7 @@ struct RefreshableList<Rows: View>: View {
         let refreshes = node.attribute("Refreshes") ?? "0"
         let isRefreshing = node.attribute("IsRefreshing") == "true" || refreshesBefore == refreshes
         let isPullable = node.events["refreshing"] != nil && isEnabled && !redactionReasons.contains(.placeholder)
-        List {
+        let list = List {
             if showsSpinner {
                 ProgressView()
                     .frame(maxWidth: .infinity)
@@ -28,13 +27,18 @@ struct RefreshableList<Rows: View>: View {
             }
             rows
         }
-        // The crown scrolls beyond the top too.
-        .simultaneousGesture(DragGesture(minimumDistance: 0).updating($isTouched) { _, isTouched, _ in isTouched = true }, isEnabled: isPullable)
-        .onChange(of: isTouched) { _, isTouched in
-            pull.isTouched = isTouched
+        Group {
+            if node.events["refreshing"] == nil {
+                list
+            } else {
+                // The crown scrolls beyond the top too, so a pull needs a finger. Every other gesture on the list that hears one from the start
+                // keeps it from scrolling, and its rows from being tapped (TouchTests.swift).
+                list.onLongPressGesture(minimumDuration: 100, maximumDistance: 1000, perform: {}, onPressingChanged: { pull.touch($0) })
+            }
         }
         .onScrollGeometryChange(for: CGFloat.self) { geometry in
-            geometry.contentOffset.y + geometry.contentInsets.top
+            // Further down nothing changes.
+            min(geometry.contentOffset.y + geometry.contentInsets.top, 2)
         } action: { _, offset in
             if pull.scroll(to: offset, isPullable: isPullable && !isRefreshing), let eventHandlerId = node.events["refreshing"] {
                 refreshesBefore = refreshes
@@ -60,26 +64,48 @@ struct RefreshableList<Rows: View>: View {
 private final class Pull {
     // Of the rows. The finger goes about twice as far.
     static let length: CGFloat = 32
+    // The gesture ends as soon as the list scrolls with the finger, which may be a moment before the rows move.
+    private static let handover = Duration.milliseconds(300)
 
     private(set) var distance: CGFloat = 0
     private(set) var isAtTop = true
-    @ObservationIgnored var isTouched = false
-    @ObservationIgnored private var hasLoaded = false
+    @ObservationIgnored private var isTouched = false
+    @ObservationIgnored private var touchedUntil: ContinuousClock.Instant?
+    // Not the end of a fling from further down.
+    @ObservationIgnored private var beganAtTop = false
+    @ObservationIgnored private var isPulled = false
 
-    // Whether the finger has gone far enough. Only once, until the rows are back in their place.
+    func touch(_ isTouched: Bool) {
+        self.isTouched = isTouched
+        if isTouched {
+            beganAtTop = isAtTop
+        } else {
+            touchedUntil = .now
+        }
+    }
+
+    // Whether the finger has now gone far enough, which each touch does only once.
     func scroll(to offset: CGFloat, isPullable: Bool) -> Bool {
         // A view that reads one of these is updated each time it is set.
         if isAtTop != (offset <= 1) {
             isAtTop.toggle()
         }
-        hasLoaded = hasLoaded && offset < 0
-        let pulled = isPullable && !hasLoaded ? max(-offset, 0) : 0
-        hasLoaded = hasLoaded || (isTouched && pulled >= Self.length)
-        let shown = hasLoaded ? 0 : pulled
+        if offset > -1 {
+            isPulled = false
+        } else if beganAtTop, isTouched || touchedUntil.map({ $0.duration(to: .now) < Self.handover }) == true {
+            isPulled = true
+        }
+        let pulled = isPulled && isPullable ? -offset : 0
+        let isFarEnough = pulled >= Self.length
+        if isFarEnough {
+            isPulled = false
+            beganAtTop = false
+        }
+        let shown = isFarEnough ? 0 : pulled
         if distance != shown {
             distance = shown
         }
-        return hasLoaded && pulled > 0
+        return isFarEnough
     }
 }
 
