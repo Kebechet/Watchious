@@ -70,6 +70,7 @@ private struct AppleWorkout: Encodable {
     let activities: [WorkoutActivity]
     let heartRateZones: [HeartRateZone]
     var effortScore: Double?
+    var probe: String?
 }
 
 enum WatchiousAppleWorkouts {
@@ -78,7 +79,10 @@ enum WatchiousAppleWorkouts {
 
     private static var store: HKHealthStore { WatchiousWorkout.shared.store }
 
+    nonisolated(unsafe) static var updates = 0
+
     static func report(_ update: HKLiveWorkoutZoneUpdate) {
+        updates += 1
         guard let group = update.zoneGroup, group.configuration.quantityType == heartRate, let current = update.currentZoneDuration,
               let place = group.zoneDurations.firstIndex(where: { $0.zone.index == current.zone.index }) else {
             return
@@ -99,7 +103,14 @@ enum WatchiousAppleWorkouts {
             session.workoutConfiguration, builder.startDate ?? session.startDate ?? Date(), nil, builder.elapsedTime, builder.statistics)
         let workout = AppleWorkout(
             activities: activities.isEmpty ? [own] : activities, heartRateZones: HeartRateZone.from(builder.zoneGroup(for: heartRate)))
-        WatchiousHealthAnswers.answer(token, [workout], nil)
+        var probed = workout
+        let types = (builder.dataSource?.typesToCollect ?? []).map { $0.identifier.replacingOccurrences(of: "HKQuantityTypeIdentifier", with: "") }.sorted()
+        let sports = builder.workoutActivities.map { "\($0.workoutConfiguration.activityType.rawValue) \($0.startDate.timeIntervalSince(builder.startDate ?? .now)) \($0.endDate == nil)" }
+        let group = builder.zoneGroup(for: heartRate)
+        probed.probe = "types \(types) sports \(sports) current \(String(describing: builder.currentWorkoutActivity?.workoutConfiguration.activityType.rawValue)) "
+            + "session \(session.state.rawValue) source \(String(describing: group?.configuration.source)) index \(group?.zoneDurations.map(\.zone.index) ?? []) "
+            + "updates \(updates) elapsed \(builder.elapsedTime) metadata \(builder.metadata) laps \(builder.workoutEvents.map { "\($0.type.rawValue) \($0.dateInterval.duration)" })"
+        WatchiousHealthAnswers.answer(token, [probed], nil)
     }
 
     static func getSaved(_ id: String, _ token: Int64) {
@@ -107,10 +118,14 @@ enum WatchiousAppleWorkouts {
             guard let workout = try await find(id) else {
                 return [AppleWorkout]()
             }
+            let efforts = try await getEffort(workout)
+            let all = try? await HKSampleQueryDescriptor(predicates: [.quantitySample(type: effortScore)], sortDescriptors: [SortDescriptor(\.endDate)]).result(for: store)
             return [AppleWorkout(
                 activities: workout.workoutActivities.map { WorkoutActivity($0) },
                 heartRateZones: HeartRateZone.from(workout.zoneGroup(for: heartRate)),
-                effortScore: try await getEffort(workout).last?.quantity.doubleValue(for: .appleEffortScore()))]
+                effortScore: efforts.last?.quantity.doubleValue(for: .appleEffortScore()),
+                probe: "metadata \(String(describing: workout.metadata)) efforts \(efforts.map { "\($0.quantity) \($0.sourceRevision.source == .default())" }) all \(all?.count ?? -1) "
+                    + "sports \(workout.workoutActivities.map { "\($0.workoutConfiguration.activityType.rawValue) \($0.startDate.timeIntervalSince(workout.startDate)) \($0.duration)" }) duration \(workout.duration) events \((workout.workoutEvents ?? []).map { "\($0.type.rawValue) \($0.dateInterval.duration)" })")]
         }
     }
 

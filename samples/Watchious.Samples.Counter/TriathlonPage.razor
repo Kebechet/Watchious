@@ -26,6 +26,7 @@
             <Button Text="End" OnClick="EndAsync" />
         }
         <Label Style="TextStyle.Caption">@status</Label>
+        <Label Style="TextStyle.Caption">@("P: " + details?.Probe)</Label>
         @foreach (var activity in details?.Activities ?? [])
         {
             <Label @key="activity.StartTime">@Format(activity)</Label>
@@ -46,6 +47,8 @@
                 <Button Text="Save" OnClick="SaveEffortAsync" />
             </Section>
         }
+        <Button Text="Probe" OnClick="ProbeAsync" />
+        <Label Style="TextStyle.Caption">@probe</Label>
     }
 </List>
 
@@ -109,6 +112,48 @@
             nextSport = 0;
             await BeginNextAsync();
         });
+    }
+
+    private string probe = "";
+
+    private async Task ProbeAsync()
+    {
+        try
+        {
+            var own = await AppleWorkouts.GetHeartRateZones();
+            probe += "own " + string.Join(" / ", own.Select(Format));
+        }
+        catch (Exception exception)
+        {
+            probe += " own: " + exception.GetType().Name + exception.Message;
+        }
+
+        foreach (var (start, next) in new[] { (ActivityType.Running, ActivityType.Cycling), (ActivityType.Running, ActivityType.Running), (ActivityType.SwimBikeRun, ActivityType.Yoga) })
+        {
+            try
+            {
+                await Health.Activity.Start(start);
+                await Task.Delay(1500);
+                try
+                {
+                    await AppleWorkouts.BeginActivity(next);
+                    probe += $" | {start}>{next} ok ";
+                }
+                catch (Exception exception)
+                {
+                    probe += $" | {start}>{next}: {exception.GetType().Name} {exception.Message} ";
+                }
+
+                await Task.Delay(1500);
+                var running = await AppleWorkouts.GetDetails();
+                probe += $" running {running is not null} {running?.Probe}";
+                await Health.Activity.End();
+            }
+            catch (Exception exception)
+            {
+                probe += $" | {start}: {exception.GetType().Name} {exception.Message} ";
+            }
+        }
     }
 
     private Task BeginNextAsync()
