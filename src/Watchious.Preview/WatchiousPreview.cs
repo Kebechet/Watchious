@@ -23,6 +23,9 @@ public sealed class WatchiousPreviewOptions
     /// <summary>Where the app's images (Resources/Images) are; Watchious.Sdk copies them next to the preview.</summary>
     public string ImagesDirectory { get; set; } = Path.Combine(AppContext.BaseDirectory, "Resources", "Images");
 
+    /// <summary>Where the app's fonts (Resources/Fonts) are; Watchious.Sdk copies them next to the preview.</summary>
+    public string FontsDirectory { get; set; } = Path.Combine(AppContext.BaseDirectory, "Resources", "Fonts");
+
     /// <summary>
     /// Where the routes are that the simulated watch's user can follow (*.gpx), and what its phone answers (phone.json).
     /// </summary>
@@ -118,6 +121,7 @@ public static class WatchiousPreview
         web.MapPageResources("simulation.js", "preview.js", "watches.js", "preview.css", PageResources.IconFont);
         web.MapRunningCode();
         web.MapGet("/images/{name}", (string name) => PreviewImages.Find(options.ImagesDirectory, name));
+        web.MapGet("/fonts/{name}", (string name) => PreviewFonts.Find(options.FontsDirectory, name));
         web.Map("/session", async context =>
         {
             if (!context.WebSockets.IsWebSocketRequest)

@@ -24,7 +24,9 @@ struct LabelNode: View {
     @ViewBuilder
     private var shownText: some View {
         let style = node.attribute("Style")
-        let font = isInSectionPart && style == "Body" ? nil : TextFont(named: style)
+        let isAsAround = isInSectionPart && style == "Body"
+        // SwiftUI doesn't tell the size of a section's header or footer, which one of the app's own fonts needs.
+        let font = isAsAround ? (node.attribute("FontFamily") == nil ? nil : .sectionPart) : TextFont(named: style)
         let hasRollingDigits = node.hasRollingDigits
         if hasRollingDigits, canMove, let interval = node.timerInterval {
             RollingTimer(interval: interval, countsDown: node.countsDown) { text, seconds in
@@ -46,6 +48,7 @@ struct StyledText: View {
     let font: TextFont?
     // Of a Label whose digits roll.
     var number: Double?
+    @Environment(\.appTheme) private var theme
     // What a point becomes at the text size the user picked. As with Apple's styles, a large text grows less.
     @ScaledMetric(relativeTo: .body) private var hundredPoints: CGFloat = 100
     @ScaledMetric(relativeTo: .largeTitle) private var hundredLargePoints: CGFloat = 100
@@ -84,6 +87,10 @@ struct StyledText: View {
     }
 
     private var shownFont: Font? {
+        if let name = theme.fontName(of: node) {
+            let ownFont = Font.custom(name, fixedSize: points)
+            return font?.hasEqualDigits == true ? ownFont.monospacedDigit() : ownFont
+        }
         guard let size = node.number("FontSize") ?? font?.size else {
             return font?.font(size: nil)
         }
@@ -94,6 +101,7 @@ struct StyledText: View {
 // One of TextStyle.cs.
 struct TextFont {
     static let button = TextFont(.body, weight: .medium)
+    static let sectionPart = TextFont(.footnote)
 
     let style: Font.TextStyle
     // The style's own, for a text with a size of its own.

@@ -44,6 +44,9 @@ internal sealed class WatchiousNavigationRoot : ComponentBase, IDisposable
     [Inject]
     private WatchiousTexts Texts { get; set; } = default!;
 
+    [Inject]
+    private FontCollection Fonts { get; set; } = default!;
+
     // Blazor disposes the root before the pages in it.
     public void Dispose()
     {
@@ -82,34 +85,35 @@ internal sealed class WatchiousNavigationRoot : ComponentBase, IDisposable
         // Another number each time, for a host that has to show the pages again that the user has left.
         builder.AddAttribute(12, "CancelledBackCount", _cancelledBackCount == 0 ? null : ProtocolValue.Of(_cancelledBackCount));
         builder.AddAttribute(13, "FlowDirection", ToProtocol(Theme.FlowDirection));
+        builder.AddAttribute(14, "Fonts", Fonts.ToProtocol());
         foreach (var entry in Navigation.Entries)
         {
             var page = _pages.GetValueOrDefault(entry.Id);
             // Of a page that failed, only its error is left, which the user can always leave.
             var backPage = HasFailed(entry.Id) ? null : page;
-            builder.OpenElement(14, "Page");
+            builder.OpenElement(15, "Page");
             builder.SetKey(entry.Id);
-            builder.AddAttribute(15, "Route", entry.Route);
-            builder.AddAttribute(16, "IsModal", entry.IsModal ? ProtocolValue.Of(true) : null);
-            builder.AddAttribute(17, "Background", PageBackground.Resolve(page, Theme));
-            builder.AddAttribute(18, "BackgroundAnimation", page?.BackgroundAnimation?.ToProtocol());
-            builder.AddAttribute(19, "Title", string.IsNullOrEmpty(page?.Title) ? null : page.Title);
-            builder.AddAttribute(20, "IsBackEnabled", backPage?.IsBackEnabled is false ? ProtocolValue.Of(false) : null);
-            builder.AddAttribute(21, "FlowDirection", ToProtocol(page?.FlowDirection));
+            builder.AddAttribute(16, "Route", entry.Route);
+            builder.AddAttribute(17, "IsModal", entry.IsModal ? ProtocolValue.Of(true) : null);
+            builder.AddAttribute(18, "Background", PageBackground.Resolve(page, Theme));
+            builder.AddAttribute(19, "BackgroundAnimation", page?.BackgroundAnimation?.ToProtocol());
+            builder.AddAttribute(20, "Title", string.IsNullOrEmpty(page?.Title) ? null : page.Title);
+            builder.AddAttribute(21, "IsBackEnabled", backPage?.IsBackEnabled is false ? ProtocolValue.Of(false) : null);
+            builder.AddAttribute(22, "FlowDirection", ToProtocol(page?.FlowDirection));
             if (backPage?.HandlesBack is true && entry != Navigation.Entries[0])
             {
-                builder.AddAttribute(22, "onbackpressed", EventCallback.Factory.Create<NativeEventArgs>(this, () => OnBackPressedAsync(entry.Id, backPage)));
+                builder.AddAttribute(23, "onbackpressed", EventCallback.Factory.Create<NativeEventArgs>(this, () => OnBackPressedAsync(entry.Id, backPage)));
             }
 
-            builder.OpenComponent<PageErrorBoundary>(23);
-            builder.AddComponentParameter(24, nameof(PageErrorBoundary.ChildContent), (RenderFragment)(content => BuildPage(content, entry)));
-            builder.AddComponentParameter(25, nameof(PageErrorBoundary.HasFailedChanged), (Action)StateHasChanged);
-            builder.AddComponentReferenceCapture(26, boundary => _boundaries[entry.Id] = (PageErrorBoundary)boundary);
+            builder.OpenComponent<PageErrorBoundary>(24);
+            builder.AddComponentParameter(25, nameof(PageErrorBoundary.ChildContent), (RenderFragment)(content => BuildPage(content, entry)));
+            builder.AddComponentParameter(26, nameof(PageErrorBoundary.HasFailedChanged), (Action)StateHasChanged);
+            builder.AddComponentReferenceCapture(27, boundary => _boundaries[entry.Id] = (PageErrorBoundary)boundary);
             builder.CloseComponent();
             builder.CloseElement();
         }
 
-        builder.OpenComponent<DialogView>(27);
+        builder.OpenComponent<DialogView>(28);
         builder.CloseComponent();
         builder.CloseElement();
     }

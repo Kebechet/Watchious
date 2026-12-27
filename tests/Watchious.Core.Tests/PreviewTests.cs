@@ -180,6 +180,27 @@ public class PreviewTests
         patches.ShouldNotBeEmpty();
     }
 
+    [Theory]
+    [InlineData("Inter.ttf", "font/ttf")]
+    [InlineData("Icons.OTF", "font/otf")]
+    public async Task Font_IsTheFileOfTheApp(string name, string mediaType)
+    {
+        // Arrange
+        var fonts = Directory.CreateTempSubdirectory("watchious").FullName;
+        await File.WriteAllBytesAsync(Path.Combine(fonts, name), [1, 2, 3], TestContext.Current.CancellationToken);
+        var options = new WatchiousPreviewOptions { Url = "http://127.0.0.1:0", OpenBrowser = false, FontsDirectory = fonts };
+        await using var server = WatchiousPreview.Start(CounterApp.CreateWatchiousApp, options);
+        await server.StartAsync(TestContext.Current.CancellationToken);
+        using var client = new HttpClient { BaseAddress = new Uri(server.Urls.First()) };
+
+        // Act
+        var font = await client.GetAsync($"/fonts/{name}", TestContext.Current.CancellationToken);
+
+        // Assert
+        font.EnsureSuccessStatusCode();
+        font.Content.Headers.ContentType!.MediaType.ShouldBe(mediaType);
+    }
+
     [Fact]
     public async Task Page_ServesTheRendererAndItsStyles()
     {

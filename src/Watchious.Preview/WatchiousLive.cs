@@ -37,6 +37,9 @@ public sealed class WatchiousLiveOptions
     /// <summary>Where the app's images are, as WatchiousPreviewOptions.ImagesDirectory.</summary>
     public string ImagesDirectory { get; set; } = Path.Combine(AppContext.BaseDirectory, "Resources", "Images");
 
+    /// <summary>Where the app's fonts are, as WatchiousPreviewOptions.FontsDirectory.</summary>
+    public string FontsDirectory { get; set; } = Path.Combine(AppContext.BaseDirectory, "Resources", "Fonts");
+
     /// <summary>
     /// Where the simulated watch's routes and phone answers are, as WatchiousPreviewOptions.SimulationDirectory.
     /// </summary>
@@ -73,6 +76,7 @@ public sealed class WatchiousLiveOptions
 //   POST /live/stop?session=...               ends the session
 //   GET  /images and /images/<name>           the names of the app's images, and one of them, for the Wear OS live host,
 //                                             whose APK has none of them
+//   GET  /fonts and /fonts/<name>             the same for the files of its fonts
 // A browser gets the page of LivePages at http://<this>/<token>/.
 // A session whose live host asks for nothing for a minute ends too: the live host is gone.
 public static class WatchiousLive
@@ -145,6 +149,8 @@ public static class WatchiousLive
         web.MapPageResources("live.js", "simulation.js", "preview.css");
         web.MapRunningCode();
         web.MapGet("/images", () => PreviewImages.List(options.ImagesDirectory));
+        web.MapGet("/fonts", () => PreviewFonts.List(options.FontsDirectory));
+        web.MapGet("/fonts/{name}", (string name) => PreviewFonts.Find(options.FontsDirectory, name));
         web.MapGet("/images/{name}", (string name, HttpResponse response) => PreviewImages.FindPicture(options.ImagesDirectory, name, response));
         web.Map("/live/page", async (HttpContext context, LiveSessions sessions, IHostApplicationLifetime lifetime) =>
         {
