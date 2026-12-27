@@ -99,62 +99,63 @@ final class ProbeTests: XCTestCase {
         turn(0.2, "after back")
     }
 
-    func test01() { walk("mode=retry") }
-    func test02() { walk("mode=retry", "interactions=edit") }
-    func test03() { walk("mode=retry", "interactions=edit", "push=link") }
-    func test04() { walk("design=owner") }
-    func test05() { walk("design=owner", "interactions=edit") }
-    func test06() { walk("design=owner", "push=link") }
-    func test07() { walk("design=overlay") }
-    func test08() { walk("design=overlay", "push=link") }
-    func test09() { walk("design=overlay", "pushed=false") }
-    func test10() { walk("design=overlay", "container=scroll", "push=link") }
-    func test11() { walk("design=background", "push=link") }
-    func test12() { walk("design=overlay", "interactions=edit", "push=link") }
-    func test13() { walk("mode=plain") }
-
-    // How far a turn goes.
-    func test20() {
-        for sensitivity in ["high", "medium", "low"] {
-            for design in ["overlay", "rows"] {
-                open("design=\(design)", "mode=delay7", "single=true", "sens=\(sensitivity)")
-                tap("H ")
-                turn(0.5, "")
-                turn(0.5, "")
-                turn(-1, "")
-            }
-        }
+    private func natives(_ arguments: String...) {
+        name_ = arguments.joined(separator: " ")
+        read = 0
+        app.launchArguments = (arguments + ["design=overlay", "native=true", "push=link"]).map { "--" + $0 }
+        app.launch()
+        _ = app.descendants(matching: .any)["log"].firstMatch.waitForExistence(timeout: 30)
+        app.buttons["Open"].firstMatch.tap()
+        pause(2.5)
+        note("opened", picture: true)
+        turn(0.2, "after opening")
+        slider()
+        turn(0.2, "with the slider")
+        tap("H ")
+        turn(0.2, "with H")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8)).tap()
+        pause(1)
+        note("tapped the wheel", picture: true)
+        turn(0.2, "with the wheel")
+        tap("H ")
+        turn(0.2, "with H again")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.82)).press(
+            forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.74)), withVelocity: .slow, thenHoldForDuration: 0.1)
+        pause(1.5)
+        note("dragged the wheel", picture: true)
+        turn(0.2, "after the drag")
+        slider()
+        turn(0.2, "with the slider again")
+        toTop()
+        turn(0.2, "after scrolling")
     }
+
+    private func slider() {
+        let slider = app.sliders.firstMatch
+        if slider.exists {
+            slider.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.5)).tap()
+            pause(1)
+        }
+        note("tapped the slider \(slider.exists)", picture: true)
+    }
+
+    func test01() { natives("nf=off", "first=H") }
+    func test02() { natives("nf=off", "first=S") }
+    func test03() { natives("nf=off", "first=W") }
+    func test04() { natives("nf=off", "first=nil") }
+    func test05() { natives("nf=turn", "first=H") }
+    func test06() { natives("nf=turn", "first=S") }
+    func test07() { natives("nf=turn", "first=W") }
+    func test08() { natives("nf=turn", "first=nil") }
+    func test09() { natives("nf=watch", "first=nil") }
+    func test10() { natives("nf=watch", "first=W") }
 
     func test21() {
         for design in ["overlay", "rows"] {
-            open("design=\(design)", "mode=delay7", "single=true", "wrap=true")
+            open("design=\(design)", "mode=delay7", "single=true", "wrap=true", "sens=medium")
             tap("H ")
-            for _ in 0..<14 { turn(0.03, "") }
-            for _ in 0..<14 { turn(-0.03, "") }
-        }
-    }
-
-    // Do SwiftUI's own controls take the crown from the page's, and give it back?
-    func test22() {
-        for design in ["overlay", "owner"] {
-            open("design=\(design)", "native=true", "push=link")
-            turn(0.1, "after opening")
-            let slider = app.sliders.firstMatch
-            if slider.exists {
-                slider.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
-                pause(1)
-            }
-            note("tapped the slider \(slider.exists)", picture: true)
-            turn(0.1, "with the slider")
-            tap("H ")
-            turn(0.1, "with H")
-            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.62)).tap()
-            pause(1)
-            note("tapped the wheel", picture: true)
-            turn(0.1, "with the wheel")
-            tap("H ")
-            turn(0.1, "with H again")
+            for _ in 0..<5 { turn(0.25, "") }
+            for _ in 0..<5 { turn(-0.25, "") }
         }
     }
 }

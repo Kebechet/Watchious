@@ -27,6 +27,8 @@ struct Options {
     static let isEdit = value("interactions") == "edit"
     static let isPushedByLink = value("push") == "link"
     static let hasNative = value("native") == "true"
+    static let native = value("nf") ?? "none"
+    static let first = value("first") == "nil" ? nil : value("first") ?? "H"
     static var interactions: FocusInteractions { isEdit ? .edit : .automatic }
     static var sensitivity: DigitalCrownRotationalSensitivity? {
         switch value("sens") {
@@ -413,10 +415,8 @@ extension View {
 
 // The page knows who has the crown, whatever SwiftUI says.
 struct OwnerPage: View {
-    @State private var owner: String? = "H"
-    @State private var values: [String: Double] = ["H": Options.isWrapping ? 5 : 500, "M": 500, "L": 500]
-    @State private var slider = 500.0
-    @State private var wheel = 500
+    @State private var owner: String? = Options.first
+    @State private var values: [String: Double] = ["H": Options.isWrapping ? 5 : 500, "M": 500, "L": 500, "S": 500, "W": 500]
     @FocusState private var receiver: Bool
 
     var body: some View {
@@ -425,8 +425,6 @@ struct OwnerPage: View {
             .onChange(of: owner) { _, owner in
                 Log.shared.add("owner=\(owner ?? "nil")")
             }
-            .onChange(of: slider) { _, value in Log.shared.add("S\(Int(value))") }
-            .onChange(of: wheel) { _, value in Log.shared.add("W\(value)") }
             .onChange(of: values) { old, new in
                 for (name, value) in new where Int(old[name]!.rounded()) != Int(value.rounded()) {
                     Log.shared.add("\(name)\(Int(value.rounded()))")
@@ -446,10 +444,14 @@ struct OwnerPage: View {
         }
     }
 
+    private var isReceiving: Bool {
+        owner != nil && !(Options.native == "turn" && ["S", "W"].contains(owner))
+    }
+
     private var receiving: some View {
         Color.clear
             .frame(width: 1, height: 1)
-            .focusable(owner != nil, interactions: Options.interactions)
+            .focusable(isReceiving, interactions: Options.interactions)
             .focused($receiver)
             .digitalCrownRotation(
                 Binding(get: { values[owner ?? "H"]! }, set: { if let owner { values[owner] = $0 } }),
@@ -457,12 +459,17 @@ struct OwnerPage: View {
                 isContinuous: Options.isWrapping, isHapticFeedbackEnabled: true)
             .onChange(of: receiver) { _, has in Log.shared.add(has ? "R+" : "R-") }
             .task(id: owner) {
-                if owner == nil {
+                if !isReceiving {
                     receiver = false
                 } else {
                     await take($receiver, "R")
                 }
             }
+    }
+
+    // A native one that the user changed has the crown from then on.
+    private func value(of name: String) -> Binding<Double> {
+        Binding(get: { values[name]! }, set: { values[name] = $0; owner = name })
     }
 
     private func sensitivity(of owner: String?) -> DigitalCrownRotationalSensitivity {
@@ -487,13 +494,16 @@ struct OwnerPage: View {
             Text("First")
             crowned("H")
             if Options.hasNative {
-                Slider(value: $slider, in: 490...510, step: 1)
-                Picker("Wheel", selection: $wheel) {
+                Slider(value: value(of: "S"), in: 490...510, step: 1)
+                    .modifier(NativeFocus(name: "S", isOwner: owner == "S"))
+                Picker("Wheel", selection: Binding(get: { Int(values["W"]!.rounded()) }, set: { value(of: "W").wrappedValue = Double($0) })) {
                     ForEach(480..<520, id: \.self) { Text("\($0)").tag($0) }
                 }
                 .pickerStyle(.wheel)
                 .labelsHidden()
                 .frame(height: 40)
+                .modifier(NativeFocus(name: "W", isOwner: owner == "W"))
+                .simultaneousGesture(TapGesture().onEnded { owner = "W" })
             }
             if !Options.isSingle {
                 crowned("M")
@@ -521,6 +531,40 @@ struct OwnerPage: View {
                 .simultaneousGesture(TapGesture().onEnded { owner = name })
         } else {
             text.simultaneousGesture(TapGesture().onEnded { owner = name })
+        }
+    }
+}
+
+// SwiftUI's own controls beside the receiver.
+struct NativeFocus: ViewModifier {
+    let name: String
+    let isOwner: Bool
+    @FocusState private var own: Bool
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        switch Options.native {
+        case "off":
+            content.focusable(false)
+        case "turn":
+            content
+                .focusable(isOwner)
+                .focused($own)
+                .onChange(of: own) { _, own in Log.shared.add(name + (own ? "+" : "-")) }
+                .task(id: isOwner) {
+                    if isOwner { await take($own, name) }
+                }
+        case "watch":
+            content
+                .focused($own)
+                .onChange(of: own) { _, own in Log.shared.add(name + (own ? "+" : "-")) }
+                .task(id: isOwner) {
+                    if isOwner { await take($own, name) }
+                }
+        case "disabled":
+            content.focusEffectDisabled().focusable(false)
+        default:
+            content
         }
     }
 }
