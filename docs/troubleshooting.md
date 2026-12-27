@@ -253,7 +253,7 @@ reaches over ssh with a key ("From Windows" under
 them, such as `-p:ApplicationId=...`. The Mac's build uses the project's own value. Set the property in the project file or in a
 `Directory.Build.props`. These go to the Mac anyway: `Configuration`, `RuntimeIdentifier`, `ApplicationVersion`,
 `ApplicationDisplayVersion`, `BuildIpa`, the signing properties (`CodesignKey`, `CodesignProvision`, `CodesignEntitlements`,
-`WatchiousContainerProvision`, `WatchiousAutomaticProvisioning`, `WatchiousDevelopmentTeam`, `WatchiousAppStoreConnect…`), `WatchiousDevice`, `WatchiousLaunchArguments`, `WatchiousCompanionAppBundleIdentifier`,
+`WatchiousContainerProvision`, `WatchiousExtensionProvision`, `WatchiousAutomaticProvisioning`, `WatchiousDevelopmentTeam`, `WatchiousAppStoreConnect…`), `WatchiousDevice`, `WatchiousLaunchArguments`, `WatchiousCompanionAppBundleIdentifier`,
 `WatchiousRuntimeSession`, `WatchiousTestedIOSSdkVersions`, and live mode's port and URL.
 
 ### WATCHIOUS020
@@ -272,6 +272,8 @@ profiles lack. [Signing for an Apple Watch](../README.md#signing-for-an-apple-wa
   the Mac runs first, such as a script that unlocks it with `security unlock-keychain`.
 - **An App Store package** (`BuildIpa`) needs two App Store profiles: the watch app's (`CodesignProvision`) and one for
   `ApplicationId`, the iPhone stub around it (`WatchiousContainerProvision`).
+- **It is about an extension:** each `WatchiousWatchOSExtension` has an App ID and a profile of its own, with the capabilities of its
+  own entitlements, such as the App Group (`WatchiousExtensionProvision`).
 
 ### WATCHIOUS021
 
@@ -283,6 +285,12 @@ dot. Give both projects the same `ApplicationId`, or set `WatchiousBundleIdentif
 *Error.* The watch app inside an iPhone app has another version than the iPhone app, which App Store Connect refuses. The build
 passes the iPhone project's `ApplicationDisplayVersion` and `ApplicationVersion` on to the watch app, but a `CFBundleShortVersionString`
 or `CFBundleVersion` in the watch project's `Platforms/watchOS/Info.plist` wins over them. Remove both keys there.
+
+### WATCHIOUS040
+
+*Error.* A `WatchiousWatchOSExtension` can't go into the watch app: it is no folder with Swift files and no `.appex`, its bundle
+identifier isn't the watch app's with a dot and a name after it, or two of them have the same name. [How to add
+one](system-integration.md#complications-and-widgets-on-an-apple-watch).
 
 ### WATCHIOUS023
 

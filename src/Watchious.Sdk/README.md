@@ -291,6 +291,31 @@ A package of your own states its needs in its `build/<package id>.targets`:
 </ItemGroup>
 ```
 
+## Widget extensions on watchOS
+
+Complications and Smart Stack widgets are in a program of their own inside the watch app, written in Swift. The item names its
+folder, and the build compiles, signs and packs it with the app ([a complete
+example](https://github.com/Kebechet/Watchious/blob/main/docs/system-integration.md#complications-and-widgets-on-an-apple-watch)):
+
+```xml
+<ItemGroup>
+  <WatchiousWatchOSExtension Include="Platforms/watchOS/Widgets" />
+</ItemGroup>
+```
+
+| Metadata | What it sets | Default |
+|---|---|---|
+| `BundleIdentifier` | the extension's identifier, which has to be the watch app's with a dot and a name after it | the watch app's and the folder's name |
+| `DisplayName` | the name under which the watch lists the widgets | `ApplicationTitle` |
+| `Entitlements` | the property list with its entitlements | `Entitlements.plist` in the folder |
+| `CodesignProvision` | its provisioning profile for a real Apple Watch: a file, or an installed profile's UUID or name | the property `WatchiousExtensionProvision`, or what the build finds on the Mac |
+
+- **In the folder:** the Swift files, and optionally an `Info.plist`, an `Assets.xcassets`, `*.xcstrings` and any other file,
+  which goes into the extension as it is. The build writes the rest of the Info.plist: the folder's own keys win, but the
+  version is always the app's.
+- **An extension of another kind** than WidgetKit's names its `NSExtension` in the folder's `Info.plist`.
+- **An extension built with Xcode** goes in with the path of its `.appex` instead of the folder.
+
 ## The doctor
 
 ```bash
