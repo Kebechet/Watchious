@@ -51,6 +51,7 @@ public sealed class MainPage : ContentPage
                     CreateButton("Ask the watch", AskAsync),
                     CreateButton("Update the context", UpdateContextAsync),
                     CreateButton("Transfer an info", TransferAsync),
+                    CreateButton("Break on the watch", StartBreakAsync),
                     CreateButton("Send a workout", SendWorkoutAsync),
                     CreateButton("Transfer 1 MB", TransferFileAsync),
                     CreateButton("Sign the watch in", SignWatchInAsync),
@@ -107,7 +108,7 @@ public sealed class MainPage : ContentPage
         Log(_status.Text);
     }
 
-    // For tests on real devices with no one at the phone: --watchious-phone=check,hello,ask,context,info,workout,file,allow presses
+    // For tests on real devices with no one at the phone: --watchious-phone=check,hello,ask,context,info,break,workout,file,allow presses
     // those buttons at start, and the log also goes to the console (xcrun devicectl device process launch --console).
     private async Task RunLaunchActionsAsync()
     {
@@ -127,6 +128,7 @@ public sealed class MainPage : ContentPage
                 "ask" => AskAsync,
                 "context" => UpdateContextAsync,
                 "info" => TransferAsync,
+                "break" => StartBreakAsync,
                 "workout" => SendWorkoutAsync,
                 "file" => TransferFileAsync,
                 "allow" => AllowWorkoutsAsync,
@@ -208,6 +210,23 @@ public sealed class MainPage : ContentPage
         _transfers++;
         await _messaging.TransferUserInfoAsync(new Dictionary<string, object> { ["plan"] = $"Plan {_transfers}", ["sets"] = 4 });
         Log($"Info {_transfers} on its way");
+    }
+
+    // Five minutes, which the watch counts down on its watch face with the app closed (BreakFromAfar.cs in the Counter sample).
+    private async Task StartBreakAsync()
+    {
+        const string key = "break";
+        var end = DateTimeOffset.UtcNow.AddMinutes(5).ToString("O");
+#if IOS
+        if (WatchFaceTransfer.TrySend(key, end))
+        {
+            Log("Break on its way to the watch face");
+            return;
+        }
+
+#endif
+        await _messaging.TransferUserInfoAsync(new Dictionary<string, object> { [key] = end });
+        Log("Break on its way");
     }
 
     // The watch reads "payload" with TryGetPayload.

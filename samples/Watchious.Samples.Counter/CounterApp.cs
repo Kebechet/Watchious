@@ -40,6 +40,9 @@ public static class CounterApp
         builder.Services.AddHostEvents();
         builder.Services.AddPushNotifications();
         builder.Services.AddPushHandler<PushLog>();
+        builder.Services.AddSingleton<Breaks>();
+        builder.Services.AddPhoneMessageHandler<BreakFromAfar>();
+        builder.Services.AddPushHandler<BreakFromAfar>();
         // The license is beside it (samples/Watchious.Samples.Counter.App/Resources/Fonts).
         builder.ConfigureFonts(fonts => fonts.AddFont("BebasNeue-Regular.ttf", "Bebas"));
         builder.UseWatchiousTexts<Strings>();

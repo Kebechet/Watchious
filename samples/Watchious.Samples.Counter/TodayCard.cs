@@ -8,7 +8,7 @@ using Watchious.Samples.Counter.Resources;
 namespace Watchious.Samples.Counter;
 
 /// <summary>A Tile on Wear OS, and a card in the Smart Stack of an Apple Watch: the taps, and during a break what is left of it.</summary>
-public sealed class TodayCard(IPreferences preferences, IStringLocalizer<Strings> texts, TimeProvider time) : IGlanceCardProvider
+public sealed class TodayCard(IPreferences preferences, Breaks breaks, IStringLocalizer<Strings> texts, TimeProvider time) : IGlanceCardProvider
 {
     public const string Id = "today";
 
@@ -30,7 +30,7 @@ public sealed class TodayCard(IPreferences preferences, IStringLocalizer<Strings
             Description = texts["TapsOfGoal", count, TapsComplication.Goal],
             Route = "/",
         };
-        var end = BreakComplication.Load(preferences);
+        var end = breaks.End;
         IReadOnlyList<GlanceCard> cards = end is null || end <= time.GetUtcNow()
             ? [taps]
             :

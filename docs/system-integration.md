@@ -147,9 +147,9 @@ types as it has something to show for:
 
 ### When it changes
 
-- **The app calls `UpdateAsync`**, or `UpdateAllAsync`. That also works in an [`IBackgroundTask`](../README.md#watch-apis) or
-  when a [push](../README.md#push-notifications) comes. ⚠️ With the app closed, watchOS allows [a limited number of updates a
-  day](https://developer.apple.com/documentation/widgetkit/keeping-a-widget-up-to-date), and Google asks for [no more than one
+- **The app calls `UpdateAsync`**, or `UpdateAllAsync`. That also works in an [`IBackgroundTask`](../README.md#watch-apis), and
+  when [the phone or a server](#from-the-phone-or-a-server) sends something. ⚠️ With the app closed, watchOS allows [a limited
+  number of updates a day](https://developer.apple.com/documentation/widgetkit/keeping-a-widget-up-to-date), and Google asks for [no more than one
   in five minutes](https://developer.android.com/training/wearables/complications/exposing-data#push-updates) on average.
 - **At a known time**, no update is needed: return several entries, each with the `Start` from which it counts. The watch goes
   on to the next one by itself.
@@ -167,6 +167,72 @@ return
     new("--") { LongText = "The bus has left", Icon = Icon.Clock, Start = departure },
 ];
 ```
+
+### From the phone or a server
+
+What only the phone or a server knows goes to the watch app as data. The watch runs a handler of the app for it, also while the
+app is closed, and the handler does what the app does on a change of its own:
+
+```csharp
+using Watchious.Essentials;
+using Watchious.Glance;
+using Watchious.Messaging;
+using Watchious.Push;
+
+namespace MyWatchApp;
+
+public sealed class DepartureFromAfar(IPreferences preferences, IComplications complications) : IPhoneMessageHandler, IPushHandler
+{
+    public Task OnUserInfoReceivedAsync(IReadOnlyDictionary<string, string> userInfo, CancellationToken cancellationToken) => TakeAsync(userInfo);
+
+    public Task OnReceivedAsync(PushMessage message, CancellationToken cancellationToken) => TakeAsync(message.Data);
+
+    private async Task TakeAsync(IReadOnlyDictionary<string, string> values)
+    {
+        if (values.TryGetValue("departure", out var departure))
+        {
+            preferences.Set("departure", departure); // the complication's class reads it
+            await complications.UpdateAsync("bus");
+        }
+    }
+}
+```
+
+```csharp
+using Watchious.Messaging;
+using Watchious.Push;
+
+builder.Services.AddPhoneMessageHandler<DepartureFromAfar>(); // the package Kebechet.Watchious.Messaging
+builder.Services.AddPushHandler<DepartureFromAfar>();         // the package Kebechet.Watchious.Push
+```
+
+- **An Android phone app** sends it with the plugin's `TransferUserInfoAsync` ([phone messages](../README.md#phone-messages)).
+  It goes to the watch at once.
+- **An iPhone app** has a way of its own for this: iOS takes 50 of these a day to the watch at once, as long as the app has a
+  complication on the watch face. Without one, and after those 50, it goes as any other transfer, when it suits iOS. The plugin
+  (0.6.5) doesn't have it yet, but the app can use the same session:
+
+  ```csharp
+  #if IOS
+  var session = WatchConnectivity.WCSession.DefaultSession;
+  if (session.RemainingComplicationUserInfoTransfers > 0)
+  {
+      session.TransferCurrentComplicationUserInfo(
+          new NSDictionary<NSString, NSObject>(new NSString("departure"), new NSString(departure)));
+      return;
+  }
+  #endif
+  await messaging.TransferUserInfoAsync(new Dictionary<string, object> { ["departure"] = departure });
+  ```
+
+- **A server** sends [a push with only data](../README.md#push-notifications). ⚠️ Apple advises two or three an hour at the
+  most. On Wear OS one with high priority comes at once, but [Google lowers the
+  priority](https://firebase.google.com/docs/cloud-messaging/android-message-priority) of an app whose messages often show no
+  notification.
+- **Send a time, not a length:** "leaves at 15:30" is still right when it comes later, and "in 5 minutes" isn't.
+- In the preview, "Send" under "Phone" does the same: choose "User info", and write `{ "departure": "2026-12-27T15:30:00Z" }`.
+- The Counter sample's "Break" works this way: "Break on the watch" in the [phone
+  sample](https://github.com/Kebechet/Watchious/tree/main/samples/Watchious.Samples.Phone) starts it.
 
 ### In other languages
 
@@ -251,7 +317,8 @@ builder.AddGlanceCard<StepsCard>("steps");
 ```
 
 `IGlanceCards.UpdateAsync("steps")` gives the watch what is new, wherever the app calls it. Several cards with a `Start` each, texts that
-count and the names in other languages work [as for complications](#when-it-changes). A card and a complication may have the same id.
+count, news from the phone or a server and the names in other languages work [as for complications](#when-it-changes). A card and a
+complication may have the same id.
 
 ### What is on it
 
@@ -598,7 +665,9 @@ A page then writes `StepsWidget.Show(Steps.Today)` between `#if WATCHOS` and `#e
   extension's folder ([Apple](https://developer.apple.com/documentation/bundleresources/describing-use-of-required-reason-api)).
 - **How often it changes:** as often as the app likes while it is on the screen. In the background, the watch allows [a limited
   number of updates a day](https://developer.apple.com/documentation/widgetkit/keeping-a-widget-up-to-date). Give the timeline
-  several entries when you know what comes, and it needs none.
+  several entries when you know what comes, and it needs none. A server can also reload it with [WidgetKit's own
+  push](https://developer.apple.com/documentation/widgetkit/updating-widgets-with-widgetkit-push-notifications). That brings no
+  data, so the widget's Swift has to download it.
 
 ### Signing and trying the widget
 

@@ -814,19 +814,25 @@ if [ "$WATCHOS" != true ]; then
     printf '<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24"><path android:fillColor="#FFFFFF" android:pathData="M4,20L20,20L12,4Z" /></vector>\n' \
         > "$wear/Resources/drawable/steps.xml"
     { printf 'using Watchious.Essentials;\n\nnamespace MyWatchApp;\n\n'; page_block csharp 'class Steps('; } > "$WORK_ABS/MyWatchApp/Steps.cs"
-    for class in StepsComplication StepsCard; do
+    add_to_project "$WORK_ABS/MyWatchApp/MyWatchApp.csproj" '
+  <ItemGroup>
+    <PackageReference Include="Kebechet.Watchious.Messaging" Version="$(WatchiousVersion)" />
+    <PackageReference Include="Kebechet.Watchious.Push" Version="$(WatchiousVersion)" />
+  </ItemGroup>'
+    for class in StepsComplication StepsCard DepartureFromAfar; do
         page_block csharp "class $class(" > "$WORK_ABS/MyWatchApp/$class.cs"
         grep -q "class $class(" "$WORK_ABS/MyWatchApp/$class.cs" || fail "docs/system-integration.md no longer has the code of $class."
     done
     program="$WORK_ABS/MyWatchApp/WatchiousProgram.cs"
-    { page_block csharp 'AddComplication<StepsComplication>'; page_block csharp 'AddGlanceCard<StepsCard>'; } > "$WORK_ABS/registration.txt"
+    { page_block csharp 'AddComplication<StepsComplication>'; page_block csharp 'AddGlanceCard<StepsCard>'
+        page_block csharp 'AddPushHandler<DepartureFromAfar>'; } > "$WORK_ABS/registration.txt"
     awk -v registration="$WORK_ABS/registration.txt" 'BEGIN { while ((getline line < registration) > 0) if (line ~ /^using /) print line; else if (line != "") lines = lines "        " line "\n" }
          { print }
          /builder\.UseWatchiousApp</ { printf "%s", lines }' "$program" > "$program.new"
     mv "$program.new" "$program"
     grep -q 'AddComplication<StepsComplication>' "$program" && grep -q 'AddGlanceCard<StepsCard>' "$program" \
-        && grep -q '^using Watchious.Glance;' "$program" \
-        || fail "docs/system-integration.md no longer registers its complication and its card, or the template's WatchiousProgram.cs has no lines for them."
+        && grep -q '^using Watchious.Glance;' "$program" && grep -q 'AddPushHandler<DepartureFromAfar>' "$program" \
+        || fail "docs/system-integration.md no longer registers its complication, its card and its handler, or the template's WatchiousProgram.cs has no lines for them."
     add_to_project "$WORK_ABS/MyWatchApp/MyWatchApp.csproj" "$(page_block xml 'WatchiousComplication Include="steps" Title')"
     add_to_project "$WORK_ABS/MyWatchApp/MyWatchApp.csproj" "$(page_block xml 'WatchiousGlanceCard Include="steps" Title')"
     for service in StepsTile TourService; do
@@ -850,7 +856,7 @@ if [ "$WATCHOS" != true ]; then
     done
     "$aapt2" dump resources "$apk" | tr -d '\r' | grep -F watchious_card_steps_preview > /dev/null \
         || fail "the build didn't draw the picture of the card of docs/system-integration.md for the watch's list of Tiles."
-    echo "== docs/system-integration.md: its complication, card, Tile and ongoing activity compile, and are in the manifest"
+    echo "== docs/system-integration.md: its complication, card, Tile, ongoing activity and handler compile, and are in the manifest"
     # What a run asks the watch for, from a stand-in for adb: an app starts only on a watch.
     mkdir -p "$WORK_ABS/adb-show"
     printf '#!/bin/sh\necho "$*" >> "%s"\necho 42\n' "$WORK_ABS/adb-show/asked.txt" > "$WORK_ABS/adb-show/adb"
