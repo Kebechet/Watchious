@@ -553,7 +553,8 @@ jobs:
     # Xcode 27.2 with watchOS 27.2 simulators, as the watchOS canary:
     # https://github.com/actions/runner-images/blob/main/images/macos/xcode-27-arm64-Readme.md
     runs-on: xcode-27
-    timeout-minutes: 60
+    # About 50 minutes on most machines and 61 on a slow one: https://github.com/Kebechet/Watchious/issues/375
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:

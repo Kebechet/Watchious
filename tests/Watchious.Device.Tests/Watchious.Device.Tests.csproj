@@ -38,6 +38,11 @@
     <WatchiousEntitlement Include="HealthKit" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- AppConfigurationTests.cs reads it. -->
+    <RuntimeHostConfigurationOption Include="Watchious.DeviceTests.Option" Value="from the project" />
+  </ItemGroup>
+
   <Import Project="..\..\src\Watchious.Sdk\Sdk\Sdk.targets" />
   <Import Project="..\..\src\Watchious.Health\build\Kebechet.Watchious.Health.targets" />
 
