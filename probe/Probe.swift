@@ -58,6 +58,7 @@ struct PageView: View {
     @State private var position = ScrollPosition()
     @State private var offset = 0.0
     @State private var range = 1.0
+    @State private var tab = 0
     @Namespace private var scope
     @Environment(\.resetFocus) private var resetFocus
 
@@ -235,6 +236,22 @@ struct PageView: View {
         switch Options.container {
         case "plain":
             VStack(spacing: 2) { rows }
+        case "tabs":
+            TabView(selection: $tab) {
+                VStack(spacing: 2) { rows }.tag(0)
+                Text("Second").tag(1)
+                Text("Third").tag(2)
+            }
+            .tabViewStyle(.verticalPage)
+            .onChange(of: tab) { Log.shared.add("tab=\(tab)") }
+        case "tabsText":
+            TabView(selection: $tab) {
+                Text("First").tag(0)
+                Text("Second").tag(1)
+                Text("Third").tag(2)
+            }
+            .tabViewStyle(.verticalPage)
+            .onChange(of: tab) { Log.shared.add("tab=\(tab)") }
         case "list":
             List { rows }.notesScrolling().modifier(PageFocus(page: $page))
         default:
@@ -263,7 +280,7 @@ struct PageView: View {
             Wheel(name: "A", value: $a, isOwner: owner == "A", wheel: $wheel).disabled(isBlinking).id("A\(wheelNumber)")
             Wheel(name: "B", value: $b, isOwner: owner == "B", wheel: $wheel).disabled(isBlinking).id("B\(wheelNumber)")
         }
-        if Options.container != "plain" {
+        if Options.container != "plain", Options.container != "tabs" {
             ForEach(0..<30, id: \.self) { Text("Text \($0)") }
         }
     }
