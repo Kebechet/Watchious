@@ -109,6 +109,8 @@ struct ScrollRequestsModifier: ViewModifier {
     }
 }
 
+@MainActor var scrollDiagnosis: [String] = []
+
 // A List or ScrollView with StartsAtEnd stays at its end while content comes or grows, until the user or the page scrolls it away.
 struct StartsAtEndModifier: ViewModifier {
     let node: UiNode
@@ -133,6 +135,7 @@ struct StartsAtEndModifier: ViewModifier {
                 let isAtEnd = new.contentOffset.y >= end - 2
                 // Content that comes or grows takes the end away, not the user.
                 let isScrolled = old?.contentSize.height == new.contentSize.height && old?.containerSize == new.containerSize
+                scrollDiagnosis.append("\(node.type) was \(self.isAtEnd) offset \(old?.contentOffset.y ?? -999) -> \(new.contentOffset.y) content \(old?.contentSize.height ?? -1) -> \(new.contentSize.height) container \(old?.containerSize.height ?? -1) -> \(new.containerSize.height) insets \(new.contentInsets.top) \(new.contentInsets.bottom) atEnd \(isAtEnd) scrolled \(isScrolled)")
                 if isAtEnd || isScrolled {
                     self.isAtEnd = isAtEnd
                 }

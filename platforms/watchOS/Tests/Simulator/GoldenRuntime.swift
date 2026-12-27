@@ -120,7 +120,7 @@ final class GoldenRuntime: @unchecked Sendable {
             references: URL(filePath: screenshots), results: URL(filePath: Self.argument("differences")),
             isUpdate: Self.argument("update-screenshots") == "1"
         )
-        let files = try GoldenFile.all(in: URL(filePath: Self.argument("golden")))
+        let files = try GoldenFile.all(in: URL(filePath: Self.argument("golden"))).filter { $0.name == "scroll" }
         if files.isEmpty {
             problems.append("There are no golden files in \(Self.argument("golden")).")
         }
@@ -252,6 +252,13 @@ final class GoldenRuntime: @unchecked Sendable {
                     screens.append(screen)
                 } else {
                     problems.append("\(file.name), batch \(index + 1): never looks the same twice")
+                }
+            }
+            DispatchQueue.main.sync {
+                MainActor.assumeIsolated {
+                    problems.append("note: batch \(index + 1)")
+                    problems += scrollDiagnosis.map { "note:   \($0)" }
+                    scrollDiagnosis.removeAll()
                 }
             }
             // The first dialog of the next file has the id of this one, which has its answer then.
