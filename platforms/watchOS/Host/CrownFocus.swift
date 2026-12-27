@@ -20,10 +20,15 @@ final class PageCrown {
         didSet {
             // SwiftUI's ScrollView takes the focus as it comes, without the user.
             if isTooHigh, !oldValue, owner != nil {
-                request += 1
+                takeAgain()
+                scrolledBefore = 0
             }
         }
     }
+    // How far a page that is too high has scrolled down.
+    @ObservationIgnored var scrolled: CGFloat = 0
+    // When the control got the crown.
+    @ObservationIgnored private var scrolledBefore: CGFloat = 0
     // No dialog, no other page or tab and not the watch face is over it.
     @ObservationIgnored var isOnTop = false
 
@@ -78,12 +83,12 @@ final class PageCrown {
 
     func give(to node: UiNode) {
         isDecided = true
-        losses = 0
         guard controls[node.id]?.isEnabled != false else {
             return
         }
         // Also to the one that has it: a touch on a control may have taken the focus from the receiver.
-        request += 1
+        takeAgain()
+        scrolledBefore = scrolled
         if let owner, owner !== node {
             tell(owner, false)
         }
@@ -128,8 +133,14 @@ final class PageCrown {
         }
     }
 
+    private func takeAgain() {
+        losses = 0
+        request += 1
+    }
+
     private func lose() {
-        if scrolls {
+        // A ScrollView that came with new content may take the focus only after a while: then the page hasn't moved.
+        if hasScrolling || isTooHigh && abs(scrolled - scrolledBefore) > 2 {
             takeAway()
         } else if losses < 3 {
             losses += 1
