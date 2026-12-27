@@ -8,8 +8,9 @@ on Apple Watch and native Compose on Wear OS, and the app's C# runs on the watch
 
 ## What it is
 
-What a watch app does with health data: permissions, live workouts with heart rate, calories, distance, pace and route, and the
-heart rate without a workout, with HealthKit on watchOS and Health Services on Wear OS. It has [Kebechet.Maui.Health](https://github.com/Kebechet/Maui.Health)'s service names
+What a watch app does with health data: permissions, live workouts with heart rate, calories, distance, pace and route, the
+heart rate without a workout, and today's steps, distance, floors and energy, with HealthKit on watchOS and Health Services on Wear OS.
+It has [Kebechet.Maui.Health](https://github.com/Kebechet/Maui.Health)'s service names
 (`IHealthService`, `Activity.Start/Pause/Resume/End`) and its types, from the MAUI-free `Kebechet.Types.Health`
 (`WorkoutDto`, `HeartRateDto`, `ActivityType`, `WorkoutSession`...), so a watch workout reaches a phone app that uses
 Maui.Health as the same type. A workout keeps running when the user leaves the app.
@@ -284,6 +285,55 @@ of the watch.
   ([Apple's documentation](https://developer.apple.com/documentation/healthkit/hkhealthstore/enablebackgrounddelivery(for:frequency:withcompletion:))).
 - A batch comes once, also when the handler throws.
 
+## What the user did today
+
+The watch counts the steps, the way on foot, the floors and the energy from midnight on, also while the app is closed.
+`Health.Today` has them:
+
+```csharp
+protected override async Task OnInitializedAsync()
+{
+    Health.Today.TotalsReceived += OnTotals;
+    var isAllowed = await Health.Today.RequestPermission([DailyTotal.Steps]);
+    if (isAllowed)
+    {
+        await Health.Today.Start([DailyTotal.Steps]);
+    }
+}
+
+public void Dispose()
+{
+    Health.Today.TotalsReceived -= OnTotals;
+    _ = Health.Today.Stop();
+}
+
+private void OnTotals(object? sender, DailyTotals received)
+{
+    _ = InvokeAsync(() =>
+    {
+        steps = received.Steps;
+        StateHasChanged();
+    });
+}
+```
+
+The totals of now come soon after `Start`, and again when one changes. As with the heart rate, that pauses while the app isn't
+on the screen. `Today.Get` returns them once, for a complication or a notification.
+
+| | Wear OS | watchOS |
+|---|---|---|
+| New totals | while the user walks | ⚠️ when the watch saves them in Health, which it doesn't do at each step |
+| Which device counted | this watch | this watch and the iPhone, each step once |
+| `EnergyBurned` | ⚠️ with the basal rate, which the user burns without moving too | only by moving, as the Move ring |
+| `RequestPermission` | one question for all, and the answer | a question that lists each, and always `true`: HealthKit doesn't tell |
+
+- A total is null until the watch has told it, when the app didn't ask for it, and on an Apple Watch when the user refused it.
+- `GetSupported` tells what the watch counts. One without a barometer counts no floors, for example. `Start` leaves out what it
+  doesn't count, and throws `FeatureNotSupportedException` when nothing is left.
+- `Start` and `Get` throw `PermissionException` when the user hasn't allowed them. An Apple Watch throws it only when the user
+  wasn't asked.
+- After midnight `Day` is the new day, and the totals start again.
+
 ## When a workout ends
 
 ⚠️ Not only when the app calls `Activity.End()`. Another app may start a workout, and a watch runs one at a time; the user may
@@ -388,7 +438,8 @@ watchOS starts the iPhone app in the background and gives it a session of its ow
 
 `RequestPermissions` asks for `HealthDataType.ExerciseSession` (workouts, with all that they measure), `HeartRate`,
 `ActiveCaloriesBurned` and `Steps`. Any other type throws `HealthDataTypeNotSupportedException`, in the desktop preview too.
-Workouts are all that the package saves, so writing another type is `Unavailable`.
+Workouts are all that the package saves, so writing another type is `Unavailable`. Today's totals have
+[a question of their own](#what-the-user-did-today).
 
 ```csharp
 var result = await Health.RequestPermissions(
@@ -428,6 +479,7 @@ page shows:
 
 - `Permissions` on the page is the user's answer, also when they refuse. As on the watches, nothing is allowed before the app asks.
 - As an Apple Watch it gives live heart rates only during a workout, and otherwise one every five minutes.
+- Today's totals begin with 3,000 steps from before the app started. The page's user adds to them with each step, and to the floors never.
 - An `IHeartRateHandler` gets a minute of heart rates every minute, much more often than on a watch.
 - A workout ends with the app, so what the app does after a restart needs an emulator or a watch, and so does
   `WorkoutOptions.MirrorToPhone`.

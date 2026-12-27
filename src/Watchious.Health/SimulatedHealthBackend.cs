@@ -15,7 +15,7 @@ internal sealed class SimulatedHealthBackend(ISimulatedWatch watch, IPermissions
     private const string BackgroundAccess = "HealthInBackground";
 
     private static readonly TimeSpan MeasureInterval = TimeSpan.FromSeconds(1);
-    // How often an Apple Watch saves the heart rate without a workout, and the steps, about.
+    // How often an Apple Watch records the heart rate without a workout, about. The simulated one saves the steps as often.
     public static readonly TimeSpan RecordInterval = TimeSpan.FromMinutes(5);
     // Much more often than a watch does, so that nobody has to wait for an hour.
     private static readonly TimeSpan BackgroundInterval = TimeSpan.FromSeconds(10);

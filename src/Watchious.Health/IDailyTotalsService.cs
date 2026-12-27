@@ -50,8 +50,8 @@ public interface IDailyTotalsService
 
     /// <summary>
     /// The totals of now, first soon after Start and then when one changes. The watch tells one after the other, so those that it
-    /// hasn't told yet are null. ⚠️ An Apple Watch saves the steps only every few minutes. Raised on any thread. Subscribers
-    /// unsubscribe when they are disposed.
+    /// hasn't told yet are null. ⚠️ An Apple Watch tells new ones only when it saves them in Health, not at each step. Raised on
+    /// any thread. Subscribers unsubscribe when they are disposed.
     /// </summary>
     event EventHandler<DailyTotals>? TotalsReceived;
 }
