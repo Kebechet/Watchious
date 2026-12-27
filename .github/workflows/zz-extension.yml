@@ -1,0 +1,56 @@
+name: Extension experiment
+on:
+  push:
+    branches: ["experiment/extension-15"]
+permissions:
+  contents: read
+concurrency:
+  group: extension-experiment-15
+  cancel-in-progress: true
+jobs:
+  extension:
+    runs-on: xcode-27
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        which: [first]
+    env:
+      XCODE_VERSION: '27.2'
+      SAMPLE: samples/Watchious.Samples.Counter.App/Watchious.Samples.Counter.App.csproj
+    steps:
+      - uses: actions/checkout@v7
+      - run: sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app"
+      - run: |
+          set -euo pipefail
+          install_dir="$RUNNER_TEMP/dotnet"
+          curl -sSL https://dot.net/v1/dotnet-install.sh -o "$RUNNER_TEMP/dotnet-install.sh"
+          bash "$RUNNER_TEMP/dotnet-install.sh" --version 10.0.404 --install-dir "$install_dir" --no-path
+          echo "DOTNET_ROOT=$install_dir" >> "$GITHUB_ENV"
+          echo "$install_dir" >> "$GITHUB_PATH"
+          "$install_dir/dotnet" workload install ios android --version 10.0.404
+      - name: Build for the simulator
+        run: dotnet build "$SAMPLE" -f net10.0-watchos -nologo
+      - name: The Smart Stack
+        run: |
+          set -uo pipefail
+          out="$RUNNER_TEMP/out"; mkdir -p "$out"
+          app="$(ls -d samples/Watchious.Samples.Counter.App/bin/Debug/net10.0-watchos/iossimulator-arm64/*.app)"
+          device="$(xcrun simctl list devices available | sed -n 's/.*Apple Watch SE 3 (40mm) (\([0-9A-F-]\{36\}\)).*/\1/p' | tail -1)"
+          xcrun simctl bootstatus "$device" -b | tail -1
+          xcrun simctl spawn "$device" log stream --style compact --predicate '(process == "chronod" AND (eventMessage CONTAINS "Reload requested" OR eventMessage CONTAINS "performing query")) OR eventMessage CONTAINS "reloaded the widgets"' > "$out/widgets.log" &
+          sleep 8
+          xcrun simctl install "$device" "$app"
+          xcodebuild test -project platforms/watchOS/Tests/Touches/Touches.xcodeproj -scheme Touches -destination "platform=watchOS Simulator,id=$device" \
+            -derivedDataPath "$out/build" -resultBundlePath "$out/r.xcresult" -only-testing:Touches/ProbeTests/${{ matrix.which == 'first' && 'testFirst' || 'testLast' }} > "$out/xcodebuild.log" 2>&1
+          grep -E "error:|ZZ|Test Case.*(passed|failed)|\*\* TEST" "$out/xcodebuild.log"
+          xcrun xcresulttool export attachments --path "$out/r.xcresult" --output-path "$out/pictures"
+          kill %1; cut -c1-330 "$out/widgets.log" | grep -a "kebechet\|reloaded" | sed 's/^/ZZ /'
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: extension-${{ matrix.which }}
+          path: |
+            ${{ runner.temp }}/out/pictures
+            ${{ runner.temp }}/out/xcodebuild.log
+            ${{ runner.temp }}/out/widgets.log

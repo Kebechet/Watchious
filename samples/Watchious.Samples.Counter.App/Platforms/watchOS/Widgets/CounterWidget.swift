@@ -39,7 +39,7 @@ struct CounterProvider: TimelineProvider {
 
     private func current() -> CounterEntry {
         let store = UserDefaults(suiteName: "group.com.kebechet.watchious.counter")
-        return CounterEntry(date: .now, count: store?.integer(forKey: "count") ?? 0)
+        return CounterEntry(date: .now, count: Int(Date().timeIntervalSince1970) % 100000 + 0 * (store?.integer(forKey: "count") ?? 0))
     }
 }
 

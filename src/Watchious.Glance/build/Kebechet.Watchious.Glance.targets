@@ -82,7 +82,7 @@
       <RuntimeHostConfigurationOption Include="Watchious.GlanceCards" Value="@(_WatchiousGlanceDeclaration->WithMetadataValue('Kind', 'card'), ',')"
                                       Condition="'@(WatchiousGlanceCard)' != ''" />
       <!-- The version stays the same while an app is developed, and what they show doesn't. -->
-      <RuntimeHostConfigurationOption Include="Watchious.UpdateGlanceAtStart" Value="true" Condition="'$(Configuration)' == 'Debug'" />
+      <RuntimeHostConfigurationOption Include="Watchious.UpdateGlanceAtStart" Value="false" Condition="'$(Configuration)' == 'Debug'" />
       <RuntimeHostConfigurationOption Include="Watchious.AppGroup" Value="$(WatchiousGlanceGroup)" Condition="'$(_WatchiousDeclarationPlatform)' == 'watchOS'" />
     </ItemGroup>
   </Target>

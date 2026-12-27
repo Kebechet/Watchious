@@ -15,6 +15,9 @@ func makeGlanceWidget<Entry: GlanceEntry>(
                 content(entry)
             }
         }
+        .overlay(alignment: .bottomTrailing) {
+            Text(verbatim: String(Int(shown.date.timeIntervalSince1970) % 100000)).font(.system(size: 13)).foregroundStyle(.white).background(.red)
+        }
         .containerBackground(.fill.tertiary, for: .widget)
         .widgetURL(shown.entry?.url)
     }
