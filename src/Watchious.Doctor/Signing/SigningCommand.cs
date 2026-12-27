@@ -5,11 +5,15 @@ namespace Watchious.Doctor.Signing;
 /// <param name="Problem">Why the app can't be signed, and what to do. The others are null then.</param>
 public sealed record SigningResult(string? Profile, string? Identity, string? ContainerProfile, string? Problem)
 {
+    /// <summary>The profile of each extension, by its bundle identifier.</summary>
+    public IReadOnlyList<KeyValuePair<string, string>> ExtensionProfiles { get; init; } = [];
+
     public IEnumerable<string> Lines =>
     [
         $"profile={Profile}",
         $"identity={Identity}",
         $"container-profile={ContainerProfile}",
+        .. ExtensionProfiles.Select(extension => $"extension-profile={extension.Key}\t{extension.Value}"),
         $"problem={Problem?.ReplaceLineEndings(" ")}",
     ];
 }
@@ -37,32 +41,40 @@ public sealed class SigningCommand(ICommandRunner runner, SigningSettings settin
             Key = settings.Key,
             Kind = settings.ContainerBundleIdentifier is not null ? ProfileKind.AppStore : companion?.Kind ?? ProfileKind.Development,
             Watch = mac.Watch,
-            Entitlements = mac.Entitlements,
+            Entitlements = mac.EntitlementsIn(settings.Entitlements),
         };
-        var choice = SigningPicker.Pick(request, mac, time.GetUtcNow());
-        var isForXcode = request.IsAutomatic && request.Kind == ProfileKind.Development;
-        var reason = choice.Problem;
-        if (reason is not null && isForXcode && settings.IsProvisioningAllowed)
+        (var choice, problem) = await ChooseAsync(request, settings.Entitlements, mac);
+        if (problem is not null)
         {
-            (choice, problem) = await ProvisionAsync(request, reason, mac);
+            return Failed(problem);
+        }
+
+        var extensionProfiles = new List<KeyValuePair<string, string>>();
+        foreach (var extension in settings.Extensions)
+        {
+            var extensionRequest = new SigningRequest
+            {
+                BundleIdentifier = extension.BundleIdentifier,
+                Provision = extension.Provision,
+                ProvisionProperty = ExtensionSettings.ProvisionProperty,
+                Key = choice.Identity!.Fingerprint,
+                Kind = choice.Profile!.Kind,
+                Watch = mac.Watch,
+                Entitlements = mac.EntitlementsIn(extension.Entitlements),
+            };
+            (var extensionChoice, problem) = await ChooseAsync(extensionRequest, extension.Entitlements, mac);
             if (problem is not null)
             {
-                return Failed(problem);
+                return Failed($"{problem} An extension of a watch app needs an App ID and a profile of its own.");
             }
+
+            extensionProfiles.Add(new(extension.BundleIdentifier, extensionChoice.Profile!.Path));
         }
 
-        if (choice.Problem is not null)
-        {
-            var advice = !request.IsAutomatic || settings.IsProvisioningAllowed ? string.Empty
-                : isForXcode ? $" Let Xcode make what is missing with WatchiousAutomaticProvisioning=true, or make a profile and open it on the Mac: {Profiles}"
-                : $" Make a profile for {Describe(request.Kind)} and open it on the Mac: {Profiles}";
-            return Failed($"{choice.Problem}.{advice}");
-        }
-
-        await TellAsync(request, choice);
+        var result = new SigningResult(choice.Profile!.Path, choice.Identity!.Fingerprint, null, null) { ExtensionProfiles = extensionProfiles };
         if (settings.ContainerBundleIdentifier is null)
         {
-            return new SigningResult(choice.Profile!.Path, choice.Identity!.Fingerprint, null, null);
+            return result;
         }
 
         var containerRequest = new SigningRequest
@@ -71,7 +83,7 @@ public sealed class SigningCommand(ICommandRunner runner, SigningSettings settin
             Provision = settings.ContainerProvision,
             ProvisionProperty = "WatchiousContainerProvision",
             // One certificate signs the whole package.
-            Key = choice.Identity!.Fingerprint,
+            Key = choice.Identity.Fingerprint,
             Kind = ProfileKind.AppStore,
         };
         var container = SigningPicker.Pick(containerRequest, mac, time.GetUtcNow());
@@ -81,7 +93,34 @@ public sealed class SigningCommand(ICommandRunner runner, SigningSettings settin
         }
 
         await TellAsync(containerRequest, container);
-        return new SigningResult(choice.Profile!.Path, choice.Identity.Fingerprint, container.Profile!.Path, null);
+        return result with { ContainerProfile = container.Profile!.Path };
+    }
+
+    /// <summary>The profile and the certificate, made by Xcode if there are none and it is allowed to. Or why there are none.</summary>
+    private async Task<(SigningChoice Choice, string? Problem)> ChooseAsync(SigningRequest request, string? entitlements, SigningDescription mac)
+    {
+        var choice = SigningPicker.Pick(request, mac, time.GetUtcNow());
+        var isForXcode = request.IsAutomatic && request.Kind == ProfileKind.Development;
+        var reason = choice.Problem;
+        if (reason is not null && isForXcode && settings.IsProvisioningAllowed)
+        {
+            (choice, var problem) = await ProvisionAsync(request, entitlements, reason, mac);
+            if (problem is not null)
+            {
+                return (choice, problem);
+            }
+        }
+
+        if (choice.Problem is not null)
+        {
+            var advice = !request.IsAutomatic || settings.IsProvisioningAllowed ? string.Empty
+                : isForXcode ? $" Let Xcode make what is missing with WatchiousAutomaticProvisioning=true, or make a profile and open it on the Mac: {Profiles}"
+                : $" Make a profile for {Describe(request.Kind)} and open it on the Mac: {Profiles}";
+            return (choice, $"{choice.Problem}.{advice}");
+        }
+
+        await TellAsync(request, choice);
+        return (choice, null);
     }
 
     private static SigningResult Failed(string problem)
@@ -105,7 +144,7 @@ public sealed class SigningCommand(ICommandRunner runner, SigningSettings settin
     private async Task<(SigningDescription? Mac, string? Problem)> DescribeAsync()
     {
         List<string> arguments = [settings.DescribeScript];
-        foreach (var provision in new[] { settings.Provision, settings.ContainerProvision, settings.CompanionProvision })
+        foreach (var provision in settings.Extensions.Select(extension => extension.Provision).Prepend(settings.CompanionProvision).Prepend(settings.ContainerProvision).Prepend(settings.Provision))
         {
             if (provision is not null && File.Exists(provision))
             {
@@ -118,9 +157,9 @@ public sealed class SigningCommand(ICommandRunner runner, SigningSettings settin
             arguments.AddRange(["--watch", settings.Watch]);
         }
 
-        if (settings.Entitlements is not null)
+        foreach (var entitlements in settings.Extensions.Select(extension => extension.Entitlements).Prepend(settings.Entitlements).OfType<string>())
         {
-            arguments.AddRange(["--entitlements", settings.Entitlements]);
+            arguments.AddRange(["--entitlements", entitlements]);
         }
 
         var result = await runner.RunAsync(new Command("python3", arguments), _describeTimeout);
@@ -129,7 +168,7 @@ public sealed class SigningCommand(ICommandRunner runner, SigningSettings settin
             : (null, $"{Path.GetFileName(settings.DescribeScript)} failed: {result.Problem}");
     }
 
-    private async Task<(SigningChoice Choice, string? Problem)> ProvisionAsync(SigningRequest request, string reason, SigningDescription mac)
+    private async Task<(SigningChoice Choice, string? Problem)> ProvisionAsync(SigningRequest request, string? entitlements, string reason, SigningDescription mac)
     {
         var failed = SigningChoice.Failed(reason);
         var teams = mac.Identities.Where(identity => identity.IsForDevelopment && (settings.Key is null || identity.IsNamed(settings.Key)))
@@ -153,7 +192,7 @@ public sealed class SigningCommand(ICommandRunner runner, SigningSettings settin
             request.BundleIdentifier,
             team,
             settings.MinimumWatchOSVersion ?? string.Empty,
-            settings.Entitlements ?? string.Empty,
+            entitlements ?? string.Empty,
             mac.Watch ?? string.Empty,
         ];
         if (settings.KeyPath is not null)

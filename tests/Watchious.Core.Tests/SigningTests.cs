@@ -11,6 +11,7 @@ public sealed class SigningTests : IDisposable
 {
     private const string App = "com.companyname.app.watchkitapp";
     private const string Phone = "com.companyname.app";
+    private const string Widgets = "com.companyname.app.watchkitapp.Widgets";
     private const string Watch = "00008310-0000000000000001";
     private const string Mine = "1111111111111111111111111111111111111111";
     private const string Theirs = "2222222222222222222222222222222222222222";
@@ -256,7 +257,7 @@ public sealed class SigningTests : IDisposable
         var result = await SignAsync(Settings() with { ContainerBundleIdentifier = Phone });
 
         // Assert
-        result.ShouldBe(new SigningResult("/profiles/1.mobileprovision", Distribution, "/phone", null));
+        result.Lines.ShouldBe(new SigningResult("/profiles/1.mobileprovision", Distribution, "/phone", null).Lines);
     }
 
     [Fact]
@@ -287,7 +288,73 @@ public sealed class SigningTests : IDisposable
         var result = await SignAsync(Settings() with { CompanionProvision = "PHONE" });
 
         // Assert
-        result.ShouldBe(new SigningResult(store.Path, Distribution, null, null));
+        result.Lines.ShouldBe(new SigningResult(store.Path, Distribution, null, null).Lines);
+    }
+
+    [Fact]
+    public async Task Sign_Extension_GetsAProfileOfItsOwn_OfTheAppsKindAndCertificate()
+    {
+        // Arrange
+        var store = Profile(App, created: 1) with { AllowsDebugging = false, Devices = [], Certificates = [Distribution] };
+        var widgets = store with { ApplicationIdentifier = $"TEAM123456.{Widgets}", Path = "/widgets" };
+        var phone = store with { ApplicationIdentifier = $"TEAM123456.{Phone}", Path = "/phone" };
+        _mac.Descriptions.Enqueue(Describe([_developer, _distributor], [Profile(App, created: 9), store, Profile(Widgets, created: 9), widgets, phone]));
+
+        // Act
+        var result = await SignAsync(Settings() with { ContainerBundleIdentifier = Phone, Extensions = [new(Widgets, null, "/widgets.entitlements")] });
+
+        // Assert
+        result.Lines.ShouldBe(["profile=/profiles/1.mobileprovision", $"identity={Distribution}", "container-profile=/phone", $"extension-profile={Widgets}\t/widgets", "problem="]);
+        _mac.Started.ShouldHaveSingleItem().Arguments.ShouldBe(["describe-signing.py", "--watch", "My watch", "--entitlements", "/widgets.entitlements"]);
+    }
+
+    [Fact]
+    public async Task Sign_ExtensionWithoutAProfileThatFits_SaysSo()
+    {
+        // Arrange
+        _mac.Descriptions.Enqueue(Describe([_developer], [Profile(App, created: 1), Profile(Widgets, created: 2)], extensionEntitlement: "com.apple.security.application-groups"));
+
+        // Act
+        var result = await SignAsync(Settings() with { Extensions = [new(Widgets, null, "/widgets.entitlements")] });
+
+        // Assert
+        result.Profile.ShouldBeNull();
+        result.Problem.ShouldNotBeNull().ShouldStartWith($"no provisioning profile for {Widgets} fits: 'Profile 2' doesn't allow the entitlement com.apple.security.application-groups. Let Xcode make");
+        result.Problem.ShouldEndWith("An extension of a watch app needs an App ID and a profile of its own.");
+    }
+
+    [Fact]
+    public async Task Sign_LetsXcodeMakeAnExtensionsProfile()
+    {
+        // Arrange
+        _mac.Descriptions.Enqueue(Describe([_developer], [Profile(App, created: 1)]));
+        _mac.Descriptions.Enqueue(Describe([_developer], [Profile(App, created: 1), Profile(Widgets, created: 2)]));
+
+        // Act
+        var result = await SignAsync(Settings() with { IsProvisioningAllowed = true, Team = "TEAM123456", Extensions = [new(Widgets, null, "/widgets.entitlements")] });
+
+        // Assert
+        result.ExtensionProfiles.ShouldBe([new(Widgets, "/profiles/2.mobileprovision")]);
+        _mac.Started.Single(command => command.FileName == "bash").Arguments
+            .ShouldBe(["create-provisioning-profile.sh", _folder, Widgets, "TEAM123456", "27.0", "/widgets.entitlements", Watch]);
+    }
+
+    [Fact]
+    public void Settings_ReadsTheExtensions()
+    {
+        // Arrange
+        var path = Path.Combine(_folder, "signing.settings");
+        File.WriteAllLines(path,
+        [
+            $"bundle-identifier={App}", "describe-script=d", "provisioning-script=p", "work-directory=w", "result=r",
+            $"extension={Widgets}\tMy profile\t/widgets.entitlements", $"extension={App}.Other\t\t",
+        ]);
+
+        // Act
+        var settings = SigningSettings.Read(path);
+
+        // Assert
+        settings.Extensions.ShouldBe([new(Widgets, "My profile", "/widgets.entitlements"), new($"{App}.Other", null, null)]);
     }
 
     private static SigningChoice Pick(SigningRequest request, params ProvisioningProfile[] profiles)
@@ -326,12 +393,13 @@ public sealed class SigningTests : IDisposable
         return Convert.ToBase64String(certificate.RawData);
     }
 
-    private static string Describe(SigningIdentity[] identities, ProvisioningProfile[] profiles)
+    private static string Describe(SigningIdentity[] identities, ProvisioningProfile[] profiles, string extensionEntitlement = "application-identifier")
     {
         var lines = identities.Select(identity => $"identity={JsonText.Serialize(identity)}")
             .Concat(profiles.Select(profile => $"profile={JsonText.Serialize(profile)}"))
             .Append($"watch=\"{Watch}\"")
-            .Append("entitlements=[\"application-identifier\"]");
+            .Append("entitlements={\"path\":\"/app.entitlements\",\"keys\":[\"application-identifier\"]}")
+            .Append($"entitlements={{\"path\":\"/widgets.entitlements\",\"keys\":[\"{extensionEntitlement}\"]}}");
         return string.Join('\n', lines);
     }
 

@@ -8,7 +8,7 @@
 #   WATCHIOUS_SIGN_IDENTITY   Apple Distribution identity
 #   WATCHIOUS_PROFILE         App Store profile of the stub
 #   WATCHIOUS_WORK_DIR        intermediate directory
-#   WATCHIOUS_SYMBOLS         the watch app's .dSYM, if its symbols go into the .ipa
+#   WATCHIOUS_SYMBOLS         the watch app's .dSYM, if its symbols go into the .ipa, with those of the app's extensions
 #   WATCHIOUS_IPA             .ipa to write
 set -euo pipefail
 
@@ -112,8 +112,11 @@ codesign --force --sign "$WATCHIOUS_SIGN_IDENTITY" --entitlements "$WORK/stub.en
 # App Store Connect names the methods in crash reports from these. Xcode and .NET for iOS put them into the same folder.
 if [ -d "${WATCHIOUS_SYMBOLS:-}" ]; then
     mkdir -p "$WORK/package/Symbols"
-    xcrun symbols -noTextInSOD -noDaemon -arch all -symbolsPackageDir "$WORK/package/Symbols" "$WATCHIOUS_SYMBOLS" > "$WORK/symbols.log" 2>&1 \
-        || { cat "$WORK/symbols.log"; exit 1; }
+    for symbols in "$WATCHIOUS_SYMBOLS" "$(dirname "$APP")"/*.appex.dSYM; do
+        [ -d "$symbols" ] || continue
+        xcrun symbols -noTextInSOD -noDaemon -arch all -symbolsPackageDir "$WORK/package/Symbols" "$symbols" > "$WORK/symbols.log" 2>&1 \
+            || { cat "$WORK/symbols.log"; exit 1; }
+    done
 fi
 mkdir -p "$(dirname "$WATCHIOUS_IPA")"
 ditto -c -k --norsrc "$WORK/package" "$WATCHIOUS_IPA"

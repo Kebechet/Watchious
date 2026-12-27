@@ -124,6 +124,8 @@
     </ItemGroup>
     <RemoveDir Directories="@(_WatchiousWatchSymbols->'%(CopyTo)')" />
     <Exec Condition="'@(_WatchiousWatchSymbols)' != ''" Command="ditto &quot;%(_WatchiousWatchSymbols.Identity)&quot; &quot;%(_WatchiousWatchSymbols.CopyTo)&quot;" />
+    <!-- Those of the watch app's extensions. %24 is a $ for the shell. -->
+    <Exec Condition="'@(_WatchiousWatchSymbols)' != ''" Command="for symbols in &quot;%(_WatchiousBuiltWatchApp.RootDir)%(_WatchiousBuiltWatchApp.Directory)&quot;*.appex.dSYM; do [ ! -d &quot;%24symbols&quot; ] || ditto &quot;%24symbols&quot; &quot;$([MSBuild]::NormalizeDirectory('$(MSBuildProjectDirectory)', '$(DeviceSpecificOutputPath)'))%24(basename &quot;%24symbols&quot;)&quot;; done" />
     <Message Importance="high" Text="Watchious: embedded @(_WatchiousBuiltWatchApp->'%(Filename)%(Extension)') as the companion of $(_WatchiousCompanionId)" />
   </Target>
 

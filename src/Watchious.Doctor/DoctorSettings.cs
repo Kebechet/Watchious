@@ -1,3 +1,4 @@
+using Watchious.Doctor.Signing;
 using Watchious.Tools;
 
 namespace Watchious.Doctor;
@@ -32,6 +33,8 @@ public sealed record DoctorSettings
 
     /// <summary>The entitlements that the project declares, by their keys.</summary>
     public IReadOnlyList<string> Entitlements { get; init; } = [];
+
+    public IReadOnlyList<ExtensionSettings> Extensions { get; init; } = [];
 
     /// <summary>WatchiousDevice: the Apple Watch's UDID or name.</summary>
     public string? Watch { get; init; }
@@ -77,6 +80,7 @@ public sealed record DoctorSettings
             CodesignKey = file.Get("codesign-key"),
             CodesignProvision = file.Get("codesign-provision"),
             Entitlements = Split(file.Get("entitlements")),
+            Extensions = [.. file.GetAll("extension").Select(ExtensionSettings.Parse)],
             Watch = file.Get("watch"),
             IsProvisioningAllowed = "true".Equals(file.Get("automatic-provisioning"), StringComparison.OrdinalIgnoreCase),
             AndroidSdkDirectory = file.Get("android-sdk"),

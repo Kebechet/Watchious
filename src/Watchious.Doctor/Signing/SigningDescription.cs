@@ -5,9 +5,14 @@ namespace Watchious.Doctor.Signing;
 
 /// <summary>What a Mac can sign with (describe-signing.py).</summary>
 /// <param name="Watch">The UDID of the watch that the app is for. Null when none was named, or the Mac doesn't know it.</param>
-/// <param name="Entitlements">The keys of the entitlements that the app asks for.</param>
-public sealed record SigningDescription(IReadOnlyList<SigningIdentity> Identities, IReadOnlyList<ProvisioningProfile> Profiles, string? Watch, IReadOnlyList<string> Entitlements)
+/// <param name="Entitlements">The keys of the entitlements that the app and its extensions ask for.</param>
+public sealed record SigningDescription(IReadOnlyList<SigningIdentity> Identities, IReadOnlyList<ProvisioningProfile> Profiles, string? Watch, IReadOnlyList<EntitlementsFile> Entitlements)
 {
+    public IReadOnlyList<string> EntitlementsIn(string? path)
+    {
+        return Entitlements.FirstOrDefault(file => file.Path == path)?.Keys ?? [];
+    }
+
     public static SigningDescription Parse(string output)
     {
         var values = output.Split('\n')
@@ -18,12 +23,14 @@ public sealed record SigningDescription(IReadOnlyList<SigningIdentity> Identitie
             [.. values["identity"].Select(json => JsonSerializer.Deserialize(json, SigningJson.Default.SigningIdentity)!)],
             [.. values["profile"].Select(json => JsonSerializer.Deserialize(json, SigningJson.Default.ProvisioningProfile)!)],
             values["watch"].Select(json => JsonSerializer.Deserialize(json, SigningJson.Default.String)).FirstOrDefault(),
-            values["entitlements"].Select(json => JsonSerializer.Deserialize(json, SigningJson.Default.StringArray)!).FirstOrDefault() ?? []);
+            [.. values["entitlements"].Select(json => JsonSerializer.Deserialize(json, SigningJson.Default.EntitlementsFile)!)]);
     }
 }
+
+public sealed record EntitlementsFile(string Path, IReadOnlyList<string> Keys);
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
 [JsonSerializable(typeof(SigningIdentity))]
 [JsonSerializable(typeof(ProvisioningProfile))]
-[JsonSerializable(typeof(string[]))]
+[JsonSerializable(typeof(EntitlementsFile))]
 internal sealed partial class SigningJson : JsonSerializerContext;

@@ -58,6 +58,8 @@
                               Condition="'$(CodesignEntitlements)' != ''" />
     <_WatchiousRemoteProperty Include="WatchiousContainerProvision" Value="$(WatchiousContainerProvision.Replace(&quot;'&quot;, &quot;'\''&quot;))"
                               Condition="'$(WatchiousContainerProvision)' != ''" />
+    <_WatchiousRemoteProperty Include="WatchiousExtensionProvision" Value="$(WatchiousExtensionProvision.Replace(&quot;'&quot;, &quot;'\''&quot;))"
+                              Condition="'$(WatchiousExtensionProvision)' != ''" />
     <_WatchiousRemoteProperty Include="WatchiousAutomaticProvisioning" Value="$(WatchiousAutomaticProvisioning.Replace(&quot;'&quot;, &quot;'\''&quot;))"
                               Condition="'$(WatchiousAutomaticProvisioning)' != ''" />
     <_WatchiousRemoteProperty Include="WatchiousDevelopmentTeam" Value="$(WatchiousDevelopmentTeam.Replace(&quot;'&quot;, &quot;'\''&quot;))"
