@@ -14,6 +14,14 @@ final class TouchTests: XCTestCase {
         takePicture("end")
     }
 
+    func testZFailsTheFirstTime() {
+        open("/shopping")
+        let times = UserDefaults.standard.integer(forKey: "zz") + 1
+        UserDefaults.standard.set(times, forKey: "zz")
+        print("ZZ time \(times)")
+        XCTAssertEqual(times, 2)
+    }
+
     func testAShortSwipeShowsTheActionsOfARow() {
         open("/shopping")
 

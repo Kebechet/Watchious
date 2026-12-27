@@ -1,0 +1,36 @@
+name: Touches experiment
+on:
+  push:
+    branches: ["experiment/touches-23"]
+permissions:
+  contents: read
+concurrency:
+  group: touches-experiment-23
+  cancel-in-progress: true
+jobs:
+  touches:
+    runs-on: xcode-27
+    timeout-minutes: 45
+    env:
+      XCODE_VERSION: '27.2'
+    steps:
+      - uses: actions/checkout@v7
+      - run: sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app"
+      - run: |
+          set -euo pipefail
+          install_dir="$RUNNER_TEMP/dotnet"
+          curl -sSL https://dot.net/v1/dotnet-install.sh -o "$RUNNER_TEMP/dotnet-install.sh"
+          bash "$RUNNER_TEMP/dotnet-install.sh" --version 10.0.404 --install-dir "$install_dir" --no-path
+          echo "DOTNET_ROOT=$install_dir" >> "$GITHUB_ENV"
+          echo "$install_dir" >> "$GITHUB_PATH"
+          "$install_dir/dotnet" workload install ios android --version 10.0.404
+      - run: dotnet build samples/Watchious.Samples.Counter.App/Watchious.Samples.Counter.App.csproj -f net10.0-watchos -nologo
+      - run: bash .github/scripts/watchos-touches.sh samples/Watchious.Samples.Counter.App/bin/Debug/net10.0-watchos/iossimulator-arm64/*.app "$RUNNER_TEMP/touches"
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: touches
+          path: |
+            ${{ runner.temp }}/touches/pictures
+            ${{ runner.temp }}/touches/xcodebuild.log
+            ${{ runner.temp }}/touches/touchlog.txt
