@@ -125,6 +125,91 @@ public sealed class PreviewGlanceTests
     }
 
     [Fact]
+    public void Timeline_IsSteppedThrough()
+    {
+        // Arrange
+        using var page = new PreviewPage("wearos");
+        Show(page, "wearos", ["RangedValue"],
+            """{"text":{"text":"60 %"},"value":60,"from":0,"through":100}""",
+            $$$"""{"text":{"text":"{0}","end":{{{Now + 120_000}}}},"value":80,"from":0,"through":100,"start":{{{Now + 60_000}}}}""");
+
+        // Act
+        var steps = new[] { "", "2", "2", "2", "0", "0", "0" }.Select(button => StepAndRead(page, "complications", button)).ToList();
+
+        // Assert
+        steps.ShouldBe(
+        [
+            "Now text:60 %",
+            // The second entry, and then the end of its countdown.
+            "+1:00 text:01:00",
+            "+2:00 text:00:00",
+            "+2:00 text:00:00",
+            "+1:00 text:01:00",
+            "Now text:60 %",
+            "Now text:60 %",
+        ]);
+    }
+
+    [Fact]
+    public void Slider_ShowsAnyLaterTime_UntilSomethingNewComes()
+    {
+        // Arrange
+        using var page = new PreviewPage("watchos");
+        var entry = $$$"""{"text":{"text":"{0}","end":{{{Now + 3_600_000}}}}}""";
+        Show(page, "watchos", ["ShortText"], entry);
+        const string Slider = "document.getElementById('complications').childNodes[0].childNodes[2].childNodes[1]";
+
+        // Act
+        page.Evaluate($"{Slider}.value = '1800'; {Slider}.oninput(); ''");
+        var later = StepAndRead(page, "complications", "");
+        Show(page, "watchos", ["ShortText"], entry);
+
+        // Assert
+        page.Evaluate($"{Slider}.max.toString()").ShouldBe("3660");
+        later.ShouldBe("+30:00 text:30:00");
+        StepAndRead(page, "complications", "").ShouldBe("Now text:1:00:00");
+    }
+
+    [Theory]
+    [InlineData("", false)]
+    [InlineData(""","start":1000""", false)]
+    [InlineData(""","start":1795543260000""", true)]
+    public void Slider_IsThereOnlyForSomethingLater(string start, bool isThere)
+    {
+        // Arrange
+        using var page = new PreviewPage("wearos");
+
+        // Act
+        Show(page, "wearos", ["ShortText"], $$$"""{"text":{"text":"6.2k"}{{{start}}}}""");
+
+        // Assert
+        page.Evaluate("document.getElementById('complications').childNodes[0].childNodes[2].hidden.toString()").ShouldBe(isThere ? "false" : "true");
+    }
+
+    [Fact]
+    public void RightToLeft_TurnsOnlyWhatIsOnTheAppleWatch()
+    {
+        // Arrange
+        using var page = new PreviewPage("watchos");
+        Show(page, "watchos", ["ShortText"], """{"text":{"text":"6.2k"}}""");
+        ShowCard(page, "watchos", "steps", """{"entries":[{"title":{"text":"Steps"}}]}""", Now);
+        const string Directions = """
+            [
+                document.getElementById("complications").childNodes[0].childNodes[1].childNodes[0].dir,
+                ...document.getElementById("cards").childNodes[0].childNodes[1].childNodes.map((figure) => figure.childNodes[1].dir),
+            ].join()
+            """;
+
+        // Act
+        var before = page.Evaluate(Directions);
+        page.Evaluate("window.watchiousGlance.turn(true); ''");
+
+        // Assert
+        before.ShouldBe("ltr,ltr,ltr");
+        page.Evaluate(Directions).ShouldBe("rtl,rtl,ltr");
+    }
+
+    [Fact]
     public void Tap_TellsTheRoute()
     {
         // Arrange
@@ -155,7 +240,7 @@ public sealed class PreviewGlanceTests
         {
             var data = new JsonObject { ["entries"] = new JsonArray(card!.DeepClone()) }.ToJsonString();
             ShowCard(page, platform, $"c{number}", data, Now + number * 60_000);
-            return page.Evaluate($"({Describe})(document.getElementById('cards').childNodes[{number}].childNodes[1].childNodes[0])");
+            return page.Evaluate($"({Describe})(document.getElementById('cards').childNodes[{number}].childNodes[1].childNodes[0].childNodes[1])");
         }).ToList();
 
         // Assert
@@ -186,6 +271,22 @@ public sealed class PreviewGlanceTests
             ]);
     }
 
+    [Theory]
+    [InlineData("wearos", "Tile,Smart Stack")]
+    [InlineData("watchos", "Smart Stack,Tile")]
+    public void Card_IsThereForBothWatches_TheChosenOneFirst(string platform, string expected)
+    {
+        // Arrange
+        using var page = new PreviewPage(platform);
+
+        // Act
+        ShowCard(page, platform, "steps", """{"entries":[{"title":{"text":"Steps"}}]}""", Now);
+
+        // Assert
+        page.Evaluate("document.getElementById('cards').childNodes[0].childNodes[1].childNodes.map((figure) => figure.childNodes[0].textContent).join()")
+            .ShouldBe(expected);
+    }
+
     [Fact]
     public void TapOnACardAndOnItsButtons_TellsTheRoute()
     {
@@ -198,7 +299,7 @@ public sealed class PreviewGlanceTests
         ShowCard(page, "wearos", "steps", Data, Now);
         page.Evaluate("""
             (() => {
-                const [, content, actions] = document.getElementById("cards").childNodes[0].childNodes[1].childNodes[0].childNodes;
+                const [, content, actions] = document.getElementById("cards").childNodes[0].childNodes[1].childNodes[0].childNodes[1].childNodes;
                 [content, ...actions.childNodes].forEach((button) => button.onclick());
                 return "";
             })()
@@ -206,6 +307,19 @@ public sealed class PreviewGlanceTests
 
         // Assert
         page.Evaluate("window.tapped.join()").ShouldBe("/steps,/walk,/week");
+    }
+
+    // Presses a button beside the slider, if any: 0 goes back and 2 to what comes next.
+    private static string StepAndRead(PreviewPage page, string container, string button)
+    {
+        var time = $"document.getElementById('{container}').childNodes[0].childNodes[2].childNodes";
+        if (button.Length > 0)
+        {
+            page.Evaluate($"{time}[{button}].onclick(); ''");
+        }
+
+        var shown = page.Evaluate(Places);
+        return page.Evaluate($"{time}[3].textContent") + " " + shown[shown.LastIndexOf("text:", StringComparison.Ordinal)..].TrimEnd(')');
     }
 
     private static void ShowCard(PreviewPage page, string platform, string id, string data, long now)

@@ -3127,6 +3127,46 @@ main.preview {
     gap: 8px;
 }
 
+.places > figure {
+    display: grid;
+    gap: 4px;
+    margin: 0;
+}
+
+.places figcaption {
+    color: var(--muted);
+    font-size: 11px;
+}
+
+/* Steps through what a provider has for later. */
+.simulation .time {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 6px;
+}
+
+.simulation .time[hidden] {
+    display: none;
+}
+
+.simulation .time > .step {
+    padding: 2px 8px;
+    font-size: 16px;
+    line-height: 1.2;
+}
+
+.simulation .time > input {
+    flex: 1;
+    min-width: 0;
+}
+
+.simulation .time > output {
+    min-width: 5.5em;
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+}
+
 .simulation .place {
     position: relative;
     box-sizing: border-box;
@@ -3421,9 +3461,15 @@ main.preview {
     font-size: 12px;
 }
 
+/* Where the layout starts, and not where each text does: a number starts on the left in any language. */
 .glance-card .column {
     display: grid;
+    justify-items: start;
     min-width: 0;
+}
+
+.glance-card .column > * {
+    max-width: 100%;
 }
 
 .glance-card .column > .text {

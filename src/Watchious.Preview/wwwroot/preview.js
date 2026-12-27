@@ -294,6 +294,7 @@ function turnWatch(isRightToLeft) {
     isWatchRightToLeft = isRightToLeft;
     directionSwitch.checked = isRightToLeft;
     root.element.dir = isRightToLeft ? "rtl" : "ltr";
+    window.watchiousGlance?.turn(isRightToLeft);
 }
 
 function keepInAddress(name, value) {
