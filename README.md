@@ -1400,9 +1400,9 @@ A swipe to the side shows what the user can do with a row, such as deleting it. 
 The names are MAUI's. A short swipe shows the actions and a tap runs one. A swipe across the whole row runs the first one at
 once.
 
-- ⚠️ On Wear OS a swipe to the right goes back, so there the `LeftItems` come after the `RightItems` at the end of the row. It
-  has room for two actions: a third one
-  isn't shown, and the log says so. Put the most important one first, into the `RightItems`.
+- ⚠️ On Wear OS a swipe to the right goes back, so there the `LeftItems` come after the `RightItems`, all at the right side of
+  the row. It has room for two actions: a third one isn't shown, and the log says so. Put the most important one first, into
+  the `RightItems`.
 - After an action the row comes back, unless the page has removed it. Then the rows below move up. Give each `SwipeView` a
   `@key`, so that the right row goes.
 - A swipe is easily done by mistake. Before something that can't be brought back, ask with an [alert](#dialogs).
@@ -1412,8 +1412,8 @@ once.
   them too, such as a page for the row.
 - It works for the rows of a `List`, also in a `Section` or a `Virtualize`. Elsewhere the control is there without the actions,
   as it is while the row is a placeholder or its `Section` is disabled.
-- In the preview the mouse pulls the row to the side. In a test, `InvokeSwipeItemAsync("Delete")` on a control of the row does
-  it.
+- In the preview the mouse pulls the row to the side. In a test, `InvokeSwipeItemAsync("Delete")` on a control of the row
+  runs an action.
 
 The Counter sample's Shopping page (under Device) has a list to try.
 
@@ -3099,6 +3099,7 @@ fails when the user couldn't do it: on a disabled control, or on one of a page t
 | `EnterTextAsync("Milk")` | Writes into a `TextField` or an `Editor`, and confirms |
 | `SetValueAsync(7)` | Moves a `Slider`, a `Stepper` or a `DigitalCrownRotation` |
 | `SelectAsync("Run")`, `SelectAsync(2)` | Turns a `Picker` or a `TabView` |
+| `InvokeSwipeItemAsync("Delete")` | Swipes the row of a `List` that the control is in, and taps [an action beside it](#actions-beside-a-row) |
 | `watch.GoBackAsync()` | The swipe or button back, which [the page may refuse](#keeping-the-user-on-a-page). It closes a dialog without an answer. |
 | `watch.OpenRouteAsync("/goal/Steps")` | What a tapped notification opens |
 

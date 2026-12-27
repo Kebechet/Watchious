@@ -404,6 +404,10 @@ main {
     transition: visibility 0s 0.25s;
 }
 
+.wearos .row > .swipe-items {
+    direction: ltr;
+}
+
 .row > .swipe-items.at-end {
     inset-inline-start: calc(100% + 4px);
     flex-direction: row-reverse;

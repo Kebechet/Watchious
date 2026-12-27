@@ -194,10 +194,61 @@ internal class SwipeActionsTest {
         val list = node("List").also { it.children += row("Milk", right = listOf(delete()), left = listOf(done())) }
         showPages(node("Label"), list)
 
-        compose.onRoot().performTouchInput { swipe(centerLeft + Offset(90f, 0f), centerRight - Offset(10f, 0f), durationMillis = 300) }
-        compose.waitForIdle()
+        swipeRight("Milk", 0.4f)
 
         assertSent("back")
+    }
+
+    @Test
+    fun swipeToTheRight_coversAnOpenRowAndDoesNotGoBack() {
+        val list = node("List").also { it.children += row("Milk", right = listOf(delete()), left = listOf(done())) }
+        showPages(node("Label"), list)
+        restingPlace = left("Milk")
+        swipeLeft("Milk", SHORT)
+        compose.onNodeWithContentDescription("Delete").assertIsDisplayed()
+
+        swipeRight("Milk", 0.1f)
+
+        assertSent()
+        assertEquals(restingPlace, left("Milk"), 1f)
+    }
+
+    // A fast one that is let go early, as Material's own.
+    @Test
+    fun flingToTheLeft_showsTheActions() {
+        show(row("Milk", right = listOf(delete()), left = listOf(done())))
+
+        compose.onNodeWithText("Milk").performTouchInput { swipe(Offset(right - 20f, centerY), Offset(right - 130f, centerY), durationMillis = 150) }
+        compose.waitForIdle()
+
+        compose.onNodeWithContentDescription("Delete").assertIsDisplayed()
+        assertSent()
+    }
+
+    @Test
+    fun shortDrag_letsTheRowGoBack() {
+        show(row("Milk", right = listOf(delete()), left = listOf(done())))
+
+        swipeLeft("Milk", 80f)
+
+        assertSent()
+        assertEquals(restingPlace, left("Milk"), 1f)
+    }
+
+    // Wear OS goes back on a swipe to the right in every language, so the actions stay on the right side.
+    @Test
+    fun rightToLeftLanguage_hasTheActionsOnTheRightToo() {
+        val list = node("List").also { it.children += row("Milk", right = listOf(delete()), left = listOf(done())) }
+        showPages(node("Label"), list, flowDirection = "RightToLeft")
+
+        swipeLeft("Milk", SHORT)
+        assertTrue(left("Delete") > left("Done"))
+        assertTrue(left("Done") > left("Milk"))
+        compose.onNodeWithContentDescription("Done").performClick()
+        compose.waitForIdle()
+        swipeRight("Milk", 0.3f)
+
+        assertSent("Done", "back")
     }
 
     private var onDispatch = {}
@@ -207,6 +258,13 @@ internal class SwipeActionsTest {
 
     private fun swipeLeft(text: String, distance: Float) {
         compose.onNodeWithText(text).performTouchInput { swipe(Offset(right - 20f, centerY), Offset(right - 20f - distance, centerY), durationMillis = 600) }
+        compose.waitForIdle()
+    }
+
+    // From a part of the screen's width on.
+    private fun swipeRight(text: String, start: Float) {
+        val y = compose.onNodeWithText(text).fetchSemanticsNode().boundsInRoot.center.y
+        compose.onRoot().performTouchInput { swipe(Offset(width * start, y), Offset(width - 10f, y), durationMillis = 300) }
         compose.waitForIdle()
     }
 
@@ -226,8 +284,11 @@ internal class SwipeActionsTest {
         return list
     }
 
-    private fun showPages(vararg contents: UiNode) {
+    private fun showPages(vararg contents: UiNode, flowDirection: String? = null) {
         val navigation = node("NavigationStack").also {
+            if (flowDirection != null) {
+                it.attributes["FlowDirection"] = flowDirection
+            }
             it.children += contents.map { content -> node("Page", "Route" to "/${content.id}").also { page -> page.children += content } }
             it.events["back"] = event("back")
         }

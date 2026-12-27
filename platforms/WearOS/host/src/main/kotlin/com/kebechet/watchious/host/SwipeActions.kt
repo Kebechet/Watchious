@@ -1,6 +1,13 @@
 package com.kebechet.watchious.host
 
 import android.util.Log
+import androidx.compose.foundation.MutatePriority
+import androidx.compose.foundation.gestures.FlingBehavior
+import androidx.compose.foundation.gestures.ScrollScope
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
+import androidx.compose.foundation.gestures.horizontalDrag
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.requiredWidthIn
@@ -15,17 +22,27 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.input.pointer.util.addPointerInputChange
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTag
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.wear.compose.foundation.GestureInclusion
 import androidx.wear.compose.material3.ButtonDefaults
 import androidx.wear.compose.material3.MaterialTheme
+import androidx.wear.compose.material3.RevealState
 import androidx.wear.compose.material3.RevealValue
 import androidx.wear.compose.material3.SwipeToReveal
 import androidx.wear.compose.material3.SwipeToRevealDefaults
@@ -110,32 +127,88 @@ private fun RevealingRow(
     val buttonHeight = with(LocalDensity.current) { rowHeight.toDp() }.coerceIn(ButtonDefaults.Height, SwipeToRevealDefaults.LargeActionButtonHeight)
     val first = items[0]
     val second = items.getOrNull(1)
-    SwipeToReveal(
-        primaryAction = {
-            PrimaryActionButton(
-                onClick = { invoke(first) },
-                icon = { ActionIcon(first) },
-                text = { if (first.hasIcon()) WatchText(first.attribute("Text").orEmpty(), Modifier.clearAndSetSemantics {}) },
-                modifier = Modifier.action(first).height(buttonHeight),
-                containerColor = first.actionColor(),
-                contentColor = first.actionContentColor(),
-            )
-        },
-        onSwipePrimaryAction = { invoke(first) },
-        modifier = modifier,
-        secondaryAction = if (second == null) null else ({
-            SecondaryActionButton(
-                onClick = { invoke(second) },
-                icon = { ActionIcon(second) },
-                modifier = Modifier.action(second).height(buttonHeight),
-                containerColor = second.actionColor(),
-                contentColor = second.actionContentColor(),
-            )
-        }),
-        revealState = state,
-    ) {
-        Box(Modifier.onSizeChanged { rowHeight = it.height }) { content() }
+    // Around it, as Material gives its longer way of the finger to its own modifiers.
+    Box(modifier.revealedBySwipe(state)) {
+        SwipeToReveal(
+            primaryAction = {
+                PrimaryActionButton(
+                    onClick = { invoke(first) },
+                    icon = { ActionIcon(first) },
+                    text = { if (first.hasIcon()) WatchText(first.attribute("Text").orEmpty(), Modifier.clearAndSetSemantics {}) },
+                    modifier = Modifier.action(first).height(buttonHeight),
+                    containerColor = first.actionColor(),
+                    contentColor = first.actionContentColor(),
+                )
+            },
+            onSwipePrimaryAction = { invoke(first) },
+            secondaryAction = if (second == null) null else ({
+                SecondaryActionButton(
+                    onClick = { invoke(second) },
+                    icon = { ActionIcon(second) },
+                    modifier = Modifier.action(second).height(buttonHeight),
+                    containerColor = second.actionColor(),
+                    contentColor = second.actionContentColor(),
+                )
+            }),
+            revealState = state,
+            gestureInclusion = NoGestures,
+        ) {
+            Box(Modifier.onSizeChanged { rowHeight = it.height }) { content() }
+        }
     }
+}
+
+// Material's own gesture also takes a covered row's swipes to the right, although nothing is there, and it lets the finger go further than the
+// page before it does. So it would be a matter of chance whether a swipe belongs to the row or to the page. This one leaves those to the right
+// to the page, which goes back, and is asked before the page for all others.
+@Composable
+private fun Modifier.revealedBySwipe(state: RevealState): Modifier {
+    val scope = rememberCoroutineScope()
+    val flingBehavior = SwipeToRevealDefaults.flingBehavior(state)
+    // The actions are at the right side in every language, but in a right-to-left one Material counts the way to them upwards.
+    val direction = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1 else 1
+    return pointerInput(state, flingBehavior, direction) {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false)
+            if (state.currentValue == RevealValue.RightRevealed) {
+                return@awaitEachGesture
+            }
+            val isCovered = state.currentValue == RevealValue.Covered
+            val velocity = VelocityTracker().also { it.addPointerInputChange(down) }
+            val start = awaitHorizontalTouchSlopOrCancellation(down.id) { change, overSlop ->
+                velocity.addPointerInputChange(change)
+                if (!isCovered || overSlop < 0) {
+                    change.consume()
+                    state.dispatchRawDelta(overSlop * direction)
+                }
+            } ?: return@awaitEachGesture
+            val isLetGo = horizontalDrag(start.id) { change ->
+                velocity.addPointerInputChange(change)
+                state.dispatchRawDelta(change.positionChange().x * direction)
+                change.consume()
+            }
+            val speed = if (isLetGo) velocity.calculateVelocity().x * direction else 0f
+            scope.launch { state.settle(flingBehavior, speed) }
+        }
+    }
+}
+
+private suspend fun RevealState.settle(flingBehavior: FlingBehavior, speed: Float) {
+    drag(MutatePriority.UserInput) {
+        val dragScope = this
+        val scrollScope = object : ScrollScope {
+            override fun scrollBy(pixels: Float): Float {
+                val before = offset
+                dragScope.dragTo(before + pixels)
+                return offset - before
+            }
+        }
+        with(flingBehavior) { scrollScope.performFling(speed) }
+    }
+}
+
+private object NoGestures : GestureInclusion {
+    override fun ignoreGestureStart(offset: Offset, layoutCoordinates: LayoutCoordinates): Boolean = true
 }
 
 @Composable

@@ -107,6 +107,28 @@ public class SwipeViewTests
             """.ReplaceLineEndings("\n"));
     }
 
+    // Wear OS goes back on a swipe to the right, and has place for two.
+    [Theory]
+    [InlineData("wearos", 1, "Delete, Later / ")]
+    [InlineData("wearos", 2, "Delete, Not done / ")]
+    [InlineData("watchos", 1, "Delete, Later / Done")]
+    [InlineData("watchos", 2, "Delete / Not done")]
+    public void Preview_HasTheActionsWhereTheWatchHasThem(string platform, int steps, string expected)
+    {
+        // Arrange
+        using var page = PreviewPage.OpenGolden(platform, "swipe-actions", steps);
+
+        // Act
+        var actions = page.Evaluate("""
+            [...nodes.values()].filter((node) => node.type === 'SwipeView' && node.children.some((child) => child.type === 'Button'))
+                .map((node) => [node.element.itemsAtEnd, node.element.itemsAtStart].map((items) => items.map((item) => attribute(item, 'Text')).join(', ')).join(' / '))
+                .join(' | ')
+            """);
+
+        // Assert
+        actions.ShouldBe(expected);
+    }
+
     private static Task<TestWatch> StartAsync()
     {
         return TestWatch.StartAsync(() => WatchiousApp.CreateBuilder().UseWatchiousApp<SwipePage>().Build());

@@ -27,8 +27,8 @@ public sealed class SwipeView : ComponentBase
     /// across the whole row runs it.
     /// </summary>
     /// <remarks>
-    /// Wear OS shows two of all the actions, these first. In a language that is written from right to left, this is the left
-    /// side of the row.
+    /// Wear OS shows two of all the actions, these first, and at the right side in every language. An Apple Watch has them at the
+    /// left side of the row, and the LeftItems at the right side, in a language that is written from right to left.
     /// </remarks>
     [Parameter]
     public RenderFragment? RightItems { get; set; }

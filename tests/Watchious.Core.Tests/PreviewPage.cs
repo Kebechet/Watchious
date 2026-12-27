@@ -1,6 +1,7 @@
 using System.Text;
 using Jint;
 using Jint.Native;
+using Shouldly;
 
 namespace Watchious.Core.Tests;
 
@@ -19,6 +20,18 @@ public sealed class PreviewPage : IDisposable
         using var fakeDom = new StreamReader(typeof(PreviewPage).Assembly.GetManifestResourceStream("FakeDom.js")!);
         _engine.Execute(fakeDom.ReadToEnd());
         _engine.Execute(Script);
+    }
+
+    // After the first batches of a golden file.
+    public static PreviewPage OpenGolden(string platform, string name, int steps)
+    {
+        var page = new PreviewPage(platform);
+        foreach (var batch in GoldenFile.Parse(GoldenFile.Read(name)).Take(steps))
+        {
+            page.Apply(batch.Patches).ShouldBeNull();
+        }
+
+        return page;
     }
 
     public string Tree => _engine.Invoke("describeTree").AsString();

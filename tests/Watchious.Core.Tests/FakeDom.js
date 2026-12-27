@@ -23,7 +23,13 @@ class FakeElement {
         this.childNodes = [];
         this.dataset = {};
         this.style = { setProperty() {} };
-        this.classList = { add() {}, remove() {}, toggle() {} };
+        this.className = "";
+        this.classList = {
+            contains: (name) => this.classes.includes(name),
+            add: (...names) => (this.className = [...new Set([...this.classes, ...names])].join(" ")),
+            remove: (...names) => (this.className = this.classes.filter((name) => !names.includes(name)).join(" ")),
+            toggle: (name, isOn = !this.classes.includes(name)) => this.classList[isOn ? "add" : "remove"](name),
+        };
         this.parentNode = null;
         // As in a browser, where these are texts: an element that is kept under one of these names is lost.
         for (const name of textTags.has(tag) ? ["title", "value"] : ["title"]) {
@@ -34,6 +40,10 @@ class FakeElement {
             // Of every <input> in a browser, so no sign of a Picker.
             this.select = () => {};
         }
+    }
+
+    get classes() {
+        return this.className.split(" ").filter((name) => name !== "");
     }
 
     append(...children) {

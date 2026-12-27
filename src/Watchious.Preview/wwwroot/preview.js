@@ -494,9 +494,9 @@ function swipeViewAt(target) {
     return view && isEnabled(view) && !target.closest(".placeholder") ? view : null;
 }
 
-// The ones of a row that is pulled to the left are at its right side.
+// The ones of a row that is pulled to the left are at its right side. On Wear OS that is their side in every language.
 function swipeItemsAt(view, pulled) {
-    const isAtEnd = pulled < 0 !== isRightToLeft(view);
+    const isAtEnd = pulled < 0 !== (platform === "watchos" && isRightToLeft(view));
     return isAtEnd ? view.element.itemsAtEnd : view.element.itemsAtStart;
 }
 
@@ -542,7 +542,7 @@ function coverRow() {
 }
 
 // Of a List's row in a SwipeView: the actions beside it, the first of them at the edge of the screen. Wear OS goes back on a swipe to the
-// right, so it has the actions of both sides at the row's end, and place for two.
+// right, so it has the actions of both sides at the right side, and place for two.
 function swipeItemsBeside(row) {
     const view = row.type === "SwipeView" ? row : row.parent;
     if (view?.type !== "SwipeView") {
