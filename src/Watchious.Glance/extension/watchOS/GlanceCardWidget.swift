@@ -136,6 +136,8 @@ private struct CardButton: View {
                     .frame(minWidth: 34, maxWidth: button.hasIcon ? 34 : 64, maxHeight: .infinity)
                     .background(.fill.secondary, in: .capsule)
             }
+            // Without the shape that SwiftUI gives a link of its own, which is higher than half a card.
+            .buttonStyle(.plain)
             .accessibilityLabel(button.text)
         }
     }
