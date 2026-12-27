@@ -72,6 +72,7 @@ struct DateOrTimePickerNode: View {
                 }
             }
             .labelsHidden()
+            .modifier(TryStyle(isWheel: (node.attribute("Text") ?? "").hasSuffix("wheel")))
         }
     }
 
@@ -124,6 +125,19 @@ struct DateOrTimePickerNode: View {
     private func numbers(in text: String?) -> [Int] {
         let numbers = (text ?? "").split { "-:".contains($0) }.compactMap { Int($0) }
         return numbers.count == 3 ? numbers : [0, 0, 0]
+    }
+}
+
+struct TryStyle: ViewModifier {
+    let isWheel: Bool
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if isWheel {
+            content.datePickerStyle(.wheel)
+        } else {
+            content
+        }
     }
 }
 

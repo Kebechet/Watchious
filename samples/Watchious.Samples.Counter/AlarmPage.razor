@@ -3,6 +3,9 @@
 @inject Alarms Alarms
 
 <List>
+    <TimePicker Text="T1" Time="alarm.Time" />
+    <TimePicker Text="T2 wheel" Time="alarm.Time" ShowsSeconds="true" />
+    <DatePicker Text="D3 wheel" Date="today" />
     <TimePicker Text="Time" @bind-Time="alarm.Time" @bind-Time:after="ShowTime" />
     <DatePicker Text="Starts on" MinimumDate="today" @bind-Date="alarm.StartsOn" />
     <DurationPicker Text="Snooze" Units="DurationUnits.MinutesSeconds" @bind-Duration="alarm.Snooze" />
