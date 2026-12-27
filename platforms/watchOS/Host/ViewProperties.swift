@@ -2,8 +2,9 @@ import SwiftUI
 
 // What every control has in C# (View.cs), from the outside in: the margin, how it is drawn away from its place and what it repeats
 // (TransformModifier), what VoiceOver says (AccessibilityModifier), whether it is enabled, its gestures, what hides it on the dimmed
-// screen, the opacity, the background and the size. A container puts its padding inside of that (containerPadding). None of it is left
-// out when it isn't set, as SwiftUI would give the control a new identity, without its state, when that changes.
+// screen, what stands for it while the page loads, the opacity, the background and the size. A container puts its padding inside of that
+// (containerPadding). None of it is left out when it isn't set, as SwiftUI would give the control a new identity, without its state, when
+// that changes.
 struct ViewPropertiesModifier: ViewModifier {
     let node: UiNode
     let store: WatchiousStore
@@ -19,7 +20,8 @@ struct ViewPropertiesModifier: ViewModifier {
             content
         }
         .background {
-            let style = node.drawsOwnBackground ? nil : BackgroundStyle(of: node, in: theme)
+            let isDrawnElsewhere = node.drawsOwnBackground || (isListRow && node.spansRow)
+            let style = isDrawnElsewhere ? nil : BackgroundStyle(of: node, in: theme)
             ZStack {
                 if let style {
                     BackgroundView(style: style)
@@ -30,9 +32,11 @@ struct ViewPropertiesModifier: ViewModifier {
         .animation(node.motion("Opacity", canMove: canMove)) {
             $0.opacity(node.number("Opacity") ?? 1)
         }
+        .modifier(WholePlaceholderModifier(node: node))
+        .redacted(reason: node.isPlaceholder ? .placeholder : [])
         .modifier(PrivateModifier(node: node))
         .modifier(GesturesModifier(node: node, store: store))
-        .allowsHitTesting(node.attribute("InputTransparent") != "true")
+        .allowsHitTesting(node.attribute("InputTransparent") != "true" && !node.isPlaceholder)
         .disabled(node.attribute("IsEnabled") == "false")
         .modifier(AccessibilityModifier(node: node))
         .modifier(TransformModifier(node: node))
@@ -50,6 +54,11 @@ extension UiNode {
     // These have a shape of their own, which their Background fills.
     var drawsOwnBackground: Bool {
         ["Button", "IconButton", "Toggle", "TextField", "Editor", "NavigationLink", "Card", "Slider"].contains(type)
+    }
+
+    // Whether a List's row has the control's Background all across it. One that keeps its own width only has it behind itself.
+    var spansRow: Bool {
+        !keepsOwnWidth && attributes["WidthRequest"] == nil
     }
 
     var isInvisible: Bool {

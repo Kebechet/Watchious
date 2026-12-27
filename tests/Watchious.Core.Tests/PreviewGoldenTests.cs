@@ -5,14 +5,14 @@ namespace Watchious.Core.Tests;
 
 public class PreviewGoldenTests
 {
-    public static TheoryData<string> FileNames => [.. GoldenFile.Names];
+    public static MatrixTheoryData<string, string> Pages => new(["wearos", "watchos"], GoldenFile.Names);
 
     [Theory]
-    [MemberData(nameof(FileNames))]
-    public void Preview_BecomesTheRecordedTree(string name)
+    [MemberData(nameof(Pages))]
+    public void Preview_BecomesTheRecordedTree(string platform, string name)
     {
         // Arrange
-        using var page = new PreviewPage("wearos");
+        using var page = new PreviewPage(platform);
 
         foreach (var batch in GoldenFile.Parse(GoldenFile.Read(name)))
         {

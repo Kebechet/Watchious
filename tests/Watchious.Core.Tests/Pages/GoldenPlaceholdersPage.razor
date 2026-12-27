@@ -1,0 +1,50 @@
+@inherits GoldenPage
+
+@* Steps 0 and 2 to 4 show what stands for controls while a page loads, and step 1 the ones that step 0 stands for. *@
+@if (State.Step < 2)
+{
+    <List>
+        <Label Style="TextStyle.Headline" IsPlaceholder="IsLoading">Today</Label>
+        <Card Title="Morning run" Subtitle="10.2 km" Time="7:30" Icon="Icon.Run" OnClick="Nothing" IsPlaceholder="IsLoading" />
+        <Button Text="All runs" SecondaryText="In this year" Icon="Icon.List" OnClick="Nothing" IsPlaceholder="IsLoading" />
+    </List>
+}
+else if (State.Step == 2)
+{
+    <VStack Spacing="8" IsPlaceholder="true" Description="Loading">
+        <HStack Spacing="8">
+            <Image Icon="Icon.Heart" HeightRequest="24" />
+            <Image Source="@null" WidthRequest="40" HeightRequest="30" />
+            <Label Style="TextStyle.Numeral">128</Label>
+            <IconButton Icon="Icon.Play" OnClick="Nothing" />
+        </HStack>
+        <Label>A text that is long enough for two lines or three</Label>
+        <ProgressView Value="0.4" Style="ProgressViewStyle.Linear" />
+    </VStack>
+}
+else if (State.Step == 3)
+{
+    <List IsPlaceholder="true">
+        <Toggle Text="Sounds" IsOn="true" />
+        <LabeledContent Text="Distance" Value="12 km" />
+        <NavigationLink Text="Settings" Route="/settings" />
+    </List>
+}
+else
+{
+    <VStack Spacing="8" IsPlaceholder="true">
+        <HStack Spacing="8">
+            <Gauge Value="0.4" CurrentValueText="40" Style="GaugeStyle.Circular" />
+            <ProgressView Value="0.6" Style="ProgressViewStyle.Circular" />
+        </HStack>
+        <Button Text="Start" BackgroundColor="Colors.Teal" OnClick="Nothing" />
+    </VStack>
+}
+
+@code {
+    private bool IsLoading => State.Step == 0;
+
+    private static void Nothing()
+    {
+    }
+}

@@ -1201,6 +1201,8 @@ function render(node) {
             renderDialog(node, target);
             return;
         case "List": {
+            // The rows of the other ones look alike in the watchOS frame. On Wear OS they are bent, apart from Plain ones (bendRows).
+            target.classList.toggle("carousel", attribute(node, "Style") === "Carousel");
             const items = listItems(node);
             const first = items.find(isShown);
             setChildren(target, items.map((child) => {
@@ -2162,7 +2164,7 @@ function tellShownRows(node, first, last) {
 function bendRows(list) {
     const { element: area } = list;
     const height = area.clientHeight;
-    if (platform !== "wearos" || isMotionReduced || !height) {
+    if (platform !== "wearos" || isMotionReduced || !height || attribute(list, "Style") === "Plain") {
         return;
     }
     const rows = [...area.children]
@@ -2424,8 +2426,19 @@ function fitPage() {
     }
     lists.forEach(holdRow);
     lists.forEach(followVirtualRows);
+    showPlaceholders();
     watch.classList.remove("measuring");
     lists.forEach(bendRows);
+}
+
+// The elements with a text in a control that is a placeholder: each line of them is a block (preview.css).
+function showPlaceholders() {
+    const texts = new Set([...watch.querySelectorAll(":is(.placeholder, .placeholder *):not(.icon, .chevron)")]
+        .filter((part) => [...part.childNodes].some((child) => child.nodeType === Node.TEXT_NODE && child.data.trim() !== "")));
+    for (const text of watch.querySelectorAll(".text-block")) {
+        text.classList.toggle("text-block", texts.has(text));
+    }
+    texts.forEach((text) => text.classList.add("text-block"));
 }
 
 // A page or a tab without a List, ScrollView or TabView shows what is in it as it is where that fits, otherwise in a ScrollView, as the
@@ -2554,6 +2567,15 @@ const containerTypes = new Set(["VStack", "HStack", "ZStack", "Grid", "ViewThatF
 // What VoiceOver and TalkBack say on the watch (View.cs) for the browser's screen reader, and what a test finds the control by.
 function applyAccessibility(node, target) {
     const description = attribute(node, "Description");
+    if (attribute(node, "IsPlaceholder") === "true") {
+        // Its content is made up. Only a Description can say that something loads.
+        ["aria-description", "aria-valuenow", "aria-valuemin", "aria-valuemax"].forEach((name) => target.removeAttribute(name));
+        setOrRemove(target, "role", description === null ? null : "img");
+        setOrRemove(target, "aria-label", description);
+        setOrRemove(target, "aria-hidden", description === null ? "true" : attribute(node, "IsAccessibilityHidden"));
+        setOrRemove(target, "data-automation-id", attribute(node, "AutomationId"));
+        return;
+    }
     const valueRole = valueRoles[node.type];
     const role = attribute(node, "IsHeading") === "true" ? "heading"
         : valueRole ? valueRole
@@ -2606,7 +2628,7 @@ function applyViewProperties(node) {
     }
     const style = target.style;
     target.classList.toggle("invisible", !isVisible(node));
-    if (node.type.startsWith("Wear.") || node.type === "ToolbarItem" || node.type === "Spacer" || node.type === "GridRow" || sectionTypes.has(node.type)) {
+    if (node.type.startsWith("Wear.") || node.type === "ToolbarItem" || node.type === "Spacer" || node.type === "GridRow" || sectionTypes.has(node.type) || virtualTypes.has(node.type)) {
         return;
     }
     target.classList.toggle("listens", gestures.some((name) => node.events.has(name)));
@@ -2614,6 +2636,8 @@ function applyViewProperties(node) {
     target.classList.toggle("private", attribute(node, "IsPrivate") === "true");
     // A block for a page's whole List would be too large.
     target.classList.toggle("private-page", scrolls(node));
+    const isPlaceholder = attribute(node, "IsPlaceholder") === "true";
+    target.classList.toggle("placeholder", isPlaceholder);
     applyAccessibility(node, { Toggle: target.input, Picker: target.select }[node.type] ?? target);
 
     const [left, top, right, bottom] = thickness(node, "Margin");
@@ -2657,6 +2681,8 @@ function applyViewProperties(node) {
     // An Apple Watch shows a control with a shape of its own as the List's row itself.
     const isRow = platform === "watchos" && ownShapeTypes.has(node.type) && isInList(node) && !target.classList.contains("compact") && node.type !== "IconButton" && node.type !== "Slider";
     const shapeStyle = isRow ? node.wrapper.style : style;
+    // Its row also has the Background of any other control that is as wide as the row (ListRowBackground).
+    const spansRow = platform === "watchos" && !ownShapeTypes.has(node.type) && isInList(node) && width === null && !keepWidthOptions.includes(attribute(node, "HorizontalOptions"));
     const animation = animationOf(node);
     // Also for when it has left (lookOutside).
     node.transitions = (attribute(node, "Transition") ?? "").split(", ");
@@ -2664,7 +2690,7 @@ function applyViewProperties(node) {
     if (node.type === "Card") {
         showCardBackground(node, shapeStyle, animation);
     } else {
-        showBackground(node, shapeStyle, animation);
+        showBackground(node, spansRow ? node.wrapper.style : shapeStyle, animation);
     }
     if (node.type !== "Card" && (ownShapeTypes.has(node.type) || node.type === "Label" || node.type === "LabeledContent")) {
         target.classList.toggle("filled", node.background.css !== "");
@@ -2675,7 +2701,7 @@ function applyViewProperties(node) {
     const opacity = Number(attribute(node, "Opacity") ?? 1) * (!isEnabled(node) && (dimmedTypes.has(node.type) || (node.type === "Card" && node.events.has("click"))) ? 0.4 : 1);
     shapeStyle.opacity = opacity === 1 ? "" : String(opacity);
     repeat(node, shapeStyle === style ? opacity : 1);
-    style.pointerEvents = attribute(node, "InputTransparent") === "true" ? "none" : "";
+    style.pointerEvents = isPlaceholder || attribute(node, "InputTransparent") === "true" ? "none" : "";
 }
 
 // As the Compose host does (RoundScreen.kt): how far a List's or ScrollView's first and last control are from the screen's
@@ -3321,6 +3347,9 @@ function showTransitions(node, animation, styles) {
 // CSS moves a color, but no gradient, so the page draws each picture of its way.
 function showBackground(node, style, animation) {
     const last = node.background?.style === style ? node.background : null;
+    if (node.background && !last) {
+        node.background.style.background = "";
+    }
     const to = backgroundOf(node);
     const css = drawnBackground(to);
     if (last?.css === css) {

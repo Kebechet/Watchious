@@ -443,6 +443,7 @@ public abstract class WatchScreen : IAsyncDisposable
             + (footer.Length == 0 ? "" : $" Footer=\"{footer}\"")
             + string.Concat(DescribedAttributes.Where(node.Attributes.ContainsKey).Select(name => $" {name}=\"{node.Attributes[name]}\""))
             + (node.Attributes.GetValueOrDefault("IsEnabled") == "false" ? " (disabled)" : "")
+            + (node.Attributes.GetValueOrDefault("IsPlaceholder") == "true" ? " (placeholder)" : "")
             + (node.Type == "Virtualize" ? $" ({new VirtualRows(node)})" : "")
             + "\n"
             + string.Concat(ShownChildren(node).Select(child => Describe(child, indent + "  ")));

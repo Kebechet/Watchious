@@ -156,7 +156,7 @@ struct CardBackground<S: InsettableShape>: View {
                 (theme.surface ?? AppTheme.plainSurface)
                     .clipShape(shape)
             }
-            if let source = node.attribute("BackgroundImageSource") {
+            if !node.isPlaceholder, let source = node.attribute("BackgroundImageSource") {
                 CardPicture(node: node, source: source)
                     .clipShape(shape)
             }

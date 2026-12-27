@@ -140,6 +140,20 @@ public abstract class View : ComponentBase, IDisposable
     public bool IsPrivate { get; set; }
 
     /// <summary>
+    /// Whether the control only shows where something will be: grey shapes in place of its texts, icons and pictures, and of the
+    /// ones in it, while the page loads.
+    /// </summary>
+    /// <remarks>
+    /// A shape has the size of what it stands for, so give the control made-up content of about the right length. Nobody can tap
+    /// it, and screen readers skip it, or say its Description if it has one:
+    /// <code>
+    /// &lt;Card Title="@(run?.Name ?? "Morning run")" Subtitle="@(run?.Distance ?? "10.0 km")" IsPlaceholder="@(run is null)" /&gt;
+    /// </code>
+    /// </remarks>
+    [Parameter]
+    public bool IsPlaceholder { get; set; }
+
+    /// <summary>
     /// How the control gets to a new Opacity, Scale, Rotation, Translation, Background, TextColor or TintColor, and to a new
     /// Value of a ProgressView or Gauge.
     /// </summary>
@@ -317,12 +331,13 @@ public abstract class View : ComponentBase, IDisposable
         builder.AddAttribute(FirstSequence + 24, "Transform", TransformToProtocol());
         builder.AddAttribute(FirstSequence + 25, "Motion", _motions?.ToProtocol());
         builder.AddAttribute(FirstSequence + 26, nameof(RepeatingAnimation), RepeatingAnimation?.ToProtocol());
+        builder.AddAttribute(FirstSequence + 27, nameof(IsPlaceholder), IsPlaceholder ? ProtocolValue.Of(true) : null);
     }
 
     // For a control that shows text on its own background: the page's color, or one that can be read on the Background.
     private protected void AddTextColor(RenderTreeBuilder builder, Color? textColor = null)
     {
-        builder.AddAttribute(FirstSequence + 27, "TextColor", (textColor ?? ReadableColor.On(Background, BackgroundColor))?.ToProtocol());
+        builder.AddAttribute(FirstSequence + 28, "TextColor", (textColor ?? ReadableColor.On(Background, BackgroundColor))?.ToProtocol());
     }
 
     private static Animation LinearOf(uint length)

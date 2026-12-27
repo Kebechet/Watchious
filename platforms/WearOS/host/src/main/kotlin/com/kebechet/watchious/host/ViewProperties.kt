@@ -22,7 +22,7 @@ import androidx.compose.ui.unit.dp
 
 // What every control has in C# (View.cs), in RenderNode's modifier for it, from the outside in: the margin, how it is drawn away from
 // its place (transform) and what it repeats (repeatingAnimation), the size, what TalkBack says (accessibility), its gestures, what hides
-// it on the dimmed screen, the opacity and the background. A container puts its padding inside of that (containerPadding).
+// it on the dimmed screen, the opacity, the background and what stands for it while the page loads. A container puts its padding inside of that (containerPadding).
 
 // Whether the control and the ones around it are enabled.
 internal val LocalIsEnabled = compositionLocalOf { true }
@@ -39,13 +39,14 @@ internal fun UiNode.viewModifier(dispatch: EventDispatch): Modifier {
         .then(transform())
         .then(repeatingAnimation())
         .requestedSize(this)
-        .gestureActions(this, dispatch)
+        .then(if (isPlaceholder()) Modifier else Modifier.gestureActions(this, dispatch))
         .accessibility(this, LocalIsSilent.current)
-        .then(if (attribute("InputTransparent") == "true") Modifier.inputTransparent() else Modifier)
+        .then(if (attribute("InputTransparent") == "true" || isPlaceholder()) Modifier.inputTransparent() else Modifier)
         .gestures(this, dispatch)
         .hiddenWhileAmbient(this)
         .then(if (opacity.to != 1f || opacity.isAnimated) Modifier.graphicsLayer(opacity) else Modifier)
         .then(background)
+        .wholePlaceholder(this)
 }
 
 // These have a shape of their own, which their Background fills.

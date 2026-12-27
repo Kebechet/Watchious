@@ -40,6 +40,17 @@
             <Label AutomationId="sky">@report.Sky</Label>
             <Label Style="TextStyle.Caption" AutomationId="time">Updated @report.Time.ToLocalTime().ToString("t")</Label>
         }
+        else if (isLoading)
+        {
+            <VStack Spacing="4" IsPlaceholder="true" Description="Loading">
+                <HStack Spacing="8">
+                    <Image AppleSymbol="cloud.fill" MaterialIcon="Cloud" WidthRequest="32" />
+                    <Label Style="TextStyle.Numeral">10 °C</Label>
+                </HStack>
+                <Label>Cloudy</Label>
+                <Label Style="TextStyle.Caption">Updated 10:00</Label>
+            </VStack>
+        }
         <Label Style="TextStyle.Caption" AutomationId="status">@status</Label>
         <Button Text="Weather data by Open-Meteo.com" Style="ButtonStyle.Plain" OnClick="OpenSourceAsync" />
     </VStack>
@@ -88,7 +99,7 @@
         }
 
         isLoading = true;
-        status = report is null ? "Loading …" : "";
+        status = "";
         try
         {
             var newReport = await Weather.GetAsync(closed.Token);

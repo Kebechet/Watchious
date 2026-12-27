@@ -91,10 +91,7 @@ struct LoadedPictureView: View {
         if let picture = loaded ?? node.appPicture("Placeholder") {
             PictureView(node: node, picture: picture)
         } else if !source.isInPage {
-            // Its room, as far as the page gives it, so that nothing moves when it arrives.
-            let requested = RequestedSize(of: node)
-            let width = node.isPictureAcrossWidth(in: parent) ? .infinity : requested.width ?? 0
-            Color.clear.frame(maxWidth: width, maxHeight: requested.height ?? 0)
+            PictureRoom(node: node)
         }
     }
 
@@ -104,6 +101,25 @@ struct LoadedPictureView: View {
         return PictureSource(
             address: address, width: requested.width ?? (node.isPictureAcrossWidth(in: parent) ? screen.width : nil), height: requested.height,
             aspect: node.attribute("Aspect"), screen: screen, displayScale: displayScale)
+    }
+}
+
+// The room of a picture that isn't there yet, as far as the page gives it, so that nothing moves when it arrives.
+struct PictureRoom: View {
+    let node: UiNode
+    @Environment(\.watchiousLayoutParent) private var parent
+    @Environment(\.redactionReasons) private var redactionReasons
+
+    var body: some View {
+        let requested = RequestedSize(of: node)
+        let width = node.isPictureAcrossWidth(in: parent) ? .infinity : requested.width ?? 0
+        ZStack {
+            Color.clear
+            if redactionReasons.contains(.placeholder) {
+                PlaceholderBlock()
+            }
+        }
+        .frame(maxWidth: width, maxHeight: requested.height ?? 0)
     }
 }
 

@@ -9,6 +9,10 @@ namespace Watchious.Controls;
 /// </summary>
 public sealed class List : View
 {
+    /// <summary>How the rows look while they scroll, and whether one of them comes to rest in the middle.</summary>
+    [Parameter]
+    public ListStyle Style { get; set; }
+
     /// <summary>The rows: each control is one. Sections group them.</summary>
     [Parameter]
     public RenderFragment? ChildContent { get; set; }
@@ -17,6 +21,7 @@ public sealed class List : View
     protected override void BuildRenderTree(RenderTreeBuilder builder)
     {
         builder.OpenElement(0, nameof(List));
+        builder.AddAttribute(1, nameof(Style), Style == ListStyle.Automatic ? null : Style.ToString());
         AddViewAttributes(builder);
         builder.AddContent(ContentSequence, ChildContent);
         builder.CloseElement();

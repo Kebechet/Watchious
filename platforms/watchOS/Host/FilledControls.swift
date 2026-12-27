@@ -16,7 +16,7 @@ struct FillView<S: Shape>: View {
     @Environment(\.canMove) private var canMove
 
     var body: some View {
-        let isDimmed = !isEnabled || node.attribute("IsEnabled") == "false"
+        let isDimmed = node.drawsOwnBackground && (!isEnabled || node.attribute("IsEnabled") == "false")
         ZStack {
             BackgroundView(style: style)
         }

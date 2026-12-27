@@ -1,6 +1,7 @@
 package com.kebechet.watchious.host
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.ScrollableDefaults
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -39,6 +40,7 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
+import androidx.wear.compose.foundation.lazy.TransformingLazyColumnDefaults
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumnItemScope
 import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
@@ -83,7 +85,10 @@ internal fun WatchList(node: UiNode, dispatch: EventDispatch) {
     }
     TellShownRows(state, items, dispatch)
     val roundArea = rememberRoundArea()
-    val transformation = rememberTransformationSpec()
+    val style = node.listStyle()
+    val transformation = if (style == ListStyle.PLAIN) null else rememberTransformationSpec()
+    val fling = if (style == ListStyle.CAROUSEL) TransformingLazyColumnDefaults.snapFlingBehavior(state) else ScrollableDefaults.flingBehavior()
+    val crownTurn = if (style == ListStyle.CAROUSEL) RotaryScrollableDefaults.snapBehavior(state) else RotaryScrollableDefaults.behavior(state)
     EdgesScreenScaffold(state, crown, dispatch) { contentPadding: PaddingValues ->
         CompositionLocalProvider(LocalScreenCrown provides crown, LocalTakenSwipes provides LocalTakenSwipes.current + setOf("Up", "Down")) {
             // The list's own crown handling, like ScrollView's, so that it can let a Picker have the crown.
@@ -92,8 +97,9 @@ internal fun WatchList(node: UiNode, dispatch: EventDispatch) {
                 contentPadding = contentPadding,
                 modifier = Modifier
                     .fillMaxSize()
-                    .screenCrown(crown, RotaryScrollableDefaults.behavior(state)),
+                    .screenCrown(crown, crownTurn),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
+                flingBehavior = fling,
                 rotaryScrollableBehavior = null,
             ) {
                 items.forEach { part ->
@@ -116,7 +122,7 @@ internal fun WatchList(node: UiNode, dispatch: EventDispatch) {
                             Modifier
                         }
                         val movingModifier = if (rowsMove.value && canMove()) moving(row).then(edgeModifier) else edgeModifier
-                        val rowModifier = movingModifier.then(transformed(transformation))
+                        val rowModifier = if (transformation == null) movingModifier else movingModifier.then(transformed(transformation))
                         if (item.toolbarItems.isNotEmpty()) {
                             ToolbarRow(item.toolbarItems, dispatch, rowModifier)
                         } else if (row.type == "Virtualize") {
@@ -131,6 +137,18 @@ internal fun WatchList(node: UiNode, dispatch: EventDispatch) {
                 }
             }
         }
+    }
+}
+
+private enum class ListStyle { ELLIPTICAL, PLAIN, CAROUSEL }
+
+private fun UiNode.listStyle(): ListStyle = when (val style = attribute("Style")) {
+    null, "Automatic", "Elliptical" -> ListStyle.ELLIPTICAL
+    "Plain" -> ListStyle.PLAIN
+    "Carousel" -> ListStyle.CAROUSEL
+    else -> {
+        reportUnknownValue(style, "Style", type)
+        ListStyle.ELLIPTICAL
     }
 }
 

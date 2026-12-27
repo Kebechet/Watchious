@@ -9,8 +9,32 @@ struct ListNodeView: View {
         List {
             ListRows(nodes: node.placedChildren, store: store)
         }
+        .modifier(ListStyleModifier(style: node.attribute("Style")))
         .environment(\.watchiousLayoutParent, .column)
         .environment(\.watchiousIsInList, true)
+    }
+}
+
+private struct ListStyleModifier: ViewModifier {
+    let style: String?
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        switch style {
+        case nil, "Automatic":
+            content
+        case "Plain":
+            content.listStyle(.plain)
+        case "Elliptical":
+            content.listStyle(.elliptical)
+        case "Carousel":
+            content.listStyle(.carousel)
+        case let style?:
+            content
+                .onAppear {
+                    reportUnknownValue(style, of: "Style", on: "List")
+                }
+        }
     }
 }
 
@@ -25,7 +49,7 @@ struct ListRowBackground: View {
             Color.clear
         } else if row.type == "Card" {
             CardBackground(node: row, shape: ContainerRelativeShape())
-        } else if row.drawsOwnBackground, let style = BackgroundStyle(of: row, in: theme) {
+        } else if row.drawsOwnBackground || row.spansRow, let style = BackgroundStyle(of: row, in: theme) {
             FillView(node: row, style: style, shape: ContainerRelativeShape())
         } else if row.type == "Button", ButtonLook(of: row) == .filled {
             FillView(node: row, style: .color(row.buttonFill(.filled, in: theme)), shape: ContainerRelativeShape())
@@ -258,6 +282,7 @@ struct GaugeNode: View {
 struct ImageNode: View {
     let node: UiNode
     @Environment(\.appTheme) private var theme
+    @Environment(\.redactionReasons) private var redactionReasons
 
     var body: some View {
         if let symbolName = node.symbolName {
@@ -269,6 +294,8 @@ struct ImageNode: View {
             LoadedPictureView(node: node, address: source)
         } else if let picture = node.appPicture("Source") ?? node.appPicture("Placeholder") {
             PictureView(node: node, picture: picture)
+        } else if redactionReasons.contains(.placeholder) {
+            PictureRoom(node: node)
         }
     }
 }

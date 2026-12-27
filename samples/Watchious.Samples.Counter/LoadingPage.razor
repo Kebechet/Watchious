@@ -1,0 +1,59 @@
+@page "/loading"
+@inherits PageBase
+@implements IDisposable
+
+<List Style="style">
+    <Button Text="@($"Style: {style}")" OnClick="ShowNextStyle" />
+    <Button Text="Load again" IsEnabled="!isLoading" OnClick="LoadAsync" />
+    @foreach (var (index, run) in (isLoading ? Placeholders : Runs).Index())
+    {
+        <Card Title="@run.Name" Subtitle="@run.Distance" Time="@run.Day" Icon="Icon.Run" IsPlaceholder="isLoading"
+              Description="@(isLoading && index == 0 ? "Loading" : null)" />
+    }
+    <Label BackgroundColor="Colors.Teal" IsPlaceholder="isLoading">@(isLoading ? "8 runs" : $"{Runs.Length} runs")</Label>
+</List>
+
+@code {
+    // Of about the size that a run takes.
+    private static readonly Run[] Placeholders = [.. Enumerable.Repeat(new Run("Morning run", "10.0 km", "Monday"), 3)];
+
+    private static readonly Run[] Runs =
+    [
+        new("Along the river", "10.2 km", "Monday"),
+        new("Intervals", "6.4 km", "Wednesday"),
+        new("Around the lake", "14.8 km", "Friday"),
+        new("Up the hill", "8.1 km", "Saturday"),
+        new("Easy run", "5.0 km", "Sunday"),
+    ];
+
+    private readonly CancellationTokenSource closed = new();
+    private ListStyle style;
+    private bool isLoading = true;
+
+    protected override void OnInitialized()
+    {
+        Title = "Loading";
+    }
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    public void Dispose()
+    {
+        closed.Cancel();
+    }
+
+    private void ShowNextStyle()
+    {
+        style = style == ListStyle.Carousel ? ListStyle.Automatic : style + 1;
+    }
+
+    private async Task LoadAsync()
+    {
+        isLoading = true;
+        // As from a server.
+        await Task.Delay(TimeSpan.FromSeconds(3), closed.Token);
+        isLoading = false;
+    }
+
+    private sealed record Run(string Name, string Distance, string Day);
+}

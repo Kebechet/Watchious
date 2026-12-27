@@ -62,5 +62,6 @@ public sealed class GoldenEveryViewPage : GoldenPage
         builder.AddComponentParameter(28, nameof(View.TranslationX), 3d);
         builder.AddComponentParameter(29, nameof(View.TranslationY), -4d);
         builder.AddComponentParameter(30, nameof(View.RepeatingAnimation), RepeatingAnimation.Pulse());
+        builder.AddComponentParameter(31, nameof(View.IsPlaceholder), true);
     }
 }

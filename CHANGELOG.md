@@ -74,7 +74,9 @@ Without the two labels the app has the name that `ApplicationTitle` in the proje
 - `Scale`, `Rotation`, `TranslationX` and `TranslationY` on every control, `ScaleToAsync`, `RotateToAsync`, `TranslateToAsync` and
   `FadeToAsync` to move one from C#, and a `RepeatingAnimation` for a heart that beats or a dot that blinks
   (https://github.com/Kebechet/Watchious/issues/128).
-- The rows of a `List` on Wear OS get smaller and fainter near the top and bottom of the screen, as in the watch's own apps
+- The rows of a `List` on Wear OS get smaller and fainter near the top and bottom of the screen, as in the watch's own apps. `Style` has other
+  looks, such as a `Carousel`, whose rows come to rest in the middle (https://github.com/Kebechet/Watchious/issues/129).
+- `IsPlaceholder` on every control: grey shapes in place of its texts and pictures while the page loads
   (https://github.com/Kebechet/Watchious/issues/129).
 - Dialogs: alert, action sheet, prompt and confirmations that close by themselves (https://github.com/Kebechet/Watchious/issues/55, https://github.com/Kebechet/Watchious/issues/112).
 - `Card`, `Slider`, `Stepper`, `Editor`, `IconButton`, `TabView`, `Grid`, `ZStack`, `Spacer`, `ViewThatFits`, `Section`, `LabeledContent` and

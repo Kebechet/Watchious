@@ -179,12 +179,13 @@ internal fun WatchIcon(node: UiNode, side: Dp?, modifier: Modifier = Modifier, c
         return
     }
 
+    val color = tint ?: LocalContentColor.current
     // Compose scales a vector up only when both sides are fixed.
     Icon(
         imageVector = icon,
         contentDescription = contentDescription,
-        modifier = if (side != null) modifier.size(side) else modifier,
-        tint = tint ?: LocalContentColor.current,
+        modifier = (if (side != null) modifier.size(side) else modifier).placeholderBlock(PICTURE_BLOCK, color),
+        tint = color,
     )
 }
 

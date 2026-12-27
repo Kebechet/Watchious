@@ -27,6 +27,7 @@ public class GoldenTests
     {
         ["list"] = () => RecordRowsAsync("List"),
         ["scroll-view"] = () => RecordRowsAsync("ScrollView"),
+        ["list-styles"] = () => RecordStepsAsync<GoldenListStylesPage>("A List in every style, whose rows have backgrounds of their own.", 4),
         ["sections"] = () => RecordStepsAsync<GoldenSectionPage>("Settings in sections that change, come and go.", 5),
         ["virtualize"] = RecordVirtualizeAsync,
         ["row-buttons"] = () => RecordStepsAsync<GoldenRowButtonsPage>("Buttons in a List's rows: one that is the row, and others that are a part of it.", 2),
@@ -44,6 +45,7 @@ public class GoldenTests
         ["ambient"] = () => RecordStepsAsync<GoldenAmbientPage>("What the hosts draw differently on the dimmed always-on screen.", 6),
         ["animations"] = () => RecordStepsAsync<GoldenAnimationsPage>("A look, a value and a page's background that move to the next one, and controls that come and go.", 3),
         ["motions"] = () => RecordStepsAsync<GoldenMotionsPage>("Controls that are drawn larger, turned and away from their place, and move there or repeat something.", 4),
+        ["placeholders"] = () => RecordStepsAsync<GoldenPlaceholdersPage>("What stands for controls while a page loads.", 5),
         ["view"] = () => RecordStepsAsync<GoldenViewPage>("What every control has: space around and in it, its size, how it looks, and its background.", 8),
         ["every-view"] = RecordEveryViewAsync,
         ["text-input"] = () => RecordStepsAsync<GoldenTextInputPage>("Text fields and editors in a List, on a color, and with a height of their own.", 5),

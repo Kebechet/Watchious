@@ -7,7 +7,7 @@ namespace Watchious.Testing;
 /// <summary>A control on the screen.</summary>
 /// <remarks>
 /// What it says is always the latest, also when the app has drawn it anew since it was found. Using it does what the user's
-/// finger or the crown would: it fails on a control that is disabled or that the user has left behind.
+/// finger or the crown would: it fails on a control that is disabled, a placeholder or that the user has left behind.
 /// </remarks>
 public sealed class TestControl
 {
@@ -41,6 +41,11 @@ public sealed class TestControl
 
     /// <summary>Whether the user can use the control. A control in a disabled one is disabled too.</summary>
     public bool IsEnabled => _screen.Read(() => !_node.WithParents().Any(node => node.Attributes.GetValueOrDefault("IsEnabled") == "false"));
+
+    /// <summary>
+    /// Whether grey shapes stand for the control while the page loads. A control in a placeholder is one too.
+    /// </summary>
+    public bool IsPlaceholder => _screen.Read(() => _node.WithParents().Any(node => node.Attributes.GetValueOrDefault("IsPlaceholder") == "true"));
 
     /// <summary>Whether a Toggle is on.</summary>
     public bool IsOn => Required("IsOn") == "true";
@@ -328,6 +333,11 @@ public sealed class TestControl
         if (!IsEnabled)
         {
             throw new InvalidOperationException($"{Describe(_node)} is disabled.");
+        }
+
+        if (IsPlaceholder)
+        {
+            throw new InvalidOperationException($"{Describe(_node)} is a placeholder, which nobody can use.");
         }
     }
 

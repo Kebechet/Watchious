@@ -1,0 +1,19 @@
+@using Watchious.Navigation
+@inherits PageBase
+
+<List IsPlaceholder="IsLoading">
+    <Button Text="Start" OnClick="Start" />
+</List>
+<Button Text="Load" OnClick="() => IsLoading = !IsLoading" />
+
+@code {
+    private bool IsLoading { get; set; } = true;
+
+    private int Starts { get; set; }
+
+    private void Start()
+    {
+        Starts++;
+        Title = $"{Starts} starts";
+    }
+}

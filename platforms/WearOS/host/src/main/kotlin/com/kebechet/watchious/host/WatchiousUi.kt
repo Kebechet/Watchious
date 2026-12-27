@@ -86,7 +86,8 @@ internal fun RenderNode(node: UiNode, dispatch: EventDispatch, parent: LayoutPar
     }
 
     val isEnabled = LocalIsEnabled.current && node.attribute("IsEnabled") != "false"
-    CompositionLocalProvider(LocalIsEnabled provides isEnabled) {
+    val isPlaceholder = LocalIsPlaceholder.current || node.isPlaceholder()
+    CompositionLocalProvider(LocalIsEnabled provides isEnabled, LocalIsPlaceholder provides isPlaceholder) {
         RenderView(node, dispatch, parent, node.viewModifier(dispatch))
     }
 }
