@@ -55,6 +55,7 @@ struct SteppedValueView<Content: View>: View {
     // The value C# knows, from it or from the last change sent to it; a change of value to anything else is the user's.
     @State private var knownValue: Double
     @State private var lastChange = Date.distantPast
+    @State private var isChanging = false
 
     init(node: UiNode, store: WatchiousStore, minimum: Double, @ViewBuilder content: @escaping (Binding<Double>) -> Content) {
         self.node = node
@@ -76,6 +77,7 @@ struct SteppedValueView<Content: View>: View {
                 }
                 knownValue = changed
                 lastChange = .now
+                isChanging = true
                 store.dispatch(eventHandlerId, "changed", value: String(changed))
             }
             .task(id: Sync(sentValue: sentValue, lastChange: lastChange)) {
@@ -90,6 +92,12 @@ struct SteppedValueView<Content: View>: View {
                 // Rounded as a change is, so that C#'s value itself (0.1 + 0.2, say) doesn't count as one.
                 knownValue = rounded(sentValue)
                 value = sentValue
+                if isChanging {
+                    isChanging = false
+                    if let eventHandlerId = node.eventHandlerId("idle") {
+                        store.dispatch(eventHandlerId, "idle", value: nil)
+                    }
+                }
             }
     }
 

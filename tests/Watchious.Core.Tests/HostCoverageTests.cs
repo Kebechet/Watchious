@@ -30,7 +30,7 @@ public partial class HostCoverageTests
 
     // The preview shows the exception itself where a watch says that something went wrong. And it shows only what C# has changed, so a
     // cancelled way back leaves nothing to undo. Every text is written with the computer's keyboard.
-    private static readonly string[] NotInPreview = ["ErrorText", "DismissText", "CancelledBackCount", nameof(TextField.UseSystemInput)];
+    private static readonly string[] NotInPreview = ["ErrorText", "DismissText", "CancelledBackCount", nameof(TextField.UseSystemInput), nameof(DigitalCrownRotation.IsHapticFeedbackEnabled)];
 
     private static readonly string Root = FindRepositoryRoot();
 
@@ -244,11 +244,11 @@ public partial class HostCoverageTests
         return names;
     }
 
-    // The attributes that a method of View, TextControl, TextInput or ScrollableView adds to each control that calls it.
+    // The attributes that a method of View, TextControl, TextInput, ScrollableView or FocusableView adds to each control that calls it.
     private static string SharedAttributes(string method)
     {
         var folder = Path.Combine(Root, "src", "Watchious.Controls", "Controls");
-        var source = string.Concat(new[] { "View.cs", "TextControl.cs", "TextInput.cs", "ScrollableView.cs" }.Select(file => File.ReadAllText(Path.Combine(folder, file))));
+        var source = string.Concat(new[] { "View.cs", "TextControl.cs", "TextInput.cs", "ScrollableView.cs", "FocusableView.cs" }.Select(file => File.ReadAllText(Path.Combine(folder, file))));
         var start = source.IndexOf($"void {method}(", StringComparison.Ordinal);
         return source[start..source.IndexOf("    }", start, StringComparison.Ordinal)];
     }
@@ -295,7 +295,7 @@ public partial class HostCoverageTests
     [GeneratedRegex(@"OpenElement\(\d+,\s*(nameof\((?<name>\w+)\)|""(?<name>[\w.]+)"")\)")]
     private static partial Regex OpenElement();
 
-    [GeneratedRegex(@"\b(?<method>AddViewAttributes|AddTextAttributes|AddInputAttributes|AddTextColor|AddScrollAttributes)\(builder(, \w+)?\);")]
+    [GeneratedRegex(@"\b(?<method>AddViewAttributes|AddTextAttributes|AddInputAttributes|AddTextColor|AddScrollAttributes|AddFocusAttributes)\(builder(, \w+)?\);")]
     private static partial Regex SharedAttributesCall();
 
     [GeneratedRegex(@"AddAttribute\([\w +]+,\s*(nameof\((?<name>\w+)\)|""(?<name>\w+)"")")]

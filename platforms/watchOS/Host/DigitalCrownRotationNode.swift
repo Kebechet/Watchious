@@ -5,6 +5,7 @@ import SwiftUI
 struct DigitalCrownRotationNode: View {
     let node: UiNode
     let store: WatchiousStore
+    @FocusState private var isFocused: Bool
     @Environment(\.watchiousLayoutParent) private var parent
 
     var body: some View {
@@ -18,7 +19,16 @@ struct DigitalCrownRotationNode: View {
             .environment(\.watchiousLayoutParent, .stack)
             .containerPadding(node)
             .focusable()
-            .digitalCrownRotation(value, from: range.minimum, through: range.maximum, by: range.step)
+            .digitalCrownRotation(
+                value,
+                from: range.minimum,
+                through: range.maximum,
+                by: range.step,
+                sensitivity: sensitivity,
+                isContinuous: node.attribute("IsContinuous") == "true",
+                isHapticFeedbackEnabled: node.attribute("IsHapticFeedbackEnabled") != "false"
+            )
+            .modifier(CrownFocus(node: node, store: store, isFocused: $isFocused))
             .accessibilityElement(children: .combine)
             // A large number in it isn't the page's heading.
             .accessibilityRemoveTraits(.isHeader)
@@ -27,6 +37,20 @@ struct DigitalCrownRotationNode: View {
             .accessibilityAdjustableAction { direction in
                 value.wrappedValue = range.value(direction == .increment ? 1 : -1, from: value.wrappedValue)
             }
+        }
+    }
+
+    private var sensitivity: DigitalCrownRotationalSensitivity {
+        switch node.attribute("Sensitivity") {
+        case "High", nil:
+            return .high
+        case "Medium":
+            return .medium
+        case "Low":
+            return .low
+        case let sensitivity?:
+            reportUnknownValue(sensitivity, of: "Sensitivity", on: node.type)
+            return .high
         }
     }
 }

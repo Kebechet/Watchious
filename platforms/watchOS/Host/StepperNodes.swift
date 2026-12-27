@@ -5,6 +5,7 @@ import SwiftUI
 struct SliderNode: View {
     let node: UiNode
     let store: WatchiousStore
+    @FocusState private var isFocused: Bool
     @Environment(\.appTheme) private var theme
 
     var body: some View {
@@ -14,6 +15,7 @@ struct SliderNode: View {
             slider(value, range)
                 // SwiftUI doesn't draw another number of parts.
                 .id(range.count)
+                .modifier(CrownFocus(node: node, store: store, isFocused: $isFocused))
                 .disabled(range.isEmpty)
                 .accessibilityValue(Text(value.wrappedValue, format: .number))
         }
@@ -80,7 +82,7 @@ struct StepperNode: View {
                     // SwiftUI dims only its buttons.
                     .opacity(isEnabled ? 1 : disabledOpacity)
             }
-            .focused($isFocused)
+            .modifier(CrownFocus(node: node, store: store, isFocused: $isFocused))
             .disabled(range.isEmpty)
         }
     }

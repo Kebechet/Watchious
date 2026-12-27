@@ -57,6 +57,9 @@ public sealed class TestControl
     /// <summary>Whether a CheckBox is checked, or a RadioButton chosen.</summary>
     public bool IsChecked => Required("IsChecked") == "true";
 
+    /// <summary>Whether the crown turns this Slider, Stepper, DigitalCrownRotation or Picker, as far as the app has asked for it or knows it.</summary>
+    public bool IsFocused => GetAttribute("IsFocused") == "true";
+
     /// <summary>The value of a Slider, Stepper, DigitalCrownRotation, Gauge or ProgressView.</summary>
     public double Value => double.Parse(Required("Value"), CultureInfo.InvariantCulture);
 
@@ -280,10 +283,25 @@ public sealed class TestControl
         }
     }
 
-    /// <summary>Moves a Slider, a Stepper or a DigitalCrownRotation.</summary>
+    /// <summary>Touches a Slider, a Stepper, a DigitalCrownRotation or a Picker, which gives it the crown, and takes it from the one that has it.</summary>
+    /// <returns>Completes once the app has handled it.</returns>
+    public async Task FocusAsync()
+    {
+        RequireUsable("Slider", "Stepper", "DigitalCrownRotation", "Picker");
+        var before = _screen.Read(() => _node.WithParents().Last(node => node.Type is "Page").Descendants()
+            .Where(node => node != _node && node.Attributes.GetValueOrDefault("IsFocused") == "true").ToArray());
+        foreach (var node in before)
+        {
+            await _screen.UseAsync(node, "focuschanged", ProtocolValue.Of(false));
+        }
+
+        await _screen.UseAsync(_node, "focuschanged", ProtocolValue.Of(true));
+    }
+
+    /// <summary>Moves a Slider, a Stepper or a DigitalCrownRotation. The crown rests after it.</summary>
     /// <param name="value">The new value.</param>
     /// <returns>Completes once the app has handled it.</returns>
-    public Task SetValueAsync(double value)
+    public async Task SetValueAsync(double value)
     {
         RequireUsable("Slider", "Stepper", "DigitalCrownRotation");
         var isCrown = Type == "DigitalCrownRotation";
@@ -294,7 +312,11 @@ public sealed class TestControl
             throw new ArgumentOutOfRangeException(nameof(value), value, string.Create(CultureInfo.InvariantCulture, $"{this} goes from {smallest} to {largest}."));
         }
 
-        return _screen.UseAsync(_node, "changed", ProtocolValue.Of(value));
+        await _screen.UseAsync(_node, "changed", ProtocolValue.Of(value));
+        if (_screen.Read(() => _node.Events.ContainsKey("idle") && _screen.IsShown(_node)))
+        {
+            await _screen.UseAsync(_node, "idle", null);
+        }
     }
 
     /// <summary>Turns a Picker to an item, or a TabView to a tab.</summary>

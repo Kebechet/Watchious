@@ -7,6 +7,7 @@ private let wheelHeight: CGFloat = 80
 struct PickerNode: View {
     let node: UiNode
     let store: WatchiousStore
+    @FocusState private var isFocused: Bool
     @Environment(\.watchiousIsInList) private var isInList
     @Environment(\.watchiousIsListRow) private var isListRow
     @Environment(\.isEnabled) private var isEnabled
@@ -60,6 +61,7 @@ struct PickerNode: View {
                 }
                 .pickerStyle(.wheel)
                 .labelsHidden()
+                .modifier(CrownFocus(node: node, store: store, isFocused: $isFocused))
                 .frame(height: node.number("HeightRequest") == nil ? height : nil)
             }
             .foregroundStyle(ifSet: color)

@@ -131,7 +131,7 @@
                                               Completed="@AtStep(EventCallback.Factory.Create(this, Nothing), default, EventCallback.Factory.Create(this, Nothing))"
                                               HorizontalOptions="@horizontal" VerticalOptions="@vertical" />;
 
-    private RenderFragment Picker => @<Picker Text="@AtStep("Reps", null, "Sets")" Items="@(AtStep<string[]>(["8", "10", "12"], [], ["1", "2"]))"
+    private RenderFragment Picker => @<Picker Text="@AtStep("Reps", null, "Sets")" IsFocused="@AtStep(false, true, false)" Items="@(AtStep<string[]>(["8", "10", "12"], [], ["1", "2"]))"
                                               SelectedIndex="@AtStep(2, 0, 1)" HorizontalOptions="@horizontal" VerticalOptions="@vertical" />;
 
     private RenderFragment DatePicker => @<DatePicker Text="@AtStep("Race day", null, "Birthday")" Date="@(AtStep<DateOnly>(new(2026, 5, 3), new(2024, 2, 29), new(1999, 12, 31)))"
@@ -168,13 +168,17 @@
                                             Description="@AtStep("Heart rate", null, "Hike")" HorizontalOptions="@horizontal" VerticalOptions="@vertical" />;
 
     private RenderFragment DigitalCrownRotation => @<DigitalCrownRotation Value="@AtStep(2.5, 0, 7)" From="@AtStep(1, 0, 5)" Through="@AtStep(20, 10, 8)"
-                                                                          By="@AtStep(0.5, 1, 2)" HorizontalOptions="@horizontal"
+                                                                          By="@AtStep(0.5, 1, 2)" Sensitivity="AtStep(CrownSensitivity.High, CrownSensitivity.Medium, CrownSensitivity.Low)"
+                                                                          IsContinuous="@AtStep(false, true, false)" IsHapticFeedbackEnabled="@AtStep(true, false, true)"
+                                                                          IsFocused="@AtStep(false, true, false)" OnIdle="@(() => { })" HorizontalOptions="@horizontal"
                                                                           VerticalOptions="@vertical"><Label>Speed</Label></DigitalCrownRotation>;
 
     private RenderFragment Slider => @<Slider Value="@AtStep(2.5, 0, 7)" Minimum="@AtStep(1, 0, 5)" Maximum="@AtStep(5, 10, 8)" Step="@(AtStep<double?>(0.5, null, 2))"
+                                              IsFocused="@AtStep(false, true, false)"
                                               HorizontalOptions="@horizontal" VerticalOptions="@vertical" />;
 
     private RenderFragment Stepper => @<Stepper Value="@AtStep(2.5, 0, 7)" Minimum="@AtStep(1, 0, 5)" Maximum="@AtStep(5, 100, 8)" Increment="@AtStep(0.5, 1, 2)"
+                                                IsFocused="@AtStep(false, true, false)"
                                                 HorizontalOptions="@horizontal" VerticalOptions="@vertical" />;
 
     private RenderFragment NativeView => @<GoldenNativeView Name="@AtStep("Meter", "Meter", "Missing")" Text="@AtStep("142 bpm", null, "0 bpm")" Level="@AtStep(0.8, 0.25, 0)"

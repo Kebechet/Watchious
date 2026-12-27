@@ -36,7 +36,7 @@ private const val REST_MILLIS = 500L
 internal class RangeNames(val minimum: String, val maximum: String, val step: String)
 
 // A control's Value, which the crown and buttons change step by step within its range.
-internal class SteppedValue(private val node: UiNode, private val names: RangeNames, private val view: View, private val onChanged: (Double) -> Unit) {
+internal class SteppedValue(val node: UiNode, private val names: RangeNames, private val view: View, val dispatch: EventDispatch) {
     val minimum: Double get() = node.attribute(names.minimum)?.toDoubleOrNull() ?: 0.0
     val maximum: Double get() = maxOf(node.attribute(names.maximum)?.toDoubleOrNull() ?: minimum, minimum)
     val sentValue: Double get() = node.attribute("Value")?.toDoubleOrNull() ?: minimum
@@ -47,6 +47,7 @@ internal class SteppedValue(private val node: UiNode, private val names: RangeNa
     var changedAt by mutableLongStateOf(0L)
         private set
     private var partialStep = 0f
+    private var isChanging = false
 
     // How many steps the range has. Its last one is a smaller one if the steps don't end at the maximum.
     val stepCount: Int get() = ceil((maximum - minimum) / step - 1e-9).toInt()
@@ -62,21 +63,28 @@ internal class SteppedValue(private val node: UiNode, private val names: RangeNa
             delay(rest)
         }
         value = sentValue
+        if (isChanging) {
+            isChanging = false
+            node.dispatch("idle", null, dispatch)
+        }
     }
 
     // Returns whether that changed the value. Rounded to nine decimals: steps of 0.1 would otherwise add up to values like
     // 0.30000000000000004.
     fun change(steps: Int, hasHaptics: Boolean = true): Boolean {
         changedAt = SystemClock.uptimeMillis()
-        val next = ((minimum + (position + steps) * step).coerceIn(minimum, maximum) * 1e9).roundToLong() / 1e9
+        val isContinuous = node.attribute("IsContinuous") == "true"
+        val target = if (isContinuous) (position + steps).mod(stepCount + 1) else position + steps
+        val next = ((minimum + target * step).coerceIn(minimum, maximum) * 1e9).roundToLong() / 1e9
         if (next == value) {
             return false
         }
         value = next
-        if (hasHaptics) {
+        isChanging = true
+        if (hasHaptics && node.attribute("IsHapticFeedbackEnabled") != "false") {
             view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
         }
-        onChanged(next)
+        node.dispatch("changed", next.toString(), dispatch)
         return true
     }
 
@@ -85,13 +93,23 @@ internal class SteppedValue(private val node: UiNode, private val names: RangeNa
         return change(if (steps != 0) steps else (target - value).sign.toInt())
     }
 
-    // One step per unit of the rotary axis (a detent of a rotating bezel), clockwise up.
+    // One step per unit of the rotary axis (a detent of a rotating bezel), clockwise up, unless its Sensitivity is lower.
     fun turn(pixels: Float) {
-        partialStep += pixels / ViewConfiguration.get(view.context).scaledVerticalScrollFactor
+        partialStep += pixels / ViewConfiguration.get(view.context).scaledVerticalScrollFactor / detentsPerStep()
         val steps = partialStep.toInt()
         if (steps != 0) {
             partialStep -= steps
             change(steps)
+        }
+    }
+
+    private fun detentsPerStep(): Int = when (val sensitivity = node.attribute("Sensitivity")) {
+        null, "High" -> 1
+        "Medium" -> 2
+        "Low" -> 4
+        else -> {
+            reportUnknownValue(sensitivity, "Sensitivity", node.type)
+            1
         }
     }
 }
@@ -100,7 +118,7 @@ internal class SteppedValue(private val node: UiNode, private val names: RangeNa
 internal fun rememberSteppedValue(node: UiNode, names: RangeNames, dispatch: EventDispatch): SteppedValue {
     val view = LocalView.current
     val currentDispatch by rememberUpdatedState(dispatch)
-    val stepped = remember(node, view) { SteppedValue(node, names, view) { node.dispatch("changed", it.toString(), currentDispatch) } }
+    val stepped = remember(node, view) { SteppedValue(node, names, view) { id, name, value -> currentDispatch(id, name, value) } }
     LaunchedEffect(stepped, stepped.sentValue, stepped.changedAt) { stepped.follow() }
     return stepped
 }
@@ -124,7 +142,7 @@ internal fun Modifier.stepped(value: SteppedValue, onTurn: () -> Unit = {}): Mod
     if (!isEnabled) {
         return slider
     }
-    return slider.controlCrown { event ->
+    return slider.controlCrown(value.node, value.dispatch) { event ->
         value.turn(event.verticalScrollPixels)
         onTurn()
     }
