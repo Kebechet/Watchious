@@ -84,17 +84,17 @@ public class FontTests
     public void Preview_ShowsATextInItsFont(string platform)
     {
         // Arrange
-        var page = PreviewPage.OpenGolden(platform, "fonts", steps: 4);
+        using var withFont = PreviewPage.OpenGolden(platform, "fonts", steps: 1);
+        using var withoutFont = PreviewPage.OpenGolden(platform, "fonts", steps: 4);
         const string families = "[...nodes.values()].filter((node) => node.type === 'Label').map((node) => node.element.style.fontFamily).join('|')";
 
         // Act
-        var none = page.Evaluate(families);
-        page = PreviewPage.OpenGolden(platform, "fonts", steps: 1);
-        var all = page.Evaluate(families);
+        var fonts = withFont.Evaluate(families);
+        var ownFonts = withoutFont.Evaluate(families);
 
         // Assert
-        none.ShouldBe("|");
-        all.ShouldBe(string.Join('|', Enumerable.Repeat("app-font-0, system-ui, sans-serif", 4)));
+        fonts.ShouldBe(string.Join('|', Enumerable.Repeat("app-font-0, system-ui, sans-serif", 4)));
+        ownFonts.ShouldBe("|");
     }
 
     private sealed class EmptyPage : ComponentBase;
