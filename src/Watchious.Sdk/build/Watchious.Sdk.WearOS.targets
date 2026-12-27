@@ -1,6 +1,6 @@
 <!--
   Wear OS: what the SDK adds to .NET for Android's dotnet run, dotnet build -t:Run and -t:Install, the adb it uses for
-  that and for live mode (Watchious.Sdk.Live.targets), and the backup rules.
+  that and for live mode (Watchious.Sdk.Live.targets), the backup rules, and where the app's libraries are.
 -->
 <Project>
 
@@ -45,6 +45,27 @@
       <_WatchiousApplicationAttributes Condition="'$(_WatchiousAppDataExtractionRules)' == ''">$(_WatchiousApplicationAttributes) android:dataExtractionRules=&quot;@xml/watchious_data_extraction_rules&quot;</_WatchiousApplicationAttributes>
       <_WatchiousApplicationAttributes Condition="'$(_WatchiousAppFullBackupContent)' == ''">$(_WatchiousApplicationAttributes) android:fullBackupContent=&quot;@xml/watchious_backup_rules&quot;</_WatchiousApplicationAttributes>
     </PropertyGroup>
+  </Target>
+
+  <!-- Some watches list the app's unpacked libraries in an order in which Mono comes to the assemblies first, and then it never
+       looks for the app's runtimeconfig.json, which has the app's languages among others: register_from_filesystem in
+       https://github.com/dotnet/android/blob/release/10.0.1xx/src/native/mono/monodroid/embedded-assemblies.cc
+       In the APK it finds both, so the libraries stay there, as in an app from Google Play. This can go once Mono looks for both
+       in the folder too. A Debug build has a file for each assembly, and Mono looks through all of them. .NET for Android adds the
+       attribute itself, so only the app's own manifest says what the app wants. -->
+  <Target Name="_WatchiousKeepLibrariesInApk" BeforeTargets="_WatchiousWriteManifestOverlay"
+          Condition="'$(_WatchiousManifestOverlay)' != '' And '$(UseMonoRuntime)' == 'true' And '$(_AndroidUseAssemblyStore)' == 'true'">
+    <XmlPeek Condition="'$(AndroidManifest)' != '' And Exists('$(AndroidManifest)')" XmlInputPath="$(AndroidManifest)"
+             Query="/manifest/application/@android:extractNativeLibs"
+             Namespaces="&lt;Namespace Prefix='android' Uri='http://schemas.android.com/apk/res/android' /&gt;">
+      <Output TaskParameter="Result" PropertyName="_WatchiousAppExtractNativeLibs" />
+    </XmlPeek>
+    <PropertyGroup Condition="'$(_WatchiousAppExtractNativeLibs)' == ''">
+      <_WatchiousApplicationAttributes>$(_WatchiousApplicationAttributes) android:extractNativeLibs=&quot;false&quot;</_WatchiousApplicationAttributes>
+    </PropertyGroup>
+    <ItemGroup Condition="'$(_WatchiousAppExtractNativeLibs)' == ''">
+      <_WatchiousReplacedAttribute Include="android:extractNativeLibs" />
+    </ItemGroup>
   </Target>
 
   <!-- .NET for Android's adb and the device it deploys to (-p:Device=<serial>, or its older -p:AdbTarget="-s <serial>"). -->
