@@ -1,6 +1,6 @@
 <!--
-  Wear OS: what the SDK adds to .NET for Android's dotnet run, dotnet build -t:Run and -t:Install, and the adb it uses for
-  that and for live mode (Watchious.Sdk.Live.targets).
+  Wear OS: what the SDK adds to .NET for Android's dotnet run, dotnet build -t:Run and -t:Install, the adb it uses for
+  that and for live mode (Watchious.Sdk.Live.targets), and the backup rules.
 -->
 <Project>
 
@@ -26,6 +26,26 @@
   <ItemGroup Condition="'$(AndroidApplication)' == 'true' And '$(AndroidEnableProfiledAot)' == 'true' And '$(WatchiousUseAotProfile)' != 'false'">
     <AndroidAotProfile Include="$(MSBuildThisFileDirectory)Watchious.aotprofile" />
   </ItemGroup>
+
+  <!-- What Android doesn't back up: the rules are in the host's library. They aren't in the library's manifest, as Android's
+       merger refuses an app with rules of its own then. This manifest is the app's, with what its C# attributes add. -->
+  <Target Name="_WatchiousAddBackupRules" BeforeTargets="_WatchiousWriteManifestOverlay"
+          Condition="'$(_WatchiousManifestOverlay)' != '' And Exists('$(IntermediateOutputPath)AndroidManifest.xml')">
+    <XmlPeek XmlInputPath="$(IntermediateOutputPath)AndroidManifest.xml"
+             Query="/manifest/application/@android:dataExtractionRules"
+             Namespaces="&lt;Namespace Prefix='android' Uri='http://schemas.android.com/apk/res/android' /&gt;">
+      <Output TaskParameter="Result" PropertyName="_WatchiousAppDataExtractionRules" />
+    </XmlPeek>
+    <XmlPeek XmlInputPath="$(IntermediateOutputPath)AndroidManifest.xml"
+             Query="/manifest/application/@android:fullBackupContent"
+             Namespaces="&lt;Namespace Prefix='android' Uri='http://schemas.android.com/apk/res/android' /&gt;">
+      <Output TaskParameter="Result" PropertyName="_WatchiousAppFullBackupContent" />
+    </XmlPeek>
+    <PropertyGroup>
+      <_WatchiousApplicationAttributes Condition="'$(_WatchiousAppDataExtractionRules)' == ''">$(_WatchiousApplicationAttributes) android:dataExtractionRules=&quot;@xml/watchious_data_extraction_rules&quot;</_WatchiousApplicationAttributes>
+      <_WatchiousApplicationAttributes Condition="'$(_WatchiousAppFullBackupContent)' == ''">$(_WatchiousApplicationAttributes) android:fullBackupContent=&quot;@xml/watchious_backup_rules&quot;</_WatchiousApplicationAttributes>
+    </PropertyGroup>
+  </Target>
 
   <!-- .NET for Android's adb and the device it deploys to (-p:Device=<serial>, or its older -p:AdbTarget="-s <serial>"). -->
   <Target Name="_WatchiousFindAdb" DependsOnTargets="_ResolveMonoAndroidSdks">

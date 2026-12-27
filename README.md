@@ -2063,6 +2063,46 @@ command.Parameters.AddWithValue("$distance", 5);
 - `sqlite-net-pcl` works on both watches, too, on an Apple Watch with the SQLite of watchOS. But its `Insert` and `Update` find the
   columns by reflection, which the build warns about ([`IL2026`](#c-that-fails-only-on-an-apple-watch)).
 
+### Data on a new watch
+
+**Wear OS** backs up an app's preferences and files to the user's Google account once a day, [from Wear OS 4
+on](https://developer.android.com/training/wearables/data/cloud-backup-restore), and gives them to the app on the user's next
+watch. So `IPreferences`, databases and files are there at its first start, and the notifications that the app has scheduled are
+set again then. ⚠️ All of it may have 25 MB at most, else nothing is backed up. `IFileSystem.CacheDirectory` never is.
+
+Watchious leaves out what is only true on the old watch, so there the app starts as on a first day:
+
+- `ISecureStorage`: its key never leaves the watch. After a restore every value is missing, so the user signs in again.
+- The permissions that the user refused, as the new watch hasn't asked yet.
+- The workout that is running.
+
+An app with other wishes names its own rules in `Platforms/WearOS/AndroidManifest.xml` ([how to write
+them](https://developer.android.com/identity/data/autobackup#IncludingFiles)), and Watchious's don't apply then. They should
+leave out the same files:
+
+```xml
+<!-- Platforms/WearOS/Resources/xml/my_rules.xml, for <application android:dataExtractionRules="@xml/my_rules"> -->
+<data-extraction-rules>
+  <cloud-backup>
+    <exclude domain="sharedpref" path="watchious_secure.xml" />
+    <exclude domain="sharedpref" path="watchious_refused_permissions.xml" />
+    <exclude domain="file" path="Watchious/workout.json" />
+    <!-- … and what the app doesn't want to have there -->
+  </cloud-backup>
+</data-extraction-rules>
+```
+
+With `android:allowBackup="false"` nothing is backed up.
+
+**An Apple Watch** is backed up to its iPhone. Apple [names the settings](https://support.apple.com/en-us/108358) of other
+companies' apps as a part of that, and not their files. ⚠️ What a Watchious app finds on a new Apple Watch wasn't tried yet, so
+don't rely on any of it.
+
+**The same data on every device** needs a server. The usual way is your app's own backend: the watch writes a change to its
+[database](#a-database) at once, and [work in the background](#watch-apis) sends what is still waiting with `HttpClient` when
+there is a connection. Apple's `NSUbiquitousKeyValueStore` and CloudKit reach the user's Apple devices only, and neither was
+tried from C#. Android has nothing like them of its own.
+
 ### Location
 
 ```csharp
