@@ -1,11 +1,11 @@
 name: Extension experiment
 on:
   push:
-    branches: ["experiment/extension-6"]
+    branches: ["experiment/extension-11"]
 permissions:
   contents: read
 concurrency:
-  group: extension-experiment-6
+  group: extension-experiment-11
   cancel-in-progress: true
 jobs:
   extension:
