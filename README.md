@@ -513,6 +513,7 @@ The editor says what each control and parameter is for too, also in a `.razor` f
 | ✅ `RadioButton` in a `RadioButtonGroup` (one of a few options) | `Button` with a checkmark | `RadioButton`, or `SplitRadioButton` |
 | ✅ `RadioButtonGroup` (its `RadioButton`s are rows or controls of what it is in) | nothing | nothing |
 | ✅ `Image` (app images, `https` addresses, bytes, `Aspect`, `TintColor`, and system icons) | `Image`, `Image(systemName:)` for SF Symbols | `Image`, `Icon` for Material icons |
+| ✅ `Rectangle`, `RoundRectangle`, `Ellipse`, `Arc`, `Line` and `Path` ([shapes](#shapes) with a fill and an outline) | a `Shape` of its own | a `Spacer` that draws the same outline |
 | ✅ `ProgressView` | `ProgressView`, also with a timer | `CircularProgressIndicator` / `LinearProgressIndicator` |
 | ✅ `Picker` ([one of several options](#pickers)) | `Picker`: a wheel, or in a `List` a row that opens the options | `Picker`, which the crown turns once it is touched, or in a `List` a `Button` that opens the options |
 | ✅ `PickerGroup` (several `Picker`s beside each other) | `HStack` with a `Picker` wheel each | a row of `Picker`s, of which the crown turns the one touched last |
@@ -749,6 +750,8 @@ updates them. That saves the battery, and goes on on the always-on screen, where
   `TimerEnd`.
 
 The Counter sample's Timer page shows all of it.
+
+### Colors and backgrounds
 
 A page's background works as in MAUI. A page inherits `PageBase` (`@inherits PageBase`, Watchious' counterpart of
 MAUI's `ContentPage`, which the template's page already does) and sets `BackgroundColor` or `Background` in its code;
@@ -1813,6 +1816,43 @@ A `Gauge` shows where a `Value` is between `From` (0) and `Through` (1). A value
 
 On an Apple Watch `Circular` and `Linear` mark the value with a dot, on Wear OS they fill up to it. VoiceOver and TalkBack say `Text`
 in every style. It is for a value that goes up and down; `ProgressView` is for something that gets done.
+
+### Shapes
+
+Rings, lines and other forms, drawn alike on both watches and in the preview, under MAUI's names. They need a
+`@using Watchious.Controls.Shapes`:
+
+```razor
+<ZStack Description="Move, 70 percent">
+    <Ellipse Stroke="Colors.DarkRed" StrokeThickness="12" WidthRequest="110" HeightRequest="110" />
+    <Arc SweepAngle="252" Stroke="Colors.Red" StrokeThickness="12" StrokeLineCap="PenLineCap.Round"
+         WidthRequest="110" HeightRequest="110" Animation="Animation.Default" />
+</ZStack>
+```
+
+| Shape | Its form |
+|---|---|
+| `Rectangle` | the whole control |
+| `RoundRectangle` | the same with a `CornerRadius`: one for all corners, or `new(topLeft, topRight, bottomLeft, bottomRight)` |
+| `Ellipse` | a circle, or an ellipse in a control that isn't a square |
+| `Arc` | a part of an ellipse from `StartAngle` on, `SweepAngle` degrees long. 0 is at the top, and it goes clockwise, or with a negative `SweepAngle` the other way. MAUI has none |
+| `Line` | from `X1`, `Y1` to `X2`, `Y2` |
+| `Path` | what its `Data` says, in the language of SVG files: `M`, `L`, `H`, `V`, `C`, `S`, `Q`, `T`, `A` and `Z`, in small letters relative to the last point. `Aspect` fits it into the control: `None`, `Fill`, `Uniform` or `UniformToFill` |
+
+- A shape shows only what has a brush, a [color or a gradient](#colors-and-backgrounds): its inside with `Fill`, its outline with `Stroke`.
+- The outline is `StrokeThickness` wide (1) and drawn within the control's size, so a ring never goes beyond its `WidthRequest`.
+  `StrokeDashArray="@([4, 2])"` makes it a dashed one, in multiples of the thickness. `StrokeLineCap` and `StrokeLineJoin` are for its ends
+  and corners.
+- `Rectangle`, `RoundRectangle`, `Ellipse` and `Arc` are 40 wide and high without a `WidthRequest` and `HeightRequest`. With
+  `HorizontalOptions="LayoutOptions.Fill"` they are as wide as there is space. A `Line` or a `Path` is as large as its points need.
+- With an [`Animation`](#animations) a shape moves to its new form, thickness and colors. A `Path` does if the new `Data` has the same
+  commands as the old one, with other numbers. Else the new one is there at once.
+- A shape isn't mirrored where the [layout runs from right to left](#right-to-left-layout).
+- Wear OS wants most of its [dimmed screen](#the-always-on-screen) black: there the outline is at most 2 wide, and a shape that only has a
+  `Fill` is a thin outline.
+- VoiceOver and TalkBack don't know what a shape means. Give the one that says something, or the stack around it, a `Description`.
+
+In a page with that `@using`, `Path` could also be .NET's own class for files in the page's C#. Write `System.IO.Path` there.
 
 ### Dialogs
 

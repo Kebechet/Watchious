@@ -7,7 +7,7 @@ using Path = Watchious.Controls.Shapes.Path;
 
 namespace Watchious.Core.Tests;
 
-// What the shapes send. How they look is in the golden files "shape" and "shapes".
+// What the shapes send, and how the preview draws them. All of it is in the golden file "shapes".
 public class ShapeTests
 {
     [Theory]
@@ -173,5 +173,57 @@ public class ShapeTests
 
         // Assert
         brush.ShouldBeNull();
+    }
+
+    [Theory]
+    // A line of 8 is within the size, so its middle is 4 from the edge.
+    [InlineData("ellipse", 4, "M 20 4 A 16 16 0 0 1 20 36 A 16 16 0 0 1 20 4 Z")]
+    [InlineData("arc 0 90", 4, "M 20 4 A 16 16 0 0 1 31.314 8.686 A 16 16 0 0 1 36 20")]
+    [InlineData("arc 0 -90", 4, "M 20 4 A 16 16 0 0 0 8.686 8.686 A 16 16 0 0 0 4 20")]
+    [InlineData("rectangle 0 12 0 0", 2, "M 2 2 L 28 2 A 10 10 0 0 1 38 12 L 38 38 L 2 38 L 2 2 Z")]
+    [InlineData("path EvenOdd 0 0 10 20 M 0 0 L 10 20", 2, "M 0 0 L 10 20")]
+    public void Preview_DrawsTheOutlineWithinTheSize(string geometry, double halfLine, string expected)
+    {
+        // Arrange
+        using var page = new PreviewPage("wearos");
+
+        // Act
+        var outline = page.Evaluate($$"""
+            outlineOf({ ...geometryOf({ type: 'Shape', attributes: new Map([['Geometry', '{{geometry}}']]) }), stretch: 'None' }, 40, 40, {{halfLine}})
+            """);
+
+        // Assert
+        outline.ShouldBe(expected);
+    }
+
+    [Theory]
+    [InlineData("None", "M 10 10 L 30 20")]
+    [InlineData("Fill", "M 0 0 L 60 40")]
+    [InlineData("Uniform", "M 0 5 L 60 35")]
+    [InlineData("UniformToFill", "M -10 0 L 70 40")]
+    public void Preview_FitsAPathIntoTheControl(string stretch, string expected)
+    {
+        // Arrange
+        using var page = new PreviewPage("watchos");
+
+        // Act
+        var outline = page.Evaluate($$"""
+            outlineOf({ ...geometryOf({ type: 'Shape', attributes: new Map([['Geometry', 'path EvenOdd 10 10 30 20 M 10 10 L 30 20']]) }), stretch: '{{stretch}}' }, 60, 40, 0)
+            """);
+
+        // Assert
+        outline.ShouldBe(expected);
+    }
+
+    [Theory]
+    [InlineData("wearos")]
+    [InlineData("watchos")]
+    public void Preview_KnowsEveryValueOfAShape(string platform)
+    {
+        // Arrange
+        using var page = PreviewPage.OpenGolden(platform, "shapes", steps: 6);
+
+        // Assert
+        page.Warnings.ShouldBeEmpty();
     }
 }
