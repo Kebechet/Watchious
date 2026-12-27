@@ -227,16 +227,31 @@ mixes them can fail to start, or miss what the newer one added. There are two pl
 
 ### WATCHIOUS041
 
-*Error.* A [`WatchiousComplication`](system-integration.md#complications) in the project can't be built, and the message says what is wrong
-with it. The one without a `Language` declares it: an id of small letters, digits and `_`, once, with a `Title` and one or more `Types`.
-Those with a `Language` only translate its texts:
+*Error.* A [`WatchiousComplication`](system-integration.md#complications) or a [`WatchiousGlanceCard`](system-integration.md#cards) in the
+project can't be built, and the message says what is wrong with it. The one without a `Language` declares it: an id of small letters,
+digits and `_`, once, with a `Title`, and for a complication one or more `Types`. A `PreviewValue` is a share of the ring, from 0 to 1. Those
+with a `Language` only translate its texts:
 
 ```xml
 <WatchiousComplication Include="steps" Title="Steps" Types="ShortText;RangedValue" />
 <WatchiousComplication Include="steps" Title="Schritte" Language="de" />
 ```
 
-The id is also the one in `builder.AddComplication<StepsComplication>("steps")`.
+The id is also the one in `builder.AddComplication<StepsComplication>("steps")`, or in `builder.AddGlanceCard<StepsCard>("steps")`.
+
+### WATCHIOUS042
+
+*Warning.* The build draws the picture that Wear OS's list of Tiles shows for a [`WatchiousGlanceCard`](system-integration.md#cards), and its
+font has only Latin, Greek and Cyrillic letters. A card whose title or `PreviewText` has others, such as Arabic or Japanese ones, gets a
+picture without its texts, and only in one of its languages, the picture of the app's own language there. The Tile itself shows every
+language. Give the card a picture of your own, 400 x 400 pixels, such as a screenshot of its Tile:
+
+```xml
+<WatchiousGlanceCard Include="steps" Title="歩数" PreviewImage="steps_tile" />
+```
+
+`steps_tile` is one of the app's images: `Resources/Images/steps_tile.png`. Or leave it as it is, and turn the warning off with
+`<NoWarn>$(NoWarn);WATCHIOUS042</NoWarn>`.
 
 ## The Apple Watch
 

@@ -85,7 +85,7 @@
     <WatchiousComplication Include="break" Title="Break" Description="What is left of your break." Types="ShortText;LongText" Icon="Timer" PreviewText="4:59" />
     <WatchiousComplication Include="break" Language="sk" Title="Prestávka" Description="Koľko zostáva do konca prestávky." />
     <WatchiousComplication Include="break" Language="ar" Title="استراحة" Description="ما تبقى من الاستراحة." />
-    <WatchiousGlanceCard Include="today" Title="Today" Description="Your taps, and what is left of your break." Icon="Plus" PreviewText="12" PreviewValue="0.6" PreviewImage="watchious_logo" />
+    <WatchiousGlanceCard Include="today" Title="Today" Description="Your taps, and what is left of your break." Icon="Plus" PreviewText="12" PreviewValue="0.6" />
     <WatchiousGlanceCard Include="today" Language="sk" Title="Dnes" Description="Tvoje ťuknutia a čas do konca prestávky." />
     <WatchiousGlanceCard Include="today" Language="ar" Title="اليوم" Description="نقراتك وما تبقى من الاستراحة." />
   </ItemGroup>
@@ -132,6 +132,11 @@
        installs only with an App ID that has Push Notifications. -->
   <PropertyGroup>
     <NoWarn>$(NoWarn);WATCHIOUS013</NoWarn>
+  </PropertyGroup>
+
+  <!-- The build can't draw the Arabic texts of the card's picture for Wear OS's list of Tiles. It shows the English one. -->
+  <PropertyGroup>
+    <NoWarn>$(NoWarn);WATCHIOUS042</NoWarn>
   </PropertyGroup>
 
   <Import Project="..\..\src\Watchious.Sdk\Sdk\Sdk.targets" />

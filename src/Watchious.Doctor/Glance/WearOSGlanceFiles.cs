@@ -28,6 +28,7 @@ internal static class WearOSGlanceFiles
             files[$"res/{folder}/watchious_glance.xml"] = CreateTexts(settings.Declarations.Select(item => settings.Translate(item, language)));
         }
 
+        files["tiles.txt"] = string.Concat(settings.Declarations.Where(item => item.IsCard && item.PreviewImage is null).SelectMany(card => ListPictures(card, settings)));
         return files;
     }
 
@@ -80,6 +81,22 @@ internal static class WearOSGlanceFiles
             """;
     }
 
+    // What the Watchious.Images tool draws for the watch's list of Tiles (TilePicture.cs): the file, the texts, the ring's value and the icon.
+    private static IEnumerable<string> ListPictures(GlanceItem card, GlanceSettings settings)
+    {
+        foreach (var language in settings.Languages)
+        {
+            var isNeutral = language == settings.NeutralLanguage;
+            var item = settings.Translate(card, language);
+            if (isNeutral || item.Title != card.Title || item.PreviewText != card.PreviewText)
+            {
+                var folder = isNeutral ? "drawable-nodpi" : $"drawable-b+{language.Replace('-', '+')}-nodpi";
+                string?[] fields = [$"{folder}/{TextOf(card, "preview")}.png", item.Title, item.PreviewText, item.PreviewValue, item.Icon, item.MaterialIcon, item.Image];
+                yield return string.Join('\t', fields) + "\n";
+            }
+        }
+    }
+
     private static string ClassOf(GlanceItem item)
     {
         return $"{(item.IsCard ? "Card" : "Complication")}_{item.Id}";
@@ -117,7 +134,7 @@ internal static class WearOSGlanceFiles
             """;
     }
 
-    // A complication draws its preview from its data. A Tile's is a picture (TilePreview.cs of Watchious.Images), and it has a description.
+    // A complication draws its preview from its data. A Tile's is a picture, and it has a description.
     private static string CreateTexts(IEnumerable<GlanceItem> items)
     {
         var texts = items.Select(item => $"""

@@ -24,7 +24,7 @@
     <_WatchiousGlanceSource Condition="'$(_WatchiousGlanceSource)' == ''">$(MSBuildThisFileDirectory)../extension/watchOS/</_WatchiousGlanceSource>
     <!-- The extension has this folder's name. -->
     <_WatchiousGlanceDirectory>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(IntermediateOutputPath)', 'watchious-glance', 'Glance').Replace('\', '/'))/</_WatchiousGlanceDirectory>
-    <_WatchiousTilePreviewDirectory>$(_WatchiousGlanceDirectory)../tiles/</_WatchiousTilePreviewDirectory>
+    <_WatchiousTileDirectory>$(_WatchiousGlanceDirectory)../tiles/</_WatchiousTileDirectory>
   </PropertyGroup>
 
   <ItemGroup>
@@ -52,6 +52,7 @@
       </_WatchiousGlanceDeclaration>
       <_WatchiousMisnamedGlance Include="@(_WatchiousGlanceDeclaration)" Condition="!$([System.Text.RegularExpressions.Regex]::IsMatch('%(_WatchiousGlanceDeclaration.Identity)', '^[a-z][a-z0-9_]*$'))" />
       <_WatchiousUntypedComplication Include="@(_WatchiousGlanceDeclaration)" Condition="'%(_WatchiousGlanceDeclaration.Kind)' == 'complication' And !$([System.Text.RegularExpressions.Regex]::IsMatch('%(_WatchiousGlanceDeclaration.TypeList)', '^(ShortText|LongText|RangedValue|GoalProgress|Icon)(\+(ShortText|LongText|RangedValue|GoalProgress|Icon))*$'))" />
+      <_WatchiousMisvaluedGlance Include="@(_WatchiousGlanceDeclaration)" Condition="'%(_WatchiousGlanceDeclaration.PreviewValue)' != '' And !$([System.Text.RegularExpressions.Regex]::IsMatch('%(_WatchiousGlanceDeclaration.PreviewValue)', '^(0(\.[0-9]+)?|1(\.0+)?)$'))" />
       <_WatchiousUntitledGlance Include="@(_WatchiousGlanceDeclaration)" Condition="'%(_WatchiousGlanceDeclaration.Title)' == ''" />
       <!-- A complication and a card may have the same id. -->
       <_WatchiousGlanceName Include="@(_WatchiousGlanceDeclaration->'%(Element) %(Identity)')" />
@@ -66,6 +67,9 @@
     <Error Condition="'@(_WatchiousUntitledGlance)' != ''"
            Code="WATCHIOUS041" HelpLink="$(_WatchiousHelpLink)041" File="$(MSBuildProjectFullPath)"
            Text="Watchious: the @(_WatchiousUntitledGlance->'%(Element) %(Identity)', ', ') needs a Title, under which the watch lists it." />
+    <Error Condition="'@(_WatchiousMisvaluedGlance)' != ''"
+           Code="WATCHIOUS041" HelpLink="$(_WatchiousHelpLink)041" File="$(MSBuildProjectFullPath)"
+           Text="Watchious: the PreviewValue of the @(_WatchiousMisvaluedGlance->'%(Element) %(Identity)', ', ') must be from 0 to 1, such as 0.6." />
     <Error Condition="'@(_WatchiousGlanceName->Count())' != '@(_WatchiousGlanceName->Distinct()->Count())'"
            Code="WATCHIOUS041" HelpLink="$(_WatchiousHelpLink)041" File="$(MSBuildProjectFullPath)"
            Text="Watchious: two items have the same id: @(_WatchiousGlanceName, ', '). Only one without a Language can have it." />
@@ -123,6 +127,34 @@
           Inputs="$(_WatchiousGlanceSettingsFile);$(WatchiousDoctorTool)" Outputs="$(_WatchiousGlanceDirectory)../glance.stamp">
     <Exec Command="&quot;$(_WatchiousDotNet)&quot; &quot;$(WatchiousDoctorTool)&quot; glance &quot;$(_WatchiousGlanceSettingsFile)&quot;" />
     <Touch Files="$(_WatchiousGlanceDirectory)../glance.stamp" AlwaysCreate="true" />
+  </Target>
+
+  <!-- What the watch's list of Tiles shows of a card without a PreviewImage. -->
+  <Target Name="_WatchiousDescribeTilePictures" DependsOnTargets="_WatchiousWriteGlance;_WatchiousAppIconSettings">
+    <ItemGroup>
+      <_WatchiousTileSetting Include="origin=$(MSBuildProjectFullPath)" />
+      <_WatchiousTileSetting Include="output=$(_WatchiousTileDirectory)" />
+      <_WatchiousTileSetting Include="tiles=$(_WatchiousGlanceDirectory)tiles.txt" />
+      <_WatchiousTileSetting Include="icon-settings=$(_WatchiousAppIconSettingsFile)" />
+      <_WatchiousTileSetting Include="@(WatchiousImage->'image=%(FullPath)')" />
+    </ItemGroup>
+    <WriteLinesToFile File="$(_WatchiousTileDirectory)../tiles.settings" Lines="@(_WatchiousTileSetting)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+  </Target>
+
+  <Target Name="_WatchiousDrawTilePictures" DependsOnTargets="_WatchiousDescribeTilePictures"
+          Inputs="$(_WatchiousTileDirectory)../tiles.settings;$(_WatchiousGlanceDirectory)tiles.txt;$(_WatchiousAppIconSettingsFile);@(WatchiousAppIcon);@(WatchiousNotificationIcon);$(_WatchiousAppIconBackgroundFile);@(WatchiousImage);$(WatchiousImageTool)"
+          Outputs="$(_WatchiousTileDirectory)../tiles.stamp">
+    <RemoveDir Directories="$(_WatchiousTileDirectory)" />
+    <Exec Command="&quot;$(_WatchiousDotNet)&quot; &quot;$(WatchiousImageTool)&quot; tiles &quot;$(_WatchiousTileDirectory)../tiles.settings&quot;" />
+    <Touch Files="$(_WatchiousTileDirectory)../tiles.stamp" AlwaysCreate="true" />
+  </Target>
+
+  <Target Name="_WatchiousAddTilePictures" DependsOnTargets="_WatchiousDrawTilePictures" BeforeTargets="_ComputeAndroidResourcePaths"
+          Condition="'@(WatchiousGlanceCard)' != '' And '$(_WatchiousDeclarationPlatform)' == 'Wear OS' And '$(DesignTimeBuild)' != 'true'">
+    <ItemGroup>
+      <_WatchiousTilePicture Include="$(_WatchiousTileDirectory)**/*.png" />
+      <AndroidResource Include="@(_WatchiousTilePicture)" Link="$(MonoAndroidResourcePrefix)\%(_WatchiousTilePicture.RecursiveDir)%(_WatchiousTilePicture.Filename)%(_WatchiousTilePicture.Extension)" />
+    </ItemGroup>
   </Target>
 
   <Target Name="_WatchiousAddGlanceClasses" DependsOnTargets="_WatchiousWriteGlance" BeforeTargets="_ComputeAndroidResourcePaths"

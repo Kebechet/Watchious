@@ -77,6 +77,23 @@ public sealed class GlanceFilesTests : IDisposable
     }
 
     [Fact]
+    public void WearOS_ListsThePicturesOfItsTiles_OneForEachLanguageWithTextsOfItsOwn()
+    {
+        // Act
+        Write("Wear OS",
+            "complication=steps\t\tShortText\tSteps",
+            "card=steps\t\t\tSteps today\tYour steps.\tWalk\tfigure.walk\tDirectionsWalk\tlogo\t6,240\t0.6",
+            "card=steps\tsk\t\tKroky dnes",
+            "card=steps\tpt-BR\t\tSteps today\tSeus passos.",
+            "card=week\t\t\tWeek\t\t\t\t\tlogo\t\t\tweek_preview");
+
+        // Assert
+        Read("tiles.txt").ShouldBe(
+            "drawable-nodpi/watchious_card_steps_preview.png\tSteps today\t6,240\t0.6\tWalk\tDirectionsWalk\tlogo\n"
+            + "drawable-b+sk-nodpi/watchious_card_steps_preview.png\tKroky dnes\t6,240\t0.6\tWalk\tDirectionsWalk\tlogo\n");
+    }
+
+    [Fact]
     public void Preview_IsAnEntryThatTheWatchReads()
     {
         // Act
@@ -201,6 +218,8 @@ public sealed class GlanceFilesTests : IDisposable
     [InlineData("""<WatchiousComplication Include="steps" Title="Kroky" Language="sk" />""", "the WatchiousComplication steps has only texts for a Language.")]
     [InlineData("""<WatchiousGlanceCard Include="steps-today" Title="Steps" />""", "starts with a letter, not steps-today.")]
     [InlineData("""<WatchiousGlanceCard Include="steps" />""", "the WatchiousGlanceCard steps needs a Title")]
+    [InlineData("""<WatchiousGlanceCard Include="steps" Title="Steps" PreviewValue="0,6" />""", "the PreviewValue of the WatchiousGlanceCard steps must be from 0 to 1, such as 0.6.")]
+    [InlineData("""<WatchiousComplication Include="steps" Title="Steps" Types="RangedValue" PreviewValue="60" />""", "the PreviewValue of the WatchiousComplication steps must be")]
     [InlineData("""<WatchiousGlanceCard Include="steps;steps" Title="Steps" />""", "two items have the same id: WatchiousGlanceCard steps, WatchiousGlanceCard steps.")]
     [InlineData("""<WatchiousComplication Include="steps" Title="Steps" Types="Icon" /><WatchiousGlanceCard Include="steps" Title="Kroky" Language="sk" />""", "the WatchiousGlanceCard steps has only texts for a Language.")]
     public async Task WrongItem_FailsTheBuild(string item, string problem)

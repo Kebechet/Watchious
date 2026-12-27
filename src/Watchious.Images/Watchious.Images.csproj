@@ -1,5 +1,6 @@
-<!-- Draws an app's icon and images for each platform from its WatchiousAppIcon and WatchiousImage items
-     (Kebechet.Watchious.Sdk's Watchious.Sdk.AppIcon.targets and Watchious.Sdk.Images.targets run it). Not a package of its own: .github/scripts/pack.sh publishes it into the
+<!-- Draws an app's icon and images for each platform from its WatchiousAppIcon and WatchiousImage items, and its Tiles for the
+     watch's list from its WatchiousGlanceCard ones (Kebechet.Watchious.Sdk's Watchious.Sdk.AppIcon.targets and
+     Watchious.Sdk.Images.targets run it, and Kebechet.Watchious.Glance.targets). Not a package of its own: .github/scripts/pack.sh publishes it into the
      SDK package, with SkiaSharp's and HarfBuzzSharp's native libraries for each platform an app is built on. -->
 <Project Sdk="Microsoft.NET.Sdk">
 
@@ -21,6 +22,11 @@
     <!-- Named for their license files (below); the versions SkiaSharp and Svg.Skia bring anyway. -->
     <PackageReference Include="SkiaSharp.NativeAssets.Win32" Version="4.158.0" GeneratePathProperty="true" />
     <PackageReference Include="HarfBuzzSharp.NativeAssets.Win32" Version="14.4.0" GeneratePathProperty="true" />
+  </ItemGroup>
+
+  <!-- The Tiles' text and icons. -->
+  <ItemGroup>
+    <EmbeddedResource Include="Fonts\*" LogicalName="%(Filename)%(Extension)" />
   </ItemGroup>
 
   <Import Project="Watchious.Images.Runtimes.targets" />
