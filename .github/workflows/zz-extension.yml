@@ -1,11 +1,11 @@
 name: Extension experiment
 on:
   push:
-    branches: ["experiment/extension-5"]
+    branches: ["experiment/extension-6"]
 permissions:
   contents: read
 concurrency:
-  group: extension-experiment-5
+  group: extension-experiment-6
   cancel-in-progress: true
 jobs:
   extension:
@@ -42,8 +42,26 @@ jobs:
           echo "== again"
           touch started
           dotnet build "$SAMPLE" -f net10.0-watchos -nologo | grep -i "extension\|Elapsed" || true
-      - run: sed -i '' 's/ -retry-tests-on-failure -test-iterations 2//' .github/scripts/watchos-touches.sh
-      - run: bash .github/scripts/watchos-touches.sh samples/Watchious.Samples.Counter.App/bin/Debug/net10.0-watchos/iossimulator-arm64/*.app "$RUNNER_TEMP/out"
+      - name: Install it
+        run: |
+          set -euo pipefail
+          device="$(xcrun simctl list devices available | grep 'Apple Watch SE 3 (40mm)' | grep -oE '[0-9A-F-]{36}' | head -1)"
+          [ -n "$device" ]
+          xcrun simctl boot "$device"
+          xcrun simctl bootstatus "$device" -b | tail -1
+          xcrun simctl install "$device" samples/Watchious.Samples.Counter.App/bin/Debug/net10.0-watchos/iossimulator-arm64/*.app
+          xcrun simctl launch "$device" com.kebechet.watchious.counter.watchkitapp
+          sleep 60
+      - name: What the system says about the extension
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/out/crashes"
+          ls -la ~/Library/Logs/DiagnosticReports || true
+          cp ~/Library/Logs/DiagnosticReports/*.ips "$RUNNER_TEMP/out/crashes/" || true
+          for report in "$RUNNER_TEMP/out/crashes/"*.ips; do echo "ZZ $report"; head -c 6000 "$report"; echo; done
+          device="$(xcrun simctl list devices booted | grep -oE '[0-9A-F-]{36}' | head -1)"
+          xcrun simctl spawn "$device" log show --last 25m --style compact --predicate 'process == "Glance" OR (process == "chronod" AND eventMessage CONTAINS "Glance")' > "$RUNNER_TEMP/out/glance-log.txt" 2>&1 || true
+          grep -i "error\|fatal\|fail\|descriptor" "$RUNNER_TEMP/out/glance-log.txt" | head -60 | cut -c1-400 || true
       - if: always()
         uses: actions/upload-artifact@v7
         with:
@@ -52,5 +70,6 @@ jobs:
             ${{ runner.temp }}/out/pictures
             ${{ runner.temp }}/out/xcodebuild.log
             ${{ runner.temp }}/out/*.txt
+            ${{ runner.temp }}/out/crashes
             ${{ runner.temp }}/out/ipa/*.log
             ${{ runner.temp }}/out/ipa/*.entitlements
