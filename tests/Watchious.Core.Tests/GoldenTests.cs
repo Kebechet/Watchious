@@ -32,6 +32,7 @@ public class GoldenTests
         ["virtualize"] = RecordVirtualizeAsync,
         ["scroll"] = RecordScrollAsync,
         ["horizontal-scroll"] = () => RecordStepsAsync<GoldenHorizontalScrollPage>("Rows that scroll to the side, in a List and on a page.", 10),
+        ["refresh"] = RecordRefreshAsync,
         ["swipe-actions"] = () => RecordStepsAsync<GoldenSwipePage>("Rows with actions beside them, which come, change and go.", 4),
         ["row-buttons"] = () => RecordStepsAsync<GoldenRowButtonsPage>("Buttons in a List's rows: one that is the row, and others that are a part of it.", 2),
         ["button-styles"] = () => RecordStepsAsync<GoldenButtonStylesPage>("Buttons in every style.", 5),
@@ -230,6 +231,22 @@ public class GoldenTests
         var virtualize = host.Tree.Root.Single("Virtualize");
         await app.DispatchEventAsync(virtualize.Events["range"], "range", "56 59");
         await app.DispatchEventAsync(virtualize.Events["scrolledto"], "scrolledto", "1");
+        return host;
+    }
+
+    private static async Task<GoldenHost> RecordRefreshAsync()
+    {
+        var state = new GoldenState();
+        var host = new GoldenHost("A List that the user can pull down, which first loads its rows again by itself.");
+        await using var app = CreateApp<GoldenRefreshPage>(state);
+        await app.StartAsync(host);
+        for (state.Step = 1; state.Step < 3; state.Step++)
+        {
+            await state.RefreshAsync();
+        }
+
+        host.Comment("The user pulls the List down");
+        await app.DispatchEventAsync(host.Tree.Root.Single("List").Events["refreshing"], "refreshing", null);
         return host;
     }
 
