@@ -51,9 +51,6 @@ jobs:
           group="$(xcrun simctl get_app_container "$udid" com.kebechet.watchious.counter.watchkitapp groups)"
           echo "$group"
           find "$(echo "$group" | awk '{ print $2 }')" -name '*.plist' -exec plutil -p {} \;
-          xcrun simctl spawn "$udid" log show --last 5m --style compact --predicate 'process == "chronod" AND eventMessage CONTAINS "kebechet"' > "$RUNNER_TEMP/out/chronod.txt" 2>&1 || true
-          xcrun simctl spawn "$udid" log show --last 5m --style compact --predicate 'process == "Widgets" OR process == "Watchious.Samples.Counter.App"' > "$RUNNER_TEMP/out/app.txt" 2>&1 || true
-          grep -a "^20" "$RUNNER_TEMP/out/chronod.txt" | tail -n 40 | cut -c1-300
           xcrun simctl shutdown "$udid"
       - name: Build and check an App Store package
         run: bash .github/scripts/watch-ipa.sh "$SAMPLE" net10.0 "$RUNNER_TEMP/out/ipa"
