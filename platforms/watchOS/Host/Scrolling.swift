@@ -129,8 +129,8 @@ struct StartsAtEndModifier: ViewModifier {
                 guard let new else {
                     return
                 }
-                let end = new.contentSize.height + new.contentInsets.bottom - new.containerSize.height
-                let isAtEnd = new.contentOffset.y >= end - 2
+                // Not with the containerSize, which has the insets in it for a List, but not for a ScrollView.
+                let isAtEnd = new.visibleRect.maxY >= new.contentSize.height + new.contentInsets.bottom - 2
                 // Content that comes or grows takes the end away, not the user.
                 let isScrolled = old?.contentSize.height == new.contentSize.height && old?.containerSize == new.containerSize
                 if isAtEnd || isScrolled {
