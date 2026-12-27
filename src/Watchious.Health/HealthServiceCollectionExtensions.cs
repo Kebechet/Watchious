@@ -43,9 +43,10 @@ public static class HealthServiceCollectionExtensions
     {
         var options = new WatchiousHealthOptions();
         configure?.Invoke(options);
+        services.AddSingleton(provider => new HealthBackendHolder(CreateBackend(provider, options)));
         services.AddSingleton<IHealthService>(provider =>
         {
-            var backend = CreateBackend(provider, options);
+            var backend = provider.GetRequiredService<HealthBackendHolder>().Backend;
             var events = provider.GetRequiredService<WatchEvents>();
             var lifecycle = provider.GetRequiredService<IAppLifecycle>();
             var timeProvider = provider.GetService<TimeProvider>();
@@ -59,6 +60,11 @@ public static class HealthServiceCollectionExtensions
                 backend.KeepsWorkouts ? RouteFiles.InAppData() : null,
                 timeProvider);
         });
+        services.AddSingleton<IAppleWorkoutService>(provider => new AppleWorkoutService(
+            provider.GetRequiredService<IHealthService>(),
+            provider.GetRequiredService<HealthBackendHolder>().Backend,
+            provider.GetRequiredService<WatchEvents>(),
+            provider.GetService<TimeProvider>()));
         // Started with the app, not when a page first asks for it: a workout that still runs has to be picked up soon, and one
         // that ended while the app was gone waits for its IWorkoutHandler.
         services.AddHostedService<HealthStartup>();
@@ -111,6 +117,9 @@ public static class HealthServiceCollectionExtensions
     }
 }
 
+// One backend for the services. HealthService disposes it, once the watch has ended the workout, so the container must not know it.
+internal sealed record HealthBackendHolder(IHealthBackend Backend);
+
 // Creating the service starts it: it picks up what an earlier run of the app left.
 internal sealed class HealthStartup(IServiceProvider services) : IHostedService
 {
@@ -146,6 +155,8 @@ internal sealed class UnavailableHealthBackend : IHealthBackend, IHeartRateBacke
     public IDailyTotalsBackend Today => this;
 
     public IHealthRecordsBackend? Records => null;
+
+    public IAppleWorkoutBackend? AppleWorkouts => null;
 
     public Action<double, DateTimeOffset>? HeartRateReceived { get; set; }
 
@@ -189,7 +200,7 @@ internal sealed class UnavailableHealthBackend : IHealthBackend, IHeartRateBacke
         return Task.FromResult(new WorkoutCapabilities(new Dictionary<ActivityType, IReadOnlyCollection<WorkoutMetric>>()));
     }
 
-    public Task StartWorkoutAsync(ActivityType activityType, WorkoutOptions options)
+    public Task StartWorkoutAsync(string workoutId, ActivityType activityType, WorkoutOptions options)
     {
         throw new PlatformNotSupportedException("Workouts need a watch's health sensors.");
     }

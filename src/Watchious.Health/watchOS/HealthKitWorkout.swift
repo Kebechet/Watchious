@@ -16,7 +16,7 @@ public typealias WatchiousWorkoutStateCallback = @convention(c) (Int32, Double) 
 public typealias WatchiousWorkoutEndedCallback = @convention(c) (Int32, Double) -> Void
 
 // Watchious.Health.WorkoutMetric, but for the heart rate, which has a callback of its own.
-private enum WorkoutMetric: Int32, CaseIterable {
+enum WorkoutMetric: Int32, CaseIterable {
     case energyBurned = 1
     case distance = 2
 
@@ -25,9 +25,16 @@ private enum WorkoutMetric: Int32, CaseIterable {
         case .energyBurned:
             statistics(HKQuantityType(.activeEnergyBurned))?.sumQuantity()?.doubleValue(for: .kilocalorie())
         case .distance:
-            // A workout collects one kind of distance, by its activity type.
-            distances.values.compactMap { statistics($0)?.sumQuantity()?.doubleValue(for: .meter()) }.first
+            // A workout collects one kind of distance, by its activity type, and one with several sports that of each.
+            distances.values.compactMap { statistics($0)?.sumQuantity()?.doubleValue(for: .meter()) }.sum
         }
+    }
+}
+
+private extension [Double] {
+    // Nil without any.
+    var sum: Double? {
+        isEmpty ? nil : reduce(0, +)
     }
 }
 
@@ -83,8 +90,10 @@ final class WatchiousWorkout: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutB
     var onWorkoutState: WatchiousWorkoutStateCallback?
     var onWorkoutEnded: WatchiousWorkoutEndedCallback?
 
-    private var session: HKWorkoutSession?
-    private var builder: HKLiveWorkoutBuilder?
+    private(set) var session: HKWorkoutSession?
+    private(set) var builder: HKLiveWorkoutBuilder?
+    // While C# waits for the next sport to begin.
+    private var pendingActivity: ((Error?) -> Void)?
     private var features: WorkoutFeatures = .save
     private var isEnding = false
     // When the last lap ended, if the app marked any.
@@ -146,11 +155,10 @@ final class WatchiousWorkout: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutB
         WatchiousWorkoutRoute.shared.getAccess { self.complete(token, nil, result: $0.rawValue) }
     }
 
-    // activityType is an HKWorkoutActivityType's raw value, and place an HKWorkoutSessionLocationType's.
-    func start(activityType: Int32, place: Int32, poolLengthMeters: Double, features: WorkoutFeatures, token: Int64) {
+    private func createConfiguration(_ activityType: Int32, _ place: HKWorkoutSessionLocationType, _ poolLengthMeters: Double) -> HKWorkoutConfiguration {
         let configuration = HKWorkoutConfiguration()
         configuration.activityType = HKWorkoutActivityType(rawValue: UInt(activityType)) ?? .other
-        configuration.locationType = HKWorkoutSessionLocationType(rawValue: Int(place)) ?? .unknown
+        configuration.locationType = place
         // HealthKit refuses a swim without its place, and one in a pool without the length.
         if configuration.activityType == .swimming {
             configuration.swimmingLocationType = poolLengthMeters > 0 ? .pool : .openWater
@@ -158,6 +166,12 @@ final class WatchiousWorkout: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutB
                 configuration.lapLength = HKQuantity(unit: .meter(), doubleValue: poolLengthMeters)
             }
         }
+        return configuration
+    }
+
+    // id is the workout's for C#. activityType is an HKWorkoutActivityType's raw value, and place an HKWorkoutSessionLocationType's.
+    func start(id: String, activityType: Int32, place: Int32, poolLengthMeters: Double, features: WorkoutFeatures, token: Int64) {
+        let configuration = createConfiguration(activityType, HKWorkoutSessionLocationType(rawValue: Int(place)) ?? .unknown, poolLengthMeters)
         do {
             let session = try HKWorkoutSession(healthStore: store, configuration: configuration)
             let builder = session.associatedWorkoutBuilder()
@@ -172,6 +186,12 @@ final class WatchiousWorkout: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutB
             pendingStart = (token, false, false)
             if features.contains(.mirror) {
                 mirror(session)
+            }
+            // C# finds the workout in Health by it, and so does an iPhone app.
+            builder.addMetadata([HKMetadataKeyExternalUUID: id]) { _, error in
+                if let error {
+                    hostLog.warning("Health doesn't have the workout's id: \(error.localizedDescription, privacy: .public)")
+                }
             }
             let start = Date()
             session.startActivity(with: start)
@@ -282,6 +302,36 @@ final class WatchiousWorkout: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutB
         session.sendToRemoteWorkoutSession(data: data) { _, _ in }
     }
 
+    // completion runs on the main thread.
+    func beginActivity(_ activityType: Int32, isIndoor: Bool, poolLengthMeters: Double, completion: @escaping (Error?) -> Void) {
+        guard let session, !isEnding else {
+            completion(HKError(.errorNoData, userInfo: [NSLocalizedDescriptionKey: "No workout runs."]))
+            return
+        }
+        completeActivity(HKError(.unknownError, userInfo: [NSLocalizedDescriptionKey: "Another sport began in the meantime."]))
+        pendingActivity = completion
+        let place = isIndoor ? .indoor : session.workoutConfiguration.locationType
+        session.beginNewActivity(configuration: createConfiguration(activityType, place, poolLengthMeters), date: Date(), metadata: nil)
+    }
+
+    private func completeActivity(_ error: Error?) {
+        let completion = pendingActivity
+        pendingActivity = nil
+        completion?(error)
+    }
+
+    func workoutSession(_ workoutSession: HKWorkoutSession, didBeginActivityWith workoutConfiguration: HKWorkoutConfiguration, date: Date) {
+        DispatchQueue.main.async {
+            if workoutSession === self.session {
+                self.completeActivity(nil)
+            }
+        }
+    }
+
+    func workoutBuilder(_ workoutBuilder: HKLiveWorkoutBuilder, didUpdateWorkoutZone zoneUpdate: HKLiveWorkoutZoneUpdate) {
+        WatchiousAppleWorkouts.report(zoneUpdate)
+    }
+
     func markLap(token: Int64) {
         guard let builder, !isEnding else {
             complete(token, nil)
@@ -346,6 +396,7 @@ final class WatchiousWorkout: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutB
                     self.session = nil
                     self.builder = nil
                     self.isEnding = false
+                    self.completeActivity(HKError(.unknownError, userInfo: [NSLocalizedDescriptionKey: "The workout ended."]))
                     completion(endError ?? error)
                 }
             }
@@ -428,6 +479,7 @@ final class WatchiousWorkout: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutB
                 return
             }
             self.failure = WorkoutEndReason(error)
+            self.completeActivity(error)
             // HealthKit also tells that the session ended, and when. This is for a session that it leaves as it is.
             DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
                 self.endedOnItsOwn(workoutSession, Date())
@@ -530,14 +582,17 @@ public func watchiousHealthGetLocationAccess(_ token: Int64) {
 
 @_cdecl("watchious_health_start_workout")
 public func watchiousHealthStartWorkout(
+    _ id: UnsafePointer<CChar>,
     _ activityType: Int32,
     _ place: Int32,
     _ poolLengthMeters: Double,
     _ features: Int32,
     _ token: Int64
 ) {
+    let id = String(cString: id)
     DispatchQueue.main.async {
         WatchiousWorkout.shared.start(
+            id: id,
             activityType: activityType,
             place: place,
             poolLengthMeters: poolLengthMeters,

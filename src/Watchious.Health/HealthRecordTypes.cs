@@ -138,6 +138,17 @@ internal static class HealthRecordTypes
                 Associations = [.. state.Associations.Distinct().Select(association => (int)association)],
             };
         }),
+        [typeof(WorkoutEffortWriteData)] = new(HealthRecordType.WorkoutEffort, item =>
+        {
+            var effort = (WorkoutEffortWriteData)item;
+            if (effort.Score is < 1 or > 10)
+            {
+                throw new ArgumentException($"The effort score is {effort.Score.ToString(CultureInfo.InvariantCulture)}, and must be from 1 to 10.");
+            }
+
+            // The watch gives it the workout's time.
+            return new HealthSample { Type = HealthRecordType.WorkoutEffort, Start = 0, End = 0, Value = effort.Score, WorkoutId = effort.WorkoutId };
+        }),
     };
 
     public static Readable GetReadable(Type type)

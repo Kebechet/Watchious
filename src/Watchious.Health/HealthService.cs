@@ -30,6 +30,9 @@ internal interface IHealthBackend
     // Null on a watch that keeps none.
     IHealthRecordsBackend? Records { get; }
 
+    // Null on any watch but Apple's.
+    IAppleWorkoutBackend? AppleWorkouts { get; }
+
     // Each permission is one read or one write.
     HealthPermissionStatus GetPermissionStatus(HealthPermissionDto permission);
 
@@ -50,8 +53,8 @@ internal interface IHealthBackend
     Task<bool> RequestRoutePermissionAsync(CancellationToken cancellationToken);
 
     // Throws WorkoutStartException when the watch refuses, and InvalidOperationException for a route in an app that hasn't
-    // declared any.
-    Task StartWorkoutAsync(ActivityType activityType, WorkoutOptions options);
+    // declared any. The id is the WorkoutSession's, by which the watch's own record of the workout can be found later.
+    Task StartWorkoutAsync(string workoutId, ActivityType activityType, WorkoutOptions options);
 
     // Ends the lap in the watch's own record of the workout, if it keeps laps. What it measured during it, or null when it doesn't tell.
     Task<LapSummary?> MarkLapAsync();
@@ -362,13 +365,7 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
 
     public async Task Start(ActivityType activityType, string? title = null, WorkoutOptions? options = null)
     {
-        if (activityType == ActivityType.Swimming && options?.Swim is null)
-        {
-            throw new ArgumentException(
-                $"A swim needs {nameof(WorkoutOptions)}.{nameof(WorkoutOptions.Swim)}: {nameof(Swim)}.{nameof(Swim.Pool)} with the pool's length, or {nameof(Swim)}.{nameof(Swim.OpenWater)}.",
-                nameof(options));
-        }
-
+        Swim.EnsureGiven(activityType, options?.Swim, nameof(options));
         options ??= WorkoutOptions.Default;
         if (options.RecordRoute && (options.Place == WorkoutPlace.Indoor || options.Swim?.PoolLengthMeters is not null))
         {
@@ -403,7 +400,7 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
         AttachBackend();
         try
         {
-            await _backend.StartWorkoutAsync(activityType, options);
+            await _backend.StartWorkoutAsync(session.Id, activityType, options);
         }
         catch
         {
