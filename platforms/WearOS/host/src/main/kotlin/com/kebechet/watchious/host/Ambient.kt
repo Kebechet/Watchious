@@ -39,7 +39,7 @@ internal val LocalIsAmbient = compositionLocalOf { false }
 
 internal const val DIMMED_PICTURE_ALPHA = 0.5f
 
-private val THIN_STROKE = 2.dp
+internal val THIN_STROKE = 2.dp
 
 // From 0 (black) to 100 (white).
 private const val BRIGHTEST_TONE = 80f

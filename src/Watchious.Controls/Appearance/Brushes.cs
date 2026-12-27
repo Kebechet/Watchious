@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text;
 
@@ -13,6 +14,14 @@ public abstract class Brush
 {
     private protected Brush()
     {
+    }
+
+    /// <summary>A color alone is a brush too: Fill="Colors.Orange".</summary>
+    /// <param name="color">The brush's color.</param>
+    [return: NotNullIfNotNull(nameof(color))]
+    public static implicit operator Brush?(Color? color)
+    {
+        return color is null ? null : new SolidColorBrush(color);
     }
 
     // The background as the hosts read it: a color (Color.ToProtocol), or "linear x1 y1 x2 y2" / "radial cx cy r" followed

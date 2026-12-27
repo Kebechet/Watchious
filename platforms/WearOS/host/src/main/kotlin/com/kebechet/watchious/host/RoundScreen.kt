@@ -180,7 +180,7 @@ internal fun UiNode.minimumBottomPadding(): Dp = when (type) {
 
 @Composable
 private fun UiNode.minimumPadding(): Dp = when (type) {
-    "Image", "ProgressView", "Gauge", "IconButton", TOOLBAR_ROW_TYPE -> IconButtonDefaults.minimumVerticalListContentPadding
+    "Image", "ProgressView", "Gauge", "IconButton", "Shape", TOOLBAR_ROW_TYPE -> IconButtonDefaults.minimumVerticalListContentPadding
     else -> ButtonDefaults.minimumVerticalListContentPadding
 }
 

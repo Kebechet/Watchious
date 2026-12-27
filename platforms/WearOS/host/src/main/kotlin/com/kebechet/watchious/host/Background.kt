@@ -16,7 +16,6 @@ import androidx.compose.ui.graphics.RadialGradientShader
 import androidx.compose.ui.graphics.Shader
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -44,7 +43,10 @@ internal fun UiNode.background(): Brush? {
 @Composable
 internal fun UiNode.drawnBackground(animation: String): Modifier {
     val move = movingBackground(animation)
-    return if (move.to == null && !move.isAnimated) Modifier else Modifier.drawBehind { move.value?.draw(this, alpha = 1f) }
+    if (move.to == null && !move.isAnimated) {
+        return Modifier
+    }
+    return Modifier.drawBehind { move.value?.draw(alpha = 1f) { brush, alpha -> drawRect(brush, alpha = alpha) } }
 }
 
 // The Background of a page or a control as C# resolved it (Brush.ToProtocol): a color (parseColor), or "linear x1 y1 x2 y2" or
@@ -52,32 +54,39 @@ internal fun UiNode.drawnBackground(animation: String): Modifier {
 // fraction of the longer side, as in MAUI. In a right-to-left layout it is turned around like what is on it, as SwiftUI does by itself.
 // There is none on the dimmed screen.
 @Composable
-private fun UiNode.movingBackground(animation: String): Move<Fill?> {
-    val value = attribute("Background")
+private fun UiNode.movingBackground(animation: String): Move<Fill?> = movingFill("Background", animation) { null }
+
+// Any attribute with such a brush, which onDimmedScreen changes there.
+@Composable
+internal fun UiNode.movingFill(name: String, animation: String, onDimmedScreen: (BrushFill) -> Fill?): Move<Fill?> {
+    val value = attribute(name)
     val theme = MaterialTheme.colorScheme
     val isAmbient = LocalIsAmbient.current
     val direction = LocalLayoutDirection.current
     val fill = remember(value, theme, isAmbient, direction) {
-        if (value.isNullOrEmpty() || isAmbient) null else parseFill(value.split(' '), theme, direction) ?: run {
-            reportUnknownValue(value, "Background", type)
+        val lit = if (value.isNullOrEmpty()) null else parseFill(value.split(' '), theme, direction) ?: run {
+            reportUnknownValue(value, name, type)
             null
         }
+        if (lit != null && isAmbient) onDimmedScreen(lit) else lit
     }
     return rememberMove(fill, animation(animation), ::between)
 }
 
-private sealed interface Fill {
-    fun draw(scope: DrawScope, alpha: Float)
+internal sealed interface Fill {
+    fun draw(alpha: Float, paint: (Brush, Float) -> Unit)
 }
 
-private enum class FillShape(val numberCount: Int) { COLOR(0), LINEAR(4), RADIAL(3) }
+internal enum class FillShape(val numberCount: Int) { COLOR(0), LINEAR(4), RADIAL(3) }
 
-private data class BrushFill(val shape: FillShape, val numbers: List<Float>, val colors: List<Color>, val offsets: List<Float>) : Fill {
+internal data class BrushFill(val shape: FillShape, val numbers: List<Float>, val colors: List<Color>, val offsets: List<Float>) : Fill {
     val brush: Brush = if (shape == FillShape.COLOR) SolidColor(colors[0]) else object : ShaderBrush() {
         override fun createShader(size: Size): Shader = shader(size)
     }
 
-    override fun draw(scope: DrawScope, alpha: Float) = scope.drawRect(brush, alpha = alpha)
+    override fun draw(alpha: Float, paint: (Brush, Float) -> Unit) = paint(brush, alpha)
+
+    fun dimmed(): BrushFill = copy(colors = colors.map { it.dimmed() })
 
     private fun shader(size: Size): Shader = if (shape == FillShape.LINEAR) {
         LinearGradientShader(
@@ -98,9 +107,9 @@ private data class BrushFill(val shape: FillShape, val numbers: List<Float>, val
 }
 
 private class FadingFill(private val from: Fill?, private val to: Fill?, private val progress: Float) : Fill {
-    override fun draw(scope: DrawScope, alpha: Float) {
-        from?.draw(scope, alpha * (1 - progress))
-        to?.draw(scope, alpha * progress)
+    override fun draw(alpha: Float, paint: (Brush, Float) -> Unit) {
+        from?.draw(alpha * (1 - progress), paint)
+        to?.draw(alpha * progress, paint)
     }
 }
 
@@ -117,7 +126,7 @@ private fun between(from: Fill?, to: Fill?, progress: Float): Fill? {
     )
 }
 
-private fun parseFill(parts: List<String>, theme: ColorScheme, direction: LayoutDirection): Fill? {
+private fun parseFill(parts: List<String>, theme: ColorScheme, direction: LayoutDirection): BrushFill? {
     if (parts.size == 1) {
         return theme.parseColor(parts[0])?.let { BrushFill(FillShape.COLOR, emptyList(), listOf(it), emptyList()) }
     }
