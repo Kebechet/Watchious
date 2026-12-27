@@ -1,0 +1,41 @@
+@* Rows that the user checks, and ones of which they choose one: in a List, on a page and beside other controls. *@
+@inherits GoldenPage
+
+@if (State.Step < 2)
+{
+    <List>
+        <CheckBox Text="Monday" IsChecked="@(State.Step == 0)" />
+        <CheckBox Text="Alarm at 7:00" IsChecked="@(State.Step == 1)" OnClick="() => { }" />
+        <CheckBox Text="Every second Tuesday of the month" IsChecked="@(State.Step == 1)" />
+        <CheckBox Text="Disabled" IsChecked="true" IsEnabled="false" />
+        <CheckBox Text="Colored" IsChecked="true" BackgroundColor="@(State.Step == 0 ? Colors.DarkSlateBlue : Colors.Khaki)" />
+        <CheckBox Text="Loading" IsChecked="true" IsPlaceholder="true" />
+    </List>
+}
+else if (State.Step < 5)
+{
+    <List>
+        <RadioButtonGroup SelectedValue="@(State.Step == 2 ? "km" : State.Step == 3 ? "mi" : "none")">
+            <Section Header="Units">
+                <RadioButton Value="@("km")" Text="Kilometers" />
+                <RadioButton Value="@("mi")" Text="Miles" IsEnabled="@(State.Step != 4)"
+                             OnClick="@(State.Step == 3 ? EventCallback.Factory.Create(this, () => { }) : default)" />
+                <RadioButton Value="@("ft")" Text="Feet" OnClick="() => { }" />
+            </Section>
+        </RadioButtonGroup>
+    </List>
+}
+else
+{
+    <VStack>
+        <HStack>
+            <CheckBox Description="Left" IsChecked="@(State.Step == 5)" />
+            <CheckBox Description="Right" IsChecked="@(State.Step == 6)" />
+        </HStack>
+        <CheckBox Text="Alarm" IsChecked="true" OnClick="() => { }" BackgroundColor="@(State.Step == 5 ? Colors.Khaki : Colors.DarkSlateBlue)" />
+        <RadioButtonGroup SelectedValue="State.Step">
+            <RadioButton Value="5" Text="Five" BackgroundColor="Colors.Khaki" />
+            <RadioButton Value="6" Text="Six" BackgroundColor="Colors.DarkSlateBlue" />
+        </RadioButtonGroup>
+    </VStack>
+}

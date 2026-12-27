@@ -33,7 +33,7 @@ public abstract class WatchScreenOptions
 public abstract class WatchScreen : IAsyncDisposable
 {
     private static readonly TimeSpan PollInterval = TimeSpan.FromMilliseconds(100);
-    private static readonly string[] DescribedAttributes = ["Subtitle", "Value", "IsOn", "SelectedIndex", "Description", "AutomationId"];
+    private static readonly string[] DescribedAttributes = ["Subtitle", "Value", "IsOn", "IsChecked", "SelectedIndex", "Description", "AutomationId"];
 
     private readonly WatchScreenOptions _options;
     private HostTree _tree = new();

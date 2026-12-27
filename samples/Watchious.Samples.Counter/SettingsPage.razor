@@ -1,12 +1,13 @@
 @page "/settings"
 @inherits PageBase
+@inject IPreferences Preferences
 
 @* Sections with labeled rows, and rows that open a page. *@
 <List>
     <Section Header="Workout" Footer="Used from the next workout on.">
         <LabeledContent Text="Distance" Value="5.2 km" />
         <LabeledContent Text="Average heart rate" Value="132 beats per minute" />
-        <NavigationLink Text="Units" Value="Kilometres" Route="@Routes.Setting(name: "Units")" />
+        <NavigationLink Text="Units" Value="@units" Route="@Routes.Setting(name: "Units")" />
         <Toggle Text="Sound" @bind-IsOn="hasSound" />
     </Section>
     <Section IsEnabled="hasSound" Footer="@(hasSound ? null : "Turn on Sound to change these.")">
@@ -26,9 +27,15 @@
 
 @code {
     private bool hasSound = true;
+    private string units = SettingPage.DefaultUnits;
 
     protected override void OnInitialized()
     {
         Title = "Settings";
+    }
+
+    protected override void OnAppearing()
+    {
+        units = Preferences.Get(SettingPage.UnitsKey, SettingPage.DefaultUnits);
     }
 }

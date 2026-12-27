@@ -1,0 +1,13 @@
+<List>
+    <CheckBox Text="Monday" @bind-IsChecked="_isOnMonday" />
+    <CheckBox Text="Alarm at 7:00" @bind-IsChecked="_isAlarmOn" OnClick="OpenAlarm" />
+</List>
+
+@code {
+    private bool _isOnMonday = true;
+    private bool _isAlarmOn;
+
+    private void OpenAlarm()
+    {
+    }
+}

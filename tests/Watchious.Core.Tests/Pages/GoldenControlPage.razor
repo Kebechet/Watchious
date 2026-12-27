@@ -26,6 +26,8 @@
         "Button" => Button,
         "IconButton" => IconButton,
         "Toggle" => Toggle,
+        "CheckBox" => CheckBox,
+        "RadioButton" => RadioButton,
         "TextField" => TextField,
         "Editor" => Editor,
         "Picker" => Picker,
@@ -102,6 +104,16 @@
 
     private RenderFragment Toggle => @<Toggle Text="@AtStep("Sound", null, "Music")" IsOn="@AtStep(true, false, true)" HorizontalOptions="@horizontal"
                                               VerticalOptions="@vertical" />;
+
+    private RenderFragment CheckBox => @<CheckBox Text="@AtStep("Monday", null, "Tuesday")" IsChecked="@AtStep(true, false, true)"
+                                                  OnClick="@AtStep(EventCallback.Factory.Create(this, Nothing), default, default)"
+                                                  HorizontalOptions="@horizontal" VerticalOptions="@vertical" />;
+
+    private RenderFragment RadioButton => @<RadioButtonGroup SelectedValue="@AtStep(1, 2, 3)">
+                                              <RadioButton Value="@AtStep(1, 1, 3)" Text="@AtStep("Miles", null, "Yards")"
+                                                           OnClick="@AtStep(EventCallback.Factory.Create(this, Nothing), default, default)"
+                                                           HorizontalOptions="@horizontal" VerticalOptions="@vertical" />
+                                            </RadioButtonGroup>;
 
     private RenderFragment TextField => @<TextField Placeholder="@AtStep("Name", null, "Nickname")" Text="@AtStep("Ada", null, "Grace")"
                                                     Keyboard="AtStep(Keyboard.Numeric, Keyboard.Default, Keyboard.Email)" MaxLength="AtStep(20, int.MaxValue, 5)"
