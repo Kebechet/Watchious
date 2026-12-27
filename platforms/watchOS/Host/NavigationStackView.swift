@@ -248,6 +248,7 @@ struct ScreenView: View {
                                 .scenePadding(.horizontal)
                                 .frame(maxWidth: .infinity)
                         }
+                        .modifier(TakesCrownBack())
                         .environment(\.watchiousLayoutParent, .column)
                         .environment(\.watchiousPageHeight, .scrolling)
                         .onAppear { crown.isTooHigh = true }
