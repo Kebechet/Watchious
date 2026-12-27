@@ -48,6 +48,12 @@ struct PageView: View {
     @FocusState private var wheel: String?
     @FocusState private var rests: Bool
     @State private var isBlinking = false
+    @State private var areGone = false
+    @State private var wheelNumber = 0
+    @State private var scrollNumber = 0
+    @State private var restsHere = true
+    @State private var canRest = true
+    @State private var position = ScrollPosition()
     @Namespace private var scope
     @Environment(\.resetFocus) private var resetFocus
 
@@ -105,6 +111,40 @@ struct PageView: View {
             resetFocus(in: scope)
             try? await Task.sleep(for: .milliseconds(300))
             canTurn = false
+        case "restLeaves", "restGone":
+            rests = true
+            try? await Task.sleep(for: .milliseconds(300))
+            canTurn = false
+            if Options.way == "restGone" {
+                restsHere = false
+            } else {
+                canRest = false
+            }
+        case "wheelId":
+            canTurn = false
+            wheelNumber += 1
+        case "wheelIdLater":
+            canTurn = false
+            try? await Task.sleep(for: .milliseconds(300))
+            wheelNumber += 1
+        case "wheelGone":
+            areGone = true
+            canTurn = false
+            try? await Task.sleep(for: .milliseconds(Options.pause))
+            areGone = false
+        case "wheelGoneLater":
+            canTurn = false
+            try? await Task.sleep(for: .milliseconds(300))
+            areGone = true
+            try? await Task.sleep(for: .milliseconds(Options.pause))
+            areGone = false
+        case "scrollId":
+            canTurn = false
+            scrollNumber += 1
+        case "scrollTo":
+            canTurn = false
+            try? await Task.sleep(for: .milliseconds(300))
+            position.scrollTo(y: 40)
         case "rest":
             rests = true
             try? await Task.sleep(for: .milliseconds(300))
@@ -141,18 +181,22 @@ struct PageView: View {
         case "list":
             List { rows }.notesScrolling().modifier(PageFocus(page: $page))
         default:
-            ScrollView { VStack(spacing: 2) { rows } }.notesScrolling().modifier(PageFocus(page: $page))
+            ScrollView { VStack(spacing: 2) { rows } }.scrollPosition($position).id(scrollNumber).notesScrolling().modifier(PageFocus(page: $page))
         }
     }
 
     @ViewBuilder
     private var rows: some View {
-        if Options.way == "rest" {
-            Color.clear.frame(width: 1, height: 1).focusable(owner == nil).focused($rests)
+        if Options.way.hasPrefix("rest"), restsHere {
+            Color.clear.frame(width: 1, height: 1).focusable(owner == nil && canRest).focused($rests)
         }
         Text("Page")
-        Wheel(name: "A", value: $a, isOwner: owner == "A", wheel: $wheel).disabled(isBlinking)
-        Wheel(name: "B", value: $b, isOwner: owner == "B", wheel: $wheel).disabled(isBlinking)
+        if areGone {
+            Color.clear.frame(height: 122)
+        } else {
+            Wheel(name: "A", value: $a, isOwner: owner == "A", wheel: $wheel).disabled(isBlinking).id("A\(wheelNumber)")
+            Wheel(name: "B", value: $b, isOwner: owner == "B", wheel: $wheel).disabled(isBlinking).id("B\(wheelNumber)")
+        }
         if Options.container != "plain" {
             ForEach(0..<30, id: \.self) { Text("Text \($0)") }
         }
