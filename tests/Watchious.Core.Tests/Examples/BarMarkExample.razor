@@ -1,0 +1,15 @@
+@inherits PageBase
+@using Watchious.Controls.Charts
+
+<Chart Description="Steps, today 9,900" HeightRequest="120" ShowsYAxis="false">
+    <BarMark Items="_days" X="day => day.Name" Y="day => day.Steps" ItemFill="@(day => day.Name == "Fri" ? Colors.Orange : null)" />
+</Chart>
+
+@code {
+    private readonly (string Name, int Steps)[] _days = [("Mon", 8200), ("Tue", 12100), ("Wed", 4300), ("Thu", 10600), ("Fri", 9900)];
+
+    protected override void OnInitialized()
+    {
+        Title = "Steps";
+    }
+}

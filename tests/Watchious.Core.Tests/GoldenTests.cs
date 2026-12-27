@@ -49,6 +49,7 @@ public class GoldenTests
         ["text-style"] = () => RecordStepsAsync<GoldenTextStylePage>("How a page styles its texts.", 8),
         ["fonts"] = () => RecordWithFontsAsync<GoldenFontsPage>("Texts in the font that the sample app brings along.", 4),
         ["graphics"] = () => RecordWithFontsAsync<GoldenGraphicsPage>("What C# draws on a canvas: a dial, texts, gradients, clips and turned drawings.", 4),
+        ["charts"] = () => RecordStepsAsync<GoldenChartsPage>("Lines, bars, areas, points and rules of charts, with values of every kind.", 6),
         ["images"] = () => RecordStepsAsync<GoldenImagesPage>("An app's image in every aspect, color and size, one from bytes, and one that can't be loaded.", 5),
         ["dates"] = () => RecordStepsAsync<GoldenDatesPage>("A time, a date and timers that have ended.", 3),
         ["timers"] = () => RecordStepsAsync<GoldenTimersPage>("Texts and rings that the watch updates by itself.", 5),
@@ -84,6 +85,10 @@ public class GoldenTests
     [MemberData(nameof(ScenarioNames))]
     public async Task Renderer_SendsWhatIsRecorded(string scenario)
     {
+        // Arrange
+        // Charts and dates write their times as the computer does.
+        CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+
         // Act
         var host = await Scenarios[scenario]();
 

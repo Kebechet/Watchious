@@ -146,7 +146,7 @@ def main():
 
     controls = {}
     for uid, (kind, is_abstract, implemented) in found.items():
-        name = uid.split("`")[0].removeprefix("Watchious.Controls.").removeprefix("Shapes.")
+        name = uid.split("`")[0].removeprefix("Watchious.Controls.").removeprefix("Shapes.").removeprefix("Charts.")
         if kind == "Class" and "Microsoft.AspNetCore.Components.IComponent" in implemented and (not is_abstract or name in WITHOUT_EXAMPLE):
             controls[name] = uid
     # In the order of the README, which has related ones together.

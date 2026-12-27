@@ -1,0 +1,80 @@
+@* What a chart can show: a line of samples with a rule, bars of categories, bars from one time to another, a smooth area with a gap and
+   points, small ones in a list with one that is a placeholder, and one that fills the page. *@
+@using Watchious.Controls.Charts
+@inherits GoldenPage
+
+@switch (State.Step)
+{
+    case 0:
+        <Chart XFormat="HH:mm" Description="Heart rate, from 97 to 168">
+            <RuleMark Y="150" Text="Zone 4" Stroke="Colors.Orange" StrokeDashArray="[4, 3]" />
+            <LineMark Items="_heartRates" X="s => s.Time" Y="s => s.Rate" Stroke="Colors.Red" />
+        </Chart>
+        break;
+    case 1:
+        <Chart Description="Steps of each day of the week">
+            <BarMark Items="_steps" X="d => d.Day" Y="d => d.Count" Fill="Colors.SteelBlue" ItemFill="@(d => d.Day == "Sun" ? Colors.Lime : null)" />
+            <RuleMark Y="10000" StrokeThickness="2" Stroke="Colors.White" />
+        </Chart>
+        break;
+    case 2:
+        <Chart XFormat="HH:mm" HeightRequest="120" Description="Phases of sleep">
+            <BarMark Items="_phases" X="p => p.Start" XEnd="p => p.End" Y="p => p.Name" CornerRadius="4"
+                     Fill="@(new LinearGradientBrush([new(Colors.Cyan, 0), new(Colors.Purple, 1)], new(0, 0), new(0, 1)))" />
+        </Chart>
+        break;
+    case 3:
+        <Chart YFrom="0" YFormat="0.0" Description="Speed, with a break after four minutes">
+            <AreaMark Items="_speeds" X="s => s.At" Y="s => s.Speed" IsSmooth="true" Fill="@(new LinearGradientBrush([new(Colors.Green, 0), new(Colors.Black, 1)], new(0, 0), new(0, 1)))" />
+            <LineMark Items="_speeds" X="s => s.At" Y="s => s.Speed" IsSmooth="true" StrokeThickness="3" Stroke="Colors.Lime" />
+            <PointMark Items="_speeds" X="s => s.At" Y="s => s.Speed" Fill="Colors.White" />
+            <RuleMark X="TimeSpan.FromMinutes(4.5)" Text="Break" Stroke="Colors.Gray" />
+        </Chart>
+        break;
+    case 4:
+        <List>
+            <Chart ShowsXAxis="false" ShowsYAxis="false" HeightRequest="40" Description="Heart rate">
+                <AreaMark Items="_heartRates" X="s => s.Time" Y="s => s.Rate" />
+                <LineMark Items="_heartRates" X="s => s.Time" Y="s => s.Rate" />
+            </Chart>
+            <Chart HeightRequest="80" Description="Steps before and after noon">
+                <BarMark Items="_steps" X="d => d.Day" Y="d => d.Count" Fill="Colors.SteelBlue" />
+                <BarMark Items="_steps" X="d => d.Day" Y="d => d.Count / 2" Fill="Colors.Orange" />
+            </Chart>
+            <Chart HeightRequest="40" IsPlaceholder="true">
+                <LineMark Items="_heartRates" X="s => s.Time" Y="s => s.Rate" />
+            </Chart>
+        </List>
+        break;
+    case 5:
+        <Label>Balance</Label>
+        <Chart VerticalOptions="LayoutOptions.Fill" Description="From minus 5 to 8">
+            <BarMark Items="_balances" X="b => b.Hour" Y="b => b.Value" ItemFill="@(b => b.Value < 0 ? Colors.Red : null)" />
+        </Chart>
+        break;
+}
+
+@code {
+    private static readonly DateTime _start = new(2026, 12, 27, 10, 0, 0);
+
+    private readonly List<(DateTime Time, int Rate)> _heartRates =
+        [.. Enumerable.Range(0, 81).Select(index => (_start.AddSeconds(index * 30), 97 + index % 7 * 2 + Math.Min(index, 120 - 2 * index / 3) * 3 / 4))];
+
+    private readonly List<(string Day, int Count)> _steps =
+        [("Mon", 8200), ("Tue", 12100), ("Wed", 4300), ("Thu", 9900), ("Fri", 7600), ("Sat", 15800), ("Sun", 3100)];
+
+    private readonly List<(string Name, DateTime Start, DateTime End)> _phases =
+    [
+        ("Awake", _start.AddHours(2.5), _start.AddHours(2.75)),
+        ("REM", _start.AddHours(1.5), _start.AddHours(2.5)),
+        ("Light", _start, _start.AddHours(1)),
+        ("Light", _start.AddHours(2.75), _start.AddHours(5)),
+        ("Deep", _start.AddHours(1), _start.AddHours(1.5)),
+        ("REM", _start.AddHours(5), _start.AddHours(6)),
+    ];
+
+    private readonly List<(TimeSpan At, double? Speed)> _speeds =
+        [.. new double?[] { 0, 2.5, 3.1, 2.9, 3, null, 1.2, 3.4, 3.3 }.Select((speed, index) => (TimeSpan.FromMinutes(index), speed))];
+
+    private readonly List<(int Hour, int Value)> _balances = [(6, 3), (7, 8), (8, -2), (9, -5), (10, 4), (12, 6)];
+}

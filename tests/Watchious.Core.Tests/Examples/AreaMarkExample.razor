@@ -1,0 +1,15 @@
+@inherits PageBase
+@using Watchious.Controls.Charts
+
+<Chart Description="Height, up to 412 meters" HeightRequest="120" XFormat="0 km">
+    <AreaMark Items="_heights" X="height => height.Kilometer" Y="height => height.Meters" Fill="Colors.SeaGreen" IsSmooth="true" />
+</Chart>
+
+@code {
+    private readonly (int Kilometer, int Meters)[] _heights = [(0, 180), (1, 205), (2, 290), (3, 412), (4, 350), (5, 260), (6, 240)];
+
+    protected override void OnInitialized()
+    {
+        Title = "Height";
+    }
+}

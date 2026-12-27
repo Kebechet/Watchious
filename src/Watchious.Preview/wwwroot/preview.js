@@ -884,6 +884,7 @@ function redraw() {
     [...nodes.values()].filter((node) => node.type === "Page").forEach(showAroundPage);
     fitPage();
     [...nodes.values()].filter((node) => node.type === "Shape").forEach(drawShape);
+    [...nodes.values()].filter((node) => node.type === "Chart").forEach(drawChart);
     showMoves();
 }
 
@@ -1236,6 +1237,12 @@ function createElement(node) {
             drawing.picture = document.createElementNS("http://www.w3.org/2000/svg", "svg");
             drawing.append(drawing.picture);
             return drawing;
+        }
+        case "Chart": {
+            const chart = element("div", "chart");
+            chart.picture = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+            chart.append(chart.picture);
+            return chart;
         }
         // SwiftUI and Compose draw it on the watch, so here is only its place.
         case "NativeView":
@@ -1844,6 +1851,9 @@ function render(node) {
             return;
         case "GraphicsView":
             renderDrawing(node);
+            return;
+        case "Chart":
+            renderChart(node);
             return;
         case "ToolbarItem":
             return;
@@ -2998,7 +3008,7 @@ function placeByOptions(node) {
         style.minWidth = "";
     }
     // As much of the height as the others leave. The page has a slot for one that asks for it by its options.
-    const fillsSlot = (node.type === "ZStack" || drawnTypes.has(node.type)) && (node.parent?.type === "Page" || node.parent?.type === "Tab") && attribute(node, "VerticalOptions") === "Fill";
+    const fillsSlot = (node.type === "ZStack" || node.type === "Chart" || drawnTypes.has(node.type)) && (node.parent?.type === "Page" || node.parent?.type === "Tab") && attribute(node, "VerticalOptions") === "Fill";
     if (!isInRow && ((fillsHeight(node) && heightTypes.has(node.parent?.type)) || fillsSlot)) {
         style.flex = "1 1 0";
     }
@@ -3623,7 +3633,7 @@ const rowTypes = new Set(["HStack", "HorizontalScrollView", "SectionHeader", "Se
 const scrollingTypes = new Set(["List", "ScrollView", "HorizontalScrollView"]);
 
 function stretchesAcrossStack(child) {
-    if (child.type === "Card" || child.type === "Slider" || child.type === "Stepper") {
+    if (child.type === "Card" || child.type === "Slider" || child.type === "Stepper" || child.type === "Chart") {
         return fillsRow(child);
     }
     if (keepWidthOptions.includes(attribute(child, "HorizontalOptions")) || attribute(child, "WidthRequest") !== null || !isVisible(child)) {
@@ -3649,7 +3659,7 @@ function fillsRow(node) {
     if (!isVisible(node) || attribute(node, "WidthRequest") !== null) {
         return false;
     }
-    if (node.type === "Slider" || node.type === "Stepper" || node.type === "NativeView" || node.type === "PickerGroup" || (platform === "watchos" && (node.type === "TextField" || node.type === "Editor"))) {
+    if (node.type === "Slider" || node.type === "Stepper" || node.type === "Chart" || node.type === "NativeView" || node.type === "PickerGroup" || (platform === "watchos" && (node.type === "TextField" || node.type === "Editor"))) {
         return true;
     }
     if (node.type === "LabeledContent" || node.type === "NavigationLink") {
@@ -3676,7 +3686,7 @@ function takesAnyWidth(node) {
     if (attribute(node, "WidthRequest") !== null || !isVisible(node)) {
         return false;
     }
-    return ["TextField", "Editor", "Slider", "Stepper", "NativeView", "HorizontalScrollView", "PickerGroup"].includes(node.type) || isBar(node)
+    return ["TextField", "Editor", "Slider", "Stepper", "Chart", "NativeView", "HorizontalScrollView", "PickerGroup"].includes(node.type) || isBar(node)
         || (node.type === "Grid" && fillsRow(node)) || (node.type === "HStack" && node.children.some((child) => child.type === "Spacer"))
         || node.children.some(takesAnyWidth);
 }
@@ -4592,6 +4602,168 @@ function drawnText(node, [opacity, color, font, family, place, text]) {
     });
     box.append(words);
     return box;
+}
+
+// A Chart: C# says where everything is, as parts of the area of the marks (ChartDrawing.cs). How much of the control that area takes depends on
+// the values beside and below it.
+function renderChart(node) {
+    const { element: target } = node;
+    const [reach, ...marks] = (attribute(node, "Marks") ?? "0").split("\n");
+    const labelsOf = (name) => (attribute(node, name) ?? "").split("\n").filter(Boolean).map((line) => {
+        const [place, hasLine, text] = line.split("\t");
+        const label = element("span", "chart-text");
+        label.textContent = text;
+        return { place: Number(place), hasLine: hasLine === "1", label };
+    });
+    const notes = marks.map((mark) => mark.split("\t")).filter(([kind]) => kind === "note").map(([, axis, place, text]) => {
+        const label = element("span", "chart-text note");
+        label.textContent = text;
+        return { isAcross: axis === "y", place: Number(place), label };
+    });
+    node.chart = {
+        reach: Number(reach),
+        marks: marks.filter((mark) => !mark.startsWith("note\t")).map((mark) => mark.split("\t")),
+        x: labelsOf("XLabels"),
+        y: labelsOf("YLabels"),
+        notes,
+    };
+    target.replaceChildren(target.picture, ...[...node.chart.x, ...node.chart.y, ...notes].map(({ label }) => label));
+}
+
+// Once it has its place, as its lines and texts are as large in any size.
+function drawChart(node) {
+    const { picture, offsetWidth: width = 0, offsetHeight: height = 0 } = node.element;
+    const { reach, marks, x: xLabels, y: yLabels, notes } = node.chart;
+    const gap = 4;
+    const widthOf = ({ label }) => label.offsetWidth ?? 0;
+    const heightOf = ({ label }) => label.offsetHeight ?? 0;
+    const largest = (labels, sizeOf) => Math.max(0, ...labels.map(sizeOf));
+    // The values of the Y axis are at the right, in the middle of their lines, those of the X axis below.
+    const half = largest(yLabels, heightOf) / 2;
+    const area = { left: reach, top: Math.max(reach, half) };
+    area.right = width - largest(yLabels, (label) => widthOf(label) + gap) - reach;
+    area.bottom = height - Math.max(largest(xLabels, heightOf) + reach, half);
+    area.width = area.right - area.left;
+    area.height = area.bottom - area.top;
+    if (area.width <= 0 || area.height <= 0) {
+        picture.replaceChildren();
+        return;
+    }
+
+    const place = (item, left, top) => Object.assign(item.label.style, { left: `${left}px`, top: `${top}px` });
+    // Each in the middle below its place, but not beyond the ends of the axis.
+    const end = yLabels.length > 0 ? area.right : width;
+    const startOf = (item) => Math.max(Math.min(area.left + item.place * area.width - widthOf(item) / 2, end - widthOf(item)), 0);
+    const shownX = thinned(xLabels, (first, second) => startOf(second) - startOf(first) >= widthOf(first) + 2 * gap);
+    const shownY = thinned(yLabels, (first, second) => Math.abs(first.place - second.place) * area.height >= heightOf(first));
+    for (const item of [...xLabels, ...yLabels]) {
+        item.label.style.visibility = shownX.includes(item) || shownY.includes(item) ? "" : "hidden";
+    }
+    const lines = [];
+    const addLine = (x1, y1, x2, y2) => lines.push(svgElement("line", { class: "chart-line", x1, y1, x2, y2 }));
+    for (const item of shownY) {
+        const y = area.top + item.place * area.height;
+        place(item, width - widthOf(item), y - heightOf(item) / 2);
+        if (item.hasLine) {
+            addLine(0, y, area.right + reach, y);
+        }
+    }
+    for (const item of shownX) {
+        const x = area.left + item.place * area.width;
+        place(item, startOf(item), height - heightOf(item));
+        if (item.hasLine) {
+            addLine(x, area.top, x, area.bottom);
+        }
+    }
+    for (const note of notes) {
+        placeNote(note, area, gap, place);
+    }
+
+    // A line that goes along the end of the area is as thick as anywhere else.
+    const clip = svgElement("clipPath", { id: `chart-${node.id}` });
+    clip.append(svgElement("rect", { x: area.left - reach, y: area.top - reach, width: area.width + 2 * reach, height: area.height + 2 * reach }));
+    const group = svgElement("g", { "clip-path": `url(#chart-${node.id})` });
+    group.append(...marks.flatMap((mark, index) => drawnMark(node, area, mark, `chart-${node.id}-${index}`)));
+    picture.replaceChildren(clip, ...lines, group);
+}
+
+// All of them, or every second one, every third one and so on, until they have room beside each other.
+function thinned(labels, fits) {
+    for (let step = 1; step <= labels.length; step++) {
+        const shown = labels.filter((_, index) => index % step === 0);
+        if (shown.slice(1).every((label, index) => fits(shown[index], label))) {
+            return shown;
+        }
+    }
+    return [];
+}
+
+// Above a line from left to right and after one from top to bottom, or on its other side at the end of the chart.
+function placeNote(note, area, gap, place) {
+    const { offsetWidth: width = 0, offsetHeight: height = 0 } = note.label;
+    if (note.isAcross) {
+        const y = area.top + note.place * area.height;
+        place(note, area.left, y - height - 1 >= 0 ? y - height - 1 : y + 1);
+    } else {
+        const x = area.left + note.place * area.width;
+        place(note, x + gap + width <= area.right ? x + gap : Math.max(x - gap - width, 0), area.top);
+    }
+}
+
+function drawnMark(node, area, [kind, ...parts], id) {
+    const isDimmed = isWithoutFills();
+    const brush = parseBackground((kind === "area" ? parts[1] : parts[0] ?? "").split(" "));
+    if (!brush || !["area", "line", "bars", "points"].includes(kind)) {
+        console.warn(`Watchious: unknown Marks value ${[kind, ...parts].join(" ")} on ${node.type}`);
+        return [];
+    }
+    const { value, definitions } = paintOf(brush, id, { x: area.left, y: area.top, width: area.width, height: area.height });
+    const formOf = (geometry) => {
+        const at = (x, y) => `${Number(x.toFixed(3))} ${Number(y.toFixed(3))}`;
+        return pathIn({ ...geometryOf(node, geometry), stretch: "Fill" }, { x: area.left, y: area.top, width: area.width, height: area.height }, at);
+    };
+    const numbersOf = (list, size) => {
+        const numbers = list.split(" ").map(Number);
+        return Array.from({ length: Math.floor(numbers.length / size) }, (_, index) => numbers.slice(index * size, (index + 1) * size));
+    };
+    switch (kind) {
+        case "area":
+            // Most of Wear OS's dimmed screen has to stay black.
+            return isDimmed ? [] : [...definitions, svgElement("path", { d: formOf(parts[2]), fill: value, opacity: parts[0] })];
+        case "line": {
+            const width = Number(parts[1]);
+            const dashes = parts[2].split(" ").filter(Boolean).map((length) => Number(length) * width);
+            return [...definitions, svgElement("path", {
+                d: formOf(parts[3]),
+                fill: "none",
+                stroke: value,
+                "stroke-width": isDimmed ? Math.min(width, 2) : width,
+                "stroke-linecap": dashes.length > 0 ? "butt" : "round",
+                "stroke-linejoin": "round",
+                "stroke-dasharray": dashes.join(" ") || "none",
+            })];
+        }
+        case "bars":
+            return [...definitions, ...numbersOf(parts[2], 4).map(([left, top, right, bottom]) => {
+                const size = { width: (right - left) * area.width, height: (bottom - top) * area.height };
+                const inset = isDimmed && Math.min(size.width, size.height) > 1 ? 0.5 : 0;
+                return svgElement("rect", {
+                    x: area.left + left * area.width + inset,
+                    y: area.top + top * area.height + inset,
+                    width: size.width - 2 * inset,
+                    height: size.height - 2 * inset,
+                    rx: Math.min(Number(parts[1]), size.width / 2, size.height / 2),
+                    ...(isDimmed ? { fill: "none", stroke: value } : { fill: value }),
+                });
+            })];
+        default:
+            return [...definitions, ...numbersOf(parts[2], 2).map(([x, y]) => svgElement("circle", {
+                cx: area.left + x * area.width,
+                cy: area.top + y * area.height,
+                r: Number(parts[1]) / 2,
+                fill: value,
+            }))];
+    }
 }
 
 // The animations that run now.
