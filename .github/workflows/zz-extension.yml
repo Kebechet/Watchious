@@ -1,0 +1,68 @@
+name: Extension experiment
+on:
+  push:
+    branches: ["experiment/extension-*"]
+permissions:
+  contents: read
+concurrency:
+  group: extension-experiment
+  cancel-in-progress: true
+jobs:
+  extension:
+    runs-on: xcode-27
+    timeout-minutes: 50
+    env:
+      XCODE_VERSION: '27.2'
+      SAMPLE: samples/Watchious.Samples.Counter.App/Watchious.Samples.Counter.App.csproj
+    steps:
+      - uses: actions/checkout@v7
+      - run: sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app"
+      - run: |
+          set -euo pipefail
+          install_dir="$RUNNER_TEMP/dotnet"
+          curl -sSL https://dot.net/v1/dotnet-install.sh -o "$RUNNER_TEMP/dotnet-install.sh"
+          bash "$RUNNER_TEMP/dotnet-install.sh" --version 10.0.404 --install-dir "$install_dir" --no-path
+          echo "DOTNET_ROOT=$install_dir" >> "$GITHUB_ENV"
+          echo "$install_dir" >> "$GITHUB_PATH"
+          "$install_dir/dotnet" workload install ios android --version 10.0.404
+      - name: Build for the simulator
+        run: |
+          set -euo pipefail
+          dotnet build "$SAMPLE" -f net10.0-watchos -nologo
+          app="$(ls -d samples/Watchious.Samples.Counter.App/bin/Debug/net10.0-watchos/iossimulator-arm64/*.app)"
+          ls -la "$(dirname "$app")" "$app/PlugIns" "$app/PlugIns/"*.appex
+          plutil -p "$app/PlugIns/Widgets.appex/Info.plist"
+          codesign --verify --strict --deep "$app"
+          codesign -d --entitlements - "$app" 2>&1 | head -40
+          echo "== again"
+          touch started
+          dotnet build "$SAMPLE" -f net10.0-watchos -nologo | grep -i "extension\|Elapsed" || true
+      - name: Start it
+        run: |
+          set -euo pipefail
+          app="$(ls -d samples/Watchious.Samples.Counter.App/bin/Debug/net10.0-watchos/iossimulator-arm64/*.app)"
+          mkdir -p "$RUNNER_TEMP/out"
+          udid="$(xcrun simctl create widget "Apple Watch SE 3 (40mm)" "$(xcrun simctl list runtimes available | grep -o 'com.apple.CoreSimulator.SimRuntime.watchOS-27-2' | head -1)")"
+          xcrun simctl boot "$udid"; xcrun simctl bootstatus "$udid" -b
+          xcrun simctl install "$udid" "$app"
+          xcrun simctl launch "$udid" com.kebechet.watchious.counter.watchkitapp --watchious-click=%2B1 --watchious-click=%2B1
+          sleep 25
+          xcrun simctl io "$udid" screenshot "$RUNNER_TEMP/out/app.png"
+          group="$(xcrun simctl get_app_container "$udid" com.kebechet.watchious.counter.watchkitapp groups)"
+          echo "$group"
+          find "$(echo "$group" | awk '{ print $2 }')" -name '*.plist' -exec plutil -p {} \;
+          xcrun simctl spawn "$udid" log show --last 5m --style compact --predicate 'process == "chronod" AND eventMessage CONTAINS "kebechet"' > "$RUNNER_TEMP/out/chronod.txt" 2>&1 || true
+          xcrun simctl spawn "$udid" log show --last 5m --style compact --predicate 'process == "Widgets" OR process == "Watchious.Samples.Counter.App"' > "$RUNNER_TEMP/out/app.txt" 2>&1 || true
+          grep -a "^20" "$RUNNER_TEMP/out/chronod.txt" | tail -n 40 | cut -c1-300
+          xcrun simctl shutdown "$udid"
+      - name: Build and check an App Store package
+        run: bash .github/scripts/watch-ipa.sh "$SAMPLE" net10.0 "$RUNNER_TEMP/out/ipa"
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: extension
+          path: |
+            ${{ runner.temp }}/out/*.png
+            ${{ runner.temp }}/out/*.txt
+            ${{ runner.temp }}/out/ipa/*.log
+            ${{ runner.temp }}/out/ipa/*.entitlements
