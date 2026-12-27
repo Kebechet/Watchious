@@ -25,6 +25,7 @@ internal class UiTree {
             "An earlier batch of Watchious patches failed, and the tree wasn't reset since."
         }
 
+        val scrolled = mutableListOf<Pair<UiNode, String>>()
         while (buffer.hasRemaining()) {
             val operation = buffer.get().toInt()
             val id = buffer.getInt()
@@ -34,8 +35,11 @@ internal class UiTree {
                 SET_ATTRIBUTE -> {
                     val name = buffer.readString()!!
                     val value = buffer.readString()
-                    val attributes = find(id).attributes
-                    if (value == null) attributes.remove(name) else attributes[name] = value
+                    val node = find(id)
+                    if (value == null) node.attributes.remove(name) else node.attributes[name] = value
+                    if (value != null && (name == SCROLL_TO || name == SCROLL_INTO_VIEW)) {
+                        scrolled.add(node to name)
+                    }
                 }
                 REMOVE_ATTRIBUTE -> find(id).attributes.remove(buffer.readString()!!)
                 SET_EVENT -> {
@@ -47,7 +51,9 @@ internal class UiTree {
                 INSERT_CHILD -> {
                     val index = buffer.getInt()
                     val child = find(buffer.getInt())
-                    find(id).children.add(index, child)
+                    val parent = find(id)
+                    child.parent = parent
+                    parent.children.add(index, child)
                 }
                 REMOVE_CHILD -> forget(find(id).children.removeAt(buffer.getInt()))
                 MOVE_CHILD -> {
@@ -61,10 +67,21 @@ internal class UiTree {
             }
         }
         isDamaged = false
+        // Now that every node is in its place.
+        scrolled.forEach { (node, attribute) -> requestScroll(node, attribute) }
+    }
+
+    // Of what scrolls the node, or else of what would scroll it on a smaller watch (PageHeight.kt), which answers.
+    private fun requestScroll(node: UiNode, attribute: String) {
+        val value = node.attribute(attribute) ?: return
+        val scrollsItself = attribute == SCROLL_TO && node.type != "Virtualize"
+        val container = generateSequence(if (scrollsItself) node else node.parent) { it.parent }.firstOrNull { it.type in CONTAINERS || it.id == ROOT_ID }
+        container?.scrollRequests?.add(ScrollRequest(node, attribute, value))
     }
 
     private fun reset() {
         root.children.clear()
+        root.scrollRequests.clear()
         nodes.clear()
         nodes[ROOT_ID] = root
     }
@@ -94,6 +111,8 @@ internal class UiTree {
     private companion object {
         const val PROTOCOL_VERSION = 3
         const val ROOT_ID = 0
+
+        val CONTAINERS = setOf("List", "ScrollView", "Tab", "Page")
 
         const val CREATE_ELEMENT = 1
         const val CREATE_TEXT = 2

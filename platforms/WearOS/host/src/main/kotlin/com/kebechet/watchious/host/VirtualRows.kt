@@ -21,6 +21,8 @@ internal class VirtualRows(private val node: UiNode, private val isEnabled: Bool
 
     val count: Int get() = itemIds.size
 
+    fun indexOf(itemId: Int): Int? = itemIds.indexOf(itemId).takeIf { it >= 0 }
+
     // Of an item, so that the list finds the row that it shows again when others come or go above it.
     fun key(index: Int): Any = "${node.id}:${itemIds[index]}"
 

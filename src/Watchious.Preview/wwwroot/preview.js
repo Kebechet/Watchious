@@ -881,10 +881,11 @@ function createElement(node) {
             return view;
         }
         case "ScrollView":
-            return element("div", "scroll-view");
+            return scrollingElement(node, "scroll-view");
         case "List": {
-            const list = element("div", "list");
+            const list = scrollingElement(node, "list");
             list.onscroll = () => {
+                noteEnd(node);
                 if (!touch?.isPulling) {
                     coverRow();
                 }
@@ -2271,6 +2272,184 @@ function holdRow(list) {
     }
 }
 
+// How long it takes to scroll to what C# asks for, and how long that waits for the rows of a Virtualize that C# hasn't sent, in milliseconds.
+const scrollTime = 500;
+const rowsTime = 1500;
+
+function scrollingElement(node, className) {
+    const area = element("div", className);
+    area.onscroll = () => noteEnd(node);
+    // The user takes over.
+    area.onwheel = () => node.goal?.end();
+    area.onpointerdown = () => node.goal?.end();
+    return area;
+}
+
+function noteEnd(node) {
+    const { scrollTop, clientHeight, scrollHeight } = node.element;
+    node.isAtEnd = scrollTop + clientHeight >= scrollHeight - 1;
+}
+
+// A List or ScrollView with StartsAtEnd stays at its end while its content comes or grows, until it is scrolled away.
+function stayAtEnd(node) {
+    if ((node.type === "List" || node.type === "ScrollView") && attribute(node, "StartsAtEnd") === "true" && node.isAtEnd !== false && !node.goal) {
+        node.element.scrollTop = node.element.scrollHeight;
+    }
+}
+
+// What a page scrolls to (ScrollRequests.cs), such as "3 true Row 12 Center" in the ScrollTo of a List or "3 true Center" in the ScrollIntoView of
+// a control. C# hears when it is there, at once where nothing scrolls. In the inspector the app's own watch tells it.
+function scrollAsAsked(page) {
+    for (const node of [...descendants(page)]) {
+        for (const [name, answer] of [["ScrollTo", "scrolledto"], ["ScrollIntoView", "scrolledintoview"]]) {
+            const request = attribute(node, name);
+            if (request === null || node.lastRequests?.[name] === request || root.element.animate === undefined) {
+                continue;
+            }
+            node.lastRequests = { ...node.lastRequests, [name]: request };
+            const [id, isAnimated, ...place] = request.split(" ");
+            const area = areaAround(name === "ScrollTo" ? node : node.parent);
+            const goal = {
+                node,
+                part: name === "ScrollTo" ? place[0] : "Control",
+                number: Number(place[1]),
+                position: place.at(-1),
+                end: () => {
+                    if (area?.goal === goal) {
+                        area.goal = null;
+                        area.element.style.scrollSnapType = "";
+                    }
+                    if (!isInspector) {
+                        send(node, answer, id);
+                    }
+                },
+            };
+            if (area) {
+                area.goal?.end();
+                area.goal = goal;
+                area.element.style.scrollSnapType = "none";
+                scrollTo(area, goal, isAnimated === "true" && !isMotionReduced);
+            } else {
+                goal.end();
+            }
+        }
+    }
+}
+
+// The List or ScrollView that a control is in, or its page that is too high.
+function areaAround(node) {
+    if (!node || node.type === "Page" || node.type === "Tab") {
+        return node?.overflow;
+    }
+    return node.type === "List" || node.type === "ScrollView" ? node : areaAround(node.parent);
+}
+
+// Goes by what is left in each frame, as the way there changes when rows come. From far away it jumps the first part, as on the watches.
+function scrollTo(area, goal, isAnimated) {
+    const start = performance.now();
+    let done = 0;
+    const move = () => {
+        if (area.goal !== goal) {
+            return;
+        }
+        const time = performance.now() - start;
+        const progress = isAnimated ? Math.min(time / scrollTime, 1) : 1;
+        const eased = progress * progress * (3 - 2 * progress);
+        straightenRows(area);
+        const { distance, isThere } = wayTo(area, goal);
+        const height = area.element.clientHeight;
+        const jump = Math.abs(distance) > 3 * height ? distance - Math.sign(distance) * height : 0;
+        area.element.scrollTop += progress === 1 ? distance : jump + ((distance - jump) * (eased - done)) / (1 - done);
+        done = eased;
+        if (area.type === "List") {
+            bendRows(area);
+        }
+        if (progress === 1 && ((isThere && Math.abs(distance) < 1) || time > scrollTime + rowsTime)) {
+            noteEnd(area);
+            goal.end();
+        } else {
+            requestAnimationFrame(move);
+        }
+    };
+    move();
+}
+
+// How far the area has to scroll down so that the goal is where C# wants it, but no further than it goes, and whether that isn't only a guess.
+function wayTo(area, goal) {
+    const { element: scrolled } = area;
+    const [toStart, toEnd] = [-scrolled.scrollTop, Math.max(scrolled.scrollHeight - scrolled.clientHeight - scrolled.scrollTop, 0)];
+    if (goal.part === "Start" || goal.part === "End") {
+        return { distance: goal.part === "Start" ? toStart : toEnd, isThere: true };
+    }
+    const place = placeOfGoal(area, goal);
+    if (!place) {
+        return { distance: 0, isThere: true };
+    }
+    // Where the first and the last row are at the ends. On Wear OS none of a button is cut off there.
+    const box = scrolled.getBoundingClientRect();
+    const style = getComputedStyle(scrolled);
+    const least = platform === "wearos" ? 0.23 * box.height : 0;
+    const beforeTop = place.top - box.top - Math.max(parseFloat(style.paddingTop), least);
+    const belowEnd = place.top + place.height - box.bottom + Math.max(parseFloat(style.paddingBottom), least);
+    const distances = {
+        Start: beforeTop,
+        Center: place.top + place.height / 2 - box.top - box.height / 2,
+        End: belowEnd,
+        MakeVisible: beforeTop < 0 || beforeTop < belowEnd ? beforeTop : Math.max(belowEnd, 0),
+    };
+    return { distance: Math.min(Math.max(distances[goal.position], toStart), toEnd), isThere: place.isThere };
+}
+
+// Null when it isn't on the page.
+function placeOfGoal(area, { node, part, number }) {
+    if (part === "Item") {
+        const index = itemIds(node).indexOf(number);
+        return index < 0 ? null : placeOfItem(area, node, index);
+    }
+    if (part === "Row") {
+        const rows = numberedRows(area);
+        const row = rows[Math.min(number, rows.length - 1)];
+        return row ? placeOfItem(area, row.node, row.index) : null;
+    }
+    let control = node;
+    while (area.type === "List" && control !== area && !isInList(control)) {
+        control = control.parent;
+    }
+    return placeOf(control);
+}
+
+// Without the title, the toolbar, and the headers and footers.
+function numberedRows(node) {
+    return node.children
+        .filter((child) => isShown(child) && !["#text", "Spacer", "SectionHeader", "SectionFooter"].includes(child.type))
+        .flatMap((child) => {
+            if (child.type === "Section") {
+                return numberedRows(child);
+            }
+            return child.type === "Virtualize" ? itemIds(child).map((_, index) => ({ node: child, index })) : [{ node: rowOf(child) }];
+        });
+}
+
+function placeOf(node) {
+    const box = boxOf(node).getBoundingClientRect();
+    return nodes.has(node.id) && box.height > 0 ? { top: box.top, height: box.height, isThere: true } : null;
+}
+
+// Of one of a Virtualize's rows, which count as high as the others are on average until C# has sent them, or of another control.
+function placeOfItem(area, node, index) {
+    if (index === undefined) {
+        return placeOf(node);
+    }
+    const row = node.children.find((child) => Number(attribute(child, "ItemId")) === itemIds(node)[index]);
+    const measured = row ? null : measureRows(node, area);
+    if (!measured) {
+        return row ? placeOf(rowOf(row)) : null;
+    }
+    const { firstIndex, boxes, gap, step } = measured;
+    const top = index < firstIndex ? boxes[0].top - (firstIndex - index) * step : boxes.at(-1).bottom + gap + (index - firstIndex - boxes.length) * step;
+    return { top, height: step - gap, isThere: false };
+}
+
 // Tells C# which of the rows are on the screen, so that it sends the ones around them.
 function followVirtualRows(list) {
     const virtual = virtualLists(list);
@@ -2570,6 +2749,10 @@ function fitPage() {
         area.scrollTop = top;
     }
     lists.forEach(holdRow);
+    if (page) {
+        [...descendants(page)].forEach(stayAtEnd);
+        scrollAsAsked(page);
+    }
     lists.forEach(followVirtualRows);
     showPlaceholders();
     watch.classList.remove("measuring");
@@ -2594,7 +2777,8 @@ function showOverflow(page, isTooHigh) {
     }
     page.overflow = null;
     if (isTooHigh) {
-        page.overflow = newNode(-4, "ScrollView", element("div", "scroll-view too-high"));
+        page.overflow = newNode(-4, "ScrollView", null);
+        page.overflow.element = scrollingElement(page.overflow, "scroll-view too-high");
         page.overflow.parent = page;
         page.overflow.children = page.children;
     }

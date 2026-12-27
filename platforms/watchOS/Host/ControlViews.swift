@@ -6,10 +6,15 @@ struct ListNodeView: View {
     let store: WatchiousStore
 
     var body: some View {
-        List {
-            ListRows(nodes: node.placedChildren, store: store)
+        ScrollViewReader { proxy in
+            List {
+                ListRows(nodes: node.placedChildren, store: store)
+            }
+            .modifier(ListStyleModifier(style: node.attribute("Style")))
+            .modifier(StartsAtEndModifier(node: node))
+            .modifier(ListAtEndModifier(node: node, proxy: proxy))
+            .modifier(ScrollRequestsModifier(node: node, store: store, proxy: proxy))
         }
-        .modifier(ListStyleModifier(style: node.attribute("Style")))
         .environment(\.watchiousLayoutParent, .column)
         .environment(\.watchiousIsInList, true)
     }

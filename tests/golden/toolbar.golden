@@ -1,5 +1,5 @@
 # The toolbar items of pages that scroll and of one that doesn't.
-> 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
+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
   Reset
   CreateElement 1 NavigationStack
   SetEvent 1 back=1
@@ -9,31 +9,31 @@
   InsertChild 0[0] 1
   CreateElement 6 List
   InsertChild 2[0] 6
+  CreateElement 7 ToolbarItem
+  SetAttribute 7 Text=Settings
+  SetAttribute 7 Icon=Settings
+  SetAttribute 7 Placement=TopLeading
+  SetEvent 7 click=2
+  InsertChild 2[1] 7
+  CreateElement 8 ToolbarItem
+  SetAttribute 8 Text=Edit
+  SetAttribute 8 Placement=TopTrailing
+  SetEvent 8 click=3
+  InsertChild 2[2] 8
   CreateElement 9 ToolbarItem
-  SetAttribute 9 Text=Settings
-  SetAttribute 9 Icon=Settings
-  SetAttribute 9 Placement=TopLeading
-  SetEvent 9 click=2
-  InsertChild 2[1] 9
+  SetAttribute 9 Text=Add
+  SetAttribute 9 Icon=Plus
+  SetAttribute 9 Description=Add a workout
+  SetAttribute 9 Hint=Opens the list
+  SetAttribute 9 AutomationId=add
+  SetEvent 9 click=4
+  InsertChild 2[3] 9
   CreateElement 10 ToolbarItem
-  SetAttribute 10 Text=Edit
-  SetAttribute 10 Placement=TopTrailing
-  SetEvent 10 click=3
-  InsertChild 2[2] 10
-  CreateElement 11 ToolbarItem
-  SetAttribute 11 Text=Add
-  SetAttribute 11 Icon=Plus
-  SetAttribute 11 Description=Add a workout
-  SetAttribute 11 Hint=Opens the list
-  SetAttribute 11 AutomationId=add
-  SetEvent 11 click=4
-  InsertChild 2[3] 11
-  CreateElement 12 ToolbarItem
-  SetAttribute 12 Text=Rate
-  SetAttribute 12 Icon=Star
-  SetAttribute 12 Placement=Bottom
-  SetEvent 12 click=5
-  InsertChild 2[4] 12
+  SetAttribute 10 Text=Rate
+  SetAttribute 10 Icon=Star
+  SetAttribute 10 Placement=Bottom
+  SetEvent 10 click=5
+  InsertChild 2[4] 10
   CreateElement 13 Label
   SetAttribute 13 Style=Headline
   CreateText 14 "Workouts"
@@ -56,12 +56,12 @@
 |         15 Section
 |           17 Button Text="Monday"
 |         16 Button Text="Tuesday"
-|       9 ToolbarItem Icon="Settings" Placement="TopLeading" Text="Settings" @click=2
-|       10 ToolbarItem Placement="TopTrailing" Text="Edit" @click=3
-|       11 ToolbarItem AutomationId="add" Description="Add a workout" Hint="Opens the list" Icon="Plus" Text="Add" @click=4
-|       12 ToolbarItem Icon="Star" Placement="Bottom" Text="Rate" @click=5
-> AwAAAAMMAAAACQAAAElzVmlzaWJsZQUAAABmYWxzZQETAAAACwAAAFRvb2xiYXJJdGVtAxMAAAAEAAAAVGV4dAQAAABUaW1lAxMAAAAEAAAASWNvbgUAAABDbG9jawMTAAAACQAAAFBsYWNlbWVudAoAAABUb3BMZWFkaW5nBRMAAAAFAAAAY2xpY2sGAAAAAAAAAAgCAAAABQAAABMAAAABFAAAAAsAAABUb29sYmFySXRlbQMUAAAABAAAAFRleHQFAAAAU2hhcmUFFAAAAAUAAABjbGljawcAAAAAAAAACAIAAAAGAAAAFAAAAA==
-  SetAttribute 12 IsVisible=false
+|       7 ToolbarItem Icon="Settings" Placement="TopLeading" Text="Settings" @click=2
+|       8 ToolbarItem Placement="TopTrailing" Text="Edit" @click=3
+|       9 ToolbarItem AutomationId="add" Description="Add a workout" Hint="Opens the list" Icon="Plus" Text="Add" @click=4
+|       10 ToolbarItem Icon="Star" Placement="Bottom" Text="Rate" @click=5
+> AwAAAAMKAAAACQAAAElzVmlzaWJsZQUAAABmYWxzZQETAAAACwAAAFRvb2xiYXJJdGVtAxMAAAAEAAAAVGV4dAQAAABUaW1lAxMAAAAEAAAASWNvbgUAAABDbG9jawMTAAAACQAAAFBsYWNlbWVudAoAAABUb3BMZWFkaW5nBRMAAAAFAAAAY2xpY2sGAAAAAAAAAAgCAAAABQAAABMAAAABFAAAAAsAAABUb29sYmFySXRlbQMUAAAABAAAAFRleHQFAAAAU2hhcmUFFAAAAAUAAABjbGljawcAAAAAAAAACAIAAAAGAAAAFAAAAA==
+  SetAttribute 10 IsVisible=false
   CreateElement 19 ToolbarItem
   SetAttribute 19 Text=Time
   SetAttribute 19 Icon=Clock
@@ -81,10 +81,10 @@
 |         15 Section
 |           17 Button Text="Monday"
 |         16 Button Text="Tuesday"
-|       9 ToolbarItem Icon="Settings" Placement="TopLeading" Text="Settings" @click=2
-|       10 ToolbarItem Placement="TopTrailing" Text="Edit" @click=3
-|       11 ToolbarItem AutomationId="add" Description="Add a workout" Hint="Opens the list" Icon="Plus" Text="Add" @click=4
-|       12 ToolbarItem Icon="Star" IsVisible="false" Placement="Bottom" Text="Rate" @click=5
+|       7 ToolbarItem Icon="Settings" Placement="TopLeading" Text="Settings" @click=2
+|       8 ToolbarItem Placement="TopTrailing" Text="Edit" @click=3
+|       9 ToolbarItem AutomationId="add" Description="Add a workout" Hint="Opens the list" Icon="Plus" Text="Add" @click=4
+|       10 ToolbarItem Icon="Star" IsVisible="false" Placement="Bottom" Text="Rate" @click=5
 |       19 ToolbarItem Icon="Clock" Placement="TopLeading" Text="Time" @click=6
 |       20 ToolbarItem Text="Share" @click=7
 > AwAAAAkCAAAAAQAAAAkCAAAAAQAAAAkCAAAAAQAAAAkCAAAAAQAAAAkCAAAAAQAAAAkCAAAAAQAAAAMPAAAACQAAAElzRW5hYmxlZAUAAABmYWxzZQEVAAAACwAAAFRvb2xiYXJJdGVtAxUAAAAEAAAAVGV4dAMAAABBZGQDFQAAAAQAAABJY29uBAAAAFBsdXMFFQAAAAUAAABjbGljawgAAAAAAAAACA8AAAABAAAAFQAAAA==

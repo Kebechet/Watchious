@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Watchious.Controls;
 using Watchious.Essentials;
 using Watchious.Navigation;
 
@@ -103,6 +104,7 @@ public sealed class WatchiousApp : IAsyncDisposable
             _renderer = new WatchiousRenderer(_services, loggerFactory, new ReportingHost(host, this))
             {
                 CoveringElementTypes = ["Page", "Dialog"],
+                AnswerEventNames = ScrollRequests.AnswerEventNames,
                 TextElementTypes = ["Label"],
                 RunEventHandlerAsync = _navigation.RunEventHandlerAsync,
             };

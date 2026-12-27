@@ -14,6 +14,20 @@ public sealed class GoldenEveryViewPage : GoldenPage
         .Append(KeyValuePair.Create(nameof(NativeView), typeof(GoldenNativeView)))
         .ToDictionary();
 
+    private View? _view;
+
+    protected override void OnInitialized()
+    {
+        State.RefreshAsync = () => InvokeAsync(() =>
+        {
+            StateHasChanged();
+            if (State.Step == 0)
+            {
+                _ = _view?.ScrollIntoViewAsync();
+            }
+        });
+    }
+
     protected override void BuildRenderTree(RenderTreeBuilder builder)
     {
         var type = Views[State.Control];
@@ -23,6 +37,8 @@ public sealed class GoldenEveryViewPage : GoldenPage
         {
             AddOtherParameters(builder, type);
         }
+
+        builder.AddComponentReferenceCapture(32, component => _view = component as View);
 
         builder.CloseComponent();
     }

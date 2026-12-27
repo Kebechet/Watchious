@@ -102,11 +102,11 @@ final class GoldenRuntime: @unchecked Sendable {
     }
 
     // The host's controls call it on the main thread. Nobody touches this watch, so only a confirmation has something to tell, that its
-    // time is over, and a Virtualize, which of its rows are on the screen.
+    // time is over, a Virtualize, which of its rows are on the screen, and what the page has scrolled, that it is there.
     func receive(_ eventName: String) {
         if drawnFile == "confirmation" {
             closedConfirmations.signal()
-        } else if eventName != "range" {
+        } else if !["range", "scrolledto", "scrolledintoview"].contains(eventName) {
             unexpectedEvents.append("\(drawnFile): \(eventName) without a touch")
         }
     }
@@ -174,6 +174,8 @@ final class GoldenRuntime: @unchecked Sendable {
             }
             // The page moves in.
             Thread.sleep(forTimeInterval: 1)
+            DispatchQueue.main.sync { MainActor.assumeIsolated { PagesCheck.shared.scrollToTop() } }
+            Thread.sleep(forTimeInterval: 0.1)
 
             var screens: [UIImage] = []
             var hasMore = true
@@ -240,6 +242,7 @@ final class GoldenRuntime: @unchecked Sendable {
                 }
             }
             if pictures != nil, !Self.withoutPicture.contains(file.name), !DispatchQueue.main.sync(execute: isSpinning) {
+                waitUntilScrolled()
                 let looksRecorded = { screen in recorded.map { Screenshots.has($0, screen, asColumn: screens.count) } ?? true }
                 if let screen = drawSettledWindow(looksRecorded: looksRecorded) {
                     // Of the second time all of them, to compare the wrong one with.
@@ -261,6 +264,20 @@ final class GoldenRuntime: @unchecked Sendable {
         }
         return DispatchQueue.main.sync {
             MainActor.assumeIsolated { pictures.compare(file.name, screens, layouts: layouts, isSecondTry: isSecondTry) }
+        }
+    }
+
+    // The host forgets a request once it is there.
+    private func waitUntilScrolled() {
+        func isScrolling(_ node: UiNode) -> Bool {
+            !node.scrollRequests.isEmpty || node.children.contains(where: isScrolling)
+        }
+        for _ in 0..<50 {
+            let isScrolling = DispatchQueue.main.sync { MainActor.assumeIsolated { isScrolling(WatchiousStore.shared.tree.root) } }
+            if !isScrolling {
+                return
+            }
+            Thread.sleep(forTimeInterval: 0.1)
         }
     }
 

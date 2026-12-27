@@ -1477,6 +1477,52 @@ Blazor: only the rows on the screen and ten before and after them exist, whereve
 
 The Counter sample's History page is a list of 1,000 walks, of which it loads 100 at a time.
 
+### Scrolling to a row or a control
+
+A chat opens at its newest message, and stays there when more come:
+
+```razor
+<List @ref="list" StartsAtEnd="true">
+    @foreach (var message in messages)
+    {
+        <Card @key="message" Title="@message.From">
+            <Label>@message.Text</Label>
+        </Card>
+    }
+    <Button Text="Newest" OnClick="() => list.ScrollToEndAsync()" />
+</List>
+
+@code {
+    private List list = null!;
+}
+```
+
+With `StartsAtEnd` a `List` or a `ScrollView` follows its end until the user or the page scrolls it away, and again once they
+are back there. A page scrolls with:
+
+| Method | Scrolls to |
+| --- | --- |
+| `ScrollToStartAsync()`, `ScrollToEndAsync()` of a `List` or `ScrollView` | Its start or its end |
+| `ScrollToAsync(index)` of a `List` | A row by its number, from 0. Those of a `Section` and a `Virtualize` count too, headers and footers don't |
+| `ScrollToAsync(item)` of a `Virtualize` | The row of an item, also one that isn't there yet |
+| `ScrollIntoViewAsync()` of any control | The control, in a `List` its whole row. It works in a `List`, in a `ScrollView`, and on a page that scrolls because it is too high |
+
+```csharp
+await list.ScrollToAsync(12, ScrollToPosition.Center);
+```
+
+- `ScrollToPosition` is MAUI's: `Start`, `Center`, `End`, or `MakeVisible`, which scrolls only as far as needed and is the
+  default.
+- The task ends when the row is there, or when the user takes over with a finger or the crown. Behind another page it waits
+  until the page is back.
+- `isAnimated: false` goes there at once, and so does every scroll with the watch's setting for less motion. On Wear OS a row
+  that is far away gets there with a jump and moves only the last part.
+- ⚠️ A scroll to a row that was just added needs the row on the watch: call it from an event handler, which renders the page by
+  itself, or call `StateHasChanged()` first.
+- In a `TestWatch` a scroll is there at once, and a `Virtualize` has the rows around the item then.
+
+The Counter sample has a Chat page, and its History page scrolls to the longest of 1,000 walks.
+
 ### Paged screens
 
 A `TabView` holds pages that the user turns, such as a workout's metrics, its laps and its buttons. It fills the page, and dots

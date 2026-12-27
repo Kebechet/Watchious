@@ -28,6 +28,12 @@ internal sealed class ItemIds<TItem>
         return _indexes.GetValueOrDefault(id, -1);
     }
 
+    // Of an item that equals this one, or has its key. Null when there is none.
+    public int? Find(TItem item, Func<TItem, object>? getKey)
+    {
+        return _known.TryGetValue((KeyOf(item, getKey), 0), out var id) ? id : null;
+    }
+
     // False when it still has the same items in the same order.
     public bool Update(IReadOnlyList<TItem> items, Func<TItem, object>? getKey)
     {
@@ -44,7 +50,7 @@ internal sealed class ItemIds<TItem>
         for (var index = 0; index < _items.Length; index++)
         {
             var item = _items[index];
-            var key = (getKey is null ? item : getKey(item)) ?? NullKey;
+            var key = KeyOf(item, getKey);
             var occurrence = occurrences.GetValueOrDefault(key);
             occurrences[key] = occurrence + 1;
             if (!_known.TryGetValue((key, occurrence), out var id))
@@ -60,6 +66,11 @@ internal sealed class ItemIds<TItem>
         _known = known;
         Ranges = ToRanges(_ids);
         return true;
+    }
+
+    private static object KeyOf(TItem item, Func<TItem, object>? getKey)
+    {
+        return (getKey is null ? item : getKey(item)) ?? NullKey;
     }
 
     private static string? ToRanges(int[] ids)

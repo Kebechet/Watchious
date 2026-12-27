@@ -1,0 +1,79 @@
+@* A chat that starts at its newest message, a text that starts at its end, and a long list. The page scrolls them in some of the steps, and in
+   others something comes at the end: it only shows where that was on the screen. *@
+@inherits GoldenPage
+
+@if (State.Step < 6)
+{
+    <List @ref="_chat" StartsAtEnd="true">
+        <Section Header="Chat">
+            @foreach (var number in Enumerable.Range(1, AtStep(12, 12, 13, 13, 13, 14)))
+            {
+                @if (number == 9)
+                {
+                    <VStack>
+                        <Label>Message 9</Label>
+                        <Label @ref="_answer" Style="TextStyle.Footnote">Read</Label>
+                    </VStack>
+                }
+                else
+                {
+                    <Label>Message @number</Label>
+                }
+            }
+        </Section>
+    </List>
+}
+else if (State.Step < 11)
+{
+    <ScrollView @ref="_text" StartsAtEnd="true">
+        <VStack>
+            @foreach (var number in Enumerable.Range(1, State.Step + 3))
+            {
+                @if (number == 5)
+                {
+                    <Label @ref="_middle" BackgroundColor="Colors.Teal">Line 5</Label>
+                }
+                else
+                {
+                    <Label>Line @number</Label>
+                }
+            }
+        </VStack>
+    </ScrollView>
+}
+else
+{
+    <List>
+        <Virtualize @ref="_walks" Items="@_numbers" Context="number">
+            <LabeledContent Text="Walk" Value="@number.ToString()" />
+        </Virtualize>
+    </List>
+}
+
+@code {
+    private readonly List<int> _numbers = [.. Enumerable.Range(1, 100)];
+
+    private List _chat = null!;
+    private Label _answer = null!;
+    private ScrollView _text = null!;
+    private Label _middle = null!;
+    private Virtualize<int> _walks = null!;
+
+    protected override void OnInitialized()
+    {
+        State.RefreshAsync = () => InvokeAsync(() =>
+        {
+            StateHasChanged();
+            _ = State.Step switch
+            {
+                1 => _chat.ScrollToAsync(2, ScrollToPosition.Start, isAnimated: false),
+                3 => _answer.ScrollIntoViewAsync(ScrollToPosition.Center, isAnimated: false),
+                4 => _chat.ScrollToEndAsync(isAnimated: false),
+                8 => _middle.ScrollIntoViewAsync(ScrollToPosition.Center, isAnimated: false),
+                10 => _text.ScrollToStartAsync(),
+                12 => _walks.ScrollToAsync(60, ScrollToPosition.End, isAnimated: false),
+                _ => Task.CompletedTask,
+            };
+        });
+    }
+}

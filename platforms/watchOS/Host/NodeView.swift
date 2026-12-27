@@ -33,13 +33,9 @@ struct NodeView: View {
         case "NavigationStack":
             NavigationStackView(node: node, store: store)
         case "ScrollView":
-            ScrollView {
-                children
-                    .containerPadding(node)
-                    .scenePadding(.horizontal)
-            }
-            .environment(\.watchiousLayoutParent, .column)
-            .environment(\.watchiousPageHeight, .unlimited)
+            ScrollViewNode(node: node, store: store)
+                .environment(\.watchiousLayoutParent, .column)
+                .environment(\.watchiousPageHeight, .unlimited)
         case "VStack":
             StackLayout(spacing: spacing, fillsWidth: node.stackFillsWidth(in: parent)) {
                 children

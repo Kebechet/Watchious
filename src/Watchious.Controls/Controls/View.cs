@@ -18,6 +18,7 @@ public abstract class View : ComponentBase, IDisposable
     private protected const int ContentSequence = 200;
 
     private Motions? _motions;
+    private ScrollRequests? _scrollRequests;
 
     private protected View()
     {
@@ -285,10 +286,47 @@ public abstract class View : ComponentBase, IDisposable
         return MoveToAsync(MotionKind.Translation, (FiniteOr(TranslationX, 0), FiniteOr(TranslationY, 0)), (x, y), animation);
     }
 
+    /// <summary>
+    /// Scrolls the List or ScrollView that the control is in, so that the control is on the screen. In a List it is the whole
+    /// row.
+    /// </summary>
+    /// <remarks>
+    /// Get the control with @ref:
+    /// <code>
+    /// &lt;Label @ref="_result" Style="TextStyle.Title"&gt;@_text&lt;/Label&gt;
+    /// await _result.ScrollIntoViewAsync(ScrollToPosition.Start);
+    /// </code>
+    /// A row of a List has its number too (List.ScrollToAsync), and one of a Virtualize its item (Virtualize.ScrollToAsync).
+    /// </remarks>
+    /// <param name="position">Where on the screen it is then, as far as the content reaches.</param>
+    /// <param name="isAnimated">Whether the user sees the way there. With the watch's setting for less motion nobody does.</param>
+    /// <returns>
+    /// A task that ends when it is there, or when the user or another request has taken over. On a page that is behind another
+    /// one it waits until the page is back, and it is canceled when the control is gone.
+    /// </returns>
+    public Task ScrollIntoViewAsync(ScrollToPosition position = ScrollToPosition.MakeVisible, bool isAnimated = true)
+    {
+        _scrollRequests ??= new ScrollRequests();
+        var completion = _scrollRequests.StartAsync(position.ToString(), isAnimated);
+        if (_scrollRequests.IsWaiting)
+        {
+            StateHasChanged();
+        }
+
+        return completion;
+    }
+
     void IDisposable.Dispose()
     {
         _motions?.Leave();
         _motions = Motions.Gone;
+        _scrollRequests?.Leave();
+        _scrollRequests = ScrollRequests.Gone;
+        OnGone();
+    }
+
+    private protected virtual void OnGone()
+    {
     }
 
     /// <inheritdoc />
@@ -332,12 +370,17 @@ public abstract class View : ComponentBase, IDisposable
         builder.AddAttribute(FirstSequence + 25, "Motion", _motions?.ToProtocol());
         builder.AddAttribute(FirstSequence + 26, nameof(RepeatingAnimation), RepeatingAnimation?.ToProtocol());
         builder.AddAttribute(FirstSequence + 27, nameof(IsPlaceholder), IsPlaceholder ? ProtocolValue.Of(true) : null);
+        if (_scrollRequests is not null && _scrollRequests.IsWaiting)
+        {
+            builder.AddAttribute(FirstSequence + 28, "ScrollIntoView", _scrollRequests.ToProtocol());
+            builder.AddAttribute(FirstSequence + 29, "onscrolledintoview", EventCallback.Factory.Create<NativeEventArgs>(this, OnScrolledIntoView));
+        }
     }
 
     // For a control that shows text on its own background: the page's color, or one that can be read on the Background.
     private protected void AddTextColor(RenderTreeBuilder builder, Color? textColor = null)
     {
-        builder.AddAttribute(FirstSequence + 28, "TextColor", (textColor ?? ReadableColor.On(Background, BackgroundColor))?.ToProtocol());
+        builder.AddAttribute(FirstSequence + 30, "TextColor", (textColor ?? ReadableColor.On(Background, BackgroundColor))?.ToProtocol());
     }
 
     private static Animation LinearOf(uint length)
@@ -380,6 +423,11 @@ public abstract class View : ComponentBase, IDisposable
         }
 
         return completion;
+    }
+
+    private void OnScrolledIntoView(NativeEventArgs args)
+    {
+        _scrollRequests?.OnAnswer(args.Value);
     }
 
     private Task OnNativeSwipedAsync(NativeEventArgs args)

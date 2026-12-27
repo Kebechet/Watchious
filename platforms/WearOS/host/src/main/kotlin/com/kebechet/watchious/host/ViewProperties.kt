@@ -48,6 +48,7 @@ internal fun UiNode.viewModifier(dispatch: EventDispatch): Modifier {
         .then(if (opacity.to != 1f || opacity.isAnimated) Modifier.graphicsLayer(opacity) else Modifier)
         .then(background)
         .wholePlaceholder(this)
+        .scrollTarget(this)
 }
 
 // These have a shape of their own, which their Background fills.

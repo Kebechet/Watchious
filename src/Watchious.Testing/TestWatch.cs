@@ -228,11 +228,38 @@ public sealed class TestWatch : WatchScreen
         }
     }
 
+    // The app waits for the watch to have scrolled, which is at once here.
+    private void AnswerScrollRequests()
+    {
+        foreach (var request in Read(TakeScrollRequests))
+        {
+            _ = Task.Run(() => AnswerAsync(request));
+        }
+    }
+
+    private async Task AnswerAsync(ScrollRequest request)
+    {
+        try
+        {
+            if (request.Virtualize is not null)
+            {
+                await UseAsync(request.Virtualize, "range", request.ShownRows);
+            }
+
+            await UseAsync(request.Node, request.EventName, request.Id);
+        }
+        catch (Exception exception) when (exception is InvalidOperationException or KeyNotFoundException or AppErrorException)
+        {
+            // The control has gone, or the page has failed, which the test hears of with its next call.
+        }
+    }
+
     private sealed class Host(TestWatch watch) : IWatchiousHost, IWatchiousErrorHandler
     {
         public Task ApplyPatches(ReadOnlySpan<byte> patches)
         {
             watch.ApplyPatches(patches);
+            watch.AnswerScrollRequests();
             return Task.CompletedTask;
         }
 

@@ -1,0 +1,1259 @@
+# What a page scrolls to: rows, controls and the ends of a List and a ScrollView that start at their end, and an item of a long list.
+> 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
+  Reset
+  CreateElement 1 NavigationStack
+  SetEvent 1 back=1
+  CreateElement 2 Page
+  SetAttribute 2 Route=/
+  InsertChild 1[0] 2
+  InsertChild 0[0] 1
+  CreateElement 3 List
+  SetAttribute 3 StartsAtEnd=true
+  InsertChild 2[0] 3
+  CreateElement 4 Section
+  CreateElement 5 SectionHeader
+  CreateText 6 "Chat"
+  InsertChild 5[0] 6
+  InsertChild 4[0] 5
+  InsertChild 3[0] 4
+  CreateElement 7 Label
+  SetAttribute 7 Style=Body
+  CreateText 8 "Message "
+  InsertChild 7[0] 8
+  CreateText 9 "1"
+  InsertChild 7[1] 9
+  InsertChild 4[1] 7
+  CreateElement 10 Label
+  SetAttribute 10 Style=Body
+  CreateText 11 "Message "
+  InsertChild 10[0] 11
+  CreateText 12 "2"
+  InsertChild 10[1] 12
+  InsertChild 4[2] 10
+  CreateElement 13 Label
+  SetAttribute 13 Style=Body
+  CreateText 14 "Message "
+  InsertChild 13[0] 14
+  CreateText 15 "3"
+  InsertChild 13[1] 15
+  InsertChild 4[3] 13
+  CreateElement 16 Label
+  SetAttribute 16 Style=Body
+  CreateText 17 "Message "
+  InsertChild 16[0] 17
+  CreateText 18 "4"
+  InsertChild 16[1] 18
+  InsertChild 4[4] 16
+  CreateElement 19 Label
+  SetAttribute 19 Style=Body
+  CreateText 20 "Message "
+  InsertChild 19[0] 20
+  CreateText 21 "5"
+  InsertChild 19[1] 21
+  InsertChild 4[5] 19
+  CreateElement 22 Label
+  SetAttribute 22 Style=Body
+  CreateText 23 "Message "
+  InsertChild 22[0] 23
+  CreateText 24 "6"
+  InsertChild 22[1] 24
+  InsertChild 4[6] 22
+  CreateElement 25 Label
+  SetAttribute 25 Style=Body
+  CreateText 26 "Message "
+  InsertChild 25[0] 26
+  CreateText 27 "7"
+  InsertChild 25[1] 27
+  InsertChild 4[7] 25
+  CreateElement 28 Label
+  SetAttribute 28 Style=Body
+  CreateText 29 "Message "
+  InsertChild 28[0] 29
+  CreateText 30 "8"
+  InsertChild 28[1] 30
+  InsertChild 4[8] 28
+  CreateElement 31 VStack
+  InsertChild 4[9] 31
+  CreateElement 33 Label
+  SetAttribute 33 Style=Body
+  CreateText 34 "Message "
+  InsertChild 33[0] 34
+  CreateText 35 "10"
+  InsertChild 33[1] 35
+  InsertChild 4[10] 33
+  CreateElement 36 Label
+  SetAttribute 36 Style=Body
+  CreateText 37 "Message "
+  InsertChild 36[0] 37
+  CreateText 38 "11"
+  InsertChild 36[1] 38
+  InsertChild 4[11] 36
+  CreateElement 39 Label
+  SetAttribute 39 Style=Body
+  CreateText 40 "Message "
+  InsertChild 39[0] 40
+  CreateText 41 "12"
+  InsertChild 39[1] 41
+  InsertChild 4[12] 39
+  CreateElement 42 Label
+  SetAttribute 42 Style=Body
+  CreateText 43 "Message 9"
+  InsertChild 42[0] 43
+  InsertChild 31[0] 42
+  CreateElement 44 Label
+  SetAttribute 44 Style=Footnote
+  CreateText 45 "Read"
+  InsertChild 44[0] 45
+  InsertChild 31[1] 44
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 List StartsAtEnd="true"
+|         4 Section
+|           5 SectionHeader
+|             6 #text "Chat"
+|           7 Label Style="Body"
+|             8 #text "Message "
+|             9 #text "1"
+|           10 Label Style="Body"
+|             11 #text "Message "
+|             12 #text "2"
+|           13 Label Style="Body"
+|             14 #text "Message "
+|             15 #text "3"
+|           16 Label Style="Body"
+|             17 #text "Message "
+|             18 #text "4"
+|           19 Label Style="Body"
+|             20 #text "Message "
+|             21 #text "5"
+|           22 Label Style="Body"
+|             23 #text "Message "
+|             24 #text "6"
+|           25 Label Style="Body"
+|             26 #text "Message "
+|             27 #text "7"
+|           28 Label Style="Body"
+|             29 #text "Message "
+|             30 #text "8"
+|           31 VStack
+|             42 Label Style="Body"
+|               43 #text "Message 9"
+|             44 Label Style="Footnote"
+|               45 #text "Read"
+|           33 Label Style="Body"
+|             34 #text "Message "
+|             35 #text "10"
+|           36 Label Style="Body"
+|             37 #text "Message "
+|             38 #text "11"
+|           39 Label Style="Body"
+|             40 #text "Message "
+|             41 #text "12"
+> AwAAAAMDAAAACAAAAFNjcm9sbFRvEwAAADEgZmFsc2UgUm93IDIgU3RhcnQFAwAAAAoAAABzY3JvbGxlZHRvAgAAAAAAAAA=
+  SetAttribute 3 ScrollTo=1 false Row 2 Start
+  SetEvent 3 scrolledto=2
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 List ScrollTo="1 false Row 2 Start" StartsAtEnd="true" @scrolledto=2
+|         4 Section
+|           5 SectionHeader
+|             6 #text "Chat"
+|           7 Label Style="Body"
+|             8 #text "Message "
+|             9 #text "1"
+|           10 Label Style="Body"
+|             11 #text "Message "
+|             12 #text "2"
+|           13 Label Style="Body"
+|             14 #text "Message "
+|             15 #text "3"
+|           16 Label Style="Body"
+|             17 #text "Message "
+|             18 #text "4"
+|           19 Label Style="Body"
+|             20 #text "Message "
+|             21 #text "5"
+|           22 Label Style="Body"
+|             23 #text "Message "
+|             24 #text "6"
+|           25 Label Style="Body"
+|             26 #text "Message "
+|             27 #text "7"
+|           28 Label Style="Body"
+|             29 #text "Message "
+|             30 #text "8"
+|           31 VStack
+|             42 Label Style="Body"
+|               43 #text "Message 9"
+|             44 Label Style="Footnote"
+|               45 #text "Read"
+|           33 Label Style="Body"
+|             34 #text "Message "
+|             35 #text "10"
+|           36 Label Style="Body"
+|             37 #text "Message "
+|             38 #text "11"
+|           39 Label Style="Body"
+|             40 #text "Message "
+|             41 #text "12"
+> AwAAAAEuAAAABQAAAExhYmVsAy4AAAAFAAAAU3R5bGUEAAAAQm9keQIvAAAACAAAAE1lc3NhZ2UgCC4AAAAAAAAALwAAAAIwAAAAAgAAADEzCC4AAAABAAAAMAAAAAgEAAAADQAAAC4AAAA=
+  CreateElement 46 Label
+  SetAttribute 46 Style=Body
+  CreateText 47 "Message "
+  InsertChild 46[0] 47
+  CreateText 48 "13"
+  InsertChild 46[1] 48
+  InsertChild 4[13] 46
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 List ScrollTo="1 false Row 2 Start" StartsAtEnd="true" @scrolledto=2
+|         4 Section
+|           5 SectionHeader
+|             6 #text "Chat"
+|           7 Label Style="Body"
+|             8 #text "Message "
+|             9 #text "1"
+|           10 Label Style="Body"
+|             11 #text "Message "
+|             12 #text "2"
+|           13 Label Style="Body"
+|             14 #text "Message "
+|             15 #text "3"
+|           16 Label Style="Body"
+|             17 #text "Message "
+|             18 #text "4"
+|           19 Label Style="Body"
+|             20 #text "Message "
+|             21 #text "5"
+|           22 Label Style="Body"
+|             23 #text "Message "
+|             24 #text "6"
+|           25 Label Style="Body"
+|             26 #text "Message "
+|             27 #text "7"
+|           28 Label Style="Body"
+|             29 #text "Message "
+|             30 #text "8"
+|           31 VStack
+|             42 Label Style="Body"
+|               43 #text "Message 9"
+|             44 Label Style="Footnote"
+|               45 #text "Read"
+|           33 Label Style="Body"
+|             34 #text "Message "
+|             35 #text "10"
+|           36 Label Style="Body"
+|             37 #text "Message "
+|             38 #text "11"
+|           39 Label Style="Body"
+|             40 #text "Message "
+|             41 #text "12"
+|           46 Label Style="Body"
+|             47 #text "Message "
+|             48 #text "13"
+> AwAAAAMsAAAADgAAAFNjcm9sbEludG9WaWV3DgAAADEgZmFsc2UgQ2VudGVyBSwAAAAQAAAAc2Nyb2xsZWRpbnRvdmlldwMAAAAAAAAA
+  SetAttribute 44 ScrollIntoView=1 false Center
+  SetEvent 44 scrolledintoview=3
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 List ScrollTo="1 false Row 2 Start" StartsAtEnd="true" @scrolledto=2
+|         4 Section
+|           5 SectionHeader
+|             6 #text "Chat"
+|           7 Label Style="Body"
+|             8 #text "Message "
+|             9 #text "1"
+|           10 Label Style="Body"
+|             11 #text "Message "
+|             12 #text "2"
+|           13 Label Style="Body"
+|             14 #text "Message "
+|             15 #text "3"
+|           16 Label Style="Body"
+|             17 #text "Message "
+|             18 #text "4"
+|           19 Label Style="Body"
+|             20 #text "Message "
+|             21 #text "5"
+|           22 Label Style="Body"
+|             23 #text "Message "
+|             24 #text "6"
+|           25 Label Style="Body"
+|             26 #text "Message "
+|             27 #text "7"
+|           28 Label Style="Body"
+|             29 #text "Message "
+|             30 #text "8"
+|           31 VStack
+|             42 Label Style="Body"
+|               43 #text "Message 9"
+|             44 Label ScrollIntoView="1 false Center" Style="Footnote" @scrolledintoview=3
+|               45 #text "Read"
+|           33 Label Style="Body"
+|             34 #text "Message "
+|             35 #text "10"
+|           36 Label Style="Body"
+|             37 #text "Message "
+|             38 #text "11"
+|           39 Label Style="Body"
+|             40 #text "Message "
+|             41 #text "12"
+|           46 Label Style="Body"
+|             47 #text "Message "
+|             48 #text "13"
+> AwAAAAMDAAAACAAAAFNjcm9sbFRvCwAAADIgZmFsc2UgRW5k
+  SetAttribute 3 ScrollTo=2 false End
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 List ScrollTo="2 false End" StartsAtEnd="true" @scrolledto=2
+|         4 Section
+|           5 SectionHeader
+|             6 #text "Chat"
+|           7 Label Style="Body"
+|             8 #text "Message "
+|             9 #text "1"
+|           10 Label Style="Body"
+|             11 #text "Message "
+|             12 #text "2"
+|           13 Label Style="Body"
+|             14 #text "Message "
+|             15 #text "3"
+|           16 Label Style="Body"
+|             17 #text "Message "
+|             18 #text "4"
+|           19 Label Style="Body"
+|             20 #text "Message "
+|             21 #text "5"
+|           22 Label Style="Body"
+|             23 #text "Message "
+|             24 #text "6"
+|           25 Label Style="Body"
+|             26 #text "Message "
+|             27 #text "7"
+|           28 Label Style="Body"
+|             29 #text "Message "
+|             30 #text "8"
+|           31 VStack
+|             42 Label Style="Body"
+|               43 #text "Message 9"
+|             44 Label ScrollIntoView="1 false Center" Style="Footnote" @scrolledintoview=3
+|               45 #text "Read"
+|           33 Label Style="Body"
+|             34 #text "Message "
+|             35 #text "10"
+|           36 Label Style="Body"
+|             37 #text "Message "
+|             38 #text "11"
+|           39 Label Style="Body"
+|             40 #text "Message "
+|             41 #text "12"
+|           46 Label Style="Body"
+|             47 #text "Message "
+|             48 #text "13"
+> AwAAAAQDAAAACAAAAFNjcm9sbFRvBgMAAAAKAAAAc2Nyb2xsZWR0bw==
+  RemoveAttribute 3 ScrollTo
+  RemoveEvent 3 scrolledto
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 List StartsAtEnd="true"
+|         4 Section
+|           5 SectionHeader
+|             6 #text "Chat"
+|           7 Label Style="Body"
+|             8 #text "Message "
+|             9 #text "1"
+|           10 Label Style="Body"
+|             11 #text "Message "
+|             12 #text "2"
+|           13 Label Style="Body"
+|             14 #text "Message "
+|             15 #text "3"
+|           16 Label Style="Body"
+|             17 #text "Message "
+|             18 #text "4"
+|           19 Label Style="Body"
+|             20 #text "Message "
+|             21 #text "5"
+|           22 Label Style="Body"
+|             23 #text "Message "
+|             24 #text "6"
+|           25 Label Style="Body"
+|             26 #text "Message "
+|             27 #text "7"
+|           28 Label Style="Body"
+|             29 #text "Message "
+|             30 #text "8"
+|           31 VStack
+|             42 Label Style="Body"
+|               43 #text "Message 9"
+|             44 Label ScrollIntoView="1 false Center" Style="Footnote" @scrolledintoview=3
+|               45 #text "Read"
+|           33 Label Style="Body"
+|             34 #text "Message "
+|             35 #text "10"
+|           36 Label Style="Body"
+|             37 #text "Message "
+|             38 #text "11"
+|           39 Label Style="Body"
+|             40 #text "Message "
+|             41 #text "12"
+|           46 Label Style="Body"
+|             47 #text "Message "
+|             48 #text "13"
+> AwAAAAExAAAABQAAAExhYmVsAzEAAAAFAAAAU3R5bGUEAAAAQm9keQIyAAAACAAAAE1lc3NhZ2UgCDEAAAAAAAAAMgAAAAIzAAAAAgAAADE0CDEAAAABAAAAMwAAAAgEAAAADgAAADEAAAA=
+  CreateElement 49 Label
+  SetAttribute 49 Style=Body
+  CreateText 50 "Message "
+  InsertChild 49[0] 50
+  CreateText 51 "14"
+  InsertChild 49[1] 51
+  InsertChild 4[14] 49
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 List StartsAtEnd="true"
+|         4 Section
+|           5 SectionHeader
+|             6 #text "Chat"
+|           7 Label Style="Body"
+|             8 #text "Message "
+|             9 #text "1"
+|           10 Label Style="Body"
+|             11 #text "Message "
+|             12 #text "2"
+|           13 Label Style="Body"
+|             14 #text "Message "
+|             15 #text "3"
+|           16 Label Style="Body"
+|             17 #text "Message "
+|             18 #text "4"
+|           19 Label Style="Body"
+|             20 #text "Message "
+|             21 #text "5"
+|           22 Label Style="Body"
+|             23 #text "Message "
+|             24 #text "6"
+|           25 Label Style="Body"
+|             26 #text "Message "
+|             27 #text "7"
+|           28 Label Style="Body"
+|             29 #text "Message "
+|             30 #text "8"
+|           31 VStack
+|             42 Label Style="Body"
+|               43 #text "Message 9"
+|             44 Label ScrollIntoView="1 false Center" Style="Footnote" @scrolledintoview=3
+|               45 #text "Read"
+|           33 Label Style="Body"
+|             34 #text "Message "
+|             35 #text "10"
+|           36 Label Style="Body"
+|             37 #text "Message "
+|             38 #text "11"
+|           39 Label Style="Body"
+|             40 #text "Message "
+|             41 #text "12"
+|           46 Label Style="Body"
+|             47 #text "Message "
+|             48 #text "13"
+|           49 Label Style="Body"
+|             50 #text "Message "
+|             51 #text "14"
+> AwAAAAkCAAAAAAAAAAE0AAAACgAAAFNjcm9sbFZpZXcDNAAAAAsAAABTdGFydHNBdEVuZAQAAAB0cnVlCAIAAAAAAAAANAAAAAE1AAAABgAAAFZTdGFjawg0AAAAAAAAADUAAAABNgAAAAUAAABMYWJlbAM2AAAABQAAAFN0eWxlBAAAAEJvZHkCNwAAAAUAAABMaW5lIAg2AAAAAAAAADcAAAACOAAAAAEAAAAxCDYAAAABAAAAOAAAAAg1AAAAAAAAADYAAAABOQAAAAUAAABMYWJlbAM5AAAABQAAAFN0eWxlBAAAAEJvZHkCOgAAAAUAAABMaW5lIAg5AAAAAAAAADoAAAACOwAAAAEAAAAyCDkAAAABAAAAOwAAAAg1AAAAAQAAADkAAAABPAAAAAUAAABMYWJlbAM8AAAABQAAAFN0eWxlBAAAAEJvZHkCPQAAAAUAAABMaW5lIAg8AAAAAAAAAD0AAAACPgAAAAEAAAAzCDwAAAABAAAAPgAAAAg1AAAAAgAAADwAAAABPwAAAAUAAABMYWJlbAM/AAAABQAAAFN0eWxlBAAAAEJvZHkCQAAAAAUAAABMaW5lIAg/AAAAAAAAAEAAAAACQQAAAAEAAAA0CD8AAAABAAAAQQAAAAg1AAAAAwAAAD8AAAABQgAAAAUAAABMYWJlbANCAAAABQAAAFN0eWxlBAAAAEJvZHkDQgAAAAoAAABCYWNrZ3JvdW5kCQAAACMwMDgwODBGRgNCAAAACQAAAFRleHRDb2xvcgkAAAAjRkZGRkZGRkYCQwAAAAYAAABMaW5lIDUIQgAAAAAAAABDAAAACDUAAAAEAAAAQgAAAAFEAAAABQAAAExhYmVsA0QAAAAFAAAAU3R5bGUEAAAAQm9keQJFAAAABQAAAExpbmUgCEQAAAAAAAAARQAAAAJGAAAAAQAAADYIRAAAAAEAAABGAAAACDUAAAAFAAAARAAAAAFHAAAABQAAAExhYmVsA0cAAAAFAAAAU3R5bGUEAAAAQm9keQJIAAAABQAAAExpbmUgCEcAAAAAAAAASAAAAAJJAAAAAQAAADcIRwAAAAEAAABJAAAACDUAAAAGAAAARwAAAAFKAAAABQAAAExhYmVsA0oAAAAFAAAAU3R5bGUEAAAAQm9keQJLAAAABQAAAExpbmUgCEoAAAAAAAAASwAAAAJMAAAAAQAAADgISgAAAAEAAABMAAAACDUAAAAHAAAASgAAAAFNAAAABQAAAExhYmVsA00AAAAFAAAAU3R5bGUEAAAAQm9keQJOAAAABQAAAExpbmUgCE0AAAAAAAAATgAAAAJPAAAAAQAAADkITQAAAAEAAABPAAAACDUAAAAIAAAATQAAAA==
+  RemoveChild 2[0]
+  CreateElement 52 ScrollView
+  SetAttribute 52 StartsAtEnd=true
+  InsertChild 2[0] 52
+  CreateElement 53 VStack
+  InsertChild 52[0] 53
+  CreateElement 54 Label
+  SetAttribute 54 Style=Body
+  CreateText 55 "Line "
+  InsertChild 54[0] 55
+  CreateText 56 "1"
+  InsertChild 54[1] 56
+  InsertChild 53[0] 54
+  CreateElement 57 Label
+  SetAttribute 57 Style=Body
+  CreateText 58 "Line "
+  InsertChild 57[0] 58
+  CreateText 59 "2"
+  InsertChild 57[1] 59
+  InsertChild 53[1] 57
+  CreateElement 60 Label
+  SetAttribute 60 Style=Body
+  CreateText 61 "Line "
+  InsertChild 60[0] 61
+  CreateText 62 "3"
+  InsertChild 60[1] 62
+  InsertChild 53[2] 60
+  CreateElement 63 Label
+  SetAttribute 63 Style=Body
+  CreateText 64 "Line "
+  InsertChild 63[0] 64
+  CreateText 65 "4"
+  InsertChild 63[1] 65
+  InsertChild 53[3] 63
+  CreateElement 66 Label
+  SetAttribute 66 Style=Body
+  SetAttribute 66 Background=#008080FF
+  SetAttribute 66 TextColor=#FFFFFFFF
+  CreateText 67 "Line 5"
+  InsertChild 66[0] 67
+  InsertChild 53[4] 66
+  CreateElement 68 Label
+  SetAttribute 68 Style=Body
+  CreateText 69 "Line "
+  InsertChild 68[0] 69
+  CreateText 70 "6"
+  InsertChild 68[1] 70
+  InsertChild 53[5] 68
+  CreateElement 71 Label
+  SetAttribute 71 Style=Body
+  CreateText 72 "Line "
+  InsertChild 71[0] 72
+  CreateText 73 "7"
+  InsertChild 71[1] 73
+  InsertChild 53[6] 71
+  CreateElement 74 Label
+  SetAttribute 74 Style=Body
+  CreateText 75 "Line "
+  InsertChild 74[0] 75
+  CreateText 76 "8"
+  InsertChild 74[1] 76
+  InsertChild 53[7] 74
+  CreateElement 77 Label
+  SetAttribute 77 Style=Body
+  CreateText 78 "Line "
+  InsertChild 77[0] 78
+  CreateText 79 "9"
+  InsertChild 77[1] 79
+  InsertChild 53[8] 77
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       52 ScrollView StartsAtEnd="true"
+|         53 VStack
+|           54 Label Style="Body"
+|             55 #text "Line "
+|             56 #text "1"
+|           57 Label Style="Body"
+|             58 #text "Line "
+|             59 #text "2"
+|           60 Label Style="Body"
+|             61 #text "Line "
+|             62 #text "3"
+|           63 Label Style="Body"
+|             64 #text "Line "
+|             65 #text "4"
+|           66 Label Background="#008080FF" Style="Body" TextColor="#FFFFFFFF"
+|             67 #text "Line 5"
+|           68 Label Style="Body"
+|             69 #text "Line "
+|             70 #text "6"
+|           71 Label Style="Body"
+|             72 #text "Line "
+|             73 #text "7"
+|           74 Label Style="Body"
+|             75 #text "Line "
+|             76 #text "8"
+|           77 Label Style="Body"
+|             78 #text "Line "
+|             79 #text "9"
+> AwAAAAFQAAAABQAAAExhYmVsA1AAAAAFAAAAU3R5bGUEAAAAQm9keQJRAAAABQAAAExpbmUgCFAAAAAAAAAAUQAAAAJSAAAAAgAAADEwCFAAAAABAAAAUgAAAAg1AAAACQAAAFAAAAA=
+  CreateElement 80 Label
+  SetAttribute 80 Style=Body
+  CreateText 81 "Line "
+  InsertChild 80[0] 81
+  CreateText 82 "10"
+  InsertChild 80[1] 82
+  InsertChild 53[9] 80
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       52 ScrollView StartsAtEnd="true"
+|         53 VStack
+|           54 Label Style="Body"
+|             55 #text "Line "
+|             56 #text "1"
+|           57 Label Style="Body"
+|             58 #text "Line "
+|             59 #text "2"
+|           60 Label Style="Body"
+|             61 #text "Line "
+|             62 #text "3"
+|           63 Label Style="Body"
+|             64 #text "Line "
+|             65 #text "4"
+|           66 Label Background="#008080FF" Style="Body" TextColor="#FFFFFFFF"
+|             67 #text "Line 5"
+|           68 Label Style="Body"
+|             69 #text "Line "
+|             70 #text "6"
+|           71 Label Style="Body"
+|             72 #text "Line "
+|             73 #text "7"
+|           74 Label Style="Body"
+|             75 #text "Line "
+|             76 #text "8"
+|           77 Label Style="Body"
+|             78 #text "Line "
+|             79 #text "9"
+|           80 Label Style="Body"
+|             81 #text "Line "
+|             82 #text "10"
+> AwAAAAFTAAAABQAAAExhYmVsA1MAAAAFAAAAU3R5bGUEAAAAQm9keQJUAAAABQAAAExpbmUgCFMAAAAAAAAAVAAAAAJVAAAAAgAAADExCFMAAAABAAAAVQAAAAg1AAAACgAAAFMAAAA=
+  CreateElement 83 Label
+  SetAttribute 83 Style=Body
+  CreateText 84 "Line "
+  InsertChild 83[0] 84
+  CreateText 85 "11"
+  InsertChild 83[1] 85
+  InsertChild 53[10] 83
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       52 ScrollView StartsAtEnd="true"
+|         53 VStack
+|           54 Label Style="Body"
+|             55 #text "Line "
+|             56 #text "1"
+|           57 Label Style="Body"
+|             58 #text "Line "
+|             59 #text "2"
+|           60 Label Style="Body"
+|             61 #text "Line "
+|             62 #text "3"
+|           63 Label Style="Body"
+|             64 #text "Line "
+|             65 #text "4"
+|           66 Label Background="#008080FF" Style="Body" TextColor="#FFFFFFFF"
+|             67 #text "Line 5"
+|           68 Label Style="Body"
+|             69 #text "Line "
+|             70 #text "6"
+|           71 Label Style="Body"
+|             72 #text "Line "
+|             73 #text "7"
+|           74 Label Style="Body"
+|             75 #text "Line "
+|             76 #text "8"
+|           77 Label Style="Body"
+|             78 #text "Line "
+|             79 #text "9"
+|           80 Label Style="Body"
+|             81 #text "Line "
+|             82 #text "10"
+|           83 Label Style="Body"
+|             84 #text "Line "
+|             85 #text "11"
+> AwAAAANCAAAADgAAAFNjcm9sbEludG9WaWV3DgAAADEgZmFsc2UgQ2VudGVyBUIAAAAQAAAAc2Nyb2xsZWRpbnRvdmlldwQAAAAAAAAA
+  SetAttribute 66 ScrollIntoView=1 false Center
+  SetEvent 66 scrolledintoview=4
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       52 ScrollView StartsAtEnd="true"
+|         53 VStack
+|           54 Label Style="Body"
+|             55 #text "Line "
+|             56 #text "1"
+|           57 Label Style="Body"
+|             58 #text "Line "
+|             59 #text "2"
+|           60 Label Style="Body"
+|             61 #text "Line "
+|             62 #text "3"
+|           63 Label Style="Body"
+|             64 #text "Line "
+|             65 #text "4"
+|           66 Label Background="#008080FF" ScrollIntoView="1 false Center" Style="Body" TextColor="#FFFFFFFF" @scrolledintoview=4
+|             67 #text "Line 5"
+|           68 Label Style="Body"
+|             69 #text "Line "
+|             70 #text "6"
+|           71 Label Style="Body"
+|             72 #text "Line "
+|             73 #text "7"
+|           74 Label Style="Body"
+|             75 #text "Line "
+|             76 #text "8"
+|           77 Label Style="Body"
+|             78 #text "Line "
+|             79 #text "9"
+|           80 Label Style="Body"
+|             81 #text "Line "
+|             82 #text "10"
+|           83 Label Style="Body"
+|             84 #text "Line "
+|             85 #text "11"
+> AwAAAAFWAAAABQAAAExhYmVsA1YAAAAFAAAAU3R5bGUEAAAAQm9keQJXAAAABQAAAExpbmUgCFYAAAAAAAAAVwAAAAJYAAAAAgAAADEyCFYAAAABAAAAWAAAAAg1AAAACwAAAFYAAAA=
+  CreateElement 86 Label
+  SetAttribute 86 Style=Body
+  CreateText 87 "Line "
+  InsertChild 86[0] 87
+  CreateText 88 "12"
+  InsertChild 86[1] 88
+  InsertChild 53[11] 86
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       52 ScrollView StartsAtEnd="true"
+|         53 VStack
+|           54 Label Style="Body"
+|             55 #text "Line "
+|             56 #text "1"
+|           57 Label Style="Body"
+|             58 #text "Line "
+|             59 #text "2"
+|           60 Label Style="Body"
+|             61 #text "Line "
+|             62 #text "3"
+|           63 Label Style="Body"
+|             64 #text "Line "
+|             65 #text "4"
+|           66 Label Background="#008080FF" ScrollIntoView="1 false Center" Style="Body" TextColor="#FFFFFFFF" @scrolledintoview=4
+|             67 #text "Line 5"
+|           68 Label Style="Body"
+|             69 #text "Line "
+|             70 #text "6"
+|           71 Label Style="Body"
+|             72 #text "Line "
+|             73 #text "7"
+|           74 Label Style="Body"
+|             75 #text "Line "
+|             76 #text "8"
+|           77 Label Style="Body"
+|             78 #text "Line "
+|             79 #text "9"
+|           80 Label Style="Body"
+|             81 #text "Line "
+|             82 #text "10"
+|           83 Label Style="Body"
+|             84 #text "Line "
+|             85 #text "11"
+|           86 Label Style="Body"
+|             87 #text "Line "
+|             88 #text "12"
+> AwAAAAFZAAAABQAAAExhYmVsA1kAAAAFAAAAU3R5bGUEAAAAQm9keQJaAAAABQAAAExpbmUgCFkAAAAAAAAAWgAAAAJbAAAAAgAAADEzCFkAAAABAAAAWwAAAAg1AAAADAAAAFkAAAA=
+  CreateElement 89 Label
+  SetAttribute 89 Style=Body
+  CreateText 90 "Line "
+  InsertChild 89[0] 90
+  CreateText 91 "13"
+  InsertChild 89[1] 91
+  InsertChild 53[12] 89
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       52 ScrollView StartsAtEnd="true"
+|         53 VStack
+|           54 Label Style="Body"
+|             55 #text "Line "
+|             56 #text "1"
+|           57 Label Style="Body"
+|             58 #text "Line "
+|             59 #text "2"
+|           60 Label Style="Body"
+|             61 #text "Line "
+|             62 #text "3"
+|           63 Label Style="Body"
+|             64 #text "Line "
+|             65 #text "4"
+|           66 Label Background="#008080FF" ScrollIntoView="1 false Center" Style="Body" TextColor="#FFFFFFFF" @scrolledintoview=4
+|             67 #text "Line 5"
+|           68 Label Style="Body"
+|             69 #text "Line "
+|             70 #text "6"
+|           71 Label Style="Body"
+|             72 #text "Line "
+|             73 #text "7"
+|           74 Label Style="Body"
+|             75 #text "Line "
+|             76 #text "8"
+|           77 Label Style="Body"
+|             78 #text "Line "
+|             79 #text "9"
+|           80 Label Style="Body"
+|             81 #text "Line "
+|             82 #text "10"
+|           83 Label Style="Body"
+|             84 #text "Line "
+|             85 #text "11"
+|           86 Label Style="Body"
+|             87 #text "Line "
+|             88 #text "12"
+|           89 Label Style="Body"
+|             90 #text "Line "
+|             91 #text "13"
+> AwAAAAM0AAAACAAAAFNjcm9sbFRvDAAAADEgdHJ1ZSBTdGFydAU0AAAACgAAAHNjcm9sbGVkdG8FAAAAAAAAAA==
+  SetAttribute 52 ScrollTo=1 true Start
+  SetEvent 52 scrolledto=5
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       52 ScrollView ScrollTo="1 true Start" StartsAtEnd="true" @scrolledto=5
+|         53 VStack
+|           54 Label Style="Body"
+|             55 #text "Line "
+|             56 #text "1"
+|           57 Label Style="Body"
+|             58 #text "Line "
+|             59 #text "2"
+|           60 Label Style="Body"
+|             61 #text "Line "
+|             62 #text "3"
+|           63 Label Style="Body"
+|             64 #text "Line "
+|             65 #text "4"
+|           66 Label Background="#008080FF" ScrollIntoView="1 false Center" Style="Body" TextColor="#FFFFFFFF" @scrolledintoview=4
+|             67 #text "Line 5"
+|           68 Label Style="Body"
+|             69 #text "Line "
+|             70 #text "6"
+|           71 Label Style="Body"
+|             72 #text "Line "
+|             73 #text "7"
+|           74 Label Style="Body"
+|             75 #text "Line "
+|             76 #text "8"
+|           77 Label Style="Body"
+|             78 #text "Line "
+|             79 #text "9"
+|           80 Label Style="Body"
+|             81 #text "Line "
+|             82 #text "10"
+|           83 Label Style="Body"
+|             84 #text "Line "
+|             85 #text "11"
+|           86 Label Style="Body"
+|             87 #text "Line "
+|             88 #text "12"
+|           89 Label Style="Body"
+|             90 #text "Line "
+|             91 #text "13"
+> AwAAAAkCAAAAAAAAAAFcAAAABAAAAExpc3QIAgAAAAAAAABcAAAAAV0AAAAKAAAAVmlydHVhbGl6ZQNdAAAABwAAAEl0ZW1JZHMFAAAAMS0xMDAFXQAAAAUAAAByYW5nZQYAAAAAAAAAAV4AAAAOAAAAVmlydHVhbGl6ZUl0ZW0DXgAAAAYAAABJdGVtSWQBAAAAMQhdAAAAAAAAAF4AAAABXwAAAA4AAABWaXJ0dWFsaXplSXRlbQNfAAAABgAAAEl0ZW1JZAEAAAAyCF0AAAABAAAAXwAAAAFgAAAADgAAAFZpcnR1YWxpemVJdGVtA2AAAAAGAAAASXRlbUlkAQAAADMIXQAAAAIAAABgAAAAAWEAAAAOAAAAVmlydHVhbGl6ZUl0ZW0DYQAAAAYAAABJdGVtSWQBAAAANAhdAAAAAwAAAGEAAAABYgAAAA4AAABWaXJ0dWFsaXplSXRlbQNiAAAABgAAAEl0ZW1JZAEAAAA1CF0AAAAEAAAAYgAAAAFjAAAADgAAAFZpcnR1YWxpemVJdGVtA2MAAAAGAAAASXRlbUlkAQAAADYIXQAAAAUAAABjAAAAAWQAAAAOAAAAVmlydHVhbGl6ZUl0ZW0DZAAAAAYAAABJdGVtSWQBAAAANwhdAAAABgAAAGQAAAABZQAAAA4AAABWaXJ0dWFsaXplSXRlbQNlAAAABgAAAEl0ZW1JZAEAAAA4CF0AAAAHAAAAZQAAAAFmAAAADgAAAFZpcnR1YWxpemVJdGVtA2YAAAAGAAAASXRlbUlkAQAAADkIXQAAAAgAAABmAAAAAWcAAAAOAAAAVmlydHVhbGl6ZUl0ZW0DZwAAAAYAAABJdGVtSWQCAAAAMTAIXQAAAAkAAABnAAAACFwAAAAAAAAAXQAAAAFoAAAADgAAAExhYmVsZWRDb250ZW50A2gAAAAEAAAAVGV4dAQAAABXYWxrA2gAAAAFAAAAVmFsdWUBAAAAMQheAAAAAAAAAGgAAAABaQAAAA4AAABMYWJlbGVkQ29udGVudANpAAAABAAAAFRleHQEAAAAV2FsawNpAAAABQAAAFZhbHVlAQAAADIIXwAAAAAAAABpAAAAAWoAAAAOAAAATGFiZWxlZENvbnRlbnQDagAAAAQAAABUZXh0BAAAAFdhbGsDagAAAAUAAABWYWx1ZQEAAAAzCGAAAAAAAAAAagAAAAFrAAAADgAAAExhYmVsZWRDb250ZW50A2sAAAAEAAAAVGV4dAQAAABXYWxrA2sAAAAFAAAAVmFsdWUBAAAANAhhAAAAAAAAAGsAAAABbAAAAA4AAABMYWJlbGVkQ29udGVudANsAAAABAAAAFRleHQEAAAAV2FsawNsAAAABQAAAFZhbHVlAQAAADUIYgAAAAAAAABsAAAAAW0AAAAOAAAATGFiZWxlZENvbnRlbnQDbQAAAAQAAABUZXh0BAAAAFdhbGsDbQAAAAUAAABWYWx1ZQEAAAA2CGMAAAAAAAAAbQAAAAFuAAAADgAAAExhYmVsZWRDb250ZW50A24AAAAEAAAAVGV4dAQAAABXYWxrA24AAAAFAAAAVmFsdWUBAAAANwhkAAAAAAAAAG4AAAABbwAAAA4AAABMYWJlbGVkQ29udGVudANvAAAABAAAAFRleHQEAAAAV2FsawNvAAAABQAAAFZhbHVlAQAAADgIZQAAAAAAAABvAAAAAXAAAAAOAAAATGFiZWxlZENvbnRlbnQDcAAAAAQAAABUZXh0BAAAAFdhbGsDcAAAAAUAAABWYWx1ZQEAAAA5CGYAAAAAAAAAcAAAAAFxAAAADgAAAExhYmVsZWRDb250ZW50A3EAAAAEAAAAVGV4dAQAAABXYWxrA3EAAAAFAAAAVmFsdWUCAAAAMTAIZwAAAAAAAABxAAAA
+  RemoveChild 2[0]
+  CreateElement 92 List
+  InsertChild 2[0] 92
+  CreateElement 93 Virtualize
+  SetAttribute 93 ItemIds=1-100
+  SetEvent 93 range=6
+  CreateElement 94 VirtualizeItem
+  SetAttribute 94 ItemId=1
+  InsertChild 93[0] 94
+  CreateElement 95 VirtualizeItem
+  SetAttribute 95 ItemId=2
+  InsertChild 93[1] 95
+  CreateElement 96 VirtualizeItem
+  SetAttribute 96 ItemId=3
+  InsertChild 93[2] 96
+  CreateElement 97 VirtualizeItem
+  SetAttribute 97 ItemId=4
+  InsertChild 93[3] 97
+  CreateElement 98 VirtualizeItem
+  SetAttribute 98 ItemId=5
+  InsertChild 93[4] 98
+  CreateElement 99 VirtualizeItem
+  SetAttribute 99 ItemId=6
+  InsertChild 93[5] 99
+  CreateElement 100 VirtualizeItem
+  SetAttribute 100 ItemId=7
+  InsertChild 93[6] 100
+  CreateElement 101 VirtualizeItem
+  SetAttribute 101 ItemId=8
+  InsertChild 93[7] 101
+  CreateElement 102 VirtualizeItem
+  SetAttribute 102 ItemId=9
+  InsertChild 93[8] 102
+  CreateElement 103 VirtualizeItem
+  SetAttribute 103 ItemId=10
+  InsertChild 93[9] 103
+  InsertChild 92[0] 93
+  CreateElement 104 LabeledContent
+  SetAttribute 104 Text=Walk
+  SetAttribute 104 Value=1
+  InsertChild 94[0] 104
+  CreateElement 105 LabeledContent
+  SetAttribute 105 Text=Walk
+  SetAttribute 105 Value=2
+  InsertChild 95[0] 105
+  CreateElement 106 LabeledContent
+  SetAttribute 106 Text=Walk
+  SetAttribute 106 Value=3
+  InsertChild 96[0] 106
+  CreateElement 107 LabeledContent
+  SetAttribute 107 Text=Walk
+  SetAttribute 107 Value=4
+  InsertChild 97[0] 107
+  CreateElement 108 LabeledContent
+  SetAttribute 108 Text=Walk
+  SetAttribute 108 Value=5
+  InsertChild 98[0] 108
+  CreateElement 109 LabeledContent
+  SetAttribute 109 Text=Walk
+  SetAttribute 109 Value=6
+  InsertChild 99[0] 109
+  CreateElement 110 LabeledContent
+  SetAttribute 110 Text=Walk
+  SetAttribute 110 Value=7
+  InsertChild 100[0] 110
+  CreateElement 111 LabeledContent
+  SetAttribute 111 Text=Walk
+  SetAttribute 111 Value=8
+  InsertChild 101[0] 111
+  CreateElement 112 LabeledContent
+  SetAttribute 112 Text=Walk
+  SetAttribute 112 Value=9
+  InsertChild 102[0] 112
+  CreateElement 113 LabeledContent
+  SetAttribute 113 Text=Walk
+  SetAttribute 113 Value=10
+  InsertChild 103[0] 113
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       92 List
+|         93 Virtualize ItemIds="1-100" @range=6
+|           94 VirtualizeItem ItemId="1"
+|             104 LabeledContent Text="Walk" Value="1"
+|           95 VirtualizeItem ItemId="2"
+|             105 LabeledContent Text="Walk" Value="2"
+|           96 VirtualizeItem ItemId="3"
+|             106 LabeledContent Text="Walk" Value="3"
+|           97 VirtualizeItem ItemId="4"
+|             107 LabeledContent Text="Walk" Value="4"
+|           98 VirtualizeItem ItemId="5"
+|             108 LabeledContent Text="Walk" Value="5"
+|           99 VirtualizeItem ItemId="6"
+|             109 LabeledContent Text="Walk" Value="6"
+|           100 VirtualizeItem ItemId="7"
+|             110 LabeledContent Text="Walk" Value="7"
+|           101 VirtualizeItem ItemId="8"
+|             111 LabeledContent Text="Walk" Value="8"
+|           102 VirtualizeItem ItemId="9"
+|             112 LabeledContent Text="Walk" Value="9"
+|           103 VirtualizeItem ItemId="10"
+|             113 LabeledContent Text="Walk" Value="10"
+> AwAAAANdAAAACAAAAFNjcm9sbFRvEwAAADEgZmFsc2UgSXRlbSA2MCBFbmQFXQAAAAoAAABzY3JvbGxlZHRvBwAAAAAAAAA=
+  SetAttribute 93 ScrollTo=1 false Item 60 End
+  SetEvent 93 scrolledto=7
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       92 List
+|         93 Virtualize ItemIds="1-100" ScrollTo="1 false Item 60 End" @range=6 @scrolledto=7
+|           94 VirtualizeItem ItemId="1"
+|             104 LabeledContent Text="Walk" Value="1"
+|           95 VirtualizeItem ItemId="2"
+|             105 LabeledContent Text="Walk" Value="2"
+|           96 VirtualizeItem ItemId="3"
+|             106 LabeledContent Text="Walk" Value="3"
+|           97 VirtualizeItem ItemId="4"
+|             107 LabeledContent Text="Walk" Value="4"
+|           98 VirtualizeItem ItemId="5"
+|             108 LabeledContent Text="Walk" Value="5"
+|           99 VirtualizeItem ItemId="6"
+|             109 LabeledContent Text="Walk" Value="6"
+|           100 VirtualizeItem ItemId="7"
+|             110 LabeledContent Text="Walk" Value="7"
+|           101 VirtualizeItem ItemId="8"
+|             111 LabeledContent Text="Walk" Value="8"
+|           102 VirtualizeItem ItemId="9"
+|             112 LabeledContent Text="Walk" Value="9"
+|           103 VirtualizeItem ItemId="10"
+|             113 LabeledContent Text="Walk" Value="10"
+> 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
+  CreateElement 114 VirtualizeItem
+  SetAttribute 114 ItemId=47
+  InsertChild 93[0] 114
+  CreateElement 115 VirtualizeItem
+  SetAttribute 115 ItemId=48
+  InsertChild 93[1] 115
+  CreateElement 116 VirtualizeItem
+  SetAttribute 116 ItemId=49
+  InsertChild 93[2] 116
+  CreateElement 117 VirtualizeItem
+  SetAttribute 117 ItemId=50
+  InsertChild 93[3] 117
+  CreateElement 118 VirtualizeItem
+  SetAttribute 118 ItemId=51
+  InsertChild 93[4] 118
+  CreateElement 119 VirtualizeItem
+  SetAttribute 119 ItemId=52
+  InsertChild 93[5] 119
+  CreateElement 120 VirtualizeItem
+  SetAttribute 120 ItemId=53
+  InsertChild 93[6] 120
+  CreateElement 121 VirtualizeItem
+  SetAttribute 121 ItemId=54
+  InsertChild 93[7] 121
+  CreateElement 122 VirtualizeItem
+  SetAttribute 122 ItemId=55
+  InsertChild 93[8] 122
+  CreateElement 123 VirtualizeItem
+  SetAttribute 123 ItemId=56
+  InsertChild 93[9] 123
+  CreateElement 124 VirtualizeItem
+  SetAttribute 124 ItemId=57
+  InsertChild 93[10] 124
+  CreateElement 125 VirtualizeItem
+  SetAttribute 125 ItemId=58
+  InsertChild 93[11] 125
+  CreateElement 126 VirtualizeItem
+  SetAttribute 126 ItemId=59
+  InsertChild 93[12] 126
+  CreateElement 127 VirtualizeItem
+  SetAttribute 127 ItemId=60
+  InsertChild 93[13] 127
+  CreateElement 128 VirtualizeItem
+  SetAttribute 128 ItemId=61
+  InsertChild 93[14] 128
+  CreateElement 129 VirtualizeItem
+  SetAttribute 129 ItemId=62
+  InsertChild 93[15] 129
+  CreateElement 130 VirtualizeItem
+  SetAttribute 130 ItemId=63
+  InsertChild 93[16] 130
+  CreateElement 131 VirtualizeItem
+  SetAttribute 131 ItemId=64
+  InsertChild 93[17] 131
+  CreateElement 132 VirtualizeItem
+  SetAttribute 132 ItemId=65
+  InsertChild 93[18] 132
+  CreateElement 133 VirtualizeItem
+  SetAttribute 133 ItemId=66
+  InsertChild 93[19] 133
+  CreateElement 134 VirtualizeItem
+  SetAttribute 134 ItemId=67
+  InsertChild 93[20] 134
+  CreateElement 135 VirtualizeItem
+  SetAttribute 135 ItemId=68
+  InsertChild 93[21] 135
+  CreateElement 136 VirtualizeItem
+  SetAttribute 136 ItemId=69
+  InsertChild 93[22] 136
+  CreateElement 137 VirtualizeItem
+  SetAttribute 137 ItemId=70
+  InsertChild 93[23] 137
+  RemoveChild 93[24]
+  RemoveChild 93[24]
+  RemoveChild 93[24]
+  RemoveChild 93[24]
+  RemoveChild 93[24]
+  RemoveChild 93[24]
+  RemoveChild 93[24]
+  RemoveChild 93[24]
+  RemoveChild 93[24]
+  RemoveChild 93[24]
+  CreateElement 138 LabeledContent
+  SetAttribute 138 Text=Walk
+  SetAttribute 138 Value=47
+  InsertChild 114[0] 138
+  CreateElement 139 LabeledContent
+  SetAttribute 139 Text=Walk
+  SetAttribute 139 Value=48
+  InsertChild 115[0] 139
+  CreateElement 140 LabeledContent
+  SetAttribute 140 Text=Walk
+  SetAttribute 140 Value=49
+  InsertChild 116[0] 140
+  CreateElement 141 LabeledContent
+  SetAttribute 141 Text=Walk
+  SetAttribute 141 Value=50
+  InsertChild 117[0] 141
+  CreateElement 142 LabeledContent
+  SetAttribute 142 Text=Walk
+  SetAttribute 142 Value=51
+  InsertChild 118[0] 142
+  CreateElement 143 LabeledContent
+  SetAttribute 143 Text=Walk
+  SetAttribute 143 Value=52
+  InsertChild 119[0] 143
+  CreateElement 144 LabeledContent
+  SetAttribute 144 Text=Walk
+  SetAttribute 144 Value=53
+  InsertChild 120[0] 144
+  CreateElement 145 LabeledContent
+  SetAttribute 145 Text=Walk
+  SetAttribute 145 Value=54
+  InsertChild 121[0] 145
+  CreateElement 146 LabeledContent
+  SetAttribute 146 Text=Walk
+  SetAttribute 146 Value=55
+  InsertChild 122[0] 146
+  CreateElement 147 LabeledContent
+  SetAttribute 147 Text=Walk
+  SetAttribute 147 Value=56
+  InsertChild 123[0] 147
+  CreateElement 148 LabeledContent
+  SetAttribute 148 Text=Walk
+  SetAttribute 148 Value=57
+  InsertChild 124[0] 148
+  CreateElement 149 LabeledContent
+  SetAttribute 149 Text=Walk
+  SetAttribute 149 Value=58
+  InsertChild 125[0] 149
+  CreateElement 150 LabeledContent
+  SetAttribute 150 Text=Walk
+  SetAttribute 150 Value=59
+  InsertChild 126[0] 150
+  CreateElement 151 LabeledContent
+  SetAttribute 151 Text=Walk
+  SetAttribute 151 Value=60
+  InsertChild 127[0] 151
+  CreateElement 152 LabeledContent
+  SetAttribute 152 Text=Walk
+  SetAttribute 152 Value=61
+  InsertChild 128[0] 152
+  CreateElement 153 LabeledContent
+  SetAttribute 153 Text=Walk
+  SetAttribute 153 Value=62
+  InsertChild 129[0] 153
+  CreateElement 154 LabeledContent
+  SetAttribute 154 Text=Walk
+  SetAttribute 154 Value=63
+  InsertChild 130[0] 154
+  CreateElement 155 LabeledContent
+  SetAttribute 155 Text=Walk
+  SetAttribute 155 Value=64
+  InsertChild 131[0] 155
+  CreateElement 156 LabeledContent
+  SetAttribute 156 Text=Walk
+  SetAttribute 156 Value=65
+  InsertChild 132[0] 156
+  CreateElement 157 LabeledContent
+  SetAttribute 157 Text=Walk
+  SetAttribute 157 Value=66
+  InsertChild 133[0] 157
+  CreateElement 158 LabeledContent
+  SetAttribute 158 Text=Walk
+  SetAttribute 158 Value=67
+  InsertChild 134[0] 158
+  CreateElement 159 LabeledContent
+  SetAttribute 159 Text=Walk
+  SetAttribute 159 Value=68
+  InsertChild 135[0] 159
+  CreateElement 160 LabeledContent
+  SetAttribute 160 Text=Walk
+  SetAttribute 160 Value=69
+  InsertChild 136[0] 160
+  CreateElement 161 LabeledContent
+  SetAttribute 161 Text=Walk
+  SetAttribute 161 Value=70
+  InsertChild 137[0] 161
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       92 List
+|         93 Virtualize ItemIds="1-100" ScrollTo="1 false Item 60 End" @range=6 @scrolledto=7
+|           114 VirtualizeItem ItemId="47"
+|             138 LabeledContent Text="Walk" Value="47"
+|           115 VirtualizeItem ItemId="48"
+|             139 LabeledContent Text="Walk" Value="48"
+|           116 VirtualizeItem ItemId="49"
+|             140 LabeledContent Text="Walk" Value="49"
+|           117 VirtualizeItem ItemId="50"
+|             141 LabeledContent Text="Walk" Value="50"
+|           118 VirtualizeItem ItemId="51"
+|             142 LabeledContent Text="Walk" Value="51"
+|           119 VirtualizeItem ItemId="52"
+|             143 LabeledContent Text="Walk" Value="52"
+|           120 VirtualizeItem ItemId="53"
+|             144 LabeledContent Text="Walk" Value="53"
+|           121 VirtualizeItem ItemId="54"
+|             145 LabeledContent Text="Walk" Value="54"
+|           122 VirtualizeItem ItemId="55"
+|             146 LabeledContent Text="Walk" Value="55"
+|           123 VirtualizeItem ItemId="56"
+|             147 LabeledContent Text="Walk" Value="56"
+|           124 VirtualizeItem ItemId="57"
+|             148 LabeledContent Text="Walk" Value="57"
+|           125 VirtualizeItem ItemId="58"
+|             149 LabeledContent Text="Walk" Value="58"
+|           126 VirtualizeItem ItemId="59"
+|             150 LabeledContent Text="Walk" Value="59"
+|           127 VirtualizeItem ItemId="60"
+|             151 LabeledContent Text="Walk" Value="60"
+|           128 VirtualizeItem ItemId="61"
+|             152 LabeledContent Text="Walk" Value="61"
+|           129 VirtualizeItem ItemId="62"
+|             153 LabeledContent Text="Walk" Value="62"
+|           130 VirtualizeItem ItemId="63"
+|             154 LabeledContent Text="Walk" Value="63"
+|           131 VirtualizeItem ItemId="64"
+|             155 LabeledContent Text="Walk" Value="64"
+|           132 VirtualizeItem ItemId="65"
+|             156 LabeledContent Text="Walk" Value="65"
+|           133 VirtualizeItem ItemId="66"
+|             157 LabeledContent Text="Walk" Value="66"
+|           134 VirtualizeItem ItemId="67"
+|             158 LabeledContent Text="Walk" Value="67"
+|           135 VirtualizeItem ItemId="68"
+|             159 LabeledContent Text="Walk" Value="68"
+|           136 VirtualizeItem ItemId="69"
+|             160 LabeledContent Text="Walk" Value="69"
+|           137 VirtualizeItem ItemId="70"
+|             161 LabeledContent Text="Walk" Value="70"
+> AwAAAARdAAAACAAAAFNjcm9sbFRvBl0AAAAKAAAAc2Nyb2xsZWR0bw==
+  RemoveAttribute 93 ScrollTo
+  RemoveEvent 93 scrolledto
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       92 List
+|         93 Virtualize ItemIds="1-100" @range=6
+|           114 VirtualizeItem ItemId="47"
+|             138 LabeledContent Text="Walk" Value="47"
+|           115 VirtualizeItem ItemId="48"
+|             139 LabeledContent Text="Walk" Value="48"
+|           116 VirtualizeItem ItemId="49"
+|             140 LabeledContent Text="Walk" Value="49"
+|           117 VirtualizeItem ItemId="50"
+|             141 LabeledContent Text="Walk" Value="50"
+|           118 VirtualizeItem ItemId="51"
+|             142 LabeledContent Text="Walk" Value="51"
+|           119 VirtualizeItem ItemId="52"
+|             143 LabeledContent Text="Walk" Value="52"
+|           120 VirtualizeItem ItemId="53"
+|             144 LabeledContent Text="Walk" Value="53"
+|           121 VirtualizeItem ItemId="54"
+|             145 LabeledContent Text="Walk" Value="54"
+|           122 VirtualizeItem ItemId="55"
+|             146 LabeledContent Text="Walk" Value="55"
+|           123 VirtualizeItem ItemId="56"
+|             147 LabeledContent Text="Walk" Value="56"
+|           124 VirtualizeItem ItemId="57"
+|             148 LabeledContent Text="Walk" Value="57"
+|           125 VirtualizeItem ItemId="58"
+|             149 LabeledContent Text="Walk" Value="58"
+|           126 VirtualizeItem ItemId="59"
+|             150 LabeledContent Text="Walk" Value="59"
+|           127 VirtualizeItem ItemId="60"
+|             151 LabeledContent Text="Walk" Value="60"
+|           128 VirtualizeItem ItemId="61"
+|             152 LabeledContent Text="Walk" Value="61"
+|           129 VirtualizeItem ItemId="62"
+|             153 LabeledContent Text="Walk" Value="62"
+|           130 VirtualizeItem ItemId="63"
+|             154 LabeledContent Text="Walk" Value="63"
+|           131 VirtualizeItem ItemId="64"
+|             155 LabeledContent Text="Walk" Value="64"
+|           132 VirtualizeItem ItemId="65"
+|             156 LabeledContent Text="Walk" Value="65"
+|           133 VirtualizeItem ItemId="66"
+|             157 LabeledContent Text="Walk" Value="66"
+|           134 VirtualizeItem ItemId="67"
+|             158 LabeledContent Text="Walk" Value="67"
+|           135 VirtualizeItem ItemId="68"
+|             159 LabeledContent Text="Walk" Value="68"
+|           136 VirtualizeItem ItemId="69"
+|             160 LabeledContent Text="Walk" Value="69"
+|           137 VirtualizeItem ItemId="70"
+|             161 LabeledContent Text="Walk" Value="70"

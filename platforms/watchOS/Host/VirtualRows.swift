@@ -7,9 +7,15 @@ struct VirtualRows: View {
     let store: WatchiousStore
     @State private var shown = ShownRows()
 
+    private struct Item {
+        let id: Int
+        let place: ScrollPlace
+    }
+
     var body: some View {
-        ForEach(ItemIds.parse(node.attribute("ItemIds")), id: \.self) { id in
-            VirtualRow(node: node, id: id, store: store, shown: shown)
+        let items = ItemIds.parse(node.attribute("ItemIds")).map { Item(id: $0, place: .item(virtualize: node.id, id: $0)) }
+        ForEach(items, id: \.place) { item in
+            VirtualRow(node: node, id: item.id, store: store, shown: shown)
         }
     }
 }
@@ -22,7 +28,7 @@ private struct VirtualRow: View {
     @Environment(\.appTheme) private var theme
 
     var body: some View {
-        let content = node.children.first { $0.attribute("ItemId") == String(id) }?.onlyControl
+        let content = node.children.first { $0.itemId == id }?.onlyControl
         let row = content?.type == "SwipeView" ? content?.onlyControl : content
         // One view whatever is in it, or SwiftUI would make the rows of all the items to count them.
         ZStack {
@@ -108,9 +114,15 @@ struct VirtualizeNode: View {
     let store: WatchiousStore
 
     var body: some View {
+        let request = ScrollRequest(of: node, "ScrollTo")
         StackLayout(spacing: nil, fillsWidth: true) {
             ForEach(node.placedChildren) { child in
                 NodeView(node: child, store: store)
+                    .background {
+                        if let id = request?.index, id == child.itemId {
+                            Color.clear.id(ScrollPlace.item(virtualize: node.id, id: id))
+                        }
+                    }
             }
         }
         .environment(\.watchiousLayoutParent, .stack)

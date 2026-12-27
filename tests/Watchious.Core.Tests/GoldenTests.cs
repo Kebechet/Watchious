@@ -30,6 +30,7 @@ public class GoldenTests
         ["list-styles"] = () => RecordStepsAsync<GoldenListStylesPage>("A List in every style, whose rows have backgrounds of their own.", 4),
         ["sections"] = () => RecordStepsAsync<GoldenSectionPage>("Settings in sections that change, come and go.", 5),
         ["virtualize"] = RecordVirtualizeAsync,
+        ["scroll"] = RecordScrollAsync,
         ["swipe-actions"] = () => RecordStepsAsync<GoldenSwipePage>("Rows with actions beside them, which come, change and go.", 4),
         ["row-buttons"] = () => RecordStepsAsync<GoldenRowButtonsPage>("Buttons in a List's rows: one that is the row, and others that are a part of it.", 2),
         ["button-styles"] = () => RecordStepsAsync<GoldenButtonStylesPage>("Buttons in every style.", 5),
@@ -207,6 +208,27 @@ public class GoldenTests
             await state.RefreshAsync();
         }
 
+        return host;
+    }
+
+    private static async Task<GoldenHost> RecordScrollAsync()
+    {
+        var state = new GoldenState();
+        var host = new GoldenHost("What a page scrolls to: rows, controls and the ends of a List and a ScrollView that start at their end, and an item of a long list.");
+        await using var app = CreateApp<GoldenScrollPage>(state);
+        await app.StartAsync(host);
+        for (state.Step = 1; state.Step < 13; state.Step++)
+        {
+            await state.RefreshAsync();
+            if (state.Step == 4)
+            {
+                await app.DispatchEventAsync(host.Tree.Root.Single("List").Events["scrolledto"], "scrolledto", "2");
+            }
+        }
+
+        var virtualize = host.Tree.Root.Single("Virtualize");
+        await app.DispatchEventAsync(virtualize.Events["range"], "range", "56 59");
+        await app.DispatchEventAsync(virtualize.Events["scrolledto"], "scrolledto", "1");
         return host;
     }
 

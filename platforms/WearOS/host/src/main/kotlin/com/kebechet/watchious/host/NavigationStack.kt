@@ -120,6 +120,7 @@ internal fun ScreenContent(page: UiNode, edges: ScreenEdges, dispatch: EventDisp
         PageBackground(page) {
             WithScreenLevel {
                 if (page.hasScreenScaffold()) {
+                    PerformScrollRequests(page, dispatch)
                     children.forEach { child ->
                         key(child.node.id) { FillingNode(child.node, dispatch, child.modifier()) }
                     }
@@ -129,6 +130,7 @@ internal fun ScreenContent(page: UiNode, edges: ScreenEdges, dispatch: EventDisp
                     val pageHeight = rememberPageHeight(page)
                     if (stepper != null) {
                         // Material's stepper has its button where the time is, but not on the dimmed screen.
+                        PerformScrollRequests(page, dispatch)
                         ScreenScaffold(timeText = if (LocalIsAmbient.current) null else ({})) {
                             key(stepper.id) { RenderNode(stepper, dispatch, LayoutParent.SCREEN) }
                         }
@@ -137,6 +139,7 @@ internal fun ScreenContent(page: UiNode, edges: ScreenEdges, dispatch: EventDisp
                             if (pageHeight.isTooSmall) {
                                 WatchScrollView(page, dispatch, pageHeight)
                             } else {
+                                PerformScrollRequests(page, dispatch)
                                 RoundScreen {
                                     if (!edges.isEmpty) {
                                         EdgesPage(dispatch) { PageContent(page, edges.toolbar, pageHeight, dispatch) }

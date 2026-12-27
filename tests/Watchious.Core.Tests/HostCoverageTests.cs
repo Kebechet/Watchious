@@ -244,11 +244,11 @@ public partial class HostCoverageTests
         return names;
     }
 
-    // The attributes that a method of View, TextControl or TextInput adds to each control that calls it.
+    // The attributes that a method of View, TextControl, TextInput or ScrollableView adds to each control that calls it.
     private static string SharedAttributes(string method)
     {
         var folder = Path.Combine(Root, "src", "Watchious.Controls", "Controls");
-        var source = string.Concat(new[] { "View.cs", "TextControl.cs", "TextInput.cs" }.Select(file => File.ReadAllText(Path.Combine(folder, file))));
+        var source = string.Concat(new[] { "View.cs", "TextControl.cs", "TextInput.cs", "ScrollableView.cs" }.Select(file => File.ReadAllText(Path.Combine(folder, file))));
         var start = source.IndexOf($"void {method}(", StringComparison.Ordinal);
         return source[start..source.IndexOf("    }", start, StringComparison.Ordinal)];
     }
@@ -295,7 +295,7 @@ public partial class HostCoverageTests
     [GeneratedRegex(@"OpenElement\(\d+,\s*(nameof\((?<name>\w+)\)|""(?<name>[\w.]+)"")\)")]
     private static partial Regex OpenElement();
 
-    [GeneratedRegex(@"\b(?<method>AddViewAttributes|AddTextAttributes|AddInputAttributes|AddTextColor)\(builder(, TextColor)?\);")]
+    [GeneratedRegex(@"\b(?<method>AddViewAttributes|AddTextAttributes|AddInputAttributes|AddTextColor|AddScrollAttributes)\(builder(, \w+)?\);")]
     private static partial Regex SharedAttributesCall();
 
     [GeneratedRegex(@"AddAttribute\([\w +]+,\s*(nameof\((?<name>\w+)\)|""(?<name>\w+)"")")]

@@ -45,6 +45,7 @@ final class UiTree {
             throw PatchError.damagedTree
         }
 
+        var requests: [(node: UiNode, name: String)] = []
         while buffer.hasRemaining {
             let operation = try buffer.readUInt8()
             let id = try buffer.readUInt32()
@@ -58,7 +59,11 @@ final class UiTree {
             case 3:
                 let name = try buffer.readString() ?? ""
                 let value = try buffer.readString()
-                try find(id).attributes[name] = value
+                let node = try find(id)
+                node.attributes[name] = value
+                if ScrollRequest.names.contains(name) {
+                    requests.append((node, name))
+                }
             case 4:
                 let name = try buffer.readString() ?? ""
                 try find(id).attributes.removeValue(forKey: name)
@@ -80,6 +85,7 @@ final class UiTree {
                     throw PatchError.invalidIndex(index)
                 }
                 parent.children.insert(child, at: Int(index))
+                child.parent = parent
             case 9:
                 let index = try buffer.readInt32()
                 let parent = try find(id)
@@ -102,10 +108,20 @@ final class UiTree {
                 throw PatchError.unknownOperation(operation)
             }
         }
+        // Now each control has its place in the tree.
+        for (node, name) in requests {
+            if let request = ScrollRequest(of: node, name) {
+                request.container?.scrollRequests.append(request)
+            }
+        }
         isDamaged = false
     }
 
     private func clear() {
+        // They hold on to their controls.
+        for node in nodes.values where !node.scrollRequests.isEmpty {
+            node.scrollRequests.removeAll()
+        }
         root.children.removeAll()
         nodes = [root.id: root]
     }
@@ -125,6 +141,9 @@ final class UiTree {
 
     private func forget(_ node: UiNode) {
         nodes.removeValue(forKey: node.id)
+        if !node.scrollRequests.isEmpty {
+            node.scrollRequests.removeAll()
+        }
         for child in node.children {
             forget(child)
         }

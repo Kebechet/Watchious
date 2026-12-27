@@ -29,8 +29,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
@@ -54,6 +56,7 @@ internal fun WatchiousScreen(root: UiNode, error: HostError?, onDismissError: ()
                 AppScaffold(Modifier.semantics { testTagsAsResourceId = true }) {
                     RenderNodes(root.children, dispatch)
                 }
+                PerformScrollRequests(root, dispatch)
                 ErrorDialog(error, stack?.attribute("ErrorText"), onDismissError)
             }
         }
@@ -226,7 +229,9 @@ internal fun UnknownNode(node: UiNode, name: String, dispatch: EventDispatch, mo
 // Or a page that needs more height than there is, which pageHeight knows.
 @Composable
 internal fun WatchScrollView(node: UiNode, dispatch: EventDispatch, pageHeight: PageHeight? = null) {
-    val scrollState = rememberScrollState()
+    val scrollState = rememberScrollState(if (node.startsAtEnd()) Int.MAX_VALUE else 0)
+    val scroll = remember(scrollState) { ColumnScroll(scrollState) }
+    rememberFollowsEnd(node, scrollState, scroll, dispatch)
     val crown = rememberScreenCrown(scrollState, controlIsFirst = pageHeight != null && LocalScreenCrown.current == null)
     // How far down the content ends in what scrolls, without the padding below it.
     var contentBottom by remember { mutableIntStateOf(0) }
@@ -241,6 +246,10 @@ internal fun WatchScrollView(node: UiNode, dispatch: EventDispatch, pageHeight: 
         val lastRow = toolbar.bottomRow?.node ?: node.edgeRow { it.lastOrNull() }
         val top = maxOf(contentPadding.calculateTopPadding(), firstRow?.minimumTopPadding() ?: 0.dp)
         val bottom = maxOf(contentPadding.calculateBottomPadding(), lastRow?.minimumBottomPadding() ?: 0.dp)
+        with(LocalDensity.current) {
+            scroll.top = top.toPx()
+            scroll.bottom = bottom.toPx()
+        }
         val takenSwipes = LocalTakenSwipes.current + setOf("Up", "Down")
         CompositionLocalProvider(LocalScreenCrown provides crown, LocalRoundArea provides roundArea, LocalTakenSwipes provides takenSwipes) {
             Box(
@@ -248,6 +257,7 @@ internal fun WatchScrollView(node: UiNode, dispatch: EventDispatch, pageHeight: 
                     .fillMaxSize()
                     .screenCrown(crown, RotaryScrollableDefaults.behavior(scrollState))
                     .verticalScroll(scrollState)
+                    .onGloballyPositioned { scroll.content = it }
                     .roundArea(roundArea)
                     .padding(bottom = bottom),
             ) {
