@@ -612,8 +612,8 @@ A page then writes `StepsWidget.Show(Steps.Today)` between `#if WATCHOS` and `#e
 - The preview and [live mode](../README.md#preview-inspector-and-live-mode) don't show it. In the simulator, press the crown and
   turn it to see the Smart Stack.
 
-What else the item can say: [the SDK's README](../src/Watchious.Sdk/README.md#widget-extensions-on-watchos). Cards with a layout of
-their own from C#, without Swift, are planned: https://github.com/Kebechet/Watchious/issues/62.
+What else the item can say: [the SDK's README](../src/Watchious.Sdk/README.md#widget-extensions-on-watchos). Without Swift,
+[a card](#cards) in one of Watchious's own layouts goes into the Smart Stack too.
 
 ## Where the two watches differ
 
