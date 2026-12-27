@@ -2,14 +2,14 @@
 # Makes what signs an App Store package of a watch app: a certificate and the provisioning profiles of the watch app and of the
 # iPhone app around it. Everything is like Apple's but for the trust, so a build takes them and the App Store doesn't.
 #
-#   .github/scripts/make-test-signing.sh <folder> <team id> <iPhone app's bundle id> <watch app's bundle id> [<extension's bundle id>]
+#   .github/scripts/make-test-signing.sh <folder> <team id> <iPhone app's bundle id> <watch app's bundle id> [<extension's bundle id>...]
 #
-# It writes certificate.pem, key.pem, certificate.p12 (password: test), and watch.mobileprovision, container.mobileprovision and, for an
-# extension of the watch app, extension.mobileprovision, whose content is also in watch.plist, container.plist and extension.plist.
+# It writes certificate.pem, key.pem, certificate.p12 (password: test), and watch.mobileprovision, container.mobileprovision and, for each
+# extension of the watch app, one with the last part of its id as the name. Their content is also in watch.plist and so on.
 set -euo pipefail
 
-if [ $# -ne 4 ] && [ $# -ne 5 ]; then
-    echo "usage: $0 <folder> <team id> <iPhone app's bundle id> <watch app's bundle id> [<extension's bundle id>]" >&2
+if [ $# -lt 4 ]; then
+    echo "usage: $0 <folder> <team id> <iPhone app's bundle id> <watch app's bundle id> [<extension's bundle id>...]" >&2
     exit 2
 fi
 FOLDER="$1"
@@ -63,4 +63,7 @@ PLIST
 }
 make_profile container "$3"
 make_profile watch "$4"
-[ -z "${5:-}" ] || make_profile extension "$5"
+shift 4
+for id; do
+    make_profile "${id##*.}" "$id"
+done

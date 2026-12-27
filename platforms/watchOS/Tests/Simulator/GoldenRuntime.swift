@@ -145,6 +145,11 @@ final class GoldenRuntime: @unchecked Sendable {
             problems.append(problem)
         }
 
+        if let pictures {
+            problems += DispatchQueue.main.sync {
+                MainActor.assumeIsolated { ComplicationPictures.compare(with: pictures, from: URL(filePath: Self.argument("complications"))) }
+            }
+        }
         problems += DispatchQueue.main.sync { unexpectedEvents }
         let unread = DispatchQueue.main.sync { sent.subtracting(read).subtracting(Self.notForThisHost) }
         for name in unread.sorted() where !name.hasPrefix("Wear.") {

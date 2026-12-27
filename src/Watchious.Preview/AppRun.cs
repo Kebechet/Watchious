@@ -194,6 +194,8 @@ internal sealed class AppRun : IAsyncDisposable
 
     public PreviewLocalNotifications Notifications => _app.Services.GetRequiredService<PreviewLocalNotifications>();
 
+    public SimulatedWatchFace WatchFace => _app.Services.GetRequiredService<SimulatedWatchFace>();
+
     // Neither the start nor a handler is awaited, as on the watch hosts: the client's messages are read on, so a page
     // whose OnInitializedAsync keeps running, or a handler that waits for a later click, can't hold up the clicks or
     // the end of the run, which disposes the app. The start runs on the thread pool, as the first render runs the

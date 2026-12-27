@@ -21,6 +21,21 @@
   <data name="WarmUpSet" xml:space="preserve">
     <value>مجموعة الإحماء</value>
   </data>
+  <data name="Taps" xml:space="preserve">
+    <value>النقرات</value>
+  </data>
+  <data name="TapsOfGoal" xml:space="preserve">
+    <value>النقرات: {0} من {1}</value>
+  </data>
+  <data name="Break" xml:space="preserve">
+    <value>استراحة</value>
+  </data>
+  <data name="BreakEndsIn" xml:space="preserve">
+    <value>تنتهي بعد {0}</value>
+  </data>
+  <data name="NoBreak" xml:space="preserve">
+    <value>لا استراحة</value>
+  </data>
   <data name="Summary" xml:space="preserve">
     <value>الملخص</value>
   </data>

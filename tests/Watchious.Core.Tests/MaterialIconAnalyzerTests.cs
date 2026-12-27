@@ -76,6 +76,30 @@ public class MaterialIconAnalyzerTests
         diagnostic.Location.GetLineSpan().StartLinePosition.Line.ShouldBe(2);
     }
 
+    [Theory]
+    [InlineData("new Image { MaterialIcon = name }", "WATCHIOUS016")]
+    [InlineData("new Image { MaterialIcon = name.Length > 3 ? \"Hiking\" : \"Pool\" }", "WATCHIOUS016")]
+    [InlineData("new Image { MaterialIcon = \"Foggy\" }", "WATCHIOUS039")]
+    [InlineData("new Image { MaterialIcon = \"Hiking\" }", null)]
+    [InlineData("new Image { MaterialIcon = @\"Hiking\" }", null)]
+    [InlineData("new Image { MaterialIcon = null }", null)]
+    [InlineData("new Own { MaterialIcon = name }", null)]
+    public async Task NameInCode_IsCheckedToo(string creation, string? id)
+    {
+        // Arrange
+        var code = $$"""
+            using Watchious.Controls;
+            class Own { public string MaterialIcon { get; set; } }
+            class Icons { object Create(string name) => {{creation}}; }
+            """;
+
+        // Act
+        var diagnostics = await AnalyzeAsync("", code: code);
+
+        // Assert
+        diagnostics.Select(diagnostic => diagnostic.Id).ShouldBe(id is null ? [] : [id]);
+    }
+
     [Fact]
     public async Task ListedNameThatComposeDoesNotHave_Warns()
     {
@@ -102,12 +126,12 @@ public class MaterialIconAnalyzerTests
         diagnostics.ShouldBeEmpty();
     }
 
-    private static Task<ImmutableArray<Diagnostic>> AnalyzeAsync(string page, Dictionary<string, string>? properties = null)
+    private static Task<ImmutableArray<Diagnostic>> AnalyzeAsync(string page, Dictionary<string, string>? properties = null, string code = "")
     {
         var references = new[] { typeof(object).Assembly, typeof(Image).Assembly };
         var compilation = CSharpCompilation.Create(
             "App",
-            [],
+            [CSharpSyntaxTree.ParseText(code)],
             references.Select(assembly => MetadataReference.CreateFromFile(assembly.Location)),
             new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
         var options = new AnalyzerOptions([new RazorText("Icons.razor", page)], new BuildProperties(properties ?? []));

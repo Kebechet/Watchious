@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Cryptography;
 using Shouldly;
 using Watchious.Controls;
@@ -13,12 +14,15 @@ public class CounterTests
     {
         // Arrange
         await using var watch = await CounterWatch.StartAsync();
+        // The app keeps it, so on a watch it can be the one of an earlier run.
+        var text = watch.FindAll<Label>().Select(label => label.Text).First(text => text.StartsWith("Count: "));
+        var count = int.Parse(text["Count: ".Length..], CultureInfo.InvariantCulture);
 
         // Act
         await watch.Find<Button>("+1").TapAsync();
 
         // Assert
-        watch.Find<Label>("Count: 1").IsShown.ShouldBeTrue();
+        watch.Find<Label>($"Count: {count + 1}").IsShown.ShouldBeTrue();
     }
 
     [Fact]

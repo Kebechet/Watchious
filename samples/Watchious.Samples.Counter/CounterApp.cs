@@ -2,6 +2,7 @@ using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Watchious.Essentials;
+using Watchious.Glance;
 using Watchious.Health;
 using Watchious.Hosting;
 using Watchious.Messaging;
@@ -56,6 +57,8 @@ public static class CounterApp
                 .AddChannel(new NotificationChannel(NotificationsPage.UrgentChannel, texts["Urgent"]) { Level = NotificationInterruptionLevel.TimeSensitive })
                 .AddChannel(new NotificationChannel(NotificationsPage.ChimeChannel, texts["Chime"]) { Sound = "chime" });
         });
+        builder.AddComplication<TapsComplication>(TapsComplication.Id);
+        builder.AddComplication<BreakComplication>(BreakComplication.Id);
         builder.AddBackgroundTask<SyncTask>(SyncTask.Id);
         builder.AddBackgroundTransferHandler<TransferLog>();
         builder.Services.AddSingleton<SessionLog>();

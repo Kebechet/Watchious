@@ -372,7 +372,7 @@ public class LiveTests
         var options = new WatchiousLiveOptions { Url = "http://127.0.0.1:0", AccessToken = Token };
         options.ImagesDirectory = images ?? options.ImagesDirectory;
         options.FontsDirectory = fonts ?? options.FontsDirectory;
-        var server = WatchiousLive.Start(CounterApp.CreateWatchiousApp, options);
+        var server = WatchiousLive.Start(SampleApp.CreateOnNewWatch, options);
         await server.StartAsync(cancellationToken);
         return server;
     }
@@ -392,14 +392,22 @@ public class LiveTests
         return page;
     }
 
+    // Without the app's complications, which come whenever it has asked for their entries.
     private static async Task<JsonElement> ReceiveAsync(ClientWebSocket page, CancellationToken cancellationToken)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(TimeSpan.FromSeconds(10));
-        var buffer = new byte[8192];
-        var result = await page.ReceiveAsync(buffer, timeout.Token);
-        result.EndOfMessage.ShouldBeTrue();
-        return JsonDocument.Parse(buffer.AsMemory(0, result.Count)).RootElement;
+        while (true)
+        {
+            var buffer = new byte[8192];
+            var result = await page.ReceiveAsync(buffer, timeout.Token);
+            result.EndOfMessage.ShouldBeTrue();
+            var message = JsonDocument.Parse(buffer.AsMemory(0, result.Count)).RootElement;
+            if (!message.TryGetProperty("complication", out _))
+            {
+                return message;
+            }
+        }
     }
 
     private static bool IsPlusOne(UiNode node)

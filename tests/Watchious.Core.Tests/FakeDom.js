@@ -9,6 +9,7 @@ const performance = { now: () => 0 };
 window.warnings = [];
 window.setTimeout = () => 0;
 window.clearTimeout = () => { };
+window.setInterval = () => 0;
 window.addEventListener = () => {};
 
 // Never loads.

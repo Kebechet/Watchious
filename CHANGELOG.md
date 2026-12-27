@@ -179,9 +179,12 @@ Without the two labels the app has the name that `ApplicationTitle` in the proje
   both watches, and the code for it (https://github.com/Kebechet/Watchious/issues/89).
 - [Which versions get fixes](README.md#support), how fast Watchious follows a new Xcode or .NET, and
   [how to report a vulnerability](SECURITY.md) (https://github.com/Kebechet/Watchious/issues/89).
-- **Complications and Smart Stack widgets on an Apple Watch**, written in Swift: `WatchiousWatchOSExtension` names the folder, and the build
-  compiles, signs and packs the widget extension with the app
-  ([how](docs/system-integration.md#complications-and-widgets-on-an-apple-watch), https://github.com/Kebechet/Watchious/issues/60).
+- **Complications from C#, on both watches:** the new package `Kebechet.Watchious.Glance` puts a text, a ring, an icon or a time that counts on
+  the watch face, and on an Apple Watch into the Smart Stack too. The build makes what the watches need for it, and the preview shows them
+  ([how](docs/system-integration.md#complications), https://github.com/Kebechet/Watchious/issues/61).
+- **Widgets of your own on an Apple Watch**, written in Swift: `WatchiousWatchOSExtension` names the folder, and the build compiles, signs
+  and packs the widget extension with the app
+  ([how](docs/system-integration.md#a-widget-of-your-own-on-an-apple-watch), https://github.com/Kebechet/Watchious/issues/60).
 - Signing for an Apple Watch by itself (https://github.com/Kebechet/Watchious/issues/88), pictures for the stores, workflows that
   upload to both, and [the way there](docs/shipping.md) (https://github.com/Kebechet/Watchious/issues/90, https://github.com/Kebechet/Watchious/issues/97).
 - `dotnet new watchious` has `--platforms`, `--framework` and `--tests` (https://github.com/Kebechet/Watchious/issues/82,
@@ -191,6 +194,8 @@ Without the two labels the app has the name that `ApplicationTitle` in the proje
 
 ### Fixed
 
+- A release build of a Wear OS app keeps a `MaterialIcon` that only its C# code names, and the build warns about such a name that isn't written
+  out there too (https://github.com/Kebechet/Watchious/issues/61).
 - Wear OS: Release builds had no internet (https://github.com/Kebechet/Watchious/issues/48), and every second one could crash at the start or
   lose the heart rate (https://github.com/Kebechet/Watchious/issues/170, https://github.com/Kebechet/Watchious/issues/200,
   https://github.com/Kebechet/Watchious/issues/287).

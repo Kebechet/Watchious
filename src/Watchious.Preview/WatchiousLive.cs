@@ -146,7 +146,7 @@ public static class WatchiousLive
         web.UseWebSockets();
 
         web.MapGet("/", () => Results.Content(PageResources.ReadWithSimulation("live.html", options.SimulationDirectory), "text/html"));
-        web.MapPageResources("live.js", "simulation.js", "preview.css");
+        web.MapPageResources("live.js", "icons.js", "complications.js", "simulation.js", "preview.css", PageResources.IconFont);
         web.MapRunningCode();
         web.MapGet("/images", () => PreviewImages.List(options.ImagesDirectory));
         web.MapGet("/fonts", () => PreviewFonts.List(options.FontsDirectory));
@@ -415,6 +415,7 @@ internal sealed class LiveSession : IAsyncDisposable
     public void ShowOnPages()
     {
         _run.Notifications.ShowAgain();
+        _run.WatchFace.ShowAgain();
     }
 
     // The messages after the received sequence number: first those the live host may have lost, then what the app sent
