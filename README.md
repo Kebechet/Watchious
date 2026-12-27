@@ -806,8 +806,9 @@ touches the content, as with a `Picker`, or [until the page gives it the crown](
 </DigitalCrownRotation>
 ```
 
-- `Sensitivity` says how far the crown turns for one step: `High` (the least, and the default), `Medium` or `Low`, for a few values that are
-  chosen with care.
+- `Sensitivity` says how far the crown turns for one step. The default, `High`, gets far with one turn: about 75 steps on an Apple Watch and
+  24 on Wear OS, one for each click. `Medium` is for values that should be easy to hit, such as minutes, with 12 steps a turn, and `Low` for
+  a few that are chosen with care, with 4.
 - With `IsContinuous` the value goes on at `From` after `Through`, and the other way round, as on a clock. Otherwise it stays there.
 - `OnIdle` runs once the crown has come to rest, half a second after it last changed the value: the moment to save it or to ask a server.
 - `IsHapticFeedbackEnabled="false"` turns off the click of each step.
@@ -1113,15 +1114,16 @@ On a page that scrolls, the crown scrolls it until the user touches a `DigitalCr
 
 ```razor
 <List>
-    <DigitalCrownRotation IsFocused="true" @bind-Value="minutes" From="1" Through="60" IsContinuous="true" Description="Minutes">
+    <DigitalCrownRotation IsFocused="true" @bind-Value="minutes" From="1" Through="60" IsContinuous="true"
+                          Sensitivity="CrownSensitivity.Medium" Description="Minutes">
         <Label Style="TextStyle.LargeNumeral">@(minutes):00</Label>
     </DigitalCrownRotation>
     <Button Text="Start" OnClick="Start" />
 </List>
 ```
 
-- The user can always take the crown elsewhere: a touch on another control gives it to that one, and a touch beside them to the page, which
-  scrolls again.
+- The user can always take the crown elsewhere: a touch on another control gives it to that one, and a finger that scrolls the page to the
+  page. On Wear OS a touch beside the controls does that already.
 - `@bind-IsFocused` tells the page about it, for example to frame the chosen value, and moves the crown when the page changes it: after the
   hours are set, to the minutes. Only one control has it. Without `@bind-` only a change of `IsFocused` moves it, not each new render.
 - Where nothing scrolls and no control has `IsFocused`, the first one has the crown.

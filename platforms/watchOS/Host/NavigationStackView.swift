@@ -216,6 +216,14 @@ struct ScreenView: View {
     let node: UiNode
     let screen: Screen
     let store: WatchiousStore
+    @State private var crown: PageCrown
+
+    init(node: UiNode, screen: Screen, store: WatchiousStore) {
+        self.node = node
+        self.screen = screen
+        self.store = store
+        _crown = State(initialValue: PageCrown(page: node, store: store))
+    }
 
     var body: some View {
         // The tabs show what is around the content.
@@ -242,6 +250,8 @@ struct ScreenView: View {
                         }
                         .environment(\.watchiousLayoutParent, .column)
                         .environment(\.watchiousPageHeight, .scrolling)
+                        .onAppear { crown.isTooHigh = true }
+                        .onDisappear { crown.isTooHigh = false }
                     }
                     .modifier(ScrollRequestsModifier(node: node, store: store, proxy: proxy))
                 }
@@ -249,6 +259,7 @@ struct ScreenView: View {
         }
         .environment(\.watchiousScreen, screen)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .modifier(CrownReceiver(crown: crown, page: screen.page, store: store))
         // An empty title would still move the content down. Behind the content, it comes and goes without a new page's views.
         .background {
             if let title = shown.title {
