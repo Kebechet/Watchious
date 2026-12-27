@@ -473,7 +473,7 @@ internal class AnimationsTest {
 
         change {
             page.children.clear()
-            page.children += node("List", "Transition" to "Opacity", "Animation" to "Linear 1").with(box("Background" to "#FF0000FF"))
+            page.children += node("List", "Transition" to "Opacity", "Animation" to "Linear 1").with(label("Above"), label("In the middle"), box("Background" to "#FF0000FF"))
         }
         compose.onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate)).assertDoesNotExist()
         advance(500)

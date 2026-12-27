@@ -1070,6 +1070,8 @@ about it:
   when a wide control such as a `Button` is there. On top of that, each control in a page or `ScrollView` that stands near the top
   or bottom, and the first and last row of a `List`, gets only the width that the screen has there: a button gets narrower, and
   a long text takes more lines.
+- **The rows of a `List` on Wear OS** get smaller and fainter near the top and bottom of the screen, as in the watch's own apps. They keep
+  their size when the user has reduced motion, and in a `ScrollView`. watchOS does it its own way.
 - **Text that doesn't fit** gets smaller instead of breaking a word into two or, on Wear OS, losing its last line, as can happen on a small
   watch with the largest text of the watch's settings. It never gets smaller than 12 points or dp; what is too long even then, such as a web
   address, keeps its size. A control with `MaxLines` or a `LineBreakMode` still cuts its text off as you say, and a `LabeledContent` puts its
@@ -3264,7 +3266,8 @@ Robolectric).
 The C# tests also record what each page of the Counter sample and of the template's app sends, in `artifacts/sample-pages`. After them, both
 hosts can scroll through these pages with the largest text of the watch's settings and look for what a user couldn't read or touch:
 
-- The Wear OS tests do it on a small and a large watch. They fail when a control takes touches on less than 48x48 dp or stands too close to
+- The Wear OS tests do it on a small and a large watch. They fail when a control takes touches on less than 48x48 dp (where it is drawn in
+  its full size, and not smaller at the edge of a `List`) or stands too close to
   another one, a text is smaller than 12 dp, cut off or broken within a word, or something can't be brought onto the round screen as a whole. The
   pictures of all pages are in `artifacts/sample-pictures` afterwards, and in CI in the artifact `sample-pages-wearos`.
 - `.github/scripts/watchos-golden.sh <work folder> --pages` does it on the smallest Apple Watch, with Bold Text. It fails when a text is cut off,

@@ -48,6 +48,10 @@ import androidx.wear.compose.material3.CircularProgressIndicatorDefaults
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Picker
 import androidx.wear.compose.material3.PickerDefaults
+import androidx.wear.compose.material3.SurfaceTransformation
+import androidx.wear.compose.material3.lazy.TransformationSpec
+import androidx.wear.compose.material3.lazy.rememberTransformationSpec
+import androidx.wear.compose.material3.lazy.transformedHeight
 import androidx.wear.compose.material3.rememberPickerState
 import kotlin.math.roundToInt
 
@@ -79,6 +83,7 @@ internal fun WatchList(node: UiNode, dispatch: EventDispatch) {
     }
     TellShownRows(state, items, dispatch)
     val roundArea = rememberRoundArea()
+    val transformation = rememberTransformationSpec()
     EdgesScreenScaffold(state, crown, dispatch) { contentPadding: PaddingValues ->
         CompositionLocalProvider(LocalScreenCrown provides crown, LocalTakenSwipes provides LocalTakenSwipes.current + setOf("Up", "Down")) {
             // The list's own crown handling, like ScrollView's, so that it can let a Picker have the crown.
@@ -110,7 +115,8 @@ internal fun WatchList(node: UiNode, dispatch: EventDispatch) {
                         } else {
                             Modifier
                         }
-                        val rowModifier = if (rowsMove.value && canMove()) moving(row).then(edgeModifier) else edgeModifier
+                        val movingModifier = if (rowsMove.value && canMove()) moving(row).then(edgeModifier) else edgeModifier
+                        val rowModifier = movingModifier.then(transformed(transformation))
                         if (item.toolbarItems.isNotEmpty()) {
                             ToolbarRow(item.toolbarItems, dispatch, rowModifier)
                         } else if (row.type == "Virtualize") {
@@ -156,6 +162,13 @@ private fun TransformingLazyColumnItemScope.moving(row: UiNode): Modifier {
     val fade = if (row.hasTransition()) row.animation() ?: DEFAULT_ANIMATION else null
     return Modifier.animateItem(fadeInSpec = fade, placementSpec = DEFAULT_MOVE, fadeOutSpec = fade)
 }
+
+// Rows get smaller and fainter towards the top and bottom of the screen, as in the watch's own apps, and closer to each other by what they
+// lose in height. The whole row does, whatever is in it, so its controls don't get a SurfaceTransformation of their own.
+private fun TransformingLazyColumnItemScope.transformed(spec: TransformationSpec): Modifier =
+    Modifier.transformedHeight(this, spec).graphicsLayer {
+        with(SurfaceTransformation(spec)) { applyContainerTransformation() }
+    }
 
 // Far below the middle of the screen, where the list puts an item by itself. It corrects that to the top.
 private const val TO_TOP = -1_000_000

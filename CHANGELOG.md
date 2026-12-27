@@ -71,6 +71,8 @@ Without the two labels the app has the name that `ApplicationTitle` in the proje
 
 - The build stops at a control or a parameter that doesn't exist, and warns about HTML (https://github.com/Kebechet/Watchious/issues/341) and
   about a `MaterialIcon` that Compose doesn't have (https://github.com/Kebechet/Watchious/issues/355).
+- The rows of a `List` on Wear OS get smaller and fainter near the top and bottom of the screen, as in the watch's own apps
+  (https://github.com/Kebechet/Watchious/issues/129).
 - Dialogs: alert, action sheet, prompt and confirmations that close by themselves (https://github.com/Kebechet/Watchious/issues/55, https://github.com/Kebechet/Watchious/issues/112).
 - `Card`, `Slider`, `Stepper`, `Editor`, `IconButton`, `TabView`, `Grid`, `ZStack`, `Spacer`, `ViewThatFits`, `Section`, `LabeledContent` and
   `Virtualize` for long lists (https://github.com/Kebechet/Watchious/issues/123, https://github.com/Kebechet/Watchious/issues/124,

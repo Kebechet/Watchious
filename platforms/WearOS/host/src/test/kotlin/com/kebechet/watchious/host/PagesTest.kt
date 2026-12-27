@@ -117,8 +117,8 @@ internal class PagesTest(private val folder: String, private val name: String, p
             val name = "\"${node.name()}\""
             val touch = node.touchBoundsInRoot
             // A list draws the rows at its edges smaller, and at the screen's edges only a part of a control is left.
-            val width = maxOf(touch.width, node.size.width.toFloat()) / DENSITY
-            val height = maxOf(touch.height, node.size.height.toFloat()) / DENSITY
+            val width = maxOf(touch.width / node.scale, node.size.width.toFloat()) / DENSITY
+            val height = maxOf(touch.height / node.scale, node.size.height.toFloat()) / DENSITY
             val isWhole = touch.top > 0 && touch.bottom < pixels
             if (isWhole && (width < SMALLEST_TARGET - 0.5f || height < SMALLEST_TARGET - 0.5f)) {
                 findings += "$name takes touches on only $width x $height dp"
@@ -170,7 +170,7 @@ internal class PagesTest(private val folder: String, private val name: String, p
             }
             if (!isInWheel) {
                 val bounds = Rect(layout.getLineLeft(line), layout.getLineTop(line), layout.getLineRight(line), layout.getLineBottom(line))
-                reached.merge("Line ${line + 1} of \"$text\"", isInCircle(bounds.translate(node.positionInRoot), inset = 0f), Boolean::or)
+                reached.merge("Line ${line + 1} of \"$text\"", isInCircle(bounds.scaled(node.scale).translate(node.positionInRoot), inset = 0f), Boolean::or)
             }
         }
     }
@@ -187,11 +187,13 @@ internal class PagesTest(private val folder: String, private val name: String, p
     // The corners of a control are round, and may lie outside the screen.
     private fun isOnScreen(node: SemanticsNode): Boolean {
         val bounds = node.boundsInRoot
-        val isWhole = bounds.width >= node.size.width - 1 && bounds.height >= node.size.height - 1
+        val isWhole = bounds.width >= node.drawnSize.width - 1 && bounds.height >= node.drawnSize.height - 1
         // An edge button spans the screen, whose shape it has.
         val isEdgeButton = bounds.width == pixels.toFloat()
         return isWhole && (isEdgeButton || isInCircle(bounds, inset = minOf(bounds.width, bounds.height) * 0.29f))
     }
+
+    private fun Rect.scaled(scale: Float) = Rect(topLeft * scale, size * scale)
 
     private fun isInCircle(bounds: Rect, inset: Float): Boolean {
         val middle = pixels / 2f
