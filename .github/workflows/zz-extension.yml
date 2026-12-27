@@ -1,0 +1,56 @@
+name: Extension experiment
+on:
+  push:
+    branches: ["experiment/extension-*"]
+permissions:
+  contents: read
+concurrency:
+  group: extension-experiment-4
+  cancel-in-progress: true
+jobs:
+  extension:
+    runs-on: xcode-27
+    timeout-minutes: 50
+    env:
+      XCODE_VERSION: '27.2'
+      SAMPLE: samples/Watchious.Samples.Counter.App/Watchious.Samples.Counter.App.csproj
+    steps:
+      - uses: actions/checkout@v7
+      - run: sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app"
+      - run: |
+          set -euo pipefail
+          install_dir="$RUNNER_TEMP/dotnet"
+          curl -sSL https://dot.net/v1/dotnet-install.sh -o "$RUNNER_TEMP/dotnet-install.sh"
+          bash "$RUNNER_TEMP/dotnet-install.sh" --version 10.0.404 --install-dir "$install_dir" --no-path
+          echo "DOTNET_ROOT=$install_dir" >> "$GITHUB_ENV"
+          echo "$install_dir" >> "$GITHUB_PATH"
+          "$install_dir/dotnet" workload install ios android --version 10.0.404
+      - name: Build for the simulator
+        run: |
+          set -euo pipefail
+          dotnet build "$SAMPLE" -f net10.0-watchos -nologo
+          app="$(ls -d samples/Watchious.Samples.Counter.App/bin/Debug/net10.0-watchos/iossimulator-arm64/*.app)"
+          ls -la "$(dirname "$app")" "$app/PlugIns" "$app/PlugIns/"*.appex
+          for extension in "$app/PlugIns/"*.appex; do
+            plutil -p "$extension/Info.plist"
+            codesign -d --entitlements - "$extension" 2>&1 | head -20
+            find "$extension" -type f
+          done
+          plutil -p "$app/PlugIns/Complications.appex/sk.lproj/Localizable.strings"
+          codesign --verify --strict --deep "$app"
+          codesign -d --entitlements - "$app" 2>&1 | head -40
+          echo "== again"
+          touch started
+          dotnet build "$SAMPLE" -f net10.0-watchos -nologo | grep -i "extension\|Elapsed" || true
+      - run: sed -i '' 's/ -retry-tests-on-failure -test-iterations 2//' .github/scripts/watchos-touches.sh
+      - run: bash .github/scripts/watchos-touches.sh samples/Watchious.Samples.Counter.App/bin/Debug/net10.0-watchos/iossimulator-arm64/*.app "$RUNNER_TEMP/out"
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: extension
+          path: |
+            ${{ runner.temp }}/out/pictures
+            ${{ runner.temp }}/out/xcodebuild.log
+            ${{ runner.temp }}/out/*.txt
+            ${{ runner.temp }}/out/ipa/*.log
+            ${{ runner.temp }}/out/ipa/*.entitlements
