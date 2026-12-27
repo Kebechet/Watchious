@@ -32,6 +32,7 @@ struct ScrollViewNode: View {
                         }
                 }
             }
+            .modifier(TakesCrownBack())
             .modifier(StartsAtEndModifier(node: node, proxy: proxy))
             .modifier(ScrollRequestsModifier(node: node, store: store, proxy: proxy))
         }

@@ -1153,13 +1153,14 @@ On a page that scrolls, the crown scrolls it until the user touches a `DigitalCr
 - The user can always take the crown elsewhere: a touch on another control gives it to that one, and a finger that scrolls the page to the
   page. On Wear OS a touch beside the controls does that already.
 - `@bind-IsFocused` tells the page about it, for example to frame the chosen value, and moves the crown when the page changes it: after the
-  hours are set, to the minutes. Only one control has it. Without `@bind-` only a change of `IsFocused` moves it, not each new render.
+  hours are set, to the minutes, and with `false` back to the page. Only one control has it. Without `@bind-` only a change of `IsFocused`
+  moves it, not each new render.
 - Where nothing scrolls and no control has `IsFocused`, the first one has the crown.
 - ⚠️ Give it to a control that is on the screen as the page opens. One further down a `List` isn't drawn yet, and would take the crown once the
   user scrolls to it.
 - A text field has no `IsFocused`: writing in one opens the watch's keyboard, which is up to the user.
 
-The Counter sample's Timer page sets its minutes this way.
+The Counter sample's Timer page sets its minutes this way, and a button of its Intervals page moves the crown from wheel to wheel.
 
 ### Text input
 
