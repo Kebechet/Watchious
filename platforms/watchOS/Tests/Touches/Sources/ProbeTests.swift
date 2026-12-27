@@ -43,14 +43,17 @@ final class ProbeTests: XCTestCase {
         turn("turned again")
     }
 
-    private func both(_ ways: String...) {
-        for way in ways {
-            for from in [0, 30] { walk("way=\(way)", "container=scroll", "from=\(from)") }
+    private func nudges(_ way: String, _ options: String...) {
+        for option in options {
+            for from in [0, 30, 5000] { walk("way=\(way)", "container=scroll", "from=\(from)", option) }
         }
     }
 
-    func test01() { both("posSame", "posSameLater") }
-    func test02() { both("posHalf") }
-    func test03() { both("proxyVisible") }
-    func test04() { both("proxySame", "proxySameLater") }
+    func test01() { nudges("posNudge", "pause=0") }
+    func test02() { nudges("posNudge", "pause=20") }
+    func test03() { nudges("posNudge", "pause=100") }
+    func test04() { nudges("proxyNudge", "pause=0") }
+    func test05() { nudges("proxyNudge", "pause=20") }
+    func test06() { nudges("proxyNudge", "pause=100") }
+    func test07() { nudges("proxyNudge", "step=0.5") }
 }

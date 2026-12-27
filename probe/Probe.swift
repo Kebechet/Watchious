@@ -15,6 +15,7 @@ struct Options {
     static let container = value("container") ?? "scroll"
     static let pause = Int(value("pause") ?? "") ?? 100
     static let from = Double(value("from") ?? "") ?? 0
+    static let step = Double(value("step") ?? "") ?? 1
     static let given = value("given") != "false"
 }
 
@@ -93,6 +94,7 @@ struct PageView: View {
                 guard Options.given else { return }
                 try? await Task.sleep(for: .seconds(1))
                 if Options.from > 0 {
+                    Log.shared.add("range=\(Int(range))")
                     proxy.scrollTo("content", anchor: UnitPoint(x: 0.5, y: Options.from / range))
                     try? await Task.sleep(for: .seconds(1))
                 }
@@ -154,6 +156,23 @@ struct PageView: View {
         case "scrollId":
             canTurn = false
             scrollNumber += 1
+        case "posNudge", "proxyNudge":
+            canTurn = false
+            let place = offset
+            let near = place + (place >= range - 1 ? -Options.step : Options.step)
+            Log.shared.add("at=\(Int(place))/\(Int(range))")
+            for target in [near, place] {
+                if Options.way == "posNudge" {
+                    position.scrollTo(y: target)
+                } else {
+                    proxy.scrollTo("content", anchor: UnitPoint(x: 0.5, y: target / range))
+                }
+                if target == near, Options.pause > 0 {
+                    try? await Task.sleep(for: .milliseconds(Options.pause))
+                }
+            }
+            try? await Task.sleep(for: .milliseconds(500))
+            Log.shared.add("then=\(offset)")
         case "posSame":
             canTurn = false
             position.scrollTo(y: offset)
@@ -223,7 +242,7 @@ struct PageView: View {
                 .modifier(Position(position: $position))
                 .onScrollGeometryChange(for: CGSize.self) { geometry in
                     CGSize(width: geometry.contentSize.height + geometry.contentInsets.top + geometry.contentInsets.bottom - geometry.containerSize.height,
-                           height: geometry.contentOffset.y)
+                           height: geometry.contentOffset.y + geometry.contentInsets.top)
                 } action: { _, new in
                     range = new.width
                     offset = new.height
