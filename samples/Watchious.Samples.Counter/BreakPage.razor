@@ -2,6 +2,7 @@
 @using Watchious.Glance
 @inherits PageBase
 @inject IComplications Complications
+@inject IGlanceCards Cards
 @inject IPreferences Preferences
 @inject TimeProvider Time
 
@@ -18,7 +19,7 @@
         <Label Style="TextStyle.LargeNumeral" TimerStart="start" TimerEnd="end" />
         <Button Text="End" OnClick="() => SetEndAsync(null)" />
     }
-    <Label Style="TextStyle.Caption">The time that is left is also on a watch face with the complication "Break".</Label>
+    <Label Style="TextStyle.Caption">The time that is left is also on a watch face with the complication "Break", and on the card "Today".</Label>
 </List>
 
 @code {
@@ -38,5 +39,6 @@
         end = newEnd;
         BreakComplication.Save(Preferences, end);
         await Complications.UpdateAsync(BreakComplication.Id);
+        await Cards.UpdateAsync(TodayCard.Id);
     }
 }

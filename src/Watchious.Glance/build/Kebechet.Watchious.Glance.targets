@@ -1,150 +1,195 @@
 <!--
-  The app's complications. A watch lists them, with their names, types and pictures, without starting the app, so the project says them:
+  The app's complications and its cards: the Tiles of Wear OS, and those in the Smart Stack of an Apple Watch. A watch lists them, with their
+  names, types and pictures, without starting the app, so the project says them:
 
     <WatchiousComplication Include="steps" Title="Steps" Description="Your steps today." Types="ShortText;RangedValue;LongText"
                            Icon="Walk" PreviewText="6,240" PreviewValue="0.6" />
     <WatchiousComplication Include="steps" Language="sk" Title="Kroky" Description="Tvoje dnešné kroky." />
 
-  What they show comes from C#: builder.AddComplication<StepsComplication>("steps").
+    <WatchiousGlanceCard Include="today" Title="Today" Description="Your steps and your last workout." Icon="Walk"
+                         PreviewText="6,240" PreviewValue="0.6" />
+    <WatchiousGlanceCard Include="today" Language="sk" Title="Dnes" Description="Tvoje kroky a posledný tréning." />
 
-  For Wear OS the build makes a service for each (WatchiousComplicationService.java), and for watchOS a widget extension with a widget for
-  each (extension/watchOS/). Both read what C# has written: in the app's folder, and through the App Group WatchiousGlanceGroup.
-  The Watchious.Doctor tool writes the files.
+  What they show comes from C#: builder.AddComplication<StepsComplication>("steps") and builder.AddGlanceCard<TodayCard>("today").
+
+  For Wear OS the build makes a service for each (WatchiousComplicationService.java, WatchiousCardService.kt), and for watchOS a widget
+  extension with a widget for each (extension/watchOS/). All read what C# has written: in the app's folder, and through the App Group
+  WatchiousGlanceGroup. The Watchious.Doctor tool writes the files, and Watchious.Images draws the Tiles' pictures for the watch's list.
 -->
 <Project>
 
   <PropertyGroup>
     <WatchiousGlanceGroup Condition="'$(WatchiousGlanceGroup)' == ''">group.$(ApplicationId)</WatchiousGlanceGroup>
     <!-- The package's folder has extension/watchOS/. -->
-    <_WatchiousComplicationSource Condition="'$(_WatchiousComplicationSource)' == ''">$(MSBuildThisFileDirectory)../extension/watchOS/</_WatchiousComplicationSource>
+    <_WatchiousGlanceSource Condition="'$(_WatchiousGlanceSource)' == ''">$(MSBuildThisFileDirectory)../extension/watchOS/</_WatchiousGlanceSource>
     <!-- The extension has this folder's name. -->
-    <_WatchiousComplicationDirectory>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(IntermediateOutputPath)', 'watchious-glance', 'Glance').Replace('\', '/'))/</_WatchiousComplicationDirectory>
+    <_WatchiousGlanceDirectory>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(IntermediateOutputPath)', 'watchious-glance', 'Glance').Replace('\', '/'))/</_WatchiousGlanceDirectory>
+    <_WatchiousTileDirectory>$(_WatchiousGlanceDirectory)../tiles/</_WatchiousTileDirectory>
   </PropertyGroup>
 
   <ItemGroup>
     <WatchiousWatchOSHostSource Include="$(MSBuildThisFileDirectory)..\host\watchOS\*.swift" Condition="Exists('$(MSBuildThisFileDirectory)..\host\watchOS')" />
   </ItemGroup>
 
-  <ItemGroup Condition="'@(WatchiousComplication)' != ''">
+  <ItemGroup Condition="'@(WatchiousComplication)@(WatchiousGlanceCard)' != ''">
     <!-- The property is its provisioning profile for a real watch. Without it, WatchiousExtensionProvision is. -->
-    <WatchiousWatchOSExtension Include="$(_WatchiousComplicationDirectory)" CodesignProvision="$(WatchiousGlanceProvision)" />
+    <WatchiousWatchOSExtension Include="$(_WatchiousGlanceDirectory)" CodesignProvision="$(WatchiousGlanceProvision)" />
     <_WatchiousRemoteProperty Include="WatchiousGlanceProvision" Value="$(WatchiousGlanceProvision.Replace(&quot;'&quot;, &quot;'\''&quot;))"
                               Condition="'$(WatchiousGlanceProvision)' != ''" />
     <WatchiousAppGroup Include="$(WatchiousGlanceGroup)" />
     <!-- For the preview in the watch's list. -->
-    <WatchiousMaterialIcon Include="@(WatchiousComplication->Metadata('MaterialIcon'))" />
+    <WatchiousMaterialIcon Include="@(WatchiousComplication->Metadata('MaterialIcon'));@(WatchiousGlanceCard->Metadata('MaterialIcon'))" />
   </ItemGroup>
 
-  <Target Name="_WatchiousReadComplications" Condition="'@(WatchiousComplication)' != ''">
+  <Target Name="_WatchiousReadGlance" Condition="'@(WatchiousComplication)@(WatchiousGlanceCard)' != ''">
     <ItemGroup>
-      <_WatchiousComplication Include="@(WatchiousComplication)" Condition="'%(WatchiousComplication.Language)' == ''" />
-      <_WatchiousComplicationTranslation Include="@(WatchiousComplication)" Condition="'%(WatchiousComplication.Language)' != ''" />
-      <_WatchiousComplication>
-        <TypeList>$([System.Text.RegularExpressions.Regex]::Replace('%(_WatchiousComplication.Types)', '\s*;\s*', '+').Trim('+').Trim())</TypeList>
-      </_WatchiousComplication>
-      <_WatchiousMisnamedComplication Include="@(_WatchiousComplication)" Condition="!$([System.Text.RegularExpressions.Regex]::IsMatch('%(_WatchiousComplication.Identity)', '^[a-z][a-z0-9_]*$'))" />
-      <_WatchiousUntypedComplication Include="@(_WatchiousComplication)" Condition="!$([System.Text.RegularExpressions.Regex]::IsMatch('%(_WatchiousComplication.TypeList)', '^(ShortText|LongText|RangedValue|GoalProgress|Icon)(\+(ShortText|LongText|RangedValue|GoalProgress|Icon))*$'))" />
-      <_WatchiousUntitledComplication Include="@(_WatchiousComplication)" Condition="'%(_WatchiousComplication.Title)' == ''" />
-      <_WatchiousUnknownComplication Include="@(_WatchiousComplicationTranslation)" Exclude="@(_WatchiousComplication)" />
+      <_WatchiousGlanceItem Include="@(WatchiousComplication)" Element="WatchiousComplication" Kind="complication" />
+      <_WatchiousGlanceItem Include="@(WatchiousGlanceCard)" Element="WatchiousGlanceCard" Kind="card" />
+      <_WatchiousGlanceDeclaration Include="@(_WatchiousGlanceItem)" Condition="'%(_WatchiousGlanceItem.Language)' == ''" />
+      <_WatchiousGlanceTranslation Include="@(_WatchiousGlanceItem)" Condition="'%(_WatchiousGlanceItem.Language)' != ''" />
+      <_WatchiousGlanceDeclaration>
+        <TypeList>$([System.Text.RegularExpressions.Regex]::Replace('%(_WatchiousGlanceDeclaration.Types)', '\s*;\s*', '+').Trim('+').Trim())</TypeList>
+      </_WatchiousGlanceDeclaration>
+      <_WatchiousMisnamedGlance Include="@(_WatchiousGlanceDeclaration)" Condition="!$([System.Text.RegularExpressions.Regex]::IsMatch('%(_WatchiousGlanceDeclaration.Identity)', '^[a-z][a-z0-9_]*$'))" />
+      <_WatchiousUntypedComplication Include="@(_WatchiousGlanceDeclaration)" Condition="'%(_WatchiousGlanceDeclaration.Kind)' == 'complication' And !$([System.Text.RegularExpressions.Regex]::IsMatch('%(_WatchiousGlanceDeclaration.TypeList)', '^(ShortText|LongText|RangedValue|GoalProgress|Icon)(\+(ShortText|LongText|RangedValue|GoalProgress|Icon))*$'))" />
+      <_WatchiousMisvaluedGlance Include="@(_WatchiousGlanceDeclaration)" Condition="'%(_WatchiousGlanceDeclaration.PreviewValue)' != '' And !$([System.Text.RegularExpressions.Regex]::IsMatch('%(_WatchiousGlanceDeclaration.PreviewValue)', '^(0(\.[0-9]+)?|1(\.0+)?)$'))" />
+      <_WatchiousUntitledGlance Include="@(_WatchiousGlanceDeclaration)" Condition="'%(_WatchiousGlanceDeclaration.Title)' == ''" />
+      <!-- A complication and a card may have the same id. -->
+      <_WatchiousGlanceName Include="@(_WatchiousGlanceDeclaration->'%(Element) %(Identity)')" />
+      <_WatchiousUnknownGlance Include="@(_WatchiousGlanceTranslation->'%(Element) %(Identity)')" Exclude="@(_WatchiousGlanceName)" />
     </ItemGroup>
-    <Error Condition="'@(_WatchiousMisnamedComplication)' != ''"
+    <Error Condition="'@(_WatchiousMisnamedGlance)' != ''"
            Code="WATCHIOUS041" HelpLink="$(_WatchiousHelpLink)041" File="$(MSBuildProjectFullPath)"
-           Text="Watchious: the id of a WatchiousComplication has only small letters, digits and _, and starts with a letter, not @(_WatchiousMisnamedComplication, ', ')." />
+           Text="Watchious: the id of a WatchiousComplication or a WatchiousGlanceCard has only small letters, digits and _, and starts with a letter, not @(_WatchiousMisnamedGlance, ', ')." />
     <Error Condition="'@(_WatchiousUntypedComplication)' != ''"
            Code="WATCHIOUS041" HelpLink="$(_WatchiousHelpLink)041" File="$(MSBuildProjectFullPath)"
            Text="Watchious: the Types of the WatchiousComplication @(_WatchiousUntypedComplication, ', ') must be one or more of ShortText, LongText, RangedValue, GoalProgress and Icon, such as Types=&quot;ShortText;RangedValue&quot;." />
-    <Error Condition="'@(_WatchiousUntitledComplication)' != ''"
+    <Error Condition="'@(_WatchiousUntitledGlance)' != ''"
            Code="WATCHIOUS041" HelpLink="$(_WatchiousHelpLink)041" File="$(MSBuildProjectFullPath)"
-           Text="Watchious: the WatchiousComplication @(_WatchiousUntitledComplication, ', ') needs a Title, under which the watch lists it." />
-    <Error Condition="'@(_WatchiousComplication->Count())' != '@(_WatchiousComplication->Distinct()->Count())'"
+           Text="Watchious: the @(_WatchiousUntitledGlance->'%(Element) %(Identity)', ', ') needs a Title, under which the watch lists it." />
+    <Error Condition="'@(_WatchiousMisvaluedGlance)' != ''"
            Code="WATCHIOUS041" HelpLink="$(_WatchiousHelpLink)041" File="$(MSBuildProjectFullPath)"
-           Text="Watchious: two WatchiousComplication items have the same id: @(_WatchiousComplication, ', '). Only one without a Language can have it." />
-    <Error Condition="'@(_WatchiousUnknownComplication)' != ''"
+           Text="Watchious: the PreviewValue of the @(_WatchiousMisvaluedGlance->'%(Element) %(Identity)', ', ') must be from 0 to 1, such as 0.6." />
+    <Error Condition="'@(_WatchiousGlanceName->Count())' != '@(_WatchiousGlanceName->Distinct()->Count())'"
            Code="WATCHIOUS041" HelpLink="$(_WatchiousHelpLink)041" File="$(MSBuildProjectFullPath)"
-           Text="Watchious: the WatchiousComplication @(_WatchiousUnknownComplication, ', ') has only texts for a Language. Add one with its Types and its Title, without a Language." />
+           Text="Watchious: two items have the same id: @(_WatchiousGlanceName, ', '). Only one without a Language can have it." />
+    <Error Condition="'@(_WatchiousUnknownGlance)' != ''"
+           Code="WATCHIOUS041" HelpLink="$(_WatchiousHelpLink)041" File="$(MSBuildProjectFullPath)"
+           Text="Watchious: the @(_WatchiousUnknownGlance, ', ') has only texts for a Language. Add one with its Title, without a Language." />
     <ItemGroup>
-      <RuntimeHostConfigurationOption Include="Watchious.Complications" Value="@(_WatchiousComplication->'%(Identity):%(TypeList)', ',')" />
-      <!-- The version stays the same while an app is developed, and what its complications show doesn't. -->
-      <RuntimeHostConfigurationOption Include="Watchious.UpdateComplicationsAtStart" Value="true" Condition="'$(Configuration)' == 'Debug'" />
+      <RuntimeHostConfigurationOption Include="Watchious.Complications" Value="@(_WatchiousGlanceDeclaration->WithMetadataValue('Kind', 'complication')->'%(Identity):%(TypeList)', ',')"
+                                      Condition="'@(WatchiousComplication)' != ''" />
+      <RuntimeHostConfigurationOption Include="Watchious.GlanceCards" Value="@(_WatchiousGlanceDeclaration->WithMetadataValue('Kind', 'card'), ',')"
+                                      Condition="'@(WatchiousGlanceCard)' != ''" />
+      <!-- The version stays the same while an app is developed, and what they show doesn't. -->
+      <RuntimeHostConfigurationOption Include="Watchious.UpdateGlanceAtStart" Value="true" Condition="'$(Configuration)' == 'Debug'" />
       <RuntimeHostConfigurationOption Include="Watchious.AppGroup" Value="$(WatchiousGlanceGroup)" Condition="'$(_WatchiousDeclarationPlatform)' == 'watchOS'" />
     </ItemGroup>
   </Target>
 
-  <!-- What the app itself reads (ComplicationDeclaration.cs): from its runtimeconfig.json, or NativeAOT's arguments. -->
-  <Target Name="_WatchiousTellAppItsComplications" DependsOnTargets="_WatchiousReadComplications"
+  <!-- What the app itself reads (ComplicationDeclaration.cs, GlanceCards.cs): from its runtimeconfig.json, or NativeAOT's arguments. -->
+  <Target Name="_WatchiousTellAppItsGlance" DependsOnTargets="_WatchiousReadGlance"
           BeforeTargets="CoreCompile;GenerateBuildRuntimeConfigurationFiles;_GenerateRuntimeConfigurationFilesInputCache" />
 
-  <Target Name="_WatchiousFindComplicationLanguages" BeforeTargets="_WatchiousFindLanguages">
+  <Target Name="_WatchiousFindGlanceLanguages" BeforeTargets="_WatchiousFindLanguages">
     <ItemGroup>
-      <_WatchiousFoundLanguage Include="@(WatchiousComplication->Metadata('Language'))" />
+      <_WatchiousFoundLanguage Include="@(WatchiousComplication->Metadata('Language'));@(WatchiousGlanceCard->Metadata('Language'))" />
     </ItemGroup>
   </Target>
 
-  <Target Name="_WatchiousDescribeComplications" DependsOnTargets="_WatchiousReadComplications;_WatchiousBuildDoctorTool">
+  <Target Name="_WatchiousDescribeGlance" DependsOnTargets="_WatchiousReadGlance;_WatchiousBuildDoctorTool">
     <PropertyGroup>
-      <_WatchiousComplicationSettingsFile>$(_WatchiousComplicationDirectory)../complications.settings</_WatchiousComplicationSettingsFile>
-      <_WatchiousComplicationLanguage>$(NeutralLanguage)</_WatchiousComplicationLanguage>
-      <_WatchiousComplicationLanguage Condition="'$(_WatchiousComplicationLanguage)' == ''">en</_WatchiousComplicationLanguage>
-      <_WatchiousComplicationPlatform>$(_WatchiousDeclarationPlatform)</_WatchiousComplicationPlatform>
+      <_WatchiousGlanceSettingsFile>$(_WatchiousGlanceDirectory)../glance.settings</_WatchiousGlanceSettingsFile>
+      <_WatchiousGlanceLanguage>$(NeutralLanguage)</_WatchiousGlanceLanguage>
+      <_WatchiousGlanceLanguage Condition="'$(_WatchiousGlanceLanguage)' == ''">en</_WatchiousGlanceLanguage>
+      <_WatchiousGlancePlatform>$(_WatchiousDeclarationPlatform)</_WatchiousGlancePlatform>
       <!-- For the doctor of the whole project, which asks for the extension. -->
-      <_WatchiousComplicationPlatform Condition="'$(_WatchiousComplicationPlatform)' == ''">watchOS</_WatchiousComplicationPlatform>
+      <_WatchiousGlancePlatform Condition="'$(_WatchiousGlancePlatform)' == ''">watchOS</_WatchiousGlancePlatform>
       <_WatchiousDotNet>$(DOTNET_HOST_PATH)</_WatchiousDotNet>
       <_WatchiousDotNet Condition="'$(_WatchiousDotNet)' == ''">dotnet</_WatchiousDotNet>
     </PropertyGroup>
     <!-- Escaped, as a ; or a wildcard in a value would split the line. -->
     <ItemGroup>
-      <_WatchiousComplicationSetting Include="platform=$(_WatchiousComplicationPlatform)" />
-      <_WatchiousComplicationSetting Include="output=$([MSBuild]::Escape('$(_WatchiousComplicationDirectory)'))" />
-      <_WatchiousComplicationSetting Include="neutral-language=$(_WatchiousComplicationLanguage)" />
-      <_WatchiousComplicationSetting Include="app-group=$([MSBuild]::Escape('$(WatchiousGlanceGroup)'))" />
+      <_WatchiousGlanceSetting Include="platform=$(_WatchiousGlancePlatform)" />
+      <_WatchiousGlanceSetting Include="output=$([MSBuild]::Escape('$(_WatchiousGlanceDirectory)'))" />
+      <_WatchiousGlanceSetting Include="neutral-language=$(_WatchiousGlanceLanguage)" />
+      <_WatchiousGlanceSetting Include="app-group=$([MSBuild]::Escape('$(WatchiousGlanceGroup)'))" />
       <!-- The one that Watchious.Sdk.AppIcon.targets draws. -->
-      <_WatchiousComplicationSetting Include="app-icon=watchious_notification_icon" Condition="'@(WatchiousAppIcon)@(WatchiousNotificationIcon)' != ''" />
-      <_WatchiousComplicationSetting Include="@(_WatchiousComplication->'complication=%(Identity)%09%09%(TypeList)%09%(Title)%09%(Description)%09%(Icon)%09%(AppleSymbol)%09%(MaterialIcon)%09%(Image)%09%(PreviewText)%09%(PreviewValue)')" />
-      <_WatchiousComplicationSetting Include="@(_WatchiousComplicationTranslation->'complication=%(Identity)%09%(Language)%09%09%(Title)%09%(Description)%09%09%09%09%09%(PreviewText)')" />
+      <_WatchiousGlanceSetting Include="app-icon=watchious_notification_icon" Condition="'@(WatchiousAppIcon)@(WatchiousNotificationIcon)' != ''" />
+      <_WatchiousGlanceSetting Include="@(_WatchiousGlanceDeclaration->'%(Kind)=%(Identity)%09%09%(TypeList)%09%(Title)%09%(Description)%09%(Icon)%09%(AppleSymbol)%09%(MaterialIcon)%09%(Image)%09%(PreviewText)%09%(PreviewValue)%09%(PreviewImage)')" />
+      <_WatchiousGlanceSetting Include="@(_WatchiousGlanceTranslation->'%(Kind)=%(Identity)%09%(Language)%09%09%(Title)%09%(Description)%09%09%09%09%09%(PreviewText)')" />
     </ItemGroup>
-    <MakeDir Directories="$(_WatchiousComplicationDirectory)" />
-    <WriteLinesToFile File="$(_WatchiousComplicationSettingsFile)" Lines="@(_WatchiousComplicationSetting)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <MakeDir Directories="$(_WatchiousGlanceDirectory)" />
+    <WriteLinesToFile File="$(_WatchiousGlanceSettingsFile)" Lines="@(_WatchiousGlanceSetting)" Overwrite="true" WriteOnlyWhenDifferent="true" />
   </Target>
 
-  <Target Name="_WatchiousWriteComplications" DependsOnTargets="_WatchiousDescribeComplications"
-          Inputs="$(_WatchiousComplicationSettingsFile);$(WatchiousDoctorTool)" Outputs="$(_WatchiousComplicationDirectory)../complications.stamp">
-    <Exec Command="&quot;$(_WatchiousDotNet)&quot; &quot;$(WatchiousDoctorTool)&quot; complications &quot;$(_WatchiousComplicationSettingsFile)&quot;" />
-    <Touch Files="$(_WatchiousComplicationDirectory)../complications.stamp" AlwaysCreate="true" />
+  <Target Name="_WatchiousWriteGlance" DependsOnTargets="_WatchiousDescribeGlance"
+          Inputs="$(_WatchiousGlanceSettingsFile);$(WatchiousDoctorTool)" Outputs="$(_WatchiousGlanceDirectory)../glance.stamp">
+    <Exec Command="&quot;$(_WatchiousDotNet)&quot; &quot;$(WatchiousDoctorTool)&quot; glance &quot;$(_WatchiousGlanceSettingsFile)&quot;" />
+    <Touch Files="$(_WatchiousGlanceDirectory)../glance.stamp" AlwaysCreate="true" />
   </Target>
 
-  <Target Name="_WatchiousAddComplicationClasses" DependsOnTargets="_WatchiousWriteComplications" BeforeTargets="_ComputeAndroidResourcePaths"
-          Condition="'@(WatchiousComplication)' != '' And '$(_WatchiousDeclarationPlatform)' == 'Wear OS' And '$(DesignTimeBuild)' != 'true'">
+  <!-- What the watch's list of Tiles shows of a card without a PreviewImage. -->
+  <Target Name="_WatchiousDescribeTilePictures" DependsOnTargets="_WatchiousWriteGlance;_WatchiousAppIconSettings">
     <ItemGroup>
-      <_WatchiousComplicationTexts Include="$(_WatchiousComplicationDirectory)res/**/*.xml" />
-      <AndroidResource Include="@(_WatchiousComplicationTexts)" Link="$(MonoAndroidResourcePrefix)\%(_WatchiousComplicationTexts.RecursiveDir)%(_WatchiousComplicationTexts.Filename)%(_WatchiousComplicationTexts.Extension)" />
-      <AndroidJavaSource Include="$(_WatchiousComplicationDirectory)java/**/*.java" Bind="false" />
+      <_WatchiousTileSetting Include="origin=$(MSBuildProjectFullPath)" />
+      <_WatchiousTileSetting Include="output=$(_WatchiousTileDirectory)" />
+      <_WatchiousTileSetting Include="tiles=$(_WatchiousGlanceDirectory)tiles.txt" />
+      <_WatchiousTileSetting Include="icon-settings=$(_WatchiousAppIconSettingsFile)" />
+      <_WatchiousTileSetting Include="@(WatchiousImage->'image=%(FullPath)')" />
+    </ItemGroup>
+    <WriteLinesToFile File="$(_WatchiousTileDirectory)../tiles.settings" Lines="@(_WatchiousTileSetting)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+  </Target>
+
+  <Target Name="_WatchiousDrawTilePictures" DependsOnTargets="_WatchiousDescribeTilePictures"
+          Inputs="$(_WatchiousTileDirectory)../tiles.settings;$(_WatchiousGlanceDirectory)tiles.txt;$(_WatchiousAppIconSettingsFile);@(WatchiousAppIcon);@(WatchiousNotificationIcon);$(_WatchiousAppIconBackgroundFile);@(WatchiousImage);$(WatchiousImageTool)"
+          Outputs="$(_WatchiousTileDirectory)../tiles.stamp">
+    <RemoveDir Directories="$(_WatchiousTileDirectory)" />
+    <Exec Command="&quot;$(_WatchiousDotNet)&quot; &quot;$(WatchiousImageTool)&quot; tiles &quot;$(_WatchiousTileDirectory)../tiles.settings&quot;" />
+    <Touch Files="$(_WatchiousTileDirectory)../tiles.stamp" AlwaysCreate="true" />
+  </Target>
+
+  <Target Name="_WatchiousAddTilePictures" DependsOnTargets="_WatchiousDrawTilePictures" BeforeTargets="_ComputeAndroidResourcePaths"
+          Condition="'@(WatchiousGlanceCard)' != '' And '$(_WatchiousDeclarationPlatform)' == 'Wear OS' And '$(DesignTimeBuild)' != 'true'">
+    <ItemGroup>
+      <_WatchiousTilePicture Include="$(_WatchiousTileDirectory)**/*.png" />
+      <AndroidResource Include="@(_WatchiousTilePicture)" Link="$(MonoAndroidResourcePrefix)\%(_WatchiousTilePicture.RecursiveDir)%(_WatchiousTilePicture.Filename)%(_WatchiousTilePicture.Extension)" />
+    </ItemGroup>
+  </Target>
+
+  <Target Name="_WatchiousAddGlanceClasses" DependsOnTargets="_WatchiousWriteGlance" BeforeTargets="_ComputeAndroidResourcePaths"
+          Condition="'@(WatchiousComplication)@(WatchiousGlanceCard)' != '' And '$(_WatchiousDeclarationPlatform)' == 'Wear OS' And '$(DesignTimeBuild)' != 'true'">
+    <ItemGroup>
+      <_WatchiousGlanceTexts Include="$(_WatchiousGlanceDirectory)res/**/*.xml" />
+      <AndroidResource Include="@(_WatchiousGlanceTexts)" Link="$(MonoAndroidResourcePrefix)\%(_WatchiousGlanceTexts.RecursiveDir)%(_WatchiousGlanceTexts.Filename)%(_WatchiousGlanceTexts.Extension)" />
+      <AndroidJavaSource Include="$(_WatchiousGlanceDirectory)java/**/*.java" Bind="false" />
     </ItemGroup>
   </Target>
 
   <!-- They have a process of their own, without .NET. An app with an Application class of its own has them in the app's process: Android
        creates that class in every process, and one in C# fails without .NET. This manifest is the app's, with what its C# attributes add. -->
-  <Target Name="_WatchiousAddComplicationServices" DependsOnTargets="_WatchiousAddComplicationClasses" BeforeTargets="_WatchiousWriteManifestOverlay"
-          Condition="'@(WatchiousComplication)' != '' And '$(_WatchiousDeclarationPlatform)' == 'Wear OS' And '$(DesignTimeBuild)' != 'true'">
+  <Target Name="_WatchiousAddGlanceServices" DependsOnTargets="_WatchiousAddGlanceClasses" BeforeTargets="_WatchiousWriteManifestOverlay"
+          Condition="'@(WatchiousComplication)@(WatchiousGlanceCard)' != '' And '$(_WatchiousDeclarationPlatform)' == 'Wear OS' And '$(DesignTimeBuild)' != 'true'">
     <XmlPeek XmlInputPath="$(IntermediateOutputPath)AndroidManifest.xml" Condition="Exists('$(IntermediateOutputPath)AndroidManifest.xml')"
              Query="/manifest/application/@android:name"
              Namespaces="&lt;Namespace Prefix='android' Uri='http://schemas.android.com/apk/res/android' /&gt;">
       <Output TaskParameter="Result" PropertyName="_WatchiousApplicationClass" />
     </XmlPeek>
     <PropertyGroup>
-      <_WatchiousComplicationServices>$([System.IO.File]::ReadAllText('$(_WatchiousComplicationDirectory)services.xml'))</_WatchiousComplicationServices>
-      <_WatchiousComplicationServices Condition="'$(_WatchiousApplicationClass)' != '' And '$(_WatchiousApplicationClass)' != 'android.app.Application'">$(_WatchiousComplicationServices.Replace(' android:process=&quot;:glance&quot;', ''))</_WatchiousComplicationServices>
+      <_WatchiousGlanceServices>$([System.IO.File]::ReadAllText('$(_WatchiousGlanceDirectory)services.xml'))</_WatchiousGlanceServices>
+      <_WatchiousGlanceServices Condition="'$(_WatchiousApplicationClass)' != '' And '$(_WatchiousApplicationClass)' != 'android.app.Application'">$(_WatchiousGlanceServices.Replace(' android:process=&quot;:glance&quot;', ''))</_WatchiousGlanceServices>
       <_WatchiousManifestApplication>$(_WatchiousManifestApplication)
-$(_WatchiousComplicationServices)</_WatchiousManifestApplication>
+$(_WatchiousGlanceServices)</_WatchiousManifestApplication>
     </PropertyGroup>
   </Target>
 
   <!-- The extension's folder: what the tool writes, and the sources that are the same in every app. -->
-  <Target Name="_WatchiousAddComplicationExtension" DependsOnTargets="_WatchiousWriteComplications" BeforeTargets="_WatchiousFindExtensions"
-          Condition="'@(WatchiousComplication)' != ''">
+  <Target Name="_WatchiousAddGlanceExtension" DependsOnTargets="_WatchiousWriteGlance" BeforeTargets="_WatchiousFindExtensions"
+          Condition="'@(WatchiousComplication)@(WatchiousGlanceCard)' != ''">
     <ItemGroup>
-      <_WatchiousComplicationSwift Include="$(_WatchiousComplicationSource)*.swift;$(WatchiousWatchOSHostDirectory)Symbols.swift" />
+      <_WatchiousGlanceSwift Include="$(_WatchiousGlanceSource)*.swift;$(WatchiousWatchOSHostDirectory)Symbols.swift" />
     </ItemGroup>
-    <Copy SourceFiles="@(_WatchiousComplicationSwift)" DestinationFolder="$(_WatchiousComplicationDirectory)Sources" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(_WatchiousGlanceSwift)" DestinationFolder="$(_WatchiousGlanceDirectory)Sources" SkipUnchangedFiles="true" />
   </Target>
 
 </Project>

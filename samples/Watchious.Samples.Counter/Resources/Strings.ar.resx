@@ -33,6 +33,12 @@
   <data name="BreakEndsIn" xml:space="preserve">
     <value>تنتهي بعد {0}</value>
   </data>
+  <data name="OfGoal" xml:space="preserve">
+    <value>من {0}</value>
+  </data>
+  <data name="Summary" xml:space="preserve">
+    <value>الملخص</value>
+  </data>
   <data name="NoBreak" xml:space="preserve">
     <value>لا استراحة</value>
   </data>

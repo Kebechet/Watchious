@@ -1,7 +1,5 @@
 package com.kebechet.watchious.glance;
 
-import android.content.ComponentName;
-import android.content.pm.PackageManager;
 import android.os.RemoteException;
 import android.util.Log;
 
@@ -14,18 +12,14 @@ import androidx.wear.watchface.complications.datasource.ComplicationRequest;
 
 import org.json.JSONException;
 
-import java.io.File;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.NoSuchFileException;
 import java.time.Instant;
 
-// Answers the watch faces that show a complication of the app, from what C# has written (WearOSComplicationSurface.cs). It has a
+// Answers the watch faces that show a complication of the app, from what C# has written (WearOSGlanceSurface.cs). It has a
 // process of its own, without .NET, so that a watch face never waits for the app or uses the battery for its start.
 //
 // Android tells data sources apart by their class, so the build writes a class for each of the app's complications, such as
-// Complication_steps, with its label and its preview (WearOSComplicationFiles.cs in Watchious.Doctor).
+// Complication_steps, with its label and its preview (WearOSGlanceFiles.cs in Watchious.Doctor).
 public abstract class WatchiousComplicationService extends ComplicationDataSourceService {
     private static final String LOG_TAG = "Watchious";
 
@@ -39,7 +33,7 @@ public abstract class WatchiousComplicationService extends ComplicationDataSourc
     public void onComplicationRequest(@NonNull ComplicationRequest request, @NonNull ComplicationRequestListener listener) {
         ComplicationAnswer answer = createAnswer(request.getComplicationType());
         try {
-            String data = readData();
+            String data = GlanceJson.readFile(this, "complications", id);
             if (data == null) {
                 listener.onComplicationData(answer.createEmpty());
             } else {
@@ -65,27 +59,6 @@ public abstract class WatchiousComplicationService extends ComplicationDataSourc
 
     @NonNull
     private ComplicationAnswer createAnswer(@NonNull ComplicationType type) {
-        return new ComplicationAnswer(this, id, getLabel(), type);
-    }
-
-    @NonNull
-    private String getLabel() {
-        PackageManager packages = getPackageManager();
-        try {
-            return packages.getServiceInfo(new ComponentName(this, getClass()), 0).loadLabel(packages).toString();
-        } catch (PackageManager.NameNotFoundException exception) {
-            throw new IllegalStateException(exception);
-        }
-    }
-
-    // Null before the app has run for the first time.
-    @Nullable
-    private String readData() throws IOException {
-        File file = new File(getNoBackupFilesDir(), "watchious/complications/" + id + ".json");
-        try {
-            return new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8);
-        } catch (NoSuchFileException exception) {
-            return null;
-        }
+        return new ComplicationAnswer(this, id, GlanceLabel.of(this), type);
     }
 }

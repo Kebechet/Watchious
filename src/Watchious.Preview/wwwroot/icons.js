@@ -1,6 +1,6 @@
 "use strict";
 
-// The icons of both watches, for preview.js and complications.js.
+// The icons of both watches, for preview.js and glance.js.
 window.watchiousIcons = (() => {
     // The shared icons (Watchious.Controls.Icon) as Material icons, which stand in for the SF Symbols in the watchOS frame too: Apple's
     // license allows those only on its own platforms.
@@ -46,6 +46,11 @@ window.watchiousIcons = (() => {
         watchos: ["ChevronBackward", "ChevronForward", "Speaker", "Run", "Walk", "Battery", "List"],
     };
 
+    // Its name in the font. MaterialIconFont.cs of the build's image tool has the same ones.
+    function nameOf({ ownName, icon }) {
+        return ownName ? materialIconName(ownName) : materialIcons[icon] ?? icon;
+    }
+
     // An icon that has a name of the platform's own (an SF Symbol or a Material icon), one of the shared icons, or neither: null. The
     // platform's own name wins, as on the watch; an SF Symbol can't be drawn here, so its name shows.
     function glyph(platform, { ownName, icon }) {
@@ -59,7 +64,7 @@ window.watchiousIcons = (() => {
             return element;
         }
         element.className = "icon material-icon";
-        const name = ownName ? materialIconName(ownName) : materialIcons[icon] ?? icon;
+        const name = nameOf({ ownName, icon });
         if (Object.hasOwn(iconPaths, name)) {
             const picture = document.createElementNS("http://www.w3.org/2000/svg", "svg");
             picture.setAttribute("viewBox", "0 0 24 24");
@@ -74,5 +79,5 @@ window.watchiousIcons = (() => {
         return element;
     }
 
-    return { glyph };
+    return { glyph, nameOf };
 })();

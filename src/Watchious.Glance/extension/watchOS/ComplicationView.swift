@@ -5,13 +5,11 @@ import WidgetKit
 struct ComplicationView: View {
     let id: String
     let types: ComplicationTypes
-    let entry: ComplicationEntry?
+    let entry: ComplicationEntry
     @Environment(\.widgetFamily) private var family
 
     var body: some View {
-        if let entry {
-            ComplicationPlace(id: id, types: types, entry: entry, family: family)
-        }
+        ComplicationPlace(id: id, types: types, entry: entry, family: family)
     }
 }
 
@@ -25,7 +23,7 @@ struct ComplicationPlace: View {
     var body: some View {
         place
             .accessibilityElement(children: .combine)
-            .description(entry.description)
+            .glanceDescription(entry.description)
     }
 
     @ViewBuilder
@@ -35,7 +33,7 @@ struct ComplicationPlace: View {
             Label {
                 (types.contains(.longText) ? entry.longText ?? entry.text : entry.text).view
             } icon: {
-                ComplicationIcon(entry: entry)
+                GlanceIcon(element: entry)
             }
         case .accessoryRectangular:
             card
@@ -49,7 +47,7 @@ struct ComplicationPlace: View {
     private var card: some View {
         VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 4) {
-                ComplicationIcon(entry: entry)
+                GlanceIcon(element: entry)
                 title
             }
             .font(.headline)
@@ -88,7 +86,7 @@ struct ComplicationPlace: View {
     @ViewBuilder
     private var mark: some View {
         if entry.hasIcon {
-            ComplicationIcon(entry: entry)
+            GlanceIcon(element: entry)
                 .font(.title2)
                 .widgetAccentable()
         } else {
@@ -110,7 +108,7 @@ struct ComplicationPlace: View {
                 .gaugeStyle(.accessoryCircularCapacity)
             } else {
                 Gauge(value: gauge.value, in: gauge.range) {
-                    ComplicationIcon(entry: entry)
+                    GlanceIcon(element: entry)
                 } currentValueLabel: {
                     entry.text.view
                 }
@@ -132,7 +130,7 @@ struct ComplicationPlace: View {
     private var lines: some View {
         VStack(spacing: 0) {
             if entry.hasIcon {
-                ComplicationIcon(entry: entry)
+                GlanceIcon(element: entry)
                     .font(.caption2)
                     .widgetAccentable()
             } else if let title = entry.title {
@@ -148,7 +146,7 @@ struct ComplicationPlace: View {
     }
 
     private var title: Text {
-        entry.title?.view ?? Text(LocalizedStringKey(id + "_title"))
+        entry.title?.view ?? Text(LocalizedStringKey("complications." + id + ".title"))
     }
 
     private var gauge: (value: Double, range: ClosedRange<Double>)? {
@@ -157,50 +155,5 @@ struct ComplicationPlace: View {
         }
         let from = types.contains(.goalProgress) ? 0 : entry.from ?? 0
         return from < through ? (min(max(value, from), through), from...through) : nil
-    }
-}
-
-extension ComplicationEntry {
-    var hasIcon: Bool {
-        image != nil || appleSymbol != nil || icon != nil
-    }
-}
-
-private struct ComplicationIcon: View {
-    let entry: ComplicationEntry
-
-    var body: some View {
-        if let picture {
-            Image(uiImage: picture)
-                .renderingMode(.template)
-                .resizable()
-                .scaledToFit()
-                .frame(maxHeight: 24)
-        } else if let symbol = findSymbol(named: entry.appleSymbol, orOf: entry.icon) {
-            Image(systemName: symbol)
-        }
-    }
-
-    // The app's images are in the app, which the extension is in: Counter.app/PlugIns/Glance.appex.
-    private var picture: UIImage? {
-        guard let image = entry.image else {
-            return nil
-        }
-        let app = Bundle.main.bundleURL.deletingLastPathComponent().deletingLastPathComponent()
-        return Bundle(url: app).flatMap {
-            // iOS looks for a name without an extension only among the .png files.
-            UIImage(named: image, in: $0, with: nil) ?? UIImage(named: image + ".jpg", in: $0, with: nil)
-        }
-    }
-}
-
-private extension View {
-    @ViewBuilder
-    func description(_ text: String?) -> some View {
-        if let text {
-            accessibilityLabel(text)
-        } else {
-            self
-        }
     }
 }

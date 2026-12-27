@@ -146,7 +146,7 @@ public static class WatchiousLive
         web.UseWebSockets();
 
         web.MapGet("/", () => Results.Content(PageResources.ReadWithSimulation("live.html", options.SimulationDirectory), "text/html"));
-        web.MapPageResources("live.js", "icons.js", "complications.js", "simulation.js", "preview.css", PageResources.IconFont);
+        web.MapPageResources("live.js", "icons.js", "glance.js", "simulation.js", "preview.css", PageResources.IconFont);
         web.MapRunningCode();
         web.MapGet("/images", () => PreviewImages.List(options.ImagesDirectory));
         web.MapGet("/fonts", () => PreviewFonts.List(options.FontsDirectory));

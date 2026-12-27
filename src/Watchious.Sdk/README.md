@@ -294,7 +294,8 @@ A package of your own states its needs in its `build/<package id>.targets`:
 ## Widget extensions on watchOS
 
 Widgets on the watch face and in the Smart Stack are in a program of their own inside the watch app, written in Swift. (For a
-[complication from C#](https://github.com/Kebechet/Watchious/blob/main/docs/system-integration.md#complications), the package
+[complication](https://github.com/Kebechet/Watchious/blob/main/docs/system-integration.md#complications) or a
+[card](https://github.com/Kebechet/Watchious/blob/main/docs/system-integration.md#cards) from C#, the package
 `Kebechet.Watchious.Glance` writes it.) The item names its folder, and the build compiles, signs and packs it with the app ([a
 complete
 example](https://github.com/Kebechet/Watchious/blob/main/docs/system-integration.md#a-widget-of-your-own-on-an-apple-watch)):
@@ -481,9 +482,9 @@ Watch7 over adb, and on an Apple Watch SE 3 with the app on Windows.
 
 Watchious is MIT-licensed. The Wear OS live host in this package (`live/WearOS/watchious-live.apk`) is built with
 AndroidX, Kotlin and other libraries under the Apache License 2.0, and the image tool (`imagetool/`) carries SkiaSharp
-(with Skia, BSD-3-Clause), HarfBuzzSharp and Svg.Skia (MIT; its Svg.Custom under the MS-PL). The screenshot tool
-(`screenshottool/`) has the preview's icon font in it (Apache License 2.0). `THIRD-PARTY-NOTICES.txt` in the package lists
-them, with their licenses.
+(with Skia, BSD-3-Clause), HarfBuzzSharp and Svg.Skia (MIT; its Svg.Custom under the MS-PL), and the fonts Roboto and
+Material Icons Round (Apache License 2.0). The screenshot tool (`screenshottool/`) has the preview's icon font in it, which
+is the second of them. `THIRD-PARTY-NOTICES.txt` in the package lists them, with their licenses.
 
 ## More
 
