@@ -48,6 +48,8 @@ public sealed class StepsComplication(Steps steps) : IComplicationProvider
 `WatchiousProgram.cs` adds it:
 
 ```csharp
+using Watchious.Glance;
+
 builder.AddComplication<StepsComplication>("steps");
 ```
 

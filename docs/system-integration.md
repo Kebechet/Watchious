@@ -111,6 +111,9 @@ public sealed class StepsComplication(Steps steps) : IComplicationProvider
 `WatchiousProgram.cs` registers both, with the id from the project:
 
 ```csharp
+using Microsoft.Extensions.DependencyInjection;
+using Watchious.Glance;
+
 builder.Services.AddSingleton<Steps>();
 builder.AddComplication<StepsComplication>("steps");
 ```
@@ -186,11 +189,11 @@ from the app's own resources, as on its pages.
 ### On a real Apple Watch and in the App Store
 
 - ⚠️ **The build adds an extension with an App ID and a provisioning profile of its own.** It is called
-  `<ApplicationId>.watchkitapp.Complications`. On developer.apple.com, register it and the App Group `group.<ApplicationId>`,
-  through which the app gives it the entries, and add the group to both App IDs. The property `WatchiousComplicationGroup` takes
+  `<ApplicationId>.watchkitapp.Glance`. On developer.apple.com, register it and the App Group `group.<ApplicationId>`,
+  through which the app gives it the entries, and add the group to both App IDs. The property `WatchiousGlanceGroup` takes
   another group.
 - The build finds the profile on the Mac as it does the app's ([signing](../README.md#signing-for-an-apple-watch)), or takes the
-  one that `WatchiousComplicationProvision` names. With `WatchiousAutomaticProvisioning=true` Xcode makes it.
+  one that `WatchiousGlanceProvision` names. With `WatchiousAutomaticProvisioning=true` Xcode makes it.
 
 ### What it can't do
 

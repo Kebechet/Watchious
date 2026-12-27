@@ -3782,7 +3782,7 @@ dotnet run -f net10.0-watchos -r ios-arm64 --device <UDID> -p:WatchiousAutomatic
   (`WatchiousContainerProvision`). Xcode doesn't make these.
 - **An extension** with the app's [complications](docs/system-integration.md#complications) or [widgets of its
   own](docs/system-integration.md#a-widget-of-your-own-on-an-apple-watch) has a profile of its own, for its own App ID. The build looks for it
-  the same way, or takes the one that `WatchiousComplicationProvision` or `WatchiousExtensionProvision` names.
+  the same way, or takes the one that `WatchiousGlanceProvision` or `WatchiousExtensionProvision` names.
 - **From Windows** the Mac chooses, so nothing changes. ⚠️ The Mac's keychain is locked for a login over ssh: set
   `WatchiousRemoteBeforeBuild` to a command that unlocks it, such as a script on the Mac with `security unlock-keychain`.
 

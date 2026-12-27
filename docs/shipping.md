@@ -114,7 +114,7 @@ code that watches like the Galaxy Watch run.
 2. **Two App Store profiles**, one for each App ID, and an Apple Distribution certificate. The build finds them on the Mac, or takes the
    ones you name with `CodesignProvision` (the watch app) and `WatchiousContainerProvision` (the empty iPhone app).
    ⚠️ An app with [complications](system-integration.md#complications) needs a third App ID and a third profile for the extension that
-   the build makes, `<ApplicationId>.watchkitapp.Complications`, which `WatchiousComplicationProvision` names. An app with [a widget
+   the build makes, `<ApplicationId>.watchkitapp.Glance`, which `WatchiousGlanceProvision` names. An app with [a widget
    extension of its own](system-integration.md#a-widget-of-your-own-on-an-apple-watch) needs another App ID and profile for that one, which
    `WatchiousExtensionProvision` names.
 3. **The app's record** in App Store Connect: a new app for the platform **iOS**, because
@@ -218,7 +218,7 @@ drafts ("Only releases with status draft may be created on draft app"): choose "
    certificate together with its private key as a `.p12` file, with a password. The secrets are the file as text, and the password.
 2. **`WATCH_APP_PROFILE`** and **`IPHONE_STUB_PROFILE`:** the two App Store profiles as text, from
    [developer.apple.com](https://developer.apple.com/account/resources/profiles/list). ⚠️ They are for one certificate: a new certificate needs new
-   profiles. An app with complications also has **`COMPLICATION_PROFILE`**, and one with a widget extension of its own **`WIDGET_PROFILE`**:
+   profiles. An app with complications also has **`GLANCE_PROFILE`**, and one with a widget extension of its own **`WIDGET_PROFILE`**:
    the profile of that extension.
 3. **`APP_STORE_CONNECT_KEY`**, **`APP_STORE_CONNECT_KEY_ID`** and **`APP_STORE_CONNECT_ISSUER_ID`:** a
    [team key](https://developer.apple.com/documentation/appstoreconnectapi/creating-api-keys-for-app-store-connect-api) with the role Developer
@@ -247,7 +247,7 @@ The steps are the same everywhere, and the two workflows have them as commands t
 3. **Apple Watch**, on a Mac with Xcode: the .NET SDK and `dotnet workload install ios android`. Import the `.p12` into a keychain made for
    the run, and allow `codesign` to use it (`security set-key-partition-list`), or the build waits for someone to enter a password.
    Then build [the package](#the-package) with `CodesignKey` (the certificate's SHA-1), `CodesignProvision`, `WatchiousContainerProvision`,
-   `WatchiousComplicationProvision` and `WatchiousExtensionProvision` if the app has those extensions, and `ApplicationVersion`.
+   `WatchiousGlanceProvision` and `WatchiousExtensionProvision` if the app has those extensions, and `ApplicationVersion`.
 4. **Upload it** with `xcrun altool --upload-package <file>.ipa --api-key <id> --api-issuer <id> --p8-file-path <file>.p8`. App Store Connect
    takes a while to process it, and sends an e-mail when something is wrong with it.
 

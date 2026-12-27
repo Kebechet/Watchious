@@ -814,9 +814,9 @@ if [ "$WATCHOS" != true ]; then
     grep -q 'class StepsComplication(' "$WORK_ABS/MyWatchApp/StepsComplication.cs" || fail "docs/system-integration.md no longer has the code of its complication."
     program="$WORK_ABS/MyWatchApp/WatchiousProgram.cs"
     page_block csharp 'AddComplication<StepsComplication>' > "$WORK_ABS/registration.txt"
-    awk -v registration="$WORK_ABS/registration.txt" '/^using Watchious\.Hosting;/ { print "using Watchious.Glance;" }
+    awk -v registration="$WORK_ABS/registration.txt" 'BEGIN { while ((getline line < registration) > 0) if (line ~ /^using /) print line; else if (line != "") lines = lines "        " line "\n" }
          { print }
-         /builder\.UseWatchiousApp</ { while ((getline line < registration) > 0) print "        " line }' "$program" > "$program.new"
+         /builder\.UseWatchiousApp</ { printf "%s", lines }' "$program" > "$program.new"
     mv "$program.new" "$program"
     grep -q 'AddComplication<StepsComplication>' "$program" && grep -q '^using Watchious.Glance;' "$program" \
         || fail "docs/system-integration.md no longer registers its complication, or the template's WatchiousProgram.cs has no lines for it."
@@ -1021,8 +1021,8 @@ EOF
     echo "== docs/system-integration.md: its widget compiles, and is in the watchOS app"
     # Its complication is in another app. Building the whole of that one would take minutes more.
     run complication-watchos "$DOTNET" build "$WORK/MyWatchApp/MyWatchApp.csproj" -f $FRAMEWORK-watchos -t:_WatchiousBuildExtensions -nologo
-    complications="$(find "$WORK_ABS/MyWatchApp/obj" -name 'Complications.appex' -type d | head -1)"
-    [ -n "$complications" ] && [ -x "$complications/Complications" ] \
+    complications="$(find "$WORK_ABS/MyWatchApp/obj" -name 'Glance.appex' -type d | head -1)"
+    [ -n "$complications" ] && [ -x "$complications/Glance" ] \
         && [ "$(plutil -extract steps_title raw "$complications/en.lproj/Localizable.strings")" = Steps ] \
         || fail "the complication of docs/system-integration.md has no widget extension for watchOS (log: $LOGS/complication-watchos.log): $(ls -R "$complications" 2>&1)"
     echo "== docs/system-integration.md: the build writes and compiles its complication's widget extension"

@@ -8,17 +8,17 @@
   What they show comes from C#: builder.AddComplication<StepsComplication>("steps").
 
   For Wear OS the build makes a service for each (WatchiousComplicationService.java), and for watchOS a widget extension with a widget for
-  each (extension/watchOS/). Both read what C# has written: in the app's folder, and through the App Group WatchiousComplicationGroup.
+  each (extension/watchOS/). Both read what C# has written: in the app's folder, and through the App Group WatchiousGlanceGroup.
   The Watchious.Doctor tool writes the files.
 -->
 <Project>
 
   <PropertyGroup>
-    <WatchiousComplicationGroup Condition="'$(WatchiousComplicationGroup)' == ''">group.$(ApplicationId)</WatchiousComplicationGroup>
+    <WatchiousGlanceGroup Condition="'$(WatchiousGlanceGroup)' == ''">group.$(ApplicationId)</WatchiousGlanceGroup>
     <!-- The package's folder has extension/watchOS/. -->
     <_WatchiousComplicationSource Condition="'$(_WatchiousComplicationSource)' == ''">$(MSBuildThisFileDirectory)../extension/watchOS/</_WatchiousComplicationSource>
     <!-- The extension has this folder's name. -->
-    <_WatchiousComplicationDirectory>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(IntermediateOutputPath)', 'watchious-glance', 'Complications').Replace('\', '/'))/</_WatchiousComplicationDirectory>
+    <_WatchiousComplicationDirectory>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(IntermediateOutputPath)', 'watchious-glance', 'Glance').Replace('\', '/'))/</_WatchiousComplicationDirectory>
   </PropertyGroup>
 
   <ItemGroup>
@@ -27,10 +27,10 @@
 
   <ItemGroup Condition="'@(WatchiousComplication)' != ''">
     <!-- The property is its provisioning profile for a real watch. Without it, WatchiousExtensionProvision is. -->
-    <WatchiousWatchOSExtension Include="$(_WatchiousComplicationDirectory)" CodesignProvision="$(WatchiousComplicationProvision)" />
-    <_WatchiousRemoteProperty Include="WatchiousComplicationProvision" Value="$(WatchiousComplicationProvision.Replace(&quot;'&quot;, &quot;'\''&quot;))"
-                              Condition="'$(WatchiousComplicationProvision)' != ''" />
-    <WatchiousAppGroup Include="$(WatchiousComplicationGroup)" />
+    <WatchiousWatchOSExtension Include="$(_WatchiousComplicationDirectory)" CodesignProvision="$(WatchiousGlanceProvision)" />
+    <_WatchiousRemoteProperty Include="WatchiousGlanceProvision" Value="$(WatchiousGlanceProvision.Replace(&quot;'&quot;, &quot;'\''&quot;))"
+                              Condition="'$(WatchiousGlanceProvision)' != ''" />
+    <WatchiousAppGroup Include="$(WatchiousGlanceGroup)" />
     <!-- For the preview in the watch's list. -->
     <WatchiousMaterialIcon Include="@(WatchiousComplication->Metadata('MaterialIcon'))" />
   </ItemGroup>
@@ -66,7 +66,7 @@
       <RuntimeHostConfigurationOption Include="Watchious.Complications" Value="@(_WatchiousComplication->'%(Identity):%(TypeList)', ',')" />
       <!-- The version stays the same while an app is developed, and what its complications show doesn't. -->
       <RuntimeHostConfigurationOption Include="Watchious.UpdateComplicationsAtStart" Value="true" Condition="'$(Configuration)' == 'Debug'" />
-      <RuntimeHostConfigurationOption Include="Watchious.AppGroup" Value="$(WatchiousComplicationGroup)" Condition="'$(_WatchiousDeclarationPlatform)' == 'watchOS'" />
+      <RuntimeHostConfigurationOption Include="Watchious.AppGroup" Value="$(WatchiousGlanceGroup)" Condition="'$(_WatchiousDeclarationPlatform)' == 'watchOS'" />
     </ItemGroup>
   </Target>
 
@@ -96,7 +96,7 @@
       <_WatchiousComplicationSetting Include="platform=$(_WatchiousComplicationPlatform)" />
       <_WatchiousComplicationSetting Include="output=$([MSBuild]::Escape('$(_WatchiousComplicationDirectory)'))" />
       <_WatchiousComplicationSetting Include="neutral-language=$(_WatchiousComplicationLanguage)" />
-      <_WatchiousComplicationSetting Include="app-group=$([MSBuild]::Escape('$(WatchiousComplicationGroup)'))" />
+      <_WatchiousComplicationSetting Include="app-group=$([MSBuild]::Escape('$(WatchiousGlanceGroup)'))" />
       <!-- The one that Watchious.Sdk.AppIcon.targets draws. -->
       <_WatchiousComplicationSetting Include="app-icon=watchious_notification_icon" Condition="'@(WatchiousAppIcon)@(WatchiousNotificationIcon)' != ''" />
       <_WatchiousComplicationSetting Include="@(_WatchiousComplication->'complication=%(Identity)%09%09%(TypeList)%09%(Title)%09%(Description)%09%(Icon)%09%(AppleSymbol)%09%(MaterialIcon)%09%(Image)%09%(PreviewText)%09%(PreviewValue)')" />

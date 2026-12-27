@@ -190,6 +190,24 @@ public sealed class ComplicationTests
     }
 
     [Fact]
+    public async Task Start_OfADebugBuild_AsksForAll()
+    {
+        // Arrange
+        var watch = new FakeSurface();
+        var asked = new List<string>();
+        await using var services = CreateServices(("same", () => Ask(asked, "same")));
+        watch.Shown["same"] = $$"""{"stamp":"1.0 (1) {{CultureInfo.CurrentUICulture.Name}}","entries":[]}""";
+        using var complications = new Complications(services, watch, declarations: null, updatesAllAtStart: true);
+
+        // Act
+        await complications.StartAsync(TestContext.Current.CancellationToken);
+
+        // Assert
+        await WaitUntilAsync(() => watch.Updates == 1);
+        asked.ShouldBe(["same"]);
+    }
+
+    [Fact]
     public async Task Start_ReportsAProviderThatFails()
     {
         // Arrange

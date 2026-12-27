@@ -181,7 +181,7 @@ private struct ComplicationIcon: View {
         }
     }
 
-    // The app's images are in the app, which the extension is in: Counter.app/PlugIns/Complications.appex.
+    // The app's images are in the app, which the extension is in: Counter.app/PlugIns/Glance.appex.
     private var picture: UIImage? {
         guard let image = entry.image else {
             return nil

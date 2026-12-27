@@ -41,10 +41,10 @@ WATCH_ID="$(property "$WATCH_PROJECT" WatchiousBundleIdentifier -p:TargetFramewo
 [ "$BUILD" != "$(property "$WATCH_PROJECT" ApplicationVersion -p:TargetFramework=net10.0-watchos)" ] \
     || fail "both projects have the version $BUILD, so this can't tell whether the watch app gets the iPhone app's."
 
-"$(dirname "$0")/make-test-signing.sh" "$WORK" "$TEAM" "$PHONE_ID" "$WATCH_ID" "$WATCH_ID.Widgets" "$WATCH_ID.Complications"
+"$(dirname "$0")/make-test-signing.sh" "$WORK" "$TEAM" "$PHONE_ID" "$WATCH_ID" "$WATCH_ID.Widgets" "$WATCH_ID.Glance"
 profiles="$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"
 mkdir -p "$profiles"
-for profile in container watch Widgets Complications; do
+for profile in container watch Widgets Glance; do
     cp "$WORK/$profile.mobileprovision" "$profiles/$(value "$WORK/$profile.plist" UUID).mobileprovision"
 done
 keychain="$WORK/signing.keychain-db"
@@ -82,7 +82,7 @@ watch="$(find "$phone/Watch" -maxdepth 1 -name '*.app')"
     && [ "$(value "$watch/Info.plist" CFBundleSupportedPlatforms.0)" = WatchOS ] \
     || fail "the watch app isn't the companion of $PHONE_ID for a real Apple Watch: $(plutil -p "$watch/Info.plist")"
 
-for app in "$phone" "$watch" "$watch/PlugIns/Widgets.appex" "$watch/PlugIns/Complications.appex"; do
+for app in "$phone" "$watch" "$watch/PlugIns/Widgets.appex" "$watch/PlugIns/Glance.appex"; do
     plist="$app/Info.plist"
     id="$(value "$plist" CFBundleIdentifier)"
     [ "$(value "$plist" CFBundleShortVersionString) ($(value "$plist" CFBundleVersion))" = "$VERSION ($BUILD)" ] \

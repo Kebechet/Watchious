@@ -136,7 +136,7 @@ public sealed class ComplicationFilesTests : IDisposable
         output.ShouldContain("[Watchious.Complications=steps:ShortText+RangedValue,heart_rate:Icon]");
         output.ShouldContain("[Watchious.AppGroup=group.com.example.app]");
         output.ShouldContain("[group group.com.example.app]");
-        output.ShouldContain("/watchious-glance/Complications/]");
+        output.ShouldContain("/watchious-glance/Glance/]");
         var declarations = ComplicationDeclaration.Read("steps:ShortText+RangedValue,heart_rate:Icon")!;
         declarations.Select(declaration => declaration.Id).ShouldBe(["steps", "heart_rate"]);
         declarations[0].Types.ShouldBe([ComplicationType.ShortText, ComplicationType.RangedValue]);

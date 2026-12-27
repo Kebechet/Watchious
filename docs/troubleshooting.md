@@ -266,7 +266,7 @@ reaches over ssh with a key ("From Windows" under
 them, such as `-p:ApplicationId=...`. The Mac's build uses the project's own value. Set the property in the project file or in a
 `Directory.Build.props`. These go to the Mac anyway: `Configuration`, `RuntimeIdentifier`, `ApplicationVersion`,
 `ApplicationDisplayVersion`, `BuildIpa`, the signing properties (`CodesignKey`, `CodesignProvision`, `CodesignEntitlements`,
-`WatchiousContainerProvision`, `WatchiousExtensionProvision`, `WatchiousComplicationProvision`, `WatchiousAutomaticProvisioning`, `WatchiousDevelopmentTeam`, `WatchiousAppStoreConnect…`), `WatchiousDevice`, `WatchiousLaunchArguments`, `WatchiousCompanionAppBundleIdentifier`,
+`WatchiousContainerProvision`, `WatchiousExtensionProvision`, `WatchiousGlanceProvision`, `WatchiousAutomaticProvisioning`, `WatchiousDevelopmentTeam`, `WatchiousAppStoreConnect…`), `WatchiousDevice`, `WatchiousLaunchArguments`, `WatchiousCompanionAppBundleIdentifier`,
 `WatchiousRuntimeSession`, `WatchiousTestedIOSSdkVersions`, and live mode's port and URL.
 
 ### WATCHIOUS020
@@ -286,8 +286,8 @@ profiles lack. [Signing for an Apple Watch](../README.md#signing-for-an-apple-wa
 - **An App Store package** (`BuildIpa`) needs two App Store profiles: the watch app's (`CodesignProvision`) and one for
   `ApplicationId`, the iPhone stub around it (`WatchiousContainerProvision`).
 - **It is about an extension:** each `WatchiousWatchOSExtension` has an App ID and a profile of its own, with the capabilities of its
-  own entitlements, such as the App Group (`WatchiousExtensionProvision`). `….watchkitapp.Complications` is the one that the build makes for
-  the app's [complications](system-integration.md#on-a-real-apple-watch-and-in-the-app-store) (`WatchiousComplicationProvision`).
+  own entitlements, such as the App Group (`WatchiousExtensionProvision`). `….watchkitapp.Glance` is the one that the build makes for
+  the app's [complications](system-integration.md#on-a-real-apple-watch-and-in-the-app-store) (`WatchiousGlanceProvision`).
 
 ### WATCHIOUS021
 
