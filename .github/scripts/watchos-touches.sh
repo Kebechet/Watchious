@@ -26,4 +26,20 @@ xcodebuild test -project "$root/platforms/watchOS/Tests/Touches/Touches.xcodepro
     > "$work/xcodebuild.log" 2>&1 || code=$?
 grep -E "error:|Test Case.*(passed|failed)|\*\* TEST" "$work/xcodebuild.log" || true
 xcrun xcresulttool export attachments --path "$results" --output-path "$work/pictures" || true
+
+# The watch asks an app's widgets for their names as soon as it is installed. When their extension crashes, nothing happens to the app:
+# the watch only never offers them.
+for extension in "$app"/PlugIns/*.appex; do
+    [ -d "$extension" ] || continue
+    name="$(basename "$extension" .appex)"
+    find "$HOME/Library/Logs/DiagnosticReports" -name "$name-*.ips" -newer "$app/Info.plist" > "$work/crashes.txt" || true
+    if [ -s "$work/crashes.txt" ]; then
+        echo "::error::the extension $name crashed:"
+        xcrun simctl spawn "$watch" log show --last 1h --style compact \
+            --predicate "process == \"$name\" AND eventMessage CONTAINS \"atal error\"" || true
+        mkdir -p "$work/crashes"
+        while read -r report; do cp "$report" "$work/crashes"; done < "$work/crashes.txt"
+        code=1
+    fi
+done
 exit "$code"
