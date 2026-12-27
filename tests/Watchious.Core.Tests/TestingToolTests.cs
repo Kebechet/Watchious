@@ -20,16 +20,30 @@ public class TestingToolTests
     public async Task Run_ThatIsCancelled_EndsTheTool()
     {
         // Arrange
-        var file = Path.Combine(Path.GetTempPath(), $"watchious-{Guid.NewGuid():N}");
-        var wait = OperatingSystem.IsWindows() ? "ping -n 3 127.0.0.1 > nul" : "sleep 2";
-        using var stopping = new CancellationTokenSource(TimeSpan.FromMilliseconds(300));
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var file = new FileInfo(Path.Combine(Path.GetTempPath(), $"watchious-{Guid.NewGuid():N}"));
+        // Writes a line every second, for a minute.
+        var command = OperatingSystem.IsWindows()
+            ? $"for /L %i in (1,1,60) do @(echo %i>> {file.FullName} & ping -n 2 127.0.0.1 > nul)"
+            : $"for i in $(seq 60); do echo $i >> {file.FullName}; sleep 1; done";
+        using var stopping = new CancellationTokenSource();
+        var running = RunShellAsync(command, stopping.Token);
+        while (!File.Exists(file.FullName))
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(50), cancellationToken);
+        }
 
         // Act
-        await Should.ThrowAsync<OperationCanceledException>(() => RunShellAsync($"{wait} && echo ended > {file}", stopping.Token));
-        await Task.Delay(TimeSpan.FromSeconds(3), TestContext.Current.CancellationToken);
+        await stopping.CancelAsync();
+        await Should.ThrowAsync<OperationCanceledException>(() => running);
 
         // Assert
-        File.Exists(file).ShouldBeFalse();
+        await Task.Delay(TimeSpan.FromSeconds(1), cancellationToken);
+        file.Refresh();
+        var length = file.Length;
+        await Task.Delay(TimeSpan.FromSeconds(3), cancellationToken);
+        file.Refresh();
+        file.Length.ShouldBe(length);
     }
 
     private static Task<string> RunShellAsync(string command, CancellationToken cancellationToken)
