@@ -9,7 +9,7 @@ func makeGlanceWidget<Entry: GlanceEntry>(
 ) -> some WidgetConfiguration {
     let name = "\(kind).\(id)"
     return StaticConfiguration(kind: name, provider: GlanceProvider<Entry>(kind: kind, id: id)) { shown in
-        // Null for one that has nothing to show.
+        // Nil for one that has nothing to show.
         Group {
             if let entry = shown.entry {
                 content(entry)
