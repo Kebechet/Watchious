@@ -1397,8 +1397,8 @@ A swipe to the side shows what the user can do with a row, such as deleting it. 
 </List>
 ```
 
-The names are MAUI's. A short swipe shows the actions and a tap runs one. A swipe across the whole row runs the first one at
-once.
+The names are MAUI's. A short swipe shows the actions and a tap runs one. On Wear OS a swipe across the whole row runs the first
+one at once; an Apple Watch only shows them then too.
 
 - ⚠️ On Wear OS a swipe to the right goes back, so there the `LeftItems` come after the `RightItems`, all at the right side of
   the row. It has room for two actions: a third one isn't shown, and the log says so. Put the most important one first, into
