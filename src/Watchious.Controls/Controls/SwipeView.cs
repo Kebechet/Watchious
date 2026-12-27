@@ -8,7 +8,7 @@ namespace Watchious.Controls;
 /// on watchOS and Material's SwipeToReveal on Wear OS.
 /// </summary>
 /// <remarks>
-/// A swipe across the whole row runs the first action. Then the row comes back, unless the page has removed it.
+/// On Wear OS a swipe across the whole row runs the first action. After an action the row comes back, unless the page has removed it.
 /// <para>
 /// Not a View, as the row is the control in it, with that one's properties. Several controls are below each other in one row.
 /// Outside a List, or a Section or Virtualize of one, they are there without the actions.
@@ -23,8 +23,8 @@ namespace Watchious.Controls;
 public sealed class SwipeView : ComponentBase
 {
     /// <summary>
-    /// The SwipeItems at the end of the row, which a swipe from right to left shows. The first one is at the edge, and a swipe
-    /// across the whole row runs it.
+    /// The SwipeItems at the end of the row, which a swipe from right to left shows. The first one is at the edge, and on Wear OS a
+    /// swipe across the whole row runs it.
     /// </summary>
     /// <remarks>
     /// Wear OS shows two of all the actions, these first, and at the right side in every language. An Apple Watch has them at the

@@ -41,7 +41,7 @@ public sealed class SwipeItem : ComponentBase
     [Parameter]
     public string? AutomationId { get; set; }
 
-    /// <summary>The user tapped the action, or swiped across the whole row.</summary>
+    /// <summary>The user tapped the action, or on Wear OS swiped across the whole row.</summary>
     [Parameter]
     public EventCallback OnInvoked { get; set; }
 
