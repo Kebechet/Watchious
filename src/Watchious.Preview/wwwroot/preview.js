@@ -393,13 +393,18 @@ const gestures = ["tapped", "longpressed", "swiped"];
 const LongPressTime = 500;
 const TouchSlop = 8;
 const SwipeLength = 24;
+const SwipeItemWidth = 56;
 
 watch.addEventListener("pointerdown", (event) => {
     const listeners = [...nodes.values()]
         .filter((node) => gestures.some((name) => node.events.has(name)) && node.element.contains(event.target) && isEnabled(node))
         .sort((one, other) => one.element.contains(other.element) ? 1 : -1);
     clearTimeout(touch?.timer);
-    touch = { x: event.clientX, y: event.clientY, listeners, hasMoved: false, isUsed: false, timer: null };
+    const swipeView = swipeViewAt(event.target);
+    if (swipedRow && swipedRow !== swipeView) {
+        coverRow();
+    }
+    touch = { x: event.clientX, y: event.clientY, listeners, hasMoved: false, isUsed: false, timer: null, swipeView, rowStart: swipeView?.element.pulled ?? 0, isPulling: false };
     const held = listenerTo("longpressed");
     if (held) {
         touch.timer = setTimeout(() => use(held, "longpressed"), LongPressTime);
@@ -407,9 +412,18 @@ watch.addEventListener("pointerdown", (event) => {
 });
 
 window.addEventListener("pointermove", (event) => {
-    if (touch && Math.hypot(event.clientX - touch.x, event.clientY - touch.y) > TouchSlop) {
+    if (!touch || touch.isUsed) {
+        return;
+    }
+    const [x, y] = [event.clientX - touch.x, event.clientY - touch.y];
+    if (!touch.hasMoved && Math.hypot(x, y) > TouchSlop) {
         touch.hasMoved = true;
         clearTimeout(touch.timer);
+        touch.isPulling = touch.swipeView !== null && Math.abs(x) > Math.abs(y) && (touch.rowStart !== 0 || swipeItemsAt(touch.swipeView, x).length > 0);
+    }
+    if (touch.isPulling) {
+        const pulled = touch.rowStart + x;
+        pullRow(touch.swipeView, swipeItemsAt(touch.swipeView, pulled).length > 0 ? pulled : 0);
     }
 });
 
@@ -418,6 +432,17 @@ window.addEventListener("pointerup", (event) => {
         return;
     }
     clearTimeout(touch.timer);
+    if (touch.isPulling) {
+        touch.isPulling = false;
+        touch.isUsed = true;
+        settleRow(touch.swipeView);
+        return;
+    }
+    if (touch.rowStart !== 0) {
+        touch.isUsed = !event.target.closest(".swipe-items");
+        coverRow();
+        return;
+    }
     const [x, y] = [event.clientX - touch.x, event.clientY - touch.y];
     const swiped = listenerTo("swiped");
     if (!swiped || touch.isUsed || Math.max(Math.abs(x), Math.abs(y)) < SwipeLength) {
@@ -459,6 +484,77 @@ function listenerTo(name) {
 function use(node, name, value) {
     touch.isUsed = true;
     send(node, name, value);
+}
+
+// The SwipeView (SwipeView.cs) whose row has been pulled to the side, and shows its actions there.
+let swipedRow = null;
+
+function swipeViewAt(target) {
+    const view = [...nodes.values()].find((node) => node.type === "SwipeView" && node.element.row?.contains(target));
+    return view && isEnabled(view) && !target.closest(".placeholder") ? view : null;
+}
+
+// The ones of a row that is pulled to the left are at its right side.
+function swipeItemsAt(view, pulled) {
+    const isAtEnd = pulled < 0 !== isRightToLeft(view);
+    return isAtEnd ? view.element.itemsAtEnd : view.element.itemsAtStart;
+}
+
+function pullRow(view, pulled, isAnimated = false) {
+    const { row } = view.element;
+    view.element.pulled = pulled;
+    row.style.transition = isAnimated ? "transform 0.25s" : "";
+    row.style.transform = pulled === 0 ? "" : `translateX(${pulled}px)`;
+    if (pulled !== 0) {
+        row.dataset.swiped = swipeItemsAt(view, pulled) === view.element.itemsAtEnd ? "end" : "start";
+        row.style.setProperty("--pulled", `${Math.abs(pulled)}px`);
+        row.dataset.isSwipedAcross = String(isPulledAcross(view));
+        swipedRow = view;
+    } else {
+        delete row.dataset.swiped;
+    }
+}
+
+// A swipe this far runs the first action.
+function isPulledAcross(view) {
+    return Math.abs(view.element.pulled) > view.element.row.offsetWidth * 0.6;
+}
+
+function settleRow(view) {
+    const { pulled } = view.element;
+    const items = swipeItemsAt(view, pulled);
+    const width = items.length * SwipeItemWidth;
+    if (isPulledAcross(view)) {
+        send(items[0], "click");
+        coverRow();
+    } else if (Math.abs(pulled) > width / 2) {
+        pullRow(view, Math.sign(pulled) * width, true);
+    } else {
+        coverRow();
+    }
+}
+
+function coverRow() {
+    if (swipedRow) {
+        pullRow(swipedRow, 0, true);
+        swipedRow = null;
+    }
+}
+
+// Of a List's row in a SwipeView: the actions beside it, the first of them at the edge of the screen. Wear OS goes back on a swipe to the
+// right, so it has the actions of both sides at the row's end, and place for two.
+function swipeItemsBeside(row) {
+    const view = row.type === "SwipeView" ? row : row.parent;
+    if (view?.type !== "SwipeView") {
+        return [];
+    }
+    const itemsOf = (side) => view.children.filter((child) => child.type === side).flatMap((child) => child.children).filter(isVisible);
+    const target = view.element;
+    target.itemsAtEnd = platform === "wearos" ? [...itemsOf("RightItems"), ...itemsOf("LeftItems")].slice(0, 2) : itemsOf("RightItems");
+    target.itemsAtStart = platform === "wearos" ? [] : itemsOf("LeftItems");
+    setChildren(target.atEnd, target.itemsAtEnd.map((item) => item.element));
+    setChildren(target.atStart, target.itemsAtStart.map((item) => item.element));
+    return [target.atEnd, target.atStart];
 }
 
 // The mouse wheel does these here: it scrolls and turns tabs. And Wear OS goes back on a swipe to the right.
@@ -701,11 +797,11 @@ function create(id, type) {
     return node;
 }
 
-// A Label shows the text inside it, so a change to that text redraws the Label. And a List shows what is in its sections and in a
-// Virtualize, and a Grid what is in its rows.
+// A Label shows the text inside it, so a change to that text redraws the Label. And a List shows what is in its sections, in a Virtualize
+// and in a SwipeView, and a Grid what is in its rows.
 function markChanged(node) {
     changedNodes.add(node);
-    if ((node.type === "#text" || node.type === "GridRow" || sectionTypes.has(node.type) || virtualTypes.has(node.type)) && node.parent) {
+    if ((node.type === "#text" || node.type === "GridRow" || sectionTypes.has(node.type) || virtualTypes.has(node.type) || swipeTypes.has(node.type)) && node.parent) {
         markChanged(node.parent);
     }
 }
@@ -789,6 +885,9 @@ function createElement(node) {
         case "List": {
             const list = element("div", "list");
             list.onscroll = () => {
+                if (!touch?.isPulling) {
+                    coverRow();
+                }
                 straightenRows(node);
                 followVirtualRows(node);
                 bendRows(node);
@@ -803,6 +902,22 @@ function createElement(node) {
         }
         case "VirtualizeItem":
             return element("div", "vstack");
+        case "SwipeView": {
+            const view = element("div", "vstack");
+            view.atEnd = element("div", "swipe-items at-end");
+            view.atStart = element("div", "swipe-items at-start");
+            view.pulled = 0;
+            return view;
+        }
+        case "SwipeItem": {
+            const button = element("button", "swipe-item");
+            button.onclick = () => send(node, "click");
+            return button;
+        }
+        case "LeftItems":
+        case "RightItems":
+            // The SwipeView shows what is in them (swipeItemsBeside).
+            return element("span");
         case "VStack":
             return element("div", "vstack");
         case "HStack":
@@ -1122,11 +1237,11 @@ function setChildren(target, children) {
 }
 
 // The element around a control, a List's row or a Page's slot, which it keeps as long as it needs one.
-function wrap(node, className) {
+function wrap(node, className, beside = []) {
     if (node.wrapper?.className !== className) {
         node.wrapper = element("div", className);
     }
-    setChildren(node.wrapper, [node.element]);
+    setChildren(node.wrapper, [node.element, ...beside]);
     return node.wrapper;
 }
 
@@ -1217,7 +1332,12 @@ function render(node) {
                 if (child.type === "MissingRows") {
                     return child.element;
                 }
-                return wrap(child, "row");
+                const row = wrap(child, "row", swipeItemsBeside(child));
+                const view = [child, child.parent].find((around) => around?.type === "SwipeView");
+                if (view) {
+                    view.element.row = row;
+                }
+                return row;
             }));
             return;
         }
@@ -1236,16 +1356,33 @@ function render(node) {
             // In a List its rows are the List's (listItems), and only those near the screen exist. Anywhere else all of them do.
             if (!isInList(node)) {
                 target.style.gap = `${defaultSpacing}px`;
-                setChildren(target, node.children.map(rowOfItem).map(unwrapped));
+                setChildren(target, node.children.map(onlyControl).map(unwrapped));
                 tellShownRows(node, 0, itemIds(node).length - 1);
             }
             return;
         case "VirtualizeItem":
-            if (rowOfItem(node) === node) {
+        case "SwipeView":
+            // Its only control is the List's row, or that of the Virtualize.
+            if (onlyControl(node) === node || (node.type === "SwipeView" && !isInList(node))) {
                 target.style.gap = `${defaultSpacing}px`;
-                setChildren(target, node.children.map(unwrapped));
+                setChildren(target, node.children.filter(isShown).map(unwrapped));
             }
             return;
+        case "LeftItems":
+        case "RightItems":
+            return;
+        case "SwipeItem": {
+            const text = attribute(node, "Text") ?? "";
+            const glyph = iconGlyph(node);
+            target.classList.toggle("destructive", attribute(node, "IsDestructive") === "true");
+            target.title = glyph ? text : "";
+            setOrRemove(target, "aria-label", text);
+            setOrRemove(target, "data-automation-id", attribute(node, "AutomationId"));
+            target.replaceChildren(glyph ?? document.createTextNode(text));
+            target.style.background = cssColor(attribute(node, "Background")) ?? "";
+            target.style.color = cssColor(attribute(node, "TextColor")) ?? "";
+            return;
+        }
         case "LabeledContent": {
             const value = attribute(node, "Value");
             target.text.textContent = attribute(node, "Text") ?? "";
@@ -2047,6 +2184,7 @@ function renderCurvedText(id, text, target, depth = 14) {
 
 const sectionTypes = new Set(["Section", "SectionHeader", "SectionFooter"]);
 const virtualTypes = new Set(["Virtualize", "VirtualizeItem"]);
+const swipeTypes = new Set(["SwipeView", "LeftItems", "RightItems"]);
 
 // What a List shows, one after the other: its rows, the header, rows and footer of its sections (Section.cs), and the rows of a Virtualize
 // (Virtualize.cs) that C# has sent, with a place for the others.
@@ -2058,15 +2196,20 @@ function listItems(node) {
                 return isVisible(child) ? listItems(child) : [];
             }
             return child.type === "Virtualize"
-                ? [child.element.missingAbove, ...child.children.map(rowOfItem), child.element.missingBelow]
-                : [child];
+                ? [child.element.missingAbove, ...child.children.map(rowOf), child.element.missingBelow]
+                : [rowOf(child)];
         });
 }
 
-// One control is the row itself, with its place and its background. Several are a stack.
-function rowOfItem(item) {
-    const controls = item.children.filter(isShown);
-    return controls.length === 1 ? controls[0] : item;
+function rowOf(node) {
+    const row = node.type === "VirtualizeItem" ? onlyControl(node) : node;
+    return row.type === "SwipeView" ? onlyControl(row) : row;
+}
+
+// Of an item of a Virtualize or of a SwipeView. One control is the row itself, with its place and its background. Several are a stack.
+function onlyControl(node) {
+    const controls = node.children.filter(isShown);
+    return controls.length === 1 ? controls[0] : node;
 }
 
 // Of all the items of a Virtualize: "1001-1020,1-1000".
@@ -2091,7 +2234,7 @@ function virtualLists(node) {
 function measureRows(node, list) {
     const ids = itemIds(node);
     const firstIndex = node.children.length === 0 ? 0 : ids.indexOf(Number(attribute(node.children[0], "ItemId")));
-    const rows = node.children.map(rowOfItem).map((row) => row.wrapper ?? row.element);
+    const rows = node.children.map(rowOf).map((row) => row.wrapper ?? row.element);
     const boxes = rows.map((row) => row.getBoundingClientRect());
     if (rows.length === 0 || !(boxes.at(-1).bottom > boxes[0].top)) {
         return null;
@@ -2225,13 +2368,15 @@ function lookAtEdge(top, rowHeight, height) {
     return { scale: between(forScreen(0.7, 0.6), 1, eased), opacity: between(0.5, 1, eased) };
 }
 
-// A section's header or footer whose controls are all gone.
+// A section's header or footer, or a SwipeView, whose controls are all gone.
 function isEmptyPart(node) {
-    return (node.type === "SectionHeader" || node.type === "SectionFooter") && !node.children.some(isShown);
+    return (node.type === "SectionHeader" || node.type === "SectionFooter" || node.type === "SwipeView") && !node.children.some(isShown);
 }
 
+const placelessTypes = new Set(["ToolbarItem", "MissingRows", "LeftItems", "RightItems"]);
+
 function isShown(node) {
-    return isVisible(node) && !node.type.startsWith("Wear.") && node.type !== "ToolbarItem" && node.type !== "MissingRows" && !isEmptyPart(node);
+    return isVisible(node) && !node.type.startsWith("Wear.") && !placelessTypes.has(node.type) && !isEmptyPart(node);
 }
 
 // Whether it is the List's row itself, and not a part of one.
@@ -2239,7 +2384,7 @@ function isInList(node) {
     const { parent } = node;
     return parent?.type === "List"
         || ((parent?.type === "Section" || parent?.type === "Virtualize") && isInList(parent))
-        || (parent?.type === "VirtualizeItem" && rowOfItem(parent) === node && isInList(parent));
+        || ((parent?.type === "VirtualizeItem" || parent?.type === "SwipeView") && onlyControl(parent) === node && isInList(parent));
 }
 
 // A control's HorizontalOptions and VerticalOptions (MAUI's LayoutOptions, see LayoutOptions.cs), with the hosts' rules.
@@ -2628,7 +2773,7 @@ function applyViewProperties(node) {
     }
     const style = target.style;
     target.classList.toggle("invisible", !isVisible(node));
-    if (node.type.startsWith("Wear.") || node.type === "ToolbarItem" || node.type === "Spacer" || node.type === "GridRow" || sectionTypes.has(node.type)) {
+    if (node.type.startsWith("Wear.") || node.type === "ToolbarItem" || node.type === "Spacer" || node.type === "GridRow" || node.type === "SwipeItem" || sectionTypes.has(node.type) || swipeTypes.has(node.type)) {
         return;
     }
     target.classList.toggle("listens", gestures.some((name) => node.events.has(name)));
@@ -2867,7 +3012,7 @@ function thickness(node, name) {
 
 const keepWidthOptions = ["Start", "Center", "End"];
 const stretchingTypes = new Set(["Button", "NavigationLink", "LabeledContent", "Toggle", "TextField", "Editor", "NativeView"]);
-const stackTypes = new Set(["VStack", "DigitalCrownRotation", "Section", "Virtualize", "VirtualizeItem"]);
+const stackTypes = new Set(["VStack", "DigitalCrownRotation", "Section", "Virtualize", "VirtualizeItem", "SwipeView"]);
 // Whose own rows are kept to the round screen's width.
 const columnTypes = new Set([...stackTypes, "ViewThatFits"]);
 // In which a control can take the height that the others leave.

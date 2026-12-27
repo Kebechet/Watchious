@@ -501,6 +501,7 @@ The editor says what each control and parameter is for too, also in a `.razor` f
 | ✅ `Virtualize` ([a `List`'s rows for many items](#long-lists)) | rows of the `List` | items of the `TransformingLazyColumn` |
 | ✅ `TabView` and its `Tab`s (pages above each other or side by side) | `TabView` with `.verticalPage` or `.page` | `VerticalPager` / `HorizontalPager` with Material's page indicator |
 | ✅ `Section` (rows of a `List` with a header and a footer) | `Section` | `ListHeader` for the list's first row, else `ListSubHeader`; the footer is small text |
+| ✅ `SwipeView` and its `SwipeItem`s ([actions beside a row](#actions-beside-a-row) of a `List`) | `.swipeActions` | `SwipeToReveal` |
 | ✅ `LabeledContent` (a text and its value) | `LabeledContent` | the same as a row of texts |
 | ✅ `NavigationLink` (a row that opens a page) | `Button` with a chevron | tonal `Button` with a chevron, the value below its text |
 | ✅ `Card` (what belongs together, with a title, a time and a picture) | a row of the `List`, or a platter that looks like one | `Card` with the content of a `TitleCard` |
@@ -531,7 +532,7 @@ The build stops at a control or a parameter that doesn't exist, and names the on
 > the Razor team keeps by design (https://github.com/dotnet/razor/issues/12620). So the text control keeps MAUI's
 > name. Its content is the text, as in SwiftUI: `<Label>Count: @count</Label>`.
 
-Every control but `Section`, `Virtualize`, `Tab`, `GridRow`, `Spacer`, `ToolbarItem` and the ones on a Wear OS screen's edges (the `Wear` namespace) has the properties of MAUI's views,
+Every control but `Section`, `Virtualize`, `SwipeView`, `SwipeItem`, `Tab`, `GridRow`, `Spacer`, `ToolbarItem` and the ones on a Wear OS screen's edges (the `Wear` namespace) has the properties of MAUI's views,
 under MAUI's names, and they look the same on both watches and in the preview:
 
 | Property | What it does |
@@ -1372,6 +1373,49 @@ The Counter sample's Settings page has all of them.
 - An Apple Watch draws a platter behind each row. The `Background` of the control in the row fills it, with its round corners, and a `BackgroundColor` of
   `Colors.Transparent` takes it away. A control with a `WidthRequest`, or with `HorizontalOptions` other than `Fill`, keeps its background to itself.
 - Wear OS has no platters: a row looks like the control in it. For a background with round corners on both watches, use a `Card`.
+
+### Actions beside a row
+
+A swipe to the side shows what the user can do with a row, such as deleting it. Put the row in a `SwipeView`:
+
+```razor
+<List>
+    @foreach (var item in items)
+    {
+        <SwipeView @key="item">
+            <RightItems>
+                <SwipeItem Text="Delete" IsDestructive="true" OnInvoked="() => items.Remove(item)" />
+            </RightItems>
+            <LeftItems>
+                <SwipeItem Text="Bought" Icon="Icon.Checkmark" BackgroundColor="Colors.DarkGreen" OnInvoked="() => item.IsBought = true" />
+            </LeftItems>
+            <ChildContent>
+                <Card Title="@item.Name" Subtitle="@item.Amount" />
+            </ChildContent>
+        </SwipeView>
+    }
+</List>
+```
+
+The names are MAUI's. A short swipe shows the actions and a tap runs one. A swipe across the whole row runs the first one at
+once.
+
+- ⚠️ On Wear OS a swipe to the right goes back, so there the `LeftItems` come after the `RightItems` at the end of the row. It
+  has room for two actions: a third one
+  isn't shown, and the log says so. Put the most important one first, into the `RightItems`.
+- After an action the row comes back, unless the page has removed it. Then the rows below move up. Give each `SwipeView` a
+  `@key`, so that the right row goes.
+- A swipe is easily done by mistake. Before something that can't be brought back, ask with an [alert](#dialogs).
+- A `SwipeItem` shows its icon, and screen readers say its `Text`. A destructive one has a trash can and the theme's `Error`
+  color without being told.
+- VoiceOver and TalkBack offer the actions in their own menus. Nobody else can see that a row has some, so have another way to
+  them too, such as a page for the row.
+- It works for the rows of a `List`, also in a `Section` or a `Virtualize`. Elsewhere the control is there without the actions,
+  as it is while the row is a placeholder or its `Section` is disabled.
+- In the preview the mouse pulls the row to the side. In a test, `InvokeSwipeItemAsync("Delete")` on a control of the row does
+  it.
+
+The Counter sample's Shopping page (under Device) has a list to try.
 
 ### Placeholders while a page loads
 

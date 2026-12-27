@@ -1,0 +1,88 @@
+# SwipeView: with all it can send, without what is optional, and with other values.
+> AwAAAAsAAAAAAQEAAAAPAAAATmF2aWdhdGlvblN0YWNrBQEAAAAEAAAAYmFjawEAAAAAAAAAAQIAAAAEAAAAUGFnZQMCAAAABQAAAFJvdXRlAQAAAC8IAQAAAAAAAAACAAAACAAAAAAAAAAAAQAAAAEDAAAABgAAAFZTdGFjawgCAAAAAAAAAAMAAAABBQAAAAkAAABTd2lwZVZpZXcBBgAAAAoAAABSaWdodEl0ZW1zCAUAAAAAAAAABgAAAAgDAAAAAAAAAAUAAAABBwAAAAYAAABIU3RhY2sIAwAAAAEAAAAHAAAAAQgAAAAJAAAAU3dpcGVJdGVtAwgAAAAEAAAAVGV4dAYAAABEZWxldGUDCAAAAAQAAABJY29uBgAAAERlbGV0ZQMIAAAADQAAAElzRGVzdHJ1Y3RpdmUEAAAAdHJ1ZQgGAAAAAAAAAAgAAAABCQAAAAUAAABMYWJlbAMJAAAABQAAAFN0eWxlBAAAAEJvZHkCCgAAAAQAAABNaWxrCAkAAAAAAAAACgAAAAgFAAAAAQAAAAkAAAABCwAAAAUAAABMYWJlbAMLAAAABQAAAFN0eWxlBwAAAENhcHRpb24CDAAAAAsAAABUd28gYm90dGxlcwgLAAAAAAAAAAwAAAAIBQAAAAIAAAALAAAAAQ0AAAAJAAAAU3dpcGVWaWV3AQ4AAAAKAAAAUmlnaHRJdGVtcwgNAAAAAAAAAA4AAAAIBwAAAAAAAAANAAAAAQ8AAAAJAAAAU3dpcGVJdGVtAw8AAAAEAAAAVGV4dAYAAABEZWxldGUDDwAAAAQAAABJY29uBgAAAERlbGV0ZQMPAAAADQAAAElzRGVzdHJ1Y3RpdmUEAAAAdHJ1ZQgOAAAAAAAAAA8AAAABEAAAAAUAAABMYWJlbAMQAAAABQAAAFN0eWxlBAAAAEJvZHkCEQAAAAQAAABNaWxrCBAAAAAAAAAAEQAAAAgNAAAAAQAAABAAAAABEgAAAAUAAABMYWJlbAMSAAAABQAAAFN0eWxlBwAAAENhcHRpb24CEwAAAAsAAABUd28gYm90dGxlcwgSAAAAAAAAABMAAAAIDQAAAAIAAAASAAAA
+  Reset
+  CreateElement 1 NavigationStack
+  SetEvent 1 back=1
+  CreateElement 2 Page
+  SetAttribute 2 Route=/
+  InsertChild 1[0] 2
+  InsertChild 0[0] 1
+  CreateElement 3 VStack
+  InsertChild 2[0] 3
+  CreateElement 5 SwipeView
+  CreateElement 6 RightItems
+  InsertChild 5[0] 6
+  InsertChild 3[0] 5
+  CreateElement 7 HStack
+  InsertChild 3[1] 7
+  CreateElement 8 SwipeItem
+  SetAttribute 8 Text=Delete
+  SetAttribute 8 Icon=Delete
+  SetAttribute 8 IsDestructive=true
+  InsertChild 6[0] 8
+  CreateElement 9 Label
+  SetAttribute 9 Style=Body
+  CreateText 10 "Milk"
+  InsertChild 9[0] 10
+  InsertChild 5[1] 9
+  CreateElement 11 Label
+  SetAttribute 11 Style=Caption
+  CreateText 12 "Two bottles"
+  InsertChild 11[0] 12
+  InsertChild 5[2] 11
+  CreateElement 13 SwipeView
+  CreateElement 14 RightItems
+  InsertChild 13[0] 14
+  InsertChild 7[0] 13
+  CreateElement 15 SwipeItem
+  SetAttribute 15 Text=Delete
+  SetAttribute 15 Icon=Delete
+  SetAttribute 15 IsDestructive=true
+  InsertChild 14[0] 15
+  CreateElement 16 Label
+  SetAttribute 16 Style=Body
+  CreateText 17 "Milk"
+  InsertChild 16[0] 17
+  InsertChild 13[1] 16
+  CreateElement 18 Label
+  SetAttribute 18 Style=Caption
+  CreateText 19 "Two bottles"
+  InsertChild 18[0] 19
+  InsertChild 13[2] 18
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 VStack
+|         5 SwipeView
+|           6 RightItems
+|             8 SwipeItem Icon="Delete" IsDestructive="true" Text="Delete"
+|           9 Label Style="Body"
+|             10 #text "Milk"
+|           11 Label Style="Caption"
+|             12 #text "Two bottles"
+|         7 HStack
+|           13 SwipeView
+|             14 RightItems
+|               15 SwipeItem Icon="Delete" IsDestructive="true" Text="Delete"
+|             16 Label Style="Body"
+|               17 #text "Milk"
+|             18 Label Style="Caption"
+|               19 #text "Two bottles"
+> AwAAAAkFAAAAAgAAAAkNAAAAAgAAAA==
+  RemoveChild 5[2]
+  RemoveChild 13[2]
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 VStack
+|         5 SwipeView
+|           6 RightItems
+|             8 SwipeItem Icon="Delete" IsDestructive="true" Text="Delete"
+|           9 Label Style="Body"
+|             10 #text "Milk"
+|         7 HStack
+|           13 SwipeView
+|             14 RightItems
+|               15 SwipeItem Icon="Delete" IsDestructive="true" Text="Delete"
+|             16 Label Style="Body"
+|               17 #text "Milk"

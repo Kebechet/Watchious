@@ -4,7 +4,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -44,11 +49,22 @@ internal class HostCoverageTest {
                 compose.runOnIdle { next.apply(batch.patches) }
                 compose.waitForIdle()
                 next.root.addAttributesTo(sent)
+                if (name == "swipe-actions") {
+                    // Their icons and colors are only drawn once a swipe shows them.
+                    listOf("Milk", "Coffee").forEach(::pullToTheSide)
+                }
             }
         }
 
         val unread = sent - read - NOT_FOR_THIS_HOST
         assertEquals("These attributes of these controls are never read", emptyList<String>(), unread.filterNot { it.startsWith("Apple.") })
+    }
+
+    private fun pullToTheSide(row: String) {
+        if (compose.onAllNodesWithText(row).fetchSemanticsNodes().isNotEmpty()) {
+            compose.onNodeWithText(row).performTouchInput { swipe(Offset(right - 20f, centerY), Offset(right - 120f, centerY), durationMillis = 600) }
+            compose.waitForIdle()
+        }
     }
 
     private fun UiNode.addAttributesTo(names: MutableSet<String>) {
@@ -59,7 +75,7 @@ internal class HostCoverageTest {
     private companion object {
         // The C# side's own, and what only watchOS has.
         val NOT_FOR_THIS_HOST = setOf(
-            "Page.Route", "Image.AppleSymbol", "Button.AppleSymbol", "IconButton.AppleSymbol", "ToolbarItem.AppleSymbol", "Card.AppleSymbol",
+            "Page.Route", "Image.AppleSymbol", "Button.AppleSymbol", "IconButton.AppleSymbol", "ToolbarItem.AppleSymbol", "Card.AppleSymbol", "SwipeItem.AppleSymbol",
             "NavigationStack.DismissText", "NavigationStack.BackText", "NavigationStack.CancelledBackCount", "Page.IsModal",
         )
     }

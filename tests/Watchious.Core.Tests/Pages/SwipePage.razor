@@ -1,0 +1,68 @@
+@* Rows with actions, for SwipeViewTests. *@
+
+<List>
+    <SwipeView>
+        <RightItems>
+            <SwipeItem Text="Delete" IsDestructive="true" OnInvoked="() => { }" />
+        </RightItems>
+        <LeftItems>
+            <SwipeItem Text="Done" Icon="Icon.Checkmark" OnInvoked="() => _isDone = true" />
+        </LeftItems>
+        <ChildContent>
+            <Button Text="@(_isDone ? "Milk (done)" : "Milk")" OnClick="() => { }" />
+        </ChildContent>
+    </SwipeView>
+    <Section Header="Later">
+        @if (_hasBread)
+        {
+            <SwipeView>
+                <RightItems>
+                    <SwipeItem Text="Delete" IsDestructive="true" OnInvoked="() => _hasBread = false" />
+                </RightItems>
+                <ChildContent>
+                    <Label>Bread</Label>
+                </ChildContent>
+            </SwipeView>
+        }
+        <Label>Plain row</Label>
+    </Section>
+    <Virtualize Items="_walks" ItemKey="walk => walk">
+        <SwipeView>
+            <RightItems>
+                <SwipeItem Text="Delete" IsDestructive="true" OnInvoked="() => Remove(context)" />
+            </RightItems>
+            <ChildContent>
+                <Label>@context</Label>
+            </ChildContent>
+        </SwipeView>
+    </Virtualize>
+    <SwipeView>
+        <RightItems>
+            <SwipeItem Text="Hide" OnInvoked="() => { }" />
+        </RightItems>
+        <ChildContent>
+            <Label IsPlaceholder="true">Loading</Label>
+        </ChildContent>
+    </SwipeView>
+</List>
+<VStack>
+    <SwipeView>
+        <RightItems>
+            <SwipeItem Text="Hide" OnInvoked="() => { }" />
+        </RightItems>
+        <ChildContent>
+            <Label>Outside</Label>
+        </ChildContent>
+    </SwipeView>
+</VStack>
+
+@code {
+    private bool _isDone;
+    private bool _hasBread = true;
+    private List<string> _walks = ["Walk 1", "Walk 2"];
+
+    private void Remove(string walk)
+    {
+        _walks = [.. _walks.Where(other => other != walk)];
+    }
+}

@@ -20,7 +20,7 @@ public class GoldenTests
     private static readonly string[] Controls =
     [
         "VStack", "HStack", "ZStack", "Grid", "Spacer", "ViewThatFits", "Label", "Button", "IconButton", "Toggle", "TextField", "Editor", "Picker", "ProgressView", "Image", "DigitalCrownRotation", "Slider", "Stepper", "NativeView",
-        "Section", "LabeledContent", "NavigationLink", "Gauge", "ToolbarItem", "Wear.TimeText", "Wear.CurvedText",
+        "Section", "LabeledContent", "NavigationLink", "Gauge", "ToolbarItem", "SwipeView", "Wear.TimeText", "Wear.CurvedText",
     ];
 
     private static readonly Dictionary<string, Func<Task<GoldenHost>>> Scenarios = new Dictionary<string, Func<Task<GoldenHost>>>
@@ -30,6 +30,7 @@ public class GoldenTests
         ["list-styles"] = () => RecordStepsAsync<GoldenListStylesPage>("A List in every style, whose rows have backgrounds of their own.", 4),
         ["sections"] = () => RecordStepsAsync<GoldenSectionPage>("Settings in sections that change, come and go.", 5),
         ["virtualize"] = RecordVirtualizeAsync,
+        ["swipe-actions"] = () => RecordStepsAsync<GoldenSwipePage>("Rows with actions beside them, which come, change and go.", 4),
         ["row-buttons"] = () => RecordStepsAsync<GoldenRowButtonsPage>("Buttons in a List's rows: one that is the row, and others that are a part of it.", 2),
         ["button-styles"] = () => RecordStepsAsync<GoldenButtonStylesPage>("Buttons in every style.", 5),
         ["button-content"] = () => RecordStepsAsync<GoldenButtonContentPage>("Buttons with an icon and a second text, small ones, and ones in a List.", 6),

@@ -9,10 +9,7 @@ struct Toolbar {
 
         var id: UInt32 { node.id }
 
-        // The text stands in for a symbol that this watchOS doesn't have.
-        var symbolName: String? {
-            node.symbolName.flatMap { UIImage(systemName: $0) != nil || node.attribute("Text") == nil ? $0 : nil }
-        }
+        var symbolName: String? { node.shownSymbolName }
     }
 
     private(set) var primary: Item?

@@ -1,0 +1,47 @@
+@page "/shopping"
+@inherits PageBase
+
+<List>
+    <Section Footer="Swipe a row to the left">
+        @foreach (var item in items)
+        {
+            <SwipeView @key="item">
+                <RightItems>
+                    <SwipeItem Text="Delete" IsDestructive="true" OnInvoked="() => items.Remove(item)" />
+                </RightItems>
+                <LeftItems>
+                    <SwipeItem Text="@(item.IsBought ? "Not bought" : "Bought")" Icon="@(item.IsBought ? Icon.Close : Icon.Checkmark)"
+                               BackgroundColor="Colors.DarkGreen" OnInvoked="() => item.IsBought = !item.IsBought" />
+                </LeftItems>
+                <ChildContent>
+                    <Card Title="@item.Name" Subtitle="@item.Amount" Icon="@(item.IsBought ? Icon.Checkmark : null)" OnClick="() => item.IsBought = !item.IsBought" />
+                </ChildContent>
+            </SwipeView>
+        }
+    </Section>
+    <Button Text="Fill again" OnClick="Fill" />
+</List>
+
+@code {
+    private List<Item> items = [];
+
+    protected override void OnInitialized()
+    {
+        Title = "Shopping";
+        Fill();
+    }
+
+    private void Fill()
+    {
+        items = [new("Milk", "2 l"), new("Bread", "1 loaf"), new("Coffee", "2 bags"), new("Apples", "1 kg"), new("Eggs", "10")];
+    }
+
+    private sealed class Item(string name, string amount)
+    {
+        public string Name { get; } = name;
+
+        public string Amount { get; } = amount;
+
+        public bool IsBought { get; set; }
+    }
+}

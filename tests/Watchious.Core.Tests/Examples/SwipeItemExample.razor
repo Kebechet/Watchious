@@ -1,0 +1,17 @@
+<List>
+    <SwipeView>
+        <RightItems>
+            <SwipeItem Text="Later" Icon="Icon.Clock" OnInvoked="@(() => _state = "Tomorrow")" />
+        </RightItems>
+        <LeftItems>
+            <SwipeItem Text="Done" Icon="Icon.Checkmark" BackgroundColor="Colors.DarkGreen" OnInvoked="@(() => _state = "Done")" />
+        </LeftItems>
+        <ChildContent>
+            <LabeledContent Text="Call Eva" Value="@_state" />
+        </ChildContent>
+    </SwipeView>
+</List>
+
+@code {
+    private string _state = "Today";
+}

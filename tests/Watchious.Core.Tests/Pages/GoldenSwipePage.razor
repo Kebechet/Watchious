@@ -1,0 +1,54 @@
+@* Rows of a List with actions beside them, which come, change and go. *@
+@inherits GoldenPage
+
+<List>
+    <Section Header="To do">
+        @if (State.Step < 3)
+        {
+            <SwipeView @key="1">
+                <RightItems>
+                    <SwipeItem Text="Delete" IsDestructive="true" AutomationId="@AtStep("delete-milk", null, null, null)" OnInvoked="() => { }" />
+                    <SwipeItem Text="Later" Icon="Icon.Clock" IsVisible="@(State.Step != 1)" OnInvoked="() => { }" />
+                </RightItems>
+                <LeftItems>
+                    <SwipeItem Text="@AtStep("Done", "Not done", "Done", "Done")" Icon="@AtStep(Icon.Checkmark, Icon.Close, Icon.Checkmark, Icon.Checkmark)"
+                               BackgroundColor="@AtStep(Colors.DarkGreen, null, Colors.Yellow, null)" OnInvoked="() => { }" />
+                </LeftItems>
+                <ChildContent>
+                    <Button Text="Milk" />
+                </ChildContent>
+            </SwipeView>
+        }
+        <SwipeView @key="2">
+            <RightItems>
+                <SwipeItem Text="Move" OnInvoked="() => { }" />
+            </RightItems>
+            <ChildContent>
+                <Label BackgroundColor="@AtStep(null, Colors.DarkSlateBlue, null, null)">Eggs, bread and butter</Label>
+            </ChildContent>
+        </SwipeView>
+        <SwipeView @key="3">
+            <LeftItems>
+                <SwipeItem Text="Mute" AppleSymbol="bell.slash" MaterialIcon="NotificationsOff" OnInvoked="() => { }" />
+            </LeftItems>
+            <ChildContent>
+                <Label Style="TextStyle.Headline">Coffee</Label>
+                @if (State.Step != 1)
+                {
+                    <Label Style="TextStyle.Caption">Two bags</Label>
+                }
+            </ChildContent>
+        </SwipeView>
+    </Section>
+    <SwipeView>
+        <RightItems>
+            <SwipeItem Text="Delete" IsDestructive="true" OnInvoked="() => { }" />
+        </RightItems>
+        <ChildContent>
+            @if (State.Step < 2)
+            {
+                <LabeledContent Text="Tea" Value="1" IsPlaceholder="@(State.Step == 0)" />
+            }
+        </ChildContent>
+    </SwipeView>
+</List>

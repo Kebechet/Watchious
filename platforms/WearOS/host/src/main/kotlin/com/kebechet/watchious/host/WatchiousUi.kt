@@ -157,8 +157,8 @@ private fun RenderView(node: UiNode, dispatch: EventDispatch, parent: LayoutPare
                 ColumnChildren(node.children, dispatch, LayoutParent.COLUMN, DEFAULT_SPACING.dp)
             }
         }
-        // Of an item with several controls.
-        "VirtualizeItem" -> Column(modifier.then(fillWidth), horizontalAlignment = Alignment.CenterHorizontally) {
+        // Of an item or a row with several controls.
+        "VirtualizeItem", "SwipeView" -> Column(modifier.then(fillWidth), horizontalAlignment = Alignment.CenterHorizontally) {
             ColumnChildren(node.children, dispatch, LayoutParent.COLUMN, DEFAULT_SPACING.dp)
         }
         "SectionHeader" -> SectionHeader(node, isListTitle = false, dispatch)
