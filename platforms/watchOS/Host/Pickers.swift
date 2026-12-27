@@ -40,6 +40,7 @@ struct PickerNode: View {
                 }
             }
             .pickerStyle(.navigationLink)
+            .modifier(TryButton(title: title))
             // A Description takes the place of all its texts, also of the chosen one.
             .accessibilityValue(Text(selected), isEnabled: !selected.isEmpty && node.attribute("Description") != nil)
             .background {
@@ -125,5 +126,21 @@ struct PickerGroupNode: View {
             }
         }
         .environment(\.watchiousLayoutParent, .row)
+    }
+}
+
+private struct TryButton: ViewModifier {
+    let title: String
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        switch title {
+        case "BB":
+            content.buttonStyle(.bordered).tint(.clear)
+        case "CC":
+            content.buttonStyle(.plain)
+        default:
+            content
+        }
     }
 }

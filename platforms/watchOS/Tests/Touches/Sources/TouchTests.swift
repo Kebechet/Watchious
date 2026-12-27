@@ -124,6 +124,118 @@ final class TouchTests: XCTestCase {
         waitUntil { "\(activity.label) \(activity.value ?? "")".contains("Archery") }
     }
 
+    private func note(_ name: String) {
+        takePicture(name)
+        let tree = XCTAttachment(string: app.debugDescription)
+        tree.name = name + " tree"
+        tree.lifetime = .keepAlways
+        add(tree)
+        print("ZZ \(name): \(control("log").label)")
+    }
+
+    private func pause(_ seconds: Double) { Thread.sleep(forTimeInterval: seconds) }
+
+    func testZCrownOptions() {
+        open("/zz", until: "log")
+        pause(1)
+        note("opened")
+        XCUIDevice.shared.rotateDigitalCrown(delta: 0.1)
+        pause(2)
+        note("a tenth")
+        XCUIDevice.shared.rotateDigitalCrown(delta: 0.5)
+        pause(2)
+        note("a half")
+        XCUIDevice.shared.rotateDigitalCrown(delta: -0.5)
+        pause(2)
+        note("a half back")
+    }
+
+    func testZCrownSensitivity() {
+        open("/zz", until: "log")
+        for name in ["Medium", "Low"] {
+            control(name).tap()
+            pause(1)
+            note(name + " tapped")
+            XCUIDevice.shared.rotateDigitalCrown(delta: 0.5)
+            pause(2)
+            note(name + " turned")
+        }
+    }
+
+    func testZCrownBeside() {
+        open("/zz", until: "log")
+        pause(1)
+        control("log").tap()
+        pause(1)
+        note("tapped the text")
+        XCUIDevice.shared.rotateDigitalCrown(delta: 0.3)
+        pause(2)
+        note("turned after the text")
+        control("Clear").tap()
+        pause(1)
+        note("tapped the button")
+        XCUIDevice.shared.rotateDigitalCrown(delta: 0.3)
+        pause(2)
+        note("turned after the button")
+        app.swipeUp()
+        pause(1)
+        note("swiped")
+        XCUIDevice.shared.rotateDigitalCrown(delta: 0.3)
+        pause(2)
+        note("turned after the swipe")
+    }
+
+    func testZCrownFlip() {
+        open("/zz", until: "log")
+        control("Flip").tap()
+        pause(1)
+        note("taken")
+        XCUIDevice.shared.rotateDigitalCrown(delta: 0.3)
+        pause(2)
+        note("turned without")
+        app.swipeDown()
+        pause(1)
+        control("Flip").tap()
+        pause(1)
+        note("given")
+        XCUIDevice.shared.rotateDigitalCrown(delta: 0.3)
+        pause(2)
+        note("turned with")
+    }
+
+    func testZCrownAndBack() {
+        open("/zz", until: "log")
+        pause(1)
+        app.swipeUp()
+        control("Next").tap()
+        pause(2)
+        note("next page")
+        XCUIDevice.shared.rotateDigitalCrown(delta: 0.3)
+        pause(2)
+        note("next page turned")
+        app.buttons["BackButton"].firstMatch.tap()
+        pause(2)
+        note("back")
+        XCUIDevice.shared.rotateDigitalCrown(delta: 0.3)
+        pause(2)
+        note("back turned")
+    }
+
+    func testZPickerButtons() {
+        open("/zzp", until: "AA")
+        note("page")
+        for name in ["AA", "BB", "CC"] {
+            control(name).tap()
+            pause(2)
+            note(name + " options")
+            if control("Feet").exists {
+                control("Feet").tap()
+                pause(2)
+                note(name + " chosen")
+            }
+        }
+    }
+
     func testTheCrownTurnsTheWheelThatWasTouched() {
         open("/set")
 

@@ -1,0 +1,15 @@
+@page "/zzp"
+@inherits PageBase
+
+<VStack>
+    <Picker Text="AA" Items="@units" Style="PickerStyle.NavigationLink" BackgroundColor="Colors.Khaki" @bind-SelectedIndex="a" />
+    <Picker Text="BB" Items="@units" Style="PickerStyle.NavigationLink" BackgroundColor="Colors.Khaki" @bind-SelectedIndex="b" />
+    <Picker Text="CC" Items="@units" Style="PickerStyle.NavigationLink" BackgroundColor="Colors.Khaki" @bind-SelectedIndex="c" />
+</VStack>
+
+@code {
+    private readonly string[] units = ["Kilometers", "Miles", "Feet"];
+    private int a;
+    private int b;
+    private int c;
+}

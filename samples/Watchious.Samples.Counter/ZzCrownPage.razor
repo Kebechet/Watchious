@@ -1,0 +1,33 @@
+@page "/zz"
+@inherits PageBase
+
+<List>
+    <Label>@log</Label>
+    <DigitalCrownRotation IsFocused="isFocused" IsFocusedChanged="@(on => Add(on ? "H+" : "H-"))" Value="high" ValueChanged="@(v => { high = v; Add("H" + v); })" OnIdle="@(() => Add("i"))" From="0" Through="9" IsContinuous="true"><Label>High @high</Label></DigitalCrownRotation>
+    <DigitalCrownRotation IsFocusedChanged="@(on => Add(on ? "M+" : "M-"))" Value="medium" ValueChanged="@(v => { medium = v; Add("M" + v); })" From="0" Through="99" Sensitivity="CrownSensitivity.Medium"><Label>Medium @medium</Label></DigitalCrownRotation>
+    <DigitalCrownRotation IsFocusedChanged="@(on => Add(on ? "L+" : "L-"))" Value="low" ValueChanged="@(v => { low = v; Add("L" + v); })" From="0" Through="99" Sensitivity="CrownSensitivity.Low"><Label>Low @low</Label></DigitalCrownRotation>
+    <Button Text="Clear" OnClick="@(() => log = "log")" />
+    <Button Text="Flip" OnClick="@(() => isFocused = !isFocused)" />
+    <NavigationLink Text="Next" Route="/timer" />
+    <Label>One</Label>
+    <Label>Two</Label>
+    <Label>Three</Label>
+</List>
+
+@code {
+    private string log = "log";
+    private double high = 5;
+    private double medium;
+    private double low;
+    private bool isFocused = true;
+
+    protected override void OnInitialized()
+    {
+        Title = "Crown";
+    }
+
+    private void Add(string what)
+    {
+        log += " " + what;
+    }
+}
