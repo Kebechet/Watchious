@@ -5,7 +5,8 @@
 #   .github/scripts/watchos-golden.sh <work folder> --pages
 #
 # First the host's tree on the Mac itself (platforms/watchOS/Tests), then the whole host in the watchOS simulator, which draws
-# the files and reports the attributes that no control reads (Tests/Simulator/GoldenRuntime.swift).
+# the files and reports the attributes that no control reads (Tests/Simulator/GoldenRuntime.swift). It also draws the complications
+# of Kebechet.Watchious.Glance (Tests/Simulator/ComplicationPictures.swift).
 #
 # Without a simulator, it draws them on the smallest and on the largest watch and with the largest text, and compares them with
 # the pictures in tests/screenshots/watchos. Those are of one watchOS version, whose simulator has to be installed. The ones
@@ -63,7 +64,7 @@ draw() {
     : > "$RESULT"
     # The app shows times of the day.
     SIMCTL_CHILD_TZ=UTC bash "$TOOLS/run-watch-app.sh" simulator "$WORK/WatchiousLive.app" "$BUNDLE_ID" "$1" \
-        "--watchious-golden=$ROOT/tests/golden" "--watchious-result=$RESULT" "${@:2}"
+        "--watchious-golden=$ROOT/tests/golden" "--watchious-complications=$ROOT/tests/complications/entries.json" "--watchious-result=$RESULT" "${@:2}"
     for _ in $(seq 450); do
         grep -qx done "$RESULT" && break
         sleep 2
@@ -105,7 +106,7 @@ fi
 
 echo "== Building the host for the simulator"
 # The script of live mode's host, which also replaces .NET with one Swift file.
-cat "$HOST/Tests/Golden.swift" "$HOST"/Tests/Simulator/*.swift > "$WORK/live/LiveRuntime.swift"
+cat "$HOST/Tests/Golden.swift" "$HOST"/Tests/Simulator/*.swift "$ROOT"/src/Watchious.Glance/extension/watchOS/*.swift > "$WORK/live/LiveRuntime.swift"
 cp "$HOST/Live/Info.plist" "$WORK/live/Info.plist"
 find "$ROOT/tests/images/watchos" "$ROOT/samples/Watchious.Samples.Counter.App/Resources/Fonts/"*.ttf -type f > "$WORK/images.txt"
 WATCHIOUS_SDK_NAME=watchsimulator \

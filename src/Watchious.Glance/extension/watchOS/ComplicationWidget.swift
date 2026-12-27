@@ -35,8 +35,8 @@ func makeComplication(_ id: String, types: ComplicationTypes) -> some WidgetConf
             .containerBackground(.fill.tertiary, for: .widget)
             .widgetURL(shown.entry?.url)
     }
-    .configurationDisplayName(LocalizedStringKey("\(id)_title"))
-    .description(LocalizedStringKey("\(id)_description"))
+    .configurationDisplayName(LocalizedStringKey(id + "_title"))
+    .description(LocalizedStringKey(id + "_description"))
     .supportedFamilies(types.families)
 }
 
@@ -75,7 +75,7 @@ struct ComplicationProvider: TimelineProvider {
     }
 
     private var preview: ShownEntry {
-        let text = NSLocalizedString("\(id)_preview", comment: "")
+        let text = NSLocalizedString(id + "_preview", comment: "")
         let data = try? JSONDecoder().decode(ComplicationData.self, from: Data(text.utf8))
         return ShownEntry(date: .now, entry: data?.entries.first)
     }

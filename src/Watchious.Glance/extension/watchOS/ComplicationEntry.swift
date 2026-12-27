@@ -33,7 +33,7 @@ struct ComplicationEntry: Decodable {
         start.map { Date(timeIntervalSince1970: $0 / 1000) }
     }
 
-    // The scheme is the app's own way in: AppLinks.swift of the host opens the route of any.
+    // The host opens the route of any scheme (HostExtensions.swift).
     var url: URL? {
         route.flatMap { URL(string: "watchious://" + ($0.hasPrefix("/") ? "" : "/") + $0) }
     }
@@ -58,7 +58,7 @@ struct ComplicationText: Decodable {
             let date = Date(timeIntervalSince1970: end / 1000)
             time = Text(timerInterval: min(.now, date)...date, countsDown: true)
         } else if let start {
-            time = Text(timerInterval: Date(timeIntervalSince1970: start / 1000)...Date.distantFuture, countsDown: false)
+            time = Text(Date(timeIntervalSince1970: start / 1000), style: .timer)
         } else {
             return Text(verbatim: text)
         }

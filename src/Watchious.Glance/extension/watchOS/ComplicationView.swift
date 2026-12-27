@@ -10,14 +10,26 @@ struct ComplicationView: View {
 
     var body: some View {
         if let entry {
-            place(entry)
-                .accessibilityElement(children: .combine)
-                .accessibilityLabel(ifSet: entry.description)
+            ComplicationPlace(id: id, types: types, entry: entry, family: family)
         }
+    }
+}
+
+// A view of its own, as only WidgetKit can set the family: Tests/Simulator/ComplicationPictures.swift draws it in all of them.
+struct ComplicationPlace: View {
+    let id: String
+    let types: ComplicationTypes
+    let entry: ComplicationEntry
+    let family: WidgetFamily
+
+    var body: some View {
+        place
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel(ifSet: entry.description)
     }
 
     @ViewBuilder
-    private func place(_ entry: ComplicationEntry) -> some View {
+    private var place: some View {
         switch family {
         case .accessoryInline:
             Label {
@@ -26,24 +38,24 @@ struct ComplicationView: View {
                 ComplicationIcon(entry: entry)
             }
         case .accessoryRectangular:
-            card(entry)
+            card
         case .accessoryCorner:
-            corner(entry)
+            corner
         default:
-            circle(entry)
+            circle
         }
     }
 
-    private func card(_ entry: ComplicationEntry) -> some View {
+    private var card: some View {
         VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 4) {
                 ComplicationIcon(entry: entry)
-                title(entry)
+                title
             }
             .font(.headline)
             .widgetAccentable()
             (entry.longText ?? entry.text).view
-            if let gauge = gauge(entry) {
+            if let gauge {
                 Gauge(value: gauge.value, in: gauge.range) {
                     EmptyView()
                 }
@@ -54,9 +66,9 @@ struct ComplicationView: View {
     }
 
     @ViewBuilder
-    private func corner(_ entry: ComplicationEntry) -> some View {
-        if let gauge = gauge(entry) {
-            mark(entry)
+    private var corner: some View {
+        if let gauge {
+            mark
                 .widgetLabel {
                     Gauge(value: gauge.value, in: gauge.range) {
                         entry.text.view
@@ -65,16 +77,16 @@ struct ComplicationView: View {
                     }
                 }
         } else if entry.hasIcon, types.contains(.shortText) {
-            mark(entry)
+            mark
                 .widgetLabel { entry.text.view }
         } else {
-            mark(entry)
+            mark
         }
     }
 
     // The icon, or without one the text.
     @ViewBuilder
-    private func mark(_ entry: ComplicationEntry) -> some View {
+    private var mark: some View {
         if entry.hasIcon {
             ComplicationIcon(entry: entry)
                 .font(.title2)
@@ -87,13 +99,13 @@ struct ComplicationView: View {
     }
 
     @ViewBuilder
-    private func circle(_ entry: ComplicationEntry) -> some View {
-        if let gauge = gauge(entry) {
+    private var circle: some View {
+        if let gauge {
             if types.contains(.goalProgress) {
                 Gauge(value: gauge.value, in: gauge.range) {
                     EmptyView()
                 } currentValueLabel: {
-                    lines(entry)
+                    lines
                 }
                 .gaugeStyle(.accessoryCircularCapacity)
             } else {
@@ -108,16 +120,16 @@ struct ComplicationView: View {
             ZStack {
                 AccessoryWidgetBackground()
                 if types.contains(.shortText) {
-                    lines(entry)
+                    lines
                         .padding(4)
                 } else {
-                    mark(entry)
+                    mark
                 }
             }
         }
     }
 
-    private func lines(_ entry: ComplicationEntry) -> some View {
+    private var lines: some View {
         VStack(spacing: 0) {
             if entry.hasIcon {
                 ComplicationIcon(entry: entry)
@@ -135,11 +147,11 @@ struct ComplicationView: View {
         .minimumScaleFactor(0.4)
     }
 
-    private func title(_ entry: ComplicationEntry) -> Text {
-        entry.title?.view ?? Text(LocalizedStringKey("\(id)_title"))
+    private var title: Text {
+        entry.title?.view ?? Text(LocalizedStringKey(id + "_title"))
     }
 
-    private func gauge(_ entry: ComplicationEntry) -> (value: Double, range: ClosedRange<Double>)? {
+    private var gauge: (value: Double, range: ClosedRange<Double>)? {
         guard let value = entry.value, let through = entry.through, !types.isDisjoint(with: [.rangedValue, .goalProgress]) else {
             return nil
         }
