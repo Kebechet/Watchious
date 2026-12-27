@@ -194,6 +194,8 @@ Without the two labels the app has the name that `ApplicationTitle` in the proje
 
 ### Fixed
 
+- A release build of a Wear OS app keeps a `MaterialIcon` that only its C# code names, and the build warns about such a name that isn't written
+  out there too (https://github.com/Kebechet/Watchious/issues/61).
 - Wear OS: Release builds had no internet (https://github.com/Kebechet/Watchious/issues/48), and every second one could crash at the start or
   lose the heart rate (https://github.com/Kebechet/Watchious/issues/170, https://github.com/Kebechet/Watchious/issues/200,
   https://github.com/Kebechet/Watchious/issues/287).
