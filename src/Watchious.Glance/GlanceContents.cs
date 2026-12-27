@@ -1,0 +1,109 @@
+using System.Globalization;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Watchious.Essentials;
+
+namespace Watchious.Glance;
+
+// What the app's complications and its cards have in common: a class of the app says what each of them shows, when the app starts and when
+// it asks for it, and the watch keeps it.
+internal abstract class GlanceContents : IHostedService, IDisposable
+{
+    private readonly IServiceProvider _services;
+    private readonly IGlanceSurface _surface;
+    private readonly bool _updatesAllAtStart;
+    private readonly Dictionary<string, SemaphoreSlim> _turns;
+    private readonly CancellationTokenSource _stopping = new();
+
+    protected GlanceContents(IServiceProvider services, IGlanceSurface surface, IEnumerable<string> ids, bool updatesAllAtStart)
+    {
+        _services = services;
+        _surface = surface;
+        _updatesAllAtStart = updatesAllAtStart;
+        _turns = ids.ToDictionary(id => id, _ => new SemaphoreSlim(1, 1));
+    }
+
+    // For a message, such as complication and AddComplication.
+    protected abstract string Noun { get; }
+
+    protected abstract string AddMethod { get; }
+
+    // Those of the app's project. Null where nothing was built with it, as in a test.
+    protected abstract IEnumerable<string>? DeclaredIds { get; }
+
+    // The provider's texts are in the app's language, and another version of the app may show something else.
+    private string Stamp
+    {
+        get
+        {
+            var app = _services.GetRequiredService<IAppInfo>();
+            return $"{app.VersionString} ({app.BuildString}) {CultureInfo.CurrentUICulture.Name}";
+        }
+    }
+
+    public Task StartAsync(CancellationToken cancellationToken)
+    {
+        var missing = DeclaredIds?.FirstOrDefault(id => !_turns.ContainsKey(id));
+        if (missing is not null)
+        {
+            throw new InvalidOperationException(
+                $"The app's project has the {Noun} \"{missing}\", but the app doesn't say what it shows. Call builder.{AddMethod}<...>(\"{missing}\").");
+        }
+
+        var events = _services.GetRequiredService<WatchEvents>();
+        var stamp = Stamp;
+        foreach (var id in _turns.Keys.Where(id => _updatesAllAtStart || GlanceStamp.Read(_surface.Read(id)) != stamp))
+        {
+            // The app's start doesn't wait for them, and nobody but the app's error path hears of a provider that fails.
+            _ = Task.Run(() => events.RunAsync(() => UpdateAsync(id, _stopping.Token), $"The provider of the {Noun} {id}"), CancellationToken.None);
+        }
+
+        return Task.CompletedTask;
+    }
+
+    public Task StopAsync(CancellationToken cancellationToken)
+    {
+        _stopping.Cancel();
+        return Task.CompletedTask;
+    }
+
+    public void Dispose()
+    {
+        _stopping.Cancel();
+    }
+
+    public async Task UpdateAsync(string id, CancellationToken cancellationToken)
+    {
+        if (!_turns.TryGetValue(id, out var turn))
+        {
+            throw new ArgumentException($"The app has no {Noun} \"{id}\". Call builder.{AddMethod}<...>(\"{id}\").", nameof(id));
+        }
+
+        // One after the other, so that the last one asked has the last word.
+        await turn.WaitAsync(cancellationToken);
+        try
+        {
+            await using var scope = _services.CreateAsyncScope();
+            var time = _services.GetService<TimeProvider>() ?? TimeProvider.System;
+            var data = await CreateDataAsync(id, scope.ServiceProvider, Stamp, time, cancellationToken);
+            _surface.Show(id, data);
+        }
+        finally
+        {
+            turn.Release();
+        }
+    }
+
+    public Task UpdateAllAsync(CancellationToken cancellationToken)
+    {
+        return Task.WhenAll(_turns.Keys.Select(id => UpdateAsync(id, cancellationToken)));
+    }
+
+    // Asks the app's class, and checks its answer.
+    protected abstract Task<string> CreateDataAsync(string id, IServiceProvider services, string stamp, TimeProvider time, CancellationToken cancellationToken);
+
+    protected static bool IsRange(double value, double from, double through)
+    {
+        return double.IsFinite(value) && double.IsFinite(from) && double.IsFinite(through) && from < through;
+    }
+}

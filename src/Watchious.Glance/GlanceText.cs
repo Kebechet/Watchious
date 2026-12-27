@@ -2,7 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 
 namespace Watchious.Glance;
 
-/// <summary>A text on the watch face: a string, or a time that the watch counts by itself.</summary>
+/// <summary>A text outside the app's pages, as on the watch face or a card: a string, or a time that the watch counts by itself.</summary>
 /// <remarks>
 /// <code>
 /// return [new ComplicationEntry(GlanceText.Countdown(departure)) { LongText = GlanceText.Countdown(departure, "Bus in {0}") }];

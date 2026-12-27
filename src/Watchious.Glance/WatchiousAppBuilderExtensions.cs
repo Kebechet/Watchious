@@ -5,7 +5,7 @@ using Watchious.Hosting;
 
 namespace Watchious.Glance;
 
-/// <summary>Adds complications to the app.</summary>
+/// <summary>Adds complications and cards to the app.</summary>
 public static class WatchiousAppBuilderExtensions
 {
     /// <summary>Adds what one of the app's complications shows, and IComplications, which updates it.</summary>
@@ -27,12 +27,7 @@ public static class WatchiousAppBuilderExtensions
         this WatchiousAppBuilder builder, string id)
         where TProvider : class, IComplicationProvider
     {
-        ArgumentException.ThrowIfNullOrEmpty(id);
-        if (builder.Services.Any(service => service.ImplementationInstance is ComplicationRegistration registration && registration.Id == id))
-        {
-            throw new ArgumentException($"The app has two complications with the id \"{id}\".", nameof(id));
-        }
-
+        CheckId(builder.Services.Select(service => (service.ImplementationInstance as ComplicationRegistration)?.Id), id, "complication");
         if (ComplicationDeclaration.All?.Any(declaration => declaration.Id == id) == false)
         {
             throw new InvalidOperationException(
@@ -41,16 +36,69 @@ public static class WatchiousAppBuilderExtensions
 
         builder.Services.TryAddTransient<TProvider>();
         builder.Services.AddSingleton(new ComplicationRegistration(id, services => services.GetRequiredService<TProvider>()));
-        if (builder.Services.All(service => service.ServiceType != typeof(Complications)))
+        AddContents<IComplications, Complications>(builder, services =>
+            new Complications(services, GlanceSurface.CreateForComplications(services), ComplicationDeclaration.All, UpdatesAllAtStart));
+        return builder;
+    }
+
+    /// <summary>Adds what one of the app's cards shows, and IGlanceCards, which updates it.</summary>
+    /// <remarks>
+    /// A card is a Tile on Wear OS, and a widget in the Smart Stack of an Apple Watch. The watch lists them without starting the app, so the
+    /// project of the app has their names:
+    /// <code>
+    /// &lt;WatchiousGlanceCard Include="workouts" Title="Workouts" Description="Your last three workouts." Icon="Run" /&gt;
+    ///
+    /// builder.AddGlanceCard&lt;WorkoutsCard&gt;("workouts");
+    /// </code>
+    /// </remarks>
+    /// <typeparam name="TProvider">The app's class. It gets the app's services in its constructor.</typeparam>
+    /// <param name="builder">The app's builder.</param>
+    /// <param name="id">The card's id, as in the project.</param>
+    /// <returns>The same builder.</returns>
+    /// <exception cref="ArgumentException">The app has added a card with this id already.</exception>
+    /// <exception cref="InvalidOperationException">The project has cards, but none with this id.</exception>
+    public static WatchiousAppBuilder AddGlanceCard<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] TProvider>(
+        this WatchiousAppBuilder builder, string id)
+        where TProvider : class, IGlanceCardProvider
+    {
+        CheckId(builder.Services.Select(service => (service.ImplementationInstance as GlanceCardRegistration)?.Id), id, "card");
+        if (GlanceCards.AllOfTheProject?.Contains(id) == false)
         {
-            // In a Debug build (Kebechet.Watchious.Glance.targets).
-            var updatesAllAtStart = AppContext.TryGetSwitch("Watchious.UpdateComplicationsAtStart", out var isOn) && isOn;
-            builder.Services.AddSingleton(provider =>
-                new Complications(provider, ComplicationSurface.Create(provider), ComplicationDeclaration.All, updatesAllAtStart));
-            builder.Services.AddSingleton<IComplications>(provider => provider.GetRequiredService<Complications>());
-            builder.Services.AddHostedService(provider => provider.GetRequiredService<Complications>());
+            throw new InvalidOperationException(
+                $"The app's project has no card \"{id}\". Add <WatchiousGlanceCard Include=\"{id}\" Title=\"...\" /> to it.");
         }
 
+        builder.Services.TryAddTransient<TProvider>();
+        builder.Services.AddSingleton(new GlanceCardRegistration(id, services => services.GetRequiredService<TProvider>()));
+        AddContents<IGlanceCards, GlanceCards>(builder, services =>
+            new GlanceCards(services, GlanceSurface.CreateForCards(services), GlanceCards.AllOfTheProject, UpdatesAllAtStart));
         return builder;
+    }
+
+    // In a Debug build (Kebechet.Watchious.Glance.targets).
+    private static bool UpdatesAllAtStart => AppContext.TryGetSwitch("Watchious.UpdateGlanceAtStart", out var isOn) && isOn;
+
+    private static void CheckId(IEnumerable<string?> added, string id, string noun)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(id);
+        if (added.Contains(id))
+        {
+            throw new ArgumentException($"The app has two {noun}s with the id \"{id}\".", nameof(id));
+        }
+    }
+
+    // Once, with the first complication or card.
+    private static void AddContents<TService, TContents>(WatchiousAppBuilder builder, Func<IServiceProvider, TContents> create)
+        where TService : class
+        where TContents : GlanceContents, TService
+    {
+        if (builder.Services.Any(service => service.ServiceType == typeof(TContents)))
+        {
+            return;
+        }
+
+        builder.Services.AddSingleton(create);
+        builder.Services.AddSingleton<TService>(services => services.GetRequiredService<TContents>());
+        builder.Services.AddHostedService(services => services.GetRequiredService<TContents>());
     }
 }

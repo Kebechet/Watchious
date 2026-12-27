@@ -3,17 +3,21 @@ using Watchious.Essentials;
 
 namespace Watchious.Preview;
 
-// Drawn by complications.js. A tap there opens the route as a link does.
+// Drawn by glance.js. A tap there opens the route as a link does.
 internal sealed class SimulatedWatchFace(PreviewWatch watch) : ISimulatedWatchFace
 {
     private readonly ConcurrentDictionary<string, object> _shown = new();
 
-    public void Show(string complicationId, IReadOnlyList<string> types, string data)
+    private string Platform => watch.Platform == PreviewPlatform.watchOS ? "watchos" : "wearos";
+
+    public void ShowComplication(string id, IReadOnlyList<string> types, string data)
     {
-        var platform = watch.Platform == PreviewPlatform.watchOS ? "watchos" : "wearos";
-        var message = new { complication = new { id = complicationId, platform, types, data } };
-        _shown[complicationId] = message;
-        watch.SendToPage(message);
+        Show($"complication {id}", new { complication = new { id, platform = Platform, types, data } });
+    }
+
+    public void ShowCard(string id, string data)
+    {
+        Show($"card {id}", new { card = new { id, platform = Platform, data } });
     }
 
     // For a page that was opened after the app had shown them.
@@ -23,5 +27,11 @@ internal sealed class SimulatedWatchFace(PreviewWatch watch) : ISimulatedWatchFa
         {
             watch.SendToPage(message);
         }
+    }
+
+    private void Show(string key, object message)
+    {
+        _shown[key] = message;
+        watch.SendToPage(message);
     }
 }

@@ -1,7 +1,7 @@
 namespace Watchious.Glance;
 
-// A file for each complication, in a folder that the watch faces' process can read too.
-internal sealed class ComplicationFiles(string folder)
+// A file for each complication or card, in a folder that the process of the watch faces and Tiles can read too.
+internal sealed class GlanceFiles(string folder)
 {
     public string? Read(string id)
     {
