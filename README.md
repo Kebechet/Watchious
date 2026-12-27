@@ -3506,6 +3506,16 @@ cd platforms/WearOS && WATCHIOUS_UPDATE_SCREENSHOTS=1 ./gradlew :host:testDebugU
 WATCHIOUS_UPDATE_SCREENSHOTS=1 .github/scripts/watchos-golden.sh <work folder>   # with the watchOS version in the script
 ```
 
+What needs a finger or the crown is tested in the watch simulator, with XCTest and the Counter sample's Debug build: whether a row of a
+`List` shows its actions, a row of buttons scrolls to the side, a control hears a long press, and the crown scrolls the page.
+
+```bash
+dotnet build samples/Watchious.Samples.Counter.App/Watchious.Samples.Counter.App.csproj -f net10.0-watchos
+.github/scripts/watchos-touches.sh samples/Watchious.Samples.Counter.App/bin/Debug/net10.0-watchos/iossimulator-arm64/*.app <work folder>
+```
+
+The tests are in `platforms/watchOS/Tests/Touches`. The work folder has pictures of each one, and a film of one that failed.
+
 ### <a id="reference-site"></a>The reference site
 
 [kebechet.github.io/Watchious](https://kebechet.github.io/Watchious/) is of the newest version. [DocFX](https://dotnet.github.io/docfx/) makes a
