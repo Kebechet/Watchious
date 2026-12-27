@@ -372,7 +372,7 @@ public class LiveTests
         var options = new WatchiousLiveOptions { Url = "http://127.0.0.1:0", AccessToken = Token };
         options.ImagesDirectory = images ?? options.ImagesDirectory;
         options.FontsDirectory = fonts ?? options.FontsDirectory;
-        var server = WatchiousLive.Start(CounterApp.CreateWatchiousApp, options);
+        var server = WatchiousLive.Start(SampleApp.CreateOnNewWatch, options);
         await server.StartAsync(cancellationToken);
         return server;
     }

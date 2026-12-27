@@ -20,7 +20,7 @@ public class PreviewTests
     {
         // Arrange
         var options = new WatchiousPreviewOptions { Url = "http://127.0.0.1:0", OpenBrowser = false };
-        await using var server = WatchiousPreview.Start(CounterApp.CreateWatchiousApp, options);
+        await using var server = WatchiousPreview.Start(SampleApp.CreateOnNewWatch, options);
         await server.StartAsync(TestContext.Current.CancellationToken);
         using var socket = await ConnectAsync(server, "platform=watchos");
         var tree = new HostTree();
@@ -45,7 +45,7 @@ public class PreviewTests
     {
         // Arrange
         var options = new WatchiousPreviewOptions { Url = "http://127.0.0.1:0", OpenBrowser = false };
-        await using var server = WatchiousPreview.Start(CounterApp.CreateWatchiousApp, options);
+        await using var server = WatchiousPreview.Start(SampleApp.CreateOnNewWatch, options);
         await server.StartAsync(TestContext.Current.CancellationToken);
         var tree = new HostTree();
 
@@ -63,7 +63,7 @@ public class PreviewTests
     {
         // Arrange
         var options = new WatchiousPreviewOptions { Url = "http://127.0.0.1:0", OpenBrowser = false };
-        await using var server = WatchiousPreview.Start(CounterApp.CreateWatchiousApp, options);
+        await using var server = WatchiousPreview.Start(SampleApp.CreateOnNewWatch, options);
         await server.StartAsync(TestContext.Current.CancellationToken);
         using var socket = await ConnectAsync(server, "platform=wearos&width=454&height=454&density=2&isRound=true&route=%2Fscreen");
         var large = new HostTree();
@@ -141,7 +141,7 @@ public class PreviewTests
     {
         // Arrange
         var options = new WatchiousPreviewOptions { Url = "http://127.0.0.1:0", OpenBrowser = false };
-        await using var server = WatchiousPreview.Start(CounterApp.CreateWatchiousApp, options);
+        await using var server = WatchiousPreview.Start(SampleApp.CreateOnNewWatch, options);
         await server.StartAsync(TestContext.Current.CancellationToken);
         using var socket = await OpenAsync(server, $"platform=wearos&languages={language}");
         var tree = new HostTree();
@@ -166,7 +166,7 @@ public class PreviewTests
     {
         // Arrange
         var options = new WatchiousPreviewOptions { Url = "http://127.0.0.1:0", OpenBrowser = false };
-        await using var server = WatchiousPreview.Start(CounterApp.CreateWatchiousApp, options);
+        await using var server = WatchiousPreview.Start(SampleApp.CreateOnNewWatch, options);
         await server.StartAsync(TestContext.Current.CancellationToken);
         using var socket = await OpenAsync(server, $"platform={platform}&languages={language}");
         await ReceiveAsync(socket, WebSocketMessageType.Text);
@@ -189,7 +189,7 @@ public class PreviewTests
         var fonts = Directory.CreateTempSubdirectory("watchious").FullName;
         await File.WriteAllBytesAsync(Path.Combine(fonts, name), [1, 2, 3], TestContext.Current.CancellationToken);
         var options = new WatchiousPreviewOptions { Url = "http://127.0.0.1:0", OpenBrowser = false, FontsDirectory = fonts };
-        await using var server = WatchiousPreview.Start(CounterApp.CreateWatchiousApp, options);
+        await using var server = WatchiousPreview.Start(SampleApp.CreateOnNewWatch, options);
         await server.StartAsync(TestContext.Current.CancellationToken);
         using var client = new HttpClient { BaseAddress = new Uri(server.Urls.First()) };
 
@@ -206,7 +206,7 @@ public class PreviewTests
     {
         // Arrange
         var options = new WatchiousPreviewOptions { Url = "http://127.0.0.1:0", OpenBrowser = false };
-        await using var server = WatchiousPreview.Start(CounterApp.CreateWatchiousApp, options);
+        await using var server = WatchiousPreview.Start(SampleApp.CreateOnNewWatch, options);
         await server.StartAsync(TestContext.Current.CancellationToken);
         using var client = new HttpClient { BaseAddress = new Uri(server.Urls.First()) };
 
@@ -228,7 +228,7 @@ public class PreviewTests
     {
         // Arrange
         var options = new WatchiousPreviewOptions { Url = "http://127.0.0.1:0", OpenBrowser = false };
-        await using var server = WatchiousPreview.Start(CounterApp.CreateWatchiousApp, options);
+        await using var server = WatchiousPreview.Start(SampleApp.CreateOnNewWatch, options);
         await server.StartAsync(TestContext.Current.CancellationToken);
 
         // Act and Assert
@@ -254,7 +254,7 @@ public class PreviewTests
     {
         // Arrange
         var options = new WatchiousPreviewOptions { Url = "http://127.0.0.1:0", OpenBrowser = false };
-        await using var server = WatchiousPreview.Start(CounterApp.CreateWatchiousApp, options);
+        await using var server = WatchiousPreview.Start(SampleApp.CreateOnNewWatch, options);
         await server.StartAsync(TestContext.Current.CancellationToken);
         using var socket = await ConnectAsync(server, "platform=watchos");
 
