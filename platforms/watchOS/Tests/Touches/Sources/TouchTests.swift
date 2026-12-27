@@ -78,7 +78,7 @@ final class TouchTests: XCTestCase {
 
         box.tap()
         takePicture("off")
-        waitUntil("value == '0'", box)
+        waitUntil { box.value as? String == "0" }
         XCTAssertTrue(control("8:30").exists)
 
         app.buttons.matching(isAlarm).firstMatch.tap()
@@ -92,9 +92,9 @@ final class TouchTests: XCTestCase {
 
         miles.tap()
         takePicture("miles")
-        waitUntil("isSelected == true", miles)
+        waitUntil { miles.isSelected }
         app.buttons["Kilometres"].firstMatch.tap()
-        waitUntil("isSelected == false", miles)
+        waitUntil { !miles.isSelected }
     }
 
     func testAPullAtTheTopLoadsAgain() {
@@ -108,8 +108,8 @@ final class TouchTests: XCTestCase {
         takePicture("loaded")
         let place = control("Along the river").frame.minY
         pull(by: 100)
-        // A second new row above it.
-        waitUntil("frame.origin.y > \(place + 20)", control("Along the river"))
+        // Below the spinner, and then below another new row.
+        waitUntil { control("Along the river").frame.minY > place + 20 }
     }
 
     func testAShortPullLoadsNothing() {
@@ -174,9 +174,14 @@ final class TouchTests: XCTestCase {
         start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: height)))
     }
 
-    private func waitUntil(_ condition: String, _ element: Any) {
-        let expectation = XCTNSPredicateExpectation(predicate: NSPredicate(format: condition), object: element)
-        XCTAssertEqual(XCTWaiter.wait(for: [expectation], timeout: 5), .completed, "\(condition): \(element)")
+    private func waitUntil(line: UInt = #line, _ isTrue: () -> Bool) {
+        let end = Date.now.addingTimeInterval(5)
+        while !isTrue() {
+            guard Date.now < end else {
+                return XCTFail("Not true after 5 seconds.", line: line)
+            }
+            Thread.sleep(forTimeInterval: 0.2)
+        }
     }
 
     private func waitUntilGone(_ text: String) {
