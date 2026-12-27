@@ -21,7 +21,11 @@ struct PickerNode: View {
         let title = node.attribute("Text") ?? ""
         let color = node.textColor(in: theme)
         let options = ForEach(items.indices, id: \.self) { index in
-            Text(items[index]).tag(index)
+            // A wheel cuts a text that is wider than it, such as "27.5" in the narrow wheels of a group.
+            Text(items[index])
+                .lineLimit(isRow ? nil : 1)
+                .minimumScaleFactor(isRow ? 1 : 0.5)
+                .tag(index)
         }
         if isRow {
             // The row takes a color only from its own texts, and dims only those without one.
