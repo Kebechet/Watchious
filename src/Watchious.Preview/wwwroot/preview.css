@@ -514,6 +514,13 @@ main {
 .gauge.bar,
 .slider,
 .stepper,
+.chart,
+.native-view,
+.label.spanning,
+.view-that-fits.spanning {
+    width: calc(100% - var(--margin-width));
+}
+
 .shape,
 .drawing {
     flex: 0 1 auto;
@@ -534,6 +541,45 @@ main {
     opacity: 0.5;
 }
 
+.chart {
+    position: relative;
+    height: 100px;
+    overflow: hidden;
+    direction: ltr;
+}
+
+.chart > svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+.chart-line {
+    stroke: color-mix(in srgb, currentColor 30%, transparent);
+    stroke-width: 0.5px;
+}
+
+.chart-text {
+    position: absolute;
+    white-space: pre;
+    line-height: 1.2;
+    font-size: var(--text-12);
+    color: color-mix(in srgb, currentColor 65%, transparent);
+}
+
+.wearos .chart-text {
+    font-size: var(--text-10);
+}
+
+.chart-text.note {
+    color: inherit;
+}
+
+.wearos.ambient .chart {
+    opacity: 0.5;
+}
+
 /* From left to right wherever the page starts, as the rest of the drawing. */
 .drawn-text {
     direction: ltr;
@@ -549,12 +595,6 @@ main {
 
 foreignObject {
     overflow: visible;
-}
-
-.native-view,
-.label.spanning,
-.view-that-fits.spanning {
-    width: calc(100% - var(--margin-width));
 }
 
 /* What has a size of its own (preview.js, applyViewProperties) is in the middle of it, and no wider than there is space. */
@@ -3383,7 +3423,7 @@ main.live fieldset {
     -webkit-text-fill-color: transparent;
 }
 
-:is(.placeholder, .placeholder *):is(.icon, .image:not(:has(> .icon)), .progress-view, .gauge, .slider, .stepper, .picker:not(.as-row), .native-view, .shape, .drawing) {
+:is(.placeholder, .placeholder *):is(.icon, .image:not(:has(> .icon)), .progress-view, .gauge, .slider, .stepper, .picker:not(.as-row), .native-view, .shape, .drawing, .chart) {
     border-color: transparent !important;
     border-radius: 6px;
     background: color-mix(in srgb, currentColor 20%, transparent) !important;
@@ -3409,6 +3449,6 @@ main.live fieldset {
     display: inline-block;
 }
 
-:is(.placeholder, .placeholder *):is(.icon, .image, .progress-view, .gauge, .slider, .stepper, .picker:not(.as-row), .native-view, .shape, .drawing) > :not(.icon) {
+:is(.placeholder, .placeholder *):is(.icon, .image, .progress-view, .gauge, .slider, .stepper, .picker:not(.as-row), .native-view, .shape, .drawing, .chart) > :not(.icon) {
     visibility: hidden;
 }

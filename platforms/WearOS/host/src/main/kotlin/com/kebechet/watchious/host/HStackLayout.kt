@@ -89,7 +89,7 @@ private val ROWS = setOf("HStack", "Grid")
 // Compose can't tell how wide a List or ScrollView wants to be, and for a text field or a bar it says how wide their text is. What a
 // NativeView draws may have no width of its own, such as a chart.
 internal fun UiNode.takesAnyWidth(): Boolean = !hasOwnWidth() && !takesNoPlace() && (
-    fillsPage() || type == "HorizontalScrollView" || type == "PickerGroup" || type == "TextField" || type == "Editor" || type == "Slider" || type == "Stepper" || type == "NativeView" || (type == "ProgressView" && attributes["Style"] == "Linear") || isBarGauge() ||
+    fillsPage() || type == "HorizontalScrollView" || type == "PickerGroup" || type == "TextField" || type == "Editor" || type == "Slider" || type == "Stepper" || type == "Chart" || type == "NativeView" || (type == "ProgressView" && attributes["Style"] == "Linear") || isBarGauge() ||
         isGridAcrossWidth() || (type == "HStack" && children.any { it.type == "Spacer" }) || children.any { it.takesAnyWidth() })
 
 private fun UiNode.hasOwnWidth(): Boolean = attributes["WidthRequest"] != null
