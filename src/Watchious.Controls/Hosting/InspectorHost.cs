@@ -291,11 +291,12 @@ internal sealed class InspectorHost : IWatchiousHost, IAsyncDisposable
     private async Task AnswerAsync(InspectorRequest request, string id)
     {
         string? problem = null;
+        var rest = Task.CompletedTask;
         try
         {
             if (request.Route is null)
             {
-                await _app.SettleAsync(_app.DispatchEventAsync(request.Id, request.Name ?? "", request.Value));
+                rest = await _app.SettleAsync(_app.DispatchEventAsync(request.Id, request.Name ?? "", request.Value));
             }
             else if (_app.HasPage(request.Route))
             {
@@ -313,7 +314,14 @@ internal sealed class InspectorHost : IWatchiousHost, IAsyncDisposable
 
         // The renderer takes care of a batch that failed.
         await _lastApplied.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
-        WriteJson(new InspectorAnswer(new InspectorAnswerLine(id, problem)));
+        var isAtWork = !rest.IsCompleted;
+        WriteJson(new InspectorAnswer(new InspectorAnswerLine(id, problem, isAtWork)));
+        if (isAtWork)
+        {
+            await rest;
+            await _lastApplied.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+            WriteJson(new Dictionary<string, string> { ["finished"] = id });
+        }
     }
 
     private static Uri Endpoint(Uri inspectorUrl, string relative)
@@ -330,10 +338,11 @@ internal sealed record InspectorEvent(ulong Id, string Name, string? Value);
 // To the app: an event as above, or {"route": "/session"}. With a "request": "7", it gets an InspectorAnswer.
 internal sealed record InspectorRequest(ulong Id = 0, string? Name = null, string? Value = null, string? Route = null, string? Request = null);
 
-// To the inspector: {"answer": {"request": "7", "problem": null}}.
+// To the inspector: {"answer": {"request": "7", "problem": null, "isAtWork": true}}. When the app is still at work, {"finished": "7"}
+// follows.
 internal sealed record InspectorAnswer(InspectorAnswerLine Answer);
 
-internal sealed record InspectorAnswerLine(string Request, string? Problem);
+internal sealed record InspectorAnswerLine(string Request, string? Problem, bool IsAtWork);
 
 // To the inspector only: {"log": {"level": "Information", "category": "MyApp.HomePage", "message": "..."}}.
 internal sealed record InspectorLog(InspectorLogLine Log);
