@@ -694,6 +694,10 @@ if [ "$WATCHOS" != true ]; then
         grep -qF "android:${rules%%:*}" "$LOGS/merged-manifest.txt" && grep -qF "${rules#*:}" "$LOGS/resources.txt" \
             || fail "the Wear OS app names no ${rules%%:*}, so Android backs up secure storage too (logs: $LOGS/merged-manifest.txt, $LOGS/resources.txt)."
     done
+    # Only Mono needs it: https://github.com/Kebechet/Watchious/issues/377
+    if [ "$FRAMEWORK" = net10.0 ] && ! grep -q 'android:extractNativeLibs.*=false' "$LOGS/merged-manifest.txt"; then
+        fail "the Wear OS Release app unpacks its libraries, so it may not find its settings (log: $LOGS/merged-manifest.txt)."
+    fi
     echo "== Wear OS Release app: the merged manifest has what the host and the packages need"
     ! grep -q 'WATCHIOUS013' "$LOGS/build-android-release.log" \
         || fail "the Wear OS build warns about a service whose declaration the app has (log: $LOGS/build-android-release.log)."
