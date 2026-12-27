@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 
 // The shapes of Watchious.Controls.Shapes, whose outline C# sends as numbers (Shape.cs). Their left and right stay where they are when the
@@ -36,8 +37,8 @@ internal fun WatchShape(node: UiNode, modifier: Modifier) {
     val animation = node.animation()
     val form = rememberMove(geometry, animation, ::between)
     val width = rememberMove(thickness.value, animation, ::between)
-    val fill = node.movingFill("Fill", "Animation") { it.dimmed() }
-    val stroke = node.movingFill("Stroke", "Animation") { it.dimmed() }
+    val fill = node.movingFill("Fill", "Animation", LayoutDirection.Ltr) { it.dimmed() }
+    val stroke = node.movingFill("Stroke", "Animation", LayoutDirection.Ltr) { it.dimmed() }
     val pen = node.pen()
     val size = geometry.size(if (stroke.to == null) 0.dp else thickness)
     val clip = if (geometry.stretch == "UniformToFill") Modifier.clipToBounds() else Modifier
@@ -64,6 +65,8 @@ private class Pen(val cap: StrokeCap, val join: StrokeJoin, val dashes: List<Flo
     // The dashes are multiples of the width that the page asked for.
     fun stroke(width: Float, requestedWidth: Float) = Stroke(
         width = width,
+        // As in SwiftUI and MAUI.
+        miter = 10f,
         cap = cap,
         join = join,
         pathEffect = if (dashes.isEmpty()) null else PathEffect.dashPathEffect(FloatArray(dashes.size) { dashes[it] * requestedWidth }),

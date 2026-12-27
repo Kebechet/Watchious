@@ -46,7 +46,18 @@ extension UiNode {
     // (ViewPropertiesModifier).
     fileprivate var look: [String?] {
         [attributes["TextColor"], attributes["TintColor"], drawsOwnBackground ? attributes["Background"] : nil]
-            + (type == "ProgressView" || type == "Gauge" ? ["Value", "From", "Through"].map { attributes[$0] } : [])
+            + movingValues.map { attributes[$0] }
+    }
+
+    private var movingValues: [String] {
+        switch type {
+        case "ProgressView", "Gauge":
+            return ["Value", "From", "Through"]
+        case "Shape":
+            return ["Geometry", "Fill", "Stroke", "StrokeThickness"]
+        default:
+            return []
+        }
     }
 
     fileprivate var hasTransition: Bool {

@@ -54,15 +54,20 @@ internal fun UiNode.drawnBackground(animation: String): Modifier {
 // fraction of the longer side, as in MAUI. In a right-to-left layout it is turned around like what is on it, as SwiftUI does by itself.
 // There is none on the dimmed screen.
 @Composable
-private fun UiNode.movingBackground(animation: String): Move<Fill?> = movingFill("Background", animation) { null }
+private fun UiNode.movingBackground(animation: String): Move<Fill?> =
+    movingFill("Background", animation, LocalLayoutDirection.current) { null }
 
 // Any attribute with such a brush, which onDimmedScreen changes there.
 @Composable
-internal fun UiNode.movingFill(name: String, animation: String, onDimmedScreen: (BrushFill) -> Fill?): Move<Fill?> {
+internal fun UiNode.movingFill(
+    name: String,
+    animation: String,
+    direction: LayoutDirection,
+    onDimmedScreen: (BrushFill) -> Fill?,
+): Move<Fill?> {
     val value = attribute(name)
     val theme = MaterialTheme.colorScheme
     val isAmbient = LocalIsAmbient.current
-    val direction = LocalLayoutDirection.current
     val fill = remember(value, theme, isAmbient, direction) {
         val lit = if (value.isNullOrEmpty()) null else parseFill(value.split(' '), theme, direction) ?: run {
             reportUnknownValue(value, name, type)

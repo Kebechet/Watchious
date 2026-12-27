@@ -883,6 +883,7 @@ function redraw() {
     changedNodes.clear();
     [...nodes.values()].filter((node) => node.type === "Page").forEach(showAroundPage);
     fitPage();
+    [...nodes.values()].filter((node) => node.type === "Shape").forEach(drawShape);
     showMoves();
 }
 
@@ -1223,6 +1224,12 @@ function createElement(node) {
             stepper.content = element("div", "stepper-content");
             stepper.append(stepper.less, stepper.content, stepper.more, element("div", "stepper-level"));
             return stepper;
+        }
+        case "Shape": {
+            const shape = element("div", "shape");
+            shape.picture = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+            shape.append(shape.picture);
+            return shape;
         }
         // SwiftUI and Compose draw it on the watch, so here is only its place.
         case "NativeView":
@@ -1825,6 +1832,9 @@ function render(node) {
             return;
         case "NativeView":
             target.textContent = attribute(node, "ViewName") ?? "";
+            return;
+        case "Shape":
+            renderShape(node);
             return;
         case "ToolbarItem":
             return;
@@ -2938,7 +2948,7 @@ function placeByOptions(node) {
         style.justifySelf = flexAlignment(horizontal, false);
         style.alignSelf = isInOverlay && fillsHeight(node) ? "stretch" : flexAlignment(attribute(node, "VerticalOptions"), false);
         style.width = stretches && (keepsOwnWidth || (isInOverlay && !stretchesAcrossOverlay(node))) ? "auto" : "";
-        if (isPictureAcrossWidth(node)) {
+        if (isPictureAcrossWidth(node) || (node.type === "Shape" && horizontal === "Fill")) {
             style.width = "calc(100% - var(--margin-width))";
         }
         if (node.type === "ZStack" || node.type === "ViewThatFits" || node.type === "Label") {
@@ -2965,7 +2975,8 @@ function placeByOptions(node) {
         const spansRow = isInRow && fillsRow(node) && !(isBesideSpacer && stretchingTypes.has(node.type));
         style.flex = spansRow ? "1 1 0" : "";
         style.minWidth = spansRow ? "0" : "";
-        if (isPictureAcrossWidth(node) || (rowsAcrossTypes.has(node.type) && !isInRow && fillsRow(node))) {
+        if (isPictureAcrossWidth(node) || (rowsAcrossTypes.has(node.type) && !isInRow && fillsRow(node))
+            || (node.type === "Shape" && horizontal === "Fill" && !isInRow)) {
             style.width = "calc(100% - var(--margin-width))";
         }
         placeContent(node, false);
@@ -2977,7 +2988,7 @@ function placeByOptions(node) {
         style.minWidth = "";
     }
     // As much of the height as the others leave. The page has a slot for one that asks for it by its options.
-    const fillsSlot = node.type === "ZStack" && (node.parent?.type === "Page" || node.parent?.type === "Tab") && attribute(node, "VerticalOptions") === "Fill";
+    const fillsSlot = (node.type === "ZStack" || node.type === "Shape") && (node.parent?.type === "Page" || node.parent?.type === "Tab") && attribute(node, "VerticalOptions") === "Fill";
     if (!isInRow && ((fillsHeight(node) && heightTypes.has(node.parent?.type)) || fillsSlot)) {
         style.flex = "1 1 0";
     }
@@ -3717,15 +3728,23 @@ function cssBackground(node) {
 }
 
 function backgroundOf(node) {
-    const value = attribute(node, "Background");
-    if (!value || isWithoutFills() || (isAmbient && (node.type === "Page" || node.type === "Tab"))) {
+    if (isWithoutFills() || (isAmbient && (node.type === "Page" || node.type === "Tab"))) {
+        return null;
+    }
+    const parsed = brushOf(node, "Background");
+    return parsed?.numbers && isRightToLeft(node) ? { ...parsed, numbers: turnedAround(parsed) } : parsed;
+}
+
+function brushOf(node, name) {
+    const value = attribute(node, name);
+    if (!value) {
         return null;
     }
     const parsed = parseBackground(value.split(" "));
     if (!parsed) {
-        console.warn(`Watchious: unknown Background value ${value} on ${node.type}`);
+        console.warn(`Watchious: unknown ${name} value ${value} on ${node.type}`);
     }
-    return parsed?.numbers && isRightToLeft(node) ? { ...parsed, numbers: turnedAround(parsed) } : parsed;
+    return parsed;
 }
 
 function turnedAround({ shape, numbers }) {
@@ -4183,18 +4202,26 @@ function showBackground(node, style, animation) {
         return;
     }
     const background = node.background;
-    background.clock = play(node.element, [], animation);
-    const draw = () => {
-        const progress = background.clock.effect.getComputedTiming().progress;
+    background.clock = drawWay(node, animation, (progress) => {
         background.shown = progress === null ? to : gradientBetween(...way, progress);
         if (node.background === background) {
             style.background = drawnBackground(background.shown);
-            if (progress !== null) {
-                requestAnimationFrame(draw);
-            }
+        }
+    });
+}
+
+// Calls draw for each picture of an animation, with how much of the way is done, and with null at the end.
+function drawWay(node, animation, draw) {
+    const clock = play(node.element, [], animation);
+    const drawNext = () => {
+        const progress = clock.effect.getComputedTiming().progress;
+        draw(progress);
+        if (progress !== null) {
+            requestAnimationFrame(drawNext);
         }
     };
-    draw();
+    drawNext();
+    return clock;
 }
 
 // From or to a color, or nothing, it is the same gradient in only that color. Null for two of another kind.
@@ -4221,6 +4248,212 @@ function colorBetween(from, to, between) {
     const [first, second] = [from, to].map((color, index) => (color.endsWith("00") ? `${[to, from][index].slice(0, 7)}00` : color));
     const channel = (color, start) => parseInt(color.slice(start, start + 2), 16);
     return `#${[1, 3, 5, 7].map((start) => Math.round(Math.min(Math.max(between(channel(first, start), channel(second, start)), 0), 255)).toString(16).padStart(2, "0")).join("")}`;
+}
+
+// The shapes of Watchious.Controls.Shapes, whose outline C# sends as numbers (Shape.cs), as both hosts draw them. They stay as they are when the
+// layout runs from right to left.
+const numbersOfKind = { rectangle: 4, ellipse: 0, arc: 2 };
+const numbersOfCommand = { M: 2, L: 2, C: 6, Z: 0 };
+
+// "rectangle" with the radii of its corners from the top left one clockwise, "ellipse", "arc" with its start and length in degrees clockwise
+// from the top, or a path: how it is filled, its left, top, right and bottom end, and its commands, each before its own numbers.
+function geometryOf(node) {
+    const value = attribute(node, "Geometry") ?? "";
+    const [kind, ...parts] = value.split(" ");
+    const isPath = kind === "path";
+    const rest = isPath ? parts.slice(1) : parts;
+    const commands = rest.filter((part) => Object.hasOwn(numbersOfCommand, part)).join("");
+    const numbers = rest.filter((part) => !Object.hasOwn(numbersOfCommand, part)).map(Number);
+    const count = isPath ? [...commands].reduce((sum, command) => sum + numbersOfCommand[command], 4) : numbersOfKind[kind];
+    if (numbers.length !== count || !numbers.every(Number.isFinite)) {
+        console.warn(`Watchious: unknown Geometry value ${value} on ${node.type}`);
+        return { kind: "rectangle", numbers: [0, 0, 0, 0], commands: "" };
+    }
+    return { kind: isPath ? parts[0] : kind, numbers, commands, isPath };
+}
+
+function lookOfShape(node) {
+    const thickness = Number(attribute(node, "StrokeThickness") ?? 1);
+    const stroke = thickness > 0 ? brushOf(node, "Stroke") : null;
+    return {
+        ...geometryOf(node),
+        stretch: choiceOf(node, "Stretch", ["None", "Fill", "Uniform", "UniformToFill"]),
+        fill: brushOf(node, "Fill"),
+        stroke,
+        thickness: stroke ? thickness : 0,
+    };
+}
+
+// One of the names that the attribute can have, the first of which C# doesn't send.
+function choiceOf(node, name, names) {
+    const value = attribute(node, name) ?? names[0];
+    if (!names.includes(value)) {
+        console.warn(`Watchious: unknown ${name} value ${value} on ${node.type}`);
+        return names[0];
+    }
+    return value;
+}
+
+function renderShape(node) {
+    const { element: target } = node;
+    const to = lookOfShape(node);
+    // A path that isn't scaled takes the room from the control's top left to its furthest point.
+    const [width, height] = to.isPath && to.stretch === "None" ? to.numbers.slice(2, 4).map((end) => Math.max(end + to.thickness / 2, 0)) : [40, 40];
+    target.style.setProperty("--own-width", `${width}px`);
+    target.style.setProperty("--own-height", `${height}px`);
+    const dashes = (attribute(node, "StrokeDashArray") ?? "").split(" ").filter(Boolean).map((length) => Number(length) * to.thickness);
+    node.pen = {
+        "stroke-linecap": { Flat: "butt", Square: "square", Round: "round" }[choiceOf(node, "StrokeLineCap", ["Flat", "Square", "Round"])],
+        "stroke-linejoin": choiceOf(node, "StrokeLineJoin", ["Miter", "Bevel", "Round"]).toLowerCase(),
+        "stroke-dasharray": dashes.join(" ") || "none",
+        "stroke-miterlimit": 10,
+    };
+
+    const key = JSON.stringify(to);
+    if (node.look?.key === key) {
+        return;
+    }
+    const from = node.look?.shown;
+    node.look?.clock?.cancel();
+    const look = { key, shown: to };
+    node.look = look;
+    const animation = animationOf(node);
+    if (from && animation !== null && canMove()) {
+        look.clock = drawWay(node, animation, (progress) => {
+            look.shown = progress === null ? to : shapeBetween(from, to, progress);
+            if (node.look === look) {
+                drawShape(node);
+            }
+        });
+    }
+}
+
+function shapeBetween(from, to, progress) {
+    const between = (one, other) => one + (other - one) * progress;
+    const isAlike = from.kind === to.kind && from.commands === to.commands && from.stretch === to.stretch;
+    return {
+        ...to,
+        numbers: isAlike ? to.numbers.map((number, index) => between(from.numbers[index], number)) : to.numbers,
+        thickness: between(from.thickness, to.thickness),
+        fill: brushBetween(from.fill, to.fill, progress),
+        stroke: brushBetween(from.stroke, to.stroke, progress),
+    };
+}
+
+function brushBetween(from, to, progress) {
+    if (from?.numbers || to?.numbers) {
+        const way = alikeGradients(from, to);
+        return way === null ? to : gradientBetween(...way, progress);
+    }
+    const [first, last] = [from?.color, to?.color].map((color, index) => color ?? `${([to, from][index]?.color ?? "#000000").slice(0, 7)}00`);
+    return from || to ? { shape: "color", color: colorBetween(first, last, (one, other) => one + (other - one) * progress) } : null;
+}
+
+// Once it has its place, as its lines are as thick in any size.
+function drawShape(node) {
+    const { picture, offsetWidth: width = 0, offsetHeight: height = 0 } = node.element;
+    const { fill, stroke, thickness, stretch, kind, isPath } = node.look.shown;
+    // Most of Wear OS's dimmed screen has to stay black, so a line there is thin, and what is only filled gets one around it.
+    const isDimmed = isWithoutFills();
+    const isOutlined = isDimmed && thickness === 0;
+    const outline = outlineOf(node.look.shown, width, height, (isOutlined ? 2 : thickness) / 2);
+    const layers = [];
+    const add = (name, brush, attributes) => {
+        const layer = document.createElementNS(picture.namespaceURI, "path");
+        const paint = paintOf(brush, `shape-${node.id}-${name}`, width, height);
+        const all = { d: outline, "fill-rule": isPath && kind === "Nonzero" ? "nonzero" : "evenodd", fill: "none", ...attributes(paint.value) };
+        for (const [attributeName, value] of Object.entries(all)) {
+            layer.setAttribute(attributeName, value);
+        }
+        layers.push(...paint.definitions, layer);
+    };
+    if (fill && !isDimmed) {
+        add("fill", fill, (value) => ({ fill: value }));
+    } else if (fill && isOutlined) {
+        add("fill", fill, (value) => ({ stroke: value, "stroke-width": 2 }));
+    }
+    if (stroke && thickness > 0) {
+        add("stroke", stroke, (value) => ({ stroke: value, "stroke-width": isDimmed ? Math.min(thickness, 2) : thickness, ...node.pen }));
+    }
+    picture.replaceChildren(...layers);
+    picture.style.overflow = stretch === "UniformToFill" ? "hidden" : "visible";
+}
+
+// A gradient's points are relative to the control, and a radial one's radius to its longer side.
+function paintOf(brush, id, width, height) {
+    if (brush.shape === "color") {
+        return { value: brush.color, definitions: [] };
+    }
+    const definition = document.createElementNS("http://www.w3.org/2000/svg", `${brush.shape}Gradient`);
+    const { numbers } = brush;
+    const place = brush.shape === "linear"
+        ? { x1: numbers[0] * width, y1: numbers[1] * height, x2: numbers[2] * width, y2: numbers[3] * height }
+        : { cx: numbers[0] * width, cy: numbers[1] * height, r: Math.max(numbers[2] * Math.max(width, height), 0.5) };
+    for (const [name, value] of Object.entries({ id, gradientUnits: "userSpaceOnUse", ...place })) {
+        definition.setAttribute(name, value);
+    }
+    definition.append(...brush.stops.map(({ color, offset }) => {
+        const stop = document.createElementNS(definition.namespaceURI, "stop");
+        stop.setAttribute("stop-color", color);
+        stop.setAttribute("offset", offset);
+        return stop;
+    }));
+    return { value: `url(#${id})`, definitions: [definition] };
+}
+
+function outlineOf(shape, width, height, halfLine) {
+    const inset = Math.min(halfLine, width / 2, height / 2);
+    const area = { x: inset, y: inset, width: width - 2 * inset, height: height - 2 * inset };
+    const across = area.width / 2;
+    const down = area.height / 2;
+    const at = (x, y) => `${Number(x.toFixed(3))} ${Number(y.toFixed(3))}`;
+    if (shape.isPath) {
+        return pathIn(shape, area, at);
+    }
+    if (shape.kind === "rectangle") {
+        const [topLeft, topRight, bottomRight, bottomLeft] = shape.numbers.map((radius) => Math.min(Math.max(radius - inset, 0), across, down));
+        const right = area.x + area.width;
+        const bottom = area.y + area.height;
+        const corner = (radius, x, y) => (radius > 0 ? `A ${at(radius, radius)} 0 0 1 ${at(x, y)}` : "");
+        return [
+            `M ${at(area.x + topLeft, area.y)}`, `L ${at(right - topRight, area.y)}`, corner(topRight, right, area.y + topRight),
+            `L ${at(right, bottom - bottomRight)}`, corner(bottomRight, right - bottomRight, bottom),
+            `L ${at(area.x + bottomLeft, bottom)}`, corner(bottomLeft, area.x, bottom - bottomLeft),
+            `L ${at(area.x, area.y + topLeft)}`, corner(topLeft, area.x + topLeft, area.y), "Z",
+        ].filter(Boolean).join(" ");
+    }
+    const [start, sweep] = shape.kind === "arc" ? shape.numbers : [0, 360];
+    const pointAt = (degrees) => {
+        const angle = (degrees - 90) * Math.PI / 180;
+        return at(area.x + across + across * Math.cos(angle), area.y + down + down * Math.sin(angle));
+    };
+    // SVG has no arc that ends where it starts, so one goes by its middle.
+    const direction = sweep > 0 ? 1 : 0;
+    const stops = [start + sweep / 2, start + sweep].map((degrees) => `A ${at(across, down)} 0 0 ${direction} ${pointAt(degrees)}`);
+    return [`M ${pointAt(start)}`, ...stops, ...(Math.abs(sweep) >= 360 ? ["Z"] : [])].join(" ");
+}
+
+// Its points as they are, or with a Stretch in the middle of the area. A path without a width or height, such as a straight line, has nothing to
+// scale there.
+function pathIn({ numbers, commands, stretch }, area, at) {
+    const [left, top, right, bottom] = numbers;
+    const across = right > left ? area.width / (right - left) : null;
+    const down = bottom > top ? area.height / (bottom - top) : null;
+    const known = [across, down].filter((scale) => scale !== null);
+    const [scaleX, scaleY] = {
+        None: () => [1, 1],
+        Fill: () => [across ?? 1, down ?? 1],
+        Uniform: () => Array(2).fill(known.length > 0 ? Math.min(...known) : 1),
+        UniformToFill: () => Array(2).fill(known.length > 0 ? Math.max(...known) : 1),
+    }[stretch]();
+    const isMoved = stretch !== "None";
+    const x = isMoved ? area.x + area.width / 2 - (left + right) / 2 * scaleX : 0;
+    const y = isMoved ? area.y + area.height / 2 - (top + bottom) / 2 * scaleY : 0;
+    let index = 4;
+    return [...commands].map((command) => {
+        const points = Array.from({ length: numbersOfCommand[command] / 2 }, () => at(x + numbers[index++] * scaleX, y + numbers[index++] * scaleY));
+        return [command, ...points].join(" ");
+    }).join(" ");
 }
 
 // The animations that run now.
