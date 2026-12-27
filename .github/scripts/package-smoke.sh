@@ -535,10 +535,12 @@ cat > "$WORK_ABS/WatchiousOptional/ReadmeServices.razor" <<'EOF'
 
 <Button Text="Done" OnClick="() => Haptics.Play(HapticFeedback.Success)" />
 EOF
-# An icon that the page names, one that it doesn't, and a socket.
+# Two icons that the page names, one that it doesn't, one that Compose doesn't have, and a socket.
 cat > "$WORK_ABS/WatchiousOptional/Traps.razor" <<'EOF'
 <Image MaterialIcon="Hiking" />
 <Image MaterialIcon="@_icon" />
+<Image MaterialIcon="_3dRotation" />
+<Image MaterialIcon="Foggy" />
 
 @code {
     private readonly string _icon = "Sailing";
@@ -602,15 +604,17 @@ if [ "$WATCHOS" != true ]; then
     apks="$(find "$WORK_ABS/WatchiousOptional/bin/Release/$FRAMEWORK-android" -name '*-Signed.apk' 2>/dev/null || true)"
     [ -n "$apks" ] || fail "the Release build for Wear OS made no signed APK."
     echo "== Wear OS Release APK: $apks"
-    grep -q 'Traps\.razor(2,.*warning WATCHIOUS016' "$LOGS/build-android-release.log" && ! grep -q 'Traps\.razor(1,' "$LOGS/build-android-release.log" \
+    grep -q 'Traps\.razor(2,.*warning WATCHIOUS016' "$LOGS/build-android-release.log" && ! grep -q 'Traps\.razor([13],' "$LOGS/build-android-release.log" \
         || fail "the Wear OS build doesn't warn about the one icon that an expression names (log: $LOGS/build-android-release.log)."
+    grep -q 'Traps\.razor(4,.*warning WATCHIOUS039' "$LOGS/build-android-release.log" \
+        || fail "the Wear OS build doesn't warn about an icon that Compose doesn't have (log: $LOGS/build-android-release.log)."
     ! grep -q 'WATCHIOUS023' "$LOGS/build-android-release.log" \
         || fail "the Wear OS build warns about a socket, which works there (log: $LOGS/build-android-release.log)."
     # The icons are classes in the app's dex files.
-    icons="$(read_apk "${apks%%$'\n'*}" 'classes*.dex' | grep -aoE 'Landroidx/compose/material/icons/rounded/(Hiking|Sailing)Kt;' | sort -u | tr -d '\n' || true)"
-    [ "$icons" = 'Landroidx/compose/material/icons/rounded/HikingKt;' ] \
-        || fail "the Wear OS Release app doesn't have the one Material icon that its page names (${icons:-none})."
-    echo "== Wear OS Release app: the Material icon that a page names, without an item; WATCHIOUS016 for an icon only an expression names"
+    icons="$(read_apk "${apks%%$'\n'*}" 'classes*.dex' | grep -aoE 'Landroidx/compose/material/icons/rounded/(Hiking|Sailing|_3dRotation)Kt;' | LC_ALL=C sort -u | tr -d '\n' || true)"
+    [ "$icons" = 'Landroidx/compose/material/icons/rounded/HikingKt;Landroidx/compose/material/icons/rounded/_3dRotationKt;' ] \
+        || fail "the Wear OS Release app doesn't have the two Material icons that its page names (${icons:-none})."
+    echo "== Wear OS Release app: the Material icons that a page names, without an item; WATCHIOUS016 for an icon only an expression names, WATCHIOUS039 for one that doesn't exist"
     # The template's WatchiousAppIcon: the SDK's image tool drew an adaptive icon, which the manifest names.
     apk="${apks%%$'\n'*}"
     aapt2="$(find "${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/nonexistent}}/build-tools" -name 'aapt2*' -type f 2>/dev/null | sort | tail -1 || true)"
@@ -995,7 +999,7 @@ EOF
     grep -q 'warning WATCHIOUS013: IPushNotifications' "$LOGS/build-watchos.log" && ! grep -q 'WATCHIOUS013: IGeolocation' "$LOGS/build-watchos.log" \
         || fail "the watchOS build doesn't warn about push without its entitlement alone (log: $LOGS/build-watchos.log)."
     echo "== WATCHIOUS013: a warning for push notifications without their entitlement"
-    grep -q 'Traps\.razor(.*warning WATCHIOUS023: ClientWebSocket' "$LOGS/build-watchos.log" && ! grep -q 'WATCHIOUS016' "$LOGS/build-watchos.log" \
+    grep -q 'Traps\.razor(.*warning WATCHIOUS023: ClientWebSocket' "$LOGS/build-watchos.log" && ! grep -q 'WATCHIOUS016\|WATCHIOUS039' "$LOGS/build-watchos.log" \
         || fail "the watchOS build doesn't warn about a socket, or warns about a Material icon (log: $LOGS/build-watchos.log)."
     echo "== WATCHIOUS023: a warning for a socket"
     # What App Store Connect reads: https://developer.apple.com/documentation/bundleresources/describing-use-of-required-reason-api

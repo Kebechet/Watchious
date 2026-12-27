@@ -9,7 +9,8 @@ using Xunit;
 
 namespace Watchious.Core.Tests;
 
-// The warning for a MaterialIcon that the build can't read from the page, so that a Release build would drop the icon.
+// The warnings for a MaterialIcon that the build can't read from the page, so that a Release build would drop the icon, and for one that
+// Compose doesn't have.
 public class MaterialIconAnalyzerTests
 {
     [Theory]
@@ -47,12 +48,55 @@ public class MaterialIconAnalyzerTests
 
     // The app has listed what its icons can be, and Apple Watch has no Material icons.
     [Theory]
-    [InlineData("WatchiousListsMaterialIcons", "true")]
+    [InlineData("WatchiousMaterialIconNames", "Hiking|Pool")]
     [InlineData("WatchiousTargetPlatform", "watchos")]
     public async Task ExpressionThatNeedsNoList_IsFine(string property, string value)
     {
         // Act
         var diagnostics = await AnalyzeAsync("""<Image MaterialIcon="@icon" />""", new() { [property] = value });
+
+        // Assert
+        diagnostics.ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData("""<Image MaterialIcon="Foggy" />""", "'Foggy', so a Wear OS watch doesn't show it: it can be one of Google's newer Material Symbols")]
+    [InlineData("""<Image MaterialIcon='directions_boat' />""", "it is called 'DirectionsBoat' there")]
+    [InlineData("""<Image MaterialIcon="3d_rotation" />""", "it is called '_3dRotation' there")]
+    [InlineData("""@code { Image Hike() => new() { MaterialIcon = @"hiking" }; }""", "it is called 'Hiking' there")]
+    public async Task NameThatComposeDoesNotHave_Warns(string markup, string message)
+    {
+        // Act
+        var diagnostics = await AnalyzeAsync("@page \"/icons\"\n\n" + markup, new() { ["WatchiousMaterialIconNames"] = "Hiking" });
+
+        // Assert
+        var diagnostic = diagnostics.ShouldHaveSingleItem();
+        diagnostic.Id.ShouldBe("WATCHIOUS039");
+        diagnostic.GetMessage().ShouldContain(message);
+        diagnostic.Location.GetLineSpan().StartLinePosition.Line.ShouldBe(2);
+    }
+
+    [Fact]
+    public async Task ListedNameThatComposeDoesNotHave_Warns()
+    {
+        // Act
+        var diagnostics = await AnalyzeAsync("""<Image MaterialIcon="@icon" />""", new() { ["WatchiousMaterialIconNames"] = "Hiking|Foggy|_3dRotation" });
+
+        // Assert
+        var diagnostic = diagnostics.ShouldHaveSingleItem();
+        diagnostic.Id.ShouldBe("WATCHIOUS039");
+        diagnostic.GetMessage().ShouldContain("'Foggy'");
+    }
+
+    [Fact]
+    public async Task NameOfAnAppleWatchApp_IsNotLookedUp()
+    {
+        // Act
+        var diagnostics = await AnalyzeAsync("""<Image MaterialIcon="Foggy" />""", new()
+        {
+            ["WatchiousTargetPlatform"] = "watchos",
+            ["WatchiousMaterialIconNames"] = "Foggy",
+        });
 
         // Assert
         diagnostics.ShouldBeEmpty();

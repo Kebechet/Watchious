@@ -831,14 +831,14 @@ user's sign-in:
 - `ImageSource.FromBytes` and `FromStreamAsync` make a text of the bytes, which goes to the screen with the page: make it once and
   not on every render, and use it for small pictures.
 
-`Image` also shows system icons in each platform's own style: `<Image Icon="Icon.Heart" />` is the SF Symbol
-`heart.fill` on watchOS and the Material icon `Favorite` (Rounded, the style of Wear OS) on Wear OS. An icon takes the
-colour of the text around it, and on watchOS its size too (Wear OS draws it 24 dp); `WidthRequest` or `HeightRequest`
-sizes it, and one of them sizes both sides, as icons are square. `AppleSymbol` and `MaterialIcon` name any other icon of one platform,
-and win over `Icon` there: `<Image Icon="Icon.Walk" AppleSymbol="figure.hiking" MaterialIcon="Hiking" />`. When that
-name isn't found, `Icon` stands in. A name a platform doesn't have is logged, and a debug build shows a ⚠️ with the name
-in its place. The preview draws the icons, and any `MaterialIcon`, with the font that comes with it, Google's Material Icons Round, and shows
-an `AppleSymbol` by its name: Apple allows its symbols only on its own platforms.
+`Image` also shows system icons in each platform's own style: `<Image Icon="Icon.Heart" />` is the SF Symbol `heart.fill` on watchOS and the
+Material icon `Favorite` (Rounded, the style of Wear OS) on Wear OS. An icon takes the colour of the text around it, and on watchOS its size
+too (Wear OS draws it 24 dp); `WidthRequest` or `HeightRequest` sizes it, and one of them sizes both sides, as icons are square.
+`AppleSymbol` and `MaterialIcon` name any other icon of one platform, and win over `Icon` there: `<Image Icon="Icon.Walk"
+AppleSymbol="figure.hiking" MaterialIcon="Hiking" />`. When that name isn't found, `Icon` stands in. A name a platform doesn't have is
+logged, and a debug build shows a ⚠️ with the name in its place. The build warns about a `MaterialIcon` that doesn't exist
+([`WATCHIOUS039`](docs/troubleshooting.md#watchious039)). The preview draws the icons, and any `MaterialIcon`, with the font that comes with
+it, Google's Material Icons Round, and shows an `AppleSymbol` by its name: Apple allows its symbols only on its own platforms.
 
 <details>
 <summary>The shared icons</summary>

@@ -16,6 +16,7 @@
 
   <ItemGroup>
     <EmbeddedResource Include="MissingOnWatchOS.txt" LogicalName="MissingOnWatchOS.txt" />
+    <EmbeddedResource Include="MaterialIcons.txt" LogicalName="MaterialIcons.txt" />
   </ItemGroup>
 
   <ItemGroup>
