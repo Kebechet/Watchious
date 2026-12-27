@@ -41,7 +41,7 @@ jobs:
           codesign -d --entitlements - "$app" 2>&1 | head -40
           echo "== again"
           touch started
-          dotnet build "$SAMPLE" -f net10.0-watchos -nologo | grep -i "extension\|Elapsed" || true
+          dotnet build "$SAMPLE" -f net10.0-watchos -p:WithWidget=false -nologo | grep -i "extension\|Elapsed" || true
       - run: sed -i '' 's/ -retry-tests-on-failure -test-iterations 2//' .github/scripts/watchos-touches.sh
       - run: bash .github/scripts/watchos-touches.sh samples/Watchious.Samples.Counter.App/bin/Debug/net10.0-watchos/iossimulator-arm64/*.app "$RUNNER_TEMP/out"
       - name: What the system says about the extension
