@@ -162,7 +162,7 @@ final class TouchTests: XCTestCase {
         takePicture("turned")
         app.buttons["checkmark"].firstMatch.tap()
 
-        waitUntil { !snooze.label.contains("9 min") && snooze.label.contains("sec") }
+        waitUntil { !snooze.label.contains(" 9 min") && snooze.label.contains("sec") }
     }
 
     func testAPullAtTheTopLoadsAgain() {
