@@ -51,6 +51,8 @@ internal sealed class WearOSHealthBackend(
 
     public IDailyTotalsBackend Today { get; } = new WearOSDailyTotals(runtimePermissions);
 
+    public IHealthRecordsBackend? Records => null;
+
     public Action<double, DateTimeOffset>? HeartRateReceived { get; set; }
 
     public Action<IReadOnlyDictionary<WorkoutMetric, double>>? MetricsReceived { get; set; }

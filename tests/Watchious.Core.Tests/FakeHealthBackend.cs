@@ -71,6 +71,8 @@ internal sealed class FakeHealthBackend : IHealthBackend
 
     IDailyTotalsBackend IHealthBackend.Today => Today;
 
+    public IHealthRecordsBackend? Records { get; set; }
+
     public Action<double, DateTimeOffset>? HeartRateReceived { get; set; }
 
     public Action<IReadOnlyDictionary<WorkoutMetric, double>>? MetricsReceived { get; set; }
