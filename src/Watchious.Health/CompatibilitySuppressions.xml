@@ -199,6 +199,13 @@
   </Suppression>
   <Suppression>
     <DiagnosticId>CP0006</DiagnosticId>
+    <Target>P:Watchious.Health.IHealthService.Today</Target>
+    <Left>lib/net10.0-android36.0/Watchious.Health.dll</Left>
+    <Right>lib/net10.0-android36.0/Watchious.Health.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0006</DiagnosticId>
     <Target>E:Watchious.Health.IHealthWorkoutService.LocationReceived</Target>
     <Left>lib/net10.0/Watchious.Health.dll</Left>
     <Right>lib/net10.0/Watchious.Health.dll</Right>
@@ -284,6 +291,13 @@
   <Suppression>
     <DiagnosticId>CP0006</DiagnosticId>
     <Target>P:Watchious.Health.IHealthService.HeartRate</Target>
+    <Left>lib/net10.0/Watchious.Health.dll</Left>
+    <Right>lib/net10.0/Watchious.Health.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0006</DiagnosticId>
+    <Target>P:Watchious.Health.IHealthService.Today</Target>
     <Left>lib/net10.0/Watchious.Health.dll</Left>
     <Right>lib/net10.0/Watchious.Health.dll</Right>
     <IsBaselineSuppression>true</IsBaselineSuppression>
