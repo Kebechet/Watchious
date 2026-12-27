@@ -7,7 +7,8 @@ import WidgetKit
 func makeGlanceWidget<Entry: GlanceEntry>(
     kind: String, id: String, families: [WidgetFamily], @ViewBuilder content: @escaping (Entry) -> some View
 ) -> some WidgetConfiguration {
-    StaticConfiguration(kind: "\(kind).\(id)", provider: GlanceProvider<Entry>(kind: kind, id: id)) { shown in
+    let name = "\(kind).\(id)"
+    return StaticConfiguration(kind: name, provider: GlanceProvider<Entry>(kind: kind, id: id)) { shown in
         // Null for one that has nothing to show.
         Group {
             if let entry = shown.entry {
@@ -17,8 +18,10 @@ func makeGlanceWidget<Entry: GlanceEntry>(
         .containerBackground(.fill.tertiary, for: .widget)
         .widgetURL(shown.entry?.url)
     }
-    .configurationDisplayName(LocalizedStringKey("\(kind).\(id).title"))
-    .description(LocalizedStringKey("\(kind).\(id).description"))
+    // Not LocalizedStringKey("\(name).title"): that is a text with a place for the name, which isn't among the texts, and WidgetKit then lists none
+    // of the app's widgets.
+    .configurationDisplayName(LocalizedStringKey(name + ".title"))
+    .description(LocalizedStringKey(name + ".description"))
     .supportedFamilies(families)
 }
 

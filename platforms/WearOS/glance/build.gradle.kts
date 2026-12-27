@@ -43,6 +43,8 @@ dependencies {
     testImplementation("androidx.test:core:1.7.0")
     // Draws a Tile as the watch does.
     testImplementation("androidx.wear.tiles:tiles-renderer:1.6.2")
+    // Asks the service for one as the watch does.
+    testImplementation("androidx.wear.tiles:tiles-testing:1.6.2")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.18.1")
 }

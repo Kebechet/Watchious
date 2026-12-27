@@ -94,8 +94,7 @@ and shows every control and watch API.
 | Where | What doesn't work | What to do |
 |---|---|---|
 | Both | HTML, CSS, JavaScript, and Blazor component libraries made of them | Watchious's own [controls](#controls), or [a view of your own](#native-views) in SwiftUI and Compose |
-| Apple Watch | A Smart Stack card from C# that looks different from a [complication](docs/system-integration.md#complications) | [A widget of your own in Swift](docs/system-integration.md#a-widget-of-your-own-on-an-apple-watch), which the build puts into the app, until https://github.com/Kebechet/Watchious/issues/62 |
-| Wear OS | A control or a service for Tiles | [A service of your own in C#](docs/system-integration.md#a-tile-on-wear-os), until https://github.com/Kebechet/Watchious/issues/62 |
+| Both | A Tile or a Smart Stack card that looks different from Watchious's [cards](docs/system-integration.md#cards), or runs the app's code without opening it | [A Tile of your own in C#](docs/system-integration.md#a-tile-of-your-own-on-wear-os) for Wear OS, and [a widget of your own in Swift](docs/system-integration.md#a-widget-of-your-own-on-an-apple-watch) for the Apple Watch, which the build puts into the app |
 | Both | Watch faces | Planned: https://github.com/Kebechet/Watchious/issues/80 |
 | Both | A control for a map | Planned: https://github.com/Kebechet/Watchious/issues/143. Until then [a view of your own](#native-views) |
 | Both | A service for Bluetooth accessories, for sound and music, or for purchases | Planned: https://github.com/Kebechet/Watchious/issues/144, https://github.com/Kebechet/Watchious/issues/162, https://github.com/Kebechet/Watchious/issues/164. Until then [Apple's and Google's own APIs](#apples-and-googles-own-apis) from C# |
@@ -414,7 +413,7 @@ top already stays as it is. To do something else first, such as a sign-in, regis
 | A notification | `Route` | `Route` |
 | A running workout | `AddWatchiousHealth(options => options.WorkoutRoute = Routes.Workout())` | watchOS brings the app back as it was |
 | A link | `[IntentFilter]` on the `MainActivity`; `myapp://detail/7` and `https://example.com/detail/7` both open `/detail/7` | the same links; `<WatchiousUrlScheme>myapp</WatchiousUrlScheme>` declares the app's scheme |
-| Your own Android code, such as a [Tile](docs/system-integration.md#a-tile-on-wear-os) | an intent with the extra `WatchiousActivity.RouteExtra` | |
+| Your own Android code, such as a [Tile](docs/system-integration.md#a-tile-of-your-own-on-wear-os) | an intent with the extra `WatchiousActivity.RouteExtra` | |
 
 ⚠️ Another app can send a route too, and its query string can fill any `[Parameter]` of the page, so a page checks its parameters
 like any other input. Watchious ignores a route that isn't one of the app's pages.
@@ -2963,6 +2962,7 @@ builder.Services.AddPhoneMessaging();   // Kebechet.Watchious.Messaging: inject 
 builder.Services.AddWatchiousHealth();  // Kebechet.Watchious.Health: inject IHealthService
 builder.Services.AddPushNotifications(); // Kebechet.Watchious.Push: inject IPushNotifications
 builder.AddComplication<StepsComplication>("steps"); // Kebechet.Watchious.Glance: inject IComplications
+builder.AddGlanceCard<StepsCard>("steps"); // Kebechet.Watchious.Glance: inject IGlanceCards
 ```
 
 - **`Kebechet.Watchious.Messaging`** talks to a MAUI phone app that uses
@@ -3100,11 +3100,14 @@ public sealed class PlanUpdates(IPlans plans) : IPhoneMessageHandler
   </resources>
   ```
 
-### Complications
+### Complications, Tiles and Smart Stack cards
 
-`Kebechet.Watchious.Glance` puts something of the app on the watch face, and on an Apple Watch into the Smart Stack too: a text, a ring, an
-icon or a time that counts. A class of the app says in C# what it shows, and the watch keeps it, so that it needs no app to run:
-[Complications](docs/system-integration.md#complications).
+`Kebechet.Watchious.Glance` shows something of the app where the app isn't open. A class of the app says in C# what it is, and the watch
+keeps it, so that it needs no app to run:
+
+- [Complications](docs/system-integration.md#complications) on the watch face: a text, a ring, an icon or a time that counts.
+- [Cards](docs/system-integration.md#cards), which are Tiles on Wear OS and are in the Smart Stack of an Apple Watch: a ring, a text or up to
+  three rows, and up to two buttons that open pages.
 
 ### Push notifications
 
@@ -3363,6 +3366,7 @@ of its own, whose address `dotnet run -f net10.0 -- --live` prints. The app's ev
 | Always-on screen | [`IAmbientMode`](#the-always-on-screen), and in the preview the dimmed screen |
 | State | `IAppLifecycle`. In the `Background` the preview shows a watch face; a click on it opens the app again. |
 | Watch face | The app's [complications](docs/system-integration.md#complications), in the places of their types. A click on one is a tap. |
+| Tiles and Smart Stack | The app's [cards](docs/system-integration.md#cards), as the chosen watch shows them. A click on a card or on one of its buttons is a tap. |
 | Permissions | The user's answer when the app [asks for one](#asking-for-a-permission) |
 | Speed | How the user moves: walks, runs from 7 km/h on, and rides a bike from 20 km/h on. The positions, the steps of `IPedometer`, the sensors and a workout all tell of the same walk. |
 | Heart rate | The one of [workouts and `IHealthService.HeartRate`](src/Watchious.Health/README.md#in-the-preview). `auto` fits the speed: about 100 for a walk and 150 for a run of 10 km/h, which it takes the heart a minute to reach. |
@@ -3746,7 +3750,7 @@ later stand in for the published one on that machine, and the test refuses a ver
 | `Kebechet.Watchious.Messaging` | none (closest: [Plugin.Maui.WearableMessaging](https://github.com/Clinical-Support-Systems/Plugin.Maui.WearableMessaging) on the phone) | Phone ↔ watch messaging, wire-compatible with that plugin. Optional. |
 | `Kebechet.Watchious.Health` | [`Kebechet.Maui.Health`](https://github.com/Kebechet/Maui.Health) (not part of MAUI itself) | Permissions, live workouts with heart rate, calories, distance, pace and route, and the heart rate without a workout (HealthKit / Health Services), with its names and its types (`Kebechet.Types.Health`). Optional. |
 | `Kebechet.Watchious.Push` | none | Push notifications from a server (Apple's push service / Firebase Cloud Messaging). Optional. |
-| `Kebechet.Watchious.Glance` | none | [Complications](docs/system-integration.md#complications) from C#, on the watch faces of both watches and in the Apple Watch's Smart Stack. Optional. |
+| `Kebechet.Watchious.Glance` | none | [Complications](docs/system-integration.md#complications) for the watch faces of both watches, and [cards](docs/system-integration.md#cards) for Wear OS's Tiles and the Apple Watch's Smart Stack, from C#. Optional. |
 | `Kebechet.Watchious.Preview` | none | The desktop preview, the live inspector and live mode's server |
 | `Kebechet.Watchious.Testing` | none | [Tests of an app's screens](#testing-an-app) without a watch. For the test project. |
 | `Kebechet.Watchious.Sdk` | the `maui` workload | `<Project Sdk="Kebechet.Watchious.Sdk/<version>">`: the `net*-watchos` target, building, running, remote Mac builds and App Store packaging, live mode's hosts (`-t:WatchiousLive`) and pictures for the stores (`-t:WatchiousScreenshots`) |
@@ -3780,7 +3784,7 @@ dotnet run -f net10.0-watchos -r ios-arm64 --device <UDID> -p:WatchiousAutomatic
   UUID or name). `Automatic` is the same as leaving them out.
 - **An App Store package** (`BuildIpa`) takes App Store profiles the same way, for the watch app and for the iPhone stub around it
   (`WatchiousContainerProvision`). Xcode doesn't make these.
-- **An extension** with the app's [complications](docs/system-integration.md#complications) or [widgets of its
+- **An extension** with the app's [complications and cards](docs/system-integration.md#complications) or [widgets of its
   own](docs/system-integration.md#a-widget-of-your-own-on-an-apple-watch) has a profile of its own, for its own App ID. The build looks for it
   the same way, or takes the one that `WatchiousGlanceProvision` or `WatchiousExtensionProvision` names.
 - **From Windows** the Mac chooses, so nothing changes. ⚠️ The Mac's keychain is locked for a login over ssh: set
@@ -4080,8 +4084,7 @@ which versions are updated by hand.
   available. Watchious has its own set of watch controls.
 
 What a watch app can't have yet, or only another way: [Known limitations](#known-limitations). What works today for complications, Tiles,
-Smart Stack widgets and watch faces: [Outside the app's pages](docs/system-integration.md). Watchious's own support for them is items 13 and
-14 of the roadmap below.
+Smart Stack cards and watch faces: [Outside the app's pages](docs/system-integration.md). Items 13 and 14 of the roadmap below are about them.
 
 ## Roadmap
 
@@ -4143,12 +4146,11 @@ Smart Stack widgets and watch faces: [Outside the app's pages](docs/system-integ
     or a number of reps, not only scroll a list or turn a `Picker`: `DigitalCrownRotation`, on SwiftUI's
     `digitalCrownRotation` and Compose's `onRotaryScrollEvent`, one crown step per value step, clockwise up. Works on
     an Apple Watch SE 3 and on the Wear OS emulator.
-13. **Complications, Tiles and Smart Stack widgets.** The system draws these surfaces, not the app, so
-    the renderer can't draw them. ✅ Complications: C# gives the data, and the watch face draws it
-    ([how](docs/system-integration.md#complications)). Tiles and widgets an app writes itself today: on Wear OS a Tile in C#,
-    and on an Apple Watch a widget in Swift, whose extension the build compiles, signs and puts into the app
-    ([how](docs/system-integration.md)). The plan for both: cards from C# templates
-    (https://github.com/Kebechet/Watchious/issues/62).
+13. ✅ **Complications, Tiles and Smart Stack cards.** The system draws these surfaces, not the app, so
+    the renderer can't draw them. C# gives the data, and the watch draws it: [complications](docs/system-integration.md#complications)
+    on the watch face, and [cards](docs/system-integration.md#cards) as Tiles and in the Smart Stack. One that looks different an app
+    writes itself: on Wear OS a Tile in C#, and on an Apple Watch a widget in Swift, whose extension the build compiles, signs and
+    puts into the app ([how](docs/system-integration.md)).
 14. **Watch faces** (postponed, the way is still to be found). Neither platform runs an app's code on a watch face:
     watchOS doesn't let apps make watch faces, and Wear OS watch faces use Watch Face Format, a declarative format.
     One way to try on Wear OS is generating Watch Face Format from the app's project at build time, and installing it
@@ -4184,4 +4186,5 @@ in the package's `THIRD-PARTY-NOTICES.txt`. Two bundle Google's Android librarie
 `Kebechet.Watchious.Hosts.WearOS` (Wear Compose Material 3, Apache-2.0) and `Kebechet.Watchious.Health` (Health
 Services and its protos, Apache-2.0, and the protobuf runtime it repackages, BSD-3-Clause). `Kebechet.Watchious.Sdk`
 ships the Wear OS live host (`live/WearOS/watchious-live.apk`), an app built with AndroidX, Kotlin, kotlinx and other
-libraries, all Apache-2.0, and shrunk by R8. `Kebechet.Watchious.Preview` has Google's Material Icons Round font (Apache-2.0).
+libraries, all Apache-2.0, and shrunk by R8. `Kebechet.Watchious.Preview` has Google's Material Icons Round font (Apache-2.0), and the SDK's
+image tool that one and Roboto (Apache-2.0), with which it draws the picture of a Tile.

@@ -182,6 +182,9 @@ Without the two labels the app has the name that `ApplicationTitle` in the proje
 - **Complications from C#, on both watches:** the new package `Kebechet.Watchious.Glance` puts a text, a ring, an icon or a time that counts on
   the watch face, and on an Apple Watch into the Smart Stack too. The build makes what the watches need for it, and the preview shows them
   ([how](docs/system-integration.md#complications), https://github.com/Kebechet/Watchious/issues/61).
+- **Tiles and Smart Stack cards from C#:** the same package makes a card with a ring, a text or rows, and buttons that open pages. It is a Tile
+  on Wear OS and is in the Smart Stack of an Apple Watch. The build also draws the picture for Wear OS's list of Tiles, and the preview shows
+  the cards ([how](docs/system-integration.md#cards), https://github.com/Kebechet/Watchious/issues/62).
 - **Widgets of your own on an Apple Watch**, written in Swift: `WatchiousWatchOSExtension` names the folder, and the build compiles, signs
   and packs the widget extension with the app
   ([how](docs/system-integration.md#a-widget-of-your-own-on-an-apple-watch), https://github.com/Kebechet/Watchious/issues/60).

@@ -113,7 +113,7 @@ code that watches like the Galaxy Watch run.
    of your project's `WatchiousEntitlement` items.
 2. **Two App Store profiles**, one for each App ID, and an Apple Distribution certificate. The build finds them on the Mac, or takes the
    ones you name with `CodesignProvision` (the watch app) and `WatchiousContainerProvision` (the empty iPhone app).
-   ⚠️ An app with [complications](system-integration.md#complications) needs a third App ID and a third profile for the extension that
+   ⚠️ An app with [complications](system-integration.md#complications) or [cards](system-integration.md#cards) needs a third App ID and a third profile for the extension that
    the build makes, `<ApplicationId>.watchkitapp.Glance`, which `WatchiousGlanceProvision` names. An app with [a widget
    extension of its own](system-integration.md#a-widget-of-your-own-on-an-apple-watch) needs another App ID and profile for that one, which
    `WatchiousExtensionProvision` names.
@@ -218,7 +218,7 @@ drafts ("Only releases with status draft may be created on draft app"): choose "
    certificate together with its private key as a `.p12` file, with a password. The secrets are the file as text, and the password.
 2. **`WATCH_APP_PROFILE`** and **`IPHONE_STUB_PROFILE`:** the two App Store profiles as text, from
    [developer.apple.com](https://developer.apple.com/account/resources/profiles/list). ⚠️ They are for one certificate: a new certificate needs new
-   profiles. An app with complications also has **`GLANCE_PROFILE`**, and one with a widget extension of its own **`WIDGET_PROFILE`**:
+   profiles. An app with complications or cards also has **`GLANCE_PROFILE`**, and one with a widget extension of its own **`WIDGET_PROFILE`**:
    the profile of that extension.
 3. **`APP_STORE_CONNECT_KEY`**, **`APP_STORE_CONNECT_KEY_ID`** and **`APP_STORE_CONNECT_ISSUER_ID`:** a
    [team key](https://developer.apple.com/documentation/appstoreconnectapi/creating-api-keys-for-app-store-connect-api) with the role Developer

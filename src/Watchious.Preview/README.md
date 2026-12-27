@@ -15,8 +15,8 @@ NativeAOT has no C# debugger on Apple Watch, so this package runs a watch app on
   the watch hosts and sends taps back as events, so breakpoints in the pages and services work. Lists at its top pick the
   watch, from the smallest to the largest, and the text size of its settings, controls beside it set the battery, the network, the
   always-on screen, the user's answers to permission questions, how fast the user moves along a route and the heart rate, a phone answers
-  the app's messages, the app's notifications show over it, and its complications stand on a watch face beside it. "All watches" shows a page on several watches side by side, with normal and
-  with the largest text. It all works without an internet connection.
+  the app's messages, the app's notifications show over it, and its complications, Tiles and Smart Stack cards stand beside it. "All
+  watches" shows a page on several watches side by side, with normal and with the largest text. It all works without an internet connection.
 - **Hot Reload:** `dotnet watch -f net10.0` shows a change of a page as soon as it is saved, and with `-- --live` on the watch of live mode.
 - **Live mode:** `dotnet run -f net10.0 -- --live` draws the app on a real watch, an emulator or a simulator, while its C# runs on
   the computer. The watch plays the haptics, shows the notifications and tells its sensors, position, battery and other

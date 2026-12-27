@@ -146,7 +146,7 @@ struct ComplicationPlace: View {
     }
 
     private var title: Text {
-        entry.title?.view ?? Text(LocalizedStringKey("complications.\(id).title"))
+        entry.title?.view ?? Text(LocalizedStringKey("complications." + id + ".title"))
     }
 
     private var gauge: (value: Double, range: ClosedRange<Double>)? {

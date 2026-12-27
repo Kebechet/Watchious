@@ -183,12 +183,13 @@ image_tool_binaries() {
         | grep -vxF Watchious.Images.dll | sort -u || true
 }
 
-# The fonts of the pages in the package, which are inside an assembly: the project's own pages, and the preview's in the
-# SDK's screenshot tool.
-page_fonts() {
+# The fonts in the package, which are inside an assembly: those of the project's own pages, and in the SDK the preview's
+# in the screenshot tool, and the image tool's.
+embedded_fonts() {
     local project="$name"
     ! grep -qxF screenshottool/Watchious.Preview.dll <<< "$ENTRIES" || project=Watchious.Preview
     [ ! -d "$ROOT/src/$project/wwwroot" ] || source_files "$ROOT/src/$project/wwwroot" '*.woff2'
+    ! grep -qxF imagetool/Watchious.Images.dll <<< "$ENTRIES" || source_files "$ROOT/src/Watchious.Images/Fonts"
 }
 
 # For an error about a native library inside the AAR .NET for Android makes of the project: .NET for Android 36.1.69
@@ -491,7 +492,7 @@ for id in "${IDS[@]}"; do
 
     grep -qF "<license type=\"expression\">$license</license>" <<< "$nuspec" \
         || error "$id: its license isn't the expression '$license': $(printf '%s\n' "$nuspec" | grep -oE '<license[^<]*</license>' || echo none)."
-    bundled="$(maven_libraries "$ROOT/src/$name/$name.csproj"; bundled_binaries; apk_libraries; image_tool_binaries; page_fonts)"
+    bundled="$(maven_libraries "$ROOT/src/$name/$name.csproj"; bundled_binaries; apk_libraries; image_tool_binaries; embedded_fonts)"
     notices="$(unzip -p "$PACKAGE" THIRD-PARTY-NOTICES.txt 2>/dev/null | tr -d '\r' || true)"
     if [ "$license" = MIT ]; then
         [ -z "$bundled" ] || error "$id bundles other projects' binaries but its license is MIT alone: $(words "$bundled"). Name them and their licenses in a THIRD-PARTY-NOTICES.txt, and set the expression in the project and here.$(native_hint "$bundled")"
