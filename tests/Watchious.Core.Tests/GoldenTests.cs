@@ -46,6 +46,7 @@ public class GoldenTests
         ["text"] = () => RecordStepsAsync<GoldenTextPage>("Text between controls, in a Label and in an attribute.", 3),
         ["long-text"] = () => RecordStepsAsync<GoldenLongTextPage>("Texts that don't fit in one line.", 4),
         ["text-style"] = () => RecordStepsAsync<GoldenTextStylePage>("How a page styles its texts.", 8),
+        ["fonts"] = RecordFontsAsync,
         ["images"] = () => RecordStepsAsync<GoldenImagesPage>("An app's image in every aspect, color and size, one from bytes, and one that can't be loaded.", 5),
         ["dates"] = () => RecordStepsAsync<GoldenDatesPage>("A time, a date and timers that have ended.", 3),
         ["timers"] = () => RecordStepsAsync<GoldenTimersPage>("Texts and rings that the watch updates by itself.", 5),
@@ -471,6 +472,24 @@ public class GoldenTests
         {
             var node = host.Tree.Root.Descendants().Single(node => node.Type == "Button" && node.Content == button);
             await app.DispatchEventAsync(node.Events["click"], "click", null);
+        }
+
+        return host;
+    }
+
+    private static async Task<GoldenHost> RecordFontsAsync()
+    {
+        var state = new GoldenState();
+        var host = new GoldenHost("Texts in the font that the sample app brings along.");
+        var builder = WatchiousApp.CreateBuilder()
+            .UseWatchiousApp<GoldenFontsPage>()
+            .ConfigureFonts(fonts => fonts.AddFont("BebasNeue-Regular.ttf", "Bebas"));
+        builder.Services.AddSingleton(state);
+        await using var app = builder.Build();
+        await app.StartAsync(host);
+        for (state.Step = 1; state.Step < 4; state.Step++)
+        {
+            await state.RefreshAsync();
         }
 
         return host;

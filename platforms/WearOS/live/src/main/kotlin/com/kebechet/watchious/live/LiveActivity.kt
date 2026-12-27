@@ -6,6 +6,7 @@ import android.os.Bundle
 import android.view.KeyEvent
 import androidx.lifecycle.Lifecycle
 import com.kebechet.watchious.host.WatchiousComposeHost
+import java.io.File
 
 // Live mode's host on Wear OS: the Compose host without .NET. The app's C# runs on a computer
 // (dotnet run -f net10.0 -- --live), which sends its patches here and gets the taps back (LiveConnection).
@@ -27,7 +28,7 @@ class LiveActivity : Activity() {
         }
         watch = LiveWatch(this, host)
         // A restarted app on the computer starts from an empty screen, which a new activity has.
-        connection = LiveConnection(computer(), intent?.getStringExtra("watchious_route"), watchQuery(), host, watch) { runOnUiThread { recreate() } }
+        connection = LiveConnection(computer(), intent?.getStringExtra("watchious_route"), watchQuery(), File(cacheDir, "fonts"), host, watch) { runOnUiThread { recreate() } }
         watch.computer = connection
         host.setEventListener(connection)
         watch.follow(Lifecycle.State.CREATED)

@@ -60,6 +60,7 @@ internal class ScreenshotTest(private val name: String) {
         TimeZone.setDefault(TimeZone.getTimeZone("UTC"))
         SystemClock.setCurrentTimeMillis(TEN_PAST_TEN)
         registerMeter()
+        useSampleFonts()
     }
 
     @After

@@ -1,0 +1,43 @@
+@* Texts in one of the app's own fonts: in styles, bold, in sizes of their own, on buttons, in a List, and without it again. *@
+@inherits GoldenPage
+
+@switch (State.Step)
+{
+    case 0:
+        <VStack Spacing="2">
+            <Label FontFamily="Bebas">Body</Label>
+            <Label FontFamily="Bebas" Style="TextStyle.Title">Title</Label>
+            <Label FontFamily="Bebas" Style="TextStyle.LargeNumeral">18.01</Label>
+            <Label FontFamily="Bebas" FontAttributes="FontAttributes.Bold">Bold</Label>
+        </VStack>
+        break;
+    case 1:
+        <VStack Spacing="2">
+            <Label FontFamily="BebasNeue-Regular" FontSize="28">Size 28</Label>
+            <Label FontFamily="Bebas" FontAttributes="FontAttributes.Italic" FontSize="12">Size 12</Label>
+            <Button Text="Go" SecondaryText="Not in it" FontFamily="Bebas" />
+        </VStack>
+        break;
+    case 2:
+        <List>
+            <Section>
+                <HeaderContent><Label FontFamily="Bebas">Header</Label></HeaderContent>
+                <ChildContent>
+                    <Label FontFamily="Bebas">Žluťoučký</Label>
+                    <NavigationLink Text="Open" Value="7" FontFamily="Bebas" Route="/" />
+                </ChildContent>
+            </Section>
+        </List>
+        break;
+    case 3:
+        <List>
+            <Section>
+                <HeaderContent><Label>Header</Label></HeaderContent>
+                <ChildContent>
+                    <Label>Žluťoučký</Label>
+                    <NavigationLink Text="Open" Value="7" Route="/" />
+                </ChildContent>
+            </Section>
+        </List>
+        break;
+}

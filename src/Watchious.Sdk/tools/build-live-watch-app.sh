@@ -12,7 +12,7 @@
 #   WATCHIOUS_BUNDLE_ID       its bundle identifier
 #   WATCHIOUS_INFO_PLIST      the app's Info.plist, if any, with what it declares, such as its runtime session and why it asks for the
 #                             location
-#   WATCHIOUS_IMAGES_FILE     the app's images (<Image Source>), one per line
+#   WATCHIOUS_IMAGES_FILE     the app's images (<Image Source>) and fonts, one per line
 #   WATCHIOUS_EXTRA_SOURCES_FILE  the Swift files of the app's native views and the generated one that registers them, one per line
 #   WATCHIOUS_SIGN_IDENTITY   signing identity and
 #   WATCHIOUS_PROFILE         provisioning profile, for a real watch; the simulator's is signed ad hoc
@@ -58,7 +58,7 @@ if [ -n "${WATCHIOUS_INFO_PLIST:-}" ]; then
     /usr/libexec/PlistBuddy -c "Merge '$WATCHIOUS_INFO_PLIST'" "$APP/Info.plist" > /dev/null
 fi
 
-# SwiftUI loads them with UIImage(named:) from the bundle, as in the app.
+# The host loads them from the bundle, as in the app.
 while IFS= read -r image || [ -n "$image" ]; do
     image="${image%$'\r'}"
     [ -n "$image" ] && cp "$image" "$APP/"

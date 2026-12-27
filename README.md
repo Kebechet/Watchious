@@ -656,6 +656,7 @@ rest, and look the same on both watches and in the preview:
 |---|---|
 | `TextColor` | A color, or one of the theme's (`ThemeColors.Error`) |
 | `FontSize` | Replaces the size of the `Style`. It grows with the text size the user picked in the watch's settings, as the styles do |
+| `FontFamily` | [A font of your own](#fonts-of-your-own), by its name |
 | `FontAttributes` | `Bold`, `Italic`, or both: `FontAttributes.Bold \| FontAttributes.Italic` |
 | `LineBreakMode` | `WordWrap` goes on in the next line. `HeadTruncation`, `MiddleTruncation` and `TailTruncation` keep one line, with a "…" there |
 | `MaxLines` | The most lines for `WordWrap` and `TailTruncation`; a longer text ends with "…" |
@@ -668,12 +669,39 @@ rest, and look the same on both watches and in the preview:
 <Button Text="Stop" TextColor="Colors.Red" FontAttributes="FontAttributes.Bold" OnClick="Stop" />
 ```
 
-- A `Button`'s text has the first four of them.
+- A `Button`'s text has the first five of them.
 - A `Label` is as wide as its text, and the lines of a long one are aligned as the `Label` is placed: centered, or to the side its
   `HorizontalOptions` put it. With a `HorizontalTextAlignment` it spans the width, as MAUI's does, unless it is in an `HStack` or has
   a `WidthRequest`.
 
 The Counter sample's Text page shows all of it.
+
+### Fonts of your own
+
+A font file (`.ttf` or `.otf`) goes into the app project's `Resources/Fonts`, and `ConfigureFonts` gives it a name, as in MAUI:
+
+```csharp
+builder.ConfigureFonts(fonts => fonts.AddFont("Inter-Regular.ttf", "Inter"));
+```
+
+```razor
+<Label FontFamily="Inter" Style="TextStyle.Title">Morning run</Label>
+<Button Text="Start" FontFamily="Inter" OnClick="Start" />
+```
+
+- `FontFamily` is the name from `ConfigureFonts` or the file's name without its extension. `Label`, `Button` and
+  `NavigationLink` have it. The other controls keep the watch's font.
+- The text keeps the size of its `Style` or `FontSize`, and grows with the text size the user picked in the watch's settings.
+- One file is one weight. For a real bold, add the bold file under a name of its own and use that. `FontAttributes` make a
+  regular font bold or italic on Wear OS and in the preview. ⚠️ An Apple Watch draws only what the font's own files have.
+- A font that the app doesn't have, or a file that isn't a font, shows as the watch's own font, and the
+  [log](#running-logs-and-quick-changes) says so.
+- ⚠️ The whole file goes into the app, and one with the letters of many languages has several hundred KB. A tool such as
+  fontTools' `pyftsubset` leaves only the letters you need: all the languages of your app, also of the texts that your users
+  write.
+- Check that the font's license allows it in an app.
+
+The Counter sample's Text page has a label in Bebas Neue.
 
 ### Times and timers
 
@@ -3447,7 +3475,7 @@ later stand in for the published one on that machine, and the test refuses a ver
   </Project>
   ```
   with shared `.razor` pages, shared images in `Resources/Images` (`<Image Source="logo" />` shows
-  `logo.svg`, `logo.png` or `logo.jpg`), the app's own files in `Resources/Raw`, [routes](#a-route-of-your-own) and [the phone's answers](#a-phone-with-its-app) for the preview in `Simulation`, `Platforms/WearOS` (`MainActivity`, `AndroidManifest.xml`, Android resources in `Resources/`) and
+  `logo.svg`, `logo.png` or `logo.jpg`), [fonts](#fonts-of-your-own) in `Resources/Fonts`, the app's own files in `Resources/Raw`, [routes](#a-route-of-your-own) and [the phone's answers](#a-phone-with-its-app) for the preview in `Simulation`, `Platforms/WearOS` (`MainActivity`, `AndroidManifest.xml`, Android resources in `Resources/`) and
   `Platforms/watchOS` (optional: `Info.plist`, `Entitlements.plist` or MAUI's `CodesignEntitlements`, and
   `PrivacyInfo.xcprivacy`), permissions and capabilities as items of the project ("Permissions and capabilities"), and the app icon for both watches from one item, as MAUI's `MauiIcon`:
   `<WatchiousAppIcon Include="Resources/AppIcon/appicon.svg" BackgroundColor="#512BD4" />`, with `ForegroundSize`,

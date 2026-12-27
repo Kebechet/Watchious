@@ -51,13 +51,15 @@ internal fun WatchiousScreen(root: UiNode, error: HostError?, onDismissError: ()
     val stack = root.children.firstOrNull { it.type == "NavigationStack" }
     WithLessMotion {
         MaterialTheme(colorScheme = appColorScheme(stack), typography = appTypography) {
-            WithFlowDirection(stack) {
-                // UI Automator finds a control by its AutomationId as its resource id.
-                AppScaffold(Modifier.semantics { testTagsAsResourceId = true }) {
-                    RenderNodes(root.children, dispatch)
+            CompositionLocalProvider(LocalAppFontFiles provides appFontFiles(stack)) {
+                WithFlowDirection(stack) {
+                    // UI Automator finds a control by its AutomationId as its resource id.
+                    AppScaffold(Modifier.semantics { testTagsAsResourceId = true }) {
+                        RenderNodes(root.children, dispatch)
+                    }
+                    PerformScrollRequests(root, dispatch)
+                    ErrorDialog(error, stack?.attribute("ErrorText"), onDismissError)
                 }
-                PerformScrollRequests(root, dispatch)
-                ErrorDialog(error, stack?.attribute("ErrorText"), onDismissError)
             }
         }
     }

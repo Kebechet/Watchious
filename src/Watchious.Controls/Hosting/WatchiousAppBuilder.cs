@@ -19,6 +19,7 @@ public sealed class WatchiousAppBuilder
 {
     private readonly List<PageRoute> _routes = [];
     private readonly WatchiousTheme _theme = new();
+    private readonly FontCollection _fonts = new();
     private readonly List<Action<NotificationOptions, IServiceProvider>> _notificationConfigurations = [];
     private readonly BackgroundTaskRegistry _backgroundTasks = new();
 
@@ -70,6 +71,22 @@ public sealed class WatchiousAppBuilder
     {
         ArgumentNullException.ThrowIfNull(configure);
         configure(_theme);
+        return this;
+    }
+
+    /// <summary>Adds the app's own fonts, which the FontFamily of a Label, a Button or a NavigationLink names.</summary>
+    /// <remarks>
+    /// The files are in the project's Resources/Fonts.
+    /// <code>
+    /// builder.ConfigureFonts(fonts =&gt; fonts.AddFont("Inter-Regular.ttf", "Inter"));
+    /// </code>
+    /// </remarks>
+    /// <param name="configure">Adds them.</param>
+    /// <returns>The same builder.</returns>
+    public WatchiousAppBuilder ConfigureFonts(Action<FontCollection> configure)
+    {
+        ArgumentNullException.ThrowIfNull(configure);
+        configure(_fonts);
         return this;
     }
 
@@ -162,6 +179,7 @@ public sealed class WatchiousAppBuilder
         Services.AddSingleton(services => new NotificationOptions(
             notifications => _notificationConfigurations.ForEach(configure => configure(notifications, services))));
         Services.TryAddSingleton(new WatchiousTexts());
+        Services.AddSingleton(_fonts);
         Services.AddSingleton(_backgroundTasks);
         Services.AddSingleton(services => new NotificationResponses(
             services, services.GetRequiredService<WatchEvents>(), services.GetRequiredService<ErrorReporter>().ReportFromEventHandler));

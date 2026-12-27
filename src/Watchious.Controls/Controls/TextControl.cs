@@ -26,7 +26,15 @@ public abstract class TextControl : View
     [Parameter]
     public double? FontSize { get; set; }
 
-    /// <summary>Bold or italic letters, or both.</summary>
+    /// <summary>
+    /// The name of one of the app's own fonts (WatchiousAppBuilder.ConfigureFonts). Without it the text has the watch's font.
+    /// </summary>
+    [Parameter]
+    public string? FontFamily { get; set; }
+
+    /// <summary>
+    /// Bold or italic letters, or both. An Apple Watch only draws those that a FontFamily's own files have.
+    /// </summary>
     [Parameter]
     public FontAttributes FontAttributes { get; set; }
 
@@ -40,5 +48,6 @@ public abstract class TextControl : View
         builder.AddAttribute(FirstSequence, nameof(FontSize), FontSize > 0 ? ProtocolValue.OfSize(FontSize) : null);
         builder.AddAttribute(FirstSequence + 1, nameof(FontAttributes), FontAttributes == FontAttributes.None ? null : FontAttributes.ToString());
         builder.AddAttribute(FirstSequence + 2, nameof(LineBreakMode), LineBreakMode == LineBreakMode.WordWrap ? null : LineBreakMode.ToString());
+        builder.AddAttribute(FirstSequence + 3, nameof(FontFamily), ProtocolValue.UnlessEmpty(FontFamily));
     }
 }

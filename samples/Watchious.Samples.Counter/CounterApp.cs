@@ -39,6 +39,8 @@ public static class CounterApp
         builder.Services.AddHostEvents();
         builder.Services.AddPushNotifications();
         builder.Services.AddPushHandler<PushLog>();
+        // The license is beside it (samples/Watchious.Samples.Counter.App/Resources/Fonts).
+        builder.ConfigureFonts(fonts => fonts.AddFont("BebasNeue-Regular.ttf", "Bebas"));
         builder.UseWatchiousTexts<Strings>();
         builder.ConfigureNotifications((notifications, services) =>
         {

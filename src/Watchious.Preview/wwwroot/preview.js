@@ -1554,6 +1554,7 @@ function render(node) {
             return;
         case "NavigationStack": {
             showTheme(node);
+            readFonts(node);
             showDirection(node);
             const stackPages = pages(node);
             // A sheet's own, for the first page in it. On Wear OS a modal page is one as any other.
@@ -1929,6 +1930,7 @@ function renderText(node, span, text) {
     }
 
     const style = node.element.style;
+    style.fontFamily = fontFamily(node);
     const fontSize = attribute(node, "FontSize");
     const fontAttributes = (attribute(node, "FontAttributes") ?? "").split(", ");
     const decorations = node.type === "Label" ? attribute(node, "TextDecorations") : null;
@@ -1936,6 +1938,42 @@ function renderText(node, span, text) {
     style.fontWeight = fontAttributes.includes("Bold") ? "700" : "";
     style.fontStyle = fontAttributes.includes("Italic") ? "italic" : "";
     style.textDecoration = (decorations ?? "").replace("Underline", "underline").replace("Strikethrough", "line-through").replace(",", "");
+}
+
+// The app's own fonts (ConfigureFonts): their files, by the names that a FontFamily has, and the CSS names of those that a text has needed.
+let fontFiles = new Map();
+const fontFaces = new Map();
+
+function readFonts(stack) {
+    const fonts = (attribute(stack, "Fonts") ?? "").split("\n").filter((font) => font.includes("="));
+    fontFiles = new Map(fonts.map((font) => [font.slice(0, font.lastIndexOf("=")), font.slice(font.lastIndexOf("=") + 1)]));
+}
+
+// "" for the watch's own.
+function fontFamily(node) {
+    const name = attribute(node, "FontFamily");
+    if (name === null) {
+        return "";
+    }
+    const file = fontFiles.get(name);
+    if (file === undefined) {
+        console.warn(`Watchious: unknown FontFamily value ${name} on ${node.type}`);
+        return "";
+    }
+    if (!fontFaces.has(file)) {
+        fontFaces.set(file, `app-font-${fontFaces.size}`);
+        loadFont(file);
+    }
+    return `${fontFaces.get(file)}, system-ui, sans-serif`;
+}
+
+function loadFont(file) {
+    if (typeof FontFace === "undefined") {
+        return;
+    }
+    const font = new FontFace(fontFaces.get(file), `url("fonts/${encodeURIComponent(file)}")`);
+    document.fonts.add(font);
+    font.load().then(fitPage, () => console.warn(`Watchious: the app has no font ${file} that the browser can read. The fonts of ConfigureFonts are in the project's Resources/Fonts.`));
 }
 
 // The lines of a long text go where the Label itself is, unless it has an alignment of its own.

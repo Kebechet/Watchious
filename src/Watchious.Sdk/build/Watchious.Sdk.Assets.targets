@@ -7,6 +7,10 @@
   A notification channel's sound (NotificationChannel.Sound = "chime") is one too, but Android plays only a resource:
     <WatchiousNotificationSound Include="Resources/Sounds/chime.wav" />
 
+  The app's own fonts are like MAUI's MauiFont: Resources/Fonts/*.ttf and *.otf (Watchious.Sdk.props), named by ConfigureFonts. A
+  library's folder or another one works too:
+    <WatchiousFont Include="../Shared/Fonts/*.ttf" />
+
   The folder Simulation is for the simulated watch of the preview and live mode only: routes in GPX files, and phone.json. No watch app gets it.
   The profiles of dotnet run and Visual Studio in Properties/launchSettings.json are for no app at all.
 -->
@@ -16,6 +20,10 @@
     <None Remove="Resources/Raw/**" />
     <Content Remove="Resources/Raw/**" />
   </ItemGroup>
+  <ItemGroup Condition="'$(EnableDefaultWatchiousFonts)' != 'false'">
+    <None Remove="Resources/Fonts/**" />
+    <Content Remove="Resources/Fonts/**" />
+  </ItemGroup>
 
   <ItemGroup>
     <_WatchiousAssetFile Include="@(WatchiousAsset->WithMetadataValue('LogicalName', ''))" LogicalName="%(RecursiveDir)%(Filename)%(Extension)" />
@@ -23,10 +31,12 @@
   </ItemGroup>
   <ItemGroup Condition="'$(WatchiousTargetPlatform)' == 'android'">
     <AndroidAsset Include="@(_WatchiousAssetFile)" Link="$(MonoAndroidAssetsPrefix)\%(LogicalName)" />
+    <AndroidAsset Include="@(WatchiousFont)" Link="$(MonoAndroidAssetsPrefix)\fonts\%(Filename)%(Extension)" />
     <AndroidResource Include="@(WatchiousNotificationSound)" Link="$(MonoAndroidResourcePrefix)\raw\%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup Condition="'$(WatchiousIsPreview)' == 'true'">
     <None Include="@(_WatchiousAssetFile)" Link="Resources\Raw\%(LogicalName)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="@(WatchiousFont)" Link="Resources\Fonts\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <!-- The Razor SDK makes a .json file Content, which .NET for iOS copies into the app. -->
