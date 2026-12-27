@@ -52,8 +52,10 @@ final class ProbeTests: XCTestCase {
         press(0.5, 0.45)
         pause(3)
         note("gallery")
-        for turn in 1...8 {
-            XCUIDevice.shared.rotateDigitalCrown(delta: 0.5)
+        XCUIDevice.shared.rotateDigitalCrown(delta: 0.75)
+        pause(1)
+        for turn in 1...10 {
+            XCUIDevice.shared.rotateDigitalCrown(delta: 0.1)
             pause(1)
             note("turned \(turn)", tree: false)
         }
