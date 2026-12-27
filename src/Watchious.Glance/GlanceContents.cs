@@ -7,7 +7,7 @@ namespace Watchious.Glance;
 
 // What the app's complications and its cards have in common: a class of the app says what each of them shows, when the app starts and when
 // it asks for it, and the watch keeps it.
-internal abstract class GlanceContents : IHostedService, IDisposable
+internal abstract class GlanceContents : IHostedService, IInspectedGlance, IDisposable
 {
     private readonly IServiceProvider _services;
     private readonly IGlanceSurface _surface;
@@ -22,6 +22,8 @@ internal abstract class GlanceContents : IHostedService, IDisposable
         _updatesAllAtStart = updatesAllAtStart;
         _turns = ids.ToDictionary(id => id, _ => new SemaphoreSlim(1, 1));
     }
+
+    public Action<InspectedGlance>? Listener { get; set; }
 
     // For a message, such as complication and AddComplication.
     protected abstract string Noun { get; }
@@ -89,6 +91,7 @@ internal abstract class GlanceContents : IHostedService, IDisposable
             var time = _services.GetService<TimeProvider>() ?? TimeProvider.System;
             var data = await CreateDataAsync(id, scope.ServiceProvider, Stamp, time, cancellationToken);
             _surface.Show(id, data);
+            Listener?.Invoke(Inspect(id, data));
         }
         finally
         {
@@ -96,9 +99,25 @@ internal abstract class GlanceContents : IHostedService, IDisposable
         }
     }
 
+    public IReadOnlyList<InspectedGlance> Read()
+    {
+        return [.. _turns.Keys.Select(id => (Id: id, Data: _surface.Read(id))).Where(shown => shown.Data is not null).Select(shown => Inspect(shown.Id, shown.Data!))];
+    }
+
     public Task UpdateAllAsync(CancellationToken cancellationToken)
     {
         return Task.WhenAll(_turns.Keys.Select(id => UpdateAsync(id, cancellationToken)));
+    }
+
+    // A complication's types; null for a card.
+    protected virtual IReadOnlyList<string>? TypesOf(string id)
+    {
+        return null;
+    }
+
+    private InspectedGlance Inspect(string id, string data)
+    {
+        return new InspectedGlance(id, TypesOf(id), data);
     }
 
     // Asks the app's class, and checks its answer.

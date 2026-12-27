@@ -2616,6 +2616,10 @@ main.inspector {
     color: #82b1ff;
 }
 
+.log .glance {
+    color: #b9f6ca;
+}
+
 .log .warning {
     color: #ffd180;
 }

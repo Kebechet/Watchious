@@ -23,6 +23,15 @@
             </div>
             <p class="hint">The screen of the app on the watch. Clicks here happen in the app.</p>
             <pre id="error" hidden></pre>
+            <div id="glance" class="simulation" hidden>
+                <fieldset id="complications" title="IComplications: what the watch has for its watch faces. Click one to open its page on the watch" hidden>
+                    <legend>Watch face</legend>
+                </fieldset>
+                <fieldset id="cards" title="IGlanceCards: what the watch has for its Tiles or its Smart Stack. Click one to open its page on the watch" hidden>
+                    <legend>Tiles and Smart Stack</legend>
+                </fieldset>
+                <button id="update-glance" type="button" title="IComplications.UpdateAllAsync and IGlanceCards.UpdateAllAsync: the app says again what they show, and the watch draws them">Update all</button>
+            </div>
         </section>
         <section class="panel">
             <h2>UI tree</h2>
@@ -35,6 +44,7 @@
     </main>
     <script src="inspector.js"></script>
     <script src="icons.js"></script>
+    <script src="glance.js"></script>
     <script src="preview.js"></script>
 </body>
 </html>

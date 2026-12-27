@@ -187,6 +187,26 @@ public sealed class PreviewGlanceTests
     }
 
     [Fact]
+    public void Clear_LeavesNothingOfTheLastApp()
+    {
+        // Arrange
+        using var page = new PreviewPage("wearos");
+        Show(page, "wearos", ["ShortText"], """{"text":{"text":"6.2k"}}""");
+        ShowCard(page, "wearos", "steps", """{"entries":[{"title":{"text":"Steps"}}]}""", Now);
+        const string Shown = """
+            ["complications", "cards"].map((id) => document.getElementById(id)).map((part) => `${part.childNodes.length} ${part.hidden}`).join()
+            """;
+
+        // Act
+        var before = page.Evaluate(Shown);
+        page.Evaluate("window.watchiousGlance.clear(); ''");
+
+        // Assert
+        before.ShouldBe("1 false,1 false");
+        page.Evaluate(Shown).ShouldBe("0 true,0 true");
+    }
+
+    [Fact]
     public void RightToLeft_TurnsOnlyWhatIsOnTheAppleWatch()
     {
         // Arrange

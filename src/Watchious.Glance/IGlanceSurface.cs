@@ -22,10 +22,7 @@ internal static class GlanceSurface
         var watchFace = services.GetService<ISimulatedWatchFace>();
         return CreateOnWatch(services, declarations is not null, "complications", "<WatchiousComplication>")
             ?? new SimulatedGlanceSurface((id, data) =>
-            {
-                var types = declarations?.FirstOrDefault(declaration => declaration.Id == id)?.Types ?? [ComplicationType.ShortText];
-                watchFace?.ShowComplication(id, [.. types.Select(type => type.ToString())], data);
-            });
+                watchFace?.ShowComplication(id, ComplicationDeclaration.NamesOfTypes(declarations, id), data));
     }
 
     public static IGlanceSurface CreateForCards(IServiceProvider services)

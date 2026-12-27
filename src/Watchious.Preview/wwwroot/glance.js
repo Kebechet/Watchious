@@ -316,6 +316,13 @@ window.watchiousGlance = (() => {
         showComplication: (complication) => show(complications, complication),
         showCard: (card) => show(cards, card),
         onTap: (listener) => (tap = listener),
+        clear() {
+            for (const { container, shown } of [complications, cards]) {
+                [...shown.values()].forEach((item) => item.element.remove());
+                shown.clear();
+                container.hidden = true;
+            }
+        },
         // The layout of a watch in Arabic, or not.
         turn(isRightToLeft) {
             direction = isRightToLeft ? "rtl" : "ltr";

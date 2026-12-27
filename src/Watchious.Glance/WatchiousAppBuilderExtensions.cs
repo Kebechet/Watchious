@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Watchious.Essentials;
 using Watchious.Hosting;
 
 namespace Watchious.Glance;
@@ -100,5 +101,6 @@ public static class WatchiousAppBuilderExtensions
         builder.Services.AddSingleton(create);
         builder.Services.AddSingleton<TService>(services => services.GetRequiredService<TContents>());
         builder.Services.AddHostedService(services => services.GetRequiredService<TContents>());
+        builder.Services.AddSingleton<IInspectedGlance>(services => services.GetRequiredService<TContents>());
     }
 }

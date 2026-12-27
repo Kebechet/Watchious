@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Globalization;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -73,6 +74,26 @@ internal sealed class FakeWatchFace : ISimulatedWatchFace
     public void ShowCard(string id, string data)
     {
         Cards[id] = data;
+    }
+}
+
+// Its updates count up: "0", "1".
+internal sealed class FakeInspectedGlance(string id, IReadOnlyList<string>? types) : IInspectedGlance
+{
+    private int _count;
+
+    public Action<InspectedGlance>? Listener { get; set; }
+
+    public IReadOnlyList<InspectedGlance> Read()
+    {
+        return [new InspectedGlance(id, types, _count.ToString(CultureInfo.InvariantCulture))];
+    }
+
+    public Task UpdateAllAsync(CancellationToken cancellationToken)
+    {
+        _count++;
+        Listener?.Invoke(Read()[0]);
+        return Task.CompletedTask;
     }
 }
 

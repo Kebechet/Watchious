@@ -3,6 +3,7 @@ using System.Buffers.Binary;
 using System.Text.Json;
 using System.Threading.Channels;
 using Microsoft.Extensions.Logging;
+using Watchious.Essentials;
 
 namespace Watchious.Hosting;
 
@@ -45,6 +46,7 @@ internal sealed class InspectorHost : IWatchiousHost, IAsyncDisposable
     private readonly Task _connection;
     private volatile bool _isStopped;
     private volatile Task _lastApplied = Task.CompletedTask;
+    private IReadOnlyList<IInspectedGlance> _glance = [];
 
     public InspectorHost(
         IWatchiousHost host,
@@ -92,8 +94,39 @@ internal sealed class InspectorHost : IWatchiousHost, IAsyncDisposable
         WriteJson(new InspectorLog(new InspectorLogLine(level.ToString(), category, text)));
     }
 
+    // Once they have started. What they show from then on follows by itself.
+    public void Mirror(IEnumerable<IInspectedGlance> glance)
+    {
+        _glance = [.. glance];
+        foreach (var contents in _glance)
+        {
+            contents.Listener = ReportGlance;
+        }
+
+        ReportAllGlance();
+    }
+
+    private void ReportAllGlance()
+    {
+        foreach (var shown in _glance.SelectMany(contents => contents.Read()))
+        {
+            ReportGlance(shown);
+        }
+    }
+
+    private void ReportGlance(InspectedGlance shown)
+    {
+        var line = new InspectorGlanceLine(shown.Id, OperatingSystem.IsAndroid() ? "wearos" : "watchos", shown.Types, shown.Data);
+        WriteJson(shown.Types is null ? new InspectorGlance(Card: line) : new InspectorGlance(Complication: line));
+    }
+
     public async ValueTask DisposeAsync()
     {
+        foreach (var contents in _glance)
+        {
+            contents.Listener = null;
+        }
+
         StopMirroring();
         await _stopping.CancelAsync();
         try
@@ -232,7 +265,7 @@ internal sealed class InspectorHost : IWatchiousHost, IAsyncDisposable
                 {
                     // Not awaited, as on the watch hosts: a handler that waits for a later click must not hold that click
                     // up.
-                    _ = request.Request is null ? DispatchFromPageAsync(request) : AnswerAsync(request, request.Request);
+                    _ = request.Request is null ? RunFromPageAsync(request) : AnswerAsync(request, request.Request);
                 }
             }
         }
@@ -275,11 +308,26 @@ internal sealed class InspectorHost : IWatchiousHost, IAsyncDisposable
     // An exception in the app's handler reaches the watch through the renderer. What fails here is the dispatch
     // itself, such as a click on a handler that a newer batch replaced before the page showed it: that is the
     // inspector's problem, so only the inspector hears of it and the watch keeps its screen.
-    private async Task DispatchFromPageAsync(InspectorRequest request)
+    private async Task RunFromPageAsync(InspectorRequest request)
     {
         try
         {
-            await _app.DispatchEventAsync(request.Id, request.Name ?? "", request.Value);
+            if (request.Glance == "read")
+            {
+                ReportAllGlance();
+            }
+            else if (request.Glance == "update")
+            {
+                await Task.WhenAll(_glance.Select(contents => contents.UpdateAllAsync(_stopping.Token)));
+            }
+            else if (request.Route is not null)
+            {
+                await _app.OpenRouteAsync(request.Route);
+            }
+            else
+            {
+                await _app.DispatchEventAsync(request.Id, request.Name ?? "", request.Value);
+            }
         }
         catch (Exception exception)
         {
@@ -335,8 +383,17 @@ internal sealed class InspectorHost : IWatchiousHost, IAsyncDisposable
 // To the inspector: {"id": 1, "name": "click", "value": null}.
 internal sealed record InspectorEvent(ulong Id, string Name, string? Value);
 
-// To the app: an event as above, or {"route": "/session"}. With a "request": "7", it gets an InspectorAnswer.
-internal sealed record InspectorRequest(ulong Id = 0, string? Name = null, string? Value = null, string? Route = null, string? Request = null);
+// To the app: an event as above, or {"route": "/session"}. With a "request": "7", it gets an InspectorAnswer. Or {"glance": "read"}, which
+// is answered with an InspectorGlance for each complication and card that the watch has something of, or {"glance": "update"}, which asks
+// the app for all of them again.
+internal sealed record InspectorRequest(
+    ulong Id = 0, string? Name = null, string? Value = null, string? Route = null, string? Request = null, string? Glance = null);
+
+// To the inspector: {"complication": {"id": "taps", "platform": "wearos", "types": ["ShortText"], "data": "{...}"}} or {"card": {...}}, as
+// from the preview's app.
+internal sealed record InspectorGlance(InspectorGlanceLine? Complication = null, InspectorGlanceLine? Card = null);
+
+internal sealed record InspectorGlanceLine(string Id, string Platform, IReadOnlyList<string>? Types, string Data);
 
 // To the inspector: {"answer": {"request": "7", "problem": null, "isAtWork": true}}. When the app is still at work, {"finished": "7"}
 // follows.

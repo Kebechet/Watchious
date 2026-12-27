@@ -99,7 +99,7 @@ const selfUpdatingNodes = new Set();
 let isFollowingTime = false;
 // Whether the watch lays its pages out from right to left: as the app's language does, until the page's switch says.
 let isWatchRightToLeft = false;
-window.watchiousPreview = { root, nodes };
+window.watchiousPreview = { root, nodes, sendToApp: (message) => socket.send(JSON.stringify(message)) };
 
 // ?route=/detail/7 opens a page as a tapped notification does.
 const route = new URLSearchParams(location.search).get("route") ?? "";
@@ -338,7 +338,8 @@ function showLanguages(languages, current) {
     };
 }
 
-// Errors from the app, its languages and their direction; and for the inspector, the events the watch dispatched, the app's log and its connection status.
+// Errors from the app, its languages and their direction; and for the inspector, the events the watch dispatched, the app's log, what its
+// complications and cards show, and its connection status.
 function receiveText(message) {
     if (simulation?.receive(message)) {
         return;
@@ -363,6 +364,8 @@ function receiveText(message) {
         hooks.onEvent?.(message);
     } else if (message.log) {
         hooks.onLog?.(message.log);
+    } else if (message.complication || message.card) {
+        hooks.onGlance?.(message);
     }
 }
 
