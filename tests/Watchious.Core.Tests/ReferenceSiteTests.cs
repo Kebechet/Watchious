@@ -72,7 +72,7 @@ public class ReferenceSiteTests
         // Assert
         controls.Where(name => !Regex.IsMatch(readme, $@"^\| ✅ [^|(]*`{Regex.Escape(name)}`", RegexOptions.Multiline))
             .ShouldBeEmpty("They need a row in the README's table of the controls.");
-        interfaces.Where(name => !Regex.IsMatch(services, $"^(\\| |- )[^|(]*`{name}`", RegexOptions.Multiline))
+        interfaces.Where(name => !Regex.IsMatch(services, $"^(\\| [^|(]*|- )`{name}`", RegexOptions.Multiline))
             .ShouldBeEmpty("They need a row in the README's table of the services or a line in docs/reference/services.md.");
     }
 
