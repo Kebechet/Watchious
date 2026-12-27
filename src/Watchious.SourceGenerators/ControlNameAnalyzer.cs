@@ -6,7 +6,7 @@ using Microsoft.CodeAnalysis.Diagnostics;
 
 namespace Watchious.SourceGenerators;
 
-// Warns about a Toggle, Slider or Stepper in a .razor file that has no name: VoiceOver and TalkBack only say "off" or "3" for it.
+// Warns about a control in a .razor file that has no name, such as a Toggle: VoiceOver and TalkBack only say "off" or "3" for it.
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class ControlNameAnalyzer : DiagnosticAnalyzer
 {
@@ -23,7 +23,7 @@ public sealed class ControlNameAnalyzer : DiagnosticAnalyzer
 
     // Not a type argument in C#, as in List<Toggle>. A > in a quoted value doesn't end the tag.
     private static readonly Regex Control = new(
-        @"(?<!\w)<(?<type>Toggle|Slider|Stepper)(?=[\s/>])(?<attributes>(?:[^>""']|""[^""]*""|'[^']*')*)>(?<content>(?<!/>)(?!\s*</))?");
+        @"(?<!\w)<(?<type>Toggle|CheckBox|RadioButton|Slider|Stepper)(?=[\s/>])(?<attributes>(?:[^>""']|""[^""]*""|'[^']*')*)>(?<content>(?<!/>)(?!\s*</))?");
 
     private static readonly Regex QuotedValue = new(@"""[^""]*""|'[^']*'");
 
@@ -63,7 +63,7 @@ public sealed class ControlNameAnalyzer : DiagnosticAnalyzer
             var hasNamingContent = type == "Stepper" && control.Groups["content"].Success;
             if (!Name.IsMatch(attributes) && !hasNamingContent)
             {
-                var advice = type == "Toggle" ? "a Text, or a Description if the page shows its text elsewhere" : "a Description";
+                var advice = type is "Toggle" or "CheckBox" or "RadioButton" ? "a Text, or a Description if the page shows its text elsewhere" : "a Description";
                 context.ReportDiagnostic(Diagnostic.Create(NoName, RazorMarkup.LocationOf(control, file, text), type, advice));
             }
         }

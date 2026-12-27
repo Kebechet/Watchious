@@ -1012,6 +1012,28 @@ function createElement(node) {
             button.onclick = () => send(node, "click");
             return button;
         }
+        case "CheckBox":
+        case "RadioButton": {
+            const choice = element("label", "toggle choice");
+            choice.text = element("span");
+            choice.input = element("input");
+            choice.input.type = node.type === "CheckBox" ? "checkbox" : "radio";
+            // The page decides, as with a Toggle.
+            choice.input.onchange = () => {
+                send(node, "toggled", choice.input.checked ? "true" : "false");
+                choice.input.checked = attribute(node, "IsChecked") === "true";
+            };
+            choice.text.onclick = (event) => {
+                if (node.events.has("click")) {
+                    event.preventDefault();
+                    send(node, "click");
+                }
+            };
+            const mark = element("span", "mark");
+            mark.append(choice.input);
+            choice.append(choice.text, mark);
+            return choice;
+        }
         case "Toggle": {
             const toggle = element("label", "toggle");
             toggle.text = element("span");
@@ -1545,6 +1567,13 @@ function render(node) {
         case "IconButton":
             showButtonLook(node, target);
             setChildren(target, [iconGlyph(node, iconButtonSide(node))].filter((glyph) => glyph !== null));
+            return;
+        case "CheckBox":
+        case "RadioButton":
+            target.text.textContent = attribute(node, "Text") ?? "";
+            target.input.disabled = !isEnabled(node);
+            target.input.checked = attribute(node, "IsChecked") === "true";
+            target.classList.toggle("split", node.events.has("click"));
             return;
         case "Toggle":
             target.text.textContent = attribute(node, "Text") ?? "";
@@ -3081,7 +3110,7 @@ function applyViewProperties(node) {
     target.classList.toggle("private-page", scrolls(node));
     const isPlaceholder = attribute(node, "IsPlaceholder") === "true";
     target.classList.toggle("placeholder", isPlaceholder);
-    applyAccessibility(node, { Toggle: target.input, Picker: target.select }[node.type] ?? target);
+    applyAccessibility(node, { Toggle: target.input, CheckBox: target.input, RadioButton: target.input, Picker: target.select }[node.type] ?? target);
 
     const [left, top, right, bottom] = thickness(node, "Margin");
     // Material keeps space for the finger above and below its small buttons.
@@ -3294,9 +3323,9 @@ function setOutside(node, start, end) {
 }
 
 const buttonTypes = new Set(["Button", "IconButton"]);
-const ownShapeTypes = new Set(["Button", "IconButton", "NavigationLink", "Toggle", "TextField", "Editor", "Card", "Slider"]);
+const ownShapeTypes = new Set(["Button", "IconButton", "NavigationLink", "Toggle", "CheckBox", "RadioButton", "TextField", "Editor", "Card", "Slider"]);
 const paddedTypes = new Set(["VStack", "HStack", "ZStack", "Grid", "ScrollView", "HorizontalScrollView", "DigitalCrownRotation"]);
-const dimmedTypes = new Set(["Button", "IconButton", "NavigationLink", "Toggle", "TextField", "Editor", "Picker", "Slider", "Stepper"]);
+const dimmedTypes = new Set(["Button", "IconButton", "NavigationLink", "Toggle", "CheckBox", "RadioButton", "TextField", "Editor", "Picker", "Slider", "Stepper"]);
 
 // "left top right bottom".
 function thickness(node, name) {
@@ -3310,7 +3339,7 @@ function thickness(node, name) {
 }
 
 const keepWidthOptions = ["Start", "Center", "End"];
-const stretchingTypes = new Set(["Button", "NavigationLink", "LabeledContent", "Toggle", "TextField", "Editor", "NativeView", "HorizontalScrollView"]);
+const stretchingTypes = new Set(["Button", "NavigationLink", "LabeledContent", "Toggle", "CheckBox", "RadioButton", "TextField", "Editor", "NativeView", "HorizontalScrollView"]);
 const stackTypes = new Set(["VStack", "DigitalCrownRotation", "Section", "Virtualize", "VirtualizeItem", "SwipeView"]);
 // Whose own rows are kept to the round screen's width.
 const columnTypes = new Set([...stackTypes, "ViewThatFits"]);

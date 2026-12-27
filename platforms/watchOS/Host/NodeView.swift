@@ -113,6 +113,12 @@ struct NodeView: View {
             EmptyView()
         case "Toggle":
             ToggleNode(node: node, isOn: isOnBinding)
+        case "CheckBox", "RadioButton":
+            ChoiceNode(node: node) {
+                dispatch("click")
+            } onToggled: { isChecked in
+                dispatch("toggled", value: isChecked ? "true" : "false")
+            }
         case UiNode.textType:
             WholeWords(node.text ?? "")
         default:

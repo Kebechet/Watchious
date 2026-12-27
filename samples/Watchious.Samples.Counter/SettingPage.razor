@@ -1,8 +1,42 @@
 @page "/setting/{Name}"
+@inherits PageBase
+@inject IPreferences Preferences
 
-<Label Style="TextStyle.Title">@Name</Label>
+@if (Name == "Units")
+{
+    <List>
+        <RadioButtonGroup TValue="string" SelectedValue="units" SelectedValueChanged="ChangeUnits">
+            <RadioButton Value="@("Kilometres")" Text="Kilometres" />
+            <RadioButton Value="@("Miles")" Text="Miles" />
+        </RadioButtonGroup>
+    </List>
+}
+else
+{
+    <Label Style="TextStyle.Title">@Name</Label>
+}
 
 @code {
+    public const string UnitsKey = "settings_units";
+    public const string DefaultUnits = "Kilometres";
+
+    private string units = DefaultUnits;
+
     [Parameter]
     public string Name { get; set; } = "";
+
+    protected override void OnInitialized()
+    {
+        if (Name == "Units")
+        {
+            Title = Name;
+            units = Preferences.Get(UnitsKey, DefaultUnits);
+        }
+    }
+
+    private void ChangeUnits(string chosen)
+    {
+        units = chosen;
+        Preferences.Set(UnitsKey, chosen);
+    }
 }

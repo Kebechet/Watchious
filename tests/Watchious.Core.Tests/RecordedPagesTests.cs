@@ -11,7 +11,7 @@ namespace Watchious.Core.Tests;
 // PagesTest reads it from there: it draws every page on small and large watches with the largest text, and checks Google's rules for sizes.
 public class RecordedPagesTests
 {
-    private static readonly string[] RoutesWithParameters = ["/goal/Steps", "/setting/Units", "/setup/1", "/summary/3", "/trip/Riverside", "/welcome/1"];
+    private static readonly string[] RoutesWithParameters = ["/alarm/1", "/goal/Steps", "/setting/Units", "/setup/1", "/summary/3", "/trip/Riverside", "/welcome/1"];
 
     // Its view is written in Kotlin and Swift, which the hosts' tests don't have.
     private static readonly string[] RoutesWithNativeViews = ["/chart"];

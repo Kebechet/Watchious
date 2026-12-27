@@ -19,7 +19,7 @@ public class GoldenTests
     // Each has a page in GoldenControlPage.
     private static readonly string[] Controls =
     [
-        "VStack", "HStack", "ZStack", "Grid", "Spacer", "ViewThatFits", "Label", "Button", "IconButton", "Toggle", "TextField", "Editor", "Picker", "ProgressView", "Image", "DigitalCrownRotation", "Slider", "Stepper", "NativeView",
+        "VStack", "HStack", "ZStack", "Grid", "Spacer", "ViewThatFits", "Label", "Button", "IconButton", "Toggle", "CheckBox", "RadioButton", "TextField", "Editor", "Picker", "ProgressView", "Image", "DigitalCrownRotation", "Slider", "Stepper", "NativeView",
         "Section", "LabeledContent", "NavigationLink", "Gauge", "ToolbarItem", "SwipeView", "Wear.TimeText", "Wear.CurvedText",
     ];
 
@@ -34,6 +34,7 @@ public class GoldenTests
         ["horizontal-scroll"] = () => RecordStepsAsync<GoldenHorizontalScrollPage>("Rows that scroll to the side, in a List and on a page.", 10),
         ["swipe-actions"] = () => RecordStepsAsync<GoldenSwipePage>("Rows with actions beside them, which come, change and go.", 4),
         ["row-buttons"] = () => RecordStepsAsync<GoldenRowButtonsPage>("Buttons in a List's rows: one that is the row, and others that are a part of it.", 2),
+        ["choices"] = () => RecordStepsAsync<GoldenChoicesPage>("Check boxes and radio buttons in a List and on a page, some with two parts.", 7),
         ["button-styles"] = () => RecordStepsAsync<GoldenButtonStylesPage>("Buttons in every style.", 5),
         ["button-content"] = () => RecordStepsAsync<GoldenButtonContentPage>("Buttons with an icon and a second text, small ones, and ones in a List.", 6),
         ["layout"] = () => RecordStepsAsync<GoldenLayoutPage>("Grids, a ZStack, Spacers and views that fit, on pages.", 5),

@@ -13,7 +13,7 @@ public sealed class TestControl
 {
     // They keep a tap to themselves, whatever they are in.
     private static readonly HashSet<string> TappableTypes =
-        ["Button", "IconButton", "NavigationLink", "Toggle", "Picker", "Slider", "Stepper", "TextField", "Editor", "ToolbarItem", "SwipeItem"];
+        ["Button", "IconButton", "NavigationLink", "Toggle", "CheckBox", "RadioButton", "Picker", "Slider", "Stepper", "TextField", "Editor", "ToolbarItem", "SwipeItem"];
 
     // In which a SwipeView is still a row of the List around them.
     private static readonly HashSet<string> RowParentTypes = ["Section", "Virtualize", "VirtualizeItem"];
@@ -52,6 +52,9 @@ public sealed class TestControl
 
     /// <summary>Whether a Toggle is on.</summary>
     public bool IsOn => Required("IsOn") == "true";
+
+    /// <summary>Whether a CheckBox is checked, or a RadioButton chosen.</summary>
+    public bool IsChecked => Required("IsChecked") == "true";
 
     /// <summary>The value of a Slider, Stepper, DigitalCrownRotation, Gauge or ProgressView.</summary>
     public double Value => double.Parse(Required("Value"), CultureInfo.InvariantCulture);
@@ -113,8 +116,8 @@ public sealed class TestControl
     }
 
     /// <summary>
-    /// Presses a button, opens a link, switches a Toggle, or calls the OnTapped of the control or of the closest one that it is
-    /// in.
+    /// Presses a button, opens a link, switches a Toggle or a CheckBox, chooses a RadioButton, or calls the OnTapped of the control or of
+    /// the closest one that it is in. On a CheckBox or RadioButton with an OnClick it taps the text: there is CheckAsync for the rest.
     /// </summary>
     /// <param name="numberOfTaps">2 for a double tap.</param>
     /// <returns>
@@ -157,9 +160,16 @@ public sealed class TestControl
 
         for (var tap = 0; tap < numberOfTaps; tap++)
         {
-            var isOn = _screen.Read(() => node.Attributes.GetValueOrDefault("IsOn")) == "true";
-            await _screen.UseAsync(node, name, name == "toggled" ? ProtocolValue.Of(!isOn) : null);
+            await (name == "toggled" ? ToggleAsync(node) : _screen.UseAsync(node, name, null));
         }
+    }
+
+    /// <summary>Taps the box of a CheckBox or the circle of a RadioButton, which does the same as a tap on a row without an OnClick.</summary>
+    /// <returns>Completes once the app has handled it.</returns>
+    public Task CheckAsync()
+    {
+        var (node, _) = FindListener(node => node.Type is "CheckBox" or "RadioButton" ? "toggled" : null, "a tap on its box");
+        return ToggleAsync(node);
     }
 
     /// <summary>Calls the OnLongPressed of the control or of the closest one that it is in.</summary>
@@ -307,6 +317,13 @@ public sealed class TestControl
         var text = ControlQuery.TextOf(node);
         var name = text.Length > 0 ? text : node.Attributes.GetValueOrDefault("Description");
         return name is null ? node.Type : $"{node.Type} \"{name}\"";
+    }
+
+    private Task ToggleAsync(UiNode node)
+    {
+        var isOn = _screen.Read(() => node.Attributes.GetValueOrDefault("IsOn") ?? node.Attributes.GetValueOrDefault("IsChecked")) == "true";
+        // The user can't take the choice of a RadioButton back.
+        return _screen.UseAsync(node, "toggled", ProtocolValue.Of(!isOn || node.Type == "RadioButton"));
     }
 
     private static string HintFor(string type)

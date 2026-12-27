@@ -1391,6 +1391,121 @@ main {
     inset-inline-start: 19px;
 }
 
+/* A CheckBox or RadioButton: a row as a Toggle's, with a box or a circle, or on an Apple Watch with a checkmark or nothing. */
+.toggle.choice > span:first-child {
+    flex: 1;
+}
+
+.choice > .mark {
+    display: flex;
+    flex: none;
+    align-items: center;
+}
+
+.toggle.choice input,
+.toggle.choice input:checked {
+    width: 20px;
+    height: 20px;
+    color: inherit;
+    border: 2px solid currentColor;
+    border-radius: 4px;
+    background: none;
+}
+
+.toggle.choice input[type="radio"] {
+    border-radius: 50%;
+}
+
+.toggle.choice input::after {
+    display: none;
+}
+
+.toggle.choice input:checked::after {
+    display: block;
+    inset: 0;
+    width: auto;
+    height: auto;
+    border-radius: 0;
+    background: currentColor;
+    clip-path: polygon(16% 47%, 6% 57%, 38% 88%, 94% 26%, 84% 16%, 38% 66%);
+}
+
+.wearos .toggle.choice input:checked {
+    border-color: var(--choice, currentColor);
+}
+
+.wearos .toggle.choice input[type="checkbox"]:checked {
+    background: var(--choice, currentColor);
+}
+
+.wearos .toggle.choice input[type="checkbox"]:checked::after {
+    background: var(--on-choice);
+}
+
+/* On a Background of its own the box has the text's color. */
+.wearos .toggle.choice:not(.filled) {
+    --choice: var(--primary);
+    --on-choice: var(--on-primary);
+}
+
+.wearos .toggle.choice.filled {
+    --on-choice: oklch(from currentColor calc(1 - round(l)) 0 0);
+}
+
+.wearos .toggle.choice input[type="radio"]:checked::after {
+    inset: 3px;
+    border-radius: 50%;
+    background: var(--choice, currentColor);
+    clip-path: none;
+}
+
+.watchos .toggle.choice {
+    padding: 0 12px;
+    border-radius: 22px;
+}
+
+.watchos .toggle.choice:not(.filled) {
+    background: #333336;
+}
+
+.watchos.tinted .toggle.choice:not(.filled) {
+    background: color-mix(in srgb, var(--primary) 25%, transparent);
+}
+
+.watchos.tinted .toggle.choice:not(.filled) input {
+    color: var(--primary);
+}
+
+.watchos .list > .row > .toggle.choice {
+    padding: 0;
+    background: none;
+}
+
+.watchos .toggle.choice input,
+.watchos .toggle.choice input:checked {
+    width: 16px;
+    height: 16px;
+    border: none;
+}
+
+/* It has two parts, of which only this one checks the row. */
+.wearos .choice.split {
+    overflow: hidden;
+    padding-inline-end: 0;
+}
+
+.wearos .choice.split > .mark {
+    align-self: stretch;
+    padding: 0 14px 0 12px;
+    background: color-mix(in srgb, currentColor 12%, transparent);
+}
+
+.watchos .choice.split > .mark {
+    align-self: stretch;
+    padding-inline-start: 8px;
+    border-inline-start: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+}
+
 .progress-view {
     display: flex;
     flex-direction: column;

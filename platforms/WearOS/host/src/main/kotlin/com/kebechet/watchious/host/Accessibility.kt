@@ -23,7 +23,7 @@ internal fun Modifier.accessibility(node: UiNode, isSilent: Boolean = false): Mo
     val automationId = node.attribute("AutomationId")
     val isHidden = node.attribute("IsAccessibilityHidden") == "true"
     val isHeading = node.attribute("IsHeading") == "true"
-    val spokenText = if (node.type in SPEAKING_THEMSELVES) null else node.spokenText()
+    val spokenText = if (node.type in SPEAKING_THEMSELVES || node.hasTwoParts()) null else node.spokenText()
     val identity: SemanticsPropertyReceiver.() -> Unit = { automationId?.let { testTag = it } }
     if (node.isPlaceholder() && !isHidden) {
         // Its content is made up. Only a Description can say that something loads.

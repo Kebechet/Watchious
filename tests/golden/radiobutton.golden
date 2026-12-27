@@ -1,0 +1,70 @@
+# RadioButton: with all it can send, without what is optional, and with other values.
+> AwAAAAsAAAAAAQEAAAAPAAAATmF2aWdhdGlvblN0YWNrBQEAAAAEAAAAYmFjawEAAAAAAAAAAQIAAAAEAAAAUGFnZQMCAAAABQAAAFJvdXRlAQAAAC8IAQAAAAAAAAACAAAACAAAAAAAAAAAAQAAAAEDAAAABgAAAFZTdGFjawgCAAAAAAAAAAMAAAABBQAAAAYAAABIU3RhY2sIAwAAAAAAAAAFAAAAAQYAAAALAAAAUmFkaW9CdXR0b24DBgAAAAQAAABUZXh0BQAAAE1pbGVzAwYAAAAJAAAASXNDaGVja2VkBAAAAHRydWUFBgAAAAcAAAB0b2dnbGVkAgAAAAAAAAAFBgAAAAUAAABjbGljawMAAAAAAAAAAwYAAAARAAAASG9yaXpvbnRhbE9wdGlvbnMFAAAAU3RhcnQDBgAAAA8AAABWZXJ0aWNhbE9wdGlvbnMDAAAARW5kCAMAAAAAAAAABgAAAAEHAAAACwAAAFJhZGlvQnV0dG9uAwcAAAAEAAAAVGV4dAUAAABNaWxlcwMHAAAACQAAAElzQ2hlY2tlZAQAAAB0cnVlBQcAAAAHAAAAdG9nZ2xlZAQAAAAAAAAABQcAAAAFAAAAY2xpY2sFAAAAAAAAAAMHAAAAEQAAAEhvcml6b250YWxPcHRpb25zBQAAAFN0YXJ0AwcAAAAPAAAAVmVydGljYWxPcHRpb25zAwAAAEVuZAgFAAAAAAAAAAcAAAA=
+  Reset
+  CreateElement 1 NavigationStack
+  SetEvent 1 back=1
+  CreateElement 2 Page
+  SetAttribute 2 Route=/
+  InsertChild 1[0] 2
+  InsertChild 0[0] 1
+  CreateElement 3 VStack
+  InsertChild 2[0] 3
+  CreateElement 5 HStack
+  InsertChild 3[0] 5
+  CreateElement 6 RadioButton
+  SetAttribute 6 Text=Miles
+  SetAttribute 6 IsChecked=true
+  SetEvent 6 toggled=2
+  SetEvent 6 click=3
+  SetAttribute 6 HorizontalOptions=Start
+  SetAttribute 6 VerticalOptions=End
+  InsertChild 3[0] 6
+  CreateElement 7 RadioButton
+  SetAttribute 7 Text=Miles
+  SetAttribute 7 IsChecked=true
+  SetEvent 7 toggled=4
+  SetEvent 7 click=5
+  SetAttribute 7 HorizontalOptions=Start
+  SetAttribute 7 VerticalOptions=End
+  InsertChild 5[0] 7
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 VStack
+|         6 RadioButton HorizontalOptions="Start" IsChecked="true" Text="Miles" VerticalOptions="End" @click=3 @toggled=2
+|         5 HStack
+|           7 RadioButton HorizontalOptions="Start" IsChecked="true" Text="Miles" VerticalOptions="End" @click=5 @toggled=4
+> AwAAAAQGAAAABAAAAFRleHQDBgAAAAkAAABJc0NoZWNrZWQFAAAAZmFsc2UGBgAAAAUAAABjbGljawQGAAAAEQAAAEhvcml6b250YWxPcHRpb25zBAYAAAAPAAAAVmVydGljYWxPcHRpb25zBAcAAAAEAAAAVGV4dAMHAAAACQAAAElzQ2hlY2tlZAUAAABmYWxzZQYHAAAABQAAAGNsaWNrBAcAAAARAAAASG9yaXpvbnRhbE9wdGlvbnMEBwAAAA8AAABWZXJ0aWNhbE9wdGlvbnM=
+  RemoveAttribute 6 Text
+  SetAttribute 6 IsChecked=false
+  RemoveEvent 6 click
+  RemoveAttribute 6 HorizontalOptions
+  RemoveAttribute 6 VerticalOptions
+  RemoveAttribute 7 Text
+  SetAttribute 7 IsChecked=false
+  RemoveEvent 7 click
+  RemoveAttribute 7 HorizontalOptions
+  RemoveAttribute 7 VerticalOptions
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 VStack
+|         6 RadioButton IsChecked="false" @toggled=2
+|         5 HStack
+|           7 RadioButton IsChecked="false" @toggled=4
+> AwAAAAMGAAAABAAAAFRleHQFAAAAWWFyZHMDBgAAAAkAAABJc0NoZWNrZWQEAAAAdHJ1ZQMGAAAAEQAAAEhvcml6b250YWxPcHRpb25zBAAAAEZpbGwDBgAAAA8AAABWZXJ0aWNhbE9wdGlvbnMGAAAAQ2VudGVyAwcAAAAEAAAAVGV4dAUAAABZYXJkcwMHAAAACQAAAElzQ2hlY2tlZAQAAAB0cnVlAwcAAAARAAAASG9yaXpvbnRhbE9wdGlvbnMEAAAARmlsbAMHAAAADwAAAFZlcnRpY2FsT3B0aW9ucwYAAABDZW50ZXI=
+  SetAttribute 6 Text=Yards
+  SetAttribute 6 IsChecked=true
+  SetAttribute 6 HorizontalOptions=Fill
+  SetAttribute 6 VerticalOptions=Center
+  SetAttribute 7 Text=Yards
+  SetAttribute 7 IsChecked=true
+  SetAttribute 7 HorizontalOptions=Fill
+  SetAttribute 7 VerticalOptions=Center
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 VStack
+|         6 RadioButton HorizontalOptions="Fill" IsChecked="true" Text="Yards" VerticalOptions="Center" @toggled=2
+|         5 HStack
+|           7 RadioButton HorizontalOptions="Fill" IsChecked="true" Text="Yards" VerticalOptions="Center" @toggled=4
