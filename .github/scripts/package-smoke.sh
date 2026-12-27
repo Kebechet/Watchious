@@ -677,6 +677,10 @@ if [ "$WATCHOS" != true ]; then
     done
     grep -q 'android:localeConfig' "$LOGS/merged-manifest.txt" && grep -qF 'xml/watchious_locales' "$LOGS/resources.txt" \
         || fail "the Wear OS app doesn't list its languages for the watch's settings (logs: $LOGS/merged-manifest.txt, $LOGS/resources.txt)."
+    for rules in dataExtractionRules:xml/watchious_data_extraction_rules fullBackupContent:xml/watchious_backup_rules; do
+        grep -qF "android:${rules%%:*}" "$LOGS/merged-manifest.txt" && grep -qF "${rules#*:}" "$LOGS/resources.txt" \
+            || fail "the Wear OS app names no ${rules%%:*}, so Android backs up secure storage too (logs: $LOGS/merged-manifest.txt, $LOGS/resources.txt)."
+    done
     echo "== Wear OS Release app: the merged manifest has what the host and the packages need"
     ! grep -q 'WATCHIOUS013' "$LOGS/build-android-release.log" \
         || fail "the Wear OS build warns about a service whose declaration the app has (log: $LOGS/build-android-release.log)."
@@ -796,6 +800,12 @@ if [ "$WATCHOS" != true ]; then
         grep -q "class $service " "$wear/$service.cs" || fail "docs/system-integration.md no longer has the code of $service."
     done
     add_to_project "$WORK_ABS/MyWatchApp/MyWatchApp.csproj" "$(page_block xml Xamarin.AndroidX.Wear.Tiles)"
+    # And backup rules of its own, which the SDK's must not replace.
+    mkdir -p "$wear/Resources/xml"
+    printf '<data-extraction-rules><cloud-backup><exclude domain="file" path="mine.txt" /></cloud-backup></data-extraction-rules>\n' \
+        > "$wear/Resources/xml/my_rules.xml"
+    sed 's|<application |<application android:dataExtractionRules="@xml/my_rules" |' "$wear/AndroidManifest.xml" > "$wear/AndroidManifest.xml.new"
+    mv "$wear/AndroidManifest.xml.new" "$wear/AndroidManifest.xml"
     run system-integration "$DOTNET" build "$WORK/MyWatchApp/MyWatchApp.csproj" -f $FRAMEWORK-android -nologo
     apk="$(find "$WORK_ABS/MyWatchApp/bin/Debug" -name '*-Signed.apk' | head -1)"
     [ -n "$apk" ] || fail "the app with the services of docs/system-integration.md has no APK."
@@ -805,6 +815,10 @@ if [ "$WATCHOS" != true ]; then
             || fail "the manifest has no $service of docs/system-integration.md (log: $LOGS/system-integration-manifest.txt)."
     done
     echo "== docs/system-integration.md: its Tile, complication and ongoing activity compile, and are in the manifest"
+    merged="$(find "$WORK_ABS/MyWatchApp/obj/Debug" -path '*/android/AndroidManifest.xml' | head -1)"
+    grep -qF 'android:dataExtractionRules="@xml/my_rules"' "$merged" && grep -qF 'android:fullBackupContent="@xml/watchious_backup_rules"' "$merged" \
+        || fail "an app with backup rules of its own doesn't keep them ($merged)."
+    echo "== An app keeps its own backup rules"
 
     # C# that fails only on an Apple Watch is reported in the other builds too, and a possible null fails them.
     new_app WatchiousWatchOnly "$TEMPLATE_HIVE" "$VERSION"

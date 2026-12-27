@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- For Android 11. See watchious_data_extraction_rules.xml. -->
+<full-backup-content>
+    <exclude domain="sharedpref" path="watchious_secure.xml" />
+    <exclude domain="sharedpref" path="watchious_refused_permissions.xml" />
+    <exclude domain="file" path="Watchious/workout.json" />
+</full-backup-content>
