@@ -632,6 +632,11 @@ jobs:
           start="$(python3 .github/scripts/measure-watch-app.py start "$sample"/bin/Release/net10.0-watchos/iossimulator-arm64/*.app)"
           python3 .github/scripts/budgets.py "watchos/net10.0/memory=$memory" "watchos/net10.0/start=$start"
 
+      # With the Debug build of the end-to-end tests, as only that one opens a page by its route.
+      - name: Touch the sample in the watchOS simulator
+        if: ${{ matrix.framework == 'net10.0' }}
+        run: bash .github/scripts/watchos-touches.sh samples/Watchious.Samples.Counter.App/bin/Debug/net10.0-watchos/iossimulator-arm64/*.app "$RUNNER_TEMP/touches"
+
       # With the tool in the SDK package, of an app that the packed template made.
       - name: Take the pictures for the App Store
         run: |
@@ -660,4 +665,6 @@ jobs:
             ${{ runner.temp }}/package-smoke/logs
             ${{ runner.temp }}/package-smoke/WatchiousApp1/bin/Screenshots
             ${{ runner.temp }}/device-tests
+            ${{ runner.temp }}/touches/pictures
+            ${{ runner.temp }}/touches/xcodebuild.log
           if-no-files-found: ignore
