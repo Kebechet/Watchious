@@ -89,31 +89,35 @@
   <!-- show-on-watch.sh waits until the app has said after its start what they show. -->
   <Target Name="_WatchiousNoteRunStart" BeforeTargets="_Run;StartAndroidActivity" DependsOnTargets="_WatchiousFindAdb"
           Condition="'$(WatchiousShowTile)$(WatchiousShowComplication)' != ''">
-    <Exec Command="$(_WatchiousAdb) shell date +%s" ConsoleToMSBuild="true" StandardOutputImportance="low">
+    <PropertyGroup>
+      <_WatchiousShowScript>$([MSBuild]::NormalizePath('$(MSBuildThisFileDirectory)', '..', 'tools', 'show-on-watch.sh'))</_WatchiousShowScript>
+    </PropertyGroup>
+    <Exec Command="$(_WatchiousAdb) shell &quot;sh -s time&quot; &lt; &quot;$(_WatchiousShowScript)&quot;" ConsoleToMSBuild="true" StandardOutputImportance="low">
       <Output TaskParameter="ConsoleOutput" PropertyName="_WatchiousRunStart" />
     </Exec>
   </Target>
 
-  <Target Name="_WatchiousShowOnWatch" AfterTargets="Run" DependsOnTargets="_WatchiousFindAdb;_GetAndroidPackageName"
-          Condition="'$(WatchiousShowTile)$(WatchiousShowComplication)' != ''">
+  <Target Name="_WatchiousFindShown" DependsOnTargets="_WatchiousFindAdb;_GetAndroidPackageName">
     <ItemGroup>
-      <_WatchiousShownComplication Include="@(WatchiousComplication)" Condition="'%(Identity)' == '$(WatchiousShowComplication)' And '%(WatchiousComplication.Types)' != ''" />
-      <_WatchiousShownType Include="$(WatchiousComplicationType);@(_WatchiousShownComplication->'%(Types)');ShortText" />
+      <_WatchiousShownComplication Include="@(WatchiousComplication)" Condition="'%(WatchiousComplication.Identity)' == '$(WatchiousShowComplication)' And '%(WatchiousComplication.Types)' != ''" />
     </ItemGroup>
     <PropertyGroup>
       <WatchiousComplicationSlot Condition="'$(WatchiousComplicationSlot)' == ''">0</WatchiousComplicationSlot>
-      <_WatchiousShownType>$([System.String]::Copy('@(_WatchiousShownType)').Split(';')[0].Trim())</_WatchiousShownType>
-      <_WatchiousShow>$(_WatchiousAdb) shell &quot;sh -s</_WatchiousShow>
-      <_WatchiousShowScript>&lt; &quot;$(MSBuildThisFileDirectory)..$([System.IO.Path]::DirectorySeparatorChar)tools$([System.IO.Path]::DirectorySeparatorChar)show-on-watch.sh&quot;</_WatchiousShowScript>
+      <WatchiousComplicationType Condition="'$(WatchiousComplicationType)' == ''">@(_WatchiousShownComplication->'%(Types)')</WatchiousComplicationType>
+      <WatchiousComplicationType Condition="'$(WatchiousComplicationType)' == ''">ShortText</WatchiousComplicationType>
     </PropertyGroup>
+    <!-- The last one stays on the screen. -->
     <ItemGroup>
-      <_WatchiousShown Include="tile" Name="$(WatchiousShowTile)" Property="WatchiousShowTile" Condition="'$(WatchiousShowTile)' != ''"
-                       Arguments="tile $(_AndroidPackage) $(WatchiousShowTile) $(_WatchiousRunStart)" />
-      <_WatchiousShown Include="complication" Name="$(WatchiousShowComplication)" Property="WatchiousShowComplication" Condition="'$(WatchiousShowComplication)' != ''"
-                       Arguments="complication $(_AndroidPackage) $(WatchiousShowComplication) $(_WatchiousRunStart) $(WatchiousComplicationSlot) $(_WatchiousShownType)" />
+      <_WatchiousShown Include="complication" Condition="'$(WatchiousShowComplication)' != ''" Name="$(WatchiousShowComplication)"
+                       Place="$(WatchiousComplicationSlot) $(WatchiousComplicationType.Split(';')[0].Trim())" />
+      <_WatchiousShown Include="tile" Condition="'$(WatchiousShowTile)' != ''" Name="$(WatchiousShowTile)" />
     </ItemGroup>
-    <Exec Command="$(_WatchiousShow) %(_WatchiousShown.Arguments)&quot; $(_WatchiousShowScript)" ConsoleToMSBuild="true" IgnoreExitCode="true"
-          StandardOutputImportance="low">
+  </Target>
+
+  <Target Name="_WatchiousShowOnWatch" AfterTargets="Run" DependsOnTargets="_WatchiousFindShown" Outputs="%(_WatchiousShown.Identity)"
+          Condition="'$(WatchiousShowTile)$(WatchiousShowComplication)' != ''">
+    <Exec Command="$(_WatchiousAdb) shell &quot;sh -s %(_WatchiousShown.Identity) $(_AndroidPackage) %(_WatchiousShown.Name) $(_WatchiousRunStart) %(_WatchiousShown.Place)&quot; &lt; &quot;$(_WatchiousShowScript)&quot;"
+          ConsoleToMSBuild="true" IgnoreExitCode="true" StandardOutputImportance="low">
       <Output TaskParameter="ExitCode" PropertyName="_WatchiousShowExitCode" />
       <Output TaskParameter="ConsoleOutput" PropertyName="_WatchiousShowAnswer" />
     </Exec>

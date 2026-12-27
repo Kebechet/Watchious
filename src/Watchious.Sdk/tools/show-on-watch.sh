@@ -1,8 +1,9 @@
-# Runs on a Wear OS watch, after the app has started there: adb shell "sh -s <arguments>" < show-on-watch.sh
+# Runs on a Wear OS watch: adb shell "sh -s <arguments>" < show-on-watch.sh
+#   time                                                           prints the watch's time
 #   tile <package> <id or class> <start>                           adds the app's Tile to the watch's Tiles and shows it
 #   complication <package> <id or class> <start> <slot> <type>     puts the app's complication on the watch face and shows that
 # An id is a WatchiousGlanceCard's or a WatchiousComplication's, and a class the app's own service. The start is the watch's time
-# (date +%s) before the app started. It prints what it did, or what the watch has against it, and then it ends with 1.
+# before the app started. It prints what it did, or what the watch has against it, and then it ends with 1.
 # The broadcasts: https://developer.android.com/training/wearables/tiles/debug
 
 # Prints the watch's answer, such as: Broadcast completed: result=1, data="Index=[0]"
@@ -32,6 +33,10 @@ wait_for_app() {
 
 main() {
     kind="$1" package="$2" id="$3" start="$4" slot="$5" type="$6"
+    if [ "$kind" = time ]; then
+        date +%s
+        return
+    fi
     case "$id" in
         *.*) service="$package/$id" ;;
         *) service="$package/com.kebechet.watchious.glance.$([ "$kind" = tile ] && echo Card || echo Complication)_$id" ;;
