@@ -13,8 +13,10 @@ final class TouchTests: XCTestCase {
     }
 
     nonisolated override func tearDown() {
+        // XCTest calls it on the main thread.
+        nonisolated(unsafe) let test = self
         MainActor.assumeIsolated {
-            takePicture("end")
+            test.takePicture("end")
         }
     }
 
