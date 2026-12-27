@@ -282,7 +282,7 @@ final class GoldenRuntime: @unchecked Sendable {
     }
 
     // Once it looks the same twice: a toggle, for example, moves its knob first. On a slow simulator it may do so before it is done,
-    // as SwiftUI gives a Picker the focus late, so one that isn't the recorded one gets the rest of the time to become it.
+    // as a control gets the crown a moment after its page is there, so one that isn't the recorded one gets the rest of the time to become it.
     private func drawSettledWindow(looksRecorded: (UIImage) -> Bool) -> UIImage? {
         var last: Data?
         var settled: UIImage?

@@ -1,11 +1,9 @@
 import SwiftUI
 
-// SwiftUI's digitalCrownRotation on the content, which takes the crown once it is focused (touched, on a screen that
-// scrolls).
+// What the crown turns once it was touched, or from the start where nothing scrolls (CrownFocus.swift).
 struct DigitalCrownRotationNode: View {
     let node: UiNode
     let store: WatchiousStore
-    @FocusState private var isFocused: Bool
     @Environment(\.watchiousLayoutParent) private var parent
 
     var body: some View {
@@ -18,17 +16,14 @@ struct DigitalCrownRotationNode: View {
             }
             .environment(\.watchiousLayoutParent, .stack)
             .containerPadding(node)
-            .focusable()
-            .digitalCrownRotation(
-                value,
-                from: range.minimum,
-                through: range.maximum,
-                by: range.step,
+            // Also beside its texts.
+            .contentShape(Rectangle())
+            .modifier(CrownFocus(node: node, value: value, settings: CrownSettings(
+                range: range,
                 sensitivity: sensitivity,
                 isContinuous: node.attribute("IsContinuous") == "true",
                 isHapticFeedbackEnabled: node.attribute("IsHapticFeedbackEnabled") != "false"
-            )
-            .modifier(CrownFocus(node: node, store: store, isFocused: $isFocused))
+            )))
             .accessibilityElement(children: .combine)
             // A large number in it isn't the page's heading.
             .accessibilityRemoveTraits(.isHeader)
