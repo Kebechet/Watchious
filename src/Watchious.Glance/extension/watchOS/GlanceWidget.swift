@@ -18,8 +18,8 @@ func makeGlanceWidget<Entry: GlanceEntry>(
         .containerBackground(.fill.tertiary, for: .widget)
         .widgetURL(shown.entry?.url)
     }
-    // Not LocalizedStringKey("\(name).title"): that is a text with a place for the name, which isn't among the texts, and WidgetKit then lists none
-    // of the app's widgets.
+    // Not LocalizedStringKey("\(name).title"), a text with a place for the name: with one the extension crashes when the watch asks it for its
+    // widgets ("Formatted text for `configurationDisplayName` is not supported"), and the watch lists none of them.
     .configurationDisplayName(LocalizedStringKey(name + ".title"))
     .description(LocalizedStringKey(name + ".description"))
     .supportedFamilies(families)
