@@ -10,13 +10,13 @@ namespace Watchious.Health;
 internal sealed class SimulatedHealthBackend(ISimulatedWatch watch, IPermissions permissions, IAppInfo appInfo, ILogger<SimulatedHealthBackend> logger)
     : IHealthBackend, IHeartRateBackend, IDisposable
 {
+    public const string WorkoutAccess = "Workouts";
     private const string HeartRateAccess = "HeartRate";
-    private const string WorkoutAccess = "Workouts";
     private const string BackgroundAccess = "HealthInBackground";
 
     private static readonly TimeSpan MeasureInterval = TimeSpan.FromSeconds(1);
-    // How often an Apple Watch records the heart rate without a workout, about.
-    private static readonly TimeSpan RecordInterval = TimeSpan.FromMinutes(5);
+    // How often an Apple Watch saves the heart rate without a workout, and the steps, about.
+    public static readonly TimeSpan RecordInterval = TimeSpan.FromMinutes(5);
     // Much more often than a watch does, so that nobody has to wait for an hour.
     private static readonly TimeSpan BackgroundInterval = TimeSpan.FromSeconds(10);
     private const int BackgroundCount = 6;
@@ -37,6 +37,7 @@ internal sealed class SimulatedHealthBackend(ISimulatedWatch watch, IPermissions
             : [WorkoutMetric.HeartRate, WorkoutMetric.EnergyBurned]));
 
     private readonly Lock _lock = new();
+    private readonly SimulatedDailyTotals _today = new(watch);
     private volatile IDisposable? _workout;
     private IReadOnlyCollection<WorkoutMetric> _metrics = [];
     private bool _isPaused;
@@ -61,6 +62,8 @@ internal sealed class SimulatedHealthBackend(ISimulatedWatch watch, IPermissions
     public string? DataOrigin => appInfo.PackageName;
 
     public IHeartRateBackend HeartRate => this;
+
+    public IDailyTotalsBackend Today => _today;
 
     public Action<double, DateTimeOffset>? HeartRateReceived { get; set; }
 
@@ -317,6 +320,8 @@ internal sealed class SimulatedHealthBackend(ISimulatedWatch watch, IPermissions
             _heartRate?.Dispose();
             _background?.Dispose();
         }
+
+        _today.Dispose();
     }
 
     private void MeasureWorkout()

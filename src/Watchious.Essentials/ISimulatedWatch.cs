@@ -20,6 +20,6 @@ internal interface ISimulatedWatch
     bool Ask(string permission);
 }
 
-// HeartRate in beats per minute, Distance in meters since the app started, Speed in meters per second. Location is null while the GPS
-// finds none.
-internal readonly record struct SimulatedUser(double HeartRate, double Distance, double Speed, Location? Location);
+// HeartRate in beats per minute, Distance in meters and Steps since the app started, Speed in meters per second. Location is null while
+// the GPS finds none.
+internal readonly record struct SimulatedUser(double HeartRate, double Distance, double Steps, double Speed, Location? Location);

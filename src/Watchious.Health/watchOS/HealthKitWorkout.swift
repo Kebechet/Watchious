@@ -95,7 +95,8 @@ final class WatchiousWorkout: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutB
     // By HealthKitTypes's bits in HealthKitActivityTypes.cs.
     private var typesByBit: [Int32: HKSampleType] {
         let others: [Int32: HKSampleType] = [
-            1: heartRateType, 1 << 1: HKQuantityType(.activeEnergyBurned), 1 << 2: HKQuantityType(.stepCount), 1 << 3: HKObjectType.workoutType()
+            1: heartRateType, 1 << 1: HKQuantityType(.activeEnergyBurned), 1 << 2: HKQuantityType(.stepCount), 1 << 3: HKObjectType.workoutType(),
+            1 << 13: HKQuantityType(.flightsClimbed)
         ]
         return others.merging(distances) { other, _ in other }
     }

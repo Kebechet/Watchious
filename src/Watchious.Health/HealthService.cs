@@ -25,6 +25,8 @@ internal interface IHealthBackend
 
     IHeartRateBackend HeartRate { get; }
 
+    IDailyTotalsBackend Today { get; }
+
     // Each permission is one read or one write.
     HealthPermissionStatus GetPermissionStatus(HealthPermissionDto permission);
 
@@ -102,6 +104,7 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
     private readonly WatchEvents _events;
     private readonly EndedWorkouts _endedWorkouts;
     private readonly HeartRateService _heartRate;
+    private readonly DailyTotalsService _today;
     private readonly IWorkoutStore? _store;
     private readonly RouteFiles? _routes;
     private readonly TimeProvider _timeProvider;
@@ -138,6 +141,7 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
         WatchEvents events,
         EndedWorkouts endedWorkouts,
         HeartRateService heartRate,
+        DailyTotalsService today,
         IWorkoutStore? store = null,
         RouteFiles? routes = null,
         TimeProvider? timeProvider = null)
@@ -147,6 +151,7 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
         _events = events;
         _endedWorkouts = endedWorkouts;
         _heartRate = heartRate;
+        _today = today;
         _store = store;
         _routes = routes;
         _timeProvider = timeProvider ?? TimeProvider.System;
@@ -178,6 +183,8 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
     public IHealthWorkoutService Activity => this;
 
     public IHeartRateService HeartRate => _heartRate;
+
+    public IDailyTotalsService Today => _today;
 
     public async Task<RequestPermissionResult> RequestPermissions(
         IList<HealthPermissionDto> healthPermissions,
@@ -394,6 +401,7 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
     public void Dispose()
     {
         _heartRate.Dispose();
+        _today.Dispose();
         bool endWorkout;
         lock (_lock)
         {
