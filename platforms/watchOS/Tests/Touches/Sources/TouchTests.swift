@@ -45,6 +45,17 @@ final class TouchTests: XCTestCase {
         waitUntilGone("Milk")
     }
 
+    func testTheCrownSetsTheTimerAsItsPageOpens() {
+        open("/timer", until: "Minutes")
+        let minutes = control("Minutes")
+        XCTAssertEqual(minutes.value as? String, "5")
+
+        XCUIDevice.shared.rotateDigitalCrown(delta: 0.3)
+        takePicture("turned")
+
+        waitUntil { minutes.value as? String != "5" }
+    }
+
     func testTheCrownScrollsThePageAroundARowOfButtons() {
         open("/shopping")
         let bread = control("Bread").frame
@@ -162,7 +173,7 @@ final class TouchTests: XCTestCase {
         takePicture("turned")
         app.buttons["checkmark"].firstMatch.tap()
 
-        waitUntil { !snooze.label.contains("9 min") && snooze.label.contains("sec") }
+        waitUntil { !snooze.label.contains(" 9 min") && snooze.label.contains("sec") }
     }
 
     func testAPullAtTheTopLoadsAgain() {
