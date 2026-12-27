@@ -105,13 +105,12 @@ final class TouchTests: XCTestCase {
         takePicture("row")
 
         activity.tap()
-        // It opens where the chosen one is, "Running".
-        let withRoute = control("Run with route")
-        XCTAssertTrue(withRoute.waitForExistence(timeout: 5))
+        let archery = control("Archery")
+        XCTAssertTrue(archery.waitForExistence(timeout: 5))
         takePicture("options")
-        withRoute.tap()
+        archery.tap()
 
-        waitUntil { "\(activity.label) \(activity.value ?? "")".contains("Run with route") }
+        waitUntil { "\(activity.label) \(activity.value ?? "")".contains("Archery") }
     }
 
     func testTheCrownTurnsTheWheelThatWasTouched() {
