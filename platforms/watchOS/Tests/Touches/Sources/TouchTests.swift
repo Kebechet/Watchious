@@ -181,11 +181,12 @@ final class TouchTests: XCTestCase {
 
         control("Style: Automatic").tap()
         XCTAssertTrue(control("Style: Plain").waitForExistence(timeout: 5))
-        let place = control("Along the river").frame.minY
+        // The rows below the screen can't be found.
+        XCTAssertFalse(control("Easy run").exists)
         pull(by: -60)
         takePicture("scrolled")
 
-        XCTAssertLessThan(control("Along the river").frame.minY, place - 20)
+        XCTAssertTrue(control("Easy run").waitForExistence(timeout: 5))
     }
 
     // Until the page shows the text, or any.
