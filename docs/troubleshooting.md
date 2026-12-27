@@ -90,7 +90,7 @@ and parameters, `{Name}` or `{Name:int}`, with the constraints `int`, `long`, `b
 ### WATCHIOUS016
 
 *Warning.* A Release build for Wear OS keeps only the Material icons it knows the app shows. It reads them from the `.razor`
-files, and this `MaterialIcon` is an expression. The icon shows in a Debug build and is missing in a Release build. List every
+and `.cs` files, and this `MaterialIcon` is an expression. The icon shows in a Debug build and is missing in a Release build. List every
 icon it can be in the app's project, which also ends the warning there:
 
 ```xml
@@ -100,8 +100,8 @@ icon it can be in the app's project, which also ends the warning there:
 ```
 
 When the page is in a class library, the list still goes in the app's project. The library's own warning ends with
-`NoWarn` in the library. The build doesn't see an icon that C# code names (`MaterialIcon = "Hiking"` in a page written in C#)
-and gives no warning for it: list that one too. So does an app whose pages come from a NuGet package.
+`NoWarn` in the library. The build doesn't see the icons of pages that come from a NuGet package and gives no warning for them: list
+those too.
 
 ### WATCHIOUS039
 

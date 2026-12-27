@@ -45,8 +45,8 @@ public sealed record ComplicationEntry(ComplicationText Text)
 
     /// <summary>A Material icon for Wear OS, in place of the Icon.</summary>
     /// <remarks>
-    /// A release build keeps only the icons that it finds in the app's pages, so the project names this one too:
-    /// <c>&lt;WatchiousMaterialIcon Include="DirectionsWalk" /&gt;</c>.
+    /// A release build keeps only the icons whose names it finds in the code, as in <c>MaterialIcon = "DirectionsWalk"</c>. The project
+    /// names the others: <c>&lt;WatchiousMaterialIcon Include="DirectionsWalk" /&gt;</c>.
     /// </remarks>
     public string? MaterialIcon { get; init; }
 

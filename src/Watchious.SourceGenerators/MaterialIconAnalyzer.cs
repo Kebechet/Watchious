@@ -3,12 +3,14 @@ using System.Collections.Immutable;
 using System.Linq;
 using System.Text.RegularExpressions;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
 
 namespace Watchious.SourceGenerators;
 
-// Warns about a MaterialIcon in a .razor file whose name is known only at run time. The SDK keeps the icons that .razor
-// files name (_WatchiousFindMaterialIcons in Watchious.Sdk.targets), and R8 drops every other one from a Release build.
+// Warns about a MaterialIcon in a .razor file or in C# whose name is known only at run time. The SDK keeps the icons that .razor
+// and .cs files name (_WatchiousFindMaterialIcons in Watchious.Sdk.targets), and R8 drops every other one from a Release build.
 // Warns as well about a name that Compose doesn't have, there and in the app's WatchiousMaterialIcon items.
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class MaterialIconAnalyzer : DiagnosticAnalyzer
@@ -60,6 +62,40 @@ public sealed class MaterialIconAnalyzer : DiagnosticAnalyzer
 
         var hasList = ReadList(context.Options).Length > 0;
         context.RegisterAdditionalFileAction(file => Check(file, hasList));
+        context.RegisterSyntaxNodeAction(node => CheckCode(node, hasList), SyntaxKind.SimpleAssignmentExpression);
+    }
+
+    // Of a control or of a ComplicationEntry of Watchious.Glance.
+    private static void CheckCode(SyntaxNodeAnalysisContext context, bool hasList)
+    {
+        var assignment = (AssignmentExpressionSyntax)context.Node;
+        var name = assignment.Left is MemberAccessExpressionSyntax member ? member.Name : assignment.Left;
+        if (name.ToString() != "MaterialIcon" || !IsOfWatchious(context.SemanticModel.GetSymbolInfo(name, context.CancellationToken).Symbol)
+            || assignment.Right.IsKind(SyntaxKind.NullLiteralExpression))
+        {
+            return;
+        }
+
+        if (!assignment.Right.IsKind(SyntaxKind.StringLiteralExpression))
+        {
+            if (!hasList)
+            {
+                context.ReportDiagnostic(Diagnostic.Create(UnknownIcon, assignment.GetLocation()));
+            }
+
+            return;
+        }
+
+        var icon = ((LiteralExpressionSyntax)assignment.Right).Token.ValueText;
+        if (!Names.Value.Contains(icon))
+        {
+            context.ReportDiagnostic(Missing(icon, assignment.GetLocation()));
+        }
+    }
+
+    private static bool IsOfWatchious(ISymbol? property)
+    {
+        return property?.ContainingNamespace.ToDisplayString().StartsWith("Watchious.", StringComparison.Ordinal) is true;
     }
 
     private static bool IsForWatchOS(AnalyzerOptions options)

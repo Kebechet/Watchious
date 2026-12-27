@@ -950,12 +950,11 @@ it, Google's Material Icons Round, and shows an `AppleSymbol` by its name: Apple
 
 </details>
 
-⚠️ **A `MaterialIcon` that isn't written out in a `.razor` file needs an item in the app's project**:
+⚠️ **A `MaterialIcon` that isn't written out in a `.razor` or `.cs` file needs an item in the app's project**:
 `<WatchiousMaterialIcon Include="Hiking" />`. Release builds run R8 (`AndroidLinkTool=r8`, which the Watchious SDK turns
 on), and R8 keeps only the icons it is told about, while a `MaterialIcon` is found by its name at run time. The build reads
-the names in the `.razor` files of the app and of the projects it references. It warns about an expression, such as
-`MaterialIcon="@icon"` ([`WATCHIOUS016`](docs/troubleshooting.md#watchious016)), but not about a name in C# code or in a
-page from a NuGet package. Without the item such an icon works in a debug build and is gone in a release build.
+the names in the `.razor` and `.cs` files of the app and of the projects it references. It warns about an expression, such as
+`MaterialIcon="@icon"` ([`WATCHIOUS016`](docs/troubleshooting.md#watchious016)), but not about a page from a NuGet package. Without the item such an icon works in a debug build and is gone in a release build.
 
 Wear OS's own controls are in the namespace `Wear`, so the markup says which platform they are for. They sit on the edges of the
 round screen while their page is shown, wherever the page puts them. An Apple Watch shows nothing in their place, also no row in a
