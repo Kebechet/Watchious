@@ -60,6 +60,11 @@ public sealed class GoldenEveryViewPage : GoldenPage
         {
             builder.AddComponentParameter(32, nameof(ScrollView.Orientation), ScrollOrientation.Horizontal);
         }
+        else if (State.Control == nameof(DatePicker))
+        {
+            // Its own default is today, which the recording can't have.
+            builder.AddComponentParameter(32, nameof(DatePicker.Date), new DateOnly(2026, 12, 27));
+        }
 
         builder.AddComponentReferenceCapture(33, component => _view = component as View);
         builder.CloseComponent();
