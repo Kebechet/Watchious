@@ -316,6 +316,9 @@ grep -qi "kebechet.watchious.sdk/$VERSION_LOWER/\$" <<< "${sdk_directory//\\//}"
 echo "== the SDK is the package: $sdk_directory"
 mkdir -p "$WORK_ABS/WatchiousApp1/Resources/Raw/plans"
 echo '{ "name": "Week 1" }' > "$WORK_ABS/WatchiousApp1/Resources/Raw/plans/week.json"
+# No build reads a font's bytes.
+mkdir -p "$WORK_ABS/WatchiousApp1/Resources/Fonts"
+echo 'font' > "$WORK_ABS/WatchiousApp1/Resources/Fonts/Smoke-Regular.ttf"
 mkdir -p "$WORK_ABS/WatchiousApp1/Simulation"
 echo '<gpx><trk><trkseg><trkpt lat="48.1486" lon="17.1077"/></trkseg></trk></gpx>' > "$WORK_ABS/WatchiousApp1/Simulation/morning_run.gpx"
 run build-preview "$DOTNET" build "$APP1" -f $FRAMEWORK -nologo
@@ -329,6 +332,8 @@ grep -q '"Watchious.Languages": "en,de"' "${WORK_ABS}/${preview_dll%.dll}.runtim
 echo "== the preview has the template's languages"
 [ -f "$WORK_ABS/$(dirname "$preview_dll")/Resources/Raw/plans/week.json" ] || fail "the preview doesn't have the app's file of Resources/Raw."
 echo "== the preview has the app's file of Resources/Raw"
+[ -f "$WORK_ABS/$(dirname "$preview_dll")/Resources/Fonts/Smoke-Regular.ttf" ] || fail "the preview doesn't have the app's font."
+echo "== the preview has the app's font"
 [ ! -e "$WORK_ABS/$(dirname "$preview_dll")/Properties" ] || fail "the preview's output has the project's folder Properties, which is only for dotnet run and Visual Studio."
 # With the app's route of the folder Simulation in the list for the simulated watch.
 check_served run-preview http://localhost:5390/ '<option value="" selected>morning_run</option>' \
@@ -556,6 +561,8 @@ printf '%s' 'iVBORw0KGgoAAAANSUhEUgAAAlgAAAJYAQAAAACWHaVxAAAAtklEQVR42u3MMQ0AAAw
 # A file of the app's own in a folder, and a notification sound, whose bytes no build reads.
 mkdir -p "$WORK_ABS/WatchiousOptional/Resources/Raw/plans" "$WORK_ABS/WatchiousOptional/Resources/Sounds"
 echo '{ "name": "Week 1" }' > "$WORK_ABS/WatchiousOptional/Resources/Raw/plans/week.json"
+mkdir -p "$WORK_ABS/WatchiousOptional/Resources/Fonts"
+cp "$WORK_ABS/WatchiousApp1/Resources/Fonts/Smoke-Regular.ttf" "$WORK_ABS/WatchiousOptional/Resources/Fonts/"
 mkdir -p "$WORK_ABS/WatchiousOptional/Simulation"
 cp "$WORK_ABS/WatchiousApp1/Simulation/morning_run.gpx" "$WORK_ABS/WatchiousOptional/Simulation/"
 echo '{ "answers": [] }' > "$WORK_ABS/WatchiousOptional/Simulation/phone.json"
@@ -650,6 +657,8 @@ if [ "$WATCHOS" != true ]; then
     grep -q 'Week 1' <<< "$(read_apk "$apk" 'assets/plans/week.json')" && grep -q 'raw/smoke_chime$' "$LOGS/apk-resources.txt" \
         || fail "the Wear OS app doesn't have its file of Resources/Raw as an asset, or its notification sound (log: $LOGS/apk-resources.txt)."
     echo "== Wear OS app: a file of Resources/Raw, and a notification sound"
+    [ "$(read_apk "$apk" 'assets/fonts/Smoke-Regular.ttf')" = font ] || fail "the Wear OS app doesn't have its font as an asset."
+    echo "== Wear OS app: a font of Resources/Fonts"
     # What the host and the optional packages need of the merged manifest, whichever Android version the .NET targets.
     # The names of C# classes have a generated package. INTERNET: .NET for Android adds it to debuggable builds only.
     # ACCESS_FINE_LOCATION: from the project's WatchiousUsageDescription Location.
@@ -979,6 +988,8 @@ EOF
     simulation_files="$(find "$app_bundle" -name '*.gpx' -o -name 'phone.json' -o -name 'launchSettings.json')"
     [ -z "$simulation_files" ] || fail "the watchOS app has files that are only for the preview: $simulation_files"
     echo "== watchOS app: a file of Resources/Raw"
+    [ -f "$app_bundle/Smoke-Regular.ttf" ] || fail "the watchOS app doesn't have its font: $(ls "$app_bundle")"
+    echo "== watchOS app: a font of Resources/Fonts"
     info_plist="$app_bundle/Info.plist"
     ui_modes="$(plutil -extract UIBackgroundModes json -o - "$info_plist" | tr -d '[]"' | tr ',' '\n' | sort | tr '\n' ' ')"
     [ "$(plutil -extract WKBackgroundModes json -o - "$info_plist")" = '["workout-processing"]' ] && [ "$ui_modes" = 'audio location remote-notification ' ] \
@@ -1124,6 +1135,7 @@ else
     live_app="$(find "$WORK_ABS/WatchiousOptional/obj" -path "*$FRAMEWORK-watchos*" -name WatchiousLive.app -type d 2>/dev/null | head -1)"
     [ -n "$live_app" ] || fail "the watchOS live host wasn't built (no WatchiousLive.app in obj)."
     [ -f "$live_app/smoke_logo@2x.png" ] || fail "the watchOS live host doesn't have the app's images: $(ls "$live_app")"
+    [ -f "$live_app/Smoke-Regular.ttf" ] || fail "the watchOS live host doesn't have the app's font: $(ls "$live_app")"
     codesign --verify "$live_app" || fail "the watchOS live host $live_app isn't signed."
     live_bundle_id="$(plutil -extract CFBundleIdentifier raw "$live_app/Info.plist")"
     live_platform="$(plutil -extract CFBundleSupportedPlatforms.0 raw "$live_app/Info.plist")"

@@ -43,18 +43,21 @@ public class FontTests
     }
 
     [Theory]
-    [InlineData("Inter")]
-    [InlineData("Inter.woff2")]
-    [InlineData("Fonts/Inter.ttf")]
-    [InlineData(@"Fonts\Inter.ttf")]
-    [InlineData("")]
-    public void AddFont_WithoutTheNameOfAFont_Throws(string fileName)
+    [InlineData("Inter", "Inter")]
+    [InlineData("Inter.woff2", "Inter")]
+    [InlineData("Fonts/Inter.ttf", "Inter")]
+    [InlineData(@"Fonts\Inter.ttf", "Inter")]
+    [InlineData("", "Inter")]
+    [InlineData("In=ter.ttf", null)]
+    [InlineData("Inter.ttf", "In=ter")]
+    [InlineData("Inter.ttf", "In\nter")]
+    public void AddFont_WithANameThatCannotBeUsed_Throws(string fileName, string? alias)
     {
         // Arrange
         var builder = WatchiousApp.CreateBuilder();
 
         // Act
-        var add = () => builder.ConfigureFonts(fonts => fonts.AddFont(fileName, "Inter"));
+        var add = () => builder.ConfigureFonts(fonts => fonts.AddFont(fileName, alias));
 
         // Assert
         add.ShouldThrow<ArgumentException>();
@@ -73,6 +76,25 @@ public class FontTests
         // Assert
         named.Attributes.GetValueOrDefault(nameof(Label.FontFamily)).ShouldBe("Inter");
         empty.Attributes.ShouldNotContainKey(nameof(Label.FontFamily));
+    }
+
+    [Theory]
+    [InlineData("wearos")]
+    [InlineData("watchos")]
+    public void Preview_ShowsATextInItsFont(string platform)
+    {
+        // Arrange
+        var page = PreviewPage.OpenGolden(platform, "fonts", steps: 4);
+        const string families = "[...nodes.values()].filter((node) => node.type === 'Label').map((node) => node.element.style.fontFamily).join('|')";
+
+        // Act
+        var none = page.Evaluate(families);
+        page = PreviewPage.OpenGolden(platform, "fonts", steps: 1);
+        var all = page.Evaluate(families);
+
+        // Assert
+        none.ShouldBe("|");
+        all.ShouldBe(string.Join('|', Enumerable.Repeat("app-font-0, system-ui, sans-serif", 4)));
     }
 
     private sealed class EmptyPage : ComponentBase;

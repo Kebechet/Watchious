@@ -150,6 +150,13 @@ within the `BaseSize`.
 
 `EnableDefaultWatchiousImages` set to `false` takes only the files that the project names with `<WatchiousImage Include="..." />`.
 
+## Fonts
+
+The files in `Resources/Fonts` (`.ttf` and `.otf`) are the app's fonts, as MAUI's `MauiFont`.
+[`ConfigureFonts`](https://github.com/Kebechet/Watchious#fonts-of-your-own) gives them the names that a page uses. Wear OS has them as
+assets in `assets/fonts`, watchOS in the app's bundle, and the preview next to its program. `<WatchiousFont Include="../Shared/Inter.ttf" />`
+adds one of another folder, and `EnableDefaultWatchiousFonts` set to `false` takes only those.
+
 ## Files
 
 The files in `Resources/Raw` and its folders go into the app as they are: `IFileSystem.OpenAppPackageFileAsync("plans/week.json")` opens

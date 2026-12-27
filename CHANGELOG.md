@@ -92,6 +92,8 @@ Without the two labels the app has the name that `ApplicationTitle` in the proje
 - `IsFocused` gives a `DigitalCrownRotation`, `Slider`, `Stepper` or `Picker` the crown as the page opens, and tells who has it. A
   `DigitalCrownRotation` also has `Sensitivity`, `IsContinuous`, `IsHapticFeedbackEnabled` and `OnIdle`
   (https://github.com/Kebechet/Watchious/issues/130).
+- `ConfigureFonts` and `FontFamily`: a `Label`, `Button` or `NavigationLink` in a font of the app's own, from its `Resources/Fonts`
+  (https://github.com/Kebechet/Watchious/issues/130).
 - `CheckBox`, and `RadioButton` in a `RadioButtonGroup`, also with a text to tap beside the box
   (https://github.com/Kebechet/Watchious/issues/130).
 - `IsPlaceholder` on every control: grey shapes in place of its texts and pictures while the page loads

@@ -18,13 +18,19 @@ public sealed class FontCollection
     /// The name that a FontFamily has for it, such as "Inter". The file's name without its extension works too.
     /// </param>
     /// <returns>The same collection.</returns>
-    /// <exception cref="ArgumentException">fileName isn't the name of a .ttf or .otf file.</exception>
+    /// <exception cref="ArgumentException">fileName isn't the name of a .ttf or .otf file, or a name has a "=" or a line break.</exception>
     public FontCollection AddFont(string fileName, string? alias = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
         if (!Extensions.Contains(Path.GetExtension(fileName), StringComparer.OrdinalIgnoreCase) || fileName.AsSpan().ContainsAny('/', '\\'))
         {
             throw new ArgumentException($"\"{fileName}\" must be the name of a .ttf or .otf file in Resources/Fonts, without a folder.", nameof(fileName));
+        }
+
+        // They separate the names on their way to the watch.
+        if ((fileName + alias).AsSpan().ContainsAny('=', '\n'))
+        {
+            throw new ArgumentException($"The font \"{alias ?? fileName}\" can't have a \"=\" or a line break in its names.", nameof(alias));
         }
 
         _files[Path.GetFileNameWithoutExtension(fileName)] = fileName;

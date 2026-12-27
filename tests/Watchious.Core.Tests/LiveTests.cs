@@ -288,6 +288,46 @@ public class LiveTests
     }
 
     [Fact]
+    public async Task Fonts_AreTheFilesOfTheApp()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var fonts = Directory.CreateTempSubdirectory("watchious").FullName;
+        byte[] inter = [1, 2, 3];
+        await File.WriteAllBytesAsync(Path.Combine(fonts, "Inter-Regular.ttf"), inter, cancellationToken);
+        await using var server = await StartServerAsync(cancellationToken, fonts: fonts);
+        using var http = new HttpClient { BaseAddress = new Uri($"{server.Urls.First()}/{Token}/") };
+
+        // Act
+        var names = await http.GetFromJsonAsync<string[]>("fonts", cancellationToken);
+        var bytes = await http.GetByteArrayAsync("fonts/Inter-Regular.ttf", cancellationToken);
+        var missing = await http.GetAsync("fonts/Other.ttf", cancellationToken);
+        var outside = await http.GetAsync($"fonts/..%2F{Path.GetFileName(fonts)}%2FInter-Regular.ttf", cancellationToken);
+
+        // Assert
+        names.ShouldBe(["Inter-Regular.ttf"]);
+        bytes.ShouldBe(inter);
+        missing.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        outside.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task Fonts_OfAnAppWithoutAny_AreNone()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var folder = Path.Combine(Directory.CreateTempSubdirectory("watchious").FullName, "Fonts");
+        await using var server = await StartServerAsync(cancellationToken, fonts: folder);
+        using var http = new HttpClient { BaseAddress = new Uri($"{server.Urls.First()}/{Token}/") };
+
+        // Act
+        var names = await http.GetFromJsonAsync<string[]>("fonts", cancellationToken);
+
+        // Assert
+        names.ShouldBeEmpty();
+    }
+
+    [Fact]
     public async Task Images_OfAnAppWithoutAny_AreNone()
     {
         // Arrange
@@ -327,10 +367,11 @@ public class LiveTests
         net.ShouldBe(expected);
     }
 
-    private static async Task<Microsoft.AspNetCore.Builder.WebApplication> StartServerAsync(CancellationToken cancellationToken, string? images = null)
+    private static async Task<Microsoft.AspNetCore.Builder.WebApplication> StartServerAsync(CancellationToken cancellationToken, string? images = null, string? fonts = null)
     {
         var options = new WatchiousLiveOptions { Url = "http://127.0.0.1:0", AccessToken = Token };
         options.ImagesDirectory = images ?? options.ImagesDirectory;
+        options.FontsDirectory = fonts ?? options.FontsDirectory;
         var server = WatchiousLive.Start(CounterApp.CreateWatchiousApp, options);
         await server.StartAsync(cancellationToken);
         return server;
