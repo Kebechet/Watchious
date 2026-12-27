@@ -32,7 +32,7 @@ class Failure(Exception):
 class WearOS:
     PACKAGE = "com.kebechet.watchious.devicetests"
     TAG = "WatchiousTests"
-    KEYS = {"dim": "KEYCODE_SLEEP", "wake": "KEYCODE_WAKEUP"}
+    KEYS = {"dim": "KEYCODE_SLEEP", "wake": "KEYCODE_WAKEUP", "stem1": "KEYCODE_STEM_1", "stem2": "KEYCODE_STEM_2"}
     SPEECH_ENGINE = "secure tts_default_synth"
 
     def __init__(self, logs, apk):

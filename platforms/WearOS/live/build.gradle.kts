@@ -50,4 +50,6 @@ dependencies {
     // The always-on screen (LiveAmbient), in the version of Watchious.Hosts.WearOS, and a lifecycle for it, in the host's.
     implementation("androidx.wear:wear:1.4.0")
     implementation("androidx.lifecycle:lifecycle-runtime:2.9.4")
+    // The watch's extra buttons (LiveHardwareButtons), in the host's version.
+    implementation("androidx.wear:wear-input:1.2.0")
 }

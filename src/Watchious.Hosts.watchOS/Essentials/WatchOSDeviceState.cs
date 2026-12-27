@@ -142,6 +142,23 @@ internal sealed class WatchOSWaterLock : IWaterLock
     }
 }
 
+internal sealed class WatchOSHardwareButtons : IHardwareButtons
+{
+    public event EventHandler<HardwareButtonPressedEventArgs>? ButtonPressed
+    {
+        add
+        {
+        }
+        remove
+        {
+        }
+    }
+
+    public bool IsSupported => false;
+
+    public IReadOnlyList<HardwareButtonInfo> Buttons => [];
+}
+
 internal sealed class WatchOSOffBodySensor : IOffBodySensor
 {
     public event EventHandler<OffBodyChangedEventArgs>? ReadingChanged

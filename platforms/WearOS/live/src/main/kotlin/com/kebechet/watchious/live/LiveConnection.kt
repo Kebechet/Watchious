@@ -126,6 +126,8 @@ internal class LiveConnection(
     // {"watch": {...}}, as LiveWatch.cs reads it. Callable from any thread.
     fun sendFromWatch(message: JSONObject) = send(JSONObject().put("watch", message).toString())
 
+    fun sendHardwareButton(name: String) = send(JSONObject().put("button", name).toString())
+
     // Sensors read more often than the computer can be told, so it gets the latest of each. Callable from any thread.
     fun sendReading(sensor: String, values: DoubleArray) {
         readings[sensor] = values

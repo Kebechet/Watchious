@@ -79,6 +79,7 @@ private fun AppDialog(node: UiNode, isOpen: Boolean, dispatch: EventDispatch) {
         AlertDialog(
             visible = isOpen,
             onDismissRequest = dismiss,
+            modifier = Modifier.passesExtraButtonsOn(),
             title = title,
             text = text,
             content = { items(buttons, key = { it.id }) { ListButton(it, onClick = { click(it) }) } },
@@ -88,6 +89,7 @@ private fun AppDialog(node: UiNode, isOpen: Boolean, dispatch: EventDispatch) {
         AlertDialog(
             visible = isOpen,
             onDismissRequest = dismiss,
+            modifier = Modifier.passesExtraButtonsOn(),
             title = title,
             text = text,
             edgeButton = {
@@ -105,6 +107,7 @@ private fun AppDialog(node: UiNode, isOpen: Boolean, dispatch: EventDispatch) {
         AlertDialog(
             visible = isOpen,
             onDismissRequest = dismiss,
+            modifier = Modifier.passesExtraButtonsOn(),
             title = title,
             text = text,
             confirmButton = {

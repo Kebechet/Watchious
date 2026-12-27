@@ -31,6 +31,7 @@ internal static class WearOSEssentials
         services.AddSingleton<IBattery>(provider => new WearOSBattery(context, provider.GetRequiredService<WatchEvents>()));
         services.AddSingleton<IThermalStatus>(provider => new WearOSThermalStatus(context, provider.GetRequiredService<WatchEvents>()));
         services.AddSingleton<IWaterLock, WearOSWaterLock>();
+        services.AddSingleton<IHardwareButtons>(provider => new WearOSHardwareButtons(context, provider.GetRequiredService<WatchEvents>()));
         services.AddSingleton<IConnectivity>(new WearOSConnectivity(context));
         services.AddSingleton<IPreferences>(new WearOSPreferences(context));
         services.AddSingleton<ISecureStorage>(new WearOSSecureStorage(context));

@@ -2461,7 +2461,7 @@ body.frame {
 }
 
 .frame > header,
-.frame :is(.hint, .simulation) {
+.frame :is(.hint, .simulation, .hardware-buttons) {
     display: none;
 }
 
@@ -2620,7 +2620,7 @@ main.preview {
 }
 
 [data-platform="watchos"] .only-wearos {
-    display: none;
+    display: none !important;
 }
 
 @media (max-width: 860px) {
@@ -2680,6 +2680,70 @@ main.live fieldset {
     color: var(--text);
     font: 300 calc(var(--screen-width) * 0.26) system-ui, sans-serif;
     cursor: pointer;
+}
+
+/* The watch's extra buttons: around it, where PreviewHardwareButtons.cs says, or on live mode's page. */
+.hardware-buttons {
+    display: flex;
+    gap: 8px;
+}
+
+.hardware-buttons > button {
+    padding: 6px 12px;
+    border: 0;
+    border-radius: 6px;
+    background: #4a4a54;
+    color: var(--text);
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.hardware-buttons > button:hover {
+    background: #6a6a76;
+}
+
+.hardware-buttons > button[hidden] {
+    display: none;
+}
+
+.watch > .hardware-buttons > button {
+    --to-the-right: 1;
+    --down: 1;
+    --angle: 30deg;
+    /* Half of the button outside the frame's edge. */
+    --way: calc(var(--screen-width) / 2 + 14px);
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 12px;
+    height: 36px;
+    padding: 0;
+    border-radius: 4px;
+    font-size: 0;
+    transform: translate(-50%, -50%) translate(calc(var(--to-the-right) * var(--way)), calc(var(--down) * var(--screen-height) / 4));
+}
+
+.watch.round > .hardware-buttons > button {
+    transform: translate(-50%, -50%) rotate(var(--angle)) translateX(var(--way));
+}
+
+/* What a click finds, as the button itself is narrow. */
+.watch > .hardware-buttons > button::after {
+    content: "";
+    position: absolute;
+    inset: -6px -10px -6px 0;
+}
+
+.watch > .hardware-buttons > .stem1 {
+    --down: -1;
+    --angle: -30deg;
+}
+
+.watch > .hardware-buttons > .stem3 {
+    --to-the-right: -1;
+    --down: 0;
+    --angle: 180deg;
 }
 
 /* The app's notifications: over the watch, or on live mode's page. */

@@ -40,6 +40,51 @@ public class LiveWatchTests
         ReadValues(host)["Level"].ShouldBe(first["Level"]);
     }
 
+    // https://github.com/Kebechet/Watchious/issues/146
+    [Fact]
+    public async Task ExtraButtons_AreTheWatchsOwn_UntilThePageSimulatesTheWatch()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var server = await StartServerAsync(cancellationToken);
+        using var http = CreateClient(server);
+        using var page = await OpenPageAsync(server, cancellationToken);
+        var watch = new
+        {
+            device = new { isVirtual = false, hardwareButtons = new[] { new { button = 1, label = "Unten rechts", x = 212.5, y = 170.0 } } },
+            settings = new { buttons = "1" },
+            features = new[] { "HardwareButtons" },
+        };
+        var host = await FakeLiveHost.StartAsync(http, "wearos", "/hardware", watch, cancellationToken);
+
+        // Act & Assert
+        await host.ReceiveUntilAsync(() => host.Shows("Unten rechts"), cancellationToken);
+        await host.SendAsync(new { button = "Stem2" }, cancellationToken);
+        await host.ReceiveUntilAsync(() => ReadValues(host)["Laps"] == "1", cancellationToken);
+        ReadValues(host).ShouldNotContainKey("Stem1");
+
+        await SendAsync(page, """{"settings":{"simulated":"true","buttons":"3"}}""", cancellationToken);
+        await SendAsync(page, """{"button":"Stem3"}""", cancellationToken);
+        await host.ReceiveUntilAsync(() => ReadValues(host)["Laps"] == "2", cancellationToken);
+        ReadValues(host)["Stem3"].ShouldBe("Center left");
+    }
+
+    [Fact]
+    public async Task ExtraButtons_OfARealWatchWithoutAny_AreNotSimulated()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var server = await StartServerAsync(cancellationToken);
+        using var http = CreateClient(server);
+        var watch = new { device = new { isVirtual = false }, settings = new { buttons = "0" } };
+
+        // Act
+        var host = await FakeLiveHost.StartAsync(http, "wearos", "/hardware", watch, cancellationToken);
+
+        // Assert
+        await host.ReceiveUntilAsync(() => host.Shows("This watch has none"), cancellationToken);
+    }
+
     [Fact]
     public async Task Page_ChangesOnlyWhatTheWatchDoesntTell_UntilItSimulatesTheWatch()
     {

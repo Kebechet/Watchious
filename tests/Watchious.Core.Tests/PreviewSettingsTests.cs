@@ -51,6 +51,7 @@ public class PreviewSettingsTests
     [InlineData("battery", "full")]
     [InlineData("charging", "yes")]
     [InlineData("heat", "7")]
+    [InlineData("buttons", "4")]
     [InlineData("app", "")]
     [InlineData("accessibility", "LessMotion")]
     [InlineData("colour", "red")]

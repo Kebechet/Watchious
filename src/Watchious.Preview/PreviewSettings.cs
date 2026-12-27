@@ -22,6 +22,7 @@ internal sealed record PreviewSettings
         ["online"] = Flag(settings => settings.IsOnline, (settings, value) => settings with { IsOnline = value }),
         ["app"] = Choice(settings => settings.AppState, (settings, value) => settings with { AppState = value }),
         ["worn"] = Flag(settings => settings.IsWorn, (settings, value) => settings with { IsWorn = value }),
+        ["buttons"] = Number(0, 3, settings => settings.HardwareButtonCount, (settings, value) => settings with { HardwareButtonCount = value }),
         ["speed"] = Number(0, 40, settings => settings.Speed, (settings, value) => settings with { Speed = value }),
         ["heartRate"] = Number(0, 220, settings => settings.HeartRate, (settings, value) => settings with { HeartRate = value }),
         ["gpx"] = new(settings => settings.Route, (settings, text) => settings with { Route = text }),
@@ -75,6 +76,9 @@ internal sealed record PreviewSettings
     public AppState AppState { get; init; }
 
     public bool IsWorn { get; init; } = true;
+
+    // The extra ones of IHardwareButtons.
+    public int HardwareButtonCount { get; init; } = 2;
 
     // Of the user, in kilometres per hour.
     public int Speed { get; init; } = 5;

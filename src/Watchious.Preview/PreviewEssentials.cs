@@ -60,6 +60,8 @@ internal static class PreviewEssentials
         services.AddSingleton<IBarometer>(provider => new PreviewBarometer(watch, Movement(provider), Events(provider), Clock(provider)));
         services.AddSingleton<IOrientationSensor>(provider => new PreviewOrientationSensor(watch, Movement(provider), Events(provider), Clock(provider)));
         services.AddSingleton<IOffBodySensor>(provider => new PreviewOffBodySensor(watch, provider.GetRequiredService<WatchEvents>()));
+        services.AddSingleton(provider => new PreviewHardwareButtons(watch, Events(provider), PreviewLog(provider.GetRequiredService<ILoggerFactory>())));
+        services.AddSingleton<IHardwareButtons>(provider => provider.GetRequiredService<PreviewHardwareButtons>());
         services.AddSingleton<IPedometer>(provider => new PreviewPedometer(
             watch, Movement(provider), provider.GetRequiredService<IPermissions>(), Events(provider), Clock(provider)));
         services.AddSingleton<IDeviceDisplay>(provider => new PreviewDeviceDisplay(

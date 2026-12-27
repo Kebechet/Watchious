@@ -15,6 +15,14 @@ window.watchiousSimulation = (() => {
     }
     const sliders = controls.filter((control) => control.type === "range");
     sliders.forEach((slider) => slider.addEventListener("input", showNumbers));
+    // The watch's extra buttons: on the preview's watch, or on live mode's page.
+    const hardwareButtons = ["Stem1", "Stem2", "Stem3"].map((name) => {
+        const button = part("button", name.toLowerCase(), name);
+        button.title = `Press ${name} (IHardwareButtons)`;
+        button.onclick = () => send({ button: name });
+        return button;
+    });
+    document.getElementById("hardware-buttons").append(...hardwareButtons);
     showNumbers();
 
     function showNumbers() {
@@ -22,6 +30,7 @@ window.watchiousSimulation = (() => {
             const isZero = slider.value === "0" && slider.dataset.zero;
             slider.nextElementSibling.textContent = isZero ? slider.dataset.zero : `${slider.value} ${slider.dataset.unit}`;
         });
+        hardwareButtons.forEach((button, index) => (button.hidden = index >= Number(get("buttons"))));
     }
 
     function controlsOf(name) {

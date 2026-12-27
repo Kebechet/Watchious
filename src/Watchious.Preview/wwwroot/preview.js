@@ -147,6 +147,7 @@ function showWatch() {
     watch.style.setProperty("--screen-width", `${shownWatch.width}px`);
     watch.style.setProperty("--screen-height", `${shownWatch.height}px`);
     watch.style.setProperty("--screen-corner", `${shownWatch.corner}px`);
+    watch.classList.toggle("round", shownWatch.isRound === true);
     ["top", "side", "bottom"].forEach((side, index) => watch.style.setProperty(`--screen-margin-${side}`, `${shownWatch.margins?.[index] ?? 0}px`));
     watchPicker.replaceChildren(...watches.map((candidate) => {
         const option = element("option");
