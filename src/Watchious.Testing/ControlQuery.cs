@@ -1,5 +1,6 @@
 using System.Reflection;
 using Watchious.Controls;
+using Watchious.Controls.Shapes;
 
 namespace Watchious.Testing;
 
@@ -102,6 +103,12 @@ internal sealed class ControlQuery
         if (_type.IsGenericType)
         {
             return _type.Name.Split('`')[0] == node.Type;
+        }
+
+        // The tree says that it is one, but not which.
+        if (_type == typeof(Shape) || _type.IsSubclassOf(typeof(Shape)))
+        {
+            return node.Type == nameof(Shape);
         }
 
         // "Label", and "Wear.TimeText". A page and a dialog are no controls.

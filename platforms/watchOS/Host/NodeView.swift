@@ -89,6 +89,8 @@ struct NodeView: View {
             LabeledContentNode(node: node, store: store)
         case "Image":
             ImageNode(node: node)
+        case "Shape":
+            ShapeNode(node: node)
         case "ProgressView":
             ProgressViewNode(node: node)
         case "Picker":

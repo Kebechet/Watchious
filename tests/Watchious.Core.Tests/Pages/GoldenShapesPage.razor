@@ -1,0 +1,86 @@
+@* Each shape with a color or a gradient, the ways a path gets into a size, the ends, corners and dashes of lines, rings that move to other
+   values, shapes as wide as their place, and as placeholders. *@
+@using Watchious.Controls.Shapes
+@inherits GoldenPage
+
+@switch (State.Step)
+{
+    case 0:
+        <VStack Spacing="6">
+            <HStack Spacing="6">
+                <Rectangle Fill="Colors.Red" />
+                <RoundRectangle CornerRadius="@(new(0, 6, 12, 40))" Fill="Colors.SteelBlue" Stroke="Colors.White" StrokeThickness="2" />
+                <Ellipse Fill="@(new RadialGradientBrush([new(Colors.Yellow, 0), new(Colors.Red, 1)]))" />
+            </HStack>
+            <HStack Spacing="6">
+                <Arc StartAngle="-120" SweepAngle="240" Stroke="ThemeColors.Primary" StrokeThickness="6" StrokeLineCap="PenLineCap.Round" />
+                <Arc SweepAngle="-90" Fill="Colors.Green" WidthRequest="50" HeightRequest="30" />
+                <Ellipse WidthRequest="30" HeightRequest="50" StrokeThickness="4"
+                         Stroke="@(new LinearGradientBrush([new(Colors.Lime, 0), new(Colors.Blue, 1)]))" />
+            </HStack>
+            <HStack Spacing="6">
+                <Line X2="60" Y2="20" Stroke="Colors.Orange" StrokeThickness="3" />
+                <Path Data="M 0 20 C 10 -10 20 50 30 20 S 50 20 60 0 Z" Fill="Colors.Teal" Stroke="Colors.White" />
+            </HStack>
+        </VStack>
+        break;
+    case 1:
+        <Grid ColumnSpacing="6" RowSpacing="6">
+            <GridRow>
+                <Path Data="@Drop" Fill="Colors.SteelBlue" Stroke="Colors.White" BackgroundColor="Colors.DimGray" WidthRequest="60" HeightRequest="40" />
+                <Path Data="@Drop" Aspect="Stretch.Fill" Fill="Colors.SteelBlue" Stroke="Colors.White" BackgroundColor="Colors.DimGray" WidthRequest="60" HeightRequest="40" />
+            </GridRow>
+            <GridRow>
+                <Path Data="@Drop" Aspect="Stretch.Uniform" Fill="Colors.SteelBlue" Stroke="Colors.White" BackgroundColor="Colors.DimGray" WidthRequest="60" HeightRequest="40" />
+                <Path Data="@Drop" Aspect="Stretch.UniformToFill" Fill="Colors.SteelBlue" Stroke="Colors.White" BackgroundColor="Colors.DimGray" WidthRequest="60" HeightRequest="40" />
+            </GridRow>
+            <GridRow>
+                <Path Data="@Star" Fill="Colors.Gold" />
+                <Path Data="@("F1 " + Star)" Fill="Colors.Gold" />
+            </GridRow>
+        </Grid>
+        break;
+    case 2:
+        <VStack Spacing="8">
+            <Line X1="5" X2="115" Y1="5" Y2="5" Stroke="Colors.White" StrokeThickness="8" />
+            <Line X1="5" X2="115" Y1="5" Y2="5" Stroke="Colors.White" StrokeThickness="8" StrokeLineCap="PenLineCap.Square" />
+            <Line X1="5" X2="115" Y1="5" Y2="5" Stroke="Colors.White" StrokeThickness="8" StrokeLineCap="PenLineCap.Round" />
+            <Line X2="120" Y1="2" Y2="2" Stroke="Colors.White" StrokeThickness="3" StrokeDashArray="@([4, 2])" />
+            <Line X1="2" X2="118" Y1="2" Y2="2" Stroke="Colors.White" StrokeThickness="4" StrokeDashArray="@([0, 2])" StrokeLineCap="PenLineCap.Round" />
+            <HStack Spacing="12">
+                <Path Data="M 4 34 L 14 6 L 24 34" Stroke="Colors.White" StrokeThickness="6" />
+                <Path Data="M 4 34 L 14 6 L 24 34" Stroke="Colors.White" StrokeThickness="6" StrokeLineJoin="PenLineJoin.Bevel" />
+                <Path Data="M 4 34 L 14 6 L 24 34" Stroke="Colors.White" StrokeThickness="6" StrokeLineJoin="PenLineJoin.Round" />
+            </HStack>
+        </VStack>
+        break;
+    case 3:
+    case 4:
+        <ZStack>
+            <Ellipse Stroke="@(Color.FromRgba(255, 45, 85, 60))" StrokeThickness="12" WidthRequest="110" HeightRequest="110" />
+            <Arc SweepAngle="@(State.Step == 3 ? 100 : 300)" Stroke="@(State.Step == 3 ? Colors.Red : Colors.Orange)" StrokeThickness="12" StrokeLineCap="PenLineCap.Round"
+                 WidthRequest="110" HeightRequest="110" Animation="Animation.Default" />
+            <Ellipse Stroke="@(Color.FromRgba(50, 215, 75, 60))" StrokeThickness="12" WidthRequest="80" HeightRequest="80" />
+            <Arc SweepAngle="@(State.Step == 3 ? 200 : 40)" Stroke="Colors.Lime" StrokeThickness="@(State.Step == 3 ? 12 : 6)" StrokeLineCap="PenLineCap.Round"
+                 WidthRequest="80" HeightRequest="80" Animation="Animation.Default" />
+        </ZStack>
+        break;
+    case 5:
+        <List>
+            <Rectangle Fill="Colors.SteelBlue" HeightRequest="4" HorizontalOptions="LayoutOptions.Fill" />
+            <HStack Spacing="8">
+                <Ellipse Fill="Colors.Lime" WidthRequest="12" HeightRequest="12" Description="Online" />
+                <Label>Watch</Label>
+            </HStack>
+            <HStack Spacing="8" IsPlaceholder="true">
+                <Ellipse Fill="Colors.Lime" WidthRequest="30" HeightRequest="30" />
+                <Rectangle Stroke="Colors.Lime" WidthRequest="60" HeightRequest="20" />
+            </HStack>
+        </List>
+        break;
+}
+
+@code {
+    private const string Drop = "M 15 5 C 15 5 5 20 5 30 A 10 10 0 0 0 25 30 C 25 20 15 5 15 5 Z";
+    private const string Star = "M 20 0 L 32 38 L 0 14 L 40 14 L 8 38 Z";
+}

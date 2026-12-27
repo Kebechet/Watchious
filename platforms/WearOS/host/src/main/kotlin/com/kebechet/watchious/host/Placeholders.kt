@@ -37,7 +37,7 @@ internal fun UiNode.isPlaceholder(): Boolean = attribute("IsPlaceholder") == "tr
 private const val BLOCK_ALPHA = 0.2f
 
 // These draw themselves, so one block stands for all that is in them.
-private val WHOLE_BLOCKS = setOf("Gauge", "ProgressView", "Slider", "Stepper", "Picker", "NativeView")
+private val WHOLE_BLOCKS = setOf("Gauge", "ProgressView", "Slider", "Stepper", "Picker", "NativeView", "Shape")
 
 internal val PICTURE_BLOCK = RoundedCornerShape(6.dp)
 

@@ -170,6 +170,11 @@ private fun RenderView(node: UiNode, dispatch: EventDispatch, parent: LayoutPare
         "SectionHeader" -> SectionHeader(node, isListTitle = false, dispatch)
         "SectionFooter" -> SectionFooter(node, dispatch)
         "Image" -> WatchImage(node, parent, if (pageHeight != null && node.isPicture()) modifier.then(pageHeight.pictureHeight) else modifier)
+        "Shape" -> {
+            val width = if (node.horizontalOptions() == LayoutOption.FILL) fillWidth else Modifier
+            val height = if (parent == LayoutParent.PAGE && node.verticalOptions() == LayoutOption.FILL) Modifier.fillMaxHeight() else Modifier
+            WatchShape(node, modifier.then(width).then(height))
+        }
         "ProgressView" -> WatchProgressView(node, modifier, fillWidth)
         "Gauge" -> WatchGauge(node, modifier)
         "Picker" -> WatchPicker(node, dispatch, modifier, fillWidth)
