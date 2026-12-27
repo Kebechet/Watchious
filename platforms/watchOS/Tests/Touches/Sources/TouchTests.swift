@@ -105,13 +105,12 @@ final class TouchTests: XCTestCase {
         takePicture("row")
 
         activity.tap()
-        // It opens where the chosen one is, "Running".
-        let withRoute = control("Run with route")
-        XCTAssertTrue(withRoute.waitForExistence(timeout: 5))
+        let archery = control("Archery")
+        XCTAssertTrue(archery.waitForExistence(timeout: 5))
         takePicture("options")
-        withRoute.tap()
+        archery.tap()
 
-        waitUntil { "\(activity.label) \(activity.value ?? "")".contains("Run with route") }
+        waitUntil { "\(activity.label) \(activity.value ?? "")".contains("Archery") }
     }
 
     func testTheCrownTurnsTheWheelThatWasTouched() {
@@ -181,11 +180,12 @@ final class TouchTests: XCTestCase {
 
         control("Style: Automatic").tap()
         XCTAssertTrue(control("Style: Plain").waitForExistence(timeout: 5))
-        let place = control("Along the river").frame.minY
+        // The rows below the screen can't be found.
+        XCTAssertFalse(control("Easy run").exists)
         pull(by: -60)
         takePicture("scrolled")
 
-        XCTAssertLessThan(control("Along the river").frame.minY, place - 20)
+        XCTAssertTrue(control("Easy run").waitForExistence(timeout: 5))
     }
 
     // Until the page shows the text, or any.
