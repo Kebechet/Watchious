@@ -8,38 +8,59 @@ struct PickerNode: View {
     let node: UiNode
     let store: WatchiousStore
     @Environment(\.watchiousIsInList) private var isInList
+    @Environment(\.watchiousIsListRow) private var isListRow
+    @Environment(\.isEnabled) private var isEnabled
     @Environment(\.appTheme) private var theme
     @ScaledMetric(relativeTo: .body) private var height: CGFloat = wheelHeight
 
     var body: some View {
         let items = self.items
         let selection = selection(count: items.count)
-        let selected = items.isEmpty ? nil : items[selection.wrappedValue]
+        let selected = items.isEmpty ? "" : items[selection.wrappedValue]
+        let title = node.attribute("Text") ?? ""
         let color = node.textColor(in: theme)
-        let picker = Picker(node.attribute("Text") ?? "", selection: selection) {
-            ForEach(items.indices, id: \.self) { index in
-                Text(items[index]).tag(index)
-            }
+        let options = ForEach(items.indices, id: \.self) { index in
+            Text(items[index]).tag(index)
         }
         if isRow {
+            // The row takes a color only from its own texts, and dims only those without one.
+            let opacity = isEnabled || color == nil ? 1 : disabledOpacity
+            Picker(selection: selection) {
+                options
+            } label: {
+                Text(title.isEmpty ? selected : title)
+                    .foregroundStyle(ifSet: color)
+                    .opacity(opacity)
+            } currentValueLabel: {
+                if !title.isEmpty {
+                    Text(selected)
+                        .foregroundStyle(ifSet: color?.opacity(0.6))
+                        .opacity(opacity)
+                }
+            }
+            .pickerStyle(.navigationLink)
             // A Description takes the place of all its texts, also of the chosen one.
-            picker
-                .pickerStyle(.navigationLink)
-                .foregroundStyle(ifSet: color)
-                .accessibilityValue(Text(selected ?? ""), isEnabled: selected != nil && node.attribute("Description") != nil)
+            .accessibilityValue(Text(selected), isEnabled: !selected.isEmpty && node.attribute("Description") != nil)
+            .background {
+                if !isListRow, let background = BackgroundStyle(of: node, in: theme) {
+                    FillView(node: node, style: background, shape: Capsule(style: .continuous))
+                }
+            }
         } else {
             // A wheel the crown turns under its title, as on Wear OS. SwiftUI's wheel shows the title only while it
             // has the crown, and a stack gives it almost no height of its own: the choices were a thin bar.
             VStack(spacing: 2) {
-                if let title = node.attribute("Text"), !title.isEmpty {
+                if !title.isEmpty {
                     WholeWords(title)
                         // The wheel says it.
                         .accessibilityHidden(true)
                 }
-                picker
-                    .pickerStyle(.wheel)
-                    .labelsHidden()
-                    .frame(height: node.number("HeightRequest") == nil ? height : nil)
+                Picker(title, selection: selection) {
+                    options
+                }
+                .pickerStyle(.wheel)
+                .labelsHidden()
+                .frame(height: node.number("HeightRequest") == nil ? height : nil)
             }
             .foregroundStyle(ifSet: color)
         }
