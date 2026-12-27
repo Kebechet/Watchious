@@ -851,6 +851,20 @@ if [ "$WATCHOS" != true ]; then
     "$aapt2" dump resources "$apk" | tr -d '\r' | grep -F watchious_card_steps_preview > /dev/null \
         || fail "the build didn't draw the picture of the card of docs/system-integration.md for the watch's list of Tiles."
     echo "== docs/system-integration.md: its complication, card, Tile and ongoing activity compile, and are in the manifest"
+    # What a run asks the watch for, from a stand-in for adb: an app starts only on a watch.
+    mkdir -p "$WORK_ABS/adb-show"
+    printf '#!/bin/sh\necho "$*" >> "%s"\necho 42\n' "$WORK_ABS/adb-show/asked.txt" > "$WORK_ABS/adb-show/adb"
+    printf '@echo %%*>> "%%~dp0asked.txt"\r\n@echo 42\r\n' > "$WORK_ABS/adb-show/adb.cmd"
+    chmod +x "$WORK_ABS/adb-show/adb"
+    adb_exe=adb
+    case "$(uname -s)" in MINGW*|MSYS*) adb_exe=adb.cmd ;; esac
+    run show-on-watch "$DOTNET" msbuild "$WORK/MyWatchApp/MyWatchApp.csproj" -nologo -p:TargetFramework=$FRAMEWORK-android \
+        "-t:_WatchiousNoteRunStart;_WatchiousShowOnWatch" "-p:AdbToolPath=$WORK_ABS/adb-show" "-p:AdbToolExe=$adb_exe" \
+        -p:WatchiousShowTile=steps -p:WatchiousShowComplication=steps -p:WatchiousComplicationSlot=2
+    asked="$(tr -d '"\r' < "$WORK_ABS/adb-show/asked.txt" | sed 's/.*sh -s //;s/ *$//')"
+    [ "$asked" = "$(printf 'time\ncomplication com.companyname.mywatchapp steps 42 2 ShortText\ntile com.companyname.mywatchapp steps 42')" ] \
+        || fail "a run with WatchiousShowTile and WatchiousShowComplication doesn't ask the watch for them ($asked; log: $LOGS/show-on-watch.log)."
+    echo "== a run asks the watch to show the Tile and the complication"
     merged="$(find "$WORK_ABS/MyWatchApp/obj/Debug" -path '*/android/AndroidManifest.xml' | head -1)"
     grep -qF 'android:dataExtractionRules="@xml/my_rules"' "$merged" && grep -qF 'android:fullBackupContent="@xml/watchious_backup_rules"' "$merged" \
         || fail "an app with backup rules of its own doesn't keep them ($merged)."

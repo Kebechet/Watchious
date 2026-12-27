@@ -181,8 +181,8 @@ from the app's own resources, as on its pages.
 
 - **The preview** and [live mode](../README.md#preview-inspector-and-live-mode) have a part "Watch face" beside the watch. It
   shows each complication in the places of its types, and a click on one is a tap.
-- **On a watch**, run the app once, press long on the watch face, and edit it. ⚠️ Live mode's app on the watch has no
-  complications.
+- **On a watch**, run the app once, press long on the watch face, and edit it. On Wear OS
+  [the run can do it](#working-on-complications-and-cards). ⚠️ Live mode's app on the watch has no complications.
 - **In the simulator**, the Smart Stack shows a `LongText`: press the crown, turn it until the end of the stack, and tap "Edit"
   and "+".
 
@@ -276,14 +276,44 @@ another one, such as a screenshot of the Tile with rows, name one of the app's i
 
 - **The preview** and [live mode](../README.md#preview-inspector-and-live-mode) have a part "Tiles and Smart Stack" beside the watch, where a
   click on a card or a button is a tap.
-- **On Wear OS**, run the app once, swipe left on the watch face until the last Tile, and add the app's. ⚠️ The watch asks for a Tile about
-  every 20 seconds at the most, so after several updates in a row it shows the last one a moment later.
+- **On Wear OS**, run the app once, swipe left on the watch face until the last Tile, and add the app's, or let
+  [the run do it](#working-on-complications-and-cards). ⚠️ The watch asks for a Tile about every 20 seconds at the most, so after several
+  updates in a row it shows the last one a moment later.
 - **On an Apple Watch**, press the crown, turn it until the end of the Smart Stack, and tap "Edit" and "+". ⚠️ The card is in the same
   extension as the complications, so a real watch needs [the same App ID, App Group and
   profile](#on-a-real-apple-watch-and-in-the-app-store).
 
 A card that looks different is the platform's own: [a Tile in C#](#a-tile-of-your-own-on-wear-os), and [a widget in
 Swift](#a-widget-of-your-own-on-an-apple-watch).
+
+## Working on complications and cards
+
+To see a change, nobody has to build the app, install it and edit the watch face each time:
+
+1. **The preview** shows both beside the watch, and a click is a tap: each complication under "Watch face" in the places of its types, and
+   each card under "Tiles and Smart Stack", as a Tile and as a card of the Smart Stack. ‹, › and the slider go through the entries, so a
+   countdown or a ring shows as it will be then. With `dotnet watch -f net10.0`, a change to the C# class shows at once.
+2. **On Wear OS**, a run can put it on the watch, a real one or an emulator:
+
+   ```bash
+   dotnet build -t:Run -f net10.0-android -p:WatchiousShowTile=steps
+   dotnet build -t:Run -f net10.0-android -p:WatchiousShowComplication=steps -p:WatchiousComplicationSlot=2
+   ```
+
+   - The first adds the app's Tile to the watch's Tiles and shows it. The second puts the complication on the watch face that is on the
+     watch, in place of what was in the slot there. ⚠️ Each watch face numbers its slots itself. Without the property it is slot 0.
+   - The name is the `Include` of the item, or the class of [a service of your own](#a-tile-of-your-own-on-wear-os), such as `StepsTile`.
+   - A complication has the first of its `Types` there. `-p:WatchiousComplicationType=RangedValue` takes another one.
+   - ⚠️ `dotnet run` doesn't do this.
+3. **On an Apple Watch**, put it on the watch face or into the Smart Stack once, by hand. A Debug build asks the app's C# for new entries at
+   every start, so from then on each run shows the change. [A widget in Swift](#a-widget-of-your-own-on-an-apple-watch) isn't C#, and a
+   launch argument asks it for a new timeline:
+
+   ```bash
+   dotnet build -t:Run -f net10.0-watchos -p:WatchiousLaunchArguments=--watchious-reload-widgets
+   ```
+4. **What a watch really has** the [inspector](../README.md#preview-inspector-and-live-mode) shows: the entries that the app on it has
+   stored, with the times. "Update all" asks the app's classes again.
 
 ## Wear OS: Tiles of your own and ongoing activities in C#
 
@@ -368,12 +398,10 @@ public sealed class StepsTile : TileService
 - ⚠️ `MetadataPreviewKey` names the picture that the user sees when they choose a Tile. Google's review wants a picture of the
   Tile there ([WO-V10](https://developer.android.com/docs/quality-guidelines/wear-app-quality)), so take a screenshot of it in
   place of the icon.
-- To see it, find the name of the service and add it from the computer. `show-tile` takes the number that `add-tile` answers:
+- To see it, run the app with the name of its class:
 
   ```bash
-  adb shell cmd package query-services --components -a androidx.wear.tiles.action.BIND_TILE_PROVIDER
-  adb shell am broadcast -a com.google.android.wearable.app.DEBUG_SURFACE --es operation add-tile --ecn component <the name>
-  adb shell am broadcast -a com.google.android.wearable.app.DEBUG_SYSUI --es operation show-tile --ei index 0
+  dotnet build -t:Run -f net10.0-android -p:WatchiousShowTile=StepsTile
   ```
 
 ### An ongoing activity on Wear OS

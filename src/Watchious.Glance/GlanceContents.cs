@@ -54,14 +54,9 @@ internal abstract class GlanceContents : IHostedService, IInspectedGlance, IDisp
                 $"The app's project has the {Noun} \"{missing}\", but the app doesn't say what it shows. Call builder.{AddMethod}<...>(\"{missing}\").");
         }
 
-        var events = _services.GetRequiredService<WatchEvents>();
         var stamp = Stamp;
-        foreach (var id in _turns.Keys.Where(id => _updatesAllAtStart || GlanceStamp.Read(_surface.Read(id)) != stamp))
-        {
-            // The app's start doesn't wait for them, and nobody but the app's error path hears of a provider that fails.
-            _ = Task.Run(() => events.RunAsync(() => UpdateAsync(id, _stopping.Token), $"{ProviderName} of {id}"), CancellationToken.None);
-        }
-
+        UpdateInBackground(_turns.Keys.Where(id => _updatesAllAtStart || GlanceStamp.Read(_surface.Read(id)) != stamp));
+        GlanceHotReload.CodeChanged += OnCodeChanged;
         return Task.CompletedTask;
     }
 
@@ -73,6 +68,7 @@ internal abstract class GlanceContents : IHostedService, IInspectedGlance, IDisp
 
     public void Dispose()
     {
+        GlanceHotReload.CodeChanged -= OnCodeChanged;
         _stopping.Cancel();
     }
 
@@ -113,6 +109,21 @@ internal abstract class GlanceContents : IHostedService, IInspectedGlance, IDisp
     protected virtual IReadOnlyList<string>? TypesOf(string id)
     {
         return null;
+    }
+
+    private void OnCodeChanged()
+    {
+        UpdateInBackground(_turns.Keys);
+    }
+
+    // The app's start doesn't wait for them, and nobody but the app's error path hears of a provider that fails.
+    private void UpdateInBackground(IEnumerable<string> ids)
+    {
+        var events = _services.GetRequiredService<WatchEvents>();
+        foreach (var id in ids)
+        {
+            _ = Task.Run(() => events.RunAsync(() => UpdateAsync(id, _stopping.Token), $"{ProviderName} of {id}"), CancellationToken.None);
+        }
     }
 
     private InspectedGlance Inspect(string id, string data)

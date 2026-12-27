@@ -337,7 +337,7 @@ public sealed class ComplicationTests
         return [new ComplicationEntry(id)];
     }
 
-    private static ServiceProvider CreateServices(params (string Id, Func<IReadOnlyList<ComplicationEntry>> GetEntries)[] complications)
+    internal static ServiceProvider CreateServices(params (string Id, Func<IReadOnlyList<ComplicationEntry>> GetEntries)[] complications)
     {
         return CreateServices(null, complications);
     }

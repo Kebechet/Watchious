@@ -185,6 +185,9 @@ Without the two labels the app has the name that `ApplicationTitle` in the proje
 - **Tiles and Smart Stack cards from C#:** the same package makes a card with a ring, a text or rows, and buttons that open pages. It is a Tile
   on Wear OS and is in the Smart Stack of an Apple Watch. The build also draws the picture for Wear OS's list of Tiles, and the preview shows
   the cards ([how](docs/system-integration.md#cards), https://github.com/Kebechet/Watchious/issues/62).
+- **Complications and cards without the detour over the watch face:** the preview goes through their entries and shows a card as both watches
+  do, a run on Wear OS puts the Tile or the complication on the watch, and the inspector shows what a watch has stored
+  ([how](docs/system-integration.md#working-on-complications-and-cards), https://github.com/Kebechet/Watchious/issues/158).
 - **Widgets of your own on an Apple Watch**, written in Swift: `WatchiousWatchOSExtension` names the folder, and the build compiles, signs
   and packs the widget extension with the app
   ([how](docs/system-integration.md#a-widget-of-your-own-on-an-apple-watch), https://github.com/Kebechet/Watchious/issues/60).
