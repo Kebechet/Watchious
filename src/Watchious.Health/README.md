@@ -10,8 +10,8 @@ on Apple Watch and native Compose on Wear OS, and the app's C# runs on the watch
 
 What a watch app does with health data: permissions, live workouts with heart rate, calories, distance, pace, route, laps and goals, the
 heart rate without a workout, and today's steps, distance, floors and energy, with HealthKit on watchOS and Health Services on Wear OS.
-On an Apple Watch also several sports in one workout, heart rate zones, and what it keeps in Health: the steps of the last days,
-sleep, the rings, mindful sessions and more.
+On an Apple Watch also several sports in one workout, heart rate zones, plans for its Workout app, and what it keeps in Health: the
+steps of the last days, sleep, the rings, mindful sessions and more.
 It has [Kebechet.Maui.Health](https://github.com/Kebechet/Maui.Health)'s service names
 (`IHealthService`, `Activity.Start/Pause/Resume/End`) and its types, from the MAUI-free `Kebechet.Types.Health`
 (`WorkoutDto`, `HeartRateDto`, `ActivityType`, `WorkoutSession`...), so a watch workout reaches a phone app that uses
@@ -231,6 +231,63 @@ await Health.WriteHealthData(new WorkoutEffortWriteData { WorkoutId = workout.Id
 
 ⚠️ On Wear OS `BeginActivity`, both `GetDetails`, `GetHeartRateZones` and saving an effort throw `FeatureNotSupportedException`. A
 triathlon there is three workouts.
+
+## Plans for the Apple Watch's Workout app
+
+An app that plans training doesn't have to record it: an Apple Watch's own Workout app takes the plan and runs it, with its metrics,
+alerts and route.
+
+```csharp
+var plan = new CustomWorkoutPlan
+{
+    ActivityType = ActivityType.Running,
+    Place = WorkoutPlace.Outdoor,
+    Name = "6 × 400 m",
+    WarmUp = new() { Goal = WorkoutGoal.Time(TimeSpan.FromMinutes(10)) },
+    Blocks =
+    [
+        new()
+        {
+            Repeat = 6,
+            Steps =
+            [
+                new() { Goal = WorkoutGoal.Distance(400), Alert = WorkoutAlert.HeartRateZone(4) },
+                new() { Goal = WorkoutGoal.Time(TimeSpan.FromSeconds(90)), IsRecovery = true },
+            ],
+        },
+    ],
+    CoolDown = new(),
+};
+```
+
+A step without a goal lasts until the user ends it. `SingleGoalWorkoutPlan`, `PacerWorkoutPlan` and `SwimBikeRunWorkoutPlan` are the other
+kinds. `IAppleWorkoutPlanService` takes each of them, now or for a day:
+
+```razor
+@inject IAppleWorkoutPlanService Plans
+
+@code {
+    private async Task StartNowAsync()
+    {
+        await Plans.OpenInWorkoutApp(plan);
+    }
+
+    private async Task PlanAsync()
+    {
+        await Plans.Schedule(plan, DateTime.Today.AddDays(1).AddHours(7));
+    }
+}
+```
+
+- `OpenInWorkoutApp` leaves the app: the Workout app comes with the plan, and the user starts it there.
+- `Schedule` asks the user the first time, and throws a `PermissionException` when they refuse. The plan then waits in the Workout app
+  under the app's name.
+- `GetScheduled` has the app's plans, and tells with `IsComplete` which are done. `Remove` and `MarkComplete` take one of them. The watch
+  keeps only `MaximumScheduled`, so an app removes the old ones.
+- The Workout app doesn't take every goal and alert for every activity. For one that it doesn't take, both calls throw a
+  `NotSupportedException` that names the goal or the alert.
+
+⚠️ Only an Apple Watch has it. On Wear OS and in the preview `IsSupported` is false, and the calls throw `FeatureNotSupportedException`.
 
 ## The route
 
