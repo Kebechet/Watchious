@@ -1,11 +1,11 @@
 name: Extension experiment
 on:
   push:
-    branches: ["experiment/extension-11"]
+    branches: ["experiment/extension-13"]
 permissions:
   contents: read
 concurrency:
-  group: extension-experiment-11
+  group: extension-experiment-13
   cancel-in-progress: true
 jobs:
   extension:
@@ -42,16 +42,14 @@ jobs:
           echo "== again"
           touch started
           dotnet build "$SAMPLE" -f net10.0-watchos -nologo | grep -i "extension\|Elapsed" || true
-      - name: Install it
+      - name: Install it, as other tests do
         run: |
-          set -euo pipefail
           device="$(xcrun simctl list devices available | grep 'Apple Watch SE 3 (40mm)' | grep -oE '[0-9A-F-]{36}' | head -1)"
-          [ -n "$device" ]
-          xcrun simctl boot "$device"
           xcrun simctl bootstatus "$device" -b | tail -1
           xcrun simctl install "$device" samples/Watchious.Samples.Counter.App/bin/Debug/net10.0-watchos/iossimulator-arm64/*.app
           xcrun simctl launch "$device" com.kebechet.watchious.counter.watchkitapp
-          sleep 60
+          sleep 30
+      - run: bash .github/scripts/watchos-touches.sh samples/Watchious.Samples.Counter.App/bin/Debug/net10.0-watchos/iossimulator-arm64/*.app "$RUNNER_TEMP/out"
       - name: What the system says about the extension
         if: always()
         run: |
