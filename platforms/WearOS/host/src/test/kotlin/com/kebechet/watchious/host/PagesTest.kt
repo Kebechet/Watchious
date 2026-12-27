@@ -90,6 +90,7 @@ internal class PagesTest(private val folder: String, private val name: String, p
             }
         }
         compose.waitForIdle()
+        scrollToTop()
 
         val pictures = mutableListOf<Bitmap>()
         do {
@@ -218,6 +219,17 @@ internal class PagesTest(private val folder: String, private val name: String, p
         compose.runOnUiThread { target.config[SemanticsActions.ScrollBy].action!!(0f, pixels * 0.2f) }
         compose.waitForIdle()
         return true
+    }
+
+    // Where a page with StartsAtEnd isn't yet.
+    private fun scrollToTop() {
+        for (node in nodes()) {
+            val range = node.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange) ?: continue
+            if (range.value() > 0 && SemanticsActions.ScrollBy in node.config && !node.isInWheel()) {
+                compose.runOnUiThread { node.config[SemanticsActions.ScrollBy].action!!(0f, -pixels * 100f) }
+                compose.waitForIdle()
+            }
+        }
     }
 
     private fun joined(pictures: List<Bitmap>): Bitmap {

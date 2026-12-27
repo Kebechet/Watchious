@@ -38,6 +38,7 @@ public abstract class WatchScreen : IAsyncDisposable
     private readonly WatchScreenOptions _options;
     private HostTree _tree = new();
     private readonly List<Exception> _errors = [];
+    private HashSet<(UiNode Node, string EventName, string Id)> _scrollRequests = [];
     private TaskCompletionSource _changed = NewSignal();
 
     private protected WatchScreen(WatchScreenOptions options)
@@ -387,6 +388,15 @@ public abstract class WatchScreen : IAsyncDisposable
         }
 
         SignalChange();
+    }
+
+    // Under the lock. The ones that are new since the last call.
+    private protected IReadOnlyList<ScrollRequest> TakeScrollRequests()
+    {
+        var requests = ScrollRequest.FindAll(_tree.Root);
+        var added = requests.Where(request => !_scrollRequests.Contains((request.Node, request.EventName, request.Id))).ToList();
+        _scrollRequests = [.. requests.Select(request => (request.Node, request.EventName, request.Id))];
+        return added;
     }
 
     private protected void AddError(Exception exception)

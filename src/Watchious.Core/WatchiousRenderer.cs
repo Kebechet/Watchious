@@ -45,6 +45,12 @@ public sealed class WatchiousRenderer : Renderer
     public IReadOnlyCollection<string> CoveringElementTypes { get; init; } = [];
 
     /// <summary>
+    /// The names of the events that the host sends by itself, as an answer to what the app wanted from it ("scrolledto" in
+    /// Watchious.Controls). They also come through from a covered element.
+    /// </summary>
+    public IReadOnlyCollection<string> AnswerEventNames { get; init; } = [];
+
+    /// <summary>
     /// The types of elements that join the text in them ("Label" in Watchious.Controls), so that the space in "@Count @Unit"
     /// counts.
     /// </summary>
@@ -89,7 +95,7 @@ public sealed class WatchiousRenderer : Renderer
     {
         return Dispatcher.InvokeAsync(() =>
         {
-            if (_tree.IsCovered(eventHandlerId, CoveringElementTypes))
+            if (!AnswerEventNames.Contains(eventName) && _tree.IsCovered(eventHandlerId, CoveringElementTypes))
             {
                 _logger.LogDebug("Dropped the {EventName} event of a covered element (handler {EventHandlerId}).", eventName, eventHandlerId);
                 return Task.CompletedTask;

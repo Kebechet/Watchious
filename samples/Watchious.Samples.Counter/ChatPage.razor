@@ -1,0 +1,62 @@
+@page "/chat"
+@inherits PageBase
+
+<List @ref="list" StartsAtEnd="true">
+    <Button Text="Newest" Icon="Icon.ChevronDown" OnClick="() => list.ScrollToEndAsync()" />
+    @foreach (var message in messages)
+    {
+        @if (message == firstUnread)
+        {
+            <Label @ref="unread" Style="TextStyle.Footnote" HorizontalOptions="LayoutOptions.Center">Unread</Label>
+        }
+        <Card @key="message" Title="@message.From" Style="@(message.From == "You" ? CardStyle.Outlined : CardStyle.Filled)">
+            <Label>@message.Text</Label>
+        </Card>
+    }
+    <Button Text="On my way" Icon="Icon.Run" OnClick="SendAsync" />
+    <Button Text="Unread" Icon="Icon.ChevronUp" OnClick="() => unread.ScrollIntoViewAsync(ScrollToPosition.Start)" />
+</List>
+
+@code {
+    private readonly List<Message> messages =
+    [
+        new("Peter", "Are you running today?"),
+        new("You", "Yes, at six"),
+        new("Peter", "By the river?"),
+        new("You", "As always"),
+        new("Peter", "Anna comes along, she is new here"),
+        new("You", "Good, the more the better"),
+        new("Anna", "How far do you run?"),
+        new("Peter", "Ten kilometers"),
+        new("Anna", "I have never run that far"),
+        new("Peter", "Then we take the short way back"),
+        new("Anna", "We are at the bridge"),
+        new("Peter", "Where are you?"),
+    ];
+
+    private Message firstUnread = null!;
+    private List list = null!;
+    private Label unread = null!;
+
+    protected override void OnInitialized()
+    {
+        Title = "Chat";
+        firstUnread = messages[8];
+    }
+
+    private async Task SendAsync()
+    {
+        messages.Add(new("You", "On my way"));
+        StateHasChanged();
+        await Task.Delay(2000);
+        messages.Add(new("Peter", "Good, we wait for you"));
+    }
+
+    // Not a record: two messages with the same text aren't the same one.
+    private sealed class Message(string from, string text)
+    {
+        public string From { get; } = from;
+
+        public string Text { get; } = text;
+    }
+}

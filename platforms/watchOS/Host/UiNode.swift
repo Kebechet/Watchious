@@ -12,6 +12,9 @@ final class UiNode: Identifiable {
     var events: [String: UInt64] = [:]
     var children: [UiNode] = []
     var text: String?
+    @ObservationIgnored weak var parent: UiNode?
+    // Of a List, ScrollView, page or tab, until it is there.
+    var scrollRequests: [ScrollRequest] = []
 
     init(id: UInt32, type: String) {
         self.id = id

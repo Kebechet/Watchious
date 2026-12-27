@@ -110,13 +110,24 @@ final class PagesCheck {
             + overlaps.filter(\.value).keys.sorted().map { "\($0) lie on each other" }
     }
 
+    // Where a page with StartsAtEnd isn't yet.
+    func scrollToTop() {
+        for view in Self.scrollViews() {
+            guard let bounds = view.value(forKey: "bounds") as? CGRect else {
+                continue
+            }
+            let top = -Self.insets(of: view, "adjustedContentInset").top
+            if bounds.minY > top + 1 {
+                view.setValue(NSValue(cgPoint: CGPoint(x: bounds.minX, y: top)), forKey: "contentOffset")
+            }
+        }
+    }
+
     // False at the end of the page.
     func scroll() -> Bool {
         let screen = WKInterfaceDevice.current().screenBounds
-        let scrollView: AnyClass = NSClassFromString("UIScrollView")!
-        let views = Self.shownViews().filter { view in
-            guard view.isKind(of: scrollView), let size = view.value(forKey: "contentSize") as? CGSize,
-                  let bounds = view.value(forKey: "bounds") as? CGRect, bounds.width > screen.width * 0.7, bounds.height > screen.height * 0.6 else {
+        let views = Self.scrollViews().filter { view in
+            guard let size = view.value(forKey: "contentSize") as? CGSize, let bounds = view.value(forKey: "bounds") as? CGRect else {
                 return false
             }
             return Self.end(of: view, size, bounds) > bounds.minY + 1
@@ -128,6 +139,18 @@ final class PagesCheck {
         let step = view.value(forKey: "pagingEnabled") as? Bool == true ? bounds.height : screen.height * 0.4
         view.setValue(NSValue(cgPoint: CGPoint(x: bounds.minX, y: min(bounds.minY + step, Self.end(of: view, size, bounds)))), forKey: "contentOffset")
         return true
+    }
+
+    // Those of a page, not a wheel.
+    private static func scrollViews() -> [NSObject] {
+        let screen = WKInterfaceDevice.current().screenBounds
+        let scrollView: AnyClass = NSClassFromString("UIScrollView")!
+        return shownViews().filter { view in
+            guard view.isKind(of: scrollView), let bounds = view.value(forKey: "bounds") as? CGRect else {
+                return false
+            }
+            return bounds.width > screen.width * 0.7 && bounds.height > screen.height * 0.6
+        }
     }
 
     private static func end(of view: NSObject, _ size: CGSize, _ bounds: CGRect) -> CGFloat {

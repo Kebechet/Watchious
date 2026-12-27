@@ -224,19 +224,26 @@ struct ScreenView: View {
             if node.fillsPage {
                 content
                     .environment(\.watchiousLayoutParent, .column)
+                    // Here nothing scrolls, so all of it is there already.
+                    .task(id: node.scrollRequests.last?.key) {
+                        node.answerScrollRequests(in: store)
+                    }
             } else {
-                ViewThatFits(in: .vertical) {
-                    content
-                        .scenePadding(.horizontal)
-                        .environment(\.watchiousLayoutParent, .page)
-                        .environment(\.watchiousPageHeight, .fitting)
-                    ScrollView {
+                ScrollViewReader { proxy in
+                    ViewThatFits(in: .vertical) {
                         content
                             .scenePadding(.horizontal)
-                            .frame(maxWidth: .infinity)
+                            .environment(\.watchiousLayoutParent, .page)
+                            .environment(\.watchiousPageHeight, .fitting)
+                        ScrollView {
+                            content
+                                .scenePadding(.horizontal)
+                                .frame(maxWidth: .infinity)
+                        }
+                        .environment(\.watchiousLayoutParent, .column)
+                        .environment(\.watchiousPageHeight, .scrolling)
                     }
-                    .environment(\.watchiousLayoutParent, .column)
-                    .environment(\.watchiousPageHeight, .scrolling)
+                    .modifier(ScrollRequestsModifier(node: node, store: store, proxy: proxy))
                 }
             }
         }

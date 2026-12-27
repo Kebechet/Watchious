@@ -26,6 +26,10 @@ struct ViewPropertiesModifier: ViewModifier {
                 if let style {
                     BackgroundView(style: style)
                 }
+                // A List finds its rows by themselves.
+                if !isListRow, node.attribute("ScrollIntoView") != nil {
+                    Color.clear.id(ScrollPlace.control(node.id))
+                }
             }
             .animation(animation, value: style)
         }

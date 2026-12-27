@@ -1,0 +1,83 @@
+@using Watchious.Controls
+@inherits PageBase
+@inject INavigation Navigation
+
+@if (!_isHidden)
+{
+    <List @ref="_list" StartsAtEnd="StartsAtEnd">
+        <Section Header="Messages">
+            <Label @ref="_label">@_state</Label>
+            <Button Text="Last" OnClick="() => ScrollAsync(_list!.ScrollToEndAsync())" />
+            <Button Text="Item" OnClick="@(() => ScrollAsync(_messages!.ScrollToAsync("Message 30")))" />
+            <Button Text="Row" OnClick="() => ScrollAsync(_list!.ScrollToAsync(23))" />
+            <Virtualize @ref="_messages" Items="Items" Context="message">
+                <Card Title="@message" />
+            </Virtualize>
+        </Section>
+    </List>
+}
+
+@code {
+    private List? _list;
+    private Label? _label;
+    private Virtualize<string>? _messages;
+    private bool _isHidden;
+    private string _state = "Waiting";
+
+    public static ScrollPage? Current { get; private set; }
+
+    public static bool StartsAtEnd { get; set; }
+
+    public List List => _list!;
+
+    public Label Label => _label!;
+
+    public Virtualize<string> Messages => _messages!;
+
+    public List<string> Items { get; } = [.. Enumerable.Range(1, 50).Select(number => $"Message {number}")];
+
+    protected override void OnInitialized()
+    {
+        Current = this;
+    }
+
+    // The task that the action returns, which goes on after the app has done the work.
+    public async Task<Task> RunAsync(Func<ScrollPage, Task> action)
+    {
+        Task? work = null;
+        await InvokeAsync(() =>
+        {
+            work = action(this);
+            StateHasChanged();
+        });
+        return work!;
+    }
+
+    public Task Add(int count)
+    {
+        Items.AddRange(Enumerable.Range(Items.Count + 1, count).Select(number => $"Message {number}"));
+        return Task.CompletedTask;
+    }
+
+    public Task InsertOlder(int count)
+    {
+        Items.InsertRange(0, Enumerable.Range(1, count).Select(number => $"Older message {number}"));
+        return Task.CompletedTask;
+    }
+
+    public void Hide()
+    {
+        _isHidden = true;
+    }
+
+    public Task OpenAnotherPageAsync()
+    {
+        return Navigation.GoToAsync("/static");
+    }
+
+    private async Task ScrollAsync(Task scrolling)
+    {
+        await scrolling;
+        _state = "Arrived";
+    }
+}

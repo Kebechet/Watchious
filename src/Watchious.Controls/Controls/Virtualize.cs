@@ -11,16 +11,18 @@ namespace Watchious.Controls;
 /// &lt;List&gt;&lt;Virtualize Items="messages" Context="message"&gt;&lt;Card Title="@message.Sender" /&gt;&lt;/Virtualize&gt;&lt;/List&gt;
 /// </code>
 /// </remarks>
-public sealed class Virtualize<TItem> : ComponentBase, IHandleEvent
+public sealed class Virtualize<TItem> : ComponentBase, IHandleEvent, IDisposable
 {
     // Rendered beyond the rows on the screen, for the time until the watch has the next ones. Moved once half of them are used up,
     // instead of with each row.
     private const int RowsAround = 10;
 
     private readonly ItemIds<TItem> _ids = new();
+    private ScrollRequests _scrollRequests = new();
     // What the watch shows, and what is rendered. A last one before the first one is none.
     private (int First, int Last) _shown = (0, -1);
     private (int First, int Last) _rendered = (0, -1);
+    private bool _isShownKnown;
     private int? _askedAtCount;
     private bool _isAskingForMore;
 
@@ -56,6 +58,37 @@ public sealed class Virtualize<TItem> : ComponentBase, IHandleEvent
     [Parameter]
     public EventCallback RemainingItemsThresholdReached { get; set; }
 
+    [CascadingParameter]
+    private List? List { get; set; }
+
+    /// <summary>Scrolls the List to the row of an item, also to one that isn't rendered yet.</summary>
+    /// <param name="item">One of the Items. It is found by its ItemKey, or else as an equal one.</param>
+    /// <param name="position">Where on the screen the row is then, as far as the list reaches.</param>
+    /// <param name="isAnimated">Whether the user sees the way there.</param>
+    /// <returns><inheritdoc cref="View.ScrollIntoViewAsync" path="/returns" /></returns>
+    /// <exception cref="ArgumentException">The item isn't one of the Items.</exception>
+    public Task ScrollToAsync(TItem item, ScrollToPosition position = ScrollToPosition.MakeVisible, bool isAnimated = true)
+    {
+        // The page may have changed them and not rendered yet.
+        UpdateItems();
+        MoveRendered();
+        var id = _ids.Find(item, ItemKey);
+        if (id is null)
+        {
+            throw new ArgumentException("The Virtualize can't scroll to an item that isn't one of its Items.", nameof(item));
+        }
+
+        var completion = _scrollRequests.StartAsync($"Item {ProtocolValue.Of(id.Value)} {position}", isAnimated);
+        StateHasChanged();
+        return completion;
+    }
+
+    void IDisposable.Dispose()
+    {
+        _scrollRequests.Leave();
+        _scrollRequests = ScrollRequests.Gone;
+    }
+
     /// <inheritdoc />
     protected override void OnParametersSet()
     {
@@ -75,13 +108,19 @@ public sealed class Virtualize<TItem> : ComponentBase, IHandleEvent
         builder.OpenElement(0, "Virtualize");
         builder.AddAttribute(1, "ItemIds", _ids.Ranges);
         builder.AddAttribute(2, "onrange", EventCallback.Factory.Create<NativeEventArgs>(this, OnNativeRangeAsync));
+        builder.AddAttribute(3, "ScrollTo", _scrollRequests.ToProtocol());
+        if (_scrollRequests.IsWaiting)
+        {
+            builder.AddAttribute(4, "onscrolledto", EventCallback.Factory.Create<NativeEventArgs>(this, OnScrolledTo));
+        }
+
         for (var index = _rendered.First; index <= _rendered.Last; index++)
         {
             var id = _ids[index];
-            builder.OpenElement(3, "VirtualizeItem");
+            builder.OpenElement(5, "VirtualizeItem");
             builder.SetKey(id);
-            builder.AddAttribute(4, "ItemId", ProtocolValue.Of(id));
-            builder.AddContent(5, ChildContent, Items[index]);
+            builder.AddAttribute(6, "ItemId", ProtocolValue.Of(id));
+            builder.AddContent(7, ChildContent, Items[index]);
             builder.CloseElement();
         }
 
@@ -92,6 +131,12 @@ public sealed class Virtualize<TItem> : ComponentBase, IHandleEvent
     Task IHandleEvent.HandleEventAsync(EventCallbackWorkItem callback, object? arg)
     {
         return callback.InvokeAsync(arg);
+    }
+
+    private void OnScrolledTo(NativeEventArgs args)
+    {
+        _scrollRequests.OnAnswer(args.Value);
+        StateHasChanged();
     }
 
     // The indexes of the first and the last row on the screen, such as "12 17".
@@ -107,6 +152,7 @@ public sealed class Virtualize<TItem> : ComponentBase, IHandleEvent
         // The page may have changed them and not rendered yet.
         var hasChanged = Items.Count != _ids.Count && UpdateItems();
         _shown = (first, last);
+        _isShownKnown = true;
         if (MoveRendered() || hasChanged)
         {
             StateHasChanged();
@@ -117,14 +163,22 @@ public sealed class Virtualize<TItem> : ComponentBase, IHandleEvent
 
     private bool UpdateItems()
     {
+        var lastIndex = _ids.Count - 1;
         var shownIds = Enumerable.Range(_shown.First, _shown.Last - _shown.First + 1).Where(index => index < _ids.Count).Select(index => _ids[index]).ToList();
         if (!_ids.Update(Items, ItemKey))
         {
             return false;
         }
 
+        var startsAtEnd = List is not null && List.StartsAtEnd;
+        if (startsAtEnd && (!_isShownKnown || _shown.Last == lastIndex))
+        {
+            _shown = (_ids.Count - 1, _ids.Count - 1);
+            return true;
+        }
+
         // At its start the list stays there. Else the watch goes on showing the same rows, wherever they are now.
-        var kept = _shown.First == 0 ? -1 : shownIds.FindIndex(id => _ids.IndexOf(id) >= 0);
+        var kept = _shown.First == 0 && !startsAtEnd ? -1 : shownIds.FindIndex(id => _ids.IndexOf(id) >= 0);
         if (kept >= 0)
         {
             var distance = _ids.IndexOf(shownIds[kept]) - (_shown.First + kept);
@@ -180,7 +234,7 @@ public sealed class Virtualize<TItem> : ComponentBase, IHandleEvent
 
     private bool NeedsMore()
     {
-        if (!RemainingItemsThresholdReached.HasDelegate || _shown.Last < 0)
+        if (!RemainingItemsThresholdReached.HasDelegate || !_isShownKnown || _shown.Last < 0)
         {
             return false;
         }

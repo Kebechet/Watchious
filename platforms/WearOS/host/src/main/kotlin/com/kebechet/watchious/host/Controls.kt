@@ -32,6 +32,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -73,12 +74,21 @@ internal fun WatchList(node: UiNode, dispatch: EventDispatch) {
     val items = rememberRows(listOfNotNull(edges.titleRow, toolbar.topRow) + rows + listOfNotNull(toolbar.bottomRow), rowsMove.value && canMove())
     val titleRow = (edges.titleRow ?: rows.firstOrNull())?.node
     val rowHeights = remember { RowHeights() }
+    val shownItems by rememberUpdatedState(items)
+    val scroll = remember(state) { ListScroll(state) { shownItems } }
+    with(LocalDensity.current) {
+        scroll.top = node.minimumTopPadding().toPx()
+        scroll.bottom = node.minimumBottomPadding().toPx()
+    }
+    val followsEnd = rememberFollowsEnd(node, state, scroll, dispatch)
     // When rows come or go, or the title gets another height, the list holds on to the row in its middle. One at its top stays there
     // instead, as on watchOS: a footer that shows while the rows above it load would otherwise push the header off the screen.
     DisposableEffect(edges.title, items.map { it.node.id to it.virtualRows?.ids }) {
         // Not drawn yet, it may be about to return to where the user left it.
         val isDrawn = state.layoutInfo.totalItemsCount > 0
-        if (isDrawn && !state.canScrollBackward) {
+        if (followsEnd.value) {
+            scroll.jumpToEnd()
+        } else if (isDrawn && !state.canScrollBackward) {
             state.requestScrollToItem(0, TO_TOP)
         }
         onDispose {}

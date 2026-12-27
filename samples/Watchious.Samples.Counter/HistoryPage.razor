@@ -4,8 +4,9 @@
 @* 1,000 walks, 100 at a time. Only the rows on the screen and a few around them are rendered, wherever the user scrolls. *@
 <List>
     <Button Text="Add a walk" OnClick="Add" />
+    <Button Text="Longest walk" OnClick="ShowLongestAsync" />
     <Section Header="Walks" Footer="@footer">
-        <Virtualize Items="walks" ItemKey="walk => walk.Number" RemainingItemsThresholdReached="LoadMoreAsync" Context="walk">
+        <Virtualize @ref="rows" Items="walks" ItemKey="walk => walk.Number" RemainingItemsThresholdReached="LoadMoreAsync" Context="walk">
             <LabeledContent Text="@($"Walk {walk.Number}")" Value="@($"{walk.Kilometers} km")" />
         </Virtualize>
     </Section>
@@ -15,6 +16,7 @@
     private const int All = 1000;
 
     private readonly List<Walk> walks = [.. Load(All, 100)];
+    private Virtualize<Walk> rows = null!;
     private string footer = "100 of 1000 loaded";
 
     protected override void OnInitialized()
@@ -25,6 +27,13 @@
     private void Add()
     {
         walks.Insert(0, Create(walks[0].Number + 1));
+    }
+
+    // The first one of the longest, far below the screen.
+    private Task ShowLongestAsync()
+    {
+        var longest = walks.OrderByDescending(walk => walk.Kilometers).ThenBy(walk => walk.Number).First();
+        return rows.ScrollToAsync(longest, ScrollToPosition.Center);
     }
 
     private async Task LoadMoreAsync()
