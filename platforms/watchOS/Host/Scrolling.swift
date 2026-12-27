@@ -131,11 +131,13 @@ struct StartsAtEndModifier: ViewModifier {
                 guard let new else {
                     return
                 }
-                let end = new.contentSize.height + new.contentInsets.bottom - new.containerSize.height
+                // A ScrollView's container has no insets in it, a List's has.
+                let insets = node.type == "List" ? 0 : new.contentInsets.top + new.contentInsets.bottom
+                let end = new.contentSize.height + new.contentInsets.bottom - new.containerSize.height - insets
                 let isAtEnd = new.contentOffset.y >= end - 2
                 // Content that comes or grows takes the end away, not the user.
                 let isScrolled = old?.contentSize.height == new.contentSize.height && old?.containerSize == new.containerSize
-                scrollDiagnosis.append("\(node.type) was \(self.isAtEnd) offset \(old?.contentOffset.y ?? -999) -> \(new.contentOffset.y) content \(old?.contentSize.height ?? -1) -> \(new.contentSize.height) container \(old?.containerSize.height ?? -1) -> \(new.containerSize.height) insets \(new.contentInsets.top) \(new.contentInsets.bottom) atEnd \(isAtEnd) scrolled \(isScrolled)")
+                scrollDiagnosis.append("\(node.type) was \(self.isAtEnd) offset \(old?.contentOffset.y ?? -999) -> \(new.contentOffset.y) content \(old?.contentSize.height ?? -1) -> \(new.contentSize.height) container \(old?.containerSize.height ?? -1) -> \(new.containerSize.height) insets \(new.contentInsets.top) \(new.contentInsets.bottom) visible \(new.visibleRect.minY) \(new.visibleRect.maxY) bounds \(new.bounds.minY) \(new.bounds.maxY) atEnd \(isAtEnd) scrolled \(isScrolled)")
                 if isAtEnd || isScrolled {
                     self.isAtEnd = isAtEnd
                 }
