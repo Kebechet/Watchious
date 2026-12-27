@@ -61,6 +61,7 @@ jobs:
             ${{ runner.temp }}/out/pictures
             ${{ runner.temp }}/out/xcodebuild.log
             ${{ runner.temp }}/out/*.txt
+            ${{ runner.temp }}/out/widgets.log
             ${{ runner.temp }}/out/crashes
             ${{ runner.temp }}/out/ipa/*.log
             ${{ runner.temp }}/out/ipa/*.entitlements
