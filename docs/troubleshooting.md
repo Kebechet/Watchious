@@ -404,6 +404,19 @@ stores.
 a round watch. App Store Connect has a [list of sizes](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/),
 which the 40, 41 and 42 mm watches aren't on.
 
+### WATCHIOUS043
+
+*Error.* The app was installed and runs, but `-p:WatchiousShowTile` or `-p:WatchiousShowComplication` couldn't [show it on the
+watch](system-integration.md#working-on-complications-and-cards). The message ends with the reason:
+
+- **The app has no tile or complication with this name:** the message lists those that it has. The name is the `Include` of the
+  `WatchiousGlanceCard` or the `WatchiousComplication`, or the class of a service of the app, without its namespace.
+- **The app hasn't said what it shows:** its class didn't answer within 30 seconds, or it failed. The [log](#where-the-logs-are)
+  has the exception.
+- **`Complication slot is out of range`:** this watch face has no slot with this number. Try another
+  `WatchiousComplicationSlot`, or another watch face.
+- **Any other text** is the watch's own answer.
+
 ## This computer and the Mac
 
 ### WATCHIOUS025

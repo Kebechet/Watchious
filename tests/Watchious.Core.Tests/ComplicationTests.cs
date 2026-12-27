@@ -118,6 +118,29 @@ public sealed class ComplicationTests
     }
 
     [Fact]
+    public async Task Inspector_GetsWhatTheWatchHas_AndWhatComesLater()
+    {
+        // Arrange
+        var watch = new FakeGlanceSurface();
+        await using var services = CreateServices(("steps", () => [new ComplicationEntry("12")]), ("heart", () => [new ComplicationEntry("61")]));
+        using var complications = new Complications(services, watch, ComplicationDeclaration.Read("steps:ShortText+LongText,heart:ShortText"));
+        await complications.UpdateAsync("steps", TestContext.Current.CancellationToken);
+        var later = new List<InspectedGlance>();
+
+        // Act
+        var stored = complications.Read().Single();
+        complications.Listener = later.Add;
+        await complications.UpdateAsync("heart", TestContext.Current.CancellationToken);
+
+        // Assert
+        stored.Id.ShouldBe("steps");
+        stored.Types.ShouldBe(["ShortText", "LongText"]);
+        stored.Data.ShouldBe(watch.Shown["steps"]);
+        later.Single().Id.ShouldBe("heart");
+        later.Single().Data.ShouldBe(watch.Shown["heart"]);
+    }
+
+    [Fact]
     public async Task Update_OfAnUnknownComplication_SaysWhatIsMissing()
     {
         // Arrange
@@ -314,7 +337,7 @@ public sealed class ComplicationTests
         return [new ComplicationEntry(id)];
     }
 
-    private static ServiceProvider CreateServices(params (string Id, Func<IReadOnlyList<ComplicationEntry>> GetEntries)[] complications)
+    internal static ServiceProvider CreateServices(params (string Id, Func<IReadOnlyList<ComplicationEntry>> GetEntries)[] complications)
     {
         return CreateServices(null, complications);
     }

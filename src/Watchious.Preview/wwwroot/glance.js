@@ -4,38 +4,95 @@
 //
 // Complications are as the watch faces of its platform show them: on Wear OS each type that the project names, and on an Apple Watch the
 // places that the types come to (ComplicationWidget.swift). What stands in a place is as in ComplicationAnswer.java and
-// ComplicationView.swift; a watch face has its own colors and shapes for it. Cards are Tiles as in CardTile.kt, or in the Smart Stack as in
-// GlanceCardWidget.swift.
+// ComplicationView.swift; a watch face has its own colors and shapes for it. Cards are Tiles as in CardTile.kt, and in the Smart Stack as in
+// GlanceCardWidget.swift. Each card is here as both, since the app writes it once for both.
 window.watchiousGlance = (() => {
     const complications = { container: document.getElementById("complications"), shown: new Map(), className: "complication", draw: drawPlaces };
-    const cards = { container: document.getElementById("cards"), shown: new Map(), className: "glance-card", draw: drawCard };
+    const cards = { container: document.getElementById("cards"), shown: new Map(), className: "glance-card", draw: drawCards };
     const placeNames = {
         ShortText: "Short text", LongText: "Long text", RangedValue: "Ranged value", GoalProgress: "Goal progress", Icon: "Icon",
         Circular: "Circular", Corner: "Corner", Rectangular: "Rectangular", Inline: "Inline",
     };
+    const surfaceNames = { wearos: "Tile", watchos: "Smart Stack" };
     let tap = () => {};
+    // Only of what is on the Apple Watch: a Tile isn't mirrored.
+    let direction = "ltr";
 
     // Data is what the watch keeps of it (ComplicationData.cs, GlanceCardData.cs), as text.
     function show({ container, shown, className, draw }, { id, platform, types, data }) {
         const key = `${platform} ${id}`;
         if (!shown.has(key)) {
-            const heading = part("h3", "");
-            heading.textContent = title(id);
+            const heading = textPart("h3", "", title(id));
             const places = part("div", "places");
-            shown.set(key, { element: part("section", className, heading, places), places, draw });
+            const time = timeControl(() => shown.get(key));
+            shown.set(key, { element: part("section", className, heading, places, time.element), places, time, draw });
             // In the order of the alphabet, as each comes when its provider has answered.
             container.append(...[...shown.keys()].sort().map((name) => shown.get(name).element));
         }
         // From Wear OS's own complications a countdown has two digits at its start, and days.
         const format = shown === complications.shown && platform === "wearos" ? wearTime : countedTime;
-        Object.assign(shown.get(key), { id, platform, types, format, entries: JSON.parse(data).entries, times: [], current: undefined });
+        const { entries } = JSON.parse(data);
+        Object.assign(shown.get(key), { id, platform, types, format, entries, moments: momentsOf(entries), times: [], current: undefined, at: null });
+        shown.get(key).time.start();
         container.hidden = false;
         refresh();
     }
 
+    // When something else comes, or a time has counted down.
+    function momentsOf(entries) {
+        const texts = entries.flatMap((entry) => [entry, ...(entry.rows ?? [])]).flatMap((element) => Object.values(element));
+        const times = [...entries.map((entry) => entry.start), ...texts.flatMap((text) => [text?.start, text?.end])];
+        return [...new Set(times.filter((time) => typeof time === "number"))].sort((a, b) => a - b);
+    }
+
+    // Goes to what is shown later, where the time stands still.
+    function timeControl(find) {
+        const slider = part("input", "");
+        const [back, next] = [["\u2039", "Before"], ["\u203a", "What comes next"]].map(([text, title]) => {
+            const button = textPart("button", "step", text);
+            button.type = "button";
+            button.title = title;
+            return button;
+        });
+        const output = part("output", "");
+        const element = part("div", "time", back, slider, next, output);
+        let startedAt = 0;
+        slider.type = "range";
+        slider.min = 0;
+        slider.title = "Later";
+        slider.setAttribute("aria-label", "Later");
+        slider.oninput = () => goTo(Number(slider.value) === 0 ? null : startedAt + Number(slider.value) * 1000);
+        back.onclick = () => goTo(find().moments.findLast((moment) => moment > Date.now() && moment < find().at) ?? null);
+        next.onclick = () => goTo(find().moments.find((moment) => moment > (find().at ?? Date.now())) ?? find().at);
+
+        function goTo(at) {
+            find().at = at;
+            refresh();
+        }
+
+        return {
+            element,
+            start() {
+                startedAt = Date.now();
+                const seconds = Math.ceil(((find().moments.at(-1) ?? startedAt) - startedAt) / 1000);
+                // One more minute, for what is there at the end.
+                slider.max = Math.max(seconds, 0) + 60;
+            },
+            show(now) {
+                const { at, moments } = find();
+                const seconds = at === null ? 0 : Math.round((at - startedAt) / 1000);
+                element.hidden = at === null && !moments.some((moment) => moment > now);
+                slider.value = seconds;
+                output.textContent = at === null ? "Now" : `+${countedTime(seconds)}`;
+                output.title = at === null ? "" : new Date(at).toLocaleString();
+            },
+        };
+    }
+
     function refresh() {
-        const now = Date.now();
         for (const item of [...complications.shown.values(), ...cards.shown.values()]) {
+            const now = item.at ?? Date.now();
+            item.time.show(now);
             const current = item.entries.findLast((entry) => (entry.start ?? 0) <= now) ?? null;
             if (current !== item.current) {
                 item.current = current;
@@ -53,6 +110,7 @@ window.watchiousGlance = (() => {
         places.replaceChildren(...placesOf(platform, types).map((name) => {
             const button = part("button", `place ${platform} ${name.toLowerCase()}`);
             button.type = "button";
+            button.dir = platform === "watchos" ? direction : "ltr";
             button.title = entry === null ? `${placeNames[name]}: nothing to show at this time` : placeNames[name];
             if (entry !== null) {
                 button.append(...contentOf(name, complication, entry));
@@ -115,11 +173,15 @@ window.watchiousGlance = (() => {
         }
     }
 
-    function drawCard({ platform, places, times }, card) {
-        if (card === null) {
-            places.replaceChildren(part("p", "empty", "Nothing to show at this time"));
-            return;
-        }
+    // The chosen watch's first.
+    function drawCards({ platform, places, times }, card) {
+        const platforms = platform === "wearos" ? ["wearos", "watchos"] : ["watchos", "wearos"];
+        places.replaceChildren(...(card === null
+            ? [textPart("p", "empty", "Nothing to show at this time")]
+            : platforms.map((name) => part("figure", "", textPart("figcaption", "", surfaceNames[name]), drawCard(name, card, times)))));
+    }
+
+    function drawCard(platform, card, times) {
         const isTile = platform === "wearos";
         const heading = textOf(card.title, "title", times);
         // With a ring, the icon is in it.
@@ -140,7 +202,9 @@ window.watchiousGlance = (() => {
             return created;
         });
         const actions = buttons.length > 0 ? [part("div", `actions count-${buttons.length}`, ...buttons)] : [];
-        places.replaceChildren(isTile ? part("div", "tile", heading, content, ...actions) : part("div", "smart-stack", content, ...actions));
+        const drawn = isTile ? part("div", "tile", heading, content, ...actions) : part("div", "smart-stack", content, ...actions);
+        drawn.dir = isTile ? "ltr" : direction;
+        return drawn;
     }
 
     function contentOfCard(platform, card, times) {
@@ -241,10 +305,31 @@ window.watchiousGlance = (() => {
         return created;
     }
 
+    function textPart(tag, className, text) {
+        const created = part(tag, className);
+        created.textContent = text;
+        return created;
+    }
+
     window.setInterval(refresh, 1000);
     return {
         showComplication: (complication) => show(complications, complication),
         showCard: (card) => show(cards, card),
         onTap: (listener) => (tap = listener),
+        clear() {
+            for (const { container, shown } of [complications, cards]) {
+                [...shown.values()].forEach((item) => item.element.remove());
+                shown.clear();
+                container.hidden = true;
+            }
+        },
+        // The layout of a watch in Arabic, or not.
+        turn(isRightToLeft) {
+            direction = isRightToLeft ? "rtl" : "ltr";
+            for (const item of [...complications.shown.values(), ...cards.shown.values()]) {
+                item.current = undefined;
+            }
+            refresh();
+        },
     };
 })();

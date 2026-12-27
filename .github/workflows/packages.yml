@@ -381,6 +381,8 @@ jobs:
             adb shell settings put global animator_duration_scale 1
             adb install -r -g "$RUNNER_TEMP"/end-to-end/*.apk
             WATCHIOUS_TEST_WATCH=wearos dotnet "$RUNNER_TEMP/end-to-end/tests/Watchious.EndToEnd.Tests.dll" || { adb logcat -d > "$RUNNER_TEMP/wear-logs/end-to-end.txt"; exit 1; }
+            adb shell "sh -s tile com.kebechet.watchious.counter today 0" < src/Watchious.Sdk/tools/show-on-watch.sh
+            sleep 5; adb exec-out screencap -p > "$RUNNER_TEMP/wear-logs/tile.png"
 
       - name: Compare the apps' start-up and memory with their budgets
         run: python3 .github/scripts/budgets.py $(cat "$RUNNER_TEMP/wear-logs/measured.txt")

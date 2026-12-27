@@ -1,6 +1,13 @@
 <!--
   Wear OS: what the SDK adds to .NET for Android's dotnet run, dotnet build -t:Run and -t:Install, the adb it uses for
   that and for live mode (Watchious.Sdk.Live.targets), the backup rules, and where the app's libraries are.
+
+    dotnet build -t:Run -f net10.0-android -p:WatchiousShowTile=today               adds the app's Tile to the watch's and shows it
+    dotnet build -t:Run -f net10.0-android -p:WatchiousShowComplication=steps       puts the app's complication on the watch face
+
+  A name is the id of a WatchiousGlanceCard or a WatchiousComplication, or the class of a service that the app has itself.
+    WatchiousComplicationSlot   the place on the watch face, which numbers them itself (default 0)
+    WatchiousComplicationType   ShortText, LongText, RangedValue, GoalProgress or Icon (default the first of the item's Types)
 -->
 <Project>
 
@@ -77,6 +84,47 @@
       <_WatchiousAdbPath>$([System.IO.Path]::Combine('$(AdbToolPath)', '$(_WatchiousAdbExe)'))</_WatchiousAdbPath>
       <_WatchiousAdb>&quot;$(_WatchiousAdbPath)&quot; $(AdbTarget)</_WatchiousAdb>
     </PropertyGroup>
+  </Target>
+
+  <!-- show-on-watch.sh waits until the app has said after its start what they show. -->
+  <Target Name="_WatchiousNoteRunStart" BeforeTargets="_Run;StartAndroidActivity" DependsOnTargets="_WatchiousFindAdb"
+          Condition="'$(WatchiousShowTile)$(WatchiousShowComplication)' != ''">
+    <PropertyGroup>
+      <_WatchiousShowScript>$([MSBuild]::NormalizePath('$(MSBuildThisFileDirectory)', '..', 'tools', 'show-on-watch.sh'))</_WatchiousShowScript>
+    </PropertyGroup>
+    <Exec Command="$(_WatchiousAdb) shell &quot;sh -s time&quot; &lt; &quot;$(_WatchiousShowScript)&quot;" ConsoleToMSBuild="true" StandardOutputImportance="low">
+      <Output TaskParameter="ConsoleOutput" PropertyName="_WatchiousRunStart" />
+    </Exec>
+  </Target>
+
+  <Target Name="_WatchiousFindShown" DependsOnTargets="_WatchiousFindAdb;_GetAndroidPackageName">
+    <ItemGroup>
+      <_WatchiousShownComplication Include="@(WatchiousComplication)" Condition="'%(WatchiousComplication.Identity)' == '$(WatchiousShowComplication)' And '%(WatchiousComplication.Types)' != ''" />
+    </ItemGroup>
+    <PropertyGroup>
+      <WatchiousComplicationSlot Condition="'$(WatchiousComplicationSlot)' == ''">0</WatchiousComplicationSlot>
+      <WatchiousComplicationType Condition="'$(WatchiousComplicationType)' == ''">@(_WatchiousShownComplication->'%(Types)')</WatchiousComplicationType>
+      <WatchiousComplicationType Condition="'$(WatchiousComplicationType)' == ''">ShortText</WatchiousComplicationType>
+    </PropertyGroup>
+    <!-- The last one stays on the screen. -->
+    <ItemGroup>
+      <_WatchiousShown Include="complication" Condition="'$(WatchiousShowComplication)' != ''" Name="$(WatchiousShowComplication)"
+                       Place="$(WatchiousComplicationSlot) $(WatchiousComplicationType.Split(';')[0].Trim())" />
+      <_WatchiousShown Include="tile" Condition="'$(WatchiousShowTile)' != ''" Name="$(WatchiousShowTile)" />
+    </ItemGroup>
+  </Target>
+
+  <Target Name="_WatchiousShowOnWatch" AfterTargets="Run" DependsOnTargets="_WatchiousFindShown" Outputs="%(_WatchiousShown.Identity)"
+          Condition="'$(WatchiousShowTile)$(WatchiousShowComplication)' != ''">
+    <Exec Command="$(_WatchiousAdb) shell &quot;sh -s %(_WatchiousShown.Identity) $(_AndroidPackage) %(_WatchiousShown.Name) $(_WatchiousRunStart) %(_WatchiousShown.Place)&quot; &lt; &quot;$(_WatchiousShowScript)&quot;"
+          ConsoleToMSBuild="true" IgnoreExitCode="true" StandardOutputImportance="low">
+      <Output TaskParameter="ExitCode" PropertyName="_WatchiousShowExitCode" />
+      <Output TaskParameter="ConsoleOutput" PropertyName="_WatchiousShowAnswer" />
+    </Exec>
+    <Error Condition="'$(_WatchiousShowExitCode)' != '0'"
+           Code="WATCHIOUS043" HelpLink="$(_WatchiousHelpLink)043" File="$(MSBuildProjectFullPath)"
+           Text="Watchious: the app runs, but the watch doesn't show %(_WatchiousShown.Name): $(_WatchiousShowAnswer)" />
+    <Message Importance="high" Text="Watchious: $(_WatchiousShowAnswer)." />
   </Target>
 
   <!-- A Debug run installs the whole app, with .NET and the app's code once per processor type

@@ -8,5 +8,6 @@ namespace Watchious.Hosting;
 [JsonSerializable(typeof(InspectorRequest[]))]
 [JsonSerializable(typeof(InspectorAnswer))]
 [JsonSerializable(typeof(InspectorLog))]
+[JsonSerializable(typeof(InspectorGlance))]
 [JsonSerializable(typeof(Dictionary<string, string>))]
 internal sealed partial class InspectorJsonContext : JsonSerializerContext;

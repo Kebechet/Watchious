@@ -18,6 +18,11 @@ internal sealed class Complications(
 
     protected override IEnumerable<string>? DeclaredIds => declarations?.Select(declaration => declaration.Id);
 
+    protected override IReadOnlyList<string>? TypesOf(string id)
+    {
+        return ComplicationDeclaration.NamesOfTypes(declarations, id);
+    }
+
     protected override async Task<string> CreateDataAsync(
         string id, IServiceProvider services, string stamp, TimeProvider time, CancellationToken cancellationToken)
     {

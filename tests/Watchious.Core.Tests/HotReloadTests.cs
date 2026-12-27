@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Rendering;
 using Shouldly;
 using Watchious.Controls;
+using Watchious.Glance;
 using Watchious.Hosting;
 using Watchious.Navigation;
 using Watchious.Preview;
@@ -57,6 +58,43 @@ public class HotReloadTests
         failed.ShouldBe(["Failed"]);
         unchanged.ShouldBe(["Failed"]);
         Texts(host).ShouldBe(["Content"]);
+    }
+
+    [Fact]
+    public async Task Complication_AfterTheCodeChanged_ShowsWhatItsClassSaysNow()
+    {
+        // Arrange
+        var text = "before";
+        var watch = new FakeGlanceSurface();
+        await using var services = ComplicationTests.CreateServices(("steps", () => [new ComplicationEntry(text)]));
+        using var complications = new Complications(services, watch, declarations: null);
+        await complications.StartAsync(TestContext.Current.CancellationToken);
+        await GlanceFakes.WaitUntilAsync(() => watch.Updates == 1);
+        text = "after";
+
+        // Act
+        GlanceHotReload.UpdateApplication(null);
+
+        // Assert
+        await GlanceFakes.WaitUntilAsync(() => watch.Updates == 2);
+        ComplicationData.Read(watch.Shown["steps"])!.Entries.Single().Text.Text.ShouldBe("after");
+    }
+
+    [Fact]
+    public async Task Complication_OfAnAppThatHasEnded_IsNotAsked()
+    {
+        // Arrange
+        var watch = new FakeGlanceSurface();
+        var services = ComplicationTests.CreateServices(("steps", () => [new ComplicationEntry("12")]));
+        var complications = new Complications(services, watch, declarations: null);
+        await complications.StartAsync(TestContext.Current.CancellationToken);
+        await GlanceFakes.WaitUntilAsync(() => watch.Updates == 1);
+        complications.Dispose();
+        await services.DisposeAsync();
+
+        // Act and assert
+        Should.NotThrow(() => GlanceHotReload.UpdateApplication(null));
+        watch.Updates.ShouldBe(1);
     }
 
     [Fact]
