@@ -13,6 +13,7 @@ struct Options {
     }
     static let way = value("way") ?? "now"
     static let container = value("container") ?? "scroll"
+    static let pause = Int(value("pause") ?? "") ?? 100
     static let given = value("given") != "false"
 }
 
@@ -45,9 +46,14 @@ struct PageView: View {
     @FocusState private var receives: Bool
     @FocusState private var page: Bool
     @FocusState private var wheel: String?
+    @FocusState private var rests: Bool
+    @State private var isBlinking = false
+    @Namespace private var scope
+    @Environment(\.resetFocus) private var resetFocus
 
     var body: some View {
         container
+            .modifier(Scope(scope: scope, page: $page))
             .overlay(alignment: .topLeading) {
                 Color.clear
                     .frame(width: 1, height: 1)
@@ -57,6 +63,7 @@ struct PageView: View {
                     .allowsHitTesting(false)
             }
             .onChange(of: receives) { Log.shared.add("receiver=\(receives)") }
+            .onChange(of: rests) { Log.shared.add("rests=\(rests)") }
             .onChange(of: page) { Log.shared.add("page=\(page)") }
             .onChange(of: wheel) {
                 Log.shared.add("wheel=\(wheel ?? "nil")")
@@ -90,6 +97,27 @@ struct PageView: View {
             receives = false
             try? await Task.sleep(for: .milliseconds(300))
             canTurn = false
+        case "reset":
+            canTurn = false
+            try? await Task.sleep(for: .milliseconds(300))
+            resetFocus(in: scope)
+        case "resetFirst":
+            resetFocus(in: scope)
+            try? await Task.sleep(for: .milliseconds(300))
+            canTurn = false
+        case "rest":
+            rests = true
+            try? await Task.sleep(for: .milliseconds(300))
+            canTurn = false
+        case "blink", "blinkLater":
+            if Options.way == "blinkLater" {
+                canTurn = false
+                try? await Task.sleep(for: .milliseconds(300))
+            }
+            isBlinking = true
+            canTurn = false
+            try? await Task.sleep(for: .milliseconds(Options.pause))
+            isBlinking = false
         case "stays":
             receives = false
         case "page", "pageFocusable":
@@ -119,9 +147,12 @@ struct PageView: View {
 
     @ViewBuilder
     private var rows: some View {
+        if Options.way == "rest" {
+            Color.clear.frame(width: 1, height: 1).focusable(owner == nil).focused($rests)
+        }
         Text("Page")
-        Wheel(name: "A", value: $a, isOwner: owner == "A", wheel: $wheel)
-        Wheel(name: "B", value: $b, isOwner: owner == "B", wheel: $wheel)
+        Wheel(name: "A", value: $a, isOwner: owner == "A", wheel: $wheel).disabled(isBlinking)
+        Wheel(name: "B", value: $b, isOwner: owner == "B", wheel: $wheel).disabled(isBlinking)
         if Options.container != "plain" {
             ForEach(0..<30, id: \.self) { Text("Text \($0)") }
         }
@@ -181,6 +212,20 @@ extension View {
             Int((geometry.contentOffset.y + geometry.contentInsets.top) / 10) * 10
         } action: { _, y in
             Log.shared.add("y=\(y)")
+        }
+    }
+}
+
+struct Scope: ViewModifier {
+    let scope: Namespace.ID
+    let page: FocusState<Bool>.Binding
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        switch Options.way {
+        case "reset", "resetFirst": content.focusScope(scope)
+        case "default": content.focused(page).defaultFocus(page, true, priority: .userInitiated)
+        default: content
         }
     }
 }

@@ -43,16 +43,11 @@ final class ProbeTests: XCTestCase {
         turn("turned again")
     }
 
-    func test01() { walk("way=now", "container=scroll", "given=false") }
-    func test02() { walk("way=now", "container=plain", "given=false") }
-    func test03() { walk("way=now", "container=list", "given=false") }
-    func test04() { for c in ["scroll", "plain", "list"] { walk("way=now", "container=\(c)") } }
-    func test05() { for c in ["scroll", "plain", "list"] { walk("way=unfocus", "container=\(c)") } }
-    func test06() { for c in ["scroll", "plain", "list"] { walk("way=stays", "container=\(c)") } }
-    func test07() { for c in ["scroll", "plain", "list"] { walk("way=wheels", "container=\(c)") } }
-    func test08() { for c in ["scroll", "list"] { walk("way=page", "container=\(c)") } }
-    func test09() { for c in ["scroll", "list"] { walk("way=pageLater", "container=\(c)") } }
-    func test10() { for c in ["scroll", "list"] { walk("way=pageFocusable", "container=\(c)") } }
-    func test11() { for c in ["scroll", "plain", "list"] { walk("way=watched", "container=\(c)") } }
-    func test12() { for c in ["scroll", "plain", "list"] { walk("way=disabledFocus", "container=\(c)") } }
+    func test01() { for c in ["scroll", "plain", "list"] { walk("way=reset", "container=\(c)") } }
+    func test02() { for c in ["scroll", "plain", "list"] { walk("way=resetFirst", "container=\(c)") } }
+    func test03() { for c in ["scroll", "list"] { walk("way=default", "container=\(c)") } }
+    func test04() { for c in ["scroll", "list"] { walk("way=rest", "container=\(c)") } }
+    func test05() { for c in ["scroll", "plain", "list"] { walk("way=blink", "container=\(c)") } }
+    func test06() { walk("way=blinkLater", "container=scroll") }
+    func test07() { for p in [1, 20, 500] { walk("way=blink", "container=scroll", "pause=\(p)") } }
 }
