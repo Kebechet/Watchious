@@ -7,15 +7,13 @@ says what works today, and what to do about the rest.
 - **Own code:** no service yet, but the app's own code can do it with the platform's API.
 - **No way yet:** a Watchious app can't have it. The issue says what is planned.
 
-⚠️ **On an Apple Watch, a Watchious app can't have a complication or a Smart Stack widget yet**, not even one written in Swift.
-Both live in a widget extension, a second program inside the app, and the build can't put one there. Complications, Tiles, Smart
-Stack widgets and watch faces are planned, but postponed.
+Complications, Tiles and Smart Stack widgets that are written once in C# for both watches are planned, and so are watch faces.
 
 | | Apple Watch | Wear OS | Planned |
 |---|---|---|---|
-| Complication | **No way yet** ([more](#complications-and-widgets-on-an-apple-watch)) | **Own code:** a service in C# ([example](#a-complication-on-wear-os)) | https://github.com/Kebechet/Watchious/issues/61 |
+| Complication | **Own code:** a widget in Swift ([example](#complications-and-widgets-on-an-apple-watch)) | **Own code:** a service in C# ([example](#a-complication-on-wear-os)) | https://github.com/Kebechet/Watchious/issues/61 |
 | Tile | Apple has none | **Own code:** a service in C# ([example](#a-tile-on-wear-os)) | https://github.com/Kebechet/Watchious/issues/62 |
-| Smart Stack widget; Wear Widget on Wear OS 7 | **No way yet** | **No way yet** in C#: [Wear Widgets](https://developer.android.com/training/wearables/widgets) are written in Kotlin, and nuget.org has no binding. A Tile still works on Wear OS 7 | https://github.com/Kebechet/Watchious/issues/60, https://github.com/Kebechet/Watchious/issues/62 |
+| Smart Stack widget; Wear Widget on Wear OS 7 | **Own code:** the same widget in Swift | **No way yet** in C#: [Wear Widgets](https://developer.android.com/training/wearables/widgets) are written in Kotlin, and nuget.org has no binding. A Tile still works on Wear OS 7 | https://github.com/Kebechet/Watchious/issues/62 |
 | Watch face | Apple allows none | **No way yet:** a face is an app of its own without code, in the [Watch Face Format](https://developer.android.com/training/wearables/wff) | https://github.com/Kebechet/Watchious/issues/80 |
 | Something that goes on: the icon on the watch face | A workout or a [session](../README.md#watch-apis) keeps the app itself on the screen | **C#:** workouts and `IRuntimeSession` show an ongoing activity. **Own code** for any other ([example](#an-ongoing-activity-on-wear-os)) | |
 | Live Activity | The watch shows those of the iPhone app by itself. watchOS has no API to start one | Live Updates on Wear OS 7: **own code**, not tried with Watchious | |
@@ -48,6 +46,7 @@ and what is left for the app:
 | Links of the app's own scheme | `<WatchiousUrlScheme>myapp</WatchiousUrlScheme>`, and an `[IntentFilter]` on the `MainActivity` | `CFBundleURLTypes` | the intent filter |
 | Links to a website | an `[IntentFilter]` with `AutoVerify = true` on the `MainActivity`, `com.apple.developer.associated-domains` in `Platforms/watchOS/Entitlements.plist`, and a file on the website for each ([Apple](https://developer.apple.com/documentation/bundleresources/entitlements/com.apple.developer.associated-domains), [Google](https://developer.android.com/training/app-links)) | the entitlement | the intent filter |
 | A Tile, a complication, an ongoing activity | the attributes in the examples below | | the service |
+| A widget: a complication or a card in the Smart Stack | `<WatchiousWatchOSExtension Include="Platforms/watchOS/Widgets" />`, and an App Group in two `Entitlements.plist` | the extension in `PlugIns`, and `com.apple.security.application-groups` for both | |
 
 - Any other key goes into the app's own `Platforms/watchOS/Info.plist`, `Platforms/watchOS/Entitlements.plist` or
   `Platforms/WearOS/AndroidManifest.xml`. The build merges them in, and the app's own keys win
@@ -273,16 +272,167 @@ public sealed class TourService : Service
 
 ## Complications and widgets on an Apple Watch
 
-There is no way yet. Apple's [WidgetKit](https://developer.apple.com/documentation/widgetkit) wants an extension, and
-https://github.com/Kebechet/Watchious/issues/60 is about putting one into the app, written in Swift. With it, complications
-(https://github.com/Kebechet/Watchious/issues/61) and Smart Stack widgets (https://github.com/Kebechet/Watchious/issues/62) come
-from C#. If your app can't do without them, tell us in those issues.
+[WidgetKit](https://developer.apple.com/documentation/widgetkit) draws both: the same widget is a complication on the watch face
+and a card in the Smart Stack. It wants a widget extension, a small program of its own inside the app, written in Swift. Put its
+files into a folder and name the folder in the app's project. The build compiles it, gives it the app's version, signs it, and
+puts it into the app and its App Store package. The two Swift files and the C# class below do the same as the Wear OS examples,
+with the steps that the app keeps in `IPreferences`:
 
-Apple's older [ClockKit](https://developer.apple.com/documentation/clockkit) needs no extension, and the SDK of watchOS 27 still
-has it. ⚠️ Apple has deprecated it, and nobody has tried it with Watchious.
+```xml
+<ItemGroup>
+  <!-- The widget: a folder of Swift files, the extension -->
+  <WatchiousWatchOSExtension Include="Platforms/watchOS/Widgets" />
+  <!-- What the app calls to update it -->
+  <WatchiousWatchOSHostSource Include="Platforms/watchOS/StepsWidget.swift" />
+</ItemGroup>
+```
 
-A watch app inside an iPhone app can still be seen from outside: a [Live
-Activity](https://developer.apple.com/documentation/activitykit) of the iPhone app shows on the watch.
+### The widget
+
+`Platforms/watchOS/Widgets/StepsWidget.swift`:
+
+```swift
+import SwiftUI
+import WidgetKit
+
+@main
+struct StepsWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "Steps", provider: StepsProvider()) { entry in
+            StepsView(steps: entry.steps)
+                .containerBackground(.black, for: .widget)
+                // A tap opens the page with this route, whatever the scheme is called.
+                .widgetURL(URL(string: "myapp:///week"))
+        }
+        .configurationDisplayName("Steps")
+        .description("Your steps today.")
+        .supportedFamilies([.accessoryCircular, .accessoryCorner, .accessoryInline, .accessoryRectangular])
+    }
+}
+
+struct StepsEntry: TimelineEntry {
+    let date: Date
+    let steps: Int
+}
+
+struct StepsProvider: TimelineProvider {
+    func placeholder(in context: Context) -> StepsEntry {
+        StepsEntry(date: .now, steps: 4200)
+    }
+
+    func getSnapshot(in context: Context, completion: @escaping (StepsEntry) -> Void) {
+        completion(today())
+    }
+
+    // The app asks for a new one when the steps change.
+    func getTimeline(in context: Context, completion: @escaping (Timeline<StepsEntry>) -> Void) {
+        completion(Timeline(entries: [today()], policy: .never))
+    }
+
+    private func today() -> StepsEntry {
+        let store = UserDefaults(suiteName: "group.com.example.myapp")
+        return StepsEntry(date: .now, steps: store?.integer(forKey: "steps") ?? 0)
+    }
+}
+
+struct StepsView: View {
+    let steps: Int
+    @Environment(\.widgetFamily) private var family
+
+    var body: some View {
+        switch family {
+        case .accessoryCircular:
+            Gauge(value: min(Double(steps), 10_000), in: 0...10_000) {
+                Image(systemName: "figure.walk")
+            } currentValueLabel: {
+                Text("\(steps)")
+            }
+            .gaugeStyle(.accessoryCircular)
+        case .accessoryCorner:
+            Image(systemName: "figure.walk")
+                .widgetLabel { Text("\(steps) steps") }
+        default:
+            // The line on the watch face, and the card in the Smart Stack.
+            Label("\(steps) steps", systemImage: "figure.walk")
+        }
+    }
+}
+```
+
+- **In other languages:** a `Localizable.xcstrings` in the folder translates the texts. Files such as pictures go into the
+  extension too, and colors and images in an `Assets.xcassets`.
+- **More than one widget:** a [`WidgetBundle`](https://developer.apple.com/documentation/widgetkit/widgetbundle) in the same
+  folder has the `@main` instead.
+
+### What the app gives it
+
+The extension runs without the app and can't read its files. Both can read what is in an App Group, so the same file is in
+`Platforms/watchOS/Entitlements.plist` and in `Platforms/watchOS/Widgets/Entitlements.plist`:
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>com.apple.security.application-groups</key>
+    <array>
+        <string>group.com.example.myapp</string>
+    </array>
+</dict>
+</plist>
+```
+
+WidgetKit has no C# API, so the app writes the steps with a few lines of Swift, `Platforms/watchOS/StepsWidget.swift`:
+
+```swift
+import Foundation
+import WidgetKit
+
+@_cdecl("steps_widget_show")
+public func showStepsWidget(_ steps: Int32) {
+    UserDefaults(suiteName: "group.com.example.myapp")?.set(Int(steps), forKey: "steps")
+    WidgetCenter.shared.reloadTimelines(ofKind: "Steps")
+}
+```
+
+And `Platforms/watchOS/StepsWidget.cs` calls it:
+
+```csharp
+using System.Runtime.InteropServices;
+
+namespace MyWatchApp;
+
+public static partial class StepsWidget
+{
+    [LibraryImport("__Internal", EntryPoint = "steps_widget_show")]
+    public static partial void Show(int steps);
+}
+```
+
+A page then writes `StepsWidget.Show(Steps.Today)` between `#if WATCHOS` and `#endif` after a change.
+
+- ⚠️ **App Store Connect wants a reason for the App Group's `UserDefaults`:** `1C8F.1` for
+  `NSPrivacyAccessedAPICategoryUserDefaults`, in a `PrivacyInfo.xcprivacy` in `Platforms/watchOS` and in another one in the
+  extension's folder ([Apple](https://developer.apple.com/documentation/bundleresources/describing-use-of-required-reason-api)).
+- **How often it changes:** as often as the app likes while it is on the screen. In the background, the watch allows [a limited
+  number of updates a day](https://developer.apple.com/documentation/widgetkit/keeping-a-widget-up-to-date). Give the timeline
+  several entries when you know what comes, and it needs none.
+
+### On a real Apple Watch and in the App Store
+
+- ⚠️ **The extension has an App ID and a provisioning profile of its own.** Its identifier is the watch app's with the folder's
+  name after it, such as `com.example.myapp.watchkitapp.Widgets`. On developer.apple.com, register the App Group, and add it to
+  both App IDs. The build finds the profile on the Mac as it does the app's
+  ([signing](../README.md#signing-for-an-apple-watch)). `WatchiousExtensionProvision` names one instead, and with
+  `WatchiousAutomaticProvisioning=true` Xcode makes it.
+- ⚠️ **No App Intents:** a button in a widget and a widget that the user configures need metadata that only Xcode's own build
+  writes. Build such an extension in Xcode, and name its `.appex` instead of the folder, with its `Entitlements`.
+- The preview and [live mode](../README.md#preview-inspector-and-live-mode) don't show widgets. In the simulator, press the
+  crown and turn it to see the Smart Stack.
+
+What else the item can say: [the SDK's README](../src/Watchious.Sdk/README.md#widget-extensions-on-watchos). Complications and
+cards from C#, without Swift, are planned: https://github.com/Kebechet/Watchious/issues/61 and
+https://github.com/Kebechet/Watchious/issues/62.
 
 ## Where the two watches differ
 

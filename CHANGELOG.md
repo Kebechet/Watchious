@@ -179,6 +179,9 @@ Without the two labels the app has the name that `ApplicationTitle` in the proje
   both watches, and the code for it (https://github.com/Kebechet/Watchious/issues/89).
 - [Which versions get fixes](README.md#support), how fast Watchious follows a new Xcode or .NET, and
   [how to report a vulnerability](SECURITY.md) (https://github.com/Kebechet/Watchious/issues/89).
+- **Complications and Smart Stack widgets on an Apple Watch**, written in Swift: `WatchiousWatchOSExtension` names the folder, and the build
+  compiles, signs and packs the widget extension with the app
+  ([how](docs/system-integration.md#complications-and-widgets-on-an-apple-watch), https://github.com/Kebechet/Watchious/issues/60).
 - Signing for an Apple Watch by itself (https://github.com/Kebechet/Watchious/issues/88), pictures for the stores, workflows that
   upload to both, and [the way there](docs/shipping.md) (https://github.com/Kebechet/Watchious/issues/90, https://github.com/Kebechet/Watchious/issues/97).
 - `dotnet new watchious` has `--platforms`, `--framework` and `--tests` (https://github.com/Kebechet/Watchious/issues/82,
