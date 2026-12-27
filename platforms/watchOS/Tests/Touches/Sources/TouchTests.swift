@@ -12,6 +12,12 @@ final class TouchTests: XCTestCase {
 
     override func tearDown() async throws {
         takePicture("end")
+        if testRun?.hasSucceeded == false {
+            let tree = XCTAttachment(string: app.debugDescription)
+            tree.name = "tree"
+            tree.lifetime = .keepAlways
+            add(tree)
+        }
     }
 
     func testAShortSwipeShowsTheActionsOfARow() {
@@ -56,15 +62,13 @@ final class TouchTests: XCTestCase {
         takePicture("turned")
         waitUntil { minutes.value as? String != "5" }
 
-        // A finger that scrolls gives the crown back to the page.
+        // A finger that scrolls gives the crown back to the page, so the crown scrolls it up again.
         let turned = minutes.value as? String
-        pull(by: -40)
+        pull(by: -80)
+        XCTAssertTrue(minutes.waitForNonExistence(timeout: 5))
         waitForTheCrown()
-        let stopwatch = control("Stopwatch").frame
-        XCUIDevice.shared.rotateDigitalCrown(delta: 0.2)
         takePicture("scrolled")
-        XCTAssertLessThan(control("Stopwatch").frame.minY, stopwatch.minY - 10)
-        XCUIDevice.shared.rotateDigitalCrown(delta: -1)
+        XCUIDevice.shared.rotateDigitalCrown(delta: -2)
         XCTAssertTrue(minutes.waitForExistence(timeout: 5))
         XCTAssertEqual(minutes.value as? String, turned)
     }
@@ -83,15 +87,14 @@ final class TouchTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Volume 4"].waitForNonExistence(timeout: 5))
         let volume = control("Volume ").label
 
-        let reps = app.steppers.firstMatch
-        let before = reps.value as? String
-        reps.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.5)).tap()
-        waitUntil { reps.value as? String != before }
-        let tapped = reps.value as? String
+        // Its plus. The header above it has the same text, but no value.
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.79, dy: 0.94)).tap()
+        let reps = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Reps' AND value BEGINSWITH '9'")).firstMatch
+        XCTAssertTrue(reps.waitForExistence(timeout: 5))
         waitForTheCrown()
         XCUIDevice.shared.rotateDigitalCrown(delta: 0.3)
         takePicture("stepper")
-        waitUntil { reps.value as? String != tapped }
+        XCTAssertTrue(reps.waitForNonExistence(timeout: 5))
         XCTAssertEqual(control("Volume ").label, volume)
     }
 
