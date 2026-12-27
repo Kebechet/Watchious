@@ -31,11 +31,15 @@ dependencies {
     // Draws the icons. Every Watchious app has it.
     compileOnly(project(":host"))
     testImplementation(project(":host"))
+    testImplementation("androidx.test:core:1.7.0")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.18.1")
 }
 
 tasks.withType<Test>().configureEach {
+    val entries = rootProject.file("../../tests/complications/entries.json")
+    inputs.file(entries)
+    systemProperty("watchious.complications", entries.path)
     inputs.files(robolectricAndroid)
     jvmArgumentProviders += CommandLineArgumentProvider {
         listOf("-Drobolectric.offline=true", "-Drobolectric.dependency.dir=${robolectricAndroid.singleFile.parent}")
