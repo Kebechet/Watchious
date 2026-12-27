@@ -13,7 +13,8 @@ public sealed class TestControl
 {
     // They keep a tap to themselves, whatever they are in.
     private static readonly HashSet<string> TappableTypes =
-        ["Button", "IconButton", "NavigationLink", "Toggle", "CheckBox", "RadioButton", "Picker", "Slider", "Stepper", "TextField", "Editor", "ToolbarItem", "SwipeItem"];
+        ["Button", "IconButton", "NavigationLink", "Toggle", "CheckBox", "RadioButton", "Picker", "DatePicker", "TimePicker", "DurationPicker", "Slider", "Stepper", "TextField", "Editor",
+        "ToolbarItem", "SwipeItem"];
 
     // In which a SwipeView is still a row of the List around them.
     private static readonly HashSet<string> RowParentTypes = ["Section", "Virtualize", "VirtualizeItem"];
@@ -64,6 +65,15 @@ public sealed class TestControl
 
     /// <summary>The text of a Picker's item.</summary>
     public string SelectedItem => Required("Items").Split('\n')[SelectedIndex];
+
+    /// <summary>The date of a DatePicker.</summary>
+    public DateOnly Date => ProtocolValue.TryParseDate(Required("Date"), out var date) ? date : throw new FormatException($"{this} has no date.");
+
+    /// <summary>The time of a TimePicker.</summary>
+    public TimeOnly Time => ProtocolValue.TryParseTime(Required("Time"), out var time) ? time : throw new FormatException($"{this} has no time.");
+
+    /// <summary>The duration of a DurationPicker.</summary>
+    public TimeSpan Duration => TimeSpan.FromSeconds(int.Parse(Required("Duration"), CultureInfo.InvariantCulture));
 
     /// <summary>Anything else as it goes to the watch.</summary>
     /// <param name="name">Its name on the control: "Style", "MaxLength".</param>
@@ -314,6 +324,47 @@ public sealed class TestControl
             : throw new ArgumentException($"{this} has no item \"{item}\", but: {Required("Items").ReplaceLineEndings(", ")}.", nameof(item));
     }
 
+    /// <summary>Chooses a date in a DatePicker.</summary>
+    /// <param name="date">Not outside of its MinimumDate and MaximumDate.</param>
+    /// <returns>Completes once the app has handled it.</returns>
+    public Task SelectAsync(DateOnly date)
+    {
+        RequireUsable("DatePicker");
+        var value = ProtocolValue.Of(date);
+        var earliest = Required("MinimumDate");
+        var latest = Required("MaximumDate");
+        // As texts they have the same order as the dates.
+        return string.CompareOrdinal(value, earliest) >= 0 && string.CompareOrdinal(value, latest) <= 0
+            ? _screen.UseAsync(_node, "selected", value)
+            : throw new ArgumentOutOfRangeException(nameof(date), value, $"{this} goes from {earliest} to {latest}.");
+    }
+
+    /// <summary>Chooses a time in a TimePicker.</summary>
+    /// <param name="time">With seconds only if the picker shows them.</param>
+    /// <returns>Completes once the app has handled it.</returns>
+    public Task SelectAsync(TimeOnly time)
+    {
+        RequireUsable("TimePicker");
+        var hasSeconds = time.Ticks % TimeSpan.TicksPerMinute != 0;
+        return !hasSeconds || GetAttribute("ShowsSeconds") == "true"
+            ? _screen.UseAsync(_node, "selected", ProtocolValue.Of(time))
+            : throw new ArgumentException($"{this} has no seconds: it needs ShowsSeconds.", nameof(time));
+    }
+
+    /// <summary>Chooses a duration in a DurationPicker.</summary>
+    /// <param name="duration">One that its Units can show.</param>
+    /// <returns>Completes once the app has handled it.</returns>
+    public Task SelectAsync(TimeSpan duration)
+    {
+        RequireUsable("DurationPicker");
+        var units = Enum.Parse<DurationUnits>(Required("Units"));
+        var step = units == DurationUnits.HoursMinutes ? TimeSpan.FromMinutes(1) : TimeSpan.FromSeconds(1);
+        var end = units == DurationUnits.MinutesSeconds ? TimeSpan.FromHours(1) : TimeSpan.FromDays(1);
+        return duration >= TimeSpan.Zero && duration < end && duration.Ticks % step.Ticks == 0
+            ? _screen.UseAsync(_node, "selected", ProtocolValue.Of((int)duration.TotalSeconds))
+            : throw new ArgumentOutOfRangeException(nameof(duration), duration, $"{this} has {units}.");
+    }
+
     /// <inheritdoc />
     public override string ToString()
     {
@@ -340,7 +391,7 @@ public sealed class TestControl
         {
             "TextField" or "Editor" => " Use EnterTextAsync.",
             "Slider" or "Stepper" => " Use SetValueAsync.",
-            "Picker" => " Use SelectAsync.",
+            "Picker" or "DatePicker" or "TimePicker" or "DurationPicker" => " Use SelectAsync.",
             _ => " It has no handler.",
         };
     }

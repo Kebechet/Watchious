@@ -7,6 +7,9 @@ namespace Watchious.Controls;
 // therefore format values themselves: booleans as "true"/"false", numbers culture-invariant.
 internal static class ProtocolValue
 {
+    private const string DateFormat = "yyyy-MM-dd";
+    private const string TimeFormat = "HH:mm:ss";
+
     public static string Of(bool value)
     {
         return value ? "true" : "false";
@@ -43,6 +46,27 @@ internal static class ProtocolValue
     public static string Of(DateTimeOffset value)
     {
         return value.ToUnixTimeMilliseconds().ToString(CultureInfo.InvariantCulture);
+    }
+
+    // As JavaScript's date and time inputs, Swift and Kotlin write them too.
+    public static string Of(DateOnly value)
+    {
+        return value.ToString(DateFormat, CultureInfo.InvariantCulture);
+    }
+
+    public static string Of(TimeOnly value)
+    {
+        return value.ToString(TimeFormat, CultureInfo.InvariantCulture);
+    }
+
+    public static bool TryParseDate(string? value, out DateOnly result)
+    {
+        return DateOnly.TryParseExact(value, DateFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out result);
+    }
+
+    public static bool TryParseTime(string? value, out TimeOnly result)
+    {
+        return TimeOnly.TryParseExact(value, TimeFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out result);
     }
 
     public static bool TryParseInt(string? value, out int result)

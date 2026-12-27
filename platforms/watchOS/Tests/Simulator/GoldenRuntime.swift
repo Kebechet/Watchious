@@ -54,6 +54,8 @@ final class GoldenRuntime: @unchecked Sendable {
         "NavigationStack.UseDynamicColor", "TextField.UseSystemInput",
         // Over the app once something fails (ErrorOverlay).
         "NavigationStack.ErrorText", "NavigationStack.DismissText",
+        // On the screen that a tap on it opens (DatePickers.swift).
+        "DatePicker.MinimumDate", "DatePicker.MaximumDate",
     ]
 
     // Not about what a control looks like here: they show what other files show too, or only Wear OS draws them.

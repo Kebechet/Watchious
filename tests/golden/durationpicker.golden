@@ -1,0 +1,72 @@
+# DurationPicker: with all it can send, without what is optional, and with other values.
+> AwAAAAsAAAAAAQEAAAAPAAAATmF2aWdhdGlvblN0YWNrBQEAAAAEAAAAYmFjawEAAAAAAAAAAQIAAAAEAAAAUGFnZQMCAAAABQAAAFJvdXRlAQAAAC8IAQAAAAAAAAACAAAACAAAAAAAAAAAAQAAAAEDAAAABgAAAFZTdGFjawgCAAAAAAAAAAMAAAABBQAAAA4AAABEdXJhdGlvblBpY2tlcgMFAAAABAAAAFRleHQFAAAAUGF1c2UDBQAAAAgAAABEdXJhdGlvbgIAAAA5MAMFAAAABQAAAFVuaXRzDgAAAE1pbnV0ZXNTZWNvbmRzBQUAAAAIAAAAc2VsZWN0ZWQCAAAAAAAAAAMFAAAAEQAAAEhvcml6b250YWxPcHRpb25zBQAAAFN0YXJ0AwUAAAAPAAAAVmVydGljYWxPcHRpb25zAwAAAEVuZAgDAAAAAAAAAAUAAAABBgAAAAYAAABIU3RhY2sIAwAAAAEAAAAGAAAAAQcAAAAOAAAARHVyYXRpb25QaWNrZXIDBwAAAAQAAABUZXh0BQAAAFBhdXNlAwcAAAAIAAAARHVyYXRpb24CAAAAOTADBwAAAAUAAABVbml0cw4AAABNaW51dGVzU2Vjb25kcwUHAAAACAAAAHNlbGVjdGVkAwAAAAAAAAADBwAAABEAAABIb3Jpem9udGFsT3B0aW9ucwUAAABTdGFydAMHAAAADwAAAFZlcnRpY2FsT3B0aW9ucwMAAABFbmQIBgAAAAAAAAAHAAAA
+  Reset
+  CreateElement 1 NavigationStack
+  SetEvent 1 back=1
+  CreateElement 2 Page
+  SetAttribute 2 Route=/
+  InsertChild 1[0] 2
+  InsertChild 0[0] 1
+  CreateElement 3 VStack
+  InsertChild 2[0] 3
+  CreateElement 5 DurationPicker
+  SetAttribute 5 Text=Pause
+  SetAttribute 5 Duration=90
+  SetAttribute 5 Units=MinutesSeconds
+  SetEvent 5 selected=2
+  SetAttribute 5 HorizontalOptions=Start
+  SetAttribute 5 VerticalOptions=End
+  InsertChild 3[0] 5
+  CreateElement 6 HStack
+  InsertChild 3[1] 6
+  CreateElement 7 DurationPicker
+  SetAttribute 7 Text=Pause
+  SetAttribute 7 Duration=90
+  SetAttribute 7 Units=MinutesSeconds
+  SetEvent 7 selected=3
+  SetAttribute 7 HorizontalOptions=Start
+  SetAttribute 7 VerticalOptions=End
+  InsertChild 6[0] 7
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 VStack
+|         5 DurationPicker Duration="90" HorizontalOptions="Start" Text="Pause" Units="MinutesSeconds" VerticalOptions="End" @selected=2
+|         6 HStack
+|           7 DurationPicker Duration="90" HorizontalOptions="Start" Text="Pause" Units="MinutesSeconds" VerticalOptions="End" @selected=3
+> AwAAAAQFAAAABAAAAFRleHQDBQAAAAgAAABEdXJhdGlvbgEAAAAwAwUAAAAFAAAAVW5pdHMTAAAASG91cnNNaW51dGVzU2Vjb25kcwQFAAAAEQAAAEhvcml6b250YWxPcHRpb25zBAUAAAAPAAAAVmVydGljYWxPcHRpb25zBAcAAAAEAAAAVGV4dAMHAAAACAAAAER1cmF0aW9uAQAAADADBwAAAAUAAABVbml0cxMAAABIb3Vyc01pbnV0ZXNTZWNvbmRzBAcAAAARAAAASG9yaXpvbnRhbE9wdGlvbnMEBwAAAA8AAABWZXJ0aWNhbE9wdGlvbnM=
+  RemoveAttribute 5 Text
+  SetAttribute 5 Duration=0
+  SetAttribute 5 Units=HoursMinutesSeconds
+  RemoveAttribute 5 HorizontalOptions
+  RemoveAttribute 5 VerticalOptions
+  RemoveAttribute 7 Text
+  SetAttribute 7 Duration=0
+  SetAttribute 7 Units=HoursMinutesSeconds
+  RemoveAttribute 7 HorizontalOptions
+  RemoveAttribute 7 VerticalOptions
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 VStack
+|         5 DurationPicker Duration="0" Units="HoursMinutesSeconds" @selected=2
+|         6 HStack
+|           7 DurationPicker Duration="0" Units="HoursMinutesSeconds" @selected=3
+> AwAAAAMFAAAABAAAAFRleHQDAAAATmFwAwUAAAAIAAAARHVyYXRpb24EAAAANDgwMAMFAAAABQAAAFVuaXRzDAAAAEhvdXJzTWludXRlcwMFAAAAEQAAAEhvcml6b250YWxPcHRpb25zBAAAAEZpbGwDBQAAAA8AAABWZXJ0aWNhbE9wdGlvbnMGAAAAQ2VudGVyAwcAAAAEAAAAVGV4dAMAAABOYXADBwAAAAgAAABEdXJhdGlvbgQAAAA0ODAwAwcAAAAFAAAAVW5pdHMMAAAASG91cnNNaW51dGVzAwcAAAARAAAASG9yaXpvbnRhbE9wdGlvbnMEAAAARmlsbAMHAAAADwAAAFZlcnRpY2FsT3B0aW9ucwYAAABDZW50ZXI=
+  SetAttribute 5 Text=Nap
+  SetAttribute 5 Duration=4800
+  SetAttribute 5 Units=HoursMinutes
+  SetAttribute 5 HorizontalOptions=Fill
+  SetAttribute 5 VerticalOptions=Center
+  SetAttribute 7 Text=Nap
+  SetAttribute 7 Duration=4800
+  SetAttribute 7 Units=HoursMinutes
+  SetAttribute 7 HorizontalOptions=Fill
+  SetAttribute 7 VerticalOptions=Center
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 VStack
+|         5 DurationPicker Duration="4800" HorizontalOptions="Fill" Text="Nap" Units="HoursMinutes" VerticalOptions="Center" @selected=2
+|         6 HStack
+|           7 DurationPicker Duration="4800" HorizontalOptions="Fill" Text="Nap" Units="HoursMinutes" VerticalOptions="Center" @selected=3

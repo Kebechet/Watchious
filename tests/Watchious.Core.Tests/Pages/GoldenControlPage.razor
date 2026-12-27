@@ -31,6 +31,9 @@
         "TextField" => TextField,
         "Editor" => Editor,
         "Picker" => Picker,
+        "DatePicker" => DatePicker,
+        "TimePicker" => TimePicker,
+        "DurationPicker" => DurationPicker,
         "ProgressView" => ProgressView,
         "Image" => Image,
         "DigitalCrownRotation" => DigitalCrownRotation,
@@ -130,6 +133,18 @@
 
     private RenderFragment Picker => @<Picker Text="@AtStep("Reps", null, "Sets")" Items="@(AtStep<string[]>(["8", "10", "12"], [], ["1", "2"]))"
                                               SelectedIndex="@AtStep(2, 0, 1)" HorizontalOptions="@horizontal" VerticalOptions="@vertical" />;
+
+    private RenderFragment DatePicker => @<DatePicker Text="@AtStep("Race day", null, "Birthday")" Date="@(AtStep<DateOnly>(new(2026, 5, 3), new(2024, 2, 29), new(1999, 12, 31)))"
+                                                      MinimumDate="@(AtStep<DateOnly>(new(2026, 1, 1), new(1900, 1, 1), new(1950, 1, 1)))"
+                                                      MaximumDate="@(AtStep<DateOnly>(new(2026, 12, 31), new(2100, 12, 31), new(2010, 1, 1)))"
+                                                      HorizontalOptions="@horizontal" VerticalOptions="@vertical" />;
+
+    private RenderFragment TimePicker => @<TimePicker Text="@AtStep("Wake up", null, "Start")" Time="@(AtStep<TimeOnly>(new(6, 45), new(0, 0), new(17, 5, 30)))"
+                                                      ShowsSeconds="@AtStep(false, false, true)" HorizontalOptions="@horizontal" VerticalOptions="@vertical" />;
+
+    private RenderFragment DurationPicker => @<DurationPicker Text="@AtStep("Pause", null, "Nap")" Duration="@AtStep(TimeSpan.FromSeconds(90), TimeSpan.Zero, TimeSpan.FromMinutes(80))"
+                                                              Units="@AtStep(DurationUnits.MinutesSeconds, DurationUnits.HoursMinutesSeconds, DurationUnits.HoursMinutes)"
+                                                              HorizontalOptions="@horizontal" VerticalOptions="@vertical" />;
 
     private RenderFragment IconButton => @<IconButton Icon="@(AtStep<Icon?>(Icon.Plus, Icon.Checkmark, null))" IsEnabled="@AtStep(true, true, false)"
                                                       AppleSymbol="@AtStep(null, null, "figure.hiking")" MaterialIcon="@AtStep(null, null, "Hiking")"

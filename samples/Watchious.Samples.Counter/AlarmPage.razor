@@ -3,6 +3,9 @@
 @inject Alarms Alarms
 
 <List>
+    <TimePicker Text="Time" @bind-Time="alarm.Time" @bind-Time:after="ShowTime" />
+    <DatePicker Text="Starts on" MinimumDate="today" @bind-Date="alarm.StartsOn" />
+    <DurationPicker Text="Snooze" Units="DurationUnits.MinutesSeconds" @bind-Duration="alarm.Snooze" />
     <Section Header="Repeat">
         @foreach (var day in Enum.GetValues<DayOfWeek>())
         {
@@ -12,6 +15,7 @@
 </List>
 
 @code {
+    private readonly DateOnly today = DateOnly.FromDateTime(DateTime.Today);
     private Alarm alarm = null!;
 
     [Parameter]
@@ -20,6 +24,11 @@
     protected override void OnInitialized()
     {
         alarm = Alarms.All.Single(alarm => alarm.Id == Id);
+        ShowTime();
+    }
+
+    private void ShowTime()
+    {
         Title = $"{alarm.Time:t}";
     }
 

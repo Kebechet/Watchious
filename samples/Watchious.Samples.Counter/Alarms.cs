@@ -13,7 +13,11 @@ public sealed class Alarm(int id, TimeOnly time)
 {
     public int Id { get; } = id;
 
-    public TimeOnly Time { get; } = time;
+    public TimeOnly Time { get; set; } = time;
+
+    public DateOnly StartsOn { get; set; } = DateOnly.FromDateTime(DateTime.Today);
+
+    public TimeSpan Snooze { get; set; } = TimeSpan.FromMinutes(9);
 
     public bool IsOn { get; set; }
 

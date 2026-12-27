@@ -1129,6 +1129,48 @@ function createElement(node) {
             picker.select.onchange = () => send(node, "selected", String(picker.select.selectedIndex));
             return picker;
         }
+        case "DatePicker":
+        case "TimePicker": {
+            const picker = element("label", "picker button as-row");
+            picker.text = element("span");
+            picker.setting = element("span", "value");
+            picker.texts = element("span", "texts");
+            picker.input = element("input");
+            picker.input.type = node.type === "DatePicker" ? "date" : "time";
+            // A click on its text would only mark the day or the hour.
+            picker.input.onclick = () => picker.input.showPicker();
+            picker.input.onchange = () => {
+                const value = picker.input.value;
+                // Empty once the user clears it, which a watch can't.
+                if (value !== "") {
+                    send(node, "selected", /^\d\d:\d\d$/.test(value) ? `${value}:00` : value);
+                }
+                renderDateOrTime(node);
+            };
+            picker.append(picker.texts, picker.input);
+            return picker;
+        }
+        case "DurationPicker": {
+            const picker = element("div", "picker button as-row duration-picker");
+            picker.text = element("span");
+            picker.setting = element("span", "value");
+            picker.texts = element("span", "texts");
+            picker.parts = durationParts.map(({ unit, seconds, count }) => {
+                const part = element("select");
+                part.seconds = seconds;
+                part.count = count;
+                part.unit = unit;
+                part.append(...Array.from({ length: count }, (_, amount) => {
+                    const option = element("option");
+                    option.textContent = unitText(unit, amount, "short");
+                    return option;
+                }));
+                part.onchange = () => send(node, "selected", String(picker.parts.reduce((sum, { selectedIndex, seconds }) => sum + selectedIndex * seconds, 0)));
+                return part;
+            });
+            picker.append(picker.texts);
+            return picker;
+        }
         case "TextField":
         case "Editor": {
             const isEditor = node.type === "Editor";
@@ -1657,6 +1699,13 @@ function render(node) {
             return;
         case "Picker":
             renderPicker(node);
+            break;
+        case "DatePicker":
+        case "TimePicker":
+            renderDateOrTime(node);
+            break;
+        case "DurationPicker":
+            renderDuration(node);
             return;
         case "PickerGroup":
             setChildren(target, node.children.map((child) => child.element));
@@ -3185,7 +3234,7 @@ function applyViewProperties(node) {
     target.classList.toggle("private-page", scrolls(node));
     const isPlaceholder = attribute(node, "IsPlaceholder") === "true";
     target.classList.toggle("placeholder", isPlaceholder);
-    applyAccessibility(node, { Toggle: target.input, CheckBox: target.input, RadioButton: target.input, Picker: target.select }[node.type] ?? target);
+    applyAccessibility(node, { Toggle: target.input, CheckBox: target.input, RadioButton: target.input, Picker: target.select, DatePicker: target.input, TimePicker: target.input }[node.type] ?? target);
 
     const [left, top, right, bottom] = thickness(node, "Margin");
     // Material keeps space for the finger above and below its small buttons.
@@ -3239,7 +3288,7 @@ function applyViewProperties(node) {
     } else {
         showBackground(node, spansRow ? node.wrapper.style : shapeStyle, animation);
     }
-    if (node.type !== "Card" && (ownShapeTypes.has(node.type) || node.type === "Label" || node.type === "LabeledContent" || node.type === "Picker")) {
+    if (node.type !== "Card" && (ownShapeTypes.has(node.type) || node.type === "Label" || node.type === "LabeledContent" || node.type === "Picker" || fullScreenPickers.has(node.type))) {
         target.classList.toggle("filled", node.background.css !== "");
         style.color = contentColor(attribute(node, "TextColor")) ?? "";
     }
@@ -3400,7 +3449,7 @@ function setOutside(node, start, end) {
 const buttonTypes = new Set(["Button", "IconButton"]);
 const ownShapeTypes = new Set(["Button", "IconButton", "NavigationLink", "Toggle", "CheckBox", "RadioButton", "TextField", "Editor", "Card", "Slider"]);
 const paddedTypes = new Set(["VStack", "HStack", "ZStack", "Grid", "ScrollView", "HorizontalScrollView", "DigitalCrownRotation"]);
-const dimmedTypes = new Set(["Button", "IconButton", "NavigationLink", "Toggle", "CheckBox", "RadioButton", "TextField", "Editor", "Picker", "Slider", "Stepper"]);
+const dimmedTypes = new Set(["Button", "IconButton", "NavigationLink", "Toggle", "CheckBox", "RadioButton", "TextField", "Editor", "Picker", "DatePicker", "TimePicker", "DurationPicker", "Slider", "Stepper"]);
 
 // "left top right bottom".
 function thickness(node, name) {
@@ -3801,9 +3850,10 @@ function renderPicker(node) {
     const isRow = isPickerRow(node);
     const chosen = items.split("\n")[Number(attribute(node, "SelectedIndex") ?? 0)] ?? "";
     // Like a Button with two texts, and the browser's own list of the options over it.
-    target.text.textContent = isRow && text === "" ? chosen : text;
-    target.setting.textContent = text === "" ? "" : chosen;
-    setChildren(target.texts, [target.text, target.setting]);
+    showChoice(target, text, chosen);
+    if (!isRow) {
+        target.text.textContent = text;
+    }
     setChildren(target, [isRow ? target.texts : target.text, target.select]);
     for (const name of ["button", "as-row"]) {
         target.classList.toggle(name, isRow);
@@ -3820,8 +3870,57 @@ function renderPicker(node) {
     target.select.selectedIndex = Number(attribute(node, "SelectedIndex") ?? 0);
 }
 
+// A row's text and what is chosen, which stands alone without one.
+function showChoice(target, text, chosen) {
+    target.text.textContent = text === "" ? chosen : text;
+    target.setting.textContent = text === "" ? "" : chosen;
+    setChildren(target.texts, [target.text, target.setting]);
+}
+
+function renderDateOrTime(node) {
+    const target = node.element;
+    const isDate = node.type === "DatePicker";
+    const value = attribute(node, isDate ? "Date" : "Time") ?? "";
+    const showsSeconds = !isDate && attribute(node, "ShowsSeconds") === "true";
+    const format = isDate ? { dateStyle: "medium" } : { timeStyle: showsSeconds ? "medium" : "short" };
+    const moment = new Date(isDate ? `${value}T00:00:00Z` : `1970-01-01T${value}Z`);
+    showChoice(target, attribute(node, "Text") ?? "", new Intl.DateTimeFormat(appLanguage, { ...format, timeZone: "UTC" }).format(moment));
+    if (isDate) {
+        target.input.min = attribute(node, "MinimumDate") ?? "";
+        target.input.max = attribute(node, "MaximumDate") ?? "";
+    } else {
+        target.input.step = showsSeconds ? "1" : "60";
+    }
+    // Seconds that aren't shown would make it an invalid time.
+    target.input.value = isDate || showsSeconds ? value : value.slice(0, 5);
+    target.input.disabled = !isEnabled(node);
+}
+
+// The browser has no input for it, so each unit is a list of its own.
+function renderDuration(node) {
+    const target = node.element;
+    const duration = Number(attribute(node, "Duration") ?? 0);
+    const units = attribute(node, "Units") ?? "";
+    const parts = target.parts.filter((part) => units.toLowerCase().includes(part.unit));
+    for (const part of parts) {
+        part.selectedIndex = Math.floor(duration / part.seconds) % part.count;
+        part.disabled = !isEnabled(node);
+    }
+    // As on the watches, a zero shows only while the mouse is on the row.
+    const last = parts.findLast((part) => part.selectedIndex > 0) ?? parts.at(-1);
+    for (const part of parts) {
+        part.classList.toggle("zero", part.selectedIndex === 0 && part !== last);
+    }
+    target.text.textContent = attribute(node, "Text") ?? "";
+    setChildren(target.setting, parts);
+    setChildren(target.texts, [target.text, target.setting]);
+}
+
 // Whether a Picker opens its options, instead of being a wheel, as in both hosts.
 function isPickerRow(node) {
+    if (fullScreenPickers.has(node.type)) {
+        return true;
+    }
     if (node.type !== "Picker" || node.parent?.type === "PickerGroup") {
         return false;
     }
@@ -3835,6 +3934,13 @@ function isPickerRow(node) {
     }
     return Boolean(around);
 }
+
+const fullScreenPickers = new Set(["DatePicker", "TimePicker", "DurationPicker"]);
+const durationParts = [
+    { unit: "hour", seconds: 3600, count: 24 },
+    { unit: "minute", seconds: 60, count: 60 },
+    { unit: "second", seconds: 1, count: 60 },
+];
 
 // How a control gets to its new look (View.Animation in C#), with the curves that both hosts have. Null for one that is there at once.
 function animationOf(node, name = "Animation") {

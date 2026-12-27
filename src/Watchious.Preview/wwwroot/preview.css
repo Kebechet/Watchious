@@ -1649,11 +1649,35 @@ main {
     font-size: var(--text-15);
 }
 
-.picker.as-row > select {
+.picker.as-row > :is(select, input) {
     position: absolute;
     inset: 0;
     opacity: 0;
     cursor: pointer;
+}
+
+/* A list for each unit, which looks like a part of the text. */
+.picker.duration-picker select {
+    appearance: none;
+    width: auto;
+    min-height: 0;
+    padding: 0;
+    border-radius: 0;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+}
+
+.picker.duration-picker select + select {
+    margin-inline-start: 0.3em;
+}
+
+.duration-picker:not(:hover, :focus-within) .zero {
+    display: none;
+}
+
+.duration-picker option {
+    color: black;
 }
 
 /* Several wheels, and what is between them. */

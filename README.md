@@ -97,7 +97,7 @@ and shows every control and watch API.
 | Apple Watch | Complications and Smart Stack widgets | Planned: https://github.com/Kebechet/Watchious/issues/60, https://github.com/Kebechet/Watchious/issues/61, https://github.com/Kebechet/Watchious/issues/62 |
 | Wear OS | A control or a service for Tiles and complications | [A service of your own in C#](docs/system-integration.md#wear-os-tiles-complications-and-ongoing-activities-in-c), until https://github.com/Kebechet/Watchious/issues/61 and https://github.com/Kebechet/Watchious/issues/62 |
 | Both | Watch faces | Planned: https://github.com/Kebechet/Watchious/issues/80 |
-| Both | A control for a map, a chart, or a date and time | Planned: https://github.com/Kebechet/Watchious/issues/143, https://github.com/Kebechet/Watchious/issues/131, https://github.com/Kebechet/Watchious/issues/130. Until then [a view of your own](#native-views) |
+| Both | A control for a map or a chart | Planned: https://github.com/Kebechet/Watchious/issues/143, https://github.com/Kebechet/Watchious/issues/131. Until then [a view of your own](#native-views) |
 | Both | A service for Bluetooth accessories, for sound and music, or for purchases | Planned: https://github.com/Kebechet/Watchious/issues/144, https://github.com/Kebechet/Watchious/issues/162, https://github.com/Kebechet/Watchious/issues/164. Until then [Apple's and Google's own APIs](#apples-and-googles-own-apis) from C# |
 | Apple Watch | A C# debugger on the watch and in the simulator | Debug the same pages in the preview or in [live mode](#preview-inspector-and-live-mode), and read the [log](#running-logs-and-quick-changes) |
 | Apple Watch | Catching a `NullReferenceException`: a null dereference ends the app ([why](#platforms)) | Nullable warnings as errors, which the template turns on |
@@ -516,6 +516,9 @@ The editor says what each control and parameter is for too, also in a `.razor` f
 | ✅ `ProgressView` | `ProgressView`, also with a timer | `CircularProgressIndicator` / `LinearProgressIndicator` |
 | ✅ `Picker` ([one of several options](#pickers)) | `Picker`: a wheel, or in a `List` a row that opens the options | `Picker`, which the crown turns once it is touched, or in a `List` a `Button` that opens the options |
 | ✅ `PickerGroup` (several `Picker`s beside each other) | `HStack` with a `Picker` wheel each | a row of `Picker`s, of which the crown turns the one touched last |
+| ✅ `DatePicker` ([a day](#dates-times-and-durations)) | a `Button` that opens the wheels of a `DatePicker` | a `Button` that opens Material's `DatePicker` |
+| ✅ `TimePicker` ([a time of day](#dates-times-and-durations)) | a `Button` that opens the wheels of a `DatePicker` | a `Button` that opens Material's `TimePicker` |
+| ✅ `DurationPicker` ([how long something takes](#dates-times-and-durations)) | a `Button` that opens a `Picker` wheel for each unit | a `Button` that opens the wheels of Material's `TimePicker` |
 | ✅ `Slider` (a value as a bar with − and +) | `Slider` | `Slider`, which the crown turns too |
 | ✅ `Stepper` (a value between − and +) | `Stepper` | `Stepper` on a page of its own, else the same buttons in a row |
 | ✅ `DigitalCrownRotation` (the crown turns a value) | `.digitalCrownRotation` on its content | its content with `onRotaryScrollEvent` |
@@ -559,7 +562,7 @@ under MAUI's names, and they look the same on both watches and in the preview:
 - A control that is smaller than its size sits in the middle of it.
 - The background is a rectangle behind the control, inside its margin. A `Button`, `Card`, `Toggle`, `CheckBox`, `RadioButton`, `Slider`, `TextField` and `Editor` have a shape of
   their own, and their background fills that, such as the capsule of a button. Their
-  text and that of a `Label` or a `Picker` turns white or black, whichever can be read on it, unless a `TextColor` says otherwise.
+  text and that of a `Label` or any picker turns white or black, whichever can be read on it, unless a `TextColor` says otherwise.
 - [The rows of a `List`](#the-rows-of-a-list) have a shape on an Apple Watch, which any control's background fills.
 - The controls on a Wear OS screen's edges have `IsVisible`, and `ToolbarItem` has `IsEnabled` too.
 
@@ -782,7 +785,7 @@ builder.ConfigureTheme(theme =>
 
 The Counter sample's Theme page changes all of them while the app runs.
 
-A control with a value (`Toggle`, `CheckBox`, `RadioButtonGroup`, `Picker`, `Slider`, `Stepper`, `DigitalCrownRotation`, `TextField`, `Editor`) shows the value the page passes it. With
+A control with a value (`Toggle`, `CheckBox`, `RadioButtonGroup`, `Picker`, `DatePicker`, `TimePicker`, `DurationPicker`, `Slider`, `Stepper`, `DigitalCrownRotation`, `TextField`, `Editor`) shows the value the page passes it. With
 `@bind-IsOn`, `@bind-IsChecked`, `@bind-SelectedValue`, `@bind-SelectedIndex`, `@bind-Value` or `@bind-Text` the page takes the user's change; a page that handles the
 change itself and doesn't take it, because what it starts failed, keeps the control as it was. While the user types or turns the
 crown, the control shows the user's value, and half a second after the last change the page's.
@@ -1049,6 +1052,28 @@ is between them can be a text:
   Material's own pickers.
 
 The Counter sample's Set page (under Device) has two wheels, and its Controls page a row.
+
+### Dates, times and durations
+
+A `DatePicker`, `TimePicker` or `DurationPicker` is a row with what is chosen, which opens a screen of its own to choose something else:
+
+```razor
+<List>
+    <TimePicker Text="Wake up" @bind-Time="wakeUp" />
+    <DatePicker Text="Race day" MinimumDate="today" @bind-Date="raceDay" />
+    <DurationPicker Text="Pause" Units="DurationUnits.MinutesSeconds" @bind-Duration="pause" />
+</List>
+```
+
+- They are bound to a `TimeOnly`, a `DateOnly` and a `TimeSpan`, so no time zone moves them.
+- The row and the screen write them as the user reads them: in the app's language, and with the 12 or 24 hours that are set on the watch.
+- A `DatePicker` goes from `MinimumDate` to `MaximumDate`, by default from 1900 to 2100.
+- A `TimePicker` with `ShowsSeconds` has the seconds too. Without it, a newly chosen time has none.
+- A `DurationPicker` is for a timer or a pause. Its `Units` are the hours, minutes and seconds by default, `DurationUnits.HoursMinutes` or
+  `DurationUnits.MinutesSeconds`. It is always shorter than a day, and with `MinutesSeconds` than an hour.
+- The page hears of it once the user confirms the screen. A swipe back on Wear OS and the ✕ on the Apple Watch change nothing.
+
+The alarms of the Counter sample (Device > Alarms) have one of each.
 
 ### Sliders and steppers
 
@@ -3272,6 +3297,7 @@ fails when the user couldn't do it: on a disabled control, or on one of a page t
 | `EnterTextAsync("Milk")` | Writes into a `TextField` or an `Editor`, and confirms |
 | `SetValueAsync(7)` | Moves a `Slider`, a `Stepper` or a `DigitalCrownRotation` |
 | `SelectAsync("Run")`, `SelectAsync(2)` | Turns a `Picker` or a `TabView` |
+| `SelectAsync(new TimeOnly(6, 45))` | Chooses in a `TimePicker`, and with a `DateOnly` or a `TimeSpan` in a `DatePicker` or `DurationPicker` |
 | `InvokeSwipeItemAsync("Delete")` | Swipes the row of a `List` that the control is in, and taps [an action beside it](#actions-beside-a-row) |
 | `PullToRefreshAsync()` | Pulls the `List` down that the control is in, or the `List` itself, so that it [loads its rows again](#pull-to-refresh) |
 | `watch.GoBackAsync()` | The swipe or button back, which [the page may refuse](#keeping-the-user-on-a-page). It closes a dialog without an answer. |

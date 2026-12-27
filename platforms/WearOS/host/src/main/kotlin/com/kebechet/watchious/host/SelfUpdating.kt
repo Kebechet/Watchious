@@ -194,10 +194,10 @@ private fun distance(date: Long, now: Long, hidesSeconds: Boolean): List<Measure
     return listOfNotNull(Measure(amount, measureUnit), next)
 }
 
-private fun List<Measure>.format(locale: Locale, width: MeasureFormat.FormatWidth): String =
+internal fun List<Measure>.format(locale: Locale, width: MeasureFormat.FormatWidth): String =
     MeasureFormat.getInstance(locale, width).formatMeasures(*toTypedArray())
 
 private fun Long.atZone(): ZonedDateTime = Instant.ofEpochMilli(this).atZone(ZoneId.systemDefault())
 
-private val Context.locale: Locale
+internal val Context.locale: Locale
     get() = resources.configuration.locales[0]
