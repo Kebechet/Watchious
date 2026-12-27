@@ -20,11 +20,13 @@ final class PagesCheck {
     private struct ShownText {
         // Nil for one that SwiftUI writes itself, such as a date.
         let text: String?
+        let control: UInt32?
         let lines: [Line]
         let isCut: Bool
 
         var name: String {
-            text.map { "\"\($0)\"" } ?? "A text of \((lines.map(\.last).max() ?? -1) + 1) characters"
+            text.map { "\"\($0)\"" } ?? control.map { "the time that control \($0) shows" }
+                ?? "a text of \((lines.map(\.last).max() ?? -1) + 1) characters"
         }
     }
 
@@ -57,8 +59,10 @@ final class PagesCheck {
                     rect: line.typographicBounds.rect.offsetBy(dx: origin.x + place.x, dy: origin.y + place.y), first: start,
                     last: CharacterIndexes.value(of: last))
             }
-            let name = item.layout.lazy.flatMap { $0 }.compactMap { $0[TextName.self]?.name }.first
-            return ShownText(text: name, lines: lines, isCut: item.layout.isTruncated)
+            let runs = item.layout.lazy.flatMap { $0 }
+            return ShownText(
+                text: runs.compactMap { $0[TextName.self]?.name }.first, control: runs.compactMap { $0[TextControl.self]?.id }.first, lines: lines,
+                isCut: item.layout.isTruncated)
         }
     }
 
