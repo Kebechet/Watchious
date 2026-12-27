@@ -13,13 +13,15 @@ final class PageCrown {
     private(set) var owner: UiNode?
     // Changes when the receiver has to take the focus again.
     private(set) var request = 0
+    // Changes when the page's ScrollView has to take the focus from the receiver, which has nothing to turn any more.
+    private(set) var returns = 0
     // A sheet that a control opened by itself (DatePickers.swift) is over the page.
     var isCovered = false
     // Its content is too high for the screen, so the page scrolls without a ScrollView of the app's.
     @ObservationIgnored var isTooHigh = false {
         didSet {
             // SwiftUI's ScrollView takes the focus as it comes, without the user.
-            if isTooHigh, !oldValue, owner != nil {
+            if isTooHigh, !oldValue {
                 request += 1
             }
         }
@@ -28,6 +30,7 @@ final class PageCrown {
     @ObservationIgnored var isOnTop = false
 
     private var controls: [UInt32: CrownControl] = [:]
+    @ObservationIgnored private var hasReceiverFocus = false
     @ObservationIgnored private let page: UiNode
     @ObservationIgnored private let store: WatchiousStore
     // What C# knows, from its own attribute or from the last event. An answer to an event doesn't move the crown.
@@ -58,8 +61,18 @@ final class PageCrown {
         owner.flatMap { controls[$0.id] }.flatMap { $0.isEnabled ? $0 : nil }
     }
 
+    // Where nothing scrolls, SwiftUI gives the crown to the first wheel, although that can't have the focus. So the receiver also keeps it
+    // for no control.
+    var keepsFocus: Bool {
+        control != nil || (isDecided && !scrolls && !controls.isEmpty)
+    }
+
     func add(_ control: CrownControl, of node: UiNode) {
+        let hadControl = self.control != nil
         controls[node.id] = control
+        if hadControl, self.control == nil {
+            giveBack()
+        }
         chooseFirst()
     }
 
@@ -72,6 +85,7 @@ final class PageCrown {
         if owner === node {
             owner = nil
             isDecided = false
+            giveBack()
             chooseFirst()
         }
     }
@@ -95,7 +109,15 @@ final class PageCrown {
         isDecided = true
         if let owner {
             self.owner = nil
+            giveBack()
             tell(owner, false)
+        }
+    }
+
+    // A finger that scrolls has already done it.
+    private func giveBack() {
+        if hasReceiverFocus {
+            returns += 1
         }
     }
 
@@ -114,6 +136,7 @@ final class PageCrown {
     // A finger that scrolls the page takes the focus from the receiver. So does a touch on another control, but that gives this one the
     // crown when the finger leaves it.
     func noticeFocus(_ isFocused: Bool) {
+        hasReceiverFocus = isFocused
         loss?.cancel()
         loss = nil
         guard !isFocused, let owner else {
@@ -250,14 +273,14 @@ struct CrownReceiver: ViewModifier {
 
     func body(content: Content) -> some View {
         let control = crown.control
-        let settings = control?.settings ?? CrownSettings(range: SteppedRange(minimum: 0, maximum: 1, step: 1))
-        let canTurn = control != nil && isOnTop
+        let settings = control?.settings ?? CrownSettings(range: SteppedRange(minimum: 0, maximum: 1, step: 1), isHapticFeedbackEnabled: false)
+        let keepsFocus = crown.keepsFocus && isOnTop
         content
             .environment(\.pageCrown, crown)
             .overlay(alignment: .topLeading) {
                 Color.clear
                     .frame(width: 1, height: 1)
-                    .focusable(canTurn)
+                    .focusable(keepsFocus)
                     .focused($isFocused)
                     .digitalCrownRotation(
                         control?.value ?? .constant(0),
@@ -270,8 +293,8 @@ struct CrownReceiver: ViewModifier {
                     )
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
-                    .task(id: Turn(request: crown.request, canTurn: canTurn)) {
-                        if canTurn {
+                    .task(id: Turn(request: crown.request, keepsFocus: keepsFocus)) {
+                        if keepsFocus {
                             await takeFocus()
                         }
                     }
@@ -292,7 +315,7 @@ struct CrownReceiver: ViewModifier {
 
     private struct Turn: Equatable {
         let request: Int
-        let canTurn: Bool
+        let keepsFocus: Bool
     }
 
     // Under a dialog, another page or the watch face the focus is gone too, but the control gets it back afterwards.
@@ -314,6 +337,41 @@ struct CrownReceiver: ViewModifier {
                 return
             }
         }
+    }
+}
+
+// On a page's ScrollView. When the receiver gives up the focus, SwiftUI gives the crown to the first wheel in a ScrollView, although that
+// can't have the focus. The ScrollView takes it as soon as it moves: here by a point, and back.
+struct TakesCrownBack: ViewModifier {
+    @State private var position = ScrollPosition()
+    @State private var place = Place()
+    @Environment(\.pageCrown) private var crown
+
+    func body(content: Content) -> some View {
+        content
+            .scrollPosition($position)
+            .onScrollGeometryChange(for: CGFloat.self) { geometry in
+                geometry.contentOffset.y + geometry.contentInsets.top
+            } action: { _, y in
+                place.y = y
+            }
+            .onChange(of: crown?.returns) {
+                Task {
+                    // Another control may have got the crown in the meantime.
+                    guard crown?.control == nil else {
+                        return
+                    }
+                    let y = place.y
+                    position.scrollTo(y: y < 1 ? y + 1 : y - 1)
+                    try? await Task.sleep(for: .milliseconds(20))
+                    position.scrollTo(y: y)
+                }
+            }
+    }
+
+    // Not a state, which would draw the ScrollView anew at each step.
+    private final class Place {
+        var y: CGFloat = 0
     }
 }
 
