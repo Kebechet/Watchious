@@ -43,7 +43,7 @@ private struct VirtualRow: View {
             }
         }
         .listRowBackground(ListRowBackground(row: row ?? node))
-        .listRowInsets(row?.type == "Slider" ? EdgeInsets() : nil)
+        .listRowInsets(row?.listRowInsets)
         .modifier(SwipeActionsModifier(swipeView: content?.type == "SwipeView" ? content : nil, store: store))
         .onAppear { shown.appear(id, of: node, in: store) }
         .onDisappear { shown.disappear(id, of: node, in: store) }

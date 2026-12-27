@@ -255,10 +255,17 @@ extension LayoutSubview {
 
 struct IdealWidthLayout: Layout {
     let isEnabled: Bool
+    // How wide it can be in a row that has no end (watchiousScrolledWidth), and whether it always is.
+    var scrolledWidth: CGFloat?
+    var takesAnyWidth = false
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         guard let subview = subviews.first else {
             return .zero
+        }
+        if proposal.width == nil, let scrolledWidth {
+            let width = takesAnyWidth ? scrolledWidth : min(subview.sizeThatFits(.unspecified).width, scrolledWidth)
+            return subview.sizeThatFits(ProposedViewSize(width: width, height: proposal.height))
         }
         return subview.sizeThatFits(isEnabled ? idealWidthProposal(subview, width: proposal.width) : proposal)
     }

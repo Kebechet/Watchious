@@ -26,8 +26,8 @@ struct ViewPropertiesModifier: ViewModifier {
                 if let style {
                     BackgroundView(style: style)
                 }
-                // A List finds its rows by themselves.
-                if !isListRow, node.attribute("ScrollIntoView") != nil {
+                // A List finds its rows by themselves. What is around a horizontal ScrollView scrolls to that for each control in it.
+                if !isListRow, node.attribute("ScrollIntoView") != nil || node.type == "HorizontalScrollView" {
                     Color.clear.id(ScrollPlace.control(node.id))
                 }
             }

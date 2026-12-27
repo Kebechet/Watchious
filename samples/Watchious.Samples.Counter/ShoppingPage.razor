@@ -2,8 +2,15 @@
 @inherits PageBase
 
 <List>
+    <ScrollView Orientation="ScrollOrientation.Horizontal">
+        @foreach (var aisle in aisles)
+        {
+            <Button @key="aisle" @ref="buttons[aisle]" Text="@aisle" Size="ButtonSize.Compact" Style="@(aisle == shown ? ButtonStyle.Filled : ButtonStyle.Tonal)"
+                    MinimumWidthRequest="50" Description="@(aisle == shown ? $"{aisle}, selected" : null)" OnClick="() => ShowAsync(aisle)" />
+        }
+    </ScrollView>
     <Section Footer="Swipe a row to the left">
-        @foreach (var item in items)
+        @foreach (var item in items.Where(item => shown == All || item.Aisle == shown))
         {
             <SwipeView @key="item">
                 <RightItems>
@@ -23,7 +30,12 @@
 </List>
 
 @code {
+    private const string All = "All";
+
+    private readonly string[] aisles = [All, "Dairy", "Bakery", "Fruit", "Drinks", "Frozen"];
+    private readonly Dictionary<string, Button> buttons = [];
     private List<Item> items = [];
+    private string shown = All;
 
     protected override void OnInitialized()
     {
@@ -33,14 +45,26 @@
 
     private void Fill()
     {
-        items = [new("Milk", "2 l"), new("Bread", "1 loaf"), new("Coffee", "2 bags"), new("Apples", "1 kg"), new("Eggs", "10")];
+        items =
+        [
+            new("Milk", "2 l", "Dairy"), new("Bread", "1 loaf", "Bakery"), new("Coffee", "2 bags", "Drinks"), new("Apples", "1 kg", "Fruit"),
+            new("Eggs", "10", "Dairy"),
+        ];
     }
 
-    private sealed class Item(string name, string amount)
+    private async Task ShowAsync(string aisle)
+    {
+        shown = aisle;
+        await buttons[aisle].ScrollIntoViewAsync(ScrollToPosition.Center);
+    }
+
+    private sealed class Item(string name, string amount, string aisle)
     {
         public string Name { get; } = name;
 
         public string Amount { get; } = amount;
+
+        public string Aisle { get; } = aisle;
 
         public bool IsBought { get; set; }
     }

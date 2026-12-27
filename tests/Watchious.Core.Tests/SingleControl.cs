@@ -24,7 +24,9 @@ internal static class SingleControl
         var host = new RecordingHost();
         await app.StartAsync(host);
         host.Errors.ShouldBeEmpty();
-        var control = type.IsSubclassOf(typeof(NativeView)) ? nameof(NativeView) : type.Name;
+        var control = type.IsSubclassOf(typeof(NativeView)) ? nameof(NativeView)
+            : parameters.ContainsValue(ScrollOrientation.Horizontal) ? "HorizontalScrollView"
+            : type.Name;
         return host.LastTree.Descendants().Single(node => node.Type.Split('.')[^1] == control);
     }
 }

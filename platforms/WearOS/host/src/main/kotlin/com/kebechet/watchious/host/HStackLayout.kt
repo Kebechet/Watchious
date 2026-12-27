@@ -18,6 +18,7 @@ import kotlin.math.roundToInt
 internal fun HStackLayout(node: UiNode, spacing: Dp, dispatch: EventDispatch, modifier: Modifier = Modifier) {
     val shown = rememberShownChildren(node.children.filterNot { it.takesNoPlace() })
     val children = shown.map { it.node }
+    val scrolledWidth = LocalScrolledWidth.current
     Layout(
         content = {
             shown.forEach { child -> key(child.node.id) { Box(child.modifier()) { RenderNode(child.node, dispatch, LayoutParent.ROW) } } }
@@ -34,7 +35,9 @@ internal fun HStackLayout(node: UiNode, spacing: Dp, dispatch: EventDispatch, mo
             val stretches = others.map { spacers.isEmpty() && children[it].stretchesInRow() }
             shareWidth(wanted, stretches, (constraints.maxWidth - gaps - leastSpaces.sum()).coerceAtLeast(0))
         } else {
-            wanted
+            // In a horizontal ScrollView, whose limit a row in it hands on to its own children.
+            val widest = scrolledWidth?.value ?: Constraints.Infinity
+            others.zip(wanted) { index, width -> if (width != Constraints.Infinity && children[index].type in ROWS) Constraints.Infinity else minOf(width, widest) }
         }
         val placed = others.zip(widths).associate { (index, width) ->
             index to measurables[index].measure(Constraints(maxWidth = width, maxHeight = constraints.maxHeight))
@@ -81,10 +84,12 @@ private fun UiNode.stretchesInRow(): Boolean = type in STRETCHING_IN_ROW && !has
 
 private val STRETCHING_IN_ROW = setOf("VStack", "ZStack", "DigitalCrownRotation", "Section", "LabeledContent", "NavigationLink", "Card")
 
+private val ROWS = setOf("HStack", "Grid")
+
 // Compose can't tell how wide a List or ScrollView wants to be, and for a text field or a bar it says how wide their text is. What a
 // NativeView draws may have no width of its own, such as a chart.
 internal fun UiNode.takesAnyWidth(): Boolean = !hasOwnWidth() && !takesNoPlace() && (
-    fillsPage() || type == "TextField" || type == "Editor" || type == "Slider" || type == "Stepper" || type == "NativeView" || (type == "ProgressView" && attributes["Style"] == "Linear") || isBarGauge() ||
+    fillsPage() || type == "HorizontalScrollView" || type == "TextField" || type == "Editor" || type == "Slider" || type == "Stepper" || type == "NativeView" || (type == "ProgressView" && attributes["Style"] == "Linear") || isBarGauge() ||
         isGridAcrossWidth() || (type == "HStack" && children.any { it.type == "Spacer" }) || children.any { it.takesAnyWidth() })
 
 private fun UiNode.hasOwnWidth(): Boolean = attributes["WidthRequest"] != null

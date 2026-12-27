@@ -557,6 +557,45 @@ main {
     align-items: center;
 }
 
+/* A ScrollView with a horizontal Orientation. What scrolls in it goes on up to the screen's edges (preview.js, reachEdges). */
+.horizontal-scroll {
+    width: calc(100% - var(--margin-width));
+    max-width: calc(100% - var(--margin-width));
+    user-select: none;
+}
+
+/* The others keep their width, as this one can be narrower. */
+.hstack > .horizontal-scroll {
+    width: auto;
+    min-width: 0;
+    flex-shrink: 1000;
+}
+
+.horizontal-scroll > .hstack {
+    --padding-left: inherit;
+    --padding-top: inherit;
+    --padding-right: inherit;
+    --padding-bottom: inherit;
+    margin-inline: calc(-1 * var(--reach-start, 0px)) calc(-1 * var(--reach-end, 0px));
+    padding-inline: calc(var(--reach-start, 0px) + var(--padding-left)) calc(var(--reach-end, 0px) + var(--padding-right));
+    justify-content: safe center;
+    overflow: auto hidden;
+    scrollbar-width: none;
+}
+
+.horizontal-scroll > .hstack > * {
+    max-width: calc(100% - var(--margin-width));
+}
+
+.horizontal-scroll > .hstack > :is(.hstack, .grid) {
+    max-width: none;
+}
+
+.horizontal-scroll > .hstack > :is(.hstack, .grid) > *,
+.horizontal-scroll > .hstack > .grid > .grid-row > * {
+    max-width: var(--shown-width);
+}
+
 /* Its children lie on each other. */
 .zstack {
     display: grid;
@@ -1256,7 +1295,7 @@ main {
 }
 
 .watchos :is(.button, .icon-button).look-plain,
-.watchos .list > .row:has(> :is(.button.look-plain, .button.compact, .icon-button)) {
+.watchos .list > .row:has(> :is(.button.look-plain, .button.compact, .icon-button, .horizontal-scroll)) {
     background: none;
     color: var(--text);
 }
@@ -1269,6 +1308,10 @@ main {
 .watchos .list > .row:has(> :is(.button.compact, .icon-button)) {
     align-items: center;
     padding-block: 0;
+}
+
+.watchos .list > .row:has(> .horizontal-scroll) {
+    padding: 0;
 }
 
 /* Again after the styles above: here the row has them. */

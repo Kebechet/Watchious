@@ -110,9 +110,7 @@ final class UiTree {
         }
         // Now each control has its place in the tree.
         for (node, name) in requests {
-            if let request = ScrollRequest(of: node, name) {
-                request.container?.scrollRequests.append(request)
-            }
+            ScrollRequest(of: node, name)?.addToContainers()
         }
         isDamaged = false
     }

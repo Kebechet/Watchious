@@ -98,6 +98,7 @@ internal class PagesTest(private val folder: String, private val name: String, p
             check(pictures.size < MAX_STEPS) { "The page doesn't end." }
             nodes().forEach(::checkNode)
             checkNeighbours(nodes().filter { it.takesTouches() && it.isShown() && !it.boundsInRoot.isEmpty })
+            checkToTheSide()
         } while (scroll())
 
         if (folder == EXAMPLES) {
@@ -219,6 +220,29 @@ internal class PagesTest(private val folder: String, private val name: String, p
         compose.runOnUiThread { target.config[SemanticsActions.ScrollBy].action!!(0f, pixels * 0.2f) }
         compose.waitForIdle()
         return true
+    }
+
+    // What the horizontal ScrollViews show when they scroll. A TabView's pages fill the screen.
+    private fun checkToTheSide() {
+        val rows = nodes().filter { node ->
+            val range = node.config.getOrNull(SemanticsProperties.HorizontalScrollAxisRange)
+            range != null && range.maxValue() > 0 && SemanticsActions.ScrollBy in node.config && !node.boundsInRoot.isEmpty && node.size.height < pixels / 2
+        }
+        for (row in rows) {
+            val range = row.config[SemanticsProperties.HorizontalScrollAxisRange]
+            fun scrollBy(distance: Float) {
+                compose.runOnUiThread { row.config[SemanticsActions.ScrollBy].action!!(distance, 0f) }
+                compose.waitForIdle()
+            }
+            val before = range.value()
+            scrollBy(-before)
+            nodes().forEach(::checkNode)
+            while (range.value() < range.maxValue()) {
+                scrollBy(pixels * 0.3f)
+                nodes().forEach(::checkNode)
+            }
+            scrollBy(before - range.value())
+        }
     }
 
     // Where a page with StartsAtEnd isn't yet.

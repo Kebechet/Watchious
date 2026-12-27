@@ -3,6 +3,7 @@ package com.kebechet.watchious.host
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -17,6 +18,7 @@ import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.wear.compose.material3.ColorScheme
@@ -25,8 +27,9 @@ import androidx.wear.compose.material3.MaterialTheme
 // The page drawn on its background. The same Box with or without one keeps the page's state when the background changes.
 @Composable
 internal fun PageBackground(page: UiNode, content: @Composable () -> Unit) {
-    Box(Modifier.fillMaxSize().then(page.drawnBackground(animation = "BackgroundAnimation"))) {
-        content()
+    val area = remember { ScreenArea() }
+    Box(Modifier.fillMaxSize().onGloballyPositioned { area.coordinates = it }.then(page.drawnBackground(animation = "BackgroundAnimation"))) {
+        CompositionLocalProvider(LocalScreenArea provides area, content = content)
     }
 }
 

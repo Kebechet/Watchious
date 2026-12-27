@@ -6,6 +6,9 @@ namespace Watchious.Testing;
 // What a test looks for. A null says that any will do.
 internal sealed class ControlQuery
 {
+    // A ScrollView with a horizontal Orientation.
+    public const string HorizontalScrollView = "HorizontalScrollView";
+
     private static readonly Assembly Controls = typeof(View).Assembly;
 
     // What a user reads on a control, the first of which counts as its Text.
@@ -25,6 +28,12 @@ internal sealed class ControlQuery
         _type = type;
         _text = text;
         _automationId = automationId;
+    }
+
+    // Its name in Watchious.Controls.
+    public static string TypeOf(UiNode node)
+    {
+        return node.Type == HorizontalScrollView ? nameof(ScrollView) : node.Type;
     }
 
     public static string TextOf(UiNode node)
@@ -96,7 +105,7 @@ internal sealed class ControlQuery
         }
 
         // "Label", and "Wear.TimeText". A page and a dialog are no controls.
-        var type = Controls.GetType($"Watchious.Controls.{node.Type}");
+        var type = Controls.GetType($"Watchious.Controls.{TypeOf(node)}");
         return type is not null && (_type.IsAssignableFrom(type) || (_type.IsSubclassOf(type) && HasViewName(node, _type)));
     }
 

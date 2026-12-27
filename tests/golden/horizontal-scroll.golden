@@ -1,0 +1,1054 @@
+# Rows that scroll to the side, in a List and on a page.
+> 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
+  Reset
+  CreateElement 1 NavigationStack
+  SetEvent 1 back=1
+  CreateElement 2 Page
+  SetAttribute 2 Route=/
+  InsertChild 1[0] 2
+  InsertChild 0[0] 1
+  CreateElement 3 List
+  InsertChild 2[0] 3
+  CreateElement 6 Button
+  SetAttribute 6 Text=Shopping
+  InsertChild 3[0] 6
+  CreateElement 7 HorizontalScrollView
+  InsertChild 3[1] 7
+  CreateElement 8 HorizontalScrollView
+  SetAttribute 8 Padding=12 4 12 4
+  SetAttribute 8 StartsAtEnd=true
+  InsertChild 3[2] 8
+  CreateElement 9 Button
+  SetAttribute 9 Text=Fruit
+  SetAttribute 9 Style=Tonal
+  InsertChild 7[0] 9
+  CreateElement 10 Button
+  SetAttribute 10 Text=Bread
+  SetAttribute 10 Style=Tonal
+  InsertChild 7[1] 10
+  CreateElement 11 Button
+  SetAttribute 11 Text=Dairy
+  SetAttribute 11 Style=Tonal
+  InsertChild 7[2] 11
+  CreateElement 12 Button
+  SetAttribute 12 Text=Drinks
+  SetAttribute 12 Style=Tonal
+  InsertChild 7[3] 12
+  CreateElement 13 Button
+  SetAttribute 13 Text=Frozen
+  SetAttribute 13 Style=Tonal
+  InsertChild 7[4] 13
+  CreateElement 14 Button
+  SetAttribute 14 Text=Snacks
+  SetAttribute 14 Style=Tonal
+  InsertChild 7[5] 14
+  CreateElement 15 HStack
+  SetAttribute 15 Spacing=12
+  InsertChild 8[0] 15
+  CreateElement 16 Label
+  SetAttribute 16 Style=Body
+  CreateText 17 "1"
+  InsertChild 16[0] 17
+  CreateText 18 ":00"
+  InsertChild 16[1] 18
+  InsertChild 15[0] 16
+  CreateElement 19 Label
+  SetAttribute 19 Style=Body
+  CreateText 20 "2"
+  InsertChild 19[0] 20
+  CreateText 21 ":00"
+  InsertChild 19[1] 21
+  InsertChild 15[1] 19
+  CreateElement 22 Label
+  SetAttribute 22 Style=Body
+  CreateText 23 "3"
+  InsertChild 22[0] 23
+  CreateText 24 ":00"
+  InsertChild 22[1] 24
+  InsertChild 15[2] 22
+  CreateElement 25 Label
+  SetAttribute 25 Style=Body
+  CreateText 26 "4"
+  InsertChild 25[0] 26
+  CreateText 27 ":00"
+  InsertChild 25[1] 27
+  InsertChild 15[3] 25
+  CreateElement 28 Label
+  SetAttribute 28 Style=Body
+  CreateText 29 "5"
+  InsertChild 28[0] 29
+  CreateText 30 ":00"
+  InsertChild 28[1] 30
+  InsertChild 15[4] 28
+  CreateElement 31 Label
+  SetAttribute 31 Style=Body
+  CreateText 32 "6"
+  InsertChild 31[0] 32
+  CreateText 33 ":00"
+  InsertChild 31[1] 33
+  InsertChild 15[5] 31
+  CreateElement 34 Label
+  SetAttribute 34 Style=Body
+  CreateText 35 "7"
+  InsertChild 34[0] 35
+  CreateText 36 ":00"
+  InsertChild 34[1] 36
+  InsertChild 15[6] 34
+  CreateElement 37 Label
+  SetAttribute 37 Style=Body
+  CreateText 38 "8"
+  InsertChild 37[0] 38
+  CreateText 39 ":00"
+  InsertChild 37[1] 39
+  InsertChild 15[7] 37
+  CreateElement 40 Label
+  SetAttribute 40 Style=Body
+  CreateText 41 "9"
+  InsertChild 40[0] 41
+  CreateText 42 ":00"
+  InsertChild 40[1] 42
+  InsertChild 15[8] 40
+  CreateElement 43 Label
+  SetAttribute 43 Style=Body
+  CreateText 44 "10"
+  InsertChild 43[0] 44
+  CreateText 45 ":00"
+  InsertChild 43[1] 45
+  InsertChild 15[9] 43
+  CreateElement 46 Label
+  SetAttribute 46 Style=Body
+  CreateText 47 "11"
+  InsertChild 46[0] 47
+  CreateText 48 ":00"
+  InsertChild 46[1] 48
+  InsertChild 15[10] 46
+  CreateElement 49 Label
+  SetAttribute 49 Style=Body
+  CreateText 50 "12"
+  InsertChild 49[0] 50
+  CreateText 51 ":00"
+  InsertChild 49[1] 51
+  InsertChild 15[11] 49
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 List
+|         6 Button Text="Shopping"
+|         7 HorizontalScrollView
+|           9 Button Style="Tonal" Text="Fruit"
+|           10 Button Style="Tonal" Text="Bread"
+|           11 Button Style="Tonal" Text="Dairy"
+|           12 Button Style="Tonal" Text="Drinks"
+|           13 Button Style="Tonal" Text="Frozen"
+|           14 Button Style="Tonal" Text="Snacks"
+|         8 HorizontalScrollView Padding="12 4 12 4" StartsAtEnd="true"
+|           15 HStack Spacing="12"
+|             16 Label Style="Body"
+|               17 #text "1"
+|               18 #text ":00"
+|             19 Label Style="Body"
+|               20 #text "2"
+|               21 #text ":00"
+|             22 Label Style="Body"
+|               23 #text "3"
+|               24 #text ":00"
+|             25 Label Style="Body"
+|               26 #text "4"
+|               27 #text ":00"
+|             28 Label Style="Body"
+|               29 #text "5"
+|               30 #text ":00"
+|             31 Label Style="Body"
+|               32 #text "6"
+|               33 #text ":00"
+|             34 Label Style="Body"
+|               35 #text "7"
+|               36 #text ":00"
+|             37 Label Style="Body"
+|               38 #text "8"
+|               39 #text ":00"
+|             40 Label Style="Body"
+|               41 #text "9"
+|               42 #text ":00"
+|             43 Label Style="Body"
+|               44 #text "10"
+|               45 #text ":00"
+|             46 Label Style="Body"
+|               47 #text "11"
+|               48 #text ":00"
+|             49 Label Style="Body"
+|               50 #text "12"
+|               51 #text ":00"
+> AwAAAAMHAAAACAAAAFNjcm9sbFRvCwAAADEgZmFsc2UgRW5kBQcAAAAKAAAAc2Nyb2xsZWR0bwIAAAAAAAAA
+  SetAttribute 7 ScrollTo=1 false End
+  SetEvent 7 scrolledto=2
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 List
+|         6 Button Text="Shopping"
+|         7 HorizontalScrollView ScrollTo="1 false End" @scrolledto=2
+|           9 Button Style="Tonal" Text="Fruit"
+|           10 Button Style="Tonal" Text="Bread"
+|           11 Button Style="Tonal" Text="Dairy"
+|           12 Button Style="Tonal" Text="Drinks"
+|           13 Button Style="Tonal" Text="Frozen"
+|           14 Button Style="Tonal" Text="Snacks"
+|         8 HorizontalScrollView Padding="12 4 12 4" StartsAtEnd="true"
+|           15 HStack Spacing="12"
+|             16 Label Style="Body"
+|               17 #text "1"
+|               18 #text ":00"
+|             19 Label Style="Body"
+|               20 #text "2"
+|               21 #text ":00"
+|             22 Label Style="Body"
+|               23 #text "3"
+|               24 #text ":00"
+|             25 Label Style="Body"
+|               26 #text "4"
+|               27 #text ":00"
+|             28 Label Style="Body"
+|               29 #text "5"
+|               30 #text ":00"
+|             31 Label Style="Body"
+|               32 #text "6"
+|               33 #text ":00"
+|             34 Label Style="Body"
+|               35 #text "7"
+|               36 #text ":00"
+|             37 Label Style="Body"
+|               38 #text "8"
+|               39 #text ":00"
+|             40 Label Style="Body"
+|               41 #text "9"
+|               42 #text ":00"
+|             43 Label Style="Body"
+|               44 #text "10"
+|               45 #text ":00"
+|             46 Label Style="Body"
+|               47 #text "11"
+|               48 #text ":00"
+|             49 Label Style="Body"
+|               50 #text "12"
+|               51 #text ":00"
+> AwAAAAMLAAAADgAAAFNjcm9sbEludG9WaWV3DgAAADEgZmFsc2UgQ2VudGVyBQsAAAAQAAAAc2Nyb2xsZWRpbnRvdmlldwMAAAAAAAAA
+  SetAttribute 11 ScrollIntoView=1 false Center
+  SetEvent 11 scrolledintoview=3
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 List
+|         6 Button Text="Shopping"
+|         7 HorizontalScrollView ScrollTo="1 false End" @scrolledto=2
+|           9 Button Style="Tonal" Text="Fruit"
+|           10 Button Style="Tonal" Text="Bread"
+|           11 Button ScrollIntoView="1 false Center" Style="Tonal" Text="Dairy" @scrolledintoview=3
+|           12 Button Style="Tonal" Text="Drinks"
+|           13 Button Style="Tonal" Text="Frozen"
+|           14 Button Style="Tonal" Text="Snacks"
+|         8 HorizontalScrollView Padding="12 4 12 4" StartsAtEnd="true"
+|           15 HStack Spacing="12"
+|             16 Label Style="Body"
+|               17 #text "1"
+|               18 #text ":00"
+|             19 Label Style="Body"
+|               20 #text "2"
+|               21 #text ":00"
+|             22 Label Style="Body"
+|               23 #text "3"
+|               24 #text ":00"
+|             25 Label Style="Body"
+|               26 #text "4"
+|               27 #text ":00"
+|             28 Label Style="Body"
+|               29 #text "5"
+|               30 #text ":00"
+|             31 Label Style="Body"
+|               32 #text "6"
+|               33 #text ":00"
+|             34 Label Style="Body"
+|               35 #text "7"
+|               36 #text ":00"
+|             37 Label Style="Body"
+|               38 #text "8"
+|               39 #text ":00"
+|             40 Label Style="Body"
+|               41 #text "9"
+|               42 #text ":00"
+|             43 Label Style="Body"
+|               44 #text "10"
+|               45 #text ":00"
+|             46 Label Style="Body"
+|               47 #text "11"
+|               48 #text ":00"
+|             49 Label Style="Body"
+|               50 #text "12"
+|               51 #text ":00"
+> AwAAAAE0AAAABQAAAExhYmVsAzQAAAAFAAAAU3R5bGUEAAAAQm9keQI1AAAAAgAAADEzCDQAAAAAAAAANQAAAAI2AAAAAwAAADowMAg0AAAAAQAAADYAAAAIDwAAAAwAAAA0AAAA
+  CreateElement 52 Label
+  SetAttribute 52 Style=Body
+  CreateText 53 "13"
+  InsertChild 52[0] 53
+  CreateText 54 ":00"
+  InsertChild 52[1] 54
+  InsertChild 15[12] 52
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 List
+|         6 Button Text="Shopping"
+|         7 HorizontalScrollView ScrollTo="1 false End" @scrolledto=2
+|           9 Button Style="Tonal" Text="Fruit"
+|           10 Button Style="Tonal" Text="Bread"
+|           11 Button ScrollIntoView="1 false Center" Style="Tonal" Text="Dairy" @scrolledintoview=3
+|           12 Button Style="Tonal" Text="Drinks"
+|           13 Button Style="Tonal" Text="Frozen"
+|           14 Button Style="Tonal" Text="Snacks"
+|         8 HorizontalScrollView Padding="12 4 12 4" StartsAtEnd="true"
+|           15 HStack Spacing="12"
+|             16 Label Style="Body"
+|               17 #text "1"
+|               18 #text ":00"
+|             19 Label Style="Body"
+|               20 #text "2"
+|               21 #text ":00"
+|             22 Label Style="Body"
+|               23 #text "3"
+|               24 #text ":00"
+|             25 Label Style="Body"
+|               26 #text "4"
+|               27 #text ":00"
+|             28 Label Style="Body"
+|               29 #text "5"
+|               30 #text ":00"
+|             31 Label Style="Body"
+|               32 #text "6"
+|               33 #text ":00"
+|             34 Label Style="Body"
+|               35 #text "7"
+|               36 #text ":00"
+|             37 Label Style="Body"
+|               38 #text "8"
+|               39 #text ":00"
+|             40 Label Style="Body"
+|               41 #text "9"
+|               42 #text ":00"
+|             43 Label Style="Body"
+|               44 #text "10"
+|               45 #text ":00"
+|             46 Label Style="Body"
+|               47 #text "11"
+|               48 #text ":00"
+|             49 Label Style="Body"
+|               50 #text "12"
+|               51 #text ":00"
+|             52 Label Style="Body"
+|               53 #text "13"
+|               54 #text ":00"
+> AwAAAAkHAAAAAgAAAAkHAAAAAgAAAAkHAAAAAgAAAAkHAAAAAgAAAA==
+  RemoveChild 7[2]
+  RemoveChild 7[2]
+  RemoveChild 7[2]
+  RemoveChild 7[2]
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 List
+|         6 Button Text="Shopping"
+|         7 HorizontalScrollView ScrollTo="1 false End" @scrolledto=2
+|           9 Button Style="Tonal" Text="Fruit"
+|           10 Button Style="Tonal" Text="Bread"
+|         8 HorizontalScrollView Padding="12 4 12 4" StartsAtEnd="true"
+|           15 HStack Spacing="12"
+|             16 Label Style="Body"
+|               17 #text "1"
+|               18 #text ":00"
+|             19 Label Style="Body"
+|               20 #text "2"
+|               21 #text ":00"
+|             22 Label Style="Body"
+|               23 #text "3"
+|               24 #text ":00"
+|             25 Label Style="Body"
+|               26 #text "4"
+|               27 #text ":00"
+|             28 Label Style="Body"
+|               29 #text "5"
+|               30 #text ":00"
+|             31 Label Style="Body"
+|               32 #text "6"
+|               33 #text ":00"
+|             34 Label Style="Body"
+|               35 #text "7"
+|               36 #text ":00"
+|             37 Label Style="Body"
+|               38 #text "8"
+|               39 #text ":00"
+|             40 Label Style="Body"
+|               41 #text "9"
+|               42 #text ":00"
+|             43 Label Style="Body"
+|               44 #text "10"
+|               45 #text ":00"
+|             46 Label Style="Body"
+|               47 #text "11"
+|               48 #text ":00"
+|             49 Label Style="Body"
+|               50 #text "12"
+|               51 #text ":00"
+|             52 Label Style="Body"
+|               53 #text "13"
+|               54 #text ":00"
+> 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
+  RemoveChild 2[0]
+  CreateElement 55 VStack
+  InsertChild 2[0] 55
+  CreateElement 58 HStack
+  InsertChild 55[0] 58
+  CreateElement 60 HorizontalScrollView
+  SetAttribute 60 Background=#000080FF
+  InsertChild 55[1] 60
+  CreateElement 63 HorizontalScrollView
+  InsertChild 55[2] 63
+  CreateElement 65 Label
+  SetAttribute 65 Style=Body
+  CreateText 66 "Tags"
+  InsertChild 65[0] 66
+  InsertChild 58[0] 65
+  CreateElement 67 HorizontalScrollView
+  InsertChild 58[1] 67
+  CreateElement 68 Label
+  SetAttribute 68 Style=Caption
+  CreateText 69 "Three sets of twelve squats, then rest"
+  InsertChild 68[0] 69
+  InsertChild 60[0] 68
+  CreateElement 70 ProgressView
+  SetAttribute 70 Value=0.4
+  SetAttribute 70 Style=Linear
+  SetAttribute 70 Description=Sets
+  InsertChild 60[1] 70
+  CreateElement 71 Label
+  SetAttribute 71 Style=Caption
+  CreateText 72 "Last"
+  InsertChild 71[0] 72
+  InsertChild 60[2] 71
+  CreateElement 73 Label
+  SetAttribute 73 Style=Body
+  CreateText 74 "Left"
+  InsertChild 73[0] 74
+  InsertChild 63[0] 73
+  CreateElement 75 Label
+  SetAttribute 75 Style=Body
+  CreateText 76 "Right"
+  InsertChild 75[0] 76
+  InsertChild 63[1] 75
+  CreateElement 77 Label
+  SetAttribute 77 Style=Body
+  SetAttribute 77 Background=#008080FF
+  SetAttribute 77 TextColor=#FFFFFFFF
+  CreateText 78 "one"
+  InsertChild 77[0] 78
+  InsertChild 67[0] 77
+  CreateElement 79 Label
+  SetAttribute 79 Style=Body
+  SetAttribute 79 Background=#008080FF
+  SetAttribute 79 TextColor=#FFFFFFFF
+  CreateText 80 "two"
+  InsertChild 79[0] 80
+  InsertChild 67[1] 79
+  CreateElement 81 Label
+  SetAttribute 81 Style=Body
+  SetAttribute 81 Background=#008080FF
+  SetAttribute 81 TextColor=#FFFFFFFF
+  CreateText 82 "three"
+  InsertChild 81[0] 82
+  InsertChild 67[2] 81
+  CreateElement 83 Label
+  SetAttribute 83 Style=Body
+  SetAttribute 83 Background=#008080FF
+  SetAttribute 83 TextColor=#FFFFFFFF
+  CreateText 84 "four"
+  InsertChild 83[0] 84
+  InsertChild 67[3] 83
+  CreateElement 85 Label
+  SetAttribute 85 Style=Body
+  SetAttribute 85 Background=#008080FF
+  SetAttribute 85 TextColor=#FFFFFFFF
+  CreateText 86 "five"
+  InsertChild 85[0] 86
+  InsertChild 67[4] 85
+  CreateElement 87 Label
+  SetAttribute 87 Style=Body
+  SetAttribute 87 Background=#008080FF
+  SetAttribute 87 TextColor=#FFFFFFFF
+  CreateText 88 "six"
+  InsertChild 87[0] 88
+  InsertChild 67[5] 87
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       55 VStack
+|         58 HStack
+|           65 Label Style="Body"
+|             66 #text "Tags"
+|           67 HorizontalScrollView
+|             77 Label Background="#008080FF" Style="Body" TextColor="#FFFFFFFF"
+|               78 #text "one"
+|             79 Label Background="#008080FF" Style="Body" TextColor="#FFFFFFFF"
+|               80 #text "two"
+|             81 Label Background="#008080FF" Style="Body" TextColor="#FFFFFFFF"
+|               82 #text "three"
+|             83 Label Background="#008080FF" Style="Body" TextColor="#FFFFFFFF"
+|               84 #text "four"
+|             85 Label Background="#008080FF" Style="Body" TextColor="#FFFFFFFF"
+|               86 #text "five"
+|             87 Label Background="#008080FF" Style="Body" TextColor="#FFFFFFFF"
+|               88 #text "six"
+|         60 HorizontalScrollView Background="#000080FF"
+|           68 Label Style="Caption"
+|             69 #text "Three sets of twelve squats, then rest"
+|           70 ProgressView Description="Sets" Style="Linear" Value="0.4"
+|           71 Label Style="Caption"
+|             72 #text "Last"
+|         63 HorizontalScrollView
+|           73 Label Style="Body"
+|             74 #text "Left"
+|           75 Label Style="Body"
+|             76 #text "Right"
+> AwAAAANDAAAACAAAAFNjcm9sbFRvCwAAADEgZmFsc2UgRW5kBUMAAAAKAAAAc2Nyb2xsZWR0bwQAAAAAAAAA
+  SetAttribute 67 ScrollTo=1 false End
+  SetEvent 67 scrolledto=4
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       55 VStack
+|         58 HStack
+|           65 Label Style="Body"
+|             66 #text "Tags"
+|           67 HorizontalScrollView ScrollTo="1 false End" @scrolledto=4
+|             77 Label Background="#008080FF" Style="Body" TextColor="#FFFFFFFF"
+|               78 #text "one"
+|             79 Label Background="#008080FF" Style="Body" TextColor="#FFFFFFFF"
+|               80 #text "two"
+|             81 Label Background="#008080FF" Style="Body" TextColor="#FFFFFFFF"
+|               82 #text "three"
+|             83 Label Background="#008080FF" Style="Body" TextColor="#FFFFFFFF"
+|               84 #text "four"
+|             85 Label Background="#008080FF" Style="Body" TextColor="#FFFFFFFF"
+|               86 #text "five"
+|             87 Label Background="#008080FF" Style="Body" TextColor="#FFFFFFFF"
+|               88 #text "six"
+|         60 HorizontalScrollView Background="#000080FF"
+|           68 Label Style="Caption"
+|             69 #text "Three sets of twelve squats, then rest"
+|           70 ProgressView Description="Sets" Style="Linear" Value="0.4"
+|           71 Label Style="Caption"
+|             72 #text "Last"
+|         63 HorizontalScrollView
+|           73 Label Style="Body"
+|             74 #text "Left"
+|           75 Label Style="Body"
+|             76 #text "Right"
+> AwAAAAM8AAAACAAAAFNjcm9sbFRvCwAAADEgZmFsc2UgRW5kBTwAAAAKAAAAc2Nyb2xsZWR0bwUAAAAAAAAA
+  SetAttribute 60 ScrollTo=1 false End
+  SetEvent 60 scrolledto=5
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       55 VStack
+|         58 HStack
+|           65 Label Style="Body"
+|             66 #text "Tags"
+|           67 HorizontalScrollView ScrollTo="1 false End" @scrolledto=4
+|             77 Label Background="#008080FF" Style="Body" TextColor="#FFFFFFFF"
+|               78 #text "one"
+|             79 Label Background="#008080FF" Style="Body" TextColor="#FFFFFFFF"
+|               80 #text "two"
+|             81 Label Background="#008080FF" Style="Body" TextColor="#FFFFFFFF"
+|               82 #text "three"
+|             83 Label Background="#008080FF" Style="Body" TextColor="#FFFFFFFF"
+|               84 #text "four"
+|             85 Label Background="#008080FF" Style="Body" TextColor="#FFFFFFFF"
+|               86 #text "five"
+|             87 Label Background="#008080FF" Style="Body" TextColor="#FFFFFFFF"
+|               88 #text "six"
+|         60 HorizontalScrollView Background="#000080FF" ScrollTo="1 false End" @scrolledto=5
+|           68 Label Style="Caption"
+|             69 #text "Three sets of twelve squats, then rest"
+|           70 ProgressView Description="Sets" Style="Linear" Value="0.4"
+|           71 Label Style="Caption"
+|             72 #text "Last"
+|         63 HorizontalScrollView
+|           73 Label Style="Body"
+|             74 #text "Left"
+|           75 Label Style="Body"
+|             76 #text "Right"
+> AwAAAAMCAAAADQAAAEZsb3dEaXJlY3Rpb24LAAAAUmlnaHRUb0xlZnQ=
+  SetAttribute 2 FlowDirection=RightToLeft
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page FlowDirection="RightToLeft" Route="/"
+|       55 VStack
+|         58 HStack
+|           65 Label Style="Body"
+|             66 #text "Tags"
+|           67 HorizontalScrollView ScrollTo="1 false End" @scrolledto=4
+|             77 Label Background="#008080FF" Style="Body" TextColor="#FFFFFFFF"
+|               78 #text "one"
+|             79 Label Background="#008080FF" Style="Body" TextColor="#FFFFFFFF"
+|               80 #text "two"
+|             81 Label Background="#008080FF" Style="Body" TextColor="#FFFFFFFF"
+|               82 #text "three"
+|             83 Label Background="#008080FF" Style="Body" TextColor="#FFFFFFFF"
+|               84 #text "four"
+|             85 Label Background="#008080FF" Style="Body" TextColor="#FFFFFFFF"
+|               86 #text "five"
+|             87 Label Background="#008080FF" Style="Body" TextColor="#FFFFFFFF"
+|               88 #text "six"
+|         60 HorizontalScrollView Background="#000080FF" ScrollTo="1 false End" @scrolledto=5
+|           68 Label Style="Caption"
+|             69 #text "Three sets of twelve squats, then rest"
+|           70 ProgressView Description="Sets" Style="Linear" Value="0.4"
+|           71 Label Style="Caption"
+|             72 #text "Last"
+|         63 HorizontalScrollView
+|           73 Label Style="Body"
+|             74 #text "Left"
+|           75 Label Style="Body"
+|             76 #text "Right"
+> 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
+  RemoveChild 2[0]
+  CreateElement 89 ScrollView
+  InsertChild 2[0] 89
+  CreateElement 91 HorizontalScrollView
+  InsertChild 89[0] 91
+  CreateElement 92 HorizontalScrollView
+  SetAttribute 92 StartsAtEnd=true
+  InsertChild 89[1] 92
+  CreateElement 93 Label
+  SetAttribute 93 Style=Body
+  CreateText 94 "Fruit"
+  InsertChild 93[0] 94
+  InsertChild 91[0] 93
+  CreateElement 95 Label
+  SetAttribute 95 Style=Body
+  CreateText 96 "Bread"
+  InsertChild 95[0] 96
+  InsertChild 91[1] 95
+  CreateElement 97 Label
+  SetAttribute 97 Style=Body
+  CreateText 98 "Dairy"
+  InsertChild 97[0] 98
+  InsertChild 91[2] 97
+  CreateElement 99 Label
+  SetAttribute 99 Style=Body
+  SetAttribute 99 Background=#008080FF
+  SetAttribute 99 TextColor=#FFFFFFFF
+  CreateText 100 "Drinks"
+  InsertChild 99[0] 100
+  InsertChild 91[3] 99
+  CreateElement 101 Label
+  SetAttribute 101 Style=Body
+  CreateText 102 "Frozen"
+  InsertChild 101[0] 102
+  InsertChild 91[4] 101
+  CreateElement 103 Label
+  SetAttribute 103 Style=Body
+  CreateText 104 "Snacks"
+  InsertChild 103[0] 104
+  InsertChild 91[5] 103
+  CreateElement 105 Label
+  SetAttribute 105 Style=Body
+  CreateText 106 "1"
+  InsertChild 105[0] 106
+  CreateText 107 ":00"
+  InsertChild 105[1] 107
+  InsertChild 92[0] 105
+  CreateElement 108 Label
+  SetAttribute 108 Style=Body
+  CreateText 109 "2"
+  InsertChild 108[0] 109
+  CreateText 110 ":00"
+  InsertChild 108[1] 110
+  InsertChild 92[1] 108
+  CreateElement 111 Label
+  SetAttribute 111 Style=Body
+  CreateText 112 "3"
+  InsertChild 111[0] 112
+  CreateText 113 ":00"
+  InsertChild 111[1] 113
+  InsertChild 92[2] 111
+  CreateElement 114 Label
+  SetAttribute 114 Style=Body
+  CreateText 115 "4"
+  InsertChild 114[0] 115
+  CreateText 116 ":00"
+  InsertChild 114[1] 116
+  InsertChild 92[3] 114
+  CreateElement 117 Label
+  SetAttribute 117 Style=Body
+  CreateText 118 "5"
+  InsertChild 117[0] 118
+  CreateText 119 ":00"
+  InsertChild 117[1] 119
+  InsertChild 92[4] 117
+  CreateElement 120 Label
+  SetAttribute 120 Style=Body
+  CreateText 121 "6"
+  InsertChild 120[0] 121
+  CreateText 122 ":00"
+  InsertChild 120[1] 122
+  InsertChild 92[5] 120
+  CreateElement 123 Label
+  SetAttribute 123 Style=Body
+  CreateText 124 "7"
+  InsertChild 123[0] 124
+  CreateText 125 ":00"
+  InsertChild 123[1] 125
+  InsertChild 92[6] 123
+  CreateElement 126 Label
+  SetAttribute 126 Style=Body
+  CreateText 127 "8"
+  InsertChild 126[0] 127
+  CreateText 128 ":00"
+  InsertChild 126[1] 128
+  InsertChild 92[7] 126
+  CreateElement 129 Label
+  SetAttribute 129 Style=Body
+  CreateText 130 "9"
+  InsertChild 129[0] 130
+  CreateText 131 ":00"
+  InsertChild 129[1] 131
+  InsertChild 92[8] 129
+  CreateElement 132 Label
+  SetAttribute 132 Style=Body
+  CreateText 133 "10"
+  InsertChild 132[0] 133
+  CreateText 134 ":00"
+  InsertChild 132[1] 134
+  InsertChild 92[9] 132
+  CreateElement 135 Label
+  SetAttribute 135 Style=Body
+  CreateText 136 "11"
+  InsertChild 135[0] 136
+  CreateText 137 ":00"
+  InsertChild 135[1] 137
+  InsertChild 92[10] 135
+  CreateElement 138 Label
+  SetAttribute 138 Style=Body
+  CreateText 139 "12"
+  InsertChild 138[0] 139
+  CreateText 140 ":00"
+  InsertChild 138[1] 140
+  InsertChild 92[11] 138
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page FlowDirection="RightToLeft" Route="/"
+|       89 ScrollView
+|         91 HorizontalScrollView
+|           93 Label Style="Body"
+|             94 #text "Fruit"
+|           95 Label Style="Body"
+|             96 #text "Bread"
+|           97 Label Style="Body"
+|             98 #text "Dairy"
+|           99 Label Background="#008080FF" Style="Body" TextColor="#FFFFFFFF"
+|             100 #text "Drinks"
+|           101 Label Style="Body"
+|             102 #text "Frozen"
+|           103 Label Style="Body"
+|             104 #text "Snacks"
+|         92 HorizontalScrollView StartsAtEnd="true"
+|           105 Label Style="Body"
+|             106 #text "1"
+|             107 #text ":00"
+|           108 Label Style="Body"
+|             109 #text "2"
+|             110 #text ":00"
+|           111 Label Style="Body"
+|             112 #text "3"
+|             113 #text ":00"
+|           114 Label Style="Body"
+|             115 #text "4"
+|             116 #text ":00"
+|           117 Label Style="Body"
+|             118 #text "5"
+|             119 #text ":00"
+|           120 Label Style="Body"
+|             121 #text "6"
+|             122 #text ":00"
+|           123 Label Style="Body"
+|             124 #text "7"
+|             125 #text ":00"
+|           126 Label Style="Body"
+|             127 #text "8"
+|             128 #text ":00"
+|           129 Label Style="Body"
+|             130 #text "9"
+|             131 #text ":00"
+|           132 Label Style="Body"
+|             133 #text "10"
+|             134 #text ":00"
+|           135 Label Style="Body"
+|             136 #text "11"
+|             137 #text ":00"
+|           138 Label Style="Body"
+|             139 #text "12"
+|             140 #text ":00"
+> AwAAAAGNAAAABQAAAExhYmVsA40AAAAFAAAAU3R5bGUEAAAAQm9keQKOAAAAAgAAADEzCI0AAAAAAAAAjgAAAAKPAAAAAwAAADowMAiNAAAAAQAAAI8AAAAIXAAAAAwAAACNAAAA
+  CreateElement 141 Label
+  SetAttribute 141 Style=Body
+  CreateText 142 "13"
+  InsertChild 141[0] 142
+  CreateText 143 ":00"
+  InsertChild 141[1] 143
+  InsertChild 92[12] 141
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page FlowDirection="RightToLeft" Route="/"
+|       89 ScrollView
+|         91 HorizontalScrollView
+|           93 Label Style="Body"
+|             94 #text "Fruit"
+|           95 Label Style="Body"
+|             96 #text "Bread"
+|           97 Label Style="Body"
+|             98 #text "Dairy"
+|           99 Label Background="#008080FF" Style="Body" TextColor="#FFFFFFFF"
+|             100 #text "Drinks"
+|           101 Label Style="Body"
+|             102 #text "Frozen"
+|           103 Label Style="Body"
+|             104 #text "Snacks"
+|         92 HorizontalScrollView StartsAtEnd="true"
+|           105 Label Style="Body"
+|             106 #text "1"
+|             107 #text ":00"
+|           108 Label Style="Body"
+|             109 #text "2"
+|             110 #text ":00"
+|           111 Label Style="Body"
+|             112 #text "3"
+|             113 #text ":00"
+|           114 Label Style="Body"
+|             115 #text "4"
+|             116 #text ":00"
+|           117 Label Style="Body"
+|             118 #text "5"
+|             119 #text ":00"
+|           120 Label Style="Body"
+|             121 #text "6"
+|             122 #text ":00"
+|           123 Label Style="Body"
+|             124 #text "7"
+|             125 #text ":00"
+|           126 Label Style="Body"
+|             127 #text "8"
+|             128 #text ":00"
+|           129 Label Style="Body"
+|             130 #text "9"
+|             131 #text ":00"
+|           132 Label Style="Body"
+|             133 #text "10"
+|             134 #text ":00"
+|           135 Label Style="Body"
+|             136 #text "11"
+|             137 #text ":00"
+|           138 Label Style="Body"
+|             139 #text "12"
+|             140 #text ":00"
+|           141 Label Style="Body"
+|             142 #text "13"
+|             143 #text ":00"
+> AwAAAANjAAAADgAAAFNjcm9sbEludG9WaWV3DgAAADEgZmFsc2UgQ2VudGVyBWMAAAAQAAAAc2Nyb2xsZWRpbnRvdmlldwYAAAAAAAAA
+  SetAttribute 99 ScrollIntoView=1 false Center
+  SetEvent 99 scrolledintoview=6
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page FlowDirection="RightToLeft" Route="/"
+|       89 ScrollView
+|         91 HorizontalScrollView
+|           93 Label Style="Body"
+|             94 #text "Fruit"
+|           95 Label Style="Body"
+|             96 #text "Bread"
+|           97 Label Style="Body"
+|             98 #text "Dairy"
+|           99 Label Background="#008080FF" ScrollIntoView="1 false Center" Style="Body" TextColor="#FFFFFFFF" @scrolledintoview=6
+|             100 #text "Drinks"
+|           101 Label Style="Body"
+|             102 #text "Frozen"
+|           103 Label Style="Body"
+|             104 #text "Snacks"
+|         92 HorizontalScrollView StartsAtEnd="true"
+|           105 Label Style="Body"
+|             106 #text "1"
+|             107 #text ":00"
+|           108 Label Style="Body"
+|             109 #text "2"
+|             110 #text ":00"
+|           111 Label Style="Body"
+|             112 #text "3"
+|             113 #text ":00"
+|           114 Label Style="Body"
+|             115 #text "4"
+|             116 #text ":00"
+|           117 Label Style="Body"
+|             118 #text "5"
+|             119 #text ":00"
+|           120 Label Style="Body"
+|             121 #text "6"
+|             122 #text ":00"
+|           123 Label Style="Body"
+|             124 #text "7"
+|             125 #text ":00"
+|           126 Label Style="Body"
+|             127 #text "8"
+|             128 #text ":00"
+|           129 Label Style="Body"
+|             130 #text "9"
+|             131 #text ":00"
+|           132 Label Style="Body"
+|             133 #text "10"
+|             134 #text ":00"
+|           135 Label Style="Body"
+|             136 #text "11"
+|             137 #text ":00"
+|           138 Label Style="Body"
+|             139 #text "12"
+|             140 #text ":00"
+|           141 Label Style="Body"
+|             142 #text "13"
+|             143 #text ":00"
+> AwAAAAGQAAAABQAAAExhYmVsA5AAAAAFAAAAU3R5bGUEAAAAQm9keQKRAAAAAgAAADE0CJAAAAAAAAAAkQAAAAKSAAAAAwAAADowMAiQAAAAAQAAAJIAAAAIXAAAAA0AAACQAAAA
+  CreateElement 144 Label
+  SetAttribute 144 Style=Body
+  CreateText 145 "14"
+  InsertChild 144[0] 145
+  CreateText 146 ":00"
+  InsertChild 144[1] 146
+  InsertChild 92[13] 144
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page FlowDirection="RightToLeft" Route="/"
+|       89 ScrollView
+|         91 HorizontalScrollView
+|           93 Label Style="Body"
+|             94 #text "Fruit"
+|           95 Label Style="Body"
+|             96 #text "Bread"
+|           97 Label Style="Body"
+|             98 #text "Dairy"
+|           99 Label Background="#008080FF" ScrollIntoView="1 false Center" Style="Body" TextColor="#FFFFFFFF" @scrolledintoview=6
+|             100 #text "Drinks"
+|           101 Label Style="Body"
+|             102 #text "Frozen"
+|           103 Label Style="Body"
+|             104 #text "Snacks"
+|         92 HorizontalScrollView StartsAtEnd="true"
+|           105 Label Style="Body"
+|             106 #text "1"
+|             107 #text ":00"
+|           108 Label Style="Body"
+|             109 #text "2"
+|             110 #text ":00"
+|           111 Label Style="Body"
+|             112 #text "3"
+|             113 #text ":00"
+|           114 Label Style="Body"
+|             115 #text "4"
+|             116 #text ":00"
+|           117 Label Style="Body"
+|             118 #text "5"
+|             119 #text ":00"
+|           120 Label Style="Body"
+|             121 #text "6"
+|             122 #text ":00"
+|           123 Label Style="Body"
+|             124 #text "7"
+|             125 #text ":00"
+|           126 Label Style="Body"
+|             127 #text "8"
+|             128 #text ":00"
+|           129 Label Style="Body"
+|             130 #text "9"
+|             131 #text ":00"
+|           132 Label Style="Body"
+|             133 #text "10"
+|             134 #text ":00"
+|           135 Label Style="Body"
+|             136 #text "11"
+|             137 #text ":00"
+|           138 Label Style="Body"
+|             139 #text "12"
+|             140 #text ":00"
+|           141 Label Style="Body"
+|             142 #text "13"
+|             143 #text ":00"
+|           144 Label Style="Body"
+|             145 #text "14"
+|             146 #text ":00"
+> AwAAAANbAAAACAAAAFNjcm9sbFRvCwAAADEgZmFsc2UgRW5kBVsAAAAKAAAAc2Nyb2xsZWR0bwcAAAAAAAAA
+  SetAttribute 91 ScrollTo=1 false End
+  SetEvent 91 scrolledto=7
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page FlowDirection="RightToLeft" Route="/"
+|       89 ScrollView
+|         91 HorizontalScrollView ScrollTo="1 false End" @scrolledto=7
+|           93 Label Style="Body"
+|             94 #text "Fruit"
+|           95 Label Style="Body"
+|             96 #text "Bread"
+|           97 Label Style="Body"
+|             98 #text "Dairy"
+|           99 Label Background="#008080FF" ScrollIntoView="1 false Center" Style="Body" TextColor="#FFFFFFFF" @scrolledintoview=6
+|             100 #text "Drinks"
+|           101 Label Style="Body"
+|             102 #text "Frozen"
+|           103 Label Style="Body"
+|             104 #text "Snacks"
+|         92 HorizontalScrollView StartsAtEnd="true"
+|           105 Label Style="Body"
+|             106 #text "1"
+|             107 #text ":00"
+|           108 Label Style="Body"
+|             109 #text "2"
+|             110 #text ":00"
+|           111 Label Style="Body"
+|             112 #text "3"
+|             113 #text ":00"
+|           114 Label Style="Body"
+|             115 #text "4"
+|             116 #text ":00"
+|           117 Label Style="Body"
+|             118 #text "5"
+|             119 #text ":00"
+|           120 Label Style="Body"
+|             121 #text "6"
+|             122 #text ":00"
+|           123 Label Style="Body"
+|             124 #text "7"
+|             125 #text ":00"
+|           126 Label Style="Body"
+|             127 #text "8"
+|             128 #text ":00"
+|           129 Label Style="Body"
+|             130 #text "9"
+|             131 #text ":00"
+|           132 Label Style="Body"
+|             133 #text "10"
+|             134 #text ":00"
+|           135 Label Style="Body"
+|             136 #text "11"
+|             137 #text ":00"
+|           138 Label Style="Body"
+|             139 #text "12"
+|             140 #text ":00"
+|           141 Label Style="Body"
+|             142 #text "13"
+|             143 #text ":00"
+|           144 Label Style="Body"
+|             145 #text "14"
+|             146 #text ":00"

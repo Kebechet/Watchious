@@ -48,8 +48,9 @@ struct ListRowBackground: View {
     @Environment(\.appTheme) private var theme
 
     var body: some View {
-        // An IconButton and a Slider draw their own shape.
-        if row.type == "IconButton" || row.type == "Slider" || (row.type == "Button" && (row.isCompactButton || ButtonLook(of: row) == .plain)) {
+        // An IconButton and a Slider draw their own shape, and a horizontal ScrollView goes on beyond a row's.
+        if row.type == "IconButton" || row.type == "Slider" || (row.type == "HorizontalScrollView" && row.attribute("Background") == nil)
+            || (row.type == "Button" && (row.isCompactButton || ButtonLook(of: row) == .plain)) {
             Color.clear
         } else if row.type == "Card" {
             CardBackground(node: row, shape: ContainerRelativeShape())

@@ -192,6 +192,7 @@ internal fun UiNode.edgeRow(select: (List<UiNode>) -> UiNode?): UiNode? {
 
 internal fun UiNode.corner(): Dp = when (type) {
     "Button", "IconButton", "NavigationLink", "Toggle", "TextField", "Editor", "Card", "Slider", "Stepper", TOOLBAR_ROW_TYPE -> CONTROL_CORNER
+    "HorizontalScrollView" -> children.firstOrNull { !it.takesNoPlace() }?.corner() ?: TEXT_CORNER
     else -> TEXT_CORNER
 }
 
@@ -226,6 +227,9 @@ private fun UiNode.leastShareOfWidth(): Float = when (type) {
 
 // Its own rows are kept to the screen's width.
 private fun UiNode.isColumn(): Boolean = type in COLUMN_TYPES
+
+// Whether a row in it has nothing beside it.
+internal fun UiNode.spansScreen(): Boolean = isColumn() || type == "List" || type == "ScrollView"
 
 private val COLUMN_TYPES = setOf("VStack", "DigitalCrownRotation", "Section", "ViewThatFits", "Virtualize", "VirtualizeItem", "SwipeView")
 

@@ -116,6 +116,7 @@ private struct GridCellKey: LayoutValueKey {
 struct GridNode: View {
     let node: UiNode
     let store: WatchiousStore
+    @Environment(\.watchiousScrolledWidth) private var scrolledWidth
 
     var body: some View {
         let rows = node.placedChildren.filter { $0.type != "GridRow" || !$0.placedChildren.isEmpty }
@@ -123,7 +124,8 @@ struct GridNode: View {
             definedColumns: node.gridColumns,
             fillsWidth: !node.keepsOwnWidth || node.number("WidthRequest") != nil,
             columnSpacing: node.number("ColumnSpacing"),
-            rowSpacing: node.number("RowSpacing")
+            rowSpacing: node.number("RowSpacing"),
+            scrolledWidth: scrolledWidth
         ) {
             ForEach(Array(rows.enumerated()), id: \.element.id) { row, child in
                 if child.type == "GridRow" {
@@ -138,6 +140,7 @@ struct GridNode: View {
         .containerPadding(node)
         .environment(\.watchiousLayoutParent, .stack)
         .environment(\.watchiousPageHeight, .unlimited)
+        .environment(\.watchiousScrolledWidth, nil)
     }
 
     private func cellView(_ cell: UiNode, row: Int, column: Int?) -> some View {
@@ -153,6 +156,8 @@ private struct GridLayout: Layout {
     // Nil leaves the spacing to SwiftUI, as in its own Grid and in a VStack without spacing.
     let columnSpacing: CGFloat?
     let rowSpacing: CGFloat?
+    // How wide a cell can be in a row that has no end.
+    let scrolledWidth: CGFloat?
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let grid = arrange(subviews, width: proposal.width)
@@ -201,7 +206,10 @@ private struct GridLayout: Layout {
         // What spans the columns makes the grid wider, but not them. Not what is as wide as it can be anyway.
         var spanningWidth: CGFloat = 0
         for (subview, cell) in zip(subviews, cells) {
-            let ideal = subview.sizeThatFits(.unspecified).width
+            var ideal = subview.sizeThatFits(.unspecified).width
+            if space == nil, let scrolledWidth {
+                ideal = cell.takesAnyWidth ? scrolledWidth : min(ideal, scrolledWidth)
+            }
             if let column = cell.column {
                 wanted[column] = max(wanted[column], cell.takesAnyWidth && space != nil ? .infinity : ideal)
             } else if !cell.takesAnyWidth {
@@ -307,7 +315,7 @@ extension UiNode {
     var adaptsToHeight: Bool {
         !isInvisible
             && (type == "ViewThatFits" || isPicture
-                || (!["Grid", "List", "ScrollView", "TabView"].contains(type) && children.contains { $0.adaptsToHeight }))
+                || (!["Grid", "List", "ScrollView", "HorizontalScrollView", "TabView"].contains(type) && children.contains { $0.adaptsToHeight }))
     }
 
     // It is as large as there is space for, unless it has a height of its own.
@@ -316,12 +324,12 @@ extension UiNode {
     }
 
     // Whether it is as wide as its place, whatever is in it.
-    fileprivate var takesAnyWidth: Bool {
+    var takesAnyWidth: Bool {
         guard !isInvisible, attributes["WidthRequest"] == nil else {
             return false
         }
         switch type {
-        case "List", "ScrollView", "TabView", "TextField", "Editor", "Slider", "Stepper":
+        case "List", "ScrollView", "HorizontalScrollView", "TabView", "TextField", "Editor", "Slider", "Stepper":
             return true
         case "ProgressView":
             return attributes["Style"] == "Linear"

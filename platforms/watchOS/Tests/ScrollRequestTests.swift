@@ -32,9 +32,44 @@ struct ScrollRequestTests {
         label.parent = stack
         label.attributes["ScrollIntoView"] = "4 true MakeVisible"
 
-        let request = try #require(ScrollRequest(of: label, "ScrollIntoView"))
+        try #require(ScrollRequest(of: label, "ScrollIntoView")).addToContainers()
 
-        #expect(request.container === page)
+        let request = try #require(page.scrollRequests.first)
         #expect(request.isAnimated)
+        #expect(request.isDoneByAll())
+    }
+
+    @Test
+    func controlInAHorizontalScrollView_IsAlsoBroughtOntoTheScreen() throws {
+        let page = UiNode(id: 1, type: "Page")
+        let row = UiNode(id: 2, type: "HorizontalScrollView")
+        let label = UiNode(id: 3, type: "Label")
+        row.parent = page
+        label.parent = row
+        label.attributes["ScrollIntoView"] = "4 true Center"
+
+        try #require(ScrollRequest(of: label, "ScrollIntoView")).addToContainers()
+
+        let inRow = try #require(row.scrollRequests.first)
+        #expect(inRow.control === label)
+        #expect(inRow.position == "Center")
+        let inPage = try #require(page.scrollRequests.first)
+        #expect(inPage.control === row)
+        #expect(inPage.position == "MakeVisible")
+        #expect(!inRow.isDoneByAll())
+        #expect(inPage.isDoneByAll())
+    }
+
+    @Test
+    func horizontalScrollView_ScrollsAlone() throws {
+        let page = UiNode(id: 1, type: "Page")
+        let row = UiNode(id: 2, type: "HorizontalScrollView")
+        row.parent = page
+        row.attributes["ScrollTo"] = "4 true End"
+
+        try #require(ScrollRequest(of: row, "ScrollTo")).addToContainers()
+
+        #expect(row.scrollRequests.count == 1)
+        #expect(page.scrollRequests.isEmpty)
     }
 }
