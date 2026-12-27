@@ -186,6 +186,35 @@ final class TouchTests: XCTestCase {
         XCTAssertFalse(saved.label.hasSuffix(" × 20 kg"), saved.label)
     }
 
+    // SwiftUI would give it to the first wheel.
+    func testThePageGetsTheCrownBackFromAWheel() {
+        open("/intervals", until: "1. Run 5 min, walk 2 min")
+        let plan = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH '1. '")).firstMatch
+
+        app.buttons["Set the run"].firstMatch.tap()
+        waitForTheCrown()
+        XCUIDevice.shared.rotateDigitalCrown(delta: 0.3)
+        takePicture("run")
+        waitUntil { !plan.label.contains("Run 5 min") }
+        XCTAssertTrue(plan.label.hasSuffix("walk 2 min"), plan.label)
+
+        app.buttons["Set the walk"].firstMatch.tap()
+        waitForTheCrown()
+        XCUIDevice.shared.rotateDigitalCrown(delta: 0.3)
+        takePicture("walk")
+        waitUntil { !plan.label.hasSuffix("walk 2 min") }
+
+        let chosen = plan.label
+        let place = plan.frame.minY
+        app.buttons["Read the plan"].firstMatch.tap()
+        waitForTheCrown()
+        XCTAssertEqual(plan.frame.minY, place)
+        XCUIDevice.shared.rotateDigitalCrown(delta: 0.3)
+        takePicture("plan")
+        waitUntil { plan.frame.minY < place }
+        XCTAssertEqual(plan.label, chosen)
+    }
+
     func testATimeChangesOnceItIsConfirmed() {
         open("/alarm/1")
         let time = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Time")).firstMatch
