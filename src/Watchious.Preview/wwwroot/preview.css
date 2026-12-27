@@ -1570,6 +1570,26 @@ main {
     height: 24px;
 }
 
+/* An Apple Watch shows it in the gap above the rows, which follow the finger. */
+.watchos .refresh-indicator {
+    position: static;
+    flex: none;
+    height: calc(var(--place) * 34px);
+    margin-bottom: calc((var(--fraction) - 1) * 6px);
+    border-radius: 0;
+    background: none;
+}
+
+.watchos .refresh-indicator:has(> .spinner) {
+    height: 40px;
+}
+
+.watchos .refresh-indicator > .ring {
+    width: 18px;
+    height: 18px;
+    opacity: var(--fraction);
+}
+
 .ambient .refresh-indicator {
     display: none;
 }

@@ -434,7 +434,14 @@ window.addEventListener("pointermove", (event) => {
     }
     if (touch.isRefreshing) {
         touch.list.pulled = Math.max(y, 0) / PullLength;
-        moveRefreshIndicator(touch.list);
+        if (platform === "watchos" && touch.list.pulled >= 1) {
+            // It doesn't wait for the finger to leave the screen.
+            touch.isRefreshing = false;
+            touch.isUsed = true;
+            releaseList(touch.list);
+        } else {
+            moveRefreshIndicator(touch.list);
+        }
     }
     if (touch.isScrolling) {
         touch.scrollView.element.scrolled.scrollLeft = touch.scrollStart - x;
