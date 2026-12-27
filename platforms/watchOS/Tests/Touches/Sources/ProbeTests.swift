@@ -31,6 +31,9 @@ final class ProbeTests: XCTestCase {
         app.launchArguments = arguments.map { "--" + $0 }
         app.launch()
         _ = app.descendants(matching: .any)["log"].firstMatch.waitForExistence(timeout: 30)
+        if arguments.contains("push=link") {
+            app.buttons["Open"].firstMatch.tap()
+        }
         pause(2.5)
         note("opened", picture: true)
     }
@@ -65,6 +68,9 @@ final class ProbeTests: XCTestCase {
         app.launchArguments = arguments.map { "--" + $0 }
         app.launch()
         _ = app.descendants(matching: .any)["log"].firstMatch.waitForExistence(timeout: 30)
+        if arguments.contains("push=link") {
+            app.buttons["Open"].firstMatch.tap()
+        }
         pause(2.5)
         note("opened", picture: true)
         turn(0.2, "after opening")
@@ -93,96 +99,62 @@ final class ProbeTests: XCTestCase {
         turn(0.2, "after back")
     }
 
-    func test01() { walk("mode=task") }
-    func test02() { walk("mode=appear") }
-    func test03() { walk("mode=default") }
-    func test04() { walk("mode=prefers") }
-    func test05() { walk("mode=pageDefault") }
-    func test06() { walk("mode=pageDefaultUser") }
-    func test07() { walk("mode=pageAppear") }
-    func test08() { walk("mode=pageTask") }
-    func test09() { walk("mode=pageDelay") }
-    func test10() { walk("mode=delay7") }
-    func test11() { walk("mode=again") }
-    func test12() { walk("mode=delay7", "single=true") }
-    func test13() { walk("mode=pageDelay", "single=true") }
-    func test14() { walk("mode=pageDefault", "single=true") }
-    func test15() { walk("mode=delay7", "container=scroll") }
-    func test16() { walk("mode=pageDefault", "container=scroll") }
+    func test01() { walk("mode=retry") }
+    func test02() { walk("mode=retry", "interactions=edit") }
+    func test03() { walk("mode=retry", "interactions=edit", "push=link") }
+    func test04() { walk("design=owner") }
+    func test05() { walk("design=owner", "interactions=edit") }
+    func test06() { walk("design=owner", "push=link") }
+    func test07() { walk("design=overlay") }
+    func test08() { walk("design=overlay", "push=link") }
+    func test09() { walk("design=overlay", "pushed=false") }
+    func test10() { walk("design=overlay", "container=scroll", "push=link") }
+    func test11() { walk("design=background", "push=link") }
+    func test12() { walk("design=overlay", "interactions=edit", "push=link") }
+    func test13() { walk("mode=plain") }
 
-    // Only how the page opens.
+    // How far a turn goes.
     func test20() {
-        for mode in ["delay1", "delay4", "delay12"] {
-            open("mode=\(mode)")
-            turn(0.2, "after opening")
-        }
-        for mode in ["task", "default", "pageDefault", "pageTask", "delay7"] {
-            open("mode=\(mode)", "pushed=false")
-            turn(0.2, "after opening")
-        }
-        for mode in ["task", "default", "pageDefault"] {
-            open("mode=\(mode)", "container=scroll", "pushed=false")
-            turn(0.2, "after opening")
-        }
-    }
-
-    func test21() {
-        for control in ["wheel", "slider", "stepper"] {
-            for mode in ["default", "pageDefault", "pageDelay", "delay7"] {
-                open("mode=\(mode)", "control=\(control)")
-                turn(0.2, "after opening")
+        for sensitivity in ["high", "medium", "low"] {
+            for design in ["overlay", "rows"] {
+                open("design=\(design)", "mode=delay7", "single=true", "sens=\(sensitivity)")
+                tap("H ")
+                turn(0.5, "")
+                turn(0.5, "")
+                turn(-1, "")
             }
         }
     }
 
+    func test21() {
+        for design in ["overlay", "rows"] {
+            open("design=\(design)", "mode=delay7", "single=true", "wrap=true")
+            tap("H ")
+            for _ in 0..<14 { turn(0.03, "") }
+            for _ in 0..<14 { turn(-0.03, "") }
+        }
+    }
+
+    // Do SwiftUI's own controls take the crown from the page's, and give it back?
     func test22() {
-        open("mode=pageDelay")
-        for control in ["H ", "M ", "L "] {
-            tap(control)
-            turn(0.5, "")
-            turn(0.5, "")
-            turn(-1, "")
-        }
-    }
-
-    func test23() {
-        open("mode=pageDelay", "wrap=true")
-        tap("H ")
-        turn(0.1, "")
-        turn(0.1, "")
-        turn(0.5, "")
-        turn(-0.5, "")
-        turn(1, "")
-    }
-
-    // Does a row that grows while the focus moves make it jump?
-    func test24() {
-        for mode in ["task", "delay7", "pageDelay"] {
-            open("mode=\(mode)", "growing=true")
-            tap("M ")
-            turn(0.1, "with M")
+        for design in ["overlay", "owner"] {
+            open("design=\(design)", "native=true", "push=link")
+            turn(0.1, "after opening")
+            let slider = app.sliders.firstMatch
+            if slider.exists {
+                slider.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+                pause(1)
+            }
+            note("tapped the slider \(slider.exists)", picture: true)
+            turn(0.1, "with the slider")
+            tap("H ")
+            turn(0.1, "with H")
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.62)).tap()
             pause(1)
-            note("later")
+            note("tapped the wheel", picture: true)
+            turn(0.1, "with the wheel")
+            tap("H ")
+            turn(0.1, "with H again")
         }
-    }
-
-    func test25() {
-        open("page=pickers")
-        for name in ["AA", "BB", "DD"] {
-            tap(name)
-            pause(1)
-            note(name + " options", picture: true)
-            let feet = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Feet'")).firstMatch
-            if feet.exists { feet.tap() }
-            pause(1.5)
-            note(name + " chosen", picture: true)
-            tap(name)
-            pause(1)
-            note(name + " options again", picture: true)
-            let miles = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Miles'")).firstMatch
-            if miles.exists { miles.tap() }
-            pause(1.5)
-        }
-        note("end", picture: true)
     }
 }

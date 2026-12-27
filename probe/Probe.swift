@@ -23,6 +23,19 @@ struct Options {
     static let page = value("page") ?? "crown"
     static let isWrapping = value("wrap") == "true"
     static let isGrowing = value("growing") == "true"
+    static let design = value("design") ?? "rows"
+    static let isEdit = value("interactions") == "edit"
+    static let isPushedByLink = value("push") == "link"
+    static let hasNative = value("native") == "true"
+    static var interactions: FocusInteractions { isEdit ? .edit : .automatic }
+    static var sensitivity: DigitalCrownRotationalSensitivity? {
+        switch value("sens") {
+        case "high": .high
+        case "medium": .medium
+        case "low": .low
+        default: nil
+        }
+    }
 }
 
 @main
@@ -41,7 +54,10 @@ struct RootView: View {
         NavigationStack(path: $path) {
             Group {
                 if Options.isPushed {
-                    List { Text("Home") }
+                    List {
+                        Text("Home")
+                        NavigationLink("Open", value: 1)
+                    }
                 } else {
                     PageView()
                 }
@@ -61,7 +77,7 @@ struct RootView: View {
             LogView()
         }
         .onAppear {
-            if Options.isPushed {
+            if Options.isPushed && !Options.isPushedByLink {
                 path = [1]
             }
         }
@@ -83,6 +99,8 @@ struct PageView: View {
     var body: some View {
         if Options.page == "pickers" {
             PickersPage()
+        } else if Options.design != "rows" {
+            OwnerPage()
         } else {
             CrownPage()
         }
@@ -115,12 +133,14 @@ struct CrownPage: View {
                 rows
             }
             .environment(\.defaultMinListRowHeight, 18)
+            .notesScrolling()
         } else {
             ScrollView {
                 VStack(spacing: 2) {
                     rows
                 }
             }
+            .notesScrolling()
         }
     }
 
@@ -224,9 +244,9 @@ struct Crowned: View {
             Text("\(name) \(Int(value.rounded()))")
                 .modifier(Truth(name: name))
                 .frame(maxWidth: .infinity)
-                .focusable()
+                .focusable(true, interactions: Options.interactions)
                 .digitalCrownRotation(
-                    $value, from: 0, through: Options.isWrapping ? 9 : 1000, by: 1, sensitivity: sensitivity,
+                    $value, from: 0, through: Options.isWrapping ? 9 : 1000, by: 1, sensitivity: Options.sensitivity ?? sensitivity,
                     isContinuous: Options.isWrapping, isHapticFeedbackEnabled: true)
         }
     }
@@ -244,6 +264,8 @@ struct ControlMode: ViewModifier {
     func body(content: Content) -> some View {
         if Options.mode.hasPrefix("page") {
             content.focused(focused, equals: name)
+        } else if Options.mode == "plain" {
+            content
         } else {
             let watched = content
                 .focused($own)
@@ -280,6 +302,15 @@ struct ControlMode: ViewModifier {
                         }
                     }
                     .onChange(of: isWanted) { own = isWanted }
+            case "retry":
+                watched
+                    .task(id: isWanted) {
+                        if isWanted {
+                            await take($own, name)
+                        } else if name == "H" {
+                            own = false
+                        }
+                    }
             case "again":
                 watched
                     .task {
@@ -354,5 +385,164 @@ struct RowStyle: ButtonStyle {
             .padding(.horizontal, 12)
             .padding(.vertical, 8)
             .opacity(configuration.isPressed ? 0.6 : 1)
+    }
+}
+
+// Until it has really arrived: SwiftUI takes the focus away again from what can't have it yet.
+@MainActor
+func take(_ focus: FocusState<Bool>.Binding, _ name: String) async {
+    for turn in 0..<40 {
+        if focus.wrappedValue && turn > 0 {
+            Log.shared.add("\(name)took\(turn)")
+            return
+        }
+        focus.wrappedValue = true
+        try? await Task.sleep(for: .milliseconds(100))
+        if Task.isCancelled { return }
+    }
+    Log.shared.add("\(name)gaveup")
+}
+
+extension View {
+    func notesScrolling() -> some View {
+        onScrollGeometryChange(for: Int.self) { Int(($0.contentOffset.y / 30).rounded()) } action: { _, y in
+            Log.shared.add("y\(y)")
+        }
+    }
+}
+
+// The page knows who has the crown, whatever SwiftUI says.
+struct OwnerPage: View {
+    @State private var owner: String? = "H"
+    @State private var values: [String: Double] = ["H": Options.isWrapping ? 5 : 500, "M": 500, "L": 500]
+    @State private var slider = 500.0
+    @State private var wheel = 500
+    @FocusState private var receiver: Bool
+
+    var body: some View {
+        withReceiver
+            .navigationTitle("Page")
+            .onChange(of: owner) { _, owner in
+                Log.shared.add("owner=\(owner ?? "nil")")
+            }
+            .onChange(of: slider) { _, value in Log.shared.add("S\(Int(value))") }
+            .onChange(of: wheel) { _, value in Log.shared.add("W\(value)") }
+            .onChange(of: values) { old, new in
+                for (name, value) in new where Int(old[name]!.rounded()) != Int(value.rounded()) {
+                    Log.shared.add("\(name)\(Int(value.rounded()))")
+                }
+            }
+    }
+
+    @ViewBuilder
+    private var withReceiver: some View {
+        switch Options.design {
+        case "overlay":
+            container.overlay(alignment: .topLeading) { receiving }
+        case "background":
+            container.background(alignment: .topLeading) { receiving }
+        default:
+            container
+        }
+    }
+
+    private var receiving: some View {
+        Color.clear
+            .frame(width: 1, height: 1)
+            .focusable(owner != nil, interactions: Options.interactions)
+            .focused($receiver)
+            .digitalCrownRotation(
+                Binding(get: { values[owner ?? "H"]! }, set: { if let owner { values[owner] = $0 } }),
+                from: 0, through: Options.isWrapping ? 9 : 1000, by: 1, sensitivity: sensitivity(of: owner),
+                isContinuous: Options.isWrapping, isHapticFeedbackEnabled: true)
+            .onChange(of: receiver) { _, has in Log.shared.add(has ? "R+" : "R-") }
+            .task(id: owner) {
+                if owner == nil {
+                    receiver = false
+                } else {
+                    await take($receiver, "R")
+                }
+            }
+    }
+
+    private func sensitivity(of owner: String?) -> DigitalCrownRotationalSensitivity {
+        Options.sensitivity ?? (owner == "M" ? .medium : owner == "L" ? .low : .high)
+    }
+
+    @ViewBuilder
+    private var container: some View {
+        if Options.container == "list" {
+            List { rows }
+                .environment(\.defaultMinListRowHeight, 18)
+                .notesScrolling()
+        } else {
+            ScrollView { VStack(spacing: 2) { rows } }
+                .notesScrolling()
+        }
+    }
+
+    @ViewBuilder
+    private var rows: some View {
+        Group {
+            Text("First")
+            crowned("H")
+            if Options.hasNative {
+                Slider(value: $slider, in: 490...510, step: 1)
+                Picker("Wheel", selection: $wheel) {
+                    ForEach(480..<520, id: \.self) { Text("\($0)").tag($0) }
+                }
+                .pickerStyle(.wheel)
+                .labelsHidden()
+                .frame(height: 40)
+            }
+            if !Options.isSingle {
+                crowned("M")
+                crowned("L")
+            }
+            Button("Off") { owner = nil }
+            Button("On") { owner = "H" }
+            NavigationLink("Go", value: 2)
+            ForEach(0..<30, id: \.self) { Text("Text \($0)") }
+        }
+        .font(.system(size: 11))
+        .frame(minHeight: 16)
+        .listRowInsets(EdgeInsets(top: 0, leading: 6, bottom: 0, trailing: 6))
+    }
+
+    @ViewBuilder
+    private func crowned(_ name: String) -> some View {
+        let text = Text("\(name) \(Int(values[name]!.rounded()))")
+            .frame(maxWidth: .infinity)
+            .contentShape(Rectangle())
+        if Options.design == "owner" {
+            text.modifier(OwnFocus(
+                name: name, isOwner: owner == name, sensitivity: sensitivity(of: name),
+                value: Binding(get: { values[name]! }, set: { values[name] = $0 })))
+                .simultaneousGesture(TapGesture().onEnded { owner = name })
+        } else {
+            text.simultaneousGesture(TapGesture().onEnded { owner = name })
+        }
+    }
+}
+
+// Only the one that has the crown can have the focus.
+struct OwnFocus: ViewModifier {
+    let name: String
+    let isOwner: Bool
+    let sensitivity: DigitalCrownRotationalSensitivity
+    let value: Binding<Double>
+    @FocusState private var own: Bool
+
+    func body(content: Content) -> some View {
+        content
+            .focusable(isOwner, interactions: Options.interactions)
+            .focused($own)
+            .digitalCrownRotation(
+                value, from: 0, through: Options.isWrapping ? 9 : 1000, by: 1, sensitivity: sensitivity,
+                isContinuous: Options.isWrapping, isHapticFeedbackEnabled: true)
+            .onChange(of: own) { _, own in Log.shared.add(name + (own ? "+" : "-")) }
+            .task(id: isOwner) {
+                if isOwner { await take($own, name) }
+            }
     }
 }
