@@ -545,9 +545,9 @@ function pullRow(view, pulled, isAnimated = false) {
     }
 }
 
-// A swipe this far runs the first action.
+// A swipe this far runs the first action, but not on an Apple Watch.
 function isPulledAcross(view) {
-    return Math.abs(view.element.pulled) > view.element.row.offsetWidth * 0.6;
+    return platform === "wearos" && Math.abs(view.element.pulled) > view.element.row.offsetWidth * 0.6;
 }
 
 function settleRow(view) {
