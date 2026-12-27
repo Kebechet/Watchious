@@ -1,0 +1,21 @@
+@* A chart whose marks and items change. *@
+@using Watchious.Controls.Charts
+<Chart>
+    @foreach (var color in _colors)
+    {
+        <LineMark @key="color" Items="_items" X="item => item" Y="item => item" Stroke="color" />
+        @if (_isShown && color == _colors[0])
+        {
+            <LineMark Items="_items" X="item => item" Y="item => item" Stroke="Colors.Lime" />
+        }
+    }
+</Chart>
+<Button Text="Show" OnClick="() => _isShown = !_isShown" />
+<Button Text="Swap" OnClick="() => _colors.Reverse()" />
+<Button Text="Add" OnClick="() => _items.Add(2)" />
+
+@code {
+    private readonly List<Color> _colors = [Colors.Red, Colors.Blue];
+    private readonly List<int> _items = [0, 1];
+    private bool _isShown;
+}

@@ -58,7 +58,8 @@ public class Chart : View
     [Parameter]
     public bool ShowsYAxis { get; set; } = true;
 
-    // The page's order is kept as a list keeps it, since Blazor sets the marks' parameters in it but leaves out the ones that didn't change.
+    // Blazor sets the marks' parameters in the order of the page and leaves out marks that didn't change, which keep their place. Only marks
+    // that change places by their @key still come in their old order then, and in the new one from the next render on.
     internal void Show(ChartMark mark)
     {
         var index = _marks.IndexOf(mark);

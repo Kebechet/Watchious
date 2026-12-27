@@ -19,6 +19,7 @@ internal sealed class ChartAxis
     private readonly string? _format;
     private readonly List<string> _categories = [];
     private AxisKind? _kind;
+    private double? _step;
 
     public ChartAxis(string name, string? format)
     {
@@ -96,6 +97,7 @@ internal sealed class ChartAxis
         if (isRound && _kind is AxisKind.Number or AxisKind.Duration)
         {
             var step = Step();
+            _step = step;
             From = from ?? Math.Floor(From / step + 1e-9) * step;
             Through = through ?? Math.Ceiling(Through / step - 1e-9) * step;
         }
@@ -119,7 +121,7 @@ internal sealed class ChartAxis
             null => [],
             AxisKind.Category => _categories.Select((category, index) => (index + 0.5, category)),
             AxisKind.Date or AxisKind.Time => Dates(),
-            _ => Steps(Step()),
+            _ => Steps(_step ?? Step()),
         };
     }
 
