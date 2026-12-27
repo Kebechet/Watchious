@@ -103,13 +103,13 @@ final class TouchTests: XCTestCase {
         pull(by: 100)
         takePicture("loading")
 
+        // Above the others, which are now below the screen.
         XCTAssertTrue(control("Evening run").waitForExistence(timeout: 10))
-        XCTAssertLessThan(control("Evening run").frame.minY, control("Along the river").frame.minY)
         takePicture("loaded")
-        let place = control("Along the river").frame.minY
+        let place = control("Evening run").frame.minY
         pull(by: 100)
-        // Below the spinner, and then below another new row.
-        waitUntil { control("Along the river").frame.minY > place + 20 }
+        takePicture("loading again")
+        waitUntil { control("Evening run").frame.minY > place + 20 }
     }
 
     func testAShortPullLoadsNothing() {
@@ -120,19 +120,29 @@ final class TouchTests: XCTestCase {
         XCTAssertFalse(control("Evening run").waitForExistence(timeout: 4))
     }
 
-    // Both go beyond the top, as far as a pull.
-    func testTheCrownAndAFlingLoadNothing() {
+    // They go beyond the top as far as a pull does.
+    func testAFlingAndTheCrownFromFurtherDownLoadNothing() {
         open("/loading", until: "Along the river")
 
-        XCUIDevice.shared.rotateDigitalCrown(delta: -3)
-        takePicture("crown")
-        app.swipeUp(velocity: .fast)
         app.swipeUp(velocity: .fast)
         takePicture("down")
         app.swipeDown(velocity: .fast)
         takePicture("up")
-
         XCTAssertFalse(control("Evening run").waitForExistence(timeout: 4))
+
+        XCUIDevice.shared.rotateDigitalCrown(delta: 1)
+        takePicture("down with the crown")
+        XCUIDevice.shared.rotateDigitalCrown(delta: -3)
+        takePicture("up with the crown")
+        XCTAssertFalse(control("Evening run").waitForExistence(timeout: 4))
+    }
+
+    func testTheCrownPullsTooFromTheTop() {
+        open("/loading", until: "Along the river")
+
+        XCUIDevice.shared.rotateDigitalCrown(delta: -2)
+
+        XCTAssertTrue(control("Evening run").waitForExistence(timeout: 10))
     }
 
     func testAListThatCanBePulledIsTappedAndScrolled() {

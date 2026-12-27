@@ -19,22 +19,13 @@ struct RefreshableList<Rows: View>: View {
         let refreshes = node.attribute("Refreshes") ?? "0"
         let isRefreshing = node.attribute("IsRefreshing") == "true" || refreshesBefore == refreshes
         let isPullable = node.events["refreshing"] != nil && isEnabled && !redactionReasons.contains(.placeholder)
-        let list = List {
+        List {
             if showsSpinner {
                 ProgressView()
                     .frame(maxWidth: .infinity)
                     .listRowBackground(Color.clear)
             }
             rows
-        }
-        Group {
-            if node.events["refreshing"] == nil {
-                list
-            } else {
-                // The crown scrolls beyond the top too, so a pull needs a finger. Every other gesture on the list that hears one from the start
-                // keeps it from scrolling, and its rows from being tapped (TouchTests.swift).
-                list.onLongPressGesture(minimumDuration: 100, maximumDistance: 1000, perform: {}, onPressingChanged: { pull.touch($0) })
-            }
         }
         .onScrollGeometryChange(for: CGFloat.self) { geometry in
             // Further down nothing changes.
@@ -59,47 +50,38 @@ struct RefreshableList<Rows: View>: View {
     }
 }
 
+// Only from the list's offset, so the crown pulls too, with about a whole turn. Every gesture on a List that hears a finger from the start keeps
+// its rows from being tapped, and most of them the list from scrolling (TouchTests.swift).
 @MainActor
 @Observable
 private final class Pull {
     // Of the rows. The finger goes about twice as far.
     static let length: CGFloat = 32
-    // The gesture ends as soon as the list scrolls with the finger, which may be a moment before the rows move.
-    private static let handover = Duration.milliseconds(300)
+    // A fling from further down goes beyond the top as well, but doesn't stop there first.
+    private static let rest = Duration.milliseconds(300)
 
     private(set) var distance: CGFloat = 0
     private(set) var isAtTop = true
-    @ObservationIgnored private var isTouched = false
-    @ObservationIgnored private var touchedUntil: ContinuousClock.Instant?
-    // Not the end of a fling from further down.
-    @ObservationIgnored private var beganAtTop = false
+    @ObservationIgnored private var restsSince: ContinuousClock.Instant? = .now
     @ObservationIgnored private var isPulled = false
 
-    func touch(_ isTouched: Bool) {
-        self.isTouched = isTouched
-        if isTouched {
-            beganAtTop = isAtTop
-        } else {
-            touchedUntil = .now
-        }
-    }
-
-    // Whether the finger has now gone far enough, which each touch does only once.
+    // Whether the rows have now been pulled far enough, which they are only once until they are back in their place.
     func scroll(to offset: CGFloat, isPullable: Bool) -> Bool {
         // A view that reads one of these is updated each time it is set.
         if isAtTop != (offset <= 1) {
             isAtTop.toggle()
         }
-        if offset > -1 {
+        if offset >= -1 {
             isPulled = false
-        } else if beganAtTop, isTouched || touchedUntil.map({ $0.duration(to: .now) < Self.handover }) == true {
-            isPulled = true
+            restsSince = offset > 1 ? nil : restsSince ?? .now
+        } else if let since = restsSince {
+            isPulled = since.duration(to: .now) >= Self.rest
+            restsSince = nil
         }
         let pulled = isPulled && isPullable ? -offset : 0
         let isFarEnough = pulled >= Self.length
         if isFarEnough {
             isPulled = false
-            beganAtTop = false
         }
         let shown = isFarEnough ? 0 : pulled
         if distance != shown {
