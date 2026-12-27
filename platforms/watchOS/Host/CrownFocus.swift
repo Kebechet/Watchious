@@ -16,7 +16,14 @@ final class PageCrown {
     // A sheet that a control opened by itself (DatePickers.swift) is over the page.
     var isCovered = false
     // Its content is too high for the screen, so the page scrolls without a ScrollView of the app's.
-    @ObservationIgnored var isTooHigh = false
+    @ObservationIgnored var isTooHigh = false {
+        didSet {
+            // SwiftUI's ScrollView takes the focus as it comes, without the user.
+            if isTooHigh, !oldValue, owner != nil {
+                request += 1
+            }
+        }
+    }
     // No dialog, no other page or tab and not the watch face is over it.
     @ObservationIgnored var isOnTop = false
 
