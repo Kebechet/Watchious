@@ -4,7 +4,7 @@ namespace Watchious.Doctor.Glance;
 
 /// <summary>
 /// The bundle of widgets, their texts and the extension's property lists. The widgets themselves are in the package: ComplicationWidget.swift
-/// and CardWidget.swift.
+/// and GlanceCardWidget.swift.
 /// </summary>
 internal static class WatchOSGlanceFiles
 {
