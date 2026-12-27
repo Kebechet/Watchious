@@ -514,6 +514,12 @@ main {
 .gauge.bar,
 .slider,
 .stepper,
+.native-view,
+.label.spanning,
+.view-that-fits.spanning {
+    width: calc(100% - var(--margin-width));
+}
+
 .shape,
 .drawing {
     flex: 0 1 auto;
@@ -549,12 +555,6 @@ main {
 
 foreignObject {
     overflow: visible;
-}
-
-.native-view,
-.label.spanning,
-.view-that-fits.spanning {
-    width: calc(100% - var(--margin-width));
 }
 
 /* What has a size of its own (preview.js, applyViewProperties) is in the middle of it, and no wider than there is space. */
