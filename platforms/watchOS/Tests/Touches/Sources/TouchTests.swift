@@ -47,13 +47,52 @@ final class TouchTests: XCTestCase {
 
     func testTheCrownSetsTheTimerAsItsPageOpens() {
         open("/timer", until: "Minutes")
-        let minutes = control("Minutes")
+        // The row around it has the same text, but no value.
+        let minutes = app.staticTexts["Minutes"].firstMatch
         XCTAssertEqual(minutes.value as? String, "5")
 
+        waitForTheCrown()
         XCUIDevice.shared.rotateDigitalCrown(delta: 0.3)
         takePicture("turned")
-
         waitUntil { minutes.value as? String != "5" }
+
+        // A finger that scrolls gives the crown back to the page.
+        let turned = minutes.value as? String
+        pull(by: -40)
+        waitForTheCrown()
+        let stopwatch = control("Stopwatch").frame
+        XCUIDevice.shared.rotateDigitalCrown(delta: 0.2)
+        takePicture("scrolled")
+        XCTAssertLessThan(control("Stopwatch").frame.minY, stopwatch.minY - 10)
+        XCUIDevice.shared.rotateDigitalCrown(delta: -1)
+        XCTAssertTrue(minutes.waitForExistence(timeout: 5))
+        XCTAssertEqual(minutes.value as? String, turned)
+    }
+
+    // SwiftUI's own controls don't take it from each other, nor from the page.
+    func testTheCrownTurnsTheSliderAndTheStepperThatWereTouched() {
+        open("/sliders", until: "Volume")
+        XCTAssertTrue(app.staticTexts["Volume 3"].exists)
+
+        waitForTheCrown()
+        app.sliders.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.5)).tap()
+        XCTAssertTrue(app.staticTexts["Volume 4"].waitForExistence(timeout: 5))
+        waitForTheCrown()
+        XCUIDevice.shared.rotateDigitalCrown(delta: 0.3)
+        takePicture("slider")
+        XCTAssertTrue(app.staticTexts["Volume 4"].waitForNonExistence(timeout: 5))
+        let volume = control("Volume ").label
+
+        let reps = app.steppers.firstMatch
+        let before = reps.value as? String
+        reps.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.5)).tap()
+        waitUntil { reps.value as? String != before }
+        let tapped = reps.value as? String
+        waitForTheCrown()
+        XCUIDevice.shared.rotateDigitalCrown(delta: 0.3)
+        takePicture("stepper")
+        waitUntil { reps.value as? String != tapped }
+        XCTAssertEqual(control("Volume ").label, volume)
     }
 
     func testTheCrownScrollsThePageAroundARowOfButtons() {
@@ -124,18 +163,24 @@ final class TouchTests: XCTestCase {
         waitUntil { "\(activity.label) \(activity.value ?? "")".contains("Archery") }
     }
 
+    // The first one has it before, as nothing on the page scrolls.
     func testTheCrownTurnsTheWheelThatWasTouched() {
         open("/set")
 
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.55)).tap()
+        waitForTheCrown()
         XCUIDevice.shared.rotateDigitalCrown(delta: 0.3)
-        takePicture("turned")
+        takePicture("turned the first one")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.55)).tap()
+        waitForTheCrown()
+        XCUIDevice.shared.rotateDigitalCrown(delta: 0.3)
+        takePicture("turned the touched one")
         app.buttons["Save"].firstMatch.tap()
 
         // It says which set was saved, at first 10 × 20 kg.
-        let saved = control("10 × ")
+        let saved = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS ' × '")).firstMatch
         XCTAssertTrue(saved.waitForExistence(timeout: 5))
-        XCTAssertNotEqual(saved.label, "10 × 20 kg")
+        XCTAssertFalse(saved.label.hasPrefix("10 × "), saved.label)
+        XCTAssertFalse(saved.label.hasSuffix(" × 20 kg"), saved.label)
     }
 
     func testATimeChangesOnceItIsConfirmed() {
@@ -249,6 +294,11 @@ final class TouchTests: XCTestCase {
     // The control with the text, or whose description begins with it.
     private func control(_ text: String) -> XCUIElement {
         app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", text)).firstMatch
+    }
+
+    // The watch gives it to a control or to the page a moment after a page came or a finger left the screen.
+    private func waitForTheCrown() {
+        Thread.sleep(forTimeInterval: 1)
     }
 
     // As a part of the screen's width. It starts where the finger has enough room for it.

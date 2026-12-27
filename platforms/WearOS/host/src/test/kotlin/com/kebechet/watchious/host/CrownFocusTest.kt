@@ -148,9 +148,9 @@ internal class CrownFocusTest {
     fun lowerSensitivity_needsMoreOfTheCrown() {
         show(crown("minutes").with("Sensitivity", "Low"))
 
-        turn(3)
+        turn(5)
         turn(1)
-        turn(8)
+        turn(12)
 
         assertSent("minutes focuschanged true", "minutes changed 6.0", "minutes changed 8.0")
     }

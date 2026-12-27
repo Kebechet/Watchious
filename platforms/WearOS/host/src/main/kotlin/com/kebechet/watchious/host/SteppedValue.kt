@@ -106,7 +106,7 @@ internal class SteppedValue(val node: UiNode, private val names: RangeNames, pri
     private fun detentsPerStep(): Int = when (val sensitivity = node.attribute("Sensitivity")) {
         null, "High" -> 1
         "Medium" -> 2
-        "Low" -> 4
+        "Low" -> 6
         else -> {
             reportUnknownValue(sensitivity, "Sensitivity", node.type)
             1
