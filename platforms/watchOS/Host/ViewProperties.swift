@@ -57,7 +57,7 @@ extension View {
 extension UiNode {
     // These have a shape of their own, which their Background fills.
     var drawsOwnBackground: Bool {
-        ["Button", "IconButton", "Toggle", "CheckBox", "RadioButton", "TextField", "Editor", "NavigationLink", "Card", "Slider", "DurationPicker"].contains(type)
+        ["Button", "IconButton", "Toggle", "CheckBox", "RadioButton", "TextField", "Editor", "NavigationLink", "Card", "Slider", "DatePicker", "TimePicker", "DurationPicker"].contains(type)
     }
 
     // Whether a List's row has the control's Background all across it. One that keeps its own width only has it behind itself.

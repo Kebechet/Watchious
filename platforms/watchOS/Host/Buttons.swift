@@ -4,7 +4,7 @@ import SwiftUI
 struct ButtonNode: View {
     let node: UiNode
     let onClick: () -> Void
-    // In a DurationPicker, which is one too.
+    // In a DatePicker, TimePicker or DurationPicker, which are one too.
     var chosen: String?
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.watchiousIsInList) private var isInList
@@ -100,7 +100,7 @@ struct ButtonNode: View {
                 SymbolImage(name: symbolName)
                     .font(iconFont)
             }
-        case "DurationPicker":
+        case "DatePicker", "TimePicker", "DurationPicker":
             let chosen = chosen ?? ""
             ButtonTexts(node: node, text: text.isEmpty ? chosen : text, secondaryText: text.isEmpty ? "" : chosen, alignment: isRow ? .leading : .center)
         default:

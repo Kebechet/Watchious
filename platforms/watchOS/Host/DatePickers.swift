@@ -1,25 +1,96 @@
 import SwiftUI
 
-// A DatePicker or TimePicker (DatePicker.cs, TimePicker.cs): SwiftUI's row, which opens a screen of its own.
+// A DatePicker, TimePicker or DurationPicker (DatePicker.cs and the others): a button that opens a screen with wheels for the value.
+private struct ScreenPicker<Value, Wheels: View>: View {
+    let node: UiNode
+    let store: WatchiousStore
+    let value: Value
+    // As the user reads it, and as C# does.
+    let chosen: String
+    let sent: (Value) -> String
+    @ViewBuilder let wheels: (Binding<Value>) -> Wheels
+    @State private var isOpen = false
+    @Environment(\.layoutDirection) private var layoutDirection
+
+    var body: some View {
+        ButtonNode(node: node, onClick: { isOpen = true }, chosen: chosen)
+            .sheet(isPresented: $isOpen) {
+                WheelsScreen(title: node.attribute("Text") ?? "", value: value, wheels: wheels) { newValue in
+                    isOpen = false
+                    if sent(newValue) != sent(value), let eventHandlerId = node.eventHandlerId("selected") {
+                        store.dispatch(eventHandlerId, "selected", value: sent(newValue))
+                    }
+                }
+                // A sheet starts again with watchOS' own.
+                .environment(\.layoutDirection, layoutDirection)
+            }
+    }
+}
+
+// It keeps the value until the user confirms it.
+private struct WheelsScreen<Value, Wheels: View>: View {
+    let title: String
+    let wheels: (Binding<Value>) -> Wheels
+    let onConfirm: (Value) -> Void
+    @State private var value: Value
+
+    init(title: String, value: Value, wheels: @escaping (Binding<Value>) -> Wheels, onConfirm: @escaping (Value) -> Void) {
+        self.title = title
+        self.wheels = wheels
+        self.onConfirm = onConfirm
+        _value = State(initialValue: value)
+    }
+
+    var body: some View {
+        NavigationStack {
+            wheels($value)
+                .navigationTitle(title)
+                .toolbar {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button(role: .confirm) {
+                            onConfirm(value)
+                        }
+                    }
+                }
+        }
+    }
+}
+
+// SwiftUI's DatePicker draws its wheels where it is: in a row they have too little room, and there is none for its title.
 struct DateOrTimePickerNode: View {
     let node: UiNode
     let store: WatchiousStore
-    @Environment(\.appTheme) private var theme
+    @Environment(\.locale) private var locale
 
     var body: some View {
-        let title = node.attribute("Text") ?? ""
-        Group {
-            if isDate {
-                DatePicker(title, selection: selection, in: dates, displayedComponents: .date)
-            } else {
-                DatePicker(title, selection: selection, displayedComponents: node.attribute("ShowsSeconds") == "true" ? .hourMinuteAndSecond : .hourAndMinute)
+        ScreenPicker(node: node, store: store, value: date, chosen: date.formatted(format), sent: sent) { date in
+            Group {
+                if isDate {
+                    DatePicker("", selection: date, in: dates, displayedComponents: .date)
+                } else {
+                    DatePicker("", selection: date, displayedComponents: showsSeconds ? .hourMinuteAndSecond : .hourAndMinute)
+                }
             }
+            .labelsHidden()
         }
-        .foregroundStyle(ifSet: node.textColor(in: theme))
     }
 
     private var isDate: Bool {
         node.type == "DatePicker"
+    }
+
+    private var showsSeconds: Bool {
+        node.attribute("ShowsSeconds") == "true"
+    }
+
+    private var format: Date.FormatStyle {
+        isDate
+            ? Date.FormatStyle(date: .abbreviated, time: .omitted, locale: locale)
+            : Date.FormatStyle(date: .omitted, time: showsSeconds ? .standard : .shortened, locale: locale)
+    }
+
+    private var date: Date {
+        isDate ? day(node.attribute("Date"), hour: 12) : time(node.attribute("Time"))
     }
 
     private var dates: ClosedRange<Date> {
@@ -27,19 +98,11 @@ struct DateOrTimePickerNode: View {
         return earliest...max(earliest, day(node.attribute("MaximumDate"), hour: 23))
     }
 
-    private var selection: Binding<Date> {
-        Binding(
-            get: { isDate ? day(node.attribute("Date"), hour: 12) : time(node.attribute("Time")) },
-            set: { date in
-                let parts = calendar.dateComponents([.year, .month, .day, .hour, .minute, .second], from: date)
-                let value = isDate
-                    ? String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
-                    : String(format: "%02d:%02d:%02d", parts.hour ?? 0, parts.minute ?? 0, parts.second ?? 0)
-                if value != node.attribute(isDate ? "Date" : "Time"), let eventHandlerId = node.eventHandlerId("selected") {
-                    store.dispatch(eventHandlerId, "selected", value: value)
-                }
-            }
-        )
+    private func sent(_ date: Date) -> String {
+        let parts = calendar.dateComponents([.year, .month, .day, .hour, .minute, .second], from: date)
+        return isDate
+            ? String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
+            : String(format: "%02d:%02d:%02d", parts.hour ?? 0, parts.minute ?? 0, parts.second ?? 0)
     }
 
     // C#'s, whatever the watch's own calendar is.
@@ -64,33 +127,25 @@ struct DateOrTimePickerNode: View {
     }
 }
 
-// A DurationPicker (DurationPicker.cs), which SwiftUI doesn't have: a button that opens a screen with a wheel for each unit.
+// SwiftUI has none.
 struct DurationPickerNode: View {
     let node: UiNode
     let store: WatchiousStore
-    @State private var isOpen = false
     @Environment(\.locale) private var locale
-    @Environment(\.layoutDirection) private var layoutDirection
 
     var body: some View {
         let units = self.units
         // Without the zeros: "1 hr, 30 min".
         let format = Duration.UnitsFormatStyle(allowedUnits: Set(units.map(\.unit)), width: .abbreviated).locale(locale)
-        ButtonNode(node: node, onClick: { isOpen = true }, chosen: Duration.seconds(duration - duration % (units.last?.seconds ?? 1)).formatted(format))
-            .sheet(isPresented: $isOpen) {
-                DurationWheels(title: node.attribute("Text") ?? "", units: units, duration: duration) { duration in
-                    isOpen = false
-                    if duration != self.duration, let eventHandlerId = node.eventHandlerId("selected") {
-                        store.dispatch(eventHandlerId, "selected", value: String(duration))
-                    }
+        let duration = node.attribute("Duration").flatMap { Int($0) } ?? 0
+        let shown = duration - duration % (units.last?.seconds ?? 1)
+        ScreenPicker(node: node, store: store, value: shown, chosen: Duration.seconds(shown).formatted(format), sent: { String($0) }) { duration in
+            HStack(spacing: 2) {
+                ForEach(units.indices, id: \.self) { index in
+                    DurationWheel(unit: units[index], duration: duration)
                 }
-                // A sheet starts again with watchOS' own.
-                .environment(\.layoutDirection, layoutDirection)
             }
-    }
-
-    private var duration: Int {
-        node.attribute("Duration").flatMap { Int($0) } ?? 0
+        }
     }
 
     private var units: [DurationUnit] {
@@ -119,55 +174,38 @@ private struct DurationUnit {
     let count: Int
 }
 
-private struct DurationWheels: View {
-    let title: String
-    let units: [DurationUnit]
-    let onChoose: (Int) -> Void
-    @State private var amounts: [Int]
+private struct DurationWheel: View {
+    let unit: DurationUnit
+    @Binding var duration: Int
     @Environment(\.locale) private var locale
 
-    init(title: String, units: [DurationUnit], duration: Int, onChoose: @escaping (Int) -> Void) {
-        self.title = title
-        self.units = units
-        self.onChoose = onChoose
-        _amounts = State(initialValue: units.map { duration / $0.seconds % $0.count })
-    }
-
     var body: some View {
-        NavigationStack {
-            HStack(spacing: 2) {
-                ForEach(units.indices, id: \.self) { index in
-                    let name = name(of: units[index])
-                    VStack(spacing: 2) {
-                        Text(name)
-                            .font(.footnote)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.5)
-                            // The wheel says it.
-                            .accessibilityHidden(true)
-                        Picker(name, selection: $amounts[index]) {
-                            ForEach(0..<units[index].count, id: \.self) { amount in
-                                Text(amount, format: .number)
-                            }
-                        }
-                        .pickerStyle(.wheel)
-                        .labelsHidden()
-                    }
+        VStack(spacing: 2) {
+            Text(name)
+                .font(.footnote)
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
+                // The wheel says it.
+                .accessibilityHidden(true)
+            Picker(name, selection: amount) {
+                ForEach(0..<unit.count, id: \.self) { amount in
+                    Text(amount, format: .number)
                 }
             }
-            .navigationTitle(title)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("OK", systemImage: "checkmark") {
-                        onChoose(zip(units, amounts).map { $0.seconds * $1 }.reduce(0, +))
-                    }
-                }
-            }
+            .pickerStyle(.wheel)
+            .labelsHidden()
         }
     }
 
+    private var amount: Binding<Int> {
+        Binding(
+            get: { duration / unit.seconds % unit.count },
+            set: { newAmount in duration += (newAmount - duration / unit.seconds % unit.count) * unit.seconds }
+        )
+    }
+
     // "min", in the app's language.
-    private func name(of unit: DurationUnit) -> String {
+    private var name: String {
         let formatter = MeasurementFormatter()
         formatter.locale = locale
         formatter.unitStyle = .short

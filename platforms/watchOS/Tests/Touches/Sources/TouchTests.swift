@@ -82,7 +82,7 @@ final class TouchTests: XCTestCase {
         XCTAssertTrue(control("8:30").exists)
 
         app.buttons.matching(isAlarm).firstMatch.tap()
-        XCTAssertTrue(control("Sunday").waitForExistence(timeout: 5))
+        XCTAssertTrue(control("Starts on").waitForExistence(timeout: 5))
     }
 
     func testARadioButtonIsChosenWithATap() {
