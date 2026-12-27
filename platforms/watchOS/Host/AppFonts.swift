@@ -20,7 +20,7 @@ enum AppFonts {
         return name
     }
 
-    // Once a text needs it, instead of UIAppFonts in the Info.plist, with which watchOS loads each of them as the app starts.
+    // Once a text needs it. UIAppFonts in the Info.plist would register them too, but not tell their names.
     private static func register(_ file: String) -> String? {
         guard
             let url = Bundle.main.url(forResource: file, withExtension: nil),
