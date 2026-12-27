@@ -14,6 +14,21 @@ if [ -z "$watch" ]; then
     watch="$(xcrun simctl list devices available | sed -n 's/.*Apple Watch SE 3 (40mm) (\([0-9A-F-]\{36\}\)).*/\1/p' | tail -1)"
     xcrun simctl bootstatus "$watch" -b > /dev/null
 fi
+
+identifier() {
+    plutil -extract CFBundleIdentifier raw "$1/Info.plist"
+}
+
+# The watch asks the extension of an app that is new to it for its widgets, and logs that only for a short time.
+xcrun simctl uninstall "$watch" "$(identifier "$app")"
+xcrun simctl spawn "$watch" log stream --style compact \
+    --predicate '(process == "chronod" AND eventMessage CONTAINS "query") OR eventMessage CONTAINS "atal error"' > "$work/widgets.log" &
+stream=$!
+trap 'kill "$stream" 2> /dev/null || true' EXIT
+for _ in $(seq 30); do
+    [ ! -s "$work/widgets.log" ] || break
+    sleep 1
+done
 xcrun simctl install "$watch" "$app"
 
 # xcodebuild refuses a result that is there already.
@@ -27,18 +42,17 @@ xcodebuild test -project "$root/platforms/watchOS/Tests/Touches/Touches.xcodepro
 grep -E "error:|Test Case.*(passed|failed)|\*\* TEST" "$work/xcodebuild.log" || true
 xcrun xcresulttool export attachments --path "$results" --output-path "$work/pictures" || true
 
-# The watch asks an app's widgets for their names as soon as it is installed. When their extension crashes, nothing happens to the app:
-# the watch only never offers them.
+# When an extension crashes, nothing happens to the app: the watch only never offers its widgets.
 for extension in "$app"/PlugIns/*.appex; do
     [ -d "$extension" ] || continue
     name="$(basename "$extension" .appex)"
-    find "$HOME/Library/Logs/DiagnosticReports" -name "$name-*.ips" -newer "$app/Info.plist" > "$work/crashes.txt" || true
-    if [ -s "$work/crashes.txt" ]; then
-        echo "::error::the extension $name crashed:"
-        xcrun simctl spawn "$watch" log show --last 1h --style compact \
-            --predicate "process == \"$name\" AND eventMessage CONTAINS \"atal error\"" || true
-        mkdir -p "$work/crashes"
-        while read -r report; do cp "$report" "$work/crashes"; done < "$work/crashes.txt"
+    extension_id="$(identifier "$extension")"
+    if grep -qF "$extension_id] query failed" "$work/widgets.log"; then
+        echo "::error::the extension $name gave the watch no widgets, probably because it crashed:"
+        grep -F -e "$extension_id] query failed" -e " $name[" "$work/widgets.log"
+        code=1
+    elif ! grep -qF "$extension_id] performing query" "$work/widgets.log"; then
+        echo "::error::the watch didn't ask the extension $name for its widgets, so nobody knows whether it works"
         code=1
     fi
 done
