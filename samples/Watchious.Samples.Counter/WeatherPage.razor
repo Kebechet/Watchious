@@ -1,0 +1,124 @@
+@page "/weather"
+@using System.Text.Json
+@inherits PageBase
+@implements IDisposable
+@inject WeatherService Weather
+@inject IAppLifecycle AppLifecycle
+@inject ILauncher Launcher
+
+<ScrollView>
+    <VStack Spacing="4">
+        @if (report is not null)
+        {
+            <HStack Spacing="8" Description="@Temperature">
+                @switch (report.Sky)
+                {
+                    case Sky.Clear when report.IsDay:
+                        <Image AppleSymbol="sun.max.fill" MaterialIcon="WbSunny" TintColor="Colors.Orange" WidthRequest="32" />
+                        break;
+                    case Sky.Clear:
+                        <Image AppleSymbol="moon.fill" MaterialIcon="DarkMode" WidthRequest="32" />
+                        break;
+                    case Sky.Cloudy:
+                        <Image AppleSymbol="cloud.fill" MaterialIcon="Cloud" WidthRequest="32" />
+                        break;
+                    case Sky.Fog:
+                        <Image AppleSymbol="cloud.fog.fill" MaterialIcon="Dehaze" WidthRequest="32" />
+                        break;
+                    case Sky.Rain:
+                        <Image AppleSymbol="cloud.rain.fill" MaterialIcon="Umbrella" WidthRequest="32" />
+                        break;
+                    case Sky.Snow:
+                        <Image AppleSymbol="snowflake" MaterialIcon="AcUnit" WidthRequest="32" />
+                        break;
+                    case Sky.Thunderstorm:
+                        <Image AppleSymbol="cloud.bolt.rain.fill" MaterialIcon="Thunderstorm" WidthRequest="32" />
+                        break;
+                }
+                <Label Style="TextStyle.Numeral" AutomationId="temperature">@Temperature</Label>
+            </HStack>
+            <Label AutomationId="sky">@report.Sky</Label>
+            <Label Style="TextStyle.Caption" AutomationId="time">Updated @report.Time.ToLocalTime().ToString("t")</Label>
+        }
+        <Label Style="TextStyle.Caption" AutomationId="status">@status</Label>
+        <Button Text="Weather data by Open-Meteo.com" Style="ButtonStyle.Plain" OnClick="OpenSourceAsync" />
+    </VStack>
+</ScrollView>
+
+@code {
+    private readonly CancellationTokenSource closed = new();
+    private WeatherReport? report;
+    private bool isLoading;
+    private string status = "";
+
+    private string Temperature => $"{report?.Temperature:0} °C";
+
+    protected override void OnInitialized()
+    {
+        Title = "Weather";
+        report = Weather.GetLast();
+        AppLifecycle.StateChanged += OnAppStateChanged;
+    }
+
+    protected override Task OnAppearingAsync() => RefreshAsync();
+
+    public void Dispose()
+    {
+        AppLifecycle.StateChanged -= OnAppStateChanged;
+        closed.Cancel();
+    }
+
+    private void OnAppStateChanged(object? sender, AppStateChangedEventArgs args)
+    {
+        if (args.State == AppState.Active)
+        {
+            _ = InvokeAsync(async () =>
+            {
+                await RefreshAsync();
+                StateHasChanged();
+            });
+        }
+    }
+
+    private async Task RefreshAsync()
+    {
+        if (isLoading)
+        {
+            return;
+        }
+
+        isLoading = true;
+        status = report is null ? "Loading …" : "";
+        try
+        {
+            var newReport = await Weather.GetAsync(closed.Token);
+            report = newReport ?? report;
+            status = newReport is null ? "The watch doesn't know where it is." : "";
+        }
+        catch (PermissionException)
+        {
+            status = "Allow the location in the settings to see the weather where you are.";
+        }
+        catch (FeatureNotEnabledException)
+        {
+            status = "Turn on the watch's location to see the weather where you are.";
+        }
+        catch (OperationCanceledException)
+        {
+            status = "The connection is too slow. Try again later.";
+        }
+        catch (Exception exception) when (exception is HttpRequestException or IOException or JsonException)
+        {
+            status = "No connection to the weather service. Try again later.";
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private async Task OpenSourceAsync()
+    {
+        await Launcher.OpenOnPhoneAsync(new Uri("https://open-meteo.com/"));
+    }
+}

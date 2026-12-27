@@ -2018,6 +2018,12 @@ a server of your own, which the app asks with the user's token. [AI in a watch a
 to do when the wrist goes down in the middle of an answer, functions of the watch for the model, and which providers' packages work with NativeAOT.
 Device > Assistant in the samples shows it.
 
+### Weather
+
+An Apple Watch has WeatherKit and Wear OS has nothing, so Watchious has no weather API of its own. A weather service on the web works on both
+watches. [The weather in a watch app](docs/weather.md) has the recipe: the service and the page to copy, which use a rough position, ask at most
+every half hour and say what is wrong without a connection, and what three services want in return. Device > Weather in the samples shows it.
+
 ### Files in the app
 
 Everything in the app project's `Resources/Raw` folder goes into the app, as MAUI's `MauiAsset` does: a list to start with, a sound, a small

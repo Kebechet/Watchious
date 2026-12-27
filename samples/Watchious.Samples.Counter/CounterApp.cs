@@ -30,6 +30,9 @@ public static class CounterApp
             .AddChatClient(services => new BackendChatClient(
                 new HttpClient { BaseAddress = AssistantServer }, services.GetRequiredService<IOAuthSignIn>()))
             .UseFunctionInvocation();
+        builder.Services.AddSingleton(new HttpClient { Timeout = TimeSpan.FromSeconds(20) });
+        builder.Services.AddSingleton(TimeProvider.System);
+        builder.Services.AddSingleton<WeatherService>();
         builder.Services.AddWatchiousHealth(options => options.WorkoutRoute = Routes.Workout());
         builder.Services.AddWorkoutHandler<WorkoutLog>();
         builder.Services.AddHeartRateHandler<HeartRateLog>();
