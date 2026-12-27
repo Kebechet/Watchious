@@ -1,0 +1,65 @@
+# A List that the user can pull down, which first loads its rows again by itself.
+> AwAAAAsAAAAAAQEAAAAPAAAATmF2aWdhdGlvblN0YWNrBQEAAAAEAAAAYmFjawEAAAAAAAAAAQIAAAAEAAAAUGFnZQMCAAAABQAAAFJvdXRlAQAAAC8IAQAAAAAAAAACAAAACAAAAAAAAAAAAQAAAAEDAAAABAAAAExpc3QFAwAAAAoAAAByZWZyZXNoaW5nAgAAAAAAAAAIAgAAAAAAAAADAAAAAQQAAAAEAAAAQ2FyZAMEAAAABQAAAFRpdGxlBQAAAFJ1biAxAwQAAAAIAAAAU3VidGl0bGUHAAAAMTAuMiBrbQgDAAAAAAAAAAQAAAABBQAAAAQAAABDYXJkAwUAAAAFAAAAVGl0bGUFAAAAUnVuIDIDBQAAAAgAAABTdWJ0aXRsZQcAAAAxMC4yIGttCAMAAAABAAAABQAAAAEGAAAABAAAAENhcmQDBgAAAAUAAABUaXRsZQUAAABSdW4gMwMGAAAACAAAAFN1YnRpdGxlBwAAADEwLjIga20IAwAAAAIAAAAGAAAA
+  Reset
+  CreateElement 1 NavigationStack
+  SetEvent 1 back=1
+  CreateElement 2 Page
+  SetAttribute 2 Route=/
+  InsertChild 1[0] 2
+  InsertChild 0[0] 1
+  CreateElement 3 List
+  SetEvent 3 refreshing=2
+  InsertChild 2[0] 3
+  CreateElement 4 Card
+  SetAttribute 4 Title=Run 1
+  SetAttribute 4 Subtitle=10.2 km
+  InsertChild 3[0] 4
+  CreateElement 5 Card
+  SetAttribute 5 Title=Run 2
+  SetAttribute 5 Subtitle=10.2 km
+  InsertChild 3[1] 5
+  CreateElement 6 Card
+  SetAttribute 6 Title=Run 3
+  SetAttribute 6 Subtitle=10.2 km
+  InsertChild 3[2] 6
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 List @refreshing=2
+|         4 Card Subtitle="10.2 km" Title="Run 1"
+|         5 Card Subtitle="10.2 km" Title="Run 2"
+|         6 Card Subtitle="10.2 km" Title="Run 3"
+> AwAAAAMDAAAADAAAAElzUmVmcmVzaGluZwQAAAB0cnVl
+  SetAttribute 3 IsRefreshing=true
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 List IsRefreshing="true" @refreshing=2
+|         4 Card Subtitle="10.2 km" Title="Run 1"
+|         5 Card Subtitle="10.2 km" Title="Run 2"
+|         6 Card Subtitle="10.2 km" Title="Run 3"
+> AwAAAAQDAAAADAAAAElzUmVmcmVzaGluZw==
+  RemoveAttribute 3 IsRefreshing
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 List @refreshing=2
+|         4 Card Subtitle="10.2 km" Title="Run 1"
+|         5 Card Subtitle="10.2 km" Title="Run 2"
+|         6 Card Subtitle="10.2 km" Title="Run 3"
+
+# The user pulls the List down
+> AwAAAAMDAAAACQAAAFJlZnJlc2hlcwEAAAAxAQcAAAAEAAAAQ2FyZAMHAAAABQAAAFRpdGxlBQAAAFJ1biA0AwcAAAAIAAAAU3VidGl0bGUHAAAAMTAuMiBrbQgDAAAAAwAAAAcAAAA=
+  SetAttribute 3 Refreshes=1
+  CreateElement 7 Card
+  SetAttribute 7 Title=Run 4
+  SetAttribute 7 Subtitle=10.2 km
+  InsertChild 3[3] 7
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 List Refreshes="1" @refreshing=2
+|         4 Card Subtitle="10.2 km" Title="Run 1"
+|         5 Card Subtitle="10.2 km" Title="Run 2"
+|         6 Card Subtitle="10.2 km" Title="Run 3"
+|         7 Card Subtitle="10.2 km" Title="Run 4"

@@ -1,0 +1,18 @@
+@inherits GoldenPage
+
+@* A list that the user can pull down to load its rows again. In step 1 it loads them by itself. *@
+<List IsRefreshing="State.Step == 1" Refreshing="Load">
+    @foreach (var number in Enumerable.Range(1, rows))
+    {
+        <Card Title="@($"Run {number}")" Subtitle="10.2 km" />
+    }
+</List>
+
+@code {
+    private int rows = 3;
+
+    private void Load()
+    {
+        rows++;
+    }
+}
