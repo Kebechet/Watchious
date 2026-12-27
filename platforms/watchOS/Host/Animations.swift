@@ -50,7 +50,12 @@ extension UiNode {
     }
 
     fileprivate var hasTransition: Bool {
-        attributes["Transition"] != nil || (type == "GridRow" && children.contains { $0.hasTransition })
+        transitionOwner.attributes["Transition"] != nil
+    }
+
+    // The control in a row of a Grid or a List that has one.
+    fileprivate var transitionOwner: UiNode {
+        type == "GridRow" || type == "SwipeView" ? children.first { $0.attributes["Transition"] != nil } ?? self : self
     }
 
     var transition: AnyTransition {
@@ -167,11 +172,10 @@ private final class ShownChildren {
         let newIds = Set(newNodes.map(\.id))
         let ids = Set((nodes ?? newNodes).map(\.id))
         if nodes == nil || newIds != ids {
-            let changed = newNodes.filter { !ids.contains($0.id) } + (nodes ?? []).filter { !newIds.contains($0.id) }
-            animation = changed.first { $0.hasTransition }.map { node in
-                let owner = node.type == "GridRow" ? node.children.first { $0.hasTransition } ?? node : node
-                return owner.animation() ?? .watchiousDefault
-            }
+            let added = newNodes.filter { !ids.contains($0.id) && $0.hasTransition }
+            // After an action that deletes it, a row always goes smoothly.
+            let removed = (nodes ?? []).filter { !newIds.contains($0.id) && ($0.hasTransition || $0.type == "SwipeView") }
+            animation = (added + removed).first.map { $0.transitionOwner.animation() ?? .watchiousDefault }
             nodes = newNodes
         }
         return canMove ? animation : nil

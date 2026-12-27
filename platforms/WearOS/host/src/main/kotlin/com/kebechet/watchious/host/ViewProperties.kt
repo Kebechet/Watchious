@@ -41,6 +41,7 @@ internal fun UiNode.viewModifier(dispatch: EventDispatch): Modifier {
         .requestedSize(this)
         .then(if (isPlaceholder()) Modifier else Modifier.gestureActions(this, dispatch))
         .accessibility(this, LocalIsSilent.current)
+        .rowActions(this)
         .then(if (attribute("InputTransparent") == "true" || isPlaceholder()) Modifier.inputTransparent() else Modifier)
         .gestures(this, dispatch)
         .hiddenWhileAmbient(this)

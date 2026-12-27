@@ -1,0 +1,229 @@
+# Rows with actions beside them, which come, change and go.
+> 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
+  Reset
+  CreateElement 1 NavigationStack
+  SetEvent 1 back=1
+  CreateElement 2 Page
+  SetAttribute 2 Route=/
+  InsertChild 1[0] 2
+  InsertChild 0[0] 1
+  CreateElement 3 List
+  InsertChild 2[0] 3
+  CreateElement 5 Section
+  CreateElement 6 SectionHeader
+  CreateText 7 "To do"
+  InsertChild 6[0] 7
+  InsertChild 5[0] 6
+  InsertChild 3[0] 5
+  CreateElement 9 SwipeView
+  CreateElement 10 RightItems
+  InsertChild 9[0] 10
+  InsertChild 3[1] 9
+  CreateElement 11 SwipeView
+  CreateElement 12 RightItems
+  InsertChild 11[0] 12
+  CreateElement 14 LeftItems
+  InsertChild 11[1] 14
+  InsertChild 5[1] 11
+  CreateElement 15 SwipeView
+  CreateElement 16 RightItems
+  InsertChild 15[0] 16
+  InsertChild 5[2] 15
+  CreateElement 17 SwipeView
+  CreateElement 18 LeftItems
+  InsertChild 17[0] 18
+  InsertChild 5[3] 17
+  CreateElement 19 SwipeItem
+  SetAttribute 19 Text=Delete
+  SetAttribute 19 Icon=Delete
+  SetAttribute 19 IsDestructive=true
+  SetEvent 19 click=2
+  InsertChild 10[0] 19
+  CreateElement 20 LabeledContent
+  SetAttribute 20 Text=Tea
+  SetAttribute 20 Value=1
+  SetAttribute 20 IsPlaceholder=true
+  InsertChild 9[1] 20
+  CreateElement 21 SwipeItem
+  SetAttribute 21 Text=Delete
+  SetAttribute 21 Icon=Delete
+  SetAttribute 21 IsDestructive=true
+  SetAttribute 21 AutomationId=delete-milk
+  SetEvent 21 click=3
+  InsertChild 12[0] 21
+  CreateElement 22 SwipeItem
+  SetAttribute 22 Text=Later
+  SetAttribute 22 Icon=Clock
+  SetEvent 22 click=4
+  InsertChild 12[1] 22
+  CreateElement 23 SwipeItem
+  SetAttribute 23 Text=Done
+  SetAttribute 23 Icon=Checkmark
+  SetAttribute 23 Background=#006400FF
+  SetAttribute 23 TextColor=#FFFFFFFF
+  SetEvent 23 click=5
+  InsertChild 14[0] 23
+  CreateElement 24 Button
+  SetAttribute 24 Text=Milk
+  InsertChild 11[2] 24
+  CreateElement 25 SwipeItem
+  SetAttribute 25 Text=Move
+  SetEvent 25 click=6
+  InsertChild 16[0] 25
+  CreateElement 26 Label
+  SetAttribute 26 Style=Body
+  CreateText 27 "Eggs, bread and butter"
+  InsertChild 26[0] 27
+  InsertChild 15[1] 26
+  CreateElement 28 SwipeItem
+  SetAttribute 28 Text=Mute
+  SetAttribute 28 AppleSymbol=bell.slash
+  SetAttribute 28 MaterialIcon=NotificationsOff
+  SetEvent 28 click=7
+  InsertChild 18[0] 28
+  CreateElement 29 Label
+  SetAttribute 29 Style=Headline
+  CreateText 30 "Coffee"
+  InsertChild 29[0] 30
+  InsertChild 17[1] 29
+  CreateElement 31 Label
+  SetAttribute 31 Style=Caption
+  CreateText 32 "Two bags"
+  InsertChild 31[0] 32
+  InsertChild 17[2] 31
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 List
+|         5 Section
+|           6 SectionHeader
+|             7 #text "To do"
+|           11 SwipeView
+|             12 RightItems
+|               21 SwipeItem AutomationId="delete-milk" Icon="Delete" IsDestructive="true" Text="Delete" @click=3
+|               22 SwipeItem Icon="Clock" Text="Later" @click=4
+|             14 LeftItems
+|               23 SwipeItem Background="#006400FF" Icon="Checkmark" Text="Done" TextColor="#FFFFFFFF" @click=5
+|             24 Button Text="Milk"
+|           15 SwipeView
+|             16 RightItems
+|               25 SwipeItem Text="Move" @click=6
+|             26 Label Style="Body"
+|               27 #text "Eggs, bread and butter"
+|           17 SwipeView
+|             18 LeftItems
+|               28 SwipeItem AppleSymbol="bell.slash" MaterialIcon="NotificationsOff" Text="Mute" @click=7
+|             29 Label Style="Headline"
+|               30 #text "Coffee"
+|             31 Label Style="Caption"
+|               32 #text "Two bags"
+|         9 SwipeView
+|           10 RightItems
+|             19 SwipeItem Icon="Delete" IsDestructive="true" Text="Delete" @click=2
+|           20 LabeledContent IsPlaceholder="true" Text="Tea" Value="1"
+> AwAAAAkRAAAAAgAAAAQUAAAADQAAAElzUGxhY2Vob2xkZXIEFQAAAAwAAABBdXRvbWF0aW9uSWQDFgAAAAkAAABJc1Zpc2libGUFAAAAZmFsc2UDFwAAAAQAAABUZXh0CAAAAE5vdCBkb25lAxcAAAAEAAAASWNvbgUAAABDbG9zZQQXAAAACgAAAEJhY2tncm91bmQEFwAAAAkAAABUZXh0Q29sb3IDGgAAAAoAAABCYWNrZ3JvdW5kCQAAACM0ODNEOEJGRgMaAAAACQAAAFRleHRDb2xvcgkAAAAjRkZGRkZGRkY=
+  RemoveChild 17[2]
+  RemoveAttribute 20 IsPlaceholder
+  RemoveAttribute 21 AutomationId
+  SetAttribute 22 IsVisible=false
+  SetAttribute 23 Text=Not done
+  SetAttribute 23 Icon=Close
+  RemoveAttribute 23 Background
+  RemoveAttribute 23 TextColor
+  SetAttribute 26 Background=#483D8BFF
+  SetAttribute 26 TextColor=#FFFFFFFF
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 List
+|         5 Section
+|           6 SectionHeader
+|             7 #text "To do"
+|           11 SwipeView
+|             12 RightItems
+|               21 SwipeItem Icon="Delete" IsDestructive="true" Text="Delete" @click=3
+|               22 SwipeItem Icon="Clock" IsVisible="false" Text="Later" @click=4
+|             14 LeftItems
+|               23 SwipeItem Icon="Close" Text="Not done" @click=5
+|             24 Button Text="Milk"
+|           15 SwipeView
+|             16 RightItems
+|               25 SwipeItem Text="Move" @click=6
+|             26 Label Background="#483D8BFF" Style="Body" TextColor="#FFFFFFFF"
+|               27 #text "Eggs, bread and butter"
+|           17 SwipeView
+|             18 LeftItems
+|               28 SwipeItem AppleSymbol="bell.slash" MaterialIcon="NotificationsOff" Text="Mute" @click=7
+|             29 Label Style="Headline"
+|               30 #text "Coffee"
+|         9 SwipeView
+|           10 RightItems
+|             19 SwipeItem Icon="Delete" IsDestructive="true" Text="Delete" @click=2
+|           20 LabeledContent Text="Tea" Value="1"
+> AwAAAAkJAAAAAQAAAAQWAAAACQAAAElzVmlzaWJsZQMXAAAABAAAAFRleHQEAAAARG9uZQMXAAAABAAAAEljb24JAAAAQ2hlY2ttYXJrAxcAAAAKAAAAQmFja2dyb3VuZAkAAAAjRkZGRjAwRkYDFwAAAAkAAABUZXh0Q29sb3IJAAAAIzAwMDAwMEZGBBoAAAAKAAAAQmFja2dyb3VuZAQaAAAACQAAAFRleHRDb2xvcgEhAAAABQAAAExhYmVsAyEAAAAFAAAAU3R5bGUHAAAAQ2FwdGlvbgIiAAAACAAAAFR3byBiYWdzCCEAAAAAAAAAIgAAAAgRAAAAAgAAACEAAAA=
+  RemoveChild 9[1]
+  RemoveAttribute 22 IsVisible
+  SetAttribute 23 Text=Done
+  SetAttribute 23 Icon=Checkmark
+  SetAttribute 23 Background=#FFFF00FF
+  SetAttribute 23 TextColor=#000000FF
+  RemoveAttribute 26 Background
+  RemoveAttribute 26 TextColor
+  CreateElement 33 Label
+  SetAttribute 33 Style=Caption
+  CreateText 34 "Two bags"
+  InsertChild 33[0] 34
+  InsertChild 17[2] 33
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 List
+|         5 Section
+|           6 SectionHeader
+|             7 #text "To do"
+|           11 SwipeView
+|             12 RightItems
+|               21 SwipeItem Icon="Delete" IsDestructive="true" Text="Delete" @click=3
+|               22 SwipeItem Icon="Clock" Text="Later" @click=4
+|             14 LeftItems
+|               23 SwipeItem Background="#FFFF00FF" Icon="Checkmark" Text="Done" TextColor="#000000FF" @click=5
+|             24 Button Text="Milk"
+|           15 SwipeView
+|             16 RightItems
+|               25 SwipeItem Text="Move" @click=6
+|             26 Label Style="Body"
+|               27 #text "Eggs, bread and butter"
+|           17 SwipeView
+|             18 LeftItems
+|               28 SwipeItem AppleSymbol="bell.slash" MaterialIcon="NotificationsOff" Text="Mute" @click=7
+|             29 Label Style="Headline"
+|               30 #text "Coffee"
+|             33 Label Style="Caption"
+|               34 #text "Two bags"
+|         9 SwipeView
+|           10 RightItems
+|             19 SwipeItem Icon="Delete" IsDestructive="true" Text="Delete" @click=2
+> AwAAAAkFAAAAAQAAAA==
+  RemoveChild 5[1]
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 List
+|         5 Section
+|           6 SectionHeader
+|             7 #text "To do"
+|           15 SwipeView
+|             16 RightItems
+|               25 SwipeItem Text="Move" @click=6
+|             26 Label Style="Body"
+|               27 #text "Eggs, bread and butter"
+|           17 SwipeView
+|             18 LeftItems
+|               28 SwipeItem AppleSymbol="bell.slash" MaterialIcon="NotificationsOff" Text="Mute" @click=7
+|             29 Label Style="Headline"
+|               30 #text "Coffee"
+|             33 Label Style="Caption"
+|               34 #text "Two bags"
+|         9 SwipeView
+|           10 RightItems
+|             19 SwipeItem Icon="Delete" IsDestructive="true" Text="Delete" @click=2

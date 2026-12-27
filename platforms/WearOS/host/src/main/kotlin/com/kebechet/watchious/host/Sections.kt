@@ -53,16 +53,17 @@ private const val SECONDARY_ALPHA = 0.7f
 internal val LocalIsInSectionPart = compositionLocalOf { false }
 
 // toolbarItems: of a row with items of the page's toolbar, which has a node only for its place in the list. virtualRows: all the rows of a
-// Virtualize.
+// Virtualize. swipeView: around the row's control, when a swipe shows actions.
 internal class ListItem(
     val node: UiNode,
     val isEnabled: Boolean,
     val toolbarItems: List<ToolbarItem> = emptyList(),
     val virtualRows: VirtualRows? = null,
+    val swipeView: UiNode? = null,
 ) {
     val count: Int get() = virtualRows?.count ?: 1
 
-    fun key(index: Int): Any = virtualRows?.key(index) ?: node.id
+    fun key(index: Int): Any = virtualRows?.key(index) ?: (swipeView ?: node).id
 
     fun row(index: Int): ListItem = virtualRows?.row(index) ?: this
 }
@@ -72,9 +73,14 @@ internal fun UiNode.listItems(isEnabled: Boolean = true): List<ListItem> = child
     when (child.type) {
         "Section" -> child.listItems(isEnabled && child.attribute("IsEnabled") != "false")
         "Virtualize" -> listOf(ListItem(child, isEnabled, virtualRows = VirtualRows(child, isEnabled)))
-        else -> listOf(ListItem(child, isEnabled))
+        else -> listOf(child.rowItem(isEnabled))
     }
 }
+
+internal fun UiNode.rowItem(isEnabled: Boolean): ListItem = if (type == "SwipeView") ListItem(onlyControl(), isEnabled, swipeView = this) else ListItem(this, isEnabled)
+
+// Of a SwipeView or of an item of a Virtualize. One control is the row itself, with its place and its background. Several are a stack.
+internal fun UiNode.onlyControl(): UiNode = children.filterNot { it.takesNoPlace() }.singleOrNull() ?: this
 
 internal fun UiNode.isSectionPart(): Boolean = type == "SectionHeader" || type == "SectionFooter"
 

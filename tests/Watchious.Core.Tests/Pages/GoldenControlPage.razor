@@ -40,6 +40,7 @@
         "NavigationLink" => NavigationLink,
         "Gauge" => Gauge,
         "ToolbarItem" => ToolbarItem,
+        "SwipeView" => SwipeView,
         "Wear.TimeText" => TimeText,
         "Wear.CurvedText" => CurvedText,
         _ => throw new InvalidOperationException($"No golden page for {State.Control}."),
@@ -179,6 +180,18 @@
                                                         IsEnabled="@AtStep(true, false, true)" OnClick="Nothing"
                                                         Description="@AtStep("Add a workout", null, "Save the workout")"
                                                         Hint="@AtStep("Opens the list", null, null)" AutomationId="@AtStep("add", null, "save")" />;
+
+    // Its actions are only there in a List (GoldenSwipePage).
+    private RenderFragment SwipeView => @<SwipeView>
+        <RightItems><SwipeItem Text="Delete" IsDestructive="true" /></RightItems>
+        <ChildContent>
+            <Label>Milk</Label>
+            @if (State.Step == 0)
+            {
+                <Label Style="TextStyle.Caption">Two bottles</Label>
+            }
+        </ChildContent>
+    </SwipeView>;
 
     private RenderFragment TimeText => @<Wear.TimeText Text="@AtStep("Run", null, "Walk")" />;
 

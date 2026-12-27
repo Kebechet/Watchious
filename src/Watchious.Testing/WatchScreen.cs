@@ -410,9 +410,9 @@ public abstract class WatchScreen : IAsyncDisposable
     // Without invisible controls, the tabs next to the shown one, and what a ViewThatFits has for smaller screens.
     private static IEnumerable<UiNode> ShownChildren(UiNode node)
     {
-        // A Section's header and footer and an item of a Virtualize are no controls, but can have some.
+        // A Section's header and footer, an item of a Virtualize and the sides of a SwipeView are no controls, but can have some.
         var children = node.Children
-            .SelectMany(child => child.Type is "SectionHeader" or "SectionFooter" or "VirtualizeItem" ? child.Children : [child])
+            .SelectMany(child => child.Type is "SectionHeader" or "SectionFooter" or "VirtualizeItem" or "LeftItems" or "RightItems" ? child.Children : [child])
             .Where(child => child.Type != UiNode.TextType && child.Attributes.GetValueOrDefault("IsVisible") != "false");
         return node.Type switch
         {

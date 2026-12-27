@@ -22,7 +22,8 @@ private struct VirtualRow: View {
     @Environment(\.appTheme) private var theme
 
     var body: some View {
-        let row = node.children.first { $0.attribute("ItemId") == String(id) }?.rowOfItem
+        let content = node.children.first { $0.attribute("ItemId") == String(id) }?.onlyControl
+        let row = content?.type == "SwipeView" ? content?.onlyControl : content
         // One view whatever is in it, or SwiftUI would make the rows of all the items to count them.
         ZStack {
             if let row {
@@ -37,6 +38,7 @@ private struct VirtualRow: View {
         }
         .listRowBackground(ListRowBackground(row: row ?? node))
         .listRowInsets(row?.type == "Slider" ? EdgeInsets() : nil)
+        .modifier(SwipeActionsModifier(swipeView: content?.type == "SwipeView" ? content : nil, store: store))
         .onAppear { shown.appear(id, of: node, in: store) }
         .onDisappear { shown.disappear(id, of: node, in: store) }
         // C# has only guessed where the rows are now.
@@ -119,12 +121,6 @@ struct VirtualizeNode: View {
 }
 
 private extension UiNode {
-    // One control is the row itself, with its place and its background. Several are a stack.
-    var rowOfItem: UiNode {
-        let controls = placedChildren
-        return controls.count == 1 ? controls[0] : self
-    }
-
     @MainActor
     func tellShownRows(_ range: String, in store: WatchiousStore) {
         if let eventHandlerId = eventHandlerId("range") {

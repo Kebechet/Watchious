@@ -27,12 +27,12 @@ internal class VirtualRows(private val node: UiNode, private val isEnabled: Bool
     // To be read where the row is drawn: the content comes and goes while the user scrolls, and the other rows stay as they are.
     fun row(index: Int): ListItem {
         val id = itemIds[index].toString()
-        return ListItem(node.children.firstOrNull { it.attribute("ItemId") == id }?.itemContent() ?: node, isEnabled)
+        val item = node.children.firstOrNull { it.attribute("ItemId") == id }
+        return item?.onlyControl()?.rowItem(isEnabled) ?: ListItem(node, isEnabled)
     }
-}
 
-// One control is the row itself, with its place and its background. Several are a stack.
-private fun UiNode.itemContent(): UiNode = children.filterNot { it.takesNoPlace() }.singleOrNull() ?: this
+    fun hasSwipeViews(): Boolean = node.children.firstOrNull()?.onlyControl()?.type == "SwipeView"
+}
 
 // "1001-1020,1-1000"
 internal fun parseIds(ranges: String): IntArray {

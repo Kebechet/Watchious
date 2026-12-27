@@ -65,7 +65,7 @@ public class PlaceholderTests
     public void Preview_FillsTheRowOfAnAppleWatch(string platform, string expected)
     {
         // Arrange
-        using var page = OpenGolden(platform, "list-styles", steps: 1);
+        using var page = PreviewPage.OpenGolden(platform, "list-styles", steps: 1);
 
         // Act
         var filled = page.Evaluate("""
@@ -82,8 +82,8 @@ public class PlaceholderTests
     public void Preview_IgnoresTouchesOfAPlaceholder()
     {
         // Arrange
-        using var loading = OpenGolden("wearos", "placeholders", steps: 1);
-        using var loaded = OpenGolden("wearos", "placeholders", steps: 2);
+        using var loading = PreviewPage.OpenGolden("wearos", "placeholders", steps: 1);
+        using var loaded = PreviewPage.OpenGolden("wearos", "placeholders", steps: 2);
 
         // Assert
         PointerEvents(loading).ShouldBe("none");
@@ -93,17 +93,5 @@ public class PlaceholderTests
     private static string PointerEvents(PreviewPage page)
     {
         return page.Evaluate("[...nodes.values()].find((node) => node.type === 'Card').element.style.pointerEvents");
-    }
-
-    private static PreviewPage OpenGolden(string platform, string name, int steps)
-    {
-        var page = new PreviewPage(platform);
-        var golden = File.ReadAllText(Path.Combine(HostCoverageTests.FindRepositoryRoot(), "tests", "golden", $"{name}.golden"));
-        foreach (var batch in GoldenFile.Parse(golden).Take(steps))
-        {
-            page.Apply(batch.Patches).ShouldBeNull();
-        }
-
-        return page;
     }
 }

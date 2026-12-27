@@ -1,0 +1,17 @@
+<List>
+    @foreach (var item in _items)
+    {
+        <SwipeView @key="item">
+            <RightItems>
+                <SwipeItem Text="Delete" IsDestructive="true" OnInvoked="() => _items.Remove(item)" />
+            </RightItems>
+            <ChildContent>
+                <Label>@item</Label>
+            </ChildContent>
+        </SwipeView>
+    }
+</List>
+
+@code {
+    private readonly List<string> _items = ["Milk", "Bread", "Coffee"];
+}

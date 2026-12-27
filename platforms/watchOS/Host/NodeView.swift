@@ -102,8 +102,8 @@ struct NodeView: View {
         // In a List its rows are the List's (VirtualRows).
         case "Virtualize":
             VirtualizeNode(node: node, store: store)
-        // Of an item with several controls.
-        case "VirtualizeItem":
+        // Of an item or a row with several controls.
+        case "VirtualizeItem", "SwipeView":
             StackLayout(spacing: nil, fillsWidth: true) {
                 children
             }
@@ -132,8 +132,9 @@ struct NodeView: View {
             DigitalCrownRotationNode(node: node, store: store)
         case "Gauge":
             GaugeNode(node: node)
-        // The page's toolbar shows its items (Toolbar.swift), and Wear OS's own controls (the Wear namespace in C#) have no place on watchOS.
-        case "ToolbarItem":
+        // The page's toolbar shows its items (Toolbar.swift), and a List's row its actions (SwipeActions.swift). Wear OS's own controls (the Wear
+        // namespace in C#) have no place on watchOS.
+        case "ToolbarItem", "LeftItems", "RightItems":
             EmptyView()
         case let type where type.hasPrefix("Wear."):
             EmptyView()

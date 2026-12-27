@@ -342,7 +342,7 @@ main {
 .list {
     flex: 1;
     align-self: stretch;
-    overflow-y: auto;
+    overflow: hidden auto;
     scrollbar-width: none;
     display: flex;
     flex-direction: column;
@@ -384,6 +384,74 @@ main {
     width: 100%;
     display: flex;
     flex-direction: column;
+}
+
+/* The actions of a SwipeView, beside the row that is pulled to the side by --pulled. */
+.list > .row:has(> .swipe-items) {
+    position: relative;
+    touch-action: pan-y;
+}
+
+.row > .swipe-items {
+    position: absolute;
+    inset-block: 0;
+    width: calc(var(--pulled) - 4px);
+    display: flex;
+    gap: 4px;
+    align-items: center;
+    visibility: hidden;
+    /* Once the row is over them again. */
+    transition: visibility 0s 0.25s;
+}
+
+.wearos .row > .swipe-items {
+    direction: ltr;
+}
+
+.row > .swipe-items.at-end {
+    inset-inline-start: calc(100% + 4px);
+    flex-direction: row-reverse;
+}
+
+.row > .swipe-items.at-start {
+    inset-inline-end: calc(100% + 4px);
+}
+
+.row[data-swiped="end"] > .at-end,
+.row[data-swiped="start"] > .at-start {
+    visibility: visible;
+    transition: none;
+}
+
+.swipe-item {
+    flex: 1 1 0;
+    min-width: 0;
+    height: clamp(52px, 100%, 84px);
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    border-radius: 42px;
+    background: var(--surface);
+    color: var(--on-surface);
+    font: inherit;
+    font-size: var(--text-13);
+}
+
+.watchos .swipe-item {
+    height: 100%;
+    border-radius: 14px;
+    background: #636366;
+    color: white;
+}
+
+.wearos .swipe-item.destructive,
+.watchos .swipe-item.destructive {
+    background: var(--error);
+    color: var(--on-error);
+}
+
+.row[data-is-swiped-across="true"] > .swipe-items > .swipe-item:not(:first-child) {
+    display: none;
 }
 
 /* The rows of a Virtualize that C# hasn't sent. preview.js keeps the scroll position itself. */

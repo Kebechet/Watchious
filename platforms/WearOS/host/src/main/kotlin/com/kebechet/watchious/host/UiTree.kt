@@ -77,6 +77,7 @@ internal class UiTree {
 
     private fun forget(node: UiNode) {
         nodes.remove(node.id)
+        node.isRemoved = true
         node.children.forEach(::forget)
     }
 

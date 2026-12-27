@@ -19,14 +19,21 @@ struct ListRows: View {
                 .disabled(row.attribute("IsEnabled") == "false")
             } else if row.type == "Virtualize" {
                 VirtualRows(node: row, store: store)
+            } else if row.type == "SwipeView" {
+                self.row(row.onlyControl)
+                    .modifier(SwipeActionsModifier(swipeView: row, store: store))
             } else {
-                NodeView(node: row, store: store)
-                    .foregroundStyle(theme.onSurface.map { AnyShapeStyle($0) } ?? AnyShapeStyle(.foreground))
-                    .listRowBackground(ListRowBackground(row: row))
-                    // It has the shape of a row itself.
-                    .listRowInsets(row.type == "Slider" ? EdgeInsets() : nil)
+                self.row(row)
             }
         }
+    }
+
+    private func row(_ node: UiNode) -> some View {
+        NodeView(node: node, store: store)
+            .foregroundStyle(theme.onSurface.map { AnyShapeStyle($0) } ?? AnyShapeStyle(.foreground))
+            .listRowBackground(ListRowBackground(row: node))
+            // It has the shape of a row itself.
+            .listRowInsets(node.type == "Slider" ? EdgeInsets() : nil)
     }
 
     @ViewBuilder

@@ -13,7 +13,10 @@ public sealed class TestControl
 {
     // They keep a tap to themselves, whatever they are in.
     private static readonly HashSet<string> TappableTypes =
-        ["Button", "IconButton", "NavigationLink", "Toggle", "Picker", "Slider", "Stepper", "TextField", "Editor", "ToolbarItem"];
+        ["Button", "IconButton", "NavigationLink", "Toggle", "Picker", "Slider", "Stepper", "TextField", "Editor", "ToolbarItem", "SwipeItem"];
+
+    // In which a SwipeView is still a row of the List around them.
+    private static readonly HashSet<string> RowParentTypes = ["Section", "Virtualize", "VirtualizeItem"];
 
     private readonly WatchScreen _screen;
     private readonly UiNode _node;
@@ -197,6 +200,33 @@ public sealed class TestControl
 
         var tabs = new TestControl(_screen, node);
         return tabs.SelectAsync(tabs.SelectedIndex + (direction is SwipeDirection.Up or SwipeDirection.Left ? 1 : -1));
+    }
+
+    /// <summary>Swipes the List's row that the control is in to the side, and taps one of the actions of its SwipeView.</summary>
+    /// <param name="text">The action's text: "Delete".</param>
+    /// <returns>Completes once the app has handled it.</returns>
+    /// <exception cref="ControlNotFoundException">The row has no such action.</exception>
+    public Task InvokeSwipeItemAsync(string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        var swipeView = _screen.Read(() =>
+        {
+            _screen.ThrowIfFailed();
+            var view = _node.WithParents().FirstOrDefault(node => node.Type == "SwipeView")
+                ?? throw new InvalidOperationException($"{Describe(_node)} is in no SwipeView.");
+            if (view.WithParents().Skip(1).First(node => !RowParentTypes.Contains(node.Type)).Type != "List")
+            {
+                throw new InvalidOperationException($"The SwipeView of {Describe(_node)} is in no List, so a swipe shows no actions.");
+            }
+
+            return view;
+        });
+        if (IsPlaceholder)
+        {
+            throw new InvalidOperationException($"{this} is a placeholder, so a swipe shows no actions.");
+        }
+
+        return _screen.FindOne(new ControlQuery(typeof(SwipeItem), text, null), swipeView).TapAsync();
     }
 
     /// <summary>

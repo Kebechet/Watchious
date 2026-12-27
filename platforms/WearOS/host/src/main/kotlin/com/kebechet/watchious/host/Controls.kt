@@ -65,9 +65,9 @@ internal fun WatchList(node: UiNode, dispatch: EventDispatch) {
     val rows = node.listItems()
     val edges = LocalScreenEdges.current
     val toolbar = edges.toolbar
-    // Also after the last row with a Transition has gone, as the others then still move.
+    // Also after the last row with a Transition has gone, as the others then still move. And where a swipe may remove a row.
     val rowsMove = remember { mutableStateOf(false) }
-    if (!rowsMove.value && rows.any { it.node.hasTransition() }) {
+    if (!rowsMove.value && rows.any { it.node.hasTransition() || it.swipeView != null || it.virtualRows?.hasSwipeViews() == true }) {
         rowsMove.value = true
     }
     val items = rememberRows(listOfNotNull(edges.titleRow, toolbar.topRow) + rows + listOfNotNull(toolbar.bottomRow), rowsMove.value && canMove())
@@ -121,7 +121,7 @@ internal fun WatchList(node: UiNode, dispatch: EventDispatch) {
                         } else {
                             Modifier
                         }
-                        val movingModifier = if (rowsMove.value && canMove()) moving(row).then(edgeModifier) else edgeModifier
+                        val movingModifier = if (rowsMove.value && canMove()) moving(item).then(edgeModifier) else edgeModifier
                         val rowModifier = if (transformation == null) movingModifier else movingModifier.then(transformed(transformation))
                         if (item.toolbarItems.isNotEmpty()) {
                             ToolbarRow(item.toolbarItems, dispatch, rowModifier)
@@ -130,7 +130,13 @@ internal fun WatchList(node: UiNode, dispatch: EventDispatch) {
                         } else {
                             CompositionLocalProvider(LocalIsEnabled provides (LocalIsEnabled.current && item.isEnabled)) {
                                 val measured = if (part.virtualRows != null) rowHeights.measured(part.key(index)) else Modifier
-                                ListRow(row, isFirst = part.node === titleRow, dispatch, rowModifier.then(measured))
+                                if (item.swipeView == null) {
+                                    ListRow(row, isFirst = part.node === titleRow, dispatch, rowModifier.then(measured))
+                                } else {
+                                    SwipeableRow(item.swipeView, row, state.isScrollInProgress, dispatch, rowModifier.then(measured)) {
+                                        ListRow(row, isFirst = false, dispatch, Modifier)
+                                    }
+                                }
                             }
                         }
                     }
@@ -176,9 +182,9 @@ private class DrawnRows<T> {
 
 // A List only builds the rows on the screen, and has its own way for them to come and go: they fade, whatever their Transition is.
 @Composable
-private fun TransformingLazyColumnItemScope.moving(row: UiNode): Modifier {
-    val fade = if (row.hasTransition()) row.animation() ?: DEFAULT_ANIMATION else null
-    return Modifier.animateItem(fadeInSpec = fade, placementSpec = DEFAULT_MOVE, fadeOutSpec = fade)
+private fun TransformingLazyColumnItemScope.moving(item: ListItem): Modifier {
+    val fade = if (item.node.hasTransition()) item.node.animation() ?: DEFAULT_ANIMATION else null
+    return Modifier.animateItem(fadeInSpec = fade, placementSpec = DEFAULT_MOVE, fadeOutSpec = if (item.swipeView != null) fade ?: DEFAULT_ANIMATION else fade)
 }
 
 // Rows get smaller and fainter towards the top and bottom of the screen, as in the watch's own apps, and closer to each other by what they

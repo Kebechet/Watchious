@@ -13,6 +13,9 @@ internal class UiNode(val id: Int, val type: String) {
     val children = mutableStateListOf<UiNode>()
     var text by mutableStateOf<String?>(null)
 
+    // The page has removed it, and it may still be fading out.
+    var isRemoved = false
+
     fun attribute(name: String): String? {
         onAttributeRead?.invoke(type, name)
         return attributes[name]
