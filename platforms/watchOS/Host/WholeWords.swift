@@ -73,11 +73,24 @@ extension Text {
         self
         #endif
     }
+
+    // For the same test: a time that SwiftUI writes itself has no name, and says something else a second later.
+    func shown(by node: UiNode) -> Text {
+        #if DEBUG
+        TextLayoutReporter.onTextLayouts == nil ? self : customAttribute(TextControl(id: node.id))
+        #else
+        self
+        #endif
+    }
 }
 
 #if DEBUG
 struct TextName: TextAttribute {
     let name: String
+}
+
+struct TextControl: TextAttribute {
+    let id: UInt32
 }
 #endif
 

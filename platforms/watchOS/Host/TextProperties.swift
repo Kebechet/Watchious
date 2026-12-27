@@ -54,7 +54,7 @@ struct StyledText: View {
         let attributes = node.flags("FontAttributes", known: ["Bold", "Italic"])
         let decorations = node.flags("TextDecorations", known: ["Underline", "Strikethrough"])
         // A nil font would be SwiftUI's default instead of the one around it.
-        let styled = shownFont.map { font in text.map { $0.font(font) } } ?? text
+        let styled = (shownFont.map { font in text.map { $0.font(font) } } ?? text).map { $0.shown(by: node) }
         Group {
             // A Button has a limit of its own.
             if let maxLines = node.maxLines {
