@@ -2,7 +2,8 @@
 """Measures the Counter sample in the watchOS simulator that is open, and prints one number.
 
 measure-watch-app.py start  <Release build of the app>   seconds from the start of the process to its first screen
-measure-watch-app.py memory <Debug build of the app>     MB after taps and pages, by the launch arguments that only a Debug build has
+measure-watch-app.py memory <Debug build of the app>     MB after taps and pages, by the launch arguments that only a Debug build has,
+                                                         with the freed memory that the app keeps for reuse
 
 The time is the median of several starts, which the app itself marks in the log (platforms/watchOS/Host/AppStart.swift).
 """
@@ -72,8 +73,10 @@ def measure_memory(bundle_id):
     time.sleep(len(steps) + 3 * len(PAGES) + 15)
     output = subprocess.run(["footprint", "-f", "bytes", process], check=True, stdout=subprocess.PIPE, text=True).stdout
     print(output, file=sys.stderr)
-    footprint = int(re.search(r"Footprint: (\d+) B", output)[1])
-    return f"{footprint / 1_000_000:.1f}"
+    # What malloc has freed is either still dirty or already marked as reclaimable, and which of them differs from run to run:
+    # https://github.com/Kebechet/Watchious/issues/373
+    dirty, reclaimable = re.search(r"^\s*(\d+) B\s+\d+ B\s+(\d+) B\s+\d+\s+TOTAL$", output, re.MULTILINE).groups()
+    return f"{(int(dirty) + int(reclaimable)) / 1_000_000:.1f}"
 
 
 def main():
