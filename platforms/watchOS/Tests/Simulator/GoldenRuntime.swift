@@ -102,11 +102,12 @@ final class GoldenRuntime: @unchecked Sendable {
     }
 
     // The host's controls call it on the main thread. Nobody touches this watch, so only a confirmation has something to tell, that its
-    // time is over, a Virtualize, which of its rows are on the screen, and what the page has scrolled, that it is there.
+    // time is over, a Virtualize, which of its rows are on the screen, what the page has scrolled, that it is there, and the first
+    // control that the crown turns, that it has the crown.
     func receive(_ eventName: String) {
         if drawnFile == "confirmation" {
             closedConfirmations.signal()
-        } else if !["range", "scrolledto", "scrolledintoview"].contains(eventName) {
+        } else if !["range", "scrolledto", "scrolledintoview", "focuschanged"].contains(eventName) {
             unexpectedEvents.append("\(drawnFile): \(eventName) without a touch")
         }
     }
@@ -244,7 +245,8 @@ final class GoldenRuntime: @unchecked Sendable {
             if pictures != nil, !Self.withoutPicture.contains(file.name), !DispatchQueue.main.sync(execute: isSpinning) {
                 waitUntilScrolled()
                 let looksRecorded = { screen in recorded.map { Screenshots.has($0, screen, asColumn: screens.count) } ?? true }
-                if let screen = drawSettledWindow(looksRecorded: looksRecorded) {
+                // Nothing says how a new one should look in the end, so it has to stay the same for a second.
+                if let screen = drawSettledWindow(rest: recorded == nil ? 10 : 1, looksRecorded: looksRecorded) {
                     // Of the second time all of them, to compare the wrong one with.
                     if isSecondTry || !looksRecorded(screen) {
                         layouts += "== screen \(screens.count + 1)\n" + DispatchQueue.main.sync { MainActor.assumeIsolated { Screenshots.describeWindow() } }
@@ -283,13 +285,15 @@ final class GoldenRuntime: @unchecked Sendable {
 
     // Once it looks the same twice: a toggle, for example, moves its knob first. On a slow simulator it may do so before it is done,
     // as a control gets the crown a moment after its page is there, so one that isn't the recorded one gets the rest of the time to become it.
-    private func drawSettledWindow(looksRecorded: (UIImage) -> Bool) -> UIImage? {
+    private func drawSettledWindow(rest: Int = 1, looksRecorded: (UIImage) -> Bool) -> UIImage? {
         var last: Data?
         var settled: UIImage?
+        var same = 0
         for _ in 0..<50 {
             let image = DispatchQueue.main.sync { MainActor.assumeIsolated { Screenshots.drawWindow() } }
             let png = image?.pngData()
-            if let image, png == last {
+            same = png == last ? same + 1 : 0
+            if let image, same >= rest {
                 if latePictures == 0 || looksRecorded(image) {
                     return image
                 }
