@@ -93,6 +93,8 @@ struct NodeView: View {
             ProgressViewNode(node: node)
         case "Picker":
             PickerNode(node: node, store: store)
+        case "PickerGroup":
+            PickerGroupNode(node: node, store: store)
         case "TextField", "Editor":
             TextFieldNode(node: node, store: store)
         case "Slider":

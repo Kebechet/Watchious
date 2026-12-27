@@ -514,7 +514,8 @@ The editor says what each control and parameter is for too, also in a `.razor` f
 | ✅ `RadioButtonGroup` (its `RadioButton`s are rows or controls of what it is in) | nothing | nothing |
 | ✅ `Image` (app images, `https` addresses, bytes, `Aspect`, `TintColor`, and system icons) | `Image`, `Image(systemName:)` for SF Symbols | `Image`, `Icon` for Material icons |
 | ✅ `ProgressView` | `ProgressView`, also with a timer | `CircularProgressIndicator` / `LinearProgressIndicator` |
-| ✅ `Picker` | `Picker`: a wheel, or in a `List` a row that opens the choices | `Picker`, which the crown turns once it is touched |
+| ✅ `Picker` ([one of several options](#pickers)) | `Picker`: a wheel, or in a `List` a row that opens the options | `Picker`, which the crown turns once it is touched, or in a `List` a `Button` that opens the options |
+| ✅ `PickerGroup` (several `Picker`s beside each other) | `HStack` with a `Picker` wheel each | a row of `Picker`s, of which the crown turns the one touched last |
 | ✅ `Slider` (a value as a bar with − and +) | `Slider` | `Slider`, which the crown turns too |
 | ✅ `Stepper` (a value between − and +) | `Stepper` | `Stepper` on a page of its own, else the same buttons in a row |
 | ✅ `DigitalCrownRotation` (the crown turns a value) | `.digitalCrownRotation` on its content | its content with `onRotaryScrollEvent` |
@@ -558,7 +559,7 @@ under MAUI's names, and they look the same on both watches and in the preview:
 - A control that is smaller than its size sits in the middle of it.
 - The background is a rectangle behind the control, inside its margin. A `Button`, `Card`, `Toggle`, `CheckBox`, `RadioButton`, `Slider`, `TextField` and `Editor` have a shape of
   their own, and their background fills that, such as the capsule of a button. Their
-  text and a `Label`'s turns white or black, whichever can be read on it, unless a `TextColor` says otherwise.
+  text and that of a `Label` or a `Picker` turns white or black, whichever can be read on it, unless a `TextColor` says otherwise.
 - [The rows of a `List`](#the-rows-of-a-list) have a shape on an Apple Watch, which any control's background fills.
 - The controls on a Wear OS screen's edges have `IsVisible`, and `ToolbarItem` has `IsEnabled` too.
 
@@ -1015,6 +1016,39 @@ system's own lists.
 - When the page doesn't take the user's choice, the row stays as it was.
 
 The Counter sample's Alarms page (under Device) has check boxes, and Settings > Units radio buttons.
+
+### Pickers
+
+A `Picker` is for one of many options. In a `List` it is a row with the chosen one, which opens a screen with all of them, and anywhere
+else a wheel that the finger or the crown turns:
+
+```razor
+<List>
+    <Picker Text="Activity" Items="activities" @bind-SelectedIndex="selectedActivity" />
+</List>
+```
+
+- `Style` picks one of the two itself: `PickerStyle.Wheel` or `PickerStyle.NavigationLink`. ⚠️ A wheel in a `List` takes the swipes that
+  would scroll that.
+- To show all options on the page itself, use [radio buttons](#check-boxes-and-radio-buttons): a `RadioButtonGroup` with a `@foreach`.
+- The page hears of a new option once the wheel stands still, not of each one on the way.
+
+A `PickerGroup` puts several wheels beside each other, such as the reps and the weight of a set, or the hours and minutes of a pause. What
+is between them can be a text:
+
+```razor
+<PickerGroup>
+    <Picker Text="Reps" Items="reps" @bind-SelectedIndex="selectedReps" />
+    <Label>×</Label>
+    <Picker Text="kg" Items="weights" @bind-SelectedIndex="selectedWeight" />
+</PickerGroup>
+```
+
+- The wheels share the width equally. Two or three fit on a watch.
+- The crown turns the wheel that was touched last. On Wear OS the others only show their chosen option meanwhile, as with
+  Material's own pickers.
+
+The Counter sample's Set page (under Device) has two wheels, and its Controls page a row.
 
 ### Sliders and steppers
 

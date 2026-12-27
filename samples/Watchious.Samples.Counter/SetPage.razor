@@ -1,0 +1,27 @@
+@page "/set"
+@inherits PageBase
+@inject IDialogService Dialogs
+
+<PickerGroup Margin="@(new(0, 0, 0, 8))">
+    <Picker Text="Reps" Items="reps" @bind-SelectedIndex="selectedReps" />
+    <Label>×</Label>
+    <Picker Text="kg" Items="weights" @bind-SelectedIndex="selectedWeight" />
+</PickerGroup>
+<ToolbarItem Icon="Icon.Checkmark" Text="Save" OnClick="SaveAsync" />
+
+@code {
+    private readonly string[] reps = [.. Enumerable.Range(1, 30).Select(rep => rep.ToString())];
+    private readonly string[] weights = [.. Enumerable.Range(0, 81).Select(step => (step * 2.5).ToString("0.#"))];
+    private int selectedReps = 9;
+    private int selectedWeight = 8;
+
+    protected override void OnInitialized()
+    {
+        Title = "Set";
+    }
+
+    private Task SaveAsync()
+    {
+        return Dialogs.DisplayConfirmationAsync(ConfirmationKind.Success, $"{reps[selectedReps]} × {weights[selectedWeight]} kg");
+    }
+}
