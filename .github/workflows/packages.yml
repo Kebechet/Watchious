@@ -667,5 +667,6 @@ jobs:
             ${{ runner.temp }}/package-smoke/WatchiousApp1/bin/Screenshots
             ${{ runner.temp }}/device-tests
             ${{ runner.temp }}/touches/pictures
+            ${{ runner.temp }}/touches/crashes
             ${{ runner.temp }}/touches/xcodebuild.log
           if-no-files-found: ignore
