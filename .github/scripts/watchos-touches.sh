@@ -19,7 +19,17 @@ xcrun simctl install "$watch" "$app"
 result=0
 xcodebuild test -project "$root/platforms/watchOS/Tests/Touches/Touches.xcodeproj" -scheme Touches -destination "platform=watchOS Simulator,id=$watch" \
     -derivedDataPath "$work/build" -resultBundlePath "$work/Touches.xcresult" > "$work/xcodebuild.log" 2>&1 || result=$?
-xcrun simctl spawn "$watch" log show --last 20m --style compact --predicate 'eventMessage CONTAINS "TOUCHLOG"' > "$work/touchlog.txt" 2>&1 || true
+large="$(xcrun simctl list devices available | sed -n 's/.*Apple Watch Ultra [34] (49mm) (\([0-9A-F-]\{36\}\)).*/\1/p' | tail -1)"
+xcrun simctl list devices available | grep Watch || true
+if [ -n "$large" ]; then
+    xcrun simctl bootstatus "$large" -b > /dev/null || true
+    xcrun simctl install "$large" "$app" || true
+    xcodebuild test -project "$root/platforms/watchOS/Tests/Touches/Touches.xcodeproj" -scheme Touches -destination "platform=watchOS Simulator,id=$large" \
+        -only-testing:Touches/TouchTests/testXDistances -derivedDataPath "$work/build" > "$work/xcodebuild-large.log" 2>&1 || true
+    xcrun simctl spawn "$large" log show --last 45m --style compact --predicate 'eventMessage CONTAINS "TOUCHLOG"' > "$work/touchlog-large.txt" 2>&1 || true
+    grep -E "TOUCHES|error:|Test Case|\*\* TEST" "$work/xcodebuild-large.log" || true
+fi
+xcrun simctl spawn "$watch" log show --last 45m --style compact --predicate 'eventMessage CONTAINS "TOUCHLOG"' > "$work/touchlog.txt" 2>&1 || true
 grep -E "TOUCHES|error:|Test Case|\*\* TEST" "$work/xcodebuild.log" || true
 xcrun xcresulttool export attachments --path "$work/Touches.xcresult" --output-path "$work/pictures" || true
 exit "$result"

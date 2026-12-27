@@ -34,3 +34,5 @@ jobs:
             ${{ runner.temp }}/touches/pictures
             ${{ runner.temp }}/touches/xcodebuild.log
             ${{ runner.temp }}/touches/touchlog.txt
+            ${{ runner.temp }}/touches/touchlog-large.txt
+            ${{ runner.temp }}/touches/xcodebuild-large.log

@@ -26,10 +26,11 @@ struct RefreshableList<Rows: View>: View {
                     .frame(maxWidth: .infinity)
                     .listRowBackground(Color.clear)
             }
-            rows
+            rows.modifier(PullRowVariant())
         }
         // The crown scrolls beyond the top too.
-        .simultaneousGesture(DragGesture(minimumDistance: 0).onChanged { hostLog.notice("TOUCHLOG drag \($0.translation.height, privacy: .public)") }.onEnded { hostLog.notice("TOUCHLOG drag ended \($0.translation.height, privacy: .public)") }.updating($isTouched) { _, isTouched, _ in isTouched = true }, isEnabled: isPullable)
+        .modifier(PullVariant())
+        .onScrollPhaseChange { old, new, context in hostLog.notice("TOUCHLOG phase \(String(describing: old), privacy: .public) \(String(describing: new), privacy: .public)") }
         .onChange(of: isTouched) { _, isTouched in
             hostLog.notice("TOUCHLOG touched \(isTouched, privacy: .public)")
             pull.isTouched = isTouched
@@ -40,8 +41,7 @@ struct RefreshableList<Rows: View>: View {
             if offset <= 1 { hostLog.notice("TOUCHLOG offset \(offset, privacy: .public)") }
             if pull.scroll(to: offset, isPullable: isPullable && !isRefreshing), let eventHandlerId = node.events["refreshing"] {
                 hostLog.notice("TOUCHLOG load")
-                refreshesBefore = refreshes
-                store.dispatch(eventHandlerId, "refreshing", value: nil)
+                _ = eventHandlerId
             }
         }
         // Above rows further down it would only move them.
@@ -103,5 +103,63 @@ private struct PullIndicator: View {
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
         }
+    }
+}
+
+let pullVariant = ProcessInfo.processInfo.arguments.first { $0.hasPrefix("--pull-variant=") }.flatMap { Int($0.dropFirst(15)) } ?? 0
+
+private func seen(_ what: String) {
+    hostLog.notice("TOUCHLOG seen \(what, privacy: .public)")
+}
+
+private struct PullVariant: ViewModifier {
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        switch pullVariant {
+        case 1:
+            content.onLongPressGesture(minimumDuration: 100, maximumDistance: 1000, perform: {}, onPressingChanged: { seen("pressing \($0)") })
+        case 2:
+            content.simultaneousGesture(SpatialEventGesture().onChanged { seen("events \($0.count)") }.onEnded { seen("events ended \($0.count)") })
+        case 3:
+            content.simultaneousGesture(DragGesture(minimumDistance: 20).onChanged { seen("drag \($0.translation.height)") }.onEnded { seen("drag ended \($0.translation.height)") })
+        case 4:
+            content.gesture(DragGesture(minimumDistance: 0).onChanged { seen("drag \($0.translation.height)") }.onEnded { seen("drag ended \($0.translation.height)") })
+        case 6:
+            content.scrollTargetBehavior(LoggedBehavior())
+        case 7:
+            content.simultaneousGesture(LongPressGesture(minimumDuration: 0, maximumDistance: 1000).onEnded { seen("down \($0)") })
+        case 8:
+            content.simultaneousGesture(LongPressGesture(minimumDuration: 0.001).onEnded { seen("down \($0)") })
+        case 9:
+            content.simultaneousGesture(DragGesture(minimumDistance: 0).onChanged { seen("drag \($0.translation.height)") }, including: .gesture)
+        case 10:
+            content.simultaneousGesture(LongPressGesture(minimumDuration: 100, maximumDistance: 1000).onChanged { seen("pressed \($0)") })
+        default:
+            content
+        }
+    }
+}
+
+struct PullRowVariant: ViewModifier {
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        switch pullVariant {
+        case 5:
+            content.simultaneousGesture(DragGesture(minimumDistance: 0).onChanged { seen("row drag \($0.translation.height)") }.onEnded { seen("row drag ended \($0.translation.height)") })
+        case 11:
+            content.simultaneousGesture(LongPressGesture(minimumDuration: 0).onEnded { seen("row down \($0)") })
+        case 12:
+            content.simultaneousGesture(LongPressGesture(minimumDuration: 100, maximumDistance: 1000).onChanged { seen("row pressed \($0)") })
+        default:
+            content
+        }
+    }
+}
+
+private struct LoggedBehavior: ScrollTargetBehavior {
+    func updateTarget(_ target: inout ScrollTarget, context: TargetContext) {
+        let y = context.originalTarget.rect.minY
+        let velocity = context.velocity.dy
+        seen("target \(y) velocity \(velocity)")
     }
 }

@@ -14,113 +14,65 @@ final class TouchTests: XCTestCase {
         takePicture("end")
     }
 
-    func testAShortSwipeShowsTheActionsOfARow() {
-        open("/shopping")
+    func testV0() { tryOut(0) }
+    func testV1() { tryOut(1) }
+    func testV2() { tryOut(2) }
+    func testV3() { tryOut(3) }
+    func testV4() { tryOut(4) }
+    func testV5() { tryOut(5) }
+    func testV6() { tryOut(6) }
+    func testV7() { tryOut(7) }
+    func testV8() { tryOut(8) }
+    func testV9() { tryOut(9) }
+    func testW10() { tryOut(10) }
+    func testW11() { tryOut(11) }
+    func testW12() { tryOut(12) }
 
-        drag(control("Bread"), by: -0.4)
-        takePicture("swiped")
-        app.buttons["Delete"].firstMatch.tap()
-
-        waitUntilGone("Bread")
-        XCTAssertTrue(control("Milk").exists)
-    }
-
-    // On Wear OS it deletes the row.
-    func testASwipeAcrossARowOnlyShowsItsActions() {
-        open("/shopping")
-
-        drag(control("Bread"), by: -0.9)
-
-        XCTAssertTrue(app.buttons["Delete"].firstMatch.waitForExistence(timeout: 5))
-        XCTAssertFalse(control("Bread").waitForNonExistence(timeout: 2))
-    }
-
-    func testARowOfButtonsScrollsToTheSide() {
-        open("/shopping")
-
-        drag(control("Dairy"), by: -0.8)
-        takePicture("scrolled")
-        control("Frozen").tap()
-
-        waitUntilGone("Milk")
-    }
-
-    func testTheCrownScrollsThePageAroundARowOfButtons() {
-        open("/shopping")
-        let place = control("Dairy").frame.minX
-
-        XCUIDevice.shared.rotateDigitalCrown(delta: 0.3)
-
-        takePicture("down")
-        XCTAssertLessThan(control("Bread").frame.minY, 130)
-        XCUIDevice.shared.rotateDigitalCrown(delta: -1)
-        XCTAssertTrue(control("Dairy").waitForExistence(timeout: 5))
-        XCTAssertEqual(control("Dairy").frame.minX, place, accuracy: 1)
-    }
-
-    func testAControlHearsLongPressesAndSwipes() {
-        open("/gestures")
-
-        control("5 km").press(forDuration: 1.2)
-        XCTAssertTrue(control("Held the run").waitForExistence(timeout: 5))
-        drag(control("5 km"), by: -0.4)
-        XCTAssertTrue(control("Swiped Left").waitForExistence(timeout: 5))
-    }
-
-    // PULL
-    func testAPullAtTheTopLoadsAgain() {
-        open("/loading", until: "Along the river")
-
-        pull(by: 100, holdingFor: 0.8)
-        takePicture("loading")
-
-        XCTAssertTrue(control("Evening run").waitForExistence(timeout: 10))
-        XCTAssertLessThan(control("Evening run").frame.minY, control("Along the river").frame.minY)
-        takePicture("loaded")
-
-        pull(by: 100, holdingFor: 0)
-        takePicture("again")
-        Thread.sleep(forTimeInterval: 4)
-        print("TOUCHES rows after two pulls: \(app.staticTexts.matching(NSPredicate(format: "label == %@", "Evening run")).count)")
-    }
-
-    func testAShortPullAndTheCrownLoadNothing() {
-        open("/loading", until: "Along the river")
-
-        pull(by: 40, holdingFor: 0.3)
-        takePicture("short")
-        XCUIDevice.shared.rotateDigitalCrown(delta: -1)
-        XCUIDevice.shared.rotateDigitalCrown(delta: -3)
-        takePicture("crown")
-
-        XCTAssertFalse(control("Evening run").waitForExistence(timeout: 4))
-    }
-
-    func testAFlingToTheTop() {
-        open("/loading", until: "Along the river")
-
-        for _ in 0..<2 {
-            app.swipeUp(velocity: .fast)
-        }
-        takePicture("down")
-        for _ in 0..<3 {
-            app.swipeDown(velocity: .fast)
-        }
-        takePicture("up")
-
-        print("TOUCHES loaded by a fling: \(control("Evening run").waitForExistence(timeout: 4))")
-    }
-
-    func testAPullableListCanBeTappedAndScrolled() {
-        open("/loading", until: "Along the river")
-
-        control("Style: Automatic").tap()
-        XCTAssertTrue(control("Style: Plain").waitForExistence(timeout: 5) || control("Style: Elliptical").waitForExistence(timeout: 1))
+    private func tryOut(_ variant: Int) {
+        app.launchArguments = ["--watchious-route=/loading", "--pull-variant=\(variant)"]
+        app.launch()
+        XCTAssertTrue(control("Along the river").waitForExistence(timeout: 60))
+        print("TOUCHES variant \(variant) pulls at \(Date().timeIntervalSince1970)")
+        pull(by: 100, holdingFor: 0.5)
+        Thread.sleep(forTimeInterval: 1.5)
+        print("TOUCHES variant \(variant) scrolls at \(Date().timeIntervalSince1970)")
         let place = control("Load again").frame.minY
         let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8))
-        start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -60)))
-        takePicture("scrolled")
-        XCTAssertLessThan(control("Load again").frame.minY, place)
+        start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -30)))
+        Thread.sleep(forTimeInterval: 1)
+        print("TOUCHES variant \(variant) scrolled by \(place - control("Load again").frame.minY)")
+        XCUIDevice.shared.rotateDigitalCrown(delta: -1)
+        Thread.sleep(forTimeInterval: 1)
+        print("TOUCHES variant \(variant) taps at \(Date().timeIntervalSince1970)")
+        control("Style: Automatic").tap()
+        print("TOUCHES variant \(variant) tapped: \(control("Style: Automatic").waitForNonExistence(timeout: 3))")
+    }
+
+    // How far beyond the top.
+    func testXDistances() {
+        app.launchArguments = ["--watchious-route=/loading"]
+        app.launch()
+        XCTAssertTrue(control("Along the river").waitForExistence(timeout: 60))
+        print("TOUCHES screen \(app.frame)")
+        for distance in [40.0, 60, 80, 100, 120] {
+            print("TOUCHES distance pull \(distance) at \(Date().timeIntervalSince1970)")
+            pull(by: distance, holdingFor: 0.3)
+            Thread.sleep(forTimeInterval: 1.5)
+        }
+        for turn in [-0.1, -0.3, -1, -2, -5, -10] {
+            for velocity in [XCUIGestureVelocity.slow, .default, .fast, XCUIGestureVelocity(rawValue: 20)] {
+                print("TOUCHES distance crown \(turn) velocity \(velocity.rawValue) at \(Date().timeIntervalSince1970)")
+                XCUIDevice.shared.rotateDigitalCrown(delta: turn, velocity: velocity)
+                Thread.sleep(forTimeInterval: 1.5)
+            }
+        }
+        for _ in 0..<2 {
+            XCUIDevice.shared.rotateDigitalCrown(delta: 3)
+            Thread.sleep(forTimeInterval: 1.5)
+            print("TOUCHES distance crown from below at \(Date().timeIntervalSince1970)")
+            XCUIDevice.shared.rotateDigitalCrown(delta: -10, velocity: XCUIGestureVelocity(rawValue: 20))
+            Thread.sleep(forTimeInterval: 2)
+        }
     }
 
     private func pull(by distance: CGFloat, holdingFor seconds: TimeInterval) {
