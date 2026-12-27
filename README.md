@@ -1438,6 +1438,29 @@ a stack or a whole `List` is enough.
 
 The Counter sample's Loading page (under Device) has both, and its Weather page the placeholders.
 
+### Pull to refresh
+
+A `List` with a `Refreshing` handler loads its rows again when the user pulls it down at its top. A spinner stays above the rows
+until the handler's task has ended:
+
+```razor
+<List Refreshing="LoadNewerAsync">
+    @* The rows *@
+</List>
+```
+
+- `IsRefreshing="true"` shows the same spinner for what the app loads by itself, such as when the page opens.
+- Only a finger pulls. The crown, which scrolls to the top too, never loads anything.
+- ⚠️ Nothing on the screen says that the list can be pulled, and not everybody can do it, so offer a button too.
+- In a tab of a vertical `TabView` a pull at the top of the `List` refreshes, and doesn't turn back to the tab before it.
+- An error in the handler goes where [the others](#errors) go, and the spinner disappears.
+- Neither SwiftUI nor the stable Wear Compose has this for a watch, so the gesture is Watchious's own. On Wear OS it becomes
+  Material's with Wear Compose 1.8 (https://github.com/Kebechet/Watchious/issues/106).
+- In the preview the mouse pulls the list down. In a test, `PullToRefreshAsync()` on the `List` does it, and completes once the
+  rows are loaded.
+
+The Counter sample's Loading page (under Device) has it.
+
 ### Long lists
 
 `@foreach` in a `List` creates every row, in C# and on the watch. For messages or a history of hundreds of items there is `Virtualize`, as in
@@ -3177,6 +3200,7 @@ fails when the user couldn't do it: on a disabled control, or on one of a page t
 | `SetValueAsync(7)` | Moves a `Slider`, a `Stepper` or a `DigitalCrownRotation` |
 | `SelectAsync("Run")`, `SelectAsync(2)` | Turns a `Picker` or a `TabView` |
 | `InvokeSwipeItemAsync("Delete")` | Swipes the row of a `List` that the control is in, and taps [an action beside it](#actions-beside-a-row) |
+| `PullToRefreshAsync()` | Pulls the `List` down that the control is in, or the `List` itself, so that it [loads its rows again](#pull-to-refresh) |
 | `watch.GoBackAsync()` | The swipe or button back, which [the page may refuse](#keeping-the-user-on-a-page). It closes a dialog without an answer. |
 | `watch.OpenRouteAsync("/goal/Steps")` | What a tapped notification opens |
 
