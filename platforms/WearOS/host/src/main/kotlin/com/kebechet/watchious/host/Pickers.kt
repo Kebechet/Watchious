@@ -120,10 +120,10 @@ private fun PickerRow(node: UiNode, items: List<String>, selectedIndex: Int, dis
 @Composable
 internal fun ChoiceRow(node: UiNode, chosen: String, modifier: Modifier, onOpen: () -> Unit) {
     val text = node.attribute("Text").orEmpty()
-    val attributes = node.attributes.toMap()
-    val button = remember(attributes, chosen) {
+    val colors = listOf("Background", "TextColor").mapNotNull { name -> node.attribute(name)?.let { name to it } }
+    val button = remember(text, chosen, colors) {
         UiNode(node.id, "Button").also {
-            it.attributes += attributes
+            it.attributes += colors
             it.attributes["Style"] = "Tonal"
             it.attributes["Text"] = text.ifEmpty { chosen }
             if (text.isNotEmpty()) {
