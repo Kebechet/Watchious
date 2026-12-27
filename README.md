@@ -3432,7 +3432,7 @@ runs, and has the package at the version of the app's `Kebechet.Watchious.Sdk`:
 | `watch.FindAll<Label>()` | All of them, from top to bottom |
 | `watch.Find<Section>("Sound").Find<Toggle>()` | Only in that section, card or other control |
 | `watch.WaitForAsync<Label>("Synced")`, `watch.WaitUntilAsync(() => ...)` | What shows up later: ten seconds at most, or the options' `Timeout` |
-| `watch.ScrollToAsync<Label>("Walk 237")` | A row of a [`Virtualize`](#long-lists), which has only its first rows until then. It scrolls from the first one down, and the page loads more on the way. |
+| `watch.ScrollToAsync<Label>("Walk 237")` | A row of a [`Virtualize`](#long-lists), which has only its first rows until then. It scrolls from the first one down, and waits at the end while the page loads more. |
 | `watch.Route`, `watch.Title`, `watch.Describe()` | The page on top, and all that it shows as a text |
 
 **What a user does.** Each action completes once the app has handled it, or waits for something itself, such as the answer to a dialog. It
