@@ -67,12 +67,14 @@
     protected override void OnInitialized()
     {
         count = State.Get("count", 0);
+        CounterWidget.Show(count);
     }
 
     private void Increment()
     {
         count++;
         State.Set("count", count);
+        CounterWidget.Show(count);
     }
 
     private Task ShowSummaryAsync()

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds the App Store package (.ipa) of an iPhone app with its watch app inside, from samples/Watchious.Samples.Phone, the way a
-# release does it, and checks what is in it. The certificate and the two provisioning profiles are made here, so the package has
+# release does it, and checks what is in it. The certificate and the provisioning profiles are made here, so the package has
 # everything but Apple's trust. For CI's macOS machines only, as the build takes just a certificate from a keychain that the Mac
 # trusts:
 #
@@ -41,10 +41,10 @@ WATCH_ID="$(property "$WATCH_PROJECT" WatchiousBundleIdentifier -p:TargetFramewo
 [ "$BUILD" != "$(property "$WATCH_PROJECT" ApplicationVersion -p:TargetFramework=net10.0-watchos)" ] \
     || fail "both projects have the version $BUILD, so this can't tell whether the watch app gets the iPhone app's."
 
-"$(dirname "$0")/make-test-signing.sh" "$WORK" "$TEAM" "$PHONE_ID" "$WATCH_ID"
+"$(dirname "$0")/make-test-signing.sh" "$WORK" "$TEAM" "$PHONE_ID" "$WATCH_ID" "$WATCH_ID.Widgets"
 profiles="$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"
 mkdir -p "$profiles"
-for profile in container watch; do
+for profile in container watch extension; do
     cp "$WORK/$profile.mobileprovision" "$profiles/$(value "$WORK/$profile.plist" UUID).mobileprovision"
 done
 keychain="$WORK/signing.keychain-db"
@@ -56,7 +56,7 @@ security set-key-partition-list -S apple-tool:,apple: -s -k test "$keychain" > /
 security list-keychains -d user -s "$keychain" login.keychain-db
 sudo security add-trusted-cert -d -r trustRoot -p codeSign -k /Library/Keychains/System.keychain "$WORK/certificate.pem"
 
-# The watch app's profile isn't named: the build finds the one of the same kind.
+# The profiles of the watch app and of its extension aren't named: the build finds those of the same kind.
 IPA="$WORK/app.ipa"
 echo "== dotnet publish $PROJECT -f net10.0-ios -c Release -r ios-arm64 -p:ArchiveOnBuild=true"
 "$DOTNET" publish "$PROJECT" -f net10.0-ios -c Release -r ios-arm64 -nologo -p:ArchiveOnBuild=true \
@@ -82,7 +82,7 @@ watch="$(find "$phone/Watch" -maxdepth 1 -name '*.app')"
     && [ "$(value "$watch/Info.plist" CFBundleSupportedPlatforms.0)" = WatchOS ] \
     || fail "the watch app isn't the companion of $PHONE_ID for a real Apple Watch: $(plutil -p "$watch/Info.plist")"
 
-for app in "$phone" "$watch"; do
+for app in "$phone" "$watch" "$watch/PlugIns/Widgets.appex"; do
     plist="$app/Info.plist"
     id="$(value "$plist" CFBundleIdentifier)"
     [ "$(value "$plist" CFBundleShortVersionString) ($(value "$plist" CFBundleVersion))" = "$VERSION ($BUILD)" ] \
@@ -96,4 +96,4 @@ for app in "$phone" "$watch"; do
     uuid="$(xcrun dwarfdump --uuid "$app/$(value "$plist" CFBundleExecutable)" | awk '{ print $2 }')"
     [ -s "$unpacked/Symbols/$uuid.symbols" ] || fail "the package has no symbols of $id ($uuid): $(ls "$unpacked/Symbols" 2>&1)"
 done
-echo "== App Store package: $PHONE_ID $VERSION ($BUILD) with its companion $WATCH_ID and the symbols of both ($IPA)"
+echo "== App Store package: $PHONE_ID $VERSION ($BUILD) with its companion $WATCH_ID, its extension and the symbols of all three ($IPA)"
