@@ -516,8 +516,8 @@ The editor says what each control and parameter is for too, also in a `.razor` f
 | ✅ `ProgressView` | `ProgressView`, also with a timer | `CircularProgressIndicator` / `LinearProgressIndicator` |
 | ✅ `Picker` ([one of several options](#pickers)) | `Picker`: a wheel, or in a `List` a row that opens the options | `Picker`, which the crown turns once it is touched, or in a `List` a `Button` that opens the options |
 | ✅ `PickerGroup` (several `Picker`s beside each other) | `HStack` with a `Picker` wheel each | a row of `Picker`s, of which the crown turns the one touched last |
-| ✅ `DatePicker` ([a day](#dates-times-and-durations)) | `DatePicker` | a `Button` that opens Material's `DatePicker` |
-| ✅ `TimePicker` ([a time of day](#dates-times-and-durations)) | `DatePicker` with the hour and minute | a `Button` that opens Material's `TimePicker` |
+| ✅ `DatePicker` ([a day](#dates-times-and-durations)) | a `Button` that opens the wheels of a `DatePicker` | a `Button` that opens Material's `DatePicker` |
+| ✅ `TimePicker` ([a time of day](#dates-times-and-durations)) | a `Button` that opens the wheels of a `DatePicker` | a `Button` that opens Material's `TimePicker` |
 | ✅ `DurationPicker` ([how long something takes](#dates-times-and-durations)) | a `Button` that opens a `Picker` wheel for each unit | a `Button` that opens the wheels of Material's `TimePicker` |
 | ✅ `Slider` (a value as a bar with − and +) | `Slider` | `Slider`, which the crown turns too |
 | ✅ `Stepper` (a value between − and +) | `Stepper` | `Stepper` on a page of its own, else the same buttons in a row |
@@ -1071,7 +1071,7 @@ A `DatePicker`, `TimePicker` or `DurationPicker` is a row with what is chosen, w
 - A `TimePicker` with `ShowsSeconds` has the seconds too. Without it, a newly chosen time has none.
 - A `DurationPicker` is for a timer or a pause. Its `Units` are the hours, minutes and seconds by default, `DurationUnits.HoursMinutes` or
   `DurationUnits.MinutesSeconds`. It is always shorter than a day, and with `MinutesSeconds` than an hour.
-- The page hears of it once the user confirms the screen. On Wear OS a swipe back changes nothing.
+- The page hears of it once the user confirms the screen. A swipe back on Wear OS and the ✕ on the Apple Watch change nothing.
 
 The alarms of the Counter sample (Device > Alarms) have one of each.
 

@@ -127,6 +127,44 @@ final class TouchTests: XCTestCase {
         XCTAssertNotEqual(saved.label, "10 × 20 kg")
     }
 
+    func testATimeChangesOnceItIsConfirmed() {
+        open("/alarm/1")
+        let time = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Time")).firstMatch
+        let before = time.label
+
+        time.tap()
+        XCTAssertTrue(app.buttons["xmark"].firstMatch.waitForExistence(timeout: 5))
+        XCUIDevice.shared.rotateDigitalCrown(delta: 0.3)
+        takePicture("turned")
+        app.buttons["xmark"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["xmark"].firstMatch.waitForNonExistence(timeout: 5))
+        XCTAssertEqual(time.label, before)
+
+        time.tap()
+        XCTAssertTrue(app.buttons["checkmark"].firstMatch.waitForExistence(timeout: 5))
+        XCUIDevice.shared.rotateDigitalCrown(delta: 0.3)
+        takePicture("turned again")
+        app.buttons["checkmark"].firstMatch.tap()
+        waitUntil { time.label != before }
+    }
+
+    // The first of its wheels has the crown, and a touch gives it to another one.
+    func testADurationIsTurnedWheelByWheel() {
+        open("/alarm/1")
+        let snooze = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Snooze")).firstMatch
+        XCTAssertTrue(snooze.label.hasSuffix("9 min"), snooze.label)
+
+        snooze.tap()
+        XCTAssertTrue(app.buttons["checkmark"].firstMatch.waitForExistence(timeout: 5))
+        XCUIDevice.shared.rotateDigitalCrown(delta: 0.3)
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.75, dy: 0.6)).tap()
+        XCUIDevice.shared.rotateDigitalCrown(delta: 0.3)
+        takePicture("turned")
+        app.buttons["checkmark"].firstMatch.tap()
+
+        waitUntil { !snooze.label.contains("9 min") && snooze.label.contains("sec") }
+    }
+
     func testAPullAtTheTopLoadsAgain() {
         open("/loading", until: "Along the river")
 
