@@ -24,7 +24,8 @@ public sealed class Virtualize<TItem> : ComponentBase, IHandleEvent, IDisposable
     private (int First, int Last) _rendered = (0, -1);
     private bool _isShownKnown;
     private int? _askedAtCount;
-    private bool _isAskingForMore;
+    // Null while the page isn't loading more.
+    private TaskCompletionSource? _loading;
 
     /// <summary>
     /// The items: a List&lt;T&gt;, an array, or an ObservableCollection&lt;T&gt;, for example. The page renders again after a
@@ -158,7 +159,8 @@ public sealed class Virtualize<TItem> : ComponentBase, IHandleEvent, IDisposable
             StateHasChanged();
         }
 
-        return AskForMoreAsync();
+        // The event ends with the loading, also when an earlier one has started it: a test's ScrollToAsync waits for that.
+        return _loading is null ? AskForMoreAsync() : _loading.Task;
     }
 
     private bool UpdateItems()
@@ -212,12 +214,13 @@ public sealed class Virtualize<TItem> : ComponentBase, IHandleEvent, IDisposable
 
     private async Task AskForMoreAsync()
     {
-        if (_isAskingForMore)
+        if (_loading is not null)
         {
             return;
         }
 
-        _isAskingForMore = true;
+        var loading = new TaskCompletionSource();
+        _loading = loading;
         try
         {
             while (NeedsMore())
@@ -228,7 +231,8 @@ public sealed class Virtualize<TItem> : ComponentBase, IHandleEvent, IDisposable
         }
         finally
         {
-            _isAskingForMore = false;
+            _loading = null;
+            loading.SetResult();
         }
     }
 
