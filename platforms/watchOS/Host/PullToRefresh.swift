@@ -29,14 +29,17 @@ struct RefreshableList<Rows: View>: View {
             rows
         }
         // The crown scrolls beyond the top too.
-        .simultaneousGesture(DragGesture(minimumDistance: 0).updating($isTouched) { _, isTouched, _ in isTouched = true }, isEnabled: isPullable)
+        .simultaneousGesture(DragGesture(minimumDistance: 0).onChanged { hostLog.notice("TOUCHLOG drag \($0.translation.height, privacy: .public)") }.onEnded { hostLog.notice("TOUCHLOG drag ended \($0.translation.height, privacy: .public)") }.updating($isTouched) { _, isTouched, _ in isTouched = true }, isEnabled: isPullable)
         .onChange(of: isTouched) { _, isTouched in
+            hostLog.notice("TOUCHLOG touched \(isTouched, privacy: .public)")
             pull.isTouched = isTouched
         }
         .onScrollGeometryChange(for: CGFloat.self) { geometry in
             geometry.contentOffset.y + geometry.contentInsets.top
         } action: { _, offset in
+            if offset <= 1 { hostLog.notice("TOUCHLOG offset \(offset, privacy: .public)") }
             if pull.scroll(to: offset, isPullable: isPullable && !isRefreshing), let eventHandlerId = node.events["refreshing"] {
+                hostLog.notice("TOUCHLOG load")
                 refreshesBefore = refreshes
                 store.dispatch(eventHandlerId, "refreshing", value: nil)
             }
