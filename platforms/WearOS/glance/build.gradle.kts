@@ -5,7 +5,6 @@ plugins {
 android {
     namespace = "com.kebechet.watchious.glance"
     compileSdk = 37
-    enableKotlin = false
 
     defaultConfig {
         minSdk = 30
@@ -28,6 +27,11 @@ dependencies {
     robolectricAndroid("org.robolectric:android-all-instrumented:16-robolectric-13921718-2-i7")
     implementation("androidx.wear.watchface:watchface-complications-data-source:1.3.0")
     implementation("androidx.wear.watchface:watchface-complications-data:1.3.0")
+    implementation("androidx.wear.tiles:tiles:1.6.2")
+    implementation("androidx.wear.protolayout:protolayout:1.4.2")
+    implementation("androidx.wear.protolayout:protolayout-expression:1.4.2")
+    implementation("androidx.wear.protolayout:protolayout-material3:1.4.2")
+    implementation("androidx.concurrent:concurrent-futures:1.3.0")
     // Draws the icons. Every Watchious app has it.
     compileOnly(project(":host"))
     testImplementation(project(":host"))
