@@ -28,7 +28,7 @@ public sealed class TestControl
     }
 
     /// <summary>The control's name in Watchious.Controls: "Button", "Wear.CurvedText". A dialog is a "Dialog".</summary>
-    public string Type => _node.Type;
+    public string Type => ControlQuery.TypeOf(_node);
 
     /// <summary>
     /// What the control shows: the text of a Label or a TextField, the Title of a Card, the Header of a Section.
@@ -181,9 +181,9 @@ public sealed class TestControl
         var isVertical = direction is SwipeDirection.Up or SwipeDirection.Down;
         var (node, name) = FindListener(node =>
         {
-            if (isVertical && node.Type is "List" or "ScrollView")
+            if (isVertical ? node.Type is "List" or "ScrollView" : node.Type == ControlQuery.HorizontalScrollView)
             {
-                throw new InvalidOperationException($"A swipe {direction} only scrolls the {node.Type}. A test sees all that is in it without scrolling, but for the rows of a Virtualize, which ScrollToAsync finds.");
+                throw new InvalidOperationException($"A swipe {direction} only scrolls the {ControlQuery.TypeOf(node)}. A test sees all that is in it without scrolling, but for the rows of a Virtualize, which ScrollToAsync finds.");
             }
 
             if (node.Type == "TabView" && isVertical == (node.Attributes.GetValueOrDefault("Style") != "HorizontalPage"))

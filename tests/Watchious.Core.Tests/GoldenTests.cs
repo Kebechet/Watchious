@@ -31,6 +31,7 @@ public class GoldenTests
         ["sections"] = () => RecordStepsAsync<GoldenSectionPage>("Settings in sections that change, come and go.", 5),
         ["virtualize"] = RecordVirtualizeAsync,
         ["scroll"] = RecordScrollAsync,
+        ["horizontal-scroll"] = () => RecordStepsAsync<GoldenHorizontalScrollPage>("Rows that scroll to the side, in a List and on a page.", 10),
         ["swipe-actions"] = () => RecordStepsAsync<GoldenSwipePage>("Rows with actions beside them, which come, change and go.", 4),
         ["row-buttons"] = () => RecordStepsAsync<GoldenRowButtonsPage>("Buttons in a List's rows: one that is the row, and others that are a part of it.", 2),
         ["button-styles"] = () => RecordStepsAsync<GoldenButtonStylesPage>("Buttons in every style.", 5),

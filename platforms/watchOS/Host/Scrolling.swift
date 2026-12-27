@@ -2,9 +2,9 @@ import SwiftUI
 
 // The id of what a ScrollViewProxy scrolls to. SwiftUI compares it with those of all it finds in the List or ScrollView.
 enum ScrollPlace: Hashable {
-    // Of a ScrollView's content.
-    case start
-    case end
+    // Of a ScrollView's content. SwiftUI also finds those of a horizontal one in it.
+    case start(of: UInt32)
+    case end(of: UInt32)
     // A List's row, or a control anywhere else.
     case control(UInt32)
     case item(virtualize: UInt32, id: Int)
@@ -24,10 +24,10 @@ struct ScrollViewNode: View {
                         .scenePadding(.horizontal)
                         .background {
                             if child === children.first {
-                                Color.clear.id(ScrollPlace.start)
+                                Color.clear.id(ScrollPlace.start(of: node.id))
                             }
                             if child === children.last {
-                                Color.clear.id(ScrollPlace.end)
+                                Color.clear.id(ScrollPlace.end(of: node.id))
                             }
                         }
                 }
@@ -117,10 +117,11 @@ struct StartsAtEndModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         let startsAtEnd = node.startsAtEnd
+        let isHorizontal = node.type == "HorizontalScrollView"
         // With an anchor, SwiftUI goes back to the end for each new row, also after the page has scrolled away from there.
-        let anchor: UnitPoint? = startsAtEnd && isAtEnd ? .bottom : nil
+        let anchor = startsAtEnd && isAtEnd ? node.edges.end : nil
         content
-            // Not for content that is lower than the screen, which stays at the top.
+            // Not for content that is smaller than the view, which stays at the top.
             .defaultScrollAnchor(anchor, for: .initialOffset)
             .defaultScrollAnchor(anchor, for: .sizeChanges)
             .onScrollGeometryChange(for: ScrollGeometry?.self) { geometry in
@@ -129,10 +130,9 @@ struct StartsAtEndModifier: ViewModifier {
                 guard let new else {
                     return
                 }
-                let end = new.contentSize.height + new.contentInsets.bottom - new.containerSize.height
-                let isAtEnd = new.contentOffset.y >= end - 2
+                let isAtEnd = new.wayToEnd(isHorizontal: isHorizontal) <= 2
                 // Content that comes or grows takes the end away, not the user.
-                let isScrolled = old?.contentSize.height == new.contentSize.height && old?.containerSize == new.containerSize
+                let isScrolled = old?.contentSize == new.contentSize && old?.containerSize == new.containerSize
                 if isAtEnd || isScrolled {
                     self.isAtEnd = isAtEnd
                 }
@@ -148,6 +148,14 @@ struct StartsAtEndModifier: ViewModifier {
                     proxy.scrollTo(last, anchor: .top)
                 }
             }
+    }
+}
+
+private extension ScrollGeometry {
+    func wayToEnd(isHorizontal: Bool) -> CGFloat {
+        isHorizontal
+            ? contentSize.width + contentInsets.trailing - containerSize.width - contentOffset.x
+            : contentSize.height + contentInsets.bottom - containerSize.height - contentOffset.y
     }
 }
 
@@ -173,16 +181,16 @@ private struct ScrollTarget {
 }
 
 private extension ScrollRequest {
-    var anchor: UnitPoint? {
+    func anchor(in container: UiNode) -> UnitPoint? {
         switch position {
         case "MakeVisible":
             return nil
         case "Start":
-            return .top
+            return container.edges.start
         case "Center":
             return .center
         case "End":
-            return .bottom
+            return container.edges.end
         default:
             reportUnknownValue(position, of: name, on: node.type)
             return nil
@@ -192,26 +200,28 @@ private extension ScrollRequest {
     // Nil when there is no such place.
     func target(in container: UiNode) -> ScrollTarget? {
         let isList = container.type == "List"
+        let edges = container.edges
+        let anchor = self.anchor(in: container)
         switch part {
         case "Start":
             // The other way round, a List shows its title or a header above the first row too: SwiftUI scrolls no further than the list goes.
-            return isList ? container.rows.first.map { ScrollTarget(place: $0, anchor: .bottom) } : ScrollTarget(place: .start, anchor: .top)
+            return isList ? container.rows.first.map { ScrollTarget(place: $0, anchor: .bottom) } : ScrollTarget(place: .start(of: container.id), anchor: edges.start)
         case "End":
-            return isList ? container.rows.last.map { ScrollTarget(place: $0, anchor: .top) } : ScrollTarget(place: .end, anchor: .bottom)
+            return isList ? container.rows.last.map { ScrollTarget(place: $0, anchor: .top) } : ScrollTarget(place: .end(of: container.id), anchor: edges.end)
         case "Row":
             let rows = container.rows
             return rows.isEmpty ? nil : ScrollTarget(place: rows[min(index ?? 0, rows.count - 1)], anchor: anchor)
         case "Item":
             return index.map { ScrollTarget(place: .item(virtualize: node.id, id: $0), anchor: anchor) }
         default:
-            let place = isList ? container.row(with: node) : .control(node.id)
+            let place = isList ? container.row(with: control) : .control(control.id)
             return place.map { ScrollTarget(place: $0, anchor: anchor) }
         }
     }
 
     @MainActor
     func answer(in store: WatchiousStore) {
-        if let eventHandlerId = node.eventHandlerId(answerName) {
+        if isDoneByAll(), let eventHandlerId = node.eventHandlerId(answerName) {
             store.dispatch(eventHandlerId, answerName, value: number)
         }
     }
@@ -239,6 +249,11 @@ extension UiNode {
 }
 
 private extension UiNode {
+    // Of a List or ScrollView.
+    var edges: (start: UnitPoint, end: UnitPoint) {
+        type == "HorizontalScrollView" ? (.leading, .trailing) : (.top, .bottom)
+    }
+
     var startsAtEnd: Bool {
         attribute("StartsAtEnd") == "true"
     }

@@ -1,8 +1,11 @@
 using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 using Watchious.Controls;
 using Watchious.Core.Tests.Pages;
 using Watchious.Hosting;
+using Watchious.Navigation;
+using Watchious.Samples.Counter;
 using Watchious.Testing;
 using Xunit;
 
@@ -260,6 +263,60 @@ public class ScrollTests
         // Assert
         watch.Find<Label>("Arrived");
         watch.Find<Card>(message);
+    }
+
+    [Fact]
+    public async Task HorizontalScrollView_HasTheSameProperties()
+    {
+        // Act
+        var node = await SingleControl.RenderAsync(typeof(ScrollView), new Dictionary<string, object?>
+        {
+            [nameof(ScrollView.Orientation)] = ScrollOrientation.Horizontal,
+            [nameof(ScrollView.Padding)] = new Thickness(12, 4),
+            [nameof(ScrollView.StartsAtEnd)] = true,
+        });
+
+        // Assert
+        node.Type.ShouldBe("HorizontalScrollView");
+        node.Attribute("Padding").ShouldBe("12 4 12 4");
+        node.Attribute("StartsAtEnd").ShouldBe("true");
+        node.Attributes.ShouldNotContainKey("Orientation");
+    }
+
+    [Fact]
+    public async Task ChoiceInAHorizontalScrollView_IsScrolledTo()
+    {
+        // Arrange
+        var host = new RecordingHost();
+        await using var app = SampleApp.Create();
+        await app.StartAsync(host);
+        await app.Services.GetRequiredService<INavigation>().GoToAsync("/shopping");
+
+        // Act
+        var choosing = app.DispatchEventAsync(host.Button("Fruit").Events["click"], "click", null);
+
+        // Assert
+        var fruit = host.Button("Fruit");
+        fruit.Attributes["ScrollIntoView"].ShouldBe("1 true Center");
+        host.LastTree.Single("Card").Attributes["Title"].ShouldBe("Apples");
+        await app.DispatchEventAsync(fruit.Events["scrolledintoview"], "scrolledintoview", "1");
+        await choosing.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+    }
+
+    [Fact]
+    public async Task TestWatch_NeedsNoSwipeInAHorizontalScrollView()
+    {
+        // Arrange
+        await using var watch = await TestWatch.StartAsync(CounterApp.CreateWatchiousApp, new TestWatchOptions { Route = "/shopping" });
+        var aisles = watch.Find<ScrollView>();
+
+        // Act
+        await aisles.Find<Button>("Frozen").TapAsync();
+
+        // Assert
+        watch.FindAll<Card>().ShouldBeEmpty();
+        var error = await Should.ThrowAsync<InvalidOperationException>(() => aisles.Find<Button>("Frozen").SwipeAsync(SwipeDirection.Left));
+        error.Message.ShouldStartWith("A swipe Left only scrolls the ScrollView.");
     }
 
     private static async Task<WatchiousApp> StartAsync(RecordingHost host, bool startsAtEnd = false)

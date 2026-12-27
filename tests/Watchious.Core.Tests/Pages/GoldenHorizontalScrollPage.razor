@@ -1,0 +1,107 @@
+@* Rows that scroll to the side: in a List, and on a page where they are cut off, in the middle, or hold what is as wide as they are, and then
+   on one from right to left. The page scrolls them in some of the steps. *@
+@inherits PageBase
+@inject GoldenState State
+
+@if (State.Step < 5)
+{
+    <List>
+        <Button Text="Shopping" />
+        <ScrollView @ref="_shelves" Orientation="ScrollOrientation.Horizontal">
+            @foreach (var shelf in _names.Take(State.Step < 4 ? 6 : 2))
+            {
+                @if (shelf == "Dairy")
+                {
+                    <Button @ref="_dairy" @key="shelf" Text="@shelf" Style="ButtonStyle.Tonal" />
+                }
+                else
+                {
+                    <Button @key="shelf" Text="@shelf" Style="ButtonStyle.Tonal" />
+                }
+            }
+        </ScrollView>
+        <ScrollView Orientation="ScrollOrientation.Horizontal" StartsAtEnd="true" Padding="new Thickness(12, 4)">
+            <HStack Spacing="12">
+                @foreach (var hour in Enumerable.Range(1, State.Step < 3 ? 12 : 13))
+                {
+                    <Label @key="hour">@hour:00</Label>
+                }
+            </HStack>
+        </ScrollView>
+    </List>
+}
+else if (State.Step < 7)
+{
+    <VStack>
+        <HStack>
+            <Label>Tags</Label>
+            <ScrollView @ref="_tags" Orientation="ScrollOrientation.Horizontal">
+                @foreach (var tag in new[] { "one", "two", "three", "four", "five", "six" })
+                {
+                    <Label BackgroundColor="Colors.Teal">@tag</Label>
+                }
+            </ScrollView>
+        </HStack>
+        <ScrollView @ref="_sets" Orientation="ScrollOrientation.Horizontal" BackgroundColor="Colors.Navy">
+            <Label Style="TextStyle.Caption">Three sets of twelve squats, then rest</Label>
+            <ProgressView Value="0.4" Style="ProgressViewStyle.Linear" Description="Sets" />
+            <Label Style="TextStyle.Caption">Last</Label>
+        </ScrollView>
+        <ScrollView Orientation="ScrollOrientation.Horizontal">
+            <Label>Left</Label>
+            <Label>Right</Label>
+        </ScrollView>
+    </VStack>
+}
+else
+{
+    <ScrollView>
+        <ScrollView @ref="_shelves" Orientation="ScrollOrientation.Horizontal">
+            @foreach (var shelf in _names)
+            {
+                @if (shelf == "Drinks")
+                {
+                    <Label @ref="_drinks" @key="shelf" BackgroundColor="Colors.Teal">@shelf</Label>
+                }
+                else
+                {
+                    <Label @key="shelf">@shelf</Label>
+                }
+            }
+        </ScrollView>
+        <ScrollView Orientation="ScrollOrientation.Horizontal" StartsAtEnd="true">
+            @foreach (var hour in Enumerable.Range(1, State.Step + 5))
+            {
+                <Label @key="hour">@hour:00</Label>
+            }
+        </ScrollView>
+    </ScrollView>
+}
+
+@code {
+    private readonly string[] _names = ["Fruit", "Bread", "Dairy", "Drinks", "Frozen", "Snacks"];
+
+    private ScrollView _shelves = null!;
+    private Button _dairy = null!;
+    private Label _drinks = null!;
+    private ScrollView _tags = null!;
+    private ScrollView _sets = null!;
+
+    protected override void OnInitialized()
+    {
+        State.RefreshAsync = () => InvokeAsync(() =>
+        {
+            FlowDirection = State.Step < 7 ? FlowDirection.MatchParent : FlowDirection.RightToLeft;
+            StateHasChanged();
+            _ = State.Step switch
+            {
+                1 => _shelves.ScrollToEndAsync(isAnimated: false),
+                2 => _dairy.ScrollIntoViewAsync(ScrollToPosition.Center, isAnimated: false),
+                6 => Task.WhenAll(_tags.ScrollToEndAsync(isAnimated: false), _sets.ScrollToEndAsync(isAnimated: false)),
+                8 => _drinks.ScrollIntoViewAsync(ScrollToPosition.Center, isAnimated: false),
+                9 => _shelves.ScrollToEndAsync(isAnimated: false),
+                _ => Task.CompletedTask,
+            };
+        });
+    }
+}

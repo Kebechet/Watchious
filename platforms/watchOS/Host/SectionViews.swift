@@ -32,8 +32,7 @@ struct ListRows: View {
         NodeView(node: node, store: store)
             .foregroundStyle(theme.onSurface.map { AnyShapeStyle($0) } ?? AnyShapeStyle(.foreground))
             .listRowBackground(ListRowBackground(row: node))
-            // It has the shape of a row itself.
-            .listRowInsets(node.type == "Slider" ? EdgeInsets() : nil)
+            .listRowInsets(node.listRowInsets)
     }
 
     @ViewBuilder
@@ -41,6 +40,14 @@ struct ListRows: View {
         if let part = section.placedChildren.first(where: { $0.type == type }) {
             SectionPartView(node: part, store: store)
         }
+    }
+}
+
+extension UiNode {
+    // Nil for SwiftUI's own.
+    var listRowInsets: EdgeInsets? {
+        // They have the shape of a row themselves, or go on beyond it.
+        type == "Slider" || type == "HorizontalScrollView" ? EdgeInsets() : nil
     }
 }
 

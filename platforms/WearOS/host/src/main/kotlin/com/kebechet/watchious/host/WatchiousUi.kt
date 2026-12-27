@@ -109,6 +109,7 @@ private fun RenderView(node: UiNode, dispatch: EventDispatch, parent: LayoutPare
     val isEnabled = LocalIsEnabled.current
     when (node.type) {
         "ScrollView" -> Box(modifier) { WatchScrollView(node, dispatch) }
+        "HorizontalScrollView" -> WatchHorizontalScrollView(node, dispatch, modifier.then(fillWidth))
         "VStack" -> {
             val stackWidth = if (parent == LayoutParent.OVERLAY && node.horizontalOptions() != LayoutOption.FILL) Modifier else fillWidth
             val height = if (parent == LayoutParent.PAGE && node.attribute("HeightRequest") == null) pageHeight else null
@@ -230,7 +231,7 @@ internal fun UnknownNode(node: UiNode, name: String, dispatch: EventDispatch, mo
 @Composable
 internal fun WatchScrollView(node: UiNode, dispatch: EventDispatch, pageHeight: PageHeight? = null) {
     val scrollState = rememberScrollState(if (node.startsAtEnd()) Int.MAX_VALUE else 0)
-    val scroll = remember(scrollState) { ColumnScroll(scrollState) }
+    val scroll = remember(scrollState) { ScrollViewScroll(scrollState) }
     rememberFollowsEnd(node, scrollState, scroll, dispatch)
     val crown = rememberScreenCrown(scrollState, controlIsFirst = pageHeight != null && LocalScreenCrown.current == null)
     // How far down the content ends in what scrolls, without the padding below it.
@@ -247,8 +248,8 @@ internal fun WatchScrollView(node: UiNode, dispatch: EventDispatch, pageHeight: 
         val top = maxOf(contentPadding.calculateTopPadding(), firstRow?.minimumTopPadding() ?: 0.dp)
         val bottom = maxOf(contentPadding.calculateBottomPadding(), lastRow?.minimumBottomPadding() ?: 0.dp)
         with(LocalDensity.current) {
-            scroll.top = top.toPx()
-            scroll.bottom = bottom.toPx()
+            scroll.start = top.toPx()
+            scroll.end = bottom.toPx()
         }
         val takenSwipes = LocalTakenSwipes.current + setOf("Up", "Down")
         CompositionLocalProvider(LocalScreenCrown provides crown, LocalRoundArea provides roundArea, LocalTakenSwipes provides takenSwipes) {

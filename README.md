@@ -496,7 +496,7 @@ The editor says what each control and parameter is for too, also in a `.razor` f
 | ✅ `Grid` and its `GridRow`s (cells in columns) | `Grid`, with MAUI's `ColumnDefinitions` | a `Layout` of its own |
 | ✅ `Spacer` (takes the free space) | `Spacer` | `Spacer` with a `weight` |
 | ✅ `ViewThatFits` (the first child there is room for) | `ViewThatFits` | a `Layout` of its own |
-| ✅ `ScrollView` | `ScrollView` | `Column` with rotary scrolling |
+| ✅ `ScrollView`, also [to the side](#rows-that-scroll-to-the-side) | `ScrollView` | `Column` with rotary scrolling, or a `Row` |
 | ✅ `List` | `List` | `TransformingLazyColumn` |
 | ✅ `Virtualize` ([a `List`'s rows for many items](#long-lists)) | rows of the `List` | items of the `TransformingLazyColumn` |
 | ✅ `TabView` and its `Tab`s (pages above each other or side by side) | `TabView` with `.verticalPage` or `.page` | `VerticalPager` / `HorizontalPager` with Material's page indicator |
@@ -1056,7 +1056,7 @@ Every control in the layout can listen to them, such as a stack or an `Image`:
   to `OnLongPressed` and `OnSwiped`, and the `Button` isn't clicked. A `Button` can have an `OnLongPressed` too.
 - Of controls in each other that listen to the same gesture, the innermost one gets it.
 - `OnSwiped` comes once, when the finger lifts, with `Right`, `Left`, `Up` or `Down`. What the page does with a swipe goes first: up and
-  down scroll a `List` and a `ScrollView`, and a `TabView` turns its tabs.
+  down scroll a `List` and a `ScrollView`, left and right a horizontal `ScrollView`, and a `TabView` turns its tabs.
 - Wear OS goes back on every swipe to the right, or closes the app on its first page. A page with `IsBackEnabled = false` gets that swipe. An
   Apple Watch goes back only from the screen's left edge.
 - VoiceOver and TalkBack say that a control with `OnTapped` is a button. Not everybody can swipe or hold, so offer the same in another way.
@@ -1522,6 +1522,37 @@ await list.ScrollToAsync(12, ScrollToPosition.Center);
 - In a `TestWatch` a scroll is there at once, and a `Virtualize` has the rows around the item then.
 
 The Counter sample has a Chat page, and its History page scrolls to the longest of 1,000 walks.
+
+### Rows that scroll to the side
+
+A `ScrollView` with a horizontal `Orientation` has its controls beside each other, and the user scrolls them with a finger:
+
+```razor
+<List>
+    <ScrollView Orientation="ScrollOrientation.Horizontal">
+        @foreach (var aisle in aisles)
+        {
+            <Button @key="aisle" Text="@aisle" Size="ButtonSize.Compact" OnClick="() => Show(aisle)" />
+        }
+    </ScrollView>
+    @* The rows *@
+</List>
+```
+
+- It is a control on a page, such as a row of a `List`. It is as wide as its place and as high as its content. Beside others in
+  an `HStack`, or with `HorizontalOptions` other than `Fill`, it is no wider than its content.
+- A control in it is as wide as it wants, but no wider than the view, so a long text wraps. Controls that don't fill the view
+  are in its middle. For your own `Spacing`, put an `HStack` around them.
+- A short text makes a narrow button. A finger needs 48 dp on Wear OS, so give it a `MinimumWidthRequest="50"`.
+- Where nothing is beside it, and neither it nor what it is in has a `Background`, the controls scroll up to the screen's edges.
+- `StartsAtEnd` and the methods above work in it too. `ScrollIntoViewAsync` of a control in it also scrolls the page until the
+  control is on the screen.
+- On Wear OS a swipe to the right at its start still goes back, and the crown scrolls the page around it.
+- ⚠️ Don't put one in the row of a `SwipeView`: both would want the same swipe. For whole pages beside each other use a
+  [`TabView`](#paged-screens).
+- Write its controls with a `@foreach`: a `Virtualize` has its rows below each other here too.
+
+The Counter sample's Shopping page chooses an aisle with one.
 
 ### Paged screens
 

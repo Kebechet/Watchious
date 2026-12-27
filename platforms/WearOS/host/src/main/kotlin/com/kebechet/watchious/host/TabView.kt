@@ -83,7 +83,7 @@ internal fun WatchTabView(node: UiNode, dispatch: EventDispatch) {
 @Composable
 private fun HorizontalTabs(state: PagerState, showTab: @Composable (Int) -> Unit) {
     val touch = LocalViewConfiguration.current
-    val pagerTouch = remember(touch) { PagerTouch(touch) }
+    val pagerTouch = remember(touch) { EarlyTouch(touch, share = 0.8f) }
     HorizontalPagerScaffold(state) {
         CompositionLocalProvider(LocalViewConfiguration provides pagerTouch) {
             HorizontalPager(
@@ -99,8 +99,8 @@ private fun HorizontalTabs(state: PagerState, showTab: @Composable (Int) -> Unit
 
 // Wear's HorizontalPager waits for a finger to move 10 % further than the NavigationStack's BasicSwipeToDismissBox around it does. Of a
 // slow swipe that one would see enough first and take it, also one to the left, which it has no use for.
-private class PagerTouch(touch: ViewConfiguration) : ViewConfiguration by touch {
-    override val touchSlop: Float = touch.touchSlop * 0.8f
+internal class EarlyTouch(touch: ViewConfiguration, share: Float) : ViewConfiguration by touch {
+    override val touchSlop: Float = touch.touchSlop * share
 }
 
 @Composable

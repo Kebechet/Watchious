@@ -36,6 +36,8 @@ struct NodeView: View {
             ScrollViewNode(node: node, store: store)
                 .environment(\.watchiousLayoutParent, .column)
                 .environment(\.watchiousPageHeight, .unlimited)
+        case "HorizontalScrollView":
+            HorizontalScrollNode(node: node, store: store)
         case "VStack":
             StackLayout(spacing: spacing, fillsWidth: node.stackFillsWidth(in: parent)) {
                 children
@@ -44,32 +46,7 @@ struct NodeView: View {
             .environment(\.watchiousLayoutParent, .stack)
         // A GridRow is a row of its own only outside a Grid.
         case "HStack", "GridRow":
-            // A child's VerticalOptions places it within the row's height: its frame takes the height, and the row
-            // keeps the height of its tallest child.
-            let hasSpacer = node.children.contains { $0.type == "Spacer" }
-            let hasOwnHeight = !node.fillsHeight && node.children.contains { $0.hasVerticalOptions }
-            HStack(spacing: spacing) {
-                ForEach(node.placedChildren) { child in
-                    if child.type == "Spacer" {
-                        NodeView(node: child, store: store)
-                    } else {
-                        // A Spacer takes what the others leave, so none of them stretches.
-                        IdealWidthLayout(isEnabled: hasSpacer && stretchingTypes.contains(child.type) && child.type != "TextField" && child.type != "Editor") {
-                            NodeView(node: child, store: store)
-                        }
-                        .transition(child.transition)
-                    }
-                }
-            }
-            .fixedSize(horizontal: false, vertical: hasOwnHeight)
-            .transformEnvironment(\.watchiousPageHeight) { pageHeight in
-                // It is never asked again with the height that the page has for it, so a picture in it can't start with its least height.
-                if hasOwnHeight, pageHeight == .fitting {
-                    pageHeight = .scrolling
-                }
-            }
-            .containerPadding(node)
-            .environment(\.watchiousLayoutParent, .row)
+            HStackNode(node: node, store: store)
         case "ZStack":
             ZStackNode(node: node, store: store)
         case "Grid":

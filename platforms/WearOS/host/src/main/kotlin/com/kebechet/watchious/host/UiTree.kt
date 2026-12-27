@@ -75,8 +75,14 @@ internal class UiTree {
     private fun requestScroll(node: UiNode, attribute: String) {
         val value = node.attribute(attribute) ?: return
         val scrollsItself = attribute == SCROLL_TO && node.type != "Virtualize"
-        val container = generateSequence(if (scrollsItself) node else node.parent) { it.parent }.firstOrNull { it.type in CONTAINERS || it.id == ROOT_ID }
-        container?.scrollRequests?.add(ScrollRequest(node, attribute, value))
+        var request = ScrollRequest(node, attribute, value)
+        for (container in generateSequence(if (scrollsItself) node else node.parent) { it.parent }.filter { it.type in CONTAINERS || it.id == ROOT_ID }) {
+            container.scrollRequests.add(request)
+            if (scrollsItself || container.type != "HorizontalScrollView") {
+                break
+            }
+            request = request.forRow(container)
+        }
     }
 
     private fun reset() {
@@ -112,7 +118,7 @@ internal class UiTree {
         const val PROTOCOL_VERSION = 3
         const val ROOT_ID = 0
 
-        val CONTAINERS = setOf("List", "ScrollView", "Tab", "Page")
+        val CONTAINERS = setOf("List", "ScrollView", "HorizontalScrollView", "Tab", "Page")
 
         const val CREATE_ELEMENT = 1
         const val CREATE_TEXT = 2

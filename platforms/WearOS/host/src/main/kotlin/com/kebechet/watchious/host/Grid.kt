@@ -2,6 +2,7 @@ package com.kebechet.watchious.host
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.IntrinsicMeasurable
@@ -51,6 +52,7 @@ internal fun WatchGrid(node: UiNode, dispatch: EventDispatch, modifier: Modifier
             fillsWidth = !node.keepsOwnWidth() || node.attributes["WidthRequest"] != null,
             columnSpacing = node.dimension("ColumnSpacing") ?: DEFAULT_SPACING.dp,
             rowSpacing = node.dimension("RowSpacing") ?: DEFAULT_SPACING.dp,
+            LocalScrolledWidth.current,
         ),
     )
 }
@@ -62,6 +64,7 @@ private class GridMeasurePolicy(
     private val fillsWidth: Boolean,
     private val columnSpacing: Dp,
     private val rowSpacing: Dp,
+    private val scrolledWidth: State<Int>?,
 ) : MeasurePolicy {
     private val columnCount = maxOf(definedColumns.size, cells.maxOfOrNull { (it.column ?: -1) + 1 } ?: 0)
     private val columns = List(columnCount) { definedColumns.getOrNull(it) ?: GridColumn() }
@@ -119,7 +122,8 @@ private class GridMeasurePolicy(
         cells.indices.filter { cells[it].column == column }.maxOfOrNull { width(cells[it].node, measurables[it]) } ?: 0
     }
 
-    private fun IntrinsicMeasurable.widestWidth(cell: UiNode): Int = if (cell.scrolls()) 0 else maxIntrinsicWidth(Constraints.Infinity)
+    private fun IntrinsicMeasurable.widestWidth(cell: UiNode): Int =
+        if (cell.scrolls()) 0 else minOf(maxIntrinsicWidth(Constraints.Infinity), scrolledWidth?.value ?: Constraints.Infinity)
 }
 
 // How wide a Grid's columns are: first the ones with a width of their own, then the Auto ones, which are as wide as their widest cell as

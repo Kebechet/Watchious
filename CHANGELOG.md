@@ -81,6 +81,8 @@ Without the two labels the app has the name that `ApplicationTitle` in the proje
 - A `List` or `ScrollView` with `StartsAtEnd` opens at its end, such as a chat at its newest message. `ScrollToAsync`, `ScrollToStartAsync`,
   `ScrollToEndAsync` and `ScrollIntoViewAsync` scroll to a row, an item of a `Virtualize` or any control
   (https://github.com/Kebechet/Watchious/issues/129).
+- A `ScrollView` with `Orientation="ScrollOrientation.Horizontal"` has its controls beside each other and scrolls to the side, such as a row of
+  buttons above a list (https://github.com/Kebechet/Watchious/issues/129).
 - `IsPlaceholder` on every control: grey shapes in place of its texts and pictures while the page loads
   (https://github.com/Kebechet/Watchious/issues/129).
 - Dialogs: alert, action sheet, prompt and confirmations that close by themselves (https://github.com/Kebechet/Watchious/issues/55, https://github.com/Kebechet/Watchious/issues/112).

@@ -12,7 +12,11 @@ public sealed class GoldenEveryViewPage : GoldenPage
         .Where(type => !type.IsAbstract && type.GetProperty(nameof(View.IsVisible)) is not null)
         .ToDictionary(type => type.Name)
         .Append(KeyValuePair.Create(nameof(NativeView), typeof(GoldenNativeView)))
+        .Append(KeyValuePair.Create(HorizontalScrollView, typeof(ScrollView)))
         .ToDictionary();
+
+    // What a ScrollView is for the watches when it scrolls to the side.
+    private const string HorizontalScrollView = "HorizontalScrollView";
 
     private View? _view;
 
@@ -38,8 +42,12 @@ public sealed class GoldenEveryViewPage : GoldenPage
             AddOtherParameters(builder, type);
         }
 
-        builder.AddComponentReferenceCapture(32, component => _view = component as View);
+        if (State.Control == HorizontalScrollView)
+        {
+            builder.AddComponentParameter(32, nameof(ScrollView.Orientation), ScrollOrientation.Horizontal);
+        }
 
+        builder.AddComponentReferenceCapture(33, component => _view = component as View);
         builder.CloseComponent();
     }
 

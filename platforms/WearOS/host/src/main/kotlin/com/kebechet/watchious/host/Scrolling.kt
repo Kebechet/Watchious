@@ -17,6 +17,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.wear.compose.foundation.LocalReduceMotion
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumnState
 import kotlin.math.abs
@@ -46,14 +47,21 @@ private enum class ScrollPosition { MAKE_VISIBLE, START, CENTER, END }
 
 // What C# wants a List, a ScrollView or a page to scroll to (ScrollRequests.cs), such as "3 true Row 12 Center" in the ScrollTo of node or "3 true
 // Center" in its ScrollIntoView.
-internal class ScrollRequest(val node: UiNode, private val attribute: String, value: String) {
+internal class ScrollRequest private constructor(val node: UiNode, private val attribute: String, value: String, private val answer: Answer) {
+    constructor(node: UiNode, attribute: String, value: String) : this(node, attribute, value, Answer(node, attribute, value.substringBefore(' ')))
+
     private val parts = value.split(' ')
-    private val id = parts[0]
     val isAnimated = parts[1] == "true"
     val place = if (attribute == SCROLL_TO) parts[2] else null
     val number = parts.getOrNull(3)?.toIntOrNull()
 
-    fun answer(dispatch: EventDispatch) = node.dispatch(if (attribute == SCROLL_TO) "scrolledto" else "scrolledintoview", id, dispatch)
+    fun end(dispatch: EventDispatch) = answer.end(dispatch)
+
+    // For what is around a horizontal ScrollView with the control, which has to be on the screen too.
+    fun forRow(row: UiNode): ScrollRequest {
+        answer.count++
+        return ScrollRequest(row, attribute, "${parts[0]} ${parts[1]} MakeVisible", answer)
+    }
 
     // How far an item has to move towards the top so that it is where C# wants it: the first one's place is at start, and the last one's at end.
     fun distance(top: Float, height: Float, start: Float, end: Float, viewport: Int): Float {
@@ -67,6 +75,18 @@ internal class ScrollRequest(val node: UiNode, private val attribute: String, va
             ScrollPosition.MAKE_VISIBLE -> when {
                 toStart < 0 || height > end - start -> toStart
                 else -> maxOf(toEnd, 0f)
+            }
+        }
+    }
+
+    // Once everything has scrolled that has to.
+    private class Answer(private val node: UiNode, private val attribute: String, private val id: String) {
+        var count = 1
+
+        fun end(dispatch: EventDispatch) {
+            count--
+            if (count == 0) {
+                node.dispatch(if (attribute == SCROLL_TO) "scrolledto" else "scrolledintoview", id, dispatch)
             }
         }
     }
@@ -106,8 +126,10 @@ internal fun PerformScrollRequests(node: UiNode, dispatch: EventDispatch, scroll
 }
 
 private fun ScrollRequest.end(container: UiNode, dispatch: EventDispatch) {
-    container.scrollRequests.remove(this)
-    answer(dispatch)
+    // Not twice: a newer one may have ended it already.
+    if (container.scrollRequests.remove(this)) {
+        end(dispatch)
+    }
 }
 
 internal fun UiNode.startsAtEnd(): Boolean = attribute("StartsAtEnd") == "true"
@@ -297,8 +319,8 @@ internal class ListScroll(private val state: TransformingLazyColumnState, privat
     }
 }
 
-// Of a ScrollView, or a page that scrolls.
-internal class ColumnScroll(private val state: ScrollState) : ContentScroll {
+// Of a ScrollView, or a page that scrolls. direction: of a horizontal one.
+internal class ScrollViewScroll(private val state: ScrollState, private val direction: LayoutDirection? = null) : ContentScroll {
     // Of all that scrolls. A control's place on the screen follows only in the next frame, its place in this one stays as it is.
     var content: LayoutCoordinates? = null
 
@@ -306,9 +328,9 @@ internal class ColumnScroll(private val state: ScrollState) : ContentScroll {
 
     override val places: List<Any?> get() = listOf(state.value)
 
-    // The space above the first control and below the last one.
-    var top = 0f
-    var bottom = 0f
+    // The space before the first control and after the last one.
+    var start = 0f
+    var end = 0f
 
     override fun jumpToEnd() {
         state.dispatchRawDelta((state.maxValue - state.value).toFloat())
@@ -343,9 +365,15 @@ internal class ColumnScroll(private val state: ScrollState) : ContentScroll {
 
     private fun distanceTo(target: UiNode, request: ScrollRequest): Float? {
         val coordinates = target.coordinates?.takeIf { it.isAttached } ?: return null
-        val place = (content?.takeIf { it.isAttached } ?: return null).localBoundingBoxOf(coordinates, clipBounds = false)
+        val all = content?.takeIf { it.isAttached } ?: return null
+        val place = all.localBoundingBoxOf(coordinates, clipBounds = false)
+        val before = when (direction) {
+            null -> place.top
+            LayoutDirection.Ltr -> place.left
+            LayoutDirection.Rtl -> all.size.width - place.right
+        }
         val viewport = state.viewportSize
-        return request.distance(place.top - state.value, place.height, top, viewport - bottom, viewport)
+        return request.distance(before - state.value, if (direction == null) place.height else place.width, start, viewport - end, viewport)
             .coerceIn(-state.value.toFloat(), (state.maxValue - state.value).toFloat())
     }
 }

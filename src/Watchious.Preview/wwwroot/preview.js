@@ -404,7 +404,10 @@ watch.addEventListener("pointerdown", (event) => {
     if (swipedRow && swipedRow !== swipeView) {
         coverRow();
     }
-    touch = { x: event.clientX, y: event.clientY, listeners, hasMoved: false, isUsed: false, timer: null, swipeView, rowStart: swipeView?.element.pulled ?? 0, isPulling: false };
+    touch = {
+        x: event.clientX, y: event.clientY, listeners, hasMoved: false, isUsed: false, timer: null, swipeView, rowStart: swipeView?.element.pulled ?? 0, isPulling: false,
+        scrollView: horizontalViewAt(event.target), isScrolling: false,
+    };
     const held = listenerTo("longpressed");
     if (held) {
         touch.timer = setTimeout(() => use(held, "longpressed"), LongPressTime);
@@ -419,7 +422,16 @@ window.addEventListener("pointermove", (event) => {
     if (!touch.hasMoved && Math.hypot(x, y) > TouchSlop) {
         touch.hasMoved = true;
         clearTimeout(touch.timer);
-        touch.isPulling = touch.swipeView !== null && Math.abs(x) > Math.abs(y) && (touch.rowStart !== 0 || swipeItemsAt(touch.swipeView, x).length > 0);
+        const isSideways = Math.abs(x) > Math.abs(y);
+        const isPull = touch.swipeView !== null && isSideways && (touch.rowStart !== 0 || swipeItemsAt(touch.swipeView, x).length > 0);
+        // The browser scrolls with a finger by itself.
+        touch.isScrolling = touch.scrollView !== null && isSideways && event.pointerType !== "touch"
+            && (canScrollSideways(touch.scrollView, x) || (!isPull && !isPagesOwnSwipe(touch.scrollView, x > 0 ? "Right" : "Left")));
+        touch.scrollStart = touch.isScrolling ? touch.scrollView.element.scrolled.scrollLeft + x : 0;
+        touch.isPulling = isPull && !touch.isScrolling;
+    }
+    if (touch.isScrolling) {
+        touch.scrollView.element.scrolled.scrollLeft = touch.scrollStart - x;
     }
     if (touch.isPulling) {
         const pulled = touch.rowStart + x;
@@ -432,6 +444,11 @@ window.addEventListener("pointerup", (event) => {
         return;
     }
     clearTimeout(touch.timer);
+    if (touch.isScrolling) {
+        touch.isScrolling = false;
+        touch.isUsed = true;
+        return;
+    }
     if (touch.isPulling) {
         touch.isPulling = false;
         touch.isUsed = true;
@@ -484,6 +501,19 @@ function listenerTo(name) {
 function use(node, name, value) {
     touch.isUsed = true;
     send(node, name, value);
+}
+
+// The innermost ScrollView with a horizontal Orientation around what the mouse is on.
+function horizontalViewAt(target) {
+    return [...nodes.values()]
+        .filter((node) => node.type === "HorizontalScrollView" && node.element.contains(target))
+        .sort((one, other) => one.element.contains(other.element) ? 1 : -1)[0] ?? null;
+}
+
+// Whether there is more of it where a finger that goes this way takes it from.
+function canScrollSideways(view, distance) {
+    const { offset, shown, length } = scrollOf(view);
+    return distance > 0 === isRightToLeft(view) ? offset + shown < length - 1 : offset > 0;
 }
 
 // The SwipeView (SwipeView.cs) whose row has been pulled to the side, and shows its actions there.
@@ -561,7 +591,7 @@ function swipeItemsBeside(row) {
 function isPagesOwnSwipe(node, direction) {
     const isVertical = direction === "Up" || direction === "Down";
     for (let around = node.parent; around; around = around.parent) {
-        if ((around.type === "ScrollView" || around.type === "List") && isVertical) {
+        if (around.type === "ScrollView" || around.type === "List" ? isVertical : around.type === "HorizontalScrollView" && !isVertical) {
             return true;
         }
         if (around.type === "TabView" && isVertical === (attribute(around, "Style") !== "HorizontalPage")) {
@@ -882,6 +912,13 @@ function createElement(node) {
         }
         case "ScrollView":
             return scrollingElement(node, "scroll-view");
+        case "HorizontalScrollView": {
+            // A box in the control's place, and in it what scrolls, which goes on up to the screen's edges.
+            const view = element("div", "horizontal-scroll");
+            view.scrolled = scrollingElement(node, "hstack");
+            view.append(view.scrolled);
+            return view;
+        }
         case "List": {
             const list = scrollingElement(node, "list");
             list.onscroll = () => {
@@ -1483,6 +1520,10 @@ function render(node) {
             setChildren(target, node.children.map((child) => child.element));
             return;
         }
+        case "HorizontalScrollView":
+            target.scrolled.style.gap = `${defaultSpacing}px`;
+            setChildren(target.scrolled, node.children.map((child) => child.element));
+            return;
         case "Label": {
             target.className = `label ${(attribute(node, "Style") ?? "Body").toLowerCase()}`;
             const text = element("span", "text");
@@ -2285,20 +2326,39 @@ function scrollingElement(node, className) {
     return area;
 }
 
+// How far it is scrolled from its start, how much of it one sees, and how long it is.
+function scrollOf(area) {
+    if (area.type === "HorizontalScrollView") {
+        const { scrollLeft, clientWidth, scrollWidth } = area.element.scrolled;
+        return { offset: Math.abs(scrollLeft), shown: clientWidth, length: scrollWidth };
+    }
+    const { scrollTop, clientHeight, scrollHeight } = area.element;
+    return { offset: scrollTop, shown: clientHeight, length: scrollHeight };
+}
+
+function scrollFurther(area, distance) {
+    if (area.type === "HorizontalScrollView") {
+        area.element.scrolled.scrollLeft += isRightToLeft(area) ? -distance : distance;
+    } else {
+        area.element.scrollTop += distance;
+    }
+}
+
 function noteEnd(node) {
-    const { scrollTop, clientHeight, scrollHeight } = node.element;
-    node.isAtEnd = scrollTop + clientHeight >= scrollHeight - 1;
+    const { offset, shown, length } = scrollOf(node);
+    node.isAtEnd = offset + shown >= length - 1;
 }
 
 // A List or ScrollView with StartsAtEnd stays at its end while its content comes or grows, until it is scrolled away.
 function stayAtEnd(node) {
-    if ((node.type === "List" || node.type === "ScrollView") && attribute(node, "StartsAtEnd") === "true" && node.isAtEnd !== false && !node.goal) {
-        node.element.scrollTop = node.element.scrollHeight;
+    if (scrollingTypes.has(node.type) && attribute(node, "StartsAtEnd") === "true" && node.isAtEnd !== false && !node.goal) {
+        scrollFurther(node, scrollOf(node).length);
     }
 }
 
 // What a page scrolls to (ScrollRequests.cs), such as "3 true Row 12 Center" in the ScrollTo of a List or "3 true Center" in the ScrollIntoView of
-// a control. C# hears when it is there, at once where nothing scrolls. In the inspector the app's own watch tells it.
+// a control. C# hears when it is there, at once where nothing scrolls. In the inspector the app's own watch tells it. A control in a horizontal
+// ScrollView needs that on the screen too.
 function scrollAsAsked(page) {
     for (const node of [...descendants(page)]) {
         for (const [name, answer] of [["ScrollTo", "scrolledto"], ["ScrollIntoView", "scrolledintoview"]]) {
@@ -2308,40 +2368,44 @@ function scrollAsAsked(page) {
             }
             node.lastRequests = { ...node.lastRequests, [name]: request };
             const [id, isAnimated, ...place] = request.split(" ");
-            const area = areaAround(name === "ScrollTo" ? node : node.parent);
-            const goal = {
-                node,
-                part: name === "ScrollTo" ? place[0] : "Control",
-                number: Number(place[1]),
-                position: place.at(-1),
-                end: () => {
-                    if (area?.goal === goal) {
+            const areas = areasAround(name === "ScrollTo" ? node : node.parent, node);
+            let left = areas.length;
+            const tellWhenAllAreThere = () => {
+                if (left <= 0 && !isInspector) {
+                    send(node, answer, id);
+                }
+            };
+            tellWhenAllAreThere();
+            areas.forEach((area, index) => {
+                const goal = index === 0
+                    ? { node, part: name === "ScrollTo" ? place[0] : "Control", number: Number(place[1]), position: place.at(-1) }
+                    : { node: areas[index - 1], part: "Control", position: "MakeVisible" };
+                goal.end = () => {
+                    if (area.goal === goal) {
                         area.goal = null;
                         area.element.style.scrollSnapType = "";
                     }
-                    if (!isInspector) {
-                        send(node, answer, id);
-                    }
-                },
-            };
-            if (area) {
+                    left--;
+                    tellWhenAllAreThere();
+                };
                 area.goal?.end();
                 area.goal = goal;
                 area.element.style.scrollSnapType = "none";
                 scrollTo(area, goal, isAnimated === "true" && !isMotionReduced);
-            } else {
-                goal.end();
-            }
+            });
         }
     }
 }
 
-// The List or ScrollView that a control is in, or its page that is too high.
-function areaAround(node) {
+// What a control is in that scrolls: horizontal ScrollViews, and then a List or ScrollView, or its page that is too high.
+function areasAround(node, asked) {
     if (!node || node.type === "Page" || node.type === "Tab") {
-        return node?.overflow;
+        return node?.overflow ? [node.overflow] : [];
     }
-    return node.type === "List" || node.type === "ScrollView" ? node : areaAround(node.parent);
+    if (!scrollingTypes.has(node.type)) {
+        return areasAround(node.parent, asked);
+    }
+    return node.type === "HorizontalScrollView" && node !== asked ? [node, ...areasAround(node.parent, asked)] : [node];
 }
 
 // Goes by what is left in each frame, as the way there changes when rows come. From far away it jumps the first part, as on the watches.
@@ -2357,9 +2421,9 @@ function scrollTo(area, goal, isAnimated) {
         const eased = progress * progress * (3 - 2 * progress);
         straightenRows(area);
         const { distance, isThere } = wayTo(area, goal);
-        const height = area.element.clientHeight;
-        const jump = Math.abs(distance) > 3 * height ? distance - Math.sign(distance) * height : 0;
-        area.element.scrollTop += progress === 1 ? distance : jump + ((distance - jump) * (eased - done)) / (1 - done);
+        const { shown } = scrollOf(area);
+        const jump = Math.abs(distance) > 3 * shown ? distance - Math.sign(distance) * shown : 0;
+        scrollFurther(area, progress === 1 ? distance : jump + ((distance - jump) * (eased - done)) / (1 - done));
         done = eased;
         if (area.type === "List") {
             bendRows(area);
@@ -2374,10 +2438,10 @@ function scrollTo(area, goal, isAnimated) {
     move();
 }
 
-// How far the area has to scroll down so that the goal is where C# wants it, but no further than it goes, and whether that isn't only a guess.
+// How far the area has to scroll down, or to its end, so that the goal is where C# wants it, but no further than it goes, and whether that isn't only a guess.
 function wayTo(area, goal) {
-    const { element: scrolled } = area;
-    const [toStart, toEnd] = [-scrolled.scrollTop, Math.max(scrolled.scrollHeight - scrolled.clientHeight - scrolled.scrollTop, 0)];
+    const { offset, shown, length } = scrollOf(area);
+    const [toStart, toEnd] = [-offset, Math.max(length - shown - offset, 0)];
     if (goal.part === "Start" || goal.part === "End") {
         return { distance: goal.part === "Start" ? toStart : toEnd, isThere: true };
     }
@@ -2386,11 +2450,13 @@ function wayTo(area, goal) {
         return { distance: 0, isThere: true };
     }
     // Where the first and the last row are at the ends. On Wear OS none of a button is cut off there.
-    const box = scrolled.getBoundingClientRect();
+    const isSideways = area.type === "HorizontalScrollView";
+    const scrolled = isSideways ? area.element.scrolled : area.element;
+    const box = placeOn(area, scrolled.getBoundingClientRect());
     const style = getComputedStyle(scrolled);
-    const least = platform === "wearos" ? 0.23 * box.height : 0;
-    const beforeTop = place.top - box.top - Math.max(parseFloat(style.paddingTop), least);
-    const belowEnd = place.top + place.height - box.bottom + Math.max(parseFloat(style.paddingBottom), least);
+    const least = platform === "wearos" && !isSideways ? 0.23 * box.height : 0;
+    const beforeTop = place.top - box.top - Math.max(parseFloat(isSideways ? style.paddingInlineStart : style.paddingTop), least);
+    const belowEnd = place.top + place.height - box.top - box.height + Math.max(parseFloat(isSideways ? style.paddingInlineEnd : style.paddingBottom), least);
     const distances = {
         Start: beforeTop,
         Center: place.top + place.height / 2 - box.top - box.height / 2,
@@ -2415,7 +2481,7 @@ function placeOfGoal(area, { node, part, number }) {
     while (area.type === "List" && control !== area && !isInList(control)) {
         control = control.parent;
     }
-    return placeOf(control);
+    return placeOf(area, control);
 }
 
 // Without the title, the toolbar, and the headers and footers.
@@ -2430,20 +2496,28 @@ function numberedRows(node) {
         });
 }
 
-function placeOf(node) {
+function placeOf(area, node) {
     const box = boxOf(node).getBoundingClientRect();
-    return nodes.has(node.id) && box.height > 0 ? { top: box.top, height: box.height, isThere: true } : null;
+    return nodes.has(node.id) && box.height > 0 ? { ...placeOn(area, box), isThere: true } : null;
+}
+
+// Where a box is on the way that the area scrolls. The top of a horizontal one is where its content starts.
+function placeOn(area, box) {
+    if (area.type !== "HorizontalScrollView") {
+        return { top: box.top, height: box.height };
+    }
+    return { top: isRightToLeft(area) ? -box.right : box.left, height: box.width };
 }
 
 // Of one of a Virtualize's rows, which count as high as the others are on average until C# has sent them, or of another control.
 function placeOfItem(area, node, index) {
     if (index === undefined) {
-        return placeOf(node);
+        return placeOf(area, node);
     }
     const row = node.children.find((child) => Number(attribute(child, "ItemId")) === itemIds(node)[index]);
     const measured = row ? null : measureRows(node, area);
     if (!measured) {
-        return row ? placeOf(rowOf(row)) : null;
+        return row ? placeOf(area, rowOf(row)) : null;
     }
     const { firstIndex, boxes, gap, step } = measured;
     const top = index < firstIndex ? boxes[0].top - (firstIndex - index) * step : boxes.at(-1).bottom + gap + (index - firstIndex - boxes.length) * step;
@@ -2618,6 +2692,12 @@ function placeByOptions(node) {
         }
         placeContent(node, false);
     }
+    if (node.parent?.type === "HorizontalScrollView") {
+        // As wide as it wants, but no wider than what one sees of the view, which is what a bar without a width of its own gets.
+        style.width = takesAnyWidth(node) ? "calc(100% - var(--margin-width))" : "auto";
+        style.flex = "none";
+        style.minWidth = "";
+    }
     // As much of the height as the others leave. The page has a slot for one that asks for it by its options.
     const fillsSlot = node.type === "ZStack" && (node.parent?.type === "Page" || node.parent?.type === "Tab") && attribute(node, "VerticalOptions") === "Fill";
     if (!isInRow && ((fillsHeight(node) && heightTypes.has(node.parent?.type)) || fillsSlot)) {
@@ -2733,8 +2813,12 @@ function fitPage() {
     watch.classList.add("measuring");
     [...nodes.values()].filter((node) => node.type === "List").forEach(straightenRows);
     // Measuring makes the content lower for a moment, and what scrolls would stay where that leaves it.
-    const scrolled = [...watch.querySelectorAll(".list, .scroll-view")].filter((area) => area.scrollTop > 0).map((area) => [area, area.scrollTop]);
+    const scrolled = [...watch.querySelectorAll(".list, .scroll-view, .horizontal-scroll > .hstack")]
+        .filter((area) => area.scrollTop > 0 || area.scrollLeft !== 0)
+        .map((area) => [area, area.scrollTop, area.scrollLeft]);
     const page = shownScreen();
+    const horizontalViews = page ? [...descendants(page)].filter((node) => node.type === "HorizontalScrollView" && isVisible(node)) : [];
+    horizontalViews.forEach(reachEdges);
     showOverflow(page, page?.overflow && !scrolls(page) && neededHeight(page) >= page.overflow.leastHeight);
     const lists = page ? [...descendants(page)].filter((node) => node.type === "List" && isVisible(node)) : [];
     lists.forEach(placeMissingRows);
@@ -2745,8 +2829,10 @@ function fitPage() {
         fitContent();
         page.overflow.leastHeight = neededHeight(page);
     }
-    for (const [area, top] of scrolled) {
+    horizontalViews.forEach(reachEdges);
+    for (const [area, top, left] of scrolled) {
         area.scrollTop = top;
+        area.scrollLeft = left;
     }
     lists.forEach(holdRow);
     if (page) {
@@ -2757,6 +2843,33 @@ function fitPage() {
     showPlaceholders();
     watch.classList.remove("measuring");
     lists.forEach(bendRows);
+}
+
+// How far it is from a horizontal ScrollView to the edges of the screen, which its content goes on to while it scrolls. Not where something is
+// beside it, cuts it off, or has a background that it would go beyond.
+function reachEdges(node) {
+    const { style } = node.element;
+    const box = node.element.getBoundingClientRect();
+    const screen = root.element.getBoundingClientRect();
+    const [left, right] = reachesEdges(node) ? [box.left - screen.left, screen.right - box.right].map((side) => Math.max(Math.floor(side), 0)) : [0, 0];
+    const isMirrored = isRightToLeft(node);
+    style.setProperty("--reach-start", `${isMirrored ? right : left}px`);
+    style.setProperty("--reach-end", `${isMirrored ? left : right}px`);
+    style.setProperty("--shown-width", `${box.width}px`);
+}
+
+function reachesEdges(node) {
+    if (attribute(node, "WidthRequest") !== null || keepWidthOptions.includes(attribute(node, "HorizontalOptions")) || attribute(node, "Background") !== null) {
+        return false;
+    }
+    let around = node.parent;
+    while (around && around.type !== "Page" && around.type !== "Tab") {
+        if (!(columnTypes.has(around.type) || around.type === "List" || around.type === "ScrollView") || attribute(around, "Background") !== null) {
+            return false;
+        }
+        around = around.parent;
+    }
+    return true;
 }
 
 // The elements with a text in a control that is a placeholder: each line of them is a block (preview.css).
@@ -2891,7 +3004,7 @@ function showSmaller(text, size) {
     smallerTexts.add(text);
 }
 
-const containerTypes = new Set(["VStack", "HStack", "ZStack", "Grid", "ViewThatFits", "LabeledContent", "Card", "ScrollView", "List", "TabView"]);
+const containerTypes = new Set(["VStack", "HStack", "ZStack", "Grid", "ViewThatFits", "LabeledContent", "Card", "ScrollView", "HorizontalScrollView", "List", "TabView"]);
 
 // What VoiceOver and TalkBack say on the watch (View.cs) for the browser's screen reader, and what a test finds the control by.
 function applyAccessibility(node, target) {
@@ -2945,7 +3058,7 @@ function hasOnlyAnIcon(node) {
 
 // Whether there is something in the control that a finger can do something with.
 function canBeUsed(node) {
-    return node.events.size > 0 || node.type === "List" || node.type === "ScrollView" || node.children.some(canBeUsed);
+    return node.events.size > 0 || scrollingTypes.has(node.type) || node.children.some(canBeUsed);
 }
 
 // What every control has (View.cs), after placeByOptions, whose width a WidthRequest replaces. The controls on the screen's edges only
@@ -3126,7 +3239,8 @@ function sidesOutside(row, areaElement, area) {
     }
     const radius = shownWatch.width / 2;
     const edgePadding = 2;
-    const corner = Math.min(ownShapeTypes.has(row.type) || row.type === toolbarType ? 26 : 4, box.height / 2);
+    const shape = row.type === "HorizontalScrollView" ? rowsOf(row)[0]?.type : row.type;
+    const corner = Math.min(ownShapeTypes.has(shape) || shape === toolbarType ? 26 : 4, box.height / 2);
     const space = innerSpace(row);
     const top = box.top - area.top + areaElement.scrollTop;
     const below = Math.max(areaElement.scrollHeight, shownWatch.height) - top - box.height;
@@ -3181,7 +3295,7 @@ function setOutside(node, start, end) {
 
 const buttonTypes = new Set(["Button", "IconButton"]);
 const ownShapeTypes = new Set(["Button", "IconButton", "NavigationLink", "Toggle", "TextField", "Editor", "Card", "Slider"]);
-const paddedTypes = new Set(["VStack", "HStack", "ZStack", "Grid", "ScrollView", "DigitalCrownRotation"]);
+const paddedTypes = new Set(["VStack", "HStack", "ZStack", "Grid", "ScrollView", "HorizontalScrollView", "DigitalCrownRotation"]);
 const dimmedTypes = new Set(["Button", "IconButton", "NavigationLink", "Toggle", "TextField", "Editor", "Picker", "Slider", "Stepper"]);
 
 // "left top right bottom".
@@ -3196,7 +3310,7 @@ function thickness(node, name) {
 }
 
 const keepWidthOptions = ["Start", "Center", "End"];
-const stretchingTypes = new Set(["Button", "NavigationLink", "LabeledContent", "Toggle", "TextField", "Editor", "NativeView"]);
+const stretchingTypes = new Set(["Button", "NavigationLink", "LabeledContent", "Toggle", "TextField", "Editor", "NativeView", "HorizontalScrollView"]);
 const stackTypes = new Set(["VStack", "DigitalCrownRotation", "Section", "Virtualize", "VirtualizeItem", "SwipeView"]);
 // Whose own rows are kept to the round screen's width.
 const columnTypes = new Set([...stackTypes, "ViewThatFits"]);
@@ -3205,7 +3319,8 @@ const heightTypes = new Set(["Page", "Tab", "VStack", "DigitalCrownRotation", "V
 // As wide as their content, unless something in them takes the whole width.
 const rowsAcrossTypes = new Set(["HStack", "GridRow", "Grid", "ZStack"]);
 // What lays its children out side by side.
-const rowTypes = new Set(["HStack", "SectionHeader", "SectionFooter", "LabeledContent"]);
+const rowTypes = new Set(["HStack", "HorizontalScrollView", "SectionHeader", "SectionFooter", "LabeledContent"]);
+const scrollingTypes = new Set(["List", "ScrollView", "HorizontalScrollView"]);
 
 function stretchesAcrossStack(child) {
     if (child.type === "Card" || child.type === "Slider" || child.type === "Stepper") {
@@ -3254,6 +3369,16 @@ function fillsRow(node) {
         default:
             return isBar(node);
     }
+}
+
+// Whether it has no width of its own, or something in it has none.
+function takesAnyWidth(node) {
+    if (attribute(node, "WidthRequest") !== null || !isVisible(node)) {
+        return false;
+    }
+    return ["TextField", "Editor", "Slider", "Stepper", "NativeView", "HorizontalScrollView"].includes(node.type) || isBar(node)
+        || (node.type === "Grid" && fillsRow(node)) || (node.type === "HStack" && node.children.some((child) => child.type === "Spacer"))
+        || node.children.some(takesAnyWidth);
 }
 
 // A stack in a ZStack is only as wide as its content.
