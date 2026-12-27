@@ -23,7 +23,7 @@ class FakeElement {
         this.childNodes = [];
         this.dataset = {};
         this.style = { setProperty() {} };
-        this.classList = { add() {}, remove() {}, toggle() {} };
+        this.classList = { add() {}, remove() {}, toggle() {}, contains: () => false };
         this.parentNode = null;
         // As in a browser, where these are texts: an element that is kept under one of these names is lost.
         for (const name of textTags.has(tag) ? ["title", "value"] : ["title"]) {
