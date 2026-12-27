@@ -36,6 +36,7 @@ struct TabViewNode: View {
                 ForEach(Array(tabs.enumerated()), id: \.element.id) { index, tab in
                     let screen = page.with(tab, in: theme)
                     ScreenView(node: tab, screen: screen, store: store)
+                        .environment(\.watchiousIsShownTab, index == selection(count: tabs.count).wrappedValue)
                         // Side by side, SwiftUI goes on showing the first tab's containerBackground.
                         .background {
                             PageBackgroundView(screen: screen)
@@ -50,6 +51,7 @@ struct TabViewNode: View {
                 ForEach(Array(tabs.enumerated()), id: \.element.id) { index, tab in
                     let screen = page.with(tab, in: theme)
                     ScreenView(node: tab, screen: screen, store: store)
+                        .environment(\.watchiousIsShownTab, index == selection(count: tabs.count).wrappedValue)
                         .containerBackground(for: .tabView) {
                             PageBackgroundView(screen: screen)
                         }
