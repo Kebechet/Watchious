@@ -4654,7 +4654,7 @@ function drawChart(node) {
     // Each in the middle below its place, but not beyond the ends of the axis.
     const end = yLabels.length > 0 ? area.right : width;
     const startOf = (item) => Math.max(Math.min(area.left + item.place * area.width - widthOf(item) / 2, end - widthOf(item)), 0);
-    const shownX = thinned(xLabels, (first, second) => startOf(second) - startOf(first) >= widthOf(first) + gap);
+    const shownX = thinned(xLabels, (first, second) => startOf(second) - startOf(first) >= widthOf(first) + 2 * gap);
     const shownY = thinned(yLabels, (first, second) => Math.abs(first.place - second.place) * area.height >= heightOf(first));
     for (const item of [...xLabels, ...yLabels]) {
         item.label.style.visibility = shownX.includes(item) || shownY.includes(item) ? "" : "hidden";

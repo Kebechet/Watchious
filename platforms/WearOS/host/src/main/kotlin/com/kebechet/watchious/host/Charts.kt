@@ -62,7 +62,7 @@ internal fun WatchChart(node: UiNode, modifier: Modifier) {
         val starts = xAxis.zip(xTexts) { label, text ->
             (area.left + label.place * area.width - text.size.width / 2f).coerceAtMost(end - text.size.width).coerceAtLeast(0f)
         }
-        val shownX = xAxis.indices.thinned { first, second -> starts[second] - starts[first] >= xTexts[first].size.width + GAP.toPx() }
+        val shownX = xAxis.indices.thinned { first, second -> starts[second] - starts[first] >= xTexts[first].size.width + 2 * GAP.toPx() }
         val shownY = yAxis.indices.thinned { first, second -> abs(yAxis[first].place - yAxis[second].place) * area.height >= yTexts[first].size.height }
         val steps = chart.marks.map { it.prepare(this, area.size, isAmbient) }
         val noteStyle = style.copy(color = theme.onSurface)

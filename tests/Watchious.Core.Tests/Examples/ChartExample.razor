@@ -1,0 +1,19 @@
+@inherits PageBase
+@using Watchious.Controls.Charts
+
+<Chart Description="Heart rate, from 96 to 164" HeightRequest="120">
+    <AreaMark Items="_rates" X="rate => rate.Time" Y="rate => rate.BeatsPerMinute" Fill="@_fading" IsSmooth="true" />
+    <LineMark Items="_rates" X="rate => rate.Time" Y="rate => rate.BeatsPerMinute" Stroke="Colors.Red" IsSmooth="true" />
+</Chart>
+
+@code {
+    private readonly Brush _fading = new LinearGradientBrush([new(Color.FromArgb("#80FF0000"), 0), new(Color.FromArgb("#00FF0000"), 1)], new(0, 0), new(0, 1));
+
+    private readonly List<(TimeSpan Time, int BeatsPerMinute)> _rates =
+        [.. new[] { 96, 121, 133, 128, 142, 158, 164, 149, 131 }.Select((rate, index) => (TimeSpan.FromMinutes(index * 4), rate))];
+
+    protected override void OnInitialized()
+    {
+        Title = "Run";
+    }
+}

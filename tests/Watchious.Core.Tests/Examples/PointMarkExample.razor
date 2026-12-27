@@ -1,0 +1,16 @@
+@inherits PageBase
+@using Watchious.Controls.Charts
+
+<Chart Description="Pace of the last runs" HeightRequest="120" XFormat="0 km">
+    <PointMark Items="_runs" X="run => run.Kilometers" Y="run => run.Pace" Fill="Colors.SkyBlue" />
+</Chart>
+
+@code {
+    private readonly (double Kilometers, TimeSpan Pace)[] _runs =
+        [.. new[] { (3.1, 312), (5.0, 325), (5.2, 318), (8.4, 341), (10.0, 338), (12.3, 356) }.Select(run => (run.Item1, TimeSpan.FromSeconds(run.Item2)))];
+
+    protected override void OnInitialized()
+    {
+        Title = "Pace";
+    }
+}

@@ -14,7 +14,7 @@ namespace Watchious.Controls.Charts;
 /// </code>
 /// It is as wide as there is room and 100 high, or as its WidthRequest and HeightRequest say. The marks share both axes. An axis is one of
 /// numbers, of dates and times (DateTime, DateTimeOffset or DateOnly), of times of the day (TimeOnly), of durations (TimeSpan), or of
-/// categories (a string or an enum), which keep the order they come in. The chart needs a Description for VoiceOver and TalkBack.
+/// categories (a string or an enum), in the order in which the items have them. The chart needs a Description for VoiceOver and TalkBack.
 /// </remarks>
 public class Chart : View
 {

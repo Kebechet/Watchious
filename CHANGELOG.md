@@ -98,6 +98,8 @@ Without the two labels the app has the name that `ApplicationTitle` in the proje
   fill and outline, for rings, lines and forms of the app's own (https://github.com/Kebechet/Watchious/issues/131).
 - `GraphicsView`: C# draws lines, forms and texts on a canvas, with MAUI's `IDrawable` and `ICanvas`
   (https://github.com/Kebechet/Watchious/issues/131).
+- `Chart`: lines, areas, bars, points and rules over numbers, times or categories, in `Watchious.Controls.Charts`
+  (https://github.com/Kebechet/Watchious/issues/131).
 - `CheckBox`, and `RadioButton` in a `RadioButtonGroup`, also with a text to tap beside the box
   (https://github.com/Kebechet/Watchious/issues/130).
 - `IsPlaceholder` on every control: grey shapes in place of its texts and pictures while the page loads

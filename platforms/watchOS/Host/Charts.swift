@@ -104,7 +104,7 @@ private struct ParsedChart {
         let starts = zip(xLabels, xSizes).map { label, size in
             max(min(area.minX + label.place * width - size.width / 2, end - size.width), 0)
         }
-        let shownX = thinned(xLabels.count) { starts[$1] - starts[$0] >= xSizes[$0].width + gap }
+        let shownX = thinned(xLabels.count) { starts[$1] - starts[$0] >= xSizes[$0].width + 2 * gap }
         for index in shownX {
             let x = area.minX + xLabels[index].place * width
             if xLabels[index].hasLine {

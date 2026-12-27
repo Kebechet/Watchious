@@ -80,7 +80,7 @@ public class ReferenceSiteTests
         ShortName(control).Replace(".", "");
 
     private static string ShortName(Type control) =>
-        control.FullName!.Split('`')[0].Replace("Watchious.Controls.", "").Replace("Shapes.", "").Replace('+', '.');
+        control.FullName!.Split('`')[0].Replace("Watchious.Controls.", "").Replace("Shapes.", "").Replace("Charts.", "").Replace('+', '.');
 
     private static WatchiousApp CreateApp<TPage>()
         where TPage : IComponent =>
