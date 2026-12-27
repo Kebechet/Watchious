@@ -30,6 +30,7 @@ internal sealed partial class HealthKitBackend : IHealthBackend, IDisposable
         _current = this;
         HeartRate = new HealthKitHeartRate(RunAsync, logger);
         Today = new HealthKitDailyTotals(RunAsync, AskToReadAsync, logger);
+        AppleWorkouts = new HealthKitAppleWorkouts(logger);
         SetCallbacks(&OnHeartRate, &OnMetrics, &OnLocations, &OnCompleted, &OnWorkoutState, &OnWorkoutEnded);
     }
 
@@ -50,6 +51,8 @@ internal sealed partial class HealthKitBackend : IHealthBackend, IDisposable
     public IDailyTotalsBackend Today { get; }
 
     public IHealthRecordsBackend? Records { get; } = new HealthKitRecords();
+
+    public IAppleWorkoutBackend? AppleWorkouts { get; }
 
     public Action<double, DateTimeOffset>? HeartRateReceived { get; set; }
 
@@ -130,7 +133,7 @@ internal sealed partial class HealthKitBackend : IHealthBackend, IDisposable
 
     // HealthKit doesn't tell whether another app's workout runs. Starting this one ends it:
     // https://developer.apple.com/documentation/healthkit/hkerror/erroranotherworkoutsessionstarted
-    public async Task StartWorkoutAsync(ActivityType activityType, WorkoutOptions options)
+    public async Task StartWorkoutAsync(string workoutId, ActivityType activityType, WorkoutOptions options)
     {
         var type = HealthKitActivityTypes.Find(activityType);
         if (type is null)
@@ -153,6 +156,7 @@ internal sealed partial class HealthKitBackend : IHealthBackend, IDisposable
         try
         {
             await RunAsync(token => StartWorkout(
+                workoutId,
                 type.Value.RawValue,
                 ToPlace(type.Value, options),
                 options.Swim?.PoolLengthMeters ?? 0,
@@ -458,9 +462,9 @@ internal sealed partial class HealthKitBackend : IHealthBackend, IDisposable
     private static partial void GetLocationAccess(long token);
 
     // poolLengthMeters is 0 for anything but a swim in a pool.
-    [LibraryImport("__Internal", EntryPoint = "watchious_health_start_workout")]
+    [LibraryImport("__Internal", EntryPoint = "watchious_health_start_workout", StringMarshalling = StringMarshalling.Utf8)]
     private static partial void StartWorkout(
-        int activityType, WorkoutPlaceType place, double poolLengthMeters, WorkoutFeatures features, long token);
+        string workoutId, int activityType, WorkoutPlaceType place, double poolLengthMeters, WorkoutFeatures features, long token);
 
     [LibraryImport("__Internal", EntryPoint = "watchious_health_mark_lap")]
     private static partial void MarkLap(long token);

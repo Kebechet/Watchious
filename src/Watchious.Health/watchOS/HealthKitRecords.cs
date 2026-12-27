@@ -1,28 +1,17 @@
-using System.Collections.Concurrent;
-using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Text.Json;
-using Watchious.Essentials;
 
 namespace Watchious.Health;
 
-// The records of Health through the SwiftUI host (watchOS/HealthRecords.swift): each call gets a token, and its answer comes back as JSON.
+// The records of Health through the SwiftUI host (watchOS/HealthRecords.swift).
 internal sealed partial class HealthKitRecords : IHealthRecordsBackend
 {
-    private static readonly ConcurrentDictionary<long, TaskCompletionSource<string>> Pending = new();
-    private static long _lastToken;
-
-    public unsafe HealthKitRecords()
-    {
-        SetCallback(&OnAnswer);
-    }
-
     public Task RequestPermissionAsync(
         IReadOnlyCollection<HealthRecordType> read,
         IReadOnlyCollection<HealthRecordType> write,
         CancellationToken cancellationToken)
     {
-        return AskAsync(token => RequestAuthorization(ToBits(read), ToBits(write), token)).WaitAsync(cancellationToken);
+        return HealthKitAnswers.AskAsync(token => RequestAuthorization(ToBits(read), ToBits(write), token)).WaitAsync(cancellationToken);
     }
 
     public bool MaySave(HealthRecordType type)
@@ -32,13 +21,13 @@ internal sealed partial class HealthKitRecords : IHealthRecordsBackend
 
     public async Task<IReadOnlyList<HealthSample>> ReadAsync(HealthRecordType type, DateTimeOffset start, DateTimeOffset end)
     {
-        var json = await AskAsync(token => Read(type, HealthRecordTypes.ToSeconds(start), HealthRecordTypes.ToSeconds(end), token));
+        var json = await HealthKitAnswers.AskAsync(token => Read(type, HealthRecordTypes.ToSeconds(start), HealthRecordTypes.ToSeconds(end), token));
         return JsonSerializer.Deserialize(json, HealthRecordsJson.Default.IReadOnlyListHealthSample) ?? [];
     }
 
     public async Task<IReadOnlyList<HealthSum>> SumUpAsync(HealthRecordType type, DateTimeOffset start, DateTimeOffset end, HealthStep step)
     {
-        var json = await AskAsync(token => SumUp(
+        var json = await HealthKitAnswers.AskAsync(token => SumUp(
             type, HealthRecordTypes.ToSeconds(start), HealthRecordTypes.ToSeconds(end), step.Months, step.Days, step.Seconds, token));
         return JsonSerializer.Deserialize(json, HealthRecordsJson.Default.IReadOnlyListHealthSum) ?? [];
     }
@@ -46,13 +35,13 @@ internal sealed partial class HealthKitRecords : IHealthRecordsBackend
     public async Task<IReadOnlyList<string>> SaveAsync(IReadOnlyList<HealthSample> samples)
     {
         var saved = JsonSerializer.Serialize(samples, HealthRecordsJson.Default.IReadOnlyListHealthSample);
-        var json = await AskAsync(token => Save(saved, token));
+        var json = await HealthKitAnswers.AskAsync(token => Save(saved, token));
         return JsonSerializer.Deserialize(json, HealthRecordsJson.Default.IReadOnlyListString) ?? [];
     }
 
     public async Task<DateTimeOffset> GetEarliestDateAsync(HealthRecordType type)
     {
-        var json = await AskAsync(token => GetEarliestDate(type, token));
+        var json = await HealthKitAnswers.AskAsync(token => GetEarliestDate(type, token));
         var seconds = JsonSerializer.Deserialize(json, HealthRecordsJson.Default.IReadOnlyListDouble) ?? [];
         return HealthRecordTypes.ToTime(seconds[0]);
     }
@@ -61,40 +50,6 @@ internal sealed partial class HealthKitRecords : IHealthRecordsBackend
     {
         return types.Aggregate(0, (bits, type) => bits | 1 << (int)type);
     }
-
-    private static Task<string> AskAsync(Action<long> ask)
-    {
-        var token = Interlocked.Increment(ref _lastToken);
-        var completion = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
-        Pending[token] = completion;
-        ask(token);
-        return completion.Task;
-    }
-
-    // Exceptions must not escape into Swift.
-    [UnmanagedCallersOnly(CallConvs = [typeof(CallConvCdecl)])]
-    private static unsafe void OnAnswer(long token, int error, byte* text)
-    {
-        if (!Pending.TryRemove(token, out var completion))
-        {
-            return;
-        }
-
-        var answer = Marshal.PtrToStringUTF8((nint)text) ?? "";
-        if (error == 0)
-        {
-            completion.TrySetResult(answer);
-            return;
-        }
-
-        var exception = new HealthKitException(error, answer);
-        completion.TrySetException(exception.IsPermissionMissing
-            ? new PermissionException($"The user hasn't allowed it, or wasn't asked. Ask with IHealthService.RequestPermissions. HealthKit: {answer}")
-            : exception);
-    }
-
-    [LibraryImport("__Internal", EntryPoint = "watchious_health_records_set_callback")]
-    private static unsafe partial void SetCallback(delegate* unmanaged[Cdecl]<long, int, byte*, void> onAnswer);
 
     [LibraryImport("__Internal", EntryPoint = "watchious_health_records_request_authorization")]
     private static partial void RequestAuthorization(int read, int share, long token);

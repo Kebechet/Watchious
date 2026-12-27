@@ -146,6 +146,8 @@ Without the two labels the app has the name that `ApplicationTitle` in the proje
   https://github.com/Kebechet/Watchious/issues/135, https://github.com/Kebechet/Watchious/issues/136, https://github.com/Kebechet/Watchious/issues/137).
 - Laps with `Activity.MarkLap`, goals such as every kilometer with `WorkoutOptions.Goals`, and on Wear OS a workout that pauses by itself while
   the user stands still, with `WorkoutOptions.PauseAutomatically` (https://github.com/Kebechet/Watchious/issues/138).
+- Several sports in one workout on an Apple Watch, such as a triathlon, and its heart rate zones, with `IAppleWorkoutService`. How hard a
+  workout was, with `WorkoutEffortWriteData` (https://github.com/Kebechet/Watchious/issues/138).
 - `IHealthService.Today`: the steps, the distance, the floors and the energy since midnight (https://github.com/Kebechet/Watchious/issues/138).
 - `IHealthService.GetHealthData`, `GetAggregatedHealthData` and `WriteHealthData`: what an Apple Watch keeps in Health, such as the steps of
   the last days, sleep and the rings, and saving mindful sessions, water and a state of mind. They throw on Wear OS, where only the phone

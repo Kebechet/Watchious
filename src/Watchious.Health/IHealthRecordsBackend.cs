@@ -40,6 +40,7 @@ internal enum HealthRecordType
     MindfulSession = 9,
     StateOfMind = 10,
     ActivityRings = 11,
+    WorkoutEffort = 12,
 }
 
 // How long a part is. All zero for the whole time in one. Months and days follow the calendar, whose days aren't all as long.
@@ -59,7 +60,7 @@ internal sealed record HealthSample
 
     public required double End { get; init; }
 
-    // The quantity in the type's unit, or a StateOfMindDto's valence.
+    // The quantity in the type's unit, a StateOfMindDto's valence, or an effort score.
     public double Value { get; init; }
 
     // A SleepStage or a StateOfMindKind.
@@ -68,6 +69,9 @@ internal sealed record HealthSample
     public IReadOnlyList<int> Labels { get; init; } = [];
 
     public IReadOnlyList<int> Associations { get; init; } = [];
+
+    // The Id of the WorkoutDto that the effort score is for.
+    public string? WorkoutId { get; init; }
 
     // The identifier of the app that saved it.
     public string? Origin { get; init; }

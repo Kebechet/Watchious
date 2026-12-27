@@ -3,9 +3,6 @@ import HealthKit
 
 // Reading, adding up and saving the records of Health for Watchious.Health (watchOS/HealthKitRecords.cs).
 
-// The call's token, an HKError's code (0 without an error, -1 for one that isn't HealthKit's), and the answer as JSON or the error's text.
-public typealias WatchiousHealthRecordsCallback = @convention(c) (Int64, Int32, UnsafePointer<CChar>) -> Void
-
 // Watchious.Health.HealthRecordType
 private enum HealthRecordType: Int32, Codable, CaseIterable {
     case steps = 0
@@ -20,6 +17,7 @@ private enum HealthRecordType: Int32, Codable, CaseIterable {
     case mindfulSession = 9
     case stateOfMind = 10
     case activityRings = 11
+    case workoutEffort = 12
 
     struct Quantity {
         let type: HKQuantityType
@@ -41,6 +39,7 @@ private enum HealthRecordType: Int32, Codable, CaseIterable {
         case .oxygenSaturation: Quantity(type: HKQuantityType(.oxygenSaturation), unit: .percent(), factor: 100)
         case .vo2Max: Quantity(type: HKQuantityType(.vo2Max), unit: HKUnit(from: "ml/kg*min"))
         case .hydration: Quantity(type: HKQuantityType(.dietaryWater), unit: .liter(), isAddedUp: true)
+        case .workoutEffort: Quantity(type: HKQuantityType(.workoutEffortScore), unit: .appleEffortScore())
         case .sleep, .mindfulSession, .stateOfMind, .activityRings: nil
         }
     }
@@ -75,6 +74,7 @@ private struct HealthSample: Codable {
     var kind = 0
     var labels: [Int] = []
     var associations: [Int] = []
+    var workoutId: String?
     var origin: String?
     var rings: HealthRings?
 }
@@ -102,30 +102,11 @@ private struct HealthSum: Codable {
 }
 
 private enum WatchiousHealthRecords {
-    // C# sets it before its first call.
-    nonisolated(unsafe) static var onAnswer: WatchiousHealthRecordsCallback?
-
     private static var store: HKHealthStore { WatchiousWorkout.shared.store }
-
-    static func answer(_ token: Int64, _ value: some Encodable, _ error: Error?) {
-        guard let onAnswer else {
-            return
-        }
-        do {
-            if let error {
-                throw error
-            }
-            let json = String(decoding: try JSONEncoder().encode(value), as: UTF8.self)
-            json.withCString { onAnswer(token, 0, $0) }
-        } catch {
-            let code = (error as? HKError).map { Int32($0.code.rawValue) } ?? -1
-            error.localizedDescription.withCString { onAnswer(token, code, $0) }
-        }
-    }
 
     static func requestAuthorization(read: [HealthRecordType], share: [HealthRecordType], token: Int64) {
         store.requestAuthorization(toShare: Set(share.compactMap(\.sampleType)), read: Set(read.map(\.objectType))) { _, error in
-            answer(token, [String](), error)
+            WatchiousHealthAnswers.answer(token, [String](), error)
         }
     }
 
@@ -140,7 +121,7 @@ private enum WatchiousHealthRecords {
             limit: HKObjectQueryNoLimit,
             sortDescriptors: [NSSortDescriptor(key: HKSampleSortIdentifierStartDate, ascending: true)]
         ) { _, samples, error in
-            answer(token, (samples ?? []).map { toSample(type, $0) }, error)
+            WatchiousHealthAnswers.answer(token, (samples ?? []).map { toSample(type, $0) }, error)
         }
         store.execute(query)
     }
@@ -175,7 +156,7 @@ private enum WatchiousHealthRecords {
         let last = max(start, end.addingTimeInterval(-1))
         let predicate = HKQuery.predicate(forActivitySummariesBetweenStart: components(start), end: components(last))
         let query = HKActivitySummaryQuery(predicate: predicate) { _, summaries, error in
-            answer(token, (summaries ?? []).map { toSample($0, calendar) }, error)
+            WatchiousHealthAnswers.answer(token, (summaries ?? []).map { toSample($0, calendar) }, error)
         }
         store.execute(query)
     }
@@ -201,7 +182,7 @@ private enum WatchiousHealthRecords {
     // Without a step it is one sum for the whole time.
     static func sumUp(_ type: HealthRecordType, _ start: Date, _ end: Date, _ step: DateComponents?, _ token: Int64) {
         guard let quantity = type.quantity else {
-            answer(token, [HealthSum](), HKError(.errorInvalidArgument))
+            WatchiousHealthAnswers.answer(token, [HealthSum](), HKError(.errorInvalidArgument))
             return
         }
         let predicate = HKQuery.predicateForSamples(withStart: start, end: end, options: .strictStartDate)
@@ -213,7 +194,7 @@ private enum WatchiousHealthRecords {
         guard let step else {
             store.execute(HKStatisticsQuery(quantityType: quantity.type, quantitySamplePredicate: predicate, options: options) { _, statistics, error in
                 let sum = statistics.flatMap { toSum(quantity, $0, start, end) }
-                answer(token, sum.map { [$0] } ?? [], ignoringNoData(error))
+                WatchiousHealthAnswers.answer(token, sum.map { [$0] } ?? [], ignoringNoData(error))
             })
             return
         }
@@ -226,7 +207,7 @@ private enum WatchiousHealthRecords {
                     sums.append(sum)
                 }
             }
-            answer(token, sums, ignoringNoData(error))
+            WatchiousHealthAnswers.answer(token, sums, ignoringNoData(error))
         }
         store.execute(query)
     }
@@ -244,12 +225,28 @@ private enum WatchiousHealthRecords {
 
     static func save(_ json: String, _ token: Int64) {
         do {
-            let samples = try JSONDecoder().decode([HealthSample].self, from: Data(json.utf8)).map(toObject)
+            let records = try JSONDecoder().decode([HealthSample].self, from: Data(json.utf8))
+            guard records.allSatisfy({ $0.type != .workoutEffort }) else {
+                saveEffort(records, token)
+                return
+            }
+            let samples = try records.map(toObject)
             store.save(samples) { _, error in
-                answer(token, samples.map(\.uuid.uuidString), error)
+                WatchiousHealthAnswers.answer(token, samples.map(\.uuid.uuidString), error)
             }
         } catch {
-            answer(token, [String](), error)
+            WatchiousHealthAnswers.answer(token, [String](), error)
+        }
+    }
+
+    // Health only takes one together with its workout.
+    private static func saveEffort(_ records: [HealthSample], _ token: Int64) {
+        WatchiousHealthAnswers.answer(token) {
+            var ids: [String] = []
+            for record in records {
+                ids.append(try await WatchiousAppleWorkouts.saveEffort(record.value, record.workoutId ?? ""))
+            }
+            return ids
         }
     }
 
@@ -285,14 +282,9 @@ private enum WatchiousHealthRecords {
         let kept = store.earliestPermittedSampleDate()
         store.getEarliestAuthorizedSampleDate(for: [type.objectType]) { dates, error in
             let allowed = dates?[type.objectType] ?? kept
-            answer(token, [max(kept, allowed).timeIntervalSince1970], error)
+            WatchiousHealthAnswers.answer(token, [max(kept, allowed).timeIntervalSince1970], error)
         }
     }
-}
-
-@_cdecl("watchious_health_records_set_callback")
-public func watchiousHealthRecordsSetCallback(_ onAnswer: WatchiousHealthRecordsCallback) {
-    WatchiousHealthRecords.onAnswer = onAnswer
 }
 
 // The bits are 1 << a Watchious.Health.HealthRecordType.

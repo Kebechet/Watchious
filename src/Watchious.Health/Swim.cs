@@ -1,3 +1,5 @@
+using Kebechet.Types.Health.Enums;
+
 namespace Watchious.Health;
 
 /// <summary>
@@ -24,5 +26,16 @@ public sealed record Swim
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(lengthMeters);
         return new Swim(lengthMeters);
+    }
+
+    // The watches refuse a swim without its place.
+    internal static void EnsureGiven(ActivityType activityType, Swim? swim, string parameterName)
+    {
+        if (activityType == ActivityType.Swimming && swim is null)
+        {
+            throw new ArgumentException(
+                $"A swim needs {nameof(WorkoutOptions)}.{nameof(WorkoutOptions.Swim)}: {nameof(Swim)}.{nameof(Pool)} with the pool's length, or {nameof(Swim)}.{nameof(OpenWater)}.",
+                parameterName);
+        }
     }
 }

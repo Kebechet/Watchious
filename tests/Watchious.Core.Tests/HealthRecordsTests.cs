@@ -158,7 +158,7 @@ public class HealthRecordsTests
         // Assert
         using var document = JsonDocument.Parse(json);
         var names = document.RootElement[0].EnumerateObject().Select(property => property.Name);
-        names.ShouldBe(["type", "id", "start", "end", "value", "kind", "labels", "associations", "origin", "rings"], ignoreOrder: true);
+        names.ShouldBe(["type", "id", "start", "end", "value", "kind", "labels", "associations", "workoutId", "origin", "rings"], ignoreOrder: true);
     }
 
     [Fact]
@@ -442,7 +442,7 @@ public class HealthRecordsTests
         return new MindfulSessionWriteData { StartTime = Start, EndTime = Start.AddMinutes(minutes) };
     }
 
-    private sealed class FakeRecordsBackend : IHealthRecordsBackend
+    internal sealed class FakeRecordsBackend : IHealthRecordsBackend
     {
         public List<string> Calls { get; } = [];
 

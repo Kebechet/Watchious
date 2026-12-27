@@ -10,7 +10,8 @@ on Apple Watch and native Compose on Wear OS, and the app's C# runs on the watch
 
 What a watch app does with health data: permissions, live workouts with heart rate, calories, distance, pace, route, laps and goals, the
 heart rate without a workout, and today's steps, distance, floors and energy, with HealthKit on watchOS and Health Services on Wear OS.
-On an Apple Watch also what it keeps in Health: the steps of the last days, sleep, the rings, mindful sessions and more.
+On an Apple Watch also several sports in one workout, heart rate zones, and what it keeps in Health: the steps of the last days,
+sleep, the rings, mindful sessions and more.
 It has [Kebechet.Maui.Health](https://github.com/Kebechet/Maui.Health)'s service names
 (`IHealthService`, `Activity.Start/Pause/Resume/End`) and its types, from the MAUI-free `Kebechet.Types.Health`
 (`WorkoutDto`, `HeartRateDto`, `ActivityType`, `WorkoutSession`...), so a watch workout reaches a phone app that uses
@@ -178,6 +179,58 @@ var options = new WorkoutOptions { PauseAutomatically = capabilities.CanPauseAut
 ⚠️ Only Wear OS has it for an app, and only for some activity types. For any other, and always on an Apple Watch, `Start` throws
 a `WorkoutStartException` with `WorkoutStartError.AutomaticPauseNotSupported`. On an Apple Watch the user can turn it on for
 runs in the watch's settings.
+
+## Several sports and heart rate zones on an Apple Watch
+
+Three things about a workout exist only on an Apple Watch: several sports in one, the heart rate zones, and how hard it was.
+`IAppleWorkoutService` has them, and `IsSupported` tells whether the app runs on one:
+
+```razor
+@inject IHealthService Health
+@inject IAppleWorkoutService AppleWorkouts
+
+@code {
+    private async Task StartAsync()
+    {
+        await Health.Activity.Start(ActivityType.SwimBikeRun);
+        await AppleWorkouts.BeginActivity(ActivityType.Swimming, Swim.OpenWater);
+    }
+
+    private async Task LeaveTheWaterAsync()
+    {
+        await AppleWorkouts.BeginActivity(ActivityType.Transition);
+    }
+}
+```
+
+- `Activity.Start` with `ActivityType.SwimBikeRun` starts a triathlon, or any other mix of swimming, cycling and running.
+  `BeginActivity` begins the next sport and ends the one before. `ActivityType.Transition` is the time between two.
+- `WorkoutMetrics` and the `WorkoutDto` are for the whole workout: the distance is that of all sports.
+- `GetDetails()` has each sport so far, with its time, distance, energy and heart rates, and `GetDetails(id)` those of a workout
+  that has ended, by the `Id` of its `WorkoutDto`.
+
+The same details have the time in each heart rate zone. Health works the zones out for its user, or the user sets them in the Health
+settings:
+
+```csharp
+var details = await AppleWorkouts.GetDetails();
+foreach (var zone in details?.HeartRateZones ?? [])
+{
+    Console.WriteLine($"Zone {zone.Number}, from {zone.Minimum:F0} bpm: {zone.Duration:m\\:ss}");
+}
+```
+
+`HeartRateZoneChanged` tells when the heart rate comes into another zone, for a color or a haptic. `GetHeartRateZones()` has the
+user's zones without a workout.
+
+After a workout an app may ask how hard it was, from 1 to 10. Health keeps it as the workout's effort:
+
+```csharp
+await Health.WriteHealthData(new WorkoutEffortWriteData { WorkoutId = workout.Id, Score = 7 });
+```
+
+⚠️ On Wear OS `BeginActivity`, both `GetDetails`, `GetHeartRateZones` and saving an effort throw `FeatureNotSupportedException`. A
+triathlon there is three workouts.
 
 ## The route
 
@@ -605,6 +658,7 @@ page shows:
 - `Permissions` on the page is the user's answer, also when they refuse. As on the watches, nothing is allowed before the app asks.
 - As an Apple Watch it gives live heart rates only during a workout, and otherwise one every five minutes.
 - Today's totals begin with 3,000 steps from before the app started. The page's user adds to them with each step, and to the floors never.
+- As an Apple Watch it has the sports and the heart rate zones of a workout, for a made-up user of 40 years.
 - As an Apple Watch it has made-up records of the last week, the same ones at each start, and keeps what the app saves until it ends.
 - An `IHeartRateHandler` gets a minute of heart rates every minute, much more often than on a watch.
 - A workout ends with the app, so what the app does after a restart needs an emulator or a watch, and so does
