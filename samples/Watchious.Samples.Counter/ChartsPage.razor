@@ -1,0 +1,68 @@
+@page "/charts"
+@inherits PageBase
+
+@* Made-up values. The Workout page has a chart of the real heart rate. *@
+<List>
+    <Section Header="Steps">
+        <Chart Description="@($"Steps of the last seven days, today {steps[^1].Count:N0} of {Goal:N0}")">
+            <BarMark Items="steps" X="day => day.Date" Y="day => day.Count" Fill="Colors.SteelBlue" ItemFill="@(day => day.Count >= Goal ? Colors.LimeGreen : null)" />
+            <RuleMark Y="Goal" Stroke="Colors.White" StrokeDashArray="[4, 3]" />
+        </Chart>
+    </Section>
+    <Section Header="Sleep">
+        <Chart XFormat="t" Description="Sleep from 23:10 to 6:40, of it 1 hour and 45 minutes deep">
+            <BarMark Items="phases" X="phase => phase.Start" XEnd="phase => phase.End" Y="phase => phase.Name" CornerRadius="4" ItemFill="phase => ColorOf(phase.Name)" />
+        </Chart>
+    </Section>
+    <Section Header="Last run" Footer="@($"{run.Average(sample => sample.BeatsPerMinute):F0} bpm on average")">
+        <Chart Description="@($"Heart rate, from {run.Min(sample => sample.BeatsPerMinute)} to {run.Max(sample => sample.BeatsPerMinute)}")">
+            <AreaMark Items="run" X="sample => sample.Elapsed" Y="sample => sample.BeatsPerMinute" IsSmooth="true" Fill="@fading" />
+            <LineMark Items="run" X="sample => sample.Elapsed" Y="sample => sample.BeatsPerMinute" IsSmooth="true" Stroke="Colors.Red" />
+        </Chart>
+    </Section>
+</List>
+
+@code {
+    private const int Goal = 10_000;
+
+    private readonly Brush fading = new LinearGradientBrush([new(Color.FromArgb("#80FF0000"), 0), new(Color.FromArgb("#00FF0000"), 1)], new(0, 0), new(0, 1));
+
+    private readonly List<(DateOnly Date, int Count)> steps =
+        [.. new[] { 8200, 12100, 4300, 9900, 10600, 15800, 6100 }.Select((count, index) => (DateOnly.FromDateTime(DateTime.Today).AddDays(index - 6), count))];
+
+    // The first name of the first one is at the top.
+    private readonly List<(string Name, DateTime Start, DateTime End)> phases =
+        [.. ReadPhases().OrderBy(phase => Array.IndexOf(["Awake", "REM", "Light", "Deep"], phase.Name))];
+
+    private readonly List<(TimeSpan Elapsed, int BeatsPerMinute)> run =
+        [.. new[] { 92, 118, 131, 139, 142, 145, 143, 150, 158, 164, 161, 149, 146, 152, 160, 168, 171, 157, 136, 121 }
+            .Select((rate, index) => (TimeSpan.FromMinutes(index * 2), rate))];
+
+    protected override void OnInitialized()
+    {
+        Title = "Charts";
+    }
+
+    private static IEnumerable<(string Name, DateTime Start, DateTime End)> ReadPhases()
+    {
+        var start = DateTime.Today.AddMinutes(-50);
+        (string Name, int Minutes)[] phases =
+            [("Awake", 10), ("Light", 45), ("Deep", 60), ("Light", 50), ("REM", 25), ("Light", 70), ("Deep", 45), ("Light", 55), ("REM", 50), ("Awake", 5), ("Light", 35)];
+        foreach (var (name, minutes) in phases)
+        {
+            yield return (name, start, start.AddMinutes(minutes));
+            start = start.AddMinutes(minutes);
+        }
+    }
+
+    private static Color ColorOf(string phase)
+    {
+        return phase switch
+        {
+            "Awake" => Colors.Orange,
+            "REM" => Colors.LightSkyBlue,
+            "Light" => Colors.CornflowerBlue,
+            _ => Colors.MediumPurple,
+        };
+    }
+}

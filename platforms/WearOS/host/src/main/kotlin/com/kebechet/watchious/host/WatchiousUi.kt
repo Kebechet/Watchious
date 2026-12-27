@@ -176,6 +176,10 @@ private fun RenderView(node: UiNode, dispatch: EventDispatch, parent: LayoutPare
             val sized = modifier.then(width).then(height)
             if (node.type == "Shape") WatchShape(node, sized) else WatchDrawing(node, sized)
         }
+        "Chart" -> {
+            val height = if (parent == LayoutParent.PAGE && node.verticalOptions() == LayoutOption.FILL) Modifier.fillMaxHeight() else Modifier
+            WatchChart(node, modifier.then(fillWidth).then(height))
+        }
         "ProgressView" -> WatchProgressView(node, modifier, fillWidth)
         "Gauge" -> WatchGauge(node, modifier)
         "Picker" -> WatchPicker(node, dispatch, modifier, fillWidth)

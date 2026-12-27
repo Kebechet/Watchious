@@ -1,0 +1,15 @@
+@inherits PageBase
+@using Watchious.Controls.Charts
+
+<Chart Description="Weight, from 74.2 down to 71.8 kilograms" HeightRequest="120" YFormat="0">
+    <LineMark Items="_weights" X="weight => weight.Month" Y="weight => weight.Kilograms" />
+</Chart>
+
+@code {
+    private readonly (string Month, double Kilograms)[] _weights = [("Jan", 74.2), ("Feb", 73.6), ("Mar", 73.9), ("Apr", 72.8), ("May", 71.8)];
+
+    protected override void OnInitialized()
+    {
+        Title = "Weight";
+    }
+}

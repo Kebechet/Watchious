@@ -62,7 +62,7 @@ public abstract class Shape : View
         builder.AddAttribute(3, nameof(Fill), Fill?.ToProtocol());
         builder.AddAttribute(4, nameof(Stroke), Stroke?.ToProtocol());
         builder.AddAttribute(5, nameof(StrokeThickness), StrokeThickness == 1 ? null : ProtocolValue.OfSize(StrokeThickness));
-        builder.AddAttribute(6, nameof(StrokeDashArray), DashesToProtocol());
+        builder.AddAttribute(6, nameof(StrokeDashArray), DashesToProtocol(StrokeDashArray));
         builder.AddAttribute(7, nameof(StrokeLineCap), StrokeLineCap == PenLineCap.Flat ? null : StrokeLineCap.ToString());
         builder.AddAttribute(8, nameof(StrokeLineJoin), StrokeLineJoin == PenLineJoin.Miter ? null : StrokeLineJoin.ToString());
         AddViewAttributes(builder);
@@ -70,14 +70,14 @@ public abstract class Shape : View
     }
 
     // Android takes only pairs of a dash and a gap, and no pattern without a length.
-    private string? DashesToProtocol()
+    internal static string? DashesToProtocol(IReadOnlyList<double>? dashes)
     {
-        if (StrokeDashArray is null || StrokeDashArray.Any(length => !double.IsFinite(length) || length < 0) || StrokeDashArray.Sum() <= 0)
+        if (dashes is null || dashes.Any(length => !double.IsFinite(length) || length < 0) || dashes.Sum() <= 0)
         {
             return null;
         }
 
-        var pairs = StrokeDashArray.Count % 2 == 0 ? StrokeDashArray : [.. StrokeDashArray, .. StrokeDashArray];
+        var pairs = dashes.Count % 2 == 0 ? dashes : [.. dashes, .. dashes];
         return string.Join(' ', pairs.Select(Number));
     }
 

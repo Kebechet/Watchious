@@ -97,7 +97,7 @@ and shows every control and watch API.
 | Apple Watch | Complications and Smart Stack widgets | Planned: https://github.com/Kebechet/Watchious/issues/60, https://github.com/Kebechet/Watchious/issues/61, https://github.com/Kebechet/Watchious/issues/62 |
 | Wear OS | A control or a service for Tiles and complications | [A service of your own in C#](docs/system-integration.md#wear-os-tiles-complications-and-ongoing-activities-in-c), until https://github.com/Kebechet/Watchious/issues/61 and https://github.com/Kebechet/Watchious/issues/62 |
 | Both | Watch faces | Planned: https://github.com/Kebechet/Watchious/issues/80 |
-| Both | A control for a map or a chart | Planned: https://github.com/Kebechet/Watchious/issues/143, https://github.com/Kebechet/Watchious/issues/131. Until then [a view of your own](#native-views) |
+| Both | A control for a map | Planned: https://github.com/Kebechet/Watchious/issues/143. Until then [a view of your own](#native-views) |
 | Both | A service for Bluetooth accessories, for sound and music, or for purchases | Planned: https://github.com/Kebechet/Watchious/issues/144, https://github.com/Kebechet/Watchious/issues/162, https://github.com/Kebechet/Watchious/issues/164. Until then [Apple's and Google's own APIs](#apples-and-googles-own-apis) from C# |
 | Apple Watch | A C# debugger on the watch and in the simulator | Debug the same pages in the preview or in [live mode](#preview-inspector-and-live-mode), and read the [log](#running-logs-and-quick-changes) |
 | Apple Watch | Catching a `NullReferenceException`: a null dereference ends the app ([why](#platforms)) | Nullable warnings as errors, which the template turns on |
@@ -515,6 +515,8 @@ The editor says what each control and parameter is for too, also in a `.razor` f
 | ✅ `Image` (app images, `https` addresses, bytes, `Aspect`, `TintColor`, and system icons) | `Image`, `Image(systemName:)` for SF Symbols | `Image`, `Icon` for Material icons |
 | ✅ `Rectangle`, `RoundRectangle`, `Ellipse`, `Arc`, `Line` and `Path` ([shapes](#shapes) with a fill and an outline) | a `Shape` of its own | a `Spacer` that draws the same outline |
 | ✅ `GraphicsView` ([a picture that C# draws](#drawing-with-c)) | `Canvas` | a `Spacer` that draws the same |
+| ✅ `Chart` ([values as lines, bars and points](#charts)) | `Canvas` | a `Spacer` that draws the same |
+| ✅ `LineMark`, `AreaMark`, `BarMark`, `PointMark` and `RuleMark` (what a `Chart` shows) | a part of the chart | a part of the chart |
 | ✅ `ProgressView` | `ProgressView`, also with a timer | `CircularProgressIndicator` / `LinearProgressIndicator` |
 | ✅ `Picker` ([one of several options](#pickers)) | `Picker`: a wheel, or in a `List` a row that opens the options | `Picker`, which the crown turns once it is touched, or in a `List` a `Button` that opens the options |
 | ✅ `PickerGroup` (several `Picker`s beside each other) | `HStack` with a `Picker` wheel each | a row of `Picker`s, of which the crown turns the one touched last |
@@ -1904,6 +1906,45 @@ What the [shapes](#shapes) can't show, such as a dial or a small game, C# can dr
   Clock page has thinner hands on it, and no second hand.
 - VoiceOver and TalkBack can't read it, so give it a `Description`.
 
+### Charts
+
+A `Chart` shows values as lines, areas, bars and points. Its marks have the names of Apple's Swift Charts, and it looks alike on
+both watches and in the preview. It needs a `@using Watchious.Controls.Charts`:
+
+```razor
+<Chart Description="Heart rate, from 96 to 171">
+    <AreaMark Items="samples" X="sample => sample.Time" Y="sample => sample.BeatsPerMinute" Fill="fading" IsSmooth="true" />
+    <LineMark Items="samples" X="sample => sample.Time" Y="sample => sample.BeatsPerMinute" Stroke="Colors.Red" IsSmooth="true" />
+    <RuleMark Y="160" Text="Zone 4" StrokeDashArray="[4, 3]" />
+</Chart>
+```
+
+| Mark | What it shows |
+|---|---|
+| `LineMark` | a line from item to item. An item whose `Y` is null leaves a gap in it |
+| `AreaMark` | what is below such a line, or with `YEnd` what is between two of them |
+| `BarMark` | a bar for each item, up from 0, or to the right with a category as its `Y`. Bars at the same place are on top of each other. With `XEnd` or `YEnd` a bar goes from one value to the other, such as a phase of sleep. `ItemFill` gives one of them a color of its own |
+| `PointMark` | a point for each item |
+| `RuleMark` | a line across the whole chart, at an `X` or a `Y`, with a `Text` beside it |
+
+- An axis is one of numbers, of dates and times, of times of the day, of durations, or of categories: texts or the values of an
+  enum, in the order in which the items have them. All marks of a chart share both axes.
+- The chart finds the ends of the axes and the values to write beside them. `XFrom`, `XThrough`, `YFrom` and `YThrough` set the
+  ends, `XFormat` and `YFormat` how the values are written (`"HH:mm"`, `"0 km"`), and `ShowsXAxis="false"` and
+  `ShowsYAxis="false"` leave them out. They are in the user's language. Where they have no room beside each other, only every
+  second or third one is there.
+- It is as wide as there is room and 100 high without a `WidthRequest` and a `HeightRequest`.
+- A list that gets longer, such as the heart rate of a running workout, needs nothing more than the page being drawn again
+  (`StateHasChanged`). Of a line with thousands of items only what the screen can show goes to the watch's own code.
+- The chart isn't mirrored where the [layout runs from right to left](#right-to-left-layout), and its marks move to new values
+  at once, also with an [`Animation`](#animations).
+- On Wear OS's [dimmed screen](#the-always-on-screen) the areas are gone, the bars are only outlines and the lines are thin.
+- VoiceOver and TalkBack can't read it, so give it a `Description` with what matters: the lowest and the highest value, or
+  today's.
+
+It has no values to select by touch, no scrolling and no pie. For those the Apple Watch has Swift Charts, in [a view of your
+own](#native-views), as the sample's `LineChart` is one.
+
 ### Dialogs
 
 `IDialogService` asks the user something, with the methods of MAUI's `Page`: inject it into a page, or into any other class.
@@ -1959,8 +2000,8 @@ The Counter sample's Dialogs page has one of each.
 
 ### Native views
 
-A control that Watchious doesn't have, such as a chart or a map, can be the app's own: a SwiftUI view and a composable, which both
-hosts know under one name, and a C# class that brings them to Razor. ⚠️ This is experimental and can change with any version. The
+A control that Watchious doesn't have, such as a map, can be the app's own: a SwiftUI view and a composable, which both hosts
+know under one name, and a C# class that brings them to Razor. ⚠️ This is experimental and can change with any version. The
 project says that it knows: `<NoWarn>$(NoWarn);WATCHIOUS032</NoWarn>`.
 [Watchious.Samples.NativeViews](https://github.com/Kebechet/Watchious/tree/main/samples/Watchious.Samples.NativeViews) has a whole one.
 

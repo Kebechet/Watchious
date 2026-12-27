@@ -217,7 +217,7 @@ extension GraphicsContext {
 }
 
 extension BackgroundStyle {
-    fileprivate func shading(in area: CGRect) -> GraphicsContext.Shading {
+    func shading(in area: CGRect) -> GraphicsContext.Shading {
         func point(_ unit: UnitPoint) -> CGPoint {
             CGPoint(x: area.minX + unit.x * area.width, y: area.minY + unit.y * area.height)
         }
