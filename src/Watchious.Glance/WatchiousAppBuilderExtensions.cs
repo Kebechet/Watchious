@@ -43,7 +43,10 @@ public static class WatchiousAppBuilderExtensions
         builder.Services.AddSingleton(new ComplicationRegistration(id, services => services.GetRequiredService<TProvider>()));
         if (builder.Services.All(service => service.ServiceType != typeof(Complications)))
         {
-            builder.Services.AddSingleton(provider => new Complications(provider, ComplicationSurface.Create(provider), ComplicationDeclaration.All));
+            // In a Debug build (Kebechet.Watchious.Glance.targets).
+            var updatesAllAtStart = AppContext.TryGetSwitch("Watchious.UpdateComplicationsAtStart", out var isOn) && isOn;
+            builder.Services.AddSingleton(provider =>
+                new Complications(provider, ComplicationSurface.Create(provider), ComplicationDeclaration.All, updatesAllAtStart));
             builder.Services.AddSingleton<IComplications>(provider => provider.GetRequiredService<Complications>());
             builder.Services.AddHostedService(provider => provider.GetRequiredService<Complications>());
         }

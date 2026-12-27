@@ -187,7 +187,10 @@ private struct ComplicationIcon: View {
             return nil
         }
         let app = Bundle.main.bundleURL.deletingLastPathComponent().deletingLastPathComponent()
-        return Bundle(url: app).flatMap { UIImage(named: image, in: $0, with: nil) }
+        return Bundle(url: app).flatMap {
+            // iOS looks for a name without an extension only among the .png files.
+            UIImage(named: image, in: $0, with: nil) ?? UIImage(named: image + ".jpg", in: $0, with: nil)
+        }
     }
 }
 

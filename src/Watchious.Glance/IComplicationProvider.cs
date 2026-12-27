@@ -3,8 +3,8 @@ namespace Watchious.Glance;
 /// <summary>What one of the app's complications shows (WatchiousAppBuilder.AddComplication).</summary>
 /// <remarks>
 /// It runs in the app, never in the watch face: when the app calls IComplications.UpdateAsync, and when the app starts and the
-/// complication has nothing yet, or something in another language or from another version of the app. The watch keeps what it
-/// returned until the next time.
+/// complication has nothing yet, or something in another language or from another version of the app. A Debug build asks at every
+/// start. The watch keeps what it returned until the next time.
 /// </remarks>
 public interface IComplicationProvider
 {

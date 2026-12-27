@@ -4,8 +4,8 @@ using Watchious.Controls;
 
 namespace Watchious.Glance;
 
-// What the watch keeps of a complication. The readers: ComplicationEntry.java, ComplicationEntry.swift and simulation.js. All of them are
-// tested with tests/complications/entries.json.
+// What the watch keeps of a complication. The readers: ComplicationEntry.java, ComplicationEntry.swift and the preview's complications.js. All of
+// them are tested with tests/complications/entries.json.
 internal sealed record ComplicationData(string Stamp, IReadOnlyList<ComplicationDataEntry> Entries)
 {
     // The one that shows now, and the later ones, in their order.

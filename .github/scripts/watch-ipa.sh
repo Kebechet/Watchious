@@ -54,7 +54,7 @@ IPA="$WORK/app.ipa"
 echo "== dotnet build $PROJECT -f $FRAMEWORK-watchos -c Release -r ios-arm64 -p:BuildIpa=true"
 "$DOTNET" build "$PROJECT" -f "$FRAMEWORK-watchos" -c Release -r ios-arm64 -nologo -p:BuildIpa=true -p:CodesignKey=- \
     "-p:CodesignProvision=$WORK/watch.mobileprovision" "-p:WatchiousContainerProvision=$WORK/container.mobileprovision" \
-    ${EXTENSION_ID:+"-p:WatchiousExtensionProvision=$WORK/extension.mobileprovision"} "-p:WatchiousIpaPath=$IPA" > "$WORK/build-ipa.log" 2>&1 \
+    ${EXTENSION_ID:+"-p:WatchiousExtensionProvision=$WORK/${EXTENSION_ID##*.}.mobileprovision"} "-p:WatchiousIpaPath=$IPA" > "$WORK/build-ipa.log" 2>&1 \
     || { tail -40 "$WORK/build-ipa.log"; fail "the build failed (log: $WORK/build-ipa.log)."; }
 [ -f "$IPA" ] || fail "the build made no $IPA (log: $WORK/build-ipa.log)."
 

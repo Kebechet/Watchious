@@ -1,12 +1,3 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
-
-    <application>
-        <!-- In the process of the services, which the build adds to the app's manifest (WearOSComplicationFiles.cs). -->
-        <receiver
-            android:name=".WatchiousComplicationUpdates"
-            android:exported="false"
-            android:process=":glance" />
-    </application>
-
-</manifest>
+<!-- The build adds the services and the receiver to the app's manifest (WearOSComplicationFiles.cs in Watchious.Doctor). -->
+<manifest />

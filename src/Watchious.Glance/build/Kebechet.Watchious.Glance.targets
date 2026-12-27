@@ -26,7 +26,10 @@
   </ItemGroup>
 
   <ItemGroup Condition="'@(WatchiousComplication)' != ''">
-    <WatchiousWatchOSExtension Include="$(_WatchiousComplicationDirectory)" />
+    <!-- The property is its provisioning profile for a real watch. Without it, WatchiousExtensionProvision is. -->
+    <WatchiousWatchOSExtension Include="$(_WatchiousComplicationDirectory)" CodesignProvision="$(WatchiousComplicationProvision)" />
+    <_WatchiousRemoteProperty Include="WatchiousComplicationProvision" Value="$(WatchiousComplicationProvision.Replace(&quot;'&quot;, &quot;'\''&quot;))"
+                              Condition="'$(WatchiousComplicationProvision)' != ''" />
     <WatchiousAppGroup Include="$(WatchiousComplicationGroup)" />
     <!-- For the preview in the watch's list. -->
     <WatchiousMaterialIcon Include="@(WatchiousComplication->Metadata('MaterialIcon'))" />
@@ -61,6 +64,8 @@
            Text="Watchious: the WatchiousComplication @(_WatchiousUnknownComplication, ', ') has only texts for a Language. Add one with its Types and its Title, without a Language." />
     <ItemGroup>
       <RuntimeHostConfigurationOption Include="Watchious.Complications" Value="@(_WatchiousComplication->'%(Identity):%(TypeList)', ',')" />
+      <!-- The version stays the same while an app is developed, and what its complications show doesn't. -->
+      <RuntimeHostConfigurationOption Include="Watchious.UpdateComplicationsAtStart" Value="true" Condition="'$(Configuration)' == 'Debug'" />
       <RuntimeHostConfigurationOption Include="Watchious.AppGroup" Value="$(WatchiousComplicationGroup)" Condition="'$(_WatchiousDeclarationPlatform)' == 'watchOS'" />
     </ItemGroup>
   </Target>
@@ -107,17 +112,29 @@
     <Touch Files="$(_WatchiousComplicationDirectory)../complications.stamp" AlwaysCreate="true" />
   </Target>
 
-  <Target Name="_WatchiousAddComplicationServices" DependsOnTargets="_WatchiousWriteComplications"
-          BeforeTargets="_ComputeAndroidResourcePaths;_WatchiousWriteManifestOverlay"
+  <Target Name="_WatchiousAddComplicationClasses" DependsOnTargets="_WatchiousWriteComplications" BeforeTargets="_ComputeAndroidResourcePaths"
           Condition="'@(WatchiousComplication)' != '' And '$(_WatchiousDeclarationPlatform)' == 'Wear OS' And '$(DesignTimeBuild)' != 'true'">
     <ItemGroup>
       <_WatchiousComplicationTexts Include="$(_WatchiousComplicationDirectory)res/**/*.xml" />
       <AndroidResource Include="@(_WatchiousComplicationTexts)" Link="$(MonoAndroidResourcePrefix)\%(_WatchiousComplicationTexts.RecursiveDir)%(_WatchiousComplicationTexts.Filename)%(_WatchiousComplicationTexts.Extension)" />
       <AndroidJavaSource Include="$(_WatchiousComplicationDirectory)java/**/*.java" Bind="false" />
     </ItemGroup>
+  </Target>
+
+  <!-- They have a process of their own, without .NET. An app with an Application class of its own has them in the app's process: Android
+       creates that class in every process, and one in C# fails without .NET. This manifest is the app's, with what its C# attributes add. -->
+  <Target Name="_WatchiousAddComplicationServices" DependsOnTargets="_WatchiousAddComplicationClasses" BeforeTargets="_WatchiousWriteManifestOverlay"
+          Condition="'@(WatchiousComplication)' != '' And '$(_WatchiousDeclarationPlatform)' == 'Wear OS' And '$(DesignTimeBuild)' != 'true'">
+    <XmlPeek XmlInputPath="$(IntermediateOutputPath)AndroidManifest.xml" Condition="Exists('$(IntermediateOutputPath)AndroidManifest.xml')"
+             Query="/manifest/application/@android:name"
+             Namespaces="&lt;Namespace Prefix='android' Uri='http://schemas.android.com/apk/res/android' /&gt;">
+      <Output TaskParameter="Result" PropertyName="_WatchiousApplicationClass" />
+    </XmlPeek>
     <PropertyGroup>
+      <_WatchiousComplicationServices>$([System.IO.File]::ReadAllText('$(_WatchiousComplicationDirectory)services.xml'))</_WatchiousComplicationServices>
+      <_WatchiousComplicationServices Condition="'$(_WatchiousApplicationClass)' != '' And '$(_WatchiousApplicationClass)' != 'android.app.Application'">$(_WatchiousComplicationServices.Replace(' android:process=&quot;:glance&quot;', ''))</_WatchiousComplicationServices>
       <_WatchiousManifestApplication>$(_WatchiousManifestApplication)
-$([System.IO.File]::ReadAllText('$(_WatchiousComplicationDirectory)services.xml'))</_WatchiousManifestApplication>
+$(_WatchiousComplicationServices)</_WatchiousManifestApplication>
     </PropertyGroup>
   </Target>
 

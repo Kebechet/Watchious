@@ -29,7 +29,9 @@ public sealed class ComplicationFilesTests : IDisposable
 
         // Assert
         var services = Read("services.xml");
-        var service = XElement.Parse($"<services xmlns:android=\"{Android}\">{services}</services>").Elements("service").Single();
+        var application = XElement.Parse($"<services xmlns:android=\"{Android}\">{services}</services>");
+        application.Elements("receiver").Single().Attribute(Android + "process")!.Value.ShouldBe(":glance");
+        var service = application.Elements("service").Single();
         service.Attribute(Android + "name")!.Value.ShouldBe("com.kebechet.watchious.glance.Complication_steps");
         service.Attribute(Android + "process")!.Value.ShouldBe(":glance");
         service.Attribute(Android + "label")!.Value.ShouldBe("@string/watchious_complication_steps_title");
@@ -158,9 +160,48 @@ public sealed class ComplicationFilesTests : IDisposable
         output.ShouldContain(problem);
     }
 
+    [Theory]
+    [InlineData("android.app.Application", true)]
+    [InlineData("crc64.MainApplication", false)]
+    public async Task Services_HaveAProcessOfTheirOwn_WithoutAnApplicationClassOfTheApp(string applicationClass, bool hasProcess)
+    {
+        // Arrange
+        Write("Wear OS", "steps\t\tShortText\tSteps\t\t\t\t\t\t\t");
+        var project = Path.Combine(_folder, "App.proj");
+        Directory.CreateDirectory(Path.Combine(_folder, "obj"));
+        File.WriteAllText(Path.Combine(_folder, "obj", "AndroidManifest.xml"),
+            $"<manifest xmlns:android=\"{Android}\"><application android:name=\"{applicationClass}\" /></manifest>");
+        File.WriteAllText(project, $"""
+            <Project>
+              <PropertyGroup>
+                <IntermediateOutputPath>obj/</IntermediateOutputPath>
+                <_WatchiousDeclarationPlatform>Wear OS</_WatchiousDeclarationPlatform>
+              </PropertyGroup>
+              <ItemGroup><WatchiousComplication Include="steps" Title="Steps" Types="ShortText" /></ItemGroup>
+              <Import Project="{Targets}" />
+              <PropertyGroup><_WatchiousComplicationDirectory>{_folder}/</_WatchiousComplicationDirectory></PropertyGroup>
+              <Target Name="_WatchiousAddComplicationClasses" />
+              <Target Name="Read" DependsOnTargets="_WatchiousAddComplicationServices">
+                <Message Importance="high" Text="$(_WatchiousManifestApplication)" />
+              </Target>
+            </Project>
+            """);
+
+        // Act
+        var (exitCode, output) = await MSBuildRun.StartAsync(project, "Read");
+
+        // Assert
+        exitCode.ShouldBe(0, output);
+        output.ShouldContain("com.kebechet.watchious.glance.Complication_steps");
+        output.ShouldContain("com.kebechet.watchious.glance.WatchiousComplicationUpdates");
+        output.Contains("android:process").ShouldBe(hasProcess);
+    }
+
+    private static string Targets =>
+        Path.Combine(HostCoverageTests.FindRepositoryRoot(), "src", "Watchious.Glance", "build", "Kebechet.Watchious.Glance.targets");
+
     private Task<(int ExitCode, string Output)> ReadProjectAsync(string items)
     {
-        var targets = Path.Combine(HostCoverageTests.FindRepositoryRoot(), "src", "Watchious.Glance", "build", "Kebechet.Watchious.Glance.targets");
         var project = Path.Combine(_folder, "App.proj");
         File.WriteAllText(project, $"""
             <Project>
@@ -170,7 +211,7 @@ public sealed class ComplicationFilesTests : IDisposable
                 <_WatchiousDeclarationPlatform>watchOS</_WatchiousDeclarationPlatform>
               </PropertyGroup>
               <ItemGroup>{items}</ItemGroup>
-              <Import Project="{targets}" />
+              <Import Project="{Targets}" />
               <Target Name="Read" DependsOnTargets="_WatchiousReadComplications">
                 <Message Importance="high" Text="[%(RuntimeHostConfigurationOption.Identity)=%(RuntimeHostConfigurationOption.Value)]" />
                 <Message Importance="high" Text="[group @(WatchiousAppGroup)]" />

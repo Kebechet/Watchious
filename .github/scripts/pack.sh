@@ -43,7 +43,7 @@ else
     OUT="$(cd "$OUT" && pwd)"
 fi
 
-PROJECTS=(Core Controls Essentials Preview Hosts.watchOS Hosts.WearOS Messaging Health Push Testing Sdk Templates)
+PROJECTS=(Core Controls Essentials Preview Hosts.watchOS Hosts.WearOS Messaging Health Push Glance Testing Sdk Templates)
 
 # The list must match the projects that opt in to packing: a new packable project left out of it would not ship with
 # the others, and nothing after this would notice, since only the listed projects are packed.
@@ -61,7 +61,7 @@ fi
 echo "== Gradle: the Wear OS libraries and live host"
 # The live host carries the version as its versionName (adb shell dumpsys package com.kebechet.watchious.live).
 (cd "$ROOT/platforms/WearOS" && ./gradlew --console=plain :host:assembleRelease :messaging:assembleRelease :health:assembleRelease \
-    :live:assembleRelease "-PwatchiousVersion=$VERSION")
+    :glance:assembleRelease :live:assembleRelease "-PwatchiousVersion=$VERSION")
 
 # The image tool that Kebechet.Watchious.Sdk carries (Watchious.Sdk.csproj packs it from there). A fresh folder, so a
 # file an earlier version had doesn't ship.
@@ -82,7 +82,7 @@ for project in "${PROJECTS[@]}"; do
     "$DOTNET" pack "$ROOT/src/Watchious.$project/Watchious.$project.csproj" -c Release "-p:Version=$VERSION" -o "$OUT" -nologo
 done
 
-# Exactly the 12 packages, each under its Kebechet.Watchious.* id: a package missing, or one more (a stray package of
+# Exactly the 13 packages, each under its Kebechet.Watchious.* id: a package missing, or one more (a stray package of
 # this version in the folder), fails the run.
 missing=()
 for project in "${PROJECTS[@]}"; do

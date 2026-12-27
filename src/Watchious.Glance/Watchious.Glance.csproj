@@ -31,8 +31,8 @@
   </ItemGroup>
   <ItemGroup Condition="'$(TargetFramework)' == 'net10.0-android'">
     <Compile Remove="watchOS/**" />
-    <!-- The watch faces' requests go to Java, in a process without .NET. C# calls only AndroidX's own classes, so the AAR ships
-         unbound. -->
+    <!-- The watch faces' requests go to Java, in a process without .NET. C# only writes files and sends that process a broadcast, so the
+         AAR ships unbound. -->
     <AndroidLibrary Include="$(WatchiousWearOSGlanceBuildDir)outputs\aar\glance-release.aar" Bind="false"
                     Manifest="$(WatchiousWearOSGlanceBuildDir)watchious-pom\glance.pom"
                     JavaArtifact="com.kebechet.watchious:glance:1.0.0" />

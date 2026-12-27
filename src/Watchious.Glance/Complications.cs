@@ -12,14 +12,17 @@ internal sealed class Complications : IComplications, IHostedService, IDisposabl
     private readonly IServiceProvider _services;
     private readonly IComplicationSurface _surface;
     private readonly IReadOnlyList<ComplicationDeclaration>? _declarations;
+    private readonly bool _updatesAllAtStart;
     private readonly FrozenDictionary<string, Complication> _complications;
     private readonly CancellationTokenSource _stopping = new();
 
-    public Complications(IServiceProvider services, IComplicationSurface surface, IReadOnlyList<ComplicationDeclaration>? declarations)
+    public Complications(
+        IServiceProvider services, IComplicationSurface surface, IReadOnlyList<ComplicationDeclaration>? declarations, bool updatesAllAtStart = false)
     {
         _services = services;
         _surface = surface;
         _declarations = declarations;
+        _updatesAllAtStart = updatesAllAtStart;
         _complications = services.GetServices<ComplicationRegistration>().ToFrozenDictionary(
             registration => registration.Id,
             registration => new Complication(registration, declarations?.FirstOrDefault(declaration => declaration.Id == registration.Id)));
@@ -48,7 +51,7 @@ internal sealed class Complications : IComplications, IHostedService, IDisposabl
 
         var events = _services.GetRequiredService<WatchEvents>();
         var stamp = Stamp;
-        foreach (var id in _complications.Keys.Where(id => ReadStamp(id) != stamp))
+        foreach (var id in _complications.Keys.Where(id => _updatesAllAtStart || ReadStamp(id) != stamp))
         {
             // The app's start doesn't wait for them, and nobody but the app's error path hears of a provider that fails.
             _ = Task.Run(() => events.RunAsync(() => UpdateAsync(id, _stopping.Token), $"{nameof(IComplicationProvider)} of {id}"), CancellationToken.None);

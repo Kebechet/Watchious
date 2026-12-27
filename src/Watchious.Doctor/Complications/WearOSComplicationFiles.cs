@@ -12,7 +12,7 @@ internal static class WearOSComplicationFiles
     {
         var files = new Dictionary<string, string>
         {
-            ["services.xml"] = string.Concat(settings.Declarations.Select(complication => CreateService(complication, settings.AppIcon))),
+            ["services.xml"] = CreateReceiver() + string.Concat(settings.Declarations.Select(complication => CreateService(complication, settings.AppIcon))),
         };
         foreach (var complication in settings.Declarations)
         {
@@ -27,6 +27,15 @@ internal static class WearOSComplicationFiles
         }
 
         return files;
+    }
+
+    // In the services' process, where it asks for new data: WatchiousComplicationUpdates.java.
+    private static string CreateReceiver()
+    {
+        return $"""
+                <receiver android:name="{Package}.WatchiousComplicationUpdates" android:process=":glance" android:exported="false" />
+
+            """;
     }
 
     // https://developer.android.com/training/wearables/complications/exposing-data
