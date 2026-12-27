@@ -14,6 +14,7 @@ struct Options {
     static let way = value("way") ?? "now"
     static let container = value("container") ?? "scroll"
     static let pause = Int(value("pause") ?? "") ?? 100
+    static let from = Double(value("from") ?? "") ?? 0
     static let given = value("given") != "false"
 }
 
@@ -54,10 +55,18 @@ struct PageView: View {
     @State private var restsHere = true
     @State private var canRest = true
     @State private var position = ScrollPosition()
+    @State private var offset = 0.0
+    @State private var range = 1.0
     @Namespace private var scope
     @Environment(\.resetFocus) private var resetFocus
 
     var body: some View {
+        ScrollViewReader { proxy in
+            page(proxy)
+        }
+    }
+
+    private func page(_ proxy: ScrollViewProxy) -> some View {
         container
             .modifier(Scope(scope: scope, page: $page))
             .overlay(alignment: .topLeading) {
@@ -83,6 +92,10 @@ struct PageView: View {
             .task {
                 guard Options.given else { return }
                 try? await Task.sleep(for: .seconds(1))
+                if Options.from > 0 {
+                    proxy.scrollTo("content", anchor: UnitPoint(x: 0.5, y: Options.from / range))
+                    try? await Task.sleep(for: .seconds(1))
+                }
                 Log.shared.add("[give]")
                 owner = "A"
                 canTurn = true
@@ -92,11 +105,11 @@ struct PageView: View {
                 }
                 try? await Task.sleep(for: .seconds(4))
                 Log.shared.add("[take]")
-                await take()
+                await take(proxy)
             }
     }
 
-    private func take() async {
+    private func take(_ proxy: ScrollViewProxy) async {
         owner = nil
         switch Options.way {
         case "unfocus":
@@ -141,6 +154,31 @@ struct PageView: View {
         case "scrollId":
             canTurn = false
             scrollNumber += 1
+        case "posSame":
+            canTurn = false
+            position.scrollTo(y: offset)
+        case "posSameLater":
+            canTurn = false
+            try? await Task.sleep(for: .milliseconds(300))
+            position.scrollTo(y: offset)
+        case "posHalf":
+            canTurn = false
+            let y = offset
+            try? await Task.sleep(for: .milliseconds(100))
+            position.scrollTo(y: y + 0.5)
+            try? await Task.sleep(for: .milliseconds(50))
+            position.scrollTo(y: y)
+        case "proxyVisible":
+            canTurn = false
+            try? await Task.sleep(for: .milliseconds(300))
+            proxy.scrollTo("B0")
+        case "proxySame":
+            canTurn = false
+            proxy.scrollTo("content", anchor: UnitPoint(x: 0.5, y: offset / range))
+        case "proxySameLater":
+            canTurn = false
+            try? await Task.sleep(for: .milliseconds(300))
+            proxy.scrollTo("content", anchor: UnitPoint(x: 0.5, y: offset / range))
         case "scrollTo":
             canTurn = false
             try? await Task.sleep(for: .milliseconds(300))
@@ -181,7 +219,16 @@ struct PageView: View {
         case "list":
             List { rows }.notesScrolling().modifier(PageFocus(page: $page))
         default:
-            ScrollView { VStack(spacing: 2) { rows } }.scrollPosition($position).id(scrollNumber).notesScrolling().modifier(PageFocus(page: $page))
+            ScrollView { VStack(spacing: 2) { rows }.id("content") }
+                .modifier(Position(position: $position))
+                .onScrollGeometryChange(for: CGSize.self) { geometry in
+                    CGSize(width: geometry.contentSize.height + geometry.contentInsets.top + geometry.contentInsets.bottom - geometry.containerSize.height,
+                           height: geometry.contentOffset.y)
+                } action: { _, new in
+                    range = new.width
+                    offset = new.height
+                }
+                .id(scrollNumber).notesScrolling().modifier(PageFocus(page: $page))
         }
     }
 
@@ -270,6 +317,19 @@ struct Scope: ViewModifier {
         case "reset", "resetFirst": content.focusScope(scope)
         case "default": content.focused(page).defaultFocus(page, true, priority: .userInitiated)
         default: content
+        }
+    }
+}
+
+struct Position: ViewModifier {
+    let position: Binding<ScrollPosition>
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if Options.way.hasPrefix("pos") {
+            content.scrollPosition(position)
+        } else {
+            content
         }
     }
 }

@@ -43,10 +43,14 @@ final class ProbeTests: XCTestCase {
         turn("turned again")
     }
 
-    func test01() { for w in ["restLeaves", "restGone"] { walk("way=\(w)", "container=scroll") } }
-    func test02() { for w in ["wheelId", "wheelIdLater"] { walk("way=\(w)", "container=scroll") } }
-    func test03() { for p in [1, 50, 300] { walk("way=wheelGone", "container=scroll", "pause=\(p)") } }
-    func test04() { walk("way=wheelGoneLater", "container=scroll", "pause=100") }
-    func test05() { for w in ["scrollId", "scrollTo"] { walk("way=\(w)", "container=scroll") } }
-    func test06() { walk("way=wheelGone", "container=plain", "pause=100") }
+    private func both(_ ways: String...) {
+        for way in ways {
+            for from in [0, 30] { walk("way=\(way)", "container=scroll", "from=\(from)") }
+        }
+    }
+
+    func test01() { both("posSame", "posSameLater") }
+    func test02() { both("posHalf") }
+    func test03() { both("proxyVisible") }
+    func test04() { both("proxySame", "proxySameLater") }
 }
