@@ -2862,6 +2862,8 @@ builder.ConfigureTheme(theme => theme.FlowDirection = FlowDirection.LeftToRight)
   that has the language. An app that isn't made for it sets its theme's `FlowDirection` to `LeftToRight`.
 - ⚠️ On an Apple Watch the clock, the page's title, the toolbar and the back button don't follow a page's own `FlowDirection`, and the
   clock doesn't follow the theme's either: in a direction that isn't the app language's, it lies over the back button.
+- ⚠️ **Tiles:** Wear OS 5 and 6 draw every Tile from left to right, also on a watch in Arabic. The texts in it still run as their first
+  letter does.
 - ⚠️ **Digits:** .NET writes 0 to 9 in every culture. What the watch writes itself, its clock, the [dates and
   timers](#times-and-timers) of a `Label` and the number of a `Stepper`, has the digits of the user's region, such as ٣ in Egypt. For the
   same ones in a text of the app, take them from `CultureInfo.CurrentCulture.NumberFormat.NativeDigits`.
