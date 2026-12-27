@@ -70,7 +70,7 @@
     <CodesignEntitlements Condition="'$(CodesignEntitlements)' == '' And '$(WithWidget)' == 'true'">Platforms/watchOS/Widgets/Entitlements.plist</CodesignEntitlements>
   </PropertyGroup>
   <ItemGroup>
-    <WatchiousWatchOSExtension Include="Platforms/watchOS/Widgets" Condition="'$(WithWidget)' == 'true'" />
+    <WatchiousWatchOSExtension Include="Platforms/watchOS/Widgets" Condition="'$(WithWidget)' == 'both'" />
     <WatchiousWatchOSHostSource Include="Platforms/watchOS/CounterWidget.swift" />
     <_WatchiousRemoteProperty Include="WithWidget" Value="$(WithWidget)" />
   </ItemGroup>
