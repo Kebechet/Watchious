@@ -5,11 +5,12 @@ using Shouldly;
 
 namespace Watchious.Core.Tests;
 
-// The preview page's own script (Watchious.Preview's preview.js) with a stand-in for the browser, as a host like the others.
+// The preview page's own scripts (Watchious.Preview's preview.js, and what it needs) with a stand-in for the browser, as a host like
+// the others.
 public sealed class PreviewPage : IDisposable
 {
-    private static readonly string Script = File.ReadAllText(
-        Path.Combine(HostCoverageTests.FindRepositoryRoot(), "src", "Watchious.Preview", "wwwroot", "preview.js"));
+    private static readonly Dictionary<string, string> Scripts = new[] { "icons.js", "complications.js", "preview.js" }.ToDictionary(
+        name => name, name => File.ReadAllText(Path.Combine(HostCoverageTests.FindRepositoryRoot(), "src", "Watchious.Preview", "wwwroot", name)));
 
     private readonly Engine _engine = new();
 
@@ -19,7 +20,10 @@ public sealed class PreviewPage : IDisposable
         _engine.SetValue("decodeUtf8", (byte[] bytes) => Encoding.UTF8.GetString(bytes));
         using var fakeDom = new StreamReader(typeof(PreviewPage).Assembly.GetManifestResourceStream("FakeDom.js")!);
         _engine.Execute(fakeDom.ReadToEnd());
-        _engine.Execute(Script);
+        foreach (var script in Scripts.Values)
+        {
+            _engine.Execute(script);
+        }
     }
 
     // After the first batches of a golden file.
@@ -55,6 +59,12 @@ public sealed class PreviewPage : IDisposable
         _engine.SetValue("testNow", now.ToUnixTimeMilliseconds());
         _engine.Execute("Date.now = () => testNow; appLanguage = 'en-US'; isAmbient = testIsAmbient;");
         return _engine.Evaluate("[...nodes.values()].filter((node) => node.type === 'Label').map(labelText).join('|')").AsString();
+    }
+
+    // After a test has replaced what the script takes from the browser when it starts.
+    public void Reload(string script)
+    {
+        _engine.Execute(Scripts[script]);
     }
 
     // Of an expression that is a text.

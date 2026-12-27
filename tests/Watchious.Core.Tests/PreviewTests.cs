@@ -248,6 +248,32 @@ public class PreviewTests
     }
 
     // The page's script and styles, and the icon font that these name: they have to be there without a connection, too.
+    [Fact]
+    public async Task Session_SendsWhatTheWatchFacesShow()
+    {
+        // Arrange
+        var options = new WatchiousPreviewOptions { Url = "http://127.0.0.1:0", OpenBrowser = false };
+        await using var server = WatchiousPreview.Start(CounterApp.CreateWatchiousApp, options);
+        await server.StartAsync(TestContext.Current.CancellationToken);
+        using var socket = await ConnectAsync(server, "platform=watchos");
+
+        // Act
+        JsonElement complication;
+        do
+        {
+            var (type, message) = await ReceiveNextAsync(socket);
+            var json = type == WebSocketMessageType.Text ? JsonDocument.Parse(message).RootElement : default;
+            complication = json.ValueKind == JsonValueKind.Object && json.TryGetProperty("complication", out var found) ? found : default;
+        }
+        while (complication.ValueKind == JsonValueKind.Undefined || complication.GetProperty("id").GetString() != "taps");
+
+        // Assert
+        complication.GetProperty("platform").GetString().ShouldBe("watchos");
+        complication.GetProperty("types").GetArrayLength().ShouldBeGreaterThan(0);
+        var entry = JsonDocument.Parse(complication.GetProperty("data").GetString()!).RootElement.GetProperty("entries")[0];
+        entry.GetProperty("text").GetProperty("text").GetString().ShouldNotBeNullOrEmpty();
+    }
+
     private static async Task LoadEverythingAsync(WebApplication server, string path)
     {
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -421,7 +447,22 @@ public class PreviewTests
         return socket;
     }
 
+    // Past the sample's complications, which come whenever its services have them.
     private static async Task<byte[]> ReceiveAsync(ClientWebSocket socket, WebSocketMessageType type = WebSocketMessageType.Binary)
+    {
+        while (true)
+        {
+            var (receivedType, message) = await ReceiveNextAsync(socket);
+            var text = receivedType == WebSocketMessageType.Text ? Encoding.UTF8.GetString(message) : "";
+            if (!text.StartsWith("{\"complication\":", StringComparison.Ordinal))
+            {
+                receivedType.ShouldBe(type, text);
+                return message;
+            }
+        }
+    }
+
+    private static async Task<(WebSocketMessageType Type, byte[] Message)> ReceiveNextAsync(ClientWebSocket socket)
     {
         using var message = new MemoryStream();
         var buffer = new byte[8192];
@@ -435,8 +476,7 @@ public class PreviewTests
         }
         while (!result.EndOfMessage);
 
-        result.MessageType.ShouldBe(type, Encoding.UTF8.GetString(message.ToArray()));
-        return message.ToArray();
+        return (result.MessageType, message.ToArray());
     }
 
     private static Task ClickAsync(ClientWebSocket socket, HostTree tree, string buttonText)

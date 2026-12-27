@@ -25,7 +25,7 @@ struct ComplicationPlace: View {
     var body: some View {
         place
             .accessibilityElement(children: .combine)
-            .accessibilityLabel(ifSet: entry.description)
+            .description(entry.description)
     }
 
     @ViewBuilder
@@ -193,7 +193,7 @@ private struct ComplicationIcon: View {
 
 private extension View {
     @ViewBuilder
-    func accessibilityLabel(ifSet text: String?) -> some View {
+    func description(_ text: String?) -> some View {
         if let text {
             accessibilityLabel(text)
         } else {

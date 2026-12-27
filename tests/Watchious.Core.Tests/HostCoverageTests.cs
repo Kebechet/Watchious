@@ -169,7 +169,7 @@ public partial class HostCoverageTests
         // Arrange
         var swift = File.ReadAllText(Path.Combine(Root, "platforms", "watchOS", "Host", "Symbols.swift"));
         var kotlin = File.ReadAllText(Path.Combine(Root, "platforms", "WearOS", "host", "src", "main", "kotlin", "com", "kebechet", "watchious", "host", "Icons.kt"));
-        var preview = File.ReadAllText(Path.Combine(Root, "src", "Watchious.Preview", "wwwroot", "preview.js"));
+        var preview = File.ReadAllText(Path.Combine(Root, "src", "Watchious.Preview", "wwwroot", "icons.js"));
         var icons = Enum.GetNames<Icon>();
 
         // Act
@@ -190,7 +190,7 @@ public partial class HostCoverageTests
     {
         // Arrange
         var kotlin = File.ReadAllText(Path.Combine(Root, "platforms", "WearOS", "host", "src", "main", "kotlin", "com", "kebechet", "watchious", "host", "Icons.kt"));
-        var preview = File.ReadAllText(Path.Combine(Root, "src", "Watchious.Preview", "wwwroot", "preview.js"));
+        var preview = File.ReadAllText(Path.Combine(Root, "src", "Watchious.Preview", "wwwroot", "icons.js"));
 
         // Act
         var onTheWatch = Regex.Matches(kotlin, @"""(\w+)"" -> Icons\.AutoMirrored").Select(match => match.Groups[1].Value);

@@ -1,7 +1,7 @@
 "use strict";
 
 // What stands beside the watch, on the preview's and on live mode's page: the controls of simulation.html, each for one of
-// PreviewSettings.cs, the app's notifications, and the phone.
+// PreviewSettings.cs, the app's notifications, the phone, and the watch face (complications.js).
 window.watchiousSimulation = (() => {
     const controls = [...document.querySelectorAll("[data-setting]")];
     const names = [...new Set(controls.map((control) => control.dataset.setting))];
@@ -177,6 +177,15 @@ window.watchiousSimulation = (() => {
         send({ phone: { kind, values } });
     };
 
+    // The app comes to the front, as after a tap on the watch face.
+    window.watchiousComplications.onTap((route) => {
+        set("ambient", "false");
+        set("app", "Active");
+        if (route !== null) {
+            send({ route });
+        }
+    });
+
     function showDelivery({ kind, values, isFromWatch, note }) {
         const entry = part("li", isFromWatch ? "from-watch" : "from-phone", "");
         entry.append(part("strong", "", `${isFromWatch ? "Watch" : "Phone"}: ${deliveryNames[kind] ?? kind}`), part("code", "", values));
@@ -211,6 +220,8 @@ window.watchiousSimulation = (() => {
                 removeNotification(message.goneNotification);
             } else if (message.phone) {
                 showDelivery(message.phone);
+            } else if (message.complication) {
+                window.watchiousComplications.show(message.complication);
             } else {
                 return false;
             }
