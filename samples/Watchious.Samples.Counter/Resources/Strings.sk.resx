@@ -33,6 +33,12 @@
   <data name="BreakEndsIn" xml:space="preserve">
     <value>Koniec o {0}</value>
   </data>
+  <data name="OfGoal" xml:space="preserve">
+    <value>z {0}</value>
+  </data>
+  <data name="Summary" xml:space="preserve">
+    <value>Súhrn</value>
+  </data>
   <data name="NoBreak" xml:space="preserve">
     <value>Žiadna prestávka</value>
   </data>

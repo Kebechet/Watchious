@@ -1,19 +1,19 @@
 using System.Text;
 
-namespace Watchious.Doctor.Complications;
+namespace Watchious.Doctor.Glance;
 
-/// <summary>Writes what a watch reads of the app's complications without starting the app.</summary>
-public static class ComplicationCommand
+/// <summary>Writes what a watch reads of the app's complications and cards without starting the app.</summary>
+public static class GlanceCommand
 {
-    public static void Run(ComplicationSettings settings)
+    public static void Run(GlanceSettings settings)
     {
-        var files = settings.Platform == "watchOS" ? WatchOSComplicationFiles.Create(settings) : WearOSComplicationFiles.Create(settings);
+        var files = settings.Platform == "watchOS" ? WatchOSGlanceFiles.Create(settings) : WearOSGlanceFiles.Create(settings);
         foreach (var (name, content) in files)
         {
             WriteIfChanged(Path.Combine(settings.Output, name), content.ReplaceLineEndings("\n"));
         }
 
-        // Those of a complication or a language that the project had before.
+        // Those of a complication, a card or a language that the project had before.
         var written = files.Keys.Select(name => Path.GetFullPath(Path.Combine(settings.Output, name))).ToHashSet();
         foreach (var file in Directory.EnumerateFiles(settings.Output, "*", SearchOption.AllDirectories).ToList())
         {

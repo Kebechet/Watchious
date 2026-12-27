@@ -75,8 +75,8 @@
     <_WatchiousRemoteProperty Include="WithWidget" Value="$(WithWidget)" />
   </ItemGroup>
 
-  <!-- What the app shows on a watch face, written in C# (TapsComplication.cs, BreakComplication.cs). They have an App Group and an
-       extension of their own on the Apple Watch, so they go with the widget. -->
+  <!-- What the app shows on a watch face, and as a Tile and in the Smart Stack, written in C# (TapsComplication.cs, BreakComplication.cs,
+       TodayCard.cs). They have an App Group and an extension of their own on the Apple Watch, so they go with the widget. -->
   <ItemGroup Condition="'$(WithWidget)' == 'true' Or '$(TargetFramework)' != '$(WatchiousAppDotNet)-watchos'">
     <WatchiousComplication Include="taps" Title="Taps" Description="The taps on the app's first page, toward a goal." Types="ShortText;LongText;RangedValue;GoalProgress"
                            Icon="Plus" PreviewText="12" PreviewValue="0.6" />
@@ -85,6 +85,9 @@
     <WatchiousComplication Include="break" Title="Break" Description="What is left of your break." Types="ShortText;LongText" Icon="Timer" PreviewText="4:59" />
     <WatchiousComplication Include="break" Language="sk" Title="Prestávka" Description="Koľko zostáva do konca prestávky." />
     <WatchiousComplication Include="break" Language="ar" Title="استراحة" Description="ما تبقى من الاستراحة." />
+    <WatchiousGlanceCard Include="today" Title="Today" Description="Your taps, and what is left of your break." Icon="Plus" PreviewText="12" PreviewValue="0.6" PreviewImage="watchious_logo" />
+    <WatchiousGlanceCard Include="today" Language="sk" Title="Dnes" Description="Tvoje ťuknutia a čas do konca prestávky." />
+    <WatchiousGlanceCard Include="today" Language="ar" Title="اليوم" Description="نقراتك وما تبقى من الاستراحة." />
   </ItemGroup>
 
   <!-- The app's name in the other languages of its texts (Watchious.Samples.Counter, Resources). -->

@@ -28,6 +28,8 @@ internal abstract class GlanceContents : IHostedService, IDisposable
 
     protected abstract string AddMethod { get; }
 
+    protected abstract string ProviderName { get; }
+
     // Those of the app's project. Null where nothing was built with it, as in a test.
     protected abstract IEnumerable<string>? DeclaredIds { get; }
 
@@ -55,7 +57,7 @@ internal abstract class GlanceContents : IHostedService, IDisposable
         foreach (var id in _turns.Keys.Where(id => _updatesAllAtStart || GlanceStamp.Read(_surface.Read(id)) != stamp))
         {
             // The app's start doesn't wait for them, and nobody but the app's error path hears of a provider that fails.
-            _ = Task.Run(() => events.RunAsync(() => UpdateAsync(id, _stopping.Token), $"The provider of the {Noun} {id}"), CancellationToken.None);
+            _ = Task.Run(() => events.RunAsync(() => UpdateAsync(id, _stopping.Token), $"{ProviderName} of {id}"), CancellationToken.None);
         }
 
         return Task.CompletedTask;

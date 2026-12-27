@@ -1,6 +1,7 @@
 @page "/"
 @using Watchious.Glance
 @inject IComplications Complications
+@inject IGlanceCards Cards
 @inject INavigation Navigation
 @inject IPreferences Preferences
 @inject IStringLocalizer<Strings> Texts
@@ -80,6 +81,7 @@
         CounterWidget.Show(count);
         TapsComplication.Save(Preferences, count);
         await Complications.UpdateAsync(TapsComplication.Id);
+        await Cards.UpdateAsync(TodayCard.Id);
     }
 
     private Task ShowSummaryAsync()

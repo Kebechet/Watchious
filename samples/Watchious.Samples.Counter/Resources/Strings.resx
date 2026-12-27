@@ -33,6 +33,12 @@
   <data name="BreakEndsIn" xml:space="preserve">
     <value>Back in {0}</value>
   </data>
+  <data name="OfGoal" xml:space="preserve">
+    <value>of {0}</value>
+  </data>
+  <data name="Summary" xml:space="preserve">
+    <value>Summary</value>
+  </data>
   <data name="NoBreak" xml:space="preserve">
     <value>No break</value>
   </data>

@@ -17,12 +17,14 @@ public final class WatchiousGlanceUpdates extends BroadcastReceiver {
 
     @Override
     public void onReceive(@NonNull Context context, @NonNull Intent intent) {
+        // AndroidX binds a service of the system, which a receiver's own context refuses.
+        Context app = context.getApplicationContext();
         String id = intent.getStringExtra("id");
         if (CARDS.equals(intent.getStringExtra("kind"))) {
-            TileService.getUpdater(context).requestUpdate(findService("Card_" + id));
+            TileService.getUpdater(app).requestUpdate(findService("Card_" + id));
         } else {
-            ComponentName service = new ComponentName(context, WatchiousGlanceUpdates.class.getPackageName() + ".Complication_" + id);
-            ComplicationDataSourceUpdateRequester.create(context, service).requestUpdateAll();
+            ComponentName service = new ComponentName(app, WatchiousGlanceUpdates.class.getPackageName() + ".Complication_" + id);
+            ComplicationDataSourceUpdateRequester.create(app, service).requestUpdateAll();
         }
     }
 

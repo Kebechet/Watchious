@@ -14,6 +14,8 @@ internal sealed class Complications(
 
     protected override string AddMethod => nameof(WatchiousAppBuilderExtensions.AddComplication);
 
+    protected override string ProviderName => nameof(IComplicationProvider);
+
     protected override IEnumerable<string>? DeclaredIds => declarations?.Select(declaration => declaration.Id);
 
     protected override async Task<string> CreateDataAsync(

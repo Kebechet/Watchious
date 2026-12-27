@@ -20,9 +20,9 @@
       "value": 6240,
       "from": 0,
       "through": 10000,
-      "icon": "Walk",
       "description": "6,240 steps",
-      "route": "/steps/6240"
+      "route": "/steps/6240",
+      "icon": "Walk"
     },
     {
       "text": {

@@ -37,7 +37,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 
-// With tests/complications/entries.json, which ComplicationTests.cs records.
+// With tests/glance/complications.json, which ComplicationTests.cs records.
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 36)
 public final class ComplicationAnswerTest {
@@ -49,7 +49,7 @@ public final class ComplicationAnswerTest {
 
     @Before
     public void setUp() throws Exception {
-        entries = ComplicationEntry.readAll(new String(Files.readAllBytes(Paths.get(System.getProperty("watchious.complications")))));
+        entries = ComplicationEntry.readAll(new String(Files.readAllBytes(Paths.get(System.getProperty("watchious.glance"), "complications.json"))));
         ComponentName activity = new ComponentName(app, "MainActivity");
         IntentFilter launcher = new IntentFilter(Intent.ACTION_MAIN);
         launcher.addCategory(Intent.CATEGORY_LAUNCHER);

@@ -118,7 +118,7 @@ public static class WatchiousPreview
         var notificationSchedule = PreviewWatch.NewSchedule();
         web.MapGet("/", () => Results.Content(PageResources.ReadWithSimulation("index.html", options.SimulationDirectory), "text/html"));
         web.MapGet("/watches", () => Results.Content(PageResources.Read("watches.html"), "text/html"));
-        web.MapPageResources("icons.js", "complications.js", "simulation.js", "preview.js", "watches.js", "preview.css", PageResources.IconFont);
+        web.MapPageResources("icons.js", "glance.js", "simulation.js", "preview.js", "watches.js", "preview.css", PageResources.IconFont);
         web.MapRunningCode();
         web.MapGet("/images/{name}", (string name) => PreviewImages.Find(options.ImagesDirectory, name));
         web.MapGet("/fonts/{name}", (string name) => PreviewFonts.Find(options.FontsDirectory, name));

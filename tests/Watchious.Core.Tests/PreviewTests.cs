@@ -247,9 +247,10 @@ public class PreviewTests
         await LoadEverythingAsync(server, "/token/");
     }
 
-    // The page's script and styles, and the icon font that these name: they have to be there without a connection, too.
-    [Fact]
-    public async Task Session_SendsWhatTheWatchFacesShow()
+    [Theory]
+    [InlineData("complication", "taps")]
+    [InlineData("card", "today")]
+    public async Task Session_SendsWhatTheWatchShowsOutsideOfTheApp(string kind, string id)
     {
         // Arrange
         var options = new WatchiousPreviewOptions { Url = "http://127.0.0.1:0", OpenBrowser = false };
@@ -258,22 +259,22 @@ public class PreviewTests
         using var socket = await ConnectAsync(server, "platform=watchos");
 
         // Act
-        JsonElement complication;
+        JsonElement shown;
         do
         {
             var (type, message) = await ReceiveNextAsync(socket);
             var json = type == WebSocketMessageType.Text ? JsonDocument.Parse(message).RootElement : default;
-            complication = json.ValueKind == JsonValueKind.Object && json.TryGetProperty("complication", out var found) ? found : default;
+            shown = json.ValueKind == JsonValueKind.Object && json.TryGetProperty(kind, out var found) ? found : default;
         }
-        while (complication.ValueKind == JsonValueKind.Undefined || complication.GetProperty("id").GetString() != "taps");
+        while (shown.ValueKind == JsonValueKind.Undefined || shown.GetProperty("id").GetString() != id);
 
         // Assert
-        complication.GetProperty("platform").GetString().ShouldBe("watchos");
-        complication.GetProperty("types").GetArrayLength().ShouldBeGreaterThan(0);
-        var entry = JsonDocument.Parse(complication.GetProperty("data").GetString()!).RootElement.GetProperty("entries")[0];
-        entry.GetProperty("text").GetProperty("text").GetString().ShouldNotBeNullOrEmpty();
+        shown.GetProperty("platform").GetString().ShouldBe("watchos");
+        var entry = JsonDocument.Parse(shown.GetProperty("data").GetString()!).RootElement.GetProperty("entries")[0];
+        entry.GetProperty("title").GetProperty("text").GetString().ShouldBe("Taps");
     }
 
+    // The page's script and styles, and the icon font that these name: they have to be there without a connection, too.
     private static async Task LoadEverythingAsync(WebApplication server, string path)
     {
         var cancellationToken = TestContext.Current.CancellationToken;
@@ -447,14 +448,14 @@ public class PreviewTests
         return socket;
     }
 
-    // Past the sample's complications, which come whenever its services have them.
+    // Past the sample's complications and cards, which come whenever its services have them.
     private static async Task<byte[]> ReceiveAsync(ClientWebSocket socket, WebSocketMessageType type = WebSocketMessageType.Binary)
     {
         while (true)
         {
             var (receivedType, message) = await ReceiveNextAsync(socket);
             var text = receivedType == WebSocketMessageType.Text ? Encoding.UTF8.GetString(message) : "";
-            if (!text.StartsWith("{\"complication\":", StringComparison.Ordinal))
+            if (!text.StartsWith("{\"complication\":", StringComparison.Ordinal) && !text.StartsWith("{\"card\":", StringComparison.Ordinal))
             {
                 receivedType.ShouldBe(type, text);
                 return message;

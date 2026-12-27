@@ -21,6 +21,8 @@ internal sealed class GlanceCards(
 
     protected override string AddMethod => nameof(WatchiousAppBuilderExtensions.AddGlanceCard);
 
+    protected override string ProviderName => nameof(IGlanceCardProvider);
+
     protected override IEnumerable<string>? DeclaredIds => declaredIds;
 
     protected override async Task<string> CreateDataAsync(

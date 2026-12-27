@@ -6,7 +6,7 @@
 #
 # First the host's tree on the Mac itself (platforms/watchOS/Tests), then the whole host in the watchOS simulator, which draws
 # the files and reports the attributes that no control reads (Tests/Simulator/GoldenRuntime.swift). It also draws the complications
-# of Kebechet.Watchious.Glance (Tests/Simulator/ComplicationPictures.swift).
+# and the cards of Kebechet.Watchious.Glance (Tests/Simulator/GlancePictures.swift).
 #
 # Without a simulator, it draws them on the smallest and on the largest watch and with the largest text, and compares them with
 # the pictures in tests/screenshots/watchos. Those are of one watchOS version, whose simulator has to be installed. The ones
@@ -64,7 +64,7 @@ draw() {
     : > "$RESULT"
     # The app shows times of the day.
     SIMCTL_CHILD_TZ=UTC bash "$TOOLS/run-watch-app.sh" simulator "$WORK/WatchiousLive.app" "$BUNDLE_ID" "$1" \
-        "--watchious-golden=$ROOT/tests/golden" "--watchious-complications=$ROOT/tests/complications/entries.json" "--watchious-result=$RESULT" "${@:2}"
+        "--watchious-golden=$ROOT/tests/golden" "--watchious-glance=$ROOT/tests/glance" "--watchious-result=$RESULT" "${@:2}"
     for _ in $(seq 450); do
         grep -qx done "$RESULT" && break
         sleep 2

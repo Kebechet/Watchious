@@ -392,7 +392,7 @@ public class LiveTests
         return page;
     }
 
-    // Without the app's complications, which come whenever it has asked for their entries.
+    // Without the app's complications and cards, which come whenever it has asked for their entries.
     private static async Task<JsonElement> ReceiveAsync(ClientWebSocket page, CancellationToken cancellationToken)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
@@ -403,7 +403,7 @@ public class LiveTests
             var result = await page.ReceiveAsync(buffer, timeout.Token);
             result.EndOfMessage.ShouldBeTrue();
             var message = JsonDocument.Parse(buffer.AsMemory(0, result.Count)).RootElement;
-            if (!message.TryGetProperty("complication", out _))
+            if (!message.TryGetProperty("complication", out _) && !message.TryGetProperty("card", out _))
             {
                 return message;
             }

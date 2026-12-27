@@ -147,7 +147,7 @@ final class GoldenRuntime: @unchecked Sendable {
 
         if let pictures {
             problems += DispatchQueue.main.sync {
-                MainActor.assumeIsolated { ComplicationPictures.compare(with: pictures, from: URL(filePath: Self.argument("complications"))) }
+                MainActor.assumeIsolated { GlancePictures.compare(with: pictures, from: URL(filePath: Self.argument("glance"))) }
             }
         }
         problems += DispatchQueue.main.sync { unexpectedEvents }

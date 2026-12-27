@@ -2,6 +2,8 @@ package com.kebechet.watchious.glance
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
 import androidx.wear.protolayout.ActionBuilders
 import androidx.wear.protolayout.DimensionBuilders.dp
 import androidx.wear.protolayout.DimensionBuilders.expand
@@ -143,8 +145,8 @@ internal class CardTile(private val context: Context, private val label: String,
 
     private fun MaterialScope.ring(card: CardEntry): LayoutElement {
         val ring = circularProgressIndicator(staticProgress = card.progress)
-        val picture = card.icon?.let(::createImage) ?: return ring
-        return constructGraphic(mainContent = { ring }, iconContent = { icon(picture) })
+        val picture = card.icon?.let { createImage(it, colorScheme.primary) } ?: return ring
+        return constructGraphic(mainContent = { ring }, iconContent = { icon(picture, tintColor = colorScheme.primary) })
     }
 
     private fun MaterialScope.body(body: GlanceText, icon: GlanceIcon?, colors: CardColors): LayoutElement {
@@ -161,7 +163,7 @@ internal class CardTile(private val context: Context, private val label: String,
             horizontalAlignment = if (icon != null) HORIZONTAL_ALIGN_START else HORIZONTAL_ALIGN_CENTER,
             verticalAlignment = VERTICAL_ALIGN_CENTER,
         )
-        val picture = icon?.let(::createImage) ?: return text
+        val picture = icon?.let { createImage(it, colors.secondaryIconColor) } ?: return text
         return row(
             icon(picture, width = dp(24f), height = dp(24f), tintColor = colors.secondaryIconColor),
             spacer(width = dp(8f)),
@@ -176,7 +178,7 @@ internal class CardTile(private val context: Context, private val label: String,
         column(*rows.map { cardRow(it, colors) }.toTypedArray(), width = expand(), height = expand())
 
     private fun MaterialScope.cardRow(row: CardEntry.Row, colors: CardColors): LayoutElement {
-        val picture = row.icon?.let(::createImage)
+        val picture = row.icon?.let { createImage(it, colors.secondaryIconColor) }
         val parts = buildList {
             if (picture != null) {
                 add(icon(picture, width = dp(16f), height = dp(16f), tintColor = colors.secondaryIconColor))
@@ -200,7 +202,7 @@ internal class CardTile(private val context: Context, private val label: String,
     }
 
     private fun MaterialScope.centeredIcon(icon: GlanceIcon?, colors: CardColors): LayoutElement {
-        val picture = icon?.let(::createImage) ?: createImage(GlanceIcon.getAppDrawable(context))
+        val picture = icon?.let { createImage(it, colors.secondaryIconColor) } ?: createImage(GlanceIcon.getAppDrawable(context))
         return icon(picture, width = dp(32f), height = dp(32f), tintColor = colors.secondaryIconColor)
     }
 
@@ -224,7 +226,7 @@ internal class CardTile(private val context: Context, private val label: String,
 
     private fun MaterialScope.edgeButton(button: CardEntry.Button): LayoutElement {
         val onClick = open(button.route, "button")
-        val picture = button.icon?.let(::createImage)
+        val picture = button.icon?.let { createImage(it, colorScheme.onPrimary) }
         return if (picture != null) {
             iconEdgeButton(onClick, LayoutModifier.contentDescription(button.text)) { icon(picture) }
         } else {
@@ -234,7 +236,7 @@ internal class CardTile(private val context: Context, private val label: String,
 
     private fun MaterialScope.button(button: CardEntry.Button, id: String): LayoutElement {
         val onClick = open(button.route, id)
-        val picture = button.icon?.let(::createImage)
+        val picture = button.icon?.let { createImage(it, colorScheme.onPrimary) }
         return if (picture != null) {
             iconButton(onClick, { icon(picture) }, LayoutModifier.contentDescription(button.text), width = expand(), height = expand())
         } else {
@@ -255,13 +257,17 @@ internal class CardTile(private val context: Context, private val label: String,
 
     private fun join(first: DynamicString, second: DynamicString) = first.concat(DynamicString.constant(", ")).concat(second)
 
-    private fun createImage(icon: GlanceIcon): ImageResource? {
+    // A Tile gives its colors only to the app's drawables, so the icons that are drawn here have theirs already.
+    private fun createImage(icon: GlanceIcon, color: LayoutColor): ImageResource? {
         val drawable = icon.getDrawable(context)
         if (drawable != 0) {
             return createImage(drawable)
         }
+        val shape = icon.draw(context, ICON_PIXELS)?.extractAlpha() ?: return null
+        val picture = Bitmap.createBitmap(ICON_PIXELS, ICON_PIXELS, Bitmap.Config.ARGB_8888)
+        Canvas(picture).drawBitmap(shape, 0f, 0f, Paint().apply { this.color = color.staticArgb })
         val bytes = ByteArrayOutputStream()
-        icon.draw(context, ICON_PIXELS)?.compress(Bitmap.CompressFormat.PNG, 100, bytes) ?: return null
+        picture.compress(Bitmap.CompressFormat.PNG, 100, bytes)
         return imageResource(inlineImage = inlineImageResource(bytes.toByteArray(), ICON_PIXELS, ICON_PIXELS))
     }
 

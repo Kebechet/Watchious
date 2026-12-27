@@ -11,8 +11,13 @@ namespace Watchious.Samples.Counter;
 public sealed class TapsComplication(IPreferences preferences, IStringLocalizer<Strings> texts) : IComplicationProvider
 {
     public const string Id = "taps";
+    public const int Goal = 20;
     private const string CountKey = "taps";
-    private const int Goal = 20;
+
+    public static int Load(IPreferences preferences)
+    {
+        return preferences.Get(CountKey, 0);
+    }
 
     public static void Save(IPreferences preferences, int count)
     {
@@ -21,7 +26,7 @@ public sealed class TapsComplication(IPreferences preferences, IStringLocalizer<
 
     public Task<IReadOnlyList<ComplicationEntry>> GetEntriesAsync(CancellationToken cancellationToken)
     {
-        var count = preferences.Get(CountKey, 0);
+        var count = Load(preferences);
         IReadOnlyList<ComplicationEntry> entries =
         [
             new(count.ToString(CultureInfo.CurrentCulture))

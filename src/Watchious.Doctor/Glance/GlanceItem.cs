@@ -1,10 +1,10 @@
 using System.Globalization;
 using System.Text.Json.Nodes;
 
-namespace Watchious.Doctor.Complications;
+namespace Watchious.Doctor.Glance;
 
-/// <summary>A WatchiousComplication item of the project. One with a language has only its texts.</summary>
-public sealed record ComplicationItem(string Id)
+/// <summary>A WatchiousComplication or a WatchiousGlanceCard item of the project. One with a language has only its texts.</summary>
+public sealed record GlanceItem(string Id, bool IsCard)
 {
     public string? Language { get; init; }
 
@@ -12,7 +12,7 @@ public sealed record ComplicationItem(string Id)
 
     public string? Description { get; init; }
 
-    /// <summary>ShortText, LongText, RangedValue, GoalProgress and Icon.</summary>
+    /// <summary>ShortText, LongText, RangedValue, GoalProgress and Icon. None for a card.</summary>
     public IReadOnlyList<string> Types { get; init; } = [];
 
     public string? Icon { get; init; }
@@ -27,10 +27,13 @@ public sealed record ComplicationItem(string Id)
 
     public string? PreviewValue { get; init; }
 
-    internal static ComplicationItem Read(string line)
+    /// <summary>One of the app's images, for a Tile in the watch's list.</summary>
+    public string? PreviewImage { get; init; }
+
+    internal static GlanceItem Read(string line, bool isCard)
     {
         var fields = line.Split('\t');
-        return new ComplicationItem(fields[0])
+        return new GlanceItem(fields[0], isCard)
         {
             Language = Field(1),
             Types = Field(2)?.Split('+') ?? [],
@@ -42,6 +45,7 @@ public sealed record ComplicationItem(string Id)
             Image = Field(8),
             PreviewText = Field(9),
             PreviewValue = Field(10),
+            PreviewImage = Field(11),
         };
 
         string? Field(int index)
@@ -50,15 +54,18 @@ public sealed record ComplicationItem(string Id)
         }
     }
 
-    /// <summary>What the watch's list of complications shows, in the form that the app writes (ComplicationData.cs).</summary>
+    /// <summary>
+    /// What the watch's list of complications or widgets shows, in the form that the app writes (ComplicationData.cs, GlanceCardData.cs).
+    /// </summary>
     internal string CreatePreview()
     {
+        var hasRing = IsCard ? PreviewValue is not null : Types.Contains("RangedValue") || Types.Contains("GoalProgress");
         var entry = new JsonObject
         {
-            ["text"] = new JsonObject { ["text"] = PreviewText ?? "--" },
+            [!IsCard ? "text" : hasRing ? "valueText" : "body"] = new JsonObject { ["text"] = PreviewText ?? "--" },
             ["title"] = new JsonObject { ["text"] = Title },
         };
-        if (Types.Contains("RangedValue") || Types.Contains("GoalProgress"))
+        if (hasRing)
         {
             entry["value"] = PreviewValue is null ? 0.7 : double.Parse(PreviewValue, CultureInfo.InvariantCulture);
             entry["from"] = 0;

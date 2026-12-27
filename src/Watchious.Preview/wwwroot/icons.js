@@ -1,6 +1,6 @@
 "use strict";
 
-// The icons of both watches, for preview.js and complications.js.
+// The icons of both watches, for preview.js and glance.js.
 window.watchiousIcons = (() => {
     // The shared icons (Watchious.Controls.Icon) as Material icons, which stand in for the SF Symbols in the watchOS frame too: Apple's
     // license allows those only on its own platforms.

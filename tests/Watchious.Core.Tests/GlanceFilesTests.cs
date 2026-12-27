@@ -1,18 +1,18 @@
 using System.Xml.Linq;
 using Shouldly;
-using Watchious.Doctor.Complications;
+using Watchious.Doctor.Glance;
 using Watchious.Glance;
 using Xunit;
 
 namespace Watchious.Core.Tests;
 
-// What the build writes for the watches from the project's WatchiousComplication items: src/Watchious.Glance/build and
-// src/Watchious.Doctor/Complications.
-public sealed class ComplicationFilesTests : IDisposable
+// What the build writes for the watches from the project's WatchiousComplication and WatchiousGlanceCard items: src/Watchious.Glance/build
+// and src/Watchious.Doctor/Glance.
+public sealed class GlanceFilesTests : IDisposable
 {
     private static readonly XNamespace Android = "http://schemas.android.com/apk/res/android";
 
-    private readonly string _folder = Directory.CreateTempSubdirectory("watchious-complications-").FullName;
+    private readonly string _folder = Directory.CreateTempSubdirectory("watchious-glance-").FullName;
 
     public void Dispose()
     {
@@ -24,8 +24,8 @@ public sealed class ComplicationFilesTests : IDisposable
     {
         // Act
         Write("Wear OS",
-            "steps\t\tShortText+RangedValue\tSteps & floors\tYour day.\tWalk\t\t\t\t6,240\t0.6",
-            "steps\tsk\t\tKroky \"dnes\"\tTvoj deň.\t\t\t\t\t6 240\t");
+            "complication=steps\t\tShortText+RangedValue\tSteps & floors\tYour day.\tWalk\t\t\t\t6,240\t0.6",
+            "complication=steps\tsk\t\tKroky \"dnes\"\tTvoj deň.\t\t\t\t\t6 240\t");
 
         // Assert
         var services = Read("services.xml");
@@ -39,15 +39,48 @@ public sealed class ComplicationFilesTests : IDisposable
         service.Attribute(Android + "permission")!.Value.ShouldBe("com.google.android.wearable.permission.BIND_COMPLICATION_PROVIDER");
         services.ShouldContain("""SUPPORTED_TYPES" android:value="SHORT_TEXT,RANGED_VALUE" """);
         Read("java/com/kebechet/watchious/glance/Complication_steps.java").ShouldContain("super(\"steps\");");
-        ReadText("res/values/watchious_complications.xml", "steps_title").ShouldBe("\"Steps & floors\"");
-        ReadText("res/values-b+sk/watchious_complications.xml", "steps_title").ShouldBe("\"Kroky \\\"dnes\\\"\"");
+        ReadText("values", "complication_steps_title").ShouldBe("\"Steps & floors\"");
+        ReadText("values-b+sk", "complication_steps_title").ShouldBe("\"Kroky \\\"dnes\\\"\"");
+    }
+
+    [Fact]
+    public void WearOS_GetsATileForACard_AlsoBesideAComplicationWithItsId()
+    {
+        // Act
+        Write("Wear OS",
+            "complication=steps\t\tShortText\tSteps",
+            "card=steps\t\t\tSteps today\tYour steps.\tWalk\t\t\t\t6,240\t0.6",
+            "card=steps\tsk\t\tKroky dnes",
+            "card=week\t\t\tWeek\t\t\t\t\tlogo\t\t\tweek_preview");
+
+        // Assert
+        var application = XElement.Parse($"<services xmlns:android=\"{Android}\">{Read("services.xml")}</services>");
+        application.Elements("service").Select(service => service.Attribute(Android + "name")!.Value.Split('.')[^1])
+            .ShouldBe(["Complication_steps", "Card_steps", "Card_week"]);
+        var steps = application.Elements("service").ElementAt(1);
+        steps.Attribute(Android + "process")!.Value.ShouldBe(":glance");
+        steps.Attribute(Android + "label")!.Value.ShouldBe("@string/watchious_card_steps_title");
+        steps.Attribute(Android + "description")!.Value.ShouldBe("@string/watchious_card_steps_description");
+        steps.Attribute(Android + "permission")!.Value.ShouldBe("com.google.android.wearable.permission.BIND_TILE_PROVIDER");
+        steps.Descendants("action").Single().Attribute(Android + "name")!.Value.ShouldBe("androidx.wear.tiles.action.BIND_TILE_PROVIDER");
+        steps.Element("meta-data")!.Attribute(Android + "resource")!.Value.ShouldBe("@drawable/watchious_card_steps_preview");
+        var week = application.Elements("service").Last();
+        week.Attribute(Android + "icon")!.Value.ShouldBe("@drawable/logo");
+        week.Element("meta-data")!.Attribute(Android + "resource")!.Value.ShouldBe("@drawable/week_preview");
+        Read("java/com/kebechet/watchious/glance/Card_steps.java").ShouldContain("class Card_steps extends WatchiousCardService");
+        ReadText("values", "complication_steps_title").ShouldBe("\"Steps\"");
+        ReadText("values", "card_steps_title").ShouldBe("\"Steps today\"");
+        ReadText("values", "card_steps_description").ShouldBe("\"Your steps.\"");
+        ReadText("values", "card_week_description").ShouldBe("\"Week\"");
+        ReadText("values-b+sk", "card_steps_title").ShouldBe("\"Kroky dnes\"");
+        ReadText("values-b+sk", "card_steps_description").ShouldBe("\"Your steps.\"");
     }
 
     [Fact]
     public void Preview_IsAnEntryThatTheWatchReads()
     {
         // Act
-        Write("Wear OS", "steps\t\tShortText+RangedValue\tSteps\t\tWalk\tfigure.walk\tDirectionsWalk\tsteps\t6,240\t0.6", "steps\tsk\t\tKroky\t\t\t\t\t\t6 240\t");
+        Write("Wear OS", "complication=steps\t\tShortText+RangedValue\tSteps\t\tWalk\tfigure.walk\tDirectionsWalk\tsteps\t6,240\t0.6", "complication=steps\tsk\t\tKroky\t\t\t\t\t\t6 240\t");
 
         // Assert
         var preview = ReadPreview("values");
@@ -69,18 +102,18 @@ public sealed class ComplicationFilesTests : IDisposable
     public void WatchOS_GetsAWidgetForEach_InBundlesThatSwiftUITakes()
     {
         // Act
-        Write("watchOS", [.. Enumerable.Range(1, 20).Select(number => $"c{number}\t\tShortText+GoalProgress\tNumber {number}")]);
+        Write("watchOS", [.. Enumerable.Range(1, 20).Select(number => $"complication=c{number}\t\tShortText+GoalProgress\tNumber {number}")]);
 
         // Assert
-        var swift = Read("Complications.swift");
+        var swift = Read("GlanceBundle.swift");
         swift.Split("@main").Length.ShouldBe(2);
-        swift.ShouldContain("let complicationAppGroup = \"group.com.example.app\"");
+        swift.ShouldContain("let glanceAppGroup = \"group.com.example.app\"");
         swift.ShouldContain("""
-            struct Complications2: WidgetBundle {
+            struct GlanceBundle2: WidgetBundle {
                 var body: some Widget {
                     Complication_c10()
             """.ReplaceLineEndings("\n"));
-        swift.ShouldContain("        Complication_c18()\n        Complications3().body\n    }");
+        swift.ShouldContain("        Complication_c18()\n        GlanceBundle3().body\n    }");
         swift.ShouldContain("        Complication_c19()\n        Complication_c20()\n    }");
         swift.ShouldContain("makeComplication(\"c20\", types: [.shortText, .goalProgress])");
     }
@@ -89,31 +122,44 @@ public sealed class ComplicationFilesTests : IDisposable
     public void WatchOS_GetsTheAppGroupAndTheTextsOfEachLanguage()
     {
         // Act
-        Write("watchOS", "steps\t\tShortText\tSteps\tYour steps < 10,000.\tWalk", "steps\tpt-BR\t\tPassos\t");
+        Write("watchOS",
+            "complication=steps\t\tShortText\tSteps\tYour steps < 10,000.\tWalk", "complication=steps\tpt-BR\t\tPassos\t",
+            "card=steps\t\t\tSteps today\t\tWalk\t\t\t\t6,240\t0.6", "card=week\t\t\tWeek\t\t\t\t\t\tThree workouts");
 
         // Assert
         ReadPropertyList("Entitlements.plist")["com.apple.security.application-groups"].ShouldBe("group.com.example.app");
         ReadPropertyList("Info.plist")["CFBundleDevelopmentRegion"].ShouldBe("en");
         var english = ReadPropertyList("en.lproj/Localizable.strings");
-        english["steps_title"].ShouldBe("Steps");
-        english["steps_description"].ShouldBe("Your steps < 10,000.");
-        ComplicationData.Read(english["steps_preview"])!.Entries.Single().Icon.ShouldBe("Walk");
+        english["complications.steps.title"].ShouldBe("Steps");
+        english["complications.steps.description"].ShouldBe("Your steps < 10,000.");
+        ComplicationData.Read(english["complications.steps.preview"])!.Entries.Single().Icon.ShouldBe("Walk");
+        english["cards.steps.title"].ShouldBe("Steps today");
+        english["cards.steps.description"].ShouldBe("Steps today");
+        var steps = GlanceCardData.Read(english["cards.steps.preview"])!.Entries.Single();
+        steps.Title.Text.ShouldBe("Steps today");
+        steps.ValueText!.Text.ShouldBe("6,240");
+        steps.Value.ShouldBe(0.6);
+        steps.Through.ShouldBe(1);
+        var week = GlanceCardData.Read(english["cards.week.preview"])!.Entries.Single();
+        week.Body!.Text.ShouldBe("Three workouts");
+        week.Value.ShouldBeNull();
+        Read("GlanceBundle.swift").ShouldContain("makeCard(\"week\")");
         var portuguese = ReadPropertyList("pt-BR.lproj/Localizable.strings");
-        portuguese["steps_title"].ShouldBe("Passos");
-        portuguese["steps_description"].ShouldBe("Your steps < 10,000.");
+        portuguese["complications.steps.title"].ShouldBe("Passos");
+        portuguese["complications.steps.description"].ShouldBe("Your steps < 10,000.");
     }
 
     [Fact]
     public void NextBuild_WritesOnlyWhatChanged_AndDeletesTheRest()
     {
         // Arrange
-        Write("Wear OS", "steps\t\tShortText\tSteps", "heart\t\tIcon\tHeart\t\tHeart");
+        Write("Wear OS", "complication=steps\t\tShortText\tSteps", "complication=heart\t\tIcon\tHeart\t\tHeart");
         var kept = Path.Combine(_folder, "java/com/kebechet/watchious/glance/Complication_steps.java");
         var time = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
         File.SetLastWriteTimeUtc(kept, time);
 
         // Act
-        Write("Wear OS", "steps\t\tShortText\tSteps");
+        Write("Wear OS", "complication=steps\t\tShortText\tSteps");
 
         // Assert
         File.GetLastWriteTimeUtc(kept).ShouldBe(time);
@@ -122,18 +168,22 @@ public sealed class ComplicationFilesTests : IDisposable
     }
 
     [Fact]
-    public async Task Build_TellsTheAppItsComplicationsAndTheirGroup()
+    public async Task Build_TellsTheAppItsComplicationsItsCardsAndTheirGroup()
     {
         // Act
         var (exitCode, output) = await ReadProjectAsync("""
             <WatchiousComplication Include="steps" Title="Steps" Types="ShortText; RangedValue;" />
             <WatchiousComplication Include="steps" Title="Kroky" Language="sk" />
             <WatchiousComplication Include="heart_rate" Title="Heart rate" Types="Icon" />
+            <WatchiousGlanceCard Include="steps" Title="Steps" />
+            <WatchiousGlanceCard Include="steps" Title="Kroky" Language="sk" />
+            <WatchiousGlanceCard Include="week" Title="Week" />
             """);
 
         // Assert
         exitCode.ShouldBe(0, output);
         output.ShouldContain("[Watchious.Complications=steps:ShortText+RangedValue,heart_rate:Icon]");
+        output.ShouldContain("[Watchious.GlanceCards=steps,week]");
         output.ShouldContain("[Watchious.AppGroup=group.com.example.app]");
         output.ShouldContain("[group group.com.example.app]");
         output.ShouldContain("/watchious-glance/Glance/]");
@@ -147,8 +197,12 @@ public sealed class ComplicationFilesTests : IDisposable
     [InlineData("""<WatchiousComplication Include="steps" Title="Steps" Types="ShortText;Text" />""", "the Types of the WatchiousComplication steps must be one or more of ShortText, LongText, RangedValue, GoalProgress and Icon")]
     [InlineData("""<WatchiousComplication Include="steps" Title="Steps" />""", "the Types of the WatchiousComplication steps must be")]
     [InlineData("""<WatchiousComplication Include="steps" Types="Icon" />""", "the WatchiousComplication steps needs a Title")]
-    [InlineData("""<WatchiousComplication Include="steps;steps" Title="Steps" Types="Icon" />""", "two WatchiousComplication items have the same id: steps, steps.")]
+    [InlineData("""<WatchiousComplication Include="steps;steps" Title="Steps" Types="Icon" />""", "two items have the same id: WatchiousComplication steps, WatchiousComplication steps.")]
     [InlineData("""<WatchiousComplication Include="steps" Title="Kroky" Language="sk" />""", "the WatchiousComplication steps has only texts for a Language.")]
+    [InlineData("""<WatchiousGlanceCard Include="steps-today" Title="Steps" />""", "starts with a letter, not steps-today.")]
+    [InlineData("""<WatchiousGlanceCard Include="steps" />""", "the WatchiousGlanceCard steps needs a Title")]
+    [InlineData("""<WatchiousGlanceCard Include="steps;steps" Title="Steps" />""", "two items have the same id: WatchiousGlanceCard steps, WatchiousGlanceCard steps.")]
+    [InlineData("""<WatchiousComplication Include="steps" Title="Steps" Types="Icon" /><WatchiousGlanceCard Include="steps" Title="Kroky" Language="sk" />""", "the WatchiousGlanceCard steps has only texts for a Language.")]
     public async Task WrongItem_FailsTheBuild(string item, string problem)
     {
         // Act
@@ -166,7 +220,7 @@ public sealed class ComplicationFilesTests : IDisposable
     public async Task Services_HaveAProcessOfTheirOwn_WithoutAnApplicationClassOfTheApp(string applicationClass, bool hasProcess)
     {
         // Arrange
-        Write("Wear OS", "steps\t\tShortText\tSteps\t\t\t\t\t\t\t");
+        Write("Wear OS", "card=steps\t\t\tSteps\t\t\t\t\t\t\t");
         var project = Path.Combine(_folder, "App.proj");
         Directory.CreateDirectory(Path.Combine(_folder, "obj"));
         File.WriteAllText(Path.Combine(_folder, "obj", "AndroidManifest.xml"),
@@ -177,11 +231,11 @@ public sealed class ComplicationFilesTests : IDisposable
                 <IntermediateOutputPath>obj/</IntermediateOutputPath>
                 <_WatchiousDeclarationPlatform>Wear OS</_WatchiousDeclarationPlatform>
               </PropertyGroup>
-              <ItemGroup><WatchiousComplication Include="steps" Title="Steps" Types="ShortText" /></ItemGroup>
+              <ItemGroup><WatchiousGlanceCard Include="steps" Title="Steps" /></ItemGroup>
               <Import Project="{Targets}" />
-              <PropertyGroup><_WatchiousComplicationDirectory>{_folder}/</_WatchiousComplicationDirectory></PropertyGroup>
-              <Target Name="_WatchiousAddComplicationClasses" />
-              <Target Name="Read" DependsOnTargets="_WatchiousAddComplicationServices">
+              <PropertyGroup><_WatchiousGlanceDirectory>{_folder}/</_WatchiousGlanceDirectory></PropertyGroup>
+              <Target Name="_WatchiousAddGlanceClasses" />
+              <Target Name="Read" DependsOnTargets="_WatchiousAddGlanceServices">
                 <Message Importance="high" Text="$(_WatchiousManifestApplication)" />
               </Target>
             </Project>
@@ -192,8 +246,8 @@ public sealed class ComplicationFilesTests : IDisposable
 
         // Assert
         exitCode.ShouldBe(0, output);
-        output.ShouldContain("com.kebechet.watchious.glance.Complication_steps");
-        output.ShouldContain("com.kebechet.watchious.glance.WatchiousComplicationUpdates");
+        output.ShouldContain("com.kebechet.watchious.glance.Card_steps");
+        output.ShouldContain("com.kebechet.watchious.glance.WatchiousGlanceUpdates");
         output.Contains("android:process").ShouldBe(hasProcess);
     }
 
@@ -212,7 +266,7 @@ public sealed class ComplicationFilesTests : IDisposable
               </PropertyGroup>
               <ItemGroup>{items}</ItemGroup>
               <Import Project="{Targets}" />
-              <Target Name="Read" DependsOnTargets="_WatchiousReadComplications">
+              <Target Name="Read" DependsOnTargets="_WatchiousReadGlance">
                 <Message Importance="high" Text="[%(RuntimeHostConfigurationOption.Identity)=%(RuntimeHostConfigurationOption.Value)]" />
                 <Message Importance="high" Text="[group @(WatchiousAppGroup)]" />
                 <Message Importance="high" Text="[extension @(WatchiousWatchOSExtension)]" />
@@ -222,17 +276,17 @@ public sealed class ComplicationFilesTests : IDisposable
         return MSBuildRun.StartAsync(project, "Read");
     }
 
-    private void Write(string platform, params string[] complications)
+    private void Write(string platform, params string[] items)
     {
-        var settings = Path.Combine(Directory.CreateTempSubdirectory("watchious-complications-settings-").FullName, "complications.settings");
+        var settings = Path.Combine(Directory.CreateTempSubdirectory("watchious-glance-settings-").FullName, "glance.settings");
         try
         {
             File.WriteAllLines(settings,
             [
                 $"platform={platform}", $"output={_folder}", "neutral-language=en", "app-group=group.com.example.app", "app-icon=watchious_notification_icon",
-                .. complications.Select(complication => $"complication={complication}"),
+                .. items,
             ]);
-            ComplicationCommand.Run(ComplicationSettings.Read(settings));
+            GlanceCommand.Run(GlanceSettings.Read(settings));
         }
         finally
         {
@@ -245,15 +299,16 @@ public sealed class ComplicationFilesTests : IDisposable
         return File.ReadAllText(Path.Combine(_folder, file));
     }
 
-    private string ReadText(string file, string name)
+    private string ReadText(string folder, string name)
     {
-        return XDocument.Load(Path.Combine(_folder, file)).Root!.Elements("string").Single(text => text.Attribute("name")!.Value == $"watchious_complication_{name}").Value;
+        return XDocument.Load(Path.Combine(_folder, "res", folder, "watchious_glance.xml")).Root!.Elements("string")
+            .Single(text => text.Attribute("name")!.Value == $"watchious_{name}").Value;
     }
 
     // As Android reads it: without the quotes around it, and without its escapes.
     private ComplicationDataEntry ReadPreview(string folder)
     {
-        var text = ReadText($"res/{folder}/watchious_complications.xml", "steps_preview")[1..^1].Replace("\\\"", "\"").Replace("\\\\", "\\");
+        var text = ReadText(folder, "complication_steps_preview")[1..^1].Replace("\\\"", "\"").Replace("\\\\", "\\");
         return ComplicationData.Read(text)!.Entries.Single();
     }
 

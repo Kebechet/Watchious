@@ -41,9 +41,9 @@ dependencies {
 }
 
 tasks.withType<Test>().configureEach {
-    val entries = rootProject.file("../../tests/complications/entries.json")
-    inputs.file(entries)
-    systemProperty("watchious.complications", entries.path)
+    val recorded = rootProject.file("../../tests/glance")
+    inputs.dir(recorded)
+    systemProperty("watchious.glance", recorded.path)
     inputs.files(robolectricAndroid)
     jvmArgumentProviders += CommandLineArgumentProvider {
         listOf("-Drobolectric.offline=true", "-Drobolectric.dependency.dir=${robolectricAndroid.singleFile.parent}")
