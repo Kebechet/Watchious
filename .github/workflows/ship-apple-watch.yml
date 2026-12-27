@@ -8,6 +8,7 @@ name: Ship to TestFlight
 #   DISTRIBUTION_CERTIFICATE_PASSWORD   the password that you gave the .p12
 #   WATCH_APP_PROFILE                   the App Store profile of <ApplicationId>.watchkitapp, as text: base64 -i watch.mobileprovision
 #   IPHONE_STUB_PROFILE                 the App Store profile of <ApplicationId>, the empty iPhone app around the watch app, the same way
+#   WIDGET_PROFILE                      only for an app with a widget extension (WatchiousWatchOSExtension): the extension's App Store profile
 #   APP_STORE_CONNECT_KEY               the content of the API key's file, AuthKey_<id>.p8
 #   APP_STORE_CONNECT_KEY_ID            the key's ID
 #   APP_STORE_CONNECT_ISSUER_ID         the issuer ID above the list of keys
@@ -40,6 +41,8 @@ on:
         required: true
       IPHONE_STUB_PROFILE:
         required: true
+      WIDGET_PROFILE:
+        required: false
 
 permissions:
   contents: read
@@ -86,6 +89,7 @@ jobs:
           DISTRIBUTION_CERTIFICATE_PASSWORD: ${{ secrets.DISTRIBUTION_CERTIFICATE_PASSWORD }}
           WATCH_APP_PROFILE: ${{ secrets.WATCH_APP_PROFILE }}
           IPHONE_STUB_PROFILE: ${{ secrets.IPHONE_STUB_PROFILE }}
+          WIDGET_PROFILE: ${{ secrets.WIDGET_PROFILE }}
         run: |
           set -euo pipefail
           for secret in DISTRIBUTION_CERTIFICATE DISTRIBUTION_CERTIFICATE_PASSWORD WATCH_APP_PROFILE IPHONE_STUB_PROFILE; do
@@ -95,6 +99,10 @@ jobs:
           base64 --decode <<< "$DISTRIBUTION_CERTIFICATE" > certificate.p12
           base64 --decode <<< "$WATCH_APP_PROFILE" > watch.mobileprovision
           base64 --decode <<< "$IPHONE_STUB_PROFILE" > stub.mobileprovision
+          if [ -n "$WIDGET_PROFILE" ]; then
+            base64 --decode <<< "$WIDGET_PROFILE" > widget.mobileprovision
+            echo "WatchiousExtensionProvision=$RUNNER_TEMP/widget.mobileprovision" >> "$GITHUB_ENV"
+          fi
 
           keychain="$RUNNER_TEMP/signing.keychain-db"
           password="$(uuidgen)"

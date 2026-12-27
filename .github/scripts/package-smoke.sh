@@ -178,6 +178,14 @@ new_app() {
     [ -f "$app/.gitignore" ] || fail "the app from the template has no .gitignore."
 }
 
+# A code block of docs/system-integration.md, which this test puts into its apps.
+page_block() { # <language> <text in the block>
+    tr -d '\r' < "$ROOT/docs/system-integration.md" | awk -v start="\`\`\`$1" -v text="$2" '
+        $0 == start { inside = 1; block = ""; next }
+        /^```$/ { if (inside && index(block, text)) printf "%s", block; inside = 0; next }
+        inside { block = block $0 "\n" }'
+}
+
 # Adds lines before the project's closing tag.
 add_to_project() {
     local project="$1" lines="$2"
@@ -797,12 +805,6 @@ if [ "$WATCHOS" != true ]; then
 
     # The Tile, the complication and the ongoing activity of docs/system-integration.md, with the packages that the page names.
     new_app MyWatchApp "$TEMPLATE_HIVE" "$VERSION"
-    page_block() { # <language> <text in the block>
-        tr -d '\r' < "$ROOT/docs/system-integration.md" | awk -v start="\`\`\`$1" -v text="$2" '
-            $0 == start { inside = 1; block = ""; next }
-            /^```$/ { if (inside && index(block, text)) printf "%s", block; inside = 0; next }
-            inside { block = block $0 "\n" }'
-    }
     wear="$WORK_ABS/MyWatchApp/Platforms/WearOS"
     mkdir -p "$wear/Resources/drawable"
     printf '<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24"><path android:fillColor="#FFFFFF" android:pathData="M4,20L20,20L12,4Z" /></vector>\n' \
@@ -944,6 +946,24 @@ EOF
 </dict>
 </plist>
 EOF
+    # The widget of docs/system-integration.md, in the App Group that watch-ipa.sh's profiles allow.
+    apple="$WORK_ABS/WatchiousOptional/Platforms/watchOS"
+    app_group="group.$(property "$APP2" ApplicationId -p:TargetFramework=$FRAMEWORK-watchos)"
+    mkdir -p "$apple/Widgets"
+    page_block swift '@main' | sed "s/group\.com\.example\.myapp/$app_group/" > "$apple/Widgets/StepsWidget.swift"
+    page_block swift '@_cdecl("steps_widget_show")' | sed "s/group\.com\.example\.myapp/$app_group/" > "$apple/StepsWidget.swift"
+    page_block csharp 'class StepsWidget' > "$apple/StepsWidget.cs"
+    page_block xml application-groups | sed "s/group\.com\.example\.myapp/$app_group/" > "$apple/Entitlements.plist"
+    cp "$apple/Entitlements.plist" "$apple/Widgets/"
+    cp "$apple/PrivacyInfo.xcprivacy" "$apple/Widgets/"
+    for file in Widgets/StepsWidget.swift StepsWidget.swift Entitlements.plist; do
+        grep -q "$app_group" "$apple/$file" || fail "docs/system-integration.md no longer has the widget's $file."
+    done
+    grep -q 'steps_widget_show' "$apple/StepsWidget.cs" || fail "docs/system-integration.md no longer has the widget's StepsWidget.cs."
+    add_to_project "$WORK_ABS/WatchiousOptional/WatchiousOptional.csproj" "$(page_block xml '<WatchiousWatchOSExtension ')"
+    # A call that isn't trimmed away, so that the linker has to find the Swift function.
+    printf 'internal static class ShownByTheTest\n{\n    [System.Runtime.CompilerServices.ModuleInitializer]\n    internal static void Show() => MyWatchApp.StepsWidget.Show(4200);\n}\n' \
+        > "$apple/ShownByTheTest.cs"
     run build-watchos "$DOTNET" build "$APP2" -f $FRAMEWORK-watchos -nologo
     ! grep -q 'WATCHIOUS003' "$LOGS/build-watchos.log" \
         || fail "the watchOS build reports WATCHIOUS003 for a tested .NET for iOS version (log: $LOGS/build-watchos.log)."
@@ -963,6 +983,10 @@ EOF
     grep -q "$host_message" "$LOGS/build-watchos.log" && ! grep -q "$host_message" "$LOGS/rebuild-watchos.log" \
         || fail "a change of C# alone compiles the SwiftUI host again (logs: $LOGS/build-watchos.log, $LOGS/rebuild-watchos.log)."
     echo "== a change of C# alone links the SwiftUI host that is already compiled"
+    extension_message="compiling the extension Widgets"
+    grep -q "$extension_message" "$LOGS/build-watchos.log" && ! grep -q "$extension_message" "$LOGS/rebuild-watchos.log" \
+        || fail "a change of C# alone compiles the widget extension again (logs: $LOGS/build-watchos.log, $LOGS/rebuild-watchos.log)."
+    echo "== a change of C# alone keeps the widget extension that is already compiled"
     # dotnet run's devices: .NET for iOS alone would list iPhones and iPads.
     run list-devices "$DOTNET" run --project "$APP2" -f $FRAMEWORK-watchos --list-devices
     grep -q '(Simulator' "$LOGS/list-devices.log" && ! grep -qE 'iPhone|iPad' "$LOGS/list-devices.log" \
@@ -978,6 +1002,12 @@ EOF
     app_bundle="$(find "$WORK_ABS/WatchiousOptional/bin" -path "*$FRAMEWORK-watchos*" -name '*.app' -type d 2>/dev/null | head -1)"
     [ -n "$app_bundle" ] || fail "the watchOS build made no .app."
     echo "== watchOS simulator app: $app_bundle"
+    widgets="$app_bundle/PlugIns/Widgets.appex"
+    [ -x "$widgets/Widgets" ] && [ -f "$widgets/PrivacyInfo.xcprivacy" ] \
+        && [ "$(plutil -extract CFBundleIdentifier raw "$widgets/Info.plist")" = "$(plutil -extract CFBundleIdentifier raw "$app_bundle/Info.plist").Widgets" ] \
+        && codesign --verify --strict "$widgets" && codesign --verify --strict "$app_bundle" \
+        || fail "the watchOS app doesn't have the signed widget extension of docs/system-integration.md: $(ls "$app_bundle/PlugIns" 2>&1)"
+    echo "== docs/system-integration.md: its widget compiles, and is in the watchOS app"
     xcrun assetutil --info "$app_bundle/Assets.car" 2>/dev/null | grep '"Name" : "AppIcon"' > /dev/null \
         || fail "the watchOS app's Assets.car has no AppIcon: the template's WatchiousAppIcon wasn't drawn."
     echo "== watchOS app icon: drawn from the WatchiousAppIcon"

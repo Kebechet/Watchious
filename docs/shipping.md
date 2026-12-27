@@ -216,7 +216,7 @@ drafts ("Only releases with status draft may be created on draft app"): choose "
    certificate together with its private key as a `.p12` file, with a password. The secrets are the file as text, and the password.
 2. **`WATCH_APP_PROFILE`** and **`IPHONE_STUB_PROFILE`:** the two App Store profiles as text, from
    [developer.apple.com](https://developer.apple.com/account/resources/profiles/list). ⚠️ They are for one certificate: a new certificate needs new
-   profiles.
+   profiles. An app with a widget extension also has **`WIDGET_PROFILE`**, the extension's profile.
 3. **`APP_STORE_CONNECT_KEY`**, **`APP_STORE_CONNECT_KEY_ID`** and **`APP_STORE_CONNECT_ISSUER_ID`:** a
    [team key](https://developer.apple.com/documentation/appstoreconnectapi/creating-api-keys-for-app-store-connect-api) with the role Developer
    (App Store Connect > Users and Access > Integrations). ⚠️ Apple lets you download its file only once.
