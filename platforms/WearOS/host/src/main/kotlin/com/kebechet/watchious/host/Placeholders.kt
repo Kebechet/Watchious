@@ -51,7 +51,7 @@ private object WholeBlock : Shape {
 
 @Composable
 internal fun Modifier.wholePlaceholder(node: UiNode): Modifier =
-    if (node.type in WHOLE_BLOCKS) placeholderBlock(WholeBlock, LocalContentColor.current) else this
+    if (node.type in WHOLE_BLOCKS && !node.isPickerRow()) placeholderBlock(WholeBlock, LocalContentColor.current) else this
 
 // Draws a block of that shape instead of what follows, in a placeholder.
 @Composable

@@ -1,0 +1,39 @@
+@* Pickers as wheels and as rows that open their options, in a List and on a page, and several wheels beside each other. *@
+@inherits GoldenPage
+
+@if (State.Step < 3)
+{
+    <List>
+        <Picker Text="Units" Items="@units" SelectedIndex="@(State.Step == 1 ? 1 : 0)" />
+        <Picker Items="@units" SelectedIndex="@(State.Step == 1 ? 1 : 0)" IsEnabled="@(State.Step != 2)" />
+        <Picker Text="Colored" Items="@units" SelectedIndex="1" BackgroundColor="@(State.Step == 0 ? Colors.DarkSlateBlue : Colors.Khaki)" />
+        <Picker Text="Reps" Items="@reps" SelectedIndex="@(State.Step == 1 ? 3 : 0)"
+                Style="@(State.Step == 2 ? PickerStyle.NavigationLink : PickerStyle.Wheel)" />
+        <Picker Text="Loading" Items="@units" IsPlaceholder="true" />
+    </List>
+}
+else if (State.Step == 3)
+{
+    <VStack>
+        <Picker Text="Units" Items="@units" SelectedIndex="1" Style="PickerStyle.NavigationLink" />
+        <Picker Text="Colored" Items="@units" Style="PickerStyle.NavigationLink" BackgroundColor="Colors.Khaki" />
+    </VStack>
+}
+else
+{
+    <PickerGroup IsEnabled="@(State.Step != 5)">
+        <Picker Text="Reps" Items="@reps" SelectedIndex="2" />
+        <Label>×</Label>
+        <Picker Text="kg" Items="@weights" SelectedIndex="@(State.Step == 6 ? 3 : 1)" />
+        @if (State.Step == 6)
+        {
+            <Picker Items="@reps" />
+        }
+    </PickerGroup>
+}
+
+@code {
+    private readonly string[] units = ["Kilometers", "Miles"];
+    private readonly string[] reps = ["6", "8", "10", "12", "15"];
+    private readonly string[] weights = ["20", "22.5", "25", "27.5", "30"];
+}

@@ -190,7 +190,7 @@ internal fun UiNode.edgeRow(select: (List<UiNode>) -> UiNode?): UiNode? {
     return if (row.isColumn()) row.edgeRow(select) ?: row else row
 }
 
-internal fun UiNode.corner(): Dp = when (type) {
+internal fun UiNode.corner(): Dp = when (if (isPickerRow()) "Button" else type) {
     "Button", "IconButton", "NavigationLink", "Toggle", "CheckBox", "RadioButton", "TextField", "Editor", "Card", "Slider", "Stepper",
     TOOLBAR_ROW_TYPE -> CONTROL_CORNER
     "HorizontalScrollView" -> children.firstOrNull { !it.takesNoPlace() }?.corner() ?: TEXT_CORNER
@@ -221,7 +221,7 @@ internal fun Modifier.insideOf(row: UiNode, sides: () -> Sides): Modifier = layo
     layout(width, placeable.height) { placeable.place(left, 0) }
 }
 
-private fun UiNode.leastShareOfWidth(): Float = when (type) {
+private fun UiNode.leastShareOfWidth(): Float = when (if (isPickerRow()) "Button" else type) {
     "Label", "LabeledContent", "SectionHeader", "SectionFooter", "Button", "NavigationLink", "Toggle", "CheckBox", "RadioButton", "Card" -> 0.7f
     else -> 1f
 }
