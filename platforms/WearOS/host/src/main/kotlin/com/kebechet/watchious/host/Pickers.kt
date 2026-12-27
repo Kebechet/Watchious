@@ -85,6 +85,9 @@ internal fun WatchPicker(node: UiNode, dispatch: EventDispatch, modifier: Modifi
 }
 
 internal fun UiNode.isPickerRow(): Boolean {
+    if (type in FULL_SCREEN_PICKERS) {
+        return true
+    }
     if (type != "Picker" || parent?.type == "PickerGroup") {
         return false
     }
@@ -101,12 +104,22 @@ internal fun UiNode.isPickerRow(): Boolean {
 
 private fun UiNode.isInList(): Boolean = generateSequence(parent) { it.parent }.any { it.type == "List" }
 
-// Looks like a tonal Button, with the chosen option as its second text.
 @Composable
 private fun PickerRow(node: UiNode, items: List<String>, selectedIndex: Int, dispatch: EventDispatch, modifier: Modifier) {
     var isOpen by remember { mutableStateOf(false) }
+    ChoiceRow(node, items[selectedIndex], modifier) { isOpen = true }
+    PickerOptions(node.attribute("Text").orEmpty(), items, selectedIndex, isOpen, onClose = { isOpen = false }) { index ->
+        isOpen = false
+        if (index != selectedIndex) {
+            node.dispatch("selected", index.toString(), dispatch)
+        }
+    }
+}
+
+// Looks like a tonal Button, with what is chosen as its second text.
+@Composable
+internal fun ChoiceRow(node: UiNode, chosen: String, modifier: Modifier, onOpen: () -> Unit) {
     val text = node.attribute("Text").orEmpty()
-    val chosen = items[selectedIndex]
     val attributes = node.attributes.toMap()
     val button = remember(attributes, chosen) {
         UiNode(node.id, "Button").also {
@@ -122,7 +135,7 @@ private fun PickerRow(node: UiNode, items: List<String>, selectedIndex: Int, dis
     val name = node.spokenText(ownText = text)
     WatchButton(
         button,
-        dispatch = { _, _, _ -> isOpen = true },
+        dispatch = { _, _, _ -> onOpen() },
         modifier = modifier.semantics {
             role = Role.DropdownList
             if (name != null) {
@@ -130,12 +143,6 @@ private fun PickerRow(node: UiNode, items: List<String>, selectedIndex: Int, dis
             }
         },
     )
-    PickerOptions(text, items, selectedIndex, isOpen, onClose = { isOpen = false }) { index ->
-        isOpen = false
-        if (index != selectedIndex) {
-            node.dispatch("selected", index.toString(), dispatch)
-        }
-    }
 }
 
 // The options on a screen of their own: a page as C# would send it, with a List of radio buttons.

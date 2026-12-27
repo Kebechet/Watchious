@@ -1,0 +1,133 @@
+# Rows that open the watch's own screens for a date, a time and a duration, in a List and on a page.
+> AwAAAAsAAAAAAQEAAAAPAAAATmF2aWdhdGlvblN0YWNrBQEAAAAEAAAAYmFjawEAAAAAAAAAAQIAAAAEAAAAUGFnZQMCAAAABQAAAFJvdXRlAQAAAC8IAQAAAAAAAAACAAAACAAAAAAAAAAAAQAAAAEDAAAABAAAAExpc3QIAgAAAAAAAAADAAAAAQoAAAAKAAAARGF0ZVBpY2tlcgMKAAAABAAAAFRleHQIAAAAUmFjZSBkYXkDCgAAAAQAAABEYXRlCgAAADIwMjYtMDUtMDMDCgAAAAsAAABNaW5pbXVtRGF0ZQoAAAAxOTAwLTAxLTAxAwoAAAALAAAATWF4aW11bURhdGUKAAAAMjEwMC0xMi0zMQUKAAAACAAAAHNlbGVjdGVkAgAAAAAAAAAIAwAAAAAAAAAKAAAAAQsAAAAKAAAAVGltZVBpY2tlcgMLAAAABAAAAFRleHQHAAAAV2FrZSB1cAMLAAAABAAAAFRpbWUIAAAAMDY6NDU6MDAFCwAAAAgAAABzZWxlY3RlZAMAAAAAAAAACAMAAAABAAAACwAAAAEMAAAACgAAAFRpbWVQaWNrZXIDDAAAAAQAAABUZXh0BQAAAFN0YXJ0AwwAAAAEAAAAVGltZQgAAAAwOTowNTozMAMMAAAADAAAAFNob3dzU2Vjb25kcwQAAAB0cnVlBQwAAAAIAAAAc2VsZWN0ZWQEAAAAAAAAAAgDAAAAAgAAAAwAAAABDQAAAA4AAABEdXJhdGlvblBpY2tlcgMNAAAABAAAAFRleHQFAAAAUGF1c2UDDQAAAAgAAABEdXJhdGlvbgIAAAA5MAMNAAAABQAAAFVuaXRzDgAAAE1pbnV0ZXNTZWNvbmRzBQ0AAAAIAAAAc2VsZWN0ZWQFAAAAAAAAAAgDAAAAAwAAAA0AAAABDgAAAA4AAABEdXJhdGlvblBpY2tlcgMOAAAABAAAAFRleHQIAAAATWFyYXRob24DDgAAAAgAAABEdXJhdGlvbgUAAAAxNDM0NQMOAAAABQAAAFVuaXRzEwAAAEhvdXJzTWludXRlc1NlY29uZHMFDgAAAAgAAABzZWxlY3RlZAYAAAAAAAAAAw4AAAAKAAAAQmFja2dyb3VuZAkAAAAjNDgzRDhCRkYDDgAAAAkAAABUZXh0Q29sb3IJAAAAI0ZGRkZGRkZGCAMAAAAEAAAADgAAAAEPAAAACgAAAFRpbWVQaWNrZXIDDwAAAAQAAABUaW1lCAAAADIyOjAwOjAwBQ8AAAAIAAAAc2VsZWN0ZWQHAAAAAAAAAAgDAAAABQAAAA8AAAABEAAAAA4AAABEdXJhdGlvblBpY2tlcgMQAAAABAAAAFRleHQHAAAATG9hZGluZwMQAAAACAAAAER1cmF0aW9uAQAAADADEAAAAAUAAABVbml0cxMAAABIb3Vyc01pbnV0ZXNTZWNvbmRzBRAAAAAIAAAAc2VsZWN0ZWQIAAAAAAAAAAMQAAAADQAAAElzUGxhY2Vob2xkZXIEAAAAdHJ1ZQgDAAAABgAAABAAAAA=
+  Reset
+  CreateElement 1 NavigationStack
+  SetEvent 1 back=1
+  CreateElement 2 Page
+  SetAttribute 2 Route=/
+  InsertChild 1[0] 2
+  InsertChild 0[0] 1
+  CreateElement 3 List
+  InsertChild 2[0] 3
+  CreateElement 10 DatePicker
+  SetAttribute 10 Text=Race day
+  SetAttribute 10 Date=2026-05-03
+  SetAttribute 10 MinimumDate=1900-01-01
+  SetAttribute 10 MaximumDate=2100-12-31
+  SetEvent 10 selected=2
+  InsertChild 3[0] 10
+  CreateElement 11 TimePicker
+  SetAttribute 11 Text=Wake up
+  SetAttribute 11 Time=06:45:00
+  SetEvent 11 selected=3
+  InsertChild 3[1] 11
+  CreateElement 12 TimePicker
+  SetAttribute 12 Text=Start
+  SetAttribute 12 Time=09:05:30
+  SetAttribute 12 ShowsSeconds=true
+  SetEvent 12 selected=4
+  InsertChild 3[2] 12
+  CreateElement 13 DurationPicker
+  SetAttribute 13 Text=Pause
+  SetAttribute 13 Duration=90
+  SetAttribute 13 Units=MinutesSeconds
+  SetEvent 13 selected=5
+  InsertChild 3[3] 13
+  CreateElement 14 DurationPicker
+  SetAttribute 14 Text=Marathon
+  SetAttribute 14 Duration=14345
+  SetAttribute 14 Units=HoursMinutesSeconds
+  SetEvent 14 selected=6
+  SetAttribute 14 Background=#483D8BFF
+  SetAttribute 14 TextColor=#FFFFFFFF
+  InsertChild 3[4] 14
+  CreateElement 15 TimePicker
+  SetAttribute 15 Time=22:00:00
+  SetEvent 15 selected=7
+  InsertChild 3[5] 15
+  CreateElement 16 DurationPicker
+  SetAttribute 16 Text=Loading
+  SetAttribute 16 Duration=0
+  SetAttribute 16 Units=HoursMinutesSeconds
+  SetEvent 16 selected=8
+  SetAttribute 16 IsPlaceholder=true
+  InsertChild 3[6] 16
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 List
+|         10 DatePicker Date="2026-05-03" MaximumDate="2100-12-31" MinimumDate="1900-01-01" Text="Race day" @selected=2
+|         11 TimePicker Text="Wake up" Time="06:45:00" @selected=3
+|         12 TimePicker ShowsSeconds="true" Text="Start" Time="09:05:30" @selected=4
+|         13 DurationPicker Duration="90" Text="Pause" Units="MinutesSeconds" @selected=5
+|         14 DurationPicker Background="#483D8BFF" Duration="14345" Text="Marathon" TextColor="#FFFFFFFF" Units="HoursMinutesSeconds" @selected=6
+|         15 TimePicker Time="22:00:00" @selected=7
+|         16 DurationPicker Duration="0" IsPlaceholder="true" Text="Loading" Units="HoursMinutesSeconds" @selected=8
+> AwAAAAMKAAAABAAAAERhdGUKAAAAMjAyNy0wNS0yMQMLAAAABAAAAFRpbWUIAAAAMTg6MDU6MDADCwAAAAoAAABCYWNrZ3JvdW5kCQAAACNGMEU2OENGRgMLAAAACQAAAFRleHRDb2xvcgkAAAAjMDAwMDAwRkYEDAAAAAwAAABTaG93c1NlY29uZHMDDQAAAAgAAABEdXJhdGlvbgEAAAAwBA4AAAAKAAAAQmFja2dyb3VuZAQOAAAACQAAAFRleHRDb2xvcg==
+  SetAttribute 10 Date=2027-05-21
+  SetAttribute 11 Time=18:05:00
+  SetAttribute 11 Background=#F0E68CFF
+  SetAttribute 11 TextColor=#000000FF
+  RemoveAttribute 12 ShowsSeconds
+  SetAttribute 13 Duration=0
+  RemoveAttribute 14 Background
+  RemoveAttribute 14 TextColor
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 List
+|         10 DatePicker Date="2027-05-21" MaximumDate="2100-12-31" MinimumDate="1900-01-01" Text="Race day" @selected=2
+|         11 TimePicker Background="#F0E68CFF" Text="Wake up" TextColor="#000000FF" Time="18:05:00" @selected=3
+|         12 TimePicker Text="Start" Time="09:05:30" @selected=4
+|         13 DurationPicker Duration="0" Text="Pause" Units="MinutesSeconds" @selected=5
+|         14 DurationPicker Duration="14345" Text="Marathon" Units="HoursMinutesSeconds" @selected=6
+|         15 TimePicker Time="22:00:00" @selected=7
+|         16 DurationPicker Duration="0" IsPlaceholder="true" Text="Loading" Units="HoursMinutesSeconds" @selected=8
+> AwAAAAMKAAAABAAAAERhdGUKAAAAMjAyNi0wNS0wMwMKAAAACQAAAElzRW5hYmxlZAUAAABmYWxzZQMLAAAABAAAAFRpbWUIAAAAMDY6NDU6MDADDAAAAAwAAABTaG93c1NlY29uZHMEAAAAdHJ1ZQMNAAAACAAAAER1cmF0aW9uAgAAADkw
+  SetAttribute 10 Date=2026-05-03
+  SetAttribute 10 IsEnabled=false
+  SetAttribute 11 Time=06:45:00
+  SetAttribute 12 ShowsSeconds=true
+  SetAttribute 13 Duration=90
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 List
+|         10 DatePicker Date="2026-05-03" IsEnabled="false" MaximumDate="2100-12-31" MinimumDate="1900-01-01" Text="Race day" @selected=2
+|         11 TimePicker Background="#F0E68CFF" Text="Wake up" TextColor="#000000FF" Time="06:45:00" @selected=3
+|         12 TimePicker ShowsSeconds="true" Text="Start" Time="09:05:30" @selected=4
+|         13 DurationPicker Duration="90" Text="Pause" Units="MinutesSeconds" @selected=5
+|         14 DurationPicker Duration="14345" Text="Marathon" Units="HoursMinutesSeconds" @selected=6
+|         15 TimePicker Time="22:00:00" @selected=7
+|         16 DurationPicker Duration="0" IsPlaceholder="true" Text="Loading" Units="HoursMinutesSeconds" @selected=8
+> AwAAAAkCAAAAAAAAAAERAAAABgAAAFZTdGFjawgCAAAAAAAAABEAAAABFAAAAAoAAABEYXRlUGlja2VyAxQAAAAEAAAAVGV4dAgAAABSYWNlIGRheQMUAAAABAAAAERhdGUKAAAAMjAyNi0wNS0wMwMUAAAACwAAAE1pbmltdW1EYXRlCgAAADE5MDAtMDEtMDEDFAAAAAsAAABNYXhpbXVtRGF0ZQoAAAAyMTAwLTEyLTMxBRQAAAAIAAAAc2VsZWN0ZWQJAAAAAAAAAAgRAAAAAAAAABQAAAABFQAAAAoAAABUaW1lUGlja2VyAxUAAAAEAAAAVGV4dAcAAABXYWtlIHVwAxUAAAAEAAAAVGltZQgAAAAwNjo0NTowMAUVAAAACAAAAHNlbGVjdGVkCgAAAAAAAAADFQAAAAoAAABCYWNrZ3JvdW5kCQAAACNGMEU2OENGRgMVAAAACQAAAFRleHRDb2xvcgkAAAAjMDAwMDAwRkYIEQAAAAEAAAAVAAAAARYAAAAOAAAARHVyYXRpb25QaWNrZXIDFgAAAAQAAABUZXh0AwAAAE5hcAMWAAAACAAAAER1cmF0aW9uBAAAADQ4MDADFgAAAAUAAABVbml0cwwAAABIb3Vyc01pbnV0ZXMFFgAAAAgAAABzZWxlY3RlZAsAAAAAAAAACBEAAAACAAAAFgAAAA==
+  RemoveChild 2[0]
+  CreateElement 17 VStack
+  InsertChild 2[0] 17
+  CreateElement 20 DatePicker
+  SetAttribute 20 Text=Race day
+  SetAttribute 20 Date=2026-05-03
+  SetAttribute 20 MinimumDate=1900-01-01
+  SetAttribute 20 MaximumDate=2100-12-31
+  SetEvent 20 selected=9
+  InsertChild 17[0] 20
+  CreateElement 21 TimePicker
+  SetAttribute 21 Text=Wake up
+  SetAttribute 21 Time=06:45:00
+  SetEvent 21 selected=10
+  SetAttribute 21 Background=#F0E68CFF
+  SetAttribute 21 TextColor=#000000FF
+  InsertChild 17[1] 21
+  CreateElement 22 DurationPicker
+  SetAttribute 22 Text=Nap
+  SetAttribute 22 Duration=4800
+  SetAttribute 22 Units=HoursMinutes
+  SetEvent 22 selected=11
+  InsertChild 17[2] 22
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       17 VStack
+|         20 DatePicker Date="2026-05-03" MaximumDate="2100-12-31" MinimumDate="1900-01-01" Text="Race day" @selected=9
+|         21 TimePicker Background="#F0E68CFF" Text="Wake up" TextColor="#000000FF" Time="06:45:00" @selected=10
+|         22 DurationPicker Duration="4800" Text="Nap" Units="HoursMinutes" @selected=11

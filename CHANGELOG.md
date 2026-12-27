@@ -87,6 +87,8 @@ Without the two labels the app has the name that `ApplicationTitle` in the proje
   buttons above a list (https://github.com/Kebechet/Watchious/issues/129).
 - `PickerGroup` puts several `Picker` wheels beside each other, and a `Picker`'s `Style` says whether it is a wheel or a row that opens the
   options (https://github.com/Kebechet/Watchious/issues/130).
+- `DatePicker`, `TimePicker` and `DurationPicker`: rows that open the watch's own screens, in the user's language and with the 12 or 24
+  hours of the watch (https://github.com/Kebechet/Watchious/issues/130).
 - `CheckBox`, and `RadioButton` in a `RadioButtonGroup`, also with a text to tap beside the box
   (https://github.com/Kebechet/Watchious/issues/130).
 - `IsPlaceholder` on every control: grey shapes in place of its texts and pictures while the page loads
