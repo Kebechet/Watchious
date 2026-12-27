@@ -9,6 +9,12 @@ import SwiftUI
 @MainActor
 @Observable
 final class PageCrown {
+    static var trace: [String] = []
+    static let start = Date.now
+    static func log(_ text: String) {
+        trace.append("ZZ \(Int(Date.now.timeIntervalSince(start) * 1000)) \(text)")
+    }
+    let number = Int.random(in: 100..<1000)
     // The control that has the crown.
     private(set) var owner: UiNode?
     // Changes when the receiver has to take the focus again.
@@ -18,6 +24,7 @@ final class PageCrown {
     // Its content is too high for the screen, so the page scrolls without a ScrollView of the app's.
     @ObservationIgnored var isTooHigh = false {
         didSet {
+            Self.log("\(number) isTooHigh \(isTooHigh)")
             // SwiftUI's ScrollView takes the focus as it comes, without the user.
             if isTooHigh, !oldValue, owner != nil {
                 request += 1
@@ -59,11 +66,13 @@ final class PageCrown {
     }
 
     func add(_ control: CrownControl, of node: UiNode) {
+        Self.log("\(number) add \(node.id) enabled \(control.isEnabled) range \(control.settings.range.maximum)")
         controls[node.id] = control
         chooseFirst()
     }
 
     func remove(_ node: UiNode) {
+        Self.log("\(number) remove \(node.id) stays \(page.first(where: { $0 === node }) != nil)")
         // A row that is scrolled off the screen, or on a page under another one, comes back.
         guard page.first(where: { $0 === node }) == nil else {
             return
@@ -76,7 +85,8 @@ final class PageCrown {
         }
     }
 
-    func give(to node: UiNode) {
+    func give(to node: UiNode, line: Int = #line, file: String = #fileID) {
+        Self.log("\(number) give \(node.id) from \(file):\(line) owner \(owner?.id ?? 0)")
         isDecided = true
         losses = 0
         guard controls[node.id]?.isEnabled != false else {
@@ -91,7 +101,8 @@ final class PageCrown {
         tell(node, true)
     }
 
-    func takeAway() {
+    func takeAway(line: Int = #line) {
+        Self.log("\(number) takeAway from \(line) owner \(owner?.id ?? 0)")
         isDecided = true
         if let owner {
             self.owner = nil
@@ -100,6 +111,7 @@ final class PageCrown {
     }
 
     func follow(_ isWanted: Bool, of node: UiNode) {
+        Self.log("\(number) follow \(node.id) \(isWanted) wanted \(String(describing: wanted[node.id])) known \(String(describing: known[node.id])) owner \(owner?.id ?? 0)")
         guard wanted.updateValue(isWanted, forKey: node.id) != isWanted, isWanted != known[node.id, default: false] else {
             return
         }

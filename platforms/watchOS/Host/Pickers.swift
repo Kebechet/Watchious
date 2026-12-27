@@ -62,6 +62,7 @@ struct PickerNode: View {
                     Picker(title, selection: Binding(
                         get: { min(Int(value.wrappedValue), max(items.count - 1, 0)) },
                         set: { index in
+                            PageCrown.log("wheel \(node.id) writes \(index) value \(value.wrappedValue)")
                             if Double(index) != value.wrappedValue {
                                 value.wrappedValue = Double(index)
                                 crown?.give(to: node)

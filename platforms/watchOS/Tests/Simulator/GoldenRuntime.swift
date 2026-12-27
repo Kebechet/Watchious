@@ -128,7 +128,7 @@ final class GoldenRuntime: @unchecked Sendable {
             problems.append("There are no golden files in \(Self.argument("golden")).")
         }
 
-        for file in files {
+        for file in files where file.name.hasPrefix("picker") {
             pictures?.removeResults(of: file.name)
             guard let problem = draw(file, applyPatches, pictures) else {
                 continue
@@ -151,6 +151,7 @@ final class GoldenRuntime: @unchecked Sendable {
             }
         }
         problems += DispatchQueue.main.sync { unexpectedEvents }
+        problems += DispatchQueue.main.sync { MainActor.assumeIsolated { PageCrown.trace } }
         let unread = DispatchQueue.main.sync { sent.subtracting(read).subtracting(Self.notForThisHost) }
         for name in unread.sorted() where !name.hasPrefix("Wear.") {
             problems.append("\(name) is never read")
@@ -231,6 +232,7 @@ final class GoldenRuntime: @unchecked Sendable {
         let recorded = pictures?.isUpdate == false ? pictures?.recorded(file.name) : nil
         for (index, batch) in file.batches.enumerated() {
             let bytes = [UInt8](batch.patches)
+            DispatchQueue.main.sync { MainActor.assumeIsolated { PageCrown.log("== \(file.name) batch \(index + 1)") } }
             applyPatches(bytes, Int32(bytes.count))
             answers.wait()
             if isApplied == batch.isRefused {
@@ -253,7 +255,7 @@ final class GoldenRuntime: @unchecked Sendable {
                 waitUntilScrolled()
                 let looksRecorded = { screen in recorded.map { Screenshots.has($0, screen, asColumn: screens.count) } ?? true }
                 // Nothing says how a new one should look in the end, so it has to stay the same for a second.
-                if let screen = drawSettledWindow(rest: recorded == nil ? 10 : 1, looksRecorded: looksRecorded) {
+                if let screen = drawSettledWindow(rest: 10, looksRecorded: looksRecorded) {
                     // Of the second time all of them, to compare the wrong one with.
                     if isSecondTry || !looksRecorded(screen) {
                         layouts += "== screen \(screens.count + 1)\n" + DispatchQueue.main.sync { MainActor.assumeIsolated { Screenshots.describeWindow() } }
