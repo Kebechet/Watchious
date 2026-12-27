@@ -41,11 +41,7 @@ struct PickerNode: View {
             .pickerStyle(.navigationLink)
             // A Description takes the place of all its texts, also of the chosen one.
             .accessibilityValue(Text(selected), isEnabled: !selected.isEmpty && node.attribute("Description") != nil)
-            .background {
-                if !isListRow, let background = BackgroundStyle(of: node, in: theme) {
-                    FillView(node: node, style: background, shape: Capsule(style: .continuous))
-                }
-            }
+            .modifier(OwnPlatter(node: node, background: isListRow ? nil : BackgroundStyle(of: node, in: theme)))
         } else {
             // A wheel the crown turns under its title, as on Wear OS. SwiftUI's wheel shows the title only while it
             // has the crown, and a stack gives it almost no height of its own: the choices were a thin bar.
@@ -100,6 +96,25 @@ struct PickerNode: View {
                 store.dispatch(eventHandlerId, "selected", value: String(index))
             }
         )
+    }
+}
+
+// SwiftUI draws its own light shape of a row over the color that is behind it, also with a tint. A clear one leaves only the color.
+private struct OwnPlatter: ViewModifier {
+    let node: UiNode
+    let background: BackgroundStyle?
+
+    func body(content: Content) -> some View {
+        if let background {
+            content
+                .buttonStyle(.bordered)
+                .tint(.clear)
+                .background {
+                    FillView(node: node, style: background, shape: Capsule(style: .continuous))
+                }
+        } else {
+            content
+        }
     }
 }
 
