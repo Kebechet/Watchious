@@ -97,6 +97,36 @@ final class TouchTests: XCTestCase {
         waitUntil { !miles.isSelected }
     }
 
+    func testAPickerInAListOpensItsOptions() {
+        open("/workout")
+        XCUIDevice.shared.rotateDigitalCrown(delta: 0.4)
+        let activity = control("Activity")
+        XCTAssertTrue(activity.waitForExistence(timeout: 5))
+        takePicture("row")
+
+        activity.tap()
+        let archery = control("Archery")
+        XCTAssertTrue(archery.waitForExistence(timeout: 5))
+        takePicture("options")
+        archery.tap()
+
+        waitUntil { "\(activity.label) \(activity.value ?? "")".contains("Archery") }
+    }
+
+    func testTheCrownTurnsTheWheelThatWasTouched() {
+        open("/set")
+
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.55)).tap()
+        XCUIDevice.shared.rotateDigitalCrown(delta: 0.3)
+        takePicture("turned")
+        app.buttons["Save"].firstMatch.tap()
+
+        // It says which set was saved, at first 10 × 20 kg.
+        let saved = control("10 × ")
+        XCTAssertTrue(saved.waitForExistence(timeout: 5))
+        XCTAssertNotEqual(saved.label, "10 × 20 kg")
+    }
+
     func testAPullAtTheTopLoadsAgain() {
         open("/loading", until: "Along the river")
 

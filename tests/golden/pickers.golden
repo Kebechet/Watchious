@@ -1,0 +1,165 @@
+# Pickers as wheels and as rows that open their options, in a List, on a page and beside each other.
+> AwAAAAsAAAAAAQEAAAAPAAAATmF2aWdhdGlvblN0YWNrBQEAAAAEAAAAYmFjawEAAAAAAAAAAQIAAAAEAAAAUGFnZQMCAAAABQAAAFJvdXRlAQAAAC8IAQAAAAAAAAACAAAACAAAAAAAAAAAAQAAAAEDAAAABAAAAExpc3QIAgAAAAAAAAADAAAAAQgAAAAGAAAAUGlja2VyAwgAAAAEAAAAVGV4dAUAAABVbml0cwMIAAAABQAAAEl0ZW1zEAAAAEtpbG9tZXRlcnMKTWlsZXMDCAAAAA0AAABTZWxlY3RlZEluZGV4AQAAADAFCAAAAAgAAABzZWxlY3RlZAIAAAAAAAAACAMAAAAAAAAACAAAAAEJAAAABgAAAFBpY2tlcgMJAAAABQAAAEl0ZW1zEAAAAEtpbG9tZXRlcnMKTWlsZXMDCQAAAA0AAABTZWxlY3RlZEluZGV4AQAAADAFCQAAAAgAAABzZWxlY3RlZAMAAAAAAAAACAMAAAABAAAACQAAAAEKAAAABgAAAFBpY2tlcgMKAAAABAAAAFRleHQHAAAAQ29sb3JlZAMKAAAABQAAAEl0ZW1zEAAAAEtpbG9tZXRlcnMKTWlsZXMDCgAAAA0AAABTZWxlY3RlZEluZGV4AQAAADEFCgAAAAgAAABzZWxlY3RlZAQAAAAAAAAAAwoAAAAKAAAAQmFja2dyb3VuZAkAAAAjNDgzRDhCRkYDCgAAAAkAAABUZXh0Q29sb3IJAAAAI0ZGRkZGRkZGCAMAAAACAAAACgAAAAELAAAABgAAAFBpY2tlcgMLAAAABAAAAFRleHQEAAAAUmVwcwMLAAAABQAAAEl0ZW1zDAAAADYKOAoxMAoxMgoxNQMLAAAADQAAAFNlbGVjdGVkSW5kZXgBAAAAMAULAAAACAAAAHNlbGVjdGVkBQAAAAAAAAADCwAAAAUAAABTdHlsZQUAAABXaGVlbAgDAAAAAwAAAAsAAAABDAAAAAYAAABQaWNrZXIDDAAAAAQAAABUZXh0BwAAAExvYWRpbmcDDAAAAAUAAABJdGVtcxAAAABLaWxvbWV0ZXJzCk1pbGVzAwwAAAANAAAAU2VsZWN0ZWRJbmRleAEAAAAwBQwAAAAIAAAAc2VsZWN0ZWQGAAAAAAAAAAMMAAAADQAAAElzUGxhY2Vob2xkZXIEAAAAdHJ1ZQgDAAAABAAAAAwAAAA=
+  Reset
+  CreateElement 1 NavigationStack
+  SetEvent 1 back=1
+  CreateElement 2 Page
+  SetAttribute 2 Route=/
+  InsertChild 1[0] 2
+  InsertChild 0[0] 1
+  CreateElement 3 List
+  InsertChild 2[0] 3
+  CreateElement 8 Picker
+  SetAttribute 8 Text=Units
+  SetAttribute 8 Items=Kilometers\nMiles
+  SetAttribute 8 SelectedIndex=0
+  SetEvent 8 selected=2
+  InsertChild 3[0] 8
+  CreateElement 9 Picker
+  SetAttribute 9 Items=Kilometers\nMiles
+  SetAttribute 9 SelectedIndex=0
+  SetEvent 9 selected=3
+  InsertChild 3[1] 9
+  CreateElement 10 Picker
+  SetAttribute 10 Text=Colored
+  SetAttribute 10 Items=Kilometers\nMiles
+  SetAttribute 10 SelectedIndex=1
+  SetEvent 10 selected=4
+  SetAttribute 10 Background=#483D8BFF
+  SetAttribute 10 TextColor=#FFFFFFFF
+  InsertChild 3[2] 10
+  CreateElement 11 Picker
+  SetAttribute 11 Text=Reps
+  SetAttribute 11 Items=6\n8\n10\n12\n15
+  SetAttribute 11 SelectedIndex=0
+  SetEvent 11 selected=5
+  SetAttribute 11 Style=Wheel
+  InsertChild 3[3] 11
+  CreateElement 12 Picker
+  SetAttribute 12 Text=Loading
+  SetAttribute 12 Items=Kilometers\nMiles
+  SetAttribute 12 SelectedIndex=0
+  SetEvent 12 selected=6
+  SetAttribute 12 IsPlaceholder=true
+  InsertChild 3[4] 12
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 List
+|         8 Picker Items="Kilometers\nMiles" SelectedIndex="0" Text="Units" @selected=2
+|         9 Picker Items="Kilometers\nMiles" SelectedIndex="0" @selected=3
+|         10 Picker Background="#483D8BFF" Items="Kilometers\nMiles" SelectedIndex="1" Text="Colored" TextColor="#FFFFFFFF" @selected=4
+|         11 Picker Items="6\n8\n10\n12\n15" SelectedIndex="0" Style="Wheel" Text="Reps" @selected=5
+|         12 Picker IsPlaceholder="true" Items="Kilometers\nMiles" SelectedIndex="0" Text="Loading" @selected=6
+> AwAAAAMIAAAADQAAAFNlbGVjdGVkSW5kZXgBAAAAMQMJAAAADQAAAFNlbGVjdGVkSW5kZXgBAAAAMQMKAAAACgAAAEJhY2tncm91bmQJAAAAI0YwRTY4Q0ZGAwoAAAAJAAAAVGV4dENvbG9yCQAAACMwMDAwMDBGRgMLAAAADQAAAFNlbGVjdGVkSW5kZXgBAAAAMw==
+  SetAttribute 8 SelectedIndex=1
+  SetAttribute 9 SelectedIndex=1
+  SetAttribute 10 Background=#F0E68CFF
+  SetAttribute 10 TextColor=#000000FF
+  SetAttribute 11 SelectedIndex=3
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 List
+|         8 Picker Items="Kilometers\nMiles" SelectedIndex="1" Text="Units" @selected=2
+|         9 Picker Items="Kilometers\nMiles" SelectedIndex="1" @selected=3
+|         10 Picker Background="#F0E68CFF" Items="Kilometers\nMiles" SelectedIndex="1" Text="Colored" TextColor="#000000FF" @selected=4
+|         11 Picker Items="6\n8\n10\n12\n15" SelectedIndex="3" Style="Wheel" Text="Reps" @selected=5
+|         12 Picker IsPlaceholder="true" Items="Kilometers\nMiles" SelectedIndex="0" Text="Loading" @selected=6
+> AwAAAAMIAAAADQAAAFNlbGVjdGVkSW5kZXgBAAAAMAMJAAAADQAAAFNlbGVjdGVkSW5kZXgBAAAAMAMJAAAACQAAAElzRW5hYmxlZAUAAABmYWxzZQMLAAAADQAAAFNlbGVjdGVkSW5kZXgBAAAAMAMLAAAABQAAAFN0eWxlDgAAAE5hdmlnYXRpb25MaW5r
+  SetAttribute 8 SelectedIndex=0
+  SetAttribute 9 SelectedIndex=0
+  SetAttribute 9 IsEnabled=false
+  SetAttribute 11 SelectedIndex=0
+  SetAttribute 11 Style=NavigationLink
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 List
+|         8 Picker Items="Kilometers\nMiles" SelectedIndex="0" Text="Units" @selected=2
+|         9 Picker IsEnabled="false" Items="Kilometers\nMiles" SelectedIndex="0" @selected=3
+|         10 Picker Background="#F0E68CFF" Items="Kilometers\nMiles" SelectedIndex="1" Text="Colored" TextColor="#000000FF" @selected=4
+|         11 Picker Items="6\n8\n10\n12\n15" SelectedIndex="0" Style="NavigationLink" Text="Reps" @selected=5
+|         12 Picker IsPlaceholder="true" Items="Kilometers\nMiles" SelectedIndex="0" Text="Loading" @selected=6
+> AwAAAAkCAAAAAAAAAAENAAAABgAAAFZTdGFjawgCAAAAAAAAAA0AAAABDwAAAAYAAABQaWNrZXIDDwAAAAQAAABUZXh0BQAAAFVuaXRzAw8AAAAFAAAASXRlbXMQAAAAS2lsb21ldGVycwpNaWxlcwMPAAAADQAAAFNlbGVjdGVkSW5kZXgBAAAAMQUPAAAACAAAAHNlbGVjdGVkBwAAAAAAAAADDwAAAAUAAABTdHlsZQ4AAABOYXZpZ2F0aW9uTGluawgNAAAAAAAAAA8AAAABEAAAAAYAAABQaWNrZXIDEAAAAAQAAABUZXh0BwAAAENvbG9yZWQDEAAAAAUAAABJdGVtcxAAAABLaWxvbWV0ZXJzCk1pbGVzAxAAAAANAAAAU2VsZWN0ZWRJbmRleAEAAAAwBRAAAAAIAAAAc2VsZWN0ZWQIAAAAAAAAAAMQAAAABQAAAFN0eWxlDgAAAE5hdmlnYXRpb25MaW5rAxAAAAAKAAAAQmFja2dyb3VuZAkAAAAjRjBFNjhDRkYDEAAAAAkAAABUZXh0Q29sb3IJAAAAIzAwMDAwMEZGCA0AAAABAAAAEAAAAA==
+  RemoveChild 2[0]
+  CreateElement 13 VStack
+  InsertChild 2[0] 13
+  CreateElement 15 Picker
+  SetAttribute 15 Text=Units
+  SetAttribute 15 Items=Kilometers\nMiles
+  SetAttribute 15 SelectedIndex=1
+  SetEvent 15 selected=7
+  SetAttribute 15 Style=NavigationLink
+  InsertChild 13[0] 15
+  CreateElement 16 Picker
+  SetAttribute 16 Text=Colored
+  SetAttribute 16 Items=Kilometers\nMiles
+  SetAttribute 16 SelectedIndex=0
+  SetEvent 16 selected=8
+  SetAttribute 16 Style=NavigationLink
+  SetAttribute 16 Background=#F0E68CFF
+  SetAttribute 16 TextColor=#000000FF
+  InsertChild 13[1] 16
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       13 VStack
+|         15 Picker Items="Kilometers\nMiles" SelectedIndex="1" Style="NavigationLink" Text="Units" @selected=7
+|         16 Picker Background="#F0E68CFF" Items="Kilometers\nMiles" SelectedIndex="0" Style="NavigationLink" Text="Colored" TextColor="#000000FF" @selected=8
+> AwAAAAkCAAAAAAAAAAERAAAACwAAAFBpY2tlckdyb3VwCAIAAAAAAAAAEQAAAAEUAAAABgAAAFBpY2tlcgMUAAAABAAAAFRleHQEAAAAUmVwcwMUAAAABQAAAEl0ZW1zDAAAADYKOAoxMAoxMgoxNQMUAAAADQAAAFNlbGVjdGVkSW5kZXgBAAAAMgUUAAAACAAAAHNlbGVjdGVkCQAAAAAAAAAIEQAAAAAAAAAUAAAAARUAAAAFAAAATGFiZWwDFQAAAAUAAABTdHlsZQQAAABCb2R5AhYAAAACAAAAw5cIFQAAAAAAAAAWAAAACBEAAAABAAAAFQAAAAEXAAAABgAAAFBpY2tlcgMXAAAABAAAAFRleHQCAAAAa2cDFwAAAAUAAABJdGVtcxIAAAAyMAoyMi41CjI1CjI3LjUKMzADFwAAAA0AAABTZWxlY3RlZEluZGV4AQAAADEFFwAAAAgAAABzZWxlY3RlZAoAAAAAAAAACBEAAAACAAAAFwAAAA==
+  RemoveChild 2[0]
+  CreateElement 17 PickerGroup
+  InsertChild 2[0] 17
+  CreateElement 20 Picker
+  SetAttribute 20 Text=Reps
+  SetAttribute 20 Items=6\n8\n10\n12\n15
+  SetAttribute 20 SelectedIndex=2
+  SetEvent 20 selected=9
+  InsertChild 17[0] 20
+  CreateElement 21 Label
+  SetAttribute 21 Style=Body
+  CreateText 22 "×"
+  InsertChild 21[0] 22
+  InsertChild 17[1] 21
+  CreateElement 23 Picker
+  SetAttribute 23 Text=kg
+  SetAttribute 23 Items=20\n22.5\n25\n27.5\n30
+  SetAttribute 23 SelectedIndex=1
+  SetEvent 23 selected=10
+  InsertChild 17[2] 23
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       17 PickerGroup
+|         20 Picker Items="6\n8\n10\n12\n15" SelectedIndex="2" Text="Reps" @selected=9
+|         21 Label Style="Body"
+|           22 #text "×"
+|         23 Picker Items="20\n22.5\n25\n27.5\n30" SelectedIndex="1" Text="kg" @selected=10
+> AwAAAAMRAAAACQAAAElzRW5hYmxlZAUAAABmYWxzZQ==
+  SetAttribute 17 IsEnabled=false
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       17 PickerGroup IsEnabled="false"
+|         20 Picker Items="6\n8\n10\n12\n15" SelectedIndex="2" Text="Reps" @selected=9
+|         21 Label Style="Body"
+|           22 #text "×"
+|         23 Picker Items="20\n22.5\n25\n27.5\n30" SelectedIndex="1" Text="kg" @selected=10
+> AwAAAAQRAAAACQAAAElzRW5hYmxlZAMXAAAADQAAAFNlbGVjdGVkSW5kZXgBAAAAMwEYAAAABgAAAFBpY2tlcgMYAAAABQAAAEl0ZW1zDAAAADYKOAoxMAoxMgoxNQMYAAAADQAAAFNlbGVjdGVkSW5kZXgBAAAAMAUYAAAACAAAAHNlbGVjdGVkCwAAAAAAAAAIEQAAAAMAAAAYAAAA
+  RemoveAttribute 17 IsEnabled
+  SetAttribute 23 SelectedIndex=3
+  CreateElement 24 Picker
+  SetAttribute 24 Items=6\n8\n10\n12\n15
+  SetAttribute 24 SelectedIndex=0
+  SetEvent 24 selected=11
+  InsertChild 17[3] 24
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       17 PickerGroup
+|         20 Picker Items="6\n8\n10\n12\n15" SelectedIndex="2" Text="Reps" @selected=9
+|         21 Label Style="Body"
+|           22 #text "×"
+|         23 Picker Items="20\n22.5\n25\n27.5\n30" SelectedIndex="3" Text="kg" @selected=10
+|         24 Picker Items="6\n8\n10\n12\n15" SelectedIndex="0" @selected=11

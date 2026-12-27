@@ -36,6 +36,7 @@ public class GoldenTests
         ["swipe-actions"] = () => RecordStepsAsync<GoldenSwipePage>("Rows with actions beside them, which come, change and go.", 4),
         ["row-buttons"] = () => RecordStepsAsync<GoldenRowButtonsPage>("Buttons in a List's rows: one that is the row, and others that are a part of it.", 2),
         ["choices"] = () => RecordStepsAsync<GoldenChoicesPage>("Check boxes and radio buttons in a List and on a page, some with two parts.", 7),
+        ["pickers"] = () => RecordStepsAsync<GoldenPickersPage>("Pickers as wheels and as rows that open their options, in a List, on a page and beside each other.", 7),
         ["button-styles"] = () => RecordStepsAsync<GoldenButtonStylesPage>("Buttons in every style.", 5),
         ["button-content"] = () => RecordStepsAsync<GoldenButtonContentPage>("Buttons with an icon and a second text, small ones, and ones in a List.", 6),
         ["layout"] = () => RecordStepsAsync<GoldenLayoutPage>("Grids, a ZStack, Spacers and views that fit, on pages.", 5),

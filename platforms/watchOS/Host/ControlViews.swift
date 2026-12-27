@@ -162,62 +162,6 @@ private struct ScaledLayout: Layout {
     }
 }
 
-struct PickerNode: View {
-    let node: UiNode
-    let store: WatchiousStore
-    @Environment(\.watchiousIsInList) private var isInList
-    @ScaledMetric(relativeTo: .body) private var wheelHeight: CGFloat = 80
-
-    var body: some View {
-        let items = self.items
-        let selection = selection(count: items.count)
-        let selected = items.isEmpty ? nil : items[selection.wrappedValue]
-        let picker = Picker(node.attribute("Text") ?? "", selection: selection) {
-            ForEach(items.indices, id: \.self) { index in
-                Text(items[index]).tag(index)
-            }
-        }
-        if isInList {
-            // SwiftUI's own: a row that opens the choices. A Description takes the place of all its texts, also of the chosen one.
-            picker
-                .accessibilityValue(Text(selected ?? ""), isEnabled: selected != nil && node.attribute("Description") != nil)
-        } else {
-            // A wheel the crown turns under its title, as on Wear OS. SwiftUI's wheel shows the title only while it
-            // has the crown, and a stack gives it almost no height of its own: the choices were a thin bar.
-            VStack(spacing: 2) {
-                if let title = node.attribute("Text"), !title.isEmpty {
-                    WholeWords(title)
-                        // The wheel says it.
-                        .accessibilityHidden(true)
-                }
-                picker
-                    .pickerStyle(.wheel)
-                    .labelsHidden()
-                    .frame(height: node.number("HeightRequest") == nil ? wheelHeight : nil)
-            }
-        }
-    }
-
-    private var items: [String] {
-        guard let items = node.attribute("Items"), !items.isEmpty else {
-            return []
-        }
-        return items.components(separatedBy: "\n")
-    }
-
-    private func selection(count: Int) -> Binding<Int> {
-        Binding(
-            get: { min(max(Int(node.attribute("SelectedIndex") ?? "") ?? 0, 0), max(count - 1, 0)) },
-            set: { index in
-                guard let eventHandlerId = node.eventHandlerId("selected") else {
-                    return
-                }
-                store.dispatch(eventHandlerId, "selected", value: String(index))
-            }
-        )
-    }
-}
-
 // C# keeps Value within From and Through.
 struct GaugeNode: View {
     let node: UiNode
