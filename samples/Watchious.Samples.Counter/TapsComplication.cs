@@ -19,6 +19,11 @@ public sealed class TapsComplication(IPreferences preferences, IStringLocalizer<
         return preferences.Get(CountKey, 0);
     }
 
+    public static int Load(IPreferences preferences)
+    {
+        return preferences.Get(CountKey, 0);
+    }
+
     public static void Save(IPreferences preferences, int count)
     {
         preferences.Set(CountKey, count);

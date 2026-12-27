@@ -64,13 +64,13 @@
     private int count;
     private bool isWarmup;
 
-    // The count survives the end of the process; the warm-up doesn't.
+    // Keeps the count when the watch ends the process, but not when the user closes the app. The warm-up isn't kept at all.
     [CascadingParameter]
     public IPageState State { get; set; } = default!;
 
     protected override void OnInitialized()
     {
-        count = State.Get("count", 0);
+        count = State.Get("count", TapsComplication.Load(Preferences));
         CounterWidget.Show(count);
     }
 
