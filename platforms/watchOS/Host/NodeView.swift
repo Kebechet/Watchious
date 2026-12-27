@@ -5,6 +5,7 @@ struct NodeView: View {
     let node: UiNode
     let store: WatchiousStore
     @Environment(\.watchiousLayoutParent) private var parent
+    @Environment(\.redactionReasons) private var redactionReasons
 
     var body: some View {
         if node.type == "Spacer" {
@@ -165,7 +166,7 @@ struct NodeView: View {
     }
 
     private func dispatch(_ eventName: String, value: String? = nil) {
-        guard let eventHandlerId = node.eventHandlerId(eventName) else {
+        guard !node.isPlaceholder, !redactionReasons.contains(.placeholder), let eventHandlerId = node.eventHandlerId(eventName) else {
             return
         }
         store.dispatch(eventHandlerId, eventName, value: value)

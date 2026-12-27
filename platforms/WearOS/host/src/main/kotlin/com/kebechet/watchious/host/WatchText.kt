@@ -39,14 +39,15 @@ internal fun WatchText(
     onTextLayout: ((TextLayoutResult) -> Unit)? = null,
 ) {
     val textColor = color.takeOrElse { style.color.takeOrElse { LocalContentColor.current } }
+    val blocks = if (LocalIsPlaceholder.current) remember { LineBlocks() } else null
     val size = style.fontSize
     // Its lines and letters get closer with it.
     fun TextUnit.relative(): TextUnit = if (isSp && size.isSp) (value / size.value).em else this
     BasicText(
         text = text,
-        modifier = modifier,
+        modifier = if (blocks == null) modifier else modifier.placeholderBlock(blocks, textColor),
         style = style.copy(lineHeight = style.lineHeight.relative(), letterSpacing = style.letterSpacing.relative(), textAlign = textAlign ?: style.textAlign),
-        onTextLayout = onTextLayout,
+        onTextLayout = if (blocks == null) onTextLayout else blocks.onTextLayout,
         overflow = overflow,
         maxLines = maxLines,
         color = { textColor },

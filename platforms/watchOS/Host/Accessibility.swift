@@ -10,14 +10,18 @@ struct AccessibilityModifier: ViewModifier {
         let description = node.attribute("Description") ?? ""
         let hint = node.attribute("Hint") ?? ""
         let automationId = node.attribute("AutomationId") ?? ""
-        let isHeading = node.attribute("IsHeading") == "true"
-        element(content, isUsed: !description.isEmpty || !hint.isEmpty || !automationId.isEmpty || isHeading || node.isTappable, isNamed: !description.isEmpty)
+        // Its content is made up. Only a Description can say that something loads.
+        let isPlaceholder = node.isPlaceholder
+        let isHeading = node.attribute("IsHeading") == "true" && !isPlaceholder
+        let isTappable = node.isTappable && !isPlaceholder
+        let isHidden = node.attribute("IsAccessibilityHidden") == "true" || (isPlaceholder && description.isEmpty)
+        element(content, isUsed: !description.isEmpty || !hint.isEmpty || !automationId.isEmpty || isHeading || isTappable, isNamed: !description.isEmpty)
             .accessibilityLabel(Text(description), isEnabled: !description.isEmpty)
-            .accessibilityHint(Text(hint), isEnabled: !hint.isEmpty)
+            .accessibilityHint(Text(hint), isEnabled: !hint.isEmpty && !isPlaceholder)
             .accessibilityAddTraits(isHeading ? .isHeader : [])
-            .accessibilityAddTraits(node.isTappable ? .isButton : [])
+            .accessibilityAddTraits(isTappable ? .isButton : [])
             .accessibilityIdentifier(automationId, isEnabled: !automationId.isEmpty)
-            .accessibilityHidden(node.attribute("IsAccessibilityHidden") == "true", isEnabled: node.attribute("IsAccessibilityHidden") == "true")
+            .accessibilityHidden(isHidden, isEnabled: isHidden)
     }
 
     // SwiftUI gives what a stack gets to each control in it, unless it is an element itself.
@@ -25,7 +29,7 @@ struct AccessibilityModifier: ViewModifier {
     private func element(_ content: Content, isUsed: Bool, isNamed: Bool) -> some View {
         let isPlainCard = node.type == "Card" && !node.isCardButton
         if isPlainCard || (isUsed && node.isAccessibilityContainer) {
-            let canPartsBeUsed = node.fillsPage || node.children.contains { $0.canBeUsed }
+            let canPartsBeUsed = !node.isPlaceholder && (node.fillsPage || node.children.contains { $0.canBeUsed })
             content.accessibilityElement(children: canPartsBeUsed ? .contain : isNamed ? .ignore : isPlainCard || node.isTappable ? .combine : .contain)
         } else {
             content

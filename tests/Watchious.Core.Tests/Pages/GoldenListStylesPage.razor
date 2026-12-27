@@ -1,0 +1,13 @@
+@inherits GoldenPage
+
+@* A step for each style. The rows have backgrounds of their own: one across the row, one only behind its text, and one that can't be seen. *@
+<List Style="@AtStep(ListStyle.Automatic, ListStyle.Plain, ListStyle.Elliptical, ListStyle.Carousel)">
+    <Label Background="@(new LinearGradientBrush([new GradientStop(Colors.Teal, 0), new GradientStop(Colors.Navy, 1)]))">Gradient</Label>
+    <HStack BackgroundColor="Colors.Orange">
+        <Image Icon="Icon.Sun" HeightRequest="20" TintColor="Colors.Black" />
+        <Label TextColor="Colors.Black">Orange</Label>
+    </HStack>
+    <Label BackgroundColor="Colors.Red" HorizontalOptions="LayoutOptions.Center">Behind the text</Label>
+    <Label BackgroundColor="Colors.Transparent">None</Label>
+    <Label>The usual one</Label>
+</List>

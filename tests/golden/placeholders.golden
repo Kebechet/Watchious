@@ -1,0 +1,160 @@
+# What stands for controls while a page loads.
+> AwAAAAsAAAAAAQEAAAAPAAAATmF2aWdhdGlvblN0YWNrBQEAAAAEAAAAYmFjawEAAAAAAAAAAQIAAAAEAAAAUGFnZQMCAAAABQAAAFJvdXRlAQAAAC8IAQAAAAAAAAACAAAACAAAAAAAAAAAAQAAAAEDAAAABAAAAExpc3QIAgAAAAAAAAADAAAAAQYAAAAFAAAATGFiZWwDBgAAAAUAAABTdHlsZQgAAABIZWFkbGluZQMGAAAADQAAAElzUGxhY2Vob2xkZXIEAAAAdHJ1ZQIHAAAABQAAAFRvZGF5CAYAAAAAAAAABwAAAAgDAAAAAAAAAAYAAAABCAAAAAQAAABDYXJkAwgAAAAFAAAAVGl0bGULAAAATW9ybmluZyBydW4FCAAAAAUAAABjbGljawIAAAAAAAAAAwgAAAAIAAAAU3VidGl0bGUHAAAAMTAuMiBrbQMIAAAABAAAAFRpbWUEAAAANzozMAMIAAAABAAAAEljb24DAAAAUnVuAwgAAAANAAAASXNQbGFjZWhvbGRlcgQAAAB0cnVlCAMAAAABAAAACAAAAAEJAAAABgAAAEJ1dHRvbgMJAAAABAAAAFRleHQIAAAAQWxsIHJ1bnMFCQAAAAUAAABjbGljawMAAAAAAAAAAwkAAAANAAAAU2Vjb25kYXJ5VGV4dAwAAABJbiB0aGlzIHllYXIDCQAAAAQAAABJY29uBAAAAExpc3QDCQAAAA0AAABJc1BsYWNlaG9sZGVyBAAAAHRydWUIAwAAAAIAAAAJAAAA
+  Reset
+  CreateElement 1 NavigationStack
+  SetEvent 1 back=1
+  CreateElement 2 Page
+  SetAttribute 2 Route=/
+  InsertChild 1[0] 2
+  InsertChild 0[0] 1
+  CreateElement 3 List
+  InsertChild 2[0] 3
+  CreateElement 6 Label
+  SetAttribute 6 Style=Headline
+  SetAttribute 6 IsPlaceholder=true
+  CreateText 7 "Today"
+  InsertChild 6[0] 7
+  InsertChild 3[0] 6
+  CreateElement 8 Card
+  SetAttribute 8 Title=Morning run
+  SetEvent 8 click=2
+  SetAttribute 8 Subtitle=10.2 km
+  SetAttribute 8 Time=7:30
+  SetAttribute 8 Icon=Run
+  SetAttribute 8 IsPlaceholder=true
+  InsertChild 3[1] 8
+  CreateElement 9 Button
+  SetAttribute 9 Text=All runs
+  SetEvent 9 click=3
+  SetAttribute 9 SecondaryText=In this year
+  SetAttribute 9 Icon=List
+  SetAttribute 9 IsPlaceholder=true
+  InsertChild 3[2] 9
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 List
+|         6 Label IsPlaceholder="true" Style="Headline"
+|           7 #text "Today"
+|         8 Card Icon="Run" IsPlaceholder="true" Subtitle="10.2 km" Time="7:30" Title="Morning run" @click=2
+|         9 Button Icon="List" IsPlaceholder="true" SecondaryText="In this year" Text="All runs" @click=3
+> AwAAAAQGAAAADQAAAElzUGxhY2Vob2xkZXIECAAAAA0AAABJc1BsYWNlaG9sZGVyBAkAAAANAAAASXNQbGFjZWhvbGRlcg==
+  RemoveAttribute 6 IsPlaceholder
+  RemoveAttribute 8 IsPlaceholder
+  RemoveAttribute 9 IsPlaceholder
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 List
+|         6 Label Style="Headline"
+|           7 #text "Today"
+|         8 Card Icon="Run" Subtitle="10.2 km" Time="7:30" Title="Morning run" @click=2
+|         9 Button Icon="List" SecondaryText="In this year" Text="All runs" @click=3
+> AwAAAAkCAAAAAAAAAAEKAAAABgAAAFZTdGFjawMKAAAABwAAAFNwYWNpbmcBAAAAOAMKAAAACwAAAERlc2NyaXB0aW9uBwAAAExvYWRpbmcDCgAAAA0AAABJc1BsYWNlaG9sZGVyBAAAAHRydWUIAgAAAAAAAAAKAAAAAQ0AAAAGAAAASFN0YWNrAw0AAAAHAAAAU3BhY2luZwEAAAA4CAoAAAAAAAAADQAAAAERAAAABQAAAExhYmVsAxEAAAAFAAAAU3R5bGUEAAAAQm9keQISAAAAMQAAAEEgdGV4dCB0aGF0IGlzIGxvbmcgZW5vdWdoIGZvciB0d28gbGluZXMgb3IgdGhyZWUIEQAAAAAAAAASAAAACAoAAAABAAAAEQAAAAETAAAADAAAAFByb2dyZXNzVmlldwMTAAAABQAAAFZhbHVlAwAAADAuNAMTAAAABQAAAFN0eWxlBgAAAExpbmVhcggKAAAAAgAAABMAAAABFAAAAAUAAABJbWFnZQMUAAAABAAAAEljb24FAAAASGVhcnQDFAAAAA0AAABIZWlnaHRSZXF1ZXN0AgAAADI0CA0AAAAAAAAAFAAAAAEVAAAABQAAAEltYWdlAxUAAAAMAAAAV2lkdGhSZXF1ZXN0AgAAADQwAxUAAAANAAAASGVpZ2h0UmVxdWVzdAIAAAAzMAgNAAAAAQAAABUAAAABFgAAAAUAAABMYWJlbAMWAAAABQAAAFN0eWxlBwAAAE51bWVyYWwCFwAAAAMAAAAxMjgIFgAAAAAAAAAXAAAACA0AAAACAAAAFgAAAAEYAAAACgAAAEljb25CdXR0b24DGAAAAAQAAABJY29uBAAAAFBsYXkFGAAAAAUAAABjbGljawQAAAAAAAAACA0AAAADAAAAGAAAAA==
+  RemoveChild 2[0]
+  CreateElement 10 VStack
+  SetAttribute 10 Spacing=8
+  SetAttribute 10 Description=Loading
+  SetAttribute 10 IsPlaceholder=true
+  InsertChild 2[0] 10
+  CreateElement 13 HStack
+  SetAttribute 13 Spacing=8
+  InsertChild 10[0] 13
+  CreateElement 17 Label
+  SetAttribute 17 Style=Body
+  CreateText 18 "A text that is long enough for two lines or three"
+  InsertChild 17[0] 18
+  InsertChild 10[1] 17
+  CreateElement 19 ProgressView
+  SetAttribute 19 Value=0.4
+  SetAttribute 19 Style=Linear
+  InsertChild 10[2] 19
+  CreateElement 20 Image
+  SetAttribute 20 Icon=Heart
+  SetAttribute 20 HeightRequest=24
+  InsertChild 13[0] 20
+  CreateElement 21 Image
+  SetAttribute 21 WidthRequest=40
+  SetAttribute 21 HeightRequest=30
+  InsertChild 13[1] 21
+  CreateElement 22 Label
+  SetAttribute 22 Style=Numeral
+  CreateText 23 "128"
+  InsertChild 22[0] 23
+  InsertChild 13[2] 22
+  CreateElement 24 IconButton
+  SetAttribute 24 Icon=Play
+  SetEvent 24 click=4
+  InsertChild 13[3] 24
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       10 VStack Description="Loading" IsPlaceholder="true" Spacing="8"
+|         13 HStack Spacing="8"
+|           20 Image HeightRequest="24" Icon="Heart"
+|           21 Image HeightRequest="30" WidthRequest="40"
+|           22 Label Style="Numeral"
+|             23 #text "128"
+|           24 IconButton Icon="Play" @click=4
+|         17 Label Style="Body"
+|           18 #text "A text that is long enough for two lines or three"
+|         19 ProgressView Style="Linear" Value="0.4"
+> AwAAAAkCAAAAAAAAAAEZAAAABAAAAExpc3QDGQAAAA0AAABJc1BsYWNlaG9sZGVyBAAAAHRydWUIAgAAAAAAAAAZAAAAARwAAAAGAAAAVG9nZ2xlAxwAAAAEAAAAVGV4dAYAAABTb3VuZHMDHAAAAAQAAABJc09uBAAAAHRydWUFHAAAAAcAAAB0b2dnbGVkBQAAAAAAAAAIGQAAAAAAAAAcAAAAAR0AAAAOAAAATGFiZWxlZENvbnRlbnQDHQAAAAQAAABUZXh0CAAAAERpc3RhbmNlAx0AAAAFAAAAVmFsdWUFAAAAMTIga20IGQAAAAEAAAAdAAAAAR4AAAAOAAAATmF2aWdhdGlvbkxpbmsDHgAAAAQAAABUZXh0CAAAAFNldHRpbmdzBR4AAAAFAAAAY2xpY2sGAAAAAAAAAAgZAAAAAgAAAB4AAAA=
+  RemoveChild 2[0]
+  CreateElement 25 List
+  SetAttribute 25 IsPlaceholder=true
+  InsertChild 2[0] 25
+  CreateElement 28 Toggle
+  SetAttribute 28 Text=Sounds
+  SetAttribute 28 IsOn=true
+  SetEvent 28 toggled=5
+  InsertChild 25[0] 28
+  CreateElement 29 LabeledContent
+  SetAttribute 29 Text=Distance
+  SetAttribute 29 Value=12 km
+  InsertChild 25[1] 29
+  CreateElement 30 NavigationLink
+  SetAttribute 30 Text=Settings
+  SetEvent 30 click=6
+  InsertChild 25[2] 30
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       25 List IsPlaceholder="true"
+|         28 Toggle IsOn="true" Text="Sounds" @toggled=5
+|         29 LabeledContent Text="Distance" Value="12 km"
+|         30 NavigationLink Text="Settings" @click=6
+> AwAAAAkCAAAAAAAAAAEfAAAABgAAAFZTdGFjawMfAAAABwAAAFNwYWNpbmcBAAAAOAMfAAAADQAAAElzUGxhY2Vob2xkZXIEAAAAdHJ1ZQgCAAAAAAAAAB8AAAABIQAAAAYAAABIU3RhY2sDIQAAAAcAAABTcGFjaW5nAQAAADgIHwAAAAAAAAAhAAAAASMAAAAGAAAAQnV0dG9uAyMAAAAEAAAAVGV4dAUAAABTdGFydAUjAAAABQAAAGNsaWNrBwAAAAAAAAADIwAAAAoAAABCYWNrZ3JvdW5kCQAAACMwMDgwODBGRgMjAAAACQAAAFRleHRDb2xvcgkAAAAjRkZGRkZGRkYIHwAAAAEAAAAjAAAAASQAAAAFAAAAR2F1Z2UDJAAAAAUAAABWYWx1ZQMAAAAwLjQDJAAAAAQAAABGcm9tAQAAADADJAAAAAcAAABUaHJvdWdoAQAAADEDJAAAABAAAABDdXJyZW50VmFsdWVUZXh0AgAAADQwAyQAAAAFAAAAU3R5bGUIAAAAQ2lyY3VsYXIIIQAAAAAAAAAkAAAAASUAAAAMAAAAUHJvZ3Jlc3NWaWV3AyUAAAAFAAAAVmFsdWUDAAAAMC42AyUAAAAFAAAAU3R5bGUIAAAAQ2lyY3VsYXIIIQAAAAEAAAAlAAAA
+  RemoveChild 2[0]
+  CreateElement 31 VStack
+  SetAttribute 31 Spacing=8
+  SetAttribute 31 IsPlaceholder=true
+  InsertChild 2[0] 31
+  CreateElement 33 HStack
+  SetAttribute 33 Spacing=8
+  InsertChild 31[0] 33
+  CreateElement 35 Button
+  SetAttribute 35 Text=Start
+  SetEvent 35 click=7
+  SetAttribute 35 Background=#008080FF
+  SetAttribute 35 TextColor=#FFFFFFFF
+  InsertChild 31[1] 35
+  CreateElement 36 Gauge
+  SetAttribute 36 Value=0.4
+  SetAttribute 36 From=0
+  SetAttribute 36 Through=1
+  SetAttribute 36 CurrentValueText=40
+  SetAttribute 36 Style=Circular
+  InsertChild 33[0] 36
+  CreateElement 37 ProgressView
+  SetAttribute 37 Value=0.6
+  SetAttribute 37 Style=Circular
+  InsertChild 33[1] 37
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       31 VStack IsPlaceholder="true" Spacing="8"
+|         33 HStack Spacing="8"
+|           36 Gauge CurrentValueText="40" From="0" Style="Circular" Through="1" Value="0.4"
+|           37 ProgressView Style="Circular" Value="0.6"
+|         35 Button Background="#008080FF" Text="Start" TextColor="#FFFFFFFF" @click=7

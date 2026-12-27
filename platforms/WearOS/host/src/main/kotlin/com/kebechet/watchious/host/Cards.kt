@@ -33,7 +33,7 @@ private val ICON_SPACING = 6.dp
 @Composable
 internal fun WatchCard(node: UiNode, dispatch: EventDispatch, modifier: Modifier) {
     val isAmbient = LocalIsAmbient.current
-    val picture = node.attribute("BackgroundImageSource")?.let { rememberCardPicture(it) }
+    val picture = if (LocalIsPlaceholder.current) null else node.attribute("BackgroundImageSource")?.let { rememberCardPicture(it) }
     val brush = if (picture == null) node.background() else null
     val isOutlined = node.isOutlinedCard() || isAmbient
     val colors = when {

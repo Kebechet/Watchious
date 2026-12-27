@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
+import androidx.wear.compose.material3.LocalContentColor
 import kotlin.math.roundToInt
 
 // A system icon, or an app image, which Watchious.Sdk adds to the app as an Android drawable named like the file.
@@ -43,9 +44,9 @@ internal fun WatchImage(node: UiNode, parent: LayoutParent, modifier: Modifier) 
     val width = if (fillsWidth) Modifier.fillMaxWidth() else Modifier
     val painter = picture ?: placeholder
     if (painter == null) {
-        if (source != null && PictureSource.isAddress(source)) {
+        if (LocalIsPlaceholder.current || (source != null && PictureSource.isAddress(source))) {
             // Its room, as far as the page gives it, so that nothing moves when it arrives.
-            Spacer(modifier.then(width))
+            Spacer(modifier.then(width).placeholderBlock(PICTURE_BLOCK, LocalContentColor.current))
         }
         return
     }
@@ -53,7 +54,7 @@ internal fun WatchImage(node: UiNode, parent: LayoutParent, modifier: Modifier) 
     Image(
         painter = painter,
         contentDescription = null,
-        modifier = modifier.then(width).pictureArea(painter.intrinsicSize),
+        modifier = modifier.then(width).pictureArea(painter.intrinsicSize).placeholderBlock(PICTURE_BLOCK, LocalContentColor.current),
         contentScale = node.contentScale(),
         alpha = if (tint == null && LocalIsAmbient.current) DIMMED_PICTURE_ALPHA else DefaultAlpha,
         colorFilter = tint?.let { ColorFilter.tint(it) },

@@ -371,6 +371,15 @@ main {
     gap: 6px;
 }
 
+/* A row comes to rest in the middle. */
+.list.carousel {
+    scroll-snap-type: y mandatory;
+}
+
+.list.carousel > .row {
+    scroll-snap-align: center;
+}
+
 .list > .row {
     width: 100%;
     display: flex;
@@ -2962,4 +2971,41 @@ main.live fieldset {
 .ambient .private::before,
 .ambient .private::after {
     content: none !important;
+}
+
+/* A control with IsPlaceholder: a block for each line of its texts (preview.js finds them), for its icons and pictures, and one for each
+   control that draws itself. Wear OS lets a light run over them, which isn't shown here. */
+:is(.placeholder, .placeholder *).text-block {
+    text-decoration: line-through 0.8em color-mix(in srgb, currentColor 20%, transparent);
+    -webkit-text-fill-color: transparent;
+}
+
+:is(.placeholder, .placeholder *):is(.icon, .image:not(:has(> .icon)), .progress-view, .gauge, .slider, .stepper, .picker, .native-view) {
+    border-color: transparent !important;
+    border-radius: 6px;
+    background: color-mix(in srgb, currentColor 20%, transparent) !important;
+    -webkit-text-fill-color: transparent;
+}
+
+:is(.placeholder, .placeholder *):is(.gauge.circle, .progress-view:has(> :is(.ring, .spinner):only-child)) {
+    border-radius: 50%;
+}
+
+.gauge.circle:is(.placeholder, .placeholder *)::before,
+.gauge.circle:is(.placeholder, .placeholder *)::after {
+    content: none !important;
+}
+
+/* Its shape stays, without a text. */
+:is(.placeholder, .placeholder *).text-field {
+    -webkit-text-fill-color: transparent;
+}
+
+/* The line through the text around it would go through an inline one too. */
+:is(.placeholder, .placeholder *).icon {
+    display: inline-block;
+}
+
+:is(.placeholder, .placeholder *):is(.icon, .image, .progress-view, .gauge, .slider, .stepper, .picker, .native-view) > :not(.icon) {
+    visibility: hidden;
 }

@@ -547,13 +547,15 @@ under MAUI's names, and they look the same on both watches and in the preview:
 | `OnTapped`, `NumberOfTapsRequired`, `OnLongPressed`, `OnSwiped` | [Taps, long presses and swipes](#taps-long-presses-and-swipes) |
 | `InputTransparent` | `true` lets touches through the control and every one in it |
 | `IsPrivate` | `true` hides the control [on the always-on screen](#the-always-on-screen) |
+| `IsPlaceholder` | `true` shows [grey shapes in place of its content](#placeholders-while-a-page-loads) |
 | `Animation`, `Transition`, `RepeatingAnimation` | How the control gets to its next look, how it comes and goes, and [what it does again and again](#animations) |
 | `BackgroundColor`, `Background` | A color or one of MAUI's brushes. The brush wins |
 
 - A control that is smaller than its size sits in the middle of it.
 - The background is a rectangle behind the control, inside its margin. A `Button`, `Card`, `Toggle`, `Slider`, `TextField` and `Editor` have a shape of
-  their own, and their background fills that: the capsule of a button, or the whole row of a `List` on an Apple Watch. Their
+  their own, and their background fills that, such as the capsule of a button. Their
   text and a `Label`'s turns white or black, whichever can be read on it, unless a `TextColor` says otherwise.
+- [The rows of a `List`](#the-rows-of-a-list) have a shape on an Apple Watch, which any control's background fills.
 - The controls on a Wear OS screen's edges have `IsVisible`, and `ToolbarItem` has `IsEnabled` too.
 
 ```razor
@@ -1344,6 +1346,53 @@ A settings page is a `List` of `Section`s with labeled rows and rows that open a
 - ⚠️ Don't put a section into another one: a watch has no room for two levels of headers.
 
 The Counter sample's Settings page has all of them.
+
+### The rows of a list
+
+`Style` says how the rows of a `List` look while they scroll:
+
+```razor
+<List Style="ListStyle.Carousel">
+    @foreach (var run in runs)
+    {
+        <Card Title="@run.Name" Subtitle="@run.Distance" Time="@run.Day" Icon="Icon.Run" />
+    }
+</List>
+```
+
+| `ListStyle` | What it does |
+|---|---|
+| `Automatic` | `Elliptical` on Wear OS, and SwiftUI's own choice on an Apple Watch |
+| `Plain` | The rows keep their size, wherever they are on the screen |
+| `Elliptical` | The rows get smaller towards the top and bottom of the screen |
+| `Carousel` | Like `Elliptical`, and a row comes to rest in the middle after each swipe or turn of the crown. For a few large rows, each of which the user looks at |
+
+- On Wear OS the rows also fade and move closer to each other near the edges, as in the watch's own apps. They stay as they are when the user has
+  turned the watch's motions off.
+- An Apple Watch draws a platter behind each row. The `Background` of the control in the row fills it, with its round corners, and a `BackgroundColor` of
+  `Colors.Transparent` takes it away. A control with a `WidthRequest`, or with `HorizontalOptions` other than `Fill`, keeps its background to itself.
+- Wear OS has no platters: a row looks like the control in it. For a background with round corners on both watches, use a `Card`.
+
+### Placeholders while a page loads
+
+A page that waits for a server shows where its content will be, instead of an empty screen or a turning circle:
+
+```razor
+<Card Title="@(run?.Name ?? "Morning run")" Subtitle="@(run?.Distance ?? "10.0 km")" Icon="Icon.Run" IsPlaceholder="@(run is null)" />
+```
+
+With `IsPlaceholder` a control draws a grey block for each line of its texts and for each icon and picture, and so does every control in it. So one on
+a stack or a whole `List` is enough.
+
+- The blocks are as large as what they stand for, so give the control made-up content of about the right length. An `Image` without a
+  `Source` needs a `WidthRequest` and a `HeightRequest`.
+- Nobody can tap a placeholder, and VoiceOver and TalkBack skip it. With a `Description`, such as "Loading", they say that instead. One on
+  the first placeholder of a page is enough.
+- On Wear OS a light runs over the blocks, as in Google's apps. It rests when the user has turned the watch's motions off and on the always-on screen,
+  and the preview doesn't show it. ⚠️ Until then it keeps the display busy, so don't leave placeholders on a page whose content can't come: show what is wrong instead.
+- A `TestControl` has `IsPlaceholder` too, and a test that taps one fails.
+
+The Counter sample's Loading page (under Device) has both, and its Weather page the placeholders.
 
 ### Long lists
 

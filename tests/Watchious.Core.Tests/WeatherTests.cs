@@ -132,6 +132,23 @@ public class WeatherTests
     }
 
     [Fact]
+    public async Task FirstTime_ShowsPlaceholdersUntilTheWeatherIsThere()
+    {
+        // Arrange
+        await using var watch = await OpenAsync(new TestDevice { IsPositionFound = false });
+        var loading = watch.Find<Label>("Cloudy");
+
+        // Act
+        var wasPlaceholder = loading.IsPlaceholder;
+        _clock.Advance(TimeSpan.FromSeconds(20));
+        await watch.WaitForAsync<Label>("The watch doesn't know where it is.", cancellationToken: TestContext.Current.CancellationToken);
+
+        // Assert
+        wasPlaceholder.ShouldBeTrue();
+        loading.IsShown.ShouldBeFalse();
+    }
+
+    [Fact]
     public async Task PositionNotFound_IsSaid()
     {
         // Act

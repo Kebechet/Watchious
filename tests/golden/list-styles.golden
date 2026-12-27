@@ -1,0 +1,122 @@
+# A List in every style, whose rows have backgrounds of their own.
+> AwAAAAsAAAAAAQEAAAAPAAAATmF2aWdhdGlvblN0YWNrBQEAAAAEAAAAYmFjawEAAAAAAAAAAQIAAAAEAAAAUGFnZQMCAAAABQAAAFJvdXRlAQAAAC8IAQAAAAAAAAACAAAACAAAAAAAAAAAAQAAAAEDAAAABAAAAExpc3QIAgAAAAAAAAADAAAAAQgAAAAFAAAATGFiZWwDCAAAAAUAAABTdHlsZQQAAABCb2R5AwgAAAAKAAAAQmFja2dyb3VuZCYAAABsaW5lYXIgMCAwIDEgMSAjMDA4MDgwRkYgMCAjMDAwMDgwRkYgMQMIAAAACQAAAFRleHRDb2xvcgkAAAAjRkZGRkZGRkYCCQAAAAgAAABHcmFkaWVudAgIAAAAAAAAAAkAAAAIAwAAAAAAAAAIAAAAAQoAAAAGAAAASFN0YWNrAwoAAAAKAAAAQmFja2dyb3VuZAkAAAAjRkZBNTAwRkYIAwAAAAEAAAAKAAAAAQwAAAAFAAAATGFiZWwDDAAAAAUAAABTdHlsZQQAAABCb2R5AwwAAAARAAAASG9yaXpvbnRhbE9wdGlvbnMGAAAAQ2VudGVyAwwAAAAKAAAAQmFja2dyb3VuZAkAAAAjRkYwMDAwRkYDDAAAAAkAAABUZXh0Q29sb3IJAAAAI0ZGRkZGRkZGAg0AAAAPAAAAQmVoaW5kIHRoZSB0ZXh0CAwAAAAAAAAADQAAAAgDAAAAAgAAAAwAAAABDgAAAAUAAABMYWJlbAMOAAAABQAAAFN0eWxlBAAAAEJvZHkDDgAAAAoAAABCYWNrZ3JvdW5kCQAAACMwMDAwMDAwMAMOAAAACQAAAFRleHRDb2xvcgkAAAAjRkZGRkZGRkYCDwAAAAQAAABOb25lCA4AAAAAAAAADwAAAAgDAAAAAwAAAA4AAAABEAAAAAUAAABMYWJlbAMQAAAABQAAAFN0eWxlBAAAAEJvZHkCEQAAAA0AAABUaGUgdXN1YWwgb25lCBAAAAAAAAAAEQAAAAgDAAAABAAAABAAAAABEgAAAAUAAABJbWFnZQMSAAAABAAAAEljb24DAAAAU3VuAxIAAAAJAAAAVGludENvbG9yCQAAACMwMDAwMDBGRgMSAAAADQAAAEhlaWdodFJlcXVlc3QCAAAAMjAICgAAAAAAAAASAAAAARMAAAAFAAAATGFiZWwDEwAAAAUAAABTdHlsZQQAAABCb2R5AxMAAAAJAAAAVGV4dENvbG9yCQAAACMwMDAwMDBGRgIUAAAABgAAAE9yYW5nZQgTAAAAAAAAABQAAAAICgAAAAEAAAATAAAA
+  Reset
+  CreateElement 1 NavigationStack
+  SetEvent 1 back=1
+  CreateElement 2 Page
+  SetAttribute 2 Route=/
+  InsertChild 1[0] 2
+  InsertChild 0[0] 1
+  CreateElement 3 List
+  InsertChild 2[0] 3
+  CreateElement 8 Label
+  SetAttribute 8 Style=Body
+  SetAttribute 8 Background=linear 0 0 1 1 #008080FF 0 #000080FF 1
+  SetAttribute 8 TextColor=#FFFFFFFF
+  CreateText 9 "Gradient"
+  InsertChild 8[0] 9
+  InsertChild 3[0] 8
+  CreateElement 10 HStack
+  SetAttribute 10 Background=#FFA500FF
+  InsertChild 3[1] 10
+  CreateElement 12 Label
+  SetAttribute 12 Style=Body
+  SetAttribute 12 HorizontalOptions=Center
+  SetAttribute 12 Background=#FF0000FF
+  SetAttribute 12 TextColor=#FFFFFFFF
+  CreateText 13 "Behind the text"
+  InsertChild 12[0] 13
+  InsertChild 3[2] 12
+  CreateElement 14 Label
+  SetAttribute 14 Style=Body
+  SetAttribute 14 Background=#00000000
+  SetAttribute 14 TextColor=#FFFFFFFF
+  CreateText 15 "None"
+  InsertChild 14[0] 15
+  InsertChild 3[3] 14
+  CreateElement 16 Label
+  SetAttribute 16 Style=Body
+  CreateText 17 "The usual one"
+  InsertChild 16[0] 17
+  InsertChild 3[4] 16
+  CreateElement 18 Image
+  SetAttribute 18 Icon=Sun
+  SetAttribute 18 TintColor=#000000FF
+  SetAttribute 18 HeightRequest=20
+  InsertChild 10[0] 18
+  CreateElement 19 Label
+  SetAttribute 19 Style=Body
+  SetAttribute 19 TextColor=#000000FF
+  CreateText 20 "Orange"
+  InsertChild 19[0] 20
+  InsertChild 10[1] 19
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 List
+|         8 Label Background="linear 0 0 1 1 #008080FF 0 #000080FF 1" Style="Body" TextColor="#FFFFFFFF"
+|           9 #text "Gradient"
+|         10 HStack Background="#FFA500FF"
+|           18 Image HeightRequest="20" Icon="Sun" TintColor="#000000FF"
+|           19 Label Style="Body" TextColor="#000000FF"
+|             20 #text "Orange"
+|         12 Label Background="#FF0000FF" HorizontalOptions="Center" Style="Body" TextColor="#FFFFFFFF"
+|           13 #text "Behind the text"
+|         14 Label Background="#00000000" Style="Body" TextColor="#FFFFFFFF"
+|           15 #text "None"
+|         16 Label Style="Body"
+|           17 #text "The usual one"
+> AwAAAAMDAAAABQAAAFN0eWxlBQAAAFBsYWlu
+  SetAttribute 3 Style=Plain
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 List Style="Plain"
+|         8 Label Background="linear 0 0 1 1 #008080FF 0 #000080FF 1" Style="Body" TextColor="#FFFFFFFF"
+|           9 #text "Gradient"
+|         10 HStack Background="#FFA500FF"
+|           18 Image HeightRequest="20" Icon="Sun" TintColor="#000000FF"
+|           19 Label Style="Body" TextColor="#000000FF"
+|             20 #text "Orange"
+|         12 Label Background="#FF0000FF" HorizontalOptions="Center" Style="Body" TextColor="#FFFFFFFF"
+|           13 #text "Behind the text"
+|         14 Label Background="#00000000" Style="Body" TextColor="#FFFFFFFF"
+|           15 #text "None"
+|         16 Label Style="Body"
+|           17 #text "The usual one"
+> AwAAAAMDAAAABQAAAFN0eWxlCgAAAEVsbGlwdGljYWw=
+  SetAttribute 3 Style=Elliptical
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 List Style="Elliptical"
+|         8 Label Background="linear 0 0 1 1 #008080FF 0 #000080FF 1" Style="Body" TextColor="#FFFFFFFF"
+|           9 #text "Gradient"
+|         10 HStack Background="#FFA500FF"
+|           18 Image HeightRequest="20" Icon="Sun" TintColor="#000000FF"
+|           19 Label Style="Body" TextColor="#000000FF"
+|             20 #text "Orange"
+|         12 Label Background="#FF0000FF" HorizontalOptions="Center" Style="Body" TextColor="#FFFFFFFF"
+|           13 #text "Behind the text"
+|         14 Label Background="#00000000" Style="Body" TextColor="#FFFFFFFF"
+|           15 #text "None"
+|         16 Label Style="Body"
+|           17 #text "The usual one"
+> AwAAAAMDAAAABQAAAFN0eWxlCAAAAENhcm91c2Vs
+  SetAttribute 3 Style=Carousel
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 List Style="Carousel"
+|         8 Label Background="linear 0 0 1 1 #008080FF 0 #000080FF 1" Style="Body" TextColor="#FFFFFFFF"
+|           9 #text "Gradient"
+|         10 HStack Background="#FFA500FF"
+|           18 Image HeightRequest="20" Icon="Sun" TintColor="#000000FF"
+|           19 Label Style="Body" TextColor="#000000FF"
+|             20 #text "Orange"
+|         12 Label Background="#FF0000FF" HorizontalOptions="Center" Style="Body" TextColor="#FFFFFFFF"
+|           13 #text "Behind the text"
+|         14 Label Background="#00000000" Style="Body" TextColor="#FFFFFFFF"
+|           15 #text "None"
+|         16 Label Style="Body"
+|           17 #text "The usual one"
