@@ -62,7 +62,7 @@ public class ReferenceSiteTests
         Type[] packages = [typeof(Button), typeof(IHaptics), typeof(IHealthService), typeof(IPhoneMessaging), typeof(IPushNotifications)];
 
         // Act
-        var controls = Controls.Concat(WithoutExample).Select(control => control.FullName!.Split('`')[0].Replace("Watchious.Controls.", "").Replace('+', '.'));
+        var controls = Controls.Concat(WithoutExample).Select(control => ShortName(control));
         // The site leaves out what an editor doesn't offer: the interface of the generated routes.
         var interfaces = packages.SelectMany(package => package.Assembly.GetExportedTypes())
             .Where(type => type.IsInterface && type.GetCustomAttribute<EditorBrowsableAttribute>() is null)
@@ -77,7 +77,10 @@ public class ReferenceSiteTests
 
     // Wear.CurvedText's is WearCurvedTextExample.
     private static string Name(Type control) =>
-        control.FullName!.Split('`')[0].Replace("Watchious.Controls.", "").Replace(".", "").Replace("+", "");
+        ShortName(control).Replace(".", "");
+
+    private static string ShortName(Type control) =>
+        control.FullName!.Split('`')[0].Replace("Watchious.Controls.", "").Replace("Shapes.", "").Replace('+', '.');
 
     private static WatchiousApp CreateApp<TPage>()
         where TPage : IComponent =>

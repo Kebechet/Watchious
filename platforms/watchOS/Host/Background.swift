@@ -1,6 +1,6 @@
 import SwiftUI
 
-// The Background of a page or a control as C# resolved it (Brush.ToProtocol): a color (AppTheme.color), or "linear x1 y1 x2 y2" or
+// The Background of a page or a control, or another brush of its, as C# resolved it (Brush.ToProtocol): a color (AppTheme.color), or "linear x1 y1 x2 y2" or
 // "radial cx cy r" followed by each stop's color and offset. Points are relative to what it is drawn on, and a radial radius is a
 // fraction of the longer side, as in MAUI.
 enum BackgroundStyle: Equatable {
@@ -8,12 +8,12 @@ enum BackgroundStyle: Equatable {
     case linear(stops: [Gradient.Stop], start: UnitPoint, end: UnitPoint)
     case radial(stops: [Gradient.Stop], center: UnitPoint, radius: CGFloat)
 
-    init?(of node: UiNode, in theme: AppTheme) {
-        guard let value = node.attribute("Background"), !value.isEmpty else {
+    init?(of node: UiNode, _ name: String = "Background", in theme: AppTheme) {
+        guard let value = node.attribute(name), !value.isEmpty else {
             return nil
         }
         guard let style = Self.parse(value.split(separator: " "), in: theme) else {
-            reportUnknownValue(value, of: "Background", on: node.type)
+            reportUnknownValue(value, of: name, on: node.type)
             return nil
         }
         self = style

@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 using Watchious.Controls;
+using Watchious.Controls.Shapes;
 using Watchious.Core.Tests.Pages;
 using Watchious.Hosting;
 
@@ -36,6 +37,7 @@ internal static class SingleControl
         await app.StartAsync(host);
         host.Errors.ShouldBeEmpty();
         var control = type.IsSubclassOf(typeof(NativeView)) ? nameof(NativeView)
+            : type.IsSubclassOf(typeof(Shape)) ? nameof(Shape)
             : parameters.ContainsValue(ScrollOrientation.Horizontal) ? "HorizontalScrollView"
             : type.Name;
         return host.LastTree.Descendants().Single(node => node.Type.Split('.')[^1] == control);

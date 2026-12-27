@@ -1,0 +1,35 @@
+@page "/rings"
+@inherits PageBase
+@using Watchious.Controls.Shapes
+
+<ZStack Description="@string.Join(", ", rings.Select(ring => $"{ring.Name} {ring.Progress:P0}"))">
+    @foreach (var (index, ring) in rings.Index())
+    {
+        var size = 124 - index * 32;
+        <Ellipse Stroke="@Color.FromArgb("#40" + ring.Color)" StrokeThickness="14" WidthRequest="size" HeightRequest="size" />
+        <Arc SweepAngle="@(ring.Progress * 360)" Stroke="@Color.FromArgb("#" + ring.Color)" StrokeThickness="14" StrokeLineCap="PenLineCap.Round"
+             WidthRequest="size" HeightRequest="size" Animation="Animation.Default" />
+    }
+</ZStack>
+<ToolbarItem Icon="Icon.Walk" Text="Walk" OnClick="Walk" />
+
+@code {
+    private Ring[] rings =
+    [
+        new("Move", "FA114F", 0.6),
+        new("Exercise", "A6FF00", 0.4),
+        new("Stand", "00FFF6", 0.75),
+    ];
+
+    protected override void OnInitialized()
+    {
+        Title = "Rings";
+    }
+
+    private void Walk()
+    {
+        rings = [.. rings.Select(ring => ring with { Progress = Math.Min(ring.Progress + 0.1, 1) })];
+    }
+
+    private sealed record Ring(string Name, string Color, double Progress);
+}

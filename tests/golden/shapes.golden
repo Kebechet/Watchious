@@ -1,0 +1,325 @@
+# Each shape, the ways a path gets into a size, lines, rings that move to other values, and shapes in a List.
+> AwAAAAsAAAAAAQEAAAAPAAAATmF2aWdhdGlvblN0YWNrBQEAAAAEAAAAYmFjawEAAAAAAAAAAQIAAAAEAAAAUGFnZQMCAAAABQAAAFJvdXRlAQAAAC8IAQAAAAAAAAACAAAACAAAAAAAAAAAAQAAAAEDAAAABgAAAFZTdGFjawMDAAAABwAAAFNwYWNpbmcBAAAANggCAAAAAAAAAAMAAAABBgAAAAYAAABIU3RhY2sDBgAAAAcAAABTcGFjaW5nAQAAADYIAwAAAAAAAAAGAAAAAQkAAAAGAAAASFN0YWNrAwkAAAAHAAAAU3BhY2luZwEAAAA2CAMAAAABAAAACQAAAAEMAAAABgAAAEhTdGFjawMMAAAABwAAAFNwYWNpbmcBAAAANggDAAAAAgAAAAwAAAABDgAAAAUAAABTaGFwZQMOAAAACAAAAEdlb21ldHJ5EQAAAHJlY3RhbmdsZSAwIDAgMCAwAw4AAAAEAAAARmlsbAkAAAAjRkYwMDAwRkYIBgAAAAAAAAAOAAAAAQ8AAAAFAAAAU2hhcGUDDwAAAAgAAABHZW9tZXRyeRMAAAByZWN0YW5nbGUgMCA2IDQwIDEyAw8AAAAEAAAARmlsbAkAAAAjNDY4MkI0RkYDDwAAAAYAAABTdHJva2UJAAAAI0ZGRkZGRkZGAw8AAAAPAAAAU3Ryb2tlVGhpY2tuZXNzAQAAADIIBgAAAAEAAAAPAAAAARAAAAAFAAAAU2hhcGUDEAAAAAgAAABHZW9tZXRyeQcAAABlbGxpcHNlAxAAAAAEAAAARmlsbCoAAAByYWRpYWwgMC41IDAuNSAwLjUgI0ZGRkYwMEZGIDAgI0ZGMDAwMEZGIDEIBgAAAAIAAAAQAAAAAREAAAAFAAAAU2hhcGUDEQAAAAgAAABHZW9tZXRyeQwAAABhcmMgLTEyMCAyNDADEQAAAAYAAABTdHJva2UHAAAAUHJpbWFyeQMRAAAADwAAAFN0cm9rZVRoaWNrbmVzcwEAAAA2AxEAAAANAAAAU3Ryb2tlTGluZUNhcAUAAABSb3VuZAgJAAAAAAAAABEAAAABEgAAAAUAAABTaGFwZQMSAAAACAAAAEdlb21ldHJ5CQAAAGFyYyAwIC05MAMSAAAABAAAAEZpbGwJAAAAIzAwODAwMEZGAxIAAAAMAAAAV2lkdGhSZXF1ZXN0AgAAADUwAxIAAAANAAAASGVpZ2h0UmVxdWVzdAIAAAAzMAgJAAAAAQAAABIAAAABEwAAAAUAAABTaGFwZQMTAAAACAAAAEdlb21ldHJ5BwAAAGVsbGlwc2UDEwAAAAYAAABTdHJva2UmAAAAbGluZWFyIDAgMCAxIDEgIzAwRkYwMEZGIDAgIzAwMDBGRkZGIDEDEwAAAA8AAABTdHJva2VUaGlja25lc3MBAAAANAMTAAAADAAAAFdpZHRoUmVxdWVzdAIAAAAzMAMTAAAADQAAAEhlaWdodFJlcXVlc3QCAAAANTAICQAAAAIAAAATAAAAARQAAAAFAAAAU2hhcGUDFAAAAAgAAABHZW9tZXRyeSQAAABwYXRoIEV2ZW5PZGQgMCAwIDYwIDIwIE0gMCAwIEwgNjAgMjADFAAAAAYAAABTdHJva2UJAAAAI0ZGQTUwMEZGAxQAAAAPAAAAU3Ryb2tlVGhpY2tuZXNzAQAAADMIDAAAAAAAAAAUAAAAARUAAAAFAAAAU2hhcGUDFQAAAAgAAABHZW9tZXRyeUsAAABwYXRoIEV2ZW5PZGQgMCAwIDYwIDI4LjY2IE0gMCAyMCBDIDEwIC0xMCAyMCA1MCAzMCAyMCBDIDQwIC0xMCA1MCAyMCA2MCAwIFoDFQAAAAQAAABGaWxsCQAAACMwMDgwODBGRgMVAAAABgAAAFN0cm9rZQkAAAAjRkZGRkZGRkYIDAAAAAEAAAAVAAAA
+  Reset
+  CreateElement 1 NavigationStack
+  SetEvent 1 back=1
+  CreateElement 2 Page
+  SetAttribute 2 Route=/
+  InsertChild 1[0] 2
+  InsertChild 0[0] 1
+  CreateElement 3 VStack
+  SetAttribute 3 Spacing=6
+  InsertChild 2[0] 3
+  CreateElement 6 HStack
+  SetAttribute 6 Spacing=6
+  InsertChild 3[0] 6
+  CreateElement 9 HStack
+  SetAttribute 9 Spacing=6
+  InsertChild 3[1] 9
+  CreateElement 12 HStack
+  SetAttribute 12 Spacing=6
+  InsertChild 3[2] 12
+  CreateElement 14 Shape
+  SetAttribute 14 Geometry=rectangle 0 0 0 0
+  SetAttribute 14 Fill=#FF0000FF
+  InsertChild 6[0] 14
+  CreateElement 15 Shape
+  SetAttribute 15 Geometry=rectangle 0 6 40 12
+  SetAttribute 15 Fill=#4682B4FF
+  SetAttribute 15 Stroke=#FFFFFFFF
+  SetAttribute 15 StrokeThickness=2
+  InsertChild 6[1] 15
+  CreateElement 16 Shape
+  SetAttribute 16 Geometry=ellipse
+  SetAttribute 16 Fill=radial 0.5 0.5 0.5 #FFFF00FF 0 #FF0000FF 1
+  InsertChild 6[2] 16
+  CreateElement 17 Shape
+  SetAttribute 17 Geometry=arc -120 240
+  SetAttribute 17 Stroke=Primary
+  SetAttribute 17 StrokeThickness=6
+  SetAttribute 17 StrokeLineCap=Round
+  InsertChild 9[0] 17
+  CreateElement 18 Shape
+  SetAttribute 18 Geometry=arc 0 -90
+  SetAttribute 18 Fill=#008000FF
+  SetAttribute 18 WidthRequest=50
+  SetAttribute 18 HeightRequest=30
+  InsertChild 9[1] 18
+  CreateElement 19 Shape
+  SetAttribute 19 Geometry=ellipse
+  SetAttribute 19 Stroke=linear 0 0 1 1 #00FF00FF 0 #0000FFFF 1
+  SetAttribute 19 StrokeThickness=4
+  SetAttribute 19 WidthRequest=30
+  SetAttribute 19 HeightRequest=50
+  InsertChild 9[2] 19
+  CreateElement 20 Shape
+  SetAttribute 20 Geometry=path EvenOdd 0 0 60 20 M 0 0 L 60 20
+  SetAttribute 20 Stroke=#FFA500FF
+  SetAttribute 20 StrokeThickness=3
+  InsertChild 12[0] 20
+  CreateElement 21 Shape
+  SetAttribute 21 Geometry=path EvenOdd 0 0 60 28.66 M 0 20 C 10 -10 20 50 30 20 C 40 -10 50 20 60 0 Z
+  SetAttribute 21 Fill=#008080FF
+  SetAttribute 21 Stroke=#FFFFFFFF
+  InsertChild 12[1] 21
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 VStack Spacing="6"
+|         6 HStack Spacing="6"
+|           14 Shape Fill="#FF0000FF" Geometry="rectangle 0 0 0 0"
+|           15 Shape Fill="#4682B4FF" Geometry="rectangle 0 6 40 12" Stroke="#FFFFFFFF" StrokeThickness="2"
+|           16 Shape Fill="radial 0.5 0.5 0.5 #FFFF00FF 0 #FF0000FF 1" Geometry="ellipse"
+|         9 HStack Spacing="6"
+|           17 Shape Geometry="arc -120 240" Stroke="Primary" StrokeLineCap="Round" StrokeThickness="6"
+|           18 Shape Fill="#008000FF" Geometry="arc 0 -90" HeightRequest="30" WidthRequest="50"
+|           19 Shape Geometry="ellipse" HeightRequest="50" Stroke="linear 0 0 1 1 #00FF00FF 0 #0000FFFF 1" StrokeThickness="4" WidthRequest="30"
+|         12 HStack Spacing="6"
+|           20 Shape Geometry="path EvenOdd 0 0 60 20 M 0 0 L 60 20" Stroke="#FFA500FF" StrokeThickness="3"
+|           21 Shape Fill="#008080FF" Geometry="path EvenOdd 0 0 60 28.66 M 0 20 C 10 -10 20 50 30 20 C 40 -10 50 20 60 0 Z" Stroke="#FFFFFFFF"
+> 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
+  RemoveChild 2[0]
+  CreateElement 22 Grid
+  SetAttribute 22 ColumnSpacing=6
+  SetAttribute 22 RowSpacing=6
+  InsertChild 2[0] 22
+  CreateElement 25 GridRow
+  InsertChild 22[0] 25
+  CreateElement 27 GridRow
+  InsertChild 22[1] 27
+  CreateElement 29 GridRow
+  InsertChild 22[2] 29
+  CreateElement 31 Shape
+  SetAttribute 31 Geometry=path EvenOdd 5 5 25 40 M 15 5 C 15 5 5 20 5 30 C 5 35.523 9.477 40 15 40 C 20.523 40 25 35.523 25 30 C 25 20 15 5 15 5 Z
+  SetAttribute 31 Fill=#4682B4FF
+  SetAttribute 31 Stroke=#FFFFFFFF
+  SetAttribute 31 WidthRequest=60
+  SetAttribute 31 HeightRequest=40
+  SetAttribute 31 Background=#696969FF
+  InsertChild 25[0] 31
+  CreateElement 32 Shape
+  SetAttribute 32 Geometry=path EvenOdd 5 5 25 40 M 15 5 C 15 5 5 20 5 30 C 5 35.523 9.477 40 15 40 C 20.523 40 25 35.523 25 30 C 25 20 15 5 15 5 Z
+  SetAttribute 32 Stretch=Fill
+  SetAttribute 32 Fill=#4682B4FF
+  SetAttribute 32 Stroke=#FFFFFFFF
+  SetAttribute 32 WidthRequest=60
+  SetAttribute 32 HeightRequest=40
+  SetAttribute 32 Background=#696969FF
+  InsertChild 25[1] 32
+  CreateElement 33 Shape
+  SetAttribute 33 Geometry=path EvenOdd 5 5 25 40 M 15 5 C 15 5 5 20 5 30 C 5 35.523 9.477 40 15 40 C 20.523 40 25 35.523 25 30 C 25 20 15 5 15 5 Z
+  SetAttribute 33 Stretch=Uniform
+  SetAttribute 33 Fill=#4682B4FF
+  SetAttribute 33 Stroke=#FFFFFFFF
+  SetAttribute 33 WidthRequest=60
+  SetAttribute 33 HeightRequest=40
+  SetAttribute 33 Background=#696969FF
+  InsertChild 27[0] 33
+  CreateElement 34 Shape
+  SetAttribute 34 Geometry=path EvenOdd 5 5 25 40 M 15 5 C 15 5 5 20 5 30 C 5 35.523 9.477 40 15 40 C 20.523 40 25 35.523 25 30 C 25 20 15 5 15 5 Z
+  SetAttribute 34 Stretch=UniformToFill
+  SetAttribute 34 Fill=#4682B4FF
+  SetAttribute 34 Stroke=#FFFFFFFF
+  SetAttribute 34 WidthRequest=60
+  SetAttribute 34 HeightRequest=40
+  SetAttribute 34 Background=#696969FF
+  InsertChild 27[1] 34
+  CreateElement 35 Shape
+  SetAttribute 35 Geometry=path EvenOdd 0 0 40 38 M 20 0 L 32 38 L 0 14 L 40 14 L 8 38 Z
+  SetAttribute 35 Fill=#FFD700FF
+  InsertChild 29[0] 35
+  CreateElement 36 Shape
+  SetAttribute 36 Geometry=path Nonzero 0 0 40 38 M 20 0 L 32 38 L 0 14 L 40 14 L 8 38 Z
+  SetAttribute 36 Fill=#FFD700FF
+  InsertChild 29[1] 36
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       22 Grid ColumnSpacing="6" RowSpacing="6"
+|         25 GridRow
+|           31 Shape Background="#696969FF" Fill="#4682B4FF" Geometry="path EvenOdd 5 5 25 40 M 15 5 C 15 5 5 20 5 30 C 5 35.523 9.477 40 15 40 C 20.523 40 25 35.523 25 30 C 25 20 15 5 15 5 Z" HeightRequest="40" Stroke="#FFFFFFFF" WidthRequest="60"
+|           32 Shape Background="#696969FF" Fill="#4682B4FF" Geometry="path EvenOdd 5 5 25 40 M 15 5 C 15 5 5 20 5 30 C 5 35.523 9.477 40 15 40 C 20.523 40 25 35.523 25 30 C 25 20 15 5 15 5 Z" HeightRequest="40" Stretch="Fill" Stroke="#FFFFFFFF" WidthRequest="60"
+|         27 GridRow
+|           33 Shape Background="#696969FF" Fill="#4682B4FF" Geometry="path EvenOdd 5 5 25 40 M 15 5 C 15 5 5 20 5 30 C 5 35.523 9.477 40 15 40 C 20.523 40 25 35.523 25 30 C 25 20 15 5 15 5 Z" HeightRequest="40" Stretch="Uniform" Stroke="#FFFFFFFF" WidthRequest="60"
+|           34 Shape Background="#696969FF" Fill="#4682B4FF" Geometry="path EvenOdd 5 5 25 40 M 15 5 C 15 5 5 20 5 30 C 5 35.523 9.477 40 15 40 C 20.523 40 25 35.523 25 30 C 25 20 15 5 15 5 Z" HeightRequest="40" Stretch="UniformToFill" Stroke="#FFFFFFFF" WidthRequest="60"
+|         29 GridRow
+|           35 Shape Fill="#FFD700FF" Geometry="path EvenOdd 0 0 40 38 M 20 0 L 32 38 L 0 14 L 40 14 L 8 38 Z"
+|           36 Shape Fill="#FFD700FF" Geometry="path Nonzero 0 0 40 38 M 20 0 L 32 38 L 0 14 L 40 14 L 8 38 Z"
+> AwAAAAkCAAAAAAAAAAElAAAABgAAAFZTdGFjawMlAAAABwAAAFNwYWNpbmcBAAAAOAgCAAAAAAAAACUAAAABKwAAAAUAAABTaGFwZQMrAAAACAAAAEdlb21ldHJ5JAAAAHBhdGggRXZlbk9kZCA1IDUgMTE1IDUgTSA1IDUgTCAxMTUgNQMrAAAABgAAAFN0cm9rZQkAAAAjRkZGRkZGRkYDKwAAAA8AAABTdHJva2VUaGlja25lc3MBAAAAOAglAAAAAAAAACsAAAABLAAAAAUAAABTaGFwZQMsAAAACAAAAEdlb21ldHJ5JAAAAHBhdGggRXZlbk9kZCA1IDUgMTE1IDUgTSA1IDUgTCAxMTUgNQMsAAAABgAAAFN0cm9rZQkAAAAjRkZGRkZGRkYDLAAAAA8AAABTdHJva2VUaGlja25lc3MBAAAAOAMsAAAADQAAAFN0cm9rZUxpbmVDYXAGAAAAU3F1YXJlCCUAAAABAAAALAAAAAEtAAAABQAAAFNoYXBlAy0AAAAIAAAAR2VvbWV0cnkkAAAAcGF0aCBFdmVuT2RkIDUgNSAxMTUgNSBNIDUgNSBMIDExNSA1Ay0AAAAGAAAAU3Ryb2tlCQAAACNGRkZGRkZGRgMtAAAADwAAAFN0cm9rZVRoaWNrbmVzcwEAAAA4Ay0AAAANAAAAU3Ryb2tlTGluZUNhcAUAAABSb3VuZAglAAAAAgAAAC0AAAABLgAAAAUAAABTaGFwZQMuAAAACAAAAEdlb21ldHJ5JAAAAHBhdGggRXZlbk9kZCAwIDIgMTIwIDIgTSAwIDIgTCAxMjAgMgMuAAAABgAAAFN0cm9rZQkAAAAjRkZGRkZGRkYDLgAAAA8AAABTdHJva2VUaGlja25lc3MBAAAAMwMuAAAADwAAAFN0cm9rZURhc2hBcnJheQMAAAA0IDIIJQAAAAMAAAAuAAAAAS8AAAAFAAAAU2hhcGUDLwAAAAgAAABHZW9tZXRyeSQAAABwYXRoIEV2ZW5PZGQgMiAyIDExOCAyIE0gMiAyIEwgMTE4IDIDLwAAAAYAAABTdHJva2UJAAAAI0ZGRkZGRkZGAy8AAAAPAAAAU3Ryb2tlVGhpY2tuZXNzAQAAADQDLwAAAA8AAABTdHJva2VEYXNoQXJyYXkDAAAAMCAyAy8AAAANAAAAU3Ryb2tlTGluZUNhcAUAAABSb3VuZAglAAAABAAAAC8AAAABMAAAAAYAAABIU3RhY2sDMAAAAAcAAABTcGFjaW5nAgAAADEyCCUAAAAFAAAAMAAAAAEzAAAABQAAAFNoYXBlAzMAAAAIAAAAR2VvbWV0cnksAAAAcGF0aCBFdmVuT2RkIDQgNiAyNCAzNCBNIDQgMzQgTCAxNCA2IEwgMjQgMzQDMwAAAAYAAABTdHJva2UJAAAAI0ZGRkZGRkZGAzMAAAAPAAAAU3Ryb2tlVGhpY2tuZXNzAQAAADYIMAAAAAAAAAAzAAAAATQAAAAFAAAAU2hhcGUDNAAAAAgAAABHZW9tZXRyeSwAAABwYXRoIEV2ZW5PZGQgNCA2IDI0IDM0IE0gNCAzNCBMIDE0IDYgTCAyNCAzNAM0AAAABgAAAFN0cm9rZQkAAAAjRkZGRkZGRkYDNAAAAA8AAABTdHJva2VUaGlja25lc3MBAAAANgM0AAAADgAAAFN0cm9rZUxpbmVKb2luBQAAAEJldmVsCDAAAAABAAAANAAAAAE1AAAABQAAAFNoYXBlAzUAAAAIAAAAR2VvbWV0cnksAAAAcGF0aCBFdmVuT2RkIDQgNiAyNCAzNCBNIDQgMzQgTCAxNCA2IEwgMjQgMzQDNQAAAAYAAABTdHJva2UJAAAAI0ZGRkZGRkZGAzUAAAAPAAAAU3Ryb2tlVGhpY2tuZXNzAQAAADYDNQAAAA4AAABTdHJva2VMaW5lSm9pbgUAAABSb3VuZAgwAAAAAgAAADUAAAA=
+  RemoveChild 2[0]
+  CreateElement 37 VStack
+  SetAttribute 37 Spacing=8
+  InsertChild 2[0] 37
+  CreateElement 43 Shape
+  SetAttribute 43 Geometry=path EvenOdd 5 5 115 5 M 5 5 L 115 5
+  SetAttribute 43 Stroke=#FFFFFFFF
+  SetAttribute 43 StrokeThickness=8
+  InsertChild 37[0] 43
+  CreateElement 44 Shape
+  SetAttribute 44 Geometry=path EvenOdd 5 5 115 5 M 5 5 L 115 5
+  SetAttribute 44 Stroke=#FFFFFFFF
+  SetAttribute 44 StrokeThickness=8
+  SetAttribute 44 StrokeLineCap=Square
+  InsertChild 37[1] 44
+  CreateElement 45 Shape
+  SetAttribute 45 Geometry=path EvenOdd 5 5 115 5 M 5 5 L 115 5
+  SetAttribute 45 Stroke=#FFFFFFFF
+  SetAttribute 45 StrokeThickness=8
+  SetAttribute 45 StrokeLineCap=Round
+  InsertChild 37[2] 45
+  CreateElement 46 Shape
+  SetAttribute 46 Geometry=path EvenOdd 0 2 120 2 M 0 2 L 120 2
+  SetAttribute 46 Stroke=#FFFFFFFF
+  SetAttribute 46 StrokeThickness=3
+  SetAttribute 46 StrokeDashArray=4 2
+  InsertChild 37[3] 46
+  CreateElement 47 Shape
+  SetAttribute 47 Geometry=path EvenOdd 2 2 118 2 M 2 2 L 118 2
+  SetAttribute 47 Stroke=#FFFFFFFF
+  SetAttribute 47 StrokeThickness=4
+  SetAttribute 47 StrokeDashArray=0 2
+  SetAttribute 47 StrokeLineCap=Round
+  InsertChild 37[4] 47
+  CreateElement 48 HStack
+  SetAttribute 48 Spacing=12
+  InsertChild 37[5] 48
+  CreateElement 51 Shape
+  SetAttribute 51 Geometry=path EvenOdd 4 6 24 34 M 4 34 L 14 6 L 24 34
+  SetAttribute 51 Stroke=#FFFFFFFF
+  SetAttribute 51 StrokeThickness=6
+  InsertChild 48[0] 51
+  CreateElement 52 Shape
+  SetAttribute 52 Geometry=path EvenOdd 4 6 24 34 M 4 34 L 14 6 L 24 34
+  SetAttribute 52 Stroke=#FFFFFFFF
+  SetAttribute 52 StrokeThickness=6
+  SetAttribute 52 StrokeLineJoin=Bevel
+  InsertChild 48[1] 52
+  CreateElement 53 Shape
+  SetAttribute 53 Geometry=path EvenOdd 4 6 24 34 M 4 34 L 14 6 L 24 34
+  SetAttribute 53 Stroke=#FFFFFFFF
+  SetAttribute 53 StrokeThickness=6
+  SetAttribute 53 StrokeLineJoin=Round
+  InsertChild 48[2] 53
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       37 VStack Spacing="8"
+|         43 Shape Geometry="path EvenOdd 5 5 115 5 M 5 5 L 115 5" Stroke="#FFFFFFFF" StrokeThickness="8"
+|         44 Shape Geometry="path EvenOdd 5 5 115 5 M 5 5 L 115 5" Stroke="#FFFFFFFF" StrokeLineCap="Square" StrokeThickness="8"
+|         45 Shape Geometry="path EvenOdd 5 5 115 5 M 5 5 L 115 5" Stroke="#FFFFFFFF" StrokeLineCap="Round" StrokeThickness="8"
+|         46 Shape Geometry="path EvenOdd 0 2 120 2 M 0 2 L 120 2" Stroke="#FFFFFFFF" StrokeDashArray="4 2" StrokeThickness="3"
+|         47 Shape Geometry="path EvenOdd 2 2 118 2 M 2 2 L 118 2" Stroke="#FFFFFFFF" StrokeDashArray="0 2" StrokeLineCap="Round" StrokeThickness="4"
+|         48 HStack Spacing="12"
+|           51 Shape Geometry="path EvenOdd 4 6 24 34 M 4 34 L 14 6 L 24 34" Stroke="#FFFFFFFF" StrokeThickness="6"
+|           52 Shape Geometry="path EvenOdd 4 6 24 34 M 4 34 L 14 6 L 24 34" Stroke="#FFFFFFFF" StrokeLineJoin="Bevel" StrokeThickness="6"
+|           53 Shape Geometry="path EvenOdd 4 6 24 34 M 4 34 L 14 6 L 24 34" Stroke="#FFFFFFFF" StrokeLineJoin="Round" StrokeThickness="6"
+> AwAAAAkCAAAAAAAAAAE2AAAABgAAAFpTdGFjawgCAAAAAAAAADYAAAABOgAAAAUAAABTaGFwZQM6AAAACAAAAEdlb21ldHJ5BwAAAGVsbGlwc2UDOgAAAAYAAABTdHJva2UJAAAAI0ZGMkQ1NTNDAzoAAAAPAAAAU3Ryb2tlVGhpY2tuZXNzAgAAADEyAzoAAAAMAAAAV2lkdGhSZXF1ZXN0AwAAADExMAM6AAAADQAAAEhlaWdodFJlcXVlc3QDAAAAMTEwCDYAAAAAAAAAOgAAAAE7AAAABQAAAFNoYXBlAzsAAAAIAAAAR2VvbWV0cnkJAAAAYXJjIDAgMTAwAzsAAAAGAAAAU3Ryb2tlCQAAACNGRjAwMDBGRgM7AAAADwAAAFN0cm9rZVRoaWNrbmVzcwIAAAAxMgM7AAAADQAAAFN0cm9rZUxpbmVDYXAFAAAAUm91bmQDOwAAAAwAAABXaWR0aFJlcXVlc3QDAAAAMTEwAzsAAAANAAAASGVpZ2h0UmVxdWVzdAMAAAAxMTADOwAAAAkAAABBbmltYXRpb24MAAAAU3ByaW5nIDAuNSAwCDYAAAABAAAAOwAAAAE8AAAABQAAAFNoYXBlAzwAAAAIAAAAR2VvbWV0cnkHAAAAZWxsaXBzZQM8AAAABgAAAFN0cm9rZQkAAAAjMzJENzRCM0MDPAAAAA8AAABTdHJva2VUaGlja25lc3MCAAAAMTIDPAAAAAwAAABXaWR0aFJlcXVlc3QCAAAAODADPAAAAA0AAABIZWlnaHRSZXF1ZXN0AgAAADgwCDYAAAACAAAAPAAAAAE9AAAABQAAAFNoYXBlAz0AAAAIAAAAR2VvbWV0cnkJAAAAYXJjIDAgMjAwAz0AAAAGAAAAU3Ryb2tlCQAAACMwMEZGMDBGRgM9AAAADwAAAFN0cm9rZVRoaWNrbmVzcwIAAAAxMgM9AAAADQAAAFN0cm9rZUxpbmVDYXAFAAAAUm91bmQDPQAAAAwAAABXaWR0aFJlcXVlc3QCAAAAODADPQAAAA0AAABIZWlnaHRSZXF1ZXN0AgAAADgwAz0AAAAJAAAAQW5pbWF0aW9uDAAAAFNwcmluZyAwLjUgMAg2AAAAAwAAAD0AAAA=
+  RemoveChild 2[0]
+  CreateElement 54 ZStack
+  InsertChild 2[0] 54
+  CreateElement 58 Shape
+  SetAttribute 58 Geometry=ellipse
+  SetAttribute 58 Stroke=#FF2D553C
+  SetAttribute 58 StrokeThickness=12
+  SetAttribute 58 WidthRequest=110
+  SetAttribute 58 HeightRequest=110
+  InsertChild 54[0] 58
+  CreateElement 59 Shape
+  SetAttribute 59 Geometry=arc 0 100
+  SetAttribute 59 Stroke=#FF0000FF
+  SetAttribute 59 StrokeThickness=12
+  SetAttribute 59 StrokeLineCap=Round
+  SetAttribute 59 WidthRequest=110
+  SetAttribute 59 HeightRequest=110
+  SetAttribute 59 Animation=Spring 0.5 0
+  InsertChild 54[1] 59
+  CreateElement 60 Shape
+  SetAttribute 60 Geometry=ellipse
+  SetAttribute 60 Stroke=#32D74B3C
+  SetAttribute 60 StrokeThickness=12
+  SetAttribute 60 WidthRequest=80
+  SetAttribute 60 HeightRequest=80
+  InsertChild 54[2] 60
+  CreateElement 61 Shape
+  SetAttribute 61 Geometry=arc 0 200
+  SetAttribute 61 Stroke=#00FF00FF
+  SetAttribute 61 StrokeThickness=12
+  SetAttribute 61 StrokeLineCap=Round
+  SetAttribute 61 WidthRequest=80
+  SetAttribute 61 HeightRequest=80
+  SetAttribute 61 Animation=Spring 0.5 0
+  InsertChild 54[3] 61
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       54 ZStack
+|         58 Shape Geometry="ellipse" HeightRequest="110" Stroke="#FF2D553C" StrokeThickness="12" WidthRequest="110"
+|         59 Shape Animation="Spring 0.5 0" Geometry="arc 0 100" HeightRequest="110" Stroke="#FF0000FF" StrokeLineCap="Round" StrokeThickness="12" WidthRequest="110"
+|         60 Shape Geometry="ellipse" HeightRequest="80" Stroke="#32D74B3C" StrokeThickness="12" WidthRequest="80"
+|         61 Shape Animation="Spring 0.5 0" Geometry="arc 0 200" HeightRequest="80" Stroke="#00FF00FF" StrokeLineCap="Round" StrokeThickness="12" WidthRequest="80"
+> AwAAAAM7AAAACAAAAEdlb21ldHJ5CQAAAGFyYyAwIDMwMAM7AAAABgAAAFN0cm9rZQkAAAAjRkZBNTAwRkYDPQAAAAgAAABHZW9tZXRyeQgAAABhcmMgMCA0MAM9AAAADwAAAFN0cm9rZVRoaWNrbmVzcwEAAAA2
+  SetAttribute 59 Geometry=arc 0 300
+  SetAttribute 59 Stroke=#FFA500FF
+  SetAttribute 61 Geometry=arc 0 40
+  SetAttribute 61 StrokeThickness=6
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       54 ZStack
+|         58 Shape Geometry="ellipse" HeightRequest="110" Stroke="#FF2D553C" StrokeThickness="12" WidthRequest="110"
+|         59 Shape Animation="Spring 0.5 0" Geometry="arc 0 300" HeightRequest="110" Stroke="#FFA500FF" StrokeLineCap="Round" StrokeThickness="12" WidthRequest="110"
+|         60 Shape Geometry="ellipse" HeightRequest="80" Stroke="#32D74B3C" StrokeThickness="12" WidthRequest="80"
+|         61 Shape Animation="Spring 0.5 0" Geometry="arc 0 40" HeightRequest="80" Stroke="#00FF00FF" StrokeLineCap="Round" StrokeThickness="6" WidthRequest="80"
+> AwAAAAkCAAAAAAAAAAE+AAAABAAAAExpc3QIAgAAAAAAAAA+AAAAAUEAAAAFAAAAU2hhcGUDQQAAAAgAAABHZW9tZXRyeREAAAByZWN0YW5nbGUgMCAwIDAgMANBAAAABAAAAEZpbGwJAAAAIzQ2ODJCNEZGA0EAAAARAAAASG9yaXpvbnRhbE9wdGlvbnMEAAAARmlsbANBAAAADQAAAEhlaWdodFJlcXVlc3QBAAAANAg+AAAAAAAAAEEAAAABQgAAAAYAAABIU3RhY2sDQgAAAAcAAABTcGFjaW5nAQAAADgIPgAAAAEAAABCAAAAAUQAAAAGAAAASFN0YWNrA0QAAAAHAAAAU3BhY2luZwEAAAA4A0QAAAANAAAASXNQbGFjZWhvbGRlcgQAAAB0cnVlCD4AAAACAAAARAAAAAFGAAAABQAAAFNoYXBlA0YAAAAIAAAAR2VvbWV0cnkHAAAAZWxsaXBzZQNGAAAABAAAAEZpbGwJAAAAIzAwRkYwMEZGA0YAAAAMAAAAV2lkdGhSZXF1ZXN0AgAAADEyA0YAAAANAAAASGVpZ2h0UmVxdWVzdAIAAAAxMgNGAAAACwAAAERlc2NyaXB0aW9uBgAAAE9ubGluZQhCAAAAAAAAAEYAAAABRwAAAAUAAABMYWJlbANHAAAABQAAAFN0eWxlBAAAAEJvZHkCSAAAAAUAAABXYXRjaAhHAAAAAAAAAEgAAAAIQgAAAAEAAABHAAAAAUkAAAAFAAAAU2hhcGUDSQAAAAgAAABHZW9tZXRyeQcAAABlbGxpcHNlA0kAAAAEAAAARmlsbAkAAAAjMDBGRjAwRkYDSQAAAAwAAABXaWR0aFJlcXVlc3QCAAAAMzADSQAAAA0AAABIZWlnaHRSZXF1ZXN0AgAAADMwCEQAAAAAAAAASQAAAAFKAAAABQAAAFNoYXBlA0oAAAAIAAAAR2VvbWV0cnkRAAAAcmVjdGFuZ2xlIDAgMCAwIDADSgAAAAYAAABTdHJva2UJAAAAIzAwRkYwMEZGA0oAAAAMAAAAV2lkdGhSZXF1ZXN0AgAAADYwA0oAAAANAAAASGVpZ2h0UmVxdWVzdAIAAAAyMAhEAAAAAQAAAEoAAAA=
+  RemoveChild 2[0]
+  CreateElement 62 List
+  InsertChild 2[0] 62
+  CreateElement 65 Shape
+  SetAttribute 65 Geometry=rectangle 0 0 0 0
+  SetAttribute 65 Fill=#4682B4FF
+  SetAttribute 65 HorizontalOptions=Fill
+  SetAttribute 65 HeightRequest=4
+  InsertChild 62[0] 65
+  CreateElement 66 HStack
+  SetAttribute 66 Spacing=8
+  InsertChild 62[1] 66
+  CreateElement 68 HStack
+  SetAttribute 68 Spacing=8
+  SetAttribute 68 IsPlaceholder=true
+  InsertChild 62[2] 68
+  CreateElement 70 Shape
+  SetAttribute 70 Geometry=ellipse
+  SetAttribute 70 Fill=#00FF00FF
+  SetAttribute 70 WidthRequest=12
+  SetAttribute 70 HeightRequest=12
+  SetAttribute 70 Description=Online
+  InsertChild 66[0] 70
+  CreateElement 71 Label
+  SetAttribute 71 Style=Body
+  CreateText 72 "Watch"
+  InsertChild 71[0] 72
+  InsertChild 66[1] 71
+  CreateElement 73 Shape
+  SetAttribute 73 Geometry=ellipse
+  SetAttribute 73 Fill=#00FF00FF
+  SetAttribute 73 WidthRequest=30
+  SetAttribute 73 HeightRequest=30
+  InsertChild 68[0] 73
+  CreateElement 74 Shape
+  SetAttribute 74 Geometry=rectangle 0 0 0 0
+  SetAttribute 74 Stroke=#00FF00FF
+  SetAttribute 74 WidthRequest=60
+  SetAttribute 74 HeightRequest=20
+  InsertChild 68[1] 74
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       62 List
+|         65 Shape Fill="#4682B4FF" Geometry="rectangle 0 0 0 0" HeightRequest="4" HorizontalOptions="Fill"
+|         66 HStack Spacing="8"
+|           70 Shape Description="Online" Fill="#00FF00FF" Geometry="ellipse" HeightRequest="12" WidthRequest="12"
+|           71 Label Style="Body"
+|             72 #text "Watch"
+|         68 HStack IsPlaceholder="true" Spacing="8"
+|           73 Shape Fill="#00FF00FF" Geometry="ellipse" HeightRequest="30" WidthRequest="30"
+|           74 Shape Geometry="rectangle 0 0 0 0" HeightRequest="20" Stroke="#00FF00FF" WidthRequest="60"
