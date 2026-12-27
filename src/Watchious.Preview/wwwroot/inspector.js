@@ -51,6 +51,11 @@ window.watchiousInspector = {
 };
 
 document.getElementById("update-glance").onclick = () => window.watchiousPreview.sendToApp({ glance: "update" });
+window.watchiousGlance.onTap((route) => {
+    if (route !== null) {
+        window.watchiousPreview.sendToApp({ route });
+    }
+});
 
 function renderTree() {
     const lines = [];
