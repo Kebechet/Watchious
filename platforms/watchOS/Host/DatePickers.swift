@@ -11,9 +11,13 @@ private struct ScreenPicker<Value, Wheels: View>: View {
     @ViewBuilder let wheels: (Binding<Value>) -> Wheels
     @State private var isOpen = false
     @Environment(\.layoutDirection) private var layoutDirection
+    @Environment(\.pageCrown) private var crown
 
     var body: some View {
         ButtonNode(node: node, onClick: { isOpen = true }, chosen: chosen)
+            .onChange(of: isOpen) {
+                crown?.isCovered = isOpen
+            }
             .sheet(isPresented: $isOpen) {
                 WheelsScreen(title: node.attribute("Text") ?? "", value: value, wheels: wheels) { newValue in
                     isOpen = false

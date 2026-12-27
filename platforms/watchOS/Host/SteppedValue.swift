@@ -1,10 +1,16 @@
 import SwiftUI
 
 // The range of a control's Value and the steps in it, under the names that the control has for them in C#.
-struct SteppedRange {
+struct SteppedRange: Equatable {
     let minimum: Double
     let maximum: Double
     let step: Double
+
+    init(minimum: Double, maximum: Double, step: Double) {
+        self.minimum = minimum
+        self.maximum = maximum
+        self.step = step
+    }
 
     init(of node: UiNode, _ minimumName: String, _ maximumName: String, _ stepName: String) {
         minimum = node.attribute(minimumName).flatMap(Double.init) ?? 0
@@ -48,35 +54,49 @@ private func rounded(_ value: Double) -> Double {
 struct SteppedValueView<Content: View>: View {
     let node: UiNode
     let store: WatchiousStore
-    let minimum: Double
+    // As C# sent it last.
+    let sentValue: Double
+    let eventName: String
+    let text: (Double) -> String
     @ViewBuilder let content: (Binding<Double>) -> Content
 
     @State private var value: Double
     // The value C# knows, from it or from the last change sent to it; a change of value to anything else is the user's.
     @State private var knownValue: Double
     @State private var lastChange = Date.distantPast
+    @State private var isChanging = false
 
     init(node: UiNode, store: WatchiousStore, minimum: Double, @ViewBuilder content: @escaping (Binding<Double>) -> Content) {
+        self.init(
+            node: node, store: store, sentValue: node.attribute("Value").flatMap(Double.init) ?? minimum, eventName: "changed",
+            text: { String($0) }, content: content)
+    }
+
+    init(
+        node: UiNode, store: WatchiousStore, sentValue: Double, eventName: String, text: @escaping (Double) -> String,
+        @ViewBuilder content: @escaping (Binding<Double>) -> Content
+    ) {
         self.node = node
         self.store = store
-        self.minimum = minimum
+        self.sentValue = sentValue
+        self.eventName = eventName
+        self.text = text
         self.content = content
-        let value = Self.sentValue(of: node) ?? minimum
-        _value = State(initialValue: value)
-        _knownValue = State(initialValue: rounded(value))
+        _value = State(initialValue: sentValue)
+        _knownValue = State(initialValue: rounded(sentValue))
     }
 
     var body: some View {
-        let sentValue = Self.sentValue(of: node) ?? minimum
         content($value)
             .onChange(of: value) { _, newValue in
                 let changed = rounded(newValue)
-                guard changed != knownValue, let eventHandlerId = node.eventHandlerId("changed") else {
+                guard changed != knownValue, let eventHandlerId = node.eventHandlerId(eventName) else {
                     return
                 }
                 knownValue = changed
                 lastChange = .now
-                store.dispatch(eventHandlerId, "changed", value: String(changed))
+                isChanging = true
+                store.dispatch(eventHandlerId, eventName, value: text(changed))
             }
             .task(id: Sync(sentValue: sentValue, lastChange: lastChange)) {
                 let rest = lastChange.addingTimeInterval(0.5).timeIntervalSinceNow
@@ -90,11 +110,13 @@ struct SteppedValueView<Content: View>: View {
                 // Rounded as a change is, so that C#'s value itself (0.1 + 0.2, say) doesn't count as one.
                 knownValue = rounded(sentValue)
                 value = sentValue
+                if isChanging {
+                    isChanging = false
+                    if let eventHandlerId = node.eventHandlerId("idle") {
+                        store.dispatch(eventHandlerId, "idle", value: nil)
+                    }
+                }
             }
-    }
-
-    private static func sentValue(of node: UiNode) -> Double? {
-        node.attribute("Value").flatMap(Double.init)
     }
 
     private struct Sync: Equatable {

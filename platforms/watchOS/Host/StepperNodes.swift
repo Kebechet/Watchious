@@ -6,6 +6,7 @@ struct SliderNode: View {
     let node: UiNode
     let store: WatchiousStore
     @Environment(\.appTheme) private var theme
+    @Environment(\.pageCrown) private var crown
 
     var body: some View {
         let range = SteppedRange(of: node, "Minimum", "Maximum", "Step")
@@ -14,6 +15,7 @@ struct SliderNode: View {
             slider(value, range)
                 // SwiftUI doesn't draw another number of parts.
                 .id(range.count)
+                .modifier(CrownFocus(node: node, value: value, settings: settings(range), isTakenWithTouch: false))
                 .disabled(range.isEmpty)
                 .accessibilityValue(Text(value.wrappedValue, format: .number))
         }
@@ -35,6 +37,7 @@ struct SliderNode: View {
                     set: { newValue in
                         if newValue != value.wrappedValue {
                             value.wrappedValue = range.value(from: value.wrappedValue, toward: newValue)
+                            crown?.give(to: node)
                         }
                     }),
                 in: range.bounds,
@@ -46,6 +49,7 @@ struct SliderNode: View {
                     set: { newValue in
                         if newValue != value.wrappedValue {
                             value.wrappedValue = range.value(newValue > value.wrappedValue ? 1 : -1, from: value.wrappedValue)
+                            crown?.give(to: node)
                         }
                     }),
                 in: range.bounds)
@@ -53,11 +57,16 @@ struct SliderNode: View {
     }
 }
 
+// So that a turn or two goes over all of the range.
+private func settings(_ range: SteppedRange) -> CrownSettings {
+    CrownSettings(range: range, sensitivity: range.count > 40 ? .high : .medium)
+}
+
 struct StepperNode: View {
     let node: UiNode
     let store: WatchiousStore
-    @FocusState private var isFocused: Bool
     @Environment(\.appTheme) private var theme
+    @Environment(\.pageCrown) private var crown
     @Environment(\.isEnabled) private var isEnabled
 
     var body: some View {
@@ -70,8 +79,7 @@ struct StepperNode: View {
                         if newValue != value.wrappedValue {
                             value.wrappedValue = range.value(from: value.wrappedValue, toward: newValue)
                         }
-                        // On a page that scrolls a Slider has the crown once it was touched, but not a Stepper.
-                        isFocused = true
+                        crown?.give(to: node)
                     }),
                 in: range.bounds,
                 step: range.step
@@ -80,7 +88,7 @@ struct StepperNode: View {
                     // SwiftUI dims only its buttons.
                     .opacity(isEnabled ? 1 : disabledOpacity)
             }
-            .focused($isFocused)
+            .modifier(CrownFocus(node: node, value: value, settings: settings(range), isTakenWithTouch: false))
             .disabled(range.isEmpty)
         }
     }

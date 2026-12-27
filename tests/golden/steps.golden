@@ -1,5 +1,5 @@
 # Sliders and steppers on a page, in a List, alone on a page and beside other controls.
-> AwAAAAsAAAAAAQEAAAAPAAAATmF2aWdhdGlvblN0YWNrBQEAAAAEAAAAYmFjawEAAAAAAAAAAQIAAAAEAAAAUGFnZQMCAAAABQAAAFJvdXRlAQAAAC8IAQAAAAAAAAACAAAACAAAAAAAAAAAAQAAAAEDAAAABgAAAFZTdGFjawgCAAAAAAAAAAMAAAABBQAAAAYAAABTbGlkZXIDBQAAAAUAAABWYWx1ZQEAAAAzAwUAAAAHAAAATWluaW11bQEAAAAwAwUAAAAHAAAATWF4aW11bQIAAAAxMAMFAAAABAAAAFN0ZXABAAAAMQUFAAAABwAAAGNoYW5nZWQCAAAAAAAAAAMFAAAACwAAAERlc2NyaXB0aW9uBgAAAFZvbHVtZQgDAAAAAAAAAAUAAAABBgAAAAcAAABTdGVwcGVyAwYAAAAFAAAAVmFsdWUBAAAAOAMGAAAABwAAAE1pbmltdW0BAAAAMAMGAAAABwAAAE1heGltdW0CAAAAMzADBgAAAAkAAABJbmNyZW1lbnQBAAAAMQUGAAAABwAAAGNoYW5nZWQDAAAAAAAAAAMGAAAACwAAAERlc2NyaXB0aW9uBAAAAFJlcHMIAwAAAAEAAAAGAAAA
+> AwAAAAsAAAAAAQEAAAAPAAAATmF2aWdhdGlvblN0YWNrBQEAAAAEAAAAYmFjawEAAAAAAAAAAQIAAAAEAAAAUGFnZQMCAAAABQAAAFJvdXRlAQAAAC8IAQAAAAAAAAACAAAACAAAAAAAAAAAAQAAAAEDAAAABgAAAFZTdGFjawgCAAAAAAAAAAMAAAABBQAAAAYAAABTbGlkZXIDBQAAAAUAAABWYWx1ZQEAAAAzAwUAAAAHAAAATWluaW11bQEAAAAwAwUAAAAHAAAATWF4aW11bQIAAAAxMAMFAAAABAAAAFN0ZXABAAAAMQUFAAAABwAAAGNoYW5nZWQCAAAAAAAAAAUFAAAADAAAAGZvY3VzY2hhbmdlZAMAAAAAAAAAAwUAAAALAAAARGVzY3JpcHRpb24GAAAAVm9sdW1lCAMAAAAAAAAABQAAAAEGAAAABwAAAFN0ZXBwZXIDBgAAAAUAAABWYWx1ZQEAAAA4AwYAAAAHAAAATWluaW11bQEAAAAwAwYAAAAHAAAATWF4aW11bQIAAAAzMAMGAAAACQAAAEluY3JlbWVudAEAAAAxBQYAAAAHAAAAY2hhbmdlZAQAAAAAAAAABQYAAAAMAAAAZm9jdXNjaGFuZ2VkBQAAAAAAAAADBgAAAAsAAABEZXNjcmlwdGlvbgQAAABSZXBzCAMAAAABAAAABgAAAA==
   Reset
   CreateElement 1 NavigationStack
   SetEvent 1 back=1
@@ -15,6 +15,7 @@
   SetAttribute 5 Maximum=10
   SetAttribute 5 Step=1
   SetEvent 5 changed=2
+  SetEvent 5 focuschanged=3
   SetAttribute 5 Description=Volume
   InsertChild 3[0] 5
   CreateElement 6 Stepper
@@ -22,15 +23,16 @@
   SetAttribute 6 Minimum=0
   SetAttribute 6 Maximum=30
   SetAttribute 6 Increment=1
-  SetEvent 6 changed=3
+  SetEvent 6 changed=4
+  SetEvent 6 focuschanged=5
   SetAttribute 6 Description=Reps
   InsertChild 3[1] 6
 | 0 #root
 |   1 NavigationStack @back=1
 |     2 Page Route="/"
 |       3 VStack
-|         5 Slider Description="Volume" Maximum="10" Minimum="0" Step="1" Value="3" @changed=2
-|         6 Stepper Description="Reps" Increment="1" Maximum="30" Minimum="0" Value="8" @changed=3
+|         5 Slider Description="Volume" Maximum="10" Minimum="0" Step="1" Value="3" @changed=2 @focuschanged=3
+|         6 Stepper Description="Reps" Increment="1" Maximum="30" Minimum="0" Value="8" @changed=4 @focuschanged=5
 > AwAAAAMFAAAABQAAAFZhbHVlAQAAADUDBQAAAAcAAABNYXhpbXVtAQAAADUDBgAAAAUAAABWYWx1ZQEAAAAw
   SetAttribute 5 Value=5
   SetAttribute 5 Maximum=5
@@ -39,9 +41,9 @@
 |   1 NavigationStack @back=1
 |     2 Page Route="/"
 |       3 VStack
-|         5 Slider Description="Volume" Maximum="5" Minimum="0" Step="1" Value="5" @changed=2
-|         6 Stepper Description="Reps" Increment="1" Maximum="30" Minimum="0" Value="0" @changed=3
-> AwAAAAkCAAAAAAAAAAEHAAAABAAAAExpc3QIAgAAAAAAAAAHAAAAAQsAAAAGAAAAU2xpZGVyAwsAAAAFAAAAVmFsdWUBAAAAMwMLAAAABwAAAE1pbmltdW0BAAAAMAMLAAAABwAAAE1heGltdW0DAAAAMTAwAwsAAAAEAAAAU3RlcAEAAAA1BQsAAAAHAAAAY2hhbmdlZAQAAAAAAAAAAwsAAAAKAAAAQmFja2dyb3VuZAkAAAAjNDgzRDhCRkYDCwAAAAsAAABEZXNjcmlwdGlvbgYAAABWb2x1bWUIBwAAAAAAAAALAAAAAQwAAAAHAAAAU3RlcHBlcgMMAAAABQAAAFZhbHVlBQAAADcyLjI1AwwAAAAHAAAATWluaW11bQEAAAAwAwwAAAAHAAAATWF4aW11bQMAAAAyMDADDAAAAAkAAABJbmNyZW1lbnQEAAAAMC4yNQUMAAAABwAAAGNoYW5nZWQFAAAAAAAAAAMMAAAACwAAAERlc2NyaXB0aW9uBgAAAFdlaWdodAgHAAAAAQAAAAwAAAABDQAAAAYAAABTbGlkZXIDDQAAAAUAAABWYWx1ZQEAAAAzAw0AAAAHAAAATWluaW11bQEAAAAwAw0AAAAHAAAATWF4aW11bQEAAAA2Aw0AAAAEAAAAU3RlcAEAAAAxBQ0AAAAHAAAAY2hhbmdlZAYAAAAAAAAAAw0AAAAJAAAASXNFbmFibGVkBQAAAGZhbHNlAw0AAAALAAAARGVzY3JpcHRpb24GAAAAVm9sdW1lCAcAAAACAAAADQAAAAEOAAAABwAAAFN0ZXBwZXIDDgAAAAUAAABWYWx1ZQEAAAA4Aw4AAAAHAAAATWluaW11bQEAAAAwAw4AAAAHAAAATWF4aW11bQMAAAAxMDADDgAAAAkAAABJbmNyZW1lbnQBAAAAMQUOAAAABwAAAGNoYW5nZWQHAAAAAAAAAAMOAAAACQAAAElzRW5hYmxlZAUAAABmYWxzZQgHAAAAAwAAAA4AAAABDwAAAAUAAABMYWJlbAMPAAAABQAAAFN0eWxlBAAAAEJvZHkCEAAAAAEAAAA4CA8AAAAAAAAAEAAAAAIRAAAABQAAACByZXBzCA8AAAABAAAAEQAAAAgOAAAAAAAAAA8AAAA=
+|         5 Slider Description="Volume" Maximum="5" Minimum="0" Step="1" Value="5" @changed=2 @focuschanged=3
+|         6 Stepper Description="Reps" Increment="1" Maximum="30" Minimum="0" Value="0" @changed=4 @focuschanged=5
+> AwAAAAkCAAAAAAAAAAEHAAAABAAAAExpc3QIAgAAAAAAAAAHAAAAAQsAAAAGAAAAU2xpZGVyAwsAAAAFAAAAVmFsdWUBAAAAMwMLAAAABwAAAE1pbmltdW0BAAAAMAMLAAAABwAAAE1heGltdW0DAAAAMTAwAwsAAAAEAAAAU3RlcAEAAAA1BQsAAAAHAAAAY2hhbmdlZAYAAAAAAAAABQsAAAAMAAAAZm9jdXNjaGFuZ2VkBwAAAAAAAAADCwAAAAoAAABCYWNrZ3JvdW5kCQAAACM0ODNEOEJGRgMLAAAACwAAAERlc2NyaXB0aW9uBgAAAFZvbHVtZQgHAAAAAAAAAAsAAAABDAAAAAcAAABTdGVwcGVyAwwAAAAFAAAAVmFsdWUFAAAANzIuMjUDDAAAAAcAAABNaW5pbXVtAQAAADADDAAAAAcAAABNYXhpbXVtAwAAADIwMAMMAAAACQAAAEluY3JlbWVudAQAAAAwLjI1BQwAAAAHAAAAY2hhbmdlZAgAAAAAAAAABQwAAAAMAAAAZm9jdXNjaGFuZ2VkCQAAAAAAAAADDAAAAAsAAABEZXNjcmlwdGlvbgYAAABXZWlnaHQIBwAAAAEAAAAMAAAAAQ0AAAAGAAAAU2xpZGVyAw0AAAAFAAAAVmFsdWUBAAAAMwMNAAAABwAAAE1pbmltdW0BAAAAMAMNAAAABwAAAE1heGltdW0BAAAANgMNAAAABAAAAFN0ZXABAAAAMQUNAAAABwAAAGNoYW5nZWQKAAAAAAAAAAUNAAAADAAAAGZvY3VzY2hhbmdlZAsAAAAAAAAAAw0AAAAJAAAASXNFbmFibGVkBQAAAGZhbHNlAw0AAAALAAAARGVzY3JpcHRpb24GAAAAVm9sdW1lCAcAAAACAAAADQAAAAEOAAAABwAAAFN0ZXBwZXIDDgAAAAUAAABWYWx1ZQEAAAA4Aw4AAAAHAAAATWluaW11bQEAAAAwAw4AAAAHAAAATWF4aW11bQMAAAAxMDADDgAAAAkAAABJbmNyZW1lbnQBAAAAMQUOAAAABwAAAGNoYW5nZWQMAAAAAAAAAAUOAAAADAAAAGZvY3VzY2hhbmdlZA0AAAAAAAAAAw4AAAAJAAAASXNFbmFibGVkBQAAAGZhbHNlCAcAAAADAAAADgAAAAEPAAAABQAAAExhYmVsAw8AAAAFAAAAU3R5bGUEAAAAQm9keQIQAAAAAQAAADgIDwAAAAAAAAAQAAAAAhEAAAAFAAAAIHJlcHMIDwAAAAEAAAARAAAACA4AAAAAAAAADwAAAA==
   RemoveChild 2[0]
   CreateElement 7 List
   InsertChild 2[0] 7
@@ -50,7 +52,8 @@
   SetAttribute 11 Minimum=0
   SetAttribute 11 Maximum=100
   SetAttribute 11 Step=5
-  SetEvent 11 changed=4
+  SetEvent 11 changed=6
+  SetEvent 11 focuschanged=7
   SetAttribute 11 Background=#483D8BFF
   SetAttribute 11 Description=Volume
   InsertChild 7[0] 11
@@ -59,7 +62,8 @@
   SetAttribute 12 Minimum=0
   SetAttribute 12 Maximum=200
   SetAttribute 12 Increment=0.25
-  SetEvent 12 changed=5
+  SetEvent 12 changed=8
+  SetEvent 12 focuschanged=9
   SetAttribute 12 Description=Weight
   InsertChild 7[1] 12
   CreateElement 13 Slider
@@ -67,7 +71,8 @@
   SetAttribute 13 Minimum=0
   SetAttribute 13 Maximum=6
   SetAttribute 13 Step=1
-  SetEvent 13 changed=6
+  SetEvent 13 changed=10
+  SetEvent 13 focuschanged=11
   SetAttribute 13 IsEnabled=false
   SetAttribute 13 Description=Volume
   InsertChild 7[2] 13
@@ -76,7 +81,8 @@
   SetAttribute 14 Minimum=0
   SetAttribute 14 Maximum=100
   SetAttribute 14 Increment=1
-  SetEvent 14 changed=7
+  SetEvent 14 changed=12
+  SetEvent 14 focuschanged=13
   SetAttribute 14 IsEnabled=false
   InsertChild 7[3] 14
   CreateElement 15 Label
@@ -90,35 +96,37 @@
 |   1 NavigationStack @back=1
 |     2 Page Route="/"
 |       7 List
-|         11 Slider Background="#483D8BFF" Description="Volume" Maximum="100" Minimum="0" Step="5" Value="3" @changed=4
-|         12 Stepper Description="Weight" Increment="0.25" Maximum="200" Minimum="0" Value="72.25" @changed=5
-|         13 Slider Description="Volume" IsEnabled="false" Maximum="6" Minimum="0" Step="1" Value="3" @changed=6
-|         14 Stepper Increment="1" IsEnabled="false" Maximum="100" Minimum="0" Value="8" @changed=7
+|         11 Slider Background="#483D8BFF" Description="Volume" Maximum="100" Minimum="0" Step="5" Value="3" @changed=6 @focuschanged=7
+|         12 Stepper Description="Weight" Increment="0.25" Maximum="200" Minimum="0" Value="72.25" @changed=8 @focuschanged=9
+|         13 Slider Description="Volume" IsEnabled="false" Maximum="6" Minimum="0" Step="1" Value="3" @changed=10 @focuschanged=11
+|         14 Stepper Increment="1" IsEnabled="false" Maximum="100" Minimum="0" Value="8" @changed=12 @focuschanged=13
 |           15 Label Style="Body"
 |             16 #text "8"
 |             17 #text " reps"
-> AwAAAAkCAAAAAAAAAAESAAAABwAAAFN0ZXBwZXIDEgAAAAUAAABWYWx1ZQEAAAA4AxIAAAAHAAAATWluaW11bQEAAAAwAxIAAAAHAAAATWF4aW11bQIAAAAzMAMSAAAACQAAAEluY3JlbWVudAEAAAAxBRIAAAAHAAAAY2hhbmdlZAgAAAAAAAAAAxIAAAALAAAARGVzY3JpcHRpb24EAAAAUmVwcwgCAAAAAAAAABIAAAA=
+> AwAAAAkCAAAAAAAAAAESAAAABwAAAFN0ZXBwZXIDEgAAAAUAAABWYWx1ZQEAAAA4AxIAAAAHAAAATWluaW11bQEAAAAwAxIAAAAHAAAATWF4aW11bQIAAAAzMAMSAAAACQAAAEluY3JlbWVudAEAAAAxBRIAAAAHAAAAY2hhbmdlZA4AAAAAAAAABRIAAAAMAAAAZm9jdXNjaGFuZ2VkDwAAAAAAAAADEgAAAAsAAABEZXNjcmlwdGlvbgQAAABSZXBzCAIAAAAAAAAAEgAAAA==
   RemoveChild 2[0]
   CreateElement 18 Stepper
   SetAttribute 18 Value=8
   SetAttribute 18 Minimum=0
   SetAttribute 18 Maximum=30
   SetAttribute 18 Increment=1
-  SetEvent 18 changed=8
+  SetEvent 18 changed=14
+  SetEvent 18 focuschanged=15
   SetAttribute 18 Description=Reps
   InsertChild 2[0] 18
 | 0 #root
 |   1 NavigationStack @back=1
 |     2 Page Route="/"
-|       18 Stepper Description="Reps" Increment="1" Maximum="30" Minimum="0" Value="8" @changed=8
-> AwAAAAkCAAAAAAAAAAETAAAABwAAAFN0ZXBwZXIDEwAAAAUAAABWYWx1ZQEAAAA4AxMAAAAHAAAATWluaW11bQEAAAAwAxMAAAAHAAAATWF4aW11bQIAAAAzMAMTAAAACQAAAEluY3JlbWVudAEAAAAxBRMAAAAHAAAAY2hhbmdlZAkAAAAAAAAAAxMAAAAJAAAASXNFbmFibGVkBQAAAGZhbHNlCAIAAAAAAAAAEwAAAAEVAAAABQAAAExhYmVsAxUAAAAFAAAAU3R5bGUIAAAASGVhZGxpbmUCFgAAAAEAAAA4CBUAAAAAAAAAFgAAAAgTAAAAAAAAABUAAAABFwAAAAUAAABMYWJlbAMXAAAABQAAAFN0eWxlBAAAAEJvZHkCGAAAAAQAAAByZXBzCBcAAAAAAAAAGAAAAAgTAAAAAQAAABcAAAA=
+|       18 Stepper Description="Reps" Increment="1" Maximum="30" Minimum="0" Value="8" @changed=14 @focuschanged=15
+> AwAAAAkCAAAAAAAAAAETAAAABwAAAFN0ZXBwZXIDEwAAAAUAAABWYWx1ZQEAAAA4AxMAAAAHAAAATWluaW11bQEAAAAwAxMAAAAHAAAATWF4aW11bQIAAAAzMAMTAAAACQAAAEluY3JlbWVudAEAAAAxBRMAAAAHAAAAY2hhbmdlZBAAAAAAAAAABRMAAAAMAAAAZm9jdXNjaGFuZ2VkEQAAAAAAAAADEwAAAAkAAABJc0VuYWJsZWQFAAAAZmFsc2UIAgAAAAAAAAATAAAAARUAAAAFAAAATGFiZWwDFQAAAAUAAABTdHlsZQgAAABIZWFkbGluZQIWAAAAAQAAADgIFQAAAAAAAAAWAAAACBMAAAAAAAAAFQAAAAEXAAAABQAAAExhYmVsAxcAAAAFAAAAU3R5bGUEAAAAQm9keQIYAAAABAAAAHJlcHMIFwAAAAAAAAAYAAAACBMAAAABAAAAFwAAAA==
   RemoveChild 2[0]
   CreateElement 19 Stepper
   SetAttribute 19 Value=8
   SetAttribute 19 Minimum=0
   SetAttribute 19 Maximum=30
   SetAttribute 19 Increment=1
-  SetEvent 19 changed=9
+  SetEvent 19 changed=16
+  SetEvent 19 focuschanged=17
   SetAttribute 19 IsEnabled=false
   InsertChild 2[0] 19
   CreateElement 21 Label
@@ -134,12 +142,12 @@
 | 0 #root
 |   1 NavigationStack @back=1
 |     2 Page Route="/"
-|       19 Stepper Increment="1" IsEnabled="false" Maximum="30" Minimum="0" Value="8" @changed=9
+|       19 Stepper Increment="1" IsEnabled="false" Maximum="30" Minimum="0" Value="8" @changed=16 @focuschanged=17
 |         21 Label Style="Headline"
 |           22 #text "8"
 |         23 Label Style="Body"
 |           24 #text "reps"
-> AwAAAAkCAAAAAAAAAAEZAAAABgAAAEhTdGFjawgCAAAAAAAAABkAAAABGwAAAAUAAABJbWFnZQMbAAAABAAAAEljb24FAAAASGVhcnQIGQAAAAAAAAAbAAAAARwAAAAGAAAAU2xpZGVyAxwAAAAFAAAAVmFsdWUBAAAAMwMcAAAABwAAAE1pbmltdW0BAAAAMAMcAAAABwAAAE1heGltdW0CAAAAMTADHAAAAAQAAABTdGVwAQAAADEFHAAAAAcAAABjaGFuZ2VkCgAAAAAAAAADHAAAAAsAAABEZXNjcmlwdGlvbgYAAABWb2x1bWUIGQAAAAEAAAAcAAAA
+> AwAAAAkCAAAAAAAAAAEZAAAABgAAAEhTdGFjawgCAAAAAAAAABkAAAABGwAAAAUAAABJbWFnZQMbAAAABAAAAEljb24FAAAASGVhcnQIGQAAAAAAAAAbAAAAARwAAAAGAAAAU2xpZGVyAxwAAAAFAAAAVmFsdWUBAAAAMwMcAAAABwAAAE1pbmltdW0BAAAAMAMcAAAABwAAAE1heGltdW0CAAAAMTADHAAAAAQAAABTdGVwAQAAADEFHAAAAAcAAABjaGFuZ2VkEgAAAAAAAAAFHAAAAAwAAABmb2N1c2NoYW5nZWQTAAAAAAAAAAMcAAAACwAAAERlc2NyaXB0aW9uBgAAAFZvbHVtZQgZAAAAAQAAABwAAAA=
   RemoveChild 2[0]
   CreateElement 25 HStack
   InsertChild 2[0] 25
@@ -151,7 +159,8 @@
   SetAttribute 28 Minimum=0
   SetAttribute 28 Maximum=10
   SetAttribute 28 Step=1
-  SetEvent 28 changed=10
+  SetEvent 28 changed=18
+  SetEvent 28 focuschanged=19
   SetAttribute 28 Description=Volume
   InsertChild 25[1] 28
 | 0 #root
@@ -159,4 +168,4 @@
 |     2 Page Route="/"
 |       25 HStack
 |         27 Image Icon="Heart"
-|         28 Slider Description="Volume" Maximum="10" Minimum="0" Step="1" Value="3" @changed=10
+|         28 Slider Description="Volume" Maximum="10" Minimum="0" Step="1" Value="3" @changed=18 @focuschanged=19

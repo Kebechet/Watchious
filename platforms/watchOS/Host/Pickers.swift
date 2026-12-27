@@ -7,6 +7,7 @@ private let wheelHeight: CGFloat = 80
 struct PickerNode: View {
     let node: UiNode
     let store: WatchiousStore
+    @Environment(\.pageCrown) private var crown
     @Environment(\.watchiousIsInList) private var isInList
     @Environment(\.watchiousIsListRow) private var isListRow
     @Environment(\.isEnabled) private var isEnabled
@@ -55,11 +56,33 @@ struct PickerNode: View {
                         // The wheel says it.
                         .accessibilityHidden(true)
                 }
-                Picker(title, selection: selection) {
-                    options
+                SteppedValueView(
+                    node: node, store: store, sentValue: Double(selection.wrappedValue), eventName: "selected", text: { String(Int($0)) }
+                ) { value in
+                    Picker(title, selection: Binding(
+                        get: { min(Int(value.wrappedValue), max(items.count - 1, 0)) },
+                        set: { index in
+                            if Double(index) != value.wrappedValue {
+                                value.wrappedValue = Double(index)
+                                crown?.give(to: node)
+                            }
+                        }
+                    )) {
+                        options
+                    }
+                    .pickerStyle(.wheel)
+                    .labelsHidden()
+                    .modifier(CrownFocus(node: node, value: value, settings: CrownSettings(
+                        range: SteppedRange(minimum: 0, maximum: Double(max(items.count - 1, 0)), step: 1))))
                 }
-                .pickerStyle(.wheel)
-                .labelsHidden()
+                .overlay {
+                    // SwiftUI's own frame of a wheel that has the crown.
+                    if crown?.owner === node {
+                        RoundedRectangle(cornerRadius: 13, style: .continuous)
+                            .strokeBorder(.green, lineWidth: 1.5)
+                            .allowsHitTesting(false)
+                    }
+                }
                 .frame(height: node.number("HeightRequest") == nil ? height : nil)
             }
             .foregroundStyle(ifSet: color)

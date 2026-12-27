@@ -405,6 +405,7 @@ watch.addEventListener("pointerdown", (event) => {
     if (swipedRow && swipedRow !== swipeView) {
         coverRow();
     }
+    touchWithCrown(event.target);
     touch = {
         x: event.clientX, y: event.clientY, listeners, hasMoved: false, isUsed: false, timer: null, swipeView, rowStart: swipeView?.element.pulled ?? 0, isPulling: false,
         scrollView: horizontalViewAt(event.target), isScrolling: false, list: refreshableListAt(event.target), isRefreshing: false,
@@ -1254,27 +1255,110 @@ function rangeOf(node) {
     return { minimum, maximum, step, count: Math.ceil((maximum - minimum) / step - 1e-9) };
 }
 
+// The controls that the crown turns (FocusableView.cs), in the hosts' way: each page or tab has one that the mouse wheel turns in the crown's
+// place, wherever the mouse is. It is the one clicked last or that C# gave the focus, and where nothing scrolls the first one from the start.
+// Undefined means that nothing had it yet, and null that the page has it. Without one the wheel turns the control under the mouse.
+const focusableTypes = new Set(["DigitalCrownRotation", "Slider", "Stepper", "Picker"]);
+
+function takesCrown(node) {
+    return focusableTypes.has(node.type) && !isPickerRow(node) && isEnabled(node);
+}
+
+function crownOf(screen) {
+    const control = screen?.element.crown;
+    return control && nodes.get(control.id) !== control ? undefined : control;
+}
+
+function giveCrown(screen, control) {
+    const before = crownOf(screen);
+    screen.element.crown = control;
+    for (const changed of new Set([before, control])) {
+        if (changed && changed.element.knownFocus !== (changed === control)) {
+            changed.element.knownFocus = changed === control;
+            send(changed, "focuschanged", String(changed === control));
+        }
+    }
+}
+
+function touchWithCrown(target) {
+    const screen = shownScreen();
+    if (!screen?.element.contains(target)) {
+        return;
+    }
+    const touched = [...descendants(screen)].filter((node) => node.element.contains(target));
+    const control = touched.find(takesCrown);
+    if (control) {
+        giveCrown(screen, control);
+    } else if (hasVerticalTabs(screen) || touched.some((node) => node.type === "List" || node.type === "ScrollView")) {
+        giveCrown(screen, null);
+    }
+}
+
+function hasVerticalTabs(screen) {
+    return screen.type === "Tab" && attribute(screen.parent, "Style") !== "HorizontalPage";
+}
+
+// Only a change of IsFocused moves the crown, and not the answer to an event.
+function followFocus(screen) {
+    const controls = [...descendants(screen)].filter((node) => takesCrown(node) && isShown(node));
+    for (const control of controls) {
+        const isWanted = attribute(control, "IsFocused") === "true";
+        if (isWanted !== (control.element.knownFocus ?? false)) {
+            control.element.knownFocus = isWanted;
+            if (isWanted) {
+                giveCrown(screen, control);
+            } else if (crownOf(screen) === control) {
+                giveCrown(screen, null);
+            }
+        }
+    }
+    if (crownOf(screen) === undefined && controls.length > 0 && !scrolls(screen) && !hasVerticalTabs(screen)) {
+        giveCrown(screen, controls[0]);
+    }
+}
+
+watch.addEventListener("wheel", (event) => {
+    const screen = shownScreen();
+    const control = crownOf(screen);
+    if (control && screen.element.contains(event.target)) {
+        event.stopPropagation();
+        turnControl(control, event);
+    }
+}, { capture: true, passive: false });
+
+const turnsPerStep = { Low: 6, Medium: 2, High: 1 };
+
+function turnControl(node, event) {
+    if (!isEnabled(node)) {
+        return;
+    }
+    event.preventDefault();
+    // One notch is one step, whether the browser reports it as about 100 pixels or as 3 lines.
+    const notches = event.deltaMode === WheelEvent.DOM_DELTA_PIXEL ? event.deltaY / 100
+        : event.deltaMode === WheelEvent.DOM_DELTA_LINE ? event.deltaY / 3
+        : event.deltaY;
+    const target = node.element;
+    target.partialStep = (target.partialStep ?? 0) + notches / turnsPerStep[attribute(node, "Sensitivity") ?? "High"];
+    const steps = Math.trunc(target.partialStep);
+    target.partialStep -= steps;
+    if (node.type === "Picker") {
+        const index = Math.min(Math.max(target.select.selectedIndex + steps, 0), target.select.options.length - 1);
+        if (index !== target.select.selectedIndex) {
+            target.select.selectedIndex = index;
+            send(node, "selected", String(index));
+        }
+    } else {
+        changeValue(node, target, steps);
+    }
+}
+
 // The buttons, the arrow keys and the mouse wheel, which stands in for the crown, change its value: down turns it up, as the crown
 // scrolls a list down.
 function withSteps(node, target) {
     target.tabIndex = 0;
-    target.partialStep = 0;
     target.less = stepButton(node, target, "less", "Decrease", -1);
     target.more = stepButton(node, target, "more", "Increase", 1);
-    target.onwheel = (event) => {
-        if (!isEnabled(node)) {
-            return;
-        }
-        event.preventDefault();
-        // One notch is one step, whether the browser reports it as about 100 pixels or as 3 lines.
-        const notches = event.deltaMode === WheelEvent.DOM_DELTA_PIXEL ? event.deltaY / 100
-            : event.deltaMode === WheelEvent.DOM_DELTA_LINE ? event.deltaY / 3
-            : event.deltaY;
-        target.partialStep += notches;
-        const steps = Math.trunc(target.partialStep);
-        target.partialStep -= steps;
-        changeValue(node, target, steps);
-    };
+    target.onwheel = (event) => turnControl(node, event);
     target.onkeydown = (event) => {
         const toRight = isRightToLeft(node) ? -1 : 1;
         const steps = { ArrowUp: 1, ArrowRight: toRight, ArrowDown: -1, ArrowLeft: -toRight }[event.key];
@@ -1302,7 +1386,8 @@ function currentValue(node, target) {
 function changeValue(node, target, steps) {
     const { minimum, maximum, step, count } = rangeOf(node);
     const value = currentValue(node, target);
-    const position = (value >= maximum ? count : Math.round((value - minimum) / step)) + steps;
+    const turned = (value >= maximum ? count : Math.round((value - minimum) / step)) + steps;
+    const position = attribute(node, "IsContinuous") === "true" ? (turned % (count + 1) + count + 1) % (count + 1) : turned;
     const next = Math.round(Math.min(maximum, Math.max(minimum, minimum + position * step)) * 1e9) / 1e9;
     if (steps === 0 || next === value) {
         return;
@@ -1310,11 +1395,13 @@ function changeValue(node, target, steps) {
     target.ownValue = next;
     target.lastChange = performance.now();
     send(node, "changed", String(next));
-    if (node.type !== "DigitalCrownRotation") {
-        showValue(node, target);
-        clearTimeout(target.rest);
-        target.rest = setTimeout(() => showValue(node, target), restMilliseconds + 1);
-    }
+    const show = node.type === "DigitalCrownRotation" ? () => {} : () => showValue(node, target);
+    show();
+    clearTimeout(target.rest);
+    target.rest = setTimeout(() => {
+        show();
+        send(node, "idle");
+    }, restMilliseconds + 1);
 }
 
 function showValue(node, target) {
@@ -2991,6 +3078,7 @@ function fitPage() {
     if (page) {
         [...descendants(page)].forEach(stayAtEnd);
         scrollAsAsked(page);
+        followFocus(page);
     }
     lists.forEach(followVirtualRows);
     showPlaceholders();
