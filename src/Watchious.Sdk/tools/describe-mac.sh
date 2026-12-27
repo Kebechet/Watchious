@@ -6,7 +6,7 @@
 #   WATCHIOUS_GLOBAL_JSON  the global.json that applies to the app, if any
 #   WATCHIOUS_ANDROID      true when the app also targets Wear OS, whose workload the restore needs
 #   WATCHIOUS_DESCRIBE_SIGNING  for a real Apple Watch: describe-signing.py, the script itself
-#   WATCHIOUS_PROFILE      the .mobileprovision file that the app names, if any
+#   WATCHIOUS_PROFILES     the .mobileprovision files that the app names, if any, one per line
 #   WATCHIOUS_WATCH        the Apple Watch's UDID or name, if known
 set -u
 
@@ -62,7 +62,11 @@ else
 fi
 
 if [ -n "$WATCHIOUS_DESCRIBE_SIGNING" ]; then
-    python3 -c "$WATCHIOUS_DESCRIBE_SIGNING" ${WATCHIOUS_PROFILE:+--profile "$WATCHIOUS_PROFILE"} \
+    profiles=()
+    while IFS= read -r profile; do
+        [ -z "$profile" ] || profiles+=(--profile "$profile")
+    done <<< "$WATCHIOUS_PROFILES"
+    python3 -c "$WATCHIOUS_DESCRIBE_SIGNING" ${profiles[@]+"${profiles[@]}"} \
         ${WATCHIOUS_WATCH:+--watch "$WATCHIOUS_WATCH"} < /dev/null
 fi
 emit done true

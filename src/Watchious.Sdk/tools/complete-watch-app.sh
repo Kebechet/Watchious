@@ -15,6 +15,9 @@
 #   WATCHIOUS_COMPANION_ID  the bundle identifier of the iPhone app whose companion this watch app is, if any
 #   WATCHIOUS_URL_SCHEME    the scheme of links that open the app, if any, added to those in the app's own Info.plist
 #   WATCHIOUS_CONFIGURATION the build configuration (Debug lets the app reach the inspector over plain HTTP)
+#   WATCHIOUS_EXTENSIONS    the app's extensions, if any: a file with a line for each, with tabs between the .appex that
+#                           build-watch-extension.sh wrote, its bundle identifier and its entitlements
+#   WATCHIOUS_SIGNING       what Watchious.Doctor wrote for a real watch, with the extensions' provisioning profiles
 set -euo pipefail
 
 APP="${WATCHIOUS_APP%/}"
@@ -111,47 +114,52 @@ touch "$STAMP"
 python3 "$TOOLS/merge-privacy-manifest.py" "$TOOLS/PrivacyInfo.xcprivacy" "$APP/PrivacyInfo.xcprivacy" \
     ${WATCHIOUS_PRIVACY:+"$WATCHIOUS_PRIVACY"}
 
-if [ -z "${WATCHIOUS_PROFILE:-}" ]; then
-    if [ "$WATCHIOUS_SDK_NAME" != "watchsimulator" ]; then
-        echo "A real watch needs a signing identity and provisioning profile: set CodesignKey and CodesignProvision." >&2
+# Signs a bundle: ad hoc for the simulator, and for a real watch with only the entitlements the app needs, with the values its
+# profile grants: a development profile allows debugging (get-task-allow), an App Store profile marks the build for TestFlight
+# (beta-reports-active). The profile also allows a wildcard keychain group, which the app must not claim unless it shares keychain
+# items.
+sign_bundle() {
+    local bundle="$1" bundle_id="$2" profile="$3" entitlements="$4" work="$5" advice="$6"
+    if [ -z "$profile" ]; then
+        if [ "$WATCHIOUS_SDK_NAME" != "watchsimulator" ]; then
+            echo "A real watch needs a signing identity and a provisioning profile for $bundle_id: set CodesignKey and CodesignProvision." >&2
+            exit 2
+        fi
+        codesign --force --sign - --timestamp=none "$bundle"
+        return
+    fi
+
+    local application_identifier team_identifier app_id_prefix profile_app_id profile_fits get_task_allow beta_reports_entry aps_environment signing
+    mkdir -p "$work"
+    cp "$profile" "$bundle/embedded.mobileprovision"
+    security cms -D -i "$profile" > "$work/profile.plist"
+    application_identifier="$(plutil -extract Entitlements.application-identifier raw "$work/profile.plist")"
+    team_identifier="$(plutil -extract TeamIdentifier.0 raw "$work/profile.plist")"
+    # The application identifier starts with the App ID prefix, which is the Team ID except for an App ID registered under
+    # a legacy prefix.
+    app_id_prefix="$(plutil -extract ApplicationIdentifierPrefix.0 raw "$work/profile.plist" 2> /dev/null || echo "$team_identifier")"
+    # Another app's profile signs without complaint, and the watch then refuses the install with an error that names
+    # neither the profile nor the bundle identifier. A wildcard profile (PREFIX.prefix.*) covers every bundle identifier
+    # under its prefix, and the signature then names this one.
+    profile_app_id="${application_identifier#"$app_id_prefix".}"
+    profile_fits=""
+    case "$profile_app_id" in
+        *\*) [[ "$bundle_id" == "${profile_app_id%\*}"* ]] && profile_fits=1 ;;
+        *) [ "$profile_app_id" = "$bundle_id" ] && profile_fits=1 ;;
+    esac
+    if [ -z "$profile_fits" ]; then
+        echo "complete-watch-app.sh : error WATCHIOUS020: The provisioning profile $profile is for $profile_app_id, not for $advice" >&2
         exit 2
     fi
-    codesign --force --sign - --timestamp=none "$APP"
-    exit 0
-fi
-
-# Signs with only the entitlements the app needs, with the values its profile grants: a development profile allows
-# debugging (get-task-allow), an App Store profile marks the build for TestFlight (beta-reports-active). The profile
-# also allows a wildcard keychain group, which the app must not claim unless it shares keychain items.
-cp "$WATCHIOUS_PROFILE" "$APP/embedded.mobileprovision"
-security cms -D -i "$WATCHIOUS_PROFILE" > "$WORK/profile.plist"
-application_identifier="$(plutil -extract Entitlements.application-identifier raw "$WORK/profile.plist")"
-team_identifier="$(plutil -extract TeamIdentifier.0 raw "$WORK/profile.plist")"
-# The application identifier starts with the App ID prefix, which is the Team ID except for an App ID registered under
-# a legacy prefix.
-app_id_prefix="$(plutil -extract ApplicationIdentifierPrefix.0 raw "$WORK/profile.plist" 2> /dev/null || echo "$team_identifier")"
-# Another app's profile signs without complaint, and the watch then refuses the install with an error that names
-# neither the profile nor the bundle identifier. A wildcard profile (PREFIX.prefix.*) covers every bundle identifier
-# under its prefix, and the signature then names this one.
-profile_app_id="${application_identifier#"$app_id_prefix".}"
-profile_fits=""
-case "$profile_app_id" in
-    *\*) [[ "$WATCHIOUS_BUNDLE_ID" == "${profile_app_id%\*}"* ]] && profile_fits=1 ;;
-    *) [ "$profile_app_id" = "$WATCHIOUS_BUNDLE_ID" ] && profile_fits=1 ;;
-esac
-if [ -z "$profile_fits" ]; then
-    echo "complete-watch-app.sh : error WATCHIOUS020: The provisioning profile $WATCHIOUS_PROFILE is for $profile_app_id, not for the watch app's bundle identifier $WATCHIOUS_BUNDLE_ID: set CodesignProvision to the watch app's profile, or the watch app's bundle identifier to the profile's (WatchiousBundleIdentifier, by default <ApplicationId>.watchkitapp)." >&2
-    exit 2
-fi
-if [[ "$profile_app_id" == *\* ]]; then
-    application_identifier="$app_id_prefix.$WATCHIOUS_BUNDLE_ID"
-fi
-get_task_allow="$(plutil -extract Entitlements.get-task-allow raw "$WORK/profile.plist")"
-beta_reports_entry=""
-if [ "$(plutil -extract Entitlements.beta-reports-active raw "$WORK/profile.plist" 2>/dev/null || true)" = "true" ]; then
-    beta_reports_entry=$'    <key>beta-reports-active</key>\n    <true/>'
-fi
-cat > "$WORK/app.entitlements" <<EOF
+    if [[ "$profile_app_id" == *\* ]]; then
+        application_identifier="$app_id_prefix.$bundle_id"
+    fi
+    get_task_allow="$(plutil -extract Entitlements.get-task-allow raw "$work/profile.plist")"
+    beta_reports_entry=""
+    if [ "$(plutil -extract Entitlements.beta-reports-active raw "$work/profile.plist" 2>/dev/null || true)" = "true" ]; then
+        beta_reports_entry=$'    <key>beta-reports-active</key>\n    <true/>'
+    fi
+    cat > "$work/app.entitlements" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
@@ -166,21 +174,59 @@ $beta_reports_entry
 </dict>
 </plist>
 EOF
-# The app's own entitlements (HealthKit, app groups...). Merge keeps the keys above, which the profile decides.
-if [ -n "${WATCHIOUS_ENTITLEMENTS:-}" ]; then
-    /usr/libexec/PlistBuddy -c "Merge '$WATCHIOUS_ENTITLEMENTS'" "$WORK/app.entitlements" > /dev/null
-    # A development profile stands for the sandbox of the push notifications and an App Store profile for production. The
-    # signature has to say the same.
-    aps_environment="$(plutil -extract Entitlements.aps-environment raw "$WORK/profile.plist" 2>/dev/null || true)"
-    if [ -n "$aps_environment" ] && plutil -extract aps-environment raw "$WORK/app.entitlements" > /dev/null 2>&1; then
-        plutil -replace aps-environment -string "$aps_environment" "$WORK/app.entitlements"
+    # The app's own entitlements (HealthKit, app groups...). Merge keeps the keys above, which the profile decides.
+    if [ -n "$entitlements" ]; then
+        /usr/libexec/PlistBuddy -c "Merge '$entitlements'" "$work/app.entitlements" > /dev/null
+        # A development profile stands for the sandbox of the push notifications and an App Store profile for production. The
+        # signature has to say the same.
+        aps_environment="$(plutil -extract Entitlements.aps-environment raw "$work/profile.plist" 2>/dev/null || true)"
+        if [ -n "$aps_environment" ] && plutil -extract aps-environment raw "$work/app.entitlements" > /dev/null 2>&1; then
+            plutil -replace aps-environment -string "$aps_environment" "$work/app.entitlements"
+        fi
     fi
-fi
-if ! signing="$(codesign --force --sign "${WATCHIOUS_SIGN_IDENTITY:?CodesignKey is required with CodesignProvision}" \
-    --entitlements "$WORK/app.entitlements" --generate-entitlement-der "$APP" 2>&1)"; then
-    printf '%s\n' "$signing" >&2
-    if [[ "$signing" == *errSecInternalComponent* ]]; then
-        echo "complete-watch-app.sh : error WATCHIOUS020: The Mac's keychain, which has the certificate's private key, is locked, as it is for a login over ssh. Unlock it in the build's own login: put 'security unlock-keychain' into a script on the Mac, and set WatchiousRemoteBeforeBuild to the command that runs it." >&2
+    if ! signing="$(codesign --force --sign "${WATCHIOUS_SIGN_IDENTITY:?CodesignKey is required with CodesignProvision}" \
+        --entitlements "$work/app.entitlements" --generate-entitlement-der "$bundle" 2>&1)"; then
+        printf '%s\n' "$signing" >&2
+        if [[ "$signing" == *errSecInternalComponent* ]]; then
+            echo "complete-watch-app.sh : error WATCHIOUS020: The Mac's keychain, which has the certificate's private key, is locked, as it is for a login over ssh. Unlock it in the build's own login: put 'security unlock-keychain' into a script on the Mac, and set WatchiousRemoteBeforeBuild to the command that runs it." >&2
+        fi
+        exit 1
     fi
-    exit 1
+}
+
+# The extensions, before the app, whose signature seals them. The App Store refuses one with another version than the app's.
+rm -rf "$APP/PlugIns" "$(dirname "$APP")"/*.appex.dSYM
+if [ -n "${WATCHIOUS_EXTENSIONS:-}" ]; then
+    mkdir -p "$APP/PlugIns"
+    while IFS=$'\t' read -r built extension_id extension_entitlements || [ -n "$built" ]; do
+        extension="$APP/PlugIns/$(basename "$built")"
+        ditto "$built" "$extension"
+        if [ -d "$built.dSYM" ]; then
+            ditto "$built.dSYM" "$(dirname "$APP")/$(basename "$built").dSYM"
+        fi
+        for key in CFBundleShortVersionString CFBundleVersion MinimumOSVersion DTPlatformName DTPlatformVersion DTPlatformBuild DTSDKName \
+            DTSDKBuild DTXcode DTXcodeBuild DTCompiler BuildMachineOSBuild; do
+            plutil -replace "$key" -string "$(plutil -extract "$key" raw "$PLIST")" "$extension/Info.plist"
+        done
+        for key in UIDeviceFamily CFBundleSupportedPlatforms; do
+            plutil -replace "$key" -json "$(plutil -extract "$key" json -o - "$PLIST")" "$extension/Info.plist"
+        done
+        # Its dates and numbers look like the app's in the same languages, unless its own Info.plist names others.
+        if ! plutil -extract CFBundleLocalizations json -o /dev/null "$extension/Info.plist" 2> /dev/null; then
+            if languages="$(plutil -extract CFBundleLocalizations json -o - "$PLIST" 2> /dev/null)"; then
+                plutil -insert CFBundleLocalizations -json "$languages" "$extension/Info.plist"
+            fi
+        fi
+        plutil -insert CFBundleDevelopmentRegion -string "$(plutil -extract CFBundleDevelopmentRegion raw "$PLIST")" "$extension/Info.plist" 2> /dev/null || true
+        plutil -convert binary1 "$extension/Info.plist"
+        extension_profile=""
+        if [ -n "${WATCHIOUS_SIGNING:-}" ]; then
+            extension_profile="$(awk -F '\t' -v key="extension-profile=$extension_id" '$1 == key { print $2 }' "$WATCHIOUS_SIGNING")"
+        fi
+        sign_bundle "$extension" "$extension_id" "$extension_profile" "$extension_entitlements" "$WORK/extensions/$extension_id" \
+            "the extension's bundle identifier $extension_id: set the CodesignProvision of the WatchiousWatchOSExtension to its profile."
+    done < "$WATCHIOUS_EXTENSIONS"
 fi
+
+sign_bundle "$APP" "$WATCHIOUS_BUNDLE_ID" "${WATCHIOUS_PROFILE:-}" "${WATCHIOUS_ENTITLEMENTS:-}" "$WORK" \
+    "the watch app's bundle identifier $WATCHIOUS_BUNDLE_ID: set CodesignProvision to the watch app's profile, or the watch app's bundle identifier to the profile's (WatchiousBundleIdentifier, by default <ApplicationId>.watchkitapp)."

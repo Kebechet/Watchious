@@ -18,7 +18,7 @@
              Properties="Configuration=Debug" RemoveProperties="TargetFramework;TargetFrameworks;RuntimeIdentifier;SelfContained;WatchiousRemoteMac" />
   </Target>
 
-  <Target Name="WatchiousDoctor" DependsOnTargets="_WatchiousBuildDoctorTool">
+  <Target Name="WatchiousDoctor" DependsOnTargets="_WatchiousBuildDoctorTool;_WatchiousFindExtensions">
     <PropertyGroup>
       <_WatchiousDoctorSettingsFile>$(MSBuildProjectDirectory)/$(BaseIntermediateOutputPath)watchious-doctor.settings</_WatchiousDoctorSettingsFile>
       <_WatchiousDoctorFrameworks>$(TargetFrameworks)</_WatchiousDoctorFrameworks>
@@ -54,6 +54,7 @@
       <_WatchiousDoctorSetting Include="codesign-key=$([MSBuild]::Escape('$(CodesignKey)'))" />
       <_WatchiousDoctorSetting Include="codesign-provision=$([MSBuild]::Escape('$(CodesignProvision)'))" />
       <_WatchiousDoctorSetting Include="entitlements=$([MSBuild]::Escape('$(_WatchiousDoctorEntitlements)'))" />
+      <_WatchiousDoctorSetting Include="@(_WatchiousExtension->'extension=%(BundleIdentifier)%09%(Provision)')" />
       <_WatchiousDoctorSetting Include="watch=$([MSBuild]::Escape('$(WatchiousDevice)'))" />
       <_WatchiousDoctorSetting Include="automatic-provisioning=$(WatchiousAutomaticProvisioning)" />
       <_WatchiousDoctorSetting Include="android-sdk=$([MSBuild]::Escape('$(AndroidSdkDirectory)'))" />

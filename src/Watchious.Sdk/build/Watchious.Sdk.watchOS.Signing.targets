@@ -6,7 +6,7 @@
 <Project>
 
   <!-- Before the compiler, so that a build that can't be signed fails in seconds instead of after the NativeAOT compile. -->
-  <Target Name="_WatchiousResolveProfile" BeforeTargets="CoreCompile" DependsOnTargets="_WatchiousBuildDoctorTool;_WatchiousWriteDeclarations"
+  <Target Name="_WatchiousResolveProfile" BeforeTargets="CoreCompile" DependsOnTargets="_WatchiousBuildDoctorTool;_WatchiousWriteDeclarations;_WatchiousFindExtensions"
           Condition="'$(OutputType)' == 'Exe' And '$(_SdkIsSimulator)' != 'true' And '$(DesignTimeBuild)' != 'true'">
     <PropertyGroup>
       <_WatchiousSigningSettingsFile>$(_WatchiousWorkDirectory)signing.settings</_WatchiousSigningSettingsFile>
@@ -22,6 +22,7 @@
       <_WatchiousSigningSetting Include="container-bundle-identifier=$(ApplicationId)" Condition="'$(BuildIpa)' == 'true'" />
       <_WatchiousSigningSetting Include="container-provision=$([MSBuild]::Escape('$(WatchiousContainerProvision)'))" />
       <_WatchiousSigningSetting Include="companion-provision=$([MSBuild]::Escape('$(WatchiousCompanionProvision)'))" />
+      <_WatchiousSigningSetting Include="@(_WatchiousExtension->'extension=%(BundleIdentifier)%09%(Provision)%09%(Entitlements)')" />
       <_WatchiousSigningSetting Include="watch=$([MSBuild]::Escape('$(WatchiousDevice)'))" />
       <_WatchiousSigningSetting Include="entitlements=$([MSBuild]::Escape('$(_WatchiousEntitlements)'))" />
       <_WatchiousSigningSetting Include="minimum-watchos=$(WatchiousMinimumWatchOSVersion)" />

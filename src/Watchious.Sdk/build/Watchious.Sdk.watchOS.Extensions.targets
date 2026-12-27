@@ -1,0 +1,77 @@
+<!--
+  The app's extensions: programs of their own inside the watch app, which the system starts without it. The complications and Smart
+  Stack widgets of an app are in one, for WidgetKit. The item names a folder of Swift files, or an .appex that Xcode has built:
+
+    <WatchiousWatchOSExtension Include="Platforms/watchOS/Widgets" />
+
+  The folder can also have an Info.plist, whose keys win over the build's, an Entitlements.plist, an Assets.xcassets and files that go
+  into the extension as they are, such as PrivacyInfo.xcprivacy and *.lproj. Item metadata:
+    BundleIdentifier   default: the watch app's, a dot and the folder's name
+    DisplayName        default: the app's (ApplicationTitle)
+    Entitlements       default: the folder's Entitlements.plist
+    CodesignProvision  the provisioning profile (a file, or an installed profile's UUID or name), for a real watch. Default:
+                       WatchiousExtensionProvision, and without it the build looks for one, as it does for the app
+  The doctor reads the items on every computer; the build of them is for the Mac.
+-->
+<Project>
+
+  <Target Name="_WatchiousFindExtensions" Condition="'@(WatchiousWatchOSExtension)' != ''">
+    <PropertyGroup>
+      <_WatchiousExtendedApp>$(WatchiousBundleIdentifier)</_WatchiousExtendedApp>
+      <_WatchiousExtendedApp Condition="'$(_WatchiousExtendedApp)' == ''">$(ApplicationId).watchkitapp</_WatchiousExtendedApp>
+    </PropertyGroup>
+    <ItemGroup>
+      <_WatchiousExtension Include="$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '%(WatchiousWatchOSExtension.Identity)').TrimEnd('/').TrimEnd('\'))">
+        <BundleIdentifier>%(WatchiousWatchOSExtension.BundleIdentifier)</BundleIdentifier>
+        <DisplayName>%(WatchiousWatchOSExtension.DisplayName)</DisplayName>
+        <Entitlements>%(WatchiousWatchOSExtension.Entitlements)</Entitlements>
+        <Provision>$([MSBuild]::Escape('%(WatchiousWatchOSExtension.CodesignProvision)'))</Provision>
+      </_WatchiousExtension>
+      <_WatchiousExtension>
+        <Name>$([System.Text.RegularExpressions.Regex]::Replace('%(_WatchiousExtension.Filename)%(_WatchiousExtension.Extension)', '\.appex$', ''))</Name>
+      </_WatchiousExtension>
+      <_WatchiousExtension>
+        <BundleIdentifier Condition="'%(_WatchiousExtension.BundleIdentifier)' == ''">$(_WatchiousExtendedApp).%(_WatchiousExtension.Name)</BundleIdentifier>
+        <DisplayName Condition="'%(_WatchiousExtension.DisplayName)' == ''">$(ApplicationTitle)</DisplayName>
+        <Provision Condition="'%(_WatchiousExtension.Provision)' == ''">$([MSBuild]::Escape('$(WatchiousExtensionProvision)'))</Provision>
+        <Entitlements Condition="'%(_WatchiousExtension.Entitlements)' == '' And Exists('%(_WatchiousExtension.Identity)/Entitlements.plist')">%(_WatchiousExtension.Identity)/Entitlements.plist</Entitlements>
+        <WorkDirectory>$(_WatchiousWorkDirectory)extensions/%(_WatchiousExtension.Name)/</WorkDirectory>
+        <Built>$(_WatchiousWorkDirectory)extensions/%(_WatchiousExtension.Name).appex</Built>
+      </_WatchiousExtension>
+      <_WatchiousExtension Condition="'%(_WatchiousExtension.Entitlements)' != ''">
+        <Entitlements>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '%(_WatchiousExtension.Entitlements)'))</Entitlements>
+      </_WatchiousExtension>
+      <_WatchiousExtensionFile Include="%(_WatchiousExtension.Identity)/**/*.swift">
+        <Folder>%(_WatchiousExtension.Identity)</Folder>
+      </_WatchiousExtensionFile>
+      <_WatchiousBuiltExtension Include="@(_WatchiousExtension)" Condition="'%(Extension)' == '.appex' And Exists('%(Identity)/Info.plist')" />
+      <_WatchiousUnknownExtension Include="@(_WatchiousExtension)" Exclude="@(_WatchiousBuiltExtension);@(_WatchiousExtensionFile->'%(Folder)')" />
+      <!-- A watch refuses an app with an extension whose identifier isn't below the app's. -->
+      <_WatchiousMisnamedExtension Include="@(_WatchiousExtension)" Condition="!$([System.Text.RegularExpressions.Regex]::IsMatch('%(_WatchiousExtension.BundleIdentifier)', '^$([System.Text.RegularExpressions.Regex]::Escape('$(_WatchiousExtendedApp)'))\.[A-Za-z0-9.-]+$'))" />
+      <_WatchiousExtensionName Include="@(_WatchiousExtension->'%(Name)')" />
+    </ItemGroup>
+    <Error Condition="'@(_WatchiousUnknownExtension)' != ''"
+           Code="WATCHIOUS040" HelpLink="$(_WatchiousHelpLink)040" File="$(MSBuildProjectFullPath)"
+           Text="Watchious: a WatchiousWatchOSExtension is a folder with Swift files, or an .appex that Xcode has built. This one is neither: @(_WatchiousUnknownExtension, ', ')." />
+    <Error Condition="'@(_WatchiousMisnamedExtension)' != ''"
+           Code="WATCHIOUS040" HelpLink="$(_WatchiousHelpLink)040" File="$(MSBuildProjectFullPath)"
+           Text="Watchious: the bundle identifier of a WatchiousWatchOSExtension must be the watch app's, $(_WatchiousExtendedApp), with a dot and letters, digits or hyphens after it, not @(_WatchiousMisnamedExtension->'%(BundleIdentifier)', ', '). Rename the folder, or set the item's BundleIdentifier." />
+    <Error Condition="'@(_WatchiousExtensionName->Count())' != '@(_WatchiousExtensionName->Distinct()->Count())'"
+           Code="WATCHIOUS040" HelpLink="$(_WatchiousHelpLink)040" File="$(MSBuildProjectFullPath)"
+           Text="Watchious: two WatchiousWatchOSExtension items have the same name: @(_WatchiousExtensionName, ', '). Rename one of the folders." />
+  </Target>
+
+  <!-- Before the C# compiler, so that an error in the Swift code shows in seconds instead of after the NativeAOT compile. -->
+  <Target Name="_WatchiousBuildExtensions" BeforeTargets="CoreCompile" DependsOnTargets="_WatchiousFindExtensions"
+          Condition="'@(WatchiousWatchOSExtension)' != '' And '$(_WatchiousSdkName)' != '' And '$(OutputType)' == 'Exe' And '$(DesignTimeBuild)' != 'true'">
+    <PropertyGroup>
+      <_WatchiousExtensionsFile>$(_WatchiousWorkDirectory)extensions.txt</_WatchiousExtensionsFile>
+    </PropertyGroup>
+    <Exec Command="bash &quot;$(WatchiousToolsDirectory)build-watch-extension.sh&quot;"
+          EnvironmentVariables="WATCHIOUS_EXTENSION=%(_WatchiousExtension.Identity);WATCHIOUS_EXTENSION_NAME=%(_WatchiousExtension.Name);WATCHIOUS_BUNDLE_ID=%(_WatchiousExtension.BundleIdentifier);WATCHIOUS_DISPLAY_NAME=%(_WatchiousExtension.DisplayName);WATCHIOUS_ENTITLEMENTS=%(_WatchiousExtension.Entitlements);WATCHIOUS_SDK_NAME=$(_WatchiousSdkName);WATCHIOUS_MIN_OS=$(WatchiousMinimumWatchOSVersion);WATCHIOUS_CONFIGURATION=$(Configuration);WATCHIOUS_WORK_DIR=%(_WatchiousExtension.WorkDirectory);WATCHIOUS_OUTPUT=%(_WatchiousExtension.Built)" />
+    <!-- What complete-watch-app.sh puts into the app. -->
+    <WriteLinesToFile File="$(_WatchiousExtensionsFile)" Overwrite="true"
+                      Lines="@(_WatchiousExtension->'%(Built)%09%(BundleIdentifier)%09%(Entitlements)')" />
+  </Target>
+
+</Project>
