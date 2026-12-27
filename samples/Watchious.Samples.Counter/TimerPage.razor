@@ -7,7 +7,7 @@
     <VStack>
         @if (start is null)
         {
-            <DigitalCrownRotation IsFocused="true" @bind-Value="minutes" From="1" Through="60" IsContinuous="true" Description="Minutes">
+            <DigitalCrownRotation IsFocused="true" @bind-Value="minutes" From="1" Through="60" IsContinuous="true" Sensitivity="CrownSensitivity.Medium" Description="Minutes">
                 <Label Style="TextStyle.LargeNumeral" ContentTransition="ContentTransition.NumericText">@(minutes):00</Label>
             </DigitalCrownRotation>
         }

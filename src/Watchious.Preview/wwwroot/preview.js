@@ -1339,7 +1339,7 @@ watch.addEventListener("wheel", (event) => {
     }
 }, { capture: true, passive: false });
 
-const turnsPerStep = { Low: 4, Medium: 2, High: 1 };
+const turnsPerStep = { Low: 6, Medium: 2, High: 1 };
 
 function turnControl(node, event) {
     if (!isEnabled(node)) {

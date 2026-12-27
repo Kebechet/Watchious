@@ -44,6 +44,8 @@ These work differently, with the same code:
   without a stack (https://github.com/Kebechet/Watchious/issues/256).
 - **A `Picker` in a `List` is a row on Wear OS too**, which opens the options on a screen of their own. It was a wheel, which it still is with
   `Style="PickerStyle.Wheel"` (https://github.com/Kebechet/Watchious/issues/130).
+- **The crown scrolls a page with a `Picker`'s wheel on an Apple Watch too**, until the user touches the wheel, as on Wear OS. The wheel had
+  it as the page opened, which it still has with `IsFocused="true"` (https://github.com/Kebechet/Watchious/issues/130).
 - **A watch on the charger that doesn't charge** is `BatteryState.NotCharging` on Wear OS, and not `Discharging`
   (https://github.com/Kebechet/Watchious/issues/142).
 - **A watch app inside an iPhone app gets the iPhone app's version** (https://github.com/Kebechet/Watchious/issues/154).
