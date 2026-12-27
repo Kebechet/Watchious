@@ -39,7 +39,7 @@ struct ChoiceNode: View {
                 }
                 .buttonStyle(ChoiceButtonStyle())
                 Rectangle()
-                    .fill(.primary.opacity(0.25))
+                    .fill((node.textColor(in: theme) ?? .primary).opacity(0.25))
                     .frame(width: 1)
                     .accessibilityHidden(true)
                 Button(action: check) {
