@@ -1,11 +1,11 @@
 name: Extension experiment
 on:
   push:
-    branches: ["experiment/extension-8"]
+    branches: ["experiment/extension-9"]
 permissions:
   contents: read
 concurrency:
-  group: extension-experiment-8
+  group: extension-experiment-9
   cancel-in-progress: true
 jobs:
   extension:
@@ -28,7 +28,7 @@ jobs:
       - name: Build for the simulator
         run: |
           set -euo pipefail
-          dotnet build "$SAMPLE" -f net10.0-watchos -nologo
+          dotnet build "$SAMPLE" -f net10.0-watchos -p:WithWidget=false -nologo
           app="$(ls -d samples/Watchious.Samples.Counter.App/bin/Debug/net10.0-watchos/iossimulator-arm64/*.app)"
           ls -la "$(dirname "$app")" "$app/PlugIns" "$app/PlugIns/"*.appex
           for extension in "$app/PlugIns/"*.appex; do
