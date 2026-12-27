@@ -103,6 +103,17 @@ When the page is in a class library, the list still goes in the app's project. T
 `NoWarn` in the library. The build doesn't see an icon that C# code names (`MaterialIcon = "Hiking"` in a page written in C#)
 and gives no warning for it: list that one too. So does an app whose pages come from a NuGet package.
 
+### WATCHIOUS039
+
+*Warning.* A `MaterialIcon` in a `.razor` file, or a `WatchiousMaterialIcon` in the project, isn't among the Material icons of Compose, which
+draws them on Wear OS. A Debug build shows its name with a ⚠️, a Release build nothing, or the page's `Icon` if it has one. The two usual
+reasons:
+
+- **The name is written as on Google's page.** Compose writes `directions_boat` as `DirectionsBoat` and `3d_rotation` as `_3dRotation`. The
+  warning says how.
+- **It is a Material Symbol.** [Google's page](https://fonts.google.com/icons) shows this newer set first, and Compose has only the older one:
+  choose [Material Icons](https://fonts.google.com/icons?icon.set=Material+Icons) there.
+
 ### WATCHIOUS032
 
 *Error.* The code uses `NativeView`, with which an app draws a control itself. Its API is experimental and can change with any

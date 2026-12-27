@@ -52,7 +52,7 @@
       <_WatchiousPageFile Condition="'@(_WatchiousPageProject)' != ''" Include="%(_WatchiousPageProject.Folder)**/*.razor"
                           Exclude="%(_WatchiousPageProject.Folder)bin/**;%(_WatchiousPageProject.Folder)obj/**" />
       <_WatchiousPageFile>
-        <MaterialIcons>$([System.Text.RegularExpressions.Regex]::Replace($([System.IO.File]::ReadAllText('%(FullPath)')), `(?s).*?(?:(?&lt;![\w-])MaterialIcon\s*=\s*(?:&quot;([A-Za-z]\w*)&quot;|'([A-Za-z]\w*)')|\z)`, `$1$2;`))</MaterialIcons>
+        <MaterialIcons>$([System.Text.RegularExpressions.Regex]::Replace($([System.IO.File]::ReadAllText('%(FullPath)')), `(?s).*?(?:(?&lt;![\w-])MaterialIcon\s*=\s*(?:&quot;(\w+)&quot;|'(\w+)')|\z)`, `$1$2;`))</MaterialIcons>
       </_WatchiousPageFile>
       <_WatchiousPageMaterialIcon Include="$([MSBuild]::Unescape('%(_WatchiousPageFile.MaterialIcons)'))" />
       <WatchiousMaterialIcon Include="@(_WatchiousPageMaterialIcon->Distinct())" Exclude="@(WatchiousMaterialIcon)" />
@@ -76,14 +76,14 @@
     </ItemGroup>
   </Target>
 
-  <!-- What the analyzers in Watchious.SourceGenerators read: the platform, and whether the app lists its Material icons. -->
+  <!-- What the analyzers in Watchious.SourceGenerators read: the platform, and the Material icons that the app lists. -->
   <ItemGroup>
     <CompilerVisibleProperty Include="WatchiousTargetPlatform" />
-    <CompilerVisibleProperty Include="WatchiousListsMaterialIcons" />
+    <CompilerVisibleProperty Include="WatchiousMaterialIconNames" />
   </ItemGroup>
   <Target Name="_WatchiousCheckMaterialIconItems" BeforeTargets="GenerateMSBuildEditorConfigFileShouldRun" Condition="'@(WatchiousMaterialIcon)' != ''">
     <PropertyGroup>
-      <WatchiousListsMaterialIcons>true</WatchiousListsMaterialIcons>
+      <WatchiousMaterialIconNames>@(WatchiousMaterialIcon, '|')</WatchiousMaterialIconNames>
     </PropertyGroup>
   </Target>
 

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Immutable;
 using System.Linq;
 using System.Text.RegularExpressions;
@@ -8,10 +9,12 @@ namespace Watchious.SourceGenerators;
 
 // Warns about a MaterialIcon in a .razor file whose name is known only at run time. The SDK keeps the icons that .razor
 // files name (_WatchiousFindMaterialIcons in Watchious.Sdk.targets), and R8 drops every other one from a Release build.
+// Warns as well about a name that Compose doesn't have, there and in the app's WatchiousMaterialIcon items.
 [DiagnosticAnalyzer(LanguageNames.CSharp)]
 public sealed class MaterialIconAnalyzer : DiagnosticAnalyzer
 {
     private const string Id = "WATCHIOUS016";
+    private const string MissingId = "WATCHIOUS039";
 
     private static readonly DiagnosticDescriptor UnknownIcon = new(
         Id,
@@ -22,32 +25,80 @@ public sealed class MaterialIconAnalyzer : DiagnosticAnalyzer
         isEnabledByDefault: true,
         helpLinkUri: HelpLinks.For(Id));
 
+    private static readonly DiagnosticDescriptor MissingIcon = new(
+        MissingId,
+        "Material icon that Compose doesn't have",
+        "Compose has no Material icon '{0}', so a Wear OS watch doesn't show it: {1}",
+        "Watchious.Controls",
+        DiagnosticSeverity.Warning,
+        isEnabledByDefault: true,
+        helpLinkUri: HelpLinks.For(MissingId));
+
     // An attribute with a C# expression: MaterialIcon="@name", but not C#'s own MaterialIcon = @"Hiking".
     private static readonly Regex Expression = new(@"(?<![\w-])MaterialIcon\s*=\s*[""']?@(?!"")");
 
-    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = [UnknownIcon];
+    private static readonly Regex Name = new(@"(?<![\w-])MaterialIcon\s*=\s*@?(?:""([\w -]+)""|'([\w -]+)')");
+
+    private static readonly Lazy<MaterialIconNames> Names = new(() => new MaterialIconNames());
+
+    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = [UnknownIcon, MissingIcon];
 
     public override void Initialize(AnalysisContext context)
     {
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
         context.EnableConcurrentExecution();
         context.RegisterCompilationStartAction(Start);
+        context.RegisterCompilationAction(CheckList);
     }
 
     private static void Start(CompilationStartAnalysisContext context)
     {
-        var options = context.Options.AnalyzerConfigOptionsProvider.GlobalOptions;
-        var isForWatchOS = options.TryGetValue("build_property.WatchiousTargetPlatform", out var platform) && platform == "watchos";
-        var listsIcons = options.TryGetValue("build_property.WatchiousListsMaterialIcons", out var lists) && lists == "true";
-        if (isForWatchOS || listsIcons || context.Compilation.GetTypeByMetadataName("Watchious.Controls.Image") is null)
+        if (IsForWatchOS(context.Options) || context.Compilation.GetTypeByMetadataName("Watchious.Controls.Image") is null)
         {
             return;
         }
 
-        context.RegisterAdditionalFileAction(Check);
+        var hasList = ReadList(context.Options).Length > 0;
+        context.RegisterAdditionalFileAction(file => Check(file, hasList));
     }
 
-    private static void Check(AdditionalFileAnalysisContext context)
+    private static bool IsForWatchOS(AnalyzerOptions options)
+    {
+        return options.AnalyzerConfigOptionsProvider.GlobalOptions.TryGetValue("build_property.WatchiousTargetPlatform", out var platform)
+            && platform == "watchos";
+    }
+
+    private static string[] ReadList(AnalyzerOptions options)
+    {
+        return options.AnalyzerConfigOptionsProvider.GlobalOptions.TryGetValue("build_property.WatchiousMaterialIconNames", out var names)
+            ? names.Split(['|'], StringSplitOptions.RemoveEmptyEntries)
+            : [];
+    }
+
+    private static void CheckList(CompilationAnalysisContext context)
+    {
+        if (IsForWatchOS(context.Options))
+        {
+            return;
+        }
+
+        foreach (var name in ReadList(context.Options).Where(name => !Names.Value.Contains(name)))
+        {
+            context.ReportDiagnostic(Missing(name, Location.None));
+        }
+    }
+
+    private static Diagnostic Missing(string name, Location location)
+    {
+        var spelling = Names.Value.FindSpelling(name);
+        return Diagnostic.Create(
+            MissingIcon,
+            location,
+            name,
+            spelling is null ? "it can be one of Google's newer Material Symbols, which aren't Material icons" : $"it is called '{spelling}' there");
+    }
+
+    private static void Check(AdditionalFileAnalysisContext context, bool hasList)
     {
         var file = context.AdditionalFile;
         var text = RazorMarkup.Read(file, context.CancellationToken);
@@ -56,9 +107,22 @@ public sealed class MaterialIconAnalyzer : DiagnosticAnalyzer
             return;
         }
 
-        foreach (var icon in Expression.Matches(RazorMarkup.WithoutComments(text)).Cast<Match>())
+        var markup = RazorMarkup.WithoutComments(text);
+        if (!hasList)
         {
-            context.ReportDiagnostic(Diagnostic.Create(UnknownIcon, RazorMarkup.LocationOf(icon, file, text)));
+            foreach (var icon in Expression.Matches(markup).Cast<Match>())
+            {
+                context.ReportDiagnostic(Diagnostic.Create(UnknownIcon, RazorMarkup.LocationOf(icon, file, text)));
+            }
+        }
+
+        foreach (var icon in Name.Matches(markup).Cast<Match>())
+        {
+            var name = icon.Groups[1].Success ? icon.Groups[1].Value : icon.Groups[2].Value;
+            if (!Names.Value.Contains(name))
+            {
+                context.ReportDiagnostic(Missing(name, RazorMarkup.LocationOf(icon, file, text)));
+            }
         }
     }
 }
