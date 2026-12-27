@@ -176,6 +176,8 @@
     </ItemGroup>
     <PropertyGroup>
       <_WatchiousManifestPermissions>@(WatchiousManifestPermission->'  &lt;uses-permission android:name=&quot;android.permission.%(Identity)&quot; %(Attributes)/&gt;', '%0a')</_WatchiousManifestPermissions>
+      <!-- .NET for Android has written them into the app's manifest itself. -->
+      <_WatchiousApplicationAttributes Condition="'@(_WatchiousReplacedAttribute)' != ''">$(_WatchiousApplicationAttributes) tools:replace=&quot;@(_WatchiousReplacedAttribute, ',')&quot;</_WatchiousApplicationAttributes>
     </PropertyGroup>
     <WriteLinesToFile File="$(_WatchiousManifestOverlay)" Overwrite="true" WriteOnlyWhenDifferent="true"
                       Lines="&lt;?xml version=&quot;1.0&quot; encoding=&quot;utf-8&quot;?&gt;

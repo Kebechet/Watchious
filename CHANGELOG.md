@@ -194,7 +194,8 @@ Without the two labels the app has the name that `ApplicationTitle` in the proje
 - Wear OS: pages stayed colored on the always-on screen of Wear OS 6 (https://github.com/Kebechet/Watchious/issues/147), an `HStack` hid what
   didn't fit (https://github.com/Kebechet/Watchious/issues/229), `ProgressView` kept its old value (https://github.com/Kebechet/Watchious/issues/244),
   and a `List` opened at its end (https://github.com/Kebechet/Watchious/issues/241). On Wear OS 5, Material's own controls didn't follow the
-  watch's setting for less motion (https://github.com/Kebechet/Watchious/issues/128).
+  watch's setting for less motion (https://github.com/Kebechet/Watchious/issues/128). On some watches a Release app from its `.apk` didn't know
+  its languages and other settings of its project (https://github.com/Kebechet/Watchious/issues/377).
 - Apple Watch: `IConnectivity` said that there is no network (https://github.com/Kebechet/Watchious/issues/51), an `HttpClient` from
   `AddHttpClient` had none (https://github.com/Kebechet/Watchious/issues/336), the text typed into a `TextField` was lost
   (https://github.com/Kebechet/Watchious/issues/233), and with .NET SDK 11 every `net10.0-watchos` build failed
