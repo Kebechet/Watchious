@@ -27,7 +27,7 @@ jobs:
               -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __entitlements -Xlinker "$work/app.entitlements" -o "$app/Probe"
           cp probe/Info.plist "$app/Info.plist"
           cp probe/ExtensionInfo.plist "$work/ExtensionInfo.plist"
-          WATCHIOUS_EXTENSION="$PWD/probe/Widgets" WATCHIOUS_EXTENSION_NAME=Widgets WATCHIOUS_EXTENSION_ID=$id.Widgets WATCHIOUS_DISPLAY_NAME=Probe \
+          WATCHIOUS_EXTENSION="$PWD/probe/Widgets" WATCHIOUS_EXTENSION_NAME=Widgets WATCHIOUS_EXTENSION_ID=$id.Widgets WATCHIOUS_DISPLAY_NAME="Watchious Counter" \
               WATCHIOUS_INFO_PLIST="$work/ExtensionInfo.plist" WATCHIOUS_ENTITLEMENTS="$PWD/probe/App.entitlements" WATCHIOUS_SDK_NAME=watchsimulator \
               WATCHIOUS_MIN_OS=27.0 WATCHIOUS_CONFIGURATION=Debug WATCHIOUS_WORK_DIR="$work/Widgets" WATCHIOUS_OUTPUT="$work/extensions/Widgets.appex" \
               bash probe/build-watch-extension.sh

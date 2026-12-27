@@ -52,12 +52,16 @@ final class ProbeTests: XCTestCase {
         press(0.5, 0.45)
         pause(3)
         note("gallery")
-        XCUIDevice.shared.rotateDigitalCrown(delta: 0.75)
-        pause(1)
-        for turn in 1...10 {
-            XCUIDevice.shared.rotateDigitalCrown(delta: 0.1)
+        for turn in 1...4 {
+            XCUIDevice.shared.rotateDigitalCrown(delta: 1)
             pause(1)
             note("turned \(turn)", tree: false)
+        }
+        for turn in 1...3 {
+            let from = system.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45))
+            from.press(forDuration: 0.05, thenDragTo: from.withOffset(CGVector(dx: 0, dy: 60)), withVelocity: .slow, thenHoldForDuration: 0.5)
+            pause(1)
+            note("dragged \(turn)", tree: false)
         }
         app.activate()
         pause(3)
