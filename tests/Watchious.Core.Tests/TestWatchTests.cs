@@ -544,15 +544,59 @@ public class TestWatchTests
         rows.Count.ShouldBe(10);
     }
 
-    // A list that never ends.
+    // Longer than the test waits for the app after each step.
     [Fact]
-    public async Task ScrollTo_ARowOfAnEndlessList_GivesUp()
+    public async Task ScrollTo_ARowThatTakesLongToLoad_WaitsForIt()
+    {
+        // Arrange
+        var history = CreateHistory(20);
+        history.OnLoadMore = async () =>
+        {
+            await Task.Delay(300);
+            history.Walks.AddRange(Enumerable.Range(history.Walks.Count + 1, 20).Select(HistoryState.CreateWalk));
+        };
+        await using var watch = await StartHistoryAsync(history);
+
+        // Act
+        var row = await watch.ScrollToAsync<Label>("Walk 55", cancellationToken: TestContext.Current.CancellationToken);
+
+        // Assert
+        row.IsShown.ShouldBeTrue();
+        history.LoadCount.ShouldBeGreaterThanOrEqualTo(2);
+    }
+
+    [Fact]
+    public async Task ScrollTo_ARowWhoseLoadingFailsLater_Throws()
+    {
+        // Arrange
+        var history = CreateHistory(20);
+        history.OnLoadMore = async () =>
+        {
+            await Task.Delay(300);
+            throw new InvalidOperationException("No network.");
+        };
+        await using var watch = await StartHistoryAsync(history);
+
+        // Act
+        var exception = await Should.ThrowAsync<AppErrorException>(
+            () => watch.ScrollToAsync<Label>("Walk 55", cancellationToken: TestContext.Current.CancellationToken));
+
+        // Assert
+        exception.Message.ShouldContain("No network.");
+        watch.Errors.Count.ShouldBe(1);
+    }
+
+    // A list that never ends.
+    [Theory]
+    [InlineData(10)]
+    [InlineData(200)]
+    public async Task ScrollTo_ARowOfAnEndlessList_GivesUp(int loadMilliseconds)
     {
         // Arrange
         var history = CreateHistory(50);
         history.OnLoadMore = async () =>
         {
-            await Task.Delay(10);
+            await Task.Delay(loadMilliseconds);
             history.Walks.AddRange(Enumerable.Range(history.Walks.Count + 1, 50).Select(HistoryState.CreateWalk));
         };
         await using var watch = await StartHistoryAsync(history, TimeSpan.FromMilliseconds(300));
