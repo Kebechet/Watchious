@@ -250,11 +250,6 @@ struct ScreenView: View {
                         }
                         .environment(\.watchiousLayoutParent, .column)
                         .environment(\.watchiousPageHeight, .scrolling)
-                        .onScrollGeometryChange(for: CGFloat.self) { geometry in
-                            geometry.contentOffset.y + geometry.contentInsets.top
-                        } action: { _, offset in
-                            crown.scrolled = offset
-                        }
                         .onAppear { crown.isTooHigh = true }
                         .onDisappear { crown.isTooHigh = false }
                     }
