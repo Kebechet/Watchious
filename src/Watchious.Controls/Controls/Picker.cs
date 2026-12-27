@@ -10,7 +10,7 @@ namespace Watchious.Controls;
 /// &lt;Picker Text="Reps" Items="@reps" @bind-SelectedIndex="selected" /&gt;
 /// </code>
 /// </remarks>
-public sealed class Picker : View
+public sealed class Picker : FocusableView
 {
     // Sent as one attribute with the items on separate lines, so an item's own line breaks become spaces.
     private const char ItemSeparator = '\n';
@@ -44,6 +44,7 @@ public sealed class Picker : View
         builder.AddAttribute(3, nameof(SelectedIndex), ProtocolValue.Of(SelectedIndex));
         builder.AddAttribute(4, "onselected", EventCallback.Factory.Create<NativeEventArgs>(this, OnNativeSelectedAsync));
         builder.AddAttribute(5, nameof(Style), Style == PickerStyle.Automatic ? null : Style.ToString());
+        AddFocusAttributes(builder, 6);
         AddViewAttributes(builder);
         AddTextColor(builder);
         builder.CloseElement();

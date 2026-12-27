@@ -10,7 +10,7 @@ namespace Watchious.Controls;
 /// &lt;Slider @bind-Value="volume" Maximum="10" Step="1" Description="Volume" /&gt;
 /// </code>
 /// </remarks>
-public sealed class Slider : View
+public sealed class Slider : FocusableView
 {
     /// <summary>The chosen value, between Minimum and Maximum.</summary>
     [Parameter]
@@ -36,6 +36,7 @@ public sealed class Slider : View
     /// <inheritdoc />
     protected override void OnParametersSet()
     {
+        base.OnParametersSet();
         SteppedValue.CheckRange(Minimum, Maximum, nameof(Minimum), nameof(Maximum));
         if (Step is not null)
         {
@@ -53,6 +54,7 @@ public sealed class Slider : View
         builder.AddAttribute(3, nameof(Maximum), ProtocolValue.Of(Maximum));
         builder.AddAttribute(4, nameof(Step), ProtocolValue.Of(Step ?? tenth));
         builder.AddAttribute(5, "onchanged", EventCallback.Factory.Create<NativeEventArgs>(this, OnNativeChangedAsync));
+        AddFocusAttributes(builder, 6);
         AddViewAttributes(builder);
         builder.CloseElement();
     }

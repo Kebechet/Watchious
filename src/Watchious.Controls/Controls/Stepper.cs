@@ -10,7 +10,7 @@ namespace Watchious.Controls;
 /// &lt;Stepper @bind-Value="reps" Maximum="30" Description="Reps" /&gt;
 /// </code>
 /// </remarks>
-public sealed class Stepper : View
+public sealed class Stepper : FocusableView
 {
     /// <summary>The chosen value, between Minimum and Maximum.</summary>
     [Parameter]
@@ -39,6 +39,7 @@ public sealed class Stepper : View
     /// <inheritdoc />
     protected override void OnParametersSet()
     {
+        base.OnParametersSet();
         SteppedValue.CheckRange(Minimum, Maximum, nameof(Minimum), nameof(Maximum));
         SteppedValue.CheckStep(Increment, nameof(Increment));
     }
@@ -52,6 +53,7 @@ public sealed class Stepper : View
         builder.AddAttribute(3, nameof(Maximum), ProtocolValue.Of(Maximum));
         builder.AddAttribute(4, nameof(Increment), ProtocolValue.Of(Increment));
         builder.AddAttribute(5, "onchanged", EventCallback.Factory.Create<NativeEventArgs>(this, OnNativeChangedAsync));
+        AddFocusAttributes(builder, 6);
         AddViewAttributes(builder);
         AddTextColor(builder);
         builder.AddContent(ContentSequence, ChildContent);

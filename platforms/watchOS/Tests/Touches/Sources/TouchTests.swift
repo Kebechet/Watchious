@@ -17,6 +17,12 @@ final class TouchTests: XCTestCase {
         nonisolated(unsafe) let test = self
         MainActor.assumeIsolated {
             test.takePicture("end")
+            if test.testRun?.hasSucceeded == false {
+                let tree = XCTAttachment(string: test.app.debugDescription)
+                tree.name = "tree"
+                tree.lifetime = .keepAlways
+                test.add(tree)
+            }
         }
     }
 
@@ -49,6 +55,53 @@ final class TouchTests: XCTestCase {
         control("Frozen").tap()
 
         waitUntilGone("Milk")
+    }
+
+    func testTheCrownSetsTheTimerAsItsPageOpens() {
+        open("/timer", until: "Minutes")
+        // The row around it has the same text, but no value.
+        let minutes = app.staticTexts["Minutes"].firstMatch
+        XCTAssertEqual(minutes.value as? String, "5")
+
+        waitForTheCrown()
+        XCUIDevice.shared.rotateDigitalCrown(delta: 0.3)
+        takePicture("turned")
+        waitUntil { minutes.value as? String != "5" }
+
+        // A finger that scrolls gives the crown back to the page, so the crown scrolls it up again.
+        let turned = minutes.value as? String
+        pull(by: -80)
+        XCTAssertTrue(minutes.waitForNonExistence(timeout: 5))
+        waitForTheCrown()
+        takePicture("scrolled")
+        XCUIDevice.shared.rotateDigitalCrown(delta: -2)
+        XCTAssertTrue(minutes.waitForExistence(timeout: 5))
+        XCTAssertEqual(minutes.value as? String, turned)
+    }
+
+    // SwiftUI's own controls don't take it from each other, nor from the page.
+    func testTheCrownTurnsTheSliderAndTheStepperThatWereTouched() {
+        open("/sliders", until: "Volume")
+        XCTAssertTrue(app.staticTexts["Volume 3"].exists)
+
+        waitForTheCrown()
+        app.sliders.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.5)).tap()
+        XCTAssertTrue(app.staticTexts["Volume 4"].waitForExistence(timeout: 5))
+        waitForTheCrown()
+        XCUIDevice.shared.rotateDigitalCrown(delta: 0.3)
+        takePicture("slider")
+        XCTAssertTrue(app.staticTexts["Volume 4"].waitForNonExistence(timeout: 5))
+        let volume = control("Volume ").label
+
+        // Its plus. The header above it has the same text, but no value.
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.79, dy: 0.94)).tap()
+        let reps = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Reps' AND value BEGINSWITH '9'")).firstMatch
+        XCTAssertTrue(reps.waitForExistence(timeout: 5))
+        waitForTheCrown()
+        XCUIDevice.shared.rotateDigitalCrown(delta: 0.3)
+        takePicture("stepper")
+        XCTAssertTrue(reps.waitForNonExistence(timeout: 5))
+        XCTAssertEqual(control("Volume ").label, volume)
     }
 
     func testTheCrownScrollsThePageAroundARowOfButtons() {
@@ -119,18 +172,55 @@ final class TouchTests: XCTestCase {
         waitUntil { "\(activity.label) \(activity.value ?? "")".contains("Archery") }
     }
 
+    // The first one has it before, as nothing on the page scrolls.
     func testTheCrownTurnsTheWheelThatWasTouched() {
         open("/set")
         let reps = app.otherElements["Reps"].firstMatch
         let weight = app.otherElements["kg"].firstMatch
+        XCTAssertEqual(reps.value as? String, "10")
+
+        waitForTheCrown()
+        XCUIDevice.shared.rotateDigitalCrown(delta: 0.3)
+        takePicture("turned the first one")
+        waitUntil { reps.value as? String != "10" }
         XCTAssertEqual(weight.value as? String, "20")
+        let turned = reps.value as? String
 
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.55)).tap()
+        waitForTheCrown()
         XCUIDevice.shared.rotateDigitalCrown(delta: 0.3)
-        takePicture("turned")
-
+        takePicture("turned the touched one")
         waitUntil { weight.value as? String != "20" }
-        XCTAssertEqual(reps.value as? String, "10")
+        XCTAssertEqual(reps.value as? String, turned)
+    }
+
+    // SwiftUI would give it to the first wheel.
+    func testThePageGetsTheCrownBackFromAWheel() {
+        open("/intervals", until: "1. Run 5 min, walk 2 min")
+        let plan = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH '1. '")).firstMatch
+
+        app.buttons["Set the run"].firstMatch.tap()
+        waitForTheCrown()
+        XCUIDevice.shared.rotateDigitalCrown(delta: 0.3)
+        takePicture("run")
+        waitUntil { !plan.label.contains("Run 5 min") }
+        XCTAssertTrue(plan.label.hasSuffix("walk 2 min"), plan.label)
+
+        app.buttons["Set the walk"].firstMatch.tap()
+        waitForTheCrown()
+        XCUIDevice.shared.rotateDigitalCrown(delta: 0.3)
+        takePicture("walk")
+        waitUntil { !plan.label.hasSuffix("walk 2 min") }
+
+        let chosen = plan.label
+        let place = plan.frame.minY
+        app.buttons["Read the plan"].firstMatch.tap()
+        waitForTheCrown()
+        XCTAssertEqual(plan.frame.minY, place)
+        XCUIDevice.shared.rotateDigitalCrown(delta: 0.3)
+        takePicture("plan")
+        waitUntil { plan.frame.minY < place }
+        XCTAssertEqual(plan.label, chosen)
     }
 
     func testATimeChangesOnceItIsConfirmed() {
@@ -244,6 +334,11 @@ final class TouchTests: XCTestCase {
     // The control with the text, or whose description begins with it.
     private func control(_ text: String) -> XCUIElement {
         app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", text)).firstMatch
+    }
+
+    // The watch gives it to a control or to the page a moment after a page came or a finger left the screen.
+    private func waitForTheCrown() {
+        Thread.sleep(forTimeInterval: 1)
     }
 
     // As a part of the screen's width. It starts where the finger has enough room for it.

@@ -5,7 +5,16 @@
 
 <List>
     <VStack>
-        <Label Style="TextStyle.LargeNumeral" TimerStart="start" TimerEnd="end" ContentTransition="ContentTransition.NumericText">5:00</Label>
+        @if (start is null)
+        {
+            <DigitalCrownRotation IsFocused="true" @bind-Value="minutes" From="1" Through="60" IsContinuous="true" Sensitivity="CrownSensitivity.Medium" Description="Minutes">
+                <Label Style="TextStyle.LargeNumeral" ContentTransition="ContentTransition.NumericText">@(minutes):00</Label>
+            </DigitalCrownRotation>
+        }
+        else
+        {
+            <Label Style="TextStyle.LargeNumeral" TimerStart="start" TimerEnd="end" ContentTransition="ContentTransition.NumericText" />
+        }
         <ProgressView Value="1" TimerStart="start" TimerEnd="end" Style="ProgressViewStyle.Linear" Description="Time left" />
     </VStack>
     <Button Text="@(start is null ? "Start" : "Reset")" OnClick="StartOrResetAsync" />
@@ -19,6 +28,7 @@
 @code {
     private readonly DateTimeOffset opened = DateTimeOffset.Now;
     private DateTimeOffset nextHour;
+    private double minutes = 5;
     private DateTimeOffset? start;
     private DateTimeOffset? end;
 
@@ -33,7 +43,7 @@
     private async Task StartOrResetAsync()
     {
         start = start is null ? DateTimeOffset.Now : null;
-        end = start?.AddMinutes(5);
+        end = start?.AddMinutes(minutes);
         // Without a session, the watch goes back to its watch face a while after the wrist was lowered.
         if (start is null)
         {

@@ -5,11 +5,14 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performRotaryScrollInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import org.junit.After
@@ -33,6 +36,7 @@ internal class HostCoverageTest {
         UiNode.onAttributeRead = null
     }
 
+    @OptIn(ExperimentalTestApi::class)
     @Test
     fun everyAttributeOfEveryControlIsRead() {
         registerMeter()
@@ -54,6 +58,11 @@ internal class HostCoverageTest {
                 if (name == "swipe-actions") {
                     // Their icons and colors are only drawn once a swipe shows them.
                     listOf("Milk", "Coffee").forEach(::pullToTheSide)
+                }
+                if (name == "digitalcrownrotation") {
+                    // How the crown turns it.
+                    compose.onRoot().performRotaryScrollInput { rotateToScrollVertically(400f) }
+                    compose.waitForIdle()
                 }
                 if (name == "date-pickers") {
                     // Its limits are for the screen that it opens.

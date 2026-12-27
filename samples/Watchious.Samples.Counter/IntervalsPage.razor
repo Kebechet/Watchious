@@ -1,0 +1,33 @@
+@page "/intervals"
+@inherits PageBase
+
+@* The button moves the crown from one wheel to the next, and then back to the page, which it scrolls. *@
+<ScrollView>
+    <PickerGroup>
+        <Picker Text="Run" Items="minutes" @bind-SelectedIndex="run" @bind-IsFocused="isRunSet" />
+        <Picker Text="Walk" Items="minutes" @bind-SelectedIndex="walk" @bind-IsFocused="isWalkSet" />
+    </PickerGroup>
+    <Button Text="@(isRunSet ? "Set the walk" : isWalkSet ? "Read the plan" : "Set the run")" OnClick="MoveCrown" />
+    @foreach (var round in Enumerable.Range(1, 8))
+    {
+        <Label>@round. Run @minutes[run], walk @minutes[walk]</Label>
+    }
+</ScrollView>
+
+@code {
+    private readonly string[] minutes = [.. Enumerable.Range(1, 15).Select(minute => $"{minute} min")];
+    private int run = 4;
+    private int walk = 1;
+    private bool isRunSet;
+    private bool isWalkSet;
+
+    protected override void OnInitialized()
+    {
+        Title = "Intervals";
+    }
+
+    private void MoveCrown()
+    {
+        (isRunSet, isWalkSet) = (!isRunSet && !isWalkSet, isRunSet);
+    }
+}

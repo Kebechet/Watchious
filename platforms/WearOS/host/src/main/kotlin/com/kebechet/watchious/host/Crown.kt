@@ -23,6 +23,7 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.rotary.RotaryScrollEvent
 import androidx.compose.ui.input.rotary.onRotaryScrollEvent
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.Velocity
 import androidx.wear.compose.foundation.LocalScreenIsActive
 import androidx.wear.compose.foundation.rotary.RotaryScrollableBehavior
@@ -35,12 +36,16 @@ import kotlin.math.sign
 // down to the focused control (RotaryInputNode.onPreRotaryScrollEvent), so a list that kept its handling would take
 // every turn from a control inside it: the list drops it while a control has the crown.
 // controlIsFirst: the crown turns a control that wants it from the start, and scrolls only after a touch beside it. So it is on a page that scrolls
-// just because it is too high, as on one that isn't.
+// just because it is too high, as on one that isn't, where nothing else wants the crown.
 internal class ScreenCrown(val focusRequester: FocusRequester = FocusRequester(), val controlIsFirst: Boolean = false) {
     var control by mutableStateOf<Any?>(null)
 }
 
+// Null outside a scrolling list and tabs above each other.
 internal val LocalScreenCrown = staticCompositionLocalOf<ScreenCrown?> { null }
+
+@Composable
+internal fun rememberControlsCrown(): ScreenCrown = LocalScreenCrown.current ?: remember { ScreenCrown(controlIsFirst = true) }
 
 @Composable
 internal fun rememberScreenCrown(list: ScrollableState, controlIsFirst: Boolean = false): ScreenCrown {
@@ -186,44 +191,72 @@ private fun Modifier.takeCrownBackOnTouch(crown: ScreenCrown, onTouch: () -> Uni
 internal fun Modifier.tabCrown(tabs: TabsCrown, crown: ScreenCrown): Modifier =
     takeCrownBackOnTouch(crown, tabs::onTouch).nestedScroll(tabs.listScroll)
 
-// A Picker turns with the crown once it is touched.
 @Composable
-internal fun Modifier.pickerCrown(behavior: RotaryScrollableBehavior): Modifier {
-    val focusRequester = rememberControlCrown()
+internal fun Modifier.pickerCrown(node: UiNode, behavior: RotaryScrollableBehavior, dispatch: EventDispatch, onTaken: () -> Unit): Modifier {
+    val crown = rememberControlsCrown()
+    val focusRequester = rememberControlFocus(node, crown, dispatch, onTaken)
     return rotaryScrollable(behavior, focusRequester)
-        .takeCrownOnTouch(focusRequester)
+        .takeCrownOnTouch(crown, focusRequester)
 }
 
-// A control that turns a value with the crown, once it is touched; on a screen without a scrolling list or tabs above each other
-// nothing else wants the crown, so it has it from the start.
 @Composable
-internal fun Modifier.controlCrown(onTurn: (RotaryScrollEvent) -> Unit): Modifier {
-    val focusRequester = rememberControlCrown()
-    val crown = LocalScreenCrown.current
-    val isShown = LocalScreenIsActive.current
-    LaunchedEffect(crown, isShown) {
-        if ((crown == null || crown.controlIsFirst) && isShown) {
-            crown?.control = focusRequester
-            focusRequester.requestFocus()
-        }
-    }
+internal fun Modifier.controlCrown(node: UiNode, dispatch: EventDispatch, onTurn: (RotaryScrollEvent) -> Unit): Modifier {
+    val crown = rememberControlsCrown()
+    val focusRequester = rememberControlFocus(node, crown, dispatch)
     return onRotaryScrollEvent { event ->
         onTurn(event)
         true
     }
         .focusRequester(focusRequester)
         .focusable()
-        .takeCrownOnTouch(focusRequester)
+        .takeCrownOnTouch(crown, focusRequester)
 }
 
-// A control's focus, which gives the crown back to the screen's list when the control leaves the screen.
+// The focus of a control that the crown turns (FocusableView.cs): the user gives it the crown with a touch, and C# with IsFocused. On a screen
+// without a scrolling list or tabs above each other nothing else wants the crown, so the first one has it from the start. The screen's list
+// gets the crown back when the control leaves the screen.
 @Composable
-private fun rememberControlCrown(): FocusRequester {
-    val crown = LocalScreenCrown.current
+private fun rememberControlFocus(node: UiNode, crown: ScreenCrown, dispatch: EventDispatch, onTaken: () -> Unit = {}): FocusRequester {
     val focusRequester = remember { FocusRequester() }
+    val focusManager = LocalFocusManager.current
+    val isShown = LocalScreenIsActive.current
+    val isWanted = node.attribute("IsFocused") == "true"
+    // What C# knows, from its own attribute or from the last event. An answer to an event doesn't move the crown.
+    var known by remember { mutableStateOf(false) }
+    LaunchedEffect(crown, isShown) {
+        if (crown.controlIsFirst && isShown && crown.control == null) {
+            crown.control = focusRequester
+        }
+    }
+    LaunchedEffect(crown, isWanted, isShown) {
+        if (!isShown || isWanted == known) {
+            return@LaunchedEffect
+        }
+        known = isWanted
+        if (isWanted) {
+            crown.control = focusRequester
+        } else if (crown.control === focusRequester) {
+            focusManager.clearFocus()
+            crown.control = null
+        }
+    }
+    LaunchedEffect(crown.control, isShown) {
+        if (!isShown) {
+            return@LaunchedEffect
+        }
+        val hasCrown = crown.control === focusRequester
+        if (hasCrown) {
+            focusRequester.requestFocus()
+            onTaken()
+        }
+        if (hasCrown != known) {
+            known = hasCrown
+            node.dispatch("focuschanged", hasCrown.toString(), dispatch)
+        }
+    }
     DisposableEffect(crown) {
         onDispose {
-            if (crown?.control === focusRequester) {
+            if (crown.control === focusRequester) {
                 crown.control = null
             }
         }
@@ -231,15 +264,12 @@ private fun rememberControlCrown(): FocusRequester {
     return focusRequester
 }
 
-@Composable
-private fun Modifier.takeCrownOnTouch(focusRequester: FocusRequester): Modifier {
-    val crown = LocalScreenCrown.current
-    return pointerInput(crown) {
+private fun Modifier.takeCrownOnTouch(crown: ScreenCrown, focusRequester: FocusRequester): Modifier =
+    pointerInput(crown) {
         awaitEachGesture {
             // After the list above took it (screenCrown), and only a touch that an InputTransparent control lets through.
             awaitFirstDown(pass = PointerEventPass.Initial)
-            crown?.control = focusRequester
+            crown.control = focusRequester
             focusRequester.requestFocus()
         }
     }
-}

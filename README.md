@@ -798,13 +798,20 @@ tag in the markup, is logged, and in a Debug build it shows a ⚠️ with its na
 `DigitalCrownRotation` is SwiftUI's `digitalCrownRotation` modifier as a wrapper: the crown turns `Value` from
 `From` through `Through` in steps of `By` (default 1), clockwise up, and its content shows the value. On Wear OS the
 crown or the rotating bezel turns it, one step per detent. On a screen that scrolls, the crown scrolls until the user
-touches the content, as with a `Picker`:
+touches the content, as with a `Picker`, or [until the page gives it the crown](#which-control-the-crown-turns):
 
 ```razor
-<DigitalCrownRotation @bind-Value="weight" From="0" Through="200" By="2.5">
+<DigitalCrownRotation @bind-Value="weight" From="0" Through="200" By="2.5" OnIdle="SaveAsync">
     <Label Style="TextStyle.Title">@weight kg</Label>
 </DigitalCrownRotation>
 ```
+
+- `Sensitivity` says how far the crown turns for one step. The default, `High`, gets far with one turn: about 75 steps on an Apple Watch and
+  24 on Wear OS, one for each click. `Medium` is for values that should be easy to hit, such as minutes, with 12 steps a turn, and `Low` for
+  a few that are chosen with care, with 4.
+- With `IsContinuous` the value goes on at `From` after `Through`, and the other way round, as on a clock. Otherwise it stays there.
+- `OnIdle` runs once the crown has come to rest, half a second after it last changed the value: the moment to save it or to ask a server.
+- `IsHapticFeedbackEnabled="false"` turns off the click of each step.
 
 `Image` shows a file of `Resources/Images` by its name: `<Image Source="lake" />` for `lake.svg`, `lake.png` or `lake.jpg`. The build
 draws an SVG in the pixels of each watch, and makes a photo as small as its `BaseSize`
@@ -1091,14 +1098,41 @@ A volume, a number of reps or a weight is set by touch, by the crown or by the s
   range by default. With few steps the bar has a part for each of them.
 - A `Stepper` goes from 0 to 100 and changes by an `Increment` of 1. It shows the number in the watch's language, or its content.
 - The last step may be a smaller one: with an `Increment` of 3 and a `Maximum` of 10, 9 goes to 10, and back to 9.
-- The crown turns the one that was touched last, and on a page that doesn't scroll the only one from the start. While it turns, Wear OS shows
-  the level on the screen's edge.
+- The crown turns the one that was touched last, and on a page that doesn't scroll the first one from the start
+  ([more](#which-control-the-crown-turns)). While it turns, Wear OS shows the level on the screen's edge.
 - A `Stepper` that is all a page has is Material's own on Wear OS. It fills the screen, also where the time is. A `Wear.TimeText`, a
   `ToolbarItem`, a `Margin` or a size makes it a row again, as it is between other controls.
 - Both are as wide as there is space, unless they have a `WidthRequest`.
 - In the preview the mouse wheel and the arrow keys stand in for the crown.
 
 The Counter sample's Sliders page shows them.
+
+### Which control the crown turns
+
+On a page that scrolls, the crown scrolls it until the user touches a `DigitalCrownRotation`, `Slider`, `Stepper` or `Picker`. With
+`IsFocused` a control has the crown as the page opens, such as the minutes of a timer above its "Start" button:
+
+```razor
+<List>
+    <DigitalCrownRotation IsFocused="true" @bind-Value="minutes" From="1" Through="60" IsContinuous="true"
+                          Sensitivity="CrownSensitivity.Medium" Description="Minutes">
+        <Label Style="TextStyle.LargeNumeral">@(minutes):00</Label>
+    </DigitalCrownRotation>
+    <Button Text="Start" OnClick="Start" />
+</List>
+```
+
+- The user can always take the crown elsewhere: a touch on another control gives it to that one, and a finger that scrolls the page to the
+  page. On Wear OS a touch beside the controls does that already.
+- `@bind-IsFocused` tells the page about it, for example to frame the chosen value, and moves the crown when the page changes it: after the
+  hours are set, to the minutes, and with `false` back to the page. Only one control has it. Without `@bind-` only a change of `IsFocused`
+  moves it, not each new render.
+- Where nothing scrolls and no control has `IsFocused`, the first one has the crown.
+- ⚠️ Give it to a control that is on the screen as the page opens. One further down a `List` isn't drawn yet, and would take the crown once the
+  user scrolls to it.
+- A text field has no `IsFocused`: writing in one opens the watch's keyboard, which is up to the user.
+
+The Counter sample's Timer page sets its minutes this way, and a button of its Intervals page moves the crown from wheel to wheel.
 
 ### Text input
 
@@ -3295,7 +3329,8 @@ fails when the user couldn't do it: on a disabled control, or on one of a page t
 | `CheckAsync()` | Taps the box of a `CheckBox` or the circle of a `RadioButton`, which matters for [one with an `OnClick`](#check-boxes-and-radio-buttons) |
 | `LongPressAsync()`, `SwipeAsync(SwipeDirection.Left)` | The same for `OnLongPressed` and `OnSwiped`. A swipe also turns a `TabView`. |
 | `EnterTextAsync("Milk")` | Writes into a `TextField` or an `Editor`, and confirms |
-| `SetValueAsync(7)` | Moves a `Slider`, a `Stepper` or a `DigitalCrownRotation` |
+| `SetValueAsync(7)` | Moves a `Slider`, a `Stepper` or a `DigitalCrownRotation`, and lets the crown come to rest (`OnIdle`) |
+| `FocusAsync()` | Touches one of them, or a `Picker`, so that [the crown turns it](#which-control-the-crown-turns). `IsFocused` tells whether it does. |
 | `SelectAsync("Run")`, `SelectAsync(2)` | Turns a `Picker` or a `TabView` |
 | `SelectAsync(new TimeOnly(6, 45))` | Chooses in a `TimePicker`, and with a `DateOnly` or a `TimeSpan` in a `DatePicker` or `DurationPicker` |
 | `InvokeSwipeItemAsync("Delete")` | Swipes the row of a `List` that the control is in, and taps [an action beside it](#actions-beside-a-row) |

@@ -3,8 +3,6 @@ package com.kebechet.watchious.host
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -35,8 +33,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -245,8 +241,7 @@ private fun Wheel(node: UiNode, items: List<String>, selectedIndex: Int, dispatc
             modifier = Modifier
                 .then(if (group == null && node.dimension("WidthRequest") == null) Modifier.width(WHEEL_WIDTH.withTextSize) else Modifier.fillMaxWidth())
                 .then(if (node.dimension("HeightRequest") == null) Modifier.height(wheelHeight()) else Modifier.weight(1f))
-                .then(if (isEnabled) Modifier.pickerCrown(PickerDefaults.rotarySnapBehavior(state)) else Modifier)
-                .then(if (isEnabled && group != null) Modifier.onTouch { group.turned = node.id } else Modifier)
+                .then(if (isEnabled) Modifier.pickerCrown(node, PickerDefaults.rotarySnapBehavior(state), dispatch) { group?.turned = node.id } else Modifier)
                 .fadeOutAtTopAndBottom(optionStyle.lineHeight) { othersOpacity },
             // It would draw the theme's background over the options at the top and bottom, whatever is behind the picker.
             gradientRatio = 0f,
@@ -260,13 +255,6 @@ private fun Wheel(node: UiNode, items: List<String>, selectedIndex: Int, dispatc
 
 @Composable
 private fun wheelHeight(): Dp = minOf(WHEEL_HEIGHT.withTextSize, LocalConfiguration.current.screenHeightDp.dp * LARGEST_WHEEL)
-
-private fun Modifier.onTouch(action: () -> Unit): Modifier = pointerInput(action) {
-    awaitEachGesture {
-        awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-        action()
-    }
-}
 
 // The options around the chosen one, whose line is optionHeight high, also as a whole.
 private fun Modifier.fadeOutAtTopAndBottom(optionHeight: TextUnit, othersOpacity: () -> Float): Modifier = this

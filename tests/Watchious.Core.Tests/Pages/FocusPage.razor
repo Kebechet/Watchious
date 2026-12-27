@@ -1,0 +1,21 @@
+@* The first one has the crown as the page opens, without telling the page more, and the page follows the second one. *@
+<List>
+    <Slider Description="Volume" IsFocused="true" />
+    <Stepper Description="Reps" @bind-IsFocused="_isStepperFocused" />
+    <DigitalCrownRotation Description="Minutes" From="0" Through="59" @bind-Value="_minutes" OnIdle="Save"><Label>Minutes</Label></DigitalCrownRotation>
+    <Button Text="Focus" OnClick="() => _isStepperFocused = true" />
+    <Button Text="Unfocus" OnClick="() => _isStepperFocused = false" />
+</List>
+<Label>Reps: @_isStepperFocused</Label>
+<Label>Saved: @_saved</Label>
+
+@code {
+    private bool _isStepperFocused;
+    private double _minutes = 5;
+    private double? _saved;
+
+    private void Save()
+    {
+        _saved = _minutes;
+    }
+}

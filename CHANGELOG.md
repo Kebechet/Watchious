@@ -44,6 +44,8 @@ These work differently, with the same code:
   without a stack (https://github.com/Kebechet/Watchious/issues/256).
 - **A `Picker` in a `List` is a row on Wear OS too**, which opens the options on a screen of their own. It was a wheel, which it still is with
   `Style="PickerStyle.Wheel"` (https://github.com/Kebechet/Watchious/issues/130).
+- **The crown scrolls a page with a `Picker`'s wheel on an Apple Watch too**, until the user touches the wheel, as on Wear OS. The wheel had
+  it as the page opened, which it still has with `IsFocused="true"` (https://github.com/Kebechet/Watchious/issues/130).
 - **A watch on the charger that doesn't charge** is `BatteryState.NotCharging` on Wear OS, and not `Discharging`
   (https://github.com/Kebechet/Watchious/issues/142).
 - **A watch app inside an iPhone app gets the iPhone app's version** (https://github.com/Kebechet/Watchious/issues/154).
@@ -89,6 +91,9 @@ Without the two labels the app has the name that `ApplicationTitle` in the proje
   options (https://github.com/Kebechet/Watchious/issues/130).
 - `DatePicker`, `TimePicker` and `DurationPicker`: rows that open the watch's own screens, in the user's language and with the 12 or 24
   hours of the watch (https://github.com/Kebechet/Watchious/issues/130).
+- `IsFocused` gives a `DigitalCrownRotation`, `Slider`, `Stepper` or `Picker` the crown as the page opens, and tells who has it. A
+  `DigitalCrownRotation` also has `Sensitivity`, `IsContinuous`, `IsHapticFeedbackEnabled` and `OnIdle`
+  (https://github.com/Kebechet/Watchious/issues/130).
 - `CheckBox`, and `RadioButton` in a `RadioButtonGroup`, also with a text to tap beside the box
   (https://github.com/Kebechet/Watchious/issues/130).
 - `IsPlaceholder` on every control: grey shapes in place of its texts and pictures while the page loads
