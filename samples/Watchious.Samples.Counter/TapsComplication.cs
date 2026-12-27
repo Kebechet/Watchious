@@ -14,6 +14,11 @@ public sealed class TapsComplication(IPreferences preferences, IStringLocalizer<
     private const string CountKey = "taps";
     private const int Goal = 20;
 
+    public static int Load(IPreferences preferences)
+    {
+        return preferences.Get(CountKey, 0);
+    }
+
     public static void Save(IPreferences preferences, int count)
     {
         preferences.Set(CountKey, count);
@@ -21,7 +26,7 @@ public sealed class TapsComplication(IPreferences preferences, IStringLocalizer<
 
     public Task<IReadOnlyList<ComplicationEntry>> GetEntriesAsync(CancellationToken cancellationToken)
     {
-        var count = preferences.Get(CountKey, 0);
+        var count = Load(preferences);
         IReadOnlyList<ComplicationEntry> entries =
         [
             new(count.ToString(CultureInfo.CurrentCulture))
