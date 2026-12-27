@@ -1,0 +1,35 @@
+name: Focus probe
+on:
+  push:
+    branches: ["experiment/focus-*"]
+permissions:
+  contents: read
+concurrency:
+  group: focus-probe
+  cancel-in-progress: true
+jobs:
+  probe:
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - run: sudo xcode-select -s /Applications/Xcode_27.2.app
+      - name: Build the probe
+        run: |
+          set -euo pipefail
+          app="$RUNNER_TEMP/Probe.app"
+          mkdir -p "$app"
+          xcrun --sdk watchsimulator swiftc -target arm64-apple-watchos27.0-simulator -parse-as-library -Onone probe/Probe.swift -o "$app/Probe"
+          cp probe/Info.plist "$app/Info.plist"
+          codesign --force --sign - "$app"
+      - run: sed -i '' 's/ -retry-tests-on-failure -test-iterations 2//' .github/scripts/watchos-touches.sh
+      - run: bash .github/scripts/watchos-touches.sh "$RUNNER_TEMP/Probe.app" "$RUNNER_TEMP/touches"
+      - if: always()
+        run: grep -a "^ZZ " "$RUNNER_TEMP/touches/xcodebuild.log" || true
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: probe
+          path: |
+            ${{ runner.temp }}/touches/pictures
+            ${{ runner.temp }}/touches/xcodebuild.log
