@@ -258,8 +258,8 @@ public sealed class WatchiousApp : IAsyncDisposable
     }
 
     // For tests: completes once the app has done what the work makes it do, or waits for something itself, such as the user's
-    // answer to a dialog. Work that goes on then reports its failure to the app.
-    internal async Task SettleAsync(Task work)
+    // answer to a dialog. The result ends with work that still goes on then, whose failure the app gets.
+    internal async Task<Task> SettleAsync(Task work)
     {
         await Task.WhenAny(work, Task.Delay(SettleTime));
         // What waits for its turn, such as a page that another thread told of a change, or the work itself in a busy app.
@@ -272,11 +272,10 @@ public sealed class WatchiousApp : IAsyncDisposable
         if (work.IsCompleted)
         {
             await work;
+            return Task.CompletedTask;
         }
-        else
-        {
-            _ = ObserveAsync(work);
-        }
+
+        return ObserveAsync(work);
     }
 
     // For tests.
