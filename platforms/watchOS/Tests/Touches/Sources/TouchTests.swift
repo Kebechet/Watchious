@@ -6,12 +6,18 @@ import XCTest
 final class TouchTests: XCTestCase {
     private let app = XCUIApplication(bundleIdentifier: "com.kebechet.watchious.counter.watchkitapp")
 
-    override func setUp() async throws {
+    // Neither this nor tearDown may be async: a failure would then end the test runner, which doesn't try the test again
+    // (https://developer.apple.com/forums/thread/809989).
+    nonisolated override func setUp() {
         continueAfterFailure = false
     }
 
-    override func tearDown() async throws {
-        takePicture("end")
+    nonisolated override func tearDown() {
+        // XCTest calls it on the main thread.
+        nonisolated(unsafe) let test = self
+        MainActor.assumeIsolated {
+            test.takePicture("end")
+        }
     }
 
     func testAShortSwipeShowsTheActionsOfARow() {
@@ -115,16 +121,16 @@ final class TouchTests: XCTestCase {
 
     func testTheCrownTurnsTheWheelThatWasTouched() {
         open("/set")
+        let reps = app.otherElements["Reps"].firstMatch
+        let weight = app.otherElements["kg"].firstMatch
+        XCTAssertEqual(weight.value as? String, "20")
 
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.55)).tap()
         XCUIDevice.shared.rotateDigitalCrown(delta: 0.3)
         takePicture("turned")
-        app.buttons["Save"].firstMatch.tap()
 
-        // It says which set was saved, at first 10 × 20 kg.
-        let saved = control("10 × ")
-        XCTAssertTrue(saved.waitForExistence(timeout: 5))
-        XCTAssertNotEqual(saved.label, "10 × 20 kg")
+        waitUntil { weight.value as? String != "20" }
+        XCTAssertEqual(reps.value as? String, "10")
     }
 
     func testATimeChangesOnceItIsConfirmed() {
