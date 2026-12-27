@@ -20,6 +20,11 @@ android {
     }
 }
 
+// Compares the pictures, as in the host's tests.
+androidComponents {
+    onVariants { variant -> variant.hostTests.values.forEach { it.sources.kotlin?.addStaticSourceDirectory("../testing") } }
+}
+
 // The same Android as the host's tests run on, fetched by Gradle for the same reason (host/build.gradle.kts).
 val robolectricAndroid = configurations.create("robolectricAndroid") { isTransitive = false }
 
@@ -36,6 +41,8 @@ dependencies {
     compileOnly(project(":host"))
     testImplementation(project(":host"))
     testImplementation("androidx.test:core:1.7.0")
+    // Draws a Tile as the watch does.
+    testImplementation("androidx.wear.tiles:tiles-renderer:1.6.2")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.18.1")
 }
@@ -44,6 +51,11 @@ tasks.withType<Test>().configureEach {
     val recorded = rootProject.file("../../tests/glance")
     inputs.dir(recorded)
     systemProperty("watchious.glance", recorded.path)
+    val screenshots = rootProject.file("../../tests/screenshots/wearos")
+    inputs.files(fileTree(screenshots))
+    inputs.property("updateScreenshots", providers.environmentVariable("WATCHIOUS_UPDATE_SCREENSHOTS").orElse(""))
+    systemProperty("watchious.screenshots", screenshots.path)
+    systemProperty("watchious.screenshots.results", layout.buildDirectory.dir("screenshots").get().asFile.path)
     inputs.files(robolectricAndroid)
     jvmArgumentProviders += CommandLineArgumentProvider {
         listOf("-Drobolectric.offline=true", "-Drobolectric.dependency.dir=${robolectricAndroid.singleFile.parent}")

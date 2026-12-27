@@ -67,6 +67,7 @@ private const val GAP = 4f
 // one button at the edge of the watch or two beside each other.
 internal class CardTile(private val context: Context, private val label: String, private val request: TileRequest, private val now: Instant) {
     private val scope: ProtoLayoutScope = request.scope
+    private val fontScale = request.deviceConfiguration.fontScale
 
     // The one that is shown now, and the later ones for the time from their start to the next one's.
     fun createTimeline(cards: List<CardEntry>): Timeline {
@@ -133,6 +134,8 @@ internal class CardTile(private val context: Context, private val label: String,
             content = if (card.valueText != null && card.body != null) ({ text(card.body.toLayoutString(now), maxLines = 2) }) else null,
             height = expand(),
             colors = colors,
+            // Above two buttons on a small watch, two lines of a large text need the whole height.
+            contentPadding = if (card.buttons.size > 1 && fontScale > 1.1f) padding(top = 2f, bottom = 2f) else padding(top = 8f, bottom = 8f),
         )
     }
 
@@ -141,6 +144,13 @@ internal class CardTile(private val context: Context, private val label: String,
         text.length <= 5 -> Typography.DISPLAY_SMALL
         text.length <= 8 -> Typography.TITLE_LARGE
         else -> Typography.TITLE_SMALL
+    }
+
+    // A short one, such as a countdown, has the container for itself.
+    private fun bodyTypography(text: String) = when {
+        text.length * fontScale <= 8 -> Typography.DISPLAY_SMALL
+        text.length * fontScale <= 14 -> Typography.TITLE_MEDIUM
+        else -> Typography.BODY_MEDIUM
     }
 
     private fun MaterialScope.ring(card: CardEntry): LayoutElement {
@@ -153,7 +163,7 @@ internal class CardTile(private val context: Context, private val label: String,
         val text = box(
             text(
                 body.toLayoutString(now),
-                typography = Typography.BODY_MEDIUM,
+                typography = bodyTypography(body.toStaticString(now)),
                 color = colors.titleColor,
                 maxLines = 4,
                 alignment = if (icon != null) TEXT_ALIGN_START else TEXT_ALIGN_CENTER,
@@ -240,7 +250,19 @@ internal class CardTile(private val context: Context, private val label: String,
         return if (picture != null) {
             iconButton(onClick, { icon(picture) }, LayoutModifier.contentDescription(button.text), width = expand(), height = expand())
         } else {
-            textButton(onClick, { text(button.text.layoutString, maxLines = 1) }, width = expand(), height = expand())
+            val isShort = button.text.length <= 6
+            textButton(
+                onClick,
+                {
+                    if (isShort) {
+                        text(button.text.layoutString, maxLines = 1)
+                    } else {
+                        text(button.text.layoutString, typography = Typography.LABEL_SMALL, maxLines = 2)
+                    }
+                },
+                width = expand(),
+                height = expand(),
+            )
         }
     }
 
