@@ -32,7 +32,7 @@ struct ScrollViewNode: View {
                         }
                 }
             }
-            .modifier(StartsAtEndModifier(node: node))
+            .modifier(StartsAtEndModifier(node: node, proxy: proxy))
             .modifier(ScrollRequestsModifier(node: node, store: store, proxy: proxy))
         }
     }
@@ -112,25 +112,17 @@ struct ScrollRequestsModifier: ViewModifier {
 // A List or ScrollView with StartsAtEnd stays at its end while content comes or grows, until the user or the page scrolls it away.
 struct StartsAtEndModifier: ViewModifier {
     let node: UiNode
-
-    func body(content: Content) -> some View {
-        let anchor: UnitPoint? = node.startsAtEnd ? .bottom : nil
-        content
-            // Not for content that is lower than the screen, which stays at the top.
-            .defaultScrollAnchor(anchor, for: .initialOffset)
-            .defaultScrollAnchor(anchor, for: .sizeChanges)
-    }
-}
-
-// Apple describes the anchors above only for a ScrollView.
-struct ListAtEndModifier: ViewModifier {
-    let node: UiNode
     let proxy: ScrollViewProxy
     @State private var isAtEnd = true
 
     func body(content: Content) -> some View {
         let startsAtEnd = node.startsAtEnd
+        // With an anchor, SwiftUI goes back to the end for each new row, also after the page has scrolled away from there.
+        let anchor: UnitPoint? = startsAtEnd && isAtEnd ? .bottom : nil
         content
+            // Not for content that is lower than the screen, which stays at the top.
+            .defaultScrollAnchor(anchor, for: .initialOffset)
+            .defaultScrollAnchor(anchor, for: .sizeChanges)
             .onScrollGeometryChange(for: ScrollGeometry?.self) { geometry in
                 startsAtEnd ? geometry : nil
             } action: { old, new in
@@ -145,7 +137,8 @@ struct ListAtEndModifier: ViewModifier {
                     self.isAtEnd = isAtEnd
                 }
             }
-            .onChange(of: node.startsAtEnd ? ListEnd(of: node) : nil, initial: true) { _, end in
+            // Apple describes the anchors above only for a ScrollView.
+            .onChange(of: startsAtEnd && node.type == "List" ? ListEnd(of: node) : nil, initial: true) { _, end in
                 guard isAtEnd, let last = end?.rows.last else {
                     return
                 }

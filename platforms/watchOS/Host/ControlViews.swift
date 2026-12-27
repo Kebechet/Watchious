@@ -11,8 +11,7 @@ struct ListNodeView: View {
                 ListRows(nodes: node.placedChildren, store: store)
             }
             .modifier(ListStyleModifier(style: node.attribute("Style")))
-            .modifier(StartsAtEndModifier(node: node))
-            .modifier(ListAtEndModifier(node: node, proxy: proxy))
+            .modifier(StartsAtEndModifier(node: node, proxy: proxy))
             .modifier(ScrollRequestsModifier(node: node, store: store, proxy: proxy))
         }
         .environment(\.watchiousLayoutParent, .column)
