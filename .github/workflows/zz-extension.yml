@@ -1,0 +1,66 @@
+name: Extension experiment
+on:
+  push:
+    branches: ["experiment/extension-12"]
+permissions:
+  contents: read
+concurrency:
+  group: extension-experiment-12
+  cancel-in-progress: true
+jobs:
+  extension:
+    runs-on: xcode-27
+    timeout-minutes: 50
+    env:
+      XCODE_VERSION: '27.2'
+      SAMPLE: samples/Watchious.Samples.Counter.App/Watchious.Samples.Counter.App.csproj
+    steps:
+      - uses: actions/checkout@v7
+      - run: sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app"
+      - run: |
+          set -euo pipefail
+          install_dir="$RUNNER_TEMP/dotnet"
+          curl -sSL https://dot.net/v1/dotnet-install.sh -o "$RUNNER_TEMP/dotnet-install.sh"
+          bash "$RUNNER_TEMP/dotnet-install.sh" --version 10.0.404 --install-dir "$install_dir" --no-path
+          echo "DOTNET_ROOT=$install_dir" >> "$GITHUB_ENV"
+          echo "$install_dir" >> "$GITHUB_PATH"
+          "$install_dir/dotnet" workload install ios android --version 10.0.404
+      - name: Build for the simulator
+        run: |
+          set -euo pipefail
+          dotnet build "$SAMPLE" -f net10.0-watchos -nologo
+          app="$(ls -d samples/Watchious.Samples.Counter.App/bin/Debug/net10.0-watchos/iossimulator-arm64/*.app)"
+          ls -la "$(dirname "$app")" "$app/PlugIns" "$app/PlugIns/"*.appex
+          for extension in "$app/PlugIns/"*.appex; do
+            plutil -p "$extension/Info.plist"
+            codesign -d --entitlements - "$extension" 2>&1 | head -20
+            find "$extension" -type f
+          done
+          plutil -p "$app/PlugIns/Glance.appex/sk.lproj/Localizable.strings"
+          codesign --verify --strict --deep "$app"
+          codesign -d --entitlements - "$app" 2>&1 | head -40
+          echo "== again"
+          touch started
+          dotnet build "$SAMPLE" -f net10.0-watchos -nologo | grep -i "extension\|Elapsed" || true
+      - run: bash .github/scripts/watchos-touches.sh samples/Watchious.Samples.Counter.App/bin/Debug/net10.0-watchos/iossimulator-arm64/*.app "$RUNNER_TEMP/out"
+      - name: What the system says about the extension
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/out/crashes"
+          ls -la ~/Library/Logs/DiagnosticReports || true
+          cp ~/Library/Logs/DiagnosticReports/*.ips "$RUNNER_TEMP/out/crashes/" || true
+          for report in "$RUNNER_TEMP/out/crashes/"*.ips; do echo "ZZ $report"; head -c 6000 "$report"; echo; done
+          device="$(xcrun simctl list devices booted | grep -oE '[0-9A-F-]{36}' | head -1)"
+          xcrun simctl spawn "$device" log show --last 25m --style compact --predicate 'process == "Glance" OR (process == "chronod" AND eventMessage CONTAINS "Glance")' > "$RUNNER_TEMP/out/glance-log.txt" 2>&1 || true
+          grep -i "error\|fatal\|fail\|descriptor" "$RUNNER_TEMP/out/glance-log.txt" | head -60 | cut -c1-400 || true
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: extension
+          path: |
+            ${{ runner.temp }}/out/pictures
+            ${{ runner.temp }}/out/xcodebuild.log
+            ${{ runner.temp }}/out/*.txt
+            ${{ runner.temp }}/out/crashes
+            ${{ runner.temp }}/out/ipa/*.log
+            ${{ runner.temp }}/out/ipa/*.entitlements
