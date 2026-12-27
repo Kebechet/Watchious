@@ -19,6 +19,7 @@ xcrun simctl install "$watch" "$app"
 result=0
 xcodebuild test -project "$root/platforms/watchOS/Tests/Touches/Touches.xcodeproj" -scheme Touches -destination "platform=watchOS Simulator,id=$watch" \
     -derivedDataPath "$work/build" -resultBundlePath "$work/Touches.xcresult" > "$work/xcodebuild.log" 2>&1 || result=$?
+xcrun simctl spawn "$watch" log show --last 20m --style compact --predicate 'eventMessage CONTAINS "TOUCHLOG"' > "$work/touchlog.txt" 2>&1 || true
 grep -E "TOUCHES|error:|Test Case|\*\* TEST" "$work/xcodebuild.log" || true
 xcrun xcresulttool export attachments --path "$work/Touches.xcresult" --output-path "$work/pictures" || true
 exit "$result"

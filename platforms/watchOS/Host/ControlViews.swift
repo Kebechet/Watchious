@@ -13,6 +13,19 @@ struct ListNodeView: View {
             .modifier(ListStyleModifier(style: node.attribute("Style")))
             .modifier(StartsAtEndModifier(node: node, proxy: proxy))
             .modifier(ScrollRequestsModifier(node: node, store: store, proxy: proxy))
+            .refreshable {
+                hostLog.notice("TOUCHLOG refreshable called")
+                try? await Task.sleep(for: .seconds(2))
+                hostLog.notice("TOUCHLOG refreshable ended")
+            }
+            .onScrollPhaseChange { old, new, context in
+                hostLog.notice("TOUCHLOG phase \(String(describing: old), privacy: .public) -> \(String(describing: new), privacy: .public) offset \(context.geometry.contentOffset.y, privacy: .public) inset \(context.geometry.contentInsets.top, privacy: .public)")
+            }
+            .onScrollGeometryChange(for: CGFloat.self) { geometry in
+                geometry.contentOffset.y + geometry.contentInsets.top
+            } action: { _, new in
+                hostLog.notice("TOUCHLOG offset \(new, privacy: .public)")
+            }
         }
         .environment(\.watchiousLayoutParent, .column)
         .environment(\.watchiousIsInList, true)

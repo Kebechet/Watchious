@@ -79,13 +79,66 @@ final class TouchTests: XCTestCase {
         print("TOUCHES pulled \(list) -> \(control("Milk").frame)")
     }
 
+    func testX1FullSwipeSlowlyAndHold() {
+        open("/shopping")
+        let row = control("Milk")
+        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: row.frame.midY / app.frame.height))
+        start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: -0.96 * app.frame.width, dy: 0)), withVelocity: .slow, thenHoldForDuration: 0.5)
+        print("TOUCHES slow full swipe: gone \(control("Milk").waitForNonExistence(timeout: 4))")
+    }
+
+    func testX2FullSwipeFast() {
+        open("/shopping")
+        let row = control("Milk")
+        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: row.frame.midY / app.frame.height))
+        start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: -0.96 * app.frame.width, dy: 0)), withVelocity: .fast, thenHoldForDuration: 0)
+        print("TOUCHES fast full swipe: gone \(control("Milk").waitForNonExistence(timeout: 4))")
+    }
+
+    func testX3TwoSwipes() {
+        open("/shopping")
+        drag(control("Milk"), by: -0.4)
+        takePicture("first")
+        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.7))
+        start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: -0.55 * app.frame.width, dy: 0)), withVelocity: .slow, thenHoldForDuration: 0.5)
+        print("TOUCHES second swipe: gone \(control("Milk").waitForNonExistence(timeout: 4))")
+    }
+
+    func testX4Crown() {
+        for route in ["/shopping", "/history", "/device", "/", "/chat"] {
+            open(route)
+            func texts() -> String {
+                app.staticTexts.allElementsBoundByIndex.prefix(8).map { "\($0.label) \(Int($0.frame.minY))" }.joined(separator: ", ")
+            }
+            print("TOUCHES crown \(route) before: \(texts())")
+            for delta in [-0.5, -1.0, 1.0, 0.5] {
+                XCUIDevice.shared.rotateDigitalCrown(delta: delta)
+                Thread.sleep(forTimeInterval: 0.7)
+                print("TOUCHES crown \(route) \(delta): \(texts())")
+            }
+            takePicture("crown")
+        }
+    }
+
+    func testX5Pull() {
+        for route in ["/history", "/loading"] {
+            open(route)
+            for velocity in [XCUIGestureVelocity.slow, .default, .fast] {
+                let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45))
+                start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: 100)), withVelocity: velocity, thenHoldForDuration: 0.5)
+                takePicture("pulled")
+                Thread.sleep(forTimeInterval: 3)
+            }
+        }
+    }
+
     private func open(_ route: String) {
         app.launchArguments = ["--watchious-route=\(route)"]
         app.launch()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 60))
         _ = app.staticTexts.firstMatch.waitForExistence(timeout: 30)
         takePicture("open")
-        print("TOUCHES \(route)\n\(app.debugDescription)")
+        print("TOUCHES open \(route)")
     }
 
     // The control with the text, or whose description begins with it.

@@ -1,7 +1,7 @@
 name: Touches experiment
 on:
   push:
-    branches: [test/watchos-touches]
+    branches: [test/watchos-touches, "experiment/touches-*"]
 permissions:
   contents: read
 concurrency:
@@ -33,3 +33,4 @@ jobs:
           path: |
             ${{ runner.temp }}/touches/pictures
             ${{ runner.temp }}/touches/xcodebuild.log
+            ${{ runner.temp }}/touches/touchlog.txt
