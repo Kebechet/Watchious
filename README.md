@@ -509,6 +509,9 @@ The editor says what each control and parameter is for too, also in a `.razor` f
 | ✅ `Button` | `Button` | `Button`, or `CompactButton` |
 | ✅ `IconButton` (a round button with an icon) | `Button` with a circle as its shape | `IconButton` |
 | ✅ `Toggle` (with a `Text` label) | `Toggle` | `SwitchButton` |
+| ✅ `CheckBox` ([a row to check](#check-boxes-and-radio-buttons)) | `Button` with a checkmark | `CheckboxButton`, or `SplitCheckboxButton` |
+| ✅ `RadioButton` in a `RadioButtonGroup` (one of a few options) | `Button` with a checkmark | `RadioButton`, or `SplitRadioButton` |
+| ✅ `RadioButtonGroup` (its `RadioButton`s are rows or controls of what it is in) | nothing | nothing |
 | ✅ `Image` (app images, `https` addresses, bytes, `Aspect`, `TintColor`, and system icons) | `Image`, `Image(systemName:)` for SF Symbols | `Image`, `Icon` for Material icons |
 | ✅ `ProgressView` | `ProgressView`, also with a timer | `CircularProgressIndicator` / `LinearProgressIndicator` |
 | ✅ `Picker` | `Picker`: a wheel, or in a `List` a row that opens the choices | `Picker`, which the crown turns once it is touched |
@@ -532,7 +535,7 @@ The build stops at a control or a parameter that doesn't exist, and names the on
 > the Razor team keeps by design (https://github.com/dotnet/razor/issues/12620). So the text control keeps MAUI's
 > name. Its content is the text, as in SwiftUI: `<Label>Count: @count</Label>`.
 
-Every control but `Section`, `Virtualize`, `SwipeView`, `SwipeItem`, `Tab`, `GridRow`, `Spacer`, `ToolbarItem` and the ones on a Wear OS screen's edges (the `Wear` namespace) has the properties of MAUI's views,
+Every control but `Section`, `RadioButtonGroup`, `Virtualize`, `SwipeView`, `SwipeItem`, `Tab`, `GridRow`, `Spacer`, `ToolbarItem` and the ones on a Wear OS screen's edges (the `Wear` namespace) has the properties of MAUI's views,
 under MAUI's names, and they look the same on both watches and in the preview:
 
 | Property | What it does |
@@ -553,7 +556,7 @@ under MAUI's names, and they look the same on both watches and in the preview:
 | `BackgroundColor`, `Background` | A color or one of MAUI's brushes. The brush wins |
 
 - A control that is smaller than its size sits in the middle of it.
-- The background is a rectangle behind the control, inside its margin. A `Button`, `Card`, `Toggle`, `Slider`, `TextField` and `Editor` have a shape of
+- The background is a rectangle behind the control, inside its margin. A `Button`, `Card`, `Toggle`, `CheckBox`, `RadioButton`, `Slider`, `TextField` and `Editor` have a shape of
   their own, and their background fills that, such as the capsule of a button. Their
   text and a `Label`'s turns white or black, whichever can be read on it, unless a `TextColor` says otherwise.
 - [The rows of a `List`](#the-rows-of-a-list) have a shape on an Apple Watch, which any control's background fills.
@@ -580,7 +583,7 @@ The Counter sample's Properties page has switches for some of them. MAUI's `Hori
   both options, and each one with `VerticalOptions` gets an equal share of the height the others leave, so `Start` puts
   it at the top and `End` at the bottom.
 - `Start`, `Center` and `End` keep a control's own size; a long text still wraps. `Fill` stretches a `VStack`,
-  `Button`, `TextField`, `Editor` or labeled `Toggle` across the width; any other control sits centered, and nothing but a `ZStack`
+  `Button`, `TextField`, `Editor` or labeled `Toggle`, `CheckBox` or `RadioButton` across the width; any other control sits centered, and nothing but a `ZStack`
   stretches vertically. A linear `ProgressView` always spans the width.
 - Without options a control keeps its place: centered, with buttons, text fields, labeled toggles and linear progress
   views across the width of a vertical stack. In a `List` row each platform keeps its own place: leading on watchOS,
@@ -778,8 +781,8 @@ builder.ConfigureTheme(theme =>
 
 The Counter sample's Theme page changes all of them while the app runs.
 
-A control with a value (`Toggle`, `Picker`, `Slider`, `Stepper`, `DigitalCrownRotation`, `TextField`, `Editor`) shows the value the page passes it. With
-`@bind-IsOn`, `@bind-SelectedIndex`, `@bind-Value` or `@bind-Text` the page takes the user's change; a page that handles the
+A control with a value (`Toggle`, `CheckBox`, `RadioButtonGroup`, `Picker`, `Slider`, `Stepper`, `DigitalCrownRotation`, `TextField`, `Editor`) shows the value the page passes it. With
+`@bind-IsOn`, `@bind-IsChecked`, `@bind-SelectedValue`, `@bind-SelectedIndex`, `@bind-Value` or `@bind-Text` the page takes the user's change; a page that handles the
 change itself and doesn't take it, because what it starts failed, keeps the control as it was. While the user types or turns the
 crown, the control shows the user's value, and half a second after the last change the page's.
 
@@ -979,6 +982,39 @@ A `Card` shows what belongs together, such as one run of a list. With an `OnClic
 - VoiceOver and TalkBack read a card's texts together.
 
 The Counter sample's Cards page shows them.
+
+### Check boxes and radio buttons
+
+A `CheckBox` is a row that the user checks, and a `RadioButtonGroup` has rows of which the user chooses one:
+
+```razor
+<List>
+    <Section Header="Repeat">
+        <CheckBox Text="Saturday" @bind-IsChecked="isOnSaturday" />
+        <CheckBox Text="Sunday" @bind-IsChecked="isOnSunday" />
+    </Section>
+    <Section Header="Units">
+        <RadioButtonGroup @bind-SelectedValue="units">
+            <RadioButton Value="Units.Kilometers" Text="Kilometers" />
+            <RadioButton Value="Units.Miles" Text="Miles" />
+        </RadioButtonGroup>
+    </Section>
+</List>
+```
+
+On Wear OS they have Material's box and circle. An Apple Watch has neither: there a checked row has a checkmark, as in the
+system's own lists.
+
+- A `Toggle` is for a setting that takes effect at once, check boxes are for picking some of several things, and radio buttons
+  for one of a few. For more than about five options a `Picker` takes less room.
+- The `Value` of each `RadioButton` has the type of the group's `SelectedValue`, such as an `enum` or a `string`
+  (`Value="@("km")"`). A group isn't a control of its own: its buttons are rows of the `List` or controls of the stack that it
+  is in, and may be in several `Section`s.
+- With an `OnClick` the row has two parts. A tap on the text opens the alarm, for example, and one on the box turns it on:
+  `<CheckBox Text="7:00" @bind-IsChecked="alarm.IsOn" OnClick="OpenAlarm" />`.
+- When the page doesn't take the user's choice, the row stays as it was.
+
+The Counter sample's Alarms page (under Device) has check boxes, and Settings > Units radio buttons.
 
 ### Sliders and steppers
 
@@ -1301,7 +1337,7 @@ section's header as headings. A page adds what they can't know, and every contro
 | `IsAccessibilityHidden` | Skips the control and all that is in it: a decoration, or something that is said elsewhere |
 | `AutomationId` | What UI tests find the control by, and nobody hears: `accessibilityIdentifier` for XCUITest, the resource id for UI Automator, `data-automation-id` in the preview |
 
-- **Every control needs a name.** A `Toggle` with neither a `Text` nor a `Description` gets the build warning
+- **Every control needs a name.** A `Toggle`, `CheckBox` or `RadioButton` with neither a `Text` nor a `Description` gets the build warning
   [WATCHIOUS028](docs/troubleshooting.md#watchious028), and so does a `Slider` or `Stepper` without a `Description`. A `ToolbarItem` that shows an `Icon` says its `Text`.
   An `IconButton`, and a `Button` with only an icon, say the icon's own name, which Wear OS has only in English: give them a
   `Description`.
@@ -3194,7 +3230,8 @@ fails when the user couldn't do it: on a disabled control, or on one of a page t
 
 | | |
 | --- | --- |
-| `TapAsync()`, `TapAsync(2)` | Presses a `Button`, opens a `NavigationLink`, switches a `Toggle`, or calls the `OnTapped` of the control or of the closest one around it |
+| `TapAsync()`, `TapAsync(2)` | Presses a `Button`, opens a `NavigationLink`, switches a `Toggle` or `CheckBox`, chooses a `RadioButton`, or calls the `OnTapped` of the control or of the closest one around it |
+| `CheckAsync()` | Taps the box of a `CheckBox` or the circle of a `RadioButton`, which matters for [one with an `OnClick`](#check-boxes-and-radio-buttons) |
 | `LongPressAsync()`, `SwipeAsync(SwipeDirection.Left)` | The same for `OnLongPressed` and `OnSwiped`. A swipe also turns a `TabView`. |
 | `EnterTextAsync("Milk")` | Writes into a `TextField` or an `Editor`, and confirms |
 | `SetValueAsync(7)` | Moves a `Slider`, a `Stepper` or a `DigitalCrownRotation` |

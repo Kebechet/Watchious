@@ -83,6 +83,8 @@ Without the two labels the app has the name that `ApplicationTitle` in the proje
   (https://github.com/Kebechet/Watchious/issues/129).
 - A `ScrollView` with `Orientation="ScrollOrientation.Horizontal"` has its controls beside each other and scrolls to the side, such as a row of
   buttons above a list (https://github.com/Kebechet/Watchious/issues/129).
+- `CheckBox`, and `RadioButton` in a `RadioButtonGroup`, also with a text to tap beside the box
+  (https://github.com/Kebechet/Watchious/issues/130).
 - `IsPlaceholder` on every control: grey shapes in place of its texts and pictures while the page loads
   (https://github.com/Kebechet/Watchious/issues/129).
 - A `List` with a `Refreshing` handler loads its rows again when the user pulls it down at its top

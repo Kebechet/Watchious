@@ -18,6 +18,17 @@ internal static class SingleControl
             builder.AddMultipleAttributes(1, parameters!);
             builder.CloseComponent();
         };
+        if (type == typeof(RadioButton))
+        {
+            var button = content;
+            content = builder =>
+            {
+                builder.OpenComponent<RadioButtonGroup<string>>(0);
+                builder.AddComponentParameter(1, nameof(RadioButtonGroup<string>.ChildContent), button);
+                builder.CloseComponent();
+            };
+        }
+
         var appBuilder = WatchiousApp.CreateBuilder().UseWatchiousApp<FragmentPage>();
         appBuilder.Services.AddSingleton(content);
         await using var app = appBuilder.Build();

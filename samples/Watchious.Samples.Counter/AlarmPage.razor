@@ -1,0 +1,37 @@
+@page "/alarm/{Id:int}"
+@inherits PageBase
+@inject Alarms Alarms
+
+<List>
+    <Section Header="Repeat">
+        @foreach (var day in Enum.GetValues<DayOfWeek>())
+        {
+            <CheckBox @key="day" Text="@day.ToString()" IsChecked="alarm.Days.Contains(day)" IsCheckedChanged="isChecked => Repeat(day, isChecked)" />
+        }
+    </Section>
+</List>
+
+@code {
+    private Alarm alarm = null!;
+
+    [Parameter]
+    public int Id { get; set; }
+
+    protected override void OnInitialized()
+    {
+        alarm = Alarms.All.Single(alarm => alarm.Id == Id);
+        Title = $"{alarm.Time:t}";
+    }
+
+    private void Repeat(DayOfWeek day, bool isRepeated)
+    {
+        if (isRepeated)
+        {
+            alarm.Days.Add(day);
+        }
+        else
+        {
+            alarm.Days.Remove(day);
+        }
+    }
+}

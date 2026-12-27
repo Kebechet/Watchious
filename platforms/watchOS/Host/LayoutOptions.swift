@@ -94,7 +94,7 @@ extension UiNode {
 
 // The controls that stretch across the width by themselves, as Wear OS's do (a linear ProgressView stretches on both
 // whatever its options).
-let stretchingTypes: Set<String> = ["Button", "IconButton", "Toggle", "TextField", "Editor", "NavigationLink", "LabeledContent"]
+let stretchingTypes: Set<String> = ["Button", "IconButton", "Toggle", "CheckBox", "RadioButton", "TextField", "Editor", "NavigationLink", "LabeledContent"]
 
 private struct HorizontalOptionKey: LayoutValueKey {
     static let defaultValue: LayoutOption? = nil

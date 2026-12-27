@@ -1,0 +1,16 @@
+<List>
+    <RadioButtonGroup @bind-SelectedValue="_unit">
+        <RadioButton Value="Unit.Kilometers" Text="Kilometers" />
+        <RadioButton Value="Unit.Miles" Text="Miles" />
+    </RadioButtonGroup>
+</List>
+
+@code {
+    private Unit _unit = Unit.Miles;
+
+    private enum Unit
+    {
+        Kilometers,
+        Miles,
+    }
+}

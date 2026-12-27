@@ -176,6 +176,8 @@ private fun RenderView(node: UiNode, dispatch: EventDispatch, parent: LayoutPare
         "Slider" -> WatchSlider(node, dispatch, modifier)
         "Stepper" -> WatchStepper(node, dispatch, modifier, parent)
         "NativeView" -> NativeView(node, dispatch, if (pageHeight != null && node.isPicture()) modifier.then(pageHeight.pictureHeight) else modifier)
+        "CheckBox" -> WatchCheckBox(node, dispatch, modifier.then(if (node.attribute("Text").isNullOrEmpty()) Modifier.wrapContentWidth() else fillWidth))
+        "RadioButton" -> WatchRadioButton(node, dispatch, modifier.then(if (node.attribute("Text").isNullOrEmpty()) Modifier.wrapContentWidth() else fillWidth))
         "Toggle" -> {
             val text = node.attribute("Text")
             val background = node.background()

@@ -69,6 +69,34 @@ final class TouchTests: XCTestCase {
         XCTAssertTrue(control("Swiped Left").waitForExistence(timeout: 5))
     }
 
+    // A tap on one part of the row must not also be one on the other (https://github.com/Kebechet/Watchious/issues/256).
+    func testBothPartsOfACheckBoxCanBeTapped() {
+        open("/alarms")
+        let isAlarm = NSPredicate(format: "label BEGINSWITH %@", "6:45")
+        let box = app.switches.matching(isAlarm).firstMatch
+        XCTAssertEqual(box.value as? String, "1")
+
+        box.tap()
+        takePicture("off")
+        waitUntil("value == '0'", box)
+        XCTAssertTrue(control("8:30").exists)
+
+        app.buttons.matching(isAlarm).firstMatch.tap()
+        XCTAssertTrue(control("Sunday").waitForExistence(timeout: 5))
+    }
+
+    func testARadioButtonIsChosenWithATap() {
+        open("/setting/Units")
+        let miles = app.buttons["Miles"].firstMatch
+        XCTAssertTrue(miles.waitForExistence(timeout: 5))
+
+        miles.tap()
+        takePicture("miles")
+        waitUntil("isSelected == true", miles)
+        app.buttons["Kilometres"].firstMatch.tap()
+        waitUntil("isSelected == false", miles)
+    }
+
     private func open(_ route: String) {
         app.launchArguments = ["--watchious-route=\(route)"]
         app.launch()
@@ -88,6 +116,11 @@ final class TouchTests: XCTestCase {
         let x = max(element.frame.midX / screen.width, min(0.95, 0.05 - width))
         let start = app.coordinate(withNormalizedOffset: CGVector(dx: x, dy: element.frame.midY / screen.height))
         start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: width * screen.width, dy: 0)))
+    }
+
+    private func waitUntil(_ condition: String, _ element: XCUIElement) {
+        let expectation = XCTNSPredicateExpectation(predicate: NSPredicate(format: condition), object: element)
+        XCTAssertEqual(XCTWaiter.wait(for: [expectation], timeout: 5), .completed, "\(condition): \(element)")
     }
 
     private func waitUntilGone(_ text: String) {

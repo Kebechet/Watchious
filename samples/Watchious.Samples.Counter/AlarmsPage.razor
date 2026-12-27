@@ -1,0 +1,19 @@
+@page "/alarms"
+@inherits PageBase
+@inject Alarms Alarms
+@inject INavigation Navigation
+
+@* A tap on the time opens the alarm, and one on the box turns it on or off. *@
+<List>
+    @foreach (var alarm in Alarms.All)
+    {
+        <CheckBox @key="alarm" Text="@($"{alarm.Time:t}")" @bind-IsChecked="alarm.IsOn" OnClick="() => Navigation.GoToAsync(Routes.Alarm(id: alarm.Id))" />
+    }
+</List>
+
+@code {
+    protected override void OnInitialized()
+    {
+        Title = "Alarms";
+    }
+}

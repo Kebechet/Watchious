@@ -34,6 +34,20 @@ public sealed class GoldenEveryViewPage : GoldenPage
 
     protected override void BuildRenderTree(RenderTreeBuilder builder)
     {
+        if (State.Control == nameof(RadioButton))
+        {
+            builder.OpenComponent<RadioButtonGroup<string>>(34);
+            builder.AddComponentParameter(35, nameof(RadioButtonGroup<string>.ChildContent), (RenderFragment)AddControl);
+            builder.CloseComponent();
+        }
+        else
+        {
+            AddControl(builder);
+        }
+    }
+
+    private void AddControl(RenderTreeBuilder builder)
+    {
         var type = Views[State.Control];
         builder.OpenComponent(0, type);
         builder.AddComponentParameter(1, nameof(View.IsVisible), State.Step == 0);

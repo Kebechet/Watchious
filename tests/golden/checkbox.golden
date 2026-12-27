@@ -1,0 +1,70 @@
+# CheckBox: with all it can send, without what is optional, and with other values.
+> AwAAAAsAAAAAAQEAAAAPAAAATmF2aWdhdGlvblN0YWNrBQEAAAAEAAAAYmFjawEAAAAAAAAAAQIAAAAEAAAAUGFnZQMCAAAABQAAAFJvdXRlAQAAAC8IAQAAAAAAAAACAAAACAAAAAAAAAAAAQAAAAEDAAAABgAAAFZTdGFjawgCAAAAAAAAAAMAAAABBQAAAAgAAABDaGVja0JveAMFAAAABAAAAFRleHQGAAAATW9uZGF5AwUAAAAJAAAASXNDaGVja2VkBAAAAHRydWUFBQAAAAcAAAB0b2dnbGVkAgAAAAAAAAAFBQAAAAUAAABjbGljawMAAAAAAAAAAwUAAAARAAAASG9yaXpvbnRhbE9wdGlvbnMFAAAAU3RhcnQDBQAAAA8AAABWZXJ0aWNhbE9wdGlvbnMDAAAARW5kCAMAAAAAAAAABQAAAAEGAAAABgAAAEhTdGFjawgDAAAAAQAAAAYAAAABBwAAAAgAAABDaGVja0JveAMHAAAABAAAAFRleHQGAAAATW9uZGF5AwcAAAAJAAAASXNDaGVja2VkBAAAAHRydWUFBwAAAAcAAAB0b2dnbGVkBAAAAAAAAAAFBwAAAAUAAABjbGljawUAAAAAAAAAAwcAAAARAAAASG9yaXpvbnRhbE9wdGlvbnMFAAAAU3RhcnQDBwAAAA8AAABWZXJ0aWNhbE9wdGlvbnMDAAAARW5kCAYAAAAAAAAABwAAAA==
+  Reset
+  CreateElement 1 NavigationStack
+  SetEvent 1 back=1
+  CreateElement 2 Page
+  SetAttribute 2 Route=/
+  InsertChild 1[0] 2
+  InsertChild 0[0] 1
+  CreateElement 3 VStack
+  InsertChild 2[0] 3
+  CreateElement 5 CheckBox
+  SetAttribute 5 Text=Monday
+  SetAttribute 5 IsChecked=true
+  SetEvent 5 toggled=2
+  SetEvent 5 click=3
+  SetAttribute 5 HorizontalOptions=Start
+  SetAttribute 5 VerticalOptions=End
+  InsertChild 3[0] 5
+  CreateElement 6 HStack
+  InsertChild 3[1] 6
+  CreateElement 7 CheckBox
+  SetAttribute 7 Text=Monday
+  SetAttribute 7 IsChecked=true
+  SetEvent 7 toggled=4
+  SetEvent 7 click=5
+  SetAttribute 7 HorizontalOptions=Start
+  SetAttribute 7 VerticalOptions=End
+  InsertChild 6[0] 7
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 VStack
+|         5 CheckBox HorizontalOptions="Start" IsChecked="true" Text="Monday" VerticalOptions="End" @click=3 @toggled=2
+|         6 HStack
+|           7 CheckBox HorizontalOptions="Start" IsChecked="true" Text="Monday" VerticalOptions="End" @click=5 @toggled=4
+> AwAAAAQFAAAABAAAAFRleHQDBQAAAAkAAABJc0NoZWNrZWQFAAAAZmFsc2UGBQAAAAUAAABjbGljawQFAAAAEQAAAEhvcml6b250YWxPcHRpb25zBAUAAAAPAAAAVmVydGljYWxPcHRpb25zBAcAAAAEAAAAVGV4dAMHAAAACQAAAElzQ2hlY2tlZAUAAABmYWxzZQYHAAAABQAAAGNsaWNrBAcAAAARAAAASG9yaXpvbnRhbE9wdGlvbnMEBwAAAA8AAABWZXJ0aWNhbE9wdGlvbnM=
+  RemoveAttribute 5 Text
+  SetAttribute 5 IsChecked=false
+  RemoveEvent 5 click
+  RemoveAttribute 5 HorizontalOptions
+  RemoveAttribute 5 VerticalOptions
+  RemoveAttribute 7 Text
+  SetAttribute 7 IsChecked=false
+  RemoveEvent 7 click
+  RemoveAttribute 7 HorizontalOptions
+  RemoveAttribute 7 VerticalOptions
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 VStack
+|         5 CheckBox IsChecked="false" @toggled=2
+|         6 HStack
+|           7 CheckBox IsChecked="false" @toggled=4
+> AwAAAAMFAAAABAAAAFRleHQHAAAAVHVlc2RheQMFAAAACQAAAElzQ2hlY2tlZAQAAAB0cnVlAwUAAAARAAAASG9yaXpvbnRhbE9wdGlvbnMEAAAARmlsbAMFAAAADwAAAFZlcnRpY2FsT3B0aW9ucwYAAABDZW50ZXIDBwAAAAQAAABUZXh0BwAAAFR1ZXNkYXkDBwAAAAkAAABJc0NoZWNrZWQEAAAAdHJ1ZQMHAAAAEQAAAEhvcml6b250YWxPcHRpb25zBAAAAEZpbGwDBwAAAA8AAABWZXJ0aWNhbE9wdGlvbnMGAAAAQ2VudGVy
+  SetAttribute 5 Text=Tuesday
+  SetAttribute 5 IsChecked=true
+  SetAttribute 5 HorizontalOptions=Fill
+  SetAttribute 5 VerticalOptions=Center
+  SetAttribute 7 Text=Tuesday
+  SetAttribute 7 IsChecked=true
+  SetAttribute 7 HorizontalOptions=Fill
+  SetAttribute 7 VerticalOptions=Center
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 VStack
+|         5 CheckBox HorizontalOptions="Fill" IsChecked="true" Text="Tuesday" VerticalOptions="Center" @toggled=2
+|         6 HStack
+|           7 CheckBox HorizontalOptions="Fill" IsChecked="true" Text="Tuesday" VerticalOptions="Center" @toggled=4

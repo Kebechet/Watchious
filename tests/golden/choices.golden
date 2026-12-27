@@ -1,0 +1,201 @@
+# Check boxes and radio buttons in a List and on a page, some with two parts.
+> AwAAAAsAAAAAAQEAAAAPAAAATmF2aWdhdGlvblN0YWNrBQEAAAAEAAAAYmFjawEAAAAAAAAAAQIAAAAEAAAAUGFnZQMCAAAABQAAAFJvdXRlAQAAAC8IAQAAAAAAAAACAAAACAAAAAAAAAAAAQAAAAEDAAAABAAAAExpc3QIAgAAAAAAAAADAAAAAQkAAAAIAAAAQ2hlY2tCb3gDCQAAAAQAAABUZXh0BgAAAE1vbmRheQMJAAAACQAAAElzQ2hlY2tlZAQAAAB0cnVlBQkAAAAHAAAAdG9nZ2xlZAIAAAAAAAAACAMAAAAAAAAACQAAAAEKAAAACAAAAENoZWNrQm94AwoAAAAEAAAAVGV4dA0AAABBbGFybSBhdCA3OjAwAwoAAAAJAAAASXNDaGVja2VkBQAAAGZhbHNlBQoAAAAHAAAAdG9nZ2xlZAMAAAAAAAAABQoAAAAFAAAAY2xpY2sEAAAAAAAAAAgDAAAAAQAAAAoAAAABCwAAAAgAAABDaGVja0JveAMLAAAABAAAAFRleHQhAAAARXZlcnkgc2Vjb25kIFR1ZXNkYXkgb2YgdGhlIG1vbnRoAwsAAAAJAAAASXNDaGVja2VkBQAAAGZhbHNlBQsAAAAHAAAAdG9nZ2xlZAUAAAAAAAAACAMAAAACAAAACwAAAAEMAAAACAAAAENoZWNrQm94AwwAAAAEAAAAVGV4dAgAAABEaXNhYmxlZAMMAAAACQAAAElzQ2hlY2tlZAQAAAB0cnVlBQwAAAAHAAAAdG9nZ2xlZAYAAAAAAAAAAwwAAAAJAAAASXNFbmFibGVkBQAAAGZhbHNlCAMAAAADAAAADAAAAAENAAAACAAAAENoZWNrQm94Aw0AAAAEAAAAVGV4dAcAAABDb2xvcmVkAw0AAAAJAAAASXNDaGVja2VkBAAAAHRydWUFDQAAAAcAAAB0b2dnbGVkBwAAAAAAAAADDQAAAAoAAABCYWNrZ3JvdW5kCQAAACM0ODNEOEJGRgMNAAAACQAAAFRleHRDb2xvcgkAAAAjRkZGRkZGRkYIAwAAAAQAAAANAAAAAQ4AAAAIAAAAQ2hlY2tCb3gDDgAAAAQAAABUZXh0BwAAAExvYWRpbmcDDgAAAAkAAABJc0NoZWNrZWQEAAAAdHJ1ZQUOAAAABwAAAHRvZ2dsZWQIAAAAAAAAAAMOAAAADQAAAElzUGxhY2Vob2xkZXIEAAAAdHJ1ZQgDAAAABQAAAA4AAAA=
+  Reset
+  CreateElement 1 NavigationStack
+  SetEvent 1 back=1
+  CreateElement 2 Page
+  SetAttribute 2 Route=/
+  InsertChild 1[0] 2
+  InsertChild 0[0] 1
+  CreateElement 3 List
+  InsertChild 2[0] 3
+  CreateElement 9 CheckBox
+  SetAttribute 9 Text=Monday
+  SetAttribute 9 IsChecked=true
+  SetEvent 9 toggled=2
+  InsertChild 3[0] 9
+  CreateElement 10 CheckBox
+  SetAttribute 10 Text=Alarm at 7:00
+  SetAttribute 10 IsChecked=false
+  SetEvent 10 toggled=3
+  SetEvent 10 click=4
+  InsertChild 3[1] 10
+  CreateElement 11 CheckBox
+  SetAttribute 11 Text=Every second Tuesday of the month
+  SetAttribute 11 IsChecked=false
+  SetEvent 11 toggled=5
+  InsertChild 3[2] 11
+  CreateElement 12 CheckBox
+  SetAttribute 12 Text=Disabled
+  SetAttribute 12 IsChecked=true
+  SetEvent 12 toggled=6
+  SetAttribute 12 IsEnabled=false
+  InsertChild 3[3] 12
+  CreateElement 13 CheckBox
+  SetAttribute 13 Text=Colored
+  SetAttribute 13 IsChecked=true
+  SetEvent 13 toggled=7
+  SetAttribute 13 Background=#483D8BFF
+  SetAttribute 13 TextColor=#FFFFFFFF
+  InsertChild 3[4] 13
+  CreateElement 14 CheckBox
+  SetAttribute 14 Text=Loading
+  SetAttribute 14 IsChecked=true
+  SetEvent 14 toggled=8
+  SetAttribute 14 IsPlaceholder=true
+  InsertChild 3[5] 14
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 List
+|         9 CheckBox IsChecked="true" Text="Monday" @toggled=2
+|         10 CheckBox IsChecked="false" Text="Alarm at 7:00" @click=4 @toggled=3
+|         11 CheckBox IsChecked="false" Text="Every second Tuesday of the month" @toggled=5
+|         12 CheckBox IsChecked="true" IsEnabled="false" Text="Disabled" @toggled=6
+|         13 CheckBox Background="#483D8BFF" IsChecked="true" Text="Colored" TextColor="#FFFFFFFF" @toggled=7
+|         14 CheckBox IsChecked="true" IsPlaceholder="true" Text="Loading" @toggled=8
+> AwAAAAMJAAAACQAAAElzQ2hlY2tlZAUAAABmYWxzZQMKAAAACQAAAElzQ2hlY2tlZAQAAAB0cnVlAwsAAAAJAAAASXNDaGVja2VkBAAAAHRydWUDDQAAAAoAAABCYWNrZ3JvdW5kCQAAACNGMEU2OENGRgMNAAAACQAAAFRleHRDb2xvcgkAAAAjMDAwMDAwRkY=
+  SetAttribute 9 IsChecked=false
+  SetAttribute 10 IsChecked=true
+  SetAttribute 11 IsChecked=true
+  SetAttribute 13 Background=#F0E68CFF
+  SetAttribute 13 TextColor=#000000FF
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 List
+|         9 CheckBox IsChecked="false" Text="Monday" @toggled=2
+|         10 CheckBox IsChecked="true" Text="Alarm at 7:00" @click=4 @toggled=3
+|         11 CheckBox IsChecked="true" Text="Every second Tuesday of the month" @toggled=5
+|         12 CheckBox IsChecked="true" IsEnabled="false" Text="Disabled" @toggled=6
+|         13 CheckBox Background="#F0E68CFF" IsChecked="true" Text="Colored" TextColor="#000000FF" @toggled=7
+|         14 CheckBox IsChecked="true" IsPlaceholder="true" Text="Loading" @toggled=8
+> AwAAAAkCAAAAAAAAAAEPAAAABAAAAExpc3QIAgAAAAAAAAAPAAAAARAAAAAHAAAAU2VjdGlvbgERAAAADQAAAFNlY3Rpb25IZWFkZXICEgAAAAUAAABVbml0cwgRAAAAAAAAABIAAAAIEAAAAAAAAAARAAAACA8AAAAAAAAAEAAAAAEVAAAACwAAAFJhZGlvQnV0dG9uAxUAAAAEAAAAVGV4dAoAAABLaWxvbWV0ZXJzAxUAAAAJAAAASXNDaGVja2VkBAAAAHRydWUFFQAAAAcAAAB0b2dnbGVkCQAAAAAAAAAIEAAAAAEAAAAVAAAAARYAAAALAAAAUmFkaW9CdXR0b24DFgAAAAQAAABUZXh0BQAAAE1pbGVzAxYAAAAJAAAASXNDaGVja2VkBQAAAGZhbHNlBRYAAAAHAAAAdG9nZ2xlZAoAAAAAAAAACBAAAAACAAAAFgAAAAEXAAAACwAAAFJhZGlvQnV0dG9uAxcAAAAEAAAAVGV4dAQAAABGZWV0AxcAAAAJAAAASXNDaGVja2VkBQAAAGZhbHNlBRcAAAAHAAAAdG9nZ2xlZAsAAAAAAAAABRcAAAAFAAAAY2xpY2sMAAAAAAAAAAgQAAAAAwAAABcAAAA=
+  RemoveChild 2[0]
+  CreateElement 15 List
+  InsertChild 2[0] 15
+  CreateElement 16 Section
+  CreateElement 17 SectionHeader
+  CreateText 18 "Units"
+  InsertChild 17[0] 18
+  InsertChild 16[0] 17
+  InsertChild 15[0] 16
+  CreateElement 21 RadioButton
+  SetAttribute 21 Text=Kilometers
+  SetAttribute 21 IsChecked=true
+  SetEvent 21 toggled=9
+  InsertChild 16[1] 21
+  CreateElement 22 RadioButton
+  SetAttribute 22 Text=Miles
+  SetAttribute 22 IsChecked=false
+  SetEvent 22 toggled=10
+  InsertChild 16[2] 22
+  CreateElement 23 RadioButton
+  SetAttribute 23 Text=Feet
+  SetAttribute 23 IsChecked=false
+  SetEvent 23 toggled=11
+  SetEvent 23 click=12
+  InsertChild 16[3] 23
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       15 List
+|         16 Section
+|           17 SectionHeader
+|             18 #text "Units"
+|           21 RadioButton IsChecked="true" Text="Kilometers" @toggled=9
+|           22 RadioButton IsChecked="false" Text="Miles" @toggled=10
+|           23 RadioButton IsChecked="false" Text="Feet" @click=12 @toggled=11
+> AwAAAAMVAAAACQAAAElzQ2hlY2tlZAUAAABmYWxzZQMWAAAACQAAAElzQ2hlY2tlZAQAAAB0cnVlBRYAAAAFAAAAY2xpY2sNAAAAAAAAAA==
+  SetAttribute 21 IsChecked=false
+  SetAttribute 22 IsChecked=true
+  SetEvent 22 click=13
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       15 List
+|         16 Section
+|           17 SectionHeader
+|             18 #text "Units"
+|           21 RadioButton IsChecked="false" Text="Kilometers" @toggled=9
+|           22 RadioButton IsChecked="true" Text="Miles" @click=13 @toggled=10
+|           23 RadioButton IsChecked="false" Text="Feet" @click=12 @toggled=11
+> AwAAAAMWAAAACQAAAElzQ2hlY2tlZAUAAABmYWxzZQYWAAAABQAAAGNsaWNrAxYAAAAJAAAASXNFbmFibGVkBQAAAGZhbHNl
+  SetAttribute 22 IsChecked=false
+  RemoveEvent 22 click
+  SetAttribute 22 IsEnabled=false
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       15 List
+|         16 Section
+|           17 SectionHeader
+|             18 #text "Units"
+|           21 RadioButton IsChecked="false" Text="Kilometers" @toggled=9
+|           22 RadioButton IsChecked="false" IsEnabled="false" Text="Miles" @toggled=10
+|           23 RadioButton IsChecked="false" Text="Feet" @click=12 @toggled=11
+> AwAAAAkCAAAAAAAAAAEYAAAABgAAAFZTdGFjawgCAAAAAAAAABgAAAABGwAAAAYAAABIU3RhY2sIGAAAAAAAAAAbAAAAAR0AAAAIAAAAQ2hlY2tCb3gDHQAAAAQAAABUZXh0BQAAAEFsYXJtAx0AAAAJAAAASXNDaGVja2VkBAAAAHRydWUFHQAAAAcAAAB0b2dnbGVkDgAAAAAAAAAFHQAAAAUAAABjbGljaw8AAAAAAAAAAx0AAAAKAAAAQmFja2dyb3VuZAkAAAAjRjBFNjhDRkYDHQAAAAkAAABUZXh0Q29sb3IJAAAAIzAwMDAwMEZGCBgAAAABAAAAHQAAAAEeAAAACAAAAENoZWNrQm94Ax4AAAAJAAAASXNDaGVja2VkBAAAAHRydWUFHgAAAAcAAAB0b2dnbGVkEAAAAAAAAAADHgAAAAsAAABEZXNjcmlwdGlvbgQAAABMZWZ0CBsAAAAAAAAAHgAAAAEfAAAACAAAAENoZWNrQm94Ax8AAAAJAAAASXNDaGVja2VkBQAAAGZhbHNlBR8AAAAHAAAAdG9nZ2xlZBEAAAAAAAAAAx8AAAALAAAARGVzY3JpcHRpb24FAAAAUmlnaHQIGwAAAAEAAAAfAAAAASEAAAALAAAAUmFkaW9CdXR0b24DIQAAAAQAAABUZXh0BAAAAEZpdmUDIQAAAAkAAABJc0NoZWNrZWQEAAAAdHJ1ZQUhAAAABwAAAHRvZ2dsZWQSAAAAAAAAAAMhAAAACgAAAEJhY2tncm91bmQJAAAAI0YwRTY4Q0ZGAyEAAAAJAAAAVGV4dENvbG9yCQAAACMwMDAwMDBGRggYAAAAAgAAACEAAAABIgAAAAsAAABSYWRpb0J1dHRvbgMiAAAABAAAAFRleHQDAAAAU2l4AyIAAAAJAAAASXNDaGVja2VkBQAAAGZhbHNlBSIAAAAHAAAAdG9nZ2xlZBMAAAAAAAAAAyIAAAAKAAAAQmFja2dyb3VuZAkAAAAjNDgzRDhCRkYDIgAAAAkAAABUZXh0Q29sb3IJAAAAI0ZGRkZGRkZGCBgAAAADAAAAIgAAAA==
+  RemoveChild 2[0]
+  CreateElement 24 VStack
+  InsertChild 2[0] 24
+  CreateElement 27 HStack
+  InsertChild 24[0] 27
+  CreateElement 29 CheckBox
+  SetAttribute 29 Text=Alarm
+  SetAttribute 29 IsChecked=true
+  SetEvent 29 toggled=14
+  SetEvent 29 click=15
+  SetAttribute 29 Background=#F0E68CFF
+  SetAttribute 29 TextColor=#000000FF
+  InsertChild 24[1] 29
+  CreateElement 30 CheckBox
+  SetAttribute 30 IsChecked=true
+  SetEvent 30 toggled=16
+  SetAttribute 30 Description=Left
+  InsertChild 27[0] 30
+  CreateElement 31 CheckBox
+  SetAttribute 31 IsChecked=false
+  SetEvent 31 toggled=17
+  SetAttribute 31 Description=Right
+  InsertChild 27[1] 31
+  CreateElement 33 RadioButton
+  SetAttribute 33 Text=Five
+  SetAttribute 33 IsChecked=true
+  SetEvent 33 toggled=18
+  SetAttribute 33 Background=#F0E68CFF
+  SetAttribute 33 TextColor=#000000FF
+  InsertChild 24[2] 33
+  CreateElement 34 RadioButton
+  SetAttribute 34 Text=Six
+  SetAttribute 34 IsChecked=false
+  SetEvent 34 toggled=19
+  SetAttribute 34 Background=#483D8BFF
+  SetAttribute 34 TextColor=#FFFFFFFF
+  InsertChild 24[3] 34
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       24 VStack
+|         27 HStack
+|           30 CheckBox Description="Left" IsChecked="true" @toggled=16
+|           31 CheckBox Description="Right" IsChecked="false" @toggled=17
+|         29 CheckBox Background="#F0E68CFF" IsChecked="true" Text="Alarm" TextColor="#000000FF" @click=15 @toggled=14
+|         33 RadioButton Background="#F0E68CFF" IsChecked="true" Text="Five" TextColor="#000000FF" @toggled=18
+|         34 RadioButton Background="#483D8BFF" IsChecked="false" Text="Six" TextColor="#FFFFFFFF" @toggled=19
+> AwAAAAMdAAAACgAAAEJhY2tncm91bmQJAAAAIzQ4M0Q4QkZGAx0AAAAJAAAAVGV4dENvbG9yCQAAACNGRkZGRkZGRgMeAAAACQAAAElzQ2hlY2tlZAUAAABmYWxzZQMfAAAACQAAAElzQ2hlY2tlZAQAAAB0cnVlAyEAAAAJAAAASXNDaGVja2VkBQAAAGZhbHNlAyIAAAAJAAAASXNDaGVja2VkBAAAAHRydWU=
+  SetAttribute 29 Background=#483D8BFF
+  SetAttribute 29 TextColor=#FFFFFFFF
+  SetAttribute 30 IsChecked=false
+  SetAttribute 31 IsChecked=true
+  SetAttribute 33 IsChecked=false
+  SetAttribute 34 IsChecked=true
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       24 VStack
+|         27 HStack
+|           30 CheckBox Description="Left" IsChecked="false" @toggled=16
+|           31 CheckBox Description="Right" IsChecked="true" @toggled=17
+|         29 CheckBox Background="#483D8BFF" IsChecked="true" Text="Alarm" TextColor="#FFFFFFFF" @click=15 @toggled=14
+|         33 RadioButton Background="#F0E68CFF" IsChecked="false" Text="Five" TextColor="#000000FF" @toggled=18
+|         34 RadioButton Background="#483D8BFF" IsChecked="true" Text="Six" TextColor="#FFFFFFFF" @toggled=19

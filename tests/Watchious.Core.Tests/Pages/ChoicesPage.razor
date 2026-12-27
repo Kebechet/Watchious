@@ -1,0 +1,47 @@
+@* Rows to check, and groups to choose from. *@
+<List>
+    <CheckBox Text="Monday" @bind-IsChecked="isMonday" />
+    <CheckBox Text="Alarm" @bind-IsChecked="isAlarmOn" OnClick="() => opened++" />
+    <Label>Opened @opened</Label>
+
+    <RadioButtonGroup TValue="Unit" SelectedValue="unit" SelectedValueChanged="ChangeUnit">
+        <Section Header="Metric">
+            <RadioButton Value="Unit.Kilometers" Text="Kilometers" />
+        </Section>
+        <Section Header="Others">
+            <RadioButton Value="Unit.Miles" Text="Miles" />
+        </Section>
+    </RadioButtonGroup>
+    <Label>@unit, changed @changes</Label>
+
+    <RadioButtonGroup @bind-SelectedValue="count">
+        <RadioButton Value="null" Text="None" />
+        <RadioButton Value="2" Text="Two" />
+    </RadioButtonGroup>
+
+    <RadioButtonGroup SelectedValue="1">
+        <RadioButton Value="1" Text="Kept" />
+        <RadioButton Value="2" Text="Refused" />
+    </RadioButtonGroup>
+</List>
+
+@code {
+    private bool isMonday;
+    private bool isAlarmOn;
+    private int opened;
+    private int changes;
+    private int? count;
+    private Unit unit;
+
+    private enum Unit
+    {
+        Kilometers,
+        Miles,
+    }
+
+    private void ChangeUnit(Unit chosen)
+    {
+        unit = chosen;
+        changes++;
+    }
+}
