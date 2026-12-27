@@ -23,6 +23,9 @@ internal sealed record PreviewDevice
     [JsonConverter(typeof(JsonStringEnumConverter<WatchSide>))]
     public WatchSide? CrownSide { get; init; }
 
+    // The extra ones of IHardwareButtons, each with its number: {"button": 0, "label": "Top right", "x": 212.5, "y": 58.2}.
+    public IReadOnlyList<HardwareButtonInfo> HardwareButtons { get; init; } = [];
+
     public static PreviewDevice Default(PreviewPlatform platform)
     {
         return platform == PreviewPlatform.watchOS

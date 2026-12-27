@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.wear.compose.material3.AlertDialog
 import androidx.wear.compose.material3.AlertDialogDefaults
@@ -24,6 +25,7 @@ internal fun ErrorDialog(error: HostError?, title: String?, onDismiss: () -> Uni
     AlertDialog(
         visible = error != null,
         onDismissRequest = onDismiss,
+        modifier = Modifier.passesExtraButtonsOn(),
         title = { WatchText(title ?: "Something went wrong", textAlign = TextAlign.Center) },
         text = if (details == null) null else ({ WatchText(details, style = MaterialTheme.typography.bodyExtraSmall) }),
         edgeButton = { AlertDialogDefaults.EdgeButton(onClick = onDismiss) },

@@ -1,0 +1,60 @@
+@page "/hardware"
+@inherits PageBase
+@implements IDisposable
+@inject IHardwareButtons HardwareButtons
+@inject IHaptics Haptics
+
+<List>
+    <LabeledContent Text="Laps" Value="@laps.ToString()" />
+    <Button Text="Lap" OnClick="AddLap" />
+    <Section Header="Extra buttons" Footer="@lastPress">
+        @if (!HardwareButtons.IsSupported)
+        {
+            <Label>This watch has none</Label>
+        }
+        @foreach (var info in HardwareButtons.Buttons)
+        {
+            <LabeledContent Text="@info.Button.ToString()" Value="@(info.Label ?? "Somewhere")" />
+        }
+        <Toggle Text="They add a lap" @bind-IsOn="isUsingButtons" />
+    </Section>
+</List>
+
+@code {
+    private int laps;
+    private bool isUsingButtons = true;
+    private string lastPress = "None pressed yet";
+
+    protected override void OnInitialized()
+    {
+        Title = "Laps";
+        HardwareButtons.ButtonPressed += OnButtonPressed;
+    }
+
+    public void Dispose()
+    {
+        HardwareButtons.ButtonPressed -= OnButtonPressed;
+    }
+
+    private void OnButtonPressed(object? sender, HardwareButtonPressedEventArgs e)
+    {
+        // Else the press goes on to the watch.
+        e.IsHandled = isUsingButtons;
+        _ = InvokeAsync(() =>
+        {
+            lastPress = $"{e.Button} pressed";
+            if (isUsingButtons)
+            {
+                AddLap();
+            }
+
+            StateHasChanged();
+        });
+    }
+
+    private void AddLap()
+    {
+        laps++;
+        Haptics.Play(HapticFeedback.Click);
+    }
+}

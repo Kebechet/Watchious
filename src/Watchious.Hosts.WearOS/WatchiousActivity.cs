@@ -3,6 +3,7 @@ using Android.Content;
 using Android.Content.PM;
 using Android.Content.Res;
 using Android.OS;
+using Android.Views;
 using Watchious.Hosts.WearOS.Essentials;
 
 namespace Watchious.Hosts.WearOS;
@@ -131,6 +132,12 @@ public abstract class WatchiousActivity : Activity
         base.OnBackPressed();
     }
 #pragma warning restore CS0672, CA1422
+
+    /// <inheritdoc />
+    public override bool DispatchKeyEvent(KeyEvent? e)
+    {
+        return (e is not null && WatchiousProcess.OnKey(e)) || base.DispatchKeyEvent(e);
+    }
 
     /// <inheritdoc />
     public override void OnRequestPermissionsResult(int requestCode, string[] permissions, Permission[] grantResults)

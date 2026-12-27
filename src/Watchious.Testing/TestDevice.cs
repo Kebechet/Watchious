@@ -77,6 +77,13 @@ public sealed class TestDevice
         set => Change(settings => settings with { IsWorn = value });
     }
 
+    /// <summary>How many extra buttons the watch has (IHardwareButtons), on Wear OS: 0 to 3.</summary>
+    public int HardwareButtonCount
+    {
+        get => _settings.HardwareButtonCount;
+        set => Change(settings => settings with { HardwareButtonCount = Within(value, 3) });
+    }
+
     /// <summary>
     /// How fast the user moves along the GpxRoute, in kilometres per hour, up to 40. The positions, the steps, the sensors and
     /// a workout tell of the same walk, run or ride.

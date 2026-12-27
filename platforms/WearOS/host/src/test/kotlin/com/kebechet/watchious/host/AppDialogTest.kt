@@ -1,5 +1,9 @@
 package com.kebechet.watchious.host
 
+import android.app.Activity
+import android.view.KeyEvent
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsDisplayed
@@ -16,10 +20,13 @@ import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.shadows.ShadowDialog
+import org.robolectric.util.ReflectionHelpers
+import org.robolectric.util.ReflectionHelpers.ClassParameter
 
 // https://github.com/Kebechet/Watchious/issues/55
 @RunWith(RobolectricTestRunner::class)
@@ -151,6 +158,20 @@ internal class AppDialogTest {
         compose.onNodeWithText("Your workout couldn't be sent to the phone").assertIsDisplayed()
     }
 
+    // https://github.com/Kebechet/Watchious/issues/146
+    @Test
+    fun openDialog_leavesTheWatchsExtraButtonsToTheActivity() {
+        val activity = Robolectric.buildActivity(KeyActivity::class.java).get()
+        show(alert(), activity)
+
+        compose.runOnIdle {
+            press(KeyEvent.KEYCODE_STEM_1)
+            press(KeyEvent.KEYCODE_ENTER)
+        }
+
+        assertEquals(listOf(KeyEvent.KEYCODE_STEM_1), activity.keys)
+    }
+
     @Test
     fun errorOverTheApp_hasTheAppsWordsForIt() {
         val stack = node("NavigationStack").with("ErrorText" to "Niečo sa pokazilo")
@@ -170,15 +191,35 @@ internal class AppDialogTest {
         return handlers.size - 1L
     }
 
-    private fun show(dialog: UiNode): UiNode {
+    // As ViewRootImpl does with a key that no view of the window takes.
+    private fun press(key: Int) {
+        ReflectionHelpers.callInstanceMethod<Any?>(
+            ShadowDialog.getLatestDialog().window!!.decorView,
+            "dispatchUnhandledKeyEvent",
+            ClassParameter.from(KeyEvent::class.java, KeyEvent(KeyEvent.ACTION_DOWN, key)),
+        )
+    }
+
+    class KeyActivity : Activity() {
+        val keys = mutableListOf<Int>()
+
+        override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+            keys += event.keyCode
+            return true
+        }
+    }
+
+    private fun show(dialog: UiNode, activity: Activity? = null): UiNode {
         dialog.events["dismissed"] = handler("dismissed")
         val page = node("Page", node("Label", node(UiNode.TEXT_TYPE).also { it.text = "Workout" })).with("Route" to "/")
         val stack = node("NavigationStack", page, dialog)
         val root = node("#root", stack)
         compose.setContent {
-            WatchiousScreen(root, error = null, onDismissError = {}, dispatch = { handler, _, value ->
-                sent += handlers[handler.toInt()] + value?.let { "=$it" }.orEmpty()
-            })
+            CompositionLocalProvider(LocalContext provides (activity ?: LocalContext.current)) {
+                WatchiousScreen(root, error = null, onDismissError = {}, dispatch = { handler, _, value ->
+                    sent += handlers[handler.toInt()] + value?.let { "=$it" }.orEmpty()
+                })
+            }
         }
         return stack
     }

@@ -40,10 +40,13 @@ internal class LiveWatch(private val activity: Activity, host: WatchiousComposeH
     private val readableSensors = LiveSensors(activity) { sensor, values -> computer.sendReading(sensor, values) }
     private val permissions = LivePermissions(activity, ::answer)
     private val notifications = LiveNotifications(activity)
+    private val hardwareButtons = LiveHardwareButtons(activity)
     private val location = LiveLocation(activity, ::answer, ::refuse) { computer.sendFromWatch(it) }
     private val stops = mutableListOf<() -> Unit>()
     @Volatile private var appState = "Inactive"
     @Volatile private var isWorn: Boolean? = null
+
+    private val isVirtual = Build.HARDWARE == "ranchu" || Build.HARDWARE == "goldfish"
 
     fun start() {
         watchBroadcasts()
@@ -87,7 +90,8 @@ internal class LiveWatch(private val activity: Activity, host: WatchiousComposeH
         .put("model", Build.MODEL)
         .put("name", Settings.Global.getString(activity.contentResolver, Settings.Global.DEVICE_NAME) ?: Build.MODEL)
         .put("systemVersion", Build.VERSION.RELEASE)
-        .put("isVirtual", Build.HARDWARE == "ranchu" || Build.HARDWARE == "goldfish")
+        .put("isVirtual", isVirtual)
+        .put("hardwareButtons", hardwareButtons.describe())
 
     fun settings(): Map<String, String> {
         val settings = mutableMapOf(
@@ -98,12 +102,16 @@ internal class LiveWatch(private val activity: Activity, host: WatchiousComposeH
             "accessibility" to accessibilitySettings(),
         )
         settings += battery()
+        if (!isVirtual || hardwareButtons.count > 0) {
+            settings["buttons"] = hardwareButtons.count.toString()
+        }
         isWorn?.let { settings["worn"] = it.toString() }
         return settings
     }
 
     // What the watch has of what not every one does, and the permissions that it can ask for (LiveWatch.cs).
-    fun features(): List<String> = readableSensors.features + location.features + permissions.features + LiveNotifications.FEATURE
+    fun features(): List<String> = readableSensors.features + location.features + permissions.features + LiveNotifications.FEATURE +
+        if (hardwareButtons.count > 0) listOf(LiveHardwareButtons.FEATURE) else emptyList()
 
     // A call with an id waits for an answer.
     fun call(api: String, id: Long, arguments: JSONObject) = activity.runOnUiThread {

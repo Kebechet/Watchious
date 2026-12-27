@@ -38,6 +38,7 @@ internal static class WatchOSEssentials
         services.AddSingleton<IBarometer, WatchOSBarometer>();
         services.AddSingleton<IOrientationSensor, WatchOSOrientationSensor>();
         services.AddSingleton<IOffBodySensor, WatchOSOffBodySensor>();
+        services.AddSingleton<IHardwareButtons, WatchOSHardwareButtons>();
         services.AddSingleton<IPedometer, WatchOSPedometer>();
         services.AddSingleton<IDeviceDisplay, WatchOSDeviceDisplay>();
         services.AddSingleton<IRuntimeSession, WatchOSRuntimeSession>();

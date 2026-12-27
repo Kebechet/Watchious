@@ -19,7 +19,8 @@ internal static class Watch
     {
         runner
             .Add<BackupRulesTests>()
-            .Add<TextToSpeechTests>();
+            .Add<TextToSpeechTests>()
+            .Add<HardwareButtonsTests>();
     }
 
     public static void Write(string line)
@@ -70,6 +71,12 @@ internal static class Watch
     public static void WakeScreen()
     {
         Write("ASK wake");
+    }
+
+    // By its number, from 1.
+    public static void PressExtraButton(int number)
+    {
+        Write($"ASK stem{number}");
     }
 
     public static void LoseSecureStorageKey()

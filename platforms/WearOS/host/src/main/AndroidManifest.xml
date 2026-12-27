@@ -4,7 +4,10 @@
 
     <!-- Else Android lays the app out from left to right in every language. An app that never wants anything else sets
          the FlowDirection of its theme. -->
-    <application android:supportsRtl="true" />
+    <application android:supportsRtl="true">
+        <!-- Part of Wear OS. It knows the watch's extra buttons (IHardwareButtons); without this line asking for them throws. -->
+        <uses-library android:name="com.google.android.wearable" android:required="false" />
+    </application>
 
     <!-- From Android 11 an app sees only the other apps that it says it looks for: a text-to-speech engine for ITextToSpeech,
          and what ILauncher and IBrowser open. -->

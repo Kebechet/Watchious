@@ -1612,6 +1612,7 @@ as complications, Tiles, notifications and background work, and what it has to d
 | `IBarometer` | `CMAltimeter` | the pressure sensor |
 | `IPedometer` | `CMPedometer` | the step counter |
 | `IOffBodySensor` | not on Apple Watch (`IsSupported` is false) | whether the watch is on the wrist: the low-latency off-body sensor |
+| `IHardwareButtons` ([more](#extra-buttons)) | not on Apple Watch (`IsSupported` is false) | `KEYCODE_STEM_1` to `KEYCODE_STEM_3`, and `WearableButtons` for where they are |
 | `IPermissions` ([more](#asking-for-a-permission)) | each framework's own question: Core Location, `UNUserNotificationCenter`, `AVAudioApplication`, Core Bluetooth, Core Motion | Android's runtime permissions |
 | `IDeviceDisplay` | `KeepScreenOn`: an extended runtime session. `MainDisplayInfo`: `WKInterfaceDevice.screenBounds` and `screenScale` | `KeepScreenOn`: `FLAG_KEEP_SCREEN_ON`. `MainDisplayInfo`: `DisplayMetrics`; `MainDisplayInfoChanged` when its density changes |
 | `IAppInfo` | the app's Info.plist. `ShowSettingsUI` throws `FeatureNotSupportedException` | `PackageManager`. `ShowSettingsUI` opens the app's page in the settings |
@@ -2128,6 +2129,44 @@ catch (FeatureNotEnabledException)
 - With `MaximumDelay` a Wear OS watch may sleep and hand over several positions at once, when it is at least twice `MinimumTime`. They also
   come when the screen comes back on. An Apple Watch and Wear OS 3 give each position at once.
 - For a workout use [`Kebechet.Watchious.Health`](src/Watchious.Health/README.md), which records the route with the screen off too.
+
+### Extra buttons
+
+Some Wear OS watches have up to three buttons beside the power and the back button. An app on the screen can use them where a tap is hard,
+such as for a lap in a run or for the end of a timer:
+
+```razor
+@implements IDisposable
+@inject IHardwareButtons HardwareButtons
+
+<Button Text="Lap" OnClick="AddLap" />
+
+@code {
+    protected override void OnInitialized() => HardwareButtons.ButtonPressed += OnButtonPressed;
+
+    public void Dispose() => HardwareButtons.ButtonPressed -= OnButtonPressed;
+
+    private void OnButtonPressed(object? sender, HardwareButtonPressedEventArgs e)
+    {
+        e.IsHandled = true;
+        _ = InvokeAsync(() =>
+        {
+            AddLap();
+            StateHasChanged();
+        });
+    }
+}
+```
+
+- `IsHandled` keeps the press in the app, so set it before the first `await`. A press that no handler uses goes on to Android.
+- `HardwareButtons.Buttons` has the buttons that the watch has, each with its place in the user's language, such as "Top right", and its
+  distance from the screen's corner, for a hint beside it.
+- ⚠️ Many watches have no extra button, and an Apple Watch never tells an app of its buttons this way. Whatever one does needs a control on the
+  screen, too.
+- A press comes once, also when the user holds the button, and also while a dialog is open. The power and the back button stay the watch's.
+
+The preview draws the buttons on its Wear OS watch, to click. An emulator has none, but presses them with
+`adb shell input keyevent KEYCODE_STEM_1`.
 
 ### Asking for a permission
 
@@ -2747,6 +2786,7 @@ The app's C# runs on the computer, but these work on the watch that draws it, al
 | `IAppLifecycle`, `IAmbientMode` | Whether the live host is on the screen, and whether that is dimmed |
 | `IAccessibilitySettings` | The user's on the watch |
 | `IOffBodySensor` (Wear OS) | Whether the watch is worn |
+| `IHardwareButtons` (Wear OS) | The watch's extra buttons. ⚠️ A press never goes on to Android, as the computer is too far away to ask the app first. |
 | `IDeviceInfo` | The watch's model, name and system version, and on an Apple Watch the wrist and the crown's side |
 | `IAccelerometer`, `IGyroscope`, `IMagnetometer`, `ICompass`, `IBarometer`, `IOrientationSensor`, `IPedometer` | The watch's sensors. They read more often than the connection carries, so the app gets the latest reading of each, not every one. |
 | `IGeolocation` | Where the watch is |
@@ -2782,6 +2822,7 @@ of its own, whose address `dotnet run -f net10.0 -- --live` prints. The app's ev
 | Heat | `IThermalStatus` |
 | Online (Wear OS) | `IConnectivity`. An Apple Watch doesn't tell, so it always says `Internet`. Requests still go through the computer's network. |
 | On the wrist (Wear OS) | `IOffBodySensor` |
+| Extra buttons (Wear OS) | [`IHardwareButtons`](#extra-buttons): how many the watch has. A click on one, on the watch's edge or on live mode's page, presses it. |
 | Always-on screen | [`IAmbientMode`](#the-always-on-screen), and in the preview the dimmed screen |
 | State | `IAppLifecycle`. In the `Background` the preview shows a watch face; a click on it opens the app again. |
 | Permissions | The user's answer when the app [asks for one](#asking-for-a-permission) |
@@ -2933,6 +2974,7 @@ await using var watch = await TestWatch.StartAsync(WatchiousProgram.CreateWatchi
 
 watch.Device.AppState = AppState.Background;               // and later: the app gets the event
 watch.Device.HeartRate = 150;
+var isUsed = await watch.PressHardwareButtonAsync(HardwareButton.Stem1);
 ```
 
 - `ConfigureServices` comes after the app's own registrations, so it can replace each of them. A `TimeProvider` there, such as
@@ -3308,8 +3350,8 @@ adb shell dumpsys package dexopt | grep -A3 <package>                           
 ### Testing the watch APIs
 
 `tests/Watchious.Device.Tests` is an app that runs tests of the C# for the watch's own APIs: the screen's size, preferences,
-secure storage, notifications, sensors, the app's lifecycle and the dimmed screen, health, phone messages, text to speech, Apple's
-frameworks through .NET for iOS's bindings, a SQLite database, and what happens without a permission.
+secure storage, notifications, sensors, the extra buttons, the app's lifecycle and the dimmed screen, health, phone messages,
+text to speech, Apple's frameworks through .NET for iOS's bindings, a SQLite database, and what happens without a permission.
 `run-device-tests.py` starts it on a Wear OS emulator or in the watchOS simulator, stops and starts it once more, and prints the
 results:
 

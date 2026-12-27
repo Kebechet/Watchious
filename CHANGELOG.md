@@ -111,6 +111,8 @@ Without the two labels the app has the name that `ApplicationTitle` in the proje
 - Logs in logcat and Apple's unified log, through `ILogger` (https://github.com/Kebechet/Watchious/issues/93).
 - Databases, more of Apple's own frameworks, and a warning for iPhone APIs that an Apple Watch lacks (https://github.com/Kebechet/Watchious/issues/108).
   [An AI model with `IChatClient`](docs/ai.md) (https://github.com/Kebechet/Watchious/issues/160).
+- The [extra buttons](README.md#extra-buttons) of a Wear OS watch, for a lap or a timer by feel: `IHardwareButtons`
+  (https://github.com/Kebechet/Watchious/issues/146).
 - `ITextToSpeech` reads texts of any length aloud on Wear OS, too, instead of throwing above 4,000 characters
   (https://github.com/Kebechet/Watchious/issues/31).
 - [An app's data on the user's next watch](README.md#data-on-a-new-watch): Wear OS's backup leaves out secure storage, which can't be read

@@ -40,6 +40,7 @@ internal fun Confirmation(node: UiNode, isOpen: Boolean, dismiss: () -> Unit) {
         "Failure" -> FailureConfirmationDialog(
             visible = isOpen,
             onDismissRequest = dismiss,
+            modifier = Modifier.passesExtraButtonsOn(),
             curvedText = { confirmationDialogCurvedText(text, style) },
             durationMillis = duration,
             // Material's default is a lost connection to the phone.
@@ -48,6 +49,7 @@ internal fun Confirmation(node: UiNode, isOpen: Boolean, dismiss: () -> Unit) {
         "OpenOnPhone" -> OpenOnPhoneDialog(
             visible = isOpen,
             onDismissRequest = dismiss,
+            modifier = Modifier.passesExtraButtonsOn(),
             curvedText = { openOnPhoneDialogCurvedText(text, style) },
             durationMillis = duration,
         )
@@ -58,6 +60,7 @@ internal fun Confirmation(node: UiNode, isOpen: Boolean, dismiss: () -> Unit) {
             SuccessConfirmationDialog(
                 visible = isOpen,
                 onDismissRequest = dismiss,
+                modifier = Modifier.passesExtraButtonsOn(),
                 curvedText = { confirmationDialogCurvedText(text, style) },
                 durationMillis = duration,
             )
@@ -79,6 +82,7 @@ private fun ConfirmationInLines(text: String, kind: String?, isOpen: Boolean, du
     ConfirmationDialog(
         visible = isOpen,
         onDismissRequest = dismiss,
+        modifier = Modifier.passesExtraButtonsOn(),
         text = { WatchText(text) },
         colors = if (kind == "Failure") ConfirmationDialogDefaults.failureColors() else ConfirmationDialogDefaults.colors(),
         durationMillis = duration,

@@ -3,6 +3,7 @@ package com.kebechet.watchious.live
 import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
+import android.view.KeyEvent
 import androidx.lifecycle.Lifecycle
 import com.kebechet.watchious.host.WatchiousComposeHost
 
@@ -106,6 +107,15 @@ class LiveActivity : Activity() {
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         watch.onPermissionsResult(requestCode, grantResults)
+    }
+
+    // The computer is too far away to ask whether the app uses the press, so the watch never does anything with it.
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        val button = LiveHardwareButtons.nameOf(event.keyCode) ?: return super.dispatchKeyEvent(event)
+        if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+            connection.sendHardwareButton(button)
+        }
+        return true
     }
 
     override fun onDestroy() {

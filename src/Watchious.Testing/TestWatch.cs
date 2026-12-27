@@ -109,6 +109,25 @@ public sealed class TestWatch : WatchScreen
         }
     }
 
+    /// <summary>The user presses an extra button of a Wear OS watch (IHardwareButtons).</summary>
+    /// <param name="button">The button, one of the first TestDevice.HardwareButtonCount.</param>
+    /// <returns>Whether the app has used the press, once it is done with it. False while the app isn't on the screen.</returns>
+    /// <exception cref="InvalidOperationException">The watch doesn't have the button.</exception>
+    public async Task<bool> PressHardwareButtonAsync(HardwareButton button)
+    {
+        var buttons = Services.GetRequiredService<PreviewHardwareButtons>();
+        if (!buttons.Buttons.Any(info => info.Button == button))
+        {
+            throw new InvalidOperationException($"The watch has no {button}: only a Wear OS one has as many extra buttons as its Device's HardwareButtonCount says.");
+        }
+
+        UseItsLanguage();
+        var isHandled = buttons.Press(button);
+        await _app.SettleAsync(Task.CompletedTask);
+        Read(ThrowIfFailed);
+        return isHandled;
+    }
+
     internal void OnDeviceChanged(PreviewSettings settings)
     {
         RunInItsLanguage(() => _watch.Settings = settings);

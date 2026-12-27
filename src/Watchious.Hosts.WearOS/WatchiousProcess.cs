@@ -1,5 +1,6 @@
 using Android.App;
 using Android.Content.PM;
+using Android.Views;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Watchious.Essentials;
@@ -216,6 +217,13 @@ public static class WatchiousProcess
     internal static bool OnActivityResult(int requestCode)
     {
         return Permissions.OnActivityResult(requestCode);
+    }
+
+    // Whether the app has used it. False when the app registered an IHardwareButtons of its own.
+    internal static bool OnKey(KeyEvent key)
+    {
+        var buttons = _app?.Services.GetRequiredService<IHardwareButtons>() as WearOSHardwareButtons;
+        return buttons is not null && buttons.OnKey(key);
     }
 
     internal static void CallExtensions(Action<IWatchiousActivityExtension> call)
