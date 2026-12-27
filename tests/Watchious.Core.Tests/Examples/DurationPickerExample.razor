@@ -1,0 +1,5 @@
+<DurationPicker Text="Pause" Units="DurationUnits.MinutesSeconds" @bind-Duration="_pause" />
+
+@code {
+    private TimeSpan _pause = TimeSpan.FromSeconds(90);
+}

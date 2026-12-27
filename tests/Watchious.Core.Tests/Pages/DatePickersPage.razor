@@ -1,0 +1,18 @@
+@inherits PageBase
+
+<List>
+    <DatePicker Text="Race day" MinimumDate="@(new(2026, 1, 1))" MaximumDate="@(new(2026, 12, 31))" @bind-Date="_date" />
+    <TimePicker Text="Wake up" @bind-Time="_time" />
+    <TimePicker Text="Start" ShowsSeconds="true" @bind-Time="_start" />
+    <DurationPicker Text="Pause" Units="DurationUnits.MinutesSeconds" @bind-Duration="_pause" />
+    <DurationPicker Text="Nap" Units="DurationUnits.HoursMinutes" @bind-Duration="_nap" />
+    <Label>@FormattableString.Invariant($"{_date:yyyy-MM-dd} {_time:HH:mm:ss} {_start:HH:mm:ss} {_pause:c} {_nap:c}")</Label>
+</List>
+
+@code {
+    private DateOnly _date = new(2026, 5, 3);
+    private TimeOnly _time = new(6, 45);
+    private TimeOnly _start = new(9, 0);
+    private TimeSpan _pause = TimeSpan.FromSeconds(90);
+    private TimeSpan _nap = TimeSpan.FromMinutes(20);
+}
