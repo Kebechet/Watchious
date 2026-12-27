@@ -36,7 +36,32 @@ public sealed class MacChecks(ICommandRunner runner, DoctorSettings settings, st
 
         if (settings.IsForRealAppleWatch)
         {
-            yield return CheckSigning(SigningDescription.Parse(result.Output));
+            var signing = SigningDescription.Parse(result.Output);
+            if (settings.Watch is not null && signing.Watch is null)
+            {
+                yield return CheckResult.Failed(_area, $"the Mac knows no Apple Watch '{settings.Watch}', which WatchiousDevice names. Pair it with Xcode (Window > Devices and Simulators), and find its UDID with: xcrun devicectl list devices");
+                yield break;
+            }
+
+            yield return CheckSigning(signing, new SigningRequest
+            {
+                BundleIdentifier = settings.BundleIdentifier,
+                Provision = settings.CodesignProvision,
+                Key = settings.CodesignKey,
+                Watch = signing.Watch,
+                Entitlements = settings.Entitlements,
+            });
+            foreach (var extension in settings.Extensions)
+            {
+                yield return CheckSigning(signing, new SigningRequest
+                {
+                    BundleIdentifier = extension.BundleIdentifier,
+                    Provision = extension.Provision,
+                    ProvisionProperty = ExtensionSettings.ProvisionProperty,
+                    Key = settings.CodesignKey,
+                    Watch = signing.Watch,
+                });
+            }
         }
     }
 
@@ -44,14 +69,14 @@ public sealed class MacChecks(ICommandRunner runner, DoctorSettings settings, st
     {
         var globalJson = GlobalJson.Find(Path.GetDirectoryName(settings.Project)!);
         var describeSigning = settings.IsForRealAppleWatch ? await File.ReadAllTextAsync(settings.SigningScript) : null;
-        var isProfileFile = settings.CodesignProvision?.Contains('/') == true;
+        var profileFiles = settings.Extensions.Select(extension => extension.Provision).Prepend(settings.CodesignProvision).Where(provision => provision?.Contains('/') == true);
         var script = $"""
             WATCHIOUS_DOTNET={Quote(isMac ? settings.DotNet : settings.RemoteDotNet)}
             WATCHIOUS_FRAMEWORK={Quote(_dotNetVersion)}
             WATCHIOUS_GLOBAL_JSON={Quote(globalJson?.Content)}
             WATCHIOUS_ANDROID={(settings.TargetFrameworkOf("android") is null ? "false" : "true")}
             WATCHIOUS_DESCRIBE_SIGNING={Quote(describeSigning)}
-            WATCHIOUS_PROFILE={Quote(isProfileFile ? settings.CodesignProvision : null)}
+            WATCHIOUS_PROFILES={Quote(string.Join('\n', profileFiles))}
             WATCHIOUS_WATCH={Quote(settings.Watch)}
             {await File.ReadAllTextAsync(settings.MacScript)}
             """.ReplaceLineEndings("\n");
@@ -220,21 +245,8 @@ public sealed class MacChecks(ICommandRunner runner, DoctorSettings settings, st
         }
     }
 
-    private CheckResult CheckSigning(SigningDescription mac)
+    private CheckResult CheckSigning(SigningDescription mac, SigningRequest request)
     {
-        var request = new SigningRequest
-        {
-            BundleIdentifier = settings.BundleIdentifier,
-            Provision = settings.CodesignProvision,
-            Key = settings.CodesignKey,
-            Watch = mac.Watch,
-            Entitlements = settings.Entitlements,
-        };
-        if (settings.Watch is not null && mac.Watch is null)
-        {
-            return CheckResult.Failed(_area, $"the Mac knows no Apple Watch '{settings.Watch}', which WatchiousDevice names. Pair it with Xcode (Window > Devices and Simulators), and find its UDID with: xcrun devicectl list devices");
-        }
-
         var choice = SigningPicker.Pick(request, mac, time.GetUtcNow());
         if (choice.Problem is null)
         {

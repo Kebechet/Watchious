@@ -19,6 +19,9 @@ public sealed record SigningSettings
     /// <summary>The profile of the iPhone app that embeds this watch app: the watch app's has to be of the same kind.</summary>
     public string? CompanionProvision { get; init; }
 
+    /// <summary>The app's extensions, each with a profile of its own.</summary>
+    public IReadOnlyList<ExtensionSettings> Extensions { get; init; } = [];
+
     /// <summary>WatchiousDevice: a UDID or a name.</summary>
     public string? Watch { get; init; }
 
@@ -59,6 +62,7 @@ public sealed record SigningSettings
             ContainerBundleIdentifier = file.Get("container-bundle-identifier"),
             ContainerProvision = file.Get("container-provision"),
             CompanionProvision = file.Get("companion-provision"),
+            Extensions = [.. file.GetAll("extension").Select(ExtensionSettings.Parse)],
             Watch = file.Get("watch"),
             Entitlements = file.Get("entitlements"),
             MinimumWatchOSVersion = file.Get("minimum-watchos"),

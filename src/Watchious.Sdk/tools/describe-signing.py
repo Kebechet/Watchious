@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Prints what this Mac can sign a watch app with, one key=JSON line each: its signing certificates, the installed
-provisioning profiles, the watch's UDID and the entitlements that the app asks for. Watchious.Doctor chooses among them, for
-a build and for the doctor.
+provisioning profiles, the watch's UDID and the entitlements that the app and its extensions ask for. Watchious.Doctor chooses
+among them, for a build and for the doctor.
 
-    describe-signing.py [--profile <.mobileprovision>]... [--watch <UDID or name>] [--entitlements <plist>]"""
+    describe-signing.py [--profile <.mobileprovision>]... [--watch <UDID or name>] [--entitlements <plist>]..."""
 import argparse
 import base64
 import glob
@@ -100,7 +100,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--profile", action="append", default=[])
     parser.add_argument("--watch", default="")
-    parser.add_argument("--entitlements", default="")
+    parser.add_argument("--entitlements", action="append", default=[])
     options = parser.parse_args()
     for identity in identities():
         emit("identity", identity)
@@ -108,9 +108,9 @@ def main():
         emit("profile", profile)
     if options.watch:
         emit("watch", udid_of(options.watch))
-    if options.entitlements:
-        with open(options.entitlements, "rb") as file:
-            emit("entitlements", sorted(plistlib.load(file)))
+    for path in options.entitlements:
+        with open(path, "rb") as file:
+            emit("entitlements", {"path": path, "keys": sorted(plistlib.load(file))})
 
 
 main()

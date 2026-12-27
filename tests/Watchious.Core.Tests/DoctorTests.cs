@@ -324,6 +324,33 @@ public sealed class DoctorTests : IDisposable
     }
 
     [Fact]
+    public async Task ForARealAppleWatch_LooksForAProfileOfEachExtension()
+    {
+        // Arrange
+        _commands.Mac = DescribeMac() + $$"""
+            identity={"fingerprint":"0123","name":"Apple Development: Me (TEAM123456)"}
+            profile={"path":"/a","uuid":"A1","name":"Watch","applicationIdentifier":"TEAM123456.{{BundleIdentifier}}","prefix":"TEAM123456","expires":"2027-06-01T00:00:00Z","allowsDebugging":true,"devices":[],"certificates":["0123"],"entitlements":[]}
+            profile={"path":"/profiles/b","uuid":"B1","name":"Widgets","applicationIdentifier":"TEAM123456.{{BundleIdentifier}}.Widgets","prefix":"TEAM123456","expires":"2027-06-01T00:00:00Z","allowsDebugging":true,"devices":[],"certificates":["0123"],"entitlements":[]}
+
+            """;
+
+        // Act
+        var results = await CheckAsync(Settings() with
+        {
+            RemoteMac = Mac,
+            RuntimeIdentifier = "ios-arm64",
+            Extensions = [new($"{BundleIdentifier}.Widgets", "/profiles/b", null), new($"{BundleIdentifier}.Other", null, null)],
+        });
+
+        // Assert
+        results[^3].Text.ShouldStartWith("provisioning profile 'Watch'");
+        results[^2].Text.ShouldStartWith("provisioning profile 'Widgets'");
+        results[^1].Outcome.ShouldBe(CheckOutcome.Failed);
+        results[^1].Text.ShouldStartWith($"none of the Mac's 2 provisioning profiles is for {BundleIdentifier}.Other");
+        _commands.Started.Single(command => command.FileName == "ssh").Input.ShouldNotBeNull().ShouldContain("WATCHIOUS_PROFILES='/profiles/b'\n");
+    }
+
+    [Fact]
     public async Task ForAnAppleWatchThatTheMacDoesNotKnow_Fails()
     {
         // Arrange

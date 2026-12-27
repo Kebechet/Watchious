@@ -61,6 +61,19 @@
     <WatchiousWatchOSHostSource Include="..\Watchious.Samples.NativeViews\watchOS\*.swift" NativeViewSource="ChartViews" />
   </ItemGroup>
 
+  <!-- The counter on the Apple Watch's face and in its Smart Stack. A real watch needs an App Group and a provisioning profile of
+       its own for the widget: -p:WithWidget=false leaves it out. -->
+  <PropertyGroup>
+    <WithWidget Condition="'$(WithWidget)' == ''">true</WithWidget>
+    <!-- The app and its widget have the same App Group. -->
+    <CodesignEntitlements Condition="'$(CodesignEntitlements)' == '' And '$(WithWidget)' == 'true'">Platforms/watchOS/Widgets/Entitlements.plist</CodesignEntitlements>
+  </PropertyGroup>
+  <ItemGroup>
+    <WatchiousWatchOSExtension Include="Platforms/watchOS/Widgets" Condition="'$(WithWidget)' == 'true'" />
+    <WatchiousWatchOSHostSource Include="Platforms/watchOS/CounterWidget.swift" />
+    <_WatchiousRemoteProperty Include="WithWidget" Value="$(WithWidget)" />
+  </ItemGroup>
+
   <!-- The app's name in the other languages of its texts (Watchious.Samples.Counter, Resources). -->
   <ItemGroup>
     <WatchiousApplicationTitle Include="Počítadlo Watchious" Language="sk" />

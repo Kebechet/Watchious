@@ -94,7 +94,7 @@ and shows every control and watch API.
 | Where | What doesn't work | What to do |
 |---|---|---|
 | Both | HTML, CSS, JavaScript, and Blazor component libraries made of them | Watchious's own [controls](#controls), or [a view of your own](#native-views) in SwiftUI and Compose |
-| Apple Watch | Complications and Smart Stack widgets | Planned: https://github.com/Kebechet/Watchious/issues/60, https://github.com/Kebechet/Watchious/issues/61, https://github.com/Kebechet/Watchious/issues/62 |
+| Apple Watch | Complications and Smart Stack widgets in C# | [A widget of your own in Swift](docs/system-integration.md#complications-and-widgets-on-an-apple-watch), which the build puts into the app, until https://github.com/Kebechet/Watchious/issues/61 and https://github.com/Kebechet/Watchious/issues/62 |
 | Wear OS | A control or a service for Tiles and complications | [A service of your own in C#](docs/system-integration.md#wear-os-tiles-complications-and-ongoing-activities-in-c), until https://github.com/Kebechet/Watchious/issues/61 and https://github.com/Kebechet/Watchious/issues/62 |
 | Both | Watch faces | Planned: https://github.com/Kebechet/Watchious/issues/80 |
 | Both | A control for a map | Planned: https://github.com/Kebechet/Watchious/issues/143. Until then [a view of your own](#native-views) |
@@ -2386,7 +2386,8 @@ CI calls each of these frameworks in the watchOS simulator, with every change an
 - ⚠️ **The bindings are made for the iPhone, so they also have APIs that a watch lacks.** The build warns about each one that the app
   calls ([`WATCHIOUS035`](docs/troubleshooting.md#watchious035)).
 - **A framework for Swift only**, such as WidgetKit, or one without bindings, such as WatchKit, needs a little Swift: a
-  [native view](#native-views) or a [host extension](#system-callbacks-for-your-own-package).
+  [native view](#native-views), a [host extension](#system-callbacks-for-your-own-package), or for complications and widgets [an
+  extension of the app](docs/system-integration.md#complications-and-widgets-on-an-apple-watch).
 - **A NuGet package with native code** works on an Apple Watch when it brings a static library for iOS
   (`runtimes/ios-arm64/native/*.a`): the build relabels it for watchOS. ⚠️ An iOS framework (`.framework`, `.xcframework`) isn't linked.
 
@@ -3771,6 +3772,8 @@ dotnet run -f net10.0-watchos -r ios-arm64 --device <UDID> -p:WatchiousAutomatic
   UUID or name). `Automatic` is the same as leaving them out.
 - **An App Store package** (`BuildIpa`) takes App Store profiles the same way, for the watch app and for the iPhone stub around it
   (`WatchiousContainerProvision`). Xcode doesn't make these.
+- **An extension with the app's [widgets](docs/system-integration.md#complications-and-widgets-on-an-apple-watch)** has a profile of its
+  own, for its own App ID. The build looks for it the same way, or takes the one that `WatchiousExtensionProvision` names.
 - **From Windows** the Mac chooses, so nothing changes. ⚠️ The Mac's keychain is locked for a login over ssh: set
   `WatchiousRemoteBeforeBuild` to a command that unlocks it, such as a script on the Mac with `security unlock-keychain`.
 
@@ -4131,13 +4134,12 @@ Smart Stack widgets and watch faces: [Outside the app's pages](docs/system-integ
     or a number of reps, not only scroll a list or turn a `Picker`: `DigitalCrownRotation`, on SwiftUI's
     `digitalCrownRotation` and Compose's `onRotaryScrollEvent`, one crown step per value step, clockwise up. Works on
     an Apple Watch SE 3 and on the Wear OS emulator.
-13. **Complications, Tiles and Smart Stack widgets** (postponed). The system draws these surfaces, not the app, so
-    the renderer can't draw them. The plan: build and sign an app's own WidgetKit extension on watchOS
-    (https://github.com/Kebechet/Watchious/issues/60), data-only complications fed from C# and drawn by platform
+13. **Complications, Tiles and Smart Stack widgets.** The system draws these surfaces, not the app, so
+    the renderer can't draw them. Today an app writes them itself: on an Apple Watch as a widget in Swift, whose
+    extension the build compiles, signs and puts into the app, and on Wear OS as a Tile or complication in C#
+    ([how](docs/system-integration.md)). The plan: data-only complications fed from C# and drawn by platform
     templates (https://github.com/Kebechet/Watchious/issues/61), and Tile and Smart Stack cards from C# templates
-    (https://github.com/Kebechet/Watchious/issues/62). Today the build can't add a WidgetKit extension
-    to an Apple Watch app, and on Wear OS an app writes its Tile or complication itself, in C#
-    ([how](docs/system-integration.md)).
+    (https://github.com/Kebechet/Watchious/issues/62).
 14. **Watch faces** (postponed, the way is still to be found). Neither platform runs an app's code on a watch face:
     watchOS doesn't let apps make watch faces, and Wear OS watch faces use Watch Face Format, a declarative format.
     One way to try on Wear OS is generating Watch Face Format from the app's project at build time, and installing it
