@@ -17,7 +17,9 @@ internal static class Watch
 
     public static void AddTests(DeviceTestRunner runner)
     {
-        runner.Add<BackupRulesTests>();
+        runner
+            .Add<BackupRulesTests>()
+            .Add<TextToSpeechTests>();
     }
 
     public static void Write(string line)

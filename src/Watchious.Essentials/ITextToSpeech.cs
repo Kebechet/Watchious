@@ -5,8 +5,8 @@ namespace Watchious.Essentials;
 /// the text has been spoken; cancelling stops the speech and cancels the task.
 /// </summary>
 /// <remarks>
-/// A watch without a speech engine throws FeatureNotSupportedException. Wear OS speaks at most 4,000 characters at a time and
-/// throws ArgumentException for a longer text (<see href="https://github.com/Kebechet/Watchious/issues/31" />).
+/// A watch without a speech engine throws FeatureNotSupportedException. Texts are spoken one after another, in the order of the
+/// calls. Cancelling one stops all of them.
 /// </remarks>
 public interface ITextToSpeech
 {
