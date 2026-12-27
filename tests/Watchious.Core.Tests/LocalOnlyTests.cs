@@ -54,7 +54,7 @@ public class LocalOnlyTests
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        await using var server = WatchiousPreview.Start(CounterApp.CreateWatchiousApp, new WatchiousPreviewOptions { Url = "http://127.0.0.1:0", OpenBrowser = false });
+        await using var server = WatchiousPreview.Start(SampleApp.CreateOnNewWatch, new WatchiousPreviewOptions { Url = "http://127.0.0.1:0", OpenBrowser = false });
         await server.StartAsync(cancellationToken);
         using var socket = new ClientWebSocket();
         socket.Options.SetRequestHeader("Origin", "https://evil.example");
@@ -71,7 +71,7 @@ public class LocalOnlyTests
     {
         // Arrange: DNS rebinding points evil.example at this computer, so the browser sends that name.
         var cancellationToken = TestContext.Current.CancellationToken;
-        await using var server = WatchiousPreview.Start(CounterApp.CreateWatchiousApp, new WatchiousPreviewOptions { Url = "http://127.0.0.1:0", OpenBrowser = false });
+        await using var server = WatchiousPreview.Start(SampleApp.CreateOnNewWatch, new WatchiousPreviewOptions { Url = "http://127.0.0.1:0", OpenBrowser = false });
         await server.StartAsync(cancellationToken);
         using var client = new HttpClient();
         using var request = new HttpRequestMessage(HttpMethod.Get, server.Urls.First() + "/");
@@ -107,7 +107,7 @@ public class LocalOnlyTests
     {
         // Arrange
         var cancellationToken = TestContext.Current.CancellationToken;
-        await using var server = WatchiousPreview.Start(CounterApp.CreateWatchiousApp, new WatchiousPreviewOptions { Url = "http://127.0.0.1:0", OpenBrowser = false });
+        await using var server = WatchiousPreview.Start(SampleApp.CreateOnNewWatch, new WatchiousPreviewOptions { Url = "http://127.0.0.1:0", OpenBrowser = false });
         await server.StartAsync(cancellationToken);
         using var socket = new ClientWebSocket();
         await socket.ConnectAsync(new Uri(WebSocketUrl(server.Urls.First()) + "/session"), cancellationToken);
