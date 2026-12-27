@@ -247,7 +247,6 @@ public class PreviewTests
         await LoadEverythingAsync(server, "/token/");
     }
 
-    // The page's script and styles, and the icon font that these name: they have to be there without a connection, too.
     [Fact]
     public async Task Session_SendsWhatTheWatchFacesShow()
     {
@@ -274,6 +273,7 @@ public class PreviewTests
         entry.GetProperty("text").GetProperty("text").GetString().ShouldNotBeNullOrEmpty();
     }
 
+    // The page's script and styles, and the icon font that these name: they have to be there without a connection, too.
     private static async Task LoadEverythingAsync(WebApplication server, string path)
     {
         var cancellationToken = TestContext.Current.CancellationToken;
