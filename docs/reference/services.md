@@ -18,6 +18,7 @@ An app gets them from dependency injection, in a page with `@inject`.
 | `IDialogService` | `alert`, `confirmationDialog` and sheets | `AlertDialog`, `ConfirmationDialog` and the system's text input |
 | `ITheme` | the colors of the controls | Material's `ColorScheme`, with the watch face's own colors when the app wants them |
 | `IPageState` | `UserDefaults` | the activity's saved state |
+| `ICanvas` | SwiftUI's `Canvas` | Compose's `DrawScope` |
 | `IHealthService`, `IHealthWorkoutService` | HealthKit: `HKWorkoutSession` with `HKLiveWorkoutBuilder` | Health Services' `ExerciseClient` in a foreground service |
 | `IHeartRateService` | HealthKit, each heart rate that the watch records | Health Services, live |
 | `IPhoneMessaging`, `IPhoneFileTransfer` | WatchConnectivity | the Wearable Data Layer |
@@ -42,5 +43,5 @@ Watchious calls these, some of them while no page is open or in an app that the 
 - `IPushHandler`: a push from the app's server.
 - `IComplicationProvider`: what a complication shows.
 - `IGlanceCardProvider`: what a Tile, or a card in the Smart Stack, shows.
-- `IDrawable`, on an `ICanvas`: the picture of a `GraphicsView`.
+- `IDrawable`: the picture of a `GraphicsView`, which it draws on the `ICanvas` it gets.
 - `IPage`: a base class for pages, when an app doesn't want `PageBase`.

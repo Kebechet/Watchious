@@ -85,6 +85,10 @@ public class GoldenTests
     [MemberData(nameof(ScenarioNames))]
     public async Task Renderer_SendsWhatIsRecorded(string scenario)
     {
+        // Arrange
+        // Charts and dates write their times as the computer does.
+        CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
+
         // Act
         var host = await Scenarios[scenario]();
 
