@@ -25,6 +25,7 @@ internal enum HealthKitTypes
     DistancePaddleSports = 1 << 10,
     DistanceRowing = 1 << 11,
     DistanceSkatingSports = 1 << 12,
+    FlightsClimbed = 1 << 13,
 }
 
 // The same pairs as Kebechet.Maui.Health's, so that a phone app reads the type that the watch recorded, except for a stationary

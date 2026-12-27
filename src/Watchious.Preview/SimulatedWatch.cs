@@ -15,7 +15,7 @@ internal sealed class SimulatedWatch(PreviewWatch watch, SimulatedMovement movem
     {
         var now = movement.Read();
         var location = watch.Settings.IsPositionFound ? now.ToLocation(clock.GetUtcNow(), Accuracy) : null;
-        return new SimulatedUser(now.HeartRate, now.Distance, now.Speed, location);
+        return new SimulatedUser(now.HeartRate, now.Distance, now.Steps, now.Speed, location);
     }
 
     public IDisposable Every(TimeSpan interval, Action tick)

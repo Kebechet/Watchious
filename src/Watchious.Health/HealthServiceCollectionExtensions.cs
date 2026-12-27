@@ -47,14 +47,17 @@ public static class HealthServiceCollectionExtensions
         {
             var backend = CreateBackend(provider, options);
             var events = provider.GetRequiredService<WatchEvents>();
+            var lifecycle = provider.GetRequiredService<IAppLifecycle>();
+            var timeProvider = provider.GetService<TimeProvider>();
             return new HealthService(
                 backend,
                 events,
                 backend.KeepsWorkouts ? EndedWorkouts.InAppData(provider, events) : new EndedWorkouts(provider, events),
-                new HeartRateService(backend, provider.GetRequiredService<IAppLifecycle>(), events, provider),
+                new HeartRateService(backend, lifecycle, events, provider),
+                new DailyTotalsService(backend, lifecycle, events, timeProvider),
                 backend.KeepsWorkouts ? FileWorkoutStore.InAppData() : null,
                 backend.KeepsWorkouts ? RouteFiles.InAppData() : null,
-                provider.GetService<TimeProvider>());
+                timeProvider);
         });
         // Started with the app, not when a page first asks for it: a workout that still runs has to be picked up soon, and one
         // that ended while the app was gone waits for its IWorkoutHandler.
@@ -124,7 +127,7 @@ internal sealed class HealthStartup(IServiceProvider services) : IHostedService
 }
 
 // Where no health sensors exist, such as in a test on a computer.
-internal sealed class UnavailableHealthBackend : IHealthBackend, IHeartRateBackend
+internal sealed class UnavailableHealthBackend : IHealthBackend, IHeartRateBackend, IDailyTotalsBackend
 {
     public bool IsSupported => false;
 
@@ -139,6 +142,8 @@ internal sealed class UnavailableHealthBackend : IHealthBackend, IHeartRateBacke
     public string? DataOrigin => null;
 
     public IHeartRateBackend HeartRate => this;
+
+    public IDailyTotalsBackend Today => this;
 
     public Action<double, DateTimeOffset>? HeartRateReceived { get; set; }
 
@@ -228,5 +233,20 @@ internal sealed class UnavailableHealthBackend : IHealthBackend, IHeartRateBacke
     public Task StartInBackgroundAsync(Func<IReadOnlyList<HeartRateSample>, Task> received)
     {
         return Task.CompletedTask;
+    }
+
+    public Task<IReadOnlyCollection<DailyTotal>> GetSupportedAsync()
+    {
+        return Task.FromResult<IReadOnlyCollection<DailyTotal>>([]);
+    }
+
+    public Task<bool> RequestPermissionAsync(IReadOnlyCollection<DailyTotal> totals, CancellationToken cancellationToken)
+    {
+        return Task.FromResult(false);
+    }
+
+    public Task StartAsync(IReadOnlyCollection<DailyTotal> totals, Action<DailyTotalsReading> received)
+    {
+        throw new PlatformNotSupportedException("The daily totals need a watch's health sensors.");
     }
 }

@@ -144,6 +144,7 @@ Without the two labels the app has the name that `ApplicationTitle` in the proje
 - Workouts with calories, distance, pace and route, that survive the end of the app's process and go to the phone. The heart rate without a workout
   (https://github.com/Kebechet/Watchious/issues/65, https://github.com/Kebechet/Watchious/issues/66, https://github.com/Kebechet/Watchious/issues/67,
   https://github.com/Kebechet/Watchious/issues/135, https://github.com/Kebechet/Watchious/issues/136, https://github.com/Kebechet/Watchious/issues/137).
+- `IHealthService.Today`: the steps, the distance, the floors and the energy since midnight (https://github.com/Kebechet/Watchious/issues/138).
 - Phone messages that wait for the phone and reach a closed app, files and objects (https://github.com/Kebechet/Watchious/issues/152,
   https://github.com/Kebechet/Watchious/issues/156).
 - Logs in logcat and Apple's unified log, through `ILogger` (https://github.com/Kebechet/Watchious/issues/93).

@@ -29,6 +29,7 @@ internal sealed partial class HealthKitBackend : IHealthBackend, IDisposable
         _logger = logger;
         _current = this;
         HeartRate = new HealthKitHeartRate(RunAsync, logger);
+        Today = new HealthKitDailyTotals(RunAsync, AskToReadAsync, logger);
         SetCallbacks(&OnHeartRate, &OnMetrics, &OnLocations, &OnCompleted, &OnWorkoutState, &OnWorkoutEnded);
     }
 
@@ -45,6 +46,8 @@ internal sealed partial class HealthKitBackend : IHealthBackend, IDisposable
     public string? DataOrigin { get; } = BundleIdentifier();
 
     public IHeartRateBackend HeartRate { get; }
+
+    public IDailyTotalsBackend Today { get; }
 
     public Action<double, DateTimeOffset>? HeartRateReceived { get; set; }
 
@@ -82,6 +85,11 @@ internal sealed partial class HealthKitBackend : IHealthBackend, IDisposable
         var share = permissions.Any(permission => permission.HealthDataType == HealthDataType.ExerciseSession) ? HealthKitTypes.Workouts : HealthKitTypes.None;
         var isScreenShown = await RunAsync(token => RequestAuthorization(read, share, token)).WaitAsync(cancellationToken);
         return new PermissionAnswer(isScreenShown != 0);
+    }
+
+    private Task AskToReadAsync(HealthKitTypes types, CancellationToken cancellationToken)
+    {
+        return RunAsync(token => RequestAuthorization(types, HealthKitTypes.None, token)).WaitAsync(cancellationToken);
     }
 
     public void EnsureBackgroundReadDeclared()

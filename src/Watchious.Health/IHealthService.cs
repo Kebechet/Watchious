@@ -21,6 +21,9 @@ public interface IHealthService
     /// <summary>The heart rate without a workout.</summary>
     IHeartRateService HeartRate { get; }
 
+    /// <summary>What the user did today, such as the steps.</summary>
+    IDailyTotalsService Today { get; }
+
     /// <summary>Asks the user to allow health data.</summary>
     /// <remarks>For HealthDataType.ExerciseSession, HeartRate, ActiveCaloriesBurned and Steps.</remarks>
     /// <param name="healthPermissions">What the app wants to read or write.</param>

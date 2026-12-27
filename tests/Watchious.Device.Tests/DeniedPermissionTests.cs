@@ -44,6 +44,18 @@ public sealed class DeniedPermissionTests(
         Assert.False(pedometer.IsMonitoring);
     }
 
+    public async Task TodaysTotalsAreRefused()
+    {
+        // Arrange
+        var supported = await health.Today.GetSupported();
+        Assert.SkipUnless(supported.Contains(DailyTotal.Steps), "This watch counts no steps.");
+
+        // Assert
+        await Assert.ThrowsAsync<PermissionException>(() => health.Today.Get([DailyTotal.Steps]));
+        await Assert.ThrowsAsync<PermissionException>(() => health.Today.Start([DailyTotal.Steps]));
+        Assert.False(health.Today.IsMonitoring);
+    }
+
     public async Task WorkoutIsRefused()
     {
         // Act

@@ -16,6 +16,7 @@ public sealed class HealthTests(IHealthService health) : IAsyncDisposable
     public async ValueTask DisposeAsync()
     {
         await health.HeartRate.Stop();
+        await health.Today.Stop();
         await health.Activity.End();
     }
 
@@ -108,6 +109,37 @@ public sealed class HealthTests(IHealthService health) : IAsyncDisposable
         finally
         {
             health.HeartRate.HeartRateReceived -= OnHeartRateReceived;
+        }
+    }
+
+    public async Task TodaysTotalsCome()
+    {
+        // Arrange
+        Assert.SkipUnless(Watch.CanAllowHealth, "Only a tap can allow the app to use HealthKit.");
+        var supported = await health.Today.GetSupported();
+        Assert.SkipUnless(supported.Contains(DailyTotal.Steps), "This watch counts no steps.");
+        var isAllowed = await health.Today.RequestPermission(supported);
+        var received = new ConcurrentQueue<DailyTotals>();
+        void OnTotalsReceived(object? sender, DailyTotals totals) => received.Enqueue(totals);
+        health.Today.TotalsReceived += OnTotalsReceived;
+        try
+        {
+            // Act
+            var totals = await health.Today.Get([DailyTotal.Steps]);
+            await health.Today.Start(supported);
+            await Eventually.IsTrueAsync(() => !received.IsEmpty, MeasuringTime);
+            await health.Today.Stop();
+
+            // Assert
+            Assert.True(isAllowed);
+            Assert.NotNull(totals.Steps);
+            Assert.Null(totals.Distance);
+            Assert.Equal(DateOnly.FromDateTime(DateTime.Now), totals.Day);
+            Assert.False(health.Today.IsMonitoring);
+        }
+        finally
+        {
+            health.Today.TotalsReceived -= OnTotalsReceived;
         }
     }
 
