@@ -2,22 +2,22 @@
 @inherits PageBase
 @implements IDisposable
 
-<List Style="style">
+<List Style="style" Refreshing="LoadNewerAsync">
     <Button Text="@($"Style: {style}")" OnClick="ShowNextStyle" />
     <Button Text="Load again" IsEnabled="!isLoading" OnClick="LoadAsync" />
-    @foreach (var (index, run) in (isLoading ? Placeholders : Runs).Index())
+    @foreach (var (index, run) in (isLoading ? placeholders : runs).Index())
     {
         <Card Title="@run.Name" Subtitle="@run.Distance" Time="@run.Day" Icon="Icon.Run" IsPlaceholder="isLoading"
               Description="@(isLoading && index == 0 ? "Loading" : null)" />
     }
-    <Label BackgroundColor="Colors.Teal" IsPlaceholder="isLoading">@(isLoading ? "8 runs" : $"{Runs.Length} runs")</Label>
+    <Label BackgroundColor="Colors.Teal" IsPlaceholder="isLoading">@(isLoading ? "8 runs" : $"{runs.Count} runs")</Label>
 </List>
 
 @code {
     // Of about the size that a run takes.
-    private static readonly Run[] Placeholders = [.. Enumerable.Repeat(new Run("Morning run", "10.0 km", "Monday"), 3)];
+    private readonly List<Run> placeholders = [.. Enumerable.Repeat(new Run("Morning run", "10.0 km", "Monday"), 3)];
 
-    private static readonly Run[] Runs =
+    private readonly List<Run> runs =
     [
         new("Along the river", "10.2 km", "Monday"),
         new("Intervals", "6.4 km", "Wednesday"),
@@ -53,6 +53,13 @@
         // As from a server.
         await Task.Delay(TimeSpan.FromSeconds(3), closed.Token);
         isLoading = false;
+    }
+
+    // The spinner stays until this has ended.
+    private async Task LoadNewerAsync()
+    {
+        await Task.Delay(TimeSpan.FromSeconds(2), closed.Token);
+        runs.Insert(0, new("Evening run", "4.2 km", "Today"));
     }
 
     private sealed record Run(string Name, string Distance, string Day);

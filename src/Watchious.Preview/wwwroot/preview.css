@@ -1434,6 +1434,31 @@ main {
     animation: spin 0.9s linear infinite;
 }
 
+/* At the top of the screen, over a List that is pulled down: it is placed in the page or tab, so it doesn't scroll with the rows. */
+.refresh-indicator {
+    position: absolute;
+    z-index: 1;
+    top: calc(var(--place) * 68px - 40px);
+    left: calc(50% - 20px);
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--surface), #fff 12%);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.refresh-indicator > :is(.ring, .spinner) {
+    box-sizing: border-box;
+    width: 24px;
+    height: 24px;
+}
+
+.ambient .refresh-indicator {
+    display: none;
+}
+
 @keyframes spin {
     to {
         transform: rotate(360deg);

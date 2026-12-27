@@ -7,7 +7,7 @@ struct ListNodeView: View {
 
     var body: some View {
         ScrollViewReader { proxy in
-            List {
+            RefreshableList(node: node, store: store) {
                 ListRows(nodes: node.placedChildren, store: store)
             }
             .modifier(ListStyleModifier(style: node.attribute("Style")))

@@ -394,6 +394,7 @@ const LongPressTime = 500;
 const TouchSlop = 8;
 const SwipeLength = 24;
 const SwipeItemWidth = 56;
+const PullLength = 68;
 
 watch.addEventListener("pointerdown", (event) => {
     const listeners = [...nodes.values()]
@@ -406,7 +407,7 @@ watch.addEventListener("pointerdown", (event) => {
     }
     touch = {
         x: event.clientX, y: event.clientY, listeners, hasMoved: false, isUsed: false, timer: null, swipeView, rowStart: swipeView?.element.pulled ?? 0, isPulling: false,
-        scrollView: horizontalViewAt(event.target), isScrolling: false,
+        scrollView: horizontalViewAt(event.target), isScrolling: false, list: refreshableListAt(event.target), isRefreshing: false,
     };
     const held = listenerTo("longpressed");
     if (held) {
@@ -429,6 +430,11 @@ window.addEventListener("pointermove", (event) => {
             && (canScrollSideways(touch.scrollView, x) || (!isPull && !isPagesOwnSwipe(touch.scrollView, x > 0 ? "Right" : "Left")));
         touch.scrollStart = touch.isScrolling ? touch.scrollView.element.scrolled.scrollLeft + x : 0;
         touch.isPulling = isPull && !touch.isScrolling;
+        touch.isRefreshing = touch.list !== null && !isSideways && y > 0 && event.pointerType !== "touch";
+    }
+    if (touch.isRefreshing) {
+        touch.list.pulled = Math.max(y, 0) / PullLength;
+        moveRefreshIndicator(touch.list);
     }
     if (touch.isScrolling) {
         touch.scrollView.element.scrolled.scrollLeft = touch.scrollStart - x;
@@ -447,6 +453,12 @@ window.addEventListener("pointerup", (event) => {
     if (touch.isScrolling) {
         touch.isScrolling = false;
         touch.isUsed = true;
+        return;
+    }
+    if (touch.isRefreshing) {
+        touch.isRefreshing = false;
+        touch.isUsed = true;
+        releaseList(touch.list);
         return;
     }
     if (touch.isPulling) {
@@ -516,6 +528,56 @@ function canScrollSideways(view, distance) {
     return distance > 0 === isRightToLeft(view) ? offset + shown < length - 1 : offset > 0;
 }
 
+// The List with a Refreshing (List.cs) around what the mouse is on, when a pull down has it load its rows again.
+function refreshableListAt(target) {
+    const list = [...nodes.values()].find((node) => node.type === "List" && node.events.has("refreshing") && node.element.contains(target));
+    return list && list.element.scrollTop <= 0 && isEnabled(list) && !isRefreshing(list) && !target.closest(".list.placeholder") ? list : null;
+}
+
+function releaseList(list) {
+    if (list.pulled >= 1) {
+        list.refreshesBefore = refreshes(list);
+        send(list, "refreshing");
+    }
+    list.pulled = 0;
+    moveRefreshIndicator(list);
+}
+
+function moveRefreshIndicator(list) {
+    const indicators = refreshIndicators(list);
+    if (indicators.length === 0) {
+        list.indicator?.remove();
+    } else if (list.indicator.parentElement !== list.element) {
+        list.element.prepend(list.indicator);
+    }
+}
+
+// How many times C# has loaded the rows again. It has done so once more when it sends another number.
+function refreshes(list) {
+    return attribute(list, "Refreshes") ?? "0";
+}
+
+function isRefreshing(list) {
+    return attribute(list, "IsRefreshing") === "true" || list.refreshesBefore === refreshes(list);
+}
+
+function refreshIndicators(list) {
+    const share = isRefreshing(list) ? 1 : list.pulled ?? 0;
+    if (share === 0) {
+        return [];
+    }
+    if (!list.indicator) {
+        list.indicator = element("div", "refresh-indicator");
+        list.ring = element("div", "ring");
+        list.spinner = element("div", "spinner");
+    }
+    // Beyond the end of the way it follows the mouse more and more slowly.
+    list.indicator.style.setProperty("--place", share <= 1 ? share : 2 - 1 / share);
+    list.indicator.style.setProperty("--fraction", Math.min(share, 1));
+    setChildren(list.indicator, [isRefreshing(list) ? list.spinner : list.ring]);
+    return [list.indicator];
+}
+
 // The SwipeView (SwipeView.cs) whose row has been pulled to the side, and shows its actions there.
 let swipedRow = null;
 
@@ -545,9 +607,9 @@ function pullRow(view, pulled, isAnimated = false) {
     }
 }
 
-// A swipe this far runs the first action.
+// A swipe this far runs the first action, but not on an Apple Watch.
 function isPulledAcross(view) {
-    return Math.abs(view.element.pulled) > view.element.row.offsetWidth * 0.6;
+    return platform === "wearos" && Math.abs(view.element.pulled) > view.element.row.offsetWidth * 0.6;
 }
 
 function settleRow(view) {
@@ -1358,7 +1420,7 @@ function render(node) {
             target.classList.toggle("carousel", attribute(node, "Style") === "Carousel");
             const items = listItems(node);
             const first = items.find(isShown);
-            setChildren(target, items.map((child) => {
+            setChildren(target, refreshIndicators(node).concat(items.map((child) => {
                 // What is shown on the screen's edges takes no row.
                 if (child.type.startsWith("Wear.") || child.type === "ToolbarItem") {
                     return unwrapped(child);
@@ -1376,7 +1438,7 @@ function render(node) {
                     view.element.row = row;
                 }
                 return row;
-            }));
+            })));
             return;
         }
         case "SectionHeader":
@@ -2564,7 +2626,7 @@ function bendRows(list) {
         return;
     }
     const rows = [...area.children]
-        .filter((row) => row.offsetHeight > 0 && !row.matches(".missing-rows, .edge-button"))
+        .filter((row) => row.offsetHeight > 0 && !row.matches(".missing-rows, .edge-button, .refresh-indicator"))
         .map((row) => ({ row, top: row.offsetTop - area.offsetTop - area.scrollTop, height: row.offsetHeight }));
     if (rows.length === 0) {
         return;

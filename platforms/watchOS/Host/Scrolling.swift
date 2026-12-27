@@ -153,9 +153,11 @@ struct StartsAtEndModifier: ViewModifier {
 
 private extension ScrollGeometry {
     func wayToEnd(isHorizontal: Bool) -> CGFloat {
+        // The containerSize has the insets in it for a List, but not for a ScrollView. The visibleRect may be wider than a view that doesn't
+        // cut off its content.
         isHorizontal
-            ? contentSize.width + contentInsets.trailing - containerSize.width - contentOffset.x
-            : contentSize.height + contentInsets.bottom - containerSize.height - contentOffset.y
+            ? contentSize.width - contentInsets.leading - containerSize.width - contentOffset.x
+            : contentSize.height + contentInsets.bottom - visibleRect.maxY
     }
 }
 
