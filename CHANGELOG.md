@@ -42,6 +42,8 @@ These work differently, with the same code:
   as `logo.svg` and `logo.png`, stop the build (https://github.com/Kebechet/Watchious/issues/122).
 - **A `Button` in a stack in a `List`'s row has to be tapped itself** on an Apple Watch. For a row that is one button, put it into the `List`
   without a stack (https://github.com/Kebechet/Watchious/issues/256).
+- **A `Picker` in a `List` is a row on Wear OS too**, which opens the options on a screen of their own. It was a wheel, which it still is with
+  `Style="PickerStyle.Wheel"` (https://github.com/Kebechet/Watchious/issues/130).
 - **A watch on the charger that doesn't charge** is `BatteryState.NotCharging` on Wear OS, and not `Discharging`
   (https://github.com/Kebechet/Watchious/issues/142).
 - **A watch app inside an iPhone app gets the iPhone app's version** (https://github.com/Kebechet/Watchious/issues/154).
@@ -83,6 +85,8 @@ Without the two labels the app has the name that `ApplicationTitle` in the proje
   (https://github.com/Kebechet/Watchious/issues/129).
 - A `ScrollView` with `Orientation="ScrollOrientation.Horizontal"` has its controls beside each other and scrolls to the side, such as a row of
   buttons above a list (https://github.com/Kebechet/Watchious/issues/129).
+- `PickerGroup` puts several `Picker` wheels beside each other, and a `Picker`'s `Style` says whether it is a wheel or a row that opens the
+  options (https://github.com/Kebechet/Watchious/issues/130).
 - `CheckBox`, and `RadioButton` in a `RadioButtonGroup`, also with a text to tap beside the box
   (https://github.com/Kebechet/Watchious/issues/130).
 - `IsPlaceholder` on every control: grey shapes in place of its texts and pictures while the page loads

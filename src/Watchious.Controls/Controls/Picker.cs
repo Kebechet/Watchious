@@ -3,9 +3,9 @@ using Microsoft.AspNetCore.Components.Rendering;
 
 namespace Watchious.Controls;
 
-/// <summary>A wheel of options the crown turns: SwiftUI's Picker on watchOS, Wear OS's Picker.</summary>
+/// <summary>One of several options, on a wheel that the crown turns, or as a row that opens them.</summary>
 /// <remarks>
-/// In a List, watchOS shows it as a row that opens the options instead.
+/// In a List it is such a row, unless its Style says otherwise. A RadioButtonGroup shows a few options as rows of the page itself.
 /// <code>
 /// &lt;Picker Text="Reps" Items="@reps" @bind-SelectedIndex="selected" /&gt;
 /// </code>
@@ -31,6 +31,10 @@ public sealed class Picker : View
     [Parameter]
     public EventCallback<int> SelectedIndexChanged { get; set; }
 
+    /// <summary>Whether it is a wheel or a row that opens the options.</summary>
+    [Parameter]
+    public PickerStyle Style { get; set; }
+
     /// <inheritdoc />
     protected override void BuildRenderTree(RenderTreeBuilder builder)
     {
@@ -39,7 +43,9 @@ public sealed class Picker : View
         builder.AddAttribute(2, nameof(Items), string.Join(ItemSeparator, Items.Select(item => item.ReplaceLineEndings(" "))));
         builder.AddAttribute(3, nameof(SelectedIndex), ProtocolValue.Of(SelectedIndex));
         builder.AddAttribute(4, "onselected", EventCallback.Factory.Create<NativeEventArgs>(this, OnNativeSelectedAsync));
+        builder.AddAttribute(5, nameof(Style), Style == PickerStyle.Automatic ? null : Style.ToString());
         AddViewAttributes(builder);
+        AddTextColor(builder);
         builder.CloseElement();
     }
 

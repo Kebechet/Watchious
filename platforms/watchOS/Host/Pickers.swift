@@ -1,0 +1,106 @@
+import SwiftUI
+
+// Grows with the text size.
+private let wheelHeight: CGFloat = 80
+
+// A Picker (Picker.cs): a wheel, or a row that opens the options.
+struct PickerNode: View {
+    let node: UiNode
+    let store: WatchiousStore
+    @Environment(\.watchiousIsInList) private var isInList
+    @Environment(\.appTheme) private var theme
+    @ScaledMetric(relativeTo: .body) private var height: CGFloat = wheelHeight
+
+    var body: some View {
+        let items = self.items
+        let selection = selection(count: items.count)
+        let selected = items.isEmpty ? nil : items[selection.wrappedValue]
+        let color = node.textColor(in: theme)
+        let picker = Picker(node.attribute("Text") ?? "", selection: selection) {
+            ForEach(items.indices, id: \.self) { index in
+                Text(items[index]).tag(index)
+            }
+        }
+        if isRow {
+            // A Description takes the place of all its texts, also of the chosen one.
+            picker
+                .pickerStyle(.navigationLink)
+                .foregroundStyle(ifSet: color)
+                .accessibilityValue(Text(selected ?? ""), isEnabled: selected != nil && node.attribute("Description") != nil)
+        } else {
+            // A wheel the crown turns under its title, as on Wear OS. SwiftUI's wheel shows the title only while it
+            // has the crown, and a stack gives it almost no height of its own: the choices were a thin bar.
+            VStack(spacing: 2) {
+                if let title = node.attribute("Text"), !title.isEmpty {
+                    WholeWords(title)
+                        // The wheel says it.
+                        .accessibilityHidden(true)
+                }
+                picker
+                    .pickerStyle(.wheel)
+                    .labelsHidden()
+                    .frame(height: node.number("HeightRequest") == nil ? height : nil)
+            }
+            .foregroundStyle(ifSet: color)
+        }
+    }
+
+    private var isRow: Bool {
+        guard node.parent?.type != "PickerGroup" else {
+            return false
+        }
+        switch node.attribute("Style") {
+        case "NavigationLink":
+            return true
+        case "Wheel":
+            return false
+        case "Automatic", nil:
+            return isInList
+        case let style?:
+            reportUnknownValue(style, of: "Style", on: node.type)
+            return isInList
+        }
+    }
+
+    private var items: [String] {
+        guard let items = node.attribute("Items"), !items.isEmpty else {
+            return []
+        }
+        return items.components(separatedBy: "\n")
+    }
+
+    private func selection(count: Int) -> Binding<Int> {
+        Binding(
+            get: { min(max(Int(node.attribute("SelectedIndex") ?? "") ?? 0, 0), max(count - 1, 0)) },
+            set: { index in
+                guard let eventHandlerId = node.eventHandlerId("selected") else {
+                    return
+                }
+                store.dispatch(eventHandlerId, "selected", value: String(index))
+            }
+        )
+    }
+}
+
+// Wheels that share the width equally, and what is between them (PickerGroup.cs).
+struct PickerGroupNode: View {
+    let node: UiNode
+    let store: WatchiousStore
+    @ScaledMetric(relativeTo: .body) private var height: CGFloat = wheelHeight
+
+    var body: some View {
+        // Their texts may take a different number of lines.
+        HStack(alignment: .bottom, spacing: 2) {
+            ForEach(node.placedChildren) { child in
+                if child.type == "Picker" {
+                    NodeView(node: child, store: store)
+                        .frame(maxWidth: .infinity)
+                } else {
+                    NodeView(node: child, store: store)
+                        .frame(height: height)
+                }
+            }
+        }
+        .environment(\.watchiousLayoutParent, .row)
+    }
+}

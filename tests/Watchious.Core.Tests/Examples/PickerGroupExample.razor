@@ -1,0 +1,12 @@
+<PickerGroup>
+    <Picker Text="Reps" Items="_reps" @bind-SelectedIndex="_selectedReps" />
+    <Label>×</Label>
+    <Picker Text="kg" Items="_weights" @bind-SelectedIndex="_selectedWeight" />
+</PickerGroup>
+
+@code {
+    private readonly string[] _reps = ["6", "8", "10", "12"];
+    private readonly string[] _weights = ["20", "22.5", "25", "27.5"];
+    private int _selectedReps = 1;
+    private int _selectedWeight = 2;
+}

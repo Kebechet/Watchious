@@ -1611,6 +1611,77 @@ main {
     width: 100%;
 }
 
+/* A row that opens the options: a Button with two texts. In a List on an Apple Watch the row is its shape. */
+.picker.as-row {
+    position: relative;
+    align-items: stretch;
+    justify-content: center;
+    min-height: 52px;
+    padding: 6px 14px;
+    line-height: 1.2;
+    text-align: var(--start);
+}
+
+.wearos .picker.as-row {
+    border-radius: 26px;
+    background: var(--surface);
+    color: var(--on-surface);
+}
+
+.watchos .list > .row > .picker.as-row {
+    min-height: 24px;
+    padding: 0;
+}
+
+.picker.as-row > .texts {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.picker.as-row .value {
+    overflow-wrap: anywhere;
+    font-size: var(--text-13);
+    font-weight: 400;
+}
+
+.watchos .picker.as-row .value {
+    font-size: var(--text-15);
+}
+
+.picker.as-row > select {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+}
+
+/* Several wheels, and what is between them. */
+.picker-group {
+    display: flex;
+    align-items: flex-end;
+    width: calc(100% - var(--margin-width));
+}
+
+.picker-group > .picker {
+    flex: 1;
+    width: auto;
+    min-width: 0;
+}
+
+.picker-group > .picker > select {
+    min-width: 0;
+    padding-inline: 8px;
+}
+
+/* Beside the wheels, without their texts. */
+.picker-group > :not(.picker) {
+    flex: none;
+    display: flex;
+    align-items: center;
+    min-height: 40px;
+}
+
 .picker select,
 .text-field {
     min-height: 40px;
@@ -3251,7 +3322,7 @@ main.live fieldset {
     -webkit-text-fill-color: transparent;
 }
 
-:is(.placeholder, .placeholder *):is(.icon, .image:not(:has(> .icon)), .progress-view, .gauge, .slider, .stepper, .picker, .native-view) {
+:is(.placeholder, .placeholder *):is(.icon, .image:not(:has(> .icon)), .progress-view, .gauge, .slider, .stepper, .picker:not(.as-row), .native-view) {
     border-color: transparent !important;
     border-radius: 6px;
     background: color-mix(in srgb, currentColor 20%, transparent) !important;
@@ -3277,6 +3348,6 @@ main.live fieldset {
     display: inline-block;
 }
 
-:is(.placeholder, .placeholder *):is(.icon, .image, .progress-view, .gauge, .slider, .stepper, .picker, .native-view) > :not(.icon) {
+:is(.placeholder, .placeholder *):is(.icon, .image, .progress-view, .gauge, .slider, .stepper, .picker:not(.as-row), .native-view) > :not(.icon) {
     visibility: hidden;
 }

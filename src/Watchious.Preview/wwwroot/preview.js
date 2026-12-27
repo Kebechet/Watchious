@@ -1030,6 +1030,8 @@ function createElement(node) {
         case "HStack":
         case "GridRow":
             return element("div", "hstack");
+        case "PickerGroup":
+            return element("div", "picker-group");
         case "ZStack":
             return element("div", "zstack");
         case "Grid":
@@ -1121,9 +1123,10 @@ function createElement(node) {
         case "Picker": {
             const picker = element("label", "picker");
             picker.text = element("span");
+            picker.setting = element("span", "value");
+            picker.texts = element("span", "texts");
             picker.select = element("select");
             picker.select.onchange = () => send(node, "selected", String(picker.select.selectedIndex));
-            picker.append(picker.text, picker.select);
             return picker;
         }
         case "TextField":
@@ -1654,6 +1657,9 @@ function render(node) {
             return;
         case "Picker":
             renderPicker(node);
+            return;
+        case "PickerGroup":
+            setChildren(target, node.children.map((child) => child.element));
             return;
         case "TextField":
         case "Editor":
@@ -3233,7 +3239,7 @@ function applyViewProperties(node) {
     } else {
         showBackground(node, spansRow ? node.wrapper.style : shapeStyle, animation);
     }
-    if (node.type !== "Card" && (ownShapeTypes.has(node.type) || node.type === "Label" || node.type === "LabeledContent")) {
+    if (node.type !== "Card" && (ownShapeTypes.has(node.type) || node.type === "Label" || node.type === "LabeledContent" || node.type === "Picker")) {
         target.classList.toggle("filled", node.background.css !== "");
         style.color = contentColor(attribute(node, "TextColor")) ?? "";
     }
@@ -3338,7 +3344,7 @@ function sidesOutside(row, areaElement, area) {
     const radius = shownWatch.width / 2;
     const edgePadding = 2;
     const shape = row.type === "HorizontalScrollView" ? rowsOf(row)[0]?.type : row.type;
-    const corner = Math.min(ownShapeTypes.has(shape) || shape === toolbarType ? 26 : 4, box.height / 2);
+    const corner = Math.min(ownShapeTypes.has(shape) || shape === toolbarType || isPickerRow(row) ? 26 : 4, box.height / 2);
     const space = innerSpace(row);
     const top = box.top - area.top + areaElement.scrollTop;
     const below = Math.max(areaElement.scrollHeight, shownWatch.height) - top - box.height;
@@ -3447,7 +3453,7 @@ function fillsRow(node) {
     if (!isVisible(node) || attribute(node, "WidthRequest") !== null) {
         return false;
     }
-    if (node.type === "Slider" || node.type === "Stepper" || node.type === "NativeView" || (platform === "watchos" && (node.type === "TextField" || node.type === "Editor"))) {
+    if (node.type === "Slider" || node.type === "Stepper" || node.type === "NativeView" || node.type === "PickerGroup" || (platform === "watchos" && (node.type === "TextField" || node.type === "Editor"))) {
         return true;
     }
     if (node.type === "LabeledContent" || node.type === "NavigationLink") {
@@ -3474,7 +3480,7 @@ function takesAnyWidth(node) {
     if (attribute(node, "WidthRequest") !== null || !isVisible(node)) {
         return false;
     }
-    return ["TextField", "Editor", "Slider", "Stepper", "NativeView", "HorizontalScrollView"].includes(node.type) || isBar(node)
+    return ["TextField", "Editor", "Slider", "Stepper", "NativeView", "HorizontalScrollView", "PickerGroup"].includes(node.type) || isBar(node)
         || (node.type === "Grid" && fillsRow(node)) || (node.type === "HStack" && node.children.some((child) => child.type === "Spacer"))
         || node.children.some(takesAnyWidth);
 }
@@ -3790,8 +3796,19 @@ function showText(node) {
 
 function renderPicker(node) {
     const target = node.element;
-    target.text.textContent = attribute(node, "Text") ?? "";
+    const text = attribute(node, "Text") ?? "";
     const items = attribute(node, "Items") ?? "";
+    const isRow = isPickerRow(node);
+    const chosen = items.split("\n")[Number(attribute(node, "SelectedIndex") ?? 0)] ?? "";
+    // Like a Button with two texts, and the browser's own list of the options over it.
+    target.text.textContent = isRow && text === "" ? chosen : text;
+    target.setting.textContent = text === "" ? "" : chosen;
+    setChildren(target.texts, [target.text, target.setting]);
+    setChildren(target, [isRow ? target.texts : target.text, target.select]);
+    for (const name of ["button", "as-row"]) {
+        target.classList.toggle(name, isRow);
+    }
+    target.select.disabled = !isEnabled(node);
     if (target.items !== items) {
         target.items = items;
         target.select.replaceChildren(...(items === "" ? [] : items.split("\n")).map((item) => {
@@ -3801,6 +3818,22 @@ function renderPicker(node) {
         }));
     }
     target.select.selectedIndex = Number(attribute(node, "SelectedIndex") ?? 0);
+}
+
+// Whether a Picker opens its options, instead of being a wheel, as in both hosts.
+function isPickerRow(node) {
+    if (node.type !== "Picker" || node.parent?.type === "PickerGroup") {
+        return false;
+    }
+    const style = attribute(node, "Style") ?? "Automatic";
+    if (style !== "Automatic") {
+        return style === "NavigationLink";
+    }
+    let around = node.parent;
+    while (around && around.type !== "List") {
+        around = around.parent;
+    }
+    return Boolean(around);
 }
 
 // How a control gets to its new look (View.Animation in C#), with the curves that both hosts have. Null for one that is there at once.

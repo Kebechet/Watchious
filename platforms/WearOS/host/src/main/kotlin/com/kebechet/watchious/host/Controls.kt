@@ -212,6 +212,8 @@ private fun TransformingLazyColumnItemScope.transformed(spec: TransformationSpec
 // Far below the middle of the screen, where the list puts an item by itself. It corrects that to the top.
 private const val TO_TOP = -1_000_000
 
+private fun UiNode.progress(): Float? = attribute("Value")?.toFloatOrNull()
+
 private val RING_SIZE = 48.dp
 private val SPINNER_SIZE = 32.dp
 
@@ -268,95 +270,3 @@ internal fun WatchProgressView(node: UiNode, modifier: Modifier, fillWidth: Modi
     }
 }
 
-private val WHEEL_WIDTH = 120.dp
-private val WHEEL_HEIGHT = 100.dp
-
-// Of the screen's height, so that all of it can be seen at once.
-private const val LARGEST_WHEEL = 0.6f
-
-private fun UiNode.progress(): Float? = attribute("Value")?.toFloatOrNull()
-
-@Composable
-internal fun WatchPicker(node: UiNode, dispatch: EventDispatch, modifier: Modifier) {
-    val items = node.attribute("Items")?.takeIf { it.isNotEmpty() }?.split('\n').orEmpty()
-    if (items.isEmpty()) {
-        return
-    }
-
-    val selectedIndex = (node.attribute("SelectedIndex")?.toIntOrNull() ?: 0).coerceIn(0, items.size - 1)
-    val state = rememberPickerState(
-        initialNumberOfOptions = items.size,
-        initiallySelectedIndex = selectedIndex,
-        shouldRepeatOptions = false,
-    )
-    LaunchedEffect(items.size) { state.numberOfOptions = items.size }
-    LaunchedEffect(selectedIndex) {
-        if (!state.isScrollInProgress && state.selectedOptionIndex != selectedIndex) {
-            state.scrollToOption(selectedIndex)
-        }
-    }
-    // Reported once the wheel settles: while it turns, the selected option passes every option on the way, and
-    // C# answering each of them would move the wheel under the user's finger. Only after a turn: the clamped first
-    // value, or the one the wheel takes when Items shrink, isn't the user's choice, and SwiftUI reports neither.
-    LaunchedEffect(state) {
-        var hasTurned = false
-        snapshotFlow { state.isScrollInProgress to state.selectedOptionIndex }
-            .collect { (isScrolling, index) ->
-                if (isScrolling) {
-                    hasTurned = true
-                } else if (hasTurned) {
-                    hasTurned = false
-                    if (index != node.attribute("SelectedIndex")?.toIntOrNull()) {
-                        node.dispatch("selected", index.toString(), dispatch)
-                    }
-                }
-            }
-    }
-
-    val text = node.attribute("Text")
-    val name = (node.spokenText() ?: text)?.takeIf { it.isNotEmpty() }
-    val wheelHeight = minOf(WHEEL_HEIGHT.withTextSize, LocalConfiguration.current.screenHeightDp.dp * LARGEST_WHEEL)
-    val isEnabled = LocalIsEnabled.current
-    Column(
-        modifier = if (isEnabled) modifier else modifier.alpha(DISABLED_ALPHA),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        if (!text.isNullOrEmpty()) {
-            // The wheel says it.
-            WatchText(text, Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.bodySmall)
-        }
-        // The crown turns the wheel once it is touched (pickerCrown); Picker's own crown handling waits for a focus that a
-        // screen with a scrolling list never gives it.
-        Picker(
-            state = state,
-            contentDescription = { listOfNotNull(name, items.getOrNull(state.selectedOptionIndex)).joinToString(", ") },
-            modifier = Modifier
-                .then(if (node.dimension("WidthRequest") == null) Modifier.width(WHEEL_WIDTH.withTextSize) else Modifier.fillMaxWidth())
-                .then(if (node.dimension("HeightRequest") == null) Modifier.height(wheelHeight) else Modifier.weight(1f))
-                .then(if (isEnabled) Modifier.pickerCrown(PickerDefaults.rotarySnapBehavior(state)) else Modifier)
-                .fadeOutAtTopAndBottom(),
-            // It would draw the theme's background over the options at the top and bottom, whatever is behind the picker.
-            gradientRatio = 0f,
-            userScrollEnabled = isEnabled,
-            rotaryScrollableBehavior = null,
-        ) { optionIndex ->
-            WatchText(items[optionIndex], style = MaterialTheme.typography.titleMedium)
-        }
-    }
-}
-
-private fun Modifier.fadeOutAtTopAndBottom(): Modifier = this
-    .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
-    .drawWithContent {
-        drawContent()
-        drawRect(
-            Brush.verticalGradient(
-                0f to Color.Transparent,
-                PickerDefaults.GradientRatio to Color.Black,
-                1f - PickerDefaults.GradientRatio to Color.Black,
-                1f to Color.Transparent,
-            ),
-            blendMode = BlendMode.DstIn,
-        )
-    }
