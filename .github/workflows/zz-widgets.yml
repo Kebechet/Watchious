@@ -1,0 +1,59 @@
+name: Widgets probe
+on:
+  push:
+    branches: ["experiment/widgets-*"]
+permissions:
+  contents: read
+concurrency:
+  group: widgets-probe
+  cancel-in-progress: true
+jobs:
+  probe:
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - run: sudo xcode-select -s /Applications/Xcode_27.2.app
+      - name: Build the probe
+        run: |
+          set -euo pipefail
+          work="$RUNNER_TEMP/work"
+          app="$RUNNER_TEMP/Probe.app"
+          id=com.kebechet.watchious.counter.watchkitapp
+          mkdir -p "$app/PlugIns" "$work"
+          cp probe/App.entitlements "$work/app.entitlements"
+          plutil -insert application-identifier -string "FAKETEAMID.$id" "$work/app.entitlements"
+          xcrun --sdk watchsimulator swiftc -target arm64-apple-watchos27.0-simulator -parse-as-library -Onone probe/Probe.swift \
+              -Xlinker -sectcreate -Xlinker __TEXT -Xlinker __entitlements -Xlinker "$work/app.entitlements" -o "$app/Probe"
+          cp probe/Info.plist "$app/Info.plist"
+          cp probe/ExtensionInfo.plist "$work/ExtensionInfo.plist"
+          WATCHIOUS_EXTENSION="$PWD/probe/Widgets" WATCHIOUS_EXTENSION_NAME=Widgets WATCHIOUS_EXTENSION_ID=$id.Widgets WATCHIOUS_DISPLAY_NAME=Probe \
+              WATCHIOUS_INFO_PLIST="$work/ExtensionInfo.plist" WATCHIOUS_ENTITLEMENTS="$PWD/probe/App.entitlements" WATCHIOUS_SDK_NAME=watchsimulator \
+              WATCHIOUS_MIN_OS=27.0 WATCHIOUS_CONFIGURATION=Debug WATCHIOUS_WORK_DIR="$work/Widgets" WATCHIOUS_OUTPUT="$work/extensions/Widgets.appex" \
+              bash probe/build-watch-extension.sh
+          cp -R "$work/extensions/Widgets.appex" "$app/PlugIns/"
+          plist="$app/PlugIns/Widgets.appex/Info.plist"
+          for key in CFBundleShortVersionString CFBundleVersion DTPlatformName MinimumOSVersion; do
+              plutil -replace $key -string "$(plutil -extract $key raw "$app/Info.plist")" "$plist"
+          done
+          plutil -replace CFBundleSupportedPlatforms -json '["WatchSimulator"]' "$plist"
+          plutil -replace UIDeviceFamily -json '[4]' "$plist"
+          codesign --force --sign - --timestamp=none "$app/PlugIns/Widgets.appex"
+          codesign --force --sign - --timestamp=none "$app"
+          find "$app" -type f | xargs ls -l
+          plutil -p "$plist"
+      - run: sed -i '' 's/ -retry-tests-on-failure -test-iterations 2//' .github/scripts/watchos-touches.sh
+      - run: bash .github/scripts/watchos-touches.sh "$RUNNER_TEMP/Probe.app" "$RUNNER_TEMP/touches"
+      - if: always()
+        run: |
+          grep -a "^ZZ " "$RUNNER_TEMP/touches/xcodebuild.log" || true
+          xcrun simctl spawn booted log show --last 15m --style compact --predicate 'eventMessage CONTAINS "kebechet" AND (process == "chronod" OR process == "Widgets" OR process == "runningboardd")' > "$RUNNER_TEMP/touches/chronod.txt" 2>&1 || true
+          tail -n 60 "$RUNNER_TEMP/touches/chronod.txt" | cut -c1-300
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: probe
+          path: |
+            ${{ runner.temp }}/touches/pictures
+            ${{ runner.temp }}/touches/xcodebuild.log
+            ${{ runner.temp }}/touches/chronod.txt
