@@ -6,17 +6,23 @@ import XCTest
 final class TouchTests: XCTestCase {
     private let app = XCUIApplication(bundleIdentifier: "com.kebechet.watchious.counter.watchkitapp")
 
-    override func setUp() async throws {
+    // Neither this nor tearDown may be async: a failure would then end the test runner, which doesn't try the test again
+    // (https://developer.apple.com/forums/thread/809989).
+    nonisolated override func setUp() {
         continueAfterFailure = false
     }
 
-    override func tearDown() async throws {
-        takePicture("end")
-        if testRun?.hasSucceeded == false {
-            let tree = XCTAttachment(string: app.debugDescription)
-            tree.name = "tree"
-            tree.lifetime = .keepAlways
-            add(tree)
+    nonisolated override func tearDown() {
+        // XCTest calls it on the main thread.
+        nonisolated(unsafe) let test = self
+        MainActor.assumeIsolated {
+            test.takePicture("end")
+            if test.testRun?.hasSucceeded == false {
+                let tree = XCTAttachment(string: test.app.debugDescription)
+                tree.name = "tree"
+                tree.lifetime = .keepAlways
+                test.add(tree)
+            }
         }
     }
 
@@ -169,21 +175,23 @@ final class TouchTests: XCTestCase {
     // The first one has it before, as nothing on the page scrolls.
     func testTheCrownTurnsTheWheelThatWasTouched() {
         open("/set")
+        let reps = app.otherElements["Reps"].firstMatch
+        let weight = app.otherElements["kg"].firstMatch
+        XCTAssertEqual(reps.value as? String, "10")
 
         waitForTheCrown()
         XCUIDevice.shared.rotateDigitalCrown(delta: 0.3)
         takePicture("turned the first one")
+        waitUntil { reps.value as? String != "10" }
+        XCTAssertEqual(weight.value as? String, "20")
+        let turned = reps.value as? String
+
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.55)).tap()
         waitForTheCrown()
         XCUIDevice.shared.rotateDigitalCrown(delta: 0.3)
         takePicture("turned the touched one")
-        app.buttons["Save"].firstMatch.tap()
-
-        // It says which set was saved, at first 10 × 20 kg.
-        let saved = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS ' × '")).firstMatch
-        XCTAssertTrue(saved.waitForExistence(timeout: 5))
-        XCTAssertFalse(saved.label.hasPrefix("10 × "), saved.label)
-        XCTAssertFalse(saved.label.hasSuffix(" × 20 kg"), saved.label)
+        waitUntil { weight.value as? String != "20" }
+        XCTAssertEqual(reps.value as? String, turned)
     }
 
     // SwiftUI would give it to the first wheel.
