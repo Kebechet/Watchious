@@ -13,7 +13,8 @@ ones and `SwipeView` for a row's actions, `TabView`, `Label`, `Button`, `Toggle`
 package turns each `@page` route into a typed method on `Routes`, so navigation is checked by the compiler. Every
 control has the properties of MAUI's views: `Margin`, `WidthRequest`, `HeightRequest`, `IsVisible`, `IsEnabled`, `Opacity`,
 `InputTransparent`, `BackgroundColor`, `Background`, and `Padding` on those that hold others, and `IsPlaceholder` shows grey
-shapes in its place while the page loads. `ScrollIntoViewAsync` scrolls to any of them. `HorizontalOptions` and
+shapes in its place while the page loads. `ScrollIntoViewAsync` scrolls to any of them, and `IsFocused` gives a control with a
+value the crown. `HorizontalOptions` and
 `VerticalOptions` (`LayoutOptions.Start`, `Center`, `End`, `Fill`) follow MAUI's rules too: a `VStack` places a child by its
 `HorizontalOptions` within its own width, an `HStack` by its `VerticalOptions`, and a page that doesn't scroll by both, its
 content centered otherwise. A page
