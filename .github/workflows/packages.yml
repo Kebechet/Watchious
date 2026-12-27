@@ -447,7 +447,7 @@ jobs:
   test-watchos-host:
     name: Test the watchOS host (macOS)
     runs-on: xcode-27
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
 
