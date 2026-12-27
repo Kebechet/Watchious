@@ -1,0 +1,23 @@
+@* Rows that open the watch's own screens for a date, a time and a duration, in a List and on a page. *@
+@inherits GoldenPage
+
+@if (State.Step < 3)
+{
+    <List>
+        <DatePicker Text="Race day" Date="@(State.Step == 1 ? new(2027, 5, 21) : new(2026, 5, 3))" IsEnabled="@(State.Step != 2)" />
+        <TimePicker Text="Wake up" Time="@(State.Step == 1 ? new(18, 5) : new(6, 45))" BackgroundColor="@(State.Step == 0 ? null : Colors.Khaki)" />
+        <TimePicker Text="Start" Time="@(new(9, 5, 30))" ShowsSeconds="@(State.Step != 1)" />
+        <DurationPicker Text="Pause" Duration="@(State.Step == 1 ? TimeSpan.Zero : TimeSpan.FromSeconds(90))" Units="DurationUnits.MinutesSeconds" />
+        <DurationPicker Text="Marathon" Duration="@(new(3, 59, 5))" BackgroundColor="@(State.Step == 0 ? Colors.DarkSlateBlue : null)" />
+        <TimePicker Time="@(new(22, 0))" />
+        <DurationPicker Text="Loading" IsPlaceholder="true" />
+    </List>
+}
+else
+{
+    <VStack>
+        <DatePicker Text="Race day" Date="@(new(2026, 5, 3))" />
+        <TimePicker Text="Wake up" Time="@(new(6, 45))" BackgroundColor="Colors.Khaki" />
+        <DurationPicker Text="Nap" Duration="@TimeSpan.FromMinutes(80)" Units="DurationUnits.HoursMinutes" />
+    </VStack>
+}

@@ -50,7 +50,7 @@ internal fun Modifier.accessibility(node: UiNode, isSilent: Boolean = false): Mo
 }
 
 // These put their name on a part of theirs.
-private val SPEAKING_THEMSELVES = setOf("Picker", "TextField", "Editor")
+private val SPEAKING_THEMSELVES = setOf("Picker", "TextField", "Editor") + FULL_SCREEN_PICKERS
 
 private val CONTAINERS = setOf("VStack", "HStack", "ZStack", "Grid", "ViewThatFits", "LabeledContent")
 

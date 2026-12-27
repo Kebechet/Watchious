@@ -57,7 +57,7 @@ extension View {
 extension UiNode {
     // These have a shape of their own, which their Background fills.
     var drawsOwnBackground: Bool {
-        ["Button", "IconButton", "Toggle", "CheckBox", "RadioButton", "TextField", "Editor", "NavigationLink", "Card", "Slider"].contains(type)
+        ["Button", "IconButton", "Toggle", "CheckBox", "RadioButton", "TextField", "Editor", "NavigationLink", "Card", "Slider", "DatePicker", "TimePicker", "DurationPicker"].contains(type)
             // Outside of a List only this one is a row.
             || (type == "Picker" && attribute("Style") == "NavigationLink" && parent?.type != "PickerGroup")
     }

@@ -172,6 +172,7 @@ private fun RenderView(node: UiNode, dispatch: EventDispatch, parent: LayoutPare
         "Gauge" -> WatchGauge(node, modifier)
         "Picker" -> WatchPicker(node, dispatch, modifier, fillWidth)
         "PickerGroup" -> WatchPickerGroup(node, dispatch, modifier)
+        "DatePicker", "TimePicker", "DurationPicker" -> FullScreenPicker(node, dispatch, modifier.then(fillWidth))
         "TextField", "Editor" -> WatchTextField(node, dispatch, modifier.then(fillWidth))
         "DigitalCrownRotation" -> WatchDigitalCrownRotation(node, dispatch, modifier.then(fillWidth))
         "Slider" -> WatchSlider(node, dispatch, modifier)
