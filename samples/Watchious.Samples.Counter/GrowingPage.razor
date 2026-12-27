@@ -1,0 +1,22 @@
+@page "/growing/{Seconds}"
+@inherits PageBase
+
+<DigitalCrownRotation @bind-Value="value" From="0" Through="1000" Description="Probe">
+    <Label Style="TextStyle.LargeNumeral">@value</Label>
+</DigitalCrownRotation>
+@foreach (var line in Enumerable.Range(1, lines))
+{
+    <Label>Line @line</Label>
+}
+
+@code {
+    [Parameter] public string Seconds { get; set; } = "";
+    private double value = 500;
+    private int lines;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await Task.Delay(TimeSpan.FromSeconds(int.Parse(Seconds)));
+        lines = 14;
+    }
+}

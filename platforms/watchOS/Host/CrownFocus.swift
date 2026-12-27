@@ -1,4 +1,10 @@
+import OSLog
 import SwiftUI
+
+let zzVariant = ProcessInfo.processInfo.environment["CROWN_VARIANT"] ?? "all"
+func zz(_ text: String) {
+    Logger(subsystem: "zz", category: "zz").notice("ZZ \(zzVariant, privacy: .public) \(text, privacy: .public)")
+}
 
 // What the crown turns on a page or a tab: one of its controls (FocusableView.cs), or else the page, which scrolls.
 //
@@ -19,7 +25,8 @@ final class PageCrown {
     @ObservationIgnored var isTooHigh = false {
         didSet {
             // SwiftUI's ScrollView takes the focus as it comes, without the user.
-            if isTooHigh, !oldValue, owner != nil {
+            zz("isTooHigh \(isTooHigh)")
+            if zzVariant != "none", isTooHigh, !oldValue, owner != nil {
                 takeAgain()
                 scrolledBefore = 0
             }
@@ -119,6 +126,7 @@ final class PageCrown {
     // A finger that scrolls the page takes the focus from the receiver. So does a touch on another control, but that gives this one the
     // crown when the finger leaves it.
     func noticeFocus(_ isFocused: Bool) {
+        zz("focused \(isFocused) owner \(owner != nil)")
         loss?.cancel()
         loss = nil
         guard !isFocused, let owner else {
@@ -140,7 +148,8 @@ final class PageCrown {
 
     private func lose() {
         // A ScrollView that came with new content may take the focus only after a while: then the page hasn't moved.
-        if hasScrolling || isTooHigh && abs(scrolled - scrolledBefore) > 2 {
+        zz("lose, scrolled \(scrolled) before \(scrolledBefore)")
+        if hasScrolling || isTooHigh && (zzVariant != "all" || abs(scrolled - scrolledBefore) > 2) {
             takeAway()
         } else if losses < 3 {
             losses += 1
@@ -318,6 +327,7 @@ struct CrownReceiver: ViewModifier {
         for _ in 0..<40 where held < 3 {
             held = isFocused ? held + 1 : 0
             if held == 0 {
+                zz("takes the focus")
                 isFocused = true
             }
             try? await Task.sleep(for: .milliseconds(100))
