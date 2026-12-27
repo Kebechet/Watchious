@@ -71,6 +71,9 @@ Without the two labels the app has the name that `ApplicationTitle` in the proje
 
 - The build stops at a control or a parameter that doesn't exist, and warns about HTML (https://github.com/Kebechet/Watchious/issues/341) and
   about a `MaterialIcon` that Compose doesn't have (https://github.com/Kebechet/Watchious/issues/355).
+- `Scale`, `Rotation`, `TranslationX` and `TranslationY` on every control, `ScaleToAsync`, `RotateToAsync`, `TranslateToAsync` and
+  `FadeToAsync` to move one from C#, and a `RepeatingAnimation` for a heart that beats or a dot that blinks
+  (https://github.com/Kebechet/Watchious/issues/128).
 - The rows of a `List` on Wear OS get smaller and fainter near the top and bottom of the screen, as in the watch's own apps
   (https://github.com/Kebechet/Watchious/issues/129).
 - Dialogs: alert, action sheet, prompt and confirmations that close by themselves (https://github.com/Kebechet/Watchious/issues/55, https://github.com/Kebechet/Watchious/issues/112).
@@ -158,7 +161,8 @@ Without the two labels the app has the name that `ApplicationTitle` in the proje
   https://github.com/Kebechet/Watchious/issues/287).
 - Wear OS: pages stayed colored on the always-on screen of Wear OS 6 (https://github.com/Kebechet/Watchious/issues/147), an `HStack` hid what
   didn't fit (https://github.com/Kebechet/Watchious/issues/229), `ProgressView` kept its old value (https://github.com/Kebechet/Watchious/issues/244),
-  and a `List` opened at its end (https://github.com/Kebechet/Watchious/issues/241).
+  and a `List` opened at its end (https://github.com/Kebechet/Watchious/issues/241). On Wear OS 5, Material's own controls didn't follow the
+  watch's setting for less motion (https://github.com/Kebechet/Watchious/issues/128).
 - Apple Watch: `IConnectivity` said that there is no network (https://github.com/Kebechet/Watchious/issues/51), an `HttpClient` from
   `AddHttpClient` had none (https://github.com/Kebechet/Watchious/issues/336), the text typed into a `TextField` was lost
   (https://github.com/Kebechet/Watchious/issues/233), and with .NET SDK 11 every `net10.0-watchos` build failed

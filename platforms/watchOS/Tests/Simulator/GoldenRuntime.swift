@@ -287,10 +287,13 @@ final class GoldenRuntime: @unchecked Sendable {
         return settled
     }
 
-    // A ProgressView without a value or a timer turns forever, so there is no picture of it.
+    // A ProgressView without a value or a timer turns forever, so there is no picture of it. Nor is there one of a control that repeats
+    // something or is still on its way.
     private func isSpinning() -> Bool {
         func isSpinning(_ node: UiNode) -> Bool {
-            node.type == "ProgressView" && node.attributes["Value"] == nil && node.attributes["TimerStart"] == nil || node.children.contains(where: isSpinning)
+            node.type == "ProgressView" && node.attributes["Value"] == nil && node.attributes["TimerStart"] == nil
+                || node.attributes["RepeatingAnimation"] != nil || node.attributes["Motion"] != nil
+                || node.children.contains(where: isSpinning)
         }
         return MainActor.assumeIsolated { isSpinning(WatchiousStore.shared.tree.root) }
     }

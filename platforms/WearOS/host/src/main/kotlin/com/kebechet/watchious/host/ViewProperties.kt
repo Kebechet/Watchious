@@ -20,9 +20,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 
-// What every control has in C# (View.cs), in RenderNode's modifier for it, from the outside in: the margin, the size, what TalkBack
-// says (accessibility), its gestures, what hides it on the dimmed screen, the opacity and the background. A container puts its padding
-// inside of that (containerPadding).
+// What every control has in C# (View.cs), in RenderNode's modifier for it, from the outside in: the margin, how it is drawn away from
+// its place (transform) and what it repeats (repeatingAnimation), the size, what TalkBack says (accessibility), its gestures, what hides
+// it on the dimmed screen, the opacity and the background. A container puts its padding inside of that (containerPadding).
 
 // Whether the control and the ones around it are enabled.
 internal val LocalIsEnabled = compositionLocalOf { true }
@@ -33,9 +33,11 @@ internal const val DISABLED_ALPHA = 0.38f
 @Composable
 internal fun UiNode.viewModifier(dispatch: EventDispatch): Modifier {
     val background = if (drawsOwnBackground()) Modifier else drawnBackground("Animation")
-    val opacity = rememberMove(attribute("Opacity")?.toFloatOrNull() ?: 1f, animation(), ::between)
+    val opacity = rememberMove(attribute("Opacity")?.toFloatOrNull() ?: 1f, motion("Opacity"), ::between)
     return Modifier
         .thickness(this, "Margin")
+        .then(transform())
+        .then(repeatingAnimation())
         .requestedSize(this)
         .gestureActions(this, dispatch)
         .accessibility(this, LocalIsSilent.current)

@@ -47,13 +47,15 @@ internal typealias EventDispatch = (eventHandlerId: Long, eventName: String, val
 @Composable
 internal fun WatchiousScreen(root: UiNode, error: HostError?, onDismissError: () -> Unit, dispatch: EventDispatch) {
     val stack = root.children.firstOrNull { it.type == "NavigationStack" }
-    MaterialTheme(colorScheme = appColorScheme(stack), typography = appTypography) {
-        WithFlowDirection(stack) {
-            // UI Automator finds a control by its AutomationId as its resource id.
-            AppScaffold(Modifier.semantics { testTagsAsResourceId = true }) {
-                RenderNodes(root.children, dispatch)
+    WithLessMotion {
+        MaterialTheme(colorScheme = appColorScheme(stack), typography = appTypography) {
+            WithFlowDirection(stack) {
+                // UI Automator finds a control by its AutomationId as its resource id.
+                AppScaffold(Modifier.semantics { testTagsAsResourceId = true }) {
+                    RenderNodes(root.children, dispatch)
+                }
+                ErrorDialog(error, stack?.attribute("ErrorText"), onDismissError)
             }
-            ErrorDialog(error, stack?.attribute("ErrorText"), onDismissError)
         }
     }
 }

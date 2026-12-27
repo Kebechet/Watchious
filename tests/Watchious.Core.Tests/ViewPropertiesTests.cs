@@ -25,7 +25,8 @@ public class ViewPropertiesTests
         [
             nameof(View.HorizontalOptions), nameof(View.VerticalOptions), nameof(View.Margin), nameof(VStack.Padding), nameof(View.WidthRequest),
             nameof(View.HeightRequest), nameof(View.MinimumWidthRequest), nameof(View.MinimumHeightRequest), nameof(View.IsVisible),
-            nameof(View.IsEnabled), nameof(View.Opacity), nameof(View.InputTransparent), nameof(View.Background), "TextColor",
+            nameof(View.IsEnabled), nameof(View.Opacity), nameof(View.InputTransparent), nameof(View.Background), "TextColor", "Transform",
+            "Motion", nameof(View.RepeatingAnimation),
         ];
         control.Attributes.Keys.Intersect(shared).ShouldBeEmpty();
     }

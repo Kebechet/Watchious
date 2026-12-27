@@ -1,0 +1,217 @@
+# Controls that are drawn larger, turned and away from their place, and move there or repeat something.
+> AwAAAAsAAAAAAQEAAAAPAAAATmF2aWdhdGlvblN0YWNrBQEAAAAEAAAAYmFjawEAAAAAAAAAAQIAAAAEAAAAUGFnZQMCAAAABQAAAFJvdXRlAQAAAC8IAQAAAAAAAAACAAAACAAAAAAAAAAAAQAAAAEDAAAABgAAAFZTdGFjawMDAAAABwAAAFNwYWNpbmcCAAAAMTYIAgAAAAAAAAADAAAAAQYAAAAGAAAASFN0YWNrAwYAAAAHAAAAU3BhY2luZwIAAAAyNAgDAAAAAAAAAAYAAAABCAAAAAYAAABIU3RhY2sDCAAAAAcAAABTcGFjaW5nAgAAADI0CAMAAAABAAAACAAAAAELAAAABgAAAEJ1dHRvbgMLAAAABAAAAFRleHQFAAAATW92ZWQDCwAAAAkAAABUcmFuc2Zvcm0KAAAAMC45IC01IDAgMAgDAAAAAgAAAAsAAAABDAAAAAUAAABMYWJlbAMMAAAABQAAAFN0eWxlBAAAAEJvZHkDDAAAAAwAAABXaWR0aFJlcXVlc3QCAAAANDADDAAAAA0AAABIZWlnaHRSZXF1ZXN0AgAAADIwAwwAAAAKAAAAQmFja2dyb3VuZAkAAAAjMDA4MDgwRkYDDAAAAAkAAABUcmFuc2Zvcm0JAAAAMC41IDAgMCAwAwwAAAAJAAAAVGV4dENvbG9yCQAAACNGRkZGRkZGRgMMAAAACAAAAEZvbnRTaXplAgAAADEyAg0AAAAFAAAATGFyZ2UIDAAAAAAAAAANAAAACAYAAAAAAAAADAAAAAEOAAAABQAAAExhYmVsAw4AAAAFAAAAU3R5bGUEAAAAQm9keQMOAAAADAAAAFdpZHRoUmVxdWVzdAIAAAA0MAMOAAAADQAAAEhlaWdodFJlcXVlc3QCAAAAMjADDgAAAAoAAABCYWNrZ3JvdW5kCQAAACNGRkE1MDBGRgMOAAAACQAAAFRleHRDb2xvcgkAAAAjMDAwMDAwRkYDDgAAAAgAAABGb250U2l6ZQIAAAAxMgIPAAAABgAAAFR1cm5lZAgOAAAAAAAAAA8AAAAIBgAAAAEAAAAOAAAAARAAAAAFAAAASW1hZ2UDEAAAAAQAAABJY29uBQAAAEhlYXJ0AxAAAAANAAAASGVpZ2h0UmVxdWVzdAIAAAAyNAgIAAAAAAAAABAAAAABEQAAAAUAAABJbWFnZQMRAAAABAAAAEljb24KAAAATWljcm9waG9uZQMRAAAADQAAAEhlaWdodFJlcXVlc3QCAAAAMjQICAAAAAEAAAARAAAAARIAAAAFAAAASW1hZ2UDEgAAAAQAAABJY29uBwAAAFJlZnJlc2gDEgAAAA0AAABIZWlnaHRSZXF1ZXN0AgAAADI0CAgAAAACAAAAEgAAAA==
+  Reset
+  CreateElement 1 NavigationStack
+  SetEvent 1 back=1
+  CreateElement 2 Page
+  SetAttribute 2 Route=/
+  InsertChild 1[0] 2
+  InsertChild 0[0] 1
+  CreateElement 3 VStack
+  SetAttribute 3 Spacing=16
+  InsertChild 2[0] 3
+  CreateElement 6 HStack
+  SetAttribute 6 Spacing=24
+  InsertChild 3[0] 6
+  CreateElement 8 HStack
+  SetAttribute 8 Spacing=24
+  InsertChild 3[1] 8
+  CreateElement 11 Button
+  SetAttribute 11 Text=Moved
+  SetAttribute 11 Transform=0.9 -5 0 0
+  InsertChild 3[2] 11
+  CreateElement 12 Label
+  SetAttribute 12 Style=Body
+  SetAttribute 12 WidthRequest=40
+  SetAttribute 12 HeightRequest=20
+  SetAttribute 12 Background=#008080FF
+  SetAttribute 12 Transform=0.5 0 0 0
+  SetAttribute 12 TextColor=#FFFFFFFF
+  SetAttribute 12 FontSize=12
+  CreateText 13 "Large"
+  InsertChild 12[0] 13
+  InsertChild 6[0] 12
+  CreateElement 14 Label
+  SetAttribute 14 Style=Body
+  SetAttribute 14 WidthRequest=40
+  SetAttribute 14 HeightRequest=20
+  SetAttribute 14 Background=#FFA500FF
+  SetAttribute 14 TextColor=#000000FF
+  SetAttribute 14 FontSize=12
+  CreateText 15 "Turned"
+  InsertChild 14[0] 15
+  InsertChild 6[1] 14
+  CreateElement 16 Image
+  SetAttribute 16 Icon=Heart
+  SetAttribute 16 HeightRequest=24
+  InsertChild 8[0] 16
+  CreateElement 17 Image
+  SetAttribute 17 Icon=Microphone
+  SetAttribute 17 HeightRequest=24
+  InsertChild 8[1] 17
+  CreateElement 18 Image
+  SetAttribute 18 Icon=Refresh
+  SetAttribute 18 HeightRequest=24
+  InsertChild 8[2] 18
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 VStack Spacing="16"
+|         6 HStack Spacing="24"
+|           12 Label Background="#008080FF" FontSize="12" HeightRequest="20" Style="Body" TextColor="#FFFFFFFF" Transform="0.5 0 0 0" WidthRequest="40"
+|             13 #text "Large"
+|           14 Label Background="#FFA500FF" FontSize="12" HeightRequest="20" Style="Body" TextColor="#000000FF" WidthRequest="40"
+|             15 #text "Turned"
+|         8 HStack Spacing="24"
+|           16 Image HeightRequest="24" Icon="Heart"
+|           17 Image HeightRequest="24" Icon="Microphone"
+|           18 Image HeightRequest="24" Icon="Refresh"
+|         11 Button Text="Moved" Transform="0.9 -5 0 0"
+> AwAAAAMMAAAACQAAAFRyYW5zZm9ybQoAAAAxLjI1IDAgMCAwAwwAAAAGAAAATW90aW9uDwAAAFNjYWxlIExpbmVhciA2MA==
+  SetAttribute 12 Transform=1.25 0 0 0
+  SetAttribute 12 Motion=Scale Linear 60
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 VStack Spacing="16"
+|         6 HStack Spacing="24"
+|           12 Label Background="#008080FF" FontSize="12" HeightRequest="20" Motion="Scale Linear 60" Style="Body" TextColor="#FFFFFFFF" Transform="1.25 0 0 0" WidthRequest="40"
+|             13 #text "Large"
+|           14 Label Background="#FFA500FF" FontSize="12" HeightRequest="20" Style="Body" TextColor="#000000FF" WidthRequest="40"
+|             15 #text "Turned"
+|         8 HStack Spacing="24"
+|           16 Image HeightRequest="24" Icon="Heart"
+|           17 Image HeightRequest="24" Icon="Microphone"
+|           18 Image HeightRequest="24" Icon="Refresh"
+|         11 Button Text="Moved" Transform="0.9 -5 0 0"
+> AwAAAAMMAAAACQAAAFRyYW5zZm9ybQ4AAAAxLjI1IDAgLTEwIDUuNQMMAAAABgAAAE1vdGlvbicAAABTY2FsZSBMaW5lYXIgNjAsIFRyYW5zbGF0aW9uIEVhc2VPdXQgNjA=
+  SetAttribute 12 Transform=1.25 0 -10 5.5
+  SetAttribute 12 Motion=Scale Linear 60, Translation EaseOut 60
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 VStack Spacing="16"
+|         6 HStack Spacing="24"
+|           12 Label Background="#008080FF" FontSize="12" HeightRequest="20" Motion="Scale Linear 60, Translation EaseOut 60" Style="Body" TextColor="#FFFFFFFF" Transform="1.25 0 -10 5.5" WidthRequest="40"
+|             13 #text "Large"
+|           14 Label Background="#FFA500FF" FontSize="12" HeightRequest="20" Style="Body" TextColor="#000000FF" WidthRequest="40"
+|             15 #text "Turned"
+|         8 HStack Spacing="24"
+|           16 Image HeightRequest="24" Icon="Heart"
+|           17 Image HeightRequest="24" Icon="Microphone"
+|           18 Image HeightRequest="24" Icon="Refresh"
+|         11 Button Text="Moved" Transform="0.9 -5 0 0"
+> AwAAAAMOAAAABwAAAE9wYWNpdHkDAAAAMC4zAw4AAAAGAAAATW90aW9uFQAAAE9wYWNpdHkgU3ByaW5nIDYwIDAuNQ==
+  SetAttribute 14 Opacity=0.3
+  SetAttribute 14 Motion=Opacity Spring 60 0.5
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 VStack Spacing="16"
+|         6 HStack Spacing="24"
+|           12 Label Background="#008080FF" FontSize="12" HeightRequest="20" Motion="Scale Linear 60, Translation EaseOut 60" Style="Body" TextColor="#FFFFFFFF" Transform="1.25 0 -10 5.5" WidthRequest="40"
+|             13 #text "Large"
+|           14 Label Background="#FFA500FF" FontSize="12" HeightRequest="20" Motion="Opacity Spring 60 0.5" Opacity="0.3" Style="Body" TextColor="#000000FF" WidthRequest="40"
+|             15 #text "Turned"
+|         8 HStack Spacing="24"
+|           16 Image HeightRequest="24" Icon="Heart"
+|           17 Image HeightRequest="24" Icon="Microphone"
+|           18 Image HeightRequest="24" Icon="Refresh"
+|         11 Button Text="Moved" Transform="0.9 -5 0 0"
+> AwAAAAMOAAAACQAAAFRyYW5zZm9ybQgAAAAxIDkwIDAgMAMOAAAABgAAAE1vdGlvbikAAABPcGFjaXR5IFNwcmluZyA2MCAwLjUsIFJvdGF0aW9uIExpbmVhciA2MA==
+  SetAttribute 14 Transform=1 90 0 0
+  SetAttribute 14 Motion=Opacity Spring 60 0.5, Rotation Linear 60
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 VStack Spacing="16"
+|         6 HStack Spacing="24"
+|           12 Label Background="#008080FF" FontSize="12" HeightRequest="20" Motion="Scale Linear 60, Translation EaseOut 60" Style="Body" TextColor="#FFFFFFFF" Transform="1.25 0 -10 5.5" WidthRequest="40"
+|             13 #text "Large"
+|           14 Label Background="#FFA500FF" FontSize="12" HeightRequest="20" Motion="Opacity Spring 60 0.5, Rotation Linear 60" Opacity="0.3" Style="Body" TextColor="#000000FF" Transform="1 90 0 0" WidthRequest="40"
+|             15 #text "Turned"
+|         8 HStack Spacing="24"
+|           16 Image HeightRequest="24" Icon="Heart"
+|           17 Image HeightRequest="24" Icon="Microphone"
+|           18 Image HeightRequest="24" Icon="Refresh"
+|         11 Button Text="Moved" Transform="0.9 -5 0 0"
+> AwAAAAMLAAAACQAAAEFuaW1hdGlvbgoAAABMaW5lYXIgMC4xAwsAAAAJAAAAVHJhbnNmb3JtCQAAADAuOSAwIDAgMAMQAAAAEgAAAFJlcGVhdGluZ0FuaW1hdGlvbg4AAABQdWxzZSAwLjggMS4yNQMRAAAAEgAAAFJlcGVhdGluZ0FuaW1hdGlvbgwAAABGYWRlIDEuNSAwLjMDEgAAABIAAABSZXBlYXRpbmdBbmltYXRpb24GAAAAU3BpbiAy
+  SetAttribute 11 Animation=Linear 0.1
+  SetAttribute 11 Transform=0.9 0 0 0
+  SetAttribute 16 RepeatingAnimation=Pulse 0.8 1.25
+  SetAttribute 17 RepeatingAnimation=Fade 1.5 0.3
+  SetAttribute 18 RepeatingAnimation=Spin 2
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 VStack Spacing="16"
+|         6 HStack Spacing="24"
+|           12 Label Background="#008080FF" FontSize="12" HeightRequest="20" Motion="Scale Linear 60, Translation EaseOut 60" Style="Body" TextColor="#FFFFFFFF" Transform="1.25 0 -10 5.5" WidthRequest="40"
+|             13 #text "Large"
+|           14 Label Background="#FFA500FF" FontSize="12" HeightRequest="20" Motion="Opacity Spring 60 0.5, Rotation Linear 60" Opacity="0.3" Style="Body" TextColor="#000000FF" Transform="1 90 0 0" WidthRequest="40"
+|             15 #text "Turned"
+|         8 HStack Spacing="24"
+|           16 Image HeightRequest="24" Icon="Heart" RepeatingAnimation="Pulse 0.8 1.25"
+|           17 Image HeightRequest="24" Icon="Microphone" RepeatingAnimation="Fade 1.5 0.3"
+|           18 Image HeightRequest="24" Icon="Refresh" RepeatingAnimation="Spin 2"
+|         11 Button Animation="Linear 0.1" Text="Moved" Transform="0.9 0 0 0"
+> AwAAAAMQAAAAEgAAAFJlcGVhdGluZ0FuaW1hdGlvbg4AAABQdWxzZSAwLjUgMS4yNQMSAAAAEgAAAFJlcGVhdGluZ0FuaW1hdGlvbgYAAABTcGluIDM=
+  SetAttribute 16 RepeatingAnimation=Pulse 0.5 1.25
+  SetAttribute 18 RepeatingAnimation=Spin 3
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 VStack Spacing="16"
+|         6 HStack Spacing="24"
+|           12 Label Background="#008080FF" FontSize="12" HeightRequest="20" Motion="Scale Linear 60, Translation EaseOut 60" Style="Body" TextColor="#FFFFFFFF" Transform="1.25 0 -10 5.5" WidthRequest="40"
+|             13 #text "Large"
+|           14 Label Background="#FFA500FF" FontSize="12" HeightRequest="20" Motion="Opacity Spring 60 0.5, Rotation Linear 60" Opacity="0.3" Style="Body" TextColor="#000000FF" Transform="1 90 0 0" WidthRequest="40"
+|             15 #text "Turned"
+|         8 HStack Spacing="24"
+|           16 Image HeightRequest="24" Icon="Heart" RepeatingAnimation="Pulse 0.5 1.25"
+|           17 Image HeightRequest="24" Icon="Microphone" RepeatingAnimation="Fade 1.5 0.3"
+|           18 Image HeightRequest="24" Icon="Refresh" RepeatingAnimation="Spin 3"
+|         11 Button Animation="Linear 0.1" Text="Moved" Transform="0.9 0 0 0"
+> AwAAAAMOAAAACQAAAFRyYW5zZm9ybQsAAAAxIC0zMC41IDAgMAMOAAAABgAAAE1vdGlvbisAAABPcGFjaXR5IFNwcmluZyA2MCAwLjUsIFJvdGF0aW9uIExpbmVhciAwLjA1
+  SetAttribute 14 Transform=1 -30.5 0 0
+  SetAttribute 14 Motion=Opacity Spring 60 0.5, Rotation Linear 0.05
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 VStack Spacing="16"
+|         6 HStack Spacing="24"
+|           12 Label Background="#008080FF" FontSize="12" HeightRequest="20" Motion="Scale Linear 60, Translation EaseOut 60" Style="Body" TextColor="#FFFFFFFF" Transform="1.25 0 -10 5.5" WidthRequest="40"
+|             13 #text "Large"
+|           14 Label Background="#FFA500FF" FontSize="12" HeightRequest="20" Motion="Opacity Spring 60 0.5, Rotation Linear 0.05" Opacity="0.3" Style="Body" TextColor="#000000FF" Transform="1 -30.5 0 0" WidthRequest="40"
+|             15 #text "Turned"
+|         8 HStack Spacing="24"
+|           16 Image HeightRequest="24" Icon="Heart" RepeatingAnimation="Pulse 0.5 1.25"
+|           17 Image HeightRequest="24" Icon="Microphone" RepeatingAnimation="Fade 1.5 0.3"
+|           18 Image HeightRequest="24" Icon="Refresh" RepeatingAnimation="Spin 3"
+|         11 Button Animation="Linear 0.1" Text="Moved" Transform="0.9 0 0 0"
+> AwAAAAQLAAAACQAAAEFuaW1hdGlvbgMLAAAACQAAAFRyYW5zZm9ybQwAAAAwLjkgLTUgMCAtMTADDAAAAAkAAABUcmFuc2Zvcm0KAAAAMS41IDAgLTYgMAQMAAAABgAAAE1vdGlvbgMOAAAABwAAAE9wYWNpdHkDAAAAMC42BA4AAAAGAAAATW90aW9uAxAAAAAJAAAAVHJhbnNmb3JtCQAAADEgMTgwIDAgMAQQAAAAEgAAAFJlcGVhdGluZ0FuaW1hdGlvbgMRAAAACQAAAFRyYW5zZm9ybQgAAAAxIDAgMTIgMAQRAAAAEgAAAFJlcGVhdGluZ0FuaW1hdGlvbgQSAAAAEgAAAFJlcGVhdGluZ0FuaW1hdGlvbg==
+  RemoveAttribute 11 Animation
+  SetAttribute 11 Transform=0.9 -5 0 -10
+  SetAttribute 12 Transform=1.5 0 -6 0
+  RemoveAttribute 12 Motion
+  SetAttribute 14 Opacity=0.6
+  RemoveAttribute 14 Motion
+  SetAttribute 16 Transform=1 180 0 0
+  RemoveAttribute 16 RepeatingAnimation
+  SetAttribute 17 Transform=1 0 12 0
+  RemoveAttribute 17 RepeatingAnimation
+  RemoveAttribute 18 RepeatingAnimation
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 VStack Spacing="16"
+|         6 HStack Spacing="24"
+|           12 Label Background="#008080FF" FontSize="12" HeightRequest="20" Style="Body" TextColor="#FFFFFFFF" Transform="1.5 0 -6 0" WidthRequest="40"
+|             13 #text "Large"
+|           14 Label Background="#FFA500FF" FontSize="12" HeightRequest="20" Opacity="0.6" Style="Body" TextColor="#000000FF" Transform="1 -30.5 0 0" WidthRequest="40"
+|             15 #text "Turned"
+|         8 HStack Spacing="24"
+|           16 Image HeightRequest="24" Icon="Heart" Transform="1 180 0 0"
+|           17 Image HeightRequest="24" Icon="Microphone" Transform="1 0 12 0"
+|           18 Image HeightRequest="24" Icon="Refresh"
+|         11 Button Text="Moved" Transform="0.9 -5 0 -10"

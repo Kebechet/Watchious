@@ -8,18 +8,26 @@
         <Label Style="TextStyle.Numeral" ContentTransition="ContentTransition.NumericText" AutomationId="laps">@laps</Label>
         <ProgressView Style="ProgressViewStyle.Circular" Value="@(laps / 10.0)" Animation="Animation.EaseInOut(0.8)" Description="Laps" />
     </HStack>
+    <HStack Spacing="8">
+        <Image Icon="Icon.Heart" TintColor="Colors.Red" HeightRequest="24" RepeatingAnimation="RepeatingAnimation.Pulse(seconds: 60.0 / HeartRate)" IsAccessibilityHidden="true" />
+        <Label>@HeartRate bpm</Label>
+    </HStack>
     <Button Text="Lap" OnClick="AddLap" />
     @foreach (var lap in Enumerable.Range(1, laps).Reverse().Take(3))
     {
         <Label @key="lap" Transition="Transition.Opacity">Lap @lap</Label>
     }
     <Button Text="Start again" OnClick="() => laps = 0" />
+    <Button @ref="shaken" Text="Shake" Style="ButtonStyle.Tonal" OnClick="ShakeAsync" />
     <NavigationLink Text="Breathe" Route="@Routes.Breathe()" />
     <Label Style="TextStyle.Caption">Reduce Motion is @(Accessibility.IsReduceMotionEnabled ? "on" : "off")</Label>
 </List>
 
 @code {
     private int laps;
+    private Button shaken = null!;
+
+    private int HeartRate => 60 + laps * 12;
 
     protected override void OnInitialized()
     {
@@ -35,6 +43,14 @@
     private void AddLap()
     {
         laps = laps == 10 ? 0 : laps + 1;
+    }
+
+    private async Task ShakeAsync()
+    {
+        foreach (var x in new[] { 12, -9, 6, -3, 0 })
+        {
+            await shaken.TranslateToAsync(x, 0, 60);
+        }
     }
 
     private void OnSettingsChanged(object? sender, EventArgs args)

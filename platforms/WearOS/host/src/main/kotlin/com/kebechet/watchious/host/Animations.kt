@@ -9,11 +9,14 @@ import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.IntOffset
@@ -42,11 +45,20 @@ internal fun UiNode.animation(name: String = "Animation"): FiniteAnimationSpec<F
     return remember(value) { parseAnimation(name, value) }
 }
 
+// Wear OS 5 keeps its setting for less motion from apps for a newer Android version, and Wear Compose then takes it as off. But the watch
+// also gives animations no time then, which every app may know. This tells it to Wear Compose's own controls, too.
+@Composable
+internal fun WithLessMotion(content: @Composable () -> Unit) {
+    val scope = rememberCoroutineScope()
+    val timeScale = remember { scope.coroutineContext[MotionDurationScale] }
+    CompositionLocalProvider(LocalReduceMotion provides (LocalReduceMotion.current || timeScale?.scaleFactor == 0f), content = content)
+}
+
 @Composable
 internal fun canMove(): Boolean = !LocalReduceMotion.current && !LocalIsAmbient.current
 
 // "EaseInOut 4", or "Spring 0.5 0" with its bounce.
-private fun UiNode.parseAnimation(name: String, value: String): FiniteAnimationSpec<Float> {
+internal fun UiNode.parseAnimation(name: String, value: String): FiniteAnimationSpec<Float> {
     val parts = value.split(' ')
     val seconds = parts.getOrNull(1)?.toFloatOrNull()
     if (seconds != null) {
@@ -101,10 +113,19 @@ internal class Move<T>(
 private class LastMove<T>(var move: Move<T>)
 
 @Composable
-internal fun <T> rememberMove(target: T, animation: FiniteAnimationSpec<Float>?, between: (T, T, Float) -> T): Move<T> {
+internal fun <T> rememberMove(
+    target: T,
+    animation: FiniteAnimationSpec<Float>?,
+    between: (T, T, Float) -> T,
+    // Where it is when it is remembered for the first time. Without one it is there already.
+    from: T? = null,
+): Move<T> {
     val isAmbient = LocalIsAmbient.current
     val canMove = canMove()
-    val last = remember { LastMove(Move(target, target, isAmbient, animation = null, between)) }
+    val last = remember {
+        val start = from ?: target
+        LastMove(Move(start, start, isAmbient, animation = null, between))
+    }
     val move = remember(target) {
         if (last.move.to != target) {
             last.move = last.move.next(target, isAmbient, if (canMove) animation else null)

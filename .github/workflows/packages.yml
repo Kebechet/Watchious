@@ -372,11 +372,13 @@ jobs:
           target: ${{ matrix.target }}
           arch: x86_64
           profile: wearos_large_round
-          # Unplugged, as the emulator otherwise shows its charging screen over an app some time after it has booted.
+          # Unplugged, as the emulator otherwise shows its charging screen over an app some time after it has booted. This action turns the
+          # watch's animations off, as a user can, and then the end-to-end tests would find nothing that moves.
           script: |
             adb shell dumpsys battery unplug
             python3 .github/scripts/start-wear-apks.py "$RUNNER_TEMP/wear-logs" "$RUNNER_TEMP"/apks/*.apk
             python3 .github/scripts/run-device-tests.py wearos "$RUNNER_TEMP/wear-logs/device-tests" "$RUNNER_TEMP"/device-tests/*.apk
+            adb shell settings put global animator_duration_scale 1
             adb install -r -g "$RUNNER_TEMP"/end-to-end/*.apk
             WATCHIOUS_TEST_WATCH=wearos dotnet "$RUNNER_TEMP/end-to-end/tests/Watchious.EndToEnd.Tests.dll" || { adb logcat -d > "$RUNNER_TEMP/wear-logs/end-to-end.txt"; exit 1; }
 

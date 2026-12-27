@@ -1,0 +1,43 @@
+@inherits GoldenPage
+
+@* Steps 1 and 2 move the first two, each part in its own time, and the others do something again and again. In step 3 all comes to rest: what
+   was still on its way is there at once, or goes elsewhere from where it is. *@
+<VStack Spacing="16">
+    <HStack Spacing="24">
+        <Label @ref="_large" WidthRequest="40" HeightRequest="20" FontSize="12" BackgroundColor="Colors.Teal" Scale="@AtStep(0.5, 0.5, 0.5, 1.5)" TranslationX="@AtStep(0, 0, 0, -6)">Large</Label>
+        <Label @ref="_turned" WidthRequest="40" HeightRequest="20" FontSize="12" BackgroundColor="Colors.Orange" Opacity="@AtStep(1, 1, 1, 0.6)">Turned</Label>
+    </HStack>
+    <HStack Spacing="24">
+        <Image Icon="Icon.Heart" HeightRequest="24" RepeatingAnimation="@AtStep(null, RepeatingAnimation.Pulse(1.25, 0.8), RepeatingAnimation.Pulse(1.25, 0.5), null)" Rotation="@AtStep(0, 0, 0, 180)" />
+        <Image Icon="Icon.Microphone" HeightRequest="24" RepeatingAnimation="@AtStep(null, RepeatingAnimation.Fade(), RepeatingAnimation.Fade(), null)" TranslationX="@AtStep(0, 0, 0, 12)" />
+        <Image Icon="Icon.Refresh" HeightRequest="24" RepeatingAnimation="@AtStep(null, RepeatingAnimation.Spin(), RepeatingAnimation.Spin(3), null)" />
+    </HStack>
+    <Button Text="Moved" Scale="0.9" Rotation="@AtStep(-5, 0, 0, -5)" TranslationY="@AtStep(0, 0, 0, -10)" Animation="@AtStep(null, Animation.Linear(0.1), Animation.Linear(0.1), null)" />
+</VStack>
+
+@code {
+    private Label _large = null!;
+    private Label _turned = null!;
+
+    protected override void OnInitialized()
+    {
+        State.RefreshAsync = () => InvokeAsync(async () =>
+        {
+            if (State.Step == 1)
+            {
+                // Step 3 comes long before they end.
+                _ = _large.ScaleToAsync(1.25, 60_000);
+                _ = _large.TranslateToAsync(-10, 5.5, Animation.EaseOut(60));
+                _ = _turned.FadeToAsync(0.3, Animation.Spring(60, 0.5));
+                _ = _turned.RotateToAsync(90, 60_000);
+            }
+
+            if (State.Step == 3)
+            {
+                await _turned.RotateToAsync(-30.5, 50);
+            }
+
+            StateHasChanged();
+        });
+    }
+}

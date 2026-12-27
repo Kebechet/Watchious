@@ -21,6 +21,7 @@ public sealed record Animation
             throw new ArgumentOutOfRangeException(nameof(seconds), seconds, "An animation takes some time. A control without one changes at once.");
         }
 
+        RestSeconds = seconds;
         _protocolValue = string.Create(CultureInfo.InvariantCulture, $"{curve} {seconds}");
         foreach (var other in others)
         {
@@ -75,8 +76,14 @@ public sealed record Animation
             throw new ArgumentOutOfRangeException(nameof(bounce), bounce, "A spring's bounce is from 0 to below 1. With 1 it would never come to rest.");
         }
 
-        return new Animation(nameof(Spring), seconds, bounce);
+        // It swings around its end, less and less: this is when a hundredth of the way is left.
+        return new Animation(nameof(Spring), seconds, bounce) { RestSeconds = seconds * Math.Max(1, 0.73 / (1 - bounce)) };
     }
+
+    // How long it takes until the control rests.
+    internal TimeSpan Duration => TimeSpan.FromSeconds(Math.Min(RestSeconds, TimeSpan.SecondsPerDay));
+
+    private double RestSeconds { get; init; }
 
     // "EaseInOut 4", "Spring 0.5 0"
     internal string ToProtocol()

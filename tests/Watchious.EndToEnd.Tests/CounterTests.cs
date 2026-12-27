@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using Shouldly;
 using Watchious.Controls;
 using Watchious.Testing;
@@ -89,6 +90,43 @@ public class CounterTests
         File.Delete(after);
         pictures.ShouldAllBe(picture => picture.Length > 1000);
         pictures[1].ShouldNotBe(pictures[0]);
+    }
+
+    [Fact]
+    public async Task RepeatingAnimation_MovesByItself()
+    {
+        // Arrange
+        await using var watch = await CounterWatch.StartAsync("/animations");
+        var remote = watch as RemoteWatch;
+        Assert.SkipWhen(remote is null, "Only a watch draws the beats of the page's heart.");
+        var pictures = new HashSet<string>();
+        var file = Path.GetTempFileName();
+
+        // Act
+        for (var picture = 0; picture < 5; picture++)
+        {
+            await remote.TakeScreenshotAsync(file, TestContext.Current.CancellationToken);
+            pictures.Add(Convert.ToHexString(SHA256.HashData(await File.ReadAllBytesAsync(file, TestContext.Current.CancellationToken))));
+        }
+
+        // Assert
+        File.Delete(file);
+        // The clock on the screen could make two of them different.
+        pictures.Count.ShouldBeGreaterThan(2);
+    }
+
+    [Fact]
+    public async Task Motion_EndsOnTheWatch()
+    {
+        // Arrange
+        await using var watch = await CounterWatch.StartAsync("/animations");
+
+        // Act
+        await watch.Find<Button>("Shake").TapAsync();
+        await watch.Find<Button>("Lap").TapAsync();
+
+        // Assert
+        watch.Find<Label>("72 bpm").IsShown.ShouldBeTrue();
     }
 
     [Fact]

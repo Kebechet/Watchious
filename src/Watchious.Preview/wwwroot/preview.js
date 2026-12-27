@@ -2403,6 +2403,8 @@ document.fonts?.load("24px 'Material Icons Round'").then(fitPage);
 
 // What depends on how much space everything takes, so only for the page on the screen.
 function fitPage() {
+    // As it has its place in the layout, not as it is drawn.
+    watch.classList.add("measuring");
     [...nodes.values()].filter((node) => node.type === "List").forEach(straightenRows);
     // Measuring makes the content lower for a moment, and what scrolls would stay where that leaves it.
     const scrolled = [...watch.querySelectorAll(".list, .scroll-view")].filter((area) => area.scrollTop > 0).map((area) => [area, area.scrollTop]);
@@ -2422,6 +2424,7 @@ function fitPage() {
     }
     lists.forEach(holdRow);
     lists.forEach(followVirtualRows);
+    watch.classList.remove("measuring");
     lists.forEach(bendRows);
 }
 
@@ -2668,8 +2671,10 @@ function applyViewProperties(node) {
         style.color = contentColor(attribute(node, "TextColor")) ?? "";
     }
 
+    showTransform(node);
     const opacity = Number(attribute(node, "Opacity") ?? 1) * (!isEnabled(node) && (dimmedTypes.has(node.type) || (node.type === "Card" && node.events.has("click"))) ? 0.4 : 1);
     shapeStyle.opacity = opacity === 1 ? "" : String(opacity);
+    repeat(node, shapeStyle === style ? opacity : 1);
     style.pointerEvents = attribute(node, "InputTransparent") === "true" ? "none" : "";
 }
 
@@ -3222,9 +3227,10 @@ function renderPicker(node) {
 // How a control gets to its new look (View.Animation in C#), with the curves that both hosts have. Null for one that is there at once.
 function animationOf(node, name = "Animation") {
     const value = attribute(node, name);
-    if (value === null) {
-        return null;
-    }
+    return value === null ? null : parseAnimation(node, name, value);
+}
+
+function parseAnimation(node, name, value) {
     const [curve, seconds, bounce] = value.split(" ");
     const easing = { Linear: "linear", EaseIn: "ease-in", EaseOut: "ease-out", EaseInOut: "ease-in-out" }[curve];
     if (easing) {
@@ -3251,6 +3257,49 @@ function springOf(seconds = 0.5, bounce = 0) {
     return { seconds: duration, easing: `linear(${points.join(", ")}, 1)` };
 }
 
+// How C#'s ScaleToAsync and the others get there: "Scale Linear 0.25, Rotation Spring 0.5 0". Else it is the control's Animation.
+function motionOf(node, kind) {
+    const motion = attribute(node, "Motion")?.split(", ").find((part) => part.startsWith(`${kind} `));
+    return motion ? parseAnimation(node, "Motion", motion.slice(kind.length + 1)) : animationOf(node);
+}
+
+// "1.5 90 0 -10": the scale, the rotation and the translation. Each is a property of its own, as it can have its own time.
+function showTransform(node) {
+    const { element: target } = node;
+    const value = attribute(node, "Transform");
+    // One that has lost it goes back with its Animation.
+    node.isTransformed ||= value !== null;
+    target.classList.toggle("transformed", node.isTransformed || node.attributes.has("RepeatingAnimation"));
+    const [scale, rotation, x, y] = (value ?? "1 0 0 0").split(" ");
+    target.style.setProperty("--scale", scale);
+    target.style.setProperty("--rotation", `${rotation}deg`);
+    target.style.setProperty("--move-x", `${x}px`);
+    target.style.setProperty("--move-y", `${y}px`);
+}
+
+// "Pulse 1 1.2": its kind, the seconds of a round, and how large or visible the control is halfway.
+function repeat(node, opacity) {
+    const { element: target } = node;
+    const [kind, seconds, amount] = attribute(node, "RepeatingAnimation")?.split(" ") ?? [];
+    const looks = {
+        Pulse: [{ "--round-scale": 1 }, { "--round-scale": amount }, { "--round-scale": 1 }],
+        Fade: [{ opacity }, { opacity: opacity * amount }, { opacity }],
+        Spin: [{ "--round-rotation": "0deg" }, { "--round-rotation": "360deg" }],
+    };
+    if (kind && !looks[kind]) {
+        console.warn(`Watchious: unknown RepeatingAnimation value ${kind} on ${node.type}`);
+    }
+    const look = canMove() ? looks[kind] : undefined;
+    const key = look && JSON.stringify(look);
+    if (node.round?.key !== key || node.round?.target !== target) {
+        node.round?.animation.cancel();
+        const easing = kind === "Spin" ? "linear" : "ease-in-out";
+        node.round = look && { key, target, animation: target.animate(look.map((step) => ({ ...step, easing })), { duration: 1000, iterations: Infinity }) };
+    }
+    // Another pace goes on from where the round is.
+    node.round?.animation.updatePlaybackRate(1 / seconds);
+}
+
 function canMove() {
     return !isAmbient && !isMotionReduced && root.element.animate !== undefined;
 }
@@ -3259,7 +3308,9 @@ function showTransitions(node, animation, styles) {
     // Without an Animation, Wear OS's rings and bars move as Material's do. A timer's move all the time.
     const isValue = (node.type === "ProgressView" || node.type === "Gauge") && !node.attributes.has("TimerStart");
     const fraction = isValue ? animation ?? (platform === "wearos" ? springOf(0.35) : null) : null;
-    const transitions = [["opacity", animation], ["color", animation], ["background-color", animation], ["--fraction", fraction]]
+    const [scale, rotation, translation] = ["Scale", "Rotation", "Translation"].map((kind) => motionOf(node, kind));
+    const drawn = [["--scale", scale], ["--rotation", rotation], ["--move-x", translation], ["--move-y", translation]];
+    const transitions = [["opacity", motionOf(node, "Opacity")], ...drawn, ["color", animation], ["background-color", animation], ["--fraction", fraction]]
         .filter(([, used]) => used !== null && canMove())
         .map(([name, used]) => `${name} ${used.seconds}s ${used.easing}`);
     for (const style of styles) {
@@ -3417,7 +3468,7 @@ function showWays(node, places, newPlaces, animation, containersWay) {
         way = [from.left + from.width / 2 - to.left - to.width / 2, from.top + from.height / 2 - to.top - to.height / 2];
         const [x, y] = [way[0] - containersWay[0], way[1] - containersWay[1]];
         if (Math.hypot(x, y) > 0.5) {
-            play(boxOf(node), [{ transform: `translate(${x}px, ${y}px)`, offset: 0 }], animation).isWay = true;
+            play(boxOf(node), [{ translate: `${x}px ${y}px`, composite: "add", offset: 0 }], animation).isWay = true;
         }
     }
     node.children.forEach((child) => showWays(child, places, newPlaces, animation, way));
