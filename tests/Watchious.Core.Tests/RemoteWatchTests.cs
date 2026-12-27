@@ -1,9 +1,11 @@
 using System.Diagnostics;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Rendering;
+using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 using SkiaSharp;
 using Watchious.Controls;
+using Watchious.Core.Tests.Pages;
 using Watchious.Hosting;
 using Xunit;
 
@@ -60,6 +62,34 @@ public class RemoteWatchTests
 
         // Assert
         watch.FindAll<Label>().Select(label => label.Text).ShouldBe(["Second"]);
+    }
+
+    [Fact]
+    public async Task ScrollTo_ARowThatTakesLongToLoad_WaitsForIt()
+    {
+        // Arrange
+        var history = new HistoryState { Walks = [.. Enumerable.Range(1, 20).Select(HistoryState.CreateWalk)] };
+        history.OnLoadMore = async () =>
+        {
+            await Task.Delay(300);
+            history.Walks.AddRange(Enumerable.Range(history.Walks.Count + 1, history.Walks.Count < 60 ? 20 : 0).Select(HistoryState.CreateWalk));
+        };
+        await using var watch = await RemoteWatch.StartAsync(
+            new AppInThisProcess(() =>
+            {
+                var builder = WatchiousApp.CreateBuilder().UseWatchiousApp<VirtualizePage>();
+                builder.Services.AddSingleton(history);
+                return builder.Build();
+            }),
+            cancellationToken: TestContext.Current.CancellationToken);
+
+        // Act
+        var row = await watch.ScrollToAsync<Label>("Walk 55", cancellationToken: TestContext.Current.CancellationToken);
+
+        // Assert
+        row.IsShown.ShouldBeTrue();
+        await Should.ThrowAsync<ControlNotFoundException>(
+            () => watch.ScrollToAsync<Label>("Run", cancellationToken: TestContext.Current.CancellationToken));
     }
 
     [Fact]
