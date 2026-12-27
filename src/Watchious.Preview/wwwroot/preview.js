@@ -2773,7 +2773,8 @@ function applyViewProperties(node) {
     }
     const style = target.style;
     target.classList.toggle("invisible", !isVisible(node));
-    if (node.type.startsWith("Wear.") || node.type === "ToolbarItem" || node.type === "Spacer" || node.type === "GridRow" || node.type === "SwipeItem" || sectionTypes.has(node.type) || swipeTypes.has(node.type)) {
+    if (node.type.startsWith("Wear.") || node.type === "ToolbarItem" || node.type === "Spacer" || node.type === "GridRow" || node.type === "SwipeItem"
+        || sectionTypes.has(node.type) || virtualTypes.has(node.type) || swipeTypes.has(node.type)) {
         return;
     }
     target.classList.toggle("listens", gestures.some((name) => node.events.has(name)));
