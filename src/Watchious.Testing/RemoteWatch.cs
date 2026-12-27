@@ -37,7 +37,8 @@ public sealed class RemoteWatch : WatchScreen
     private readonly RemoteWatchOptions _options;
     private readonly InspectorRelay _relay = new();
     private readonly CancellationTokenSource _stopping = new();
-    private readonly Dictionary<string, TaskCompletionSource<string?>> _answers = [];
+    private readonly Dictionary<string, TaskCompletionSource<EventAnswer>> _answers = [];
+    private readonly Dictionary<string, TaskCompletionSource> _unfinished = [];
     private readonly List<string> _log = [];
     private readonly string _token = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(16));
     private readonly WebApplication _inspector;
@@ -133,15 +134,15 @@ public sealed class RemoteWatch : WatchScreen
         return screenshot;
     }
 
-    private protected override Task<string?> DispatchAsync(ulong eventHandlerId, string eventName, string? value)
+    private protected override Task<EventAnswer> DispatchAsync(ulong eventHandlerId, string eventName, string? value)
     {
         return AskAsync(new InspectorRequest(Id: eventHandlerId, Name: eventName, Value: value));
     }
 
     private protected override async Task<bool> TryOpenRouteAsync(string route)
     {
-        var problem = await AskAsync(new InspectorRequest(Route: route));
-        return problem is null;
+        var answer = await AskAsync(new InspectorRequest(Route: route));
+        return answer.Problem is null;
     }
 
     private async Task ConnectAsync(CancellationToken cancellationToken)
@@ -166,10 +167,10 @@ public sealed class RemoteWatch : WatchScreen
     }
 
     // The app answers once it has handled the request and the watch shows the result.
-    private async Task<string?> AskAsync(InspectorRequest request)
+    private async Task<EventAnswer> AskAsync(InspectorRequest request)
     {
         var id = Interlocked.Increment(ref _requestCount).ToString(CultureInfo.InvariantCulture);
-        var answer = new TaskCompletionSource<string?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var answer = new TaskCompletionSource<EventAnswer>(TaskCreationOptions.RunContinuationsAsynchronously);
         Read(() =>
         {
             ThrowIfFailed();
@@ -230,7 +231,26 @@ public sealed class RemoteWatch : WatchScreen
         if (message.TryGetProperty("answer", out var answer))
         {
             var id = answer.GetProperty("request").GetString()!;
-            Read(() => _answers.GetValueOrDefault(id))?.TrySetResult(answer.GetProperty("problem").GetString());
+            var rest = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            if (answer.GetProperty("isAtWork").GetBoolean())
+            {
+                Read(() => _unfinished.Add(id, rest));
+            }
+            else
+            {
+                rest.SetResult();
+            }
+
+            Read(() => _answers.GetValueOrDefault(id))?.TrySetResult(new EventAnswer(answer.GetProperty("problem").GetString(), rest.Task));
+        }
+        else if (message.TryGetProperty("finished", out var finished))
+        {
+            var id = finished.GetString()!;
+            Read(() =>
+            {
+                _unfinished.GetValueOrDefault(id)?.SetResult();
+                _unfinished.Remove(id);
+            });
         }
         else if (message.TryGetProperty("uncaught", out var exception))
         {
@@ -261,6 +281,12 @@ public sealed class RemoteWatch : WatchScreen
         var waiting = Read(() =>
         {
             _isConnected = false;
+            foreach (var rest in _unfinished.Values)
+            {
+                rest.SetResult();
+            }
+
+            _unfinished.Clear();
             return _answers.Values.ToArray();
         });
         foreach (var answer in waiting)

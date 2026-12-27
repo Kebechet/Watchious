@@ -297,7 +297,7 @@ public class VirtualizeTests
     }
 
     [Fact]
-    public async Task LoadThatIsStillRunning_IsNotAskedForAgain()
+    public async Task LoadThatIsStillRunning_IsNotAskedForAgain_AndEveryEventEndsWithIt()
     {
         // Arrange
         var (app, host, state) = await StartAsync(30);
@@ -307,14 +307,16 @@ public class VirtualizeTests
         var first = ShowAsync(app, host, "24 29");
 
         // Act
-        await ShowAsync(app, host, "10 15");
-        await ShowAsync(app, host, "24 29");
+        var others = Task.WhenAll(ShowAsync(app, host, "10 15"), ShowAsync(app, host, "24 29"));
         var whileLoading = state.LoadCount;
+        var hasEnded = others.IsCompleted;
         loaded.SetResult();
         await first;
+        await others;
 
         // Assert
         whileLoading.ShouldBe(1);
+        hasEnded.ShouldBeFalse();
     }
 
     [Fact]
