@@ -13,20 +13,20 @@ enum GlancePictures {
     ]
 
     static func compare(with pictures: Screenshots, from folder: URL) -> [String] {
-        compare("complications", with: pictures, from: folder) { (entry: ComplicationEntry) in
+        compare("complications", with: pictures, from: folder.appending(path: "complications.json")) { (entry: ComplicationEntry) in
             Complications(entry: entry, types: complicationTypes)
         }
-        + compare("cards", with: pictures, from: folder) { (card: GlanceCardEntry) in
+        + compare("glance-cards", with: pictures, from: folder.appending(path: "cards.json")) { (card: GlanceCardEntry) in
             Cards(card: card)
         }
     }
 
     private static func compare<Entry: GlanceEntry>(
-        _ name: String, with pictures: Screenshots, from folder: URL, draw: (Entry) -> some View
+        _ name: String, with pictures: Screenshots, from file: URL, draw: (Entry) -> some View
     ) -> [String] {
         pictures.removeResults(of: name)
         do {
-            let data = try JSONDecoder().decode(GlanceData<Entry>.self, from: Data(contentsOf: folder.appending(path: "\(name).json")))
+            let data = try JSONDecoder().decode(GlanceData<Entry>.self, from: Data(contentsOf: file))
             let screens = data.entries.compactMap { entry in
                 let content = draw(entry)
                     .padding(8)
