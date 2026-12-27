@@ -24,6 +24,8 @@
                 <Button Text="Remove all" OnClick="RemoveAllAsync" />
             </Section>
         }
+        <Button Text="Probe" OnClick="ProbeAsync" />
+        <Label Style="TextStyle.Caption">@probe</Label>
     }
 </List>
 
@@ -62,6 +64,75 @@
         if (Plans.IsSupported)
         {
             scheduled = await Plans.GetScheduled();
+        }
+    }
+
+    private string probe = "";
+
+    private async Task ProbeAsync()
+    {
+        probe = $"max {Plans.MaximumScheduled} ";
+        foreach (var plan in scheduled)
+        {
+            var custom = (CustomWorkoutPlan)plan.Plan;
+            probe += $"{plan.Date:s} {plan.IsComplete} {custom.ActivityType} {custom.Place} {custom.Name} warm {custom.WarmUp} cool {custom.CoolDown} blocks {string.Join(" / ", custom.Blocks.Select(block => $"{block.Repeat} {string.Join(" + ", block.Steps)}"))} same {custom.Id == Intervals.Id} ";
+        }
+
+        if (scheduled.Count > 0)
+        {
+            await Plans.MarkComplete(scheduled[0]);
+            scheduled = await Plans.GetScheduled();
+            probe += $"complete {scheduled.FirstOrDefault()?.IsComplete} ";
+        }
+
+        WorkoutGoal?[] goals = [null, WorkoutGoal.Distance(400), WorkoutGoal.Time(TimeSpan.FromMinutes(1)), WorkoutGoal.EnergyBurned(20)];
+        WorkoutAlert[] alerts = [WorkoutAlert.HeartRate(120, 140), WorkoutAlert.HeartRateZone(2), WorkoutAlert.Cadence(80), WorkoutAlert.Cadence(80, 90), WorkoutAlert.Power(200), WorkoutAlert.Power(200, 220, true), WorkoutAlert.PowerZone(2), WorkoutAlert.Speed(3), WorkoutAlert.Speed(3, 4), WorkoutAlert.Speed(3, 4, true)];
+        foreach (var type in new[] { ActivityType.Running, ActivityType.Cycling, ActivityType.CyclingStationary, ActivityType.Swimming, ActivityType.Walking, ActivityType.Hiking, ActivityType.Rowing, ActivityType.StrengthTraining, ActivityType.Yoga, ActivityType.HighIntensityIntervalTraining })
+        {
+            probe += $"| {type} custom ";
+            foreach (var goal in goals)
+            {
+                probe += await TryAsync(new CustomWorkoutPlan { ActivityType = type, WarmUp = new() { Goal = goal } });
+            }
+
+            probe += " alerts ";
+            foreach (var alert in alerts)
+            {
+                probe += await TryAsync(new CustomWorkoutPlan { ActivityType = type, Place = type == ActivityType.Running || type == ActivityType.Cycling ? WorkoutPlace.Outdoor : null, Blocks = [new() { Steps = [new() { Alert = alert }] }] });
+            }
+
+            probe += " goal ";
+            foreach (var goal in goals)
+            {
+                probe += await TryAsync(new SingleGoalWorkoutPlan { ActivityType = type, Goal = goal, SwimPlace = type == ActivityType.Swimming ? SwimPlace.Pool : null });
+            }
+
+            probe += " pacer " + await TryAsync(new PacerWorkoutPlan { ActivityType = type, Distance = 5000, Time = TimeSpan.FromMinutes(25) });
+        }
+
+        probe += " sbr " + await TryAsync(new SwimBikeRunWorkoutPlan { Name = "T", Sports = [new() { ActivityType = ActivityType.Swimming, SwimPlace = SwimPlace.OpenWater }, new() { ActivityType = ActivityType.Cycling, Place = WorkoutPlace.Outdoor }, new() { ActivityType = ActivityType.Running, Place = WorkoutPlace.Outdoor }] });
+        scheduled = await Plans.GetScheduled();
+        probe += $" left {scheduled.Count}";
+    }
+
+    private int minute;
+
+    private async Task<string> TryAsync(WorkoutPlan plan)
+    {
+        try
+        {
+            var planned = await Plans.Schedule(plan, DateTime.Today.AddDays(2).AddMinutes(minute++));
+            var found = (await Plans.GetScheduled()).Any(other => other.Plan.Id == plan.Id);
+            await Plans.Remove(planned);
+            return found ? "1" : "?";
+        }
+        catch (NotSupportedException)
+        {
+            return "0";
+        }
+        catch (Exception exception)
+        {
+            return $"({exception.GetType().Name} {exception.Message})";
         }
     }
 
