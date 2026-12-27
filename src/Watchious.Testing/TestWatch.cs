@@ -146,17 +146,17 @@ public sealed class TestWatch : WatchScreen
         Read(ThrowIfFailed);
     }
 
-    private protected override async Task<string?> DispatchAsync(ulong eventHandlerId, string eventName, string? value)
+    private protected override async Task<EventAnswer> DispatchAsync(ulong eventHandlerId, string eventName, string? value)
     {
         UseItsLanguage();
         try
         {
-            await _app.SettleAsync(_app.DispatchEventAsync(eventHandlerId, eventName, value));
-            return null;
+            var rest = await _app.SettleAsync(_app.DispatchEventAsync(eventHandlerId, eventName, value));
+            return new EventAnswer(null, rest);
         }
         catch (ArgumentException exception)
         {
-            return exception.Message;
+            return new EventAnswer(exception.Message, Task.CompletedTask);
         }
     }
 

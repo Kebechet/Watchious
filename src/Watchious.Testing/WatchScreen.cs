@@ -301,24 +301,25 @@ public abstract class WatchScreen : IAsyncDisposable
         });
     }
 
-    // Sends an event as the watch does, and completes once the app has handled it.
-    internal async Task UseAsync(UiNode node, string eventName, string? value)
+    // Sends an event as the watch does, and completes once the app has handled it, or waits for something itself. The result ends with
+    // the rest of the app's work.
+    internal async Task<Task> UseAsync(UiNode node, string eventName, string? value)
     {
         while (true)
         {
             var handlerId = Read(() => node.Events[eventName]);
-            var problem = await DispatchAsync(handlerId, eventName, value);
+            var answer = await DispatchAsync(handlerId, eventName, value);
             Read(ThrowIfFailed);
-            if (problem is null)
+            if (answer.Problem is null)
             {
-                return;
+                return answer.Rest;
             }
 
             // The page has drawn the control anew since it was read, such as one with a timer. Its handler is another one now.
             var isOutdated = Read(() => IsShown(node) && node.Events.TryGetValue(eventName, out var newId) && newId != handlerId);
             if (!isOutdated)
             {
-                throw new InvalidOperationException($"The app couldn't take the {eventName} event: {problem}");
+                throw new InvalidOperationException($"The app couldn't take the {eventName} event: {answer.Problem}");
             }
         }
     }
@@ -354,8 +355,7 @@ public abstract class WatchScreen : IAsyncDisposable
         }
     }
 
-    // Null, or what kept the event from its handler.
-    private protected abstract Task<string?> DispatchAsync(ulong eventHandlerId, string eventName, string? value);
+    private protected abstract Task<EventAnswer> DispatchAsync(ulong eventHandlerId, string eventName, string? value);
 
     // False when the app has no such page.
     private protected abstract Task<bool> TryOpenRouteAsync(string route);
@@ -510,9 +510,12 @@ public abstract class WatchScreen : IAsyncDisposable
             }
 
             last = Math.Min(last, count - 1);
-            await UseAsync(list, "range", string.Create(CultureInfo.InvariantCulture, $"{Math.Max(last - ShownCount + 1, 0)} {last}"));
+            var loading = await UseAsync(list, "range", string.Create(CultureInfo.InvariantCulture, $"{Math.Max(last - ShownCount + 1, 0)} {last}"));
+            // Before the look at the rows, which come before the loading ends.
+            var isLoading = !loading.IsCompleted;
             var rows = Read(() => IsShown(list) ? new VirtualRows(list) : null);
-            if (rows is null || last >= rows.Count - 1 || FindAll(query, null).Count > 0)
+            var isAtEnd = rows is null || last >= rows.Count - 1;
+            if (rows is null || (isAtEnd && !isLoading) || FindAll(query, null).Count > 0)
             {
                 return;
             }
@@ -523,7 +526,28 @@ public abstract class WatchScreen : IAsyncDisposable
                     CultureInfo.InvariantCulture, $"Scrolled for {_options.Timeout.TotalSeconds:0.#} s in vain to {query}. {DescribeShown()}"));
             }
 
+            if (isAtEnd)
+            {
+                await WaitForRowsAsync(list, rows.Count, loading, watch, cancellationToken);
+            }
+
             last = Math.Max(rows.Last, last + 1);
+        }
+    }
+
+    // Until the list has others, the app has none for it, or the time is up.
+    private async Task WaitForRowsAsync(UiNode list, int count, Task loading, Stopwatch watch, CancellationToken cancellationToken)
+    {
+        while (!loading.IsCompleted && watch.Elapsed <= _options.Timeout)
+        {
+            var changed = Read(() => _changed.Task);
+            if (Read(() => !IsShown(list) || new VirtualRows(list).Count != count))
+            {
+                return;
+            }
+
+            await Task.WhenAny(loading, changed, Task.Delay(PollInterval, cancellationToken));
+            cancellationToken.ThrowIfCancellationRequested();
         }
     }
 
