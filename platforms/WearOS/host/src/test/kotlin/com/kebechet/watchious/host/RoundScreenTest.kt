@@ -1,10 +1,11 @@
 package com.kebechet.watchious.host
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.SemanticsActions
-import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
@@ -12,6 +13,7 @@ import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
+import androidx.wear.compose.foundation.LocalReduceMotion
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -84,6 +86,31 @@ internal class RoundScreenTest {
 
     @Test
     fun list_keepsItsFirstAndLastRowOnALargeScreen() = checkScrolling("List")
+
+    @Test
+    fun rowsOfAList_areSmallerAtTheEdges() {
+        show(node("List", *(1..12).map { button("Row $it") }.toTypedArray()))
+
+        compose.onNode(hasScrollAction()).performTouchInput { swipeUp() }
+
+        compose.waitForIdle()
+        val rows = (1..12).flatMap { compose.onAllNodesWithText("Row $it").fetchSemanticsNodes() }.filter { it.layoutInfo.isPlaced }
+        val middleOfScreen = with(compose.density) { screenWidth.dp.toPx() / 2 }
+        val middle = rows.minBy { abs(it.drawnBounds.center.y - middleOfScreen) }
+        val scales = rows.map { it.scale }
+        assertEquals("$scales", 1f, middle.scale, 0f)
+        assertTrue("$scales", scales.first() < 0.9f && scales.last() < 0.9f)
+        // They are as much closer to each other.
+        val gaps = rows.zipWithNext { upper, lower -> lower.drawnBounds.top - upper.drawnBounds.bottom }
+        assertTrue("$gaps", gaps.all { it in 7f..9f })
+    }
+
+    @Test
+    fun rowsOfAList_keepTheirSizeWithReducedMotion() {
+        show(node("List", *(1..12).map { button("Row $it") }.toTypedArray()), isMotionReduced = true)
+
+        assertEquals(listOf(1f, 1f, 1f), (1..3).map { compose.onNodeWithText("Row $it").fetchSemanticsNode().scale })
+    }
 
     @Test
     @Config(qualifiers = SMALL)
@@ -162,7 +189,9 @@ internal class RoundScreenTest {
 
     private val DpRect.width get() = (right - left).value
 
-    private fun bounds(text: String): DpRect = compose.onNodeWithText(text).getUnclippedBoundsInRoot()
+    private fun bounds(text: String): DpRect = with(compose.density) {
+        compose.onNodeWithText(text).fetchSemanticsNode().drawnBounds.run { DpRect(left.toDp(), top.toDp(), right.toDp(), bottom.toDp()) }
+    }
 
     private fun lineCount(text: String): Int {
         val layouts = mutableListOf<TextLayoutResult>()
@@ -172,13 +201,15 @@ internal class RoundScreenTest {
 
     private var screenWidth = 0
 
-    private fun show(vararg content: UiNode) {
+    private fun show(vararg content: UiNode, isMotionReduced: Boolean = false) {
         val page = node("Page", *content)
         page.attributes["Route"] = "/"
         val root = node("#root", node("NavigationStack", page))
         compose.setContent {
             screenWidth = LocalConfiguration.current.screenWidthDp
-            WatchiousScreen(root, error = null, onDismissError = {}, dispatch = { _, _, _ -> })
+            CompositionLocalProvider(LocalReduceMotion provides isMotionReduced) {
+                WatchiousScreen(root, error = null, onDismissError = {}, dispatch = { _, _, _ -> })
+            }
         }
     }
 

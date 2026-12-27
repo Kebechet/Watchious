@@ -788,7 +788,11 @@ function createElement(node) {
             return element("div", "scroll-view");
         case "List": {
             const list = element("div", "list");
-            list.onscroll = () => followVirtualRows(node);
+            list.onscroll = () => {
+                straightenRows(node);
+                followVirtualRows(node);
+                bendRows(node);
+            };
             return list;
         }
         case "Virtualize": {
@@ -2153,6 +2157,72 @@ function tellShownRows(node, first, last) {
     send(node, "range", `${first} ${last}`);
 }
 
+// A List's rows on Wear OS get smaller and fainter towards the top and bottom of the screen, and closer to each other, as Material draws them
+// there (ResponsiveTransformationSpec, which the host's Controls.kt uses). Everything here measures them without it.
+function bendRows(list) {
+    const { element: area } = list;
+    const height = area.clientHeight;
+    if (platform !== "wearos" || isMotionReduced || !height) {
+        return;
+    }
+    const rows = [...area.children]
+        .filter((row) => row.offsetHeight > 0 && !row.matches(".missing-rows, .edge-button"))
+        .map((row) => ({ row, top: row.offsetTop - area.offsetTop - area.scrollTop, height: row.offsetHeight }));
+    if (rows.length === 0) {
+        return;
+    }
+    // What stays in its place is at the top of a list that is at its top, and at the bottom of one that is at its end.
+    const end = area.scrollHeight - height;
+    const heldAt = end > 0 ? (height * area.scrollTop) / end : 0;
+    const rowAtHeld = rows.findIndex((row) => row.top + row.height > heldAt);
+    const heldIndex = rowAtHeld < 0 ? rows.length - 1 : rowAtHeld;
+    const held = rows[heldIndex];
+    const heldPart = Math.min(Math.max(heldAt - held.top, 0), held.height);
+    held.look = lookAtEdge(held.top, held.height, height);
+    held.shownTop = held.top + heldPart * (1 - held.look.scale);
+    for (let index = heldIndex + 1; index < rows.length; index++) {
+        const [above, row] = [rows[index - 1], rows[index]];
+        row.shownTop = above.shownTop + above.height * above.look.scale + row.top - above.top - above.height;
+        row.look = lookAtEdge(row.shownTop, row.height, height);
+    }
+    for (let index = heldIndex - 1; index >= 0; index--) {
+        const [row, below] = [rows[index], rows[index + 1]];
+        const bottom = below.shownTop - (below.top - row.top - row.height);
+        row.look = lookAtEdge(bottom - row.height, row.height, height);
+        row.shownTop = bottom - row.height * row.look.scale;
+    }
+    list.bentRows = rows.map(({ row }) => row);
+    for (const { row, top, height: rowHeight, shownTop, look } of rows) {
+        row.style.scale = look.scale;
+        row.style.translate = `0 ${shownTop - top - (rowHeight * (1 - look.scale)) / 2}px`;
+        row.style.filter = look.opacity < 1 ? `opacity(${look.opacity})` : "";
+    }
+}
+
+function straightenRows(list) {
+    for (const { style } of list.bentRows ?? []) {
+        style.scale = "";
+        style.translate = "";
+        style.filter = "";
+    }
+    list.bentRows = [];
+}
+
+// Material's numbers for a screen of 192 dp and of 240 dp, and what is between them for one between them. All but the scale are parts of the
+// screen's height. The area at the edge where a row changes is larger for a higher row.
+function lookAtEdge(top, rowHeight, height) {
+    const partOf = (value, from, to) => Math.min(Math.max((value - from) / (to - from), 0), 1);
+    const between = (from, to, part) => from + (to - from) * part;
+    const forScreen = (small, large) => between(small, large, partOf(height, 192, 240));
+    const rowPart = rowHeight / height;
+    const highness = partOf(rowPart, forScreen(0.2, 0.15), forScreen(0.6, 0.45));
+    const area = Math.min(between(forScreen(0.35, 0.4), forScreen(0.55, 0.6), highness), (1 + rowPart) / 2);
+    const progress = partOf(Math.min(top + rowHeight, height - top) / height, 0, area);
+    // Nearly Material's CubicBezierEasing(0.3, 0, 0.7, 1).
+    const eased = progress * progress * (3 - 2 * progress);
+    return { scale: between(forScreen(0.7, 0.6), 1, eased), opacity: between(0.5, 1, eased) };
+}
+
 // A section's header or footer whose controls are all gone.
 function isEmptyPart(node) {
     return (node.type === "SectionHeader" || node.type === "SectionFooter") && !node.children.some(isShown);
@@ -2333,6 +2403,7 @@ document.fonts?.load("24px 'Material Icons Round'").then(fitPage);
 
 // What depends on how much space everything takes, so only for the page on the screen.
 function fitPage() {
+    [...nodes.values()].filter((node) => node.type === "List").forEach(straightenRows);
     // Measuring makes the content lower for a moment, and what scrolls would stay where that leaves it.
     const scrolled = [...watch.querySelectorAll(".list, .scroll-view")].filter((area) => area.scrollTop > 0).map((area) => [area, area.scrollTop]);
     const page = shownScreen();
@@ -2351,6 +2422,7 @@ function fitPage() {
     }
     lists.forEach(holdRow);
     lists.forEach(followVirtualRows);
+    lists.forEach(bendRows);
 }
 
 // A page or a tab without a List, ScrollView or TabView shows what is in it as it is where that fits, otherwise in a ScrollView, as the
