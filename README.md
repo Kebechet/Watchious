@@ -1520,7 +1520,9 @@ until the handler's task has ended:
 ```
 
 - `IsRefreshing="true"` shows the same spinner for what the app loads by itself, such as when the page opens.
-- Only a finger pulls. The crown, which scrolls to the top too, never loads anything.
+- Scrolling back up loads nothing, not even with a fling that goes beyond the top: a pull starts where the list already is at its top.
+- On Wear OS only a finger pulls. On an Apple Watch the crown does too, with about a whole turn beyond the top, because a `List` there
+  doesn't tell the two apart.
 - ⚠️ Nothing on the screen says that the list can be pulled, and not everybody can do it, so offer a button too.
 - On Wear OS, in a tab of a vertical `TabView`, a pull at the top of the `List` refreshes, and doesn't turn back to the tab before it.
 - An error in the handler goes where [the others](#errors) go, and the spinner disappears.
