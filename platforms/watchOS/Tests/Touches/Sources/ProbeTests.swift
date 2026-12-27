@@ -38,44 +38,28 @@ final class ProbeTests: XCTestCase {
         pause(2)
         app.buttons["Add 100"].firstMatch.tap()
         pause(2)
-        print("ZZ log \(log)")
         note("app", tree: false)
         XCUIDevice.shared.press(.home)
         pause(3)
-        note("home")
         XCUIDevice.shared.rotateDigitalCrown(delta: 0.3)
-        pause(3)
-        note("stack")
+        pause(1)
         XCUIDevice.shared.rotateDigitalCrown(delta: 2)
-        pause(3)
-        note("stack end")
-        press(0.5, 0.5, 1.5)
-        note("long press")
-        for label in ["Add", "Add Widget", "add", "plus", "Edit"] {
-            let button = system.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@", label)).firstMatch
-            if button.exists {
-                print("ZZ button \(label): \(button.label) \(button.identifier)")
-                button.tap()
-                pause(3)
-                note("after \(label)")
-                break
-            }
-        }
-        let probe = system.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Probe' OR label CONTAINS 'Steps'")).firstMatch
-        for _ in 0..<8 where !probe.exists {
-            XCUIDevice.shared.rotateDigitalCrown(delta: 0.6)
+        pause(2)
+        note("stack", tree: false)
+        press(0.5, 0.82)
+        pause(2)
+        note("edit")
+        press(0.5, 0.82)
+        pause(2)
+        note("bottom")
+        press(0.12, 0.1)
+        pause(2)
+        note("top left", tree: false)
+        for turn in 1...6 {
+            XCUIDevice.shared.rotateDigitalCrown(delta: 0.7)
             pause(1)
+            note("turned \(turn)", tree: false)
         }
-        note("gallery")
-        if probe.exists {
-            print("ZZ found \(probe.label)")
-            probe.tap()
-            pause(3)
-            note("chosen")
-        }
-        XCUIDevice.shared.press(.home)
-        pause(3)
-        note("home again")
         app.activate()
         pause(3)
         print("ZZ log \(log)")

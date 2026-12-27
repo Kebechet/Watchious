@@ -73,8 +73,7 @@ if [ "$(cat "$WORK/key" 2> /dev/null || true)" != "$key" ]; then
         -Xlinker -e -Xlinker _NSExtensionMain \
         -Xlinker -dead_strip \
         -o "$EXECUTABLE"
-    rm -rf "$EXECUTABLE.dSYM"
-    xcrun dsymutil "$EXECUTABLE" -o "$EXECUTABLE.dSYM"
+    [ -d "$EXECUTABLE.dSYM" ] || { echo "Watchious: swiftc made no symbols of the extension $WATCHIOUS_EXTENSION_NAME." >&2; exit 1; }
     xcrun strip -S "$EXECUTABLE"
     printf '%s\n' "$key" > "$WORK/key"
 fi
