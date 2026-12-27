@@ -358,7 +358,7 @@ struct TakesCrownBack: ViewModifier {
             .onChange(of: crown?.returns) {
                 Task {
                     // Another control may have got the crown in the meantime.
-                    guard crown?.control == nil else {
+                    guard crown?.control == nil, false else {
                         return
                     }
                     let y = place.y
