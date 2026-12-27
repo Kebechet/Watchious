@@ -192,8 +192,8 @@ internal sealed class WearOSDeviceDisplay : IDeviceDisplay, IDisposable
     }
 }
 
-// Android's TextToSpeech, started on first use. Each text is an utterance, which the engine's progress listener
-// completes by its id. Its pitch and language are the engine's, so each text sets them.
+// Android's TextToSpeech, started on first use. A text is one or more utterances, which the engine's progress listener
+// completes by their ids. The pitch and the language are the engine's, so each text sets them.
 internal sealed class WearOSTextToSpeech(Context context) : ITextToSpeech, IDisposable
 {
     private readonly Lock _lock = new();
@@ -213,50 +213,57 @@ internal sealed class WearOSTextToSpeech(Context context) : ITextToSpeech, IDisp
     public async Task SpeakAsync(string text, SpeechOptions? options = null, CancellationToken cancelToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(text);
-        // The engine refuses a longer text without saying why. Speaking it in parts:
-        // https://github.com/Kebechet/Watchious/issues/31
-        var maxLength = TextToSpeech.MaxSpeechInputLength;
-        if (text.Length > maxLength)
-        {
-            throw new ArgumentException(
-                $"Text to speech on Wear OS takes at most {maxLength} characters at a time, and this text has {text.Length}: speak it in parts.",
-                nameof(text));
-        }
-
         cancelToken.ThrowIfCancellationRequested();
         var engine = await GetEngineAsync();
+        var utterances = Queue(engine, SpeechText.Split(text, TextToSpeech.MaxSpeechInputLength), options);
+
+        // Registered once the text is queued, so that a cancel which came first stops it too. Cancelling ends the wait
+        // itself, as an engine whose process died never reports back; stopping ends whatever the watch is saying, as
+        // TextToSpeech stops all of its queue.
+        await using var cancelling = cancelToken.Register(() => Cancel(engine, utterances.Keys, cancelToken));
+        await Task.WhenAll(utterances.Values);
+    }
+
+    private Dictionary<string, Task> Queue(TextToSpeech engine, List<string> parts, SpeechOptions? options)
+    {
         var locale = options?.Locale;
         var language = locale is null
             ? Java.Util.Locale.Default
             : Java.Util.Locale.ForLanguageTag(locale.Country is null ? locale.Language : $"{locale.Language}-{locale.Country}");
-        // A language the engine lacks would otherwise be read in the previous one.
-        var availability = engine.SetLanguage(language);
-        if (availability is LanguageAvailableResult.MissingData or LanguageAvailableResult.NotSupported)
-        {
-            throw new FeatureNotSupportedException($"The watch's text-to-speech engine can't speak {language.ToLanguageTag()}.");
-        }
-        // Android takes only a positive pitch; 0 is the lowest of the API's range.
-        engine.SetPitch(Math.Max(options?.Pitch ?? 1, 0.1f));
-        var parameters = new Bundle();
+        using var parameters = new Bundle();
         if (options?.Volume is not null)
         {
             parameters.PutFloat(TextToSpeech.Engine.KeyParamVolume, options.Volume.Value);
         }
 
-        var id = Interlocked.Increment(ref _lastUtterance).ToString(CultureInfo.InvariantCulture);
-        var spoken = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        _utterances[id] = spoken;
-        if (engine.Speak(text, QueueMode.Add, parameters, id) != OperationResult.Success)
+        var utterances = new Dictionary<string, Task>();
+        // Another text must neither change the language in between nor get between two parts of this one.
+        lock (_lock)
         {
-            _utterances.TryRemove(id, out _);
-            throw new InvalidOperationException("The text-to-speech engine didn't take the text.");
+            // A language the engine lacks would otherwise be read in the previous one.
+            var availability = engine.SetLanguage(language);
+            if (availability is LanguageAvailableResult.MissingData or LanguageAvailableResult.NotSupported)
+            {
+                throw new FeatureNotSupportedException($"The watch's text-to-speech engine can't speak {language.ToLanguageTag()}.");
+            }
+
+            // Android takes only a positive pitch; 0 is the lowest of the API's range.
+            engine.SetPitch(Math.Max(options?.Pitch ?? 1, 0.1f));
+            foreach (var part in parts)
+            {
+                var id = (++_lastUtterance).ToString(CultureInfo.InvariantCulture);
+                var spoken = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                _utterances[id] = spoken;
+                utterances[id] = spoken.Task;
+                if (engine.Speak(part, QueueMode.Add, parameters, id) != OperationResult.Success)
+                {
+                    Cancel(engine, utterances.Keys, CancellationToken.None);
+                    throw new InvalidOperationException("The text-to-speech engine didn't take the text.");
+                }
+            }
         }
 
-        // Registered once the text is queued, so that a cancel which came first stops it too. Cancelling ends the wait
-        // itself, as an engine whose process died never reports back; stopping ends whatever the watch is saying, as
-        // TextToSpeech stops all of its queue.
-        await using var cancelling = cancelToken.Register(() => Cancel(id, cancelToken));
-        await spoken.Task;
+        return utterances;
     }
 
     public void Dispose()
@@ -299,17 +306,15 @@ internal sealed class WearOSTextToSpeech(Context context) : ITextToSpeech, IDisp
         return engine;
     }
 
-    private void Cancel(string id, CancellationToken cancelToken)
+    private void Cancel(TextToSpeech engine, IEnumerable<string> ids, CancellationToken cancelToken)
     {
-        var engine = _engine;
-        if (engine is not null && engine.IsCompletedSuccessfully)
+        engine.Stop();
+        foreach (var id in ids)
         {
-            engine.Result.Stop();
-        }
-
-        if (_utterances.TryRemove(id, out var spoken))
-        {
-            spoken.TrySetCanceled(cancelToken);
+            if (_utterances.TryRemove(id, out var spoken))
+            {
+                spoken.TrySetCanceled(cancelToken);
+            }
         }
     }
 

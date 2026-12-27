@@ -33,12 +33,14 @@ class WearOS:
     PACKAGE = "com.kebechet.watchious.devicetests"
     TAG = "WatchiousTests"
     KEYS = {"dim": "KEYCODE_SLEEP", "wake": "KEYCODE_WAKEUP"}
+    SPEECH_ENGINE = "secure tts_default_synth"
 
     def __init__(self, logs, apk):
         sdk = pathlib.Path(os.environ["ANDROID_HOME"])
         self.adb_path = str(sdk / "platform-tools" / ("adb.exe" if os.name == "nt" else "adb"))
         self.logs = logs
         self.apk = apk
+        self.speech_engine = self.shell(f"settings get {self.SPEECH_ENGINE}").strip()
 
     def adb(self, *arguments):
         result = subprocess.run([self.adb_path, *arguments], capture_output=True, timeout=180)
@@ -56,6 +58,7 @@ class WearOS:
             if "Success" not in result:
                 raise Failure(f"adb couldn't install the app: {result.strip()}")
             self.shell(f"appops set {self.PACKAGE} SCHEDULE_EXACT_ALARM allow")
+            self.shell(f"settings put {self.SPEECH_ENGINE} {self.PACKAGE}")
         else:
             self.shell(f"am force-stop {self.PACKAGE}")
             self.take_permissions()
@@ -85,6 +88,10 @@ class WearOS:
         return self.shell(f"pidof {self.PACKAGE}").strip() != ""
 
     def save_logs(self):
+        if self.speech_engine == "null":
+            self.shell(f"settings delete {self.SPEECH_ENGINE}")
+        else:
+            self.shell(f"settings put {self.SPEECH_ENGINE} {self.speech_engine}")
         (self.logs / "logcat.txt").write_text(self.adb("logcat", "-d"), encoding="utf-8")
 
 

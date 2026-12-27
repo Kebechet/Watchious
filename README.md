@@ -109,7 +109,6 @@ and shows every control and watch API.
 | Apple Watch in an iPhone app | .NET for iOS can't put a watch app into an iPhone app yet | An `Import` in the iPhone project does it ([Companion apps](#project-and-packaging)), until https://github.com/Kebechet/Watchious/issues/33 |
 | Wear OS on .NET 10 | Hot Reload in the app itself ([`WATCHIOUS026`](docs/troubleshooting.md#watchious026)) | The preview, live mode or .NET 11 |
 | Wear OS on .NET 11 | The app starts slowly on some 64-bit watches ([which](#net-11)) | .NET 10, until a .NET 11 update has the fix |
-| Wear OS | Reading a text of more than 4,000 characters aloud | Several texts, until https://github.com/Kebechet/Watchious/issues/31 |
 
 ## Supported versions
 
@@ -1618,7 +1617,7 @@ as complications, Tiles, notifications and background work, and what it has to d
 | `IAppInfo` | the app's Info.plist. `ShowSettingsUI` throws `FeatureNotSupportedException` | `PackageManager`. `ShowSettingsUI` opens the app's page in the settings |
 | `ILauncher`, `IBrowser` ([more](#links)) | `openSystemURL`, Handoff | an `ACTION_VIEW` intent, `RemoteActivityHelper` for the phone |
 | `IFileSystem` ([more](#files-in-the-app)) | `Library` and `Library/Caches`, and the app's bundle | the app's files and cache folders, and its assets |
-| `ITextToSpeech` | `AVSpeechSynthesizer` | `TextToSpeech`: ⚠️ at most 4,000 characters at a time, a longer text throws `ArgumentException` (https://github.com/Kebechet/Watchious/issues/31) |
+| `ITextToSpeech` | `AVSpeechSynthesizer` | `TextToSpeech`. A text of more than 4,000 characters, the most that it takes, is spoken in parts |
 | `IAccessibilitySettings` ([more](#animations)) | SwiftUI's environment: `accessibilityReduceMotion`, `accessibilityReduceTransparency`, `colorSchemeContrast`, `accessibilityVoiceOverEnabled` | `AccessibilityManager` and the "Remove animations" setting |
 | `ISemanticScreenReader` | `AccessibilityNotification.Announcement`, for VoiceOver | an `AccessibilityEvent` of type announcement, for TalkBack |
 
@@ -3309,8 +3308,8 @@ adb shell dumpsys package dexopt | grep -A3 <package>                           
 ### Testing the watch APIs
 
 `tests/Watchious.Device.Tests` is an app that runs tests of the C# for the watch's own APIs: the screen's size, preferences,
-secure storage, notifications, sensors, the app's lifecycle and the dimmed screen, health, phone messages, Apple's frameworks through
-.NET for iOS's bindings, a SQLite database, and what happens without a permission.
+secure storage, notifications, sensors, the app's lifecycle and the dimmed screen, health, phone messages, text to speech, Apple's
+frameworks through .NET for iOS's bindings, a SQLite database, and what happens without a permission.
 `run-device-tests.py` starts it on a Wear OS emulator or in the watchOS simulator, stops and starts it once more, and prints the
 results:
 
@@ -3324,7 +3323,8 @@ python3 .github/scripts/run-device-tests.py watchos <logs folder> tests/Watchiou
 ```
 
 Every public method of a class that `TestsPage.razor` adds is a test, with xUnit's `Assert`. What a test needs from the watch
-itself is in `Watch` and `FakePhone`, once for each platform. The simulator has no motion sensors and can't leave or dim an app,
+itself is in `Watch` and `FakePhone`, once for each platform. On Wear OS the app is also a silent speech engine
+(`FakeSpeechEngine`), as no emulator has one, and the script makes it the watch's until the tests end. The simulator has no motion sensors and can't leave or dim an app,
 so there Swift code of the app (`Tests.swift`) tells the host what watchOS would. A test that a watch can't run says so and is
 skipped: in the simulator a workout is one of them, as only a tap can allow the app to use HealthKit.
 
