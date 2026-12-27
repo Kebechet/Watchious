@@ -113,6 +113,39 @@ final class TouchTests: XCTestCase {
         waitUntil { "\(activity.label) \(activity.value ?? "")".contains("Archery") }
     }
 
+    private func look(_ name: String) {
+        Thread.sleep(forTimeInterval: 1)
+        takePicture(name)
+        let text = XCTAttachment(string: app.debugDescription)
+        text.name = name + " tree"
+        text.lifetime = .keepAlways
+        add(text)
+    }
+
+    private func explore(_ row: String, _ from: CGFloat) {
+        open("/alarm/1")
+        if from > 0 {
+            XCUIDevice.shared.rotateDigitalCrown(delta: from)
+        }
+        XCTAssertTrue(control(row).waitForExistence(timeout: 5))
+        control(row).tap()
+        look("opened")
+        XCUIDevice.shared.rotateDigitalCrown(delta: 0.2)
+        look("turned")
+        for name in ["Confirm", "Done", "OK", "checkmark", "Set", "Next"] where app.buttons[name].firstMatch.exists {
+            app.buttons[name].firstMatch.tap()
+            look("after \(name)")
+        }
+        if app.buttons["Close"].firstMatch.exists {
+            app.buttons["Close"].firstMatch.tap()
+        }
+        look("closed")
+    }
+
+    func testZTime() { explore("Time", 0) }
+    func testZDate() { explore("Starts on", 0) }
+    func testZDuration() { explore("Snooze", 0.2) }
+
     func testTheCrownTurnsTheWheelThatWasTouched() {
         open("/set")
 
