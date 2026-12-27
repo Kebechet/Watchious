@@ -116,8 +116,11 @@
       <_WatchiousLocaleConfig>$(_WatchiousLocalizationDirectory)xml/watchious_locales.xml</_WatchiousLocaleConfig>
       <_WatchiousApplicationAttributes> android:localeConfig=&quot;@xml/watchious_locales&quot;</_WatchiousApplicationAttributes>
       <!-- .NET for Android writes ApplicationTitle into the app's manifest itself. -->
-      <_WatchiousApplicationAttributes Condition="'@(WatchiousApplicationTitle)' != ''">$(_WatchiousApplicationAttributes) android:label=&quot;@string/watchious_app_title&quot; tools:replace=&quot;android:label&quot;</_WatchiousApplicationAttributes>
+      <_WatchiousApplicationAttributes Condition="'@(WatchiousApplicationTitle)' != ''">$(_WatchiousApplicationAttributes) android:label=&quot;@string/watchious_app_title&quot;</_WatchiousApplicationAttributes>
     </PropertyGroup>
+    <ItemGroup Condition="'@(_WatchiousLanguage)' != '' And '@(WatchiousApplicationTitle)' != ''">
+      <_WatchiousReplacedAttribute Include="android:label" />
+    </ItemGroup>
     <WriteLinesToFile Condition="'$(_WatchiousLocaleConfig)' != ''" File="$(_WatchiousLocaleConfig)" Overwrite="true" WriteOnlyWhenDifferent="true"
                       Lines="&lt;?xml version=&quot;1.0&quot; encoding=&quot;utf-8&quot;?&gt;
 &lt;locale-config xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot; android:defaultLocale=&quot;$(_WatchiousNeutralLanguage)&quot;&gt;
