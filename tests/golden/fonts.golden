@@ -1,0 +1,156 @@
+# Texts in the font that the sample app brings along.
+> AwAAAAsAAAAAAQEAAAAPAAAATmF2aWdhdGlvblN0YWNrBQEAAAAEAAAAYmFjawEAAAAAAAAAAwEAAAAFAAAARm9udHNDAAAAQmViYXM9QmViYXNOZXVlLVJlZ3VsYXIudHRmCkJlYmFzTmV1ZS1SZWd1bGFyPUJlYmFzTmV1ZS1SZWd1bGFyLnR0ZgECAAAABAAAAFBhZ2UDAgAAAAUAAABSb3V0ZQEAAAAvCAEAAAAAAAAAAgAAAAgAAAAAAAAAAAEAAAABAwAAAAYAAABWU3RhY2sDAwAAAAcAAABTcGFjaW5nAQAAADIIAgAAAAAAAAADAAAAAQcAAAAFAAAATGFiZWwDBwAAAAUAAABTdHlsZQQAAABCb2R5AwcAAAAKAAAARm9udEZhbWlseQUAAABCZWJhcwIIAAAABAAAAEJvZHkIBwAAAAAAAAAIAAAACAMAAAAAAAAABwAAAAEJAAAABQAAAExhYmVsAwkAAAAFAAAAU3R5bGUFAAAAVGl0bGUDCQAAAAkAAABJc0hlYWRpbmcEAAAAdHJ1ZQMJAAAACgAAAEZvbnRGYW1pbHkFAAAAQmViYXMCCgAAAAUAAABUaXRsZQgJAAAAAAAAAAoAAAAIAwAAAAEAAAAJAAAAAQsAAAAFAAAATGFiZWwDCwAAAAUAAABTdHlsZQwAAABMYXJnZU51bWVyYWwDCwAAAAoAAABGb250RmFtaWx5BQAAAEJlYmFzAgwAAAAFAAAAMTguMDEICwAAAAAAAAAMAAAACAMAAAACAAAACwAAAAENAAAABQAAAExhYmVsAw0AAAAFAAAAU3R5bGUEAAAAQm9keQMNAAAADgAAAEZvbnRBdHRyaWJ1dGVzBAAAAEJvbGQDDQAAAAoAAABGb250RmFtaWx5BQAAAEJlYmFzAg4AAAAEAAAAQm9sZAgNAAAAAAAAAA4AAAAIAwAAAAMAAAANAAAA
+  Reset
+  CreateElement 1 NavigationStack
+  SetEvent 1 back=1
+  SetAttribute 1 Fonts=Bebas=BebasNeue-Regular.ttf\nBebasNeue-Regular=BebasNeue-Regular.ttf
+  CreateElement 2 Page
+  SetAttribute 2 Route=/
+  InsertChild 1[0] 2
+  InsertChild 0[0] 1
+  CreateElement 3 VStack
+  SetAttribute 3 Spacing=2
+  InsertChild 2[0] 3
+  CreateElement 7 Label
+  SetAttribute 7 Style=Body
+  SetAttribute 7 FontFamily=Bebas
+  CreateText 8 "Body"
+  InsertChild 7[0] 8
+  InsertChild 3[0] 7
+  CreateElement 9 Label
+  SetAttribute 9 Style=Title
+  SetAttribute 9 IsHeading=true
+  SetAttribute 9 FontFamily=Bebas
+  CreateText 10 "Title"
+  InsertChild 9[0] 10
+  InsertChild 3[1] 9
+  CreateElement 11 Label
+  SetAttribute 11 Style=LargeNumeral
+  SetAttribute 11 FontFamily=Bebas
+  CreateText 12 "18.01"
+  InsertChild 11[0] 12
+  InsertChild 3[2] 11
+  CreateElement 13 Label
+  SetAttribute 13 Style=Body
+  SetAttribute 13 FontAttributes=Bold
+  SetAttribute 13 FontFamily=Bebas
+  CreateText 14 "Bold"
+  InsertChild 13[0] 14
+  InsertChild 3[3] 13
+| 0 #root
+|   1 NavigationStack Fonts="Bebas=BebasNeue-Regular.ttf\nBebasNeue-Regular=BebasNeue-Regular.ttf" @back=1
+|     2 Page Route="/"
+|       3 VStack Spacing="2"
+|         7 Label FontFamily="Bebas" Style="Body"
+|           8 #text "Body"
+|         9 Label FontFamily="Bebas" IsHeading="true" Style="Title"
+|           10 #text "Title"
+|         11 Label FontFamily="Bebas" Style="LargeNumeral"
+|           12 #text "18.01"
+|         13 Label FontAttributes="Bold" FontFamily="Bebas" Style="Body"
+|           14 #text "Bold"
+> AwAAAAkCAAAAAAAAAAEPAAAABgAAAFZTdGFjawMPAAAABwAAAFNwYWNpbmcBAAAAMggCAAAAAAAAAA8AAAABEgAAAAUAAABMYWJlbAMSAAAABQAAAFN0eWxlBAAAAEJvZHkDEgAAAAgAAABGb250U2l6ZQIAAAAyOAMSAAAACgAAAEZvbnRGYW1pbHkRAAAAQmViYXNOZXVlLVJlZ3VsYXICEwAAAAcAAABTaXplIDI4CBIAAAAAAAAAEwAAAAgPAAAAAAAAABIAAAABFAAAAAUAAABMYWJlbAMUAAAABQAAAFN0eWxlBAAAAEJvZHkDFAAAAAgAAABGb250U2l6ZQIAAAAxMgMUAAAADgAAAEZvbnRBdHRyaWJ1dGVzBgAAAEl0YWxpYwMUAAAACgAAAEZvbnRGYW1pbHkFAAAAQmViYXMCFQAAAAcAAABTaXplIDEyCBQAAAAAAAAAFQAAAAgPAAAAAQAAABQAAAABFgAAAAYAAABCdXR0b24DFgAAAAQAAABUZXh0AgAAAEdvAxYAAAANAAAAU2Vjb25kYXJ5VGV4dAkAAABOb3QgaW4gaXQDFgAAAAoAAABGb250RmFtaWx5BQAAAEJlYmFzCA8AAAACAAAAFgAAAA==
+  RemoveChild 2[0]
+  CreateElement 15 VStack
+  SetAttribute 15 Spacing=2
+  InsertChild 2[0] 15
+  CreateElement 18 Label
+  SetAttribute 18 Style=Body
+  SetAttribute 18 FontSize=28
+  SetAttribute 18 FontFamily=BebasNeue-Regular
+  CreateText 19 "Size 28"
+  InsertChild 18[0] 19
+  InsertChild 15[0] 18
+  CreateElement 20 Label
+  SetAttribute 20 Style=Body
+  SetAttribute 20 FontSize=12
+  SetAttribute 20 FontAttributes=Italic
+  SetAttribute 20 FontFamily=Bebas
+  CreateText 21 "Size 12"
+  InsertChild 20[0] 21
+  InsertChild 15[1] 20
+  CreateElement 22 Button
+  SetAttribute 22 Text=Go
+  SetAttribute 22 SecondaryText=Not in it
+  SetAttribute 22 FontFamily=Bebas
+  InsertChild 15[2] 22
+| 0 #root
+|   1 NavigationStack Fonts="Bebas=BebasNeue-Regular.ttf\nBebasNeue-Regular=BebasNeue-Regular.ttf" @back=1
+|     2 Page Route="/"
+|       15 VStack Spacing="2"
+|         18 Label FontFamily="BebasNeue-Regular" FontSize="28" Style="Body"
+|           19 #text "Size 28"
+|         20 Label FontAttributes="Italic" FontFamily="Bebas" FontSize="12" Style="Body"
+|           21 #text "Size 12"
+|         22 Button FontFamily="Bebas" SecondaryText="Not in it" Text="Go"
+> AwAAAAkCAAAAAAAAAAEXAAAABAAAAExpc3QIAgAAAAAAAAAXAAAAARgAAAAHAAAAU2VjdGlvbgEZAAAADQAAAFNlY3Rpb25IZWFkZXIIGAAAAAAAAAAZAAAACBcAAAAAAAAAGAAAAAEbAAAABQAAAExhYmVsAxsAAAAFAAAAU3R5bGUEAAAAQm9keQMbAAAACgAAAEZvbnRGYW1pbHkFAAAAQmViYXMCHAAAAAYAAABIZWFkZXIIGwAAAAAAAAAcAAAACBkAAAAAAAAAGwAAAAEdAAAABQAAAExhYmVsAx0AAAAFAAAAU3R5bGUEAAAAQm9keQMdAAAACgAAAEZvbnRGYW1pbHkFAAAAQmViYXMCHgAAAA0AAADFvWx1xaVvdcSNa8O9CB0AAAAAAAAAHgAAAAgYAAAAAQAAAB0AAAABHwAAAA4AAABOYXZpZ2F0aW9uTGluawMfAAAABAAAAFRleHQEAAAAT3BlbgMfAAAABQAAAFZhbHVlAQAAADcFHwAAAAUAAABjbGljawIAAAAAAAAAAx8AAAAKAAAARm9udEZhbWlseQUAAABCZWJhcwgYAAAAAgAAAB8AAAA=
+  RemoveChild 2[0]
+  CreateElement 23 List
+  InsertChild 2[0] 23
+  CreateElement 24 Section
+  CreateElement 25 SectionHeader
+  InsertChild 24[0] 25
+  InsertChild 23[0] 24
+  CreateElement 27 Label
+  SetAttribute 27 Style=Body
+  SetAttribute 27 FontFamily=Bebas
+  CreateText 28 "Header"
+  InsertChild 27[0] 28
+  InsertChild 25[0] 27
+  CreateElement 29 Label
+  SetAttribute 29 Style=Body
+  SetAttribute 29 FontFamily=Bebas
+  CreateText 30 "Žluťoučký"
+  InsertChild 29[0] 30
+  InsertChild 24[1] 29
+  CreateElement 31 NavigationLink
+  SetAttribute 31 Text=Open
+  SetAttribute 31 Value=7
+  SetEvent 31 click=2
+  SetAttribute 31 FontFamily=Bebas
+  InsertChild 24[2] 31
+| 0 #root
+|   1 NavigationStack Fonts="Bebas=BebasNeue-Regular.ttf\nBebasNeue-Regular=BebasNeue-Regular.ttf" @back=1
+|     2 Page Route="/"
+|       23 List
+|         24 Section
+|           25 SectionHeader
+|             27 Label FontFamily="Bebas" Style="Body"
+|               28 #text "Header"
+|           29 Label FontFamily="Bebas" Style="Body"
+|             30 #text "Žluťoučký"
+|           31 NavigationLink FontFamily="Bebas" Text="Open" Value="7" @click=2
+> AwAAAAkCAAAAAAAAAAEgAAAABAAAAExpc3QIAgAAAAAAAAAgAAAAASEAAAAHAAAAU2VjdGlvbgEiAAAADQAAAFNlY3Rpb25IZWFkZXIIIQAAAAAAAAAiAAAACCAAAAAAAAAAIQAAAAEkAAAABQAAAExhYmVsAyQAAAAFAAAAU3R5bGUEAAAAQm9keQIlAAAABgAAAEhlYWRlcggkAAAAAAAAACUAAAAIIgAAAAAAAAAkAAAAASYAAAAFAAAATGFiZWwDJgAAAAUAAABTdHlsZQQAAABCb2R5AicAAAANAAAAxb1sdcWlb3XEjWvDvQgmAAAAAAAAACcAAAAIIQAAAAEAAAAmAAAAASgAAAAOAAAATmF2aWdhdGlvbkxpbmsDKAAAAAQAAABUZXh0BAAAAE9wZW4DKAAAAAUAAABWYWx1ZQEAAAA3BSgAAAAFAAAAY2xpY2sDAAAAAAAAAAghAAAAAgAAACgAAAA=
+  RemoveChild 2[0]
+  CreateElement 32 List
+  InsertChild 2[0] 32
+  CreateElement 33 Section
+  CreateElement 34 SectionHeader
+  InsertChild 33[0] 34
+  InsertChild 32[0] 33
+  CreateElement 36 Label
+  SetAttribute 36 Style=Body
+  CreateText 37 "Header"
+  InsertChild 36[0] 37
+  InsertChild 34[0] 36
+  CreateElement 38 Label
+  SetAttribute 38 Style=Body
+  CreateText 39 "Žluťoučký"
+  InsertChild 38[0] 39
+  InsertChild 33[1] 38
+  CreateElement 40 NavigationLink
+  SetAttribute 40 Text=Open
+  SetAttribute 40 Value=7
+  SetEvent 40 click=3
+  InsertChild 33[2] 40
+| 0 #root
+|   1 NavigationStack Fonts="Bebas=BebasNeue-Regular.ttf\nBebasNeue-Regular=BebasNeue-Regular.ttf" @back=1
+|     2 Page Route="/"
+|       32 List
+|         33 Section
+|           34 SectionHeader
+|             36 Label Style="Body"
+|               37 #text "Header"
+|           38 Label Style="Body"
+|             39 #text "Žluťoučký"
+|           40 NavigationLink Text="Open" Value="7" @click=3

@@ -35,6 +35,9 @@ public sealed class WatchiousInspectorOptions
 
     /// <summary>Where the app's images are, as WatchiousPreviewOptions.ImagesDirectory.</summary>
     public string ImagesDirectory { get; set; } = Path.Combine(AppContext.BaseDirectory, "Resources", "Images");
+
+    /// <summary>Where the app's fonts are, as WatchiousPreviewOptions.FontsDirectory.</summary>
+    public string FontsDirectory { get; set; } = Path.Combine(AppContext.BaseDirectory, "Resources", "Fonts");
 }
 
 /// <summary>The live inspector: a page on the computer that shows what a running watch app does.</summary>
@@ -82,6 +85,7 @@ public static class WatchiousInspector
         web.MapGet("/", () => Results.Content(PageResources.Read("inspector.html"), "text/html"));
         web.MapPageResources("preview.js", "inspector.js", "preview.css", PageResources.IconFont);
         web.MapGet("/images/{name}", (string name) => PreviewImages.Find(options.ImagesDirectory, name));
+        web.MapGet("/fonts/{name}", (string name) => PreviewFonts.Find(options.FontsDirectory, name));
         web.MapPost("/inspector/app/start", () => Results.Text(relay.StartApp()));
         web.MapPost("/inspector/app/messages", async (HttpContext context) =>
         {

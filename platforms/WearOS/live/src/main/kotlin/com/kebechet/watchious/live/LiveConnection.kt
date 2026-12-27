@@ -1,17 +1,21 @@
 package com.kebechet.watchious.live
 
+import android.net.Uri
 import android.util.Log
+import com.kebechet.watchious.host.AppFonts
 import com.kebechet.watchious.host.AppImage
 import com.kebechet.watchious.host.AppImages
 import com.kebechet.watchious.host.WatchiousComposeHost
 import com.kebechet.watchious.host.WatchiousEventListener
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.File
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
@@ -38,6 +42,7 @@ internal class LiveConnection(
     private val route: String?,
     // The computer has no watch, so the app's IDeviceDisplay and IDeviceInfo describe this one.
     private val watchQuery: String,
+    private val fontFolder: File,
     private val host: WatchiousComposeHost,
     private val watch: LiveWatch,
     private val onAppRestarted: () -> Unit,
@@ -180,9 +185,27 @@ internal class LiveConnection(
         return AppImages(images)
     }
 
+    private fun loadFonts(): Map<String, File> {
+        val names = JSONArray(request("GET", "/fonts", null)?.toString(Charsets.UTF_8) ?: "[]")
+        val fonts = mutableMapOf<String, File>()
+        for (index in 0 until names.length()) {
+            val name = names.getString(index)
+            val bytes = request("GET", "/fonts/${Uri.encode(name)}", null) ?: continue
+            // Android reads a font from its file while texts are drawn with it, so a file is never written again.
+            val file = File(fontFolder, UUID.nameUUIDFromBytes(bytes).toString())
+            if (file.length() != bytes.size.toLong()) {
+                fontFolder.mkdirs()
+                file.writeBytes(bytes)
+            }
+            fonts[name] = file
+        }
+        return fonts
+    }
+
     private fun startSession(): String {
         // Before the app draws its first page: rows that grow when their images arrive would move the page.
         AppImages.source = loadImages()
+        AppFonts.files = loadFonts()
         val settings = watch.settings()
         val start = JSONObject().put("device", watch.describe()).put("settings", JSONObject(settings)).put("features", JSONArray(watch.features()))
         val id = request("POST", "/live/start?platform=wearos&$watchQuery", start.toString())?.toString(Charsets.UTF_8)

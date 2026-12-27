@@ -68,6 +68,7 @@ internal class PagesTest(private val folder: String, private val name: String, p
     @Test
     fun page_isReadableAndReachable() {
         SystemClock.setCurrentTimeMillis((10 * 60 + 10) * 60_000L)
+        useSampleFonts()
         val tree = UiTree()
         Golden.read(ARTIFACTS.resolve("$folder/$name.golden")).forEach { tree.apply(it.patches) }
         lateinit var view: View

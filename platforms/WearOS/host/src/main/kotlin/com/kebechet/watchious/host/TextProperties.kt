@@ -51,6 +51,7 @@ internal fun WatchLabel(node: UiNode, parent: LayoutParent, modifier: Modifier) 
     )
 }
 
+@Composable
 internal fun UiNode.textStyle(style: TextStyle): TextStyle {
     val size = attribute("FontSize")?.toFloatOrNull()
     val attributes = flags("FontAttributes") { it == "Bold" || it == "Italic" }
@@ -58,6 +59,7 @@ internal fun UiNode.textStyle(style: TextStyle): TextStyle {
         if (it == "Underline") TextDecoration.Underline else TextDecoration.LineThrough
     }
     return style.copy(
+        fontFamily = fontFamily() ?: style.fontFamily,
         fontSize = size?.sp ?: style.fontSize,
         lineHeight = if (size != null && style.fontSize.isSpecified) size.sp * (style.lineHeight.value / style.fontSize.value) else style.lineHeight,
         fontWeight = if ("Bold" in attributes) FontWeight.Bold else style.fontWeight,

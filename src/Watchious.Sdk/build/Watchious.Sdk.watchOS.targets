@@ -160,11 +160,11 @@
       <Output TaskParameter="Lines" ItemName="_WatchiousObsoleteFile" />
     </ReadLinesFromFile>
     <ItemGroup>
-      <_WatchiousBundledFile Include="@(_WatchiousAppImageFile->'%(Filename)%(Extension)');@(_WatchiousAssetFile->'%(LogicalName)')" />
+      <_WatchiousBundledFile Include="@(_WatchiousAppImageFile->'%(Filename)%(Extension)');@(WatchiousFont->'%(Filename)%(Extension)');@(_WatchiousAssetFile->'%(LogicalName)')" />
       <_WatchiousObsoleteFile Remove="@(_WatchiousBundledFile)" />
     </ItemGroup>
     <Delete Files="@(_WatchiousObsoleteFile->'$(MSBuildProjectDirectory)/$(_AppBundlePath)%(Identity)')" />
-    <Copy SourceFiles="@(_WatchiousAppImageFile)" DestinationFolder="$(MSBuildProjectDirectory)/$(_AppBundlePath)" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(_WatchiousAppImageFile);@(WatchiousFont)" DestinationFolder="$(MSBuildProjectDirectory)/$(_AppBundlePath)" SkipUnchangedFiles="true" />
     <Copy SourceFiles="@(_WatchiousAssetFile)" DestinationFiles="@(_WatchiousAssetFile->'$(MSBuildProjectDirectory)/$(_AppBundlePath)%(LogicalName)')" SkipUnchangedFiles="true" />
     <WriteLinesToFile File="$(_WatchiousBundledFilesFile)" Lines="@(_WatchiousBundledFile)" Overwrite="true" />
     <Exec Command="bash &quot;$(WatchiousToolsDirectory)complete-watch-app.sh&quot;"
@@ -226,7 +226,7 @@
   </PropertyGroup>
 
   <!-- Live mode's host (dotnet build -t:WatchiousLive, Watchious.Sdk.Live.targets): the SwiftUI host compiled with
-       LiveRuntime.swift, which stands in for the app's .NET code, from the sources the SDK ships, with the app's images,
+       LiveRuntime.swift, which stands in for the app's .NET code, from the sources the SDK ships, with the app's images, fonts,
        native views and declarations (Info.plist).
        In the simulator it is an app of its own next to the app. A real watch installs only what the app's profile
        signs, so there it is the app itself (its bundle identifier, certificate and profile), which it
@@ -263,7 +263,7 @@
     <WriteLinesToFile File="$(_WatchiousLiveParameters)" Overwrite="true" WriteOnlyWhenDifferent="true"
                       Lines="$(WatchiousWatchOSHostDirectory);$(WatchiousWatchOSLiveDirectory);$(WatchiousToolsDirectory);$(_WatchiousSdkName);$(WatchiousMinimumWatchOSVersion);$(_WatchiousLiveBundleIdentifier);$(_WatchiousLiveSignIdentity);$(_WatchiousLiveProfile)" />
     <WriteLinesToFile File="$(_WatchiousLiveImagesFile)" Overwrite="true" WriteOnlyWhenDifferent="true"
-                      Lines="@(_WatchiousAppImageFile->'%(FullPath)')" />
+                      Lines="@(_WatchiousAppImageFile->'%(FullPath)');@(WatchiousFont->'%(FullPath)')" />
     <WriteLinesToFile File="$(_WatchiousLiveExtraSourcesFile)" Overwrite="true" WriteOnlyWhenDifferent="true"
                       Lines="@(_WatchiousLiveExtraSource->'%(FullPath)');$(_WatchiousNativeViewsFile)" />
   </Target>
@@ -271,7 +271,7 @@
   <!-- The profile is an input too: one saved again under the same path (with another watch, or renewed) is embedded
        only when the live host is built. -->
   <Target Name="_WatchiousBuildLiveWatchApp" DependsOnTargets="_WatchiousWriteLiveParameters"
-          Inputs="@(_WatchiousLiveInput);@(_WatchiousAppImageFile);$(_WatchiousInfoPlist);$(_WatchiousLiveParameters);$(_WatchiousLiveImagesFile);$(_WatchiousLiveExtraSourcesFile);$(_WatchiousNativeViewsFile);$(_WatchiousLiveProfile)"
+          Inputs="@(_WatchiousLiveInput);@(_WatchiousAppImageFile);@(WatchiousFont);$(_WatchiousInfoPlist);$(_WatchiousLiveParameters);$(_WatchiousLiveImagesFile);$(_WatchiousLiveExtraSourcesFile);$(_WatchiousNativeViewsFile);$(_WatchiousLiveProfile)"
           Outputs="$(_WatchiousLiveStamp)">
     <Message Importance="high" Text="Watchious: building Watchious Live for $(_WatchiousSdkName) ($(_WatchiousLiveBundleIdentifier))" />
     <Exec Command="bash &quot;$(WatchiousToolsDirectory)build-live-watch-app.sh&quot;"
