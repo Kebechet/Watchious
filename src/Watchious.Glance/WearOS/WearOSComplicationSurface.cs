@@ -1,6 +1,5 @@
 using Android.App;
 using Android.Content;
-using AndroidX.Wear.WatchFace.Complications.Datasource;
 
 namespace Watchious.Glance.WearOS;
 
@@ -18,7 +17,11 @@ internal sealed class WearOSComplicationSurface : IComplicationSurface
     public void Show(string id, string data)
     {
         _files.Write(id, data);
-        using var service = new ComponentName(Application.Context, $"com.kebechet.watchious.glance.Complication_{id}");
-        IComplicationDataSourceUpdateRequester.Create(Application.Context, service).RequestUpdateAll();
+        using var update = new Intent();
+        update.SetClassName(Application.Context, "com.kebechet.watchious.glance.WatchiousComplicationUpdates");
+        update.PutExtra("service", $"com.kebechet.watchious.glance.Complication_{id}");
+        // Not after the broadcasts for apps in the background.
+        update.AddFlags(ActivityFlags.ReceiverForeground);
+        Application.Context.SendBroadcast(update);
     }
 }
