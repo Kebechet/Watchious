@@ -1,0 +1,108 @@
+@page "/plans"
+@inherits PageBase
+@inject IAppleWorkoutPlanService Plans
+
+@* An interval run for the watch's own Workout app, at once or tomorrow at 7. *@
+<List>
+    @if (!Plans.IsSupported)
+    {
+        <Label>Only an Apple Watch has a Workout app that takes plans.</Label>
+    }
+    else
+    {
+        <Section Header="@Intervals.Name" Footer="@status">
+            <Button Text="Open in Workout" OnClick="OpenAsync" />
+            <Button Text="Plan for tomorrow" OnClick="ScheduleAsync" />
+        </Section>
+        @if (scheduled.Count > 0)
+        {
+            <Section Header="Planned">
+                @foreach (var plan in scheduled)
+                {
+                    <Label @key="plan">@Format(plan)</Label>
+                }
+                <Button Text="Remove all" OnClick="RemoveAllAsync" />
+            </Section>
+        }
+    }
+</List>
+
+@code {
+    private static readonly CustomWorkoutPlan Intervals = new()
+    {
+        ActivityType = ActivityType.Running,
+        Place = WorkoutPlace.Outdoor,
+        Name = "6 × 400 m",
+        WarmUp = new() { Goal = WorkoutGoal.Time(TimeSpan.FromMinutes(10)) },
+        Blocks =
+        [
+            new()
+            {
+                Repeat = 6,
+                Steps =
+                [
+                    new()
+                    {
+                        Goal = WorkoutGoal.Distance(400),
+                        Alert = WorkoutAlert.Pace(slowest: TimeSpan.FromMinutes(4.5), fastest: TimeSpan.FromMinutes(4)),
+                    },
+                    new() { Goal = WorkoutGoal.Time(TimeSpan.FromSeconds(90)), IsRecovery = true },
+                ],
+            },
+        ],
+        CoolDown = new(),
+    };
+
+    private IReadOnlyList<ScheduledWorkoutPlan> scheduled = [];
+    private string status = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        Title = "Plans";
+        if (Plans.IsSupported)
+        {
+            scheduled = await Plans.GetScheduled();
+        }
+    }
+
+    private Task OpenAsync()
+    {
+        return RunAsync(() => Plans.OpenInWorkoutApp(Intervals));
+    }
+
+    private Task ScheduleAsync()
+    {
+        return RunAsync(() => Plans.Schedule(Intervals, DateTime.Today.AddDays(1).AddHours(7)));
+    }
+
+    private Task RemoveAllAsync()
+    {
+        return RunAsync(async () =>
+        {
+            foreach (var plan in scheduled)
+            {
+                await Plans.Remove(plan);
+            }
+        });
+    }
+
+    private async Task RunAsync(Func<Task> action)
+    {
+        status = "";
+        try
+        {
+            await action();
+            scheduled = await Plans.GetScheduled();
+        }
+        catch (Exception exception)
+        {
+            status = exception.Message;
+        }
+    }
+
+    private static string Format(ScheduledWorkoutPlan scheduled)
+    {
+        var name = (scheduled.Plan as CustomWorkoutPlan)?.Name ?? "Workout";
+        return $"{scheduled.Date:ddd HH:mm}, {name}{(scheduled.IsComplete ? ", done" : "")}";
+    }
+}
