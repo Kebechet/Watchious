@@ -17,9 +17,10 @@ extension Animation {
 extension UiNode {
     // "EaseInOut 4", or "Spring 0.5 0" with its bounce.
     func animation(_ name: String = "Animation") -> Animation? {
-        guard let value = attribute(name) else {
-            return nil
-        }
+        attribute(name).map { parseAnimation($0, of: name) }
+    }
+
+    func parseAnimation(_ value: String, of name: String) -> Animation {
         let parts = value.split(separator: " ")
         if let seconds = parts.dropFirst().first.flatMap({ Double($0) }) {
             switch parts[0] {

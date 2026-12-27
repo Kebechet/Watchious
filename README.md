@@ -543,10 +543,11 @@ under MAUI's names, and they look the same on both watches and in the preview:
 | `IsVisible` | `false` takes the control and its place off the screen. Unlike with `@if`, the components in it stay, with their fields |
 | `IsEnabled` | `false` disables the control and every one in it |
 | `Opacity` | From 0, which can't be seen but keeps its place, to 1 |
+| `Scale`, `Rotation`, `TranslationX`, `TranslationY` | Draws the control larger or smaller, turned clockwise by degrees around its middle, or away from its place, as in MAUI. It takes touches where it is drawn, and its place in the layout stays as it is |
 | `OnTapped`, `NumberOfTapsRequired`, `OnLongPressed`, `OnSwiped` | [Taps, long presses and swipes](#taps-long-presses-and-swipes) |
 | `InputTransparent` | `true` lets touches through the control and every one in it |
 | `IsPrivate` | `true` hides the control [on the always-on screen](#the-always-on-screen) |
-| `Animation`, `Transition` | How the control gets to its next look, and how it [comes and goes](#animations) |
+| `Animation`, `Transition`, `RepeatingAnimation` | How the control gets to its next look, how it comes and goes, and [what it does again and again](#animations) |
 | `BackgroundColor`, `Background` | A color or one of MAUI's brushes. The brush wins |
 
 - A control that is smaller than its size sits in the middle of it.
@@ -1169,10 +1170,12 @@ C# says how a change should look, and the watch draws every step of it by itself
 
 | | What moves |
 |---|---|
-| `Animation` | A control's `Opacity`, `Background` and `TextColor`, an `Image`'s `TintColor`, and the value of a `ProgressView` or `Gauge`. Anything else, such as another text or size, is there at once |
+| `Animation` | A control's `Opacity`, `Scale`, `Rotation`, `TranslationX` and `TranslationY`, `Background` and `TextColor`, an `Image`'s `TintColor`, and the value of a `ProgressView` or `Gauge`. Anything else, such as another text or size, is there at once |
 | `Transition` | The control when it comes or goes, with `@if`, in a loop or by `IsVisible`: it fades (`Opacity`), grows (`Scale`) or slides in from the left and out to the right (`Slide`), alone or together. The ones beside it make room |
 | `ContentTransition` | The digits of a `Label` that change: they roll up to a larger number and down to a smaller one. `NumericText` works for a timer, too |
 | `BackgroundAnimation` | A page's own background, set in C# like its `Background` |
+| `RepeatingAnimation` | The control, until the parameter is `null`: `Pulse` makes it larger or smaller and back, `Fade` lets it fade and come back, and `Spin` turns it |
+| `ScaleToAsync`, `RotateToAsync`, `TranslateToAsync`, `FadeToAsync` | The control, [once and when C# says so](#motions-from-c) |
 
 - `Animation.Linear`, `EaseIn`, `EaseOut` and `EaseInOut` take their seconds, and `Spring` also a bounce. A `Transition` and
   `ContentTransition` use the control's `Animation`, or `Animation.Default`, a spring of half a second.
@@ -1195,8 +1198,15 @@ C# says how a change should look, and the watch draws every step of it by itself
 - A `List`, `ScrollView` or `TabView` with a `Transition` comes in place of a page's spinner with it.
 - A row of a `List` that has a `Transition` always fades, in the platform's own way. Digits roll at SwiftUI's own speed on an Apple Watch.
 - A gradient moves into another one of the same kind with as many stops. Other backgrounds fade into each other.
+- A heart that beats with the user's needs no render for each beat. A new pace starts with the next half of a beat on an Apple Watch,
+  and at once on Wear OS:
+
+```razor
+<Image Icon="Icon.Heart" RepeatingAnimation="RepeatingAnimation.Pulse(seconds: 60.0 / heartRate)" />
+```
+
 - With the watch's setting for less motion (Reduce Motion on an Apple Watch, Remove animations on Wear OS), and on the
-  [dimmed screen](#the-always-on-screen), everything changes at once. `IAccessibilitySettings` tells the page, for what it moves itself:
+  [dimmed screen](#the-always-on-screen), everything changes at once, and nothing repeats. `IAccessibilitySettings` tells the page, for what it moves itself:
 
 ```razor
 @inject IAccessibilitySettings Accessibility
@@ -1210,6 +1220,37 @@ C# says how a change should look, and the watch draws every step of it by itself
 It also knows `IsReduceTransparencyEnabled` (Apple Watch only), `IsHighContrastEnabled` (on Wear OS since version 6) and
 `IsScreenReaderEnabled`, and raises `SettingsChanged`. The [preview](#preview-inspector-and-live-mode) has a switch for each under
 "Accessibility". The Counter sample's Animations page shows all of it.
+
+#### Motions from C#
+
+For what happens once, such as a shake after a wrong answer, every control has MAUI's `ScaleToAsync`, `RotateToAsync`,
+`TranslateToAsync` and `FadeToAsync`. Get the control with `@ref`:
+
+```razor
+<Button @ref="answer" Text="42" OnClick="CheckAsync" />
+
+@code {
+    private Button answer = null!;
+
+    private async Task CheckAsync()
+    {
+        foreach (var x in new[] { 12, -9, 6, -3, 0 })
+        {
+            await answer.TranslateToAsync(x, 0, 60);
+        }
+    }
+}
+```
+
+- They take their length in milliseconds and move as fast at the end as at the start, as in MAUI, or an `Animation` such as
+  `Animation.Spring(0.4, bounce: 0.5)` in place of the length.
+- The task ends when the control is there. As in MAUI it is `true` when something else came first: another motion of the same kind, or a
+  new value from the page. When the control is gone, such as with its page, the task is canceled, and the method that waits for it ends
+  there without an error.
+- The control stays as the motion left it until the page gives the parameter another value.
+- Motions of several kinds run side by side: `await Task.WhenAll(icon.ScaleToAsync(1.3), icon.RotateToAsync(90))`.
+- With less motion and on the dimmed screen the control is there at once, and the task still takes its time. So leave a motion that is only
+  decoration out when `IsReduceMotionEnabled` is `true`, and use a `RepeatingAnimation` for one that repeats: that rests by itself.
 
 #### What an animation costs the battery
 
@@ -1230,7 +1271,8 @@ watch's slower processor takes longer for.
 - Let the watch do the steps (`Animation`, `Transition`, `ContentTransition`). It is as smooth as it gets, for a quarter of the app's
   own work.
 - Let nothing move without end. A page that stands still costs nothing, while the calmest endless animation keeps the processor and the
-  display busy. Play it a few times, or only while something really happens.
+  display busy. Play it a few times, or only while something really happens. A `RepeatingAnimation` costs as much as an `Animation` that
+  never stops, so set it to `null` when the recording or the workout is over.
 - For a value that changes, send it as often as someone can read it: a heart rate once a second, not with each reading.
 - A clock or a countdown needs neither: [the watch updates it](#times-and-timers), also on the dimmed screen.
 

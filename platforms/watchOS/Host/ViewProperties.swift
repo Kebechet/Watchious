@@ -1,9 +1,9 @@
 import SwiftUI
 
-// What every control has in C# (View.cs), from the outside in: the margin, what VoiceOver says (AccessibilityModifier), whether it is
-// enabled, its gestures, what hides it on the dimmed screen, the opacity, the background and the size. A container puts its padding
-// inside of that (containerPadding). None of it is left out when it isn't set, as SwiftUI would give the control a new identity,
-// without its state, when that changes.
+// What every control has in C# (View.cs), from the outside in: the margin, how it is drawn away from its place and what it repeats
+// (TransformModifier), what VoiceOver says (AccessibilityModifier), whether it is enabled, its gestures, what hides it on the dimmed
+// screen, the opacity, the background and the size. A container puts its padding inside of that (containerPadding). None of it is left
+// out when it isn't set, as SwiftUI would give the control a new identity, without its state, when that changes.
 struct ViewPropertiesModifier: ViewModifier {
     let node: UiNode
     let store: WatchiousStore
@@ -27,7 +27,7 @@ struct ViewPropertiesModifier: ViewModifier {
             }
             .animation(animation, value: style)
         }
-        .animation(animation) {
+        .animation(node.motion("Opacity", canMove: canMove)) {
             $0.opacity(node.number("Opacity") ?? 1)
         }
         .modifier(PrivateModifier(node: node))
@@ -35,6 +35,7 @@ struct ViewPropertiesModifier: ViewModifier {
         .allowsHitTesting(node.attribute("InputTransparent") != "true")
         .disabled(node.attribute("IsEnabled") == "false")
         .modifier(AccessibilityModifier(node: node))
+        .modifier(TransformModifier(node: node))
         .padding(node.thickness("Margin"))
     }
 }

@@ -43,6 +43,43 @@
     initial-value: 0px;
 }
 
+/* How a control is drawn away from its place, and what it does again and again (preview.js, showTransform and repeat). */
+@property --scale {
+    syntax: "<number>";
+    inherits: false;
+    initial-value: 1;
+}
+
+@property --rotation {
+    syntax: "<angle>";
+    inherits: false;
+    initial-value: 0deg;
+}
+
+@property --move-x {
+    syntax: "<length>";
+    inherits: false;
+    initial-value: 0px;
+}
+
+@property --move-y {
+    syntax: "<length>";
+    inherits: false;
+    initial-value: 0px;
+}
+
+@property --round-scale {
+    syntax: "<number>";
+    inherits: false;
+    initial-value: 1;
+}
+
+@property --round-rotation {
+    syntax: "<angle>";
+    inherits: false;
+    initial-value: 0deg;
+}
+
 :root {
     color-scheme: dark;
     --page: #15151a;
@@ -2384,6 +2421,20 @@ main.inspector {
 /* What the page's own switches change is there at once (preview.js, redrawAtOnce). */
 .still * {
     transition: none !important;
+}
+
+.transformed {
+    --turn: calc(var(--rotation) + var(--round-rotation));
+    --size: calc(var(--scale) * var(--round-scale));
+    transform: translate(var(--move-x), var(--move-y)) rotate(var(--turn)) scale(var(--size));
+}
+
+.transformed.icon.directional {
+    transform: translate(var(--move-x), var(--move-y)) rotate(var(--turn)) scale(calc(var(--size) * var(--flip)), var(--size));
+}
+
+.measuring .transformed {
+    transform: none;
 }
 
 /* A digit that rolls away lies where the new ones are (preview.js, rollDigits). */

@@ -168,6 +168,9 @@ private fun TransformingLazyColumnItemScope.moving(row: UiNode): Modifier {
 private fun TransformingLazyColumnItemScope.transformed(spec: TransformationSpec): Modifier =
     Modifier.transformedHeight(this, spec).graphicsLayer {
         with(SurfaceTransformation(spec)) { applyContainerTransformation() }
+        // Material draws each row into a buffer of its size, which would cut off a control that is drawn away from its place. This does
+        // it only for the rows that are fainter.
+        compositingStrategy = CompositingStrategy.Auto
     }
 
 // Far below the middle of the screen, where the list puts an item by itself. It corrects that to the top.

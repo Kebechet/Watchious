@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Rendering;
 
@@ -9,12 +10,14 @@ namespace Watchious.Controls;
 /// outside in: the Margin, the size (a WidthRequest includes the Padding), the Background, the Padding and the control itself,
 /// in the middle of a size that is larger than it. No size is larger than the space there is.
 /// </remarks>
-public abstract class View : ComponentBase
+public abstract class View : ComponentBase, IDisposable
 {
     // Behind the control's own attributes and before its content, as Blazor compares them in this order.
     private const int FirstSequence = 100;
 
     private protected const int ContentSequence = 200;
+
+    private Motions? _motions;
 
     private protected View()
     {
@@ -64,6 +67,27 @@ public abstract class View : ComponentBase
     /// <summary>How much of the control can be seen: from 0, which can't be seen but keeps its place, to 1.</summary>
     [Parameter]
     public double Opacity { get; set; } = 1;
+
+    /// <summary>How large the control is drawn, from its middle: 2 is twice its size.</summary>
+    /// <remarks>Only how it looks and where it takes touches: it keeps its place, and what is around it stays where it is.</remarks>
+    [Parameter]
+    public double Scale { get; set; } = 1;
+
+    /// <summary>How far the control is turned clockwise around its middle, in degrees. It keeps its place in the layout.</summary>
+    [Parameter]
+    public double Rotation { get; set; }
+
+    /// <summary>
+    /// How far to the right of its place the control is drawn, in points on watchOS and in dp on Wear OS. Its place stays empty.
+    /// </summary>
+    [Parameter]
+    public double TranslationX { get; set; }
+
+    /// <summary>
+    /// How far below its place the control is drawn, in points on watchOS and in dp on Wear OS. Its place stays empty.
+    /// </summary>
+    [Parameter]
+    public double TranslationY { get; set; }
 
     /// <summary>Whether touches go through the control and the ones in it, to what is behind it.</summary>
     [Parameter]
@@ -116,14 +140,18 @@ public abstract class View : ComponentBase
     public bool IsPrivate { get; set; }
 
     /// <summary>
-    /// How the control gets to a new Opacity, Background, TextColor or TintColor, and to a new Value of a ProgressView or
-    /// Gauge.
+    /// How the control gets to a new Opacity, Scale, Rotation, Translation, Background, TextColor or TintColor, and to a new
+    /// Value of a ProgressView or Gauge.
     /// </summary>
     /// <remarks>
     /// All that changes at the same time moves together. Without one it changes at once.
     /// </remarks>
     [Parameter]
     public Animation? Animation { get; set; }
+
+    /// <summary>What the control does again and again, such as a heart that beats, until it is null.</summary>
+    [Parameter]
+    public RepeatingAnimation? RepeatingAnimation { get; set; }
 
     /// <summary>
     /// How the control comes and goes, in the time of its Animation or else of Animation.Default. In a @foreach it needs a
@@ -157,6 +185,104 @@ public abstract class View : ComponentBase
 
     private protected virtual bool IsHeadingByDefault => false;
 
+    /// <summary>Fades the control to another Opacity, always as fast.</summary>
+    /// <param name="opacity">The new opacity, from 0 to 1. It stays until the page gives Opacity another value.</param>
+    /// <param name="length">How long it takes, in milliseconds.</param>
+    /// <returns><inheritdoc cref="ScaleToAsync(double, Animation)" path="/returns" /></returns>
+    public Task<bool> FadeToAsync(double opacity, uint length = 250)
+    {
+        return FadeToAsync(opacity, LinearOf(length));
+    }
+
+    /// <summary>Fades the control to another Opacity.</summary>
+    /// <param name="opacity">The new opacity, from 0 to 1. It stays until the page gives Opacity another value.</param>
+    /// <param name="animation">How it gets there.</param>
+    /// <returns><inheritdoc cref="ScaleToAsync(double, Animation)" path="/returns" /></returns>
+    public Task<bool> FadeToAsync(double opacity, Animation animation)
+    {
+        return MoveToAsync(MotionKind.Opacity, (FiniteOr(Opacity, 1), 0), (opacity, 0), animation);
+    }
+
+    /// <summary>Draws the control larger or smaller, always as fast.</summary>
+    /// <param name="scale">The new Scale. It stays until the page gives Scale another value.</param>
+    /// <param name="length">How long it takes, in milliseconds.</param>
+    /// <returns><inheritdoc cref="ScaleToAsync(double, Animation)" path="/returns" /></returns>
+    public Task<bool> ScaleToAsync(double scale, uint length = 250)
+    {
+        return ScaleToAsync(scale, LinearOf(length));
+    }
+
+    /// <summary>Draws the control larger or smaller.</summary>
+    /// <remarks>
+    /// For a motion that happens once, after a tap or an answer. Get the control with @ref:
+    /// <code>
+    /// await _heart.ScaleToAsync(1.3, 100);
+    /// await _heart.ScaleToAsync(1, Animation.Spring(0.4, bounce: 0.5));
+    /// </code>
+    /// With the watch's setting for less motion the control gets there at once, and the task takes as long as always.
+    /// </remarks>
+    /// <param name="scale">The new Scale. It stays until the page gives Scale another value.</param>
+    /// <param name="animation">How it gets there.</param>
+    /// <returns>
+    /// A task that ends when the control is there, with false. As in MAUI it is true when something else came first: another
+    /// motion of the same kind or a new value from the page. When the control is gone the task is canceled, so that a method that
+    /// waits for it ends there.
+    /// </returns>
+    public Task<bool> ScaleToAsync(double scale, Animation animation)
+    {
+        return MoveToAsync(MotionKind.Scale, (FiniteOr(Scale, 1), 0), (scale, 0), animation);
+    }
+
+    /// <summary>Turns the control, always as fast.</summary>
+    /// <param name="rotation">The new Rotation in degrees. It stays until the page gives Rotation another value.</param>
+    /// <param name="length">How long it takes, in milliseconds.</param>
+    /// <returns><inheritdoc cref="ScaleToAsync(double, Animation)" path="/returns" /></returns>
+    public Task<bool> RotateToAsync(double rotation, uint length = 250)
+    {
+        return RotateToAsync(rotation, LinearOf(length));
+    }
+
+    /// <summary>Turns the control.</summary>
+    /// <param name="rotation">The new Rotation in degrees. It stays until the page gives Rotation another value.</param>
+    /// <param name="animation">How it gets there.</param>
+    /// <returns><inheritdoc cref="ScaleToAsync(double, Animation)" path="/returns" /></returns>
+    public Task<bool> RotateToAsync(double rotation, Animation animation)
+    {
+        return MoveToAsync(MotionKind.Rotation, (FiniteOr(Rotation, 0), 0), (rotation, 0), animation);
+    }
+
+    /// <summary>Moves the control away from its place, always as fast.</summary>
+    /// <param name="x">The new TranslationX. It stays until the page gives TranslationX or TranslationY another value.</param>
+    /// <param name="y">The new TranslationY.</param>
+    /// <param name="length">How long it takes, in milliseconds.</param>
+    /// <returns><inheritdoc cref="ScaleToAsync(double, Animation)" path="/returns" /></returns>
+    public Task<bool> TranslateToAsync(double x, double y, uint length = 250)
+    {
+        return TranslateToAsync(x, y, LinearOf(length));
+    }
+
+    /// <summary>Moves the control away from its place.</summary>
+    /// <param name="x">The new TranslationX. It stays until the page gives TranslationX or TranslationY another value.</param>
+    /// <param name="y">The new TranslationY.</param>
+    /// <param name="animation">How it gets there.</param>
+    /// <returns><inheritdoc cref="ScaleToAsync(double, Animation)" path="/returns" /></returns>
+    public Task<bool> TranslateToAsync(double x, double y, Animation animation)
+    {
+        return MoveToAsync(MotionKind.Translation, (FiniteOr(TranslationX, 0), FiniteOr(TranslationY, 0)), (x, y), animation);
+    }
+
+    void IDisposable.Dispose()
+    {
+        _motions?.Leave();
+        _motions = Motions.Gone;
+    }
+
+    /// <inheritdoc />
+    protected override void OnAfterRender(bool firstRender)
+    {
+        _motions?.OnShown();
+    }
+
     private protected void AddViewAttributes(RenderTreeBuilder builder)
     {
         builder.AddAttribute(FirstSequence, nameof(HorizontalOptions), HorizontalOptions?.ToString());
@@ -168,7 +294,8 @@ public abstract class View : ComponentBase
         builder.AddAttribute(FirstSequence + 6, nameof(MinimumHeightRequest), ProtocolValue.OfSize(MinimumHeightRequest));
         builder.AddAttribute(FirstSequence + 7, nameof(IsVisible), ProtocolValue.UnlessTrue(IsVisible));
         builder.AddAttribute(FirstSequence + 8, nameof(IsEnabled), ProtocolValue.UnlessTrue(IsEnabled));
-        builder.AddAttribute(FirstSequence + 9, nameof(Opacity), Opacity >= 1 || double.IsNaN(Opacity) ? null : ProtocolValue.Of(Math.Max(Opacity, 0)));
+        var opacity = ShownValue(MotionKind.Opacity, FiniteOr(Opacity, 1)).X;
+        builder.AddAttribute(FirstSequence + 9, nameof(Opacity), opacity >= 1 ? null : ProtocolValue.Of(Math.Max(opacity, 0)));
         builder.AddAttribute(FirstSequence + 10, nameof(InputTransparent), InputTransparent ? ProtocolValue.Of(true) : null);
         builder.AddAttribute(FirstSequence + 11, nameof(Background), Brush.ToProtocol(Background, BackgroundColor));
         builder.AddAttribute(FirstSequence + 12, nameof(Description), ProtocolValue.UnlessEmpty(Description));
@@ -186,12 +313,58 @@ public abstract class View : ComponentBase
         {
             builder.AddAttribute(FirstSequence + 23, "onswiped", EventCallback.Factory.Create<NativeEventArgs>(this, OnNativeSwipedAsync));
         }
+
+        builder.AddAttribute(FirstSequence + 24, "Transform", TransformToProtocol());
+        builder.AddAttribute(FirstSequence + 25, "Motion", _motions?.ToProtocol());
+        builder.AddAttribute(FirstSequence + 26, nameof(RepeatingAnimation), RepeatingAnimation?.ToProtocol());
     }
 
     // For a control that shows text on its own background: the page's color, or one that can be read on the Background.
     private protected void AddTextColor(RenderTreeBuilder builder, Color? textColor = null)
     {
-        builder.AddAttribute(FirstSequence + 24, "TextColor", (textColor ?? ReadableColor.On(Background, BackgroundColor))?.ToProtocol());
+        builder.AddAttribute(FirstSequence + 27, "TextColor", (textColor ?? ReadableColor.On(Background, BackgroundColor))?.ToProtocol());
+    }
+
+    private static Animation LinearOf(uint length)
+    {
+        return Animation.Linear(Math.Max(length, 1) / 1000.0);
+    }
+
+    private static double FiniteOr(double value, double other)
+    {
+        return double.IsFinite(value) ? value : other;
+    }
+
+    // "1.5 90 0 -10": the scale, the rotation and the translation. Null for a control as it is.
+    private string? TransformToProtocol()
+    {
+        var scale = ShownValue(MotionKind.Scale, FiniteOr(Scale, 1)).X;
+        var rotation = ShownValue(MotionKind.Rotation, FiniteOr(Rotation, 0)).X;
+        var (x, y) = ShownValue(MotionKind.Translation, FiniteOr(TranslationX, 0), FiniteOr(TranslationY, 0));
+        return (scale, rotation, x, y) == (1, 0, 0, 0) ? null : string.Create(CultureInfo.InvariantCulture, $"{scale} {rotation} {x} {y}");
+    }
+
+    private (double X, double Y) ShownValue(MotionKind kind, double x, double y = 0)
+    {
+        return _motions?.Value(kind, (x, y)) ?? (x, y);
+    }
+
+    private Task<bool> MoveToAsync(MotionKind kind, (double X, double Y) parameter, (double X, double Y) target, Animation animation)
+    {
+        ArgumentNullException.ThrowIfNull(animation);
+        if (!double.IsFinite(target.X) || !double.IsFinite(target.Y))
+        {
+            throw new ArgumentOutOfRangeException(nameof(target), target, $"A control's {kind} is a number.");
+        }
+
+        _motions ??= new Motions();
+        var completion = _motions.StartAsync(kind, parameter, target, animation);
+        if (!completion.IsCompleted)
+        {
+            StateHasChanged();
+        }
+
+        return completion;
     }
 
     private Task OnNativeSwipedAsync(NativeEventArgs args)
