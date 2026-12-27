@@ -1,0 +1,30 @@
+@inherits PageBase
+@using Watchious.Controls.Graphics
+
+<GraphicsView Drawable="@(new Compass(degrees: 40))" WidthRequest="120" HeightRequest="120" Description="North is 40 degrees to the right" />
+
+@code {
+    protected override void OnInitialized()
+    {
+        Title = "Compass";
+    }
+
+    private sealed class Compass(float degrees) : IDrawable
+    {
+        public void Draw(ICanvas canvas, RectF dirtyRect)
+        {
+            var center = dirtyRect.Center;
+            canvas.StrokeColor = Colors.Gray;
+            canvas.StrokeSize = 4;
+            canvas.DrawCircle(center, 58);
+
+            canvas.Rotate(degrees, center.X, center.Y);
+            canvas.FontSize = 18;
+            canvas.DrawString("N", center.X, 24, HorizontalAlignment.Center);
+            canvas.FillColor = Colors.Red;
+            canvas.FillPath(new PathF().MoveTo(center.X, 30).LineTo(center.X + 10, center.Y).LineTo(center.X - 10, center.Y));
+            canvas.FillColor = Colors.White;
+            canvas.FillPath(new PathF().MoveTo(center.X, 90).LineTo(center.X + 10, center.Y).LineTo(center.X - 10, center.Y));
+        }
+    }
+}

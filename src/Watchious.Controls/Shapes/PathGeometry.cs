@@ -19,6 +19,8 @@ internal sealed class PathGeometry
     // Where the next line or curve begins.
     public Point Current { get; private set; }
 
+    public bool IsEmpty => _commands.Length == 0;
+
     public void MoveTo(Point point)
     {
         _start = point;
@@ -107,6 +109,33 @@ internal sealed class PathGeometry
             end);
     }
 
+    // A part of the ellipse in a rectangle, in degrees clockwise from three o'clock, with a line to its start.
+    public void AddArc(double x, double y, double width, double height, double start, double sweep)
+    {
+        var first = PointAt(start);
+        if (IsEmpty)
+        {
+            MoveTo(first);
+        }
+        else if (Math.Abs(Current.X - first.X) > 1e-3 || Math.Abs(Current.Y - first.Y) > 1e-3)
+        {
+            LineTo(first);
+        }
+
+        if (sweep != 0)
+        {
+            AddEllipseArc(ToPoint, start * Math.PI / 180, sweep * Math.PI / 180, PointAt(start + sweep));
+        }
+
+        Point PointAt(double degrees)
+        {
+            var (sin, cos) = Math.SinCos(degrees * Math.PI / 180);
+            return ToPoint(cos, sin);
+        }
+
+        Point ToPoint(double along, double across) => new(x + width / 2 * (1 + along), y + height / 2 * (1 + across));
+    }
+
     public void Close()
     {
         _commands.Append(" Z");
@@ -115,8 +144,13 @@ internal sealed class PathGeometry
 
     public string ToProtocol()
     {
+        return ToProtocol(IsNonzero);
+    }
+
+    public string ToProtocol(bool isNonzero)
+    {
         double[] bounds = _left <= _right ? [_left, _top, _right, _bottom] : [0, 0, 0, 0];
-        return $"path {(IsNonzero ? "Nonzero" : "EvenOdd")} {string.Join(' ', bounds.Select(Shape.Number))}{_commands}";
+        return $"path {(isNonzero ? "Nonzero" : "EvenOdd")} {string.Join(' ', bounds.Select(Shape.Number))}{_commands}";
     }
 
     // At most a quarter of the ellipse for each curve, which can't be told from the real one then. toPoint gets a point of the unit circle.

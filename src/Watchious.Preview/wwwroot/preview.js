@@ -1231,6 +1231,12 @@ function createElement(node) {
             shape.append(shape.picture);
             return shape;
         }
+        case "GraphicsView": {
+            const drawing = element("div", "drawing");
+            drawing.picture = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+            drawing.append(drawing.picture);
+            return drawing;
+        }
         // SwiftUI and Compose draw it on the watch, so here is only its place.
         case "NativeView":
             return element("div", "native-view");
@@ -1836,6 +1842,9 @@ function render(node) {
         case "Shape":
             renderShape(node);
             return;
+        case "GraphicsView":
+            renderDrawing(node);
+            return;
         case "ToolbarItem":
             return;
         case "Wear.TimeText": {
@@ -1962,9 +1971,10 @@ function readFonts(stack) {
 // "" for the watch's own.
 function fontFamily(node) {
     const name = attribute(node, "FontFamily");
-    if (name === null) {
-        return "";
-    }
+    return name === null ? "" : familyOf(name, node);
+}
+
+function familyOf(name, node) {
     const file = fontFiles.get(name);
     if (file === undefined) {
         console.warn(`Watchious: unknown FontFamily value ${name} on ${node.type}`);
@@ -2948,7 +2958,7 @@ function placeByOptions(node) {
         style.justifySelf = flexAlignment(horizontal, false);
         style.alignSelf = isInOverlay && fillsHeight(node) ? "stretch" : flexAlignment(attribute(node, "VerticalOptions"), false);
         style.width = stretches && (keepsOwnWidth || (isInOverlay && !stretchesAcrossOverlay(node))) ? "auto" : "";
-        if (isPictureAcrossWidth(node) || (node.type === "Shape" && horizontal === "Fill")) {
+        if (isPictureAcrossWidth(node) || (drawnTypes.has(node.type) && horizontal === "Fill")) {
             style.width = "calc(100% - var(--margin-width))";
         }
         if (node.type === "ZStack" || node.type === "ViewThatFits" || node.type === "Label") {
@@ -2976,7 +2986,7 @@ function placeByOptions(node) {
         style.flex = spansRow ? "1 1 0" : "";
         style.minWidth = spansRow ? "0" : "";
         if (isPictureAcrossWidth(node) || (rowsAcrossTypes.has(node.type) && !isInRow && fillsRow(node))
-            || (node.type === "Shape" && horizontal === "Fill" && !isInRow)) {
+            || (drawnTypes.has(node.type) && horizontal === "Fill" && !isInRow)) {
             style.width = "calc(100% - var(--margin-width))";
         }
         placeContent(node, false);
@@ -2988,7 +2998,7 @@ function placeByOptions(node) {
         style.minWidth = "";
     }
     // As much of the height as the others leave. The page has a slot for one that asks for it by its options.
-    const fillsSlot = (node.type === "ZStack" || node.type === "Shape") && (node.parent?.type === "Page" || node.parent?.type === "Tab") && attribute(node, "VerticalOptions") === "Fill";
+    const fillsSlot = (node.type === "ZStack" || drawnTypes.has(node.type)) && (node.parent?.type === "Page" || node.parent?.type === "Tab") && attribute(node, "VerticalOptions") === "Fill";
     if (!isInRow && ((fillsHeight(node) && heightTypes.has(node.parent?.type)) || fillsSlot)) {
         style.flex = "1 1 0";
     }
@@ -3807,6 +3817,7 @@ function parseBackground(parts) {
 }
 
 const screenTypes = new Set(["List", "ScrollView", "TabView"]);
+const drawnTypes = new Set(["Shape", "GraphicsView"]);
 
 // Whether it fills the page.
 function scrolls(node) {
@@ -4257,8 +4268,7 @@ const numbersOfCommand = { M: 2, L: 2, C: 6, Z: 0 };
 
 // "rectangle" with the radii of its corners from the top left one clockwise, "ellipse", "arc" with its start and length in degrees clockwise
 // from the top, or a path: how it is filled, its left, top, right and bottom end, and its commands, each before its own numbers.
-function geometryOf(node) {
-    const value = attribute(node, "Geometry") ?? "";
+function geometryOf(node, value = attribute(node, "Geometry") ?? "") {
     const [kind, ...parts] = value.split(" ");
     const isPath = kind === "path";
     const rest = isPath ? parts.slice(1) : parts;
@@ -4266,7 +4276,7 @@ function geometryOf(node) {
     const numbers = rest.filter((part) => !Object.hasOwn(numbersOfCommand, part)).map(Number);
     const count = isPath ? [...commands].reduce((sum, command) => sum + numbersOfCommand[command], 4) : numbersOfKind[kind];
     if (numbers.length !== count || !numbers.every(Number.isFinite)) {
-        console.warn(`Watchious: unknown Geometry value ${value} on ${node.type}`);
+        console.warn(`Watchious: unknown geometry ${value} on ${node.type}`);
         return { kind: "rectangle", numbers: [0, 0, 0, 0], commands: "" };
     }
     return { kind: isPath ? parts[0] : kind, numbers, commands, isPath };
@@ -4360,7 +4370,7 @@ function drawShape(node) {
     const layers = [];
     const add = (name, brush, attributes) => {
         const layer = document.createElementNS(picture.namespaceURI, "path");
-        const paint = paintOf(brush, `shape-${node.id}-${name}`, width, height);
+        const paint = paintOf(brush, `shape-${node.id}-${name}`, { x: 0, y: 0, width, height });
         const all = { d: outline, "fill-rule": isPath && kind === "Nonzero" ? "nonzero" : "evenodd", fill: "none", ...attributes(paint.value) };
         for (const [attributeName, value] of Object.entries(all)) {
             layer.setAttribute(attributeName, value);
@@ -4379,16 +4389,16 @@ function drawShape(node) {
     picture.style.overflow = stretch === "UniformToFill" ? "hidden" : "visible";
 }
 
-// A gradient's points are relative to the control, and a radial one's radius to its longer side.
-function paintOf(brush, id, width, height) {
+// A gradient's points are relative to an area, and a radial one's radius to its longer side.
+function paintOf(brush, id, { x, y, width, height }) {
     if (brush.shape === "color") {
         return { value: brush.color, definitions: [] };
     }
     const definition = document.createElementNS("http://www.w3.org/2000/svg", `${brush.shape}Gradient`);
     const { numbers } = brush;
     const place = brush.shape === "linear"
-        ? { x1: numbers[0] * width, y1: numbers[1] * height, x2: numbers[2] * width, y2: numbers[3] * height }
-        : { cx: numbers[0] * width, cy: numbers[1] * height, r: Math.max(numbers[2] * Math.max(width, height), 0.5) };
+        ? { x1: x + numbers[0] * width, y1: y + numbers[1] * height, x2: x + numbers[2] * width, y2: y + numbers[3] * height }
+        : { cx: x + numbers[0] * width, cy: y + numbers[1] * height, r: Math.max(numbers[2] * Math.max(width, height), 0.5) };
     for (const [name, value] of Object.entries({ id, gradientUnits: "userSpaceOnUse", ...place })) {
         definition.setAttribute(name, value);
     }
@@ -4454,6 +4464,134 @@ function pathIn({ numbers, commands, stretch }, area, at) {
         const points = Array.from({ length: numbersOfCommand[command] / 2 }, () => at(x + numbers[index++] * scaleX, y + numbers[index++] * scaleY));
         return [command, ...points].join(" ");
     }).join(" ");
+}
+
+// What a GraphicsView's C# drew, step by step (RecordingCanvas.cs). The browser makes the picture as large as the control.
+function renderDrawing(node) {
+    const { element: target } = node;
+    const [size, ...steps] = (attribute(node, "Drawing") ?? "").split("\n");
+    const [width, height] = size.split(" ").map(Number);
+    if (!Number.isFinite(width) || !Number.isFinite(height)) {
+        console.warn(`Watchious: unknown Drawing value ${size} on ${node.type}`);
+        return;
+    }
+    target.style.setProperty("--own-width", `${width}px`);
+    target.style.setProperty("--own-height", `${height}px`);
+    target.picture.setAttribute("viewBox", `0 0 ${width} ${height}`);
+
+    // Everything after a transform or a clip is in a group with it, until the restore.
+    const all = svgElement("g");
+    const saved = [];
+    let group = all;
+    const enter = (attributes) => {
+        const inner = svgElement("g", attributes);
+        group.append(inner);
+        group = inner;
+    };
+    for (const [index, step] of steps.entries()) {
+        const [kind, ...parts] = step.split("\t");
+        const id = `drawing-${node.id}-${index}`;
+        switch (kind) {
+            case "save":
+                saved.push(group);
+                break;
+            case "restore":
+                group = saved.pop() ?? all;
+                break;
+            case "transform":
+                enter({ transform: `matrix(${parts[0]})` });
+                break;
+            case "clip": {
+                const clip = svgElement("clipPath", { id });
+                const { d, isNonzero } = pathOf(node, parts[0]);
+                clip.append(svgElement("path", { d, "clip-rule": isNonzero ? "nonzero" : "evenodd" }));
+                group.append(clip);
+                enter({ "clip-path": `url(#${id})` });
+                break;
+            }
+            case "fill":
+                group.append(...filledForm(node, id, parts));
+                break;
+            case "line":
+                group.append(drawnLine(node, parts));
+                break;
+            case "text":
+                group.append(drawnText(node, parts));
+                break;
+            default:
+                console.warn(`Watchious: unknown Drawing value ${step} on ${node.type}`);
+        }
+    }
+    target.picture.replaceChildren(all);
+}
+
+function svgElement(name, attributes = {}) {
+    const created = document.createElementNS("http://www.w3.org/2000/svg", name);
+    for (const [attributeName, value] of Object.entries(attributes)) {
+        created.setAttribute(attributeName, value);
+    }
+    return created;
+}
+
+function pathOf(node, value) {
+    const geometry = geometryOf(node, value);
+    return { d: outlineOf({ ...geometry, stretch: "None" }, 0, 0, 0), isNonzero: geometry.kind === "Nonzero" };
+}
+
+function filledForm(node, id, [opacity, brush, area, form]) {
+    const parsed = parseBackground(brush.split(" "));
+    if (!parsed) {
+        console.warn(`Watchious: unknown Drawing value ${brush} on ${node.type}`);
+        return [];
+    }
+    const [x = 0, y = 0, width = 0, height = 0] = area === "" ? [] : area.split(" ").map(Number);
+    const { value, definitions } = paintOf(parsed, id, { x, y, width, height });
+    const { d, isNonzero } = pathOf(node, form);
+    return [...definitions, svgElement("path", { d, "fill-rule": isNonzero ? "nonzero" : "evenodd", fill: value, opacity: opacity || 1 })];
+}
+
+function drawnLine(node, [opacity, color, pen, form]) {
+    const [width, cap, join, miterLimit, dashOffset, ...dashes] = pen.split(" ");
+    return svgElement("path", {
+        d: pathOf(node, form).d,
+        fill: "none",
+        stroke: cssColor(color),
+        opacity: opacity || 1,
+        "stroke-width": width,
+        "stroke-linecap": cap.toLowerCase(),
+        "stroke-linejoin": join.toLowerCase(),
+        "stroke-miterlimit": miterLimit,
+        "stroke-dashoffset": dashOffset,
+        "stroke-dasharray": dashes.join(" ") || "none",
+    });
+}
+
+function drawnText(node, [opacity, color, font, family, place, text]) {
+    const [size, weight] = font.split(" ");
+    const parts = place.split(" ");
+    // C# sends a new line as this, as a line of its own is another step.
+    const content = text.replaceAll("\u2028", "\n");
+    const look = (target) => {
+        target.classList.add("drawn-text");
+        Object.assign(target.style, { fontSize: `${size}px`, fontWeight: weight, fontFamily: family === "" ? "" : familyOf(family, node) });
+        target.textContent = content;
+        return target;
+    };
+    if (parts.length === 3) {
+        const [x, y, horizontal] = parts;
+        const anchor = { Left: "start", Center: "middle", Right: "end" }[horizontal];
+        return look(svgElement("text", { x, y, "text-anchor": anchor, fill: cssColor(color), opacity: opacity || 1 }));
+    }
+    const [x, y, width, height, horizontal, vertical] = parts;
+    const box = svgElement("foreignObject", { x, y, width, height, opacity: opacity || 1 });
+    const words = look(element("div", "drawn-box"));
+    Object.assign(words.style, {
+        color: cssColor(color),
+        textAlign: horizontal.toLowerCase(),
+        alignContent: { Top: "start", Center: "center", Bottom: "end" }[vertical],
+    });
+    box.append(words);
+    return box;
 }
 
 // The animations that run now.

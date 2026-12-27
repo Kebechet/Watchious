@@ -56,7 +56,11 @@ internal val LocalAppFontFiles = compositionLocalOf { emptyMap<String, String>()
 
 @Composable
 internal fun UiNode.fontFamily(): FontFamily? {
-    val name = attribute("FontFamily") ?: return null
+    return appFontFamily(attribute("FontFamily") ?: return null, type)
+}
+
+@Composable
+internal fun appFontFamily(name: String, type: String): FontFamily? {
     val file = LocalAppFontFiles.current[name]
     if (file == null) {
         reportUnknownValue(name, "FontFamily", type)

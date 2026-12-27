@@ -514,6 +514,7 @@ The editor says what each control and parameter is for too, also in a `.razor` f
 | ✅ `RadioButtonGroup` (its `RadioButton`s are rows or controls of what it is in) | nothing | nothing |
 | ✅ `Image` (app images, `https` addresses, bytes, `Aspect`, `TintColor`, and system icons) | `Image`, `Image(systemName:)` for SF Symbols | `Image`, `Icon` for Material icons |
 | ✅ `Rectangle`, `RoundRectangle`, `Ellipse`, `Arc`, `Line` and `Path` ([shapes](#shapes) with a fill and an outline) | a `Shape` of its own | a `Spacer` that draws the same outline |
+| ✅ `GraphicsView` ([a picture that C# draws](#drawing-with-c)) | `Canvas` | a `Spacer` that draws the same |
 | ✅ `ProgressView` | `ProgressView`, also with a timer | `CircularProgressIndicator` / `LinearProgressIndicator` |
 | ✅ `Picker` ([one of several options](#pickers)) | `Picker`: a wheel, or in a `List` a row that opens the options | `Picker`, which the crown turns once it is touched, or in a `List` a `Button` that opens the options |
 | ✅ `PickerGroup` (several `Picker`s beside each other) | `HStack` with a `Picker` wheel each | a row of `Picker`s, of which the crown turns the one touched last |
@@ -1856,6 +1857,52 @@ Rings, lines and other forms, drawn alike on both watches and in the preview, un
 - VoiceOver and TalkBack don't know what a shape means. Give the one that says something, or the stack around it, a `Description`.
 
 In a page with that `@using`, `Path` could also be .NET's own class for files in the page's C#. Write `System.IO.Path` there.
+
+### Drawing with C#
+
+What the [shapes](#shapes) can't show, such as a dial or a small game, C# can draw on a canvas, with MAUI's `GraphicsView`,
+`IDrawable` and `ICanvas`. They need a `@using Watchious.Controls.Graphics`:
+
+```razor
+<GraphicsView Drawable="@(new Compass(degrees: 40))" WidthRequest="120" HeightRequest="120" Description="North is 40 degrees to the right" />
+
+@code {
+    private sealed class Compass(float degrees) : IDrawable
+    {
+        public void Draw(ICanvas canvas, RectF dirtyRect)
+        {
+            var center = dirtyRect.Center;
+            canvas.StrokeSize = 4;
+            canvas.DrawCircle(center, 58);
+            canvas.Rotate(degrees, center.X, center.Y);
+            canvas.DrawString("N", center.X, 24, HorizontalAlignment.Center);
+        }
+    }
+}
+```
+
+- The `WidthRequest` and the `HeightRequest`, 100 without them, are the size of the picture, and the `dirtyRect` that `Draw`
+  gets. On a watch with less room the whole picture gets smaller, and larger with `HorizontalOptions="LayoutOptions.Fill"`, as
+  far as its height allows.
+- `Draw` runs each time the page is drawn. When something else has changed, such as a sensor's value, call the control's
+  `Invalidate()`. Each time the whole picture goes to the watch's own code, so draw it no more often than needed, and leave out
+  what one can't see.
+- What there is: `DrawLine`, `DrawRectangle`, `DrawRoundedRectangle`, `DrawEllipse`, `DrawCircle`, `DrawArc` and `DrawPath` for
+  outlines, the same with `Fill` for filled forms, `SetFillPaint` for gradients, `DrawString` for texts, `ClipRectangle` and
+  `ClipPath`, `Rotate`, `Scale` and `Translate`, `Alpha`, `SaveState` and `RestoreState`.
+- What MAUI has beyond that is missing: shadows, pictures, patterns, blend modes, the size of a text, `SubtractFromClip` and the
+  touches of a `GraphicsView`. `OnTapped` and the other [gestures](#taps-long-presses-and-swipes) work as on every control.
+- ⚠️ The angles of an arc are MAUI's: 0 is at three o'clock, and they go counterclockwise, so 90 is at the top. An arc from 90
+  to -270 is a whole ring here, where MAUI draws nothing.
+- Lines, forms and texts are white from the start, as most pages are black. MAUI's lines and texts are black.
+- `DrawString` with a `y` alone puts the letters on that line. With a `width` and `height` the text gets new lines, and goes on
+  beyond a rectangle that is too low for it. Its size doesn't follow the user's text size, so check it on the smallest watch.
+  `new Font("Bebas")` is a [font of the app's own](#fonts-of-your-own).
+- A drawing isn't mirrored where the [layout runs from right to left](#right-to-left-layout), and an [`Animation`](#animations)
+  moves only the control, not what is drawn in it.
+- On the [dimmed screen](#the-always-on-screen) a drawing is darker on Wear OS, as a picture is. Draw less there: the sample's
+  Clock page has thinner hands on it, and no second hand.
+- VoiceOver and TalkBack can't read it, so give it a `Description`.
 
 ### Dialogs
 

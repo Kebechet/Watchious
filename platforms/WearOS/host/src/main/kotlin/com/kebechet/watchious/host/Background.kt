@@ -8,6 +8,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -86,30 +87,37 @@ internal enum class FillShape(val numberCount: Int) { COLOR(0), LINEAR(4), RADIA
 
 internal data class BrushFill(val shape: FillShape, val numbers: List<Float>, val colors: List<Color>, val offsets: List<Float>) : Fill {
     val brush: Brush = if (shape == FillShape.COLOR) SolidColor(colors[0]) else object : ShaderBrush() {
-        override fun createShader(size: Size): Shader = shader(size)
+        override fun createShader(size: Size): Shader = shader(Rect(Offset.Zero, size))
+    }
+
+    // Relative to a part of what it is drawn on.
+    fun brushIn(area: Rect): Brush = if (shape == FillShape.COLOR) brush else object : ShaderBrush() {
+        override fun createShader(size: Size): Shader = shader(area)
     }
 
     override fun draw(alpha: Float, paint: (Brush, Float) -> Unit) = paint(brush, alpha)
 
     fun dimmed(): BrushFill = copy(colors = colors.map { it.dimmed() })
 
-    private fun shader(size: Size): Shader = if (shape == FillShape.LINEAR) {
+    private fun shader(area: Rect): Shader = if (shape == FillShape.LINEAR) {
         LinearGradientShader(
-            from = Offset(numbers[0] * size.width, numbers[1] * size.height),
-            to = Offset(numbers[2] * size.width, numbers[3] * size.height),
+            from = area.pointAt(numbers[0], numbers[1]),
+            to = area.pointAt(numbers[2], numbers[3]),
             colors = colors,
             colorStops = offsets,
         )
     } else {
         RadialGradientShader(
-            center = Offset(numbers[0] * size.width, numbers[1] * size.height),
+            center = area.pointAt(numbers[0], numbers[1]),
             // Android refuses a radius of 0.
-            radius = maxOf(numbers[2] * maxOf(size.width, size.height), 0.5f),
+            radius = maxOf(numbers[2] * maxOf(area.width, area.height), 0.5f),
             colors = colors,
             colorStops = offsets,
         )
     }
 }
+
+private fun Rect.pointAt(across: Float, down: Float) = Offset(left + across * width, top + down * height)
 
 private class FadingFill(private val from: Fill?, private val to: Fill?, private val progress: Float) : Fill {
     override fun draw(alpha: Float, paint: (Brush, Float) -> Unit) {
@@ -131,7 +139,7 @@ private fun between(from: Fill?, to: Fill?, progress: Float): Fill? {
     )
 }
 
-private fun parseFill(parts: List<String>, theme: ColorScheme, direction: LayoutDirection): BrushFill? {
+internal fun parseFill(parts: List<String>, theme: ColorScheme, direction: LayoutDirection): BrushFill? {
     if (parts.size == 1) {
         return theme.parseColor(parts[0])?.let { BrushFill(FillShape.COLOR, emptyList(), listOf(it), emptyList()) }
     }

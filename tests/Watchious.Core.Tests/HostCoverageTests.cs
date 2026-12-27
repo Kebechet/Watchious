@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using Shouldly;
 using Watchious.Controls;
+using Watchious.Controls.Graphics;
 using Xunit;
 
 namespace Watchious.Core.Tests;
@@ -154,10 +155,10 @@ public partial class HostCoverageTests
         missing.ShouldBeEmpty($"{host} doesn't know these values");
     }
 
-    // MatchParent is an attribute that isn't there.
+    // MatchParent is an attribute that isn't there, and a WindingMode is in a form's own words (PathGeometry.ToProtocol).
     private static bool IsNotSent(Type type, string name)
     {
-        return type == typeof(FlowDirection) && name == nameof(FlowDirection.MatchParent);
+        return (type == typeof(FlowDirection) && name == nameof(FlowDirection.MatchParent)) || type == typeof(WindingMode);
     }
 
     // Each host's own table of the shared icons. EveryEnumValue_IsKnownToTheHost can't see a missing one when its name

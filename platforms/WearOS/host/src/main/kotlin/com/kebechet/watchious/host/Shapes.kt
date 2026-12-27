@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.CacheDrawScope
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
@@ -44,9 +43,9 @@ internal fun WatchShape(node: UiNode, modifier: Modifier) {
     val clip = if (geometry.stretch == "UniformToFill") Modifier.clipToBounds() else Modifier
     Spacer(modifier.size(size).then(clip).drawWithCache {
         val line = if (stroke.value == null) 0f else width.value.dp.toPx()
-        val path = form.value.path(this, inset = line / 2)
+        val path = form.value.path(this.size, density, inset = line / 2)
         // Most of the dimmed screen has to stay black, so a line there is thin, and what is only filled gets one around it.
-        val outline = if (isAmbient && line == 0f) form.value.path(this, inset = THIN_STROKE.toPx() / 2) else path
+        val outline = if (isAmbient && line == 0f) form.value.path(this.size, density, inset = THIN_STROKE.toPx() / 2) else path
         val drawnLine = if (isAmbient) minOf(line, THIN_STROKE.toPx()) else line
         onDrawBehind {
             if (!isAmbient) {
@@ -112,12 +111,13 @@ internal data class Geometry(val kind: String, val numbers: List<Float>, val com
         return DpSize((numbers[2].dp + thickness / 2).coerceAtLeast(0.dp), (numbers[3].dp + thickness / 2).coerceAtLeast(0.dp))
     }
 
-    fun path(scope: CacheDrawScope, inset: Float): Path {
-        val area = Rect(Offset.Zero, scope.size).deflate(inset.coerceAtMost(scope.size.minDimension / 2))
+    // density is how many pixels one of C#'s units has.
+    fun path(size: Size, density: Float, inset: Float): Path {
+        val area = Rect(Offset.Zero, size).deflate(inset.coerceAtMost(size.minDimension / 2))
         val path = Path()
         when {
-            isPath -> path.addCommands(area, scope.density)
-            kind == "rectangle" -> path.addRoundRect(area.withCorners(scope.density, inset))
+            isPath -> path.addCommands(area, density)
+            kind == "rectangle" -> path.addRoundRect(area.withCorners(density, inset))
             kind == "ellipse" -> path.addOval(area)
             else -> path.addArc(area, numbers[0] - 90, numbers[1])
         }
@@ -191,7 +191,7 @@ private fun UiNode.geometry(): Geometry {
     }
 }
 
-private fun parseGeometry(value: String, stretch: String): Geometry? {
+internal fun parseGeometry(value: String, stretch: String): Geometry? {
     val parts = value.split(' ')
     if (parts[0] == "path") {
         val rest = parts.drop(2)

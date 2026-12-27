@@ -1,0 +1,167 @@
+@* What C# draws: a dial with its texts, texts in rectangles, clips, gradients and turned drawings, one that is too wide for the screen,
+   and one that is a placeholder. *@
+@using Watchious.Controls.Graphics
+@inherits GoldenPage
+
+@switch (State.Step)
+{
+    case 0:
+        <GraphicsView Drawable="@(new Drawing(DrawDial))" WidthRequest="140" HeightRequest="140" Description="Ten past ten" />
+        break;
+    case 1:
+        <GraphicsView Drawable="@(new Drawing(DrawTexts))" WidthRequest="150" HeightRequest="130" />
+        break;
+    case 2:
+        <GraphicsView Drawable="@(new Drawing(DrawForms))" WidthRequest="150" HeightRequest="130" />
+        break;
+    case 3:
+        <List>
+            <GraphicsView Drawable="@(new Drawing(DrawWave))" WidthRequest="400" HeightRequest="100" />
+            <HStack Spacing="8">
+                <GraphicsView Drawable="@(new Drawing(DrawSmallDial))" WidthRequest="30" HeightRequest="30" />
+                <Label>Compass</Label>
+            </HStack>
+            <GraphicsView Drawable="@(new Drawing(DrawSmallDial))" WidthRequest="30" HeightRequest="30" IsPlaceholder="true" />
+        </List>
+        break;
+}
+
+@code {
+    private static void DrawDial(ICanvas canvas, RectF dirtyRect)
+    {
+        var center = dirtyRect.Center;
+        canvas.StrokeColor = Colors.DimGray;
+        canvas.StrokeSize = 3;
+        canvas.DrawCircle(center, 68);
+        for (var hour = 1; hour <= 12; hour++)
+        {
+            canvas.SaveState();
+            canvas.Rotate(hour * 30, center.X, center.Y);
+            canvas.StrokeColor = hour % 3 == 0 ? Colors.White : Colors.Gray;
+            canvas.DrawLine(center.X, 6, center.X, hour % 3 == 0 ? 16 : 11);
+            canvas.RestoreState();
+        }
+
+        canvas.FontSize = 16;
+        canvas.Font = Font.DefaultBold;
+        canvas.DrawString("12", center.X, 32, HorizontalAlignment.Center);
+        canvas.DrawString("3", 120, 75, HorizontalAlignment.Right);
+        canvas.DrawString("9", 20, 75, HorizontalAlignment.Left);
+        canvas.StrokeLineCap = LineCap.Round;
+        canvas.StrokeColor = Colors.White;
+        canvas.StrokeSize = 6;
+        canvas.Rotate(-55, center.X, center.Y);
+        canvas.DrawLine(center.X, center.Y, center.X, 35);
+        canvas.Rotate(115, center.X, center.Y);
+        canvas.StrokeSize = 4;
+        canvas.StrokeColor = ThemeColors.Primary;
+        canvas.DrawLine(center.X, center.Y, center.X, 20);
+        canvas.FillColor = Colors.Orange;
+        canvas.FillCircle(center, 5);
+    }
+
+    private static void DrawTexts(ICanvas canvas, RectF dirtyRect)
+    {
+        canvas.StrokeColor = Colors.DimGray;
+        canvas.FontSize = 11;
+        foreach (var (row, vertical) in Enum.GetValues<VerticalAlignment>().Index())
+        {
+            foreach (var (column, horizontal) in Enum.GetValues<HorizontalAlignment>().Index())
+            {
+                var place = new RectF(column * 50 + 1, row * 32 + 1, 48, 30);
+                canvas.DrawRectangle(place);
+                canvas.DrawString("a b", place, horizontal, vertical);
+            }
+        }
+
+        canvas.FontColor = Colors.Yellow;
+        canvas.DrawRectangle(1, 97, 98, 32);
+        canvas.DrawString("Two lines of text here", 1, 97, 98, 32, HorizontalAlignment.Right, VerticalAlignment.Center);
+        canvas.Font = new Font("Bebas");
+        canvas.FontSize = 24;
+        canvas.DrawString("42", 125, 121, HorizontalAlignment.Center);
+    }
+
+    private static void DrawForms(ICanvas canvas, RectF dirtyRect)
+    {
+        canvas.SetFillPaint(new LinearGradientBrush([new(Colors.Red, 0), new(Colors.Blue, 1)], new(0, 0), new(1, 0)), new RectF(10, 0, 40, 0));
+        canvas.FillRoundedRectangle(0, 0, 60, 40, 8);
+        canvas.SetFillPaint(new RadialGradientBrush([new(Colors.Yellow, 0), new(Colors.Green, 1)]), new RectF(70, 0, 40, 40));
+        canvas.FillEllipse(70, 0, 40, 40);
+        canvas.Alpha = 0.4f;
+        canvas.FillColor = Colors.White;
+        canvas.FillRectangle(90, 10, 60, 10);
+        canvas.StrokeSize = 6;
+        canvas.DrawLine(90, 30, 150, 30);
+        canvas.DrawString("pale", 130, 45, HorizontalAlignment.Center);
+        canvas.Alpha = 1;
+
+        canvas.SaveState();
+        canvas.ClipPath(Ring(25, 75), WindingMode.EvenOdd);
+        canvas.FillColor = Colors.Teal;
+        canvas.FillRectangle(0, 50, 50, 25);
+        canvas.FillColor = Colors.Orange;
+        canvas.FillRectangle(0, 75, 50, 25);
+        canvas.RestoreState();
+
+        canvas.SaveState();
+        canvas.Translate(60, 50);
+        canvas.Scale(2, 1);
+        canvas.StrokeSize = 2;
+        canvas.StrokeDashPattern = [3, 2];
+        canvas.StrokeDashOffset = 1;
+        canvas.DrawRoundedRectangle(1, 1, 40, 48, 6);
+        canvas.DrawString("wide", 20, 28, HorizontalAlignment.Center);
+        canvas.RestoreState();
+
+        canvas.StrokeSize = 5;
+        canvas.StrokeLineJoin = LineJoin.Round;
+        canvas.StrokeColor = Colors.Lime;
+        canvas.DrawPath(new PathF().MoveTo(5, 125).LineTo(20, 108).LineTo(35, 125));
+        canvas.StrokeLineJoin = LineJoin.Miter;
+        canvas.MiterLimit = 1;
+        canvas.DrawPath(new PathF().MoveTo(45, 125).LineTo(60, 108).LineTo(75, 125));
+        canvas.StrokeLineJoin = LineJoin.Bevel;
+        canvas.StrokeLineCap = LineCap.Square;
+        canvas.DrawPath(new PathF().MoveTo(85, 125).LineTo(100, 108).LineTo(115, 125));
+        canvas.FillColor = Colors.HotPink;
+        canvas.FillArc(120, 105, 25, 25, 0, 180, clockwise: false);
+    }
+
+    private static void DrawWave(ICanvas canvas, RectF dirtyRect)
+    {
+        var wave = new PathF().MoveTo(0, 50);
+        for (var x = 0; x < 400; x += 80)
+        {
+            wave.CurveTo(x + 20, 0, x + 60, 100, x + 80, 50);
+        }
+
+        canvas.StrokeColor = Colors.SteelBlue;
+        canvas.StrokeSize = 8;
+        canvas.DrawPath(wave);
+    }
+
+    private static void DrawSmallDial(ICanvas canvas, RectF dirtyRect)
+    {
+        canvas.StrokeSize = 2;
+        canvas.DrawEllipse(dirtyRect.Inflate(-1, -1));
+        canvas.FillColor = Colors.Red;
+        canvas.FillPath(new PathF().MoveTo(15, 4).LineTo(19, 15).LineTo(11, 15));
+    }
+
+    private static PathF Ring(float x, float y)
+    {
+        var ring = new PathF();
+        ring.AppendCircle(x, y, 24);
+        ring.AppendCircle(x, y, 12);
+        return ring;
+    }
+
+    private sealed class Drawing(Action<ICanvas, RectF> draw) : IDrawable
+    {
+        public void Draw(ICanvas canvas, RectF dirtyRect)
+        {
+            draw(canvas, dirtyRect);
+        }
+    }
+}

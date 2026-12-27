@@ -38,4 +38,5 @@ Watchious calls these, some of them while no page is open or in an app that the 
 - `IPhoneMessageHandler`: a message from the phone.
 - `IPhoneFileHandler`: a file from the phone.
 - `IPushHandler`: a push from the app's server.
+- `IDrawable`, on an `ICanvas`: the picture of a `GraphicsView`.
 - `IPage`: a base class for pages, when an app doesn't want `PageBase`.
