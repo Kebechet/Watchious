@@ -167,7 +167,7 @@ public partial class HostCoverageTests
     public void EveryIcon_IsInEachHostsIconTable()
     {
         // Arrange
-        var swift = File.ReadAllText(Path.Combine(Root, "platforms", "watchOS", "Host", "ControlViews.swift"));
+        var swift = File.ReadAllText(Path.Combine(Root, "platforms", "watchOS", "Host", "Symbols.swift"));
         var kotlin = File.ReadAllText(Path.Combine(Root, "platforms", "WearOS", "host", "src", "main", "kotlin", "com", "kebechet", "watchious", "host", "Icons.kt"));
         var preview = File.ReadAllText(Path.Combine(Root, "src", "Watchious.Preview", "wwwroot", "preview.js"));
         var icons = Enum.GetNames<Icon>();

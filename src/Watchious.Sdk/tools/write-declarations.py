@@ -91,6 +91,10 @@ def main():
             modes = info.setdefault(key, [])
             if name not in modes:
                 modes.append(name)
+        elif kind == "app-group":
+            groups = entitlements.setdefault("com.apple.security.application-groups", [])
+            if name not in groups:
+                groups.append(name)
         elif kind == "required-usage" and usage_keys.get(name, name) not in info:
             missing.setdefault(value, []).append(f'<WatchiousUsageDescription Include="{name}" Text="..." />')
         elif kind == "required-entitlement" and entitlement_keys.get(name, name) not in entitlements:

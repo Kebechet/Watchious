@@ -4,6 +4,7 @@
     <WatchiousUsageDescription Include="Location" Text="Shows where you are on the map." />
     <WatchiousEntitlement Include="HealthKit" />
     <WatchiousBackgroundMode Include="audio" />
+    <WatchiousAppGroup Include="group.com.companyname.app" />
 
   For watchOS tools/write-declarations.py adds them to the app's own Info.plist and Entitlements.plist, whose keys win. For Wear
   OS they become permissions in a manifest overlay.
@@ -133,6 +134,7 @@
       <_WatchiousDeclarationLine Include="@(WatchiousApplicationTitle->'title%09%(Language)%09%(Identity)')" />
       <_WatchiousDeclarationLine Include="@(WatchiousEntitlement->'entitlement%09%(Identity)%09%(Value)')" />
       <_WatchiousDeclarationLine Include="@(WatchiousBackgroundMode->'background-mode%09%(Identity)%09')" />
+      <_WatchiousDeclarationLine Include="@(WatchiousAppGroup->'app-group%09%(Identity)%09')" />
       <_WatchiousDeclarationLine Include="@(WatchiousRequiredUsageDescription->'required-usage%09%(Identity)%09%(RequiredBy)')" />
       <_WatchiousDeclarationLine Include="@(WatchiousRequiredEntitlement->'required-entitlement%09%(Identity)%09%(RequiredBy)')" />
     </ItemGroup>

@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The build adds a service for each of the app's complications: WearOSComplicationFiles.cs in Watchious.Doctor. -->
+<manifest />

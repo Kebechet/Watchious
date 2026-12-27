@@ -1,6 +1,7 @@
 <!-- Checks what a watch app's build needs on this computer and on the Mac (dotnet msbuild -t:WatchiousDoctor, which
-     Kebechet.Watchious.Sdk's Watchious.Sdk.Doctor.targets runs), and chooses the certificate and the provisioning profile
-     for a build (Watchious.Sdk.watchOS.Signing.targets). Not a package of its own: .github/scripts/pack.sh publishes it
+     Kebechet.Watchious.Sdk's Watchious.Sdk.Doctor.targets runs), chooses the certificate and the provisioning profile
+     for a build (Watchious.Sdk.watchOS.Signing.targets), and writes the files of an app's complications
+     (Kebechet.Watchious.Glance.targets). Not a package of its own: .github/scripts/pack.sh publishes it
      into the SDK package. -->
 <Project Sdk="Microsoft.NET.Sdk">
 

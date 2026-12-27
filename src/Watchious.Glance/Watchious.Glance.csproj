@@ -1,0 +1,69 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- net10.0 serves watchOS (WidgetKit through the SwiftUI host and an extension), the preview and tests; net10.0-android Wear
+         OS's complication data sources. -->
+    <TargetFrameworks>net10.0;net10.0-android</TargetFrameworks>
+    <SupportedOSPlatformVersion Condition="'$(TargetFramework)' == 'net10.0-android'">30</SupportedOSPlatformVersion>
+    <RootNamespace>Watchious.Glance</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <IsAotCompatible>true</IsAotCompatible>
+    <IsPackable>true</IsPackable>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <PackageId>Kebechet.Watchious.Glance</PackageId>
+    <!-- The package is newer than that release, so there is nothing to compare its API with. -->
+    <WatchiousNotInRelease>0.3.1-preview.1</WatchiousNotInRelease>
+    <Description>Watchious's complications: written once in C#, on the watch faces of Wear OS and the Apple Watch and in its Smart Stack, where they show their data without starting the app.</Description>
+    <PackageTags>$(PackageTags);complications;watch-face;widgets;widgetkit;smart-stack</PackageTags>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <WatchiousWearOSGlanceBuildDir>$(MSBuildThisFileDirectory)..\..\platforms\WearOS\glance\build\</WatchiousWearOSGlanceBuildDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="$(WatchiousDotNetPackagesVersion)" />
+    <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" Version="$(WatchiousDotNetPackagesVersion)" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(TargetFramework)' != 'net10.0-android'">
+    <Compile Remove="WearOS/**" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(TargetFramework)' == 'net10.0-android'">
+    <Compile Remove="watchOS/**" />
+    <!-- The watch faces' requests go to Java, in a process without .NET. C# calls only AndroidX's own classes, so the AAR ships
+         unbound. -->
+    <AndroidLibrary Include="$(WatchiousWearOSGlanceBuildDir)outputs\aar\glance-release.aar" Bind="false"
+                    Manifest="$(WatchiousWearOSGlanceBuildDir)watchious-pom\glance.pom"
+                    JavaArtifact="com.kebechet.watchious:glance:1.0.0" />
+    <PackageReference Include="Xamarin.AndroidX.Wear.WatchFace.Complications.Data" Version="1.3.0.2" />
+    <PackageReference Include="Xamarin.AndroidX.Wear.WatchFace.Complications.Data.Source" Version="1.3.0.2" />
+    <!-- The versions that the other packages of AndroidX in an app need: with older ones it has some classes twice. -->
+    <PackageReference Include="Xamarin.AndroidX.Emoji2.ViewsHelper" Version="1.7.0" />
+    <PackageReference Include="Xamarin.AndroidX.Fragment.Ktx" Version="1.9.1" />
+    <PackageReference Include="Xamarin.AndroidX.Lifecycle.LiveData.Core.Ktx" Version="2.11.1" />
+    <PackageReference Include="Xamarin.AndroidX.Lifecycle.Process" Version="2.11.1" />
+    <PackageReference Include="Xamarin.AndroidX.Lifecycle.Runtime" Version="2.11.1" />
+    <PackageReference Include="Xamarin.AndroidX.Lifecycle.Runtime.Ktx" Version="2.11.1" />
+    <PackageReference Include="Xamarin.AndroidX.Lifecycle.ViewModel.Ktx" Version="2.11.1" />
+    <PackageReference Include="Xamarin.AndroidX.Lifecycle.ViewModelSavedState" Version="2.11.1" />
+  </ItemGroup>
+
+  <!-- host/watchOS/ is compiled into the SwiftUI host, extension/watchOS/ into the widget extension that the targets add to the app.
+       With forward slashes: packed on Linux, host\watchOS\ gives the entry host/watchOS//Glance.swift. -->
+  <ItemGroup>
+    <None Include="watchOS\*.swift" Pack="true" PackagePath="host/watchOS/" />
+    <None Include="extension\watchOS\*.swift" Pack="true" PackagePath="extension/watchOS/" />
+    <None Include="build\Kebechet.Watchious.Glance.targets" Pack="true" PackagePath="build\;buildTransitive\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Watchious.Controls\Watchious.Controls.csproj" />
+    <ProjectReference Include="..\Watchious.Essentials\Watchious.Essentials.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Watchious.Core.Tests" />
+  </ItemGroup>
+
+</Project>
