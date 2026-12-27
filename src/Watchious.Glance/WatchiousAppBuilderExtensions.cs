@@ -22,7 +22,7 @@ public static class WatchiousAppBuilderExtensions
     /// <param name="id">The complication's id, as in the project.</param>
     /// <returns>The same builder.</returns>
     /// <exception cref="ArgumentException">The app has added a complication with this id already.</exception>
-    /// <exception cref="InvalidOperationException">The project has no complication with this id.</exception>
+    /// <exception cref="InvalidOperationException">The project has complications, but none with this id.</exception>
     public static WatchiousAppBuilder AddComplication<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] TProvider>(
         this WatchiousAppBuilder builder, string id)
         where TProvider : class, IComplicationProvider

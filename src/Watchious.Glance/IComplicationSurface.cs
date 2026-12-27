@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Watchious.Essentials;
 
 namespace Watchious.Glance;
@@ -17,16 +18,23 @@ internal static class ComplicationSurface
 {
     public static IComplicationSurface Create(IServiceProvider services)
     {
+        // The watchOS build runs .NET for iOS's runtime, which reports iOS; the preview and tests run on a desktop.
+        var isOnWatch = OperatingSystem.IsAndroid() || OperatingSystem.IsIOS();
+        if (isOnWatch && ComplicationDeclaration.All is null)
+        {
+            services.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(IComplications))
+                .LogWarning("No watch face can show the app's complications: its project has no <WatchiousComplication>.");
+            return new SimulatedComplicationSurface(watchFace: null);
+        }
+
 #if ANDROID
         return new WearOS.WearOSComplicationSurface();
 #else
-        // The watchOS build runs .NET for iOS's runtime, which reports iOS; the preview and tests run on a desktop.
-        return OperatingSystem.IsIOS() ? new AppleComplicationSurface() : new SimulatedComplicationSurface(services.GetService<ISimulatedWatchFace>());
+        return isOnWatch ? new AppleComplicationSurface() : new SimulatedComplicationSurface(services.GetService<ISimulatedWatchFace>());
 #endif
     }
 }
 
-#if !ANDROID
 // The preview's page draws them. It keeps nothing, so that each run of the app asks all providers.
 internal sealed class SimulatedComplicationSurface(ISimulatedWatchFace? watchFace) : IComplicationSurface
 {
@@ -41,4 +49,3 @@ internal sealed class SimulatedComplicationSurface(ISimulatedWatchFace? watchFac
         watchFace?.Show(id, [.. types.Select(type => type.ToString())], data);
     }
 }
-#endif

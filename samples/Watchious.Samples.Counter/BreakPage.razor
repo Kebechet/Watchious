@@ -1,0 +1,42 @@
+@page "/break"
+@using Watchious.Glance
+@inherits PageBase
+@inject IComplications Complications
+@inject IPreferences Preferences
+@inject TimeProvider Time
+
+<List>
+    @if (end is null || end <= Time.GetUtcNow())
+    {
+        @foreach (var minutes in new[] { 1, 5, 15 })
+        {
+            <Button @key="minutes" Text="@($"{minutes} min")" OnClick="() => SetEndAsync(Time.GetUtcNow().AddMinutes(minutes))" />
+        }
+    }
+    else
+    {
+        <Label Style="TextStyle.LargeNumeral" TimerStart="start" TimerEnd="end" />
+        <Button Text="End" OnClick="() => SetEndAsync(null)" />
+    }
+    <Label Style="TextStyle.Caption">The time that is left is also on a watch face with the complication "Break".</Label>
+</List>
+
+@code {
+    private DateTimeOffset start;
+    private DateTimeOffset? end;
+
+    protected override void OnInitialized()
+    {
+        Title = "Break";
+        start = Time.GetUtcNow();
+        end = BreakComplication.Load(Preferences);
+    }
+
+    private async Task SetEndAsync(DateTimeOffset? newEnd)
+    {
+        start = Time.GetUtcNow();
+        end = newEnd;
+        BreakComplication.Save(Preferences, end);
+        await Complications.UpdateAsync(BreakComplication.Id);
+    }
+}

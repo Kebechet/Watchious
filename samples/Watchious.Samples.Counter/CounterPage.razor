@@ -1,12 +1,15 @@
 @page "/"
+@using Watchious.Glance
+@inject IComplications Complications
 @inject INavigation Navigation
+@inject IPreferences Preferences
 @inject IStringLocalizer<Strings> Texts
 
 <ScrollView>
     <VStack Spacing="8">
         <Label Style="TextStyle.Title">Watchious</Label>
         <Label>@Texts["Count", count]</Label>
-        <Button Text="+1" OnClick="Increment" />
+        <Button Text="+1" OnClick="IncrementAsync" />
         <Toggle Text="@Texts["WarmUp"]" @bind-IsOn="isWarmup" />
         @if (isWarmup)
         {
@@ -70,11 +73,13 @@
         CounterWidget.Show(count);
     }
 
-    private void Increment()
+    private async Task IncrementAsync()
     {
         count++;
         State.Set("count", count);
         CounterWidget.Show(count);
+        TapsComplication.Save(Preferences, count);
+        await Complications.UpdateAsync(TapsComplication.Id);
     }
 
     private Task ShowSummaryAsync()
