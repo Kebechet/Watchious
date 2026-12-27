@@ -5,21 +5,15 @@ import SwiftUI
 struct ShapeNode: View {
     let node: UiNode
     @Environment(\.appTheme) private var theme
-    @Environment(\.watchiousLayoutParent) private var parent
 
     var body: some View {
         let geometry = ShapeGeometry(of: node)
         let thickness = node.number("StrokeThickness") ?? 1
         let stroke = thickness > 0 ? BackgroundStyle(of: node, "Stroke", in: theme) : nil
-        let size = geometry.size(thickness: stroke == nil ? 0 : thickness)
-        let isWide = node.number("WidthRequest") != nil || (parent != .row && node.layoutOption("HorizontalOptions") == .fill)
-        let isHigh = node.number("HeightRequest") != nil || (parent == .page && node.layoutOption("VerticalOptions") == .fill)
         drawing(geometry, stroke: stroke, thickness: thickness)
             // Left and right stay where they are when the layout runs from right to left.
             .environment(\.layoutDirection, .leftToRight)
-            .frame(
-                idealWidth: size.width, maxWidth: isWide ? .infinity : size.width,
-                idealHeight: size.height, maxHeight: isHigh ? .infinity : size.height)
+            .modifier(DrawnSizeModifier(node: node, size: geometry.size(thickness: stroke == nil ? 0 : thickness)))
     }
 
     @ViewBuilder
@@ -93,6 +87,12 @@ struct ShapeGeometry: Equatable {
     var commands = ""
     var stretch = "None"
 
+    init?(_ value: Substring) {
+        if !parse(value.split(separator: " ")) {
+            return nil
+        }
+    }
+
     init(of node: UiNode) {
         let value = node.attribute("Geometry") ?? ""
         if !parse(value.split(separator: " ")) {
@@ -144,7 +144,7 @@ struct ShapeGeometry: Equatable {
     }
 }
 
-private struct OutlineShape: Shape {
+struct OutlineShape: Shape {
     var geometry: ShapeGeometry
     // Half the line's thickness, so that it stays within the control.
     var inset: CGFloat
@@ -235,7 +235,7 @@ private struct OutlineShape: Shape {
 }
 
 // SwiftUI moves each of them to its new value.
-private struct MovingNumbers: VectorArithmetic {
+struct MovingNumbers: VectorArithmetic {
     var values: [Double]
 
     static let zero = MovingNumbers(values: [])

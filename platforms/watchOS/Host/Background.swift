@@ -19,7 +19,7 @@ enum BackgroundStyle: Equatable {
         self = style
     }
 
-    private static func parse(_ parts: [Substring], in theme: AppTheme) -> BackgroundStyle? {
+    static func parse(_ parts: [Substring], in theme: AppTheme) -> BackgroundStyle? {
         if parts.count == 1 {
             return theme.color(parts[0]).map { .color($0) }
         }

@@ -84,7 +84,12 @@ public abstract class Shape : View
     // To a thousandth, which no screen shows, so that a computed form stays short.
     internal static string Number(double value)
     {
+        return Rounded(value, digits: 3);
+    }
+
+    internal static string Rounded(double value, int digits)
+    {
         // Adding 0 makes a 0 of -0.
-        return (Math.Round(value, 3) + 0.0).ToString(CultureInfo.InvariantCulture);
+        return double.IsFinite(value) ? (Math.Round(value, digits) + 0.0).ToString(CultureInfo.InvariantCulture) : "0";
     }
 }

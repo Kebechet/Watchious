@@ -91,6 +91,8 @@ struct NodeView: View {
             ImageNode(node: node)
         case "Shape":
             ShapeNode(node: node)
+        case "GraphicsView":
+            DrawingNode(node: node)
         case "ProgressView":
             ProgressViewNode(node: node)
         case "Picker":
