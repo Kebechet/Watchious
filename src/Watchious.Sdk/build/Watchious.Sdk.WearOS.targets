@@ -1,6 +1,13 @@
 <!--
   Wear OS: what the SDK adds to .NET for Android's dotnet run, dotnet build -t:Run and -t:Install, the adb it uses for
   that and for live mode (Watchious.Sdk.Live.targets), the backup rules, and where the app's libraries are.
+
+    dotnet build -t:Run -f net10.0-android -p:WatchiousShowTile=today               adds the app's Tile to the watch's and shows it
+    dotnet build -t:Run -f net10.0-android -p:WatchiousShowComplication=steps       puts the app's complication on the watch face
+
+  A name is the id of a WatchiousGlanceCard or a WatchiousComplication, or the class of a service that the app has itself.
+    WatchiousComplicationSlot   the place on the watch face, which numbers them itself (default 0)
+    WatchiousComplicationType   ShortText, LongText, RangedValue, GoalProgress or Icon (default the first of the item's Types)
 -->
 <Project>
 
@@ -77,6 +84,43 @@
       <_WatchiousAdbPath>$([System.IO.Path]::Combine('$(AdbToolPath)', '$(_WatchiousAdbExe)'))</_WatchiousAdbPath>
       <_WatchiousAdb>&quot;$(_WatchiousAdbPath)&quot; $(AdbTarget)</_WatchiousAdb>
     </PropertyGroup>
+  </Target>
+
+  <!-- show-on-watch.sh waits until the app has said after its start what they show. -->
+  <Target Name="_WatchiousNoteRunStart" BeforeTargets="_Run;StartAndroidActivity" DependsOnTargets="_WatchiousFindAdb"
+          Condition="'$(WatchiousShowTile)$(WatchiousShowComplication)' != ''">
+    <Exec Command="$(_WatchiousAdb) shell date +%s" ConsoleToMSBuild="true" StandardOutputImportance="low">
+      <Output TaskParameter="ConsoleOutput" PropertyName="_WatchiousRunStart" />
+    </Exec>
+  </Target>
+
+  <Target Name="_WatchiousShowOnWatch" AfterTargets="Run" DependsOnTargets="_WatchiousFindAdb;_GetAndroidPackageName"
+          Condition="'$(WatchiousShowTile)$(WatchiousShowComplication)' != ''">
+    <ItemGroup>
+      <_WatchiousShownComplication Include="@(WatchiousComplication)" Condition="'%(Identity)' == '$(WatchiousShowComplication)' And '%(WatchiousComplication.Types)' != ''" />
+      <_WatchiousShownType Include="$(WatchiousComplicationType);@(_WatchiousShownComplication->'%(Types)');ShortText" />
+    </ItemGroup>
+    <PropertyGroup>
+      <WatchiousComplicationSlot Condition="'$(WatchiousComplicationSlot)' == ''">0</WatchiousComplicationSlot>
+      <_WatchiousShownType>$([System.String]::Copy('@(_WatchiousShownType)').Split(';')[0].Trim())</_WatchiousShownType>
+      <_WatchiousShow>$(_WatchiousAdb) shell &quot;sh -s</_WatchiousShow>
+      <_WatchiousShowScript>&lt; &quot;$(MSBuildThisFileDirectory)..$([System.IO.Path]::DirectorySeparatorChar)tools$([System.IO.Path]::DirectorySeparatorChar)show-on-watch.sh&quot;</_WatchiousShowScript>
+    </PropertyGroup>
+    <ItemGroup>
+      <_WatchiousShown Include="tile" Name="$(WatchiousShowTile)" Property="WatchiousShowTile" Condition="'$(WatchiousShowTile)' != ''"
+                       Arguments="tile $(_AndroidPackage) $(WatchiousShowTile) $(_WatchiousRunStart)" />
+      <_WatchiousShown Include="complication" Name="$(WatchiousShowComplication)" Property="WatchiousShowComplication" Condition="'$(WatchiousShowComplication)' != ''"
+                       Arguments="complication $(_AndroidPackage) $(WatchiousShowComplication) $(_WatchiousRunStart) $(WatchiousComplicationSlot) $(_WatchiousShownType)" />
+    </ItemGroup>
+    <Exec Command="$(_WatchiousShow) %(_WatchiousShown.Arguments)&quot; $(_WatchiousShowScript)" ConsoleToMSBuild="true" IgnoreExitCode="true"
+          StandardOutputImportance="low">
+      <Output TaskParameter="ExitCode" PropertyName="_WatchiousShowExitCode" />
+      <Output TaskParameter="ConsoleOutput" PropertyName="_WatchiousShowAnswer" />
+    </Exec>
+    <Error Condition="'$(_WatchiousShowExitCode)' != '0'"
+           Code="WATCHIOUS043" HelpLink="$(_WatchiousHelpLink)043" File="$(MSBuildProjectFullPath)"
+           Text="Watchious: the app runs, but the watch doesn't show %(_WatchiousShown.Name): $(_WatchiousShowAnswer)" />
+    <Message Importance="high" Text="Watchious: $(_WatchiousShowAnswer)." />
   </Target>
 
   <!-- A Debug run installs the whole app, with .NET and the app's code once per processor type
