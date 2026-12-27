@@ -59,6 +59,24 @@ public sealed class PreviewComplicationTests
         ]);
     }
 
+    [Fact]
+    public void Complications_HaveTheSameOrder_WhicheverComesFirst()
+    {
+        // Arrange
+        using var page = new PreviewPage("wearos");
+        const string Data = """{"entries":[{"text":{"text":"1"}}]}""";
+
+        // Act
+        foreach (var id in new[] { "taps", "break", "steps" })
+        {
+            page.Evaluate($"window.watchiousComplications.show({{ id: '{id}', platform: 'wearos', types: ['ShortText'], data: '{Data}' }}); ''");
+        }
+
+        // Assert
+        page.Evaluate("document.getElementById('complications').childNodes.map((section) => section.childNodes[0].textContent).join()")
+            .ShouldBe("Break,Steps,Taps");
+    }
+
     [Theory]
     [InlineData("wearos", 155, "02:35")]
     [InlineData("watchos", 155, "2:35")]

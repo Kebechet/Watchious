@@ -84,6 +84,6 @@ struct ComplicationProvider: TimelineProvider {
 extension ComplicationEntry {
     // Before the app has run for the first time. A tap opens it.
     static let empty = ComplicationEntry(
-        start: nil, text: ComplicationText("--"), title: nil, longText: nil, value: nil, from: nil, through: nil, icon: nil,
+        start: nil, text: GlanceText("--"), title: nil, longText: nil, value: nil, from: nil, through: nil, icon: nil,
         appleSymbol: nil, image: nil, description: nil, route: nil)
 }

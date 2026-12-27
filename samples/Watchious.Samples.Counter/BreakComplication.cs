@@ -39,8 +39,8 @@ public sealed class BreakComplication(IPreferences preferences, IStringLocalizer
             [
                 over with
                 {
-                    Text = ComplicationText.Countdown(end.Value),
-                    LongText = ComplicationText.Countdown(end.Value, texts["BreakEndsIn"]),
+                    Text = GlanceText.Countdown(end.Value),
+                    LongText = GlanceText.Countdown(end.Value, texts["BreakEndsIn"]),
                 },
                 over with { Start = end },
             ];

@@ -17,9 +17,9 @@ struct ComplicationData: Decodable {
 
 struct ComplicationEntry: Decodable {
     let start: Double?
-    let text: ComplicationText
-    let title: ComplicationText?
-    let longText: ComplicationText?
+    let text: GlanceText
+    let title: GlanceText?
+    let longText: GlanceText?
     let value: Double?
     let from: Double?
     let through: Double?
@@ -40,7 +40,7 @@ struct ComplicationEntry: Decodable {
 }
 
 // With {0} in the place of the time that is left until the end, or has passed since the start.
-struct ComplicationText: Decodable {
+struct GlanceText: Decodable {
     let text: String
     let end: Double?
     let start: Double?

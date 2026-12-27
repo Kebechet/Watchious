@@ -17,16 +17,16 @@ namespace Watchious.Glance;
 /// </code>
 /// </remarks>
 /// <param name="Text">The short text, which a small round place shows: up to about seven letters.</param>
-public sealed record ComplicationEntry(ComplicationText Text)
+public sealed record ComplicationEntry(GlanceText Text)
 {
     /// <summary>From when the complication shows this, until the next entry. Null for now.</summary>
     public DateTimeOffset? Start { get; init; }
 
     /// <summary>What the text is, such as Steps, where there is room for it.</summary>
-    public ComplicationText? Title { get; init; }
+    public GlanceText? Title { get; init; }
 
     /// <summary>The text for a wide place. Without one it shows the short text.</summary>
-    public ComplicationText? LongText { get; init; }
+    public GlanceText? LongText { get; init; }
 
     /// <summary>The value of the ring or the bar, for the types RangedValue and GoalProgress.</summary>
     public double? Value { get; init; }

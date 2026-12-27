@@ -19,9 +19,9 @@ window.watchiousComplications = (() => {
             const heading = part("h3", "");
             heading.textContent = title(id);
             const places = part("div", "places");
-            const element = part("section", "complication", heading, places);
-            container.append(element);
-            shown.set(key, { places });
+            shown.set(key, { element: part("section", "complication", heading, places), places });
+            // In the order of the alphabet, as each comes when its provider has answered.
+            container.append(...[...shown.keys()].sort().map((name) => shown.get(name).element));
         }
         Object.assign(shown.get(key), { id, platform, types, entries: JSON.parse(data).entries, times: [], current: undefined });
         container.hidden = false;

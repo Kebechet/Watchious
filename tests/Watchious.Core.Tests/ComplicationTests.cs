@@ -39,11 +39,11 @@ public sealed class ComplicationTests
                 Description = "6,240 steps",
                 Route = "/steps/6240",
             },
-            new(ComplicationText.Countdown(Now.AddMinutes(-1)))
+            new(GlanceText.Countdown(Now.AddMinutes(-1)))
             {
                 Start = Now.AddMinutes(2),
                 Title = "Break",
-                LongText = ComplicationText.Countdown(Now.AddMinutes(-1), "Back in {0}"),
+                LongText = GlanceText.Countdown(Now.AddMinutes(-1), "Back in {0}"),
                 Icon = Icon.Timer,
                 AppleSymbol = "cup.and.saucer.fill",
                 MaterialIcon = "FreeBreakfast",
@@ -112,8 +112,8 @@ public sealed class ComplicationTests
     public void TimeText_NeedsOnePlaceForTheTime(string format)
     {
         // Act and assert
-        Should.Throw<ArgumentException>(() => ComplicationText.Countdown(Now, format)).Message.ShouldContain($"The format \"{format}\" needs {{0}} once");
-        Should.Throw<ArgumentException>(() => ComplicationText.Elapsed(Now, format));
+        Should.Throw<ArgumentException>(() => GlanceText.Countdown(Now, format)).Message.ShouldContain($"The format \"{format}\" needs {{0}} once");
+        Should.Throw<ArgumentException>(() => GlanceText.Elapsed(Now, format));
     }
 
     [Fact]

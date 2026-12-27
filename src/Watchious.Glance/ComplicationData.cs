@@ -28,13 +28,13 @@ internal sealed record ComplicationData(string Stamp, IReadOnlyList<Complication
 }
 
 // Times in milliseconds since 1970, in UTC.
-internal sealed record ComplicationDataEntry(ComplicationDataText Text)
+internal sealed record ComplicationDataEntry(GlanceDataText Text)
 {
     public long? Start { get; init; }
 
-    public ComplicationDataText? Title { get; init; }
+    public GlanceDataText? Title { get; init; }
 
-    public ComplicationDataText? LongText { get; init; }
+    public GlanceDataText? LongText { get; init; }
 
     public double? Value { get; init; }
 
@@ -57,11 +57,11 @@ internal sealed record ComplicationDataEntry(ComplicationDataText Text)
     public static ComplicationDataEntry Create(ComplicationEntry entry)
     {
         var hasValue = entry.Value is not null;
-        return new ComplicationDataEntry(ComplicationDataText.Create(entry.Text)!)
+        return new ComplicationDataEntry(GlanceDataText.Create(entry.Text)!)
         {
             Start = entry.Start?.ToUnixTimeMilliseconds(),
-            Title = ComplicationDataText.Create(entry.Title),
-            LongText = ComplicationDataText.Create(entry.LongText),
+            Title = GlanceDataText.Create(entry.Title),
+            LongText = GlanceDataText.Create(entry.LongText),
             Value = entry.Value,
             From = hasValue ? entry.From : null,
             Through = hasValue ? entry.Through : null,
@@ -76,13 +76,13 @@ internal sealed record ComplicationDataEntry(ComplicationDataText Text)
 }
 
 // Text has {0} in the place of the time that is left until End, or has passed since Start.
-internal sealed record ComplicationDataText(string Text, long? End, long? Start)
+internal sealed record GlanceDataText(string Text, long? End, long? Start)
 {
-    public static ComplicationDataText? Create(ComplicationText? text)
+    public static GlanceDataText? Create(GlanceText? text)
     {
         return text is null
             ? null
-            : new ComplicationDataText(text.Text, text.End?.ToUnixTimeMilliseconds(), text.Start?.ToUnixTimeMilliseconds());
+            : new GlanceDataText(text.Text, text.End?.ToUnixTimeMilliseconds(), text.Start?.ToUnixTimeMilliseconds());
     }
 }
 

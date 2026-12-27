@@ -153,7 +153,7 @@ types as it has something to show for:
   in five minutes](https://developer.android.com/training/wearables/complications/exposing-data#push-updates) on average.
 - **At a known time**, no update is needed: return several entries, each with the `Start` from which it counts. The watch goes
   on to the next one by itself.
-- **Every second**, for a time: `ComplicationText.Countdown(end)` and `ComplicationText.Elapsed(start)` are texts that the watch
+- **Every second**, for a time: `GlanceText.Countdown(end)` and `GlanceText.Elapsed(start)` are texts that the watch
   counts, with a text around them if you like: `Countdown(departure, "Bus in {0}")`.
 - **After an update of the app and in another language** the app asks each class again at its next start. A Debug build asks
   them at each start. Until the app has run for the first time, the complication shows `--`.
@@ -163,7 +163,7 @@ This one counts down to a bus, and says so when it has left:
 ```csharp
 return
 [
-    new(ComplicationText.Countdown(departure)) { LongText = ComplicationText.Countdown(departure, "Bus in {0}"), Icon = Icon.Clock },
+    new(GlanceText.Countdown(departure)) { LongText = GlanceText.Countdown(departure, "Bus in {0}"), Icon = Icon.Clock },
     new("--") { LongText = "The bus has left", Icon = Icon.Clock, Start = departure },
 ];
 ```
