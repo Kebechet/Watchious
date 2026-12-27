@@ -88,6 +88,59 @@ public sealed class HealthTests(IHealthService health) : IAsyncDisposable
         }
     }
 
+    public async Task WorkoutHasLapsAndGoals()
+    {
+        // Arrange
+        await AllowAsync();
+        var capabilities = await health.Activity.GetCapabilities();
+        var ended = new ConcurrentQueue<WorkoutEndedEventArgs>();
+        var heartRates = new ConcurrentQueue<HeartRateDto>();
+        var reached = new ConcurrentQueue<WorkoutGoalReached>();
+        void OnWorkoutEnded(object? sender, WorkoutEndedEventArgs args) => ended.Enqueue(args);
+        void OnHeartRateReceived(object? sender, HeartRateDto heartRate) => heartRates.Enqueue(heartRate);
+        void OnGoalReached(object? sender, WorkoutGoalReached goal) => reached.Enqueue(goal);
+        health.Activity.WorkoutEnded += OnWorkoutEnded;
+        health.Activity.HeartRateReceived += OnHeartRateReceived;
+        health.Activity.GoalReached += OnGoalReached;
+        var time = WorkoutGoal.Time(TimeSpan.FromSeconds(3), isRepeated: true);
+        var options = new WorkoutOptions
+        {
+            ReplaceOtherAppsWorkout = true,
+            PauseAutomatically = capabilities.CanPauseAutomatically(ActivityType.Running),
+            Goals =
+            [
+                time, WorkoutGoal.Time(TimeSpan.FromHours(5)), WorkoutGoal.Distance(100_000), WorkoutGoal.Distance(50_000, isRepeated: true),
+                WorkoutGoal.EnergyBurned(5000), WorkoutGoal.EnergyBurned(4000, isRepeated: true),
+            ],
+        };
+        try
+        {
+            // Act
+            await health.Activity.Start(ActivityType.Running, options: options);
+            await Eventually.IsTrueAsync(() => !heartRates.IsEmpty && reached.Count > 1, MeasuringTime);
+            var lap = await health.Activity.MarkLap();
+            var laps = await health.Activity.GetLaps();
+            await health.Activity.End();
+
+            // Assert
+            Assert.Equal((1, 1), (lap.Number, laps.Count));
+            Assert.True(lap.AverageHeartRate > 0);
+            Assert.True(lap.ActiveDuration >= TimeSpan.FromSeconds(6));
+            Assert.All(reached, goal => Assert.Equal(time, goal.Goal));
+            Assert.Equal([1, 2], reached.Take(2).Select(goal => goal.Count).ToArray());
+            await Eventually.IsTrueAsync(() => !ended.IsEmpty);
+            var args = Assert.Single(ended);
+            Assert.Equal(2, args.Laps.Count);
+            Assert.Equal((lap.EndTime, args.Workout.EndTime), (args.Laps[0].EndTime, args.Laps[1].EndTime));
+        }
+        finally
+        {
+            health.Activity.WorkoutEnded -= OnWorkoutEnded;
+            health.Activity.HeartRateReceived -= OnHeartRateReceived;
+            health.Activity.GoalReached -= OnGoalReached;
+        }
+    }
+
     public async Task HeartRateComesWithoutAWorkout()
     {
         // Arrange

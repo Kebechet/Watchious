@@ -115,9 +115,9 @@ internal sealed class FakeHealthBackend : IHealthBackend
         LocationsReceived?.Invoke(locations);
     }
 
-    public void SendHeartRate(double beatsPerMinute)
+    public void SendHeartRate(double beatsPerMinute, DateTimeOffset? time = null)
     {
-        HeartRateReceived?.Invoke(beatsPerMinute, DateTimeOffset.UtcNow);
+        HeartRateReceived?.Invoke(beatsPerMinute, time ?? DateTimeOffset.UtcNow);
     }
 
     public HealthPermissionStatus GetPermissionStatus(HealthPermissionDto permission)
@@ -169,6 +169,17 @@ internal sealed class FakeHealthBackend : IHealthBackend
         }
 
         return StartError is null ? Task.CompletedTask : Task.FromException(StartError);
+    }
+
+    public LapSummary? LapSummary { get; set; }
+
+    // The watch's answer to a lap, for a test in which it takes a while.
+    public Task<LapSummary?>? LapAnswer { get; set; }
+
+    public Task<LapSummary?> MarkLapAsync()
+    {
+        Calls.Add("lap");
+        return LapAnswer ?? Task.FromResult(LapSummary);
     }
 
     public Task PauseWorkoutAsync()

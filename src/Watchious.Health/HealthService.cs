@@ -53,6 +53,9 @@ internal interface IHealthBackend
     // declared any.
     Task StartWorkoutAsync(ActivityType activityType, WorkoutOptions options);
 
+    // Ends the lap in the watch's own record of the workout, if it keeps laps. What it measured during it, or null when it doesn't tell.
+    Task<LapSummary?> MarkLapAsync();
+
     // Asks the watch, which answers with WorkoutStateChanged.
     Task PauseWorkoutAsync();
 
@@ -133,10 +136,14 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
     private List<Location> _route = [];
     // How many of them _routes has, changed only within _storeLock.
     private int _savedLocationCount;
-    private int _heartRateCount;
-    private double _heartRateSum;
-    private double? _maxHeartRate;
-    private double? _minHeartRate;
+    private HeartRateStats _heartRates;
+    private List<WorkoutLap> _laps = [];
+    // Of the lap that isn't over yet.
+    private HeartRateStats _lapHeartRates;
+    private readonly SemaphoreSlim _lapMark = new(1);
+    private WorkoutGoals _goals = new(WorkoutOptions.Default.Goals);
+    // For the next goal in time, while the workout runs.
+    private ITimer? _goalTimer;
     // watchOS never disposes the app, and a crash skips Dispose, so the summary so far is saved as it grows.
     private ITimer? _saveTimer;
 
@@ -174,6 +181,10 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
     public event EventHandler<WorkoutMetrics>? MetricsReceived;
 
     public event EventHandler<Location>? LocationReceived;
+
+    public event EventHandler<WorkoutLap>? LapEnded;
+
+    public event EventHandler<WorkoutGoalReached>? GoalReached;
 
     public event EventHandler<WorkoutSession>? StateChanged;
 
@@ -322,6 +333,15 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
         }
     }
 
+    public async Task<IReadOnlyList<WorkoutLap>> GetLaps()
+    {
+        await _recovery;
+        lock (_lock)
+        {
+            return _session is null ? [] : [.. _laps];
+        }
+    }
+
     public async Task<bool> IsRunning()
     {
         await _recovery;
@@ -374,10 +394,10 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
             _options = options;
             _route = [];
             _savedLocationCount = 0;
-            _heartRateCount = 0;
-            _heartRateSum = 0;
-            _maxHeartRate = null;
-            _minHeartRate = null;
+            _heartRates = default;
+            _laps = [];
+            _lapHeartRates = default;
+            _goals = new WorkoutGoals(options.Goals);
         }
 
         AttachBackend();
@@ -408,6 +428,60 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
         if (platformEnd is not null)
         {
             Finish(platformEnd.Reason, platformEnd.Time);
+            return;
+        }
+
+        CheckTimeGoals();
+    }
+
+    public async Task<WorkoutLap> MarkLap()
+    {
+        await _recovery;
+        // A second press waits for the first one's lap.
+        await _lapMark.WaitAsync();
+        try
+        {
+            WorkoutSession session;
+            lock (_lock)
+            {
+                session = _isStarting || _session is null ? throw new InvalidOperationException("No workout runs.") : _session;
+            }
+
+            var time = _timeProvider.GetUtcNow();
+            var summary = await MarkWatchLapAsync();
+            WorkoutLap lap;
+            lock (_lock)
+            {
+                if (_session != session)
+                {
+                    throw new InvalidOperationException("The workout ended.");
+                }
+
+                lap = CreateLap(session, summary?.EndTime ?? time, summary);
+                _laps.Add(lap);
+                _lapHeartRates = default;
+            }
+
+            Save();
+            _events.Raise(LapEnded, this, lap);
+            return lap;
+        }
+        finally
+        {
+            _lapMark.Release();
+        }
+    }
+
+    private async Task<LapSummary?> MarkWatchLapAsync()
+    {
+        try
+        {
+            return await _backend.MarkLapAsync().WaitAsync(StateChangeTime, _timeProvider);
+        }
+        catch (TimeoutException)
+        {
+            // It hasn't told what it measured. What the package has got since the last lap is good enough.
+            return null;
         }
     }
 
@@ -531,10 +605,10 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
             List<DateRange> pauses = [.. saved.Pauses.Select(pause => new DateRange(pause.Start, pause.End))];
             _session = new WorkoutSession(saved.Id, saved.ActivityType, saved.Title, _backend.DataOrigin, saved.StartTime, saved.State, pauses);
             _metrics = new WorkoutMetrics { EnergyBurned = saved.EnergyBurned, Distance = saved.Distance };
-            _heartRateCount = saved.HeartRateCount;
-            _heartRateSum = saved.HeartRateSum;
-            _maxHeartRate = saved.MaxHeartRate;
-            _minHeartRate = saved.MinHeartRate;
+            _heartRates = new HeartRateStats(saved.HeartRateCount, saved.HeartRateSum, saved.MaxHeartRate, saved.MinHeartRate);
+            _laps = saved.Laps ?? [];
+            _lapHeartRates = saved.LapHeartRate;
+            _goals = new WorkoutGoals(saved.Goals ?? []);
             _options = new WorkoutOptions
             {
                 RecordRoute = saved.IsRouteRecorded,
@@ -559,7 +633,10 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
         if (!isRunning)
         {
             Finish(WorkoutEndReason.AppStopped, saved.SavedAt > saved.StartTime ? saved.SavedAt : saved.StartTime);
+            return;
         }
+
+        CheckTimeGoals();
     }
 
     private async Task<bool> IsStillRunningAsync()
@@ -700,16 +777,98 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
             session.StartTime,
             session.State,
             [.. session.PauseIntervals.Select(pause => new SavedPause(pause.Start, pause.End))],
-            _heartRateCount,
-            _heartRateSum,
-            _maxHeartRate,
-            _minHeartRate,
+            _heartRates.Count,
+            _heartRates.Sum,
+            _heartRates.Max,
+            _heartRates.Min,
             _timeProvider.GetUtcNow(),
             _metrics.EnergyBurned,
             _metrics.Distance,
             _options.RecordRoute,
             !_options.SaveInHealth,
-            _options.MirrorToPhone);
+            _options.MirrorToPhone,
+            [.. _laps],
+            _lapHeartRates,
+            _goals.Save());
+    }
+
+    // Called within the lock. The lap from the end of the last one on.
+    private WorkoutLap CreateLap(WorkoutSession session, DateTimeOffset endTime, LapSummary? summary = null)
+    {
+        var startTime = _laps.Count == 0 ? session.StartTime : _laps[^1].EndTime;
+        endTime = endTime > startTime ? endTime : startTime;
+        return new WorkoutLap
+        {
+            Number = _laps.Count + 1,
+            StartTime = startTime,
+            EndTime = endTime,
+            ActiveDuration = GetActiveTime(session, startTime, endTime),
+            Distance = summary?.Distance ?? GetRest(_metrics.Distance, lap => lap.Distance),
+            EnergyBurned = summary?.EnergyBurned ?? GetRest(_metrics.EnergyBurned, lap => lap.EnergyBurned),
+            AverageHeartRate = summary?.AverageHeartRate ?? _lapHeartRates.Average,
+            MaxHeartRate = summary?.MaxHeartRate ?? _lapHeartRates.Max,
+            MinHeartRate = summary?.MinHeartRate ?? _lapHeartRates.Min,
+        };
+    }
+
+    // What the laps so far don't have of the workout's total.
+    private double? GetRest(double? total, Func<WorkoutLap, double?> getValue)
+    {
+        return total is null ? null : Math.Max(0, total.Value - _laps.Sum(lap => getValue(lap) ?? 0));
+    }
+
+    private static TimeSpan GetActiveTime(WorkoutSession session, DateTimeOffset startTime, DateTimeOffset endTime)
+    {
+        var activeTime = endTime - startTime;
+        foreach (var pause in session.PauseIntervals)
+        {
+            var pauseStart = pause.Start > startTime ? pause.Start : startTime;
+            var pauseEnd = pause.End is null || pause.End > endTime ? endTime : pause.End.Value;
+            activeTime -= pauseEnd > pauseStart ? pauseEnd - pauseStart : TimeSpan.Zero;
+        }
+
+        return activeTime;
+    }
+
+    // The goals in time that the user has reached, and the timer for the next one.
+    private void CheckTimeGoals()
+    {
+        IReadOnlyList<WorkoutGoalReached> reached;
+        lock (_lock)
+        {
+            _goalTimer?.Dispose();
+            _goalTimer = null;
+            if (_session is null || _session.State != WorkoutSessionState.Running)
+            {
+                return;
+            }
+
+            var activeTime = GetActiveTime(_session, _session.StartTime, _timeProvider.GetUtcNow());
+            reached = _goals.Update(WorkoutGoalKind.Time, activeTime.TotalSeconds);
+            var rest = _goals.GetRest(activeTime);
+            if (rest is not null)
+            {
+                // A timer counts whole milliseconds, and mustn't come before the goal.
+                var dueTime = TimeSpan.FromMilliseconds(Math.Clamp(Math.Ceiling(rest.Value.TotalMilliseconds), 1, int.MaxValue));
+                _goalTimer = _timeProvider.CreateTimer(_ => CheckTimeGoals(), null, dueTime, Timeout.InfiniteTimeSpan);
+            }
+        }
+
+        Raise(reached);
+    }
+
+    private void Raise(IReadOnlyList<WorkoutGoalReached> reached)
+    {
+        if (reached.Count > 0)
+        {
+            // So that an app that starts again doesn't tell the user a second time.
+            Save();
+        }
+
+        foreach (var goal in reached)
+        {
+            _events.Raise(GoalReached, this, goal);
+        }
     }
 
     private void AttachBackend()
@@ -731,6 +890,8 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
         _backend.WorkoutEnded = null;
         _saveTimer?.Dispose();
         _saveTimer = null;
+        _goalTimer?.Dispose();
+        _goalTimer = null;
     }
 
     // Called within the lock.
@@ -765,6 +926,12 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
             }
 
             route = _route;
+            // The last lap ends with the workout.
+            if (_laps.Count > 0)
+            {
+                _laps.Add(CreateLap(_session, endTime));
+            }
+
             ended = new EndedWorkout(ToSavedWorkout(_session), reason, endTime, _backend.DataSdk, _backend.DataOrigin) { Route = route };
             _session.End();
             Release();
@@ -822,6 +989,7 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
         Save();
         stateChange.TrySetResult();
         _events.Raise(StateChanged, this, session);
+        CheckTimeGoals();
     }
 
     private void OnHeartRate(double beatsPerMinute, DateTimeOffset timestamp)
@@ -834,10 +1002,12 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
             }
 
             _metrics = _metrics with { HeartRate = beatsPerMinute };
-            _heartRateCount++;
-            _heartRateSum += beatsPerMinute;
-            _maxHeartRate = Math.Max(_maxHeartRate ?? beatsPerMinute, beatsPerMinute);
-            _minHeartRate = Math.Min(_minHeartRate ?? beatsPerMinute, beatsPerMinute);
+            _heartRates = _heartRates.Add(beatsPerMinute);
+            // With the screen off a Wear OS watch sends many at once, also from before the last lap ended.
+            if (_laps.Count == 0 || timestamp >= _laps[^1].EndTime)
+            {
+                _lapHeartRates = _lapHeartRates.Add(beatsPerMinute);
+            }
         }
 
         _events.Raise(HeartRateReceived, this, HeartRateService.ToDto(_backend, beatsPerMinute, timestamp));
@@ -847,6 +1017,7 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
     {
         WorkoutMetrics metrics;
         MirroredWorkout? mirrored;
+        IReadOnlyList<WorkoutGoalReached> reached;
         lock (_lock)
         {
             if (_session is null)
@@ -867,6 +1038,11 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
             }
 
             metrics = _metrics;
+            reached =
+            [
+                .. _goals.Update(WorkoutGoalKind.Distance, metrics.Distance ?? 0),
+                .. _goals.Update(WorkoutGoalKind.EnergyBurned, metrics.EnergyBurned ?? 0),
+            ];
             mirrored = _options.MirrorToPhone ? MirroredWorkout.From(_session, metrics) : null;
         }
 
@@ -876,6 +1052,9 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
         }
 
         _events.Raise(MetricsReceived, this, metrics);
+        Raise(reached);
+        // A Wear OS watch that sleeps wakes the app for a goal, but not for its timers.
+        CheckTimeGoals();
     }
 
     private void OnLocations(IReadOnlyList<Location> locations)

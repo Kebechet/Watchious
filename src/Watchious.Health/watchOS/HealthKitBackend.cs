@@ -138,6 +138,13 @@ internal sealed partial class HealthKitBackend : IHealthBackend, IDisposable
             throw WorkoutStartException.ForActivityType(activityType);
         }
 
+        // Only the user can turn it on, for runs, in the watch's settings:
+        // https://developer.apple.com/documentation/healthkit/hkworkouteventtype/motionpaused
+        if (options.PauseAutomatically)
+        {
+            throw WorkoutStartException.ForAutomaticPause(activityType);
+        }
+
         if (options.RecordRoute)
         {
             await EnsureRouteAllowedAsync(type.Value, activityType);
@@ -218,6 +225,20 @@ internal sealed partial class HealthKitBackend : IHealthBackend, IDisposable
             HealthDataType.Steps => HealthKitTypes.Steps,
             _ => throw new UnreachableException($"{dataType} is in {nameof(SupportedDataTypes)} without a HealthKit type."),
         };
+    }
+
+    public async Task<LapSummary?> MarkLapAsync()
+    {
+        try
+        {
+            await RunAsync(MarkLap);
+        }
+        catch (HealthKitException exception)
+        {
+            _logger.LogWarning(exception, "Health doesn't have the lap.");
+        }
+
+        return null;
     }
 
     public Task PauseWorkoutAsync()
@@ -440,6 +461,9 @@ internal sealed partial class HealthKitBackend : IHealthBackend, IDisposable
     [LibraryImport("__Internal", EntryPoint = "watchious_health_start_workout")]
     private static partial void StartWorkout(
         int activityType, WorkoutPlaceType place, double poolLengthMeters, WorkoutFeatures features, long token);
+
+    [LibraryImport("__Internal", EntryPoint = "watchious_health_mark_lap")]
+    private static partial void MarkLap(long token);
 
     [LibraryImport("__Internal", EntryPoint = "watchious_health_pause_workout")]
     private static partial void PauseWorkout();

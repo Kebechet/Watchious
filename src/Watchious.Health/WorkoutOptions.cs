@@ -32,6 +32,19 @@ public sealed record WorkoutOptions
     /// </remarks>
     public bool RecordRoute { get; init; }
 
+    /// <summary>What the user wants to reach: IHealthWorkoutService.GoalReached tells when.</summary>
+    public IReadOnlyList<WorkoutGoal> Goals { get; init; } = [];
+
+    /// <summary>
+    /// Has the watch pause the workout when the user stops, and resume it when they go on: IHealthWorkoutService.StateChanged tells both.
+    /// </summary>
+    /// <remarks>
+    /// ⚠️ Only on Wear OS and only for some activity types, which WorkoutCapabilities.CanPauseAutomatically tells. For any other the start
+    /// fails with WorkoutStartError.AutomaticPauseNotSupported. On an Apple Watch only the user can turn it on, for runs, in the watch's
+    /// settings.
+    /// </remarks>
+    public bool PauseAutomatically { get; init; }
+
     /// <summary>Whether an Apple Watch keeps the workout in Health and Fitness. True by default.</summary>
     /// <remarks>
     /// False for a session that is no workout to the user, such as a breathing exercise that wants the live heart rate of an

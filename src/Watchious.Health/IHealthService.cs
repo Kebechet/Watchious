@@ -209,6 +209,16 @@ public interface IHealthWorkoutService
     /// <returns>The values, or null when none runs.</returns>
     Task<WorkoutMetrics?> GetMetrics();
 
+    /// <summary>Ends a lap of the running workout and begins the next: for a round, an interval or a set.</summary>
+    /// <remarks>An Apple Watch keeps each in Health too, as a segment of the workout.</remarks>
+    /// <returns>The lap that has just ended.</returns>
+    /// <exception cref="InvalidOperationException">No workout runs.</exception>
+    Task<WorkoutLap> MarkLap();
+
+    /// <summary>The laps of the running workout that have ended, for a page that opens during it.</summary>
+    /// <returns>The laps, the first one first. Empty when none runs.</returns>
+    Task<IReadOnlyList<WorkoutLap>> GetLaps();
+
     /// <summary>Which workouts this watch can record, and what it measures during each.</summary>
     /// <returns>The answer of the watch.</returns>
     Task<WorkoutCapabilities> GetCapabilities();
@@ -269,6 +279,15 @@ public interface IHealthWorkoutService
     /// Raised on any thread, like HeartRateReceived.
     /// </summary>
     event EventHandler<WorkoutMetrics>? MetricsReceived;
+
+    /// <summary>
+    /// MarkLap ended a lap. The last one ends with the workout, and comes only in WorkoutEndedEventArgs.Laps. Raised on any thread, like
+    /// HeartRateReceived.
+    /// </summary>
+    event EventHandler<WorkoutLap>? LapEnded;
+
+    /// <summary>The user has reached one of WorkoutOptions.Goals. Raised on any thread, like HeartRateReceived.</summary>
+    event EventHandler<WorkoutGoalReached>? GoalReached;
 
     /// <summary>Where the user is, about once a second while a workout with WorkoutOptions.RecordRoute runs.</summary>
     /// <remarks>

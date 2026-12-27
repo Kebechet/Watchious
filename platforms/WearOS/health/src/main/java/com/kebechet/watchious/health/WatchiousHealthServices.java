@@ -9,13 +9,17 @@ import androidx.annotation.Nullable;
 import androidx.health.services.client.ExerciseClient;
 import androidx.health.services.client.ExerciseUpdateCallback;
 import androidx.health.services.client.HealthServices;
+import androidx.health.services.client.data.AggregateDataType;
 import androidx.health.services.client.data.Availability;
+import androidx.health.services.client.data.ComparisonType;
 import androidx.health.services.client.data.CumulativeDataPoint;
 import androidx.health.services.client.data.DataPointContainer;
 import androidx.health.services.client.data.DataType;
+import androidx.health.services.client.data.DataTypeCondition;
 import androidx.health.services.client.data.ExerciseCapabilities;
 import androidx.health.services.client.data.ExerciseConfig;
 import androidx.health.services.client.data.ExerciseEndReason;
+import androidx.health.services.client.data.ExerciseGoal;
 import androidx.health.services.client.data.ExerciseInfo;
 import androidx.health.services.client.data.ExerciseLapSummary;
 import androidx.health.services.client.data.ExerciseState;
@@ -26,12 +30,15 @@ import androidx.health.services.client.data.ExerciseUpdate;
 import androidx.health.services.client.data.LocationAccuracy;
 import androidx.health.services.client.data.LocationData;
 import androidx.health.services.client.data.SampleDataPoint;
+import androidx.health.services.client.data.StatisticalDataPoint;
 
 import com.google.common.util.concurrent.Futures;
 import com.google.common.util.concurrent.ListenableFuture;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -71,8 +78,22 @@ public final class WatchiousHealthServices {
     }
 
     public interface CapabilitiesCallback {
-        // The ids of the ExerciseTypes that the watch has, and for each what it measures: the bits 1 << WorkoutMetric.
-        void onCapabilities(@NonNull int[] exerciseTypes, @NonNull int[] metrics);
+        // The ids of the ExerciseTypes that the watch has, and for each what it measures (the bits 1 << WorkoutMetric) and whether the
+        // watch can pause it by itself.
+        void onCapabilities(@NonNull int[] exerciseTypes, @NonNull int[] metrics, @NonNull boolean[] canPauseAutomatically);
+
+        void onFailed(@NonNull String error);
+    }
+
+    public interface LapCallback {
+        // NaN for what the watch hasn't measured.
+        void onLapEnded(
+            long endEpochMilliseconds,
+            double distance,
+            double energyBurned,
+            double averageHeartRate,
+            double maxHeartRate,
+            double minHeartRate);
 
         void onFailed(@NonNull String error);
     }
@@ -103,6 +124,10 @@ public final class WatchiousHealthServices {
     private static final int SPEED = 3;
     private static final int ROUTE = 4;
 
+    // By the numbers of Watchious.Health.WorkoutGoalKind.
+    private static final int GOAL_DISTANCE = 0;
+    private static final int GOAL_ENERGY_BURNED = 1;
+
     private final Context context;
     private final ExerciseClient exerciseClient;
     private final Executor executor;
@@ -119,6 +144,12 @@ public final class WatchiousHealthServices {
     private final AtomicInteger attachments = new AtomicInteger();
     @Nullable
     private volatile Listener listener;
+    // Until Health Services tells what it measured during the lap.
+    @Nullable
+    private volatile LapCallback lapCallback;
+    private volatile Instant lapMarkedTime = Instant.EPOCH;
+    // As getCapabilities got them last.
+    private volatile Map<ExerciseType, ExerciseTypeCapabilities> capabilities = Collections.emptyMap();
 
     // workoutRoute is the page that a tap on a running workout opens.
     public WatchiousHealthServices(@NonNull Context context, @Nullable String workoutRoute, boolean hasOwnApplicationClass) {
@@ -136,6 +167,7 @@ public final class WatchiousHealthServices {
 
             @Override
             public void onLapSummaryReceived(@NonNull ExerciseLapSummary lapSummary) {
+                deliver(lapSummary);
             }
 
             @Override
@@ -168,9 +200,10 @@ public final class WatchiousHealthServices {
                 callback.onFailed(error);
                 return;
             }
-            Map<ExerciseType, ExerciseTypeCapabilities> capabilities = Futures.getUnchecked(future).getTypeToCapabilities();
+            capabilities = Futures.getUnchecked(future).getTypeToCapabilities();
             int[] exerciseTypes = new int[capabilities.size()];
             int[] metrics = new int[capabilities.size()];
+            boolean[] canPauseAutomatically = new boolean[capabilities.size()];
             int index = 0;
             for (Map.Entry<ExerciseType, ExerciseTypeCapabilities> entry : capabilities.entrySet()) {
                 exerciseTypes[index] = entry.getKey().getId();
@@ -179,9 +212,10 @@ public final class WatchiousHealthServices {
                         metrics[index] |= 1 << metric;
                     }
                 }
+                canPauseAutomatically[index] = entry.getValue().getSupportsAutoPauseAndResume();
                 index++;
             }
-            callback.onCapabilities(exerciseTypes, metrics);
+            callback.onCapabilities(exerciseTypes, metrics, canPauseAutomatically);
         });
     }
 
@@ -190,10 +224,17 @@ public final class WatchiousHealthServices {
     // Services runs one exercise at a time and ends another app's without a question, so Google's guide asks first:
     // https://developer.android.com/health-and-fitness/health-services/active-data
     // With the metric ROUTE the watch's GPS is on, which then measures the distance and the speed too.
+    // The goals are by their numbers of WorkoutGoalKind, their values, and whether each is repeated. C# finds out by itself that one is
+    // reached: they are here so that the watch wakes the app for it, as with the screen off it otherwise hands over what it measures
+    // only now and then.
     public void startExercise(
         int exerciseType,
         int metrics,
         float poolLengthMeters,
+        boolean pauseAutomatically,
+        @NonNull int[] goalKinds,
+        @NonNull double[] goalValues,
+        @NonNull boolean[] areGoalsRepeated,
         boolean replaceOtherAppsExercise,
         @NonNull Listener listener,
         @NonNull StartCallback callback) {
@@ -204,11 +245,33 @@ public final class WatchiousHealthServices {
             }
         }
         boolean usesLocation = dataTypes.contains(METRICS.get(ROUTE));
-        ExerciseConfig config = ExerciseConfig.builder(ExerciseType.fromId(exerciseType))
+        ExerciseType type = ExerciseType.fromId(exerciseType);
+        ExerciseTypeCapabilities typeCapabilities = capabilities.get(type);
+        List<ExerciseGoal<?>> goals = new ArrayList<>();
+        if (typeCapabilities != null) {
+            // For the laps.
+            if (dataTypes.contains(DataType.HEART_RATE_BPM) && typeCapabilities.getSupportedDataTypes().contains(DataType.HEART_RATE_BPM_STATS)) {
+                dataTypes.add(DataType.HEART_RATE_BPM_STATS);
+            }
+            for (int index = 0; index < goalKinds.length; index++) {
+                ExerciseGoal<?> goal = toGoal(typeCapabilities, goalKinds[index], goalValues[index], areGoalsRepeated[index]);
+                if (goal == null) {
+                    continue;
+                }
+                // Health Services wants a goal's metric among the measured ones, and the user may have refused it. The time is a goal
+                // without being one of them: an exercise that is to measure it doesn't start.
+                AggregateDataType<?, ?> dataType = goal.getDataTypeCondition().getDataType();
+                if (dataType.equals(DataType.ACTIVE_EXERCISE_DURATION_TOTAL) || dataTypes.contains(dataType)) {
+                    goals.add(goal);
+                }
+            }
+        }
+        ExerciseConfig config = ExerciseConfig.builder(type)
             .setDataTypes(dataTypes)
-            .setIsAutoPauseAndResumeEnabled(false)
+            .setIsAutoPauseAndResumeEnabled(pauseAutomatically)
             .setIsGpsEnabled(usesLocation)
             .setSwimmingPoolLengthMeters(poolLengthMeters)
+            .setExerciseGoals(goals)
             .build();
         if (replaceOtherAppsExercise) {
             startNow(config, usesLocation, listener, callback);
@@ -224,6 +287,37 @@ public final class WatchiousHealthServices {
                 startNow(config, usesLocation, listener, callback);
             }
         });
+    }
+
+    // Null for a goal that the watch doesn't take, since Health Services refuses the whole exercise with one.
+    @Nullable
+    private static ExerciseGoal<?> toGoal(
+        @NonNull ExerciseTypeCapabilities typeCapabilities, int kind, double value, boolean isRepeated) {
+        switch (kind) {
+            case GOAL_DISTANCE:
+                return toGoal(typeCapabilities, DataType.DISTANCE_TOTAL, value, isRepeated);
+            case GOAL_ENERGY_BURNED:
+                return toGoal(typeCapabilities, DataType.CALORIES_TOTAL, value, isRepeated);
+            default:
+                return toGoal(typeCapabilities, DataType.ACTIVE_EXERCISE_DURATION_TOTAL, (long) Math.ceil(value), isRepeated);
+        }
+    }
+
+    @Nullable
+    private static <T extends Number> ExerciseGoal<T> toGoal(
+        @NonNull ExerciseTypeCapabilities typeCapabilities,
+        @NonNull AggregateDataType<T, ?> dataType,
+        @NonNull T value,
+        boolean isRepeated) {
+        Map<AggregateDataType<?, ?>, Set<ComparisonType>> supported =
+            isRepeated ? typeCapabilities.getSupportedMilestones() : typeCapabilities.getSupportedGoals();
+        Set<ComparisonType> comparisons = supported.get(dataType);
+        if (comparisons == null || !comparisons.contains(ComparisonType.GREATER_THAN_OR_EQUAL)) {
+            return null;
+        }
+        DataTypeCondition<T, AggregateDataType<T, ?>> condition =
+            new DataTypeCondition<>(dataType, value, ComparisonType.GREATER_THAN_OR_EQUAL);
+        return isRepeated ? ExerciseGoal.createMilestone(condition, value) : ExerciseGoal.createOneTimeGoal(condition);
     }
 
     private void startNow(
@@ -291,6 +385,38 @@ public final class WatchiousHealthServices {
     public void detach() {
         attachments.incrementAndGet();
         listener = null;
+    }
+
+    // One at a time.
+    public void markLap(@NonNull LapCallback callback) {
+        lapMarkedTime = Instant.now();
+        lapCallback = callback;
+        complete(exerciseClient.markLapAsync(), executor, error -> {
+            if (error != null) {
+                lapCallback = null;
+                callback.onFailed(error);
+            }
+        });
+    }
+
+    private void deliver(@NonNull ExerciseLapSummary lap) {
+        LapCallback callback = lapCallback;
+        // The summary of an earlier lap can come so late that C# no longer waits for it.
+        if (callback == null || lap.getEndTime().isBefore(lapMarkedTime.minusSeconds(1))) {
+            return;
+        }
+        lapCallback = null;
+        DataPointContainer measured = lap.getLapMetrics();
+        CumulativeDataPoint<Double> distance = measured.getData(DataType.DISTANCE_TOTAL);
+        CumulativeDataPoint<Double> calories = measured.getData(DataType.CALORIES_TOTAL);
+        StatisticalDataPoint<Double> heartRate = measured.getData(DataType.HEART_RATE_BPM_STATS);
+        callback.onLapEnded(
+            lap.getEndTime().toEpochMilli(),
+            distance == null ? Double.NaN : distance.getTotal(),
+            calories == null ? Double.NaN : calories.getTotal(),
+            heartRate == null ? Double.NaN : heartRate.getAverage(),
+            heartRate == null ? Double.NaN : heartRate.getMax(),
+            heartRate == null ? Double.NaN : heartRate.getMin());
     }
 
     public void pauseExercise(@NonNull Callback callback) {

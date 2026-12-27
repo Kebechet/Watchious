@@ -28,9 +28,13 @@ public enum WorkoutMetric
 public sealed class WorkoutCapabilities
 {
     private readonly IReadOnlyDictionary<ActivityType, IReadOnlyCollection<WorkoutMetric>> _metrics;
+    private readonly IReadOnlyCollection<ActivityType> _pausedTypes;
 
-    internal WorkoutCapabilities(IReadOnlyDictionary<ActivityType, IReadOnlyCollection<WorkoutMetric>> metrics)
+    internal WorkoutCapabilities(
+        IReadOnlyDictionary<ActivityType, IReadOnlyCollection<WorkoutMetric>> metrics,
+        IReadOnlyCollection<ActivityType>? pausedTypes = null)
     {
+        _pausedTypes = pausedTypes ?? [];
         // HealthService works the speed out of the distance when the watch doesn't tell it.
         _metrics = metrics.ToDictionary(
             type => type.Key,
@@ -60,5 +64,13 @@ public sealed class WorkoutCapabilities
     public IReadOnlyCollection<WorkoutMetric> GetMetrics(ActivityType activityType)
     {
         return _metrics.GetValueOrDefault(activityType) ?? [];
+    }
+
+    /// <summary>Whether the watch can pause a workout by itself while the user stands still, for WorkoutOptions.PauseAutomatically.</summary>
+    /// <param name="activityType">The workout's type.</param>
+    /// <returns>True when it can. Never on an Apple Watch, where only the user can turn it on.</returns>
+    public bool CanPauseAutomatically(ActivityType activityType)
+    {
+        return _pausedTypes.Contains(activityType);
     }
 }

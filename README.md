@@ -2989,7 +2989,7 @@ builder.AddGlanceCard<StepsCard>("steps"); // Kebechet.Watchious.Glance: inject 
   https://github.com/Clinical-Support-Systems/Plugin.Maui.WearableMessaging/pull/6). The phone sample doesn't await it
   on iOS until a release has that fix.
 - **`Kebechet.Watchious.Health`** does what a watch does with health data: permissions, live workouts with heart
-  rate, calories, distance, pace and route, a workout live on the iPhone, the heart rate without a workout, today's steps, and on an Apple Watch
+  rate, calories, distance, pace, route, laps and goals, a workout live on the iPhone, the heart rate without a workout, today's steps, and on an Apple Watch
   what it keeps in Health (the last days' steps, sleep, rings, mindful sessions...), with
   [Kebechet.Maui.Health](https://github.com/Kebechet/Maui.Health)'s service names (`IHealthService`, `Activity.Start/Pause/Resume/End`). Its data types are Maui.Health's own (`WorkoutDto`, `HeartRateDto`,
   `ActivityType`, `WorkoutSession`...), from the MAUI-free `Kebechet.Types.Health`, so a watch workout reaches a
@@ -3762,7 +3762,7 @@ later stand in for the published one on that machine, and the test refuses a ver
 | `Kebechet.Watchious.Hosts.WearOS`, `Kebechet.Watchious.Hosts.watchOS` | the platform parts of `Microsoft.Maui.Controls` | The native hosts; the SDK adds them |
 | `Kebechet.Watchious.Essentials` | `Microsoft.Maui.Essentials` | The common watch APIs as services; the hosts add the platform implementations |
 | `Kebechet.Watchious.Messaging` | none (closest: [Plugin.Maui.WearableMessaging](https://github.com/Clinical-Support-Systems/Plugin.Maui.WearableMessaging) on the phone) | Phone ↔ watch messaging, wire-compatible with that plugin. Optional. |
-| `Kebechet.Watchious.Health` | [`Kebechet.Maui.Health`](https://github.com/Kebechet/Maui.Health) (not part of MAUI itself) | Permissions, live workouts with heart rate, calories, distance, pace and route, the heart rate without a workout, today's steps, and on an Apple Watch the records in Health (HealthKit / Health Services), with its names and its types (`Kebechet.Types.Health`). Optional. |
+| `Kebechet.Watchious.Health` | [`Kebechet.Maui.Health`](https://github.com/Kebechet/Maui.Health) (not part of MAUI itself) | Permissions, live workouts with heart rate, calories, distance, pace, route, laps and goals, the heart rate without a workout, today's steps, and on an Apple Watch the records in Health (HealthKit / Health Services), with its names and its types (`Kebechet.Types.Health`). Optional. |
 | `Kebechet.Watchious.Push` | none | Push notifications from a server (Apple's push service / Firebase Cloud Messaging). Optional. |
 | `Kebechet.Watchious.Glance` | none | [Complications](docs/system-integration.md#complications) for the watch faces of both watches, and [cards](docs/system-integration.md#cards) for Wear OS's Tiles and the Apple Watch's Smart Stack, from C#. Optional. |
 | `Kebechet.Watchious.Preview` | none | The desktop preview, the live inspector and live mode's server |
