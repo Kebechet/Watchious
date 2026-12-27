@@ -78,7 +78,7 @@ final class TouchTests: XCTestCase {
 
         box.tap()
         takePicture("off")
-        waitUntil("value == '0'", box)
+        waitUntil { box.value as? String == "0" }
         XCTAssertTrue(control("8:30").exists)
 
         app.buttons.matching(isAlarm).firstMatch.tap()
@@ -92,16 +92,78 @@ final class TouchTests: XCTestCase {
 
         miles.tap()
         takePicture("miles")
-        waitUntil("isSelected == true", miles)
+        waitUntil { miles.isSelected }
         app.buttons["Kilometres"].firstMatch.tap()
-        waitUntil("isSelected == false", miles)
+        waitUntil { !miles.isSelected }
     }
 
-    private func open(_ route: String) {
+    func testAPullAtTheTopLoadsAgain() {
+        open("/loading", until: "Along the river")
+
+        pull(by: 100)
+        takePicture("loading")
+
+        // Above the others, which are now below the screen.
+        XCTAssertTrue(control("Evening run").waitForExistence(timeout: 10))
+        takePicture("loaded")
+        let place = control("Evening run").frame.minY
+        pull(by: 100)
+        takePicture("loading again")
+        waitUntil { control("Evening run").frame.minY > place + 20 }
+    }
+
+    func testAShortPullLoadsNothing() {
+        open("/loading", until: "Along the river")
+
+        pull(by: 40)
+
+        XCTAssertFalse(control("Evening run").waitForExistence(timeout: 4))
+    }
+
+    // They go beyond the top as far as a pull does.
+    func testAFlingAndTheCrownFromFurtherDownLoadNothing() {
+        open("/loading", until: "Along the river")
+
+        app.swipeUp(velocity: .fast)
+        takePicture("down")
+        app.swipeDown(velocity: .fast)
+        takePicture("up")
+        XCTAssertFalse(control("Evening run").waitForExistence(timeout: 4))
+
+        XCUIDevice.shared.rotateDigitalCrown(delta: 1)
+        takePicture("down with the crown")
+        XCUIDevice.shared.rotateDigitalCrown(delta: -3)
+        takePicture("up with the crown")
+        XCTAssertFalse(control("Evening run").waitForExistence(timeout: 4))
+    }
+
+    func testTheCrownPullsTooFromTheTop() {
+        open("/loading", until: "Along the river")
+
+        XCUIDevice.shared.rotateDigitalCrown(delta: -2)
+
+        XCTAssertTrue(control("Evening run").waitForExistence(timeout: 10))
+    }
+
+    func testAListThatCanBePulledIsTappedAndScrolled() {
+        open("/loading", until: "Along the river")
+
+        control("Style: Automatic").tap()
+        XCTAssertTrue(control("Style: Plain").waitForExistence(timeout: 5))
+        // The rows below the screen can't be found.
+        XCTAssertFalse(control("Easy run").exists)
+        pull(by: -60)
+        takePicture("scrolled")
+
+        XCTAssertTrue(control("Easy run").waitForExistence(timeout: 5))
+    }
+
+    // Until the page shows the text, or any.
+    private func open(_ route: String, until text: String? = nil) {
         app.launchArguments = ["--watchious-route=\(route)"]
         app.launch()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 60))
-        XCTAssertTrue(app.staticTexts.firstMatch.waitForExistence(timeout: 30))
+        XCTAssertTrue((text.map { control($0) } ?? app.staticTexts.firstMatch).waitForExistence(timeout: 30))
         takePicture("open")
     }
 
@@ -118,9 +180,19 @@ final class TouchTests: XCTestCase {
         start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: width * screen.width, dy: 0)))
     }
 
-    private func waitUntil(_ condition: String, _ element: XCUIElement) {
-        let expectation = XCTNSPredicateExpectation(predicate: NSPredicate(format: condition), object: element)
-        XCTAssertEqual(XCTWaiter.wait(for: [expectation], timeout: 5), .completed, "\(condition): \(element)")
+    private func pull(by height: CGFloat) {
+        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45))
+        start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: height)))
+    }
+
+    private func waitUntil(line: UInt = #line, _ isTrue: () -> Bool) {
+        let end = Date.now.addingTimeInterval(5)
+        while !isTrue() {
+            guard Date.now < end else {
+                return XCTFail("Not true after 5 seconds.", line: line)
+            }
+            Thread.sleep(forTimeInterval: 0.2)
+        }
     }
 
     private func waitUntilGone(_ text: String) {

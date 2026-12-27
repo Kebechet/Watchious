@@ -19,8 +19,10 @@ xcrun simctl install "$watch" "$app"
 # xcodebuild refuses a result that is there already.
 results="$work/$(date +%s).xcresult"
 code=0
+# XCUITest itself sometimes can't end the app before a test ("Failed to terminate"), so one that fails is run once more.
 xcodebuild test -project "$root/platforms/watchOS/Tests/Touches/Touches.xcodeproj" -scheme Touches \
     -destination "platform=watchOS Simulator,id=$watch" -derivedDataPath "$work/build" -resultBundlePath "$results" \
+    -retry-tests-on-failure -test-iterations 2 \
     > "$work/xcodebuild.log" 2>&1 || code=$?
 grep -E "error:|Test Case.*(passed|failed)|\*\* TEST" "$work/xcodebuild.log" || true
 xcrun xcresulttool export attachments --path "$results" --output-path "$work/pictures" || true

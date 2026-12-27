@@ -309,7 +309,7 @@ final class GoldenRuntime: @unchecked Sendable {
     private func isSpinning() -> Bool {
         func isSpinning(_ node: UiNode) -> Bool {
             node.type == "ProgressView" && node.attributes["Value"] == nil && node.attributes["TimerStart"] == nil
-                || node.attributes["RepeatingAnimation"] != nil || node.attributes["Motion"] != nil
+                || node.attributes["IsRefreshing"] != nil || node.attributes["RepeatingAnimation"] != nil || node.attributes["Motion"] != nil
                 || node.children.contains(where: isSpinning)
         }
         return MainActor.assumeIsolated { isSpinning(WatchiousStore.shared.tree.root) }

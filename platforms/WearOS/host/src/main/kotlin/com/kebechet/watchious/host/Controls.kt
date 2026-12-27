@@ -101,50 +101,52 @@ internal fun WatchList(node: UiNode, dispatch: EventDispatch) {
     val crownTurn = if (style == ListStyle.CAROUSEL) RotaryScrollableDefaults.snapBehavior(state) else RotaryScrollableDefaults.behavior(state)
     EdgesScreenScaffold(state, crown, dispatch) { contentPadding: PaddingValues ->
         CompositionLocalProvider(LocalScreenCrown provides crown, LocalTakenSwipes provides LocalTakenSwipes.current + setOf("Up", "Down")) {
-            // The list's own crown handling, like ScrollView's, so that it can let a Picker have the crown.
-            TransformingLazyColumn(
-                state = state,
-                contentPadding = contentPadding,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .screenCrown(crown, crownTurn),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-                flingBehavior = fling,
-                rotaryScrollableBehavior = null,
-            ) {
-                items.forEach { part ->
-                    items(part.count, key = part::key) { index ->
-                        val item = part.row(index)
-                        val row = item.node
-                        val isFirst = part === items.first() && index == 0
-                        val isLast = part === items.last() && index == part.count - 1
-                        val edgeModifier = if (isFirst || isLast) {
-                            val top = row.minimumTopPadding()
-                            val bottom = row.minimumBottomPadding()
-                            val sides = roundArea?.edgeRowSides(
-                                row,
-                                top = if (isFirst) maxOf(top, contentPadding.calculateTopPadding()) else null,
-                                bottom = if (isLast) maxOf(bottom, contentPadding.calculateBottomPadding()) else null,
-                                padding = contentPadding.calculateLeftPadding(LocalLayoutDirection.current),
-                            ) ?: Sides.None
-                            Modifier.minimumVerticalContentPadding(top, bottom).insideOf(row) { sides }
-                        } else {
-                            Modifier
-                        }
-                        val movingModifier = if (rowsMove.value && canMove()) moving(item).then(edgeModifier) else edgeModifier
-                        val rowModifier = if (transformation == null) movingModifier else movingModifier.then(transformed(transformation))
-                        if (item.toolbarItems.isNotEmpty()) {
-                            ToolbarRow(item.toolbarItems, dispatch, rowModifier)
-                        } else if (row.type == "Virtualize") {
-                            rowHeights.MissingRow(part.key(index), rowModifier)
-                        } else {
-                            CompositionLocalProvider(LocalIsEnabled provides (LocalIsEnabled.current && item.isEnabled)) {
-                                val measured = if (part.virtualRows != null) rowHeights.measured(part.key(index)) else Modifier
-                                if (item.swipeView == null) {
-                                    ListRow(row, isFirst = part.node === titleRow, dispatch, rowModifier.then(measured))
-                                } else {
-                                    SwipeableRow(item.swipeView, row, state.isScrollInProgress, dispatch, rowModifier.then(measured)) {
-                                        ListRow(row, isFirst = false, dispatch, Modifier)
+            RefreshableList(node, dispatch) {
+                // The list's own crown handling, like ScrollView's, so that it can let a Picker have the crown.
+                TransformingLazyColumn(
+                    state = state,
+                    contentPadding = contentPadding,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .screenCrown(crown, crownTurn),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    flingBehavior = fling,
+                    rotaryScrollableBehavior = null,
+                ) {
+                    items.forEach { part ->
+                        items(part.count, key = part::key) { index ->
+                            val item = part.row(index)
+                            val row = item.node
+                            val isFirst = part === items.first() && index == 0
+                            val isLast = part === items.last() && index == part.count - 1
+                            val edgeModifier = if (isFirst || isLast) {
+                                val top = row.minimumTopPadding()
+                                val bottom = row.minimumBottomPadding()
+                                val sides = roundArea?.edgeRowSides(
+                                    row,
+                                    top = if (isFirst) maxOf(top, contentPadding.calculateTopPadding()) else null,
+                                    bottom = if (isLast) maxOf(bottom, contentPadding.calculateBottomPadding()) else null,
+                                    padding = contentPadding.calculateLeftPadding(LocalLayoutDirection.current),
+                                ) ?: Sides.None
+                                Modifier.minimumVerticalContentPadding(top, bottom).insideOf(row) { sides }
+                            } else {
+                                Modifier
+                            }
+                            val movingModifier = if (rowsMove.value && canMove()) moving(item).then(edgeModifier) else edgeModifier
+                            val rowModifier = if (transformation == null) movingModifier else movingModifier.then(transformed(transformation))
+                            if (item.toolbarItems.isNotEmpty()) {
+                                ToolbarRow(item.toolbarItems, dispatch, rowModifier)
+                            } else if (row.type == "Virtualize") {
+                                rowHeights.MissingRow(part.key(index), rowModifier)
+                            } else {
+                                CompositionLocalProvider(LocalIsEnabled provides (LocalIsEnabled.current && item.isEnabled)) {
+                                    val measured = if (part.virtualRows != null) rowHeights.measured(part.key(index)) else Modifier
+                                    if (item.swipeView == null) {
+                                        ListRow(row, isFirst = part.node === titleRow, dispatch, rowModifier.then(measured))
+                                    } else {
+                                        SwipeableRow(item.swipeView, row, state.isScrollInProgress, dispatch, rowModifier.then(measured)) {
+                                            ListRow(row, isFirst = false, dispatch, Modifier)
+                                        }
                                     }
                                 }
                             }

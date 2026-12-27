@@ -212,6 +212,14 @@ public sealed class TestControl
         return tabs.SelectAsync(tabs.SelectedIndex + (direction is SwipeDirection.Up or SwipeDirection.Left ? 1 : -1));
     }
 
+    /// <summary>Pulls the List down that the control is in, or the List itself, so that it loads its rows again.</summary>
+    /// <returns>Completes once the app has handled it.</returns>
+    public Task PullToRefreshAsync()
+    {
+        var (node, name) = FindListener(node => node.Events.ContainsKey("refreshing") ? "refreshing" : null, "a pull down");
+        return _screen.UseAsync(node, name, null);
+    }
+
     /// <summary>Swipes the List's row that the control is in to the side, and taps one of the actions of its SwipeView.</summary>
     /// <param name="text">The action's text: "Delete".</param>
     /// <returns>Completes once the app has handled it.</returns>
