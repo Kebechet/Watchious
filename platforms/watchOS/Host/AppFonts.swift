@@ -38,13 +38,15 @@ extension AppTheme {
     // Of a node's FontFamily. The NavigationStack has the app's fonts: "Inter=Inter-Regular.ttf", a line for each name.
     @MainActor
     func fontName(of node: UiNode) -> String? {
-        guard let family = node.attribute("FontFamily") else {
-            return nil
-        }
+        node.attribute("FontFamily").flatMap { fontName($0, on: node.type) }
+    }
+
+    @MainActor
+    func fontName(_ family: String, on type: String) -> String? {
         for font in (stack?.attribute("Fonts") ?? "").split(separator: "\n") where font.hasPrefix(family + "=") {
             return AppFonts.name(ofFile: String(font.dropFirst(family.count + 1)))
         }
-        reportUnknownValue(family, of: "FontFamily", on: node.type)
+        reportUnknownValue(family, of: "FontFamily", on: type)
         return nil
     }
 }

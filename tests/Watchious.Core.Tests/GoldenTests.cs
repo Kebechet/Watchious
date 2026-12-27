@@ -47,7 +47,8 @@ public class GoldenTests
         ["text"] = () => RecordStepsAsync<GoldenTextPage>("Text between controls, in a Label and in an attribute.", 3),
         ["long-text"] = () => RecordStepsAsync<GoldenLongTextPage>("Texts that don't fit in one line.", 4),
         ["text-style"] = () => RecordStepsAsync<GoldenTextStylePage>("How a page styles its texts.", 8),
-        ["fonts"] = RecordFontsAsync,
+        ["fonts"] = () => RecordWithFontsAsync<GoldenFontsPage>("Texts in the font that the sample app brings along.", 4),
+        ["graphics"] = () => RecordWithFontsAsync<GoldenGraphicsPage>("What C# draws on a canvas: a dial, texts, gradients, clips and turned drawings.", 4),
         ["images"] = () => RecordStepsAsync<GoldenImagesPage>("An app's image in every aspect, color and size, one from bytes, and one that can't be loaded.", 5),
         ["dates"] = () => RecordStepsAsync<GoldenDatesPage>("A time, a date and timers that have ended.", 3),
         ["timers"] = () => RecordStepsAsync<GoldenTimersPage>("Texts and rings that the watch updates by itself.", 5),
@@ -478,17 +479,18 @@ public class GoldenTests
         return host;
     }
 
-    private static async Task<GoldenHost> RecordFontsAsync()
+    private static async Task<GoldenHost> RecordWithFontsAsync<TPage>(string comment, int steps)
+        where TPage : IComponent
     {
         var state = new GoldenState();
-        var host = new GoldenHost("Texts in the font that the sample app brings along.");
+        var host = new GoldenHost(comment);
         var builder = WatchiousApp.CreateBuilder()
-            .UseWatchiousApp<GoldenFontsPage>()
+            .UseWatchiousApp<TPage>()
             .ConfigureFonts(fonts => fonts.AddFont("BebasNeue-Regular.ttf", "Bebas"));
         builder.Services.AddSingleton(state);
         await using var app = builder.Build();
         await app.StartAsync(host);
-        for (state.Step = 1; state.Step < 4; state.Step++)
+        for (state.Step = 1; state.Step < steps; state.Step++)
         {
             await state.RefreshAsync();
         }

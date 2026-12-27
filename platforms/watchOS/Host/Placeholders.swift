@@ -10,7 +10,7 @@ extension UiNode {
 
     // One block stands for all that is in them.
     fileprivate var isWholeBlock: Bool {
-        ["Gauge", "ProgressView", "Slider", "Stepper", "Picker", "NativeView", "Shape"].contains(type)
+        ["Gauge", "ProgressView", "Slider", "Stepper", "Picker", "NativeView", "Shape", "GraphicsView"].contains(type)
     }
 }
 

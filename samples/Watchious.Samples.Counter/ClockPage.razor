@@ -1,0 +1,88 @@
+@page "/clock"
+@inherits PageBase
+@implements IDisposable
+@using Watchious.Controls.Graphics
+@inject TimeProvider Time
+@inject IAmbientMode AmbientMode
+
+<GraphicsView Drawable="@(new ClockFace(now.TimeOfDay, IsAmbient))" WidthRequest="140" HeightRequest="140" Description="@($"{now:t}")" />
+
+@code {
+    private readonly PeriodicTimer second = new(TimeSpan.FromSeconds(1));
+    private DateTimeOffset now;
+
+    [CascadingParameter(Name = "IsAmbient")]
+    public bool IsAmbient { get; set; }
+
+    protected override void OnInitialized()
+    {
+        Title = "Clock";
+        now = Time.GetLocalNow();
+        AmbientMode.AmbientTick += OnAmbientTick;
+        _ = TickAsync();
+    }
+
+    public void Dispose()
+    {
+        AmbientMode.AmbientTick -= OnAmbientTick;
+        second.Dispose();
+    }
+
+    private async Task TickAsync()
+    {
+        while (await second.WaitForNextTickAsync())
+        {
+            // The dimmed screen has no second hand, and one tick a minute.
+            if (!IsAmbient)
+            {
+                ShowTime();
+            }
+        }
+    }
+
+    private void OnAmbientTick(object? sender, EventArgs args)
+    {
+        ShowTime();
+    }
+
+    private void ShowTime()
+    {
+        now = Time.GetLocalNow();
+        StateHasChanged();
+    }
+
+    private sealed class ClockFace(TimeSpan time, bool isAmbient) : IDrawable
+    {
+        public void Draw(ICanvas canvas, RectF dirtyRect)
+        {
+            var center = dirtyRect.Center;
+            canvas.StrokeLineCap = LineCap.Round;
+            for (var hour = 1; hour <= 12; hour++)
+            {
+                DrawHand(canvas, center, hour * 30, 60, 66, hour % 3 == 0 ? 4 : 2, Colors.Gray);
+            }
+
+            canvas.FontSize = 18;
+            canvas.FontColor = Colors.Gray;
+            canvas.DrawString("12", center.X, 34, HorizontalAlignment.Center);
+            DrawHand(canvas, center, time.TotalHours * 30, 0, 32, isAmbient ? 3 : 7, Colors.White);
+            DrawHand(canvas, center, time.TotalMinutes * 6, 0, 52, isAmbient ? 2 : 5, Colors.White);
+            if (!isAmbient)
+            {
+                DrawHand(canvas, center, time.Seconds * 6, -12, 58, 2, Colors.Orange);
+                canvas.FillColor = Colors.Orange;
+                canvas.FillCircle(center, 4);
+            }
+        }
+
+        private static void DrawHand(ICanvas canvas, PointF center, double degrees, float from, float to, float width, Color color)
+        {
+            canvas.SaveState();
+            canvas.Rotate((float)degrees, center.X, center.Y);
+            canvas.StrokeColor = color;
+            canvas.StrokeSize = width;
+            canvas.DrawLine(center.X, center.Y - from, center.X, center.Y - to);
+            canvas.RestoreState();
+        }
+    }
+}

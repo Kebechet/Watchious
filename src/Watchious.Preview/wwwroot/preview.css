@@ -520,17 +520,41 @@ main {
     width: calc(100% - var(--margin-width));
 }
 
-.shape {
+.shape,
+.drawing {
     flex: 0 1 auto;
     width: var(--own-width);
     height: var(--own-height);
     max-width: calc(100% - var(--margin-width));
 }
 
-.shape > svg {
+.shape > svg,
+.drawing > svg {
     display: block;
     width: 100%;
     height: 100%;
+}
+
+/* A clock needs its hands on the dimmed screen too, so only a Shape is drawn in thin lines there. */
+.wearos.ambient .drawing > svg {
+    opacity: 0.5;
+}
+
+/* From left to right wherever the page starts, as the rest of the drawing. */
+.drawn-text {
+    direction: ltr;
+    line-height: normal;
+    white-space: pre;
+}
+
+.drawn-box {
+    height: 100%;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+foreignObject {
+    overflow: visible;
 }
 
 /* What has a size of its own (preview.js, applyViewProperties) is in the middle of it, and no wider than there is space. */
@@ -3359,7 +3383,7 @@ main.live fieldset {
     -webkit-text-fill-color: transparent;
 }
 
-:is(.placeholder, .placeholder *):is(.icon, .image:not(:has(> .icon)), .progress-view, .gauge, .slider, .stepper, .picker:not(.as-row), .native-view, .shape) {
+:is(.placeholder, .placeholder *):is(.icon, .image:not(:has(> .icon)), .progress-view, .gauge, .slider, .stepper, .picker:not(.as-row), .native-view, .shape, .drawing) {
     border-color: transparent !important;
     border-radius: 6px;
     background: color-mix(in srgb, currentColor 20%, transparent) !important;
@@ -3385,6 +3409,6 @@ main.live fieldset {
     display: inline-block;
 }
 
-:is(.placeholder, .placeholder *):is(.icon, .image, .progress-view, .gauge, .slider, .stepper, .picker:not(.as-row), .native-view, .shape) > :not(.icon) {
+:is(.placeholder, .placeholder *):is(.icon, .image, .progress-view, .gauge, .slider, .stepper, .picker:not(.as-row), .native-view, .shape, .drawing) > :not(.icon) {
     visibility: hidden;
 }
