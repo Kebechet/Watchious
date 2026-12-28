@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using Watchious.Essentials;
 
 namespace Watchious.AppIntents;
@@ -7,7 +8,7 @@ namespace Watchious.AppIntents;
 // Runs the app's intents when the watch asks for one. It starts with the app's services, which the watch does also for an intent of an app
 // that is closed.
 internal sealed class AppIntentRunner(
-    IServiceProvider services, IReadOnlyList<AppIntentDeclaration>? declarations, IAppIntentSystem? system) : IHostedService
+    IServiceProvider services, IReadOnlyList<AppIntentDeclaration>? declarations, IAppIntentSystem? system) : IHostedService, IActionButton
 {
     private readonly Dictionary<string, AppIntentRegistration> _registrations =
         services.GetServices<AppIntentRegistration>().ToDictionary(registration => registration.Id);
@@ -28,6 +29,31 @@ internal sealed class AppIntentRunner(
     public Task StopAsync(CancellationToken cancellationToken)
     {
         return Task.CompletedTask;
+    }
+
+    public async Task SetNextActionAsync(string appIntentId, CancellationToken cancellationToken)
+    {
+        if (!_registrations.ContainsKey(appIntentId))
+        {
+            throw new ArgumentException($"The app has no app intent \"{appIntentId}\". Call builder.AddAppIntent<...>(\"{appIntentId}\").", nameof(appIntentId));
+        }
+
+        if (declarations?.Any(declaration => declaration.StartsWorkout) == false)
+        {
+            throw new InvalidOperationException(
+                "The Action button starts no workout of the app. Give the <WatchiousAppIntent> that starts one ActionButton=\"StartWorkout\".");
+        }
+
+        if (system is null)
+        {
+            return;
+        }
+
+        var error = await system.SetNextActionAsync(appIntentId).WaitAsync(cancellationToken);
+        if (error is not null)
+        {
+            services.GetRequiredService<ILogger<AppIntentRunner>>().LogWarning("The Action button can't do {AppIntent} next: {Error}", appIntentId, error);
+        }
     }
 
     public async Task<AppIntentAnswer> PerformAsync(string id, CancellationToken cancellationToken)

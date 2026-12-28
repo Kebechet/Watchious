@@ -89,17 +89,100 @@ public sealed class SampleAppIntentTests
         session!.Id.ShouldBe(active.Id);
     }
 
-    private static Task<TestWatch> StartAsync(FakeWatchFace watchFace)
+    [Fact]
+    public async Task PauseResumeAndLap_ChangeTheRunningWorkout()
+    {
+        // Arrange
+        await using var watch = await StartAsync(new FakeWatchFace());
+        var health = watch.Services.GetRequiredService<IHealthService>();
+        await PerformAsync<StartRun>(watch);
+
+        // Act
+        var pause = await PerformAsync<PauseWorkout>(watch);
+        var isPaused = await health.Activity.IsPaused();
+        var resume = await PerformAsync<ResumeWorkout>(watch);
+        var isRunning = await health.Activity.IsRunning();
+        await PerformAsync<MarkLap>(watch);
+        var lap = await PerformAsync<MarkLap>(watch);
+
+        // Assert
+        pause.ShouldBe(new AppIntentResult());
+        isPaused.ShouldBeTrue();
+        resume.ShouldBe(new AppIntentResult());
+        isRunning.ShouldBeTrue();
+        lap.ShouldBe(new AppIntentResult("Lap 2 is done."));
+        var laps = await health.Activity.GetLaps();
+        laps.Count.ShouldBe(2);
+    }
+
+    [Fact]
+    public async Task PauseResumeAndLap_WithoutAWorkout_TellTheUser()
+    {
+        // Arrange
+        await using var watch = await StartAsync(new FakeWatchFace());
+
+        // Act
+        var messages = new List<string>();
+        foreach (var perform in new[] { () => PerformAsync<PauseWorkout>(watch), () => PerformAsync<ResumeWorkout>(watch), () => PerformAsync<MarkLap>(watch) })
+        {
+            messages.Add((await perform.ShouldThrowAsync<AppIntentException>()).Message);
+        }
+
+        // Assert
+        messages.Distinct().ShouldBe(["No workout is running."]);
+        messages.Count.ShouldBe(3);
+    }
+
+    [Fact]
+    public async Task StartedWorkout_HasLapsOnTheActionButton_AlsoFromThePage()
+    {
+        // Arrange
+        var button = new FakeActionButton();
+        await using var watch = await StartAsync(new FakeWatchFace(), "/workout", button);
+        var health = watch.Services.GetRequiredService<IHealthService>();
+
+        // Act
+        await watch.Find<Button>("Allow").TapAsync();
+        await watch.Find<Button>("Start").TapAsync();
+        var afterPage = string.Join(", ", button.NextActions);
+        await health.Activity.End();
+        await PerformAsync<StartRun>(watch);
+
+        // Assert
+        afterPage.ShouldBe("mark_lap");
+        button.NextActions.ShouldBe(["mark_lap", "mark_lap"]);
+    }
+
+    private static Task<TestWatch> StartAsync(FakeWatchFace watchFace, string? route = null, IActionButton? button = null)
     {
         return TestWatch.StartAsync(CounterApp.CreateWatchiousApp, new TestWatchOptions
         {
             Platform = WatchPlatform.watchOS,
-            ConfigureServices = services => services.AddSingleton<ISimulatedWatchFace>(watchFace),
+            Route = route,
+            ConfigureServices = services =>
+            {
+                services.AddSingleton<ISimulatedWatchFace>(watchFace);
+                if (button is not null)
+                {
+                    services.AddSingleton(button);
+                }
+            },
         });
     }
 
     private static Task<AppIntentResult> PerformAsync<TIntent>(TestWatch watch) where TIntent : IAppIntent
     {
         return watch.Services.GetRequiredService<TIntent>().PerformAsync(TestContext.Current.CancellationToken);
+    }
+
+    private sealed class FakeActionButton : IActionButton
+    {
+        public List<string> NextActions { get; } = [];
+
+        public Task SetNextActionAsync(string appIntentId, CancellationToken cancellationToken)
+        {
+            NextActions.Add(appIntentId);
+            return Task.CompletedTask;
+        }
     }
 }

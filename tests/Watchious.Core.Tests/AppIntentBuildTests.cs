@@ -18,7 +18,7 @@ public sealed class AppIntentBuildTests : IDisposable
     {
         // Arrange
         var project = WriteProject("""
-            <WatchiousAppIntent Include="start_run" Title="Start; run" Description="50 % faster &amp; &quot;better&quot;" Phrases="Start a run with {app};Run in {app}" Icon="Run" OpensApp="True" />
+            <WatchiousAppIntent Include="start_run" Title="Start; run" Description="50 % faster &amp; &quot;better&quot;" Phrases="Start a run with {app};Run in {app}" Icon="Run" OpensApp="True" ActionButton="StartWorkout" />
             <WatchiousAppIntent Include="start_run" Language="sk" Title="Začať beh" Phrases="Začni beh v aplikácii {app}" />
             <WatchiousAppIntent Include="quiet" Title="Quiet" />
             """);
@@ -28,7 +28,7 @@ public sealed class AppIntentBuildTests : IDisposable
 
         // Assert
         exitCode.ShouldBe(0, output);
-        output.ShouldContain("read: [Watchious.AppIntents=start_run:true,quiet:false]", Case.Sensitive);
+        output.ShouldContain("read: [Watchious.AppIntents=start_run:true:StartWorkout,quiet:false:]", Case.Sensitive);
         output.ShouldContain("languages: [sk]");
         output.ShouldContain("host: [AppIntents.swift;AppIntents.g.swift]");
         output.Split('\n').Select(line => line.Trim()).Single(line => line.StartsWith("resources: ", StringComparison.Ordinal))["resources: ".Length..].Replace('\\', '/').Split(' ')
@@ -38,6 +38,7 @@ public sealed class AppIntentBuildTests : IDisposable
         var swift = await File.ReadAllTextAsync(Path.Combine(_folder, "obj", "watchious-app-intents", "files", "AppIntents.g.swift"), TestContext.Current.CancellationToken);
         swift.ShouldContain("defaultValue: \"Start; run\"");
         swift.ShouldContain("defaultValue: \"50 % faster & \\\"better\\\"\"");
+        swift.ShouldContain("struct WatchiousStartWorkout: StartWorkoutIntent {");
         swift.ShouldContain("""phrases: ["Start a run with \(.applicationName)", "Run in \(.applicationName)"]""");
     }
 

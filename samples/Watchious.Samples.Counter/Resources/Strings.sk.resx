@@ -42,6 +42,12 @@
   <data name="RunNotStarted" xml:space="preserve">
     <value>Beh sa nezačal. Skús to na stránke Tréning.</value>
   </data>
+  <data name="NoWorkout" xml:space="preserve">
+    <value>Práve neprebieha žiadny tréning.</value>
+  </data>
+  <data name="LapMarked" xml:space="preserve">
+    <value>{0}. kolo je hotové.</value>
+  </data>
   <data name="OfGoal" xml:space="preserve">
     <value>z {0}</value>
   </data>

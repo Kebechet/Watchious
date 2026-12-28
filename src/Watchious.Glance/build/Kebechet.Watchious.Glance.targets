@@ -135,7 +135,7 @@
       <_WatchiousGlanceSetting Include="symbols=$([MSBuild]::Escape('$(WatchiousWatchOSHostDirectory)Symbols.swift'))" />
       <_WatchiousGlanceSetting Include="@(WatchiousControlWidget->'control=%(Identity)%09%(Language)%09%(Title)%09%(Description)%09%(Icon)%09%(AppleSymbol)%09%(OffIcon)%09%(OffAppleSymbol)%09%(Route)%09%(AppIntent)%09%(IsToggle)')" />
       <!-- For the controls that run one, with the fields of Kebechet.Watchious.AppIntents.targets. -->
-      <_WatchiousGlanceSetting Include="@(WatchiousAppIntent->'app-intent=%(Identity)%09%(Language)%09%(Title)%09%(Description)%09%(Phrases)%09%(Icon)%09%(AppleSymbol)%09%(OpensApp)')" Condition="'@(WatchiousControlWidget)' != ''" />
+      <_WatchiousGlanceSetting Include="@(WatchiousAppIntent->'app-intent=%(Identity)%09%(Language)%09%(Title)%09%(Description)%09%(Phrases)%09%(Icon)%09%(AppleSymbol)%09%(OpensApp)%09%(ActionButton)')" Condition="'@(WatchiousControlWidget)' != ''" />
     </ItemGroup>
     <MakeDir Directories="$(_WatchiousGlanceDirectory)" />
     <WriteLinesToFile File="$(_WatchiousGlanceSettingsFile)" Lines="@(_WatchiousGlanceSetting)" Overwrite="true" WriteOnlyWhenDifferent="true" />

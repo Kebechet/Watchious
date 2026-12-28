@@ -45,6 +45,11 @@ internal static partial class AppIntentsCheck
             }
         }
 
+        foreach (var problem in FindActionButtonProblems(declarations))
+        {
+            yield return problem;
+        }
+
         var shortcuts = declarations.Count(declaration => declaration.Phrases.Count > 0);
         if (shortcuts > MostShortcuts)
         {
@@ -76,6 +81,32 @@ internal static partial class AppIntentsCheck
         else if (declaration.Phrases.Count > 0 && settings.SymbolOf(declaration) is null)
         {
             yield return $"The WatchiousAppIntent {declaration.Id} has Phrases, so it needs an Icon or an AppleSymbol, which the Shortcuts app shows.";
+        }
+    }
+
+    private static IEnumerable<string> FindActionButtonProblems(IReadOnlyList<AppIntentItem> declarations)
+    {
+        string[] roles = [ActionButtonFiles.StartWorkout, ActionButtonFiles.PauseWorkout, ActionButtonFiles.ResumeWorkout];
+        foreach (var declaration in declarations.Where(declaration => declaration.ActionButton is not null && !roles.Contains(declaration.ActionButton)))
+        {
+            yield return $"The WatchiousAppIntent {declaration.Id} has the ActionButton {declaration.ActionButton}. It must be {string.Join(", ", roles[..^1])} or {roles[^1]}.";
+        }
+
+        foreach (var start in With(ActionButtonFiles.StartWorkout).Where(start => start.OpensApp is null || !start.OpensApp.Equals("true", StringComparison.OrdinalIgnoreCase)))
+        {
+            yield return $"The WatchiousAppIntent {start.Id} starts a workout for the Action button, which opens the app, so it needs OpensApp=\"true\".";
+        }
+
+        var (pauses, resumes) = (With(ActionButtonFiles.PauseWorkout).Count(), With(ActionButtonFiles.ResumeWorkout).Count());
+        if ((pauses, resumes) is not ((0, 0) or (1, 1)))
+        {
+            yield return $"{pauses} WatchiousAppIntent items have the ActionButton PauseWorkout and {resumes} ResumeWorkout. "
+                + "The same press pauses a workout and resumes it, so an app has one of each, or none.";
+        }
+
+        IEnumerable<AppIntentItem> With(string role)
+        {
+            return declarations.Where(declaration => declaration.ActionButton == role);
         }
     }
 

@@ -42,6 +42,12 @@
   <data name="RunNotStarted" xml:space="preserve">
     <value>The run didn't start. Try it on the Workout page.</value>
   </data>
+  <data name="NoWorkout" xml:space="preserve">
+    <value>No workout is running.</value>
+  </data>
+  <data name="LapMarked" xml:space="preserve">
+    <value>Lap {0} is done.</value>
+  </data>
   <data name="OfGoal" xml:space="preserve">
     <value>of {0}</value>
   </data>
