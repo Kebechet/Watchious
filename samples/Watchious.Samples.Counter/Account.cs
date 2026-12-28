@@ -9,7 +9,7 @@ namespace Watchious.Samples.Counter;
 // their names as passwords: https://demo.duendesoftware.com
 public static class Account
 {
-    private const string Server = "https://demo.duendesoftware.com";
+    private const string Server = "http://localhost:8099";
 
     public static void Configure(OAuthSignInOptions options)
     {

@@ -1,0 +1,55 @@
+@page "/probe"
+@using System.Diagnostics
+@using System.Globalization
+@inherits PageBase
+@inject IWebAuthenticator Web
+
+<List>
+    <Button Text="Now" OnClick="() => AskAsync(Page(true))" />
+    <Button Text="Upper" OnClick="() => AskAsync(Page(true), upper: true)" />
+    <Button Text="Stop" OnClick="() => AskAsync(Page(false), seconds: 7)" />
+    <Button Text="Private" OnClick="() => AskAsync(Page(true), isPrivate: true)" />
+    <Button Text="Demo" OnClick="() => AskAsync(Demo)" />
+    <Label>@text</Label>
+</List>
+
+@code {
+    private readonly Stopwatch watch = Stopwatch.StartNew();
+    private string text = "PROBE ";
+
+    private const string Demo = "https://demo.duendesoftware.com/connect/authorize?response_type=code&client_id=interactive.public&scope=openid&code_challenge_method=S256&code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM&state=s&redirect_uri=";
+
+    private static string Page(bool now) => "http://localhost:8099/connect/authorize?" + (now ? "now=1&" : "") + "state=s-1&redirect_uri=";
+
+    private void Say(string what)
+    {
+        text += string.Create(CultureInfo.InvariantCulture, $" | {watch.Elapsed.TotalSeconds:F1} {what}");
+        StateHasChanged();
+    }
+
+    private async Task AskAsync(string page, bool upper = false, int seconds = 0, bool isPrivate = false)
+    {
+        using var ended = new CancellationTokenSource();
+        if (seconds > 0)
+        {
+            ended.CancelAfter(TimeSpan.FromSeconds(seconds));
+        }
+        var callback = upper ? new Uri("Com.Example.Probe:/Signed-In") : Web.GetCallbackUrl();
+        Say("asks");
+        try
+        {
+            var options = new WebAuthenticatorOptions
+            {
+                Url = new Uri(page + Uri.EscapeDataString(callback.OriginalString)),
+                CallbackUrl = callback,
+                PrefersEphemeralWebBrowserSession = isPrivate,
+            };
+            var answer = await Web.AuthenticateAsync(options, ended.Token);
+            Say(answer.CallbackUri.OriginalString);
+        }
+        catch (Exception exception)
+        {
+            Say(exception.GetType().Name + " " + exception.Message);
+        }
+    }
+}
