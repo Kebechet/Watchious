@@ -13,12 +13,11 @@ if (args[0] == "sign")
     return 0;
 }
 
-// dotnet Watchious.Doctor.dll glance <settings file>: writes the files of the app's complications and cards
+// dotnet Watchious.Doctor.dll glance <settings file>: writes the files of the app's complications, cards and controls
 // (Kebechet.Watchious.Glance.targets).
 if (args[0] == "glance")
 {
-    GlanceCommand.Run(GlanceSettings.Read(args[1]));
-    return 0;
+    return GlanceCommand.Run(GlanceSettings.Read(args[1]), Console.Out);
 }
 
 // dotnet Watchious.Doctor.dll app-intents <settings file>: checks the app's intents and writes their Swift and their texts

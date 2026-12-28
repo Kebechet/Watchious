@@ -13,8 +13,8 @@
     <PackageId>Kebechet.Watchious.Glance</PackageId>
     <!-- The package is newer than that release, so there is nothing to compare its API with. -->
     <WatchiousNotInRelease>0.3.1-preview.1</WatchiousNotInRelease>
-    <Description>Watchious's complications and cards: written once in C#, on the watch faces of Wear OS and the Apple Watch, as Tiles and in the Smart Stack, where they show their data without starting the app.</Description>
-    <PackageTags>$(PackageTags);complications;watch-face;tiles;widgets;widgetkit;smart-stack</PackageTags>
+    <Description>Watchious's complications and cards: written once in C#, on the watch faces of Wear OS and the Apple Watch, as Tiles and in the Smart Stack, where they show their data without starting the app. And the app's controls in the Apple Watch's Control Center.</Description>
+    <PackageTags>$(PackageTags);complications;watch-face;tiles;widgets;widgetkit;smart-stack;control-center</PackageTags>
   </PropertyGroup>
 
   <PropertyGroup>

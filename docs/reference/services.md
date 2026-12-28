@@ -37,6 +37,7 @@ An app gets them from dependency injection, in a page with `@inject`.
 | `IPushNotifications` | Apple Push Notification service | Firebase Cloud Messaging |
 | `IComplications` | WidgetKit | Wear OS's complication data sources |
 | `IGlanceCards` | WidgetKit | Wear OS's Tiles |
+| `IControlToggles` | WidgetKit's controls | ❌ nobody shows them |
 
 ## What the app writes itself
 
@@ -55,6 +56,7 @@ Watchious calls these, some of them while no page is open or in an app that the 
 - `IPushHandler`: a push from the app's server.
 - `IComplicationProvider`: what a complication shows.
 - `IGlanceCardProvider`: what a Tile, or a card in the Smart Stack, shows.
+- `IControlToggle`: what a switch in the Control Center of an Apple Watch turns on and off.
 - `IAppIntent`: what Siri and the Shortcuts app of an Apple Watch run.
 - `IDrawable`: the picture of a `GraphicsView`, which it draws on the `ICanvas` it gets.
 - `IPage`: a base class for pages, when an app doesn't want `PageBase`.
