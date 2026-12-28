@@ -97,6 +97,51 @@ Texts and numbers work as parameters and results. ⚠️ A type of your own need
 
 An app without such functions can send just the role and the text of each message, as JSON of its own. That left out about 4 MB in the test below.
 
+## Apple's own model
+
+An Apple Watch with Apple Intelligence can ask Apple's model on
+[Private Cloud Compute](https://developer.apple.com/documentation/foundationmodels/adding-server-side-intelligence-with-private-cloud-compute),
+Apple's own servers. It needs neither a key nor a server of yours, and the app pays nothing for it. Each user has a number of questions a day, more
+with iCloud+. It is in the optional package `Kebechet.Watchious.FoundationModels`:
+
+```xml
+<PackageReference Include="Kebechet.Watchious.FoundationModels" Version="$(WatchiousVersion)" />
+<WatchiousEntitlement Include="PrivateCloudCompute" />
+```
+
+🛑 **Apple gives this entitlement only to some developers:** members of the App Store Small Business Program whose apps have fewer than two million
+first-time downloads. [Ask for it](https://developer.apple.com/private-cloud-compute/) before you build on the model, and add it to the App ID.
+
+The rest of the app sees an `IChatClient` like any other. Not every watch has the model, so the app chooses at run time:
+
+```csharp
+builder.Services.AddPrivateCloudCompute();
+builder.Services.AddChatClient(services =>
+{
+    var cloud = services.GetRequiredService<IPrivateCloudCompute>();
+    return cloud.IsAvailable
+        ? cloud.CreateChatClient()
+        : new BackendChatClient(new HttpClient { BaseAddress = new Uri("https://api.example.com/") }, services.GetRequiredService<IOAuthSignIn>());
+});
+```
+
+- **Which watches have it:** Apple lists the Series 9, the Ultra 2 and newer ones, and the SE 3 with an iPhone nearby that has Apple Intelligence.
+  It depends on the [region and the language](https://support.apple.com/en-us/121115) too. `Status` says why the model isn't there. On Wear OS, in
+  the preview, in live mode and in an app's tests it is `NotSupported`, and a question throws `FeatureNotSupportedException`.
+- **When there is no answer**, `PrivateCloudComputeException.Error` says why: `NoNetwork`, `LimitReached`, `TooManyRequests`, `ServiceUnavailable`
+  and others. It is an `IOException`, so a page that already asks again after one, such as
+  [AssistantPage.razor](../samples/Watchious.Samples.Counter/AssistantPage.razor), does the same here. Its `ResetsAt` is the time from which the
+  user can ask again, if the watch knows it.
+- **The day's questions:** show it when `GetQuota()` says `IsApproachingLimit` or `IsLimitReached`. When `CanBeRaised` is true, `ShowQuotaOptions()`
+  opens Apple's own screen for more.
+- **What the model gets:** the texts of the conversation, and `Instructions`, `Temperature`, `MaxOutputTokens`, `Reasoning.Effort`, and `TopK` or
+  `TopP` with `Seed` of the `ChatOptions`. An answer that Apple's filter stops ends with `ChatFinishReason.ContentFilter`. The model reads 32K
+  tokens at most, and a longer conversation fails with `ConversationTooLong`.
+- ⚠️ **Texts only, for now.** Tools, answers in JSON and pictures throw `NotSupportedException`: https://github.com/Kebechet/Watchious/issues/413.
+
+[CloudModelPage.razor](../samples/Watchious.Samples.Counter/CloudModelPage.razor) is Device > Apple's model in the Counter sample. ⚠️ Nobody has
+seen an answer of Apple's real model in it yet. The tests ask a model of their own through the same framework.
+
 ## The package of a provider in the app
 
 This is for a model in your own network, or for a first try with a key that you revoke afterwards. Give the client the app's `HttpClient`, as

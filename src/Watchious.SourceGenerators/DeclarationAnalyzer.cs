@@ -69,6 +69,7 @@ public sealed class DeclarationAnalyzer : DiagnosticAnalyzer
         new(Audio, "BackgroundRecording", $"<{BackgroundRecording}>true</{BackgroundRecording}>", BackgroundRecording, BackgroundRecording) { Interface = "IAudioManager" },
         new(Bluetooth, "IBluetooth", BluetoothItem, BluetoothKey, "android.permission.BLUETOOTH_CONNECT", "android.permission.BLUETOOTH_SCAN"),
         new("Watchious.Push", "IPushNotifications", "<WatchiousEntitlement Include=\"PushNotifications\" />", "aps-environment"),
+        new("Watchious.FoundationModels", "IPrivateCloudCompute", "<WatchiousEntitlement Include=\"PrivateCloudCompute\" />", "com.apple.developer.private-cloud-compute"),
     ];
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = [MissingDeclaration];

@@ -5,6 +5,7 @@ using Watchious.ActivityRecognition;
 using Watchious.Audio;
 using Watchious.Bluetooth;
 using Watchious.Essentials;
+using Watchious.FoundationModels;
 using Watchious.Glance;
 using Watchious.Health;
 using Watchious.Hosting;
@@ -46,6 +47,7 @@ public static class CounterApp
         builder.Services.AddActivityRecognition();
         builder.Services.AddAudio();
         builder.Services.AddMediaPlayer();
+        builder.Services.AddPrivateCloudCompute();
         builder.Services.AddBluetooth();
         builder.Services.AddMaps();
         builder.Services.AddPushNotifications();
