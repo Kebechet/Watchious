@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Diagnostics;
 using Kebechet.Types.Health.Enums;
 using Kebechet.Types.Health.Models;
 using Kebechet.Types.Health.Models.Metrics;
@@ -125,7 +126,7 @@ public sealed class HealthTests(IHealthService health) : IAsyncDisposable
         try
         {
             // Act
-            var totals = await health.Today.Get([DailyTotal.Steps]);
+            var totals = await GetStepsAsync();
             await health.Today.Start(supported);
             await Eventually.IsTrueAsync(() => !received.IsEmpty, MeasuringTime);
             await health.Today.Stop();
@@ -141,6 +142,20 @@ public sealed class HealthTests(IHealthService health) : IAsyncDisposable
         {
             health.Today.TotalsReceived -= OnTotalsReceived;
         }
+    }
+
+    // Health Services drops the first answer when it hasn't set up its own daily counts yet, as on an emulator that has just
+    // started ("Not updating daily steps, daily data is not initialized"), and tells a user's total again only at the next step.
+    private async Task<DailyTotals> GetStepsAsync()
+    {
+        var clock = Stopwatch.StartNew();
+        var totals = await health.Today.Get([DailyTotal.Steps]);
+        while (totals.Steps is null && clock.Elapsed < MeasuringTime)
+        {
+            totals = await health.Today.Get([DailyTotal.Steps]);
+        }
+
+        return totals;
     }
 
     private async Task AllowAsync()
