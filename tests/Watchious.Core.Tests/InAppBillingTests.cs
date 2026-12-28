@@ -160,10 +160,15 @@ public sealed class InAppBillingTests : IDisposable
     public async Task ReturnToTheApp_TellsOfARefund()
     {
         // Arrange
+        var changes = 0;
         var changed = new TaskCompletionSource();
         _store.Purchases = [FakeStore.CreatePurchase("plus")];
         await _billing.GetPurchasesAsync(TestContext.Current.CancellationToken);
-        _billing.PurchasesChanged += (_, _) => changed.SetResult();
+        _billing.PurchasesChanged += (_, _) =>
+        {
+            changes++;
+            changed.TrySetResult();
+        };
         _store.Purchases = [];
 
         // Act
@@ -175,6 +180,13 @@ public sealed class InAppBillingTests : IDisposable
         // Assert
         readsInTheBackground.ShouldBe(1);
         _store.Reads.ShouldBe(2);
+
+        // Act
+        _lifecycle.ChangeTo(AppState.Active);
+
+        // Assert
+        _store.Reads.ShouldBe(3);
+        changes.ShouldBe(1);
     }
 
     [Fact]

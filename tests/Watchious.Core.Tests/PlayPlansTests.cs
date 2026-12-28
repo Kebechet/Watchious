@@ -65,6 +65,7 @@ public sealed class PlayPlansTests
             CreateOffer("monthly", "cheap", Phase(10_000, "P1M"), Phase(1_990_000, "P1M")),
             CreateOffer("monthly", "week", Phase(0, "P1W"), Phase(1_990_000, "P1M")),
             CreateOffer("monthly", "month", Phase(0, "P1M"), Phase(1_990_000, "P1M")),
+            CreateOffer("monthly", "weeks", Phase(0, "P1W", 5), Phase(1_990_000, "P1M")),
             CreateOffer("monthly", "days", Phase(0, "P3D", 4), Phase(1_990_000, "P1M")),
         ];
 
@@ -72,7 +73,7 @@ public sealed class PlayPlansTests
         var offer = PlayPlans.Choose(offers, "monthly");
 
         // Assert
-        offer.OfferId.ShouldBe("month");
+        offer.OfferId.ShouldBe("weeks");
     }
 
     [Fact]

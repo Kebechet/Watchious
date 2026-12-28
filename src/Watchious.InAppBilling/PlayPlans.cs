@@ -46,8 +46,7 @@ internal static class PlayPlans
         var planTags = plan.FirstOrDefault(offer => offer.OfferId is null)?.Tags ?? [];
         return plan
             .Where(offer => offer.Tags.All(planTags.Contains))
-            .OrderBy(offer => offer.OfferId is null)
-            .ThenByDescending(GetFreeDays)
+            .OrderByDescending(GetFreeDays)
             .ThenBy(offer => offer.Phases[0].Micros)
             .First();
     }

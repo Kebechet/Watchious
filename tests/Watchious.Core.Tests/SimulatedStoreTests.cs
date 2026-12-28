@@ -85,6 +85,20 @@ public sealed class SimulatedStoreTests
     }
 
     [Fact]
+    public async Task OtherPlanOfTheSameProduct_ReplacesTheFirst()
+    {
+        // Arrange
+        var store = new SimulatedStore(CreateWatch(false), [Monthly with { PlanId = "a" }, Monthly with { PlanId = "b" }]);
+        await store.PurchaseAsync(Monthly with { PlanId = "a" }, new PurchaseOptions());
+
+        // Act
+        var second = await store.PurchaseAsync(Monthly with { PlanId = "b" }, new PurchaseOptions());
+
+        // Assert
+        (await ReadSingleAsync(store)).Token.ShouldBe(second.Purchase!.Token);
+    }
+
+    [Fact]
     public async Task OneTimeProduct_IsSoldOnceUntilItIsConsumed()
     {
         // Arrange
