@@ -212,6 +212,9 @@ class App:
 
     def measure(self):
         """The MB of memory after all of the pages above, and the median of the seconds from a cold start to the first page."""
+        # A watch compiles an app as it installs it. One that can't needs more memory and starts slower than any real watch.
+        if "status=run-from-apk" in shell(f"dumpsys package dexopt | grep -F -A 2 '[{self.package}]'"):
+            raise Failure("the watch couldn't compile it (see dex2oat in the log), so its memory and its start say nothing.")
         memory = int(re.search(r"TOTAL PSS:\s+(\d+)", shell(f"dumpsys meminfo {self.package}"))[1]) * 1024 / 1_000_000
         starts = [self.start_cold() for _ in range(STARTS)]
         print(f"== {self.package}: {memory:.1f} MB, cold starts in s: {[round(start, 2) for start in starts]}", flush=True)
