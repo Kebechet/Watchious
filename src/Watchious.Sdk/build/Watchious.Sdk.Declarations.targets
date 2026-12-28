@@ -98,15 +98,25 @@
              XmlInputPath="$(AndroidManifest)" Query="/manifest/uses-permission/@android:name"
              Namespaces="&lt;Namespace Prefix='android' Uri='http://schemas.android.com/apk/res/android' /&gt;">
       <Output TaskParameter="Result" ItemName="_WatchiousDeclaration" />
+      <Output TaskParameter="Result" ItemName="_WatchiousOwnPermission" />
     </XmlPeek>
     <ItemGroup Condition="'$(_WatchiousDeclarationPlatform)' == 'watchOS'">
       <_WatchiousDeclaration Include="@(_WatchiousUsedUsage->'%(InfoPlistKey)');@(_WatchiousUsedEntitlement->'%(Key)');@(WatchiousUsageDescription);@(WatchiousEntitlement)" />
     </ItemGroup>
+    <!-- Not in the item's condition below: its %(Identity) would batch this list too. -->
+    <PropertyGroup>
+      <_WatchiousHasOwnBluetoothScan>@(_WatchiousOwnPermission->AnyHaveMetadataValue('Identity', 'android.permission.BLUETOOTH_SCAN'))</_WatchiousHasOwnBluetoothScan>
+    </PropertyGroup>
     <ItemGroup Condition="'$(_WatchiousDeclarationPlatform)' == 'Wear OS'">
       <_WatchiousUsagePermission Include="%(_WatchiousUsedUsage.Permissions)" />
       <!-- Android 12 replaced these two. -->
       <_WatchiousUsagePermission Condition="'%(Identity)' == 'BLUETOOTH' Or '%(Identity)' == 'BLUETOOTH_ADMIN'">
         <Attributes>android:maxSdkVersion=&quot;30&quot; </Attributes>
+      </_WatchiousUsagePermission>
+      <!-- Android 12 finds nothing for an app that neither says so nor may know the location. An app that wants the beacons too, which
+           Android then leaves out, has the permission in its own manifest. -->
+      <_WatchiousUsagePermission Condition="'%(Identity)' == 'BLUETOOTH_SCAN' And '$(_WatchiousHasOwnBluetoothScan)' != 'true'">
+        <Attributes>android:usesPermissionFlags=&quot;neverForLocation&quot; </Attributes>
       </_WatchiousUsagePermission>
       <_WatchiousDeclaration Include="@(_WatchiousUsagePermission->'android.permission.%(Identity)');@(WatchiousPackagePermission)" />
     </ItemGroup>
@@ -178,6 +188,11 @@
     </RemoveDuplicates>
     <ItemGroup>
       <_WatchiousManifestPermission Include="@(_WatchiousUsagePermission)" Exclude="@(_WatchiousManifestPermission)" />
+    </ItemGroup>
+    <!-- Android 11 finds Bluetooth devices only for an app that may know the location. It isn't among the app's declarations, as the
+         app's other services don't get the location by it. -->
+    <ItemGroup Condition="'@(_WatchiousManifestPermission->AnyHaveMetadataValue('Identity', 'BLUETOOTH_SCAN'))' == 'true' And '@(_WatchiousOwnPermission->AnyHaveMetadataValue('Identity', 'android.permission.ACCESS_FINE_LOCATION'))' != 'true'">
+      <_WatchiousManifestPermission Include="ACCESS_FINE_LOCATION" Exclude="@(_WatchiousManifestPermission)" Attributes="android:maxSdkVersion=&quot;30&quot; " />
     </ItemGroup>
     <PropertyGroup>
       <_WatchiousManifestPermissions>@(_WatchiousManifestPermission->'  &lt;uses-permission android:name=&quot;android.permission.%(Identity)&quot; %(Attributes)/&gt;', '%0a')</_WatchiousManifestPermissions>

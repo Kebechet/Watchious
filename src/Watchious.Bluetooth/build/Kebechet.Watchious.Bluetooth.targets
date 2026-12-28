@@ -1,0 +1,13 @@
+<Project>
+
+  <!-- For Kebechet.Watchious.Sdk: compile this package's Swift into the watchOS host. -->
+  <ItemGroup>
+    <WatchiousWatchOSHostSource Include="$(MSBuildThisFileDirectory)..\host\watchOS\*.swift" />
+  </ItemGroup>
+
+  <!-- Both watches ask the user first. -->
+  <ItemGroup>
+    <WatchiousRequiredUsageDescription Include="Bluetooth" RequiredBy="Kebechet.Watchious.Bluetooth" />
+  </ItemGroup>
+
+</Project>

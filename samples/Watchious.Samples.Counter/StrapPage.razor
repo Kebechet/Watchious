@@ -1,0 +1,186 @@
+@page "/strap"
+@using Watchious.Bluetooth
+@inherits PageBase
+@implements IDisposable
+@inject IBluetooth Bluetooth
+
+<List>
+    <Section Header="Heart rate" Footer="@status">
+        <Label Style="TextStyle.Title" AutomationId="rate">@(measurement?.BeatsPerMinute.ToString() ?? "-")</Label>
+        @if (measurement?.HasSkinContact == false)
+        {
+            <Label Style="TextStyle.Caption">The strap doesn't touch your skin.</Label>
+        }
+        @if (measurement?.BeatIntervals.Count > 0)
+        {
+            <Label Style="TextStyle.Caption">@($"{measurement.BeatIntervals[^1].TotalMilliseconds:F0} ms between two beats")</Label>
+        }
+        @if (battery is not null)
+        {
+            <Label Style="TextStyle.Caption">@($"Battery {battery}%")</Label>
+        }
+        @if (IsBusy)
+        {
+            <Button Text="Stop" OnClick="Stop" />
+        }
+        else
+        {
+            <Button Text="Find a strap" OnClick="FindAsync" />
+        }
+    </Section>
+    @if (found.Count > 0)
+    {
+        <Section Header="Near you">
+            @foreach (var strap in found)
+            {
+                <Button @key="strap.Id" Text="@(strap.Name ?? "Without a name")" OnClick="@(() => ConnectAsync(strap.Id))" />
+            }
+        </Section>
+    }
+</List>
+
+@code {
+    private static readonly Guid BatteryService = BluetoothUuid.Create(0x180F);
+    private static readonly Guid BatteryLevel = BluetoothUuid.Create(0x2A19);
+
+    private readonly List<FoundBluetoothDevice> found = [];
+    private CancellationTokenSource? connection;
+    private IBluetoothDevice? device;
+    private HeartRateStrap? heart;
+    private HeartRateMeasurement? measurement;
+    private int? battery;
+    private string status = "";
+
+    private bool IsBusy => Bluetooth.IsScanning || connection is not null;
+
+    protected override void OnInitialized()
+    {
+        Title = "Strap";
+        Bluetooth.DeviceFound += OnDeviceFound;
+    }
+
+    public void Dispose()
+    {
+        Bluetooth.DeviceFound -= OnDeviceFound;
+        Stop();
+    }
+
+    private async Task FindAsync()
+    {
+        status = "Looking for straps. Put yours on: most send only then.";
+        await TryAsync(() => Bluetooth.StartScanAsync([HeartRateStrap.Service]));
+    }
+
+    private async Task ConnectAsync(string id)
+    {
+        Stop();
+        var current = new CancellationTokenSource();
+        connection = current;
+        status = "Waiting for the strap";
+        await TryAsync(async () =>
+        {
+            var connected = await Bluetooth.ConnectAsync(id, current.Token);
+            if (current.IsCancellationRequested)
+            {
+                connected.Dispose();
+                return;
+            }
+
+            device = connected;
+            device.Disconnected += OnDisconnected;
+            heart = new HeartRateStrap(device);
+            heart.HeartRateChanged += OnHeartRate;
+            await heart.StartAsync(current.Token);
+            status = $"Connected to {device.Name}";
+            battery = await ReadBatteryAsync(device, current.Token);
+        });
+    }
+
+    private static async Task<int?> ReadBatteryAsync(IBluetoothDevice device, CancellationToken cancellationToken)
+    {
+        if (!device.Characteristics.Any(characteristic => characteristic.Id == BatteryLevel))
+        {
+            return null;
+        }
+
+        var level = await device.ReadAsync(BatteryService, BatteryLevel, cancellationToken);
+        return level.Length > 0 ? level[0] : null;
+    }
+
+    private void Stop()
+    {
+        Bluetooth.StopScan();
+        found.Clear();
+        connection?.Cancel();
+        connection = null;
+        if (heart is not null)
+        {
+            heart.HeartRateChanged -= OnHeartRate;
+            heart.Dispose();
+            heart = null;
+        }
+
+        if (device is not null)
+        {
+            device.Disconnected -= OnDisconnected;
+            device.Dispose();
+            device = null;
+        }
+
+        measurement = null;
+        battery = null;
+        status = "";
+    }
+
+    private async Task TryAsync(Func<Task> action)
+    {
+        try
+        {
+            await action();
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception exception) when (exception is IOException or ArgumentException or PermissionException or FeatureNotEnabledException or FeatureNotSupportedException)
+        {
+            Stop();
+            status = exception.Message;
+        }
+    }
+
+    private void OnDeviceFound(object? sender, FoundBluetoothDevice device)
+    {
+        _ = InvokeAsync(() =>
+        {
+            if (!Bluetooth.IsScanning)
+            {
+                return;
+            }
+
+            found.RemoveAll(other => other.Id == device.Id);
+            found.Add(device);
+            StateHasChanged();
+        });
+    }
+
+    private void OnHeartRate(object? sender, HeartRateMeasurement heartRate)
+    {
+        measurement = heartRate;
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    // Out of reach, or taken off. It connects again once the strap is back.
+    private void OnDisconnected(object? sender, EventArgs e)
+    {
+        _ = InvokeAsync(async () =>
+        {
+            if (device is not null && sender == device)
+            {
+                var again = ConnectAsync(device.Id);
+                StateHasChanged();
+                await again;
+                StateHasChanged();
+            }
+        });
+    }
+}

@@ -120,6 +120,13 @@ public sealed class TestDevice
         set => Change(settings => settings with { IsPositionFound = value });
     }
 
+    /// <summary>Whether a made-up heart rate strap is near the watch, which sends HeartRate (IBluetooth). It is, unless a test says otherwise.</summary>
+    public bool IsHeartRateStrapNear
+    {
+        get => _settings.IsHeartRateStrapNear;
+        set => Change(settings => settings with { IsHeartRateStrapNear = value });
+    }
+
     /// <summary>Whether the phone can be reached (IPhoneMessaging.IsPhoneReachableAsync).</summary>
     public bool IsPhoneInReach
     {

@@ -35,6 +35,7 @@
     <ProjectReference Include="..\..\src\Watchious.Push\Watchious.Push.csproj" />
     <ProjectReference Include="..\..\src\Watchious.Glance\Watchious.Glance.csproj" />
     <ProjectReference Include="..\..\src\Watchious.ActivityRecognition\Watchious.ActivityRecognition.csproj" />
+    <ProjectReference Include="..\..\src\Watchious.Bluetooth\Watchious.Bluetooth.csproj" />
     <ProjectReference Include="..\..\src\Watchious.Maps\Watchious.Maps.csproj" />
     <ProjectReference Include="..\..\src\Watchious.Testing\Watchious.Testing.csproj" />
     <Using Include="Watchious.Testing" />

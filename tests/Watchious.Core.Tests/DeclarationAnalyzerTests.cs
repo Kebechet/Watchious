@@ -3,6 +3,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Shouldly;
+using Watchious.Bluetooth;
 using Watchious.Controls;
 using Watchious.Controls.Maps;
 using Watchious.Essentials;
@@ -133,6 +134,27 @@ public class DeclarationAnalyzerTests
 
         // Assert
         diagnostics.ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData("watchOS", "NSBluetoothAlwaysUsageDescription")]
+    [InlineData("Wear OS", "android.permission.BLUETOOTH_SCAN")]
+    public async Task Bluetooth_NeedsItsOwnDeclarationAlone(string platform, string declaration)
+    {
+        // Arrange
+        var bluetooth = MetadataReference.CreateFromFile(typeof(IBluetooth).Assembly.Location);
+        const string Page = "public class StrapPage(global::Watchious.Bluetooth.IBluetooth bluetooth) { }";
+
+        // Act
+        var undeclared = await AnalyzeAsync(Page, platform, references: [bluetooth]);
+        var declared = await AnalyzeAsync(Page, platform, declaration, references: [bluetooth]);
+        var unused = await AnalyzeAsync("", platform, references: [bluetooth]);
+
+        // Assert
+        undeclared.ShouldHaveSingleItem().GetMessage()
+            .ShouldBe($"IBluetooth doesn't work on {platform} until the app's project has <WatchiousUsageDescription Include=\"Bluetooth\" Text=\"...\" />");
+        declared.ShouldBeEmpty();
+        unused.ShouldBeEmpty();
     }
 
     [Fact]

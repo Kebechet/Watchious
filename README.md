@@ -96,7 +96,7 @@ and shows every control and watch API.
 | Both | HTML, CSS, JavaScript, and Blazor component libraries made of them | Watchious's own [controls](#controls), or [a view of your own](#native-views) in SwiftUI and Compose |
 | Both | A Tile or a Smart Stack card that looks different from Watchious's [cards](docs/system-integration.md#cards), or runs the app's code without opening it | [A Tile of your own in C#](docs/system-integration.md#a-tile-of-your-own-on-wear-os) for Wear OS, and [a widget of your own in Swift](docs/system-integration.md#a-widget-of-your-own-on-an-apple-watch) for the Apple Watch, which the build puts into the app |
 | Both | Watch faces | Planned: https://github.com/Kebechet/Watchious/issues/80 |
-| Both | A service for Bluetooth accessories, for sound and music, or for purchases | Planned: https://github.com/Kebechet/Watchious/issues/144, https://github.com/Kebechet/Watchious/issues/162, https://github.com/Kebechet/Watchious/issues/164. Until then [Apple's and Google's own APIs](#apples-and-googles-own-apis) from C# |
+| Both | A service for sound and music, or for purchases | Planned: https://github.com/Kebechet/Watchious/issues/162, https://github.com/Kebechet/Watchious/issues/164. Until then [Apple's and Google's own APIs](#apples-and-googles-own-apis) from C# |
 | Apple Watch | A C# debugger on the watch and in the simulator | Debug the same pages in the preview or in [live mode](#preview-inspector-and-live-mode), and read the [log](#running-logs-and-quick-changes) |
 | Apple Watch | Catching a `NullReferenceException`: a null dereference ends the app ([why](#platforms)) | Nullable warnings as errors, which the template turns on |
 | Apple Watch | Sockets, so also WebSockets, on a real watch. The simulator has them | `HttpClient` |
@@ -2234,6 +2234,7 @@ as complications, Tiles, notifications and background work, and what it has to d
 | `IPedometer` ([more](#heights-and-steps)) | `CMPedometer` | the step counter: steps only |
 | `IDeviceMotion` | Core Motion's `gravity` and `userAcceleration` | the gravity and the linear acceleration sensor |
 | `IActivityRecognition` ([more](#what-the-user-is-doing)) | `CMMotionActivityManager` | Google Play services' Activity Recognition |
+| `IBluetooth`, `IBluetoothDevice` ([more](#bluetooth-devices)) | Core Bluetooth | `BluetoothLeScanner` and `BluetoothGatt` |
 | `IGeocoding`, `IMap` ([more](#places)) | MapKit, and Apple Maps | Android's `Geocoder`, and the map app that the user has |
 | `IOffBodySensor` | not on Apple Watch (`IsSupported` is false) | whether the watch is on the wrist: the low-latency off-body sensor |
 | `IHardwareButtons` ([more](#extra-buttons)) | not on Apple Watch (`IsSupported` is false) | `KEYCODE_STEM_1` to `KEYCODE_STEM_3`, and `WearableButtons` for where they are |
@@ -2475,7 +2476,7 @@ CI calls each of these frameworks in the watchOS simulator, with every change an
 | CoreMotion | ✅ | ✅ | |
 | CoreLocation | ✅ | not tried yet | no regions, beacons or significant changes on a watch |
 | AVFoundation | ✅ | not tried yet | sound and speech; no camera |
-| CoreBluetooth | ✅ | not tried yet | a watch connects to devices, but can't be one itself (`CBPeripheralManager`) |
+| CoreBluetooth | ✅ | not tried yet | `Kebechet.Watchious.Bluetooth` uses it; a watch connects to devices, but can't be one itself (`CBPeripheralManager`) |
 | StoreKit | ✅ | not tried yet | only the older API, which Apple has deprecated. The newer one is for Swift only |
 | AuthenticationServices | ✅ | not tried yet | Sign in with Apple and `ASWebAuthenticationSession` |
 | CloudKit | ✅ | not tried yet | records without a server; reading from iCloud needs an iCloud container in the app's provisioning profile |
@@ -2924,6 +2925,95 @@ builder.Services.AddActivityRecognition();
   it goes on until `Stop`, and costs battery.
 - In [the preview](#preview-inspector-and-live-mode) and in live mode, `Speed` on the page decides.
 
+### Bluetooth devices
+
+A heart rate strap, a power meter, a light or a sensor of your own, if it speaks Bluetooth LE. The watch finds it and connects to it itself,
+without the phone. It is in the optional package `Kebechet.Watchious.Bluetooth`:
+
+```xml
+<ItemGroup>
+  <PackageReference Include="Kebechet.Watchious.Bluetooth" Version="$(WatchiousVersion)" />
+  <WatchiousUsageDescription Include="Bluetooth" Text="Reads your heart rate strap." />
+</ItemGroup>
+```
+
+```csharp
+builder.Services.AddBluetooth();
+```
+
+```razor
+@using Watchious.Bluetooth
+@implements IDisposable
+@inject IBluetooth Bluetooth
+
+<Label Style="TextStyle.Title">@(heartRate?.ToString() ?? "-")</Label>
+<Button Text="Connect" OnClick="@(() => Bluetooth.StartScanAsync([HeartRateStrap.Service]))" IsEnabled="!Bluetooth.IsScanning && device is null" />
+
+@code {
+    private IBluetoothDevice? device;
+    private HeartRateStrap? strap;
+    private int? heartRate;
+
+    protected override void OnInitialized() => Bluetooth.DeviceFound += OnFound;
+
+    public void Dispose()
+    {
+        Bluetooth.DeviceFound -= OnFound;
+        Bluetooth.StopScan();
+        if (strap is not null)
+        {
+            strap.HeartRateChanged -= OnHeartRate;
+            strap.Dispose();
+        }
+
+        device?.Dispose();
+    }
+
+    private void OnFound(object? sender, FoundBluetoothDevice found)
+    {
+        Bluetooth.StopScan();
+        _ = InvokeAsync(() => ConnectAsync(found.Id));
+    }
+
+    private async Task ConnectAsync(string id)
+    {
+        device = await Bluetooth.ConnectAsync(id);
+        strap = new HeartRateStrap(device);
+        strap.HeartRateChanged += OnHeartRate;
+        await strap.StartAsync();
+    }
+
+    private void OnHeartRate(object? sender, HeartRateMeasurement e)
+    {
+        heartRate = e.BeatsPerMinute;
+        _ = InvokeAsync(StateHasChanged);
+    }
+}
+```
+
+`HeartRateStrap` reads Bluetooth's standard Heart Rate Service, which straps of all makers have, also the times between the beats. For any other
+device the app reads, writes and subscribes to its characteristics itself, by their ids. `BluetoothUuid.Create` makes one of a
+standard's number:
+
+```csharp
+var battery = await device.ReadAsync(BluetoothUuid.Create(0x180F), BluetoothUuid.Create(0x2A19)); // one byte, in percent
+```
+
+- `ConnectAsync` waits until the device is near, for as long as its `CancellationToken` lets it. The app can keep the `Id` and connect with it
+  the next time without a search. ⚠️ The same device has another `Id` on each watch.
+- `Disconnected` tells that the device went out of reach or was turned off. `ConnectAsync` with the same `Id` waits for it to come back, as
+  the sample's Device > Strap does.
+- Most straps send only while they are worn. ⚠️ A device that is connected to a phone already can often not be found.
+- `StartScanAsync` without a service finds every device nearby. Android looks for those only while the screen is on.
+- ⚠️ An Apple Watch lets each app connect to two devices at the same time, and its simulator has no Bluetooth: `IsSupported` is false there.
+- ⚠️ With the wrist down an Apple Watch suspends the app, and Wear OS may end it. During [a workout](src/Watchious.Health/README.md) and in an
+  `IRuntimeSession` it runs on.
+- On Wear OS 3 the user is asked for the location too, as Android looks for Bluetooth devices only then. The declaration `Bluetooth` brings that
+  permission for Wear OS 3 alone. On newer watches the app tells Android that it doesn't look for the user's place, so Android leaves out
+  beacons ([for an app that wants them](src/Watchious.Sdk/README.md#permissions-and-capabilities)).
+- In [the preview](#preview-inspector-and-live-mode) and in live mode there is one strap, which sends the page's `Heart rate`. `Heart rate
+  strap near` takes it away.
+
 ### Extra buttons
 
 Some Wear OS watches have up to three buttons beside the power and the back button. An app on the screen can use them where a tap is hard,
@@ -3000,7 +3090,7 @@ helps a user who said no:
 | `PostNotifications` | nothing | what `ILocalNotifications` asks for. Before Wear OS 4 there is no question, and the status tells whether the user turned the app's notifications off |
 | `Motion` | `Motion` | what `IPedometer` and `IActivityRecognition` ask for, and `IAltimeter` on an Apple Watch |
 | `Microphone` | `Microphone` | for the app's own native code |
-| `Bluetooth` | `Bluetooth` | for the app's own native code. Before Android 12 the app has it without asking |
+| `Bluetooth` | `Bluetooth` | what `IBluetooth` asks for. Before Android 12 the app has it without asking, and `IBluetooth` asks for `LocationWhenInUse` there |
 | your own class, derived from `Permissions.AndroidPermission` | the app's `AndroidManifest.xml` | Android's permissions by name, such as `android.permission.CAMERA`. An Apple Watch reports `Granted` |
 
 | `PermissionStatus` | |
@@ -3209,7 +3299,7 @@ content, and the rest of the navigation stack keeps working. In a Debug build it
 
 ## Phone messaging, health and push notifications
 
-Six optional packages, each added and registered by the app, and [the map](#maps), which only needs to be added. `$(WatchiousVersion)` is the version of the SDK the app
+Seven optional packages, each added and registered by the app, and [the map](#maps), which only needs to be added. `$(WatchiousVersion)` is the version of the SDK the app
 uses, which these packages match:
 
 ```xml
@@ -3219,6 +3309,7 @@ uses, which these packages match:
 <PackageReference Include="Kebechet.Watchious.Glance" Version="$(WatchiousVersion)" />
 <PackageReference Include="Kebechet.Watchious.ActivityRecognition" Version="$(WatchiousVersion)" />
 <PackageReference Include="Kebechet.Watchious.Maps" Version="$(WatchiousVersion)" />
+<PackageReference Include="Kebechet.Watchious.Bluetooth" Version="$(WatchiousVersion)" />
 ```
 
 ⚠️ **With Central Package Management** (a `Directory.Packages.props`), leave `Version` off these `PackageReference`s
@@ -3236,6 +3327,7 @@ builder.AddComplication<StepsComplication>("steps"); // Kebechet.Watchious.Glanc
 builder.AddGlanceCard<StepsCard>("steps"); // Kebechet.Watchious.Glance: inject IGlanceCards
 builder.Services.AddActivityRecognition(); // Kebechet.Watchious.ActivityRecognition: inject IActivityRecognition
 builder.Services.AddMaps(); // Kebechet.Watchious.Maps: inject IGeocoding and IMap
+builder.Services.AddBluetooth(); // Kebechet.Watchious.Bluetooth: inject IBluetooth
 ```
 
 - **`Kebechet.Watchious.Messaging`** talks to a MAUI phone app that uses
@@ -3654,6 +3746,7 @@ of its own, whose address `dotnet run -f net10.0 -- --live` prints. The app's ev
 | Heart rate | The one of [workouts and `IHealthService.HeartRate`](src/Watchious.Health/README.md#in-the-preview). `auto` fits the speed: about 100 for a walk and 150 for a run of 10 km/h, which it takes the heart a minute to reach. |
 | Route | The way that `IGeolocation` follows, a [GPX file](#a-route-of-your-own) of the app |
 | Position found | Off: `IGeolocation` finds no position, as indoors. `GetLocationAsync` gives `null` once its timeout is over, and `ListeningFailed` tells `PositionUnavailable`. |
+| Heart rate strap near | A strap for [`IBluetooth`](#bluetooth-devices), which sends the heart rate above. Off: it is out of reach, and a connection to it ends. |
 | In reach, Phone app installed | What [`IPhoneMessaging`](#a-phone-with-its-app) says of the phone |
 | Accessibility | [`IAccessibilitySettings`](#animations) |
 
@@ -3856,9 +3949,9 @@ It starts a Debug build that is on the watch already (`dotnet build -t:Run` puts
 
 Watchious copies MAUI's project model and packaging as closely as possible. Its packages are named
 `Kebechet.Watchious.*` (the table below); the projects, assemblies and namespaces stay `Watchious.*`. They are on
-nuget.org as previews; "Publishing" below says how a version goes out. `.github/scripts/pack.sh <version>` packs all 16
+nuget.org as previews; "Publishing" below says how a version goes out. `.github/scripts/pack.sh <version>` packs all 17
 packages at one version into `artifacts/packages`: it builds the Wear OS libraries and the Wear OS live host with Gradle
-first (`JAVA_HOME` a JDK 17 to 21, the Android SDK in `ANDROID_HOME`), and fails unless exactly the 16
+first (`JAVA_HOME` a JDK 17 to 21, the Android SDK in `ANDROID_HOME`), and fails unless exactly the 17
 `Kebechet.Watchious.*` packages come out. It packs with the android workload of the installed workload set; CI's
 is `10.0.404`. ⚠️ Gradle needs Android's platform 37.0 from Android Studio or `sdkmanager`: it can't read the one that .NET's
 `InstallAndroidDependencies` target installs.
@@ -4037,6 +4130,7 @@ later stand in for the published one on that machine, and the test refuses a ver
 | `Kebechet.Watchious.Push` | none | Push notifications from a server (Apple's push service / Firebase Cloud Messaging). Optional. |
 | `Kebechet.Watchious.Glance` | none | [Complications](docs/system-integration.md#complications) for the watch faces of both watches, and [cards](docs/system-integration.md#cards) for Wear OS's Tiles and the Apple Watch's Smart Stack, from C#. Optional. |
 | `Kebechet.Watchious.ActivityRecognition` | none | [What the user is doing](#what-the-user-is-doing): standing still, walking, running, cycling or in a vehicle (Core Motion / Google Play services). Optional. |
+| `Kebechet.Watchious.Bluetooth` | none | [Bluetooth LE devices](#bluetooth-devices), such as heart rate straps (Core Bluetooth / Android's Bluetooth). Optional. |
 | `Kebechet.Watchious.Maps` | none (`IGeocoding` and `IMap` are in `Microsoft.Maui.Essentials`) | [Places](#places): the address of a position, the position of an address, and the watch's map app (MapKit / Android's `Geocoder`). Optional. |
 | `Kebechet.Watchious.Controls.Maps` | `Microsoft.Maui.Controls.Maps` | [A map](#maps) with pins, lines and the user (MapKit / Google Maps). Optional. |
 | `Kebechet.Watchious.Preview` | none | The desktop preview, the live inspector and live mode's server |
@@ -4257,7 +4351,7 @@ WATCHIOUS_TEST_WATCH=watchos dotnet test --project tests/Watchious.EndToEnd.Test
 
 ## Publishing
 
-All 16 packages always go out together, at the one version in `Directory.Build.props` (`<Version>`), and only by hand:
+All 17 packages always go out together, at the one version in `Directory.Build.props` (`<Version>`), and only by hand:
 
 1. In one pull request, bump `<Version>` in `Directory.Build.props`, give "Unreleased" in [CHANGELOG.md](CHANGELOG.md) that version as
    its name, and move the rules in `src/Watchious.SourceGenerators/AnalyzerReleases.Unshipped.md` to a new `## Release <version>` in

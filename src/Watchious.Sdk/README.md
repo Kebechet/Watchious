@@ -56,7 +56,7 @@ Each of them reports C# that an Apple Watch can't run, such as JSON without a `J
 The SDK adds the Watchious packages of its own version itself: `Kebechet.Watchious.Controls`, the host of the watch
 (`Kebechet.Watchious.Hosts.WearOS` or `Kebechet.Watchious.Hosts.watchOS`) and `Kebechet.Watchious.Preview` for the
 preview. The optional packages, `Kebechet.Watchious.Messaging`, `Kebechet.Watchious.Health`, `Kebechet.Watchious.Push`,
-`Kebechet.Watchious.Glance`, `Kebechet.Watchious.ActivityRecognition`, `Kebechet.Watchious.Maps` and
+`Kebechet.Watchious.Glance`, `Kebechet.Watchious.ActivityRecognition`, `Kebechet.Watchious.Bluetooth`, `Kebechet.Watchious.Maps` and
 `Kebechet.Watchious.Controls.Maps`, an app adds itself, at the SDK's version, `$(WatchiousVersion)`:
 
 ```xml
@@ -254,7 +254,7 @@ What an app asks the watch for stands once in its project, for both platforms:
 | `LocationAlways`, with `Location` | `Permissions.LocationAlways` | `NSLocationAlwaysAndWhenInUseUsageDescription` | `ACCESS_BACKGROUND_LOCATION` |
 | `Motion` | `IPedometer`, `IActivityRecognition`; `IBarometer` and `IAltimeter` on watchOS | `NSMotionUsageDescription` | `ACTIVITY_RECOGNITION` |
 | `Microphone` | `Permissions.Microphone` | `NSMicrophoneUsageDescription` | `RECORD_AUDIO` |
-| `Bluetooth` | `Permissions.Bluetooth` | `NSBluetoothAlwaysUsageDescription` | `BLUETOOTH_CONNECT`, `BLUETOOTH_SCAN`; up to Android 11 `BLUETOOTH`, `BLUETOOTH_ADMIN` |
+| `Bluetooth` | `IBluetooth` of `Kebechet.Watchious.Bluetooth`, `Permissions.Bluetooth` | `NSBluetoothAlwaysUsageDescription` | `BLUETOOTH_CONNECT`, `BLUETOOTH_SCAN` with `neverForLocation`; up to Android 11 `BLUETOOTH`, `BLUETOOTH_ADMIN`, `ACCESS_FINE_LOCATION` |
 | `HealthRead`, `HealthWrite` | `Kebechet.Watchious.Health` | `NSHealthShareUsageDescription`, `NSHealthUpdateUsageDescription` | the package brings them |
 | any key of Info.plist that starts with `NS` | your own Swift | that key | none |
 
@@ -277,9 +277,9 @@ What an app asks the watch for stands once in its project, for both platforms:
 - A key in the app's own `Platforms/watchOS/Info.plist` or `Platforms/watchOS/Entitlements.plist` (or the file that
   `CodesignEntitlements` names) wins over the item. Background modes from both come together. An entitlement with a list,
   such as app groups, belongs in that file. The app's own Wear OS manifest works along with the items too.
-- An app that never finds out where the user is from the Bluetooth devices around tells Android so in its own manifest, and Android
-  then doesn't want the location for a scan:
-  `<uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" />`.
+- With `Bluetooth` the app tells Android that it doesn't find out where the user is from the Bluetooth devices around (`neverForLocation`).
+  Android then doesn't want the location for a scan, and leaves out beacons. An app that looks for beacons has the permission in its own
+  manifest, `<uses-permission android:name="android.permission.BLUETOOTH_SCAN" />`, and declares `Location` too.
 - An app that needs an item on one platform only gives it a condition. An app with `IBarometer` or `IAltimeter` and no `IPedometer` needs no
   permission on Wear OS:
   `Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'watchos'"`.

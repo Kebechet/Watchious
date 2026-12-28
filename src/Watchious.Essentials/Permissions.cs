@@ -32,7 +32,7 @@ public static class Permissions
     public sealed class Microphone : BasePermission;
 
     /// <summary>
-    /// Connecting to devices nearby, such as a heart rate strap, from the app's own native code. Declared as Bluetooth.
+    /// Connecting to devices nearby, such as a heart rate strap (IBluetooth of Kebechet.Watchious.Bluetooth). Declared as Bluetooth.
     /// </summary>
     /// <remarks>Before Android 12 it is granted with the installation.</remarks>
     public sealed class Bluetooth : BasePermission;

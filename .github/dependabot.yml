@@ -13,6 +13,7 @@ updates:
   - package-ecosystem: nuget
     directories:
       - /src/Watchious.ActivityRecognition
+      - /src/Watchious.Bluetooth
       - /src/Watchious.Images
       - /src/Watchious.Controls
       - /src/Watchious.Core
