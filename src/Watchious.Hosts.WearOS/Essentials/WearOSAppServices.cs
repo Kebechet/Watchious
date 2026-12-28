@@ -9,6 +9,7 @@ using Android.Provider;
 using Android.Speech.Tts;
 using Android.Views;
 using Watchious.Essentials;
+using AudioAttributes = Android.Media.AudioAttributes;
 using Locale = Watchious.Essentials.Locale;
 using Uri = Android.Net.Uri;
 
@@ -194,12 +195,21 @@ internal sealed class WearOSDeviceDisplay : IDeviceDisplay, IDisposable
 
 // Android's TextToSpeech, started on first use. A text is one or more utterances, which the engine's progress listener
 // completes by their ids. The pitch and the language are the engine's, so each text sets them.
-internal sealed class WearOSTextToSpeech(Context context) : ITextToSpeech, IDisposable
+internal sealed class WearOSTextToSpeech : ITextToSpeech, IDisposable
 {
+    private readonly Context _context;
     private readonly Lock _lock = new();
     private readonly ConcurrentDictionary<string, TaskCompletionSource> _utterances = new();
     private Task<TextToSpeech>? _engine;
     private int _lastUtterance;
+
+    public WearOSTextToSpeech(Context context)
+    {
+        _context = context;
+        // The first start after the watch's own takes the engine about ten seconds, so it begins with the page that injects this
+        // service. A failure is for the first call, which tries again.
+        _ = GetEngineAsync().ContinueWith(engine => engine.Exception, CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.Default);
+    }
 
     public async Task<IEnumerable<Locale>> GetLocalesAsync()
     {
@@ -213,8 +223,29 @@ internal sealed class WearOSTextToSpeech(Context context) : ITextToSpeech, IDisp
     public async Task SpeakAsync(string text, SpeechOptions? options = null, CancellationToken cancelToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(text);
+        options ??= new SpeechOptions();
+        options.Validate();
         cancelToken.ThrowIfCancellationRequested();
         var engine = await GetEngineAsync();
+
+        // The attributes that Android gives speech by itself. A focus which another sound takes changes nothing, as the engine can't
+        // pause, and the sound may be the app's own.
+        using var attributes = new AudioAttributes.Builder().SetUsage(Android.Media.AudioUsageKind.Media)!
+            .SetContentType(Android.Media.AudioContentType.Speech)!.Build()!;
+        var focus = new AudioFocus(attributes, AudioFocus.GetGain(options.OtherAudio));
+        focus.Request();
+        try
+        {
+            await SpeakAsync(engine, text, options, cancelToken);
+        }
+        finally
+        {
+            focus.Abandon();
+        }
+    }
+
+    private async Task SpeakAsync(TextToSpeech engine, string text, SpeechOptions options, CancellationToken cancelToken)
+    {
         var utterances = Queue(engine, SpeechText.Split(text, TextToSpeech.MaxSpeechInputLength), options);
 
         // Registered once the text is queued, so that a cancel which came first stops it too. Cancelling ends the wait
@@ -224,14 +255,14 @@ internal sealed class WearOSTextToSpeech(Context context) : ITextToSpeech, IDisp
         await Task.WhenAll(utterances.Values);
     }
 
-    private Dictionary<string, Task> Queue(TextToSpeech engine, List<string> parts, SpeechOptions? options)
+    private Dictionary<string, Task> Queue(TextToSpeech engine, List<string> parts, SpeechOptions options)
     {
-        var locale = options?.Locale;
+        var locale = options.Locale;
         var language = locale is null
             ? Java.Util.Locale.Default
             : Java.Util.Locale.ForLanguageTag(locale.Country is null ? locale.Language : $"{locale.Language}-{locale.Country}");
         using var parameters = new Bundle();
-        if (options?.Volume is not null)
+        if (options.Volume is not null)
         {
             parameters.PutFloat(TextToSpeech.Engine.KeyParamVolume, options.Volume.Value);
         }
@@ -248,7 +279,8 @@ internal sealed class WearOSTextToSpeech(Context context) : ITextToSpeech, IDisp
             }
 
             // Android takes only a positive pitch; 0 is the lowest of the API's range.
-            engine.SetPitch(Math.Max(options?.Pitch ?? 1, 0.1f));
+            engine.SetPitch(Math.Max(options.Pitch ?? ReadSetting(Settings.Secure.TtsDefaultPitch), 0.1f));
+            engine.SetSpeechRate(options.Rate ?? ReadSetting(Settings.Secure.TtsDefaultRate));
             foreach (var part in parts)
             {
                 var id = (++_lastUtterance).ToString(CultureInfo.InvariantCulture);
@@ -268,13 +300,24 @@ internal sealed class WearOSTextToSpeech(Context context) : ITextToSpeech, IDisp
 
     public void Dispose()
     {
+        Task<TextToSpeech> engine;
         lock (_lock)
         {
-            if (_engine is not null && _engine.IsCompletedSuccessfully)
-            {
-                _engine.Result.Shutdown();
-            }
+            engine = _engine!;
         }
+
+        // Also one that is still starting.
+        _ = engine.ContinueWith(
+            started => started.Result.Shutdown(),
+            CancellationToken.None,
+            TaskContinuationOptions.OnlyOnRanToCompletion | TaskContinuationOptions.ExecuteSynchronously,
+            TaskScheduler.Default);
+    }
+
+    // What the user chose in the watch's settings, which an engine can't go back to by itself once an app has set something else.
+    private float ReadSetting(string name)
+    {
+        return Settings.Secure.GetInt(_context.ContentResolver, name, 100) / 100f;
     }
 
     // A start that failed (no engine yet) is tried again on the next call, as an engine can be installed meanwhile.
@@ -294,7 +337,7 @@ internal sealed class WearOSTextToSpeech(Context context) : ITextToSpeech, IDisp
     private async Task<TextToSpeech> StartEngineAsync()
     {
         var initialized = new TaskCompletionSource<OperationResult>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var engine = new TextToSpeech(context, new InitListener(initialized));
+        var engine = new TextToSpeech(_context, new InitListener(initialized));
         var status = await initialized.Task;
         if (status != OperationResult.Success)
         {

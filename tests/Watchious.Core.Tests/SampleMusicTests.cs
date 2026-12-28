@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Shouldly;
 using Watchious.Controls;
 using Watchious.Essentials;
@@ -13,6 +14,7 @@ namespace Watchious.Core.Tests;
 public sealed class SampleMusicTests
 {
     private readonly ManualClock _clock = new();
+    private readonly RecordingLoggerProvider _log = new();
     private readonly FakeSimulatedWatch _simulatedWatch;
 
     public SampleMusicTests()
@@ -42,6 +44,22 @@ public sealed class SampleMusicTests
 
         await watch.Find<IconButton>("Previous").TapAsync();
         await watch.WaitForAsync<Label>("Morning walk");
+    }
+
+    [Fact]
+    public async Task SayTheTitle_SpeaksOverTheMusic()
+    {
+        // Arrange
+        await using var watch = await StartAsync();
+        await watch.Find<IconButton>("Play").TapAsync();
+        await watch.WaitForAsync<Label>("0:00 of 3:00");
+
+        // Act
+        await watch.Find<Button>("Say the title").TapAsync();
+
+        // Assert
+        await _log.WaitForAsync(entry => entry.Message == "Says \"Morning walk, by Watchious\"");
+        await watch.WaitForAsync<Label>("0:00 of 3:00");
     }
 
     [Fact]
@@ -111,6 +129,7 @@ public sealed class SampleMusicTests
             {
                 services.AddSingleton<TimeProvider>(_clock);
                 services.AddSingleton<ISimulatedWatch>(_simulatedWatch);
+                services.AddSingleton<ILoggerProvider>(_log);
             },
         });
     }

@@ -1,4 +1,6 @@
 using Android.Media;
+using Watchious.Essentials;
+using AudioFocus = Watchious.Hosts.WearOS.Essentials.AudioFocus;
 
 namespace Watchious.Audio.WearOS;
 
@@ -17,12 +19,7 @@ internal sealed class AndroidTrack : IAudioTrack
     {
         _listener = listener;
         using var attributes = new AudioAttributes.Builder().SetUsage(AudioUsageKind.Media)!.Build()!;
-        _focus = new AudioFocus(attributes, otherAudio switch
-        {
-            OtherAudio.GetsQuieter => Android.Media.AudioFocus.GainTransientMayDuck,
-            OtherAudio.Pauses => Android.Media.AudioFocus.GainTransient,
-            _ => Android.Media.AudioFocus.None,
-        }, OnFocusLost);
+        _focus = new AudioFocus(attributes, AudioFocus.GetGain(otherAudio), OnFocusLost);
         try
         {
             _player.SetAudioAttributes(attributes);

@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using Shouldly;
 using Watchious.Audio;
+using Watchious.Essentials;
 using Xunit;
 
 namespace Watchious.Core.Tests;
