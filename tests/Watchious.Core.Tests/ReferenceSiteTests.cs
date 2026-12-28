@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Components;
 using Shouldly;
 using Watchious.ActivityRecognition;
 using Watchious.Controls;
+using Watchious.Controls.Maps;
 using Watchious.Essentials;
 using Watchious.Glance;
 using Watchious.Health;
@@ -21,10 +22,10 @@ namespace Watchious.Core.Tests;
 // the end of a pull request's jobs.
 public class ReferenceSiteTests
 {
-    // The app gives it a view of its own.
-    private static readonly Type[] WithoutExample = [typeof(NativeView)];
+    // The app gives a NativeView a view of its own, and a Map's streets come from the internet.
+    private static readonly Type[] WithoutExample = [typeof(NativeView), typeof(Map), typeof(Pin), typeof(Polyline)];
 
-    private static readonly Type[] Controls = [.. typeof(Button).Assembly.GetExportedTypes()
+    private static readonly Type[] Controls = [.. typeof(Button).Assembly.GetExportedTypes().Concat(typeof(Map).Assembly.GetExportedTypes())
         .Where(type => type.IsAssignableTo(typeof(IComponent)) && !type.IsAbstract)
         .Except(WithoutExample)];
 
@@ -83,7 +84,7 @@ public class ReferenceSiteTests
         ShortName(control).Replace(".", "");
 
     private static string ShortName(Type control) =>
-        control.FullName!.Split('`')[0].Replace("Watchious.Controls.", "").Replace("Shapes.", "").Replace("Charts.", "").Replace('+', '.');
+        control.FullName!.Split('`')[0].Replace("Watchious.Controls.", "").Replace("Shapes.", "").Replace("Charts.", "").Replace("Maps.", "").Replace('+', '.');
 
     private static WatchiousApp CreateApp<TPage>()
         where TPage : IComponent =>

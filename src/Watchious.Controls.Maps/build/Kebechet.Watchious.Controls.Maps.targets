@@ -1,0 +1,25 @@
+<Project>
+
+  <!-- For Kebechet.Watchious.Sdk: compile this package's Swift into the watchOS host, which registers the map. -->
+  <ItemGroup>
+    <WatchiousWatchOSHostSource Include="$(MSBuildThisFileDirectory)..\host\watchOS\*.swift" NativeViewSource="WatchiousMapViews" />
+  </ItemGroup>
+
+  <!-- Google's map shows its streets only with a key of the app:
+         <WatchiousGoogleMapsKey>AIza...</WatchiousGoogleMapsKey>
+       It can come from an environment variable of the same name too. "none" is an app that does without the streets. An app whose own
+       manifest has a key keeps that one. -->
+  <Target Name="_WatchiousAddGoogleMapsKey" BeforeTargets="_WatchiousWriteManifestOverlay"
+          Condition="'$(_WatchiousDeclarationPlatform)' == 'Wear OS' And '$(DesignTimeBuild)' != 'true'">
+    <PropertyGroup>
+      <_WatchiousMapsManifest Condition="'$(AndroidManifest)' != ''">$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(AndroidManifest)'))</_WatchiousMapsManifest>
+      <_WatchiousHasOwnMapsKey Condition="Exists('$(_WatchiousMapsManifest)')">$([System.Text.RegularExpressions.Regex]::IsMatch($([System.IO.File]::ReadAllText('$(_WatchiousMapsManifest)')), 'com\.google\.android\.(geo|maps\.v2)\.API_KEY'))</_WatchiousHasOwnMapsKey>
+      <_WatchiousManifestApplication Condition="'$(_WatchiousHasOwnMapsKey)' != 'True' And '$(WatchiousGoogleMapsKey)' != '' And '$(WatchiousGoogleMapsKey)' != 'none'">$(_WatchiousManifestApplication)
+    &lt;meta-data android:name=&quot;com.google.android.geo.API_KEY&quot; android:value=&quot;$(WatchiousGoogleMapsKey)&quot; /&gt;</_WatchiousManifestApplication>
+    </PropertyGroup>
+    <Warning Condition="'$(_WatchiousHasOwnMapsKey)' != 'True' And '$(WatchiousGoogleMapsKey)' == ''"
+             Code="WATCHIOUS044" HelpLink="$(_WatchiousHelpLink)044" File="$(MSBuildProjectFullPath)"
+             Text="Watchious: the Map shows no streets on Wear OS without a key for Google Maps. Set the property WatchiousGoogleMapsKey, or set it to none to do without them." />
+  </Target>
+
+</Project>

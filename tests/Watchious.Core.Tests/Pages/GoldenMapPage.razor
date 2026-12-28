@@ -1,0 +1,52 @@
+@* A map on the whole screen: all of its pins and its line; a region; following the user; a pin that moved, one that is gone, another look of
+   the line, and the user; a map that is disabled; and one between other controls that can't be moved or zoomed. *@
+@using Watchious.Controls.Maps
+@using Watchious.Essentials
+@inherits GoldenPage
+
+@if (State.Step == 5)
+{
+    <Label>Your walk</Label>
+}
+<Map Region="@(State.Step is 1 or 2 ? Region : null)"
+     RegionChanged="_ => { }"
+     IsFollowingUser="@(State.Step == 2)"
+     IsFollowingUserChanged="_ => { }"
+     IsShowingUser="@(State.Step == 3)"
+     MapType="@(State.Step == 5 ? MapType.Hybrid : MapType.Street)"
+     IsScrollEnabled="@(State.Step != 5)"
+     IsZoomEnabled="@(State.Step != 5)"
+     IsEnabled="@(State.Step != 4)"
+     HeightRequest="@(State.Step == 5 ? 100 : null)"
+     Description="Your walk">
+    <Polyline Geopath="@(State.Step < 3 ? Walk[..3] : Walk)"
+              StrokeColor="@(State.Step < 3 ? null : Colors.Orange)"
+              StrokeWidth="@(State.Step < 3 ? 4 : 6)" />
+    <Pin @key="1" Location="Walk[0]" Label="Start" Color="Colors.Green" />
+    <Pin @key="2" Location="@(State.Step < 3 ? Walk[2] : Walk[^1])" Label="Car" MarkerClicked="Nothing" />
+    @if (State.Step < 3)
+    {
+        <Pin @key="3" Location="Walk[1]" Label="" />
+    }
+</Map>
+@if (State.Step < 5)
+{
+    <ToolbarItem Text="Stop" Placement="ToolbarItemPlacement.Bottom" OnClick="Nothing" />
+}
+
+@code {
+    // In Bratislava, from the castle down to the river.
+    private static readonly Location[] Walk =
+    [
+        new(48.1420, 17.1000),
+        new(48.1405, 17.1035),
+        new(48.1388, 17.1048),
+        new(48.1380, 17.1090),
+    ];
+
+    private static readonly MapSpan Region = MapSpan.FromCenterAndRadius(Walk[2], Distance.FromMeters(150));
+
+    private void Nothing()
+    {
+    }
+}

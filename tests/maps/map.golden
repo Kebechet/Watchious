@@ -1,0 +1,131 @@
+# A map with pins and a line: all of them, a region, the user, changed ones, disabled, and between other controls.
+> AwAAAAsAAAAAAQEAAAAPAAAATmF2aWdhdGlvblN0YWNrBQEAAAAEAAAAYmFjawEAAAAAAAAAAQIAAAAEAAAAUGFnZQMCAAAABQAAAFJvdXRlAQAAAC8IAQAAAAAAAAACAAAACAAAAAAAAAAAAQAAAAEDAAAACgAAAE5hdGl2ZVZpZXcDAwAAAAgAAABWaWV3TmFtZQ0AAABXYXRjaGlvdXMuTWFwAwMAAAALAAAARmlsbHNTY3JlZW4EAAAAdHJ1ZQMDAAAACwAAAERlc2NyaXB0aW9uCQAAAFlvdXIgd2FsawMDAAAADgAAAE5hdGl2ZS5NYXBUeXBlBgAAAFN0cmVldAMDAAAAFAAAAE5hdGl2ZS5Jc1Nob3dpbmdVc2VyBQAAAGZhbHNlAwMAAAAWAAAATmF0aXZlLklzRm9sbG93aW5nVXNlcgUAAABmYWxzZQMDAAAAFgAAAE5hdGl2ZS5Jc1Njcm9sbEVuYWJsZWQEAAAAdHJ1ZQMDAAAAFAAAAE5hdGl2ZS5Jc1pvb21FbmFibGVkBAAAAHRydWUFAwAAABQAAABOYXRpdmUucmVnaW9uY2hhbmdlZAIAAAAAAAAABQMAAAAVAAAATmF0aXZlLmZvbGxvd2luZ2VuZGVkAwAAAAAAAAAIAgAAAAAAAAADAAAAAQYAAAALAAAAVG9vbGJhckl0ZW0DBgAAAAQAAABUZXh0BAAAAFN0b3ADBgAAAAkAAABQbGFjZW1lbnQGAAAAQm90dG9tBQYAAAAFAAAAY2xpY2sEAAAAAAAAAAgCAAAAAQAAAAYAAAABBwAAAAoAAABOYXRpdmVQYXJ0AwcAAAAIAAAAUGFydE5hbWUIAAAAUG9seWxpbmUDBwAAABIAAABOYXRpdmUuU3Ryb2tlV2lkdGgBAAAANAMHAAAADAAAAE5hdGl2ZS5QYXRoMCcAAAA0ODE0MjAwMCAxNzEwMDAwMCAtMTUwMCAzNTAwIC0xNzAwIDEzMDAIAwAAAAAAAAAHAAAAAQgAAAAKAAAATmF0aXZlUGFydAMIAAAACAAAAFBhcnROYW1lAwAAAFBpbgMIAAAADwAAAE5hdGl2ZS5Mb2NhdGlvbhEAAAA0ODE0MjAwMCAxNzEwMDAwMAMIAAAADAAAAE5hdGl2ZS5MYWJlbAUAAABTdGFydAMIAAAADAAAAE5hdGl2ZS5Db2xvcgkAAAAjMDA4MDAwRkYIAwAAAAEAAAAIAAAAAQkAAAAKAAAATmF0aXZlUGFydAMJAAAACAAAAFBhcnROYW1lAwAAAFBpbgMJAAAADwAAAE5hdGl2ZS5Mb2NhdGlvbhEAAAA0ODEzODgwMCAxNzEwNDgwMAMJAAAADAAAAE5hdGl2ZS5MYWJlbAMAAABDYXIFCQAAAA4AAABOYXRpdmUuY2xpY2tlZAUAAAAAAAAACAMAAAACAAAACQAAAAEKAAAACgAAAE5hdGl2ZVBhcnQDCgAAAAgAAABQYXJ0TmFtZQMAAABQaW4DCgAAAA8AAABOYXRpdmUuTG9jYXRpb24RAAAANDgxNDA1MDAgMTcxMDM1MDADCgAAAAwAAABOYXRpdmUuTGFiZWwAAAAACAMAAAADAAAACgAAAA==
+  Reset
+  CreateElement 1 NavigationStack
+  SetEvent 1 back=1
+  CreateElement 2 Page
+  SetAttribute 2 Route=/
+  InsertChild 1[0] 2
+  InsertChild 0[0] 1
+  CreateElement 3 NativeView
+  SetAttribute 3 ViewName=Watchious.Map
+  SetAttribute 3 FillsScreen=true
+  SetAttribute 3 Description=Your walk
+  SetAttribute 3 Native.MapType=Street
+  SetAttribute 3 Native.IsShowingUser=false
+  SetAttribute 3 Native.IsFollowingUser=false
+  SetAttribute 3 Native.IsScrollEnabled=true
+  SetAttribute 3 Native.IsZoomEnabled=true
+  SetEvent 3 Native.regionchanged=2
+  SetEvent 3 Native.followingended=3
+  InsertChild 2[0] 3
+  CreateElement 6 ToolbarItem
+  SetAttribute 6 Text=Stop
+  SetAttribute 6 Placement=Bottom
+  SetEvent 6 click=4
+  InsertChild 2[1] 6
+  CreateElement 7 NativePart
+  SetAttribute 7 PartName=Polyline
+  SetAttribute 7 Native.StrokeWidth=4
+  SetAttribute 7 Native.Path0=48142000 17100000 -1500 3500 -1700 1300
+  InsertChild 3[0] 7
+  CreateElement 8 NativePart
+  SetAttribute 8 PartName=Pin
+  SetAttribute 8 Native.Location=48142000 17100000
+  SetAttribute 8 Native.Label=Start
+  SetAttribute 8 Native.Color=#008000FF
+  InsertChild 3[1] 8
+  CreateElement 9 NativePart
+  SetAttribute 9 PartName=Pin
+  SetAttribute 9 Native.Location=48138800 17104800
+  SetAttribute 9 Native.Label=Car
+  SetEvent 9 Native.clicked=5
+  InsertChild 3[2] 9
+  CreateElement 10 NativePart
+  SetAttribute 10 PartName=Pin
+  SetAttribute 10 Native.Location=48140500 17103500
+  SetAttribute 10 Native.Label=
+  InsertChild 3[3] 10
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 NativeView Description="Your walk" FillsScreen="true" Native.IsFollowingUser="false" Native.IsScrollEnabled="true" Native.IsShowingUser="false" Native.IsZoomEnabled="true" Native.MapType="Street" ViewName="Watchious.Map" @Native.followingended=3 @Native.regionchanged=2
+|         7 NativePart Native.Path0="48142000 17100000 -1500 3500 -1700 1300" Native.StrokeWidth="4" PartName="Polyline"
+|         8 NativePart Native.Color="#008000FF" Native.Label="Start" Native.Location="48142000 17100000" PartName="Pin"
+|         9 NativePart Native.Label="Car" Native.Location="48138800 17104800" PartName="Pin" @Native.clicked=5
+|         10 NativePart Native.Label="" Native.Location="48140500 17103500" PartName="Pin"
+|       6 ToolbarItem Placement="Bottom" Text="Stop" @click=4
+> AwAAAAMDAAAADQAAAE5hdGl2ZS5SZWdpb24bAAAANDgxMzg4MDAgMTcxMDQ4MDAgMjY5OCA0MDQz
+  SetAttribute 3 Native.Region=48138800 17104800 2698 4043
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 NativeView Description="Your walk" FillsScreen="true" Native.IsFollowingUser="false" Native.IsScrollEnabled="true" Native.IsShowingUser="false" Native.IsZoomEnabled="true" Native.MapType="Street" Native.Region="48138800 17104800 2698 4043" ViewName="Watchious.Map" @Native.followingended=3 @Native.regionchanged=2
+|         7 NativePart Native.Path0="48142000 17100000 -1500 3500 -1700 1300" Native.StrokeWidth="4" PartName="Polyline"
+|         8 NativePart Native.Color="#008000FF" Native.Label="Start" Native.Location="48142000 17100000" PartName="Pin"
+|         9 NativePart Native.Label="Car" Native.Location="48138800 17104800" PartName="Pin" @Native.clicked=5
+|         10 NativePart Native.Label="" Native.Location="48140500 17103500" PartName="Pin"
+|       6 ToolbarItem Placement="Bottom" Text="Stop" @click=4
+> AwAAAAMDAAAAFAAAAE5hdGl2ZS5Jc1Nob3dpbmdVc2VyBAAAAHRydWUDAwAAABYAAABOYXRpdmUuSXNGb2xsb3dpbmdVc2VyBAAAAHRydWUDAwAAABMAAABOYXRpdmUuVXNlckxvY2F0aW9uEQAAADQ4MTM4MDAwIDE3MTA5MDAw
+  SetAttribute 3 Native.IsShowingUser=true
+  SetAttribute 3 Native.IsFollowingUser=true
+  SetAttribute 3 Native.UserLocation=48138000 17109000
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 NativeView Description="Your walk" FillsScreen="true" Native.IsFollowingUser="true" Native.IsScrollEnabled="true" Native.IsShowingUser="true" Native.IsZoomEnabled="true" Native.MapType="Street" Native.Region="48138800 17104800 2698 4043" Native.UserLocation="48138000 17109000" ViewName="Watchious.Map" @Native.followingended=3 @Native.regionchanged=2
+|         7 NativePart Native.Path0="48142000 17100000 -1500 3500 -1700 1300" Native.StrokeWidth="4" PartName="Polyline"
+|         8 NativePart Native.Color="#008000FF" Native.Label="Start" Native.Location="48142000 17100000" PartName="Pin"
+|         9 NativePart Native.Label="Car" Native.Location="48138800 17104800" PartName="Pin" @Native.clicked=5
+|         10 NativePart Native.Label="" Native.Location="48140500 17103500" PartName="Pin"
+|       6 ToolbarItem Placement="Bottom" Text="Stop" @click=4
+> AwAAAAQDAAAADQAAAE5hdGl2ZS5SZWdpb24DAwAAABYAAABOYXRpdmUuSXNGb2xsb3dpbmdVc2VyBQAAAGZhbHNlCQMAAAADAAAAAwcAAAASAAAATmF0aXZlLlN0cm9rZUNvbG9yCQAAACNGRkE1MDBGRgMHAAAAEgAAAE5hdGl2ZS5TdHJva2VXaWR0aAEAAAA2AwcAAAAMAAAATmF0aXZlLlBhdGgwMQAAADQ4MTQyMDAwIDE3MTAwMDAwIC0xNTAwIDM1MDAgLTE3MDAgMTMwMCAtODAwIDQyMDADCQAAAA8AAABOYXRpdmUuTG9jYXRpb24RAAAANDgxMzgwMDAgMTcxMDkwMDA=
+  RemoveAttribute 3 Native.Region
+  SetAttribute 3 Native.IsFollowingUser=false
+  RemoveChild 3[3]
+  SetAttribute 7 Native.StrokeColor=#FFA500FF
+  SetAttribute 7 Native.StrokeWidth=6
+  SetAttribute 7 Native.Path0=48142000 17100000 -1500 3500 -1700 1300 -800 4200
+  SetAttribute 9 Native.Location=48138000 17109000
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 NativeView Description="Your walk" FillsScreen="true" Native.IsFollowingUser="false" Native.IsScrollEnabled="true" Native.IsShowingUser="true" Native.IsZoomEnabled="true" Native.MapType="Street" Native.UserLocation="48138000 17109000" ViewName="Watchious.Map" @Native.followingended=3 @Native.regionchanged=2
+|         7 NativePart Native.Path0="48142000 17100000 -1500 3500 -1700 1300 -800 4200" Native.StrokeColor="#FFA500FF" Native.StrokeWidth="6" PartName="Polyline"
+|         8 NativePart Native.Color="#008000FF" Native.Label="Start" Native.Location="48142000 17100000" PartName="Pin"
+|         9 NativePart Native.Label="Car" Native.Location="48138000 17109000" PartName="Pin" @Native.clicked=5
+|       6 ToolbarItem Placement="Bottom" Text="Stop" @click=4
+> AwAAAAMDAAAACQAAAElzRW5hYmxlZAUAAABmYWxzZQMDAAAAFAAAAE5hdGl2ZS5Jc1Nob3dpbmdVc2VyBQAAAGZhbHNlBAMAAAATAAAATmF0aXZlLlVzZXJMb2NhdGlvbg==
+  SetAttribute 3 IsEnabled=false
+  SetAttribute 3 Native.IsShowingUser=false
+  RemoveAttribute 3 Native.UserLocation
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 NativeView Description="Your walk" FillsScreen="true" IsEnabled="false" Native.IsFollowingUser="false" Native.IsScrollEnabled="true" Native.IsShowingUser="false" Native.IsZoomEnabled="true" Native.MapType="Street" ViewName="Watchious.Map" @Native.followingended=3 @Native.regionchanged=2
+|         7 NativePart Native.Path0="48142000 17100000 -1500 3500 -1700 1300 -800 4200" Native.StrokeColor="#FFA500FF" Native.StrokeWidth="6" PartName="Polyline"
+|         8 NativePart Native.Color="#008000FF" Native.Label="Start" Native.Location="48142000 17100000" PartName="Pin"
+|         9 NativePart Native.Label="Car" Native.Location="48138000 17109000" PartName="Pin" @Native.clicked=5
+|       6 ToolbarItem Placement="Bottom" Text="Stop" @click=4
+> AwAAAAkCAAAAAQAAAAELAAAABQAAAExhYmVsAwsAAAAFAAAAU3R5bGUEAAAAQm9keQIMAAAACQAAAFlvdXIgd2FsawgLAAAAAAAAAAwAAAAIAgAAAAAAAAALAAAABAMAAAALAAAARmlsbHNTY3JlZW4DAwAAAA0AAABIZWlnaHRSZXF1ZXN0AwAAADEwMAQDAAAACQAAAElzRW5hYmxlZAMDAAAADgAAAE5hdGl2ZS5NYXBUeXBlBgAAAEh5YnJpZAMDAAAAFgAAAE5hdGl2ZS5Jc1Njcm9sbEVuYWJsZWQFAAAAZmFsc2UDAwAAABQAAABOYXRpdmUuSXNab29tRW5hYmxlZAUAAABmYWxzZQ==
+  RemoveChild 2[1]
+  CreateElement 11 Label
+  SetAttribute 11 Style=Body
+  CreateText 12 "Your walk"
+  InsertChild 11[0] 12
+  InsertChild 2[0] 11
+  RemoveAttribute 3 FillsScreen
+  SetAttribute 3 HeightRequest=100
+  RemoveAttribute 3 IsEnabled
+  SetAttribute 3 Native.MapType=Hybrid
+  SetAttribute 3 Native.IsScrollEnabled=false
+  SetAttribute 3 Native.IsZoomEnabled=false
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       11 Label Style="Body"
+|         12 #text "Your walk"
+|       3 NativeView Description="Your walk" HeightRequest="100" Native.IsFollowingUser="false" Native.IsScrollEnabled="false" Native.IsShowingUser="false" Native.IsZoomEnabled="false" Native.MapType="Hybrid" ViewName="Watchious.Map" @Native.followingended=3 @Native.regionchanged=2
+|         7 NativePart Native.Path0="48142000 17100000 -1500 3500 -1700 1300 -800 4200" Native.StrokeColor="#FFA500FF" Native.StrokeWidth="6" PartName="Polyline"
+|         8 NativePart Native.Color="#008000FF" Native.Label="Start" Native.Location="48142000 17100000" PartName="Pin"
+|         9 NativePart Native.Label="Car" Native.Location="48138000 17109000" PartName="Pin" @Native.clicked=5

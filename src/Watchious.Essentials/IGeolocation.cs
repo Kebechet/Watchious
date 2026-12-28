@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Watchious.Essentials;
 
 /// <summary>
@@ -64,8 +66,17 @@ public interface IGeolocation
 /// <param name="Latitude">The latitude in degrees, north of the equator above 0.</param>
 /// <param name="Longitude">The longitude in degrees, east of Greenwich above 0.</param>
 /// <param name="Timestamp">When the watch was there.</param>
+[method: JsonConstructor]
 public sealed record Location(double Latitude, double Longitude, DateTimeOffset Timestamp)
 {
+    /// <summary>A place, such as a pin's on a map. As in MAUI, its Timestamp is the time now.</summary>
+    /// <param name="latitude">The latitude in degrees, north of the equator above 0.</param>
+    /// <param name="longitude">The longitude in degrees, east of Greenwich above 0.</param>
+    public Location(double latitude, double longitude)
+        : this(latitude, longitude, DateTimeOffset.UtcNow)
+    {
+    }
+
     /// <summary>The height above sea level in metres, or null when it isn't known.</summary>
     public double? Altitude { get; init; }
 

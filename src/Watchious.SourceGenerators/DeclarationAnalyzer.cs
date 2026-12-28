@@ -23,8 +23,11 @@ public sealed class DeclarationAnalyzer : DiagnosticAnalyzer
     private const string BackgroundLocation = "WatchiousBackgroundLocation";
     private const string Essentials = "Watchious.Essentials";
 
-    // It asks for the location only in an app that records routes, and says itself what that needs.
-    private const string HealthPackage = "Watchious.Health";
+    private const string Maps = "Watchious.Controls.Maps";
+
+    // They ask for the location only in some apps: that records routes, which the health package says itself, or whose map shows
+    // the user, which the services below are about.
+    private static readonly string[] PackagesThatMayAsk = ["Watchious.Health", Maps];
 
     private static readonly DiagnosticDescriptor MissingDeclaration = new(
         "WATCHIOUS013",
@@ -49,6 +52,8 @@ public sealed class DeclarationAnalyzer : DiagnosticAnalyzer
         new(Essentials, "Microphone", "<WatchiousUsageDescription Include=\"Microphone\" Text=\"...\" />", "NSMicrophoneUsageDescription", "android.permission.RECORD_AUDIO") { IsPermission = true },
         new(Essentials, "Bluetooth", "<WatchiousUsageDescription Include=\"Bluetooth\" Text=\"...\" />", "NSBluetoothAlwaysUsageDescription", "android.permission.BLUETOOTH_CONNECT", "android.permission.BLUETOOTH_SCAN") { IsPermission = true },
         new(Essentials, "Motion", MotionItem, MotionKey, "android.permission.ACTIVITY_RECOGNITION") { IsPermission = true },
+        new(Maps, "IsShowingUser", LocationItem, LocationKey, "android.permission.ACCESS_FINE_LOCATION", "android.permission.ACCESS_COARSE_LOCATION") { IsMapParameter = true },
+        new(Maps, "IsFollowingUser", LocationItem, LocationKey, "android.permission.ACCESS_FINE_LOCATION", "android.permission.ACCESS_COARSE_LOCATION") { IsMapParameter = true },
         new("Watchious.Push", "IPushNotifications", "<WatchiousEntitlement Include=\"PushNotifications\" />", "aps-environment"),
     ];
 
@@ -91,7 +96,7 @@ public sealed class DeclarationAnalyzer : DiagnosticAnalyzer
                 }
 
                 var symbol = nodeContext.SemanticModel.GetSymbolInfo(name, nodeContext.CancellationToken).Symbol;
-                if (symbol?.Kind == SymbolKind.NamedType
+                if (symbol?.Kind == (service.IsMapParameter ? SymbolKind.Property : SymbolKind.NamedType)
                     && symbol.ContainingNamespace.ToDisplayString() == service.Namespace
                     && symbol.ContainingType?.Name == service.ContainingType)
                 {
@@ -125,7 +130,7 @@ public sealed class DeclarationAnalyzer : DiagnosticAnalyzer
             var library = context.Compilation.References
                 .Select(context.Compilation.GetAssemblyOrModuleSymbol)
                 .OfType<IAssemblySymbol>()
-                .FirstOrDefault(assembly => assembly.Name != HealthPackage && Uses(assembly, service));
+                .FirstOrDefault(assembly => !PackagesThatMayAsk.Contains(assembly.Name) && Uses(assembly, service));
             if (library is not null)
             {
                 context.ReportDiagnostic(Diagnostic.Create(MissingDeclaration, Location.None, service.DisplayName, $", which {library.Name} uses,", platform, service.Item));
@@ -197,12 +202,15 @@ public sealed class DeclarationAnalyzer : DiagnosticAnalyzer
         // A type in Permissions, which IPermissions asks for.
         public bool IsPermission { get; init; }
 
-        public string? ContainingType => IsPermission ? "Permissions" : null;
+        // The compiler writes nameof(Map.IsShowingUser) for one in a page. Nothing is left of that in a library that is built.
+        public bool IsMapParameter { get; init; }
+
+        public string? ContainingType => IsPermission ? "Permissions" : IsMapParameter ? "Map" : null;
 
         // What Watchious's own packages implement.
         public string Interface { get => field ?? (IsPermission ? "IPermissions" : Name); init; }
 
-        public string DisplayName => IsPermission ? $"{ContainingType}.{Name}" : Name;
+        public string DisplayName => ContainingType is null ? Name : $"{ContainingType}.{Name}";
 
         public bool IsMissing(string platform, HashSet<string> declarations)
         {

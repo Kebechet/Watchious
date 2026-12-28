@@ -27,6 +27,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Watchious.Controls\Watchious.Controls.csproj" />
+    <ProjectReference Include="..\..\src\Watchious.Controls.Maps\Watchious.Controls.Maps.csproj" />
     <ProjectReference Include="..\..\src\Watchious.Essentials\Watchious.Essentials.csproj" />
     <ProjectReference Include="..\..\src\Watchious.Preview\Watchious.Preview.csproj" />
     <ProjectReference Include="..\..\src\Watchious.Messaging\Watchious.Messaging.csproj" />
