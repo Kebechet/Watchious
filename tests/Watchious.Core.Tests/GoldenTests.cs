@@ -20,7 +20,7 @@ public class GoldenTests
     private static readonly string[] Controls =
     [
         "VStack", "HStack", "ZStack", "Grid", "Spacer", "ViewThatFits", "Label", "Button", "IconButton", "Toggle", "CheckBox", "RadioButton", "TextField", "Editor", "Picker", "DatePicker", "TimePicker", "DurationPicker", "ProgressView", "Image", "DigitalCrownRotation", "Slider", "Stepper", "NativeView",
-        "Section", "LabeledContent", "NavigationLink", "Gauge", "ToolbarItem", "SwipeView", "Wear.TimeText", "Wear.CurvedText",
+        "Section", "LabeledContent", "NavigationLink", "Gauge", "ToolbarItem", "SwipeView", "Wear.TimeText", "Wear.CurvedText", "Apple.NowPlayingView",
     ];
 
     private static readonly Dictionary<string, Func<Task<GoldenHost>>> Scenarios = new Dictionary<string, Func<Task<GoldenHost>>>

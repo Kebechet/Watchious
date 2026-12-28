@@ -533,6 +533,7 @@ The editor says what each control and parameter is for too, also in a `.razor` f
 | ✅ `NativeView` ([a view of the app's own](#native-views), experimental) | the app's SwiftUI view | the app's composable |
 | ✅ `Wear.TimeText` (Wear OS only) | nothing | `TimeText` on the screen's top edge |
 | ✅ `Wear.CurvedText` (Wear OS only) | nothing | `curvedText` along the screen's bottom edge |
+| ✅ `Apple.NowPlayingView` ([the watch's own media controls](#music-and-podcasts), watchOS only) | `NowPlayingView` | nothing |
 
 The build stops at a control or a parameter that doesn't exist, and names the one that was probably meant
 ([`WATCHIOUS037`](docs/troubleshooting.md#watchious037)).
@@ -542,7 +543,7 @@ The build stops at a control or a parameter that doesn't exist, and names the on
 > the Razor team keeps by design (https://github.com/dotnet/razor/issues/12620). So the text control keeps MAUI's
 > name. Its content is the text, as in SwiftUI: `<Label>Count: @count</Label>`.
 
-Every control but `Section`, `RadioButtonGroup`, `Virtualize`, `SwipeView`, `SwipeItem`, `Tab`, `GridRow`, `Spacer`, `ToolbarItem` and the ones on a Wear OS screen's edges (the `Wear` namespace) has the properties of MAUI's views,
+Every control but `Section`, `RadioButtonGroup`, `Virtualize`, `SwipeView`, `SwipeItem`, `Tab`, `GridRow`, `Spacer`, `ToolbarItem` and the ones of one watch (the `Wear` and `Apple` namespaces) has the properties of MAUI's views,
 under MAUI's names, and they look the same on both watches and in the preview:
 
 | Property | What it does |
@@ -963,6 +964,9 @@ round screen while their page is shown, wherever the page puts them. An Apple Wa
   this page, as in "Run · 10:09".
 - `Wear.CurvedText`: text along the bottom edge. It shares the bottom with the page's main action, so a page has one or the
   other.
+
+What only an Apple Watch has is in the namespace `Apple`, and a Wear OS watch shows nothing in its place: `Apple.NowPlayingView`, the watch's
+own [media controls](#music-and-podcasts) on a page of the app.
 
 Styling uses semantic tokens (`TextStyle.Title`, `ThemeColors.Primary`) plus a few explicit values such as colour, padding and
 font size. There is no CSS.
@@ -3196,6 +3200,10 @@ else
   item.
 - `Speed` from 0.5 to 2 keeps the pitch. `ShouldLoopPlayback` begins the queue again after its last item.
 - `MediaItem.Artwork` is the picture beside the title in the watch's media controls.
+- `<Apple.NowPlayingView />` shows the Apple Watch's own media controls in the app, with the volume on the crown. It has to be all there is on
+  its page or its `Tab`, which it fills. The watch decides what it shows: what plays now or played last, also from another app or from the
+  iPhone. ⚠️ A Wear OS watch shows an empty page there, so open the page only where `IDeviceInfo.Platform` is `WatchPlatform.watchOS`. The
+  preview shows a sketch.
 - `PositionChanged` comes each second, only while it plays. The position isn't kept when the app ends: save `Position`, and give it to
   `SetQueue` as `startPosition`.
 - A sound of [`IAudioManager`](#sounds-and-recording) mixes with this music, turns it down or pauses it, as its `OtherAudio` says. A recording

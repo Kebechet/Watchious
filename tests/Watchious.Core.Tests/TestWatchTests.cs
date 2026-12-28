@@ -94,6 +94,19 @@ public class TestWatchTests
     }
 
     [Fact]
+    public async Task Find_ForAControlOfOneWatch_FindsIt()
+    {
+        // Arrange
+        await using var watch = await TestWatch.StartAsync(CounterApp.CreateWatchiousApp, new TestWatchOptions { Route = "/gauges" });
+
+        // Act
+        var timeText = watch.Find<Wear.TimeText>();
+
+        // Assert
+        timeText.Type.ShouldBe("Wear.TimeText");
+    }
+
+    [Fact]
     public async Task Find_ForAComponentOfTheApp_Throws()
     {
         // Arrange

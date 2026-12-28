@@ -149,6 +149,13 @@ internal class NativeViewTest {
     }
 
     @Test
+    fun anAppleWatchsOwnView_takesNoPlace() {
+        showPage(UiNode(11, "Apple.NowPlayingView"), nativeView("Meter", "FillsScreen" to "true"))
+
+        assertEquals(227.dp, meterHeight())
+    }
+
+    @Test
     fun aloneOnItsPage_itHasTheWholeScreen_andTheToolbarIsOverIt() {
         val page = showPage(nativeView("Meter", "FillsScreen" to "true"))
         assertEquals(227.dp, meterHeight())

@@ -76,9 +76,9 @@ final class GoldenRuntime: @unchecked Sendable {
         "DatePicker.MinimumDate", "DatePicker.MaximumDate",
     ]
 
-    // Not about what a control looks like here: they show what other files show too, or only Wear OS draws them.
+    // Not about what a control looks like here: they show what other files show too, only Wear OS draws them, or they show what the watch plays.
     private static let withoutPicture: Set<String> = [
-        "every-view", "failed-batch", "navigation", "refused-batches", "timers", "watchious-texts", "wearcurvedtext", "weartimetext",
+        "applenowplayingview", "every-view", "failed-batch", "navigation", "refused-batches", "timers", "watchious-texts", "wearcurvedtext", "weartimetext",
     ]
 
     // In seconds. A dialog waits until the one before it has left the screen.

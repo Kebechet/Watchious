@@ -84,10 +84,28 @@ public sealed class SampleMusicTests
         media.ShouldLoopPlayback.ShouldBeTrue();
     }
 
-    private Task<TestWatch> StartAsync()
+    [Fact]
+    public async Task NowPlaying_IsOnAnAppleWatchOnly()
+    {
+        // Arrange
+        await using var appleWatch = await StartAsync(WatchPlatform.watchOS);
+        await using var wearWatch = await StartAsync(WatchPlatform.WearOS);
+
+        // Act
+        await appleWatch.Find<NavigationLink>("Now Playing").TapAsync();
+        await wearWatch.OpenRouteAsync("/now-playing");
+
+        // Assert
+        await appleWatch.WaitForAsync<Apple.NowPlayingView>();
+        wearWatch.FindAll<NavigationLink>("Now Playing").ShouldBeEmpty();
+        await wearWatch.WaitForAsync<Label>("Only an Apple Watch has this view.");
+    }
+
+    private Task<TestWatch> StartAsync(WatchPlatform platform = WatchPlatform.WearOS)
     {
         return TestWatch.StartAsync(CounterApp.CreateWatchiousApp, new TestWatchOptions
         {
+            Platform = platform,
             Route = "/music",
             ConfigureServices = services =>
             {

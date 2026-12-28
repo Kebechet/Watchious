@@ -1,0 +1,12 @@
+@page "/now-playing"
+@inherits PageBase
+@inject IDeviceInfo DeviceInfo
+
+@if (DeviceInfo.Platform == WatchPlatform.watchOS)
+{
+    <Apple.NowPlayingView />
+}
+else
+{
+    <Label>Only an Apple Watch has this view.</Label>
+}
