@@ -43,6 +43,8 @@ public static class WatchSignIn
         using var tokens = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         return JsonSerializer.Serialize(new
         {
+            // The watch has another one of its own, which can't renew these tokens.
+            ClientId,
             AccessToken = tokens.RootElement.GetProperty("access_token").GetString(),
             RefreshToken = tokens.RootElement.GetProperty("refresh_token").GetString(),
             ExpiresAt = DateTimeOffset.UtcNow.AddSeconds(tokens.RootElement.GetProperty("expires_in").GetInt32()),

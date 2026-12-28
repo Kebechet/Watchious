@@ -86,9 +86,20 @@ internal sealed class DialogService(WatchiousTexts texts) : IDialogService
 
     public async Task<bool> DisplayAlertAsync(string title, string? message, string accept, string cancel, bool isDestructive = false)
     {
-        var acceptButton = Button(accept, isDestructive ? DialogButtonRole.Destructive : DialogButtonRole.None);
-        var answer = await ShowAsync(new DialogRequest(DialogStyle.Alert, title, message, [acceptButton, Cancel(cancel)]));
-        return answer == acceptButton;
+        var role = isDestructive ? DialogButtonRole.Destructive : DialogButtonRole.None;
+        return await AskAsync(title, message, Button(accept, role), cancel, CancellationToken.None);
+    }
+
+    // Cancelling closes the alert, or takes it out of the ones that wait.
+    public async Task<bool> AskAsync(string title, string? message, DialogButton accept, string cancel, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var request = new DialogRequest(DialogStyle.Alert, title, message, [accept, Cancel(cancel)]);
+        var showing = ShowAsync(request);
+        using var closing = cancellationToken.Register(() => Withdraw(request));
+        var answer = await showing;
+        cancellationToken.ThrowIfCancellationRequested();
+        return answer == accept;
     }
 
     public async Task<string?> DisplayActionSheetAsync(string title, string? cancel, string? destructive, params string[] buttons)

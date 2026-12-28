@@ -77,8 +77,12 @@ def main():
             neutral_language = name
         elif kind == "translation":
             translations.setdefault(name, {})
-        elif kind == "title":
-            translations.setdefault(name, {})["CFBundleDisplayName"] = value
+        # watchOS names the app by CFBundleName in some of its questions, such as the one before a sign-in page. .NET for iOS would
+        # take the project's name for it.
+        elif kind == "title" and name:
+            translations.setdefault(name, {}).update({"CFBundleDisplayName": value, "CFBundleName": value})
+        elif kind == "title" and value:
+            info.setdefault("CFBundleName", value)
         elif kind == "usage" and language:
             translations.setdefault(language, {})[usage_keys.get(name, name)] = value
         elif kind == "usage":

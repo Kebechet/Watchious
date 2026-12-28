@@ -9,16 +9,31 @@ namespace Watchious.Essentials;
 ///     ...
 /// });
 /// </code>
-/// Either with a code that the user confirms on another device (the OAuth 2.0 device authorization grant,
-/// <see href="https://www.rfc-editor.org/rfc/rfc8628" />), or with tokens that the phone app got for the watch.
+/// On the server's own sign-in page (SignInWithBrowserAsync), with a code that the user confirms on another device (the OAuth 2.0
+/// device authorization grant, <see href="https://www.rfc-editor.org/rfc/rfc8628" />), or with tokens that the phone app got for the
+/// watch.
 /// </remarks>
 public interface IOAuthSignIn
 {
     /// <summary>
-    /// Somebody has signed in or out: after SignInAsync, a WaitForUserAsync that ended with SignedIn, SignOutAsync, and when
-    /// the server ended the sign-in.
+    /// Somebody has signed in or out: after SignInAsync, a SignInWithBrowserAsync or WaitForUserAsync that ended with SignedIn,
+    /// SignOutAsync, and when the server ended the sign-in.
     /// </summary>
     event EventHandler? SignedInChanged;
+
+    /// <summary>Shows the server's sign-in page and gets the tokens.</summary>
+    /// <remarks>
+    /// OAuth's authorization code with PKCE (<see href="https://www.rfc-editor.org/rfc/rfc8252" />). An Apple Watch shows the page
+    /// itself, Wear OS in the phone's browser. ⚠️ There nothing tells that the user has closed it, so show a button that cancels.
+    /// The server must allow the address that IWebAuthenticator.GetCallbackUrl returns.
+    /// </remarks>
+    /// <param name="cancellationToken">Stops waiting for the user.</param>
+    /// <returns>What the user did.</returns>
+    /// <exception cref="PhoneUnavailableException">Wear OS: no phone is near.</exception>
+    /// <exception cref="FeatureNotSupportedException">Wear OS: this watch or its phone can't do it.</exception>
+    /// <exception cref="HttpRequestException">The user has signed in, but the watch has no connection to get the tokens.</exception>
+    /// <exception cref="OAuthException">The server refused for a reason that no user can change.</exception>
+    Task<SignInResult> SignInWithBrowserAsync(CancellationToken cancellationToken = default);
 
     /// <summary>Asks the server for a code that the user confirms on another device.</summary>
     /// <remarks>Show UserCode and Page, and call WaitForUserAsync at once.</remarks>
@@ -58,17 +73,20 @@ public interface IOAuthSignIn
     Task SignOutAsync();
 }
 
-/// <summary>How WaitForUserAsync ended.</summary>
+/// <summary>How SignInWithBrowserAsync or WaitForUserAsync ended.</summary>
 public enum SignInResult
 {
-    /// <summary>The user confirmed the code, and the watch has the tokens.</summary>
+    /// <summary>The user has signed in or confirmed the code, and the watch has the tokens.</summary>
     SignedIn,
 
-    /// <summary>The user refused on the other device.</summary>
+    /// <summary>The user refused on the page or on the other device.</summary>
     Denied,
 
     /// <summary>Nobody confirmed the code in time. Request a new one.</summary>
     Expired,
+
+    /// <summary>SignInWithBrowserAsync on an Apple Watch: the user closed the page.</summary>
+    Cancelled,
 }
 
 /// <summary>The server refused for a reason that no user can change, such as an unknown client.</summary>

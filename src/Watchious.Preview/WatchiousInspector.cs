@@ -65,7 +65,7 @@ public static class WatchiousInspector
         Console.WriteLine($"Start a Debug build of the watch app with --watchious-inspector={appUrl} (watchOS) or --es watchious_inspector {appUrl} (Wear OS).");
         if (options.OpenBrowser)
         {
-            Process.Start(new ProcessStartInfo(pageUrl) { UseShellExecute = true });
+            ComputerBrowser.Open(pageUrl);
         }
 
         await server.WaitForShutdownAsync(cancellationToken);

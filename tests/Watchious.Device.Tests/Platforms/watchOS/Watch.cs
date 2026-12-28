@@ -21,6 +21,7 @@ internal static partial class Watch
         runner
             .Add<FrameworkTests>()
             .Add<HttpClientFactoryTests>()
+            .Add<WebAuthenticatorTests>()
             .Add<PrivateCloudComputeTests>()
             .Add<AppleStoreTests>();
     }

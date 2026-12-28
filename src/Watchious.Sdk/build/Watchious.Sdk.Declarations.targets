@@ -142,6 +142,7 @@
       <_WatchiousDeclarationLine Include="@(WatchiousUsageDescription->'usage%09%(Identity)%09%(Text)%09%(Language)')" />
       <_WatchiousDeclarationLine Include="neutral-language%09$(_WatchiousNeutralLanguage)%09" />
       <_WatchiousDeclarationLine Include="@(_WatchiousTranslation->'translation%09%(Identity)%09')" />
+      <_WatchiousDeclarationLine Include="title%09%09$([MSBuild]::Escape('$(ApplicationTitle)'))" />
       <_WatchiousDeclarationLine Include="@(WatchiousApplicationTitle->'title%09%(Language)%09%(Identity)')" />
       <_WatchiousDeclarationLine Include="@(WatchiousEntitlement->'entitlement%09%(Identity)%09%(Value)')" />
       <_WatchiousDeclarationLine Include="@(WatchiousBackgroundMode->'background-mode%09%(Identity)%09')" />

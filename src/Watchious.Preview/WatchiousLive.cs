@@ -34,6 +34,12 @@ public sealed class WatchiousLiveOptions
     /// </summary>
     public string? AccessToken { get; set; }
 
+    /// <summary>
+    /// Whether the computer's browser shows the page when the app signs in with one (IWebAuthenticator). True by default. Else the log
+    /// has its address.
+    /// </summary>
+    public bool OpenBrowser { get; set; } = true;
+
     /// <summary>Where the app's images are, as WatchiousPreviewOptions.ImagesDirectory.</summary>
     public string ImagesDirectory { get; set; } = Path.Combine(AppContext.BaseDirectory, "Resources", "Images");
 
@@ -168,7 +174,7 @@ public static class WatchiousLive
         {
             var start = context.Request.HasJsonContentType() ? await context.Request.ReadFromJsonAsync<LiveStart>(context.RequestAborted) : null;
             var watch = PreviewWatch.Parse(
-                context.Request.Query, sessions.NotificationSchedule, options.SimulationDirectory, new LiveWatch(start?.Features), start?.Device);
+                context.Request.Query, sessions.NotificationSchedule, options.SimulationDirectory, ComputerBrowser.Create(options.OpenBrowser), new LiveWatch(start?.Features), start?.Device);
             return Results.Text(sessions.Start(watch, start?.Settings ?? []));
         });
         web.MapGet("/live/messages", async (HttpContext context, LiveSessions sessions, IHostApplicationLifetime lifetime) =>

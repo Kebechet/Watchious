@@ -1166,6 +1166,7 @@ EOF
     [ "$(plutil -extract CFBundleLocalizations json -o - "$info_plist")" = '["en","de","pt-BR"]' ] \
         && [ "$(plutil -extract CFBundleDevelopmentRegion raw "$info_plist")" = en ] \
         && [ "$(plutil -extract CFBundleDisplayName raw "$app_bundle/de.lproj/InfoPlist.strings")" = "It's \"Watchious\" & <3" ] \
+        && [ "$(plutil -extract CFBundleName raw "$app_bundle/de.lproj/InfoPlist.strings")" = "It's \"Watchious\" & <3" ] \
         && [ "$(plutil -extract NSLocationWhenInUseUsageDescription raw "$app_bundle/de.lproj/InfoPlist.strings")" = 'Zeigt, wo du bist.' ] \
         && [ "$(plutil -extract CFBundleDisplayName raw "$app_bundle/pt-BR.lproj/InfoPlist.strings")" = 'Meu app' ] \
         || fail "the watchOS app doesn't have its languages with its name and usage descriptions: $(plutil -p "$info_plist"; ls "$app_bundle")"

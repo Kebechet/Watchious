@@ -2223,6 +2223,7 @@ as complications, Tiles, notifications and background work, and what it has to d
 | `IPreferences` | `UserDefaults` (suite `watchious`) | `SharedPreferences` (file `watchious`) |
 | `ISecureStorage` | the Keychain | AES-GCM with a key in the Android Keystore |
 | `IOAuthSignIn` ([more](#signing-in)) | shared code | shared code |
+| `IWebAuthenticator` ([more](#signing-in)) | `ASWebAuthenticationSession` | `RemoteAuthClient`: the page opens on the phone |
 | `IAppLifecycle` | SwiftUI's scene phase | the activity's lifecycle |
 | `IAmbientMode` ([more](#the-always-on-screen)) | `isLuminanceReduced`, and a timer for `AmbientTick` | `AmbientLifecycleObserver`; on Wear OS 5 and older it is turned on only when the app uses the service |
 | `ILocalNotifications` | `UNUserNotificationCenter`, shown while the app is open too | a notification channel; `AlarmManager` for a later time, ⚠️ [by default up to an hour late](#watch-apis) |
@@ -2591,7 +2592,7 @@ the scheme of another app to your `Platforms/WearOS/AndroidManifest.xml`:
 
 ### Signing in
 
-Nobody types a password on a watch, and Google Play doesn't accept an app that asks for one there. `IOAuthSignIn` gets the tokens in two other
+Nobody types a password on a watch, and Google Play doesn't accept an app that asks for one there. `IOAuthSignIn` gets the tokens in three other
 ways, keeps them in `ISecureStorage` and renews them:
 
 ```csharp
@@ -2599,12 +2600,38 @@ builder.Services.AddOAuthSignIn(options =>
 {
     options.ClientId = "my-watch-app";
     options.Scope = "openid offline_access";
-    options.DeviceAuthorizationEndpoint = new Uri("https://login.example.com/device_authorization");
+    options.AuthorizationEndpoint = new Uri("https://login.example.com/authorize");                  // for the browser
+    options.DeviceAuthorizationEndpoint = new Uri("https://login.example.com/device_authorization"); // for a code
     options.TokenEndpoint = new Uri("https://login.example.com/token");
 });
 ```
 
-**With a code**, for a watch app that works without a phone app. This is the OAuth 2.0
+**In a browser.** A Wear OS watch opens the server's sign-in page on the phone, and an Apple Watch shows it itself. This is OAuth's authorization code
+with PKCE, which almost every sign-in server has:
+
+```csharp
+var result = await SignIn.SignInWithBrowserAsync(pageClosed.Token);        // SignedIn, Denied or Cancelled
+```
+
+The server sends the user back to an address of the app, and has to know it before. Enter these for the app's client:
+
+| Where the app runs | The address |
+|---|---|
+| Wear OS | `https://wear.googleapis.com/3p_auth/<application id>` |
+| Apple Watch | `<bundle id of the watch app>:/signed-in` in lower case, for example `com.example.myapp.watchkitapp:/signed-in`, or your own as `AppleCallbackUrl` |
+| Preview and live mode | `http://localhost:5291/signed-in` |
+
+- ⚠️ On Wear OS, show a "Cancel" button that cancels the token while the app waits. Nothing tells the watch that the user closed the browser on the
+  phone. `PhoneUnavailableException` says that no phone is near: offer the code then.
+- On an Apple Watch, watchOS first asks whether the app may use the website to sign in. The user can close the page with its ✕, which is
+  `Cancelled`.
+- When the server has another client for this way, give it as `BrowserClientId`.
+- For a server with a protocol of its own there is `IWebAuthenticator`, as in MAUI Essentials: it shows a page and returns the address where the
+  sign-in ended. `GetCallbackUrl()` has the address from the table. ⚠️ Wear OS shows only pages for an authorization code with PKCE.
+- The preview and live mode open the page in the computer's browser. In [an app's test](#testing-an-app) a dialog asks instead, and its "Sign in"
+  returns a made-up code.
+
+**With a code**, also without a phone near. This is the OAuth 2.0
 [device authorization grant](https://www.rfc-editor.org/rfc/rfc8628), which many sign-in servers have. The watch shows a short code, and the user
 confirms it in the browser of the phone or of any other device:
 
@@ -2622,7 +2649,7 @@ reaches a closed watch app:
 
 ```csharp
 // On the phone, with the plugin
-var json = JsonSerializer.Serialize(new { AccessToken = "…", RefreshToken = "…", ExpiresAt = expiresAt });
+var json = JsonSerializer.Serialize(new { AccessToken = "…", RefreshToken = "…", ExpiresAt = expiresAt, ClientId = "my-phone-app" });
 await messaging.TransferUserInfoAsync(new Dictionary<string, object> { ["payload"] = json });
 
 // On the watch: builder.Services.AddPhoneMessageHandler<AccountFromPhone>();
@@ -2638,13 +2665,14 @@ public sealed class AccountFromPhone(IOAuthSignIn signIn) : IPhoneMessageHandler
 - 🛑 **Don't send the phone's own refresh token.** Many servers give a new one at each use and end the sign-in when an old one comes back, so two
   devices with the same token sign each other out. The phone app asks the server for a second set for the watch, as
   [WatchSignIn.cs](https://github.com/Kebechet/Watchious/blob/main/samples/Watchious.Samples.Phone/WatchSignIn.cs) of the phone sample does.
+- ⚠️ Send the phone app's `ClientId` too when it isn't the watch's. The server renews tokens only for the client that got them.
 - ⚠️ Send tokens with `TransferUserInfoAsync`, not with the application context, which stays on both devices.
 
 **Then**, `(await SignIn.GetTokensAsync())?.AccessToken` is what a request to your server needs. It is null when nobody is signed in, and it
 throws `HttpRequestException` when an expired token can't be renewed because there is no connection. `SignedInChanged` tells an open page about a
 sign-in from the phone, and about one that the server ended.
 
-Device > Account in the samples shows both ways, against a public demo server.
+Device > Account in the samples shows all three ways, against a public demo server.
 
 ### AI
 
