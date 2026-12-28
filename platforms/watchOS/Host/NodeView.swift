@@ -1,5 +1,6 @@
 import os
 import SwiftUI
+import WatchKit
 
 struct NodeView: View {
     let node: UiNode
@@ -113,6 +114,8 @@ struct NodeView: View {
             StepperNode(node: node, store: store)
         case "NativeView":
             NativeViewNode(node: node, store: store)
+        case "Apple.NowPlayingView":
+            NowPlayingView()
         case "DigitalCrownRotation":
             DigitalCrownRotationNode(node: node, store: store)
         case "Gauge":

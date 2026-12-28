@@ -28,8 +28,9 @@ REPOSITORY = "https://github.com/Kebechet/Watchious"
 # What an app's own code uses. The hosts and the renderer below them have a public API for Watchious itself.
 PACKAGES = ["ActivityRecognition", "Audio", "Bluetooth", "Controls", "Controls.Maps", "Essentials", "Glance", "Health", "Maps", "Media", "Messaging", "Push", "Testing"]
 
-# The app gives a NativeView a view of its own, and a map's streets come from Apple and Google: no picture of Watchious can show them.
-WITHOUT_EXAMPLE = {"NativeView": "native-views", "Map": "maps", "Pin": "maps", "Polyline": "maps"}
+# The app gives a NativeView a view of its own, a map's streets come from Apple and Google, and the watch's media controls show what plays: no picture
+# of Watchious can show them.
+WITHOUT_EXAMPLE = {"NativeView": "native-views", "Map": "maps", "Pin": "maps", "Polyline": "maps", "Apple.NowPlayingView": "music-and-podcasts"}
 
 WATCHES = {"watchos": ("Apple Watch", "apple", "Apple Watch Series 12, 46 mm"), "wearos": ("Wear OS", "wear", "a round Wear OS watch, 227 dp")}
 
@@ -160,7 +161,7 @@ def main():
         file = name.replace(".", "")
         shown = ""
         if name in WITHOUT_EXAMPLE:
-            text += f"\n[How to write one]({absolute('](#' + WITHOUT_EXAMPLE[name] + ')', version)[2:-1]})\n"
+            text += f"\n[More about it]({absolute('](#' + WITHOUT_EXAMPLE[name] + ')', version)[2:-1]})\n"
         else:
             figures = ""
             for watch, (title, shape, description) in WATCHES.items():

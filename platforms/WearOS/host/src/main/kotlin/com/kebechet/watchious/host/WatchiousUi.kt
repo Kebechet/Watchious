@@ -217,6 +217,8 @@ private fun RenderView(node: UiNode, dispatch: EventDispatch, parent: LayoutPare
         }
         // Shown on the screen's edges by the page's ScreenScaffold (ScreenEdges.kt), not in the layout.
         "Wear.TimeText", "Wear.CurvedText", "ToolbarItem" -> {}
+        // An Apple Watch's own (the Apple namespace in C#).
+        "Apple.NowPlayingView" -> {}
         // Its NativeView draws it (WatchiousNativeView.parts).
         "NativePart" -> {}
         UiNode.TEXT_TYPE -> WatchText(node.text.orEmpty())

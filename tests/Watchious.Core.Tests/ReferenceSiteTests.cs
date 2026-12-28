@@ -25,8 +25,8 @@ namespace Watchious.Core.Tests;
 // the end of a pull request's jobs.
 public class ReferenceSiteTests
 {
-    // The app gives a NativeView a view of its own, and a Map's streets come from the internet.
-    private static readonly Type[] WithoutExample = [typeof(NativeView), typeof(Map), typeof(Pin), typeof(Polyline)];
+    // The app gives a NativeView a view of its own, a Map's streets come from the internet, and the watch's media controls show what plays.
+    private static readonly Type[] WithoutExample = [typeof(NativeView), typeof(Map), typeof(Pin), typeof(Polyline), typeof(Apple.NowPlayingView)];
 
     private static readonly Type[] Controls = [.. typeof(Button).Assembly.GetExportedTypes().Concat(typeof(Map).Assembly.GetExportedTypes())
         .Where(type => type.IsAssignableTo(typeof(IComponent)) && !type.IsAbstract)

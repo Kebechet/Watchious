@@ -2656,6 +2656,26 @@ main.inspector {
     border-radius: 0;
 }
 
+/* A sketch of the Apple Watch's Now Playing view. */
+.now-playing {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+}
+
+.now-playing.fills-screen {
+    position: absolute;
+    inset: 0;
+}
+
+.now-playing-buttons {
+    display: flex;
+    gap: 16px;
+    font-size: 32px;
+}
+
 /* Watchious's own map (map.js). */
 .native-view.map {
     position: relative;
