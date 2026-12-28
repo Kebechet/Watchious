@@ -644,13 +644,16 @@ run activity-restore "$DOTNET" restore "$WORK/MyWatchApp/MyWatchApp.csproj" -nol
     > "$LOGS/activity-host-sources.json"
 grep -qiE "kebechet\.watchious\.activityrecognition/$VERSION_LOWER/.*ActivityRecognition\.swift" "$LOGS/activity-host-sources.json" \
     || fail "Kebechet.Watchious.ActivityRecognition added no ActivityRecognition.swift to WatchiousWatchOSHostSource (is its build/ targets file named after the package?)."
-expect_failure activity-declarations 'WATCHIOUS012: Watchious: Kebechet.Watchious.ActivityRecognition needs <WatchiousUsageDescription Include="Motion"' \
-    "$DOTNET" msbuild "$WORK/MyWatchApp/MyWatchApp.csproj" -nologo -t:_WatchiousWriteDeclarations -p:TargetFramework=$FRAMEWORK-watchos
+if [ "$WATCHOS" = true ]; then
+    expect_failure activity-declarations 'WATCHIOUS012: Watchious: Kebechet.Watchious.ActivityRecognition needs <WatchiousUsageDescription Include="Motion"' \
+        "$DOTNET" msbuild "$WORK/MyWatchApp/MyWatchApp.csproj" -nologo -t:_WatchiousWriteDeclarations -p:TargetFramework=$FRAMEWORK-watchos
+    echo "== WATCHIOUS012: ActivityRecognition asks for the text of its permission"
+fi
 add_to_project "$WORK_ABS/MyWatchApp/MyWatchApp.csproj" '
   <ItemGroup>
     <WatchiousUsageDescription Include="Motion" Text="Shows whether you walk or run." />
   </ItemGroup>'
-echo "== ActivityRecognition adds its Swift to the watchOS host, and asks for the text of its permission"
+echo "== ActivityRecognition adds its Swift to the watchOS host"
 if [ "$WATCHOS" != true ]; then
     link_tool="$(property "$APP2" AndroidLinkTool -p:TargetFramework=$FRAMEWORK-android -p:Configuration=Release)"
     [ "$link_tool" = "r8" ] || fail "a Release build for Wear OS doesn't use R8 (AndroidLinkTool='$link_tool')."
