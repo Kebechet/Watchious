@@ -91,8 +91,12 @@ final class WatchiousLocation: NSObject, CLLocationManagerDelegate, @unchecked S
         requestTokens.removeAll { $0 == token }
     }
 
-    func startListening(accuracy: CLLocationAccuracy) {
+    // Core Location ends an app that goes on in the background without this mode.
+    static let canRunInBackground = (Bundle.main.object(forInfoDictionaryKey: "UIBackgroundModes") as? [String])?.contains("location") == true
+
+    func startListening(accuracy: CLLocationAccuracy, inBackground: Bool) {
         manager.desiredAccuracy = accuracy
+        manager.allowsBackgroundLocationUpdates = inBackground && Self.canRunInBackground
         isListening = true
         manager.startUpdatingLocation()
     }
@@ -102,6 +106,7 @@ final class WatchiousLocation: NSObject, CLLocationManagerDelegate, @unchecked S
     func stopListening() {
         isListening = false
         manager.stopUpdatingLocation()
+        manager.allowsBackgroundLocationUpdates = false
         if !requestTokens.isEmpty {
             manager.requestLocation()
         }
@@ -182,10 +187,15 @@ public func watchiousLocationCancel(_ token: Int64) {
     }
 }
 
+@_cdecl("watchious_location_can_run_in_background")
+public func watchiousLocationCanRunInBackground() -> Int32 {
+    WatchiousLocation.canRunInBackground ? 1 : 0
+}
+
 @_cdecl("watchious_location_start")
-public func watchiousLocationStart(_ accuracy: Double) {
+public func watchiousLocationStart(_ accuracy: Double, _ inBackground: Int32) {
     DispatchQueue.main.async {
-        WatchiousLocation.shared.startListening(accuracy: accuracy)
+        WatchiousLocation.shared.startListening(accuracy: accuracy, inBackground: inBackground != 0)
     }
 }
 
@@ -219,8 +229,13 @@ public func watchiousLocationRequest(_ token: Int64, _ accuracy: Double) {
 public func watchiousLocationCancel(_ token: Int64) {
 }
 
+@_cdecl("watchious_location_can_run_in_background")
+public func watchiousLocationCanRunInBackground() -> Int32 {
+    0
+}
+
 @_cdecl("watchious_location_start")
-public func watchiousLocationStart(_ accuracy: Double) {
+public func watchiousLocationStart(_ accuracy: Double, _ inBackground: Int32) {
 }
 
 @_cdecl("watchious_location_stop")

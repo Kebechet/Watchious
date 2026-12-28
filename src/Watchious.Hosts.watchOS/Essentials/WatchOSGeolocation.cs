@@ -62,6 +62,11 @@ internal sealed class WatchOSGeolocation : IGeolocation, IDisposable
 
     public async Task<bool> StartListeningForegroundAsync(GeolocationListeningRequest request)
     {
+        if (request.Background is not null && WatchOSNative.LocationCanRunInBackground() == 0)
+        {
+            throw BackgroundListeningRules.NotDeclared();
+        }
+
         await EnsureAllowedAsync();
         lock (_lock)
         {
@@ -75,7 +80,7 @@ internal sealed class WatchOSGeolocation : IGeolocation, IDisposable
             IsListeningForeground = true;
         }
 
-        WatchOSNative.LocationStart(Accuracy(request.DesiredAccuracy));
+        WatchOSNative.LocationStart(Accuracy(request.DesiredAccuracy), request.Background is null ? 0 : 1);
         return true;
     }
 

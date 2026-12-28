@@ -14,7 +14,8 @@ namespace Watchious.Hosts.WearOS.Essentials;
 // a watch may find no position for it.
 // Google recommends the FusedLocationProviderClient of Play services for a watch. The fused provider is the same service of
 // theirs (its entry in `dumpsys location` names com.google.android.gms), without a dependency.
-internal sealed class WearOSGeolocation(Context context, IPermissions permissions, WatchEvents events, TimeProvider clock) : IGeolocation, IDisposable
+internal sealed class WearOSGeolocation(
+    Context context, IPermissions permissions, WearOSBackgroundLocation background, WatchEvents events, TimeProvider clock) : IGeolocation, IDisposable
 {
     private const string FusedProvider = "fused";
 
@@ -95,6 +96,11 @@ internal sealed class WearOSGeolocation(Context context, IPermissions permission
 
     public async Task<bool> StartListeningForegroundAsync(GeolocationListeningRequest request)
     {
+        if (request.Background is not null && !background.IsDeclared)
+        {
+            throw BackgroundListeningRules.NotDeclared();
+        }
+
         await EnsureAllowedAsync();
         var provider = ChooseProvider(request.DesiredAccuracy);
         if (provider is null)
@@ -102,13 +108,15 @@ internal sealed class WearOSGeolocation(Context context, IPermissions permission
             return false;
         }
 
+        ThrowIfListening();
+        if (request.Background is not null)
+        {
+            await background.StartAsync(request.Background);
+        }
+
         lock (_lock)
         {
-            if (_listening is not null)
-            {
-                throw new InvalidOperationException("Already listening for location updates; call StopListeningForeground first.");
-            }
-
+            ThrowIfListening();
             var listening = new Listening(context, _manager, provider, request, clock, OnLocationChanged, OnPositionUnavailable);
             try
             {
@@ -117,6 +125,7 @@ internal sealed class WearOSGeolocation(Context context, IPermissions permission
             catch (Java.Lang.SecurityException exception)
             {
                 listening.Dispose();
+                background.Stop();
                 throw NotAllowed(exception);
             }
 
@@ -138,12 +147,21 @@ internal sealed class WearOSGeolocation(Context context, IPermissions permission
             _manager.RemoveUpdates(_listening.Listener);
             _listening.Dispose();
             _listening = null;
+            background.Stop();
         }
     }
 
     public void Dispose()
     {
         StopListeningForeground();
+    }
+
+    private void ThrowIfListening()
+    {
+        if (IsListeningForeground)
+        {
+            throw new InvalidOperationException("Already listening for location updates; call StopListeningForeground first.");
+        }
     }
 
     private Task EnsureAllowedAsync()

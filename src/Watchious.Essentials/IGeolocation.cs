@@ -1,7 +1,8 @@
 namespace Watchious.Essentials;
 
 /// <summary>
-/// MAUI Essentials' IGeolocation, for the watch's own position: one reading, or updates while the app is in the foreground.
+/// MAUI Essentials' IGeolocation, for the watch's own position: one reading, or updates while the app is in the foreground, and with
+/// GeolocationListeningRequest.Background also while the wrist is down.
 /// </summary>
 /// <remarks>
 /// Each call asks for the location permission first if the user hasn't answered yet, and throws PermissionException when it's
@@ -38,7 +39,8 @@ public interface IGeolocation
     /// <summary>Reports the position again and again through LocationChanged, until StopListeningForeground.</summary>
     /// <param name="request">How exact, and how often.</param>
     /// <returns>False when the watch has nothing to find its position with now.</returns>
-    /// <exception cref="InvalidOperationException">It is already listening.</exception>
+    /// <exception cref="InvalidOperationException">It is already listening, or Android didn't let it go on in the background.</exception>
+    /// <exception cref="FeatureNotSupportedException">The app's project doesn't allow the request's Background.</exception>
     Task<bool> StartListeningForegroundAsync(GeolocationListeningRequest request);
 
     /// <summary>Ends StartListeningForegroundAsync. Does nothing when it isn't listening.</summary>
@@ -133,6 +135,30 @@ public sealed class GeolocationListeningRequest
     /// Watch and on Wear OS 3, where each position comes at once.
     /// </remarks>
     public TimeSpan MaximumDelay { get; init; }
+
+    /// <summary>
+    /// Goes on with the wrist down and behind other apps too, until StopListeningForeground. Null: only while the app is on the
+    /// screen.
+    /// </summary>
+    /// <remarks>
+    /// The app's project allows it:
+    /// <code>
+    /// &lt;WatchiousBackgroundLocation&gt;true&lt;/WatchiousBackgroundLocation&gt;
+    /// </code>
+    /// The listening starts while the app is on the screen, and the permission for the location while the app is used is enough. The
+    /// app runs all the time, which takes more of the battery: stop it when the user is done.
+    /// </remarks>
+    public BackgroundListening? Background { get; init; }
+}
+
+/// <summary>Listening to the position that goes on in the background. Wear OS shows it as an ongoing activity on the watch face.</summary>
+public sealed class BackgroundListening
+{
+    /// <summary>What the user does, such as "On the way home", which Wear OS shows under the app's name.</summary>
+    public string? Text { get; init; }
+
+    /// <summary>The page that opens when the user taps the ongoing activity on Wear OS.</summary>
+    public string? Route { get; init; }
 }
 
 /// <summary>What IGeolocation.LocationChanged tells.</summary>

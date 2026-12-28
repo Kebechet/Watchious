@@ -224,6 +224,17 @@ The service's type is `health`, or `systemExempted` for `SmartAlarm`. `<Watchiou
 [another one](https://developer.android.com/develop/background-work/services/fgs/service-types), such as `mediaPlayback` for
 a spoken meditation; ⚠️ `StartAsync` fails when the type needs a permission that the app doesn't have.
 
+## Location with the wrist down
+
+`<WatchiousBackgroundLocation>true</WatchiousBackgroundLocation>` lets `IGeolocation` (`Kebechet.Watchious.Essentials`) go on
+while the app isn't on the screen, for a `GeolocationListeningRequest` with `Background`
+([more](https://github.com/Kebechet/Watchious#location)). From it the SDK writes what each platform needs, next to the
+app's `WatchiousUsageDescription` for the `Location`:
+
+- watchOS: the background mode `location`.
+- Wear OS: a foreground service of the type `location`, with the permissions `FOREGROUND_SERVICE`,
+  `FOREGROUND_SERVICE_LOCATION` and `POST_NOTIFICATIONS`.
+
 ## Permissions and capabilities
 
 What an app asks the watch for stands once in its project, for both platforms:
@@ -277,8 +288,8 @@ What an app asks the watch for stands once in its project, for both platforms:
 
 - `WATCHIOUS013`, a warning: the app, or a class library with its pages, uses a service without its declaration, so the
   service throws on the watch. It comes from a build for a watch, not from one for the preview.
-- `WATCHIOUS012`, an error of the watchOS build: a package can't work without a usage description or an entitlement. It names
-  the package and the items to add.
+- `WATCHIOUS012`, an error of the watchOS build: a package, or a property such as `WatchiousBackgroundLocation`, can't work
+  without a usage description or an entitlement. It names the package or the property, and the items to add.
 - `WATCHIOUS014`, an error: an item with an unknown name, a usage description without a `Text`, or `LocationAlways` without
   `Location`.
 

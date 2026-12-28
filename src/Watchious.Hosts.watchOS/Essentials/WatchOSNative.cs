@@ -215,8 +215,11 @@ internal static unsafe partial class WatchOSNative
     [LibraryImport("__Internal", EntryPoint = "watchious_location_cancel")]
     public static partial void LocationCancel(long token);
 
+    [LibraryImport("__Internal", EntryPoint = "watchious_location_can_run_in_background")]
+    public static partial int LocationCanRunInBackground();
+
     [LibraryImport("__Internal", EntryPoint = "watchious_location_start")]
-    public static partial void LocationStart(double accuracy);
+    public static partial void LocationStart(double accuracy, int inBackground);
 
     [LibraryImport("__Internal", EntryPoint = "watchious_location_stop")]
     public static partial void LocationStop();

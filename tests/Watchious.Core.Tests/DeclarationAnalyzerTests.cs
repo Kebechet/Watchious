@@ -72,6 +72,37 @@ public class DeclarationAnalyzerTests
         onWearOS.ShouldBeEmpty();
     }
 
+    [Theory]
+    [InlineData("watchOS", "NSLocationWhenInUseUsageDescription")]
+    [InlineData("Wear OS", "android.permission.ACCESS_FINE_LOCATION")]
+    public async Task LocationInTheBackground_NeedsItsProperty(string platform, string location)
+    {
+        // Arrange
+        const string page = "public class WalkPage(IGeolocation geolocation) { public void Start() => geolocation.StartListeningForegroundAsync(new GeolocationListeningRequest { Background = new BackgroundListening() }); }";
+
+        // Act
+        var undeclared = await AnalyzeAsync(page, platform, location);
+        var declared = await AnalyzeAsync(page, platform, $"{location},WatchiousBackgroundLocation");
+
+        // Assert
+        undeclared.ShouldHaveSingleItem().GetMessage()
+            .ShouldBe($"BackgroundListening doesn't work on {platform} until the app's project has <WatchiousBackgroundLocation>true</WatchiousBackgroundLocation>");
+        declared.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task LibraryThatFindsThePosition_NeedsNoPropertyForTheBackground()
+    {
+        // Arrange
+        var library = Compile("Positions", "public interface IOwnGeolocation : IGeolocation { BackgroundListening Background { get; } }", References());
+
+        // Act
+        var diagnostics = await AnalyzeAsync("", "Wear OS", references: [ToReference(library)]);
+
+        // Assert
+        diagnostics.ShouldBeEmpty();
+    }
+
     [Fact]
     public async Task ServiceUsedInALibrary_WarnsInTheApp()
     {

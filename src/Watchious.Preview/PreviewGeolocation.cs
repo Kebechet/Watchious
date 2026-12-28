@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using Watchious.Essentials;
 using Watchious.Hosts.WearOS.Essentials;
 
@@ -5,7 +6,13 @@ namespace Watchious.Preview;
 
 // The positions of the simulated watch's user, as a watch with a GPS finds them, or in live mode the watch's own.
 internal sealed class PreviewGeolocation(
-    PreviewWatch watch, SimulatedMovement movement, IPermissions permissions, WatchEvents events, TimeProvider clock) : IGeolocation, IDisposable
+    PreviewWatch watch,
+    SimulatedMovement movement,
+    IPermissions permissions,
+    WatchEvents events,
+    TimeProvider clock,
+    bool hasBackgroundLocation,
+    ILogger log) : IGeolocation, IDisposable
 {
     // The live host's name for it (LiveWatch).
     private const string Feature = "Location";
@@ -67,6 +74,11 @@ internal sealed class PreviewGeolocation(
 
     public async Task<bool> StartListeningForegroundAsync(GeolocationListeningRequest request)
     {
+        if (request.Background is not null && !hasBackgroundLocation)
+        {
+            throw BackgroundListeningRules.NotDeclared();
+        }
+
         await EnsureAllowedAsync();
         LivePositions? own = null;
         lock (_lock)
@@ -81,6 +93,11 @@ internal sealed class PreviewGeolocation(
                 if (watch.Find(Feature) != FeatureSource.Watch)
                 {
                     return IsSupported ? Simulate(request) : null;
+                }
+
+                if (request.Background is not null)
+                {
+                    log.LogInformation("In live mode the watch finds its position only while the app is on its screen.");
                 }
 
                 var positions = watch.Live!.ListenToPositions(request, CreateTimeout(request), SkipTooEarly(request.MinimumTime), OnListeningFailed);

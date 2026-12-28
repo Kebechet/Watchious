@@ -54,7 +54,13 @@ internal static class PreviewEssentials
         services.AddSingleton(new SimulatedWatchFace(watch));
         services.AddSingleton<ISimulatedWatchFace>(provider => provider.GetRequiredService<SimulatedWatchFace>());
         services.AddSingleton<IGeolocation>(provider => new PreviewGeolocation(
-            watch, Movement(provider), provider.GetRequiredService<IPermissions>(), Events(provider), Clock(provider)));
+            watch,
+            Movement(provider),
+            provider.GetRequiredService<IPermissions>(),
+            Events(provider),
+            Clock(provider),
+            provider.GetRequiredService<PreviewAppInfo>().HasBackgroundLocation,
+            PreviewLog(provider.GetRequiredService<ILoggerFactory>())));
         services.AddSingleton<IAccelerometer>(provider => new PreviewAccelerometer(watch, Movement(provider), Events(provider), Clock(provider)));
         services.AddSingleton<IGyroscope>(provider => new PreviewGyroscope(watch, Movement(provider), Events(provider), Clock(provider)));
         services.AddSingleton<IMagnetometer>(provider => new PreviewMagnetometer(watch, Movement(provider), Events(provider), Clock(provider)));
@@ -319,6 +325,8 @@ internal static class PreviewEssentials
 
             PreviewLog(loggers).LogInformation("The app's settings open");
         }
+
+        public bool HasBackgroundLocation => Metadata("WatchiousBackgroundLocation") == "true";
 
         public RuntimeSessionKind? RuntimeSessionKind =>
             Enum.TryParse<RuntimeSessionKind>(Metadata("WatchiousRuntimeSession"), out var kind) ? kind : null;

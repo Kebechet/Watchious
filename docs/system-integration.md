@@ -22,7 +22,7 @@ Watch faces are planned.
 | Push notification | **C#:** [`Kebechet.Watchious.Push`](../README.md#push-notifications) | **C#:** the same | |
 | Work in the background, such as a sync | **C#:** `IBackgroundTasks` | **C#:** the same | |
 | Downloads and uploads that outlive the app | **C#:** `IBackgroundTransfers` | **C#:** the same | |
-| Running on with the wrist down | **C#:** `IRuntimeSession`, or a workout of [`Kebechet.Watchious.Health`](../README.md#phone-messaging-health-and-push-notifications) | **C#:** the same | |
+| Running on with the wrist down | **C#:** `IRuntimeSession`, the [location](../README.md#location), or a workout of [`Kebechet.Watchious.Health`](../README.md#phone-messaging-health-and-push-notifications) | **C#:** the same | |
 | Alarm | **C#:** `IRuntimeSession` with `SmartAlarm` | **C#:** the same | |
 | A link that opens a page | **C#:** [routes](../README.md#opening-a-page-from-outside-the-app) | **C#:** the same | |
 | Any other callback of the system | **Own code:** a [host extension](../README.md#system-callbacks-for-your-own-package) in Swift | **Own code:** a `[Service]` or `[BroadcastReceiver]` in C#, or a host extension | |
@@ -42,6 +42,7 @@ and what is left for the app:
 | Push | the package, `<WatchiousEntitlement Include="PushNotifications" />`, and `google-services.json` in `Platforms/WearOS` | `aps-environment`, and `remote-notification` in `UIBackgroundModes` | the package's service and permission |
 | Background tasks and transfers | nothing | It needs nothing | a job service |
 | `IRuntimeSession` | `<WatchiousRuntimeSession>Mindfulness</WatchiousRuntimeSession>` or another kind | `self-care`, `mindfulness`, `physical-therapy` or `alarm` in `WKBackgroundModes` | a foreground service with the permissions of its type |
+| The location with the wrist down | `<WatchiousBackgroundLocation>true</WatchiousBackgroundLocation>`, and the `Location` text | `location` in `UIBackgroundModes` | a foreground service of the type `location` with its permissions |
 | Workouts | the package, and the health texts and entitlement that `WATCHIOUS012` names | `workout-processing` in `WKBackgroundModes`, and `com.apple.developer.healthkit` | a foreground service of the type `health` with its permissions |
 | Links of the app's own scheme | `<WatchiousUrlScheme>myapp</WatchiousUrlScheme>`, and an `[IntentFilter]` on the `MainActivity` | `CFBundleURLTypes` | the intent filter |
 | Links to a website | an `[IntentFilter]` with `AutoVerify = true` on the `MainActivity`, `com.apple.developer.associated-domains` in `Platforms/watchOS/Entitlements.plist`, and a file on the website for each ([Apple](https://developer.apple.com/documentation/bundleresources/entitlements/com.apple.developer.associated-domains), [Google](https://developer.android.com/training/app-links)) | the entitlement | the intent filter |
@@ -691,7 +692,8 @@ What else the item can say: [the SDK's README](../src/Watchious.Sdk/README.md#wi
 - **After a restart of the watch**, scheduled notifications still come on both. On Wear OS, one whose time came while the watch
   was off comes once it is on again.
 - **With the wrist down**, both watches keep showing the app on a dimmed screen, and end that on their own terms ([the always-on
-  screen](../README.md#the-always-on-screen)). Only a session or a workout keeps the app running.
+  screen](../README.md#the-always-on-screen)). Only a session, a workout or the [location in the
+  background](../README.md#location) keeps the app running.
 - **Background tasks** run when the watch likes. watchOS allows a few seconds, and few runs an hour. Android allows about ten
   minutes. A repeating task runs every 15 minutes at the most.
 - **A push** has actions on an Apple Watch. On Wear OS the app shows it itself to have them ([push

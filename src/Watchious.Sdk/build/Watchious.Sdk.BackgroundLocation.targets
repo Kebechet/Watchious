@@ -1,0 +1,34 @@
+<!--
+  Lets IGeolocation go on with the wrist down (GeolocationListeningRequest.Background in Watchious.Essentials):
+    <WatchiousBackgroundLocation>true</WatchiousBackgroundLocation>
+  For watchOS it becomes the background mode in Info.plist, for Wear OS a foreground service with its permissions. An app without
+  it gets neither: Google Play asks about every foreground service, and App Store review about every background mode.
+-->
+<Project>
+
+  <ItemGroup Condition="'$(WatchiousBackgroundLocation)' == 'true'">
+    <WatchiousBackgroundMode Include="location" />
+    <WatchiousRequiredUsageDescription Include="Location" RequiredBy="WatchiousBackgroundLocation" />
+  </ItemGroup>
+
+  <!-- The preview's IGeolocation reads it from here. -->
+  <ItemGroup Condition="'$(WatchiousIsPreview)' == 'true' And '$(WatchiousBackgroundLocation)' == 'true'">
+    <AssemblyMetadata Include="WatchiousBackgroundLocation" Value="true" />
+  </ItemGroup>
+
+  <!-- For the analyzer (WATCHIOUS013). -->
+  <ItemGroup Condition="'$(_WatchiousDeclarationPlatform)' != '' And '$(WatchiousBackgroundLocation)' == 'true'">
+    <_WatchiousDeclaration Include="WatchiousBackgroundLocation" />
+  </ItemGroup>
+
+  <!-- For the manifest overlay that Watchious.Sdk.Declarations.targets writes. -->
+  <PropertyGroup Condition="'$(_WatchiousDeclarationPlatform)' == 'Wear OS' And '$(WatchiousBackgroundLocation)' == 'true'">
+    <_WatchiousManifestApplication>$(_WatchiousManifestApplication)
+    &lt;service android:name=&quot;com.kebechet.watchious.WatchiousLocationService&quot; android:exported=&quot;false&quot; android:foregroundServiceType=&quot;location&quot; /&gt;</_WatchiousManifestApplication>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(_WatchiousDeclarationPlatform)' == 'Wear OS' And '$(WatchiousBackgroundLocation)' == 'true'">
+    <WatchiousManifestPermission Include="FOREGROUND_SERVICE;FOREGROUND_SERVICE_LOCATION;POST_NOTIFICATIONS" />
+  </ItemGroup>
+
+</Project>

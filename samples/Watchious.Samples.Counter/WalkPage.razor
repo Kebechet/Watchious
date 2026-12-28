@@ -1,0 +1,71 @@
+@page "/walk"
+@inherits PageBase
+@implements IDisposable
+@inject WalkRecorder Walk
+
+<List>
+    <Section Footer="@status">
+        <Label Style="TextStyle.Title" AutomationId="distance">@($"{Walk.Kilometers:N2} km")</Label>
+        <Label AutomationId="positions">@($"{Walk.Positions.Count} positions")</Label>
+        <Label AutomationId="offscreen">@($"{Walk.PositionsOffScreen} with the wrist down")</Label>
+        @if (Walk.IsRunning)
+        {
+            <Button Text="Stop" OnClick="Stop" />
+        }
+        else
+        {
+            <Button Text="Start" OnClick="StartAsync" />
+        }
+    </Section>
+</List>
+
+@code {
+    private string status = "";
+
+    protected override void OnInitialized()
+    {
+        Title = "Walk";
+        Walk.Changed += OnChanged;
+    }
+
+    public void Dispose()
+    {
+        Walk.Changed -= OnChanged;
+    }
+
+    private async Task StartAsync()
+    {
+        try
+        {
+            var isStarted = await Walk.StartAsync();
+            status = isStarted ? "Lower your wrist: the way goes on." : "The watch doesn't know where it is.";
+        }
+        catch (PermissionException)
+        {
+            status = "Allow the location in the settings.";
+        }
+        catch (FeatureNotEnabledException)
+        {
+            status = "Turn on the watch's location.";
+        }
+        catch (InvalidOperationException exception)
+        {
+            status = exception.Message;
+        }
+    }
+
+    private void Stop()
+    {
+        Walk.Stop();
+        status = "";
+    }
+
+    private void OnChanged(object? sender, EventArgs e)
+    {
+        _ = InvokeAsync(() =>
+        {
+            status = Walk.Problem is null ? status : "No position now. It goes on by itself.";
+            StateHasChanged();
+        });
+    }
+}

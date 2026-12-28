@@ -31,6 +31,8 @@ public static class WatchiousProcess
     // Null when the app registered an IRuntimeSession of its own.
     internal static WearOSRuntimeSession? Session => _app?.Services.GetRequiredService<IRuntimeSession>() as WearOSRuntimeSession;
 
+    internal static WearOSBackgroundLocation? BackgroundLocation => _app?.Services.GetRequiredService<WearOSBackgroundLocation>();
+
     internal static NotificationOptions? NotificationOptions => _app?.Services.GetRequiredService<NotificationOptions>();
 
     internal static WatchiousTexts Texts => _app?.Services.GetRequiredService<WatchiousTexts>() ?? new WatchiousTexts();
