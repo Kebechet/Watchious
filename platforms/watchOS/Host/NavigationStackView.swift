@@ -229,7 +229,13 @@ struct ScreenView: View {
         // The tabs show what is around the content.
         let shown = node.hasTabView ? Screen() : screen
         Group {
-            if node.fillsPage {
+            if let view = node.fullScreenView {
+                NodeView(node: view, store: store)
+                    .environment(\.watchiousLayoutParent, .screen)
+                    .task(id: node.scrollRequests.last?.key) {
+                        node.answerScrollRequests(in: store)
+                    }
+            } else if node.fillsPage {
                 content
                     .environment(\.watchiousLayoutParent, .column)
                     // Here nothing scrolls, so all of it is there already.

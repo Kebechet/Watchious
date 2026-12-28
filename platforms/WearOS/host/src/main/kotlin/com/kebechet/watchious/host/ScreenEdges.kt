@@ -168,13 +168,14 @@ internal fun EdgesScreenScaffold(
 }
 
 // A page without a List or ScrollView: the edges around its content, which doesn't scroll, and so keeps clear of the
-// edge button.
+// edge button, and over what is behind it.
 @Composable
-internal fun EdgesPage(dispatch: EventDispatch, content: @Composable () -> Unit) {
+internal fun EdgesPage(dispatch: EventDispatch, behind: @Composable () -> Unit = {}, content: @Composable () -> Unit) {
     val hasEdgeButton = LocalScreenEdges.current.toolbar.primary != null
     val screenHeight = LocalWindowInfo.current.containerSize.height
     EdgesScreenScaffold(rememberScrollState(), crown = null, spaceBelowContent = { screenHeight }, dispatch) { padding ->
         val bottom = if (hasEdgeButton) padding.calculateBottomPadding() else 0.dp
+        behind()
         Box(modifier = Modifier.fillMaxSize().padding(bottom = bottom)) {
             content()
         }

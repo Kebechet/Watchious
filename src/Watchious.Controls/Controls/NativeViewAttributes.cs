@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Components.Rendering;
 namespace Watchious.Controls;
 
 /// <summary>
-/// What a NativeView sends to its SwiftUI view and its composable, as text, and the events that they send back.
+/// What a NativeView or a NativePart sends to the SwiftUI view and the composable, as text, and the events that they send back.
 /// </summary>
 [Experimental("WATCHIOUS032", UrlFormat = "https://github.com/Kebechet/Watchious/blob/main/docs/troubleshooting.md#watchious032")]
 public sealed class NativeViewAttributes
@@ -13,13 +13,13 @@ public sealed class NativeViewAttributes
     // The hosts add it too, so that a name never means one of a View's own attributes, also not one that a later version adds.
     private const string Prefix = "Native.";
 
-    private readonly NativeView _view;
+    private readonly ComponentBase _control;
     private readonly RenderTreeBuilder _builder;
     private int _sequence;
 
-    internal NativeViewAttributes(NativeView view, RenderTreeBuilder builder, int firstSequence)
+    internal NativeViewAttributes(ComponentBase control, RenderTreeBuilder builder, int firstSequence)
     {
-        _view = view;
+        _control = control;
         _builder = builder;
         _sequence = firstSequence;
     }
@@ -63,7 +63,7 @@ public sealed class NativeViewAttributes
     /// <param name="handler">What to do then. It gets the value that the native view sent.</param>
     public void AddEvent(string name, Func<NativeEventArgs, Task> handler)
     {
-        AddEvent(name, EventCallback.Factory.Create(_view, handler));
+        AddEvent(name, EventCallback.Factory.Create(_control, handler));
     }
 
     /// <summary>Adds an event that the native view can raise, for a parameter of the control.</summary>

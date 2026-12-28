@@ -1,0 +1,156 @@
+# A native view whose parts come, change and go, between other controls and on the whole screen.
+> AwAAAAsAAAAAAQEAAAAPAAAATmF2aWdhdGlvblN0YWNrBQEAAAAEAAAAYmFjawEAAAAAAAAAAQIAAAAEAAAAUGFnZQMCAAAABQAAAFJvdXRlAQAAAC8IAQAAAAAAAAACAAAACAAAAAAAAAAAAQAAAAEEAAAABQAAAExhYmVsAwQAAAAFAAAAU3R5bGUEAAAAQm9keQIFAAAABwAAAEJhdHRlcnkIBAAAAAAAAAAFAAAACAIAAAAAAAAABAAAAAEGAAAACgAAAE5hdGl2ZVZpZXcDBgAAAAgAAABWaWV3TmFtZQUAAABNZXRlcgMGAAAACwAAAEZpbGxzU2NyZWVuBAAAAHRydWUDBgAAAAsAAABOYXRpdmUuVGV4dAQAAAA4MCAlAwYAAAAMAAAATmF0aXZlLkxldmVsAwAAADAuOAMGAAAADQAAAE5hdGl2ZS5Jc0JvbGQFAAAAZmFsc2UIAgAAAAEAAAAGAAAAAQcAAAAKAAAATmF0aXZlUGFydAMHAAAACAAAAFBhcnROYW1lBAAAAE1hcmsDBwAAAA8AAABOYXRpdmUuUG9zaXRpb24DAAAAMC4yBQcAAAANAAAATmF0aXZlLmNob3NlbgIAAAAAAAAACAYAAAAAAAAABwAAAAEIAAAACgAAAE5hdGl2ZVBhcnQDCAAAAAgAAABQYXJ0TmFtZQQAAABNYXJrAwgAAAAPAAAATmF0aXZlLlBvc2l0aW9uAwAAADAuNQgGAAAAAQAAAAgAAAABCQAAAAoAAABOYXRpdmVQYXJ0AwkAAAAIAAAAUGFydE5hbWUEAAAATWFyawMJAAAADwAAAE5hdGl2ZS5Qb3NpdGlvbgEAAAAxAwkAAAAQAAAATmF0aXZlLk1hcmtDb2xvcgUAAABFcnJvcggGAAAAAgAAAAkAAAA=
+  Reset
+  CreateElement 1 NavigationStack
+  SetEvent 1 back=1
+  CreateElement 2 Page
+  SetAttribute 2 Route=/
+  InsertChild 1[0] 2
+  InsertChild 0[0] 1
+  CreateElement 4 Label
+  SetAttribute 4 Style=Body
+  CreateText 5 "Battery"
+  InsertChild 4[0] 5
+  InsertChild 2[0] 4
+  CreateElement 6 NativeView
+  SetAttribute 6 ViewName=Meter
+  SetAttribute 6 FillsScreen=true
+  SetAttribute 6 Native.Text=80 %
+  SetAttribute 6 Native.Level=0.8
+  SetAttribute 6 Native.IsBold=false
+  InsertChild 2[1] 6
+  CreateElement 7 NativePart
+  SetAttribute 7 PartName=Mark
+  SetAttribute 7 Native.Position=0.2
+  SetEvent 7 Native.chosen=2
+  InsertChild 6[0] 7
+  CreateElement 8 NativePart
+  SetAttribute 8 PartName=Mark
+  SetAttribute 8 Native.Position=0.5
+  InsertChild 6[1] 8
+  CreateElement 9 NativePart
+  SetAttribute 9 PartName=Mark
+  SetAttribute 9 Native.Position=1
+  SetAttribute 9 Native.MarkColor=Error
+  InsertChild 6[2] 9
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       4 Label Style="Body"
+|         5 #text "Battery"
+|       6 NativeView FillsScreen="true" Native.IsBold="false" Native.Level="0.8" Native.Text="80 %" ViewName="Meter"
+|         7 NativePart Native.Position="0.2" PartName="Mark" @Native.chosen=2
+|         8 NativePart Native.Position="0.5" PartName="Mark"
+|         9 NativePart Native.MarkColor="Error" Native.Position="1" PartName="Mark"
+> AwAAAAkGAAAAAQAAAAMHAAAADwAAAE5hdGl2ZS5Qb3NpdGlvbgMAAAAwLjQ=
+  RemoveChild 6[1]
+  SetAttribute 7 Native.Position=0.4
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       4 Label Style="Body"
+|         5 #text "Battery"
+|       6 NativeView FillsScreen="true" Native.IsBold="false" Native.Level="0.8" Native.Text="80 %" ViewName="Meter"
+|         7 NativePart Native.Position="0.4" PartName="Mark" @Native.chosen=2
+|         9 NativePart Native.MarkColor="Error" Native.Position="1" PartName="Mark"
+> AwAAAAkCAAAAAAAAAAkCAAAAAAAAAAEKAAAACgAAAE5hdGl2ZVZpZXcDCgAAAAgAAABWaWV3TmFtZQUAAABNZXRlcgMKAAAACwAAAEZpbGxzU2NyZWVuBAAAAHRydWUDCgAAAAsAAABOYXRpdmUuVGV4dAQAAAA4MCAlAwoAAAAMAAAATmF0aXZlLkxldmVsAwAAADAuOAMKAAAADQAAAE5hdGl2ZS5Jc0JvbGQFAAAAZmFsc2UIAgAAAAAAAAAKAAAAAQsAAAAKAAAATmF0aXZlUGFydAMLAAAACAAAAFBhcnROYW1lBAAAAE1hcmsDCwAAAA8AAABOYXRpdmUuUG9zaXRpb24DAAAAMC40BQsAAAANAAAATmF0aXZlLmNob3NlbgMAAAAAAAAACAoAAAAAAAAACwAAAA==
+  RemoveChild 2[0]
+  RemoveChild 2[0]
+  CreateElement 10 NativeView
+  SetAttribute 10 ViewName=Meter
+  SetAttribute 10 FillsScreen=true
+  SetAttribute 10 Native.Text=80 %
+  SetAttribute 10 Native.Level=0.8
+  SetAttribute 10 Native.IsBold=false
+  InsertChild 2[0] 10
+  CreateElement 11 NativePart
+  SetAttribute 11 PartName=Mark
+  SetAttribute 11 Native.Position=0.4
+  SetEvent 11 Native.chosen=3
+  InsertChild 10[0] 11
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       10 NativeView FillsScreen="true" Native.IsBold="false" Native.Level="0.8" Native.Text="80 %" ViewName="Meter"
+|         11 NativePart Native.Position="0.4" PartName="Mark" @Native.chosen=3
+> AwAAAAENAAAACwAAAFRvb2xiYXJJdGVtAw0AAAAEAAAAVGV4dAgAAABTZXR0aW5ncwMNAAAABAAAAEljb24IAAAAU2V0dGluZ3MDDQAAAAkAAABQbGFjZW1lbnQLAAAAVG9wVHJhaWxpbmcFDQAAAAUAAABjbGljawQAAAAAAAAACAIAAAABAAAADQAAAAEOAAAACwAAAFRvb2xiYXJJdGVtAw4AAAAEAAAAVGV4dAQAAABMZXNzAw4AAAAJAAAAUGxhY2VtZW50BgAAAEJvdHRvbQUOAAAABQAAAGNsaWNrBQAAAAAAAAAIAgAAAAIAAAAOAAAAAQ8AAAAKAAAATmF0aXZlUGFydAMPAAAACAAAAFBhcnROYW1lBAAAAE1hcmsDDwAAAA8AAABOYXRpdmUuUG9zaXRpb24DAAAAMC45CAIAAAADAAAADwAAAA==
+  CreateElement 13 ToolbarItem
+  SetAttribute 13 Text=Settings
+  SetAttribute 13 Icon=Settings
+  SetAttribute 13 Placement=TopTrailing
+  SetEvent 13 click=4
+  InsertChild 2[1] 13
+  CreateElement 14 ToolbarItem
+  SetAttribute 14 Text=Less
+  SetAttribute 14 Placement=Bottom
+  SetEvent 14 click=5
+  InsertChild 2[2] 14
+  CreateElement 15 NativePart
+  SetAttribute 15 PartName=Mark
+  SetAttribute 15 Native.Position=0.9
+  InsertChild 2[3] 15
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       10 NativeView FillsScreen="true" Native.IsBold="false" Native.Level="0.8" Native.Text="80 %" ViewName="Meter"
+|         11 NativePart Native.Position="0.4" PartName="Mark" @Native.chosen=3
+|       13 ToolbarItem Icon="Settings" Placement="TopTrailing" Text="Settings" @click=4
+|       14 ToolbarItem Placement="Bottom" Text="Less" @click=5
+|       15 NativePart Native.Position="0.9" PartName="Mark"
+> AwAAAAEQAAAACwAAAFRvb2xiYXJJdGVtAxAAAAAEAAAAVGV4dAQAAABTYXZlBRAAAAAFAAAAY2xpY2sGAAAAAAAAAAgCAAAABAAAABAAAAA=
+  CreateElement 16 ToolbarItem
+  SetAttribute 16 Text=Save
+  SetEvent 16 click=6
+  InsertChild 2[4] 16
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       10 NativeView FillsScreen="true" Native.IsBold="false" Native.Level="0.8" Native.Text="80 %" ViewName="Meter"
+|         11 NativePart Native.Position="0.4" PartName="Mark" @Native.chosen=3
+|       13 ToolbarItem Icon="Settings" Placement="TopTrailing" Text="Settings" @click=4
+|       14 ToolbarItem Placement="Bottom" Text="Less" @click=5
+|       15 NativePart Native.Position="0.9" PartName="Mark"
+|       16 ToolbarItem Text="Save" @click=6
+> AwAAAAkCAAAAAAAAAAkCAAAAAAAAAAkCAAAAAAAAAAkCAAAAAAAAAAkCAAAAAAAAAAERAAAACgAAAE5hdGl2ZVZpZXcDEQAAAAgAAABWaWV3TmFtZQUAAABNZXRlcgMRAAAADQAAAEhlaWdodFJlcXVlc3QCAAAAODADEQAAAAsAAABOYXRpdmUuVGV4dAQAAAA4MCAlAxEAAAAMAAAATmF0aXZlLkxldmVsAwAAADAuOAMRAAAADQAAAE5hdGl2ZS5Jc0JvbGQFAAAAZmFsc2UIAgAAAAAAAAARAAAAARIAAAAKAAAATmF0aXZlUGFydAMSAAAACAAAAFBhcnROYW1lBAAAAE1hcmsDEgAAAA8AAABOYXRpdmUuUG9zaXRpb24DAAAAMC40CBEAAAAAAAAAEgAAAA==
+  RemoveChild 2[0]
+  RemoveChild 2[0]
+  RemoveChild 2[0]
+  RemoveChild 2[0]
+  RemoveChild 2[0]
+  CreateElement 17 NativeView
+  SetAttribute 17 ViewName=Meter
+  SetAttribute 17 HeightRequest=80
+  SetAttribute 17 Native.Text=80 %
+  SetAttribute 17 Native.Level=0.8
+  SetAttribute 17 Native.IsBold=false
+  InsertChild 2[0] 17
+  CreateElement 18 NativePart
+  SetAttribute 18 PartName=Mark
+  SetAttribute 18 Native.Position=0.4
+  InsertChild 17[0] 18
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       17 NativeView HeightRequest="80" Native.IsBold="false" Native.Level="0.8" Native.Text="80 %" ViewName="Meter"
+|         18 NativePart Native.Position="0.4" PartName="Mark"
+> AwAAAAkCAAAAAAAAAAETAAAABAAAAExpc3QIAgAAAAAAAAATAAAAARQAAAAKAAAATmF0aXZlVmlldwMUAAAACAAAAFZpZXdOYW1lBQAAAE1ldGVyAxQAAAALAAAARmlsbHNTY3JlZW4EAAAAdHJ1ZQMUAAAACwAAAE5hdGl2ZS5UZXh0BAAAADgwICUDFAAAAAwAAABOYXRpdmUuTGV2ZWwDAAAAMC44AxQAAAANAAAATmF0aXZlLklzQm9sZAUAAABmYWxzZQgTAAAAAAAAABQAAAABFQAAAAoAAABOYXRpdmVQYXJ0AxUAAAAIAAAAUGFydE5hbWUEAAAATWFyawMVAAAADwAAAE5hdGl2ZS5Qb3NpdGlvbgMAAAAwLjQIFAAAAAAAAAAVAAAA
+  RemoveChild 2[0]
+  CreateElement 19 List
+  InsertChild 2[0] 19
+  CreateElement 20 NativeView
+  SetAttribute 20 ViewName=Meter
+  SetAttribute 20 FillsScreen=true
+  SetAttribute 20 Native.Text=80 %
+  SetAttribute 20 Native.Level=0.8
+  SetAttribute 20 Native.IsBold=false
+  InsertChild 19[0] 20
+  CreateElement 21 NativePart
+  SetAttribute 21 PartName=Mark
+  SetAttribute 21 Native.Position=0.4
+  InsertChild 20[0] 21
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       19 List
+|         20 NativeView FillsScreen="true" Native.IsBold="false" Native.Level="0.8" Native.Text="80 %" ViewName="Meter"
+|           21 NativePart Native.Position="0.4" PartName="Mark"
