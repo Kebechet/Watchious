@@ -11,13 +11,18 @@ internal sealed class SimulatedDailyTotals(ISimulatedWatch watch) : IDailyTotals
     private const double EarlierDistance = 2_100;
     private const double EarlierFloors = 4;
     // In kilocalories, for a step and, on Wear OS, for a minute without any activity.
-    private const double StepEnergy = 0.04;
+    public const double StepEnergy = 0.04;
     private const double BasalRate = 1.2;
 
     private static readonly TimeSpan CountInterval = TimeSpan.FromSeconds(1);
 
     private readonly Lock _lock = new();
     private IDisposable? _counting;
+
+    public static double GetSteps(ISimulatedWatch watch)
+    {
+        return Math.Floor(EarlierSteps + watch.ReadUser().Steps);
+    }
 
     public Task<IReadOnlyCollection<DailyTotal>> GetSupportedAsync()
     {

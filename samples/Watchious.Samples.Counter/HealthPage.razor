@@ -1,0 +1,120 @@
+@page "/health"
+@inherits PageBase
+@using System.Globalization
+@using Kebechet.Types.Health.Enums
+@using Kebechet.Types.Health.Models
+@using Kebechet.Types.Health.Models.Metrics
+@inject IHealthService Health
+@inject IDeviceInfo DeviceInfo
+
+@* What an Apple Watch keeps in Health. Wear OS keeps nothing on the watch. *@
+<List>
+    @if (isWearOS)
+    {
+        <Label>A Wear OS watch keeps no history. The phone does, in Health Connect.</Label>
+    }
+    else
+    {
+        @if (days.Count > 0)
+        {
+            <Section Header="Steps">
+                <Chart Description="@($"Steps of the last days, today {days[^1].Value:N0}")">
+                    <BarMark Items="days" X="day => day.StartTime.Date" Y="day => day.Value" Fill="Colors.SteelBlue" />
+                </Chart>
+            </Section>
+        }
+        <Section Header="Last night">
+            <Label>Asleep: @Format(hoursAsleep, "F1") h</Label>
+            <Label>Resting heart rate: @Format(restingHeartRate, "F0")</Label>
+        </Section>
+        <Section Header="Rings">
+            <Label>Move: @Format(rings?.EnergyBurned ?? rings?.MoveMinutes, "F0") of @Format(rings?.EnergyBurnedGoal ?? rings?.MoveMinutesGoal, "F0")</Label>
+            <Label>Exercise: @Format(rings?.ExerciseMinutes, "F0") of @Format(rings?.ExerciseMinutesGoal, "F0")</Label>
+            <Label>Stand: @Format(rings?.StandHours, "F0") of @Format(rings?.StandHoursGoal, "F0")</Label>
+        </Section>
+        <Section Header="Save" Footer="@status">
+            <Button Text="Mindful minute" OnClick="SaveMindfulMinuteAsync" />
+            <Button Text="Glass of water" OnClick="SaveWaterAsync" />
+            <Button Text="I feel calm" OnClick="SaveCalmAsync" />
+        </Section>
+    }
+</List>
+
+@code {
+    private static readonly Type[] Used =
+    [
+        typeof(StepsDto), typeof(SleepDto), typeof(RestingHeartRateDto), typeof(ActivityRingsDto),
+        typeof(MindfulSessionWriteData), typeof(HydrationWriteData), typeof(StateOfMindWriteData),
+    ];
+
+    private IReadOnlyList<AggregatedResult> days = [];
+    private ActivityRingsDto? rings;
+    private double? hoursAsleep;
+    private double? restingHeartRate;
+    private bool isWearOS;
+    private string status = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        Title = "Health";
+        isWearOS = DeviceInfo.Platform == WatchPlatform.WearOS;
+        if (isWearOS)
+        {
+            return;
+        }
+
+        await Health.RequestPermissions(Used);
+        await ReadAsync();
+    }
+
+    private async Task ReadAsync()
+    {
+        var today = DateTime.Today;
+        var week = HealthTimeRange.FromDateTime(today.AddDays(-6), DateTime.Now);
+        // The watch and the iPhone both count the steps, and only the sum of Health counts each once.
+        var steps = await Health.GetAggregatedHealthDataByCalendarPeriod<StepsDto>(week, CalendarUnit.Day, 1, TimeZoneInfo.Local);
+        days = steps.Buckets;
+
+        var night = HealthTimeRange.FromDateTime(today.AddHours(-6), DateTime.Now);
+        var sleep = await Health.GetHealthData<SleepDto>(night);
+        // Two apps may have recorded the same night.
+        hoursAsleep = sleep.Records
+            .Where(part => part.Stage is not (SleepStage.InBed or SleepStage.Awake))
+            .GroupBy(part => part.DataOrigin)
+            .Select(app => (double?)app.Sum(part => (part.EndTime - part.StartTime).TotalHours))
+            .Max();
+
+        var restingHeartRates = await Health.GetHealthData<RestingHeartRateDto>(week);
+        restingHeartRate = restingHeartRates.Records.LastOrDefault()?.BeatsPerMinute;
+
+        var allRings = await Health.GetHealthData<ActivityRingsDto>(HealthTimeRange.FromDateTime(today, DateTime.Now));
+        rings = allRings.Records.LastOrDefault();
+    }
+
+    private Task SaveMindfulMinuteAsync()
+    {
+        return SaveAsync(new MindfulSessionWriteData { StartTime = DateTimeOffset.Now.AddMinutes(-1), EndTime = DateTimeOffset.Now });
+    }
+
+    private Task SaveWaterAsync()
+    {
+        return SaveAsync(new HydrationWriteData { Timestamp = DateTimeOffset.Now, Volume = 0.25 });
+    }
+
+    private Task SaveCalmAsync()
+    {
+        return SaveAsync(new StateOfMindWriteData { Timestamp = DateTimeOffset.Now, Valence = 0.5, Labels = [StateOfMindLabel.Calm] });
+    }
+
+    private async Task SaveAsync<TDto>(TDto item)
+        where TDto : IHealthWritable
+    {
+        var result = await Health.WriteHealthData(item);
+        status = result.IsSuccess ? "Saved in Health." : $"Not saved: {result.ErrorException?.Message ?? result.Error.ToString()}";
+    }
+
+    private static string Format(double? value, string format)
+    {
+        return value?.ToString(format, CultureInfo.CurrentCulture) ?? "--";
+    }
+}

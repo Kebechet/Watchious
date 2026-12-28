@@ -10,6 +10,7 @@ on Apple Watch and native Compose on Wear OS, and the app's C# runs on the watch
 
 What a watch app does with health data: permissions, live workouts with heart rate, calories, distance, pace and route, the
 heart rate without a workout, and today's steps, distance, floors and energy, with HealthKit on watchOS and Health Services on Wear OS.
+On an Apple Watch also what it keeps in Health: the steps of the last days, sleep, the rings, mindful sessions and more.
 It has [Kebechet.Maui.Health](https://github.com/Kebechet/Maui.Health)'s service names
 (`IHealthService`, `Activity.Start/Pause/Resume/End`) and its types, from the MAUI-free `Kebechet.Types.Health`
 (`WorkoutDto`, `HeartRateDto`, `ActivityType`, `WorkoutSession`...), so a watch workout reaches a phone app that uses
@@ -334,6 +335,86 @@ on the screen. `Today.Get` returns them once, for a complication or a notificati
   wasn't asked.
 - After midnight `Day` is the new day, and the totals start again.
 
+## What an Apple Watch keeps in Health
+
+An Apple Watch keeps records: steps, heart rates, the last nights, the rings. `Health` reads them, adds them up and saves
+new ones, with the method names and results of Kebechet.Maui.Health.
+
+⚠️ **Not on Wear OS.** A Wear OS watch keeps no such records. The phone does, in Health Connect, so all of these methods throw
+`FeatureNotSupportedException` there. For today's steps on both watches there is [`Health.Today`](#what-the-user-did-today).
+
+```csharp
+var today = DateTime.Today;
+var week = HealthTimeRange.FromDateTime(today.AddDays(-6), DateTime.Now);
+
+// One question for all that the page needs. Without it, each method asks for its own type.
+await Health.RequestPermissions([typeof(StepsDto), typeof(SleepDto), typeof(MindfulSessionWriteData)]);
+
+var steps = await Health.GetAggregatedHealthDataByCalendarPeriod<StepsDto>(week, CalendarUnit.Day, 1, TimeZoneInfo.Local);
+foreach (var day in steps.Buckets)
+{
+    Console.WriteLine($"{day.StartTime:d}: {day.Value}");
+}
+
+var night = HealthTimeRange.FromDateTime(today.AddHours(-6), DateTime.Now);
+var sleep = await Health.GetHealthData<SleepDto>(night);
+var deep = sleep.Records.Where(part => part.Stage == SleepStage.Deep);
+```
+
+| Type | A record | `GetAggregated…` |
+|---|---|---|
+| `StepsDto`, `ActiveCaloriesBurnedDto`, `HydrationDto` | steps, active energy or water of a time | the sum |
+| `HeartRateDto`, `RestingHeartRateDto`, `OxygenSaturationDto`, `Vo2MaxDto` | one measurement | the average |
+| `HeartRateVariabilityDto` | one measurement, as the SDNN in milliseconds | |
+| `SleepDto` | one phase of a night, with its `Stage` | |
+| `MindfulSessionDto` | one session | |
+| `StateOfMindDto` | an emotion or the mood of a day: how pleasant, in which words, and why | |
+| `ActivityRingsDto` | the three rings of a day, with their goals | |
+
+Any other type throws `NotSupportedException`, which names these.
+
+- ⚠️ **Add steps up with `GetAggregatedHealthData`, not with the records.** The watch and the iPhone both record them, and only
+  Health's own sum counts each step once.
+- ⚠️ **The watch deletes old records to save space.** `GetEarliestAccessibleDateTime<SleepDto>()` tells from when on the app can
+  read a type. For a longer history the iPhone app reads its own Health and sends the result.
+- Several apps may have recorded the same night. `DataOrigin` is the app's bundle id.
+- The parts of `…ByInterval` and `…ByCalendarPeriod` begin at midnight in the time zone that you pass. A part without any record
+  is missing.
+
+A result has an `Error` instead of throwing. ⚠️ HealthKit doesn't tell when the user refused a read: the result then has no
+records, as if there were none. `ReadHealthDataError.PermissionDenied` means that the user wasn't asked, which happens only with
+`shouldCheckPermissions: false`.
+
+### Saving
+
+```csharp
+var result = await Health.WriteHealthData(new MindfulSessionWriteData { StartTime = started, EndTime = DateTimeOffset.Now });
+if (!result.IsSuccess)
+{
+    message = "Not saved in Health.";
+}
+```
+
+`MindfulSessionWriteData`, `HydrationWriteData` (`Volume` in liters) and `StateOfMindWriteData` can be saved, one or a list.
+They come to the iPhone's Health app by themselves. When the user refused, the result's error is
+`WriteHealthDataError.PermissionDenied`.
+
+A state of mind has a `Valence` from −1 (very unpleasant) to 1 (very pleasant), and may have words and reasons:
+
+```csharp
+await Health.WriteHealthData(new StateOfMindWriteData
+{
+    Timestamp = DateTimeOffset.Now,
+    Valence = 0.5,
+    Labels = [StateOfMindLabel.Calm],
+    Associations = [StateOfMindAssociation.Fitness],
+});
+```
+
+⚠️ `Kebechet.Types.Health` has no types yet for sleep, mindful sessions, a state of mind, the rings and some others, so they
+come from `Watchious.Health` for now. They will move there (https://github.com/Kebechet/Watchious/issues/394), which changes an
+app's `using`.
+
 ## When a workout ends
 
 ⚠️ Not only when the app calls `Activity.End()`. Another app may start a workout, and a watch runs one at a time; the user may
@@ -438,8 +519,8 @@ watchOS starts the iPhone app in the background and gives it a session of its ow
 
 `RequestPermissions` asks for `HealthDataType.ExerciseSession` (workouts, with all that they measure), `HeartRate`,
 `ActiveCaloriesBurned` and `Steps`. Any other type throws `HealthDataTypeNotSupportedException`, in the desktop preview too.
-Workouts are all that the package saves, so writing another type is `Unavailable`. Today's totals have
-[a question of their own](#what-the-user-did-today).
+Workouts are all that it can ask to save, so writing another type is `Unavailable`. Today's totals have
+[a question of their own](#what-the-user-did-today), and so has [what an Apple Watch keeps in Health](#what-an-apple-watch-keeps-in-health).
 
 ```csharp
 var result = await Health.RequestPermissions(
@@ -480,6 +561,7 @@ page shows:
 - `Permissions` on the page is the user's answer, also when they refuse. As on the watches, nothing is allowed before the app asks.
 - As an Apple Watch it gives live heart rates only during a workout, and otherwise one every five minutes.
 - Today's totals begin with 3,000 steps from before the app started. The page's user adds to them with each step, and to the floors never.
+- As an Apple Watch it has made-up records of the last week, the same ones at each start, and keeps what the app saves until it ends.
 - An `IHeartRateHandler` gets a minute of heart rates every minute, much more often than on a watch.
 - A workout ends with the app, so what the app does after a restart needs an emulator or a watch, and so does
   `WorkoutOptions.MirrorToPhone`.

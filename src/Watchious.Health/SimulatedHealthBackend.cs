@@ -38,6 +38,7 @@ internal sealed class SimulatedHealthBackend(ISimulatedWatch watch, IPermissions
 
     private readonly Lock _lock = new();
     private readonly SimulatedDailyTotals _today = new(watch);
+    private readonly SimulatedHealthRecords _records = new(watch, appInfo.PackageName);
     private volatile IDisposable? _workout;
     private IReadOnlyCollection<WorkoutMetric> _metrics = [];
     private bool _isPaused;
@@ -64,6 +65,8 @@ internal sealed class SimulatedHealthBackend(ISimulatedWatch watch, IPermissions
     public IHeartRateBackend HeartRate => this;
 
     public IDailyTotalsBackend Today => _today;
+
+    public IHealthRecordsBackend? Records => watch.IsAppleWatch ? _records : null;
 
     public Action<double, DateTimeOffset>? HeartRateReceived { get; set; }
 
