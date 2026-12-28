@@ -648,6 +648,10 @@ grep -q 'AddComplication<StepsComplication>' "$page_program" && grep -q 'AddGlan
 add_to_project "$WORK_ABS/MyWatchApp/MyWatchApp.csproj" "$(page_block xml 'WatchiousComplication Include="steps" Title')"
 add_to_project "$WORK_ABS/MyWatchApp/MyWatchApp.csproj" "$(page_block xml 'WatchiousGlanceCard Include="steps" Title')"
 add_to_project "$WORK_ABS/MyWatchApp/MyWatchApp.csproj" "$(page_block xml 'WatchiousAppIntent Include="add_steps" Title')"
+add_to_project "$WORK_ABS/MyWatchApp/MyWatchApp.csproj" "
+  <ItemGroup Condition=\"'\$(PhraseOfTheTest)' == 'true'\">
+    <WatchiousAppIntent Update=\"add_steps\" Phrases=\"Add steps\" />
+  </ItemGroup>"
 cat > "$WORK_ABS/MyWatchApp/MapPage.razor" <<'EOF_PAGE'
 @page "/map"
 @using Watchious.Controls.Maps
@@ -921,6 +925,13 @@ if [ "$WATCHOS" != true ]; then
     "$aapt2" dump resources "$apk" | tr -d '\r' | grep -F watchious_card_steps_preview > /dev/null \
         || fail "the build didn't draw the picture of the card of docs/system-integration.md for the watch's list of Tiles."
     echo "== docs/system-integration.md: its complication, card, Tile, ongoing activity and handler compile, and are in the manifest"
+    intents="$(find "$WORK_ABS/MyWatchApp/obj/Debug" -name AppIntents.g.swift | head -1)"
+    [ -n "$intents" ] && grep -q 'struct AppIntent_add_steps: AppIntent' "$intents" && grep -q 'struct AppIntent_show_week: AppIntent' "$intents" \
+        && grep -qF '"Add steps in \(.applicationName)", "Add 100 steps in \(.applicationName)"' "$intents" \
+        || fail "the build wrote no Swift for the app intents of docs/system-integration.md (${intents:-none})."
+    expect_failure watchious045 'error WATCHIOUS045: Watchious: The phrase "Add steps" of the WatchiousAppIntent add_steps needs {app} once' \
+        "$DOTNET" msbuild "$WORK/MyWatchApp/MyWatchApp.csproj" -nologo -t:_WatchiousWriteAppIntents -p:TargetFramework=$FRAMEWORK-android -p:PhraseOfTheTest=true
+    echo "== docs/system-integration.md: the build writes the Swift of its app intents, and WATCHIOUS045 for a phrase without the app's name"
     grep -q 'MapPage\.razor(5,.*warning WATCHIOUS013: Map\.IsShowingUser' "$LOGS/system-integration.log" \
         && grep -q 'warning WATCHIOUS044' "$LOGS/system-integration.log" \
         || fail "the build doesn't warn about a map that shows the user without the location's text, or about its missing key (log: $LOGS/system-integration.log)."
@@ -1138,13 +1149,56 @@ EOF
         && codesign --verify --strict "$widgets" && codesign --verify --strict "$app_bundle" \
         || fail "the watchOS app doesn't have the signed widget extension of docs/system-integration.md: $(ls "$app_bundle/PlugIns" 2>&1)"
     echo "== docs/system-integration.md: its widget compiles, and is in the watchOS app"
-    # Its complication and its card are in another app. Building the whole of that one would take minutes more.
+    # Its complication and its card are in another app. Building the whole of that one would take minutes more. It gets a widget that the
+    # user configures too, for which the watch needs App Intents metadata.
+    mkdir -p "$WORK_ABS/MyWatchApp/Platforms/watchOS/City"
+    cat > "$WORK_ABS/MyWatchApp/Platforms/watchOS/City/CityWidget.swift" <<'EOF_WIDGET'
+import AppIntents
+import SwiftUI
+import WidgetKit
+
+struct SelectCity: WidgetConfigurationIntent {
+    static let title: LocalizedStringResource = "Select a city"
+    @Parameter(title: "City", default: "Bratislava") var city: String
+}
+
+struct CityEntry: TimelineEntry {
+    let date: Date
+    let city: String
+}
+
+struct CityProvider: AppIntentTimelineProvider {
+    func placeholder(in context: Context) -> CityEntry { CityEntry(date: .now, city: "-") }
+    func snapshot(for configuration: SelectCity, in context: Context) async -> CityEntry { CityEntry(date: .now, city: configuration.city) }
+    func timeline(for configuration: SelectCity, in context: Context) async -> Timeline<CityEntry> {
+        Timeline(entries: [await snapshot(for: configuration, in: context)], policy: .never)
+    }
+    func recommendations() -> [AppIntentRecommendation<SelectCity>] { [AppIntentRecommendation(intent: SelectCity(), description: "Bratislava")] }
+}
+
+@main
+struct CityWidget: Widget {
+    var body: some WidgetConfiguration {
+        AppIntentConfiguration(kind: "city", intent: SelectCity.self, provider: CityProvider()) { entry in
+            Text(entry.city).containerBackground(.blue, for: .widget)
+        }
+    }
+}
+EOF_WIDGET
+    add_to_project "$WORK_ABS/MyWatchApp/MyWatchApp.csproj" '
+  <ItemGroup>
+    <WatchiousWatchOSExtension Include="Platforms/watchOS/City" />
+  </ItemGroup>'
     run glance-watchos "$DOTNET" build "$WORK/MyWatchApp/MyWatchApp.csproj" -f $FRAMEWORK-watchos -t:_WatchiousBuildExtensions -nologo
     glance="$(find "$WORK_ABS/MyWatchApp/obj" -name 'Glance.appex' -type d | head -1)"
     [ -n "$glance" ] && [ -x "$glance/Glance" ] \
         && [ "$(plutil -convert json -o - "$glance/en.lproj/Localizable.strings" | tr ',' '\n' | grep -cE '"(complications|cards)\.steps\.title" ?: ?"Steps"')" = 2 ] \
         || fail "the complication and the card of docs/system-integration.md have no widget extension for watchOS (log: $LOGS/glance-watchos.log): $(ls -R "$glance" 2>&1)"
     echo "== docs/system-integration.md: the build writes and compiles the widget extension of its complication and its card"
+    city="$(find "$WORK_ABS/MyWatchApp/obj" -name 'City.appex' -type d | head -1)"
+    grep -q SelectCity "$city/Metadata.appintents/extract.actionsdata" \
+        || fail "the extension with a widget that the user configures has no App Intents metadata (log: $LOGS/glance-watchos.log): $(ls -R "$city" 2>&1)"
+    echo "== a widget that the user configures: its extension has the App Intents metadata"
     xcrun assetutil --info "$app_bundle/Assets.car" 2>/dev/null | grep '"Name" : "AppIcon"' > /dev/null \
         || fail "the watchOS app's Assets.car has no AppIcon: the template's WatchiousAppIcon wasn't drawn."
     echo "== watchOS app icon: drawn from the WatchiousAppIcon"

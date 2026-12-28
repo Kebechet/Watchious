@@ -475,7 +475,8 @@ same place:
 ### While it runs
 
 The watch starts a closed app for it, with all of its services. Each run has a scope of its own, and its class is created anew. It doesn't
-run on the thread that draws the pages, so a page that shows the same data updates itself through `InvokeAsync`, as after any other event. ⚠️ One without `OpensApp` runs in the background, where the watch ends it
+run on the thread that draws the pages, so a page that shows the same data updates itself through `InvokeAsync`, as after any other
+event. ⚠️ One without `OpensApp` runs in the background, where the watch ends it
 [after 30 seconds](https://developer.apple.com/documentation/appintents/longrunningintent).
 
 ### Trying it
