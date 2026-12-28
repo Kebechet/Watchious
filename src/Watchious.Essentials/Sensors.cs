@@ -208,6 +208,44 @@ public sealed class BarometerChangedEventArgs(BarometerData reading) : EventArgs
     public BarometerData Reading { get; } = reading;
 }
 
+/// <summary>
+/// What an accelerometer feels, taken apart: gravity, and what the wrist does (MAUI has only the sum of both, IAccelerometer).
+/// CMDeviceMotion on watchOS, the gravity and linear acceleration sensors on Wear OS.
+/// </summary>
+public interface IDeviceMotion
+{
+    /// <summary>Whether the watch has the sensors for it.</summary>
+    bool IsSupported { get; }
+
+    /// <summary>Whether the sensors are on.</summary>
+    bool IsMonitoring { get; }
+
+    /// <summary>Turns the sensors on.</summary>
+    /// <param name="sensorSpeed">How often they report.</param>
+    /// <exception cref="FeatureNotSupportedException">IsSupported is false.</exception>
+    /// <exception cref="InvalidOperationException">The sensors are already on.</exception>
+    void Start(SensorSpeed sensorSpeed);
+
+    /// <summary>Turns the sensors off.</summary>
+    void Stop();
+
+    /// <summary>A new reading, on the platform's thread; a page updates itself through InvokeAsync.</summary>
+    event EventHandler<DeviceMotionChangedEventArgs>? ReadingChanged;
+}
+
+/// <summary>What the sensors measured, in g, with the axes of IAccelerometer.</summary>
+/// <param name="Gravity">Where up is: (0, 0, 1) for a watch lying flat.</param>
+/// <param name="UserAcceleration">How the user moves the watch: 0 in all directions for one that lies still.</param>
+public readonly record struct DeviceMotionData(Vector3 Gravity, Vector3 UserAcceleration);
+
+/// <summary>What IDeviceMotion.ReadingChanged tells.</summary>
+/// <param name="reading">What the sensors measured.</param>
+public sealed class DeviceMotionChangedEventArgs(DeviceMotionData reading) : EventArgs
+{
+    /// <summary>What the sensors measured.</summary>
+    public DeviceMotionData Reading { get; } = reading;
+}
+
 /// <summary>MAUI Essentials' IOrientationSensor: the watch's rotation in space as a quaternion.</summary>
 public interface IOrientationSensor
 {

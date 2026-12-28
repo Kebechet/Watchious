@@ -1,0 +1,130 @@
+@page "/motion"
+@inherits PageBase
+@implements IDisposable
+@inject IAltimeter Altimeter
+@inject IPedometer Pedometer
+@inject IDeviceMotion Motion
+
+<List>
+    <Section Header="Climb">
+        <Label Style="TextStyle.Title">@Format(altitude?.RelativeAltitude, "F1") m</Label>
+        @if (altitude?.Altitude is not null)
+        {
+            <Label Style="TextStyle.Caption">@Format(altitude.Value.Altitude, "F0") m above the sea (± @Format(altitude.Value.Accuracy, "F0") m)</Label>
+        }
+        <Toggle Text="Measure" IsOn="isMeasuring" IsOnChanged="MeasureAsync" />
+        @if (status.Length > 0)
+        {
+            <Label Style="TextStyle.Caption">@status</Label>
+        }
+    </Section>
+    <Section Header="Walk">
+        <Label>Steps: @(walk?.NumberOfSteps ?? 0)</Label>
+        @if (Pedometer.Metrics.Contains(PedometerMetric.Distance))
+        {
+            <Label>Distance: @Format(walk?.Distance, "F0") m</Label>
+        }
+        @if (Pedometer.Metrics.Contains(PedometerMetric.Floors))
+        {
+            <Label>Floors: @(walk?.FloorsAscended ?? 0) up, @(walk?.FloorsDescended ?? 0) down</Label>
+        }
+        @if (Pedometer.Metrics.Contains(PedometerMetric.Cadence))
+        {
+            <Label>Cadence: @Format(walk?.Cadence, "F0") a minute</Label>
+        }
+        @if (Pedometer.Metrics.Contains(PedometerMetric.Speed))
+        {
+            <Label>Pace: @(walk?.PacePerKilometer?.ToString(@"m\:ss") ?? "-") a km</Label>
+        }
+    </Section>
+    <Section Header="Wrist">
+        <Label>Tilt: @Format(tilt, "F0")°</Label>
+        <Label>Push: @Format(push, "F2") g</Label>
+    </Section>
+</List>
+
+@code {
+    private bool isMeasuring;
+    private string status = "";
+    private AltimeterData? altitude;
+    private PedometerData? walk;
+    private double? tilt;
+    private double? push;
+
+    protected override void OnInitialized()
+    {
+        Title = "Motion";
+        Altimeter.ReadingChanged += OnAltitude;
+        Pedometer.ReadingChanged += OnWalk;
+        Motion.ReadingChanged += OnMotion;
+        if (Motion.IsSupported)
+        {
+            Motion.Start(SensorSpeed.Default);
+        }
+    }
+
+    public void Dispose()
+    {
+        Altimeter.ReadingChanged -= OnAltitude;
+        Pedometer.ReadingChanged -= OnWalk;
+        Motion.ReadingChanged -= OnMotion;
+        Altimeter.Stop();
+        Pedometer.Stop();
+        Motion.Stop();
+    }
+
+    private async Task MeasureAsync(bool isOn)
+    {
+        isMeasuring = isOn;
+        status = "";
+        Altimeter.Stop();
+        Pedometer.Stop();
+        if (!isOn)
+        {
+            return;
+        }
+
+        altitude = null;
+        walk = null;
+        await TryAsync(Altimeter.StartAsync);
+        await TryAsync(Pedometer.StartAsync);
+        isMeasuring = Altimeter.IsMonitoring || Pedometer.IsMonitoring;
+    }
+
+    private async Task TryAsync(Func<Task> start)
+    {
+        try
+        {
+            await start();
+        }
+        catch (Exception exception) when (exception is PermissionException or FeatureNotSupportedException)
+        {
+            status = exception.Message;
+        }
+    }
+
+    private void OnAltitude(object? sender, AltimeterChangedEventArgs e)
+    {
+        altitude = e.Reading;
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    private void OnWalk(object? sender, PedometerChangedEventArgs e)
+    {
+        walk = e.Reading;
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    private void OnMotion(object? sender, DeviceMotionChangedEventArgs e)
+    {
+        var (gravity, movement) = e.Reading;
+        tilt = Math.Acos(Math.Clamp(gravity.Z / gravity.Length(), -1, 1)) * 180 / Math.PI;
+        push = movement.Length();
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    private static string Format(double? value, string format)
+    {
+        return value?.ToString(format) ?? "-";
+    }
+}

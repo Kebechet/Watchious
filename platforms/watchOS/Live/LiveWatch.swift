@@ -9,11 +9,11 @@ enum WatchiousLiveWatch {
     private static let heats = ["Nominal", "Fair", "Serious", "Critical"]
     private static let batteryStates = ["Unknown", "Charging", "Discharging", "Full"]
     private static let accessibilityBits = ["ReduceMotion", "ReduceTransparency", "HighContrast", "ScreenReader"]
-    // Each with how many numbers a reading has.
-    private static let sensors: [(name: String, numbers: Int)] = [
-        ("Accelerometer", 3), ("Gyroscope", 3), ("Magnetometer", 3), ("Compass", 1), ("Barometer", 1), ("OrientationSensor", 4), (pedometer, 1),
+    private static let sensors = [
+        "Accelerometer", "Gyroscope", "Magnetometer", "Compass", "Barometer", "OrientationSensor", pedometer, "Altimeter", "DeviceMotion",
     ]
     private static let pedometer = "Pedometer"
+    private static let pedometerMetrics = ["Steps", "Distance", "Floors", "Cadence", "Speed"]
     private static let sensorIntervals = ["UI": 0.06, "Game": 0.02, "Fastest": 0.01]
     // In metres. Core Location's best is -1.
     private static let accuracies: [String: Double] = ["Lowest": 3000, "Low": 1000, "High": 10, "Best": -1]
@@ -38,7 +38,8 @@ enum WatchiousLiveWatch {
         }
         return permissions
     }()
-    private static let features: [String] = sensors.enumerated().filter { watchiousSensorIsSupported(Int32($0.offset)) == 1 }.map(\.element.name)
+    private static let features: [String] = sensors.enumerated().filter { watchiousSensorIsSupported(Int32($0.offset)) == 1 }.map(\.element)
+        + pedometerMetrics.enumerated().filter { watchiousPedometerMetrics() & (1 << Int32($0.offset)) != 0 }.map { "\(pedometer).\($0.element)" }
         + (watchiousLocationIsSupported() == 1 ? ["Location", "Gps"] : []) + ["Notifications"]
 
     static func start() {
@@ -51,9 +52,9 @@ enum WatchiousLiveWatch {
             { _ in WatchiousLiveConnection.shared.sendWatchSettings() },
             { question, values in WatchiousLiveWatch.receive(position: WatchiousLiveWatch.describe(position: values), for: question) },
             { question, error in WatchiousLiveWatch.receive(locationError: error, for: question) },
-            { sensor, x, y, z, w in
-                let (name, numbers) = WatchiousLiveWatch.sensors[Int(sensor)]
-                WatchiousLiveConnection.shared.send(reading: Array([x, y, z, w].prefix(numbers)), of: name)
+            { sensor, values, count in
+                let numbers = Array(UnsafeBufferPointer(start: values, count: Int(count)))
+                WatchiousLiveConnection.shared.send(reading: numbers, of: WatchiousLiveWatch.sensors[Int(sensor)])
             },
             { token, response in WatchiousLiveWatch.receive(notificationResponse: String(cString: response), token) },
             { _ in },
@@ -169,7 +170,7 @@ enum WatchiousLiveWatch {
     }
 
     private static func sensorNumber(_ arguments: [String: Any]) -> Int32? {
-        sensors.firstIndex { $0.name == arguments["sensor"] as? String }.map(Int32.init)
+        sensors.firstIndex { $0 == arguments["sensor"] as? String }.map(Int32.init)
     }
 
     private static func permissionNumber(_ arguments: [String: Any]) -> Int32 {

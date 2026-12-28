@@ -113,7 +113,9 @@ final class WatchiousLiveConnection: @unchecked Sendable {
                 defer { self.readings = [:] }
                 return (self.sessionId, self.readings)
             }
-            if let id, let body = try? JSONSerialization.data(withJSONObject: ["watch": ["readings": latest]]) {
+            // JSON has no NaN, which stands for a number that the watch doesn't know.
+            let numbers = latest.mapValues { $0.map { $0.isNaN ? NSNull() as Any : $0 } }
+            if let id, let body = try? JSONSerialization.data(withJSONObject: ["watch": ["readings": numbers]]) {
                 self.post(id, body)
             }
         }

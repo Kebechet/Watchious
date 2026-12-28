@@ -79,18 +79,21 @@ public func watchiousTestsSetDimmed(_ isDimmed: Int32) {
 }
 
 private let accelerometer: Int32 = 0
+private let deviceMotion: Int32 = 8
 
-@_cdecl("watchious_tests_simulate_accelerometer")
-public func watchiousTestsSimulateAccelerometer(_ isOn: Int32) {
+@_cdecl("watchious_tests_simulate_motion")
+public func watchiousTestsSimulateMotion(_ isOn: Int32) {
     #if targetEnvironment(simulator)
-    WatchiousSensors.shared.simulated = isOn != 0 ? [accelerometer] : []
+    WatchiousSensors.shared.simulated = isOn != 0 ? [accelerometer, deviceMotion] : []
     #endif
 }
 
-@_cdecl("watchious_tests_report_accelerometer")
-public func watchiousTestsReportAccelerometer(_ x: Double, _ y: Double, _ z: Double) {
+// Of a watch that nobody moves.
+@_cdecl("watchious_tests_report_motion")
+public func watchiousTestsReportMotion(_ x: Double, _ y: Double, _ z: Double) {
     #if targetEnvironment(simulator)
-    WatchiousEssentialsCallbacks.shared.sensor?(accelerometer, x, y, z, 0)
+    reportSensor(accelerometer, x, y, z)
+    reportSensor(deviceMotion, x, y, z, 0, 0, 0)
     #endif
 }
 

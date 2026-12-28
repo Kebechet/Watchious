@@ -312,6 +312,131 @@ internal sealed class WearOSBarometer : IBarometer, IDisposable
     }
 }
 
+// From the air pressure, which needs no permission.
+internal sealed class WearOSAltimeter : IAltimeter, IDisposable
+{
+    private readonly WearOSSensor<double> _sensor;
+    private readonly WatchEvents _events;
+    private readonly TimeProvider _clock;
+    private PressureAltitude _altitude;
+
+    public WearOSAltimeter(Context context, WatchEvents events, TimeProvider clock)
+    {
+        _events = events;
+        _clock = clock;
+        _altitude = new PressureAltitude(clock);
+        _sensor = new(context, SensorType.Pressure, "pressure sensor for an altimeter", Read, OnPressure);
+    }
+
+    public event EventHandler<AltimeterChangedEventArgs>? ReadingChanged;
+
+    public bool IsSupported => _sensor.IsSupported;
+
+    public bool IsMonitoring => _sensor.IsMonitoring;
+
+    public Task StartAsync()
+    {
+        if (!IsMonitoring)
+        {
+            _altitude = new PressureAltitude(_clock);
+        }
+
+        _sensor.Start(SensorSpeed.Default);
+        return Task.CompletedTask;
+    }
+
+    public void Stop()
+    {
+        _sensor.Stop();
+    }
+
+    public void Dispose()
+    {
+        _sensor.Dispose();
+    }
+
+    private static double Read(IList<float> values)
+    {
+        return values[0];
+    }
+
+    private void OnPressure(double pressure)
+    {
+        var altitude = _altitude.Add(pressure);
+        if (altitude is not null)
+        {
+            _events.Raise(ReadingChanged, this, new AltimeterChangedEventArgs(new AltimeterData(altitude.Value)));
+        }
+    }
+}
+
+// Android has a sensor for each half; a reading of the user's movement takes the latest gravity along.
+internal sealed class WearOSDeviceMotion : IDeviceMotion, IDisposable
+{
+    private const string Name = "sensor for gravity and the user's movement";
+
+    private readonly WearOSSensor<Vector3> _gravitySensor;
+    private readonly WearOSSensor<Vector3> _movementSensor;
+    private readonly WatchEvents _events;
+    private Vector3? _gravity;
+
+    public WearOSDeviceMotion(Context context, WatchEvents events)
+    {
+        _events = events;
+        _gravitySensor = new(context, SensorType.Gravity, Name, Read, OnGravity);
+        _movementSensor = new(context, SensorType.LinearAcceleration, Name, Read, OnMovement);
+    }
+
+    public event EventHandler<DeviceMotionChangedEventArgs>? ReadingChanged;
+
+    public bool IsSupported => _gravitySensor.IsSupported && _movementSensor.IsSupported;
+
+    public bool IsMonitoring => _movementSensor.IsMonitoring;
+
+    public void Start(SensorSpeed sensorSpeed)
+    {
+        if (!IsSupported)
+        {
+            throw new FeatureNotSupportedException($"This watch has no {Name}.");
+        }
+
+        _movementSensor.Start(sensorSpeed);
+        _gravitySensor.Start(sensorSpeed);
+    }
+
+    public void Stop()
+    {
+        _movementSensor.Stop();
+        _gravitySensor.Stop();
+        _gravity = null;
+    }
+
+    public void Dispose()
+    {
+        _movementSensor.Dispose();
+        _gravitySensor.Dispose();
+    }
+
+    // Android reports m/s².
+    private static Vector3 Read(IList<float> values)
+    {
+        return new Vector3(values[0], values[1], values[2]) / SensorManager.GravityEarth;
+    }
+
+    private void OnGravity(Vector3 gravity)
+    {
+        _gravity = gravity;
+    }
+
+    private void OnMovement(Vector3 movement)
+    {
+        if (_gravity is not null)
+        {
+            _events.Raise(ReadingChanged, this, new DeviceMotionChangedEventArgs(new DeviceMotionData(_gravity.Value, movement)));
+        }
+    }
+}
+
 internal sealed class WearOSOrientationSensor : IOrientationSensor, IDisposable
 {
     private readonly WearOSSensor<OrientationSensorData> _sensor;
@@ -376,6 +501,8 @@ internal sealed class WearOSPedometer : IPedometer, IDisposable
     public event EventHandler<PedometerChangedEventArgs>? ReadingChanged;
 
     public bool IsSupported => _sensor.IsSupported;
+
+    public IReadOnlyCollection<PedometerMetric> Metrics => IsSupported ? [PedometerMetric.Steps] : [];
 
     public bool IsMonitoring => _sensor.IsMonitoring;
 

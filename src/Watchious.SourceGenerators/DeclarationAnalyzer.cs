@@ -41,6 +41,7 @@ public sealed class DeclarationAnalyzer : DiagnosticAnalyzer
         new(Essentials, "IPedometer", MotionItem, MotionKey, "android.permission.ACTIVITY_RECOGNITION"),
         new(Essentials, "ICompass", LocationItem, LocationKey),
         new(Essentials, "IBarometer", MotionItem, MotionKey),
+        new(Essentials, "IAltimeter", MotionItem, MotionKey),
         new(Essentials, "LocationWhenInUse", LocationItem, LocationKey, "android.permission.ACCESS_FINE_LOCATION", "android.permission.ACCESS_COARSE_LOCATION") { IsPermission = true },
         new(Essentials, "LocationAlways", "<WatchiousUsageDescription Include=\"LocationAlways\" Text=\"...\" />", "NSLocationAlwaysAndWhenInUseUsageDescription", "android.permission.ACCESS_BACKGROUND_LOCATION") { IsPermission = true },
         new(Essentials, "Microphone", "<WatchiousUsageDescription Include=\"Microphone\" Text=\"...\" />", "NSMicrophoneUsageDescription", "android.permission.RECORD_AUDIO") { IsPermission = true },

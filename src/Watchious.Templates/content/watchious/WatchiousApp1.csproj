@@ -43,7 +43,7 @@
   -->
 
   <!-- What the app asks the watch for. Apple Watch shows the Text when it asks the user.
-       Location: IGeolocation and ICompass. Motion: IPedometer and IBarometer.
+       Location: IGeolocation and ICompass. Motion: IPedometer, IBarometer and IAltimeter.
        HealthRead, HealthWrite and HealthKit: Kebechet.Watchious.Health. PushNotifications: Kebechet.Watchious.Push.
        A real Apple Watch also needs the entitlements as capabilities of the App ID on developer.apple.com.
   <ItemGroup>

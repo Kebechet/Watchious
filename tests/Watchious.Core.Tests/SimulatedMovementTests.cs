@@ -303,6 +303,132 @@ public sealed class SimulatedMovementTests : IDisposable
         pedometer.IsMonitoring.ShouldBeFalse();
     }
 
+    // Up 10 m in the first kilometre: three floors and a little.
+    [Fact]
+    public async Task Pedometer_OfAnAppleWatch_TellsMoreOfTheWalk()
+    {
+        // Arrange
+        var watch = CreateWatch(new() { Speed = 6, Route = "run.gpx" }, PreviewPlatform.watchOS);
+        var pedometer = CreatePreview(watch).GetRequiredService<IPedometer>();
+        var seen = new List<PedometerData>();
+        pedometer.ReadingChanged += (_, e) => seen.Add(e.Reading);
+
+        // Act
+        await pedometer.StartAsync();
+        Walk(TimeSpan.FromMinutes(10));
+        var walked = seen[^1];
+        watch.Settings = watch.Settings with { Speed = 0 };
+        Walk(TimeSpan.FromMinutes(5));
+        var rested = seen[^1];
+        watch.Settings = watch.Settings with { Speed = 25 };
+        Walk(TimeSpan.FromMinutes(1));
+
+        // Assert
+        pedometer.Metrics.ShouldBe(Enum.GetValues<PedometerMetric>());
+        walked.NumberOfSteps.ShouldBeInRange(1199, 1200);
+        walked.Distance!.Value.ShouldBe(1000, 0.1);
+        walked.FloorsAscended.ShouldBe(3);
+        walked.FloorsDescended.ShouldBe(0);
+        walked.Cadence!.Value.ShouldBe(120, 0.001);
+        walked.Speed!.Value.ShouldBe(6 / 3.6, 0.001);
+        walked.PacePerKilometer!.Value.ShouldBe(TimeSpan.FromMinutes(10), TimeSpan.FromSeconds(0.1));
+        rested.ShouldBe(walked with { Cadence = 0, Speed = 0 });
+        rested.PacePerKilometer.ShouldBeNull();
+        rested.AveragePacePerKilometer!.Value.ShouldBe(TimeSpan.FromMinutes(10), TimeSpan.FromSeconds(0.1));
+        seen[^1].ShouldBe(rested);
+    }
+
+    [Fact]
+    public async Task Pedometer_OfAWearOSWatch_OnlyCountsSteps()
+    {
+        // Arrange
+        var pedometer = CreatePreview(CreateWatch(new() { Speed = 6 })).GetRequiredService<IPedometer>();
+        var seen = new List<PedometerData>();
+        pedometer.ReadingChanged += (_, e) => seen.Add(e.Reading);
+
+        // Act
+        await pedometer.StartAsync();
+        Walk(TimeSpan.FromSeconds(2));
+
+        // Assert
+        pedometer.Metrics.ShouldBe([PedometerMetric.Steps]);
+        seen.ShouldBe([new PedometerData(2), new PedometerData(4)]);
+    }
+
+    [Theory]
+    [InlineData(nameof(PreviewPlatform.WearOS), null)]
+    [InlineData(nameof(PreviewPlatform.watchOS), 105.0)]
+    public async Task Altimeter_TellsTheHeightSinceItsStart(string platform, double? altitude)
+    {
+        // Arrange
+        var watch = CreateWatch(new() { Speed = 6, Route = "run.gpx" }, Enum.Parse<PreviewPlatform>(platform));
+        var altimeter = CreatePreview(watch).GetRequiredService<IAltimeter>();
+        var seen = new List<AltimeterData>();
+        altimeter.ReadingChanged += (_, e) => seen.Add(e.Reading);
+        Walk(TimeSpan.FromMinutes(2.5));
+
+        // Act
+        await altimeter.StartAsync();
+        var startAgain = () => altimeter.StartAsync();
+        await startAgain.ShouldThrowAsync<InvalidOperationException>();
+        Walk(TimeSpan.FromMinutes(2.5));
+        altimeter.Stop();
+        Walk(TimeSpan.FromMinutes(1));
+
+        // Assert
+        seen.Count.ShouldBe(150);
+        seen[^1].RelativeAltitude.ShouldBe(2.5, 0.01);
+        seen[^1].Altitude.HasValue.ShouldBe(altitude.HasValue);
+        (seen[^1].Altitude ?? 0).ShouldBe(altitude ?? 0, 0.01);
+        seen[^1].Accuracy.HasValue.ShouldBe(altitude.HasValue);
+        altimeter.IsMonitoring.ShouldBeFalse();
+    }
+
+    // Only an Apple Watch asks for what an altimeter tells.
+    [Theory]
+    [InlineData(nameof(PreviewPlatform.WearOS), true)]
+    [InlineData(nameof(PreviewPlatform.watchOS), false)]
+    public async Task Altimeter_NeedsThePermissionOnAnAppleWatch(string platform, bool isStarted)
+    {
+        // Arrange
+        var watch = CreateWatch(new() { PermissionAnswer = PermissionStatus.Denied }, Enum.Parse<PreviewPlatform>(platform));
+        var altimeter = CreatePreview(watch).GetRequiredService<IAltimeter>();
+
+        // Act
+        var error = await Record.ExceptionAsync(altimeter.StartAsync);
+
+        // Assert
+        altimeter.IsMonitoring.ShouldBe(isStarted);
+        (error is PermissionException).ShouldBe(!isStarted);
+    }
+
+    [Fact]
+    public void DeviceMotion_TakesTheAccelerationApart()
+    {
+        // Arrange
+        var provider = CreatePreview(CreateWatch(new() { Speed = 10 }));
+        var motion = provider.GetRequiredService<IDeviceMotion>();
+        var accelerometer = provider.GetRequiredService<IAccelerometer>();
+        var motions = new List<DeviceMotionData>();
+        var accelerations = new List<Vector3>();
+        motion.ReadingChanged += (_, e) => motions.Add(e.Reading);
+        accelerometer.ReadingChanged += (_, e) => accelerations.Add(e.Reading.Acceleration);
+
+        // Act
+        motion.Start(SensorSpeed.Default);
+        accelerometer.Start(SensorSpeed.Default);
+        for (var i = 0; i < 10; i++)
+        {
+            _clock.Advance(TimeSpan.FromMilliseconds(200));
+        }
+
+        // Assert
+        motions.Count.ShouldBe(10);
+        motions.ShouldAllBe(reading => Math.Abs(reading.Gravity.Length() - 1) < 1e-5);
+        motions.Max(reading => reading.UserAcceleration.Length()).ShouldBeGreaterThan(0.5f);
+        motions.Select(reading => reading.Gravity + reading.UserAcceleration).ShouldBe(accelerations);
+    }
+
     [Theory]
     [InlineData(SensorSpeed.Default, 5)]
     [InlineData(SensorSpeed.UI, 16)]
@@ -380,10 +506,19 @@ public sealed class SimulatedMovementTests : IDisposable
         Should.Throw<FeatureNotSupportedException>(() => magnetometer.Start(SensorSpeed.UI));
     }
 
-    private PreviewWatch CreateWatch(PreviewSettings settings)
+    // As a watch, that reads every second.
+    private void Walk(TimeSpan time)
+    {
+        for (var passed = TimeSpan.Zero; passed < time; passed += TimeSpan.FromSeconds(1))
+        {
+            _clock.Advance(TimeSpan.FromSeconds(1));
+        }
+    }
+
+    private PreviewWatch CreateWatch(PreviewSettings settings, PreviewPlatform platform = PreviewPlatform.WearOS)
     {
         File.WriteAllText(Path.Combine(_folder, "run.gpx"), NorthEast);
-        return new PreviewWatch(PreviewPlatform.WearOS) { Settings = settings, SimulationDirectory = _folder };
+        return new PreviewWatch(platform) { Settings = settings, SimulationDirectory = _folder };
     }
 
     private ServiceProvider CreatePreview(PreviewWatch watch)

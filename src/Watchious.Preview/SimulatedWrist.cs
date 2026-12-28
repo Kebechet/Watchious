@@ -1,4 +1,5 @@
 using System.Numerics;
+using Watchious.Essentials;
 
 namespace Watchious.Preview;
 
@@ -27,9 +28,17 @@ internal static class SimulatedWrist
     // In g, with the ground's push of each step.
     public static Vector3 Acceleration(Movement movement)
     {
+        var motion = Motion(movement);
+        return motion.Gravity + motion.UserAcceleration;
+    }
+
+    public static DeviceMotionData Motion(Movement movement)
+    {
         var (_, push) = Strength(movement);
         var phase = movement.IsOnFoot ? Math.Tau * movement.Steps : Math.Tau * movement.Time.TotalSeconds * 7;
-        return ToWatch(new Vector3(0, 0, 1 + push * (float)Math.Cos(phase)), movement);
+        return new DeviceMotionData(
+            ToWatch(Vector3.UnitZ, movement),
+            ToWatch(push * (float)Math.Cos(phase) * Vector3.UnitZ, movement));
     }
 
     // In radians per second. Without the turns of the route, whose corners take no time.

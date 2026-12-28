@@ -148,4 +148,11 @@
     <Right>lib/net10.0/Watchious.Essentials.dll</Right>
     <IsBaselineSuppression>true</IsBaselineSuppression>
   </Suppression>
+  <Suppression>
+    <DiagnosticId>CP0006</DiagnosticId>
+    <Target>P:Watchious.Essentials.IPedometer.Metrics</Target>
+    <Left>lib/net10.0/Watchious.Essentials.dll</Left>
+    <Right>lib/net10.0/Watchious.Essentials.dll</Right>
+    <IsBaselineSuppression>true</IsBaselineSuppression>
+  </Suppression>
 </Suppressions>

@@ -6,11 +6,12 @@ import CoreLocation
 #endif
 
 // Core Motion, and Core Location's heading for the compass, behind the sensors. Kinds are Watchious.Hosts.watchOS's
-// WatchOSSensorKind: 0 accelerometer, 1 gyroscope, 2 magnetometer, 3 compass, 4 barometer, 5 orientation, 6 pedometer. Readings
-// arrive on a queue of their own and go to C# as up to four numbers.
+// WatchOSSensorKind: 0 accelerometer, 1 gyroscope, 2 magnetometer, 3 compass, 4 barometer, 5 orientation, 6 pedometer, 7 altimeter,
+// 8 device motion (gravity and the user's own acceleration). Readings arrive on a queue of their own and go to C# as numbers
+// (SensorNumbers.cs), NaN for one that isn't known.
 //
-// As for location (Location.swift), the compass is built in only with WATCHIOUS_LOCATION, and the barometer and the
-// pedometer, which read motion data, only with WATCHIOUS_MOTION_DATA, which host-permission-flags.sh defines when the app's
+// As for location (Location.swift), the compass is built in only with WATCHIOUS_LOCATION, and the barometer, the altimeter and
+// the pedometer, which read motion data, only with WATCHIOUS_MOTION_DATA, which host-permission-flags.sh defines when the app's
 // Info.plist has NSMotionUsageDescription: App Store Connect refuses code that uses them without the text (ITMS-90683). The
 // accelerometer, gyroscope, magnetometer and device motion need no permission.
 final class WatchiousSensors: NSObject, @unchecked Sendable {
@@ -18,7 +19,11 @@ final class WatchiousSensors: NSObject, @unchecked Sendable {
 
     private let motion = CMMotionManager()
     #if WATCHIOUS_MOTION_DATA
+    private let barometer = CMAltimeter()
     private let altimeter = CMAltimeter()
+    // On the queue only.
+    private var relativeAltitude: Double?
+    private var absoluteAltitude: CMAbsoluteAltitudeData?
     private let pedometer = CMPedometer()
     #endif
     private let queue: OperationQueue = {
@@ -34,7 +39,7 @@ final class WatchiousSensors: NSObject, @unchecked Sendable {
         return manager
     }()
     #endif
-    // The gyroscope (without a raw one) and the orientation share device motion's single stream.
+    // The gyroscope (without a raw one), the orientation and device motion share Core Motion's single stream of it.
     private let lock = NSLock()
     private var deviceMotionIntervals: [Int32: Double] = [:]
 
@@ -64,13 +69,13 @@ final class WatchiousSensors: NSObject, @unchecked Sendable {
             #else
             return 2
             #endif
-        case 4:
+        case 4, 7:
             #if WATCHIOUS_MOTION_DATA
             return CMAltimeter.isRelativeAltitudeAvailable() ? 1 : 0
             #else
             return 2
             #endif
-        case 5:
+        case 5, 8:
             return motion.isDeviceMotionAvailable ? 1 : 0
         case 6:
             #if WATCHIOUS_MOTION_DATA
@@ -94,7 +99,7 @@ final class WatchiousSensors: NSObject, @unchecked Sendable {
                 }
                 // Core Motion reads a watch lying face up as (0, 0, -1) g, Android as (0, 0, 1): flipped to read the
                 // same on both.
-                report(0, -acceleration.x, -acceleration.y, -acceleration.z, 0)
+                reportSensor(0, -acceleration.x, -acceleration.y, -acceleration.z)
             }
         case 1 where motion.isGyroAvailable:
             motion.gyroUpdateInterval = interval
@@ -102,9 +107,9 @@ final class WatchiousSensors: NSObject, @unchecked Sendable {
                 guard let rate = data?.rotationRate else {
                     return
                 }
-                report(1, rate.x, rate.y, rate.z, 0)
+                reportSensor(1, rate.x, rate.y, rate.z)
             }
-        case 1, 5:
+        case 1, 5, 8:
             startDeviceMotion(kind, interval: interval)
         case 2:
             motion.magnetometerUpdateInterval = interval
@@ -112,7 +117,7 @@ final class WatchiousSensors: NSObject, @unchecked Sendable {
                 guard let field = data?.magneticField else {
                     return
                 }
-                report(2, field.x, field.y, field.z, 0)
+                reportSensor(2, field.x, field.y, field.z)
             }
         case 3:
             #if WATCHIOUS_LOCATION
@@ -124,28 +129,36 @@ final class WatchiousSensors: NSObject, @unchecked Sendable {
             #endif
         case 4:
             #if WATCHIOUS_MOTION_DATA
-            altimeter.startRelativeAltitudeUpdates(to: queue) { data, _ in
+            barometer.startRelativeAltitudeUpdates(to: queue) { data, _ in
                 guard let pressure = data?.pressure else {
                     return
                 }
                 // Kilopascals.
-                report(4, pressure.doubleValue * 10, 0, 0, 0)
+                reportSensor(4, pressure.doubleValue * 10)
             }
             #else
             return 2
             #endif
         case 6:
             #if WATCHIOUS_MOTION_DATA
-            // The steps since now, whenever the count changes.
+            // Since now, whenever something changes.
             pedometer.startUpdates(from: Date()) { data, error in
-                guard let steps = data?.numberOfSteps else {
+                guard let data else {
                     if let error {
                         hostLog.error("The pedometer stopped: \(error.localizedDescription, privacy: .public)")
                     }
                     return
                 }
-                report(6, steps.doubleValue, 0, 0, 0)
+                reportSensor(
+                    6, data.numberOfSteps.doubleValue, number(data.distance), number(data.floorsAscended), number(data.floorsDescended),
+                    number(data.currentCadence), number(data.currentPace), number(data.averageActivePace))
             }
+            #else
+            return 2
+            #endif
+        case 7:
+            #if WATCHIOUS_MOTION_DATA
+            startAltimeter()
             #else
             return 2
             #endif
@@ -164,6 +177,19 @@ final class WatchiousSensors: NSObject, @unchecked Sendable {
         #endif
     }
 
+    // A bit for each PedometerMetric in C#: steps, distance, floors, cadence and speed.
+    func pedometerMetrics() -> Int32 {
+        #if WATCHIOUS_MOTION_DATA
+        let isAvailable = [
+            CMPedometer.isStepCountingAvailable(), CMPedometer.isDistanceAvailable(), CMPedometer.isFloorCountingAvailable(),
+            CMPedometer.isCadenceAvailable(), CMPedometer.isPaceAvailable(),
+        ]
+        return isAvailable.enumerated().reduce(0) { $1.element ? $0 | 1 << Int32($1.offset) : $0 }
+        #else
+        return 0
+        #endif
+    }
+
     // CMAuthorizationStatus; -1 when the host was built without the pedometer.
     func pedometerAuthorization() -> Int32 {
         #if WATCHIOUS_MOTION_DATA
@@ -179,7 +205,7 @@ final class WatchiousSensors: NSObject, @unchecked Sendable {
             motion.stopAccelerometerUpdates()
         case 1 where motion.isGyroAvailable:
             motion.stopGyroUpdates()
-        case 1, 5:
+        case 1, 5, 8:
             stopDeviceMotion(kind)
         case 2:
             motion.stopMagnetometerUpdates()
@@ -191,16 +217,61 @@ final class WatchiousSensors: NSObject, @unchecked Sendable {
             #endif
         case 4:
             #if WATCHIOUS_MOTION_DATA
-            altimeter.stopRelativeAltitudeUpdates()
+            barometer.stopRelativeAltitudeUpdates()
             #endif
         case 6:
             #if WATCHIOUS_MOTION_DATA
             pedometer.stopUpdates()
             #endif
+        case 7:
+            #if WATCHIOUS_MOTION_DATA
+            altimeter.stopRelativeAltitudeUpdates()
+            altimeter.stopAbsoluteAltitudeUpdates()
+            #endif
         default:
             break
         }
     }
+
+    #if WATCHIOUS_MOTION_DATA
+    // The height above sea level comes on its own, and not on every watch.
+    private func startAltimeter() {
+        queue.addOperation {
+            self.relativeAltitude = nil
+            self.absoluteAltitude = nil
+        }
+        altimeter.startRelativeAltitudeUpdates(to: queue) { [weak self] data, error in
+            guard let self, let data else {
+                if let error {
+                    hostLog.error("The altimeter stopped: \(error.localizedDescription, privacy: .public)")
+                }
+                return
+            }
+            self.relativeAltitude = data.relativeAltitude.doubleValue
+            self.reportAltitude()
+        }
+        guard CMAltimeter.isAbsoluteAltitudeAvailable() else {
+            return
+        }
+        altimeter.startAbsoluteAltitudeUpdates(to: queue) { [weak self] data, error in
+            guard let self, let data else {
+                if let error {
+                    hostLog.warning("The altimeter doesn't know the height above sea level: \(error.localizedDescription, privacy: .public)")
+                }
+                return
+            }
+            self.absoluteAltitude = data
+            self.reportAltitude()
+        }
+    }
+
+    private func reportAltitude() {
+        guard let relativeAltitude else {
+            return
+        }
+        reportSensor(7, relativeAltitude, absoluteAltitude?.altitude ?? .nan, absoluteAltitude?.accuracy ?? .nan)
+    }
+    #endif
 
     private func startDeviceMotion(_ kind: Int32, interval: Double) {
         lock.lock()
@@ -219,11 +290,16 @@ final class WatchiousSensors: NSObject, @unchecked Sendable {
             let kinds = Set(self.deviceMotionIntervals.keys)
             self.lock.unlock()
             if kinds.contains(1) {
-                report(1, data.rotationRate.x, data.rotationRate.y, data.rotationRate.z, 0)
+                reportSensor(1, data.rotationRate.x, data.rotationRate.y, data.rotationRate.z)
             }
             if kinds.contains(5) {
                 let quaternion = data.attitude.quaternion
-                report(5, quaternion.x, quaternion.y, quaternion.z, quaternion.w)
+                reportSensor(5, quaternion.x, quaternion.y, quaternion.z, quaternion.w)
+            }
+            if kinds.contains(8) {
+                // Flipped, as the accelerometer's.
+                let (gravity, user) = (data.gravity, data.userAcceleration)
+                reportSensor(8, -gravity.x, -gravity.y, -gravity.z, -user.x, -user.y, -user.z)
             }
         }
     }
@@ -242,13 +318,21 @@ final class WatchiousSensors: NSObject, @unchecked Sendable {
 #if WATCHIOUS_LOCATION
 extension WatchiousSensors: CLLocationManagerDelegate {
     func locationManager(_ manager: CLLocationManager, didUpdateHeading newHeading: CLHeading) {
-        report(3, newHeading.magneticHeading, 0, 0, 0)
+        reportSensor(3, newHeading.magneticHeading)
     }
 }
 #endif
 
-private func report(_ kind: Int32, _ x: Double, _ y: Double, _ z: Double, _ w: Double) {
-    WatchiousEssentialsCallbacks.shared.sensor?(kind, x, y, z, w)
+private func number(_ value: NSNumber?) -> Double {
+    value?.doubleValue ?? .nan
+}
+
+func reportSensor(_ kind: Int32, _ values: Double...) {
+    values.withUnsafeBufferPointer { numbers in
+        if let first = numbers.baseAddress {
+            WatchiousEssentialsCallbacks.shared.sensor?(kind, first, Int32(numbers.count))
+        }
+    }
 }
 
 // 1 when this watch has it, 0 when not, 2 when the host was built without it.
@@ -260,6 +344,11 @@ public func watchiousSensorIsSupported(_ kind: Int32) -> Int32 {
 @_cdecl("watchious_sensor_start")
 public func watchiousSensorStart(_ kind: Int32, _ interval: Double) -> Int32 {
     WatchiousSensors.shared.start(kind, interval: interval)
+}
+
+@_cdecl("watchious_pedometer_metrics")
+public func watchiousPedometerMetrics() -> Int32 {
+    WatchiousSensors.shared.pedometerMetrics()
 }
 
 @_cdecl("watchious_sensor_stop")

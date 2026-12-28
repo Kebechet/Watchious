@@ -154,11 +154,12 @@ internal static unsafe class WatchOSCallbacks
     }
 
     [UnmanagedCallersOnly]
-    private static void OnSensor(int kind, double x, double y, double z, double w)
+    private static void OnSensor(int kind, double* values, int count)
     {
         if (Sensors.TryGetValue(kind, out var sensor))
         {
-            Raise(() => sensor.OnNativeReading(x, y, z, w));
+            var numbers = new ReadOnlySpan<double>(values, count).ToArray();
+            Raise(() => sensor.OnNativeReading(numbers));
         }
     }
 

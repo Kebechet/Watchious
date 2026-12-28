@@ -240,7 +240,7 @@ What an app asks the watch for stands once in its project, for both platforms:
 |---|---|---|---|
 | `Location` | `IGeolocation`; `ICompass` on watchOS; routes of workouts (`Kebechet.Watchious.Health`) | `NSLocationWhenInUseUsageDescription` | `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION` |
 | `LocationAlways`, with `Location` | `Permissions.LocationAlways` | `NSLocationAlwaysAndWhenInUseUsageDescription` | `ACCESS_BACKGROUND_LOCATION` |
-| `Motion` | `IPedometer`; `IBarometer` on watchOS | `NSMotionUsageDescription` | `ACTIVITY_RECOGNITION` |
+| `Motion` | `IPedometer`; `IBarometer` and `IAltimeter` on watchOS | `NSMotionUsageDescription` | `ACTIVITY_RECOGNITION` |
 | `Microphone` | `Permissions.Microphone` | `NSMicrophoneUsageDescription` | `RECORD_AUDIO` |
 | `Bluetooth` | `Permissions.Bluetooth` | `NSBluetoothAlwaysUsageDescription` | `BLUETOOTH_CONNECT`, `BLUETOOTH_SCAN`; up to Android 11 `BLUETOOTH`, `BLUETOOTH_ADMIN` |
 | `HealthRead`, `HealthWrite` | `Kebechet.Watchious.Health` | `NSHealthShareUsageDescription`, `NSHealthUpdateUsageDescription` | the package brings them |
@@ -268,7 +268,7 @@ What an app asks the watch for stands once in its project, for both platforms:
 - An app that never finds out where the user is from the Bluetooth devices around tells Android so in its own manifest, and Android
   then doesn't want the location for a scan:
   `<uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" />`.
-- An app that needs an item on one platform only gives it a condition. An app with `IBarometer` and no `IPedometer` needs no
+- An app that needs an item on one platform only gives it a condition. An app with `IBarometer` or `IAltimeter` and no `IPedometer` needs no
   permission on Wear OS:
   `Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'watchos'"`.
 

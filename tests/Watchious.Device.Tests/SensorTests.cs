@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using Watchious.Essentials;
 using Watchious.Navigation;
 using Xunit;
@@ -10,13 +11,17 @@ public sealed class SensorTests(
     IGyroscope gyroscope,
     IMagnetometer magnetometer,
     IBarometer barometer,
-    IOrientationSensor orientation) : IDisposable
+    IOrientationSensor orientation,
+    IDeviceMotion deviceMotion,
+    IAltimeter altimeter) : IDisposable
 {
     private readonly IDisposable _motion = Watch.StartMotion();
 
     public void Dispose()
     {
         accelerometer.Stop();
+        deviceMotion.Stop();
+        altimeter.Stop();
         _motion.Dispose();
     }
 
@@ -131,6 +136,53 @@ public sealed class SensorTests(
         }
     }
 
+    public async Task DeviceMotionTakesTheAccelerationApart()
+    {
+        // Arrange
+        var reading = new TaskCompletionSource<DeviceMotionData>(TaskCreationOptions.RunContinuationsAsynchronously);
+        void OnReadingChanged(object? sender, DeviceMotionChangedEventArgs args) => reading.TrySetResult(args.Reading);
+        deviceMotion.ReadingChanged += OnReadingChanged;
+        try
+        {
+            // Act
+            deviceMotion.Start(SensorSpeed.Game);
+            var data = await reading.Task.WaitAsync(TimeSpan.FromSeconds(20));
+
+            // Assert
+            Assert.InRange(data.Gravity.Length(), 0.9f, 1.1f);
+            Assert.InRange(data.UserAcceleration.Length(), 0, 0.2f);
+        }
+        finally
+        {
+            deviceMotion.ReadingChanged -= OnReadingChanged;
+        }
+    }
+
+    public async Task AltimeterStartsAtZero()
+    {
+        // Arrange
+        Assert.SkipUnless(OperatingSystem.IsAndroid() && altimeter.IsSupported, "Only Wear OS doesn't ask for this, and not every watch has the sensor.");
+        var heights = new ConcurrentQueue<double>();
+        void OnReadingChanged(object? sender, AltimeterChangedEventArgs args) => heights.Enqueue(args.Reading.RelativeAltitude);
+        altimeter.ReadingChanged += OnReadingChanged;
+        try
+        {
+            // Act
+            await altimeter.StartAsync();
+            await Eventually.IsTrueAsync(() => heights.Count > 2);
+
+            // Assert
+            var measured = heights.ToArray();
+            Assert.Equal(0, measured[0]);
+            Assert.True(measured.All(height => Math.Abs(height) < 5), string.Join(", ", measured));
+            Assert.Throws<InvalidOperationException>(() => { _ = altimeter.StartAsync(); });
+        }
+        finally
+        {
+            altimeter.ReadingChanged -= OnReadingChanged;
+        }
+    }
+
     public void OnlyMissingSensorsThrow()
     {
         // Arrange
@@ -139,6 +191,7 @@ public sealed class SensorTests(
             (gyroscope.IsSupported, () => gyroscope.Start(SensorSpeed.Default), gyroscope.Stop),
             (magnetometer.IsSupported, () => magnetometer.Start(SensorSpeed.Default), magnetometer.Stop),
             (barometer.IsSupported, () => barometer.Start(SensorSpeed.Default), barometer.Stop),
+            (deviceMotion.IsSupported, () => deviceMotion.Start(SensorSpeed.Default), deviceMotion.Stop),
             (orientation.IsSupported, () => orientation.Start(SensorSpeed.Default), orientation.Stop),
         ];
 

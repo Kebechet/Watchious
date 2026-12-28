@@ -60,6 +60,8 @@ internal static class WearOSEssentials
         services.AddSingleton<IOrientationSensor>(provider => new WearOSOrientationSensor(context, provider.GetRequiredService<WatchEvents>()));
         services.AddSingleton<IOffBodySensor>(provider => new WearOSOffBodySensor(context, provider.GetRequiredService<WatchEvents>()));
         services.AddSingleton<IPedometer>(provider => new WearOSPedometer(context, provider.GetRequiredService<WatchEvents>(), permissions));
+        services.AddSingleton<IAltimeter>(provider => new WearOSAltimeter(context, provider.GetRequiredService<WatchEvents>(), TimeProvider.System));
+        services.AddSingleton<IDeviceMotion>(provider => new WearOSDeviceMotion(context, provider.GetRequiredService<WatchEvents>()));
 
         services.AddSingleton<IDeviceDisplay>(provider => new WearOSDeviceDisplay(context, screen, provider.GetRequiredService<WatchEvents>()));
         services.AddSingleton<IRuntimeSession>(provider => new WearOSRuntimeSession(
