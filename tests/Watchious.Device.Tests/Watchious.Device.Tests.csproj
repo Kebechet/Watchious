@@ -26,6 +26,7 @@
     <PackageReference Include="Microsoft.Extensions.Http" Version="$(WatchiousDotNetPackagesVersion)" />
     <PackageReference Include="xunit.v3.assert.aot" Version="4.0.4" />
     <ProjectReference Include="..\..\src\Watchious.Audio\Watchious.Audio.csproj" />
+    <ProjectReference Include="..\..\src\Watchious.Authentication\Watchious.Authentication.csproj" />
     <ProjectReference Include="..\..\src\Watchious.FoundationModels\Watchious.FoundationModels.csproj" />
     <ProjectReference Include="..\..\src\Watchious.InAppBilling\Watchious.InAppBilling.csproj" />
     <ProjectReference Include="..\..\src\Watchious.Media\Watchious.Media.csproj" />
@@ -35,6 +36,7 @@
 
   <ItemGroup>
     <WatchiousWatchOSHostSource Include="..\..\src\Watchious.Audio\watchOS\*.swift" />
+    <WatchiousWatchOSHostSource Include="..\..\src\Watchious.Authentication\watchOS\*.swift" NativeViewSource="WatchiousAuthenticationViews" />
     <WatchiousWatchOSHostSource Include="..\..\src\Watchious.FoundationModels\watchOS\*.swift" />
     <WatchiousWatchOSHostSource Include="..\..\src\Watchious.InAppBilling\watchOS\*.swift" />
     <WatchiousWatchOSHostSource Include="..\..\src\Watchious.Media\watchOS\*.swift" />

@@ -1,0 +1,52 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- net10.0 serves watchOS (Sign in with Apple through the SwiftUI host), the preview and tests; net10.0-android the Credential Manager. -->
+    <TargetFrameworks>net10.0;net10.0-android</TargetFrameworks>
+    <SupportedOSPlatformVersion Condition="'$(TargetFramework)' == 'net10.0-android'">30</SupportedOSPlatformVersion>
+    <RootNamespace>Watchious.Authentication</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <IsAotCompatible>true</IsAotCompatible>
+    <IsPackable>true</IsPackable>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <PackageId>Kebechet.Watchious.Authentication</PackageId>
+    <!-- The package is newer than that release, so there is nothing to compare its API with. -->
+    <WatchiousNotInRelease>0.3.1-preview.1</WatchiousNotInRelease>
+    <Description>The watch's own ways to sign in for a Watchious app: Sign in with Apple on watchOS, and saved passwords, passkeys and Google accounts on Wear OS.</Description>
+    <PackageTags>$(PackageTags);authentication;sign-in-with-apple;sign-in-with-google;credential-manager;passkeys;webauthn</PackageTags>
+    <!-- NativeView is experimental, also for this package. -->
+    <NoWarn>$(NoWarn);WATCHIOUS032</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="$(WatchiousDotNetPackagesVersion)" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(TargetFramework)' != 'net10.0-android'">
+    <Compile Remove="WearOS/**" />
+  </ItemGroup>
+  <!-- The second one asks Google Play services, which older watches need, and brings Google's accounts along. -->
+  <ItemGroup Condition="'$(TargetFramework)' == 'net10.0-android'">
+    <Compile Remove="watchOS/**" />
+    <PackageReference Include="Xamarin.AndroidX.Credentials" Version="1.6.0.1" />
+    <PackageReference Include="Xamarin.AndroidX.Credentials.PlayServicesAuth" Version="1.6.0.3" />
+  </ItemGroup>
+
+  <!-- NuGet imports only build/<package id>.targets, so the targets file is named after the package. PackagePath
+       host/watchOS/ with forward slashes: packed on Linux, host\watchOS\ gives the entry host/watchOS//Authentication.swift. -->
+  <ItemGroup>
+    <None Include="watchOS\*.swift" Pack="true" PackagePath="host/watchOS/" />
+    <None Include="build\Kebechet.Watchious.Authentication.targets" Pack="true" PackagePath="build\;buildTransitive\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Watchious.Controls\Watchious.Controls.csproj" />
+    <ProjectReference Include="..\Watchious.Essentials\Watchious.Essentials.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Watchious.Core.Tests" />
+    <InternalsVisibleTo Include="Watchious.Device.Tests" />
+  </ItemGroup>
+
+</Project>

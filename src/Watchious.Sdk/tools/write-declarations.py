@@ -18,7 +18,7 @@ import sys
 WATCH_BACKGROUND_MODES = {"workout-processing", "self-care", "mindfulness", "physical-therapy", "alarm", "underwater-depth"}
 
 # complete-watch-app.sh replaces the environment with the provisioning profile's.
-DEFAULT_VALUES = {"aps-environment": "development"}
+DEFAULT_VALUES = {"aps-environment": "development", "com.apple.developer.applesignin": ["Default"]}
 
 
 def read(path):

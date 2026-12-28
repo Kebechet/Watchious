@@ -1,6 +1,6 @@
 namespace Watchious.Essentials;
 
-// The activity that shows the app now, for Watchious's own packages that open a screen of Android's (Watchious.InAppBilling). Only the
+// The activity that shows the app now, for Watchious's own packages that open a screen of Android's (Watchious.Authentication, Watchious.InAppBilling). Only the
 // Wear OS host has it.
 internal interface IAppActivity
 {

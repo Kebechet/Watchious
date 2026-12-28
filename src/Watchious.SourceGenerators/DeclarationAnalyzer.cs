@@ -70,6 +70,7 @@ public sealed class DeclarationAnalyzer : DiagnosticAnalyzer
         new(Bluetooth, "IBluetooth", BluetoothItem, BluetoothKey, "android.permission.BLUETOOTH_CONNECT", "android.permission.BLUETOOTH_SCAN"),
         new("Watchious.Push", "IPushNotifications", "<WatchiousEntitlement Include=\"PushNotifications\" />", "aps-environment"),
         new("Watchious.FoundationModels", "IPrivateCloudCompute", "<WatchiousEntitlement Include=\"PrivateCloudCompute\" />", "com.apple.developer.private-cloud-compute"),
+        new("Watchious.Authentication", "IAppleSignInAuthenticator", "<WatchiousEntitlement Include=\"SignInWithApple\" />", "com.apple.developer.applesignin"),
     ];
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics { get; } = [MissingDeclaration];
