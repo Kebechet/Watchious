@@ -1,0 +1,99 @@
+using Microsoft.Extensions.DependencyInjection;
+using Shouldly;
+using Watchious.Controls;
+using Watchious.Essentials;
+using Watchious.Media;
+using Watchious.Samples.Counter;
+using Watchious.Testing;
+using Xunit;
+
+namespace Watchious.Core.Tests;
+
+// The sample's music page, with the preview's player.
+public sealed class SampleMusicTests
+{
+    private readonly ManualClock _clock = new();
+    private readonly FakeSimulatedWatch _simulatedWatch;
+
+    public SampleMusicTests()
+    {
+        _simulatedWatch = new FakeSimulatedWatch { Clock = _clock };
+    }
+
+    [Fact]
+    public async Task Buttons_TurnThePlayer_AndThePageShowsWhatItDoes()
+    {
+        // Arrange
+        await using var watch = await StartAsync();
+        await watch.WaitForAsync<Label>("Stopped");
+
+        // Act, Assert
+        await watch.Find<IconButton>("Play").TapAsync();
+        await watch.WaitForAsync<Label>("0:00 of 3:00");
+        _clock.Advance(TimeSpan.FromSeconds(1));
+        await watch.WaitForAsync<Label>("0:01 of 3:00");
+
+        await watch.Find<IconButton>("Next").TapAsync();
+        await watch.WaitForAsync<Label>("Evening walk");
+
+        await watch.Find<IconButton>("Pause").TapAsync();
+        await watch.WaitForAsync<Label>("Paused");
+        await watch.WaitForAsync<IconButton>("Play");
+
+        await watch.Find<IconButton>("Previous").TapAsync();
+        await watch.WaitForAsync<Label>("Morning walk");
+    }
+
+    [Fact]
+    public async Task Music_GoesOn_WhenItsPageIsLeft()
+    {
+        // Arrange
+        await using var watch = await StartAsync();
+        await watch.Find<IconButton>("Play").TapAsync();
+        await watch.WaitForAsync<Label>("0:00 of 3:00");
+        var media = watch.Services.GetRequiredService<IMediaPlayer>();
+
+        // Act
+        await watch.OpenRouteAsync("/memo");
+        _clock.Advance(TimeSpan.FromSeconds(30));
+        var state = media.CurrentState;
+        // Nobody shows the position any more.
+        var timer = _clock.NextTimer;
+        await watch.OpenRouteAsync("/music");
+
+        // Assert
+        state.ShouldBe(MediaPlayerState.Playing);
+        timer.ShouldBeNull();
+        await watch.WaitForAsync<Label>("0:30 of 3:00");
+        media.Queue.Count.ShouldBe(2);
+    }
+
+    [Fact]
+    public async Task Toggles_ChangeThePlayer()
+    {
+        // Arrange
+        await using var watch = await StartAsync();
+        var media = watch.Services.GetRequiredService<IMediaPlayer>();
+
+        // Act
+        await watch.Find<Toggle>("10 seconds").TapAsync();
+        await watch.Find<Toggle>("Repeat").TapAsync();
+
+        // Assert
+        media.SkipInterval.ShouldBe(TimeSpan.FromSeconds(10));
+        media.ShouldLoopPlayback.ShouldBeTrue();
+    }
+
+    private Task<TestWatch> StartAsync()
+    {
+        return TestWatch.StartAsync(CounterApp.CreateWatchiousApp, new TestWatchOptions
+        {
+            Route = "/music",
+            ConfigureServices = services =>
+            {
+                services.AddSingleton<TimeProvider>(_clock);
+                services.AddSingleton<ISimulatedWatch>(_simulatedWatch);
+            },
+        });
+    }
+}

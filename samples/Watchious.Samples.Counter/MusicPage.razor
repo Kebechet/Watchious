@@ -1,0 +1,110 @@
+@page "/music"
+@using Watchious.Media
+@inherits PageBase
+@implements IDisposable
+@inject IMediaPlayer Media
+
+<List>
+    <Section Header="@Media.CurrentItem?.Artist" Footer="@status">
+        <VStack>
+            <Label Style="TextStyle.Title">@Media.CurrentItem?.Title</Label>
+            <Label Style="TextStyle.Caption">@Describe()</Label>
+        </VStack>
+        <HStack>
+            <IconButton AppleSymbol="backward.fill" MaterialIcon="SkipPrevious" Description="Previous" OnClick="Media.SkipToPrevious" />
+            @if (IsOn)
+            {
+                <IconButton Icon="Icon.Pause" Description="Pause" OnClick="Media.Pause" />
+            }
+            else
+            {
+                <IconButton Icon="Icon.Play" Description="Play" OnClick="Play" />
+            }
+            <IconButton AppleSymbol="forward.fill" MaterialIcon="SkipNext" Description="Next" OnClick="Media.SkipToNext" />
+        </HStack>
+    </Section>
+    <Section Footer="Headphones then go 10 seconds on and back.">
+        <Toggle Text="10 seconds" IsOn="Media.SkipInterval is not null" IsOnChanged="SkipSeconds" />
+    </Section>
+    <Toggle Text="Repeat" IsOn="Media.ShouldLoopPlayback" IsOnChanged="Repeat" />
+    <Button Text="Stop" OnClick="Media.Stop" />
+</List>
+
+@code {
+    private string status = "";
+
+    private bool IsOn => Media.CurrentState is MediaPlayerState.Playing or MediaPlayerState.Opening or MediaPlayerState.Buffering;
+
+    protected override void OnInitialized()
+    {
+        Title = "Music";
+        if (Media.Queue.Count == 0)
+        {
+            Media.SetQueue([CreateItem("morning", "Morning walk"), CreateItem("evening", "Evening walk")]);
+        }
+
+        Media.StateChanged += OnChanged;
+        Media.CurrentItemChanged += OnChanged;
+        Media.PositionChanged += OnChanged;
+        Media.MediaFailed += OnFailed;
+    }
+
+    public void Dispose()
+    {
+        Media.StateChanged -= OnChanged;
+        Media.CurrentItemChanged -= OnChanged;
+        Media.PositionChanged -= OnChanged;
+        Media.MediaFailed -= OnFailed;
+    }
+
+    private static MediaItem CreateItem(string name, string title)
+    {
+        return new MediaItem(MediaSource.FromResource($"music/{name}.m4a"))
+        {
+            Title = title,
+            Artist = "Watchious",
+            Artwork = MediaSource.FromResource($"music/{name}.png"),
+        };
+    }
+
+    private string Describe()
+    {
+        var position = Media.Position.ToString(@"m\:ss");
+        return Media.CurrentState switch
+        {
+            MediaPlayerState.Playing => Media.Duration is null ? position : $"{position} of {Media.Duration.Value:m\\:ss}",
+            MediaPlayerState.Opening or MediaPlayerState.Buffering => "One moment",
+            _ => Media.CurrentState.ToString(),
+        };
+    }
+
+    private void Play()
+    {
+        status = "";
+        Media.Play();
+    }
+
+    private void SkipSeconds(bool isOn)
+    {
+        Media.SkipInterval = isOn ? TimeSpan.FromSeconds(10) : null;
+    }
+
+    private void Repeat(bool isOn)
+    {
+        Media.ShouldLoopPlayback = isOn;
+    }
+
+    private void OnChanged(object? sender, EventArgs e)
+    {
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    private void OnFailed(object? sender, MediaFailedEventArgs e)
+    {
+        _ = InvokeAsync(() =>
+        {
+            status = e.ErrorMessage;
+            StateHasChanged();
+        });
+    }
+}

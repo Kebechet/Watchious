@@ -9,6 +9,7 @@ using Watchious.Glance;
 using Watchious.Health;
 using Watchious.Hosting;
 using Watchious.Maps;
+using Watchious.Media;
 using Watchious.Messaging;
 using Watchious.Push;
 using Watchious.Samples.Counter.Resources;
@@ -44,6 +45,7 @@ public static class CounterApp
         builder.Services.AddHostEvents();
         builder.Services.AddActivityRecognition();
         builder.Services.AddAudio();
+        builder.Services.AddMediaPlayer();
         builder.Services.AddBluetooth();
         builder.Services.AddMaps();
         builder.Services.AddPushNotifications();

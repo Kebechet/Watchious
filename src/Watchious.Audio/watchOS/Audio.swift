@@ -56,9 +56,8 @@ private final class WatchiousAudio: @unchecked Sendable {
     // Without this mode the watch ends a recording once the app isn't on the screen any more.
     static let canRecordInBackground = (Bundle.main.object(forInfoDictionaryKey: "UIBackgroundModes") as? [String])?.contains("audio") == true
 
-    // Activating the session blocks, so everything happens here and never on the main thread.
-    private let queue = DispatchQueue(label: "watchious.audio")
-    private let session = AVAudioSession.sharedInstance()
+    // Everything happens on the session's queue.
+    private let queue = WatchiousAudioSession.shared.queue
     private var happened: WatchiousAudioCallback?
     private var interruptions: NotificationCenter.ObservationToken?
     private var sounds: [WatchiousSound] = []
@@ -67,8 +66,8 @@ private final class WatchiousAudio: @unchecked Sendable {
     func setCallback(_ happened: @escaping WatchiousAudioCallback) {
         queue.async {
             self.happened = happened
-            self.interruptions = NotificationCenter.default.addObserver(of: self.session, for: .didBecomeInactive) { message in
-                // The other reason is release() below.
+            self.interruptions = NotificationCenter.default.addObserver(of: AVAudioSession.sharedInstance(), for: .didBecomeInactive) { message in
+                // The other reason is WatchiousAudioSession.release().
                 if case .systemInterruption = message.deactivationResult {
                     WatchiousAudio.shared.interruptAll()
                 }
@@ -211,27 +210,11 @@ private final class WatchiousAudio: @unchecked Sendable {
     }
 
     private func activate() throws {
-        if recordings.isEmpty {
-            let options: AVAudioSession.CategoryOptions = sounds.contains { $0.options.isEmpty }
-                ? []
-                : sounds.contains { $0.options == .duckOthers } ? .duckOthers : .mixWithOthers
-            try session.setCategory(.playback, mode: .default, options: options)
-        } else {
-            try session.setCategory(sounds.isEmpty ? .record : .playAndRecord, mode: .default)
-        }
-        try session.setActive(true)
+        try WatchiousAudioSession.shared.use(sounds: sounds.map(\.options), isRecording: !recordings.isEmpty)
     }
 
-    // Other apps are quieter, or wait, as long as the session is active. One that only mixes has nothing to give back, and ending
-    // it would cut off what Speech.swift says.
     private func release() {
-        if !sounds.isEmpty || !recordings.isEmpty {
-            try? activate()
-        } else if session.categoryOptions != .mixWithOthers {
-            try? session.setActive(false, options: .notifyOthersOnDeactivation)
-            // The category that an app has at first: Speech.swift would be silent in the one of a recording.
-            try? session.setCategory(.soloAmbient)
-        }
+        try? activate()
     }
 
     private func tell(_ id: Int64, _ event: WatchiousAudioEvent, _ reason: String? = nil) {
