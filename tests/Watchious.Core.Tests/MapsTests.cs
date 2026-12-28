@@ -88,7 +88,15 @@ public sealed class MapsTests
         // Arrange
         var launcher = new FakeLauncher();
         var map = new WearOSMap(launcher);
-        var place = new Placemark { Thoroughfare = "Hlavná", SubThoroughfare = "1 & 2", PostalCode = "811 01", Locality = "Bratislava", CountryCode = "SK" };
+        var place = new Placemark
+        {
+            FeatureName = "Town hall",
+            Thoroughfare = "Hlavná",
+            SubThoroughfare = "1 & 2",
+            PostalCode = "811 01",
+            Locality = "Bratislava",
+            CountryCode = "SK",
+        };
 
         // Act
         await map.TryOpenAsync(place);
@@ -241,8 +249,8 @@ public sealed class MapsTests
         await cancellation.CancelAsync();
 
         // Assert
-        await Should.ThrowAsync<OperationCanceledException>(() => finding);
-        await Should.ThrowAsync<OperationCanceledException>(() => locating);
+        finding.IsCanceled.ShouldBeTrue();
+        locating.IsCanceled.ShouldBeTrue();
     }
 
     [Fact]
