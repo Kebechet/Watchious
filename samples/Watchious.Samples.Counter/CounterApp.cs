@@ -113,6 +113,9 @@ public static class CounterApp
         builder.AddAppIntent<AddTap>(AddTap.Id);
         builder.AddAppIntent<StartBreak>(StartBreak.Id);
         builder.AddAppIntent<StartRun>(StartRun.Id);
+        builder.AddAppIntent<PauseWorkout>(PauseWorkout.Id);
+        builder.AddAppIntent<ResumeWorkout>(ResumeWorkout.Id);
+        builder.AddAppIntent<MarkLap>(MarkLap.Id);
         builder.AddBackgroundTask<SyncTask>(SyncTask.Id);
         builder.AddBackgroundTransferHandler<TransferLog>();
         builder.Services.AddSingleton<SessionLog>();
