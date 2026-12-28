@@ -24,7 +24,7 @@ Watch faces are planned.
 | Downloads and uploads that outlive the app | **C#:** `IBackgroundTransfers` | **C#:** the same | |
 | Running on with the wrist down | **C#:** `IRuntimeSession`, the [location](../README.md#location), or a workout of [`Kebechet.Watchious.Health`](../README.md#phone-messaging-health-and-push-notifications) | **C#:** the same | |
 | Alarm | **C#:** `IRuntimeSession` with `SmartAlarm` | **C#:** the same | |
-| Siri, the Shortcuts app and the Action button | **C#:** [`Kebechet.Watchious.AppIntents`](#siri-and-shortcuts) | **No way yet:** its counterpart, [AppFunctions](https://developer.android.com/ai/appfunctions), is an experimental preview | |
+| Siri, the Shortcuts app and the Action button | **C#:** [`Kebechet.Watchious.AppIntents`](#siri-and-shortcuts), with [workouts for the button](#workouts-on-the-action-button) | **No way yet:** its counterpart, [AppFunctions](https://developer.android.com/ai/appfunctions), is an experimental preview | |
 | A button or a switch in the Control Center | **C#:** [a control](#controls-in-the-control-center) | **No way yet** | |
 | A link that opens a page | **C#:** [routes](../README.md#opening-a-page-from-outside-the-app) | **C#:** the same | |
 | Any other callback of the system | **Own code:** a [host extension](../README.md#system-callbacks-for-your-own-package) in Swift | **Own code:** a `[Service]` or `[BroadcastReceiver]` in C#, or a host extension | |
@@ -483,6 +483,55 @@ event.
 ⚠️ The watch gives it [30 seconds](https://developer.apple.com/documentation/appintents/longrunningintent). One without `OpensApp` runs in the
 background and ends then. With `OpensApp` the C# goes on, but the watch takes the intent for failed. That happens when the user is slow to
 answer a question, such as the one for a permission.
+
+### Workouts on the Action button
+
+An Apple Watch Ultra has a button of its own for what its user does most, which they choose in Settings > Action Button. An app that records
+workouts is in the list there, before its first start, when one of its intents has `ActionButton="StartWorkout"`:
+
+```xml
+<ItemGroup>
+  <WatchiousAppIntent Include="start_run" Title="Start run" Description="Records an outdoor run." OpensApp="true" ActionButton="StartWorkout" />
+  <WatchiousAppIntent Include="mark_lap" Title="Mark lap" />
+  <WatchiousAppIntent Include="pause_workout" Title="Pause workout" ActionButton="PauseWorkout" />
+  <WatchiousAppIntent Include="resume_workout" Title="Resume workout" ActionButton="ResumeWorkout" />
+</ItemGroup>
+```
+
+Its class starts the workout, here with [`Kebechet.Watchious.Health`](../src/Watchious.Health/README.md), and says what the next press does:
+
+```csharp
+using Kebechet.Types.Health.Enums;
+using Watchious.AppIntents;
+using Watchious.Health;
+
+namespace MyWatchApp;
+
+public sealed class StartRun(IHealthService health, IActionButton actionButton) : IAppIntent
+{
+    public async Task<AppIntentResult> PerformAsync(CancellationToken cancellationToken)
+    {
+        await health.Activity.Start(ActivityType.Running);
+        await actionButton.SetNextActionAsync("mark_lap");
+        return new AppIntentResult { Route = "/workout" };
+    }
+}
+```
+
+| Press | Runs |
+| --- | --- |
+| The Action button, before a workout | the intent with `StartWorkout`. With several of them the user chooses one in Settings, by its `Title` and `Description` |
+| The Action button, during a workout | the intent that `IActionButton.SetNextActionAsync` named last. Call it wherever a workout starts, on a page too |
+| The Action button and the side button together | the ones with `PauseWorkout` and `ResumeWorkout`. Without them the watch ignores this press |
+
+- ⚠️ **Ask for Health before the first press.** For an app that has never asked for any type of data in Health, the watch
+  [only opens the app](https://developer.apple.com/documentation/appintents/actionbuttonarticle) and doesn't run the intent.
+- ⚠️ **Start the workout first,** and ask or load anything else afterwards: after 30 seconds the watch shows an error.
+- **Apple's guidelines** want [names of at most three words that begin with a verb](https://developer.apple.com/design/human-interface-guidelines/action-button),
+  and no end of the workout with another press.
+
+Watches without the button do nothing here, and neither does Wear OS. Anything else of the app comes onto the button as a
+[control](#controls-in-the-control-center).
 
 ### Trying it
 

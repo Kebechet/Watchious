@@ -44,6 +44,7 @@ public static class WatchiousAppBuilderExtensions
         builder.Services.TryAddTransient<TIntent>();
         builder.Services.AddSingleton(new AppIntentRegistration(id, services => services.GetRequiredService<TIntent>()));
         builder.Services.TryAddSingleton(services => new AppIntentRunner(services, AppIntentDeclaration.All, CreateSystem(services)));
+        builder.Services.TryAddSingleton<IActionButton>(services => services.GetRequiredService<AppIntentRunner>());
         builder.Services.AddHostedService(services => services.GetRequiredService<AppIntentRunner>());
         return builder;
     }

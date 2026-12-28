@@ -521,8 +521,9 @@ isn't turned on in its project, or its restriction names another `ApplicationId`
 
 *Error.* A [`WatchiousAppIntent`](system-integration.md#siri-and-shortcuts) in the project can't be built, and the message says what is wrong with
 it. The one without a `Language` declares it: an id of small letters, digits and `_`, once, with a `Title`. With `Phrases` it also needs an
-`Icon` or an `AppleSymbol`, and each phrase has `{app}` in the place of the app's name. Those with a `Language` only translate its texts, each
-phrase the one in the same place:
+`Icon` or an `AppleSymbol`, and each phrase has `{app}` in the place of the app's name. An `ActionButton`
+([more](system-integration.md#workouts-on-the-action-button)) is `StartWorkout`, which needs `OpensApp="true"`, or `PauseWorkout` and
+`ResumeWorkout`, one of each. Those with a `Language` only translate its texts, each phrase the one in the same place:
 
 ```xml
 <WatchiousAppIntent Include="start_run" Title="Start run" Phrases="Start a run with {app}" Icon="Run" />

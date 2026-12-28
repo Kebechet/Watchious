@@ -2258,6 +2258,7 @@ as complications, Tiles, notifications and background work, and what it has to d
 | `IInAppBilling` ([more](#purchases-and-subscriptions)) | StoreKit 2 | Google Play's Billing Library |
 | `IControlToggles`, `IControlToggle` ([more](docs/system-integration.md#controls-in-the-control-center)) | WidgetKit's controls, in the Control Center | ❌ nobody shows them |
 | `IAppIntent` ([more](docs/system-integration.md#siri-and-shortcuts)) | App Intents: Siri, the Shortcuts app and the Action button | ❌ nobody runs it |
+| `IActionButton` ([more](docs/system-integration.md#workouts-on-the-action-button)) | App Intents: the next press of an Apple Watch Ultra's Action button in a workout | ❌ no such button |
 | `IPrivateCloudCompute` ([more](docs/ai.md#apples-own-model)) | Foundation Models, with Apple's model on Private Cloud Compute | ❌ `Status` is `NotSupported` |
 | `IAccessibilitySettings` ([more](#animations)) | SwiftUI's environment: `accessibilityReduceMotion`, `accessibilityReduceTransparency`, `colorSchemeContrast`, `accessibilityVoiceOverEnabled` | `AccessibilityManager` and the "Remove animations" setting |
 | `ISemanticScreenReader` | `AccessibilityNotification.Announcement`, for VoiceOver | an `AccessibilityEvent` of type announcement, for TalkBack |
@@ -3820,7 +3821,7 @@ builder.Services.AddPrivateCloudCompute(); // Kebechet.Watchious.FoundationModel
 builder.Services.AddInAppBilling(); // Kebechet.Watchious.InAppBilling: inject IInAppBilling
 builder.Services.AddAppleSignIn(); // Kebechet.Watchious.Authentication: inject IAppleSignInAuthenticator
 builder.Services.AddCredentialManager(); // Kebechet.Watchious.Authentication: inject ICredentialManager
-builder.AddAppIntent<StartRun>("start_run"); // Kebechet.Watchious.AppIntents: write an IAppIntent
+builder.AddAppIntent<StartRun>("start_run"); // Kebechet.Watchious.AppIntents: write an IAppIntent, inject IActionButton
 ```
 
 - **`Kebechet.Watchious.Messaging`** talks to a MAUI phone app that uses

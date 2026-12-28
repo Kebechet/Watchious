@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Watchious.Essentials;
 
 namespace Watchious.AppIntents;
@@ -19,5 +20,15 @@ internal sealed class SimulatedAppIntents(IServiceProvider services, ISimulatedS
             var answer = await perform(id, CancellationToken.None);
             return new SimulatedShortcutAnswer(answer.Dialog, answer.Route, answer.Error);
         });
+    }
+
+    public Task<string?> SetNextActionAsync(string id)
+    {
+        if (services.GetRequiredService<ISimulatedWatch>().IsAppleWatch)
+        {
+            services.GetRequiredService<ILogger<SimulatedAppIntents>>().LogInformation("The Action button of an Apple Watch Ultra does {AppIntent} next", id);
+        }
+
+        return Task.FromResult<string?>(null);
     }
 }
