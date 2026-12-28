@@ -1,0 +1,137 @@
+@page "/probe"
+@using System.Diagnostics
+@using System.Globalization
+@using Watchious.Audio
+@using Watchious.Media
+@inherits PageBase
+@implements IDisposable
+@inject IMediaPlayer Media
+@inject IAudioManager Audio
+@inject IFileSystem FileSystem
+
+<List>
+    <Button Text="Run" OnClick="RunAsync" />
+    <Button Text="Behind" OnClick="BehindAsync" />
+    <Label>@text</Label>
+</List>
+
+@code {
+    private readonly Stopwatch watch = Stopwatch.StartNew();
+    private string text = "PROBE ";
+
+    protected override void OnInitialized()
+    {
+        Media.StateChanged += OnState;
+        Media.CurrentItemChanged += OnItem;
+        Media.MediaEnded += OnEnded;
+        Media.MediaFailed += OnFailed;
+        ProbeLogs.Written += OnLog;
+    }
+
+    public void Dispose()
+    {
+        Media.StateChanged -= OnState;
+        Media.CurrentItemChanged -= OnItem;
+        Media.MediaEnded -= OnEnded;
+        Media.MediaFailed -= OnFailed;
+        ProbeLogs.Written -= OnLog;
+    }
+
+    private void OnState(object? sender, EventArgs e) => Say($"{Media.CurrentState}");
+    private void OnItem(object? sender, EventArgs e) => Say($"item {Media.CurrentIndex}");
+    private void OnEnded(object? sender, EventArgs e) => Say("ended");
+    private void OnFailed(object? sender, MediaFailedEventArgs e) => Say($"failed {e.ErrorMessage}");
+    private void OnLog(string message) => Say($"log {message}");
+
+    private void Say(string what)
+    {
+        _ = InvokeAsync(() =>
+        {
+            text += string.Create(CultureInfo.InvariantCulture, $" | {watch.Elapsed.TotalSeconds:F1} {what}");
+            StateHasChanged();
+        });
+    }
+
+    private string At => string.Create(CultureInfo.InvariantCulture, $"at {Media.Position.TotalSeconds:F1} of {Media.Duration?.TotalSeconds ?? -1:F1}");
+
+    private async Task UntilAsync(MediaPlayerState state, int seconds)
+    {
+        for (var i = 0; i < seconds * 10 && Media.CurrentState != state; i++)
+        {
+            await Task.Delay(100);
+        }
+    }
+
+    private void Fill()
+    {
+        Media.SetQueue([
+            new MediaItem(MediaSource.FromResource("music/morning.m4a")) { Title = "Morning walk", Artist = "Watchious", Artwork = MediaSource.FromResource("music/morning.png") },
+            new MediaItem(MediaSource.FromResource("music/evening.m4a")) { Title = "Evening walk", Artist = "Watchious", Artwork = MediaSource.FromResource("music/evening.png") }]);
+    }
+
+    private static MediaItem Song(string name, string title) =>
+        new(MediaSource.FromResource($"music/{name}.m4a")) { Title = title, Artist = "Watchious", Artwork = MediaSource.FromResource($"music/{name}.png") };
+
+    private static MediaItem Gone() => new(MediaSource.FromUri("https://localhost:1/x.mp3")) { Title = "Gone" };
+
+    private async Task RunAsync()
+    {
+        watch.Restart();
+        Media.SetQueue([Song("morning", "A"), Song("evening", "B"), Song("morning", "C")]);
+        Media.Play();
+        await UntilAsync(MediaPlayerState.Playing, 40);
+        await Task.Delay(1000);
+        Say("skip");
+        Media.Speed = 1.5;
+        Media.SkipToNext();
+        await Task.Delay(1500);
+        Media.Speed = 1;
+        Media.SkipToPrevious();
+        Media.SkipToNext();
+        Media.SkipToNext();
+        await Task.Delay(2500);
+        Say($"skipped {Media.CurrentIndex} {At}");
+
+        Say("alone");
+        Media.SetQueue([Gone()]);
+        Media.Play();
+        await UntilAsync(MediaPlayerState.Failed, 20);
+        await Task.Delay(1000);
+        Say("retry");
+        Media.Play();
+        await Task.Delay(3000);
+
+        Say("first");
+        Media.SetQueue([Gone(), Song("evening", "B")]);
+        Media.Play();
+        await UntilAsync(MediaPlayerState.Failed, 20);
+        await Task.Delay(1000);
+        Say($"then {Media.CurrentIndex} {Media.CurrentState}");
+        Media.SkipToNext();
+        Media.Play();
+        await Task.Delay(3000);
+        Say($"after it {Media.CurrentIndex} {Media.CurrentState} {At}");
+
+        Say("second");
+        Media.SetQueue([Song("evening", "B"), Gone(), Song("morning", "C")], 0, TimeSpan.FromSeconds(26));
+        Media.Play();
+        await UntilAsync(MediaPlayerState.Failed, 20);
+        await Task.Delay(1000);
+        Say($"done {Media.CurrentIndex} {Media.CurrentState} {At}");
+    }
+
+    private async Task BehindAsync()
+    {
+        watch.Restart();
+        Fill();
+        Media.ShouldLoopPlayback = true;
+        Media.Play();
+        await UntilAsync(MediaPlayerState.Playing, 40);
+        Say($"done {At}");
+        while (true)
+        {
+            await Task.Delay(10000);
+            Say($"{At}");
+        }
+    }
+}
