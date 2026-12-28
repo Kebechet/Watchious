@@ -207,14 +207,15 @@ public partial class HostCoverageTests
     }
 
     // Each control's element name and attribute names, as RenderTreeBuilder calls in Watchious.Controls write them,
-    // that the host must know. The controls in Controls/Wear are for one platform: its host and the preview must know their names,
+    // that the host must know. The controls in Controls/Wear and Controls/Apple are for one platform: its host and the preview must know their names,
     // while the other host shows nothing for them.
     private static List<string> ControlsSource(Regex call, string host)
     {
+        var otherWatch = host switch { "watchOS" => "Wear", "WearOS" => "Apple", _ => null };
         return ControlSources()
-            .SelectMany(file => call.Matches(File.ReadAllText(file)).Select(match => (Name: match.Groups["name"].Value, IsWearOnly: IsWearOnly(file))))
+            .SelectMany(file => call.Matches(File.ReadAllText(file)).Select(match => (Name: match.Groups["name"].Value, Folder: Path.GetFileName(Path.GetDirectoryName(file))!)))
             .GroupBy(found => found.Name)
-            .Where(group => host != "watchOS" || group.Any(found => !found.IsWearOnly))
+            .Where(group => group.Any(found => found.Folder != otherWatch))
             .Select(group => group.Key)
             .ToList();
     }
@@ -265,11 +266,6 @@ public partial class HostCoverageTests
     private static bool IsNoFlag(Type enumType, string name)
     {
         return enumType.IsDefined(typeof(FlagsAttribute), false) && Convert.ToInt32(Enum.Parse(enumType, name)) == 0;
-    }
-
-    private static bool IsWearOnly(string file)
-    {
-        return Path.GetFileName(Path.GetDirectoryName(file)) == "Wear";
     }
 
     // A case of a switch on the node type in Swift and JavaScript, a branch of a Kotlin when, or a comparison.

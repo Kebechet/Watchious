@@ -3,6 +3,7 @@
 @inherits PageBase
 @implements IDisposable
 @inject IMediaPlayer Media
+@inject IDeviceInfo DeviceInfo
 
 <List>
     <Section Header="@Media.CurrentItem?.Artist" Footer="@status">
@@ -28,6 +29,10 @@
     </Section>
     <Toggle Text="Repeat" IsOn="Media.ShouldLoopPlayback" IsOnChanged="Repeat" />
     <Button Text="Stop" OnClick="Media.Stop" />
+    @if (DeviceInfo.Platform == WatchPlatform.watchOS)
+    {
+        <NavigationLink Text="Now Playing" Route="@Routes.NowPlaying()" />
+    }
 </List>
 
 @code {

@@ -71,7 +71,7 @@ private fun UiNode.layoutOption(name: String): LayoutOption? = when (val options
 
 // What is shown on the screen's edges, invisible controls, a section's header or footer without content, a Virtualize without items, a
 // SwipeView without a row and its actions, and a NativeView's parts draw nothing here, and must not take a place (or a stack's spacing) either.
-internal fun UiNode.takesNoPlace(): Boolean = isScreenEdge() || isInvisible() || isSwipeItems() || type == "NativePart"
+internal fun UiNode.takesNoPlace(): Boolean = isScreenEdge() || isInvisible() || isSwipeItems() || type == "NativePart" || type.startsWith("Apple.")
     || ((isSectionPart() || type == "SwipeView") && children.all { it.takesNoPlace() })
     || (type == "Virtualize" && attribute("ItemIds") == null)
 

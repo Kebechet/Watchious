@@ -1,4 +1,8 @@
+using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
+using Watchious.Core.Tests.Pages;
+using Watchious.Hosting;
 using Xunit;
 
 namespace Watchious.Core.Tests;
@@ -51,5 +55,34 @@ public class PreviewGoldenTests
         const string Box = "[...nodes.values()].find(node => node.type === 'NativeView').element";
         page.Evaluate($"{Box}.textContent.replaceAll('\\n', '|')").ShouldBe(text);
         page.Evaluate($"String({Box}.classList.contains('fills-screen'))").ShouldBe(fillsScreen ? "true" : "false");
+    }
+
+    [Theory]
+    [InlineData("watchos", "false")]
+    [InlineData("wearos", "true")]
+    public async Task NowPlayingView_FillsAnAppleWatch_AndIsNotOnAWearOSWatch(string platform, string isHidden)
+    {
+        // Arrange
+        var builder = WatchiousApp.CreateBuilder().UseWatchiousApp<FragmentPage>();
+        builder.Services.AddSingleton<RenderFragment>(tree =>
+        {
+            tree.OpenComponent<Apple.NowPlayingView>(0);
+            tree.CloseComponent();
+        });
+        await using var app = builder.Build();
+        var host = new RecordingHost();
+        await app.StartAsync(host);
+        using var page = new PreviewPage(platform);
+
+        // Act
+        foreach (var batch in host.RawBatches)
+        {
+            page.Apply(batch).ShouldBeNull();
+        }
+
+        // Assert
+        const string View = "[...nodes.values()].find(node => node.type === 'Apple.NowPlayingView').element";
+        page.Evaluate($"String({View}.hidden)").ShouldBe(isHidden);
+        page.Evaluate($"String({View}.classList.contains('fills-screen'))").ShouldBe(isHidden is "true" ? "false" : "true");
     }
 }

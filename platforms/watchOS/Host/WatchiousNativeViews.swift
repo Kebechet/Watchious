@@ -88,13 +88,14 @@ struct WatchiousNativePart: WatchiousNativeNode, Identifiable {
 }
 
 extension UiNode {
-    // Of a page or a tab: the NativeView that is all there is on it, and wants the whole screen.
+    // Of a page or a tab: the view that is all there is on it, and wants the whole screen.
     var fullScreenView: UiNode? {
         let placed = placedChildren
-        guard placed.count == 1, placed[0].type == "NativeView", placed[0].attribute("FillsScreen") == "true" else {
-            return nil
-        }
-        return placed[0]
+        return placed.count == 1 && placed[0].fillsScreen ? placed[0] : nil
+    }
+
+    private var fillsScreen: Bool {
+        type == "Apple.NowPlayingView" || (type == "NativeView" && attribute("FillsScreen") == "true")
     }
 }
 

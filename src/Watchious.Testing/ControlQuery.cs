@@ -119,8 +119,8 @@ internal sealed class ControlQuery
             return node.Type == nameof(Shape);
         }
 
-        // "Label", and "Wear.TimeText". A page and a dialog are no controls.
-        var type = Controls.GetType($"Watchious.Controls.{TypeOf(node)}");
+        // "Label", and "Wear.TimeText", whose namespace is Wear itself. A page and a dialog are no controls.
+        var type = Controls.GetType($"Watchious.Controls.{TypeOf(node)}") ?? Controls.GetType(TypeOf(node));
         return type is not null && (_type.IsAssignableFrom(type) || (_type.IsSubclassOf(type) && HasNativeName(node, _type)));
     }
 

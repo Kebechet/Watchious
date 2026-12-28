@@ -1254,6 +1254,16 @@ function createElement(node) {
             return element("div", "native-view");
         case "NativePart":
             return element("span");
+        // A sketch: the watch's own view shows what the watch or the iPhone plays.
+        case "Apple.NowPlayingView": {
+            const view = element("div", "now-playing");
+            const title = element("div");
+            title.textContent = "Now Playing";
+            const buttons = element("div", "now-playing-buttons");
+            buttons.append(...["SkipPrevious", "Pause", "SkipNext"].map((ownName) => window.watchiousIcons.glyph("wearos", { ownName })));
+            view.append(title, buttons);
+            return view;
+        }
         default: {
             // A control this page has no element for (https://github.com/Kebechet/Watchious/issues/3): shown as a
             // warning, with its children, instead of dropped.
@@ -1723,7 +1733,7 @@ function render(node) {
             showDirection(node);
             const shown = node.children.filter(isShown);
             for (const child of shown) {
-                child.element.classList?.toggle("fills-screen", shown.length === 1 && attribute(child, "FillsScreen") === "true");
+                child.element.classList?.toggle("fills-screen", shown.length === 1 && (attribute(child, "FillsScreen") === "true" || child.type === "Apple.NowPlayingView"));
             }
             if (node.overflow) {
                 const isOnEdge = (child) => child.type.startsWith("Wear.");
@@ -1864,6 +1874,9 @@ function render(node) {
             return;
         }
         case "NativePart":
+            return;
+        case "Apple.NowPlayingView":
+            target.hidden = platform !== "watchos";
             return;
         case "Shape":
             renderShape(node);
@@ -2925,7 +2938,7 @@ function nativeParts(node) {
 const placelessTypes = new Set(["ToolbarItem", "MissingRows", "LeftItems", "RightItems", "NativePart"]);
 
 function isShown(node) {
-    return isVisible(node) && !node.type.startsWith("Wear.") && !placelessTypes.has(node.type) && !isEmptyPart(node);
+    return isVisible(node) && !node.type.startsWith("Wear.") && !(platform === "wearos" && node.type.startsWith("Apple.")) && !placelessTypes.has(node.type) && !isEmptyPart(node);
 }
 
 // Whether it is the List's row itself, and not a part of one.
