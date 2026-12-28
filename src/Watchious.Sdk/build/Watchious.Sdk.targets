@@ -257,6 +257,7 @@ public sealed class WatchiousWearOSAppProvider : global::Watchious.Hosts.WearOS.
   <Import Project="$(MSBuildThisFileDirectory)Watchious.Sdk.Declarations.targets" />
   <Import Project="$(MSBuildThisFileDirectory)Watchious.Sdk.RuntimeSession.targets" />
   <Import Project="$(MSBuildThisFileDirectory)Watchious.Sdk.BackgroundLocation.targets" />
+  <Import Project="$(MSBuildThisFileDirectory)Watchious.Sdk.BackgroundRecording.targets" />
   <Import Project="$(MSBuildThisFileDirectory)Watchious.Sdk.Localization.targets" />
   <Import Project="$(MSBuildThisFileDirectory)Watchious.Sdk.watchOS.targets"
           Condition="'$(WatchiousTargetPlatform)' == 'watchos' And '$(WatchiousBuildsOnRemoteMac)' != 'true'" />

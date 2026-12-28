@@ -29,9 +29,15 @@ public sealed class DeclarationAnalyzer : DiagnosticAnalyzer
 
     private const string Maps = "Watchious.Controls.Maps";
 
+    private const string MicrophoneItem = "<WatchiousUsageDescription Include=\"Microphone\" Text=\"...\" />";
+    private const string MicrophoneKey = "NSMicrophoneUsageDescription";
+    private const string BackgroundRecording = "WatchiousBackgroundRecording";
+    private const string Audio = "Watchious.Audio";
+
     // They ask for the location only in some apps: that records routes, which the health package says itself, or whose map shows
-    // the user, which the services below are about. Bluetooth does on Wear OS 3, for which its own declaration is enough.
-    private static readonly string[] PackagesThatMayAsk = ["Watchious.Health", Bluetooth, Maps];
+    // the user, which the services below are about. Bluetooth does on Wear OS 3, for which its own declaration is enough. The audio
+    // package asks for the microphone only in an app that records.
+    private static readonly string[] PackagesThatMayAsk = ["Watchious.Health", Audio, Bluetooth, Maps];
 
     private static readonly DiagnosticDescriptor MissingDeclaration = new(
         "WATCHIOUS013",
@@ -53,11 +59,14 @@ public sealed class DeclarationAnalyzer : DiagnosticAnalyzer
         new(Essentials, "IAltimeter", MotionItem, MotionKey),
         new(Essentials, "LocationWhenInUse", LocationItem, LocationKey, "android.permission.ACCESS_FINE_LOCATION", "android.permission.ACCESS_COARSE_LOCATION") { IsPermission = true },
         new(Essentials, "LocationAlways", "<WatchiousUsageDescription Include=\"LocationAlways\" Text=\"...\" />", "NSLocationAlwaysAndWhenInUseUsageDescription", "android.permission.ACCESS_BACKGROUND_LOCATION") { IsPermission = true },
-        new(Essentials, "Microphone", "<WatchiousUsageDescription Include=\"Microphone\" Text=\"...\" />", "NSMicrophoneUsageDescription", "android.permission.RECORD_AUDIO") { IsPermission = true },
+        new(Essentials, "Microphone", MicrophoneItem, MicrophoneKey, "android.permission.RECORD_AUDIO") { IsPermission = true },
         new(Essentials, "Bluetooth", BluetoothItem, BluetoothKey, "android.permission.BLUETOOTH_CONNECT", "android.permission.BLUETOOTH_SCAN") { IsPermission = true },
         new(Essentials, "Motion", MotionItem, MotionKey, "android.permission.ACTIVITY_RECOGNITION") { IsPermission = true },
-        new(Maps, "IsShowingUser", LocationItem, LocationKey, "android.permission.ACCESS_FINE_LOCATION", "android.permission.ACCESS_COARSE_LOCATION") { IsMapParameter = true },
-        new(Maps, "IsFollowingUser", LocationItem, LocationKey, "android.permission.ACCESS_FINE_LOCATION", "android.permission.ACCESS_COARSE_LOCATION") { IsMapParameter = true },
+        // The compiler writes nameof(Map.IsShowingUser) for one in a page. Nothing is left of that in a library that is built.
+        new(Maps, "IsShowingUser", LocationItem, LocationKey, "android.permission.ACCESS_FINE_LOCATION", "android.permission.ACCESS_COARSE_LOCATION") { MemberOf = "Map" },
+        new(Maps, "IsFollowingUser", LocationItem, LocationKey, "android.permission.ACCESS_FINE_LOCATION", "android.permission.ACCESS_COARSE_LOCATION") { MemberOf = "Map" },
+        new(Audio, "CreateRecorder", MicrophoneItem, MicrophoneKey, "android.permission.RECORD_AUDIO") { MemberOf = "IAudioManager", TypeInLibraries = "IAudioRecorder" },
+        new(Audio, "BackgroundRecording", $"<{BackgroundRecording}>true</{BackgroundRecording}>", BackgroundRecording, BackgroundRecording) { Interface = "IAudioManager" },
         new(Bluetooth, "IBluetooth", BluetoothItem, BluetoothKey, "android.permission.BLUETOOTH_CONNECT", "android.permission.BLUETOOTH_SCAN"),
         new("Watchious.Push", "IPushNotifications", "<WatchiousEntitlement Include=\"PushNotifications\" />", "aps-environment"),
     ];
@@ -101,7 +110,8 @@ public sealed class DeclarationAnalyzer : DiagnosticAnalyzer
                 }
 
                 var symbol = nodeContext.SemanticModel.GetSymbolInfo(name, nodeContext.CancellationToken).Symbol;
-                if (symbol?.Kind == (service.IsMapParameter ? SymbolKind.Property : SymbolKind.NamedType)
+                if (symbol is not null
+                    && symbol.Kind == SymbolKind.NamedType == (service.MemberOf is null)
                     && symbol.ContainingNamespace.ToDisplayString() == service.Namespace
                     && symbol.ContainingType?.Name == service.ContainingType)
                 {
@@ -177,16 +187,16 @@ public sealed class DeclarationAnalyzer : DiagnosticAnalyzer
 
     private static bool IsService(MetadataReader reader, TypeReferenceHandle handle, Service service)
     {
-        if (service.ContainingType is null)
+        if (!service.IsPermission)
         {
-            return IsType(reader, handle, service.Namespace, service.Name);
+            return service.TypeInLibraries is not null && IsType(reader, handle, service.Namespace, service.TypeInLibraries);
         }
 
         // A nested type has no namespace of its own.
         var scope = reader.GetTypeReference(handle).ResolutionScope;
         return IsType(reader, handle, "", service.Name)
             && scope.Kind == HandleKind.TypeReference
-            && IsType(reader, (TypeReferenceHandle)scope, service.Namespace, service.ContainingType);
+            && IsType(reader, (TypeReferenceHandle)scope, service.Namespace, Service.Permissions);
     }
 
     private static bool IsType(MetadataReader reader, TypeReferenceHandle handle, string @namespace, string name)
@@ -198,6 +208,8 @@ public sealed class DeclarationAnalyzer : DiagnosticAnalyzer
     // Any one of the permissions is enough. Without permissions, the service needs no declaration on Wear OS.
     private sealed class Service(string @namespace, string name, string item, string appleKey, params string[] permissions)
     {
+        public const string Permissions = "Permissions";
+
         public string Namespace { get; } = @namespace;
 
         public string Name { get; } = name;
@@ -207,13 +219,16 @@ public sealed class DeclarationAnalyzer : DiagnosticAnalyzer
         // A type in Permissions, which IPermissions asks for.
         public bool IsPermission { get; init; }
 
-        // The compiler writes nameof(Map.IsShowingUser) for one in a page. Nothing is left of that in a library that is built.
-        public bool IsMapParameter { get; init; }
+        // The type whose property or method this is, instead of a type.
+        public string? MemberOf { get; init; }
 
-        public string? ContainingType => IsPermission ? "Permissions" : IsMapParameter ? "Map" : null;
+        // The type that a built library refers to when it uses this. Null when nothing there tells.
+        public string? TypeInLibraries { get => field ?? (MemberOf is null ? Name : null); init; }
+
+        public string? ContainingType => IsPermission ? Permissions : MemberOf;
 
         // What Watchious's own packages implement.
-        public string Interface { get => field ?? (IsPermission ? "IPermissions" : Name); init; }
+        public string Interface { get => field ?? (IsPermission ? "IPermissions" : MemberOf ?? Name); init; }
 
         public string DisplayName => ContainingType is null ? Name : $"{ContainingType}.{Name}";
 

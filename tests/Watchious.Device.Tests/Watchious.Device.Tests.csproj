@@ -17,6 +17,7 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <WatchiousExactAlarms>Schedule</WatchiousExactAlarms>
     <WatchiousBackgroundLocation>true</WatchiousBackgroundLocation>
+    <WatchiousBackgroundRecording>true</WatchiousBackgroundRecording>
     <WatchiousAppFactory>Watchious.DeviceTests.DeviceTestsApp.CreateWatchiousApp</WatchiousAppFactory>
   </PropertyGroup>
 
@@ -24,18 +25,20 @@
     <PackageReference Include="Microsoft.Data.Sqlite" Version="11.0.1" />
     <PackageReference Include="Microsoft.Extensions.Http" Version="$(WatchiousDotNetPackagesVersion)" />
     <PackageReference Include="xunit.v3.assert.aot" Version="4.0.4" />
+    <ProjectReference Include="..\..\src\Watchious.Audio\Watchious.Audio.csproj" />
     <ProjectReference Include="..\..\src\Watchious.Messaging\Watchious.Messaging.csproj" />
     <ProjectReference Include="..\..\src\Watchious.Health\Watchious.Health.csproj" />
   </ItemGroup>
 
   <ItemGroup>
+    <WatchiousWatchOSHostSource Include="..\..\src\Watchious.Audio\watchOS\*.swift" />
     <WatchiousWatchOSHostSource Include="..\..\src\Watchious.Health\watchOS\*.swift" />
     <WatchiousWatchOSHostSource Include="..\..\src\Watchious.Messaging\watchOS\*.swift" HostExtensionType="WatchiousMessagingExtension" HostCapabilities="BackgroundTasks" />
     <WatchiousWatchOSHostSource Include="Platforms\watchOS\*.swift" />
   </ItemGroup>
 
   <ItemGroup>
-    <WatchiousUsageDescription Include="Location;Motion;HealthRead;HealthWrite" Text="Watchious's tests use it." />
+    <WatchiousUsageDescription Include="Location;Motion;Microphone;HealthRead;HealthWrite" Text="Watchious's tests use it." />
     <WatchiousEntitlement Include="HealthKit" />
   </ItemGroup>
 

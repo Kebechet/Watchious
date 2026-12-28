@@ -1,0 +1,121 @@
+@page "/memo"
+@using Watchious.Audio
+@inherits PageBase
+@implements IDisposable
+@inject IAudioManager Audio
+@inject IFileSystem FileSystem
+@inject TimeProvider Clock
+
+<List>
+    <Section Header="Voice memo" Footer="@status">
+        @if (since is not null)
+        {
+            <Label Style="TextStyle.Title" Date="since" DateStyle="DateStyle.Timer" />
+            <Button Text="Stop" OnClick="StopAsync" />
+        }
+        else if (memo?.IsPlaying == true)
+        {
+            <Label Style="TextStyle.Title">Playing</Label>
+            <Button Text="Stop" OnClick="memo.Stop" />
+        }
+        else
+        {
+            <Button Text="Record" OnClick="RecordAsync" />
+            @if (memo is not null)
+            {
+                <Button Text="@($"Play {memo.Duration:F0} s")" OnClick="PlayAsync" />
+            }
+        }
+    </Section>
+</List>
+
+@code {
+    private IAudioRecorder? recorder;
+    private IAudioPlayer? memo;
+    private DateTimeOffset? since;
+    private string status = "";
+
+    private string MemoFile => Path.Combine(FileSystem.AppDataDirectory, "memo.m4a");
+
+    protected override async Task OnInitializedAsync()
+    {
+        Title = "Memo";
+        recorder = Audio.CreateRecorder(new AudioRecorderOptions
+        {
+            Background = new BackgroundRecording { Text = "Recording a memo", Route = Routes.Memo() },
+        });
+        recorder.Interrupted += OnInterrupted;
+        await LoadAsync();
+    }
+
+    public void Dispose()
+    {
+        if (recorder is not null)
+        {
+            recorder.Interrupted -= OnInterrupted;
+            recorder.Dispose();
+        }
+
+        memo?.Dispose();
+    }
+
+    private async Task RecordAsync()
+    {
+        try
+        {
+            await recorder!.StartAsync();
+            since = Clock.GetUtcNow();
+            status = "";
+        }
+        catch (Exception exception) when (exception is PermissionException or FeatureNotSupportedException or FailedToStartRecordingException)
+        {
+            status = exception.Message;
+        }
+    }
+
+    private async Task StopAsync()
+    {
+        since = null;
+        var recording = await recorder!.StopAsync();
+        memo?.Dispose();
+        memo = null;
+        File.Move(recording.GetFilePath(), MemoFile, overwrite: true);
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        if (!File.Exists(MemoFile))
+        {
+            return;
+        }
+
+        try
+        {
+            memo = await Audio.CreatePlayerFromFileAsync(MemoFile, new AudioPlayerOptions { OtherAudio = OtherAudio.Pauses });
+        }
+        catch (FailedToLoadAudioException)
+        {
+            status = "The memo is empty.";
+        }
+    }
+
+    // Ends too when Stop ends the memo.
+    private async Task PlayAsync()
+    {
+        await memo!.PlayAsync();
+    }
+
+    private void OnInterrupted(object? sender, EventArgs e)
+    {
+        _ = InvokeAsync(async () =>
+        {
+            if (since is not null)
+            {
+                await StopAsync();
+                status = "Something else needed the microphone.";
+                StateHasChanged();
+            }
+        });
+    }
+}

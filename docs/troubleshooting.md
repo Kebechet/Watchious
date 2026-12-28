@@ -192,8 +192,9 @@ known ones.
 
 ### WATCHIOUS012
 
-*Error of the watchOS build.* A package, or a property such as `WatchiousBackgroundLocation`, needs a usage description or an
-entitlement that only the app can give. The message names the package or the property, and the items to add to the project. See
+*Error of the watchOS build.* A package, or a property such as `WatchiousBackgroundLocation` or `WatchiousBackgroundRecording`, needs a
+usage description or an entitlement that only the app can give. The message names the package or the property, and the items to add to the
+project. See
 [Permissions and capabilities](../src/Watchious.Sdk/README.md#permissions-and-capabilities).
 
 ### WATCHIOUS013

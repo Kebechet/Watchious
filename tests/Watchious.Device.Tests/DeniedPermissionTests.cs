@@ -2,6 +2,7 @@ using Kebechet.Types.Health.Enums;
 using Kebechet.Types.Health.Enums.Errors;
 using Kebechet.Types.Health.Models;
 using Kebechet.Types.Health.Models.Metrics;
+using Watchious.Audio;
 using Watchious.Essentials;
 using Watchious.Health;
 using Xunit;
@@ -12,6 +13,7 @@ public sealed class DeniedPermissionTests(
     ILocalNotifications notifications,
     IGeolocation geolocation,
     IPedometer pedometer,
+    IAudioManager audio,
     IHealthService health)
 {
     public async Task NotificationIsRefused()
@@ -33,6 +35,17 @@ public sealed class DeniedPermissionTests(
         await Assert.ThrowsAsync<PermissionException>(() => geolocation.GetLocationAsync());
         await Assert.ThrowsAsync<PermissionException>(() => geolocation.StartListeningForegroundAsync(new GeolocationListeningRequest()));
         Assert.False(geolocation.IsListeningForeground);
+    }
+
+    public async Task RecordingIsRefused()
+    {
+        // Arrange
+        Assert.SkipUnless(Watch.CanAllowMicrophone, "The simulator would ask the user.");
+        using var recorder = audio.CreateRecorder();
+
+        // Assert
+        await Assert.ThrowsAsync<PermissionException>(recorder.StartAsync);
+        Assert.False(recorder.IsRecording);
     }
 
     public async Task StepsAreRefused()

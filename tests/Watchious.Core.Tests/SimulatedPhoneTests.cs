@@ -277,23 +277,6 @@ public sealed class SimulatedPhoneTests : IDisposable
         return provider.GetRequiredService<IPhoneMessaging>();
     }
 
-    private sealed class FolderFileSystem(string folder) : IFileSystem
-    {
-        public string CacheDirectory => folder;
-
-        public string AppDataDirectory => folder;
-
-        public Task<Stream> OpenAppPackageFileAsync(string filename)
-        {
-            throw new FileNotFoundException(null, filename);
-        }
-
-        public Task<bool> AppPackageFileExistsAsync(string filename)
-        {
-            return Task.FromResult(false);
-        }
-    }
-
     private sealed class HandlerLog : IPhoneMessageHandler
     {
         public TaskCompletionSource<PhoneMessageReceivedEventArgs> Message { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);

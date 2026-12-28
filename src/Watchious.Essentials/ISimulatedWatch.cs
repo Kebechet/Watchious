@@ -11,6 +11,9 @@ internal interface ISimulatedWatch
     // The made-up strap of Watchious.Bluetooth.
     bool IsHeartRateStrapNear { get; }
 
+    // Whether the app's project has WatchiousBackgroundRecording, for Watchious.Audio.
+    bool CanRecordInBackground { get; }
+
     SimulatedUser ReadUser();
 
     // On a background thread, as a watch's sensors do, until it is disposed.

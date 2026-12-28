@@ -4,6 +4,7 @@ using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Components;
 using Shouldly;
 using Watchious.ActivityRecognition;
+using Watchious.Audio;
 using Watchious.Bluetooth;
 using Watchious.Controls;
 using Watchious.Controls.Maps;
@@ -64,7 +65,7 @@ public class ReferenceSiteTests
         // Arrange
         var readme = File.ReadAllText(Path.Combine(Root, "README.md"));
         var services = readme + File.ReadAllText(Path.Combine(Root, "docs", "reference", "services.md"));
-        Type[] packages = [typeof(Button), typeof(IHaptics), typeof(IHealthService), typeof(IPhoneMessaging), typeof(IPushNotifications), typeof(IComplications), typeof(IActivityRecognition), typeof(IBluetooth), typeof(IMap)];
+        Type[] packages = [typeof(Button), typeof(IHaptics), typeof(IHealthService), typeof(IPhoneMessaging), typeof(IPushNotifications), typeof(IComplications), typeof(IActivityRecognition), typeof(IBluetooth), typeof(IAudioManager), typeof(IMap)];
 
         // Act
         var controls = Controls.Concat(WithoutExample).Select(control => ShortName(control));

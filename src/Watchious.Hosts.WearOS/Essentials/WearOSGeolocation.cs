@@ -111,7 +111,7 @@ internal sealed class WearOSGeolocation(
         ThrowIfListening();
         if (request.Background is not null)
         {
-            await background.StartAsync(request.Background);
+            await background.StartAsync(request.Background.Text, request.Background.Route);
         }
 
         lock (_lock)

@@ -96,7 +96,7 @@ and shows every control and watch API.
 | Both | HTML, CSS, JavaScript, and Blazor component libraries made of them | Watchious's own [controls](#controls), or [a view of your own](#native-views) in SwiftUI and Compose |
 | Both | A Tile or a Smart Stack card that looks different from Watchious's [cards](docs/system-integration.md#cards), or runs the app's code without opening it | [A Tile of your own in C#](docs/system-integration.md#a-tile-of-your-own-on-wear-os) for Wear OS, and [a widget of your own in Swift](docs/system-integration.md#a-widget-of-your-own-on-an-apple-watch) for the Apple Watch, which the build puts into the app |
 | Both | Watch faces | Planned: https://github.com/Kebechet/Watchious/issues/80 |
-| Both | A service for sound and music, or for purchases | Planned: https://github.com/Kebechet/Watchious/issues/162, https://github.com/Kebechet/Watchious/issues/164. Until then [Apple's and Google's own APIs](#apples-and-googles-own-apis) from C# |
+| Both | A service for music and podcasts that go on with the screen off, or for purchases | Planned: https://github.com/Kebechet/Watchious/issues/162, https://github.com/Kebechet/Watchious/issues/164. Until then [Apple's and Google's own APIs](#apples-and-googles-own-apis) from C# |
 | Apple Watch | A C# debugger on the watch and in the simulator | Debug the same pages in the preview or in [live mode](#preview-inspector-and-live-mode), and read the [log](#running-logs-and-quick-changes) |
 | Apple Watch | Catching a `NullReferenceException`: a null dereference ends the app ([why](#platforms)) | Nullable warnings as errors, which the template turns on |
 | Apple Watch | Sockets, so also WebSockets, on a real watch. The simulator has them | `HttpClient` |
@@ -2234,6 +2234,7 @@ as complications, Tiles, notifications and background work, and what it has to d
 | `IPedometer` ([more](#heights-and-steps)) | `CMPedometer` | the step counter: steps only |
 | `IDeviceMotion` | Core Motion's `gravity` and `userAcceleration` | the gravity and the linear acceleration sensor |
 | `IActivityRecognition` ([more](#what-the-user-is-doing)) | `CMMotionActivityManager` | Google Play services' Activity Recognition |
+| `IAudioManager`, `IAudioPlayer`, `IAudioRecorder`, `IAudioSource` ([more](#sounds-and-recording)) | `AVAudioPlayer` and `AVAudioRecorder` | `MediaPlayer` and `MediaRecorder` |
 | `IBluetooth`, `IBluetoothDevice` ([more](#bluetooth-devices)) | Core Bluetooth | `BluetoothLeScanner` and `BluetoothGatt` |
 | `IGeocoding`, `IMap` ([more](#places)) | MapKit, and Apple Maps | Android's `Geocoder`, and the map app that the user has |
 | `IOffBodySensor` | not on Apple Watch (`IsSupported` is false) | whether the watch is on the wrist: the low-latency off-body sensor |
@@ -2475,7 +2476,7 @@ CI calls each of these frameworks in the watchOS simulator, with every change an
 | HealthKit | ✅ | ✅ | needs `<WatchiousEntitlement Include="HealthKit" />`; `Kebechet.Watchious.Health` has workouts and heart rate |
 | CoreMotion | ✅ | ✅ | |
 | CoreLocation | ✅ | not tried yet | no regions, beacons or significant changes on a watch |
-| AVFoundation | ✅ | not tried yet | sound and speech; no camera |
+| AVFoundation | ✅ | not tried yet | `Kebechet.Watchious.Audio` and `ITextToSpeech` use it; no camera |
 | CoreBluetooth | ✅ | not tried yet | `Kebechet.Watchious.Bluetooth` uses it; a watch connects to devices, but can't be one itself (`CBPeripheralManager`) |
 | StoreKit | ✅ | not tried yet | only the older API, which Apple has deprecated. The newer one is for Swift only |
 | AuthenticationServices | ✅ | not tried yet | Sign in with Apple and `ASWebAuthenticationSession` |
@@ -3014,6 +3015,113 @@ var battery = await device.ReadAsync(BluetoothUuid.Create(0x180F), BluetoothUuid
 - In [the preview](#preview-inspector-and-live-mode) and in live mode there is one strap, which sends the page's `Heart rate`. `Heart rate
   strap near` takes it away.
 
+### Sounds and recording
+
+A timer's beep, a coach's recorded words, or a voice memo, in the shape of
+[Plugin.Maui.Audio](https://github.com/jfversluis/Plugin.Maui.Audio). It is in the optional package `Kebechet.Watchious.Audio`. Only an app that
+records says why:
+
+```xml
+<ItemGroup>
+  <PackageReference Include="Kebechet.Watchious.Audio" Version="$(WatchiousVersion)" />
+  <WatchiousUsageDescription Include="Microphone" Text="Records your voice memos." />
+</ItemGroup>
+```
+
+```csharp
+builder.Services.AddAudio();
+```
+
+A sound of the app is a file in the app project's [`Resources/Raw`](#files-in-the-app) folder:
+
+```razor
+@using Watchious.Audio
+@implements IDisposable
+@inject IAudioManager Audio
+@inject IFileSystem FileSystem
+
+<Button Text="Start" OnClick="StartAsync" />
+
+@code {
+    private IAudioPlayer? beep;
+
+    public void Dispose() => beep?.Dispose();
+
+    private async Task StartAsync()
+    {
+        if (beep is null)
+        {
+            await using var file = await FileSystem.OpenAppPackageFileAsync("beep.wav");
+            beep = Audio.CreatePlayer(file);
+        }
+
+        await Task.Delay(TimeSpan.FromSeconds(30));
+        beep.Play();
+    }
+}
+```
+
+- Both watches play WAV, MP3 and AAC (`.m4a`). `CreatePlayer` keeps the sound in memory; `CreatePlayerFromFileAsync` plays a longer one from
+  a file on the watch.
+- `PlayAsync` waits for the sound's end, for one after the other or for words after a sound. `PlaybackEnded` tells it too. `Loop`, `Volume`,
+  `Balance`, and `Speed` from 0.5 to 2 can change while it plays.
+- Music of another app keeps playing. `new AudioPlayerOptions { OtherAudio = OtherAudio.GetsQuieter }` turns it down meanwhile, and
+  `OtherAudio.Pauses` pauses it.
+- ⚠️ With the wrist down a watch may suspend the app, and its sound with it. During [a workout](src/Watchious.Health/README.md) and in an
+  `IRuntimeSession` it plays on.
+- For music and podcasts that go on with the screen off, these players aren't enough: https://github.com/Kebechet/Watchious/issues/162.
+
+**Recording.** The first start asks for the microphone:
+
+```csharp
+private IAudioRecorder? recorder;
+
+private async Task RecordAsync()
+{
+    recorder ??= Audio.CreateRecorder();
+    try
+    {
+        await recorder.StartAsync();
+    }
+    catch (Exception exception) when (exception is PermissionException or FailedToStartRecordingException)
+    {
+        text = exception.Message;
+    }
+}
+
+private async Task StopAsync()
+{
+    var memo = await recorder!.StopAsync();
+    File.Move(memo.GetFilePath(), Path.Combine(FileSystem.AppDataDirectory, "memo.m4a"), overwrite: true);
+}
+```
+
+- It writes AAC, 480 KB a minute, which `AudioRecorderOptions.SampleRate` and `BitRate` change. The file is in the cache directory, which the
+  watch may empty, unless `StartAsync` gets the path of another one.
+- Other apps' audio pauses meanwhile, and an Apple Watch plays no haptics.
+- `Interrupted` tells that the watch ended the recording, as for a call. `StopAsync` gives what was recorded until then.
+- `CanRecordAudio` is false on a watch without a microphone.
+
+**With the wrist down.** A recording ends when the app leaves the screen. One that goes on needs the project's leave, and asks for it:
+
+```xml
+<WatchiousBackgroundRecording>true</WatchiousBackgroundRecording>
+```
+
+```csharp
+recorder = Audio.CreateRecorder(new AudioRecorderOptions
+{
+    Background = new BackgroundRecording { Text = "Recording a memo", Route = Routes.Memo() },
+});
+```
+
+- It starts while the app is on the screen, and goes on until `StopAsync`, also behind the watch face and other apps.
+- On Wear OS the watch face and the notifications show meanwhile that the app is running, with the `Text`. A tap opens the app at the
+  `Route`. Without the permission for notifications, which Watchious asks for here, the recording goes on unseen.
+- Without the property the build warns with `WATCHIOUS013`, and `StartAsync` throws a `FeatureNotSupportedException` that names it.
+- [The preview](#preview-inspector-and-live-mode) and live mode make no sound and have no microphone: a sound takes its time and is written to
+  the output, and a recording is silent, and as long as it took.
+
 ### Extra buttons
 
 Some Wear OS watches have up to three buttons beside the power and the back button. An app on the screen can use them where a tap is hard,
@@ -3089,7 +3197,7 @@ helps a user who said no:
 | `LocationAlways` | `Location` and `LocationAlways` | the user is asked for the first, and then for this one |
 | `PostNotifications` | nothing | what `ILocalNotifications` asks for. Before Wear OS 4 there is no question, and the status tells whether the user turned the app's notifications off |
 | `Motion` | `Motion` | what `IPedometer` and `IActivityRecognition` ask for, and `IAltimeter` on an Apple Watch |
-| `Microphone` | `Microphone` | for the app's own native code |
+| `Microphone` | `Microphone` | what [`IAudioRecorder`](#sounds-and-recording) asks for |
 | `Bluetooth` | `Bluetooth` | what `IBluetooth` asks for. Before Android 12 the app has it without asking, and `IBluetooth` asks for `LocationWhenInUse` there |
 | your own class, derived from `Permissions.AndroidPermission` | the app's `AndroidManifest.xml` | Android's permissions by name, such as `android.permission.CAMERA`. An Apple Watch reports `Granted` |
 
@@ -3184,7 +3292,7 @@ names. One that isn't there stays in English.
 | `Watchious.OK`, `Watchious.Cancel` | OK, Cancel | The buttons of `DisplayPromptAsync` without texts of their own |
 | `Watchious.StopAlarm` | Stop | The button that ends a ringing alarm on Wear OS |
 | `Watchious.WorkoutInProgress` | Workout in progress | The notification of a running workout on Wear OS |
-| `Watchious.Notifications`, `Watchious.Workout`, `Watchious.Session`, `Watchious.Alarm`, `Watchious.Location` | Notifications, Workout, Session, Alarm, Location | The channels that Watchious makes itself, in the settings of a Wear OS watch: for notifications without a channel, for workouts, for a [runtime session](src/Watchious.Sdk/README.md#runtime-sessions-and-alarms), and for the [location with the wrist down](#location) |
+| `Watchious.Notifications`, `Watchious.Workout`, `Watchious.Session`, `Watchious.Alarm`, `Watchious.Location`, `Watchious.Recording` | Notifications, Workout, Session, Alarm, Location, Recording | The channels that Watchious makes itself, in the settings of a Wear OS watch: for notifications without a channel, for workouts, for a [runtime session](src/Watchious.Sdk/README.md#runtime-sessions-and-alarms), for the [location with the wrist down](#location), and for [such a recording](#sounds-and-recording) |
 
 The Counter sample is in English, Slovak and Arabic: its first page, its Language page and its notifications.
 
@@ -3299,7 +3407,7 @@ content, and the rest of the navigation stack keeps working. In a Debug build it
 
 ## Phone messaging, health and push notifications
 
-Seven optional packages, each added and registered by the app, and [the map](#maps), which only needs to be added. `$(WatchiousVersion)` is the version of the SDK the app
+Eight optional packages, each added and registered by the app, and [the map](#maps), which only needs to be added. `$(WatchiousVersion)` is the version of the SDK the app
 uses, which these packages match:
 
 ```xml
@@ -3310,6 +3418,7 @@ uses, which these packages match:
 <PackageReference Include="Kebechet.Watchious.ActivityRecognition" Version="$(WatchiousVersion)" />
 <PackageReference Include="Kebechet.Watchious.Maps" Version="$(WatchiousVersion)" />
 <PackageReference Include="Kebechet.Watchious.Bluetooth" Version="$(WatchiousVersion)" />
+<PackageReference Include="Kebechet.Watchious.Audio" Version="$(WatchiousVersion)" />
 ```
 
 ⚠️ **With Central Package Management** (a `Directory.Packages.props`), leave `Version` off these `PackageReference`s
@@ -3328,6 +3437,7 @@ builder.AddGlanceCard<StepsCard>("steps"); // Kebechet.Watchious.Glance: inject 
 builder.Services.AddActivityRecognition(); // Kebechet.Watchious.ActivityRecognition: inject IActivityRecognition
 builder.Services.AddMaps(); // Kebechet.Watchious.Maps: inject IGeocoding and IMap
 builder.Services.AddBluetooth(); // Kebechet.Watchious.Bluetooth: inject IBluetooth
+builder.Services.AddAudio(); // Kebechet.Watchious.Audio: inject IAudioManager
 ```
 
 - **`Kebechet.Watchious.Messaging`** talks to a MAUI phone app that uses
@@ -3949,9 +4059,9 @@ It starts a Debug build that is on the watch already (`dotnet build -t:Run` puts
 
 Watchious copies MAUI's project model and packaging as closely as possible. Its packages are named
 `Kebechet.Watchious.*` (the table below); the projects, assemblies and namespaces stay `Watchious.*`. They are on
-nuget.org as previews; "Publishing" below says how a version goes out. `.github/scripts/pack.sh <version>` packs all 17
+nuget.org as previews; "Publishing" below says how a version goes out. `.github/scripts/pack.sh <version>` packs all 18
 packages at one version into `artifacts/packages`: it builds the Wear OS libraries and the Wear OS live host with Gradle
-first (`JAVA_HOME` a JDK 17 to 21, the Android SDK in `ANDROID_HOME`), and fails unless exactly the 17
+first (`JAVA_HOME` a JDK 17 to 21, the Android SDK in `ANDROID_HOME`), and fails unless exactly the 18
 `Kebechet.Watchious.*` packages come out. It packs with the android workload of the installed workload set; CI's
 is `10.0.404`. ⚠️ Gradle needs Android's platform 37.0 from Android Studio or `sdkmanager`: it can't read the one that .NET's
 `InstallAndroidDependencies` target installs.
@@ -4132,6 +4242,7 @@ later stand in for the published one on that machine, and the test refuses a ver
 | `Kebechet.Watchious.Push` | none | Push notifications from a server (Apple's push service / Firebase Cloud Messaging). Optional. |
 | `Kebechet.Watchious.Glance` | none | [Complications](docs/system-integration.md#complications) for the watch faces of both watches, and [cards](docs/system-integration.md#cards) for Wear OS's Tiles and the Apple Watch's Smart Stack, from C#. Optional. |
 | `Kebechet.Watchious.ActivityRecognition` | none | [What the user is doing](#what-the-user-is-doing): standing still, walking, running, cycling or in a vehicle (Core Motion / Google Play services). Optional. |
+| `Kebechet.Watchious.Audio` | none | [Sounds and recording](#sounds-and-recording), in the shape of Plugin.Maui.Audio (`AVAudioPlayer`, `AVAudioRecorder` / `MediaPlayer`, `MediaRecorder`). Optional. |
 | `Kebechet.Watchious.Bluetooth` | none | [Bluetooth LE devices](#bluetooth-devices), such as heart rate straps (Core Bluetooth / Android's Bluetooth). Optional. |
 | `Kebechet.Watchious.Maps` | none (`IGeocoding` and `IMap` are in `Microsoft.Maui.Essentials`) | [Places](#places): the address of a position, the position of an address, and the watch's map app (MapKit / Android's `Geocoder`). Optional. |
 | `Kebechet.Watchious.Controls.Maps` | `Microsoft.Maui.Controls.Maps` | [A map](#maps) with pins, lines and the user (MapKit / Google Maps). Optional. |
@@ -4353,7 +4464,7 @@ WATCHIOUS_TEST_WATCH=watchos dotnet test --project tests/Watchious.EndToEnd.Test
 
 ## Publishing
 
-All 17 packages always go out together, at the one version in `Directory.Build.props` (`<Version>`), and only by hand:
+All 18 packages always go out together, at the one version in `Directory.Build.props` (`<Version>`), and only by hand:
 
 1. In one pull request, bump `<Version>` in `Directory.Build.props`, give "Unreleased" in [CHANGELOG.md](CHANGELOG.md) that version as
    its name, and move the rules in `src/Watchious.SourceGenerators/AnalyzerReleases.Unshipped.md` to a new `## Release <version>` in

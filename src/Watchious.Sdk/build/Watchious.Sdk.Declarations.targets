@@ -169,8 +169,9 @@
     </PropertyGroup>
   </Target>
 
-  <!-- The Wear OS side, with what a runtime session (Watchious.Sdk.RuntimeSession.targets) and the location in the background
-       (Watchious.Sdk.BackgroundLocation.targets) need, and what a package adds as WatchiousManifestPermission. -->
+  <!-- The Wear OS side, with what a runtime session (Watchious.Sdk.RuntimeSession.targets), the location in the background
+       (Watchious.Sdk.BackgroundLocation.targets) and a recording there (Watchious.Sdk.BackgroundRecording.targets) need, and what a
+       package adds as WatchiousManifestPermission. -->
   <PropertyGroup Condition="'$(_WatchiousDeclarationPlatform)' == 'Wear OS'">
     <_WatchiousManifestOverlay>$(MSBuildProjectDirectory)/$(IntermediateOutputPath)Watchious.Declarations.AndroidManifest.xml</_WatchiousManifestOverlay>
   </PropertyGroup>
