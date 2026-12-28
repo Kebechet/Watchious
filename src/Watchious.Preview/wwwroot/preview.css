@@ -3235,6 +3235,26 @@ main.preview {
     overflow-wrap: anywhere;
 }
 
+/* The app's intents, and what Siri says after the last one. */
+#app-intent-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+#app-intent-answer {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+#app-intent-answer:empty {
+    display: none;
+}
+
+#app-intent-answer.error {
+    color: #ff6961;
+}
+
 /* The app's complications in the places of a watch face, and its cards (glance.js). */
 .complication h3,
 .glance-card h3 {

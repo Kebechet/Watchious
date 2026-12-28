@@ -1,0 +1,90 @@
+<!--
+  The app's intents, which Siri and the Shortcuts app of an Apple Watch run. The watch lists them, with their names and what the user can
+  say, without starting the app, so the project says them:
+
+    <WatchiousAppIntent Include="start_run" Title="Start run" Description="Starts a run and opens it." OpensApp="true" Icon="Run"
+                        Phrases="Start a run with {app};Run with {app}" />
+    <WatchiousAppIntent Include="start_run" Language="sk" Title="Začať beh" Phrases="Začni beh v aplikácii {app}" />
+
+  What they do is C#: builder.AddAppIntent<StartRun>("start_run").
+
+  The Watchious.Doctor tool checks the items in every build, and writes a Swift type for each into the watchOS host.
+  link-watch-app.sh makes from it what the watch reads (app-intents.sh).
+-->
+<Project>
+
+  <PropertyGroup>
+    <_WatchiousAppIntentsDirectory>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(IntermediateOutputPath)', 'watchious-app-intents', 'files').Replace('\', '/'))/</_WatchiousAppIntentsDirectory>
+  </PropertyGroup>
+
+  <!-- For Kebechet.Watchious.Sdk: compile this package's Swift, and the app's intents, into the watchOS host. -->
+  <ItemGroup>
+    <WatchiousWatchOSHostSource Include="$(MSBuildThisFileDirectory)..\host\watchOS\*.swift" Condition="Exists('$(MSBuildThisFileDirectory)..\host\watchOS')" />
+    <WatchiousWatchOSHostSource Include="$(_WatchiousAppIntentsDirectory)AppIntents.g.swift" Condition="'@(WatchiousAppIntent)' != ''" />
+  </ItemGroup>
+
+  <!-- What the app itself reads (AppIntentDeclaration.cs): from its runtimeconfig.json, or NativeAOT's arguments. -->
+  <Target Name="_WatchiousTellAppItsIntents" Condition="'@(WatchiousAppIntent)' != ''"
+          BeforeTargets="CoreCompile;GenerateBuildRuntimeConfigurationFiles;_GenerateRuntimeConfigurationFilesInputCache">
+    <ItemGroup>
+      <_WatchiousAppIntentDeclaration Include="@(WatchiousAppIntent)" Condition="'%(WatchiousAppIntent.Language)' == ''" />
+      <_WatchiousAppIntentDeclaration Condition="'%(_WatchiousAppIntentDeclaration.OpensApp)' != 'true'">
+        <OpensApp>false</OpensApp>
+      </_WatchiousAppIntentDeclaration>
+      <_WatchiousAppIntentDeclaration Condition="'%(_WatchiousAppIntentDeclaration.OpensApp)' == 'true'">
+        <OpensApp>true</OpensApp>
+      </_WatchiousAppIntentDeclaration>
+      <RuntimeHostConfigurationOption Include="Watchious.AppIntents" Value="@(_WatchiousAppIntentDeclaration->'%(Identity):%(OpensApp)', ',')" />
+    </ItemGroup>
+  </Target>
+
+  <Target Name="_WatchiousFindAppIntentLanguages" BeforeTargets="_WatchiousFindLanguages">
+    <ItemGroup>
+      <_WatchiousFoundLanguage Include="@(WatchiousAppIntent->Metadata('Language'))" />
+    </ItemGroup>
+  </Target>
+
+  <Target Name="_WatchiousDescribeAppIntents" DependsOnTargets="_WatchiousBuildDoctorTool">
+    <PropertyGroup>
+      <_WatchiousAppIntentsSettingsFile>$(_WatchiousAppIntentsDirectory)../app-intents.settings</_WatchiousAppIntentsSettingsFile>
+      <_WatchiousAppIntentsLanguage>$(NeutralLanguage)</_WatchiousAppIntentsLanguage>
+      <_WatchiousAppIntentsLanguage Condition="'$(_WatchiousAppIntentsLanguage)' == ''">en</_WatchiousAppIntentsLanguage>
+      <_WatchiousDotNet>$(DOTNET_HOST_PATH)</_WatchiousDotNet>
+      <_WatchiousDotNet Condition="'$(_WatchiousDotNet)' == ''">dotnet</_WatchiousDotNet>
+    </PropertyGroup>
+    <!-- Escaped, as a ; or a wildcard in a value would split the line. -->
+    <ItemGroup>
+      <_WatchiousAppIntentsSetting Include="project=$([MSBuild]::Escape('$(MSBuildProjectFullPath)'))" />
+      <_WatchiousAppIntentsSetting Include="help-link=$(_WatchiousHelpLink)" />
+      <_WatchiousAppIntentsSetting Include="output=$([MSBuild]::Escape('$(_WatchiousAppIntentsDirectory)'))" />
+      <_WatchiousAppIntentsSetting Include="neutral-language=$(_WatchiousAppIntentsLanguage)" />
+      <_WatchiousAppIntentsSetting Include="symbols=$([MSBuild]::Escape('$(WatchiousWatchOSHostDirectory)Symbols.swift'))" />
+      <_WatchiousAppIntentsSetting Include="@(WatchiousAppIntent->'app-intent=%(Identity)%09%(Language)%09%(Title)%09%(Description)%09%(Phrases)%09%(Icon)%09%(AppleSymbol)%09%(OpensApp)')" />
+    </ItemGroup>
+    <MakeDir Directories="$(_WatchiousAppIntentsDirectory)" />
+    <WriteLinesToFile File="$(_WatchiousAppIntentsSettingsFile)" Lines="@(_WatchiousAppIntentsSetting)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+  </Target>
+
+  <!-- In every build, so that a mistake shows also on a computer that doesn't build for the Apple Watch. -->
+  <Target Name="_WatchiousWriteAppIntents" DependsOnTargets="_WatchiousDescribeAppIntents" BeforeTargets="CoreCompile;_LinkNativeExecutable"
+          Condition="'@(WatchiousAppIntent)' != '' And '$(DesignTimeBuild)' != 'true'"
+          Inputs="$(_WatchiousAppIntentsSettingsFile);$(WatchiousDoctorTool);$(WatchiousWatchOSHostDirectory)Symbols.swift" Outputs="$(_WatchiousAppIntentsDirectory)../app-intents.stamp">
+    <!-- The tool reports what is wrong with an item as an error of the project; the check after it covers a crash that printed none. -->
+    <Exec Command="&quot;$(_WatchiousDotNet)&quot; &quot;$(WatchiousDoctorTool)&quot; app-intents &quot;$(_WatchiousAppIntentsSettingsFile)&quot;" IgnoreExitCode="true">
+      <Output TaskParameter="ExitCode" PropertyName="_WatchiousAppIntentsExitCode" />
+    </Exec>
+    <Error Condition="'$(_WatchiousAppIntentsExitCode)' != '0' And '$(_WatchiousAppIntentsExitCode)' != '1'"
+           Code="WATCHIOUS045" HelpLink="$(_WatchiousHelpLink)045" File="$(MSBuildProjectFullPath)"
+           Text="Watchious: the tool that writes the app's intents failed with exit code $(_WatchiousAppIntentsExitCode)." />
+    <Touch Files="$(_WatchiousAppIntentsDirectory)../app-intents.stamp" AlwaysCreate="true" />
+  </Target>
+
+  <Target Name="_WatchiousAddAppIntentTexts" DependsOnTargets="_WatchiousWriteAppIntents" BeforeTargets="_CollectBundleResources"
+          Condition="'@(WatchiousAppIntent)' != '' And '$(_WatchiousDeclarationPlatform)' == 'watchOS' And '$(DesignTimeBuild)' != 'true'">
+    <ItemGroup>
+      <_WatchiousAppIntentTexts Include="$(_WatchiousAppIntentsDirectory)**/*.strings" />
+      <BundleResource Include="@(_WatchiousAppIntentTexts)" LogicalName="%(_WatchiousAppIntentTexts.RecursiveDir)%(_WatchiousAppIntentTexts.Filename)%(_WatchiousAppIntentTexts.Extension)" />
+    </ItemGroup>
+  </Target>
+
+</Project>

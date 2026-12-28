@@ -17,6 +17,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Watchious.ActivityRecognition" />
+    <InternalsVisibleTo Include="Watchious.AppIntents" />
     <InternalsVisibleTo Include="Watchious.Audio" />
     <InternalsVisibleTo Include="Watchious.Authentication" />
     <InternalsVisibleTo Include="Watchious.Bluetooth" />
