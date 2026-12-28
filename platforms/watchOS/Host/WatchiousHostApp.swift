@@ -39,6 +39,7 @@ struct WatchiousHostApp: App {
         }
         .watchiousBackgroundRefresh()
         .watchiousBackgroundTransfers()
+        ProbeScenes()
     }
 }
 
@@ -269,3 +270,79 @@ enum DebugAutomation {
     }
 }
 #endif
+
+@MainActor
+enum ProbeViews {
+    static var categories: [String] = []
+
+    static func category(_ slot: Int) -> String {
+        let id = slot < categories.count ? categories[slot] : "watchious.unused.\(slot)"
+        hostLog.notice("PROBE scene \(slot, privacy: .public): \(id, privacy: .public)")
+        return id
+    }
+}
+
+struct ProbeScenes: Scene {
+    var body: some Scene {
+        WKNotificationScene(controller: ProbeController<ProbeSlot0>.self, category: ProbeViews.category(0))
+        WKNotificationScene(controller: ProbeController<ProbeSlot1>.self, category: ProbeViews.category(1))
+        WKNotificationScene(controller: ProbeController<ProbeSlot2>.self, category: ProbeViews.category(2))
+    }
+}
+
+protocol ProbeSlot { static var index: Int { get } }
+enum ProbeSlot0: ProbeSlot { static let index = 0 }
+enum ProbeSlot1: ProbeSlot { static let index = 1 }
+enum ProbeSlot2: ProbeSlot { static let index = 2 }
+
+final class ProbeController<Slot: ProbeSlot>: WKUserNotificationHostingController<ProbeView> {
+    private var text = "nothing yet"
+
+    override class var isInteractive: Bool {
+        hostLog.notice("PROBE isInteractive of \(Slot.index, privacy: .public)")
+        return ProcessInfo.processInfo.environment["X"] == nil
+    }
+
+    override var body: ProbeView {
+        hostLog.notice("PROBE body: \(self.text, privacy: .public)")
+        return ProbeView(text: text)
+    }
+
+    override func didReceive(_ notification: UNNotification) {
+        text = notification.request.content.body
+        hostLog.notice("PROBE didReceive \(self.text, privacy: .public), state \(WKApplication.shared().applicationState.rawValue, privacy: .public), actions \(self.notificationActions.map(\.title), privacy: .public)")
+    }
+
+    override func willActivate() {
+        super.willActivate()
+        hostLog.notice("PROBE willActivate")
+    }
+
+    override func didDeactivate() {
+        super.didDeactivate()
+        hostLog.notice("PROBE didDeactivate")
+    }
+
+    deinit {
+        hostLog.notice("PROBE deinit")
+    }
+}
+
+struct ProbeView: View {
+    let text: String
+    @State private var count = 0
+
+    var body: some View {
+        VStack {
+            Text(text).foregroundStyle(.green)
+            Text("Probe count \(count)")
+            Button("Probe plus") { count += 1 }
+            GeometryReader { geometry in
+                Text("Probe \(Int(geometry.size.width)) x \(Int(geometry.size.height))").font(.caption2)
+            }
+            .frame(height: 20)
+        }
+        .onAppear { hostLog.notice("PROBE appears") }
+        .onDisappear { hostLog.notice("PROBE disappears") }
+    }
+}

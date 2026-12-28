@@ -29,6 +29,8 @@ for _ in $(seq 30); do
     [ ! -s "$work/widgets.log" ] || break
     sleep 1
 done
+xcrun simctl spawn "$watch" log stream --style compact --predicate '(process CONTAINS "Watchious" OR process CONTAINS "Counter") AND (subsystem CONTAINS "watchious" OR messageType == error OR messageType == fault OR eventMessage CONTAINS[c] "notification")' > "$2/touchlog.txt" 2>&1 &
+sleep 3
 xcrun simctl install "$watch" "$app"
 
 # xcodebuild refuses a result that is there already.

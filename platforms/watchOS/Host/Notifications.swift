@@ -111,6 +111,8 @@ final class WatchiousNotifications: NSObject, UNUserNotificationCenterDelegate, 
 
     @MainActor
     fileprivate func setCategories(_ categories: [NotificationCategory]) {
+        ProbeViews.categories = categories.map(\.id)
+        hostLog.notice("PROBE categories \(ProbeViews.categories, privacy: .public)")
         foregroundActions = Dictionary(uniqueKeysWithValues: categories.map { category in
             (category.id, Set(category.actions.filter(\.opensApp).map(\.id)))
         })
