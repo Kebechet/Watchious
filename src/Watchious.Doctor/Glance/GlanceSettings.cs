@@ -2,7 +2,7 @@ using Watchious.Tools;
 
 namespace Watchious.Doctor.Glance;
 
-/// <summary>What the project says about its complications and its cards (Kebechet.Watchious.Glance.targets).</summary>
+/// <summary>What the project says about its complications, its cards and its controls (Kebechet.Watchious.Glance.targets).</summary>
 public sealed record GlanceSettings
 {
     /// <summary>Wear OS or watchOS.</summary>
@@ -21,6 +21,9 @@ public sealed record GlanceSettings
 
     public required IReadOnlyList<GlanceItem> Items { get; init; }
 
+    /// <summary>Null for a project without controls.</summary>
+    public ControlsSettings? Controls { get; init; }
+
     public static GlanceSettings Read(string path)
     {
         var file = SettingsFile.Read(path);
@@ -36,11 +39,13 @@ public sealed record GlanceSettings
                 .. file.GetAll("complication").Select(line => GlanceItem.Read(line, isCard: false)),
                 .. file.GetAll("card").Select(line => GlanceItem.Read(line, isCard: true)),
             ],
+            Controls = ControlsSettings.Read(file),
         };
     }
 
     /// <summary>The languages that one of them has texts in, the neutral one first.</summary>
-    internal IEnumerable<string> Languages => Items.Select(item => item.Language ?? NeutralLanguage).Prepend(NeutralLanguage).Distinct();
+    internal IEnumerable<string> Languages =>
+        Items.Select(item => item.Language ?? NeutralLanguage).Prepend(NeutralLanguage).Concat(Controls?.Languages ?? []).Distinct();
 
     /// <summary>The complications and the cards, each once.</summary>
     internal IEnumerable<GlanceItem> Declarations => Items.Where(item => item.Language is null);

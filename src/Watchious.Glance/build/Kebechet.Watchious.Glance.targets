@@ -1,6 +1,6 @@
 <!--
-  The app's complications and its cards: the Tiles of Wear OS, and those in the Smart Stack of an Apple Watch. A watch lists them, with their
-  names, types and pictures, without starting the app, so the project says them:
+  The app's complications, its cards (the Tiles of Wear OS, and those in the Smart Stack of an Apple Watch), and its controls for the Control
+  Center of an Apple Watch. A watch lists them, with their names, types and pictures, without starting the app, so the project says them:
 
     <WatchiousComplication Include="steps" Title="Steps" Description="Your steps today." Types="ShortText;RangedValue;LongText"
                            Icon="Walk" PreviewText="6,240" PreviewValue="0.6" />
@@ -10,11 +10,18 @@
                          PreviewText="6,240" PreviewValue="0.6" />
     <WatchiousGlanceCard Include="today" Language="sk" Title="Dnes" Description="Tvoje kroky a posledný tréning." />
 
-  What they show comes from C#: builder.AddComplication<StepsComplication>("steps") and builder.AddGlanceCard<TodayCard>("today").
+    <WatchiousControlWidget Include="week" Title="This week" Icon="Calendar" Route="/week" />
+    <WatchiousControlWidget Include="run" AppIntent="start_run" />
+    <WatchiousControlWidget Include="silent" Title="Silent" Icon="Bell" IsToggle="true" />
+    <WatchiousControlWidget Include="silent" Language="sk" Title="Ticho" />
 
-  For Wear OS the build makes a service for each (WatchiousComplicationService.java, WatchiousCardService.kt), and for watchOS a widget
-  extension with a widget for each (extension/watchOS/). All read what C# has written: in the app's folder, and through the App Group
-  WatchiousGlanceGroup. The Watchious.Doctor tool writes the files, and Watchious.Images draws the Tiles' pictures for the watch's list.
+  What they show comes from C#: builder.AddComplication<StepsComplication>("steps"), builder.AddGlanceCard<TodayCard>("today") and
+  builder.AddControlToggle<SilentToggle>("silent").
+
+  For Wear OS the build makes a service for each complication and card (WatchiousComplicationService.java, WatchiousCardService.kt), and for
+  watchOS a widget extension with a widget for each and with the controls (extension/watchOS/). All read what C# has written: in the app's
+  folder, and through the App Group WatchiousGlanceGroup. The Watchious.Doctor tool writes the files, and checks the controls.
+  Watchious.Images draws the Tiles' pictures for the watch's list.
 -->
 <Project>
 
@@ -25,13 +32,15 @@
     <!-- The extension has this folder's name. -->
     <_WatchiousGlanceDirectory>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(IntermediateOutputPath)', 'watchious-glance', 'Glance').Replace('\', '/'))/</_WatchiousGlanceDirectory>
     <_WatchiousTileDirectory>$(_WatchiousGlanceDirectory)../tiles/</_WatchiousTileDirectory>
+    <_WatchiousControlsDirectory>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(IntermediateOutputPath)', 'watchious-glance', 'controls').Replace('\', '/'))/</_WatchiousControlsDirectory>
   </PropertyGroup>
 
   <ItemGroup>
     <WatchiousWatchOSHostSource Include="$(MSBuildThisFileDirectory)..\host\watchOS\*.swift" Condition="Exists('$(MSBuildThisFileDirectory)..\host\watchOS')" />
+    <WatchiousWatchOSHostSource Include="$(_WatchiousControlsDirectory)ControlIntents.g.swift" Condition="'@(WatchiousControlWidget)' != ''" />
   </ItemGroup>
 
-  <ItemGroup Condition="'@(WatchiousComplication)@(WatchiousGlanceCard)' != ''">
+  <ItemGroup Condition="'@(WatchiousComplication)@(WatchiousGlanceCard)@(WatchiousControlWidget)' != ''">
     <!-- The property is its provisioning profile for a real watch. Without it, WatchiousExtensionProvision is. -->
     <WatchiousWatchOSExtension Include="$(_WatchiousGlanceDirectory)" CodesignProvision="$(WatchiousGlanceProvision)" />
     <_WatchiousRemoteProperty Include="WatchiousGlanceProvision" Value="$(WatchiousGlanceProvision.Replace(&quot;'&quot;, &quot;'\''&quot;))"
@@ -41,7 +50,7 @@
     <WatchiousMaterialIcon Include="@(WatchiousComplication->Metadata('MaterialIcon'));@(WatchiousGlanceCard->Metadata('MaterialIcon'))" />
   </ItemGroup>
 
-  <Target Name="_WatchiousReadGlance" Condition="'@(WatchiousComplication)@(WatchiousGlanceCard)' != ''">
+  <Target Name="_WatchiousReadGlance" Condition="'@(WatchiousComplication)@(WatchiousGlanceCard)@(WatchiousControlWidget)' != ''">
     <ItemGroup>
       <_WatchiousGlanceItem Include="@(WatchiousComplication)" Element="WatchiousComplication" Kind="complication" />
       <_WatchiousGlanceItem Include="@(WatchiousGlanceCard)" Element="WatchiousGlanceCard" Kind="card" />
@@ -81,19 +90,21 @@
                                       Condition="'@(WatchiousComplication)' != ''" />
       <RuntimeHostConfigurationOption Include="Watchious.GlanceCards" Value="@(_WatchiousGlanceDeclaration->WithMetadataValue('Kind', 'card'), ',')"
                                       Condition="'@(WatchiousGlanceCard)' != ''" />
+      <_WatchiousControlToggle Include="@(WatchiousControlWidget)" Condition="'%(WatchiousControlWidget.Language)' == '' And '%(WatchiousControlWidget.IsToggle)' == 'true'" />
+      <RuntimeHostConfigurationOption Include="Watchious.ControlToggles" Value="@(_WatchiousControlToggle, ',')" Condition="'@(WatchiousControlWidget)' != ''" />
       <!-- The version stays the same while an app is developed, and what they show doesn't. -->
       <RuntimeHostConfigurationOption Include="Watchious.UpdateGlanceAtStart" Value="true" Condition="'$(Configuration)' == 'Debug'" />
       <RuntimeHostConfigurationOption Include="Watchious.AppGroup" Value="$(WatchiousGlanceGroup)" Condition="'$(_WatchiousDeclarationPlatform)' == 'watchOS'" />
     </ItemGroup>
   </Target>
 
-  <!-- What the app itself reads (ComplicationDeclaration.cs, GlanceCards.cs): from its runtimeconfig.json, or NativeAOT's arguments. -->
+  <!-- What the app itself reads (ComplicationDeclaration.cs, GlanceCards.cs, ControlToggles.cs): from its runtimeconfig.json, or NativeAOT's arguments. -->
   <Target Name="_WatchiousTellAppItsGlance" DependsOnTargets="_WatchiousReadGlance"
           BeforeTargets="CoreCompile;GenerateBuildRuntimeConfigurationFiles;_GenerateRuntimeConfigurationFilesInputCache" />
 
   <Target Name="_WatchiousFindGlanceLanguages" BeforeTargets="_WatchiousFindLanguages">
     <ItemGroup>
-      <_WatchiousFoundLanguage Include="@(WatchiousComplication->Metadata('Language'));@(WatchiousGlanceCard->Metadata('Language'))" />
+      <_WatchiousFoundLanguage Include="@(WatchiousComplication->Metadata('Language'));@(WatchiousGlanceCard->Metadata('Language'));@(WatchiousControlWidget->Metadata('Language'))" />
     </ItemGroup>
   </Target>
 
@@ -118,16 +129,33 @@
       <_WatchiousGlanceSetting Include="app-icon=watchious_notification_icon" Condition="'@(WatchiousAppIcon)@(WatchiousNotificationIcon)' != ''" />
       <_WatchiousGlanceSetting Include="@(_WatchiousGlanceDeclaration->'%(Kind)=%(Identity)%09%09%(TypeList)%09%(Title)%09%(Description)%09%(Icon)%09%(AppleSymbol)%09%(MaterialIcon)%09%(Image)%09%(PreviewText)%09%(PreviewValue)%09%(PreviewImage)')" />
       <_WatchiousGlanceSetting Include="@(_WatchiousGlanceTranslation->'%(Kind)=%(Identity)%09%(Language)%09%09%(Title)%09%(Description)%09%09%09%09%09%(PreviewText)')" />
+      <_WatchiousGlanceSetting Include="project=$([MSBuild]::Escape('$(MSBuildProjectFullPath)'))" />
+      <_WatchiousGlanceSetting Include="help-link=$(_WatchiousHelpLink)" />
+      <_WatchiousGlanceSetting Include="host-output=$([MSBuild]::Escape('$(_WatchiousControlsDirectory)'))" />
+      <_WatchiousGlanceSetting Include="symbols=$([MSBuild]::Escape('$(WatchiousWatchOSHostDirectory)Symbols.swift'))" />
+      <_WatchiousGlanceSetting Include="@(WatchiousControlWidget->'control=%(Identity)%09%(Language)%09%(Title)%09%(Description)%09%(Icon)%09%(AppleSymbol)%09%(OffIcon)%09%(OffAppleSymbol)%09%(Route)%09%(AppIntent)%09%(IsToggle)')" />
+      <!-- For the controls that run one, with the fields of Kebechet.Watchious.AppIntents.targets. -->
+      <_WatchiousGlanceSetting Include="@(WatchiousAppIntent->'app-intent=%(Identity)%09%(Language)%09%(Title)%09%(Description)%09%(Phrases)%09%(Icon)%09%(AppleSymbol)%09%(OpensApp)')" Condition="'@(WatchiousControlWidget)' != ''" />
     </ItemGroup>
     <MakeDir Directories="$(_WatchiousGlanceDirectory)" />
     <WriteLinesToFile File="$(_WatchiousGlanceSettingsFile)" Lines="@(_WatchiousGlanceSetting)" Overwrite="true" WriteOnlyWhenDifferent="true" />
   </Target>
 
   <Target Name="_WatchiousWriteGlance" DependsOnTargets="_WatchiousDescribeGlance"
-          Inputs="$(_WatchiousGlanceSettingsFile);$(WatchiousDoctorTool)" Outputs="$(_WatchiousGlanceDirectory)../glance.stamp">
-    <Exec Command="&quot;$(_WatchiousDotNet)&quot; &quot;$(WatchiousDoctorTool)&quot; glance &quot;$(_WatchiousGlanceSettingsFile)&quot;" />
+          Inputs="$(_WatchiousGlanceSettingsFile);$(WatchiousDoctorTool);$(WatchiousWatchOSHostDirectory)Symbols.swift" Outputs="$(_WatchiousGlanceDirectory)../glance.stamp">
+    <!-- The tool reports what is wrong with a control as an error of the project; the check after it covers a crash that printed none. -->
+    <Exec Command="&quot;$(_WatchiousDotNet)&quot; &quot;$(WatchiousDoctorTool)&quot; glance &quot;$(_WatchiousGlanceSettingsFile)&quot;" IgnoreExitCode="true">
+      <Output TaskParameter="ExitCode" PropertyName="_WatchiousGlanceExitCode" />
+    </Exec>
+    <Error Condition="'$(_WatchiousGlanceExitCode)' != '0'"
+           Code="WATCHIOUS046" HelpLink="$(_WatchiousHelpLink)046" File="$(MSBuildProjectFullPath)"
+           Text="Watchious: the tool that writes the app's complications, cards and controls failed with exit code $(_WatchiousGlanceExitCode)." />
     <Touch Files="$(_WatchiousGlanceDirectory)../glance.stamp" AlwaysCreate="true" />
   </Target>
+
+  <!-- In every build, so that a mistake shows also on a computer that doesn't build for the Apple Watch, and before the host is linked. -->
+  <Target Name="_WatchiousCheckControls" DependsOnTargets="_WatchiousWriteGlance" BeforeTargets="CoreCompile;_LinkNativeExecutable"
+          Condition="'@(WatchiousControlWidget)' != '' And '$(DesignTimeBuild)' != 'true'" />
 
   <!-- What the watch's list of Tiles shows of a card without a PreviewImage. -->
   <Target Name="_WatchiousDescribeTilePictures" DependsOnTargets="_WatchiousWriteGlance;_WatchiousAppIconSettings">
@@ -185,7 +213,7 @@ $(_WatchiousGlanceServices)</_WatchiousManifestApplication>
 
   <!-- The extension's folder: what the tool writes, and the sources that are the same in every app. -->
   <Target Name="_WatchiousAddGlanceExtension" DependsOnTargets="_WatchiousWriteGlance" BeforeTargets="_WatchiousFindExtensions"
-          Condition="'@(WatchiousComplication)@(WatchiousGlanceCard)' != ''">
+          Condition="'@(WatchiousComplication)@(WatchiousGlanceCard)@(WatchiousControlWidget)' != ''">
     <ItemGroup>
       <_WatchiousGlanceSwift Include="$(_WatchiousGlanceSource)*.swift;$(WatchiousWatchOSHostDirectory)Symbols.swift" />
     </ItemGroup>

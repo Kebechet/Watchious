@@ -5,8 +5,8 @@ using Watchious.Essentials;
 
 namespace Watchious.Glance;
 
-// What the app's complications and its cards have in common: a class of the app says what each of them shows, when the app starts and when
-// it asks for it, and the watch keeps it.
+// What the app's complications, its cards and its toggles have in common: a class of the app says what each of them shows, when the app
+// starts and when it asks for it, and the watch keeps it.
 internal abstract class GlanceContents : IHostedService, IInspectedGlance, IDisposable
 {
     private readonly IServiceProvider _services;
@@ -35,6 +35,8 @@ internal abstract class GlanceContents : IHostedService, IInspectedGlance, IDisp
     // Those of the app's project. Null where nothing was built with it, as in a test.
     protected abstract IEnumerable<string>? DeclaredIds { get; }
 
+    protected CancellationToken Stopping => _stopping.Token;
+
     // The provider's texts are in the app's language, and another version of the app may show something else.
     private string Stamp
     {
@@ -45,7 +47,7 @@ internal abstract class GlanceContents : IHostedService, IInspectedGlance, IDisp
         }
     }
 
-    public Task StartAsync(CancellationToken cancellationToken)
+    public virtual Task StartAsync(CancellationToken cancellationToken)
     {
         var missing = DeclaredIds?.FirstOrDefault(id => !_turns.ContainsKey(id));
         if (missing is not null)
