@@ -22,7 +22,7 @@
 </Map>
 <ToolbarItem Icon="Icon.Location" Text="Follow me" Placement="ToolbarItemPlacement.TopTrailing" IsVisible="!isFollowing && !IsAmbient" OnClick="() => isFollowing = true" />
 <ToolbarItem AppleSymbol="car.fill" MaterialIcon="DirectionsCar" Text="My car is here" Placement="ToolbarItemPlacement.Bottom" IsVisible="!IsAmbient" OnClick="MarkCarAsync" />
-<ToolbarItem AppleSymbol="map" MaterialIcon="Layers" Text="Streets or pictures" Placement="ToolbarItemPlacement.Bottom" IsVisible="!IsAmbient" OnClick="ChangeType" />
+<ToolbarItem AppleSymbol="map" MaterialIcon="Layers" Text="@ProbeState" Placement="ToolbarItemPlacement.Bottom" IsVisible="!IsAmbient" OnClick="ChangeType" />
 
 @code {
     private IReadOnlyList<Location> path = [];
@@ -33,6 +33,8 @@
 
     [CascadingParameter(Name = "IsAmbient")]
     public bool IsAmbient { get; set; }
+
+    private string ProbeState => FormattableString.Invariant($"State following={isFollowing} region={(region is null ? "none" : $"{region.Center.Latitude:F5},{region.Center.Longitude:F5} {region.LatitudeDegrees:F5}")} path={path.Count}");
 
     private string Description => $"Your walk, {Walk.Kilometers:N2} km";
 
