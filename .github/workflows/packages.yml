@@ -372,6 +372,10 @@ jobs:
           target: ${{ matrix.target }}
           arch: x86_64
           profile: wearos_large_round
+          # By default the emulator gets two processors, but these systems run their compiler on the third and the fourth. Without them no
+          # app gets compiled, and each needs about 10 MB more memory than on a real watch:
+          # https://github.com/Kebechet/Watchious/issues/414
+          cores: 4
           # Unplugged, as the emulator otherwise shows its charging screen over an app some time after it has booted. This action turns the
           # watch's animations off, as a user can, and then the end-to-end tests would find nothing that moves.
           script: |
