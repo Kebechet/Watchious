@@ -8,6 +8,7 @@ using Watchious.Controls;
 using Watchious.Essentials;
 using Watchious.Glance;
 using Watchious.Health;
+using Watchious.Maps;
 using Watchious.Hosting;
 using Watchious.Messaging;
 using Watchious.Push;
@@ -61,7 +62,7 @@ public class ReferenceSiteTests
         // Arrange
         var readme = File.ReadAllText(Path.Combine(Root, "README.md"));
         var services = readme + File.ReadAllText(Path.Combine(Root, "docs", "reference", "services.md"));
-        Type[] packages = [typeof(Button), typeof(IHaptics), typeof(IHealthService), typeof(IPhoneMessaging), typeof(IPushNotifications), typeof(IComplications), typeof(IActivityRecognition)];
+        Type[] packages = [typeof(Button), typeof(IHaptics), typeof(IHealthService), typeof(IPhoneMessaging), typeof(IPushNotifications), typeof(IComplications), typeof(IActivityRecognition), typeof(IMap)];
 
         // Act
         var controls = Controls.Concat(WithoutExample).Select(control => ShortName(control));

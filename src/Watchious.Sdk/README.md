@@ -56,8 +56,8 @@ Each of them reports C# that an Apple Watch can't run, such as JSON without a `J
 The SDK adds the Watchious packages of its own version itself: `Kebechet.Watchious.Controls`, the host of the watch
 (`Kebechet.Watchious.Hosts.WearOS` or `Kebechet.Watchious.Hosts.watchOS`) and `Kebechet.Watchious.Preview` for the
 preview. The optional packages, `Kebechet.Watchious.Messaging`, `Kebechet.Watchious.Health`, `Kebechet.Watchious.Push`,
-`Kebechet.Watchious.Glance` and `Kebechet.Watchious.ActivityRecognition`, an app adds itself, at the SDK's version,
-`$(WatchiousVersion)`:
+`Kebechet.Watchious.Glance`, `Kebechet.Watchious.ActivityRecognition` and `Kebechet.Watchious.Maps`, an app adds itself, at the
+SDK's version, `$(WatchiousVersion)`:
 
 ```xml
 <ItemGroup>

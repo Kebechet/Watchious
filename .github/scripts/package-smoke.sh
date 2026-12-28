@@ -619,6 +619,7 @@ new_app MyWatchApp "$TEMPLATE_HIVE" "$VERSION"
 add_to_project "$WORK_ABS/MyWatchApp/MyWatchApp.csproj" '
   <ItemGroup>
     <PackageReference Include="Kebechet.Watchious.ActivityRecognition" Version="$(WatchiousVersion)" />
+    <PackageReference Include="Kebechet.Watchious.Maps" Version="$(WatchiousVersion)" />
     <PackageReference Include="Kebechet.Watchious.Messaging" Version="$(WatchiousVersion)" />
     <PackageReference Include="Kebechet.Watchious.Push" Version="$(WatchiousVersion)" />
   </ItemGroup>'
@@ -629,7 +630,7 @@ done
 page_program="$WORK_ABS/MyWatchApp/WatchiousProgram.cs"
 { page_block csharp 'AddComplication<StepsComplication>'; page_block csharp 'AddGlanceCard<StepsCard>'
     page_block csharp 'AddPushHandler<DepartureFromAfar>'
-    printf 'using Watchious.ActivityRecognition;\nbuilder.Services.AddActivityRecognition();\n'; } > "$WORK_ABS/registration.txt"
+    printf 'using Watchious.ActivityRecognition;\nusing Watchious.Maps;\nbuilder.Services.AddActivityRecognition();\nbuilder.Services.AddMaps();\n'; } > "$WORK_ABS/registration.txt"
 awk -v registration="$WORK_ABS/registration.txt" 'BEGIN { while ((getline line < registration) > 0) if (line ~ /^using /) print line; else if (line != "") lines = lines "        " line "\n" }
      { print }
      /builder\.UseWatchiousApp</ { printf "%s", lines }' "$page_program" > "$page_program.new"
@@ -639,11 +640,13 @@ grep -q 'AddComplication<StepsComplication>' "$page_program" && grep -q 'AddGlan
     || fail "docs/system-integration.md no longer registers its complication, its card and its handler, or the template's WatchiousProgram.cs has no lines for them."
 add_to_project "$WORK_ABS/MyWatchApp/MyWatchApp.csproj" "$(page_block xml 'WatchiousComplication Include="steps" Title')"
 add_to_project "$WORK_ABS/MyWatchApp/MyWatchApp.csproj" "$(page_block xml 'WatchiousGlanceCard Include="steps" Title')"
-run activity-restore "$DOTNET" restore "$WORK/MyWatchApp/MyWatchApp.csproj" -nologo
+run optional-restore "$DOTNET" restore "$WORK/MyWatchApp/MyWatchApp.csproj" -nologo
 "$DOTNET" msbuild "$WORK/MyWatchApp/MyWatchApp.csproj" -nologo -getItem:WatchiousWatchOSHostSource -p:TargetFramework=$FRAMEWORK | tr -d '\r' | tr -s '\\/' '/' \
-    > "$LOGS/activity-host-sources.json"
-grep -qiE "kebechet\.watchious\.activityrecognition/$VERSION_LOWER/.*ActivityRecognition\.swift" "$LOGS/activity-host-sources.json" \
-    || fail "Kebechet.Watchious.ActivityRecognition added no ActivityRecognition.swift to WatchiousWatchOSHostSource (is its build/ targets file named after the package?)."
+    > "$LOGS/optional-host-sources.json"
+for package in ActivityRecognition Maps; do
+    grep -qiE "kebechet\.watchious\.$package/$VERSION_LOWER/.*$package\.swift" "$LOGS/optional-host-sources.json" \
+        || fail "Kebechet.Watchious.$package added no $package.swift to WatchiousWatchOSHostSource (is its build/ targets file named after the package?)."
+done
 if [ "$WATCHOS" = true ]; then
     expect_failure activity-declarations 'WATCHIOUS012: Watchious: Kebechet.Watchious.ActivityRecognition needs <WatchiousUsageDescription Include="Motion"' \
         "$DOTNET" msbuild "$WORK/MyWatchApp/MyWatchApp.csproj" -nologo -t:_WatchiousWriteDeclarations -p:TargetFramework=$FRAMEWORK-watchos
@@ -653,7 +656,7 @@ add_to_project "$WORK_ABS/MyWatchApp/MyWatchApp.csproj" '
   <ItemGroup>
     <WatchiousUsageDescription Include="Motion" Text="Shows whether you walk or run." />
   </ItemGroup>'
-echo "== ActivityRecognition adds its Swift to the watchOS host"
+echo "== ActivityRecognition and Maps add their Swift to the watchOS host"
 if [ "$WATCHOS" != true ]; then
     link_tool="$(property "$APP2" AndroidLinkTool -p:TargetFramework=$FRAMEWORK-android -p:Configuration=Release)"
     [ "$link_tool" = "r8" ] || fail "a Release build for Wear OS doesn't use R8 (AndroidLinkTool='$link_tool')."

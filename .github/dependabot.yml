@@ -20,6 +20,7 @@ updates:
       - /src/Watchious.Health
       - /src/Watchious.Hosts.WearOS
       - /src/Watchious.Hosts.watchOS
+      - /src/Watchious.Maps
       - /src/Watchious.Messaging
       - /src/Watchious.Preview
       - /src/Watchious.Push
