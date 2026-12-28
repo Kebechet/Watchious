@@ -12,7 +12,10 @@ final class WatchiousSpeechToText: @unchecked Sendable {
 
     @MainActor
     func listen(suggestions: [String], token: Int64) {
-        guard let controller = WKApplication.shared().visibleInterfaceController else {
+        let visible = WKApplication.shared().visibleInterfaceController
+        let root = WKApplication.shared().rootInterfaceController
+        hostLog.error("PROBEASK visible \(visible.map { String(describing: type(of: $0)) } ?? "none", privacy: .public) root \(root.map { String(describing: type(of: $0)) } ?? "none", privacy: .public)")
+        guard let controller = visible ?? root else {
             WatchiousEssentialsCallbacks.shared.complete(token, -1)
             return
         }
@@ -23,6 +26,7 @@ final class WatchiousSpeechToText: @unchecked Sendable {
                 return
             }
             self.token = nil
+            hostLog.error("PROBEANSWER \(String(describing: answers), privacy: .public)")
             let text = answers?.first as? String
             self.keep(text)
             WatchiousEssentialsCallbacks.shared.complete(token, text == nil ? 0 : 1)

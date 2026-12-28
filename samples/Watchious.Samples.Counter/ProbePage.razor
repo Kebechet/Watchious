@@ -1,0 +1,66 @@
+@page "/probe"
+@using System.Diagnostics
+@using System.Globalization
+@inherits PageBase
+@inject ITextToSpeech Speech
+@inject ISpeechToText Listener
+
+<List>
+    <Button Text="Ask" OnClick="() => AskAsync(null, 0)" />
+    <Button Text="Suggest" OnClick="SuggestAsync" />
+    <Button Text="Stop" OnClick="() => AskAsync(null, 5)" />
+    <Button Text="Twice" OnClick="TwiceAsync" />
+    <Button Text="Rates" OnClick="RatesAsync" />
+    <Label>@text</Label>
+</List>
+
+@code {
+    private readonly Stopwatch watch = Stopwatch.StartNew();
+    private string text = "PROBE ";
+
+    private void Say(string what)
+    {
+        text += string.Create(CultureInfo.InvariantCulture, $" | {watch.Elapsed.TotalSeconds:F1} {what}");
+        StateHasChanged();
+    }
+
+    private Task SuggestAsync() => AskAsync(new SpeechToTextOptions { Prompt = "Say it", Suggestions = ["Yes please", "Not today"] }, 0);
+
+    private async Task TwiceAsync()
+    {
+        await Task.WhenAll(AskAsync(null, 0), AskAsync(null, 0));
+    }
+
+    private async Task AskAsync(SpeechToTextOptions? options, int seconds)
+    {
+        using var ended = new CancellationTokenSource();
+        if (seconds > 0)
+        {
+            ended.CancelAfter(TimeSpan.FromSeconds(seconds));
+        }
+        Say("asks");
+        try
+        {
+            var answer = await Listener.ListenAsync(options, ended.Token);
+            Say(answer is null ? "null" : $"'{answer}'");
+        }
+        catch (Exception exception)
+        {
+            Say(exception.GetType().Name + " " + exception.Message);
+        }
+    }
+
+    private const string Words = "The next train to the city leaves in about seven minutes from platform three, on the other side of the street.";
+
+    private async Task RatesAsync()
+    {
+        await Speech.SpeakAsync("Ready.");
+        foreach (var rate in new float?[] { null, 0.1f, 0.6f, 0.8f, 1f, 1.5f, 2f })
+        {
+            var started = watch.Elapsed;
+            await Speech.SpeakAsync(Words, new SpeechOptions { Rate = rate });
+            Say(string.Create(CultureInfo.InvariantCulture, $"rate {rate}: {(watch.Elapsed - started).TotalSeconds:F2}"));
+        }
+        Say("done");
+    }
+}
