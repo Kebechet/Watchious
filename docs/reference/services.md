@@ -21,6 +21,7 @@ An app gets them from dependency injection, in a page with `@inject`.
 | `ICanvas` | SwiftUI's `Canvas` | Compose's `DrawScope` |
 | `IHealthService`, `IHealthWorkoutService` | HealthKit: `HKWorkoutSession` with `HKLiveWorkoutBuilder`, and the records in Health | Health Services' `ExerciseClient` in a foreground service |
 | `IAppleWorkoutService` | HealthKit: the activities, the heart rate zones and the effort of an `HKWorkout` | ⚠️ throws `FeatureNotSupportedException` |
+| `IAppleWorkoutPlanService` | WorkoutKit: `WorkoutPlan` and `WorkoutScheduler` | ⚠️ throws `FeatureNotSupportedException` |
 | `IHeartRateService` | HealthKit, each heart rate that the watch records | Health Services, live |
 | `IDailyTotalsService` | HealthKit, the sums of the day | Health Services, the daily data types |
 | `IPhoneMessaging`, `IPhoneFileTransfer` | WatchConnectivity | the Wearable Data Layer |

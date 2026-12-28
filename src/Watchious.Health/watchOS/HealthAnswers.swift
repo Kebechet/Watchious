@@ -3,7 +3,7 @@ import HealthKit
 
 // The answers of Watchious.Health's calls that are more than a number (watchOS/HealthKitAnswers.cs).
 
-// The call's token, an HKError's code (0 without an error, -1 for one that isn't HealthKit's), and the answer as JSON or the error's text.
+// The call's token, an HKError's code (0 without an error, -1 for one that isn't HealthKit's, -2 for WatchiousUnsupportedPlan), and the answer as JSON or the error's text.
 public typealias WatchiousHealthAnswerCallback = @convention(c) (Int64, Int32, UnsafePointer<CChar>) -> Void
 
 enum WatchiousHealthAnswers {
@@ -21,7 +21,7 @@ enum WatchiousHealthAnswers {
             let json = String(decoding: try JSONEncoder().encode(value), as: UTF8.self)
             json.withCString { onAnswer(token, 0, $0) }
         } catch {
-            let code = (error as? HKError).map { Int32($0.code.rawValue) } ?? -1
+            let code = (error as? HKError).map { Int32($0.code.rawValue) } ?? (error is WatchiousUnsupportedPlan ? -2 : -1)
             error.localizedDescription.withCString { onAnswer(token, code, $0) }
         }
     }

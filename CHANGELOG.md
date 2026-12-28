@@ -148,6 +148,8 @@ Without the two labels the app has the name that `ApplicationTitle` in the proje
   the user stands still, with `WorkoutOptions.PauseAutomatically` (https://github.com/Kebechet/Watchious/issues/138).
 - Several sports in one workout on an Apple Watch, such as a triathlon, and its heart rate zones, with `IAppleWorkoutService`. How hard a
   workout was, with `WorkoutEffortWriteData` (https://github.com/Kebechet/Watchious/issues/138).
+- Plans for an Apple Watch's own Workout app, such as intervals, now or for a day, with `IAppleWorkoutPlanService`
+  (https://github.com/Kebechet/Watchious/issues/139).
 - `IHealthService.Today`: the steps, the distance, the floors and the energy since midnight (https://github.com/Kebechet/Watchious/issues/138).
 - `IHealthService.GetHealthData`, `GetAggregatedHealthData` and `WriteHealthData`: what an Apple Watch keeps in Health, such as the steps of
   the last days, sleep and the rings, and saving mindful sessions, water and a state of mind. They throw on Wear OS, where only the phone

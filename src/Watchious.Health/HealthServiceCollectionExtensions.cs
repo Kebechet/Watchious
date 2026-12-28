@@ -65,6 +65,7 @@ public static class HealthServiceCollectionExtensions
             provider.GetRequiredService<HealthBackendHolder>().Backend,
             provider.GetRequiredService<WatchEvents>(),
             provider.GetService<TimeProvider>()));
+        services.AddSingleton<IAppleWorkoutPlanService>(_ => new AppleWorkoutPlanService(CreatePlans()));
         // Started with the app, not when a page first asks for it: a workout that still runs has to be picked up soon, and one
         // that ended while the app was gone waits for its IWorkoutHandler.
         services.AddHostedService<HealthStartup>();
@@ -89,6 +90,15 @@ public static class HealthServiceCollectionExtensions
         where THandler : class, IHeartRateHandler
     {
         return services.AddTransient<IHeartRateHandler, THandler>();
+    }
+
+    private static IAppleWorkoutPlanBackend? CreatePlans()
+    {
+#if ANDROID
+        return null;
+#else
+        return OperatingSystem.IsIOS() ? new WorkoutKitPlans() : null;
+#endif
     }
 
     private static IHealthBackend CreateBackend(IServiceProvider services, WatchiousHealthOptions options)
