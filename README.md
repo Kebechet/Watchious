@@ -2252,6 +2252,7 @@ as complications, Tiles, notifications and background work, and what it has to d
 | `IFileSystem` ([more](#files-in-the-app)) | `Library` and `Library/Caches`, and the app's bundle | the app's files and cache folders, and its assets |
 | `ITextToSpeech` ([more](#speech)) | `AVSpeechSynthesizer` | `TextToSpeech`. A text of more than 4,000 characters, the most that it takes, is spoken in parts |
 | `ISpeechToText` ([more](#speech)) | the watch's own text input, with dictation | the watch's own voice input (`RecognizerIntent`) |
+| `IPrivateCloudCompute` ([more](docs/ai.md#apples-own-model)) | Foundation Models, with Apple's model on Private Cloud Compute | ❌ `Status` is `NotSupported` |
 | `IAccessibilitySettings` ([more](#animations)) | SwiftUI's environment: `accessibilityReduceMotion`, `accessibilityReduceTransparency`, `colorSchemeContrast`, `accessibilityVoiceOverEnabled` | `AccessibilityManager` and the "Remove animations" setting |
 | `ISemanticScreenReader` | `AccessibilityNotification.Announcement`, for VoiceOver | an `AccessibilityEvent` of type announcement, for TalkBack |
 
@@ -2651,6 +2652,10 @@ A page asks a model through `IChatClient` of Microsoft.Extensions.AI and shows t
 a server of your own, which the app asks with the user's token. [AI in a watch app](docs/ai.md) has the recipe: the client and the server to copy, what
 to do when the wrist goes down in the middle of an answer, functions of the watch for the model, and which providers' packages work with NativeAOT.
 Device > Assistant in the samples shows it.
+
+An Apple Watch with Apple Intelligence also has [Apple's own model](docs/ai.md#apples-own-model), which needs neither a key nor a server.
+`IPrivateCloudCompute` of `Kebechet.Watchious.FoundationModels` gives an `IChatClient` for it. ⚠️ Apple allows it only to small developers, with an
+entitlement.
 
 ### Weather
 
@@ -3539,7 +3544,7 @@ content, and the rest of the navigation stack keeps working. In a Debug build it
 
 ## Phone messaging, health and push notifications
 
-Nine optional packages, each added and registered by the app, and [the map](#maps), which only needs to be added. `$(WatchiousVersion)` is the version of the SDK the app
+Ten optional packages, each added and registered by the app, and [the map](#maps), which only needs to be added. `$(WatchiousVersion)` is the version of the SDK the app
 uses, which these packages match:
 
 ```xml
@@ -3552,6 +3557,7 @@ uses, which these packages match:
 <PackageReference Include="Kebechet.Watchious.Bluetooth" Version="$(WatchiousVersion)" />
 <PackageReference Include="Kebechet.Watchious.Audio" Version="$(WatchiousVersion)" />
 <PackageReference Include="Kebechet.Watchious.Media" Version="$(WatchiousVersion)" />
+<PackageReference Include="Kebechet.Watchious.FoundationModels" Version="$(WatchiousVersion)" />
 ```
 
 ⚠️ **With Central Package Management** (a `Directory.Packages.props`), leave `Version` off these `PackageReference`s
@@ -3572,6 +3578,7 @@ builder.Services.AddMaps(); // Kebechet.Watchious.Maps: inject IGeocoding and IM
 builder.Services.AddBluetooth(); // Kebechet.Watchious.Bluetooth: inject IBluetooth
 builder.Services.AddAudio(); // Kebechet.Watchious.Audio: inject IAudioManager
 builder.Services.AddMediaPlayer(); // Kebechet.Watchious.Media: inject IMediaPlayer
+builder.Services.AddPrivateCloudCompute(); // Kebechet.Watchious.FoundationModels: inject IPrivateCloudCompute
 ```
 
 - **`Kebechet.Watchious.Messaging`** talks to a MAUI phone app that uses
@@ -4193,9 +4200,9 @@ It starts a Debug build that is on the watch already (`dotnet build -t:Run` puts
 
 Watchious copies MAUI's project model and packaging as closely as possible. Its packages are named
 `Kebechet.Watchious.*` (the table below); the projects, assemblies and namespaces stay `Watchious.*`. They are on
-nuget.org as previews; "Publishing" below says how a version goes out. `.github/scripts/pack.sh <version>` packs all 19
+nuget.org as previews; "Publishing" below says how a version goes out. `.github/scripts/pack.sh <version>` packs all 20
 packages at one version into `artifacts/packages`: it builds the Wear OS libraries and the Wear OS live host with Gradle
-first (`JAVA_HOME` a JDK 17 to 21, the Android SDK in `ANDROID_HOME`), and fails unless exactly the 19
+first (`JAVA_HOME` a JDK 17 to 21, the Android SDK in `ANDROID_HOME`), and fails unless exactly the 20
 `Kebechet.Watchious.*` packages come out. It packs with the android workload of the installed workload set; CI's
 is `10.0.404`. ⚠️ Gradle needs Android's platform 37.0 from Android Studio or `sdkmanager`: it can't read the one that .NET's
 `InstallAndroidDependencies` target installs.
@@ -4378,6 +4385,7 @@ later stand in for the published one on that machine, and the test refuses a ver
 | `Kebechet.Watchious.ActivityRecognition` | none | [What the user is doing](#what-the-user-is-doing): standing still, walking, running, cycling or in a vehicle (Core Motion / Google Play services). Optional. |
 | `Kebechet.Watchious.Audio` | none | [Sounds and recording](#sounds-and-recording), in the shape of Plugin.Maui.Audio (`AVAudioPlayer`, `AVAudioRecorder` / `MediaPlayer`, `MediaRecorder`). Optional. |
 | `Kebechet.Watchious.Media` | none (closest: `CommunityToolkit.Maui.MediaElement`) | [Music and podcasts](#music-and-podcasts) with the screen off, a queue, and the watch's media controls (`AVQueuePlayer` / Media3's `ExoPlayer`). Optional. |
+| `Kebechet.Watchious.FoundationModels` | none | [Apple's own model](docs/ai.md#apples-own-model) on Private Cloud Compute as an `IChatClient`, for the Apple Watch. Optional. |
 | `Kebechet.Watchious.Bluetooth` | none | [Bluetooth LE devices](#bluetooth-devices), such as heart rate straps (Core Bluetooth / Android's Bluetooth). Optional. |
 | `Kebechet.Watchious.Maps` | none (`IGeocoding` and `IMap` are in `Microsoft.Maui.Essentials`) | [Places](#places): the address of a position, the position of an address, and the watch's map app (MapKit / Android's `Geocoder`). Optional. |
 | `Kebechet.Watchious.Controls.Maps` | `Microsoft.Maui.Controls.Maps` | [A map](#maps) with pins, lines and the user (MapKit / Google Maps). Optional. |
@@ -4599,7 +4607,7 @@ WATCHIOUS_TEST_WATCH=watchos dotnet test --project tests/Watchious.EndToEnd.Test
 
 ## Publishing
 
-All 19 packages always go out together, at the one version in `Directory.Build.props` (`<Version>`), and only by hand:
+All 20 packages always go out together, at the one version in `Directory.Build.props` (`<Version>`), and only by hand:
 
 1. In one pull request, bump `<Version>` in `Directory.Build.props`, give "Unreleased" in [CHANGELOG.md](CHANGELOG.md) that version as
    its name, and move the rules in `src/Watchious.SourceGenerators/AnalyzerReleases.Unshipped.md` to a new `## Release <version>` in

@@ -57,7 +57,8 @@ The SDK adds the Watchious packages of its own version itself: `Kebechet.Watchio
 (`Kebechet.Watchious.Hosts.WearOS` or `Kebechet.Watchious.Hosts.watchOS`) and `Kebechet.Watchious.Preview` for the
 preview. The optional packages, `Kebechet.Watchious.Messaging`, `Kebechet.Watchious.Health`, `Kebechet.Watchious.Push`,
 `Kebechet.Watchious.Glance`, `Kebechet.Watchious.ActivityRecognition`, `Kebechet.Watchious.Audio`, `Kebechet.Watchious.Bluetooth`,
-`Kebechet.Watchious.Maps`, `Kebechet.Watchious.Controls.Maps` and `Kebechet.Watchious.Media`, an app adds itself, at the SDK's version, `$(WatchiousVersion)`:
+`Kebechet.Watchious.Maps`, `Kebechet.Watchious.Controls.Maps`, `Kebechet.Watchious.Media` and `Kebechet.Watchious.FoundationModels`, an app
+adds itself, at the SDK's version, `$(WatchiousVersion)`:
 
 ```xml
 <ItemGroup>
@@ -274,6 +275,7 @@ What an app asks the watch for stands once in its project, for both platforms:
 | `HealthKit` | `Kebechet.Watchious.Health` | `com.apple.developer.healthkit` |
 | `HealthKitBackgroundDelivery` | `IHeartRateHandler` of `Kebechet.Watchious.Health`, with `WatchiousHealthInBackground` | `com.apple.developer.healthkit.background-delivery` |
 | `PushNotifications` | `Kebechet.Watchious.Push` | `aps-environment`, with the environment of the provisioning profile |
+| `PrivateCloudCompute` | `Kebechet.Watchious.FoundationModels` | `com.apple.developer.private-cloud-compute`, which [Apple gives to small developers](https://developer.apple.com/private-cloud-compute/) |
 | `TimeSensitiveNotifications`, `CriticalAlerts` | `NotificationInterruptionLevel` | `com.apple.developer.usernotifications.time-sensitive`, `….critical-alerts` |
 | any other entitlement by its key, with a `Value` unless it is `true` | your own Swift | that key |
 

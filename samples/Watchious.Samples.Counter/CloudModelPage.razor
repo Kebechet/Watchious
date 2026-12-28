@@ -1,0 +1,111 @@
+@page "/cloud-model"
+@using Microsoft.Extensions.AI
+@using Watchious.FoundationModels
+@inherits PageBase
+@implements IDisposable
+@inject IPrivateCloudCompute Cloud
+
+@* Apple's own model, without a server of the app's. On a real watch it needs an entitlement that Apple gives (docs/ai.md). *@
+<List>
+    @if (chat is not null)
+    {
+        <TextField Placeholder="Question" @bind-Text="question" UseSystemInput="true" Completed="AskAsync" AutomationId="question" />
+    }
+    @if (answer.Length > 0)
+    {
+        <Label AutomationId="answer">@answer</Label>
+    }
+    <Label Style="TextStyle.Caption" AutomationId="status">@status</Label>
+    @if (canBeRaised)
+    {
+        <Button Text="More questions" OnClick="Cloud.ShowQuotaOptions" />
+    }
+</List>
+
+@code {
+    private readonly CancellationTokenSource closed = new();
+    private readonly ChatOptions options = new() { Instructions = "Answer in one or two sentences, without Markdown." };
+    private readonly List<ChatMessage> conversation = [];
+    private IChatClient? chat;
+    private bool isAnswering;
+    private bool canBeRaised;
+    private string question = "";
+    private string answer = "";
+    private string status = "";
+
+    protected override void OnInitialized()
+    {
+        Title = "Apple's model";
+        if (Cloud.IsAvailable)
+        {
+            chat = Cloud.CreateChatClient();
+            ReadQuota();
+            return;
+        }
+
+        status = Cloud.Status switch
+        {
+            PrivateCloudComputeStatus.DeviceNotEligible => "This watch has no Apple Intelligence.",
+            PrivateCloudComputeStatus.NotReady => "Apple Intelligence isn't ready yet.",
+            _ => "Only an Apple Watch has this model.",
+        };
+    }
+
+    public void Dispose()
+    {
+        closed.Cancel();
+        chat?.Dispose();
+    }
+
+    private async Task AskAsync()
+    {
+        if (chat is null || question.Length == 0 || isAnswering)
+        {
+            return;
+        }
+
+        var asked = new ChatMessage(ChatRole.User, question);
+        var updates = new List<ChatResponseUpdate>();
+        isAnswering = true;
+        answer = "";
+        status = "Thinking …";
+        StateHasChanged();
+        try
+        {
+            await foreach (var update in chat.GetStreamingResponseAsync([.. conversation, asked], options, closed.Token))
+            {
+                updates.Add(update);
+                answer += update.Text;
+                StateHasChanged();
+            }
+
+            conversation.Add(asked);
+            conversation.AddMessages(updates);
+            ReadQuota();
+        }
+        catch (PrivateCloudComputeException exception)
+        {
+            status = exception.Error switch
+            {
+                PrivateCloudComputeError.NoNetwork => "The watch has no network.",
+                PrivateCloudComputeError.LimitReached => "You have asked all of today's questions.",
+                PrivateCloudComputeError.ConversationTooLong => "This conversation is too long. Open the page again.",
+                _ => "That didn't work. Try again.",
+            };
+            canBeRaised = Cloud.GetQuota().CanBeRaised;
+        }
+        finally
+        {
+            isAnswering = false;
+        }
+    }
+
+    private void ReadQuota()
+    {
+        var quota = Cloud.GetQuota();
+        canBeRaised = quota.CanBeRaised;
+        status = quota.IsLimitReached ? "You have asked all of today's questions."
+            : quota.IsApproachingLimit ? "Only a few questions are left today."
+            : "";
+    }
+}

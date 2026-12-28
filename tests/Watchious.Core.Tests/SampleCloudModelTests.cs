@@ -1,0 +1,86 @@
+using Microsoft.Extensions.DependencyInjection;
+using Shouldly;
+using Watchious.Controls;
+using Watchious.FoundationModels;
+using Watchious.Samples.Counter;
+using Watchious.Testing;
+using Xunit;
+
+namespace Watchious.Core.Tests;
+
+// The Counter sample's page of Apple's model.
+public sealed class SampleCloudModelTests
+{
+    private readonly FakeModelBackend _model = new();
+
+    [Fact]
+    public async Task Conversation_GoesOnWithTheNextQuestion()
+    {
+        // Arrange
+        _model.Answers = [new("About"), new("About 384,400 km.")];
+        await using var watch = await StartAsync();
+
+        // Act
+        await watch.Find<TextField>().EnterTextAsync("How far is the moon?");
+        await WaitForTheEndAsync(watch);
+        var answer = watch.Find<Label>(automationId: "answer").Text;
+        await watch.Find<TextField>().EnterTextAsync("And the sun?");
+        await WaitForTheEndAsync(watch);
+
+        // Assert
+        answer.ShouldBe("About 384,400 km.");
+        var request = _model.Request.ShouldNotBeNull();
+        request.History.ShouldBe([new ModelTurn(true, "How far is the moon?"), new ModelTurn(false, "About 384,400 km.")]);
+        request.Prompt.ShouldBe("And the sun?");
+    }
+
+    [Fact]
+    public async Task LastQuestionOfTheDay_OffersMore()
+    {
+        // Arrange
+        _model.Quota = new PrivateCloudComputeQuota { IsLimitReached = true, CanBeRaised = true };
+        _model.Failure = new PrivateCloudComputeException(PrivateCloudComputeError.LimitReached, "No more.");
+        await using var watch = await StartAsync();
+
+        // Act
+        await watch.Find<TextField>().EnterTextAsync("How far is the moon?");
+        await watch.WaitForAsync("You have asked all of today's questions.", cancellationToken: TestContext.Current.CancellationToken);
+        await watch.Find<Button>("More questions").TapAsync();
+
+        // Assert
+        _model.QuotaOptionsShown.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task WatchWithoutTheModel_SaysSo()
+    {
+        // Arrange
+        _model.Status = PrivateCloudComputeStatus.DeviceNotEligible;
+
+        // Act
+        await using var watch = await StartAsync();
+
+        // Assert
+        watch.Find<Label>(automationId: "status").Text.ShouldBe("This watch has no Apple Intelligence.");
+        watch.FindAll<TextField>().ShouldBeEmpty();
+    }
+
+    private static async Task WaitForTheEndAsync(TestWatch watch)
+    {
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        limit.CancelAfter(TimeSpan.FromSeconds(10));
+        while (watch.Find<Label>(automationId: "status").Text.Length > 0)
+        {
+            await Task.Delay(10, limit.Token);
+        }
+    }
+
+    private Task<TestWatch> StartAsync()
+    {
+        return TestWatch.StartAsync(CounterApp.CreateWatchiousApp, new TestWatchOptions
+        {
+            Route = "/cloud-model",
+            ConfigureServices = services => services.AddSingleton<IPrivateCloudCompute>(new PrivateCloudCompute(_model)),
+        });
+    }
+}
