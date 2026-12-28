@@ -41,16 +41,16 @@ import java.util.List;
 @OptIn(markerClass = UnstableApi.class)
 public final class WatchiousMediaPlayer {
     public interface Listener {
-        // queue is the number that setQueue got, state a Watchious.Media.MediaPlayerState, and the times are milliseconds. duration is
-        // -1 while the watch doesn't know it.
-        void onChanged(int queue, int state, int index, long position, long duration);
+        // request is the number of the last setQueue or seekTo, state a Watchious.Media.MediaPlayerState, and the times are milliseconds.
+        // duration is -1 while the watch doesn't know it.
+        void onChanged(int request, int state, int index, long position, long duration);
 
         // It is at the queue's beginning again.
-        void onEnded(int queue);
+        void onEnded(int request);
 
-        void onFailed(int queue, @NonNull String message);
+        void onFailed(int request, @NonNull String message);
 
-        void onRefused(int queue, @NonNull String reason);
+        void onRefused(int request, @NonNull String reason);
     }
 
     // The numbers of Watchious.Media.MediaPlayerState.
@@ -77,7 +77,7 @@ public final class WatchiousMediaPlayer {
     private OutputPicker outputPicker;
     @Nullable
     private ListenableFuture<MediaController> service;
-    private int queue;
+    private int request;
     // Whether the current item has played or could have.
     private boolean isOpened;
 
@@ -94,13 +94,13 @@ public final class WatchiousMediaPlayer {
     static void refuse(@NonNull String reason) {
         if (current != null) {
             current.player.pause();
-            current.listener.onRefused(current.queue, reason);
+            current.listener.onRefused(current.request, reason);
         }
     }
 
     // titles, artists and artworks have null where the app says nothing.
     public void setQueue(
-        int queue, @NonNull String[] sources, @NonNull String[] titles, @NonNull String[] artists, @NonNull String[] artworks,
+        int request, @NonNull String[] sources, @NonNull String[] titles, @NonNull String[] artists, @NonNull String[] artworks,
         int index, long position) {
         List<MediaItem> items = new ArrayList<>();
         for (int i = 0; i < sources.length; i++) {
@@ -118,7 +118,7 @@ public final class WatchiousMediaPlayer {
             create();
             // Told with the old number, as it has the old queue's index.
             halt();
-            this.queue = queue;
+            this.request = request;
             player.setMediaItems(items, items.isEmpty() ? 0 : index, position);
         });
     }
@@ -156,10 +156,12 @@ public final class WatchiousMediaPlayer {
         });
     }
 
-    public void seekTo(int index, long position) {
+    public void seekTo(int request, int index, long position) {
         main.post(() -> {
+            this.request = Math.max(this.request, request);
             if (player != null && index < player.getMediaItemCount()) {
                 player.seekTo(index, position);
+                tell();
             }
         });
     }
@@ -261,6 +263,16 @@ public final class WatchiousMediaPlayer {
         return skipInterval == 5_000 ? five : skipInterval == 10_000 ? ten : skipInterval == 15_000 ? fifteen : skipInterval == 30_000 ? thirty : other;
     }
 
+    private void tell() {
+        // The end tells itself.
+        if (player.getPlaybackState() == Player.STATE_ENDED) {
+            return;
+        }
+        long duration = player.getDuration();
+        listener.onChanged(
+            request, getState(), player.getCurrentMediaItemIndex(), player.getCurrentPosition(), duration == C.TIME_UNSET ? -1 : duration);
+    }
+
     private int getState() {
         if (player.getPlayerError() != null) {
             return FAILED;
@@ -287,13 +299,13 @@ public final class WatchiousMediaPlayer {
             if (state == Player.STATE_IDLE) {
                 isOpened = false;
             } else if (state == Player.STATE_ENDED) {
-                int ended = queue;
+                int ended = request;
                 // Not in the middle of ExoPlayer's own events.
                 main.post(() -> {
-                    if (player != null && ended == queue && player.getPlaybackState() == Player.STATE_ENDED) {
+                    if (player != null && ended == request && player.getPlaybackState() == Player.STATE_ENDED) {
                         halt();
                         player.seekTo(0, 0);
-                        listener.onEnded(queue);
+                        listener.onEnded(request);
                     }
                 });
             }
@@ -302,21 +314,18 @@ public final class WatchiousMediaPlayer {
         @Override
         public void onPlayerError(@NonNull PlaybackException error) {
             Throwable cause = error.getCause();
-            listener.onFailed(queue, error.getErrorCodeName() + (cause == null || cause.getMessage() == null ? "" : ": " + cause.getMessage()));
+            listener.onFailed(request, error.getErrorCodeName() + (cause == null || cause.getMessage() == null ? "" : ": " + cause.getMessage()));
         }
 
         @Override
         public void onEvents(@NonNull Player source, @NonNull Player.Events events) {
-            // The end tells itself.
-            if (player == null || player.getPlaybackState() == Player.STATE_ENDED || !events.containsAny(
+            if (player == null || !events.containsAny(
                 Player.EVENT_PLAYBACK_STATE_CHANGED, Player.EVENT_PLAY_WHEN_READY_CHANGED, Player.EVENT_IS_PLAYING_CHANGED,
                 Player.EVENT_MEDIA_ITEM_TRANSITION, Player.EVENT_POSITION_DISCONTINUITY, Player.EVENT_TIMELINE_CHANGED,
                 Player.EVENT_PLAYBACK_PARAMETERS_CHANGED, Player.EVENT_PLAYER_ERROR)) {
                 return;
             }
-            long duration = player.getDuration();
-            listener.onChanged(
-                queue, getState(), player.getCurrentMediaItemIndex(), player.getCurrentPosition(), duration == C.TIME_UNSET ? -1 : duration);
+            tell();
         }
     }
 }

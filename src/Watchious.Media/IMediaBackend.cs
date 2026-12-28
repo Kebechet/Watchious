@@ -1,13 +1,14 @@
 namespace Watchious.Media;
 
-// The watch's player. A call doesn't wait for what it does, which the listener hears.
+// The watch's player. A call doesn't wait for what it does, which the listener hears. Each queue and each jump has a number, higher than the one
+// before, which comes back with everything that the listener hears from then on. It drops what the watch told before it knew of the last one.
 internal interface IMediaBackend
 {
     // Once, before everything else.
     void Start(IMediaListener listener);
 
-    // Stops what plays, and waits for Play. The number comes back with everything that the listener hears about this queue.
-    void SetQueue(int queue, IReadOnlyList<MediaItem> items, int index, TimeSpan position);
+    // Stops what plays, and waits for Play.
+    void SetQueue(int request, IReadOnlyList<MediaItem> items, int index, TimeSpan position);
 
     void Play();
 
@@ -16,7 +17,7 @@ internal interface IMediaBackend
     // Back at the current item's beginning.
     void Stop();
 
-    void SeekTo(int index, TimeSpan position);
+    void SeekTo(int request, int index, TimeSpan position);
 
     void Apply(MediaSettings settings);
 
@@ -31,13 +32,13 @@ internal sealed record MediaReading(MediaPlayerState State, int Index, TimeSpan 
 // On any thread.
 internal interface IMediaListener
 {
-    void OnChanged(int queue, MediaReading reading);
+    void OnChanged(int request, MediaReading reading);
 
     // The last item has played to its end, and the queue is stopped at its beginning.
-    void OnEnded(int queue);
+    void OnEnded(int request);
 
-    void OnFailed(int queue, string message);
+    void OnFailed(int request, string message);
 
     // The watch didn't let it play, and paused it.
-    void OnRefused(int queue, string reason);
+    void OnRefused(int request, string reason);
 }

@@ -262,6 +262,25 @@ public sealed class MediaPlayerTests : IDisposable
     }
 
     [Fact]
+    public void Jump_DropsWhatTheWatchToldBefore()
+    {
+        // Arrange
+        _player.SetQueue(Songs);
+        _backend.Tell(MediaPlayerState.Playing, seconds: 20);
+        var before = _backend.Request;
+        Listen();
+
+        // Act
+        _player.SkipToNext();
+        _backend.Tell(MediaPlayerState.Playing, index: 0, seconds: 21, request: before);
+        _backend.Listener.OnEnded(before);
+        _backend.Tell(MediaPlayerState.Opening, index: 1);
+
+        // Assert
+        _events.ShouldBe(["item Two", "position 0", "state Opening", "position 0"]);
+    }
+
+    [Fact]
     public void SkipToNext_InALoop_BeginsAgain()
     {
         // Arrange
@@ -337,12 +356,12 @@ public sealed class MediaPlayerTests : IDisposable
     {
         // Arrange
         _player.SetQueue(Songs);
-        var earlier = _backend.Queue;
+        var earlier = _backend.Request;
         _player.SetQueue([Songs[0]]);
         Listen();
 
         // Act
-        _backend.Tell(MediaPlayerState.Playing, index: 2, queue: earlier);
+        _backend.Tell(MediaPlayerState.Playing, index: 2, request: earlier);
         _backend.Listener.OnEnded(earlier);
         _backend.Listener.OnFailed(earlier, "Gone.");
         _backend.Listener.OnRefused(earlier, "Gone.");
@@ -365,7 +384,7 @@ public sealed class MediaPlayerTests : IDisposable
         _player.MediaEnded += (_, _) => atTheEnd = _player.CurrentState;
 
         // Act
-        _backend.Listener.OnEnded(_backend.Queue);
+        _backend.Listener.OnEnded(_backend.Request);
 
         // Assert
         _events.ShouldBe(["item One", "state Stopped", "position 0", "ended"]);
@@ -382,7 +401,7 @@ public sealed class MediaPlayerTests : IDisposable
         Listen();
 
         // Act
-        _backend.Listener.OnFailed(_backend.Queue, "No network.");
+        _backend.Listener.OnFailed(_backend.Request, "No network.");
 
         // Assert
         _player.CurrentState.ShouldBe(MediaPlayerState.Failed);
@@ -399,7 +418,7 @@ public sealed class MediaPlayerTests : IDisposable
         _player.SetQueue(Songs);
 
         // Act
-        _backend.Listener.OnRefused(_backend.Queue, "The watch has no headphones.");
+        _backend.Listener.OnRefused(_backend.Request, "The watch has no headphones.");
 
         // Assert
         _logs.Entries.ShouldContain(entry => entry.Level == LogLevel.Warning && entry.Message.Contains("The watch has no headphones."));

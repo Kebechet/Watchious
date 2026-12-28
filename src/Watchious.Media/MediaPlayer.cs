@@ -21,7 +21,8 @@ internal sealed class MediaPlayer : IMediaPlayer, IMediaListener, IDisposable
     private readonly ITimer _timer;
     private EventHandler? _positionChanged;
     private IReadOnlyList<MediaItem> _queue = [];
-    private int _queueNumber;
+    // The number of the last queue or jump (IMediaBackend).
+    private int _request;
     private MediaSettings _settings = new(Speed: 1, IsLooping: false, SkipInterval: null);
     private MediaReading _reading = Empty;
     // When _reading was true.
@@ -140,17 +141,17 @@ internal sealed class MediaPlayer : IMediaPlayer, IMediaListener, IDisposable
         ArgumentOutOfRangeException.ThrowIfGreaterThan(startIndex, Math.Max(0, queue.Length - 1));
         ArgumentOutOfRangeException.ThrowIfLessThan(startPosition, TimeSpan.Zero);
 
-        int number;
+        int request;
         MediaReading before;
         lock (_lock)
         {
-            number = ++_queueNumber;
+            request = ++_request;
             before = _reading;
             _queue = queue;
             Keep(queue.Length == 0 ? Empty : new MediaReading(MediaPlayerState.Stopped, startIndex, startPosition, null));
         }
 
-        _backend.SetQueue(number, queue, startIndex, startPosition);
+        _backend.SetQueue(request, queue, startIndex, startPosition);
         RaiseChanges(before, isNewItem: true);
     }
 
@@ -209,31 +210,31 @@ internal sealed class MediaPlayer : IMediaPlayer, IMediaListener, IDisposable
         _backend.Release();
     }
 
-    void IMediaListener.OnChanged(int queue, MediaReading reading)
+    void IMediaListener.OnChanged(int request, MediaReading reading)
     {
-        Update(queue, _ => reading);
+        Update(request, _ => reading);
     }
 
-    void IMediaListener.OnEnded(int queue)
+    void IMediaListener.OnEnded(int request)
     {
-        if (Update(queue, _ => new MediaReading(MediaPlayerState.Stopped, 0, TimeSpan.Zero, null)))
+        if (Update(request, _ => new MediaReading(MediaPlayerState.Stopped, 0, TimeSpan.Zero, null)))
         {
             _events.Raise(MediaEnded, this);
         }
     }
 
-    void IMediaListener.OnFailed(int queue, string message)
+    void IMediaListener.OnFailed(int request, string message)
     {
-        if (Update(queue, reading => reading with { State = MediaPlayerState.Failed, Position = ReadPosition() }))
+        if (Update(request, reading => reading with { State = MediaPlayerState.Failed, Position = ReadPosition() }))
         {
             _logger.LogWarning("The watch can't play {Title}: {Message}", CurrentItem?.Title ?? "an item without a title", message);
             _events.Raise(MediaFailed, this, new MediaFailedEventArgs(message));
         }
     }
 
-    void IMediaListener.OnRefused(int queue, string reason)
+    void IMediaListener.OnRefused(int request, string reason)
     {
-        if (queue == _queueNumber)
+        if (request == _request)
         {
             _logger.LogWarning("The watch paused the app's media: {Reason}", reason);
         }
@@ -252,14 +253,16 @@ internal sealed class MediaPlayer : IMediaPlayer, IMediaListener, IDisposable
             position = TimeSpan.Zero;
         }
 
+        int request;
         MediaReading before;
         lock (_lock)
         {
+            request = ++_request;
             before = _reading;
             Keep(before with { Index = index, Position = position, Duration = index == before.Index ? before.Duration : null });
         }
 
-        _backend.SeekTo(index, position);
+        _backend.SeekTo(request, index, position);
         RaiseChanges(before, isNewItem: index != before.Index);
     }
 
@@ -277,14 +280,14 @@ internal sealed class MediaPlayer : IMediaPlayer, IMediaListener, IDisposable
         _backend.Apply(settings);
     }
 
-    // False for what the watch still tells about an earlier queue.
-    private bool Update(int queue, Func<MediaReading, MediaReading> change)
+    // False for what the watch told before it knew of the last queue or jump.
+    private bool Update(int request, Func<MediaReading, MediaReading> change)
     {
         MediaReading before;
         MediaReading after;
         lock (_lock)
         {
-            if (queue != _queueNumber)
+            if (request != _request)
             {
                 return false;
             }

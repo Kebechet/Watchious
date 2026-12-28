@@ -9,7 +9,7 @@ internal sealed class UnavailableMedia : IMediaBackend
     {
     }
 
-    public void SetQueue(int queue, IReadOnlyList<MediaItem> items, int index, TimeSpan position)
+    public void SetQueue(int request, IReadOnlyList<MediaItem> items, int index, TimeSpan position)
     {
     }
 
@@ -26,7 +26,7 @@ internal sealed class UnavailableMedia : IMediaBackend
     {
     }
 
-    public void SeekTo(int index, TimeSpan position)
+    public void SeekTo(int request, int index, TimeSpan position)
     {
     }
 

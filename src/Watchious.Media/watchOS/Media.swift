@@ -5,10 +5,10 @@ import Observation
 
 // AVQueuePlayer and the Now Playing framework for Watchious.Media (watchOS/AppleMedia.cs).
 
-// The queue's number, a MediaPlayerState, the item's index, and the position and duration in seconds. The duration is -1 while the watch
-// doesn't know it.
+// The number of the last queue or jump (IMediaBackend in C#), a MediaPlayerState, the item's index, and the position and duration in seconds.
+// The duration is -1 while the watch doesn't know it.
 public typealias WatchiousMediaChangedCallback = @convention(c) (Int32, Int32, Int32, Double, Double) -> Void
-// The queue's number, a WatchiousMediaEvent, and why.
+// The same number, a WatchiousMediaEvent, and why.
 public typealias WatchiousMediaEventCallback = @convention(c) (Int32, Int32, UnsafePointer<CChar>?) -> Void
 
 // The numbers are in AppleMedia.cs too.
@@ -69,14 +69,15 @@ private final class WatchiousMedia {
     private var notifications: [any NSObjectProtocol] = []
     private var tokens: [NotificationCenter.ObservationToken] = []
 
+    private var request: Int32 = 0
     private var queue: Int32 = 0
     private var items: [WatchiousMediaItem] = []
     private var index = 0
     // Where the current item begins once it is loaded, or where a seek goes.
     private var position = 0.0
     private var isAtPosition = false
-    // The current item and the one after it, which the player loads ahead.
-    private var loaded: [(index: Int, item: AVPlayerItem)] = []
+    // The current item and the one after it, which the player loads ahead. It throws one that fails out of its own queue.
+    private var loaded: [(index: Int, item: AVPlayerItem, status: NSKeyValueObservation)] = []
 
     private var isWanted = false
     private var isActive = false
@@ -99,7 +100,6 @@ private final class WatchiousMedia {
         self.happened = happened
         observations = [
             player.observe(\.currentItem) { _, _ in onMain { WatchiousMedia.shared.itemChanged() } },
-            player.observe(\.currentItem?.status) { _, _ in onMain { WatchiousMedia.shared.statusChanged() } },
             player.observe(\.currentItem?.duration) { _, _ in onMain { WatchiousMedia.shared.tell(isNewContent: true) } },
             player.observe(\.timeControlStatus) { _, _ in onMain { WatchiousMedia.shared.controlChanged() } },
         ]
@@ -135,9 +135,10 @@ private final class WatchiousMedia {
 
     // MARK: From C#
 
-    func setQueue(_ queue: Int32, _ items: [WatchiousMediaItem], index: Int, position: Double) {
+    func setQueue(_ request: Int32, _ items: [WatchiousMediaItem], index: Int, position: Double) {
         close()
-        self.queue = queue
+        self.request = request
+        queue = request
         self.items = items
         self.index = index
         self.position = position
@@ -170,7 +171,12 @@ private final class WatchiousMedia {
         tell()
     }
 
-    func seek(_ index: Int, to position: Double) {
+    func seek(_ request: Int32, _ index: Int, to position: Double) {
+        self.request = max(self.request, request)
+        seek(index, to: position)
+    }
+
+    private func seek(_ index: Int, to position: Double) {
         guard items.indices.contains(index) else {
             return
         }
@@ -218,7 +224,7 @@ private final class WatchiousMedia {
 
     private func append(_ index: Int) {
         let item = AVPlayerItem(url: WatchiousMediaItem.url(items[index].source))
-        loaded.append((index, item))
+        loaded.append((index, item, item.observe(\.status) { item, _ in onMain { WatchiousMedia.shared.statusChanged(item) } }))
         player.insert(item, after: nil)
     }
 
@@ -324,6 +330,10 @@ private final class WatchiousMedia {
         guard loaded.count > 1, player.currentItem === loaded[1].item else {
             return
         }
+        if loaded[0].item.status == .failed {
+            fail(loaded[0].item, loaded[0].item.error)
+            return
+        }
         loaded.removeFirst()
         index = loaded[0].index
         position = 0
@@ -334,8 +344,8 @@ private final class WatchiousMedia {
         tell(isNewContent: true)
     }
 
-    private func statusChanged() {
-        guard let item = loaded.first?.item, item === player.currentItem else {
+    private func statusChanged(_ item: AVPlayerItem) {
+        guard item === loaded.first?.item else {
             return
         }
         if item.status == .failed {
@@ -355,13 +365,19 @@ private final class WatchiousMedia {
     }
 
     private func itemEnded(_ item: AVPlayerItem?) {
-        guard let item, loaded.count == 1, item === loaded[0].item else {
+        guard let item, item === loaded.first?.item else {
             return
         }
-        close()
-        index = 0
-        position = 0
-        tell(.ended)
+        if loaded.count == 1 {
+            close()
+            index = 0
+            position = 0
+            tell(.ended)
+        } else if loaded[1].item.status == .failed {
+            // Once more, now that it is its turn.
+            load(loaded[1].index, at: 0)
+            tell(isNewContent: true)
+        }
     }
 
     private func fail(_ item: AVPlayerItem?, _ error: (any Error)?) {
@@ -369,6 +385,7 @@ private final class WatchiousMedia {
             return
         }
         halt()
+        isAtPosition = false
         hasFailed = true
         tell()
         tell(.failed, error?.localizedDescription ?? "The watch can't play it.")
@@ -456,14 +473,14 @@ private final class WatchiousMedia {
                 nowPlaying.content = createContent()
             }
         }
-        changed?(queue, state.rawValue, Int32(items.isEmpty ? -1 : index), position, duration ?? -1)
+        changed?(request, state.rawValue, Int32(items.isEmpty ? -1 : index), position, duration ?? -1)
     }
 
     private func tell(_ event: WatchiousMediaEvent, _ reason: String? = nil) {
         if let reason {
-            reason.withCString { happened?(queue, event.rawValue, $0) }
+            reason.withCString { happened?(request, event.rawValue, $0) }
         } else {
-            happened?(queue, event.rawValue, nil)
+            happened?(request, event.rawValue, nil)
         }
     }
 
@@ -567,9 +584,9 @@ public func watchiousMediaStart(_ changed: @escaping WatchiousMediaChangedCallba
 }
 
 @_cdecl("watchious_media_set_queue")
-public func watchiousMediaSetQueue(_ queue: Int32, _ items: UnsafePointer<CChar>, _ index: Int32, _ position: Double) {
+public func watchiousMediaSetQueue(_ request: Int32, _ items: UnsafePointer<CChar>, _ index: Int32, _ position: Double) {
     let items = (try? JSONDecoder().decode([WatchiousMediaItem].self, from: Data(String(cString: items).utf8))) ?? []
-    onMain { WatchiousMedia.shared.setQueue(queue, items, index: Int(index), position: position) }
+    onMain { WatchiousMedia.shared.setQueue(request, items, index: Int(index), position: position) }
 }
 
 @_cdecl("watchious_media_play")
@@ -588,8 +605,8 @@ public func watchiousMediaStop() {
 }
 
 @_cdecl("watchious_media_seek")
-public func watchiousMediaSeek(_ index: Int32, _ position: Double) {
-    onMain { WatchiousMedia.shared.seek(Int(index), to: position) }
+public func watchiousMediaSeek(_ request: Int32, _ index: Int32, _ position: Double) {
+    onMain { WatchiousMedia.shared.seek(request, Int(index), to: position) }
 }
 
 @_cdecl("watchious_media_apply")
