@@ -2171,8 +2171,8 @@ magnetometer. For more the app needs a permission that Android grants without as
 
 ⚠️ **An Apple Watch plays the three navigation haptics** (`NavigationLeftTurn`, `NavigationRightTurn` and
 `NavigationGenericManeuver`) only while the app runs a
-[background location session](https://developer.apple.com/documentation/watchkit/wkhaptictype/navigationleftturn), which Watchious
-can't start yet (https://github.com/Kebechet/Watchious/issues/143). While the app isn't on the screen, it plays any haptic only
+[background location session](https://developer.apple.com/documentation/watchkit/wkhaptictype/navigationleftturn): while
+`IGeolocation` listens with [`Background`](#location). While the app isn't on the screen, it plays any haptic only
 during a workout.
 
 ⚠️ **Notifications at a time (`NotifyTime`) come up to an hour late on Wear OS by default.** Android 12 and later let an app
@@ -2663,6 +2663,32 @@ catch (FeatureNotEnabledException)
   come when the screen comes back on. An Apple Watch and Wear OS 3 give each position at once.
 - For a workout use [`Kebechet.Watchious.Health`](src/Watchious.Health/README.md), which records the route with the screen off too.
 
+**With the wrist down.** An app gets positions while it is on the screen. To record a walk or to lead the user somewhere they have to go
+on, which the project allows and the request asks for:
+
+```xml
+<WatchiousBackgroundLocation>true</WatchiousBackgroundLocation>
+```
+
+```csharp
+await Geolocation.StartListeningForegroundAsync(new GeolocationListeningRequest
+{
+    DesiredAccuracy = GeolocationAccuracy.Best,
+    Background = new BackgroundListening { Text = "On a walk", Route = Routes.Walk() },
+});
+```
+
+- The listening starts while the app is on the screen, and goes on until `StopListeningForeground()`, also behind the watch face and
+  other apps. The user allows the location while the app is used, and nothing more: it needs no `LocationAlways`.
+- On Wear OS the watch face and the notifications show meanwhile that the app is running, with the `Text`. A tap opens the app at the
+  `Route`. Without the permission for notifications, which Watchious asks for here, the listening goes on unseen.
+- The page may be closed by then, so a service of the app keeps the positions, as `WalkRecorder.cs` in the Counter sample does.
+- ⚠️ The GPS takes a lot of the battery: stop as soon as the user has arrived, and choose a longer `MinimumTime` where a position each
+  second isn't needed.
+- Without the property the build warns with `WATCHIOUS013`, and the call throws a `FeatureNotSupportedException` that names it.
+- [The preview](#preview-inspector-and-live-mode) never lowers the wrist, so the positions go on there anyway. In live mode they
+  come only while the app is on the watch's screen.
+
 ### Places
 
 The address of a position, the position of an address, and the watch's own map app: MAUI's `IGeocoding` and `IMap`. They are in
@@ -2897,7 +2923,8 @@ helps a user who said no:
 - The [preview](#preview-inspector-and-live-mode) asks nobody: "Permissions" beside its watch is the user's answer to each question, as
   `?permissions=Denied` in the address is.
 - ⚠️ Google Play wants a [declaration](docs/shipping.md) from an app with `LocationAlways`, and Watchious itself uses the location
-  only while the app is on the screen or records a workout's route.
+  only while the app is on the screen, records a workout's route or [goes on with the wrist down](#location), which need no
+  `LocationAlways`.
 
 ## Localization
 
@@ -2969,7 +2996,7 @@ names. One that isn't there stays in English.
 | `Watchious.OK`, `Watchious.Cancel` | OK, Cancel | The buttons of `DisplayPromptAsync` without texts of their own |
 | `Watchious.StopAlarm` | Stop | The button that ends a ringing alarm on Wear OS |
 | `Watchious.WorkoutInProgress` | Workout in progress | The notification of a running workout on Wear OS |
-| `Watchious.Notifications`, `Watchious.Workout`, `Watchious.Session`, `Watchious.Alarm` | Notifications, Workout, Session, Alarm | The channels that Watchious makes itself, in the settings of a Wear OS watch: for notifications without a channel, for workouts, and for a [runtime session](src/Watchious.Sdk/README.md#runtime-sessions-and-alarms) |
+| `Watchious.Notifications`, `Watchious.Workout`, `Watchious.Session`, `Watchious.Alarm`, `Watchious.Location` | Notifications, Workout, Session, Alarm, Location | The channels that Watchious makes itself, in the settings of a Wear OS watch: for notifications without a channel, for workouts, for a [runtime session](src/Watchious.Sdk/README.md#runtime-sessions-and-alarms), and for the [location with the wrist down](#location) |
 
 The Counter sample is in English, Slovak and Arabic: its first page, its Language page and its notifications.
 
@@ -3486,7 +3513,7 @@ The app's C# runs on the computer, but these work on the watch that draws it, al
 | `IHardwareButtons` (Wear OS) | The watch's extra buttons. ⚠️ A press never goes on to Android, as the computer is too far away to ask the app first. |
 | `IDeviceInfo` | The watch's model, name and system version, and on an Apple Watch the wrist and the crown's side |
 | `IAccelerometer`, `IGyroscope`, `IMagnetometer`, `ICompass`, `IBarometer`, `IOrientationSensor`, `IPedometer`, `IAltimeter`, `IDeviceMotion` | The watch's sensors. They read more often than the connection carries, so the app gets the latest reading of each, not every one. |
-| `IGeolocation` | Where the watch is |
+| `IGeolocation` | Where the watch is, while the live host is on its screen |
 | `ILocalNotifications` | The watch shows them, with their actions, text input and picture, and tells the app what the user does with them. It also keeps the scheduled ones, so they come while the live host is closed, too. |
 | `IPermissions` | The watch asks for notifications, the location and the physical activity, an Apple Watch also for the microphone and Bluetooth. The live host asks for itself: on Wear OS its answers are for every app in live mode. |
 | `IAppInfo` | `ShowSettingsUI` opens the live host's settings (Wear OS) |
