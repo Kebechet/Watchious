@@ -15,7 +15,7 @@ internal sealed class WatchiousTexts(Func<string, string?>? find = null)
     public string Cancel => Find("Cancel") ?? "Cancel";
 
     // Kinds of notification, as the settings of a Wear OS watch list them: the app's without a channel of its own, and those of
-    // IHealthService's workouts, of IRuntimeSession and of IGeolocation in the background.
+    // IHealthService's workouts, of IRuntimeSession, and of IGeolocation and IAudioRecorder in the background.
     public string Notifications => Find("Notifications") ?? "Notifications";
 
     public string Workout => Find("Workout") ?? "Workout";
@@ -25,6 +25,8 @@ internal sealed class WatchiousTexts(Func<string, string?>? find = null)
     public string Alarm => Find("Alarm") ?? "Alarm";
 
     public string Location => Find("Location") ?? "Location";
+
+    public string Recording => Find("Recording") ?? "Recording";
 
     // The notification of a running workout on Wear OS.
     public string WorkoutInProgress => Find("WorkoutInProgress") ?? "Workout in progress";

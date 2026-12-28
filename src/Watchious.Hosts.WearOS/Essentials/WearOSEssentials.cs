@@ -51,6 +51,8 @@ internal static class WearOSEssentials
         services.AddSingleton(provider => new WearOSBackgroundTransfers(context, provider.GetRequiredService<ILogger<WearOSBackgroundTransfers>>()));
         services.AddSingleton<IBackgroundTransfers>(provider => provider.GetRequiredService<WearOSBackgroundTransfers>());
         services.AddSingleton(provider => new WearOSBackgroundLocation(context, permissions, provider.GetRequiredService<WatchiousTexts>()));
+        services.AddSingleton(provider => new WearOSBackgroundRecording(context, permissions, provider.GetRequiredService<WatchiousTexts>()));
+        services.AddSingleton<IBackgroundRecording>(provider => provider.GetRequiredService<WearOSBackgroundRecording>());
         services.AddSingleton<IGeolocation>(provider => new WearOSGeolocation(
             context, permissions, provider.GetRequiredService<WearOSBackgroundLocation>(), provider.GetRequiredService<WatchEvents>(), TimeProvider.System));
 

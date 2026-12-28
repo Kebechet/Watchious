@@ -1,0 +1,34 @@
+<!--
+  Lets IAudioRecorder go on with the wrist down (AudioRecorderOptions.Background in Watchious.Audio):
+    <WatchiousBackgroundRecording>true</WatchiousBackgroundRecording>
+  For watchOS it becomes the background mode in Info.plist, for Wear OS a foreground service with its permissions. An app without
+  it gets neither: Google Play asks about every foreground service, and App Store review about every background mode.
+-->
+<Project>
+
+  <ItemGroup Condition="'$(WatchiousBackgroundRecording)' == 'true'">
+    <WatchiousBackgroundMode Include="audio" />
+    <WatchiousRequiredUsageDescription Include="Microphone" RequiredBy="WatchiousBackgroundRecording" />
+  </ItemGroup>
+
+  <!-- The preview's IAudioRecorder reads it from here. -->
+  <ItemGroup Condition="'$(WatchiousIsPreview)' == 'true' And '$(WatchiousBackgroundRecording)' == 'true'">
+    <AssemblyMetadata Include="WatchiousBackgroundRecording" Value="true" />
+  </ItemGroup>
+
+  <!-- For the analyzer (WATCHIOUS013). -->
+  <ItemGroup Condition="'$(_WatchiousDeclarationPlatform)' != '' And '$(WatchiousBackgroundRecording)' == 'true'">
+    <_WatchiousDeclaration Include="WatchiousBackgroundRecording" />
+  </ItemGroup>
+
+  <!-- For the manifest overlay that Watchious.Sdk.Declarations.targets writes. -->
+  <PropertyGroup Condition="'$(_WatchiousDeclarationPlatform)' == 'Wear OS' And '$(WatchiousBackgroundRecording)' == 'true'">
+    <_WatchiousManifestApplication>$(_WatchiousManifestApplication)
+    &lt;service android:name=&quot;com.kebechet.watchious.WatchiousRecordingService&quot; android:exported=&quot;false&quot; android:foregroundServiceType=&quot;microphone&quot; /&gt;</_WatchiousManifestApplication>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(_WatchiousDeclarationPlatform)' == 'Wear OS' And '$(WatchiousBackgroundRecording)' == 'true'">
+    <WatchiousManifestPermission Include="FOREGROUND_SERVICE;FOREGROUND_SERVICE_MICROPHONE;POST_NOTIFICATIONS" />
+  </ItemGroup>
+
+</Project>

@@ -3,6 +3,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Shouldly;
+using Watchious.Audio;
 using Watchious.Bluetooth;
 using Watchious.Controls;
 using Watchious.Controls.Maps;
@@ -157,6 +158,71 @@ public class DeclarationAnalyzerTests
         unused.ShouldBeEmpty();
     }
 
+    [Theory]
+    [InlineData("watchOS", "NSMicrophoneUsageDescription")]
+    [InlineData("Wear OS", "android.permission.RECORD_AUDIO")]
+    public async Task Recorder_NeedsTheMicrophone(string platform, string declaration)
+    {
+        // Arrange
+        const string Page = "public class MemoPage(global::Watchious.Audio.IAudioManager audio) { public void Record() => audio.CreateRecorder(); }";
+
+        // Act
+        var undeclared = await AnalyzeAsync(Page, platform, references: [AudioReference()]);
+        var declared = await AnalyzeAsync(Page, platform, declaration, references: [AudioReference()]);
+
+        // Assert
+        undeclared.ShouldHaveSingleItem().GetMessage()
+            .ShouldBe($"IAudioManager.CreateRecorder doesn't work on {platform} until the app's project has <WatchiousUsageDescription Include=\"Microphone\" Text=\"...\" />");
+        declared.ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData("watchOS")]
+    [InlineData("Wear OS")]
+    public async Task SoundsAlone_NeedNothing(string platform)
+    {
+        // Arrange
+        const string Page = "public class BeepPage(global::Watchious.Audio.IAudioManager audio) { public void Beep(System.IO.Stream beep) => audio.CreatePlayer(beep).Play(); }";
+
+        // Act
+        var diagnostics = await AnalyzeAsync(Page, platform, references: [AudioReference()]);
+
+        // Assert
+        diagnostics.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task RecorderInALibrary_WarnsInTheApp()
+    {
+        // Arrange
+        var recording = Compile("Memos", "public class Memo(global::Watchious.Audio.IAudioManager audio) { public void Record() => audio.CreateRecorder().StartAsync(); }", [.. References(), AudioReference()]);
+        var playing = Compile("Beeps", "public class Beep(global::Watchious.Audio.IAudioPlayer beep) { public void Play() => beep.Play(); }", [.. References(), AudioReference()]);
+
+        // Act
+        var diagnostics = await AnalyzeAsync("", "Wear OS", references: [AudioReference(), ToReference(playing), ToReference(recording)]);
+
+        // Assert
+        diagnostics.ShouldHaveSingleItem().GetMessage().ShouldStartWith("IAudioManager.CreateRecorder, which Memos uses, doesn't work on Wear OS");
+    }
+
+    [Theory]
+    [InlineData("watchOS")]
+    [InlineData("Wear OS")]
+    public async Task RecordingInTheBackground_NeedsItsProperty(string platform)
+    {
+        // Arrange
+        const string Page = "public class MemoPage { public object Options => new global::Watchious.Audio.AudioRecorderOptions { Background = new global::Watchious.Audio.BackgroundRecording() }; }";
+
+        // Act
+        var undeclared = await AnalyzeAsync(Page, platform, references: [AudioReference()]);
+        var declared = await AnalyzeAsync(Page, platform, "WatchiousBackgroundRecording", references: [AudioReference()]);
+
+        // Assert
+        undeclared.ShouldHaveSingleItem().GetMessage()
+            .ShouldBe($"BackgroundRecording doesn't work on {platform} until the app's project has <WatchiousBackgroundRecording>true</WatchiousBackgroundRecording>");
+        declared.ShouldBeEmpty();
+    }
+
     [Fact]
     public async Task ServiceUsedInALibrary_WarnsInTheApp()
     {
@@ -290,6 +356,8 @@ public class DeclarationAnalyzerTests
             }
         }
         """;
+
+    private static MetadataReference AudioReference() => MetadataReference.CreateFromFile(typeof(IAudioManager).Assembly.Location);
 
     private static MetadataReference[] MapReferences() =>
         [MetadataReference.CreateFromFile(typeof(Map).Assembly.Location), MetadataReference.CreateFromFile(typeof(View).Assembly.Location)];

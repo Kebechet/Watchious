@@ -258,6 +258,9 @@
   <data name="Watchious.Location" xml:space="preserve">
     <value>الموقع</value>
   </data>
+  <data name="Watchious.Recording" xml:space="preserve">
+    <value>التسجيل</value>
+  </data>
   <data name="Watchious.Alarm" xml:space="preserve">
     <value>المنبه</value>
   </data>

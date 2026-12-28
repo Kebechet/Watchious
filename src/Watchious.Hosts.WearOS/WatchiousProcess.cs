@@ -33,6 +33,8 @@ public static class WatchiousProcess
 
     internal static WearOSBackgroundLocation? BackgroundLocation => _app?.Services.GetRequiredService<WearOSBackgroundLocation>();
 
+    internal static WearOSBackgroundRecording? BackgroundRecording => _app?.Services.GetRequiredService<WearOSBackgroundRecording>();
+
     internal static NotificationOptions? NotificationOptions => _app?.Services.GetRequiredService<NotificationOptions>();
 
     internal static WatchiousTexts Texts => _app?.Services.GetRequiredService<WatchiousTexts>() ?? new WatchiousTexts();

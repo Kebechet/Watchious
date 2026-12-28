@@ -166,6 +166,8 @@ Without the two labels the app has the name that `ApplicationTitle` in the proje
   (https://github.com/Kebechet/Watchious/issues/143).
 - [Bluetooth devices](README.md#bluetooth-devices) in the new package `Kebechet.Watchious.Bluetooth`: `IBluetooth` finds Bluetooth LE devices and
   connects to them, and `HeartRateStrap` reads a heart rate strap (https://github.com/Kebechet/Watchious/issues/144).
+- [Sounds and recording](README.md#sounds-and-recording) in the new package `Kebechet.Watchious.Audio`: `IAudioManager` plays the app's sounds and
+  records with the microphone, with the wrist down too (https://github.com/Kebechet/Watchious/issues/162).
 - [The location with the wrist down](README.md#location), to record a walk or to lead the user: `Background` of a
   `GeolocationListeningRequest`, and `WatchiousBackgroundLocation` in the project (https://github.com/Kebechet/Watchious/issues/143).
 - `IHealthService.Today`: the steps, the distance, the floors and the energy since midnight (https://github.com/Kebechet/Watchious/issues/138).

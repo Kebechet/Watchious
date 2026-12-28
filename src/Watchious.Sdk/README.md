@@ -56,7 +56,8 @@ Each of them reports C# that an Apple Watch can't run, such as JSON without a `J
 The SDK adds the Watchious packages of its own version itself: `Kebechet.Watchious.Controls`, the host of the watch
 (`Kebechet.Watchious.Hosts.WearOS` or `Kebechet.Watchious.Hosts.watchOS`) and `Kebechet.Watchious.Preview` for the
 preview. The optional packages, `Kebechet.Watchious.Messaging`, `Kebechet.Watchious.Health`, `Kebechet.Watchious.Push`,
-`Kebechet.Watchious.Glance`, `Kebechet.Watchious.ActivityRecognition`, `Kebechet.Watchious.Bluetooth`, `Kebechet.Watchious.Maps` and
+`Kebechet.Watchious.Glance`, `Kebechet.Watchious.ActivityRecognition`, `Kebechet.Watchious.Audio`, `Kebechet.Watchious.Bluetooth`,
+`Kebechet.Watchious.Maps` and
 `Kebechet.Watchious.Controls.Maps`, an app adds itself, at the SDK's version, `$(WatchiousVersion)`:
 
 ```xml
@@ -235,6 +236,17 @@ app's `WatchiousUsageDescription` for the `Location`:
 - Wear OS: a foreground service of the type `location`, with the permissions `FOREGROUND_SERVICE`,
   `FOREGROUND_SERVICE_LOCATION` and `POST_NOTIFICATIONS`.
 
+## Recording with the wrist down
+
+`<WatchiousBackgroundRecording>true</WatchiousBackgroundRecording>` lets `IAudioRecorder` (`Kebechet.Watchious.Audio`) go on while the
+app isn't on the screen, for `AudioRecorderOptions` with `Background`
+([more](https://github.com/Kebechet/Watchious#sounds-and-recording)). From it the SDK writes what each platform needs, next to the
+app's `WatchiousUsageDescription` for the `Microphone`:
+
+- watchOS: the background mode `audio`.
+- Wear OS: a foreground service of the type `microphone`, with the permissions `FOREGROUND_SERVICE`,
+  `FOREGROUND_SERVICE_MICROPHONE` and `POST_NOTIFICATIONS`.
+
 ## Permissions and capabilities
 
 What an app asks the watch for stands once in its project, for both platforms:
@@ -253,7 +265,7 @@ What an app asks the watch for stands once in its project, for both platforms:
 | `Location` | `IGeolocation`; `ICompass` on watchOS; routes of workouts (`Kebechet.Watchious.Health`) | `NSLocationWhenInUseUsageDescription` | `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION` |
 | `LocationAlways`, with `Location` | `Permissions.LocationAlways` | `NSLocationAlwaysAndWhenInUseUsageDescription` | `ACCESS_BACKGROUND_LOCATION` |
 | `Motion` | `IPedometer`, `IActivityRecognition`; `IBarometer` and `IAltimeter` on watchOS | `NSMotionUsageDescription` | `ACTIVITY_RECOGNITION` |
-| `Microphone` | `Permissions.Microphone` | `NSMicrophoneUsageDescription` | `RECORD_AUDIO` |
+| `Microphone` | `IAudioRecorder` of `Kebechet.Watchious.Audio`, `Permissions.Microphone` | `NSMicrophoneUsageDescription` | `RECORD_AUDIO` |
 | `Bluetooth` | `IBluetooth` of `Kebechet.Watchious.Bluetooth`, `Permissions.Bluetooth` | `NSBluetoothAlwaysUsageDescription` | `BLUETOOTH_CONNECT`, `BLUETOOTH_SCAN` with `neverForLocation`; up to Android 11 `BLUETOOTH`, `BLUETOOTH_ADMIN`, `ACCESS_FINE_LOCATION` |
 | `HealthRead`, `HealthWrite` | `Kebechet.Watchious.Health` | `NSHealthShareUsageDescription`, `NSHealthUpdateUsageDescription` | the package brings them |
 | any key of Info.plist that starts with `NS` | your own Swift | that key | none |

@@ -1,7 +1,12 @@
 @page "/timer"
+@using Watchious.Audio
 @inherits PageBase
+@implements IDisposable
 @inject IAmbientMode AmbientMode
 @inject IRuntimeSession Session
+@inject IAudioManager Audio
+@inject IFileSystem FileSystem
+@inject TimeProvider Clock
 
 <List>
     <VStack>
@@ -31,6 +36,8 @@
     private double minutes = 5;
     private DateTimeOffset? start;
     private DateTimeOffset? end;
+    private CancellationTokenSource? running;
+    private IAudioPlayer? beep;
 
     protected override void OnInitialized()
     {
@@ -40,10 +47,23 @@
         _ = AmbientMode.IsAmbient;
     }
 
+    public void Dispose()
+    {
+        running?.Cancel();
+        beep?.Dispose();
+    }
+
     private async Task StartOrResetAsync()
     {
+        running?.Cancel();
         start = start is null ? DateTimeOffset.Now : null;
         end = start?.AddMinutes(minutes);
+        if (start is not null)
+        {
+            running = new CancellationTokenSource();
+            _ = BeepAtTheEndAsync(TimeSpan.FromMinutes(minutes), running.Token);
+        }
+
         // Without a session, the watch goes back to its watch face a while after the wrist was lowered.
         if (start is null)
         {
@@ -52,6 +72,24 @@
         else if (Session.State == RuntimeSessionState.None && Session.Kind is not (null or RuntimeSessionKind.SmartAlarm))
         {
             await Session.StartAsync(new RuntimeSessionRequest { Text = "Timer", Route = Routes.Timer() });
+        }
+    }
+
+    private async Task BeepAtTheEndAsync(TimeSpan time, CancellationToken cancellationToken)
+    {
+        try
+        {
+            if (beep is null)
+            {
+                await using var file = await FileSystem.OpenAppPackageFileAsync("beep.wav");
+                beep = Audio.CreatePlayer(file);
+            }
+
+            await Task.Delay(time, Clock, cancellationToken);
+            beep.Play();
+        }
+        catch (OperationCanceledException)
+        {
         }
     }
 }

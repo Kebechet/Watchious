@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using Watchious.Audio;
 using Watchious.Essentials;
 using Watchious.Health;
 using Watchious.Hosting;
@@ -16,6 +17,7 @@ public static class DeviceTestsApp
         var builder = WatchiousApp.CreateBuilder();
         builder.UseWatchiousApp<TestsPage>();
         builder.Services.AddPhoneMessaging();
+        builder.Services.AddAudio();
         builder.Services.AddWatchiousHealth();
         builder.Services.AddHttpClient();
         builder.Services.AddHttpClient(ClientWithItsOwnHandler).ConfigurePrimaryHttpMessageHandler(() => new OwnHandler());
