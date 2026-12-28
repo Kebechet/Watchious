@@ -6,7 +6,7 @@ using Watchious.Hosting;
 
 namespace Watchious.Glance;
 
-/// <summary>Adds complications and cards to the app.</summary>
+/// <summary>Adds complications, cards and toggles for the Control Center to the app.</summary>
 public static class WatchiousAppBuilderExtensions
 {
     /// <summary>Adds what one of the app's complications shows, and IComplications, which updates it.</summary>
@@ -39,6 +39,7 @@ public static class WatchiousAppBuilderExtensions
         builder.Services.AddSingleton(new ComplicationRegistration(id, services => services.GetRequiredService<TProvider>()));
         AddContents<IComplications, Complications>(builder, services =>
             new Complications(services, GlanceSurface.CreateForComplications(services), ComplicationDeclaration.All, UpdatesAllAtStart));
+        builder.Services.TryAddEnumerable(ServiceDescriptor.Singleton<IInspectedGlance, Complications>(services => services.GetRequiredService<Complications>()));
         return builder;
     }
 
@@ -73,6 +74,41 @@ public static class WatchiousAppBuilderExtensions
         builder.Services.AddSingleton(new GlanceCardRegistration(id, services => services.GetRequiredService<TProvider>()));
         AddContents<IGlanceCards, GlanceCards>(builder, services =>
             new GlanceCards(services, GlanceSurface.CreateForCards(services), GlanceCards.AllOfTheProject, UpdatesAllAtStart));
+        builder.Services.TryAddEnumerable(ServiceDescriptor.Singleton<IInspectedGlance, GlanceCards>(services => services.GetRequiredService<GlanceCards>()));
+        return builder;
+    }
+
+    /// <summary>Adds what one of the app's toggles in the Control Center of an Apple Watch does, and IControlToggles, which updates it.</summary>
+    /// <remarks>
+    /// The watch lists an app's controls without starting it, so the project of the app has their names and icons:
+    /// <code>
+    /// &lt;WatchiousControlWidget Include="silent" Title="Silent" Icon="Bell" IsToggle="true" /&gt;
+    ///
+    /// builder.AddControlToggle&lt;SilentToggle&gt;("silent");
+    /// </code>
+    /// A control that opens a page or runs an app intent needs only the project's item. Wear OS has no place for an app's controls.
+    /// </remarks>
+    /// <typeparam name="TToggle">The app's class. It gets the app's services in its constructor.</typeparam>
+    /// <param name="builder">The app's builder.</param>
+    /// <param name="id">The toggle's id, as in the project.</param>
+    /// <returns>The same builder.</returns>
+    /// <exception cref="ArgumentException">The app has added a toggle with this id already.</exception>
+    /// <exception cref="InvalidOperationException">The project has toggles, but none with this id.</exception>
+    public static WatchiousAppBuilder AddControlToggle<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicConstructors)] TToggle>(
+        this WatchiousAppBuilder builder, string id)
+        where TToggle : class, IControlToggle
+    {
+        CheckId(builder.Services.Select(service => (service.ImplementationInstance as ControlToggleRegistration)?.Id), id, "toggle");
+        if (ControlToggles.AllOfTheProject?.Contains(id) == false)
+        {
+            throw new InvalidOperationException(
+                $"The app's project has no toggle \"{id}\". Add <WatchiousControlWidget Include=\"{id}\" Title=\"...\" Icon=\"...\" IsToggle=\"true\" /> to it.");
+        }
+
+        builder.Services.TryAddTransient<TToggle>();
+        builder.Services.AddSingleton(new ControlToggleRegistration(id, services => services.GetRequiredService<TToggle>()));
+        AddContents<IControlToggles, ControlToggles>(builder, services =>
+            new ControlToggles(services, GlanceSurface.CreateForControls(services), ControlToggles.AllOfTheProject, UpdatesAllAtStart));
         return builder;
     }
 
@@ -88,7 +124,7 @@ public static class WatchiousAppBuilderExtensions
         }
     }
 
-    // Once, with the first complication or card.
+    // Once, with the first complication, card or toggle.
     private static void AddContents<TService, TContents>(WatchiousAppBuilder builder, Func<IServiceProvider, TContents> create)
         where TService : class
         where TContents : GlanceContents, TService
@@ -101,6 +137,5 @@ public static class WatchiousAppBuilderExtensions
         builder.Services.AddSingleton(create);
         builder.Services.AddSingleton<TService>(services => services.GetRequiredService<TContents>());
         builder.Services.AddHostedService(services => services.GetRequiredService<TContents>());
-        builder.Services.AddSingleton<IInspectedGlance>(services => services.GetRequiredService<TContents>());
     }
 }

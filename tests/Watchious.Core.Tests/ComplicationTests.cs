@@ -231,6 +231,31 @@ public sealed class ComplicationTests
     }
 
     [Fact]
+    public async Task End_OfTheApp_DuringAnUpdate_IsNoMistakeOfTheProvider()
+    {
+        // Arrange
+        var failures = new List<string>();
+        var asked = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var answer = new TaskCompletionSource<IReadOnlyList<ComplicationEntry>>();
+        await using var services = CreateServices(failures, new ComplicationRegistration("steps", _ => new Provider(() =>
+        {
+            asked.TrySetResult();
+            return answer.Task;
+        })));
+        using var complications = new Complications(services, new FakeGlanceSurface(), declarations: null);
+        await complications.StartAsync(TestContext.Current.CancellationToken);
+        await asked.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
+
+        // Act
+        await complications.StopAsync(TestContext.Current.CancellationToken);
+        answer.SetException(new ObjectDisposedException("IServiceProvider"));
+
+        // Assert
+        await Task.Delay(TimeSpan.FromMilliseconds(200), TestContext.Current.CancellationToken);
+        failures.ShouldBeEmpty();
+    }
+
+    [Fact]
     public async Task Start_WithoutAProviderForAComplicationOfTheProject_SaysWhatIsMissing()
     {
         // Arrange

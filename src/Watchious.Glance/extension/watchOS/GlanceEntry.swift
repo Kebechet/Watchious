@@ -16,12 +16,14 @@ struct GlanceData<Entry: GlanceEntry>: Decodable {
 
     // Null before the app has run for the first time.
     static func read(kind: String, id: String) -> GlanceData? {
-        guard let container = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: glanceAppGroup) else {
-            return nil
-        }
-        let file = container.appending(path: "Library/Application Support/watchious/\(kind)/\(id).json")
-        return (try? Data(contentsOf: file)).flatMap { try? JSONDecoder().decode(GlanceData.self, from: $0) }
+        findGlanceFile("\(kind).\(id)").flatMap { try? Data(contentsOf: $0) }.flatMap { try? JSONDecoder().decode(GlanceData.self, from: $0) }
     }
+}
+
+// The file that C# writes for a kind of WidgetKit, such as complications.steps (GlanceFiles.cs).
+func findGlanceFile(_ kind: String) -> URL? {
+    FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: glanceAppGroup)?
+        .appending(path: "Library/Application Support/watchious/\(kind.replacingOccurrences(of: ".", with: "/")).json")
 }
 
 extension GlanceEntry {

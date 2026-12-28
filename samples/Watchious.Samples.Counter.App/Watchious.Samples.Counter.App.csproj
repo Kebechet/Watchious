@@ -89,8 +89,9 @@
     <_WatchiousRemoteProperty Include="WithWidget" Value="$(WithWidget)" />
   </ItemGroup>
 
-  <!-- What the app shows on a watch face, and as a Tile and in the Smart Stack, written in C# (TapsComplication.cs, BreakComplication.cs,
-       TodayCard.cs). They have an App Group and an extension of their own on the Apple Watch, so they go with the widget. -->
+  <!-- What the app shows on a watch face, as a Tile, in the Smart Stack and in the Control Center, written in C# (TapsComplication.cs,
+       BreakComplication.cs, TodayCard.cs, SoundToggle.cs). They have an App Group and an extension of their own on the Apple Watch, so they go
+       with the widget. -->
   <ItemGroup Condition="'$(WithWidget)' == 'true' Or '$(TargetFramework)' != '$(WatchiousAppDotNet)-watchos'">
     <WatchiousComplication Include="taps" Title="Taps" Description="The taps on the app's first page, toward a goal." Types="ShortText;LongText;RangedValue;GoalProgress"
                            Icon="Plus" PreviewText="12" PreviewValue="0.6" />
@@ -102,6 +103,14 @@
     <WatchiousGlanceCard Include="today" Title="Today" Description="Your taps, and what is left of your break." Icon="Plus" PreviewText="12" PreviewValue="0.6" />
     <WatchiousGlanceCard Include="today" Language="sk" Title="Dnes" Description="Tvoje ťuknutia a čas do konca prestávky." />
     <WatchiousGlanceCard Include="today" Language="ar" Title="اليوم" Description="نقراتك وما تبقى من الاستراحة." />
+    <!-- In the Control Center of an Apple Watch: a page, an app intent (below) and a toggle (SoundToggle.cs). -->
+    <WatchiousControlWidget Include="workout" Title="Workout" Description="Opens the page that records a workout." Icon="Run" Route="/workout" />
+    <WatchiousControlWidget Include="workout" Language="sk" Title="Tréning" Description="Otvorí stránku, ktorá zaznamenáva tréning." />
+    <WatchiousControlWidget Include="workout" Language="ar" Title="التمرين" Description="يفتح الصفحة التي تسجل التمرين." />
+    <WatchiousControlWidget Include="add_tap" AppIntent="add_tap" />
+    <WatchiousControlWidget Include="sound" Title="Sound" Description="The sound in workouts." Icon="Speaker" OffAppleSymbol="speaker.slash.fill" IsToggle="true" />
+    <WatchiousControlWidget Include="sound" Language="sk" Title="Zvuk" Description="Zvuk počas tréningu." />
+    <WatchiousControlWidget Include="sound" Language="ar" Title="الصوت" Description="الصوت أثناء التمرين." />
   </ItemGroup>
 
   <!-- What Siri, the Shortcuts app and the Action button of an Apple Watch run (AddTap.cs, StartBreak.cs, StartRun.cs). -->
