@@ -4,10 +4,12 @@ import android.graphics.Bitmap
 import android.graphics.Paint
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -15,6 +17,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -35,6 +38,8 @@ internal data class MapLine(val id: Int, val path: List<Place>, val color: Color
 // The map without streets: as long as Google's has none to show, and on the dimmed screen, where Google's would leave out the pins and lines.
 @Composable
 internal fun MapSketch(spot: () -> MapSpot?, area: Area, lines: List<MapLine>, pins: List<MapPin>, user: Place?, isDimmed: Boolean, modifier: Modifier) {
+    val density = LocalDensity.current
+    val pictures = remember(density, isDimmed) { mutableMapOf<Color, ImageBitmap>() }
     Canvas(modifier) {
         drawRect(if (isDimmed) Color.Black else GROUND)
         val spot = spot() ?: return@Canvas
@@ -55,9 +60,9 @@ internal fun MapSketch(spot: () -> MapSpot?, area: Area, lines: List<MapLine>, p
             }
         }
         pins.forEach { pin ->
-            val picture = drawPin(pin.color, this, isDimmed)
+            val picture = pictures.getOrPut(pin.color) { drawPin(pin.color, density, isDimmed).asImageBitmap() }
             val tip = offset(spot.toScreen(pin.place, area))
-            drawImage(picture.asImageBitmap(), Offset(tip.x - picture.width / 2f, tip.y - picture.height))
+            drawImage(picture, Offset(tip.x - picture.width / 2f, tip.y - picture.height))
         }
     }
 }

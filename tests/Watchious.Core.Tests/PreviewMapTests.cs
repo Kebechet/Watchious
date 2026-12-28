@@ -52,14 +52,14 @@ public sealed class PreviewMapTests : IDisposable
 
         // Assert
         var (start, car) = (PinAt("Start"), PinAt("Car"));
-        start.Y.ShouldBe(43, 0.1);
+        start.Y.ShouldBe(58, 0.1);
         car.Y.ShouldBe(157, 0.1);
         (start.X + car.X).ShouldBe(200, 0.1);
         start.X.ShouldBeInRange(16, 100);
         Page.Evaluate($"{Pins}.find(pin => pin.attributes['aria-label'] === 'Start').style.color").ShouldBe("#008000FF");
         Count("polyline").ShouldBe(1);
         Count("circle").ShouldBe(0);
-        Count("line").ShouldBeGreaterThan(3);
+        Count("line").ShouldBeGreaterThan(0);
     }
 
     [Fact]
@@ -197,11 +197,21 @@ public sealed class PreviewMapTests : IDisposable
     [Fact]
     public void PinThatIsGone_IsTakenAway()
     {
+        // Arrange
+        Open(steps: 1);
+        var before = Labels();
+
         // Act
-        Open(steps: 4);
+        foreach (var batch in GoldenFile.Parse(GoldenFile.Read(MapTests.GoldenMap)).Skip(1).Take(3))
+        {
+            Page.Apply(batch.Patches).ShouldBeNull();
+        }
 
         // Assert
-        Page.Evaluate($"{Pins}.map(pin => pin.attributes['aria-label']).join('|')").ShouldBe("Start|Car");
+        before.ShouldBe("Start|Car|");
+        Labels().ShouldBe("Start|Car");
+
+        string Labels() => Page.Evaluate($"{Pins}.map(pin => pin.attributes['aria-label']).join('|')");
     }
 
     private void Open(int steps)

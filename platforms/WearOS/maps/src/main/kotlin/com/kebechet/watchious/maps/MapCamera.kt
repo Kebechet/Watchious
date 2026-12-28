@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.setValue
+import kotlin.math.max
 
 // Shows some streets around the user.
 private const val FOLLOWING_ZOOM = 16.0
@@ -67,10 +68,11 @@ internal class MapCamera {
         isNew = false
     }
 
-    // Where the map should go now, if anywhere.
-    fun target(area: Area, places: List<Place>, user: Place?): MapSpot? = when (goal) {
+    // Where the map should go now, if anywhere. The pins need more room above, since each one stands on its place.
+    fun target(area: Area, places: List<Place>, user: Place?, roomForPins: Double = 0.0): MapSpot? = when (goal) {
         Goal.REGION -> MapText.span(region)?.let { MapSpot.of(it, area) }
-        Goal.EVERYTHING -> (MapText.around(places) ?: user?.let { MapText.around(listOf(it)) })?.let { MapSpot.of(it, area) }
+        Goal.EVERYTHING -> MapText.around(places)?.let { MapSpot.of(it, area.copy(height = max(area.height - roomForPins, 1.0))).moved(0.0, roomForPins / 2) }
+            ?: user?.let { MapSpot.of(MapText.around(listOf(it))!!, area) }
         Goal.USER -> user?.let { MapSpot(it, followingZoom) }
         Goal.HERE -> null
     }

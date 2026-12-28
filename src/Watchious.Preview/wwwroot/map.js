@@ -18,6 +18,8 @@ window.watchiousNativeViews = (() => {
     // From the edges to what a region shows, and below the time to a pin.
     const margin = 16;
     const upperMargin = 43;
+    // More above them, since each one stands on its place.
+    const roomForPins = 15;
     const touchSlop = 8;
     const notchZoom = 0.5;
 
@@ -166,13 +168,17 @@ window.watchiousNativeViews = (() => {
             };
         }
 
-        function goToGoal(places, user) {
+        function goToGoal(places, hasPins, user) {
             if (goal === "region") {
                 spot = spotOf(spanOf(region), room());
             } else if (goal === "user" && user) {
                 spot = { ...onWorld(user), zoom: zoomAroundUser };
-            } else if (goal === "everything" && (places.length > 0 || user)) {
-                spot = spotOf(around(places.length > 0 ? places : [user]), room());
+            } else if (goal === "everything" && places.length > 0) {
+                const above = hasPins ? roomForPins : 0;
+                const { width, height } = room();
+                spot = moved(spotOf(around(places), { width, height: Math.max(height - above, 1) }), 0, above / 2);
+            } else if (goal === "everything" && user) {
+                spot = spotOf(around([user]), room());
             }
         }
 
@@ -188,7 +194,7 @@ window.watchiousNativeViews = (() => {
             const position = view.attribute("UserLocation");
             const user = view.attribute("IsShowingUser") === "true" && position !== null ? placeOf(position) : null;
             if (!finger) {
-                goToGoal([...pinsNow.map(({ place }) => place), ...lines.flatMap(({ path }) => path)], user);
+                goToGoal([...pinsNow.map(({ place }) => place), ...lines.flatMap(({ path }) => path)], pinsNow.length > 0, user);
             }
             for (const [id, button] of pins) {
                 if (!pinsNow.some(({ pin }) => pin.id === id)) {

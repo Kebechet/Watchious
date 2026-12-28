@@ -186,6 +186,7 @@ public sealed class MapTests
             services.AddSingleton(state);
             services.AddSingleton<RenderFragment>(builder => MapWith(new()
             {
+                [nameof(Map.IsShowingUser)] = true,
                 [nameof(Map.IsFollowingUser)] = isFollowing,
                 [nameof(Map.IsFollowingUserChanged)] = new EventCallback<bool>(null, (bool value) =>
                 {

@@ -92,7 +92,8 @@ internal fun WatchiousMap(view: WatchiousNativeView) {
     // What a region has room in.
     val room = size?.let { Area(it.width - 2 * margin.value, it.height - 2 * upperMargin.value) }?.takeIf { it.width > 0 && it.height > 0 }
     if (room != null) {
-        val target = camera.target(room, pins.map { it.place } + lines.flatMap { it.path }, user)
+        val roomForPins = if (pins.isEmpty()) 0.0 else PIN_HEIGHT.value / 2.0
+        val target = camera.target(room, pins.map { it.place } + lines.flatMap { it.path }, user, roomForPins)
         LaunchedEffect(target, camera.isHeld) {
             if (target != null && !camera.isHeld) {
                 camera.goTo(target, room, isAnimated = !isDimmed)
@@ -101,8 +102,8 @@ internal fun WatchiousMap(view: WatchiousNativeView) {
     }
 
     val touch = rememberTouch(view, camera, room, onTap = { chosen = null })
-    val canScroll = view.attribute("IsScrollEnabled") != "false"
-    val canZoom = view.attribute("IsZoomEnabled") != "false"
+    val canScroll = view.isEnabled && view.attribute("IsScrollEnabled") != "false"
+    val canZoom = view.isEnabled && view.attribute("IsZoomEnabled") != "false"
     var turns by remember { mutableIntStateOf(0) }
     LaunchedEffect(turns) {
         if (turns > 0) {
@@ -135,7 +136,7 @@ internal fun WatchiousMap(view: WatchiousNativeView) {
         }
         pins.forEach { pin ->
             key(pin.id) {
-                PinTarget(pin, { camera.spot }, area) {
+                PinTarget(pin, { camera.spot }, area, view.isEnabled) {
                     chosen = pin.id
                     pin.click?.invoke()
                 }
@@ -207,13 +208,13 @@ private fun pinsOf(view: WatchiousNativeView): List<MapPin> = view.parts.filter 
 
 // What the finger and TalkBack find a pin by.
 @Composable
-private fun PinTarget(pin: MapPin, spot: () -> MapSpot?, area: Area, onClick: () -> Unit) {
+private fun PinTarget(pin: MapPin, spot: () -> MapSpot?, area: Area, isEnabled: Boolean, onClick: () -> Unit) {
     val place = Modifier.absoluteOffset {
         spot()?.toScreen(pin.place, area)?.let { offset(it, -PIN_TARGET / 2, -PIN_TARGET + (PIN_TARGET - PIN_HEIGHT) / 2) } ?: IntOffset.Zero
     }
     Box(
         place.size(PIN_TARGET)
-            .clickable(interactionSource = null, indication = null, onClick = onClick)
+            .clickable(interactionSource = null, indication = null, enabled = isEnabled, onClick = onClick)
             .semantics { contentDescription = pin.label },
     )
 }
