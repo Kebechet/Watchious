@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Watchious.ActivityRecognition;
 using Watchious.Audio;
+using Watchious.Authentication;
 using Watchious.Bluetooth;
 using Watchious.Essentials;
 using Watchious.FoundationModels;
@@ -75,6 +76,8 @@ public static class CounterApp
         builder.Services.AddMediaPlayer();
         builder.Services.AddPrivateCloudCompute();
         builder.Services.AddBluetooth();
+        builder.Services.AddAppleSignIn();
+        builder.Services.AddCredentialManager(simulatedCredentials: [new PasswordCredential("sam@example.com", "made up")]);
         builder.Services.AddInAppBilling(simulatedProducts: StoreProducts);
         builder.Services.AddMaps();
         builder.Services.AddPushNotifications();

@@ -23,7 +23,8 @@ internal static partial class Watch
             .Add<HttpClientFactoryTests>()
             .Add<WebAuthenticatorTests>()
             .Add<PrivateCloudComputeTests>()
-            .Add<AppleStoreTests>();
+            .Add<AppleStoreTests>()
+            .Add<AppleSignInTests>();
     }
 
     public static void Write(string line)

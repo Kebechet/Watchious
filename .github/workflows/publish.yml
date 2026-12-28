@@ -26,7 +26,7 @@ concurrency: publish
 
 env:
   # In push order: libraries first, then Sdk, then Templates (see the top).
-  PACKAGES: Core Controls Essentials Preview Hosts.watchOS Hosts.WearOS Messaging Health Push Glance ActivityRecognition Maps Bluetooth Audio Media FoundationModels InAppBilling Controls.Maps Testing Sdk Templates
+  PACKAGES: Core Controls Essentials Preview Hosts.watchOS Hosts.WearOS Messaging Health Push Glance ActivityRecognition Maps Bluetooth Audio Media FoundationModels InAppBilling Authentication Controls.Maps Testing Sdk Templates
 
 jobs:
   refuse-branch:

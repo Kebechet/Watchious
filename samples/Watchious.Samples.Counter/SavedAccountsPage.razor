@@ -1,0 +1,141 @@
+@page "/saved-accounts"
+@using Watchious.Authentication
+@inherits PageBase
+@implements IDisposable
+@inject IAppleSignInAuthenticator AppleSignIn
+@inject ICredentialManager Credentials
+@inject ISecureStorage Storage
+
+@* An app sends what it gets here to its own server, which checks it. This page has no server, and believes it. *@
+<List>
+    @if (name is not null)
+    {
+        <LabeledContent Text="Signed in" Value="@name" />
+        <Button Text="Sign out" OnClick="SignOutAsync" />
+    }
+    else
+    {
+        <AppleSignInButton OnClick="SignInWithAppleAsync" />
+        @if (Credentials.IsSupported)
+        {
+            <Button Text="Use a saved account" OnClick="SignInWithSavedAsync" />
+        }
+    }
+    @if (status.Length > 0)
+    {
+        <Label Style="TextStyle.Caption" AutomationId="status">@status</Label>
+    }
+</List>
+
+@code {
+    private const string AppleUserKey = "saved_accounts_apple_user";
+    private const string NameKey = "saved_accounts_name";
+
+    private readonly CancellationTokenSource closed = new();
+    private string? name;
+    private string status = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        Title = "Saved accounts";
+        AppleSignIn.CredentialRevoked += OnRevoked;
+        name = await Storage.GetAsync(NameKey);
+        var appleUser = await Storage.GetAsync(AppleUserKey);
+        if (appleUser is null || !AppleSignIn.IsSupported)
+        {
+            return;
+        }
+
+        var state = await AppleSignIn.GetCredentialStateAsync(appleUser, closed.Token);
+        if (state is AppleCredentialState.Revoked or AppleCredentialState.NotFound)
+        {
+            Forget();
+            status = "You ended the app's access to your Apple account.";
+        }
+    }
+
+    public void Dispose()
+    {
+        AppleSignIn.CredentialRevoked -= OnRevoked;
+        closed.Cancel();
+    }
+
+    private void OnRevoked(object? sender, EventArgs args) => _ = InvokeAsync(() =>
+    {
+        Forget();
+        StateHasChanged();
+    });
+
+    private async Task SignInWithAppleAsync()
+    {
+        status = "";
+        try
+        {
+            var account = await AppleSignIn.AuthenticateAsync(new AppleSignInOptions { IncludeFullNameScope = true }, closed.Token);
+            await Storage.SetAsync(AppleUserKey, account.UserId);
+            // Apple tells the name only once, so after signing out and in again it is gone.
+            await KeepNameAsync(account.Name ?? "Apple account");
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (InvalidOperationException exception)
+        {
+            status = exception.Message;
+        }
+    }
+
+    private async Task SignInWithSavedAsync()
+    {
+        status = "";
+        try
+        {
+            var answer = await Credentials.GetCredentialAsync(new GetCredentialOptions { IncludePasswords = true }, closed.Token);
+            if (answer.Credential is PasswordCredential password)
+            {
+                await KeepNameAsync(password.UserName);
+                return;
+            }
+
+            status = answer.Status == CredentialStatus.NothingSaved ? "Nothing is saved for this app." : "";
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception exception) when (exception is FeatureNotSupportedException or InvalidOperationException)
+        {
+            status = exception.Message;
+        }
+    }
+
+    private async Task KeepNameAsync(string value)
+    {
+        await Storage.SetAsync(NameKey, value);
+        name = value;
+    }
+
+    private async Task SignOutAsync()
+    {
+        Forget();
+        if (!Credentials.IsSupported)
+        {
+            return;
+        }
+
+        try
+        {
+            await Credentials.ClearCredentialStateAsync(closed.Token);
+        }
+        catch (Exception exception) when (exception is FeatureNotSupportedException or InvalidOperationException)
+        {
+            status = exception.Message;
+        }
+    }
+
+    private void Forget()
+    {
+        Storage.Remove(AppleUserKey);
+        Storage.Remove(NameKey);
+        name = null;
+    }
+}

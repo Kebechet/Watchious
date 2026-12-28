@@ -32,6 +32,7 @@
     <_WatchiousKnownEntitlement Include="TimeSensitiveNotifications" Key="com.apple.developer.usernotifications.time-sensitive" />
     <_WatchiousKnownEntitlement Include="CriticalAlerts" Key="com.apple.developer.usernotifications.critical-alerts" />
     <_WatchiousKnownEntitlement Include="PrivateCloudCompute" Key="com.apple.developer.private-cloud-compute" />
+    <_WatchiousKnownEntitlement Include="SignInWithApple" Key="com.apple.developer.applesignin" />
   </ItemGroup>
 
   <!-- An app, not a class library: .NET for Android builds an app as a Library with AndroidApplication true. -->

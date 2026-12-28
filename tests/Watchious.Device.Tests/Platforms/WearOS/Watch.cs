@@ -28,6 +28,7 @@ internal static class Watch
             .Add<SpeechToTextTests>()
             .Add<WebAuthenticatorTests>()
             .Add<PlayStoreTests>()
+            .Add<CredentialManagerTests>()
             .Add<HardwareButtonsTests>();
     }
 
