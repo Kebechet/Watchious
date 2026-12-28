@@ -2978,7 +2978,7 @@ builder.AddGlanceCard<StepsCard>("steps"); // Kebechet.Watchious.Glance: inject 
   the phone and watch apps must share the applicationId and signing key. On watchOS it uses WatchConnectivity; the
   watch app must be the iPhone app's companion, installed from inside it (see "Companion apps").
   `samples/Watchious.Samples.Phone` is a MAUI phone app with the plugin for testing it; with
-  `--watchious-phone=check,hello,ask,context,info,workout,file` it presses its own buttons and logs to the console, on iOS from the
+  `--watchious-phone=check,hello,ask,context,info,break,workout,file` it presses its own buttons and logs to the console, on iOS from the
   arguments of `xcrun devicectl device process launch` (which .NET for iOS leaves out of
   `Environment.GetCommandLineArgs()`, so the sample reads them from `NSProcessInfo`).
   Messages, answers and the application context go both ways between a Galaxy Watch7 and a Pixel 6, and between an
@@ -3091,6 +3091,8 @@ public sealed class PlanUpdates(IPlans plans) : IPhoneMessageHandler
   runs when it is closed, as
   [WatchWorkoutService.cs](https://github.com/Kebechet/Watchious/blob/main/samples/Watchious.Samples.Phone/Platforms/Android/WatchWorkoutService.cs)
   of the phone sample does.
+- **For a complication, a Tile or a Smart Stack card**, an iPhone app has a transfer that reaches the watch at once
+  ([how](docs/system-integration.md#from-the-phone-or-a-server)).
 - **`IsCompanionAppInstalledAsync` and `ReachabilityChanged`** tell "install the phone app" from "the phone is away". ⚠️ On
   Wear OS both work only if the Android phone app advertises a capability, which the plugin doesn't do itself. Add
   `Platforms/Android/Resources/values/wear.xml` to the phone app:
@@ -3143,6 +3145,8 @@ await Notifications.RequestPermissionAsync();        // ILocalNotifications: for
 
 - The handler runs for every push with only data, and for an alert while the app is on the screen. Otherwise the watch shows
   the alert without the app.
+- A push with only data can also [change a complication or a card](docs/system-integration.md#from-the-phone-or-a-server), with the
+  app closed.
 - ⚠️ The handler has about 8 seconds. For a longer download use `IBackgroundTransfers`.
 - ⚠️ watchOS holds back pushes with only data: Apple advises
   [two or three an hour at the most](https://developer.apple.com/documentation/usernotifications/pushing-background-updates-to-your-app).

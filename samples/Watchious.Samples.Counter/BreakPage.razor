@@ -1,9 +1,7 @@
 @page "/break"
-@using Watchious.Glance
 @inherits PageBase
-@inject IComplications Complications
-@inject IGlanceCards Cards
-@inject IPreferences Preferences
+@implements IDisposable
+@inject Breaks Breaks
 @inject TimeProvider Time
 
 <List>
@@ -11,13 +9,13 @@
     {
         @foreach (var minutes in new[] { 1, 5, 15 })
         {
-            <Button @key="minutes" Text="@($"{minutes} min")" OnClick="() => SetEndAsync(Time.GetUtcNow().AddMinutes(minutes))" />
+            <Button @key="minutes" Text="@($"{minutes} min")" OnClick="() => Breaks.SetEndAsync(Time.GetUtcNow().AddMinutes(minutes))" />
         }
     }
     else
     {
         <Label Style="TextStyle.LargeNumeral" TimerStart="start" TimerEnd="end" />
-        <Button Text="End" OnClick="() => SetEndAsync(null)" />
+        <Button Text="End" OnClick="() => Breaks.SetEndAsync(null)" />
     }
     <Label Style="TextStyle.Caption">The time that is left is also on a watch face with the complication "Break", and on the card "Today".</Label>
 </List>
@@ -29,16 +27,27 @@
     protected override void OnInitialized()
     {
         Title = "Break";
-        start = Time.GetUtcNow();
-        end = BreakComplication.Load(Preferences);
+        Read();
+        Breaks.Changed += OnChanged;
     }
 
-    private async Task SetEndAsync(DateTimeOffset? newEnd)
+    public void Dispose()
+    {
+        Breaks.Changed -= OnChanged;
+    }
+
+    private void OnChanged(object? sender, EventArgs args)
+    {
+        _ = InvokeAsync(() =>
+        {
+            Read();
+            StateHasChanged();
+        });
+    }
+
+    private void Read()
     {
         start = Time.GetUtcNow();
-        end = newEnd;
-        BreakComplication.Save(Preferences, end);
-        await Complications.UpdateAsync(BreakComplication.Id);
-        await Cards.UpdateAsync(TodayCard.Id);
+        end = Breaks.End;
     }
 }
