@@ -1,4 +1,4 @@
-# Outside the app's pages: complications, Tiles, notifications and background work
+# Outside the app's pages: complications, Tiles, controls, notifications and background work
 
 What a Watchious app can show and do while its own pages aren't on the screen, on both watches, as of December 2026. The table
 says what works today, and what to do about the rest.
@@ -25,6 +25,7 @@ Watch faces are planned.
 | Running on with the wrist down | **C#:** `IRuntimeSession`, the [location](../README.md#location), or a workout of [`Kebechet.Watchious.Health`](../README.md#phone-messaging-health-and-push-notifications) | **C#:** the same | |
 | Alarm | **C#:** `IRuntimeSession` with `SmartAlarm` | **C#:** the same | |
 | Siri, the Shortcuts app and the Action button | **C#:** [`Kebechet.Watchious.AppIntents`](#siri-and-shortcuts) | **No way yet:** its counterpart, [AppFunctions](https://developer.android.com/ai/appfunctions), is an experimental preview | |
+| A button or a switch in the Control Center | **C#:** [a control](#controls-in-the-control-center) | **No way yet** | |
 | A link that opens a page | **C#:** [routes](../README.md#opening-a-page-from-outside-the-app) | **C#:** the same | |
 | Any other callback of the system | **Own code:** a [host extension](../README.md#system-callbacks-for-your-own-package) in Swift | **Own code:** a `[Service]` or `[BroadcastReceiver]` in C#, or a host extension | |
 
@@ -55,6 +56,7 @@ and what is left for the app:
 | Links to a website | an `[IntentFilter]` with `AutoVerify = true` on the `MainActivity`, `com.apple.developer.associated-domains` in `Platforms/watchOS/Entitlements.plist`, and a file on the website for each ([Apple](https://developer.apple.com/documentation/bundleresources/entitlements/com.apple.developer.associated-domains), [Google](https://developer.android.com/training/app-links)) | the entitlement | the intent filter |
 | A complication, a card | the package, and a `<WatchiousComplication>` or a `<WatchiousGlanceCard>` | an extension in `PlugIns`, and `com.apple.security.application-groups` for it and the app | a service in a process of its own |
 | Siri and Shortcuts | the package, and a `<WatchiousAppIntent>` | the Swift for it, and `Metadata.appintents` in the app | nothing: a Wear OS watch doesn't have them |
+| A control in the Control Center | the package `Kebechet.Watchious.Glance`, and a `<WatchiousControlWidget>` | the same extension as a complication, with `Metadata.appintents` in it and in the app | nothing: a Wear OS watch doesn't have them |
 | A Tile of your own, an ongoing activity | the attributes in the examples below | | the service |
 | A widget of your own in Swift | `<WatchiousWatchOSExtension Include="Platforms/watchOS/Widgets" />`, and an App Group in two `Entitlements.plist` | the extension in `PlugIns`, and `com.apple.security.application-groups` for both | |
 
@@ -495,6 +497,82 @@ answer a question, such as the one for a permission.
   the watch reads, as it does for Watchious's own. ⚠️ An app has only one `AppShortcutsProvider`, so with one in the app's Swift no
   `<WatchiousAppIntent>` can have `Phrases`.
 - **Run on Wear OS.** Nobody runs the classes there, and the items do nothing.
+
+## Controls in the Control Center
+
+A control is a button or a switch of the app in the Control Center of an Apple Watch. The user can also put it
+[into the Smart Stack, or on the Action button of an Apple Watch Ultra](https://developer.apple.com/videos/play/wwdc2025/334/). It is in
+the same package as the complications and the cards, and the app's project names each one:
+
+```xml
+<ItemGroup>
+  <WatchiousControlWidget Include="week" Title="Week" Description="Shows your week." Icon="Calendar" Route="/week" />
+  <WatchiousControlWidget Include="add_steps" AppIntent="add_steps" />
+  <WatchiousControlWidget Include="reminders" Title="Reminders" Icon="Bell" OffAppleSymbol="bell.slash.fill" IsToggle="true" />
+</ItemGroup>
+```
+
+| It has | What a tap does | What the app writes |
+|---|---|---|
+| `Route` | It opens this page | nothing |
+| `AppIntent` | It runs the [`WatchiousAppIntent`](#siri-and-shortcuts) with this id, also while the app is closed | the class of the intent |
+| `IsToggle="true"` | It turns something on or off, without opening the app | a class that knows the state and changes it |
+
+The class of a toggle. `RemindersToggle.cs`:
+
+```csharp
+using Watchious.Essentials;
+using Watchious.Glance;
+
+namespace MyWatchApp;
+
+public sealed class RemindersToggle(IPreferences preferences) : IControlToggle
+{
+    public Task<bool> GetIsOnAsync(CancellationToken cancellationToken)
+    {
+        return Task.FromResult(preferences.Get("reminders", false));
+    }
+
+    public Task SetIsOnAsync(bool isOn, CancellationToken cancellationToken)
+    {
+        preferences.Set("reminders", isOn);
+        return Task.CompletedTask;
+    }
+}
+```
+
+`WatchiousProgram.cs` registers it with the id from the project:
+
+```csharp
+builder.AddControlToggle<RemindersToggle>("reminders");
+```
+
+- **When the app itself changes the state**, such as with a switch on its settings page, `IControlToggles.UpdateAsync("reminders")` tells the
+  watch. After a tap in the Control Center nobody has to call it.
+- **An open page** hears of a tap only from the app's own code, such as an event of the service that keeps the state. The class doesn't run on
+  the thread that draws the pages.
+- ⚠️ **Before the app has run once**, a toggle shows that it is off. Choose what it stands for so that this is true.
+
+### What the user sees
+
+- **The icon** is often all that the watch shows: `Icon`, one of `Watchious.Controls.Icon`, or `AppleSymbol`, any other
+  [SF Symbol](https://developer.apple.com/sf-symbols/). ⚠️ Other pictures aren't possible in a control.
+- **A toggle that is off** can have another one, `OffIcon` or `OffAppleSymbol`.
+- **`Title` and `Description`** stand in the watch's list of controls. One with an `AppIntent` takes over the intent's, with its icon and its
+  translations, unless it has its own.
+- **In another language** the project has the texts once more: `<WatchiousControlWidget Include="week" Language="de" Title="Woche" />`.
+
+### Trying them
+
+- **The preview** of an Apple Watch has the toggles in a part "Control Center" beside the watch, where a click is a tap. A control with an
+  `AppIntent` does the same as the button of the intent under "Siri and Shortcuts", and one with a `Route` opens the page.
+- **On an Apple Watch**, press the side button, scroll to the end of the Control Center, and tap "Edit" and "+"
+  ([Apple's guide](https://support.apple.com/guide/watch/use-control-center-apd06bc15da1/watchos)). ⚠️ The controls are in the same extension
+  as the complications, so a real watch needs [the same App ID, App Group and profile](#on-a-real-apple-watch-and-in-the-app-store).
+- **In a test**, create the class of the toggle and call its two methods.
+
+A control can't ask the user for a value, nor show a text of the app's, such as a number. Write such a one in Swift, in
+[an extension of your own](#a-widget-of-your-own-on-an-apple-watch). On Wear OS the items do nothing.
 
 ## Wear OS: Tiles of your own and ongoing activities in C#
 

@@ -339,15 +339,36 @@ final class TouchTests: XCTestCase {
         XCTAssertEqual(try count(), before + 2)
     }
 
+    // As a tap on them in the Control Center does it.
+    func testTheWatchRunsTheAppsControls() {
+        app.terminate()
+        runIntent("controls.sound", isOn: false)
+        XCTAssertNotEqual(app.state, .runningForeground)
+        open("/settings", until: "Units")
+        XCUIDevice.shared.rotateDigitalCrown(delta: 0.4)
+        let sound = app.switches["Sound"].firstMatch
+        XCTAssertTrue(sound.waitForExistence(timeout: 5))
+        XCTAssertEqual(sound.value as? String, "0")
+
+        runIntent("controls.sound", isOn: true)
+        waitUntil { sound.value as? String == "1" }
+
+        XCUIDevice.shared.press(.home)
+        runIntent("controls.workout")
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10))
+        XCTAssertTrue(control("Start").waitForExistence(timeout: 10))
+    }
+
     private func count() throws -> Int {
         try XCTUnwrap(Int(control("Count: ").label.dropFirst("Count: ".count)))
     }
 
-    private func runIntent(_ id: String) {
+    private func runIntent(_ id: String, isOn: Bool? = nil) {
         let ran = expectation(description: "\(id) ran")
         Task {
             do {
-                try await IntentDefinitions(bundleIdentifier: Self.appId).intents[id].makeIntent().run()
+                let intent = IntentDefinitions(bundleIdentifier: Self.appId).intents[id]
+                try await (isOn.map { intent.makeIntent(value: $0) } ?? intent.makeIntent()).run()
             } catch {
                 XCTFail("\(id): \(error)")
             }

@@ -10,7 +10,7 @@ using Xunit;
 
 namespace Watchious.Core.Tests;
 
-// What the tests of the complications and of the cards share.
+// What the tests of the complications, the cards and the toggles share.
 internal static class GlanceFakes
 {
     public static async Task WaitUntilAsync(Func<bool> isTrue)
@@ -40,9 +40,12 @@ internal static class GlanceFakes
     }
 }
 
-internal sealed class FakeGlanceSurface : IGlanceSurface
+internal sealed class FakeGlanceSurface : IControlSurface
 {
     private int _updates;
+
+    // A tap on a toggle.
+    public Func<string, bool, Task>? Set { get; private set; }
 
     public ConcurrentDictionary<string, string> Shown { get; } = new();
 
@@ -58,6 +61,11 @@ internal sealed class FakeGlanceSurface : IGlanceSurface
         Shown[id] = data;
         Interlocked.Increment(ref _updates);
     }
+
+    public void Listen(Func<string, bool, Task> set)
+    {
+        Set = set;
+    }
 }
 
 internal sealed class FakeWatchFace : ISimulatedWatchFace
@@ -65,6 +73,11 @@ internal sealed class FakeWatchFace : ISimulatedWatchFace
     public ConcurrentDictionary<string, string> Complications { get; } = new();
 
     public ConcurrentDictionary<string, string> Cards { get; } = new();
+
+    public ConcurrentDictionary<string, string> Toggles { get; } = new();
+
+    // A tap on a toggle.
+    public Func<string, bool, Task>? SetToggle { get; private set; }
 
     public void ShowComplication(string id, IReadOnlyList<string> types, string data)
     {
@@ -74,6 +87,16 @@ internal sealed class FakeWatchFace : ISimulatedWatchFace
     public void ShowCard(string id, string data)
     {
         Cards[id] = data;
+    }
+
+    public void ShowToggle(string id, string data)
+    {
+        Toggles[id] = data;
+    }
+
+    public void ListenToToggles(Func<string, bool, Task> set)
+    {
+        SetToggle = set;
     }
 }
 

@@ -531,6 +531,20 @@ phrase the one in the same place:
 
 The id is also the one in `builder.AddAppIntent<StartRun>("start_run")`.
 
+### WATCHIOUS046
+
+*Error.* A [`WatchiousControlWidget`](system-integration.md#controls-in-the-control-center) in the project can't be built, and the message says
+what is wrong with it. The one without a `Language` declares it: an id of small letters, digits and `_`, once, with a `Title`, an `Icon` or an
+`AppleSymbol`, and exactly one of `Route`, `AppIntent` and `IsToggle="true"`. With an `AppIntent`, the title and the icon can come from the
+`WatchiousAppIntent` with that id, which the project has to have. Those with a `Language` only translate its texts:
+
+```xml
+<WatchiousControlWidget Include="week" Title="Week" Icon="Calendar" Route="/week" />
+<WatchiousControlWidget Include="week" Language="de" Title="Woche" />
+```
+
+The id of a toggle is also the one in `builder.AddControlToggle<RemindersToggle>("reminders")`.
+
 ## Live mode
 
 ### WATCHIOUS017

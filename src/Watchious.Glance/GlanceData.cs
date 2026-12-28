@@ -36,4 +36,5 @@ internal static class GlanceTimeline
 [JsonSerializable(typeof(GlanceStamp))]
 [JsonSerializable(typeof(ComplicationData))]
 [JsonSerializable(typeof(GlanceCardData))]
+[JsonSerializable(typeof(ControlToggleData))]
 internal sealed partial class GlanceJsonContext : JsonSerializerContext;

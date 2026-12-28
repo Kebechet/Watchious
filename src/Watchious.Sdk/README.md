@@ -322,8 +322,9 @@ A package of your own states its needs in its `build/<package id>.targets`:
 ## Widget extensions on watchOS
 
 Widgets on the watch face and in the Smart Stack are in a program of their own inside the watch app, written in Swift. (For a
-[complication](https://github.com/Kebechet/Watchious/blob/main/docs/system-integration.md#complications) or a
-[card](https://github.com/Kebechet/Watchious/blob/main/docs/system-integration.md#cards) from C#, the package
+[complication](https://github.com/Kebechet/Watchious/blob/main/docs/system-integration.md#complications), a
+[card](https://github.com/Kebechet/Watchious/blob/main/docs/system-integration.md#cards) or a
+[control](https://github.com/Kebechet/Watchious/blob/main/docs/system-integration.md#controls-in-the-control-center) from C#, the package
 `Kebechet.Watchious.Glance` writes it.) The item names its folder, and the build compiles, signs and packs it with the app ([a
 complete
 example](https://github.com/Kebechet/Watchious/blob/main/docs/system-integration.md#a-widget-of-your-own-on-an-apple-watch)):

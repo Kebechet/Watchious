@@ -198,6 +198,9 @@ Without the two labels the app has the name that `ApplicationTitle` in the proje
 - [Siri and Shortcuts](docs/system-integration.md#siri-and-shortcuts): Siri, the Shortcuts app and the Action button of an Apple Watch run the
   app's C#, also while the app is closed, in the new package `Kebechet.Watchious.AppIntents`. Swift of the app's own with App Intents, in the app
   and in a widget extension, works too (https://github.com/Kebechet/Watchious/issues/165).
+- [Controls](docs/system-integration.md#controls-in-the-control-center) in the Control Center of an Apple Watch, in
+  `Kebechet.Watchious.Glance`: a button that opens a page or runs an App Intent, and a switch that a class of the app turns on and off, also
+  while the app is closed (https://github.com/Kebechet/Watchious/issues/165).
 - The [extra buttons](README.md#extra-buttons) of a Wear OS watch, for a lap or a timer by feel: `IHardwareButtons`
   (https://github.com/Kebechet/Watchious/issues/146).
 - [Speech](README.md#speech) over music, and at another speed: `SpeechOptions.OtherAudio` and `SpeechOptions.Rate`

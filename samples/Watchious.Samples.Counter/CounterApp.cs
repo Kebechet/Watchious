@@ -85,6 +85,7 @@ public static class CounterApp
         builder.Services.AddPushHandler<PushLog>();
         builder.Services.AddSingleton<Taps>();
         builder.Services.AddSingleton<Breaks>();
+        builder.Services.AddSingleton<WorkoutSound>();
         builder.Services.AddSingleton<WalkRecorder>();
         builder.Services.AddPhoneMessageHandler<BreakFromAfar>();
         builder.Services.AddPushHandler<BreakFromAfar>();
@@ -108,6 +109,7 @@ public static class CounterApp
         builder.AddComplication<TapsComplication>(TapsComplication.Id);
         builder.AddComplication<BreakComplication>(BreakComplication.Id);
         builder.AddGlanceCard<TodayCard>(TodayCard.Id);
+        builder.AddControlToggle<SoundToggle>(SoundToggle.Id);
         builder.AddAppIntent<AddTap>(AddTap.Id);
         builder.AddAppIntent<StartBreak>(StartBreak.Id);
         builder.AddAppIntent<StartRun>(StartRun.Id);

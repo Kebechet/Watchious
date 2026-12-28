@@ -630,13 +630,14 @@ add_to_project "$WORK_ABS/MyWatchApp/MyWatchApp.csproj" '
     <PackageReference Include="Kebechet.Watchious.Messaging" Version="$(WatchiousVersion)" />
     <PackageReference Include="Kebechet.Watchious.Push" Version="$(WatchiousVersion)" />
   </ItemGroup>'
-for class in StepsComplication StepsCard DepartureFromAfar AddSteps ShowWeek; do
+for class in StepsComplication StepsCard DepartureFromAfar AddSteps ShowWeek RemindersToggle; do
     page_block csharp "class $class" > "$WORK_ABS/MyWatchApp/$class.cs"
     grep -q "class $class" "$WORK_ABS/MyWatchApp/$class.cs" || fail "docs/system-integration.md no longer has the code of $class."
 done
 page_program="$WORK_ABS/MyWatchApp/WatchiousProgram.cs"
 { page_block csharp 'AddComplication<StepsComplication>'; page_block csharp 'AddGlanceCard<StepsCard>'
     page_block csharp 'AddPushHandler<DepartureFromAfar>'; page_block csharp 'AddAppIntent<AddSteps>'
+    page_block csharp 'AddControlToggle<RemindersToggle>'
     printf 'using Watchious.ActivityRecognition;\nusing Watchious.Audio;\nusing Watchious.Authentication;\nusing Watchious.Bluetooth;\nusing Watchious.FoundationModels;\nusing Watchious.InAppBilling;\nusing Watchious.Maps;\nusing Watchious.Media;\nbuilder.Services.AddActivityRecognition();\nbuilder.Services.AddAppleSignIn();\nbuilder.Services.AddAudio();\nbuilder.Services.AddBluetooth();\nbuilder.Services.AddCredentialManager();\nbuilder.Services.AddInAppBilling();\nbuilder.Services.AddMaps();\nbuilder.Services.AddMediaPlayer();\nbuilder.Services.AddPrivateCloudCompute();\n'; } > "$WORK_ABS/registration.txt"
 awk -v registration="$WORK_ABS/registration.txt" 'BEGIN { while ((getline line < registration) > 0) if (line ~ /^using /) print line; else if (line != "") lines = lines "        " line "\n" }
      { print }
@@ -648,9 +649,13 @@ grep -q 'AddComplication<StepsComplication>' "$page_program" && grep -q 'AddGlan
 add_to_project "$WORK_ABS/MyWatchApp/MyWatchApp.csproj" "$(page_block xml 'WatchiousComplication Include="steps" Title')"
 add_to_project "$WORK_ABS/MyWatchApp/MyWatchApp.csproj" "$(page_block xml 'WatchiousGlanceCard Include="steps" Title')"
 add_to_project "$WORK_ABS/MyWatchApp/MyWatchApp.csproj" "$(page_block xml 'WatchiousAppIntent Include="add_steps" Title')"
+add_to_project "$WORK_ABS/MyWatchApp/MyWatchApp.csproj" "$(page_block xml 'WatchiousControlWidget Include="week" Title')"
 add_to_project "$WORK_ABS/MyWatchApp/MyWatchApp.csproj" "
   <ItemGroup Condition=\"'\$(PhraseOfTheTest)' == 'true'\">
     <WatchiousAppIntent Update=\"add_steps\" Phrases=\"Add steps\" />
+  </ItemGroup>
+  <ItemGroup Condition=\"'\$(ControlOfTheTest)' == 'true'\">
+    <WatchiousControlWidget Update=\"week\" Route=\"\" />
   </ItemGroup>"
 cat > "$WORK_ABS/MyWatchApp/MapPage.razor" <<'EOF_PAGE'
 @page "/map"
@@ -932,6 +937,12 @@ if [ "$WATCHOS" != true ]; then
     expect_failure watchious045 'error WATCHIOUS045: Watchious: The phrase "Add steps" of the WatchiousAppIntent add_steps needs {app} once' \
         "$DOTNET" msbuild "$WORK/MyWatchApp/MyWatchApp.csproj" -nologo -t:_WatchiousWriteAppIntents -p:TargetFramework=$FRAMEWORK-android -p:PhraseOfTheTest=true
     echo "== docs/system-integration.md: the build writes the Swift of its app intents, and WATCHIOUS045 for a phrase without the app's name"
+    controls="$(find "$WORK_ABS/MyWatchApp/obj/Debug" -name ControlIntents.g.swift | head -1)"
+    [ -n "$controls" ] && grep -qF 'await openWatchiousControl("/week")' "$controls" && grep -qF 'await setWatchiousControl("reminders", isOn: value)' "$controls" \
+        || fail "the build wrote no Swift for the controls of docs/system-integration.md (${controls:-none})."
+    expect_failure watchious046 'error WATCHIOUS046: Watchious: The WatchiousControlWidget week needs one of these: ' \
+        "$DOTNET" msbuild "$WORK/MyWatchApp/MyWatchApp.csproj" -nologo -t:_WatchiousCheckControls -p:TargetFramework=$FRAMEWORK-android -p:ControlOfTheTest=true
+    echo "== docs/system-integration.md: the build writes the Swift of its controls, and WATCHIOUS046 for one that does nothing"
     grep -q 'MapPage\.razor(5,.*warning WATCHIOUS013: Map\.IsShowingUser' "$LOGS/system-integration.log" \
         && grep -q 'warning WATCHIOUS044' "$LOGS/system-integration.log" \
         || fail "the build doesn't warn about a map that shows the user without the location's text, or about its missing key (log: $LOGS/system-integration.log)."
@@ -1195,6 +1206,11 @@ EOF_WIDGET
         && [ "$(plutil -convert json -o - "$glance/en.lproj/Localizable.strings" | tr ',' '\n' | grep -cE '"(complications|cards)\.steps\.title" ?: ?"Steps"')" = 2 ] \
         || fail "the complication and the card of docs/system-integration.md have no widget extension for watchOS (log: $LOGS/glance-watchos.log): $(ls -R "$glance" 2>&1)"
     echo "== docs/system-integration.md: the build writes and compiles the widget extension of its complication and its card"
+    for control in controls.week controls.reminders add_steps; do
+        grep -qF "\"$control\"" "$glance/Metadata.appintents/extract.actionsdata" \
+            || fail "the widget extension has no App Intents metadata for the control $control of docs/system-integration.md (log: $LOGS/glance-watchos.log): $(ls -R "$glance" 2>&1)"
+    done
+    echo "== docs/system-integration.md: its controls are in the extension, with their App Intents metadata"
     city="$(find "$WORK_ABS/MyWatchApp/obj" -name 'City.appex' -type d | head -1)"
     grep -q SelectCity "$city/Metadata.appintents/extract.actionsdata" \
         || fail "the extension with a widget that the user configures has no App Intents metadata (log: $LOGS/glance-watchos.log): $(ls -R "$city" 2>&1)"
