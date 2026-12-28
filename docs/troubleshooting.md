@@ -201,7 +201,8 @@ project. See
 
 *Warning.* The app uses a service without the usage description, permission or entitlement that the platform wants for it, so
 the service throws on the watch. Add the item or the property that the message names. See
-[Permissions and capabilities](../src/Watchious.Sdk/README.md#permissions-and-capabilities).
+[Permissions and capabilities](../src/Watchious.Sdk/README.md#permissions-and-capabilities). A `GlanceRelevance` doesn't throw: without it
+the watch [never shows the card by itself](system-integration.md#when-an-apple-watch-shows-it-by-itself).
 
 ### WATCHIOUS014
 

@@ -3971,7 +3971,8 @@ keeps it, so that it needs no app to run:
 
 - [Complications](docs/system-integration.md#complications) on the watch face: a text, a ring, an icon or a time that counts.
 - [Cards](docs/system-integration.md#cards), which are Tiles on Wear OS and are in the Smart Stack of an Apple Watch: a ring, a text or up to
-  three rows, and up to two buttons that open pages.
+  three rows, and up to two buttons that open pages. An Apple Watch can also
+  [show one by itself](docs/system-integration.md#when-an-apple-watch-shows-it-by-itself) when it is of use.
 - [Controls](docs/system-integration.md#controls-in-the-control-center) in the Control Center of an Apple Watch: a button that opens a page or
   runs an App Intent, and a switch.
 

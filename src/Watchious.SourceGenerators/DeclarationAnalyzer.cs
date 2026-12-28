@@ -29,6 +29,13 @@ public sealed class DeclarationAnalyzer : DiagnosticAnalyzer
 
     private const string Maps = "Watchious.Controls.Maps";
 
+    private const string Glance = "Watchious.Glance";
+    private const string Relevance = "GlanceRelevance";
+    private const string CardLocationItem = "<WatchiousGlanceCard Include=\"...\" UsesLocation=\"true\" />";
+    private const string CardLocationKey = "NSWidgetWantsLocation";
+    private const string HealthReadItem = "<WatchiousUsageDescription Include=\"HealthRead\" Text=\"...\" />";
+    private const string HealthReadKey = "NSHealthShareUsageDescription";
+
     private const string MicrophoneItem = "<WatchiousUsageDescription Include=\"Microphone\" Text=\"...\" />";
     private const string MicrophoneKey = "NSMicrophoneUsageDescription";
     private const string BackgroundRecording = "WatchiousBackgroundRecording";
@@ -65,6 +72,15 @@ public sealed class DeclarationAnalyzer : DiagnosticAnalyzer
         // The compiler writes nameof(Map.IsShowingUser) for one in a page. Nothing is left of that in a library that is built.
         new(Maps, "IsShowingUser", LocationItem, LocationKey, "android.permission.ACCESS_FINE_LOCATION", "android.permission.ACCESS_COARSE_LOCATION") { MemberOf = "Map" },
         new(Maps, "IsFollowingUser", LocationItem, LocationKey, "android.permission.ACCESS_FINE_LOCATION", "android.permission.ACCESS_COARSE_LOCATION") { MemberOf = "Map" },
+        // The item's UsesLocation needs the location's text, which the build says itself.
+        new(Glance, "Near", CardLocationItem, CardLocationKey) { MemberOf = Relevance },
+        new(Glance, "AtHome", CardLocationItem, CardLocationKey) { MemberOf = Relevance },
+        new(Glance, "AtWork", CardLocationItem, CardLocationKey) { MemberOf = Relevance },
+        new(Glance, "AtSchool", CardLocationItem, CardLocationKey) { MemberOf = Relevance },
+        new(Glance, "DuringCommute", CardLocationItem, CardLocationKey) { MemberOf = Relevance },
+        new(Glance, "AtWakeUp", HealthReadItem, HealthReadKey) { MemberOf = Relevance },
+        new(Glance, "AtBedtime", HealthReadItem, HealthReadKey) { MemberOf = Relevance },
+        new(Glance, "DuringWorkout", HealthReadItem, HealthReadKey) { MemberOf = Relevance },
         new(Audio, "CreateRecorder", MicrophoneItem, MicrophoneKey, "android.permission.RECORD_AUDIO") { MemberOf = "IAudioManager", TypeInLibraries = "IAudioRecorder" },
         new(Audio, "BackgroundRecording", $"<{BackgroundRecording}>true</{BackgroundRecording}>", BackgroundRecording, BackgroundRecording) { Interface = "IAudioManager" },
         new(Bluetooth, "IBluetooth", BluetoothItem, BluetoothKey, "android.permission.BLUETOOTH_CONNECT", "android.permission.BLUETOOTH_SCAN"),
