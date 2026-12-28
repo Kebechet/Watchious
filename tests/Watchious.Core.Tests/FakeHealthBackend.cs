@@ -39,6 +39,8 @@ internal sealed class FakeHealthBackend : IHealthBackend
 
     public Func<bool>? OpensPermissionSettings { get; init; }
 
+    public string? StartedWorkoutId { get; private set; }
+
     public WorkoutOptions? StartOptions { get; private set; }
 
     public Exception? StartError { get; init; }
@@ -72,6 +74,8 @@ internal sealed class FakeHealthBackend : IHealthBackend
     IDailyTotalsBackend IHealthBackend.Today => Today;
 
     public IHealthRecordsBackend? Records { get; set; }
+
+    public IAppleWorkoutBackend? AppleWorkouts { get; set; }
 
     public Action<double, DateTimeOffset>? HeartRateReceived { get; set; }
 
@@ -158,8 +162,9 @@ internal sealed class FakeHealthBackend : IHealthBackend
         return Task.FromResult(HealthKitActivityTypes.Capabilities);
     }
 
-    public Task StartWorkoutAsync(ActivityType activityType, WorkoutOptions options)
+    public Task StartWorkoutAsync(string workoutId, ActivityType activityType, WorkoutOptions options)
     {
+        StartedWorkoutId = workoutId;
         StartOptions = options;
         Calls.Add($"start {activityType}{(options.ReplaceOtherAppsWorkout ? " instead" : "")}");
         RunMeanwhile();

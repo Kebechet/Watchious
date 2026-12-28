@@ -53,6 +53,8 @@ internal sealed class WearOSHealthBackend(
 
     public IHealthRecordsBackend? Records => null;
 
+    public IAppleWorkoutBackend? AppleWorkouts => null;
+
     public Action<double, DateTimeOffset>? HeartRateReceived { get; set; }
 
     public Action<IReadOnlyDictionary<WorkoutMetric, double>>? MetricsReceived { get; set; }
@@ -143,7 +145,7 @@ internal sealed class WearOSHealthBackend(
         return ExerciseTypes.GetCapabilities(exerciseTypes);
     }
 
-    public async Task StartWorkoutAsync(ActivityType activityType, WorkoutOptions options)
+    public async Task StartWorkoutAsync(string workoutId, ActivityType activityType, WorkoutOptions options)
     {
         if (!IsGranted(Manifest.Permission.ActivityRecognition))
         {

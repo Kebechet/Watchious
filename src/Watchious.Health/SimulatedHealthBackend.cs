@@ -42,6 +42,7 @@ internal sealed class SimulatedHealthBackend(ISimulatedWatch watch, IPermissions
     private readonly SimulatedDailyTotals _today = new(watch);
     private readonly SimulatedHealthRecords _records = new(watch, appInfo.PackageName);
     private volatile IDisposable? _workout;
+    private bool _isSaved;
     private IReadOnlyCollection<WorkoutMetric> _metrics = [];
     private bool _isPaused;
     private bool _pausesAutomatically;
@@ -71,6 +72,8 @@ internal sealed class SimulatedHealthBackend(ISimulatedWatch watch, IPermissions
     public IDailyTotalsBackend Today => _today;
 
     public IHealthRecordsBackend? Records => watch.IsAppleWatch ? _records : null;
+
+    public IAppleWorkoutBackend? AppleWorkouts => watch.IsAppleWatch ? _records.Workouts : null;
 
     public Action<double, DateTimeOffset>? HeartRateReceived { get; set; }
 
@@ -151,7 +154,7 @@ internal sealed class SimulatedHealthBackend(ISimulatedWatch watch, IPermissions
         return Task.FromResult(watch.IsAppleWatch ? HealthKitActivityTypes.Capabilities : WearOSCapabilities);
     }
 
-    public async Task StartWorkoutAsync(ActivityType activityType, WorkoutOptions options)
+    public async Task StartWorkoutAsync(string workoutId, ActivityType activityType, WorkoutOptions options)
     {
         var capabilities = await GetCapabilitiesAsync();
         if (!capabilities.IsSupported(activityType))
@@ -192,12 +195,14 @@ internal sealed class SimulatedHealthBackend(ISimulatedWatch watch, IPermissions
             _metrics = metrics;
             _isPaused = false;
             _pausesAutomatically = options.PauseAutomatically;
+            _isSaved = options.SaveInHealth;
             _isPausedAutomatically = false;
             _distance = 0;
             _energyBurned = 0;
             _lastTime = watch.Clock.GetUtcNow();
             _lastDistance = watch.ReadUser().Distance;
             _workout?.Dispose();
+            _records.Workouts.Start(workoutId, activityType, AddUpNow);
             _workout = watch.Every(MeasureInterval, MeasureWorkout);
         }
     }
@@ -266,6 +271,8 @@ internal sealed class SimulatedHealthBackend(ISimulatedWatch watch, IPermissions
 
     public Task EndWorkoutAsync()
     {
+        AddUpNow();
+        _records.Workouts.End(_isSaved);
         lock (_lock)
         {
             _workout?.Dispose();
@@ -384,6 +391,8 @@ internal sealed class SimulatedHealthBackend(ISimulatedWatch watch, IPermissions
             HeartRateReceived?.Invoke(user.HeartRate, time);
         }
 
+        _records.Workouts.ReportNewZone();
+
         if (metrics.Contains(WorkoutMetric.Route) && user.Location is not null)
         {
             LocationsReceived?.Invoke([user.Location]);
@@ -417,6 +426,17 @@ internal sealed class SimulatedHealthBackend(ISimulatedWatch watch, IPermissions
         }
     }
 
+    private void AddUpNow()
+    {
+        lock (_lock)
+        {
+            if (_workout is not null && !_isPaused)
+            {
+                AddUp(watch.ReadUser());
+            }
+        }
+    }
+
     // Called within the lock. The distance and the energy since the last time.
     private void AddUp(SimulatedUser user)
     {
@@ -424,8 +444,12 @@ internal sealed class SimulatedHealthBackend(ISimulatedWatch watch, IPermissions
         const double basalRate = 1.2;
         var time = watch.Clock.GetUtcNow();
         var rate = Math.Max(0, user.HeartRate - 60) / 10 + (watch.IsAppleWatch ? 0 : basalRate);
-        _energyBurned += rate * (time - _lastTime).TotalMinutes;
-        _distance += user.Distance - _lastDistance;
+        var duration = time - _lastTime;
+        var energy = rate * duration.TotalMinutes;
+        var distance = user.Distance - _lastDistance;
+        _energyBurned += energy;
+        _distance += distance;
+        _records.Workouts.Add(duration, distance, energy, _metrics.Contains(WorkoutMetric.HeartRate) ? user.HeartRate : null);
         _lastTime = time;
         _lastDistance = user.Distance;
     }

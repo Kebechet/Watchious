@@ -1,0 +1,207 @@
+@page "/triathlon"
+@inherits PageBase
+@implements IDisposable
+@using System.Globalization
+@inject IHealthService Health
+@inject IAppleWorkoutService AppleWorkouts
+
+@* Several sports in one workout, the heart rate zones and the effort, which only an Apple Watch has. *@
+<List>
+    @if (!AppleWorkouts.IsSupported)
+    {
+        <Label>Only an Apple Watch records several sports in one workout.</Label>
+    }
+    else
+    {
+        @if (!isRunning)
+        {
+            <Button Text="Start" OnClick="StartAsync" />
+        }
+        else
+        {
+            @if (nextSport < Sports.Length)
+            {
+                <Button Text="@($"Next: {Sports[nextSport].Name}")" OnClick="BeginNextAsync" />
+            }
+            <Button Text="End" OnClick="EndAsync" />
+        }
+        @if (status.Length > 0 && !isEffortShown)
+        {
+            <Label Style="TextStyle.Caption">@status</Label>
+        }
+        @foreach (var activity in details?.Activities ?? [])
+        {
+            <Label @key="activity.StartTime">@Format(activity)</Label>
+        }
+        @if (zones.Count > 0)
+        {
+            <Section Header="Heart rate zones">
+                @foreach (var zone in zones)
+                {
+                    <Label @key="zone.Number" TextColor="@(isRunning && zone.Number == currentZone ? Colors.Orange : null)">@Format(zone)</Label>
+                }
+            </Section>
+        }
+        @if (isEffortShown)
+        {
+            <Section Header="Effort" Footer="@status">
+                <Stepper Minimum="1" Maximum="10" Description="Effort" @bind-Value="effort" />
+                <Button Text="Save" OnClick="SaveEffortAsync" />
+            </Section>
+        }
+    }
+</List>
+
+@code {
+    private static readonly HealthPermissionDto[] Permissions =
+    [
+        new() { HealthDataType = HealthDataType.HeartRate, PermissionType = PermissionType.Read },
+        new() { HealthDataType = HealthDataType.ExerciseSession, PermissionType = PermissionType.Write },
+    ];
+
+    private static readonly (string Name, ActivityType Type, Swim? Swim)[] Sports =
+    [
+        ("Swim", ActivityType.Swimming, Swim.OpenWater),
+        ("Transition", ActivityType.Transition, null),
+        ("Bike", ActivityType.Cycling, null),
+        ("Transition", ActivityType.Transition, null),
+        ("Run", ActivityType.Running, null),
+    ];
+
+    private bool isRunning;
+    private int nextSport;
+    private string? workoutId;
+    private AppleWorkoutDetails? details;
+    private IReadOnlyList<HeartRateZone> zones = [];
+    private int currentZone;
+    private double effort = 5;
+    private string status = "";
+
+    private bool isEffortShown => workoutId is not null && !isRunning;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Title = "Triathlon";
+        if (!AppleWorkouts.IsSupported)
+        {
+            return;
+        }
+
+        AppleWorkouts.HeartRateZoneChanged += OnZoneChanged;
+        Health.Activity.MetricsReceived += OnMetrics;
+        // One that was started before the user left this page runs on.
+        var active = await Health.Activity.GetActive();
+        isRunning = active?.ActivityType == ActivityType.SwimBikeRun;
+        workoutId = isRunning ? active?.Id : null;
+        await RefreshAsync();
+        nextSport = isRunning ? details?.Activities.Count ?? 0 : 0;
+    }
+
+    public void Dispose()
+    {
+        AppleWorkouts.HeartRateZoneChanged -= OnZoneChanged;
+        Health.Activity.MetricsReceived -= OnMetrics;
+    }
+
+    private Task StartAsync()
+    {
+        return RunAsync(async () =>
+        {
+            await Health.RequestPermissions(Permissions);
+            await Health.Activity.Start(ActivityType.SwimBikeRun, "Triathlon", new WorkoutOptions { Place = WorkoutPlace.Outdoor });
+            workoutId = (await Health.Activity.GetActive())?.Id;
+            isRunning = true;
+            nextSport = 0;
+            await BeginNextAsync();
+        });
+    }
+
+    private Task BeginNextAsync()
+    {
+        return RunAsync(async () =>
+        {
+            var (_, type, swim) = Sports[nextSport];
+            await AppleWorkouts.BeginActivity(type, swim);
+            nextSport++;
+            await RefreshAsync();
+        });
+    }
+
+    private Task EndAsync()
+    {
+        return RunAsync(async () =>
+        {
+            await Health.Activity.End();
+            isRunning = false;
+            await RefreshAsync();
+        });
+    }
+
+    private Task SaveEffortAsync()
+    {
+        return RunAsync(async () =>
+        {
+            var result = await Health.WriteHealthData(new WorkoutEffortWriteData { WorkoutId = workoutId ?? "", Score = (int)effort });
+            await RefreshAsync();
+            status = result.IsSuccess ? $"Effort {details?.EffortScore} saved." : $"Not saved: {result.ErrorException?.Message ?? result.Error.ToString()}";
+        });
+    }
+
+    private async Task RefreshAsync()
+    {
+        details = workoutId is null || isRunning ? await AppleWorkouts.GetDetails() : await AppleWorkouts.GetDetails(workoutId);
+        zones = details?.HeartRateZones ?? [];
+    }
+
+    private async Task RunAsync(Func<Task> action)
+    {
+        status = "";
+        try
+        {
+            await action();
+        }
+        catch (Exception exception)
+        {
+            status = exception.Message;
+        }
+    }
+
+    private void OnMetrics(object? sender, WorkoutMetrics metrics)
+    {
+        _ = InvokeAsync(async () =>
+        {
+            if (isRunning)
+            {
+                await RefreshAsync();
+                StateHasChanged();
+            }
+        });
+    }
+
+    private void OnZoneChanged(object? sender, HeartRateZone zone)
+    {
+        _ = InvokeAsync(() =>
+        {
+            currentZone = zone.Number;
+            StateHasChanged();
+        });
+    }
+
+    private static string Format(WorkoutActivity activity)
+    {
+        var name = Sports.FirstOrDefault(sport => sport.Type == activity.ActivityType).Name ?? "Triathlon";
+        string?[] parts =
+        [
+            activity.ActiveDuration.ToString(@"m\:ss", CultureInfo.InvariantCulture),
+            activity.Distance is null ? null : $"{activity.Distance:F0} m",
+            activity.AverageHeartRate is null ? null : $"{activity.AverageHeartRate:F0} bpm",
+        ];
+        return $"{name}: {string.Join(", ", parts.OfType<string>())}";
+    }
+
+    private static string Format(HeartRateZone zone)
+    {
+        var range = zone.Minimum is null ? $"below {zone.Maximum:F0}" : zone.Maximum is null ? $"from {zone.Minimum:F0}" : $"{zone.Minimum:F0} to {zone.Maximum:F0}";
+        return $"{zone.Number}, {range}: {zone.Duration.ToString(@"m\:ss", CultureInfo.InvariantCulture)}";
+    }
+}

@@ -485,6 +485,140 @@ public sealed class SimulatedHealthTests : IDisposable
         result.Error.ShouldBe(ReadHealthDataError.PermissionDenied);
     }
 
+    [Fact]
+    public async Task Triathlon_HasItsSportsZonesAndEffort()
+    {
+        // Arrange
+        var health = CreateHealth(CreateWatch(nameof(PreviewPlatform.watchOS), new() { Speed = 12 }));
+        var workouts = _providers[^1].GetRequiredService<IAppleWorkoutService>();
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var zonesWithTheHeartRate = new List<int>();
+        workouts.HeartRateZoneChanged += OnZone;
+        void OnZone(object? sender, HeartRateZone zone) => zonesWithTheHeartRate.Add(zone.Number);
+        await AskAsync(health);
+
+        // Act
+        await health.Activity.Start(ActivityType.SwimBikeRun);
+        await workouts.BeginActivity(ActivityType.Swimming, Swim.OpenWater);
+        Advance(seconds: 60);
+        await workouts.BeginActivity(ActivityType.Transition);
+        Advance(seconds: 10);
+        await workouts.BeginActivity(ActivityType.Running);
+        Advance(seconds: 30);
+        var running = await workouts.GetDetails();
+        var ended = await health.Activity.End();
+        workouts.HeartRateZoneChanged -= OnZone;
+        var id = ended!.Id;
+        await health.WriteHealthData(new WorkoutEffortWriteData { WorkoutId = id, Score = 4 }, cancellationToken: cancellationToken);
+        var effort = await health.WriteHealthData(new WorkoutEffortWriteData { WorkoutId = id, Score = 8 }, cancellationToken: cancellationToken);
+        var saved = await workouts.GetDetails(id);
+        var after = await workouts.GetDetails();
+
+        // Assert
+        running!.Activities.Select(activity => activity.ActivityType).ShouldBe([ActivityType.Swimming, ActivityType.Transition, ActivityType.Running]);
+        running.Activities[^1].EndTime.ShouldBeNull();
+        running.EffortScore.ShouldBeNull();
+        after.ShouldBeNull();
+        effort.IsSuccess.ShouldBeTrue();
+        saved!.EffortScore.ShouldBe(8);
+        saved.Activities.Select(activity => activity.ActiveDuration.TotalSeconds).ShouldBe([60, 10, 30]);
+        saved.Activities[^1].EndTime.ShouldBe(saved.Activities[^1].StartTime.AddSeconds(30));
+        saved.Activities[1].Distance.ShouldBeNull();
+        saved.Activities[2].Distance!.Value.ShouldBe(100, tolerance: 0.5);
+        saved.Activities.Sum(activity => activity.EnergyBurned!.Value).ShouldBe(ended.EnergyBurned!.Value, tolerance: 0.001);
+        saved.HeartRateZones.Sum(zone => zone.Duration.TotalSeconds).ShouldBe(100);
+        zonesWithTheHeartRate.ShouldNotBeEmpty();
+        saved.HeartRateZones[zonesWithTheHeartRate[^1] - 1].Duration.ShouldBeGreaterThan(TimeSpan.Zero);
+    }
+
+    // The watch measures each second, and a sport can begin between two.
+    [Fact]
+    public async Task ASport_EndsWhenTheNextBegins()
+    {
+        // Arrange
+        var health = CreateHealth(CreateWatch(nameof(PreviewPlatform.watchOS), new() { Speed = 12 }));
+        var workouts = _providers[^1].GetRequiredService<IAppleWorkoutService>();
+        await AskAsync(health);
+        await health.Activity.Start(ActivityType.SwimBikeRun);
+        await workouts.BeginActivity(ActivityType.Cycling);
+        Advance(seconds: 3);
+        _clock.Advance(TimeSpan.FromMilliseconds(600));
+
+        // Act
+        await workouts.BeginActivity(ActivityType.Running);
+        _clock.Advance(TimeSpan.FromMilliseconds(300));
+        var ended = await health.Activity.End();
+        var details = await workouts.GetDetails(ended!.Id);
+
+        // Assert
+        var (cycling, running) = (details!.Activities[0], details.Activities[1]);
+        cycling.ActiveDuration.ShouldBe(TimeSpan.FromSeconds(3.6));
+        cycling.EndTime.ShouldBe(running.StartTime);
+        running.ActiveDuration.ShouldBe(TimeSpan.FromSeconds(0.3));
+        running.EndTime.ShouldBe(running.StartTime.AddSeconds(0.3));
+    }
+
+    [Fact]
+    public async Task AWorkoutWithoutSports_HasItsOwn()
+    {
+        // Arrange
+        var health = CreateHealth(CreateWatch(nameof(PreviewPlatform.watchOS), new() { Speed = 12 }));
+        var workouts = _providers[^1].GetRequiredService<IAppleWorkoutService>();
+        await AskAsync(health);
+
+        // Act
+        await health.Activity.Start(ActivityType.Yoga);
+        Advance(seconds: 5);
+        await health.Activity.Pause();
+        Advance(seconds: 20);
+        await health.Activity.Resume();
+        Advance(seconds: 5);
+        var ended = await health.Activity.End();
+        var details = await workouts.GetDetails(ended!.Id);
+
+        // Assert
+        var activity = details!.Activities.ShouldHaveSingleItem();
+        activity.ActivityType.ShouldBe(ActivityType.Yoga);
+        activity.ActiveDuration.ShouldBe(TimeSpan.FromSeconds(10));
+        activity.Distance.ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task AWorkoutThatHealthDoesNotKeep_HasNoDetailsAndNoEffort()
+    {
+        // Arrange
+        var health = CreateHealth(CreateWatch(nameof(PreviewPlatform.watchOS), new()));
+        var workouts = _providers[^1].GetRequiredService<IAppleWorkoutService>();
+        await AskAsync(health);
+        await health.Activity.Start(ActivityType.Yoga, options: new WorkoutOptions { SaveInHealth = false });
+        var ended = await health.Activity.End();
+
+        // Act
+        var details = await workouts.GetDetails(ended!.Id);
+        var effort = await health.WriteHealthData(
+            new WorkoutEffortWriteData { WorkoutId = ended.Id, Score = 3 }, cancellationToken: TestContext.Current.CancellationToken);
+
+        // Assert
+        details.ShouldBeNull();
+        effort.Error.ShouldBe(WriteHealthDataError.PlatformWriteFailed);
+    }
+
+    [Fact]
+    public async Task HeartRateZones_AreNumberedWithoutGaps()
+    {
+        // Arrange
+        CreateHealth(CreateWatch(nameof(PreviewPlatform.watchOS), new()));
+        var workouts = _providers[^1].GetRequiredService<IAppleWorkoutService>();
+
+        // Act
+        var zones = await workouts.GetHeartRateZones();
+
+        // Assert
+        zones.Select(zone => zone.Number).ShouldBe([1, 2, 3, 4, 5]);
+        zones.Skip(1).Select(zone => zone.Minimum).ShouldBe(zones.SkipLast(1).Select(zone => zone.Maximum));
+        (zones[0].Minimum, zones[^1].Maximum).ShouldBe((null, null));
+    }
+
     private HealthTimeRange LastWeek => new() { StartTime = _clock.GetLocalNow().Date.AddDays(-7), EndTime = _clock.GetLocalNow().AddMinutes(5) };
 
     private static Task<RequestPermissionResult> AskAsync(IHealthService health, bool canRequestBackgroundRead = false)

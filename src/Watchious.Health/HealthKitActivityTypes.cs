@@ -4,7 +4,7 @@ namespace Watchious.Health;
 
 // What a workout is for HealthKit. RawValue is HKWorkoutActivityType's
 // (https://developer.apple.com/documentation/healthkit/hkworkoutactivitytype). Distance is the one that HealthKit collects during
-// it, as HKLiveWorkoutDataSource.typesToCollect says on watchOS 27.
+// it, as HKLiveWorkoutDataSource.typesToCollect says on watchOS 27: more than one only for a workout with several sports.
 internal readonly record struct HealthKitActivityType(int RawValue, HealthKitTypes Distance = HealthKitTypes.None, bool IsIndoor = false);
 
 // The bits that watchious_health_request_authorization takes.
@@ -100,7 +100,7 @@ internal static class HealthKitActivityTypes
         [ActivityType.StrengthTraining] = new(50),
         [ActivityType.Stretching] = new(62),
         [ActivityType.SurfingSports] = new(45),
-        [ActivityType.SwimBikeRun] = new(82),
+        [ActivityType.SwimBikeRun] = new(82, HealthKitTypes.DistanceWalkingRunning | HealthKitTypes.DistanceCycling | HealthKitTypes.DistanceSwimming),
         [ActivityType.Swimming] = new(46, HealthKitTypes.DistanceSwimming),
         [ActivityType.TableTennis] = new(47, HealthKitTypes.DistanceWalkingRunning),
         [ActivityType.TaiChi] = new(72),
@@ -151,5 +151,12 @@ internal static class HealthKitActivityTypes
     public static HealthKitActivityType? Find(ActivityType activityType)
     {
         return Types.TryGetValue(activityType, out var type) ? type : null;
+    }
+
+    // Of two with the same number, the first one, unless the place tells them apart. Unknown for one that this version doesn't know.
+    public static ActivityType ToActivityType(int rawValue, bool isIndoor)
+    {
+        var types = Types.Where(type => type.Value.RawValue == rawValue).ToList();
+        return types.Where(type => type.Value.IsIndoor == isIndoor).Concat(types).Select(type => type.Key).FirstOrDefault(ActivityType.Unknown);
     }
 }

@@ -16,6 +16,8 @@ internal sealed class SimulatedHealthRecords(ISimulatedWatch watch, string? appI
     private readonly Lock _lock = new();
     private readonly List<HealthSample> _saved = [];
 
+    public SimulatedAppleWorkouts Workouts { get; } = new(watch);
+
     public Task RequestPermissionAsync(
         IReadOnlyCollection<HealthRecordType> read,
         IReadOnlyCollection<HealthRecordType> write,
@@ -62,6 +64,11 @@ internal sealed class SimulatedHealthRecords(ISimulatedWatch watch, string? appI
 
     public Task<IReadOnlyList<string>> SaveAsync(IReadOnlyList<HealthSample> samples)
     {
+        foreach (var effort in samples.Where(sample => sample.Type == HealthRecordType.WorkoutEffort))
+        {
+            Workouts.SaveEffort(effort.WorkoutId ?? "", (int)effort.Value);
+        }
+
         var saved = samples.Select(sample => sample with { Id = Guid.NewGuid().ToString(), Origin = appId }).ToList();
         lock (_lock)
         {
