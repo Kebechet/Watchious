@@ -22,9 +22,19 @@ public sealed class GoldenNativeView : NativeView
     public Color? BarColor { get; set; }
 
     [Parameter]
+    public bool IsLarge { get; set; }
+
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    [Parameter]
     public EventCallback<NativeEventArgs> OnChanged { get; set; }
 
     protected override string ViewName => Name;
+
+    protected override bool FillsScreen => IsLarge;
+
+    protected override RenderFragment? Parts => ChildContent;
 
     protected override void AddNativeAttributes(NativeViewAttributes attributes)
     {

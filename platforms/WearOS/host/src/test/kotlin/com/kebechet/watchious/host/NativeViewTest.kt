@@ -5,20 +5,34 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertWidthIsEqualTo
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performRotaryScrollInput
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.height
 import androidx.test.core.app.ApplicationProvider
+import androidx.wear.compose.material3.AppScaffold
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
+import kotlin.math.sign
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -42,6 +56,13 @@ internal class NativeViewTest {
         if (WatchiousNativeViews["State"] == null) {
             WatchiousNativeViews.register("Wide") { Box(Modifier.fillMaxWidth().height(20.dp).testTag("wide")) }
             WatchiousNativeViews.register("State") { Text("enabled ${it.isEnabled}, ambient ${it.isAmbient}") }
+            WatchiousNativeViews.register("Dial") { view ->
+                DisposableEffect(Unit) {
+                    starts++
+                    onDispose { }
+                }
+                Box(view.crown { view.dispatch("turned", it.sign.toString()) }.fillMaxWidth().height(40.dp).testTag("dial"))
+            }
         }
     }
 
@@ -102,6 +123,77 @@ internal class NativeViewTest {
     }
 
     @Test
+    fun itsPartsAreReadInTheirOrder_andEachHasItsOwnEvents() {
+        val left = mark(11, "0.2").apply { events["Native.chosen"] = 5 }
+        val right = mark(12, "0.8").apply { events["Native.chosen"] = 6 }
+        val node = nativeView("Meter", "Native.Level" to "0.5").apply { children += listOf(left, right) }
+        show(node)
+
+        val marks = compose.onAllNodesWithTag("mark")
+        marks.assertCountEquals(2)
+        marks[1].performClick()
+        assertEquals(listOf(Triple(6L, "Native.chosen", "1")), events)
+
+        val before = marks[0].getUnclippedBoundsInRoot().left
+        compose.runOnIdle { left.attributes["Native.Position"] = "0.5" }
+        assertTrue(marks[0].getUnclippedBoundsInRoot().left > before)
+        compose.runOnIdle { node.children -= left }
+        marks.assertCountEquals(1)
+    }
+
+    @Test
+    fun aPartOutsideOfANativeView_takesNoPlace() {
+        showPage(mark(11, "0.2"), nativeView("Meter", "FillsScreen" to "true"))
+
+        assertEquals(227.dp, meterHeight())
+    }
+
+    @Test
+    fun aloneOnItsPage_itHasTheWholeScreen_andTheToolbarIsOverIt() {
+        val page = showPage(nativeView("Meter", "FillsScreen" to "true"))
+        assertEquals(227.dp, meterHeight())
+
+        compose.runOnIdle { page.children += listOf(toolbarItem(21, "Less", "Bottom"), toolbarItem(22, "Save", null)) }
+
+        assertEquals(227.dp, meterHeight())
+        val less = compose.onNodeWithText("Less").assertIsDisplayed().getUnclippedBoundsInRoot()
+        val save = compose.onNodeWithText("Save").assertIsDisplayed().getUnclippedBoundsInRoot()
+        assertTrue("$less, $save", less.bottom < save.top)
+        compose.onNodeWithText("Less").performClick()
+        assertEquals(listOf(Triple(21L, "click", null)), events)
+    }
+
+    @Test
+    fun aToolbarItemThatComes_doesNotStartItAgain() {
+        starts = 0
+        val page = showPage(nativeView("Dial", "FillsScreen" to "true"))
+
+        compose.runOnIdle { page.children += toolbarItem(22, "Save", null) }
+        compose.onNodeWithText("Save").assertIsDisplayed()
+
+        assertEquals(1, starts)
+    }
+
+    @Test
+    fun besideAnotherControl_itHasOnlyItsPlace() {
+        showPage(nativeView("Meter", "FillsScreen" to "true"), UiNode(3, "Label").apply { children += UiNode(4, UiNode.TEXT_TYPE).apply { text = "Battery" } })
+
+        assertTrue(meterHeight() < 100.dp)
+        compose.onNodeWithText("Battery").assertIsDisplayed()
+    }
+
+    @OptIn(ExperimentalTestApi::class)
+    @Test
+    fun theCrownTurnsAViewThatWantsIt() {
+        val dial = nativeView("Dial").apply { events["Native.turned"] = 8 }
+        showPage(dial)
+
+        compose.onRoot().performRotaryScrollInput { rotateToScrollVertically(100f) }
+
+        assertEquals(listOf(Triple(8L, "Native.turned", "1.0")), events)
+    }
+
+    @Test
     fun aViewThatNothingRegisteredIsAWarningInADebugBuild() {
         val application = ApplicationProvider.getApplicationContext<android.app.Application>()
         application.applicationInfo.flags = application.applicationInfo.flags or ApplicationInfo.FLAG_DEBUGGABLE
@@ -120,6 +212,28 @@ internal class NativeViewTest {
         this.attributes.putAll(attributes)
     }
 
+    private fun mark(id: Int, position: String) = UiNode(id, "NativePart").apply {
+        attributes["PartName"] = "Mark"
+        attributes["Native.Position"] = position
+    }
+
+    private fun toolbarItem(id: Int, text: String, placement: String?) = UiNode(id, "ToolbarItem").apply {
+        attributes["Text"] = text
+        placement?.let { attributes["Placement"] = it }
+        events["click"] = id.toLong()
+    }
+
+    // Of the Meter, which is clickable.
+    private fun meterHeight(): Dp = compose.onNode(hasClickAction() and !hasText("Less") and !hasText("Save")).getUnclippedBoundsInRoot().height
+
+    private fun showPage(vararg nodes: UiNode): UiNode {
+        val page = UiNode(2, "Page").apply { children += nodes }
+        compose.setContent {
+            MaterialTheme { AppScaffold { ScreenContent(page, page.screenEdges(), { id, name, value -> events += Triple(id, name, value) }) } }
+        }
+        return page
+    }
+
     private fun show(node: UiNode, isAmbient: Boolean = false) {
         compose.setContent {
             MaterialTheme {
@@ -128,5 +242,10 @@ internal class NativeViewTest {
                 }
             }
         }
+    }
+
+    private companion object {
+        // The views stay registered for the other tests.
+        var starts = 0
     }
 }

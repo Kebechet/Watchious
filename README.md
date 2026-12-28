@@ -2086,14 +2086,56 @@ dependencies {
 <AndroidLibrary Include="../Charts.WearOS/views/build/outputs/aar/views-release.aar" Bind="false" />
 ```
 
+**Parts.** What is inside such a control, such as the pins on a map, is a `NativePart` each. The native view reads them and draws them itself.
+C# sends only what changes: a pin that moves, not all of them.
+
+```csharp
+public sealed class Mark : NativePart
+{
+    [Parameter]
+    public double Position { get; set; }
+
+    [Parameter]
+    public EventCallback OnChosen { get; set; }
+
+    protected override string PartName => "Mark";
+
+    protected override void AddNativeAttributes(NativeViewAttributes attributes)
+    {
+        attributes.Add("Position", Position);
+        attributes.AddEvent("chosen", _ => OnChosen.InvokeAsync());
+    }
+}
+
+// In the NativeView, which has the marks as its content: <LineChart Values="@rates"><Mark Position="0.5" /></LineChart>
+[Parameter]
+public RenderFragment? ChildContent { get; set; }
+
+protected override RenderFragment? Parts => ChildContent;
+```
+
+`view.parts` has them on both watches, in their order: `part.name`, `part.id` for a `ForEach` or `key()`, and `attribute`, `color` and
+`dispatch` as the view itself.
+
+**The whole screen.** A view that overrides `FillsScreen` with `true` gets the whole screen where it is the only control of its page or tab: under
+the time and the page's [`ToolbarItem`s](#toolbar-items), without the page's margins. Beside another control, or with a size, margin or options of
+its own, it has its place like any view. `view.isFullScreen` tells which it is.
+
+- On an Apple Watch SwiftUI still keeps it clear of the time and the toolbar. What should be under them, such as a background, uses
+  `.ignoresSafeArea()`.
+- On a round Wear OS watch keep texts and buttons away from the corners, which nobody sees.
+
+**The crown.** On Wear OS `view.crown { pixels -> … }` is a `Modifier` for the composable that the crown or the bezel should turn. On an Apple
+Watch SwiftUI has `digitalCrownRotation`.
+
 - ⚠️ Keep the Gradle project outside the app's folder: .NET for Android takes every `.jar` and `.aar` in it for a library.
 - ⚠️ `AndroidGradleProject` needs Gradle 8 until .NET for Android has its
   [fix for Gradle 9](https://github.com/dotnet/android/issues/10737). The Kotlin plugin has to be 2.3 or newer, as the host is
   compiled with Kotlin 2.4.
 - A view that takes the height it is given, such as a chart, needs a `HeightRequest` on a page that scrolls.
 - On the always-on screen, `isLuminanceReduced` of SwiftUI's environment and `view.isAmbient` say that the screen is dimmed.
-- The desktop preview shows a box with the view's name in its place, and so does live mode on Wear OS, whose host is prebuilt. Live
-  mode on an Apple Watch has the app's views; run `-t:WatchiousLive` again after changing the Swift.
+- The desktop preview shows a box with the view's name and its parts in its place, and live mode on Wear OS, whose host is prebuilt, one with
+  the name. Live mode on an Apple Watch has the app's views; run `-t:WatchiousLive` again after changing the Swift.
 - When only one platform has the view, the other shows its name in a Debug build and nothing in a Release build.
 
 ## Watch APIs
@@ -3687,6 +3729,7 @@ fails when the user couldn't do it: on a disabled control, or on one of a page t
 | `SelectAsync(new TimeOnly(6, 45))` | Chooses in a `TimePicker`, and with a `DateOnly` or a `TimeSpan` in a `DatePicker` or `DurationPicker` |
 | `InvokeSwipeItemAsync("Delete")` | Swipes the row of a `List` that the control is in, and taps [an action beside it](#actions-beside-a-row) |
 | `PullToRefreshAsync()` | Pulls the `List` down that the control is in, or the `List` itself, so that it [loads its rows again](#pull-to-refresh) |
+| `RaiseNativeEventAsync("chosen", "1")` | What the app's own [native view](#native-views) or one of its parts would report, such as a tapped pin: a test has no SwiftUI view or composable |
 | `watch.GoBackAsync()` | The swipe or button back, which [the page may refuse](#keeping-the-user-on-a-page). It closes a dialog without an answer. |
 | `watch.OpenRouteAsync("/goal/Steps")` | What a tapped notification opens |
 
