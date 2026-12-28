@@ -1,0 +1,161 @@
+# Notifications that the app draws itself, beside its pages. The app's own screen never shows them.
+> AwAAAAsAAAAAAQEAAAAPAAAATmF2aWdhdGlvblN0YWNrBQEAAAAEAAAAYmFjawEAAAAAAAAAAQIAAAAEAAAAUGFnZQMCAAAABQAAAFJvdXRlAQAAAC8IAQAAAAAAAAACAAAACAAAAAAAAAAAAQAAAAEGAAAABQAAAExhYmVsAwYAAAAFAAAAU3R5bGUEAAAAQm9keQIHAAAACQAAAE5vdCBhc2tlZAgGAAAAAAAAAAcAAAAIAgAAAAAAAAAGAAAAAQgAAAAGAAAAQnV0dG9uAwgAAAAEAAAAVGV4dAMAAABBc2sFCAAAAAUAAABjbGljawIAAAAAAAAACAIAAAABAAAACAAAAAEJAAAABgAAAEJ1dHRvbgMJAAAABAAAAFRleHQFAAAAQ291bnQFCQAAAAUAAABjbGljawMAAAAAAAAACAIAAAACAAAACQAAAAEKAAAABQAAAExhYmVsAwoAAAAFAAAAU3R5bGUEAAAAQm9keQILAAAABwAAAENvdW50OiAICgAAAAAAAAALAAAAAgwAAAABAAAAMAgKAAAAAQAAAAwAAAAIAgAAAAMAAAAKAAAA
+  Reset
+  CreateElement 1 NavigationStack
+  SetEvent 1 back=1
+  CreateElement 2 Page
+  SetAttribute 2 Route=/
+  InsertChild 1[0] 2
+  InsertChild 0[0] 1
+  CreateElement 6 Label
+  SetAttribute 6 Style=Body
+  CreateText 7 "Not asked"
+  InsertChild 6[0] 7
+  InsertChild 2[0] 6
+  CreateElement 8 Button
+  SetAttribute 8 Text=Ask
+  SetEvent 8 click=2
+  InsertChild 2[1] 8
+  CreateElement 9 Button
+  SetAttribute 9 Text=Count
+  SetEvent 9 click=3
+  InsertChild 2[2] 9
+  CreateElement 10 Label
+  SetAttribute 10 Style=Body
+  CreateText 11 "Count: "
+  InsertChild 10[0] 11
+  CreateText 12 "0"
+  InsertChild 10[1] 12
+  InsertChild 2[3] 10
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       6 Label Style="Body"
+|         7 #text "Not asked"
+|       8 Button Text="Ask" @click=2
+|       9 Button Text="Count" @click=3
+|       10 Label Style="Body"
+|         11 #text "Count: "
+|         12 #text "0"
+
+# One with a button that works
+> AwAAAAENAAAADAAAAE5vdGlmaWNhdGlvbgMNAAAAAgAAAElkAQAAADEDDQAAAA0AAABJc0ludGVyYWN0aXZlBAAAAHRydWUIAQAAAAEAAAANAAAAARAAAAAFAAAATGFiZWwDEAAAAAUAAABTdHlsZQgAAABIZWFkbGluZQIRAAAACAAAAE5leHQgc2V0CBAAAAAAAAAAEQAAAAgNAAAAAAAAABAAAAABEgAAAAYAAABCdXR0b24DEgAAAAQAAABUZXh0BQAAAFNldCAzBRIAAAAFAAAAY2xpY2sEAAAAAAAAAAgNAAAAAQAAABIAAAABEwAAAAUAAABMYWJlbAMTAAAABQAAAFN0eWxlBwAAAENhcHRpb24CFAAAAAEAAAAwCBMAAAAAAAAAFAAAAAgNAAAAAgAAABMAAAA=
+  CreateElement 13 Notification
+  SetAttribute 13 Id=1
+  SetAttribute 13 IsInteractive=true
+  InsertChild 1[1] 13
+  CreateElement 16 Label
+  SetAttribute 16 Style=Headline
+  CreateText 17 "Next set"
+  InsertChild 16[0] 17
+  InsertChild 13[0] 16
+  CreateElement 18 Button
+  SetAttribute 18 Text=Set 3
+  SetEvent 18 click=4
+  InsertChild 13[1] 18
+  CreateElement 19 Label
+  SetAttribute 19 Style=Caption
+  CreateText 20 "0"
+  InsertChild 19[0] 20
+  InsertChild 13[2] 19
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       6 Label Style="Body"
+|         7 #text "Not asked"
+|       8 Button Text="Ask" @click=2
+|       9 Button Text="Count" @click=3
+|       10 Label Style="Body"
+|         11 #text "Count: "
+|         12 #text "0"
+|     13 Notification Id="1" IsInteractive="true"
+|       16 Label Style="Headline"
+|         17 #text "Next set"
+|       18 Button Text="Set 3" @click=4
+|       19 Label Style="Caption"
+|         20 #text "0"
+
+# Its button was tapped
+> AwAAAAcUAAAAAQAAADE=
+  SetText 20 "1"
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       6 Label Style="Body"
+|         7 #text "Not asked"
+|       8 Button Text="Ask" @click=2
+|       9 Button Text="Count" @click=3
+|       10 Label Style="Body"
+|         11 #text "Count: "
+|         12 #text "0"
+|     13 Notification Id="1" IsInteractive="true"
+|       16 Label Style="Headline"
+|         17 #text "Next set"
+|       18 Button Text="Set 3" @click=4
+|       19 Label Style="Caption"
+|         20 #text "1"
+
+# One whose view fails shows its texts
+> AwAAAAEVAAAADAAAAE5vdGlmaWNhdGlvbgMVAAAAAgAAAElkAQAAADIIAQAAAAIAAAAVAAAAARYAAAAFAAAATGFiZWwDFgAAAAUAAABTdHlsZQgAAABIZWFkbGluZQIXAAAACQAAAFdlbGwgZG9uZQgWAAAAAAAAABcAAAAIFQAAAAAAAAAWAAAAARgAAAAFAAAATGFiZWwDGAAAAAUAAABTdHlsZQQAAABCb2R5AhkAAAAJAAAAVGhpcyB3ZWVrCBgAAAAAAAAAGQAAAAgVAAAAAQAAABgAAAABGgAAAAUAAABMYWJlbAMaAAAABQAAAFN0eWxlBAAAAEJvZHkCGwAAAA4AAABUaHJlZSB3b3Jrb3V0cwgaAAAAAAAAABsAAAAIFQAAAAIAAAAaAAAA
+  CreateElement 21 Notification
+  SetAttribute 21 Id=2
+  InsertChild 1[2] 21
+  CreateElement 22 Label
+  SetAttribute 22 Style=Headline
+  CreateText 23 "Well done"
+  InsertChild 22[0] 23
+  InsertChild 21[0] 22
+  CreateElement 24 Label
+  SetAttribute 24 Style=Body
+  CreateText 25 "This week"
+  InsertChild 24[0] 25
+  InsertChild 21[1] 24
+  CreateElement 26 Label
+  SetAttribute 26 Style=Body
+  CreateText 27 "Three workouts"
+  InsertChild 26[0] 27
+  InsertChild 21[2] 26
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       6 Label Style="Body"
+|         7 #text "Not asked"
+|       8 Button Text="Ask" @click=2
+|       9 Button Text="Count" @click=3
+|       10 Label Style="Body"
+|         11 #text "Count: "
+|         12 #text "0"
+|     13 Notification Id="1" IsInteractive="true"
+|       16 Label Style="Headline"
+|         17 #text "Next set"
+|       18 Button Text="Set 3" @click=4
+|       19 Label Style="Caption"
+|         20 #text "1"
+|     21 Notification Id="2"
+|       22 Label Style="Headline"
+|         23 #text "Well done"
+|       24 Label Style="Body"
+|         25 #text "This week"
+|       26 Label Style="Body"
+|         27 #text "Three workouts"
+
+# The first one is gone
+> AwAAAAkBAAAAAQAAAA==
+  RemoveChild 1[1]
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       6 Label Style="Body"
+|         7 #text "Not asked"
+|       8 Button Text="Ask" @click=2
+|       9 Button Text="Count" @click=3
+|       10 Label Style="Body"
+|         11 #text "Count: "
+|         12 #text "0"
+|     21 Notification Id="2"
+|       22 Label Style="Headline"
+|         23 #text "Well done"
+|       24 Label Style="Body"
+|         25 #text "This week"
+|       26 Label Style="Body"
+|         27 #text "Three workouts"

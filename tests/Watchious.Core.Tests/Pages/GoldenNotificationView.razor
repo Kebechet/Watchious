@@ -1,0 +1,14 @@
+@inherits NotificationView
+
+<Label Style="TextStyle.Headline">@Notification.Title</Label>
+<Button Text="@Sets()" OnClick="() => _taps++" />
+<Label Style="TextStyle.Caption">@_taps</Label>
+
+@code {
+    private int _taps;
+
+    private string Sets()
+    {
+        return $"Set {Notification.Data["set"]}";
+    }
+}

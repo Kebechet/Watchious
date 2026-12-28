@@ -92,6 +92,8 @@ window.watchiousSimulation = (() => {
     // The app's notifications, the newest first. A new one with the id of another replaces it.
     const list = document.getElementById("notifications");
     const cards = new Map();
+    // What the app draws in some of them itself on an Apple Watch, which comes after its notification.
+    let views = new Map();
 
     function part(tag, className, text) {
         const created = document.createElement(tag);
@@ -115,12 +117,17 @@ window.watchiousSimulation = (() => {
         removeNotification(notification.id);
     }
 
-    function showNotification(notification) {
-        removeNotification(notification.id);
-        const card = part("article", "notification", "");
-        const content = part("button", "notification-content", "");
+    function contentOf(notification) {
+        const view = views.get(notification.id);
+        const content = part(view ? "div" : "button", "notification-content", "");
         content.title = "Tap the notification";
         content.onclick = () => answer(notification);
+        if (view) {
+            content.classList.add("own");
+            content.classList.toggle("interactive", view.isInteractive);
+            content.append(view.element);
+            return content;
+        }
         content.append(part("strong", "", notification.title));
         for (const text of [notification.subtitle, notification.body].filter(Boolean)) {
             content.append(part("span", "", text));
@@ -132,6 +139,26 @@ window.watchiousSimulation = (() => {
             image.onerror = () => image.remove();
             content.append(image);
         }
+        return content;
+    }
+
+    function showNotificationViews(shown) {
+        const isSame = shown.length === views.size && shown.every(({ id, element }) => views.get(id)?.element === element);
+        if (isSame) {
+            return;
+        }
+        views = new Map(shown.map((view) => [view.id, view]));
+        for (const card of cards.values()) {
+            card.showContent();
+        }
+    }
+
+    function showNotification(notification) {
+        removeNotification(notification.id);
+        const card = part("article", "notification", "");
+        const content = part("div", "", "");
+        card.showContent = () => content.replaceChildren(contentOf(notification));
+        card.showContent();
         const dismiss = part("button", "notification-dismiss", "✕");
         dismiss.title = "Dismiss the notification";
         dismiss.onclick = () => {
@@ -252,6 +279,7 @@ window.watchiousSimulation = (() => {
         get,
         set,
         show,
+        showNotificationViews,
         showTold,
         onChange: (listener) => listeners.push(listener),
         connect: (sender) => (send = sender),

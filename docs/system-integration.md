@@ -19,6 +19,7 @@ Watch faces are planned.
 | Live Activity | The watch shows those of the iPhone app by itself. watchOS has no API to start one | Live Updates on Wear OS 7: **own code**, not tried with Watchious | |
 | Notification, now or at a time | **C#:** `ILocalNotifications` | **C#:** the same | |
 | Buttons and answers on a notification | **C#:** `ConfigureNotifications` and `INotificationHandler` | **C#:** the same | |
+| A notification that looks different | **C#:** [a `NotificationView`](../README.md#watch-apis) for each category | **No way yet:** Wear OS draws them all itself | |
 | Push notification | **C#:** [`Kebechet.Watchious.Push`](../README.md#push-notifications) | **C#:** the same | |
 | Work in the background, such as a sync | **C#:** `IBackgroundTasks` | **C#:** the same | |
 | Downloads and uploads that outlive the app | **C#:** `IBackgroundTransfers` | **C#:** the same | |

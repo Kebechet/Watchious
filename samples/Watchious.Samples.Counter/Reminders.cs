@@ -10,12 +10,20 @@ public sealed class Reminders(ILocalNotifications notifications, IPreferences pr
     public const string Snooze = "snooze";
     public const string Reply = "reply";
     public const string Open = "open";
+    public const string SetKey = "set";
 
     private const int NotificationId = 10;
     private const string LastResponseKey = "sample_reminder";
-    private const string SetKey = "set";
+    private const string RepsKey = "sample_reps";
 
     public string? LastResponse => preferences.Get(LastResponseKey, (string?)null);
+
+    // How many the user wants to do in the next set.
+    public int Reps
+    {
+        get => preferences.Get(RepsKey, 10);
+        set => preferences.Set(RepsKey, value);
+    }
 
     public Task ScheduleAsync(int set)
     {

@@ -68,17 +68,25 @@ final class WatchiousNotifications: NSObject, UNUserNotificationCenterDelegate, 
         if isTap || opensApp(action, inCategory: request.content.categoryIdentifier), let route = userInfo[Self.routeKey] as? String {
             watchious_open_route(route)
         }
-        // A server's push has an identifier of its own, which is no number, so C# gets 0.
-        let isPush = request.trigger is UNPushNotificationTrigger
-        guard let id = isPush ? 0 : Int32(request.identifier), action != UNNotificationDismissActionIdentifier else {
+        guard let id = Self.id(of: request), action != UNNotificationDismissActionIdentifier else {
             return
         }
         await sendToApp(NotificationResponse(
             id: id,
             actionId: isTap ? nil : action,
             text: text,
-            data: isPush ? Self.texts(of: userInfo) : userInfo[Self.dataKey] as? [String: String]
+            data: Self.data(of: request)
         ))
+    }
+
+    // A server's push has an identifier of its own, which is no number, so C# gets 0.
+    static func id(of request: UNNotificationRequest) -> Int32? {
+        request.trigger is UNPushNotificationTrigger ? 0 : Int32(request.identifier)
+    }
+
+    static func data(of request: UNNotificationRequest) -> [String: String]? {
+        let userInfo = request.content.userInfo
+        return request.trigger is UNPushNotificationTrigger ? texts(of: userInfo) : userInfo[dataKey] as? [String: String]
     }
 
     // The server's own values in a push. One that isn't text is JSON.

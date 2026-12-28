@@ -115,6 +115,7 @@ public class EssentialsTests
         // From WatchiousAppBuilder.
         services.AddSingleton(new BackgroundTransferResults((_, _) => Task.CompletedTask));
         services.AddSingleton(new NotificationOptions());
+        services.AddSingleton(new NotificationViews([]));
         services.AddSingleton(provider => new NotificationResponses(provider, TestWatchEvents.Unguarded, (_, _) => { }));
         services.AddSingleton(TestWatchEvents.Unguarded);
         services.AddSingleton(new DialogService(new WatchiousTexts()));

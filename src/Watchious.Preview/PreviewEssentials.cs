@@ -46,6 +46,7 @@ internal static class PreviewEssentials
             provider.GetRequiredService<IPermissions>(),
             provider.GetRequiredService<NotificationResponses>(),
             provider.GetRequiredService<NotificationOptions>(),
+            provider.GetRequiredService<NotificationViews>(),
             PreviewLog(provider.GetRequiredService<ILoggerFactory>()),
             Clock(provider)));
         services.AddSingleton<ILocalNotifications>(provider => provider.GetRequiredService<PreviewLocalNotifications>());

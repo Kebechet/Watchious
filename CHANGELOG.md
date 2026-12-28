@@ -150,6 +150,8 @@ Without the two labels the app has the name that `ApplicationTitle` in the proje
 - Notifications with actions, replies, channels, repeats, groups and pictures, on time on Wear OS (https://github.com/Kebechet/Watchious/issues/63,
   https://github.com/Kebechet/Watchious/issues/149, https://github.com/Kebechet/Watchious/issues/148), and push notifications from a server in the
   new package `Kebechet.Watchious.Push` (https://github.com/Kebechet/Watchious/issues/64).
+- A look of the app's own for the notifications of a category on an Apple Watch, a Razor component added with `builder.AddNotificationView`
+  (https://github.com/Kebechet/Watchious/issues/165).
 - Workouts with calories, distance, pace and route, that survive the end of the app's process and go to the phone. The heart rate without a workout
   (https://github.com/Kebechet/Watchious/issues/65, https://github.com/Kebechet/Watchious/issues/66, https://github.com/Kebechet/Watchious/issues/67,
   https://github.com/Kebechet/Watchious/issues/135, https://github.com/Kebechet/Watchious/issues/136, https://github.com/Kebechet/Watchious/issues/137).

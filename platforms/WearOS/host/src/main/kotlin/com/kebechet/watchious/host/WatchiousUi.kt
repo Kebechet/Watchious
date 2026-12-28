@@ -219,6 +219,8 @@ private fun RenderView(node: UiNode, dispatch: EventDispatch, parent: LayoutPare
         "Wear.TimeText", "Wear.CurvedText", "ToolbarItem" -> {}
         // An Apple Watch's own (the Apple namespace in C#).
         "Apple.NowPlayingView" -> {}
+        // The app's own look of a notification, which only an Apple Watch has room for.
+        "Notification" -> {}
         // Its NativeView draws it (WatchiousNativeView.parts).
         "NativePart" -> {}
         UiNode.TEXT_TYPE -> WatchText(node.text.orEmpty())

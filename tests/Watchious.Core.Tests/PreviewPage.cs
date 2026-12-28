@@ -14,12 +14,18 @@ public sealed class PreviewPage : IDisposable
 
     private readonly Engine _engine = new();
 
-    public PreviewPage(string platform)
+    // The simulation is a stand-in for simulation.js, which the page has beside the watch.
+    public PreviewPage(string platform, string? simulation = null)
     {
         _engine.SetValue("testPlatform", platform);
         _engine.SetValue("decodeUtf8", (byte[] bytes) => Encoding.UTF8.GetString(bytes));
         using var fakeDom = new StreamReader(typeof(PreviewPage).Assembly.GetManifestResourceStream("FakeDom.js")!);
         _engine.Execute(fakeDom.ReadToEnd());
+        if (simulation is not null)
+        {
+            _engine.Execute($"window.watchiousSimulation = {simulation};");
+        }
+
         foreach (var script in Scripts.Values)
         {
             _engine.Execute(script);

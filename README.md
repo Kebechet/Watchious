@@ -2337,6 +2337,30 @@ An action runs without opening the app, also when the app isn't running; ⚠️ 
 shown uses `ILocalNotifications.ActionInvoked` and `NotificationTapped`. `IsDestructive` (red) shows only on watchOS. The
 suggested replies of a `NotificationTextInput` go only to Wear OS, whose system decides whether it shows them.
 
+**A notification's own look on an Apple Watch.** The notifications of a category can show a component of the app's own instead
+of their title and text, above their actions:
+
+```razor
+@inherits NotificationView
+
+<Label Style="TextStyle.Headline">@Notification.Title</Label>
+<Label Style="TextStyle.LargeNumeral">@Notification.Data["set"]</Label>
+```
+
+```csharp
+builder.AddNotificationView<NextSetView>("reminder");
+```
+
+- It is also for a server's push with that category, and for a notification of the iPhone app that the watch shows. If the app
+  isn't running, watchOS starts it in the background for the view.
+- ⚠️ While the app is on the screen, watchOS shows only a banner with the title and the text. Wear OS has no such views and
+  always shows these two, so a notification needs both of them anyway.
+- With `isInteractive: true` the view's own buttons work. Keep them to
+  [something simple](https://developer.apple.com/documentation/watchos-apps/customizing-your-long-look-interface).
+- It is as high as its content, and the user scrolls it together with the actions: leave out `List` and `ScrollView`.
+- An app can have views for 12 categories. If one fails, the user sees the title and the text, and the app's log the error.
+- The [preview](#preview-inspector-and-live-mode) shows the view in the notification. Live mode shows the watch's own look.
+
 **Kinds of notifications.** A channel is a kind of notification with its own level and sound. On Wear OS the user can mute
 each in the watch's settings. Another overload gives the app's services, for [translated names](#localization).
 

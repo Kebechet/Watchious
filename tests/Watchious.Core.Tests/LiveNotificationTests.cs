@@ -315,6 +315,7 @@ public sealed class LiveNotificationTests : IDisposable
         services.AddSingleton(TestWatchEvents.Unguarded);
         services.AddSingleton<TimeProvider>(_clock);
         services.AddSingleton(options);
+        services.AddSingleton(new NotificationViews([new NotificationViewSettings("reminder", true)]));
         services.AddSingleton(watch);
         services.AddSingleton(provider => new NotificationResponses(provider, TestWatchEvents.Unguarded, (_, exception) => throw exception));
         PreviewEssentials.AddTo(services, watch);

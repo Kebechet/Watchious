@@ -176,6 +176,7 @@ main {
 
 /* The sides at which the layout starts and ends (preview.js, isRightToLeft), and what to multiply a way to the right with. */
 .screen,
+.notification-view,
 [dir="ltr"] {
     --start: left;
     --end: right;
@@ -189,7 +190,7 @@ main {
 }
 
 /* A text runs as its first letter does, whatever the layout: "5.2 km" isn't "km 5.2" in an Arabic app. */
-.screen * {
+:is(.screen, .notification-view) * {
     unicode-bidi: plaintext;
 }
 
@@ -3894,7 +3895,9 @@ main.live fieldset {
     box-shadow: 0 8px 24px #000c;
 }
 
-.notification button {
+.notification > button,
+.notification-reply > button,
+button.notification-content {
     border: 0;
     background: none;
     color: var(--text);
@@ -3902,9 +3905,13 @@ main.live fieldset {
     cursor: pointer;
 }
 
+.notification > div {
+    flex: 1 0 100%;
+}
+
 .notification-content {
     display: grid;
-    flex: 1 0 100%;
+    width: 100%;
     gap: 2px;
     padding: 0 24px 0 4px;
     text-align: start;
@@ -3922,6 +3929,33 @@ main.live fieldset {
     border-radius: 8px;
 }
 
+/* What the app draws itself, as wide as an Apple Watch has it. */
+.notification-content.own {
+    display: flex;
+    justify-content: center;
+    padding: 20px 0 4px;
+    cursor: pointer;
+    white-space: normal;
+}
+
+.notification-content.own:not(.interactive) > .notification-view {
+    pointer-events: none;
+}
+
+.notification-content.interactive {
+    cursor: auto;
+}
+
+.notification-view {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: calc(var(--screen-width) - 20px);
+    container-type: inline-size;
+    font-size: var(--text-15);
+    text-align: var(--start);
+}
+
 .notification .notification-dismiss {
     position: absolute;
     top: 8px;
@@ -3935,7 +3969,7 @@ main.live fieldset {
     background: #3f3f48;
 }
 
-.notification .destructive {
+.notification-action.destructive {
     color: #ff8a80;
 }
 
