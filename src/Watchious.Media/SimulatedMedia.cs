@@ -13,7 +13,7 @@ internal sealed class SimulatedMedia(ISimulatedWatch watch, ILogger logger) : IM
     private readonly Lock _lock = new();
     private IMediaListener? _listener;
     private IReadOnlyList<MediaItem> _items = [];
-    private int _queue;
+    private int _request;
     private MediaSettings _settings = new(1, false, null);
     private MediaPlayerState _state;
     private int _index;
@@ -26,12 +26,12 @@ internal sealed class SimulatedMedia(ISimulatedWatch watch, ILogger logger) : IM
         _listener = listener;
     }
 
-    public void SetQueue(int queue, IReadOnlyList<MediaItem> items, int index, TimeSpan position)
+    public void SetQueue(int request, IReadOnlyList<MediaItem> items, int index, TimeSpan position)
     {
         lock (_lock)
         {
             Halt(MediaPlayerState.Stopped);
-            (_queue, _items) = (queue, items);
+            (_request, _items) = (request, items);
             GoTo(index, position);
         }
     }
@@ -78,10 +78,11 @@ internal sealed class SimulatedMedia(ISimulatedWatch watch, ILogger logger) : IM
         Tell();
     }
 
-    public void SeekTo(int index, TimeSpan position)
+    public void SeekTo(int request, int index, TimeSpan position)
     {
         lock (_lock)
         {
+            _request = Math.Max(_request, request);
             var isNew = index != _index;
             GoTo(index, position < ItemDuration ? position : ItemDuration);
             if (isNew && _state == MediaPlayerState.Playing)
@@ -129,7 +130,7 @@ internal sealed class SimulatedMedia(ISimulatedWatch watch, ILogger logger) : IM
             {
                 Halt(MediaPlayerState.Stopped);
                 GoTo(0, TimeSpan.Zero);
-                ended = _queue;
+                ended = _request;
             }
         }
 
@@ -145,7 +146,7 @@ internal sealed class SimulatedMedia(ISimulatedWatch watch, ILogger logger) : IM
 
     private void Tell()
     {
-        int queue;
+        int request;
         MediaReading reading;
         lock (_lock)
         {
@@ -154,11 +155,11 @@ internal sealed class SimulatedMedia(ISimulatedWatch watch, ILogger logger) : IM
                 return;
             }
 
-            queue = _queue;
+            request = _request;
             reading = new MediaReading(_state, _index, ReadPosition(), _state == MediaPlayerState.Stopped ? null : ItemDuration);
         }
 
-        _listener!.OnChanged(queue, reading);
+        _listener!.OnChanged(request, reading);
     }
 
     private void WriteItem()

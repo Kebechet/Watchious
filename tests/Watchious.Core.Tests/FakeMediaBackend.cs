@@ -8,7 +8,7 @@ internal sealed class FakeMediaBackend : IMediaBackend
 {
     public List<string> Calls { get; } = [];
 
-    public int Queue { get; private set; }
+    public int Request { get; private set; }
 
     public MediaSettings? Settings { get; private set; }
 
@@ -19,9 +19,9 @@ internal sealed class FakeMediaBackend : IMediaBackend
         Listener = listener;
     }
 
-    public void SetQueue(int queue, IReadOnlyList<MediaItem> items, int index, TimeSpan position)
+    public void SetQueue(int request, IReadOnlyList<MediaItem> items, int index, TimeSpan position)
     {
-        Queue = queue;
+        Request = request;
         Calls.Add($"queue of {items.Count} at {index}, {Write(position)}");
     }
 
@@ -40,8 +40,9 @@ internal sealed class FakeMediaBackend : IMediaBackend
         Calls.Add("stop");
     }
 
-    public void SeekTo(int index, TimeSpan position)
+    public void SeekTo(int request, int index, TimeSpan position)
     {
+        Request = request;
         Calls.Add($"seek {index}, {Write(position)}");
     }
 
@@ -55,10 +56,10 @@ internal sealed class FakeMediaBackend : IMediaBackend
         Calls.Add("release");
     }
 
-    public void Tell(MediaPlayerState state, int index = 0, double seconds = 0, double? duration = 180, int? queue = null)
+    public void Tell(MediaPlayerState state, int index = 0, double seconds = 0, double? duration = 180, int? request = null)
     {
         Listener.OnChanged(
-            queue ?? Queue, new MediaReading(state, index, TimeSpan.FromSeconds(seconds), duration is null ? null : TimeSpan.FromSeconds(duration.Value)));
+            request ?? Request, new MediaReading(state, index, TimeSpan.FromSeconds(seconds), duration is null ? null : TimeSpan.FromSeconds(duration.Value)));
     }
 
     private static string Write(TimeSpan position)

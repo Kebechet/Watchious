@@ -28,9 +28,9 @@ internal sealed partial class AppleMedia(ILogger logger) : IMediaBackend
         Start(&OnChanged, &OnEvent);
     }
 
-    public void SetQueue(int queue, IReadOnlyList<MediaItem> items, int index, TimeSpan position)
+    public void SetQueue(int request, IReadOnlyList<MediaItem> items, int index, TimeSpan position)
     {
-        SetQueue(queue, Write(items), index, position.TotalSeconds);
+        SetQueue(request, Write(items), index, position.TotalSeconds);
     }
 
     public void Play()
@@ -48,9 +48,9 @@ internal sealed partial class AppleMedia(ILogger logger) : IMediaBackend
         StopMedia();
     }
 
-    public void SeekTo(int index, TimeSpan position)
+    public void SeekTo(int request, int index, TimeSpan position)
     {
-        Seek(index, position.TotalSeconds);
+        Seek(request, index, position.TotalSeconds);
     }
 
     public void Apply(MediaSettings settings)
@@ -78,11 +78,11 @@ internal sealed partial class AppleMedia(ILogger logger) : IMediaBackend
 
     // The native callbacks must not let exceptions escape into Swift.
     [UnmanagedCallersOnly]
-    private static void OnChanged(int queue, int state, int index, double position, double duration)
+    private static void OnChanged(int request, int state, int index, double position, double duration)
     {
         try
         {
-            _current?._listener?.OnChanged(queue, new MediaReading(
+            _current?._listener?.OnChanged(request, new MediaReading(
                 (MediaPlayerState)state, index, TimeSpan.FromSeconds(position), duration < 0 ? null : TimeSpan.FromSeconds(duration)));
         }
         catch (Exception exception)
@@ -92,7 +92,7 @@ internal sealed partial class AppleMedia(ILogger logger) : IMediaBackend
     }
 
     [UnmanagedCallersOnly]
-    private static unsafe void OnEvent(int queue, int happened, byte* reason)
+    private static unsafe void OnEvent(int request, int happened, byte* reason)
     {
         try
         {
@@ -100,13 +100,13 @@ internal sealed partial class AppleMedia(ILogger logger) : IMediaBackend
             switch ((Event)happened)
             {
                 case Event.Ended:
-                    _current?._listener?.OnEnded(queue);
+                    _current?._listener?.OnEnded(request);
                     break;
                 case Event.Failed:
-                    _current?._listener?.OnFailed(queue, text);
+                    _current?._listener?.OnFailed(request, text);
                     break;
                 case Event.Refused:
-                    _current?._listener?.OnRefused(queue, text);
+                    _current?._listener?.OnRefused(request, text);
                     break;
             }
         }
@@ -126,7 +126,7 @@ internal sealed partial class AppleMedia(ILogger logger) : IMediaBackend
         delegate* unmanaged<int, int, int, double, double, void> onChanged, delegate* unmanaged<int, int, byte*, void> onEvent);
 
     [LibraryImport("__Internal", EntryPoint = "watchious_media_set_queue", StringMarshalling = StringMarshalling.Utf8)]
-    private static partial void SetQueue(int queue, string items, int index, double position);
+    private static partial void SetQueue(int request, string items, int index, double position);
 
     [LibraryImport("__Internal", EntryPoint = "watchious_media_play")]
     private static partial void PlayMedia();
@@ -138,7 +138,7 @@ internal sealed partial class AppleMedia(ILogger logger) : IMediaBackend
     private static partial void StopMedia();
 
     [LibraryImport("__Internal", EntryPoint = "watchious_media_seek")]
-    private static partial void Seek(int index, double position);
+    private static partial void Seek(int request, int index, double position);
 
     [LibraryImport("__Internal", EntryPoint = "watchious_media_apply")]
     private static partial void Apply(float speed, int isLooping, double skipInterval);
