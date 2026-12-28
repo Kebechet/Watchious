@@ -197,6 +197,24 @@ public class WebAuthenticatorTests
         exception.Message.ShouldContain("It needs redirect_uri=http://localhost:5291/signed-in in its address");
     }
 
+    [Theory]
+    [InlineData("com.example.app:/authorize")]
+    [InlineData("file:///authorize")]
+    public async Task PageThatIsNoWebPage_Throws(string page)
+    {
+        // Arrange
+        await using var watch = await StartAsync(WatchPlatform.watchOS);
+        var web = watch.Services.GetRequiredService<IWebAuthenticator>();
+
+        // Act
+        var signingIn = () => web.AuthenticateAsync(new Uri(page), web.GetCallbackUrl(), TestContext.Current.CancellationToken)
+            .WaitAsync(Limit, TestContext.Current.CancellationToken);
+
+        // Assert
+        await signingIn.ShouldThrowAsync<ArgumentException>();
+        watch.Services.GetRequiredService<DialogService>().Current.ShouldBeNull();
+    }
+
     [Fact]
     public async Task OtherCallback_Throws()
     {
