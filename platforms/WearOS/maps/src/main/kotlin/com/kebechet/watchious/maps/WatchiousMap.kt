@@ -1,6 +1,5 @@
 package com.kebechet.watchious.maps
 
-import android.util.Log
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -14,7 +13,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -89,8 +87,10 @@ internal fun WatchiousMap(view: WatchiousNativeView) {
 
     val isRound = view.isFullScreen && context.resources.configuration.isScreenRound
     val margin = if (isRound) ((size?.width ?: 0.0) * ROUND_MARGIN).dp else MARGIN
+    // Below the time there is room for a pin too.
+    val upperMargin = if (view.isFullScreen) maxOf(margin, TIME_HEIGHT + PIN_HEIGHT / 2) else margin
     // What a region has room in.
-    val room = size?.let { Area(it.width - 2 * margin.value, it.height - 2 * margin.value) }?.takeIf { it.width > 0 && it.height > 0 }
+    val room = size?.let { Area(it.width - 2 * margin.value, it.height - 2 * upperMargin.value) }?.takeIf { it.width > 0 && it.height > 0 }
     if (room != null) {
         val target = camera.target(room, pins.map { it.place } + lines.flatMap { it.path }, user)
         LaunchedEffect(target, camera.isHeld) {
@@ -127,7 +127,7 @@ internal fun WatchiousMap(view: WatchiousNativeView) {
     ) {
         val area = size ?: return@Box
         var hasStreets by remember { mutableStateOf(false) }
-        if (remember(context) { context.hasStreets() }) {
+        if (remember(context) { context.hasMapsKey() }) {
             GoogleStreets({ camera.spot }, lines, pins, location, showsUser, view.attribute("MapType"), margin, isDimmed, onLoaded = { hasStreets = true })
         }
         if (!hasStreets || isDimmed) {
@@ -142,12 +142,6 @@ internal fun WatchiousMap(view: WatchiousNativeView) {
             }
         }
         pins.firstOrNull { it.id == chosen && !isDimmed }?.let { PinLabel(it, { camera.spot }, area, if (view.isFullScreen) TIME_HEIGHT else 0.dp) }
-    }
-}
-
-private fun android.content.Context.hasStreets(): Boolean = hasMapsKey().also {
-    if (!it) {
-        Log.w("Watchious", "The Map has no streets on Wear OS until the app's project has a key for Google Maps, <WatchiousGoogleMapsKey>: https://github.com/Kebechet/Watchious#a-map")
     }
 }
 

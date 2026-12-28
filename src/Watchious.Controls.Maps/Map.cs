@@ -22,8 +22,11 @@ namespace Watchious.Controls.Maps;
 public sealed class Map : NativeView, IDisposable
 {
     private IDisposable? _simulation;
-    private bool _hasAsked;
+    private bool _wantedUser;
+    private bool _wantedToFollow;
+    private bool _hasToAsk;
     private bool _isUserAllowed;
+    private bool _isDisposed;
 
     /// <summary>
     /// What the map shows. With @bind-Region it is also what the user has moved it to. Null for all of the pins and lines.
@@ -86,28 +89,48 @@ public sealed class Map : NativeView, IDisposable
     /// <summary>Ends what the map does with the user's position.</summary>
     public void Dispose()
     {
+        _isDisposed = true;
         _simulation?.Dispose();
+    }
+
+    /// <inheritdoc />
+    protected override void OnParametersSet()
+    {
+        // Again after a refusal too, once the app wants to follow the user again.
+        _hasToAsk |= (NeedsUser && !_wantedUser) || (IsFollowingUser && !_wantedToFollow);
+        _wantedUser = NeedsUser;
+        _wantedToFollow = IsFollowingUser;
+        base.OnParametersSet();
     }
 
     /// <inheritdoc />
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (!NeedsUser || _hasAsked)
+        if (!_hasToAsk)
         {
             return;
         }
 
-        _hasAsked = true;
+        _hasToAsk = false;
         var status = await Permissions.RequestAsync<Permissions.LocationWhenInUse>();
+        if (_isDisposed)
+        {
+            return;
+        }
+
         _isUserAllowed = status is PermissionStatus.Granted or PermissionStatus.Limited;
         if (!_isUserAllowed)
         {
-            await IsFollowingUserChanged.InvokeAsync(false);
+            if (IsFollowingUser)
+            {
+                await IsFollowingUserChanged.InvokeAsync(false);
+            }
+
             return;
         }
 
         // A real watch's map finds the user by itself. The preview's gets the position from its page.
-        _simulation = Services.GetService<ISimulatedWatch>()?.Every(TimeSpan.FromSeconds(1), () => _ = InvokeAsync(StateHasChanged));
+        _simulation ??= Services.GetService<ISimulatedWatch>()?.Every(TimeSpan.FromSeconds(1), () => _ = InvokeAsync(StateHasChanged));
         StateHasChanged();
     }
 

@@ -42,7 +42,7 @@ import kotlinx.coroutines.flow.filterNotNull
 
 private val KEYS = listOf("com.google.android.geo.API_KEY", "com.google.android.maps.v2.API_KEY")
 
-// Google's map throws without a key.
+// Google's map throws without one, and with a wrong one it draws an empty screen over and over.
 internal fun Context.hasMapsKey(): Boolean {
     val values = packageManager.getApplicationInfo(packageName, PackageManager.GET_META_DATA).metaData ?: return false
     return KEYS.any { !values.getString(it).isNullOrBlank() }
