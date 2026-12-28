@@ -66,6 +66,24 @@ public sealed class SimulatedMediaTests : IDisposable
     }
 
     [Fact]
+    public void Play_AfterTheEnd_BeginsWithTheFirstItem()
+    {
+        // Arrange
+        _player.Play();
+        _player.SkipToNext();
+        Pass(TimeSpan.FromMinutes(3));
+
+        // Act
+        _player.Play();
+        Pass(TimeSpan.FromSeconds(10));
+
+        // Assert
+        _player.CurrentIndex.ShouldBe(0);
+        _player.Position.ShouldBe(TimeSpan.FromSeconds(10));
+        _logs.Entries.Select(entry => entry.Message).ShouldBe(["Plays \"One\"", "Plays https://example.com/two.mp3", "Plays \"One\""]);
+    }
+
+    [Fact]
     public void ALoop_NeverEnds()
     {
         // Arrange
@@ -150,6 +168,21 @@ public sealed class SimulatedMediaTests : IDisposable
         // Assert
         _player.CurrentIndex.ShouldBe(1);
         _player.CurrentState.ShouldBe(MediaPlayerState.Playing);
+    }
+
+    [Fact]
+    public void SeekTo_BeyondTheEnd_WhilePaused_WaitsAtTheEnd()
+    {
+        // Arrange
+        _player.Play();
+        _player.Pause();
+
+        // Act
+        _player.SeekTo(TimeSpan.FromMinutes(10));
+
+        // Assert
+        _player.Position.ShouldBe(TimeSpan.FromMinutes(3));
+        _player.CurrentIndex.ShouldBe(0);
     }
 
     [Fact]
