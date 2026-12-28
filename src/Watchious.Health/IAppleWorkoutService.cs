@@ -62,6 +62,9 @@ public sealed record AppleWorkoutDetails
     /// they said elsewhere.
     /// </summary>
     public int? EffortScore { get; init; }
+
+    /// <summary>Probe.</summary>
+    public string? Probe { get; init; }
 }
 
 /// <summary>One sport of a workout.</summary>
