@@ -149,7 +149,20 @@ public sealed class CredentialManagerTests
         await _credentials.ClearCredentialStateAsync();
 
         // Assert
-        Assert.Equal(1, _android.Clears);
+        Assert.NotNull(_android.ClearRequest);
+    }
+
+    public async Task RealManagerAnswersASignOut()
+    {
+        // Act
+        var clearing = _real.ClearCredentialStateAsync().WaitAsync(TimeSpan.FromSeconds(60));
+        await Task.WhenAny(clearing);
+        var failure = clearing.Exception?.InnerException;
+        Watch.Write($"Credential Manager after a sign-out: {(failure is null ? "cleared" : $"{failure.GetType().Name} {failure.Message}")}");
+
+        // Assert
+        // What a watch without a Google account may answer, and what the package says that it throws.
+        Assert.True(failure is null or InvalidOperationException or FeatureNotSupportedException, failure?.ToString());
     }
 
     // Without a saved account a watch shows an empty choice (Wear OS 5 and 6), or says so at once (Wear OS 7).

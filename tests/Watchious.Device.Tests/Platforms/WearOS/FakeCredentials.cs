@@ -21,7 +21,7 @@ internal sealed class FakeCredentials : Object, AndroidX.Credentials.ICredential
 
     public CancellationSignal? Signal { get; private set; }
 
-    public int Clears { get; private set; }
+    public ClearCredentialStateRequest? ClearRequest { get; private set; }
 
     public void GetCredentialAsync(
         Context context, GetCredentialRequest request, CancellationSignal? cancellationSignal, IExecutor executor, CredentialManagerCallback callback)
@@ -38,7 +38,7 @@ internal sealed class FakeCredentials : Object, AndroidX.Credentials.ICredential
     public void ClearCredentialStateAsync(
         ClearCredentialStateRequest request, CancellationSignal? cancellationSignal, IExecutor executor, CredentialManagerCallback callback)
     {
-        Clears++;
+        ClearRequest = request;
         Signal = cancellationSignal;
         Reply(executor, callback);
     }

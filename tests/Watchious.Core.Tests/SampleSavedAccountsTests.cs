@@ -19,6 +19,7 @@ public sealed class SampleSavedAccountsTests
         await using var watch = await StartAsync(WatchPlatform.watchOS);
 
         // Act
+        var description = watch.Find<Button>("Sign in with Apple").GetAttribute("Description");
         await watch.Find<Button>("Sign in with Apple").TapAsync();
         await watch.WaitForAsync("With a made-up Apple account", cancellationToken: TestContext.Current.CancellationToken);
         await watch.Find<Button>("Continue").TapAsync();
@@ -31,6 +32,7 @@ public sealed class SampleSavedAccountsTests
         await watch.WaitForAsync<Button>("Sign in with Apple", cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
+        description.ShouldBe("Sign in with Apple");
         name.ShouldBe("Sam Apple");
         watch.FindAll<Button>().Count.ShouldBe(1);
     }

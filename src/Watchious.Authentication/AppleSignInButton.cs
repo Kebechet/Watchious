@@ -27,6 +27,10 @@ public sealed class AppleSignInButton : ComponentBase
     [Parameter]
     public AppleSignInButtonStyle Style { get; set; }
 
+    /// <summary>What VoiceOver says for the button. Give it in the user's language, as Apple's picture on the button has its own words.</summary>
+    [Parameter]
+    public string Description { get; set; } = "Sign in with Apple";
+
     /// <inheritdoc />
     protected override void BuildRenderTree(RenderTreeBuilder builder)
     {
@@ -40,13 +44,15 @@ public sealed class AppleSignInButton : ComponentBase
             builder.OpenComponent<AppleButton>(0);
             builder.AddComponentParameter(1, nameof(AppleButton.OnClick), OnClick);
             builder.AddComponentParameter(2, nameof(AppleButton.Style), Style);
+            builder.AddComponentParameter(3, nameof(AppleButton.Description), Description);
             builder.CloseComponent();
             return;
         }
 
-        builder.OpenComponent<Button>(3);
-        builder.AddComponentParameter(4, nameof(Button.Text), "Sign in with Apple");
-        builder.AddComponentParameter(5, nameof(Button.OnClick), OnClick);
+        builder.OpenComponent<Button>(4);
+        builder.AddComponentParameter(5, nameof(Button.Text), "Sign in with Apple");
+        builder.AddComponentParameter(6, nameof(Button.OnClick), OnClick);
+        builder.AddComponentParameter(7, nameof(Button.Description), Description);
         builder.CloseComponent();
     }
 

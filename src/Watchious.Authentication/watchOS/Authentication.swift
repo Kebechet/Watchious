@@ -189,7 +189,13 @@ public func watchiousAppleSignInState(_ user: UnsafePointer<CChar>, _ token: Int
 // SignInWithAppleButton would start a sign-in itself.
 enum WatchiousAuthenticationViews: WatchiousNativeViewSource {
     static func register() {
-        WatchiousNativeViews.register("Watchious.AppleSignInButton") { WatchiousAppleSignInButton(view: $0) }
+        WatchiousNativeViews.register("Watchious.AppleSignInButton") { view in
+            WatchiousAppleSignInButton(view: view)
+                // VoiceOver would say the name of the method that the button calls. The host adds the Description.
+                .accessibilityElement(children: .ignore)
+                .accessibilityAddTraits(.isButton)
+                .accessibilityAction { view.dispatch("clicked") }
+        }
     }
 }
 
