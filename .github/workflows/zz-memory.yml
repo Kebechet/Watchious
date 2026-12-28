@@ -1,7 +1,7 @@
 name: zz-memory
 on:
   push:
-    branches: [experiment/memory-1]
+    branches: [experiment/memory-2]
 permissions:
   contents: read
   actions: read
@@ -12,14 +12,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        machine: [1, 2, 3, 4, 5, 6]
+        machine: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v7
       - name: Download two builds of the sample
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh run download 52286969725 --name wear-apks-net10.0 --dir "$RUNNER_TEMP/a407"
           gh run download 52291120709 --name wear-apks-net10.0 --dir "$RUNNER_TEMP/a409"
           ls -l "$RUNNER_TEMP"/a40*
       # https://github.blog/changelog/2024-04-02-github-actions-hardware-accelerated-android-virtualization-now-available/
@@ -52,7 +51,7 @@ jobs:
           script: |
             adb shell dumpsys battery unplug
             mkdir -p "$RUNNER_TEMP/memory"
-            python3 .github/scripts/zz-memory.py "$RUNNER_TEMP/memory" ${{ matrix.machine }} "$RUNNER_TEMP/a407/sample-net10.0.apk" "$RUNNER_TEMP/a409/sample-net10.0.apk"
+            python3 .github/scripts/zz-memory.py "$RUNNER_TEMP/memory" ${{ matrix.machine }} "$RUNNER_TEMP/a409/sample-net10.0.apk"
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
