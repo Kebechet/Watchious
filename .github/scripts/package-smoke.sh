@@ -612,6 +612,21 @@ echo "== WATCHIOUS029: an error for something that isn't a language"
 "$DOTNET" msbuild "$APP2" -nologo -getItem:GoogleServicesJson -p:TargetFramework=$FRAMEWORK-android | grep 'google-services\.json' > /dev/null \
     || fail "Kebechet.Watchious.Push didn't find Platforms/WearOS/google-services.json."
 echo "== Push finds the app's google-services.json"
+# The app of docs/system-integration.md, with its complication and the packages that the page names. The Wear OS part and the watchOS part
+# below build it.
+new_app MyWatchApp "$TEMPLATE_HIVE" "$VERSION"
+{ printf 'using Watchious.Essentials;\n\nnamespace MyWatchApp;\n\n'; page_block csharp 'class Steps('; } > "$WORK_ABS/MyWatchApp/Steps.cs"
+page_block csharp 'class StepsComplication(' > "$WORK_ABS/MyWatchApp/StepsComplication.cs"
+grep -q 'class StepsComplication(' "$WORK_ABS/MyWatchApp/StepsComplication.cs" || fail "docs/system-integration.md no longer has the code of its complication."
+page_program="$WORK_ABS/MyWatchApp/WatchiousProgram.cs"
+page_block csharp 'AddComplication<StepsComplication>' > "$WORK_ABS/registration.txt"
+awk -v registration="$WORK_ABS/registration.txt" 'BEGIN { while ((getline line < registration) > 0) if (line ~ /^using /) print line; else if (line != "") lines = lines "        " line "\n" }
+     { print }
+     /builder\.UseWatchiousApp</ { printf "%s", lines }' "$page_program" > "$page_program.new"
+mv "$page_program.new" "$page_program"
+grep -q 'AddComplication<StepsComplication>' "$page_program" && grep -q '^using Watchious.Glance;' "$page_program" \
+    || fail "docs/system-integration.md no longer registers its complication, or the template's WatchiousProgram.cs has no lines for it."
+add_to_project "$WORK_ABS/MyWatchApp/MyWatchApp.csproj" "$(page_block xml 'WatchiousComplication Include="steps" Title')"
 if [ "$WATCHOS" != true ]; then
     link_tool="$(property "$APP2" AndroidLinkTool -p:TargetFramework=$FRAMEWORK-android -p:Configuration=Release)"
     [ "$link_tool" = "r8" ] || fail "a Release build for Wear OS doesn't use R8 (AndroidLinkTool='$link_tool')."
@@ -807,14 +822,12 @@ if [ "$WATCHOS" != true ]; then
         || fail "an app with only a WatchiousNotificationIcon got an app icon too."
     echo "== WatchiousNotificationIcon: drawn without a WatchiousAppIcon, WATCHIOUS027 for a picture without a transparent part"
 
-    # The Tile, the complication and the ongoing activity of docs/system-integration.md, with the packages that the page names.
-    new_app MyWatchApp "$TEMPLATE_HIVE" "$VERSION"
+    # The Tile and the ongoing activity of docs/system-integration.md.
     wear="$WORK_ABS/MyWatchApp/Platforms/WearOS"
     mkdir -p "$wear/Resources/drawable"
     printf '<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24"><path android:fillColor="#FFFFFF" android:pathData="M4,20L20,20L12,4Z" /></vector>\n' \
         > "$wear/Resources/drawable/steps.xml"
-    { printf 'using Watchious.Essentials;\n\nnamespace MyWatchApp;\n\n'; page_block csharp 'class Steps('; } > "$WORK_ABS/MyWatchApp/Steps.cs"
-    for service in StepsTile StepsComplication TourService; do
+    for service in StepsTile TourService; do
         page_block csharp "class $service " > "$wear/$service.cs"
         grep -q "class $service " "$wear/$service.cs" || fail "docs/system-integration.md no longer has the code of $service."
     done
@@ -829,11 +842,11 @@ if [ "$WATCHOS" != true ]; then
     apk="$(find "$WORK_ABS/MyWatchApp/bin/Debug" -name '*-Signed.apk' | head -1)"
     [ -n "$apk" ] || fail "the app with the services of docs/system-integration.md has no APK."
     "$aapt2" dump xmltree --file AndroidManifest.xml "$apk" | tr -d '\r' > "$LOGS/system-integration-manifest.txt"
-    for service in StepsTile StepsComplication TourService; do
-        grep -F ".$service\"" "$LOGS/system-integration-manifest.txt" > /dev/null \
+    for service in .StepsTile .TourService com.kebechet.watchious.glance.Complication_steps; do
+        grep -F "$service\"" "$LOGS/system-integration-manifest.txt" > /dev/null \
             || fail "the manifest has no $service of docs/system-integration.md (log: $LOGS/system-integration-manifest.txt)."
     done
-    echo "== docs/system-integration.md: its Tile, complication and ongoing activity compile, and are in the manifest"
+    echo "== docs/system-integration.md: its complication, Tile and ongoing activity compile, and are in the manifest"
     merged="$(find "$WORK_ABS/MyWatchApp/obj/Debug" -path '*/android/AndroidManifest.xml' | head -1)"
     grep -qF 'android:dataExtractionRules="@xml/my_rules"' "$merged" && grep -qF 'android:fullBackupContent="@xml/watchious_backup_rules"' "$merged" \
         || fail "an app with backup rules of its own doesn't keep them ($merged)."
@@ -1012,6 +1025,13 @@ EOF
         && codesign --verify --strict "$widgets" && codesign --verify --strict "$app_bundle" \
         || fail "the watchOS app doesn't have the signed widget extension of docs/system-integration.md: $(ls "$app_bundle/PlugIns" 2>&1)"
     echo "== docs/system-integration.md: its widget compiles, and is in the watchOS app"
+    # Its complication is in another app. Building the whole of that one would take minutes more.
+    run complication-watchos "$DOTNET" build "$WORK/MyWatchApp/MyWatchApp.csproj" -f $FRAMEWORK-watchos -t:_WatchiousBuildExtensions -nologo
+    complications="$(find "$WORK_ABS/MyWatchApp/obj" -name 'Glance.appex' -type d | head -1)"
+    [ -n "$complications" ] && [ -x "$complications/Glance" ] \
+        && [ "$(plutil -extract steps_title raw "$complications/en.lproj/Localizable.strings")" = Steps ] \
+        || fail "the complication of docs/system-integration.md has no widget extension for watchOS (log: $LOGS/complication-watchos.log): $(ls -R "$complications" 2>&1)"
+    echo "== docs/system-integration.md: the build writes and compiles its complication's widget extension"
     xcrun assetutil --info "$app_bundle/Assets.car" 2>/dev/null | grep '"Name" : "AppIcon"' > /dev/null \
         || fail "the watchOS app's Assets.car has no AppIcon: the template's WatchiousAppIcon wasn't drawn."
     echo "== watchOS app icon: drawn from the WatchiousAppIcon"

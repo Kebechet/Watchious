@@ -90,7 +90,7 @@ and parameters, `{Name}` or `{Name:int}`, with the constraints `int`, `long`, `b
 ### WATCHIOUS016
 
 *Warning.* A Release build for Wear OS keeps only the Material icons it knows the app shows. It reads them from the `.razor`
-files, and this `MaterialIcon` is an expression. The icon shows in a Debug build and is missing in a Release build. List every
+and `.cs` files, and this `MaterialIcon` is an expression. The icon shows in a Debug build and is missing in a Release build. List every
 icon it can be in the app's project, which also ends the warning there:
 
 ```xml
@@ -100,8 +100,8 @@ icon it can be in the app's project, which also ends the warning there:
 ```
 
 When the page is in a class library, the list still goes in the app's project. The library's own warning ends with
-`NoWarn` in the library. The build doesn't see an icon that C# code names (`MaterialIcon = "Hiking"` in a page written in C#)
-and gives no warning for it: list that one too. So does an app whose pages come from a NuGet package.
+`NoWarn` in the library. The build doesn't see the icons of pages that come from a NuGet package and gives no warning for them: list
+those too.
 
 ### WATCHIOUS039
 
@@ -225,6 +225,19 @@ mixes them can fail to start, or miss what the newer one added. There are two pl
   watch project names. One build uses an SDK in one version only, so the watch app gets the `Import`'s. MSBuild reports this as
   `MSB4240` too.
 
+### WATCHIOUS041
+
+*Error.* A [`WatchiousComplication`](system-integration.md#complications) in the project can't be built, and the message says what is wrong
+with it. The one without a `Language` declares it: an id of small letters, digits and `_`, once, with a `Title` and one or more `Types`.
+Those with a `Language` only translate its texts:
+
+```xml
+<WatchiousComplication Include="steps" Title="Steps" Types="ShortText;RangedValue" />
+<WatchiousComplication Include="steps" Title="Schritte" Language="de" />
+```
+
+The id is also the one in `builder.AddComplication<StepsComplication>("steps")`.
+
 ## The Apple Watch
 
 ### WATCHIOUS003
@@ -253,7 +266,7 @@ reaches over ssh with a key ("From Windows" under
 them, such as `-p:ApplicationId=...`. The Mac's build uses the project's own value. Set the property in the project file or in a
 `Directory.Build.props`. These go to the Mac anyway: `Configuration`, `RuntimeIdentifier`, `ApplicationVersion`,
 `ApplicationDisplayVersion`, `BuildIpa`, the signing properties (`CodesignKey`, `CodesignProvision`, `CodesignEntitlements`,
-`WatchiousContainerProvision`, `WatchiousExtensionProvision`, `WatchiousAutomaticProvisioning`, `WatchiousDevelopmentTeam`, `WatchiousAppStoreConnect…`), `WatchiousDevice`, `WatchiousLaunchArguments`, `WatchiousCompanionAppBundleIdentifier`,
+`WatchiousContainerProvision`, `WatchiousExtensionProvision`, `WatchiousGlanceProvision`, `WatchiousAutomaticProvisioning`, `WatchiousDevelopmentTeam`, `WatchiousAppStoreConnect…`), `WatchiousDevice`, `WatchiousLaunchArguments`, `WatchiousCompanionAppBundleIdentifier`,
 `WatchiousRuntimeSession`, `WatchiousTestedIOSSdkVersions`, and live mode's port and URL.
 
 ### WATCHIOUS020
@@ -273,7 +286,8 @@ profiles lack. [Signing for an Apple Watch](../README.md#signing-for-an-apple-wa
 - **An App Store package** (`BuildIpa`) needs two App Store profiles: the watch app's (`CodesignProvision`) and one for
   `ApplicationId`, the iPhone stub around it (`WatchiousContainerProvision`).
 - **It is about an extension:** each `WatchiousWatchOSExtension` has an App ID and a profile of its own, with the capabilities of its
-  own entitlements, such as the App Group (`WatchiousExtensionProvision`).
+  own entitlements, such as the App Group (`WatchiousExtensionProvision`). `….watchkitapp.Glance` is the one that the build makes for
+  the app's [complications](system-integration.md#on-a-real-apple-watch-and-in-the-app-store) (`WatchiousGlanceProvision`).
 
 ### WATCHIOUS021
 
@@ -290,7 +304,7 @@ or `CFBundleVersion` in the watch project's `Platforms/watchOS/Info.plist` wins 
 
 *Error.* A `WatchiousWatchOSExtension` can't go into the watch app: it is no folder with Swift files and no `.appex`, its bundle
 identifier isn't the watch app's with a dot and a name after it, or two of them have the same name. [How to add
-one](system-integration.md#complications-and-widgets-on-an-apple-watch).
+one](system-integration.md#a-widget-of-your-own-on-an-apple-watch).
 
 ### WATCHIOUS023
 

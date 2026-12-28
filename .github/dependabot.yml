@@ -15,6 +15,7 @@ updates:
       - /src/Watchious.Images
       - /src/Watchious.Controls
       - /src/Watchious.Core
+      - /src/Watchious.Glance
       - /src/Watchious.Health
       - /src/Watchious.Hosts.WearOS
       - /src/Watchious.Hosts.watchOS

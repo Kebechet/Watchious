@@ -83,7 +83,7 @@ public static class WatchiousInspector
         web.UseWebSockets();
 
         web.MapGet("/", () => Results.Content(PageResources.Read("inspector.html"), "text/html"));
-        web.MapPageResources("preview.js", "inspector.js", "preview.css", PageResources.IconFont);
+        web.MapPageResources("icons.js", "preview.js", "inspector.js", "preview.css", PageResources.IconFont);
         web.MapGet("/images/{name}", (string name) => PreviewImages.Find(options.ImagesDirectory, name));
         web.MapGet("/fonts/{name}", (string name) => PreviewFonts.Find(options.FontsDirectory, name));
         web.MapPost("/inspector/app/start", () => Results.Text(relay.StartApp()));

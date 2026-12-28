@@ -39,20 +39,21 @@
   </ItemGroup>
 
   <!-- R8 (on in release builds, see Watchious.Sdk.props) keeps only the Material icons that code names, but Image's
-       MaterialIcon finds its icon by name at run time. So the build reads the names from the .razor files of the app and
+       MaterialIcon finds its icon by name at run time. So the build reads the names from the .razor and .cs files of the app and
        of the projects it references. The app lists the ones that aren't written there, which WATCHIOUS016 asks for
        (MaterialIconAnalyzer in Watchious.SourceGenerators): <WatchiousMaterialIcon Include="Hiking" />. -->
   <Target Name="_WatchiousFindMaterialIcons">
     <ItemGroup>
-      <_WatchiousPageFile Include="@(Content->WithMetadataValue('Extension', '.razor'));@(RazorComponent)" KeepDuplicates="false" />
+      <_WatchiousPageFile Include="@(Content->WithMetadataValue('Extension', '.razor'));@(RazorComponent);@(Compile->WithMetadataValue('Extension', '.cs'))"
+                          KeepDuplicates="false" />
       <_WatchiousPageProject Include="@(ReferencePath->Metadata('MSBuildSourceProjectFile')->Distinct())" />
       <_WatchiousPageProject>
         <Folder>%(RootDir)%(Directory)</Folder>
       </_WatchiousPageProject>
-      <_WatchiousPageFile Condition="'@(_WatchiousPageProject)' != ''" Include="%(_WatchiousPageProject.Folder)**/*.razor"
+      <_WatchiousPageFile Condition="'@(_WatchiousPageProject)' != ''" Include="%(_WatchiousPageProject.Folder)**/*.razor;%(_WatchiousPageProject.Folder)**/*.cs"
                           Exclude="%(_WatchiousPageProject.Folder)bin/**;%(_WatchiousPageProject.Folder)obj/**" />
       <_WatchiousPageFile>
-        <MaterialIcons>$([System.Text.RegularExpressions.Regex]::Replace($([System.IO.File]::ReadAllText('%(FullPath)')), `(?s).*?(?:(?&lt;![\w-])MaterialIcon\s*=\s*(?:&quot;(\w+)&quot;|'(\w+)')|\z)`, `$1$2;`))</MaterialIcons>
+        <MaterialIcons>$([System.Text.RegularExpressions.Regex]::Replace($([System.IO.File]::ReadAllText('%(FullPath)')), `(?s).*?(?:(?&lt;![\w-])MaterialIcon\s*=\s*@?(?:&quot;(\w+)&quot;|'(\w+)')|\z)`, `$1$2;`))</MaterialIcons>
       </_WatchiousPageFile>
       <_WatchiousPageMaterialIcon Include="$([MSBuild]::Unescape('%(_WatchiousPageFile.MaterialIcons)'))" />
       <WatchiousMaterialIcon Include="@(_WatchiousPageMaterialIcon->Distinct())" Exclude="@(WatchiousMaterialIcon)" />

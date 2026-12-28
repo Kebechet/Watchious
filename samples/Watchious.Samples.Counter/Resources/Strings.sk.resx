@@ -21,6 +21,21 @@
   <data name="WarmUpSet" xml:space="preserve">
     <value>Rozcvičková séria</value>
   </data>
+  <data name="Taps" xml:space="preserve">
+    <value>Ťuknutia</value>
+  </data>
+  <data name="TapsOfGoal" xml:space="preserve">
+    <value>Ťuknutia: {0} z {1}</value>
+  </data>
+  <data name="Break" xml:space="preserve">
+    <value>Prestávka</value>
+  </data>
+  <data name="BreakEndsIn" xml:space="preserve">
+    <value>Koniec o {0}</value>
+  </data>
+  <data name="NoBreak" xml:space="preserve">
+    <value>Žiadna prestávka</value>
+  </data>
   <data name="Summary" xml:space="preserve">
     <value>Súhrn</value>
   </data>

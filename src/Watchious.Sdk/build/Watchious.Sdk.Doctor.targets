@@ -38,6 +38,7 @@
     </ItemGroup>
     <PropertyGroup>
       <_WatchiousDoctorEntitlements>@(_WatchiousDoctorEntitlement->'%(Key)');@(_WatchiousDoctorOtherEntitlement)</_WatchiousDoctorEntitlements>
+      <_WatchiousDoctorEntitlements Condition="'@(WatchiousAppGroup)' != ''">$(_WatchiousDoctorEntitlements);com.apple.security.application-groups</_WatchiousDoctorEntitlements>
     </PropertyGroup>
     <!-- Escaped, as a ; or a wildcard in a value would split the line. -->
     <ItemGroup>

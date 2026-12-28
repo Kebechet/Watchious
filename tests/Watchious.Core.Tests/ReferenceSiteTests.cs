@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Components;
 using Shouldly;
 using Watchious.Controls;
 using Watchious.Essentials;
+using Watchious.Glance;
 using Watchious.Health;
 using Watchious.Hosting;
 using Watchious.Messaging;
@@ -59,7 +60,7 @@ public class ReferenceSiteTests
         // Arrange
         var readme = File.ReadAllText(Path.Combine(Root, "README.md"));
         var services = readme + File.ReadAllText(Path.Combine(Root, "docs", "reference", "services.md"));
-        Type[] packages = [typeof(Button), typeof(IHaptics), typeof(IHealthService), typeof(IPhoneMessaging), typeof(IPushNotifications)];
+        Type[] packages = [typeof(Button), typeof(IHaptics), typeof(IHealthService), typeof(IPhoneMessaging), typeof(IPushNotifications), typeof(IComplications)];
 
         // Act
         var controls = Controls.Concat(WithoutExample).Select(control => ShortName(control));

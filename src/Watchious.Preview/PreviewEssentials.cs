@@ -51,6 +51,8 @@ internal static class PreviewEssentials
             watch, Movement(provider), provider.GetRequiredService<PreviewPermissions>(), Clock(provider)));
         services.AddSingleton(new SimulatedPhone(watch));
         services.AddSingleton<ISimulatedPhone>(provider => provider.GetRequiredService<SimulatedPhone>());
+        services.AddSingleton(new SimulatedWatchFace(watch));
+        services.AddSingleton<ISimulatedWatchFace>(provider => provider.GetRequiredService<SimulatedWatchFace>());
         services.AddSingleton<IGeolocation>(provider => new PreviewGeolocation(
             watch, Movement(provider), provider.GetRequiredService<IPermissions>(), Events(provider), Clock(provider)));
         services.AddSingleton<IAccelerometer>(provider => new PreviewAccelerometer(watch, Movement(provider), Events(provider), Clock(provider)));

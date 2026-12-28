@@ -3111,6 +3111,201 @@ main.preview {
     overflow-wrap: anywhere;
 }
 
+/* The app's complications in the places of a watch face (complications.js). */
+.complication h3 {
+    margin: 0 0 6px;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.places {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.simulation .place {
+    position: relative;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    width: 60px;
+    height: 60px;
+    padding: 9px;
+    border-radius: 50%;
+    background: #1e1e23;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.15;
+}
+
+.simulation .place:hover {
+    background: #2b2b32;
+}
+
+.place > * {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.place .icon {
+    flex: none;
+    color: var(--accent);
+    font-size: 16px;
+}
+
+.place .icon.picture {
+    width: 1em;
+    height: 1em;
+    background: currentColor;
+    mask: center / contain no-repeat;
+}
+
+.place .symbol-name {
+    font-size: 8px;
+}
+
+.place .title {
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 500;
+}
+
+.place > .ring {
+    position: absolute;
+    inset: 3px;
+    max-width: none;
+    transform: rotate(-90deg);
+}
+
+.place > .ring.open {
+    transform: rotate(135deg);
+}
+
+.ring circle {
+    fill: none;
+    stroke: #46464f;
+    stroke-width: 8;
+    stroke-linecap: round;
+}
+
+.ring .filled {
+    stroke: var(--accent);
+}
+
+.place .bar {
+    display: block;
+    width: 100%;
+    height: 4px;
+    border-radius: 2px;
+    background: #46464f;
+}
+
+.bar > .filled {
+    display: block;
+    height: 100%;
+    border-radius: 2px;
+    background: var(--accent);
+}
+
+.simulation .place.icon,
+.simulation .place.icon:hover {
+    color: var(--accent);
+}
+
+.place.wearos.icon .icon {
+    font-size: 26px;
+}
+
+.simulation .place.longtext {
+    flex-direction: row;
+    justify-content: start;
+    gap: 8px;
+    width: 100%;
+    height: 48px;
+    padding: 6px 16px;
+    border-radius: 24px;
+    text-align: start;
+}
+
+.place > .column {
+    display: grid;
+}
+
+.place .column > *,
+.place .row > * {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.place .long-text {
+    font-weight: 400;
+}
+
+/* The icon stands in the ring's gap. */
+.place.circular > .ring.open ~ .icon {
+    position: absolute;
+    bottom: 2px;
+    font-size: 14px;
+}
+
+.simulation .place.corner {
+    gap: 3px;
+    padding: 6px;
+    border-radius: 24px 8px 8px 8px;
+    font-size: 16px;
+}
+
+.place.corner > .icon {
+    font-size: 22px;
+}
+
+.place .label {
+    display: grid;
+    gap: 2px;
+    width: 100%;
+    font-size: 10px;
+    text-align: center;
+}
+
+.simulation .place.rectangular {
+    align-items: start;
+    gap: 3px;
+    width: 100%;
+    height: 72px;
+    padding: 8px 12px;
+    border-radius: 12px;
+}
+
+.place > .row {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.place.rectangular .title {
+    color: var(--accent);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.simulation .place.inline {
+    flex-direction: row;
+    gap: 4px;
+    width: 100%;
+    height: 26px;
+    padding: 4px 12px;
+    border-radius: 13px;
+    font-size: 13px;
+}
+
 .simulation select,
 .simulation textarea,
 .notification-reply input {

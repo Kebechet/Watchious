@@ -23,6 +23,7 @@ An app gets them from dependency injection, in a page with `@inject`.
 | `IHeartRateService` | HealthKit, each heart rate that the watch records | Health Services, live |
 | `IPhoneMessaging`, `IPhoneFileTransfer` | WatchConnectivity | the Wearable Data Layer |
 | `IPushNotifications` | Apple Push Notification service | Firebase Cloud Messaging |
+| `IComplications` | WidgetKit | Wear OS's complication data sources |
 
 ## What the app writes itself
 
@@ -39,5 +40,6 @@ Watchious calls these, some of them while no page is open or in an app that the 
 - `IPhoneMessageHandler`: a message from the phone.
 - `IPhoneFileHandler`: a file from the phone.
 - `IPushHandler`: a push from the app's server.
+- `IComplicationProvider`: what a complication shows.
 - `IDrawable`: the picture of a `GraphicsView`, which it draws on the `ICanvas` it gets.
 - `IPage`: a base class for pages, when an app doesn't want `PageBase`.
