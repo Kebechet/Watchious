@@ -9,7 +9,7 @@ namespace Watchious.Core.Tests;
 // the others.
 public sealed class PreviewPage : IDisposable
 {
-    private static readonly Dictionary<string, string> Scripts = new[] { "icons.js", "glance.js", "preview.js" }.ToDictionary(
+    private static readonly Dictionary<string, string> Scripts = new[] { "icons.js", "glance.js", "map.js", "preview.js" }.ToDictionary(
         name => name, name => File.ReadAllText(Path.Combine(HostCoverageTests.FindRepositoryRoot(), "src", "Watchious.Preview", "wwwroot", name)));
 
     private readonly Engine _engine = new();
