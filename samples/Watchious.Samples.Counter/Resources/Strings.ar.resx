@@ -33,6 +33,15 @@
   <data name="BreakEndsIn" xml:space="preserve">
     <value>تنتهي بعد {0}</value>
   </data>
+  <data name="BreakStarted" xml:space="preserve">
+    <value>تنتهي استراحتك بعد {0} دقائق.</value>
+  </data>
+  <data name="RunStarted" xml:space="preserve">
+    <value>بدأ الجري.</value>
+  </data>
+  <data name="RunNotStarted" xml:space="preserve">
+    <value>لم يبدأ الجري. جرّب ذلك في صفحة التمرين.</value>
+  </data>
   <data name="OfGoal" xml:space="preserve">
     <value>من {0}</value>
   </data>

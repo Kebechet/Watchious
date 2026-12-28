@@ -55,10 +55,11 @@
     <WatchiousImage Update="Resources/Images/lake.jpg" BaseSize="240,160" />
   </ItemGroup>
 
-  <!-- The Kebechet.Watchious.ActivityRecognition, .Audio, .Authentication, .Bluetooth, .Controls.Maps, .FoundationModels, .Glance, .Health,
+  <!-- The Kebechet.Watchious.ActivityRecognition, .AppIntents, .Audio, .Authentication, .Bluetooth, .Controls.Maps, .FoundationModels, .Glance, .Health,
        .InAppBilling, .Maps, .Media, .Messaging and .Push packages add their Swift files to the watchOS host themselves; from source they are listed here. -->
   <ItemGroup>
     <WatchiousWatchOSHostSource Include="..\..\src\Watchious.ActivityRecognition\watchOS\*.swift" />
+    <WatchiousWatchOSHostSource Include="..\..\src\Watchious.AppIntents\watchOS\*.swift" />
     <WatchiousWatchOSHostSource Include="..\..\src\Watchious.Audio\watchOS\*.swift" />
     <WatchiousWatchOSHostSource Include="..\..\src\Watchious.Authentication\watchOS\*.swift" NativeViewSource="WatchiousAuthenticationViews" />
     <WatchiousWatchOSHostSource Include="..\..\src\Watchious.FoundationModels\watchOS\*.swift" />
@@ -101,6 +102,25 @@
     <WatchiousGlanceCard Include="today" Title="Today" Description="Your taps, and what is left of your break." Icon="Plus" PreviewText="12" PreviewValue="0.6" />
     <WatchiousGlanceCard Include="today" Language="sk" Title="Dnes" Description="Tvoje ťuknutia a čas do konca prestávky." />
     <WatchiousGlanceCard Include="today" Language="ar" Title="اليوم" Description="نقراتك وما تبقى من الاستراحة." />
+  </ItemGroup>
+
+  <!-- What Siri, the Shortcuts app and the Action button of an Apple Watch run (AddTap.cs, StartBreak.cs, StartRun.cs). -->
+  <ItemGroup>
+    <WatchiousAppIntent Include="add_tap" Title="Add a tap" Description="Adds a tap to those of the app's first page."
+                        Phrases="Add a tap in {app};Add a tap to {app}" Icon="Plus" />
+    <WatchiousAppIntent Include="add_tap" Language="sk" Title="Pridať ťuknutie" Description="Pridá ťuknutie k tým na prvej stránke aplikácie."
+                        Phrases="Pridaj ťuknutie v aplikácii {app};Pridaj ťuknutie do aplikácie {app}" />
+    <WatchiousAppIntent Include="add_tap" Language="ar" Title="إضافة نقرة" Description="يضيف نقرة إلى نقرات الصفحة الأولى من التطبيق."
+                        Phrases="أضف نقرة في {app};أضف نقرة إلى {app}" />
+    <WatchiousAppIntent Include="start_break" Title="Start a break" Description="Starts a break of five minutes." Phrases="Start a break in {app}" Icon="Timer" />
+    <WatchiousAppIntent Include="start_break" Language="sk" Title="Začať prestávku" Description="Začne päťminútovú prestávku."
+                        Phrases="Začni prestávku v aplikácii {app}" />
+    <WatchiousAppIntent Include="start_break" Language="ar" Title="بدء استراحة" Description="يبدأ استراحة مدتها خمس دقائق." Phrases="ابدأ استراحة في {app}" />
+    <WatchiousAppIntent Include="start_run" Title="Start run" Description="Opens the app, and records a run." OpensApp="true"
+                        Phrases="Start a run in {app};Start a run with {app}" Icon="Run" />
+    <WatchiousAppIntent Include="start_run" Language="sk" Title="Začať beh" Description="Otvorí aplikáciu a zaznamená beh."
+                        Phrases="Začni beh v aplikácii {app};Začni beh s aplikáciou {app}" />
+    <WatchiousAppIntent Include="start_run" Language="ar" Title="بدء الجري" Description="يفتح التطبيق ويسجل الجري." Phrases="ابدأ الجري في {app};ابدأ الجري مع {app}" />
   </ItemGroup>
 
   <!-- The app's name in the other languages of its texts (Watchious.Samples.Counter, Resources). -->
@@ -162,6 +182,7 @@
 
   <!-- What the packages add to an app's build. NuGet imports them for an app that uses the packages. -->
   <Import Project="..\..\src\Watchious.ActivityRecognition\build\Kebechet.Watchious.ActivityRecognition.targets" />
+  <Import Project="..\..\src\Watchious.AppIntents\build\Kebechet.Watchious.AppIntents.targets" />
   <Import Project="..\..\src\Watchious.Audio\build\Kebechet.Watchious.Audio.targets" />
   <Import Project="..\..\src\Watchious.Media\build\Kebechet.Watchious.Media.targets" />
   <Import Project="..\..\src\Watchious.Bluetooth\build\Kebechet.Watchious.Bluetooth.targets" />

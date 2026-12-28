@@ -448,14 +448,15 @@ public class PreviewTests
         return socket;
     }
 
-    // Past the sample's complications and cards, which come whenever its services have them.
+    // Past the sample's complications, cards and app intents, which come whenever its services have them.
     private static async Task<byte[]> ReceiveAsync(ClientWebSocket socket, WebSocketMessageType type = WebSocketMessageType.Binary)
     {
+        string[] fromServices = ["{\"complication\":", "{\"card\":", "{\"appIntents\":"];
         while (true)
         {
             var (receivedType, message) = await ReceiveNextAsync(socket);
             var text = receivedType == WebSocketMessageType.Text ? Encoding.UTF8.GetString(message) : "";
-            if (!text.StartsWith("{\"complication\":", StringComparison.Ordinal) && !text.StartsWith("{\"card\":", StringComparison.Ordinal))
+            if (!fromServices.Any(start => text.StartsWith(start, StringComparison.Ordinal)))
             {
                 receivedType.ShouldBe(type, text);
                 return message;

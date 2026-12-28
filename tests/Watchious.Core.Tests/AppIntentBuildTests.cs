@@ -28,7 +28,7 @@ public sealed class AppIntentBuildTests : IDisposable
 
         // Assert
         exitCode.ShouldBe(0, output);
-        output.ShouldContain("read: [Watchious.AppIntents=start_run:true,quiet:false]");
+        output.ShouldContain("read: [Watchious.AppIntents=start_run:true,quiet:false]", Case.Sensitive);
         output.ShouldContain("languages: [sk]");
         output.ShouldContain("host: [AppIntents.swift;AppIntents.g.swift]");
         output.Split('\n').Select(line => line.Trim()).Single(line => line.StartsWith("resources: ", StringComparison.Ordinal))["resources: ".Length..].Replace('\\', '/').Split(' ')
@@ -63,7 +63,7 @@ public sealed class AppIntentBuildTests : IDisposable
     public async Task ProjectWithoutItems_WritesNothing()
     {
         // Act
-        var (exitCode, output) = await MSBuildRun.StartAsync(WriteProject(""), "ReadAppleWatch");
+        var (exitCode, output) = await MSBuildRun.StartAsync(WriteProject(""), "ReadAppleWatch;_WatchiousWriteAppIntents");
 
         // Assert
         exitCode.ShouldBe(0, output);
