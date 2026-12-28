@@ -33,7 +33,7 @@ internal static partial class Watch
     // The simulator has no motion sensors.
     public static IDisposable StartMotion()
     {
-        return new SimulatedAccelerometer();
+        return new SimulatedMotion();
     }
 
     public static Task AllowNotificationsAsync()
@@ -87,26 +87,26 @@ internal static partial class Watch
     [LibraryImport("__Internal", EntryPoint = "watchious_tests_set_dimmed")]
     private static partial void SetDimmed(int isDimmed);
 
-    [LibraryImport("__Internal", EntryPoint = "watchious_tests_simulate_accelerometer")]
-    private static partial void SimulateAccelerometer(int isOn);
+    [LibraryImport("__Internal", EntryPoint = "watchious_tests_simulate_motion")]
+    private static partial void SimulateMotion(int isOn);
 
-    [LibraryImport("__Internal", EntryPoint = "watchious_tests_report_accelerometer")]
-    private static partial void ReportAccelerometer(double x, double y, double z);
+    [LibraryImport("__Internal", EntryPoint = "watchious_tests_report_motion")]
+    private static partial void ReportMotion(double x, double y, double z);
 
-    private sealed class SimulatedAccelerometer : IDisposable
+    private sealed class SimulatedMotion : IDisposable
     {
         private readonly Timer _timer;
 
-        public SimulatedAccelerometer()
+        public SimulatedMotion()
         {
-            SimulateAccelerometer(1);
-            _timer = new Timer(_ => ReportAccelerometer(0, 0, 1), null, TimeSpan.Zero, TimeSpan.FromMilliseconds(20));
+            SimulateMotion(1);
+            _timer = new Timer(_ => ReportMotion(0, 0, 1), null, TimeSpan.Zero, TimeSpan.FromMilliseconds(20));
         }
 
         public void Dispose()
         {
             _timer.Dispose();
-            SimulateAccelerometer(0);
+            SimulateMotion(0);
         }
     }
 }

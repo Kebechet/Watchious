@@ -21,7 +21,7 @@ The build stops at each of the changed names, so change the version first and th
 | `MainActivity` overrides `CreateWatchiousApp()` | Delete the method. `WatchiousProgram.CreateWatchiousApp` makes the app, as on an Apple Watch, or the method that `WatchiousAppFactory` in the project names (https://github.com/Kebechet/Watchious/issues/71) |
 | `Health.RequestPermissions(permissions, token)` | `Health.RequestPermissions(permissions, cancellationToken: token)` (https://github.com/Kebechet/Watchious/issues/136) |
 | The result's `DeniedPermissions` had the platform's names | It has the permissions themselves (`Kebechet.Types.Health` 7, https://github.com/Kebechet/Watchious/issues/134) |
-| An own `INavigation`, `ITheme`, `IBattery`, `IDeviceDisplay`, `IDeviceInfo`, `IGeolocation`, `ILocalNotifications`, `IAmbientMode`, `IAppInfo`, `IFileSystem`, `IPhoneMessaging`, `IHealthService` or `IHealthWorkoutService` | They have new members. For a test's fakes, use [`Kebechet.Watchious.Testing`](https://github.com/Kebechet/Watchious#testing-an-app), which has them all (https://github.com/Kebechet/Watchious/issues/104) |
+| An own `INavigation`, `ITheme`, `IBattery`, `IDeviceDisplay`, `IDeviceInfo`, `IGeolocation`, `ILocalNotifications`, `IAmbientMode`, `IAppInfo`, `IFileSystem`, `IPedometer`, `IPhoneMessaging`, `IHealthService` or `IHealthWorkoutService` | They have new members. For a test's fakes, use [`Kebechet.Watchious.Testing`](https://github.com/Kebechet/Watchious#testing-an-app), which has them all (https://github.com/Kebechet/Watchious/issues/104) |
 | `WatchiousAllowUntestedIOSSdk` in the project | Delete it. An untested .NET for iOS only gives a warning now (https://github.com/Kebechet/Watchious/issues/70) |
 
 These work differently, with the same code:
@@ -150,6 +150,9 @@ Without the two labels the app has the name that `ApplicationTitle` in the proje
   workout was, with `WorkoutEffortWriteData` (https://github.com/Kebechet/Watchious/issues/138).
 - Plans for an Apple Watch's own Workout app, such as intervals, now or for a day, with `IAppleWorkoutPlanService`
   (https://github.com/Kebechet/Watchious/issues/139).
+- [Heights](README.md#heights-and-steps): `IAltimeter` tells how far the watch goes up and down. `IPedometer` also tells the distance, the
+  floors, the cadence and the speed on an Apple Watch, and `IDeviceMotion` takes gravity and the arm's movement apart
+  (https://github.com/Kebechet/Watchious/issues/143).
 - `IHealthService.Today`: the steps, the distance, the floors and the energy since midnight (https://github.com/Kebechet/Watchious/issues/138).
 - `IHealthService.GetHealthData`, `GetAggregatedHealthData` and `WriteHealthData`: what an Apple Watch keeps in Health, such as the steps of
   the last days, sleep and the rings, and saving mindful sessions, water and a state of mind. They throw on Wear OS, where only the phone

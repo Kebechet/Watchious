@@ -69,7 +69,7 @@ public sealed class LiveSensorTests : IDisposable
     public void Sensors_KnowTheirNumbers()
     {
         // Arrange
-        string[] sensors = ["Gyroscope", "Magnetometer", "Compass", "Barometer", "OrientationSensor"];
+        string[] sensors = ["Gyroscope", "Magnetometer", "Compass", "Barometer", "OrientationSensor", "DeviceMotion"];
         var watch = Create(PreviewPlatform.WearOS, isVirtual: false, sensors);
         var seen = new List<object>();
         var gyroscope = watch.GetRequiredService<IGyroscope>();
@@ -82,6 +82,8 @@ public sealed class LiveSensorTests : IDisposable
         barometer.ReadingChanged += (_, e) => seen.Add(e.Reading.PressureInHectopascals);
         var orientation = watch.GetRequiredService<IOrientationSensor>();
         orientation.ReadingChanged += (_, e) => seen.Add(e.Reading.Orientation);
+        var motion = watch.GetRequiredService<IDeviceMotion>();
+        motion.ReadingChanged += (_, e) => seen.Add(e.Reading);
 
         // Act
         gyroscope.Start(SensorSpeed.UI);
@@ -89,10 +91,11 @@ public sealed class LiveSensorTests : IDisposable
         compass.Start(SensorSpeed.UI);
         barometer.Start(SensorSpeed.UI);
         orientation.Start(SensorSpeed.UI);
-        Say("""{"readings": {"Gyroscope": [1, 2, 3], "Magnetometer": [4, 5, 6], "Compass": [270.5], "Barometer": [1013.25], "OrientationSensor": [0, 0, 1, 0]}}""");
+        motion.Start(SensorSpeed.UI);
+        Say("""{"readings": {"Gyroscope": [1, 2, 3], "Magnetometer": [4, 5, 6], "Compass": [270.5], "Barometer": [1013.25], "OrientationSensor": [0, 0, 1, 0], "DeviceMotion": [0, 0, 1, 2, 3, 4]}}""");
 
         // Assert
-        seen.ShouldBe([new Vector3(1, 2, 3), new Vector3(4, 5, 6), 270.5, 1013.25, new Quaternion(0, 0, 1, 0)]);
+        seen.ShouldBe([new Vector3(1, 2, 3), new Vector3(4, 5, 6), 270.5, 1013.25, new Quaternion(0, 0, 1, 0), new DeviceMotionData(new Vector3(0, 0, 1), new Vector3(2, 3, 4))]);
     }
 
     [Theory]
@@ -169,6 +172,114 @@ public sealed class LiveSensorTests : IDisposable
 
         // Assert
         counts.ShouldBe([7, 9]);
+    }
+
+    [Fact]
+    public async Task WalkOfAnAppleWatch_GoesOn_WhenThePageSwitches()
+    {
+        // Arrange
+        _applesAnswer = 3;
+        var provider = Create(PreviewPlatform.watchOS, isVirtual: false, "Pedometer", "Altimeter", "Permissions.Motion");
+        var watch = provider.GetRequiredService<PreviewWatch>();
+        var pedometer = provider.GetRequiredService<IPedometer>();
+        var altimeter = provider.GetRequiredService<IAltimeter>();
+        var walks = new List<(long, double?, int?, int?)>();
+        var heights = new List<double>();
+        pedometer.ReadingChanged += (_, e) => walks.Add((e.Reading.NumberOfSteps, e.Reading.Distance, e.Reading.FloorsAscended, e.Reading.FloorsDescended));
+        altimeter.ReadingChanged += (_, e) => heights.Add(e.Reading.RelativeAltitude);
+
+        // Act
+        await pedometer.StartAsync();
+        await altimeter.StartAsync();
+        Say("""{"readings": {"Pedometer": [12, 9.5, 1, 2, null, null, null], "Altimeter": [3.25, null, null]}}""");
+        watch.Settings = watch.Settings with { IsSimulated = true, Speed = 0 };
+        _clock.Advance(TimeSpan.FromSeconds(1));
+        watch.Settings = watch.Settings with { IsSimulated = false };
+        Say("""{"readings": {"Pedometer": [2, 1.5, 3, 4, null, null, null], "Altimeter": [-1, null, null]}}""");
+
+        // Assert
+        walks.ShouldBe([(12, 9.5, 1, 2), (12, 9.5, 1, 2), (14, 11, 4, 6)]);
+        heights.ShouldBe([3.25, 3.25, 2.25]);
+    }
+
+    // The bits of watchious_pedometer_metrics.
+    [Theory]
+    [InlineData(0, "")]
+    [InlineData(1, "Steps")]
+    [InlineData(0b11010, "Distance,Cadence,Speed")]
+    [InlineData(0b11111, "Steps,Distance,Floors,Cadence,Speed")]
+    public void PedometerMetrics_AreTheBitsOfTheHost(int bits, string metrics)
+    {
+        // Act
+        var names = string.Join(',', SensorNumbers.ToPedometerMetrics(bits));
+
+        // Assert
+        names.ShouldBe(metrics);
+    }
+
+    // The numbers of platforms/watchOS/Host/Sensors.swift: Core Motion counts steps in a second and tells the pace in seconds for a metre.
+    [Fact]
+    public async Task Pedometer_OfAnAppleWatch_ReadsItsNumbers()
+    {
+        // Arrange
+        _applesAnswer = 3;
+        var pedometer = Create(PreviewPlatform.watchOS, isVirtual: false, "Pedometer", "Pedometer.Steps", "Pedometer.Distance", "Pedometer.Cadence", "Permissions.Motion")
+            .GetRequiredService<IPedometer>();
+        var seen = new List<PedometerData>();
+        pedometer.ReadingChanged += (_, e) => seen.Add(e.Reading);
+
+        // Act
+        await pedometer.StartAsync();
+        Say("""{"readings": {"Pedometer": [12, 9.5, 1, 2, 1.5, 0.5, 0.625]}}""");
+        Say("""{"readings": {"Pedometer": [13, null, null, null, null, null, null]}}""");
+
+        // Assert
+        pedometer.Metrics.ShouldBe([PedometerMetric.Steps, PedometerMetric.Distance, PedometerMetric.Cadence]);
+        seen.ShouldBe([
+            new PedometerData(12) { Distance = 9.5, FloorsAscended = 1, FloorsDescended = 2, Cadence = 90, Speed = 2, AverageSpeed = 1.6 },
+            new PedometerData(13),
+        ]);
+    }
+
+    [Fact]
+    public async Task Altimeter_OfAnAppleWatch_ReadsItsNumbers()
+    {
+        // Arrange
+        _applesAnswer = 3;
+        var altimeter = Create(PreviewPlatform.watchOS, isVirtual: false, "Altimeter", "Permissions.Motion").GetRequiredService<IAltimeter>();
+        var seen = new List<AltimeterData>();
+        altimeter.ReadingChanged += (_, e) => seen.Add(e.Reading);
+
+        // Act
+        await altimeter.StartAsync();
+        Say("""{"readings": {"Altimeter": [0, null, null]}}""");
+        Say("""{"readings": {"Altimeter": [3.25, 151.5, 4]}}""");
+
+        // Assert
+        seen.ShouldBe([new AltimeterData(0), new AltimeterData(3.25) { Altitude = 151.5, Accuracy = 4 }]);
+    }
+
+    // Its numbers are the air pressure.
+    [Fact]
+    public async Task Altimeter_OfAWearOSWatch_MakesTheHeightOfThePressure()
+    {
+        // Arrange
+        var altimeter = Create(PreviewPlatform.WearOS, isVirtual: false, "Altimeter").GetRequiredService<IAltimeter>();
+        var seen = new List<double>();
+        altimeter.ReadingChanged += (_, e) => seen.Add(e.Reading.RelativeAltitude);
+
+        // Act
+        await altimeter.StartAsync();
+        foreach (var pressure in new[] { "1013.25", "1013.25", "1012.89", "1012.89" })
+        {
+            Say($$$"""{"readings": {"Altimeter": [{{{pressure}}}]}}""");
+            _clock.Advance(TimeSpan.FromSeconds(1));
+        }
+
+        // Assert
+        seen.Count.ShouldBe(2);
+        seen[0].ShouldBe(0);
+        seen[1].ShouldBe(3, 0.05);
     }
 
     [Fact]

@@ -78,7 +78,7 @@ internal sealed class LiveWatch(IEnumerable<string>? features = null)
         Call("app.showSettings");
     }
 
-    // Until it is disposed. The numbers are as WatchOSSensors.cs reads them.
+    // Until it is disposed. The numbers are as SensorNumbers.cs and WatchOSSensors.cs read them.
     public IDisposable ReadSensor(string sensor, SensorSpeed speed, Action<double[]> read)
     {
         var listening = new Listening(read, stopped =>
@@ -168,7 +168,7 @@ internal sealed class LiveWatch(IEnumerable<string>? features = null)
             {
                 if (_sensors.TryGetValue(reading.Name, out var listening))
                 {
-                    listening.Read([.. reading.Value.EnumerateArray().Select(value => value.GetDouble())]);
+                    listening.Read([.. reading.Value.EnumerateArray().Select(number => number.ValueKind == JsonValueKind.Null ? double.NaN : number.GetDouble())]);
                 }
             }
         }

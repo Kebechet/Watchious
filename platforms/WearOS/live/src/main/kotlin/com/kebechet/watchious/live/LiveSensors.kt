@@ -7,25 +7,27 @@ import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 
 // The sensors by the names of their interfaces in C#, with the numbers that Watchious.Hosts.WearOS makes of Android's
-// (WearOSSensors.cs). Main thread, but for features.
+// (WearOSSensors.cs), but the altimeter's is the air pressure, of which C# makes the height. Main thread, but for features.
 internal class LiveSensors(context: Context, private val onReading: (String, DoubleArray) -> Unit) {
     private val manager = context.getSystemService(SensorManager::class.java)
     private val listeners = mutableMapOf<String, SensorEventListener>()
 
-    val features: List<String> get() = TYPES.filterValues { manager.getDefaultSensor(it) != null }.keys.toList()
+    val features: List<String> get() = TYPES.filterValues { types -> types.all { manager.getDefaultSensor(it) != null } }.keys.toList()
 
     fun start(name: String, speed: String) {
         stop(name)
-        val type = TYPES[name] ?: return
-        val sensor = manager.getDefaultSensor(type) ?: return
+        val sensors = TYPES[name].orEmpty().mapNotNull(manager::getDefaultSensor)
         val listener = object : SensorEventListener {
             private var firstCount: Double? = null
+            private var gravity: DoubleArray? = null
 
-            override fun onSensorChanged(event: SensorEvent) = onReading(name, read(event.values))
+            override fun onSensorChanged(event: SensorEvent) {
+                read(event.sensor.type, event.values)?.let { onReading(name, it) }
+            }
 
             override fun onAccuracyChanged(sensor: Sensor, accuracy: Int) = Unit
 
-            private fun read(values: FloatArray): DoubleArray = when (type) {
+            private fun read(type: Int, values: FloatArray): DoubleArray? = when (type) {
                 Sensor.TYPE_ACCELEROMETER -> axes(values) { it / SensorManager.GRAVITY_EARTH }
                 Sensor.TYPE_ROTATION_VECTOR -> if (name == COMPASS) heading(values) else quaternion(values)
                 Sensor.TYPE_PRESSURE -> doubleArrayOf(values[0].toDouble())
@@ -34,6 +36,12 @@ internal class LiveSensors(context: Context, private val onReading: (String, Dou
                     val first = firstCount ?: count.also { firstCount = it }
                     doubleArrayOf(count - first)
                 }
+                // The next reading of the user's own movement takes it along.
+                Sensor.TYPE_GRAVITY -> {
+                    gravity = axes(values) { it / SensorManager.GRAVITY_EARTH }
+                    null
+                }
+                Sensor.TYPE_LINEAR_ACCELERATION -> gravity?.plus(axes(values) { it / SensorManager.GRAVITY_EARTH })
                 else -> axes(values) { it }
             }
         }
@@ -44,7 +52,7 @@ internal class LiveSensors(context: Context, private val onReading: (String, Dou
             else -> SensorManager.SENSOR_DELAY_NORMAL
         }
         listeners[name] = listener
-        manager.registerListener(listener, sensor, delay)
+        sensors.forEach { manager.registerListener(listener, it, delay) }
     }
 
     fun stop(name: String) {
@@ -76,13 +84,15 @@ internal class LiveSensors(context: Context, private val onReading: (String, Dou
         const val COMPASS = "Compass"
 
         val TYPES = mapOf(
-            "Accelerometer" to Sensor.TYPE_ACCELEROMETER,
-            "Gyroscope" to Sensor.TYPE_GYROSCOPE,
-            "Magnetometer" to Sensor.TYPE_MAGNETIC_FIELD,
-            COMPASS to Sensor.TYPE_ROTATION_VECTOR,
-            "Barometer" to Sensor.TYPE_PRESSURE,
-            "OrientationSensor" to Sensor.TYPE_ROTATION_VECTOR,
-            "Pedometer" to Sensor.TYPE_STEP_COUNTER,
+            "Accelerometer" to listOf(Sensor.TYPE_ACCELEROMETER),
+            "Gyroscope" to listOf(Sensor.TYPE_GYROSCOPE),
+            "Magnetometer" to listOf(Sensor.TYPE_MAGNETIC_FIELD),
+            COMPASS to listOf(Sensor.TYPE_ROTATION_VECTOR),
+            "Barometer" to listOf(Sensor.TYPE_PRESSURE),
+            "Altimeter" to listOf(Sensor.TYPE_PRESSURE),
+            "OrientationSensor" to listOf(Sensor.TYPE_ROTATION_VECTOR),
+            "DeviceMotion" to listOf(Sensor.TYPE_GRAVITY, Sensor.TYPE_LINEAR_ACCELERATION),
+            "Pedometer" to listOf(Sensor.TYPE_STEP_COUNTER),
         )
     }
 }

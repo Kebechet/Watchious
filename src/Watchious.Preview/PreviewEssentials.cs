@@ -66,6 +66,9 @@ internal static class PreviewEssentials
         services.AddSingleton<IHardwareButtons>(provider => provider.GetRequiredService<PreviewHardwareButtons>());
         services.AddSingleton<IPedometer>(provider => new PreviewPedometer(
             watch, Movement(provider), provider.GetRequiredService<IPermissions>(), Events(provider), Clock(provider)));
+        services.AddSingleton<IAltimeter>(provider => new PreviewAltimeter(
+            watch, Movement(provider), provider.GetRequiredService<IPermissions>(), Events(provider), Clock(provider)));
+        services.AddSingleton<IDeviceMotion>(provider => new PreviewDeviceMotion(watch, Movement(provider), Events(provider), Clock(provider)));
         services.AddSingleton<IDeviceDisplay>(provider => new PreviewDeviceDisplay(
             watch, provider.GetRequiredService<WatchEvents>(), provider.GetRequiredService<ILoggerFactory>()));
         services.AddSingleton<IRuntimeSession>(provider => new PreviewRuntimeSession(

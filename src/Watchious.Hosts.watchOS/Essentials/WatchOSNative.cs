@@ -108,7 +108,7 @@ internal static unsafe partial class WatchOSNative
 
     // platforms/watchOS/Host/EssentialsCallbacks.swift: completion (token, result), app state, dimming and the minute's tick while
     // dimmed, a change of the accessibility settings, a change of a device state (WatchOSDeviceState), position (token, 8 doubles), position failure (token, code), sensor reading (kind,
-    // x, y, z, w) and notification response (token, JSON), background refresh (token, or 0 when its time is up), the end of a transfer
+    // numbers and their count) and notification response (token, JSON), background refresh (token, or 0 when its time is up), the end of a transfer
     // (token, or 0, and JSON), and the runtime session (1 started, 2 expiring, 3 ended, and how it ended). WorkDone takes the tokens of
     // the three before the last.
     [LibraryImport("__Internal", EntryPoint = "watchious_essentials_set_callbacks")]
@@ -121,7 +121,7 @@ internal static unsafe partial class WatchOSNative
         delegate* unmanaged<int, void> deviceState,
         delegate* unmanaged<long, double*, void> location,
         delegate* unmanaged<long, int, void> locationFailed,
-        delegate* unmanaged<int, double, double, double, double, void> sensor,
+        delegate* unmanaged<int, double*, int, void> sensor,
         delegate* unmanaged<long, byte*, void> notificationResponse,
         delegate* unmanaged<long, void> backgroundRefresh,
         delegate* unmanaged<long, byte*, void> transferFinished,
@@ -236,6 +236,10 @@ internal static unsafe partial class WatchOSNative
 
     [LibraryImport("__Internal", EntryPoint = "watchious_sensor_stop")]
     public static partial void SensorStop(int kind);
+
+    // A bit for each PedometerMetric.
+    [LibraryImport("__Internal", EntryPoint = "watchious_pedometer_metrics")]
+    public static partial int PedometerMetrics();
 
     // The value of the --watchious-inspector=<url> launch argument, or null; always null in a Release build.
     [LibraryImport("__Internal", EntryPoint = "watchious_inspector_url")]

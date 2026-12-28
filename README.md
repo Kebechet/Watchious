@@ -2132,7 +2132,9 @@ as complications, Tiles, notifications and background work, and what it has to d
 | `IMagnetometer` | not on Apple Watch (`IsSupported` is false) | `SensorManager` |
 | `ICompass` | Core Location's heading | the rotation vector's azimuth |
 | `IBarometer` | `CMAltimeter` | the pressure sensor |
-| `IPedometer` | `CMPedometer` | the step counter |
+| `IAltimeter` ([more](#heights-and-steps)) | `CMAltimeter` | the pressure sensor: how far up or down since the start, not the height above sea level |
+| `IPedometer` ([more](#heights-and-steps)) | `CMPedometer` | the step counter: steps only |
+| `IDeviceMotion` | Core Motion's `gravity` and `userAcceleration` | the gravity and the linear acceleration sensor |
 | `IOffBodySensor` | not on Apple Watch (`IsSupported` is false) | whether the watch is on the wrist: the low-latency off-body sensor |
 | `IHardwareButtons` ([more](#extra-buttons)) | not on Apple Watch (`IsSupported` is false) | `KEYCODE_STEM_1` to `KEYCODE_STEM_3`, and `WearableButtons` for where they are |
 | `IPermissions` ([more](#asking-for-a-permission)) | each framework's own question: Core Location, `UNUserNotificationCenter`, `AVAudioApplication`, Core Bluetooth, Core Motion | Android's runtime permissions |
@@ -2147,11 +2149,11 @@ as complications, Tiles, notifications and background work, and what it has to d
 The names and shapes are MAUI Essentials' where it has the API (`IGeolocation`, `ISecureStorage`, `IAccelerometer`,
 `SensorSpeed`...). A sensor or service a watch doesn't have says so in `IsSupported`, and using it anyway throws
 `FeatureNotSupportedException`. Location and notifications ask for their permission on first use and throw
-`PermissionException` when it's denied, and so does `IPedometer.StartAsync`; `IPermissions` asks
+`PermissionException` when it's denied, and so do `IPedometer.StartAsync` and, on an Apple Watch, `IAltimeter.StartAsync`; `IPermissions` asks
 [at a better time](#asking-for-a-permission). While the user has turned the watch's location off, `IGeolocation`
 throws `FeatureNotEnabledException`. The app declares in its project what it asks
 for ("Permissions and capabilities" below). ⚠️ The watchOS host builds its location and compass code only with the usage
-description `Location`, its barometer and pedometer only with `Motion`, and the questions for the microphone and Bluetooth only
+description `Location`, its barometer, altimeter and pedometer only with `Motion`, and the questions for the microphone and Bluetooth only
 with theirs: App Store Connect refuses an app whose code uses them without the text (ITMS-90683). An app made from the template, with neither, went through App Store Connect's
 processing without ITMS-90683 (2026-11-25); its watch app references only `CMMotionManager`, which the accelerometer and
 gyroscope use and which needs no text. Without the usage description, `IsSupported` is false and using the API throws
@@ -2659,6 +2661,46 @@ catch (FeatureNotEnabledException)
   come when the screen comes back on. An Apple Watch and Wear OS 3 give each position at once.
 - For a workout use [`Kebechet.Watchious.Health`](src/Watchious.Health/README.md), which records the route with the screen off too.
 
+### Heights and steps
+
+```razor
+@implements IDisposable
+@inject IAltimeter Altimeter
+
+<Label>@height.ToString("F1") m</Label>
+<Button Text="Start" OnClick="Altimeter.StartAsync" IsEnabled="!Altimeter.IsMonitoring" />
+
+@code {
+    private double height;
+
+    protected override void OnInitialized() => Altimeter.ReadingChanged += OnReadingChanged;
+
+    public void Dispose()
+    {
+        Altimeter.ReadingChanged -= OnReadingChanged;
+        Altimeter.Stop();
+    }
+
+    private void OnReadingChanged(object? sender, AltimeterChangedEventArgs e)
+    {
+        height = e.Reading.RelativeAltitude;
+        _ = InvokeAsync(StateHasChanged);
+    }
+}
+```
+
+- `IAltimeter` measures how far the watch has gone up or down since `StartAsync`, from the air pressure. The weather changes that too, so it
+  suits a flight of stairs or a climb better than a whole day.
+- `Altitude` is the height above sea level, with its `Accuracy`. Only an Apple Watch knows it, and not at once: both are `null` until then, and
+  always on Wear OS, where `IGeolocation` tells the height with the position (`Location.Altitude`).
+- `IPedometer` counts the steps since its start. An Apple Watch also tells the distance, the floors up and down, the steps per minute and the
+  speed with its pace. `Metrics` says which of them the watch has: only `Steps` on Wear OS. There a workout tells more
+  ([`Kebechet.Watchious.Health`](src/Watchious.Health/README.md)), and so do
+  [today's totals](src/Watchious.Health/README.md#what-the-user-did-today).
+- `IDeviceMotion` takes apart what `IAccelerometer` adds up: gravity, which says how the watch is held, and what the user's arm does.
+- The usage description is `Motion` ([Permissions and capabilities](#permissions-and-capabilities)). An app for Wear OS with `IAltimeter` and
+  no `IPedometer` doesn't need it.
+
 ### Extra buttons
 
 Some Wear OS watches have up to three buttons beside the power and the back button. An app on the screen can use them where a tap is hard,
@@ -2733,7 +2775,7 @@ helps a user who said no:
 | `LocationWhenInUse` | `Location` | what `IGeolocation` asks for |
 | `LocationAlways` | `Location` and `LocationAlways` | the user is asked for the first, and then for this one |
 | `PostNotifications` | nothing | what `ILocalNotifications` asks for. Before Wear OS 4 there is no question, and the status tells whether the user turned the app's notifications off |
-| `Motion` | `Motion` | what `IPedometer` asks for |
+| `Motion` | `Motion` | what `IPedometer` asks for, and `IAltimeter` on an Apple Watch |
 | `Microphone` | `Microphone` | for the app's own native code |
 | `Bluetooth` | `Bluetooth` | for the app's own native code. Before Android 12 the app has it without asking |
 | your own class, derived from `Permissions.AndroidPermission` | the app's `AndroidManifest.xml` | Android's permissions by name, such as `android.permission.CAMERA`. An Apple Watch reports `Granted` |
@@ -3340,7 +3382,7 @@ The app's C# runs on the computer, but these work on the watch that draws it, al
 | `IOffBodySensor` (Wear OS) | Whether the watch is worn |
 | `IHardwareButtons` (Wear OS) | The watch's extra buttons. ⚠️ A press never goes on to Android, as the computer is too far away to ask the app first. |
 | `IDeviceInfo` | The watch's model, name and system version, and on an Apple Watch the wrist and the crown's side |
-| `IAccelerometer`, `IGyroscope`, `IMagnetometer`, `ICompass`, `IBarometer`, `IOrientationSensor`, `IPedometer` | The watch's sensors. They read more often than the connection carries, so the app gets the latest reading of each, not every one. |
+| `IAccelerometer`, `IGyroscope`, `IMagnetometer`, `ICompass`, `IBarometer`, `IOrientationSensor`, `IPedometer`, `IAltimeter`, `IDeviceMotion` | The watch's sensors. They read more often than the connection carries, so the app gets the latest reading of each, not every one. |
 | `IGeolocation` | Where the watch is |
 | `ILocalNotifications` | The watch shows them, with their actions, text input and picture, and tells the app what the user does with them. It also keeps the scheduled ones, so they come while the live host is closed, too. |
 | `IPermissions` | The watch asks for notifications, the location and the physical activity, an Apple Watch also for the microphone and Bluetooth. The live host asks for itself: on Wear OS its answers are for every app in live mode. |
@@ -3380,7 +3422,7 @@ of its own, whose address `dotnet run -f net10.0 -- --live` prints. The app's ev
 | Watch face | The app's [complications](docs/system-integration.md#complications), in the places of their types. A click on one is a tap, and ‹ and › go through its entries. |
 | Tiles and Smart Stack | The app's [cards](docs/system-integration.md#cards), each as a Tile and as a card of the Smart Stack, also with ‹ and ›. A click on a card or on one of its buttons is a tap. |
 | Permissions | The user's answer when the app [asks for one](#asking-for-a-permission) |
-| Speed | How the user moves: walks, runs from 7 km/h on, and rides a bike from 20 km/h on. The positions, the steps of `IPedometer`, the sensors and a workout all tell of the same walk. |
+| Speed | How the user moves: walks, runs from 7 km/h on, and rides a bike from 20 km/h on. The positions, the steps of `IPedometer`, the sensors and a workout all tell of the same walk, and `IAltimeter` goes up and down with the route. |
 | Heart rate | The one of [workouts and `IHealthService.HeartRate`](src/Watchious.Health/README.md#in-the-preview). `auto` fits the speed: about 100 for a walk and 150 for a run of 10 km/h, which it takes the heart a minute to reach. |
 | Route | The way that `IGeolocation` follows, a [GPX file](#a-route-of-your-own) of the app |
 | Position found | Off: `IGeolocation` finds no position, as indoors. `GetLocationAsync` gives `null` once its timeout is over, and `ListeningFailed` tells `PositionUnavailable`. |

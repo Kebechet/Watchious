@@ -59,6 +59,7 @@ public class DeclarationAnalyzerTests
     [Theory]
     [InlineData("ICompass")]
     [InlineData("IBarometer")]
+    [InlineData("IAltimeter")]
     [InlineData("IPushNotifications")]
     public async Task ServiceThatOnlyWatchOSAsksAbout_WarnsOnlyThere(string service)
     {

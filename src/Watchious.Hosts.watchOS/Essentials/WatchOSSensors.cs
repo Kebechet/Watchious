@@ -13,15 +13,17 @@ internal enum WatchOSSensorKind
     Barometer = 4,
     Orientation = 5,
     Pedometer = 6,
+    Altimeter = 7,
+    DeviceMotion = 8,
 }
 
 internal interface IWatchOSSensor
 {
-    void OnNativeReading(double x, double y, double z, double w);
+    void OnNativeReading(double[] values);
 }
 
 // One Core Motion (or heading) stream, on while monitoring; each reading's numbers become the sensor's data.
-internal sealed class WatchOSSensor<TData>(WatchOSSensorKind kind, string name, Func<double, double, double, double, TData> read, Action<TData> received)
+internal sealed class WatchOSSensor<TData>(WatchOSSensorKind kind, string name, Func<double[], TData> read, Action<TData> received)
     : IWatchOSSensor, IDisposable
 {
     private const int Supported = 1;
@@ -33,8 +35,19 @@ internal sealed class WatchOSSensor<TData>(WatchOSSensorKind kind, string name, 
 
     public bool IsMonitoring { get; private set; }
 
+    // Core Motion asks for Motion & Fitness on the first use. This asks before and waits for the answer, so that a refusal throws instead
+    // of starting a sensor that never tells anything.
+    public async Task StartWithMotionDataAsync(IPermissions permissions)
+    {
+        EnsureAvailable();
+        ThrowIfMonitoring();
+        await permissions.EnsureAllowedAsync<Permissions.Motion>(
+            "Motion & Fitness isn't allowed for this app; the user can allow it in the watch's Settings, under Privacy & Security.");
+        Start(SensorSpeed.Default);
+    }
+
     // Throws what Start would when the watch has no such sensor, or the host was built without it.
-    public void EnsureAvailable()
+    private void EnsureAvailable()
     {
         var support = WatchOSNative.SensorIsSupported((int)kind);
         if (support == LeftOut)
@@ -53,10 +66,7 @@ internal sealed class WatchOSSensor<TData>(WatchOSSensorKind kind, string name, 
         lock (_lock)
         {
             EnsureAvailable();
-            if (IsMonitoring)
-            {
-                throw new InvalidOperationException($"The {name} is already monitoring; call Stop first.");
-            }
+            ThrowIfMonitoring();
 
             var interval = sensorSpeed switch
             {
@@ -90,11 +100,11 @@ internal sealed class WatchOSSensor<TData>(WatchOSSensorKind kind, string name, 
         }
     }
 
-    public void OnNativeReading(double x, double y, double z, double w)
+    public void OnNativeReading(double[] values)
     {
         if (IsMonitoring)
         {
-            received(read(x, y, z, w));
+            received(read(values));
         }
     }
 
@@ -102,6 +112,14 @@ internal sealed class WatchOSSensor<TData>(WatchOSSensorKind kind, string name, 
     {
         Stop();
         WatchOSCallbacks.RemoveSensor(kind, this);
+    }
+
+    private void ThrowIfMonitoring()
+    {
+        if (IsMonitoring)
+        {
+            throw new InvalidOperationException($"The {name} is already monitoring; call Stop first.");
+        }
     }
 
     // The host leaves out the code of a sensor whose usage description the app's Info.plist lacks (Sensors.swift).
@@ -144,9 +162,9 @@ internal sealed class WatchOSAccelerometer : IAccelerometer, IDisposable
         _sensor.Dispose();
     }
 
-    private static AccelerometerData Read(double x, double y, double z, double w)
+    private static AccelerometerData Read(double[] values)
     {
-        return new AccelerometerData(new Vector3((float)x, (float)y, (float)z));
+        return new AccelerometerData(SensorNumbers.ToVector(values));
     }
 
     private void OnReading(AccelerometerData data)
@@ -187,9 +205,9 @@ internal sealed class WatchOSGyroscope : IGyroscope, IDisposable
         _sensor.Dispose();
     }
 
-    private static GyroscopeData Read(double x, double y, double z, double w)
+    private static GyroscopeData Read(double[] values)
     {
-        return new GyroscopeData(new Vector3((float)x, (float)y, (float)z));
+        return new GyroscopeData(SensorNumbers.ToVector(values));
     }
 
     private void OnReading(GyroscopeData data)
@@ -230,9 +248,9 @@ internal sealed class WatchOSMagnetometer : IMagnetometer, IDisposable
         _sensor.Dispose();
     }
 
-    private static MagnetometerData Read(double x, double y, double z, double w)
+    private static MagnetometerData Read(double[] values)
     {
-        return new MagnetometerData(new Vector3((float)x, (float)y, (float)z));
+        return new MagnetometerData(SensorNumbers.ToVector(values));
     }
 
     private void OnReading(MagnetometerData data)
@@ -273,9 +291,9 @@ internal sealed class WatchOSCompass : ICompass, IDisposable
         _sensor.Dispose();
     }
 
-    private static CompassData Read(double x, double y, double z, double w)
+    private static CompassData Read(double[] values)
     {
-        return new CompassData(x);
+        return new CompassData(values[0]);
     }
 
     private void OnReading(CompassData data)
@@ -316,9 +334,9 @@ internal sealed class WatchOSBarometer : IBarometer, IDisposable
         _sensor.Dispose();
     }
 
-    private static BarometerData Read(double x, double y, double z, double w)
+    private static BarometerData Read(double[] values)
     {
-        return new BarometerData(x);
+        return new BarometerData(values[0]);
     }
 
     private void OnReading(BarometerData data)
@@ -359,9 +377,9 @@ internal sealed class WatchOSOrientationSensor : IOrientationSensor, IDisposable
         _sensor.Dispose();
     }
 
-    private static OrientationSensorData Read(double x, double y, double z, double w)
+    private static OrientationSensorData Read(double[] values)
     {
-        return new OrientationSensorData(new Quaternion((float)x, (float)y, (float)z, (float)w));
+        return new OrientationSensorData(new Quaternion((float)values[0], (float)values[1], (float)values[2], (float)values[3]));
     }
 
     private void OnReading(OrientationSensorData data)
@@ -370,38 +388,26 @@ internal sealed class WatchOSOrientationSensor : IOrientationSensor, IDisposable
     }
 }
 
-// Core Motion asks for Motion & Fitness on first use. StartAsync asks first and waits for the answer, so that a refusal
-// throws, rather than starting a pedometer that never counts.
-internal sealed class WatchOSPedometer : IPedometer, IDisposable
+internal sealed class WatchOSDeviceMotion : IDeviceMotion, IDisposable
 {
-    private readonly WatchOSSensor<PedometerData> _sensor;
-    private readonly IPermissions _permissions;
+    private readonly WatchOSSensor<DeviceMotionData> _sensor;
     private readonly WatchEvents _events;
 
-    public WatchOSPedometer(IPermissions permissions, WatchEvents events)
+    public WatchOSDeviceMotion(WatchEvents events)
     {
-        _permissions = permissions;
         _events = events;
-        _sensor = new(WatchOSSensorKind.Pedometer, "pedometer", Read, OnReading);
+        _sensor = new(WatchOSSensorKind.DeviceMotion, "sensor for gravity and the user's movement", SensorNumbers.ToDeviceMotion, OnReading);
     }
 
-    public event EventHandler<PedometerChangedEventArgs>? ReadingChanged;
+    public event EventHandler<DeviceMotionChangedEventArgs>? ReadingChanged;
 
     public bool IsSupported => _sensor.IsSupported;
 
     public bool IsMonitoring => _sensor.IsMonitoring;
 
-    public async Task StartAsync()
+    public void Start(SensorSpeed sensorSpeed)
     {
-        _sensor.EnsureAvailable();
-        if (IsMonitoring)
-        {
-            throw new InvalidOperationException("The pedometer is already monitoring; call Stop first.");
-        }
-
-        await _permissions.EnsureAllowedAsync<Permissions.Motion>(
-            "Motion & Fitness isn't allowed for this app; the user can allow it in the watch's Settings, under Privacy & Security.");
-        _sensor.Start(SensorSpeed.Default);
+        _sensor.Start(sensorSpeed);
     }
 
     public void Stop()
@@ -414,9 +420,86 @@ internal sealed class WatchOSPedometer : IPedometer, IDisposable
         _sensor.Dispose();
     }
 
-    private static PedometerData Read(double x, double y, double z, double w)
+    private void OnReading(DeviceMotionData data)
     {
-        return new PedometerData((long)x);
+        _events.Raise(ReadingChanged, this, new DeviceMotionChangedEventArgs(data));
+    }
+}
+
+internal sealed class WatchOSAltimeter : IAltimeter, IDisposable
+{
+    private readonly WatchOSSensor<AltimeterData> _sensor;
+    private readonly IPermissions _permissions;
+    private readonly WatchEvents _events;
+
+    public WatchOSAltimeter(IPermissions permissions, WatchEvents events)
+    {
+        _permissions = permissions;
+        _events = events;
+        _sensor = new(WatchOSSensorKind.Altimeter, "altimeter", SensorNumbers.ToAltimeter, OnReading);
+    }
+
+    public event EventHandler<AltimeterChangedEventArgs>? ReadingChanged;
+
+    public bool IsSupported => _sensor.IsSupported;
+
+    public bool IsMonitoring => _sensor.IsMonitoring;
+
+    public Task StartAsync()
+    {
+        return _sensor.StartWithMotionDataAsync(_permissions);
+    }
+
+    public void Stop()
+    {
+        _sensor.Stop();
+    }
+
+    public void Dispose()
+    {
+        _sensor.Dispose();
+    }
+
+    private void OnReading(AltimeterData data)
+    {
+        _events.Raise(ReadingChanged, this, new AltimeterChangedEventArgs(data));
+    }
+}
+
+internal sealed class WatchOSPedometer : IPedometer, IDisposable
+{
+    private readonly WatchOSSensor<PedometerData> _sensor;
+    private readonly IPermissions _permissions;
+    private readonly WatchEvents _events;
+
+    public WatchOSPedometer(IPermissions permissions, WatchEvents events)
+    {
+        _permissions = permissions;
+        _events = events;
+        _sensor = new(WatchOSSensorKind.Pedometer, "pedometer", SensorNumbers.ToPedometer, OnReading);
+    }
+
+    public event EventHandler<PedometerChangedEventArgs>? ReadingChanged;
+
+    public bool IsSupported => _sensor.IsSupported;
+
+    public IReadOnlyCollection<PedometerMetric> Metrics => IsSupported ? SensorNumbers.ToPedometerMetrics(WatchOSNative.PedometerMetrics()) : [];
+
+    public bool IsMonitoring => _sensor.IsMonitoring;
+
+    public Task StartAsync()
+    {
+        return _sensor.StartWithMotionDataAsync(_permissions);
+    }
+
+    public void Stop()
+    {
+        _sensor.Stop();
+    }
+
+    public void Dispose()
+    {
+        _sensor.Dispose();
     }
 
     private void OnReading(PedometerData data)
