@@ -1,0 +1,117 @@
+@page "/probe"
+@using System.Diagnostics
+@using Watchious.Audio
+@inherits PageBase
+@inject IAudioManager Audio
+@inject IFileSystem FileSystem
+@inject ITextToSpeech Speech
+@inject IRuntimeSession Session
+
+<List>
+    <Button Text="Sounds" OnClick="@(() => Run(SoundsAsync))" />
+    <Button Text="Memo" OnClick="@(() => Run(MemoAsync))" />
+    <Button Text="Behind" OnClick="@(() => Run(() => RecordAsync(true)))" />
+    <Button Text="Plain" OnClick="@(() => Run(() => RecordAsync(false)))" />
+    <Button Text="End" OnClick="@(() => Run(EndAsync))" />
+    <Button Text="Later" OnClick="@(() => Run(LaterAsync))" />
+    <Label>@($"PROBE {log}")</Label>
+</List>
+
+@code {
+    private string log = "";
+    private IAudioRecorder? recorder;
+    private Stopwatch since = Stopwatch.StartNew();
+
+    protected override void OnInitialized() => Title = "Probe";
+
+    private void Log(string text)
+    {
+        log += $" | {text}";
+        Console.WriteLine($"PROBE {text}");
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    private async Task Run(Func<Task> action)
+    {
+        try { await action(); Log("done"); }
+        catch (Exception exception) { Log($"{exception.GetType().Name}: {exception.Message}"); }
+    }
+
+    private async Task<IAudioPlayer> BeepAsync(OtherAudio other)
+    {
+        await using var file = await FileSystem.OpenAppPackageFileAsync("beep.wav");
+        var player = Audio.CreatePlayer(file, new AudioPlayerOptions { OtherAudio = other });
+        player.PlaybackEnded += (_, _) => Log("ended");
+        player.Interrupted += (_, _) => Log("interrupted");
+        return player;
+    }
+
+    private async Task TimeAsync(string name, Func<Task> action)
+    {
+        var time = Stopwatch.StartNew();
+        await action();
+        Log($"{name} {time.ElapsedMilliseconds} ms");
+    }
+
+    private async Task SoundsAsync()
+    {
+        foreach (var other in Enum.GetValues<OtherAudio>())
+        {
+            using var beep = await BeepAsync(other);
+            Log($"{other} {beep.Duration:F2} s");
+            await TimeAsync("first", () => beep.PlayAsync());
+            await TimeAsync("again", () => beep.PlayAsync());
+            beep.Speed = 0.5;
+            await TimeAsync("slow", () => beep.PlayAsync());
+            Log($"at {beep.CurrentPosition:F2}");
+            await TimeAsync("speech", () => Speech.SpeakAsync("Hello there"));
+        }
+    }
+
+    private async Task MemoAsync()
+    {
+        using var memo = Audio.CreateRecorder();
+        await TimeAsync("start", () => memo.StartAsync());
+        await Task.Delay(3000);
+        var file = await memo.StopAsync();
+        Log($"{new FileInfo(file.GetFilePath()).Length} bytes");
+        using var player = await Audio.CreatePlayerFromFileAsync(file.GetFilePath());
+        Log($"{player.Duration:F2} s");
+        await TimeAsync("play", () => player.PlayAsync());
+        await TimeAsync("start", () => memo.StartAsync());
+        file = await memo.StopAsync();
+        using var shortest = await Audio.CreatePlayerFromFileAsync(file.GetFilePath());
+        Log($"{shortest.Duration:F2} s");
+        await TimeAsync("speech", () => Speech.SpeakAsync("Hello there"));
+    }
+
+    private async Task RecordAsync(bool isBehind)
+    {
+        recorder = Audio.CreateRecorder(new AudioRecorderOptions { Background = isBehind ? new BackgroundRecording() : null });
+        recorder.Interrupted += (_, _) => Log($"interrupted after {since.Elapsed.TotalSeconds:F1}");
+        await recorder.StartAsync();
+        since = Stopwatch.StartNew();
+    }
+
+    private async Task EndAsync()
+    {
+        var elapsed = since.Elapsed.TotalSeconds;
+        Log($"recording {recorder!.IsRecording}");
+        var file = await recorder.StopAsync();
+        using var player = await Audio.CreatePlayerFromFileAsync(file.GetFilePath());
+        Log($"{player.Duration:F2} s of {elapsed:F2}");
+    }
+
+    private async Task LaterAsync()
+    {
+        await Session.StartAsync(new RuntimeSessionRequest { Text = "Probe" });
+        for (var i = 0; i < 4; i++)
+        {
+            await Task.Delay(5000);
+            using var beep = await BeepAsync(OtherAudio.GetsQuieter);
+            await TimeAsync($"later {i}", () => beep.PlayAsync());
+        }
+
+        Session.Stop();
+    }
+}
