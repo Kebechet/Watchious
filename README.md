@@ -533,6 +533,7 @@ The editor says what each control and parameter is for too, also in a `.razor` f
 | ✅ `Wear.TimeText` (Wear OS only) | nothing | `TimeText` on the screen's top edge |
 | ✅ `Wear.CurvedText` (Wear OS only) | nothing | `curvedText` along the screen's bottom edge |
 | ✅ `Apple.NowPlayingView` ([the watch's own media controls](#music-and-podcasts), watchOS only) | `NowPlayingView` | nothing |
+| ✅ `AppleSignInButton` ([Sign in with Apple](#accounts-of-apple-and-google), watchOS only, in `Kebechet.Watchious.Authentication`) | `WKInterfaceAuthorizationAppleIDButton` | nothing |
 
 The build stops at a control or a parameter that doesn't exist, and names the one that was probably meant
 ([`WATCHIOUS037`](docs/troubleshooting.md#watchious037)).
@@ -2252,6 +2253,8 @@ as complications, Tiles, notifications and background work, and what it has to d
 | `IFileSystem` ([more](#files-in-the-app)) | `Library` and `Library/Caches`, and the app's bundle | the app's files and cache folders, and its assets |
 | `ITextToSpeech` ([more](#speech)) | `AVSpeechSynthesizer` | `TextToSpeech`. A text of more than 4,000 characters, the most that it takes, is spoken in parts |
 | `ISpeechToText` ([more](#speech)) | the watch's own text input, with dictation | the watch's own voice input (`RecognizerIntent`) |
+| `IAppleSignInAuthenticator` ([more](#accounts-of-apple-and-google)) | `ASAuthorizationAppleIDProvider` | not on Wear OS (`IsSupported` is false) |
+| `ICredentialManager` ([more](#accounts-of-apple-and-google)) | not on Apple Watch (`IsSupported` is false) | Android's Credential Manager |
 | `IInAppBilling` ([more](#purchases-and-subscriptions)) | StoreKit 2 | Google Play's Billing Library |
 | `IPrivateCloudCompute` ([more](docs/ai.md#apples-own-model)) | Foundation Models, with Apple's model on Private Cloud Compute | ❌ `Status` is `NotSupported` |
 | `IAccessibilitySettings` ([more](#animations)) | SwiftUI's environment: `accessibilityReduceMotion`, `accessibilityReduceTransparency`, `colorSchemeContrast`, `accessibilityVoiceOverEnabled` | `AccessibilityManager` and the "Remove animations" setting |
@@ -2488,7 +2491,7 @@ CI calls each of these frameworks in the watchOS simulator, with every change an
 | AVFoundation | ✅ | not tried yet | `Kebechet.Watchious.Audio`, `Kebechet.Watchious.Media` and `ITextToSpeech` use it; no camera |
 | CoreBluetooth | ✅ | not tried yet | `Kebechet.Watchious.Bluetooth` uses it; a watch connects to devices, but can't be one itself (`CBPeripheralManager`) |
 | StoreKit | ✅ | not tried yet | only the older API, which Apple has deprecated. The newer one is for Swift only; `Kebechet.Watchious.InAppBilling` uses it |
-| AuthenticationServices | ✅ | not tried yet | Sign in with Apple and `ASWebAuthenticationSession` |
+| AuthenticationServices | ✅ | not tried yet | `IWebAuthenticator` and `Kebechet.Watchious.Authentication` use it: `ASWebAuthenticationSession` and Sign in with Apple |
 | CloudKit | ✅ | not tried yet | records without a server; reading from iCloud needs an iCloud container in the app's provisioning profile |
 | UserNotifications | ✅ | not tried yet | `ILocalNotifications` covers most of it |
 | WatchConnectivity | ✅ | not tried yet | `Kebechet.Watchious.Messaging` uses it |
@@ -2673,6 +2676,111 @@ throws `HttpRequestException` when an expired token can't be renewed because the
 sign-in from the phone, and about one that the server ended.
 
 Device > Account in the samples shows all three ways, against a public demo server.
+
+Whoever has an Apple account, or a password or Google account saved on the watch, can also sign in [with a tap](#accounts-of-apple-and-google).
+
+### Accounts of Apple and Google
+
+Some users have an account that a tap is enough for: their Apple account on an Apple Watch, and a saved password, a passkey or a
+Google account on Wear OS. The optional package `Kebechet.Watchious.Authentication` asks the watch for them:
+
+```xml
+<PackageReference Include="Kebechet.Watchious.Authentication" Version="$(WatchiousVersion)" />
+<WatchiousEntitlement Include="SignInWithApple" />
+```
+
+```csharp
+builder.Services.AddAppleSignIn();
+builder.Services.AddCredentialManager(simulatedCredentials: [new PasswordCredential("sam@example.com", "secret")]);
+```
+
+`simulatedCredentials` are what the user has saved in [the preview](#preview-inspector-and-live-mode), live mode and
+[tests](#testing-an-app), which ask in a dialog. A watch ignores them. For Sign in with Apple these three have a made-up
+account.
+
+```razor
+@using Watchious.Authentication
+@inject IAppleSignInAuthenticator AppleSignIn
+@inject ICredentialManager Credentials
+
+<AppleSignInButton OnClick="SignInWithAppleAsync" />
+@if (Credentials.IsSupported)
+{
+    <Button Text="Sign in" OnClick="SignInWithSavedAsync" />
+}
+
+@code {
+    private async Task SignInWithAppleAsync()
+    {
+        try
+        {
+            var account = await AppleSignIn.AuthenticateAsync(new AppleSignInOptions { IncludeFullNameScope = true, Nonce = nonce });
+            await Server.SignInWithAppleAsync(account.IdToken, account.Name);
+        }
+        catch (TaskCanceledException)
+        {
+            // The user said no.
+        }
+    }
+
+    private async Task SignInWithSavedAsync()
+    {
+        var answer = await Credentials.GetCredentialAsync(new GetCredentialOptions { IncludePasswords = true });
+        if (answer.Credential is PasswordCredential password)
+        {
+            await Server.SignInAsync(password.UserName, password.Password);
+            return;
+        }
+
+        // The user has nothing saved, or wants something else: go on with a code or the browser.
+    }
+}
+```
+
+**Sign in with Apple**, on an Apple Watch only:
+
+- `AppleSignInButton` is Apple's own button, and nothing on Wear OS. The preview shows an ordinary one. `IsSupported` says
+  whether the watch has Sign in with Apple; elsewhere `AuthenticateAsync` throws `FeatureNotSupportedException`.
+- ⚠️ Apple tells the name and the e-mail address only the first time that the user signs in to the app, on any of their devices.
+  Keep them.
+- ⚠️ Your server has to [check the token](https://developer.apple.com/documentation/signinwithapple/verifying-a-user). The app
+  itself can't tell a real one from a made-up one. The token is for the bundle id of the watch app, which isn't the iPhone
+  app's. `Nonce`, a random text from your server, comes back in it, so that the server knows the token is for this
+  sign-in.
+- The user can end the app's access in the settings. At the start of the app ask `GetCredentialStateAsync` with the `UserId`
+  that you kept, and sign the user out when it says `Revoked` or `NotFound`. `CredentialRevoked` tells it while the app runs.
+- ⚠️ A real Apple Watch needs the capability Sign in with Apple on the watch app's App ID.
+- An app that offers the account of Google, Facebook or the like needs Sign in with Apple or another login that keeps the user's
+  data as private ([App Review Guidelines, 4.8](https://developer.apple.com/app-store/review/guidelines/#login-services)).
+
+**Saved accounts**, on Wear OS only, through Android's
+[Credential Manager](https://developer.android.com/training/wearables/apps/auth-wear):
+
+- `CredentialAnswer.Status` is `Chosen`, `Cancelled` or `NothingSaved`. Go on with another way to sign in after the last two:
+  the watch can't save a new password or passkey, and many users have none there.
+- A password (`IncludePasswords`) or a passkey (`PasskeyRequestJson`, the request from your server) belongs to a website. ⚠️ The
+  website has to name the app in its `assetlinks.json`, and for passwords the app has to name the website, or the watch finds
+  nothing ([Digital Asset Links](https://developer.android.com/identity/credential-manager/prerequisites#configure-digital-asset-links)):
+
+  ```xml
+  <!-- Platforms/WearOS/Resources/values/asset_statements.xml -->
+  <resources>
+    <string name="asset_statements" translatable="false">[{ \"include\": \"https://example.com/.well-known/assetlinks.json\" }]</string>
+  </resources>
+  ```
+
+  ```csharp
+  // Platforms/WearOS/MainActivity.cs, above the namespace
+  [assembly: MetaData("asset_statements", Resource = "@string/asset_statements")]
+  ```
+
+- A Google account needs `GoogleServerClientId`, the id of your server's OAuth client in the Google Cloud console, and there
+  also an Android client with the app's id and signature. Google recommends to ask first with `OnlyAuthorizedGoogleAccounts`,
+  and without it after `NothingSaved`. Your server
+  [checks the token](https://developers.google.com/identity/gsi/web/guides/verify-google-id-token).
+- Call `ClearCredentialStateAsync` when the user signs out, so that `IsAutoSelectEnabled` doesn't sign them in again at once.
+
+Device > Saved accounts in the samples shows both, without a server.
 
 ### AI
 
@@ -3665,7 +3773,7 @@ content, and the rest of the navigation stack keeps working. In a Debug build it
 
 ## Phone messaging, health and push notifications
 
-Eleven optional packages, each added and registered by the app, and [the map](#maps), which only needs to be added. `$(WatchiousVersion)` is the version of the SDK the app
+Twelve optional packages, each added and registered by the app, and [the map](#maps), which only needs to be added. `$(WatchiousVersion)` is the version of the SDK the app
 uses, which these packages match:
 
 ```xml
@@ -3680,6 +3788,7 @@ uses, which these packages match:
 <PackageReference Include="Kebechet.Watchious.Media" Version="$(WatchiousVersion)" />
 <PackageReference Include="Kebechet.Watchious.FoundationModels" Version="$(WatchiousVersion)" />
 <PackageReference Include="Kebechet.Watchious.InAppBilling" Version="$(WatchiousVersion)" />
+<PackageReference Include="Kebechet.Watchious.Authentication" Version="$(WatchiousVersion)" />
 ```
 
 ⚠️ **With Central Package Management** (a `Directory.Packages.props`), leave `Version` off these `PackageReference`s
@@ -3702,6 +3811,8 @@ builder.Services.AddAudio(); // Kebechet.Watchious.Audio: inject IAudioManager
 builder.Services.AddMediaPlayer(); // Kebechet.Watchious.Media: inject IMediaPlayer
 builder.Services.AddPrivateCloudCompute(); // Kebechet.Watchious.FoundationModels: inject IPrivateCloudCompute
 builder.Services.AddInAppBilling(); // Kebechet.Watchious.InAppBilling: inject IInAppBilling
+builder.Services.AddAppleSignIn(); // Kebechet.Watchious.Authentication: inject IAppleSignInAuthenticator
+builder.Services.AddCredentialManager(); // Kebechet.Watchious.Authentication: inject ICredentialManager
 ```
 
 - **`Kebechet.Watchious.Messaging`** talks to a MAUI phone app that uses
@@ -4510,6 +4621,7 @@ later stand in for the published one on that machine, and the test refuses a ver
 | `Kebechet.Watchious.Media` | none (closest: `CommunityToolkit.Maui.MediaElement`) | [Music and podcasts](#music-and-podcasts) with the screen off, a queue, and the watch's media controls (`AVQueuePlayer` / Media3's `ExoPlayer`). Optional. |
 | `Kebechet.Watchious.FoundationModels` | none | [Apple's own model](docs/ai.md#apples-own-model) on Private Cloud Compute as an `IChatClient`, for the Apple Watch. Optional. |
 | `Kebechet.Watchious.InAppBilling` | none (in its shape: [`Kebechet.Maui.RevenueCat.InAppBilling`](https://github.com/Kebechet/Maui.RevenueCat.InAppBilling)) | [Purchases and subscriptions](#purchases-and-subscriptions) (StoreKit 2 / Google Play's Billing Library). Optional. |
+| `Kebechet.Watchious.Authentication` | none (`IAppleSignInAuthenticator` is in `Microsoft.Maui.Essentials`) | [Accounts of Apple and Google](#accounts-of-apple-and-google): Sign in with Apple, and saved passwords, passkeys and Google accounts (AuthenticationServices / Android's Credential Manager). Optional. |
 | `Kebechet.Watchious.Bluetooth` | none | [Bluetooth LE devices](#bluetooth-devices), such as heart rate straps (Core Bluetooth / Android's Bluetooth). Optional. |
 | `Kebechet.Watchious.Maps` | none (`IGeocoding` and `IMap` are in `Microsoft.Maui.Essentials`) | [Places](#places): the address of a position, the position of an address, and the watch's map app (MapKit / Android's `Geocoder`). Optional. |
 | `Kebechet.Watchious.Controls.Maps` | `Microsoft.Maui.Controls.Maps` | [A map](#maps) with pins, lines and the user (MapKit / Google Maps). Optional. |

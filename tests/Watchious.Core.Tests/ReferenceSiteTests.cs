@@ -28,10 +28,12 @@ namespace Watchious.Core.Tests;
 // the end of a pull request's jobs.
 public class ReferenceSiteTests
 {
-    // The app gives a NativeView a view of its own, a Map's streets come from the internet, and the watch's media controls show what plays.
-    private static readonly Type[] WithoutExample = [typeof(NativeView), typeof(Map), typeof(Pin), typeof(Polyline), typeof(Apple.NowPlayingView)];
+    // The app gives a NativeView a view of its own, a Map's streets come from the internet, the watch's media controls show what plays, and Apple draws its
+    // own button.
+    private static readonly Type[] WithoutExample = [typeof(NativeView), typeof(Map), typeof(Pin), typeof(Polyline), typeof(Apple.NowPlayingView), typeof(AppleSignInButton)];
 
     private static readonly Type[] Controls = [.. typeof(Button).Assembly.GetExportedTypes().Concat(typeof(Map).Assembly.GetExportedTypes())
+        .Concat(typeof(AppleSignInButton).Assembly.GetExportedTypes())
         .Where(type => type.IsAssignableTo(typeof(IComponent)) && !type.IsAbstract)
         .Except(WithoutExample)];
 
@@ -90,7 +92,8 @@ public class ReferenceSiteTests
         ShortName(control).Replace(".", "");
 
     private static string ShortName(Type control) =>
-        control.FullName!.Split('`')[0].Replace("Watchious.Controls.", "").Replace("Shapes.", "").Replace("Charts.", "").Replace("Maps.", "").Replace('+', '.');
+        control.FullName!.Split('`')[0].Replace("Watchious.Controls.", "").Replace("Watchious.Authentication.", "")
+            .Replace("Shapes.", "").Replace("Charts.", "").Replace("Maps.", "").Replace('+', '.');
 
     private static WatchiousApp CreateApp<TPage>()
         where TPage : IComponent =>

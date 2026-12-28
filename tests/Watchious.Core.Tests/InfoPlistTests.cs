@@ -4,7 +4,7 @@ using Xunit;
 
 namespace Watchious.Core.Tests;
 
-// tools/write-declarations.py of the SDK, which writes a watch app's Info.plist.
+// tools/write-declarations.py of the SDK, which writes a watch app's Info.plist and its entitlements.
 public sealed class InfoPlistTests : IDisposable
 {
     private readonly string _folder = Directory.CreateTempSubdirectory("watchious-infoplist").FullName;
@@ -52,6 +52,19 @@ public sealed class InfoPlistTests : IDisposable
 
         // Assert
         Read("Info.plist").ShouldNotContain("CFBundleName");
+    }
+
+    // Apple's capability is a list with the one text "Default".
+    [Fact]
+    public async Task SignInWithApple_IsAList()
+    {
+        // Act
+        await RunAsync("title\t\tCounter", "entitlement\tcom.apple.developer.applesignin\t", "entitlement\tcom.apple.developer.healthkit\t");
+
+        // Assert
+        Read("Entitlements.plist").ShouldContain(
+            "<key>com.apple.developer.applesignin</key>\n\t<array>\n\t\t<string>Default</string>\n\t</array>\n");
+        Read("Entitlements.plist").ShouldContain("<key>com.apple.developer.healthkit</key>\n\t<true/>");
     }
 
     private Task RunAsync(params string[] declarations)

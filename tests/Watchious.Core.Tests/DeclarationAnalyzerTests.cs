@@ -4,6 +4,7 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Shouldly;
 using Watchious.Audio;
+using Watchious.Authentication;
 using Watchious.Bluetooth;
 using Watchious.Controls;
 using Watchious.Controls.Maps;
@@ -159,21 +160,23 @@ public class DeclarationAnalyzerTests
         unused.ShouldBeEmpty();
     }
 
-    [Fact]
-    public async Task ApplesModel_NeedsItsEntitlementOnAnAppleWatch()
+    [Theory]
+    [InlineData(typeof(IPrivateCloudCompute), "PrivateCloudCompute", "com.apple.developer.private-cloud-compute")]
+    [InlineData(typeof(IAppleSignInAuthenticator), "SignInWithApple", "com.apple.developer.applesignin")]
+    public async Task ApplesOwnServices_NeedTheirEntitlementOnAnAppleWatch(Type service, string entitlement, string key)
     {
         // Arrange
-        var models = MetadataReference.CreateFromFile(typeof(IPrivateCloudCompute).Assembly.Location);
-        const string Page = "public class ModelPage(global::Watchious.FoundationModels.IPrivateCloudCompute cloud) { }";
+        var package = MetadataReference.CreateFromFile(service.Assembly.Location);
+        var page = $"public class AnyPage(global::{service.FullName} service) {{ }}";
 
         // Act
-        var undeclared = await AnalyzeAsync(Page, "watchOS", references: [models]);
-        var declared = await AnalyzeAsync(Page, "watchOS", "com.apple.developer.private-cloud-compute", references: [models]);
-        var onWearOS = await AnalyzeAsync(Page, "Wear OS", references: [models]);
+        var undeclared = await AnalyzeAsync(page, "watchOS", references: [package]);
+        var declared = await AnalyzeAsync(page, "watchOS", key, references: [package]);
+        var onWearOS = await AnalyzeAsync(page, "Wear OS", references: [package]);
 
         // Assert
         undeclared.ShouldHaveSingleItem().GetMessage()
-            .ShouldBe("IPrivateCloudCompute doesn't work on watchOS until the app's project has <WatchiousEntitlement Include=\"PrivateCloudCompute\" />");
+            .ShouldBe($"{service.Name} doesn't work on watchOS until the app's project has <WatchiousEntitlement Include=\"{entitlement}\" />");
         declared.ShouldBeEmpty();
         onWearOS.ShouldBeEmpty();
     }

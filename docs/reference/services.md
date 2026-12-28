@@ -28,6 +28,8 @@ An app gets them from dependency injection, in a page with `@inject`.
 | `IActivityRecognition` | Core Motion: `CMMotionActivityManager` | Google Play services' Activity Recognition |
 | `IAudioManager`, `IAudioPlayer`, `IAudioRecorder`, `IAudioSource` | `AVAudioPlayer` and `AVAudioRecorder` | `MediaPlayer` and `MediaRecorder` |
 | `IInAppBilling` | StoreKit 2 | Google Play's Billing Library |
+| `IAppleSignInAuthenticator` | AuthenticationServices: `ASAuthorizationAppleIDProvider` | ⚠️ throws `FeatureNotSupportedException` |
+| `ICredentialManager` | ⚠️ throws `FeatureNotSupportedException` | Android's Credential Manager |
 | `IPrivateCloudCompute` | Foundation Models, with Apple's model on Private Cloud Compute | ❌ `Status` is `NotSupported` |
 | `IMediaPlayer` | `AVQueuePlayer` and the Now Playing framework | Media3: `ExoPlayer` in a `MediaSessionService` |
 | `IBluetooth`, `IBluetoothDevice` | Core Bluetooth | `BluetoothLeScanner` and `BluetoothGatt` |

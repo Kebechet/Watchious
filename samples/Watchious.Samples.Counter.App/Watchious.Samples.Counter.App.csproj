@@ -146,8 +146,9 @@
     <WatchiousEntitlement Include="HealthKit;HealthKitBackgroundDelivery" />
   </ItemGroup>
 
-  <!-- The Push page needs <WatchiousEntitlement Include="PushNotifications" /> on watchOS, and the page of Apple's model
-       PrivateCloudCompute. They aren't here, since the app then installs only with an App ID that has them. -->
+  <!-- The Push page needs <WatchiousEntitlement Include="PushNotifications" /> on watchOS, the page of Apple's model
+       PrivateCloudCompute, and Saved accounts SignInWithApple. They aren't here, since the app then installs only with an App ID
+       that has them. -->
   <PropertyGroup>
     <NoWarn>$(NoWarn);WATCHIOUS013</NoWarn>
   </PropertyGroup>

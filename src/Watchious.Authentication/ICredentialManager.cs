@@ -44,8 +44,8 @@ public sealed class GetCredentialOptions
 {
     /// <summary>Saved passwords.</summary>
     /// <remarks>
-    /// ⚠️ The app's website has to name the app:
-    /// https://developer.android.com/identity/sign-in/credential-manager#add-support-dal.
+    /// ⚠️ The app's website and the app have to name each other:
+    /// https://developer.android.com/identity/credential-manager/prerequisites#configure-digital-asset-links.
     /// </remarks>
     public bool IncludePasswords { get; init; }
 
