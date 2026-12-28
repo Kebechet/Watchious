@@ -345,7 +345,9 @@ final class TouchTests: XCTestCase {
         runIntent("controls.sound", isOn: false)
         XCTAssertNotEqual(app.state, .runningForeground)
         open("/settings", until: "Units")
+        XCUIDevice.shared.rotateDigitalCrown(delta: 0.4)
         let sound = app.switches["Sound"].firstMatch
+        XCTAssertTrue(sound.waitForExistence(timeout: 5))
         XCTAssertEqual(sound.value as? String, "0")
 
         runIntent("controls.sound", isOn: true)
