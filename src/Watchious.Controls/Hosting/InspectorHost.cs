@@ -28,9 +28,9 @@ internal sealed class InspectorHost : IWatchiousHost, IAsyncDisposable
 
     private const int MaxRequestBytes = 256 * 1024;
 
-    private static readonly TimeSpan ConnectTimeout = TimeSpan.FromSeconds(10);
-
-    // Longer than the inspector holds a GET for the page's events open (20 s).
+    // Longer than the inspector holds a GET for the page's events open (20 s). Also for the first request, which can take more than
+    // 10 s in a simulator on a busy Mac: an app that gives up then is one that a test waits for in vain, as it has called
+    // (https://github.com/Kebechet/Watchious/issues/422).
     private static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(40);
 
     private static readonly TimeSpan StopTimeout = TimeSpan.FromSeconds(2);
@@ -181,11 +181,9 @@ internal sealed class InspectorHost : IWatchiousHost, IAsyncDisposable
         string session;
         try
         {
-            using var connectTimeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-            connectTimeout.CancelAfter(ConnectTimeout);
-            using var response = await _http.PostAsync(Endpoint(inspectorUrl, "start"), content: null, connectTimeout.Token);
+            using var response = await _http.PostAsync(Endpoint(inspectorUrl, "start"), content: null, cancellationToken);
             response.EnsureSuccessStatusCode();
-            session = await response.Content.ReadAsStringAsync(connectTimeout.Token);
+            session = await response.Content.ReadAsStringAsync(cancellationToken);
         }
         catch (Exception exception)
         {

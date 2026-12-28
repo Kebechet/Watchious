@@ -1,6 +1,8 @@
 using System.Net.WebSockets;
 using System.Text;
 using System.Text.Json;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Shouldly;
@@ -83,6 +85,41 @@ public class InspectorTests
         // Assert
         var warning = await provider.WaitForAsync(entry => entry.Level == LogLevel.Warning);
         warning.Message.ShouldStartWith("The inspector at http://127.0.0.1:9/inspector/app can't be reached");
+    }
+
+    // As on a Mac whose processors are all at work: https://github.com/Kebechet/Watchious/issues/422
+    [Fact]
+    public async Task Inspector_ThatAnswersLate_StillMirrorsTheApp()
+    {
+        // Arrange
+        var frames = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var builder = WebApplication.CreateSlimBuilder();
+        builder.Logging.ClearProviders();
+        await using var inspector = builder.Build();
+        inspector.Urls.Add("http://127.0.0.1:0");
+        inspector.MapPost("/start", async (CancellationToken cancellationToken) =>
+        {
+            await Task.Delay(TimeSpan.FromSeconds(12), cancellationToken);
+            return "session";
+        });
+        inspector.MapPost("/messages", async (HttpRequest request) =>
+        {
+            using var body = new MemoryStream();
+            await request.Body.CopyToAsync(body);
+            frames.TrySetResult((int)body.Length);
+        });
+        inspector.MapGet("/events", () => Results.Text("[]"));
+        inspector.MapPost("/stop", () => { });
+        await inspector.StartAsync(TestContext.Current.CancellationToken);
+        await using var app = SampleApp.Create();
+        app.InspectorUrl = new Uri(inspector.Urls.Single());
+
+        // Act
+        await app.StartAsync(new RecordingHost());
+        var size = await frames.Task.WaitAsync(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken);
+
+        // Assert
+        size.ShouldBeGreaterThan(5);
     }
 
     [Fact]

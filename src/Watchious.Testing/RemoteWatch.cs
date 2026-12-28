@@ -44,6 +44,7 @@ public sealed class RemoteWatch : WatchScreen
     private readonly WebApplication _inspector;
     private Task _listening = Task.CompletedTask;
     private bool _isConnected;
+    private bool _hasCalled;
     private int _requestCount;
 
     private RemoteWatch(RemoteApp app, RemoteWatchOptions options)
@@ -72,6 +73,12 @@ public sealed class RemoteWatch : WatchScreen
         {
             await watch.ConnectAsync(cancellationToken);
             await watch.ShowFirstPageAsync(options.StartTimeout);
+        }
+        catch (TimeoutException exception) when (watch.HasStoppedCalling)
+        {
+            await watch.DisposeAsync().AsTask().ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+            throw new TimeoutException(
+                $"{app} was started and called, but then stopped calling, before its first page was there. Its log on the watch may say why.", exception);
         }
         catch
         {
@@ -165,6 +172,8 @@ public sealed class RemoteWatch : WatchScreen
             await Task.Delay(50, cancellationToken);
         }
     }
+
+    private bool HasStoppedCalling => Read(() => _hasCalled && !_isConnected);
 
     // The app answers once it has handled the request and the watch shows the result.
     private async Task<EventAnswer> AskAsync(InspectorRequest request)
@@ -266,7 +275,7 @@ public sealed class RemoteWatch : WatchScreen
             if (status.GetString() == "reset")
             {
                 Clear();
-                Read(() => _isConnected = true);
+                Read(() => _isConnected = _hasCalled = true);
             }
             else if (status.GetString() == "waiting")
             {
