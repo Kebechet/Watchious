@@ -33,6 +33,8 @@ internal static class PreviewEssentials
         services.AddSingleton<IWaterLock>(provider => new PreviewWaterLock(watch, provider.GetRequiredService<ILoggerFactory>()));
         services.AddSingleton<ILauncher>(provider => new PreviewLauncher(watch, provider.GetRequiredService<ILoggerFactory>()));
         services.AddSingleton<IBrowser, PreviewBrowser>();
+        services.AddSingleton<IWebAuthenticator>(provider => new PreviewWebAuthenticator(
+            watch, provider.GetRequiredService<DialogService>(), PreviewLog(provider.GetRequiredService<ILoggerFactory>())));
         services.AddSingleton<IConnectivity>(new PreviewConnectivity(watch));
         services.AddSingleton<IPreferences>(watch.Storage.Preferences);
         services.AddSingleton<ISecureStorage>(watch.Storage.SecureStorage);

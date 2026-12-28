@@ -68,6 +68,18 @@ internal static unsafe partial class WatchOSNative
     [LibraryImport("__Internal", EntryPoint = "watchious_speech_voices")]
     public static partial nint SpeechVoices();
 
+    // platforms/watchOS/Host/WebAuthentication.swift. Completes with 1 and the address that WebAuthenticationAnswer then gives, with 0
+    // when the user closed the page, and else with -1 and what went wrong.
+    [LibraryImport("__Internal", EntryPoint = "watchious_web_authentication_start", StringMarshalling = StringMarshalling.Utf8)]
+    public static partial void WebAuthenticationStart(string url, string scheme, string host, string path, int isEphemeral, long token);
+
+    [LibraryImport("__Internal", EntryPoint = "watchious_web_authentication_stop")]
+    public static partial void WebAuthenticationStop();
+
+    // From strdup: TakeString frees it.
+    [LibraryImport("__Internal", EntryPoint = "watchious_web_authentication_answer")]
+    public static partial nint WebAuthenticationAnswer();
+
     // platforms/watchOS/Host/SpeechToText.swift: suggestions is a JSON array of texts. Completes with 1 for a text, which
     // SpeechToTextText then gives, 0 without one, and -1 when no page is on the screen.
     [LibraryImport("__Internal", EntryPoint = "watchious_speech_to_text_listen", StringMarshalling = StringMarshalling.Utf8)]

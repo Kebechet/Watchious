@@ -15,10 +15,24 @@ public sealed class OAuthSignInOptions
     /// </summary>
     public string? ClientSecret { get; set; }
 
+    /// <summary>The app's id for SignInWithBrowserAsync, at a server that has another one for each way. Null: ClientId.</summary>
+    /// <remarks>Such an id is used without the ClientSecret.</remarks>
+    public string? BrowserClientId { get; set; }
+
+    /// <summary>The server's sign-in page, for SignInWithBrowserAsync.</summary>
+    /// <remarks>The authorization_endpoint in the server's /.well-known/openid-configuration.</remarks>
+    public Uri? AuthorizationEndpoint { get; set; }
+
+    /// <summary>
+    /// Where the server sends the user back on an Apple Watch, for a server that wants an address of its own. Null: &lt;bundle
+    /// id&gt;:/signed-in.
+    /// </summary>
+    /// <remarks>Wear OS has a fixed one: IWebAuthenticator.GetCallbackUrl.</remarks>
+    public Uri? AppleCallbackUrl { get; set; }
+
     /// <summary>Where the app gets a code for the user.</summary>
     /// <remarks>
-    /// The device_authorization_endpoint in the server's /.well-known/openid-configuration. Not needed when the tokens come
-    /// from the phone.
+    /// The device_authorization_endpoint in the server's /.well-known/openid-configuration. Only for RequestCodeAsync.
     /// </remarks>
     public Uri? DeviceAuthorizationEndpoint { get; set; }
 
@@ -29,7 +43,7 @@ public sealed class OAuthSignInOptions
     /// <summary>What the app may do, separated by spaces, such as "openid offline_access".</summary>
     public string Scope { get; set; } = "";
 
-    /// <summary>What the server wants besides when it gives a code, such as Auth0's "audience".</summary>
+    /// <summary>What the server wants besides when it gives a code or shows its page, such as Auth0's "audience".</summary>
     public Dictionary<string, string> Parameters { get; } = [];
 }
 
@@ -54,6 +68,7 @@ public static class OAuthSignInServiceCollectionExtensions
             options,
             new HttpClient { Timeout = TimeSpan.FromSeconds(30) },
             provider.GetRequiredService<ISecureStorage>(),
+            provider.GetRequiredService<IWebAuthenticator>(),
             provider.GetRequiredService<WatchEvents>(),
             provider.GetService<TimeProvider>() ?? TimeProvider.System));
         return services;

@@ -14,3 +14,7 @@ public sealed class FeatureNotEnabledException(string message) : InvalidOperatio
 
 /// <summary>As MAUI Essentials: the watch has no such sensor or service, as IsSupported tells beforehand.</summary>
 public sealed class FeatureNotSupportedException(string message) : NotSupportedException(message);
+
+/// <summary>What the app asked for happens on the phone, and none is near.</summary>
+/// <param name="message">What the app wanted there.</param>
+public sealed class PhoneUnavailableException(string message) : IOException(message);
