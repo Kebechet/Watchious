@@ -1,6 +1,7 @@
 <!--
   watchOS builds need a Mac. On Windows (or Linux) these targets replace Build, Run and WatchiousLive of a net*-watchos
-  build: like MAUI's "Pair to Mac", the sources go to a Mac over ssh, dotnet builds there, and the app comes back.
+  build: like MAUI's "Pair to Mac", the sources go to a Mac over ssh, dotnet builds there, and the app comes back. After
+  the first build only the files that changed go there; Rebuild sends all again.
     WatchiousRemoteMac            user@host of the Mac (ssh with key authentication)
     WatchiousRemoteSshOptions     extra ssh options, e.g. -i C:\Users\me\.ssh\mac -o IdentitiesOnly=yes
     WatchiousRemoteDotnet         dotnet on the Mac (default: ~/.dotnet/dotnet, /usr/local/share/dotnet/dotnet or the PATH's;
@@ -173,8 +174,8 @@
   <Target Name="_WatchiousScreenshotsOnRemoteMac">
     <PropertyGroup>
       <_WatchiousScreenshotsArchive>$(MSBuildProjectDirectory)/$(IntermediateOutputPath)watchious-screenshots.tar</_WatchiousScreenshotsArchive>
-      <!-- Sent right before the build: only pictures newer than it are this run's. -->
-      <_WatchiousScreenshotsStart>'$([MSBuild]::MakeRelative('$(MSBuildProjectDirectory)/$(_WatchiousRemoteScreenshots)', '$(WatchiousRemoteSourceRoot)/.watchious-sources.tar').Replace('\', '/').Replace("'", "'\''"))'</_WatchiousScreenshotsStart>
+      <!-- Written right before the build: only pictures newer than it are this run's. -->
+      <_WatchiousScreenshotsStart>'$([MSBuild]::MakeRelative('$(MSBuildProjectDirectory)/$(_WatchiousRemoteScreenshots)', '$(WatchiousRemoteSourceRoot)/.watchious-started').Replace('\', '/').Replace("'", "'\''"))'</_WatchiousScreenshotsStart>
       <_WatchiousScreenshotsOutput>$([System.IO.Path]::GetFullPath($([System.IO.Path]::Combine('$(MSBuildProjectDirectory)', '$(WatchiousScreenshotsDirectory)'))).TrimEnd('\').TrimEnd('/'))</_WatchiousScreenshotsOutput>
     </PropertyGroup>
     <MSBuild Projects="$(MSBuildProjectFullPath)" Targets="_WatchiousBuildOnRemoteMac" Properties="TargetFramework=$(TargetFramework);_WatchiousRemoteTargets=WatchiousScreenshots" />
@@ -187,6 +188,7 @@
   <!-- Rebuild is Clean, then Build: the Mac's bin and obj go too, so that the build there starts from scratch. An
        unreachable Mac only warns, since the clean here still works. -->
   <Target Name="_WatchiousCleanOnRemoteMac" AfterTargets="Clean" Condition="'$(WatchiousRemoteMac)' != ''">
+    <Delete Files="$(_WatchiousUploadManifest)" />
     <Exec Command="$(_WatchiousSsh) &quot;cd $(_WatchiousRemoteProjectDirectoryArgument) 2&gt;/dev/null &amp;&amp; rm -rf bin obj || true&quot;" ContinueOnError="true" />
   </Target>
 
@@ -220,6 +222,72 @@
              Text="Watchious: the Mac builds without the property %(_WatchiousUnsentProperty.Identity) that this build got. Set it in the project file or a Directory.Build.props, which go to the Mac." />
   </Target>
 
+  <!-- Sends the sources, which the build script unpacks. Next to them the Mac keeps the id of the last upload, and the manifest in obj
+       has the same id with the size and time of each file: when both agree, only the difference goes. When they don't (the first build,
+       a removed or another folder, an upload that broke off, another computer that builds into it), everything goes. An archive has the
+       list of all files too (PackSources.cs), and a file that an earlier upload brought (.watchious-synced lists them) and that is gone
+       here is deleted there, with the folders that are empty then, as one may have become a file. Nothing else in the folder is
+       deleted, and bin and obj stay for incremental builds. -->
+  <UsingTask TaskName="WatchiousPackSources" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)/Microsoft.Build.Tasks.Core.dll">
+    <Task>
+      <Code Type="Class" Language="cs" Source="$(WatchiousToolsDirectory)PackSources.cs" />
+    </Task>
+  </UsingTask>
+  <PropertyGroup>
+    <_WatchiousUploadManifest>$([System.IO.Path]::Combine('$(MSBuildProjectDirectory)', '$(BaseIntermediateOutputPath)', 'watchious-upload.txt'))</_WatchiousUploadManifest>
+  </PropertyGroup>
+
+  <Target Name="_WatchiousUploadSources">
+    <PropertyGroup>
+      <_WatchiousNewUploadManifest>$(MSBuildProjectDirectory)/$(IntermediateOutputPath)watchious-upload.txt</_WatchiousNewUploadManifest>
+      <_WatchiousSourcesArchive>$(MSBuildProjectDirectory)/$(IntermediateOutputPath)watchious-sources.tar</_WatchiousSourcesArchive>
+    </PropertyGroup>
+    <!-- Of a Gradle module's build folder only what Gradle writes there stays here: a NuGet package's targets are in a folder with
+         that name too. -->
+    <ItemGroup>
+      <_WatchiousNotSent Include="bin;obj;.git;.vs;.gradle;artifacts" />
+      <_WatchiousNotSent Include="build/intermediates;build/outputs;build/generated;build/kotlin;build/tmp;build/reports;build/test-results" />
+    </ItemGroup>
+    <WatchiousPackSources SourceRoot="$(WatchiousRemoteSourceRoot)" NotSent="@(_WatchiousNotSent)"
+                          Manifest="$(_WatchiousUploadManifest)" NewManifest="$(_WatchiousNewUploadManifest)" Archive="$(_WatchiousSourcesArchive)">
+      <Output TaskParameter="Upload" PropertyName="_WatchiousUpload" />
+      <Output TaskParameter="LastUpload" PropertyName="_WatchiousLastUpload" />
+      <Output TaskParameter="FileCount" PropertyName="_WatchiousSourceCount" />
+      <Output TaskParameter="ChangedCount" PropertyName="_WatchiousChangedSourceCount" />
+      <Output TaskParameter="DeletedCount" PropertyName="_WatchiousDeletedSourceCount" />
+    </WatchiousPackSources>
+    <PropertyGroup>
+      <_WatchiousIsUnchanged Condition="'$(_WatchiousChangedSourceCount)' == '0' And '$(_WatchiousDeletedSourceCount)' == '0'">true</_WatchiousIsUnchanged>
+      <_WatchiousUploadReport>sent $(_WatchiousChangedSourceCount) of $(_WatchiousSourceCount) files, and deleted $(_WatchiousDeletedSourceCount)</_WatchiousUploadReport>
+      <_WatchiousUploadReport Condition="'$(_WatchiousIsUnchanged)' == 'true'">none of the $(_WatchiousSourceCount) files has changed</_WatchiousUploadReport>
+      <_WatchiousStoreChanges Condition="'$(_WatchiousIsUnchanged)' != 'true'"> &amp;&amp; cat &gt; .watchious-sources.tar</_WatchiousStoreChanges>
+      <_WatchiousUploadAnswer Condition="'$(_WatchiousLastUpload)' == ''">watchious-send-all</_WatchiousUploadAnswer>
+    </PropertyGroup>
+    <!-- The archive goes through a file, not a pipe: cmd.exe takes a pipe's exit code from its last command alone, so a failure before
+         it would pass. -->
+    <Exec Condition="'$(_WatchiousLastUpload)' != ''"
+          Command="$(_WatchiousSsh) &quot;cd $(_WatchiousRemoteDirectoryArgument) 2&gt;/dev/null &amp;&amp; grep -qxF $(_WatchiousLastUpload) .watchious-upload 2&gt;/dev/null$(_WatchiousStoreChanges) || echo watchious-send-all&quot; &lt; &quot;$(_WatchiousSourcesArchive)&quot;"
+          ConsoleToMSBuild="true" StandardOutputImportance="low">
+      <Output TaskParameter="ConsoleOutput" PropertyName="_WatchiousUploadAnswer" />
+    </Exec>
+    <PropertyGroup>
+      <!-- Contains: the Mac's login shell may print something of its own. -->
+      <_WatchiousSendsAll Condition="$(_WatchiousUploadAnswer.Contains('watchious-send-all'))">true</_WatchiousSendsAll>
+      <_WatchiousUploadReport Condition="'$(_WatchiousSendsAll)' == 'true'">sent all $(_WatchiousSourceCount) files</_WatchiousUploadReport>
+      <_WatchiousHasSentSources Condition="'$(_WatchiousSendsAll)' == 'true' Or '$(_WatchiousIsUnchanged)' != 'true'">true</_WatchiousHasSentSources>
+    </PropertyGroup>
+    <WatchiousPackSources Condition="'$(_WatchiousSendsAll)' == 'true' And '$(_WatchiousLastUpload)' != ''"
+                          SourceRoot="$(WatchiousRemoteSourceRoot)" NotSent="@(_WatchiousNotSent)"
+                          NewManifest="$(_WatchiousNewUploadManifest)" Archive="$(_WatchiousSourcesArchive)">
+      <Output TaskParameter="Upload" PropertyName="_WatchiousUpload" />
+    </WatchiousPackSources>
+    <Exec Condition="'$(_WatchiousSendsAll)' == 'true'"
+          Command="$(_WatchiousSsh) &quot;mkdir -p $(_WatchiousRemoteDirectoryArgument) &amp;&amp; cat &gt; $(_WatchiousRemoteDirectoryArgument)/.watchious-sources.tar&quot; &lt; &quot;$(_WatchiousSourcesArchive)&quot;" />
+    <!-- Already here: until the Mac has unpacked the archive, its id is another one. -->
+    <Copy Condition="'$(_WatchiousHasSentSources)' == 'true'" SourceFiles="$(_WatchiousNewUploadManifest)" DestinationFiles="$(_WatchiousUploadManifest)" />
+    <Message Importance="high" Text="Watchious: $(_WatchiousUploadReport) ($(WatchiousRemoteMac))" />
+  </Target>
+
   <!-- What a command for the Mac's dotnet is made of. -->
   <Target Name="_WatchiousComputeRemoteDotnet">
     <Error Condition="'$(WatchiousRemoteMac)' == ''"
@@ -238,43 +306,53 @@
     </PropertyGroup>
   </Target>
 
-  <Target Name="_WatchiousBuildOnRemoteMac" DependsOnTargets="_WatchiousCheckRemoteProperties;_WatchiousComputeRemoteDotnet">
+  <Target Name="_WatchiousBuildOnRemoteMac" DependsOnTargets="_WatchiousCheckRemoteProperties;_WatchiousComputeRemoteDotnet;_WatchiousUploadSources">
     <PropertyGroup>
+      <_WatchiousRemoteUnpack Condition="'$(_WatchiousHasSentSources)' == 'true'">
+rm -f .watchious-upload
+tar -xf .watchious-sources.tar ./.watchious-files
+LC_ALL=C sort .watchious-files &gt; .watchious-synced.new
+touch .watchious-synced
+LC_ALL=C comm -23 .watchious-synced .watchious-synced.new | while IFS= read -r file; do rm -f -- "$file"; rmdir -p -- "${file%/*}" 2&gt; /dev/null || true; done
+tar -xf .watchious-sources.tar
+mv .watchious-synced.new .watchious-synced
+rm -f .watchious-files .watchious-sources.tar
+echo $(_WatchiousUpload) &gt; .watchious-upload
+      </_WatchiousRemoteUnpack>
       <_WatchiousRemoteTargetsArgument Condition="'$(_WatchiousRemoteTargets)' != ''">-t:$(_WatchiousRemoteTargets)</_WatchiousRemoteTargetsArgument>
       <!-- No MSBuild node reuse: a worker node left by an earlier ssh session can't reach the keychain once that session
            has ended, and codesign then fails with errSecInternalComponent. -->
       <_WatchiousRemoteBuild>DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1 "$dotnet_path" build '$(MSBuildProjectFile)' -f $(TargetFramework) $(_WatchiousRemoteTargetsArgument) $(_WatchiousRemotePropertyArguments) -nologo -v:m -nodeReuse:false</_WatchiousRemoteBuild>
-      <!-- Unpacks the sources on the Mac. A file that an earlier build sent (.watchious-synced lists them) and that is
-           gone here is deleted there; nothing else in the folder is, and bin and obj stay for incremental builds. -->
-      <_WatchiousRemoteUnpack>tar -tf .watchious-sources.tar | sed '/\/$/d' | LC_ALL=C sort &gt; .watchious-synced.new; if [ -f .watchious-synced ]; then LC_ALL=C comm -23 .watchious-synced .watchious-synced.new | tr '\n' '\000' | xargs -0 rm -f --; fi; tar -xf .watchious-sources.tar; mv .watchious-synced.new .watchious-synced</_WatchiousRemoteUnpack>
       <!-- Input from /dev/null: the script comes on ssh's input, and a command that reads it would take the next lines. -->
       <_WatchiousRemoteBeforeBuildLine Condition="'$(WatchiousRemoteBeforeBuild)' != ''">{ $(WatchiousRemoteBeforeBuild); } &lt; /dev/null</_WatchiousRemoteBeforeBuildLine>
-      <_WatchiousSourcesArchive>$(MSBuildProjectDirectory)/$(IntermediateOutputPath)watchious-sources.tar</_WatchiousSourcesArchive>
+      <!-- .watchious-started: only pictures newer than it are this build's (Watchious.Sdk.Screenshots.targets). -->
+      <_WatchiousRemoteScriptText>
+set -e
+cd $(_WatchiousRemoteDirectoryArgument)
+$(_WatchiousRemoteUnpack)
+touch .watchious-started
+cd
+cd $(_WatchiousRemoteProjectDirectoryArgument)
+$(_WatchiousRemoteBeforeBuildLine)
+$(_WatchiousRemoteDotnetLine)
+$(_WatchiousRemoteBuild) &lt; /dev/null
+      </_WatchiousRemoteScriptText>
+      <!-- The same without a backslash, which MSBuild turns into a slash in an item on Linux. -->
+      <_WatchiousRemoteScriptText>$(_WatchiousRemoteScriptText.Replace("'\''", `'"'"'`))</_WatchiousRemoteScriptText>
       <_WatchiousAppArchive>$(MSBuildProjectDirectory)/$(IntermediateOutputPath)watchious-app.tar</_WatchiousAppArchive>
     </PropertyGroup>
     <Message Importance="high" Text="Watchious: building $(MSBuildProjectName) ($(TargetFramework)) on $(WatchiousRemoteMac)" />
-    <!-- The archives go through files, not pipes: cmd.exe takes a pipe's exit code from its last command alone, so a
-         failure before it would pass, and a redirection cmd.exe can't make fails nothing at all, hence MakeDir. tar
-         gets paths with /, because Git's GNU tar reads the \t of E:\temp as a tab. Of a Gradle module's build folder only
-         what Gradle writes there stays here: a NuGet package's targets are in a folder with that name too. -->
-    <ItemGroup>
-      <_WatchiousNotSent Include="bin;obj;.git;.vs;.gradle;artifacts" />
-      <_WatchiousNotSent Include="build/intermediates;build/outputs;build/generated;build/kotlin;build/tmp;build/reports;build/test-results" />
-    </ItemGroup>
-    <MakeDir Directories="$(MSBuildProjectDirectory)/$(IntermediateOutputPath)" />
-    <Exec Command="tar -C &quot;$(WatchiousRemoteSourceRoot.Replace('\', '/'))&quot; @(_WatchiousNotSent->'--exclude=%(Identity)', ' ') -cf - . &gt; &quot;$(_WatchiousSourcesArchive)&quot;" />
-    <Exec Command="$(_WatchiousSsh) &quot;mkdir -p $(_WatchiousRemoteDirectoryArgument) &amp;&amp; cat &gt; $(_WatchiousRemoteDirectoryArgument)/.watchious-sources.tar&quot; &lt; &quot;$(_WatchiousSourcesArchive)&quot;" />
-    <!-- Unpacking and building reach the Mac as a script on ssh's input, so no value passes through the local shell,
-         which on Windows is cmd.exe and would read <, > and | in it. Escape keeps ; and wildcards in the values
-         from splitting the line. tr drops the Windows line endings WriteLinesToFile writes there. -->
-    <WriteLinesToFile File="$(_WatchiousRemoteScript)"
-                      Overwrite="true"
-                      Lines="set -e;cd $([MSBuild]::Escape('$(_WatchiousRemoteDirectoryArgument)'));$([MSBuild]::Escape('$(_WatchiousRemoteUnpack)'));cd;cd $([MSBuild]::Escape('$(_WatchiousRemoteProjectDirectoryArgument)'));$([MSBuild]::Escape('$(_WatchiousRemoteBeforeBuildLine)'));$([MSBuild]::Escape('$(_WatchiousRemoteDotnetLine)'));$([MSBuild]::Escape('$(_WatchiousRemoteBuild)')) &lt; /dev/null" />
+    <!-- The build reaches the Mac as a script on ssh's input, so no value passes through the local shell,
+         which on Windows is cmd.exe and would read <, > and | in it. Escape keeps ; and wildcards in the values from splitting it.
+         tr drops the Windows line endings. -->
+    <WriteLinesToFile File="$(_WatchiousRemoteScript)" Overwrite="true"
+                      Lines="$([MSBuild]::Escape('$(_WatchiousRemoteScriptText)'))" />
     <Exec Command="$(_WatchiousSsh) &quot;tr -d '\r' | bash -s&quot; &lt; &quot;$(_WatchiousRemoteScript)&quot;" />
     <!-- Only the app (and the App Store package, if any) comes back, and an app's build without one fails; a library
          has nothing to bring back, live mode builds no app, and of the store's pictures only they are wanted. The .dSYM comes with an App Store package only: crash
          reports of that very build need it, and the Mac's next build overwrites it. find, because the Mac's login shell (zsh) aborts on a
-         wildcard that matches nothing; -print0, for names with spaces. -->
+         wildcard that matches nothing; -print0, for names with spaces. tar gets the path here with /, because Git's GNU tar reads the \t
+         of E:\temp as a tab. -->
     <PropertyGroup>
       <_WatchiousBringBackApp Condition="'$(OutputType)' == 'Exe' And '$(_WatchiousRemoteTargets)' != 'WatchiousLive' And '$(_WatchiousRemoteTargets)' != 'WatchiousScreenshots'">true</_WatchiousBringBackApp>
       <_WatchiousBringBackSymbols Condition="'$(BuildIpa)' == 'true'"> -o -name '*.dSYM'</_WatchiousBringBackSymbols>
