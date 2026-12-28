@@ -1,0 +1,8 @@
+<Project>
+
+  <!-- For Kebechet.Watchious.Sdk: compile this package's Swift into the watchOS host, which registers Apple's button. -->
+  <ItemGroup>
+    <WatchiousWatchOSHostSource Include="$(MSBuildThisFileDirectory)..\host\watchOS\*.swift" NativeViewSource="WatchiousAuthenticationViews" />
+  </ItemGroup>
+
+</Project>

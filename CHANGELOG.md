@@ -193,6 +193,8 @@ Without the two labels the app has the name that `ApplicationTitle` in the proje
 - [Signing in](README.md#signing-in) with the server's own page, in the browser of the phone or on the Apple Watch itself:
   `IOAuthSignIn.SignInWithBrowserAsync`, and `IWebAuthenticator` for a server with a protocol of its own
   (https://github.com/Kebechet/Watchious/issues/164).
+- [Accounts of Apple and Google](README.md#accounts-of-apple-and-google): Sign in with Apple on an Apple Watch, and saved passwords, passkeys and
+  Google accounts on Wear OS, in the new package `Kebechet.Watchious.Authentication` (https://github.com/Kebechet/Watchious/issues/164).
 - The [extra buttons](README.md#extra-buttons) of a Wear OS watch, for a lap or a timer by feel: `IHardwareButtons`
   (https://github.com/Kebechet/Watchious/issues/146).
 - [Speech](README.md#speech) over music, and at another speed: `SpeechOptions.OtherAudio` and `SpeechOptions.Rate`

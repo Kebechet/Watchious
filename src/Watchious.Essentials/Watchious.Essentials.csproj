@@ -18,6 +18,7 @@
   <ItemGroup>
     <InternalsVisibleTo Include="Watchious.ActivityRecognition" />
     <InternalsVisibleTo Include="Watchious.Audio" />
+    <InternalsVisibleTo Include="Watchious.Authentication" />
     <InternalsVisibleTo Include="Watchious.Bluetooth" />
     <InternalsVisibleTo Include="Watchious.Maps" />
     <InternalsVisibleTo Include="Watchious.Controls.Maps" />

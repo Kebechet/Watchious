@@ -26,11 +26,12 @@ EXAMPLES = ROOT / "tests" / "Watchious.Core.Tests" / "Examples"
 REPOSITORY = "https://github.com/Kebechet/Watchious"
 
 # What an app's own code uses. The hosts and the renderer below them have a public API for Watchious itself.
-PACKAGES = ["ActivityRecognition", "Audio", "Bluetooth", "Controls", "Controls.Maps", "Essentials", "FoundationModels", "Glance", "Health", "InAppBilling", "Maps", "Media", "Messaging", "Push", "Testing"]
+PACKAGES = ["ActivityRecognition", "Audio", "Authentication", "Bluetooth", "Controls", "Controls.Maps", "Essentials", "FoundationModels", "Glance", "Health", "InAppBilling", "Maps", "Media", "Messaging", "Push", "Testing"]
 
-# The app gives a NativeView a view of its own, a map's streets come from Apple and Google, and the watch's media controls show what plays: no picture
-# of Watchious can show them.
-WITHOUT_EXAMPLE = {"NativeView": "native-views", "Map": "maps", "Pin": "maps", "Polyline": "maps", "Apple.NowPlayingView": "music-and-podcasts"}
+# The app gives a NativeView a view of its own, a map's streets come from Apple and Google, the watch's media controls show what plays, and Apple draws
+# its own button: no picture of Watchious can show them.
+WITHOUT_EXAMPLE = {"NativeView": "native-views", "Map": "maps", "Pin": "maps", "Polyline": "maps", "Apple.NowPlayingView": "music-and-podcasts",
+                   "AppleSignInButton": "accounts-of-apple-and-google"}
 
 WATCHES = {"watchos": ("Apple Watch", "apple", "Apple Watch Series 12, 46 mm"), "wearos": ("Wear OS", "wear", "a round Wear OS watch, 227 dp")}
 
@@ -147,7 +148,7 @@ def main():
 
     controls = {}
     for uid, (kind, is_abstract, implemented) in found.items():
-        name = uid.split("`")[0].removeprefix("Watchious.Controls.").removeprefix("Shapes.").removeprefix("Charts.").removeprefix("Maps.")
+        name = uid.split("`")[0].removeprefix("Watchious.Controls.").removeprefix("Watchious.Authentication.").removeprefix("Shapes.").removeprefix("Charts.").removeprefix("Maps.")
         if kind == "Class" and "Microsoft.AspNetCore.Components.IComponent" in implemented and (not is_abstract or name in WITHOUT_EXAMPLE):
             controls[name] = uid
     # In the order of the README, which has related ones together.
