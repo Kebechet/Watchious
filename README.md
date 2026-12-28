@@ -2256,6 +2256,7 @@ as complications, Tiles, notifications and background work, and what it has to d
 | `IAppleSignInAuthenticator` ([more](#accounts-of-apple-and-google)) | `ASAuthorizationAppleIDProvider` | not on Wear OS (`IsSupported` is false) |
 | `ICredentialManager` ([more](#accounts-of-apple-and-google)) | not on Apple Watch (`IsSupported` is false) | Android's Credential Manager |
 | `IInAppBilling` ([more](#purchases-and-subscriptions)) | StoreKit 2 | Google Play's Billing Library |
+| `IControlToggles`, `IControlToggle` ([more](docs/system-integration.md#controls-in-the-control-center)) | WidgetKit's controls, in the Control Center | ❌ nobody shows them |
 | `IAppIntent` ([more](docs/system-integration.md#siri-and-shortcuts)) | App Intents: Siri, the Shortcuts app and the Action button | ❌ nobody runs it |
 | `IPrivateCloudCompute` ([more](docs/ai.md#apples-own-model)) | Foundation Models, with Apple's model on Private Cloud Compute | ❌ `Status` is `NotSupported` |
 | `IAccessibilitySettings` ([more](#animations)) | SwiftUI's environment: `accessibilityReduceMotion`, `accessibilityReduceTransparency`, `colorSchemeContrast`, `accessibilityVoiceOverEnabled` | `AccessibilityManager` and the "Remove animations" setting |
@@ -3809,6 +3810,7 @@ builder.Services.AddWatchiousHealth();  // Kebechet.Watchious.Health: inject IHe
 builder.Services.AddPushNotifications(); // Kebechet.Watchious.Push: inject IPushNotifications
 builder.AddComplication<StepsComplication>("steps"); // Kebechet.Watchious.Glance: inject IComplications
 builder.AddGlanceCard<StepsCard>("steps"); // Kebechet.Watchious.Glance: inject IGlanceCards
+builder.AddControlToggle<RemindersToggle>("reminders"); // Kebechet.Watchious.Glance: inject IControlToggles
 builder.Services.AddActivityRecognition(); // Kebechet.Watchious.ActivityRecognition: inject IActivityRecognition
 builder.Services.AddMaps(); // Kebechet.Watchious.Maps: inject IGeocoding and IMap
 builder.Services.AddBluetooth(); // Kebechet.Watchious.Bluetooth: inject IBluetooth
@@ -3961,7 +3963,7 @@ public sealed class PlanUpdates(IPlans plans) : IPhoneMessageHandler
   </resources>
   ```
 
-### Complications, Tiles and Smart Stack cards
+### Complications, Tiles, Smart Stack cards and controls
 
 `Kebechet.Watchious.Glance` shows something of the app where the app isn't open. A class of the app says in C# what it is, and the watch
 keeps it, so that it needs no app to run:
@@ -3969,6 +3971,8 @@ keeps it, so that it needs no app to run:
 - [Complications](docs/system-integration.md#complications) on the watch face: a text, a ring, an icon or a time that counts.
 - [Cards](docs/system-integration.md#cards), which are Tiles on Wear OS and are in the Smart Stack of an Apple Watch: a ring, a text or up to
   three rows, and up to two buttons that open pages.
+- [Controls](docs/system-integration.md#controls-in-the-control-center) in the Control Center of an Apple Watch: a button that opens a page or
+  runs an App Intent, and a switch.
 
 ### Push notifications
 
@@ -4232,6 +4236,8 @@ of its own, whose address `dotnet run -f net10.0 -- --live` prints. The app's ev
 | State | `IAppLifecycle`. In the `Background` the preview shows a watch face; a click on it opens the app again. |
 | Watch face | The app's [complications](docs/system-integration.md#complications), in the places of their types. A click on one is a tap, and ‹ and › go through its entries. |
 | Tiles and Smart Stack | The app's [cards](docs/system-integration.md#cards), each as a Tile and as a card of the Smart Stack, also with ‹ and ›. A click on a card or on one of its buttons is a tap. |
+| Control Center (Apple Watch) | The switches among the app's [controls](docs/system-integration.md#controls-in-the-control-center). A click on one is a tap. |
+| Siri and Shortcuts (Apple Watch) | A button for each of the app's [intents](docs/system-integration.md#siri-and-shortcuts), and what Siri would say |
 | Permissions | The user's answer when the app [asks for one](#asking-for-a-permission) |
 | Speed | How the user moves: walks, runs from 7 km/h on, rides a bike from 20 km/h on, and drives from 35 km/h on. The positions, the steps of `IPedometer`, the sensors and a workout all tell of the same walk, and `IAltimeter` goes up and down with the route. |
 | Heart rate | The one of [workouts and `IHealthService.HeartRate`](src/Watchious.Health/README.md#in-the-preview). `auto` fits the speed: about 100 for a walk and 150 for a run of 10 km/h, which it takes the heart a minute to reach. |
@@ -4621,7 +4627,7 @@ later stand in for the published one on that machine, and the test refuses a ver
 | `Kebechet.Watchious.Messaging` | none (closest: [Plugin.Maui.WearableMessaging](https://github.com/Clinical-Support-Systems/Plugin.Maui.WearableMessaging) on the phone) | Phone ↔ watch messaging, wire-compatible with that plugin. Optional. |
 | `Kebechet.Watchious.Health` | [`Kebechet.Maui.Health`](https://github.com/Kebechet/Maui.Health) (not part of MAUI itself) | Permissions, live workouts with heart rate, calories, distance, pace, route, laps and goals, the heart rate without a workout, today's steps, and on an Apple Watch the records in Health (HealthKit / Health Services), with its names and its types (`Kebechet.Types.Health`). Optional. |
 | `Kebechet.Watchious.Push` | none | Push notifications from a server (Apple's push service / Firebase Cloud Messaging). Optional. |
-| `Kebechet.Watchious.Glance` | none | [Complications](docs/system-integration.md#complications) for the watch faces of both watches, and [cards](docs/system-integration.md#cards) for Wear OS's Tiles and the Apple Watch's Smart Stack, from C#. Optional. |
+| `Kebechet.Watchious.Glance` | none | [Complications](docs/system-integration.md#complications) for the watch faces of both watches, and [cards](docs/system-integration.md#cards) for Wear OS's Tiles and the Apple Watch's Smart Stack, from C#, and [controls](docs/system-integration.md#controls-in-the-control-center) for the Apple Watch's Control Center. Optional. |
 | `Kebechet.Watchious.ActivityRecognition` | none | [What the user is doing](#what-the-user-is-doing): standing still, walking, running, cycling or in a vehicle (Core Motion / Google Play services). Optional. |
 | `Kebechet.Watchious.Audio` | none | [Sounds and recording](#sounds-and-recording), in the shape of Plugin.Maui.Audio (`AVAudioPlayer`, `AVAudioRecorder` / `MediaPlayer`, `MediaRecorder`). Optional. |
 | `Kebechet.Watchious.Media` | none (closest: `CommunityToolkit.Maui.MediaElement`) | [Music and podcasts](#music-and-podcasts) with the screen off, a queue, and the watch's media controls (`AVQueuePlayer` / Media3's `ExoPlayer`). Optional. |
@@ -5031,7 +5037,8 @@ Smart Stack cards and watch faces: [Outside the app's pages](docs/system-integra
     the renderer can't draw them. C# gives the data, and the watch draws it: [complications](docs/system-integration.md#complications)
     on the watch face, and [cards](docs/system-integration.md#cards) as Tiles and in the Smart Stack. One that looks different an app
     writes itself: on Wear OS a Tile in C#, and on an Apple Watch a widget in Swift, whose extension the build compiles, signs and
-    puts into the app ([how](docs/system-integration.md)).
+    puts into the app ([how](docs/system-integration.md)). The Control Center of an Apple Watch has the app's
+    [controls](docs/system-integration.md#controls-in-the-control-center) too.
 14. **Watch faces** (postponed, the way is still to be found). Neither platform runs an app's code on a watch face:
     watchOS doesn't let apps make watch faces, and Wear OS watch faces use Watch Face Format, a declarative format.
     One way to try on Wear OS is generating Watch Face Format from the app's project at build time, and installing it

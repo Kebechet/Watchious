@@ -406,6 +406,45 @@ public class PreviewTests
         }
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Session_WhenThePageTapsAToggleOfTheControlCenter_TellsTheApp(bool isOn)
+    {
+        // Arrange
+        var options = new WatchiousPreviewOptions { Url = "http://127.0.0.1:0", OpenBrowser = false };
+        await using var server = WatchiousPreview.Start(SampleApp.CreateOnNewWatch, options);
+        await server.StartAsync(TestContext.Current.CancellationToken);
+        using var socket = await ConnectAsync(server, "platform=watchos");
+        await ReceiveToggleAsync(isOn: true);
+        await TapToggleAsync(!isOn);
+        await ReceiveToggleAsync(!isOn);
+
+        // Act
+        await TapToggleAsync(isOn);
+
+        // Assert
+        await ReceiveToggleAsync(isOn);
+
+        Task TapToggleAsync(bool isOn)
+        {
+            return SendAsync(socket, new { toggle = new { id = SoundToggle.Id, isOn } });
+        }
+
+        // Ends with a TaskCanceledException when it doesn't come.
+        async Task ReceiveToggleAsync(bool isOn)
+        {
+            var expected = $"\\u0022isOn\\u0022:{(isOn ? "true" : "false")}";
+            string text;
+            do
+            {
+                var (type, message) = await ReceiveNextAsync(socket);
+                text = type == WebSocketMessageType.Text ? Encoding.UTF8.GetString(message) : "";
+            }
+            while (!text.StartsWith("{\"toggle\":", StringComparison.Ordinal) || !text.Contains(expected, StringComparison.Ordinal));
+        }
+    }
+
     [Fact]
     public async Task Session_ShowsTheAppsNotificationOnThePage_WhoseTapOpensItsPage()
     {
@@ -448,10 +487,10 @@ public class PreviewTests
         return socket;
     }
 
-    // Past the sample's complications, cards and app intents, which come whenever its services have them.
+    // Past the sample's complications, cards, toggles and app intents, which come whenever its services have them.
     private static async Task<byte[]> ReceiveAsync(ClientWebSocket socket, WebSocketMessageType type = WebSocketMessageType.Binary)
     {
-        string[] fromServices = ["{\"complication\":", "{\"card\":", "{\"appIntents\":"];
+        string[] fromServices = ["{\"complication\":", "{\"card\":", "{\"toggle\":", "{\"appIntents\":"];
         while (true)
         {
             var (receivedType, message) = await ReceiveNextAsync(socket);

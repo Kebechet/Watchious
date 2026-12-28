@@ -3,8 +3,8 @@ using System.Security;
 namespace Watchious.Doctor.Glance;
 
 /// <summary>
-/// The bundle of widgets, their texts and the extension's property lists. The widgets themselves are in the package: ComplicationWidget.swift
-/// and GlanceCardWidget.swift.
+/// The bundle of widgets, their texts and the extension's property lists. The widgets themselves are in the package: ComplicationWidget.swift,
+/// GlanceCardWidget.swift and ControlWidgets.swift.
 /// </summary>
 internal static class WatchOSGlanceFiles
 {
@@ -15,7 +15,7 @@ internal static class WatchOSGlanceFiles
     {
         var files = new Dictionary<string, string>
         {
-            ["GlanceBundle.swift"] = CreateBundle([.. settings.Declarations], settings.AppGroup!),
+            ["GlanceBundle.swift"] = CreateBundle(settings),
             ["Entitlements.plist"] = PropertyList.Create($"""
                     <key>com.apple.security.application-groups</key>
                     <array>
@@ -29,22 +29,32 @@ internal static class WatchOSGlanceFiles
 
                 """),
         };
+        var controls = settings.Controls;
+        if (controls is not null)
+        {
+            files["Controls.swift"] = WatchOSControlFiles.CreateControls(controls);
+        }
+
         foreach (var language in settings.Languages)
         {
             files[$"{language}.lproj/Localizable.strings"] = PropertyList.CreateTexts(
-                settings.Declarations.SelectMany(item => CreateTexts(settings.Translate(item, language))));
+            [
+                .. settings.Declarations.SelectMany(item => CreateTexts(settings.Translate(item, language))),
+                .. controls?.Declarations.SelectMany(control => WatchOSControlFiles.CreateTexts(controls.Complete(control, language))) ?? [],
+            ]);
         }
 
         return files;
     }
 
-    private static string CreateBundle(IReadOnlyList<GlanceItem> items, string appGroup)
+    private static string CreateBundle(GlanceSettings settings)
     {
-        var groups = items.Chunk(BundleSize).ToList();
+        var items = settings.Declarations.ToList();
+        var groups = items.Select(TypeNameOf).Concat(settings.Controls?.Declarations.Select(WatchOSControlFiles.TypeNameOf) ?? []).Chunk(BundleSize).ToList();
         var bundles = groups.Select((group, index) => $$"""
             {{(index == 0 ? "@main\n" : "")}}struct GlanceBundle{{index + 1}}: WidgetBundle {
                 var body: some Widget {
-            {{string.Concat(group.Select(item => $"        {TypeNameOf(item)}()\n"))}}{{(index + 1 < groups.Count ? $"        GlanceBundle{index + 2}().body\n" : "")}}    }
+            {{string.Concat(group.Select(name => $"        {name}()\n"))}}{{(index + 1 < groups.Count ? $"        GlanceBundle{index + 2}().body\n" : "")}}    }
             }
 
             """);
@@ -60,7 +70,7 @@ internal static class WatchOSGlanceFiles
             import SwiftUI
             import WidgetKit
 
-            let glanceAppGroup = "{appGroup}"
+            let glanceAppGroup = "{settings.AppGroup}"
 
             {string.Join('\n', bundles.Concat(widgets))}
             """;

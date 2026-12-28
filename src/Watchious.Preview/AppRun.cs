@@ -32,6 +32,7 @@ internal enum ClientMessageKind
     Phone,
     HardwareButton,
     AppIntent,
+    ControlToggle,
     Watch,
 }
 
@@ -47,7 +48,8 @@ internal sealed record PreviewPhoneMessage(PhoneDelivery Delivery, string Values
 // the page shows another watch; {"settings": {"ambient": "true"}} for the PreviewSettings that its controls change;
 // {"notification": {"id": 7, "action": "later", "text": null}}, the user's answer to one;
 // {"phone": {"kind": "message", "values": "{\"text\": \"Hello\"}"}} from the phone; {"button": "Stem1"} for a press of an extra button
-// (IHardwareButtons); {"appIntent": "start_run"} for one that Siri would run (Value); or {"watch": {...}} from a live host (LiveWatch).
+// (IHardwareButtons); {"appIntent": "start_run"} for one that Siri would run (Value); {"toggle": {"id": "silent", "isOn": true}} for a tap on
+// one in the Control Center (IControlToggle; Name and IsOn); or {"watch": {...}} from a live host (LiveWatch).
 internal readonly record struct ClientMessage(
     ClientMessageKind Kind,
     ulong EventHandlerId,
@@ -58,6 +60,7 @@ internal readonly record struct ClientMessage(
     PreviewNotificationAnswer? Notification = null,
     PreviewPhoneMessage? Phone = null,
     HardwareButton? HardwareButton = null,
+    bool IsOn = false,
     JsonElement? Watch = null)
 {
     // A malformed message is skipped: one bad message must not end the session.
@@ -126,6 +129,11 @@ internal readonly record struct ClientMessage(
             if (root.TryGetProperty("appIntent", out var appIntent))
             {
                 return new ClientMessage(ClientMessageKind.AppIntent, 0, "", appIntent.GetString() ?? "");
+            }
+
+            if (root.TryGetProperty("toggle", out var toggle))
+            {
+                return new ClientMessage(ClientMessageKind.ControlToggle, 0, Text(toggle, "id") ?? "", null, IsOn: toggle.GetProperty("isOn").GetBoolean());
             }
 
             if (root.TryGetProperty("watch", out var watch))
@@ -257,6 +265,9 @@ internal sealed class AppRun : IAsyncDisposable
                 break;
             case ClientMessageKind.AppIntent:
                 _ = ObserveAsync(() => Shortcuts.PerformAsync(received.Value ?? ""));
+                break;
+            case ClientMessageKind.ControlToggle:
+                _ = ObserveAsync(() => WatchFace.SetToggleAsync(received.Name, received.IsOn));
                 break;
             case ClientMessageKind.Watch when received.Watch is not null:
                 Observe(() => _watch.Live?.Receive(received.Watch.Value));
