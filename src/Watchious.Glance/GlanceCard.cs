@@ -48,4 +48,8 @@ public sealed record GlanceCard(GlanceText Title) : GlanceElement
 
     /// <summary>The page that a tap beside the buttons opens, such as /steps. Without one a tap opens the app.</summary>
     public string? Route { get; init; }
+
+    /// <summary>When an Apple Watch shows the card in its Smart Stack by itself, the most important first.</summary>
+    /// <remarks>The order of the Tiles on Wear OS is the user's, so it does nothing there.</remarks>
+    public IReadOnlyList<GlanceRelevance> RelevantWhen { get; init; } = [];
 }

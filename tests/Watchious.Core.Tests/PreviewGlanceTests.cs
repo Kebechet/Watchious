@@ -308,6 +308,48 @@ public sealed class PreviewGlanceTests
     }
 
     [Fact]
+    public void Card_SaysWhenTheSmartStackShowsItByItself()
+    {
+        // Arrange
+        using var page = new PreviewPage("watchos");
+        const string Entries = """
+            "entries":[{"title":{"text":"Steps"}}]
+            """;
+        const string Read = "(({ textContent, hidden }) => `${hidden} ${textContent}`)(document.getElementById('cards').childNodes[0].childNodes[3])";
+        // The time zone and the language are the browser's.
+        page.Evaluate("Date.prototype.toLocaleString = function () { return this.toISOString().slice(11, 16); }; ''");
+
+        // Act
+        ShowCard(page, "watchos", "steps", $$$"""{{{{Entries}}}}""", Now);
+        var without = page.Evaluate(Read);
+        ShowCard(page, "watchos", "steps", $$$"""
+            {{{{Entries}}},"relevantWhen":[{"kind":"time","start":{{{Now}}},"end":{{{Now + 1_200_000}}},"priority":"high"},{"kind":"time","start":{{{Now}}},"end":{{{Now}}}},
+            {"kind":"place","latitude":48.1435,"longitude":17.1077,"meters":150},{"kind":"home"},{"kind":"headphones"}]}
+            """, Now);
+
+        // Assert
+        without.ShouldBe("true ");
+        page.Evaluate(Read).ShouldBe("false The Smart Stack shows it by itself from 18:00 to 18:20 (high priority), from 18:00 to 18:00, "
+            + "within 150 m of 48.1435, 17.1077, at home, with headphones");
+    }
+
+    [Fact]
+    public void Cards_CanBeRelevantInEverySituationThatTheAppCanName()
+    {
+        // Arrange
+        using var page = new PreviewPage("watchos");
+        var recorded = File.ReadAllText(Path.Combine(HostCoverageTests.FindRepositoryRoot(), "tests", "glance", "cards.json"));
+
+        // Act
+        ShowCard(page, "watchos", "steps", recorded, Now);
+
+        // Assert
+        var text = page.Evaluate("document.getElementById('cards').childNodes[0].childNodes[3].textContent");
+        text.ShouldNotContain("undefined");
+        text.ShouldContain("at home, at work, at school, on the way to work or back, at wake-up, at bedtime, during a workout, with headphones");
+    }
+
+    [Fact]
     public void TapOnACardAndOnItsButtons_TellsTheRoute()
     {
         // Arrange

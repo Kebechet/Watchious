@@ -39,6 +39,17 @@ public sealed class GlanceCardTests
                 ],
                 Description = "6,240 of 10,000 steps",
                 Route = "/steps/6240",
+                RelevantWhen =
+                [
+                    GlanceRelevance.Between(Now.AddMinutes(-20), Now.AddMinutes(1), GlancePriority.High),
+                    GlanceRelevance.Between(Now.AddMinutes(1), Now.AddMinutes(30)),
+                    GlanceRelevance.Between(Now.AddHours(1), Now.AddHours(1), GlancePriority.Low),
+                    GlanceRelevance.Near(new Location(48.1435, 17.1077), meters: 150),
+                    GlanceRelevance.AtHome,
+                    GlanceRelevance.AtWork,
+                    GlanceRelevance.AtSchool,
+                    GlanceRelevance.DuringCommute,
+                ],
             },
             new("Break")
             {
@@ -48,6 +59,15 @@ public sealed class GlanceCardTests
                 MaterialIcon = "FreeBreakfast",
                 Body = GlanceText.Countdown(Now.AddMinutes(-1), "Back in {0}"),
                 Buttons = [new GlanceButton("End it", "/break")],
+                RelevantWhen =
+                [
+                    // As the card before has it.
+                    GlanceRelevance.AtHome,
+                    GlanceRelevance.AtWakeUp,
+                    GlanceRelevance.AtBedtime,
+                    GlanceRelevance.DuringWorkout,
+                    GlanceRelevance.WithHeadphones,
+                ],
             },
             new("Žilina")
             {
@@ -96,6 +116,37 @@ public sealed class GlanceCardTests
         data.Entries.Select(card => card.Title.Text).ShouldBe(["Steps", "Later"]);
         data.Entries[0].Route.ShouldBe("/steps");
         data.Entries[1].Start.ShouldBe(Now.AddHours(1).ToUnixTimeMilliseconds());
+    }
+
+    [Fact]
+    public void Relevances_AreTheShownCardsOnly_EachOnce()
+    {
+        // Arrange
+        GlanceCard[] cards =
+        [
+            new("Over") { Start = Now.AddHours(-2), RelevantWhen = [GlanceRelevance.WithHeadphones] },
+            new("Now") { Start = Now.AddHours(-1), RelevantWhen = [GlanceRelevance.AtWork, GlanceRelevance.Near(new Location(1, 2), meters: 3)] },
+            new("Later") { Start = Now.AddHours(1), RelevantWhen = [GlanceRelevance.Near(new Location(1, 2), meters: 3), GlanceRelevance.AtHome] },
+        ];
+
+        // Act
+        var relevances = GlanceCardData.Create("", cards, Now).RelevantWhen!;
+
+        // Assert
+        relevances.Select(relevance => relevance.Kind).ShouldBe(["work", "place", "home"]);
+    }
+
+    [Fact]
+    public void Relevance_ThatNoWatchCanHave_IsRefused()
+    {
+        // Act and assert
+        Should.Throw<ArgumentOutOfRangeException>(() => GlanceRelevance.Between(Now, Now.AddSeconds(-1))).ParamName.ShouldBe("end");
+        Should.Throw<ArgumentOutOfRangeException>(() => GlanceRelevance.Near(new Location(90.1, 0), meters: 1)).ParamName.ShouldBe("location");
+        Should.Throw<ArgumentOutOfRangeException>(() => GlanceRelevance.Near(new Location(0, -180.1), meters: 1)).ParamName.ShouldBe("location");
+        Should.Throw<ArgumentOutOfRangeException>(() => GlanceRelevance.Near(new Location(double.NaN, 0), meters: 1)).ParamName.ShouldBe("location");
+        Should.Throw<ArgumentOutOfRangeException>(() => GlanceRelevance.Near(new Location(0, 0), meters: 0)).ParamName.ShouldBe("meters");
+        Should.Throw<ArgumentOutOfRangeException>(() => GlanceRelevance.Near(new Location(0, 0), double.PositiveInfinity)).ParamName.ShouldBe("meters");
+        GlanceRelevance.Near(new Location(-90, 180), meters: 0.5).Meters.ShouldBe(0.5);
     }
 
     [Theory]
@@ -178,16 +229,22 @@ public sealed class GlanceCardTests
         await watch.Find<Button>("+1").TapAsync();
         await GlanceFakes.WaitUntilAsync(() => ReadCards()?[0].ValueText?.Text == "1");
         var taps = ReadCards()!;
+        var withoutABreak = GlanceCardData.Read(watchFace.Cards[TodayCard.Id])!;
         await watch.Services.GetRequiredService<INavigation>().GoToAsync("/break");
         await (await watch.WaitForAsync<Button>("5 min")).TapAsync();
         await GlanceFakes.WaitUntilAsync(() => ReadCards()?.Count == 2);
         var pause = ReadCards()!;
+        var relevance = GlanceCardData.Read(watchFace.Cards[TodayCard.Id])!.RelevantWhen.ShouldNotBeNull().ShouldHaveSingleItem();
 
         // Assert
         taps.Single().Body!.Text.ShouldBe("of 20");
         taps[0].Buttons!.Select(button => button.Route).ShouldBe(["/summary/1", "/break"]);
         pause[0].Title.Text.ShouldBe("Break");
         pause[0].Body!.End.ShouldBe(pause[1].Start);
+        withoutABreak.RelevantWhen.ShouldBeNull();
+        relevance.Kind.ShouldBe("time");
+        relevance.Priority.ShouldBe("high");
+        relevance.End.ShouldBe(pause[1].Start);
         pause[1].ValueText!.Text.ShouldBe("1");
 
         IReadOnlyList<GlanceDataCard>? ReadCards()

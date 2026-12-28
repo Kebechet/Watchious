@@ -40,6 +40,7 @@ public sealed class TodayCard(Taps taps, Breaks breaks, IStringLocalizer<Strings
                     Body = GlanceText.Countdown(end.Value, texts["BreakEndsIn"]),
                     Buttons = [new GlanceButton(texts["Taps"], "/") { Icon = Icon.Plus }],
                     Route = Routes.Break(),
+                    RelevantWhen = [GlanceRelevance.Between(time.GetUtcNow(), end.Value, GlancePriority.High)],
                 },
                 // The watch goes on to it by itself.
                 tapsCard with { Start = end },

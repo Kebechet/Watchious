@@ -26,7 +26,7 @@ internal static class WatchOSGlanceFiles
             ["Info.plist"] = PropertyList.Create($"""
                     <key>CFBundleDevelopmentRegion</key>
                     <string>{SecurityElement.Escape(settings.NeutralLanguage)}</string>
-
+                {(settings.UsesLocation ? "    <key>NSWidgetWantsLocation</key>\n    <true/>\n" : "")}
                 """),
         };
         var controls = settings.Controls;
