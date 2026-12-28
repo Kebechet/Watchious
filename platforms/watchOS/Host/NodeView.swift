@@ -117,9 +117,9 @@ struct NodeView: View {
             DigitalCrownRotationNode(node: node, store: store)
         case "Gauge":
             GaugeNode(node: node)
-        // The page's toolbar shows its items (Toolbar.swift), and a List's row its actions (SwipeActions.swift). Wear OS's own controls (the Wear
-        // namespace in C#) have no place on watchOS.
-        case "ToolbarItem", "LeftItems", "RightItems":
+        // The page's toolbar shows its items (Toolbar.swift), a List's row its actions (SwipeActions.swift), and a NativeView its parts
+        // (WatchiousNativeViews.swift). Wear OS's own controls (the Wear namespace in C#) have no place on watchOS.
+        case "ToolbarItem", "LeftItems", "RightItems", "NativePart":
             EmptyView()
         case let type where type.hasPrefix("Wear."):
             EmptyView()

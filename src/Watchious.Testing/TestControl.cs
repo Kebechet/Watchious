@@ -16,6 +16,9 @@ public sealed class TestControl
         ["Button", "IconButton", "NavigationLink", "Toggle", "CheckBox", "RadioButton", "Picker", "DatePicker", "TimePicker", "DurationPicker", "Slider", "Stepper", "TextField", "Editor",
         "ToolbarItem", "SwipeItem"];
 
+    // Of what a NativeViewAttributes sends.
+    private const string NativePrefix = "Native.";
+
     // In which a SwipeView is still a row of the List around them.
     private static readonly HashSet<string> RowParentTypes = ["Section", "Virtualize", "VirtualizeItem"];
 
@@ -385,6 +388,30 @@ public sealed class TestControl
         return duration >= TimeSpan.Zero && duration < end && duration.Ticks % step.Ticks == 0
             ? _screen.UseAsync(_node, "selected", ProtocolValue.Of((int)duration.TotalSeconds))
             : throw new ArgumentOutOfRangeException(nameof(duration), duration, $"{this} has {units}.");
+    }
+
+    /// <summary>
+    /// Raises an event of a NativeView or of one of its parts, as the SwiftUI view and the composable do. A test has neither, so it says
+    /// itself what the user did there, such as a tap on a pin.
+    /// </summary>
+    /// <param name="name">The event's name, as the control gave it to AddEvent.</param>
+    /// <param name="value">What the native view would send with it.</param>
+    /// <returns>Completes once the app has handled it.</returns>
+    /// <exception cref="InvalidOperationException">Nothing listens to the event, or the user can't use the control.</exception>
+    public Task RaiseNativeEventAsync(string name, string? value = null)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+        RequireUsable("NativeView", "NativePart");
+        var eventName = NativePrefix + name;
+        _screen.Read(() =>
+        {
+            if (!_node.Events.ContainsKey(eventName))
+            {
+                var others = _node.Events.Keys.Where(key => key.StartsWith(NativePrefix, StringComparison.Ordinal)).Select(key => key[NativePrefix.Length..]).ToArray();
+                throw new InvalidOperationException($"Nothing listens to the event \"{name}\" of {Describe(_node)}{(others.Length == 0 ? "" : $", only to: {string.Join(", ", others)}")}.");
+            }
+        });
+        return _screen.UseAsync(_node, eventName, value);
     }
 
     /// <inheritdoc />

@@ -16,6 +16,8 @@ enum LayoutParent {
     // A page without a List, ScrollView or TabView: places a child by both, each with VerticalOptions in an equal share of the
     // height the others leave.
     case page
+    // A page that has nothing but this control, which fills it.
+    case screen
 }
 
 enum LayoutOption {
@@ -54,10 +56,12 @@ extension UiNode {
     }
 
     // Toolbar items, Wear OS's own controls, invisible ones, a section's header or footer without content, a Virtualize without items, a
-    // SwipeView without a row and its actions draw nothing here, and must not take a place (or a stack's spacing) either.
+    // SwipeView without a row and its actions, and a NativeView's parts draw nothing here, and must not take a place (or a stack's spacing)
+    // either.
     var placedChildren: [UiNode] {
         children.filter {
             $0.type != "ToolbarItem" && !$0.type.hasPrefix("Wear.") && !$0.isInvisible && $0.type != "LeftItems" && $0.type != "RightItems"
+                && $0.type != "NativePart"
                 && !(($0.isSectionPart || $0.type == "SwipeView") && $0.placedChildren.isEmpty)
                 && !($0.type == "Virtualize" && $0.attribute("ItemIds") == nil)
         }
@@ -156,6 +160,9 @@ struct LayoutOptionsModifier: ViewModifier {
             let vertical = node.layoutOption("VerticalOptions")
             content
                 .frame(maxHeight: vertical == nil ? nil : .infinity, alignment: Alignment(horizontal: .center, vertical: vertical.vertical))
+        // It has none (NativeView.FillsScreen in C#).
+        case .screen:
+            content
         case .column, .page:
             let horizontal = node.layoutOption("HorizontalOptions")
             // A column has no height to be placed in.
@@ -179,7 +186,7 @@ struct SpacerPlaceModifier: ViewModifier {
     @ViewBuilder
     func body(content: Content) -> some View {
         switch parent {
-        case .row, .column, .overlay:
+        case .row, .column, .overlay, .screen:
             content
         case .stack, .card:
             content.layoutValue(key: HeightUseKey.self, value: .takesRest)

@@ -4,6 +4,10 @@ import android.os.Build
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -11,6 +15,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
@@ -112,6 +117,22 @@ private fun Modifier.withoutSwipeBack(): Modifier {
         .draggable(rememberDraggableState { }, Orientation.Horizontal)
 }
 
+// The page's toolbar items are over it.
+@Composable
+private fun FullScreenView(node: UiNode, toolbar: Toolbar, dispatch: EventDispatch) {
+    // The edge button brings another ScreenScaffold when it comes or goes, in which the view would start again.
+    val view = remember(node, dispatch) { movableContentOf { RenderNode(node, dispatch, LayoutParent.SCREEN) } }
+    EdgesPage(dispatch, view) {
+        RoundScreen {
+            Column(Modifier.fillMaxSize().padding(pagePadding(toolbar))) {
+                ColumnToolbarRow(toolbar.topRow, TOP_ROW_PADDING, dispatch)
+                Spacer(Modifier.weight(1f))
+                ColumnToolbarRow(toolbar.bottomRow, BOTTOM_ROW_PADDING, dispatch)
+            }
+        }
+    }
+}
+
 // What a page shows, or a tab of its TabView.
 @Composable
 internal fun ScreenContent(page: UiNode, edges: ScreenEdges, dispatch: EventDispatch) {
@@ -128,8 +149,12 @@ internal fun ScreenContent(page: UiNode, edges: ScreenEdges, dispatch: EventDisp
                     LocalScreenCrown.current?.let { TakeCrown(it) }
                     val crown = rememberControlsCrown()
                     val stepper = page.onlyStepper(edges)
+                    val fullScreenView = page.fullScreenView()
                     val pageHeight = rememberPageHeight(page)
-                    if (stepper != null) {
+                    if (fullScreenView != null) {
+                        PerformScrollRequests(page, dispatch)
+                        CompositionLocalProvider(LocalScreenCrown provides crown) { FullScreenView(fullScreenView, edges.toolbar, dispatch) }
+                    } else if (stepper != null) {
                         // Material's stepper has its button where the time is, but not on the dimmed screen.
                         PerformScrollRequests(page, dispatch)
                         ScreenScaffold(timeText = if (LocalIsAmbient.current) null else ({})) {

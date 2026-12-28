@@ -1,0 +1,52 @@
+@* A native view with parts: between other controls, one of them moved and another gone, and then alone on the page, which has nothing around
+   it, toolbar items over it, and a main action; with a size of its own; and in a List. *@
+@inherits GoldenPage
+
+@switch (State.Step)
+{
+    case < 2:
+        <Label>Battery</Label>
+        <GoldenNativeView Text="80 %" Level="0.8" IsLarge="true">
+            <GoldenNativeMark @key="1" Position="@AtStep(0.2, 0.4)" OnChosen="Nothing" />
+            @if (State.Step == 0)
+            {
+                <GoldenNativeMark @key="2" Position="0.5" />
+            }
+            <GoldenNativeMark @key="3" Position="1" MarkColor="ThemeColors.Error" />
+        </GoldenNativeView>
+        break;
+    case < 5:
+        <GoldenNativeView Text="80 %" Level="0.8" IsLarge="true">
+            <GoldenNativeMark Position="0.4" OnChosen="Nothing" />
+        </GoldenNativeView>
+        @if (State.Step > 2)
+        {
+            <ToolbarItem Icon="Icon.Settings" Text="Settings" Placement="ToolbarItemPlacement.TopTrailing" OnClick="Nothing" />
+            <ToolbarItem Text="Less" Placement="ToolbarItemPlacement.Bottom" OnClick="Nothing" />
+            @* Outside of a native view it is nothing, and takes no place. *@
+            <GoldenNativeMark Position="0.9" />
+        }
+        @if (State.Step == 4)
+        {
+            <ToolbarItem Text="Save" OnClick="Nothing" />
+        }
+        break;
+    case 5:
+        <GoldenNativeView Text="80 %" Level="0.8" IsLarge="true" HeightRequest="80">
+            <GoldenNativeMark Position="0.4" />
+        </GoldenNativeView>
+        break;
+    default:
+        <List>
+            <GoldenNativeView Text="80 %" Level="0.8" IsLarge="true">
+                <GoldenNativeMark Position="0.4" />
+            </GoldenNativeView>
+        </List>
+        break;
+}
+
+@code {
+    private void Nothing()
+    {
+    }
+}

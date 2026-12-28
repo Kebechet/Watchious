@@ -2644,6 +2644,21 @@ main.inspector {
     border-radius: 8px;
     color: #aeaeb2;
     font-size: 12px;
+    text-align: center;
+    white-space: pre;
+}
+
+/* Alone on its page (NativeView.FillsScreen), with the time and the toolbars over it. */
+.native-view.fills-screen {
+    position: absolute;
+    inset: 0;
+    width: auto;
+    border-radius: 0;
+}
+
+.wearos .page:has(> .native-view.fills-screen) > .toolbar {
+    position: relative;
+    z-index: 1;
 }
 
 /* Slider.cs. */

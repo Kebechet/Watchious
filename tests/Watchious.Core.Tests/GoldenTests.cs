@@ -33,6 +33,7 @@ public class GoldenTests
         ["scroll"] = RecordScrollAsync,
         ["horizontal-scroll"] = () => RecordStepsAsync<GoldenHorizontalScrollPage>("Rows that scroll to the side, in a List and on a page.", 10),
         ["refresh"] = RecordRefreshAsync,
+        ["native-parts"] = () => RecordStepsAsync<GoldenNativePartsPage>("A native view whose parts come, change and go, between other controls and on the whole screen.", 7),
         ["swipe-actions"] = () => RecordStepsAsync<GoldenSwipePage>("Rows with actions beside them, which come, change and go.", 4),
         ["row-buttons"] = () => RecordStepsAsync<GoldenRowButtonsPage>("Buttons in a List's rows: one that is the row, and others that are a part of it.", 2),
         ["choices"] = () => RecordStepsAsync<GoldenChoicesPage>("Check boxes and radio buttons in a List and on a page, some with two parts.", 7),
