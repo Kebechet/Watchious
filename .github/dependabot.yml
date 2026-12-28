@@ -15,6 +15,7 @@ updates:
       - /src/Watchious.ActivityRecognition
       - /src/Watchious.Audio
       - /src/Watchious.FoundationModels
+      - /src/Watchious.InAppBilling
       - /src/Watchious.Media
       - /src/Watchious.Bluetooth
       - /src/Watchious.Images

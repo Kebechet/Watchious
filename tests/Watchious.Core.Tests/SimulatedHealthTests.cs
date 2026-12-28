@@ -7,6 +7,7 @@ using Microsoft.Extensions.Logging;
 using Shouldly;
 using Watchious.Essentials;
 using Watchious.Health;
+using Watchious.Navigation;
 using Watchious.Preview;
 using Xunit;
 
@@ -636,6 +637,7 @@ public sealed class SimulatedHealthTests : IDisposable
         var services = new ServiceCollection();
         services.AddSingleton(TestWatchEvents.Unguarded);
         services.AddSingleton<TimeProvider>(_clock);
+        services.AddSingleton(new DialogService(new WatchiousTexts()));
         PreviewEssentials.AddTo(services, watch);
         services.AddLogging(logging => logging.ClearProviders());
         services.AddWatchiousHealth();

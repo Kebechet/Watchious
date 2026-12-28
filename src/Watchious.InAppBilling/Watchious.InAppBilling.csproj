@@ -1,0 +1,48 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- net10.0 serves watchOS (StoreKit 2 through the SwiftUI host), the preview and tests; net10.0-android Google Play. -->
+    <TargetFrameworks>net10.0;net10.0-android</TargetFrameworks>
+    <SupportedOSPlatformVersion Condition="'$(TargetFramework)' == 'net10.0-android'">30</SupportedOSPlatformVersion>
+    <RootNamespace>Watchious.InAppBilling</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <IsAotCompatible>true</IsAotCompatible>
+    <IsPackable>true</IsPackable>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <PackageId>Kebechet.Watchious.InAppBilling</PackageId>
+    <!-- The package is newer than that release, so there is nothing to compare its API with. -->
+    <WatchiousNotInRelease>0.3.1-preview.1</WatchiousNotInRelease>
+    <Description>In-app purchases and subscriptions for a Watchious app: StoreKit 2 on watchOS, and the Google Play Billing Library on Wear OS.</Description>
+    <PackageTags>$(PackageTags);in-app-purchase;iap;subscriptions;storekit;storekit2;billing;google-play</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="$(WatchiousDotNetPackagesVersion)" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="$(WatchiousDotNetPackagesVersion)" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(TargetFramework)' != 'net10.0-android'">
+    <Compile Remove="WearOS/**" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(TargetFramework)' == 'net10.0-android'">
+    <Compile Remove="watchOS/**" />
+    <PackageReference Include="Xamarin.Android.Google.BillingClient" Version="9.1.0.3" />
+  </ItemGroup>
+
+  <!-- NuGet imports only build/<package id>.targets, so the targets file is named after the package. PackagePath
+       host/watchOS/ with forward slashes: packed on Linux, host\watchOS\ gives the entry host/watchOS//InAppBilling.swift. -->
+  <ItemGroup>
+    <None Include="watchOS\*.swift" Pack="true" PackagePath="host/watchOS/" />
+    <None Include="build\Kebechet.Watchious.InAppBilling.targets" Pack="true" PackagePath="build\;buildTransitive\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Watchious.Essentials\Watchious.Essentials.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Watchious.Core.Tests" />
+    <InternalsVisibleTo Include="Watchious.Device.Tests" />
+  </ItemGroup>
+
+</Project>

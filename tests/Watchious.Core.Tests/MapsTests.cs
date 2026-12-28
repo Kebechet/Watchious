@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 using Watchious.Essentials;
 using Watchious.Maps;
+using Watchious.Navigation;
 using Watchious.Preview;
 using Xunit;
 
@@ -312,6 +313,7 @@ public sealed class MapsTests
         services.AddSingleton(TestWatchEvents.Unguarded);
         services.AddSingleton(clock ?? TimeProvider.System);
         services.AddMaps();
+        services.AddSingleton(new DialogService(new WatchiousTexts()));
         PreviewEssentials.AddTo(services, watch);
         return services.BuildServiceProvider();
     }

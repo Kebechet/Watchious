@@ -1,9 +1,11 @@
 using Watchious.Essentials;
+using Watchious.Navigation;
 
 namespace Watchious.Preview;
 
 internal sealed class SimulatedWatch(
-    PreviewWatch watch, SimulatedMovement movement, PreviewPermissions permissions, TimeProvider clock, bool canRecordInBackground) : ISimulatedWatch
+    PreviewWatch watch, SimulatedMovement movement, PreviewPermissions permissions, DialogService dialogs, TimeProvider clock, bool canRecordInBackground)
+    : ISimulatedWatch
 {
     // In meters, as a GPS outdoors.
     private const double Accuracy = 5;
@@ -36,5 +38,10 @@ internal sealed class SimulatedWatch(
     public bool Ask(string permission)
     {
         return permissions.Ask(permission);
+    }
+
+    public Task<bool> ConfirmAsync(string title, string message, string accept, string cancel)
+    {
+        return dialogs.DisplayAlertAsync(title, message, accept, cancel);
     }
 }

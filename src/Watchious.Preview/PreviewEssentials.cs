@@ -54,6 +54,7 @@ internal static class PreviewEssentials
             watch,
             Movement(provider),
             provider.GetRequiredService<PreviewPermissions>(),
+            provider.GetRequiredService<DialogService>(),
             Clock(provider),
             provider.GetRequiredService<PreviewAppInfo>().HasBackgroundRecording));
         services.AddSingleton(new SimulatedPhone(watch));

@@ -9,6 +9,7 @@ using Watchious.FoundationModels;
 using Watchious.Glance;
 using Watchious.Health;
 using Watchious.Hosting;
+using Watchious.InAppBilling;
 using Watchious.Maps;
 using Watchious.Media;
 using Watchious.Messaging;
@@ -23,6 +24,31 @@ public static class CounterApp
     // The Assistant page's server (samples/Watchious.Samples.AssistantServer) on the developer's computer. The preview and the watchOS
     // simulator reach it here, an emulator after "adb reverse tcp:5294 tcp:5294". A real watch needs an https address.
     private static readonly Uri AssistantServer = new("http://localhost:5294/");
+
+    // What the Store page sells in the preview and in tests. A watch asks App Store Connect or the Play Console for its own.
+    private static readonly Product[] StoreProducts =
+    [
+        new()
+        {
+            Id = StorePage.PlusMonthly,
+            Name = "Monthly",
+            Price = 1.99m,
+            CurrencyCode = "EUR",
+            FormattedPrice = "€1.99",
+            Period = new BillingPeriod(1, BillingPeriodUnit.Month),
+            IntroductoryPrices = [new IntroductoryPrice(0, "€0.00", new BillingPeriod(1, BillingPeriodUnit.Week), 1)],
+        },
+        new()
+        {
+            Id = StorePage.PlusYearly,
+            Name = "Yearly",
+            Price = 14.99m,
+            CurrencyCode = "EUR",
+            FormattedPrice = "€14.99",
+            Period = new BillingPeriod(1, BillingPeriodUnit.Year),
+        },
+        new() { Id = StorePage.Coffee, Name = "Coffee", Price = 0.99m, CurrencyCode = "EUR", FormattedPrice = "€0.99" },
+    ];
 
     public static WatchiousApp CreateWatchiousApp()
     {
@@ -49,6 +75,7 @@ public static class CounterApp
         builder.Services.AddMediaPlayer();
         builder.Services.AddPrivateCloudCompute();
         builder.Services.AddBluetooth();
+        builder.Services.AddInAppBilling(simulatedProducts: StoreProducts);
         builder.Services.AddMaps();
         builder.Services.AddPushNotifications();
         builder.Services.AddPushHandler<PushLog>();

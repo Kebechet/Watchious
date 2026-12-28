@@ -3,11 +3,17 @@ namespace Watchious.Core.Tests;
 internal sealed class ManualClock : TimeProvider
 {
     private readonly List<ManualTimer> _timers = [];
-    private DateTimeOffset _now = new(2026, 11, 24, 18, 0, 0, TimeSpan.Zero);
+    private DateTimeOffset _now;
 
     public ManualClock()
+        : this(new DateTimeOffset(2026, 11, 24, 18, 0, 0, TimeSpan.Zero))
     {
-        Start = _now;
+    }
+
+    public ManualClock(DateTimeOffset start)
+    {
+        Start = start;
+        _now = start;
     }
 
     public DateTimeOffset Start { get; }

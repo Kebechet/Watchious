@@ -18,6 +18,7 @@
     <ProjectReference Include="..\..\src\Watchious.FoundationModels\Watchious.FoundationModels.csproj" />
     <ProjectReference Include="..\..\src\Watchious.Media\Watchious.Media.csproj" />
     <ProjectReference Include="..\..\src\Watchious.Bluetooth\Watchious.Bluetooth.csproj" />
+    <ProjectReference Include="..\..\src\Watchious.InAppBilling\Watchious.InAppBilling.csproj" />
     <ProjectReference Include="..\..\src\Watchious.Maps\Watchious.Maps.csproj" />
     <ProjectReference Include="..\..\src\Watchious.Controls\Watchious.Controls.csproj" />
     <ProjectReference Include="..\..\src\Watchious.Controls.Maps\Watchious.Controls.Maps.csproj" />

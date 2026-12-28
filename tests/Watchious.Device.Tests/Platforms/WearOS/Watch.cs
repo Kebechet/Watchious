@@ -26,6 +26,7 @@ internal static class Watch
             .Add<AudioFocusTests>()
             .Add<TextToSpeechTests>()
             .Add<SpeechToTextTests>()
+            .Add<PlayStoreTests>()
             .Add<HardwareButtonsTests>();
     }
 
