@@ -13,7 +13,8 @@ internal sealed class WatchOSWebAuthenticator(IAppInfo app) : IWebAuthenticator
 
     public Uri GetCallbackUrl(Uri? appleUrl = null)
     {
-        return appleUrl ?? new Uri($"{app.PackageName}:/signed-in");
+        // A browser writes the scheme in lower case, and the server compares the address letter by letter.
+        return appleUrl ?? new Uri($"{app.PackageName.ToLowerInvariant()}:/signed-in");
     }
 
     public async Task<WebAuthenticatorResult> AuthenticateAsync(WebAuthenticatorOptions options, CancellationToken cancellationToken = default)

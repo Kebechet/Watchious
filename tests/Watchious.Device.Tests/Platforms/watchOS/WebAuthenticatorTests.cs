@@ -12,7 +12,7 @@ public sealed class WebAuthenticatorTests(IWebAuthenticator web, IAppInfo app)
         var own = new Uri("com.example.app:/oauth");
 
         // Act & Assert
-        Assert.Equal($"{app.PackageName}:/signed-in", web.GetCallbackUrl().OriginalString);
+        Assert.Equal($"{app.PackageName.ToLowerInvariant()}:/signed-in", web.GetCallbackUrl().OriginalString);
         Assert.Equal(own, web.GetCallbackUrl(own));
     }
 
