@@ -97,6 +97,10 @@ struct WatchiousModelMessage: Encodable {
             reasoning: usage.output.reasoningTokenCount)
     }
 
+    init(isRefused: Bool) {
+        self.isRefused = isRefused
+    }
+
     init(error: String, reason: String, resetsAt: Date? = nil) {
         self.error = error
         self.reason = reason
@@ -120,7 +124,7 @@ struct WatchiousModelMessage: Encodable {
         case LanguageModelError.unsupportedLanguageOrLocale(let failure):
             self.init(error: "LanguageNotSupported", reason: failure.debugDescription)
         case LanguageModelError.guardrailViolation, LanguageModelError.refusal:
-            self.isRefused = true
+            self.init(isRefused: true)
         default:
             self.init(error: "Unknown", reason: String(reflecting: error))
         }
