@@ -216,7 +216,9 @@ internal sealed class AudioPlayer(WatchEvents events, ILogger logger) : IAudioPl
 
     private void End()
     {
-        _playing?.TrySetResult();
+        var playing = _playing;
+        // First, because whoever waits reads IsPlaying as soon as the wait ends, without the lock.
         _playing = null;
+        playing?.TrySetResult();
     }
 }
