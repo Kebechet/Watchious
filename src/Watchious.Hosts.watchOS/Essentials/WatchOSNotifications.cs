@@ -96,6 +96,27 @@ internal static class WatchOSNotificationCenter
         {
             WatchOSNative.NotificationsSetCategories(JsonSerializer.Serialize(categories, WatchOSNotificationsJsonContext.Default.IReadOnlyListNotificationCategory));
         }
+
+        var views = app.Services.GetRequiredService<NotificationViews>().Settings;
+        if (views.Count > 0)
+        {
+            WatchOSNative.NotificationsSetViews(JsonSerializer.Serialize(views, WatchOSNotificationsJsonContext.Default.IReadOnlyListNotificationViewSettings));
+        }
+    }
+
+    // The watch shows a notification that the app draws itself, or no longer: then without the JSON.
+    public static void ShowView(long id, string? json)
+    {
+        var views = _app?.Services.GetRequiredService<NotificationViews>();
+        var content = json is null ? null : JsonSerializer.Deserialize(json, WatchOSNotificationsJsonContext.Default.NotificationContent);
+        if (content is null)
+        {
+            views?.Remove(id);
+        }
+        else
+        {
+            views?.Show(id, content);
+        }
     }
 
     // watchOS may suspend the app once the host knows that the response is handled, so that comes last, whatever happens.

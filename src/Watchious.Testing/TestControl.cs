@@ -451,7 +451,7 @@ public sealed class TestControl
         return _screen.Read(() =>
         {
             ThrowIfUnusable();
-            foreach (var node in _node.WithParents().TakeWhile(node => node.Type is not ("Page" or "Dialog")))
+            foreach (var node in _node.WithParents().TakeWhile(node => node.Type is not ("Page" or "Dialog" or "Notification")))
             {
                 var name = findEvent(node);
                 if (name is not null)
@@ -493,6 +493,12 @@ public sealed class TestControl
         if (IsPlaceholder)
         {
             throw new InvalidOperationException($"{Describe(_node)} is a placeholder, which nobody can use.");
+        }
+
+        if (_node.WithParents().Any(node => node.Type == "Notification" && node.Attributes.GetValueOrDefault("IsInteractive") != "true"))
+        {
+            throw new InvalidOperationException(
+                $"{Describe(_node)} is in a notification whose view only shows something. Add it with isInteractive: true (WatchiousAppBuilder.AddNotificationView).");
         }
     }
 

@@ -1,0 +1,16 @@
+@inherits NotificationView
+@inject Reminders Reminders
+
+@* What an Apple Watch shows in a reminder, above its actions. *@
+<VStack Spacing="4">
+    <Label Style="TextStyle.Headline">@Notification.Title</Label>
+    @if (Notification.Data.TryGetValue(Reminders.SetKey, out var set))
+    {
+        <Label Style="TextStyle.LargeNumeral">@set</Label>
+        <Button Text="@($"{Reminders.Reps} reps")" SecondaryText="Tap for one more" OnClick="() => Reminders.Reps++" />
+    }
+    else
+    {
+        <Label HorizontalTextAlignment="TextAlignment.Center">@Notification.Body</Label>
+    }
+</VStack>

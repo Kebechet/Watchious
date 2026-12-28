@@ -980,6 +980,8 @@ function createElement(node) {
             dialog.close.onclick = () => send(node, "dismissed");
             return dialog;
         }
+        case "Notification":
+            return element("div", "notification-view");
         case "TabView": {
             const view = element("div", "tab-view");
             view.dots = element("div", "tab-dots");
@@ -1609,10 +1611,19 @@ function render(node) {
                 ...(stackPages.length > 1 ? [target.back] : []),
                 ...(dialog ? [dialog.element] : []),
             ]);
+            // The notifications that the app draws itself, which aren't on its screen.
+            simulation?.showNotificationViews(node.children.filter((child) => child.type === "Notification").map((notification) => ({
+                id: Number(attribute(notification, "Id")),
+                element: notification.element,
+                isInteractive: attribute(notification, "IsInteractive") === "true",
+            })));
             return;
         }
         case "Dialog":
             renderDialog(node, target);
+            return;
+        case "Notification":
+            setChildren(target, node.children.map(unwrapped));
             return;
         case "List": {
             // The rows of the other ones look alike in the watchOS frame. On Wear OS they are bent, apart from Plain ones (bendRows).
@@ -3080,7 +3091,7 @@ function showWhatFits(node) {
     const show = (shown) => children.forEach((child) => child.element.classList.toggle("not-fitting", child !== shown));
     // The stacks around it, too, may take the space that is left.
     const around = [];
-    for (let parent = node.parent; parent && parent.type !== "Page" && parent.type !== "Tab"; parent = parent.parent) {
+    for (let parent = node.parent; parent && !contentTypes.has(parent.type); parent = parent.parent) {
         around.push(parent.element);
     }
     // A Grid's column is as wide as the first, the widest one, wants, if there is room.
@@ -3174,7 +3185,7 @@ function reachesEdges(node) {
         return false;
     }
     let around = node.parent;
-    while (around && around.type !== "Page" && around.type !== "Tab") {
+    while (around && !contentTypes.has(around.type)) {
         if (!(columnTypes.has(around.type) || around.type === "List" || around.type === "ScrollView") || attribute(around, "Background") !== null) {
             return false;
         }
@@ -3376,7 +3387,7 @@ function canBeUsed(node) {
 // have IsVisible.
 function applyViewProperties(node) {
     const target = node.element;
-    if (!target.style || node.type === "NavigationStack" || node.type === "Page" || node.type === "Tab" || node.type === "Dialog" || node === root) {
+    if (!target.style || node.type === "NavigationStack" || contentTypes.has(node.type) || node.type === "Dialog" || node === root) {
         return;
     }
     const style = target.style;
@@ -3621,6 +3632,8 @@ function thickness(node, name) {
     return [0, 0, 0, 0];
 }
 
+// What has the app's controls in a column, and isn't one itself.
+const contentTypes = new Set(["Page", "Tab", "Notification"]);
 const keepWidthOptions = ["Start", "Center", "End"];
 const stretchingTypes = new Set(["Button", "NavigationLink", "LabeledContent", "Toggle", "CheckBox", "RadioButton", "TextField", "Editor", "NativeView", "HorizontalScrollView"]);
 const stackTypes = new Set(["VStack", "DigitalCrownRotation", "Section", "Virtualize", "VirtualizeItem", "SwipeView"]);

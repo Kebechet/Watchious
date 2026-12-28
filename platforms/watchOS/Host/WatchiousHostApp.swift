@@ -39,6 +39,7 @@ struct WatchiousHostApp: App {
         }
         .watchiousBackgroundRefresh()
         .watchiousBackgroundTransfers()
+        WatchiousNotificationScenes()
     }
 }
 

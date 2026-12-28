@@ -57,6 +57,8 @@ enum WatchiousLiveWatch {
                 WatchiousLiveConnection.shared.send(reading: numbers, of: WatchiousLiveWatch.sensors[Int(sensor)])
             },
             { token, response in WatchiousLiveWatch.receive(notificationResponse: String(cString: response), token) },
+            // The app on the computer can't name them before this app's scenes start.
+            { _, _ in },
             { _ in },
             { _, _ in },
             { _, _ in }

@@ -8,6 +8,7 @@ public typealias WatchiousSignalCallback = @convention(c) () -> Void
 public typealias WatchiousLocationCallback = @convention(c) (Int64, UnsafePointer<Double>) -> Void
 public typealias WatchiousSensorCallback = @convention(c) (Int32, UnsafePointer<Double>, Int32) -> Void
 public typealias WatchiousNotificationResponseCallback = @convention(c) (Int64, UnsafePointer<CChar>) -> Void
+public typealias WatchiousNotificationViewCallback = @convention(c) (Int64, UnsafePointer<CChar>?) -> Void
 public typealias WatchiousBackgroundRefreshCallback = @convention(c) (Int64) -> Void
 public typealias WatchiousTransferFinishedCallback = @convention(c) (Int64, UnsafePointer<CChar>) -> Void
 public typealias WatchiousSessionCallback = @convention(c) (Int32, Int32) -> Void
@@ -25,6 +26,7 @@ final class WatchiousEssentialsCallbacks: @unchecked Sendable {
     var locationFailed: WatchiousEssentialsCompletionCallback?
     var sensor: WatchiousSensorCallback?
     var notificationResponse: WatchiousNotificationResponseCallback?
+    var notificationView: WatchiousNotificationViewCallback?
     var backgroundRefresh: WatchiousBackgroundRefreshCallback?
     var transferFinished: WatchiousTransferFinishedCallback?
     var session: WatchiousSessionCallback?
@@ -46,6 +48,7 @@ public func watchiousEssentialsSetCallbacks(
     _ locationFailed: WatchiousEssentialsCompletionCallback,
     _ sensor: WatchiousSensorCallback,
     _ notificationResponse: WatchiousNotificationResponseCallback,
+    _ notificationView: WatchiousNotificationViewCallback,
     _ backgroundRefresh: WatchiousBackgroundRefreshCallback,
     _ transferFinished: WatchiousTransferFinishedCallback,
     _ session: WatchiousSessionCallback
@@ -61,6 +64,7 @@ public func watchiousEssentialsSetCallbacks(
     callbacks.locationFailed = locationFailed
     callbacks.sensor = sensor
     callbacks.notificationResponse = notificationResponse
+    callbacks.notificationView = notificationView
     callbacks.backgroundRefresh = backgroundRefresh
     callbacks.transferFinished = transferFinished
     callbacks.session = session
