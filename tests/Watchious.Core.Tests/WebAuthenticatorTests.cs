@@ -56,7 +56,7 @@ public class WebAuthenticatorTests
         // Arrange
         await using var watch = await StartAsync();
         var web = watch.Services.GetRequiredService<IWebAuthenticator>();
-        var signingIn = web.AuthenticateAsync(CreatePage(web, "&state=s-1"), web.GetCallbackUrl(), TestContext.Current.CancellationToken);
+        var signingIn = web.AuthenticateAsync(CreatePage(web, "&state=s%201%26code%3Dc"), web.GetCallbackUrl(), TestContext.Current.CancellationToken);
 
         // Act
         await watch.WaitForAsync("login.example.com", cancellationToken: TestContext.Current.CancellationToken);
@@ -64,7 +64,7 @@ public class WebAuthenticatorTests
 
         // Assert
         var result = await signingIn.WaitAsync(Limit, TestContext.Current.CancellationToken);
-        result.CallbackUri.ShouldBe(new Uri("http://localhost:5291/signed-in?code=made-up-code&state=s-1"));
+        result.CallbackUri.AbsoluteUri.ShouldBe("http://localhost:5291/signed-in?code=made-up-code&state=s%201%26code%3Dc");
     }
 
     [Fact]
@@ -117,6 +117,9 @@ public class WebAuthenticatorTests
         var signingIn = web.AuthenticateAsync(page, web.GetCallbackUrl(), TestContext.Current.CancellationToken);
         await WaitForPagesAsync(pages, 1);
         using var other = await browser.GetAsync(new Uri(web.GetCallbackUrl(), "/favicon.ico"), TestContext.Current.CancellationToken);
+        // Another site's name that points at this computer.
+        using var strange = new HttpRequestMessage(HttpMethod.Get, $"{web.GetCallbackUrl()}?code=strange") { Headers = { Host = "example.com" } };
+        using var refusal = await browser.SendAsync(strange, TestContext.Current.CancellationToken);
         var wasWaiting = !signingIn.IsCompleted;
         var text = await browser.GetStringAsync($"{web.GetCallbackUrl()}?code=c%2B1&state=s", TestContext.Current.CancellationToken);
         var result = await signingIn.WaitAsync(Limit, TestContext.Current.CancellationToken);
@@ -125,6 +128,7 @@ public class WebAuthenticatorTests
         pages.ShouldBe([page]);
         log.Entries.ShouldContain(entry => entry.Message == $"The sign-in page is {page.AbsoluteUri}");
         other.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        refusal.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
         wasWaiting.ShouldBeTrue();
         text.ShouldContain("You can close this tab.");
         (result.Get("code"), result.Get("state")).ShouldBe(("c+1", "s"));
@@ -169,12 +173,28 @@ public class WebAuthenticatorTests
 
         // Act
         var exception = await Should.ThrowAsync<ArgumentException>(
-            () => web.AuthenticateAsync(page, web.GetCallbackUrl(), TestContext.Current.CancellationToken));
+            () => web.AuthenticateAsync(page, web.GetCallbackUrl(), TestContext.Current.CancellationToken).WaitAsync(Limit, TestContext.Current.CancellationToken));
         _ = appleWeb.AuthenticateAsync(page, web.GetCallbackUrl(), TestContext.Current.CancellationToken);
 
         // Assert
         exception.Message.ShouldContain($"It needs {expected} in its address");
         appleWatch.Services.GetRequiredService<DialogService>().Current.ShouldNotBeNull();
+    }
+
+    [Fact]
+    public async Task WearOS_PageThatReturnsElsewhere_Throws()
+    {
+        // Arrange
+        await using var watch = await StartAsync();
+        var web = watch.Services.GetRequiredService<IWebAuthenticator>();
+        var page = new Uri($"https://login.example.com/authorize?{Pkce}&redirect_uri=com.example.app%3A%2Fsigned-in");
+
+        // Act
+        var exception = await Should.ThrowAsync<ArgumentException>(
+            () => web.AuthenticateAsync(page, web.GetCallbackUrl(), TestContext.Current.CancellationToken).WaitAsync(Limit, TestContext.Current.CancellationToken));
+
+        // Assert
+        exception.Message.ShouldContain("It needs redirect_uri=http://localhost:5291/signed-in in its address");
     }
 
     [Fact]
@@ -187,7 +207,7 @@ public class WebAuthenticatorTests
 
         // Act
         var exception = await Should.ThrowAsync<ArgumentException>(
-            () => web.AuthenticateAsync(CreatePage(web), other, TestContext.Current.CancellationToken));
+            () => web.AuthenticateAsync(CreatePage(web), other, TestContext.Current.CancellationToken).WaitAsync(Limit, TestContext.Current.CancellationToken));
 
         // Assert
         exception.Message.ShouldContain("only from http://localhost:5291/signed-in here, not from com.example.app:/signed-in");
