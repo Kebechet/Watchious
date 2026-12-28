@@ -81,6 +81,10 @@ public sealed class AppleSignInTests
         // Act
         await stop.CancelAsync();
         await Should.ThrowAsync<OperationCanceledException>(waiting.WaitAsync(Limit, TestContext.Current.CancellationToken));
+        using var stopAgain = new CancellationTokenSource();
+        var stopped = authenticator.AuthenticateAsync(cancellationToken: stopAgain.Token);
+        await stopAgain.CancelAsync();
+        await Should.ThrowAsync<OperationCanceledException>(stopped.WaitAsync(Limit, TestContext.Current.CancellationToken));
         var again = authenticator.AuthenticateAsync(cancellationToken: TestContext.Current.CancellationToken);
         _account.Answers.Single().SetResult(new AppleSignInResult { UserId = "sam" });
 

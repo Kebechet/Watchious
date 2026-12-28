@@ -54,6 +54,52 @@ public sealed class SampleSavedAccountsTests
     }
 
     [Fact]
+    public async Task AccessEndedOnTheOpenPage_SignsTheUserOut_AndAClosedPageHearsNothing()
+    {
+        // Arrange
+        var apple = new FakeAppleSignIn();
+        await using var watch = await StartAsync(WatchPlatform.watchOS, services => services.AddSingleton<IAppleSignInAuthenticator>(apple));
+        var storage = watch.Services.GetRequiredService<ISecureStorage>();
+
+        // Act
+        await SignInAsync();
+        apple.EndAccess();
+        await watch.WaitForAsync<Button>("Sign in with Apple", cancellationToken: TestContext.Current.CancellationToken);
+        var afterTheEnd = await storage.GetAsync("saved_accounts_apple_user");
+        await SignInAsync();
+        await watch.GoBackAsync();
+        apple.EndAccess();
+
+        // Assert
+        afterTheEnd.ShouldBeNull();
+        (await storage.GetAsync("saved_accounts_apple_user")).ShouldBe("apple-user");
+        apple.HasListener.ShouldBeFalse();
+
+        async Task SignInAsync()
+        {
+            await watch.Find<Button>("Sign in with Apple").TapAsync();
+            await watch.WaitForAsync("Signed in", cancellationToken: TestContext.Current.CancellationToken);
+        }
+    }
+
+    [Fact]
+    public async Task SignOut_TellsTheCredentialManager()
+    {
+        // Arrange
+        var credentials = new FakeCredentialManager();
+        await using var watch = await StartAsync(WatchPlatform.WearOS, services => services.AddSingleton<ICredentialManager>(credentials));
+
+        // Act
+        await watch.Find<Button>("Use a saved account").TapAsync();
+        await watch.WaitForAsync<Button>("Sign out", cancellationToken: TestContext.Current.CancellationToken);
+        await watch.Find<Button>("Sign out").TapAsync();
+        await watch.WaitForAsync<Button>("Use a saved account", cancellationToken: TestContext.Current.CancellationToken);
+
+        // Assert
+        credentials.Clears.ShouldBe(1);
+    }
+
+    [Fact]
     public async Task SavedPassword_SignsInOnWearOS()
     {
         // Arrange
@@ -90,5 +136,47 @@ public sealed class SampleSavedAccountsTests
     {
         return TestWatch.StartAsync(
             CounterApp.CreateWatchiousApp, new TestWatchOptions { Platform = platform, Route = Route, ConfigureServices = configure });
+    }
+
+    private sealed class FakeAppleSignIn : IAppleSignInAuthenticator
+    {
+        public event EventHandler? CredentialRevoked;
+
+        public bool IsSupported => true;
+
+        public bool HasListener => CredentialRevoked is not null;
+
+        public void EndAccess()
+        {
+            CredentialRevoked?.Invoke(this, EventArgs.Empty);
+        }
+
+        public Task<AppleSignInResult> AuthenticateAsync(AppleSignInOptions? options = null, CancellationToken cancellationToken = default)
+        {
+            return Task.FromResult(new AppleSignInResult { UserId = "apple-user" });
+        }
+
+        public Task<AppleCredentialState> GetCredentialStateAsync(string userId, CancellationToken cancellationToken = default)
+        {
+            return Task.FromResult(AppleCredentialState.Authorized);
+        }
+    }
+
+    private sealed class FakeCredentialManager : ICredentialManager
+    {
+        public bool IsSupported => true;
+
+        public int Clears { get; private set; }
+
+        public Task<CredentialAnswer> GetCredentialAsync(GetCredentialOptions options, CancellationToken cancellationToken = default)
+        {
+            return Task.FromResult(new CredentialAnswer(CredentialStatus.Chosen, new PasswordCredential("sam", "secret")));
+        }
+
+        public Task ClearCredentialStateAsync(CancellationToken cancellationToken = default)
+        {
+            Clears++;
+            return Task.CompletedTask;
+        }
     }
 }
