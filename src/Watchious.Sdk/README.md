@@ -55,8 +55,9 @@ Each of them reports C# that an Apple Watch can't run, such as JSON without a `J
 
 The SDK adds the Watchious packages of its own version itself: `Kebechet.Watchious.Controls`, the host of the watch
 (`Kebechet.Watchious.Hosts.WearOS` or `Kebechet.Watchious.Hosts.watchOS`) and `Kebechet.Watchious.Preview` for the
-preview. The optional packages, `Kebechet.Watchious.Messaging`, `Kebechet.Watchious.Health` and
-`Kebechet.Watchious.Push`, an app adds itself, at the SDK's version, `$(WatchiousVersion)`:
+preview. The optional packages, `Kebechet.Watchious.Messaging`, `Kebechet.Watchious.Health`, `Kebechet.Watchious.Push`,
+`Kebechet.Watchious.Glance` and `Kebechet.Watchious.ActivityRecognition`, an app adds itself, at the SDK's version,
+`$(WatchiousVersion)`:
 
 ```xml
 <ItemGroup>
@@ -240,7 +241,7 @@ What an app asks the watch for stands once in its project, for both platforms:
 |---|---|---|---|
 | `Location` | `IGeolocation`; `ICompass` on watchOS; routes of workouts (`Kebechet.Watchious.Health`) | `NSLocationWhenInUseUsageDescription` | `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION` |
 | `LocationAlways`, with `Location` | `Permissions.LocationAlways` | `NSLocationAlwaysAndWhenInUseUsageDescription` | `ACCESS_BACKGROUND_LOCATION` |
-| `Motion` | `IPedometer`; `IBarometer` and `IAltimeter` on watchOS | `NSMotionUsageDescription` | `ACTIVITY_RECOGNITION` |
+| `Motion` | `IPedometer`, `IActivityRecognition`; `IBarometer` and `IAltimeter` on watchOS | `NSMotionUsageDescription` | `ACTIVITY_RECOGNITION` |
 | `Microphone` | `Permissions.Microphone` | `NSMicrophoneUsageDescription` | `RECORD_AUDIO` |
 | `Bluetooth` | `Permissions.Bluetooth` | `NSBluetoothAlwaysUsageDescription` | `BLUETOOTH_CONNECT`, `BLUETOOTH_SCAN`; up to Android 11 `BLUETOOTH`, `BLUETOOTH_ADMIN` |
 | `HealthRead`, `HealthWrite` | `Kebechet.Watchious.Health` | `NSHealthShareUsageDescription`, `NSHealthUpdateUsageDescription` | the package brings them |
