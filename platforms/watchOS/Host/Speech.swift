@@ -35,7 +35,7 @@ final class WatchiousSpeech: NSObject, AVSpeechSynthesizerDelegate, @unchecked S
             utterance.volume = max(0, min(1, volume))
         }
         if rate >= 0 {
-            utterance.rate = Self.platformRate(rate)
+            utterance.rate = rate
         }
         WatchiousAudioSession.shared.queue.async { [self] in
             lock.lock()

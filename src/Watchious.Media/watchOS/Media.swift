@@ -513,7 +513,8 @@ private final class WatchiousMedia {
             type: .audio,
             duration: duration.map { .finite($0) } ?? (isLive ? .live : nil),
             artwork: item.artwork.map { address in
-                Artwork(id: address) { _ in
+                Artwork(id: address) { size in
+                    hostLog.error("PROBEART asked \(address, privacy: .public) \(size.width)")
                     let (data, _) = try await URLSession.shared.data(from: WatchiousMediaItem.url(address))
                     return try ArtworkRepresentation(data: data)
                 }
@@ -525,9 +526,9 @@ private final class WatchiousMedia {
             return
         }
         var commands: [MediaCommand] = [
-            .play { WatchiousMedia.shared.play() },
-            .pause { WatchiousMedia.shared.pause() },
-            .togglePlayPause { WatchiousMedia.shared.toggle() },
+            .play { hostLog.error("PROBECMD play"); WatchiousMedia.shared.play() },
+            .pause { hostLog.error("PROBECMD pause"); WatchiousMedia.shared.pause() },
+            .togglePlayPause { hostLog.error("PROBECMD toggle"); WatchiousMedia.shared.toggle() },
             .seekToPosition { position in WatchiousMedia.shared.seek(WatchiousMedia.shared.index, to: position) },
         ]
         if skipInterval > 0 {
@@ -537,8 +538,8 @@ private final class WatchiousMedia {
             ]
         } else {
             commands += [
-                .next { WatchiousMedia.shared.goToNext() }.enabled(nextIndex != nil),
-                .previous { WatchiousMedia.shared.goToPrevious() },
+                .next { hostLog.error("PROBECMD goToNext"); WatchiousMedia.shared.goToNext() }.enabled(nextIndex != nil),
+                .previous { hostLog.error("PROBECMD goToPrevious"); WatchiousMedia.shared.goToPrevious() },
             ]
         }
         nowPlaying.commands = commands

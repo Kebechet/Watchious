@@ -46,6 +46,7 @@ public static class CounterApp
         builder.Services.AddActivityRecognition();
         builder.Services.AddAudio();
         builder.Services.AddMediaPlayer();
+        Microsoft.Extensions.DependencyInjection.LoggingServiceCollectionExtensions.AddLogging(builder.Services, logging => logging.Services.AddSingleton<Microsoft.Extensions.Logging.ILoggerProvider, ProbeLogs>());
         builder.Services.AddBluetooth();
         builder.Services.AddMaps();
         builder.Services.AddPushNotifications();
