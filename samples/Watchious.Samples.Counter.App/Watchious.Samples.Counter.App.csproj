@@ -113,7 +113,7 @@
     <WatchiousControlWidget Include="sound" Language="ar" Title="الصوت" Description="الصوت أثناء التمرين." />
   </ItemGroup>
 
-  <!-- What Siri, the Shortcuts app and the Action button of an Apple Watch run (AddTap.cs, StartBreak.cs, StartRun.cs). -->
+  <!-- What Siri, the Shortcuts app and the Action button of an Apple Watch run (AddTap.cs, StartBreak.cs, StartRun.cs, and for a workout PauseWorkout.cs, ResumeWorkout.cs and MarkLap.cs). -->
   <ItemGroup>
     <WatchiousAppIntent Include="add_tap" Title="Add a tap" Description="Adds a tap to the count on the app's first page."
                         Phrases="Add a tap in {app};Add a tap to {app}" Icon="Plus" />
@@ -125,11 +125,20 @@
     <WatchiousAppIntent Include="start_break" Language="sk" Title="Začať prestávku" Description="Začne päťminútovú prestávku."
                         Phrases="Začni prestávku v aplikácii {app}" />
     <WatchiousAppIntent Include="start_break" Language="ar" Title="بدء استراحة" Description="يبدأ استراحة مدتها خمس دقائق." Phrases="ابدأ استراحة في {app}" />
-    <WatchiousAppIntent Include="start_run" Title="Start run" Description="Opens the app, and records a run." OpensApp="true"
+    <WatchiousAppIntent Include="start_run" Title="Start run" Description="Opens the app, and records a run." OpensApp="true" ActionButton="StartWorkout"
                         Phrases="Start a run in {app};Start a run with {app}" Icon="Run" />
     <WatchiousAppIntent Include="start_run" Language="sk" Title="Začať beh" Description="Otvorí aplikáciu a zaznamená beh."
                         Phrases="Začni beh v aplikácii {app};Začni beh s aplikáciou {app}" />
     <WatchiousAppIntent Include="start_run" Language="ar" Title="بدء الجري" Description="يفتح التطبيق ويسجل الجري." Phrases="ابدأ الجري في {app};ابدأ الجري مع {app}" />
+    <WatchiousAppIntent Include="pause_workout" Title="Pause workout" ActionButton="PauseWorkout" />
+    <WatchiousAppIntent Include="pause_workout" Language="sk" Title="Pozastaviť tréning" />
+    <WatchiousAppIntent Include="pause_workout" Language="ar" Title="إيقاف التمرين مؤقتًا" />
+    <WatchiousAppIntent Include="resume_workout" Title="Resume workout" ActionButton="ResumeWorkout" />
+    <WatchiousAppIntent Include="resume_workout" Language="sk" Title="Pokračovať v tréningu" />
+    <WatchiousAppIntent Include="resume_workout" Language="ar" Title="استئناف التمرين" />
+    <WatchiousAppIntent Include="mark_lap" Title="Mark lap" Description="Ends a lap of the workout." />
+    <WatchiousAppIntent Include="mark_lap" Language="sk" Title="Ukončiť kolo" Description="Ukončí kolo tréningu a začne ďalšie." />
+    <WatchiousAppIntent Include="mark_lap" Language="ar" Title="إنهاء اللفة" Description="ينهي لفة من التمرين." />
   </ItemGroup>
 
   <!-- The app's name in the other languages of its texts (Watchious.Samples.Counter, Resources). -->

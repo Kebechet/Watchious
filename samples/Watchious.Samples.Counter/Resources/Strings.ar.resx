@@ -42,6 +42,12 @@
   <data name="RunNotStarted" xml:space="preserve">
     <value>لم يبدأ الجري. جرّب ذلك في صفحة التمرين.</value>
   </data>
+  <data name="NoWorkout" xml:space="preserve">
+    <value>لا يوجد تمرين جارٍ الآن.</value>
+  </data>
+  <data name="LapMarked" xml:space="preserve">
+    <value>انتهت اللفة {0}.</value>
+  </data>
   <data name="OfGoal" xml:space="preserve">
     <value>من {0}</value>
   </data>

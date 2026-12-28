@@ -58,6 +58,71 @@ public sealed class AppIntentFilesTests : IDisposable
     }
 
     [Fact]
+    public void WorkoutsForTheActionButton_AreOneIntentMore_WhichRunsThem()
+    {
+        // Act
+        var problems = Write(
+            "start_run\t\tStart run\tRecords a \"run\".\tStart a run with {app}\tRun\t\ttrue\tStartWorkout",
+            "repeat\t\tRepeat it\t\t\t\t\tTrue\tStartWorkout",
+            "mark_lap\t\tMark lap",
+            "hold\t\tHold\t\t\t\t\t\tPauseWorkout",
+            "go_on\t\tGo on\t\t\t\t\t\tResumeWorkout");
+
+        // Assert
+        problems.ShouldBeEmpty();
+        var swift = Read("AppIntents.g.swift");
+        swift.ShouldContain("struct AppIntent_start_run: AppIntent {");
+        swift.ShouldContain("struct AppIntent_mark_lap: AppIntent {");
+        swift.ShouldContain("struct AppIntent_hold: PauseWorkoutIntent {");
+        swift.ShouldContain("struct AppIntent_go_on: ResumeWorkoutIntent {");
+        swift.ShouldContain("""
+            enum WatchiousWorkoutStyle: String, AppEnum {
+                case workout_start_run = "start_run"
+                case workout_repeat = "repeat"
+
+                static let typeDisplayRepresentation = TypeDisplayRepresentation(name: LocalizedStringResource("start_run.title", defaultValue: "Start run", table: "WatchiousAppIntents"))
+                static let caseDisplayRepresentations: [WatchiousWorkoutStyle: DisplayRepresentation] = [
+                    .workout_start_run: DisplayRepresentation(title: LocalizedStringResource("start_run.title", defaultValue: "Start run", table: "WatchiousAppIntents"), subtitle: LocalizedStringResource("start_run.description", defaultValue: "Records a \"run\".", table: "WatchiousAppIntents")),
+                    .workout_repeat: DisplayRepresentation(title: LocalizedStringResource("repeat.title", defaultValue: "Repeat it", table: "WatchiousAppIntents")),
+                ]
+            }
+
+            struct WatchiousStartWorkout: StartWorkoutIntent {
+                static let title = LocalizedStringResource("start_run.title", defaultValue: "Start run", table: "WatchiousAppIntents")
+                static let supportedModes: IntentModes = .foreground(.immediate)
+                static let allowedExecutionTargets: IntentExecutionTargets = .main
+                static var suggestedWorkouts: [WatchiousStartWorkout] {
+                    [WatchiousStartWorkout(style: .workout_start_run), WatchiousStartWorkout(style: .workout_repeat)]
+                }
+            """.ReplaceLineEndings("\n"));
+        swift.ShouldContain("    init() {\n        workoutStyle = .workout_start_run\n    }\n");
+        swift.ShouldContain("        _ = try await performWatchiousAppIntent(workoutStyle.rawValue)\n        return .result()\n");
+        swift.ShouldContain("""
+                    switch id {
+                    case "start_run": try await WatchiousStartWorkout().donate(result: .result(actionButtonIntent: AppIntent_start_run()))
+                    case "repeat": try await WatchiousStartWorkout().donate(result: .result(actionButtonIntent: AppIntent_repeat()))
+                    case "mark_lap": try await WatchiousStartWorkout().donate(result: .result(actionButtonIntent: AppIntent_mark_lap()))
+                    case "hold": try await WatchiousStartWorkout().donate(result: .result(actionButtonIntent: AppIntent_hold()))
+                    case "go_on": try await WatchiousStartWorkout().donate(result: .result(actionButtonIntent: AppIntent_go_on()))
+                    default: break
+                    }
+            """.ReplaceLineEndings("\n"));
+    }
+
+    [Fact]
+    public void ProjectWithoutAWorkoutForTheActionButton_HasNothingOfIt()
+    {
+        // Act
+        Write("start_run\t\tStart run\t\t\t\t\ttrue", "hold\t\tHold\t\t\t\t\t\tPauseWorkout", "go_on\t\tGo on\t\t\t\t\t\tResumeWorkout");
+
+        // Assert
+        var swift = Read("AppIntents.g.swift");
+        swift.ShouldNotContain("StartWorkout");
+        swift.ShouldNotContain("WatchiousActionButton");
+        swift.ShouldContain("struct AppIntent_hold: PauseWorkoutIntent {");
+    }
+
+    [Fact]
     public void Swift_WithoutAnyPhrases_HasNoShortcuts_SoThatTheAppCanHaveItsOwn()
     {
         // Act
@@ -117,6 +182,12 @@ public sealed class AppIntentFilesTests : IDisposable
     [InlineData("run\t\tRun|run\t\tAgain", "Two WatchiousAppIntent items without a Language have the id run.")]
     [InlineData("run\t\tRun|run\tsk\tBeh|run\tsk\tBeh", "Two WatchiousAppIntent items with the Language sk have the id run.")]
     [InlineData("run\tsk\tBeh", "The WatchiousAppIntent run has only texts for a Language.")]
+    [InlineData("run\t\tRun\t\t\t\t\ttrue\tstart", "The WatchiousAppIntent run has the ActionButton start. It must be StartWorkout, PauseWorkout or ResumeWorkout.")]
+    [InlineData("run\t\tRun\t\t\t\t\t\tStartWorkout", "The WatchiousAppIntent run starts a workout for the Action button, which opens the app, so it needs OpensApp=\"true\".")]
+    [InlineData("run\t\tRun\t\t\t\t\tfalse\tStartWorkout", "The WatchiousAppIntent run starts a workout for the Action button, which opens the app, so it needs OpensApp=\"true\".")]
+    [InlineData("hold\t\tHold\t\t\t\t\t\tPauseWorkout", "1 WatchiousAppIntent items have the ActionButton PauseWorkout and 0 ResumeWorkout.")]
+    [InlineData("on\t\tOn\t\t\t\t\t\tResumeWorkout", "0 WatchiousAppIntent items have the ActionButton PauseWorkout and 1 ResumeWorkout.")]
+    [InlineData("a\t\tA\t\t\t\t\t\tPauseWorkout|b\t\tB\t\t\t\t\t\tPauseWorkout|c\t\tC\t\t\t\t\t\tResumeWorkout", "2 WatchiousAppIntent items have the ActionButton PauseWorkout and 1 ResumeWorkout.")]
     [InlineData("run\t\tRun\t\tRun with {app}\tRun|run\tsk\tBeh\t\tBeh v {app};Bež v {app}", "The WatchiousAppIntent run has 2 Phrases for sk and 1 without a Language.")]
     public void Mistake_IsAnErrorOfTheProject(string items, string expected)
     {

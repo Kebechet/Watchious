@@ -47,6 +47,10 @@ public sealed class AddWater(Water water) : IAppIntent
 builder.AddAppIntent<AddWater>("add_water");
 ```
 
+One with `OpensApp="true" ActionButton="StartWorkout"` is also a workout for the Action button of an Apple Watch Ultra, and `IActionButton`
+says what the next press does.
+
 ## More
 
-[Siri and Shortcuts](https://github.com/Kebechet/Watchious/blob/main/docs/system-integration.md#siri-and-shortcuts).
+[Siri and Shortcuts](https://github.com/Kebechet/Watchious/blob/main/docs/system-integration.md#siri-and-shortcuts), and
+[workouts on the Action button](https://github.com/Kebechet/Watchious/blob/main/docs/system-integration.md#workouts-on-the-action-button).

@@ -1,9 +1,11 @@
 @page "/workout"
 @using System.Globalization
+@using Watchious.AppIntents
 @implements IDisposable
 @inject IHealthService Health
 @inject IPreferences Preferences
 @inject IHaptics Haptics
+@inject IActionButton ActionButton
 
 <List>
     <Label Style="TextStyle.Headline" IsHeading="true">Workout</Label>
@@ -189,14 +191,15 @@
         await RunAsync(() => StartSelectedAsync(true));
     }
 
-    private Task StartSelectedAsync(bool replaceOtherAppsWorkout)
+    private async Task StartSelectedAsync(bool replaceOtherAppsWorkout)
     {
         var activity = activities[selectedActivity];
         var options = activity.Options with { ReplaceOtherAppsWorkout = replaceOtherAppsWorkout, MirrorToPhone = true };
         positionCount = 0;
         heartRates.Clear();
         laps = [];
-        return Health.Activity.Start(activity.Type, activity.Name, options);
+        await Health.Activity.Start(activity.Type, activity.Name, options);
+        await ActionButton.SetNextActionAsync(MarkLap.Id);
     }
 
     private async Task PauseOrResumeAsync()

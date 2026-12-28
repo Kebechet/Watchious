@@ -21,6 +21,7 @@ internal static class AppIntentsFiles
 
                 {string.Join('\n', settings.Declarations.Select(intent => CreateIntent(intent, isInApp: true)))}
                 {CreateShortcuts(settings, shortcuts)}
+                {ActionButtonFiles.Create(settings.Declarations.ToList())}
                 """,
         };
         foreach (var language in settings.Languages)
@@ -43,7 +44,7 @@ internal static class AppIntentsFiles
         var description = intent.Description is null ? "nil" : $"IntentDescription({TextOf(intent, "description", intent.Description)})";
         var opensApp = intent.OpensApp is not null && bool.Parse(intent.OpensApp);
         return $$"""
-            struct {{TypeNameOf(intent.Id)}}: AppIntent {
+            struct {{TypeNameOf(intent.Id)}}: {{ActionButtonFiles.ProtocolOf(intent)}} {
                 static let persistentIdentifier = "{{intent.Id}}"
                 static let title = {{TextOf(intent, "title", intent.Title!)}}
                 static let description: IntentDescription? = {{description}}
@@ -87,7 +88,7 @@ internal static class AppIntentsFiles
         return $"AppIntent_{id}";
     }
 
-    private static string TextOf(AppIntentItem intent, string name, string text)
+    internal static string TextOf(AppIntentItem intent, string name, string text)
     {
         return $"LocalizedStringResource(\"{intent.Id}.{name}\", defaultValue: \"{Escape(text)}\", table: \"{TextTable}\")";
     }
