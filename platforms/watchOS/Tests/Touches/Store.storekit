@@ -1,0 +1,84 @@
+{
+  "identifier": "6D0A1B2C",
+  "nonRenewingSubscriptions": [],
+  "products": [
+    {
+      "displayPrice": "1.99",
+      "familyShareable": false,
+      "internalID": "6500000001",
+      "localizations": [
+        {
+          "description": "A coffee for the developer",
+          "displayName": "A coffee",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "coffee",
+      "referenceName": "Coffee",
+      "type": "Consumable"
+    }
+  ],
+  "settings": {
+    "_locale": "en_US",
+    "_storefront": "USA"
+  },
+  "subscriptionGroups": [
+    {
+      "id": "21500001",
+      "localizations": [],
+      "name": "Plus",
+      "subscriptions": [
+        {
+          "adHocOffers": [],
+          "codeOffers": [],
+          "displayPrice": "19.99",
+          "familyShareable": false,
+          "groupNumber": 1,
+          "internalID": "6500000002",
+          "introductoryOffer": {
+            "internalID": "6500000004",
+            "paymentMode": "free",
+            "subscriptionPeriod": "P1W"
+          },
+          "localizations": [
+            {
+              "description": "Plus, a year",
+              "displayName": "Plus, a year",
+              "locale": "en_US"
+            }
+          ],
+          "productID": "plus.yearly",
+          "recurringSubscriptionPeriod": "P1Y",
+          "referenceName": "Yearly",
+          "subscriptionGroupID": "21500001",
+          "type": "RecurringSubscription"
+        },
+        {
+          "adHocOffers": [],
+          "codeOffers": [],
+          "displayPrice": "2.99",
+          "familyShareable": false,
+          "groupNumber": 1,
+          "internalID": "6500000003",
+          "introductoryOffer": null,
+          "localizations": [
+            {
+              "description": "Plus, a month",
+              "displayName": "Plus, a month",
+              "locale": "en_US"
+            }
+          ],
+          "productID": "plus.monthly",
+          "recurringSubscriptionPeriod": "P1M",
+          "referenceName": "Monthly",
+          "subscriptionGroupID": "21500001",
+          "type": "RecurringSubscription"
+        }
+      ]
+    }
+  ],
+  "version": {
+    "major": 3,
+    "minor": 0
+  }
+}

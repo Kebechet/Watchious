@@ -29,6 +29,8 @@ for _ in $(seq 30); do
     [ ! -s "$work/widgets.log" ] || break
     sleep 1
 done
+xcrun simctl spawn "$watch" log stream --style compact --predicate '(process == "storekitd") OR (process CONTAINS "Counter" AND (subsystem CONTAINS "watchious" OR subsystem CONTAINS[c] "storekit" OR messageType == error OR messageType == fault)) OR (process CONTAINS "Touches" AND subsystem CONTAINS[c] "storekit")' > "$2/touchlog.txt" 2>&1 &
+sleep 3
 xcrun simctl install "$watch" "$app"
 
 # xcodebuild refuses a result that is there already.
