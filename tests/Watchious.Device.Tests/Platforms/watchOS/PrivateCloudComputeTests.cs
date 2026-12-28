@@ -25,8 +25,9 @@ public sealed partial class PrivateCloudComputeTests
         // Act
         var answers = await AskAsync("count");
 
-        // Assert
-        Assert.Equal("one", answers[0].Text);
+        // Assert: Apple's framework may put several parts of the model into one.
+        Assert.StartsWith("one", answers[0].Text);
+        Assert.NotEqual("one two three", answers[0].Text);
         Assert.Equal("one two three", answers[^1].Text);
         Assert.Equal(new ModelUsage(12, 4, 5, 2), answers[^1].Usage);
     }
@@ -97,13 +98,14 @@ public sealed partial class PrivateCloudComputeTests
         // Arrange
         using var cancellation = new CancellationTokenSource();
         var answers = _model.AskAsync(CreateRequest("wait"), cancellation.Token).GetAsyncEnumerator();
-        await answers.MoveNextAsync();
+        var firstAnswer = answers.MoveNextAsync().AsTask();
+        await Eventually.IsTrueAsync(() => IsFakeModelWaiting() != 0);
 
         // Act
         await cancellation.CancelAsync();
 
         // Assert
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(async () => await answers.MoveNextAsync());
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => firstAnswer);
         await answers.DisposeAsync();
         await Eventually.IsTrueAsync(() => WasFakeModelCancelled() != 0);
     }
@@ -131,6 +133,9 @@ public sealed partial class PrivateCloudComputeTests
 
     [LibraryImport("__Internal", EntryPoint = "watchious_tests_ask_model", StringMarshalling = StringMarshalling.Utf8)]
     private static partial void AskFakeModel(string request, long question);
+
+    [LibraryImport("__Internal", EntryPoint = "watchious_tests_is_model_waiting")]
+    private static partial int IsFakeModelWaiting();
 
     [LibraryImport("__Internal", EntryPoint = "watchious_tests_was_model_cancelled")]
     private static partial int WasFakeModelCancelled();
