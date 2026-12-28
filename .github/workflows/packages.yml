@@ -94,6 +94,11 @@ jobs:
         run: ./gradlew --console=plain :host:testDebugUnitTest :glance:testDebugUnitTest :maps:testDebugUnitTest
         working-directory: platforms/WearOS
 
+      # Calls that Wear OS 3 doesn't have (platforms/WearOS/build.gradle.kts).
+      - name: Check the Wear OS code against Android 11
+        run: ./gradlew --console=plain lintRelease
+        working-directory: platforms/WearOS
+
       - name: Upload the pictures of the sample's pages
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v7
