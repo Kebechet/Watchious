@@ -229,6 +229,7 @@ public sealed class GlanceCardTests
         await watch.Find<Button>("+1").TapAsync();
         await GlanceFakes.WaitUntilAsync(() => ReadCards()?[0].ValueText?.Text == "1");
         var taps = ReadCards()!;
+        var withoutABreak = GlanceCardData.Read(watchFace.Cards[TodayCard.Id])!;
         await watch.Services.GetRequiredService<INavigation>().GoToAsync("/break");
         await (await watch.WaitForAsync<Button>("5 min")).TapAsync();
         await GlanceFakes.WaitUntilAsync(() => ReadCards()?.Count == 2);
@@ -240,6 +241,7 @@ public sealed class GlanceCardTests
         taps[0].Buttons!.Select(button => button.Route).ShouldBe(["/summary/1", "/break"]);
         pause[0].Title.Text.ShouldBe("Break");
         pause[0].Body!.End.ShouldBe(pause[1].Start);
+        withoutABreak.RelevantWhen.ShouldBeNull();
         relevance.Kind.ShouldBe("time");
         relevance.Priority.ShouldBe("high");
         relevance.End.ShouldBe(pause[1].Start);
