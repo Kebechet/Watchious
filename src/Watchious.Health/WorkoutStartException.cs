@@ -35,6 +35,12 @@ public enum WorkoutStartError
     /// The watch has no positions for this activity type: WorkoutCapabilities.GetMetrics has no WorkoutMetric.Route.
     /// </summary>
     RouteNotSupported,
+
+    /// <summary>
+    /// The watch can't pause this activity type by itself (WorkoutOptions.PauseAutomatically), an Apple Watch none:
+    /// WorkoutCapabilities.CanPauseAutomatically tells.
+    /// </summary>
+    AutomaticPauseNotSupported,
 }
 
 /// <summary>The watch didn't start the workout.</summary>
@@ -68,6 +74,13 @@ public sealed class WorkoutStartException : Exception
         return new WorkoutStartException(
             WorkoutStartError.RouteNotSupported,
             $"This watch has no positions for {activityType}. Start without {nameof(WorkoutOptions.RecordRoute)}; {nameof(IHealthWorkoutService.GetCapabilities)} tells for which types it has {nameof(WorkoutMetric)}.{nameof(WorkoutMetric.Route)}.");
+    }
+
+    internal static WorkoutStartException ForAutomaticPause(ActivityType activityType)
+    {
+        return new WorkoutStartException(
+            WorkoutStartError.AutomaticPauseNotSupported,
+            $"This watch can't pause {activityType} by itself. Start without {nameof(WorkoutOptions.PauseAutomatically)}; {nameof(WorkoutCapabilities)}.{nameof(WorkoutCapabilities.CanPauseAutomatically)} tells for which types it can.");
     }
 
     internal static WorkoutStartException ForActivityType(ActivityType activityType)

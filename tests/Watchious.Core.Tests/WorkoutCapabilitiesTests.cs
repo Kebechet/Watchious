@@ -7,16 +7,16 @@ namespace Watchious.Core.Tests;
 
 public class WorkoutCapabilitiesTests
 {
-    private static readonly IReadOnlyCollection<WorkoutMetric> HeartRate = [WorkoutMetric.HeartRate];
+    private static readonly WatchExercise HeartRate = new([WorkoutMetric.HeartRate]);
 
     [Fact]
     public void GetCapabilities_OnWearOS_HasWhatTheWatchHas()
     {
         // Arrange
-        var watch = new Dictionary<ExerciseType, IReadOnlyCollection<WorkoutMetric>>
+        var watch = new Dictionary<ExerciseType, WatchExercise>
         {
-            [ExerciseType.Running] = HeartRate,
-            [ExerciseType.RowingMachine] = [],
+            [ExerciseType.Running] = HeartRate with { CanPauseAutomatically = true },
+            [ExerciseType.RowingMachine] = new([]),
         };
 
         // Act
@@ -29,6 +29,8 @@ public class WorkoutCapabilitiesTests
         capabilities.GetMetrics(ActivityType.Running).ShouldBe([WorkoutMetric.HeartRate]);
         capabilities.GetMetrics(ActivityType.Rowing).ShouldBeEmpty();
         capabilities.GetMetrics(ActivityType.Tennis).ShouldBeEmpty();
+        capabilities.CanPauseAutomatically(ActivityType.Running).ShouldBeTrue();
+        capabilities.CanPauseAutomatically(ActivityType.Rowing).ShouldBeFalse();
     }
 
     [Theory]
@@ -39,7 +41,7 @@ public class WorkoutCapabilitiesTests
         // Arrange
         var swim = isPool ? Swim.Pool(25) : Swim.OpenWater;
         var expected = isPool ? ExerciseType.SwimmingPool : ExerciseType.SwimmingOpenWater;
-        var watch = new Dictionary<ExerciseType, IReadOnlyCollection<WorkoutMetric>>
+        var watch = new Dictionary<ExerciseType, WatchExercise>
         {
             [ExerciseType.SwimmingPool] = HeartRate,
             [ExerciseType.SwimmingOpenWater] = HeartRate,
@@ -59,8 +61,8 @@ public class WorkoutCapabilitiesTests
     public void Find_TakesTheFirstExerciseTypeThatTheWatchHas()
     {
         // Arrange
-        var both = new Dictionary<ExerciseType, IReadOnlyCollection<WorkoutMetric>> { [ExerciseType.RowingMachine] = HeartRate, [ExerciseType.Rowing] = HeartRate };
-        var one = new Dictionary<ExerciseType, IReadOnlyCollection<WorkoutMetric>> { [ExerciseType.RowingMachine] = HeartRate };
+        var both = new Dictionary<ExerciseType, WatchExercise> { [ExerciseType.RowingMachine] = HeartRate, [ExerciseType.Rowing] = HeartRate };
+        var one = new Dictionary<ExerciseType, WatchExercise> { [ExerciseType.RowingMachine] = HeartRate };
 
         // Act
         var rowing = ExerciseTypes.Find(ActivityType.Rowing, WorkoutOptions.Default, both);
@@ -123,7 +125,7 @@ public class WorkoutCapabilitiesTests
     {
         // Arrange
         var watch = new[] { ExerciseType.Running, ExerciseType.RunningTreadmill, ExerciseType.Biking, ExerciseType.BikingStationary, ExerciseType.Rowing, ExerciseType.Tennis }
-            .ToDictionary(type => type, IReadOnlyCollection<WorkoutMetric> (_) => [WorkoutMetric.HeartRate]);
+            .ToDictionary(type => type, _ => HeartRate);
 
         // Act
         var exerciseType = ExerciseTypes.Find(activityType, new WorkoutOptions { Place = place }, watch);

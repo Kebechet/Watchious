@@ -157,7 +157,7 @@ internal sealed class WearOSHealthBackend(
             EnsureRouteAllowed();
         }
 
-        IReadOnlyDictionary<ExerciseType, IReadOnlyCollection<WorkoutMetric>> exerciseTypes;
+        IReadOnlyDictionary<ExerciseType, WatchExercise> exerciseTypes;
         try
         {
             exerciseTypes = await GetExerciseTypesAsync();
@@ -174,7 +174,13 @@ internal sealed class WearOSHealthBackend(
         }
 
         // Health Services refuses an exercise with a metric that the user didn't allow, and Google's guide says to leave it out.
-        var metrics = exerciseTypes[exerciseType.Value].ToHashSet();
+        var exercise = exerciseTypes[exerciseType.Value];
+        if (options.PauseAutomatically && !exercise.CanPauseAutomatically)
+        {
+            throw WorkoutStartException.ForAutomaticPause(activityType);
+        }
+
+        var metrics = exercise.Metrics.ToHashSet();
         if (options.RecordRoute && !metrics.Contains(WorkoutMetric.Route))
         {
             throw WorkoutStartException.ForRoute(activityType);
@@ -204,6 +210,10 @@ internal sealed class WearOSHealthBackend(
             (int)exerciseType.Value,
             metrics.Aggregate(0, (bits, metric) => bits | 1 << (int)metric),
             (float)(options.Swim?.PoolLengthMeters ?? 0),
+            options.PauseAutomatically,
+            [.. options.Goals.Select(goal => (int)goal.Kind)],
+            [.. options.Goals.Select(goal => goal.Value)],
+            [.. options.Goals.Select(goal => goal.IsRepeated)],
             options.ReplaceOtherAppsWorkout,
             this,
             new StartCallback(result));
@@ -225,6 +235,13 @@ internal sealed class WearOSHealthBackend(
         {
             throw WorkoutStartException.ForLocationTurnedOff();
         }
+    }
+
+    public Task<LapSummary?> MarkLapAsync()
+    {
+        var result = new TaskCompletionSource<LapSummary?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _healthServices.MarkLap(new LapCallback(result, logger));
+        return result.Task;
     }
 
     public Task PauseWorkoutAsync()
@@ -335,10 +352,9 @@ internal sealed class WearOSHealthBackend(
         return isGranted ? HealthPermissionStatus.Granted : HealthPermissionStatus.Denied;
     }
 
-    private async Task<IReadOnlyDictionary<ExerciseType, IReadOnlyCollection<WorkoutMetric>>> GetExerciseTypesAsync()
+    private async Task<IReadOnlyDictionary<ExerciseType, WatchExercise>> GetExerciseTypesAsync()
     {
-        var result = new TaskCompletionSource<IReadOnlyDictionary<ExerciseType, IReadOnlyCollection<WorkoutMetric>>>(
-            TaskCreationOptions.RunContinuationsAsynchronously);
+        var result = new TaskCompletionSource<IReadOnlyDictionary<ExerciseType, WatchExercise>>(TaskCreationOptions.RunContinuationsAsynchronously);
         _healthServices.GetCapabilities(new CapabilitiesCallback(result));
         return await result.Task;
     }
@@ -384,6 +400,34 @@ internal sealed class WearOSHealthBackend(
         }
     }
 
+    private sealed class LapCallback(TaskCompletionSource<LapSummary?> result, ILogger logger)
+        : Java.Lang.Object, WatchiousHealthServices.ILapCallback
+    {
+        public void OnLapEnded(
+            long endEpochMilliseconds, double distance, double energyBurned, double averageHeartRate, double maxHeartRate, double minHeartRate)
+        {
+            result.TrySetResult(new LapSummary(
+                DateTimeOffset.FromUnixTimeMilliseconds(endEpochMilliseconds),
+                ToKnown(distance),
+                ToKnown(energyBurned),
+                ToKnown(averageHeartRate),
+                ToKnown(maxHeartRate),
+                ToKnown(minHeartRate)));
+        }
+
+        // Not every exercise type has laps, and Health Services doesn't tell which do.
+        public void OnFailed(string error)
+        {
+            logger.LogDebug("Health Services has no laps in this workout: {Error}", error);
+            result.TrySetResult(null);
+        }
+
+        private static double? ToKnown(double value)
+        {
+            return double.IsNaN(value) ? null : value;
+        }
+    }
+
     private sealed class RecoveryCallback(TaskCompletionSource<bool> result)
         : Java.Lang.Object, WatchiousHealthServices.IRecoveryCallback
     {
@@ -393,16 +437,16 @@ internal sealed class WearOSHealthBackend(
         }
     }
 
-    private sealed class CapabilitiesCallback(TaskCompletionSource<IReadOnlyDictionary<ExerciseType, IReadOnlyCollection<WorkoutMetric>>> result)
+    private sealed class CapabilitiesCallback(TaskCompletionSource<IReadOnlyDictionary<ExerciseType, WatchExercise>> result)
         : Java.Lang.Object, WatchiousHealthServices.ICapabilitiesCallback
     {
         private static readonly WorkoutMetric[] Metrics = Enum.GetValues<WorkoutMetric>();
 
-        public void OnCapabilities(int[] exerciseTypes, int[] metrics)
+        public void OnCapabilities(int[] exerciseTypes, int[] metrics, bool[] canPauseAutomatically)
         {
-            result.TrySetResult(exerciseTypes.Zip(metrics).ToDictionary(
-                pair => (ExerciseType)pair.First,
-                IReadOnlyCollection<WorkoutMetric> (pair) => [.. Metrics.Where(metric => (pair.Second & 1 << (int)metric) != 0)]));
+            result.TrySetResult(exerciseTypes.Zip(metrics, canPauseAutomatically).ToDictionary(
+                exercise => (ExerciseType)exercise.First,
+                exercise => new WatchExercise([.. Metrics.Where(metric => (exercise.Second & 1 << (int)metric) != 0)], exercise.Third)));
         }
 
         public void OnFailed(string error)

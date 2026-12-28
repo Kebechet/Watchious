@@ -82,6 +82,70 @@ public sealed class SimulatedHealthTests : IDisposable
     }
 
     [Fact]
+    public async Task Workout_ThatPausesAutomatically_RunsOnlyWhileTheUserMoves()
+    {
+        // Arrange
+        var watch = CreateWatch(nameof(PreviewPlatform.WearOS), new() { Speed = 18 });
+        var health = CreateHealth(watch);
+        await AskAsync(health);
+        await health.Activity.Start(ActivityType.Running, options: new WorkoutOptions { PauseAutomatically = true });
+        Advance(seconds: 10);
+
+        // Act
+        watch.Settings = watch.Settings with { Speed = 0 };
+        Advance(seconds: 20);
+        var isPaused = await health.Activity.IsPaused();
+        watch.Settings = watch.Settings with { Speed = 18 };
+        Advance(seconds: 10);
+        var isPausedAfterwards = await health.Activity.IsPaused();
+        var lap = await health.Activity.MarkLap();
+
+        // Assert
+        isPaused.ShouldBeTrue();
+        isPausedAfterwards.ShouldBeFalse();
+        lap.ActiveDuration.TotalSeconds.ShouldBe(20, 2);
+        (lap.EndTime - lap.StartTime).ShouldBe(TimeSpan.FromSeconds(40));
+        lap.Distance!.Value.ShouldBe(100, 10);
+    }
+
+    [Fact]
+    public async Task Workout_ThatTheUserPaused_IsNotResumedAutomatically()
+    {
+        // Arrange
+        var health = CreateHealth(CreateWatch(nameof(PreviewPlatform.WearOS), new() { Speed = 18 }));
+        await AskAsync(health);
+        await health.Activity.Start(ActivityType.Running, options: new WorkoutOptions { PauseAutomatically = true });
+
+        // Act
+        await health.Activity.Pause();
+        Advance(seconds: 10);
+        var isPaused = await health.Activity.IsPaused();
+
+        // Assert
+        isPaused.ShouldBeTrue();
+    }
+
+    [Theory]
+    [InlineData(nameof(PreviewPlatform.watchOS), nameof(ActivityType.Running))]
+    [InlineData(nameof(PreviewPlatform.WearOS), nameof(ActivityType.Yoga))]
+    public async Task Start_WithAnAutomaticPauseThatTheWatchDoesNotHave_Throws(string platform, string activityType)
+    {
+        // Arrange
+        var health = CreateHealth(CreateWatch(platform, new()));
+        await AskAsync(health);
+        var type = Enum.Parse<ActivityType>(activityType);
+
+        // Act
+        var capabilities = await health.Activity.GetCapabilities();
+        var exception = await Should.ThrowAsync<WorkoutStartException>(
+            () => health.Activity.Start(type, options: new WorkoutOptions { PauseAutomatically = true }));
+
+        // Assert
+        capabilities.CanPauseAutomatically(type).ShouldBeFalse();
+        exception.Error.ShouldBe(WorkoutStartError.AutomaticPauseNotSupported);
+    }
+
+    [Fact]
     public async Task Workout_WithItsRoute_FollowsThePagesRoute()
     {
         // Arrange

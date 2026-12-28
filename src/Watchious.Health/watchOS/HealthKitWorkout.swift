@@ -87,6 +87,10 @@ final class WatchiousWorkout: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutB
     private var builder: HKLiveWorkoutBuilder?
     private var features: WorkoutFeatures = .save
     private var isEnding = false
+    // When the last lap ended, if the app marked any.
+    private var lapEnd: Date?
+    // Tells its laps from the segments that anyone else adds to the workout.
+    private let lapKey = "WatchiousLap"
     // Why the session failed. HealthKit tells it around the time that it says that the session ended, in either order.
     private var failure: WorkoutEndReason?
     // While C# waits for the start: HealthKit accepts one that it then refuses, so it is over when the session runs.
@@ -163,6 +167,7 @@ final class WatchiousWorkout: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutB
             self.session = session
             self.builder = builder
             self.features = features
+            lapEnd = nil
             failure = nil
             pendingStart = (token, false, false)
             if features.contains(.mirror) {
@@ -244,6 +249,7 @@ final class WatchiousWorkout: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutB
                     self.session = recovered
                     self.builder = builder
                     self.features = features
+                    self.lapEnd = builder.workoutEvents.last { $0.metadata?[self.lapKey] != nil }?.dateInterval.end
                     self.failure = nil
                     if features.contains(.mirror) {
                         self.mirror(recovered)
@@ -276,6 +282,29 @@ final class WatchiousWorkout: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutB
         session.sendToRemoteWorkoutSession(data: data) { _, _ in }
     }
 
+    func markLap(token: Int64) {
+        guard let builder, !isEnding else {
+            complete(token, nil)
+            return
+        }
+        addLap(builder, Date()) { self.complete(token, $0) }
+    }
+
+    // A segment, since HealthKit's laps are all equally long, such as the ones of a pool, which it counts itself:
+    // https://developer.apple.com/documentation/healthkit/hkworkouteventtype/lap
+    private func addLap(_ builder: HKLiveWorkoutBuilder, _ end: Date, _ completion: @escaping (Error?) -> Void) {
+        let start = min(lapEnd ?? builder.startDate ?? end, end)
+        let lap = HKWorkoutEvent(type: .segment, dateInterval: DateInterval(start: start, end: end), metadata: [lapKey: true])
+        builder.addWorkoutEvents([lap]) { _, error in
+            DispatchQueue.main.async {
+                if error == nil {
+                    self.lapEnd = end
+                }
+                completion(error)
+            }
+        }
+    }
+
     func pause() {
         session?.pause()
     }
@@ -295,8 +324,21 @@ final class WatchiousWorkout: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutB
         finish(builder, Date()) { self.complete(token, $0) }
     }
 
-    // completion runs on the main thread.
+    // completion runs on the main thread. The last lap ends with the workout.
     private func finish(_ builder: HKLiveWorkoutBuilder, _ date: Date, _ completion: @escaping (Error?) -> Void) {
+        guard lapEnd != nil else {
+            endCollection(builder, date, completion)
+            return
+        }
+        addLap(builder, date) { error in
+            if let error {
+                hostLog.warning("Health doesn't have the workout's last lap: \(error.localizedDescription, privacy: .public)")
+            }
+            self.endCollection(builder, date, completion)
+        }
+    }
+
+    private func endCollection(_ builder: HKLiveWorkoutBuilder, _ date: Date, _ completion: @escaping (Error?) -> Void) {
         builder.endCollection(withEnd: date) { _, endError in
             let finished: (HKWorkout?, Error?) -> Void = { workout, error in
                 DispatchQueue.main.async {
@@ -501,6 +543,13 @@ public func watchiousHealthStartWorkout(
             poolLengthMeters: poolLengthMeters,
             features: WorkoutFeatures(rawValue: features),
             token: token)
+    }
+}
+
+@_cdecl("watchious_health_mark_lap")
+public func watchiousHealthMarkLap(_ token: Int64) {
+    DispatchQueue.main.async {
+        WatchiousWorkout.shared.markLap(token: token)
     }
 }
 

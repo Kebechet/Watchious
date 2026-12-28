@@ -75,6 +75,9 @@ internal enum ExerciseType
     AlpineSkiing = 92,
 }
 
+// What the watch measures during an exercise, and whether it can pause it by itself.
+internal sealed record WatchExercise(IReadOnlyCollection<WorkoutMetric> Metrics, bool CanPauseAutomatically = false);
+
 // What a workout is for Health Services: the first of an activity's exercise types that the watch has. The same pairs as
 // Kebechet.Maui.Health's for Health Connect, so that a phone app reads the type that the watch recorded.
 internal static class ExerciseTypes
@@ -154,7 +157,7 @@ internal static class ExerciseTypes
     public static ExerciseType? Find(
         ActivityType activityType,
         WorkoutOptions options,
-        IReadOnlyDictionary<ExerciseType, IReadOnlyCollection<WorkoutMetric>> watch)
+        IReadOnlyDictionary<ExerciseType, WatchExercise> watch)
     {
         ExerciseType[] candidates = Candidates.GetValueOrDefault(activityType) ?? [];
         if (activityType == ActivityType.Swimming && options.Swim is not null)
@@ -169,18 +172,24 @@ internal static class ExerciseTypes
         return candidates.Where(watch.ContainsKey).Cast<ExerciseType?>().FirstOrDefault();
     }
 
-    public static WorkoutCapabilities GetCapabilities(IReadOnlyDictionary<ExerciseType, IReadOnlyCollection<WorkoutMetric>> watch)
+    public static WorkoutCapabilities GetCapabilities(IReadOnlyDictionary<ExerciseType, WatchExercise> watch)
     {
         var metrics = new Dictionary<ActivityType, IReadOnlyCollection<WorkoutMetric>>();
+        var pausedTypes = new HashSet<ActivityType>();
         foreach (var activityType in Candidates.Keys)
         {
             var exerciseType = Find(activityType, WorkoutOptions.Default, watch);
             if (exerciseType is not null)
             {
-                metrics[activityType] = watch[exerciseType.Value];
+                var exercise = watch[exerciseType.Value];
+                metrics[activityType] = exercise.Metrics;
+                if (exercise.CanPauseAutomatically)
+                {
+                    pausedTypes.Add(activityType);
+                }
             }
         }
 
-        return new WorkoutCapabilities(metrics);
+        return new WorkoutCapabilities(metrics, pausedTypes);
     }
 }

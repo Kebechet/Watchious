@@ -30,11 +30,13 @@ internal sealed class SimulatedHealthBackend(ISimulatedWatch watch, IPermissions
         ExerciseType.SwimmingOpenWater, ExerciseType.SwimmingPool, ExerciseType.Walking,
     ];
 
+    private static readonly HashSet<ExerciseType> PausedTypes = [ExerciseType.Biking, ExerciseType.Hiking, ExerciseType.Running, ExerciseType.Walking];
+
     private static readonly WorkoutCapabilities WearOSCapabilities = ExerciseTypes.GetCapabilities(Enum.GetValues<ExerciseType>().ToDictionary(
         type => type,
-        IReadOnlyCollection<WorkoutMetric> (type) => MovingTypes.Contains(type)
-            ? Enum.GetValues<WorkoutMetric>()
-            : [WorkoutMetric.HeartRate, WorkoutMetric.EnergyBurned]));
+        type => new WatchExercise(
+            MovingTypes.Contains(type) ? Enum.GetValues<WorkoutMetric>() : [WorkoutMetric.HeartRate, WorkoutMetric.EnergyBurned],
+            PausedTypes.Contains(type))));
 
     private readonly Lock _lock = new();
     private readonly SimulatedDailyTotals _today = new(watch);
@@ -42,6 +44,8 @@ internal sealed class SimulatedHealthBackend(ISimulatedWatch watch, IPermissions
     private volatile IDisposable? _workout;
     private IReadOnlyCollection<WorkoutMetric> _metrics = [];
     private bool _isPaused;
+    private bool _pausesAutomatically;
+    private bool _isPausedAutomatically;
     private DateTimeOffset _lastTime;
     private double _lastDistance;
     private double _distance;
@@ -155,6 +159,11 @@ internal sealed class SimulatedHealthBackend(ISimulatedWatch watch, IPermissions
             throw WorkoutStartException.ForActivityType(activityType);
         }
 
+        if (options.PauseAutomatically && !capabilities.CanPauseAutomatically(activityType))
+        {
+            throw WorkoutStartException.ForAutomaticPause(activityType);
+        }
+
         if (watch.IsAllowed(WorkoutAccess) != true)
         {
             throw new WorkoutStartException(
@@ -182,6 +191,8 @@ internal sealed class SimulatedHealthBackend(ISimulatedWatch watch, IPermissions
         {
             _metrics = metrics;
             _isPaused = false;
+            _pausesAutomatically = options.PauseAutomatically;
+            _isPausedAutomatically = false;
             _distance = 0;
             _energyBurned = 0;
             _lastTime = watch.Clock.GetUtcNow();
@@ -210,19 +221,36 @@ internal sealed class SimulatedHealthBackend(ISimulatedWatch watch, IPermissions
         }
     }
 
+    public Task<LapSummary?> MarkLapAsync()
+    {
+        return Task.FromResult<LapSummary?>(null);
+    }
+
     public Task PauseWorkoutAsync()
+    {
+        Pause(isAutomatic: false);
+        return Task.CompletedTask;
+    }
+
+    private void Pause(bool isAutomatic)
     {
         lock (_lock)
         {
             AddUp(watch.ReadUser());
             _isPaused = true;
+            _isPausedAutomatically = isAutomatic;
         }
 
         WorkoutStateChanged?.Invoke(WorkoutSessionState.Paused, watch.Clock.GetUtcNow());
-        return Task.CompletedTask;
     }
 
     public Task ResumeWorkoutAsync()
+    {
+        Resume();
+        return Task.CompletedTask;
+    }
+
+    private void Resume()
     {
         lock (_lock)
         {
@@ -230,10 +258,10 @@ internal sealed class SimulatedHealthBackend(ISimulatedWatch watch, IPermissions
             _lastTime = watch.Clock.GetUtcNow();
             _lastDistance = watch.ReadUser().Distance;
             _isPaused = false;
+            _isPausedAutomatically = false;
         }
 
         WorkoutStateChanged?.Invoke(WorkoutSessionState.Running, watch.Clock.GetUtcNow());
-        return Task.CompletedTask;
     }
 
     public Task EndWorkoutAsync()
@@ -333,6 +361,7 @@ internal sealed class SimulatedHealthBackend(ISimulatedWatch watch, IPermissions
         var time = watch.Clock.GetUtcNow();
         IReadOnlyCollection<WorkoutMetric> metrics;
         Dictionary<WorkoutMetric, double> values;
+        PauseOrResume(user);
         lock (_lock)
         {
             if (_workout is null || _isPaused)
@@ -361,6 +390,31 @@ internal sealed class SimulatedHealthBackend(ISimulatedWatch watch, IPermissions
         }
 
         MetricsReceived?.Invoke(values.Where(value => metrics.Contains(value.Key)).ToDictionary());
+    }
+
+    private void PauseOrResume(SimulatedUser user)
+    {
+        bool isPaused;
+        bool isPausedAutomatically;
+        lock (_lock)
+        {
+            if (_workout is null || !_pausesAutomatically)
+            {
+                return;
+            }
+
+            isPaused = _isPaused;
+            isPausedAutomatically = _isPausedAutomatically;
+        }
+
+        if (!isPaused && user.Speed == 0)
+        {
+            Pause(isAutomatic: true);
+        }
+        else if (isPausedAutomatically && user.Speed > 0)
+        {
+            Resume();
+        }
     }
 
     // Called within the lock. The distance and the energy since the last time.

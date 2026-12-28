@@ -194,6 +194,11 @@ internal sealed class UnavailableHealthBackend : IHealthBackend, IHeartRateBacke
         throw new PlatformNotSupportedException("Workouts need a watch's health sensors.");
     }
 
+    public Task<LapSummary?> MarkLapAsync()
+    {
+        throw new PlatformNotSupportedException("Workouts need a watch's health sensors.");
+    }
+
     public Task PauseWorkoutAsync()
     {
         throw new PlatformNotSupportedException("Workouts need a watch's health sensors.");

@@ -177,7 +177,7 @@ internal sealed record EndedWorkout(
             averageHeartRate: Workout.HeartRateCount == 0 ? null : Workout.HeartRateSum / Workout.HeartRateCount,
             maxHeartRate: Workout.MaxHeartRate,
             minHeartRate: Workout.MinHeartRate);
-        return new WorkoutEndedEventArgs(workout, Reason) { Route = route };
+        return new WorkoutEndedEventArgs(workout, Reason) { Route = route, Laps = Workout.Laps ?? [] };
     }
 }
 

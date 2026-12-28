@@ -54,6 +54,12 @@ public sealed class WorkoutEndedEventArgs(WorkoutDto workout, WorkoutEndReason r
     /// when the GPS found no position.
     /// </summary>
     public IReadOnlyList<Location> Route { get; init; } = [];
+
+    /// <summary>
+    /// The laps that the app marked (IHealthWorkoutService.MarkLap), and as the last one the rest of the workout after them. Empty when it
+    /// marked none.
+    /// </summary>
+    public IReadOnlyList<WorkoutLap> Laps { get; init; } = [];
 }
 
 /// <summary>What the app does with each finished workout, such as saving it, also when no page shows the workout.</summary>

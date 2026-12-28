@@ -8,7 +8,7 @@ on Apple Watch and native Compose on Wear OS, and the app's C# runs on the watch
 
 ## What it is
 
-What a watch app does with health data: permissions, live workouts with heart rate, calories, distance, pace and route, the
+What a watch app does with health data: permissions, live workouts with heart rate, calories, distance, pace, route, laps and goals, the
 heart rate without a workout, and today's steps, distance, floors and energy, with HealthKit on watchOS and Health Services on Wear OS.
 On an Apple Watch also what it keeps in Health: the steps of the last days, sleep, the rings, mindful sessions and more.
 It has [Kebechet.Maui.Health](https://github.com/Kebechet/Maui.Health)'s service names
@@ -134,6 +134,50 @@ The distance is the watch's own estimate, from the steps for a run or a walk. Th
 
 ⚠️ The two watches count calories differently: an Apple Watch gives the active energy, and Wear OS's Health Services include the
 basal rate, which the user burns without any activity too. So don't compare them with each other.
+
+## Laps, goals and the automatic pause
+
+`Activity.MarkLap()` ends a lap and begins the next one, for a round, an interval or a set. It returns what the user did in it:
+
+```csharp
+var lap = await Health.Activity.MarkLap();
+text = $"Lap {lap.Number}: {lap.ActiveDuration:m\\:ss}, {lap.Distance:F0} m, {lap.AverageHeartRate:F0} bpm";
+```
+
+- `Activity.LapEnded` brings each to a page that shows them, and `Activity.GetLaps()` those so far, for a page that opens during
+  the workout.
+- `WorkoutEndedEventArgs.Laps` has them all, and as the last one the rest of the workout. It is empty when the app marked none.
+- A pause doesn't count in `ActiveDuration`, and a lap can be marked during one.
+- An Apple Watch keeps each lap in Health as a segment of the workout. HealthKit's own laps are for rounds of the same length,
+  such as those of a pool, which the watch counts itself.
+
+A goal tells the app when the user has reached something, once or again and again:
+
+```csharp
+var kilometer = WorkoutGoal.Distance(1000, isRepeated: true);
+var options = new WorkoutOptions { Goals = [kilometer, WorkoutGoal.Time(TimeSpan.FromMinutes(30))] };
+
+Health.Activity.GoalReached += OnGoalReached;
+await Health.Activity.Start(ActivityType.Running, options: options);
+```
+
+`WorkoutGoal` has a `Distance`, an `EnergyBurned` and a `Time`, in which pauses don't count. The event's `Count` says how often
+the user has reached a repeated goal. An app makes intervals by marking a lap at each one. The workout goes on after a goal:
+ending it is up to the app.
+
+⚠️ While the screen is off, a Wear OS watch holds back what it measures, for up to a few minutes. A goal still comes at once, if the
+watch's Health Services know that goal for the activity type. Another one comes with the next values.
+
+With `PauseAutomatically` the watch pauses the workout while the user stands still, and `Activity.StateChanged` tells both:
+
+```csharp
+var capabilities = await Health.Activity.GetCapabilities();
+var options = new WorkoutOptions { PauseAutomatically = capabilities.CanPauseAutomatically(ActivityType.Running) };
+```
+
+⚠️ Only Wear OS has it for an app, and only for some activity types. For any other, and always on an Apple Watch, `Start` throws
+a `WorkoutStartException` with `WorkoutStartError.AutomaticPauseNotSupported`. On an Apple Watch the user can turn it on for
+runs in the watch's settings.
 
 ## The route
 

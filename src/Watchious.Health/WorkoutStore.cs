@@ -34,7 +34,11 @@ internal sealed record SavedWorkout(
     bool IsRouteRecorded = false,
     // WorkoutOptions.SaveInHealth, the other way round, as what is missing in a file reads as false.
     bool IsDiscarded = false,
-    bool IsMirrored = false);
+    bool IsMirrored = false,
+    List<WorkoutLap>? Laps = null,
+    // Of the lap that isn't over yet.
+    HeartRateStats LapHeartRate = default,
+    List<SavedGoal>? Goals = null);
 
 internal sealed record SavedPause(DateTimeOffset Start, DateTimeOffset? End);
 
