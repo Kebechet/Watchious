@@ -223,6 +223,8 @@ Without the two labels the app has the name that `ApplicationTitle` in the proje
   ([how](docs/system-integration.md#a-widget-of-your-own-on-an-apple-watch), https://github.com/Kebechet/Watchious/issues/60).
 - Signing for an Apple Watch by itself (https://github.com/Kebechet/Watchious/issues/88), pictures for the stores, workflows that
   upload to both, and [the way there](docs/shipping.md) (https://github.com/Kebechet/Watchious/issues/90, https://github.com/Kebechet/Watchious/issues/97).
+- A build on a remote Mac sends only the files that changed since the last one, and says how many
+  (https://github.com/Kebechet/Watchious/issues/167).
 - `dotnet new watchious` has `--platforms`, `--framework` and `--tests` (https://github.com/Kebechet/Watchious/issues/82,
   https://github.com/Kebechet/Watchious/issues/84, https://github.com/Kebechet/Watchious/issues/104).
 - A faster start on Wear OS: Blazor, Watchious and Compose are compiled ahead of time (https://github.com/Kebechet/Watchious/issues/328,
@@ -244,5 +246,7 @@ Without the two labels the app has the name that `ApplicationTitle` in the proje
   `AddHttpClient` had none (https://github.com/Kebechet/Watchious/issues/336), the text typed into a `TextField` was lost
   (https://github.com/Kebechet/Watchious/issues/233), and with .NET SDK 11 every `net10.0-watchos` build failed
   (https://github.com/Kebechet/Watchious/issues/49).
+- A build on a remote Mac changed file names like `ľščť.razor`, or failed on them, when it was started outside Git Bash on Windows, and from
+  Linux it failed on a `'` in a value (https://github.com/Kebechet/Watchious/issues/404).
 - `ILogger<T>` couldn't be injected (https://github.com/Kebechet/Watchious/issues/50). Two routes right after each other could open in the wrong
   order (https://github.com/Kebechet/Watchious/issues/319).

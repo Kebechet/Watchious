@@ -4033,7 +4033,9 @@ later stand in for the published one on that machine, and the test refuses a ver
   - **From Windows:** set `WatchiousRemoteMac=user@host` and the watchOS target builds on that Mac over ssh,
     like MAUI's "Pair to Mac", and the app comes back. Windows needs no iOS workload for it. The Mac gets the folder
     of the nearest `Directory.Build.props` above the project (else a `nuget.config`, then a `global.json`), or of a
-    `Directory.Packages.props` further up; `WatchiousRemoteSourceRoot` sets another. ⚠️ From Git Bash, set
+    `Directory.Packages.props` further up; `WatchiousRemoteSourceRoot` sets another. The first build sends all of it, and each
+    later one only the files whose size or time changed; the build says how many. `dotnet build -t:Rebuild` sends all of them
+    again, such as after somebody changed the copy on the Mac. ⚠️ From Git Bash, set
     `MSYS_NO_PATHCONV=1` when a property holds a path on the Mac (such as `CodesignProvision=/Users/...`), or Git Bash
     turns it into a Windows path. ⚠️ The Mac builds from the project's files, and of the properties given with `-p:` it
     gets only the ones [`WATCHIOUS019`](docs/troubleshooting.md#watchious019) lists; the build warns about any other.
