@@ -11,8 +11,8 @@ namespace Watchious.Samples.Counter;
 public sealed class TapsComplication(IPreferences preferences, IStringLocalizer<Strings> texts) : IComplicationProvider
 {
     public const string Id = "taps";
+    public const int Goal = 20;
     private const string CountKey = "taps";
-    private const int Goal = 20;
 
     public static int Load(IPreferences preferences)
     {

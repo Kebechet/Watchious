@@ -7,13 +7,13 @@ says what works today, and what to do about the rest.
 - **Own code:** no service yet, but the app's own code can do it with the platform's API.
 - **No way yet:** a Watchious app can't have it. The issue says what is planned.
 
-Tiles and Smart Stack cards that are written once in C# for both watches are planned, and so are watch faces.
+Watch faces are planned.
 
 | | Apple Watch | Wear OS | Planned |
 |---|---|---|---|
 | Complication | **C#:** [`Kebechet.Watchious.Glance`](#complications) | **C#:** the same | |
-| Tile | Apple has none | **Own code:** a service in C# ([example](#a-tile-on-wear-os)) | https://github.com/Kebechet/Watchious/issues/62 |
-| Smart Stack card; Wear Widget on Wear OS 7 | **C#:** a complication of the type `LongText` is a card there too. **Own code** for one that looks different: a widget in Swift ([example](#a-widget-of-your-own-on-an-apple-watch)) | **No way yet** in C#: [Wear Widgets](https://developer.android.com/training/wearables/widgets) are written in Kotlin, and nuget.org has no binding. A Tile still works on Wear OS 7 | https://github.com/Kebechet/Watchious/issues/62 |
+| Tile on Wear OS, card in the Smart Stack of an Apple Watch | **C#:** [a card](#cards). **Own code** for one that looks different: a widget in Swift ([example](#a-widget-of-your-own-on-an-apple-watch)) | **C#:** the same. **Own code** for one that looks different: a service in C# ([example](#a-tile-of-your-own-on-wear-os)) | |
+| Wear Widget on Wear OS 7 | Apple has none | **No way yet** in C#: [Wear Widgets](https://developer.android.com/training/wearables/widgets) are written in Kotlin, and nuget.org has no binding. A Tile still works there | |
 | Watch face | Apple allows none | **No way yet:** a face is an app of its own without code, in the [Watch Face Format](https://developer.android.com/training/wearables/wff) | https://github.com/Kebechet/Watchious/issues/80 |
 | Something that goes on: the icon on the watch face | A workout or a [session](../README.md#watch-apis) keeps the app itself on the screen | **C#:** workouts and `IRuntimeSession` show an ongoing activity. **Own code** for any other ([example](#an-ongoing-activity-on-wear-os)) | |
 | Live Activity | The watch shows those of the iPhone app by itself. watchOS has no API to start one | Live Updates on Wear OS 7: **own code**, not tried with Watchious | |
@@ -45,8 +45,8 @@ and what is left for the app:
 | Workouts | the package, and the health texts and entitlement that `WATCHIOUS012` names | `workout-processing` in `WKBackgroundModes`, and `com.apple.developer.healthkit` | a foreground service of the type `health` with its permissions |
 | Links of the app's own scheme | `<WatchiousUrlScheme>myapp</WatchiousUrlScheme>`, and an `[IntentFilter]` on the `MainActivity` | `CFBundleURLTypes` | the intent filter |
 | Links to a website | an `[IntentFilter]` with `AutoVerify = true` on the `MainActivity`, `com.apple.developer.associated-domains` in `Platforms/watchOS/Entitlements.plist`, and a file on the website for each ([Apple](https://developer.apple.com/documentation/bundleresources/entitlements/com.apple.developer.associated-domains), [Google](https://developer.android.com/training/app-links)) | the entitlement | the intent filter |
-| A complication | the package and a `<WatchiousComplication>` | an extension in `PlugIns`, and `com.apple.security.application-groups` for it and the app | a service in a process of its own |
-| A Tile, an ongoing activity | the attributes in the examples below | | the service |
+| A complication, a card | the package, and a `<WatchiousComplication>` or a `<WatchiousGlanceCard>` | an extension in `PlugIns`, and `com.apple.security.application-groups` for it and the app | a service in a process of its own |
+| A Tile of your own, an ongoing activity | the attributes in the examples below | | the service |
 | A widget of your own in Swift | `<WatchiousWatchOSExtension Include="Platforms/watchOS/Widgets" />`, and an App Group in two `Entitlements.plist` | the extension in `PlugIns`, and `com.apple.security.application-groups` for both | |
 
 - Any other key goes into the app's own `Platforms/watchOS/Info.plist`, `Platforms/watchOS/Entitlements.plist` or
@@ -199,12 +199,93 @@ from the app's own resources, as on its pages.
 
 - **Photos and pictures in color, and a complication that the user sets up:** take the platform's own API. On Wear OS that is a
   [`ComplicationDataSourceService`](https://developer.android.com/training/wearables/complications/exposing-data) in C#, a
-  `[Service]` like [the Tile](#a-tile-on-wear-os) below. The package brings Google's library for it. On an Apple Watch it is [a
+  `[Service]` like [the Tile](#a-tile-of-your-own-on-wear-os) below. The package brings Google's library for it. On an Apple Watch it is [a
   widget in Swift](#a-widget-of-your-own-on-an-apple-watch).
 - ⚠️ **An app with an `Application` class of its own** in C# (`[Application]`) starts for each request of the watch face, since
   Android creates that class in every process and it needs .NET.
 
-## Wear OS: Tiles and ongoing activities in C#
+## Cards
+
+A card is a Tile on Wear OS, one swipe from the watch face, and in the Smart Stack of an Apple Watch. With the same package,
+[`Kebechet.Watchious.Glance`](https://www.nuget.org/packages/Kebechet.Watchious.Glance), the app says once in C# what is on it, and each
+watch draws it in its own style. As with a complication, the app's project has what the watch's list shows:
+
+```xml
+<ItemGroup>
+  <WatchiousGlanceCard Include="steps" Title="Steps" Description="Your steps and your week." Icon="Walk"
+                       PreviewText="6,240" PreviewValue="0.6" />
+</ItemGroup>
+```
+
+And a class of the app what the card shows. `StepsCard.cs`:
+
+```csharp
+using Watchious.Controls;
+using Watchious.Glance;
+
+namespace MyWatchApp;
+
+public sealed class StepsCard(Steps steps) : IGlanceCardProvider
+{
+    public Task<IReadOnlyList<GlanceCard>> GetCardsAsync(CancellationToken cancellationToken)
+    {
+        var card = new GlanceCard("Steps")
+        {
+            Icon = Icon.Walk,
+            Value = steps.Today,
+            Through = 10_000,
+            ValueText = $"{steps.Today:N0}",
+            Body = "of 10,000",
+            Buttons = [new GlanceButton("Week", "/week") { Icon = Icon.Calendar }],
+            Route = "/",
+        };
+        return Task.FromResult<IReadOnlyList<GlanceCard>>([card]);
+    }
+}
+```
+
+`WatchiousProgram.cs` registers it with the id from the project:
+
+```csharp
+builder.AddGlanceCard<StepsCard>("steps");
+```
+
+`IGlanceCards.UpdateAsync("steps")` gives the watch what is new, wherever the app calls it. Several cards with a `Start` each, texts that
+count and the names in other languages work [as for complications](#when-it-changes). A card and a complication may have the same id.
+
+### What is on it
+
+| | What it needs | Room |
+|---|---|---|
+| A ring | `Value`, with `From` and `Through`, and the texts `ValueText` and `Body` beside it | |
+| A text | `Body` | four lines on Wear OS, two on an Apple Watch |
+| Rows | `Rows` of a `GlanceRow` with a text, and if you like an icon and a value | three; on an Apple Watch as many as fit with the user's text size |
+| Buttons, with each of them | `Buttons` of a `GlanceButton` with a text, a route, and if you like an icon | two |
+
+- **A button opens a page**, and so does a tap beside the buttons: the card's `Route`. ⚠️ A card can't run the app's code without opening it.
+- With an icon a button shows only that, and a screen reader says its text.
+- Without any of these the card shows its title and its icon.
+
+### The picture in Wear OS's list of Tiles
+
+Google Play [asks for a picture of each Tile](https://developer.android.com/docs/quality-guidelines/wear-app-quality) that the watch shows
+while the user picks one. The build draws it, in each language: the title, the icon, `PreviewText`, and a ring with `PreviewValue`. For
+another one, such as a screenshot of the Tile with rows, name one of the app's images, 400 x 400 pixels: `PreviewImage="steps_tile"`.
+
+### Trying it
+
+- **The preview** and [live mode](../README.md#preview-inspector-and-live-mode) have a part "Tiles and Smart Stack" beside the watch, where a
+  click on a card or a button is a tap.
+- **On Wear OS**, run the app once, swipe left on the watch face until the last Tile, and add the app's. ⚠️ The watch asks for a Tile about
+  every 20 seconds at the most, so after several updates in a row it shows the last one a moment later.
+- **On an Apple Watch**, press the crown, turn it until the end of the Smart Stack, and tap "Edit" and "+". ⚠️ The card is in the same
+  extension as the complications, so a real watch needs [the same App ID, App Group and
+  profile](#on-a-real-apple-watch-and-in-the-app-store).
+
+A card that looks different is the platform's own: [a Tile in C#](#a-tile-of-your-own-on-wear-os), and [a widget in
+Swift](#a-widget-of-your-own-on-an-apple-watch).
+
+## Wear OS: Tiles of your own and ongoing activities in C#
 
 A `[Service]` in `Platforms/WearOS` gets into the manifest by its attributes, as in every .NET for Android app. Android starts
 the app's process for it, without a screen, and `WatchiousProcess.App.Services` has the services that `WatchiousProgram.cs`
@@ -218,7 +299,7 @@ The examples need a picture `Platforms/WearOS/Resources/drawable/steps.xml`, and
 </ItemGroup>
 ```
 
-### A Tile on Wear OS
+### A Tile of your own on Wear OS
 
 `Platforms/WearOS/StepsTile.cs`, with the same `Steps` as [the complication](#complications). A tap opens the page `/week`. A page
 writes `StepsTile.Update()` between `#if ANDROID` and `#endif` after a change.
@@ -503,8 +584,8 @@ A page then writes `StepsWidget.Show(Steps.Today)` between `#if WATCHOS` and `#e
 - The preview and [live mode](../README.md#preview-inspector-and-live-mode) don't show it. In the simulator, press the crown and
   turn it to see the Smart Stack.
 
-What else the item can say: [the SDK's README](../src/Watchious.Sdk/README.md#widget-extensions-on-watchos). Cards with a layout of
-their own from C#, without Swift, are planned: https://github.com/Kebechet/Watchious/issues/62.
+What else the item can say: [the SDK's README](../src/Watchious.Sdk/README.md#widget-extensions-on-watchos). Without Swift,
+[a card](#cards) in one of Watchious's own layouts goes into the Smart Stack too.
 
 ## Where the two watches differ
 

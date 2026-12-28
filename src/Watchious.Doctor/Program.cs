@@ -1,5 +1,5 @@
 using Watchious.Doctor;
-using Watchious.Doctor.Complications;
+using Watchious.Doctor.Glance;
 using Watchious.Doctor.Signing;
 
 // dotnet Watchious.Doctor.dll sign <settings file>: finds what signs a build for a real Apple Watch, and writes it to the
@@ -12,11 +12,11 @@ if (args[0] == "sign")
     return 0;
 }
 
-// dotnet Watchious.Doctor.dll complications <settings file>: writes the files of the app's complications
+// dotnet Watchious.Doctor.dll glance <settings file>: writes the files of the app's complications and cards
 // (Kebechet.Watchious.Glance.targets).
-if (args[0] == "complications")
+if (args[0] == "glance")
 {
-    ComplicationCommand.Run(ComplicationSettings.Read(args[1]));
+    GlanceCommand.Run(GlanceSettings.Read(args[1]));
     return 0;
 }
 

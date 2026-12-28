@@ -25,8 +25,10 @@ android {
     }
 }
 
-// The images of the golden files. A library's unit tests see only the resources of the build they test.
 androidComponents {
+    // Compares the pictures, also those of :glance.
+    onVariants { variant -> variant.hostTests.values.forEach { it.sources.kotlin?.addStaticSourceDirectory("../testing") } }
+    // The images of the golden files. A library's unit tests see only the resources of the build they test.
     onVariants(selector().withBuildType("debug")) { it.sources.res?.addStaticSourceDirectory("../../../tests/images/wearos") }
 }
 

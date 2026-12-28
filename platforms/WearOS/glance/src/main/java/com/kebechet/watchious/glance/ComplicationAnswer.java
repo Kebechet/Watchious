@@ -27,8 +27,6 @@ import androidx.wear.watchface.complications.datasource.ComplicationDataTimeline
 import androidx.wear.watchface.complications.datasource.TimeInterval;
 import androidx.wear.watchface.complications.datasource.TimelineEntry;
 
-import com.kebechet.watchious.host.WatchiousIcons;
-
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -79,7 +77,7 @@ final class ComplicationAnswer {
         ComplicationText text = plain("--");
         ComplicationText description = plain(label + ": --");
         PendingIntent tap = createTap(null);
-        MonochromaticImage icon = createImage(null, null, null);
+        MonochromaticImage icon = createImage(null);
         if (type == ComplicationType.LONG_TEXT) {
             return new LongTextComplicationData.Builder(text, description).setTitle(plain(label)).setMonochromaticImage(icon).setTapAction(tap).build();
         }
@@ -99,7 +97,7 @@ final class ComplicationAnswer {
     ComplicationData create(@NonNull ComplicationEntry entry) {
         ComplicationText text = createText(entry.text);
         ComplicationText title = entry.title != null ? createText(entry.title) : null;
-        MonochromaticImage icon = hasIcon(entry) ? createImage(entry.icon, entry.materialIcon, entry.image) : null;
+        MonochromaticImage icon = entry.icon != null ? createImage(entry.icon) : null;
         ComplicationText description = createDescription(entry);
         PendingIntent tap = createTap(entry.route);
         if (type == ComplicationType.LONG_TEXT) {
@@ -118,7 +116,7 @@ final class ComplicationAnswer {
                 .setText(text).setTitle(title).setMonochromaticImage(icon).setTapAction(tap).build();
         }
         if (type == ComplicationType.MONOCHROMATIC_IMAGE) {
-            return new MonochromaticImageComplicationData.Builder(icon != null ? icon : createImage(null, null, null), description)
+            return new MonochromaticImageComplicationData.Builder(icon != null ? icon : createImage(null), description)
                 .setTapAction(tap).build();
         }
         return new ShortTextComplicationData.Builder(text, description).setTitle(title).setMonochromaticImage(icon).setTapAction(tap).build();
@@ -130,21 +128,17 @@ final class ComplicationAnswer {
         if (entry.description != null) {
             return plain(entry.description);
         }
-        ComplicationEntry.Text text = entry.longText != null ? entry.longText : entry.text;
-        if (isTime(text)) {
+        GlanceText text = entry.longText != null ? entry.longText : entry.text;
+        if (text.isTime()) {
             return createText(text);
         }
-        String title = entry.title != null && !isTime(entry.title) ? entry.title.text : label;
+        String title = entry.title != null && !entry.title.isTime() ? entry.title.text : label;
         return plain(title + ": " + text.text);
     }
 
-    private static boolean isTime(@NonNull ComplicationEntry.Text text) {
-        return text.end != null || text.start != null;
-    }
-
     @NonNull
-    private static ComplicationText createText(@NonNull ComplicationEntry.Text text) {
-        if (!isTime(text)) {
+    private static ComplicationText createText(@NonNull GlanceText text) {
+        if (!text.isTime()) {
             return plain(text.text);
         }
         TimeDifferenceComplicationText.Builder time = text.end != null
@@ -158,33 +152,14 @@ final class ComplicationAnswer {
         return new PlainComplicationText.Builder(text).build();
     }
 
-    private static boolean hasIcon(@NonNull ComplicationEntry entry) {
-        return entry.icon != null || entry.materialIcon != null || entry.image != null;
-    }
-
     // Without one, or with a name that nothing has, the app's own one-colored icon.
     @NonNull
-    private MonochromaticImage createImage(@Nullable String icon, @Nullable String materialIcon, @Nullable String image) {
-        if (image != null) {
-            int drawable = getDrawable(image);
-            if (drawable != 0) {
-                return new MonochromaticImage.Builder(Icon.createWithResource(context, drawable)).build();
-            }
-        }
-        Bitmap bitmap = WatchiousIcons.draw(context, icon, materialIcon, ICON_PIXELS);
-        return new MonochromaticImage.Builder(bitmap != null ? Icon.createWithBitmap(bitmap) : createAppIcon()).build();
-    }
-
-    // The same choice as WearOSSmallIcon.cs of the host.
-    @NonNull
-    private Icon createAppIcon() {
-        int shape = getDrawable("watchious_notification_icon");
-        int launcher = context.getApplicationInfo().icon;
-        return Icon.createWithResource(context, shape != 0 ? shape : launcher != 0 ? launcher : android.R.drawable.ic_dialog_info);
-    }
-
-    private int getDrawable(@NonNull String name) {
-        return context.getResources().getIdentifier(name, "drawable", context.getPackageName());
+    private MonochromaticImage createImage(@Nullable GlanceIcon icon) {
+        int drawable = icon != null ? icon.getDrawable(context) : 0;
+        Bitmap bitmap = icon != null && drawable == 0 ? icon.draw(context, ICON_PIXELS) : null;
+        return new MonochromaticImage.Builder(bitmap != null
+            ? Icon.createWithBitmap(bitmap)
+            : Icon.createWithResource(context, drawable != 0 ? drawable : GlanceIcon.getAppDrawable(context))).build();
     }
 
     // PendingIntents that differ only in their extras are the same one to Android, so each route has its own identifier.

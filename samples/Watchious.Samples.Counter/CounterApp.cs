@@ -59,6 +59,7 @@ public static class CounterApp
         });
         builder.AddComplication<TapsComplication>(TapsComplication.Id);
         builder.AddComplication<BreakComplication>(BreakComplication.Id);
+        builder.AddGlanceCard<TodayCard>(TodayCard.Id);
         builder.AddBackgroundTask<SyncTask>(SyncTask.Id);
         builder.AddBackgroundTransferHandler<TransferLog>();
         builder.Services.AddSingleton<SessionLog>();

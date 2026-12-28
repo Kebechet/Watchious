@@ -2,19 +2,25 @@ using System.Globalization;
 using Watchious.Images;
 using Watchious.Tools;
 
-// dotnet Watchious.Images.dll icon|images <settings file>: draws the app's icon, or its images, as the settings file (key=value
-// lines, written by Watchious.Sdk.AppIcon.targets and Watchious.Sdk.Images.targets) describes. A file and not arguments, so that
-// colors (#), sizes (%) and paths reach it unchanged through cmd.exe and sh alike. A problem is printed in MSBuild's error
-// format, which the build shows as an error of the app's project.
+// dotnet Watchious.Images.dll icon|images|tiles <settings file>: draws the app's icon, its images, or its Tiles for the watch's list, as the
+// settings file (key=value lines, written by Watchious.Sdk.AppIcon.targets, Watchious.Sdk.Images.targets and
+// Kebechet.Watchious.Glance.targets) describes. A file and not arguments, so that colors (#), sizes (%) and paths reach it unchanged through
+// cmd.exe and sh alike. A problem is printed in MSBuild's error format, which the build shows as an error of the app's project.
 const string ToolName = "Watchious.Images";
-if (args.Length != 2 || args[0] is not ("icon" or "images"))
+var command = args.Length == 2 ? args[0] : "";
+var (code, item) = command switch
 {
-    Console.WriteLine($"{ToolName} : error : give icon or images, and the settings file.");
+    "icon" => ("WATCHIOUS006", "WatchiousAppIcon"),
+    "images" => ("WATCHIOUS031", "WatchiousImage"),
+    "tiles" => ("WATCHIOUS041", "WatchiousGlanceCard"),
+    _ => ("", ""),
+};
+if (code.Length == 0)
+{
+    Console.WriteLine($"{ToolName} : error : give icon, images or tiles, and the settings file.");
     return 1;
 }
 
-var isIcon = args[0] == "icon";
-var (code, item) = isIcon ? ("WATCHIOUS006", "WatchiousAppIcon") : ("WATCHIOUS031", "WatchiousImage");
 string? origin = null;
 try
 {
@@ -22,13 +28,17 @@ try
     origin = settingsFile.Get("origin");
     var output = settingsFile.Get("output") ?? throw new ImageException("the settings file names no output folder.");
     var platform = settingsFile.Get("platform");
-    if (isIcon)
+    switch (command)
     {
-        DrawIcon(settingsFile, platform, output);
-    }
-    else
-    {
-        DrawImages(settingsFile, platform, output);
+        case "icon":
+            DrawIcon(settingsFile, platform, output);
+            break;
+        case "images":
+            DrawImages(settingsFile, platform, output);
+            break;
+        default:
+            DrawTiles(settingsFile, output);
+            break;
     }
 
     return 0;
@@ -68,16 +78,7 @@ void DrawIcon(SettingsFile settingsFile, string? platform, string output)
         throw new ImageException("the item has no Include, the picture.");
     }
 
-    var size = settingsFile.Get("foreground-size");
-    var tint = settingsFile.Get("foreground-tint-color");
-    var backgroundColor = settingsFile.Get("background-color");
-    var settings = new AppIconSettings(
-        foreground,
-        size is null ? AppIconSettings.DefaultForegroundSize : AppIconSettings.ParseSize(size),
-        tint is null ? null : AppIconSettings.ParseColor(tint, "ForegroundTintColor"),
-        backgroundColor is null ? AppIconSettings.DefaultBackgroundColor : AppIconSettings.ParseColor(backgroundColor, "BackgroundColor"),
-        settingsFile.Get("background-file"));
-
+    var settings = ReadIcon(settingsFile, foreground);
     switch (platform)
     {
         case "watchos":
@@ -88,6 +89,50 @@ void DrawIcon(SettingsFile settingsFile, string? platform, string output)
             break;
         default:
             throw new ImageException($"'{platform}' isn't a platform: use watchos or wearos.");
+    }
+}
+
+AppIconSettings ReadIcon(SettingsFile settingsFile, string foreground)
+{
+    var size = settingsFile.Get("foreground-size");
+    var tint = settingsFile.Get("foreground-tint-color");
+    var backgroundColor = settingsFile.Get("background-color");
+    return new AppIconSettings(
+        foreground,
+        size is null ? AppIconSettings.DefaultForegroundSize : AppIconSettings.ParseSize(size),
+        tint is null ? null : AppIconSettings.ParseColor(tint, "ForegroundTintColor"),
+        backgroundColor is null ? AppIconSettings.DefaultBackgroundColor : AppIconSettings.ParseColor(backgroundColor, "BackgroundColor"),
+        settingsFile.Get("background-file"));
+}
+
+void DrawTiles(SettingsFile settingsFile, string output)
+{
+    var iconFile = settingsFile.Get("icon-settings");
+    var icon = iconFile is null ? null : SettingsFile.Read(iconFile);
+    var foreground = icon?.Get("foreground");
+    var appIcon = foreground is null ? null : ReadIcon(icon!, foreground);
+    var images = settingsFile.GetAll("image").ToList();
+    foreach (var line in File.ReadAllLines(settingsFile.Get("tiles")!))
+    {
+        var picture = TilePicture.Parse(line);
+        var image = picture.Image is null ? null : images.FirstOrDefault(path => Path.GetFileNameWithoutExtension(path) == picture.Image);
+        if (picture.Image is not null && image is null)
+        {
+            throw new ImageException($"the Image '{picture.Image}' isn't one of the app's images in Resources/Images.");
+        }
+
+        if (!TilePictureRenderer.CanDraw(picture.Title + picture.Text))
+        {
+            Warn("WATCHIOUS042", $"The picture for the watch's list of Tiles, {picture.File}, can't have its texts: the build has only Latin, Greek and Cyrillic letters. {(picture.IsNeutral ? "It is drawn without them" : "The list shows the one of the app's own language instead")}. Give the card a picture of your own, 400 x 400 pixels, among the app's images: <WatchiousGlanceCard ... PreviewImage=\"my_tile\" />.");
+            if (!picture.IsNeutral)
+            {
+                continue;
+            }
+
+            picture = picture with { Title = "", Text = null };
+        }
+
+        TilePictureRenderer.Write(picture, appIcon, icon?.Get("notification-icon"), image, Path.Combine(output, picture.File));
     }
 }
 
