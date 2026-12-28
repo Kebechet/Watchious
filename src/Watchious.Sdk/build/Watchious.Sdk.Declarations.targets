@@ -159,8 +159,8 @@
     </PropertyGroup>
   </Target>
 
-  <!-- The Wear OS side, with what a runtime session needs (Watchious.Sdk.RuntimeSession.targets) and what a package adds as
-       WatchiousManifestPermission. -->
+  <!-- The Wear OS side, with what a runtime session (Watchious.Sdk.RuntimeSession.targets) and the location in the background
+       (Watchious.Sdk.BackgroundLocation.targets) need, and what a package adds as WatchiousManifestPermission. -->
   <PropertyGroup Condition="'$(_WatchiousDeclarationPlatform)' == 'Wear OS'">
     <_WatchiousManifestOverlay>$(MSBuildProjectDirectory)/$(IntermediateOutputPath)Watchious.Declarations.AndroidManifest.xml</_WatchiousManifestOverlay>
   </PropertyGroup>
@@ -172,12 +172,15 @@
   <!-- Written without a declaration too, so that a build after the last one is gone merges the manifest again. -->
   <Target Name="_WatchiousWriteManifestOverlay" BeforeTargets="_ManifestMerger" DependsOnTargets="_WatchiousListDeclarations;_WatchiousWriteLanguageResources"
           Condition="'$(_WatchiousManifestOverlay)' != ''">
+    <!-- Android's merger refuses a manifest that has one twice, such as a package's location and the app's own. -->
+    <RemoveDuplicates Inputs="@(WatchiousManifestPermission)">
+      <Output TaskParameter="Filtered" ItemName="_WatchiousManifestPermission" />
+    </RemoveDuplicates>
     <ItemGroup>
-      <!-- Android's merger refuses a manifest that has one twice, such as a package's location and the app's own. -->
-      <WatchiousManifestPermission Include="@(_WatchiousUsagePermission)" Exclude="@(WatchiousManifestPermission)" />
+      <_WatchiousManifestPermission Include="@(_WatchiousUsagePermission)" Exclude="@(_WatchiousManifestPermission)" />
     </ItemGroup>
     <PropertyGroup>
-      <_WatchiousManifestPermissions>@(WatchiousManifestPermission->'  &lt;uses-permission android:name=&quot;android.permission.%(Identity)&quot; %(Attributes)/&gt;', '%0a')</_WatchiousManifestPermissions>
+      <_WatchiousManifestPermissions>@(_WatchiousManifestPermission->'  &lt;uses-permission android:name=&quot;android.permission.%(Identity)&quot; %(Attributes)/&gt;', '%0a')</_WatchiousManifestPermissions>
       <!-- .NET for Android has written them into the app's manifest itself. -->
       <_WatchiousApplicationAttributes Condition="'@(_WatchiousReplacedAttribute)' != ''">$(_WatchiousApplicationAttributes) tools:replace=&quot;@(_WatchiousReplacedAttribute, ',')&quot;</_WatchiousApplicationAttributes>
     </PropertyGroup>

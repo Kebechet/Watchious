@@ -19,6 +19,7 @@ internal static class Watch
     {
         runner
             .Add<BackupRulesTests>()
+            .Add<BackgroundLocationTests>()
             .Add<TextToSpeechTests>()
             .Add<HardwareButtonsTests>();
     }

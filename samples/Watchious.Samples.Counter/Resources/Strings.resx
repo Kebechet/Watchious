@@ -255,6 +255,9 @@
   <data name="Watchious.Session" xml:space="preserve">
     <value>Session</value>
   </data>
+  <data name="Watchious.Location" xml:space="preserve">
+    <value>Location</value>
+  </data>
   <data name="Watchious.Alarm" xml:space="preserve">
     <value>Alarm</value>
   </data>

@@ -255,6 +255,9 @@
   <data name="Watchious.Session" xml:space="preserve">
     <value>Relácia</value>
   </data>
+  <data name="Watchious.Location" xml:space="preserve">
+    <value>Poloha</value>
+  </data>
   <data name="Watchious.Alarm" xml:space="preserve">
     <value>Budík</value>
   </data>

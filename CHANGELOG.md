@@ -158,6 +158,8 @@ Without the two labels the app has the name that `ApplicationTitle` in the proje
 - [Places](README.md#places) in the new package `Kebechet.Watchious.Maps`: the address of a position and the position of an address with
   `IGeocoding`, and the watch's own map app with `IMap`. Every app has `Location.CalculateDistance`
   (https://github.com/Kebechet/Watchious/issues/143).
+- [The location with the wrist down](README.md#location), to record a walk or to lead the user: `Background` of a
+  `GeolocationListeningRequest`, and `WatchiousBackgroundLocation` in the project (https://github.com/Kebechet/Watchious/issues/143).
 - `IHealthService.Today`: the steps, the distance, the floors and the energy since midnight (https://github.com/Kebechet/Watchious/issues/138).
 - `IHealthService.GetHealthData`, `GetAggregatedHealthData` and `WriteHealthData`: what an Apple Watch keeps in Health, such as the steps of
   the last days, sleep and the rings, and saving mindful sessions, water and a state of mind. They throw on Wear OS, where only the phone

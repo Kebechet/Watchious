@@ -20,6 +20,7 @@ public sealed class DeclarationAnalyzer : DiagnosticAnalyzer
     private const string MotionItem = "<WatchiousUsageDescription Include=\"Motion\" Text=\"...\" />";
     private const string LocationKey = "NSLocationWhenInUseUsageDescription";
     private const string MotionKey = "NSMotionUsageDescription";
+    private const string BackgroundLocation = "WatchiousBackgroundLocation";
     private const string Essentials = "Watchious.Essentials";
 
     // It asks for the location only in an app that records routes, and says itself what that needs.
@@ -38,6 +39,7 @@ public sealed class DeclarationAnalyzer : DiagnosticAnalyzer
     private static readonly Service[] Services =
     [
         new(Essentials, "IGeolocation", LocationItem, LocationKey, "android.permission.ACCESS_FINE_LOCATION", "android.permission.ACCESS_COARSE_LOCATION"),
+        new(Essentials, "BackgroundListening", $"<{BackgroundLocation}>true</{BackgroundLocation}>", BackgroundLocation, BackgroundLocation) { Interface = "IGeolocation" },
         new(Essentials, "IPedometer", MotionItem, MotionKey, "android.permission.ACTIVITY_RECOGNITION"),
         new(Essentials, "ICompass", LocationItem, LocationKey),
         new(Essentials, "IBarometer", MotionItem, MotionKey),
@@ -197,7 +199,8 @@ public sealed class DeclarationAnalyzer : DiagnosticAnalyzer
 
         public string? ContainingType => IsPermission ? "Permissions" : null;
 
-        public string Interface => IsPermission ? "IPermissions" : Name;
+        // What Watchious's own packages implement.
+        public string Interface { get => field ?? (IsPermission ? "IPermissions" : Name); init; }
 
         public string DisplayName => IsPermission ? $"{ContainingType}.{Name}" : Name;
 

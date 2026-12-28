@@ -45,6 +45,7 @@ public static class CounterApp
         builder.Services.AddPushNotifications();
         builder.Services.AddPushHandler<PushLog>();
         builder.Services.AddSingleton<Breaks>();
+        builder.Services.AddSingleton<WalkRecorder>();
         builder.Services.AddPhoneMessageHandler<BreakFromAfar>();
         builder.Services.AddPushHandler<BreakFromAfar>();
         // The license is beside it (samples/Watchious.Samples.Counter.App/Resources/Fonts).
