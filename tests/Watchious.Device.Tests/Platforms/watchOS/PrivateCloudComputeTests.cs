@@ -108,6 +108,27 @@ public sealed partial class PrivateCloudComputeTests
         await Eventually.IsTrueAsync(() => WasFakeModelCancelled() != 0);
     }
 
+    public async Task ZProbeOfApplesModel()
+    {
+        var cloud = new AppleModel();
+        Watch.Write($"PROBE status {cloud.Status}");
+        var quota = cloud.GetQuota();
+        Watch.Write($"PROBE quota limit {quota.IsLimitReached} approaching {quota.IsApproachingLimit} reset {quota.ResetsAt} raise {quota.CanBeRaised}");
+        using var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        try
+        {
+            await foreach (var answer in cloud.AskAsync(CreateRequest("Say hello in one word."), cancellation.Token))
+            {
+                Watch.Write($"PROBE answer {answer}");
+            }
+        }
+        catch (Exception exception)
+        {
+            var error = (exception as PrivateCloudComputeException)?.Error;
+            Watch.Write($"PROBE failure {exception.GetType().Name} {error} {exception.Message.ReplaceLineEndings(" | ")}");
+        }
+    }
+
     private Task<List<ModelAnswer>> AskAsync(string prompt)
     {
         return AskAsync(CreateRequest(prompt));
