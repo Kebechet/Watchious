@@ -106,9 +106,9 @@
 
   <!-- What Siri, the Shortcuts app and the Action button of an Apple Watch run (AddTap.cs, StartBreak.cs, StartRun.cs). -->
   <ItemGroup>
-    <WatchiousAppIntent Include="add_tap" Title="Add a tap" Description="Adds a tap to those of the app's first page."
+    <WatchiousAppIntent Include="add_tap" Title="Add a tap" Description="Adds a tap to the count on the app's first page."
                         Phrases="Add a tap in {app};Add a tap to {app}" Icon="Plus" />
-    <WatchiousAppIntent Include="add_tap" Language="sk" Title="Pridať ťuknutie" Description="Pridá ťuknutie k tým na prvej stránke aplikácie."
+    <WatchiousAppIntent Include="add_tap" Language="sk" Title="Pridať ťuknutie" Description="Pridá ťuknutie k počtu na prvej stránke aplikácie."
                         Phrases="Pridaj ťuknutie v aplikácii {app};Pridaj ťuknutie do aplikácie {app}" />
     <WatchiousAppIntent Include="add_tap" Language="ar" Title="إضافة نقرة" Description="يضيف نقرة إلى نقرات الصفحة الأولى من التطبيق."
                         Phrases="أضف نقرة في {app};أضف نقرة إلى {app}" />
