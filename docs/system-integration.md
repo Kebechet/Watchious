@@ -344,6 +344,41 @@ complication may have the same id.
 - With an icon a button shows only that, and a screen reader says its text.
 - Without any of these the card shows its title and its icon.
 
+### When an Apple Watch shows it by itself
+
+An Apple Watch sorts its Smart Stack by what is of use now, and may show a card there that the user hasn't added. `RelevantWhen` says when
+that is, the most important first:
+
+```csharp
+new GlanceCard("Bus home")
+{
+    Body = GlanceText.Countdown(departure, "Leaves in {0}"),
+    RelevantWhen =
+    [
+        GlanceRelevance.Between(departure.AddMinutes(-20), departure, GlancePriority.High),
+        GlanceRelevance.AtWork,
+    ],
+}
+```
+
+| `GlanceRelevance` | When | What the app needs |
+|---|---|---|
+| `Between` | From one moment to another. `GlancePriority.High` is for what is in the user's calendar or wants something of them, `Low` for what only tells something | nothing |
+| `WithHeadphones` | While headphones are connected | nothing |
+| `Near`, `AtHome`, `AtWork`, `AtSchool`, `DuringCommute` | Near a place of the app's, or at one that the watch has learned | `UsesLocation="true"` on the `<WatchiousGlanceCard>`, a `<WatchiousUsageDescription Include="Location" />`, and the user's permission, which [the app asks for](../README.md#location) |
+| `DuringWorkout` | During a workout, of any app | the user's permission to read workouts from [Health](../src/Watchious.Health/README.md) |
+| `AtWakeUp`, `AtBedtime` | Around the times at which the user gets up and goes to bed | the user's permission to read their sleep from Health |
+
+- **The watch decides.** It can use only a part of what the app says, and it doesn't tell the app
+  ([Apple](https://developer.apple.com/documentation/widgetkit/widget-suggestions-in-smart-stacks)). Without the permission, a place or a
+  workout has no effect.
+- ⚠️ **With `UsesLocation`** the watch asks the user once more, whether the app's widgets may know the location too. Set it only for a card
+  that needs it.
+- **All cards of a provider count at once**, also the ones with a later `Start`.
+- **To try it,** turn on "WidgetKit Developer Mode" in Settings > Developer on the watch, as the watch otherwise limits how often it shows
+  a card. The preview says under each card when the watch would show it.
+- **On Wear OS** it does nothing: the order of the Tiles is the user's.
+
 ### The picture in Wear OS's list of Tiles
 
 Google Play [asks for a picture of each Tile](https://developer.android.com/docs/quality-guidelines/wear-app-quality) that the watch shows

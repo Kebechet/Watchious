@@ -89,6 +89,29 @@ public sealed class ControlBuildTests : IDisposable
             .ShouldNotContain("app-intent=");
     }
 
+    [Theory]
+    [InlineData("", false)]
+    [InlineData("""UsesLocation="false" """, false)]
+    [InlineData("""UsesLocation="true" """, true)]
+    public async Task CardThatUsesThePlace_NeedsTheLocationsText_AndTellsTheAnalyzerAndTheExtension(string metadata, bool usesLocation)
+    {
+        // Arrange
+        var project = WriteProject($"""
+            <WatchiousGlanceCard Include="today" Title="Today" />
+            <WatchiousGlanceCard Include="shop" Title="Shopping" {metadata}/>
+            """);
+
+        // Act
+        var (exitCode, output) = await MSBuildRun.StartAsync(project, "ReadAppleWatch");
+
+        // Assert
+        exitCode.ShouldBe(0, output);
+        output.ShouldContain(usesLocation ? "texts: [Location for a WatchiousGlanceCard with UsesLocation]" : "texts: [ for ]");
+        output.ShouldContain(usesLocation ? "declarations: [NSWidgetWantsLocation]" : "declarations: []");
+        var extension = await ReadAsync("Glance", "Info.plist");
+        extension.Contains("NSWidgetWantsLocation", StringComparison.Ordinal).ShouldBe(usesLocation);
+    }
+
     private Task<string> ReadAsync(params string[] path)
     {
         return File.ReadAllTextAsync(Path.Combine([_folder, "obj", "watchious-glance", .. path]), TestContext.Current.CancellationToken);
@@ -120,6 +143,8 @@ public sealed class ControlBuildTests : IDisposable
                 <Message Importance="high" Text="languages: [@(_WatchiousFoundLanguage)]" />
                 <Message Importance="high" Text="host: [@(WatchiousWatchOSHostSource->'%(Filename)%(Extension)')]" />
                 <Message Importance="high" Text="group: [@(WatchiousAppGroup)]" />
+                <Message Importance="high" Text="texts: [@(WatchiousRequiredUsageDescription) for @(WatchiousRequiredUsageDescription->'%(RequiredBy)')]" />
+                <Message Importance="high" Text="declarations: [@(_WatchiousDeclaration)]" />
               </Target>
             </Project>
             """);

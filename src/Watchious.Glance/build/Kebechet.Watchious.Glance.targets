@@ -9,6 +9,7 @@
     <WatchiousGlanceCard Include="today" Title="Today" Description="Your steps and your last workout." Icon="Walk"
                          PreviewText="6,240" PreviewValue="0.6" />
     <WatchiousGlanceCard Include="today" Language="sk" Title="Dnes" Description="Tvoje kroky a posledný tréning." />
+    <WatchiousGlanceCard Include="shop" Title="Shopping" UsesLocation="true" />
 
     <WatchiousControlWidget Include="week" Title="This week" Icon="Calendar" Route="/week" />
     <WatchiousControlWidget Include="run" AppIntent="start_run" />
@@ -48,6 +49,17 @@
     <WatchiousAppGroup Include="$(WatchiousGlanceGroup)" />
     <!-- For the preview in the watch's list. -->
     <WatchiousMaterialIcon Include="@(WatchiousComplication->Metadata('MaterialIcon'));@(WatchiousGlanceCard->Metadata('MaterialIcon'))" />
+  </ItemGroup>
+
+  <!-- For a card that is relevant at a place. The watch asks the user once more, whether the app's widgets may know it. -->
+  <ItemGroup>
+    <_WatchiousCardOfAPlace Include="@(WatchiousGlanceCard->WithMetadataValue('UsesLocation', 'true'))" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'@(_WatchiousCardOfAPlace)' != ''">
+    <WatchiousRequiredUsageDescription Include="Location" RequiredBy="a WatchiousGlanceCard with UsesLocation" />
+    <!-- For the analyzer (WATCHIOUS013). -->
+    <_WatchiousDeclaration Include="NSWidgetWantsLocation" />
   </ItemGroup>
 
   <Target Name="_WatchiousReadGlance" Condition="'@(WatchiousComplication)@(WatchiousGlanceCard)@(WatchiousControlWidget)' != ''">
@@ -125,6 +137,7 @@
       <_WatchiousGlanceSetting Include="output=$([MSBuild]::Escape('$(_WatchiousGlanceDirectory)'))" />
       <_WatchiousGlanceSetting Include="neutral-language=$(_WatchiousGlanceLanguage)" />
       <_WatchiousGlanceSetting Include="app-group=$([MSBuild]::Escape('$(WatchiousGlanceGroup)'))" />
+      <_WatchiousGlanceSetting Include="uses-location=true" Condition="'@(_WatchiousCardOfAPlace)' != ''" />
       <!-- The one that Watchious.Sdk.AppIcon.targets draws. -->
       <_WatchiousGlanceSetting Include="app-icon=watchious_notification_icon" Condition="'@(WatchiousAppIcon)@(WatchiousNotificationIcon)' != ''" />
       <_WatchiousGlanceSetting Include="@(_WatchiousGlanceDeclaration->'%(Kind)=%(Identity)%09%09%(TypeList)%09%(Title)%09%(Description)%09%(Icon)%09%(AppleSymbol)%09%(MaterialIcon)%09%(Image)%09%(PreviewText)%09%(PreviewValue)%09%(PreviewImage)')" />

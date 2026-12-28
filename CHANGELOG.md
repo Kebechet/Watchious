@@ -243,6 +243,9 @@ Without the two labels the app has the name that `ApplicationTitle` in the proje
 - **Tiles and Smart Stack cards from C#:** the same package makes a card with a ring, a text or rows, and buttons that open pages. It is a Tile
   on Wear OS and is in the Smart Stack of an Apple Watch. The build also draws the picture for Wear OS's list of Tiles, and the preview shows
   the cards ([how](docs/system-integration.md#cards), https://github.com/Kebechet/Watchious/issues/62).
+- **Cards that come up when they are of use:** `GlanceCard.RelevantWhen` tells an Apple Watch at which time or place, or in which situation, it
+  should show the card in its Smart Stack by itself
+  ([how](docs/system-integration.md#when-an-apple-watch-shows-it-by-itself), https://github.com/Kebechet/Watchious/issues/165).
 - **Complications and cards without the detour over the watch face:** the preview goes through their entries and shows a card as both watches
   do, a run on Wear OS puts the Tile or the complication on the watch, and the inspector shows what a watch has stored
   ([how](docs/system-integration.md#working-on-complications-and-cards), https://github.com/Kebechet/Watchious/issues/158).
