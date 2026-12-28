@@ -63,7 +63,8 @@ builder.Services
   (`IAppLifecycle`).
 - **Short answers.** Ask for one or two sentences without Markdown in the server's `ChatOptions.Instructions`, as a `Label` shows the `**` too.
   `MaxOutputTokens` only limits the cost: an answer that is too long ends in the middle.
-- **Questions are spoken.** `UseSystemInput` opens the watch's own input with dictation at once.
+- **Questions are spoken.** `UseSystemInput` opens the watch's own input with dictation at once. For a button that listens, without a text
+  field, there is `ISpeechToText.ListenAsync()`.
 - **Answers can be, too.** `ITextToSpeech.SpeakAsync(answer)` reads one aloud. A Wear OS watch without a voice throws
   `FeatureNotSupportedException`.
 - ⚠️ **Plain http is only for trying it out.** Release builds need https. The Debug build for an Apple Watch or the simulator may use plain http

@@ -170,7 +170,7 @@ public abstract class WatchiousActivity : Activity
             return;
         }
 
-        if (!WatchiousProcess.OnActivityResult(requestCode))
+        if (!WatchiousProcess.OnActivityResult(requestCode, resultCode, data))
         {
             WatchiousProcess.CallExtensions(extension => extension.OnActivityResult(this, requestCode, resultCode, data));
         }

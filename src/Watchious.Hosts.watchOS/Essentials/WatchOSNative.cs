@@ -68,6 +68,18 @@ internal static unsafe partial class WatchOSNative
     [LibraryImport("__Internal", EntryPoint = "watchious_speech_voices")]
     public static partial nint SpeechVoices();
 
+    // platforms/watchOS/Host/SpeechToText.swift: suggestions is a JSON array of texts. Completes with 1 for a text, which
+    // SpeechToTextText then gives, 0 without one, and -1 when no page is on the screen.
+    [LibraryImport("__Internal", EntryPoint = "watchious_speech_to_text_listen", StringMarshalling = StringMarshalling.Utf8)]
+    public static partial void SpeechToTextListen(string suggestions, long token);
+
+    [LibraryImport("__Internal", EntryPoint = "watchious_speech_to_text_stop")]
+    public static partial void SpeechToTextStop();
+
+    // A string to TakeString.
+    [LibraryImport("__Internal", EntryPoint = "watchious_speech_to_text_text")]
+    public static partial nint SpeechToTextText();
+
     // Both take a WatchOSPermission, and complete with what WatchOSPermissionStatus reads.
     [LibraryImport("__Internal", EntryPoint = "watchious_permission_status")]
     public static partial void PermissionStatus(int permission, long token);
