@@ -33,6 +33,9 @@ PACKAGES = ["ActivityRecognition", "AppIntents", "Audio", "Authentication", "Blu
 WITHOUT_EXAMPLE = {"NativeView": "native-views", "Map": "maps", "Pin": "maps", "Polyline": "maps", "Apple.NowPlayingView": "music-and-podcasts",
                    "AppleSignInButton": "accounts-of-apple-and-google"}
 
+# Their types are in the API of Watchious.Health and Watchious.FoundationModels, and DocFX looks at them.
+LIBRARIES = {"Kebechet.Types.Health": "Types.Health.dll", "Microsoft.Extensions.AI.Abstractions": "Microsoft.Extensions.AI.Abstractions.dll"}
+
 WATCHES = {"watchos": ("Apple Watch", "apple", "Apple Watch Series 12, 46 mm"), "wearos": ("Wear OS", "wear", "a round Wear OS watch, 227 dp")}
 
 
@@ -50,12 +53,12 @@ def unpack(packages, target):
             for extension in ("dll", "xml"):
                 (target / f"Watchious.{name}.{extension}").write_bytes(package.read(f"lib/net10.0/Watchious.{name}.{extension}"))
             nuspec = package.read(f"{prefix[:-1]}.nuspec").decode()
-        # Its types are in Watchious.Health's API, and DocFX looks at them.
-        types_health = re.search(r'id="Kebechet\.Types\.Health" version="([^"]+)"', nuspec)
-        if types_health:
-            url = f"https://api.nuget.org/v3-flatcontainer/kebechet.types.health/{types_health[1]}/kebechet.types.health.{types_health[1]}.nupkg"
-            with urllib.request.urlopen(url) as answer, zipfile.ZipFile(io.BytesIO(answer.read())) as package:
-                (target / "Types.Health.dll").write_bytes(package.read("lib/net10.0/Types.Health.dll"))
+        for library, file in LIBRARIES.items():
+            reference = re.search(rf'id="{re.escape(library)}" version="([^"]+)"', nuspec)
+            if reference:
+                url = f"https://api.nuget.org/v3-flatcontainer/{library}/{reference[1]}/{library}.{reference[1]}.nupkg".lower()
+                with urllib.request.urlopen(url) as answer, zipfile.ZipFile(io.BytesIO(answer.read())) as package:
+                    (target / file).write_bytes(package.read(f"lib/net10.0/{file}"))
     return version
 
 
