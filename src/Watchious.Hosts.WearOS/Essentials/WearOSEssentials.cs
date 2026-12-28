@@ -25,6 +25,7 @@ internal static class WearOSEssentials
 
         services.AddSingleton<IPermissions>(permissions);
         services.AddSingleton<IRuntimePermissions>(permissions);
+        services.AddSingleton<IAppActivity>(screen);
         services.AddSingleton<IHaptics>(new WearOSHaptics(context));
         services.AddSingleton<IVibration>(new WearOSVibration(context));
         services.AddSingleton<IDeviceInfo>(new WearOSDeviceInfo(context));

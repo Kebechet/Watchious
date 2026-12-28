@@ -24,6 +24,7 @@
     <InternalsVisibleTo Include="Watchious.Controls" />
     <InternalsVisibleTo Include="Watchious.Glance" />
     <InternalsVisibleTo Include="Watchious.Health" />
+    <InternalsVisibleTo Include="Watchious.InAppBilling" />
     <InternalsVisibleTo Include="Watchious.Media" />
     <InternalsVisibleTo Include="Watchious.Hosts.WearOS" />
     <InternalsVisibleTo Include="Watchious.Hosts.watchOS" />
@@ -32,6 +33,7 @@
     <InternalsVisibleTo Include="Watchious.Push" />
     <InternalsVisibleTo Include="Watchious.Testing" />
     <InternalsVisibleTo Include="Watchious.Core.Tests" />
+    <InternalsVisibleTo Include="Watchious.Device.Tests" />
   </ItemGroup>
 
 </Project>

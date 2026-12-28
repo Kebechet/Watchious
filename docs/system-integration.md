@@ -45,6 +45,7 @@ and what is left for the app:
 | The location with the wrist down | `<WatchiousBackgroundLocation>true</WatchiousBackgroundLocation>`, and the `Location` text | `location` in `UIBackgroundModes` | a foreground service of the type `location` with its permissions |
 | A recording with the wrist down | the package `Kebechet.Watchious.Audio`, `<WatchiousBackgroundRecording>true</WatchiousBackgroundRecording>`, and the `Microphone` text | `audio` in `UIBackgroundModes` | a foreground service of the type `microphone` with its permissions |
 | Apple's own model ([more](ai.md#apples-own-model)) | the package `Kebechet.Watchious.FoundationModels`, and `<WatchiousEntitlement Include="PrivateCloudCompute" />` | `com.apple.developer.private-cloud-compute` | It has no such model |
+| Purchases ([more](../README.md#purchases-and-subscriptions)) | the package `Kebechet.Watchious.InAppBilling` | It needs nothing: each App ID can sell | `com.android.vending.BILLING` |
 | Music with the screen off | the package `Kebechet.Watchious.Media` | `audio` in `UIBackgroundModes` | a foreground service of the type `mediaPlayback` with its permissions |
 | Workouts | the package, and the health texts and entitlement that `WATCHIOUS012` names | `workout-processing` in `WKBackgroundModes`, and `com.apple.developer.healthkit` | a foreground service of the type `health` with its permissions |
 | Links of the app's own scheme | `<WatchiousUrlScheme>myapp</WatchiousUrlScheme>`, and an `[IntentFilter]` on the `MainActivity` | `CFBundleURLTypes` | the intent filter |
