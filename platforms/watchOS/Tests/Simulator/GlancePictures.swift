@@ -19,6 +19,18 @@ enum GlancePictures {
         + compare("glance-cards", with: pictures, from: folder.appending(path: "cards.json")) { (card: GlanceCardEntry) in
             Cards(card: card)
         }
+        + findUnknownRelevances(in: folder.appending(path: "cards.json"))
+    }
+
+    // The file has one of each.
+    private static func findUnknownRelevances(in file: URL) -> [String] {
+        do {
+            let relevances = try JSONDecoder().decode(GlanceData<GlanceCardEntry>.self, from: Data(contentsOf: file)).relevantWhen ?? []
+            let unknown = relevances.filter { $0.context == nil }.map { "glance-cards: the watch knows no relevance \($0.kind)" }
+            return relevances.isEmpty ? ["glance-cards: no card is relevant"] : unknown
+        } catch {
+            return ["glance-cards: \(error)"]
+        }
     }
 
     private static func compare<Entry: GlanceEntry>(

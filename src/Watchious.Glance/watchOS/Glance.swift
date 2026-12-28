@@ -19,5 +19,9 @@ public func reloadWidget(_ kind: UnsafePointer<CChar>) {
         ControlCenter.shared.reloadControls(ofKind: kind)
     } else {
         WidgetCenter.shared.reloadTimelines(ofKind: kind)
+        // A complication has none.
+        if kind.hasPrefix("cards.") {
+            WidgetCenter.shared.invalidateRelevance(ofKind: kind)
+        }
     }
 }

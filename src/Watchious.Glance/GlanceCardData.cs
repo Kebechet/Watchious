@@ -6,9 +6,14 @@ namespace Watchious.Glance;
 // tests/glance/cards.json.
 internal sealed record GlanceCardData(string Stamp, IReadOnlyList<GlanceDataCard> Entries)
 {
+    // An Apple Watch asks for those of all entries at once, and not again when the next one is shown.
+    public IReadOnlyList<GlanceDataRelevance>? RelevantWhen { get; init; }
+
     public static GlanceCardData Create(string stamp, IReadOnlyList<GlanceCard> cards, DateTimeOffset now)
     {
-        return new GlanceCardData(stamp, [.. GlanceTimeline.TakeFrom(now, cards, card => card.Start).Select(GlanceDataCard.Create)]);
+        var shown = GlanceTimeline.TakeFrom(now, cards, card => card.Start).ToList();
+        var relevances = shown.SelectMany(card => card.RelevantWhen).Distinct().Select(GlanceDataRelevance.Create).ToList();
+        return new GlanceCardData(stamp, [.. shown.Select(GlanceDataCard.Create)]) { RelevantWhen = relevances.Count > 0 ? relevances : null };
     }
 
     public static GlanceCardData? Read(string? json)
@@ -19,6 +24,40 @@ internal sealed record GlanceCardData(string Stamp, IReadOnlyList<GlanceDataCard
     public string ToJson()
     {
         return JsonSerializer.Serialize(this, GlanceJsonContext.Default.GlanceCardData);
+    }
+}
+
+internal sealed record GlanceDataRelevance(string Kind)
+{
+    public long? Start { get; init; }
+
+    public long? End { get; init; }
+
+    // high or low.
+    public string? Priority { get; init; }
+
+    public double? Latitude { get; init; }
+
+    public double? Longitude { get; init; }
+
+    public double? Meters { get; init; }
+
+    public static GlanceDataRelevance Create(GlanceRelevance relevance)
+    {
+        return new GlanceDataRelevance(relevance.Kind)
+        {
+            Start = relevance.Start?.ToUnixTimeMilliseconds(),
+            End = relevance.End?.ToUnixTimeMilliseconds(),
+            Priority = relevance.Priority switch
+            {
+                GlancePriority.High => "high",
+                GlancePriority.Low => "low",
+                _ => null,
+            },
+            Latitude = relevance.Latitude,
+            Longitude = relevance.Longitude,
+            Meters = relevance.Meters,
+        };
     }
 }
 

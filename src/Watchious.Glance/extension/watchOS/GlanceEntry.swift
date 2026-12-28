@@ -13,6 +13,7 @@ protocol GlanceEntry: Decodable {
 
 struct GlanceData<Entry: GlanceEntry>: Decodable {
     let entries: [Entry]
+    let relevantWhen: [GlanceRelevance]?
 
     // Null before the app has run for the first time.
     static func read(kind: String, id: String) -> GlanceData? {

@@ -167,6 +167,22 @@ public sealed class GlanceFilesTests : IDisposable
     }
 
     [Fact]
+    public void WatchOS_LetsTheWidgetsKnowThePlace_OnlyWhenACardUsesIt()
+    {
+        // Act
+        Write("watchOS", "card=shop\t\t\tShopping");
+        var without = ReadPropertyList("Info.plist");
+        Write("watchOS", "card=shop\t\t\tShopping", "uses-location=true");
+        var with = ReadPropertyList("Info.plist");
+
+        // Assert
+        without.ShouldNotContainKey("NSWidgetWantsLocation");
+        with.ShouldContainKey("NSWidgetWantsLocation");
+        with["CFBundleDevelopmentRegion"].ShouldBe("en");
+        Read("Info.plist").ShouldContain("    <key>NSWidgetWantsLocation</key>\n    <true/>\n</dict>");
+    }
+
+    [Fact]
     public void NextBuild_WritesOnlyWhatChanged_AndDeletesTheRest()
     {
         // Arrange
