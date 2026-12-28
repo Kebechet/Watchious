@@ -26,7 +26,7 @@ EXAMPLES = ROOT / "tests" / "Watchious.Core.Tests" / "Examples"
 REPOSITORY = "https://github.com/Kebechet/Watchious"
 
 # What an app's own code uses. The hosts and the renderer below them have a public API for Watchious itself.
-PACKAGES = ["ActivityRecognition", "Controls", "Essentials", "Glance", "Health", "Messaging", "Push", "Testing"]
+PACKAGES = ["ActivityRecognition", "Controls", "Essentials", "Glance", "Health", "Maps", "Messaging", "Push", "Testing"]
 
 # The app gives it a view of its own, which no picture of Watchious can show.
 WITHOUT_EXAMPLE = {"NativeView": "native-views"}

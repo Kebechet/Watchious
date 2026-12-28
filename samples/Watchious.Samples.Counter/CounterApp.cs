@@ -6,6 +6,7 @@ using Watchious.Essentials;
 using Watchious.Glance;
 using Watchious.Health;
 using Watchious.Hosting;
+using Watchious.Maps;
 using Watchious.Messaging;
 using Watchious.Push;
 using Watchious.Samples.Counter.Resources;
@@ -40,6 +41,7 @@ public static class CounterApp
         builder.Services.AddHeartRateHandler<HeartRateLog>();
         builder.Services.AddHostEvents();
         builder.Services.AddActivityRecognition();
+        builder.Services.AddMaps();
         builder.Services.AddPushNotifications();
         builder.Services.AddPushHandler<PushLog>();
         builder.Services.AddSingleton<Breaks>();

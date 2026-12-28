@@ -1,0 +1,122 @@
+@page "/places"
+@using Watchious.Maps
+@inherits PageBase
+@implements IDisposable
+@inject IGeolocation Geolocation
+@inject IGeocoding Geocoding
+@inject IMap Map
+
+<List>
+    <Section Header="Where I am" Footer="@hereStatus">
+        @if (address is not null)
+        {
+            <Label AutomationId="address">@Street</Label>
+            <Label Style="TextStyle.Caption">@string.Join(", ", new[] { address.Locality, address.CountryName }.Where(part => part is not null))</Label>
+        }
+        <Button Text="Find my address" OnClick="FindAddressAsync" IsEnabled="!isSearching" />
+    </Section>
+    <Section Header="Another place" Footer="@placeStatus">
+        <TextField Placeholder="Address" @bind-Text="search" AutomationId="search" />
+        <Button Text="Find" OnClick="FindPlaceAsync" IsEnabled="!isSearching && !string.IsNullOrWhiteSpace(search)" />
+        @if (place is not null)
+        {
+            @if (here is not null)
+            {
+                <Label AutomationId="distance">@($"{here.CalculateDistance(place, DistanceUnits.Kilometers):N1} km away")</Label>
+            }
+            <Button Text="On the map" OnClick="@(() => OpenAsync(NavigationMode.None))" />
+            <Button Text="Walk there" OnClick="@(() => OpenAsync(NavigationMode.Walking))" />
+        }
+    </Section>
+</List>
+
+@code {
+    private readonly CancellationTokenSource closed = new();
+    private Location? here;
+    private Placemark? address;
+    private Location? place;
+    private string search = "Eiffel Tower";
+    private string hereStatus = "";
+    private string placeStatus = "";
+    private bool isSearching;
+
+    // The FeatureName is only the number for many places on Wear OS.
+    private string? Street => address?.Thoroughfare is null ? address?.FeatureName : $"{address.Thoroughfare} {address.SubThoroughfare}".Trim();
+
+    protected override void OnInitialized()
+    {
+        Title = "Places";
+    }
+
+    public void Dispose()
+    {
+        closed.Cancel();
+    }
+
+    private async Task FindAddressAsync()
+    {
+        address = null;
+        hereStatus = await SearchAsync(async () =>
+        {
+            here = await Geolocation.GetLocationAsync(cancellationToken: closed.Token);
+            if (here is null)
+            {
+                return "The watch doesn't know where it is.";
+            }
+
+            var places = await Geocoding.GetPlacemarksAsync(here, closed.Token);
+            address = places.FirstOrDefault();
+            return address is null ? "No address is known here." : "";
+        });
+    }
+
+    private async Task FindPlaceAsync()
+    {
+        place = null;
+        placeStatus = await SearchAsync(async () =>
+        {
+            var locations = await Geocoding.GetLocationsAsync(search, closed.Token);
+            place = locations.FirstOrDefault();
+            return place is null ? "Nothing found." : "";
+        });
+    }
+
+    private async Task OpenAsync(NavigationMode mode)
+    {
+        var isOpened = await Map.TryOpenAsync(place!, new MapLaunchOptions { Name = search, NavigationMode = mode });
+        placeStatus = isOpened ? "" : "The watch has no map app.";
+    }
+
+    private async Task<string> SearchAsync(Func<Task<string>> search)
+    {
+        isSearching = true;
+        try
+        {
+            return await search();
+        }
+        catch (PermissionException)
+        {
+            return "Allow the location in the settings.";
+        }
+        catch (FeatureNotEnabledException)
+        {
+            return "Turn on the watch's location.";
+        }
+        catch (FeatureNotSupportedException)
+        {
+            return "This watch can't look up places.";
+        }
+        catch (IOException)
+        {
+            return "No answer. Try again with a connection.";
+        }
+        catch (OperationCanceledException)
+        {
+            return "";
+        }
+        finally
+        {
+            isSearching = false;
+        }
+    }
+}

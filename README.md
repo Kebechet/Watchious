@@ -2136,6 +2136,7 @@ as complications, Tiles, notifications and background work, and what it has to d
 | `IPedometer` ([more](#heights-and-steps)) | `CMPedometer` | the step counter: steps only |
 | `IDeviceMotion` | Core Motion's `gravity` and `userAcceleration` | the gravity and the linear acceleration sensor |
 | `IActivityRecognition` ([more](#what-the-user-is-doing)) | `CMMotionActivityManager` | Google Play services' Activity Recognition |
+| `IGeocoding`, `IMap` ([more](#places)) | MapKit, and Apple Maps | Android's `Geocoder`, and the map app that the user has |
 | `IOffBodySensor` | not on Apple Watch (`IsSupported` is false) | whether the watch is on the wrist: the low-latency off-body sensor |
 | `IHardwareButtons` ([more](#extra-buttons)) | not on Apple Watch (`IsSupported` is false) | `KEYCODE_STEM_1` to `KEYCODE_STEM_3`, and `WearableButtons` for where they are |
 | `IPermissions` ([more](#asking-for-a-permission)) | each framework's own question: Core Location, `UNUserNotificationCenter`, `AVAudioApplication`, Core Bluetooth, Core Motion | Android's runtime permissions |
@@ -2662,6 +2663,51 @@ catch (FeatureNotEnabledException)
   come when the screen comes back on. An Apple Watch and Wear OS 3 give each position at once.
 - For a workout use [`Kebechet.Watchious.Health`](src/Watchious.Health/README.md), which records the route with the screen off too.
 
+### Places
+
+The address of a position, the position of an address, and the watch's own map app: MAUI's `IGeocoding` and `IMap`. They are in
+the optional package `Kebechet.Watchious.Maps`, since it loads MapKit into the app on an Apple Watch:
+
+```xml
+<PackageReference Include="Kebechet.Watchious.Maps" Version="$(WatchiousVersion)" />
+```
+
+```csharp
+builder.Services.AddMaps();
+```
+
+```razor
+@using Watchious.Maps
+@inject IGeocoding Geocoding
+@inject IMap Map
+
+<Button Text="Walk to the station" OnClick="WalkAsync" />
+
+@code {
+    private async Task WalkAsync()
+    {
+        var stations = await Geocoding.GetLocationsAsync("Hauptbahnhof, Berlin");
+        if (stations.Count > 0)
+        {
+            await Map.TryOpenAsync(stations[0], new MapLaunchOptions { Name = "Station", NavigationMode = NavigationMode.Walking });
+        }
+    }
+}
+```
+
+- `GetPlacemarksAsync` tells the address of a position, such as one of `IGeolocation`, in parts: `Thoroughfare` is the street,
+  `SubThoroughfare` the number and `Locality` the town. `FeatureName` is the name of the place; on Wear OS it is
+  often only the number of the house.
+- Both ask Apple or Google over the network, and throw an `IOException` when no answer comes, such as without a connection. They
+  need no permission. Ask when the user wants to know, and not for each position on a walk: Apple limits how often one app may
+  ask.
+- `TryOpenAsync` opens Apple Maps on an Apple Watch. On Wear OS it opens the map app that the user has, and returns false
+  without one. The phone has one more likely: `ILauncher.OpenOnPhoneAsync` opens
+  `https://www.google.com/maps/search/?api=1&query=52.525,13.369` there.
+- Every app has `Location.CalculateDistance`, the distance to another position as the crow flies, without the package.
+- In [the preview](#preview-inspector-and-live-mode) and in live mode the places are made up, near the user and always the same,
+  and the map is a line in the log.
+
 ### Heights and steps
 
 ```razor
@@ -3038,7 +3084,7 @@ content, and the rest of the navigation stack keeps working. In a Debug build it
 
 ## Phone messaging, health and push notifications
 
-Five optional packages, each added and registered by the app. `$(WatchiousVersion)` is the version of the SDK the app
+Six optional packages, each added and registered by the app. `$(WatchiousVersion)` is the version of the SDK the app
 uses, which these packages match:
 
 ```xml
@@ -3047,6 +3093,7 @@ uses, which these packages match:
 <PackageReference Include="Kebechet.Watchious.Push" Version="$(WatchiousVersion)" />
 <PackageReference Include="Kebechet.Watchious.Glance" Version="$(WatchiousVersion)" />
 <PackageReference Include="Kebechet.Watchious.ActivityRecognition" Version="$(WatchiousVersion)" />
+<PackageReference Include="Kebechet.Watchious.Maps" Version="$(WatchiousVersion)" />
 ```
 
 ⚠️ **With Central Package Management** (a `Directory.Packages.props`), leave `Version` off these `PackageReference`s
@@ -3063,6 +3110,7 @@ builder.Services.AddPushNotifications(); // Kebechet.Watchious.Push: inject IPus
 builder.AddComplication<StepsComplication>("steps"); // Kebechet.Watchious.Glance: inject IComplications
 builder.AddGlanceCard<StepsCard>("steps"); // Kebechet.Watchious.Glance: inject IGlanceCards
 builder.Services.AddActivityRecognition(); // Kebechet.Watchious.ActivityRecognition: inject IActivityRecognition
+builder.Services.AddMaps(); // Kebechet.Watchious.Maps: inject IGeocoding and IMap
 ```
 
 - **`Kebechet.Watchious.Messaging`** talks to a MAUI phone app that uses
@@ -3863,6 +3911,7 @@ later stand in for the published one on that machine, and the test refuses a ver
 | `Kebechet.Watchious.Push` | none | Push notifications from a server (Apple's push service / Firebase Cloud Messaging). Optional. |
 | `Kebechet.Watchious.Glance` | none | [Complications](docs/system-integration.md#complications) for the watch faces of both watches, and [cards](docs/system-integration.md#cards) for Wear OS's Tiles and the Apple Watch's Smart Stack, from C#. Optional. |
 | `Kebechet.Watchious.ActivityRecognition` | none | [What the user is doing](#what-the-user-is-doing): standing still, walking, running, cycling or in a vehicle (Core Motion / Google Play services). Optional. |
+| `Kebechet.Watchious.Maps` | none (`IGeocoding` and `IMap` are in `Microsoft.Maui.Essentials`) | [Places](#places): the address of a position, the position of an address, and the watch's map app (MapKit / Android's `Geocoder`). Optional. |
 | `Kebechet.Watchious.Preview` | none | The desktop preview, the live inspector and live mode's server |
 | `Kebechet.Watchious.Testing` | none | [Tests of an app's screens](#testing-an-app) without a watch. For the test project. |
 | `Kebechet.Watchious.Sdk` | the `maui` workload | `<Project Sdk="Kebechet.Watchious.Sdk/<version>">`: the `net*-watchos` target, building, running, remote Mac builds and App Store packaging, live mode's hosts (`-t:WatchiousLive`) and pictures for the stores (`-t:WatchiousScreenshots`) |
@@ -4081,7 +4130,7 @@ WATCHIOUS_TEST_WATCH=watchos dotnet test --project tests/Watchious.EndToEnd.Test
 
 ## Publishing
 
-All 14 packages always go out together, at the one version in `Directory.Build.props` (`<Version>`), and only by hand:
+All 15 packages always go out together, at the one version in `Directory.Build.props` (`<Version>`), and only by hand:
 
 1. In one pull request, bump `<Version>` in `Directory.Build.props`, give "Unreleased" in [CHANGELOG.md](CHANGELOG.md) that version as
    its name, and move the rules in `src/Watchious.SourceGenerators/AnalyzerReleases.Unshipped.md` to a new `## Release <version>` in
