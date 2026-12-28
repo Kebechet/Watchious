@@ -43,7 +43,7 @@ else
     OUT="$(cd "$OUT" && pwd)"
 fi
 
-PROJECTS=(Core Controls Essentials Preview Hosts.watchOS Hosts.WearOS Messaging Health Push Glance ActivityRecognition Testing Sdk Templates)
+PROJECTS=(Core Controls Essentials Preview Hosts.watchOS Hosts.WearOS Messaging Health Push Glance ActivityRecognition Maps Testing Sdk Templates)
 
 # The list must match the projects that opt in to packing: a new packable project left out of it would not ship with
 # the others, and nothing after this would notice, since only the listed projects are packed.
@@ -82,7 +82,7 @@ for project in "${PROJECTS[@]}"; do
     "$DOTNET" pack "$ROOT/src/Watchious.$project/Watchious.$project.csproj" -c Release "-p:Version=$VERSION" -o "$OUT" -nologo
 done
 
-# Exactly the 14 packages, each under its Kebechet.Watchious.* id: a package missing, or one more (a stray package of
+# Exactly the 15 packages, each under its Kebechet.Watchious.* id: a package missing, or one more (a stray package of
 # this version in the folder), fails the run.
 missing=()
 for project in "${PROJECTS[@]}"; do

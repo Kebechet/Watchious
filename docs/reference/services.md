@@ -26,6 +26,7 @@ An app gets them from dependency injection, in a page with `@inject`.
 | `IDailyTotalsService` | HealthKit, the sums of the day | Health Services, the daily data types |
 | `IPhoneMessaging`, `IPhoneFileTransfer` | WatchConnectivity | the Wearable Data Layer |
 | `IActivityRecognition` | Core Motion: `CMMotionActivityManager` | Google Play services' Activity Recognition |
+| `IGeocoding`, `IMap` | MapKit, and Apple Maps | Android's `Geocoder`, and the map app that the user has |
 | `IPushNotifications` | Apple Push Notification service | Firebase Cloud Messaging |
 | `IComplications` | WidgetKit | Wear OS's complication data sources |
 | `IGlanceCards` | WidgetKit | Wear OS's Tiles |
