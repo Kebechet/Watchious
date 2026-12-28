@@ -1,6 +1,7 @@
 using System.Buffers.Binary;
 using Shouldly;
 using Watchious.Audio;
+using Watchious.Essentials;
 using Xunit;
 
 namespace Watchious.Core.Tests;

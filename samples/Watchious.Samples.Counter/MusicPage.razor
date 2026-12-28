@@ -4,6 +4,7 @@
 @implements IDisposable
 @inject IMediaPlayer Media
 @inject IDeviceInfo DeviceInfo
+@inject ITextToSpeech TextToSpeech
 
 <List>
     <Section Header="@Media.CurrentItem?.Artist" Footer="@status">
@@ -23,6 +24,9 @@
             }
             <IconButton AppleSymbol="forward.fill" MaterialIcon="SkipNext" Description="Next" OnClick="Media.SkipToNext" />
         </HStack>
+    </Section>
+    <Section Footer="The music is quieter meanwhile.">
+        <Button Text="Say the title" OnClick="SayTitleAsync" />
     </Section>
     <Section Footer="Headphones then go 10 seconds on and back.">
         <Toggle Text="10 seconds" IsOn="Media.SkipInterval is not null" IsOnChanged="SkipSeconds" />
@@ -87,6 +91,18 @@
     {
         status = "";
         Media.Play();
+    }
+
+    private async Task SayTitleAsync()
+    {
+        try
+        {
+            await TextToSpeech.SpeakAsync($"{Media.CurrentItem?.Title}, by {Media.CurrentItem?.Artist}");
+        }
+        catch (FeatureNotSupportedException)
+        {
+            status = "This watch has no voice.";
+        }
     }
 
     private void SkipSeconds(bool isOn)

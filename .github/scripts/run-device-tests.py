@@ -33,14 +33,15 @@ class WearOS:
     PACKAGE = "com.kebechet.watchious.devicetests"
     TAG = "WatchiousTests"
     KEYS = {"dim": "KEYCODE_SLEEP", "wake": "KEYCODE_WAKEUP", "stem1": "KEYCODE_STEM_1", "stem2": "KEYCODE_STEM_2"}
-    SPEECH_ENGINE = "secure tts_default_synth"
+    # The watch's settings that the tests need otherwise: a speech engine, and a rate that isn't the usual one.
+    SETTINGS = {"tts_default_synth": PACKAGE, "tts_default_rate": "130"}
 
     def __init__(self, logs, apk):
         sdk = pathlib.Path(os.environ["ANDROID_HOME"])
         self.adb_path = str(sdk / "platform-tools" / ("adb.exe" if os.name == "nt" else "adb"))
         self.logs = logs
         self.apk = apk
-        self.speech_engine = self.shell(f"settings get {self.SPEECH_ENGINE}").strip()
+        self.settings = {name: self.shell(f"settings get secure {name}").strip() for name in self.SETTINGS}
 
     def adb(self, *arguments):
         result = subprocess.run([self.adb_path, *arguments], capture_output=True, timeout=180)
@@ -58,7 +59,8 @@ class WearOS:
             if "Success" not in result:
                 raise Failure(f"adb couldn't install the app: {result.strip()}")
             self.shell(f"appops set {self.PACKAGE} SCHEDULE_EXACT_ALARM allow")
-            self.shell(f"settings put {self.SPEECH_ENGINE} {self.PACKAGE}")
+            for name, value in self.SETTINGS.items():
+                self.shell(f"settings put secure {name} {value}")
         else:
             self.shell(f"am force-stop {self.PACKAGE}")
             self.take_permissions()
@@ -88,10 +90,8 @@ class WearOS:
         return self.shell(f"pidof {self.PACKAGE}").strip() != ""
 
     def save_logs(self):
-        if self.speech_engine == "null":
-            self.shell(f"settings delete {self.SPEECH_ENGINE}")
-        else:
-            self.shell(f"settings put {self.SPEECH_ENGINE} {self.speech_engine}")
+        for name, value in self.settings.items():
+            self.shell(f"settings delete secure {name}" if value == "null" else f"settings put secure {name} {value}")
         (self.logs / "logcat.txt").write_text(self.adb("logcat", "-d"), encoding="utf-8")
 
 

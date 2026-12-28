@@ -128,11 +128,14 @@ internal sealed class WatchOSTextToSpeech : ITextToSpeech
     public async Task SpeakAsync(string text, SpeechOptions? options = null, CancellationToken cancelToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(text);
+        options ??= new SpeechOptions();
+        options.Validate();
         cancelToken.ThrowIfCancellationRequested();
-        var locale = options?.Locale;
+        var locale = options.Locale;
         var language = locale is null ? null : locale.Country is null ? locale.Language : $"{locale.Language}-{locale.Country}";
         var result = await WatchOSCallbacks.RunAsync(
-            token => WatchOSNative.SpeechSpeak(text, locale?.Id, language, options?.Pitch ?? -1, options?.Volume ?? -1, token),
+            token => WatchOSNative.SpeechSpeak(
+                text, locale?.Id, language, options.Pitch ?? -1, options.Volume ?? -1, options.Rate ?? -1, (int)options.OtherAudio, token),
             WatchOSNative.SpeechStop,
             cancelToken);
         if (result != Spoken)

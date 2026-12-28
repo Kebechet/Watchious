@@ -390,6 +390,7 @@ internal static class PreviewEssentials
         public Task SpeakAsync(string text, SpeechOptions? options = null, CancellationToken cancelToken = default)
         {
             ArgumentException.ThrowIfNullOrWhiteSpace(text);
+            options?.Validate();
             cancelToken.ThrowIfCancellationRequested();
             PreviewLog(loggers).LogInformation("Says \"{Text}\"", text);
             return Task.CompletedTask;

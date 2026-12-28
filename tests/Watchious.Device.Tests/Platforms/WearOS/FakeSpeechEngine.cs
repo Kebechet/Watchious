@@ -16,6 +16,11 @@ public class FakeSpeechEngine : TextToSpeechService
 
     private volatile bool _isStopped;
 
+    public static bool IsStarted { get; private set; }
+
+    // The rate and the pitch of the last text, in percent.
+    public static (int Rate, int Pitch) Voice { get; private set; }
+
     // How long each text takes.
     public static TimeSpan Duration { get; set; }
 
@@ -27,6 +32,12 @@ public class FakeSpeechEngine : TextToSpeechService
             Texts.Clear();
             return texts;
         }
+    }
+
+    public override void OnCreate()
+    {
+        base.OnCreate();
+        IsStarted = true;
     }
 
     protected override int OnIsLanguageAvailable(string? lang, string? country, string? variant)
@@ -55,6 +66,7 @@ public class FakeSpeechEngine : TextToSpeechService
         lock (Lock)
         {
             Texts.Add(request!.CharSequenceText!);
+            Voice = (request.SpeechRate, request.Pitch);
         }
 
         callback!.Start(SampleRate, Encoding.Pcm16bit, 1);

@@ -4,6 +4,7 @@ using Android.Media;
 using Microsoft.Extensions.Logging;
 using Watchious.Essentials;
 using AndroidManager = Android.Media.AudioManager;
+using AudioFocus = Watchious.Hosts.WearOS.Essentials.AudioFocus;
 
 namespace Watchious.Audio.WearOS;
 
@@ -31,7 +32,7 @@ internal sealed class AndroidRecording : AndroidManager.AudioRecordingCallback, 
         _logger = logger;
         _recorder = OperatingSystem.IsAndroidVersionAtLeast(31) ? new MediaRecorder(context) : new MediaRecorder();
         using var attributes = new AudioAttributes.Builder().SetUsage(AudioUsageKind.Media)!.Build()!;
-        _focus = new AudioFocus(attributes, Android.Media.AudioFocus.GainTransientExclusive, () => { });
+        _focus = new AudioFocus(attributes, Android.Media.AudioFocus.GainTransientExclusive);
     }
 
     public void Start(string filePath, AudioRecorderOptions options)

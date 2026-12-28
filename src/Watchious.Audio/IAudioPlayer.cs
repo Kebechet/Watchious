@@ -1,3 +1,5 @@
+using Watchious.Essentials;
+
 namespace Watchious.Audio;
 
 /// <summary>One sound, from IAudioManager.CreatePlayer. Times are in seconds.</summary>
@@ -69,17 +71,4 @@ public sealed class AudioPlayerOptions
 {
     /// <summary>What happens to the music or podcast of another app meanwhile. It keeps playing by default.</summary>
     public OtherAudio OtherAudio { get; init; }
-}
-
-/// <summary>What happens to the audio of other apps while the app plays a sound.</summary>
-public enum OtherAudio
-{
-    /// <summary>Both play, as for a beep.</summary>
-    KeepsPlaying,
-
-    /// <summary>It is quieter until the sound has ended, as for a coach's words.</summary>
-    GetsQuieter,
-
-    /// <summary>It pauses, as for a voice memo that the user wants to hear. Most apps go on when the sound has ended.</summary>
-    Pauses,
 }

@@ -1,3 +1,5 @@
+using Watchious.Essentials;
+
 namespace Watchious.Audio;
 
 internal interface IAudioBackend

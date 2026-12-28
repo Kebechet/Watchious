@@ -1,4 +1,5 @@
 using Watchious.Audio;
+using Watchious.Essentials;
 
 namespace Watchious.Core.Tests;
 

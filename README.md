@@ -2249,7 +2249,7 @@ as complications, Tiles, notifications and background work, and what it has to d
 | `IAppInfo` | the app's Info.plist. `ShowSettingsUI` throws `FeatureNotSupportedException` | `PackageManager`. `ShowSettingsUI` opens the app's page in the settings |
 | `ILauncher`, `IBrowser` ([more](#links)) | `openSystemURL`, Handoff | an `ACTION_VIEW` intent, `RemoteActivityHelper` for the phone |
 | `IFileSystem` ([more](#files-in-the-app)) | `Library` and `Library/Caches`, and the app's bundle | the app's files and cache folders, and its assets |
-| `ITextToSpeech` | `AVSpeechSynthesizer` | `TextToSpeech`. A text of more than 4,000 characters, the most that it takes, is spoken in parts |
+| `ITextToSpeech` ([more](#speech)) | `AVSpeechSynthesizer` | `TextToSpeech`. A text of more than 4,000 characters, the most that it takes, is spoken in parts |
 | `IAccessibilitySettings` ([more](#animations)) | SwiftUI's environment: `accessibilityReduceMotion`, `accessibilityReduceTransparency`, `colorSchemeContrast`, `accessibilityVoiceOverEnabled` | `AccessibilityManager` and the "Remove animations" setting |
 | `ISemanticScreenReader` | `AccessibilityNotification.Announcement`, for VoiceOver | an `AccessibilityEvent` of type announcement, for TalkBack |
 
@@ -3020,6 +3020,25 @@ var battery = await device.ReadAsync(BluetoothUuid.Create(0x180F), BluetoothUuid
 - In [the preview](#preview-inspector-and-live-mode) and in live mode there is one strap, which sends the page's `Heart rate`. `Heart rate
   strap near` takes it away.
 
+### Speech
+
+`ITextToSpeech` reads a text aloud, such as the next exercise while the user's eyes are elsewhere:
+
+```csharp
+await TextToSpeech.SpeakAsync("Turn left", new SpeechOptions { Rate = 1.2f });
+```
+
+- `SpeakAsync` returns after the last word, so a sound or the next step can follow it. Cancelling stops the speech.
+- `SpeechOptions` has MAUI's `Pitch` (0 to 2), `Volume` (0 to 1), `Rate` (0.1 to 2) and `Locale`. A value outside of its range throws
+  `ArgumentOutOfRangeException`. A `Rate` of 1 is the voice's own speed and 2 twice as fast; an Apple Watch doesn't get slower than about 0.6.
+  Without a `Rate` and a `Pitch`, a Wear OS watch takes the ones of its settings.
+- Music and podcasts get quieter meanwhile, those of other apps and [the app's own](#music-and-podcasts). `OtherAudio = OtherAudio.Pauses`
+  pauses them, for a longer text, and `OtherAudio.KeepsPlaying` leaves them as they are. A Wear OS watch does that only for an app that is on
+  the screen or has a foreground service, such as a workout's.
+- A Wear OS watch may need seconds for its first words after a restart. Its voice gets ready as soon as a page injects `ITextToSpeech`, so
+  inject it on a page that comes before the one that speaks. A watch without a voice throws `FeatureNotSupportedException`.
+- [The preview](#preview-inspector-and-live-mode) and live mode say nothing, and write the text to the output.
+
 ### Sounds and recording
 
 A timer's beep, a coach's recorded words, or a voice memo, in the shape of
@@ -3206,8 +3225,8 @@ else
   preview shows a sketch.
 - `PositionChanged` comes each second, only while it plays. The position isn't kept when the app ends: save `Position`, and give it to
   `SetQueue` as `startPosition`.
-- A sound of [`IAudioManager`](#sounds-and-recording) mixes with this music, turns it down or pauses it, as its `OtherAudio` says. A recording
-  pauses it.
+- A sound of [`IAudioManager`](#sounds-and-recording) mixes with this music, turns it down or pauses it, as its `OtherAudio` says. So do
+  [spoken words](#speech), which turn it down unless they say something else. A recording pauses it.
 - ⚠️ Google Play asks why the app has a foreground service for media ([shipping](docs/shipping.md#google-play)), and Apple allows
   the background mode `audio` only [for playing](https://developer.apple.com/app-store/review/guidelines/#software-requirements).
 - [The preview](#preview-inspector-and-live-mode) and live mode make no sound and load nothing: each item takes three minutes, and the output

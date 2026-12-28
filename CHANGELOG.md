@@ -52,6 +52,9 @@ These work differently, with the same code:
 - **A watch on the charger that doesn't charge** is `BatteryState.NotCharging` on Wear OS, and not `Discharging`
   (https://github.com/Kebechet/Watchious/issues/142).
 - **A watch app inside an iPhone app gets the iPhone app's version** (https://github.com/Kebechet/Watchious/issues/154).
+- **Music gets quieter while the app speaks** with `ITextToSpeech`. On Wear OS it went on as loud as before, and on an Apple Watch another
+  app's music stopped. `SpeechOptions.OtherAudio` pauses it or leaves it alone. A `Pitch` or `Volume` out of its range throws, as in MAUI
+  (https://github.com/Kebechet/Watchious/issues/162).
 - **Live mode's app on the watch has to be installed again:** `dotnet build -t:WatchiousLive`. Live mode and the inspector have a
   token in their address (https://github.com/Kebechet/Watchious/issues/98, https://github.com/Kebechet/Watchious/issues/109).
 
@@ -185,6 +188,8 @@ Without the two labels the app has the name that `ApplicationTitle` in the proje
   [The weather where the user is](docs/weather.md) (https://github.com/Kebechet/Watchious/issues/145).
 - The [extra buttons](README.md#extra-buttons) of a Wear OS watch, for a lap or a timer by feel: `IHardwareButtons`
   (https://github.com/Kebechet/Watchious/issues/146).
+- [Speech](README.md#speech) over music, and at another speed: `SpeechOptions.OtherAudio` and `SpeechOptions.Rate`
+  (https://github.com/Kebechet/Watchious/issues/162).
 - `ITextToSpeech` reads texts of any length aloud on Wear OS, too, instead of throwing above 4,000 characters
   (https://github.com/Kebechet/Watchious/issues/31).
 - [An app's data on the user's next watch](README.md#data-on-a-new-watch): Wear OS's backup leaves out secure storage, which can't be read
