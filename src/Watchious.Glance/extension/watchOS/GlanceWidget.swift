@@ -48,6 +48,11 @@ struct GlanceProvider<Entry: GlanceEntry>: TimelineProvider {
         completion(Timeline(entries: timeline, policy: .never))
     }
 
+    func relevance() async -> WidgetRelevance<Void> {
+        let contexts = GlanceData<Entry>.read(kind: kind, id: id)?.relevantWhen?.compactMap(\.context) ?? []
+        return WidgetRelevance(contexts.map { WidgetRelevanceAttribute(context: $0) })
+    }
+
     private var timeline: [ShownEntry<Entry>] {
         guard let data = GlanceData<Entry>.read(kind: kind, id: id) else {
             return [ShownEntry(date: .now, entry: .makeEmpty(title: findText("title")))]

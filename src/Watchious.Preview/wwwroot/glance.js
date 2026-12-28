@@ -14,6 +14,10 @@ window.watchiousGlance = (() => {
         Circular: "Circular", Corner: "Corner", Rectangular: "Rectangular", Inline: "Inline",
     };
     const surfaceNames = { wearos: "Tile", watchos: "Smart Stack" };
+    const situations = {
+        home: "at home", work: "at work", school: "at school", commute: "on the way to work or back",
+        wakeUp: "at wake-up", bedtime: "at bedtime", workout: "during a workout", headphones: "with headphones",
+    };
     let tap = () => {};
     // Only of what is on the Apple Watch: a Tile isn't mirrored.
     let direction = "ltr";
@@ -25,14 +29,18 @@ window.watchiousGlance = (() => {
             const heading = textPart("h3", "", title(id));
             const places = part("div", "places");
             const time = timeControl(() => shown.get(key));
-            shown.set(key, { element: part("section", className, heading, places, time.element), places, time, draw });
+            const relevance = part("p", "relevance");
+            relevance.title = "GlanceCard.RelevantWhen: a real watch then moves the card up, or shows it although the user hasn't added it";
+            shown.set(key, { element: part("section", className, heading, places, time.element, relevance), places, time, relevance, draw });
             // In the order of the alphabet, as each comes when its provider has answered.
             container.append(...[...shown.keys()].sort().map((name) => shown.get(name).element));
         }
         // From Wear OS's own complications a countdown has two digits at its start, and days.
         const format = shown === complications.shown && platform === "wearos" ? wearTime : countedTime;
-        const { entries } = JSON.parse(data);
+        const { entries, relevantWhen = [] } = JSON.parse(data);
         Object.assign(shown.get(key), { id, platform, types, format, entries, moments: momentsOf(entries), times: [], current: undefined, at: null });
+        shown.get(key).relevance.textContent = relevantWhen.length > 0 ? `The Smart Stack shows it by itself ${relevantWhen.map(situationOf).join(", ")}` : "";
+        shown.get(key).relevance.hidden = relevantWhen.length === 0;
         shown.get(key).time.start();
         container.hidden = false;
         refresh();
@@ -43,6 +51,17 @@ window.watchiousGlance = (() => {
         const texts = entries.flatMap((entry) => [entry, ...(entry.rows ?? [])]).flatMap((element) => Object.values(element));
         const times = [...entries.map((entry) => entry.start), ...texts.flatMap((text) => [text?.start, text?.end])];
         return [...new Set(times.filter((time) => typeof time === "number"))].sort((a, b) => a - b);
+    }
+
+    function situationOf({ kind, start, end, priority, latitude, longitude, meters }) {
+        switch (kind) {
+            case "time":
+                return `from ${new Date(start).toLocaleString()} to ${new Date(end).toLocaleString()}${priority ? ` (${priority} priority)` : ""}`;
+            case "place":
+                return `within ${meters} m of ${latitude}, ${longitude}`;
+            default:
+                return situations[kind];
+        }
     }
 
     // Goes to what is shown later, where the time stands still.

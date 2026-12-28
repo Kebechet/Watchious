@@ -121,5 +121,54 @@
         }
       ]
     }
+  ],
+  "relevantWhen": [
+    {
+      "kind": "time",
+      "start": 1795542000000,
+      "end": 1795543260000,
+      "priority": "high"
+    },
+    {
+      "kind": "time",
+      "start": 1795543260000,
+      "end": 1795545000000
+    },
+    {
+      "kind": "time",
+      "start": 1795546800000,
+      "end": 1795546800000,
+      "priority": "low"
+    },
+    {
+      "kind": "place",
+      "latitude": 48.1435,
+      "longitude": 17.1077,
+      "meters": 150
+    },
+    {
+      "kind": "home"
+    },
+    {
+      "kind": "work"
+    },
+    {
+      "kind": "school"
+    },
+    {
+      "kind": "commute"
+    },
+    {
+      "kind": "wakeUp"
+    },
+    {
+      "kind": "bedtime"
+    },
+    {
+      "kind": "workout"
+    },
+    {
+      "kind": "headphones"
+    }
   ]
 }

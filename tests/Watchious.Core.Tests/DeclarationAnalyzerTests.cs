@@ -182,6 +182,53 @@ public class DeclarationAnalyzerTests
     }
 
     [Theory]
+    [InlineData("AtHome", "NSWidgetWantsLocation", "<WatchiousGlanceCard Include=\"...\" UsesLocation=\"true\" />")]
+    [InlineData("AtWork", "NSWidgetWantsLocation", "<WatchiousGlanceCard Include=\"...\" UsesLocation=\"true\" />")]
+    [InlineData("AtSchool", "NSWidgetWantsLocation", "<WatchiousGlanceCard Include=\"...\" UsesLocation=\"true\" />")]
+    [InlineData("DuringCommute", "NSWidgetWantsLocation", "<WatchiousGlanceCard Include=\"...\" UsesLocation=\"true\" />")]
+    [InlineData("Near", "NSWidgetWantsLocation", "<WatchiousGlanceCard Include=\"...\" UsesLocation=\"true\" />")]
+    [InlineData("AtWakeUp", "NSHealthShareUsageDescription", "<WatchiousUsageDescription Include=\"HealthRead\" Text=\"...\" />")]
+    [InlineData("AtBedtime", "NSHealthShareUsageDescription", "<WatchiousUsageDescription Include=\"HealthRead\" Text=\"...\" />")]
+    [InlineData("DuringWorkout", "NSHealthShareUsageDescription", "<WatchiousUsageDescription Include=\"HealthRead\" Text=\"...\" />")]
+    public async Task RelevanceOfACard_NeedsWhatTheWatchReadsForIt(string relevance, string key, string item)
+    {
+        // Arrange
+        var package = MetadataReference.CreateFromFile(typeof(Watchious.Glance.GlanceRelevance).Assembly.Location);
+        var arguments = relevance == "Near" ? "(new Location(1, 2), 3)" : "";
+        var card = $"public class AnyCard {{ public object When => global::Watchious.Glance.GlanceRelevance.{relevance}{arguments}; }}";
+
+        // Act
+        var undeclared = await AnalyzeAsync(card, "watchOS", references: [package]);
+        var declared = await AnalyzeAsync(card, "watchOS", key, references: [package]);
+        var onWearOS = await AnalyzeAsync(card, "Wear OS", references: [package]);
+
+        // Assert
+        undeclared.ShouldHaveSingleItem().GetMessage()
+            .ShouldBe($"GlanceRelevance.{relevance} doesn't work on watchOS until the app's project has {item}");
+        declared.ShouldBeEmpty();
+        onWearOS.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task RelevanceOfACard_AtATimeOrWithHeadphones_NeedsNothing()
+    {
+        // Arrange
+        var package = MetadataReference.CreateFromFile(typeof(Watchious.Glance.GlanceRelevance).Assembly.Location);
+        const string Card = """
+            public class AnyCard
+            {
+                public object[] When => [global::Watchious.Glance.GlanceRelevance.WithHeadphones, global::Watchious.Glance.GlanceRelevance.Between(default, default)];
+            }
+            """;
+
+        // Act
+        var diagnostics = await AnalyzeAsync(Card, "watchOS", references: [package]);
+
+        // Assert
+        diagnostics.ShouldBeEmpty();
+    }
+
+    [Theory]
     [InlineData("watchOS", "NSMicrophoneUsageDescription")]
     [InlineData("Wear OS", "android.permission.RECORD_AUDIO")]
     public async Task Recorder_NeedsTheMicrophone(string platform, string declaration)

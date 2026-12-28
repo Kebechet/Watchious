@@ -12,7 +12,7 @@ Something of the app outside of its pages, which the app says in C#, once for bo
 
 - **A complication** on the watch face: a text, a ring, an icon, or a time that counts.
 - **A card**, which is a Tile on Wear OS and is in the Smart Stack of an Apple Watch: a title with a ring, a text or up to three
-  rows, and up to two buttons that open pages of the app.
+  rows, and up to two buttons that open pages of the app. It can say when an Apple Watch should show it by itself.
 - **A control** in the Control Center of an Apple Watch: a button that opens a page or runs one of the app's App Intents, or a
   switch, which turns something on or off without opening the app. Wear OS has no place for them.
 

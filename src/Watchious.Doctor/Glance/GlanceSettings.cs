@@ -16,6 +16,9 @@ public sealed record GlanceSettings
     /// <summary>The App Group through which the watchOS extension gets what the app has written.</summary>
     public string? AppGroup { get; init; }
 
+    /// <summary>Whether a card is relevant at a place.</summary>
+    public bool UsesLocation { get; init; }
+
     /// <summary>The drawable for one without an Image in the watch's list, if the app has one.</summary>
     public string? AppIcon { get; init; }
 
@@ -33,6 +36,7 @@ public sealed record GlanceSettings
             Output = file.Get("output")!,
             NeutralLanguage = file.Get("neutral-language")!,
             AppGroup = file.Get("app-group"),
+            UsesLocation = file.Get("uses-location") is not null,
             AppIcon = file.Get("app-icon"),
             Items =
             [

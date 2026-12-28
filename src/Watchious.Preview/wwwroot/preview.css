@@ -3277,9 +3277,14 @@ main.preview {
     margin: 0;
 }
 
-.places figcaption {
+.places figcaption,
+.glance-card > .relevance {
     color: var(--muted);
     font-size: 11px;
+}
+
+.glance-card > .relevance {
+    margin: 6px 0 0;
 }
 
 /* Steps through what a provider has for later. */
