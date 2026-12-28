@@ -1,0 +1,53 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- net10.0 serves watchOS (MapKit through the SwiftUI host), the preview and tests; net10.0-android Google's Maps SDK. -->
+    <TargetFrameworks>net10.0;net10.0-android</TargetFrameworks>
+    <SupportedOSPlatformVersion Condition="'$(TargetFramework)' == 'net10.0-android'">30</SupportedOSPlatformVersion>
+    <RootNamespace>Watchious.Controls.Maps</RootNamespace>
+    <IsAotCompatible>true</IsAotCompatible>
+    <IsPackable>true</IsPackable>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <PackageId>Kebechet.Watchious.Controls.Maps</PackageId>
+    <!-- The package is newer than that release, so there is nothing to compare its API with. -->
+    <WatchiousNotInRelease>0.3.1-preview.1</WatchiousNotInRelease>
+    <Description>A map for a Watchious app, with pins, routes and the user's position: Apple's map on an Apple Watch, and Google's on Wear OS.</Description>
+    <PackageTags>$(PackageTags);maps;mapkit;google-maps;route;navigation</PackageTags>
+    <!-- NativeView is experimental, also for this package. -->
+    <NoWarn>$(NoWarn);WATCHIOUS032</NoWarn>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <WatchiousWearOSMapsBuildDir>$(MSBuildThisFileDirectory)..\..\platforms\WearOS\maps\build\</WatchiousWearOSMapsBuildDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="$(WatchiousDotNetPackagesVersion)" />
+  </ItemGroup>
+
+  <!-- The composable. C# calls nothing in it, so it ships unbound. -->
+  <ItemGroup Condition="'$(TargetFramework)' == 'net10.0-android'">
+    <AndroidLibrary Include="$(WatchiousWearOSMapsBuildDir)outputs\aar\maps-release.aar" Bind="false"
+                    Manifest="$(WatchiousWearOSMapsBuildDir)watchious-pom\maps.pom"
+                    JavaArtifact="com.kebechet.watchious:maps:1.0.0" />
+    <PackageReference Include="Xamarin.GooglePlayServices.Maps" Version="120.1.0.1" />
+    <PackageReference Include="Xamarin.Kotlin.StdLib" Version="2.4.21" />
+  </ItemGroup>
+
+  <!-- NuGet imports only build/<package id>.targets, so the targets file is named after the package. PackagePath
+       host/watchOS/ with forward slashes: packed on Linux, host\watchOS\ gives the entry host/watchOS//Map.swift. -->
+  <ItemGroup>
+    <None Include="watchOS\*.swift" Pack="true" PackagePath="host/watchOS/" />
+    <None Include="build\Kebechet.Watchious.Controls.Maps.targets" Pack="true" PackagePath="build\;buildTransitive\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Watchious.Controls\Watchious.Controls.csproj" />
+    <ProjectReference Include="..\Watchious.Essentials\Watchious.Essentials.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Watchious.Core.Tests" />
+  </ItemGroup>
+
+</Project>

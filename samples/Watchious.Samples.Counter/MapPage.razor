@@ -1,0 +1,83 @@
+@page "/map"
+@inherits PageBase
+@implements IDisposable
+@using Watchious.Controls.Maps
+@inject WalkRecorder Walk
+@inject IGeolocation Geolocation
+@inject IDialogService Dialogs
+
+<Map @bind-IsFollowingUser="isFollowing" @bind-Region="region" IsShowingUser="true" MapType="mapType" Description="@Description">
+    @if (path.Count > 1)
+    {
+        <Polyline Geopath="path" />
+    }
+    @if (path.Count > 0)
+    {
+        <Pin Location="path[0]" Label="Start" Color="Colors.Green" />
+    }
+    @if (car is not null)
+    {
+        <Pin Location="car" Label="Car" MarkerClicked="AskAboutCarAsync" />
+    }
+</Map>
+<ToolbarItem Icon="Icon.Location" Text="Follow me" Placement="ToolbarItemPlacement.TopTrailing" IsVisible="!isFollowing" OnClick="() => isFollowing = true" />
+<ToolbarItem AppleSymbol="car.fill" MaterialIcon="DirectionsCar" Text="My car is here" Placement="ToolbarItemPlacement.Bottom" OnClick="MarkCarAsync" />
+<ToolbarItem AppleSymbol="map" MaterialIcon="Layers" Text="Streets or pictures" Placement="ToolbarItemPlacement.Bottom" OnClick="ChangeType" />
+
+@code {
+    private IReadOnlyList<Location> path = [];
+    private Location? car;
+    private MapSpan? region;
+    private MapType mapType;
+    private bool isFollowing;
+
+    private string Description => $"Your walk, {Walk.Kilometers:N2} km";
+
+    protected override void OnInitialized()
+    {
+        Title = "Map";
+        path = Walk.Positions;
+        isFollowing = path.Count == 0;
+        Walk.Changed += OnChanged;
+    }
+
+    public void Dispose()
+    {
+        Walk.Changed -= OnChanged;
+    }
+
+    private async Task MarkCarAsync()
+    {
+        try
+        {
+            car = await Geolocation.GetLocationAsync();
+        }
+        catch (Exception exception) when (exception is PermissionException or FeatureNotEnabledException)
+        {
+            await Dialogs.DisplayAlertAsync("No position", exception.Message, "OK");
+        }
+    }
+
+    private async Task AskAboutCarAsync()
+    {
+        var isRemoved = await Dialogs.DisplayAlertAsync("Car", "Remove its pin?", "Remove", "Keep", isDestructive: true);
+        if (isRemoved)
+        {
+            car = null;
+        }
+    }
+
+    private void ChangeType()
+    {
+        mapType = mapType == MapType.Street ? MapType.Hybrid : MapType.Street;
+    }
+
+    private void OnChanged(object? sender, EventArgs e)
+    {
+        _ = InvokeAsync(() =>
+        {
+            path = Walk.Positions;
+            StateHasChanged();
+        });
+    }
+}
