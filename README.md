@@ -2256,6 +2256,7 @@ as complications, Tiles, notifications and background work, and what it has to d
 | `IAppleSignInAuthenticator` ([more](#accounts-of-apple-and-google)) | `ASAuthorizationAppleIDProvider` | not on Wear OS (`IsSupported` is false) |
 | `ICredentialManager` ([more](#accounts-of-apple-and-google)) | not on Apple Watch (`IsSupported` is false) | Android's Credential Manager |
 | `IInAppBilling` ([more](#purchases-and-subscriptions)) | StoreKit 2 | Google Play's Billing Library |
+| `IAppIntent` ([more](docs/system-integration.md#siri-and-shortcuts)) | App Intents: Siri, the Shortcuts app and the Action button | ❌ nobody runs it |
 | `IPrivateCloudCompute` ([more](docs/ai.md#apples-own-model)) | Foundation Models, with Apple's model on Private Cloud Compute | ❌ `Status` is `NotSupported` |
 | `IAccessibilitySettings` ([more](#animations)) | SwiftUI's environment: `accessibilityReduceMotion`, `accessibilityReduceTransparency`, `colorSchemeContrast`, `accessibilityVoiceOverEnabled` | `AccessibilityManager` and the "Remove animations" setting |
 | `ISemanticScreenReader` | `AccessibilityNotification.Announcement`, for VoiceOver | an `AccessibilityEvent` of type announcement, for TalkBack |
@@ -3776,7 +3777,7 @@ content, and the rest of the navigation stack keeps working. In a Debug build it
 
 ## Phone messaging, health and push notifications
 
-Twelve optional packages, each added and registered by the app, and [the map](#maps), which only needs to be added. `$(WatchiousVersion)` is the version of the SDK the app
+Thirteen optional packages, each added and registered by the app, and [the map](#maps), which only needs to be added. `$(WatchiousVersion)` is the version of the SDK the app
 uses, which these packages match:
 
 ```xml
@@ -3792,6 +3793,7 @@ uses, which these packages match:
 <PackageReference Include="Kebechet.Watchious.FoundationModels" Version="$(WatchiousVersion)" />
 <PackageReference Include="Kebechet.Watchious.InAppBilling" Version="$(WatchiousVersion)" />
 <PackageReference Include="Kebechet.Watchious.Authentication" Version="$(WatchiousVersion)" />
+<PackageReference Include="Kebechet.Watchious.AppIntents" Version="$(WatchiousVersion)" />
 ```
 
 ⚠️ **With Central Package Management** (a `Directory.Packages.props`), leave `Version` off these `PackageReference`s
@@ -3816,6 +3818,7 @@ builder.Services.AddPrivateCloudCompute(); // Kebechet.Watchious.FoundationModel
 builder.Services.AddInAppBilling(); // Kebechet.Watchious.InAppBilling: inject IInAppBilling
 builder.Services.AddAppleSignIn(); // Kebechet.Watchious.Authentication: inject IAppleSignInAuthenticator
 builder.Services.AddCredentialManager(); // Kebechet.Watchious.Authentication: inject ICredentialManager
+builder.AddAppIntent<StartRun>("start_run"); // Kebechet.Watchious.AppIntents: write an IAppIntent
 ```
 
 - **`Kebechet.Watchious.Messaging`** talks to a MAUI phone app that uses
@@ -4625,6 +4628,7 @@ later stand in for the published one on that machine, and the test refuses a ver
 | `Kebechet.Watchious.FoundationModels` | none | [Apple's own model](docs/ai.md#apples-own-model) on Private Cloud Compute as an `IChatClient`, for the Apple Watch. Optional. |
 | `Kebechet.Watchious.InAppBilling` | none (in its shape: [`Kebechet.Maui.RevenueCat.InAppBilling`](https://github.com/Kebechet/Maui.RevenueCat.InAppBilling)) | [Purchases and subscriptions](#purchases-and-subscriptions) (StoreKit 2 / Google Play's Billing Library). Optional. |
 | `Kebechet.Watchious.Authentication` | none (`IAppleSignInAuthenticator` is in `Microsoft.Maui.Essentials`) | [Accounts of Apple and Google](#accounts-of-apple-and-google): Sign in with Apple, and saved passwords, passkeys and Google accounts (AuthenticationServices / Android's Credential Manager). Optional. |
+| `Kebechet.Watchious.AppIntents` | none | [Siri and Shortcuts](docs/system-integration.md#siri-and-shortcuts): an Apple Watch runs the app's C# as App Intents. Optional. |
 | `Kebechet.Watchious.Bluetooth` | none | [Bluetooth LE devices](#bluetooth-devices), such as heart rate straps (Core Bluetooth / Android's Bluetooth). Optional. |
 | `Kebechet.Watchious.Maps` | none (`IGeocoding` and `IMap` are in `Microsoft.Maui.Essentials`) | [Places](#places): the address of a position, the position of an address, and the watch's map app (MapKit / Android's `Geocoder`). Optional. |
 | `Kebechet.Watchious.Controls.Maps` | `Microsoft.Maui.Controls.Maps` | [A map](#maps) with pins, lines and the user (MapKit / Google Maps). Optional. |

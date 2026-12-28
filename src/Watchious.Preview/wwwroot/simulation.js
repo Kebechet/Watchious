@@ -178,13 +178,41 @@ window.watchiousSimulation = (() => {
     };
 
     // The app comes to the front, as after a tap on a complication or a card.
-    window.watchiousGlance.onTap((route) => {
+    function openApp(route) {
         set("ambient", "false");
         set("app", "Active");
         if (route !== null) {
             send({ route });
         }
-    });
+    }
+
+    window.watchiousGlance.onTap(openApp);
+
+    // The app's intents, and what Siri says after the last one.
+    const intentAnswer = document.getElementById("app-intent-answer");
+
+    function showIntents(ids) {
+        const buttons = ids.map((id) => {
+            const name = id.replaceAll("_", " ");
+            const button = part("button", "", name[0].toUpperCase() + name.slice(1));
+            button.onclick = () => {
+                intentAnswer.textContent = "";
+                send({ appIntent: id });
+            };
+            return button;
+        });
+        document.getElementById("app-intent-buttons").replaceChildren(...buttons);
+        intentAnswer.textContent = "";
+        document.getElementById("app-intents").hidden = false;
+    }
+
+    function showIntentAnswer({ dialog, route, error }) {
+        intentAnswer.textContent = error ?? dialog ?? "Done, without a word.";
+        intentAnswer.classList.toggle("error", error !== null);
+        if (route !== null) {
+            openApp(route);
+        }
+    }
 
     function showDelivery({ kind, values, isFromWatch, note }) {
         const entry = part("li", isFromWatch ? "from-watch" : "from-phone", "");
@@ -224,6 +252,10 @@ window.watchiousSimulation = (() => {
                 window.watchiousGlance.showComplication(message.complication);
             } else if (message.card) {
                 window.watchiousGlance.showCard(message.card);
+            } else if (message.appIntents) {
+                showIntents(message.appIntents);
+            } else if (message.appIntentAnswer) {
+                showIntentAnswer(message.appIntentAnswer);
             } else {
                 return false;
             }

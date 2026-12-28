@@ -114,6 +114,12 @@ touch "$STAMP"
 python3 "$TOOLS/merge-privacy-manifest.py" "$TOOLS/PrivacyInfo.xcprivacy" "$APP/PrivacyInfo.xcprivacy" \
     ${WATCHIOUS_PRIVACY:+"$WATCHIOUS_PRIVACY"}
 
+# What Siri and the Shortcuts app read of the app's App Intents (link-watch-app.sh).
+rm -rf "$APP/Metadata.appintents"
+if [ -d "$WORK/host/app-intents/Metadata.appintents" ]; then
+    ditto "$WORK/host/app-intents/Metadata.appintents" "$APP/Metadata.appintents"
+fi
+
 # Signs a bundle: ad hoc for the simulator, and for a real watch with only the entitlements the app needs, with the values its
 # profile grants: a development profile allows debugging (get-task-allow), an App Store profile marks the build for TestFlight
 # (beta-reports-active). The profile also allows a wildcard keychain group, which the app must not claim unless it shares keychain

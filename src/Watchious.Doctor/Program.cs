@@ -1,4 +1,5 @@
 using Watchious.Doctor;
+using Watchious.Doctor.AppIntents;
 using Watchious.Doctor.Glance;
 using Watchious.Doctor.Signing;
 
@@ -18,6 +19,13 @@ if (args[0] == "glance")
 {
     GlanceCommand.Run(GlanceSettings.Read(args[1]));
     return 0;
+}
+
+// dotnet Watchious.Doctor.dll app-intents <settings file>: checks the app's intents and writes their Swift and their texts
+// (Kebechet.Watchious.AppIntents.targets).
+if (args[0] == "app-intents")
+{
+    return AppIntentsCommand.Run(AppIntentsSettings.Read(args[1]), Console.Out);
 }
 
 // dotnet Watchious.Doctor.dll <settings file>: checks what the app's builds need, one line per check. The settings file

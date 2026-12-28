@@ -2,6 +2,7 @@ using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Watchious.ActivityRecognition;
+using Watchious.AppIntents;
 using Watchious.Audio;
 using Watchious.Authentication;
 using Watchious.Bluetooth;
@@ -82,6 +83,7 @@ public static class CounterApp
         builder.Services.AddMaps();
         builder.Services.AddPushNotifications();
         builder.Services.AddPushHandler<PushLog>();
+        builder.Services.AddSingleton<Taps>();
         builder.Services.AddSingleton<Breaks>();
         builder.Services.AddSingleton<WalkRecorder>();
         builder.Services.AddPhoneMessageHandler<BreakFromAfar>();
@@ -106,6 +108,9 @@ public static class CounterApp
         builder.AddComplication<TapsComplication>(TapsComplication.Id);
         builder.AddComplication<BreakComplication>(BreakComplication.Id);
         builder.AddGlanceCard<TodayCard>(TodayCard.Id);
+        builder.AddAppIntent<AddTap>(AddTap.Id);
+        builder.AddAppIntent<StartBreak>(StartBreak.Id);
+        builder.AddAppIntent<StartRun>(StartRun.Id);
         builder.AddBackgroundTask<SyncTask>(SyncTask.Id);
         builder.AddBackgroundTransferHandler<TransferLog>();
         builder.Services.AddSingleton<SessionLog>();

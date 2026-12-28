@@ -14,6 +14,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Watchious.ActivityRecognition\Watchious.ActivityRecognition.csproj" />
+    <ProjectReference Include="..\..\src\Watchious.AppIntents\Watchious.AppIntents.csproj" />
     <ProjectReference Include="..\..\src\Watchious.Audio\Watchious.Audio.csproj" />
     <ProjectReference Include="..\..\src\Watchious.Authentication\Watchious.Authentication.csproj" />
     <ProjectReference Include="..\..\src\Watchious.FoundationModels\Watchious.FoundationModels.csproj" />

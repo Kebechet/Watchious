@@ -16,14 +16,14 @@ internal static class WatchOSGlanceFiles
         var files = new Dictionary<string, string>
         {
             ["GlanceBundle.swift"] = CreateBundle([.. settings.Declarations], settings.AppGroup!),
-            ["Entitlements.plist"] = CreatePropertyList($"""
+            ["Entitlements.plist"] = PropertyList.Create($"""
                     <key>com.apple.security.application-groups</key>
                     <array>
                         <string>{SecurityElement.Escape(settings.AppGroup)}</string>
                     </array>
 
                 """),
-            ["Info.plist"] = CreatePropertyList($"""
+            ["Info.plist"] = PropertyList.Create($"""
                     <key>CFBundleDevelopmentRegion</key>
                     <string>{SecurityElement.Escape(settings.NeutralLanguage)}</string>
 
@@ -31,8 +31,8 @@ internal static class WatchOSGlanceFiles
         };
         foreach (var language in settings.Languages)
         {
-            files[$"{language}.lproj/Localizable.strings"] = CreatePropertyList(
-                string.Concat(settings.Declarations.Select(item => CreateTexts(settings.Translate(item, language)))));
+            files[$"{language}.lproj/Localizable.strings"] = PropertyList.CreateTexts(
+                settings.Declarations.SelectMany(item => CreateTexts(settings.Translate(item, language))));
         }
 
         return files;
@@ -77,30 +77,11 @@ internal static class WatchOSGlanceFiles
     }
 
     // With the widget's kind in front (AppleGlanceSurface.cs), as a complication and a card may have the same id.
-    private static string CreateTexts(GlanceItem item)
+    private static IEnumerable<KeyValuePair<string, string>> CreateTexts(GlanceItem item)
     {
         var kind = $"{(item.IsCard ? "cards" : "complications")}.{item.Id}";
-        return $"""
-                <key>{kind}.title</key>
-                <string>{SecurityElement.Escape(item.Title)}</string>
-                <key>{kind}.description</key>
-                <string>{SecurityElement.Escape(item.Description ?? item.Title)}</string>
-                <key>{kind}.preview</key>
-                <string>{SecurityElement.Escape(item.CreatePreview())}</string>
-
-            """;
-    }
-
-    private static string CreatePropertyList(string content)
-    {
-        return $"""
-            <?xml version="1.0" encoding="UTF-8"?>
-            <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-            <plist version="1.0">
-            <dict>
-            {content}</dict>
-            </plist>
-
-            """;
+        yield return new($"{kind}.title", item.Title!);
+        yield return new($"{kind}.description", item.Description ?? item.Title!);
+        yield return new($"{kind}.preview", item.CreatePreview());
     }
 }
