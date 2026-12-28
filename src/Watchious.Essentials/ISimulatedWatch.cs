@@ -24,6 +24,9 @@ internal interface ISimulatedWatch
 
     // Whether the watch showed the user a question, which it doesn't when it knows the answer.
     bool Ask(string permission);
+
+    // A question with two answers in a dialog, as a screen of the watch's own.
+    Task<bool> ConfirmAsync(string title, string message, string accept, string cancel);
 }
 
 // HeartRate in beats per minute, Distance in meters and Steps since the app started, Speed in meters per second. Location is null while

@@ -81,6 +81,7 @@ you may not know that your app has them:
 | `WatchiousRuntimeSession` | `FOREGROUND_SERVICE_*` of the session's type, `WAKE_LOCK` | the foreground service declaration for that type |
 | `WatchiousBackgroundLocation` | `FOREGROUND_SERVICE_LOCATION` | the foreground service declaration for the type `location` |
 | `WatchiousBackgroundRecording` | `FOREGROUND_SERVICE_MICROPHONE` | the foreground service declaration for the type `microphone` |
+| Kebechet.Watchious.InAppBilling | `com.android.vending.BILLING` | nothing here. The products are made under **Monetize with Play**, once a bundle with this permission is on a track. What works in the app [has to be sold through Google Play](https://support.google.com/googleplay/android-developer/answer/9858738) |
 | Kebechet.Watchious.Media | `FOREGROUND_SERVICE_MEDIA_PLAYBACK`, `WAKE_LOCK` | the foreground service declaration for the type `mediaPlayback`, with a video of a user who plays something |
 | `WatchiousExactAlarms` = `Use`, and a `SmartAlarm` session | `USE_EXACT_ALARM` | only [alarm clock and calendar apps](https://developer.android.com/about/versions/14/changes/schedule-exact-alarms) should have it. `Schedule` needs no form, but the user has to allow it |
 | Your `WatchiousUsageDescription Location` | `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION` | nothing, while the app uses the location only when it is open |
@@ -93,7 +94,8 @@ Every app fills in these two as well, whatever its packages:
 - **[Data safety](https://support.google.com/googleplay/android-developer/answer/10787469).** It asks what leaves the watch. Watchious
   itself sends nothing to anyone: the health data, the location and the settings stay on the watch until your code sends them.
   Kebechet.Watchious.Push brings Firebase Cloud Messaging, and
-  [Firebase lists what that collects](https://firebase.google.com/docs/android/play-data-disclosure).
+  [Firebase lists what that collects](https://firebase.google.com/docs/android/play-data-disclosure). With
+  Kebechet.Watchious.InAppBilling, Google Play has the user's purchases; your app collects them when it sends them to your server.
 
 `aapt2 dump permissions <the .apk next to the bundle>` lists what your app ended up with (`aapt2` is in the Android SDK's
 `build-tools`).
@@ -176,6 +178,7 @@ CI builds this package from the phone sample every week, signs it with a certifi
 | App Privacy: what does the app collect? | you, in App Store Connect. Watchious itself collects nothing |
 | Background modes | a workout (`workout-processing`) and the [runtime session](../README.md#watch-apis) you chose. ⚠️ Apple accepts a mode [only for what it is meant for](https://developer.apple.com/app-store/review/guidelines/#software-requirements). Say in the review notes where the reviewer finds the feature |
 | HealthKit | the data [must not be used for advertising](https://developer.apple.com/app-store/review/guidelines/#health-and-health-research), and nothing made up may be written to it. The app's description should mention the Health app |
+| Purchases | the Paid Applications Agreement, signed by the account holder, and the products. ⚠️ The first product of each type [goes to the review together with a new version of the app](https://developer.apple.com/help/app-store-connect/manage-submissions-to-app-review/submit-an-in-app-purchase/). The reviewer looks for [a button that restores purchases, and for what a subscription gives and costs](https://developer.apple.com/app-store/review/guidelines/#in-app-purchase) before the user buys it |
 | A login | a demo account in the review notes |
 | Screenshots | one size for the whole listing, [any of Apple's](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/): 422x514 (Ultra 3 and 4), 416x496 (Series 10 to 12), 368x448 (SE), for example. [`dotnet build -t:WatchiousScreenshots -f net10.0-watchos`](../src/Watchious.Sdk/README.md#pictures-for-the-stores) makes them in the simulator, in each language of the listing |
 

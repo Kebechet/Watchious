@@ -1,0 +1,165 @@
+@page "/store"
+@using Watchious.InAppBilling
+@inherits PageBase
+@implements IDisposable
+@inject IInAppBilling Billing
+@inject IPreferences Preferences
+
+@* The products of a real watch are made in App Store Connect and the Play Console. CounterApp.cs has those of the preview. *@
+<List>
+    @if (plans.Count > 0)
+    {
+        <Section Header="Watchious Plus" Footer="@plusText">
+            @foreach (var plan in plans)
+            {
+                <Button @key="plan" Text="@plan.Name" SecondaryText="@GetTerms(plan)" OnClick="@(() => BuyAsync(plan))" IsEnabled="@(!IsOwned(plan))" />
+            }
+        </Section>
+    }
+    @if (coffee is not null)
+    {
+        <Section Header="Coffee for the developer" Footer="@($"{coffees} so far. Thank you!")">
+            <Button Text="@coffee.Name" SecondaryText="@GetTerms(coffee)" OnClick="@(() => BuyAsync(coffee))" />
+        </Section>
+    }
+    @if (plans.Count > 0 || coffee is not null)
+    {
+        <Button Text="Restore purchases" OnClick="RestoreAsync" />
+    }
+    @if (status.Length > 0)
+    {
+        <Label Style="TextStyle.Caption" AutomationId="status">@status</Label>
+    }
+</List>
+
+@code {
+    public const string Coffee = "coffee";
+    // An Apple Watch has a product for each plan. On Wear OS they are the base plans "monthly" and "yearly" of one product.
+    public const string Plus = "plus";
+    public const string PlusMonthly = "plus.monthly";
+    public const string PlusYearly = "plus.yearly";
+
+    private const string CoffeesKey = "store_coffees";
+    private const string LastCoffeeKey = "store_last_coffee";
+
+    private List<Product> plans = [];
+    private Product? coffee;
+    private Purchase? plus;
+    private int coffees;
+    private string plusText = "";
+    private string status = "Asking the store …";
+
+    protected override async Task OnInitializedAsync()
+    {
+        Title = "Store";
+        coffees = Preferences.Get(CoffeesKey, 0);
+        Billing.PurchasesChanged += OnPurchasesChanged;
+        await TryAsync(async () =>
+        {
+            var products = await Billing.GetProductsAsync([Plus, PlusMonthly, PlusYearly, Coffee]);
+            await ReadPurchasesAsync(await Billing.GetPurchasesAsync());
+            plans = products.Where(product => product.IsSubscription).ToList();
+            coffee = products.FirstOrDefault(product => !product.IsSubscription);
+            status = products.Count == 0 ? "This store doesn't sell anything for the app." : "";
+        });
+    }
+
+    public void Dispose()
+    {
+        Billing.PurchasesChanged -= OnPurchasesChanged;
+    }
+
+    private Task BuyAsync(Product product)
+    {
+        return TryAsync(async () =>
+        {
+            // One plan at a time: Google Play sells the other one as a second subscription otherwise.
+            var options = new PurchaseOptions { Replaces = product.IsSubscription ? plus : null };
+            var result = await Billing.PurchaseAsync(product, options);
+            status = result.Status switch
+            {
+                PurchaseStatus.Purchased => "Thank you!",
+                PurchaseStatus.Pending => "It is yours as soon as it is paid.",
+                _ => "",
+            };
+        });
+    }
+
+    private Task RestoreAsync()
+    {
+        return TryAsync(async () =>
+        {
+            await ReadPurchasesAsync(await Billing.RestorePurchasesAsync());
+            status = plus is null ? "There is nothing to restore." : "Restored.";
+        });
+    }
+
+    private async Task ReadPurchasesAsync(IReadOnlyList<Purchase> purchases)
+    {
+        plus = purchases.FirstOrDefault(purchase => purchase.ProductId.StartsWith(Plus, StringComparison.Ordinal));
+        plusText = plus is null ? "Not yours yet."
+            : plus.ExpiresAt is null ? "It is yours."
+            : $"It is yours, and {(plus.WillRenew == false ? "ends" : "renews")} on {plus.ExpiresAt.Value.LocalDateTime:d MMM}.";
+        foreach (var purchase in purchases.Where(purchase => purchase.ProductId == Coffee))
+        {
+            await TakeCoffeeAsync(purchase);
+        }
+    }
+
+    // Counts it first and tells the store then, so no coffee is lost when the app ends in between. The order says whether it is counted.
+    private async Task TakeCoffeeAsync(Purchase purchase)
+    {
+        if (purchase.OrderId is null || Preferences.Get(LastCoffeeKey, "") != purchase.OrderId)
+        {
+            coffees += purchase.Quantity;
+            Preferences.Set(CoffeesKey, coffees);
+            Preferences.Set(LastCoffeeKey, purchase.OrderId ?? "");
+        }
+
+        await Billing.ConsumeAsync(purchase);
+    }
+
+    private async Task TryAsync(Func<Task> action)
+    {
+        try
+        {
+            await action();
+        }
+        catch (InAppBillingException exception)
+        {
+            status = exception.Error switch
+            {
+                InAppBillingError.NoNetwork => "The watch has no network.",
+                // Counted by the look before this one.
+                InAppBillingError.NotOwned => "",
+                InAppBillingError.PaymentsNotAllowed => "Nobody can buy something on this watch now.",
+                _ => "The store doesn't answer. Try it again later.",
+            };
+        }
+    }
+
+    // After each purchase here too, so this is the only place that looks at them.
+    private void OnPurchasesChanged(object? sender, EventArgs e)
+    {
+        _ = InvokeAsync(async () =>
+        {
+            await TryAsync(async () => await ReadPurchasesAsync(await Billing.GetPurchasesAsync()));
+            StateHasChanged();
+        });
+    }
+
+    private bool IsOwned(Product plan)
+    {
+        // Google Play tells the product only, not its base plan.
+        return plus is not null && plus.ProductId == plan.Id && plan.PlanId is null;
+    }
+
+    private static string GetTerms(Product product)
+    {
+        var price = product.Period is null ? product.FormattedPrice : $"{product.FormattedPrice} a {product.Period.Value.Unit.ToString().ToLowerInvariant()}";
+        var first = product.IntroductoryPrices.FirstOrDefault();
+        return first?.IsFree == true
+            ? $"{first.Period.Count} {first.Period.Unit.ToString().ToLowerInvariant()} free, then {price}"
+            : price;
+    }
+}

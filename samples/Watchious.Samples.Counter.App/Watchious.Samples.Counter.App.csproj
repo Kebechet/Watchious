@@ -55,12 +55,13 @@
     <WatchiousImage Update="Resources/Images/lake.jpg" BaseSize="240,160" />
   </ItemGroup>
 
-  <!-- The Kebechet.Watchious.ActivityRecognition, .Audio, .Bluetooth, .Controls.Maps, .FoundationModels, .Glance, .Health, .Maps, .Media,
-       .Messaging and .Push packages add their Swift files to the watchOS host themselves; from source they are listed here. -->
+  <!-- The Kebechet.Watchious.ActivityRecognition, .Audio, .Bluetooth, .Controls.Maps, .FoundationModels, .Glance, .Health, .InAppBilling, .Maps,
+       .Media, .Messaging and .Push packages add their Swift files to the watchOS host themselves; from source they are listed here. -->
   <ItemGroup>
     <WatchiousWatchOSHostSource Include="..\..\src\Watchious.ActivityRecognition\watchOS\*.swift" />
     <WatchiousWatchOSHostSource Include="..\..\src\Watchious.Audio\watchOS\*.swift" />
     <WatchiousWatchOSHostSource Include="..\..\src\Watchious.FoundationModels\watchOS\*.swift" />
+    <WatchiousWatchOSHostSource Include="..\..\src\Watchious.InAppBilling\watchOS\*.swift" />
     <WatchiousWatchOSHostSource Include="..\..\src\Watchious.Media\watchOS\*.swift" />
     <WatchiousWatchOSHostSource Include="..\..\src\Watchious.Bluetooth\watchOS\*.swift" />
     <WatchiousWatchOSHostSource Include="..\..\src\Watchious.Controls.Maps\watchOS\*.swift" NativeViewSource="WatchiousMapViews" />

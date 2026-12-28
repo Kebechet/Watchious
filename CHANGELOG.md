@@ -188,6 +188,8 @@ Without the two labels the app has the name that `ApplicationTitle` in the proje
   [Apple's own model](docs/ai.md#apples-own-model) on an Apple Watch, without a key or a server, in the new package
   `Kebechet.Watchious.FoundationModels` (https://github.com/Kebechet/Watchious/issues/163).
   [The weather where the user is](docs/weather.md) (https://github.com/Kebechet/Watchious/issues/145).
+- [Purchases and subscriptions](README.md#purchases-and-subscriptions) through StoreKit 2 and Google Play, in the new package
+  `Kebechet.Watchious.InAppBilling` (https://github.com/Kebechet/Watchious/issues/164).
 - The [extra buttons](README.md#extra-buttons) of a Wear OS watch, for a lap or a timer by feel: `IHardwareButtons`
   (https://github.com/Kebechet/Watchious/issues/146).
 - [Speech](README.md#speech) over music, and at another speed: `SpeechOptions.OtherAudio` and `SpeechOptions.Rate`

@@ -11,7 +11,7 @@ internal sealed class FakeSimulatedWatch : ISimulatedWatch
 
     public bool IsTicking => _ticks.Count > 0;
 
-    public bool IsAppleWatch => false;
+    public bool IsAppleWatch { get; init; }
 
     public TimeProvider Clock { get; init; } = TimeProvider.System;
 
@@ -20,6 +20,9 @@ internal sealed class FakeSimulatedWatch : ISimulatedWatch
     public bool CanRecordInBackground { get; init; }
 
     public double HeartRate { get; set; } = 60;
+
+    // What the user answers to a title and a message.
+    public Func<string, string, Task<bool>> Confirm { get; set; } = (_, _) => Task.FromResult(true);
 
     public void Tick()
     {
@@ -45,6 +48,11 @@ internal sealed class FakeSimulatedWatch : ISimulatedWatch
     public bool Ask(string permission)
     {
         return false;
+    }
+
+    public Task<bool> ConfirmAsync(string title, string message, string accept, string cancel)
+    {
+        return Confirm(title, message);
     }
 
     private sealed class Subscription(Action end) : IDisposable

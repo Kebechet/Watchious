@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging;
 using Shouldly;
 using Watchious.ActivityRecognition;
 using Watchious.Essentials;
+using Watchious.Navigation;
 using Watchious.Preview;
 using Xunit;
 
@@ -268,6 +269,7 @@ public sealed class ActivityRecognitionTests : IDisposable
         services.AddSingleton(TestWatchEvents.Unguarded);
         services.AddSingleton<TimeProvider>(_clock);
         services.AddActivityRecognition();
+        services.AddSingleton(new DialogService(new WatchiousTexts()));
         PreviewEssentials.AddTo(services, _watch);
         services.AddLogging(logging => logging.ClearProviders());
         var provider = services.BuildServiceProvider();
