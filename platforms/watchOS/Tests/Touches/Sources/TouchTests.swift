@@ -43,16 +43,28 @@ final class TouchTests: XCTestCase {
         }
         question(system, "Review").tap()
         for page in 0..<8 {
-            Thread.sleep(forTimeInterval: 2)
+            Thread.sleep(forTimeInterval: 5)
             var chosen = ""
-            // The pages below stay in the tree.
-            let name = question(system, "How much data").exists ? "All Recorded" : "All Requested"
-            for _ in 0..<14 where chosen.isEmpty {
-                if question(system, name).exists && question(system, name).isHittable {
-                    question(system, name).tap()
-                    chosen = name
-                } else {
-                    XCUIDevice.shared.rotateDigitalCrown(delta: 0.2)
+            if question(system, "How much data").exists {
+                // The row says it isn't hittable, so by its place on the screen.
+                let row = system.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'All recorded data and future'")).firstMatch
+                for _ in 0..<14 where chosen.isEmpty {
+                    if row.exists { print("PROBE row \(row.frame) of \(system.frame)") }
+                    if row.exists && row.frame.midY > 70 && row.frame.midY < system.frame.height - 20 {
+                        row.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+                        chosen = "All Recorded"
+                    } else {
+                        XCUIDevice.shared.rotateDigitalCrown(delta: 0.2)
+                    }
+                }
+            } else {
+                for _ in 0..<14 where chosen.isEmpty {
+                    if question(system, "All Requested").exists && question(system, "All Requested").isHittable {
+                        question(system, "All Requested").tap()
+                        chosen = "All Requested"
+                    } else {
+                        XCUIDevice.shared.rotateDigitalCrown(delta: 0.2)
+                    }
                 }
             }
             takePicture("question \(page) chosen")
