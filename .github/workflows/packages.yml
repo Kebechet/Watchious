@@ -91,7 +91,7 @@ jobs:
 
       # The Compose host applies and draws the golden files that the tests above check.
       - name: Test the Wear OS host
-        run: ./gradlew --console=plain :host:testDebugUnitTest :glance:testDebugUnitTest
+        run: ./gradlew --console=plain :host:testDebugUnitTest :glance:testDebugUnitTest :maps:testDebugUnitTest
         working-directory: platforms/WearOS
 
       - name: Upload the pictures of the sample's pages

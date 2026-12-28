@@ -21,6 +21,7 @@ updates:
       - /src/Watchious.Hosts.WearOS
       - /src/Watchious.Hosts.watchOS
       - /src/Watchious.Maps
+      - /src/Watchious.Controls.Maps
       - /src/Watchious.Messaging
       - /src/Watchious.Preview
       - /src/Watchious.Push

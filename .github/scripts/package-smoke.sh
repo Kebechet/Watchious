@@ -619,6 +619,7 @@ new_app MyWatchApp "$TEMPLATE_HIVE" "$VERSION"
 add_to_project "$WORK_ABS/MyWatchApp/MyWatchApp.csproj" '
   <ItemGroup>
     <PackageReference Include="Kebechet.Watchious.ActivityRecognition" Version="$(WatchiousVersion)" />
+    <PackageReference Include="Kebechet.Watchious.Controls.Maps" Version="$(WatchiousVersion)" />
     <PackageReference Include="Kebechet.Watchious.Maps" Version="$(WatchiousVersion)" />
     <PackageReference Include="Kebechet.Watchious.Messaging" Version="$(WatchiousVersion)" />
     <PackageReference Include="Kebechet.Watchious.Push" Version="$(WatchiousVersion)" />
@@ -640,6 +641,15 @@ grep -q 'AddComplication<StepsComplication>' "$page_program" && grep -q 'AddGlan
     || fail "docs/system-integration.md no longer registers its complication, its card and its handler, or the template's WatchiousProgram.cs has no lines for them."
 add_to_project "$WORK_ABS/MyWatchApp/MyWatchApp.csproj" "$(page_block xml 'WatchiousComplication Include="steps" Title')"
 add_to_project "$WORK_ABS/MyWatchApp/MyWatchApp.csproj" "$(page_block xml 'WatchiousGlanceCard Include="steps" Title')"
+cat > "$WORK_ABS/MyWatchApp/MapPage.razor" <<'EOF_PAGE'
+@page "/map"
+@using Watchious.Controls.Maps
+@using Watchious.Essentials
+
+<Map IsShowingUser="true">
+    <Pin Location="@(new Location(48.142, 17.1))" Label="Castle" />
+</Map>
+EOF_PAGE
 run optional-restore "$DOTNET" restore "$WORK/MyWatchApp/MyWatchApp.csproj" -nologo
 "$DOTNET" msbuild "$WORK/MyWatchApp/MyWatchApp.csproj" -nologo -getItem:WatchiousWatchOSHostSource -p:TargetFramework=$FRAMEWORK | tr -d '\r' | tr -s '\\/' '/' \
     > "$LOGS/optional-host-sources.json"
@@ -647,6 +657,9 @@ for package in ActivityRecognition Maps; do
     grep -qiE "kebechet\.watchious\.$package/$VERSION_LOWER/.*$package\.swift" "$LOGS/optional-host-sources.json" \
         || fail "Kebechet.Watchious.$package added no $package.swift to WatchiousWatchOSHostSource (is its build/ targets file named after the package?)."
 done
+grep -qiE "kebechet\.watchious\.controls\.maps/$VERSION_LOWER/.*Map\.swift" "$LOGS/optional-host-sources.json" \
+    && grep -q '"NativeViewSource": "WatchiousMapViews"' "$LOGS/optional-host-sources.json" \
+    || fail "Kebechet.Watchious.Controls.Maps added no Map.swift that registers its view to WatchiousWatchOSHostSource (is its build/ targets file named after the package?)."
 if [ "$WATCHOS" = true ]; then
     expect_failure activity-declarations 'WATCHIOUS012: Watchious: Kebechet.Watchious.ActivityRecognition needs <WatchiousUsageDescription Include="Motion"' \
         "$DOTNET" msbuild "$WORK/MyWatchApp/MyWatchApp.csproj" -nologo -t:_WatchiousWriteDeclarations -p:TargetFramework=$FRAMEWORK-watchos
@@ -656,7 +669,7 @@ add_to_project "$WORK_ABS/MyWatchApp/MyWatchApp.csproj" '
   <ItemGroup>
     <WatchiousUsageDescription Include="Motion" Text="Shows whether you walk or run." />
   </ItemGroup>'
-echo "== ActivityRecognition and Maps add their Swift to the watchOS host"
+echo "== ActivityRecognition, Maps and Controls.Maps add their Swift to the watchOS host"
 if [ "$WATCHOS" != true ]; then
     link_tool="$(property "$APP2" AndroidLinkTool -p:TargetFramework=$FRAMEWORK-android -p:Configuration=Release)"
     [ "$link_tool" = "r8" ] || fail "a Release build for Wear OS doesn't use R8 (AndroidLinkTool='$link_tool')."
@@ -879,6 +892,21 @@ if [ "$WATCHOS" != true ]; then
     "$aapt2" dump resources "$apk" | tr -d '\r' | grep -F watchious_card_steps_preview > /dev/null \
         || fail "the build didn't draw the picture of the card of docs/system-integration.md for the watch's list of Tiles."
     echo "== docs/system-integration.md: its complication, card, Tile, ongoing activity and handler compile, and are in the manifest"
+    grep -q 'MapPage\.razor(5,.*warning WATCHIOUS013: Map\.IsShowingUser' "$LOGS/system-integration.log" \
+        && grep -q 'warning WATCHIOUS044' "$LOGS/system-integration.log" \
+        || fail "the build doesn't warn about a map that shows the user without the location's text, or about its missing key (log: $LOGS/system-integration.log)."
+    grep -q 'com\.google\.android\.gms\.version' "$LOGS/system-integration-manifest.txt" && ! grep -q 'com\.google\.android\.geo\.API_KEY' "$LOGS/system-integration-manifest.txt" \
+        || fail "the app with a map doesn't have Google's library, or has a key that nobody gave it (log: $LOGS/system-integration-manifest.txt)."
+    for key in none made-up-key; do
+        run "maps-key-$key" "$DOTNET" msbuild "$WORK/MyWatchApp/MyWatchApp.csproj" -nologo -p:TargetFramework=$FRAMEWORK-android \
+            -t:_WatchiousWriteManifestOverlay "-p:WatchiousGoogleMapsKey=$key"
+        ! grep -q 'WATCHIOUS044' "$LOGS/maps-key-$key.log" || fail "the build warns about a missing key for the map although it has \"$key\" (log: $LOGS/maps-key-$key.log)."
+        overlay="$(find "$WORK_ABS/MyWatchApp/obj/Debug" -name 'Watchious.Declarations.AndroidManifest.xml' | head -1)"
+        found="$(grep -o 'com\.google\.android\.geo\.API_KEY" android:value="[^"]*"' "$overlay" || true)"
+        [ "$found" = "$([ "$key" = none ] || printf 'com.google.android.geo.API_KEY" android:value="%s"' "$key")" ] \
+            || fail "WatchiousGoogleMapsKey=$key gives the manifest \"$found\" ($overlay)."
+    done
+    echo "== A map: the warnings for its key and for the user's location, and the key in the manifest"
     # What a run asks the watch for, from a stand-in for adb: an app starts only on a watch.
     mkdir -p "$WORK_ABS/adb-show"
     printf '#!/bin/sh\necho "$*" >> "%s"\necho 42\n' "$WORK_ABS/adb-show/asked.txt" > "$WORK_ABS/adb-show/adb"

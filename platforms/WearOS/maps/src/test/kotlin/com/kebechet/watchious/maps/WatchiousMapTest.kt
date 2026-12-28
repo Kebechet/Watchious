@@ -198,6 +198,38 @@ internal class WatchiousMapTest {
     }
 
     @Test
+    fun twoFingersThatDrift_KeepTheMapWithTheUser() {
+        moveUser(RIVER)
+        show(steps = 3)
+
+        compose.onRoot().performTouchInput {
+            pinch(center - Offset(20f, 0f), center - Offset(40f, 0f), center + Offset(20f, 0f), center + Offset(120f, 0f))
+        }
+        moveUser(Place(RIVER.latitude, RIVER.longitude + 0.001))
+
+        assertEquals(listOf("Native.regionchanged"), events.map { it.first })
+        val center = MapText.span(events.single().second)!!.center
+        assertEquals(RIVER.longitude, center.longitude, 1e-5)
+    }
+
+    @Test
+    fun theMapWaits_WhileAFingerIsOnIt() {
+        moveUser(RIVER)
+        show(steps = 3)
+        val before = pin("Car").tip()
+
+        compose.onRoot().performTouchInput { down(Offset(centerX + 40.dp.toPx(), centerY)) }
+        moveUser(Place(RIVER.latitude, RIVER.longitude + 0.001))
+        val whileHeld = pin("Car").tip()
+        compose.onRoot().performTouchInput { up() }
+        compose.waitForIdle()
+
+        assertEquals(before, whileHeld)
+        assertEquals(-256f * 65536 * 0.001f / 360, pin("Car").tip().x - before.x, 1f)
+        assertEquals(emptyList<Any>(), events)
+    }
+
+    @Test
     fun aDoubleTap_ZoomsInOnce() {
         show(steps = 2)
         val before = pin("Start").tip().distanceTo(pin("Car").tip())
@@ -241,6 +273,8 @@ internal class WatchiousMapTest {
 
         drag(Offset(0f, 40f))
         turnCrown(200f)
+        compose.onRoot().performTouchInput { doubleClick(Offset(centerX, centerY)) }
+        compose.waitForIdle()
         pin("Car").performClick()
 
         assertEquals(before, pin("Car").tip())

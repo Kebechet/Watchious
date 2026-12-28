@@ -3,6 +3,8 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Shouldly;
+using Watchious.Controls;
+using Watchious.Controls.Maps;
 using Watchious.Essentials;
 using Watchious.Push;
 using Watchious.SourceGenerators;
@@ -98,6 +100,36 @@ public class DeclarationAnalyzerTests
 
         // Act
         var diagnostics = await AnalyzeAsync("", "Wear OS", references: [ToReference(library)]);
+
+        // Assert
+        diagnostics.ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData("IsShowingUser", "watchOS", "NSLocationWhenInUseUsageDescription")]
+    [InlineData("IsFollowingUser", "Wear OS", "android.permission.ACCESS_COARSE_LOCATION")]
+    public async Task MapThatShowsTheUser_NeedsTheLocation(string parameter, string platform, string location)
+    {
+        // Arrange
+        var page = PageWithAMap(parameter);
+
+        // Act
+        var undeclared = await AnalyzeAsync(page, platform, references: MapReferences());
+        var declared = await AnalyzeAsync(page, platform, location, references: MapReferences());
+
+        // Assert
+        undeclared.ShouldHaveSingleItem().GetMessage()
+            .ShouldBe($"Map.{parameter} doesn't work on {platform} until the app's project has <WatchiousUsageDescription Include=\"Location\" Text=\"...\" />");
+        declared.ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData("watchOS")]
+    [InlineData("Wear OS")]
+    public async Task MapWithoutTheUser_NeedsNothing(string platform)
+    {
+        // Act
+        var diagnostics = await AnalyzeAsync(PageWithAMap("MapType"), platform, references: MapReferences());
 
         // Assert
         diagnostics.ShouldBeEmpty();
@@ -222,6 +254,23 @@ public class DeclarationAnalyzerTests
         // Assert
         diagnostics.ShouldBeEmpty();
     }
+
+    // What the Razor compiler makes of <Map IsShowingUser="true" />.
+    private static string PageWithAMap(string parameter) =>
+        $$"""
+        public class MapPage : ComponentBase
+        {
+            protected override void BuildRenderTree(Microsoft.AspNetCore.Components.Rendering.RenderTreeBuilder builder)
+            {
+                builder.OpenComponent<global::Watchious.Controls.Maps.Map>(0);
+                builder.AddComponentParameter(1, nameof(global::Watchious.Controls.Maps.Map.{{parameter}}), null);
+                builder.CloseComponent();
+            }
+        }
+        """;
+
+    private static MetadataReference[] MapReferences() =>
+        [MetadataReference.CreateFromFile(typeof(Map).Assembly.Location), MetadataReference.CreateFromFile(typeof(View).Assembly.Location)];
 
     private static Task<ImmutableArray<Diagnostic>> AnalyzeAsync(
         string types,

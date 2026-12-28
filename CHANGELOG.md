@@ -102,6 +102,8 @@ Without the two labels the app has the name that `ApplicationTitle` in the proje
   (https://github.com/Kebechet/Watchious/issues/131).
 - `Chart`: lines, areas, bars, points and rules over numbers, times or categories, in `Watchious.Controls.Charts`
   (https://github.com/Kebechet/Watchious/issues/131).
+- [`Map`](README.md#maps) with `Pin`s and `Polyline`s, in the new package `Kebechet.Watchious.Controls.Maps`: it shows the user and follows them, and
+  the crown zooms. On Wear OS its streets need a Google Maps key of the app's own (https://github.com/Kebechet/Watchious/issues/143).
 - `CheckBox`, and `RadioButton` in a `RadioButtonGroup`, also with a text to tap beside the box
   (https://github.com/Kebechet/Watchious/issues/130).
 - `IsPlaceholder` on every control: grey shapes in place of its texts and pictures while the page loads
@@ -157,7 +159,7 @@ Without the two labels the app has the name that `ApplicationTitle` in the proje
 - [What the user is doing](README.md#what-the-user-is-doing), such as walking, cycling or being in a vehicle, in the new package
   `Kebechet.Watchious.ActivityRecognition` (https://github.com/Kebechet/Watchious/issues/143).
 - [Places](README.md#places) in the new package `Kebechet.Watchious.Maps`: the address of a position and the position of an address with
-  `IGeocoding`, and the watch's own map app with `IMap`. Every app has `Location.CalculateDistance`
+  `IGeocoding`, and the watch's own map app with `IMap`. Every app has `Location.CalculateDistance`, and a `Location` can be made of two degrees
   (https://github.com/Kebechet/Watchious/issues/143).
 - [The location with the wrist down](README.md#location), to record a walk or to lead the user: `Background` of a
   `GeolocationListeningRequest`, and `WatchiousBackgroundLocation` in the project (https://github.com/Kebechet/Watchious/issues/143).

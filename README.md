@@ -96,7 +96,6 @@ and shows every control and watch API.
 | Both | HTML, CSS, JavaScript, and Blazor component libraries made of them | Watchious's own [controls](#controls), or [a view of your own](#native-views) in SwiftUI and Compose |
 | Both | A Tile or a Smart Stack card that looks different from Watchious's [cards](docs/system-integration.md#cards), or runs the app's code without opening it | [A Tile of your own in C#](docs/system-integration.md#a-tile-of-your-own-on-wear-os) for Wear OS, and [a widget of your own in Swift](docs/system-integration.md#a-widget-of-your-own-on-an-apple-watch) for the Apple Watch, which the build puts into the app |
 | Both | Watch faces | Planned: https://github.com/Kebechet/Watchious/issues/80 |
-| Both | A control for a map | Planned: https://github.com/Kebechet/Watchious/issues/143. Until then [a view of your own](#native-views) |
 | Both | A service for Bluetooth accessories, for sound and music, or for purchases | Planned: https://github.com/Kebechet/Watchious/issues/144, https://github.com/Kebechet/Watchious/issues/162, https://github.com/Kebechet/Watchious/issues/164. Until then [Apple's and Google's own APIs](#apples-and-googles-own-apis) from C# |
 | Apple Watch | A C# debugger on the watch and in the simulator | Debug the same pages in the preview or in [live mode](#preview-inspector-and-live-mode), and read the [log](#running-logs-and-quick-changes) |
 | Apple Watch | Catching a `NullReferenceException`: a null dereference ends the app ([why](#platforms)) | Nullable warnings as errors, which the template turns on |
@@ -516,6 +515,7 @@ The editor says what each control and parameter is for too, also in a `.razor` f
 | ✅ `GraphicsView` ([a picture that C# draws](#drawing-with-c)) | `Canvas` | a `Spacer` that draws the same |
 | ✅ `Chart` ([values as lines, bars and points](#charts)) | `Canvas` | a `Spacer` that draws the same |
 | ✅ `LineMark`, `AreaMark`, `BarMark`, `PointMark` and `RuleMark` (what a `Chart` shows) | a part of the chart | a part of the chart |
+| ✅ `Map`, `Pin` and `Polyline` ([a map](#maps), in a package of its own) | `Map` with `Marker`s and `MapPolyline`s | Google's `MapView` with pins and lines on it, or without its streets a sketch |
 | ✅ `ProgressView` | `ProgressView`, also with a timer | `CircularProgressIndicator` / `LinearProgressIndicator` |
 | ✅ `Picker` ([one of several options](#pickers)) | `Picker`: a wheel, or in a `List` a row that opens the options | `Picker`, which the crown turns once it is touched, or in a `List` a `Button` that opens the options |
 | ✅ `PickerGroup` (several `Picker`s beside each other) | `HStack` with a `Picker` wheel each | a row of `Picker`s, of which the crown turns the one touched last |
@@ -1943,6 +1943,59 @@ both watches and in the preview. It needs a `@using Watchious.Controls.Charts`:
 It has no values to select by touch, no scrolling and no pie. For those the Apple Watch has Swift Charts, in [a view of your
 own](#native-views), as the sample's `LineChart` is one.
 
+### Maps
+
+A `Map` shows where the user is, places, and the way of a walk: Apple's map on an Apple Watch and Google's on Wear OS, with the names of
+MAUI's `Map`, `Pin` and `Polyline`. It is in the optional package `Kebechet.Watchious.Controls.Maps`, since it loads MapKit or Google's
+library into the app:
+
+```xml
+<PackageReference Include="Kebechet.Watchious.Controls.Maps" Version="$(WatchiousVersion)" />
+<!-- Only for a map that shows the user. -->
+<WatchiousUsageDescription Include="Location" Text="Shows where you are on the map." />
+```
+
+```razor
+@using Watchious.Controls.Maps
+
+<Map @bind-IsFollowingUser="isFollowing" Description="Your walk">
+    <Polyline Geopath="walk" />
+    <Pin Location="car" Label="Car" MarkerClicked="AskAboutCarAsync" />
+</Map>
+<ToolbarItem Icon="Icon.Location" Text="Follow me" Placement="ToolbarItemPlacement.TopTrailing" IsVisible="!isFollowing" OnClick="() => isFollowing = true" />
+```
+
+- Alone on its page or tab it takes the whole screen, under the time and the [`ToolbarItem`s](#toolbar-items). Beside other controls it takes
+  the room that they leave, and on a page that scrolls it needs a `HeightRequest`.
+- It shows all of its pins and lines. With a `Region` it shows that: `MapSpan.FromCenterAndRadius(station, Distance.FromKilometers(1))`, or
+  `MapSpan.FromLocations(places)`. With `@bind-Region` the app also hears what the user has moved it to.
+- `IsShowingUser` shows where the user is, and `IsFollowingUser` also keeps the map there. Both ask for the location. A user who moves the map
+  away ends the following, which `@bind-IsFollowingUser` tells the app, so that it can offer to go back as above.
+- The finger moves the map, and the crown zooms. `IsScrollEnabled` and `IsZoomEnabled` turn that off.
+- A `Pin` has a `Label`, which screen readers say too, a `Color`, and `MarkerClicked` for a tap.
+- `Geopath` takes the positions of a walk as `IGeolocation` tells them. For one that goes on with the wrist down, see
+  [Location](#location). While the walk goes on, only its end goes to the watch's own code for each new position.
+- `MapType` chooses between `Street`, `Satellite` and `Hybrid`, which are the pictures from above without and with names.
+- Give the map a `Description` with what matters about it: a screen reader can't read its streets.
+- The [preview](#preview-inspector-and-live-mode) draws a sketch: the pins, the lines and the simulated user over an empty grid. In live mode a
+  Wear OS watch shows a box with the name instead, since its host is prebuilt.
+
+⚠️ **Google shows its streets only with a key of the app's own.** Without one, and until the streets have loaded, Wear OS has the same sketch as
+the preview, which moves, zooms and follows the user like the map. The build warns about a missing key
+([`WATCHIOUS044`](docs/troubleshooting.md#watchious044)).
+
+1. [Create a key](https://developers.google.com/maps/documentation/android-sdk/get-api-key) in a Google Cloud project that has "Maps SDK for
+   Android" turned on. Google asks for a billing account there.
+2. Restrict the key to the app: its `ApplicationId` and the SHA-1 fingerprint of the certificate that signs it. With Google Play that is Play's own
+   certificate. Anyone can read the key in the app's package, so this restriction is what protects it.
+3. Give it to the build as `WatchiousGoogleMapsKey`: an environment variable, `-p:WatchiousGoogleMapsKey=...` or a property in the project. Keep it
+   out of a public repository.
+
+An app that does without the streets sets `<WatchiousGoogleMapsKey>none</WatchiousGoogleMapsKey>`. An Apple Watch needs no key.
+
+The map has no circles and areas, no traffic, and no event for a tap beside the pins, and it always has the north at the top. The address of
+a position and the watch's own map app are in [another package](#places).
+
 ### Dialogs
 
 `IDialogService` asks the user something, with the methods of MAUI's `Page`: inject it into a page, or into any other class.
@@ -1998,7 +2051,7 @@ The Counter sample's Dialogs page has one of each.
 
 ### Native views
 
-A control that Watchious doesn't have, such as a map, can be the app's own: a SwiftUI view and a composable, which both hosts
+A control that Watchious doesn't have can be the app's own: a SwiftUI view and a composable, which both hosts
 know under one name, and a C# class that brings them to Razor. ⚠️ This is experimental and can change with any version. The
 project says that it knows: `<NoWarn>$(NoWarn);WATCHIOUS032</NoWarn>`.
 [Watchious.Samples.NativeViews](https://github.com/Kebechet/Watchious/tree/main/samples/Watchious.Samples.NativeViews) has a whole one.
@@ -3153,7 +3206,7 @@ content, and the rest of the navigation stack keeps working. In a Debug build it
 
 ## Phone messaging, health and push notifications
 
-Six optional packages, each added and registered by the app. `$(WatchiousVersion)` is the version of the SDK the app
+Six optional packages, each added and registered by the app, and [the map](#maps), which only needs to be added. `$(WatchiousVersion)` is the version of the SDK the app
 uses, which these packages match:
 
 ```xml
@@ -3800,9 +3853,9 @@ It starts a Debug build that is on the watch already (`dotnet build -t:Run` puts
 
 Watchious copies MAUI's project model and packaging as closely as possible. Its packages are named
 `Kebechet.Watchious.*` (the table below); the projects, assemblies and namespaces stay `Watchious.*`. They are on
-nuget.org as previews; "Publishing" below says how a version goes out. `.github/scripts/pack.sh <version>` packs all 13
+nuget.org as previews; "Publishing" below says how a version goes out. `.github/scripts/pack.sh <version>` packs all 16
 packages at one version into `artifacts/packages`: it builds the Wear OS libraries and the Wear OS live host with Gradle
-first (`JAVA_HOME` a JDK 17 to 21, the Android SDK in `ANDROID_HOME`), and fails unless exactly the 13
+first (`JAVA_HOME` a JDK 17 to 21, the Android SDK in `ANDROID_HOME`), and fails unless exactly the 16
 `Kebechet.Watchious.*` packages come out. It packs with the android workload of the installed workload set; CI's
 is `10.0.404`. ⚠️ Gradle needs Android's platform 37.0 from Android Studio or `sdkmanager`: it can't read the one that .NET's
 `InstallAndroidDependencies` target installs.
@@ -3982,6 +4035,7 @@ later stand in for the published one on that machine, and the test refuses a ver
 | `Kebechet.Watchious.Glance` | none | [Complications](docs/system-integration.md#complications) for the watch faces of both watches, and [cards](docs/system-integration.md#cards) for Wear OS's Tiles and the Apple Watch's Smart Stack, from C#. Optional. |
 | `Kebechet.Watchious.ActivityRecognition` | none | [What the user is doing](#what-the-user-is-doing): standing still, walking, running, cycling or in a vehicle (Core Motion / Google Play services). Optional. |
 | `Kebechet.Watchious.Maps` | none (`IGeocoding` and `IMap` are in `Microsoft.Maui.Essentials`) | [Places](#places): the address of a position, the position of an address, and the watch's map app (MapKit / Android's `Geocoder`). Optional. |
+| `Kebechet.Watchious.Controls.Maps` | `Microsoft.Maui.Controls.Maps` | [A map](#maps) with pins, lines and the user (MapKit / Google Maps). Optional. |
 | `Kebechet.Watchious.Preview` | none | The desktop preview, the live inspector and live mode's server |
 | `Kebechet.Watchious.Testing` | none | [Tests of an app's screens](#testing-an-app) without a watch. For the test project. |
 | `Kebechet.Watchious.Sdk` | the `maui` workload | `<Project Sdk="Kebechet.Watchious.Sdk/<version>">`: the `net*-watchos` target, building, running, remote Mac builds and App Store packaging, live mode's hosts (`-t:WatchiousLive`) and pictures for the stores (`-t:WatchiousScreenshots`) |
@@ -4200,7 +4254,7 @@ WATCHIOUS_TEST_WATCH=watchos dotnet test --project tests/Watchious.EndToEnd.Test
 
 ## Publishing
 
-All 15 packages always go out together, at the one version in `Directory.Build.props` (`<Version>`), and only by hand:
+All 16 packages always go out together, at the one version in `Directory.Build.props` (`<Version>`), and only by hand:
 
 1. In one pull request, bump `<Version>` in `Directory.Build.props`, give "Unreleased" in [CHANGELOG.md](CHANGELOG.md) that version as
    its name, and move the rules in `src/Watchious.SourceGenerators/AnalyzerReleases.Unshipped.md` to a new `## Release <version>` in

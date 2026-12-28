@@ -505,6 +505,17 @@ MSYS_NO_PATHCONV=1 dotnet build -f net10.0-watchos -r ios-arm64 -p:WatchiousRemo
 
 PowerShell and the command prompt don't do this.
 
+## Maps
+
+### WATCHIOUS044
+
+*Warning.* The app has a [`Map`](../README.md#maps), and Google shows its streets on Wear OS only with a key of the app's own. Without one the map
+is a sketch: the pins, the lines and the user over an empty grid. Give the key to the build as the property or the environment variable
+`WatchiousGoogleMapsKey`, or set the property to `none` for an app that does without the streets.
+
+If the streets still don't come with a key, the log of the watch has a line with `Authorization failure`: the key isn't valid, "Maps SDK for Android"
+isn't turned on in its project, or its restriction names another `ApplicationId` or certificate.
+
 ## Live mode
 
 ### WATCHIOUS017
