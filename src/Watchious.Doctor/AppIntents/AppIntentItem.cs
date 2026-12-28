@@ -18,6 +18,9 @@ public sealed record AppIntentItem(string Id)
 
     public string? OpensApp { get; init; }
 
+    /// <summary>What it is for the Action button of an Apple Watch Ultra (ActionButtonFiles.cs).</summary>
+    public string? ActionButton { get; init; }
+
     internal static AppIntentItem Read(string line)
     {
         var fields = line.Split('\t');
@@ -30,6 +33,7 @@ public sealed record AppIntentItem(string Id)
             Icon = Field(5),
             AppleSymbol = Field(6),
             OpensApp = Field(7),
+            ActionButton = Field(8),
         };
 
         string? Field(int index)

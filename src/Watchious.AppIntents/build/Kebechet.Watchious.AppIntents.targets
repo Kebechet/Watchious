@@ -8,6 +8,9 @@
 
   What they do is C#: builder.AddAppIntent<StartRun>("start_run").
 
+  One with ActionButton="StartWorkout" is also a workout for the Action button of an Apple Watch Ultra. PauseWorkout and ResumeWorkout are for a
+  press of that button and the side button together.
+
   The Watchious.Doctor tool checks the items in every build, and writes a Swift type for each into the watchOS host.
   link-watch-app.sh makes from it what the watch reads (app-intents.sh).
 -->
@@ -34,7 +37,7 @@
       <_WatchiousAppIntentDeclaration Condition="'%(_WatchiousAppIntentDeclaration.OpensApp)' == 'true'">
         <OpensApp>true</OpensApp>
       </_WatchiousAppIntentDeclaration>
-      <RuntimeHostConfigurationOption Include="Watchious.AppIntents" Value="@(_WatchiousAppIntentDeclaration->'%(Identity):%(OpensApp)', ',')" />
+      <RuntimeHostConfigurationOption Include="Watchious.AppIntents" Value="@(_WatchiousAppIntentDeclaration->'%(Identity):%(OpensApp):%(ActionButton)', ',')" />
     </ItemGroup>
   </Target>
 
@@ -59,7 +62,7 @@
       <_WatchiousAppIntentsSetting Include="output=$([MSBuild]::Escape('$(_WatchiousAppIntentsDirectory)'))" />
       <_WatchiousAppIntentsSetting Include="neutral-language=$(_WatchiousAppIntentsLanguage)" />
       <_WatchiousAppIntentsSetting Include="symbols=$([MSBuild]::Escape('$(WatchiousWatchOSHostDirectory)Symbols.swift'))" />
-      <_WatchiousAppIntentsSetting Include="@(WatchiousAppIntent->'app-intent=%(Identity)%09%(Language)%09%(Title)%09%(Description)%09%(Phrases)%09%(Icon)%09%(AppleSymbol)%09%(OpensApp)')" />
+      <_WatchiousAppIntentsSetting Include="@(WatchiousAppIntent->'app-intent=%(Identity)%09%(Language)%09%(Title)%09%(Description)%09%(Phrases)%09%(Icon)%09%(AppleSymbol)%09%(OpensApp)%09%(ActionButton)')" />
     </ItemGroup>
     <MakeDir Directories="$(_WatchiousAppIntentsDirectory)" />
     <WriteLinesToFile File="$(_WatchiousAppIntentsSettingsFile)" Lines="@(_WatchiousAppIntentsSetting)" Overwrite="true" WriteOnlyWhenDifferent="true" />

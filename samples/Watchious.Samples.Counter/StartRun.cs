@@ -7,7 +7,7 @@ using Watchious.Samples.Counter.Resources;
 namespace Watchious.Samples.Counter;
 
 /// <summary>"Start a run in Watchious Counter": opens the app, which records the run on its Workout page.</summary>
-public sealed class StartRun(IHealthService health, IStringLocalizer<Strings> texts) : IAppIntent
+public sealed class StartRun(IHealthService health, IActionButton actionButton, IStringLocalizer<Strings> texts) : IAppIntent
 {
     public const string Id = "start_run";
 
@@ -29,6 +29,7 @@ public sealed class StartRun(IHealthService health, IStringLocalizer<Strings> te
             // The app is on the screen by now, so the watch can ask the user.
             await health.RequestPermissions(WorkoutPage.Permissions);
             await health.Activity.Start(ActivityType.Running, "Running", WorkoutOptions.Default);
+            await actionButton.SetNextActionAsync(MarkLap.Id);
         }
         catch (WorkoutStartException exception)
         {

@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Shouldly;
 using Watchious.AppIntents;
 using Watchious.Essentials;
@@ -223,6 +224,120 @@ public sealed class AppIntentTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task SetNextAction_TellsTheWatch()
+    {
+        // Arrange
+        var system = new FakeSystem();
+        IActionButton button = CreateRunner(Nothing, [new AppIntentDeclaration("work", OpensApp: true, StartsWorkout: true)], system);
+
+        // Act
+        await button.SetNextActionAsync("work", TestContext.Current.CancellationToken);
+
+        // Assert
+        system.NextActions.ShouldBe(["work"]);
+        _failures.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task SetNextAction_ThatTheWatchRefuses_IsInTheLog()
+    {
+        // Arrange
+        var log = new RecordingLoggerProvider();
+        var services = CreateServices(
+            services => services.AddLogging(logging => logging.AddProvider(log)), new AppIntentRegistration("work", _ => new Work(Nothing)));
+        var button = new AppIntentRunner(services, null, new FakeSystem { Refusal = "Not now." });
+
+        // Act
+        await button.SetNextActionAsync("work", TestContext.Current.CancellationToken);
+
+        // Assert
+        log.Entries.ShouldHaveSingleItem().Message.ShouldContain("The Action button can't do work next: Not now.");
+    }
+
+    [Fact]
+    public async Task SetNextAction_WhereNobodyRunsIntents_DoesNothing()
+    {
+        // Arrange
+        var button = CreateRunner(Nothing);
+
+        // Act
+        await button.SetNextActionAsync("work", TestContext.Current.CancellationToken);
+
+        // Assert
+        _failures.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task SetNextAction_WithAnIntentThatTheAppDoesNotHave_Throws()
+    {
+        // Arrange
+        var system = new FakeSystem();
+        var button = CreateRunner(Nothing, system: system);
+
+        // Act
+        var set = () => button.SetNextActionAsync("other", TestContext.Current.CancellationToken);
+
+        // Assert
+        (await set.ShouldThrowAsync<ArgumentException>()).Message.ShouldContain("The app has no app intent \"other\".");
+        system.NextActions.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task SetNextAction_WithoutAWorkoutForTheButton_SaysWhatTheProjectNeeds()
+    {
+        // Arrange
+        var system = new FakeSystem();
+        var button = CreateRunner(Nothing, [new AppIntentDeclaration("work", OpensApp: true)], system);
+
+        // Act
+        var set = () => button.SetNextActionAsync("work", TestContext.Current.CancellationToken);
+
+        // Assert
+        (await set.ShouldThrowAsync<InvalidOperationException>()).Message.ShouldContain("ActionButton=\"StartWorkout\"");
+        system.NextActions.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task SetNextAction_ThatIsCancelled_StopsWaitingForTheWatch()
+    {
+        // Arrange
+        var system = new FakeSystem { Answer = new TaskCompletionSource<string?>().Task };
+        var button = CreateRunner(Nothing, system: system);
+        using var cancellation = new CancellationTokenSource();
+
+        // Act
+        var set = button.SetNextActionAsync("work", cancellation.Token);
+        await cancellation.CancelAsync();
+
+        // Assert
+        await Should.ThrowAsync<OperationCanceledException>(() => set.WaitAsync(Limit, TestContext.Current.CancellationToken));
+    }
+
+    [Theory]
+    [InlineData(true, 1)]
+    [InlineData(false, 0)]
+    public async Task SetNextAction_InThePreview_IsInTheLogOfAnAppleWatch(bool isAppleWatch, int messages)
+    {
+        // Arrange
+        var log = new RecordingLoggerProvider();
+        var shortcuts = new SimulatedShortcuts(new PreviewWatch(isAppleWatch ? PreviewPlatform.watchOS : PreviewPlatform.WearOS));
+        var button = CreateRunner(
+            services =>
+            {
+                services.AddLogging(logging => logging.AddProvider(log));
+                services.AddSingleton<ISimulatedWatch>(new FakeSimulatedWatch { IsAppleWatch = isAppleWatch });
+            },
+            services => new SimulatedAppIntents(services, shortcuts),
+            new AppIntentRegistration("work", _ => new Work(Nothing)));
+
+        // Act
+        await button.SetNextActionAsync("work", TestContext.Current.CancellationToken);
+
+        // Assert
+        log.Entries.Count(entry => entry.Message.Contains("The Action button of an Apple Watch Ultra does work next", StringComparison.Ordinal)).ShouldBe(messages);
+    }
+
+    [Fact]
     public void AddAppIntent_WithAnIdTwice_Throws()
     {
         // Arrange
@@ -252,20 +367,21 @@ public sealed class AppIntentTests : IAsyncDisposable
         registrations.Select(registration => registration.Id).ShouldBe(["drink", "drink_again"]);
         var first = registrations[0].Create(services).ShouldBeOfType<Drink>();
         registrations[1].Create(services).ShouldBeOfType<Drink>().ShouldNotBeSameAs(first);
-        services.GetServices<Microsoft.Extensions.Hosting.IHostedService>().OfType<AppIntentRunner>().ShouldHaveSingleItem();
+        var runner = services.GetServices<Microsoft.Extensions.Hosting.IHostedService>().OfType<AppIntentRunner>().ShouldHaveSingleItem();
+        services.GetServices<IActionButton>().ShouldHaveSingleItem().ShouldBeSameAs(runner);
     }
 
     [Theory]
     [InlineData(null, null)]
     [InlineData("", "")]
-    [InlineData("start_run:true,add_water:false", "start_run True, add_water False")]
+    [InlineData("start_run:true:StartWorkout,add_water:false:,hold:false:PauseWorkout", "start_run True True, add_water False False, hold False False")]
     public void Declarations_AreThoseOfTheBuild(string? text, string? expected)
     {
         // Act
         var declarations = AppIntentDeclaration.Read(text);
 
         // Assert
-        (declarations is null ? null : string.Join(", ", declarations.Select(declaration => $"{declaration.Id} {declaration.OpensApp}"))).ShouldBe(expected);
+        (declarations is null ? null : string.Join(", ", declarations.Select(declaration => $"{declaration.Id} {declaration.OpensApp} {declaration.StartsWorkout}"))).ShouldBe(expected);
     }
 
     // AppIntents.swift reads these names, and leaves out what isn't there.
@@ -407,6 +523,11 @@ public sealed class AppIntentTests : IAsyncDisposable
         return runner.PerformAsync(id, TestContext.Current.CancellationToken).WaitAsync(Limit, TestContext.Current.CancellationToken);
     }
 
+    private static Task<AppIntentResult> Nothing(CancellationToken cancellationToken)
+    {
+        return Task.FromResult(new AppIntentResult());
+    }
+
     private static TIntent Create<TIntent>(IServiceProvider services)
     {
         return ActivatorUtilities.CreateInstance<TIntent>(services);
@@ -454,6 +575,18 @@ public sealed class AppIntentTests : IAsyncDisposable
         public void Start(Func<string, CancellationToken, Task<AppIntentAnswer>> perform)
         {
             Perform = perform;
+        }
+
+        public List<string> NextActions { get; } = [];
+
+        public string? Refusal { get; init; }
+
+        public Task<string?>? Answer { get; init; }
+
+        public Task<string?> SetNextActionAsync(string id)
+        {
+            NextActions.Add(id);
+            return Answer ?? Task.FromResult(Refusal);
         }
     }
 }
