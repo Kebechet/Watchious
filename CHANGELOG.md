@@ -264,7 +264,8 @@ Without the two labels the app has the name that `ApplicationTitle` in the proje
 - Apple Watch: `IConnectivity` said that there is no network (https://github.com/Kebechet/Watchious/issues/51), an `HttpClient` from
   `AddHttpClient` had none (https://github.com/Kebechet/Watchious/issues/336), the text typed into a `TextField` was lost
   (https://github.com/Kebechet/Watchious/issues/233), and with .NET SDK 11 every `net10.0-watchos` build failed
-  (https://github.com/Kebechet/Watchious/issues/49).
+  (https://github.com/Kebechet/Watchious/issues/49). In some of its questions watchOS called the app by its project's name instead of
+  `ApplicationTitle` (https://github.com/Kebechet/Watchious/issues/164).
 - A build on a remote Mac changed file names like `ľščť.razor`, or failed on them, when it was started outside Git Bash on Windows, and from
   Linux it failed on a `'` in a value (https://github.com/Kebechet/Watchious/issues/404).
 - `ILogger<T>` couldn't be injected (https://github.com/Kebechet/Watchious/issues/50). Two routes right after each other could open in the wrong

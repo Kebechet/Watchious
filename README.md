@@ -2623,6 +2623,8 @@ The server sends the user back to an address of the app, and has to know it befo
 
 - ⚠️ On Wear OS, show a "Cancel" button that cancels the token while the app waits. Nothing tells the watch that the user closed the browser on the
   phone. `PhoneUnavailableException` says that no phone is near: offer the code then.
+- On an Apple Watch, watchOS first asks whether the app may use the website to sign in. The user can close the page with its ✕, which is
+  `Cancelled`.
 - When the server has another client for this way, give it as `BrowserClientId`.
 - For a server with a protocol of its own there is `IWebAuthenticator`, as in MAUI Essentials: it shows a page and returns the address where the
   sign-in ended. `GetCallbackUrl()` has the address from the table. ⚠️ Wear OS shows only pages for an authorization code with PKCE.
