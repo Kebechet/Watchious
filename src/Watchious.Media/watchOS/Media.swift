@@ -481,7 +481,9 @@ private final class WatchiousMedia {
         self.session = session
         do {
             try await session.requestToBecomeApplicationPrimary()
+            tell(.refused, "primary \(session.isApplicationPrimary) can \(session.canBecomeApplicationPrimary)")
         } catch {
+            tell(.refused, "no controls: \(error)")
             hostLog.error("The watch's media controls don't show the app's media: \(error.localizedDescription, privacy: .public)")
         }
     }
