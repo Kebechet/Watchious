@@ -4,7 +4,7 @@ using Watchious.Essentials;
 namespace Watchious.Audio;
 
 internal sealed class AudioManager(
-    IAudioBackend backend, IPermissions permissions, IFileSystem files, WatchEvents events, ILogger<AudioManager> logger) : IAudioManager
+    IAudioBackend backend, IPermissions permissions, IFileSystem files, IAppLifecycle lifecycle, WatchEvents events, ILogger<AudioManager> logger) : IAudioManager
 {
     public AudioPlayerOptions DefaultPlayerOptions { get; set; } = new();
 
@@ -36,7 +36,7 @@ internal sealed class AudioManager(
 
     public IAudioRecorder CreateRecorder(AudioRecorderOptions? options = null)
     {
-        return new AudioRecorder(backend, permissions, files, events, options ?? DefaultRecorderOptions);
+        return new AudioRecorder(backend, permissions, files, lifecycle, events, options ?? DefaultRecorderOptions);
     }
 
     public static void RequireFullPath(string filePath)

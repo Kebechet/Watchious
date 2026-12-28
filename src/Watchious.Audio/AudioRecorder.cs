@@ -2,20 +2,40 @@ using Watchious.Essentials;
 
 namespace Watchious.Audio;
 
-internal sealed class AudioRecorder(
-    IAudioBackend backend, IPermissions permissions, IFileSystem files, WatchEvents events, AudioRecorderOptions options) : IAudioRecorder
+internal sealed class AudioRecorder : IAudioRecorder
 {
     // AVAudioRecorder takes the format from it.
     private const string Extension = ".m4a";
 
+    private readonly IAudioBackend _backend;
+    private readonly IPermissions _permissions;
+    private readonly IFileSystem _files;
+    private readonly IAppLifecycle _lifecycle;
+    private readonly WatchEvents _events;
+    private readonly AudioRecorderOptions _options;
     private readonly Lock _lock = new();
     // From StartAsync until StopAsync, also after an interruption.
     private Take? _take;
     private bool _isDisposed;
 
+    public AudioRecorder(
+        IAudioBackend backend, IPermissions permissions, IFileSystem files, IAppLifecycle lifecycle, WatchEvents events, AudioRecorderOptions options)
+    {
+        _backend = backend;
+        _permissions = permissions;
+        _files = files;
+        _lifecycle = lifecycle;
+        _events = events;
+        _options = options;
+        if (options.Background is null)
+        {
+            _lifecycle.StateChanged += OnAppStateChanged;
+        }
+    }
+
     public event EventHandler? Interrupted;
 
-    public bool CanRecordAudio => backend.CanRecord;
+    public bool CanRecordAudio => _backend.CanRecord;
 
     public bool IsRecording
     {
@@ -28,7 +48,7 @@ internal sealed class AudioRecorder(
 
     public Task StartAsync()
     {
-        return StartAsync(Path.Combine(files.CacheDirectory, $"recording-{Guid.NewGuid():N}{Extension}"));
+        return StartAsync(Path.Combine(_files.CacheDirectory, $"recording-{Guid.NewGuid():N}{Extension}"));
     }
 
     public async Task StartAsync(string filePath)
@@ -39,12 +59,12 @@ internal sealed class AudioRecorder(
             throw new ArgumentException($"'{filePath}' has to end with {Extension}, the format that both watches record.", nameof(filePath));
         }
 
-        if (!backend.CanRecord)
+        if (!_backend.CanRecord)
         {
             throw new FeatureNotSupportedException("This watch has no microphone.");
         }
 
-        if (options.Background is not null && !backend.CanRecordInBackground)
+        if (_options.Background is not null && !_backend.CanRecordInBackground)
         {
             throw new FeatureNotSupportedException("The app's project doesn't allow recording in the background: it needs <WatchiousBackgroundRecording>true</WatchiousBackgroundRecording>.");
         }
@@ -52,11 +72,15 @@ internal sealed class AudioRecorder(
         var take = Begin(filePath);
         try
         {
-            await permissions.EnsureAllowedAsync<Permissions.Microphone>("The user doesn't allow the microphone.");
-            var recording = await backend.RecordAsync(filePath, options, () => OnInterrupted(take));
+            await _permissions.EnsureAllowedAsync<Permissions.Microphone>("The user doesn't allow the microphone.");
+            var recording = await _backend.RecordAsync(filePath, _options, () => OnInterrupted(take));
             if (!Keep(take, recording))
             {
                 await recording.StopAsync();
+            }
+            else if (_options.Background is null && _lifecycle.State == AppState.Background)
+            {
+                EndOffTheScreen();
             }
         }
         catch
@@ -86,6 +110,7 @@ internal sealed class AudioRecorder(
 
     public void Dispose()
     {
+        _lifecycle.StateChanged -= OnAppStateChanged;
         Take? take;
         lock (_lock)
         {
@@ -133,18 +158,40 @@ internal sealed class AudioRecorder(
         }
     }
 
+    private void OnAppStateChanged(object? sender, AppStateChangedEventArgs e)
+    {
+        if (e.State == AppState.Background)
+        {
+            EndOffTheScreen();
+        }
+    }
+
+    // An Apple Watch lets an app with the background mode audio record on, and Android gives one silence, until it notices.
+    private void EndOffTheScreen()
+    {
+        var take = _take;
+        if (take?.Recording is null || take.IsInterrupted)
+        {
+            return;
+        }
+
+        _ = StopUnseenAsync(take.Recording);
+        OnInterrupted(take);
+    }
+
     private void OnInterrupted(Take take)
     {
         lock (_lock)
         {
+            var isKnown = take.IsInterrupted;
             take.IsInterrupted = true;
-            if (_take != take)
+            if (_take != take || isKnown)
             {
                 return;
             }
         }
 
-        events.Raise(Interrupted, this);
+        _events.Raise(Interrupted, this);
     }
 
     private async Task StopUnseenAsync(IAudioRecording recording)
@@ -155,7 +202,7 @@ internal sealed class AudioRecorder(
         }
         catch (Exception exception)
         {
-            events.ReportFailure(nameof(IAudioRecorder), exception);
+            _events.ReportFailure(nameof(IAudioRecorder), exception);
         }
     }
 

@@ -13,11 +13,13 @@ public sealed class AudioRecorderTests
 
     private readonly FakeAudioBackend _backend = new();
     private readonly FakePermissions _permissions = new();
+    private readonly FakeAppLifecycle _lifecycle = new();
     private readonly AudioManager _audio;
 
     public AudioRecorderTests()
     {
-        _audio = new AudioManager(_backend, _permissions, new FolderFileSystem(Folder), TestWatchEvents.Unguarded, NullLogger<AudioManager>.Instance);
+        _audio = new AudioManager(
+            _backend, _permissions, new FolderFileSystem(Folder), _lifecycle, TestWatchEvents.Unguarded, NullLogger<AudioManager>.Instance);
     }
 
     [Fact]
@@ -239,6 +241,94 @@ public sealed class AudioRecorderTests
     }
 
     [Fact]
+    public async Task LeavingTheScreen_EndsARecording()
+    {
+        // Arrange
+        using var recorder = _audio.CreateRecorder();
+        var interruptions = 0;
+        recorder.Interrupted += (_, _) => interruptions++;
+        await recorder.StartAsync(Memo);
+
+        // Act
+        _lifecycle.ChangeTo(AppState.Inactive);
+        var withTheWristDown = recorder.IsRecording;
+        _lifecycle.ChangeTo(AppState.Background);
+        var offTheScreen = recorder.IsRecording;
+        _backend.Recordings[0].Interrupt();
+        _lifecycle.ChangeTo(AppState.Background);
+        var stops = _backend.Recordings[0].Stops;
+        var memo = await recorder.StopAsync();
+
+        // Assert
+        withTheWristDown.ShouldBeTrue();
+        offTheScreen.ShouldBeFalse();
+        interruptions.ShouldBe(1);
+        stops.ShouldBe(1);
+        memo.GetFilePath().ShouldBe(Memo);
+    }
+
+    [Fact]
+    public async Task LeavingTheScreen_WhileTheUserIsAsked_EndsTheRecording()
+    {
+        // Arrange
+        using var recorder = _audio.CreateRecorder();
+        var interruptions = 0;
+        recorder.Interrupted += (_, _) => interruptions++;
+        _permissions.Question = new TaskCompletionSource<PermissionStatus>();
+        var start = recorder.StartAsync();
+
+        // Act
+        _lifecycle.ChangeTo(AppState.Background);
+        _permissions.Question.SetResult(PermissionStatus.Granted);
+        await start;
+
+        // Assert
+        interruptions.ShouldBe(1);
+        recorder.IsRecording.ShouldBeFalse();
+        _backend.Recordings[0].Stops.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task LeavingTheScreen_LetsARecordingWithBackgroundGoOn()
+    {
+        // Arrange
+        _backend.CanRecordInBackground = true;
+        using var recorder = _audio.CreateRecorder(new AudioRecorderOptions { Background = new BackgroundRecording() });
+        await recorder.StartAsync();
+
+        // Act
+        _lifecycle.ChangeTo(AppState.Background);
+        var hasGoneOn = recorder.IsRecording;
+        await recorder.StopAsync();
+        await recorder.StartAsync();
+
+        // Assert
+        hasGoneOn.ShouldBeTrue();
+        recorder.IsRecording.ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task LeavingTheScreen_AfterTheEnd_DoesNothing()
+    {
+        // Arrange
+        var recorder = _audio.CreateRecorder();
+        var interruptions = 0;
+        recorder.Interrupted += (_, _) => interruptions++;
+        await recorder.StartAsync();
+        await recorder.StopAsync();
+
+        // Act
+        _lifecycle.ChangeTo(AppState.Background);
+        var hasSubscribers = _lifecycle.HasSubscribers;
+        recorder.Dispose();
+
+        // Assert
+        interruptions.ShouldBe(0);
+        hasSubscribers.ShouldBeTrue();
+        _lifecycle.HasSubscribers.ShouldBeFalse();
+    }
+
+    [Fact]
     public async Task Dispose_EndsTheRecording_AndIsTheLastThatSubscribersHearOf()
     {
         // Arrange
@@ -265,7 +355,7 @@ public sealed class AudioRecorderTests
         // Arrange
         var failures = new List<string>();
         var events = new WatchEvents((name, exception) => failures.Add($"{name}: {exception.Message}"));
-        var audio = new AudioManager(_backend, _permissions, new FolderFileSystem(Folder), events, NullLogger<AudioManager>.Instance);
+        var audio = new AudioManager(_backend, _permissions, new FolderFileSystem(Folder), _lifecycle, events, NullLogger<AudioManager>.Instance);
         var recorder = audio.CreateRecorder();
         await recorder.StartAsync();
         _backend.Recordings[0].Failure = new IOException("The disk is full.");
