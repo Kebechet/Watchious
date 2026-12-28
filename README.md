@@ -2356,7 +2356,8 @@ builder.AddNotificationView<NextSetView>("reminder");
 - ⚠️ While the app is on the screen, watchOS shows only a banner with the title and the text. Wear OS has no such views and
   always shows these two, so a notification needs both of them anyway.
 - With `isInteractive: true` the view's own buttons work. Keep them to
-  [something simple](https://developer.apple.com/documentation/watchos-apps/customizing-your-long-look-interface).
+  [something simple](https://developer.apple.com/documentation/watchos-apps/customizing-your-long-look-interface). A tap beside them then
+  no longer opens the app, so give the notification an action that does.
 - It is as high as its content, and the user scrolls it together with the actions: leave out `List` and `ScrollView`.
 - An app can have views for 12 categories. If one fails, the user sees the title and the text, and the app's log the error.
 - The [preview](#preview-inspector-and-live-mode) shows the view in the notification. Live mode shows the watch's own look.

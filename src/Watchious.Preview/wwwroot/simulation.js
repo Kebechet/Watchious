@@ -120,8 +120,11 @@ window.watchiousSimulation = (() => {
     function contentOf(notification) {
         const view = views.get(notification.id);
         const content = part(view ? "div" : "button", "notification-content", "");
-        content.title = "Tap the notification";
-        content.onclick = () => answer(notification);
+        // On the watch a tap beside the controls of an interactive view does nothing.
+        if (!view?.isInteractive) {
+            content.title = "Tap the notification";
+            content.onclick = () => answer(notification);
+        }
         if (view) {
             content.classList.add("own");
             content.classList.toggle("interactive", view.isInteractive);
