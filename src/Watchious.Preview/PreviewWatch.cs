@@ -66,6 +66,9 @@ internal sealed class PreviewWatch(PreviewPlatform platform, PreviewScreen scree
     // The one that draws the app in live mode. Null in the preview.
     public LiveWatch? Live { get; init; }
 
+    // Shows a web page on the computer. Null in an app's tests.
+    public Action<Uri>? OpenInBrowser { get; init; }
+
     // Null for this computer's own.
     public CultureInfo? Language { get; init; }
 
@@ -84,12 +87,18 @@ internal sealed class PreviewWatch(PreviewPlatform platform, PreviewScreen scree
 
     // The watch in a page's or a live host's address: platform, the screen, languages and, from a page, its settings.
     public static PreviewWatch Parse(
-        IQueryCollection query, NotificationSchedule notificationSchedule, string simulationDirectory, LiveWatch? live = null, PreviewDevice? device = null)
+        IQueryCollection query,
+        NotificationSchedule notificationSchedule,
+        string simulationDirectory,
+        Action<Uri>? openInBrowser = null,
+        LiveWatch? live = null,
+        PreviewDevice? device = null)
     {
         var platform = query["platform"] == "watchos" ? PreviewPlatform.watchOS : PreviewPlatform.WearOS;
         return new PreviewWatch(platform, PreviewScreen.Parse(query, platform))
         {
             Live = live,
+            OpenInBrowser = openInBrowser,
             Device = device ?? PreviewDevice.Default(platform),
             Language = ParseLanguage(query["languages"]),
             Settings = PreviewSettings.Parse(query),

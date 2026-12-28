@@ -17,7 +17,10 @@ public sealed class WatchiousPreviewOptions
     /// <summary>The preview's address. http://localhost:5290 by default.</summary>
     public string Url { get; set; } = "http://localhost:5290";
 
-    /// <summary>Whether the browser opens the preview's page, unless one is open already. True by default.</summary>
+    /// <summary>
+    /// Whether the browser opens the preview's page, unless one is open already, and the sign-in page of an app (IWebAuthenticator).
+    /// True by default.
+    /// </summary>
     public bool OpenBrowser { get; set; } = true;
 
     /// <summary>Where the app's images (Resources/Images) are; Watchious.Sdk copies them next to the preview.</summary>
@@ -68,7 +71,7 @@ public static class WatchiousPreview
         var openBrowser = !args.Contains("--no-browser");
         if (args.Contains("--live"))
         {
-            var liveOptions = new WatchiousLiveOptions { RuntimeSessionDuration = runtimeSessionDuration };
+            var liveOptions = new WatchiousLiveOptions { OpenBrowser = openBrowser, RuntimeSessionDuration = runtimeSessionDuration };
             liveOptions.Url = url ?? liveOptions.Url;
             await WatchiousLive.RunAsync(createApp, liveOptions, cancellationToken);
             return;
@@ -100,7 +103,7 @@ public static class WatchiousPreview
         var isPageOpen = await RunningCode.IsPageOpenAsync(cancellationToken);
         if (options.OpenBrowser && !isPageOpen)
         {
-            Process.Start(new ProcessStartInfo(options.Url) { UseShellExecute = true });
+            ComputerBrowser.Open(options.Url);
         }
 
         await server.WaitForShutdownAsync(cancellationToken);
@@ -134,7 +137,8 @@ public static class WatchiousPreview
             var lifetime = context.RequestServices.GetRequiredService<IHostApplicationLifetime>();
             using var stopping = CancellationTokenSource.CreateLinkedTokenSource(context.RequestAborted, lifetime.ApplicationStopping);
             using var socket = await context.WebSockets.AcceptWebSocketAsync();
-            var watch = PreviewWatch.Parse(context.Request.Query, notificationSchedule, options.SimulationDirectory);
+            var watch = PreviewWatch.Parse(
+                context.Request.Query, notificationSchedule, options.SimulationDirectory, ComputerBrowser.Create(options.OpenBrowser));
             await new PreviewSession(socket, createApp, watch, options.RuntimeSessionDuration, context.Request.Query["route"]).RunAsync(stopping.Token);
         });
         return web;
@@ -155,6 +159,20 @@ public static class WatchiousPreview
         return int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var seconds) && seconds > 0
             ? TimeSpan.FromSeconds(seconds)
             : throw new ArgumentException($"{SessionSecondsArgument}{text} isn't a number of seconds.");
+    }
+}
+
+internal static class ComputerBrowser
+{
+    public static void Open(string url)
+    {
+        Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+    }
+
+    // With --no-browser the log still has the page's address.
+    public static Action<Uri> Create(bool isOpening)
+    {
+        return isOpening ? page => Open(page.AbsoluteUri) : _ => { };
     }
 }
 

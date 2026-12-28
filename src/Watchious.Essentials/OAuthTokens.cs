@@ -14,6 +14,12 @@ namespace Watchious.Essentials;
 public sealed record OAuthTokens(string AccessToken, string? RefreshToken = null, DateTimeOffset? ExpiresAt = null, string? IdToken = null)
 {
     /// <summary>
+    /// The id of the app that got them from the server, when it isn't OAuthSignInOptions.ClientId, such as the phone app's. Only that
+    /// one can renew them.
+    /// </summary>
+    public string? ClientId { get; init; }
+
+    /// <summary>
     /// Reads and writes tokens as JSON, for the payload of a phone message:
     /// {"AccessToken":"...","RefreshToken":"...","ExpiresAt":"2027-01-31T12:00:00Z"}
     /// </summary>

@@ -190,6 +190,9 @@ Without the two labels the app has the name that `ApplicationTitle` in the proje
   [The weather where the user is](docs/weather.md) (https://github.com/Kebechet/Watchious/issues/145).
 - [Purchases and subscriptions](README.md#purchases-and-subscriptions) through StoreKit 2 and Google Play, in the new package
   `Kebechet.Watchious.InAppBilling` (https://github.com/Kebechet/Watchious/issues/164).
+- [Signing in](README.md#signing-in) with the server's own page, in the browser of the phone or on the Apple Watch itself:
+  `IOAuthSignIn.SignInWithBrowserAsync`, and `IWebAuthenticator` for a server with a protocol of its own
+  (https://github.com/Kebechet/Watchious/issues/164).
 - The [extra buttons](README.md#extra-buttons) of a Wear OS watch, for a lap or a timer by feel: `IHardwareButtons`
   (https://github.com/Kebechet/Watchious/issues/146).
 - [Speech](README.md#speech) over music, and at another speed: `SpeechOptions.OtherAudio` and `SpeechOptions.Rate`
@@ -261,7 +264,8 @@ Without the two labels the app has the name that `ApplicationTitle` in the proje
 - Apple Watch: `IConnectivity` said that there is no network (https://github.com/Kebechet/Watchious/issues/51), an `HttpClient` from
   `AddHttpClient` had none (https://github.com/Kebechet/Watchious/issues/336), the text typed into a `TextField` was lost
   (https://github.com/Kebechet/Watchious/issues/233), and with .NET SDK 11 every `net10.0-watchos` build failed
-  (https://github.com/Kebechet/Watchious/issues/49).
+  (https://github.com/Kebechet/Watchious/issues/49). In some of its questions watchOS called the app by its project's name instead of
+  `ApplicationTitle` (https://github.com/Kebechet/Watchious/issues/164).
 - A build on a remote Mac changed file names like `ľščť.razor`, or failed on them, when it was started outside Git Bash on Windows, and from
   Linux it failed on a `'` in a value (https://github.com/Kebechet/Watchious/issues/404).
 - `ILogger<T>` couldn't be injected (https://github.com/Kebechet/Watchious/issues/50). Two routes right after each other could open in the wrong

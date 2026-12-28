@@ -192,6 +192,8 @@ public class AssistantTests
             return Task.FromResult<OAuthTokens?>(new OAuthTokens("the token"));
         }
 
+        public Task<SignInResult> SignInWithBrowserAsync(CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
         public Task<SignInCode> RequestCodeAsync(CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
         public Task<SignInResult> WaitForUserAsync(SignInCode code, CancellationToken cancellationToken = default) => throw new NotSupportedException();

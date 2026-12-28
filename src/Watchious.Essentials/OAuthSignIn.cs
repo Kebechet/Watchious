@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 
 namespace Watchious.Essentials;
@@ -6,6 +8,7 @@ internal sealed class OAuthSignIn(
     OAuthSignInOptions options,
     HttpClient http,
     ISecureStorage storage,
+    IWebAuthenticator web,
     WatchEvents events,
     TimeProvider time) : IOAuthSignIn, IDisposable
 {
@@ -27,6 +30,68 @@ internal sealed class OAuthSignIn(
     {
         http.Dispose();
         _tokensLock.Dispose();
+    }
+
+    // https://www.rfc-editor.org/rfc/rfc7636
+    public async Task<SignInResult> SignInWithBrowserAsync(CancellationToken cancellationToken = default)
+    {
+        var endpoint = options.AuthorizationEndpoint
+            ?? throw new InvalidOperationException($"The sign-in page needs {nameof(OAuthSignInOptions)}.{nameof(OAuthSignInOptions.AuthorizationEndpoint)}.");
+        var clientId = options.BrowserClientId ?? options.ClientId;
+        var callback = web.GetCallbackUrl(options.AppleCallbackUrl);
+        var verifier = CreateSecret();
+        var state = CreateSecret();
+        var query = new Dictionary<string, string>(options.Parameters)
+        {
+            ["response_type"] = "code",
+            ["client_id"] = clientId,
+            ["redirect_uri"] = callback.OriginalString,
+            ["state"] = state,
+            ["code_challenge"] = ToBase64Url(SHA256.HashData(Encoding.ASCII.GetBytes(verifier))),
+            ["code_challenge_method"] = "S256",
+        };
+        if (options.Scope.Length > 0)
+        {
+            query["scope"] = options.Scope;
+        }
+
+        WebAuthenticatorResult result;
+        try
+        {
+            result = await web.AuthenticateAsync(QueryText.Append(endpoint, query), callback, cancellationToken);
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            return SignInResult.Cancelled;
+        }
+
+        var error = result.Get("error");
+        if (error == "access_denied")
+        {
+            return SignInResult.Denied;
+        }
+
+        if (error is not null)
+        {
+            throw new OAuthException(error, result.Get("error_description"));
+        }
+
+        if (result.Get("state") != state)
+        {
+            throw new OAuthException("invalid_response", "The answer belongs to another sign-in.");
+        }
+
+        var form = new Dictionary<string, string>
+        {
+            ["grant_type"] = "authorization_code",
+            ["code"] = result.Get("code") ?? throw Missing("code"),
+            ["redirect_uri"] = callback.OriginalString,
+            ["code_verifier"] = verifier,
+        };
+        using var answer = await PostAsync(options.TokenEndpoint!, form, cancellationToken, clientId);
+        ThrowIfError(answer);
+        await SignInAsync(ReadTokens(answer, refreshToken: null) with { ClientId = options.BrowserClientId });
+        return SignInResult.SignedIn;
     }
 
     public async Task<SignInCode> RequestCodeAsync(CancellationToken cancellationToken = default)
@@ -185,14 +250,18 @@ internal sealed class OAuthSignIn(
         }
 
         var form = new Dictionary<string, string> { ["grant_type"] = "refresh_token", ["refresh_token"] = tokens.RefreshToken };
-        using var answer = await PostAsync(options.TokenEndpoint!, form, CancellationToken.None);
+        using var answer = await PostAsync(options.TokenEndpoint!, form, CancellationToken.None, tokens.ClientId);
         if (answer.Error == "invalid_grant")
         {
             return null;
         }
 
         ThrowIfError(answer);
-        return ReadTokens(answer, tokens.RefreshToken) with { IdToken = answer.GetString("id_token") ?? tokens.IdToken };
+        return ReadTokens(answer, tokens.RefreshToken) with
+        {
+            IdToken = answer.GetString("id_token") ?? tokens.IdToken,
+            ClientId = tokens.ClientId,
+        };
     }
 
     private OAuthTokens ReadTokens(OAuthAnswer answer, string? refreshToken)
@@ -216,10 +285,11 @@ internal sealed class OAuthSignIn(
     }
 
     // Throws HttpRequestException when nothing that OAuth knows came back: no connection, no answer in time, or a gateway's page.
-    private async Task<OAuthAnswer> PostAsync(Uri endpoint, Dictionary<string, string> form, CancellationToken cancellationToken)
+    private async Task<OAuthAnswer> PostAsync(
+        Uri endpoint, Dictionary<string, string> form, CancellationToken cancellationToken, string? clientId = null)
     {
-        form["client_id"] = options.ClientId;
-        if (options.ClientSecret is not null)
+        form["client_id"] = clientId ?? options.ClientId;
+        if (options.ClientSecret is not null && form["client_id"] == options.ClientId)
         {
             form["client_secret"] = options.ClientSecret;
         }
@@ -246,6 +316,16 @@ internal sealed class OAuthSignIn(
         {
             throw new HttpRequestException($"{endpoint} gave no OAuth answer.", exception);
         }
+    }
+
+    private static string CreateSecret()
+    {
+        return ToBase64Url(RandomNumberGenerator.GetBytes(32));
+    }
+
+    private static string ToBase64Url(byte[] bytes)
+    {
+        return Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
     }
 
     private static void ThrowIfError(OAuthAnswer answer)

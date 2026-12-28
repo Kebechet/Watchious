@@ -14,7 +14,10 @@ public static class Account
     public static void Configure(OAuthSignInOptions options)
     {
         options.ClientId = "device";
+        // The demo server has another client for each way.
+        options.BrowserClientId = "interactive.public";
         options.Scope = "openid profile offline_access";
+        options.AuthorizationEndpoint = new Uri($"{Server}/connect/authorize");
         options.DeviceAuthorizationEndpoint = new Uri($"{Server}/connect/deviceauthorization");
         options.TokenEndpoint = new Uri($"{Server}/connect/token");
     }

@@ -203,7 +203,8 @@ The app's languages are those of its resx files, and the watch's own texts of it
 | `Language` of `WatchiousUsageDescription` | The text of a permission question in another language | the text without a `Language` |
 | `WatchiousLanguages` | The app's other languages (`de;pt-BR`), in place of those of the resx files, for texts that are elsewhere | the languages of the resx files of the project and of the projects it references |
 
-- watchOS: `CFBundleDevelopmentRegion` and `CFBundleLocalizations` in Info.plist, and an `InfoPlist.strings` for each language.
+- watchOS: `CFBundleDevelopmentRegion` and `CFBundleLocalizations` in Info.plist, and an `InfoPlist.strings` for each language. The app's name is
+  both `CFBundleDisplayName` and `CFBundleName`, as watchOS shows either.
 - Wear OS: the string `@string/watchious_app_title` as the app's `android:label`, and a
   [locale config](https://developer.android.com/guide/topics/resources/app-languages), with which the user can pick the app's
   language where the watch's settings have that. ⚠️ `android:label` in the manifest and `Label` in `MainActivity.cs` would be a

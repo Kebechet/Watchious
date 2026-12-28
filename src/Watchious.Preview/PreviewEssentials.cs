@@ -33,6 +33,8 @@ internal static class PreviewEssentials
         services.AddSingleton<IWaterLock>(provider => new PreviewWaterLock(watch, provider.GetRequiredService<ILoggerFactory>()));
         services.AddSingleton<ILauncher>(provider => new PreviewLauncher(watch, provider.GetRequiredService<ILoggerFactory>()));
         services.AddSingleton<IBrowser, PreviewBrowser>();
+        services.AddSingleton<IWebAuthenticator>(provider => new PreviewWebAuthenticator(
+            watch, provider.GetRequiredService<DialogService>(), PreviewLog(provider.GetRequiredService<ILoggerFactory>())));
         services.AddSingleton<IConnectivity>(new PreviewConnectivity(watch));
         services.AddSingleton<IPreferences>(watch.Storage.Preferences);
         services.AddSingleton<ISecureStorage>(watch.Storage.SecureStorage);
@@ -199,7 +201,7 @@ internal static class PreviewEssentials
             var isOpened = Link.IsAppleWatchLink(uri) || Link.IsWebPage(uri);
             if (isOpened)
             {
-                PreviewLog(loggers).LogInformation("Opens {Link} on the watch", uri);
+                PreviewLog(loggers).LogInformation("Opens {Link} on the watch", uri.AbsoluteUri);
             }
 
             return Task.FromResult(isOpened);
@@ -213,7 +215,7 @@ internal static class PreviewEssentials
                 Link.ThrowIfNotForAppleWatch(uri);
             }
 
-            PreviewLog(loggers).LogInformation(IsAppleWatch ? "Offers {Link} on the iPhone" : "Opens {Link} on the phone", uri);
+            PreviewLog(loggers).LogInformation(IsAppleWatch ? "Offers {Link} on the iPhone" : "Opens {Link} on the phone", uri.AbsoluteUri);
             return Task.FromResult(IsAppleWatch ? OpenOnPhoneResult.Offered : OpenOnPhoneResult.Opened);
         }
     }
