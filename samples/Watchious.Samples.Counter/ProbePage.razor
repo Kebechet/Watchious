@@ -12,6 +12,7 @@
 <List>
     <Button Text="Run" OnClick="RunAsync" />
     <Button Text="Behind" OnClick="BehindAsync" />
+    <Button Text="Memo" OnClick="MemoAsync" />
     <Label>@text</Label>
 </List>
 
@@ -120,6 +121,24 @@
         Media.Play();
         await UntilAsync(MediaPlayerState.Failed, 20);
         Say($"done {Media.CurrentState}");
+    }
+
+    // Without Background: it has to end when the app leaves the screen.
+    private async Task MemoAsync()
+    {
+        watch.Restart();
+        var recorder = Audio.CreateRecorder();
+        recorder.Interrupted += (_, _) => Say("interrupted");
+        await recorder.StartAsync();
+        Say("done recording");
+        while (recorder.IsRecording)
+        {
+            await Task.Delay(200);
+        }
+
+        var memo = await recorder.StopAsync();
+        using var player = await Audio.CreatePlayerFromFileAsync(memo.GetFilePath());
+        Say(string.Create(CultureInfo.InvariantCulture, $"ended with {player.Duration:F1} s"));
     }
 
     private async Task BehindAsync()

@@ -97,6 +97,27 @@ final class TouchTests: XCTestCase {
         takePicture("behind controlled")
     }
 
+    func testDMemo() {
+        continueAfterFailure = true
+        open("/probe")
+        tapButton("Memo")
+        for _ in 0..<10 where !system.buttons["Allow"].exists { Thread.sleep(forTimeInterval: 1) }
+        look("memo asked")
+        let allow = system.buttons["Allow"].firstMatch
+        if allow.exists {
+            for _ in 0..<15 where !allow.isHittable { XCUIDevice.shared.rotateDigitalCrown(delta: 0.3) }
+            allow.tap()
+        }
+        waitForDone("memo", 20)
+        Thread.sleep(forTimeInterval: 3)
+        XCUIDevice.shared.press(.home)
+        Thread.sleep(forTimeInterval: 15)
+        app.activate()
+        Thread.sleep(forTimeInterval: 3)
+        print("PROBE memo back: \(log)")
+        takePicture("memo back")
+    }
+
     func testCPage() {
         continueAfterFailure = true
         open("/music")
