@@ -623,6 +623,7 @@ add_to_project "$WORK_ABS/MyWatchApp/MyWatchApp.csproj" '
     <PackageReference Include="Kebechet.Watchious.Bluetooth" Version="$(WatchiousVersion)" />
     <PackageReference Include="Kebechet.Watchious.Controls.Maps" Version="$(WatchiousVersion)" />
     <PackageReference Include="Kebechet.Watchious.Maps" Version="$(WatchiousVersion)" />
+    <PackageReference Include="Kebechet.Watchious.Media" Version="$(WatchiousVersion)" />
     <PackageReference Include="Kebechet.Watchious.Messaging" Version="$(WatchiousVersion)" />
     <PackageReference Include="Kebechet.Watchious.Push" Version="$(WatchiousVersion)" />
   </ItemGroup>'
@@ -633,7 +634,7 @@ done
 page_program="$WORK_ABS/MyWatchApp/WatchiousProgram.cs"
 { page_block csharp 'AddComplication<StepsComplication>'; page_block csharp 'AddGlanceCard<StepsCard>'
     page_block csharp 'AddPushHandler<DepartureFromAfar>'
-    printf 'using Watchious.ActivityRecognition;\nusing Watchious.Audio;\nusing Watchious.Bluetooth;\nusing Watchious.Maps;\nbuilder.Services.AddActivityRecognition();\nbuilder.Services.AddAudio();\nbuilder.Services.AddBluetooth();\nbuilder.Services.AddMaps();\n'; } > "$WORK_ABS/registration.txt"
+    printf 'using Watchious.ActivityRecognition;\nusing Watchious.Audio;\nusing Watchious.Bluetooth;\nusing Watchious.Maps;\nusing Watchious.Media;\nbuilder.Services.AddActivityRecognition();\nbuilder.Services.AddAudio();\nbuilder.Services.AddBluetooth();\nbuilder.Services.AddMaps();\nbuilder.Services.AddMediaPlayer();\n'; } > "$WORK_ABS/registration.txt"
 awk -v registration="$WORK_ABS/registration.txt" 'BEGIN { while ((getline line < registration) > 0) if (line ~ /^using /) print line; else if (line != "") lines = lines "        " line "\n" }
      { print }
      /builder\.UseWatchiousApp</ { printf "%s", lines }' "$page_program" > "$page_program.new"
@@ -666,13 +667,15 @@ EOF_PAGE
 run optional-restore "$DOTNET" restore "$WORK/MyWatchApp/MyWatchApp.csproj" -nologo
 "$DOTNET" msbuild "$WORK/MyWatchApp/MyWatchApp.csproj" -nologo -getItem:WatchiousWatchOSHostSource -p:TargetFramework=$FRAMEWORK | tr -d '\r' | tr -s '\\/' '/' \
     > "$LOGS/optional-host-sources.json"
-for package in ActivityRecognition Audio Bluetooth Maps; do
+for package in ActivityRecognition Audio Bluetooth Maps Media; do
     grep -qiE "kebechet\.watchious\.$package/$VERSION_LOWER/.*$package\.swift" "$LOGS/optional-host-sources.json" \
         || fail "Kebechet.Watchious.$package added no $package.swift to WatchiousWatchOSHostSource (is its build/ targets file named after the package?)."
 done
 grep -qiE "kebechet\.watchious\.controls\.maps/$VERSION_LOWER/.*Map\.swift" "$LOGS/optional-host-sources.json" \
     && grep -q '"NativeViewSource": "WatchiousMapViews"' "$LOGS/optional-host-sources.json" \
     || fail "Kebechet.Watchious.Controls.Maps added no Map.swift that registers its view to WatchiousWatchOSHostSource (is its build/ targets file named after the package?)."
+"$DOTNET" msbuild "$WORK/MyWatchApp/MyWatchApp.csproj" -nologo -getItem:WatchiousBackgroundMode -p:TargetFramework=$FRAMEWORK | grep '"Identity": "audio"' > /dev/null \
+    || fail "Kebechet.Watchious.Media doesn't give the app the background mode audio, without which an Apple Watch ends its music with the screen."
 if [ "$WATCHOS" = true ]; then
     expect_failure package-declarations 'WATCHIOUS012: Watchious: Kebechet.Watchious.ActivityRecognition needs <WatchiousUsageDescription Include="Motion"' \
         "$DOTNET" msbuild "$WORK/MyWatchApp/MyWatchApp.csproj" -nologo -t:_WatchiousWriteDeclarations -p:TargetFramework=$FRAMEWORK-watchos
@@ -689,7 +692,7 @@ add_to_project "$WORK_ABS/MyWatchApp/MyWatchApp.csproj" '
     <WatchiousUsageDescription Include="Microphone" Text="Records your memos." />
     <WatchiousUsageDescription Include="Motion" Text="Shows whether you walk or run." />
   </ItemGroup>'
-echo "== ActivityRecognition, Audio, Bluetooth, Maps and Controls.Maps add their Swift to the watchOS host"
+echo "== ActivityRecognition, Audio, Bluetooth, Maps, Media and Controls.Maps add their Swift to the watchOS host"
 if [ "$WATCHOS" != true ]; then
     link_tool="$(property "$APP2" AndroidLinkTool -p:TargetFramework=$FRAMEWORK-android -p:Configuration=Release)"
     [ "$link_tool" = "r8" ] || fail "a Release build for Wear OS doesn't use R8 (AndroidLinkTool='$link_tool')."
@@ -920,6 +923,10 @@ if [ "$WATCHOS" != true ]; then
         && ! grep -q 'MemoPage\.razor(' "$LOGS/system-integration.log" \
         || fail "WatchiousBackgroundRecording doesn't give the app its service, or the build warns about it (logs: $LOGS/system-integration-manifest.txt, $LOGS/system-integration.log)."
     echo "== WatchiousBackgroundRecording: the service of a recording that goes on with the wrist down"
+    grep -qF 'com.kebechet.watchious.media.WatchiousMediaService"' "$LOGS/system-integration-manifest.txt" \
+        && grep -qF 'android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"' "$LOGS/system-integration-manifest.txt" \
+        || fail "Kebechet.Watchious.Media doesn't give the app its service for music with the screen off (log: $LOGS/system-integration-manifest.txt)."
+    echo "== Kebechet.Watchious.Media: the service of music that goes on with the screen off"
     grep -q 'com\.google\.android\.gms\.version' "$LOGS/system-integration-manifest.txt" && ! grep -q 'com\.google\.android\.geo\.API_KEY' "$LOGS/system-integration-manifest.txt" \
         || fail "the app with a map doesn't have Google's library, or has a key that nobody gave it (log: $LOGS/system-integration-manifest.txt)."
     # What a run asks the watch for, from a stand-in for adb: an app starts only on a watch.

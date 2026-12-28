@@ -25,7 +25,7 @@
   <ItemGroup Condition="'$(OutputType)' == 'Exe'">
     <Compile Include="$(MSBuildThisFileDirectory)WatchiousWatchOSEntryPoints.cs" Link="Watchious\WatchiousWatchOSEntryPoints.cs" Visible="false" />
     <_WatchiousHostSource Include="$(WatchiousWatchOSHostDirectory)*.swift;$(WatchiousWatchOSHostDirectory)*.c;$(WatchiousWatchOSHostDirectory)*.h" />
-    <!-- Optional packages (Kebechet.Watchious.Messaging, .Health, .Push, .ActivityRecognition, .Audio, .Bluetooth, .Maps and .Controls.Maps) add their Swift
+    <!-- Optional packages (Kebechet.Watchious.Messaging, .Health, .Push, .ActivityRecognition, .Audio, .Bluetooth, .Maps, .Controls.Maps and .Media) add their Swift
          and C files to the host with WatchiousWatchOSHostSource items. -->
     <_WatchiousHostSource Include="@(WatchiousWatchOSHostSource)" />
   </ItemGroup>

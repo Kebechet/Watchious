@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Watchious.Audio;
 using Watchious.Essentials;
 using Watchious.Health;
+using Watchious.Media;
 using Watchious.Hosting;
 using Watchious.Messaging;
 
@@ -18,6 +19,7 @@ public static class DeviceTestsApp
         builder.UseWatchiousApp<TestsPage>();
         builder.Services.AddPhoneMessaging();
         builder.Services.AddAudio();
+        builder.Services.AddMediaPlayer();
         builder.Services.AddWatchiousHealth();
         builder.Services.AddHttpClient();
         builder.Services.AddHttpClient(ClientWithItsOwnHandler).ConfigurePrimaryHttpMessageHandler(() => new OwnHandler());

@@ -25,6 +25,7 @@ include(":messaging")
 include(":health")
 include(":glance")
 include(":maps")
+include(":media")
 // Live mode's host app (Watchious.Preview's --live), the Compose host without .NET.
 include(":live")
 // The Kotlin of samples/Watchious.Samples.NativeViews.

@@ -12,6 +12,16 @@ internal sealed class ManualClock : TimeProvider
 
     public DateTimeOffset Start { get; }
 
+    // How long until a timer wakes the app, or null when none does.
+    public TimeSpan? NextTimer
+    {
+        get
+        {
+            var due = _timers.Select(timer => timer.Due).DefaultIfEmpty(DateTimeOffset.MaxValue).Min();
+            return due == DateTimeOffset.MaxValue ? null : due - _now;
+        }
+    }
+
     public override long TimestampFrequency => TimeSpan.TicksPerSecond;
 
     public override long GetTimestamp()

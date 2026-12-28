@@ -60,6 +60,7 @@
   <ItemGroup>
     <WatchiousWatchOSHostSource Include="..\..\src\Watchious.ActivityRecognition\watchOS\*.swift" />
     <WatchiousWatchOSHostSource Include="..\..\src\Watchious.Audio\watchOS\*.swift" />
+    <WatchiousWatchOSHostSource Include="..\..\src\Watchious.Media\watchOS\*.swift" />
     <WatchiousWatchOSHostSource Include="..\..\src\Watchious.Bluetooth\watchOS\*.swift" />
     <WatchiousWatchOSHostSource Include="..\..\src\Watchious.Controls.Maps\watchOS\*.swift" NativeViewSource="WatchiousMapViews" />
     <WatchiousWatchOSHostSource Include="..\..\src\Watchious.Glance\watchOS\*.swift" />
@@ -158,6 +159,7 @@
   <!-- What the packages add to an app's build. NuGet imports them for an app that uses the packages. -->
   <Import Project="..\..\src\Watchious.ActivityRecognition\build\Kebechet.Watchious.ActivityRecognition.targets" />
   <Import Project="..\..\src\Watchious.Audio\build\Kebechet.Watchious.Audio.targets" />
+  <Import Project="..\..\src\Watchious.Media\build\Kebechet.Watchious.Media.targets" />
   <Import Project="..\..\src\Watchious.Bluetooth\build\Kebechet.Watchious.Bluetooth.targets" />
   <Import Project="..\..\src\Watchious.Controls.Maps\build\Kebechet.Watchious.Controls.Maps.targets" />
   <Import Project="..\..\src\Watchious.Glance\build\Kebechet.Watchious.Glance.targets" />
