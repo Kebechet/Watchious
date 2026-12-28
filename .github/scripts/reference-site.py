@@ -26,10 +26,10 @@ EXAMPLES = ROOT / "tests" / "Watchious.Core.Tests" / "Examples"
 REPOSITORY = "https://github.com/Kebechet/Watchious"
 
 # What an app's own code uses. The hosts and the renderer below them have a public API for Watchious itself.
-PACKAGES = ["ActivityRecognition", "Controls", "Essentials", "Glance", "Health", "Maps", "Messaging", "Push", "Testing"]
+PACKAGES = ["ActivityRecognition", "Controls", "Controls.Maps", "Essentials", "Glance", "Health", "Maps", "Messaging", "Push", "Testing"]
 
-# The app gives it a view of its own, which no picture of Watchious can show.
-WITHOUT_EXAMPLE = {"NativeView": "native-views"}
+# The app gives a NativeView a view of its own, and a map's streets come from Apple and Google: no picture of Watchious can show them.
+WITHOUT_EXAMPLE = {"NativeView": "native-views", "Map": "maps", "Pin": "maps", "Polyline": "maps"}
 
 WATCHES = {"watchos": ("Apple Watch", "apple", "Apple Watch Series 12, 46 mm"), "wearos": ("Wear OS", "wear", "a round Wear OS watch, 227 dp")}
 
@@ -146,7 +146,7 @@ def main():
 
     controls = {}
     for uid, (kind, is_abstract, implemented) in found.items():
-        name = uid.split("`")[0].removeprefix("Watchious.Controls.").removeprefix("Shapes.").removeprefix("Charts.")
+        name = uid.split("`")[0].removeprefix("Watchious.Controls.").removeprefix("Shapes.").removeprefix("Charts.").removeprefix("Maps.")
         if kind == "Class" and "Microsoft.AspNetCore.Components.IComponent" in implemented and (not is_abstract or name in WITHOUT_EXAMPLE):
             controls[name] = uid
     # In the order of the README, which has related ones together.

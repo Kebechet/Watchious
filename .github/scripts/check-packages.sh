@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Checks the packed Kebechet.Watchious.* packages before anything installs or publishes them. A package id is permanent
 # on nuget.org, and the traps here pass every in-repo build, which never uses the packages:
-#   - every packable project in src/ has the id Kebechet.<project name>, and there are exactly 15;
-#   - the folder holds exactly those 15 packages at the version, each nuspec with its id and the version, and no
+#   - every packable project in src/ has the id Kebechet.<project name>, and there are exactly 16;
+#   - the folder holds exactly those 16 packages at the version, each nuspec with its id and the version, and no
 #     file path with an empty folder (host/watchOS//file) or a backslash;
 #   - no nuspec depends on an old Watchious.* id, and the dependencies on the other packages are at the version;
 #   - a props or targets file in build/ or buildTransitive/ is named after its package, the only name NuGet imports
-#     (ActivityRecognition's, Glance's, Health's, Maps's, Messaging's and Push's put their Swift into the watchOS host). The SDK
+#     (ActivityRecognition's, Controls.Maps's, Glance's, Health's, Maps's, Messaging's and Push's put their Swift into the watchOS host). The SDK
 #     is the exception: Sdk/Sdk.props and Sdk.targets import its build/ files by path;
 #   - each package has its files: the assemblies, the Android libraries, the analyzer, the Swift, and for the SDK and the
 #     template every file of the source folders they pack, plus the SDK's build/Watchious.Sdk.Version.props with the
@@ -87,8 +87,8 @@ if [ ${#IDS[@]} -eq 0 ]; then
     error "no packable project in src/."
     exit 1
 fi
-if [ ${#IDS[@]} -ne 15 ]; then
-    error "expected 15 packable projects in src/, found ${#IDS[@]}: ${IDS[*]}."
+if [ ${#IDS[@]} -ne 16 ]; then
+    error "expected 16 packable projects in src/, found ${#IDS[@]}: ${IDS[*]}."
 fi
 [ ${#ERRORS[@]} -ne 0 ] || echo "== ${#IDS[@]} packable projects, each with the id Kebechet.<project name>: ok"
 
@@ -101,7 +101,7 @@ extra_files="$(comm -13 <(printf '%s\n' "$expected_files") <(printf '%s\n' "$fou
 # Which ids have a symbol package is checked per package below; this catches one of another id.
 symbol_files="$(cd "$FEED" && for file in *."$VERSION".snupkg; do [ ! -e "$file" ] || echo "${file%.snupkg}.nupkg"; done | sort)"
 stray_symbol_files="$(comm -13 <(printf '%s\n' "$expected_files") <(printf '%s\n' "$symbol_files" | sed '/^$/d'))"
-[ -z "$stray_symbol_files" ] || error "$FEED has symbol packages of $VERSION besides the 15 packages': $(words "$stray_symbol_files" | sed 's/\.nupkg/.snupkg/g')."
+[ -z "$stray_symbol_files" ] || error "$FEED has symbol packages of $VERSION besides the 16 packages': $(words "$stray_symbol_files" | sed 's/\.nupkg/.snupkg/g')."
 
 SHARED_TAGS="$(sed -n 's|.*<PackageTags>\([^$<]*\)</PackageTags>.*|\1|p' "$ROOT/Directory.Build.props" | tr ';' '\n' | sed '/^$/d' | sort -u)"
 [ -n "$SHARED_TAGS" ] || error "Directory.Build.props sets no PackageTags shared by the packages."
@@ -334,7 +334,7 @@ for id in "${IDS[@]}"; do
         case "$dependency_id" in
             Watchious.*) error "$id depends on the old id $dependency_id." ;;
             Kebechet.Watchious.*)
-                [[ " ${IDS[*]} " = *" $dependency_id "* ]] || error "$id depends on $dependency_id, which isn't one of the 15 packages."
+                [[ " ${IDS[*]} " = *" $dependency_id "* ]] || error "$id depends on $dependency_id, which isn't one of the 16 packages."
                 [ "$dependency_version" = "$VERSION" ] || [ "$dependency_version" = "[$VERSION]" ] \
                     || error "$id depends on $dependency_id $dependency_version, not $VERSION."
                 ;;
@@ -387,6 +387,11 @@ for id in "${IDS[@]}"; do
             ;;
         ActivityRecognition|Maps|Push)
             expect_entries "$id" "lib/net10\.0/$name_re\.dll" "$ANDROID_LIB/$name_re\.dll" \
+                "build/$id_re\.targets" "buildTransitive/$id_re\.targets"
+            expect_exactly "$id" host/watchOS/ "$(source_files "$ROOT/src/$name/watchOS" '*.swift')"
+            ;;
+        Controls.Maps)
+            expect_entries "$id" "lib/net10\.0/$name_re\.dll" "$ANDROID_LIB/$name_re\.dll" "$ANDROID_LIB/maps-release\.aar" \
                 "build/$id_re\.targets" "buildTransitive/$id_re\.targets"
             expect_exactly "$id" host/watchOS/ "$(source_files "$ROOT/src/$name/watchOS" '*.swift')"
             ;;

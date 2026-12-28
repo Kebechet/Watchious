@@ -16,6 +16,7 @@
     <ProjectReference Include="..\..\src\Watchious.ActivityRecognition\Watchious.ActivityRecognition.csproj" />
     <ProjectReference Include="..\..\src\Watchious.Maps\Watchious.Maps.csproj" />
     <ProjectReference Include="..\..\src\Watchious.Controls\Watchious.Controls.csproj" />
+    <ProjectReference Include="..\..\src\Watchious.Controls.Maps\Watchious.Controls.Maps.csproj" />
     <ProjectReference Include="..\..\src\Watchious.Essentials\Watchious.Essentials.csproj" />
     <ProjectReference Include="..\..\src\Watchious.Glance\Watchious.Glance.csproj" />
     <ProjectReference Include="..\..\src\Watchious.Messaging\Watchious.Messaging.csproj" />

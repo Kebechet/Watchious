@@ -889,6 +889,7 @@ function redraw() {
     fitPage();
     [...nodes.values()].filter((node) => node.type === "Shape").forEach(drawShape);
     [...nodes.values()].filter((node) => node.type === "Chart").forEach(drawChart);
+    [...nodes.values()].filter((node) => node.element?.showNativeView).forEach(drawNativeView);
     showMoves();
 }
 
@@ -1248,7 +1249,7 @@ function createElement(node) {
             chart.append(chart.picture);
             return chart;
         }
-        // SwiftUI and Compose draw it on the watch, so here is only its place.
+        // SwiftUI and Compose draw it on the watch, so here is only its place, unless it is one of Watchious's own (map.js).
         case "NativeView":
             return element("div", "native-view");
         case "NativePart":
@@ -1853,9 +1854,15 @@ function render(node) {
         case "Slider":
             showValue(node, target);
             return;
-        case "NativeView":
-            target.textContent = [attribute(node, "ViewName") ?? "", ...nativeParts(node)].join("\n");
+        case "NativeView": {
+            const create = window.watchiousNativeViews[attribute(node, "ViewName")];
+            if (create) {
+                target.showNativeView ??= create(target);
+            } else {
+                target.textContent = [attribute(node, "ViewName") ?? "", ...nativeParts(node)].join("\n");
+            }
             return;
+        }
         case "NativePart":
             return;
         case "Shape":
@@ -2880,6 +2887,30 @@ function lookAtEdge(top, rowHeight, height) {
 // A section's header or footer, or a SwipeView, whose controls are all gone.
 function isEmptyPart(node) {
     return (node.type === "SectionHeader" || node.type === "SectionFooter" || node.type === "SwipeView") && !node.children.some(isShown);
+}
+
+// Once it has its place, as with a Chart. The view gets what its composable has on the watch (WatchiousNativeView).
+function drawNativeView(node) {
+    const { element: target } = node;
+    const partOf = (part) => ({
+        id: part.id,
+        name: attribute(part, "PartName"),
+        attribute: (name) => attribute(part, `Native.${name}`),
+        color: (name) => contentColor(attribute(part, `Native.${name}`)),
+        send: (name, value) => send(part, `Native.${name}`, value),
+    });
+    const { offsetWidth: width = 0, offsetHeight: height = 0 } = target;
+    target.showNativeView({
+        ...partOf(node),
+        parts: node.children.filter((child) => child.type === "NativePart").map(partOf),
+        isEnabled: isEnabled(node),
+        isDimmed: isWithoutFills(),
+        fillsScreen: target.classList.contains("fills-screen"),
+        width,
+        height,
+        // Of the watch on the page, which the zoom of the page changes.
+        scale: (target.getBoundingClientRect().width || width) / (width || 1),
+    });
 }
 
 // Of a NativeView, how many there are of each: "Pin ×3".

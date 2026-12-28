@@ -18,6 +18,7 @@
   <ItemGroup>
     <InternalsVisibleTo Include="Watchious.ActivityRecognition" />
     <InternalsVisibleTo Include="Watchious.Maps" />
+    <InternalsVisibleTo Include="Watchious.Controls.Maps" />
     <InternalsVisibleTo Include="Watchious.Controls" />
     <InternalsVisibleTo Include="Watchious.Glance" />
     <InternalsVisibleTo Include="Watchious.Health" />
