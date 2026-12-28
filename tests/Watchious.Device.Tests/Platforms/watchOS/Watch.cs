@@ -20,7 +20,8 @@ internal static partial class Watch
     {
         runner
             .Add<FrameworkTests>()
-            .Add<HttpClientFactoryTests>();
+            .Add<HttpClientFactoryTests>()
+            .Add<PrivateCloudComputeTests>();
     }
 
     public static void Write(string line)
