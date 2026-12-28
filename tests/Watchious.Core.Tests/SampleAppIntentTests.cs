@@ -1,3 +1,4 @@
+using System.Reflection;
 using Kebechet.Types.Health.Enums;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
@@ -31,6 +32,23 @@ public sealed class SampleAppIntentTests
         (await watch.WaitForAsync<Label>("Count: 2")).IsShown.ShouldBeTrue();
         ComplicationData.Read(watchFace.Complications.GetValueOrDefault(TapsComplication.Id))!.Entries.Single().Value.ShouldBe(2);
         GlanceCardData.Read(watchFace.Cards.GetValueOrDefault(TodayCard.Id))!.Entries[0].Value.ShouldBe(2);
+    }
+
+    [Fact]
+    public async Task ClosedPage_NoLongerHearsOfTaps()
+    {
+        // Arrange
+        var watch = await StartAsync(new FakeWatchFace());
+        var taps = watch.Services.GetRequiredService<Taps>();
+        var listeners = typeof(Taps).GetField(nameof(Taps.Changed), BindingFlags.Instance | BindingFlags.NonPublic)!;
+        var before = listeners.GetValue(taps);
+
+        // Act
+        await watch.DisposeAsync();
+
+        // Assert
+        before.ShouldNotBeNull();
+        listeners.GetValue(taps).ShouldBeNull();
     }
 
     [Fact]
