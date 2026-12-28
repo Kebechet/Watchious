@@ -26,12 +26,14 @@
     <PackageReference Include="Microsoft.Extensions.Http" Version="$(WatchiousDotNetPackagesVersion)" />
     <PackageReference Include="xunit.v3.assert.aot" Version="4.0.4" />
     <ProjectReference Include="..\..\src\Watchious.Audio\Watchious.Audio.csproj" />
+    <ProjectReference Include="..\..\src\Watchious.Media\Watchious.Media.csproj" />
     <ProjectReference Include="..\..\src\Watchious.Messaging\Watchious.Messaging.csproj" />
     <ProjectReference Include="..\..\src\Watchious.Health\Watchious.Health.csproj" />
   </ItemGroup>
 
   <ItemGroup>
     <WatchiousWatchOSHostSource Include="..\..\src\Watchious.Audio\watchOS\*.swift" />
+    <WatchiousWatchOSHostSource Include="..\..\src\Watchious.Media\watchOS\*.swift" />
     <WatchiousWatchOSHostSource Include="..\..\src\Watchious.Health\watchOS\*.swift" />
     <WatchiousWatchOSHostSource Include="..\..\src\Watchious.Messaging\watchOS\*.swift" HostExtensionType="WatchiousMessagingExtension" HostCapabilities="BackgroundTasks" />
     <WatchiousWatchOSHostSource Include="Platforms\watchOS\*.swift" />

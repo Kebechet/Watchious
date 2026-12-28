@@ -57,8 +57,7 @@ The SDK adds the Watchious packages of its own version itself: `Kebechet.Watchio
 (`Kebechet.Watchious.Hosts.WearOS` or `Kebechet.Watchious.Hosts.watchOS`) and `Kebechet.Watchious.Preview` for the
 preview. The optional packages, `Kebechet.Watchious.Messaging`, `Kebechet.Watchious.Health`, `Kebechet.Watchious.Push`,
 `Kebechet.Watchious.Glance`, `Kebechet.Watchious.ActivityRecognition`, `Kebechet.Watchious.Audio`, `Kebechet.Watchious.Bluetooth`,
-`Kebechet.Watchious.Maps` and
-`Kebechet.Watchious.Controls.Maps`, an app adds itself, at the SDK's version, `$(WatchiousVersion)`:
+`Kebechet.Watchious.Maps`, `Kebechet.Watchious.Controls.Maps` and `Kebechet.Watchious.Media`, an app adds itself, at the SDK's version, `$(WatchiousVersion)`:
 
 ```xml
 <ItemGroup>
