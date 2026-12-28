@@ -206,6 +206,24 @@ public sealed class AudioPlayerTests
         endings.ShouldBe(1);
     }
 
+    // The page draws itself after the wait, on another thread than the one that ends the sound, and nothing draws it again.
+    [Fact]
+    public async Task End_HasStoppedThePlayer_BeforeTheWaitEnds()
+    {
+        // Arrange
+        using var player = CreatePlayer();
+        var testContext = SynchronizationContext.Current;
+        SynchronizationContext.SetSynchronizationContext(new InstantContext());
+        var isPlayingAfterwards = PlayAndReadAsync(player);
+        SynchronizationContext.SetSynchronizationContext(testContext);
+
+        // Act
+        Track.Listener.OnEnded();
+
+        // Assert
+        (await isPlayingAfterwards).ShouldBeFalse();
+    }
+
     [Fact]
     public async Task Interruption_EndsTheWait_AndPlayGoesOn()
     {
@@ -391,9 +409,23 @@ public sealed class AudioPlayerTests
         return (playing, context.Continue);
     }
 
+    private static async Task<bool> PlayAndReadAsync(IAudioPlayer player)
+    {
+        await player.PlayAsync(CancellationToken.None);
+        return player.IsPlaying;
+    }
+
     private IAudioPlayer CreatePlayer()
     {
         return _audio.CreatePlayer(new MemoryStream([1]));
+    }
+
+    private sealed class InstantContext : SynchronizationContext
+    {
+        public override void Post(SendOrPostCallback d, object? state)
+        {
+            d(state);
+        }
     }
 
     private sealed class HeldBackContext : SynchronizationContext
