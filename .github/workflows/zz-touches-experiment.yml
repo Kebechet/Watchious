@@ -1,11 +1,11 @@
 name: Touches experiment
 on:
   push:
-    branches: ["experiment/touches-29"]
+    branches: ["experiment/touches-31"]
 permissions:
   contents: read
 concurrency:
-  group: touches-experiment-29
+  group: touches-experiment-31
   cancel-in-progress: true
 jobs:
   touches:
