@@ -254,12 +254,8 @@ public func watchiousAudioOpen(
     guard let player else {
         return nil
     }
-    let options: AVAudioSession.CategoryOptions = switch otherAudio {
-    case 1: .duckOthers
-    case 2: []
-    default: .mixWithOthers
-    }
-    return Unmanaged.passRetained(WatchiousSound(id: id, player: player, options: options)).toOpaque()
+    let sound = WatchiousSound(id: id, player: player, options: WatchiousAudioSession.options(otherAudio))
+    return Unmanaged.passRetained(sound).toOpaque()
 }
 
 private func sound(_ handle: UnsafeMutableRawPointer) -> WatchiousSound {

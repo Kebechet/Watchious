@@ -56,10 +56,10 @@ internal static unsafe partial class WatchOSNative
     [LibraryImport("__Internal", EntryPoint = "watchious_accessibility_announce", StringMarshalling = StringMarshalling.Utf8)]
     public static partial void AccessibilityAnnounce(string text);
 
-    // platforms/watchOS/Host/Speech.swift: completes with 1 when spoken, 0 when stopped. A negative pitch or volume keeps
-    // the voice's own.
+    // platforms/watchOS/Host/Speech.swift: completes with 1 when spoken, 0 when stopped. A negative pitch, volume or rate keeps
+    // the voice's own. otherAudio is an OtherAudio.
     [LibraryImport("__Internal", EntryPoint = "watchious_speech_speak", StringMarshalling = StringMarshalling.Utf8)]
-    public static partial void SpeechSpeak(string text, string? voice, string? language, float pitch, float volume, long token);
+    public static partial void SpeechSpeak(string text, string? voice, string? language, float pitch, float volume, float rate, int otherAudio, long token);
 
     [LibraryImport("__Internal", EntryPoint = "watchious_speech_stop")]
     public static partial void SpeechStop();

@@ -1,28 +1,40 @@
 using Android.Content;
 using Android.Media;
-using AndroidManager = Android.Media.AudioManager;
+using Watchious.Essentials;
+using AndroidFocus = Android.Media.AudioFocus;
 
-namespace Watchious.Audio.WearOS;
+namespace Watchious.Hosts.WearOS.Essentials;
 
 // Android's way to make other apps quieter or pause them: https://developer.android.com/media/optimize/audio-focus
 // Nobody disposes it, as Android may still call it after Abandon, and calling a disposed object ends the app.
-internal sealed class AudioFocus : Java.Lang.Object, AndroidManager.IOnAudioFocusChangeListener
+// Watchious.Audio compiles this file too.
+internal sealed class AudioFocus : Java.Lang.Object, AudioManager.IOnAudioFocusChangeListener
 {
-    private readonly AndroidManager _manager = (AndroidManager)Android.App.Application.Context.GetSystemService(Context.AudioService)!;
+    private readonly AudioManager _manager = (AudioManager)Android.App.Application.Context.GetSystemService(Context.AudioService)!;
     private readonly AudioFocusRequestClass? _request;
-    private readonly Action _lost;
+    private readonly Action? _lost;
 
     // None leaves the other apps alone. The lost action comes on the main thread.
-    public AudioFocus(AudioAttributes attributes, Android.Media.AudioFocus gain, Action lost)
+    public AudioFocus(AudioAttributes attributes, AndroidFocus gain, Action? lost = null)
     {
         _lost = lost;
-        if (gain == Android.Media.AudioFocus.None)
+        if (gain == AndroidFocus.None)
         {
             return;
         }
 
         using var builder = new AudioFocusRequestClass.Builder(gain);
         _request = builder.SetAudioAttributes(attributes)!.SetOnAudioFocusChangeListener(this)!.Build();
+    }
+
+    public static AndroidFocus GetGain(OtherAudio otherAudio)
+    {
+        return otherAudio switch
+        {
+            OtherAudio.GetsQuieter => AndroidFocus.GainTransientMayDuck,
+            OtherAudio.Pauses => AndroidFocus.GainTransient,
+            _ => AndroidFocus.None,
+        };
     }
 
     public void Request()
@@ -41,12 +53,12 @@ internal sealed class AudioFocus : Java.Lang.Object, AndroidManager.IOnAudioFocu
         }
     }
 
-    public void OnAudioFocusChange(Android.Media.AudioFocus focusChange)
+    public void OnAudioFocusChange(AndroidFocus focusChange)
     {
         // For LossTransientCanDuck Android makes the sound quieter by itself.
-        if (focusChange is Android.Media.AudioFocus.Loss or Android.Media.AudioFocus.LossTransient)
+        if (focusChange is AndroidFocus.Loss or AndroidFocus.LossTransient)
         {
-            _lost();
+            _lost?.Invoke();
         }
     }
 }
