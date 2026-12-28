@@ -1,6 +1,8 @@
 @page "/motion"
 @inherits PageBase
 @implements IDisposable
+@using Watchious.ActivityRecognition
+@inject IActivityRecognition Activities
 @inject IAltimeter Altimeter
 @inject IPedometer Pedometer
 @inject IDeviceMotion Motion
@@ -37,6 +39,21 @@
             <Label>Pace: @(walk?.PacePerKilometer?.ToString(@"m\:ss") ?? "-") a km</Label>
         }
     </Section>
+    <Section Header="Activity">
+        <Label>@(activity?.Activity switch
+        {
+            UserActivity.Still => "Still",
+            UserActivity.Walking => "Walking",
+            UserActivity.Running => "Running",
+            UserActivity.Cycling => "Cycling",
+            UserActivity.InVehicle => "In a vehicle",
+            _ => "Not known",
+        })</Label>
+        @if (activity is not null)
+        {
+            <Label Style="TextStyle.Caption">Since @activity.Since.ToLocalTime().ToString("t"), confidence @(activity.Confidence.ToString().ToLowerInvariant())</Label>
+        }
+    </Section>
     <Section Header="Wrist">
         <Label>Tilt: @Format(tilt, "F0")°</Label>
         <Label>Push: @Format(push, "F2") g</Label>
@@ -48,6 +65,7 @@
     private string status = "";
     private AltimeterData? altitude;
     private PedometerData? walk;
+    private RecognizedActivity? activity;
     private double? tilt;
     private double? push;
 
@@ -56,6 +74,7 @@
         Title = "Motion";
         Altimeter.ReadingChanged += OnAltitude;
         Pedometer.ReadingChanged += OnWalk;
+        Activities.ActivityChanged += OnActivity;
         Motion.ReadingChanged += OnMotion;
         if (Motion.IsSupported)
         {
@@ -67,9 +86,11 @@
     {
         Altimeter.ReadingChanged -= OnAltitude;
         Pedometer.ReadingChanged -= OnWalk;
+        Activities.ActivityChanged -= OnActivity;
         Motion.ReadingChanged -= OnMotion;
         Altimeter.Stop();
         Pedometer.Stop();
+        Activities.Stop();
         Motion.Stop();
     }
 
@@ -79,6 +100,7 @@
         status = "";
         Altimeter.Stop();
         Pedometer.Stop();
+        Activities.Stop();
         if (!isOn)
         {
             return;
@@ -86,9 +108,11 @@
 
         altitude = null;
         walk = null;
+        activity = null;
         await TryAsync(Altimeter.StartAsync);
         await TryAsync(Pedometer.StartAsync);
-        isMeasuring = Altimeter.IsMonitoring || Pedometer.IsMonitoring;
+        await TryAsync(Activities.StartAsync);
+        isMeasuring = Altimeter.IsMonitoring || Pedometer.IsMonitoring || Activities.IsMonitoring;
     }
 
     private async Task TryAsync(Func<Task> start)
@@ -112,6 +136,12 @@
     private void OnWalk(object? sender, PedometerChangedEventArgs e)
     {
         walk = e.Reading;
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    private void OnActivity(object? sender, RecognizedActivity e)
+    {
+        activity = e;
         _ = InvokeAsync(StateHasChanged);
     }
 

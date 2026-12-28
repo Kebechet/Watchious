@@ -7,13 +7,9 @@ namespace Watchious.Preview;
 internal readonly record struct Movement(
     TimeSpan Time, double Distance, double Speed, double Steps, double Cadence, double HeartRate, RoutePosition Position)
 {
-    public const double SlowestRun = 7 / 3.6;
-    // Faster than one runs, the user rides a bike.
-    public const double SlowestRide = 20 / 3.6;
+    public bool IsOnFoot => Speed is > 0 and < SimulatedUser.SlowestRide;
 
-    public bool IsOnFoot => Speed is > 0 and < SlowestRide;
-
-    public bool IsRunning => Speed is >= SlowestRun and < SlowestRide;
+    public bool IsRunning => Speed is >= SimulatedUser.SlowestRun and < SimulatedUser.SlowestRide;
 
     // accuracy in metres.
     public Location ToLocation(DateTimeOffset time, double accuracy)
@@ -115,8 +111,8 @@ internal sealed class SimulatedMovement : IDisposable
     {
         return speed switch
         {
-            0 or >= Movement.SlowestRide => 0,
-            < Movement.SlowestRun => 60 + 36 * speed,
+            0 or >= SimulatedUser.SlowestRide => 0,
+            < SimulatedUser.SlowestRun => 60 + 36 * speed,
             _ => 145 + 7.2 * speed,
         };
     }
@@ -127,8 +123,8 @@ internal sealed class SimulatedMovement : IDisposable
         return speed switch
         {
             0 => RestingHeartRate,
-            < Movement.SlowestRun => 70 + 22 * speed,
-            < Movement.SlowestRide => 100 + 18 * speed,
+            < SimulatedUser.SlowestRun => 70 + 22 * speed,
+            < SimulatedUser.SlowestRide => 100 + 18 * speed,
             _ => 60 + 12 * speed,
         };
     }

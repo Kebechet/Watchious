@@ -22,4 +22,11 @@ internal interface ISimulatedWatch
 
 // HeartRate in beats per minute, Distance in meters and Steps since the app started, Speed in meters per second. Location is null while
 // the GPS finds none.
-internal readonly record struct SimulatedUser(double HeartRate, double Distance, double Steps, double Speed, Location? Location);
+internal readonly record struct SimulatedUser(double HeartRate, double Distance, double Steps, double Speed, Location? Location)
+{
+    // In meters per second. A slower user walks.
+    public const double SlowestRun = 7 / 3.6;
+    // Faster than one runs, the user rides a bike.
+    public const double SlowestRide = 20 / 3.6;
+    public const double SlowestDrive = 35 / 3.6;
+}
