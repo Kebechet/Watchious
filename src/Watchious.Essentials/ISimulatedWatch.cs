@@ -8,6 +8,9 @@ internal interface ISimulatedWatch
 
     TimeProvider Clock { get; }
 
+    // The made-up strap of Watchious.Bluetooth.
+    bool IsHeartRateStrapNear { get; }
+
     SimulatedUser ReadUser();
 
     // On a background thread, as a watch's sensors do, until it is disposed.

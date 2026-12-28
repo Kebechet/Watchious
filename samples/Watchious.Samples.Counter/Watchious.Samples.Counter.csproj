@@ -14,6 +14,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Watchious.ActivityRecognition\Watchious.ActivityRecognition.csproj" />
+    <ProjectReference Include="..\..\src\Watchious.Bluetooth\Watchious.Bluetooth.csproj" />
     <ProjectReference Include="..\..\src\Watchious.Maps\Watchious.Maps.csproj" />
     <ProjectReference Include="..\..\src\Watchious.Controls\Watchious.Controls.csproj" />
     <ProjectReference Include="..\..\src\Watchious.Controls.Maps\Watchious.Controls.Maps.csproj" />

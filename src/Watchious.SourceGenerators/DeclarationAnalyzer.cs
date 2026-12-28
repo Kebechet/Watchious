@@ -23,11 +23,15 @@ public sealed class DeclarationAnalyzer : DiagnosticAnalyzer
     private const string BackgroundLocation = "WatchiousBackgroundLocation";
     private const string Essentials = "Watchious.Essentials";
 
+    private const string BluetoothItem = "<WatchiousUsageDescription Include=\"Bluetooth\" Text=\"...\" />";
+    private const string BluetoothKey = "NSBluetoothAlwaysUsageDescription";
+    private const string Bluetooth = "Watchious.Bluetooth";
+
     private const string Maps = "Watchious.Controls.Maps";
 
     // They ask for the location only in some apps: that records routes, which the health package says itself, or whose map shows
-    // the user, which the services below are about.
-    private static readonly string[] PackagesThatMayAsk = ["Watchious.Health", Maps];
+    // the user, which the services below are about. Bluetooth does on Wear OS 3, for which its own declaration is enough.
+    private static readonly string[] PackagesThatMayAsk = ["Watchious.Health", Bluetooth, Maps];
 
     private static readonly DiagnosticDescriptor MissingDeclaration = new(
         "WATCHIOUS013",
@@ -50,10 +54,11 @@ public sealed class DeclarationAnalyzer : DiagnosticAnalyzer
         new(Essentials, "LocationWhenInUse", LocationItem, LocationKey, "android.permission.ACCESS_FINE_LOCATION", "android.permission.ACCESS_COARSE_LOCATION") { IsPermission = true },
         new(Essentials, "LocationAlways", "<WatchiousUsageDescription Include=\"LocationAlways\" Text=\"...\" />", "NSLocationAlwaysAndWhenInUseUsageDescription", "android.permission.ACCESS_BACKGROUND_LOCATION") { IsPermission = true },
         new(Essentials, "Microphone", "<WatchiousUsageDescription Include=\"Microphone\" Text=\"...\" />", "NSMicrophoneUsageDescription", "android.permission.RECORD_AUDIO") { IsPermission = true },
-        new(Essentials, "Bluetooth", "<WatchiousUsageDescription Include=\"Bluetooth\" Text=\"...\" />", "NSBluetoothAlwaysUsageDescription", "android.permission.BLUETOOTH_CONNECT", "android.permission.BLUETOOTH_SCAN") { IsPermission = true },
+        new(Essentials, "Bluetooth", BluetoothItem, BluetoothKey, "android.permission.BLUETOOTH_CONNECT", "android.permission.BLUETOOTH_SCAN") { IsPermission = true },
         new(Essentials, "Motion", MotionItem, MotionKey, "android.permission.ACTIVITY_RECOGNITION") { IsPermission = true },
         new(Maps, "IsShowingUser", LocationItem, LocationKey, "android.permission.ACCESS_FINE_LOCATION", "android.permission.ACCESS_COARSE_LOCATION") { IsMapParameter = true },
         new(Maps, "IsFollowingUser", LocationItem, LocationKey, "android.permission.ACCESS_FINE_LOCATION", "android.permission.ACCESS_COARSE_LOCATION") { IsMapParameter = true },
+        new(Bluetooth, "IBluetooth", BluetoothItem, BluetoothKey, "android.permission.BLUETOOTH_CONNECT", "android.permission.BLUETOOTH_SCAN"),
         new("Watchious.Push", "IPushNotifications", "<WatchiousEntitlement Include=\"PushNotifications\" />", "aps-environment"),
     ];
 

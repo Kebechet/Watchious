@@ -28,6 +28,9 @@ These work differently, with the same code:
 
 - **A location that is turned off throws.** `GetLocationAsync` returned null and `StartListeningForegroundAsync` returned false; both throw
   `FeatureNotEnabledException` now, as in MAUI (https://github.com/Kebechet/Watchious/issues/142).
+- **Wear OS leaves beacons out of a Bluetooth scan** of an app with the usage description `Bluetooth`, which no longer needs the location for a
+  scan. An app that looks for beacons has the permission `BLUETOOTH_SCAN` in its own manifest
+  ([more](https://github.com/Kebechet/Watchious/blob/main/src/Watchious.Sdk/README.md#permissions-and-capabilities)) (https://github.com/Kebechet/Watchious/issues/144).
 - **A workout can refuse to start.** `Start` throws `WorkoutStartException` for an activity that the watch doesn't have, and on Wear OS while
   another app's workout runs, until the app passes `WorkoutOptions.ReplaceOtherAppsWorkout`. A swim needs `WorkoutOptions.Swim`
   (https://github.com/Kebechet/Watchious/issues/68, https://github.com/Kebechet/Watchious/issues/134).
@@ -161,6 +164,8 @@ Without the two labels the app has the name that `ApplicationTitle` in the proje
 - [Places](README.md#places) in the new package `Kebechet.Watchious.Maps`: the address of a position and the position of an address with
   `IGeocoding`, and the watch's own map app with `IMap`. Every app has `Location.CalculateDistance`, and a `Location` can be made of two degrees
   (https://github.com/Kebechet/Watchious/issues/143).
+- [Bluetooth devices](README.md#bluetooth-devices) in the new package `Kebechet.Watchious.Bluetooth`: `IBluetooth` finds Bluetooth LE devices and
+  connects to them, and `HeartRateStrap` reads a heart rate strap (https://github.com/Kebechet/Watchious/issues/144).
 - [The location with the wrist down](README.md#location), to record a walk or to lead the user: `Background` of a
   `GeolocationListeningRequest`, and `WatchiousBackgroundLocation` in the project (https://github.com/Kebechet/Watchious/issues/143).
 - `IHealthService.Today`: the steps, the distance, the floors and the energy since midnight (https://github.com/Kebechet/Watchious/issues/138).

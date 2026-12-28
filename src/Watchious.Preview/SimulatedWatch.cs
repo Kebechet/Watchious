@@ -11,6 +11,8 @@ internal sealed class SimulatedWatch(PreviewWatch watch, SimulatedMovement movem
 
     public TimeProvider Clock => clock;
 
+    public bool IsHeartRateStrapNear => watch.Settings.IsHeartRateStrapNear;
+
     public SimulatedUser ReadUser()
     {
         var now = movement.Read();

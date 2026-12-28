@@ -53,10 +53,11 @@
     <WatchiousImage Update="Resources/Images/lake.jpg" BaseSize="240,160" />
   </ItemGroup>
 
-  <!-- The Kebechet.Watchious.ActivityRecognition, .Controls.Maps, .Glance, .Maps, .Messaging, .Health and .Push packages add their Swift
+  <!-- The Kebechet.Watchious.ActivityRecognition, .Bluetooth, .Controls.Maps, .Glance, .Maps, .Messaging, .Health and .Push packages add their Swift
        files to the watchOS host themselves; from source they are listed here. -->
   <ItemGroup>
     <WatchiousWatchOSHostSource Include="..\..\src\Watchious.ActivityRecognition\watchOS\*.swift" />
+    <WatchiousWatchOSHostSource Include="..\..\src\Watchious.Bluetooth\watchOS\*.swift" />
     <WatchiousWatchOSHostSource Include="..\..\src\Watchious.Controls.Maps\watchOS\*.swift" NativeViewSource="WatchiousMapViews" />
     <WatchiousWatchOSHostSource Include="..\..\src\Watchious.Glance\watchOS\*.swift" />
     <WatchiousWatchOSHostSource Include="..\..\src\Watchious.Health\watchOS\*.swift" />
@@ -118,21 +119,21 @@
     <WatchiousUsageDescription Include="Motion" Text="The Watch APIs pages show the air pressure and count your steps, and the Motion page shows how high you climb and whether you walk, run or cycle." />
     <WatchiousUsageDescription Include="LocationAlways" Text="The Permissions page asks for it, and uses nothing." />
     <WatchiousUsageDescription Include="Microphone" Text="The Permissions page asks for it, and records nothing." />
-    <WatchiousUsageDescription Include="Bluetooth" Text="The Permissions page asks for it, and connects to nothing." />
+    <WatchiousUsageDescription Include="Bluetooth" Text="The Strap page finds your heart rate strap and shows what it measures." />
     <WatchiousUsageDescription Include="HealthRead" Text="The Workout, Triathlon, Heart rate, Steps and Health pages show what your watch has measured." />
     <WatchiousUsageDescription Include="HealthWrite" Text="The Workout and Triathlon pages save your workouts and how hard they were, and the Health page mindful minutes, water and how you feel." />
     <WatchiousUsageDescription Include="Location" Language="sk" Text="Stránka Rozhrania hodiniek ukazuje, kde si, stránka Weather tamojšie počasie, stránka Places tamojšiu adresu a stránky Walk a Tréning zaznamenávajú tvoju trasu." />
     <WatchiousUsageDescription Include="Motion" Language="sk" Text="Stránky rozhraní hodiniek ukazujú tlak vzduchu a počítajú tvoje kroky, stránka Motion ukazuje prevýšenie a druh pohybu." />
     <WatchiousUsageDescription Include="LocationAlways" Language="sk" Text="Stránka Povolenia si toto povolenie len vypýta a polohu na nič nepoužíva." />
     <WatchiousUsageDescription Include="Microphone" Language="sk" Text="Stránka Povolenia si prístup k mikrofónu len vypýta a nič nenahráva." />
-    <WatchiousUsageDescription Include="Bluetooth" Language="sk" Text="Stránka Povolenia si toto povolenie len vypýta a k žiadnemu zariadeniu sa nepripája." />
+    <WatchiousUsageDescription Include="Bluetooth" Language="sk" Text="Stránka Strap nájde tvoj hrudný pás a ukazuje tep, ktorý pás meria." />
     <WatchiousUsageDescription Include="HealthRead" Language="sk" Text="Stránky Tréning, Triathlon, Tep, Steps a Health ukazujú, čo namerali tvoje hodinky." />
     <WatchiousUsageDescription Include="HealthWrite" Language="sk" Text="Stránky Tréning a Triathlon ukladajú tvoje tréningy a ich náročnosť, stránka Health chvíle pokoja, vypitú vodu a tvoju náladu." />
     <WatchiousUsageDescription Include="Location" Language="ar" Text="تعرض صفحة واجهات الساعة موقعك، وتعرض صفحة Weather الطقس فيه، وتعرض صفحة Places عنوانه، وتسجل صفحتا Walk والتمرين مسارك." />
     <WatchiousUsageDescription Include="Motion" Language="ar" Text="تعرض صفحات واجهات الساعة ضغط الهواء وتحسب خطواتك، وتعرض صفحة Motion الارتفاع الذي صعدته ونوع حركتك." />
     <WatchiousUsageDescription Include="LocationAlways" Language="ar" Text="تطلب صفحة الأذونات هذا الإذن فقط، ولا تستخدمه." />
     <WatchiousUsageDescription Include="Microphone" Language="ar" Text="تطلب صفحة الأذونات هذا الإذن فقط، ولا تسجل شيئا." />
-    <WatchiousUsageDescription Include="Bluetooth" Language="ar" Text="تطلب صفحة الأذونات هذا الإذن فقط، ولا تتصل بأي جهاز." />
+    <WatchiousUsageDescription Include="Bluetooth" Language="ar" Text="تعثر صفحة Strap على حزام قياس نبض القلب وتعرض ما يقيسه." />
     <WatchiousUsageDescription Include="HealthRead" Language="ar" Text="تعرض صفحات التمرين وTriathlon ونبض القلب وSteps وHealth ما قاسته ساعتك." />
     <WatchiousUsageDescription Include="HealthWrite" Language="ar" Text="تحفظ صفحتا التمرين وTriathlon تمارينك ومدى صعوبتها، وتحفظ صفحة Health دقائق الهدوء والماء والمزاج." />
     <WatchiousEntitlement Include="HealthKit;HealthKitBackgroundDelivery" />
@@ -153,6 +154,7 @@
 
   <!-- What the packages add to an app's build. NuGet imports them for an app that uses the packages. -->
   <Import Project="..\..\src\Watchious.ActivityRecognition\build\Kebechet.Watchious.ActivityRecognition.targets" />
+  <Import Project="..\..\src\Watchious.Bluetooth\build\Kebechet.Watchious.Bluetooth.targets" />
   <Import Project="..\..\src\Watchious.Controls.Maps\build\Kebechet.Watchious.Controls.Maps.targets" />
   <Import Project="..\..\src\Watchious.Glance\build\Kebechet.Watchious.Glance.targets" />
   <Import Project="..\..\src\Watchious.Health\build\Kebechet.Watchious.Health.targets" />
