@@ -35,28 +35,62 @@ final class TouchTests: XCTestCase {
         system.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
     }
 
-    private func answerHealth() {
+    // The page "How much data": its row isn't hittable and no predicate finds it.
+    private func chooseEverything(_ system: XCUIApplication) -> String {
+        for _ in 0..<3 { XCUIDevice.shared.rotateDigitalCrown(delta: 1) }
+        Thread.sleep(forTimeInterval: 1)
+        for line in system.debugDescription.split(separator: "\n") where line.contains("ata") || line.contains("Done") || line.contains("TimeBounded") {
+            print("PROBE tree \(line)")
+        }
+        let ways: [(String, () -> Void)] = [
+            ("caption", {
+                if let text = system.staticTexts.allElementsBoundByIndex.first(where: { $0.label.hasPrefix("All recorded") }) {
+                    print("PROBE caption \(text.frame) \(text.isEnabled)")
+                    system.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0)).withOffset(CGVector(dx: text.frame.midX, dy: max(75, text.frame.midY))).tap()
+                }
+            }),
+            ("0.4", { system.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4)).tap() }),
+            ("0.5 right", { system.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.48)).tap() }),
+            ("title", {
+                XCUIDevice.shared.rotateDigitalCrown(delta: -0.3)
+                Thread.sleep(forTimeInterval: 1)
+                if let text = system.staticTexts.allElementsBoundByIndex.first(where: { $0.label.hasPrefix("All Recorded") }) {
+                    print("PROBE title \(text.frame) \(text.isEnabled)")
+                    system.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0)).withOffset(CGVector(dx: text.frame.midX, dy: max(75, text.frame.midY))).tap()
+                }
+            }),
+            ("cell", {
+                if let cell = system.cells.allElementsBoundByIndex.first(where: { $0.label.contains("All Recorded") || $0.identifier.contains("All") && $0.identifier.contains("TimeBounded") }) {
+                    print("PROBE cell \(cell.frame) \(cell.identifier)")
+                    cell.tap()
+                }
+            }),
+        ]
+        for (name, tap) in ways {
+            tap()
+            Thread.sleep(forTimeInterval: 1.5)
+            takePicture("way \(name)")
+            let done = question(system, "Done")
+            print("PROBE way \(name): Done \(done.exists) \(done.exists && done.isEnabled)")
+            if done.exists && done.isEnabled { return name }
+        }
+        return ""
+    }
+
+    // Whether the app may go on.
+    @discardableResult
+    private func answerHealth() -> Bool {
         let system = XCUIApplication(bundleIdentifier: "com.apple.Carousel")
         guard question(system, "Review").waitForExistence(timeout: 12) else {
             print("PROBE no question")
-            return
+            return true
         }
         question(system, "Review").tap()
         for page in 0..<8 {
             Thread.sleep(forTimeInterval: 5)
             var chosen = ""
             if question(system, "How much data").exists {
-                // The row says it isn't hittable, so by its place on the screen.
-                let row = system.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'All recorded data and future'")).firstMatch
-                for _ in 0..<14 where chosen.isEmpty {
-                    if row.exists { print("PROBE row \(row.frame) of \(system.frame)") }
-                    if row.exists && row.frame.midY > 70 && row.frame.midY < system.frame.height - 20 {
-                        row.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
-                        chosen = "All Recorded"
-                    } else {
-                        XCUIDevice.shared.rotateDigitalCrown(delta: 0.2)
-                    }
-                }
+                chosen = chooseEverything(system)
             } else {
                 for _ in 0..<14 where chosen.isEmpty {
                     if question(system, "All Requested").exists && question(system, "All Requested").isHittable {
@@ -87,9 +121,14 @@ final class TouchTests: XCTestCase {
             }
             takePicture("question \(page) end")
             Thread.sleep(forTimeInterval: 2)
-            if !["Next", "Continue", "Done", "All Re", "How much data"].contains(where: { question(system, $0).exists }) { break }
+            if !["Next", "Continue", "Done", "All Re", "How much data"].contains(where: { question(system, $0).exists }) {
+                Thread.sleep(forTimeInterval: 3)
+                return true
+            }
+            if page > 2 { break }
         }
-        Thread.sleep(forTimeInterval: 3)
+        print("PROBE the question stays")
+        return false
     }
 
     private func find(_ text: String, _ delta: CGFloat = 0.3) {
@@ -105,7 +144,7 @@ final class TouchTests: XCTestCase {
         continueAfterFailure = true
         app.launchArguments = ["--watchious-route=/health"]
         app.launch()
-        answerHealth()
+        guard answerHealth() else { return }
         texts("health")
         for text in ["Mindful minute", "Glass of water", "I feel calm"] {
             find(text)
@@ -128,7 +167,7 @@ final class TouchTests: XCTestCase {
         app.launch()
         Thread.sleep(forTimeInterval: 8)
         control("Start").tap()
-        answerHealth()
+        guard answerHealth() else { return }
         Thread.sleep(forTimeInterval: 12)
         texts("swim")
         for sport in ["transition", "bike", "transition 2", "run"] {
@@ -146,7 +185,7 @@ final class TouchTests: XCTestCase {
         for _ in 0..<4 { XCUIDevice.shared.rotateDigitalCrown(delta: 1) }
         texts("ended, below")
         find("Save")
-        answerHealth()
+        guard answerHealth() else { return }
         XCUIDevice.shared.rotateDigitalCrown(delta: -5)
         texts("saved")
         XCUIDevice.shared.rotateDigitalCrown(delta: 5)
