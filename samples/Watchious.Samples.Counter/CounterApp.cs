@@ -106,6 +106,7 @@ public static class CounterApp
                 .AddChannel(new NotificationChannel(NotificationsPage.UrgentChannel, texts["Urgent"]) { Level = NotificationInterruptionLevel.TimeSensitive })
                 .AddChannel(new NotificationChannel(NotificationsPage.ChimeChannel, texts["Chime"]) { Sound = "chime" });
         });
+        builder.AddNotificationView<NextSetView>(Reminders.CategoryId, isInteractive: true);
         builder.AddComplication<TapsComplication>(TapsComplication.Id);
         builder.AddComplication<BreakComplication>(BreakComplication.Id);
         builder.AddGlanceCard<TodayCard>(TodayCard.Id);

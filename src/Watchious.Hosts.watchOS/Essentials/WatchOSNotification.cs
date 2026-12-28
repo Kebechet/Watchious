@@ -70,4 +70,6 @@ internal sealed record WatchOSNotification(int Id, string Title, string? Subtitl
 [JsonSerializable(typeof(WatchOSNotification))]
 [JsonSerializable(typeof(IReadOnlyList<NotificationCategory>))]
 [JsonSerializable(typeof(NotificationResponse))]
+[JsonSerializable(typeof(IReadOnlyList<NotificationViewSettings>))]
+[JsonSerializable(typeof(NotificationContent))]
 internal sealed partial class WatchOSNotificationsJsonContext : JsonSerializerContext;

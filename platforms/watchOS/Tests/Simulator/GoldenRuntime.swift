@@ -74,11 +74,14 @@ final class GoldenRuntime: @unchecked Sendable {
         "NavigationStack.ErrorText", "NavigationStack.DismissText",
         // On the screen that a tap on it opens (DatePickers.swift).
         "DatePicker.MinimumDate", "DatePicker.MaximumDate",
+        // In a notification (NotificationViews.swift).
+        "Notification.Id", "Notification.IsInteractive",
     ]
 
-    // Not about what a control looks like here: they show what other files show too, only Wear OS draws them, or they show what the watch plays.
+    // Not about what a control looks like here: they show what other files show too, only Wear OS draws them, or they show what the watch plays
+    // or a notification.
     private static let withoutPicture: Set<String> = [
-        "applenowplayingview", "every-view", "failed-batch", "navigation", "refused-batches", "timers", "watchious-texts", "wearcurvedtext", "weartimetext",
+        "applenowplayingview", "every-view", "failed-batch", "navigation", "notification-view", "refused-batches", "timers", "watchious-texts", "wearcurvedtext", "weartimetext",
     ]
 
     // In seconds. A dialog waits until the one before it has left the screen.

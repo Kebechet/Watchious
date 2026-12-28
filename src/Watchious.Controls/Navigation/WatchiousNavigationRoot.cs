@@ -12,7 +12,8 @@ namespace Watchious.Navigation;
 // below the top one rendered keeps their state, so going back shows them as they were, as on both platforms.
 // Each Page element carries the page's title and its background, resolved from the page (when it is an IPage) and the theme, and
 // the NavigationStack the theme's colors; a change to either renders the root again. Each page has an error boundary of its own, so
-// one that throws shows its error while the rest of the stack keeps working. The open dialog is the last in the stack.
+// one that throws shows its error while the rest of the stack keeps working. The open dialog is after them, and then
+// come the notifications that the app draws itself.
 internal sealed class WatchiousNavigationRoot : ComponentBase, IDisposable
 {
     private static readonly HashSet<string> AppearanceProperties =
@@ -114,6 +115,8 @@ internal sealed class WatchiousNavigationRoot : ComponentBase, IDisposable
         }
 
         builder.OpenComponent<DialogView>(28);
+        builder.CloseComponent();
+        builder.OpenComponent<NotificationsView>(29);
         builder.CloseComponent();
         builder.CloseElement();
     }

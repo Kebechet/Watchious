@@ -37,7 +37,7 @@ internal static unsafe class WatchOSCallbacks
             return;
         }
 
-        WatchOSNative.EssentialsSetCallbacks(&OnCompleted, &OnAppState, &OnAmbient, &OnAmbientTick, &OnAccessibilitySettings, &OnDeviceState, &OnLocation, &OnLocationFailed, &OnSensor, &OnNotificationResponse, &OnBackgroundRefresh, &OnTransferFinished, &OnSession);
+        WatchOSNative.EssentialsSetCallbacks(&OnCompleted, &OnAppState, &OnAmbient, &OnAmbientTick, &OnAccessibilitySettings, &OnDeviceState, &OnLocation, &OnLocationFailed, &OnSensor, &OnNotificationResponse, &OnNotificationView, &OnBackgroundRefresh, &OnTransferFinished, &OnSession);
     }
 
     public static long NextToken()
@@ -169,6 +169,13 @@ internal static unsafe class WatchOSCallbacks
     {
         var json = Marshal.PtrToStringUTF8((nint)jsonUtf8) ?? "";
         Task.Run(() => WatchOSNotificationCenter.HandleResponseAsync(token, json));
+    }
+
+    [UnmanagedCallersOnly]
+    private static void OnNotificationView(long id, byte* jsonUtf8)
+    {
+        var json = Marshal.PtrToStringUTF8((nint)jsonUtf8);
+        Raise(() => WatchOSNotificationCenter.ShowView(id, json));
     }
 
     [UnmanagedCallersOnly]

@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 using Watchious.Controls;
+using Watchious.Essentials;
 using Watchious.Core.Tests.Pages;
 using Watchious.Hosting;
 using Watchious.Navigation;
@@ -71,6 +72,7 @@ public class GoldenTests
         ["flow-direction"] = RecordFlowDirectionAsync,
         ["dialog"] = RecordDialogsAsync,
         ["confirmation"] = RecordConfirmationsAsync,
+        ["notification-view"] = RecordNotificationViewsAsync,
         ["background"] = RecordBackgroundAsync,
         ["theme"] = RecordThemeAsync,
         ["watchious-texts"] = RecordWatchiousTextsAsync,
@@ -468,6 +470,29 @@ public class GoldenTests
             await app.DispatchEventAsync(node.Events["dismissed"], "dismissed", null);
         }
 
+        return host;
+    }
+
+    private static async Task<GoldenHost> RecordNotificationViewsAsync()
+    {
+        var host = new GoldenHost("Notifications that the app draws itself, beside its pages. The app's own screen never shows them.");
+        await using var app = WatchiousApp.CreateBuilder()
+            .UseWatchiousApp<DialogPage>()
+            .ConfigureNotifications(notifications => notifications.AddCategory("set").AddCategory("quiet"))
+            .AddNotificationView<GoldenNotificationView>("set", isInteractive: true)
+            .AddNotificationView<GoldenNotificationView>("quiet")
+            .Build();
+        await app.StartAsync(host);
+        var views = app.Services.GetRequiredService<NotificationViews>();
+        host.Comment("One with a button that works");
+        views.Show(1, new NotificationContent(10, "Next set", "set") { Data = new Dictionary<string, string> { ["set"] = "3" } });
+        host.Comment("Its button was tapped");
+        var button = host.Tree.Root.Descendants().Single(node => node.Type == "Button" && node.Content == "Set 3");
+        await app.DispatchEventAsync(button.Events["click"], "click", null);
+        host.Comment("One whose view fails shows its texts");
+        views.Show(2, new NotificationContent(0, "Well done", "quiet") { Subtitle = "This week", Body = "Three workouts" });
+        host.Comment("The first one is gone");
+        views.Remove(1);
         return host;
     }
 

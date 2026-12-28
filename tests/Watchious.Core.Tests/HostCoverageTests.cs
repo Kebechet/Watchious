@@ -27,6 +27,9 @@ public partial class HostCoverageTests
         ["BackText"] = "watchOS",
         ["CancelledBackCount"] = "watchOS",
         ["IsModal"] = "watchOS",
+        // Of a notification that the app draws itself. watchOS knows which of them take taps before there is one.
+        ["Id"] = "watchOS",
+        ["IsInteractive"] = "Preview",
     };
 
     // The preview shows the exception itself where a watch says that something went wrong. And it shows only what C# has changed, so a

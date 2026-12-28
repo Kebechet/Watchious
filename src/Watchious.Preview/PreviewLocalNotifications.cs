@@ -30,6 +30,8 @@ internal sealed class PreviewLocalNotifications : ILocalNotifications, IDisposab
     private readonly IPermissions _permissions;
     private readonly NotificationResponses _responses;
     private readonly NotificationOptions _options;
+    // Null where the watch has none of the app's own: on Wear OS, and in live mode, whose watch shows the notifications itself.
+    private readonly NotificationViews? _views;
     private readonly ILogger _logger;
     private readonly TimeProvider _time;
     private readonly ITimer _timer;
@@ -43,6 +45,7 @@ internal sealed class PreviewLocalNotifications : ILocalNotifications, IDisposab
         IPermissions permissions,
         NotificationResponses responses,
         NotificationOptions options,
+        NotificationViews views,
         ILogger logger,
         TimeProvider time)
     {
@@ -50,6 +53,7 @@ internal sealed class PreviewLocalNotifications : ILocalNotifications, IDisposab
         _permissions = permissions;
         _responses = responses;
         _options = options;
+        _views = watch.Platform == PreviewPlatform.watchOS && watch.Live is null ? views : null;
         _logger = logger;
         _time = time;
         _timer = time.CreateTimer(_ => ShowDue(), null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
@@ -247,6 +251,7 @@ internal sealed class PreviewLocalNotifications : ILocalNotifications, IDisposab
         {
             _shown[notification.Id] = notification;
             _watch.SendToPage(ToMessage(notification));
+            _views?.Show(notification.Id, ToContent(notification));
         }
     }
 
@@ -258,7 +263,19 @@ internal sealed class PreviewLocalNotifications : ILocalNotifications, IDisposab
         }
 
         _watch.SendToPage(new { goneNotification = id });
+        _views?.Remove(id);
         return notification;
+    }
+
+    // Without a category it has no view.
+    private static NotificationContent ToContent(LocalNotification notification)
+    {
+        return new NotificationContent(notification.Id, notification.Title, notification.CategoryId ?? "")
+        {
+            Subtitle = notification.Subtitle,
+            Body = notification.Body,
+            Data = notification.Data ?? new Dictionary<string, string>(),
+        };
     }
 
     private IReadOnlyList<NotificationAction> FindActions(LocalNotification notification)

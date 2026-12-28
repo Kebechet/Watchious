@@ -360,6 +360,34 @@ final class TouchTests: XCTestCase {
         XCTAssertTrue(control("-- kcal").waitForExistence(timeout: 10))
     }
 
+    // The watch shows the notification, and the app draws the view in it. Its elements have the coordinates of the app's own window, so
+    // the tap goes by the screen.
+    func testANotificationShowsTheAppsOwnView() {
+        open("/apis")
+        let remind = app.buttons["Remind in 10 s"].firstMatch
+        for _ in 0..<12 where !(remind.exists && remind.isHittable) {
+            XCUIDevice.shared.rotateDigitalCrown(delta: 0.3)
+        }
+        remind.tap()
+        let watch = XCUIApplication(bundleIdentifier: "com.apple.Carousel")
+        let allow = watch.buttons["Allow"].firstMatch
+        if allow.waitForExistence(timeout: 3) {
+            allow.tap()
+        }
+        // While the app is on the screen, the watch shows only a banner.
+        XCUIDevice.shared.press(.home)
+        let oneMore = app.buttons.matching(NSPredicate(format: "label CONTAINS ' reps'")).firstMatch
+        XCTAssertTrue(oneMore.waitForExistence(timeout: 30))
+        XCTAssertTrue(control("Next set").exists)
+        takePicture("notification")
+
+        let before = oneMore.label
+        XCUIDevice.shared.rotateDigitalCrown(delta: 0.5)
+        watch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)).tap()
+        waitUntil { oneMore.label != before }
+        XCUIDevice.shared.press(.home)
+    }
+
     private func count() throws -> Int {
         try XCTUnwrap(Int(control("Count: ").label.dropFirst("Count: ".count)))
     }
