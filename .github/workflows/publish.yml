@@ -26,7 +26,7 @@ concurrency: publish
 
 env:
   # In push order: libraries first, then Sdk, then Templates (see the top).
-  PACKAGES: Core Controls Essentials Preview Hosts.watchOS Hosts.WearOS Messaging Health Push Glance Testing Sdk Templates
+  PACKAGES: Core Controls Essentials Preview Hosts.watchOS Hosts.WearOS Messaging Health Push Glance ActivityRecognition Testing Sdk Templates
 
 jobs:
   refuse-branch:
@@ -155,14 +155,14 @@ jobs:
           name: packages
           path: packages
 
-      - name: Check that these are the 13 packages
+      - name: Check that these are the 14 packages
         run: |
           set -euo pipefail
           for package in $PACKAGES; do
             test -f "packages/Kebechet.Watchious.$package.$VERSION.nupkg" || { echo "::error::No Kebechet.Watchious.$package.$VERSION.nupkg."; exit 1; }
           done
           count="$(find packages -name '*.nupkg' | wc -l)"
-          [ "$count" -eq 13 ] || { echo "::error::Expected 13 packages, found $count."; exit 1; }
+          [ "$count" -eq 14 ] || { echo "::error::Expected 14 packages, found $count."; exit 1; }
 
       # Directly before the push: the API key it returns is valid for 1 hour. The nuget.org policy names this file,
       # publish.yml, so the login must stay in this workflow, not in the reusable one.

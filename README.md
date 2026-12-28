@@ -2135,6 +2135,7 @@ as complications, Tiles, notifications and background work, and what it has to d
 | `IAltimeter` ([more](#heights-and-steps)) | `CMAltimeter` | the pressure sensor: how far up or down since the start, not the height above sea level |
 | `IPedometer` ([more](#heights-and-steps)) | `CMPedometer` | the step counter: steps only |
 | `IDeviceMotion` | Core Motion's `gravity` and `userAcceleration` | the gravity and the linear acceleration sensor |
+| `IActivityRecognition` ([more](#what-the-user-is-doing)) | `CMMotionActivityManager` | Google Play services' Activity Recognition |
 | `IOffBodySensor` | not on Apple Watch (`IsSupported` is false) | whether the watch is on the wrist: the low-latency off-body sensor |
 | `IHardwareButtons` ([more](#extra-buttons)) | not on Apple Watch (`IsSupported` is false) | `KEYCODE_STEM_1` to `KEYCODE_STEM_3`, and `WearableButtons` for where they are |
 | `IPermissions` ([more](#asking-for-a-permission)) | each framework's own question: Core Location, `UNUserNotificationCenter`, `AVAudioApplication`, Core Bluetooth, Core Motion | Android's runtime permissions |
@@ -2701,6 +2702,58 @@ catch (FeatureNotEnabledException)
 - The usage description is `Motion` ([Permissions and capabilities](#permissions-and-capabilities)). An app for Wear OS with `IAltimeter` and
   no `IPedometer` doesn't need it.
 
+### What the user is doing
+
+Whether the user stands still, walks, runs, cycles or is in a vehicle, for example to offer a workout or to remember where the
+car was parked. It is in the optional package `Kebechet.Watchious.ActivityRecognition`, since it brings a part of Google Play
+services on Wear OS:
+
+```xml
+<ItemGroup>
+  <PackageReference Include="Kebechet.Watchious.ActivityRecognition" Version="$(WatchiousVersion)" />
+  <WatchiousUsageDescription Include="Motion" Text="Shows whether you walk or run." />
+</ItemGroup>
+```
+
+```csharp
+builder.Services.AddActivityRecognition();
+```
+
+```razor
+@using Watchious.ActivityRecognition
+@implements IDisposable
+@inject IActivityRecognition Activities
+
+<Label>@activity?.Activity</Label>
+<Button Text="Start" OnClick="Activities.StartAsync" IsEnabled="!Activities.IsMonitoring" />
+
+@code {
+    private RecognizedActivity? activity;
+
+    protected override void OnInitialized() => Activities.ActivityChanged += OnActivity;
+
+    public void Dispose()
+    {
+        Activities.ActivityChanged -= OnActivity;
+        Activities.Stop();
+    }
+
+    private void OnActivity(object? sender, RecognizedActivity e)
+    {
+        activity = e;
+        _ = InvokeAsync(StateHasChanged);
+    }
+}
+```
+
+- `Activity` is `Still`, `Walking`, `Running`, `Cycling`, `InVehicle`, or `Unknown` when the watch can't tell. `Confidence` says
+  how sure it is, and `Since` when it noticed.
+- The watch needs some time until it is sure of something new, so it suits no page that has to react at once. For a workout that
+  the user starts, take [`Kebechet.Watchious.Health`](src/Watchious.Health/README.md).
+- An Apple Watch tells nothing while it has suspended the app, and tells the activity of then when the app goes on. On Wear OS
+  it goes on until `Stop`, and costs battery.
+- In [the preview](#preview-inspector-and-live-mode) and in live mode, `Speed` on the page decides.
+
 ### Extra buttons
 
 Some Wear OS watches have up to three buttons beside the power and the back button. An app on the screen can use them where a tap is hard,
@@ -2775,7 +2828,7 @@ helps a user who said no:
 | `LocationWhenInUse` | `Location` | what `IGeolocation` asks for |
 | `LocationAlways` | `Location` and `LocationAlways` | the user is asked for the first, and then for this one |
 | `PostNotifications` | nothing | what `ILocalNotifications` asks for. Before Wear OS 4 there is no question, and the status tells whether the user turned the app's notifications off |
-| `Motion` | `Motion` | what `IPedometer` asks for, and `IAltimeter` on an Apple Watch |
+| `Motion` | `Motion` | what `IPedometer` and `IActivityRecognition` ask for, and `IAltimeter` on an Apple Watch |
 | `Microphone` | `Microphone` | for the app's own native code |
 | `Bluetooth` | `Bluetooth` | for the app's own native code. Before Android 12 the app has it without asking |
 | your own class, derived from `Permissions.AndroidPermission` | the app's `AndroidManifest.xml` | Android's permissions by name, such as `android.permission.CAMERA`. An Apple Watch reports `Granted` |
@@ -2985,7 +3038,7 @@ content, and the rest of the navigation stack keeps working. In a Debug build it
 
 ## Phone messaging, health and push notifications
 
-Four optional packages, each added and registered by the app. `$(WatchiousVersion)` is the version of the SDK the app
+Five optional packages, each added and registered by the app. `$(WatchiousVersion)` is the version of the SDK the app
 uses, which these packages match:
 
 ```xml
@@ -2993,6 +3046,7 @@ uses, which these packages match:
 <PackageReference Include="Kebechet.Watchious.Health" Version="$(WatchiousVersion)" />
 <PackageReference Include="Kebechet.Watchious.Push" Version="$(WatchiousVersion)" />
 <PackageReference Include="Kebechet.Watchious.Glance" Version="$(WatchiousVersion)" />
+<PackageReference Include="Kebechet.Watchious.ActivityRecognition" Version="$(WatchiousVersion)" />
 ```
 
 ⚠️ **With Central Package Management** (a `Directory.Packages.props`), leave `Version` off these `PackageReference`s
@@ -3008,6 +3062,7 @@ builder.Services.AddWatchiousHealth();  // Kebechet.Watchious.Health: inject IHe
 builder.Services.AddPushNotifications(); // Kebechet.Watchious.Push: inject IPushNotifications
 builder.AddComplication<StepsComplication>("steps"); // Kebechet.Watchious.Glance: inject IComplications
 builder.AddGlanceCard<StepsCard>("steps"); // Kebechet.Watchious.Glance: inject IGlanceCards
+builder.Services.AddActivityRecognition(); // Kebechet.Watchious.ActivityRecognition: inject IActivityRecognition
 ```
 
 - **`Kebechet.Watchious.Messaging`** talks to a MAUI phone app that uses
@@ -3422,7 +3477,7 @@ of its own, whose address `dotnet run -f net10.0 -- --live` prints. The app's ev
 | Watch face | The app's [complications](docs/system-integration.md#complications), in the places of their types. A click on one is a tap, and ‹ and › go through its entries. |
 | Tiles and Smart Stack | The app's [cards](docs/system-integration.md#cards), each as a Tile and as a card of the Smart Stack, also with ‹ and ›. A click on a card or on one of its buttons is a tap. |
 | Permissions | The user's answer when the app [asks for one](#asking-for-a-permission) |
-| Speed | How the user moves: walks, runs from 7 km/h on, and rides a bike from 20 km/h on. The positions, the steps of `IPedometer`, the sensors and a workout all tell of the same walk, and `IAltimeter` goes up and down with the route. |
+| Speed | How the user moves: walks, runs from 7 km/h on, rides a bike from 20 km/h on, and drives from 35 km/h on. The positions, the steps of `IPedometer`, the sensors and a workout all tell of the same walk, and `IAltimeter` goes up and down with the route. |
 | Heart rate | The one of [workouts and `IHealthService.HeartRate`](src/Watchious.Health/README.md#in-the-preview). `auto` fits the speed: about 100 for a walk and 150 for a run of 10 km/h, which it takes the heart a minute to reach. |
 | Route | The way that `IGeolocation` follows, a [GPX file](#a-route-of-your-own) of the app |
 | Position found | Off: `IGeolocation` finds no position, as indoors. `GetLocationAsync` gives `null` once its timeout is over, and `ListeningFailed` tells `PositionUnavailable`. |
@@ -3807,6 +3862,7 @@ later stand in for the published one on that machine, and the test refuses a ver
 | `Kebechet.Watchious.Health` | [`Kebechet.Maui.Health`](https://github.com/Kebechet/Maui.Health) (not part of MAUI itself) | Permissions, live workouts with heart rate, calories, distance, pace, route, laps and goals, the heart rate without a workout, today's steps, and on an Apple Watch the records in Health (HealthKit / Health Services), with its names and its types (`Kebechet.Types.Health`). Optional. |
 | `Kebechet.Watchious.Push` | none | Push notifications from a server (Apple's push service / Firebase Cloud Messaging). Optional. |
 | `Kebechet.Watchious.Glance` | none | [Complications](docs/system-integration.md#complications) for the watch faces of both watches, and [cards](docs/system-integration.md#cards) for Wear OS's Tiles and the Apple Watch's Smart Stack, from C#. Optional. |
+| `Kebechet.Watchious.ActivityRecognition` | none | [What the user is doing](#what-the-user-is-doing): standing still, walking, running, cycling or in a vehicle (Core Motion / Google Play services). Optional. |
 | `Kebechet.Watchious.Preview` | none | The desktop preview, the live inspector and live mode's server |
 | `Kebechet.Watchious.Testing` | none | [Tests of an app's screens](#testing-an-app) without a watch. For the test project. |
 | `Kebechet.Watchious.Sdk` | the `maui` workload | `<Project Sdk="Kebechet.Watchious.Sdk/<version>">`: the `net*-watchos` target, building, running, remote Mac builds and App Store packaging, live mode's hosts (`-t:WatchiousLive`) and pictures for the stores (`-t:WatchiousScreenshots`) |
@@ -4025,7 +4081,7 @@ WATCHIOUS_TEST_WATCH=watchos dotnet test --project tests/Watchious.EndToEnd.Test
 
 ## Publishing
 
-All 13 packages always go out together, at the one version in `Directory.Build.props` (`<Version>`), and only by hand:
+All 14 packages always go out together, at the one version in `Directory.Build.props` (`<Version>`), and only by hand:
 
 1. In one pull request, bump `<Version>` in `Directory.Build.props`, give "Unreleased" in [CHANGELOG.md](CHANGELOG.md) that version as
    its name, and move the rules in `src/Watchious.SourceGenerators/AnalyzerReleases.Unshipped.md` to a new `## Release <version>` in

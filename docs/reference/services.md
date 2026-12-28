@@ -25,6 +25,7 @@ An app gets them from dependency injection, in a page with `@inject`.
 | `IHeartRateService` | HealthKit, each heart rate that the watch records | Health Services, live |
 | `IDailyTotalsService` | HealthKit, the sums of the day | Health Services, the daily data types |
 | `IPhoneMessaging`, `IPhoneFileTransfer` | WatchConnectivity | the Wearable Data Layer |
+| `IActivityRecognition` | Core Motion: `CMMotionActivityManager` | Google Play services' Activity Recognition |
 | `IPushNotifications` | Apple Push Notification service | Firebase Cloud Messaging |
 | `IComplications` | WidgetKit | Wear OS's complication data sources |
 | `IGlanceCards` | WidgetKit | Wear OS's Tiles |

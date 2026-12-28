@@ -3,6 +3,7 @@ using System.Reflection;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Components;
 using Shouldly;
+using Watchious.ActivityRecognition;
 using Watchious.Controls;
 using Watchious.Essentials;
 using Watchious.Glance;
@@ -60,7 +61,7 @@ public class ReferenceSiteTests
         // Arrange
         var readme = File.ReadAllText(Path.Combine(Root, "README.md"));
         var services = readme + File.ReadAllText(Path.Combine(Root, "docs", "reference", "services.md"));
-        Type[] packages = [typeof(Button), typeof(IHaptics), typeof(IHealthService), typeof(IPhoneMessaging), typeof(IPushNotifications), typeof(IComplications)];
+        Type[] packages = [typeof(Button), typeof(IHaptics), typeof(IHealthService), typeof(IPhoneMessaging), typeof(IPushNotifications), typeof(IComplications), typeof(IActivityRecognition)];
 
         // Act
         var controls = Controls.Concat(WithoutExample).Select(control => ShortName(control));

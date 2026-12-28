@@ -153,6 +153,8 @@ Without the two labels the app has the name that `ApplicationTitle` in the proje
 - [Heights](README.md#heights-and-steps): `IAltimeter` tells how far the watch goes up and down. `IPedometer` also tells the distance, the
   floors, the cadence and the speed on an Apple Watch, and `IDeviceMotion` takes gravity and the arm's movement apart
   (https://github.com/Kebechet/Watchious/issues/143).
+- [What the user is doing](README.md#what-the-user-is-doing), such as walking, cycling or being in a vehicle, in the new package
+  `Kebechet.Watchious.ActivityRecognition` (https://github.com/Kebechet/Watchious/issues/143).
 - `IHealthService.Today`: the steps, the distance, the floors and the energy since midnight (https://github.com/Kebechet/Watchious/issues/138).
 - `IHealthService.GetHealthData`, `GetAggregatedHealthData` and `WriteHealthData`: what an Apple Watch keeps in Health, such as the steps of
   the last days, sleep and the rings, and saving mindful sessions, water and a state of mind. They throw on Wear OS, where only the phone
