@@ -152,8 +152,8 @@ public sealed class CredentialManagerTests
         Assert.Equal(1, _android.Clears);
     }
 
-    // Without a saved account the watch shows an empty choice.
-    public async Task RealManagersScreenClosesWithTheApp()
+    // Without a saved account a watch shows an empty choice (Wear OS 5 and 6), or says so at once (Wear OS 7).
+    public async Task RealManagerAnswersWithoutAnAccount()
     {
         // Arrange
         using var cancellation = new CancellationTokenSource();
@@ -161,25 +161,24 @@ public sealed class CredentialManagerTests
         // Act
         var asking = _real.GetCredentialAsync(new GetCredentialOptions { IncludePasswords = true }, cancellation.Token);
         await Eventually.IsTrueAsync(() => _lifecycle.State != AppState.Active || asking.IsCompleted, TimeSpan.FromSeconds(60));
-        var isShown = !asking.IsCompleted;
-        await cancellation.CancelAsync();
+        await Task.WhenAny(asking, Task.Delay(TimeSpan.FromSeconds(3)));
 
         // Assert
-        if (!isShown)
+        if (asking.IsCompleted)
         {
-            Watch.Write($"Credential Manager without an account: {asking.Exception?.InnerException?.Message ?? asking.Result.Status.ToString()}");
+            var answer = await asking;
+            Watch.Write($"Credential Manager without an account: {answer.Status}");
+            Assert.Equal(CredentialStatus.NothingSaved, answer.Status);
             return;
         }
 
         Watch.Write("Credential Manager without an account: a screen");
+        await cancellation.CancelAsync();
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => asking);
-        var activity = (Activity)_screen.Activity!;
-        if (activity.GetSystemService("credential") is null)
-        {
-            // The watch has no Credential Manager of its own, and Google Play services leave their screen open.
-            activity.StartActivity(new Intent(activity, activity.Class).AddFlags(ActivityFlags.ClearTop | ActivityFlags.SingleTop));
-        }
 
+        // Not every watch closes its screen then.
+        var activity = (Activity)_screen.Activity!;
+        activity.StartActivity(new Intent(activity, activity.Class).AddFlags(ActivityFlags.ClearTop | ActivityFlags.SingleTop));
         await Eventually.IsTrueAsync(() => _lifecycle.State == AppState.Active);
     }
 }

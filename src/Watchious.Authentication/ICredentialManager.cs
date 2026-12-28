@@ -27,8 +27,7 @@ public interface ICredentialManager
     /// </remarks>
     /// <param name="options">What the app can sign in with. At least one kind.</param>
     /// <param name="cancellationToken">
-    /// Stops waiting. The watch's screen closes too when it is Android's own (seen on Wear OS 6). The one of Google Play services stays open until
-    /// the user closes it (seen on Wear OS 5).
+    /// Stops waiting. ⚠️ The watch's screen can stay open until the user closes it: the one of Google Play services always does (seen on Wear OS 5).
     /// </param>
     /// <returns>The credential, or why there is none.</returns>
     /// <exception cref="ArgumentException">The options have no kind of credential.</exception>
