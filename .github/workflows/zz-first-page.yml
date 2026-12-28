@@ -1,7 +1,7 @@
 name: First page experiment
 on:
   push:
-    branches: ["experiment/first-page-1"]
+    branches: ["experiment/first-page-2"]
 permissions:
   contents: read
 concurrency:
@@ -26,10 +26,10 @@ jobs:
           "$install_dir/dotnet" workload install ios android --version 11.0.100
       - name: Pictures on a Mac that is busier each time
         run: |
-          set -uo pipefail
+          set +e -uo pipefail
           mkdir -p "$RUNNER_TEMP/first-page"
           app=samples/Watchious.Samples.Counter.App/Watchious.Samples.Counter.App.csproj
-          for load in 0 0 12 40 100 200; do
+          for load in 12 40 100 200 400; do
             hogs=""
             for i in $(seq 1 $load); do yes > /dev/null & hogs="$hogs $!"; done
             start=$(date +%s)
