@@ -14,6 +14,8 @@
             <Label Style="TextStyle.Caption">@string.Join(", ", new[] { address.Locality, address.CountryName }.Where(part => part is not null))</Label>
         }
         <Button Text="Find my address" OnClick="FindAddressAsync" IsEnabled="!isSearching" />
+        <Button Text="Probe" OnClick="ProbeAsync" />
+        <Label Style="TextStyle.Caption">@(string.Join(" || ", probes))</Label>
     </Section>
     <Section Header="Another place" Footer="@placeStatus">
         <TextField Placeholder="Address" @bind-Text="search" AutomationId="search" />
@@ -39,6 +41,39 @@
     private string hereStatus = "";
     private string placeStatus = "";
     private bool isSearching;
+    private readonly List<string> probes = [];
+
+    private async Task ProbeAsync()
+    {
+        foreach (var address in new[] { "Eiffel Tower, Paris", "Hauptbahnhof, Berlin", "1 Apple Park Way, Cupertino", "Hlavné námestie 1, Bratislava", "qwertzuiop asdfgh 12345" })
+        {
+            await AskAsync(address, async () => string.Join(" ; ", (await Geocoding.GetLocationsAsync(address)).Select(l => $"{l.Latitude:F4},{l.Longitude:F4}")));
+        }
+
+        foreach (var (latitude, longitude) in new[] { (48.8584, 2.2945), (52.5251, 13.3694), (48.1435, 17.1077), (37.3349, -122.0090), (0.0, -30.0), (90.0, 0.0) })
+        {
+            await AskAsync($"{latitude},{longitude}", async () => string.Join(" ; ", await Geocoding.GetPlacemarksAsync(latitude, longitude)));
+        }
+
+        probes.Insert(0, "probe done");
+    }
+
+    private async Task AskAsync(string name, Func<Task<string>> ask)
+    {
+        var start = System.Diagnostics.Stopwatch.GetTimestamp();
+        string answer;
+        try
+        {
+            answer = await ask();
+        }
+        catch (Exception exception)
+        {
+            answer = $"{exception.GetType().Name} {exception.Message}";
+        }
+
+        probes.Add($"probe {name} [{System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds:F0} ms]: {answer}");
+        StateHasChanged();
+    }
 
     // The FeatureName is only the number for many places on Wear OS.
     private string? Street => address?.Thoroughfare is null ? address?.FeatureName : $"{address.Thoroughfare} {address.SubThoroughfare}".Trim();

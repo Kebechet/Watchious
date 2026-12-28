@@ -239,7 +239,7 @@ internal sealed partial class HealthKitBackend : IHealthBackend, IDisposable
         }
         catch (HealthKitException exception)
         {
-            _logger.LogWarning(exception, "Health doesn't have the lap.");
+            throw new InvalidOperationException("LAP " + exception.Message);
         }
 
         return null;

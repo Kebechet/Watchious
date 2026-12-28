@@ -4,7 +4,8 @@ namespace Watchious.Health;
 internal sealed record AppleWorkoutRecord(
     IReadOnlyList<WorkoutActivityRecord> Activities,
     IReadOnlyList<HeartRateZoneRecord> HeartRateZones,
-    double? EffortScore = null)
+    double? EffortScore = null,
+    string? Probe = null)
 {
     public AppleWorkoutDetails ToDetails()
     {
@@ -12,6 +13,7 @@ internal sealed record AppleWorkoutRecord(
         {
             Activities = [.. Activities.Select(activity => activity.ToActivity())],
             HeartRateZones = [.. HeartRateZones.Select((zone, index) => zone.ToZone(index))],
+            Probe = Probe,
             EffortScore = EffortScore is null ? null : (int)Math.Round(EffortScore.Value),
         };
     }
