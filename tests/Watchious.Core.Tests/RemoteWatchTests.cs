@@ -226,6 +226,20 @@ public class RemoteWatchTests
     }
 
     [Fact]
+    public async Task Start_OfAnAppThatStopsCallingBeforeItsFirstPage_SaysSo()
+    {
+        // Arrange
+        var app = new AppThatOnlyCalls();
+
+        // Act
+        var exception = await Should.ThrowAsync<TimeoutException>(() => RemoteWatch.StartAsync(
+            app, new RemoteWatchOptions { StartTimeout = TimeSpan.FromSeconds(2) }, TestContext.Current.CancellationToken));
+
+        // Assert
+        exception.Message.ShouldBe("The test's app was started and called, but then stopped calling, before its first page was there. Its log on the watch may say why.");
+    }
+
+    [Fact]
     public async Task Tap_InAnAppThatHasEnded_Throws()
     {
         // Arrange
@@ -354,6 +368,41 @@ public class RemoteWatchTests
             {
                 await _app.DisposeAsync();
             }
+        }
+    }
+
+    private sealed class AppThatOnlyCalls : RemoteApp
+    {
+        public override string ToString()
+        {
+            return "The test's app";
+        }
+
+        protected internal override async Task StartAsync(Uri inspectorUrl, CancellationToken cancellationToken)
+        {
+            using var http = new HttpClient();
+            var url = new UriBuilder(inspectorUrl) { Host = "127.0.0.1" }.Uri;
+            using var started = await http.PostAsync($"{url}/start", null, cancellationToken);
+            var session = await started.Content.ReadAsStringAsync(cancellationToken);
+            _ = StopSoonAsync($"{url}/stop?session={session}");
+        }
+
+        protected internal override Task<byte[]> TakeScreenshotAsync(CancellationToken cancellationToken)
+        {
+            throw new NotSupportedException();
+        }
+
+        protected internal override Task StopAsync()
+        {
+            return Task.CompletedTask;
+        }
+
+        // Once the test has seen that it called.
+        private static async Task StopSoonAsync(string url)
+        {
+            await Task.Delay(500);
+            using var http = new HttpClient();
+            using var stopped = await http.PostAsync(url, null);
         }
     }
 
