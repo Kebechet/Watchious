@@ -26,7 +26,7 @@ EXAMPLES = ROOT / "tests" / "Watchious.Core.Tests" / "Examples"
 REPOSITORY = "https://github.com/Kebechet/Watchious"
 
 # What an app's own code uses. The hosts and the renderer below them have a public API for Watchious itself.
-PACKAGES = ["ActivityRecognition", "Audio", "Authentication", "Bluetooth", "Controls", "Controls.Maps", "Essentials", "FoundationModels", "Glance", "Health", "InAppBilling", "Maps", "Media", "Messaging", "Push", "Testing"]
+PACKAGES = ["ActivityRecognition", "AppIntents", "Audio", "Authentication", "Bluetooth", "Controls", "Controls.Maps", "Essentials", "FoundationModels", "Glance", "Health", "InAppBilling", "Maps", "Media", "Messaging", "Push", "Testing"]
 
 # The app gives a NativeView a view of its own, a map's streets come from Apple and Google, the watch's media controls show what plays, and Apple draws
 # its own button: no picture of Watchious can show them.

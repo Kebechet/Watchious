@@ -31,6 +31,7 @@ internal enum ClientMessageKind
     Notification,
     Phone,
     HardwareButton,
+    AppIntent,
     Watch,
 }
 
@@ -46,7 +47,7 @@ internal sealed record PreviewPhoneMessage(PhoneDelivery Delivery, string Values
 // the page shows another watch; {"settings": {"ambient": "true"}} for the PreviewSettings that its controls change;
 // {"notification": {"id": 7, "action": "later", "text": null}}, the user's answer to one;
 // {"phone": {"kind": "message", "values": "{\"text\": \"Hello\"}"}} from the phone; {"button": "Stem1"} for a press of an extra button
-// (IHardwareButtons); or {"watch": {...}} from a live host (LiveWatch).
+// (IHardwareButtons); {"appIntent": "start_run"} for one that Siri would run (Value); or {"watch": {...}} from a live host (LiveWatch).
 internal readonly record struct ClientMessage(
     ClientMessageKind Kind,
     ulong EventHandlerId,
@@ -120,6 +121,11 @@ internal readonly record struct ClientMessage(
             {
                 var isKnown = Enum.TryParse<HardwareButton>(button.GetString(), out var pressed) && Enum.IsDefined(pressed);
                 return isKnown ? new ClientMessage(ClientMessageKind.HardwareButton, 0, "", null, HardwareButton: pressed) : null;
+            }
+
+            if (root.TryGetProperty("appIntent", out var appIntent))
+            {
+                return new ClientMessage(ClientMessageKind.AppIntent, 0, "", appIntent.GetString() ?? "");
             }
 
             if (root.TryGetProperty("watch", out var watch))
@@ -196,6 +202,8 @@ internal sealed class AppRun : IAsyncDisposable
 
     public SimulatedWatchFace WatchFace => _app.Services.GetRequiredService<SimulatedWatchFace>();
 
+    public SimulatedShortcuts Shortcuts => _app.Services.GetRequiredService<SimulatedShortcuts>();
+
     // Neither the start nor a handler is awaited, as on the watch hosts: the client's messages are read on, so a page
     // whose OnInitializedAsync keeps running, or a handler that waits for a later click, can't hold up the clicks or
     // the end of the run, which disposes the app. The start runs on the thread pool, as the first render runs the
@@ -246,6 +254,9 @@ internal sealed class AppRun : IAsyncDisposable
                 break;
             case ClientMessageKind.HardwareButton when received.HardwareButton is not null:
                 Observe(() => _app.Services.GetRequiredService<PreviewHardwareButtons>().Press(received.HardwareButton.Value));
+                break;
+            case ClientMessageKind.AppIntent:
+                _ = ObserveAsync(() => Shortcuts.PerformAsync(received.Value ?? ""));
                 break;
             case ClientMessageKind.Watch when received.Watch is not null:
                 Observe(() => _watch.Live?.Receive(received.Watch.Value));

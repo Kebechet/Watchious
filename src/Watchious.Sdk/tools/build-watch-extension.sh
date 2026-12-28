@@ -53,37 +53,53 @@ while IFS= read -r -d '' file; do
     SWIFT+=("$file")
 done < <(find "$SOURCE" -name '*.swift' -type f -print0 | sort -z)
 
+MODULE="$(printf '%s' "$WATCHIOUS_EXTENSION_NAME" | tr -c 'A-Za-z0-9_' '_')"
+SDK_ROOT="$(xcrun --sdk "$WATCHIOUS_SDK_NAME" --show-sdk-path)"
+TOOLS="$(cd "$(dirname "$0")" && pwd)"
+. "$TOOLS/app-intents.sh"
+APP_INTENTS_FLAGS=()
+
 # It compiles only when something changed, as the host does.
 EXECUTABLE="$WORK/$WATCHIOUS_EXTENSION_NAME"
 KEY="$({
     printf '%s\n' "$TARGET_TRIPLE" "$WATCHIOUS_BUNDLE_ID" "${LINK_FLAGS[@]+"${LINK_FLAGS[@]}"}"
     xcrun --sdk "$WATCHIOUS_SDK_NAME" --show-sdk-build-version
     xcrun --sdk "$WATCHIOUS_SDK_NAME" swiftc --version 2>&1
-    shasum "$0" "${SWIFT[@]}"
+    shasum "$0" "$TOOLS/app-intents.sh" "${SWIFT[@]}"
     [ ! -f "$WORK/simulator.entitlements" ] || shasum "$WORK/simulator.entitlements"
 } | shasum)"
 if [ "$(cat "$WORK/key" 2> /dev/null || true)" != "$KEY" ]; then
     echo "Watchious: compiling the extension $WATCHIOUS_EXTENSION_NAME."
-    rm -rf "$WORK/key" "$EXECUTABLE" "$EXECUTABLE.dSYM"
+    rm -rf "$WORK/key" "$EXECUTABLE" "$EXECUTABLE.dSYM" "$WORK/app-intents"
+    if uses_app_intents "${SWIFT[@]}"; then
+        prepare_app_intents "$WORK/app-intents"
+    fi
     # An extension starts in Foundation's NSExtensionMain, which finds the type with @main. Xcode links it the same way. Because of -g,
     # swiftc writes the .dSYM too.
     xcrun --sdk "$WATCHIOUS_SDK_NAME" swiftc \
         -target "$TARGET_TRIPLE" \
         -parse-as-library -application-extension \
-        -module-name "$(printf '%s' "$WATCHIOUS_EXTENSION_NAME" | tr -c 'A-Za-z0-9_' '_')" \
+        -module-name "$MODULE" \
         -O -g -whole-module-optimization \
         "${SWIFT[@]}" \
         "${LINK_FLAGS[@]+"${LINK_FLAGS[@]}"}" \
+        "${APP_INTENTS_FLAGS[@]+"${APP_INTENTS_FLAGS[@]}"}" \
         -framework Foundation \
         -Xlinker -e -Xlinker _NSExtensionMain \
         -Xlinker -dead_strip \
         -o "$EXECUTABLE"
     xcrun strip -S "$EXECUTABLE"
+    if [ -d "$WORK/app-intents" ]; then
+        extract_app_intents "$WORK/app-intents" "$MODULE" "${SWIFT[@]}"
+    fi
     printf '%s\n' "$KEY" > "$WORK/key"
 fi
 mkdir -p "$OUTPUT"
 cp "$EXECUTABLE" "$OUTPUT/$WATCHIOUS_EXTENSION_NAME"
 ditto "$EXECUTABLE.dSYM" "$OUTPUT.dSYM"
+if [ -d "$WORK/app-intents/Metadata.appintents" ]; then
+    ditto "$WORK/app-intents/Metadata.appintents" "$OUTPUT/Metadata.appintents"
+fi
 
 # Its texts, its privacy manifest and whatever else is in the folder.
 (cd "$SOURCE" && find . -type f ! -name '.*' ! -name '*.swift' ! -name '*.xcstrings' ! -path '*.xcassets/*' ! -path ./Info.plist \

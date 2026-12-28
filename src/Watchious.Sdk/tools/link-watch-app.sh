@@ -4,7 +4,7 @@
 #   WATCHIOUS_SDK_NAME        watchos or watchsimulator
 #   WATCHIOUS_MIN_OS          minimum watchOS version
 #   WATCHIOUS_HOST_DIR        SwiftUI host sources (*.swift, *.c, Watchious.h)
-#   WATCHIOUS_TOOLS_DIR       this directory (host-permission-flags.sh, retag-macho.py)
+#   WATCHIOUS_TOOLS_DIR       this directory (host-permission-flags.sh, app-intents.sh, retag-macho.py)
 #   WATCHIOUS_WORK_DIR        intermediate directory
 #   WATCHIOUS_OUTPUT          executable to write
 #   WATCHIOUS_INPUTS_FILE     object files and static libraries .NET for iOS links, one per line
@@ -155,6 +155,14 @@ for constant in ${WATCHIOUS_HOST_CONSTANTS:-}; do
     CONSTANT_FLAGS+=(-D "$constant")
 done
 
+# For complete-watch-app.sh. The host itself has none, but an optional package and an app's own Swift can have them.
+. "$WATCHIOUS_TOOLS_DIR/app-intents.sh"
+APP_INTENTS_FLAGS=()
+HAS_APP_INTENTS=false
+if uses_app_intents "${EXTRA_SWIFT[@]+"${EXTRA_SWIFT[@]}"}"; then
+    HAS_APP_INTENTS=true
+fi
+
 # The host compiles only when something it is made of changed, which a change of the app's C# is not: this takes
 # longer than the rest of the link. -g is for crash reports: .NET for iOS moves the debug information into the app's .dSYM.
 SWIFT_FLAGS=("${DEBUG_FLAGS[@]+"${DEBUG_FLAGS[@]}"}" "${PERMISSION_FLAGS[@]+"${PERMISSION_FLAGS[@]}"}"
@@ -165,7 +173,7 @@ HOST_KEY="$({
     printf '%s\n' "$SDK_ROOT" "$TARGET_TRIPLE" "${SWIFT_FLAGS[@]+"${SWIFT_FLAGS[@]}"}"
     xcrun --sdk "$WATCHIOUS_SDK_NAME" --show-sdk-build-version
     xcrun --sdk "$WATCHIOUS_SDK_NAME" swiftc --version 2>&1
-    shasum "$0" "${HOST_SOURCES[@]}"
+    shasum "$0" "$WATCHIOUS_TOOLS_DIR/app-intents.sh" "${HOST_SOURCES[@]}"
 } | shasum)"
 if [ "$(cat "$HOST_OBJECT_DIR/key" 2>/dev/null || true)" != "$HOST_KEY" ]; then
     echo "Watchious: compiling the watch app's SwiftUI host. Later builds use it again until its sources, its settings or Xcode change."
@@ -175,6 +183,9 @@ if [ "$(cat "$HOST_OBJECT_DIR/key" 2>/dev/null || true)" != "$HOST_KEY" ]; then
         xcrun --sdk "$WATCHIOUS_SDK_NAME" clang -target "$TARGET_TRIPLE" -O2 -g -I "$WATCHIOUS_HOST_DIR" -c "$source" \
             -o "$HOST_OBJECT_DIR/c/$(basename "${source%.c}").o"
     done
+    if [ "$HAS_APP_INTENTS" = true ]; then
+        prepare_app_intents "$HOST_OBJECT_DIR/app-intents"
+    fi
     # .NET for iOS's generated main.arm64.o defines an iPhone main(); the SwiftUI host gets its own entry point name.
     # With threads, swiftc writes an object file per source into the current directory.
     (
@@ -185,11 +196,16 @@ if [ "$(cat "$HOST_OBJECT_DIR/key" 2>/dev/null || true)" != "$HOST_KEY" ]; then
             -O -g \
             -whole-module-optimization -num-threads "$(sysctl -n hw.activecpu)" \
             "${SWIFT_FLAGS[@]+"${SWIFT_FLAGS[@]}"}" \
+            "${APP_INTENTS_FLAGS[@]+"${APP_INTENTS_FLAGS[@]}"}" \
             -import-objc-header "$WATCHIOUS_HOST_DIR/Watchious.h" \
             -Xfrontend -entry-point-function-name -Xfrontend watchious_main \
             "$WATCHIOUS_HOST_DIR"/*.swift \
             "${EXTRA_SWIFT[@]+"${EXTRA_SWIFT[@]}"}"
     )
+    if [ "$HAS_APP_INTENTS" = true ]; then
+        # main is the name that swiftc gives a module without one.
+        extract_app_intents "$HOST_OBJECT_DIR/app-intents" main "$WATCHIOUS_HOST_DIR"/*.swift "${EXTRA_SWIFT[@]}"
+    fi
     # Last, so that a compile that fails or is stopped runs again.
     printf '%s\n' "$HOST_KEY" > "$HOST_OBJECT_DIR/key"
 fi

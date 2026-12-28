@@ -13,6 +13,7 @@ updates:
   - package-ecosystem: nuget
     directories:
       - /src/Watchious.ActivityRecognition
+      - /src/Watchious.AppIntents
       - /src/Watchious.Audio
       - /src/Watchious.Authentication
       - /src/Watchious.FoundationModels

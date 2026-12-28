@@ -43,7 +43,7 @@ else
     OUT="$(cd "$OUT" && pwd)"
 fi
 
-PROJECTS=(Core Controls Essentials Preview Hosts.watchOS Hosts.WearOS Messaging Health Push Glance ActivityRecognition Maps Bluetooth Audio Media FoundationModels InAppBilling Authentication Controls.Maps Testing Sdk Templates)
+PROJECTS=(Core Controls Essentials Preview Hosts.watchOS Hosts.WearOS Messaging Health Push Glance ActivityRecognition Maps Bluetooth Audio Media FoundationModels InAppBilling Authentication AppIntents Controls.Maps Testing Sdk Templates)
 
 # The list must match the projects that opt in to packing: a new packable project left out of it would not ship with
 # the others, and nothing after this would notice, since only the listed projects are packed.

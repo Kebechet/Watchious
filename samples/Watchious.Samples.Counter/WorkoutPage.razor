@@ -55,7 +55,7 @@
 </List>
 
 @code {
-    private static readonly HealthPermissionDto[] Permissions =
+    internal static readonly HealthPermissionDto[] Permissions =
     [
         new() { HealthDataType = HealthDataType.HeartRate, PermissionType = PermissionType.Read },
         new() { HealthDataType = HealthDataType.ExerciseSession, PermissionType = PermissionType.Write },

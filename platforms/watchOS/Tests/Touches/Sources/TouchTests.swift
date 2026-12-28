@@ -1,10 +1,13 @@
+import AppIntentsTesting
 import XCTest
 
 // Real touches and turns of the crown in the Counter sample on the watch simulator. .github/scripts/watchos-touches.sh runs them
 // against a Debug build, which can open a page by its route.
 @MainActor
 final class TouchTests: XCTestCase {
-    private let app = XCUIApplication(bundleIdentifier: "com.kebechet.watchious.counter.watchkitapp")
+    private static let appId = "com.kebechet.watchious.counter.watchkitapp"
+
+    private let app = XCUIApplication(bundleIdentifier: appId)
 
     // Neither this nor tearDown may be async: a failure would then end the test runner, which doesn't try the test again
     // (https://developer.apple.com/forums/thread/809989).
@@ -320,6 +323,37 @@ final class TouchTests: XCTestCase {
         takePicture("scrolled")
 
         XCTAssertTrue(control("Easy run").waitForExistence(timeout: 5))
+    }
+
+    // As Siri and the Shortcuts app do it, which don't show the app for this one.
+    func testTheWatchRunsAnIntentOfTheOpenAndOfTheClosedApp() throws {
+        open("/", until: "Count: ")
+        let before = try count()
+        runIntent("add_tap")
+        waitUntil { (try? count()) == before + 1 }
+
+        app.terminate()
+        runIntent("add_tap")
+        XCTAssertNotEqual(app.state, .runningForeground)
+        open("/", until: "Count: ")
+        XCTAssertEqual(try count(), before + 2)
+    }
+
+    private func count() throws -> Int {
+        try XCTUnwrap(Int(control("Count: ").label.dropFirst("Count: ".count)))
+    }
+
+    private func runIntent(_ id: String) {
+        let ran = expectation(description: "\(id) ran")
+        Task {
+            do {
+                try await IntentDefinitions(bundleIdentifier: Self.appId).intents[id].makeIntent().run()
+            } catch {
+                XCTFail("\(id): \(error)")
+            }
+            ran.fulfill()
+        }
+        wait(for: [ran], timeout: 40)
     }
 
     // Until the page shows the text, or any.

@@ -422,6 +422,7 @@ internal sealed class LiveSession : IAsyncDisposable
     {
         _run.Notifications.ShowAgain();
         _run.WatchFace.ShowAgain();
+        _run.Shortcuts.ShowAgain();
     }
 
     // The messages after the received sequence number: first those the live host may have lost, then what the app sent

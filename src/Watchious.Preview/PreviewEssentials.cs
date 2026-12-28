@@ -63,6 +63,8 @@ internal static class PreviewEssentials
         services.AddSingleton<ISimulatedPhone>(provider => provider.GetRequiredService<SimulatedPhone>());
         services.AddSingleton(new SimulatedWatchFace(watch));
         services.AddSingleton<ISimulatedWatchFace>(provider => provider.GetRequiredService<SimulatedWatchFace>());
+        services.AddSingleton(new SimulatedShortcuts(watch));
+        services.AddSingleton<ISimulatedShortcuts>(provider => provider.GetRequiredService<SimulatedShortcuts>());
         services.AddSingleton<IGeolocation>(provider => new PreviewGeolocation(
             watch,
             Movement(provider),

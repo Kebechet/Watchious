@@ -1,17 +1,15 @@
 @page "/"
-@using Watchious.Glance
-@inject IComplications Complications
-@inject IGlanceCards Cards
+@implements IDisposable
 @inject INavigation Navigation
-@inject IPreferences Preferences
 @inject IStringLocalizer<Strings> Texts
+@inject Taps Taps
 
 <ScrollView>
     <VStack Spacing="8">
         <Label Style="TextStyle.Title">Watchious</Label>
         <Label>@Texts["Count", count]</Label>
-        <Button Text="+1" OnClick="IncrementAsync" />
-        <Toggle Text="@Texts["WarmUp"]" @bind-IsOn="isWarmup" />
+        <Button Text="+1" OnClick="Taps.AddAsync" />
+        <Toggle Text="@Texts["WarmUp"]" @bind-IsOn="isWarmup" @bind-IsOn:after="KeepWarmup" />
         @if (isWarmup)
         {
             <Label Style="TextStyle.Caption">@Texts["WarmUpSet"]</Label>
@@ -64,24 +62,35 @@
     private int count;
     private bool isWarmup;
 
-    // Keeps the count when the watch ends the process, but not when the user closes the app. The warm-up isn't kept at all.
+    // Keeps the warm-up when the watch ends the process, but not when the user closes the app. The count is always kept (Taps.cs).
     [CascadingParameter]
     public IPageState State { get; set; } = default!;
 
     protected override void OnInitialized()
     {
-        count = State.Get("count", TapsComplication.Load(Preferences));
+        count = Taps.Count;
+        isWarmup = State.Get("warm-up", false);
         CounterWidget.Show(count);
+        Taps.Changed += OnTapsChanged;
     }
 
-    private async Task IncrementAsync()
+    public void Dispose()
     {
-        count++;
-        State.Set("count", count);
-        CounterWidget.Show(count);
-        TapsComplication.Save(Preferences, count);
-        await Complications.UpdateAsync(TapsComplication.Id);
-        await Cards.UpdateAsync(TodayCard.Id);
+        Taps.Changed -= OnTapsChanged;
+    }
+
+    private void OnTapsChanged(object? sender, EventArgs args)
+    {
+        _ = InvokeAsync(() =>
+        {
+            count = Taps.Count;
+            StateHasChanged();
+        });
+    }
+
+    private void KeepWarmup()
+    {
+        State.Set("warm-up", isWarmup);
     }
 
     private Task ShowSummaryAsync()

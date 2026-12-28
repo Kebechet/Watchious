@@ -24,6 +24,7 @@ Watch faces are planned.
 | Downloads and uploads that outlive the app | **C#:** `IBackgroundTransfers` | **C#:** the same | |
 | Running on with the wrist down | **C#:** `IRuntimeSession`, the [location](../README.md#location), or a workout of [`Kebechet.Watchious.Health`](../README.md#phone-messaging-health-and-push-notifications) | **C#:** the same | |
 | Alarm | **C#:** `IRuntimeSession` with `SmartAlarm` | **C#:** the same | |
+| Siri, the Shortcuts app and the Action button | **C#:** [`Kebechet.Watchious.AppIntents`](#siri-and-shortcuts) | **No way yet:** its counterpart, [AppFunctions](https://developer.android.com/ai/appfunctions), is an experimental preview | |
 | A link that opens a page | **C#:** [routes](../README.md#opening-a-page-from-outside-the-app) | **C#:** the same | |
 | Any other callback of the system | **Own code:** a [host extension](../README.md#system-callbacks-for-your-own-package) in Swift | **Own code:** a `[Service]` or `[BroadcastReceiver]` in C#, or a host extension | |
 
@@ -53,6 +54,7 @@ and what is left for the app:
 | Links of the app's own scheme | `<WatchiousUrlScheme>myapp</WatchiousUrlScheme>`, and an `[IntentFilter]` on the `MainActivity` | `CFBundleURLTypes` | the intent filter |
 | Links to a website | an `[IntentFilter]` with `AutoVerify = true` on the `MainActivity`, `com.apple.developer.associated-domains` in `Platforms/watchOS/Entitlements.plist`, and a file on the website for each ([Apple](https://developer.apple.com/documentation/bundleresources/entitlements/com.apple.developer.associated-domains), [Google](https://developer.android.com/training/app-links)) | the entitlement | the intent filter |
 | A complication, a card | the package, and a `<WatchiousComplication>` or a `<WatchiousGlanceCard>` | an extension in `PlugIns`, and `com.apple.security.application-groups` for it and the app | a service in a process of its own |
+| Siri and Shortcuts | the package, and a `<WatchiousAppIntent>` | the Swift for it, and `Metadata.appintents` in the app | nothing: a Wear OS watch doesn't have them |
 | A Tile of your own, an ongoing activity | the attributes in the examples below | | the service |
 | A widget of your own in Swift | `<WatchiousWatchOSExtension Include="Platforms/watchOS/Widgets" />`, and an App Group in two `Entitlements.plist` | the extension in `PlugIns`, and `com.apple.security.application-groups` for both | |
 
@@ -389,6 +391,111 @@ To see a change, nobody has to build the app, install it and edit the watch face
 4. **What a watch really has** the [inspector](../README.md#preview-inspector-and-live-mode) shows: the entries that the app on it has
    stored, with the times. "Update all" asks the app's classes again.
 
+## Siri and Shortcuts
+
+"Add steps in MyWatchApp" can do something with the app without a look at it. With
+[`Kebechet.Watchious.AppIntents`](https://www.nuget.org/packages/Kebechet.Watchious.AppIntents), Siri, the Shortcuts app and the
+Action button of an Apple Watch run the app's C#, also while the app is closed. Apple calls it an
+[App Intent](https://developer.apple.com/documentation/appintents). A watch lists an app's intents without starting the app, so their
+names are in the app's project:
+
+```xml
+<ItemGroup>
+  <PackageReference Include="Kebechet.Watchious.AppIntents" Version="$(WatchiousVersion)" />
+  <WatchiousAppIntent Include="add_steps" Title="Add 100 steps" Description="Adds 100 steps to today's."
+                      Phrases="Add steps in {app};Add 100 steps in {app}" Icon="Walk" />
+  <WatchiousAppIntent Include="show_week" Title="Show the week" Phrases="Show my week in {app}" Icon="Calendar" OpensApp="true" />
+</ItemGroup>
+```
+
+What it does is a class of the app. This one uses the `Steps` [from above](#complications):
+
+```csharp
+using Watchious.AppIntents;
+using Watchious.Glance;
+
+namespace MyWatchApp;
+
+public sealed class AddSteps(Steps steps, IComplications complications) : IAppIntent
+{
+    public async Task<AppIntentResult> PerformAsync(CancellationToken cancellationToken)
+    {
+        steps.Today += 100;
+        await complications.UpdateAsync("steps");
+        return new AppIntentResult($"That makes {steps.Today:N0} steps today.");
+    }
+}
+```
+
+One with `OpensApp="true"` brings the app to the screen first, and can open a page:
+
+```csharp
+using Watchious.AppIntents;
+
+namespace MyWatchApp;
+
+public sealed class ShowWeek : IAppIntent
+{
+    public Task<AppIntentResult> PerformAsync(CancellationToken cancellationToken)
+    {
+        return Task.FromResult(new AppIntentResult { Route = "/week" });
+    }
+}
+```
+
+`WatchiousProgram.cs` registers them, with the ids from the project:
+
+```csharp
+using Watchious.AppIntents;
+
+builder.AddAppIntent<AddSteps>("add_steps");
+builder.AddAppIntent<ShowWeek>("show_week");
+```
+
+### What the user sees and says
+
+- **`Title`** is its name in the Shortcuts app, and `Description` says there what it does.
+- **`Phrases`**, separated by `;`, are what the user says to Siri, and `{app}` is the app's name, which each has to have once. The app's
+  shortcuts are there as soon as it is installed, without a start of the app. An intent without `Phrases` is only an action in the Shortcuts
+  app, with which the user makes shortcuts. ⚠️ An app can have
+  [ten with phrases](https://developer.apple.com/design/human-interface-guidelines/app-shortcuts) at the most.
+- **`Icon`** is one of `Watchious.Controls.Icon`, and `AppleSymbol` any other [SF Symbol](https://developer.apple.com/sf-symbols/). One with
+  `Phrases` needs it.
+- **What Siri says** is the `Dialog` of the `AppIntentResult`, in the user's language and complete: the user may not look at the watch. When
+  it can't be done, throw an `AppIntentException` with what the user should hear. Any other exception goes to the app's
+  [error handler](../README.md#errors), and Siri says only that something went wrong.
+
+In [another language of the app](../README.md#localization) the project has the texts once more. Each phrase translates the one in the
+same place:
+
+```xml
+<WatchiousAppIntent Include="add_steps" Language="de" Title="100 Schritte dazu" Phrases="Schritte in {app} dazu;100 Schritte in {app} dazu" />
+```
+
+### While it runs
+
+The watch starts a closed app for it, with all of its services. Each run has a scope of its own, and its class is created anew. It doesn't
+run on the thread that draws the pages, so a page that shows the same data updates itself through `InvokeAsync`, as after any other
+event.
+
+⚠️ The watch gives it [30 seconds](https://developer.apple.com/documentation/appintents/longrunningintent). One without `OpensApp` runs in the
+background and ends then. With `OpensApp` the C# goes on, but the watch takes the intent for failed. That happens when the user is slow to
+answer a question, such as the one for a permission.
+
+### Trying it
+
+- **The preview** and [live mode](../README.md#preview-inspector-and-live-mode) of an Apple Watch have a part "Siri and Shortcuts" beside the
+  watch: a click runs the C#, and below it stands what Siri would say. ⚠️ Live mode's app on the watch has no intents.
+- **On an Apple Watch**, install the app and open the Shortcuts app, or say a phrase to Siri.
+- **In a test**, create the class and call its `PerformAsync`.
+
+### What it can't do
+
+- **Ask for a value**, such as "Add 300 steps". Write such an intent in Swift, in a file of `Platforms/watchOS`: the build makes for it what
+  the watch reads, as it does for Watchious's own. ⚠️ An app has only one `AppShortcutsProvider`, so with one in the app's Swift no
+  `<WatchiousAppIntent>` can have `Phrases`.
+- **Run on Wear OS.** Nobody runs the classes there, and the items do nothing.
+
 ## Wear OS: Tiles of your own and ongoing activities in C#
 
 A `[Service]` in `Platforms/WearOS` gets into the manifest by its attributes, as in every .NET for Android app. Android starts
@@ -683,8 +790,8 @@ A page then writes `StepsWidget.Show(Steps.Today)` between `#if WATCHOS` and `#e
   both App IDs. The build finds the profile on the Mac as it does the app's
   ([signing](../README.md#signing-for-an-apple-watch)). `WatchiousExtensionProvision` names one instead, and with
   `WatchiousAutomaticProvisioning=true` Xcode makes it.
-- ⚠️ **No App Intents:** a button in a widget and a widget that the user configures need metadata that only Xcode's own build
-  writes. Build such an extension in Xcode, and name its `.appex` instead of the folder, with its `Entitlements`.
+- **A button in a widget, and a widget that the user configures,** need an [App Intent](https://developer.apple.com/documentation/appintents) in
+  the Swift. The build makes the metadata that the watch reads of it.
 - The preview and [live mode](../README.md#preview-inspector-and-live-mode) don't show it. In the simulator, press the crown and
   turn it to see the Smart Stack.
 
