@@ -148,6 +148,8 @@
       <_WatchiousDeclarationLine Include="@(WatchiousEntitlement->'entitlement%09%(Identity)%09%(Value)')" />
       <_WatchiousDeclarationLine Include="@(WatchiousBackgroundMode->'background-mode%09%(Identity)%09')" />
       <_WatchiousDeclarationLine Include="@(WatchiousAppGroup->'app-group%09%(Identity)%09')" />
+      <_WatchiousDeclarationLine Condition="'$(WatchiousLiveActivityRoute)' != ''" Include="live-activity-route%09$([MSBuild]::Escape('$(WatchiousLiveActivityRoute)'))%09" />
+      <_WatchiousDeclarationLine Include="@(WatchiousLiveActivity->'live-activity%09%(Identity)%09')" />
       <_WatchiousDeclarationLine Include="@(WatchiousRequiredUsageDescription->'required-usage%09%(Identity)%09%(RequiredBy)')" />
       <_WatchiousDeclarationLine Include="@(WatchiousRequiredEntitlement->'required-entitlement%09%(Identity)%09%(RequiredBy)')" />
     </ItemGroup>

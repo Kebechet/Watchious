@@ -67,6 +67,39 @@ public sealed class InfoPlistTests : IDisposable
         Read("Entitlements.plist").ShouldContain("<key>com.apple.developer.healthkit</key>\n\t<true/>");
     }
 
+    // Without a type, a tap on any Live Activity of the iPhone app opens the watch app.
+    [Fact]
+    public async Task LiveActivities_OpenTheAppWithThePageOfTheProject()
+    {
+        // Act
+        await RunAsync("title\t\tCounter", "live-activity-route\t/workout\t");
+
+        // Assert
+        Read("Info.plist").ShouldContain("<key>WKSupportsLiveActivityLaunchAttributeTypes</key>\n\t<array/>");
+        Read("Info.plist").ShouldContain("<key>WatchiousLiveActivityRoute</key>\n\t<string>/workout</string>");
+    }
+
+    [Fact]
+    public async Task LiveActivity_OfOneType_IsNamedOnce()
+    {
+        // Act
+        await RunAsync("title\t\tCounter", "live-activity-route\t/workout\t", "live-activity\tRunAttributes\t", "live-activity\tRunAttributes\t", "live-activity\tRestAttributes\t");
+
+        // Assert
+        Read("Info.plist").ShouldContain(
+            "<key>WKSupportsLiveActivityLaunchAttributeTypes</key>\n\t<array>\n\t\t<string>RunAttributes</string>\n\t\t<string>RestAttributes</string>\n\t</array>");
+    }
+
+    [Fact]
+    public async Task AppWithoutLiveActivities_SaysNothingOfThem()
+    {
+        // Act
+        await RunAsync("title\t\tCounter");
+
+        // Assert
+        Read("Info.plist").ShouldNotContain("LiveActivity");
+    }
+
     private Task RunAsync(params string[] declarations)
     {
         return RunAsync(declarations, ownInfoPlist: "");

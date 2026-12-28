@@ -16,7 +16,7 @@ Watch faces are planned.
 | Wear Widget on Wear OS 7 | Apple has none | **No way yet** in C#: [Wear Widgets](https://developer.android.com/training/wearables/widgets) are written in Kotlin, and nuget.org has no binding. A Tile still works there | |
 | Watch face | Apple allows none | **No way yet:** a face is an app of its own without code, in the [Watch Face Format](https://developer.android.com/training/wearables/wff) | https://github.com/Kebechet/Watchious/issues/80 |
 | Something that goes on: the icon on the watch face | A workout or a [session](../README.md#watch-apis) keeps the app itself on the screen | **C#:** workouts and `IRuntimeSession` show an ongoing activity. **Own code** for any other ([example](#an-ongoing-activity-on-wear-os)) | |
-| Live Activity | The watch shows those of the iPhone app by itself. watchOS has no API to start one | Live Updates on Wear OS 7: **own code**, not tried with Watchious | |
+| Live Activity | The watch shows those of the iPhone app by itself, and [a tap can open the watch app](#live-activities-of-the-iphone-app). watchOS has no API to start one | Live Updates on Wear OS 7: **own code**, not tried with Watchious | |
 | Notification, now or at a time | **C#:** `ILocalNotifications` | **C#:** the same | |
 | Buttons and answers on a notification | **C#:** `ConfigureNotifications` and `INotificationHandler` | **C#:** the same | |
 | A notification that looks different | **C#:** [a `NotificationView`](../README.md#watch-apis) for each category | **No way yet:** Wear OS draws them all itself | |
@@ -58,6 +58,7 @@ and what is left for the app:
 | A complication, a card | the package, and a `<WatchiousComplication>` or a `<WatchiousGlanceCard>` | an extension in `PlugIns`, and `com.apple.security.application-groups` for it and the app | a service in a process of its own |
 | Siri and Shortcuts | the package, and a `<WatchiousAppIntent>` | the Swift for it, and `Metadata.appintents` in the app | nothing: a Wear OS watch doesn't have them |
 | A control in the Control Center | the package `Kebechet.Watchious.Glance`, and a `<WatchiousControlWidget>` | the same extension as a complication, with `Metadata.appintents` in it and in the app | nothing: a Wear OS watch doesn't have them |
+| A tap on the iPhone app's Live Activity ([more](#live-activities-of-the-iphone-app)) | `<WatchiousLiveActivityRoute>/workout</WatchiousLiveActivityRoute>` | `WKSupportsLiveActivityLaunchAttributeTypes` | nothing |
 | A Tile of your own, an ongoing activity | the attributes in the examples below | | the service |
 | A widget of your own in Swift | `<WatchiousWatchOSExtension Include="Platforms/watchOS/Widgets" />`, and an App Group in two `Entitlements.plist` | the extension in `PlugIns`, and `com.apple.security.application-groups` for both | |
 
@@ -658,6 +659,30 @@ builder.AddControlToggle<RemindersToggle>("reminders");
 
 A control can't ask the user for a value, nor show a text of the app's, such as a number. Write such a one in Swift, in
 [an extension of your own](#a-widget-of-your-own-on-an-apple-watch). On Wear OS the items do nothing.
+
+## Live Activities of the iPhone app
+
+An Apple Watch shows the Live Activities of your iPhone app in the Smart Stack without any code in the watch app. A tap on one offers to open
+the iPhone app. Name a page in the watch app's project, and the tap opens this page of the watch app instead:
+
+```xml
+<PropertyGroup>
+  <WatchiousLiveActivityRoute>/workout</WatchiousLiveActivityRoute>
+</PropertyGroup>
+```
+
+- The watch app has to be the iPhone app's companion (`WatchiousCompanionAppBundleIdentifier`,
+  [With an iPhone app](shipping.md#with-an-iphone-app)).
+- **Only some of them.** Without more, this is for all Live Activities of the iPhone app. To limit it, name the Swift types that conform to
+  `ActivityAttributes`: `<WatchiousLiveActivity Include="RunAttributes" />`.
+- **Another page for each.** The watch app isn't told which Live Activity it was. One that has a link opens the link's page
+  ([routes](../README.md#opening-a-page-from-outside-the-app)): in the iPhone app's widget extension, `.widgetURL(URL(string: "myapp://run/7"))`.
+- **Its look** comes from the iPhone app's widget extension too. The watch takes the small parts of the Dynamic Island, unless the extension
+  has a layout for it: `.supplementalActivityFamilies([.small])`
+  ([Apple](https://developer.apple.com/documentation/activitykit/creating-custom-views-for-live-activities)).
+- ⚠️ A watch app can't start a Live Activity. It can ask the iPhone app to do it, with a
+  [message](../README.md#phone-messaging-health-and-push-notifications).
+- ⚠️ Nobody has tried the tap with Watchious yet: it takes a real iPhone and watch.
 
 ## Wear OS: Tiles of your own and ongoing activities in C#
 

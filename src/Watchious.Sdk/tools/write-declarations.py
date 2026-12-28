@@ -99,6 +99,15 @@ def main():
             groups = entitlements.setdefault("com.apple.security.application-groups", [])
             if name not in groups:
                 groups.append(name)
+        # An empty list is for all of the iPhone app's Live Activities:
+        # https://developer.apple.com/documentation/bundleresources/information-property-list/wksupportsliveactivitylaunchattributetypes
+        elif kind == "live-activity-route":
+            info.setdefault("WKSupportsLiveActivityLaunchAttributeTypes", [])
+            info.setdefault("WatchiousLiveActivityRoute", name)
+        elif kind == "live-activity":
+            types = info.setdefault("WKSupportsLiveActivityLaunchAttributeTypes", [])
+            if name not in types:
+                types.append(name)
         elif kind == "required-usage" and usage_keys.get(name, name) not in info:
             missing.setdefault(value, []).append(f'<WatchiousUsageDescription Include="{name}" Text="..." />')
         elif kind == "required-entitlement" and entitlement_keys.get(name, name) not in entitlements:
