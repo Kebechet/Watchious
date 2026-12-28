@@ -1,0 +1,41 @@
+@page "/probe"
+@using Watchious.Authentication
+@inherits PageBase
+@inject IAppleSignInAuthenticator Apple
+
+<VStack Spacing="4">
+    <AppleSignInButton OnClick="AskAsync" />
+    <AppleSignInButton OnClick="AskAsync" Style="AppleSignInButtonStyle.White" />
+    <Button Text="Sign in" />
+    <Label Style="TextStyle.Caption">@text</Label>
+</VStack>
+
+@code {
+    private string text = "PROBE ";
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            text += "state " + await Apple.GetCredentialStateAsync("001234.nobody.5678", default);
+        }
+        catch (Exception exception)
+        {
+            text += "state " + exception.GetType().Name + " " + exception.Message;
+        }
+    }
+
+    private async Task AskAsync()
+    {
+        text += " | asks";
+        try
+        {
+            var answer = await Apple.AuthenticateAsync(new AppleSignInOptions { IncludeFullNameScope = true, IncludeEmailScope = true, Nonce = "n" }, default);
+            text += " | user " + answer.UserId.Length;
+        }
+        catch (Exception exception)
+        {
+            text += " | " + exception.GetType().Name + " " + exception.Message;
+        }
+    }
+}

@@ -30,6 +30,9 @@ for _ in $(seq 30); do
     sleep 1
 done
 xcrun simctl install "$watch" "$app"
+xcrun simctl spawn "$watch" log stream --style compact --predicate '((process CONTAINS "Watchious" OR process CONTAINS "Counter") AND (subsystem CONTAINS "watchious" OR messageType == error OR messageType == fault)) OR subsystem CONTAINS[c] "AuthenticationServices" OR subsystem CONTAINS[c] "SafariShared" OR subsystem CONTAINS[c] "authkit"' > "$2/touchlog.txt" 2>&1 &
+python3 "$root/.github/scripts/zz-signin.py" > "$work/server.txt" 2>&1 &
+(for _ in $(seq 200); do date; xcrun simctl spawn "$watch" launchctl list | grep -i "UIKitApplication\|safari\|web" ; sleep 5; done) > "$work/processes.txt" 2>&1 &
 
 # xcodebuild refuses a result that is there already.
 results="$work/$(date +%s).xcresult"
