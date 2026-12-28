@@ -191,7 +191,7 @@ enum WatchiousAuthenticationViews: WatchiousNativeViewSource {
     static func register() {
         WatchiousNativeViews.register("Watchious.AppleSignInButton") { view in
             WatchiousAppleSignInButton(view: view)
-                // VoiceOver would say the name of the method that the button calls. The host adds the Description.
+                // One element, to which the host adds the Description. WatchKit names its button after the method that it calls.
                 .accessibilityElement(children: .ignore)
                 .accessibilityAddTraits(.isButton)
                 .accessibilityAction { view.dispatch("clicked") }
@@ -226,5 +226,6 @@ struct WatchiousAppleSignInButton: WKInterfaceObjectRepresentable {
 
     func updateWKInterfaceObject(_ button: WKInterfaceAuthorizationAppleIDButton, context: Context) {
         context.coordinator.view = view
+        button.setAccessibilityLabel(view.attribute("Description"))
     }
 }

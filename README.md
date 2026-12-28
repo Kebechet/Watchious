@@ -2749,7 +2749,9 @@ account.
   sign-in.
 - The user can end the app's access in the settings. At the start of the app ask `GetCredentialStateAsync` with the `UserId`
   that you kept, and sign the user out when it says `Revoked` or `NotFound`. `CredentialRevoked` tells it while the app runs.
-- ⚠️ A real Apple Watch needs the capability Sign in with Apple on the watch app's App ID.
+- ⚠️ A real Apple Watch needs the capability Sign in with Apple on the watch app's App ID, an Apple account and a passcode. When something is
+  missing, the watch itself tells the user, and the app gets an `InvalidOperationException` after that. An error shown by the app would be the
+  second one.
 - An app that offers the account of Google, Facebook or the like needs Sign in with Apple or another login that keeps the user's
   data as private ([App Review Guidelines, 4.8](https://developer.apple.com/app-store/review/guidelines/#login-services)).
 
@@ -2757,8 +2759,8 @@ account.
 [Credential Manager](https://developer.android.com/training/wearables/apps/auth-wear):
 
 - `CredentialAnswer.Status` is `Chosen`, `Cancelled` or `NothingSaved`. ⚠️ Go on with another way to sign in after the last two. A watch
-  can't save a new password or passkey, and many users have none there: Wear OS then shows an empty "Choose a sign in", and its "Dismiss" is
-  `Cancelled` too.
+  can't save a new password or passkey, and many users have none there. A watch may then still show an empty "Choose a sign in", and its
+  "Dismiss" is `Cancelled` too.
 - A password (`IncludePasswords`) or a passkey (`PasskeyRequestJson`, the request from your server) belongs to a website. ⚠️ The
   website has to name the app in its `assetlinks.json`, and for passwords the app has to name the website, or the watch finds
   nothing ([Digital Asset Links](https://developer.android.com/identity/credential-manager/prerequisites#configure-digital-asset-links)):

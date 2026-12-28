@@ -32,7 +32,7 @@ public interface IAppleSignInAuthenticator
     /// <exception cref="TaskCanceledException">The user said no, or the app cancelled.</exception>
     /// <exception cref="FeatureNotSupportedException">It's no Apple Watch.</exception>
     /// <exception cref="InvalidOperationException">
-    /// The watch can't do it, such as without an Apple account, or because the app lacks the entitlement: the message has Apple's reason.
+    /// The watch can't do it, such as without an Apple account or a passcode, or because the app lacks the entitlement: the message has Apple's reason.
     /// Or Apple's screen is still open for a sign-in with other options.
     /// </exception>
     Task<AppleSignInResult> AuthenticateAsync(AppleSignInOptions? options = null, CancellationToken cancellationToken = default);

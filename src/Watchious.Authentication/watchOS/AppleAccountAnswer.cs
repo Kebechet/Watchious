@@ -23,7 +23,7 @@ internal sealed record AppleAccountAnswer(AppleUser? User, AppleCredentialState 
             // Apple's own message is as short as "The operation couldn't be completed" for the first two reasons.
             throw new InvalidOperationException(
                 $"Sign in with Apple failed ({answer.Error}: {answer.Message}). It needs <WatchiousEntitlement Include=\"SignInWithApple\" /> "
-                + "in the app's project, the capability on the App ID, and a watch with an Apple account.");
+                + "in the app's project, the capability on the App ID, and a watch with an Apple account and a passcode.");
         }
 
         return answer;
