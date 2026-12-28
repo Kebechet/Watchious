@@ -624,6 +624,7 @@ add_to_project "$WORK_ABS/MyWatchApp/MyWatchApp.csproj" '
     <PackageReference Include="Kebechet.Watchious.Controls.Maps" Version="$(WatchiousVersion)" />
     <PackageReference Include="Kebechet.Watchious.Maps" Version="$(WatchiousVersion)" />
     <PackageReference Include="Kebechet.Watchious.Media" Version="$(WatchiousVersion)" />
+    <PackageReference Include="Kebechet.Watchious.FoundationModels" Version="$(WatchiousVersion)" />
     <PackageReference Include="Kebechet.Watchious.Messaging" Version="$(WatchiousVersion)" />
     <PackageReference Include="Kebechet.Watchious.Push" Version="$(WatchiousVersion)" />
   </ItemGroup>'
@@ -634,7 +635,7 @@ done
 page_program="$WORK_ABS/MyWatchApp/WatchiousProgram.cs"
 { page_block csharp 'AddComplication<StepsComplication>'; page_block csharp 'AddGlanceCard<StepsCard>'
     page_block csharp 'AddPushHandler<DepartureFromAfar>'
-    printf 'using Watchious.ActivityRecognition;\nusing Watchious.Audio;\nusing Watchious.Bluetooth;\nusing Watchious.Maps;\nusing Watchious.Media;\nbuilder.Services.AddActivityRecognition();\nbuilder.Services.AddAudio();\nbuilder.Services.AddBluetooth();\nbuilder.Services.AddMaps();\nbuilder.Services.AddMediaPlayer();\n'; } > "$WORK_ABS/registration.txt"
+    printf 'using Watchious.ActivityRecognition;\nusing Watchious.Audio;\nusing Watchious.Bluetooth;\nusing Watchious.FoundationModels;\nusing Watchious.Maps;\nusing Watchious.Media;\nbuilder.Services.AddActivityRecognition();\nbuilder.Services.AddAudio();\nbuilder.Services.AddBluetooth();\nbuilder.Services.AddMaps();\nbuilder.Services.AddMediaPlayer();\nbuilder.Services.AddPrivateCloudCompute();\n'; } > "$WORK_ABS/registration.txt"
 awk -v registration="$WORK_ABS/registration.txt" 'BEGIN { while ((getline line < registration) > 0) if (line ~ /^using /) print line; else if (line != "") lines = lines "        " line "\n" }
      { print }
      /builder\.UseWatchiousApp</ { printf "%s", lines }' "$page_program" > "$page_program.new"
@@ -667,7 +668,7 @@ EOF_PAGE
 run optional-restore "$DOTNET" restore "$WORK/MyWatchApp/MyWatchApp.csproj" -nologo
 "$DOTNET" msbuild "$WORK/MyWatchApp/MyWatchApp.csproj" -nologo -getItem:WatchiousWatchOSHostSource -p:TargetFramework=$FRAMEWORK | tr -d '\r' | tr -s '\\/' '/' \
     > "$LOGS/optional-host-sources.json"
-for package in ActivityRecognition Audio Bluetooth Maps Media; do
+for package in ActivityRecognition Audio Bluetooth FoundationModels Maps Media; do
     grep -qiE "kebechet\.watchious\.$package/$VERSION_LOWER/.*$package\.swift" "$LOGS/optional-host-sources.json" \
         || fail "Kebechet.Watchious.$package added no $package.swift to WatchiousWatchOSHostSource (is its build/ targets file named after the package?)."
 done
@@ -692,7 +693,7 @@ add_to_project "$WORK_ABS/MyWatchApp/MyWatchApp.csproj" '
     <WatchiousUsageDescription Include="Microphone" Text="Records your memos." />
     <WatchiousUsageDescription Include="Motion" Text="Shows whether you walk or run." />
   </ItemGroup>'
-echo "== ActivityRecognition, Audio, Bluetooth, Maps, Media and Controls.Maps add their Swift to the watchOS host"
+echo "== ActivityRecognition, Audio, Bluetooth, FoundationModels, Maps, Media and Controls.Maps add their Swift to the watchOS host"
 if [ "$WATCHOS" != true ]; then
     link_tool="$(property "$APP2" AndroidLinkTool -p:TargetFramework=$FRAMEWORK-android -p:Configuration=Release)"
     [ "$link_tool" = "r8" ] || fail "a Release build for Wear OS doesn't use R8 (AndroidLinkTool='$link_tool')."

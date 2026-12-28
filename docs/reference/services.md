@@ -27,6 +27,7 @@ An app gets them from dependency injection, in a page with `@inject`.
 | `IPhoneMessaging`, `IPhoneFileTransfer` | WatchConnectivity | the Wearable Data Layer |
 | `IActivityRecognition` | Core Motion: `CMMotionActivityManager` | Google Play services' Activity Recognition |
 | `IAudioManager`, `IAudioPlayer`, `IAudioRecorder`, `IAudioSource` | `AVAudioPlayer` and `AVAudioRecorder` | `MediaPlayer` and `MediaRecorder` |
+| `IPrivateCloudCompute` | Foundation Models, with Apple's model on Private Cloud Compute | ❌ `Status` is `NotSupported` |
 | `IMediaPlayer` | `AVQueuePlayer` and the Now Playing framework | Media3: `ExoPlayer` in a `MediaSessionService` |
 | `IBluetooth`, `IBluetoothDevice` | Core Bluetooth | `BluetoothLeScanner` and `BluetoothGatt` |
 | `IGeocoding`, `IMap` | MapKit, and Apple Maps | Android's `Geocoder`, and the map app that the user has |

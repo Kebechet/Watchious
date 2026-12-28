@@ -8,6 +8,7 @@ using Watchious.Bluetooth;
 using Watchious.Controls;
 using Watchious.Controls.Maps;
 using Watchious.Essentials;
+using Watchious.FoundationModels;
 using Watchious.Push;
 using Watchious.SourceGenerators;
 using Xunit;
@@ -156,6 +157,25 @@ public class DeclarationAnalyzerTests
             .ShouldBe($"IBluetooth doesn't work on {platform} until the app's project has <WatchiousUsageDescription Include=\"Bluetooth\" Text=\"...\" />");
         declared.ShouldBeEmpty();
         unused.ShouldBeEmpty();
+    }
+
+    [Fact]
+    public async Task ApplesModel_NeedsItsEntitlementOnAnAppleWatch()
+    {
+        // Arrange
+        var models = MetadataReference.CreateFromFile(typeof(IPrivateCloudCompute).Assembly.Location);
+        const string Page = "public class ModelPage(global::Watchious.FoundationModels.IPrivateCloudCompute cloud) { }";
+
+        // Act
+        var undeclared = await AnalyzeAsync(Page, "watchOS", references: [models]);
+        var declared = await AnalyzeAsync(Page, "watchOS", "com.apple.developer.private-cloud-compute", references: [models]);
+        var onWearOS = await AnalyzeAsync(Page, "Wear OS", references: [models]);
+
+        // Assert
+        undeclared.ShouldHaveSingleItem().GetMessage()
+            .ShouldBe("IPrivateCloudCompute doesn't work on watchOS until the app's project has <WatchiousEntitlement Include=\"PrivateCloudCompute\" />");
+        declared.ShouldBeEmpty();
+        onWearOS.ShouldBeEmpty();
     }
 
     [Theory]

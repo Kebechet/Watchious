@@ -55,11 +55,12 @@
     <WatchiousImage Update="Resources/Images/lake.jpg" BaseSize="240,160" />
   </ItemGroup>
 
-  <!-- The Kebechet.Watchious.ActivityRecognition, .Audio, .Bluetooth, .Controls.Maps, .Glance, .Maps, .Messaging, .Health and .Push packages add
-       their Swift files to the watchOS host themselves; from source they are listed here. -->
+  <!-- The Kebechet.Watchious.ActivityRecognition, .Audio, .Bluetooth, .Controls.Maps, .FoundationModels, .Glance, .Health, .Maps, .Media,
+       .Messaging and .Push packages add their Swift files to the watchOS host themselves; from source they are listed here. -->
   <ItemGroup>
     <WatchiousWatchOSHostSource Include="..\..\src\Watchious.ActivityRecognition\watchOS\*.swift" />
     <WatchiousWatchOSHostSource Include="..\..\src\Watchious.Audio\watchOS\*.swift" />
+    <WatchiousWatchOSHostSource Include="..\..\src\Watchious.FoundationModels\watchOS\*.swift" />
     <WatchiousWatchOSHostSource Include="..\..\src\Watchious.Media\watchOS\*.swift" />
     <WatchiousWatchOSHostSource Include="..\..\src\Watchious.Bluetooth\watchOS\*.swift" />
     <WatchiousWatchOSHostSource Include="..\..\src\Watchious.Controls.Maps\watchOS\*.swift" NativeViewSource="WatchiousMapViews" />
@@ -143,8 +144,8 @@
     <WatchiousEntitlement Include="HealthKit;HealthKitBackgroundDelivery" />
   </ItemGroup>
 
-  <!-- The Push page needs <WatchiousEntitlement Include="PushNotifications" /> on watchOS. It isn't here, since the app then
-       installs only with an App ID that has Push Notifications. -->
+  <!-- The Push page needs <WatchiousEntitlement Include="PushNotifications" /> on watchOS, and the page of Apple's model
+       PrivateCloudCompute. They aren't here, since the app then installs only with an App ID that has them. -->
   <PropertyGroup>
     <NoWarn>$(NoWarn);WATCHIOUS013</NoWarn>
   </PropertyGroup>
