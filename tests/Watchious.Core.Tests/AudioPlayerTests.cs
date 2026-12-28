@@ -13,7 +13,7 @@ public sealed class AudioPlayerTests
     public AudioPlayerTests()
     {
         _audio = new AudioManager(
-            _backend, new FakePermissions(), new FolderFileSystem(Path.GetTempPath()), TestWatchEvents.Unguarded, NullLogger<AudioManager>.Instance);
+            _backend, new FakePermissions(), new FolderFileSystem(Path.GetTempPath()), new FakeAppLifecycle(), TestWatchEvents.Unguarded, NullLogger<AudioManager>.Instance);
     }
 
     private FakeTrack Track => _backend.Track!;

@@ -171,7 +171,8 @@ public sealed class SampleAudioTests : IDisposable
                 if (backend is not null)
                 {
                     services.AddSingleton<IAudioManager>(provider => new AudioManager(
-                        backend, new FakePermissions(), provider.GetRequiredService<IFileSystem>(), TestWatchEvents.Unguarded, NullLogger<AudioManager>.Instance));
+                        backend, new FakePermissions(), provider.GetRequiredService<IFileSystem>(), new FakeAppLifecycle(), TestWatchEvents.Unguarded,
+                        NullLogger<AudioManager>.Instance));
                 }
             },
         });

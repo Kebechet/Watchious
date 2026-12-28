@@ -22,6 +22,7 @@ public static class AudioServiceCollectionExtensions
             CreateBackend(provider),
             provider.GetRequiredService<IPermissions>(),
             provider.GetRequiredService<IFileSystem>(),
+            provider.GetRequiredService<IAppLifecycle>(),
             provider.GetRequiredService<WatchEvents>(),
             provider.GetRequiredService<ILogger<AudioManager>>()));
     }
