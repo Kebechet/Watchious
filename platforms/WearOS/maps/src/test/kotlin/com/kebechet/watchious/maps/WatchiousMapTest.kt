@@ -7,6 +7,7 @@ import android.graphics.Canvas
 import android.location.Location
 import android.location.LocationManager
 import android.os.SystemClock
+import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
@@ -22,6 +23,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performRotaryScrollInput
@@ -251,6 +253,21 @@ internal class WatchiousMapTest {
 
         assertEquals(before, pin("Car").tip())
         assertEquals(emptyList<Any>(), events)
+    }
+
+    @Test
+    @Config(qualifiers = "+ar-ldrtl")
+    fun fromRightToLeft_TheWestIsStillOnTheLeft() {
+        show(steps = 1)
+        val (start, car) = pin("Start").tip() to pin("Car").tip()
+
+        pin("Start").performClick()
+
+        assertEquals(View.LAYOUT_DIRECTION_RTL, compose.activity.resources.configuration.layoutDirection)
+        assertTrue("$start $car", start.x < car.x)
+        assertEquals(227f, start.x + car.x, 1f)
+        val label = compose.onNodeWithText("Start").getUnclippedBoundsInRoot()
+        assertEquals(start.x, (label.left + label.right).value / 2, 1f)
     }
 
     @Test

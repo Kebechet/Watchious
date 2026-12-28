@@ -20,9 +20,9 @@
         <Pin Location="car" Label="Car" MarkerClicked="AskAboutCarAsync" />
     }
 </Map>
-<ToolbarItem Icon="Icon.Location" Text="Follow me" Placement="ToolbarItemPlacement.TopTrailing" IsVisible="!isFollowing" OnClick="() => isFollowing = true" />
-<ToolbarItem AppleSymbol="car.fill" MaterialIcon="DirectionsCar" Text="My car is here" Placement="ToolbarItemPlacement.Bottom" OnClick="MarkCarAsync" />
-<ToolbarItem AppleSymbol="map" MaterialIcon="Layers" Text="Streets or pictures" Placement="ToolbarItemPlacement.Bottom" OnClick="ChangeType" />
+<ToolbarItem Icon="Icon.Location" Text="Follow me" Placement="ToolbarItemPlacement.TopTrailing" IsVisible="!isFollowing && !IsAmbient" OnClick="() => isFollowing = true" />
+<ToolbarItem AppleSymbol="car.fill" MaterialIcon="DirectionsCar" Text="My car is here" Placement="ToolbarItemPlacement.Bottom" IsVisible="!IsAmbient" OnClick="MarkCarAsync" />
+<ToolbarItem AppleSymbol="map" MaterialIcon="Layers" Text="Streets or pictures" Placement="ToolbarItemPlacement.Bottom" IsVisible="!IsAmbient" OnClick="ChangeType" />
 
 @code {
     private IReadOnlyList<Location> path = [];
@@ -30,6 +30,9 @@
     private MapSpan? region;
     private MapType mapType;
     private bool isFollowing;
+
+    [CascadingParameter(Name = "IsAmbient")]
+    public bool IsAmbient { get; set; }
 
     private string Description => $"Your walk, {Walk.Kilometers:N2} km";
 

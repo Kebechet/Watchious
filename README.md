@@ -1976,6 +1976,8 @@ library into the app:
 - `Geopath` takes the positions of a walk as `IGeolocation` tells them. For one that goes on with the wrist down, see
   [Location](#location). While the walk goes on, only its end goes to the watch's own code for each new position.
 - `MapType` chooses between `Street`, `Satellite` and `Hybrid`, which are the pictures from above without and with names.
+- On the [dimmed screen](#the-always-on-screen) of a Wear OS watch the map is that sketch in outlines, with the pins, the lines and the user, who can
+  still be followed there. ⚠️ Wear OS 5 and older show the app there only once it uses `IAmbientMode` or `IsAmbient`.
 - Give the map a `Description` with what matters about it: a screen reader can't read its streets.
 - The [preview](#preview-inspector-and-live-mode) draws a sketch: the pins, the lines and the simulated user over an empty grid. In live mode a
   Wear OS watch shows a box with the name instead, since its host is prebuilt.
