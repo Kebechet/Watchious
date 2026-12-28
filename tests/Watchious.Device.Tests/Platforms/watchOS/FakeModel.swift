@@ -28,7 +28,7 @@ private struct FakeModel: LanguageModel {
             case "describe":
                 await channel.send(.response(action: .appendText(description(of: request), tokenCount: 1)))
             case "wait":
-                await channel.send(.response(action: .appendText("waiting", tokenCount: 1)))
+                FakeModelState.shared.isWaiting = true
                 do {
                     try await Task.sleep(for: .seconds(60))
                 } catch {
@@ -93,7 +93,8 @@ private struct FakeModel: LanguageModel {
         }
     }
 
-    let capabilities = LanguageModelCapabilities([])
+    // The framework refuses a question with a reasoning level for a model without it.
+    let capabilities = LanguageModelCapabilities([.reasoning])
     let executorConfiguration = Executor.Configuration()
 }
 
@@ -101,25 +102,28 @@ private final class FakeModelState: @unchecked Sendable {
     static let shared = FakeModelState()
 
     private let lock = NSLock()
-    private var isCancelled = false
+    private var waiting = false
+    private var cancelled = false
+
+    var isWaiting: Bool {
+        get { lock.withLock { waiting } }
+        set { lock.withLock { waiting = newValue } }
+    }
 
     var wasCancelled: Bool {
-        get {
-            lock.lock()
-            defer { lock.unlock() }
-            return isCancelled
-        }
-        set {
-            lock.lock()
-            isCancelled = newValue
-            lock.unlock()
-        }
+        get { lock.withLock { cancelled } }
+        set { lock.withLock { cancelled = newValue } }
     }
 }
 
 @_cdecl("watchious_tests_ask_model")
 public func watchiousTestsAskModel(_ request: UnsafePointer<CChar>, _ question: Int64) {
     WatchiousModel.shared.ask(String(cString: request), question: question, model: FakeModel())
+}
+
+@_cdecl("watchious_tests_is_model_waiting")
+public func watchiousTestsIsModelWaiting() -> Int32 {
+    FakeModelState.shared.isWaiting ? 1 : 0
 }
 
 @_cdecl("watchious_tests_was_model_cancelled")
