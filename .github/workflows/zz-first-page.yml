@@ -1,0 +1,48 @@
+name: First page experiment
+on:
+  push:
+    branches: ["experiment/first-page-1"]
+permissions:
+  contents: read
+concurrency:
+  group: first-page-experiment-1
+  cancel-in-progress: true
+jobs:
+  first-page:
+    runs-on: xcode-27
+    timeout-minutes: 60
+    env:
+      XCODE_VERSION: '27.2'
+    steps:
+      - uses: actions/checkout@v7
+      - run: sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app"
+      - run: |
+          set -euo pipefail
+          install_dir="$RUNNER_TEMP/dotnet"
+          curl -sSL https://dot.net/v1/dotnet-install.sh -o "$RUNNER_TEMP/dotnet-install.sh"
+          bash "$RUNNER_TEMP/dotnet-install.sh" --version 11.0.100 --install-dir "$install_dir" --no-path
+          echo "DOTNET_ROOT=$install_dir" >> "$GITHUB_ENV"
+          echo "$install_dir" >> "$GITHUB_PATH"
+          "$install_dir/dotnet" workload install ios android --version 11.0.100
+      - name: Pictures on a Mac that is busier each time
+        run: |
+          set -uo pipefail
+          mkdir -p "$RUNNER_TEMP/first-page"
+          app=samples/Watchious.Samples.Counter.App/Watchious.Samples.Counter.App.csproj
+          for load in 0 0 12 40 100 200; do
+            hogs=""
+            for i in $(seq 1 $load); do yes > /dev/null & hogs="$hogs $!"; done
+            start=$(date +%s)
+            out="$RUNNER_TEMP/first-page/$load-$start"
+            dotnet build $app -t:WatchiousScreenshots -f net11.0-watchos -p:WatchiousAppDotNet=net11.0 -nologo -tl:off > "$out.txt" 2>&1
+            echo "== load $load: exit $?, $(( $(date +%s) - start )) s"
+            [ -z "$hogs" ] || kill $hogs
+            grep "taking the pictures\|WATCHIOUS033\| -> .*png" "$out.txt" | sort -u | cut -c1-250
+            xcrun simctl spawn booted log show --start "$(date -r $start '+%Y-%m-%d %H:%M:%S')" --style compact --predicate 'process CONTAINS "Watchious.Samples" AND (subsystem CONTAINS "watchious" OR eventMessage CONTAINS "inspector")' > "$out.log" 2>&1
+            grep -i "inspector" "$out.log" | cut -c1-330 | head -8
+          done
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: first-page
+          path: ${{ runner.temp }}/first-page
