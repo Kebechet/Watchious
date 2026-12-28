@@ -246,6 +246,7 @@ window.watchiousNativeViews = (() => {
             const button = pins.get(pin.id);
             const { left, top } = onScreen(spot, place, view);
             button.setAttribute("aria-label", pin.attribute("Label") ?? "");
+            button.disabled = !view.isEnabled;
             button.style.color = pin.color("Color") ?? "#ea4335";
             button.style.left = `${left}px`;
             button.style.top = `${top}px`;

@@ -22,6 +22,7 @@ class FakeElement {
         this.tag = tag;
         this.id = id;
         this.childNodes = [];
+        this.attributes = {};
         this.dataset = {};
         this.style = { setProperty() {} };
         this.className = "";
@@ -71,9 +72,13 @@ class FakeElement {
 
     addEventListener() {}
 
-    setAttribute() {}
+    setAttribute(name, value) {
+        this.attributes[name] = String(value);
+    }
 
-    removeAttribute() {}
+    removeAttribute(name) {
+        delete this.attributes[name];
+    }
 
     // Nothing has a size here, so nothing to measure.
     querySelectorAll() {
