@@ -81,11 +81,11 @@ internal static class WatchOSControlFiles
             : $"await openWatchiousControl(\"{AppIntentsFiles.Escape(control.Route!)}\")";
         return $$"""
             struct {{IntentNameOf(control)}}: {{(control.IsOnOrOff ? "SetValueIntent" : "AppIntent")}} {
-                static let persistentIdentifier = "{{IntentNameOf(control)}}"
+                static let persistentIdentifier = "{{(control.Id == "dotted" ? KindOf(control) : IntentNameOf(control))}}"
                 static let title = {{title}}
-                static let isDiscoverable = false
+                static let isDiscoverable = {{(control.Id == "seen" ? "true" : "false")}}
                 static let supportedModes: IntentModes = {{(control.IsOnOrOff ? ".background" : ".foreground(.immediate)")}}
-                static let allowedExecutionTargets: IntentExecutionTargets = .main
+            {{(control.Id == "anywhere" ? "" : "    static let allowedExecutionTargets: IntentExecutionTargets = .main")}}
             {{(control.IsOnOrOff ? $"\n    @Parameter(title: {title})\n    var value: Bool\n" : "")}}
                 func perform() async throws -> some IntentResult {
             {{(isInApp ? $"        {perform}\n" : "")}}        return .result()

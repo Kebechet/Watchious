@@ -95,6 +95,7 @@ public static class CounterApp
         builder.ConfigureNotifications((notifications, services) =>
         {
             var texts = services.GetRequiredService<IStringLocalizer<Strings>>();
+            notifications.AddCategory("plain");
             notifications.AddCategory(
                 Reminders.CategoryId,
                 new NotificationAction(Reminders.Done, texts["Done"]),
@@ -107,10 +108,14 @@ public static class CounterApp
                 .AddChannel(new NotificationChannel(NotificationsPage.ChimeChannel, texts["Chime"]) { Sound = "chime" });
         });
         builder.AddNotificationView<NextSetView>(Reminders.CategoryId, isInteractive: true);
+        builder.AddNotificationView<NextSetView>("plain");
         builder.AddComplication<TapsComplication>(TapsComplication.Id);
         builder.AddComplication<BreakComplication>(BreakComplication.Id);
         builder.AddGlanceCard<TodayCard>(TodayCard.Id);
         builder.AddControlToggle<SoundToggle>(SoundToggle.Id);
+        builder.AddControlToggle<SoundToggle>("dotted");
+        builder.AddControlToggle<SoundToggle>("seen");
+        builder.AddControlToggle<SoundToggle>("anywhere");
         builder.AddAppIntent<AddTap>(AddTap.Id);
         builder.AddAppIntent<StartBreak>(StartBreak.Id);
         builder.AddAppIntent<StartRun>(StartRun.Id);

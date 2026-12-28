@@ -107,6 +107,8 @@
             await Notifications.ShowAsync(new LocalNotification(1, "Watchious", $"Sent at {DateTime.Now:HH:mm:ss}", time)
             {
                 Route = Routes.Summary(count: 7),
+                CategoryId = "plain",
+                Data = new Dictionary<string, string> { ["set"] = "5" },
             });
             notificationText = delay == TimeSpan.Zero ? "Shown" : $"Due at {DateTime.Now + delay:HH:mm:ss}";
         }

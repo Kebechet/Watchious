@@ -108,6 +108,9 @@
     <WatchiousControlWidget Include="workout" Language="sk" Title="Tréning" Description="Otvorí stránku, ktorá zaznamenáva tréning." />
     <WatchiousControlWidget Include="workout" Language="ar" Title="التمرين" Description="يفتح الصفحة التي تسجل التمرين." />
     <WatchiousControlWidget Include="add_tap" AppIntent="add_tap" />
+    <WatchiousControlWidget Include="dotted" Title="Dotted" Icon="Star" OffAppleSymbol="star.slash.fill" IsToggle="true" />
+    <WatchiousControlWidget Include="seen" Title="Seen" Icon="Heart" OffAppleSymbol="heart.slash.fill" IsToggle="true" />
+    <WatchiousControlWidget Include="anywhere" Title="Anywhere" Icon="Bell" OffAppleSymbol="bell.slash.fill" IsToggle="true" />
     <WatchiousControlWidget Include="sound" Title="Sound" Description="The sound in workouts." Icon="Speaker" OffAppleSymbol="speaker.slash.fill" IsToggle="true" />
     <WatchiousControlWidget Include="sound" Language="sk" Title="Zvuk" Description="Zvuk počas tréningu." />
     <WatchiousControlWidget Include="sound" Language="ar" Title="الصوت" Description="الصوت أثناء التمرين." />
