@@ -11,7 +11,7 @@ using OperationCanceledException = System.OperationCanceledException;
 
 namespace Watchious.Authentication.WearOS;
 
-// AndroidX's library asks Android's own Credential Manager on Wear OS 6 and later, and Google Play services before.
+// AndroidX's library asks Android's own Credential Manager on a watch that has one, and Google Play services on the others.
 internal sealed class WearOSCredentialManager(IAppActivity screen, Func<AndroidX.Credentials.ICredentialManager> createManager) : ICredentialManager
 {
     private readonly Lazy<AndroidX.Credentials.ICredentialManager> _manager = new(createManager);

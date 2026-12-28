@@ -173,10 +173,10 @@ public sealed class CredentialManagerTests
 
         Watch.Write("Credential Manager without an account: a screen");
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => asking);
-        if (!OperatingSystem.IsAndroidVersionAtLeast(36))
+        var activity = (Activity)_screen.Activity!;
+        if (activity.GetSystemService("credential") is null)
         {
-            // Google Play services leave their screen open.
-            var activity = (Activity)_screen.Activity!;
+            // The watch has no Credential Manager of its own, and Google Play services leave their screen open.
             activity.StartActivity(new Intent(activity, activity.Class).AddFlags(ActivityFlags.ClearTop | ActivityFlags.SingleTop));
         }
 

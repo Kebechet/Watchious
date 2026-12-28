@@ -26,7 +26,10 @@ public interface ICredentialManager
     /// ⚠️ A watch may show its screen also when nothing is saved. The user closes it then, which is Cancelled and not NothingSaved.
     /// </remarks>
     /// <param name="options">What the app can sign in with. At least one kind.</param>
-    /// <param name="cancellationToken">Stops waiting. The watch's screen closes on Wear OS 6 and later, and before only by the user.</param>
+    /// <param name="cancellationToken">
+    /// Stops waiting. The watch's screen closes too when it is Android's own (seen on Wear OS 6). The one of Google Play services stays open until
+    /// the user closes it (seen on Wear OS 5).
+    /// </param>
     /// <returns>The credential, or why there is none.</returns>
     /// <exception cref="ArgumentException">The options have no kind of credential.</exception>
     /// <exception cref="TaskCanceledException">The app cancelled.</exception>
