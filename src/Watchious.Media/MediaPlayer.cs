@@ -242,7 +242,7 @@ internal sealed class MediaPlayer : IMediaPlayer, IMediaListener, IDisposable
     // At once, so that a second tap on "next" doesn't go to the same item again.
     private void GoTo(int index, TimeSpan position)
     {
-        if (index < 0)
+        if (_queue.Count == 0)
         {
             return;
         }

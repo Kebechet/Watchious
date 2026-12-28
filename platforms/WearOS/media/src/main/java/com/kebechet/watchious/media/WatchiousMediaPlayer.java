@@ -116,8 +116,9 @@ public final class WatchiousMediaPlayer {
         }
         main.post(() -> {
             create();
-            this.queue = queue;
+            // Told with the old number, as it has the old queue's index.
             halt();
+            this.queue = queue;
             player.setMediaItems(items, items.isEmpty() ? 0 : index, position);
         });
     }
