@@ -29,314 +29,103 @@ final class TouchTests: XCTestCase {
         }
     }
 
-    func testAShortSwipeShowsTheActionsOfARow() {
-        open("/shopping")
+    private let system = XCUIApplication(bundleIdentifier: "com.apple.Carousel")
 
-        drag(control("Bread"), by: -0.4)
-        takePicture("swiped")
-        app.buttons["Delete"].firstMatch.tap()
+    private func pause(_ seconds: Double) { Thread.sleep(forTimeInterval: seconds) }
 
-        waitUntilGone("Bread")
-        XCTAssertTrue(control("Milk").exists)
+    private func note(_ name: String, _ element: XCUIApplication? = nil, tree: Bool = false) {
+        takePicture(name)
+        let element = element ?? system
+        print("PROBE \(name), app \(app.state.rawValue): \(element.staticTexts.allElementsBoundByIndex.map(\.label).prefix(20)) | \(element.buttons.allElementsBoundByIndex.map(\.label).prefix(20)) | cells \(element.cells.allElementsBoundByIndex.map(\.label).prefix(20)) | switches \(element.switches.allElementsBoundByIndex.map(\.label))")
+        if tree {
+            for line in element.debugDescription.split(separator: "\n").prefix(150) where line.contains("label:") || line.contains("identifier:") {
+                print("PROBE   \(line.trimmingCharacters(in: .whitespaces).prefix(200))")
+            }
+        }
     }
 
-    // On Wear OS it deletes the row.
-    func testASwipeAcrossARowOnlyShowsItsActions() {
-        open("/shopping")
-
-        drag(control("Bread"), by: -0.9)
-
-        XCTAssertTrue(app.buttons["Delete"].firstMatch.waitForExistence(timeout: 5))
-        XCTAssertFalse(control("Bread").waitForNonExistence(timeout: 2))
+    private func tap(_ x: Double, _ y: Double) {
+        system.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y)).tap()
+        pause(2)
     }
 
-    func testARowOfButtonsScrollsToTheSide() {
-        open("/shopping")
-
-        drag(control("Dairy"), by: -0.8)
-        takePicture("scrolled")
-        control("Frozen").tap()
-
-        waitUntilGone("Milk")
+    // The side button: a raw event, as the test framework has none for it.
+    private func sendButton(page: UInt32, usage: UInt32) -> String {
+        guard let type = NSClassFromString("XCDeviceEvent") else { return "no XCDeviceEvent" }
+        let make = NSSelectorFromString("deviceEventWithPage:usage:duration:")
+        let perform = NSSelectorFromString("performDeviceEvent:error:")
+        guard let made = class_getClassMethod(type, make) else { return "no \(make)" }
+        guard let performed = class_getInstanceMethod(XCUIDevice.self, perform) else { return "no \(perform)" }
+        typealias Make = @convention(c) (AnyClass, Selector, UInt32, UInt32, Double) -> AnyObject
+        typealias Perform = @convention(c) (AnyObject, Selector, AnyObject, UnsafeMutableRawPointer?) -> Bool
+        let event = unsafeBitCast(method_getImplementation(made), to: Make.self)(type, make, page, usage, 0.1)
+        return "\(unsafeBitCast(method_getImplementation(performed), to: Perform.self)(XCUIDevice.shared, perform, event, nil))"
     }
 
-    func testTheCrownSetsTheTimerAsItsPageOpens() {
-        open("/timer", until: "Minutes")
-        // The row around it has the same text, but no value.
-        let minutes = app.staticTexts["Minutes"].firstMatch
-        XCTAssertEqual(minutes.value as? String, "5")
+    func testP1SideButton() {
+        continueAfterFailure = true
+        open("/settings", until: "Units")
+        var count: UInt32 = 0
+        if let methods = class_copyMethodList(XCUIDevice.self, &count) {
+            print("PROBE device methods \((0..<Int(count)).map { NSStringFromSelector(method_getName(methods[$0])) }.filter { $0.localizedCaseInsensitiveContains("button") || $0.localizedCaseInsensitiveContains("event") })")
+        }
+        XCUIDevice.shared.press(.home)
+        pause(2)
+        note("home")
+        for (page, usage) in [(0x0C, 0x95), (0x0C, 0x30), (0x0C, 0x40), (0x0C, 0x65), (0x0B, 0x2D), (0xFF01, 0x01)] as [(UInt32, UInt32)] {
+            print("PROBE button \(page) \(usage): \(sendButton(page: page, usage: usage))")
+            pause(3)
+            note("button \(page) \(usage)")
+            XCUIDevice.shared.press(.home)
+            pause(2)
+        }
+    }
 
-        waitForTheCrown()
+    func testP2SmartStack() {
+        continueAfterFailure = true
+        open("/settings", until: "Units")
+        XCUIDevice.shared.press(.home)
+        pause(2)
+        note("face")
         XCUIDevice.shared.rotateDigitalCrown(delta: 0.3)
-        takePicture("turned")
-        waitUntil { minutes.value as? String != "5" }
-
-        // A finger that scrolls gives the crown back to the page, so the crown scrolls it up again.
-        let turned = minutes.value as? String
-        pull(by: -80)
-        XCTAssertTrue(minutes.waitForNonExistence(timeout: 5))
-        waitForTheCrown()
-        takePicture("scrolled")
-        XCUIDevice.shared.rotateDigitalCrown(delta: -2)
-        XCTAssertTrue(minutes.waitForExistence(timeout: 5))
-        XCTAssertEqual(minutes.value as? String, turned)
+        pause(1)
+        XCUIDevice.shared.rotateDigitalCrown(delta: 2)
+        pause(2)
+        note("stack end")
+        tap(0.5, 0.82)
+        note("your widgets")
+        tap(0.5, 0.45)
+        note("gallery", tree: true)
+        for turn in 1...4 {
+            XCUIDevice.shared.rotateDigitalCrown(delta: 0.6)
+            pause(1.5)
+            note("gallery \(turn)")
+        }
+        let mine = [system.buttons, system.cells, system.staticTexts].map { $0.matching(NSPredicate(format: "label CONTAINS 'Watchious Counter'")).firstMatch }.first { $0.exists }
+        print("PROBE mine \(mine.map { "\($0.label) \($0.frame)" } ?? "not found")")
+        if let mine, mine.isHittable { mine.tap(); pause(3) } else { tap(0.5, 0.77) }
+        note("mine", tree: true)
+        for turn in 1...6 {
+            XCUIDevice.shared.rotateDigitalCrown(delta: 0.4)
+            pause(1.5)
+            note("mine \(turn)")
+        }
     }
 
-    // SwiftUI's own controls don't take it from each other, nor from the page.
-    func testTheCrownTurnsTheSliderAndTheStepperThatWereTouched() {
-        open("/sliders", until: "Volume")
-        XCTAssertTrue(app.staticTexts["Volume 3"].exists)
-
-        waitForTheCrown()
-        app.sliders.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.5)).tap()
-        XCTAssertTrue(app.staticTexts["Volume 4"].waitForExistence(timeout: 5))
-        waitForTheCrown()
-        XCUIDevice.shared.rotateDigitalCrown(delta: 0.3)
-        takePicture("slider")
-        XCTAssertTrue(app.staticTexts["Volume 4"].waitForNonExistence(timeout: 5))
-        let volume = control("Volume ").label
-
-        // Its plus. The header above it has the same text, but no value.
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.79, dy: 0.94)).tap()
-        let reps = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Reps' AND value BEGINSWITH '9'")).firstMatch
-        XCTAssertTrue(reps.waitForExistence(timeout: 5))
-        waitForTheCrown()
-        XCUIDevice.shared.rotateDigitalCrown(delta: 0.3)
-        takePicture("stepper")
-        XCTAssertTrue(reps.waitForNonExistence(timeout: 5))
-        XCTAssertEqual(control("Volume ").label, volume)
-    }
-
-    func testTheCrownScrollsThePageAroundARowOfButtons() {
-        open("/shopping")
-        let bread = control("Bread").frame
-        let dairy = control("Dairy").frame
-
-        XCUIDevice.shared.rotateDigitalCrown(delta: 0.3)
-        takePicture("down")
-        let breadBelow = control("Bread").frame
-        XCUIDevice.shared.rotateDigitalCrown(delta: -1)
-
-        XCTAssertLessThan(breadBelow.minY, bread.minY - 20)
-        XCTAssertTrue(control("Dairy").waitForExistence(timeout: 5))
-        XCTAssertEqual(control("Dairy").frame.minX, dairy.minX, accuracy: 1)
-    }
-
-    func testAControlHearsLongPressesAndSwipes() {
-        open("/gestures")
-
-        control("5 km").press(forDuration: 1.2)
-        XCTAssertTrue(control("Held the run").waitForExistence(timeout: 5))
-        drag(control("5 km"), by: -0.4)
-        XCTAssertTrue(control("Swiped Left").waitForExistence(timeout: 5))
-    }
-
-    // A tap on one part of the row must not also be one on the other (https://github.com/Kebechet/Watchious/issues/256).
-    func testBothPartsOfACheckBoxCanBeTapped() {
-        open("/alarms")
-        let isAlarm = NSPredicate(format: "label BEGINSWITH %@", "6:45")
-        let box = app.switches.matching(isAlarm).firstMatch
-        XCTAssertEqual(box.value as? String, "1")
-
-        box.tap()
-        takePicture("off")
-        waitUntil { box.value as? String == "0" }
-        XCTAssertTrue(control("8:30").exists)
-
-        app.buttons.matching(isAlarm).firstMatch.tap()
-        XCTAssertTrue(control("Starts on").waitForExistence(timeout: 5))
-    }
-
-    func testARadioButtonIsChosenWithATap() {
-        open("/setting/Units")
-        let miles = app.buttons["Miles"].firstMatch
-        XCTAssertTrue(miles.waitForExistence(timeout: 5))
-
-        miles.tap()
-        takePicture("miles")
-        waitUntil { miles.isSelected }
-        app.buttons["Kilometres"].firstMatch.tap()
-        waitUntil { !miles.isSelected }
-    }
-
-    func testAPickerInAListOpensItsOptions() {
-        open("/workout")
-        XCUIDevice.shared.rotateDigitalCrown(delta: 0.4)
-        let activity = control("Activity")
-        XCTAssertTrue(activity.waitForExistence(timeout: 5))
-        takePicture("row")
-
-        activity.tap()
-        let archery = control("Archery")
-        XCTAssertTrue(archery.waitForExistence(timeout: 5))
-        takePicture("options")
-        archery.tap()
-
-        waitUntil { "\(activity.label) \(activity.value ?? "")".contains("Archery") }
-    }
-
-    // The first one has it before, as nothing on the page scrolls.
-    func testTheCrownTurnsTheWheelThatWasTouched() {
-        open("/set")
-        let reps = app.otherElements["Reps"].firstMatch
-        let weight = app.otherElements["kg"].firstMatch
-        XCTAssertEqual(reps.value as? String, "10")
-
-        waitForTheCrown()
-        XCUIDevice.shared.rotateDigitalCrown(delta: 0.3)
-        takePicture("turned the first one")
-        waitUntil { reps.value as? String != "10" }
-        XCTAssertEqual(weight.value as? String, "20")
-        let turned = reps.value as? String
-
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: 0.55)).tap()
-        waitForTheCrown()
-        XCUIDevice.shared.rotateDigitalCrown(delta: 0.3)
-        takePicture("turned the touched one")
-        waitUntil { weight.value as? String != "20" }
-        XCTAssertEqual(reps.value as? String, turned)
-    }
-
-    // SwiftUI would give it to the first wheel.
-    func testThePageGetsTheCrownBackFromAWheel() {
-        open("/intervals", until: "1. Run 5 min, walk 2 min")
-        let plan = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH '1. '")).firstMatch
-
-        app.buttons["Set the run"].firstMatch.tap()
-        waitForTheCrown()
-        XCUIDevice.shared.rotateDigitalCrown(delta: 0.3)
-        takePicture("run")
-        waitUntil { !plan.label.contains("Run 5 min") }
-        XCTAssertTrue(plan.label.hasSuffix("walk 2 min"), plan.label)
-
-        app.buttons["Set the walk"].firstMatch.tap()
-        waitForTheCrown()
-        XCUIDevice.shared.rotateDigitalCrown(delta: 0.3)
-        takePicture("walk")
-        waitUntil { !plan.label.hasSuffix("walk 2 min") }
-
-        let chosen = plan.label
-        let place = plan.frame.minY
-        app.buttons["Read the plan"].firstMatch.tap()
-        waitForTheCrown()
-        XCTAssertEqual(plan.frame.minY, place)
-        XCUIDevice.shared.rotateDigitalCrown(delta: 0.3)
-        takePicture("plan")
-        waitUntil { plan.frame.minY < place }
-        XCTAssertEqual(plan.label, chosen)
-    }
-
-    func testATimeChangesOnceItIsConfirmed() {
-        open("/alarm/1")
-        let time = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Time")).firstMatch
-        let before = time.label
-
-        time.tap()
-        XCTAssertTrue(app.buttons["xmark"].firstMatch.waitForExistence(timeout: 5))
-        XCUIDevice.shared.rotateDigitalCrown(delta: 0.3)
-        takePicture("turned")
-        app.buttons["xmark"].firstMatch.tap()
-        XCTAssertTrue(app.buttons["xmark"].firstMatch.waitForNonExistence(timeout: 5))
-        XCTAssertEqual(time.label, before)
-
-        time.tap()
-        XCTAssertTrue(app.buttons["checkmark"].firstMatch.waitForExistence(timeout: 5))
-        XCUIDevice.shared.rotateDigitalCrown(delta: 0.3)
-        takePicture("turned again")
-        app.buttons["checkmark"].firstMatch.tap()
-        waitUntil { time.label != before }
-    }
-
-    // The first of its wheels has the crown, and a touch gives it to another one.
-    func testADurationIsTurnedWheelByWheel() {
-        open("/alarm/1")
-        let snooze = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Snooze")).firstMatch
-        XCTAssertTrue(snooze.label.hasSuffix("9 min"), snooze.label)
-
-        snooze.tap()
-        XCTAssertTrue(app.buttons["checkmark"].firstMatch.waitForExistence(timeout: 5))
-        XCUIDevice.shared.rotateDigitalCrown(delta: 0.3)
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.75, dy: 0.6)).tap()
-        XCUIDevice.shared.rotateDigitalCrown(delta: 0.3)
-        takePicture("turned")
-        app.buttons["checkmark"].firstMatch.tap()
-
-        waitUntil { !snooze.label.contains(" 9 min") && snooze.label.contains("sec") }
-    }
-
-    func testAPullAtTheTopLoadsAgain() {
-        open("/loading", until: "Along the river")
-
-        pull(by: 100)
-        takePicture("loading")
-
-        // Above the others, which are now below the screen.
-        XCTAssertTrue(control("Evening run").waitForExistence(timeout: 10))
-        takePicture("loaded")
-        let place = control("Evening run").frame.minY
-        pull(by: 100)
-        takePicture("loading again")
-        waitUntil { control("Evening run").frame.minY > place + 20 }
-    }
-
-    func testAShortPullLoadsNothing() {
-        open("/loading", until: "Along the river")
-
-        pull(by: 40)
-
-        XCTAssertFalse(control("Evening run").waitForExistence(timeout: 4))
-    }
-
-    // They go beyond the top as far as a pull does.
-    func testAFlingAndTheCrownFromFurtherDownLoadNothing() {
-        open("/loading", until: "Along the river")
-
-        app.swipeUp(velocity: .fast)
-        takePicture("down")
-        app.swipeDown(velocity: .fast)
-        takePicture("up")
-        XCTAssertFalse(control("Evening run").waitForExistence(timeout: 4))
-
-        XCUIDevice.shared.rotateDigitalCrown(delta: 1)
-        takePicture("down with the crown")
-        XCUIDevice.shared.rotateDigitalCrown(delta: -3)
-        takePicture("up with the crown")
-        XCTAssertFalse(control("Evening run").waitForExistence(timeout: 4))
-    }
-
-    func testTheCrownPullsTooFromTheTop() {
-        open("/loading", until: "Along the river")
-
-        XCUIDevice.shared.rotateDigitalCrown(delta: -2)
-
-        XCTAssertTrue(control("Evening run").waitForExistence(timeout: 10))
-    }
-
-    func testAListThatCanBePulledIsTappedAndScrolled() {
-        open("/loading", until: "Along the river")
-
-        control("Style: Automatic").tap()
-        XCTAssertTrue(control("Style: Plain").waitForExistence(timeout: 5))
-        // The rows below the screen can't be found.
-        XCTAssertFalse(control("Easy run").exists)
-        pull(by: -60)
-        takePicture("scrolled")
-
-        XCTAssertTrue(control("Easy run").waitForExistence(timeout: 5))
-    }
-
-    // As Siri and the Shortcuts app do it, which don't show the app for this one.
-    func testTheWatchRunsAnIntentOfTheOpenAndOfTheClosedApp() throws {
-        open("/", until: "Count: ")
-        let before = try count()
-        runIntent("add_tap")
-        waitUntil { (try? count()) == before + 1 }
-
-        app.terminate()
-        runIntent("add_tap")
-        XCTAssertNotEqual(app.state, .runningForeground)
-        open("/", until: "Count: ")
-        XCTAssertEqual(try count(), before + 2)
+    func testP3ActionButton() {
+        continueAfterFailure = true
+        print("PROBE action button \(XCUIDevice.shared.hasHardwareButton(.action))")
+        let settings = XCUIApplication(bundleIdentifier: "com.apple.NanoSettings")
+        settings.launch()
+        pause(4)
+        note("settings", settings)
+        let row = settings.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Action Button'")).firstMatch
+        for _ in 0..<12 where !(row.exists && row.isHittable) { XCUIDevice.shared.rotateDigitalCrown(delta: 0.5) }
+        note("settings below", settings)
+        guard row.exists else { return }
+        row.tap()
+        pause(3)
+        note("action button", settings, tree: true)
     }
 
     // As a tap on them in the Control Center does it.

@@ -29,7 +29,10 @@ for _ in $(seq 30); do
     [ ! -s "$work/widgets.log" ] || break
     sleep 1
 done
+xcrun simctl spawn "$watch" log stream --style compact --predicate '((process CONTAINS "Watchious" OR process CONTAINS "Counter") AND (subsystem CONTAINS "watchious" OR messageType == error OR messageType == fault)) OR subsystem CONTAINS[c] "appintents" OR subsystem CONTAINS[c] "com.apple.link" OR subsystem CONTAINS[c] "shortcuts" OR (process == "chronod" AND eventMessage CONTAINS[c] "control")' > "$2/touchlog.txt" 2>&1 &
+sleep 3
 xcrun simctl install "$watch" "$app"
+find "$app" -path "*Metadata.appintents*" -type f; find "$app" -name "*AppShortcuts.strings" -o -name "WatchiousAppIntents.strings"
 
 # xcodebuild refuses a result that is there already.
 results="$work/$(date +%s).xcresult"
