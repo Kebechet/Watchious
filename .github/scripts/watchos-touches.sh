@@ -30,6 +30,7 @@ for _ in $(seq 30); do
     sleep 1
 done
 xcrun simctl install "$watch" "$app"
+xcrun simctl location "$watch" set 48.8584,2.2945
 
 # xcodebuild refuses a result that is there already.
 results="$work/$(date +%s).xcresult"
