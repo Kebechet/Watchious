@@ -218,9 +218,15 @@ public static class WatchiousProcess
         return Permissions.OnRequestPermissionsResult(requestCode, grantResults);
     }
 
-    internal static bool OnActivityResult(int requestCode)
+    internal static bool OnActivityResult(int requestCode, Result resultCode, Android.Content.Intent? data)
     {
-        return Permissions.OnActivityResult(requestCode);
+        if (Permissions.OnActivityResult(requestCode))
+        {
+            return true;
+        }
+
+        var speech = _app?.Services.GetRequiredService<ISpeechToText>() as WearOSSpeechToText;
+        return speech is not null && speech.OnActivityResult(requestCode, resultCode, data);
     }
 
     // Whether the app has used it. False when the app registered an IHardwareButtons of its own.

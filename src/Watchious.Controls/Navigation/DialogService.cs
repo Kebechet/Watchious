@@ -60,7 +60,7 @@ internal sealed class DialogRequest(DialogStyle style, string title, string? mes
 internal sealed class DialogService(WatchiousTexts texts) : IDialogService
 {
     private readonly Lock _lock = new();
-    private readonly Queue<DialogRequest> _requests = [];
+    private readonly List<DialogRequest> _requests = [];
 
     // Raised on any thread when Current is another one.
     public event Action? Changed;
@@ -74,7 +74,7 @@ internal sealed class DialogService(WatchiousTexts texts) : IDialogService
         {
             lock (_lock)
             {
-                return _requests.TryPeek(out var request) ? request : null;
+                return _requests.FirstOrDefault();
             }
         }
     }
@@ -123,7 +123,23 @@ internal sealed class DialogService(WatchiousTexts texts) : IDialogService
         Keyboard keyboard = Keyboard.Default,
         string initialValue = "")
     {
+        return await PromptAsync(title, message, accept, cancel, placeholder, maxLength, keyboard, initialValue, CancellationToken.None);
+    }
+
+    // Cancelling closes the prompt, or takes it out of the ones that wait.
+    public async Task<string?> PromptAsync(
+        string title,
+        string? message,
+        string? accept,
+        string? cancel,
+        string? placeholder,
+        int maxLength,
+        Keyboard keyboard,
+        string initialValue,
+        CancellationToken cancellationToken)
+    {
         ArgumentOutOfRangeException.ThrowIfNegative(maxLength);
+        cancellationToken.ThrowIfCancellationRequested();
         var acceptButton = Button(accept ?? texts.OK, DialogButtonRole.None);
         var request = new DialogRequest(DialogStyle.Alert, title, message, [acceptButton, Cancel(cancel ?? texts.Cancel)])
         {
@@ -133,7 +149,10 @@ internal sealed class DialogService(WatchiousTexts texts) : IDialogService
             Keyboard = keyboard,
             Text = initialValue,
         };
-        var answer = await ShowAsync(request);
+        var showing = ShowAsync(request);
+        using var closing = cancellationToken.Register(() => Withdraw(request));
+        var answer = await showing;
+        cancellationToken.ThrowIfCancellationRequested();
         return answer == acceptButton ? request.Text : null;
     }
 
@@ -152,16 +171,30 @@ internal sealed class DialogService(WatchiousTexts texts) : IDialogService
     {
         lock (_lock)
         {
-            if (!_requests.TryPeek(out var current) || current != request)
+            if (_requests.FirstOrDefault() != request)
             {
                 return;
             }
 
-            _requests.Dequeue();
+            _requests.RemoveAt(0);
         }
 
         Changed?.Invoke();
         request.Complete(button);
+    }
+
+    private void Withdraw(DialogRequest request)
+    {
+        lock (_lock)
+        {
+            if (!_requests.Remove(request))
+            {
+                return;
+            }
+        }
+
+        Changed?.Invoke();
+        request.Complete(null);
     }
 
     private static DialogButton Cancel(string text)
@@ -181,7 +214,7 @@ internal sealed class DialogService(WatchiousTexts texts) : IDialogService
         bool isShown;
         lock (_lock)
         {
-            _requests.Enqueue(request);
+            _requests.Add(request);
             isShown = _requests.Count == 1;
         }
 

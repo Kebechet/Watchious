@@ -190,6 +190,8 @@ Without the two labels the app has the name that `ApplicationTitle` in the proje
   (https://github.com/Kebechet/Watchious/issues/146).
 - [Speech](README.md#speech) over music, and at another speed: `SpeechOptions.OtherAudio` and `SpeechOptions.Rate`
   (https://github.com/Kebechet/Watchious/issues/162).
+- [Voice input](README.md#speech): `ISpeechToText` opens the watch's own screen for it, and returns what the user said
+  (https://github.com/Kebechet/Watchious/issues/162).
 - `ITextToSpeech` reads texts of any length aloud on Wear OS, too, instead of throwing above 4,000 characters
   (https://github.com/Kebechet/Watchious/issues/31).
 - [An app's data on the user's next watch](README.md#data-on-a-new-watch): Wear OS's backup leaves out secure storage, which can't be read

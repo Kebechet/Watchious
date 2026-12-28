@@ -34,6 +34,25 @@ public class AssistantTests
     }
 
     [Fact]
+    public async Task SpokenQuestion_IsAskedAtOnce()
+    {
+        // Arrange
+        await using var server = Assistant.Create("http://127.0.0.1:0", new ScriptedModel());
+        await server.StartAsync(TestContext.Current.CancellationToken);
+        await using var watch = await StartAsync(CreateClient(AddressOf(server)));
+
+        // Act
+        await watch.Find<Button>("Speak").TapAsync();
+        await watch.WaitForAsync("Your question", cancellationToken: TestContext.Current.CancellationToken);
+        await watch.FindAll<TextField>().Last().EnterTextAsync("How far is the moon?");
+        await watch.Find<Button>("OK").TapAsync();
+        await watch.WaitForAsync<Button>("Read aloud", cancellationToken: TestContext.Current.CancellationToken);
+
+        // Assert
+        watch.Find<Label>(automationId: "answer").Text.ShouldStartWith("You asked: How far is the moon?");
+    }
+
+    [Fact]
     public async Task Model_ReadsTheBatteryOnTheWatch()
     {
         // Arrange

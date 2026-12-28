@@ -5,10 +5,12 @@
 @inject IChatClient Chat
 @inject IAppLifecycle AppLifecycle
 @inject IBattery Battery
+@inject ISpeechToText SpeechToText
 @inject ITextToSpeech TextToSpeech
 
 <List>
     <TextField Placeholder="Question" @bind-Text="question" UseSystemInput="true" Completed="AskAsync" AutomationId="question" />
+    <Button Text="Speak" OnClick="ListenAsync" IsEnabled="!isAnswering" />
     @if (answer.Length > 0)
     {
         <Label AutomationId="answer">@answer</Label>
@@ -45,6 +47,27 @@
     {
         AppLifecycle.StateChanged -= OnAppStateChanged;
         closed.Cancel();
+    }
+
+    private async Task ListenAsync()
+    {
+        try
+        {
+            var spoken = await SpeechToText.ListenAsync("Your question", cancellationToken: closed.Token);
+            if (spoken is null)
+            {
+                return;
+            }
+
+            question = spoken;
+        }
+        catch (FeatureNotSupportedException)
+        {
+            status = "This watch has no voice input.";
+            return;
+        }
+
+        await AskAsync();
     }
 
     private async Task AskAsync()

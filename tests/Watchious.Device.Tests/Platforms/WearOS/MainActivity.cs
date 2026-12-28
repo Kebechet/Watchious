@@ -1,5 +1,8 @@
 using Android.App;
+using Android.Content;
 using Android.Content.PM;
+using Android.OS;
+using Android.Speech;
 using Watchious.Hosts.WearOS;
 
 namespace Watchious.DeviceTests;
@@ -17,4 +20,13 @@ namespace Watchious.DeviceTests;
         | ConfigChanges.SmallestScreenSize | ConfigChanges.UiMode)]
 public class MainActivity : WatchiousActivity
 {
+    public override void StartActivityForResult(Intent? intent, int requestCode, Bundle? options)
+    {
+        if (intent?.Action == RecognizerIntent.ActionRecognizeSpeech)
+        {
+            FakeVoiceInput.Replace(intent);
+        }
+
+        base.StartActivityForResult(intent, requestCode, options);
+    }
 }

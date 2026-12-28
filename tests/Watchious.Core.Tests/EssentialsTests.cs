@@ -4,6 +4,7 @@ using Shouldly;
 using Watchious.Core.Tests.Pages;
 using Watchious.Essentials;
 using Watchious.Hosting;
+using Watchious.Navigation;
 using Watchious.Preview;
 using Xunit;
 
@@ -116,6 +117,7 @@ public class EssentialsTests
         services.AddSingleton(new NotificationOptions());
         services.AddSingleton(provider => new NotificationResponses(provider, TestWatchEvents.Unguarded, (_, _) => { }));
         services.AddSingleton(TestWatchEvents.Unguarded);
+        services.AddSingleton(new DialogService(new WatchiousTexts()));
         using var provider = services.BuildServiceProvider();
         var interfaces = FindHostServices();
 

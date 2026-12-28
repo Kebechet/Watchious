@@ -1190,7 +1190,8 @@ The Counter sample's Timer page sets its minutes this way, and a button of its I
   watches.
 - On Wear OS `UseSystemInput` opens the system's full-screen input instead of the keyboard: the user picks between voice, keyboard and
   emoji. It suits a reply, because it always starts empty, and what the user writes replaces the text. On a watch without it the
-  keyboard opens. An Apple Watch has the same choice for every field, and starts with its text.
+  keyboard opens. An Apple Watch has the same choice for every field, and starts with its text. For a button that
+  listens, there is [`ISpeechToText`](#speech).
 - `MaxLength` cuts off what the user writes beyond it, never in the middle of an emoji. `IsReadOnly` shows the text as usual and
   doesn't open the keyboard, while `IsEnabled="false"` dims the field too.
 - The Apple Watch's keyboard and Google's on Wear OS have no key for a new line, and show the ones in an `Editor`'s text as spaces. They
@@ -2250,6 +2251,7 @@ as complications, Tiles, notifications and background work, and what it has to d
 | `ILauncher`, `IBrowser` ([more](#links)) | `openSystemURL`, Handoff | an `ACTION_VIEW` intent, `RemoteActivityHelper` for the phone |
 | `IFileSystem` ([more](#files-in-the-app)) | `Library` and `Library/Caches`, and the app's bundle | the app's files and cache folders, and its assets |
 | `ITextToSpeech` ([more](#speech)) | `AVSpeechSynthesizer` | `TextToSpeech`. A text of more than 4,000 characters, the most that it takes, is spoken in parts |
+| `ISpeechToText` ([more](#speech)) | the watch's own text input, with dictation | the watch's own voice input (`RecognizerIntent`) |
 | `IAccessibilitySettings` ([more](#animations)) | SwiftUI's environment: `accessibilityReduceMotion`, `accessibilityReduceTransparency`, `colorSchemeContrast`, `accessibilityVoiceOverEnabled` | `AccessibilityManager` and the "Remove animations" setting |
 | `ISemanticScreenReader` | `AccessibilityNotification.Announcement`, for VoiceOver | an `AccessibilityEvent` of type announcement, for TalkBack |
 
@@ -3038,6 +3040,26 @@ await TextToSpeech.SpeakAsync("Turn left", new SpeechOptions { Rate = 1.2f });
 - A Wear OS watch may need seconds for its first words after a restart. Its voice gets ready as soon as a page injects `ITextToSpeech`, so
   inject it on a page that comes before the one that speaks. A watch without a voice throws `FeatureNotSupportedException`.
 - [The preview](#preview-inspector-and-live-mode) and live mode say nothing, and write the text to the output.
+
+`ISpeechToText` works the other way round. It opens the watch's own screen for voice input, and returns what the user said:
+
+```csharp
+var question = await SpeechToText.ListenAsync("Your question");
+if (question is not null)
+{
+    await AskAsync(question);
+}
+```
+
+- It needs no permission, because the watch listens and not the app. The user can also type there.
+- It returns `null` when the user goes back without a text. Cancelling closes the screen. A second question waits for the first one's answer.
+- On Wear OS `culture` is the language that the user speaks, else it is the watch's. The first parameter says what to say, but Google's screen
+  doesn't show it on every watch, so say it on the page too.
+- An Apple Watch chooses the language itself. It may open its handwriting or its keyboard first, with a button for dictation. With
+  `suggestions`, such as "Yes" and "On my way", it shows a button for dictation and those answers below it. Wear OS leaves them out.
+- A Wear OS watch without voice input throws `FeatureNotSupportedException`. For a text that the user corrects afterwards, take a
+  [`TextField`](#text-input).
+- In the preview, in live mode and in [an app's tests](#testing-an-app) a prompt asks for the text.
 
 ### Sounds and recording
 

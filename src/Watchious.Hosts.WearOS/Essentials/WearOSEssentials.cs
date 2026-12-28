@@ -75,6 +75,7 @@ internal static class WearOSEssentials
         services.AddSingleton<ILauncher>(provider => new WearOSLauncher(context, provider.GetRequiredService<ILogger<WearOSLauncher>>()));
         services.AddSingleton<IBrowser>(new WearOSBrowser(context));
         services.AddSingleton<ITextToSpeech>(_ => new WearOSTextToSpeech(context));
+        services.AddSingleton<ISpeechToText>(provider => new WearOSSpeechToText(screen, provider.GetRequiredService<ILogger<WearOSSpeechToText>>()));
         services.AddSingleton<ISemanticScreenReader>(new WearOSSemanticScreenReader(context));
         services.AddSingleton<IAccessibilitySettings>(provider => new WearOSAccessibilitySettings(context, provider.GetRequiredService<WatchEvents>()));
     }

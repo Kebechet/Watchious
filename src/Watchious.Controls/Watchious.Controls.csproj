@@ -24,6 +24,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="Watchious.Preview" />
     <InternalsVisibleTo Include="Watchious.Testing" />
     <InternalsVisibleTo Include="Watchious.Core.Tests" />
   </ItemGroup>

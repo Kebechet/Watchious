@@ -1,9 +1,12 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Reflection;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Watchious.Controls;
 using Watchious.Essentials;
 using Watchious.Hosting;
+using Watchious.Navigation;
 
 namespace Watchious.Preview;
 
@@ -94,6 +97,7 @@ internal static class PreviewEssentials
         services.AddSingleton<IAppInfo>(provider => provider.GetRequiredService<PreviewAppInfo>());
         services.AddSingleton<IFileSystem>(provider => new PreviewFileSystem(watch, provider.GetRequiredService<PreviewAppInfo>()));
         services.AddSingleton<ITextToSpeech, PreviewTextToSpeech>();
+        services.AddSingleton<ISpeechToText>(provider => new PreviewSpeechToText(provider.GetRequiredService<DialogService>()));
         services.AddSingleton<ISemanticScreenReader>(provider => new PreviewSemanticScreenReader(watch, provider.GetRequiredService<ILoggerFactory>()));
         services.AddSingleton<IAccessibilitySettings>(provider => new PreviewAccessibilitySettings(watch, provider.GetRequiredService<WatchEvents>()));
     }
@@ -376,6 +380,22 @@ internal static class PreviewEssentials
             ArgumentException.ThrowIfNullOrWhiteSpace(text);
             watch.Live?.Announce(text);
             PreviewLog(loggers).LogInformation("The screen reader says \"{Text}\"", text);
+        }
+    }
+
+    // Asks for the words in a prompt, where the developer types them and a watch in live mode takes them by voice too.
+    private sealed class PreviewSpeechToText(DialogService dialogs) : ISpeechToText
+    {
+        public async Task<string?> ListenAsync(
+            string? prompt = null,
+            CultureInfo? culture = null,
+            IReadOnlyList<string>? suggestions = null,
+            CancellationToken cancellationToken = default)
+        {
+            var title = string.IsNullOrEmpty(prompt) ? "Say something" : prompt;
+            var text = await dialogs.PromptAsync(
+                title, null, null, null, "Type what you say", int.MaxValue, Keyboard.Default, "", cancellationToken);
+            return string.IsNullOrEmpty(text) ? null : text;
         }
     }
 
