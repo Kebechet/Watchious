@@ -285,7 +285,17 @@ kinds. `IAppleWorkoutPlanService` takes each of them, now or for a day:
 - `GetScheduled` has the app's plans, and tells with `IsComplete` which are done. `Remove` and `MarkComplete` take one of them. The watch
   keeps only `MaximumScheduled`, so an app removes the old ones.
 - The Workout app doesn't take every goal and alert for every activity. For one that it doesn't take, both calls throw a
-  `NotSupportedException` that names the goal or the alert.
+  `NotSupportedException` that names the goal or the alert. The watch also drops some plans without saying why, such as a custom plan
+  without blocks: `Schedule` looks for the plan afterwards, and throws an `InvalidOperationException` when it isn't there.
+
+What the watchOS 27 simulator took, of the activities tried:
+
+| | Running, cycling | Stationary bike | Swimming, walking, hiking, rowing | Strength, yoga, HIIT |
+| --- | --- | --- | --- | --- |
+| Goals of a custom plan's step | distance, time | distance, time | distance, time | time |
+| Goals of a `SingleGoalWorkoutPlan` | distance, time, energy | time, energy | distance, time, energy | time, energy |
+| Alerts | all, but no power zone for running | all | heart rate and its zone | heart rate and its zone |
+| `PacerWorkoutPlan` | yes | no | no | no |
 
 ⚠️ Only an Apple Watch has it. On Wear OS and in the preview `IsSupported` is false, and the calls throw `FeatureNotSupportedException`.
 

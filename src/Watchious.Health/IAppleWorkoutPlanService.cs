@@ -40,7 +40,9 @@ public interface IAppleWorkoutPlanService
     /// <exception cref="PermissionException">The user hasn't allowed it.</exception>
     /// <exception cref="ArgumentException">The plan has a step or a value that makes no sense, such as a repeated goal.</exception>
     /// <exception cref="NotSupportedException">The Workout app doesn't take the activity, a goal or an alert.</exception>
-    /// <exception cref="InvalidOperationException">The watch has MaximumScheduled plans of the app already, or refuses.</exception>
+    /// <exception cref="InvalidOperationException">
+    /// The watch has MaximumScheduled plans of the app already, or drops the plan, as it does with a custom plan without blocks.
+    /// </exception>
     Task<ScheduledWorkoutPlan> Schedule(WorkoutPlan plan, DateTime date);
 
     /// <summary>The app's plans in the Workout app, also those done.</summary>
