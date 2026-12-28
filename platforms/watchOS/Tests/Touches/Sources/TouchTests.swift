@@ -6,7 +6,7 @@ import XCTest
 // against a Debug build, which can open a page by its route.
 @MainActor
 final class TouchTests: XCTestCase {
-    private let app = XCUIApplication(bundleIdentifier: "com.kebechet.watchious.counter.watchkitapp")
+    private let app = XCUIApplication(bundleIdentifier: "com.kebechet.watchious.counter.xctrunner.watchkitapp")
 
     // Neither this nor tearDown may be async: a failure would then end the test runner, which doesn't try the test again
     // (https://developer.apple.com/forums/thread/809989).

@@ -1,11 +1,11 @@
 name: Touches experiment
 on:
   push:
-    branches: ["experiment/touches-46"]
+    branches: ["experiment/touches-47"]
 permissions:
   contents: read
 concurrency:
-  group: touches-experiment-46
+  group: touches-experiment-47
   cancel-in-progress: true
 jobs:
   touches:
@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        entitlement: [session, scheme]
+        entitlement: [session]
     env:
       XCODE_VERSION: '27.2'
     steps:
@@ -39,7 +39,7 @@ jobs:
           open(p, 'w', newline='').write(s)
           print(s)
           PY
-      - run: dotnet build samples/Watchious.Samples.Counter.App/Watchious.Samples.Counter.App.csproj -f net10.0-watchos -nologo
+      - run: dotnet build samples/Watchious.Samples.Counter.App/Watchious.Samples.Counter.App.csproj -f net10.0-watchos -nologo -p:ApplicationId=com.kebechet.watchious.counter.xctrunner
       - run: bash .github/scripts/watchos-touches.sh samples/Watchious.Samples.Counter.App/bin/Debug/net10.0-watchos/iossimulator-arm64/*.app "$RUNNER_TEMP/touches"
       - if: always()
         uses: actions/upload-artifact@v7
