@@ -66,6 +66,9 @@
     <!-- Samsung's Galaxy Watches run 32-bit Android even on 64-bit chips, and .NET builds 64-bit only by default. -->
     <_WatchiousAllWatchAbis Condition="'$(RuntimeIdentifiers)' == '' And '$(RuntimeIdentifier)' == ''">true</_WatchiousAllWatchAbis>
     <RuntimeIdentifiers Condition="'$(_WatchiousAllWatchAbis)' == 'true'">android-arm;android-arm64;android-x64</RuntimeIdentifiers>
+    <!-- .NET for Android's own limit is 1G. The Java libraries of Compose need most of that in a Debug build, and with a few
+         more the build ended with XA5213 (https://github.com/Kebechet/Watchious/issues/429). -->
+    <JavaMaximumHeapSize Condition="'$(JavaMaximumHeapSize)' == ''">2G</JavaMaximumHeapSize>
     <AndroidManifest Condition="'$(AndroidManifest)' == '' And Exists('$(MSBuildProjectDirectory)/Platforms/WearOS/AndroidManifest.xml')">Platforms/WearOS/AndroidManifest.xml</AndroidManifest>
   </PropertyGroup>
 

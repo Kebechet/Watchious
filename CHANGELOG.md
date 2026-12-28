@@ -288,5 +288,7 @@ Without the two labels the app has the name that `ApplicationTitle` in the proje
   Linux it failed on a `'` in a value (https://github.com/Kebechet/Watchious/issues/404).
 - An app that started slowly, as in a simulator on a busy Mac, ran on without the inspector that it was started with
   (https://github.com/Kebechet/Watchious/issues/422).
+- A Debug build for Wear OS could end with "Java ran out of memory" (XA5213) once the app had a few more libraries
+  (https://github.com/Kebechet/Watchious/issues/429).
 - `ILogger<T>` couldn't be injected (https://github.com/Kebechet/Watchious/issues/50). Two routes right after each other could open in the wrong
   order (https://github.com/Kebechet/Watchious/issues/319).

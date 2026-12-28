@@ -5,6 +5,7 @@
          classes. -->
     <TargetFrameworks>net10.0;net10.0-android</TargetFrameworks>
     <SupportedOSPlatformVersion Condition="'$(TargetFramework)' == 'net10.0-android'">30</SupportedOSPlatformVersion>
+    <DefineConstants>$(DefineConstants);WATCHIOUS_AUDIO</DefineConstants>
     <RootNamespace>Watchious.Audio</RootNamespace>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <IsAotCompatible>true</IsAotCompatible>

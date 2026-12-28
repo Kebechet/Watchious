@@ -922,6 +922,9 @@ if [ "$WATCHOS" != true ]; then
     run system-integration "$DOTNET" build "$WORK/MyWatchApp/MyWatchApp.csproj" -f $FRAMEWORK-android -nologo
     apk="$(find "$WORK_ABS/MyWatchApp/bin/Debug" -name '*-Signed.apk' | head -1)"
     [ -n "$apk" ] || fail "the app with the services of docs/system-integration.md has no APK."
+    # Warnings about the packages' own libraries, which the app can't do anything about.
+    library_warnings="$(grep -aoE 'warning (XA|NU)[0-9]+: [^[]*' "$LOGS/system-integration.log" | sort -u || true)"
+    [ -z "$library_warnings" ] || fail "an app with Watchious's packages gets warnings about their libraries: $library_warnings"
     "$aapt2" dump xmltree --file AndroidManifest.xml "$apk" | tr -d '\r' > "$LOGS/system-integration-manifest.txt"
     for service in .StepsTile .TourService com.kebechet.watchious.glance.Complication_steps com.kebechet.watchious.glance.Card_steps; do
         grep -F "$service\"" "$LOGS/system-integration-manifest.txt" > /dev/null \

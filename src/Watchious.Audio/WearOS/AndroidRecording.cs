@@ -4,7 +4,6 @@ using Android.Media;
 using Microsoft.Extensions.Logging;
 using Watchious.Essentials;
 using AndroidManager = Android.Media.AudioManager;
-using AudioFocus = Watchious.Hosts.WearOS.Essentials.AudioFocus;
 
 namespace Watchious.Audio.WearOS;
 
