@@ -30,8 +30,32 @@ window.watchiousInspector = {
         if (status === "reset") {
             renderTree();
         }
+        if (status === "connected") {
+            // The app has said it before this page was opened.
+            window.watchiousPreview.sendToApp({ glance: "read" });
+        } else {
+            document.getElementById("glance").hidden = true;
+            window.watchiousGlance.clear();
+        }
+    },
+    onGlance({ complication, card }) {
+        const { id, data } = complication ?? card;
+        if (complication) {
+            window.watchiousGlance.showComplication(complication);
+        } else {
+            window.watchiousGlance.showCard(card);
+        }
+        document.getElementById("glance").hidden = false;
+        addLogEntry("glance", `${complication ? "complication" : "card"} ${id}`, JSON.stringify(JSON.parse(data), null, 2).split("\n"));
     },
 };
+
+document.getElementById("update-glance").onclick = () => window.watchiousPreview.sendToApp({ glance: "update" });
+window.watchiousGlance.onTap((route) => {
+    if (route !== null) {
+        window.watchiousPreview.sendToApp({ route });
+    }
+});
 
 function renderTree() {
     const lines = [];

@@ -1,9 +1,11 @@
 using System.Net.WebSockets;
 using System.Text;
 using System.Text.Json;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Shouldly;
 using Watchious.Core.Tests.Pages;
+using Watchious.Essentials;
 using Watchious.Hosting;
 using Watchious.Preview;
 using Xunit;
@@ -38,7 +40,7 @@ public class InspectorTests
         var plusOne = mirror.Root.Descendants().Single(node => node.Type == "Button" && node.Content == "+1");
         var click = JsonSerializer.SerializeToUtf8Bytes(new { id = plusOne.Events["click"], name = "click", value = (string?)null });
         await page.SendAsync(click, WebSocketMessageType.Text, endOfMessage: true, cancellationToken);
-        var reportedEvent = await ReceiveTextAsync(page, mirror);
+        var reportedEvent = await ReceiveTextAsync(page, mirror, "name");
         await ReceiveUntilBinaryAsync(page, mirror);
 
         // Assert
@@ -99,10 +101,74 @@ public class InspectorTests
 
         // Act
         await app.StartAsync(new RecordingHost());
-        var log = await ReceiveTextAsync(page, new HostTree());
+        var log = await ReceiveTextAsync(page, new HostTree(), "log");
 
         // Assert
         log.ShouldBe("""{"log":{"level":"Information","category":"Watchious.Core.Tests.Pages.LoggingPage","message":"The page was opened."}}""");
+    }
+
+    [Fact]
+    public async Task Inspector_ShowsWhatTheWatchHasOfTheApp_AndUpdatesIt()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var options = new WatchiousInspectorOptions { Url = "http://127.0.0.1:0", OpenBrowser = false, AccessToken = Token };
+        await using var server = WatchiousInspector.Start(options);
+        await server.StartAsync(cancellationToken);
+        var baseUrl = $"{server.Urls.First()}/{Token}";
+        using var page = new ClientWebSocket();
+        await page.ConnectAsync(new Uri(PageUrl(baseUrl)), cancellationToken);
+        IInspectedGlance[] glance = [new FakeInspectedGlance("steps", ["ShortText", "Icon"]), new FakeInspectedGlance("today", types: null)];
+        var builder = WatchiousApp.CreateBuilder();
+        builder.Services.AddSingleton(glance[0]).AddSingleton(glance[1]);
+        var app = builder.UseWatchiousApp<DatePage>().Build();
+        app.InspectorUrl = new Uri(baseUrl + "/inspector/app");
+        const string Complication = """{"complication":{"id":"steps","platform":"watchos","types":["ShortText","Icon"],"data":"@"},"card":null}""";
+        const string Card = """{"complication":null,"card":{"id":"today","platform":"watchos","types":null,"data":"@"}}""";
+
+        // Act
+        await app.StartAsync(new RecordingHost());
+        string[] atStart = [await ReceiveTextAsync(page, new HostTree(), "card"), await ReceiveTextAsync(page, new HostTree(), "card")];
+        await SendAsync("""{"glance":"update"}""");
+        string[] updated = [await ReceiveTextAsync(page, new HostTree(), "card"), await ReceiveTextAsync(page, new HostTree(), "card")];
+        await SendAsync("""{"glance":"read"}""");
+        string[] again = [await ReceiveTextAsync(page, new HostTree(), "card"), await ReceiveTextAsync(page, new HostTree(), "card")];
+        await app.DisposeAsync();
+
+        // Assert
+        atStart.ShouldBe([Complication.Replace('@', '0'), Card.Replace('@', '0')]);
+        updated.ShouldBe([Complication.Replace('@', '1'), Card.Replace('@', '1')]);
+        again.ShouldBe(updated);
+        glance.ShouldAllBe(contents => contents.Listener == null);
+
+        Task SendAsync(string message)
+        {
+            return page.SendAsync(Encoding.UTF8.GetBytes(message), WebSocketMessageType.Text, endOfMessage: true, cancellationToken);
+        }
+    }
+
+    [Fact]
+    public async Task RouteFromThePage_OpensItsPage()
+    {
+        // Arrange
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var options = new WatchiousInspectorOptions { Url = "http://127.0.0.1:0", OpenBrowser = false, AccessToken = Token };
+        await using var server = WatchiousInspector.Start(options);
+        await server.StartAsync(cancellationToken);
+        var baseUrl = $"{server.Urls.First()}/{Token}";
+        var host = new RecordingHost();
+        await using var app = SampleApp.Create();
+        app.InspectorUrl = new Uri(baseUrl + "/inspector/app");
+        await app.StartAsync(host);
+        using var page = new ClientWebSocket();
+        await page.ConnectAsync(new Uri(PageUrl(baseUrl)), cancellationToken);
+        await ReceiveUntilBinaryAsync(page, new HostTree());
+
+        // Act
+        await page.SendAsync("""{"route":"/break"}"""u8.ToArray(), WebSocketMessageType.Text, endOfMessage: true, cancellationToken);
+
+        // Assert
+        await GlanceFakes.WaitUntilAsync(() => host.LastTree.Descendants().Any(node => node.Type == "Button" && node.Content == "15 min"));
     }
 
     [Fact]
@@ -123,7 +189,7 @@ public class InspectorTests
 
         // Act
         await app.DisposeAsync();
-        var status = await ReceiveTextAsync(page, new HostTree(), includeStatus: true);
+        var status = await ReceiveTextAsync(page, new HostTree(), "status");
 
         // Assert
         status.ShouldBe("""{"status":"waiting"}""");
@@ -167,7 +233,8 @@ public class InspectorTests
         }
     }
 
-    private static async Task<string> ReceiveTextAsync(ClientWebSocket socket, HostTree mirror, bool includeStatus = false)
+    // The next one with the property.
+    private static async Task<string> ReceiveTextAsync(ClientWebSocket socket, HostTree mirror, string property)
     {
         while (true)
         {
@@ -179,7 +246,7 @@ public class InspectorTests
             }
 
             var text = Encoding.UTF8.GetString(bytes);
-            if (includeStatus || !text.Contains("\"status\"", StringComparison.Ordinal))
+            if (text.Contains($"\"{property}\":", StringComparison.Ordinal))
             {
                 return text;
             }

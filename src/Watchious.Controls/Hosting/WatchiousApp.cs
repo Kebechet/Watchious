@@ -100,6 +100,7 @@ public sealed class WatchiousApp : IAsyncDisposable
             _errors.Inspector = _inspector;
             _errors.Host = host;
             await StartServicesAsync();
+            _inspector?.Mirror(_services.GetServices<IInspectedGlance>());
             // A tap on a page under the top one, or under a dialog, came before that reached the screen (WatchiousNavigationRoot).
             _renderer = new WatchiousRenderer(_services, loggerFactory, new ReportingHost(host, this))
             {

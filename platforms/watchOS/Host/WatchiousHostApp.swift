@@ -1,5 +1,8 @@
 import os
 import SwiftUI
+#if DEBUG
+import WidgetKit
+#endif
 
 @main
 struct WatchiousHostApp: App {
@@ -23,6 +26,7 @@ struct WatchiousHostApp: App {
         }
         #if DEBUG
         DebugAutomation.openRouteIfRequested()
+        DebugAutomation.reloadWidgetsIfRequested()
         #endif
     }
 
@@ -152,6 +156,15 @@ enum DebugAutomation {
         let prefix = "--watchious-route="
         if let argument = ProcessInfo.processInfo.arguments.first(where: { $0.hasPrefix(prefix) }) {
             watchious_open_route(String(argument.dropFirst(prefix.count)))
+        }
+    }
+
+    // --watchious-reload-widgets: the app's widgets on the watch face and in the Smart Stack, those of its own extensions too, are asked for
+    // new timelines.
+    static func reloadWidgetsIfRequested() {
+        if ProcessInfo.processInfo.arguments.contains("--watchious-reload-widgets") {
+            WidgetCenter.shared.reloadAllTimelines()
+            report("reloaded the widgets")
         }
     }
 

@@ -3272,6 +3272,8 @@ NativeAOT has no C# debugger on Apple Watch, so Watchious brings two development
     (`NSAllowsLocalNetworking`). The HTTP version works on an Apple Watch SE 3, with clicks from the page and live
     sensor values.
   - A [`Virtualize`](#long-lists) has the rows there that are near the watch's screen, and empty places for the others.
+  - Below the mirror are the app's [complications and cards](docs/system-integration.md#working-on-complications-and-cards), as the watch has
+    stored them. "Update all" asks the app for new ones.
   - ⚠️ **Keep the watch's screen on.** watchOS runs an app only while its screen is on: an app started while the
     screen is off stays in the background, suspended, and reaches the inspector once the user raises the wrist.
 - **Live mode:** `dotnet run -f net10.0 -- --live` runs the app's C# on the computer, where a .NET debugger works (to
@@ -3368,8 +3370,8 @@ of its own, whose address `dotnet run -f net10.0 -- --live` prints. The app's ev
 | Extra buttons (Wear OS) | [`IHardwareButtons`](#extra-buttons): how many the watch has. A click on one, on the watch's edge or on live mode's page, presses it. |
 | Always-on screen | [`IAmbientMode`](#the-always-on-screen), and in the preview the dimmed screen |
 | State | `IAppLifecycle`. In the `Background` the preview shows a watch face; a click on it opens the app again. |
-| Watch face | The app's [complications](docs/system-integration.md#complications), in the places of their types. A click on one is a tap. |
-| Tiles and Smart Stack | The app's [cards](docs/system-integration.md#cards), as the chosen watch shows them. A click on a card or on one of its buttons is a tap. |
+| Watch face | The app's [complications](docs/system-integration.md#complications), in the places of their types. A click on one is a tap, and ‹ and › go through its entries. |
+| Tiles and Smart Stack | The app's [cards](docs/system-integration.md#cards), each as a Tile and as a card of the Smart Stack, also with ‹ and ›. A click on a card or on one of its buttons is a tap. |
 | Permissions | The user's answer when the app [asks for one](#asking-for-a-permission) |
 | Speed | How the user moves: walks, runs from 7 km/h on, and rides a bike from 20 km/h on. The positions, the steps of `IPedometer`, the sensors and a workout all tell of the same walk. |
 | Heart rate | The one of [workouts and `IHealthService.HeartRate`](src/Watchious.Health/README.md#in-the-preview). `auto` fits the speed: about 100 for a walk and 150 for a run of 10 km/h, which it takes the heart a minute to reach. |
@@ -3709,6 +3711,8 @@ later stand in for the published one on that machine, and the test refuses a ver
     - An app that plays sound itself is silent in the background unless a foreground service runs that was started while
       the app was open, as a workout's is. `ITextToSpeech` isn't affected: the watch's speech engine plays the sound.
   - `-p:Device=` also takes the name of an emulator, and starts the emulator if it isn't running.
+  - `-p:WatchiousShowTile=` and `-p:WatchiousShowComplication=` with `-t:Run` show the app's Tile or its complication on the watch
+    ([how](docs/system-integration.md#working-on-complications-and-cards)).
 - **Release:** from CI pipelines, like a MAUI app: `dotnet publish -f net10.0-android` gives the Play Store
   bundle, and `dotnet build -f net10.0-watchos -r ios-arm64 -p:BuildIpa=true` on a macOS runner gives the
   App Store `.ipa`, inside the watch-only container Apple requires (`WatchiousContainerProvision` is the
