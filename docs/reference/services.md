@@ -55,5 +55,6 @@ Watchious calls these, some of them while no page is open or in an app that the 
 - `IPushHandler`: a push from the app's server.
 - `IComplicationProvider`: what a complication shows.
 - `IGlanceCardProvider`: what a Tile, or a card in the Smart Stack, shows.
+- `IAppIntent`: what Siri and the Shortcuts app of an Apple Watch run.
 - `IDrawable`: the picture of a `GraphicsView`, which it draws on the `ICanvas` it gets.
 - `IPage`: a base class for pages, when an app doesn't want `PageBase`.

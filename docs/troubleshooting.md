@@ -517,6 +517,20 @@ is a sketch: the pins, the lines and the user over an empty grid. Give the key t
 If the streets still don't come with a key, the log of the watch has a line with `Authorization failure`: the key isn't valid, "Maps SDK for Android"
 isn't turned on in its project, or its restriction names another `ApplicationId` or certificate.
 
+### WATCHIOUS045
+
+*Error.* A [`WatchiousAppIntent`](system-integration.md#siri-and-shortcuts) in the project can't be built, and the message says what is wrong with
+it. The one without a `Language` declares it: an id of small letters, digits and `_`, once, with a `Title`. With `Phrases` it also needs an
+`Icon` or an `AppleSymbol`, and each phrase has `{app}` in the place of the app's name. Those with a `Language` only translate its texts, each
+phrase the one in the same place:
+
+```xml
+<WatchiousAppIntent Include="start_run" Title="Start run" Phrases="Start a run with {app}" Icon="Run" />
+<WatchiousAppIntent Include="start_run" Language="de" Title="Lauf starten" Phrases="Starte einen Lauf mit {app}" />
+```
+
+The id is also the one in `builder.AddAppIntent<StartRun>("start_run")`.
+
 ## Live mode
 
 ### WATCHIOUS017

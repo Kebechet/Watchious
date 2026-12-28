@@ -630,13 +630,13 @@ add_to_project "$WORK_ABS/MyWatchApp/MyWatchApp.csproj" '
     <PackageReference Include="Kebechet.Watchious.Messaging" Version="$(WatchiousVersion)" />
     <PackageReference Include="Kebechet.Watchious.Push" Version="$(WatchiousVersion)" />
   </ItemGroup>'
-for class in StepsComplication StepsCard DepartureFromAfar; do
-    page_block csharp "class $class(" > "$WORK_ABS/MyWatchApp/$class.cs"
-    grep -q "class $class(" "$WORK_ABS/MyWatchApp/$class.cs" || fail "docs/system-integration.md no longer has the code of $class."
+for class in StepsComplication StepsCard DepartureFromAfar AddSteps ShowWeek; do
+    page_block csharp "class $class" > "$WORK_ABS/MyWatchApp/$class.cs"
+    grep -q "class $class" "$WORK_ABS/MyWatchApp/$class.cs" || fail "docs/system-integration.md no longer has the code of $class."
 done
 page_program="$WORK_ABS/MyWatchApp/WatchiousProgram.cs"
 { page_block csharp 'AddComplication<StepsComplication>'; page_block csharp 'AddGlanceCard<StepsCard>'
-    page_block csharp 'AddPushHandler<DepartureFromAfar>'
+    page_block csharp 'AddPushHandler<DepartureFromAfar>'; page_block csharp 'AddAppIntent<AddSteps>'
     printf 'using Watchious.ActivityRecognition;\nusing Watchious.Audio;\nusing Watchious.Authentication;\nusing Watchious.Bluetooth;\nusing Watchious.FoundationModels;\nusing Watchious.InAppBilling;\nusing Watchious.Maps;\nusing Watchious.Media;\nbuilder.Services.AddActivityRecognition();\nbuilder.Services.AddAppleSignIn();\nbuilder.Services.AddAudio();\nbuilder.Services.AddBluetooth();\nbuilder.Services.AddCredentialManager();\nbuilder.Services.AddInAppBilling();\nbuilder.Services.AddMaps();\nbuilder.Services.AddMediaPlayer();\nbuilder.Services.AddPrivateCloudCompute();\n'; } > "$WORK_ABS/registration.txt"
 awk -v registration="$WORK_ABS/registration.txt" 'BEGIN { while ((getline line < registration) > 0) if (line ~ /^using /) print line; else if (line != "") lines = lines "        " line "\n" }
      { print }
@@ -647,6 +647,7 @@ grep -q 'AddComplication<StepsComplication>' "$page_program" && grep -q 'AddGlan
     || fail "docs/system-integration.md no longer registers its complication, its card and its handler, or the template's WatchiousProgram.cs has no lines for them."
 add_to_project "$WORK_ABS/MyWatchApp/MyWatchApp.csproj" "$(page_block xml 'WatchiousComplication Include="steps" Title')"
 add_to_project "$WORK_ABS/MyWatchApp/MyWatchApp.csproj" "$(page_block xml 'WatchiousGlanceCard Include="steps" Title')"
+add_to_project "$WORK_ABS/MyWatchApp/MyWatchApp.csproj" "$(page_block xml 'WatchiousAppIntent Include="add_steps" Title')"
 cat > "$WORK_ABS/MyWatchApp/MapPage.razor" <<'EOF_PAGE'
 @page "/map"
 @using Watchious.Controls.Maps
@@ -670,7 +671,7 @@ EOF_PAGE
 run optional-restore "$DOTNET" restore "$WORK/MyWatchApp/MyWatchApp.csproj" -nologo
 "$DOTNET" msbuild "$WORK/MyWatchApp/MyWatchApp.csproj" -nologo -getItem:WatchiousWatchOSHostSource -p:TargetFramework=$FRAMEWORK | tr -d '\r' | tr -s '\\/' '/' \
     > "$LOGS/optional-host-sources.json"
-for package in ActivityRecognition Audio Authentication Bluetooth FoundationModels InAppBilling Maps Media; do
+for package in ActivityRecognition AppIntents Audio Authentication Bluetooth FoundationModels InAppBilling Maps Media; do
     grep -qiE "kebechet\.watchious\.$package/$VERSION_LOWER/.*$package\.swift" "$LOGS/optional-host-sources.json" \
         || fail "Kebechet.Watchious.$package added no $package.swift to WatchiousWatchOSHostSource (is its build/ targets file named after the package?)."
 done
@@ -697,7 +698,7 @@ add_to_project "$WORK_ABS/MyWatchApp/MyWatchApp.csproj" '
     <WatchiousUsageDescription Include="Microphone" Text="Records your memos." />
     <WatchiousUsageDescription Include="Motion" Text="Shows whether you walk or run." />
   </ItemGroup>'
-echo "== ActivityRecognition, Audio, Authentication, Bluetooth, FoundationModels, InAppBilling, Maps, Media and Controls.Maps add their Swift to the watchOS host"
+echo "== ActivityRecognition, AppIntents, Audio, Authentication, Bluetooth, FoundationModels, InAppBilling, Maps, Media and Controls.Maps add their Swift to the watchOS host"
 if [ "$WATCHOS" != true ]; then
     link_tool="$(property "$APP2" AndroidLinkTool -p:TargetFramework=$FRAMEWORK-android -p:Configuration=Release)"
     [ "$link_tool" = "r8" ] || fail "a Release build for Wear OS doesn't use R8 (AndroidLinkTool='$link_tool')."

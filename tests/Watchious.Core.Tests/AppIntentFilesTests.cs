@@ -23,7 +23,7 @@ public sealed class AppIntentFilesTests : IDisposable
     {
         // Act
         var problems = Write(
-            "start_run\t\tStart run\tStarts a \"run\".\tStart a run with {app};Run with {app}\tRun\t\ttrue",
+            "start_run\t\t Start run \tStarts a \"run\".\tStart a run with {app}; Run with {app};\tRun\t\ttrue",
             "add_water\t\tAdd water\t\tAdd water in {app}\tRun\tdrop.fill",
             "quiet\t\tWithout a phrase");
 

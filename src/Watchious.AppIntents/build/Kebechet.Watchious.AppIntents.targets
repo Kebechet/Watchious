@@ -73,7 +73,7 @@
     <Exec Command="&quot;$(_WatchiousDotNet)&quot; &quot;$(WatchiousDoctorTool)&quot; app-intents &quot;$(_WatchiousAppIntentsSettingsFile)&quot;" IgnoreExitCode="true">
       <Output TaskParameter="ExitCode" PropertyName="_WatchiousAppIntentsExitCode" />
     </Exec>
-    <Error Condition="'$(_WatchiousAppIntentsExitCode)' != '0' And '$(_WatchiousAppIntentsExitCode)' != '1'"
+    <Error Condition="'$(_WatchiousAppIntentsExitCode)' != '0'"
            Code="WATCHIOUS045" HelpLink="$(_WatchiousHelpLink)045" File="$(MSBuildProjectFullPath)"
            Text="Watchious: the tool that writes the app's intents failed with exit code $(_WatchiousAppIntentsExitCode)." />
     <Touch Files="$(_WatchiousAppIntentsDirectory)../app-intents.stamp" AlwaysCreate="true" />
