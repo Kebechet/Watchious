@@ -13,9 +13,11 @@ internal sealed class FakeSimulatedWatch : ISimulatedWatch
 
     public bool IsAppleWatch => false;
 
-    public TimeProvider Clock => TimeProvider.System;
+    public TimeProvider Clock { get; init; } = TimeProvider.System;
 
     public bool IsHeartRateStrapNear { get; set; }
+
+    public bool CanRecordInBackground { get; init; }
 
     public double HeartRate { get; set; } = 60;
 

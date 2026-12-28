@@ -13,6 +13,8 @@ internal static class Watch
 
     public static bool CanAllowHealth => true;
 
+    public static bool CanAllowMicrophone => true;
+
     public static bool CanDenyNotifications => true;
 
     public static void AddTests(DeviceTestRunner runner)
@@ -20,6 +22,7 @@ internal static class Watch
         runner
             .Add<BackupRulesTests>()
             .Add<BackgroundLocationTests>()
+            .Add<BackgroundRecordingTests>()
             .Add<TextToSpeechTests>()
             .Add<HardwareButtonsTests>();
     }

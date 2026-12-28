@@ -48,7 +48,11 @@ internal static class PreviewEssentials
         services.AddSingleton<IBackgroundTransfers, PreviewBackgroundTransfers>();
         services.AddSingleton(provider => new SimulatedMovement(watch, PreviewLog(provider.GetRequiredService<ILoggerFactory>()), Clock(provider)));
         services.AddSingleton<ISimulatedWatch>(provider => new SimulatedWatch(
-            watch, Movement(provider), provider.GetRequiredService<PreviewPermissions>(), Clock(provider)));
+            watch,
+            Movement(provider),
+            provider.GetRequiredService<PreviewPermissions>(),
+            Clock(provider),
+            provider.GetRequiredService<PreviewAppInfo>().HasBackgroundRecording));
         services.AddSingleton(new SimulatedPhone(watch));
         services.AddSingleton<ISimulatedPhone>(provider => provider.GetRequiredService<SimulatedPhone>());
         services.AddSingleton(new SimulatedWatchFace(watch));
@@ -327,6 +331,8 @@ internal static class PreviewEssentials
         }
 
         public bool HasBackgroundLocation => Metadata("WatchiousBackgroundLocation") == "true";
+
+        public bool HasBackgroundRecording => Metadata("WatchiousBackgroundRecording") == "true";
 
         public RuntimeSessionKind? RuntimeSessionKind =>
             Enum.TryParse<RuntimeSessionKind>(Metadata("WatchiousRuntimeSession"), out var kind) ? kind : null;

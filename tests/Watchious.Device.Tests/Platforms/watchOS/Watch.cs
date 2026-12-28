@@ -12,6 +12,8 @@ internal static partial class Watch
 
     public static bool CanAllowHealth => false;
 
+    public static bool CanAllowMicrophone => false;
+
     public static bool CanDenyNotifications => false;
 
     public static void AddTests(DeviceTestRunner runner)

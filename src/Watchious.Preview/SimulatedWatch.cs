@@ -2,7 +2,8 @@ using Watchious.Essentials;
 
 namespace Watchious.Preview;
 
-internal sealed class SimulatedWatch(PreviewWatch watch, SimulatedMovement movement, PreviewPermissions permissions, TimeProvider clock) : ISimulatedWatch
+internal sealed class SimulatedWatch(
+    PreviewWatch watch, SimulatedMovement movement, PreviewPermissions permissions, TimeProvider clock, bool canRecordInBackground) : ISimulatedWatch
 {
     // In meters, as a GPS outdoors.
     private const double Accuracy = 5;
@@ -12,6 +13,8 @@ internal sealed class SimulatedWatch(PreviewWatch watch, SimulatedMovement movem
     public TimeProvider Clock => clock;
 
     public bool IsHeartRateStrapNear => watch.Settings.IsHeartRateStrapNear;
+
+    public bool CanRecordInBackground => canRecordInBackground;
 
     public SimulatedUser ReadUser()
     {

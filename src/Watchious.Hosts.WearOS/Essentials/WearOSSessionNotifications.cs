@@ -8,7 +8,7 @@ using AndroidChannel = Android.App.NotificationChannel;
 namespace Watchious.Hosts.WearOS.Essentials;
 
 // What the watch shows of a session: an ongoing activity on the watch face while it runs, and the ringing alarm. Listening to the
-// location in the background has an ongoing activity too.
+// location in the background and recording there have an ongoing activity too.
 internal static class WearOSSessionNotifications
 {
     // Next to the workout's (WatchiousWorkoutService).
@@ -16,19 +16,27 @@ internal static class WearOSSessionNotifications
 
     public const int LocationId = 7304;
 
+    public const int RecordingId = 7305;
+
     private const int AlarmId = 7303;
     private const string SessionChannelId = "watchious_session";
     private const string AlarmChannelId = "watchious_alarm";
     private const string LocationChannelId = "watchious_location";
+    private const string RecordingChannelId = "watchious_recording";
 
     public static Notification CreateOngoing(Context context, WatchiousTexts texts, RuntimeSessionRequest? request)
     {
         return CreateOngoing(context, OngoingId, SessionChannelId, texts.Session, request?.Text, request?.Route);
     }
 
-    public static Notification CreateOngoing(Context context, WatchiousTexts texts, BackgroundListening listening)
+    public static Notification CreateOngoingLocation(Context context, WatchiousTexts texts, string? text, string? route)
     {
-        return CreateOngoing(context, LocationId, LocationChannelId, texts.Location, listening.Text, listening.Route);
+        return CreateOngoing(context, LocationId, LocationChannelId, texts.Location, text, route);
+    }
+
+    public static Notification CreateOngoingRecording(Context context, WatchiousTexts texts, string? text, string? route)
+    {
+        return CreateOngoing(context, RecordingId, RecordingChannelId, texts.Recording, text, route);
     }
 
     // Comes over what the user does. Android phones let an alarm open its app (setFullScreenIntent), but Wear OS doesn't:

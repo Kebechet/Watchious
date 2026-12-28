@@ -2,6 +2,7 @@ using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Localization;
 using Watchious.ActivityRecognition;
+using Watchious.Audio;
 using Watchious.Bluetooth;
 using Watchious.Essentials;
 using Watchious.Glance;
@@ -42,6 +43,7 @@ public static class CounterApp
         builder.Services.AddHeartRateHandler<HeartRateLog>();
         builder.Services.AddHostEvents();
         builder.Services.AddActivityRecognition();
+        builder.Services.AddAudio();
         builder.Services.AddBluetooth();
         builder.Services.AddMaps();
         builder.Services.AddPushNotifications();
