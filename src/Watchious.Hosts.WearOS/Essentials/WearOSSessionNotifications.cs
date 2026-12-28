@@ -61,7 +61,10 @@ internal static class WearOSSessionNotifications
     {
         CreateChannel(context, channelId, channelName, NotificationImportance.Low);
         var open = CreateOpenIntent(context, channelId, route);
-        var builder = CreateBuilder(context, channelId, text, open);
+        // Android may otherwise show it only after ten seconds:
+        // https://developer.android.com/about/versions/12/behavior-changes-all#foreground-service-notification-delay
+        var builder = CreateBuilder(context, channelId, text, open)
+            .SetForegroundServiceBehavior(NotificationCompat.ForegroundServiceImmediate)!;
         using var ongoing = new OngoingActivity.Builder(context, id, builder);
         ongoing.SetStaticIcon(WearOSSmallIcon.Get(context));
         ongoing.SetTouchIntent(open);

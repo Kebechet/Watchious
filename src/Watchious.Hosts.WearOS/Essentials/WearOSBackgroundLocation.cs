@@ -13,6 +13,7 @@ namespace Watchious.Hosts.WearOS.Essentials;
 // Watchious.Sdk declares it in the manifest of an app with WatchiousBackgroundLocation.
 internal sealed class WearOSBackgroundLocation(Context context, IPermissions permissions, WatchiousTexts texts)
 {
+    private readonly Lock _lock = new();
     private BackgroundListening _listening = new();
     private TaskCompletionSource? _start;
 
@@ -22,8 +23,19 @@ internal sealed class WearOSBackgroundLocation(Context context, IPermissions per
     {
         // Without the permission it runs, but the watch face doesn't show it.
         await permissions.RequestAsync<Permissions.PostNotifications>();
-        _listening = listening;
-        _start = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        Task started;
+        lock (_lock)
+        {
+            // Of two callers at once both wait for the same service, and the second then learns that the app already listens.
+            if (_start is null || _start.Task.IsCompleted)
+            {
+                _listening = listening;
+                _start = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            }
+
+            started = _start.Task;
+        }
+
         try
         {
             // Not StartForegroundService, after which Android ends an app whose service it then refuses.
@@ -35,11 +47,16 @@ internal sealed class WearOSBackgroundLocation(Context context, IPermissions per
             throw new InvalidOperationException("Android lets the location go on in the background only when the listening starts while the app is on the screen.", exception);
         }
 
-        await _start.Task;
+        await started;
     }
 
     public void Stop()
     {
+        if (!IsDeclared)
+        {
+            return;
+        }
+
         using var intent = CreateIntent();
         context.StopService(intent);
     }

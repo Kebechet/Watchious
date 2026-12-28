@@ -16,6 +16,7 @@
     <ApplicationVersion>1</ApplicationVersion>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <WatchiousExactAlarms>Schedule</WatchiousExactAlarms>
+    <WatchiousBackgroundLocation>true</WatchiousBackgroundLocation>
     <WatchiousAppFactory>Watchious.DeviceTests.DeviceTestsApp.CreateWatchiousApp</WatchiousAppFactory>
   </PropertyGroup>
 

@@ -125,6 +125,27 @@ public sealed class BackgroundLocationTests : IDisposable
         output.ShouldContain($"read: {expected}");
     }
 
+    [Theory]
+    [InlineData("true", "[true] [WatchiousBackgroundLocation]")]
+    [InlineData("", "[] []")]
+    public async Task PreviewAndAnalyzer_LearnOfTheProperty(string value, string expected)
+    {
+        // Arrange
+        var project = WriteProject($"""
+            <PropertyGroup>
+              <WatchiousIsPreview>true</WatchiousIsPreview>
+              <WatchiousBackgroundLocation>{value}</WatchiousBackgroundLocation>
+            </PropertyGroup>
+            """);
+
+        // Act
+        var (exitCode, output) = await MSBuildRun.StartAsync(project, "ReadPreview");
+
+        // Assert
+        exitCode.ShouldBe(0, output);
+        output.ShouldContain($"read: {expected}");
+    }
+
     private IGeolocation CreatePreview(bool isDeclared)
     {
         var assembly = AssemblyBuilder.DefineDynamicAssembly(new AssemblyName("App"), AssemblyBuilderAccess.Run);
@@ -169,6 +190,9 @@ public sealed class BackgroundLocationTests : IDisposable
               <Target Name="_WatchiousWriteLanguageResources" />
               <Target Name="ReadAppleWatch">
                 <Message Importance="high" Text="read: [@(WatchiousBackgroundMode)] [@(WatchiousRequiredUsageDescription->'%(Identity) for %(RequiredBy)')]" />
+              </Target>
+              <Target Name="ReadPreview">
+                <Message Importance="high" Text="read: [@(AssemblyMetadata->WithMetadataValue('Identity', 'WatchiousBackgroundLocation')->'%(Value)')] [@(_WatchiousDeclaration)]" />
               </Target>
             </Project>
             """);
