@@ -204,6 +204,21 @@ public class AppleWorkoutPlanTests
     }
 
     [Fact]
+    public async Task Schedule_OfAPlanThatTheWatchDrops_Throws()
+    {
+        // Arrange
+        _watch.DropsPlans = true;
+        var plans = new AppleWorkoutPlanService(_watch);
+
+        // Act
+        var schedule = () => plans.Schedule(Intervals, Tomorrow);
+
+        // Assert
+        var exception = await schedule.ShouldThrowAsync<InvalidOperationException>();
+        exception.Message.ShouldContain("didn't take the plan");
+    }
+
+    [Fact]
     public async Task GetScheduled_IsSortedByTheDate()
     {
         // Arrange
@@ -241,6 +256,8 @@ public class AppleWorkoutPlanTests
 
         public PermissionStatus Answer { get; set; } = PermissionStatus.Granted;
 
+        public bool DropsPlans { get; set; }
+
         public int MaximumScheduled => 2;
 
         public Task OpenAsync(WorkoutPlanRecord plan)
@@ -258,7 +275,11 @@ public class AppleWorkoutPlanTests
         public Task ScheduleAsync(ScheduledWorkoutPlanRecord scheduled)
         {
             Calls.Add("schedule");
-            Scheduled.Add(scheduled);
+            if (!DropsPlans)
+            {
+                Scheduled.Add(scheduled);
+            }
+
             return Task.CompletedTask;
         }
 

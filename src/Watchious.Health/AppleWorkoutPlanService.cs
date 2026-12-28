@@ -59,6 +59,15 @@ internal sealed class AppleWorkoutPlanService(IAppleWorkoutPlanBackend? backend)
         }
 
         await plans.ScheduleAsync(record);
+
+        // WorkoutKit reports no error for a plan that it drops, such as a custom one without blocks.
+        scheduled = await plans.GetScheduledAsync();
+        if (!scheduled.Any(kept => kept.Plan.Id == plan.Id && kept.Date.SequenceEqual(record.Date)))
+        {
+            throw new InvalidOperationException(
+                "The Workout app didn't take the plan. It takes no custom plan without blocks, and not every goal for every activity.");
+        }
+
         return new ScheduledWorkoutPlan { Plan = plan, Date = record.ToDate() };
     }
 
