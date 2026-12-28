@@ -1,7 +1,7 @@
 import Foundation
 import WidgetKit
 
-// For AppleGlanceSurface.cs, which writes what the complications and the cards show into the App Group's folder.
+// For AppleGlanceSurface.cs, which writes what the complications, the cards and the toggles show into the App Group's folder.
 
 // Null when the app isn't signed for the group. A UTF-8 string from strdup, which C# frees.
 @_cdecl("watchious_glance_group_container")
@@ -14,5 +14,10 @@ public func findGroupContainer(_ group: UnsafePointer<CChar>) -> UnsafeMutablePo
 
 @_cdecl("watchious_glance_reload")
 public func reloadWidget(_ kind: UnsafePointer<CChar>) {
-    WidgetCenter.shared.reloadTimelines(ofKind: String(cString: kind))
+    let kind = String(cString: kind)
+    if kind.hasPrefix("controls.") {
+        ControlCenter.shared.reloadControls(ofKind: kind)
+    } else {
+        WidgetCenter.shared.reloadTimelines(ofKind: kind)
+    }
 }

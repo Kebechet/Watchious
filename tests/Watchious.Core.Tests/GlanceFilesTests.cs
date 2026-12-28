@@ -305,7 +305,7 @@ public sealed class GlanceFilesTests : IDisposable
                 $"platform={platform}", $"output={_folder}", "neutral-language=en", "app-group=group.com.example.app", "app-icon=watchious_notification_icon",
                 .. items,
             ]);
-            GlanceCommand.Run(GlanceSettings.Read(settings));
+            GlanceCommand.Run(GlanceSettings.Read(settings), TextWriter.Null).ShouldBe(0);
         }
         finally
         {

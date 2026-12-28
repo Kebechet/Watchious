@@ -1,6 +1,6 @@
 # Kebechet.Watchious.Glance
 
-Complications, Tiles and Smart Stack cards for [Watchious](https://github.com/Kebechet/Watchious), a .NET MAUI alternative for Wear OS and watchOS, using the
+Complications, Tiles, Smart Stack cards and controls for [Watchious](https://github.com/Kebechet/Watchious), a .NET MAUI alternative for Wear OS and watchOS, using the
 Blazor rendering engine. A watch app is written once in C# and Razor; Watchious renders it as native SwiftUI on Apple Watch and
 native Compose on Wear OS, and the app's C# runs on the watch itself.
 
@@ -13,6 +13,8 @@ Something of the app outside of its pages, which the app says in C#, once for bo
 - **A complication** on the watch face: a text, a ring, an icon, or a time that counts.
 - **A card**, which is a Tile on Wear OS and is in the Smart Stack of an Apple Watch: a title with a ring, a text or up to three
   rows, and up to two buttons that open pages of the app.
+- **A control** in the Control Center of an Apple Watch: a button that opens a page or runs one of the app's App Intents, or a
+  switch, which turns something on or off without opening the app. Wear OS has no place for them.
 
 The watch keeps them and shows them while the app is closed, on Wear OS through its services for Tiles and complications, and on
 an Apple Watch through a WidgetKit extension. The build makes both, and the app needs no Kotlin or Swift.
@@ -79,12 +81,23 @@ builder.AddGlanceCard<StepsCard>("steps");
 Then a page or service injects `IComplications` or `IGlanceCards` and calls `UpdateAsync("steps")` when there is something new
 to show.
 
+A control that opens a page needs no C# at all. A switch has a class with its state, an `IControlToggle`, which
+`builder.AddControlToggle<RemindersToggle>("reminders")` adds:
+
+```xml
+<ItemGroup>
+  <WatchiousControlWidget Include="week" Title="Week" Icon="Calendar" Route="/week" />
+  <WatchiousControlWidget Include="reminders" Title="Reminders" Icon="Bell" OffAppleSymbol="bell.slash.fill" IsToggle="true" />
+</ItemGroup>
+```
+
 ⚠️ **For a real Apple Watch**, the extension needs an App ID and a provisioning profile of its own, and both App IDs an App
 Group.
 
 ## More
 
 The types of a complication, what is on a card, several entries for later, times that count, other languages and signing:
-[Complications](https://github.com/Kebechet/Watchious/blob/main/docs/system-integration.md#complications) and
-[Cards](https://github.com/Kebechet/Watchious/blob/main/docs/system-integration.md#cards) on Watchious's page "Outside the app's
-pages".
+[Complications](https://github.com/Kebechet/Watchious/blob/main/docs/system-integration.md#complications),
+[Cards](https://github.com/Kebechet/Watchious/blob/main/docs/system-integration.md#cards) and
+[Controls](https://github.com/Kebechet/Watchious/blob/main/docs/system-integration.md#controls-in-the-control-center) on Watchious's
+page "Outside the app's pages".

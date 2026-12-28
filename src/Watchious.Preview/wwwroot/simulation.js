@@ -191,10 +191,15 @@ window.watchiousSimulation = (() => {
     // The app's intents, and what Siri says after the last one.
     const intentAnswer = document.getElementById("app-intent-answer");
 
+    // "start_run" is "Start run".
+    function nameOf(id) {
+        const name = id.replaceAll("_", " ");
+        return name[0].toUpperCase() + name.slice(1);
+    }
+
     function showIntents(ids) {
         const buttons = ids.map((id) => {
-            const name = id.replaceAll("_", " ");
-            const button = part("button", "", name[0].toUpperCase() + name.slice(1));
+            const button = part("button", "", nameOf(id));
             button.onclick = () => {
                 intentAnswer.textContent = "";
                 send({ appIntent: id });
@@ -212,6 +217,24 @@ window.watchiousSimulation = (() => {
         if (route !== null) {
             openApp(route);
         }
+    }
+
+    // As in the Control Center: a tap shows the new state at once, and the app then says what it is.
+    const toggles = new Map();
+
+    function showToggle({ id, data }) {
+        if (!toggles.has(id)) {
+            const label = part("label", "", "");
+            const input = document.createElement("input");
+            input.type = "checkbox";
+            input.onchange = () => send({ toggle: { id, isOn: input.checked } });
+            label.append(input, ` ${nameOf(id)}`);
+            toggles.set(id, input);
+            const section = document.getElementById("toggles");
+            section.append(label);
+            section.hidden = false;
+        }
+        toggles.get(id).checked = JSON.parse(data).isOn;
     }
 
     function showDelivery({ kind, values, isFromWatch, note }) {
@@ -256,6 +279,8 @@ window.watchiousSimulation = (() => {
                 showIntents(message.appIntents);
             } else if (message.appIntentAnswer) {
                 showIntentAnswer(message.appIntentAnswer);
+            } else if (message.toggle) {
+                showToggle(message.toggle);
             } else {
                 return false;
             }
