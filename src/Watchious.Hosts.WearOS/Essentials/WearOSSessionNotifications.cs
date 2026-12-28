@@ -7,33 +7,28 @@ using AndroidChannel = Android.App.NotificationChannel;
 
 namespace Watchious.Hosts.WearOS.Essentials;
 
-// What the watch shows of a session: an ongoing activity on the watch face while it runs, and the ringing alarm.
+// What the watch shows of a session: an ongoing activity on the watch face while it runs, and the ringing alarm. Listening to the
+// location in the background has an ongoing activity too.
 internal static class WearOSSessionNotifications
 {
     // Next to the workout's (WatchiousWorkoutService).
     public const int OngoingId = 7302;
 
+    public const int LocationId = 7304;
+
     private const int AlarmId = 7303;
     private const string SessionChannelId = "watchious_session";
     private const string AlarmChannelId = "watchious_alarm";
+    private const string LocationChannelId = "watchious_location";
 
     public static Notification CreateOngoing(Context context, WatchiousTexts texts, RuntimeSessionRequest? request)
     {
-        CreateChannel(context, SessionChannelId, texts.Session, NotificationImportance.Low);
-        var open = CreateOpenIntent(context, request);
-        var builder = CreateBuilder(context, SessionChannelId, request, open);
-        using var ongoing = new OngoingActivity.Builder(context, OngoingId, builder);
-        ongoing.SetStaticIcon(WearOSSmallIcon.Get(context));
-        ongoing.SetTouchIntent(open);
-        if (request?.Text is not null)
-        {
-            using var status = new Status.Builder();
-            status.AddTemplate(request.Text);
-            ongoing.SetStatus(status.Build());
-        }
+        return CreateOngoing(context, OngoingId, SessionChannelId, texts.Session, request?.Text, request?.Route);
+    }
 
-        ongoing.Build()!.Apply(context);
-        return builder.Build()!;
+    public static Notification CreateOngoing(Context context, WatchiousTexts texts, BackgroundListening listening)
+    {
+        return CreateOngoing(context, LocationId, LocationChannelId, texts.Location, listening.Text, listening.Route);
     }
 
     // Comes over what the user does. Android phones let an alarm open its app (setFullScreenIntent), but Wear OS doesn't:
@@ -43,7 +38,7 @@ internal static class WearOSSessionNotifications
         CreateChannel(context, AlarmChannelId, texts.Alarm, NotificationImportance.High);
         var open = CreateOpenIntent(context, request);
         var stop = WatchiousSessionService.CreateStopIntent(context);
-        var notification = CreateBuilder(context, AlarmChannelId, request, open)
+        var notification = CreateBuilder(context, AlarmChannelId, request.Text, open)
             .SetCategory(NotificationCompat.CategoryAlarm)!
             .SetPriority(NotificationCompat.PriorityMax)!
             .AddAction(0, texts.StopAlarm, stop)!
@@ -59,19 +54,43 @@ internal static class WearOSSessionNotifications
 
     public static PendingIntent CreateOpenIntent(Context context, RuntimeSessionRequest? request)
     {
+        return CreateOpenIntent(context, SessionChannelId, request?.Route);
+    }
+
+    private static Notification CreateOngoing(Context context, int id, string channelId, string channelName, string? text, string? route)
+    {
+        CreateChannel(context, channelId, channelName, NotificationImportance.Low);
+        var open = CreateOpenIntent(context, channelId, route);
+        var builder = CreateBuilder(context, channelId, text, open);
+        using var ongoing = new OngoingActivity.Builder(context, id, builder);
+        ongoing.SetStaticIcon(WearOSSmallIcon.Get(context));
+        ongoing.SetTouchIntent(open);
+        if (text is not null)
+        {
+            using var status = new Status.Builder();
+            status.AddTemplate(text);
+            ongoing.SetStatus(status.Build());
+        }
+
+        ongoing.Build()!.Apply(context);
+        return builder.Build()!;
+    }
+
+    private static PendingIntent CreateOpenIntent(Context context, string identifier, string? route)
+    {
         using var intent = context.PackageManager!.GetLaunchIntentForPackage(context.PackageName!)!;
-        intent.PutExtra(WatchiousActivity.RouteExtra, request?.Route);
+        intent.PutExtra(WatchiousActivity.RouteExtra, route);
         // Android takes PendingIntents that differ only in their extras for the same one.
-        intent.SetIdentifier(SessionChannelId);
+        intent.SetIdentifier(identifier);
         return PendingIntent.GetActivity(context, 0, intent, PendingIntentFlags.Immutable | PendingIntentFlags.UpdateCurrent)!;
     }
 
-    private static NotificationCompat.Builder CreateBuilder(Context context, string channelId, RuntimeSessionRequest? request, PendingIntent open)
+    private static NotificationCompat.Builder CreateBuilder(Context context, string channelId, string? text, PendingIntent open)
     {
         return new NotificationCompat.Builder(context, channelId)
             .SetSmallIcon(WearOSSmallIcon.Get(context))!
             .SetContentTitle(context.ApplicationInfo!.LoadLabel(context.PackageManager!))!
-            .SetContentText(request?.Text)!
+            .SetContentText(text)!
             .SetContentIntent(open)!
             .SetVisibility(NotificationCompat.VisibilityPublic)!
             .SetOngoing(true)!;

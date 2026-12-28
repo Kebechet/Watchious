@@ -148,7 +148,7 @@ enum WatchiousLiveWatch {
         case "location.cancel":
             watchiousLocationCancel((arguments["id"] as? NSNumber)?.int64Value ?? 0)
         case "location.start":
-            watchiousLocationStart(accuracy)
+            watchiousLocationStart(accuracy, 0)
             answer(id, true)
         case "location.stop":
             watchiousLocationStop()
