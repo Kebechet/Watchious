@@ -1,0 +1,62 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- net10.0 serves watchOS (AVFoundation through the SwiftUI host), the preview and tests; net10.0-android Media3. -->
+    <TargetFrameworks>net10.0;net10.0-android</TargetFrameworks>
+    <SupportedOSPlatformVersion Condition="'$(TargetFramework)' == 'net10.0-android'">30</SupportedOSPlatformVersion>
+    <RootNamespace>Watchious.Media</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <IsAotCompatible>true</IsAotCompatible>
+    <IsPackable>true</IsPackable>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <PackageId>Kebechet.Watchious.Media</PackageId>
+    <!-- The package is newer than that release, so there is nothing to compare its API with. -->
+    <WatchiousNotInRelease>0.3.1-preview.1</WatchiousNotInRelease>
+    <Description>Plays music and podcasts with the screen off in a Watchious app, with a queue, the watch's media controls and the buttons of headphones: AVQueuePlayer and the Now Playing framework on watchOS, Media3's ExoPlayer on Wear OS.</Description>
+    <PackageTags>$(PackageTags);audio;music;podcast;media;player;now-playing;exoplayer</PackageTags>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <WatchiousWearOSMediaBuildDir>$(MSBuildThisFileDirectory)..\..\platforms\WearOS\media\build\</WatchiousWearOSMediaBuildDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="$(WatchiousDotNetPackagesVersion)" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="$(WatchiousDotNetPackagesVersion)" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(TargetFramework)' != 'net10.0-android'">
+    <Compile Remove="WearOS/**" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(TargetFramework)' == 'net10.0-android'">
+    <Compile Remove="watchOS/**" />
+  </ItemGroup>
+
+  <!-- Like Watchious.Health: the binding generator binds a jar with just the public API, and the module's AAR ships unbound. -->
+  <ItemGroup Condition="'$(TargetFramework)' == 'net10.0-android'">
+    <InputJar Include="$(WatchiousWearOSMediaBuildDir)watchious-binding\watchious-media-api.jar" />
+    <AndroidLibrary Include="$(WatchiousWearOSMediaBuildDir)outputs\aar\media-release.aar" Bind="false"
+                    Manifest="$(WatchiousWearOSMediaBuildDir)watchious-pom\media.pom"
+                    JavaArtifact="com.kebechet.watchious:media:1.0.0" />
+    <PackageReference Include="Xamarin.AndroidX.Media3.Common" Version="1.11.1" />
+    <PackageReference Include="Xamarin.AndroidX.Media3.ExoPlayer" Version="1.11.1" />
+    <PackageReference Include="Xamarin.AndroidX.Media3.ExoPlayer.Hls" Version="1.11.1" />
+    <PackageReference Include="Xamarin.AndroidX.Media3.Session" Version="1.11.1" />
+  </ItemGroup>
+
+  <!-- NuGet imports only build/<package id>.targets, so the targets file is named after the package. PackagePath
+       host/watchOS/ with forward slashes: packed on Linux, host\watchOS\ gives the entry host/watchOS//Media.swift. -->
+  <ItemGroup>
+    <None Include="watchOS\*.swift" Pack="true" PackagePath="host/watchOS/" />
+    <None Include="build\Kebechet.Watchious.Media.targets" Pack="true" PackagePath="build\;buildTransitive\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Watchious.Essentials\Watchious.Essentials.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Watchious.Core.Tests" />
+  </ItemGroup>
+
+</Project>

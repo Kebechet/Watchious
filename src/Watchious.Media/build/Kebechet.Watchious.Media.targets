@@ -1,0 +1,14 @@
+<Project>
+
+  <!-- For Kebechet.Watchious.Sdk: compile this package's Swift into the watchOS host. -->
+  <ItemGroup>
+    <WatchiousWatchOSHostSource Include="$(MSBuildThisFileDirectory)..\host\watchOS\*.swift" />
+  </ItemGroup>
+
+  <!-- Without it an Apple Watch ends the sound with the screen
+       (https://developer.apple.com/documentation/watchkit/playing-background-audio). -->
+  <ItemGroup>
+    <WatchiousBackgroundMode Include="audio" />
+  </ItemGroup>
+
+</Project>
