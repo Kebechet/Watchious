@@ -35,7 +35,7 @@ public sealed class WalkRecorder(IGeolocation geolocation, IAppLifecycle lifecyc
     }
 
     // False when the watch finds no position.
-    public async Task<bool> StartAsync()
+    public async Task<bool> StartAsync(bool isPlain = false)
     {
         lock (_lock)
         {
@@ -52,7 +52,7 @@ public sealed class WalkRecorder(IGeolocation geolocation, IAppLifecycle lifecyc
             IsRunning = await geolocation.StartListeningForegroundAsync(new GeolocationListeningRequest
             {
                 DesiredAccuracy = GeolocationAccuracy.Best,
-                Background = new BackgroundListening { Text = "On a walk", Route = Routes.Walk() },
+                Background = isPlain ? null : new BackgroundListening { Text = "On a walk", Route = Routes.Walk() },
             });
         }
         finally

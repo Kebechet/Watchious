@@ -14,7 +14,8 @@
         }
         else
         {
-            <Button Text="Start" OnClick="StartAsync" />
+            <Button Text="Start" OnClick="@(() => StartAsync(false))" />
+            <Button Text="Plain" OnClick="@(() => StartAsync(true))" />
         }
     </Section>
 </List>
@@ -33,11 +34,11 @@
         Walk.Changed -= OnChanged;
     }
 
-    private async Task StartAsync()
+    private async Task StartAsync(bool isPlain)
     {
         try
         {
-            var isStarted = await Walk.StartAsync();
+            var isStarted = await Walk.StartAsync(isPlain);
             status = isStarted ? "Lower your wrist: the way goes on." : "The watch doesn't know where it is.";
         }
         catch (PermissionException)
