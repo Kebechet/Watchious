@@ -67,7 +67,7 @@ internal sealed class PreviewWebAuthenticator(
             var answer = new TaskCompletionSource<WebAuthenticatorResult>(TaskCreationOptions.RunContinuationsAsynchronously);
             await using var web = CreateServer(answer);
             await web.StartAsync(stop.Token);
-            logger.LogInformation("The sign-in page is {Page}", page);
+            logger.LogInformation("The sign-in page is {Page}", page.AbsoluteUri);
             openInBrowser(page);
             var result = await answer.Task.WaitAsync(stop.Token);
             // Else the browser would show an error instead of the page below.
@@ -91,7 +91,7 @@ internal sealed class PreviewWebAuthenticator(
         web.MapGet(_callbackUrl.AbsolutePath, (HttpContext context) =>
         {
             answer.TrySetResult(new WebAuthenticatorResult(new Uri(server + context.Request.Path + context.Request.QueryString)));
-            return Results.Content("<!DOCTYPE html><title>Signed in</title><p>The app has the answer. You can close this tab.</p>", "text/html");
+            return Results.Content("<!DOCTYPE html><title>Watchious preview</title><p>The app has the answer. You can close this tab.</p>", "text/html");
         });
         return web;
     }

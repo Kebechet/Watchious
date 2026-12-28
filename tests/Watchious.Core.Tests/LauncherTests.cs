@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Shouldly;
 using Watchious.Essentials;
 using Watchious.Preview;
@@ -63,6 +64,25 @@ public sealed class LauncherTests
         openResult.ShouldBe(isOpened);
     }
 
+    // A terminal ends a link at the first space.
+    [Fact]
+    public async Task Log_HasLinksThatCanBeCopied()
+    {
+        // Arrange
+        using var log = new RecordingLoggerProvider();
+        await using var services = CreatePreview(nameof(PreviewPlatform.WearOS), log);
+        var launcher = services.GetRequiredService<ILauncher>();
+        var link = new Uri("https://example.com/search?q=two%20words");
+
+        // Act
+        await launcher.OpenAsync(link);
+        await launcher.OpenOnPhoneAsync(link);
+
+        // Assert
+        log.Entries.Select(entry => entry.Message).ShouldBe(
+            ["Opens https://example.com/search?q=two%20words on the watch", "Opens https://example.com/search?q=two%20words on the phone"]);
+    }
+
     [Fact]
     public async Task RelativeLink_SaysThatAPageOpensWithNavigation()
     {
@@ -98,10 +118,16 @@ public sealed class LauncherTests
         await call.ShouldThrowAsync<ArgumentException>();
     }
 
-    private static ServiceProvider CreatePreview(string platform)
+    private static ServiceProvider CreatePreview(string platform, RecordingLoggerProvider? log = null)
     {
         var services = new ServiceCollection();
-        services.AddLogging();
+        services.AddLogging(logging =>
+        {
+            if (log is not null)
+            {
+                logging.AddProvider(log);
+            }
+        });
         services.AddSingleton(TestWatchEvents.Unguarded);
         PreviewEssentials.AddTo(services, new PreviewWatch(Enum.Parse<PreviewPlatform>(platform)));
         return services.BuildServiceProvider();

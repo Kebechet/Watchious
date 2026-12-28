@@ -108,11 +108,13 @@ public class WebAuthenticatorTests
     {
         // Arrange
         var pages = new List<Uri>();
-        var web = CreateWithBrowser(pages.Add);
+        using var log = new RecordingLoggerProvider();
+        var web = CreateWithBrowser(pages.Add, log);
         using var browser = new HttpClient();
+        var page = CreatePage(web, "&scope=openid%20profile");
 
         // Act
-        var signingIn = web.AuthenticateAsync(CreatePage(web), web.GetCallbackUrl(), TestContext.Current.CancellationToken);
+        var signingIn = web.AuthenticateAsync(page, web.GetCallbackUrl(), TestContext.Current.CancellationToken);
         await WaitForPagesAsync(pages, 1);
         using var other = await browser.GetAsync(new Uri(web.GetCallbackUrl(), "/favicon.ico"), TestContext.Current.CancellationToken);
         var wasWaiting = !signingIn.IsCompleted;
@@ -120,7 +122,8 @@ public class WebAuthenticatorTests
         var result = await signingIn.WaitAsync(Limit, TestContext.Current.CancellationToken);
 
         // Assert
-        pages.ShouldBe([CreatePage(web)]);
+        pages.ShouldBe([page]);
+        log.Entries.ShouldContain(entry => entry.Message == $"The sign-in page is {page.AbsoluteUri}");
         other.StatusCode.ShouldBe(HttpStatusCode.NotFound);
         wasWaiting.ShouldBeTrue();
         text.ShouldContain("You can close this tab.");
@@ -201,14 +204,14 @@ public class WebAuthenticatorTests
         return TestWatch.StartAsync(CounterApp.CreateWatchiousApp, new TestWatchOptions { Platform = platform });
     }
 
-    private static PreviewWebAuthenticator CreateWithBrowser(Action<Uri> openInBrowser)
+    private static PreviewWebAuthenticator CreateWithBrowser(Action<Uri> openInBrowser, RecordingLoggerProvider? log = null)
     {
         using var free = new TcpListener(IPAddress.Loopback, 0);
         free.Start();
         var port = ((IPEndPoint)free.LocalEndpoint).Port;
         var watch = new PreviewWatch(PreviewPlatform.WearOS) { OpenInBrowser = openInBrowser };
-        return new PreviewWebAuthenticator(
-            watch, new DialogService(new WatchiousTexts()), Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance, $"http://localhost:{port}");
+        var logger = (log ?? new RecordingLoggerProvider()).CreateLogger("Preview");
+        return new PreviewWebAuthenticator(watch, new DialogService(new WatchiousTexts()), logger, $"http://localhost:{port}");
     }
 
     private static async Task WaitForPagesAsync(List<Uri> pages, int count)

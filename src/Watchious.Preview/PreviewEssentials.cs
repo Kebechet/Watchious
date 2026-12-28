@@ -201,7 +201,7 @@ internal static class PreviewEssentials
             var isOpened = Link.IsAppleWatchLink(uri) || Link.IsWebPage(uri);
             if (isOpened)
             {
-                PreviewLog(loggers).LogInformation("Opens {Link} on the watch", uri);
+                PreviewLog(loggers).LogInformation("Opens {Link} on the watch", uri.AbsoluteUri);
             }
 
             return Task.FromResult(isOpened);
@@ -215,7 +215,7 @@ internal static class PreviewEssentials
                 Link.ThrowIfNotForAppleWatch(uri);
             }
 
-            PreviewLog(loggers).LogInformation(IsAppleWatch ? "Offers {Link} on the iPhone" : "Opens {Link} on the phone", uri);
+            PreviewLog(loggers).LogInformation(IsAppleWatch ? "Offers {Link} on the iPhone" : "Opens {Link} on the phone", uri.AbsoluteUri);
             return Task.FromResult(IsAppleWatch ? OpenOnPhoneResult.Offered : OpenOnPhoneResult.Opened);
         }
     }
