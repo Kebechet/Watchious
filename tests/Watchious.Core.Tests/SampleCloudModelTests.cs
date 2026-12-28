@@ -38,9 +38,9 @@ public sealed class SampleCloudModelTests
     public async Task LastQuestionOfTheDay_OffersMore()
     {
         // Arrange
+        await using var watch = await StartAsync();
         _model.Quota = new PrivateCloudComputeQuota { IsLimitReached = true, CanBeRaised = true };
         _model.Failure = new PrivateCloudComputeException(PrivateCloudComputeError.LimitReached, "No more.");
-        await using var watch = await StartAsync();
 
         // Act
         await watch.Find<TextField>().EnterTextAsync("How far is the moon?");
