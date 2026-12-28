@@ -70,8 +70,8 @@ private fun UiNode.layoutOption(name: String): LayoutOption? = when (val options
 }
 
 // What is shown on the screen's edges, invisible controls, a section's header or footer without content, a Virtualize without items, a
-// SwipeView without a row and its actions draw nothing here, and must not take a place (or a stack's spacing) either.
-internal fun UiNode.takesNoPlace(): Boolean = isScreenEdge() || isInvisible() || isSwipeItems()
+// SwipeView without a row and its actions, and a NativeView's parts draw nothing here, and must not take a place (or a stack's spacing) either.
+internal fun UiNode.takesNoPlace(): Boolean = isScreenEdge() || isInvisible() || isSwipeItems() || type == "NativePart"
     || ((isSectionPart() || type == "SwipeView") && children.all { it.takesNoPlace() })
     || (type == "Virtualize" && attribute("ItemIds") == null)
 
@@ -143,16 +143,8 @@ internal fun ListRow(row: UiNode, isFirst: Boolean, dispatch: EventDispatch, mod
 // that scrolls; near the top and bottom of a round screen a row gets less than the whole width (withinRoundScreen).
 @Composable
 internal fun PageContent(page: UiNode, toolbar: Toolbar, pageHeight: PageHeight, dispatch: EventDispatch) {
-    val padding = ScreenScaffoldDefaults.contentPadding
-    val direction = LocalLayoutDirection.current
     Column(
-        Modifier.fillMaxSize().padding(
-            start = padding.calculateStartPadding(direction),
-            top = maxOf(padding.calculateTopPadding(), bottomOfTime()),
-            end = padding.calculateEndPadding(direction),
-            // EdgesPage already keeps the space of the edge button free.
-            bottom = if (toolbar.primary == null) padding.calculateBottomPadding() else 0.dp,
-        ).layout { measurable, constraints ->
+        Modifier.fillMaxSize().padding(pagePadding(toolbar)).layout { measurable, constraints ->
             pageHeight.available = constraints.maxHeight
             val placeable = measurable.measure(constraints)
             layout(placeable.width, placeable.height) { placeable.place(0, 0) }
@@ -162,6 +154,19 @@ internal fun PageContent(page: UiNode, toolbar: Toolbar, pageHeight: PageHeight,
         VStackLayout(page.children, spacing = 0.dp, dispatch, Modifier.weight(1f).fillMaxWidth(), LayoutParent.PAGE, pageHeight)
         ColumnToolbarRow(toolbar.bottomRow, BOTTOM_ROW_PADDING, dispatch)
     }
+}
+
+@Composable
+internal fun pagePadding(toolbar: Toolbar): PaddingValues {
+    val padding = ScreenScaffoldDefaults.contentPadding
+    val direction = LocalLayoutDirection.current
+    return PaddingValues(
+        start = padding.calculateStartPadding(direction),
+        top = maxOf(padding.calculateTopPadding(), bottomOfTime()),
+        end = padding.calculateEndPadding(direction),
+        // EdgesPage already keeps the space of the edge button free.
+        bottom = if (toolbar.primary == null) padding.calculateBottomPadding() else 0.dp,
+    )
 }
 
 internal fun LayoutOption?.horizontal(): Alignment.Horizontal = when (this) {

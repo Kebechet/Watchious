@@ -128,7 +128,8 @@ Without the two labels the app has the name that `ApplicationTitle` in the proje
 - The dimmed always-on screen: outlines, placeholders and private texts (https://github.com/Kebechet/Watchious/issues/125).
 - Translated texts and app names, right-to-left languages, and what screen readers say (https://github.com/Kebechet/Watchious/issues/116,
   https://github.com/Kebechet/Watchious/issues/261, https://github.com/Kebechet/Watchious/issues/127, https://github.com/Kebechet/Watchious/issues/115).
-- The app's own SwiftUI views and composables, experimental (https://github.com/Kebechet/Watchious/issues/72).
+- The app's own SwiftUI views and composables, experimental (https://github.com/Kebechet/Watchious/issues/72). They can have parts, such as the
+  pins on a map, and the whole screen (https://github.com/Kebechet/Watchious/issues/143).
 
 **Watch APIs**
 

@@ -15,13 +15,16 @@ internal sealed class ControlQuery
     // What a user reads on a control, the first of which counts as its Text.
     private static readonly string[] TextAttributes = ["Text", "Title", "Header", "Message", "Placeholder"];
 
+    // What an app's own NativeView or NativePart is likely to call it.
+    private static readonly string[] NativeTextAttributes = ["Native.Text", "Native.Title", "Native.Label"];
+
     private readonly Type? _type;
     private readonly string? _text;
     private readonly string? _automationId;
 
     public ControlQuery(Type? type, string? text, string? automationId)
     {
-        if (type is not null && type.Assembly != Controls && !type.IsSubclassOf(typeof(NativeView)))
+        if (type is not null && type.Assembly != Controls && !type.IsSubclassOf(typeof(NativeView)) && !type.IsSubclassOf(typeof(NativePart)))
         {
             throw new ArgumentException($"{type.Name} is no control but a component of the app, which leaves nothing of its own on the screen. Look for a control in it, such as Button or Label.");
         }
@@ -43,7 +46,7 @@ internal sealed class ControlQuery
         {
             "Label" => node.Content!.Trim(),
             "Section" => HeaderOf(node),
-            _ => TextAttributes.Select(node.Attributes.GetValueOrDefault).FirstOrDefault(text => !string.IsNullOrEmpty(text)) ?? "",
+            _ => TextAttributesOf(node).Select(node.Attributes.GetValueOrDefault).FirstOrDefault(text => !string.IsNullOrEmpty(text)) ?? "",
         };
     }
 
@@ -76,7 +79,12 @@ internal sealed class ControlQuery
         return TextOf(node) == text
             || (node.Type == "Section" && FooterOf(node) == text)
             || node.Attributes.GetValueOrDefault("Description") == text
-            || TextAttributes.Any(name => node.Attributes.GetValueOrDefault(name) == text);
+            || TextAttributesOf(node).Any(name => node.Attributes.GetValueOrDefault(name) == text);
+    }
+
+    private static string[] TextAttributesOf(UiNode node)
+    {
+        return node.Type is nameof(NativeView) or nameof(NativePart) ? NativeTextAttributes : TextAttributes;
     }
 
     // Either a text, or controls such as an Image and a Label.
@@ -113,13 +121,14 @@ internal sealed class ControlQuery
 
         // "Label", and "Wear.TimeText". A page and a dialog are no controls.
         var type = Controls.GetType($"Watchious.Controls.{TypeOf(node)}");
-        return type is not null && (_type.IsAssignableFrom(type) || (_type.IsSubclassOf(type) && HasViewName(node, _type)));
+        return type is not null && (_type.IsAssignableFrom(type) || (_type.IsSubclassOf(type) && HasNativeName(node, _type)));
     }
 
-    // Of an app's NativeView.
-    private static bool HasViewName(UiNode node, Type type)
+    // Of an app's NativeView or NativePart.
+    private static bool HasNativeName(UiNode node, Type type)
     {
-        var name = type.GetProperty("ViewName", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(Activator.CreateInstance(type));
-        return node.Attributes.GetValueOrDefault("ViewName") == (string?)name;
+        var property = node.Type == nameof(NativePart) ? "PartName" : "ViewName";
+        var name = type.GetProperty(property, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(Activator.CreateInstance(type));
+        return node.Attributes.GetValueOrDefault(property) == (string?)name;
     }
 }

@@ -14,6 +14,18 @@ private struct Meter: View {
 
     var body: some View {
         let level = view.attribute("Level").flatMap(Double.init) ?? 0
+        if view.isFullScreen {
+            ZStack {
+                Color(white: 0.27)
+                    .ignoresSafeArea()
+                meter(level: level)
+            }
+        } else {
+            meter(level: level)
+        }
+    }
+
+    private func meter(level: Double) -> some View {
         VStack(spacing: 4) {
             if let text = view.attribute("Text") {
                 Text(text)
@@ -22,8 +34,14 @@ private struct Meter: View {
             GeometryReader { geometry in
                 (view.color("BarColor") ?? .green)
                     .frame(width: geometry.size.width * level)
+                ForEach(view.parts.filter { $0.name == "Mark" }) { mark in
+                    (mark.color("MarkColor") ?? .white)
+                        .frame(width: 6)
+                        .offset(x: (geometry.size.width - 6) * (mark.attribute("Position").flatMap(Double.init) ?? 0))
+                        .onTapGesture { mark.dispatch("chosen", value: "1") }
+                }
             }
-            .frame(height: 8)
+            .frame(height: view.isFullScreen ? 64 : 8)
             .background(.gray)
         }
         .opacity(isEnabled ? 1 : 0.4)

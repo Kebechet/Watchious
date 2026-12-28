@@ -915,7 +915,7 @@ function markChanged(node) {
 // A control's options and whether it is visible decide its parent's layout too: a page's slots, a stack's width. The
 // controls in a disabled one are disabled. And any control can have a color of the theme.
 function markOthersOf(node, name) {
-    if ((name === "HorizontalOptions" || name === "VerticalOptions" || name === "IsVisible") && node.parent) {
+    if ((name === "HorizontalOptions" || name === "VerticalOptions" || name === "IsVisible" || name === "FillsScreen") && node.parent) {
         markChanged(node.parent);
     }
     if (name === "IsVisible" && containsScrolling(node)) {
@@ -1251,6 +1251,8 @@ function createElement(node) {
         // SwiftUI and Compose draw it on the watch, so here is only its place.
         case "NativeView":
             return element("div", "native-view");
+        case "NativePart":
+            return element("span");
         default: {
             // A control this page has no element for (https://github.com/Kebechet/Watchious/issues/3): shown as a
             // warning, with its children, instead of dropped.
@@ -1718,6 +1720,10 @@ function render(node) {
             // leave, as the hosts do, and places it in its share.
             const isScrolling = scrolls(node);
             showDirection(node);
+            const shown = node.children.filter(isShown);
+            for (const child of shown) {
+                child.element.classList?.toggle("fills-screen", shown.length === 1 && attribute(child, "FillsScreen") === "true");
+            }
             if (node.overflow) {
                 const isOnEdge = (child) => child.type.startsWith("Wear.");
                 setChildren(node.overflow.element, node.children.filter((child) => !isOnEdge(child)).map(unwrapped));
@@ -1848,7 +1854,9 @@ function render(node) {
             showValue(node, target);
             return;
         case "NativeView":
-            target.textContent = attribute(node, "ViewName") ?? "";
+            target.textContent = [attribute(node, "ViewName") ?? "", ...nativeParts(node)].join("\n");
+            return;
+        case "NativePart":
             return;
         case "Shape":
             renderShape(node);
@@ -2874,7 +2882,16 @@ function isEmptyPart(node) {
     return (node.type === "SectionHeader" || node.type === "SectionFooter" || node.type === "SwipeView") && !node.children.some(isShown);
 }
 
-const placelessTypes = new Set(["ToolbarItem", "MissingRows", "LeftItems", "RightItems"]);
+// Of a NativeView, how many there are of each: "Pin ×3".
+function nativeParts(node) {
+    const names = node.children.filter((child) => child.type === "NativePart").map((part) => attribute(part, "PartName") ?? "");
+    return [...new Set(names)].map((name) => {
+        const count = names.filter((other) => other === name).length;
+        return count === 1 ? name : `${name} ×${count}`;
+    });
+}
+
+const placelessTypes = new Set(["ToolbarItem", "MissingRows", "LeftItems", "RightItems", "NativePart"]);
 
 function isShown(node) {
     return isVisible(node) && !node.type.startsWith("Wear.") && !placelessTypes.has(node.type) && !isEmptyPart(node);
@@ -3453,7 +3470,8 @@ function showEdgePadding(node) {
 // A narrower text gets higher and moves the other rows, so this takes a few rounds, the last of which only make rows narrower.
 function fitRows(area) {
     const controls = area.type === "List" ? listItems(area).filter((item) => item.type !== "#text" && isShown(item)) : columnRows(area);
-    const items = [pageRow(area, "titleRow"), pageRow(area, "topBar"), ...controls, pageRow(area, "bottomBar")].filter(Boolean);
+    const rowControls = controls.filter((control) => !control.element.classList.contains("fills-screen"));
+    const items = [pageRow(area, "titleRow"), pageRow(area, "topBar"), ...rowControls, pageRow(area, "bottomBar")].filter(Boolean);
     const rows = area.type === "List" ? [items.at(0), items.at(-1)].filter(Boolean) : items;
     for (let round = 0; round < 8; round++) {
         const bounds = area.element.getBoundingClientRect();

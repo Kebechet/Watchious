@@ -189,7 +189,15 @@ private fun RenderView(node: UiNode, dispatch: EventDispatch, parent: LayoutPare
         "DigitalCrownRotation" -> WatchDigitalCrownRotation(node, dispatch, modifier.then(fillWidth))
         "Slider" -> WatchSlider(node, dispatch, modifier)
         "Stepper" -> WatchStepper(node, dispatch, modifier, parent)
-        "NativeView" -> NativeView(node, dispatch, if (pageHeight != null && node.isPicture()) modifier.then(pageHeight.pictureHeight) else modifier)
+        "NativeView" -> {
+            val isFullScreen = parent == LayoutParent.SCREEN
+            val size = when {
+                isFullScreen -> Modifier.fillMaxSize()
+                pageHeight != null && node.isPicture() -> pageHeight.pictureHeight
+                else -> Modifier
+            }
+            NativeView(node, dispatch, modifier.then(size), isFullScreen)
+        }
         "CheckBox" -> WatchCheckBox(node, dispatch, modifier.then(if (node.attribute("Text").isNullOrEmpty()) Modifier.wrapContentWidth() else fillWidth))
         "RadioButton" -> WatchRadioButton(node, dispatch, modifier.then(if (node.attribute("Text").isNullOrEmpty()) Modifier.wrapContentWidth() else fillWidth))
         "Toggle" -> {
@@ -209,6 +217,8 @@ private fun RenderView(node: UiNode, dispatch: EventDispatch, parent: LayoutPare
         }
         // Shown on the screen's edges by the page's ScreenScaffold (ScreenEdges.kt), not in the layout.
         "Wear.TimeText", "Wear.CurvedText", "ToolbarItem" -> {}
+        // Its NativeView draws it (WatchiousNativeView.parts).
+        "NativePart" -> {}
         UiNode.TEXT_TYPE -> WatchText(node.text.orEmpty())
         else -> UnknownNode(node, node.type, dispatch, modifier)
     }
