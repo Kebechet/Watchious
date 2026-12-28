@@ -160,7 +160,8 @@ internal sealed class PlayStore : IStore, IDisposable
             BillingResponseCode.ItemNotOwned => InAppBillingError.NotOwned,
             _ => InAppBillingError.Unknown,
         };
-        throw new InAppBillingException(error, $"Google Play answered {result?.ResponseCode}: {result?.DebugMessage}");
+        throw new InAppBillingException(
+            error, result is null ? "Google Play went away before it answered." : $"Google Play answered {result.ResponseCode}: {result.DebugMessage}");
     }
 
     private static IEnumerable<Product> ToProducts(ProductDetails details)

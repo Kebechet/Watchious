@@ -13,8 +13,10 @@ watchOS and Google's Play Billing Library on Wear OS, and confirms each purchase
 
 ## When an app needs it
 
-When it sells something that is used in the app. Apple and Google ask for their own purchases there. The SDK doesn't add this package: the
-app references it at the SDK's version, `$(WatchiousVersion)`, and registers it:
+When it sells something that is used in the app. With few exceptions, the rules of the
+[App Store](https://developer.apple.com/app-store/review/guidelines/#in-app-purchase) and of
+[Google Play](https://support.google.com/googleplay/android-developer/answer/9858738) ask for their own purchases there. The SDK doesn't add
+this package: the app references it at the SDK's version, `$(WatchiousVersion)`, and registers it:
 
 ```xml
 <ItemGroup>
