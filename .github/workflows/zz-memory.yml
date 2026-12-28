@@ -1,7 +1,7 @@
 name: zz-memory
 on:
   push:
-    branches: [experiment/memory-2]
+    branches: [experiment/memory-3]
 permissions:
   contents: read
   actions: read
@@ -12,7 +12,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        machine: [1, 2, 3, 4]
+        include:
+          - { machine: 1, api: '37.0', cores: 4, target: android-wear-signed }
+          - { machine: 3, api: '37.0', cores: 4, target: android-wear-signed }
+          - { machine: 5, api: '33', cores: 2, target: android-wear }
+          - { machine: 7, api: '33', cores: 4, target: android-wear }
     steps:
       - uses: actions/checkout@v7
       - name: Download two builds of the sample
@@ -44,8 +48,9 @@ jobs:
       - name: Measure
         uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
-          api-level: '37.0'
-          target: android-wear-signed
+          api-level: ${{ matrix.api }}
+          target: ${{ matrix.target }}
+          cores: ${{ matrix.cores }}
           arch: x86_64
           profile: wearos_large_round
           script: |

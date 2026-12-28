@@ -18,7 +18,7 @@ def log(app, name):
     (out / f"{name}-artlog.txt").write_text("\n".join(lines), encoding="utf-8")
     print("\n".join(f"ART m{machine} {name} {l[:300]}" for l in lines[:25]), flush=True)
 print("DF", shell("df -h /data /data/app; df /data"), flush=True)
-print("PROPS", shell("getprop | grep -i 'dexopt\\|dalvik\\|dex2oat'"), flush=True)
+print("PROPS", " ".join(l for l in shell("getprop").splitlines() if "cpu" in l or "dex2oat" in l or "dexopt" in l), shell("nproc"), flush=True)
 print("STORAGE", shell("settings get global sys_storage_threshold_percentage; settings get global sys_storage_threshold_max_bytes; dumpsys diskstats | head -20"), flush=True)
 class Mine(App):
     compiled = False
@@ -30,7 +30,7 @@ class Mine(App):
                 print("COMPILE", shell(f"time cmd package compile -m speed-profile -f {self.package}"), flush=True)
                 opt(self, self.label + "-compiled")
         return super().start()
-kinds = [False, True] if machine % 2 else [True, False]
+kinds = [False]
 for round in range(2):
     for compiled in kinds:
         app = Mine(apk, out); app.compiled = compiled
