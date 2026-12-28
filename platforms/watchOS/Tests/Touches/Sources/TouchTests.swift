@@ -69,9 +69,13 @@ final class TouchTests: XCTestCase {
                 if last.isEmpty { XCUIDevice.shared.rotateDigitalCrown(delta: 0.3) }
             }
             print("PROBE question \(page): \(chosen) then \(last) of \(system.staticTexts.allElementsBoundByIndex.map(\.label))")
+            if last.isEmpty {
+                let found = system.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] 'data' OR label == 'Done'")).allElementsBoundByIndex
+                for element in found.suffix(12) { print("PROBE stuck \(element.elementType.rawValue) \(element.isEnabled) \(element.frame) \(element.label)") }
+            }
             takePicture("question \(page) end")
             Thread.sleep(forTimeInterval: 2)
-            if !["Next", "Continue", "Done", "All Re"].contains(where: { question(system, $0).exists }) { break }
+            if !["Next", "Continue", "Done", "All Re", "How much data"].contains(where: { question(system, $0).exists }) { break }
         }
         Thread.sleep(forTimeInterval: 3)
     }
