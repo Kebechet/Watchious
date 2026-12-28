@@ -7,10 +7,11 @@ using AndroidX.Credentials.Exceptions;
 using Google.Android.Libraries.Identity.GoogleId;
 using Watchious.Essentials;
 using Object = Java.Lang.Object;
+using OperationCanceledException = System.OperationCanceledException;
 
 namespace Watchious.Authentication.WearOS;
 
-// Android's own Credential Manager from Android 14 on, and Google Play services before.
+// AndroidX's library asks Android's own Credential Manager on Wear OS 6 and later, and Google Play services before.
 internal sealed class WearOSCredentialManager(IAppActivity screen, Func<AndroidX.Credentials.ICredentialManager> createManager) : ICredentialManager
 {
     private readonly Lazy<AndroidX.Credentials.ICredentialManager> _manager = new(createManager);
@@ -45,13 +46,13 @@ internal sealed class WearOSCredentialManager(IAppActivity screen, Func<AndroidX
         {
             return new CredentialAnswer(CredentialStatus.NothingSaved);
         }
-        catch (Exception exception) when (exception is GetCredentialProviderConfigurationException or GetCredentialUnsupportedException)
+        catch (GetCredentialException exception) when (exception is GetCredentialProviderConfigurationException or GetCredentialUnsupportedException)
         {
-            throw new FeatureNotSupportedException($"This watch has no provider of credentials: {exception.Message}");
+            throw CreateNotSupported(exception);
         }
         catch (GetCredentialException exception)
         {
-            throw new InvalidOperationException($"The Credential Manager failed ({exception.GetType().Name}): {exception.Message}", exception);
+            throw CreateFailure(exception);
         }
     }
 
@@ -65,13 +66,13 @@ internal sealed class WearOSCredentialManager(IAppActivity screen, Func<AndroidX
                     new ClearCredentialStateRequest(), signal, ContextCompat.GetMainExecutor(Application.Context)!, callback),
                 cancellationToken);
         }
-        catch (Exception exception) when (exception is ClearCredentialProviderConfigurationException or ClearCredentialUnsupportedException)
+        catch (ClearCredentialException exception) when (exception is ClearCredentialProviderConfigurationException or ClearCredentialUnsupportedException)
         {
-            throw new FeatureNotSupportedException($"This watch has no provider of credentials: {exception.Message}");
+            throw CreateNotSupported(exception);
         }
         catch (ClearCredentialException exception)
         {
-            throw new InvalidOperationException($"The Credential Manager failed ({exception.GetType().Name}): {exception.Message}", exception);
+            throw CreateFailure(exception);
         }
     }
 
@@ -131,9 +132,26 @@ internal sealed class WearOSCredentialManager(IAppActivity screen, Func<AndroidX
         var signal = new CancellationSignal();
         var callback = new Callback();
         ask(signal, callback);
-        await using var stop = cancellationToken.Register(signal.Cancel);
-        // Android tells nothing once the signal is cancelled.
-        return await callback.Answer.WaitAsync(cancellationToken);
+        try
+        {
+            // Android tells nothing once the signal is cancelled.
+            return await callback.Answer.WaitAsync(cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            signal.Cancel();
+            throw;
+        }
+    }
+
+    private static FeatureNotSupportedException CreateNotSupported(Java.Lang.Throwable exception)
+    {
+        return new FeatureNotSupportedException($"This watch has no provider of credentials: {exception.LocalizedMessage}");
+    }
+
+    private static InvalidOperationException CreateFailure(Java.Lang.Throwable exception)
+    {
+        return new InvalidOperationException($"The Credential Manager failed ({exception.GetType().Name}): {exception.LocalizedMessage}", exception);
     }
 
     private sealed class Callback : Object, ICredentialManagerCallback

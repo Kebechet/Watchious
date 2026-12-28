@@ -22,8 +22,11 @@ public interface ICredentialManager
     bool IsSupported { get; }
 
     /// <summary>Shows what the user has saved for this app on the watch's own screen, and gives the app the one they choose.</summary>
+    /// <remarks>
+    /// ⚠️ A watch may show its screen also when nothing is saved. The user closes it then, which is Cancelled and not NothingSaved.
+    /// </remarks>
     /// <param name="options">What the app can sign in with. At least one kind.</param>
-    /// <param name="cancellationToken">Stops waiting.</param>
+    /// <param name="cancellationToken">Stops waiting. The watch's screen closes on Wear OS 6 and later, and before only by the user.</param>
     /// <returns>The credential, or why there is none.</returns>
     /// <exception cref="ArgumentException">The options have no kind of credential.</exception>
     /// <exception cref="TaskCanceledException">The app cancelled.</exception>

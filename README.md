@@ -2756,8 +2756,9 @@ account.
 **Saved accounts**, on Wear OS only, through Android's
 [Credential Manager](https://developer.android.com/training/wearables/apps/auth-wear):
 
-- `CredentialAnswer.Status` is `Chosen`, `Cancelled` or `NothingSaved`. Go on with another way to sign in after the last two:
-  the watch can't save a new password or passkey, and many users have none there.
+- `CredentialAnswer.Status` is `Chosen`, `Cancelled` or `NothingSaved`. ⚠️ Go on with another way to sign in after the last two. A watch
+  can't save a new password or passkey, and many users have none there: Wear OS then shows an empty "Choose a sign in", and its "Dismiss" is
+  `Cancelled` too.
 - A password (`IncludePasswords`) or a passkey (`PasskeyRequestJson`, the request from your server) belongs to a website. ⚠️ The
   website has to name the app in its `assetlinks.json`, and for passwords the app has to name the website, or the watch finds
   nothing ([Digital Asset Links](https://developer.android.com/identity/credential-manager/prerequisites#configure-digital-asset-links)):
