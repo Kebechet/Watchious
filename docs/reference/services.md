@@ -21,6 +21,7 @@ An app gets them from dependency injection, in a page with `@inject`.
 | `ICanvas` | SwiftUI's `Canvas` | Compose's `DrawScope` |
 | `IHealthService`, `IHealthWorkoutService` | HealthKit: `HKWorkoutSession` with `HKLiveWorkoutBuilder` | Health Services' `ExerciseClient` in a foreground service |
 | `IHeartRateService` | HealthKit, each heart rate that the watch records | Health Services, live |
+| `IDailyTotalsService` | HealthKit, the sums of the day | Health Services, the daily data types |
 | `IPhoneMessaging`, `IPhoneFileTransfer` | WatchConnectivity | the Wearable Data Layer |
 | `IPushNotifications` | Apple Push Notification service | Firebase Cloud Messaging |
 | `IComplications` | WidgetKit | Wear OS's complication data sources |

@@ -1,0 +1,93 @@
+@page "/steps"
+@inherits PageBase
+@implements IDisposable
+@using System.Globalization
+@using Watchious.Controls.Shapes
+@inject IHealthService Health
+@inject IPreferences Preferences
+
+<List>
+    <ZStack Description="@($"{Steps} of {goal} steps")" HorizontalOptions="LayoutOptions.Fill">
+        <Ellipse Stroke="@Color.FromArgb("#4000FFF6")" StrokeThickness="12" WidthRequest="116" HeightRequest="116" />
+        <Arc SweepAngle="@(Progress * 360)" Stroke="@Color.FromArgb("#00FFF6")" StrokeThickness="12" StrokeLineCap="PenLineCap.Round"
+             WidthRequest="116" HeightRequest="116" Animation="Animation.Default" />
+        <VStack Spacing="0">
+            <Label Style="TextStyle.Title">@Steps</Label>
+            <Label Style="TextStyle.Caption">steps</Label>
+        </VStack>
+    </ZStack>
+    @if (status.Length > 0)
+    {
+        <Label Style="TextStyle.Caption">@status</Label>
+    }
+    <Section Header="Goal">
+        <Stepper @bind-Value="goal" @bind-Value:after="SaveGoal" Minimum="1000" Maximum="30000" Increment="1000" Description="Goal">
+            <Label Style="TextStyle.Headline">@goal.ToString("N0")</Label>
+        </Stepper>
+    </Section>
+    <Label>Distance: @Format(totals?.Distance / 1000, "F2") km</Label>
+    <Label>Floors: @Format(totals?.FloorsClimbed, "F0")</Label>
+    <Label>Energy: @Format(totals?.EnergyBurned, "F0") kcal</Label>
+</List>
+
+@code {
+    private const string GoalKey = "step_goal";
+
+    private static readonly DailyTotal[] Shown = Enum.GetValues<DailyTotal>();
+
+    private DailyTotals? totals;
+    private double goal;
+    private string status = "";
+
+    private string Steps => Format(totals?.Steps, "F0");
+
+    private double Progress => Math.Min((totals?.Steps ?? 0) / goal, 1);
+
+    protected override async Task OnInitializedAsync()
+    {
+        Title = "Steps";
+        goal = Preferences.Get(GoalKey, 8000d);
+        Health.Today.TotalsReceived += OnTotals;
+        try
+        {
+            var isAllowed = await Health.Today.RequestPermission(Shown);
+            if (isAllowed)
+            {
+                await Health.Today.Start(Shown);
+            }
+            else
+            {
+                status = "Allow the steps in the watch's settings.";
+            }
+        }
+        catch (Exception exception)
+        {
+            status = exception.Message;
+        }
+    }
+
+    public void Dispose()
+    {
+        Health.Today.TotalsReceived -= OnTotals;
+        _ = Health.Today.Stop();
+    }
+
+    private void SaveGoal()
+    {
+        Preferences.Set(GoalKey, goal);
+    }
+
+    private void OnTotals(object? sender, DailyTotals received)
+    {
+        _ = InvokeAsync(() =>
+        {
+            totals = received;
+            StateHasChanged();
+        });
+    }
+
+    private static string Format(double? value, string format)
+    {
+        return value?.ToString(format, CultureInfo.CurrentCulture) ?? "--";
+    }
+}

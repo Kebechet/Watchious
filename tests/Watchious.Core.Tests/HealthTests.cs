@@ -395,7 +395,8 @@ public class HealthTests
             backend,
             events,
             endedWorkouts ?? new EndedWorkouts(services, events),
-            new HeartRateService(backend, lifecycle ?? new FakeAppLifecycle(), events, services),
+            new HeartRateService(backend, lifecycle ??= new FakeAppLifecycle(), events, services),
+            new DailyTotalsService(backend, lifecycle, events, clock),
             store,
             routes,
             clock);

@@ -259,6 +259,63 @@ public sealed class SimulatedHealthTests : IDisposable
         count.ShouldBe(2);
     }
 
+    [Fact]
+    public async Task Today_CountsTheUserOfThePage()
+    {
+        // Arrange
+        var health = CreateHealth(CreateWatch(nameof(PreviewPlatform.WearOS), new() { Speed = 6 }));
+        var received = new List<DailyTotals>();
+        health.Today.TotalsReceived += (_, totals) => received.Add(totals);
+        var isAllowed = await health.Today.RequestPermission([DailyTotal.Steps, DailyTotal.Distance], TestContext.Current.CancellationToken);
+
+        // Act
+        await health.Today.Start([DailyTotal.Steps, DailyTotal.Distance]);
+        Advance(seconds: 60);
+        await health.Today.Stop();
+        var count = received.Count;
+        Advance(seconds: 5);
+
+        // Assert
+        isAllowed.ShouldBeTrue();
+        received.Count.ShouldBe(count);
+        var first = received.First(totals => totals.Distance is not null);
+        (received[^1].Distance - first.Distance)!.Value.ShouldBe(100, 0.01);
+        (received[^1].Steps - first.Steps)!.Value.ShouldBeInRange(100, 180);
+        received[^1].EnergyBurned.ShouldBeNull();
+        received[^1].Day.ShouldBe(DateOnly.FromDateTime(_clock.GetLocalNow().DateTime));
+    }
+
+    [Theory]
+    [InlineData(nameof(PreviewPlatform.WearOS))]
+    [InlineData(nameof(PreviewPlatform.watchOS))]
+    public async Task Today_WithoutAskingTheUser_Throws(string platform)
+    {
+        // Arrange
+        var health = CreateHealth(CreateWatch(platform, new()));
+
+        // Act
+        var get = () => health.Today.Get([DailyTotal.Steps]);
+
+        // Assert
+        await get.ShouldThrowAsync<PermissionException>();
+    }
+
+    // An Apple Watch doesn't tell the app, which gets no values.
+    [Fact]
+    public async Task Today_RefusedOnAnAppleWatch_HasNoValues()
+    {
+        // Arrange
+        var health = CreateHealth(CreateWatch(nameof(PreviewPlatform.watchOS), new() { PermissionAnswer = PermissionStatus.Denied }));
+        var isAllowed = await health.Today.RequestPermission([DailyTotal.Steps], TestContext.Current.CancellationToken);
+
+        // Act
+        var totals = await health.Today.Get([DailyTotal.Steps]);
+
+        // Assert
+        isAllowed.ShouldBeTrue();
+        totals.Steps.ShouldBeNull();
+    }
+
     [Theory]
     [InlineData(nameof(PreviewPlatform.WearOS), true)]
     [InlineData(nameof(PreviewPlatform.watchOS), false)]
