@@ -268,7 +268,7 @@ window.watchiousGlance = (() => {
             picture.style.maskImage = `url("images/${encodeURIComponent(entry.image)}")`;
             return picture;
         }
-        return window.watchiousIcons.glyph(platform, { ownName: platform === "watchos" ? entry.appleSymbol : entry.materialIcon, icon: entry.icon });
+        return window.watchiousIcons.glyph(platform, { appleSymbol: entry.appleSymbol, materialIcon: entry.materialIcon, icon: entry.icon });
     }
 
     // Open: with a gap at the bottom, for a value between two others.

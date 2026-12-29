@@ -84,7 +84,7 @@ public class PreviewTextSizeTests
         using var page = new PreviewPage("wearos");
 
         // Act
-        var name = page.Evaluate($"window.watchiousIcons.glyph('wearos', {{ ownName: '{composeName}' }}).textContent");
+        var name = page.Evaluate($"window.watchiousIcons.glyph('wearos', {{ materialIcon: '{composeName}' }}).textContent");
 
         // Assert
         name.ShouldBe(expected);

@@ -1,0 +1,22 @@
+@page "/preview-rows"
+
+<HStack>
+    <Label>A long text</Label>
+    <Image Source="lake" Description="Lake" />
+    <Button Text="Start" />
+    <VStack><Label>In a column</Label></VStack>
+</HStack>
+<HStack>
+    <Label>Volume</Label>
+    <Slider Value="1" ValueChanged="@(_ => { })" Description="Volume" />
+</HStack>
+<HStack>
+    <Label WidthRequest="40">Sized</Label>
+    <Spacer />
+    <IconButton Icon="Icon.Play" Description="Play" />
+    <ProgressView />
+</HStack>
+<HStack>
+    <Label MinimumWidthRequest="40">At least</Label>
+    <Image Source="lake" HeightRequest="30" Description="Lake" />
+</HStack>

@@ -55,7 +55,7 @@ public sealed class PreviewGlanceTests
 
         // Act
         Show(page, "watchos", ["ShortText", "LongText", "GoalProgress"],
-            """{"text":{"text":"6.2k"},"longText":{"text":"6,240 steps"},"value":12000,"from":0,"through":10000,"icon":"Walk","appleSymbol":"figure.walk"}""");
+            """{"text":{"text":"6.2k"},"longText":{"text":"6,240 steps"},"value":12000,"from":0,"through":10000,"appleSymbol":"figure.walk"}""");
 
         // Assert
         page.Evaluate(Places).Split('\n').ShouldBe(
@@ -281,8 +281,8 @@ public sealed class PreviewGlanceTests
             [
                 "smart-stack(content(row(title:Steps)))",
                 "smart-stack(content(row(title:Steps) value(ring-box(svg(circle: circle:) icon material-icon directional:directions_walk) column(text:6,240 body:of 10,000))) "
-                    + "actions count-2(action(icon material-icon:play_arrow) action(icon symbol-name:chart.bar.fill)))",
-                "smart-stack(content(row(icon symbol-name:cup.and.saucer.fill title:Break) row(body:Back in 0:00)) actions count-1(action(text:End it)))",
+                    + "actions count-2(action(icon material-icon:play_arrow) action(icon material-icon:bar_chart)))",
+                "smart-stack(content(row(icon material-icon:free_breakfast title:Break) row(body:Back in 0:00)) actions count-1(action(text:End it)))",
                 "smart-stack(content(row(title:Žilina) row of-rows(icon material-icon:wb_sunny text:Today row-value:21°) "
                     + "row of-rows(icon material-icon:bolt text:Tomorrow, a storm in the evening row-value:17°) "
                     + "row of-rows(icon picture: text:Sunset row-value:1:33:00)))",

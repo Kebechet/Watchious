@@ -299,6 +299,9 @@ Without the two labels the app has the name that `ApplicationTitle` in the proje
   (https://github.com/Kebechet/Watchious/issues/451).
 - A build on a remote Mac changed file names like `ľščť.razor`, or failed on them, when it was started outside Git Bash on Windows, and from
   Linux it failed on a `'` in a value (https://github.com/Kebechet/Watchious/issues/404).
+- The preview: the children of an `HStack` share its width as on the watch, so a short text beside a long one stays on its line and a large
+  picture shrinks. On Wear OS its back button is beside the screen instead of over the page, and a control's `MaterialIcon` or `Icon` stands
+  in for an `AppleSymbol`, which was written out (https://github.com/Kebechet/Watchious/issues/464).
 - An app that started slowly, as in a simulator on a busy Mac, ran on without the inspector that it was started with
   (https://github.com/Kebechet/Watchious/issues/422).
 - A Debug build for Wear OS could end with "Java ran out of memory" (XA5213) once the app had a few more libraries

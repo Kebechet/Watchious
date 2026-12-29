@@ -890,7 +890,8 @@ too (Wear OS draws it 24 dp); `WidthRequest` or `HeightRequest` sizes it, and on
 AppleSymbol="figure.hiking" MaterialIcon="Hiking" />`. When that name isn't found, `Icon` stands in. A name a platform doesn't have is
 logged, and a debug build shows a ⚠️ with the name in its place. The build warns about a `MaterialIcon` that doesn't exist
 ([`WATCHIOUS039`](docs/troubleshooting.md#watchious039)). The preview draws the icons, and any `MaterialIcon`, with the font that comes with
-it, Google's Material Icons Round, and shows an `AppleSymbol` by its name: Apple allows its symbols only on its own platforms.
+it, Google's Material Icons Round. Apple allows its symbols only on its own platforms, so an `AppleSymbol` is the control's `MaterialIcon` or
+`Icon` there, with the symbol's name under the mouse, and only its name when the control has neither.
 
 <details>
 <summary>The shared icons</summary>

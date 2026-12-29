@@ -88,6 +88,9 @@ const errorView = document.getElementById("error");
 const decoder = new TextDecoder();
 
 const root = newNode(0, "#root", document.getElementById("screen"));
+// Wear OS goes back with a swipe and has no button for it, so the one for the mouse is beside its screen.
+const watchCase = element("div", "watch-case");
+watch.append(watchCase);
 const nodes = new Map([[0, root]]);
 const changedNodes = new Set();
 // Since a batch that failed, until the next reset.
@@ -376,17 +379,15 @@ function reset() {
     nodes.set(0, root);
     root.children = [];
     root.element.replaceChildren();
+    watchCase.replaceChildren();
     errorView.hidden = true;
 }
 
 document.addEventListener("keydown", (keyEvent) => {
     if (keyEvent.key === "Escape") {
         const stack = [...nodes.values()].find((node) => node.type === "NavigationStack");
-        const dialog = stack && openDialog(stack);
-        if (dialog) {
-            send(dialog, "dismissed");
-        } else if (stack) {
-            goBack(stack);
+        if (stack) {
+            closeDialogOrGoBack(stack);
         }
     }
 });
@@ -678,6 +679,16 @@ function isPagesOwnSwipe(node, direction) {
     return false;
 }
 
+// A dialog closes first, as on the watch.
+function closeDialogOrGoBack(stack) {
+    const dialog = openDialog(stack);
+    if (dialog) {
+        send(dialog, "dismissed");
+    } else {
+        goBack(stack);
+    }
+}
+
 // The watch's own way back. A page that decides itself (IPage.HandlesBack) is asked.
 function goBack(stack) {
     const stackPages = pages(stack);
@@ -954,7 +965,7 @@ function createElement(node) {
         case "NavigationStack": {
             const stack = element("div", "navigation-stack");
             const back = element("button", "back-button");
-            back.onclick = () => goBack(node);
+            back.onclick = () => closeDialogOrGoBack(node);
             stack.back = back;
             return stack;
         }
@@ -1256,7 +1267,7 @@ function createElement(node) {
             const title = element("div");
             title.textContent = "Now Playing";
             const buttons = element("div", "now-playing-buttons");
-            buttons.append(...["SkipPrevious", "Pause", "SkipNext"].map((ownName) => window.watchiousIcons.glyph("wearos", { ownName })));
+            buttons.append(...["SkipPrevious", "Pause", "SkipNext"].map((materialIcon) => window.watchiousIcons.glyph("wearos", { materialIcon })));
             view.append(title, buttons);
             return view;
         }
@@ -1615,9 +1626,11 @@ function render(node) {
                 page.element.hidden = index !== stackPages.length - 1;
                 page.element.inert = Boolean(dialog);
             });
+            const back = stackPages.length > 1 ? [target.back] : [];
+            setChildren(watchCase, platform === "wearos" ? back : []);
             setChildren(target, [
                 ...stackPages.map((page) => page.element),
-                ...(stackPages.length > 1 ? [target.back] : []),
+                ...(platform === "watchos" ? back : []),
                 ...(dialog ? [dialog.element] : []),
             ]);
             // The notifications that the app draws itself, which aren't on its screen.
@@ -2074,8 +2087,11 @@ function spansWidth(label) {
 
 // The icon that a control names, or null.
 function iconGlyph(node, size = null) {
-    const ownName = attribute(node, platform === "watchos" ? "AppleSymbol" : "MaterialIcon");
-    const glyph = window.watchiousIcons.glyph(platform, { ownName, icon: attribute(node, "Icon") });
+    const glyph = window.watchiousIcons.glyph(platform, {
+        appleSymbol: attribute(node, "AppleSymbol"),
+        materialIcon: attribute(node, "MaterialIcon"),
+        icon: attribute(node, "Icon"),
+    });
     if (glyph?.classList.contains("material-icon")) {
         glyph.style.fontSize = size === null ? "" : `${size}px`;
     }
@@ -3029,6 +3045,7 @@ function placeByOptions(node) {
         style.flex = "none";
         style.minWidth = "";
     }
+    node.element.classList.toggle("shares-row", isInRow && style.flex === "" && !ownSizeTypes.has(node.type) && attribute(node, "WidthRequest") === null);
     // As much of the height as the others leave. The page has a slot for one that asks for it by its options.
     const fillsSlot = (node.type === "ZStack" || node.type === "Chart" || drawnTypes.has(node.type)) && (node.parent?.type === "Page" || node.parent?.type === "Tab") && attribute(node, "VerticalOptions") === "Fill";
     if (!isInRow && ((fillsHeight(node) && heightTypes.has(node.parent?.type)) || fillsSlot)) {
@@ -3432,7 +3449,7 @@ function applyViewProperties(node) {
         style.flex = "0 1 auto";
     }
     style.height = height === null ? "" : `${height}px`;
-    if (height !== null) {
+    if (height !== null && !isPlacedInRow(node)) {
         style.flex = "0 1 auto";
     }
     if (node.type === "IconButton" && (width === null) !== (height === null)) {
@@ -3653,6 +3670,8 @@ const columnTypes = new Set([...stackTypes, "ViewThatFits"]);
 const heightTypes = new Set(["Page", "Tab", "VStack", "DigitalCrownRotation", "ViewThatFits"]);
 // As wide as their content, unless something in them takes the whole width.
 const rowsAcrossTypes = new Set(["HStack", "GridRow", "Grid", "ZStack"]);
+// Which keep their size in a row.
+const ownSizeTypes = new Set(["Spacer", "IconButton", "Gauge", "ProgressView", "Shape", "GraphicsView"]);
 // What lays its children out side by side.
 const rowTypes = new Set(["HStack", "HorizontalScrollView", "SectionHeader", "SectionFooter", "LabeledContent"]);
 const scrollingTypes = new Set(["List", "ScrollView", "HorizontalScrollView"]);
