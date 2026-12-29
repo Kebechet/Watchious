@@ -92,9 +92,12 @@ internal sealed class FakeRecording(string filePath, AudioRecorderOptions option
 
     public Exception? Failure { get; set; }
 
+    // Set by a test in which the watch takes its time to end the recording.
+    public Task Ending { get; set; } = Task.CompletedTask;
+
     public Task StopAsync()
     {
         Stops++;
-        return Failure is null ? Task.CompletedTask : Task.FromException(Failure);
+        return Failure is null ? Ending : Task.FromException(Failure);
     }
 }

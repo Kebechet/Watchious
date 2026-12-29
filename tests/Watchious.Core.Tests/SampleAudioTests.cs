@@ -73,6 +73,30 @@ public sealed class SampleAudioTests : IDisposable
     }
 
     [Fact]
+    public async Task NextMemo_WaitsUntilTheLastOneIsSaved()
+    {
+        // Arrange
+        var backend = new FakeAudioBackend { CanRecordInBackground = true };
+        await using var watch = await StartAsync("/memo", backend: backend);
+        await watch.Find<Button>("Record").TapAsync();
+        await watch.WaitForAsync<Button>("Stop", cancellationToken: TestContext.Current.CancellationToken);
+        var recording = backend.Recordings.ShouldHaveSingleItem();
+        await File.WriteAllBytesAsync(recording.FilePath, [1], TestContext.Current.CancellationToken);
+        var ending = new TaskCompletionSource();
+        recording.Ending = ending.Task;
+
+        // Act
+        await watch.Find<Button>("Stop").TapAsync();
+        var isEnabledWhileSaving = watch.Find<Button>("Record").IsEnabled;
+        ending.SetResult();
+        await watch.WaitForAsync<Button>("Play 2 s", cancellationToken: TestContext.Current.CancellationToken);
+
+        // Assert
+        isEnabledWhileSaving.ShouldBeFalse();
+        watch.Find<Button>("Record").IsEnabled.ShouldBeTrue();
+    }
+
+    [Fact]
     public async Task Memo_ThatIsInterrupted_IsKept_AndThePageSaysWhy()
     {
         // Arrange
@@ -153,7 +177,7 @@ public sealed class SampleAudioTests : IDisposable
         await watch.WaitForAsync<Button>("Stop");
         _clock.Advance(TimeSpan.FromSeconds(seconds));
         await watch.Find<Button>("Stop").TapAsync();
-        await watch.WaitForAsync<Button>("Record");
+        await watch.WaitUntilAsync(() => watch.Find<Button>("Record").IsEnabled);
     }
 
     private Task<TestWatch> StartAsync(string route, TestDevice? device = null, FakeAudioBackend? backend = null)
