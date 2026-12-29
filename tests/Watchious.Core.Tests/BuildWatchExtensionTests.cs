@@ -7,14 +7,13 @@ namespace Watchious.Core.Tests;
 // build-watch-extension.sh up to its compile, with stand-ins for the Mac's tools. The rest of the script needs a real Mac.
 public sealed class BuildWatchExtensionTests : IDisposable
 {
-    private const string GitBash = @"C:\Program Files\Git\bin\bash.exe";
     private const int StoppedAfterCompiling = 3;
 
     private readonly string _folder = Directory.CreateTempSubdirectory("watchious-extension").FullName.Replace('\\', '/');
 
     public BuildWatchExtensionTests()
     {
-        Assert.SkipWhen(OperatingSystem.IsWindows() && !File.Exists(GitBash), "The script needs Git's bash on Windows.");
+        ScriptStart.SkipWithoutBash();
         Write("project/Widgets/Steps.swift", "import WidgetKit\n");
         WriteTool("xcrun", $$"""
             while [ "${1:-}" = --sdk ]; do shift 2; done
@@ -37,13 +36,8 @@ public sealed class BuildWatchExtensionTests : IDisposable
     {
         // Arrange
         var script = Path.Combine(HostCoverageTests.FindRepositoryRoot(), "src", "Watchious.Sdk", "tools", "build-watch-extension.sh").Replace('\\', '/');
-        var start = new ProcessStartInfo(OperatingSystem.IsWindows() ? GitBash : "bash", [script])
-        {
-            RedirectStandardError = true,
-            RedirectStandardOutput = true,
-            WorkingDirectory = $"{_folder}/project",
-        };
-        start.Environment["PATH"] = $"{_folder}/tools{Path.PathSeparator}{start.Environment["PATH"]}";
+        var start = ScriptStart.Create(script, $"{_folder}/tools");
+        start.WorkingDirectory = $"{_folder}/project";
         start.Environment["WATCHIOUS_EXTENSION"] = $"{_folder}/project/Widgets";
         start.Environment["WATCHIOUS_EXTENSION_NAME"] = "Widgets";
         start.Environment["WATCHIOUS_BUNDLE_ID"] = "com.example.app.watchkitapp.Widgets";
