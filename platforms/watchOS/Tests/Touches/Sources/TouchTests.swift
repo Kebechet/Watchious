@@ -379,6 +379,8 @@ final class TouchTests: XCTestCase {
         let oneMore = app.buttons.matching(NSPredicate(format: "label CONTAINS ' reps'")).firstMatch
         XCTAssertTrue(oneMore.waitForExistence(timeout: 30))
         XCTAssertTrue(control("Next set").exists)
+        // The app has the view while the watch still shows the short look, in which the crown turns nothing.
+        XCTAssertTrue(watch.staticTexts["Dismiss"].firstMatch.waitForExistence(timeout: 10))
         takePicture("notification")
 
         let before = oneMore.label
