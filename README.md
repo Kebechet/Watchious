@@ -2532,7 +2532,9 @@ CI calls each of these frameworks in the watchOS simulator, with every change an
   [native view](#native-views), a [host extension](#system-callbacks-for-your-own-package), or for a widget [an extension of the
   app](docs/system-integration.md#a-widget-of-your-own-on-an-apple-watch).
 - **A NuGet package with native code** works on an Apple Watch when it brings a static library for iOS
-  (`runtimes/ios-arm64/native/*.a`): the build relabels it for watchOS. ⚠️ An iOS framework (`.framework`, `.xcframework`) isn't linked.
+  (`runtimes/ios-arm64/native/*.a`): the build relabels it for watchOS. So does an app with a library of its own in a
+  `NativeReference`, whose settings (`ForceLoad`, `Frameworks`, `WeakFrameworks`, `LinkerFlags`) work as for an iPhone app. ⚠️ An iOS
+  framework (`.framework`, `.xcframework`) isn't linked.
 
 ### Permissions and capabilities
 
