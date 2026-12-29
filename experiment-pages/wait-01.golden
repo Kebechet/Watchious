@@ -1,0 +1,359 @@
+# wait-01
+> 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
+  Reset
+  CreateElement 1 NavigationStack
+  SetEvent 1 back=1
+  SetAttribute 1 ErrorText=Something went wrong
+  SetAttribute 1 DismissText=Dismiss
+  SetAttribute 1 BackText=Back
+  SetAttribute 1 Fonts=Bebas=BebasNeue-Regular.ttf\nBebasNeue-Regular=BebasNeue-Regular.ttf
+  CreateElement 2 Page
+  SetAttribute 2 Route=/
+  InsertChild 1[0] 2
+  InsertChild 0[0] 1
+  CreateElement 3 ScrollView
+  InsertChild 2[0] 3
+  CreateElement 4 VStack
+  SetAttribute 4 Spacing=8
+  InsertChild 3[0] 4
+  CreateElement 48 Label
+  SetAttribute 48 Style=Title
+  SetAttribute 48 IsHeading=true
+  CreateText 49 "Watchious"
+  InsertChild 48[0] 49
+  InsertChild 4[0] 48
+  CreateElement 50 Label
+  SetAttribute 50 Style=Body
+  CreateText 51 "Count: 0"
+  InsertChild 50[0] 51
+  InsertChild 4[1] 50
+  CreateElement 52 Button
+  SetAttribute 52 Text=+1
+  SetEvent 52 click=2
+  InsertChild 4[2] 52
+  CreateElement 53 Toggle
+  SetAttribute 53 Text=Warm-up
+  SetAttribute 53 IsOn=false
+  SetEvent 53 toggled=3
+  InsertChild 4[3] 53
+  CreateElement 54 Button
+  SetAttribute 54 Text=Summary
+  SetEvent 54 click=4
+  InsertChild 4[4] 54
+  CreateElement 55 Button
+  SetAttribute 55 Text=Controls
+  SetEvent 55 click=5
+  InsertChild 4[5] 55
+  CreateElement 56 Button
+  SetAttribute 56 Text=Buttons
+  SetEvent 56 click=6
+  InsertChild 4[6] 56
+  CreateElement 57 Button
+  SetAttribute 57 Text=Icons
+  SetEvent 57 click=7
+  InsertChild 4[7] 57
+  CreateElement 58 Button
+  SetAttribute 58 Text=Layout
+  SetEvent 58 click=8
+  InsertChild 4[8] 58
+  CreateElement 59 Button
+  SetAttribute 59 Text=Tabs
+  SetEvent 59 click=9
+  InsertChild 4[9] 59
+  CreateElement 60 Button
+  SetAttribute 60 Text=Screen
+  SetEvent 60 click=10
+  InsertChild 4[10] 60
+  CreateElement 61 Button
+  SetAttribute 61 Text=Text
+  SetEvent 61 click=11
+  InsertChild 4[11] 61
+  CreateElement 62 Button
+  SetAttribute 62 Text=Text input
+  SetEvent 62 click=12
+  InsertChild 4[12] 62
+  CreateElement 63 Button
+  SetAttribute 63 Text=Timer
+  SetEvent 63 click=13
+  InsertChild 4[13] 63
+  CreateElement 64 Button
+  SetAttribute 64 Text=Dimmed screen
+  SetEvent 64 click=14
+  InsertChild 4[14] 64
+  CreateElement 65 Button
+  SetAttribute 65 Text=Animations
+  SetEvent 65 click=15
+  InsertChild 4[15] 65
+  CreateElement 66 Button
+  SetAttribute 66 Text=Images
+  SetEvent 66 click=16
+  InsertChild 4[16] 66
+  CreateElement 67 Button
+  SetAttribute 67 Text=Cards
+  SetEvent 67 click=17
+  InsertChild 4[17] 67
+  CreateElement 68 Button
+  SetAttribute 68 Text=Sliders
+  SetEvent 68 click=18
+  InsertChild 4[18] 68
+  CreateElement 69 Button
+  SetAttribute 69 Text=Gestures
+  SetEvent 69 click=19
+  InsertChild 4[19] 69
+  CreateElement 70 Button
+  SetAttribute 70 Text=Properties
+  SetEvent 70 click=20
+  InsertChild 4[20] 70
+  CreateElement 71 Button
+  SetAttribute 71 Text=Background
+  SetEvent 71 click=21
+  InsertChild 4[21] 71
+  CreateElement 72 Button
+  SetAttribute 72 Text=Theme
+  SetEvent 72 click=22
+  InsertChild 4[22] 72
+  CreateElement 73 Button
+  SetAttribute 73 Text=Settings
+  SetEvent 73 click=23
+  InsertChild 4[23] 73
+  CreateElement 74 Button
+  SetAttribute 74 Text=Goals
+  SetEvent 74 click=24
+  InsertChild 4[24] 74
+  CreateElement 75 Button
+  SetAttribute 75 Text=History
+  SetEvent 75 click=25
+  InsertChild 4[25] 75
+  CreateElement 76 Button
+  SetAttribute 76 Text=Navigation
+  SetEvent 76 click=26
+  InsertChild 4[26] 76
+  CreateElement 77 Button
+  SetAttribute 77 Text=Accessibility
+  SetEvent 77 click=27
+  InsertChild 4[27] 77
+  CreateElement 78 Button
+  SetAttribute 78 Text=Dialogs
+  SetEvent 78 click=28
+  InsertChild 4[28] 78
+  CreateElement 79 Button
+  SetAttribute 79 Text=Toolbar
+  SetEvent 79 click=29
+  InsertChild 4[29] 79
+  CreateElement 80 Button
+  SetAttribute 80 Text=Gauges
+  SetEvent 80 click=30
+  InsertChild 4[30] 80
+  CreateElement 81 Button
+  SetAttribute 81 Text=Chart
+  SetEvent 81 click=31
+  InsertChild 4[31] 81
+  CreateElement 82 Button
+  SetAttribute 82 Text=Language
+  SetEvent 82 click=32
+  InsertChild 4[32] 82
+  CreateElement 83 Button
+  SetAttribute 83 Text=Device
+  SetEvent 83 click=33
+  InsertChild 4[33] 83
+  CreateElement 84 Button
+  SetAttribute 84 Text=Watch APIs
+  SetEvent 84 click=34
+  InsertChild 4[34] 84
+  CreateElement 85 Button
+  SetAttribute 85 Text=Notifications
+  SetEvent 85 click=35
+  InsertChild 4[35] 85
+  CreateElement 86 Button
+  SetAttribute 86 Text=More APIs
+  SetEvent 86 click=36
+  InsertChild 4[36] 86
+  CreateElement 87 Button
+  SetAttribute 87 Text=Push
+  SetEvent 87 click=37
+  InsertChild 4[37] 87
+  CreateElement 88 Button
+  SetAttribute 88 Text=Session
+  SetEvent 88 click=38
+  InsertChild 4[38] 88
+  CreateElement 89 Button
+  SetAttribute 89 Text=Transfers
+  SetEvent 89 click=39
+  InsertChild 4[39] 89
+  CreateElement 90 Button
+  SetAttribute 90 Text=Workout
+  SetEvent 90 click=40
+  InsertChild 4[40] 90
+  CreateElement 91 Button
+  SetAttribute 91 Text=Heart rate
+  SetEvent 91 click=41
+  InsertChild 4[41] 91
+  CreateElement 92 Button
+  SetAttribute 92 Text=Phone
+  SetEvent 92 click=42
+  InsertChild 4[42] 92
+  CreateElement 93 Button
+  SetAttribute 93 Text=Network
+  SetEvent 93 click=43
+  InsertChild 4[43] 93
+  CreateElement 94 Button
+  SetAttribute 94 Text=Errors
+  SetEvent 94 click=44
+  InsertChild 4[44] 94
+| 0 #root
+|   1 NavigationStack BackText="Back" DismissText="Dismiss" ErrorText="Something went wrong" Fonts="Bebas=BebasNeue-Regular.ttf\nBebasNeue-Regular=BebasNeue-Regular.ttf" @back=1
+|     2 Page Route="/"
+|       3 ScrollView
+|         4 VStack Spacing="8"
+|           48 Label IsHeading="true" Style="Title"
+|             49 #text "Watchious"
+|           50 Label Style="Body"
+|             51 #text "Count: 0"
+|           52 Button Text="+1" @click=2
+|           53 Toggle IsOn="false" Text="Warm-up" @toggled=3
+|           54 Button Text="Summary" @click=4
+|           55 Button Text="Controls" @click=5
+|           56 Button Text="Buttons" @click=6
+|           57 Button Text="Icons" @click=7
+|           58 Button Text="Layout" @click=8
+|           59 Button Text="Tabs" @click=9
+|           60 Button Text="Screen" @click=10
+|           61 Button Text="Text" @click=11
+|           62 Button Text="Text input" @click=12
+|           63 Button Text="Timer" @click=13
+|           64 Button Text="Dimmed screen" @click=14
+|           65 Button Text="Animations" @click=15
+|           66 Button Text="Images" @click=16
+|           67 Button Text="Cards" @click=17
+|           68 Button Text="Sliders" @click=18
+|           69 Button Text="Gestures" @click=19
+|           70 Button Text="Properties" @click=20
+|           71 Button Text="Background" @click=21
+|           72 Button Text="Theme" @click=22
+|           73 Button Text="Settings" @click=23
+|           74 Button Text="Goals" @click=24
+|           75 Button Text="History" @click=25
+|           76 Button Text="Navigation" @click=26
+|           77 Button Text="Accessibility" @click=27
+|           78 Button Text="Dialogs" @click=28
+|           79 Button Text="Toolbar" @click=29
+|           80 Button Text="Gauges" @click=30
+|           81 Button Text="Chart" @click=31
+|           82 Button Text="Language" @click=32
+|           83 Button Text="Device" @click=33
+|           84 Button Text="Watch APIs" @click=34
+|           85 Button Text="Notifications" @click=35
+|           86 Button Text="More APIs" @click=36
+|           87 Button Text="Push" @click=37
+|           88 Button Text="Session" @click=38
+|           89 Button Text="Transfers" @click=39
+|           90 Button Text="Workout" @click=40
+|           91 Button Text="Heart rate" @click=41
+|           92 Button Text="Phone" @click=42
+|           93 Button Text="Network" @click=43
+|           94 Button Text="Errors" @click=44
+> AwAAAAFfAAAABAAAAFBhZ2UDXwAAAAUAAABSb3V0ZQkAAAAvbGFuZ3VhZ2UIAQAAAAEAAABfAAAAA18AAAAFAAAAVGl0bGUIAAAATGFuZ3VhZ2UBYAAAAAQAAABMaXN0CF8AAAAAAAAAYAAAAAFnAAAABQAAAExhYmVsA2cAAAAFAAAAU3R5bGUFAAAAVGl0bGUDZwAAAAkAAABJc0hlYWRpbmcEAAAAdHJ1ZQJoAAAABgAAAEhlbGxvIQhnAAAAAAAAAGgAAAAIYAAAAAAAAABnAAAAAWkAAAAFAAAATGFiZWwDaQAAAAUAAABTdHlsZQQAAABCb2R5AmoAAAAkAAAAVG9kYXkgaXMgVHVlc2RheSwgRGVjZW1iZXIgMjksIDIwMjYuCGkAAAAAAAAAagAAAAhgAAAAAQAAAGkAAAABawAAAA4AAABMYWJlbGVkQ29udGVudANrAAAABAAAAFRleHQEAAAAVGltZQNrAAAABQAAAFZhbHVlCgAAADEwOjAy4oCvQU0IYAAAAAIAAABrAAAAAWwAAAAOAAAATGFiZWxlZENvbnRlbnQDbAAAAAQAAABUZXh0BgAAAE51bWJlcgNsAAAABQAAAFZhbHVlCAAAADEyLDM0NS42CGAAAAADAAAAbAAAAAFtAAAADgAAAExhYmVsZWRDb250ZW50A20AAAAEAAAAVGV4dAgAAABMYW5ndWFnZQNtAAAABQAAAFZhbHVlBQAAAGVuLVVTCGAAAAAEAAAAbQAAAAFuAAAACQAAAFRleHRGaWVsZANuAAAACwAAAFBsYWNlaG9sZGVyCQAAAFlvdXIgbmFtZQNuAAAABAAAAFRleHQAAAAABW4AAAAHAAAAY2hhbmdlZC0AAAAAAAAACGAAAAAFAAAAbgAAAAFvAAAABgAAAFBpY2tlcgNvAAAABAAAAFRleHQGAAAATGF5b3V0A28AAAAFAAAASXRlbXMrAAAAQXMgdGhlIGxhbmd1YWdlCkxlZnQgdG8gcmlnaHQKUmlnaHQgdG8gbGVmdANvAAAADQAAAFNlbGVjdGVkSW5kZXgBAAAAMAVvAAAACAAAAHNlbGVjdGVkLgAAAAAAAAAFbwAAAAwAAABmb2N1c2NoYW5nZWQvAAAAAAAAAAhgAAAABgAAAG8AAAA=
+  CreateElement 95 Page
+  SetAttribute 95 Route=/language
+  InsertChild 1[1] 95
+  SetAttribute 95 Title=Language
+  CreateElement 96 List
+  InsertChild 95[0] 96
+  CreateElement 103 Label
+  SetAttribute 103 Style=Title
+  SetAttribute 103 IsHeading=true
+  CreateText 104 "Hello!"
+  InsertChild 103[0] 104
+  InsertChild 96[0] 103
+  CreateElement 105 Label
+  SetAttribute 105 Style=Body
+  CreateText 106 "Today is Tuesday, December 29, 2026."
+  InsertChild 105[0] 106
+  InsertChild 96[1] 105
+  CreateElement 107 LabeledContent
+  SetAttribute 107 Text=Time
+  SetAttribute 107 Value=10:02 AM
+  InsertChild 96[2] 107
+  CreateElement 108 LabeledContent
+  SetAttribute 108 Text=Number
+  SetAttribute 108 Value=12,345.6
+  InsertChild 96[3] 108
+  CreateElement 109 LabeledContent
+  SetAttribute 109 Text=Language
+  SetAttribute 109 Value=en-US
+  InsertChild 96[4] 109
+  CreateElement 110 TextField
+  SetAttribute 110 Placeholder=Your name
+  SetAttribute 110 Text=
+  SetEvent 110 changed=45
+  InsertChild 96[5] 110
+  CreateElement 111 Picker
+  SetAttribute 111 Text=Layout
+  SetAttribute 111 Items=As the language\nLeft to right\nRight to left
+  SetAttribute 111 SelectedIndex=0
+  SetEvent 111 selected=46
+  SetEvent 111 focuschanged=47
+  InsertChild 96[6] 111
+| 0 #root
+|   1 NavigationStack BackText="Back" DismissText="Dismiss" ErrorText="Something went wrong" Fonts="Bebas=BebasNeue-Regular.ttf\nBebasNeue-Regular=BebasNeue-Regular.ttf" @back=1
+|     2 Page Route="/"
+|       3 ScrollView
+|         4 VStack Spacing="8"
+|           48 Label IsHeading="true" Style="Title"
+|             49 #text "Watchious"
+|           50 Label Style="Body"
+|             51 #text "Count: 0"
+|           52 Button Text="+1" @click=2
+|           53 Toggle IsOn="false" Text="Warm-up" @toggled=3
+|           54 Button Text="Summary" @click=4
+|           55 Button Text="Controls" @click=5
+|           56 Button Text="Buttons" @click=6
+|           57 Button Text="Icons" @click=7
+|           58 Button Text="Layout" @click=8
+|           59 Button Text="Tabs" @click=9
+|           60 Button Text="Screen" @click=10
+|           61 Button Text="Text" @click=11
+|           62 Button Text="Text input" @click=12
+|           63 Button Text="Timer" @click=13
+|           64 Button Text="Dimmed screen" @click=14
+|           65 Button Text="Animations" @click=15
+|           66 Button Text="Images" @click=16
+|           67 Button Text="Cards" @click=17
+|           68 Button Text="Sliders" @click=18
+|           69 Button Text="Gestures" @click=19
+|           70 Button Text="Properties" @click=20
+|           71 Button Text="Background" @click=21
+|           72 Button Text="Theme" @click=22
+|           73 Button Text="Settings" @click=23
+|           74 Button Text="Goals" @click=24
+|           75 Button Text="History" @click=25
+|           76 Button Text="Navigation" @click=26
+|           77 Button Text="Accessibility" @click=27
+|           78 Button Text="Dialogs" @click=28
+|           79 Button Text="Toolbar" @click=29
+|           80 Button Text="Gauges" @click=30
+|           81 Button Text="Chart" @click=31
+|           82 Button Text="Language" @click=32
+|           83 Button Text="Device" @click=33
+|           84 Button Text="Watch APIs" @click=34
+|           85 Button Text="Notifications" @click=35
+|           86 Button Text="More APIs" @click=36
+|           87 Button Text="Push" @click=37
+|           88 Button Text="Session" @click=38
+|           89 Button Text="Transfers" @click=39
+|           90 Button Text="Workout" @click=40
+|           91 Button Text="Heart rate" @click=41
+|           92 Button Text="Phone" @click=42
+|           93 Button Text="Network" @click=43
+|           94 Button Text="Errors" @click=44
+|     95 Page Route="/language" Title="Language"
+|       96 List
+|         103 Label IsHeading="true" Style="Title"
+|           104 #text "Hello!"
+|         105 Label Style="Body"
+|           106 #text "Today is Tuesday, December 29, 2026."
+|         107 LabeledContent Text="Time" Value="10:02 AM"
+|         108 LabeledContent Text="Number" Value="12,345.6"
+|         109 LabeledContent Text="Language" Value="en-US"
+|         110 TextField Placeholder="Your name" Text="" @changed=45
+|         111 Picker Items="As the language\nLeft to right\nRight to left" SelectedIndex="0" Text="Layout" @focuschanged=47 @selected=46

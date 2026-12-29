@@ -110,6 +110,8 @@ final class PagesCheck {
     }
 
     static var step: CGFloat = 0.4
+    static var way = ""
+    var finish: (() -> Void)?
 
     // Where SwiftUI says that the texts without a name are, and which views are drawn smaller.
     func dump(_ title: String) -> [String] {
@@ -188,7 +190,22 @@ final class PagesCheck {
         }
         // Between two tabs SwiftUI draws both blurred.
         let step = view.value(forKey: "pagingEnabled") as? Bool == true ? bounds.height : screen.height * Self.step
-        view.setValue(NSValue(cgPoint: CGPoint(x: bounds.minX, y: min(bounds.minY + step, Self.end(of: view, size, bounds)))), forKey: "contentOffset")
+        let target = min(bounds.minY + step, Self.end(of: view, size, bounds))
+        func move(_ y: CGFloat) {
+            view.setValue(NSValue(cgPoint: CGPoint(x: bounds.minX, y: y)), forKey: "contentOffset")
+        }
+        switch Self.way {
+        case "sync":
+            for y in [target - 1, target] {
+                move(y)
+                view.perform(NSSelectorFromString("layoutIfNeeded"))
+            }
+        case "wait":
+            move(target - 1)
+            finish = { move(target) }
+        default:
+            move(target)
+        }
         return true
     }
 

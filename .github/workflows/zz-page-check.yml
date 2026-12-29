@@ -16,7 +16,7 @@ jobs:
       - run: sudo xcode-select -s /Applications/Xcode_27.2.app
       - run: |
           mkdir -p artifacts/sample-pages
-          cp experiment-pages/*.golden artifacts/sample-pages/
+          cp experiment-pages/sync-*.golden experiment-pages/wait-*.golden experiment-pages/none-*.golden artifacts/sample-pages/
       - run: bash .github/scripts/watchos-golden.sh "$RUNNER_TEMP/golden" --pages
       - if: always()
         uses: actions/upload-artifact@v7
