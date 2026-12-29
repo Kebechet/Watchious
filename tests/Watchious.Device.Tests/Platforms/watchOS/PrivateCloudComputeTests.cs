@@ -129,8 +129,8 @@ public sealed partial class PrivateCloudComputeTests
         var response = await chat.GetResponseAsync(messages, CreateOptions());
 
         // Assert: what the framework gives to a model after it called tools of Swift. The first line is for the
-        // instructions, which also hold the tools.
-        var lines = response.Messages[^1].Text.Split('\n');
+        // instructions, which also hold the tools. The framework gives the arguments in any order.
+        var lines = response.Messages[^1].Text.Replace("""{"days": 2, "city": "Žilina"}""", """{"city": "Žilina", "days": 2}""").Split('\n');
         Assert.Equal(
             """
             prompt: call
