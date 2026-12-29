@@ -365,6 +365,23 @@ public sealed class PrivateCloudComputeTests
     }
 
     [Fact]
+    public async Task Function_GetsAnObjectOfADerivedType()
+    {
+        // Arrange: Apple's framework gives the properties in any order.
+        _backend.Answers = [new("") { Usage = Usage, Calls = [new ModelCall("a1", "feed", """{"times":2,"pet":{"lives":7,"$type":"cat"}}""")] }];
+        _backend.AnswersAfterCalls = [new("Done.") { Usage = Usage }];
+        using var chat = _cloud.CreateChatClient().AsBuilder().UseFunctionInvocation().Build();
+        var fed = new List<(Pet, int)>();
+        var options = new ChatOptions { Tools = [AIFunctionFactory.Create((Pet pet, int times) => fed.Add((pet, times)), "feed")] };
+
+        // Act
+        await chat.GetResponseAsync("Feed the cat.", options, TestContext.Current.CancellationToken);
+
+        // Assert
+        fed.ShouldBe([(new Cat(7), 2)]);
+    }
+
+    [Fact]
     public async Task Object_CanNeedAFunctionFirst()
     {
         // Arrange

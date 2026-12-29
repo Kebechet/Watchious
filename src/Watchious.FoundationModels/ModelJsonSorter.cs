@@ -5,14 +5,15 @@ using System.Text.Json;
 
 namespace Watchious.FoundationModels;
 
-// Apple's framework gives the properties of an answer in any order. System.Text.Json wants the one that tells the types of a union apart first.
-internal sealed class ModelAnswerSorter
+// Apple's framework gives the properties of an answer and of a call's arguments in any order. System.Text.Json wants the one that tells the
+// types of a union apart first.
+internal sealed class ModelJsonSorter
 {
     private static readonly JsonWriterOptions Options = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
     private readonly HashSet<string> _first;
 
-    public ModelAnswerSorter(ModelSchema schema)
+    public ModelJsonSorter(ModelSchema schema)
     {
         var constants = schema.Types.Where(type => type.Choices?.Count == 1).Select(type => type.Name).ToHashSet();
         _first = schema.Types.Append(schema.Root)
