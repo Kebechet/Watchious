@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Shouldly;
 using Watchious.Testing;
 using Xunit;
@@ -14,6 +15,21 @@ public class TestingToolTests
 
         // Assert
         exception.Message.ShouldEndWith("failed: no such device");
+    }
+
+    [Fact]
+    public async Task Run_ThatTakesLongerThanItsTimeout_ThrowsATimeoutException()
+    {
+        // Arrange
+        var command = OperatingSystem.IsWindows() ? "ping -n 30 127.0.0.1 > nul" : "sleep 30";
+        var elapsed = Stopwatch.StartNew();
+
+        // Act
+        await Should.ThrowAsync<TimeoutException>(
+            () => RunShellAsync(command, TestContext.Current.CancellationToken, TimeSpan.FromMilliseconds(200)));
+
+        // Assert
+        elapsed.Elapsed.ShouldBeLessThan(TimeSpan.FromSeconds(20));
     }
 
     [Fact]
@@ -46,10 +62,10 @@ public class TestingToolTests
         file.Length.ShouldBe(length);
     }
 
-    private static Task<string> RunShellAsync(string command, CancellationToken cancellationToken)
+    private static Task<string> RunShellAsync(string command, CancellationToken cancellationToken, TimeSpan? timeout = null)
     {
         return OperatingSystem.IsWindows()
-            ? Tool.RunAsync("cmd.exe", ["/c", command], cancellationToken)
-            : Tool.RunAsync("/bin/sh", ["-c", command], cancellationToken);
+            ? Tool.RunAsync("cmd.exe", ["/c", command], cancellationToken, timeout)
+            : Tool.RunAsync("/bin/sh", ["-c", command], cancellationToken, timeout);
     }
 }
