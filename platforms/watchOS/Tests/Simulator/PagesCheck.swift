@@ -109,6 +109,53 @@ final class PagesCheck {
         }
     }
 
+    static var step: CGFloat = 0.4
+
+    // Where SwiftUI says that the texts without a name are, and which views are drawn smaller.
+    func dump(_ title: String) -> [String] {
+        let page = WatchiousStore.shared.navigationStack?.children.last { $0.type == "Page" }
+        let shown = page.flatMap { texts[$0.id] } ?? []
+        func round(_ value: CGFloat) -> String { String(format: "%.1f", Double(value)) }
+        var lines = shown.filter { $0.text == nil }.flatMap { text in
+            text.lines.map { "\(title) TEXT \(text.name) x \(round($0.rect.minX)) y \(round($0.rect.minY)) w \(round($0.rect.width)) h \(round($0.rect.height))" }
+        }
+        func scale(_ view: NSObject) -> CGFloat {
+            ((view.value(forKey: "layer") as? NSObject)?.value(forKeyPath: "transform.scale.y") as? NSNumber).map { CGFloat($0.doubleValue) } ?? 1
+        }
+        func walk(_ view: NSObject, _ origin: CGPoint) {
+            let bounds = view.value(forKey: "bounds") as? CGRect ?? .zero
+            for subview in view.value(forKey: "subviews") as? [NSObject] ?? [] {
+                let frame = (subview.value(forKey: "frame") as? CGRect ?? .zero).offsetBy(dx: origin.x - bounds.minX, dy: origin.y - bounds.minY)
+                let s = scale(subview)
+                let name = NSStringFromClass(type(of: subview))
+                if abs(s - 1) > 0.001 || name.contains("Cell") {
+                    lines.append("\(title) VIEW \(name.suffix(40)) y \(round(frame.minY)) h \(round(frame.height)) scale \(String(format: "%.3f", Double(s)))")
+                }
+                walk(subview, frame.origin)
+            }
+        }
+        if let window = Screenshots.window() {
+            walk(window, .zero)
+        }
+        return lines
+    }
+
+    func layOut() {
+        func all(_ view: NSObject) -> [NSObject] {
+            [view] + (view.value(forKey: "subviews") as? [NSObject] ?? []).flatMap(all)
+        }
+        for view in Screenshots.window().map(all) ?? [] {
+            view.perform(NSSelectorFromString("setNeedsLayout"))
+        }
+    }
+
+    func nudge(_ distance: CGFloat) {
+        guard let view = Self.scrollViews().last, let bounds = view.value(forKey: "bounds") as? CGRect else {
+            return
+        }
+        view.setValue(NSValue(cgPoint: CGPoint(x: bounds.minX, y: bounds.minY + distance)), forKey: "contentOffset")
+    }
+
     func problems() -> [String] {
         findings.sorted() + reached.filter { !$0.value }.keys.sorted().map { "\($0) can't be brought onto the screen" }
             + overlaps.filter(\.value).keys.sorted().map { "\($0) lie on each other" }
@@ -140,7 +187,7 @@ final class PagesCheck {
             return false
         }
         // Between two tabs SwiftUI draws both blurred.
-        let step = view.value(forKey: "pagingEnabled") as? Bool == true ? bounds.height : screen.height * 0.4
+        let step = view.value(forKey: "pagingEnabled") as? Bool == true ? bounds.height : screen.height * Self.step
         view.setValue(NSValue(cgPoint: CGPoint(x: bounds.minX, y: min(bounds.minY + step, Self.end(of: view, size, bounds)))), forKey: "contentOffset")
         return true
     }

@@ -208,11 +208,28 @@ final class GoldenRuntime: @unchecked Sendable {
 
             var screens: [UIImage] = []
             var hasMore = true
+            let number = Int(file.name.suffix(2)) ?? 0
+            func onMain(_ action: @MainActor @escaping () -> Void) {
+                DispatchQueue.main.sync { MainActor.assumeIsolated { action() } }
+                Thread.sleep(forTimeInterval: 0.3)
+            }
+            func dump(_ what: String) {
+                DispatchQueue.main.sync { MainActor.assumeIsolated { problems += PagesCheck.shared.dump("\(file.name) \(screens.count) \(what)") } }
+            }
+            onMain { PagesCheck.step = 0.3 + CGFloat(number) * 0.01 }
             while hasMore, screens.count < 100 {
                 // A page that never rests has a ProgressView without a value or a running timer.
                 let settled = DispatchQueue.main.sync(execute: isSpinning) ? nil : drawSettledWindow { _ in true }
                 // TextLayoutReporter tells the texts' places twice in this time.
                 Thread.sleep(forTimeInterval: 0.1)
+                dump("0-now")
+                Thread.sleep(forTimeInterval: 0.6)
+                dump("1-later")
+                onMain { PagesCheck.shared.layOut() }
+                dump("2-layout")
+                onMain { PagesCheck.shared.nudge(-1) }
+                onMain { PagesCheck.shared.nudge(1) }
+                dump("3-nudge")
                 hasMore = DispatchQueue.main.sync {
                     MainActor.assumeIsolated {
                         PagesCheck.shared.check()
