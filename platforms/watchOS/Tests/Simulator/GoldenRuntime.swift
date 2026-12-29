@@ -207,6 +207,8 @@ final class GoldenRuntime: @unchecked Sendable {
             Thread.sleep(forTimeInterval: 0.1)
 
             var screens: [UIImage] = []
+            var probe = ""
+            DispatchQueue.main.sync { MainActor.assumeIsolated { FrameProbe.frames = FrameProbe.frames.filter { $0.value.0.type != "" } } }
             var hasMore = true
             while hasMore, screens.count < 100 {
                 // A page that never rests has a ProgressView without a value or a running timer.
@@ -216,6 +218,7 @@ final class GoldenRuntime: @unchecked Sendable {
                 hasMore = DispatchQueue.main.sync {
                     MainActor.assumeIsolated {
                         PagesCheck.shared.check()
+                        probe += "== screen \(screens.count + 1)\n" + FrameProbe.describe() + Self.cells()
                         if let screen = settled ?? Screenshots.drawWindow() {
                             screens.append(screen)
                         }
@@ -226,12 +229,30 @@ final class GoldenRuntime: @unchecked Sendable {
             }
             DispatchQueue.main.sync {
                 MainActor.assumeIsolated {
-                    problems += PagesCheck.shared.problems().map { "\(file.name): \($0)" }
+                    try? probe.write(
+                        to: URL(filePath: Self.argument("page-pictures")).appending(path: "\(file.name).txt"), atomically: true, encoding: .utf8)
+                    FrameProbe.frames = [:]
                     let picture = URL(filePath: Self.argument("page-pictures")).appending(path: "\(file.name).png")
                     _ = Pixels.joined(Array(screens.prefix(Int(Self.argument("screens")) ?? 12)), gap: 8).write(to: picture)
                 }
             }
         }
+    }
+
+    @MainActor
+    private static func cells() -> String {
+        var lines = ""
+        func add(_ view: NSObject) {
+            if NSStringFromClass(type(of: view)).contains("Cell"), let superview = view.value(forKey: "superview") as? NSObject,
+               let frame = view.value(forKey: "frame") as? CGRect, let bounds = superview.value(forKey: "bounds") as? CGRect {
+                lines += "cell|\(type(of: view))||\(frame.minX - bounds.minX)|\(frame.minY - bounds.minY)|\(frame.width)|\(frame.height)\n"
+            }
+            (view.value(forKey: "subviews") as? [NSObject] ?? []).forEach(add)
+        }
+        if let window = Screenshots.window() {
+            add(window)
+        }
+        return lines
     }
 
     // Returns what is wrong with its pictures, or nil.

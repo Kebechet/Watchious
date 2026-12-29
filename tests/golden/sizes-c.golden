@@ -1,0 +1,183 @@
+# Sizes C.
+> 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
+  Reset
+  CreateElement 1 NavigationStack
+  SetEvent 1 back=1
+  CreateElement 2 Page
+  SetAttribute 2 Route=/
+  InsertChild 1[0] 2
+  InsertChild 0[0] 1
+  CreateElement 3 List
+  InsertChild 2[0] 3
+  CreateElement 21 Label
+  SetAttribute 21 Style=Body
+  CreateText 22 "One"
+  InsertChild 21[0] 22
+  InsertChild 3[0] 21
+  CreateElement 23 Button
+  SetAttribute 23 Text=Start
+  InsertChild 3[1] 23
+  CreateElement 24 NavigationLink
+  SetAttribute 24 Text=More
+  SetEvent 24 click=2
+  InsertChild 3[2] 24
+  CreateElement 25 Toggle
+  SetAttribute 25 Text=Sound
+  SetAttribute 25 IsOn=true
+  SetEvent 25 toggled=3
+  InsertChild 3[3] 25
+  CreateElement 26 VStack
+  InsertChild 3[4] 26
+  CreateElement 27 HStack
+  InsertChild 3[5] 27
+  CreateElement 28 Section
+  CreateElement 29 SectionHeader
+  CreateText 30 "Header"
+  InsertChild 29[0] 30
+  InsertChild 28[0] 29
+  CreateElement 32 SectionFooter
+  CreateText 33 "Footer"
+  InsertChild 32[0] 33
+  InsertChild 28[1] 32
+  InsertChild 3[6] 28
+  CreateElement 34 HStack
+  InsertChild 3[7] 34
+  CreateElement 35 Button
+  SetAttribute 35 Text=Small
+  SetAttribute 35 Size=Compact
+  InsertChild 3[8] 35
+  CreateElement 36 Picker
+  SetAttribute 36 Text=Unit
+  SetAttribute 36 Items=km\nmi
+  SetAttribute 36 SelectedIndex=0
+  SetEvent 36 selected=4
+  SetEvent 36 focuschanged=5
+  InsertChild 3[9] 36
+  CreateElement 37 TextField
+  SetAttribute 37 Placeholder=Name
+  SetAttribute 37 Text=
+  SetEvent 37 changed=6
+  InsertChild 3[10] 37
+  CreateElement 38 Slider
+  SetAttribute 38 Value=1
+  SetAttribute 38 Minimum=0
+  SetAttribute 38 Maximum=1
+  SetAttribute 38 Step=0.1
+  SetEvent 38 changed=7
+  SetEvent 38 focuschanged=8
+  SetAttribute 38 Description=Volume
+  InsertChild 3[11] 38
+  CreateElement 39 Stepper
+  SetAttribute 39 Value=1
+  SetAttribute 39 Minimum=0
+  SetAttribute 39 Maximum=100
+  SetAttribute 39 Increment=1
+  SetEvent 39 changed=9
+  SetEvent 39 focuschanged=10
+  SetAttribute 39 Description=Laps
+  InsertChild 3[12] 39
+  CreateElement 40 Card
+  SetAttribute 40 Title=142
+  SetAttribute 40 Subtitle=bpm
+  InsertChild 3[13] 40
+  CreateElement 41 ProgressView
+  SetAttribute 41 Value=0.5
+  SetAttribute 41 Style=Linear
+  InsertChild 3[14] 41
+  CreateElement 42 IconButton
+  SetAttribute 42 Icon=Play
+  SetAttribute 42 Description=Play
+  InsertChild 3[15] 42
+  CreateElement 43 LabeledContent
+  SetAttribute 43 Text=Speed
+  SetAttribute 43 Value=8 km/h
+  InsertChild 3[16] 43
+  CreateElement 44 Label
+  SetAttribute 44 Style=Body
+  CreateText 45 "End"
+  InsertChild 44[0] 45
+  InsertChild 3[17] 44
+  CreateElement 46 Label
+  SetAttribute 46 Style=Title
+  SetAttribute 46 IsHeading=true
+  CreateText 47 "Title"
+  InsertChild 46[0] 47
+  InsertChild 26[0] 46
+  CreateElement 48 Label
+  SetAttribute 48 Style=Caption
+  CreateText 49 "Caption"
+  InsertChild 48[0] 49
+  InsertChild 26[1] 48
+  CreateElement 50 Image
+  SetAttribute 50 Icon=Heart
+  InsertChild 27[0] 50
+  CreateElement 51 Label
+  SetAttribute 51 Style=Body
+  CreateText 52 "Heart"
+  InsertChild 51[0] 52
+  InsertChild 27[1] 51
+  CreateElement 53 Label
+  SetAttribute 53 Style=Body
+  CreateText 54 "In a section"
+  InsertChild 53[0] 54
+  InsertChild 28[1] 53
+  CreateElement 55 Button
+  SetAttribute 55 Text=Run
+  SetAttribute 55 SecondaryText=5 km
+  SetAttribute 55 Icon=Run
+  InsertChild 28[2] 55
+  CreateElement 56 IconButton
+  SetAttribute 56 Icon=Minus
+  SetAttribute 56 Description=Less
+  InsertChild 34[0] 56
+  CreateElement 57 Label
+  SetAttribute 57 Style=Body
+  CreateText 58 "12"
+  InsertChild 57[0] 58
+  InsertChild 34[1] 57
+  CreateElement 59 IconButton
+  SetAttribute 59 Icon=Plus
+  SetAttribute 59 Description=More
+  InsertChild 34[2] 59
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 List
+|         21 Label Style="Body"
+|           22 #text "One"
+|         23 Button Text="Start"
+|         24 NavigationLink Text="More" @click=2
+|         25 Toggle IsOn="true" Text="Sound" @toggled=3
+|         26 VStack
+|           46 Label IsHeading="true" Style="Title"
+|             47 #text "Title"
+|           48 Label Style="Caption"
+|             49 #text "Caption"
+|         27 HStack
+|           50 Image Icon="Heart"
+|           51 Label Style="Body"
+|             52 #text "Heart"
+|         28 Section
+|           29 SectionHeader
+|             30 #text "Header"
+|           53 Label Style="Body"
+|             54 #text "In a section"
+|           55 Button Icon="Run" SecondaryText="5 km" Text="Run"
+|           32 SectionFooter
+|             33 #text "Footer"
+|         34 HStack
+|           56 IconButton Description="Less" Icon="Minus"
+|           57 Label Style="Body"
+|             58 #text "12"
+|           59 IconButton Description="More" Icon="Plus"
+|         35 Button Size="Compact" Text="Small"
+|         36 Picker Items="km\nmi" SelectedIndex="0" Text="Unit" @focuschanged=5 @selected=4
+|         37 TextField Placeholder="Name" Text="" @changed=6
+|         38 Slider Description="Volume" Maximum="1" Minimum="0" Step="0.1" Value="1" @changed=7 @focuschanged=8
+|         39 Stepper Description="Laps" Increment="1" Maximum="100" Minimum="0" Value="1" @changed=9 @focuschanged=10
+|         40 Card Subtitle="bpm" Title="142"
+|         41 ProgressView Style="Linear" Value="0.5"
+|         42 IconButton Description="Play" Icon="Play"
+|         43 LabeledContent Text="Speed" Value="8 km/h"
+|         44 Label Style="Body"
+|           45 #text "End"

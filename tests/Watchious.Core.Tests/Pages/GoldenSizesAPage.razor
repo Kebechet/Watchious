@@ -1,0 +1,33 @@
+@inherits GoldenPage
+
+<ScrollView>
+    <VStack>
+        <Label>One</Label>
+        <Label>Two</Label>
+        <Button Text="Start" />
+        <Button Text="Stop" />
+        <Label>Three</Label>
+        <Image Icon="Icon.Heart" />
+        <Label Style="TextStyle.Caption">Four</Label>
+        <IconButton Icon="Icon.Play" Description="Play" />
+        <IconButton Icon="Icon.Stop" Description="Stop" />
+        <Label>Five</Label>
+        <Toggle Text="Sound" IsOn="true" />
+        <Toggle Text="Light" IsOn="true" />
+        <ProgressView Value="0.5" Style="ProgressViewStyle.Linear" />
+        <Label>Six</Label>
+        <ProgressView Value="0.5" Style="ProgressViewStyle.Circular" />
+        <Label>Seven</Label>
+        <Gauge Value="0.4" CurrentValueText="40" Style="GaugeStyle.Circular" />
+        <Gauge Value="0.4" Style="GaugeStyle.Linear" />
+        <Slider Value="1" ValueChanged="@(_ => { })" Description="Volume" />
+        <Stepper Value="1" ValueChanged="@(_ => { })" Description="Laps" />
+        <Card Title="142" Subtitle="bpm" />
+        <Card Title="143" />
+        <Button Text="Small" Size="ButtonSize.Compact" />
+        <Button Text="Small 2" Size="ButtonSize.Compact" />
+        <TextField Placeholder="Name" />
+        <Button Text="Run" SecondaryText="5 km" Icon="Icon.Run" />
+        <Label>End</Label>
+    </VStack>
+</ScrollView>

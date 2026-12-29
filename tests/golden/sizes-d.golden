@@ -1,0 +1,169 @@
+# Sizes D.
+> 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
+  Reset
+  CreateElement 1 NavigationStack
+  SetEvent 1 back=1
+  CreateElement 2 Page
+  SetAttribute 2 Route=/
+  InsertChild 1[0] 2
+  InsertChild 0[0] 1
+  CreateElement 3 ScrollView
+  InsertChild 2[0] 3
+  CreateElement 4 VStack
+  InsertChild 3[0] 4
+  CreateElement 18 VStack
+  InsertChild 4[0] 18
+  CreateElement 19 VStack
+  InsertChild 4[1] 19
+  CreateElement 20 VStack
+  InsertChild 4[2] 20
+  CreateElement 21 HStack
+  InsertChild 4[3] 21
+  CreateElement 22 HStack
+  InsertChild 4[4] 22
+  CreateElement 23 HStack
+  InsertChild 4[5] 23
+  CreateElement 24 ZStack
+  InsertChild 4[6] 24
+  CreateElement 25 Label
+  SetAttribute 25 Style=Title
+  SetAttribute 25 IsHeading=true
+  CreateText 26 "Title"
+  InsertChild 25[0] 26
+  InsertChild 4[7] 25
+  CreateElement 27 Label
+  SetAttribute 27 Style=Headline
+  CreateText 28 "Headline"
+  InsertChild 27[0] 28
+  InsertChild 4[8] 27
+  CreateElement 29 Label
+  SetAttribute 29 Style=Body
+  CreateText 30 "Body"
+  InsertChild 29[0] 30
+  InsertChild 4[9] 29
+  CreateElement 31 Label
+  SetAttribute 31 Style=Caption
+  CreateText 32 "Caption"
+  InsertChild 31[0] 32
+  InsertChild 4[10] 31
+  CreateElement 33 Label
+  SetAttribute 33 Style=Footnote
+  CreateText 34 "Footnote"
+  InsertChild 33[0] 34
+  InsertChild 4[11] 33
+  CreateElement 35 Label
+  SetAttribute 35 Style=Body
+  SetAttribute 35 Margin=4 4 4 4
+  CreateText 36 "With margin"
+  InsertChild 35[0] 36
+  InsertChild 4[12] 35
+  CreateElement 37 Label
+  SetAttribute 37 Style=Body
+  CreateText 38 "End"
+  InsertChild 37[0] 38
+  InsertChild 4[13] 37
+  CreateElement 39 Label
+  SetAttribute 39 Style=Body
+  CreateText 40 "One"
+  InsertChild 39[0] 40
+  InsertChild 18[0] 39
+  CreateElement 41 Label
+  SetAttribute 41 Style=Body
+  CreateText 42 "Two"
+  InsertChild 41[0] 42
+  InsertChild 18[1] 41
+  CreateElement 43 Label
+  SetAttribute 43 Style=Body
+  CreateText 44 "Three"
+  InsertChild 43[0] 44
+  InsertChild 19[0] 43
+  CreateElement 45 Button
+  SetAttribute 45 Text=Start
+  InsertChild 19[1] 45
+  CreateElement 46 Button
+  SetAttribute 46 Text=Stop
+  InsertChild 20[0] 46
+  CreateElement 47 Label
+  SetAttribute 47 Style=Body
+  CreateText 48 "Four"
+  InsertChild 47[0] 48
+  InsertChild 20[1] 47
+  CreateElement 49 Label
+  SetAttribute 49 Style=Body
+  CreateText 50 "Five"
+  InsertChild 49[0] 50
+  InsertChild 21[0] 49
+  CreateElement 51 Label
+  SetAttribute 51 Style=Body
+  CreateText 52 "Six"
+  InsertChild 51[0] 52
+  InsertChild 21[1] 51
+  CreateElement 53 Button
+  SetAttribute 53 Text=A
+  InsertChild 22[0] 53
+  CreateElement 54 Button
+  SetAttribute 54 Text=B
+  InsertChild 22[1] 54
+  CreateElement 55 Label
+  SetAttribute 55 Style=Body
+  CreateText 56 "Seven"
+  InsertChild 55[0] 56
+  InsertChild 23[0] 55
+  CreateElement 57 Label
+  SetAttribute 57 Style=Body
+  CreateText 58 "Eight"
+  InsertChild 57[0] 58
+  InsertChild 23[1] 57
+  CreateElement 59 Label
+  SetAttribute 59 Style=Body
+  CreateText 60 "Nine"
+  InsertChild 59[0] 60
+  InsertChild 24[0] 59
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 ScrollView
+|         4 VStack
+|           18 VStack
+|             39 Label Style="Body"
+|               40 #text "One"
+|             41 Label Style="Body"
+|               42 #text "Two"
+|           19 VStack
+|             43 Label Style="Body"
+|               44 #text "Three"
+|             45 Button Text="Start"
+|           20 VStack
+|             46 Button Text="Stop"
+|             47 Label Style="Body"
+|               48 #text "Four"
+|           21 HStack
+|             49 Label Style="Body"
+|               50 #text "Five"
+|             51 Label Style="Body"
+|               52 #text "Six"
+|           22 HStack
+|             53 Button Text="A"
+|             54 Button Text="B"
+|           23 HStack
+|             55 Label Style="Body"
+|               56 #text "Seven"
+|             57 Label Style="Body"
+|               58 #text "Eight"
+|           24 ZStack
+|             59 Label Style="Body"
+|               60 #text "Nine"
+|           25 Label IsHeading="true" Style="Title"
+|             26 #text "Title"
+|           27 Label Style="Headline"
+|             28 #text "Headline"
+|           29 Label Style="Body"
+|             30 #text "Body"
+|           31 Label Style="Caption"
+|             32 #text "Caption"
+|           33 Label Style="Footnote"
+|             34 #text "Footnote"
+|           35 Label Margin="4 4 4 4" Style="Body"
+|             36 #text "With margin"
+|           37 Label Style="Body"
+|             38 #text "End"

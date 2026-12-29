@@ -1,0 +1,48 @@
+# Sizes E.
+> AwAAAAsAAAAAAQEAAAAPAAAATmF2aWdhdGlvblN0YWNrBQEAAAAEAAAAYmFjawEAAAAAAAAAAQIAAAAEAAAAUGFnZQMCAAAABQAAAFJvdXRlAQAAAC8IAQAAAAAAAAACAAAACAAAAAAAAAAAAQAAAAEHAAAABQAAAExhYmVsAwcAAAAFAAAAU3R5bGUEAAAAQm9keQIIAAAAAwAAAE9uZQgHAAAAAAAAAAgAAAAIAgAAAAAAAAAHAAAAAQkAAAAFAAAATGFiZWwDCQAAAAUAAABTdHlsZQQAAABCb2R5AgoAAAADAAAAVHdvCAkAAAAAAAAACgAAAAgCAAAAAQAAAAkAAAABCwAAAAYAAABCdXR0b24DCwAAAAQAAABUZXh0BQAAAFN0YXJ0CAIAAAACAAAACwAAAAEMAAAACgAAAEljb25CdXR0b24DDAAAAAQAAABJY29uBAAAAFBsYXkDDAAAAAsAAABEZXNjcmlwdGlvbgQAAABQbGF5CAIAAAADAAAADAAAAAENAAAABgAAAEhTdGFjawgCAAAABAAAAA0AAAABDgAAAAoAAABJY29uQnV0dG9uAw4AAAAEAAAASWNvbgQAAABQbGF5Aw4AAAALAAAARGVzY3JpcHRpb24EAAAAUGxheQgNAAAAAAAAAA4AAAABDwAAAAoAAABJY29uQnV0dG9uAw8AAAAEAAAASWNvbgQAAABTdG9wAw8AAAALAAAARGVzY3JpcHRpb24EAAAAU3RvcAgNAAAAAQAAAA8AAAA=
+  Reset
+  CreateElement 1 NavigationStack
+  SetEvent 1 back=1
+  CreateElement 2 Page
+  SetAttribute 2 Route=/
+  InsertChild 1[0] 2
+  InsertChild 0[0] 1
+  CreateElement 7 Label
+  SetAttribute 7 Style=Body
+  CreateText 8 "One"
+  InsertChild 7[0] 8
+  InsertChild 2[0] 7
+  CreateElement 9 Label
+  SetAttribute 9 Style=Body
+  CreateText 10 "Two"
+  InsertChild 9[0] 10
+  InsertChild 2[1] 9
+  CreateElement 11 Button
+  SetAttribute 11 Text=Start
+  InsertChild 2[2] 11
+  CreateElement 12 IconButton
+  SetAttribute 12 Icon=Play
+  SetAttribute 12 Description=Play
+  InsertChild 2[3] 12
+  CreateElement 13 HStack
+  InsertChild 2[4] 13
+  CreateElement 14 IconButton
+  SetAttribute 14 Icon=Play
+  SetAttribute 14 Description=Play
+  InsertChild 13[0] 14
+  CreateElement 15 IconButton
+  SetAttribute 15 Icon=Stop
+  SetAttribute 15 Description=Stop
+  InsertChild 13[1] 15
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       7 Label Style="Body"
+|         8 #text "One"
+|       9 Label Style="Body"
+|         10 #text "Two"
+|       11 Button Text="Start"
+|       12 IconButton Description="Play" Icon="Play"
+|       13 HStack
+|         14 IconButton Description="Play" Icon="Play"
+|         15 IconButton Description="Stop" Icon="Stop"

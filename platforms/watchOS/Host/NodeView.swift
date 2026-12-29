@@ -2,6 +2,27 @@ import os
 import SwiftUI
 import WatchKit
 
+@MainActor
+enum FrameProbe {
+    static var frames: [UInt32: (UiNode, CGRect)] = [:]
+
+    static func describe() -> String {
+        var lines = ""
+        func number(_ value: CGFloat) -> String { String(format: "%.2f", value) }
+        func add(_ node: UiNode, _ depth: Int) {
+            if let (_, frame) = frames[node.id] {
+                let text = (node.attributes["Text"] ?? node.attributes["Title"] ?? node.attributes["Icon"] ?? node.joinedText).replacingOccurrences(of: "\n", with: " ")
+                lines += "\(depth)|\(node.type)|\(text)|\(number(frame.minX))|\(number(frame.minY))|\(number(frame.width))|\(number(frame.height))\n"
+            }
+            node.children.forEach { add($0, depth + 1) }
+        }
+        if let stack = WatchiousStore.shared.navigationStack {
+            add(stack, 0)
+        }
+        return lines
+    }
+}
+
 struct NodeView: View {
     let node: UiNode
     let store: WatchiousStore
@@ -25,6 +46,7 @@ struct NodeView: View {
             .animatesChildren(node.movingChildren)
             .modifier(ViewPropertiesModifier(node: node, store: store))
             .modifier(LayoutOptionsModifier(node: node))
+            .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }, action: { FrameProbe.frames[node.id] = (node, $0) })
             .transition(node.transition)
     }
 

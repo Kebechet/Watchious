@@ -1,0 +1,184 @@
+# Sizes A.
+> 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
+  Reset
+  CreateElement 1 NavigationStack
+  SetEvent 1 back=1
+  CreateElement 2 Page
+  SetAttribute 2 Route=/
+  InsertChild 1[0] 2
+  InsertChild 0[0] 1
+  CreateElement 3 ScrollView
+  InsertChild 2[0] 3
+  CreateElement 4 VStack
+  InsertChild 3[0] 4
+  CreateElement 31 Label
+  SetAttribute 31 Style=Body
+  CreateText 32 "One"
+  InsertChild 31[0] 32
+  InsertChild 4[0] 31
+  CreateElement 33 Label
+  SetAttribute 33 Style=Body
+  CreateText 34 "Two"
+  InsertChild 33[0] 34
+  InsertChild 4[1] 33
+  CreateElement 35 Button
+  SetAttribute 35 Text=Start
+  InsertChild 4[2] 35
+  CreateElement 36 Button
+  SetAttribute 36 Text=Stop
+  InsertChild 4[3] 36
+  CreateElement 37 Label
+  SetAttribute 37 Style=Body
+  CreateText 38 "Three"
+  InsertChild 37[0] 38
+  InsertChild 4[4] 37
+  CreateElement 39 Image
+  SetAttribute 39 Icon=Heart
+  InsertChild 4[5] 39
+  CreateElement 40 Label
+  SetAttribute 40 Style=Caption
+  CreateText 41 "Four"
+  InsertChild 40[0] 41
+  InsertChild 4[6] 40
+  CreateElement 42 IconButton
+  SetAttribute 42 Icon=Play
+  SetAttribute 42 Description=Play
+  InsertChild 4[7] 42
+  CreateElement 43 IconButton
+  SetAttribute 43 Icon=Stop
+  SetAttribute 43 Description=Stop
+  InsertChild 4[8] 43
+  CreateElement 44 Label
+  SetAttribute 44 Style=Body
+  CreateText 45 "Five"
+  InsertChild 44[0] 45
+  InsertChild 4[9] 44
+  CreateElement 46 Toggle
+  SetAttribute 46 Text=Sound
+  SetAttribute 46 IsOn=true
+  SetEvent 46 toggled=2
+  InsertChild 4[10] 46
+  CreateElement 47 Toggle
+  SetAttribute 47 Text=Light
+  SetAttribute 47 IsOn=true
+  SetEvent 47 toggled=3
+  InsertChild 4[11] 47
+  CreateElement 48 ProgressView
+  SetAttribute 48 Value=0.5
+  SetAttribute 48 Style=Linear
+  InsertChild 4[12] 48
+  CreateElement 49 Label
+  SetAttribute 49 Style=Body
+  CreateText 50 "Six"
+  InsertChild 49[0] 50
+  InsertChild 4[13] 49
+  CreateElement 51 ProgressView
+  SetAttribute 51 Value=0.5
+  SetAttribute 51 Style=Circular
+  InsertChild 4[14] 51
+  CreateElement 52 Label
+  SetAttribute 52 Style=Body
+  CreateText 53 "Seven"
+  InsertChild 52[0] 53
+  InsertChild 4[15] 52
+  CreateElement 54 Gauge
+  SetAttribute 54 Value=0.4
+  SetAttribute 54 From=0
+  SetAttribute 54 Through=1
+  SetAttribute 54 CurrentValueText=40
+  SetAttribute 54 Style=Circular
+  InsertChild 4[16] 54
+  CreateElement 55 Gauge
+  SetAttribute 55 Value=0.4
+  SetAttribute 55 From=0
+  SetAttribute 55 Through=1
+  SetAttribute 55 Style=Linear
+  InsertChild 4[17] 55
+  CreateElement 56 Slider
+  SetAttribute 56 Value=1
+  SetAttribute 56 Minimum=0
+  SetAttribute 56 Maximum=1
+  SetAttribute 56 Step=0.1
+  SetEvent 56 changed=4
+  SetEvent 56 focuschanged=5
+  SetAttribute 56 Description=Volume
+  InsertChild 4[18] 56
+  CreateElement 57 Stepper
+  SetAttribute 57 Value=1
+  SetAttribute 57 Minimum=0
+  SetAttribute 57 Maximum=100
+  SetAttribute 57 Increment=1
+  SetEvent 57 changed=6
+  SetEvent 57 focuschanged=7
+  SetAttribute 57 Description=Laps
+  InsertChild 4[19] 57
+  CreateElement 58 Card
+  SetAttribute 58 Title=142
+  SetAttribute 58 Subtitle=bpm
+  InsertChild 4[20] 58
+  CreateElement 59 Card
+  SetAttribute 59 Title=143
+  InsertChild 4[21] 59
+  CreateElement 60 Button
+  SetAttribute 60 Text=Small
+  SetAttribute 60 Size=Compact
+  InsertChild 4[22] 60
+  CreateElement 61 Button
+  SetAttribute 61 Text=Small 2
+  SetAttribute 61 Size=Compact
+  InsertChild 4[23] 61
+  CreateElement 62 TextField
+  SetAttribute 62 Placeholder=Name
+  SetAttribute 62 Text=
+  SetEvent 62 changed=8
+  InsertChild 4[24] 62
+  CreateElement 63 Button
+  SetAttribute 63 Text=Run
+  SetAttribute 63 SecondaryText=5 km
+  SetAttribute 63 Icon=Run
+  InsertChild 4[25] 63
+  CreateElement 64 Label
+  SetAttribute 64 Style=Body
+  CreateText 65 "End"
+  InsertChild 64[0] 65
+  InsertChild 4[26] 64
+| 0 #root
+|   1 NavigationStack @back=1
+|     2 Page Route="/"
+|       3 ScrollView
+|         4 VStack
+|           31 Label Style="Body"
+|             32 #text "One"
+|           33 Label Style="Body"
+|             34 #text "Two"
+|           35 Button Text="Start"
+|           36 Button Text="Stop"
+|           37 Label Style="Body"
+|             38 #text "Three"
+|           39 Image Icon="Heart"
+|           40 Label Style="Caption"
+|             41 #text "Four"
+|           42 IconButton Description="Play" Icon="Play"
+|           43 IconButton Description="Stop" Icon="Stop"
+|           44 Label Style="Body"
+|             45 #text "Five"
+|           46 Toggle IsOn="true" Text="Sound" @toggled=2
+|           47 Toggle IsOn="true" Text="Light" @toggled=3
+|           48 ProgressView Style="Linear" Value="0.5"
+|           49 Label Style="Body"
+|             50 #text "Six"
+|           51 ProgressView Style="Circular" Value="0.5"
+|           52 Label Style="Body"
+|             53 #text "Seven"
+|           54 Gauge CurrentValueText="40" From="0" Style="Circular" Through="1" Value="0.4"
+|           55 Gauge From="0" Style="Linear" Through="1" Value="0.4"
+|           56 Slider Description="Volume" Maximum="1" Minimum="0" Step="0.1" Value="1" @changed=4 @focuschanged=5
+|           57 Stepper Description="Laps" Increment="1" Maximum="100" Minimum="0" Value="1" @changed=6 @focuschanged=7
+|           58 Card Subtitle="bpm" Title="142"
+|           59 Card Title="143"
+|           60 Button Size="Compact" Text="Small"
+|           61 Button Size="Compact" Text="Small 2"
+|           62 TextField Placeholder="Name" Text="" @changed=8
+|           63 Button Icon="Run" SecondaryText="5 km" Text="Run"
+|           64 Label Style="Body"
+|             65 #text "End"

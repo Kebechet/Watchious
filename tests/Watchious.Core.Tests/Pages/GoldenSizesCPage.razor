@@ -1,0 +1,29 @@
+@inherits GoldenPage
+
+<List>
+    <Label>One</Label>
+    <Button Text="Start" />
+    <NavigationLink Text="More" Route="/more" />
+    <Toggle Text="Sound" IsOn="true" />
+    <VStack><Label Style="TextStyle.Title">Title</Label><Label Style="TextStyle.Caption">Caption</Label></VStack>
+    <HStack><Image Icon="Icon.Heart" /><Label>Heart</Label></HStack>
+    <Section Header="Header" Footer="Footer">
+        <Label>In a section</Label>
+        <Button Text="Run" SecondaryText="5 km" Icon="Icon.Run" />
+    </Section>
+    <HStack><IconButton Icon="Icon.Minus" Description="Less" /><Label>12</Label><IconButton Icon="Icon.Plus" Description="More" /></HStack>
+    <Button Text="Small" Size="ButtonSize.Compact" />
+    <Picker Text="Unit" Items="@units" SelectedIndex="0" SelectedIndexChanged="@(_ => { })" />
+    <TextField Placeholder="Name" />
+    <Slider Value="1" ValueChanged="@(_ => { })" Description="Volume" />
+    <Stepper Value="1" ValueChanged="@(_ => { })" Description="Laps" />
+    <Card Title="142" Subtitle="bpm" />
+    <ProgressView Value="0.5" Style="ProgressViewStyle.Linear" />
+    <IconButton Icon="Icon.Play" Description="Play" />
+    <LabeledContent Text="Speed" Value="8 km/h" />
+    <Label>End</Label>
+</List>
+
+@code {
+    private readonly string[] units = ["km", "mi"];
+}

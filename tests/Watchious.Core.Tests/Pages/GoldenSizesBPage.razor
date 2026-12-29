@@ -1,0 +1,18 @@
+@inherits GoldenPage
+
+<ScrollView>
+    <VStack>
+        <HStack><Label>One</Label><Label>Two</Label></HStack>
+        <HStack><Label>One</Label><Button Text="Go" /></HStack>
+        <HStack><Button Text="A" /><Button Text="B" /></HStack>
+        <HStack><IconButton Icon="Icon.Play" Description="Play" /><IconButton Icon="Icon.Stop" Description="Stop" /></HStack>
+        <HStack><IconButton Icon="Icon.Play" Description="Play" /><IconButton Icon="Icon.Stop" Description="Stop" /><IconButton Icon="Icon.Plus" Description="Plus" /></HStack>
+        <HStack><IconButton Icon="Icon.Minus" Description="Less" /><Label>12</Label><IconButton Icon="Icon.Plus" Description="More" /></HStack>
+        <HStack><Image Icon="Icon.Heart" /><Label>One</Label></HStack>
+        <HStack><Image Icon="Icon.Heart" /><Image Icon="Icon.Star" /></HStack>
+        <HStack><Button Text="A" Size="ButtonSize.Compact" /><Button Text="B" Size="ButtonSize.Compact" /></HStack>
+        <HStack><ProgressView Value="0.5" Style="ProgressViewStyle.Circular" /><Label>One</Label></HStack>
+        <HStack><Gauge Value="0.4" CurrentValueText="40" Style="GaugeStyle.Circular" /><Gauge Value="0.5" CurrentValueText="50" Style="GaugeStyle.Circular" /></HStack>
+        <HStack><Label Style="TextStyle.Title">72</Label><Label Style="TextStyle.Caption">bpm</Label></HStack>
+    </VStack>
+</ScrollView>

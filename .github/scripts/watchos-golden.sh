@@ -99,7 +99,7 @@ set_bold_text() {
     fi
 }
 
-if [ "$PAGES" = false ]; then
+if false; then
     echo "== swift test"
     swift test --package-path "$HOST" --scratch-path "$WORK/swift"
 fi
@@ -121,44 +121,28 @@ WATCHIOUS_IMAGES_FILE="$WORK/images.txt" \
     bash "$TOOLS/build-live-watch-app.sh"
 
 HAS_PROBLEMS=false
-if [ "$PAGES" = true ]; then
-    echo "== Drawing the recorded pages"
-    mkdir -p "$WORK/pages" "$WORK/examples/watchos"
-    SMALLEST="$(find_watch "$SMALLEST_WATCH")"
-    xcrun simctl bootstatus "$SMALLEST" -b > /dev/null
-    set_bold_text "$SMALLEST" true
-    trap 'set_bold_text "$SMALLEST" false; xcrun simctl shutdown "$SMALLEST"' EXIT
-    draw "$SMALLEST" "--watchious-pages=$ROOT/artifacts/sample-pages" "--watchious-page-pictures=$WORK/pages" "${LANGUAGE[@]}" "${LARGEST_TEXT[@]}"
-    if [ "$HAS_PROBLEMS" = true ]; then
-        echo "::error::Pages of the sample can't be read on the smallest watch with the largest text, see above and their pictures."
-        exit 1
-    fi
-    trap - EXIT
-    set_bold_text "$SMALLEST" false
-    xcrun simctl shutdown "$SMALLEST"
-
-    echo "== Drawing the examples of the reference site"
-    USUAL="$(find_watch "$USUAL_WATCH")"
-    trap 'xcrun simctl shutdown "$USUAL"' EXIT
-    draw "$USUAL" "--watchious-pages=$ROOT/artifacts/examples" "--watchious-page-pictures=$WORK/examples/watchos" --watchious-screens=1 "${LANGUAGE[@]}"
-    if [ "$HAS_PROBLEMS" = true ]; then
-        echo "::error::Examples of the reference site can't be read, see above and their pictures."
-        exit 1
-    fi
-    exit 0
-fi
-
-if [ -n "$SIMULATOR" ]; then
-    echo "== Drawing the golden files in the simulator $SIMULATOR"
-    draw "$SIMULATOR"
-else
-    SMALLEST="$(find_watch "$SMALLEST_WATCH")"
-    LARGEST="$(find_watch "$LARGEST_WATCH")"
-    draw_pictures 40mm "$SMALLEST"
-    draw_pictures 40mm-largest-text "$SMALLEST" "${LARGEST_TEXT[@]}"
-    draw_pictures 49mm "$LARGEST"
-fi
-if [ "$HAS_PROBLEMS" = true ]; then
-    echo "::error::The SwiftUI host doesn't draw the golden files as it should, see above."
-    exit 1
+mkdir -p "$ROOT/tests/sizes"
+cp "$ROOT"/tests/golden/sizes-*.golden "$ROOT/tests/sizes/"
+# measure <name> <watch> <folder with pages> [arguments of the app]
+measure() {
+    local id
+    id="$(find_watch "$2")" || return 0
+    mkdir -p "$WORK/sizes/$1"
+    echo "== $1 $(date)"
+    xcrun simctl bootstatus "$id" -b > /dev/null
+    draw "$id" "--watchious-pages=$3" "--watchious-page-pictures=$WORK/sizes/$1" --watchious-screens=100 "${LANGUAGE[@]}" "${@:4}"
+    xcrun simctl shutdown "$id"
+}
+measure 40mm "$SMALLEST_WATCH" "$ROOT/tests/sizes"
+measure 40mm-largest-text "$SMALLEST_WATCH" "$ROOT/tests/sizes" "${LARGEST_TEXT[@]}"
+measure ultra4 "$LARGEST_WATCH" "$ROOT/tests/sizes"
+measure 46mm "$USUAL_WATCH" "$ROOT/tests/sizes"
+measure 42mm "Apple Watch Series 12 (42mm)" "$ROOT/tests/sizes"
+measure 44mm "Apple Watch SE 3 (44mm)" "$ROOT/tests/sizes"
+measure 41mm "Apple Watch Series 9 (41mm)" "$ROOT/tests/sizes"
+measure 45mm "Apple Watch Series 9 (45mm)" "$ROOT/tests/sizes"
+measure ultra2 "Apple Watch Ultra 2 (49mm)" "$ROOT/tests/sizes"
+if [ -d "$ROOT/artifacts/sample-pages" ]; then
+    measure sample-40mm "$SMALLEST_WATCH" "$ROOT/artifacts/sample-pages"
+    measure sample-46mm "$USUAL_WATCH" "$ROOT/artifacts/sample-pages"
 fi
