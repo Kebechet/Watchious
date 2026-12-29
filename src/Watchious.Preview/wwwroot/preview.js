@@ -1136,7 +1136,7 @@ function createElement(node) {
             picker.setting = element("span", "value");
             picker.texts = element("span", "texts");
             picker.select = element("select");
-            picker.select.onchange = () => send(node, "selected", String(picker.select.selectedIndex));
+            picker.select.onchange = () => sendSelected(node, picker.select.selectedIndex);
             return picker;
         }
         case "DatePicker":
@@ -1175,7 +1175,7 @@ function createElement(node) {
                     option.textContent = unitText(unit, amount, "short");
                     return option;
                 }));
-                part.onchange = () => send(node, "selected", String(picker.parts.reduce((sum, { selectedIndex, seconds }) => sum + selectedIndex * seconds, 0)));
+                part.onchange = () => sendSelected(node, picker.parts.reduce((sum, { selectedIndex, seconds }) => sum + selectedIndex * seconds, 0));
                 return part;
             });
             picker.append(picker.texts);
@@ -1185,15 +1185,9 @@ function createElement(node) {
         case "Editor": {
             const isEditor = node.type === "Editor";
             const input = element(isEditor ? "textarea" : "input", isEditor ? "text-field editor" : "text-field");
-            // As on the watches: while the user types, C#'s answers to earlier edits arrive after newer ones. After a 0.5 s rest the
-            // page decides, which can change or refuse the text.
             input.oninput = () => {
                 send(node, "changed", input.value);
-                clearTimeout(input.rest);
-                input.rest = setTimeout(() => {
-                    input.rest = undefined;
-                    showText(node);
-                }, 500);
+                restThen(input, () => showText(node));
             };
             // "Done". In an Editor Enter is a new line.
             input.onkeydown = (event) => {
@@ -1284,6 +1278,21 @@ const rangeNames = {
     Stepper: ["Minimum", "Maximum", "Increment"],
 };
 const restMilliseconds = 500;
+
+// As on the watches: while the user types or turns, C#'s answers to earlier changes arrive after newer ones, so the control keeps its own
+// value (as long as it has a rest). After a 0.5 s rest the page decides, which can change or refuse it.
+function restThen(target, show) {
+    clearTimeout(target.rest);
+    target.rest = setTimeout(() => {
+        target.rest = undefined;
+        show();
+    }, restMilliseconds);
+}
+
+function sendSelected(node, value) {
+    send(node, "selected", String(value));
+    restThen(node.element, () => render(node));
+}
 
 function rangeOf(node) {
     const [minimumName, maximumName, stepName] = rangeNames[node.type];
@@ -1384,7 +1393,7 @@ function turnControl(node, event) {
         const index = Math.min(Math.max(target.select.selectedIndex + steps, 0), target.select.options.length - 1);
         if (index !== target.select.selectedIndex) {
             target.select.selectedIndex = index;
-            send(node, "selected", String(index));
+            sendSelected(node, index);
         }
     } else {
         changeValue(node, target, steps);
@@ -4041,7 +4050,8 @@ function renderPicker(node) {
         target.classList.toggle(name, isRow);
     }
     target.select.disabled = !isEnabled(node);
-    if (target.items !== items) {
+    const hasOtherItems = target.items !== items;
+    if (hasOtherItems) {
         target.items = items;
         target.select.replaceChildren(...(items === "" ? [] : items.split("\n")).map((item) => {
             const option = element("option");
@@ -4049,7 +4059,9 @@ function renderPicker(node) {
             return option;
         }));
     }
-    target.select.selectedIndex = Number(attribute(node, "SelectedIndex") ?? 0);
+    if (target.rest === undefined || hasOtherItems) {
+        target.select.selectedIndex = Number(attribute(node, "SelectedIndex") ?? 0);
+    }
 }
 
 // A row's text and what is chosen, which stands alone without one.
@@ -4085,7 +4097,9 @@ function renderDuration(node) {
     const units = attribute(node, "Units") ?? "";
     const parts = target.parts.filter((part) => units.toLowerCase().includes(part.unit));
     for (const part of parts) {
-        part.selectedIndex = Math.floor(duration / part.seconds) % part.count;
+        if (target.rest === undefined) {
+            part.selectedIndex = Math.floor(duration / part.seconds) % part.count;
+        }
         part.disabled = !isEnabled(node);
     }
     // As on the watches, a zero shows only while the mouse is on the row.

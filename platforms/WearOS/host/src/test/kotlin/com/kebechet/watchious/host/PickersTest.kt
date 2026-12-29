@@ -19,6 +19,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performRotaryScrollInput
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.width
@@ -160,6 +161,127 @@ internal class PickersTest {
 
         compose.onNode(isRow).assertDoesNotExist()
         compose.onNodeWithContentDescription("Reps, Reps 1").assertIsDisplayed()
+    }
+
+    @Test
+    fun refusedOption_isLeftAgainAfterARest() {
+        show(picker("Reps", 5, selected = 1))
+
+        turnTo("Reps 4")
+        compose.runOnIdle { assertEquals(listOf("selected=3"), sent) }
+        compose.mainClock.advanceTimeBy(300)
+        compose.onNodeWithContentDescription("Reps, Reps 4").assertIsDisplayed()
+
+        compose.mainClock.advanceTimeBy(300)
+        compose.onNodeWithContentDescription("Reps, Reps 2").assertIsDisplayed()
+        compose.runOnIdle { assertEquals(listOf("selected=3"), sent) }
+    }
+
+    @Test
+    fun acceptedOption_stays() {
+        val picker = picker("Reps", 5, selected = 1)
+        show(picker)
+
+        turnTo("Reps 4")
+        compose.runOnIdle { picker.attributes["SelectedIndex"] = "3" }
+        compose.mainClock.advanceTimeBy(600)
+
+        compose.onNodeWithContentDescription("Reps, Reps 4").assertIsDisplayed()
+    }
+
+    @Test
+    fun answerToAnEarlierTurn_doesNotMoveTheWheel() {
+        val picker = picker("Reps", 5, selected = 0)
+        show(picker)
+
+        turnTo("Reps 3")
+        turnTo("Reps 5")
+        compose.runOnIdle { picker.attributes["SelectedIndex"] = "2" }
+        compose.mainClock.advanceTimeBy(100)
+        compose.onNodeWithContentDescription("Reps, Reps 5").assertIsDisplayed()
+
+        compose.runOnIdle { picker.attributes["SelectedIndex"] = "4" }
+        compose.mainClock.advanceTimeBy(600)
+        compose.onNodeWithContentDescription("Reps, Reps 5").assertIsDisplayed()
+        compose.runOnIdle { assertEquals(listOf("selected=2", "selected=4"), sent) }
+    }
+
+    @Test
+    fun turnBackBeforeTheAnswer_isReportedToo() {
+        val picker = picker("Reps", 5, selected = 0)
+        show(picker)
+
+        turnTo("Reps 3")
+        turnTo("Reps 1")
+
+        compose.runOnIdle { assertEquals(listOf("selected=2", "selected=0"), sent) }
+    }
+
+    @Test
+    fun optionOfThePage_isShownAtOnce() {
+        val picker = picker("Reps", 5, selected = 0)
+        show(picker)
+
+        compose.runOnIdle { picker.attributes["SelectedIndex"] = "2" }
+
+        compose.onNodeWithContentDescription("Reps, Reps 3").assertIsDisplayed()
+        compose.runOnIdle { assertEquals(emptyList<String>(), sent) }
+    }
+
+    @Test
+    fun otherOptions_showThePagesOne() {
+        val picker = picker("Reps", 5, selected = 0)
+        show(picker)
+        turnTo("Reps 5")
+
+        val wrong = mutableListOf<String>()
+
+        for (count in listOf(5, 1, 9, 3, 7, 2, 8, 4, 6)) {
+            for (selected in 0 until count) {
+                compose.runOnIdle {
+                    picker.attributes["Items"] = (1..count).joinToString("\n") { "Reps $it" }
+                    picker.attributes["SelectedIndex"] = selected.toString()
+                }
+                compose.mainClock.advanceTimeBy(600)
+                if (shownOption() != "Reps, Reps ${selected + 1}") {
+                    wrong += "$selected of $count: ${shownOption()}"
+                }
+            }
+        }
+
+        assertEquals(emptyList<String>(), wrong)
+        assertEquals(listOf("selected=4"), sent)
+    }
+
+    @Test
+    fun optionsOfThePage_areShownFromWhereverTheWheelIs() {
+        val picker = picker("Reps", 9, selected = 0)
+        show(picker)
+        val wrong = mutableListOf<String>()
+
+        for (from in 0..8) {
+            for (to in 0..8) {
+                for (index in listOf(from, to)) {
+                    compose.runOnIdle { picker.attributes["SelectedIndex"] = index.toString() }
+                    compose.mainClock.advanceTimeBy(600)
+                }
+                if (shownOption() != "Reps, Reps ${to + 1}") {
+                    wrong += "$from to $to: ${shownOption()}"
+                }
+            }
+        }
+
+        assertEquals(emptyList<String>(), wrong)
+        assertEquals(emptyList<String>(), sent)
+    }
+
+    private fun shownOption(): String =
+        compose.onNodeWithContentDescription("Reps, ", substring = true).fetchSemanticsNode().config[SemanticsProperties.ContentDescription].single()
+
+    // TalkBack turns a wheel so.
+    private fun turnTo(option: String) {
+        compose.onNodeWithContentDescription("Reps, ", substring = true).performScrollToIndex(option.last().digitToInt() - 1)
+        compose.onNodeWithContentDescription("Reps, $option").assertIsDisplayed()
     }
 
     private val isRow = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.DropdownList)

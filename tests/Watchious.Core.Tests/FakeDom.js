@@ -42,6 +42,10 @@ class FakeElement {
             // Of every <input> in a browser, so no sign of a Picker.
             this.select = () => {};
         }
+        if (tag === "select") {
+            this.selectedIndex = 0;
+            Object.defineProperty(this, "options", { get: () => this.childNodes });
+        }
     }
 
     get classes() {
