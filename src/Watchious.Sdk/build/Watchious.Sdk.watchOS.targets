@@ -113,30 +113,38 @@
 
   <Import Project="$(MSBuildThisFileDirectory)Watchious.Sdk.HostExtensions.targets" />
 
-  <!-- Replaces the .NET for iOS link of an iPhone executable. -->
-  <Target Name="_LinkNativeExecutable"
-          DependsOnTargets="$(_LinkNativeExecutableDependsOn);_WatchiousCheckStartUpFunctions;_WatchiousGenerateHostExtensions;_WatchiousGenerateNativeViews;_WatchiousWriteDeclarations"
-          Inputs="@(_LinkNativeExecutableInputs);@(_WatchiousHostSource);$(_WatchiousHostExtensionsFile);$(_WatchiousNativeViewsFile);$(_WatchiousEntitlements);$(_WatchiousInfoPlist);$(WatchiousToolsDirectory)link-watch-app.sh;$(WatchiousToolsDirectory)app-intents.sh;$(WatchiousToolsDirectory)host-permission-flags.sh;$(WatchiousToolsDirectory)retag-macho.py"
-          Outputs="@(_LinkNativeExecutableOutputs)">
+  <!-- What link-watch-app.sh links. Its files only change with what is in them, so that new settings of a library link the app again. -->
+  <Target Name="_WatchiousWriteLinkInputs" DependsOnTargets="$(_LinkNativeExecutableDependsOn);_WatchiousGenerateHostExtensions;_WatchiousGenerateNativeViews">
     <PropertyGroup>
       <_WatchiousInputsFile>$(_WatchiousWorkDirectory)link-inputs.txt</_WatchiousInputsFile>
+      <_WatchiousLibrariesFile>$(_WatchiousWorkDirectory)link-libraries.txt</_WatchiousLibrariesFile>
       <_WatchiousFlagsFile>$(_WatchiousWorkDirectory)link-flags.txt</_WatchiousFlagsFile>
       <_WatchiousFrameworksFile>$(_WatchiousWorkDirectory)link-frameworks.txt</_WatchiousFrameworksFile>
       <_WatchiousExtraSourcesFile>$(_WatchiousWorkDirectory)host-sources.txt</_WatchiousExtraSourcesFile>
     </PropertyGroup>
-    <!-- Those of the app's packages (runtimes/ios-arm64/native/*.a) and of its own NativeReference items. -->
+    <!-- The last ones are those of the app's packages (runtimes/ios-arm64/native/*.a) and of its own NativeReference items. -->
     <ItemGroup>
+      <_WatchiousStaticLibrary Include="@(_BindingLibraryLinkWith);@(_MainLinkWith)" />
       <_WatchiousStaticLibrary Include="@(_NativeReferences)" Condition="'%(_NativeReferences.Kind)' == 'Static'" />
     </ItemGroup>
     <MakeDir Directories="$(_WatchiousWorkDirectory)" />
-    <WriteLinesToFile File="$(_WatchiousInputsFile)" Overwrite="true"
-                      Lines="@(_NativeExecutableObjectFiles->'%(FullPath)');@(_XamarinMainLibraries->'%(FullPath)');@(_BindingLibraryLinkWith->'%(FullPath)');@(_MainLinkWith->'%(FullPath)');@(_WatchiousStaticLibrary->'%(FullPath)')" />
-    <WriteLinesToFile File="$(_WatchiousFlagsFile)" Overwrite="true" Lines="@(_AllLinkerFlags)" />
-    <WriteLinesToFile File="$(_WatchiousFrameworksFile)" Overwrite="true" Lines="@(_NativeExecutableFrameworks);@(_BindingLibraryFrameworks)" />
-    <WriteLinesToFile File="$(_WatchiousExtraSourcesFile)" Overwrite="true" Lines="@(WatchiousWatchOSHostSource->'%(FullPath)');$(_WatchiousHostExtensionsFile);$(_WatchiousNativeViewsFile)" />
+    <WriteLinesToFile File="$(_WatchiousInputsFile)" Overwrite="true" WriteOnlyWhenDifferent="true"
+                      Lines="@(_NativeExecutableObjectFiles->'%(FullPath)');@(_XamarinMainLibraries->'%(FullPath)')" />
+    <WriteLinesToFile File="$(_WatchiousLibrariesFile)" Overwrite="true" WriteOnlyWhenDifferent="true"
+                      Lines="@(_WatchiousStaticLibrary->'%(FullPath)|%(ForceLoad)|%(Frameworks)|%(WeakFrameworks)|%(LinkerFlags)')" />
+    <WriteLinesToFile File="$(_WatchiousFlagsFile)" Overwrite="true" WriteOnlyWhenDifferent="true" Lines="@(_AllLinkerFlags)" />
+    <WriteLinesToFile File="$(_WatchiousFrameworksFile)" Overwrite="true" WriteOnlyWhenDifferent="true" Lines="@(_NativeExecutableFrameworks->'%(Identity)|%(IsWeak)');@(_BindingLibraryFrameworks->'%(Identity)|%(IsWeak)')" />
+    <WriteLinesToFile File="$(_WatchiousExtraSourcesFile)" Overwrite="true" WriteOnlyWhenDifferent="true" Lines="@(WatchiousWatchOSHostSource->'%(FullPath)');$(_WatchiousHostExtensionsFile);$(_WatchiousNativeViewsFile)" />
+  </Target>
+
+  <!-- Replaces the .NET for iOS link of an iPhone executable. -->
+  <Target Name="_LinkNativeExecutable"
+          DependsOnTargets="$(_LinkNativeExecutableDependsOn);_WatchiousCheckStartUpFunctions;_WatchiousWriteLinkInputs;_WatchiousWriteDeclarations"
+          Inputs="@(_LinkNativeExecutableInputs);$(_WatchiousInputsFile);$(_WatchiousLibrariesFile);$(_WatchiousFlagsFile);$(_WatchiousFrameworksFile);$(_WatchiousExtraSourcesFile);@(_WatchiousHostSource);$(_WatchiousHostExtensionsFile);$(_WatchiousNativeViewsFile);$(_WatchiousEntitlements);$(_WatchiousInfoPlist);$(WatchiousToolsDirectory)link-watch-app.sh;$(WatchiousToolsDirectory)app-intents.sh;$(WatchiousToolsDirectory)host-permission-flags.sh;$(WatchiousToolsDirectory)retag-macho.py"
+          Outputs="@(_LinkNativeExecutableOutputs)">
     <Exec Command="bash &quot;$(WatchiousToolsDirectory)link-watch-app.sh&quot;"
           IgnoreStandardErrorWarningFormat="true"
-          EnvironmentVariables="WATCHIOUS_SDK_NAME=$(_WatchiousSdkName);WATCHIOUS_MIN_OS=$(WatchiousMinimumWatchOSVersion);WATCHIOUS_HOST_DIR=$(WatchiousWatchOSHostDirectory);WATCHIOUS_TOOLS_DIR=$(WatchiousToolsDirectory);WATCHIOUS_WORK_DIR=$(_WatchiousWorkDirectory);WATCHIOUS_OUTPUT=$(MSBuildProjectDirectory)/$(_IntermediateNativeLibraryDir)$(_NativeExecutableName);WATCHIOUS_INPUTS_FILE=$(_WatchiousInputsFile);WATCHIOUS_FLAGS_FILE=$(_WatchiousFlagsFile);WATCHIOUS_FRAMEWORKS_FILE=$(_WatchiousFrameworksFile);WATCHIOUS_ENTITLEMENTS=$(_WatchiousEntitlements);WATCHIOUS_EXTRA_SOURCES_FILE=$(_WatchiousExtraSourcesFile);WATCHIOUS_HOST_CONSTANTS=$(_WatchiousHostConstants);WATCHIOUS_BUNDLE_ID=$(WatchiousBundleIdentifier);WATCHIOUS_CONFIGURATION=$(Configuration);WATCHIOUS_INFO_PLIST=$(_WatchiousInfoPlist)" />
+          EnvironmentVariables="WATCHIOUS_SDK_NAME=$(_WatchiousSdkName);WATCHIOUS_MIN_OS=$(WatchiousMinimumWatchOSVersion);WATCHIOUS_HOST_DIR=$(WatchiousWatchOSHostDirectory);WATCHIOUS_TOOLS_DIR=$(WatchiousToolsDirectory);WATCHIOUS_WORK_DIR=$(_WatchiousWorkDirectory);WATCHIOUS_OUTPUT=$(MSBuildProjectDirectory)/$(_IntermediateNativeLibraryDir)$(_NativeExecutableName);WATCHIOUS_INPUTS_FILE=$(_WatchiousInputsFile);WATCHIOUS_LIBRARIES_FILE=$(_WatchiousLibrariesFile);WATCHIOUS_FLAGS_FILE=$(_WatchiousFlagsFile);WATCHIOUS_FRAMEWORKS_FILE=$(_WatchiousFrameworksFile);WATCHIOUS_ENTITLEMENTS=$(_WatchiousEntitlements);WATCHIOUS_EXTRA_SOURCES_FILE=$(_WatchiousExtraSourcesFile);WATCHIOUS_HOST_CONSTANTS=$(_WatchiousHostConstants);WATCHIOUS_BUNDLE_ID=$(WatchiousBundleIdentifier);WATCHIOUS_CONFIGURATION=$(Configuration);WATCHIOUS_INFO_PLIST=$(_WatchiousInfoPlist)" />
     <ItemGroup>
       <ResolvedFileToPublish Include="$(_IntermediateNativeLibraryDir)$(_NativeExecutableName)">
         <RelativePath>$(_NativeExecutablePublishDir)\$(_NativeExecutableName)</RelativePath>

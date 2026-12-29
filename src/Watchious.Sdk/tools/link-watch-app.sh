@@ -8,8 +8,10 @@
 #   WATCHIOUS_WORK_DIR        intermediate directory
 #   WATCHIOUS_OUTPUT          executable to write
 #   WATCHIOUS_INPUTS_FILE     object files and static libraries .NET for iOS links, one per line
+#   WATCHIOUS_LIBRARIES_FILE  static libraries of the app and its packages, one per line, each with what its NativeReference says:
+#                             path|ForceLoad|Frameworks|WeakFrameworks|LinkerFlags
 #   WATCHIOUS_FLAGS_FILE      its linker flags, one per line
-#   WATCHIOUS_FRAMEWORKS_FILE its frameworks, one per line
+#   WATCHIOUS_FRAMEWORKS_FILE its frameworks, one per line, each with whether the app also starts without it: name|true
 #   WATCHIOUS_ENTITLEMENTS    the app's entitlements plist, if any
 #   WATCHIOUS_BUNDLE_ID       the watch app's bundle identifier
 #   WATCHIOUS_EXTRA_SOURCES_FILE Swift and C files optional packages add to the host, one per line, and the generated
@@ -30,71 +32,119 @@ else
 fi
 
 INPUTS=()
+FORCED=()
 FLAGS=()
 FRAMEWORKS=()
+WEAK_FRAMEWORKS=()
 
-add_input() {
-    local input
-    for input in "${INPUTS[@]+"${INPUTS[@]}"}"; do
-        [ "$input" = "$1" ] && return
+is_one_of() {
+    local one="$1" other
+    shift
+    for other in "$@"; do
+        [ "$other" = "$one" ] && return
     done
-    INPUTS+=("$1")
+    return 1
 }
 
-# A library or a linker option repeated is passed once; other flags stay as they come, since some come in pairs
-# (-framework A -framework B).
-add_flag() {
-    local flag
-    case "$1" in
-        -l*|-Wl,*)
-            for flag in "${FLAGS[@]+"${FLAGS[@]}"}"; do
-                [ "$flag" = "$1" ] && return
-            done
-            ;;
-    esac
-    FLAGS+=("$1")
+# As MSBuild has it, in any case.
+is_true() {
+    [ "$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]')" = "true" ]
+}
+
+add_input() {
+    is_one_of "$1" "${INPUTS[@]+"${INPUTS[@]}"}" || INPUTS+=("$1")
 }
 
 # .NET for iOS links iPhone-only frameworks too (UIKit, GSS); a watch app links only what watchOS has.
-add_framework() {
-    local framework
+has_framework() {
     if [ ! -d "$SDK_ROOT/System/Library/Frameworks/$1.framework" ]; then
         echo "Watchious: $1.framework doesn't exist on watchOS, so it isn't linked."
-        return
+        return 1
     fi
-    for framework in "${FRAMEWORKS[@]+"${FRAMEWORKS[@]}"}"; do
-        [ "$framework" = "$1" ] && return
-    done
-    FRAMEWORKS+=("$1")
+}
+
+add_framework() {
+    if has_framework "$1" && ! is_one_of "$1" "${FRAMEWORKS[@]+"${FRAMEWORKS[@]}"}"; then
+        FRAMEWORKS+=("$1")
+    fi
+}
+
+add_weak_framework() {
+    if has_framework "$1" && ! is_one_of "$1" "${WEAK_FRAMEWORKS[@]+"${WEAK_FRAMEWORKS[@]}"}"; then
+        WEAK_FRAMEWORKS+=("$1")
+    fi
+}
+
+# swiftc links the app, and knows only a few of the linker's flags. The others and their values go past it, with -Xlinker.
+value_of=""
+add_flag() {
+    local flag="$1" option="$value_of" part
+    local parts=()
+    value_of=""
+    case "$option" in
+        # The symbol list keeps iPhone entry points alive; the watch app exports nothing.
+        -exported_symbols_list) return ;;
+        -Xlinker) FLAGS+=(-Xlinker "$flag"); return ;;
+        -framework) add_framework "$flag"; return ;;
+        -weak_framework) add_weak_framework "$flag"; return ;;
+        -force_load) add_input "$flag"; FORCED+=("$flag"); return ;;
+    esac
+    case "$flag" in
+        -exported_symbols_list|-Xlinker|-framework|-weak_framework|-force_load) value_of="$flag" ;;
+        -Wl,*)
+            IFS=, read -r -a parts <<< "${flag#-Wl,}"
+            for part in "${parts[@]}"; do
+                add_flag "$part"
+            done
+            ;;
+        # iPhone Swift library paths; swiftc adds the watchOS ones.
+        -L*) ;;
+        -dead_strip) ;;
+        *.a|*.o) add_input "$flag" ;;
+        # Apple SDKs no longer ship libstdc++; clang++ maps it to libc++, swiftc doesn't.
+        -lstdc++) add_flag "-lc++" ;;
+        -l*) is_one_of "$flag" "${FLAGS[@]+"${FLAGS[@]}"}" || FLAGS+=("$flag") ;;
+        # clang takes the name of a symbol right after -u, the linker only as the next argument.
+        -u_*) FLAGS+=(-Xlinker -u -Xlinker "${flag#-u}") ;;
+        *) FLAGS+=(-Xlinker "$flag") ;;
+    esac
 }
 
 while IFS= read -r input || [ -n "$input" ]; do
     [ -n "$input" ] && add_input "$input"
 done < "$WATCHIOUS_INPUTS_FILE"
 
-skip_next=false
-while IFS= read -r flag || [ -n "$flag" ]; do
-    [ -z "$flag" ] && continue
-    if [ "$skip_next" = true ]; then
-        skip_next=false
-        continue
+while IFS='|' read -r library is_forced frameworks weak_frameworks flags || [ -n "$library" ]; do
+    [ -z "$library" ] && continue
+    add_input "$library"
+    if is_true "$is_forced"; then
+        FORCED+=("$library")
     fi
-    case "$flag" in
-        # The symbol list keeps iPhone entry points alive; the watch app exports nothing.
-        -exported_symbols_list) skip_next=true ;;
-        # iPhone Swift library paths; swiftc adds the watchOS ones.
-        -L*) ;;
-        -dead_strip) ;;
-        *.a|*.o) add_input "$flag" ;;
-        -Wl,-framework,*) add_framework "${flag#-Wl,-framework,}" ;;
-        # Apple SDKs no longer ship libstdc++; clang++ maps it to libc++, swiftc doesn't.
-        -lstdc++) add_flag "-lc++" ;;
-        *) add_flag "$flag" ;;
-    esac
+    for framework in $frameworks; do
+        add_framework "$framework"
+    done
+    for framework in $weak_frameworks; do
+        add_weak_framework "$framework"
+    done
+    # xargs, as a flag with spaces in it has quotes around it.
+    while IFS= read -r flag; do
+        if [ -n "$flag" ]; then
+            add_flag "$flag"
+        fi
+    done < <(printf '%s' "$flags" | xargs -n 1 printf '%s\n')
+done < "$WATCHIOUS_LIBRARIES_FILE"
+
+while IFS= read -r flag || [ -n "$flag" ]; do
+    [ -n "$flag" ] && add_flag "$flag"
 done < "$WATCHIOUS_FLAGS_FILE"
 
-while IFS= read -r framework || [ -n "$framework" ]; do
-    [ -n "$framework" ] && add_framework "$framework"
+while IFS='|' read -r framework is_weak || [ -n "$framework" ]; do
+    [ -z "$framework" ] && continue
+    if is_true "$is_weak"; then
+        add_weak_framework "$framework"
+    else
+        add_framework "$framework"
+    fi
 done < "$WATCHIOUS_FRAMEWORKS_FILE"
 
 NATIVE_DIR="$WATCHIOUS_WORK_DIR/native"
@@ -102,11 +152,17 @@ HOST_OBJECT_DIR="$WATCHIOUS_WORK_DIR/host"
 mkdir -p "$NATIVE_DIR"
 
 python3 "$WATCHIOUS_TOOLS_DIR/retag-macho.py" --target "$RETAG_TARGET" --minos "$WATCHIOUS_MIN_OS" --sdk "$SDK_VERSION" \
-    --output-dir "$NATIVE_DIR" "${INPUTS[@]}" > "$WATCHIOUS_WORK_DIR/retag.log"
+    --output-dir "$NATIVE_DIR" --outputs-file "$WATCHIOUS_WORK_DIR/retagged.txt" "${INPUTS[@]}" > "$WATCHIOUS_WORK_DIR/retag.log"
 RETAGGED=()
-for input in "${INPUTS[@]}"; do
-    RETAGGED+=("$NATIVE_DIR/$(basename "$input")")
-done
+index=0
+while IFS= read -r output; do
+    if is_one_of "${INPUTS[$index]}" "${FORCED[@]+"${FORCED[@]}"}"; then
+        RETAGGED+=(-Xlinker -force_load -Xlinker "$output")
+    else
+        RETAGGED+=("$output")
+    fi
+    index=$((index + 1))
+done < "$WATCHIOUS_WORK_DIR/retagged.txt"
 
 EXTRA_SWIFT=()
 EXTRA_C=()
@@ -123,6 +179,9 @@ fi
 FRAMEWORK_FLAGS=()
 for framework in "${FRAMEWORKS[@]+"${FRAMEWORKS[@]}"}"; do
     FRAMEWORK_FLAGS+=(-framework "$framework")
+done
+for framework in "${WEAK_FRAMEWORKS[@]+"${WEAK_FRAMEWORKS[@]}"}"; do
+    FRAMEWORK_FLAGS+=(-Xlinker -weak_framework -Xlinker "$framework")
 done
 
 # In the simulator, entitlements (HealthKit, app groups...) are read from a section of the executable rather than
@@ -179,9 +238,12 @@ if [ "$(cat "$HOST_OBJECT_DIR/key" 2>/dev/null || true)" != "$HOST_KEY" ]; then
     echo "Watchious: compiling the watch app's SwiftUI host. Later builds use it again until its sources, its settings or Xcode change."
     rm -rf "$HOST_OBJECT_DIR"
     mkdir -p "$HOST_OBJECT_DIR/c" "$HOST_OBJECT_DIR/swift"
+    # With a number, as two packages can have files of the same name.
+    index=0
     for source in "$WATCHIOUS_HOST_DIR"/*.c "${EXTRA_C[@]+"${EXTRA_C[@]}"}"; do
+        index=$((index + 1))
         xcrun --sdk "$WATCHIOUS_SDK_NAME" clang -target "$TARGET_TRIPLE" -O2 -g -I "$WATCHIOUS_HOST_DIR" -c "$source" \
-            -o "$HOST_OBJECT_DIR/c/$(basename "${source%.c}").o"
+            -o "$HOST_OBJECT_DIR/c/$index-$(basename "${source%.c}").o"
     done
     if [ "$HAS_APP_INTENTS" = true ]; then
         prepare_app_intents "$HOST_OBJECT_DIR/app-intents"

@@ -92,12 +92,24 @@ def thin_to_arm64(buffer, name):
     raise SystemExit(f"{name}: no arm64 slice in the fat file")
 
 
+# Two packages can bring libraries of the same name, and a Mac's file system doesn't tell upper case from lower case.
+def unused_name(path, names):
+    name = path.name
+    number = 1
+    while name.lower() in names:
+        number += 1
+        name = f"{path.stem}-{number}{path.suffix}"
+    names.add(name.lower())
+    return name
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--target", choices=sorted(PLATFORM_MAPS), required=True)
     parser.add_argument("--minos", required=True)
     parser.add_argument("--sdk", required=True)
     parser.add_argument("--output-dir", required=True)
+    parser.add_argument("--outputs-file", help="gets the path of each input's output, one per line")
     parser.add_argument("inputs", nargs="+")
     arguments = parser.parse_args()
 
@@ -107,14 +119,20 @@ def main():
     output_dir = Path(arguments.output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
 
+    outputs = []
+    names = set()
     for input_path in map(Path, arguments.inputs):
         buffer = thin_to_arm64(bytearray(input_path.read_bytes()), input_path.name)
         if buffer.startswith(AR_MAGIC):
             patched = patch_archive(buffer, platform_map, minos, sdk, input_path.name)
         else:
             patched = patch_macho(buffer, 0, platform_map, minos, sdk, input_path.name)
-        (output_dir / input_path.name).write_bytes(buffer)
+        output_path = output_dir / unused_name(input_path, names)
+        output_path.write_bytes(buffer)
+        outputs.append(output_path.as_posix())
         print(f"{input_path.name}: {patched} object(s) re-tagged")
+    if arguments.outputs_file:
+        Path(arguments.outputs_file).write_bytes("".join(f"{output}\n" for output in outputs).encode("utf-8"))
 
 
 if __name__ == "__main__":

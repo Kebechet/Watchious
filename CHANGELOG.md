@@ -292,6 +292,9 @@ Without the two labels the app has the name that `ApplicationTitle` in the proje
   (https://github.com/Kebechet/Watchious/issues/233), and with .NET SDK 11 every `net10.0-watchos` build failed
   (https://github.com/Kebechet/Watchious/issues/49). In some of its questions watchOS called the app by its project's name instead of
   `ApplicationTitle` (https://github.com/Kebechet/Watchious/issues/164).
+- Apple Watch: the settings of a static library (`ForceLoad`, `Frameworks`, `WeakFrameworks` and `LinkerFlags` of its `NativeReference`) were
+  ignored, of two libraries with the same file name only one was linked, and a flag for the linker such as `-ObjC` failed the build
+  (https://github.com/Kebechet/Watchious/issues/451).
 - A build on a remote Mac changed file names like `ľščť.razor`, or failed on them, when it was started outside Git Bash on Windows, and from
   Linux it failed on a `'` in a value (https://github.com/Kebechet/Watchious/issues/404).
 - An app that started slowly, as in a simulator on a busy Mac, ran on without the inspector that it was started with

@@ -28,9 +28,10 @@
 #   - with --watchos (macOS only), it builds for the watchOS simulator instead of Wear OS, with the optional packages
 #     and that code, and their Swift files go into the watch app; and WATCHIOUS003 (the SDK's README) warns about an
 #     untested .NET for iOS version, and fails the build when a start-up function is missing; a change of C# doesn't
-#     compile the SwiftUI host again, and dotnet run lists the watch simulators. That build needs Xcode and the
-#     ios workload; the Wear OS one a JDK and the Android SDK. All restores need the android workload, since the
-#     template targets Wear OS everywhere;
+#     compile the SwiftUI host again, and dotnet run lists the watch simulators; two static libraries with the same file
+#     name are linked with the settings of their NativeReference items. That build needs Xcode and the ios workload; the
+#     Wear OS one a JDK and the Android SDK. All restores need the android workload, since the template targets Wear OS
+#     everywhere;
 #   - with --preview, only this: an app made with --platforms watchos builds and serves its preview, its tests pass, and
 #     dotnet watch changes it while it runs (a text, a page that failed, new pages, and a change that restarts it), which
 #     needs no workload at all, so CI runs it on a machine with nothing but the .NET SDK;
@@ -1161,8 +1162,40 @@ EOF
     grep -q 'error WATCHIOUS003' "$LOGS/watchious003-missing.log" || fail "a missing start-up function has no code WATCHIOUS003."
     echo "== WATCHIOUS003: an error that names a missing start-up function"
     host_message="compiling the watch app's SwiftUI host"
-    printf 'internal static class ChangedByTheTest { public static int Value => 1; }\n' > "$WORK_ABS/WatchiousOptional/ChangedByTheTest.cs"
-    run rebuild-watchos "$DOTNET" build "$APP2" -f $FRAMEWORK-watchos -nologo
+    # Two static libraries with the same file name, as two packages can bring them. Nothing uses the first one's category, so it is only
+    # there because of ForceLoad, and swiftc doesn't know the second one's first flag. Only in this build, as the size budget is for the
+    # app without them.
+    native="$WORK_ABS/WatchiousOptional/native"
+    mkdir -p "$native/one" "$native/two"
+    printf '#import <Foundation/Foundation.h>\n@interface NSString (Smoke)\n- (void)smokeOfTheFirstLibrary;\n@end\n@implementation NSString (Smoke)\n- (void)smokeOfTheFirstLibrary {}\n@end\n' \
+        > "$native/one/smoke.m"
+    printf 'const char *smoke_of_the_test(void) { return "smoke of the second library"; }\n' > "$native/two/smoke.c"
+    for source in "$native/one/smoke.m" "$native/two/smoke.c"; do
+        xcrun --sdk iphonesimulator clang -target arm64-apple-ios17.0-simulator -c "$source" -o "${source%.*}.o"
+        xcrun libtool -static -o "$(dirname "$source")/libsmoke.a" "${source%.*}.o" 2> /dev/null
+    done
+    add_to_project "$WORK_ABS/WatchiousOptional/WatchiousOptional.csproj" '
+  <PropertyGroup Condition="'"'\$(LibrariesOfTheTest)' == 'true'"'">
+    <DefineConstants>$(DefineConstants);LIBRARIES_OF_THE_TEST</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup Condition="'"'\$(LibrariesOfTheTest)' == 'true'"'">
+    <NativeReference Include="native/one/libsmoke.a" Kind="Static" ForceLoad="true" Frameworks="EventKit" WeakFrameworks="Contacts" />
+    <NativeReference Include="native/two/libsmoke.a" Kind="Static" LinkerFlags="-headerpad_max_install_names -lxml2" />
+  </ItemGroup>
+'
+    cat > "$WORK_ABS/WatchiousOptional/ChangedByTheTest.cs" <<'EOF'
+internal static class ChangedByTheTest
+{
+#if LIBRARIES_OF_THE_TEST
+    [System.Runtime.InteropServices.DllImport("__Internal")]
+    private static extern nint smoke_of_the_test();
+
+    [System.Runtime.CompilerServices.ModuleInitializer]
+    internal static void Call() => smoke_of_the_test();
+#endif
+}
+EOF
+    run rebuild-watchos "$DOTNET" build "$APP2" -f $FRAMEWORK-watchos -nologo -p:LibrariesOfTheTest=true
     grep -q "$host_message" "$LOGS/build-watchos.log" && ! grep -q "$host_message" "$LOGS/rebuild-watchos.log" \
         || fail "a change of C# alone compiles the SwiftUI host again (logs: $LOGS/build-watchos.log, $LOGS/rebuild-watchos.log)."
     echo "== a change of C# alone links the SwiftUI host that is already compiled"
@@ -1185,6 +1218,13 @@ EOF
     app_bundle="$(find "$WORK_ABS/WatchiousOptional/bin" -path "*$FRAMEWORK-watchos*" -name '*.app' -type d 2>/dev/null | head -1)"
     [ -n "$app_bundle" ] || fail "the watchOS build made no .app."
     echo "== watchOS simulator app: $app_bundle"
+    executable="$app_bundle/$(plutil -extract CFBundleExecutable raw "$app_bundle/Info.plist")"
+    linked_libraries="$(otool -L "$executable")"
+    grep -qa smokeOfTheFirstLibrary "$executable" && grep -qa 'smoke of the second library' "$executable" \
+        && grep 'EventKit\.framework' <<< "$linked_libraries" | grep -v weak > /dev/null \
+        && grep 'Contacts\.framework.*weak' <<< "$linked_libraries" > /dev/null && grep libxml2 <<< "$linked_libraries" > /dev/null \
+        || fail "the watchOS app doesn't have both static libraries with their settings (log: $LOGS/rebuild-watchos.log): $linked_libraries"
+    echo "== watchOS: two static libraries with the same file name, with the settings of their NativeReference items"
     widgets="$app_bundle/PlugIns/Widgets.appex"
     [ -x "$widgets/Widgets" ] && [ -f "$widgets/PrivacyInfo.xcprivacy" ] \
         && [ "$(plutil -extract CFBundleIdentifier raw "$widgets/Info.plist")" = "$(plutil -extract CFBundleIdentifier raw "$app_bundle/Info.plist").Widgets" ] \
