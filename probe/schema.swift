@@ -21,3 +21,7 @@ show("types only", root(false), all)
 show("types and properties", root(true), all)
 show("list", D(name: "root", properties: [.init(name: "l", description: "PROPERTY list", schema: D(arrayOf: D(referenceTo: "unit")))]), [unit])
 show("root choices", unit)
+let cloud = PrivateCloudComputeLanguageModel()
+for (name, capability) in [("vision", LanguageModelCapabilities.Capability.vision), ("guided", .guidedGeneration), ("reasoning", .reasoning), ("tools", .toolCalling)] {
+    print("== cloud \(name) \(cloud.capabilities.contains(capability))")
+}
