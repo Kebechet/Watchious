@@ -15,14 +15,20 @@
 
 <List>
     <Label Style="TextStyle.Headline" IsHeading="true">@(AmbientMode.IsAmbient ? "Dimmed" : AppLifecycle.State.ToString())</Label>
-    <Label Style="TextStyle.Caption">@stateLog</Label>
+    @if (stateLog.Length > 0)
+    {
+        <Label Style="TextStyle.Caption">@stateLog</Label>
+    }
     <Button Text="Save a secret" OnClick="SaveSecretAsync" />
     <Label>Secret: @(secret ?? "none")</Label>
     <Button Text="Notify now" OnClick="() => NotifyAsync(TimeSpan.Zero)" />
     <Button Text="Notify in 10 s" OnClick="() => NotifyAsync(TimeSpan.FromSeconds(10))" />
     <Button Text="Notify in 2 min" OnClick="() => NotifyAsync(TimeSpan.FromMinutes(2))" />
     <Button Text="Remind in 10 s" OnClick="RemindAsync" />
-    <Label Style="TextStyle.Caption">@notificationText</Label>
+    @if (notificationText.Length > 0)
+    {
+        <Label Style="TextStyle.Caption">@notificationText</Label>
+    }
     <Label Style="TextStyle.Caption">Reminder: @(Reminders.LastResponse ?? "none")</Label>
     @if (!Notifications.CanScheduleExactAlarms)
     {
@@ -30,9 +36,15 @@
     }
     <Button Text="Locate" OnClick="LocateAsync" />
     <Toggle Text="Follow location" IsOn="isFollowing" IsOnChanged="FollowAsync" />
-    <Label>@locationText</Label>
+    @if (locationText.Length > 0)
+    {
+        <Label>@locationText</Label>
+    }
     <Toggle Text="Sensors" IsOn="isSensing" IsOnChanged="Sense" />
-    <Label Style="TextStyle.Caption">@sensorText</Label>
+    @if (sensorText.Length > 0)
+    {
+        <Label Style="TextStyle.Caption">@sensorText</Label>
+    }
     <Label>Acceleration: @acceleration</Label>
     <Label>Rotation: @rotation</Label>
     <Label>Magnetic field: @magneticField</Label>

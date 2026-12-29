@@ -11,7 +11,10 @@
     <Label Style="TextStyle.Headline" IsHeading="true">Push</Label>
     <Button Text="Register" OnClick="RegisterAsync" />
     <Button Text="Unregister" OnClick="UnregisterAsync" />
-    <Label Style="TextStyle.Caption">@status</Label>
+    @if (status.Length > 0)
+    {
+        <Label Style="TextStyle.Caption">@status</Label>
+    }
     @foreach (var push in PushLog.GetPushes(Preferences))
     {
         <Label Style="TextStyle.Caption">@push</Label>

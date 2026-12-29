@@ -83,6 +83,27 @@ public sealed class SampleStoreTests
     }
 
     [Fact]
+    public async Task PurchaseThatIsPaidLater_IsThankedForThen()
+    {
+        // Arrange
+        var store = new FakeStore { Sell = _ => Task.FromResult(new PurchaseResult(PurchaseStatus.Pending)) };
+        store.Products.Add(FakeStore.CreateProduct("coffee"));
+        await using var watch = await StartAsync(store);
+        await watch.WaitForAsync<Button>("coffee", cancellationToken: TestContext.Current.CancellationToken);
+        await watch.Find<Button>("coffee").TapAsync();
+        await watch.WaitForAsync("It is yours as soon as it is paid.", cancellationToken: TestContext.Current.CancellationToken);
+
+        // Act
+        store.Purchases = [FakeStore.CreatePurchase("coffee")];
+        store.ChangePurchases();
+
+        // Assert
+        await watch.WaitForAsync("Thank you!", cancellationToken: TestContext.Current.CancellationToken);
+        watch.Find("1 so far. Thank you!").IsShown.ShouldBeTrue();
+        watch.FindAll("It is yours as soon as it is paid.").ShouldBeEmpty();
+    }
+
+    [Fact]
     public async Task PlansOfGooglePlay_AreShownWithTheirTerms()
     {
         // Arrange

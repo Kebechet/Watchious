@@ -81,10 +81,16 @@
         var position = Media.Position.ToString(@"m\:ss");
         return Media.CurrentState switch
         {
-            MediaPlayerState.Playing => Media.Duration is null ? position : $"{position} of {Media.Duration.Value:m\\:ss}",
+            MediaPlayerState.Playing => Media.Duration is null ? position : $"{position} of {FormatDuration(Media.Duration.Value)}",
             MediaPlayerState.Opening or MediaPlayerState.Buffering => "One moment",
             _ => Media.CurrentState.ToString(),
         };
+    }
+
+    // An item of 40 seconds is a few milliseconds shorter or longer in its file.
+    private static string FormatDuration(TimeSpan duration)
+    {
+        return TimeSpan.FromSeconds(Math.Round(duration.TotalSeconds)).ToString(@"m\:ss");
     }
 
     private void Play()

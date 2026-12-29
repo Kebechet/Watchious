@@ -17,7 +17,10 @@
         <Button Text="Start" OnClick="() => StartAsync(null)" />
     }
     <Button Text="Stop" OnClick="Session.Stop" />
-    <Label Style="TextStyle.Caption">@status</Label>
+    @if (status.Length > 0)
+    {
+        <Label Style="TextStyle.Caption">@status</Label>
+    }
     @foreach (var line in Log.Lines)
     {
         <Label Style="TextStyle.Caption">@line</Label>
