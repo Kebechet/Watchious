@@ -279,7 +279,7 @@ public sealed class ModelSchemaTests
 
     private static string Read(JsonElement schema)
     {
-        var request = new ModelRequest("", [], "") { Tools = [new ModelTool("", "", ModelSchemaReader.Read(schema, "call", "the function call"))] };
+        var request = new ModelRequest("", [], null) { Tools = [new ModelTool("", "", ModelSchemaReader.Read(schema, "call", "the function call"))] };
         var json = Regex.Unescape(AppleModelMessages.Write(request));
         return json[(json.IndexOf("\"parameters\":", StringComparison.Ordinal) + 13)..^3];
     }

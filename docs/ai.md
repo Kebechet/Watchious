@@ -134,7 +134,7 @@ builder.Services.AddChatClient(services =>
   user can ask again, if the watch knows it.
 - **The day's questions:** show it when `GetQuota()` says `IsApproachingLimit` or `IsLimitReached`. When `CanBeRaised` is true, `ShowQuotaOptions()`
   opens Apple's own screen for more.
-- **What the model gets:** the texts of the conversation, and `Instructions`, `Temperature`, `MaxOutputTokens`, `Reasoning.Effort`, and `TopK` or
+- **What the model gets:** the texts and pictures of the conversation, and `Instructions`, `Temperature`, `MaxOutputTokens`, `Reasoning.Effort`, and `TopK` or
   `TopP` with `Seed` of the `ChatOptions`. An answer that Apple's filter stops ends with `ChatFinishReason.ContentFilter`. The model reads 32K
   tokens at most, and a longer conversation fails with `ConversationTooLong`.
 - **Functions of the watch** work as [with any other client](#functions-of-the-watch), and here nothing is on a server: `ChatOptions.Tools` has them
@@ -143,7 +143,14 @@ builder.Services.AddChatClient(services =>
   JSON comes in one piece at the end. `ChatResponseFormat.Json` without a schema throws, as Apple's model needs one.
 - **Schemas:** Apple's know less than JSON Schema, for functions and for objects. A parameter or property that can be anything, such as an `object` or
   a `Dictionary`, throws `NotSupportedException` with its name. A limit such as `[StringLength]` reaches the model only in words.
-- ⚠️ **No pictures, for now.** They throw `NotSupportedException`: https://github.com/Kebechet/Watchious/issues/413.
+- **Pictures** are a `DataContent` with the bytes of a file, such as a JPEG or PNG, next to the text of the user's message. A function can return one
+  too. Of a `UriContent` the model knows nothing: load it first.
+
+  ```csharp
+  await using var file = await fileSystem.OpenAppPackageFileAsync("lake.jpg");
+  var photo = await DataContent.LoadFromAsync(file, "image/jpeg");
+  var response = await chat.GetResponseAsync(new ChatMessage(ChatRole.User, [new TextContent("What is in this photo?"), photo]));
+  ```
 
 [CloudModelPage.razor](../samples/Watchious.Samples.Counter/CloudModelPage.razor) is Device > Apple's model in the Counter sample. ⚠️ Nobody has
 seen an answer of Apple's real model in it yet. The tests ask a model of their own through the same framework.
