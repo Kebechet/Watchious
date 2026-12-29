@@ -4796,14 +4796,15 @@ processor time of a start from 957 ms to 376 ms, Android's own compiler included
 
 **C#.** Mono, the runtime of `net10.0-android`, compiles an app ahead of time only where a profile says so, and the rest on the watch, at
 every start. .NET for Android's own profile knows neither Blazor nor Watchious, so the SDK adds
-`src/Watchious.Sdk/build/Watchious.aotprofile`. What it does for the Counter sample's Release build on the Wear OS 5 emulator:
+`src/Watchious.Sdk/build/Watchious.aotprofile`. What it does for the Counter sample's Release build on the Wear OS 5 emulator
+(29 December 2026, the median of 24 cold starts each):
 
-| Compiled ahead of time | Processor time of the app's own threads until the first page | APK for one processor type |
+| Compiled ahead of time | Processor time of the app's own threads, up to 4 s after the first frame | APK for one processor type |
 | --- | ---: | ---: |
-| Nothing (`RunAOTCompilation=false`) | 726 ms | 13.1 MB |
-| .NET's profile (`WatchiousUseAotProfile=false`) | 623 ms | 14.9 MB |
-| .NET's and Watchious's profiles, the default | 386 ms | 15.6 MB |
-| Everything (`AndroidEnableProfiledAot=false`) | 463 ms | 20.0 MB |
+| Nothing (`RunAOTCompilation=false`) | 3,660 ms | 24.0 MB |
+| .NET's profile (`WatchiousUseAotProfile=false`) | 2,566 ms | 30.9 MB |
+| .NET's and Watchious's profiles, the default | 835 ms | 33.2 MB |
+| Everything (`AndroidEnableProfiledAot=false`) | 1,482 ms | 51.2 MB |
 
 An app can add a profile of its own methods with `<AndroidAotProfile Include="my.aotprofile" />`. `net11.0-android` runs on CoreCLR,
 which compiles the whole app ahead of time and takes no such profile.
