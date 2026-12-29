@@ -174,11 +174,12 @@
                                                                           IsFocused="@AtStep(false, true, false)" OnIdle="@(() => { })" HorizontalOptions="@horizontal"
                                                                           VerticalOptions="@vertical"><Label>Speed</Label></DigitalCrownRotation>;
 
-    private RenderFragment Slider => @<Slider Value="@AtStep(2.5, 0, 7)" Minimum="@AtStep(1, 0, 5)" Maximum="@AtStep(5, 10, 8)" Step="@(AtStep<double?>(0.5, null, 2))"
+    // The golden files have no Description, and the build asks for one (WATCHIOUS028).
+    private RenderFragment Slider => @<Slider Description="@null" Value="@AtStep(2.5, 0, 7)" Minimum="@AtStep(1, 0, 5)" Maximum="@AtStep(5, 10, 8)" Step="@(AtStep<double?>(0.5, null, 2))"
                                               IsFocused="@AtStep(false, true, false)"
                                               HorizontalOptions="@horizontal" VerticalOptions="@vertical" />;
 
-    private RenderFragment Stepper => @<Stepper Value="@AtStep(2.5, 0, 7)" Minimum="@AtStep(1, 0, 5)" Maximum="@AtStep(5, 100, 8)" Increment="@AtStep(0.5, 1, 2)"
+    private RenderFragment Stepper => @<Stepper Description="@null" Value="@AtStep(2.5, 0, 7)" Minimum="@AtStep(1, 0, 5)" Maximum="@AtStep(5, 100, 8)" Increment="@AtStep(0.5, 1, 2)"
                                                 IsFocused="@AtStep(false, true, false)"
                                                 HorizontalOptions="@horizontal" VerticalOptions="@vertical" />;
 

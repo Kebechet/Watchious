@@ -24,7 +24,7 @@ public class FontTests
         await app.StartAsync(host);
 
         // Assert
-        host.LastTree.Single("NavigationStack").Attributes["Fonts"].Split('\n')
+        host.LastTree.Single("NavigationStack").Attributes["Fonts"]!.Split('\n')
             .ShouldBe(["Icons=Icons.OTF", "Inter=Inter-Regular.ttf", "Inter-Bold=Inter-Bold.ttf", "Inter-Regular=Inter-Regular.ttf", "InterBold=Inter-Bold.ttf"]);
     }
 

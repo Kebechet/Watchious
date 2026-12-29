@@ -2,7 +2,7 @@
     <HStack>
         <Label>Set 2</Label>
         <Spacer />
-        <Label TextColor="Colors.Orange">1:30</Label>
+        <Label TextColor="Colors.Orange">@(_isResting ? "1:30" : "0:00")</Label>
     </HStack>
     <Spacer />
     <Button Text="Skip the rest" OnClick="() => _isResting = false" />

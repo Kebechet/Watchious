@@ -103,14 +103,14 @@ public sealed class PlayStoreTests : IDisposable
 
         // Act
         var result = await _store.PurchaseAsync(products[1], new PurchaseOptions { Replaces = running });
-        var replaced = _play.Launched!.Zzh();
+        var replaced = GetReplacedToken();
         await _store.PurchaseAsync(products[1], new PurchaseOptions { Replaces = running with { ProductId = "plus" } });
 
         // Assert
         Assert.Equal(new PurchaseResult(PurchaseStatus.Cancelled), result);
         Assert.Equal("yearly-plan", GetOfferToken());
         Assert.Equal("token-of-basic", replaced);
-        Assert.Null(_play.Launched.Zzh());
+        Assert.Null(GetReplacedToken());
     }
 
     public async Task PaymentThatComesLaterIsPending()
@@ -275,6 +275,13 @@ public sealed class PlayStoreTests : IDisposable
     private string? GetOfferToken()
     {
         return _play.Launched!.Zzk().Cast<BillingFlowParams.ProductDetailsParams>().Single().Zzb();
+    }
+
+    private string? GetReplacedToken()
+    {
+#pragma warning disable CS0618 // The library itself still reads it there.
+        return _play.Launched!.Zzh();
+#pragma warning restore CS0618
     }
 
     private async Task<Product> ReadCoffeeAsync()

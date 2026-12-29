@@ -119,25 +119,25 @@ public sealed class HeartRateStrapTests
 
         // Act
         await watch.Find<Button>("Find a strap").TapAsync();
-        var strap = await watch.WaitForAsync<Button>("Heart rate strap");
+        var strap = await watch.WaitForAsync<Button>("Heart rate strap", cancellationToken: TestContext.Current.CancellationToken);
         await strap.TapAsync();
 
         // Assert
-        await watch.WaitForAsync<Label>("131");
-        await watch.WaitForAsync<Label>("458 ms between two beats");
-        await watch.WaitForAsync<Label>("Battery 80%");
+        await watch.WaitForAsync<Label>("131", cancellationToken: TestContext.Current.CancellationToken);
+        await watch.WaitForAsync<Label>("458 ms between two beats", cancellationToken: TestContext.Current.CancellationToken);
+        await watch.WaitForAsync<Label>("Battery 80%", cancellationToken: TestContext.Current.CancellationToken);
 
         // Act
         device.IsHeartRateStrapNear = false;
-        await watch.WaitForAsync<Label>("-");
+        await watch.WaitForAsync<Label>("-", cancellationToken: TestContext.Current.CancellationToken);
         device.IsHeartRateStrapNear = true;
         device.HeartRate = 99;
 
         // Assert
-        await watch.WaitForAsync<Label>("99");
+        await watch.WaitForAsync<Label>("99", cancellationToken: TestContext.Current.CancellationToken);
         await watch.Find<Button>("Stop").TapAsync();
         watch.Services.GetRequiredService<IBluetooth>().IsScanning.ShouldBeFalse();
-        await watch.WaitForAsync<Button>("Find a strap");
+        await watch.WaitForAsync<Button>("Find a strap", cancellationToken: TestContext.Current.CancellationToken);
     }
 
     private void OnHeartRate(object? sender, HeartRateMeasurement measurement)

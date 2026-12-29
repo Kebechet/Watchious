@@ -24,7 +24,7 @@ public class ShapeTests
 
         // Assert
         node.Type.ShouldBe("Shape");
-        node.Attributes.ShouldBe(new Dictionary<string, string> { ["Geometry"] = geometry }, ignoreOrder: true);
+        node.Attributes.ShouldBe(new Dictionary<string, string?> { ["Geometry"] = geometry }, ignoreOrder: true);
     }
 
     [Fact]
@@ -134,7 +134,7 @@ public class ShapeTests
 
         // Assert
         var expected = bounds.Split(' ').Select(double.Parse).ToList();
-        var actual = node.Attributes["Geometry"].Split(' ')[2..6].Select(number => double.Parse(number, System.Globalization.CultureInfo.InvariantCulture)).ToList();
+        var actual = node.Attributes["Geometry"]!.Split(' ')[2..6].Select(number => double.Parse(number, System.Globalization.CultureInfo.InvariantCulture)).ToList();
         actual.Zip(expected).ShouldAllBe(pair => Math.Abs(pair.First - pair.Second) < 0.05);
     }
 

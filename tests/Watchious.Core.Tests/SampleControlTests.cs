@@ -25,7 +25,7 @@ public sealed class SampleControlTests
         // Act
         var before = sound.IsOn;
         await watchFace.SetToggle!(SoundToggle.Id, false);
-        await watch.WaitForAsync("Turn on Sound to change these.");
+        await watch.WaitForAsync("Turn on Sound to change these.", cancellationToken: TestContext.Current.CancellationToken);
         var after = sound.IsOn;
         await sound.TapAsync();
 

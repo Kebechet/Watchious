@@ -38,11 +38,11 @@ public sealed class SampleBreakTests
 
         // Act
         watch.Phone.Send(PhoneMessageKind.UserInfo, new Dictionary<string, string> { ["break"] = DateTimeOffset.UtcNow.AddMinutes(5).ToString("O") });
-        await watch.WaitForAsync<Button>("End");
+        await watch.WaitForAsync<Button>("End", cancellationToken: TestContext.Current.CancellationToken);
         watch.Phone.Send(PhoneMessageKind.UserInfo, new Dictionary<string, string> { ["break"] = "" });
 
         // Assert
-        (await watch.WaitForAsync<Button>("5 min")).ShouldNotBeNull();
+        (await watch.WaitForAsync<Button>("5 min", cancellationToken: TestContext.Current.CancellationToken)).ShouldNotBeNull();
     }
 
     [Fact]

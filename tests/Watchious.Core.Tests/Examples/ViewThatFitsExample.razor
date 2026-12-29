@@ -1,11 +1,11 @@
 <ViewThatFits Axes="Axes.Horizontal">
     <HStack Spacing="8">
-        <Button Text="Take a break" OnClick="() => _isPaused = true" />
-        <Button Text="Finish the workout" OnClick="() => _isDone = true" />
+        <Button Text="@(_isPaused ? "Go on" : "Take a break")" OnClick="() => _isPaused = !_isPaused" />
+        <Button Text="Finish the workout" IsEnabled="!_isDone" OnClick="() => _isDone = true" />
     </HStack>
     <VStack Spacing="8">
-        <Button Text="Take a break" OnClick="() => _isPaused = true" />
-        <Button Text="Finish the workout" OnClick="() => _isDone = true" />
+        <Button Text="@(_isPaused ? "Go on" : "Take a break")" OnClick="() => _isPaused = !_isPaused" />
+        <Button Text="Finish the workout" IsEnabled="!_isDone" OnClick="() => _isDone = true" />
     </VStack>
 </ViewThatFits>
 

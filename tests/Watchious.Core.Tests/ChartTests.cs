@@ -47,7 +47,7 @@ public class ChartTests
         var chart = await RenderAsync(Mark<LineMark<Item>>(items));
 
         // Assert
-        var path = chart.Attribute("Marks").Split('\t')[^1];
+        var path = chart.Attribute("Marks")!.Split('\t')[^1];
         path.Count(letter => letter == 'L').ShouldBeInRange(200, 402);
         path.ShouldStartWith("path Nonzero 0 0 1 1 M 0 1 ");
         path.Split(' ').Count(number => number == "0").ShouldBeGreaterThan(190);
@@ -61,7 +61,7 @@ public class ChartTests
         var chart = await RenderAsync(Mark<LineMark<Item>>([new(0, 0), new(1, 0), new(2, 10), new(3, 10), new(4, 2)], ("IsSmooth", true)));
 
         // Assert: level between equal values, and the heights of the points that make the curve are those of the items or between them.
-        var numbers = chart.Attribute("Marks").Split('\t')[^1].Split(' ')[6..].Where(part => part is not ("M" or "C")).Select(Parse).ToList();
+        var numbers = chart.Attribute("Marks")!.Split('\t')[^1].Split(' ')[6..].Where(part => part is not ("M" or "C")).Select(Parse).ToList();
         numbers.Count.ShouldBe(2 + 4 * 6);
         var heights = numbers.Where((_, index) => index % 2 == 1).ToList();
         heights[..4].ShouldBe([1, 1, 1, 1]);
@@ -168,7 +168,7 @@ public class ChartTests
         var chart = await RenderAsync(Mark<BarMark<Item>>([.. Enumerable.Range(0, 7).Select(day => new Item(monday.AddDays(day), day + 1))]));
 
         // Assert
-        var places = chart.Attribute("XLabels").Split('\n').Select(line => line.Split('\t')).ToList();
+        var places = chart.Attribute("XLabels")!.Split('\n').Select(line => line.Split('\t')).ToList();
         places.Select(parts => parts[2]).ShouldBe(["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]);
         Parse(places[0][0]).ShouldBe(1 / 14.0, 0.0001);
         Parse(places[6][0]).ShouldBe(13 / 14.0, 0.0001);
@@ -215,8 +215,8 @@ public class ChartTests
         });
 
         // Assert
-        empty.Attributes.ShouldBe(new Dictionary<string, string> { ["Marks"] = "0" }, ignoreOrder: true);
-        withoutItems.Attributes.ShouldBe(new Dictionary<string, string> { ["Marks"] = "1" }, ignoreOrder: true);
+        empty.Attributes.ShouldBe(new Dictionary<string, string?> { ["Marks"] = "0" }, ignoreOrder: true);
+        withoutItems.Attributes.ShouldBe(new Dictionary<string, string?> { ["Marks"] = "1" }, ignoreOrder: true);
     }
 
     [Fact]
@@ -416,7 +416,7 @@ public class ChartTests
         await ClickAsync(app, host.Button("Add"));
 
         // Assert
-        host.Read(tree => tree.Single("Chart").Attributes["Marks"]).ShouldContain("M 0 1 L 0.5 0.5 L 1 0");
+        host.Read(tree => tree.Single("Chart").Attributes["Marks"])!.ShouldContain("M 0 1 L 0.5 0.5 L 1 0");
     }
 
     private static Task ClickAsync(WatchiousApp app, UiNode button)
@@ -426,12 +426,12 @@ public class ChartTests
 
     private static List<string> ColorsOf(RecordingHost host)
     {
-        return [.. host.Read(tree => tree.Single("Chart").Attributes["Marks"]).Split('\n')[1..].Select(line => line.Split('\t')[1])];
+        return [.. host.Read(tree => tree.Single("Chart").Attributes["Marks"])!.Split('\n')[1..].Select(line => line.Split('\t')[1])];
     }
 
     private static string TextsOf(UiNode chart, string labels, char separator = ',')
     {
-        return string.Join(separator, chart.Attribute(labels).Split('\n').Select(line => line.Split('\t')[2]));
+        return string.Join(separator, chart.Attribute(labels)!.Split('\n').Select(line => line.Split('\t')[2]));
     }
 
     private static double Parse(string number)

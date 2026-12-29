@@ -126,7 +126,7 @@ public class ScreenshotTests
     private static byte[] Encode(SKBitmap picture, SKPngEncoderFilterFlags filters)
     {
         using var pixels = picture.PeekPixels();
-        using var data = pixels.Encode(new SKPngEncoderOptions(filters, 6));
+        using var data = pixels.Encode(new SKPngEncoderOptions(filters, 6))!;
         var png = data.ToArray();
         ColorTypeOf(png).ShouldBe(6);
         return png;

@@ -111,6 +111,7 @@ internal sealed class FakePlay(IPurchasesUpdatedListener listener) : BillingClie
 
     public override void CreateBillingProgramReportingDetailsAsync(BillingProgramReportingDetailsParams p0, IBillingProgramReportingDetailsListener p1) => throw new NotSupportedException();
 
+    [Obsolete("Google's own is obsolete too.")]
     public override void CreateExternalOfferReportingDetailsAsync(IExternalOfferReportingDetailsListener p0) => throw new NotSupportedException();
 
     public override void GetBillingChoiceInfoAsync(GetBillingChoiceInfoParams p0, IBillingChoiceInfoResponseListener p1) => throw new NotSupportedException();
@@ -121,6 +122,7 @@ internal sealed class FakePlay(IPurchasesUpdatedListener listener) : BillingClie
 
     public override void IsBillingProgramAvailableAsync(int p0, IBillingProgramAvailabilityListener p1) => throw new NotSupportedException();
 
+    [Obsolete("Google's own is obsolete too.")]
     public override void IsExternalOfferAvailableAsync(IExternalOfferAvailabilityListener p0) => throw new NotSupportedException();
 
     public override void LaunchExternalLink(Activity p0, LaunchExternalLinkParams p1, ILaunchExternalLinkResponseListener p2) => throw new NotSupportedException();
@@ -129,6 +131,7 @@ internal sealed class FakePlay(IPurchasesUpdatedListener listener) : BillingClie
 
     public override void ShowBillingProgramInformationDialog(Activity p0, BillingProgramInformationDialogParams p1, IBillingProgramInformationDialogListener p2) => throw new NotSupportedException();
 
+    [Obsolete("Google's own is obsolete too.")]
     public override BillingResult ShowExternalOfferInformationDialog(Activity p0, IExternalOfferInformationDialogListener p1) => throw new NotSupportedException();
 
     public override BillingResult ShowInAppMessages(Activity p0, InAppMessageParams p1, IInAppMessageResponseListener p2) => throw new NotSupportedException();

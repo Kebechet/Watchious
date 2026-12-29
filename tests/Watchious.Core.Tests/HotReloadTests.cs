@@ -148,7 +148,7 @@ public class HotReloadTests
 
     private static List<string> Texts(RecordingHost host)
     {
-        return host.LastTree.Descendants().Where(node => node.Type == "Label").Select(node => node.Content).ToList();
+        return host.LastTree.Descendants().Where(node => node.Type == "Label").Select(node => node.Content!).ToList();
     }
 
     private sealed class ChangedPage : PageBase

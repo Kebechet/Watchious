@@ -39,7 +39,7 @@ public class ModalPagesTests
 
         // Assert
         Navigation(app).ModalStack.ShouldBe(["/parameters"]);
-        host.LastTree.Descendants().ShouldContain(node => node.Type == "Label" && node.Content.Contains('5'));
+        host.LastTree.Descendants().ShouldContain(node => node.Type == "Label" && node.Content!.Contains('5'));
     }
 
     [Fact]

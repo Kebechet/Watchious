@@ -1,7 +1,7 @@
 <VStack Spacing="8">
     <Label Style="TextStyle.Headline">Ready?</Label>
     <Label Style="TextStyle.Caption">5 km in the park</Label>
-    <Button Text="Start" Style="ButtonStyle.Filled" OnClick="() => _isRunning = true" />
+    <Button Text="@(_isRunning ? "Stop" : "Start")" Style="ButtonStyle.Filled" OnClick="() => _isRunning = !_isRunning" />
 </VStack>
 
 @code {
