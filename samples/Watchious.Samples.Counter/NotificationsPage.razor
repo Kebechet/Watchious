@@ -11,7 +11,10 @@
     <Button Text="Urgent in 10 s" OnClick="ScheduleUrgentAsync" />
     <Button Text="Chime" OnClick="ShowChimeAsync" />
     <Button Text="Cancel all" OnClick="CancelAllAsync" />
-    <Label Style="TextStyle.Caption">@status</Label>
+    @if (status.Length > 0)
+    {
+        <Label Style="TextStyle.Caption">@status</Label>
+    }
     @foreach (var notification in pending)
     {
         <Label Style="TextStyle.Caption">@notification.Title @(notification.NotifyTime?.ToString("ddd HH:mm:ss"))</Label>

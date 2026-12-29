@@ -47,13 +47,22 @@
         <Button Text="@(state == WorkoutSessionState.Paused ? "Resume" : "Pause")" OnClick="PauseOrResumeAsync" />
         <Button Text="End" OnClick="EndAsync" />
     }
-    <Label Style="TextStyle.Caption">@status</Label>
+    @if (status.Length > 0)
+    {
+        <Label Style="TextStyle.Caption">@status</Label>
+    }
     @foreach (var lap in laps.Reverse())
     {
         <Label @key="lap.Number">@Format(lap)</Label>
     }
-    <Label Style="TextStyle.Caption" IsPrivate="true">Last: @lastWorkout</Label>
-    <Label Style="TextStyle.Caption">@permissions</Label>
+    @if (lastWorkout.Length > 0)
+    {
+        <Label Style="TextStyle.Caption" IsPrivate="true">Last: @lastWorkout</Label>
+    }
+    @foreach (var permission in permissions)
+    {
+        <Label Style="TextStyle.Caption">@Format(permission)</Label>
+    }
 </List>
 
 @code {
@@ -76,7 +85,7 @@
     private IReadOnlyList<WorkoutLap> laps = [];
     private string status = "";
     private string lastWorkout = "";
-    private string permissions = "";
+    private IReadOnlyList<HealthPermissionStatusResult> permissions = [];
     private bool isOtherAppsWorkoutRunning;
     private int positionCount;
     private string position = "";
@@ -130,8 +139,7 @@
 
     private async Task ShowPermissionsAsync()
     {
-        var statuses = await Health.GetPermissionStatuses(Permissions);
-        permissions = string.Join(", ", statuses.Select(status => $"{status.Permission.HealthDataType}: {status.Status}"));
+        permissions = [.. await Health.GetPermissionStatuses(Permissions)];
     }
 
     public void Dispose()
@@ -294,6 +302,19 @@
             position = string.Create(CultureInfo.InvariantCulture, $"{location.Latitude:F5}, {location.Longitude:F5} ± {location.Accuracy:F0} m");
             StateHasChanged();
         });
+    }
+
+    private static string Format(HealthPermissionStatusResult permission)
+    {
+        var name = permission.Permission.HealthDataType == HealthDataType.HeartRate ? "Heart rate" : "Workouts";
+        return permission.Status switch
+        {
+            HealthPermissionStatus.Granted => $"{name}: allowed",
+            HealthPermissionStatus.Denied => $"{name}: not allowed",
+            HealthPermissionStatus.NotDetermined => $"{name}: not asked yet",
+            HealthPermissionStatus.Undisclosed => $"{name}: the watch doesn't tell",
+            _ => $"{name}: unknown",
+        };
     }
 
     private static string Format(WorkoutLap lap)

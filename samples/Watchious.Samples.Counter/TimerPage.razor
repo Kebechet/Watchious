@@ -42,7 +42,7 @@
     protected override void OnInitialized()
     {
         Title = "Timer";
-        nextHour = opened.AddHours(1).AddMinutes(-opened.Minute);
+        nextHour = opened.AddHours(1).AddMinutes(-opened.Minute).AddSeconds(-opened.Second);
         // Wear OS 5 and older leave an app on the dimmed screen only when it uses this service.
         _ = AmbientMode.IsAmbient;
     }

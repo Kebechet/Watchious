@@ -87,7 +87,7 @@ public sealed class SampleAudioTests : IDisposable
         recording.Interrupt();
 
         // Assert
-        await watch.WaitForAsync("Something else needed the microphone.", cancellationToken: TestContext.Current.CancellationToken);
+        await watch.WaitForAsync("The watch ended the recording.", cancellationToken: TestContext.Current.CancellationToken);
         await watch.WaitForAsync<Button>("Play 2 s", cancellationToken: TestContext.Current.CancellationToken);
         recording.Stops.ShouldBe(1);
     }

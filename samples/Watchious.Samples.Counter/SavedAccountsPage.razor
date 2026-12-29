@@ -37,7 +37,7 @@
 
     protected override async Task OnInitializedAsync()
     {
-        Title = "Saved accounts";
+        Title = "Accounts";
         AppleSignIn.CredentialRevoked += OnRevoked;
         name = await Storage.GetAsync(NameKey);
         var appleUser = await Storage.GetAsync(AppleUserKey);

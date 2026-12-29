@@ -20,8 +20,14 @@
     <Button Text="Send when reachable" OnClick="SendWhenReachableAsync" />
     <Button Text="Send a workout" OnClick="SendWorkoutAsync" />
     <Button Text="Transfer 1 MB" OnClick="TransferFileAsync" />
-    <Label Style="TextStyle.Caption">@status</Label>
-    <Label Style="TextStyle.Caption">Phone context: @phoneContext</Label>
+    @if (status.Length > 0)
+    {
+        <Label Style="TextStyle.Caption">@status</Label>
+    }
+    @if (phoneContext.Length > 0)
+    {
+        <Label Style="TextStyle.Caption">Phone context: @phoneContext</Label>
+    }
     @foreach (var line in received)
     {
         <Label>@line</Label>

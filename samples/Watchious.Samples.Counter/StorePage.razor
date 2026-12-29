@@ -47,6 +47,7 @@
     private Purchase? plus;
     private int coffees;
     private string plusText = "";
+    private string? awaitedProduct;
     private string status = "Asking the store …";
 
     protected override async Task OnInitializedAsync()
@@ -76,6 +77,7 @@
             // One plan at a time: Google Play sells the other one as a second subscription otherwise.
             var options = new PurchaseOptions { Replaces = product.IsSubscription ? plus : null };
             var result = await Billing.PurchaseAsync(product, options);
+            awaitedProduct = result.Status == PurchaseStatus.Pending ? product.Id : null;
             status = result.Status switch
             {
                 PurchaseStatus.Purchased => "Thank you!",
@@ -100,6 +102,12 @@
         plusText = plus is null ? "Not yours yet."
             : plus.ExpiresAt is null ? "It is yours."
             : $"It is yours, and {(plus.WillRenew == false ? "ends" : "renews")} on {plus.ExpiresAt.Value.LocalDateTime:d MMM}.";
+        if (purchases.Any(purchase => purchase.ProductId == awaitedProduct))
+        {
+            awaitedProduct = null;
+            status = "Thank you!";
+        }
+
         foreach (var purchase in purchases.Where(purchase => purchase.ProductId == Coffee))
         {
             await TakeCoffeeAsync(purchase);

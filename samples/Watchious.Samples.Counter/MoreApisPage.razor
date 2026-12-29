@@ -15,16 +15,28 @@
     <Label Style="TextStyle.Caption">Data: @FileSystem.AppDataDirectory</Label>
     <Label Style="TextStyle.Caption">Cache: @FileSystem.CacheDirectory</Label>
     <Toggle Text="Keep screen on" IsOn="isKeptOn" IsOnChanged="KeepScreenOn" />
-    <Label Style="TextStyle.Caption">@displayText</Label>
+    @if (displayText.Length > 0)
+    {
+        <Label Style="TextStyle.Caption">@displayText</Label>
+    }
     <Toggle Text="Count steps" IsOn="isCounting" IsOnChanged="CountStepsAsync" />
     <Label>Steps: @steps</Label>
-    <Label Style="TextStyle.Caption">@stepsText</Label>
+    @if (stepsText.Length > 0)
+    {
+        <Label Style="TextStyle.Caption">@stepsText</Label>
+    }
     <Button Text="Sync every 30 min" OnClick="() => ScheduleSync(new BackgroundTaskRequest(SyncTask.Id, TimeSpan.FromMinutes(30)) { Repeats = true })" />
     <Button Text="Sync in 1 min" OnClick="() => ScheduleSync(new BackgroundTaskRequest(SyncTask.Id, TimeSpan.FromMinutes(1)) { RequiresNetwork = true })" />
-    <Label Style="TextStyle.Caption">@syncText</Label>
+    @if (syncText.Length > 0)
+    {
+        <Label Style="TextStyle.Caption">@syncText</Label>
+    }
     <Label Style="TextStyle.Caption">Synced: @SyncTask.GetRuns(Preferences)</Label>
     <Button Text="Speak" OnClick="SpeakAsync" />
-    <Label Style="TextStyle.Caption">@speechText</Label>
+    @if (speechText.Length > 0)
+    {
+        <Label Style="TextStyle.Caption">@speechText</Label>
+    }
 </List>
 
 @code {
