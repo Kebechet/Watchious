@@ -5,6 +5,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.drawable.Icon;
+import android.os.Build;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -84,7 +85,7 @@ final class ComplicationAnswer {
         if (type == ComplicationType.RANGED_VALUE) {
             return new RangedValueComplicationData.Builder(0, 0, 1, description).setText(text).setMonochromaticImage(icon).setTapAction(tap).build();
         }
-        if (type == ComplicationType.GOAL_PROGRESS) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && type == ComplicationType.GOAL_PROGRESS) {
             return new GoalProgressComplicationData.Builder(0, 1, description).setText(text).setMonochromaticImage(icon).setTapAction(tap).build();
         }
         if (type == ComplicationType.MONOCHROMATIC_IMAGE) {
@@ -110,7 +111,7 @@ final class ComplicationAnswer {
                     (float) Math.min(Math.max(value, entry.from), entry.through), (float) entry.from, (float) entry.through, description)
                 .setText(text).setTitle(title).setMonochromaticImage(icon).setTapAction(tap).build();
         }
-        if (type == ComplicationType.GOAL_PROGRESS) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && type == ComplicationType.GOAL_PROGRESS) {
             double value = entry.value != null ? entry.value : 0;
             return new GoalProgressComplicationData.Builder((float) Math.max(value, 0), (float) entry.through, description)
                 .setText(text).setTitle(title).setMonochromaticImage(icon).setTapAction(tap).build();

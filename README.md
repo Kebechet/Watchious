@@ -4721,6 +4721,9 @@ replays the same files:
 They also check that a host reads each attribute on the control that sends it, by drawing the files (on Wear OS with
 Robolectric).
 
+`./gradlew lintRelease` in `platforms/WearOS` finds calls in the Wear OS code that Android 11 (Wear OS 3) doesn't have. The compiler lets
+them through, and on such a watch they crash.
+
 The C# tests also record what each page of the Counter sample and of the template's app sends, in `artifacts/sample-pages`. After them, both
 hosts can scroll through these pages with the largest text of the watch's settings and look for what a user couldn't read or touch:
 
