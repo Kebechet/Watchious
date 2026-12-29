@@ -477,6 +477,14 @@ jobs:
           path: ${{ runner.temp }}/watchos-golden/screenshots
           if-no-files-found: ignore
 
+      - name: Upload why the app didn't finish
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: watchos-host-unfinished
+          path: ${{ runner.temp }}/watchos-golden/unfinished
+          if-no-files-found: ignore
+
   # The SwiftUI host draws the sample's pages, which pack-test records, on the smallest watch with the largest text.
   test-watchos-pages:
     name: Test the sample's pages (macOS)
@@ -512,6 +520,14 @@ jobs:
         with:
           name: example-pictures-watchos
           path: ${{ runner.temp }}/watchos-pages/examples
+          if-no-files-found: ignore
+
+      - name: Upload why the app didn't finish
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: sample-pages-watchos-unfinished
+          path: ${{ runner.temp }}/watchos-pages/unfinished
           if-no-files-found: ignore
 
   # publish.yml puts it on GitHub Pages.

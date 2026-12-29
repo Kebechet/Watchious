@@ -4766,6 +4766,8 @@ The two hosts' tests also compare what they draw with the pictures in `tests/scr
 a large watch, and with the largest text of the watch's settings. A test that fails writes the new picture and one with the
 differences in red to `platforms/WearOS/host/build/screenshots`, or to `screenshots` in the script's work folder. In CI they
 are in the artifacts `wear-host-test-report` and `watchos-host-screenshots`, so a watchOS picture can be replaced without a Mac.
+When the watchOS app crashes or hangs while it draws, the log says at which file, and the crash report or what the app's threads do is in
+`unfinished` in the work folder, in CI in the artifact `watchos-host-unfinished` or, for the pages, `sample-pages-watchos-unfinished`.
 When a control should look different now, write the pictures again, look at them, and commit them:
 
 ```bash
