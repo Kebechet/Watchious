@@ -3929,6 +3929,12 @@ public sealed class PlanUpdates(IPlans plans) : IPhoneMessageHandler
     {
         await plans.SaveAsync(userInfo["plan"], cancellationToken);
     }
+
+    // The phone app's latest state, for what doesn't need every value on the way there.
+    public async Task OnApplicationContextChangedAsync(IReadOnlyDictionary<string, string> context, CancellationToken cancellationToken)
+    {
+        await plans.SetGoalAsync(context["goal"], cancellationToken);
+    }
 }
 ```
 
@@ -3936,12 +3942,14 @@ public sealed class PlanUpdates(IPlans plans) : IPhoneMessageHandler
 |---|---|---|
 | `SendMessageAsync`, `SendMessageWithReplyAsync` | Now, or the call fails | Phone → Wear OS starts the watch app for it. Phone → watchOS fails. Watch → iPhone starts the phone app in the background. Watch → Android gets lost |
 | `SendMessageWhenReachableAsync` | Once the phone is reachable, while the watch app still runs | As above |
-| `UpdateApplicationContextAsync` | Later, and only the newest one | Waits for the app's next start |
+| `UpdateApplicationContextAsync` | Later, and only the newest one | Phone → watch starts the watch app for it. Watch → phone waits for the phone app's next start |
 | `TransferUserInfoAsync` | Every one, in order, also later | Phone → watch starts the watch app for it |
 | `TransferFileAsync` | Every file, also later | As a user info |
 
 - **A user info that a handler couldn't handle comes again:** `OnUserInfoReceivedAsync` that throws gets the same one at the next
   start of the app. In an app without a handler, a user info waits for the first subscriber of `UserInfoReceived`.
+- **An application context goes to the handlers once**, and again at the next start if one of them throws. The watch keeps the
+  newest one: pages read it in `ReceivedApplicationContext`, also after a restart.
 - **Files** go to an `IPhoneFileHandler` (`AddPhoneFileHandler<T>()`) and the `FileReceived` event, by the same rules. The file
   is in the app's own folder then, and stays there until the app moves or deletes it:
 

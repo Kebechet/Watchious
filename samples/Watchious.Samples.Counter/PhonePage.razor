@@ -237,6 +237,7 @@
         _ = InvokeAsync(() =>
         {
             phoneContext = text;
+            ReadLog();
             StateHasChanged();
         });
     }

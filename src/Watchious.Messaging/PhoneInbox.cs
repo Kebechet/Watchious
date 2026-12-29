@@ -9,11 +9,14 @@ namespace Watchious.Messaging;
 internal sealed class PhoneInbox(IServiceProvider services, WatchEvents events, string folder)
 {
     public const string ListFileName = "inbox.json";
+    private const string ContextFileName = "context.json";
 
     private const char FileNameSeparator = '-';
 
     private readonly Lock _lock = new();
     private readonly JsonListFile<PhoneInboxItem> _list = new(Path.Combine(folder, ListFileName), PhoneInboxJsonContext.Default.ListPhoneInboxItem);
+    // The last application context that the handlers got: the only item, if any.
+    private readonly JsonListFile<PhoneInboxItem> _handledContext = new(Path.Combine(folder, ContextFileName), PhoneInboxJsonContext.Default.ListPhoneInboxItem);
     private readonly HashSet<string> _failedItems = [];
     private List<PhoneInboxItem>? _items;
     private Task _lastDelivery = Task.CompletedTask;
@@ -81,6 +84,16 @@ internal sealed class PhoneInbox(IServiceProvider services, WatchEvents events, 
         });
     }
 
+    // The watch gives the latest one at each start of the app, and the handlers get each one once. Completes as DeliverMessageAsync.
+    public Task DeliverContextAsync(IReadOnlyDictionary<string, string> context, Action raiseChanged)
+    {
+        return EnqueueAsync(async () =>
+        {
+            await HandleContextAsync(new Dictionary<string, string>(context));
+            raiseChanged();
+        });
+    }
+
     // Keeps the user info until the app has handled it, since the platform gives it only once. Returns false when it couldn't be
     // written; it is delivered all the same.
     public bool AddUserInfo(string id, IReadOnlyDictionary<string, string> values)
@@ -114,6 +127,35 @@ internal sealed class PhoneInbox(IServiceProvider services, WatchEvents events, 
     public Task DeliverItemsAsync()
     {
         return EnqueueAsync(DeliverWaitingItemsAsync);
+    }
+
+    private async Task HandleContextAsync(Dictionary<string, string> context)
+    {
+        if (!HasHandlers<IPhoneMessageHandler>())
+        {
+            return;
+        }
+
+        var handled = _handledContext.Load().FirstOrDefault()?.Values;
+        if (handled is not null && handled.Count == context.Count && !handled.Except(context).Any())
+        {
+            return;
+        }
+
+        var isHandled = await events.RunHandlersAsync<IPhoneMessageHandler>(
+            services,
+            HandlerTime,
+            $"{nameof(IPhoneMessageHandler)}.{nameof(IPhoneMessageHandler.OnApplicationContextChangedAsync)}",
+            (handler, cancellationToken) => handler.OnApplicationContextChangedAsync(context, cancellationToken));
+        if (isHandled)
+        {
+            Save(_handledContext, [new PhoneInboxItem("", context, null)]);
+        }
+    }
+
+    private bool HasHandlers<THandler>()
+    {
+        return services.GetRequiredService<IServiceProviderIsService>().IsService(typeof(THandler));
     }
 
     private async Task DeliverWaitingItemsAsync()
@@ -161,8 +203,7 @@ internal sealed class PhoneInbox(IServiceProvider services, WatchEvents events, 
         string eventName)
         where THandler : class
     {
-        var hasHandlers = services.GetRequiredService<IServiceProviderIsService>().IsService(typeof(THandler));
-        if (subscribers is null && !hasHandlers)
+        if (subscribers is null && !HasHandlers<THandler>())
         {
             return;
         }
@@ -216,9 +257,14 @@ internal sealed class PhoneInbox(IServiceProvider services, WatchEvents events, 
 
     private bool SaveItems()
     {
+        return Save(_list, _items!);
+    }
+
+    private bool Save(JsonListFile<PhoneInboxItem> file, List<PhoneInboxItem> items)
+    {
         try
         {
-            _list.Save(_items!);
+            file.Save(items);
             return true;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)

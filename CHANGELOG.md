@@ -184,6 +184,8 @@ Without the two labels the app has the name that `ApplicationTitle` in the proje
   keeps such records (https://github.com/Kebechet/Watchious/issues/138).
 - Phone messages that wait for the phone and reach a closed app, files and objects (https://github.com/Kebechet/Watchious/issues/152,
   https://github.com/Kebechet/Watchious/issues/156).
+- The phone app's latest state (`UpdateApplicationContextAsync`) reaches a closed watch app: `OnApplicationContextChangedAsync` of an
+  `IPhoneMessageHandler` (https://github.com/Kebechet/Watchious/issues/466).
 - Logs in logcat and Apple's unified log, through `ILogger` (https://github.com/Kebechet/Watchious/issues/93).
 - Databases, more of Apple's own frameworks, and a warning for iPhone APIs that an Apple Watch lacks (https://github.com/Kebechet/Watchious/issues/108).
   [An AI model with `IChatClient`](docs/ai.md) (https://github.com/Kebechet/Watchious/issues/160).

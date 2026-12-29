@@ -156,11 +156,11 @@ internal sealed partial class WatchConnectivityPhoneMessaging : IPhoneMessaging,
     }
 
     // watchOS may suspend the app once the host knows that what came is handled, so that comes last, whatever happens.
-    private async Task DeliverItemsAsync(long token)
+    private static async Task ReportHandledAsync(Task handling, long token)
     {
         try
         {
-            await _inbox.DeliverItemsAsync();
+            await handling;
         }
         finally
         {
@@ -195,7 +195,7 @@ internal sealed partial class WatchConnectivityPhoneMessaging : IPhoneMessaging,
                 current._inbox.AddUserInfo(Guid.NewGuid().ToString("N"), userInfo);
             }
 
-            _ = current.DeliverItemsAsync(token);
+            _ = ReportHandledAsync(current._inbox.DeliverItemsAsync(), token);
         }
         catch (Exception exception)
         {
@@ -216,7 +216,7 @@ internal sealed partial class WatchConnectivityPhoneMessaging : IPhoneMessaging,
             File.Move(receivedPath, ownPath);
             var metadata = MessageJson.Decode(new ReadOnlySpan<byte>(metadataJson, NativeLength(metadataJson))) ?? [];
             current._inbox.AddFile(Guid.NewGuid().ToString("N"), ownPath, metadata);
-            _ = current.DeliverItemsAsync(token);
+            _ = ReportHandledAsync(current._inbox.DeliverItemsAsync(), token);
         }
         catch (Exception exception)
         {
@@ -317,23 +317,28 @@ internal sealed partial class WatchConnectivityPhoneMessaging : IPhoneMessaging,
     }
 
     [UnmanagedCallersOnly]
-    private static unsafe void OnApplicationContext(byte* json)
+    private static unsafe void OnApplicationContext(long token, byte* json)
     {
         try
         {
-            var current = _current;
+            var current = _current!;
             var context = MessageJson.Decode(new ReadOnlySpan<byte>(json, NativeLength(json)));
-            if (current is null || context is null)
+            if (context is null)
             {
+                Handled(token);
                 return;
             }
 
             current._receivedApplicationContext = context;
-            current._events.Raise(current.ApplicationContextChanged, current, nameof(ApplicationContextChanged));
+            var delivery = current._inbox.DeliverContextAsync(
+                context,
+                () => current._events.Raise(current.ApplicationContextChanged, current, nameof(ApplicationContextChanged)));
+            _ = ReportHandledAsync(delivery, token);
         }
         catch (Exception exception)
         {
             _current?._logger.LogError(exception, "A WatchConnectivity callback threw.");
+            Handled(token);
         }
     }
 
@@ -347,7 +352,7 @@ internal sealed partial class WatchConnectivityPhoneMessaging : IPhoneMessaging,
         delegate* unmanaged<byte*, void> onActivated,
         delegate* unmanaged<long, byte*, void> onMessage,
         delegate* unmanaged<long, byte*, byte*, void> onReply,
-        delegate* unmanaged<byte*, void> onApplicationContext,
+        delegate* unmanaged<long, byte*, void> onApplicationContext,
         delegate* unmanaged<long, byte*, void> onUserInfo,
         delegate* unmanaged<int, void> onReachability);
 
@@ -370,7 +375,7 @@ internal sealed partial class WatchConnectivityPhoneMessaging : IPhoneMessaging,
     [LibraryImport("__Internal", EntryPoint = "watchious_messaging_transfer_user_info", StringMarshalling = StringMarshalling.Utf8)]
     private static partial void TransferUserInfo(string json);
 
-    // The token of a user info or a file.
+    // The token of a user info, a file or an application context.
     [LibraryImport("__Internal", EntryPoint = "watchious_messaging_handled")]
     private static partial void Handled(long token);
 
