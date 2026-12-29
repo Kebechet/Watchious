@@ -52,16 +52,23 @@ window.watchiousIcons = (() => {
     }
 
     // An icon that has a name of the platform's own (an SF Symbol or a Material icon), one of the shared icons, or neither: null. The
-    // platform's own name wins, as on the watch; an SF Symbol can't be drawn here, so its name shows.
-    function glyph(platform, { ownName, icon }) {
+    // platform's own name wins, as on the watch. An SF Symbol can't be drawn here: the Material icon or the shared one that the control names
+    // too stands in for it, else its name.
+    function glyph(platform, { appleSymbol, materialIcon, icon }) {
+        const symbol = platform === "watchos" ? appleSymbol : null;
+        if (symbol && !materialIcon && !icon) {
+            const name = document.createElement("span");
+            name.className = "icon symbol-name";
+            name.textContent = symbol;
+            return name;
+        }
+        const ownName = platform === "wearos" || symbol ? materialIcon : null;
         if (!ownName && !icon) {
             return null;
         }
         const element = document.createElement("span");
-        if (ownName && platform === "watchos") {
-            element.className = "icon symbol-name";
-            element.textContent = ownName;
-            return element;
+        if (symbol) {
+            element.title = symbol;
         }
         element.className = "icon material-icon";
         const name = nameOf({ ownName, icon });

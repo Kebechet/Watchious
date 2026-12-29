@@ -279,15 +279,35 @@ main {
     transform: scaleX(var(--flip));
 }
 
-/* At the left in every language: Wear OS goes back on a swipe to the right. */
-.wearos .back-button {
+/* At the left in every language: Wear OS goes back on a swipe to the right. In the case around the screen, which it covers nothing of. */
+.watch-case > .back-button {
+    --angle: 0deg;
     top: 50%;
-    left: 4px;
-    transform: translateY(-50%);
-    width: 22px;
+    left: 50%;
+    width: 14px;
     height: 44px;
-    border-radius: 11px;
-    background: #ffffff22;
+    padding: 0;
+    border-radius: 7px;
+    background: #4a4a54;
+    transform: translate(-50%, -50%) rotate(var(--angle)) translateX(calc(var(--screen-width) / -2 - 7px));
+}
+
+.watch-case > .back-button:hover {
+    background: #6a6a76;
+}
+
+/* Below the watch's third extra button. */
+.watch:has(> .hardware-buttons > .stem3:not([hidden])) > .watch-case > .back-button {
+    margin-top: 44px;
+}
+
+.watch.round:has(> .hardware-buttons > .stem3:not([hidden])) > .watch-case > .back-button {
+    --angle: -24deg;
+    margin-top: 0;
+}
+
+.in-background > .watch-case {
+    display: none;
 }
 
 /* The page's tabs, one of which is shown (preview.js, turnTabs), and the dots that tell which one. */
@@ -642,13 +662,6 @@ foreignObject {
     user-select: none;
 }
 
-/* The others keep their width, as this one can be narrower. */
-.hstack > .horizontal-scroll {
-    width: auto;
-    min-width: 0;
-    flex-shrink: 1000;
-}
-
 .horizontal-scroll > .hstack {
     --padding-left: inherit;
     --padding-top: inherit;
@@ -677,6 +690,8 @@ foreignObject {
 /* Its children lie on each other. */
 .zstack {
     display: grid;
+    /* No wider than there is space, whatever a picture in it wants. */
+    grid-template-columns: minmax(0, auto);
     justify-items: center;
     align-items: center;
 }
@@ -738,7 +753,7 @@ foreignObject {
 
 /* Nothing else does. */
 :is(.page, .slot, .scroll-view, .list, .vstack, .view-that-fits) > :not(.adapting),
-:is(.scroll-view, .list) .adapting {
+:is(.scroll-view, .list) .adapting:not(.hstack > *) {
     flex-shrink: 0 !important;
 }
 
@@ -768,6 +783,20 @@ foreignObject {
 
 .view-that-fits > .not-fitting {
     display: none !important;
+}
+
+/* A row's children share its width as on the watch (HStackLayout.kt): each gets what it wants, but at most an equal part of what those that
+   want less leave. */
+.watch .shares-row {
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
+    max-width: max-content;
+}
+
+/* Which takes the rest. */
+.hstack:has(> .spacer) > .shares-row {
+    flex-grow: 1000;
 }
 
 /* Only while showWhatFits measures: all the space there is, and the size a child wants. */
