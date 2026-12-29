@@ -287,6 +287,8 @@ Without the two labels the app has the name that `ApplicationTitle` in the proje
 - Wear OS: a workout that was ended right after its start could run on (https://github.com/Kebechet/Watchious/issues/434).
 - Wear OS: the wheel of a `Picker` could show another option than `SelectedIndex`: one that the page had refused, or, with five or six
   options, the one before the page's. The preview kept a refused option too (https://github.com/Kebechet/Watchious/issues/442).
+- Wear OS: the line of a circular `ProgressView` was so thick on large screens that a text such as "100%" didn't fit into it
+  (https://github.com/Kebechet/Watchious/issues/458).
 - Apple Watch: `IConnectivity` said that there is no network (https://github.com/Kebechet/Watchious/issues/51), an `HttpClient` from
   `AddHttpClient` had none (https://github.com/Kebechet/Watchious/issues/336), the text typed into a `TextField` was lost
   (https://github.com/Kebechet/Watchious/issues/233), and with .NET SDK 11 every `net10.0-watchos` build failed
