@@ -8,6 +8,7 @@ import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasProgressBarRangeInfo
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.isHeading
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -84,6 +85,62 @@ internal class AccessibilityTest {
         compose.onNodeWithContentDescription("72 beats per minute").assertExists()
         compose.onNodeWithText("72").assertDoesNotExist()
         compose.onNodeWithText("bpm").assertDoesNotExist()
+    }
+
+    @Test
+    fun hintOfAStack_followsWhatIsInIt() {
+        show(
+            node(
+                "VStack",
+                control("HStack", "tapped", "Hint" to "Starts it again", "AutomationId" to "tapped").having(
+                    node("Label", text("Squats")),
+                    node("VStack", node("Label", text("3 sets")), node("Label", text("secret"), "IsAccessibilityHidden" to "true"), node("Label", text("gone"), "IsVisible" to "false")),
+                    node("Label", text("loading"), "IsPlaceholder" to "true"),
+                    node("Image", "Source" to "squat.png", "Description" to "A squat"),
+                ),
+                node("LabeledContent", node("Label", text("3 km")), "Text" to "Distance", "Hint" to "Of today", "AutomationId" to "distance"),
+            ),
+        )
+
+        compose.onNodeWithTag("tapped").assertContentDescriptionEquals("Squats, 3 sets, A squat, Starts it again")
+        compose.onNodeWithTag("distance").assertContentDescriptionEquals("Distance, 3 km, Of today")
+        compose.onNodeWithText("Squats").assertDoesNotExist()
+        compose.onNodeWithTag("tapped").performTouchInput { click() }
+
+        compose.runOnIdle { assertEquals(listOf("tapped=null"), sent) }
+    }
+
+    @Test
+    fun hintOfAStackWithMoreThanTexts_leavesThemTheirOwnWords() {
+        show(
+            node(
+                "VStack",
+                node("HStack", node("Label", text("Goal")), node("ProgressView", "Value" to "0.5"), "Hint" to "Of today", "AutomationId" to "progress"),
+                control("HStack", "tapped", "Hint" to "Opens it", "AutomationId" to "tapped").having(node("Label", text("Rest")), node("ProgressView", "Value" to "0.25")),
+                node("ViewThatFits", node("Label", text("Monday")), node("Label", text("Mon")), "Hint" to "Of today", "AutomationId" to "fitting"),
+                node("HStack", node("Label", text("Sets")), control("Button", "click", "Text" to "Add"), "Hint" to "Of today", "AutomationId" to "button"),
+                node("HStack", node("Label", text("Rounds")), control("Label", "tapped").having(text("More")), "Hint" to "Of today", "AutomationId" to "label"),
+                control("HStack", "tapped", "Hint" to "Opens it", "AutomationId" to "both").having(node("Label", text("Run")), control("Button", "click", "Text" to "Stop")),
+                node("HStack", node("Label", "TimerStart" to "0", "AutomationId" to "clock"), "Hint" to "Of today", "AutomationId" to "timer"),
+            ),
+        )
+
+        compose.onNodeWithTag("progress").assertContentDescriptionEquals("Of today")
+        compose.onNodeWithText("Goal").assertExists()
+        compose.onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo(0.5f, 0f..1f))).assertExists()
+        compose.onNodeWithTag("tapped").assertContentDescriptionEquals("Rest, Opens it")
+        compose.onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo(0.25f, 0f..1f))).assertExists()
+        compose.onNodeWithTag("fitting").assertContentDescriptionEquals("Of today")
+        compose.onNodeWithText("Monday").assertExists()
+        compose.onNodeWithTag("button").assertContentDescriptionEquals("Of today")
+        compose.onNodeWithText("Sets").assertExists()
+        compose.onNodeWithText("Add").assertExists()
+        compose.onNodeWithTag("label").assertContentDescriptionEquals("Of today")
+        compose.onNodeWithText("Rounds").assertExists()
+        compose.onNodeWithTag("both").assertContentDescriptionEquals("Run, Stop, Opens it")
+        compose.onNodeWithText("Stop").assertExists()
+        compose.onNodeWithTag("timer").assertContentDescriptionEquals("Of today")
+        compose.onNodeWithTag("clock").assertExists()
     }
 
     @Test
@@ -204,6 +261,8 @@ internal class AccessibilityTest {
 
     private fun control(type: String, event: String, vararg attributes: Pair<String, String>) =
         node(type, *attributes).also { it.events[event] = 1L }
+
+    private fun UiNode.having(vararg parts: UiNode) = also { it.children += parts }
 
     private fun UiNode.with(vararg values: Pair<String, String>) = also { it.attributes.putAll(values) }
 }

@@ -66,4 +66,106 @@ public class PickerTests
         page.Evaluate($"{PickersOfTheScreen}.map((node) => node.element.text.textContent + ':' + node.element.setting.textContent).join()")
             .ShouldBe("Units:Miles,Miles:,Colored:Miles,Reps:12,Loading:Kilometers");
     }
+
+    // A page can refuse an option, or answer slower than the user turns.
+    [Theory]
+    [InlineData("wearos")]
+    [InlineData("watchos")]
+    public void Preview_ShowsThePagesOptionAfterARest(string platform)
+    {
+        // Arrange
+        using var page = OpenWheel(platform);
+
+        // Act
+        var turned = page.Evaluate("turn(1)");
+        var answered = page.Evaluate("answer(0)");
+        var rested = page.Evaluate("rest()");
+        var chosen = page.Evaluate("choose(2)");
+        var restedAgain = page.Evaluate("rest()");
+        var ofThePage = page.Evaluate("answer(2)");
+
+        // Assert
+        new[] { turned, answered, rested, chosen, restedAgain, ofThePage }.ShouldBe(["1", "1", "0", "2", "0", "2"]);
+        page.Evaluate("sent.join()").ShouldBe("selected=1,selected=2");
+    }
+
+    [Fact]
+    public void Preview_ShowsThePagesOptionOfOtherItemsAtOnce()
+    {
+        // Arrange
+        using var page = OpenWheel("wearos");
+        page.Evaluate("turn(1)");
+
+        // Act
+        var shown = page.Evaluate("wheel.attributes.set('Items', 'One\\nTwo\\nThree\\nFour'); answer(3)");
+
+        // Assert
+        shown.ShouldBe("3");
+    }
+
+    [Fact]
+    public void Preview_ShowsThePagesDurationAfterARest()
+    {
+        // Arrange
+        using var page = PreviewPage.OpenGolden("wearos", "date-pickers", steps: 1);
+        page.Evaluate($$"""
+            {{Rests}}
+            window.pause = [...nodes.values()].find((node) => attribute(node, 'Text') === 'Pause');
+            const [, minutes, seconds] = pause.element.parts;
+            const shown = () => `${minutes.selectedIndex}:${seconds.selectedIndex}`;
+            'ready'
+            """);
+
+        // Act
+        var chosen = page.Evaluate("minutes.selectedIndex = 4; minutes.onchange(); shown()");
+        var answered = page.Evaluate("render(pause); shown()");
+        var rested = page.Evaluate("rest()");
+
+        // Assert
+        (chosen, answered, rested).ShouldBe(("4:30", "4:30", "1:30"));
+        page.Evaluate("sent.join()").ShouldBe("selected=270");
+    }
+
+    // Lets the test end the rest itself.
+    private const string Rests = """
+        window.rests = new Map();
+        window.setTimeout = (callback) => { rests.set(rests.size + 1, callback); return rests.size; };
+        window.clearTimeout = (id) => { if (rests.has(id)) { rests.set(id, () => {}); } };
+        window.sent = [];
+        send = (node, name, value) => sent.push(`${name}=${value}`);
+        function rest() {
+            const due = [...rests.values()];
+            rests.clear();
+            due.forEach((callback) => callback());
+            return shown();
+        }
+        """;
+
+    private static PreviewPage OpenWheel(string platform)
+    {
+        var page = PreviewPage.OpenGolden(platform, "pickers", steps: 1);
+        page.Evaluate($$"""
+            {{Rests}}
+            window.wheel = {{PickersOfTheScreen}}.find((node) => !isPickerRow(node));
+            wheel.attributes.set('SelectedIndex', '0');
+            render(wheel);
+            const shown = () => String(wheel.element.select.selectedIndex);
+            function turn(notches) {
+                turnControl(wheel, { deltaMode: WheelEvent.DOM_DELTA_PIXEL, deltaY: notches * 100, preventDefault() {} });
+                return shown();
+            }
+            function choose(index) {
+                wheel.element.select.selectedIndex = index;
+                wheel.element.select.onchange();
+                return shown();
+            }
+            function answer(index) {
+                wheel.attributes.set('SelectedIndex', String(index));
+                render(wheel);
+                return shown();
+            }
+            'ready'
+            """);
+        return page;
+    }
 }

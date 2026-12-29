@@ -17,11 +17,13 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -46,7 +48,8 @@ import androidx.wear.compose.material3.Dialog
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Picker
 import androidx.wear.compose.material3.PickerDefaults
-import androidx.wear.compose.material3.rememberPickerState
+import androidx.wear.compose.material3.PickerState
+import kotlinx.coroutines.delay
 
 private val WHEEL_WIDTH = 120.dp
 private val WHEEL_HEIGHT = 100.dp
@@ -188,16 +191,25 @@ private fun optionsPage(title: String, items: List<String>, selectedIndex: Int):
 
 @Composable
 private fun Wheel(node: UiNode, items: List<String>, selectedIndex: Int, dispatch: EventDispatch, modifier: Modifier) {
-    val state = rememberPickerState(
-        initialNumberOfOptions = items.size,
-        initiallySelectedIndex = selectedIndex,
-        shouldRepeatOptions = false,
-    )
+    // Not rememberPickerState, which makes a new one for each index that C# sends, also for the answer to a turn.
+    val state = remember(items.size) { PickerState(items.size, selectedIndex, shouldRepeatOptions = false) }
     val group = LocalPickerGroup.current
-    LaunchedEffect(items.size) { state.numberOfOptions = items.size }
-    LaunchedEffect(selectedIndex) {
-        if (!state.isScrollInProgress && state.selectedOptionIndex != selectedIndex) {
-            state.scrollToOption(selectedIndex)
+    // While the user turns, C#'s answers to earlier turns arrive after newer ones, and would turn the wheel back. So it keeps its own option
+    // until the user has rested for a moment, then shows C#'s, which is another one when the page changed or refused it.
+    var turnCount by remember { mutableIntStateOf(0) }
+    var isTurning by remember { mutableStateOf(false) }
+    // What C# has, or was told last.
+    var knownIndex by remember { mutableStateOf<Int?>(null) }
+    LaunchedEffect(turnCount) {
+        delay(500)
+        isTurning = false
+    }
+    LaunchedEffect(state, selectedIndex, isTurning) {
+        if (!isTurning) {
+            knownIndex = node.attribute("SelectedIndex")?.toIntOrNull()
+            if (!state.isScrollInProgress) {
+                state.placeAt(selectedIndex)
+            }
         }
     }
     // Reported once the wheel settles: while it turns, the selected option passes every option on the way, and
@@ -211,7 +223,10 @@ private fun Wheel(node: UiNode, items: List<String>, selectedIndex: Int, dispatc
                     hasTurned = true
                 } else if (hasTurned) {
                     hasTurned = false
-                    if (index != node.attribute("SelectedIndex")?.toIntOrNull()) {
+                    if (index != knownIndex) {
+                        knownIndex = index
+                        isTurning = true
+                        turnCount++
                         node.dispatch("selected", index.toString(), dispatch)
                     }
                 }
@@ -250,6 +265,15 @@ private fun Wheel(node: UiNode, items: List<String>, selectedIndex: Int, dispatc
         ) { optionIndex ->
             WatchText(items[optionIndex], color = textColor, style = optionStyle)
         }
+    }
+}
+
+// The wheel makes the room before its first option and after its last one only while they are on the screen, and only in the frame after. So
+// a jump from far away that ends near one of them ends at another option, until the room is there. In its place already, it doesn't move.
+private suspend fun PickerState.placeAt(option: Int) {
+    repeat(3) {
+        scrollToOption(option)
+        withFrameNanos {}
     }
 }
 
