@@ -7,8 +7,6 @@ namespace Watchious.Core.Tests;
 // link-watch-app.sh, with stand-ins for the Mac's tools that write down what they are called with.
 public sealed class LinkWatchAppTests : IDisposable
 {
-    private const string GitBash = @"C:\Program Files\Git\bin\bash.exe";
-
     // Of any other content the relabelling tool changes nothing, so a test can tell the libraries apart.
     private const string One = "one";
     private const string Two = "two";
@@ -19,7 +17,7 @@ public sealed class LinkWatchAppTests : IDisposable
 
     public LinkWatchAppTests()
     {
-        Assert.SkipWhen(OperatingSystem.IsWindows() && !File.Exists(GitBash), "The script needs Git's bash on Windows.");
+        ScriptStart.SkipWithoutBash();
         Write("host/host.c", "");
         Write("host/Watchious.h", "");
         Write("host/Host.swift", "");
@@ -222,12 +220,7 @@ public sealed class LinkWatchAppTests : IDisposable
     // What the last call of swiftc got, with a space before and after each argument.
     private async Task<string> LinkAsync()
     {
-        var start = new ProcessStartInfo(OperatingSystem.IsWindows() ? GitBash : "bash", [$"{Tools}/link-watch-app.sh"])
-        {
-            RedirectStandardError = true,
-            RedirectStandardOutput = true,
-        };
-        start.Environment["PATH"] = $"{_folder}/tools{Path.PathSeparator}{start.Environment["PATH"]}";
+        var start = ScriptStart.Create($"{Tools}/link-watch-app.sh", $"{_folder}/tools");
         start.Environment["STAND_IN"] = _folder;
         start.Environment["WATCHIOUS_SDK_NAME"] = "watchos";
         start.Environment["WATCHIOUS_MIN_OS"] = "27.0";
