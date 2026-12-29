@@ -304,6 +304,8 @@ Without the two labels the app has the name that `ApplicationTitle` in the proje
 - The preview: the children of an `HStack` share its width as on the watch, so a short text beside a long one stays on its line and a large
   picture shrinks. On Wear OS its back button is beside the screen instead of over the page, and a control's `MaterialIcon` or `Icon` stands
   in for an `AppleSymbol`, which was written out (https://github.com/Kebechet/Watchious/issues/464).
+- The preview's Apple Watches have the sizes of the real ones: SwiftUI has other buttons, rows, rings and distances on each watch, and the
+  preview had one size for all of them, so a page could fit there and not on the watch (https://github.com/Kebechet/Watchious/issues/468).
 - An app that started slowly, as in a simulator on a busy Mac, ran on without the inspector that it was started with
   (https://github.com/Kebechet/Watchious/issues/422).
 - A Debug build for Wear OS could end with "Java ran out of memory" (XA5213) once the app had a few more libraries

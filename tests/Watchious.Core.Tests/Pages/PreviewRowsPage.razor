@@ -20,3 +20,16 @@
     <Label MinimumWidthRequest="40">At least</Label>
     <Image Source="lake" HeightRequest="30" Description="Lake" />
 </HStack>
+<HStack>
+    <IconButton Icon="Icon.Play" Description="Play" />
+    <IconButton Icon="Icon.Stop" Description="Stop" HeightRequest="30" />
+    <Button Text="Plain" Style="ButtonStyle.Plain" />
+    <Button Text="Sized" WidthRequest="40" />
+    <Toggle Text="Sound" IsOnChanged="@(_ => { })" />
+</HStack>
+<ScrollView Orientation="ScrollOrientation.Horizontal">
+    <HStack>
+        <Button Text="As wide as it wants" />
+        <IconButton Icon="Icon.Play" Description="Play" />
+    </HStack>
+</ScrollView>
