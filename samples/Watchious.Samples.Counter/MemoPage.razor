@@ -20,7 +20,7 @@
         }
         else
         {
-            <Button Text="Record" OnClick="RecordAsync" />
+            <Button Text="Record" IsEnabled="!isSaving" OnClick="RecordAsync" />
             @if (memo is not null)
             {
                 <Button Text="@($"Play {memo.Duration:F0} s")" OnClick="PlayAsync" />
@@ -33,6 +33,7 @@
     private IAudioRecorder? recorder;
     private IAudioPlayer? memo;
     private DateTimeOffset? since;
+    private bool isSaving;
     private string status = "";
 
     private string MemoFile => Path.Combine(FileSystem.AppDataDirectory, "memo.m4a");
@@ -76,11 +77,19 @@
     private async Task StopAsync()
     {
         since = null;
-        var recording = await recorder!.StopAsync();
-        memo?.Dispose();
-        memo = null;
-        File.Move(recording.GetFilePath(), MemoFile, overwrite: true);
-        await LoadAsync();
+        isSaving = true;
+        try
+        {
+            var recording = await recorder!.StopAsync();
+            memo?.Dispose();
+            memo = null;
+            File.Move(recording.GetFilePath(), MemoFile, overwrite: true);
+            await LoadAsync();
+        }
+        finally
+        {
+            isSaving = false;
+        }
     }
 
     private async Task LoadAsync()

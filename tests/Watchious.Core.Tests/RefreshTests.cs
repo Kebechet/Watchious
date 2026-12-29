@@ -26,6 +26,8 @@ public class RefreshTests
         var refreshesWhileLoading = list.GetAttribute("Refreshes");
         loads.Task.SetResult();
         await pull;
+        // The pull itself has already ended when the handler took longer than a test's action waits.
+        await watch.WaitUntilAsync(() => list.GetAttribute("IsRefreshing") is null, TestContext.Current.CancellationToken);
 
         // Assert
         refreshesWhileLoading.ShouldBeNull();

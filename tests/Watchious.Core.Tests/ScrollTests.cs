@@ -261,7 +261,7 @@ public class ScrollTests
         await watch.Find<Button>(button).TapAsync();
 
         // Assert
-        watch.Find<Label>("Arrived");
+        await watch.WaitForAsync<Label>("Arrived", cancellationToken: TestContext.Current.CancellationToken);
         watch.Find<Card>(message);
     }
 
