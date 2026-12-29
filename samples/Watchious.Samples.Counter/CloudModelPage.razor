@@ -4,6 +4,7 @@
 @inherits PageBase
 @implements IDisposable
 @inject IPrivateCloudCompute Cloud
+@inject IBattery Battery
 
 @* Apple's own model, without a server of the app's. On a real watch it needs an entitlement that Apple gives (docs/ai.md). *@
 <List>
@@ -38,7 +39,8 @@
         Title = "Apple's model";
         if (Cloud.IsAvailable)
         {
-            chat = Cloud.CreateChatClient();
+            chat = Cloud.CreateChatClient().AsBuilder().UseFunctionInvocation().Build();
+            options.Tools = [AIFunctionFactory.Create(GetBattery, "get_battery", "How full the battery of the user's watch is.")];
             ReadQuota();
             return;
         }
@@ -74,6 +76,12 @@
         {
             await foreach (var update in chat.GetStreamingResponseAsync([.. conversation, asked], options, closed.Token))
             {
+                // What the model says before it calls a function is a message of its own.
+                if (updates.Count > 0 && update.MessageId != updates[^1].MessageId)
+                {
+                    answer = "";
+                }
+
                 updates.Add(update);
                 answer += update.Text;
                 StateHasChanged();
@@ -99,6 +107,8 @@
             isAnswering = false;
         }
     }
+
+    private string GetBattery() => Battery.ChargeLevel is null ? "unknown" : $"{Battery.ChargeLevel.Value:P0}";
 
     private void ReadQuota()
     {

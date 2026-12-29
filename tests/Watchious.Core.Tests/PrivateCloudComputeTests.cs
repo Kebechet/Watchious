@@ -128,7 +128,7 @@ public sealed class PrivateCloudComputeTests
         // Assert
         var request = _backend.Request.ShouldNotBeNull();
         request.Instructions.ShouldBe("Be short.\nBe kind.\nAnswer in Slovak.");
-        request.History.ShouldBe([new ModelTurn(true, "Where am I?"), new ModelTurn(false, "In Žilina.")]);
+        request.History.ShouldBe([new ModelTurn(ModelTurnKind.User, "Where am I?"), new ModelTurn(ModelTurnKind.Answer, "In Žilina.")]);
         request.Prompt.ShouldBe("And now?");
         request.Temperature.ShouldBe(0.5);
         request.MaximumTokens.ShouldBe(40);
@@ -160,21 +160,20 @@ public sealed class PrivateCloudComputeTests
         using var chat = _cloud.CreateChatClient();
         ChatMessage hello = new(ChatRole.User, "Hello");
         ChatMessage picture = new(ChatRole.User, [new TextContent("What is this?"), new DataContent(new byte[] { 1 }, "image/png")]);
-        ChatMessage result = new(ChatRole.Tool, [new FunctionResultContent("1", "80 %")]);
-        var tools = new ChatOptions { Tools = [AIFunctionFactory.Create(() => "80 %", "get_battery")] };
+        var tools = new ChatOptions { Tools = [new HostedWebSearchTool()] };
         var json = new ChatOptions { ResponseFormat = ChatResponseFormat.Json };
 
         // Act
-        Action askWithTools = () => chat.GetStreamingResponseAsync([hello], tools);
+        Action askWithToolsOfAServer = () => chat.GetStreamingResponseAsync([hello], tools);
         Action askForJson = () => chat.GetStreamingResponseAsync([hello], json);
         Action askAboutPicture = () => chat.GetStreamingResponseAsync([picture]);
-        Action askWithResult = () => chat.GetStreamingResponseAsync([hello, result]);
+        Action askWithTextOfATool = () => chat.GetStreamingResponseAsync([hello, new ChatMessage(ChatRole.Tool, "80 %")]);
 
         // Assert
-        askWithTools.ShouldThrow<NotSupportedException>().Message.ShouldContain("ChatOptions.Tools");
+        askWithToolsOfAServer.ShouldThrow<NotSupportedException>().Message.ShouldContain("HostedWebSearchTool");
         askForJson.ShouldThrow<NotSupportedException>().Message.ShouldContain("ChatOptions.ResponseFormat");
         askAboutPicture.ShouldThrow<NotSupportedException>().Message.ShouldContain("DataContent");
-        askWithResult.ShouldThrow<NotSupportedException>().Message.ShouldContain("tool");
+        askWithTextOfATool.ShouldThrow<NotSupportedException>().Message.ShouldContain("tool");
     }
 
     [Fact]
@@ -190,6 +189,166 @@ public sealed class PrivateCloudComputeTests
         // Assert
         askNothing.ShouldThrow<ArgumentException>();
         askAfterAnswer.ShouldThrow<ArgumentException>();
+    }
+
+    [Fact]
+    public async Task Function_IsCalledAndItsResultGoesToTheModel()
+    {
+        // Arrange
+        _backend.Answers =
+        [
+            new("Let me see."),
+            new("Let me see.")
+            {
+                Usage = Usage,
+                Calls = [new ModelCall("a1", "get_battery", """{"watch":"mine"}"""), new ModelCall("a2", "get_name", "{}")],
+                Thoughts = [new ModelThought("Hm.", "c2ln"), new ModelThought("", null)],
+            },
+        ];
+        _backend.AnswersAfterCalls = [new("80 %, "), new("80 %, Sam.") { Usage = Usage }];
+        var asked = new List<string>();
+        var getBattery = (string watch) =>
+        {
+            asked.Add(watch);
+            return new BatteryAnswer(80);
+        };
+        using var chat = _cloud.CreateChatClient().AsBuilder().UseFunctionInvocation().Build();
+        var options = new ChatOptions
+        {
+            Tools = [AIFunctionFactory.Create(getBattery, "get_battery", "How full it is."), AIFunctionFactory.Create(() => "Sam", "get_name")],
+        };
+
+        // Act
+        var response = await chat.GetStreamingResponseAsync("Battery?", options, TestContext.Current.CancellationToken)
+            .ToChatResponseAsync(TestContext.Current.CancellationToken);
+
+        // Assert
+        asked.ShouldBe(["mine"]);
+        response.Messages[^1].Text.ShouldBe("80 %, Sam.");
+        response.FinishReason.ShouldBe(ChatFinishReason.Stop);
+        var request = _backend.Request.ShouldNotBeNull();
+        request.Prompt.ShouldBeNull();
+        request.Tools.ShouldNotBeNull().Select(tool => (tool.Name, tool.Description)).ShouldBe([("get_battery", "How full it is."), ("get_name", "")]);
+        request.History.ShouldBe(
+        [
+            new ModelTurn(ModelTurnKind.User, "Battery?"),
+            new ModelTurn(ModelTurnKind.Thought, "Hm.") { Signature = "c2ln" },
+            new ModelTurn(ModelTurnKind.Thought, ""),
+            new ModelTurn(ModelTurnKind.Answer, "Let me see."),
+            new ModelTurn(ModelTurnKind.Call, """{"watch":"mine"}""") { CallId = "a1", Function = "get_battery" },
+            new ModelTurn(ModelTurnKind.Call, "{}") { CallId = "a2", Function = "get_name" },
+            new ModelTurn(ModelTurnKind.Result, """{"percent":80}""") { CallId = "a1", Function = "get_battery" },
+            new ModelTurn(ModelTurnKind.Result, "Sam") { CallId = "a2", Function = "get_name" },
+        ]);
+    }
+
+    [Fact]
+    public async Task AnswerWithCalls_SaysThatItWaitsForThem()
+    {
+        // Arrange
+        _backend.Answers = [new("") { Usage = Usage, Calls = [new ModelCall("a1", "get_weather", """{"city":"Žilina","days":3}""")] }];
+
+        // Act
+        var response = (await AskAsync()).ToChatResponse();
+
+        // Assert
+        response.FinishReason.ShouldBe(ChatFinishReason.ToolCalls);
+        response.Usage.ShouldNotBeNull().TotalTokenCount.ShouldBe(17);
+        var call = response.Messages.ShouldHaveSingleItem().Contents.OfType<FunctionCallContent>().ShouldHaveSingleItem();
+        call.CallId.ShouldBe("a1");
+        call.Name.ShouldBe("get_weather");
+        call.Arguments.ShouldNotBeNull().Select(argument => $"{argument.Key}: {argument.Value}").ShouldBe(["city: Žilina", "days: 3"]);
+    }
+
+    [Fact]
+    public void ToolMode_IsOneOfApples()
+    {
+        // Arrange
+        var battery = AIFunctionFactory.Create(() => 80, "get_battery");
+        var name = AIFunctionFactory.Create(() => "Sam", "get_name");
+
+        // Act
+        var auto = CreateRequest(ChatToolMode.Auto);
+        var none = CreateRequest(ChatToolMode.None);
+        var any = CreateRequest(ChatToolMode.RequireAny);
+        var one = CreateRequest(ChatToolMode.RequireSpecific("get_name"));
+        Action other = () => CreateRequest(ChatToolMode.RequireSpecific("get_weather"));
+
+        // Assert
+        auto.ToolMode.ShouldBeNull();
+        none.ToolMode.ShouldBe("disallowed");
+        any.ToolMode.ShouldBe("required");
+        any.Tools.ShouldNotBeNull().Count.ShouldBe(2);
+        one.ToolMode.ShouldBe("required");
+        one.Tools.ShouldNotBeNull().ShouldHaveSingleItem().Name.ShouldBe("get_name");
+        other.ShouldThrow<ArgumentException>().Message.ShouldContain("get_weather");
+
+        ModelRequest CreateRequest(ChatToolMode mode)
+        {
+            return ModelRequest.Create([new(ChatRole.User, "Hello")], new ChatOptions { Tools = [battery, name], ToolMode = mode });
+        }
+    }
+
+    [Fact]
+    public void ThoughtsOfAnotherModel_AreLeftOut()
+    {
+        // Arrange
+        ChatMessage[] messages =
+        [
+            new(ChatRole.User, "Hello"),
+            new(ChatRole.Assistant, [new TextReasoningContent("Hm.") { ProtectedData = "c2ln" }, new TextContent("Hi")]),
+            new(ChatRole.User, "Hello again"),
+        ];
+
+        // Act
+        var request = ModelRequest.Create(messages, null);
+
+        // Assert
+        request.History.Select(turn => turn.Kind).ShouldBe([ModelTurnKind.User, ModelTurnKind.Answer]);
+    }
+
+    [Fact]
+    public void Result_BelongsToTheLastCallWithItsId()
+    {
+        // Arrange
+        ChatMessage[] messages =
+        [
+            new(ChatRole.User, "Hello"),
+            new(ChatRole.Assistant, [new FunctionCallContent("0", "get_battery")]),
+            new(ChatRole.Tool, [new FunctionResultContent("0", 80)]),
+            new(ChatRole.Assistant, [new FunctionCallContent("0", "vibrate")]),
+            new(ChatRole.Tool, [new FunctionResultContent("0", null)]),
+        ];
+
+        // Act
+        var request = ModelRequest.Create(messages, null);
+
+        // Assert
+        request.History[1].ShouldBe(new ModelTurn(ModelTurnKind.Call, "{}") { CallId = "0", Function = "get_battery" });
+        request.History[2].ShouldBe(new ModelTurn(ModelTurnKind.Result, "80") { CallId = "0", Function = "get_battery" });
+        request.History[4].ShouldBe(new ModelTurn(ModelTurnKind.Result, "") { CallId = "0", Function = "vibrate" });
+    }
+
+    [Fact]
+    public void EmptyQuestion_IsStillTheQuestion()
+    {
+        // Act
+        var request = ModelRequest.Create([new(ChatRole.User, "Hello"), new(ChatRole.Assistant, "Hi"), new(ChatRole.User, "")], null);
+
+        // Assert
+        request.Prompt.ShouldBe("");
+        request.History.Count.ShouldBe(2);
+    }
+
+    [Fact]
+    public void ResultWithoutItsCall_Throws()
+    {
+        // Act
+        Action create = () => ModelRequest.Create(
+            [new(ChatRole.User, "Hello"), new(ChatRole.Tool, [new FunctionResultContent("a1", "80 %")])], null);
+
+        // Assert
+        create.ShouldThrow<ArgumentException>().Message.ShouldContain("a1");
     }
 
     [Theory]
@@ -314,7 +473,33 @@ public sealed class PrivateCloudComputeTests
 
         // Assert
         Regex.Unescape(json).ShouldBe(
-            """{"instructions":"","history":[{"isUser":true,"text":"Hello"},{"isUser":false,"text":"Hi"}],"prompt":"Kôň?","seed":7}""");
+            """{"instructions":"","history":[{"kind":"User","text":"Hello"},{"kind":"Answer","text":"Hi"}],"prompt":"Kôň?","seed":7}""");
+    }
+
+    [Fact]
+    public void RequestWithFunctions_IsTheJsonThatSwiftReads()
+    {
+        // Arrange
+        var getBattery = AIFunctionFactory.Create((bool isExact) => 80, "get_battery", "How full it is.");
+        ChatMessage[] messages =
+        [
+            new(ChatRole.User, "Battery?"),
+            new(ChatRole.Assistant, [new FunctionCallContent("a1", "get_battery", new Dictionary<string, object?> { ["isExact"] = true })]),
+            new(ChatRole.Tool, [new FunctionResultContent("a1", 80)]),
+        ];
+
+        // Act
+        var json = AppleModelMessages.Write(ModelRequest.Create(messages, new ChatOptions { Tools = [getBattery], ToolMode = ChatToolMode.None }));
+
+        // Assert
+        Regex.Unescape(json).ShouldBe(
+            """
+            {"instructions":"","history":[{"kind":"User","text":"Battery?"},
+            {"kind":"Call","text":"{"isExact":true}","callId":"a1","function":"get_battery"},
+            {"kind":"Result","text":"80","callId":"a1","function":"get_battery"}],
+            "tools":[{"name":"get_battery","description":"How full it is.","parameters":{"root":{"name":"get_battery","properties":[
+            {"name":"isExact","part":{"type":"boolean"},"isOptional":false}]},"types":[]}}],"toolMode":"disallowed"}
+            """.ReplaceLineEndings(""));
     }
 
     [Fact]
@@ -323,6 +508,11 @@ public sealed class PrivateCloudComputeTests
         // Act
         var text = AppleModelMessages.Read("""{"isRefused":false,"text":"Good"}""");
         var end = AppleModelMessages.Read("""{"isRefused":false,"usage":{"input":12,"cachedInput":4,"output":5,"reasoning":2}}""");
+        var calls = AppleModelMessages.Read(
+            """
+            {"isRefused":false,"calls":[{"id":"a1","function":"get_battery","arguments":"{}"}],"thoughts":[{"text":"Hm.","signature":"c2ln"},{"text":""}],
+            "usage":{"input":12,"cachedInput":4,"output":5,"reasoning":2}}
+            """);
         var refusal = AppleModelMessages.Read("""{"isRefused":true}""");
         var failure = AppleModelMessages.Read("""{"isRefused":false,"error":"LimitReached","reason":"No more.","resetsAt":1800000000.5}""");
 
@@ -332,6 +522,9 @@ public sealed class PrivateCloudComputeTests
         text.CreateException().ShouldBeNull();
         end.Usage.ShouldBe(Usage);
         end.IsEnd.ShouldBeTrue();
+        calls.IsEnd.ShouldBeTrue();
+        calls.Calls.ShouldBe([new ModelCall("a1", "get_battery", "{}")]);
+        calls.Thoughts.ShouldBe([new ModelThought("Hm.", "c2ln"), new ModelThought("", null)]);
         refusal.IsRefused.ShouldBeTrue();
         refusal.IsEnd.ShouldBeTrue();
         failure.IsEnd.ShouldBeTrue();
@@ -342,7 +535,7 @@ public sealed class PrivateCloudComputeTests
     }
 
     [Fact]
-    public void ErrorNamesInSwift_AreThoseInCSharp()
+    public void NamesInSwift_AreThoseInCSharp()
     {
         // Arrange
         var swift = File.ReadAllText(Path.Combine(
@@ -350,10 +543,14 @@ public sealed class PrivateCloudComputeTests
 
         // Act
         var names = Regex.Matches(swift, "error: \"(\\w+)\"").Select(match => match.Groups[1].Value).ToList();
+        var turns = Regex.Matches(swift, "case \\w+ = \"(\\w+)\"").Select(match => match.Groups[1].Value).ToList();
 
         // Assert: NotReady comes from the status.
         names.ShouldBe(Enum.GetNames<PrivateCloudComputeError>().Except([nameof(PrivateCloudComputeError.NotReady)]), ignoreOrder: true);
+        turns.ShouldBe(Enum.GetNames<ModelTurnKind>());
     }
+
+    private sealed record BatteryAnswer(int Percent);
 
     private async Task<List<ChatResponseUpdate>> AskAsync(ChatOptions? options = null)
     {
