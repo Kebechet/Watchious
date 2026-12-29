@@ -3798,6 +3798,8 @@ content, and the rest of the navigation stack keeps working. In a Debug build it
   action sheet on an Apple Watch is answered first.
 - A handler of a watch API's event (a sensor, location, heart rate, phone message...) that throws is shown over the app in
   a Debug build only. Release logs it and runs on.
+- ⚠️ Don't show the `Message` of .NET's own exceptions to the user. In a Release build it is only a name, such as
+  `Arg_TimeoutException` ([why, and how to have the text in a log](docs/troubleshooting.md#where-the-logs-are)).
 - `builder.Services.AddSingleton<IWatchiousErrorHandler, MyCrashReporter>()` gives the app every one of these exceptions,
   for example to forward them to a crash reporter. Watchious logs them too.
 - An exception on another thread, which nothing awaits (`new Thread`, `ThreadPool`), ends the app, as anywhere in .NET. The
@@ -3830,8 +3832,9 @@ uses, which these packages match:
 and give each `Kebechet.Watchious.*` package the solution uses a `PackageVersion` there, at the SDK's version written
 out: `<PackageVersion Include="Kebechet.Watchious.Health" Version="<version>" />`. A library project of the solution,
 such as one with the pages, has no `$(WatchiousVersion)`: only a project on the SDK has it. In the app, the SDK ignores
-the entries of the packages it adds itself (Controls, the hosts and Preview) and uses its own version. ⚠️ Nothing
-reports an entry left at an older version, so an update changes the SDK's version and these entries together.
+the entries of the packages it adds itself (Controls, the hosts and Preview) and uses its own version. An update
+changes the SDK's version and these entries together; the build warns about one left at an older version
+([`WATCHIOUS022`](docs/troubleshooting.md#watchious022)).
 
 ```csharp
 builder.Services.AddPhoneMessaging();   // Kebechet.Watchious.Messaging: inject IPhoneMessaging

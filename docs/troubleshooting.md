@@ -44,6 +44,18 @@ What shows up there:
 `<private>` [since watchOS 26](https://developer.apple.com/documentation/watchos-release-notes/watchos-26-release-notes#NSLog). Only
 `dotnet run` and Xcode still show it. The log doesn't keep `Debug` lines for later either: `log show` has them only from `Information` up.
 
+⚠️ **In a Release build .NET's own exceptions have a name instead of a text**, such as `Arg_KeyNotFoundWithKey, steps` for "The given key
+'steps' was not present in the dictionary." .NET for Android and .NET for iOS leave the texts out
+([`UseSystemResourceKeys`](https://learn.microsoft.com/dotnet/core/deploying/trimming/trimming-options#trim-framework-library-features)) to
+make the app smaller. The exception's type, its stack trace and the texts of your own exceptions and Watchious's stay. This in the
+project brings the texts back, and adds about 0.2 MB to the download of the template's app on Wear OS:
+
+```xml
+<PropertyGroup>
+  <UseSystemResourceKeys>false</UseSystemResourceKeys>
+</PropertyGroup>
+```
+
 ⚠️ Before you publish a log: the live host's own lines, with the tag `WatchiousLive` on Wear OS, have
 [the development token](../README.md#the-token) in the address.
 
