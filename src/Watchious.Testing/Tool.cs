@@ -6,22 +6,32 @@ namespace Watchious.Testing;
 // Runs adb and xcrun.
 internal static class Tool
 {
-    private static readonly TimeSpan Timeout = TimeSpan.FromMinutes(3);
+    private static readonly TimeSpan DefaultTimeout = TimeSpan.FromMinutes(3);
+    // A simulator's first start takes minutes, and longer on a busy Mac.
+    private static readonly TimeSpan SimulatorStartTimeout = TimeSpan.FromMinutes(10);
 
     // What the program prints. Throws an InvalidOperationException with its error when it fails.
-    public static async Task<string> RunAsync(string fileName, IReadOnlyList<string> arguments, CancellationToken cancellationToken)
+    public static async Task<string> RunAsync(string fileName, IReadOnlyList<string> arguments, CancellationToken cancellationToken, TimeSpan? timeout = null)
     {
-        var output = await RunForBytesAsync(fileName, arguments, cancellationToken);
+        var output = await RunForBytesAsync(fileName, arguments, cancellationToken, timeout);
         return Encoding.UTF8.GetString(output);
     }
 
-    public static async Task<byte[]> RunForBytesAsync(string fileName, IReadOnlyList<string> arguments, CancellationToken cancellationToken)
+    // Ends once the simulator runs, at once when it already does.
+    public static Task StartSimulatorAsync(string simulator, CancellationToken cancellationToken)
     {
+        return RunAsync("xcrun", ["simctl", "bootstatus", simulator, "-b"], cancellationToken, SimulatorStartTimeout);
+    }
+
+    public static async Task<byte[]> RunForBytesAsync(
+        string fileName, IReadOnlyList<string> arguments, CancellationToken cancellationToken, TimeSpan? timeout = null)
+    {
+        var limit = timeout ?? DefaultTimeout;
         var start = new ProcessStartInfo(fileName, arguments) { RedirectStandardOutput = true, RedirectStandardError = true };
         using var process = Process.Start(start)!;
         var command = $"{Path.GetFileNameWithoutExtension(fileName)} {string.Join(' ', arguments)}";
         using var stopping = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        stopping.CancelAfter(Timeout);
+        stopping.CancelAfter(limit);
         try
         {
             using var output = new MemoryStream();
@@ -38,7 +48,7 @@ internal static class Tool
         {
             process.Kill(entireProcessTree: true);
             cancellationToken.ThrowIfCancellationRequested();
-            throw new TimeoutException($"{command} didn't end within {Timeout.TotalMinutes:0} minutes.");
+            throw new TimeoutException($"{command} didn't end within {limit.TotalMinutes:0} minutes.");
         }
     }
 

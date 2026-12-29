@@ -13,7 +13,7 @@ public sealed record WatchSimulator(string Id, string Name, Version Version)
     {
         var list = await SimctlAsync("list", "--json", "devices", "available");
         var simulator = Choose(list, settings.Watch, settings.MinimumWatchOSVersion);
-        await SimctlAsync("bootstatus", simulator.Id, "-b");
+        await Tool.StartSimulatorAsync(simulator.Id, CancellationToken.None);
         await SimctlAsync("install", simulator.Id, settings.AppBundle!);
         return simulator;
     }

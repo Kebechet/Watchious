@@ -51,7 +51,7 @@ public sealed class WatchOSApp(string bundleIdentifier) : RemoteApp
 
         if (Simulator is not null)
         {
-            await SimctlAsync(["bootstatus", Simulator, "-b"], cancellationToken);
+            await Tool.StartSimulatorAsync(Simulator, cancellationToken);
         }
 
         try
