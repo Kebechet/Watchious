@@ -1,11 +1,11 @@
 name: Model tools experiment
 on:
   push:
-    branches: ["experiment/model-tools-1"]
+    branches: ["experiment/model-tools-2"]
 permissions:
   contents: read
 concurrency:
-  group: model-tools-experiment-1
+  group: model-tools-experiment-2
   cancel-in-progress: true
 jobs:
   probe:
