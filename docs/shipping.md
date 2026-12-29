@@ -81,6 +81,7 @@ you may not know that your app has them:
 | `WatchiousRuntimeSession` | `FOREGROUND_SERVICE_*` of the session's type, `WAKE_LOCK` | the foreground service declaration for that type |
 | `WatchiousBackgroundLocation` | `FOREGROUND_SERVICE_LOCATION` | the foreground service declaration for the type `location` |
 | `WatchiousBackgroundRecording` | `FOREGROUND_SERVICE_MICROPHONE` | the foreground service declaration for the type `microphone` |
+| Your [`WatchiousWatchFace`](system-integration.md#a-watch-face-for-wear-os) | `com.google.wear.permission.PUSH_WATCH_FACES`, `com.google.wear.permission.SET_PUSHED_WATCH_FACE_AS_ACTIVE` | nothing that we know of. ⚠️ Nobody has published such an app made with Watchious yet |
 | Kebechet.Watchious.InAppBilling | `com.android.vending.BILLING` | nothing here. The products are made under **Monetize with Play**, once a bundle with this permission is on a track. What works in the app [has to be sold through Google Play](https://support.google.com/googleplay/android-developer/answer/9858738) |
 | Kebechet.Watchious.Media | `FOREGROUND_SERVICE_MEDIA_PLAYBACK`, `WAKE_LOCK` | the foreground service declaration for the type `mediaPlayback`, with a video of a user who plays something |
 | `WatchiousExactAlarms` = `Use`, and a `SmartAlarm` session | `USE_EXACT_ALARM` | only [alarm clock and calendar apps](https://developer.android.com/about/versions/14/changes/schedule-exact-alarms) should have it. `Schedule` needs no form, but the user has to allow it |

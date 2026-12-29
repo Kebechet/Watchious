@@ -637,7 +637,7 @@ done
 page_program="$WORK_ABS/MyWatchApp/WatchiousProgram.cs"
 { page_block csharp 'AddComplication<StepsComplication>'; page_block csharp 'AddGlanceCard<StepsCard>'
     page_block csharp 'AddPushHandler<DepartureFromAfar>'; page_block csharp 'AddAppIntent<AddSteps>'
-    page_block csharp 'AddControlToggle<RemindersToggle>'
+    page_block csharp 'AddControlToggle<RemindersToggle>'; page_block csharp 'AddWatchFace()'
     printf 'using Watchious.ActivityRecognition;\nusing Watchious.Audio;\nusing Watchious.Authentication;\nusing Watchious.Bluetooth;\nusing Watchious.FoundationModels;\nusing Watchious.InAppBilling;\nusing Watchious.Maps;\nusing Watchious.Media;\nbuilder.Services.AddActivityRecognition();\nbuilder.Services.AddAppleSignIn();\nbuilder.Services.AddAudio();\nbuilder.Services.AddBluetooth();\nbuilder.Services.AddCredentialManager();\nbuilder.Services.AddInAppBilling();\nbuilder.Services.AddMaps();\nbuilder.Services.AddMediaPlayer();\nbuilder.Services.AddPrivateCloudCompute();\n'; } > "$WORK_ABS/registration.txt"
 awk -v registration="$WORK_ABS/registration.txt" 'BEGIN { while ((getline line < registration) > 0) if (line ~ /^using /) print line; else if (line != "") lines = lines "        " line "\n" }
      { print }
@@ -650,12 +650,22 @@ add_to_project "$WORK_ABS/MyWatchApp/MyWatchApp.csproj" "$(page_block xml 'Watch
 add_to_project "$WORK_ABS/MyWatchApp/MyWatchApp.csproj" "$(page_block xml 'WatchiousGlanceCard Include="steps" Title')"
 add_to_project "$WORK_ABS/MyWatchApp/MyWatchApp.csproj" "$(page_block xml 'WatchiousAppIntent Include="add_steps" Title')"
 add_to_project "$WORK_ABS/MyWatchApp/MyWatchApp.csproj" "$(page_block xml 'WatchiousControlWidget Include="week" Title')"
+add_to_project "$WORK_ABS/MyWatchApp/MyWatchApp.csproj" "$(page_block xml 'WatchiousWatchFace Include="Platforms/WearOS/WatchFace" Title')"
+mkdir -p "$WORK_ABS/MyWatchApp/Platforms/WearOS/WatchFace/raw" "$WORK_ABS/MyWatchApp/Platforms/WearOS/WatchFace/drawable"
+page_block xml '<WatchFace ' > "$WORK_ABS/MyWatchApp/Platforms/WearOS/WatchFace/raw/watchface.xml"
+cp "$WORK_ABS/WatchiousOptional/Resources/Images/smoke_photo.png" "$WORK_ABS/MyWatchApp/Platforms/WearOS/WatchFace/drawable/preview.png"
+page_block razor '@inject IWatchFace WatchFace' > "$WORK_ABS/MyWatchApp/WatchFacePage.razor"
+grep -q 'primaryProvider="steps"' "$WORK_ABS/MyWatchApp/Platforms/WearOS/WatchFace/raw/watchface.xml" && grep -q 'ActivateAsync' "$WORK_ABS/MyWatchApp/WatchFacePage.razor" \
+    || fail "docs/system-integration.md no longer has the watch face or its page."
 add_to_project "$WORK_ABS/MyWatchApp/MyWatchApp.csproj" "
   <ItemGroup Condition=\"'\$(PhraseOfTheTest)' == 'true'\">
     <WatchiousAppIntent Update=\"add_steps\" Phrases=\"Add steps\" />
   </ItemGroup>
   <ItemGroup Condition=\"'\$(ControlOfTheTest)' == 'true'\">
     <WatchiousControlWidget Update=\"week\" Route=\"\" />
+  </ItemGroup>
+  <ItemGroup Condition=\"'\$(FaceOfTheTest)' == 'true'\">
+    <WatchiousComplication Update=\"steps\" Types=\"RangedValue\" />
   </ItemGroup>"
 cat > "$WORK_ABS/MyWatchApp/MapPage.razor" <<'EOF_PAGE'
 @page "/map"
@@ -946,6 +956,23 @@ if [ "$WATCHOS" != true ]; then
     expect_failure watchious046 'error WATCHIOUS046: Watchious: The WatchiousControlWidget week needs one of these: ' \
         "$DOTNET" msbuild "$WORK/MyWatchApp/MyWatchApp.csproj" -nologo -t:_WatchiousCheckControls -p:TargetFramework=$FRAMEWORK-android -p:ControlOfTheTest=true
     echo "== docs/system-integration.md: the build writes the Swift of its controls, and WATCHIOUS046 for one that does nothing"
+    # The build got past Google's validator, or there would be no face and no token.
+    face="$WORK_ABS/watch-face.apk"
+    read_apk "$apk" assets/default_watchface.apk > "$face" && [ -s "$face" ] \
+        && grep -qF 'com.google.android.wearable.marketplace.DEFAULT_WATCHFACE_VALIDATION_TOKEN"' "$LOGS/system-integration-manifest.txt" \
+        && grep -qF 'com.google.wear.permission.PUSH_WATCH_FACES"' "$LOGS/system-integration-manifest.txt" \
+        && grep -qF 'com.kebechet.watchious.glance.WatchiousWatchFace"' "$LOGS/system-integration-manifest.txt" \
+        || fail "the app doesn't have the watch face of docs/system-integration.md (log: $LOGS/system-integration-manifest.txt)."
+    "$aapt2" dump badging "$face" | tr -d '\r' > "$LOGS/watch-face.txt"
+    grep -qF "package: name='com.companyname.mywatchapp.watchfacepush.watchious'" "$LOGS/watch-face.txt" && grep -qF "application-label:'Steps'" "$LOGS/watch-face.txt" \
+        || fail "the watch face of docs/system-integration.md has another name or title (log: $LOGS/watch-face.txt)."
+    read_apk "$face" res/raw/watchface.xml | grep -F 'com.companyname.mywatchapp/com.kebechet.watchious.glance.Complication_steps' > /dev/null \
+        || fail "the watch face of docs/system-integration.md doesn't show the app's complication."
+    expect_failure watchious047 'error WATCHIOUS047: ' \
+        "$DOTNET" msbuild "$WORK/MyWatchApp/MyWatchApp.csproj" -nologo -t:_WatchiousBuildWatchFace -p:TargetFramework=$FRAMEWORK-android -p:FaceOfTheTest=true
+    grep -qE 'watchface\.xml\([0-9]+(,[0-9]+)?\): error WATCHIOUS047: ' "$LOGS/watchious047.log" \
+        || fail "WATCHIOUS047 doesn't name the line of the watch face (log: $LOGS/watchious047.log)."
+    echo "== docs/system-integration.md: its watch face is in the app, with its complication, and WATCHIOUS047 for a type that the complication doesn't have"
     grep -q 'MapPage\.razor(5,.*warning WATCHIOUS013: Map\.IsShowingUser' "$LOGS/system-integration.log" \
         && grep -q 'warning WATCHIOUS044' "$LOGS/system-integration.log" \
         || fail "the build doesn't warn about a map that shows the user without the location's text, or about its missing key (log: $LOGS/system-integration.log)."

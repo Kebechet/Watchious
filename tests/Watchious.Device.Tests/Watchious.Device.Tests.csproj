@@ -30,6 +30,7 @@
     <ProjectReference Include="..\..\src\Watchious.Audio\Watchious.Audio.csproj" />
     <ProjectReference Include="..\..\src\Watchious.Authentication\Watchious.Authentication.csproj" />
     <ProjectReference Include="..\..\src\Watchious.FoundationModels\Watchious.FoundationModels.csproj" />
+    <ProjectReference Include="..\..\src\Watchious.Glance\Watchious.Glance.csproj" />
     <ProjectReference Include="..\..\src\Watchious.InAppBilling\Watchious.InAppBilling.csproj" />
     <ProjectReference Include="..\..\src\Watchious.Media\Watchious.Media.csproj" />
     <ProjectReference Include="..\..\src\Watchious.Messaging\Watchious.Messaging.csproj" />
@@ -40,6 +41,7 @@
     <WatchiousWatchOSHostSource Include="..\..\src\Watchious.Audio\watchOS\*.swift" />
     <WatchiousWatchOSHostSource Include="..\..\src\Watchious.Authentication\watchOS\*.swift" NativeViewSource="WatchiousAuthenticationViews" />
     <WatchiousWatchOSHostSource Include="..\..\src\Watchious.FoundationModels\watchOS\*.swift" />
+    <WatchiousWatchOSHostSource Include="..\..\src\Watchious.Glance\watchOS\*.swift" />
     <WatchiousWatchOSHostSource Include="..\..\src\Watchious.InAppBilling\watchOS\*.swift" />
     <WatchiousWatchOSHostSource Include="..\..\src\Watchious.Media\watchOS\*.swift" />
     <WatchiousWatchOSHostSource Include="..\..\src\Watchious.Health\watchOS\*.swift" />
@@ -50,6 +52,7 @@
   <ItemGroup>
     <WatchiousUsageDescription Include="Location;Motion;Microphone;HealthRead;HealthWrite" Text="Watchious's tests use it." />
     <WatchiousEntitlement Include="HealthKit" />
+    <WatchiousWatchFace Include="Platforms/WearOS/WatchFace" Title="Tests" />
   </ItemGroup>
 
   <ItemGroup>
@@ -58,6 +61,7 @@
   </ItemGroup>
 
   <Import Project="..\..\src\Watchious.Sdk\Sdk\Sdk.targets" />
+  <Import Project="..\..\src\Watchious.Glance\build\Kebechet.Watchious.Glance.targets" />
   <Import Project="..\..\src\Watchious.Health\build\Kebechet.Watchious.Health.targets" />
 
 </Project>

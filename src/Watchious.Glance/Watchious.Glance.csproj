@@ -60,7 +60,7 @@
   <ItemGroup>
     <None Include="watchOS\*.swift" Pack="true" PackagePath="host/watchOS/" />
     <None Include="extension\watchOS\*.swift" Pack="true" PackagePath="extension/watchOS/" />
-    <None Include="build\Kebechet.Watchious.Glance.targets" Pack="true" PackagePath="build\;buildTransitive\" />
+    <None Include="build\*.targets;build\*.AndroidManifest.xml" Pack="true" PackagePath="build\;buildTransitive\" />
   </ItemGroup>
 
   <ItemGroup>

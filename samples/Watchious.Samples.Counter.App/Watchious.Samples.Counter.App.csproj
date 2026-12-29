@@ -103,6 +103,10 @@
     <WatchiousGlanceCard Include="today" Title="Today" Description="Your taps, and what is left of your break." Icon="Plus" PreviewText="12" PreviewValue="0.6" />
     <WatchiousGlanceCard Include="today" Language="sk" Title="Dnes" Description="Tvoje ťuknutia a čas do konca prestávky." />
     <WatchiousGlanceCard Include="today" Language="ar" Title="اليوم" Description="نقراتك وما تبقى من الاستراحة." />
+    <!-- The app's watch face, on Wear OS 6 and later. It has the two complications on it. -->
+    <WatchiousWatchFace Include="Platforms/WearOS/WatchFace" Title="Counter" />
+    <WatchiousWatchFace Include="Platforms/WearOS/WatchFace" Language="sk" Title="Počítadlo" />
+    <WatchiousWatchFace Include="Platforms/WearOS/WatchFace" Language="ar" Title="العداد" />
     <!-- In the Control Center of an Apple Watch: a page, an app intent (below) and a toggle (SoundToggle.cs). -->
     <WatchiousControlWidget Include="workout" Title="Workout" Description="Opens the page that records a workout." Icon="Run" Route="/workout" />
     <WatchiousControlWidget Include="workout" Language="sk" Title="Tréning" Description="Otvorí stránku, ktorá zaznamenáva tréning." />

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <uses-permission android:name="com.google.wear.permission.PUSH_WATCH_FACES" />
+  <uses-permission android:name="com.google.wear.permission.SET_PUSHED_WATCH_FACE_AS_ACTIVE" />
+  <!-- The app of the watch that takes the faces. Without this the watch's API finds none, and throws a NullPointerException. -->
+  <queries>
+    <package android:name="com.google.android.wearable.dwf.receiver" />
+  </queries>
+  <application>
+    <!-- The API itself, which watches before Wear OS 6 don't have. -->
+    <uses-library android:name="wear-sdk" android:required="false" />
+  </application>
+</manifest>

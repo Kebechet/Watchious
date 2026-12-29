@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- https://developer.android.com/training/wearables/wff/watch-face. A primaryProvider without a / is one of the app's own complications. -->
+<WatchFace width="450" height="450">
+  <Metadata key="CLOCK_TYPE" value="DIGITAL" />
+  <Metadata key="PREVIEW_TIME" value="10:08:32" />
+  <Scene backgroundColor="#FF000000">
+    <PartText x="75" y="62" width="300" height="40">
+      <Text align="CENTER">
+        <Font family="SYNC_TO_DEVICE" size="30" color="#FFA8C7FA">
+          <Template>%s %s<Parameter expression="[DAY_OF_WEEK_S]" /><Parameter expression="[DAY]" /></Template>
+        </Font>
+      </Text>
+    </PartText>
+    <DigitalClock x="25" y="100" width="400" height="150">
+      <TimeText x="0" y="0" width="400" height="150" format="hh:mm" align="CENTER">
+        <Variant mode="AMBIENT" target="alpha" value="0" />
+        <Font family="SYNC_TO_DEVICE" size="128" weight="BOLD" color="#FFFFFFFF" />
+      </TimeText>
+      <TimeText x="0" y="0" width="400" height="150" format="hh:mm" align="CENTER" alpha="0">
+        <Variant mode="AMBIENT" target="alpha" value="255" />
+        <Font family="SYNC_TO_DEVICE" size="128" weight="LIGHT" color="#FFC4C7C5" />
+      </TimeText>
+    </DigitalClock>
+    <ComplicationSlot slotId="0" x="90" y="258" width="120" height="120" displayName="slot_left" supportedTypes="RANGED_VALUE SHORT_TEXT EMPTY">
+      <BoundingOval x="0" y="0" width="120" height="120" />
+      <DefaultProviderPolicy primaryProvider="taps" primaryProviderType="RANGED_VALUE"
+                             defaultSystemProvider="STEP_COUNT" defaultSystemProviderType="RANGED_VALUE" />
+      <Complication type="RANGED_VALUE">
+        <PartDraw x="0" y="0" width="120" height="120">
+          <Variant mode="AMBIENT" target="alpha" value="0" />
+          <Arc centerX="60" centerY="60" width="108" height="108" startAngle="0" endAngle="360">
+            <Stroke color="#FF25344F" thickness="8" />
+          </Arc>
+          <Arc centerX="60" centerY="60" width="108" height="108" startAngle="0" endAngle="360">
+            <Transform target="endAngle"
+                       value="360 * clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / ([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN]), 0, 1)" />
+            <Stroke color="#FFA8C7FA" thickness="8" cap="ROUND" />
+          </Arc>
+        </PartDraw>
+        <PartText x="14" y="38" width="92" height="44">
+          <Text align="CENTER">
+            <Font family="SYNC_TO_DEVICE" size="34" color="#FFFFFFFF">
+              <Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template>
+            </Font>
+          </Text>
+        </PartText>
+      </Complication>
+      <Complication type="SHORT_TEXT">
+        <PartText x="10" y="38" width="100" height="44">
+          <Text align="CENTER">
+            <Font family="SYNC_TO_DEVICE" size="34" color="#FFFFFFFF">
+              <Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template>
+            </Font>
+          </Text>
+        </PartText>
+      </Complication>
+      <Complication type="EMPTY" />
+    </ComplicationSlot>
+    <ComplicationSlot slotId="1" x="240" y="258" width="120" height="120" displayName="slot_right" supportedTypes="SHORT_TEXT EMPTY">
+      <BoundingOval x="0" y="0" width="120" height="120" />
+      <DefaultProviderPolicy primaryProvider="break" primaryProviderType="SHORT_TEXT"
+                             defaultSystemProvider="WATCH_BATTERY" defaultSystemProviderType="SHORT_TEXT" />
+      <Complication type="SHORT_TEXT">
+        <PartDraw x="0" y="0" width="120" height="120">
+          <Variant mode="AMBIENT" target="alpha" value="0" />
+          <Ellipse x="4" y="4" width="112" height="112">
+            <Fill color="#FF25344F" />
+          </Ellipse>
+        </PartDraw>
+        <PartText x="10" y="38" width="100" height="44">
+          <Text align="CENTER">
+            <Font family="SYNC_TO_DEVICE" size="34" color="#FFFFFFFF">
+              <Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template>
+            </Font>
+          </Text>
+        </PartText>
+      </Complication>
+      <Complication type="EMPTY" />
+    </ComplicationSlot>
+  </Scene>
+</WatchFace>

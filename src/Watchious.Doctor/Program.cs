@@ -2,6 +2,7 @@ using Watchious.Doctor;
 using Watchious.Doctor.AppIntents;
 using Watchious.Doctor.Glance;
 using Watchious.Doctor.Signing;
+using Watchious.Doctor.WatchFace;
 
 // dotnet Watchious.Doctor.dll sign <settings file>: finds what signs a build for a real Apple Watch, and writes it to the
 // file that the settings name (Watchious.Sdk.watchOS.Signing.targets).
@@ -18,6 +19,14 @@ if (args[0] == "sign")
 if (args[0] == "glance")
 {
     return GlanceCommand.Run(GlanceSettings.Read(args[1]), Console.Out);
+}
+
+// dotnet Watchious.Doctor.dll watch-face <settings file>: builds the app's watch face for Wear OS (Kebechet.Watchious.Glance.WatchFace.targets).
+if (args[0] == "watch-face")
+{
+    using var handler = new SocketsHttpHandler();
+    var validator = new WatchFaceValidator(handler, WatchFaceValidator.DefaultFolder);
+    return await new WatchFaceCommand(new CommandRunner(), validator, WatchFaceSettings.Read(args[1]), Console.Out).RunAsync();
 }
 
 // dotnet Watchious.Doctor.dll app-intents <settings file>: checks the app's intents and writes their Swift and their texts

@@ -8,7 +8,7 @@ namespace Watchious.Doctor.Glance;
 internal static class WearOSGlanceFiles
 {
     // The library's package, whose classes they extend.
-    private const string Package = "com.kebechet.watchious.glance";
+    public const string Package = "com.kebechet.watchious.glance";
 
     public static IReadOnlyDictionary<string, string> Create(GlanceSettings settings)
     {
@@ -23,9 +23,7 @@ internal static class WearOSGlanceFiles
 
         foreach (var language in settings.Languages)
         {
-            // values-b+pt+BR is Android's form for every language.
-            var folder = language == settings.NeutralLanguage ? "values" : "values-b+" + language.Replace('-', '+');
-            files[$"res/{folder}/watchious_glance.xml"] = CreateTexts(settings.Declarations.Select(item => settings.Translate(item, language)));
+            files[$"res/{FolderOf(language, settings.NeutralLanguage)}/watchious_glance.xml"] = CreateTexts(settings.Declarations.Select(item => settings.Translate(item, language)));
         }
 
         files["tiles.txt"] = string.Concat(settings.Declarations.Where(item => item.IsCard && item.PreviewImage is null).SelectMany(card => ListPictures(card, settings)));
@@ -97,7 +95,13 @@ internal static class WearOSGlanceFiles
         }
     }
 
-    private static string ClassOf(GlanceItem item)
+    // values-b+pt+BR is Android's form for every language.
+    public static string FolderOf(string language, string neutralLanguage)
+    {
+        return language == neutralLanguage ? "values" : "values-b+" + language.Replace('-', '+');
+    }
+
+    public static string ClassOf(GlanceItem item)
     {
         return $"{(item.IsCard ? "Card" : "Complication")}_{item.Id}";
     }
@@ -107,7 +111,7 @@ internal static class WearOSGlanceFiles
         return $"watchious_{(item.IsCard ? "card" : "complication")}_{item.Id}_{text}";
     }
 
-    private static string TypeOf(string type)
+    public static string TypeOf(string type)
     {
         return type switch
         {
@@ -152,7 +156,7 @@ internal static class WearOSGlanceFiles
 
     // https://developer.android.com/guide/topics/resources/string-resource#FormattingAndStyling: between quotes the text stays as
     // it is, but for a quote and a backslash.
-    private static string Escape(string text)
+    public static string Escape(string text)
     {
         return SecurityElement.Escape("\"" + text.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"");
     }

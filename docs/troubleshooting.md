@@ -547,6 +547,27 @@ what is wrong with it. The one without a `Language` declares it: an id of small 
 
 The id of a toggle is also the one in `builder.AddControlToggle<RemindersToggle>("reminders")`.
 
+### WATCHIOUS047
+
+*Error.* The app's [watch face](system-integration.md#a-watch-face-for-wear-os) can't be built, and the message says why:
+
+- **The item in the project.** An app has one `WatchiousWatchFace`: a folder, with a `Title`. Those with a `Language` have only the title in
+  another language, and name the same folder:
+
+  ```xml
+  <WatchiousWatchFace Include="Platforms/WearOS/WatchFace" Title="Steps" />
+  <WatchiousWatchFace Include="Platforms/WearOS/WatchFace" Language="de" Title="Schritte" />
+  ```
+
+- **A file that is missing**: `raw/watchface.xml`, the face, or `drawable/preview.png`, its picture.
+- **A complication** in the face that the project doesn't have, or not with this type. Add the type to the `Types` of its
+  `<WatchiousComplication>`.
+- **"Google's validator refuses the watch face".** The face isn't as the [Watch Face
+  Format](https://developer.android.com/reference/wear-os/wff/watch-face) wants it. The message names the element, but not its line. An
+  element or attribute of a newer version of the format needs that `FormatVersion`.
+- **"Google's validator can't be downloaded".** The computer needs the internet once, or `WatchiousWatchFaceValidator` a
+  [copy](system-integration.md#the-check-at-build-time).
+
 ## Live mode
 
 ### WATCHIOUS017

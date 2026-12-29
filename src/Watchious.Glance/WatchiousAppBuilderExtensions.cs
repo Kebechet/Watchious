@@ -6,7 +6,7 @@ using Watchious.Hosting;
 
 namespace Watchious.Glance;
 
-/// <summary>Adds complications, cards and toggles for the Control Center to the app.</summary>
+/// <summary>Adds complications, cards, toggles for the Control Center and the watch face to the app.</summary>
 public static class WatchiousAppBuilderExtensions
 {
     /// <summary>Adds what one of the app's complications shows, and IComplications, which updates it.</summary>
@@ -109,6 +109,23 @@ public static class WatchiousAppBuilderExtensions
         builder.Services.AddSingleton(new ControlToggleRegistration(id, services => services.GetRequiredService<TToggle>()));
         AddContents<IControlToggles, ControlToggles>(builder, services =>
             new ControlToggles(services, GlanceSurface.CreateForControls(services), ControlToggles.AllOfTheProject, UpdatesAllAtStart));
+        return builder;
+    }
+
+    /// <summary>Adds IWatchFace, with which the app puts its own watch face on the watch.</summary>
+    /// <remarks>
+    /// The face is a folder of the app's project, in the Watch Face Format. Wear OS 6 and later install it with the app, also without this:
+    /// <code>
+    /// &lt;WatchiousWatchFace Include="Platforms/WearOS/WatchFace" Title="Today" /&gt;
+    ///
+    /// builder.AddWatchFace();
+    /// </code>
+    /// </remarks>
+    /// <param name="builder">The app's builder.</param>
+    /// <returns>The same builder.</returns>
+    public static WatchiousAppBuilder AddWatchFace(this WatchiousAppBuilder builder)
+    {
+        builder.Services.TryAddSingleton<IWatchFace>(services => new WatchFace(services.GetRequiredService<IPermissions>(), WatchFace.CreateBackend(services)));
         return builder;
     }
 

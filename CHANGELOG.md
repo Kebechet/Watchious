@@ -253,6 +253,10 @@ Without the two labels the app has the name that `ApplicationTitle` in the proje
 - **Complications and cards without the detour over the watch face:** the preview goes through their entries and shows a card as both watches
   do, a run on Wear OS puts the Tile or the complication on the watch, and the inspector shows what a watch has stored
   ([how](docs/system-integration.md#working-on-complications-and-cards), https://github.com/Kebechet/Watchious/issues/158).
+- **A watch face of the app's own on Wear OS 6 and later:** `WatchiousWatchFace` names a folder of the project with a face in Google's Watch
+  Face Format, which can show the app's complications from the start. The build makes and checks the face, the watch installs it with the app
+  and updates it with the app, and `IWatchFace` puts it on the watch
+  ([how](docs/system-integration.md#a-watch-face-for-wear-os), https://github.com/Kebechet/Watchious/issues/80).
 - The guide says how [the phone or a server](docs/system-integration.md#from-the-phone-or-a-server) changes a complication or a card while
   the app is closed, and both samples do it (https://github.com/Kebechet/Watchious/issues/157).
 - **Widgets of your own on an Apple Watch**, written in Swift: `WatchiousWatchOSExtension` names the folder, and the build compiles, signs
