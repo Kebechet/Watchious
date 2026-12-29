@@ -2,6 +2,8 @@ package com.kebechet.watchious.health;
 
 import android.content.Context;
 import android.content.pm.PackageManager;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.SystemClock;
 
 import androidx.annotation.NonNull;
@@ -44,6 +46,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executor;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -115,6 +118,7 @@ public final class WatchiousHealthServices {
     private static final int REASON_SYSTEM = 3;
 
     private static final String HEALTH_SERVICES_PACKAGE = "com.google.android.wearable.healthservices";
+    static final long FIRST_UPDATE_TIMEOUT_MILLISECONDS = 5000;
 
     // By the numbers of Watchious.Health.WorkoutMetric.
     private static final List<DataType<?, ?>> METRICS = Arrays.asList(
@@ -139,6 +143,8 @@ public final class WatchiousHealthServices {
     @Nullable
     private volatile String workoutText;
     private final ExerciseUpdateCallback updateCallback;
+    // Of the exercise that was started last.
+    private volatile CompletableFuture<Void> firstUpdate = new CompletableFuture<>();
     // Bumped by every start, recovery and detach: a recovery that finishes after a later detach or start mustn't attach
     // its listener, which may be gone by then.
     private final AtomicInteger attachments = new AtomicInteger();
@@ -153,9 +159,14 @@ public final class WatchiousHealthServices {
 
     // workoutRoute is the page that a tap on a running workout opens.
     public WatchiousHealthServices(@NonNull Context context, @Nullable String workoutRoute, boolean hasOwnApplicationClass) {
+        this(context, workoutRoute, hasOwnApplicationClass, HealthServices.getClient(context.getApplicationContext()).getExerciseClient());
+    }
+
+    WatchiousHealthServices(
+        @NonNull Context context, @Nullable String workoutRoute, boolean hasOwnApplicationClass, @NonNull ExerciseClient exerciseClient) {
         Context applicationContext = context.getApplicationContext();
         this.context = applicationContext;
-        exerciseClient = HealthServices.getClient(applicationContext).getExerciseClient();
+        this.exerciseClient = exerciseClient;
         executor = applicationContext.getMainExecutor();
         this.workoutRoute = workoutRoute;
         workoutService = hasOwnApplicationClass ? WatchiousInAppWorkoutService.class : WatchiousWorkoutService.class;
@@ -326,6 +337,8 @@ public final class WatchiousHealthServices {
         @NonNull Listener listener,
         @NonNull StartCallback callback) {
         attachments.incrementAndGet();
+        CompletableFuture<Void> firstUpdate = new CompletableFuture<>();
+        this.firstUpdate = firstUpdate;
         this.listener = listener;
         exerciseClient.setUpdateCallback(executor, updateCallback);
         complete(exerciseClient.startExerciseAsync(config), executor, error -> {
@@ -336,7 +349,10 @@ public final class WatchiousHealthServices {
                 callback.onFailed(error);
             } else {
                 startWorkoutService(usesLocation);
-                callback.onStarted();
+                // Health Services can answer a moment before the exercise exists. Until the first update it says that none is running,
+                // and may refuse to end it: https://github.com/Kebechet/Watchious/issues/434
+                firstUpdate.thenRun(callback::onStarted);
+                new Handler(Looper.getMainLooper()).postDelayed(() -> firstUpdate.complete(null), FIRST_UPDATE_TIMEOUT_MILLISECONDS);
             }
         });
     }
@@ -462,6 +478,7 @@ public final class WatchiousHealthServices {
         } else if (current != null && (state.isPaused() || state.equals(ExerciseState.ACTIVE))) {
             current.onStateChanged(state.isPaused(), time);
         }
+        firstUpdate.complete(null);
     }
 
     // When it happened: an update can arrive later than that.
