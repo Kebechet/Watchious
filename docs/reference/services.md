@@ -38,6 +38,7 @@ An app gets them from dependency injection, in a page with `@inject`.
 | `IComplications` | WidgetKit | Wear OS's complication data sources |
 | `IGlanceCards` | WidgetKit | Wear OS's Tiles |
 | `IControlToggles` | WidgetKit's controls | ❌ nobody shows them |
+| `IWatchFace` | ❌ `NotSupported`: Apple allows no faces of apps | Watch Face Push, from Wear OS 6 on |
 | `IActionButton` | App Intents: the next press of an Apple Watch Ultra's Action button | ❌ no such button |
 
 ## What the app writes itself

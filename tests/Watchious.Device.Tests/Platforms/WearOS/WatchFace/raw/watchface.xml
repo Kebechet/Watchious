@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<WatchFace width="450" height="450">
+  <Metadata key="CLOCK_TYPE" value="DIGITAL" />
+  <Metadata key="PREVIEW_TIME" value="10:08:32" />
+  <Scene backgroundColor="#FF000000">
+    <DigitalClock x="25" y="150" width="400" height="150">
+      <TimeText x="0" y="0" width="400" height="150" format="hh:mm" align="CENTER">
+        <Font family="SYNC_TO_DEVICE" size="128" color="#FFFFFFFF" />
+      </TimeText>
+    </DigitalClock>
+  </Scene>
+</WatchFace>

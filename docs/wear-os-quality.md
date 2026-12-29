@@ -8,8 +8,8 @@ rejected. This page goes through the list (as of December 2026) for an app made 
 - **The app:** Watchious can't do it for you. The right column says what to do.
 - **Open:** Watchious should do it, or make it possible, and doesn't yet. The issue says what is missing.
 
-The rules for watch faces (WO-V12, WO-P3, WO-P7, WO-P8, WO-P10, WO-G4, WO-G6 and WO-G9 to WO-G12) aren't here: Watchious makes no
-watch faces. WO-V7, WO-V11, WO-P4 and WO-P9 are no longer in use.
+The rules for watch faces (WO-V12, WO-P3, WO-P7, WO-P8, WO-P10, WO-G4, WO-G6 and WO-G9 to WO-G12) aren't here. For an app with [a face of its
+own](system-integration.md#a-watch-face-for-wear-os) they are the app's to keep: the build only runs Google's validator on it. WO-V7, WO-V11, WO-P4 and WO-P9 are no longer in use.
 
 ## What the user sees
 

@@ -26,6 +26,8 @@
 -->
 <Project>
 
+  <Import Project="$(MSBuildThisFileDirectory)Kebechet.Watchious.Glance.WatchFace.targets" />
+
   <PropertyGroup>
     <WatchiousGlanceGroup Condition="'$(WatchiousGlanceGroup)' == ''">group.$(ApplicationId)</WatchiousGlanceGroup>
     <!-- The package's folder has extension/watchOS/. -->

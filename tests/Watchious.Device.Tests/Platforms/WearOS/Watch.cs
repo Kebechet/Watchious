@@ -29,7 +29,8 @@ internal static class Watch
             .Add<WebAuthenticatorTests>()
             .Add<PlayStoreTests>()
             .Add<CredentialManagerTests>()
-            .Add<HardwareButtonsTests>();
+            .Add<HardwareButtonsTests>()
+            .Add<WatchFaceTests>();
     }
 
     public static void Write(string line)

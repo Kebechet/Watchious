@@ -111,6 +111,7 @@ public static class CounterApp
         builder.AddComplication<BreakComplication>(BreakComplication.Id);
         builder.AddGlanceCard<TodayCard>(TodayCard.Id);
         builder.AddControlToggle<SoundToggle>(SoundToggle.Id);
+        builder.AddWatchFace();
         builder.AddAppIntent<AddTap>(AddTap.Id);
         builder.AddAppIntent<StartBreak>(StartBreak.Id);
         builder.AddAppIntent<StartRun>(StartRun.Id);

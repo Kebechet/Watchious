@@ -1,0 +1,39 @@
+@page "/watch-face"
+@using Watchious.Glance
+@inherits PageBase
+@inject IWatchFace WatchFace
+
+<List>
+    <Label AutomationId="status">@Status</Label>
+    @if (state is WatchFaceState.NotInstalled or WatchFaceState.Installed && !hasRefused)
+    {
+        <Button Text="Use this face" OnClick="ActivateAsync" />
+    }
+</List>
+
+@code {
+    private WatchFaceState? state;
+    private bool hasRefused;
+
+    private string Status => state switch
+    {
+        null => "",
+        WatchFaceState.NotSupported => "This watch takes no faces from apps. Wear OS does from version 6 on.",
+        WatchFaceState.Active => "The app's face is on your watch.",
+        _ when hasRefused => "Press long on the watch face and pick \"Counter\".",
+        _ => "A face with your taps and your break.",
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        Title = "Watch face";
+        state = await WatchFace.GetStateAsync();
+    }
+
+    private async Task ActivateAsync()
+    {
+        var isActive = await WatchFace.ActivateAsync();
+        state = isActive ? WatchFaceState.Active : WatchFaceState.Installed;
+        hasRefused = !isActive;
+    }
+}

@@ -8,6 +8,7 @@ android {
 
     defaultConfig {
         minSdk = 30
+        consumerProguardFiles("consumer-rules.pro")
     }
 
     compileOptions {
@@ -39,6 +40,10 @@ dependencies {
     implementation("androidx.concurrent:concurrent-futures:1.3.0")
     // Draws the icons. Every Watchious app has it.
     compileOnly(project(":host"))
+    // The watch's own library, with the watch faces that apps install.
+    val wearSdk = files(androidComponents.sdkComponents.bootClasspath.map { it.first().asFile.resolveSibling("optional/wear-sdk.jar") })
+    compileOnly(wearSdk)
+    testImplementation(wearSdk)
     testImplementation(project(":host"))
     testImplementation("androidx.test:core:1.7.0")
     // Draws a Tile as the watch does.

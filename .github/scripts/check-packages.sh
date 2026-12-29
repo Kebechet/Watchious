@@ -342,10 +342,13 @@ for id in "${IDS[@]}"; do
     done <<< "$(printf '%s\n' "$nuspec" | grep -oE '<dependency [^>]*>' || true)"
 
     # NuGet imports build/<id>.props|targets and buildTransitive/<id>.props|targets only: any other name is never
-    # imported. The SDK is resolved as an MSBuild SDK, never as a PackageReference, and imports its build/ by path.
+    # imported, unless one of these does it. The SDK is resolved as an MSBuild SDK, never as a PackageReference, and imports
+    # its build/ by path.
     if [ "$short" != "Sdk" ]; then
+        imported="$(unzip -p "$PACKAGE" "build/$id.*" 2> /dev/null | grep -oE '<Import Project="\$\(MSBuildThisFileDirectory\)[^"/]+"' | sed 's/.*)//; s/"$//' || true)"
         unimported="$(printf '%s\n' "$ENTRIES" | grep -E '^(build|buildTransitive)/[^/]+\.(props|targets)$' \
-            | grep -vE "^(build|buildTransitive)/$id_re\.(props|targets)\$" || true)"
+            | grep -vE "^(build|buildTransitive)/$id_re\.(props|targets)\$" \
+            | while read -r entry; do grep -qxF "${entry##*/}" <<< "$imported" || echo "$entry"; done || true)"
         [ -z "$unimported" ] || error "$id has MSBuild files NuGet never imports, since they aren't named $id.props or .targets: $(words "$unimported")"
     fi
 
@@ -400,8 +403,9 @@ for id in "${IDS[@]}"; do
             expect_exactly "$id" host/watchOS/ "$(source_files "$ROOT/src/$name/watchOS" '*.swift')"
             ;;
         Glance)
-            expect_entries "$id" "lib/net10\.0/$name_re\.dll" "$ANDROID_LIB/$name_re\.dll" "$ANDROID_LIB/glance-release\.aar" \
-                "build/$id_re\.targets" "buildTransitive/$id_re\.targets"
+            expect_entries "$id" "lib/net10\.0/$name_re\.dll" "$ANDROID_LIB/$name_re\.dll" "$ANDROID_LIB/glance-release\.aar"
+            expect_exactly "$id" build/ "$(source_files "$ROOT/src/$name/build")"
+            expect_exactly "$id" buildTransitive/ "$(source_files "$ROOT/src/$name/build")"
             expect_exactly "$id" host/watchOS/ "$(source_files "$ROOT/src/$name/watchOS" '*.swift')"
             expect_exactly "$id" extension/watchOS/ "$(source_files "$ROOT/src/$name/extension/watchOS")"
             ;;

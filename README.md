@@ -95,7 +95,7 @@ and shows every control and watch API.
 |---|---|---|
 | Both | HTML, CSS, JavaScript, and Blazor component libraries made of them | Watchious's own [controls](#controls), or [a view of your own](#native-views) in SwiftUI and Compose |
 | Both | A Tile or a Smart Stack card that looks different from Watchious's [cards](docs/system-integration.md#cards), or runs the app's code without opening it | [A Tile of your own in C#](docs/system-integration.md#a-tile-of-your-own-on-wear-os) for Wear OS, and [a widget of your own in Swift](docs/system-integration.md#a-widget-of-your-own-on-an-apple-watch) for the Apple Watch, which the build puts into the app |
-| Both | Watch faces | Planned: https://github.com/Kebechet/Watchious/issues/80 |
+| Both | A watch face drawn by the app's code | On Wear OS 6 and later [a face in Google's Watch Face Format](docs/system-integration.md#a-watch-face-for-wear-os), which shows the app's complications. Apple lets no app make a face |
 | Apple Watch | A C# debugger on the watch and in the simulator | Debug the same pages in the preview or in [live mode](#preview-inspector-and-live-mode), and read the [log](#running-logs-and-quick-changes) |
 | Apple Watch | Catching a `NullReferenceException`: a null dereference ends the app ([why](#platforms)) | Nullable warnings as errors, which the template turns on |
 | Apple Watch | Sockets, so also WebSockets, on a real watch. The simulator has them | `HttpClient` |
@@ -2257,6 +2257,7 @@ as complications, Tiles, notifications and background work, and what it has to d
 | `ICredentialManager` ([more](#accounts-of-apple-and-google)) | not on Apple Watch (`IsSupported` is false) | Android's Credential Manager |
 | `IInAppBilling` ([more](#purchases-and-subscriptions)) | StoreKit 2 | Google Play's Billing Library |
 | `IControlToggles`, `IControlToggle` ([more](docs/system-integration.md#controls-in-the-control-center)) | WidgetKit's controls, in the Control Center | ❌ nobody shows them |
+| `IWatchFace` ([more](docs/system-integration.md#a-watch-face-for-wear-os)) | ❌ the state is `NotSupported`: Apple allows no faces of apps | Watch Face Push, from Wear OS 6 on |
 | `IAppIntent` ([more](docs/system-integration.md#siri-and-shortcuts)) | App Intents: Siri, the Shortcuts app and the Action button | ❌ nobody runs it |
 | `IActionButton` ([more](docs/system-integration.md#workouts-on-the-action-button)) | App Intents: the next press of an Apple Watch Ultra's Action button in a workout | ❌ no such button |
 | `IPrivateCloudCompute` ([more](docs/ai.md#apples-own-model)) | Foundation Models, with Apple's model on Private Cloud Compute | ❌ `Status` is `NotSupported` |
@@ -3837,6 +3838,7 @@ builder.Services.AddPushNotifications(); // Kebechet.Watchious.Push: inject IPus
 builder.AddComplication<StepsComplication>("steps"); // Kebechet.Watchious.Glance: inject IComplications
 builder.AddGlanceCard<StepsCard>("steps"); // Kebechet.Watchious.Glance: inject IGlanceCards
 builder.AddControlToggle<RemindersToggle>("reminders"); // Kebechet.Watchious.Glance: inject IControlToggles
+builder.AddWatchFace(); // Kebechet.Watchious.Glance: inject IWatchFace
 builder.Services.AddActivityRecognition(); // Kebechet.Watchious.ActivityRecognition: inject IActivityRecognition
 builder.Services.AddMaps(); // Kebechet.Watchious.Maps: inject IGeocoding and IMap
 builder.Services.AddBluetooth(); // Kebechet.Watchious.Bluetooth: inject IBluetooth
@@ -4000,6 +4002,9 @@ keeps it, so that it needs no app to run:
   [show one by itself](docs/system-integration.md#when-an-apple-watch-shows-it-by-itself) when it is of use.
 - [Controls](docs/system-integration.md#controls-in-the-control-center) in the Control Center of an Apple Watch: a button that opens a page or
   runs an App Intent, and a switch.
+
+It also puts [a watch face](docs/system-integration.md#a-watch-face-for-wear-os) of the app onto watches with Wear OS 6 and later, from an XML
+file in Google's Watch Face Format.
 
 ### Push notifications
 
@@ -4655,7 +4660,7 @@ later stand in for the published one on that machine, and the test refuses a ver
 | `Kebechet.Watchious.Messaging` | none (closest: [Plugin.Maui.WearableMessaging](https://github.com/Clinical-Support-Systems/Plugin.Maui.WearableMessaging) on the phone) | Phone ↔ watch messaging, wire-compatible with that plugin. Optional. |
 | `Kebechet.Watchious.Health` | [`Kebechet.Maui.Health`](https://github.com/Kebechet/Maui.Health) (not part of MAUI itself) | Permissions, live workouts with heart rate, calories, distance, pace, route, laps and goals, the heart rate without a workout, today's steps, and on an Apple Watch the records in Health (HealthKit / Health Services), with its names and its types (`Kebechet.Types.Health`). Optional. |
 | `Kebechet.Watchious.Push` | none | Push notifications from a server (Apple's push service / Firebase Cloud Messaging). Optional. |
-| `Kebechet.Watchious.Glance` | none | [Complications](docs/system-integration.md#complications) for the watch faces of both watches, and [cards](docs/system-integration.md#cards) for Wear OS's Tiles and the Apple Watch's Smart Stack, from C#, and [controls](docs/system-integration.md#controls-in-the-control-center) for the Apple Watch's Control Center. Optional. |
+| `Kebechet.Watchious.Glance` | none | [Complications](docs/system-integration.md#complications) for the watch faces of both watches, and [cards](docs/system-integration.md#cards) for Wear OS's Tiles and the Apple Watch's Smart Stack, from C#, and [controls](docs/system-integration.md#controls-in-the-control-center) for the Apple Watch's Control Center. And [a watch face](docs/system-integration.md#a-watch-face-for-wear-os) for Wear OS. Optional. |
 | `Kebechet.Watchious.ActivityRecognition` | none | [What the user is doing](#what-the-user-is-doing): standing still, walking, running, cycling or in a vehicle (Core Motion / Google Play services). Optional. |
 | `Kebechet.Watchious.Audio` | none | [Sounds and recording](#sounds-and-recording), in the shape of Plugin.Maui.Audio (`AVAudioPlayer`, `AVAudioRecorder` / `MediaPlayer`, `MediaRecorder`). Optional. |
 | `Kebechet.Watchious.Media` | none (closest: `CommunityToolkit.Maui.MediaElement`) | [Music and podcasts](#music-and-podcasts) with the screen off, a queue, and the watch's media controls (`AVQueuePlayer` / Media3's `ExoPlayer`). Optional. |
@@ -5070,10 +5075,10 @@ Smart Stack cards and watch faces: [Outside the app's pages](docs/system-integra
     writes itself: on Wear OS a Tile in C#, and on an Apple Watch a widget in Swift, whose extension the build compiles, signs and
     puts into the app ([how](docs/system-integration.md)). The Control Center of an Apple Watch has the app's
     [controls](docs/system-integration.md#controls-in-the-control-center) too.
-14. **Watch faces** (postponed, the way is still to be found). Neither platform runs an app's code on a watch face:
-    watchOS doesn't let apps make watch faces, and Wear OS watch faces use Watch Face Format, a declarative format.
-    One way to try on Wear OS is generating Watch Face Format from the app's project at build time, and installing it
-    from the app with Wear OS 6's Watch Face Push.
+14. ✅ **Watch faces on Wear OS.** Neither platform runs an app's code on a watch face: watchOS doesn't let apps make
+    watch faces, and those of Wear OS are XML in the Watch Face Format. An app has [its face](docs/system-integration.md#a-watch-face-for-wear-os)
+    as a folder in its project, with its own complications in it. The build makes and checks it, Wear OS 6 and later install it with the app, and
+    `IWatchFace` makes it the active one. Works on the emulators of Wear OS 6 and 7.
 
 ## Prior art
 

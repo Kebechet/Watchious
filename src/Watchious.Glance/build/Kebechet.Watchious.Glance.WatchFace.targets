@@ -1,0 +1,141 @@
+<!--
+  The app's watch face for Wear OS 6 and later, in the Watch Face Format (https://developer.android.com/training/wearables/wff):
+
+    <WatchiousWatchFace Include="Platforms/WearOS/WatchFace" Title="Today" />
+    <WatchiousWatchFace Include="Platforms/WearOS/WatchFace" Language="sk" Title="Dnes" />
+
+  The folder has the layout of Android's resources: raw/watchface.xml is the face, drawable/preview.png its picture in the watch's list, and
+  the rest is what the face names, such as fonts and pictures. In it, primaryProvider="steps" is the app's WatchiousComplication steps.
+    FormatVersion   the version of the format (default 4, that of Wear OS 6). 5 needs Wear OS 7
+
+  A face is an app of its own, without code. The Watchious.Doctor tool builds its APK with the tools of .NET for Android and the app's key,
+  and has Google's validator check it. The validator is downloaded once, or named by the property WatchiousWatchFaceValidator. The APK goes
+  into the app's assets, from where Wear OS installs it with the app (https://developer.android.com/training/wearables/watch-face-push), and
+  WatchiousWatchFace.java updates it with the app.
+-->
+<Project>
+
+  <PropertyGroup>
+    <_WatchiousWatchFaceDirectory>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(IntermediateOutputPath)', 'watchious-glance', 'face').Replace('\', '/'))/</_WatchiousWatchFaceDirectory>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'@(WatchiousWatchFace)' != '' And '$(_WatchiousDeclarationPlatform)' == 'Wear OS'">
+    <AndroidManifestOverlay Include="$(MSBuildThisFileDirectory)WatchFace.AndroidManifest.xml" />
+    <AndroidAsset Include="$(_WatchiousWatchFaceDirectory)default_watchface.apk" Link="$(MonoAndroidAssetsPrefix)\default_watchface.apk" />
+  </ItemGroup>
+
+  <Target Name="_WatchiousReadWatchFace" Condition="'@(WatchiousWatchFace)' != ''">
+    <ItemGroup>
+      <_WatchiousWatchFace Include="@(WatchiousWatchFace)" Condition="'%(WatchiousWatchFace.Language)' == ''" />
+      <_WatchiousUntitledWatchFace Include="@(WatchiousWatchFace)" Condition="'%(WatchiousWatchFace.Title)' == ''" />
+      <_WatchiousForeignWatchFace Include="@(WatchiousWatchFace)" Exclude="@(_WatchiousWatchFace)" />
+    </ItemGroup>
+    <PropertyGroup>
+      <_WatchiousWatchFaceFormat>@(_WatchiousWatchFace->'%(FormatVersion)')</_WatchiousWatchFaceFormat>
+      <_WatchiousWatchFaceFormat Condition="'$(_WatchiousWatchFaceFormat)' == ''">4</_WatchiousWatchFaceFormat>
+    </PropertyGroup>
+    <Error Condition="'@(_WatchiousWatchFace->Count())' != '1' Or '@(_WatchiousForeignWatchFace)' != ''"
+           Code="WATCHIOUS047" HelpLink="$(_WatchiousHelpLink)047" File="$(MSBuildProjectFullPath)"
+           Text="Watchious: an app has one watch face, as Wear OS takes only one from it. Keep one WatchiousWatchFace, and let the ones with a Language, which have its Title in other languages, name the same folder." />
+    <Error Condition="'@(_WatchiousUntitledWatchFace)' != ''"
+           Code="WATCHIOUS047" HelpLink="$(_WatchiousHelpLink)047" File="$(MSBuildProjectFullPath)"
+           Text="Watchious: the WatchiousWatchFace needs a Title, under which the watch lists it." />
+    <Error Condition="!$([System.Text.RegularExpressions.Regex]::IsMatch('$(_WatchiousWatchFaceFormat)', '^[1-9]$'))"
+           Code="WATCHIOUS047" HelpLink="$(_WatchiousHelpLink)047" File="$(MSBuildProjectFullPath)"
+           Text="Watchious: the FormatVersion of the WatchiousWatchFace is a version of the Watch Face Format, such as 4, not $(_WatchiousWatchFaceFormat)." />
+    <ItemGroup>
+      <RuntimeHostConfigurationOption Include="Watchious.WatchFace" Value="$(_WatchiousWatchFaceFormat)" />
+    </ItemGroup>
+  </Target>
+
+  <!-- What the app itself reads (WatchFace.cs). -->
+  <Target Name="_WatchiousTellAppItsWatchFace" DependsOnTargets="_WatchiousReadWatchFace"
+          BeforeTargets="CoreCompile;GenerateBuildRuntimeConfigurationFiles;_GenerateRuntimeConfigurationFilesInputCache" />
+
+  <Target Name="_WatchiousFindWatchFaceLanguages" BeforeTargets="_WatchiousFindLanguages">
+    <ItemGroup>
+      <_WatchiousFoundLanguage Include="@(WatchiousWatchFace->Metadata('Language'))" />
+    </ItemGroup>
+  </Target>
+
+  <Target Name="_WatchiousDescribeWatchFace"
+          DependsOnTargets="_WatchiousReadWatchFace;_WatchiousReadGlance;_WatchiousBuildDoctorTool;_ResolveAndroidSigningKey;_GetJavaPlatformJar;_GetAndroidPackageName">
+    <PropertyGroup>
+      <_WatchiousDotNet>$(DOTNET_HOST_PATH)</_WatchiousDotNet>
+      <_WatchiousDotNet Condition="'$(_WatchiousDotNet)' == ''">dotnet</_WatchiousDotNet>
+      <_WatchiousWatchFaceLanguage>$(NeutralLanguage)</_WatchiousWatchFaceLanguage>
+      <_WatchiousWatchFaceLanguage Condition="'$(_WatchiousWatchFaceLanguage)' == ''">en</_WatchiousWatchFaceLanguage>
+      <_WatchiousWatchFaceFolder>@(_WatchiousWatchFace)</_WatchiousWatchFaceFolder>
+      <_WatchiousWatchFaceFolder>$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(_WatchiousWatchFaceFolder)'))</_WatchiousWatchFaceFolder>
+      <_WatchiousVersionCode>$(ApplicationVersion)</_WatchiousVersionCode>
+      <_WatchiousVersionCode Condition="'$(_WatchiousVersionCode)' == ''">1</_WatchiousVersionCode>
+      <_WatchiousVersionName>$(ApplicationDisplayVersion)</_WatchiousVersionName>
+      <_WatchiousVersionName Condition="'$(_WatchiousVersionName)' == ''">$(_WatchiousVersionCode)</_WatchiousVersionName>
+      <_WatchiousExecutable Condition="$([MSBuild]::IsOSPlatform('Windows'))">.exe</_WatchiousExecutable>
+    </PropertyGroup>
+    <!-- Escaped, as a ; or a wildcard in a value would split the line. -->
+    <ItemGroup>
+      <_WatchiousWatchFaceSetting Include="project=$([MSBuild]::Escape('$(MSBuildProjectFullPath)'))" />
+      <_WatchiousWatchFaceSetting Include="help-link=$(_WatchiousHelpLink)" />
+      <_WatchiousWatchFaceSetting Include="folder=$([MSBuild]::Escape('$(_WatchiousWatchFaceFolder)'))" />
+      <_WatchiousWatchFaceSetting Include="output=$([MSBuild]::Escape('$(_WatchiousWatchFaceDirectory)'))" />
+      <_WatchiousWatchFaceSetting Include="app-package=$(_AndroidPackage)" />
+      <_WatchiousWatchFaceSetting Include="version-code=$(_WatchiousVersionCode)" />
+      <_WatchiousWatchFaceSetting Include="version-name=$([MSBuild]::Escape('$(_WatchiousVersionName)'))" />
+      <_WatchiousWatchFaceSetting Include="format-version=$(_WatchiousWatchFaceFormat)" />
+      <_WatchiousWatchFaceSetting Include="neutral-language=$(_WatchiousWatchFaceLanguage)" />
+      <_WatchiousWatchFaceSetting Include="@(_WatchiousWatchFace->'title=%(Title)')" />
+      <_WatchiousWatchFaceSetting Include="@(WatchiousWatchFace->HasMetadata('Language')->'title=%(Title)%09%(Language)')" />
+      <_WatchiousWatchFaceSetting Include="@(_WatchiousGlanceDeclaration->WithMetadataValue('Kind', 'complication')->'complication=%(Identity)%09%09%(TypeList)')" />
+      <_WatchiousWatchFaceSetting Include="aapt2=$([MSBuild]::Escape('$([MSBuild]::EnsureTrailingSlash('$(Aapt2ToolPath)'))aapt2$(_WatchiousExecutable)'))" />
+      <_WatchiousWatchFaceSetting Include="zipalign=$([MSBuild]::Escape('$([MSBuild]::EnsureTrailingSlash('$(ZipAlignToolPath)'))zipalign$(_WatchiousExecutable)'))" />
+      <_WatchiousWatchFaceSetting Include="java=$([MSBuild]::Escape('$([MSBuild]::EnsureTrailingSlash('$(_JavaSdkDirectory)'))bin/java$(_WatchiousExecutable)'))" />
+      <_WatchiousWatchFaceSetting Include="platform-jar=$([MSBuild]::Escape('$(JavaPlatformJarPath)'))" />
+      <_WatchiousWatchFaceSetting Include="apksigner=$([MSBuild]::Escape('$(ApkSignerJar)'))" />
+      <_WatchiousWatchFaceSetting Include="key-store=$([MSBuild]::Escape('$(_ApkKeyStore)'))" />
+      <_WatchiousWatchFaceSetting Include="key-alias=$([MSBuild]::Escape('$(_ApkKeyAlias)'))" />
+      <_WatchiousWatchFaceSetting Include="validator=$([MSBuild]::Escape('$(WatchiousWatchFaceValidator)'))" Condition="'$(WatchiousWatchFaceValidator)' != ''" />
+      <_WatchiousWatchFaceFile Include="$(_WatchiousWatchFaceFolder)/**/*" />
+    </ItemGroup>
+    <MakeDir Directories="$(_WatchiousWatchFaceDirectory)" />
+    <WriteLinesToFile File="$(_WatchiousWatchFaceDirectory)../face.settings" Lines="@(_WatchiousWatchFaceSetting)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <!-- A file that is gone changes this list. -->
+    <WriteLinesToFile File="$(_WatchiousWatchFaceDirectory)../face.files" Lines="@(_WatchiousWatchFaceFile)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+  </Target>
+
+  <Target Name="_WatchiousBuildWatchFace" DependsOnTargets="_WatchiousDescribeWatchFace"
+          Inputs="$(_WatchiousWatchFaceDirectory)../face.settings;$(_WatchiousWatchFaceDirectory)../face.files;@(_WatchiousWatchFaceFile);$(_ApkKeyStore);$(WatchiousDoctorTool)"
+          Outputs="$(_WatchiousWatchFaceDirectory)default_watchface.apk;$(_WatchiousWatchFaceDirectory)app-manifest.xml">
+    <!-- The tool reports what is wrong with the face as an error of its file; the check after it covers a crash that printed none. -->
+    <Exec Command="&quot;$(_WatchiousDotNet)&quot; &quot;$(WatchiousDoctorTool)&quot; watch-face &quot;$(_WatchiousWatchFaceDirectory)../face.settings&quot;" IgnoreExitCode="true"
+          EnvironmentVariables="WATCHIOUS_KEY_STORE_PASS=$([MSBuild]::Escape('$(_ApkStorePass)'));WATCHIOUS_KEY_PASS=$([MSBuild]::Escape('$(_ApkKeyPass)'))">
+      <Output TaskParameter="ExitCode" PropertyName="_WatchiousWatchFaceExitCode" />
+    </Exec>
+    <Error Condition="'$(_WatchiousWatchFaceExitCode)' != '0'"
+           Code="WATCHIOUS047" HelpLink="$(_WatchiousHelpLink)047" File="$(MSBuildProjectFullPath)"
+           Text="Watchious: the tool that builds the app's watch face failed with exit code $(_WatchiousWatchFaceExitCode)." />
+    <!-- The face may be the same as before. -->
+    <Touch Files="$(_WatchiousWatchFaceDirectory)default_watchface.apk;$(_WatchiousWatchFaceDirectory)app-manifest.xml" />
+  </Target>
+
+  <Target Name="_WatchiousAddWatchFaceAsset" DependsOnTargets="_WatchiousBuildWatchFace" BeforeTargets="_ComputeAndroidAssetsPaths"
+          Condition="'@(WatchiousWatchFace)' != '' And '$(_WatchiousDeclarationPlatform)' == 'Wear OS' And '$(DesignTimeBuild)' != 'true'" />
+
+  <!-- The receiver has no .NET in its process, as the complications' services in Kebechet.Watchious.Glance.targets, which explains the
+       Application class. -->
+  <Target Name="_WatchiousAddWatchFaceReceiver" DependsOnTargets="_WatchiousBuildWatchFace" BeforeTargets="_WatchiousWriteManifestOverlay"
+          Condition="'@(WatchiousWatchFace)' != '' And '$(_WatchiousDeclarationPlatform)' == 'Wear OS' And '$(DesignTimeBuild)' != 'true'">
+    <XmlPeek XmlInputPath="$(IntermediateOutputPath)AndroidManifest.xml" Condition="Exists('$(IntermediateOutputPath)AndroidManifest.xml')"
+             Query="/manifest/application/@android:name"
+             Namespaces="&lt;Namespace Prefix='android' Uri='http://schemas.android.com/apk/res/android' /&gt;">
+      <Output TaskParameter="Result" PropertyName="_WatchiousApplicationClass" />
+    </XmlPeek>
+    <PropertyGroup>
+      <_WatchiousWatchFaceManifest>$([System.IO.File]::ReadAllText('$(_WatchiousWatchFaceDirectory)app-manifest.xml'))</_WatchiousWatchFaceManifest>
+      <_WatchiousWatchFaceManifest Condition="'$(_WatchiousApplicationClass)' != '' And '$(_WatchiousApplicationClass)' != 'android.app.Application'">$(_WatchiousWatchFaceManifest.Replace(' android:process=&quot;:glance&quot;', ''))</_WatchiousWatchFaceManifest>
+      <_WatchiousManifestApplication>$(_WatchiousManifestApplication)
+$(_WatchiousWatchFaceManifest)</_WatchiousManifestApplication>
+    </PropertyGroup>
+  </Target>
+
+</Project>

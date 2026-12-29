@@ -1,4 +1,4 @@
-# Outside the app's pages: complications, Tiles, controls, notifications and background work
+# Outside the app's pages: complications, Tiles, watch faces, controls, notifications and background work
 
 What a Watchious app can show and do while its own pages aren't on the screen, on both watches, as of December 2026. The table
 says what works today, and what to do about the rest.
@@ -7,14 +7,12 @@ says what works today, and what to do about the rest.
 - **Own code:** no service yet, but the app's own code can do it with the platform's API.
 - **No way yet:** a Watchious app can't have it. The issue says what is planned.
 
-Watch faces are planned.
-
 | | Apple Watch | Wear OS | Planned |
 |---|---|---|---|
 | Complication | **C#:** [`Kebechet.Watchious.Glance`](#complications) | **C#:** the same | |
 | Tile on Wear OS, card in the Smart Stack of an Apple Watch | **C#:** [a card](#cards). **Own code** for one that looks different: a widget in Swift ([example](#a-widget-of-your-own-on-an-apple-watch)) | **C#:** the same. **Own code** for one that looks different: a service in C# ([example](#a-tile-of-your-own-on-wear-os)) | |
 | Wear Widget on Wear OS 7 | Apple has none | **No way yet** in C#: [Wear Widgets](https://developer.android.com/training/wearables/widgets) are written in Kotlin, and nuget.org has no binding. A Tile still works there | |
-| Watch face | Apple allows none | **No way yet:** a face is an app of its own without code, in the [Watch Face Format](https://developer.android.com/training/wearables/wff) | https://github.com/Kebechet/Watchious/issues/80 |
+| Watch face | Apple allows none | **From the project:** [a face](#a-watch-face-for-wear-os) in Google's Watch Face Format, from Wear OS 6 on. No C# can draw one | |
 | Something that goes on: the icon on the watch face | A workout or a [session](../README.md#watch-apis) keeps the app itself on the screen | **C#:** workouts and `IRuntimeSession` show an ongoing activity. **Own code** for any other ([example](#an-ongoing-activity-on-wear-os)) | |
 | Live Activity | The watch shows those of the iPhone app by itself, and [a tap can open the watch app](#live-activities-of-the-iphone-app). watchOS has no API to start one | Live Updates on Wear OS 7: **own code**, not tried with Watchious | |
 | Notification, now or at a time | **C#:** `ILocalNotifications` | **C#:** the same | |
@@ -58,6 +56,7 @@ and what is left for the app:
 | A complication, a card | the package, and a `<WatchiousComplication>` or a `<WatchiousGlanceCard>` | an extension in `PlugIns`, and `com.apple.security.application-groups` for it and the app | a service in a process of its own |
 | Siri and Shortcuts | the package, and a `<WatchiousAppIntent>` | the Swift for it, and `Metadata.appintents` in the app | nothing: a Wear OS watch doesn't have them |
 | A control in the Control Center | the package `Kebechet.Watchious.Glance`, and a `<WatchiousControlWidget>` | the same extension as a complication, with `Metadata.appintents` in it and in the app | nothing: a Wear OS watch doesn't have them |
+| A watch face ([more](#a-watch-face-for-wear-os)) | the package `Kebechet.Watchious.Glance`, and a `<WatchiousWatchFace>` | nothing: Apple allows none | the face in the app's assets, `PUSH_WATCH_FACES`, `SET_PUSHED_WATCH_FACE_AS_ACTIVE`, and a receiver |
 | A tap on the iPhone app's Live Activity ([more](#live-activities-of-the-iphone-app)) | `<WatchiousLiveActivityRoute>/workout</WatchiousLiveActivityRoute>` | `WKSupportsLiveActivityLaunchAttributeTypes` | nothing |
 | A Tile of your own, an ongoing activity | the attributes in the examples below | | the service |
 | A widget of your own in Swift | `<WatchiousWatchOSExtension Include="Platforms/watchOS/Widgets" />`, and an App Group in two `Entitlements.plist` | the extension in `PlugIns`, and `com.apple.security.application-groups` for both | |
@@ -659,6 +658,168 @@ builder.AddControlToggle<RemindersToggle>("reminders");
 
 A control can't ask the user for a value, nor show a text of the app's, such as a number. Write such a one in Swift, in
 [an extension of your own](#a-widget-of-your-own-on-an-apple-watch). On Wear OS the items do nothing.
+
+## A watch face for Wear OS
+
+Wear OS 6 and later install a watch face together with your app, and the user finds it among the watch's other faces. A face has no code, in C#
+or any other language: the watch draws it from an XML file in Google's [Watch Face
+Format](https://developer.android.com/training/wearables/wff). With
+[`Kebechet.Watchious.Glance`](https://www.nuget.org/packages/Kebechet.Watchious.Glance), the build makes the face from a folder of the app's
+project. Apple lets no app make a face.
+
+```xml
+<ItemGroup>
+  <WatchiousWatchFace Include="Platforms/WearOS/WatchFace" Title="Steps" />
+</ItemGroup>
+```
+
+The folder has the layout of Android's resources:
+
+| File | What it is |
+|---|---|
+| `raw/watchface.xml` | the face |
+| `drawable/preview.png` | its picture in the watch's list of faces, 450 pixels wide and high |
+| any other in `drawable`, `font` or `values` | a picture, a font or a text that the face names |
+
+This face has the time, and below it the complication `steps` from [above](#complications). `Platforms/WearOS/WatchFace/raw/watchface.xml`:
+
+```xml
+<?xml version="1.0" encoding="utf-8"?>
+<WatchFace width="450" height="450">
+  <Metadata key="CLOCK_TYPE" value="DIGITAL" />
+  <Scene backgroundColor="#FF000000">
+    <DigitalClock x="25" y="110" width="400" height="130">
+      <TimeText x="0" y="0" width="400" height="130" format="hh:mm" align="CENTER">
+        <Font family="SYNC_TO_DEVICE" size="120" color="#FFFFFFFF" />
+      </TimeText>
+    </DigitalClock>
+    <ComplicationSlot slotId="0" x="150" y="260" width="150" height="150" supportedTypes="SHORT_TEXT EMPTY">
+      <BoundingOval x="0" y="0" width="150" height="150" />
+      <DefaultProviderPolicy primaryProvider="steps" primaryProviderType="SHORT_TEXT"
+                             defaultSystemProvider="STEP_COUNT" defaultSystemProviderType="SHORT_TEXT" />
+      <Complication type="SHORT_TEXT">
+        <PartText x="0" y="50" width="150" height="50">
+          <Text align="CENTER">
+            <Font family="SYNC_TO_DEVICE" size="40" color="#FFFFFFFF">
+              <Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template>
+            </Font>
+          </Text>
+        </PartText>
+      </Complication>
+      <Complication type="EMPTY" />
+    </ComplicationSlot>
+  </Scene>
+</WatchFace>
+```
+
+- **A complication of the app** is in the face from the start when `primaryProvider` or `secondaryProvider` has its id, the `Include` of its
+  `<WatchiousComplication>`. The build writes Android's name for it, and checks that it has the type. The user can still choose another one,
+  and a tap on it opens its page, as on every face.
+- **`defaultSystemProvider`** is one of [the watch's own](https://developer.android.com/training/wearables/wff/complication/default-provider-policy),
+  and has to be there too.
+- **What a face can draw**, such as hands, pictures, the weather and the user's choice of colors, is in
+  [Google's reference](https://developer.android.com/reference/wear-os/wff/watch-face). `<Variant mode="AMBIENT" … />` is how it looks on the
+  always-on screen.
+- **The picture** can be a screenshot. Until you have one, any picture will do:
+  `adb exec-out screencap -p > Platforms/WearOS/WatchFace/drawable/preview.png`
+- **In another language** the title is in the project once more, with the same folder:
+  `<WatchiousWatchFace Include="Platforms/WearOS/WatchFace" Language="de" Title="Schritte" />`. Texts inside the face are Android's:
+  `values/strings.xml` and `values-b+de/strings.xml`.
+- **`FormatVersion`** is 4 by default, the version of Wear OS 6. With `FormatVersion="5"` a face can use what came with Wear OS 7, and only
+  watches from Wear OS 7 on have it.
+
+An app with a face works on older watches as before. They just don't have the face.
+
+### When the app puts it on the watch
+
+The watch only lists the face. For a button "Use this face", `WatchiousProgram.cs` has:
+
+```csharp
+builder.AddWatchFace();
+```
+
+A page then asks for `IWatchFace`:
+
+```razor
+@page "/watch-face"
+@using Watchious.Glance
+@inherits PageBase
+@inject IWatchFace WatchFace
+
+<List>
+    @if (hasRefused)
+    {
+        <Label>Press long on the watch face and pick "Steps".</Label>
+    }
+    else if (state is WatchFaceState.NotInstalled or WatchFaceState.Installed)
+    {
+        <Button Text="Use this face" OnClick="UseAsync" />
+    }
+</List>
+
+@code {
+    private WatchFaceState state;
+    private bool hasRefused;
+
+    protected override async Task OnInitializedAsync()
+    {
+        state = await WatchFace.GetStateAsync();
+    }
+
+    private async Task UseAsync()
+    {
+        var isActive = await WatchFace.ActivateAsync();
+        hasRefused = !isActive;
+        state = await WatchFace.GetStateAsync();
+    }
+}
+```
+
+- `ActivateAsync` asks the user first. It returns false after a no.
+- ⚠️ **It works once.** Wear OS lets an app do this a single time after its installation. Later it returns false as well, and the user has to
+  pick the face.
+- A user who removed the face from the watch gets it back with `ActivateAsync`, and in no other way.
+- The state is `NotSupported` before Wear OS 6 and on an Apple Watch, where `ActivateAsync` throws a `FeatureNotSupportedException`.
+
+### Updates and the app's key
+
+- **An update of the app updates the face** on the watch too, if the face has changed. Nobody has to open the app for it, and the active face
+  stays the active one. If the app had no face before, the update brings it.
+- ⚠️ **Keep the key that signs your builds.** The face in the app is signed with it as well, and a watch takes a new version of a face only with
+  the same key. With Google Play that is your upload key. After a change of the key the app updates as always, but its face stays the old one
+  until the user removes it or the app.
+
+### The check at build time
+
+Wear OS takes only faces that Google's [validator](https://developer.android.com/training/wearables/watch-face-push#validation) has accepted, and
+the build runs it. A mistake in the face is an error of the build, [`WATCHIOUS047`](troubleshooting.md#watchious047).
+
+The first build downloads the validator (9 MB) into `.watchious` in your user folder. For a computer without internet, or for a newer version,
+give the build a copy:
+
+```xml
+<PropertyGroup>
+  <WatchiousWatchFaceValidator>tools/validator-push-cli-1.1.0-alpha01.jar</WatchiousWatchFaceValidator>
+</PropertyGroup>
+```
+
+### Trying the face
+
+- **On Wear OS 6 or later**, a real watch or an emulator, run the app, press long on the watch face, and pick the app's. From then on
+  each run shows the changed face.
+- **The preview** doesn't draw the face. There the state is `Installed`, and `ActivateAsync` makes it `Active`, or returns false when the
+  permissions are denied in the simulation.
+- **The complications in it** show `--` until the app has run once.
+
+### What a face can't be
+
+- **C# or Razor**, also not in a part of it. What the app knows gets onto the face through its complications, and a tap can only open something.
+- **More than one.** Wear OS takes one face from an app.
+- **A face without an app.** One that you want to publish on its own goes to Google Play as [an app of its
+  own](https://developer.android.com/training/wearables/wff/setup), which Watchious doesn't build.
+
+⚠️ Google describes this way for apps that offer watch faces. We haven't found what Google Play's review says about it, and no app made with
+Watchious has gone through the review with a face yet.
 
 ## Live Activities of the iPhone app
 
