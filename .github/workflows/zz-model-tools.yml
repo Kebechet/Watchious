@@ -1,0 +1,40 @@
+name: Model tools experiment
+on:
+  push:
+    branches: ["experiment/model-tools-1"]
+permissions:
+  contents: read
+concurrency:
+  group: model-tools-experiment-1
+  cancel-in-progress: true
+jobs:
+  probe:
+    runs-on: xcode-27
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - run: sudo xcode-select -s "/Applications/Xcode_27.2.app"
+      - name: Run Apple's session in the watch simulator
+        run: |
+          set -uo pipefail
+          sw_vers
+          mkdir -p out
+          target=arm64-apple-watchos27.0-simulator
+          xcrun --sdk watchsimulator swiftc -swift-version 6 -target $target probe/main.swift -o out/main || exit 1
+          mkdir -p out/s && cp probe/schema.swift out/s/main.swift
+          xcrun --sdk watchsimulator swiftc -target $target out/s/main.swift -o out/schema || exit 1
+          xcrun simctl list devices available | grep -A8 watchOS
+          udid=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print([x['udid'] for k,v in sorted(d.items()) if 'watchOS-27' in k for x in v][-1])")
+          xcrun simctl boot "$udid"
+          for round in 1 2 3; do
+            perl -e 'alarm 240; exec @ARGV' xcrun simctl spawn "$udid" "$PWD/out/main" > out/main-$round.txt 2>&1; echo "exit $?"
+            tail -3 out/main-$round.txt
+            grep -q "== the end" out/main-$round.txt && break
+          done
+          perl -e 'alarm 120; exec @ARGV' xcrun simctl spawn "$udid" "$PWD/out/schema" > out/schema.txt 2>&1; echo "exit $?"
+          cat out/main-*.txt out/schema.txt
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: probe
+          path: out/*.txt
