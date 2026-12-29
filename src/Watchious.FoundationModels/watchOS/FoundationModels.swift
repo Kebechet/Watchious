@@ -1,5 +1,6 @@
 import Foundation
 import FoundationModels
+import Synchronization
 
 // Apple's Foundation Models framework for Watchious.FoundationModels (watchOS/AppleModel.cs).
 
@@ -9,13 +10,27 @@ public typealias WatchiousModelCallback = @convention(c) (Int64, UnsafePointer<C
 // ModelRequest in C#.
 struct WatchiousModelRequest: Decodable {
     struct Turn: Decodable {
-        let isUser: Bool
+        // The names are in ModelRequest.cs too.
+        enum Kind: String, Decodable {
+            case user = "User"
+            case answer = "Answer"
+            case thought = "Thought"
+            case call = "Call"
+            case result = "Result"
+        }
+
+        let kind: Kind
         let text: String
+        let callId: String?
+        let function: String?
+        let signature: String?
     }
 
     let instructions: String
     let history: [Turn]
-    let prompt: String
+    let prompt: String?
+    let tools: [WatchiousModelTool]?
+    let toolMode: String?
     let temperature: Double?
     let maximumTokens: Int?
     let topK: Int?
@@ -23,20 +38,42 @@ struct WatchiousModelRequest: Decodable {
     let seed: Int64?
     let reasoning: String?
 
-    var transcript: Transcript {
-        var entries: [Transcript.Entry] = []
-        if !instructions.isEmpty {
-            entries.append(.instructions(Transcript.Instructions(segments: [Self.segment(instructions)], toolDefinitions: [])))
+    func makeSession(model: some LanguageModel, onCall: @escaping @Sendable () -> Void) throws -> LanguageModelSession {
+        let tools: [any Tool] = try (tools ?? []).map { try WatchiousTool($0, onCall: onCall) }
+        let profile = LanguageModelSession.Profile {
+            if !instructions.isEmpty {
+                Instructions(instructions)
+            }
+            tools
         }
-        for turn in history {
-            let segments = [Self.segment(turn.text)]
-            entries.append(turn.isUser ? .prompt(Transcript.Prompt(segments: segments)) : .response(Transcript.Response(segments: segments)))
+        .model(model)
+        // The calls are in it when a tool has ended the answer.
+        .transcriptErrorHandlingPolicy(.preserveTranscript)
+        // The session only answers a prompt. Without one in the request it is empty, and the model goes on from the results of its calls.
+        .historyTransform { entries in
+            guard case .prompt(let prompt)? = entries.last, prompt.segments.isEmpty else {
+                return entries
+            }
+            return Array(entries.dropLast())
         }
-        return Transcript(entries: entries)
+        return LanguageModelSession(profile: profile, history: try makeHistory())
+    }
+
+    func makePrompt() -> Prompt {
+        Prompt {
+            if let prompt {
+                prompt
+            }
+        }
     }
 
     var generationOptions: GenerationOptions {
-        GenerationOptions(samplingMode: samplingMode, temperature: temperature, maximumResponseTokens: maximumTokens)
+        let mode: GenerationOptions.ToolCallingMode? = switch toolMode {
+        case "required": .required
+        case "disallowed": .disallowed
+        default: nil
+        }
+        return GenerationOptions(samplingMode: samplingMode, temperature: temperature, maximumResponseTokens: maximumTokens, toolCallingMode: mode)
     }
 
     var contextOptions: ContextOptions {
@@ -63,6 +100,34 @@ struct WatchiousModelRequest: Decodable {
         return .random(probabilityThreshold: topP ?? 1, seed: seed)
     }
 
+    private func makeHistory() throws -> [Transcript.Entry] {
+        var entries: [Transcript.Entry] = []
+        for turn in history {
+            let segments = [Self.segment(turn.text)]
+            switch turn.kind {
+            case .user:
+                entries.append(.prompt(Transcript.Prompt(segments: segments)))
+            case .answer:
+                entries.append(.response(Transcript.Response(segments: segments)))
+            case .thought:
+                let signature = turn.signature.flatMap { Data(base64Encoded: $0) }
+                entries.append(.reasoning(Transcript.Reasoning(segments: segments, signature: signature)))
+            case .call:
+                let call = Transcript.ToolCall(
+                    id: turn.callId ?? "", toolName: turn.function ?? "", arguments: try GeneratedContent(json: turn.text))
+                // Those of one answer are one entry.
+                if case .toolCalls(let calls)? = entries.last {
+                    entries[entries.count - 1] = .toolCalls(Transcript.ToolCalls(id: calls.id, calls + [call]))
+                } else {
+                    entries.append(.toolCalls(Transcript.ToolCalls([call])))
+                }
+            case .result:
+                entries.append(.toolOutput(Transcript.ToolOutput(id: turn.callId ?? "", toolName: turn.function ?? "", segments: segments)))
+            }
+        }
+        return entries
+    }
+
     private static func segment(_ text: String) -> Transcript.Segment {
         .text(Transcript.TextSegment(content: text))
     }
@@ -77,8 +142,21 @@ struct WatchiousModelMessage: Encodable {
         let reasoning: Int
     }
 
+    struct Call: Encodable {
+        let id: String
+        let function: String
+        let arguments: String
+    }
+
+    struct Thought: Encodable {
+        let text: String
+        let signature: String?
+    }
+
     var text: String?
     var usage: Usage?
+    var calls: [Call]?
+    var thoughts: [Thought]?
     var isRefused = false
     // The name of a PrivateCloudComputeError.
     var error: String?
@@ -95,6 +173,24 @@ struct WatchiousModelMessage: Encodable {
             cachedInput: usage.input.cachedTokenCount,
             output: usage.output.totalTokenCount,
             reasoning: usage.output.reasoningTokenCount)
+    }
+
+    // The last answer in the session's transcript, which ends with calls of tools.
+    init(calls: Transcript.ToolCalls, of session: LanguageModelSession) {
+        self.init(usage: session.usage)
+        self.calls = calls.map { Call(id: $0.id, function: $0.toolName, arguments: $0.arguments.jsonString) }
+        var thoughts: [Thought] = []
+        for entry in session.transcript {
+            switch entry {
+            case .reasoning(let reasoning):
+                thoughts.append(Thought(text: Self.text(of: reasoning.segments), signature: reasoning.signature?.base64EncodedString()))
+            case .prompt:
+                thoughts = []
+            default:
+                break
+            }
+        }
+        self.thoughts = thoughts.isEmpty ? nil : thoughts
     }
 
     init(isRefused: Bool) {
@@ -129,6 +225,15 @@ struct WatchiousModelMessage: Encodable {
             self.init(error: "Unknown", reason: String(reflecting: error))
         }
     }
+
+    private static func text(of segments: [Transcript.Segment]) -> String {
+        segments.map { segment in
+            if case .text(let text) = segment {
+                return text.content
+            }
+            return ""
+        }.joined()
+    }
 }
 
 final class WatchiousModel: @unchecked Sendable {
@@ -161,13 +266,22 @@ final class WatchiousModel: @unchecked Sendable {
     private func answer(_ json: String, question: Int64, model: some LanguageModel) async {
         do {
             let request = try JSONDecoder().decode(WatchiousModelRequest.self, from: Data(json.utf8))
-            let session = LanguageModelSession(model: model, transcript: request.transcript)
-            let answers = session.streamResponse(to: request.prompt, options: request.generationOptions, contextOptions: request.contextOptions)
-            for try await answer in answers {
-                send(WatchiousModelMessage(text: answer.content), question)
+            let hasCalled = Mutex(false)
+            let session = try request.makeSession(model: model) { hasCalled.withLock { $0 = true } }
+            do {
+                let answers = session.streamResponse(
+                    to: request.makePrompt(), options: request.generationOptions, contextOptions: request.contextOptions)
+                for try await answer in answers {
+                    send(WatchiousModelMessage(text: answer.content), question)
+                }
+                // The session is new for each question, so it is the usage of this one.
+                send(WatchiousModelMessage(usage: session.usage), question)
+            } catch {
+                guard hasCalled.withLock({ $0 }), case .toolCalls(let calls)? = session.transcript.last else {
+                    throw error
+                }
+                send(WatchiousModelMessage(calls: calls, of: session), question)
             }
-            // The session is new for each question, so it is the usage of this one.
-            send(WatchiousModelMessage(usage: session.usage), question)
         } catch {
             send(WatchiousModelMessage(error), question)
         }

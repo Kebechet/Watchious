@@ -30,8 +30,27 @@ public sealed class SampleCloudModelTests
         // Assert
         answer.ShouldBe("About 384,400 km.");
         var request = _model.Request.ShouldNotBeNull();
-        request.History.ShouldBe([new ModelTurn(true, "How far is the moon?"), new ModelTurn(false, "About 384,400 km.")]);
+        request.History.ShouldBe([new ModelTurn(ModelTurnKind.User, "How far is the moon?"), new ModelTurn(ModelTurnKind.Answer, "About 384,400 km.")]);
         request.Prompt.ShouldBe("And the sun?");
+    }
+
+    [Fact]
+    public async Task Model_ReadsTheBatteryOfTheWatch()
+    {
+        // Arrange
+        _model.Answers = [new("Let me see."), new("Let me see.") { Calls = [new ModelCall("a1", "get_battery", "{}")] }];
+        _model.AnswersAfterCalls = [new("It is at 42 %.")];
+        await using var watch = await StartAsync(new TestDevice { BatteryPercent = 42 });
+
+        // Act
+        await watch.Find<TextField>().EnterTextAsync("How full is my battery?");
+        await WaitForTheEndAsync(watch);
+
+        // Assert
+        watch.Find<Label>(automationId: "answer").Text.ShouldBe("It is at 42 %.");
+        var result = _model.Request.ShouldNotBeNull().History[^1];
+        result.Kind.ShouldBe(ModelTurnKind.Result);
+        result.Text.ShouldContain("42");
     }
 
     [Fact]
@@ -75,11 +94,12 @@ public sealed class SampleCloudModelTests
         }
     }
 
-    private Task<TestWatch> StartAsync()
+    private Task<TestWatch> StartAsync(TestDevice? device = null)
     {
         return TestWatch.StartAsync(CounterApp.CreateWatchiousApp, new TestWatchOptions
         {
             Route = "/cloud-model",
+            Device = device ?? new TestDevice(),
             ConfigureServices = services => services.AddSingleton<IPrivateCloudCompute>(new PrivateCloudCompute(_model)),
         });
     }

@@ -17,6 +17,10 @@ private struct FakeModel: LanguageModel {
             to request: LanguageModelExecutorGenerationRequest,
             model: FakeModel,
             streamingInto channel: LanguageModelExecutorGenerationChannel) async throws {
+            if case .toolOutput? = request.transcript.last {
+                await channel.send(.response(action: .appendText(description(of: request), tokenCount: 1)))
+                return
+            }
             switch prompt(of: request) {
             case "count":
                 for word in ["one", " two", " three"] {
@@ -27,6 +31,18 @@ private struct FakeModel: LanguageModel {
                     input: .init(totalTokenCount: 12, cachedTokenCount: 4), output: .init(totalTokenCount: 5, reasoningTokenCount: 2))))
             case "describe":
                 await channel.send(.response(action: .appendText(description(of: request), tokenCount: 1)))
+            case "call":
+                await channel.send(.reasoning(entryID: "thought", action: .appendText("Hm.", tokenCount: 1)))
+                await channel.send(.reasoning(entryID: "thought", action: .updateSignature(Data("sig".utf8), tokenCount: 1)))
+                await channel.send(.response(action: .appendText("Let me see.", tokenCount: 1)))
+                await channel.send(.toolCalls(entryID: "calls", action: .toolCall(
+                    id: "a1", name: "get_weather", action: .appendArguments(#"{"city": "Žilina", "days": 2}"#, tokenCount: 1))))
+                // Still in the same answer.
+                try await Task.sleep(for: .milliseconds(500))
+                await channel.send(.toolCalls(entryID: "calls", action: .toolCall(
+                    id: "a2", name: "get_battery", action: .appendArguments("{}", tokenCount: 1))))
+                await channel.send(.toolCalls(entryID: "calls", action: .updateUsage(
+                    input: .init(totalTokenCount: 20, cachedTokenCount: 6), output: .init(totalTokenCount: 7, reasoningTokenCount: 3))))
             case "wait":
                 FakeModelState.shared.isWaiting = true
                 do {
@@ -65,9 +81,19 @@ private struct FakeModel: LanguageModel {
                     return "prompt: \(text(of: prompt.segments))"
                 case .response(let response):
                     return "response: \(text(of: response.segments))"
+                case .reasoning(let reasoning):
+                    let signature = String(decoding: reasoning.signature ?? Data(), as: UTF8.self)
+                    return "reasoning: \(text(of: reasoning.segments)) signature \(signature)"
+                case .toolCalls(let calls):
+                    return "calls: " + calls.map { "\($0.id) \($0.toolName) \($0.arguments.jsonString)" }.joined(separator: ", ")
+                case .toolOutput(let output):
+                    return "result: \(output.id) \(output.toolName) \(text(of: output.segments))"
                 default:
                     return "another entry"
                 }
+            }
+            let tools = request.enabledToolDefinitions.map { tool in
+                "tool: \(tool.name), \(tool.description) \(json(of: tool.parameters))"
             }
             let options = request.generationOptions
             let mode = switch options.samplingMode?.kind {
@@ -80,7 +106,14 @@ private struct FakeModel: LanguageModel {
             }
             let numbers = "temperature \(options.temperature ?? -1), \(options.maximumResponseTokens ?? -1) tokens, \(mode)"
             let isDeep = request.contextOptions.reasoningLevel == .deep
-            return (entries + [numbers, isDeep ? "deep" : "not deep"]).joined(separator: "\n")
+            let mustCall = options.toolCallingMode?.kind == .required
+            return (entries + tools + [numbers, isDeep ? "deep" : "not deep", mustCall ? "must call" : "may call"]).joined(separator: "\n")
+        }
+
+        private func json(of schema: GenerationSchema) -> String {
+            let encoder = JSONEncoder()
+            encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
+            return (try? encoder.encode(schema)).map { String(decoding: $0, as: UTF8.self) } ?? ""
         }
 
         private func text(of segments: [Transcript.Segment]) -> String {
@@ -93,8 +126,8 @@ private struct FakeModel: LanguageModel {
         }
     }
 
-    // The framework refuses a question with a reasoning level for a model without it.
-    let capabilities = LanguageModelCapabilities([.reasoning])
+    // The framework refuses a question with a reasoning level or with tools for a model without them.
+    let capabilities = LanguageModelCapabilities([.reasoning, .toolCalling])
     let executorConfiguration = Executor.Configuration()
 }
 

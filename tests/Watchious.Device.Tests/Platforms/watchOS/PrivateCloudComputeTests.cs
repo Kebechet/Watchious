@@ -1,4 +1,8 @@
+using System.ComponentModel;
+using System.ComponentModel.DataAnnotations;
 using System.Runtime.InteropServices;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using Microsoft.Extensions.AI;
 using Watchious.FoundationModels;
 using Xunit;
@@ -63,8 +67,69 @@ public sealed partial class PrivateCloudComputeTests
             prompt: describe
             temperature 0.5, 40 tokens, top 3 seed 7
             deep
+            may call
             """.ReplaceLineEndings("\n"),
             answers[^1].Text);
+    }
+
+    public async Task FunctionsReachTheModel()
+    {
+        // Arrange
+        var options = new ChatOptions { Tools = [CreateWeatherFunction()], ToolMode = ChatToolMode.RequireAny };
+
+        // Act
+        var answers = await AskAsync(ModelRequest.Create([new ChatMessage(ChatRole.User, "describe")], options));
+        Watch.Write(answers[^1].Text);
+
+        // Assert
+        var tool = answers[^1].Text.Split('\n').Single(line => line.StartsWith("tool: ", StringComparison.Ordinal));
+        Assert.StartsWith("tool: get_weather, The weather. {", tool);
+        using var schema = JsonDocument.Parse(tool["tool: get_weather, The weather. ".Length..]);
+        var properties = schema.RootElement.GetProperty("properties");
+        Assert.Equal("The city.", properties.GetProperty("city").GetProperty("description").GetString());
+        Assert.Equal(1, properties.GetProperty("days").GetProperty("minimum").GetInt32());
+        Assert.Equal(5, properties.GetProperty("days").GetProperty("maximum").GetInt32());
+        Assert.Equal("city days", string.Join(' ', schema.RootElement.GetProperty("required").EnumerateArray()));
+        Assert.Contains("Celsius", tool);
+        Assert.EndsWith("must call", answers[^1].Text);
+    }
+
+    public async Task CallsOfFunctionsEndTheAnswer()
+    {
+        // Act
+        var answers = await AskAsync(ModelRequest.Create([new ChatMessage(ChatRole.User, "call")], CreateOptions()));
+
+        // Assert
+        var last = answers[^1];
+        var calls = last.Calls ?? [];
+        Assert.Equal("Let me see.", last.Text);
+        Assert.Equal("a1 get_weather, a2 get_battery", string.Join(", ", calls.Select(call => $"{call.Id} {call.Function}")));
+        Assert.Equal("Žilina", $"{calls[0].CreateContent().Arguments?["city"]}");
+        Assert.Equal(new ModelThought("Hm.", Convert.ToBase64String("sig"u8)), last.Thoughts?.Single());
+        Assert.Equal(new ModelUsage(20, 6, 7, 3), last.Usage);
+    }
+
+    public async Task ModelGoesOnWithTheResults()
+    {
+        // Arrange
+        var messages = new List<ChatMessage> { new(ChatRole.User, "call") };
+        using var chat = new PrivateCloudComputeChatClient(_model).AsBuilder().UseFunctionInvocation().Build();
+
+        // Act
+        var response = await chat.GetResponseAsync(messages, CreateOptions());
+
+        // Assert: what the framework gives to a model after it called tools of Swift.
+        var lines = response.Text.Split('\n');
+        Assert.Equal(
+            """
+            prompt: call
+            reasoning: Hm. signature sig
+            response: Let me see.
+            calls: a1 get_weather {"city": "Žilina", "days": 2}, a2 get_battery {}
+            result: a1 get_weather sunny in Žilina
+            result: a2 get_battery {"percent":80}
+            """.ReplaceLineEndings("\n"),
+            string.Join('\n', lines[..6]));
     }
 
     public async Task ErrorsHaveTheirNames()
@@ -110,6 +175,28 @@ public sealed partial class PrivateCloudComputeTests
         await Eventually.IsTrueAsync(() => WasFakeModelCancelled() != 0);
     }
 
+    private static ChatOptions CreateOptions()
+    {
+        return new ChatOptions { Tools = [CreateWeatherFunction(), AIFunctionFactory.Create(() => new Battery(80), "get_battery", serializerOptions: CreateJsonOptions())] };
+    }
+
+    private static AIFunction CreateWeatherFunction()
+    {
+        return AIFunctionFactory.Create(
+            ([Description("The city.")] string city, [Range(1, 5)] int days, TemperatureUnit unit = TemperatureUnit.Celsius) => $"sunny in {city}",
+            "get_weather",
+            "The weather.",
+            CreateJsonOptions());
+    }
+
+    // NativeAOT has no reflection for the JSON of the app's own types.
+    private static JsonSerializerOptions CreateJsonOptions()
+    {
+        var options = new JsonSerializerOptions(AIJsonUtilities.DefaultOptions);
+        options.TypeInfoResolverChain.Insert(0, FunctionsJson.Default);
+        return options;
+    }
+
     private Task<List<ModelAnswer>> AskAsync(string prompt)
     {
         return AskAsync(CreateRequest(prompt));
@@ -139,4 +226,18 @@ public sealed partial class PrivateCloudComputeTests
 
     [LibraryImport("__Internal", EntryPoint = "watchious_tests_was_model_cancelled")]
     private static partial int WasFakeModelCancelled();
+
+    [JsonConverter(typeof(JsonStringEnumConverter<TemperatureUnit>))]
+    internal enum TemperatureUnit
+    {
+        Celsius,
+        Fahrenheit,
+    }
+
+    internal sealed record Battery(int Percent);
+
+    [JsonSerializable(typeof(Battery))]
+    [JsonSerializable(typeof(TemperatureUnit))]
+    [JsonSourceGenerationOptions(JsonSerializerDefaults.Web)]
+    internal sealed partial class FunctionsJson : JsonSerializerContext;
 }

@@ -2,9 +2,15 @@ using Microsoft.Extensions.AI;
 
 namespace Watchious.FoundationModels;
 
-// A question with the conversation before it. FoundationModels.swift reads it as JSON.
-internal sealed record ModelRequest(string Instructions, IReadOnlyList<ModelTurn> History, string Prompt)
+// A question with the conversation before it. Without a prompt, the model goes on from the results of functions at the end of the history.
+// FoundationModels.swift reads it as JSON.
+internal sealed record ModelRequest(string Instructions, IReadOnlyList<ModelTurn> History, string? Prompt)
 {
+    public IReadOnlyList<ModelTool>? Tools { get; init; }
+
+    // "required" or "disallowed". Otherwise the model decides whether it calls a function.
+    public string? ToolMode { get; init; }
+
     public double? Temperature { get; init; }
 
     public int? MaximumTokens { get; init; }
@@ -21,26 +27,24 @@ internal sealed record ModelRequest(string Instructions, IReadOnlyList<ModelTurn
     public static ModelRequest Create(IEnumerable<ChatMessage> messages, ChatOptions? options)
     {
         ArgumentNullException.ThrowIfNull(messages);
-        ThrowIfNotSupported(options);
+        if (options?.ResponseFormat is ChatResponseFormatJson)
+        {
+            throw new NotSupportedException("Private Cloud Compute can't answer in JSON yet. Leave ChatOptions.ResponseFormat empty.");
+        }
+
         // The framework has one text of instructions, before everything else.
         var instructions = new List<string>();
         var turns = new List<ModelTurn>();
         foreach (var message in messages)
         {
-            var text = ReadText(message);
             if (message.Role == ChatRole.System)
             {
-                instructions.Add(text);
+                instructions.Add(message.Text);
             }
             else
             {
-                turns.Add(new ModelTurn(message.Role == ChatRole.User, text));
+                ReadTurns(message, turns);
             }
-        }
-
-        if (turns.Count == 0 || !turns[^1].IsUser)
-        {
-            throw new ArgumentException("The last message has to be the user's.", nameof(messages));
         }
 
         if (!string.IsNullOrEmpty(options?.Instructions))
@@ -48,8 +52,17 @@ internal sealed record ModelRequest(string Instructions, IReadOnlyList<ModelTurn
             instructions.Add(options.Instructions);
         }
 
-        return new ModelRequest(string.Join('\n', instructions), turns[..^1], turns[^1].Text)
+        var last = turns.LastOrDefault();
+        var hasPrompt = last?.Kind == ModelTurnKind.User;
+        if (!hasPrompt && last?.Kind != ModelTurnKind.Result)
         {
+            throw new ArgumentException("The last message has to be the user's, or the results of functions.", nameof(messages));
+        }
+
+        return new ModelRequest(string.Join('\n', instructions), hasPrompt ? turns[..^1] : turns, hasPrompt ? last!.Text : null)
+        {
+            Tools = ReadTools(options),
+            ToolMode = GetToolMode(options),
             Temperature = options?.Temperature,
             MaximumTokens = options?.MaxOutputTokens,
             TopK = options?.TopK,
@@ -59,34 +72,73 @@ internal sealed record ModelRequest(string Instructions, IReadOnlyList<ModelTurn
         };
     }
 
-    private static void ThrowIfNotSupported(ChatOptions? options)
+    private static void ReadTurns(ChatMessage message, List<ModelTurn> turns)
     {
-        if (options?.Tools?.Count > 0)
-        {
-            throw new NotSupportedException("Private Cloud Compute can't call the app's functions yet. Leave ChatOptions.Tools empty.");
-        }
-
-        if (options?.ResponseFormat is ChatResponseFormatJson)
-        {
-            throw new NotSupportedException("Private Cloud Compute can't answer in JSON yet. Leave ChatOptions.ResponseFormat empty.");
-        }
-    }
-
-    private static string ReadText(ChatMessage message)
-    {
-        if (message.Role != ChatRole.System && message.Role != ChatRole.User && message.Role != ChatRole.Assistant)
-        {
-            throw new NotSupportedException($"Private Cloud Compute can't read a message of the role {message.Role}.");
-        }
-
-        // An answer from before, of another model too, can also have its thoughts and its usage in it.
-        var unknown = message.Contents.FirstOrDefault(content => content is not (TextContent or TextReasoningContent or UsageContent));
+        var unknown = message.Contents.FirstOrDefault(content =>
+            content is not (TextContent or TextReasoningContent or UsageContent or FunctionCallContent or FunctionResultContent));
         if (unknown is not null)
         {
             throw new NotSupportedException($"Private Cloud Compute can only read text yet, and no {unknown.GetType().Name}.");
         }
 
-        return message.Text;
+        // In the order of the framework: the model thinks, answers, and then calls functions.
+        turns.AddRange(message.Contents.OfType<TextReasoningContent>().Select(ModelThought.Read).OfType<ModelThought>()
+            .Select(thought => new ModelTurn(ModelTurnKind.Thought, thought.Text) { Signature = thought.Signature }));
+        if (message.Role == ChatRole.User || message.Text.Length > 0)
+        {
+            turns.Add(new ModelTurn(GetKind(message.Role), message.Text));
+        }
+
+        turns.AddRange(message.Contents.OfType<FunctionCallContent>().Select(call =>
+            new ModelTurn(ModelTurnKind.Call, ModelCall.WriteArguments(call.Arguments)) { CallId = call.CallId, Function = call.Name }));
+        foreach (var result in message.Contents.OfType<FunctionResultContent>())
+        {
+            var call = turns.FindLast(turn => turn.Kind == ModelTurnKind.Call && turn.CallId == result.CallId)
+                ?? throw new ArgumentException($"The function's result '{result.CallId}' has no call before it.", nameof(message));
+            turns.Add(new ModelTurn(ModelTurnKind.Result, ModelCall.WriteResult(result.Result)) { CallId = call.CallId, Function = call.Function });
+        }
+    }
+
+    private static ModelTurnKind GetKind(ChatRole role)
+    {
+        return role == ChatRole.User ? ModelTurnKind.User
+            : role == ChatRole.Assistant ? ModelTurnKind.Answer
+            : throw new NotSupportedException($"Private Cloud Compute can't read a text of the role {role}.");
+    }
+
+    private static List<ModelTool>? ReadTools(ChatOptions? options)
+    {
+        if (options?.Tools is null || options.Tools.Count == 0)
+        {
+            return null;
+        }
+
+        var other = options.Tools.FirstOrDefault(tool => tool is not AIFunctionDeclaration);
+        if (other is not null)
+        {
+            throw new NotSupportedException($"Private Cloud Compute only calls functions of the app, and has no {other.GetType().Name}.");
+        }
+
+        // The framework can only require any function, so the model gets just the one.
+        var required = (options.ToolMode as RequiredChatToolMode)?.RequiredFunctionName;
+        var functions = options.Tools.Cast<AIFunctionDeclaration>().Where(function => required is null || function.Name == required).ToList();
+        if (functions.Count == 0)
+        {
+            throw new ArgumentException($"ChatOptions.ToolMode requires the function {required}, which isn't in ChatOptions.Tools.", nameof(options));
+        }
+
+        return functions.ConvertAll(function =>
+            new ModelTool(function.Name, function.Description, ModelSchemaReader.Read(function.JsonSchema, function.Name, $"the function {function.Name}")));
+    }
+
+    private static string? GetToolMode(ChatOptions? options)
+    {
+        return options?.ToolMode switch
+        {
+            RequiredChatToolMode => "required",
+            NoneChatToolMode => "disallowed",
+            _ => null,
+        };
     }
 
     private static string? GetReasoning(ReasoningEffort? effort)
@@ -101,4 +153,27 @@ internal sealed record ModelRequest(string Instructions, IReadOnlyList<ModelTurn
     }
 }
 
-internal sealed record ModelTurn(bool IsUser, string Text);
+// The names are in FoundationModels.swift too.
+internal enum ModelTurnKind
+{
+    User,
+    Answer,
+    Thought,
+    Call,
+    Result,
+}
+
+// The text of a call is its arguments as JSON.
+internal sealed record ModelTurn(ModelTurnKind Kind, string Text)
+{
+    // Of a call and its result.
+    public string? CallId { get; init; }
+
+    // Of a call and its result.
+    public string? Function { get; init; }
+
+    // Of a thought.
+    public string? Signature { get; init; }
+}
+
+internal sealed record ModelTool(string Name, string Description, ModelSchema Parameters);

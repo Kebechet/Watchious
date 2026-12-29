@@ -15,6 +15,9 @@ internal sealed class FakeModelBackend : IModelBackend
 
     public IReadOnlyList<ModelAnswer> Answers { get; set; } = [];
 
+    // When the model goes on with the results of functions.
+    public IReadOnlyList<ModelAnswer> AnswersAfterCalls { get; set; } = [];
+
     public Exception? Failure { get; set; }
 
     public PrivateCloudComputeQuota GetQuota()
@@ -30,7 +33,7 @@ internal sealed class FakeModelBackend : IModelBackend
     public async IAsyncEnumerable<ModelAnswer> AskAsync(ModelRequest request, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         Request = request;
-        foreach (var answer in Answers)
+        foreach (var answer in request.Prompt is null ? AnswersAfterCalls : Answers)
         {
             await Task.Yield();
             cancellationToken.ThrowIfCancellationRequested();
