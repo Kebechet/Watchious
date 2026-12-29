@@ -141,7 +141,13 @@ final class PagesCheck {
         }
         // Between two tabs SwiftUI draws both blurred.
         let step = view.value(forKey: "pagingEnabled") as? Bool == true ? bounds.height : screen.height * 0.4
-        view.setValue(NSValue(cgPoint: CGPoint(x: bounds.minX, y: min(bounds.minY + step, Self.end(of: view, size, bounds)))), forKey: "contentOffset")
+        let target = min(bounds.minY + step, Self.end(of: view, size, bounds))
+        // After a scroll, SwiftUI tells where a row's texts are with the size that the row had before it, and a List draws a row smaller at
+        // the screen's edge. So the last point is a scroll of its own.
+        for y in [target - 1, target] {
+            view.setValue(NSValue(cgPoint: CGPoint(x: bounds.minX, y: y)), forKey: "contentOffset")
+            view.perform(NSSelectorFromString("layoutIfNeeded"))
+        }
         return true
     }
 
