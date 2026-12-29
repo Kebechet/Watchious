@@ -19,6 +19,13 @@
     initial-value: 0px;
 }
 
+/* The space above a control of an Apple Watch's column (preview.js, spaceOut). */
+@property --gap-above {
+    syntax: "<length>";
+    inherits: false;
+    initial-value: 0px;
+}
+
 @property --padding-left {
     syntax: "<length>";
     inherits: false;
@@ -274,9 +281,17 @@ main {
 }
 
 .watchos .back-button {
-    top: calc(var(--screen-margin-top) - 26px);
+    top: calc(var(--screen-margin-top) + 8.5px - var(--control-toolbar));
+    width: var(--control-toolbar);
+    height: var(--control-toolbar);
     inset-inline-start: var(--screen-margin-side);
     transform: scaleX(var(--flip));
+}
+
+.watchos .back-button:not(.close) {
+    padding: 0 3px 10px 0;
+    font-size: 34px;
+    line-height: 1;
 }
 
 /* At the left in every language: Wear OS goes back on a swipe to the right. In the case around the screen, which it covers nothing of. */
@@ -392,6 +407,10 @@ main {
     gap: 6px;
 }
 
+.watchos .list {
+    gap: var(--control-gap);
+}
+
 /* A row comes to rest in the middle. */
 .list.carousel {
     scroll-snap-type: y mandatory;
@@ -486,8 +505,10 @@ main {
 
 .watchos .list > .row {
     align-items: flex-start;
-    padding: 10px 12px;
-    border-radius: 14px;
+    justify-content: center;
+    min-height: calc(var(--control-row) + 1.57 * var(--text-growth));
+    padding: 6.25px calc(var(--screen-margin-side) - 2px);
+    border-radius: var(--control-corner);
     background: var(--surface);
     color: var(--on-surface);
 }
@@ -645,6 +666,7 @@ foreignObject {
 
 .invisible,
 .row:has(> .invisible),
+.row-share:has(> .invisible),
 .slot:has(> .invisible) {
     display: none !important;
 }
@@ -902,6 +924,10 @@ foreignObject {
     font-weight: 550;
 }
 
+.watchos :is(.label, .section-header, .section-footer, .labeled-content, .card, .toggle) {
+    line-height: 1.2;
+}
+
 .watchos .label.body { font-size: var(--text-17); }
 .watchos .label.title { font-size: var(--text-20); font-weight: 400; }
 .watchos .label.headline { font-size: var(--text-17); font-weight: 600; }
@@ -962,11 +988,28 @@ foreignObject {
 }
 
 .watchos .list > :is(.section-header, .section-footer) {
-    padding-inline: 12px;
+    padding-inline: calc(var(--screen-margin-side) - 2px);
+}
+
+.watchos .list > .section-header {
+    margin-bottom: calc(1.5px - var(--control-gap));
 }
 
 .watchos .list > .section-header:not(.first) {
-    padding-top: 16px;
+    padding-top: 17px;
+}
+
+.watchos .list > .row.section-start {
+    margin-top: 17px;
+}
+
+.watchos .list > .section-footer + .row.section-start {
+    margin-top: 0;
+}
+
+.watchos .list > .section-footer {
+    margin-top: calc(3px - var(--control-gap));
+    padding-bottom: 13.5px;
 }
 
 /* A text at the start and a value at the end, which share the width when both are long. */
@@ -1006,6 +1049,10 @@ foreignObject {
     align-items: center;
     gap: 6px;
     text-align: var(--end);
+}
+
+.watchos .labeled-content > .value {
+    text-align: var(--start);
 }
 
 /* The two don't fit side by side (preview.js, placeValues). */
@@ -1120,26 +1167,45 @@ foreignObject {
     user-select: none;
 }
 
-/* On an Apple Watch a time that has no room beside the title is above it. */
 .card-heading {
     display: flex;
-    flex-wrap: wrap-reverse;
     align-items: baseline;
     column-gap: 4px;
 }
 
-.wearos .card-heading {
-    flex-wrap: nowrap;
-}
-
-.card-heading.stacked {
+.wearos .card-heading.stacked {
     flex-direction: column-reverse;
     align-items: flex-start;
 }
 
+/* The icon and the time are above the title (preview.js, placeTime). */
+.watchos .card-heading.stacked {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    row-gap: 2px;
+}
+
+.watchos .card-heading.stacked > .card-title {
+    grid-area: 2 / 1 / 3 / -1;
+}
+
+.watchos .card-heading.stacked > .card-time {
+    margin-inline-start: 0;
+}
+
+.watchos .card-heading.stacked > .icon + * + .card-time {
+    justify-self: end;
+}
+
+.watchos .card-heading > .icon {
+    flex: none;
+    align-self: center;
+    font-size: 20px;
+}
+
 .card-title {
-    flex: 1 0 auto;
-    max-width: 100%;
+    flex: 0 1 auto;
+    min-width: 0;
     font-size: var(--text-17);
     font-weight: 600;
 }
@@ -1167,6 +1233,10 @@ foreignObject {
     white-space: nowrap;
 }
 
+.watchos .card-time {
+    margin-inline-start: auto;
+}
+
 .wearos .card-subtitle {
     margin-top: 4px;
     color: #ffdcc2;
@@ -1189,6 +1259,10 @@ foreignObject {
     align-items: flex-start;
 }
 
+.watchos .card-parts {
+    align-items: center;
+}
+
 .wearos .card:not(.filled) > .card-parts {
     color: color-mix(in srgb, currentColor 80%, transparent);
 }
@@ -1204,10 +1278,44 @@ foreignObject {
     line-height: 0.8;
 }
 
+.watchos .chevron {
+    margin-top: -4px;
+    font-size: 30px;
+    line-height: 0.5;
+}
+
 /* The text of a ProgressView. */
 .label.note {
     font-size: var(--text-12);
     color: var(--muted);
+}
+
+.watchos .label.note {
+    align-self: stretch;
+    max-width: none;
+    font-size: var(--text-17);
+    color: inherit;
+    text-align: var(--start);
+}
+
+.watchos .spinner + .label.note,
+.watchos .circular > .label.note {
+    text-align: center;
+}
+
+/* In its ring. */
+.watchos .progress-view.circular {
+    display: grid;
+    place-items: center;
+}
+
+.watchos .progress-view.circular > * {
+    grid-area: 1 / 1;
+}
+
+.watchos .circular > .label.note {
+    align-self: center;
+    white-space: nowrap;
 }
 
 .button {
@@ -1225,7 +1333,9 @@ foreignObject {
 }
 
 .watchos .button {
-    background: #333336;
+    min-height: var(--control-button);
+    border-radius: calc(var(--control-button) / 2);
+    background: var(--button-fill);
     color: var(--text);
 }
 
@@ -1324,9 +1434,9 @@ foreignObject {
 }
 
 .watchos .button.compact {
-    width: 80%;
-    min-height: 28px;
-    border-radius: 14px;
+    width: 79%;
+    min-height: calc(1.2 * var(--text-17) + 8px);
+    border-radius: 999px;
 }
 
 .watchos .icon-button.compact {
@@ -1368,8 +1478,32 @@ foreignObject {
     color: var(--error);
 }
 
+/* In a row, whose width it shares with the others (preview.js, placeByOptions). */
+.row-share {
+    flex: 1 1 0;
+    align-self: stretch;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+}
+
+.row-share > .icon-button:not(.sized) {
+    flex: 0 1 auto;
+    min-width: 0;
+    height: auto;
+    aspect-ratio: 1;
+}
+
+/* Apple's symbols are larger than Material's in a box of the same size. */
+.watchos :is(.button, .icon-button) > .icon.material-icon {
+    scale: 1.2;
+}
+
 .watchos .icon-button {
-    background: #333336;
+    width: var(--control-button);
+    height: var(--control-button);
+    background: var(--button-fill);
     color: var(--text);
 }
 
@@ -1417,6 +1551,16 @@ foreignObject {
     padding-block: 0;
 }
 
+/* The buttons in a row need less space around them than a text. */
+.watchos .list > .row:has(> .hstack > :is(.button, .row-share)) {
+    padding-block: 4.65px;
+}
+
+/* And a ring needs none. */
+.watchos .list > .row:has(> .hstack > :is(.gauge.circle, .progress-view.circular), > :is(.gauge.circle, .progress-view.circular)) {
+    padding-block: 0;
+}
+
 .watchos .list > .row:has(> .horizontal-scroll) {
     padding: 0;
 }
@@ -1454,6 +1598,27 @@ foreignObject {
 .wearos.tinted .toggle:has(:checked) {
     background: oklch(from var(--primary) 0.38 c h);
     color: oklch(from var(--primary) 0.95 calc(c * 0.3) h);
+}
+
+/* No taller than its switch. */
+.watchos .toggle:not(.choice, .filled) {
+    min-height: 22px;
+}
+
+.watchos .toggle:not(.choice) input {
+    width: 36px;
+    height: 22px;
+}
+
+.watchos .toggle:not(.choice) input::after {
+    top: 1px;
+    inset-inline-start: 1px;
+    width: 20px;
+    height: 20px;
+}
+
+.watchos .toggle:not(.choice) input:checked::after {
+    inset-inline-start: 15px;
 }
 
 .watchos .toggle.filled {
@@ -1567,12 +1732,13 @@ foreignObject {
 }
 
 .watchos .toggle.choice {
+    min-height: var(--control-button);
     padding: 0 12px;
-    border-radius: 22px;
+    border-radius: calc(var(--control-button) / 2);
 }
 
 .watchos .toggle.choice:not(.filled) {
-    background: #333336;
+    background: var(--button-fill);
 }
 
 .watchos.tinted .toggle.choice:not(.filled) {
@@ -1627,9 +1793,39 @@ foreignObject {
     background: linear-gradient(calc(90deg * var(--flip)), var(--primary) calc(var(--fraction) * 100%), #ffffff33 0);
 }
 
+.watchos :is(.progress-bar, .gauge.capacity .gauge-track) {
+    position: relative;
+    height: var(--control-bar);
+    border-radius: calc(var(--control-bar) / 2);
+    overflow: hidden;
+    background: #ffffff59;
+}
+
+/* Its end is round. */
+.watchos :is(.progress-bar, .gauge.capacity .gauge-track)::before {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    width: calc(var(--fraction) * 100%);
+    border-radius: inherit;
+    background: var(--primary);
+}
+
 /* A row gives these their own width. */
 :is(.hstack, .zstack, .grid, .grid-row) > .progress-view:has(> .ring, > .spinner):not(.sized) {
     width: auto;
+}
+
+/* The size of a circular ProgressView. */
+.wearos {
+    --ring-side: calc(48px * var(--ring-scale));
+}
+
+.watchos {
+    --ring-side: calc(var(--control-ring) * var(--ring-scale));
+    /* Of a button, which is lighter on the background of a List's row. */
+    --button-fill: rgb(245 245 255 / 28.6%);
 }
 
 .ring {
@@ -1639,6 +1835,12 @@ foreignObject {
     background: conic-gradient(var(--primary) calc(var(--fraction) * 360deg), #ffffff33 0);
     -webkit-mask: radial-gradient(closest-side, transparent 74%, #000 77%);
     mask: radial-gradient(closest-side, transparent 74%, #000 77%);
+}
+
+.watchos .ring {
+    background: conic-gradient(var(--primary) calc(var(--fraction) * 360deg), #ffffff59 0);
+    -webkit-mask: radial-gradient(closest-side, transparent 78%, #000 81%);
+    mask: radial-gradient(closest-side, transparent 78%, #000 81%);
 }
 
 /* SwiftUI's run the other way around in a right-to-left layout, Material's don't. */
@@ -1654,6 +1856,12 @@ foreignObject {
     border-top-color: var(--primary);
     border-radius: 50%;
     animation: spin 0.9s linear infinite;
+}
+
+.watchos .spinner {
+    box-sizing: border-box;
+    width: calc(18px * var(--ring-scale));
+    height: calc(18px * var(--ring-scale));
 }
 
 /* At the top of the screen, over a List that is pulled down: it is placed in the page or tab, so it doesn't scroll with the rows. */
@@ -1826,13 +2034,28 @@ foreignObject {
     field-sizing: content;
 }
 
+/* Beside each other they have no room for an arrow, which the wheels of the watch don't have either. */
+.watchos .picker-group select {
+    appearance: none;
+    padding-inline: 4px;
+    text-align-last: center;
+}
+
 /* Compose keeps room for ten letters. */
 .wearos .text-field {
     min-width: 132px;
 }
 
 .watchos .text-field {
-    border-radius: 13px;
+    min-height: var(--control-button);
+    padding-inline: calc(var(--screen-margin-side) - 2px);
+    border-radius: var(--control-corner);
+    background: #1f1f1f;
+}
+
+.watchos .list > .row:has(> .text-field:not(.editor)) {
+    min-height: max(var(--control-row), var(--control-button));
+    background: #414142;
 }
 
 /* Three lines and more, or the height it is given. */
@@ -1858,6 +2081,10 @@ foreignObject {
 
 .text-field::placeholder {
     color: color-mix(in srgb, currentColor 60%, transparent);
+}
+
+.watchos .text-field::placeholder {
+    color: rgb(235 235 245 / 30%);
 }
 
 .picker.sized select {
@@ -1903,6 +2130,10 @@ foreignObject {
     --gauge-track: #444;
 }
 
+.watchos .gauge {
+    --gauge-track: #ffffff59;
+}
+
 .gauge.circle {
     position: relative;
     display: grid;
@@ -1914,6 +2145,11 @@ foreignObject {
 .wearos .gauge.circle {
     width: calc(60px * var(--ring-scale));
     height: calc(60px * var(--ring-scale));
+}
+
+.watchos .gauge.circle {
+    width: var(--ring-side);
+    height: var(--ring-side);
 }
 
 /* The ring itself, so that its mask doesn't hide the value in the middle. */
@@ -1944,13 +2180,13 @@ foreignObject {
 .watchos .gauge.circle.open::after {
     content: "";
     position: absolute;
-    width: 8px;
-    height: 8px;
+    width: 6px;
+    height: 6px;
     border: 2px solid #000;
     border-radius: 50%;
     background: var(--primary);
     box-sizing: content-box;
-    transform: scaleX(var(--flip)) rotate(calc(225deg + var(--fraction) * 270deg)) translateY(calc(-24px * var(--ring-scale)));
+    transform: scaleX(var(--flip)) rotate(calc(225deg + var(--fraction) * 270deg)) translateY(calc(-0.46 * var(--ring-side)));
 }
 
 .gauge-value {
@@ -1959,6 +2195,15 @@ foreignObject {
     font-size: calc(16px * var(--ring-scale));
     font-weight: 600;
     white-space: nowrap;
+}
+
+.watchos .gauge-gap {
+    font-weight: 600;
+}
+
+.watchos .gauge-value {
+    max-width: calc(0.74 * var(--ring-side));
+    font-size: calc(0.41 * var(--ring-side));
 }
 
 .gauge-gap {
@@ -1988,6 +2233,16 @@ foreignObject {
     font-size: var(--text-12);
 }
 
+.watchos .gauge.bar > .gauge-end {
+    font-weight: 600;
+}
+
+.watchos .gauge.capacity,
+.watchos .gauge.capacity > .gauge-end {
+    font-size: var(--text-17);
+    font-weight: 400;
+}
+
 .gauge-track {
     position: relative;
     flex: 1;
@@ -1997,6 +2252,8 @@ foreignObject {
 }
 
 .watchos .gauge.bar:not(.capacity) > .gauge-track {
+    height: var(--control-bar);
+    border-radius: calc(var(--control-bar) / 2);
     background: var(--primary);
 }
 
@@ -2020,7 +2277,7 @@ foreignObject {
     text-align: var(--start);
 }
 
-.gauge-current {
+.wearos .gauge-current {
     color: var(--muted);
 }
 
@@ -2030,10 +2287,10 @@ foreignObject {
     /* Its middle stays where it is with larger text. */
     top: calc(var(--screen-margin-top) + 1px - 0.7em);
     /* Between the back button and the screen's corner, under the clock. */
-    inset-inline: calc(var(--screen-margin-side) + 36px) calc(var(--screen-corner) / 2);
+    inset-inline: calc(var(--screen-margin-side) + var(--control-toolbar) + 4px) var(--screen-margin-side);
     overflow: hidden;
     color: var(--muted);
-    font-size: var(--text-15);
+    font-size: var(--text-17);
     line-height: 1.4;
     text-align: var(--end);
     text-overflow: ellipsis;
@@ -2167,9 +2424,9 @@ foreignObject {
 }
 
 .watchos .toolbar-button {
-    height: 32px;
+    height: var(--control-toolbar);
     padding: 0 10px;
-    border-radius: 16px;
+    border-radius: 999px;
     background: #3a3a3cdd;
     color: var(--text);
     font-weight: 600;
@@ -2184,12 +2441,12 @@ foreignObject {
 }
 
 .watchos .toolbar-button.icon-only {
-    width: 32px;
+    width: var(--control-toolbar);
 }
 
 .watchos .toolbar-button.main.icon-only {
-    width: 44px;
-    height: 44px;
+    width: calc(1.3 * var(--control-toolbar));
+    height: calc(1.3 * var(--control-toolbar));
     border-radius: 22px;
 }
 
@@ -2805,6 +3062,16 @@ main.inspector {
     background: #212122;
 }
 
+.watchos .slider {
+    height: var(--control-button);
+    border-radius: var(--control-corner);
+    background: #1f1f1f;
+}
+
+.watchos .list > .row > .slider {
+    height: max(var(--control-row), var(--control-button));
+}
+
 .wearos .slider {
     border-radius: 26px;
     background: var(--surface);
@@ -2821,13 +3088,17 @@ main.inspector {
     height: 100%;
 }
 
+.watchos .slider > .step-button {
+    width: 26%;
+}
+
 .slider-bar {
     position: relative;
     flex: 1;
     min-width: 0;
     height: 3px;
     border-radius: 2px;
-    background: rgb(10 132 255 / 25%);
+    background: color-mix(in srgb, #0091ff 20%, #000);
 }
 
 .wearos .slider-bar {
@@ -2837,14 +3108,14 @@ main.inspector {
 }
 
 .watchos.tinted .slider-bar {
-    background: color-mix(in srgb, var(--primary) 25%, transparent);
+    background: color-mix(in srgb, var(--primary) 20%, #000);
 }
 
 .slider-fill {
     width: calc(var(--fraction) * 100%);
     height: 100%;
     border-radius: inherit;
-    background: #0a84ff;
+    background: #0091ff;
 }
 
 .wearos .slider-fill,
@@ -2881,11 +3152,8 @@ main.inspector {
 }
 
 .watchos .stepper {
-    padding-inline: 13px;
-}
-
-.watchos .list > .row > .stepper {
-    padding-inline: 0;
+    min-height: 34px;
+    padding-inline: calc(var(--screen-margin-side) - 2px);
 }
 
 .step-button {
@@ -2906,6 +3174,12 @@ main.inspector {
     cursor: default;
 }
 
+/* SwiftUI shows no end on a Slider, and hardly one on a Stepper. */
+.watchos .stepper > .step-button:disabled {
+    opacity: 0.8;
+}
+
+.watchos .slider > .step-button:disabled,
 :is(.slider, .stepper)[style*="opacity"] > .step-button:disabled {
     opacity: 1;
 }
@@ -2943,6 +3217,19 @@ main.inspector {
     background: currentColor;
 }
 
+.watchos .slider > .step-button::before,
+.watchos .slider > .step-button.more::after {
+    width: 17px;
+    height: 2.5px;
+}
+
+.watchos .stepper > .step-button::before,
+.watchos .stepper > .step-button.more::after {
+    width: 22px;
+    height: 4px;
+    border-radius: 2px;
+}
+
 .step-button.more::after {
     transform: rotate(90deg);
 }
@@ -2965,7 +3252,11 @@ main.inspector {
 }
 
 .watchos .stepper-value {
-    font: 700 38px ui-rounded, system-ui, sans-serif;
+    font: 700 var(--control-number)/1 ui-rounded, system-ui, sans-serif;
+}
+
+.watchos .stepper:has(.stepper-value) {
+    min-height: var(--control-stepper);
 }
 
 /* Wear OS's stepper on a page that has nothing else fills the screen. */

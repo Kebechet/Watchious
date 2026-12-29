@@ -7,7 +7,9 @@
 const platform = new URLSearchParams(location.search).get("platform") === "watchos" ? "watchos" : "wearos";
 const isInspector = document.body.dataset.mode === "inspector";
 const hooks = window.watchiousInspector ?? {};
-const defaultSpacing = platform === "watchos" ? 8 : 4;
+// Between two controls. An Apple Watch's depends on its size (controlSizes), and in a column also on the two controls (spaceOut).
+const defaultGap = platform === "watchos" ? "var(--control-gap)" : "4px";
+const defaultColumnGap = platform === "watchos" ? "0px" : "4px";
 document.getElementById(platform).classList.add("active");
 const watch = document.getElementById("watch");
 watch.classList.add(platform);
@@ -33,6 +35,19 @@ const watches = platform === "watchos" ? [
     { id: "square", name: "Square: 180 dp", width: 180, height: 180, corner: 0 },
     { id: "rectangular", name: "Rectangular: 201 x 238 dp", width: 201, height: 238, corner: 0 },
 ];
+// The space between two controls, how high a button, the lowest row of a List, a ring, a bar, a stepper and its number are, the corners of
+// rows and fields, and the buttons of a toolbar, as measured in the simulators of watchOS 27: SwiftUI has own sizes for each watch. Of the
+// toolbar only 40 mm, 46 mm and Ultra 4 are measured, the others are between them.
+const controlSizes = {
+    "40mm": { gap: 4, button: 45, row: 44, ring: 42, bar: 11, stepper: 62, number: 47.5, corner: 9, toolbar: 30 },
+    "41mm": { gap: 5, button: 48, row: 48, ring: 45, bar: 12, stepper: 65.5, number: 50.5, corner: 12, toolbar: 31.5 },
+    "42mm": { gap: 5, button: 48, row: 51, ring: 45, bar: 12, stepper: 65.5, number: 50.5, corner: 13, toolbar: 32.5 },
+    "44mm": { gap: 5, button: 51, row: 47, ring: 46.5, bar: 12.5, stepper: 65.5, number: 50.5, corner: 11.5, toolbar: 32.5 },
+    "45mm": { gap: 5, button: 54, row: 51, ring: 50, bar: 13.5, stepper: 65.5, number: 50.5, corner: 13, toolbar: 34 },
+    "46mm": { gap: 5, button: 52.5, row: 56, ring: 50, bar: 13.5, stepper: 65.5, number: 50.5, corner: 14, toolbar: 35 },
+    ultra2: { gap: 5, button: 54, row: 57, ring: 50, bar: 13.5, stepper: 74, number: 57.5, corner: 15, toolbar: 36 },
+    ultra4: { gap: 5, button: 55.5, row: 59, ring: 50, bar: 13.5, stepper: 74, number: 57.5, corner: 15.5, toolbar: 37 },
+};
 const watchPicker = document.getElementById("watches");
 let shownWatch = watches.find((candidate) => candidate.id === new URLSearchParams(location.search).get("watch")) ?? watches[0];
 
@@ -152,6 +167,9 @@ function showWatch() {
     watch.style.setProperty("--screen-corner", `${shownWatch.corner}px`);
     watch.classList.toggle("round", shownWatch.isRound === true);
     ["top", "side", "bottom"].forEach((side, index) => watch.style.setProperty(`--screen-margin-${side}`, `${shownWatch.margins?.[index] ?? 0}px`));
+    for (const [name, size] of Object.entries(controlSizes[shownWatch.id] ?? {})) {
+        watch.style.setProperty(`--control-${name}`, `${size}px`);
+    }
     watchPicker.replaceChildren(...watches.map((candidate) => {
         const option = element("option");
         option.value = candidate.id;
@@ -175,6 +193,8 @@ function showTextSize() {
         watch.style.setProperty(`--text-${size}`, `${textSizeOnWatch(size)}px`);
     }
     watch.style.setProperty("--ring-scale", String(ringScale()));
+    // How much larger a text is than by default, by which a row grows.
+    watch.style.setProperty("--text-growth", `${Math.max(textSizeOnWatch(17) - normalTextSize().to[textSizes.from.indexOf(17)], 0)}px`);
     textSizePicker.replaceChildren(...textSizes.sizes.map((size) => {
         const option = element("option");
         option.value = size.id;
@@ -205,9 +225,9 @@ function ownTextSizeOnWatch(size) {
     return size * lineHeight(shownTextSize()) / lineHeight(normalTextSize());
 }
 
-// A ring grows with the text in it.
+// A ring grows with the text in it. On the 40 mm Apple Watch it is 42 points wide by default, and 63 with the largest text.
 function ringScale() {
-    return platform === "wearos" ? textSizeOnWatch(16) / 16 : Math.max(ownTextSizeOnWatch(1), 1);
+    return platform === "wearos" ? textSizeOnWatch(16) / 16 : 1 + 1.32 * Math.max(ownTextSizeOnWatch(1) - 1, 0);
 }
 
 // What the app's IDeviceDisplay and IDeviceInfo tell, in pixels.
@@ -885,6 +905,11 @@ function applyPatches(buffer) {
     hooks.onBatch?.(buffer.byteLength, operations);
 }
 
+function spacing(node, name, defaultValue) {
+    const value = attribute(node, name);
+    return value === null ? defaultValue : `${Number(value)}px`;
+}
+
 function redraw() {
     const showMoves = startMoves();
     changedNodes.forEach(render);
@@ -894,6 +919,9 @@ function redraw() {
     for (const node of hasSpacer ? nodes.values() : changedNodes) {
         placeByOptions(node);
         applyViewProperties(node);
+    }
+    if (platform === "watchos") {
+        [...nodes.values()].forEach(spaceOut);
     }
     changedNodes.clear();
     [...nodes.values()].filter((node) => node.type === "Page").forEach(showAroundPage);
@@ -1483,8 +1511,20 @@ function showValue(node, target) {
         number.style.color = contentColor(attribute(node, "TextColor")) ?? "";
         number.textContent = new Intl.NumberFormat(appLanguage, { maximumFractionDigits: 9 }).format(value);
         setChildren(target.content, [number]);
+        fitNumber(number);
     } else {
         setChildren(target.content, node.children.map((child) => child.element));
+    }
+}
+
+// A long number is smaller, as in both hosts (Stepper.kt, StepperNodes.swift).
+function fitNumber(number) {
+    number.style.fontSize = "";
+    if (number.scrollWidth > number.clientWidth) {
+        const size = parseFloat(getComputedStyle(number).fontSize);
+        const smallest = platform === "watchos" ? size * 0.3 : 10;
+        const fitting = Math.floor((size * number.clientWidth * 2) / number.scrollWidth) / 2;
+        number.style.fontSize = `${Math.max(fitting, smallest)}px`;
     }
 }
 
@@ -1620,6 +1660,7 @@ function render(node) {
             const top = stackPages.at(-1);
             const isClose = platform === "watchos" && top !== undefined && attribute(top, "IsModal") === "true";
             target.back.textContent = isClose ? "✕" : "‹";
+            target.back.classList.toggle("close", isClose);
             target.back.setAttribute("aria-label", isClose ? "Close" : attribute(node, "BackText") ?? "Back");
             const dialog = openDialog(node);
             stackPages.forEach((page, index) => {
@@ -1653,6 +1694,7 @@ function render(node) {
             target.classList.toggle("carousel", attribute(node, "Style") === "Carousel");
             const items = listItems(node);
             const first = items.find(isShown);
+            const starts = sectionStarts(node);
             setChildren(target, refreshIndicators(node).concat(items.map((child) => {
                 // What is shown on the screen's edges takes no row.
                 if (child.type.startsWith("Wear.") || child.type === "ToolbarItem") {
@@ -1666,6 +1708,7 @@ function render(node) {
                     return child.element;
                 }
                 const row = wrap(child, "row", swipeItemsBeside(child));
+                row.classList.toggle("section-start", starts.has(child));
                 const view = [child, child.parent].find((around) => around?.type === "SwipeView");
                 if (view) {
                     view.element.row = row;
@@ -1681,14 +1724,14 @@ function render(node) {
         case "Section":
             // In a List its rows are the List's (listItems).
             if (!isInList(node)) {
-                target.style.gap = `${defaultSpacing}px`;
+                target.style.gap = defaultColumnGap;
                 setChildren(target, node.children.filter((child) => !isEmptyPart(child)).map(unwrapped));
             }
             return;
         case "Virtualize":
             // In a List its rows are the List's (listItems), and only those near the screen exist. Anywhere else all of them do.
             if (!isInList(node)) {
-                target.style.gap = `${defaultSpacing}px`;
+                target.style.gap = defaultColumnGap;
                 setChildren(target, node.children.map(onlyControl).map(unwrapped));
                 tellShownRows(node, 0, itemIds(node).length - 1);
             }
@@ -1697,7 +1740,7 @@ function render(node) {
         case "SwipeView":
             // Its only control is the List's row, or that of the Virtualize.
             if (onlyControl(node) === node || (node.type === "SwipeView" && !isInList(node))) {
-                target.style.gap = `${defaultSpacing}px`;
+                target.style.gap = defaultColumnGap;
                 setChildren(target, node.children.filter(isShown).map(unwrapped));
             }
             return;
@@ -1788,8 +1831,8 @@ function render(node) {
             return;
         }
         case "Grid": {
-            target.style.columnGap = `${attribute(node, "ColumnSpacing") ?? defaultSpacing}px`;
-            target.style.rowGap = `${attribute(node, "RowSpacing") ?? defaultSpacing}px`;
+            target.style.columnGap = spacing(node, "ColumnSpacing", defaultGap);
+            target.style.rowGap = spacing(node, "RowSpacing", defaultColumnGap);
             target.style.gridTemplateColumns = gridColumns(node);
             setChildren(target, node.children.map((child) => child.element));
             gridRows(node).forEach((row, index) => {
@@ -1814,13 +1857,13 @@ function render(node) {
         // falls through
         case "VStack":
         case "HStack": {
-            const spacing = Number(attribute(node, "Spacing") ?? defaultSpacing);
-            target.style.gap = `${spacing}px`;
-            setChildren(target, node.children.map((child) => child.element));
+            const isRow = target.classList.contains("hstack");
+            target.style.gap = spacing(node, "Spacing", isRow ? defaultGap : defaultColumnGap);
+            setChildren(target, node.children.map((child) => isRow && platform === "watchos" && child.type === "IconButton" ? wrap(child, "row-share") : child.element));
             return;
         }
         case "HorizontalScrollView":
-            target.scrolled.style.gap = `${defaultSpacing}px`;
+            target.scrolled.style.gap = defaultGap;
             setChildren(target.scrolled, node.children.map((child) => child.element));
             return;
         case "Label": {
@@ -2143,6 +2186,14 @@ function createCard(node) {
     return card;
 }
 
+// With a title that would break beside the time, an Apple Watch has the time above it, beside the icon.
+function placeTime(heading) {
+    const parts = [...heading.children];
+    const isBroken = parts.some((part) => part.className === "card-time")
+        && parts.reduce((width, part) => width + widthAs(part, "as-ideal"), 4 * parts.length) > heading.clientWidth;
+    heading.classList.toggle("stacked", isBroken);
+}
+
 // Material has the subtitle under the content, and without content the time above the title.
 function renderCard(node, target) {
     const [title, time, subtitle] = ["Title", "Time", "Subtitle"].map((name) => attribute(node, name));
@@ -2151,10 +2202,12 @@ function renderCard(node, target) {
     const hasParts = node.children.some((child) => child.type === "#text" || isShown(child));
     target.time.textContent = time ?? "";
     target.subtitle.textContent = subtitle ?? "";
-    setChildren(target.name, [...(glyph ? [glyph] : []), document.createTextNode(title ?? "")]);
-    setChildren(target.heading, [...(title || glyph ? [target.name] : []), ...(time ? [target.time] : [])]);
-    target.heading.classList.toggle("stacked", isWearOS && !hasParts);
-    target.parts.style.gap = `${defaultSpacing}px`;
+    setChildren(target.name, [...(glyph && isWearOS ? [glyph] : []), document.createTextNode(title ?? "")]);
+    setChildren(target.heading, [...(glyph && !isWearOS ? [glyph] : []), ...(title || (glyph && isWearOS) ? [target.name] : []), ...(time ? [target.time] : [])]);
+    if (isWearOS) {
+        target.heading.classList.toggle("stacked", !hasParts);
+    }
+    target.parts.style.gap = defaultColumnGap;
     setChildren(target.parts, node.children.map((child) => child.element));
     const texts = title || glyph || time ? [target.heading] : [];
     const under = subtitle ? [target.subtitle] : [];
@@ -2554,6 +2607,22 @@ function listItems(node) {
                 ? [child.element.missingAbove, ...child.children.map(rowOf), child.element.missingBelow]
                 : [rowOf(child)];
         });
+}
+
+// The first rows of a List's sections below the first one. Rows between two Sections are a section of their own.
+function sectionStarts(list) {
+    const sections = [];
+    let isInSection = true;
+    for (const child of list.children) {
+        const rows = listItems({ children: [child] }).filter(isShown);
+        if (child.type !== "Section" && !isInSection) {
+            sections.at(-1).push(...rows);
+        } else if (rows.length > 0) {
+            sections.push(rows);
+            isInSection = child.type === "Section";
+        }
+    }
+    return new Set(sections.slice(1).map((rows) => rows[0]));
 }
 
 function rowOf(node) {
@@ -2986,6 +3055,89 @@ function isInList(node) {
         || ((parent?.type === "VirtualizeItem" || parent?.type === "SwipeView") && onlyControl(parent) === node && isInList(parent));
 }
 
+// The space above each control of a column on an Apple Watch, where SwiftUI chooses it by what is above and below: none between two texts,
+// and the less between a text and something else the smaller the text is.
+function spaceOut(node) {
+    if (!isColumn(node)) {
+        return;
+    }
+    const isGrid = node.type === "Grid";
+    const isSpaced = attribute(node, isGrid ? "RowSpacing" : "Spacing") !== null;
+    const rows = isGrid ? gridRows(node).map((row) => (row.type === "GridRow" ? gridCells(row) : [row])) : columnOf(node).map((child) => [child]);
+    rows.forEach((row, index) => {
+        const above = rows[index - 1];
+        const hasCells = (cells) => isGrid && cells[0].parent.type === "GridRow";
+        const neighbors = !above || isSpaced ? [] : above.flatMap((upper, column) => (hasCells(above) && hasCells(row) ? row.slice(column, column + 1) : row)
+            .map((lower) => [upper, lower]));
+        const gaps = new Set(neighbors.flatMap(([upper, lower]) => edges(upper, true).flatMap((above) => edges(lower, false).map((below) => gapBetween(above, below)))));
+        const gap = gaps.size > 1 ? `max(${[...gaps].join(", ")})` : [...gaps][0] ?? "0px";
+        row.forEach((cell) => cell.element.style.setProperty("--gap-above", gap));
+    });
+}
+
+// Whether it lays its controls out below each other itself: in a List that is the List's part.
+function isColumn(node) {
+    switch (node.type) {
+        case "VStack":
+        case "DigitalCrownRotation":
+        case "Grid":
+        case "Card":
+            return true;
+        case "Section":
+        case "Virtualize":
+            return !isInList(node);
+        case "VirtualizeItem":
+            return onlyControl(node) === node;
+        case "SwipeView":
+            return onlyControl(node) === node || !isInList(node);
+        default:
+            return false;
+    }
+}
+
+function columnOf(node) {
+    const shown = node.children.filter((child) => child.type !== "#text" && isShown(child));
+    return node.type === "Virtualize" ? shown.map(onlyControl) : shown;
+}
+
+// What of a control meets the one below or above it: a text by its size, or something else. A stack has all that its controls have.
+function edges(node, isUpper) {
+    const side = isUpper ? 3 : 1;
+    if (thickness(node, "Margin")[side] !== 0 || (paddedTypes.has(node.type) && thickness(node, "Padding")[side] !== 0)) {
+        return ["other"];
+    }
+    switch (node.type) {
+        case "Label": {
+            const fontSize = attribute(node, "FontSize");
+            return [{ size: fontSize === null ? `var(--text-${labelSizes[attribute(node, "Style") ?? "Body"]})` : `${ownTextSizeOnWatch(Number(fontSize))}px` }];
+        }
+        case "Image":
+            return attribute(node, "Icon") === null ? ["other"] : [{ size: "var(--text-17)" }];
+        case "Toggle":
+            return isUpper ? [{ size: "var(--text-17)" }] : ["other"];
+        case "Stepper":
+            return isUpper ? ["other"] : ["stepper"];
+        default: {
+            const parts = stackTypes.has(node.type) || rowsAcrossTypes.has(node.type) || node.type === "ViewThatFits" || node.type === "SectionHeader" || node.type === "SectionFooter"
+                ? columnOf(node).flatMap((child) => edges(child, isUpper)) : [];
+            return parts.length > 0 ? parts : ["other"];
+        }
+    }
+}
+
+function gapBetween(upper, lower) {
+    if (upper.size && lower.size) {
+        return "0px";
+    }
+    if (lower === "stepper") {
+        return "calc(var(--control-gap) + 8px)";
+    }
+    return upper.size ? `calc(1px + 0.243 * ${upper.size})` : lower.size ? `calc(0.24 * ${lower.size})` : "var(--control-gap)";
+}
+
+// The sizes of the text styles (TextStyle.cs) in preview.css.
+const labelSizes = { Body: 17, Display: 40, LargeTitle: 30, Title: 20, Headline: 17, Caption: 16, Footnote: 14, LargeNumeral: 50, Numeral: 40, SmallNumeral: 30 };
+
 // A control's HorizontalOptions and VerticalOptions (MAUI's LayoutOptions, see LayoutOptions.cs), with the hosts' rules.
 // A stack ignores its children's options along its own direction, and places a child within its own width; a page that
 // doesn't scroll puts a control with VerticalOptions in a slot (render's Page). Fill stretches only what stretches by
@@ -3030,9 +3182,13 @@ function placeByOptions(node) {
         style.minWidth = isInRow && hasStretchingChild ? "0" : "";
     } else {
         style.width = (keepsOwnWidth || keepsCompactWidth(node)) && !isInRow && stretchingTypes.has(node.type) ? "auto" : "";
-        const spansRow = isInRow && fillsRow(node) && !(isBesideSpacer && stretchingTypes.has(node.type));
-        style.flex = spansRow ? "1 1 0" : "";
-        style.minWidth = spansRow ? "0" : "";
+        const spansRow = isInRow && fillsRow(node) && !(isBesideSpacer && (stretchingTypes.has(node.type) || node.type === "IconButton"));
+        // An IconButton keeps its circle: the element around it takes the space (render's HStack).
+        style.flex = spansRow && node.type !== "IconButton" ? "1 1 0" : "";
+        style.minWidth = spansRow && node.type !== "IconButton" ? "0" : "";
+        if (node.type === "IconButton" && isInRow && node.wrapper) {
+            node.wrapper.style.display = spansRow ? "" : "contents";
+        }
         if (isPictureAcrossWidth(node) || (rowsAcrossTypes.has(node.type) && !isInRow && fillsRow(node))
             || (drawnTypes.has(node.type) && horizontal === "Fill" && !isInRow)) {
             style.width = "calc(100% - var(--margin-width))";
@@ -3075,6 +3231,16 @@ function adaptsToHeight(node) {
 function isPlacedInRow(node) {
     return node.parent?.type === "ViewThatFits" ? isPlacedInRow(node.parent)
         : rowTypes.has(node.parent?.type) || (node.parent?.type === "GridRow" && node.parent.parent?.type !== "Grid");
+}
+
+// And not in a HorizontalScrollView, in which each control is as wide as it wants.
+function isInStackRow(node) {
+    for (let parent = node.parent; parent; parent = parent.parent) {
+        if (parent.type === "HorizontalScrollView") {
+            return false;
+        }
+    }
+    return isPlacedInRow(node) && ["HStack", "GridRow", "ViewThatFits"].includes(node.parent.type);
 }
 
 function isGridCell(node) {
@@ -3274,7 +3440,9 @@ function fitContent() {
         fit();
     }
     const hasMovedValues = placeValues();
+    watch.querySelectorAll(".watchos .card-heading").forEach(placeTime);
     keepWordsWhole();
+    watch.querySelectorAll(".stepper-value, .watchos .gauge-value").forEach(fitNumber);
     if (hasMovedValues || smallerTexts.size > 0) {
         fit();
     }
@@ -3332,7 +3500,8 @@ function keepWordsWhole() {
 }
 
 function showAllLines(text, smallest) {
-    const isCut = () => text.scrollHeight > text.clientHeight + 1;
+    // By most of a line: letters can reach a little over their own line.
+    const isCut = () => text.scrollHeight - text.clientHeight > parseFloat(getComputedStyle(text).fontSize) / 2;
     if (!isCut()) {
         return false;
     }
@@ -3435,7 +3604,7 @@ function applyViewProperties(node) {
     const [left, top, right, bottom] = thickness(node, "Margin");
     // Material keeps space for the finger above and below its small buttons.
     const touchSpace = platform === "wearos" && buttonTypes.has(node.type) && isCompact(node) ? 8 : 0;
-    style.marginBlock = `${top + touchSpace}px ${bottom + touchSpace}px`;
+    style.marginBlock = platform === "watchos" ? `calc(${top}px + var(--gap-above)) ${bottom}px` : `${top + touchSpace}px ${bottom + touchSpace}px`;
     style.marginInline = `${left}px ${right}px`;
     style.setProperty("--margin-width", `${left + right}px`);
 
@@ -3672,6 +3841,8 @@ const heightTypes = new Set(["Page", "Tab", "VStack", "DigitalCrownRotation", "V
 const rowsAcrossTypes = new Set(["HStack", "GridRow", "Grid", "ZStack"]);
 // Which keep their size in a row.
 const ownSizeTypes = new Set(["Spacer", "IconButton", "Gauge", "ProgressView", "Shape", "GraphicsView"]);
+// Which share the width of a row on an Apple Watch.
+const sharingTypes = new Set(["Button", "IconButton", "Toggle", "CheckBox", "RadioButton"]);
 // What lays its children out side by side.
 const rowTypes = new Set(["HStack", "HorizontalScrollView", "SectionHeader", "SectionFooter", "LabeledContent"]);
 const scrollingTypes = new Set(["List", "ScrollView", "HorizontalScrollView"]);
@@ -3705,6 +3876,9 @@ function fillsRow(node) {
     }
     if (node.type === "Slider" || node.type === "Stepper" || node.type === "Chart" || node.type === "NativeView" || node.type === "PickerGroup" || (platform === "watchos" && (node.type === "TextField" || node.type === "Editor"))) {
         return true;
+    }
+    if (platform === "watchos" && sharingTypes.has(node.type) && isInStackRow(node)) {
+        return attribute(node, "Style") !== "Plain" && !(node.type === "IconButton" && attribute(node, "HeightRequest") !== null);
     }
     if (node.type === "LabeledContent" || node.type === "NavigationLink") {
         return !keepWidthOptions.includes(attribute(node, "HorizontalOptions"));
@@ -4028,14 +4202,18 @@ function renderProgress(node) {
     const style = attribute(node, "Style") ?? "Automatic";
     if (value === null) {
         parts.push(element("div", "spinner"));
+        if (platform === "watchos") {
+            parts.reverse();
+        }
     } else if (style === "Circular" || (style === "Automatic" && platform === "wearos")) {
         const ring = element("div", "ring");
-        const side = 48 * ringScale();
-        ring.style.width = `${Math.min(attribute(node, "WidthRequest") ?? side, attribute(node, "HeightRequest") ?? side, side)}px`;
+        const sides = ["WidthRequest", "HeightRequest"].map((name) => attribute(node, name)).filter((side) => side !== null).map((side) => `${side}px`);
+        ring.style.width = `min(${[...sides, "var(--ring-side)"].join(", ")})`;
         parts.push(ring);
     } else {
         parts.push(element("div", "progress-bar"));
     }
+    target.classList.toggle("circular", parts.at(-1).className === "ring");
     // On the control, which stays, so that it can move.
     target.style.setProperty("--fraction", Math.min(Math.max(Number(value ?? 0), 0), 1));
     target.replaceChildren(...parts);

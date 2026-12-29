@@ -24,7 +24,11 @@ class FakeElement {
         this.childNodes = [];
         this.attributes = {};
         this.dataset = {};
-        this.style = { setProperty() {} };
+        this.style = {
+            setProperty(name, value) {
+                this[name] = value;
+            },
+        };
         this.className = "";
         this.classList = {
             contains: (name) => this.classes.includes(name),
@@ -46,6 +50,10 @@ class FakeElement {
             this.selectedIndex = 0;
             Object.defineProperty(this, "options", { get: () => this.childNodes });
         }
+    }
+
+    get children() {
+        return this.childNodes.filter((child) => child instanceof FakeElement);
     }
 
     get classes() {

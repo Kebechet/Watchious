@@ -125,4 +125,61 @@ public class SteppersTests
         host.LastTree.Single("Stepper").Children.ShouldHaveSingleItem().Content.ShouldBe(expectedText);
         host.Errors.ShouldBeEmpty();
     }
+
+    [Theory]
+    [InlineData("watchos", 60, 50, "")]
+    [InlineData("watchos", 60, 61, "39px")]
+    [InlineData("watchos", 60, 120, "20px")]
+    [InlineData("watchos", 60, 600, "12px")]
+    [InlineData("wearos", 60, 120, "20px")]
+    [InlineData("wearos", 60, 600, "10px")]
+    public void PreviewsLongNumber_IsAsLargeAsFits(string platform, int space, int width, string expected)
+    {
+        // Arrange
+        using var page = PreviewPage.OpenGolden(platform, "steps", 1);
+        page.Evaluate(ShowNumbersOfWidth(space, width));
+
+        // Act
+        var size = page.Evaluate("""
+            const stepper = [...nodes.values()].find((node) => node.type === "Stepper");
+            showValue(stepper, stepper.element);
+            stepper.element.content.childNodes[0].style.fontSize;
+            """);
+
+        // Assert
+        size.ShouldBe(expected);
+    }
+
+    [Fact]
+    public void PreviewsLongNumber_InAWiderStepper_IsLargeAgain()
+    {
+        // Arrange
+        using var page = PreviewPage.OpenGolden("watchos", "steps", 1);
+        page.Evaluate(ShowNumbersOfWidth(60, 120));
+        page.Evaluate("""
+            const stepper = [...nodes.values()].find((node) => node.type === "Stepper");
+            showValue(stepper, stepper.element);
+            const number = stepper.element.content.childNodes[0];
+            watch.querySelectorAll = (selector) => selector.includes(".stepper-value") ? [number] : [];
+            number.style.fontSize;
+            """).ShouldBe("20px");
+
+        // Act
+        page.Evaluate(ShowNumbersOfWidth(130, 120));
+        var size = page.Evaluate("fitContent(); number.style.fontSize;");
+
+        // Assert
+        size.ShouldBe("");
+    }
+
+    // The width is the one that the number has at its own size, 40.
+    private static string ShowNumbersOfWidth(int space, int width)
+    {
+        return $$"""
+            window.getComputedStyle = () => ({ fontSize: "40px" });
+            Object.defineProperty(FakeElement.prototype, "clientWidth", { get: () => {{space}}, configurable: true });
+            Object.defineProperty(FakeElement.prototype, "scrollWidth", { get: () => {{width}}, configurable: true });
+            "";
+            """;
+    }
 }

@@ -1,0 +1,30 @@
+@page "/preview-column"
+
+<VStack>
+    <Label>A text</Label>
+    <Label Style="TextStyle.Caption">Under a text</Label>
+    <Button Text="Under a small text" />
+    <Button Text="Under a button" />
+    <Label Style="TextStyle.Title">Under a button</Label>
+    <Label Margin="@(new Thickness(0, 6, 0, 0))">With a margin</Label>
+    <Toggle Text="Under a text" IsOnChanged="@(_ => { })" />
+    <Button Text="Under a toggle" />
+    <Stepper Value="1" ValueChanged="@(_ => { })" Description="Laps" />
+    <Image Icon="Icon.Play" Description="Under a stepper" />
+    <HStack>
+        <Label>In a row</Label>
+        <Button Text="In a row" />
+    </HStack>
+    <Label IsVisible="false">Not shown</Label>
+    <Label FontSize="40">Under a row</Label>
+    <Button Text="Under a size of its own" />
+</VStack>
+<VStack Spacing="7">
+    <Label>A text</Label>
+    <Button Text="With the stack's spacing" />
+</VStack>
+<Grid ColumnDefinitions="*, *">
+    <GridRow><Label>One</Label><Button Text="Two" /></GridRow>
+    <GridRow><Label>Under a text</Label><Button Text="Under a button" /></GridRow>
+    <Button Text="Under both" />
+</Grid>

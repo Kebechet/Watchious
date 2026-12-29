@@ -8,9 +8,24 @@ namespace Watchious.Core.Tests;
 public sealed class PreviewRowTests
 {
     [Theory]
-    [InlineData("watchos")]
-    [InlineData("wearos")]
-    public async Task Row_IsSharedByWhatHasNoWidthOfItsOwn(string platform)
+    // On an Apple Watch the buttons take what the others leave, unless a Spacer or a scrolling row is around them.
+    [InlineData("watchos", """
+        Label: shares, Image: shares, Button: 1 1 0, VStack: shares
+        Label: shares, Slider: 1 1 0
+        Label: 0 1 auto, Spacer: keeps, IconButton: keeps, ProgressView: keeps
+        Label: shares, Image: shares
+        IconButton: shares, IconButton: 0 0 auto, Button: shares, Button: 0 1 auto, Toggle: 1 1 0
+        Button: shares, IconButton: keeps
+        """)]
+    [InlineData("wearos", """
+        Label: shares, Image: shares, Button: shares, VStack: shares
+        Label: shares, Slider: 1 1 0
+        Label: 0 1 auto, Spacer: keeps, IconButton: keeps, ProgressView: keeps
+        Label: shares, Image: shares
+        IconButton: keeps, IconButton: 0 0 auto, Button: shares, Button: 0 1 auto, Toggle: shares
+        Button: shares, IconButton: keeps
+        """)]
+    public async Task Row_IsSharedByWhatHasNoWidthOfItsOwn(string platform, string expected)
     {
         // Arrange
         var host = new GoldenHost("Rows");
@@ -27,17 +42,13 @@ public sealed class PreviewRowTests
         // Assert
         var rows = page.Evaluate("""
             [...nodes.values()].filter((node) => node.type === 'HStack')
-                .map((row) => row.children.map((child) => `${child.type}: ${describe(child.element)}`).join(', ')).join('\n');
+                .map((row) => row.children.map((child) => `${child.type}: ${describe(child)}`).join(', ')).join('\n');
 
-            function describe(element) {
-                return element.classList.contains('shares-row') ? 'shares' : element.style.flex || 'keeps';
+            // An IconButton stays a circle: the element around it has the width.
+            function describe({ element, wrapper }) {
+                return element.classList.contains('shares-row') || wrapper?.style.display === '' ? 'shares' : element.style.flex || 'keeps';
             }
             """);
-        rows.ShouldBe("""
-            Label: shares, Image: shares, Button: shares, VStack: shares
-            Label: shares, Slider: 1 1 0
-            Label: 0 1 auto, Spacer: keeps, IconButton: keeps, ProgressView: keeps
-            Label: shares, Image: shares
-            """.ReplaceLineEndings("\n"));
+        rows.ShouldBe(expected.ReplaceLineEndings("\n"));
     }
 }
