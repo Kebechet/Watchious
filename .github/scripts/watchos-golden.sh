@@ -85,19 +85,24 @@ explain_unfinished() {
             echo "There is no crash report of it."
         fi
     fi
-    xcrun simctl spawn "$1" log show --last 20m --style compact --predicate 'process == "WatchiousLive"' > "$folder/app.log" 2>&1 || true
+    cp "$WORK/app.log" "$folder/"
     echo "More about it is in $folder."
 }
 
 # draw <simulator> [arguments of the app]
 draw() {
-    local launched process
+    local launched process log
     : > "$RESULT"
     # The app shows times of the day.
     launched="$(SIMCTL_CHILD_TZ=UTC bash "$TOOLS/run-watch-app.sh" simulator "$WORK/WatchiousLive.app" "$BUNDLE_ID" "$1" \
         "--watchious-golden=$ROOT/tests/golden" "--watchious-glance=$ROOT/tests/glance" "--watchious-result=$RESULT" "${@:2}")"
     echo "$launched"
     process="$(sed -n "s/^$BUNDLE_ID: //p" <<< "$launched")"
+    # While it runs: on a fresh CI simulator, `log show` afterwards prints the app's lines as <compose failure>.
+    xcrun simctl spawn "$1" log stream --style compact --predicate 'process == "WatchiousLive"' > "$WORK/app.log" 2>&1 &
+    log=$!
+    # Otherwise bash reports the end of it.
+    disown "$log"
     for _ in $(seq 450); do
         grep -qx done "$RESULT" && break
         kill -0 "$process" 2>/dev/null || break
@@ -107,8 +112,10 @@ draw() {
     cat "$RESULT"
     if ! grep -qx done "$RESULT"; then
         explain_unfinished "$1" "$process"
+        kill "$log" 2>/dev/null || true
         exit 1
     fi
+    kill "$log" 2>/dev/null || true
     sed -n 's/^note: /::warning::/p' "$RESULT"
     if grep -qv -e '^done$' -e '^note: ' "$RESULT"; then
         HAS_PROBLEMS=true
