@@ -17,10 +17,12 @@
 # artifacts/sample-pages: on the smallest watch with the largest text in bold, from top to bottom. It fails when something can't be
 # read there (Tests/Simulator/PagesCheck.swift). Their pictures are in <work folder>/pages. Then the examples of the reference site
 # (artifacts/examples) on a usual watch, whose pictures for the site are in <work folder>/examples/watchos.
+#
+# When the app crashes or hangs, <work folder>/unfinished has its crash report or what its threads do, the watch's screen and the app's log.
 set -euo pipefail
 
 if [ $# -lt 1 ]; then
-    sed -n '2,18p' "$0"
+    sed -n '2,21p' "$0"
     exit 2
 fi
 
@@ -59,22 +61,61 @@ find_watch() {
     echo "$id"
 }
 
+# explain_unfinished <simulator> <process of the app>
+explain_unfinished() {
+    local folder="$WORK/unfinished" report=""
+    mkdir -p "$folder"
+    xcrun simctl io "$1" screenshot "$folder/screen.png" > /dev/null 2>&1 || true
+    if kill -0 "$2" 2>/dev/null; then
+        echo "::error::The host didn't finish drawing, but the app still runs: it hangs, or the watch shows something else."
+        sample "$2" 3 -file "$folder/threads.txt" > /dev/null 2>&1 || true
+        # The main thread comes first.
+        sed -n '/^Call graph/,/^Total number/p' "$folder/threads.txt" 2>/dev/null | head -60 || true
+    else
+        echo "::error::The app has ended before the host had finished drawing."
+        # The Mac writes the report a moment later.
+        for _ in $(seq 30); do
+            report="$(find "$HOME/Library/Logs/DiagnosticReports" -name 'WatchiousLive*.ips' -newer "$WORK/WatchiousLive.app" 2>/dev/null | head -1 || true)"
+            [ -z "$report" ] || break
+            sleep 1
+        done
+        if [ -n "$report" ]; then
+            cp "$report" "$folder/"
+        else
+            echo "There is no crash report of it."
+        fi
+    fi
+    cp "$WORK/app.log" "$folder/"
+    echo "More about it is in $folder."
+}
+
 # draw <simulator> [arguments of the app]
 draw() {
+    local launched process log
     : > "$RESULT"
     # The app shows times of the day.
-    SIMCTL_CHILD_TZ=UTC bash "$TOOLS/run-watch-app.sh" simulator "$WORK/WatchiousLive.app" "$BUNDLE_ID" "$1" \
-        "--watchious-golden=$ROOT/tests/golden" "--watchious-glance=$ROOT/tests/glance" "--watchious-result=$RESULT" "${@:2}"
+    launched="$(SIMCTL_CHILD_TZ=UTC bash "$TOOLS/run-watch-app.sh" simulator "$WORK/WatchiousLive.app" "$BUNDLE_ID" "$1" \
+        "--watchious-golden=$ROOT/tests/golden" "--watchious-glance=$ROOT/tests/glance" "--watchious-result=$RESULT" "${@:2}")"
+    echo "$launched"
+    process="$(sed -n "s/^$BUNDLE_ID: //p" <<< "$launched")"
+    # While it runs: on a fresh CI simulator, `log show` afterwards prints the app's lines as <compose failure>.
+    xcrun simctl spawn "$1" log stream --style compact --predicate 'process == "WatchiousLive"' > "$WORK/app.log" 2>&1 &
+    log=$!
+    # Otherwise bash reports the end of it.
+    disown "$log"
     for _ in $(seq 450); do
         grep -qx done "$RESULT" && break
+        kill -0 "$process" 2>/dev/null || break
         sleep 2
     done
 
     cat "$RESULT"
     if ! grep -qx done "$RESULT"; then
-        echo "::error::The host didn't finish drawing. A crash is in ~/Library/Logs/DiagnosticReports."
+        explain_unfinished "$1" "$process"
+        kill "$log" 2>/dev/null || true
         exit 1
     fi
+    kill "$log" 2>/dev/null || true
     sed -n 's/^note: /::warning::/p' "$RESULT"
     if grep -qv -e '^done$' -e '^note: ' "$RESULT"; then
         HAS_PROBLEMS=true

@@ -53,7 +53,7 @@ private struct Meter: View {
 // SwiftUI host with this file, which stands in for the functions .NET exports to the host (Watchious.h), and passes:
 //
 //   --watchious-golden=<folder>        the golden files, which an app in the simulator can read from the Mac
-//   --watchious-result=<file>          gets a line for each problem, and "done" at the end
+//   --watchious-result=<file>          gets a line for each problem, and "done" at the end. Until then its last line is what is drawn now.
 //   --watchious-screenshots=<folder>   the pictures the files are compared with (Screenshots.swift), if they should be
 //   --watchious-differences=<folder>   gets the pictures that don't match
 //   --watchious-update-screenshots=1   writes the pictures instead
@@ -114,9 +114,14 @@ final class GoldenRuntime: @unchecked Sendable {
             } catch {
                 self.problems.append("\(error)")
             }
-            let result = (self.problems + ["done"]).joined(separator: "\n") + "\n"
-            try? result.write(toFile: Self.argument("result"), atomically: true, encoding: .utf8)
+            self.write("done")
         }
+    }
+
+    // As it goes on, for the case that the app never gets to its end.
+    private func write(_ state: String) {
+        let result = (problems + [state]).joined(separator: "\n") + "\n"
+        try? result.write(toFile: Self.argument("result"), atomically: true, encoding: .utf8)
     }
 
     func answer(isApplied: Bool) {
@@ -167,6 +172,7 @@ final class GoldenRuntime: @unchecked Sendable {
         }
 
         if let pictures {
+            write("Drawing the complications and the cards")
             problems += DispatchQueue.main.sync {
                 MainActor.assumeIsolated { GlancePictures.compare(with: pictures, from: URL(filePath: Self.argument("glance"))) }
             }
@@ -196,7 +202,8 @@ final class GoldenRuntime: @unchecked Sendable {
                 }
             }
             Thread.sleep(forTimeInterval: 0.2)
-            for batch in file.batches {
+            for (index, batch) in file.batches.enumerated() {
+                write("Drawing \(file.name), batch \(index + 1)")
                 let bytes = [UInt8](batch.patches)
                 applyPatches(bytes, Int32(bytes.count))
                 answers.wait()
@@ -209,6 +216,7 @@ final class GoldenRuntime: @unchecked Sendable {
             var screens: [UIImage] = []
             var hasMore = true
             while hasMore, screens.count < 100 {
+                write("Drawing \(file.name), screen \(screens.count + 1)")
                 // A page that never rests has a ProgressView without a value or a running timer.
                 let settled = DispatchQueue.main.sync(execute: isSpinning) ? nil : drawSettledWindow { _ in true }
                 // TextLayoutReporter tells the texts' places twice in this time.
@@ -251,6 +259,7 @@ final class GoldenRuntime: @unchecked Sendable {
         var layouts = ""
         let recorded = pictures?.isUpdate == false ? pictures?.recorded(file.name) : nil
         for (index, batch) in file.batches.enumerated() {
+            write("Drawing \(file.name), batch \(index + 1)")
             let bytes = [UInt8](batch.patches)
             applyPatches(bytes, Int32(bytes.count))
             answers.wait()
