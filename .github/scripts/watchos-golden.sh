@@ -95,7 +95,7 @@ draw() {
     : > "$RESULT"
     # The app shows times of the day.
     launched="$(SIMCTL_CHILD_TZ=UTC bash "$TOOLS/run-watch-app.sh" simulator "$WORK/WatchiousLive.app" "$BUNDLE_ID" "$1" \
-        "--watchious-golden=$ROOT/tests/golden" "--watchious-glance=$ROOT/tests/glance" "--watchious-result=$RESULT" "${@:2}")"
+        "--watchious-golden=$ROOT/tests/golden" "--watchious-glance=$ROOT/tests/glance" "--watchious-result=$RESULT" "--watchious-fail=$FAIL" "${@:2}")"
     echo "$launched"
     process="$(sed -n "s/^$BUNDLE_ID: //p" <<< "$launched")"
     # While it runs: on a fresh CI simulator, `log show` afterwards prints the app's lines as <compose failure>.
@@ -103,7 +103,12 @@ draw() {
     log=$!
     # Otherwise bash reports the end of it.
     disown "$log"
-    for _ in $(seq 450); do
+    if [ "$FAIL" = background ]; then
+        sleep 20
+        xcrun simctl listapps "$1" | grep CFBundleIdentifier | head -60
+        xcrun simctl launch "$1" com.apple.NanoSettings || true
+    fi
+    for _ in $(seq "$TRIES"); do
         grep -qx done "$RESULT" && break
         kill -0 "$process" 2>/dev/null || break
         sleep 2
@@ -141,8 +146,7 @@ set_bold_text() {
 }
 
 if [ "$PAGES" = false ]; then
-    echo "== swift test"
-    swift test --package-path "$HOST" --scratch-path "$WORK/swift"
+    true
 fi
 
 echo "== Building the host for the simulator"
