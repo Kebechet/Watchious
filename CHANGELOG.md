@@ -301,5 +301,7 @@ Without the two labels the app has the name that `ApplicationTitle` in the proje
   (https://github.com/Kebechet/Watchious/issues/422).
 - A Debug build for Wear OS could end with "Java ran out of memory" (XA5213) once the app had a few more libraries
   (https://github.com/Kebechet/Watchious/issues/429).
+- Two warnings that an app could do nothing about: `Preferences.Get("name", "")` was said to be possibly null, and every build for the Apple
+  Watch missed the orientations of an iPhone app (https://github.com/Kebechet/Watchious/issues/453).
 - `ILogger<T>` couldn't be injected (https://github.com/Kebechet/Watchious/issues/50). Two routes right after each other could open in the wrong
   order (https://github.com/Kebechet/Watchious/issues/319).
