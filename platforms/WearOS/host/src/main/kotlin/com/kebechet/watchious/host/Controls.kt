@@ -249,7 +249,8 @@ internal fun WatchProgressView(node: UiNode, modifier: Modifier, fillWidth: Modi
                 ProgressRing(
                     progress = progress,
                     modifier = Modifier.size(side),
-                    strokeWidth = if (side < RING_SIZE) side / 6 else CircularProgressIndicatorDefaults.largeStrokeWidth,
+                    // The large one is for a ring around the whole screen, and leaves no room for a text here.
+                    strokeWidth = minOf(side / 6, CircularProgressIndicatorDefaults.smallStrokeWidth),
                 )
             }
         }
