@@ -34,8 +34,8 @@ public interface IPrivateCloudCompute
     /// <remarks>
     /// Of ChatOptions the model gets Instructions, Tools, ToolMode, ResponseFormat, Temperature, MaxOutputTokens, Reasoning.Effort, and TopK
     /// or TopP with Seed. UseFunctionInvocation of Microsoft.Extensions.AI calls the functions of Tools, and its GetResponseAsync of a type
-    /// makes the answer an object. Messages with pictures, JSON without a schema, and a schema with a part that Apple's schemas can't
-    /// describe throw NotSupportedException.
+    /// makes the answer an object. A message's DataContent can be a picture. JSON without a schema, a schema with a part that Apple's
+    /// schemas can't describe, and other contents such as sounds or a UriContent throw NotSupportedException.
     /// </remarks>
     /// <returns>The client, such as for AddChatClient of Microsoft.Extensions.AI.</returns>
     IChatClient CreateChatClient();

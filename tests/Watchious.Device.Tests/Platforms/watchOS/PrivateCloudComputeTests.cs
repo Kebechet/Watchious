@@ -12,6 +12,14 @@ namespace Watchious.DeviceTests;
 // Apple's framework with a model of the tests' own (FakeModel.swift). Apple's model needs Apple Intelligence and an entitlement.
 public sealed partial class PrivateCloudComputeTests
 {
+    // 3 x 1 pixels.
+    private const string Png = "iVBORw0KGgoAAAANSUhEUgAAAAMAAAABCAAAAAA+i0toAAAADElEQVR42mNgYGAAAAAEAAHI6uv5AAAAAElFTkSuQmCC";
+
+    // 4 x 2 pixels, from a camera that was held upright: its Exif orientation is 6.
+    private const string TurnedJpeg =
+        "/9j/4AAQSkZJRgABAQAAAQABAAD/4QAiRXhpZgAATU0AKgAAAAgAAQESAAMAAAABAAYAAAAAAAD/2wBDABsSFBcUERsXFhceHBsgKEIrKCUlKFE6PTBCYFVlZF9VXVtqeJmB" +
+        "anGQc1tdhbWGkJ6jq62rZ4C8ybqmx5moq6T/wAALCAACAAQBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAAAP/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AP//Z";
+
     private readonly AppleModel _model = new(AskFakeModel);
 
     public void StatusCanBeRead()
@@ -141,6 +149,48 @@ public sealed partial class PrivateCloudComputeTests
             result: a2 get_battery {"percent":80}
             """.ReplaceLineEndings("\n"),
             string.Join('\n', lines[1..7]));
+    }
+
+    public async Task PicturesReachTheModel()
+    {
+        // Arrange
+        var png = new DataContent(Convert.FromBase64String(Png), "image/png") { Name = "map" };
+        var turnedJpeg = new DataContent(Convert.FromBase64String(TurnedJpeg), "image/jpeg");
+        var messages = new List<ChatMessage>
+        {
+            new(ChatRole.User, [new TextContent("Look: "), png]),
+            new(ChatRole.Assistant, [new FunctionCallContent("a1", "get_photo")]),
+            new(ChatRole.Tool, [new FunctionResultContent("a1", turnedJpeg)]),
+            new(ChatRole.Assistant, "Nice."),
+            new(ChatRole.User, [new TextContent("describe "), turnedJpeg, new TextContent(" and "), png]),
+        };
+
+        // Act
+        var answers = await AskAsync(ModelRequest.Create(messages, options: null));
+        Watch.Write(answers[^1].Text);
+
+        // Assert
+        Assert.StartsWith(
+            """
+            prompt: Look: [3x1, orientation 1, map]
+            calls: a1 get_photo {}
+            result: a1 get_photo [4x2, orientation 6, no name]
+            response: Nice.
+            prompt: describe [4x2, orientation 6, no name] and [3x1, orientation 1, map]
+            """.ReplaceLineEndings("\n"),
+            answers[^1].Text);
+    }
+
+    public async Task PictureThatTheWatchCanNotReadFails()
+    {
+        // Arrange
+        var message = new ChatMessage(ChatRole.User, [new DataContent(new byte[] { 1, 2, 3 }, "image/png")]);
+
+        // Act
+        var exception = await Assert.ThrowsAsync<PrivateCloudComputeException>(() => AskAsync(ModelRequest.Create([message], options: null)));
+
+        // Assert
+        Assert.Contains("can't read a picture", exception.Message);
     }
 
     public async Task AnswerIsAnObject()
