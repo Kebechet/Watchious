@@ -28,4 +28,17 @@ public interface IPhoneMessageHandler
     {
         return Task.CompletedTask;
     }
+
+    /// <summary>The phone's UpdateApplicationContextAsync set a new application context.</summary>
+    /// <remarks>
+    /// Each one comes once, but only the newest of several that were set while the watch was away. If this throws, the same one
+    /// comes again at the next start of the app. IPhoneMessaging.ReceivedApplicationContext has it from then on.
+    /// </remarks>
+    /// <param name="context">The phone's latest state.</param>
+    /// <param name="cancellationToken">The watch wants the app to stop.</param>
+    /// <returns>A task that ends with the app's work.</returns>
+    Task OnApplicationContextChangedAsync(IReadOnlyDictionary<string, string> context, CancellationToken cancellationToken)
+    {
+        return Task.CompletedTask;
+    }
 }

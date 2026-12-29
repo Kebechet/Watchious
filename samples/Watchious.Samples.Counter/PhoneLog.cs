@@ -45,6 +45,12 @@ public sealed class PhoneLog(IPreferences preferences) : IPhoneMessageHandler, I
             : Task.CompletedTask;
     }
 
+    public Task OnApplicationContextChangedAsync(IReadOnlyDictionary<string, string> context, CancellationToken cancellationToken)
+    {
+        Add($"context {Describe(context)}");
+        return Task.CompletedTask;
+    }
+
     private void Add(string line)
     {
         preferences.Set(LinesKey, string.Join('\n', GetLines(preferences).TakeLast(5).Append($"{DateTime.Now:HH:mm:ss} {line}")));

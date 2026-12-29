@@ -86,7 +86,9 @@ public interface IPhoneMessaging
     /// </remarks>
     event EventHandler<PhoneMessageReceivedEventArgs>? MessageReceived;
 
-    /// <summary>The phone has sent a new application context (ReceivedApplicationContext).</summary>
+    /// <summary>
+    /// The phone has sent a new application context (ReceivedApplicationContext). Raised after the app's IPhoneMessageHandlers.
+    /// </summary>
     event EventHandler? ApplicationContextChanged;
 
     /// <summary>

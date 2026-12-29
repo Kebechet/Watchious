@@ -277,13 +277,13 @@ internal sealed class DataLayerPhoneMessaging : IPhoneMessaging, IDisposable
     private Task HandleApplicationContext(IReadOnlyDictionary<string, string> values)
     {
         var context = Decode(values, "context");
-        if (context is not null)
+        if (context is null)
         {
-            _receivedApplicationContext = context;
-            _events.Raise(ApplicationContextChanged, this);
+            return Task.CompletedTask;
         }
 
-        return Task.CompletedTask;
+        _receivedApplicationContext = context;
+        return _inbox.DeliverContextAsync(context, () => _events.Raise(ApplicationContextChanged, this));
     }
 
     // Deleted once it is in the app's own storage: otherwise it would come again at each start of the app.

@@ -150,6 +150,63 @@ public sealed class MessagingTests : IDisposable
             ignoreOrder: true);
     }
 
+    // The watch gives the latest one at each start of the app.
+    [Fact]
+    public async Task ApplicationContextFromThePhone_GoesToTheHandlersOnce_BeforeThePages()
+    {
+        // Arrange
+        var log = new List<string>();
+        var messaging = CreateMessaging(new FakePhone(), log);
+        void OnChanged(object? sender, EventArgs args) => log.Add($"page {((IPhoneMessaging)sender!).ReceivedApplicationContext["n"]}");
+        messaging.ApplicationContextChanged += OnChanged;
+
+        // Act
+        await ReceiveContextAsync(messaging, 1);
+        await ReceiveContextAsync(messaging, 2);
+        messaging.ApplicationContextChanged -= OnChanged;
+        var laterRun = CreateMessaging(new FakePhone(), log);
+        await ReceiveContextAsync(laterRun, 2);
+        await ReceiveContextAsync(laterRun, 1);
+
+        // Assert
+        log.ShouldBe(["context 1", "page 1", "context 2", "page 2", "context 1"]);
+    }
+
+    [Fact]
+    public async Task ApplicationContext_WhoseHandlerThrows_ComesAgainInTheNextRun()
+    {
+        // Arrange
+        var log = new List<string>();
+        var errors = new List<string>();
+        var firstRun = CreateMessaging(new FakePhone(), log, failsOn: "1", errors: errors);
+        void OnChanged(object? sender, EventArgs args) => log.Add("page");
+        firstRun.ApplicationContextChanged += OnChanged;
+
+        // Act
+        await ReceiveContextAsync(firstRun, 1);
+        firstRun.ApplicationContextChanged -= OnChanged;
+        await ReceiveContextAsync(CreateMessaging(new FakePhone(), log), 1);
+
+        // Assert
+        errors.ShouldBe(["IPhoneMessageHandler.OnApplicationContextChangedAsync: No server"]);
+        log.ShouldBe(["page", "context 1"]);
+    }
+
+    // The phone sends the same one only once.
+    [Fact]
+    public async Task ApplicationContext_FromBeforeTheAppHadAHandler_GoesToTheHandler()
+    {
+        // Arrange
+        var log = new List<string>();
+        await ReceiveContextAsync(CreateMessaging(new FakePhone()), 1);
+
+        // Act
+        await ReceiveContextAsync(CreateMessaging(new FakePhone(), log), 1);
+
+        // Assert
+        log.ShouldBe(["context 1"]);
+    }
+
     [Fact]
     public async Task TransferUserInfo_PutsADataItemOfItsOwnForEach()
     {
@@ -553,6 +610,12 @@ public sealed class MessagingTests : IDisposable
         return messaging.OnDataItemAsync($"wear://phone/file/{name}", $"/file/{name}", values);
     }
 
+    private static Task ReceiveContextAsync(DataLayerPhoneMessaging messaging, int number)
+    {
+        var values = new Dictionary<string, string> { ["context"] = $$"""{"n":{{number}},"from":"phone"}""", ["timestamp"] = $"{number}" };
+        return messaging.OnDataItemAsync("wear://phone/application_context", "/application_context", values);
+    }
+
     private static Task ReceiveUserInfoAsync(DataLayerPhoneMessaging messaging, int number)
     {
         var values = new Dictionary<string, string> { ["userinfo"] = $$"""{"n":{{number}}}""", ["timestamp"] = "1763700000000", ["id"] = $"{number}" };
@@ -587,6 +650,17 @@ public sealed class MessagingTests : IDisposable
         public Task OnMessageReceivedAsync(PhoneMessageReceivedEventArgs message, CancellationToken cancellationToken)
         {
             log.Lines.Add($"message {message.Message["n"]}");
+            return Task.CompletedTask;
+        }
+
+        public Task OnApplicationContextChangedAsync(IReadOnlyDictionary<string, string> context, CancellationToken cancellationToken)
+        {
+            if (context["n"] == log.FailsOn)
+            {
+                throw new InvalidOperationException("No server");
+            }
+
+            log.Lines.Add($"context {context["n"]}");
             return Task.CompletedTask;
         }
     }

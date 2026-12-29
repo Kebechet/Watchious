@@ -8,7 +8,6 @@ import WatchKit
 
 public typealias WatchiousMessageCallback = @convention(c) (Int64, UnsafePointer<CChar>) -> Void
 public typealias WatchiousReplyCallback = @convention(c) (Int64, UnsafePointer<CChar>?, UnsafePointer<CChar>?) -> Void
-public typealias WatchiousContextCallback = @convention(c) (UnsafePointer<CChar>) -> Void
 public typealias WatchiousActivatedCallback = @convention(c) (UnsafePointer<CChar>?) -> Void
 public typealias WatchiousReachabilityCallback = @convention(c) (Int32) -> Void
 public typealias WatchiousFileCallback = @convention(c) (Int64, UnsafePointer<CChar>, UnsafePointer<CChar>) -> Void
@@ -70,7 +69,7 @@ private final class WatchiousMessagingSession: NSObject, WCSessionDelegate, @unc
 
     var onMessage: WatchiousMessageCallback?
     var onReply: WatchiousReplyCallback?
-    var onContext: WatchiousContextCallback?
+    var onContext: WatchiousMessageCallback?
     var onUserInfo: WatchiousMessageCallback?
     var onActivated: WatchiousActivatedCallback?
     var onReachability: WatchiousReachabilityCallback?
@@ -95,7 +94,7 @@ private final class WatchiousMessagingSession: NSObject, WCSessionDelegate, @unc
         WCSession.isSupported() && WCSession.default.activationState == .activated && WCSession.default.isReachable
     }
 
-    // C# has a user info or a file that it isn't done with.
+    // C# has something from the phone that it isn't done with.
     var isHandling: Bool {
         lock.lock()
         defer { lock.unlock() }
@@ -247,7 +246,8 @@ private final class WatchiousMessagingSession: NSObject, WCSessionDelegate, @unc
         guard let onContext else {
             return
         }
-        watchiousJSON(context).withCString { onContext($0) }
+        let token = startHandling()
+        watchiousJSON(context).withCString { onContext(token, $0) }
     }
 }
 
@@ -283,7 +283,7 @@ public func watchiousMessagingStart(
     _ onActivated: WatchiousActivatedCallback,
     _ onMessage: WatchiousMessageCallback,
     _ onReply: WatchiousReplyCallback,
-    _ onContext: WatchiousContextCallback,
+    _ onContext: WatchiousMessageCallback,
     _ onUserInfo: WatchiousMessageCallback,
     _ onReachability: WatchiousReachabilityCallback
 ) {
