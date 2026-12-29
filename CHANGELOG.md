@@ -283,6 +283,7 @@ Without the two labels the app has the name that `ApplicationTitle` in the proje
   and a `List` opened at its end (https://github.com/Kebechet/Watchious/issues/241). On Wear OS 5, Material's own controls didn't follow the
   watch's setting for less motion (https://github.com/Kebechet/Watchious/issues/128). On some watches a Release app from its `.apk` didn't know
   its languages and other settings of its project (https://github.com/Kebechet/Watchious/issues/377).
+- Wear OS: a workout that was ended right after its start could run on (https://github.com/Kebechet/Watchious/issues/434).
 - Apple Watch: `IConnectivity` said that there is no network (https://github.com/Kebechet/Watchious/issues/51), an `HttpClient` from
   `AddHttpClient` had none (https://github.com/Kebechet/Watchious/issues/336), the text typed into a `TextField` was lost
   (https://github.com/Kebechet/Watchious/issues/233), and with .NET SDK 11 every `net10.0-watchos` build failed

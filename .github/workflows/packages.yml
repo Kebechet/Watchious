@@ -91,7 +91,7 @@ jobs:
 
       # The Compose host applies and draws the golden files that the tests above check.
       - name: Test the Wear OS host
-        run: ./gradlew --console=plain :host:testDebugUnitTest :glance:testDebugUnitTest :maps:testDebugUnitTest
+        run: ./gradlew --console=plain :host:testDebugUnitTest :glance:testDebugUnitTest :health:testDebugUnitTest :maps:testDebugUnitTest
         working-directory: platforms/WearOS
 
       # Calls that Wear OS 3 doesn't have (platforms/WearOS/build.gradle.kts).
