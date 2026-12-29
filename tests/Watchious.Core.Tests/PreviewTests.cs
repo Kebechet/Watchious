@@ -130,7 +130,7 @@ public class PreviewTests
 
         static List<string> Texts(HostTree tree)
         {
-            return tree.Root.Descendants().Where(node => node.Type == "Label").Select(node => node.Content).ToList();
+            return tree.Root.Descendants().Where(node => node.Type == "Label").Select(node => node.Content!).ToList();
         }
     }
 

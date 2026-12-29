@@ -4,7 +4,7 @@
 the SDK's messages link here. [Errors of .NET, Android and Apple's tools](#errors-with-other-codes) that a watch app often meets are at the end.
 
 To turn a warning off, add it to `NoWarn` in the project: `<NoWarn>$(NoWarn);WATCHIOUS023</NoWarn>`. In C# code,
-`#pragma warning disable WATCHIOUS023` turns off a compiler's one for a few lines.
+`#pragma warning disable WATCHIOUS023` turns off a compiler's one for a few lines; for the markup of a page it does nothing.
 
 Something missing on the computer or on the Mac? `dotnet msbuild -t:WatchiousDoctor -tl:off` in the project's folder looks for
 all of it at once.

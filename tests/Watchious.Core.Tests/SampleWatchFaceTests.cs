@@ -23,7 +23,7 @@ public sealed class SampleWatchFaceTests
         await watch.Find<Button>("Use this face").TapAsync();
 
         // Assert
-        await watch.WaitForAsync("The app's face is on your watch.");
+        await watch.WaitForAsync("The app's face is on your watch.", cancellationToken: TestContext.Current.CancellationToken);
         watch.FindAll<Button>().ShouldBeEmpty();
     }
 
@@ -38,7 +38,7 @@ public sealed class SampleWatchFaceTests
         await watch.Find<Button>("Use this face").TapAsync();
 
         // Assert
-        await watch.WaitForAsync("Press long on the watch face and pick \"Counter\".");
+        await watch.WaitForAsync("Press long on the watch face and pick \"Counter\".", cancellationToken: TestContext.Current.CancellationToken);
         watch.FindAll<Button>().ShouldBeEmpty();
     }
 
@@ -49,7 +49,7 @@ public sealed class SampleWatchFaceTests
         await using var watch = await StartAsync(WatchPlatform.watchOS);
 
         // Assert
-        await watch.WaitForAsync("This watch takes no faces from apps. Wear OS does from version 6 on.");
+        await watch.WaitForAsync("This watch takes no faces from apps. Wear OS does from version 6 on.", cancellationToken: TestContext.Current.CancellationToken);
         watch.FindAll<Button>().ShouldBeEmpty();
     }
 

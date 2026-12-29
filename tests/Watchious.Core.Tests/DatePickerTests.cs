@@ -130,11 +130,11 @@ public class DatePickerTests
 
         // Act
         await watch.Find<TimePicker>("Time").SelectAsync(new TimeOnly(18, 5));
-        await watch.WaitUntilAsync(() => watch.Title == "18:05");
+        await watch.WaitUntilAsync(() => watch.Title == "18:05", TestContext.Current.CancellationToken);
         await watch.GoBackAsync();
 
         // Assert
-        (await watch.WaitForAsync<CheckBox>("18:05")).IsChecked.ShouldBeTrue();
+        (await watch.WaitForAsync<CheckBox>("18:05", cancellationToken: TestContext.Current.CancellationToken)).IsChecked.ShouldBeTrue();
     }
 
     private static Task<TestWatch> StartAsync()

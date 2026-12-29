@@ -22,7 +22,7 @@ public class RefreshTests
 
         // Act
         var pull = watch.Find<Label>("Row 1").PullToRefreshAsync();
-        await watch.WaitUntilAsync(() => list.GetAttribute("IsRefreshing") == "true");
+        await watch.WaitUntilAsync(() => list.GetAttribute("IsRefreshing") == "true", TestContext.Current.CancellationToken);
         var refreshesWhileLoading = list.GetAttribute("Refreshes");
         loads.Task.SetResult();
         await pull;
@@ -59,10 +59,10 @@ public class RefreshTests
 
         // Act
         var pull = list.PullToRefreshAsync();
-        await watch.WaitUntilAsync(() => list.GetAttribute("IsRefreshing") == "true");
+        await watch.WaitUntilAsync(() => list.GetAttribute("IsRefreshing") == "true", TestContext.Current.CancellationToken);
         loads.Task.SetException(new InvalidOperationException("No connection"));
         await Record.ExceptionAsync(() => pull);
-        await watch.WaitUntilAsync(() => list.GetAttribute("IsRefreshing") is null);
+        await watch.WaitUntilAsync(() => list.GetAttribute("IsRefreshing") is null, TestContext.Current.CancellationToken);
 
         // Assert
         watch.Errors.Single().Message.ShouldBe("No connection");

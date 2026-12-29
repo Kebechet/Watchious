@@ -27,23 +27,23 @@ public sealed class SampleMusicTests
     {
         // Arrange
         await using var watch = await StartAsync();
-        await watch.WaitForAsync<Label>("Stopped");
+        await watch.WaitForAsync<Label>("Stopped", cancellationToken: TestContext.Current.CancellationToken);
 
         // Act, Assert
         await watch.Find<IconButton>("Play").TapAsync();
-        await watch.WaitForAsync<Label>("0:00 of 3:00");
+        await watch.WaitForAsync<Label>("0:00 of 3:00", cancellationToken: TestContext.Current.CancellationToken);
         _clock.Advance(TimeSpan.FromSeconds(1));
-        await watch.WaitForAsync<Label>("0:01 of 3:00");
+        await watch.WaitForAsync<Label>("0:01 of 3:00", cancellationToken: TestContext.Current.CancellationToken);
 
         await watch.Find<IconButton>("Next").TapAsync();
-        await watch.WaitForAsync<Label>("Evening walk");
+        await watch.WaitForAsync<Label>("Evening walk", cancellationToken: TestContext.Current.CancellationToken);
 
         await watch.Find<IconButton>("Pause").TapAsync();
-        await watch.WaitForAsync<Label>("Paused");
-        await watch.WaitForAsync<IconButton>("Play");
+        await watch.WaitForAsync<Label>("Paused", cancellationToken: TestContext.Current.CancellationToken);
+        await watch.WaitForAsync<IconButton>("Play", cancellationToken: TestContext.Current.CancellationToken);
 
         await watch.Find<IconButton>("Previous").TapAsync();
-        await watch.WaitForAsync<Label>("Morning walk");
+        await watch.WaitForAsync<Label>("Morning walk", cancellationToken: TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -52,14 +52,14 @@ public sealed class SampleMusicTests
         // Arrange
         await using var watch = await StartAsync();
         await watch.Find<IconButton>("Play").TapAsync();
-        await watch.WaitForAsync<Label>("0:00 of 3:00");
+        await watch.WaitForAsync<Label>("0:00 of 3:00", cancellationToken: TestContext.Current.CancellationToken);
 
         // Act
         await watch.Find<Button>("Say the title").TapAsync();
 
         // Assert
         await _log.WaitForAsync(entry => entry.Message == "Says \"Morning walk, by Watchious\"");
-        await watch.WaitForAsync<Label>("0:00 of 3:00");
+        await watch.WaitForAsync<Label>("0:00 of 3:00", cancellationToken: TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -68,7 +68,7 @@ public sealed class SampleMusicTests
         // Arrange
         await using var watch = await StartAsync();
         await watch.Find<IconButton>("Play").TapAsync();
-        await watch.WaitForAsync<Label>("0:00 of 3:00");
+        await watch.WaitForAsync<Label>("0:00 of 3:00", cancellationToken: TestContext.Current.CancellationToken);
         var media = watch.Services.GetRequiredService<IMediaPlayer>();
 
         // Act
@@ -82,7 +82,7 @@ public sealed class SampleMusicTests
         // Assert
         state.ShouldBe(MediaPlayerState.Playing);
         timer.ShouldBeNull();
-        await watch.WaitForAsync<Label>("0:30 of 3:00");
+        await watch.WaitForAsync<Label>("0:30 of 3:00", cancellationToken: TestContext.Current.CancellationToken);
         media.Queue.Count.ShouldBe(2);
     }
 
@@ -114,9 +114,9 @@ public sealed class SampleMusicTests
         await wearWatch.OpenRouteAsync("/now-playing");
 
         // Assert
-        await appleWatch.WaitForAsync<Apple.NowPlayingView>();
+        await appleWatch.WaitForAsync<Apple.NowPlayingView>(cancellationToken: TestContext.Current.CancellationToken);
         wearWatch.FindAll<NavigationLink>("Now Playing").ShouldBeEmpty();
-        await wearWatch.WaitForAsync<Label>("Only an Apple Watch has this view.");
+        await wearWatch.WaitForAsync<Label>("Only an Apple Watch has this view.", cancellationToken: TestContext.Current.CancellationToken);
     }
 
     private Task<TestWatch> StartAsync(WatchPlatform platform = WatchPlatform.WearOS)

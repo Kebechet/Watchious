@@ -1,7 +1,7 @@
 <ScrollView>
     <Label Style="TextStyle.Headline">Before you start</Label>
     <Label>Warm up for five minutes, and drink some water. Stop when you feel dizzy.</Label>
-    <Button Text="I'm ready" OnClick="() => _isReady = true" />
+    <Button Text="I'm ready" IsEnabled="!_isReady" OnClick="() => _isReady = true" />
 </ScrollView>
 
 @code {

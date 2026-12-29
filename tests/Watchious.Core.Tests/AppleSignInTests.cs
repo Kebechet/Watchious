@@ -34,7 +34,7 @@ public sealed class AppleSignInTests
         new AppleSignInOptions { Nonce = "n", State = "another" },
         new AppleSignInOptions { Nonce = "n", State = "s", IncludeEmailScope = true },
         new AppleSignInOptions { Nonce = "n", State = "s", IncludeFullNameScope = true },
-        null,
+        (AppleSignInOptions?)null,
     };
 
     [Theory]

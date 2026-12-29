@@ -29,7 +29,7 @@ public sealed class SampleAppIntentTests
 
         // Assert
         result.ShouldBe(new AppIntentResult("2 of 20 taps"));
-        (await watch.WaitForAsync<Label>("Count: 2")).IsShown.ShouldBeTrue();
+        (await watch.WaitForAsync<Label>("Count: 2", cancellationToken: TestContext.Current.CancellationToken)).IsShown.ShouldBeTrue();
         ComplicationData.Read(watchFace.Complications.GetValueOrDefault(TapsComplication.Id))!.Entries.Single().Value.ShouldBe(2);
         GlanceCardData.Read(watchFace.Cards.GetValueOrDefault(TodayCard.Id))!.Entries[0].Value.ShouldBe(2);
     }

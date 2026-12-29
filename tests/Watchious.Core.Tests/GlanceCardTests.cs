@@ -231,7 +231,7 @@ public sealed class GlanceCardTests
         var taps = ReadCards()!;
         var withoutABreak = GlanceCardData.Read(watchFace.Cards[TodayCard.Id])!;
         await watch.Services.GetRequiredService<INavigation>().GoToAsync("/break");
-        await (await watch.WaitForAsync<Button>("5 min")).TapAsync();
+        await (await watch.WaitForAsync<Button>("5 min", cancellationToken: TestContext.Current.CancellationToken)).TapAsync();
         await GlanceFakes.WaitUntilAsync(() => ReadCards()?.Count == 2);
         var pause = ReadCards()!;
         var relevance = GlanceCardData.Read(watchFace.Cards[TodayCard.Id])!.RelevantWhen.ShouldNotBeNull().ShouldHaveSingleItem();

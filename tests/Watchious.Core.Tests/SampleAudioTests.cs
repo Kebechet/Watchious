@@ -40,18 +40,18 @@ public sealed class SampleAudioTests : IDisposable
         {
             // Act
             await watch.Find<Button>("Record").TapAsync();
-            await watch.WaitForAsync<Button>("Stop");
+            await watch.WaitForAsync<Button>("Stop", cancellationToken: TestContext.Current.CancellationToken);
             _clock.Advance(TimeSpan.FromSeconds(3));
             await watch.Find<Button>("Stop").TapAsync();
-            await (await watch.WaitForAsync<Button>("Play 3 s")).TapAsync();
-            await watch.WaitForAsync<Label>("Playing");
+            await (await watch.WaitForAsync<Button>("Play 3 s", cancellationToken: TestContext.Current.CancellationToken)).TapAsync();
+            await watch.WaitForAsync<Label>("Playing", cancellationToken: TestContext.Current.CancellationToken);
             _clock.Advance(TimeSpan.FromSeconds(3));
             _simulatedWatch.Tick();
-            await watch.WaitForAsync<Button>("Record");
+            await watch.WaitForAsync<Button>("Record", cancellationToken: TestContext.Current.CancellationToken);
         }
 
         await using var nextWatch = await StartAsync("/memo");
-        await nextWatch.WaitForAsync<Button>("Play 3 s");
+        await nextWatch.WaitForAsync<Button>("Play 3 s", cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         Directory.GetFiles(_folder).Select(Path.GetFileName).ShouldBe(["memo.m4a"]);
@@ -68,7 +68,7 @@ public sealed class SampleAudioTests : IDisposable
         await RecordAsync(watch, seconds: 5);
 
         // Assert
-        await watch.WaitForAsync<Button>("Play 5 s");
+        await watch.WaitForAsync<Button>("Play 5 s", cancellationToken: TestContext.Current.CancellationToken);
         Directory.GetFiles(_folder).Length.ShouldBe(1);
     }
 
@@ -79,7 +79,7 @@ public sealed class SampleAudioTests : IDisposable
         var backend = new FakeAudioBackend { CanRecordInBackground = true };
         await using var watch = await StartAsync("/memo", backend: backend);
         await watch.Find<Button>("Record").TapAsync();
-        await watch.WaitForAsync<Button>("Stop");
+        await watch.WaitForAsync<Button>("Stop", cancellationToken: TestContext.Current.CancellationToken);
         var recording = backend.Recordings.ShouldHaveSingleItem();
         await File.WriteAllBytesAsync(recording.FilePath, [1], TestContext.Current.CancellationToken);
 
@@ -87,8 +87,8 @@ public sealed class SampleAudioTests : IDisposable
         recording.Interrupt();
 
         // Assert
-        await watch.WaitForAsync("Something else needed the microphone.");
-        await watch.WaitForAsync<Button>("Play 2 s");
+        await watch.WaitForAsync("Something else needed the microphone.", cancellationToken: TestContext.Current.CancellationToken);
+        await watch.WaitForAsync<Button>("Play 2 s", cancellationToken: TestContext.Current.CancellationToken);
         recording.Stops.ShouldBe(1);
     }
 
@@ -100,7 +100,7 @@ public sealed class SampleAudioTests : IDisposable
         await using (var watch = await StartAsync("/memo", backend: backend))
         {
             await watch.Find<Button>("Record").TapAsync();
-            await watch.WaitForAsync<Button>("Stop");
+            await watch.WaitForAsync<Button>("Stop", cancellationToken: TestContext.Current.CancellationToken);
 
             // Act
         }
@@ -119,7 +119,7 @@ public sealed class SampleAudioTests : IDisposable
         await watch.Find<Button>("Record").TapAsync();
 
         // Assert
-        await watch.WaitForAsync("The user doesn't allow the microphone.");
+        await watch.WaitForAsync("The user doesn't allow the microphone.", cancellationToken: TestContext.Current.CancellationToken);
         watch.Find<Button>("Record").ShouldNotBeNull();
     }
 
@@ -131,7 +131,7 @@ public sealed class SampleAudioTests : IDisposable
         // Arrange
         await using var watch = await StartAsync("/timer");
         await watch.Find<Button>("Start").TapAsync();
-        await watch.WaitForAsync<Button>("Reset");
+        await watch.WaitForAsync<Button>("Reset", cancellationToken: TestContext.Current.CancellationToken);
 
         // Act
         _clock.Advance(TimeSpan.FromMinutes(minutes));

@@ -1,0 +1,12 @@
+<Project>
+
+  <Import Project="$([MSBuild]::GetPathOfFileAbove('Directory.Build.props', '$(MSBuildThisFileDirectory)../'))" />
+
+  <!-- As in src: nobody reads the warnings of a build that passes. Only in CI, so that the samples can also be built with a newer
+       compiler and its new warnings. IL2104 and IL3053 are about the assemblies of others: each watch build has one for Blazor itself. -->
+  <PropertyGroup Condition="'$(CI)' == 'true'">
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);NU1901;NU1902;NU1903;NU1904;IL2104;IL3053</WarningsNotAsErrors>
+  </PropertyGroup>
+
+</Project>
