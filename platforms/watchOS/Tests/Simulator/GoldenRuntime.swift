@@ -260,6 +260,12 @@ final class GoldenRuntime: @unchecked Sendable {
         let recorded = pictures?.isUpdate == false ? pictures?.recorded(file.name) : nil
         for (index, batch) in file.batches.enumerated() {
             write("Drawing \(file.name), batch \(index + 1)")
+            if file.name == "button", Self.argument("fail") == "crash" {
+                DispatchQueue.main.sync { fatalError("On purpose") }
+            }
+            if file.name == "button", Self.argument("fail") == "hang" {
+                DispatchQueue.main.sync { while true { Thread.sleep(forTimeInterval: 0.01) } }
+            }
             let bytes = [UInt8](batch.patches)
             applyPatches(bytes, Int32(bytes.count))
             answers.wait()
