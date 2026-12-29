@@ -50,6 +50,9 @@ if (Cloud.IsAvailable)
 }
 ```
 
+The model can call functions of the app, such as one that reads the watch's battery: with `ChatOptions.Tools`, and `UseFunctionInvocation` of the
+package `Microsoft.Extensions.AI`.
+
 ## More
 
 "Apple's own model" in [AI in a watch app](https://github.com/Kebechet/Watchious/blob/main/docs/ai.md#apples-own-model).
