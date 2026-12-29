@@ -132,9 +132,9 @@ internal static unsafe partial class WatchOSNative
 
     // platforms/watchOS/Host/EssentialsCallbacks.swift: completion (token, result), app state, dimming and the minute's tick while
     // dimmed, a change of the accessibility settings, a change of a device state (WatchOSDeviceState), position (token, 8 doubles), position failure (token, code), sensor reading (kind,
-    // numbers and their count) and notification response (token, JSON), background refresh (token, or 0 when its time is up), the end of a transfer
+    // numbers and their count) and notification response (token, JSON), a notification that the app draws itself (its number, and JSON or null once it is gone), background refresh (token, or 0 when its time is up), the end of a transfer
     // (token, or 0, and JSON), and the runtime session (1 started, 2 expiring, 3 ended, and how it ended). WorkDone takes the tokens of
-    // the three before the last.
+    // the responses, the refreshes and the transfers.
     [LibraryImport("__Internal", EntryPoint = "watchious_essentials_set_callbacks")]
     public static partial void EssentialsSetCallbacks(
         delegate* unmanaged<long, int, void> completion,
@@ -147,6 +147,7 @@ internal static unsafe partial class WatchOSNative
         delegate* unmanaged<long, int, void> locationFailed,
         delegate* unmanaged<int, double*, int, void> sensor,
         delegate* unmanaged<long, byte*, void> notificationResponse,
+        delegate* unmanaged<long, byte*, void> notificationView,
         delegate* unmanaged<long, void> backgroundRefresh,
         delegate* unmanaged<long, byte*, void> transferFinished,
         delegate* unmanaged<int, int, void> session);
@@ -212,6 +213,10 @@ internal static unsafe partial class WatchOSNative
 
     [LibraryImport("__Internal", EntryPoint = "watchious_notifications_set_categories", StringMarshalling = StringMarshalling.Utf8)]
     public static partial void NotificationsSetCategories(string json);
+
+    // The categories whose notifications the app draws itself, before SwiftUI asks for the app's scenes.
+    [LibraryImport("__Internal", EntryPoint = "watchious_notifications_set_views", StringMarshalling = StringMarshalling.Utf8)]
+    public static partial void NotificationsSetViews(string json);
 
     [LibraryImport("__Internal", EntryPoint = "watchious_notifications_show", StringMarshalling = StringMarshalling.Utf8)]
     public static partial void NotificationsShow(string json, long token);

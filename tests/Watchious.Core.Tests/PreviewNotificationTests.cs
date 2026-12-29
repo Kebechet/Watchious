@@ -214,6 +214,7 @@ public class PreviewNotificationTests
         services.AddSingleton(TestWatchEvents.Unguarded);
         services.AddSingleton<TimeProvider>(_clock);
         services.AddSingleton(options);
+        services.AddSingleton(new NotificationViews([]));
         services.AddSingleton(provider => new NotificationResponses(provider, TestWatchEvents.Unguarded, (_, exception) => throw exception));
         services.AddSingleton<INotificationHandler>(new Handler(_handled));
         PreviewEssentials.AddTo(services, watch);

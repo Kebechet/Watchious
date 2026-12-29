@@ -64,6 +64,25 @@ public sealed class LiveNotificationTests : IDisposable
             """{"id":7,"title":"Drink","subtitle":"Water","body":"One glass","picture":"AQID","messages":null,"group":"drinks","channel":"quiet","route":"/water","data":{"glass":"1"},"dismissalId":"phone-7","actions":[{"id":"later","title":"Later","opensApp":false,"placeholder":null,"replies":[]},{"id":"open","title":"Open","opensApp":true,"placeholder":null,"replies":[]},{"id":"answer","title":"Answer","opensApp":false,"placeholder":"Answer","replies":["A glass"]}],"delay":0,"repeat":"None","interval":0}""");
     }
 
+    // What the app draws goes to the watch, and the live host has no notification to put a view into.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Notification_HasNoViewOfTheApp(bool isSimulated)
+    {
+        // Arrange
+        var services = Create(PreviewPlatform.watchOS);
+        var watch = _watches.Single();
+        watch.Settings = watch.Settings with { IsSimulated = isSimulated };
+
+        // Act
+        await services.GetRequiredService<ILocalNotifications>().ShowAsync(new LocalNotification(7, "Drink") { CategoryId = "reminder" });
+
+        // Assert
+        _onPage.Count.ShouldBe(isSimulated ? 1 : 0);
+        services.GetRequiredService<NotificationViews>().Shown.ShouldBeEmpty();
+    }
+
     [Fact]
     public async Task Chat_ComesWithItsMessages()
     {
@@ -315,6 +334,7 @@ public sealed class LiveNotificationTests : IDisposable
         services.AddSingleton(TestWatchEvents.Unguarded);
         services.AddSingleton<TimeProvider>(_clock);
         services.AddSingleton(options);
+        services.AddSingleton(new NotificationViews([new NotificationViewSettings("reminder", true)]));
         services.AddSingleton(watch);
         services.AddSingleton(provider => new NotificationResponses(provider, TestWatchEvents.Unguarded, (_, exception) => throw exception));
         PreviewEssentials.AddTo(services, watch);

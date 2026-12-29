@@ -93,6 +93,7 @@ internal class HostCoverageTest {
         val NOT_FOR_THIS_HOST = setOf(
             "Page.Route", "Image.AppleSymbol", "Button.AppleSymbol", "IconButton.AppleSymbol", "ToolbarItem.AppleSymbol", "Card.AppleSymbol", "SwipeItem.AppleSymbol",
             "NavigationStack.DismissText", "NavigationStack.BackText", "NavigationStack.CancelledBackCount", "Page.IsModal",
+            "Notification.Id", "Notification.IsInteractive",
         )
     }
 }

@@ -22,6 +22,8 @@ public sealed class WatchiousAppBuilder
     private readonly FontCollection _fonts = new();
     private readonly List<Action<NotificationOptions, IServiceProvider>> _notificationConfigurations = [];
     private readonly BackgroundTaskRegistry _backgroundTasks = new();
+    private readonly List<NotificationViewSettings> _notificationViews = [];
+    private readonly Dictionary<string, RenderFragment<NotificationContent>> _notificationViewTypes = [];
 
     [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)]
     private Type? _rootComponentType;
@@ -139,6 +141,39 @@ public sealed class WatchiousAppBuilder
     }
 
     /// <summary>
+    /// Shows a component of the app's own in the notifications of a category on an Apple Watch, instead of their title and text.
+    /// </summary>
+    /// <remarks>
+    /// <code>
+    /// builder.ConfigureNotifications(notifications =&gt; notifications.AddCategory("break"));
+    /// builder.AddNotificationView&lt;BreakOverView&gt;("break");
+    /// </code>
+    /// </remarks>
+    /// <typeparam name="TView">The component.</typeparam>
+    /// <param name="categoryId">The category (NotificationOptions.AddCategory), which may have no actions.</param>
+    /// <param name="isInteractive">Whether the view's own buttons and gestures work.</param>
+    /// <returns>The same builder.</returns>
+    /// <exception cref="ArgumentException">The category has one.</exception>
+    public WatchiousAppBuilder AddNotificationView<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.All)] TView>(string categoryId, bool isInteractive = false)
+        where TView : NotificationView
+    {
+        ArgumentException.ThrowIfNullOrEmpty(categoryId);
+        var isAdded = _notificationViewTypes.TryAdd(categoryId, notification => content =>
+        {
+            content.OpenComponent<TView>(0);
+            content.AddComponentParameter(1, nameof(NotificationView.Notification), notification);
+            content.CloseComponent();
+        });
+        if (!isAdded)
+        {
+            throw new ArgumentException($"There is already a view for the notifications of the category '{categoryId}'.", nameof(categoryId));
+        }
+
+        _notificationViews.Add(new NotificationViewSettings(categoryId, isInteractive));
+        return this;
+    }
+
+    /// <summary>
     /// Adds work that the app does while it is closed, once IBackgroundTasks.Schedule asks for it with this id.
     /// </summary>
     /// <param name="id">The task's id.</param>
@@ -162,7 +197,9 @@ public sealed class WatchiousAppBuilder
 
     /// <summary>Builds the app.</summary>
     /// <returns>The app, which the platform's host starts.</returns>
-    /// <exception cref="InvalidOperationException">UseWatchiousApp hasn't named the root page.</exception>
+    /// <exception cref="InvalidOperationException">
+    /// UseWatchiousApp hasn't named the root page, or AddNotificationView was given a category that ConfigureNotifications doesn't add.
+    /// </exception>
     public WatchiousApp Build()
     {
         if (_rootComponentType is null)
@@ -181,6 +218,8 @@ public sealed class WatchiousAppBuilder
         Services.TryAddSingleton(new WatchiousTexts());
         Services.AddSingleton(_fonts);
         Services.AddSingleton(_backgroundTasks);
+        Services.AddSingleton(new NotificationViews(_notificationViews));
+        Services.AddSingleton(new NotificationViewTypes(_notificationViewTypes));
         Services.AddSingleton(services => new NotificationResponses(
             services, services.GetRequiredService<WatchEvents>(), services.GetRequiredService<ErrorReporter>().ReportFromEventHandler));
         Services.AddSingleton(services => new BackgroundTransferResults((result, cancellationToken) => HandleTransferAsync(services, result, cancellationToken)));
@@ -200,8 +239,24 @@ public sealed class WatchiousAppBuilder
         WatchiousPlatform.ReplaceServices(Services);
         var provider = Services.BuildServiceProvider();
         // A mistake in them fails here, as one in the rest of the builder does.
-        provider.GetRequiredService<NotificationOptions>();
+        CheckNotificationViews(provider.GetRequiredService<NotificationOptions>());
         return new WatchiousApp(provider);
+    }
+
+    private void CheckNotificationViews(NotificationOptions options)
+    {
+        if (_notificationViews.Count > NotificationViews.MaximumCount)
+        {
+            throw new InvalidOperationException(
+                $"The app has views for the notifications of {_notificationViews.Count} categories, and there can be {NotificationViews.MaximumCount} of them at most.");
+        }
+
+        var unknown = _notificationViews.FirstOrDefault(view => options.FindCategory(view.CategoryId) is null);
+        if (unknown is not null)
+        {
+            throw new InvalidOperationException(
+                $"There is no notification category '{unknown.CategoryId}' for its view. Add it with builder.ConfigureNotifications.");
+        }
     }
 
     private static async Task HandleTransferAsync(IServiceProvider services, BackgroundTransferResult result, CancellationToken cancellationToken)

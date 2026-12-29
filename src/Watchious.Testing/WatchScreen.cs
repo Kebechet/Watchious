@@ -269,7 +269,7 @@ public abstract class WatchScreen : IAsyncDisposable
         return Read(() =>
         {
             var top = FindTop();
-            return top is null ? "" : string.Concat(ShownChildren(top).Select(child => Describe(child, "")));
+            return top is null ? "" : DescribeChildren(top);
         });
     }
 
@@ -299,6 +299,17 @@ public abstract class WatchScreen : IAsyncDisposable
             IEnumerable<UiNode> candidates = within is null ? [top, .. Shown(top)] : Shown(within);
             return [.. candidates.Where(query.Matches).Select(node => new TestControl(this, node))];
         });
+    }
+
+    // One that the app draws itself, by the Id of its element.
+    internal UiNode? FindNotification(string id)
+    {
+        return Read(() => Notifications().FirstOrDefault(node => node.Attributes.GetValueOrDefault("Id") == id));
+    }
+
+    internal string Describe(UiNode node)
+    {
+        return Read(() => DescribeChildren(node));
     }
 
     // Sends an event as the watch does, and completes once the app has handled it, or waits for something itself. The result ends with
@@ -344,7 +355,8 @@ public abstract class WatchScreen : IAsyncDisposable
     internal bool IsShown(UiNode node)
     {
         var top = FindTop();
-        return top is not null && (node == top || Shown(top).Contains(node));
+        IEnumerable<UiNode> shown = top is null ? Notifications() : [top, .. Notifications()];
+        return shown.Any(root => node == root || Shown(root).Contains(node));
     }
 
     internal void ThrowIfFailed()
@@ -442,6 +454,11 @@ public abstract class WatchScreen : IAsyncDisposable
     private static IEnumerable<UiNode> Shown(UiNode node)
     {
         return ShownChildren(node).SelectMany(child => Shown(child).Prepend(child));
+    }
+
+    private static string DescribeChildren(UiNode node)
+    {
+        return string.Concat(ShownChildren(node).Select(child => Describe(child, "")));
     }
 
     private static string Describe(UiNode node, string indent)
@@ -583,5 +600,11 @@ public abstract class WatchScreen : IAsyncDisposable
     private UiNode? FindTop()
     {
         return Stack()?.Children.LastOrDefault(child => child.Type is "Page" or "Dialog");
+    }
+
+    // Those that the app draws itself. They aren't on the app's screen.
+    private IEnumerable<UiNode> Notifications()
+    {
+        return Stack()?.Children.Where(child => child.Type == "Notification") ?? [];
     }
 }
