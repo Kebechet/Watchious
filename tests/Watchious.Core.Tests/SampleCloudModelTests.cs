@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
 using Watchious.Controls;
+using Watchious.Essentials;
 using Watchious.FoundationModels;
 using Watchious.Samples.Counter;
 using Watchious.Testing;
@@ -11,6 +12,9 @@ namespace Watchious.Core.Tests;
 // The Counter sample's page of Apple's model.
 public sealed class SampleCloudModelTests
 {
+    private static readonly string Images = Path.Combine(
+        HostCoverageTests.FindRepositoryRoot(), "samples", "Watchious.Samples.Counter.App", "Resources", "Images");
+
     private readonly FakeModelBackend _model = new();
 
     [Fact]
@@ -31,7 +35,7 @@ public sealed class SampleCloudModelTests
         answer.ShouldBe("About 384,400 km.");
         var request = _model.Request.ShouldNotBeNull();
         request.History.ShouldBe([new ModelTurn(ModelTurnKind.User, "How far is the moon?"), new ModelTurn(ModelTurnKind.Answer, "About 384,400 km.")]);
-        request.Prompt.ShouldBe("And the sun?");
+        request.Prompt.ShouldNotBeNull().Text.ShouldBe("And the sun?");
     }
 
     [Fact]
@@ -64,14 +68,14 @@ public sealed class SampleCloudModelTests
         await watch.Find<Button>("Suggest a workout").TapAsync();
         await watch.WaitForAsync("5 push-ups", cancellationToken: TestContext.Current.CancellationToken);
         var workout = watch.Find<Label>(automationId: "workout").Text;
-        var status = watch.Find<Label>(automationId: "status").Text;
+        var status = watch.FindAll<Label>(automationId: "status").Count;
         var suggestion = _model.Request;
         await watch.Find<TextField>().EnterTextAsync("Why?");
         await WaitForTheEndAsync(watch);
 
         // Assert
         workout.ShouldBe("Quick strength, 12 min");
-        status.ShouldBeEmpty();
+        status.ShouldBe(0);
         watch.FindAll<Label>(automationId: "workout").ShouldBeEmpty();
         var properties = suggestion.ShouldNotBeNull().Answer.ShouldNotBeNull().Root.Properties.ShouldNotBeNull();
         properties.Select(property => $"{property.Name}: {property.Part.Type}, {property.Description}").ShouldBe(
@@ -80,6 +84,29 @@ public sealed class SampleCloudModelTests
             "minutes: integer, How long it takes, all in all.",
             "exercises: array, Two to four exercises, each in a few words.",
         ]);
+    }
+
+    [Fact]
+    public async Task Model_DescribesAPhoto()
+    {
+        // Arrange
+        _model.Answers = [new("A lake at sunset.")];
+        await using var watch = await StartAsync();
+
+        // Act
+        await watch.Find<Button>("Describe a photo").TapAsync();
+        await WaitForTheEndAsync(watch);
+        var photos = watch.FindAll<Image>().Count;
+        var contents = _model.Request.ShouldNotBeNull().Prompt.ShouldNotBeNull().Contents.ShouldNotBeNull();
+        await watch.Find<TextField>().EnterTextAsync("And where?");
+        await WaitForTheEndAsync(watch);
+
+        // Assert
+        photos.ShouldBe(1);
+        watch.FindAll<Image>().ShouldBeEmpty();
+        contents[0].Text.ShouldBe("What is in this photo?");
+        contents[1].Picture.ShouldNotBeNull().Length.ShouldBe((int)new FileInfo(Path.Combine(Images, "lake.jpg")).Length);
+        _model.Request.History.Count.ShouldBe(2);
     }
 
     [Fact]
@@ -117,7 +144,7 @@ public sealed class SampleCloudModelTests
     {
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         limit.CancelAfter(TimeSpan.FromSeconds(10));
-        while (watch.Find<Label>(automationId: "status").Text.Length > 0)
+        while (watch.FindAll<Label>(automationId: "status").Count > 0)
         {
             await Task.Delay(10, limit.Token);
         }
@@ -129,7 +156,9 @@ public sealed class SampleCloudModelTests
         {
             Route = "/cloud-model",
             Device = device ?? new TestDevice(),
-            ConfigureServices = services => services.AddSingleton<IPrivateCloudCompute>(new PrivateCloudCompute(_model)),
+            ConfigureServices = services => services
+                .AddSingleton<IPrivateCloudCompute>(new PrivateCloudCompute(_model))
+                .AddSingleton<IFileSystem>(new FolderFileSystem(Images, Images)),
         });
     }
 }

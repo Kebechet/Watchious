@@ -1,5 +1,6 @@
 import Foundation
 import FoundationModels
+import ImageIO
 import Synchronization
 
 // Apple's Foundation Models framework for Watchious.FoundationModels (watchOS/AppleModel.cs).
@@ -21,6 +22,7 @@ struct WatchiousModelRequest: Decodable {
 
         let kind: Kind
         let text: String
+        let contents: [WatchiousModelContent]?
         let callId: String?
         let function: String?
         let signature: String?
@@ -28,7 +30,7 @@ struct WatchiousModelRequest: Decodable {
 
     let instructions: String
     let history: [Turn]
-    let prompt: String?
+    let prompt: Turn?
     let tools: [WatchiousModelTool]?
     let answer: WatchiousModelSchema?
     let toolMode: String?
@@ -71,10 +73,16 @@ struct WatchiousModelRequest: Decodable {
         return LanguageModelSession(profile: profile, history: try makeHistory())
     }
 
-    func makePrompt() -> Prompt {
-        Prompt {
+    func makePrompt() throws -> Prompt {
+        try Prompt {
             if let prompt {
-                prompt
+                if let contents = prompt.contents {
+                    for content in contents {
+                        try content.makePrompt()
+                    }
+                } else {
+                    prompt.text
+                }
             }
         }
     }
@@ -115,7 +123,7 @@ struct WatchiousModelRequest: Decodable {
     private func makeHistory() throws -> [Transcript.Entry] {
         var entries: [Transcript.Entry] = []
         for turn in history {
-            let segments = [Self.segment(turn.text)]
+            let segments = try turn.contents?.map { try $0.makeSegment() } ?? [Self.segment(turn.text)]
             switch turn.kind {
             case .user:
                 entries.append(.prompt(Transcript.Prompt(segments: segments)))
@@ -140,8 +148,47 @@ struct WatchiousModelRequest: Decodable {
         return entries
     }
 
-    private static func segment(_ text: String) -> Transcript.Segment {
+    fileprivate static func segment(_ text: String) -> Transcript.Segment {
         .text(Transcript.TextSegment(content: text))
+    }
+}
+
+// ModelContent in C#.
+struct WatchiousModelContent: Decodable {
+    struct UnreadablePicture: Error, CustomDebugStringConvertible {
+        let debugDescription = "watchOS can't read a picture of the question. It has to be a file such as a JPEG, PNG or HEIC."
+    }
+
+    let text: String?
+    let picture: Data?
+    let name: String?
+
+    func makePrompt() throws -> Prompt {
+        guard let picture else {
+            return Prompt(text ?? "")
+        }
+        let (image, orientation) = try Self.read(picture)
+        let attachment = Attachment(image, orientation: orientation)
+        return Prompt(name.map { attachment.label($0) } ?? attachment)
+    }
+
+    func makeSegment() throws -> Transcript.Segment {
+        guard let picture else {
+            return WatchiousModelRequest.segment(text ?? "")
+        }
+        let (image, orientation) = try Self.read(picture)
+        return .attachment(Transcript.AttachmentSegment(content: .image(Transcript.ImageAttachment(image, orientation: orientation)), label: name))
+    }
+
+    // A photo says itself how the camera was held.
+    private static func read(_ picture: Data) throws -> (CGImage, CGImagePropertyOrientation?) {
+        guard let source = CGImageSourceCreateWithData(picture as CFData, nil),
+              let image = CGImageSourceCreateImageAtIndex(source, CGImageSourceGetPrimaryImageIndex(source), nil) else {
+            throw UnreadablePicture()
+        }
+        let properties = CGImageSourceCopyPropertiesAtIndex(source, CGImageSourceGetPrimaryImageIndex(source), nil) as? [CFString: Any]
+        let orientation = (properties?[kCGImagePropertyOrientation] as? UInt32).flatMap(CGImagePropertyOrientation.init(rawValue:))
+        return (image, orientation)
     }
 }
 
@@ -286,7 +333,7 @@ final class WatchiousModel: @unchecked Sendable {
             let hasCalled = Mutex(false)
             let session = try request.makeSession(model: model) { hasCalled.withLock { $0 = true } }
             do {
-                let prompt = request.makePrompt()
+                let prompt = try request.makePrompt()
                 let options = request.generationOptions
                 var json: String?
                 if let schema = try request.answer?.makeSchema() {

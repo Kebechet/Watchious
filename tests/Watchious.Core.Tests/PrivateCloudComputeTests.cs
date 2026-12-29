@@ -132,7 +132,7 @@ public sealed class PrivateCloudComputeTests
         var request = _backend.Request.ShouldNotBeNull();
         request.Instructions.ShouldBe("Be short.\nBe kind.\nAnswer in Slovak.");
         request.History.ShouldBe([new ModelTurn(ModelTurnKind.User, "Where am I?"), new ModelTurn(ModelTurnKind.Answer, "In Žilina.")]);
-        request.Prompt.ShouldBe("And now?");
+        request.Prompt.ShouldBe(new ModelTurn(ModelTurnKind.User, "And now?"));
         request.Temperature.ShouldBe(0.5);
         request.MaximumTokens.ShouldBe(40);
         request.TopK.ShouldBe(3);
@@ -162,20 +162,26 @@ public sealed class PrivateCloudComputeTests
         // Arrange
         using var chat = _cloud.CreateChatClient();
         ChatMessage hello = new(ChatRole.User, "Hello");
-        ChatMessage picture = new(ChatRole.User, [new TextContent("What is this?"), new DataContent(new byte[] { 1 }, "image/png")]);
+        ChatMessage sound = new(ChatRole.User, [new TextContent("What is this?"), new DataContent(new byte[] { 1 }, "audio/wav")]);
+        ChatMessage address = new(ChatRole.User, [new UriContent("https://example.com/lake.png", "image/png")]);
+        ChatMessage ownPicture = new(ChatRole.Assistant, [new DataContent(new byte[] { 1 }, "image/png")]);
         var tools = new ChatOptions { Tools = [new HostedWebSearchTool()] };
         var json = new ChatOptions { ResponseFormat = ChatResponseFormat.Json };
 
         // Act
         Action askWithToolsOfAServer = () => chat.GetStreamingResponseAsync([hello], tools);
         Action askForJson = () => chat.GetStreamingResponseAsync([hello], json);
-        Action askAboutPicture = () => chat.GetStreamingResponseAsync([picture]);
+        Action askAboutSound = () => chat.GetStreamingResponseAsync([sound]);
+        Action askAboutAddress = () => chat.GetStreamingResponseAsync([address]);
+        Action askAboutOwnPicture = () => chat.GetStreamingResponseAsync([ownPicture, hello]);
         Action askWithTextOfATool = () => chat.GetStreamingResponseAsync([hello, new ChatMessage(ChatRole.Tool, "80 %")]);
 
         // Assert
         askWithToolsOfAServer.ShouldThrow<NotSupportedException>().Message.ShouldContain("HostedWebSearchTool");
         askForJson.ShouldThrow<NotSupportedException>().Message.ShouldContain("ForJsonSchema");
-        askAboutPicture.ShouldThrow<NotSupportedException>().Message.ShouldContain("DataContent");
+        askAboutSound.ShouldThrow<NotSupportedException>().Message.ShouldContain("no audio/wav");
+        askAboutAddress.ShouldThrow<NotSupportedException>().Message.ShouldContain("no UriContent");
+        askAboutOwnPicture.ShouldThrow<NotSupportedException>().Message.ShouldContain("none of the role assistant");
         askWithTextOfATool.ShouldThrow<NotSupportedException>().Message.ShouldContain("tool");
     }
 
@@ -261,6 +267,82 @@ public sealed class PrivateCloudComputeTests
         call.CallId.ShouldBe("a1");
         call.Name.ShouldBe("get_weather");
         call.Arguments.ShouldNotBeNull().Select(argument => $"{argument.Key}: {argument.Value}").ShouldBe(["city: Žilina", "days: 3"]);
+    }
+
+    [Fact]
+    public void Pictures_KeepTheirPlaceBetweenTheTexts()
+    {
+        // Arrange
+        ChatMessage earlier = new(ChatRole.User, [new DataContent(new byte[] { 1 }, "image/jpeg")]);
+        ChatMessage question = new(ChatRole.User,
+        [
+            new TextContent("Is this"),
+            new DataContent(new byte[] { 2, 3 }, "image/png") { Name = "lake" },
+            new TextContent("the same?"),
+        ]);
+
+        // Act
+        var request = ModelRequest.Create([earlier, new(ChatRole.Assistant, "A lake."), question], options: null);
+
+        // Assert
+        Describe(request.History[0]).ShouldBe(["picture 01"]);
+        Describe(request.Prompt).ShouldBe(["Is this", "picture 0203 lake", "the same?"]);
+        request.History[1].Contents.ShouldBeNull();
+        AppleModelMessages.Write(request).ShouldContain("""{"text":"Is this"},{"picture":"AgM=","name":"lake"},{"text":"the same?"}""");
+    }
+
+    [Fact]
+    public async Task Function_CanGiveThePictureThatTheModelAsksFor()
+    {
+        // Arrange
+        _backend.Answers =
+        [
+            new("") { Usage = Usage, Calls = [new ModelCall("a1", "get_photo", "{}"), new ModelCall("a2", "get_map", "{}"), new ModelCall("a3", "get_place", "{}")] },
+        ];
+        _backend.AnswersAfterCalls = [new("A lake.") { Usage = Usage }];
+        using var chat = _cloud.CreateChatClient().AsBuilder().UseFunctionInvocation().Build();
+        var options = new ChatOptions
+        {
+            Tools =
+            [
+                AIFunctionFactory.Create(() => new DataContent(new byte[] { 1 }, "image/jpeg"), "get_photo"),
+                AIFunctionFactory.Create(GetMap, "get_map"),
+                AIFunctionFactory.Create(() => new TextContent("Žilina"), "get_place"),
+            ],
+        };
+
+        // Act
+        await chat.GetResponseAsync("Where?", options, TestContext.Current.CancellationToken);
+
+        // Assert
+        var results = _backend.Request.ShouldNotBeNull().History.Where(turn => turn.Kind == ModelTurnKind.Result).ToList();
+        results.Select(result => (result.CallId, result.Function)).ShouldBe([("a1", "get_photo"), ("a2", "get_map"), ("a3", "get_place")]);
+        Describe(results[0]).ShouldBe(["picture 01"]);
+        Describe(results[1]).ShouldBe(["The map:", "picture 02"]);
+        results[2].ShouldBe(new ModelTurn(ModelTurnKind.Result, "Žilina") { CallId = "a3", Function = "get_place" });
+
+        static IEnumerable<AIContent> GetMap()
+        {
+            return [new TextContent("The map:"), new DataContent(new byte[] { 2 }, "image/png")];
+        }
+    }
+
+    [Fact]
+    public void ResultThatTheModelCanNotRead_Throws()
+    {
+        // Arrange
+        var call = new FunctionCallContent("a1", "get_photo");
+        List<ChatMessage> messages =
+        [
+            new(ChatRole.User, "Where?"), new(ChatRole.Assistant, [call]),
+            new(ChatRole.Tool, [new FunctionResultContent("a1", new UriContent("https://example.com/lake.png", "image/png"))]),
+        ];
+
+        // Act
+        Action ask = () => ModelRequest.Create(messages, options: null);
+
+        // Assert
+        ask.ShouldThrow<NotSupportedException>().Message.ShouldContain("of a function, but no UriContent");
     }
 
     [Fact]
@@ -435,7 +517,7 @@ public sealed class PrivateCloudComputeTests
         var request = ModelRequest.Create([new(ChatRole.User, "Hello"), new(ChatRole.Assistant, "Hi"), new(ChatRole.User, "")], null);
 
         // Assert
-        request.Prompt.ShouldBe("");
+        request.Prompt.ShouldNotBeNull().Text.ShouldBeEmpty();
         request.History.Count.ShouldBe(2);
     }
 
@@ -572,7 +654,7 @@ public sealed class PrivateCloudComputeTests
 
         // Assert
         Regex.Unescape(json).ShouldBe(
-            """{"instructions":"","history":[{"kind":"User","text":"Hello"},{"kind":"Answer","text":"Hi"}],"prompt":"Kôň?","seed":7}""");
+            """{"instructions":"","history":[{"kind":"User","text":"Hello"},{"kind":"Answer","text":"Hi"}],"prompt":{"kind":"User","text":"Kôň?"},"seed":7}""");
     }
 
     [Fact]
@@ -647,6 +729,12 @@ public sealed class PrivateCloudComputeTests
         // Assert: NotReady comes from the status.
         names.ShouldBe(Enum.GetNames<PrivateCloudComputeError>().Except([nameof(PrivateCloudComputeError.NotReady)]), ignoreOrder: true);
         turns.ShouldBe(Enum.GetNames<ModelTurnKind>());
+    }
+
+    private static IEnumerable<string?> Describe(ModelTurn? turn)
+    {
+        return turn.ShouldNotBeNull().Contents.ShouldNotBeNull()
+            .Select(content => content.Text ?? $"picture {Convert.ToHexString(content.Picture!.Value.Span)} {content.Name}".TrimEnd());
     }
 
     private sealed record BatteryAnswer(int Percent);
