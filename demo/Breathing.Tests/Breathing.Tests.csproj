@@ -20,4 +20,10 @@
     <ProjectReference Include="..\Breathing\Breathing.csproj" SetTargetFramework="TargetFramework=net10.0" />
   </ItemGroup>
 
+
+  <!-- Pin the test culture: tests expect English texts and a point in numbers, whatever the
+       language of the PC running them. Tests of other languages set their culture themselves. -->
+  <ItemGroup>
+    <None Include="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>
