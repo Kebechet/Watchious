@@ -33,7 +33,7 @@ private struct FakeModel: LanguageModel {
                 }
                 await channel.send(.response(action: .updateUsage(
                     input: .init(totalTokenCount: 12, cachedTokenCount: 4), output: .init(totalTokenCount: 5, reasoningTokenCount: 2))))
-            case "describe":
+            case let question where question.hasPrefix("describe"):
                 await channel.send(.response(action: .appendText(description(of: request), tokenCount: 1)))
             case "call":
                 await channel.send(.reasoning(entryID: "thought", action: .appendText("Hm.", tokenCount: 1)))
@@ -139,16 +139,24 @@ private struct FakeModel: LanguageModel {
 
         private func text(of segments: [Transcript.Segment]) -> String {
             segments.map { segment in
-                if case .text(let text) = segment {
+                switch segment {
+                case .text(let text):
                     return text.content
+                case .attachment(let attachment):
+                    guard case .image(let image) = attachment.content else {
+                        return "another attachment"
+                    }
+                    let size = "\(image.cgImage.width)x\(image.cgImage.height)"
+                    return "[\(size), orientation \(image.orientation.rawValue), \(attachment.label ?? "no name")]"
+                default:
+                    return "another segment"
                 }
-                return "another segment"
             }.joined()
         }
     }
 
-    // The framework refuses a question with a reasoning level, tools or a schema for a model without them.
-    let capabilities = LanguageModelCapabilities([.reasoning, .toolCalling, .guidedGeneration])
+    // The framework refuses a question with a reasoning level, tools, a schema or a picture for a model without them.
+    let capabilities = LanguageModelCapabilities([.reasoning, .toolCalling, .guidedGeneration, .vision])
     let executorConfiguration = Executor.Configuration()
 }
 

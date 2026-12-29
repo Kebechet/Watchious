@@ -4,7 +4,7 @@ namespace Watchious.FoundationModels;
 
 // A question with the conversation before it. Without a prompt, the model goes on from the results of functions at the end of the history.
 // FoundationModels.swift reads it as JSON.
-internal sealed record ModelRequest(string Instructions, IReadOnlyList<ModelTurn> History, string? Prompt)
+internal sealed record ModelRequest(string Instructions, IReadOnlyList<ModelTurn> History, ModelTurn? Prompt)
 {
     public IReadOnlyList<ModelTool>? Tools { get; init; }
 
@@ -57,7 +57,7 @@ internal sealed record ModelRequest(string Instructions, IReadOnlyList<ModelTurn
             throw new ArgumentException("The last message has to be the user's, or the results of functions.", nameof(messages));
         }
 
-        return new ModelRequest(string.Join('\n', instructions), hasPrompt ? turns[..^1] : turns, hasPrompt ? last!.Text : null)
+        return new ModelRequest(string.Join('\n', instructions), hasPrompt ? turns[..^1] : turns, hasPrompt ? last : null)
         {
             Tools = ReadTools(options),
             Answer = ReadAnswer(options),
@@ -74,10 +74,16 @@ internal sealed record ModelRequest(string Instructions, IReadOnlyList<ModelTurn
     private static void ReadTurns(ChatMessage message, List<ModelTurn> turns)
     {
         var unknown = message.Contents.FirstOrDefault(content =>
-            content is not (TextContent or TextReasoningContent or UsageContent or FunctionCallContent or FunctionResultContent));
+            content is not (TextContent or DataContent or TextReasoningContent or UsageContent or FunctionCallContent or FunctionResultContent));
         if (unknown is not null)
         {
-            throw new NotSupportedException($"Private Cloud Compute can only read text yet, and no {unknown.GetType().Name}.");
+            throw new NotSupportedException($"Private Cloud Compute can read texts and pictures, but no {unknown.GetType().Name}.");
+        }
+
+        var contents = ModelContent.ReadPictures(message.Contents);
+        if (contents is not null && message.Role != ChatRole.User)
+        {
+            throw new NotSupportedException($"Private Cloud Compute can read pictures of the user and of functions, but none of the role {message.Role}.");
         }
 
         // In the order of the framework: the model thinks, answers, and then calls functions.
@@ -85,7 +91,7 @@ internal sealed record ModelRequest(string Instructions, IReadOnlyList<ModelTurn
             .Select(thought => new ModelTurn(ModelTurnKind.Thought, thought.Text) { Signature = thought.Signature }));
         if (message.Role == ChatRole.User || message.Text.Length > 0)
         {
-            turns.Add(new ModelTurn(GetKind(message.Role), message.Text));
+            turns.Add(new ModelTurn(GetKind(message.Role), message.Text) { Contents = contents });
         }
 
         turns.AddRange(message.Contents.OfType<FunctionCallContent>().Select(call =>
@@ -94,8 +100,23 @@ internal sealed record ModelRequest(string Instructions, IReadOnlyList<ModelTurn
         {
             var call = turns.FindLast(turn => turn.CallId == result.CallId)
                 ?? throw new ArgumentException($"The function's result '{result.CallId}' has no call before it.", nameof(message));
-            turns.Add(new ModelTurn(ModelTurnKind.Result, ModelCall.WriteResult(result.Result)) { CallId = call.CallId, Function = call.Function });
+            turns.Add(ReadResult(result.Result) with { CallId = call.CallId, Function = call.Function });
         }
+    }
+
+    // Microsoft.Extensions.AI leaves the AIContent of a function as it is, and makes JSON of everything else.
+    private static ModelTurn ReadResult(object? result)
+    {
+        var contents = result is AIContent ? [(AIContent)result] : result as IEnumerable<AIContent>;
+        if (contents is null)
+        {
+            return new ModelTurn(ModelTurnKind.Result, ModelCall.WriteResult(result));
+        }
+
+        var unknown = contents.FirstOrDefault(content => content is not (TextContent or DataContent));
+        return unknown is null
+            ? new ModelTurn(ModelTurnKind.Result, string.Concat(contents.OfType<TextContent>())) { Contents = ModelContent.ReadPictures(contents) }
+            : throw new NotSupportedException($"Private Cloud Compute can read texts and pictures of a function, but no {unknown.GetType().Name}.");
     }
 
     private static ModelTurnKind GetKind(ChatRole role)
@@ -183,6 +204,9 @@ internal enum ModelTurnKind
 // The text of a call is its arguments as JSON.
 internal sealed record ModelTurn(ModelTurnKind Kind, string Text)
 {
+    // Instead of the text, when the user or a function gives pictures too.
+    public IReadOnlyList<ModelContent>? Contents { get; init; }
+
     // Of a call and its result.
     public string? CallId { get; init; }
 

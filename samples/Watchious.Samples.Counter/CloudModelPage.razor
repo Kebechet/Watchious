@@ -5,6 +5,7 @@
 @implements IDisposable
 @inject IPrivateCloudCompute Cloud
 @inject IBattery Battery
+@inject IFileSystem FileSystem
 
 @* Apple's own model, without a server of the app's. On a real watch it needs an entitlement that Apple gives (docs/ai.md). *@
 <List>
@@ -12,6 +13,11 @@
     {
         <TextField Placeholder="Question" @bind-Text="question" UseSystemInput="true" Completed="AskAsync" AutomationId="question" />
         <Button Text="Suggest a workout" OnClick="SuggestAsync" IsEnabled="!isAnswering" />
+        <Button Text="Describe a photo" OnClick="DescribeAsync" IsEnabled="!isAnswering" />
+    }
+    @if (isPhotoShown)
+    {
+        <Image Source="lake" HeightRequest="60" Description="A lake at sunset" />
     }
     @if (answer.Length > 0)
     {
@@ -39,6 +45,7 @@
     private IChatClient? chat;
     private bool isAnswering;
     private bool canBeRaised;
+    private bool isPhotoShown;
     private string question = "";
     private string answer = "";
     private SuggestedWorkout? workout;
@@ -76,12 +83,27 @@
             return;
         }
 
-        await ShowErrorsAsync(() => AskAsync(chat));
+        await ShowErrorsAsync(() => AskAsync(chat, new ChatMessage(ChatRole.User, question)));
     }
 
-    private async Task AskAsync(IChatClient model)
+    private async Task DescribeAsync()
     {
-        var asked = new ChatMessage(ChatRole.User, question);
+        if (chat is not null)
+        {
+            await ShowErrorsAsync(() => DescribeAsync(chat));
+        }
+    }
+
+    private async Task DescribeAsync(IChatClient model)
+    {
+        isPhotoShown = true;
+        await using var file = await FileSystem.OpenAppPackageFileAsync("lake.jpg");
+        var photo = await DataContent.LoadFromAsync(file, "image/jpeg", closed.Token);
+        await AskAsync(model, new ChatMessage(ChatRole.User, [new TextContent("What is in this photo?"), photo]));
+    }
+
+    private async Task AskAsync(IChatClient model, ChatMessage asked)
+    {
         var updates = new List<ChatResponseUpdate>();
         await foreach (var update in model.GetStreamingResponseAsync([.. conversation, asked], options, closed.Token))
         {
@@ -121,6 +143,7 @@
         isAnswering = true;
         answer = "";
         workout = null;
+        isPhotoShown = false;
         status = "Thinking …";
         StateHasChanged();
         try
