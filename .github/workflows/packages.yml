@@ -662,6 +662,12 @@ jobs:
       - name: Build and check an App Store package
         run: bash .github/scripts/watch-ipa.sh "$RUNNER_TEMP/package-smoke/WatchiousOptional/WatchiousOptional.csproj" ${{ matrix.framework }} "$RUNNER_TEMP/watch-ipa"
 
+      # They would also be left in the folder of an app.
+      - name: Look for files that the builds left among the sources
+        run: |
+          left="$(git status --porcelain)"
+          [ -z "$left" ] || { echo "::error::The builds left or changed files among the sources: $left"; exit 1; }
+
       - name: Compare the app's size with its budget
         run: |
           set -euo pipefail

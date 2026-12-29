@@ -1,3 +1,5 @@
+using System.Diagnostics.CodeAnalysis;
+
 namespace Watchious.Essentials;
 
 /// <summary>
@@ -20,7 +22,8 @@ public interface IPreferences
     /// <summary>Reads a text.</summary>
     /// <param name="key">The value's name.</param>
     /// <param name="defaultValue">What to return without a value.</param>
-    /// <returns>The value.</returns>
+    /// <returns>The value. Null only when the default is null.</returns>
+    [return: NotNullIfNotNull(nameof(defaultValue))]
     string? Get(string key, string? defaultValue);
 
     /// <summary>Reads a true or false.</summary>

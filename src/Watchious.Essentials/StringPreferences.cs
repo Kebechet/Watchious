@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 
 namespace Watchious.Essentials;
@@ -19,6 +20,7 @@ public abstract class StringPreferences : IPreferences
     public abstract void Clear();
 
     /// <inheritdoc />
+    [return: NotNullIfNotNull(nameof(defaultValue))]
     public string? Get(string key, string? defaultValue)
     {
         return GetString(key) ?? defaultValue;

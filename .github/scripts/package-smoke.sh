@@ -1151,6 +1151,9 @@ EOF
     run build-watchos "$DOTNET" build "$APP2" -f $FRAMEWORK-watchos -nologo
     ! grep -q 'WATCHIOUS003' "$LOGS/build-watchos.log" \
         || fail "the watchOS build reports WATCHIOUS003 for a tested .NET for iOS version (log: $LOGS/build-watchos.log)."
+    # What .NET for iOS says about an iPhone app. Its warnings have no code, so an app can't silence them.
+    iphone_warnings="$(grep -aoE ': warning : [^[]*' "$LOGS/build-watchos.log" | sort -u || true)"
+    [ -z "$iphone_warnings" ] || fail "a watch app gets warnings that are meant for an iPhone app: $iphone_warnings"
     # A .NET for iOS without a function that the start-up needs, made by a start-up that needs one more.
     host_dir="$("$DOTNET" msbuild "$APP2" -nologo -getProperty:WatchiousWatchOSHostDirectory -p:TargetFramework=$FRAMEWORK-watchos)"
     mkdir -p "$WORK_ABS/changed-host"

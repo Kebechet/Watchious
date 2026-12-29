@@ -75,19 +75,22 @@ if [ "$(cat "$WORK/key" 2> /dev/null || true)" != "$KEY" ]; then
         prepare_app_intents "$WORK/app-intents"
     fi
     # An extension starts in Foundation's NSExtensionMain, which finds the type with @main. Xcode links it the same way. Because of -g,
-    # swiftc writes the .dSYM too.
-    xcrun --sdk "$WATCHIOUS_SDK_NAME" swiftc \
-        -target "$TARGET_TRIPLE" \
-        -parse-as-library -application-extension \
-        -module-name "$MODULE" \
-        -O -g -whole-module-optimization \
-        "${SWIFT[@]}" \
-        "${LINK_FLAGS[@]+"${LINK_FLAGS[@]}"}" \
-        "${APP_INTENTS_FLAGS[@]+"${APP_INTENTS_FLAGS[@]}"}" \
-        -framework Foundation \
-        -Xlinker -e -Xlinker _NSExtensionMain \
-        -Xlinker -dead_strip \
-        -o "$EXECUTABLE"
+    # swiftc writes the .dSYM too. In the work folder, as Xcode 27.0's swiftc also writes a <module>-1.abi.json into the current one.
+    (
+        cd "$WORK"
+        xcrun --sdk "$WATCHIOUS_SDK_NAME" swiftc \
+            -target "$TARGET_TRIPLE" \
+            -parse-as-library -application-extension \
+            -module-name "$MODULE" \
+            -O -g -whole-module-optimization \
+            "${SWIFT[@]}" \
+            "${LINK_FLAGS[@]+"${LINK_FLAGS[@]}"}" \
+            "${APP_INTENTS_FLAGS[@]+"${APP_INTENTS_FLAGS[@]}"}" \
+            -framework Foundation \
+            -Xlinker -e -Xlinker _NSExtensionMain \
+            -Xlinker -dead_strip \
+            -o "$EXECUTABLE"
+    )
     xcrun strip -S "$EXECUTABLE"
     if [ -d "$WORK/app-intents" ]; then
         extract_app_intents "$WORK/app-intents" "$MODULE" "${SWIFT[@]}"

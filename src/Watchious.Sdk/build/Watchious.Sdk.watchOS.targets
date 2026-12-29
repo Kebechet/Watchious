@@ -23,6 +23,9 @@
   </PropertyGroup>
 
   <ItemGroup Condition="'$(OutputType)' == 'Exe'">
+    <!-- .NET for iOS checks the Info.plist as that of an iPhone app, and warns without a code to silence when it has no orientations.
+         complete-watch-app.sh removes them again. -->
+    <PartialAppManifest Include="$(MSBuildThisFileDirectory)Watchious.iPhoneOrientations.plist" />
     <Compile Include="$(MSBuildThisFileDirectory)WatchiousWatchOSEntryPoints.cs" Link="Watchious\WatchiousWatchOSEntryPoints.cs" Visible="false" />
     <_WatchiousHostSource Include="$(WatchiousWatchOSHostDirectory)*.swift;$(WatchiousWatchOSHostDirectory)*.c;$(WatchiousWatchOSHostDirectory)*.h" />
     <!-- Optional packages (Kebechet.Watchious.Messaging, .Health, .Push, .ActivityRecognition, .Audio, .Bluetooth, .Maps, .Controls.Maps, .Media, .FoundationModels, .InAppBilling, .Authentication and .AppIntents) add their Swift

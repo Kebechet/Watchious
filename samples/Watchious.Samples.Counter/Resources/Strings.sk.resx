@@ -57,9 +57,6 @@
   <data name="NoBreak" xml:space="preserve">
     <value>Žiadna prestávka</value>
   </data>
-  <data name="Summary" xml:space="preserve">
-    <value>Súhrn</value>
-  </data>
   <data name="Controls" xml:space="preserve">
     <value>Ovládacie prvky</value>
   </data>
