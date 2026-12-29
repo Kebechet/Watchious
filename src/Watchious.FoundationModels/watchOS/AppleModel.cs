@@ -70,7 +70,10 @@ internal sealed partial class AppleModel : IModelBackend
                 }
 
                 text = message.Text ?? text;
-                yield return new ModelAnswer(text) { Usage = message.Usage, IsRefused = message.IsRefused };
+                yield return new ModelAnswer(text)
+                {
+                    Usage = message.Usage, Calls = message.Calls, Thoughts = message.Thoughts, IsRefused = message.IsRefused,
+                };
             }
         }
         finally
