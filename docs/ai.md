@@ -138,10 +138,12 @@ builder.Services.AddChatClient(services =>
   `TopP` with `Seed` of the `ChatOptions`. An answer that Apple's filter stops ends with `ChatFinishReason.ContentFilter`. The model reads 32K
   tokens at most, and a longer conversation fails with `ConversationTooLong`.
 - **Functions of the watch** work as [with any other client](#functions-of-the-watch), and here nothing is on a server: `ChatOptions.Tools` has them
-  with their descriptions, and `UseFunctionInvocation` calls them. Apple's schemas know less than JSON Schema. A parameter that can be anything,
-  such as an `object` or a `Dictionary`, throws `NotSupportedException` with its name. A limit such as `[StringLength]` reaches the model only in
-  words.
-- ⚠️ **No JSON and no pictures, for now.** Both throw `NotSupportedException`: https://github.com/Kebechet/Watchious/issues/413.
+  with their descriptions, and `UseFunctionInvocation` calls them.
+- **An object instead of a text** is the answer of `GetResponseAsync<T>`, such as the suggested workout on the sample's page. A streamed answer in
+  JSON comes in one piece at the end. `ChatResponseFormat.Json` without a schema throws, as Apple's model needs one.
+- **Schemas:** Apple's know less than JSON Schema, for functions and for objects. A parameter or property that can be anything, such as an `object` or
+  a `Dictionary`, throws `NotSupportedException` with its name. A limit such as `[StringLength]` reaches the model only in words.
+- ⚠️ **No pictures, for now.** They throw `NotSupportedException`: https://github.com/Kebechet/Watchious/issues/413.
 
 [CloudModelPage.razor](../samples/Watchious.Samples.Counter/CloudModelPage.razor) is Device > Apple's model in the Counter sample. ⚠️ Nobody has
 seen an answer of Apple's real model in it yet. The tests ask a model of their own through the same framework.

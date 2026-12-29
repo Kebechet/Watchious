@@ -143,6 +143,38 @@ public sealed partial class PrivateCloudComputeTests
             string.Join('\n', lines[1..7]));
     }
 
+    public async Task AnswerIsAnObject()
+    {
+        // Arrange
+        using var chat = new PrivateCloudComputeChatClient(new ReadyModel(_model));
+
+        // Act
+        var response = await chat.GetResponseAsync<Activity>("What next?", CreateJsonOptions());
+        var run = (Run)response.Result;
+        Watch.Write(run.Schema);
+
+        // Assert
+        Assert.Equal("Žilina", run.Name);
+        Assert.Equal(30, run.Minutes);
+        using var schema = JsonDocument.Parse(run.Schema);
+        Assert.Equal("Activity", schema.RootElement.GetProperty("title").GetString());
+        Assert.Contains("\"walk\"", run.Schema);
+        Assert.Contains("From one to sixty.", run.Schema);
+    }
+
+    public async Task AnswerThatIsNoObjectFails()
+    {
+        // Arrange
+        using var chat = new PrivateCloudComputeChatClient(new ReadyModel(_model));
+
+        // Act
+        var exception = await Assert.ThrowsAsync<PrivateCloudComputeException>(() => chat.GetResponseAsync<Activity>("sorry", CreateJsonOptions()));
+
+        // Assert: Apple's own message, without the answer.
+        Assert.Equal(PrivateCloudComputeError.Unknown, exception.Error);
+        Assert.Contains("content that cannot be completed", exception.Message);
+    }
+
     public async Task ErrorsHaveTheirNames()
     {
         // Act
@@ -268,6 +300,16 @@ public sealed partial class PrivateCloudComputeTests
 
     internal sealed record Battery(int Percent);
 
+    [JsonPolymorphic]
+    [JsonDerivedType(typeof(Run), "run")]
+    [JsonDerivedType(typeof(Walk), "walk")]
+    internal abstract record Activity;
+
+    internal sealed record Run(string Name, [property: Description("From one to sixty.")] int Minutes, string Schema) : Activity;
+
+    internal sealed record Walk(string Name) : Activity;
+
+    [JsonSerializable(typeof(Activity))]
     [JsonSerializable(typeof(Battery))]
     [JsonSerializable(typeof(TemperatureUnit))]
     [JsonSourceGenerationOptions(JsonSerializerDefaults.Web)]

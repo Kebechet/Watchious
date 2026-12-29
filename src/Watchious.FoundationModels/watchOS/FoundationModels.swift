@@ -30,6 +30,7 @@ struct WatchiousModelRequest: Decodable {
     let history: [Turn]
     let prompt: String?
     let tools: [WatchiousModelTool]?
+    let answer: WatchiousModelSchema?
     let toolMode: String?
     let temperature: Double?
     let maximumTokens: Int?
@@ -50,11 +51,22 @@ struct WatchiousModelRequest: Decodable {
         // The calls are in it when a tool has ended the answer.
         .transcriptErrorHandlingPolicy(.preserveTranscript)
         // The session only answers a prompt. Without one in the request it is empty, and the model goes on from the results of its calls.
+        // The question before them says then how to answer, as it does when the framework itself calls tools.
         .historyTransform { entries in
-            guard case .prompt(let prompt)? = entries.last, prompt.segments.isEmpty else {
+            guard case .prompt(let empty)? = entries.last, empty.segments.isEmpty else {
                 return entries
             }
-            return Array(entries.dropLast())
+            var entries = Array(entries.dropLast())
+            for index in entries.indices.reversed() {
+                if case .prompt(var question) = entries[index] {
+                    question.options = empty.options
+                    question.contextOptions = empty.contextOptions
+                    question.responseFormat = empty.responseFormat
+                    entries[index] = .prompt(question)
+                    break
+                }
+            }
+            return entries
         }
         return LanguageModelSession(profile: profile, history: try makeHistory())
     }
@@ -167,7 +179,8 @@ struct WatchiousModelMessage: Encodable {
         self.text = text
     }
 
-    init(usage: LanguageModelSession.Usage) {
+    init(usage: LanguageModelSession.Usage, text: String? = nil) {
+        self.text = text
         self.usage = Usage(
             input: usage.input.totalTokenCount,
             cachedInput: usage.input.cachedTokenCount,
@@ -273,13 +286,21 @@ final class WatchiousModel: @unchecked Sendable {
             let hasCalled = Mutex(false)
             let session = try request.makeSession(model: model) { hasCalled.withLock { $0 = true } }
             do {
-                let answers = session.streamResponse(
-                    to: request.makePrompt(), options: request.generationOptions, contextOptions: request.contextOptions)
-                for try await answer in answers {
-                    send(WatchiousModelMessage(text: answer.content), question)
+                let prompt = request.makePrompt()
+                let options = request.generationOptions
+                var json: String?
+                if let schema = try request.answer?.makeSchema() {
+                    var context = request.contextOptions
+                    context.includeSchemaInPrompt = true
+                    // The order of its properties changes from one part to the next, so only the whole answer is of use.
+                    json = try await session.respond(to: prompt, schema: schema, options: options, contextOptions: context).content.jsonString
+                } else {
+                    for try await answer in session.streamResponse(to: prompt, options: options, contextOptions: request.contextOptions) {
+                        send(WatchiousModelMessage(text: answer.content), question)
+                    }
                 }
                 // The session is new for each question, so it is the usage of this one.
-                send(WatchiousModelMessage(usage: session.usage), question)
+                send(WatchiousModelMessage(usage: session.usage, text: json), question)
             } catch {
                 guard hasCalled.withLock({ $0 }) else {
                     throw error

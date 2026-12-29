@@ -51,7 +51,7 @@ if (Cloud.IsAvailable)
 ```
 
 The model can call functions of the app, such as one that reads the watch's battery: with `ChatOptions.Tools`, and `UseFunctionInvocation` of the
-package `Microsoft.Extensions.AI`.
+package `Microsoft.Extensions.AI`. With `GetResponseAsync<T>` of the same package, the answer is an object instead of a text.
 
 ## More
 

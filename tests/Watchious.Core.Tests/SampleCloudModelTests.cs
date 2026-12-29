@@ -54,6 +54,35 @@ public sealed class SampleCloudModelTests
     }
 
     [Fact]
+    public async Task Model_SuggestsAWorkoutAsAnObject()
+    {
+        // Arrange
+        _model.Answers = [new("""{"exercises":["10 squats","5 push-ups"],"minutes":12,"name":"Quick strength"}""") { Usage = new ModelUsage(1, 0, 1, 0) }];
+        await using var watch = await StartAsync();
+
+        // Act
+        await watch.Find<Button>("Suggest a workout").TapAsync();
+        await watch.WaitForAsync("5 push-ups", cancellationToken: TestContext.Current.CancellationToken);
+        var workout = watch.Find<Label>(automationId: "workout").Text;
+        var status = watch.Find<Label>(automationId: "status").Text;
+        var suggestion = _model.Request;
+        await watch.Find<TextField>().EnterTextAsync("Why?");
+        await WaitForTheEndAsync(watch);
+
+        // Assert
+        workout.ShouldBe("Quick strength, 12 min");
+        status.ShouldBeEmpty();
+        watch.FindAll<Label>(automationId: "workout").ShouldBeEmpty();
+        var properties = suggestion.ShouldNotBeNull().Answer.ShouldNotBeNull().Root.Properties.ShouldNotBeNull();
+        properties.Select(property => $"{property.Name}: {property.Part.Type}, {property.Description}").ShouldBe(
+        [
+            "name: string, At most three words.",
+            "minutes: integer, How long it takes, all in all.",
+            "exercises: array, Two to four exercises, each in a few words.",
+        ]);
+    }
+
+    [Fact]
     public async Task LastQuestionOfTheDay_OffersMore()
     {
         // Arrange
