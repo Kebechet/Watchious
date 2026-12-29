@@ -2,15 +2,20 @@ using Android.Content;
 using Android.Media;
 using Watchious.Essentials;
 using AndroidFocus = Android.Media.AudioFocus;
+using AndroidManager = Android.Media.AudioManager;
 
+// Watchious.Audio compiles this file too, under a name of its own: .NET for Android warns about two types of the same name.
+#if WATCHIOUS_AUDIO
+namespace Watchious.Audio.WearOS;
+#else
 namespace Watchious.Hosts.WearOS.Essentials;
+#endif
 
 // Android's way to make other apps quieter or pause them: https://developer.android.com/media/optimize/audio-focus
 // Nobody disposes it, as Android may still call it after Abandon, and calling a disposed object ends the app.
-// Watchious.Audio compiles this file too.
-internal sealed class AudioFocus : Java.Lang.Object, AudioManager.IOnAudioFocusChangeListener
+internal sealed class AudioFocus : Java.Lang.Object, AndroidManager.IOnAudioFocusChangeListener
 {
-    private readonly AudioManager _manager = (AudioManager)Android.App.Application.Context.GetSystemService(Context.AudioService)!;
+    private readonly AndroidManager _manager = (AndroidManager)Android.App.Application.Context.GetSystemService(Context.AudioService)!;
     private readonly AudioFocusRequestClass? _request;
     private readonly Action? _lost;
 

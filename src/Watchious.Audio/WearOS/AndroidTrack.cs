@@ -1,6 +1,5 @@
 using Android.Media;
 using Watchious.Essentials;
-using AudioFocus = Watchious.Hosts.WearOS.Essentials.AudioFocus;
 
 namespace Watchious.Audio.WearOS;
 
