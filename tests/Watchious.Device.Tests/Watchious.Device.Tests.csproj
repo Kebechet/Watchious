@@ -25,6 +25,7 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Data.Sqlite" Version="11.0.1" />
+    <PackageReference Condition="$(TargetFramework.EndsWith('-watchos'))" Include="Microsoft.Extensions.AI" Version="11.1.0" />
     <PackageReference Include="Microsoft.Extensions.Http" Version="$(WatchiousDotNetPackagesVersion)" />
     <PackageReference Include="xunit.v3.assert.aot" Version="4.0.4" />
     <ProjectReference Include="..\..\src\Watchious.Audio\Watchious.Audio.csproj" />

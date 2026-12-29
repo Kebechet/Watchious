@@ -19,6 +19,11 @@ internal sealed record ModelAnswer(string Text)
     // Only the last one has it.
     public ModelUsage? Usage { get; init; }
 
+    // The model waits for the results of these functions, and what it thought before. Only the last answer can have them.
+    public IReadOnlyList<ModelCall>? Calls { get; init; }
+
+    public IReadOnlyList<ModelThought>? Thoughts { get; init; }
+
     // The model, or Apple's guardrails, didn't want to answer.
     public bool IsRefused { get; init; }
 }

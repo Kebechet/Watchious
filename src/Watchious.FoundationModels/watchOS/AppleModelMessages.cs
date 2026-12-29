@@ -25,6 +25,10 @@ internal sealed record AppleModelMessage
 
     public ModelUsage? Usage { get; init; }
 
+    public IReadOnlyList<ModelCall>? Calls { get; init; }
+
+    public IReadOnlyList<ModelThought>? Thoughts { get; init; }
+
     public bool IsRefused { get; init; }
 
     // A PrivateCloudComputeError by its name.

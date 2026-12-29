@@ -61,6 +61,8 @@ internal sealed class PrivateCloudComputeChatClient(IModelBackend backend) : ICh
                 sent = answer.Text;
             }
 
+            contents.AddRange(answer.Thoughts?.Select(thought => thought.CreateContent()) ?? []);
+            contents.AddRange(answer.Calls?.Select(call => call.CreateContent()) ?? []);
             if (answer.Usage is not null)
             {
                 contents.Add(new UsageContent(ReadUsage(answer.Usage)));
@@ -84,6 +86,11 @@ internal sealed class PrivateCloudComputeChatClient(IModelBackend backend) : ICh
         if (answer.IsRefused)
         {
             return ChatFinishReason.ContentFilter;
+        }
+
+        if (answer.Calls is not null)
+        {
+            return ChatFinishReason.ToolCalls;
         }
 
         // The framework doesn't tell whether the answer ended by itself or at the limit.
