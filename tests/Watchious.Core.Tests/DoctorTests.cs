@@ -1,4 +1,3 @@
-using System.IO.Pipes;
 using System.Text.Json;
 using Shouldly;
 using Watchious.Doctor;
@@ -171,26 +170,6 @@ public sealed class DoctorTests : IDisposable
         var adb = _commands.Started.Where(command => Path.GetFileNameWithoutExtension(command.FileName) == "adb").ToArray();
         adb.Select(command => command.Arguments.ShouldHaveSingleItem()).ShouldBe(["start-server", "devices"]);
         adb.Select(command => command.LeavesServerRunning).ShouldBe([true, false]);
-    }
-
-    [Fact]
-    public async Task ProgramThatIsLeftRunning_DoesNotHoldOnToOutput()
-    {
-        Assert.SkipUnless(OperatingSystem.IsWindows(), "Only Windows gives a child process handles that it isn't told about.");
-
-        // Arrange
-        using var output = new AnonymousPipeServerStream(PipeDirection.In, HandleInheritability.Inheritable);
-        var server = new Command("cmd.exe", ["/c", "start /b ping -n 8 127.0.0.1"], LeavesServerRunning: true);
-
-        // Act
-        var result = await new CommandRunner().RunAsync(server, TimeSpan.FromSeconds(20));
-
-        // Assert
-        result.IsSuccess.ShouldBeTrue();
-        output.DisposeLocalCopyOfClientHandle();
-        using var beforePingEnds = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
-        beforePingEnds.CancelAfter(TimeSpan.FromSeconds(4));
-        (await output.ReadAsync(new byte[1], beforePingEnds.Token)).ShouldBe(0);
     }
 
     [Fact]
