@@ -45,8 +45,11 @@ internal sealed class PrivateCloudComputeChatClient(IModelBackend backend) : ICh
         var responseId = CreateId();
         var messageId = CreateId();
         var sent = "";
-        await foreach (var answer in backend.AskAsync(request, cancellationToken))
+        var sorter = request.Answer is null ? null : new ModelAnswerSorter(request.Answer);
+        await foreach (var unsorted in backend.AskAsync(request, cancellationToken))
         {
+            var answer = sorter is null || unsorted.Text.Length == 0 ? unsorted : unsorted with { Text = sorter.Sort(unsorted.Text) };
+
             // The framework lets a model replace what it has said. An update can only add, so the new text is a message of its own.
             if (!answer.Text.StartsWith(sent, StringComparison.Ordinal))
             {

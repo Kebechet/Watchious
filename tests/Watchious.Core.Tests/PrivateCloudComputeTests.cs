@@ -1,3 +1,6 @@
+using System.ComponentModel;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.DependencyInjection;
@@ -171,7 +174,7 @@ public sealed class PrivateCloudComputeTests
 
         // Assert
         askWithToolsOfAServer.ShouldThrow<NotSupportedException>().Message.ShouldContain("HostedWebSearchTool");
-        askForJson.ShouldThrow<NotSupportedException>().Message.ShouldContain("ChatOptions.ResponseFormat");
+        askForJson.ShouldThrow<NotSupportedException>().Message.ShouldContain("ForJsonSchema");
         askAboutPicture.ShouldThrow<NotSupportedException>().Message.ShouldContain("DataContent");
         askWithTextOfATool.ShouldThrow<NotSupportedException>().Message.ShouldContain("tool");
     }
@@ -258,6 +261,85 @@ public sealed class PrivateCloudComputeTests
         call.CallId.ShouldBe("a1");
         call.Name.ShouldBe("get_weather");
         call.Arguments.ShouldNotBeNull().Select(argument => $"{argument.Key}: {argument.Value}").ShouldBe(["city: Žilina", "days: 3"]);
+    }
+
+    [Fact]
+    public async Task Answer_IsTheObjectThatTheAppAsksFor()
+    {
+        // Arrange: Apple's framework gives the properties in any order.
+        _backend.Answers = [new("""{"pets":[{"lives":7,"$type":"cat"},{"barks":true,"$type":"dog"}],"name":"Ľuboš"}""") { Usage = Usage }];
+        using var chat = _cloud.CreateChatClient();
+
+        // Act
+        var response = await chat.GetResponseAsync<Owner>("Who?", cancellationToken: TestContext.Current.CancellationToken);
+
+        // Assert
+        response.Result.Name.ShouldBe("Ľuboš");
+        response.Result.Pets.ShouldBe([new Cat(7), new Dog(true)]);
+        response.Text.ShouldBe("""{"pets":[{"$type":"cat","lives":7},{"$type":"dog","barks":true}],"name":"Ľuboš"}""");
+        var schema = _backend.Request.ShouldNotBeNull().Answer.ShouldNotBeNull();
+        schema.Root.Name.ShouldBe("Owner");
+        schema.Root.Description.ShouldBe("Someone with pets.");
+    }
+
+    [Fact]
+    public async Task Object_CanNeedAFunctionFirst()
+    {
+        // Arrange
+        _backend.Answers = [new("") { Usage = Usage, Calls = [new ModelCall("a1", "get_pets", "{}")] }];
+        _backend.AnswersAfterCalls = [new("""{"name":"Sam","pets":[]}""") { Usage = Usage }];
+        using var chat = _cloud.CreateChatClient().AsBuilder().UseFunctionInvocation().Build();
+        var options = new ChatOptions { Tools = [AIFunctionFactory.Create(() => 0, "get_pets")] };
+
+        // Act
+        var response = await chat.GetResponseAsync<Owner>("Who?", options, cancellationToken: TestContext.Current.CancellationToken);
+
+        // Assert
+        response.Result.Name.ShouldBe("Sam");
+        _backend.Request.ShouldNotBeNull().Answer.ShouldNotBeNull();
+    }
+
+    [Fact]
+    public async Task AnswerThatIsNoObject_IsInOne()
+    {
+        // Arrange
+        _backend.Answers = [new("""{"data":[3,5]}""") { Usage = Usage }];
+        using var chat = _cloud.CreateChatClient();
+
+        // Act
+        var response = await chat.GetResponseAsync<int[]>("How many?", cancellationToken: TestContext.Current.CancellationToken);
+
+        // Assert
+        response.Result.ShouldBe([3, 5]);
+    }
+
+    [Fact]
+    public void SchemaOfTheAnswer_TakesTheNamesFromTheFormat()
+    {
+        // Arrange
+        var schema = JsonDocument.Parse("""{"type":"object","properties":{"city":{"type":"object","additionalProperties":{"type":"string"}}}}""").RootElement;
+        var empty = JsonDocument.Parse("""{"type":"object","properties":{}}""").RootElement;
+        var withDescription = JsonDocument.Parse("""{"type":"object","description":"Its own.","properties":{}}""").RootElement;
+
+        // Act
+        var named = CreateRequest(ChatResponseFormat.ForJsonSchema(empty, "Trip", "Where to go."));
+        var unnamed = CreateRequest(ChatResponseFormat.ForJsonSchema(empty));
+        var described = CreateRequest(ChatResponseFormat.ForJsonSchema(withDescription));
+        var text = CreateRequest(ChatResponseFormat.Text);
+        Action wrong = () => CreateRequest(ChatResponseFormat.ForJsonSchema(schema));
+
+        // Assert
+        named.Answer.ShouldNotBeNull().Root.Name.ShouldBe("Trip");
+        named.Answer.Root.Description.ShouldBe("Where to go.");
+        unnamed.Answer.ShouldNotBeNull().Root.Name.ShouldBe("answer");
+        described.Answer.ShouldNotBeNull().Root.Description.ShouldBe("Its own.");
+        text.Answer.ShouldBeNull();
+        wrong.ShouldThrow<NotSupportedException>().Message.ShouldContain("the JSON schema of the answer");
+
+        static ModelRequest CreateRequest(ChatResponseFormat format)
+        {
+            return ModelRequest.Create([new(ChatRole.User, "Hello")], new ChatOptions { ResponseFormat = format });
+        }
     }
 
     [Fact]
@@ -551,6 +633,18 @@ public sealed class PrivateCloudComputeTests
     }
 
     private sealed record BatteryAnswer(int Percent);
+
+    [Description("Someone with pets.")]
+    private sealed record Owner(string Name, Pet[] Pets);
+
+    [JsonPolymorphic]
+    [JsonDerivedType(typeof(Dog), "dog")]
+    [JsonDerivedType(typeof(Cat), "cat")]
+    private abstract record Pet;
+
+    private sealed record Dog(bool Barks) : Pet;
+
+    private sealed record Cat(int Lives) : Pet;
 
     private async Task<List<ChatResponseUpdate>> AskAsync(ChatOptions? options = null)
     {

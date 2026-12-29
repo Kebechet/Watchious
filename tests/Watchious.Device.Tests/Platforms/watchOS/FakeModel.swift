@@ -21,6 +21,10 @@ private struct FakeModel: LanguageModel {
                 await channel.send(.response(action: .appendText(description(of: request), tokenCount: 1)))
                 return
             }
+            if let schema = request.schema {
+                await answer(prompt(of: request), schema: schema, streamingInto: channel)
+                return
+            }
             switch prompt(of: request) {
             case "count":
                 for word in ["one", " two", " three"] {
@@ -67,6 +71,19 @@ private struct FakeModel: LanguageModel {
             default:
                 throw CocoaError(.featureUnsupported)
             }
+        }
+
+        // The framework makes the object from the parts of the text.
+        private func answer(
+            _ prompt: String, schema: GenerationSchema, streamingInto channel: LanguageModelExecutorGenerationChannel) async {
+            let answer = prompt == "sorry" ? "I don't know." : #"{"$type": "run", "name": "Žilina", "minutes": 30, "schema": \#(quoted(json(of: schema)))}"#
+            for part in stride(from: 0, to: answer.count, by: 7) {
+                await channel.send(.response(action: .appendText(String(answer.dropFirst(part).prefix(7)), tokenCount: 1)))
+            }
+        }
+
+        private func quoted(_ text: String) -> String {
+            (try? JSONEncoder().encode(text)).map { String(decoding: $0, as: UTF8.self) } ?? ""
         }
 
         private func prompt(of request: LanguageModelExecutorGenerationRequest) -> String {
@@ -130,8 +147,8 @@ private struct FakeModel: LanguageModel {
         }
     }
 
-    // The framework refuses a question with a reasoning level or with tools for a model without them.
-    let capabilities = LanguageModelCapabilities([.reasoning, .toolCalling])
+    // The framework refuses a question with a reasoning level, tools or a schema for a model without them.
+    let capabilities = LanguageModelCapabilities([.reasoning, .toolCalling, .guidedGeneration])
     let executorConfiguration = Executor.Configuration()
 }
 
