@@ -203,6 +203,8 @@ Without the two labels the app has the name that `ApplicationTitle` in the proje
 - [Workouts on the Action button](docs/system-integration.md#workouts-on-the-action-button) of an Apple Watch Ultra: the first press starts one, the
   next ones do what `IActionButton` says, such as a lap, and with the side button it pauses and goes on
   (https://github.com/Kebechet/Watchious/issues/165).
+- A tap on a Live Activity of the iPhone app opens a page of the Apple Watch app
+  ([more](docs/system-integration.md#live-activities-of-the-iphone-app)).
 - [Controls](docs/system-integration.md#controls-in-the-control-center) in the Control Center of an Apple Watch, in
   `Kebechet.Watchious.Glance`: a button that opens a page or runs an App Intent, and a switch that a class of the app turns on and off, also
   while the app is closed (https://github.com/Kebechet/Watchious/issues/165).

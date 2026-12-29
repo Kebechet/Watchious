@@ -1113,6 +1113,7 @@ EOF
     done
     grep -q 'steps_widget_show' "$apple/StepsWidget.cs" || fail "docs/system-integration.md no longer has the widget's StepsWidget.cs."
     add_to_project "$WORK_ABS/WatchiousOptional/WatchiousOptional.csproj" "$(page_block xml '<WatchiousWatchOSExtension ')"
+    add_to_project "$WORK_ABS/WatchiousOptional/WatchiousOptional.csproj" "$(page_block xml '<WatchiousLiveActivityRoute>')"
     # A call that isn't trimmed away, so that the linker has to find the Swift function.
     printf 'internal static class ShownByTheTest\n{\n    [System.Runtime.CompilerServices.ModuleInitializer]\n    internal static void Show() => MyWatchApp.StepsWidget.Show(4200);\n}\n' \
         > "$apple/ShownByTheTest.cs"
@@ -1237,6 +1238,10 @@ EOF_WIDGET
         && [ "$(plutil -extract NSMicrophoneUsageDescription raw "$info_plist")" = 'Asked for through IPermissions.' ] \
         || fail "the watchOS app's Info.plist doesn't have the project's usage descriptions, or they replaced the app's own."
     echo "== watchOS app: usage descriptions and background modes from the project, the packages and the app's own Info.plist"
+    [ "$(plutil -extract WKSupportsLiveActivityLaunchAttributeTypes json -o - "$info_plist")" = '[]' ] \
+        && [ "$(plutil -extract WatchiousLiveActivityRoute raw "$info_plist")" = /workout ] \
+        || fail "the watchOS app's Info.plist doesn't have the page for the Live Activities of docs/system-integration.md: $(plutil -p "$info_plist")"
+    echo "== docs/system-integration.md: a tap on a Live Activity opens the watch app"
     [ "$(plutil -extract CFBundleLocalizations json -o - "$info_plist")" = '["en","de","pt-BR"]' ] \
         && [ "$(plutil -extract CFBundleDevelopmentRegion raw "$info_plist")" = en ] \
         && [ "$(plutil -extract CFBundleDisplayName raw "$app_bundle/de.lproj/InfoPlist.strings")" = "It's \"Watchious\" & <3" ] \

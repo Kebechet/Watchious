@@ -18,6 +18,8 @@
     <WatchiousExactAlarms>Schedule</WatchiousExactAlarms>
     <WatchiousBackgroundLocation>true</WatchiousBackgroundLocation>
     <WatchiousBackgroundRecording>true</WatchiousBackgroundRecording>
+    <!-- Only so that CI compiles the Swift for it. -->
+    <WatchiousLiveActivityRoute>/</WatchiousLiveActivityRoute>
     <WatchiousAppFactory>Watchious.DeviceTests.DeviceTestsApp.CreateWatchiousApp</WatchiousAppFactory>
   </PropertyGroup>
 

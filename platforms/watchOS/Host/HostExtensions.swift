@@ -2,6 +2,9 @@ import SwiftUI
 import UserNotifications
 import WatchKit
 import os
+#if WATCHIOUS_LIVE_ACTIVITIES
+import WidgetKit
+#endif
 
 // What an optional package adds to the host to get the callbacks that watchOS gives only to the app object. The package
 // names its class in the HostExtensionType of its WatchiousWatchOSHostSource item, and Watchious.Sdk generates
@@ -152,7 +155,13 @@ final class WatchiousAppDelegate: NSObject, WKApplicationDelegate {
 
 // The callbacks that SwiftUI gives to views. A link that no extension takes opens the page it names.
 struct WatchiousHostExtensionEvents: ViewModifier {
-    private let userActivityTypes = Set(watchiousHostExtensions.flatMap(\.userActivityTypes) + [NSUserActivityTypeBrowsingWeb]).sorted()
+    #if WATCHIOUS_LIVE_ACTIVITIES
+    private static let ownUserActivityTypes = [NSUserActivityTypeBrowsingWeb, NSUserActivityTypeLiveActivity]
+    #else
+    private static let ownUserActivityTypes = [NSUserActivityTypeBrowsingWeb]
+    #endif
+
+    private let userActivityTypes = Set(watchiousHostExtensions.flatMap(\.userActivityTypes) + ownUserActivityTypes).sorted()
 
     func body(content: Content) -> some View {
         content
@@ -167,11 +176,21 @@ struct WatchiousHostExtensionEvents: ViewModifier {
                         let isTaken = watchiousHostExtensions.contains {
                             $0.userActivityTypes.contains(type) && $0.continueActivity(userActivity)
                         }
-                        if !isTaken, let url = userActivity.webpageURL {
-                            watchious_open_route(url.absoluteString)
+                        if !isTaken, let route = Self.route(of: userActivity) {
+                            watchious_open_route(route)
                         }
                     }
                 }
             }
+    }
+
+    // The iPhone app's Live Activity without a link of its own, which would come to onOpenURL, opens the page that the project names.
+    private static func route(of userActivity: NSUserActivity) -> String? {
+        #if WATCHIOUS_LIVE_ACTIVITIES
+        if userActivity.activityType == NSUserActivityTypeLiveActivity {
+            return Bundle.main.object(forInfoDictionaryKey: "WatchiousLiveActivityRoute") as? String
+        }
+        #endif
+        return userActivity.webpageURL?.absoluteString
     }
 }
