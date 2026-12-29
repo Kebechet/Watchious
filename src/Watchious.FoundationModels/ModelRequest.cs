@@ -8,6 +8,9 @@ internal sealed record ModelRequest(string Instructions, IReadOnlyList<ModelTurn
 {
     public IReadOnlyList<ModelTool>? Tools { get; init; }
 
+    // The answer is JSON of this schema.
+    public ModelSchema? Answer { get; init; }
+
     // "required" or "disallowed". Otherwise the model decides whether it calls a function.
     public string? ToolMode { get; init; }
 
@@ -27,11 +30,6 @@ internal sealed record ModelRequest(string Instructions, IReadOnlyList<ModelTurn
     public static ModelRequest Create(IEnumerable<ChatMessage> messages, ChatOptions? options)
     {
         ArgumentNullException.ThrowIfNull(messages);
-        if (options?.ResponseFormat is ChatResponseFormatJson)
-        {
-            throw new NotSupportedException("Private Cloud Compute can't answer in JSON yet. Leave ChatOptions.ResponseFormat empty.");
-        }
-
         // The framework has one text of instructions, before everything else.
         var instructions = new List<string>();
         var turns = new List<ModelTurn>();
@@ -62,6 +60,7 @@ internal sealed record ModelRequest(string Instructions, IReadOnlyList<ModelTurn
         return new ModelRequest(string.Join('\n', instructions), hasPrompt ? turns[..^1] : turns, hasPrompt ? last!.Text : null)
         {
             Tools = ReadTools(options),
+            Answer = ReadAnswer(options),
             ToolMode = GetToolMode(options),
             Temperature = options?.Temperature,
             MaximumTokens = options?.MaxOutputTokens,
@@ -129,6 +128,24 @@ internal sealed record ModelRequest(string Instructions, IReadOnlyList<ModelTurn
 
         return functions.ConvertAll(function =>
             new ModelTool(function.Name, function.Description, ModelSchemaReader.Read(function.JsonSchema, function.Name, $"the function {function.Name}")));
+    }
+
+    private static ModelSchema? ReadAnswer(ChatOptions? options)
+    {
+        if (options?.ResponseFormat is not ChatResponseFormatJson)
+        {
+            return null;
+        }
+
+        var format = (ChatResponseFormatJson)options.ResponseFormat;
+        if (format.Schema is null)
+        {
+            throw new NotSupportedException(
+                "Private Cloud Compute answers in JSON only by a schema. Use GetResponseAsync<T>, or ChatResponseFormat.ForJsonSchema.");
+        }
+
+        var schema = ModelSchemaReader.Read(format.Schema.Value, format.SchemaName ?? "answer", "the answer");
+        return schema with { Root = schema.Root with { Description = schema.Root.Description ?? format.SchemaDescription } };
     }
 
     private static string? GetToolMode(ChatOptions? options)

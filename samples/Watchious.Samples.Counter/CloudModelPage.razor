@@ -11,10 +11,19 @@
     @if (chat is not null)
     {
         <TextField Placeholder="Question" @bind-Text="question" UseSystemInput="true" Completed="AskAsync" AutomationId="question" />
+        <Button Text="Suggest a workout" OnClick="SuggestAsync" IsEnabled="!isAnswering" />
     }
     @if (answer.Length > 0)
     {
         <Label AutomationId="answer">@answer</Label>
+    }
+    @if (workout is not null)
+    {
+        <Label AutomationId="workout">@workout.Name, @workout.Minutes min</Label>
+        @foreach (var exercise in workout.Exercises)
+        {
+            <Label>@exercise</Label>
+        }
     }
     <Label Style="TextStyle.Caption" AutomationId="status">@status</Label>
     @if (canBeRaised)
@@ -32,6 +41,7 @@
     private bool canBeRaised;
     private string question = "";
     private string answer = "";
+    private SuggestedWorkout? workout;
     private string status = "";
 
     protected override void OnInitialized()
@@ -66,29 +76,56 @@
             return;
         }
 
+        await ShowErrorsAsync(() => AskAsync(chat));
+    }
+
+    private async Task AskAsync(IChatClient model)
+    {
         var asked = new ChatMessage(ChatRole.User, question);
         var updates = new List<ChatResponseUpdate>();
+        await foreach (var update in model.GetStreamingResponseAsync([.. conversation, asked], options, closed.Token))
+        {
+            // What the model says before it calls a function is a message of its own.
+            if (updates.Count > 0 && update.MessageId != updates[^1].MessageId)
+            {
+                answer = "";
+            }
+
+            updates.Add(update);
+            answer += update.Text;
+            StateHasChanged();
+        }
+
+        conversation.Add(asked);
+        conversation.AddMessages(updates);
+    }
+
+    private async Task SuggestAsync()
+    {
+        if (chat is not null)
+        {
+            await ShowErrorsAsync(() => SuggestAsync(chat));
+        }
+    }
+
+    // The model answers with an object instead of a text.
+    private async Task SuggestAsync(IChatClient model)
+    {
+        var response = await model.GetResponseAsync<SuggestedWorkout>(
+            "Suggest a workout for today.", SuggestedWorkoutJson.Default.Options, cancellationToken: closed.Token);
+        workout = response.Result;
+    }
+
+    private async Task ShowErrorsAsync(Func<Task> ask)
+    {
         isAnswering = true;
         answer = "";
+        workout = null;
         status = "Thinking …";
         StateHasChanged();
         try
         {
-            await foreach (var update in chat.GetStreamingResponseAsync([.. conversation, asked], options, closed.Token))
-            {
-                // What the model says before it calls a function is a message of its own.
-                if (updates.Count > 0 && update.MessageId != updates[^1].MessageId)
-                {
-                    answer = "";
-                }
-
-                updates.Add(update);
-                answer += update.Text;
-                StateHasChanged();
-            }
-
-            conversation.Add(asked);
-            conversation.AddMessages(updates);
+            await ask();
             ReadQuota();
         }
         catch (PrivateCloudComputeException exception)

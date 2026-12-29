@@ -45,8 +45,11 @@ internal sealed class PrivateCloudComputeChatClient(IModelBackend backend) : ICh
         var responseId = CreateId();
         var messageId = CreateId();
         var sent = "";
-        await foreach (var answer in backend.AskAsync(request, cancellationToken))
+        var sorter = request.Answer is null ? null : new ModelJsonSorter(request.Answer);
+        await foreach (var unsorted in backend.AskAsync(request, cancellationToken))
         {
+            var answer = sorter is null || unsorted.Text.Length == 0 ? unsorted : unsorted with { Text = sorter.Sort(unsorted.Text) };
+
             // The framework lets a model replace what it has said. An update can only add, so the new text is a message of its own.
             if (!answer.Text.StartsWith(sent, StringComparison.Ordinal))
             {
@@ -62,7 +65,7 @@ internal sealed class PrivateCloudComputeChatClient(IModelBackend backend) : ICh
             }
 
             contents.AddRange(answer.Thoughts?.Select(thought => thought.CreateContent()) ?? []);
-            contents.AddRange(answer.Calls?.Select(call => call.CreateContent()) ?? []);
+            contents.AddRange(answer.Calls?.Select(call => Sort(call, request).CreateContent()) ?? []);
             if (answer.Usage is not null)
             {
                 contents.Add(new UsageContent(ReadUsage(answer.Usage)));
@@ -79,6 +82,12 @@ internal sealed class PrivateCloudComputeChatClient(IModelBackend backend) : ICh
                 };
             }
         }
+    }
+
+    private static ModelCall Sort(ModelCall call, ModelRequest request)
+    {
+        var function = request.Tools?.FirstOrDefault(tool => tool.Name == call.Function);
+        return function is null ? call : call with { Arguments = new ModelJsonSorter(function.Parameters).Sort(call.Arguments) };
     }
 
     private static ChatFinishReason? GetFinishReason(ModelAnswer answer, ModelRequest request)

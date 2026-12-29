@@ -187,8 +187,8 @@ Without the two labels the app has the name that `ApplicationTitle` in the proje
 - Logs in logcat and Apple's unified log, through `ILogger` (https://github.com/Kebechet/Watchious/issues/93).
 - Databases, more of Apple's own frameworks, and a warning for iPhone APIs that an Apple Watch lacks (https://github.com/Kebechet/Watchious/issues/108).
   [An AI model with `IChatClient`](docs/ai.md) (https://github.com/Kebechet/Watchious/issues/160).
-  [Apple's own model](docs/ai.md#apples-own-model) on an Apple Watch, without a key or a server and with functions of the app, in the new
-  package `Kebechet.Watchious.FoundationModels` (https://github.com/Kebechet/Watchious/issues/163,
+  [Apple's own model](docs/ai.md#apples-own-model) on an Apple Watch, without a key or a server, with functions of the app and with
+  objects as answers, in the new package `Kebechet.Watchious.FoundationModels` (https://github.com/Kebechet/Watchious/issues/163,
   https://github.com/Kebechet/Watchious/issues/413).
   [The weather where the user is](docs/weather.md) (https://github.com/Kebechet/Watchious/issues/145).
 - [Purchases and subscriptions](README.md#purchases-and-subscriptions) through StoreKit 2 and Google Play, in the new package
