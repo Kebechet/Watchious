@@ -5,7 +5,7 @@ namespace Minimal;
 public static class MinimalProgram
 {
 #if MANY
-    public const int Buttons = 45;
+    public const int Buttons = 200;
 #else
     public const int Buttons = 1;
 #endif
