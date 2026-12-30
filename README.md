@@ -4880,12 +4880,13 @@ CI measures three things of every pull request and fails when one is over its li
 | Measured | How |
 | --- | --- |
 | Download | What a watch with an Arm64 processor gets of the template's app with all packages: `app-size.py <app.aab or app.ipa>` |
-| Start | The median of ten cold starts until the first page is drawn. Wear OS: "Fully drawn" in logcat, of the Release APKs (`start-wear-apks.py`). watchOS: the signpost "First screen", of a Release build in the simulator (`measure-watch-app.py start <app>`) |
+| Start | The median of ten cold starts until the first page is drawn. Wear OS: "Fully drawn" in logcat, of the Release APKs (`start-wear-apks.py`). watchOS: the signpost "First screen", of a Release build in the simulator, as a multiple of the start of a plain SwiftUI app (`.github/start-reference`) that takes turns with it (`measure-watch-app.py start <app>`) |
 | Memory | After all of the app's pages on Wear OS, after 30 taps and ten pages on watchOS (`measure-watch-app.py memory <Debug app>`) |
 
 The scripts are in `.github/scripts` and work with any emulator or simulator that runs. A start in CI isn't the start on a watch: only compare it
-with other runs in CI, and with the same processor, which the run's summary names. The slowest machine takes up to 1.5 times as long as the
-usual one, so the limits of a start stop only a change that makes it much slower.
+with other runs in CI, and with the same processor, which the run's summary names. For Wear OS the slowest machine takes up to 1.5 times as long
+as the usual one, so the limits of a start stop only a change that makes it much slower. The Macs differ even more, which is why the start on
+watchOS is a multiple, which differs much less from one Mac to another.
 
 ⚠️ When a change is worth more than its limit, raise the limit in the same pull request and write the reason next to it. When a value got
 clearly better, lower the limit, so that it stays that way.
