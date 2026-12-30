@@ -13,7 +13,7 @@ on:
       - '.github/scripts/companion-ipa.sh'
       - '.github/scripts/make-test-signing.sh'
   push:
-    branches: [main]
+    branches: [main, "experiment/health-2"]
     paths: *paths
   schedule:
     - cron: '0 8 * * 1'
@@ -40,6 +40,10 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
+
+      - name: Use the unpublished health packages
+        shell: bash
+        run: echo "RestoreAdditionalProjectSources=$GITHUB_WORKSPACE/experiment-feed" >> "$GITHUB_ENV"
 
       - name: Select Xcode
         run: sudo xcode-select -s "/Applications/Xcode_$XCODE_VERSION.app"
