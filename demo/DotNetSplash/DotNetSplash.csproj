@@ -1,4 +1,4 @@
-<Project Sdk="Kebechet.Watchious.Sdk/0.3.1-preview.1">
+<Project Sdk="Kebechet.Watchious.Sdk/0.4.0-preview.1">
 
   <PropertyGroup>
     <TargetFrameworks>net10.0-android</TargetFrameworks>
@@ -9,9 +9,12 @@
     <OutputType>Exe</OutputType>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <!-- On an Apple Watch, using something that is null ends the app instead of throwing an exception. -->
+    <WarningsAsErrors>$(WarningsAsErrors);nullable</WarningsAsErrors>
     <RootNamespace>DotNetSplash</RootNamespace>
     <ApplicationId>com.kebechet.watchious.dotnetsplash</ApplicationId>
     <ApplicationTitle>.NET</ApplicationTitle>
+    <NeutralLanguage>en</NeutralLanguage>
     <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
     <ApplicationVersion>1</ApplicationVersion>
   </PropertyGroup>
@@ -19,6 +22,11 @@
   <ItemGroup>
     <!-- The .NET bot on MAUI's purple, as the app's icon on both watches. -->
     <WatchiousAppIcon Include="Resources/AppIcon/dotnet_bot.svg" ForegroundSize="70%" BackgroundColor="#512BD4" />
+  </ItemGroup>
+
+  <!-- dotnet build -t:WatchiousScreenshots takes a picture of the page for the stores. -->
+  <ItemGroup>
+    <WatchiousScreenshot Include="/" Name="start" />
   </ItemGroup>
 
 </Project>

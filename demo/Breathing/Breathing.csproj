@@ -1,4 +1,4 @@
-<Project Sdk="Kebechet.Watchious.Sdk/0.3.1-preview.1">
+<Project Sdk="Kebechet.Watchious.Sdk/0.4.0-preview.1">
 
   <PropertyGroup>
     <TargetFrameworks>net10.0-android</TargetFrameworks>
@@ -9,16 +9,33 @@
     <OutputType>Exe</OutputType>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <!-- On an Apple Watch, using something that is null ends the app instead of throwing an exception. -->
+    <WarningsAsErrors>$(WarningsAsErrors);nullable</WarningsAsErrors>
     <RootNamespace>Breathing</RootNamespace>
     <ApplicationId>com.kebechet.watchious.breathing</ApplicationId>
     <ApplicationTitle>Breathing</ApplicationTitle>
+    <NeutralLanguage>en</NeutralLanguage>
     <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
     <ApplicationVersion>1</ApplicationVersion>
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- The heart rate during a session. -->
+    <PackageReference Include="Kebechet.Watchious.Health" Version="$(WatchiousVersion)" />
+    <WatchiousEntitlement Include="HealthKit" />
+    <WatchiousUsageDescription Include="HealthRead" Text="Shows your heart rate while you breathe." />
+    <WatchiousUsageDescription Include="HealthWrite" Text="Measures your heart rate live during a session. No workout is saved." />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- The template's ring, painted in the app's teal on its dark teal. -->
     <WatchiousAppIcon Include="Resources/AppIcon/appicon.svg" ForegroundTintColor="#2BB3A3" BackgroundColor="#0F3F4A" />
+  </ItemGroup>
+
+  <!-- dotnet build -t:WatchiousScreenshots takes pictures of these pages for the stores. -->
+  <ItemGroup>
+    <WatchiousScreenshot Include="/" Name="start" />
+    <WatchiousScreenshot Include="/pattern/relax" Name="pattern" />
   </ItemGroup>
 
 </Project>
