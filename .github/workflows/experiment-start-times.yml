@@ -1,0 +1,47 @@
+name: Experiment start times
+on:
+  push:
+    branches: ['experiment/start-times-*']
+permissions:
+  contents: read
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  XCODE_VERSION: '27.2'
+jobs:
+  starts:
+    name: Starts on machine ${{ matrix.machine }}
+    runs-on: xcode-27
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        machine: [1, 2]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Select Xcode
+        run: sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app"
+      - name: Install .NET
+        run: |
+          set -euo pipefail
+          curl -sSL https://dot.net/v1/dotnet-install.sh -o "$RUNNER_TEMP/dotnet-install.sh"
+          bash "$RUNNER_TEMP/dotnet-install.sh" --version 10.0.404 --install-dir "$RUNNER_TEMP/dotnet" --no-path
+          echo "DOTNET_ROOT=$RUNNER_TEMP/dotnet" >> "$GITHUB_ENV"
+          echo "$RUNNER_TEMP/dotnet" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/dotnet/dotnet" workload install ios android --version 10.0.404
+      - name: Build the app of four commits
+        run: |
+          set -euo pipefail
+          for pair in pr344:168bf1d2 pr485:632f4fea pr492:52c607d7 pr493:1a6ee513; do
+              name="${pair%%:*}"
+              git worktree add --detach "$RUNNER_TEMP/$name" "${pair#*:}"
+              (cd "$RUNNER_TEMP/$name" && dotnet build samples/Watchious.Samples.Counter.App/Watchious.Samples.Counter.App.csproj -f net10.0-watchos -c Release -nologo -v:q)
+              mkdir -p "$RUNNER_TEMP/apps/$name"
+              cp -R "$RUNNER_TEMP/$name"/samples/Watchious.Samples.Counter.App/bin/Release/net10.0-watchos/iossimulator-arm64/*.app "$RUNNER_TEMP/apps/$name/"
+              du -sk "$RUNNER_TEMP/apps/$name"/*.app
+          done
+          dotnet build-server shutdown > /dev/null
+      - name: Start them in turns
+        run: python3 .github/scripts/experiment-start-times.py "$RUNNER_TEMP/apps"
