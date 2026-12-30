@@ -312,5 +312,7 @@ Without the two labels the app has the name that `ApplicationTitle` in the proje
   (https://github.com/Kebechet/Watchious/issues/429).
 - Two warnings that an app could do nothing about: `Preferences.Get("name", "")` was said to be possibly null, and every build for the Apple
   Watch missed the orientations of an iPhone app (https://github.com/Kebechet/Watchious/issues/453).
+- A page named `RoutesPage` stopped the build, and `MainPage` with a route gave a warning about an entry point. The helper of `RoutesPage` is
+  `Routes.RoutesPage()` (https://github.com/Kebechet/Watchious/issues/494).
 - `ILogger<T>` couldn't be injected (https://github.com/Kebechet/Watchious/issues/50). Two routes right after each other could open in the wrong
   order (https://github.com/Kebechet/Watchious/issues/319).

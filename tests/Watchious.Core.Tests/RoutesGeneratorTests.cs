@@ -84,12 +84,46 @@ public class RoutesGeneratorTests
         generated.ShouldContain("builder.AddRoute<global::App.TwoRoutesPage>(\"/b/{Id:int}\");");
     }
 
+    // Not the program's entry point, although its helper has that name.
+    [Theory]
+    [InlineData("MainPage", "Main")]
+    // A method can't have the name of its class.
+    [InlineData("RoutesPage", "RoutesPage")]
+    [InlineData("Routes", "RoutesPage")]
+    [InlineData("SummaryPage", "Summary")]
+    [InlineData("Page", "Page")]
+    public void Helper_CompilesWithoutAWarning(string page, string helper)
+    {
+        // Arrange
+        var compilation = Compile($$"""
+            public static class Pages { [Route("/here")] public class {{page}} : ComponentBase { } }
+            public static class Program { public static void Main() { } }
+            """, OutputKind.ConsoleApplication);
+
+        // Act
+        CreateDriver().RunGeneratorsAndUpdateCompilation(compilation, out var withRoutes, out _, TestContext.Current.CancellationToken);
+
+        // Assert
+        withRoutes.GetDiagnostics(TestContext.Current.CancellationToken)
+            .Where(diagnostic => diagnostic.Severity >= DiagnosticSeverity.Warning)
+            .Select(diagnostic => diagnostic.ToString())
+            .ShouldBeEmpty();
+        withRoutes.GetTypeByMetadataName("App.Routes")!.GetMembers(helper).ShouldHaveSingleItem();
+    }
+
     private static ImmutableArray<Diagnostic> Generate(string pages, params AdditionalText[] razorFiles)
     {
         return GenerateWithSource(pages, razorFiles).Diagnostics;
     }
 
     private static (ImmutableArray<Diagnostic> Diagnostics, string Generated) GenerateWithSource(string pages, params AdditionalText[] razorFiles)
+    {
+        var compilation = Compile(pages, OutputKind.DynamicallyLinkedLibrary);
+        var result = CreateDriver(razorFiles).RunGenerators(compilation).GetRunResult();
+        return (result.Diagnostics, string.Join("\n", result.GeneratedTrees.Select(tree => tree.ToString())));
+    }
+
+    private static CSharpCompilation Compile(string pages, OutputKind outputKind)
     {
         var source = "using Microsoft.AspNetCore.Components;\nnamespace App;\n" + pages;
         var references = AppDomain.CurrentDomain.GetAssemblies()
@@ -98,17 +132,14 @@ public class RoutesGeneratorTests
             .Where(assembly => !assembly.IsDynamic && assembly.Location.Length > 0)
             .Distinct()
             .Select(assembly => MetadataReference.CreateFromFile(assembly.Location));
-        var compilation = CSharpCompilation.Create(
-            "App",
-            [CSharpSyntaxTree.ParseText(source)],
-            references,
-            new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
-        var driver = CSharpGeneratorDriver.Create(
-                [new RoutesGenerator().AsSourceGenerator()],
-                razorFiles,
-                optionsProvider: new BuildProperties(new() { ["RootNamespace"] = "App" }))
-            .RunGenerators(compilation);
-        var result = driver.GetRunResult();
-        return (result.Diagnostics, string.Join("\n", result.GeneratedTrees.Select(tree => tree.ToString())));
+        return CSharpCompilation.Create("App", [CSharpSyntaxTree.ParseText(source)], references, new CSharpCompilationOptions(outputKind));
+    }
+
+    private static GeneratorDriver CreateDriver(params AdditionalText[] razorFiles)
+    {
+        return CSharpGeneratorDriver.Create(
+            [new RoutesGenerator().AsSourceGenerator()],
+            razorFiles,
+            optionsProvider: new BuildProperties(new() { ["RootNamespace"] = "App" }));
     }
 }
