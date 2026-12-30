@@ -78,10 +78,11 @@ internal sealed class HealthPermissions(IHealthBackend backend)
             : requested;
     }
 
-    // Workouts are all that the package writes.
     private bool IsOffered(HealthPermissionDto permission)
     {
-        return backend.SupportedDataTypes.Contains(permission.HealthDataType)
-            && (permission.PermissionType == PermissionType.Read || permission.HealthDataType == HealthDataType.ExerciseSession);
+        var isOffered = permission.PermissionType == PermissionType.Read
+            ? HealthDataTypes.IsReadable(permission.HealthDataType)
+            : HealthDataTypes.IsWritable(permission.HealthDataType);
+        return isOffered && backend.SupportedDataTypes.Contains(permission.HealthDataType);
     }
 }

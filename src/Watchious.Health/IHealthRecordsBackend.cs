@@ -1,7 +1,9 @@
+using Kebechet.Types.Health.Enums;
+
 namespace Watchious.Health;
 
-// The records that the watch keeps, which only an Apple Watch has. Any call but the first throws PermissionException when the user wasn't
-// asked, or when the app may not save, and InvalidOperationException when the watch fails.
+// The records that the watch keeps, which only an Apple Watch has. Any call but the first two throws PermissionException when the user
+// wasn't asked, or when the app may not save, and InvalidOperationException when the watch fails.
 internal interface IHealthRecordsBackend
 {
     Task RequestPermissionAsync(
@@ -10,7 +12,7 @@ internal interface IHealthRecordsBackend
         CancellationToken cancellationToken);
 
     // Nobody tells whether the app may read.
-    bool MaySave(HealthRecordType type);
+    HealthPermissionStatus GetSaveStatus(HealthRecordType type);
 
     // The oldest first: those that began in the time.
     Task<IReadOnlyList<HealthSample>> ReadAsync(HealthRecordType type, DateTimeOffset start, DateTimeOffset end);
@@ -25,19 +27,19 @@ internal interface IHealthRecordsBackend
     Task<DateTimeOffset> GetEarliestDateAsync(HealthRecordType type);
 }
 
-// watchOS/HealthRecords.swift has the same numbers.
+// Named after the HealthDataType of each. watchOS/HealthRecords.swift has the same numbers.
 internal enum HealthRecordType
 {
     Steps = 0,
-    ActiveEnergy = 1,
+    ActiveCaloriesBurned = 1,
     HeartRate = 2,
     RestingHeartRate = 3,
-    HeartRateVariability = 4,
+    HeartRateVariabilitySdnn = 4,
     OxygenSaturation = 5,
     Vo2Max = 6,
     Hydration = 7,
-    Sleep = 8,
-    MindfulSession = 9,
+    SleepSession = 8,
+    MindfulnessSession = 9,
     StateOfMind = 10,
     ActivityRings = 11,
     WorkoutEffort = 12,
@@ -63,7 +65,7 @@ internal sealed record HealthSample
     // The quantity in the type's unit, a StateOfMindDto's valence, or an effort score.
     public double Value { get; init; }
 
-    // A SleepStage or a StateOfMindKind.
+    // HealthKit's HKCategoryValueSleepAnalysis, or a StateOfMindKind.
     public int Kind { get; init; }
 
     public IReadOnlyList<int> Labels { get; init; } = [];
@@ -73,11 +75,20 @@ internal sealed record HealthSample
     // The Id of the WorkoutDto that the effort score is for.
     public string? WorkoutId { get; init; }
 
+    // The session that Kebechet.Maui.Health saved a phase of sleep for (SleepSessions.SessionIdKey).
+    public string? SessionId { get; init; }
+
+    // Each heart rate of a sample that has several. Its Value is only their average.
+    public IReadOnlyList<HealthValue>? Values { get; init; }
+
     // The identifier of the app that saved it.
     public string? Origin { get; init; }
 
     public HealthRings? Rings { get; init; }
 }
+
+// The time is in seconds since 1970.
+internal sealed record HealthValue(double Time, double Value);
 
 // The goals are null when the user has none, and either the energy or the minutes of the Move ring are.
 internal sealed record HealthRings(

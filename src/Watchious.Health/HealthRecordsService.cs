@@ -1,6 +1,7 @@
 using Kebechet.Types.Health.Enums;
 using Kebechet.Types.Health.Enums.Errors;
 using Kebechet.Types.Health.Extensions;
+using Kebechet.Types.Health.HealthKit;
 using Kebechet.Types.Health.Models;
 using Kebechet.Types.Health.Models.Metrics;
 using Watchious.Essentials;
@@ -14,20 +15,6 @@ internal sealed class HealthRecordsService(IHealthBackend backend)
     private IHealthRecordsBackend Records => backend.Records ?? throw new FeatureNotSupportedException(
         $"A watch with {backend.PlatformName} keeps no health records. The phone does: read and save them there.");
 
-    public async Task<bool> RequestPermissionsAsync(IReadOnlyCollection<Type> dataTypes, CancellationToken cancellationToken)
-    {
-        var records = Records;
-        var write = dataTypes.Where(HealthRecordTypes.IsWritable).Select(type => HealthRecordTypes.GetWritable(type).Type).ToHashSet();
-        var read = dataTypes.Where(type => !HealthRecordTypes.IsWritable(type)).Select(type => HealthRecordTypes.GetReadable(type).Type).ToHashSet();
-        if (!backend.IsSupported)
-        {
-            return false;
-        }
-
-        await records.RequestPermissionAsync(read, write, cancellationToken);
-        return write.All(records.MaySave);
-    }
-
     public async Task<HealthDataReadResult<TDto>> ReadAsync<TDto>(HealthTimeRange timeRange, bool shouldCheckPermissions, CancellationToken cancellationToken)
         where TDto : HealthMetricBase
     {
@@ -36,8 +23,13 @@ internal sealed class HealthRecordsService(IHealthBackend backend)
         try
         {
             await PrepareReadAsync(records, readable, shouldCheckPermissions, cancellationToken);
-            var samples = await records.ReadAsync(readable.Type, timeRange.StartTime, timeRange.EndTime).WaitAsync(cancellationToken);
-            return new HealthDataReadResult<TDto> { Records = [.. samples.Select(sample => (TDto)readable.Create(sample, backend.DataSdk))] };
+            var isSleep = readable.Type == HealthRecordType.SleepSession;
+            // Health has only the phases of a night, so one that begins or ends in the time is whole only with those around it.
+            var margin = isSleep ? SleepSessions.LongestSession : TimeSpan.Zero;
+            var samples = await records.ReadAsync(readable.Type, timeRange.StartTime - margin, timeRange.EndTime + margin).WaitAsync(cancellationToken);
+            var read = readable.Create(samples, backend.DataSdk).Cast<TDto>();
+            var inTime = isSleep ? read.Where(session => session.Timestamp >= timeRange.StartTime && session.Timestamp < timeRange.EndTime) : read;
+            return new HealthDataReadResult<TDto> { Records = [.. inTime] };
         }
         catch (Exception exception)
         {
@@ -130,8 +122,7 @@ internal sealed class HealthRecordsService(IHealthBackend backend)
                 await records.RequestPermissionAsync([], [writable.Type], cancellationToken);
             }
 
-            var isAllowed = records.MaySave(writable.Type);
-            return isAllowed
+            return records.GetSaveStatus(writable.Type) == HealthPermissionStatus.Granted
                 ? new WriteHealthDataResult { RecordIds = await records.SaveAsync(samples) }
                 : new WriteHealthDataResult { Error = WriteHealthDataError.PermissionDenied };
         }
@@ -172,7 +163,7 @@ internal sealed class HealthRecordsService(IHealthBackend backend)
             EndTime = HealthRecordTypes.ToTime(sum.End, timeZone),
             Value = sum.Value,
             Unit = readable.Unit,
-            DataType = readable.DataType ?? throw new InvalidOperationException($"{readable.Type} has no data type."),
+            DataType = readable.DataType,
             DataSdk = backend.DataSdk,
             DataOrigins = [.. sum.Origins],
         };

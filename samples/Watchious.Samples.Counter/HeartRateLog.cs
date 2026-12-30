@@ -16,7 +16,7 @@ public sealed class HeartRateLog(IPreferences preferences) : IHeartRateHandler
         return preferences.Get(Key, "none yet")!;
     }
 
-    public Task OnHeartRatesReceivedAsync(IReadOnlyList<HeartRateDto> heartRates, CancellationToken cancellationToken)
+    public Task OnHeartRatesReceivedAsync(IReadOnlyList<HeartRateSample> heartRates, CancellationToken cancellationToken)
     {
         var count = preferences.Get(CountKey, 0) + heartRates.Count;
         var last = heartRates[^1];

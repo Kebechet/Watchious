@@ -1,117 +1,114 @@
 using System.Globalization;
 using Kebechet.Types.Health.Constants;
 using Kebechet.Types.Health.Enums;
+using Kebechet.Types.Health.HealthKit;
 using Kebechet.Types.Health.Models.Metrics;
+using Kebechet.Types.Health.Models.Metrics.Write;
 
 namespace Watchious.Health;
 
 // Which record of the watch each of the apps' types is, and how one becomes the other.
 internal static class HealthRecordTypes
 {
-    // What an app can read. DataType is null for what can't be added up: Kebechet.Types.Health's results name one.
+    // What an app can read. Create gets what the watch has, the oldest first, and gives the apps' records in the same order.
     internal sealed record Readable(
         HealthRecordType Type,
-        HealthDataType? DataType,
+        HealthDataType DataType,
         string? Unit,
-        Func<HealthSample, HealthDataSdk, HealthMetricBase> Create);
+        bool IsSummable,
+        Func<IReadOnlyList<HealthSample>, HealthDataSdk, IEnumerable<HealthMetricBase>> Create);
 
     // What an app can save. Create throws ArgumentException for values that Health doesn't take.
-    internal sealed record Writable(HealthRecordType Type, Func<IHealthWritable, HealthSample> Create);
+    internal sealed record Writable(HealthRecordType Type, HealthDataType DataType, Func<IHealthWritable, HealthSample> Create);
 
     private static readonly Dictionary<Type, Readable> ReadTypes = new()
     {
-        [typeof(StepsDto)] = new(HealthRecordType.Steps, HealthDataType.Steps, null, (sample, sdk) => new StepsDto
+        [typeof(StepsDto)] = new(HealthRecordType.Steps, HealthDataType.Steps, null, true, OfEach((sample, sdk) => new StepsDto
         {
             Id = sample.Id, DataSdk = sdk, DataOrigin = sample.Origin, Timestamp = ToTime(sample.Start),
             Count = (long)Math.Round(sample.Value),
             StartTime = ToTime(sample.Start),
             EndTime = ToTime(sample.End),
-        }),
-        [typeof(ActiveCaloriesBurnedDto)] = new(HealthRecordType.ActiveEnergy, HealthDataType.ActiveCaloriesBurned, Units.Kilocalorie, (sample, sdk) => new ActiveCaloriesBurnedDto
+        })),
+        [typeof(ActiveCaloriesBurnedDto)] = new(HealthRecordType.ActiveCaloriesBurned, HealthDataType.ActiveCaloriesBurned, Units.Kilocalorie, true, OfEach((sample, sdk) => new ActiveCaloriesBurnedDto
         {
             Id = sample.Id, DataSdk = sdk, DataOrigin = sample.Origin, Timestamp = ToTime(sample.Start),
             Energy = sample.Value,
             Unit = Units.Kilocalorie,
             StartTime = ToTime(sample.Start),
             EndTime = ToTime(sample.End),
-        }),
-        [typeof(HeartRateDto)] = new(HealthRecordType.HeartRate, HealthDataType.HeartRate, Units.BeatsPerMinute, (sample, sdk) => new HeartRateDto
+        })),
+        [typeof(HeartRateDto)] = new(HealthRecordType.HeartRate, HealthDataType.HeartRate, Units.BeatsPerMinute, true, OfEach((sample, sdk) => new HeartRateDto
+        {
+            Id = sample.Id, DataSdk = sdk, DataOrigin = sample.Origin, Timestamp = ToTime(sample.Start),
+            Samples = ToHeartRates(sample),
+            Unit = Units.BeatsPerMinute,
+            StartTime = ToTime(sample.Start),
+            EndTime = ToTime(sample.End),
+        })),
+        [typeof(RestingHeartRateDto)] = new(HealthRecordType.RestingHeartRate, HealthDataType.RestingHeartRate, Units.BeatsPerMinute, true, OfEach((sample, sdk) => new RestingHeartRateDto
         {
             Id = sample.Id, DataSdk = sdk, DataOrigin = sample.Origin, Timestamp = ToTime(sample.Start),
             BeatsPerMinute = sample.Value,
             Unit = Units.BeatsPerMinute,
-        }),
-        [typeof(RestingHeartRateDto)] = new(HealthRecordType.RestingHeartRate, HealthDataType.RestingHeartRate, Units.BeatsPerMinute, (sample, sdk) => new RestingHeartRateDto
-        {
-            Id = sample.Id, DataSdk = sdk, DataOrigin = sample.Origin, Timestamp = ToTime(sample.Start),
-            BeatsPerMinute = sample.Value,
-            Unit = Units.BeatsPerMinute,
-        }),
-        [typeof(HeartRateVariabilityDto)] = new(HealthRecordType.HeartRateVariability, null, null, (sample, sdk) => new HeartRateVariabilityDto
+        })),
+        [typeof(HeartRateVariabilitySdnnDto)] = new(HealthRecordType.HeartRateVariabilitySdnn, HealthDataType.HeartRateVariabilitySdnn, Units.Millisecond, true, OfEach((sample, sdk) => new HeartRateVariabilitySdnnDto
         {
             Id = sample.Id, DataSdk = sdk, DataOrigin = sample.Origin, Timestamp = ToTime(sample.Start),
             Milliseconds = sample.Value,
-        }),
-        [typeof(OxygenSaturationDto)] = new(HealthRecordType.OxygenSaturation, HealthDataType.OxygenSaturation, Units.Percent, (sample, sdk) => new OxygenSaturationDto
+            Unit = Units.Millisecond,
+        })),
+        [typeof(OxygenSaturationDto)] = new(HealthRecordType.OxygenSaturation, HealthDataType.OxygenSaturation, Units.Percent, true, OfEach((sample, sdk) => new OxygenSaturationDto
         {
             Id = sample.Id, DataSdk = sdk, DataOrigin = sample.Origin, Timestamp = ToTime(sample.Start),
             Percentage = sample.Value,
             Unit = Units.Percent,
-        }),
-        [typeof(Vo2MaxDto)] = new(HealthRecordType.Vo2Max, HealthDataType.Vo2Max, Units.Vo2Max, (sample, sdk) => new Vo2MaxDto
+        })),
+        [typeof(Vo2MaxDto)] = new(HealthRecordType.Vo2Max, HealthDataType.Vo2Max, Units.Vo2Max, true, OfEach((sample, sdk) => new Vo2MaxDto
         {
             Id = sample.Id, DataSdk = sdk, DataOrigin = sample.Origin, Timestamp = ToTime(sample.Start),
             Value = sample.Value,
             Unit = Units.Vo2Max,
-        }),
-        [typeof(HydrationDto)] = new(HealthRecordType.Hydration, HealthDataType.Hydration, Units.Liter, (sample, sdk) => new HydrationDto
+        })),
+        [typeof(HydrationDto)] = new(HealthRecordType.Hydration, HealthDataType.Hydration, Units.Liter, true, OfEach((sample, sdk) => new HydrationDto
         {
             Id = sample.Id, DataSdk = sdk, DataOrigin = sample.Origin, Timestamp = ToTime(sample.Start),
             Volume = sample.Value,
             Unit = Units.Liter,
             StartTime = ToTime(sample.Start),
             EndTime = ToTime(sample.End),
-        }),
-        [typeof(SleepDto)] = new(HealthRecordType.Sleep, null, null, (sample, sdk) => new SleepDto
-        {
-            Id = sample.Id, DataSdk = sdk, DataOrigin = sample.Origin, Timestamp = ToTime(sample.Start),
-            Stage = (SleepStage)sample.Kind,
-            StartTime = ToTime(sample.Start),
-            EndTime = ToTime(sample.End),
-        }),
-        [typeof(MindfulSessionDto)] = new(HealthRecordType.MindfulSession, null, null, (sample, sdk) => new MindfulSessionDto
+        })),
+        [typeof(SleepSessionDto)] = new(HealthRecordType.SleepSession, HealthDataType.SleepSession, null, false, ToSleepSessions),
+        [typeof(MindfulnessSessionDto)] = new(HealthRecordType.MindfulnessSession, HealthDataType.MindfulnessSession, null, false, OfEach((sample, sdk) => new MindfulnessSessionDto
         {
             Id = sample.Id, DataSdk = sdk, DataOrigin = sample.Origin, Timestamp = ToTime(sample.Start),
             StartTime = ToTime(sample.Start),
             EndTime = ToTime(sample.End),
-        }),
-        [typeof(StateOfMindDto)] = new(HealthRecordType.StateOfMind, null, null, (sample, sdk) => new StateOfMindDto
+        })),
+        [typeof(StateOfMindDto)] = new(HealthRecordType.StateOfMind, HealthDataType.StateOfMind, null, false, OfEach((sample, sdk) => new StateOfMindDto
         {
             Id = sample.Id, DataSdk = sdk, DataOrigin = sample.Origin, Timestamp = ToTime(sample.Start),
             Kind = (StateOfMindKind)sample.Kind,
             Valence = sample.Value,
             Labels = [.. sample.Labels.Select(label => (StateOfMindLabel)label)],
             Associations = [.. sample.Associations.Select(association => (StateOfMindAssociation)association)],
-        }),
-        [typeof(ActivityRingsDto)] = new(HealthRecordType.ActivityRings, null, null, CreateRings),
+        })),
+        [typeof(ActivityRingsDto)] = new(HealthRecordType.ActivityRings, HealthDataType.ActivityRings, null, false, OfEach(CreateRings)),
     };
 
     private static readonly Dictionary<Type, Writable> WriteTypes = new()
     {
-        [typeof(MindfulSessionWriteData)] = new(HealthRecordType.MindfulSession, item =>
+        [typeof(MindfulnessSessionWriteData)] = new(HealthRecordType.MindfulnessSession, HealthDataType.MindfulnessSession, item =>
         {
-            var session = (MindfulSessionWriteData)item;
-            if (session.EndTime < session.StartTime)
-            {
-                throw new ArgumentException($"The session ends at {session.EndTime:O}, before it starts at {session.StartTime:O}.");
-            }
+            var session = (MindfulnessSessionWriteData)item;
+            EnsureInOrder(session);
 
             return new HealthSample
             {
-                Type = HealthRecordType.MindfulSession, Start = ToSeconds(session.StartTime), End = ToSeconds(session.EndTime),
+                Type = HealthRecordType.MindfulnessSession, Start = ToSeconds(session.StartTime), End = ToSeconds(session.EndTime),
             };
         }),
-        [typeof(HydrationWriteData)] = new(HealthRecordType.Hydration, item =>
+        [typeof(HydrationWriteData)] = new(HealthRecordType.Hydration, HealthDataType.Hydration, item =>
         {
             var hydration = (HydrationWriteData)item;
             if (!(hydration.Volume >= 0) || double.IsInfinity(hydration.Volume))
@@ -119,10 +116,13 @@ internal static class HealthRecordTypes
                 throw new ArgumentException($"{hydration.Volume.ToString(CultureInfo.InvariantCulture)} liters of water can't be saved.");
             }
 
-            var time = ToSeconds(hydration.Timestamp);
-            return new HealthSample { Type = HealthRecordType.Hydration, Start = time, End = time, Value = hydration.Volume };
+            EnsureInOrder(hydration);
+            return new HealthSample
+            {
+                Type = HealthRecordType.Hydration, Start = ToSeconds(hydration.StartTime), End = ToSeconds(hydration.EndTime), Value = hydration.Volume,
+            };
         }),
-        [typeof(StateOfMindWriteData)] = new(HealthRecordType.StateOfMind, item =>
+        [typeof(StateOfMindWriteData)] = new(HealthRecordType.StateOfMind, HealthDataType.StateOfMind, item =>
         {
             var state = (StateOfMindWriteData)item;
             if (!(state.Valence >= -1 && state.Valence <= 1))
@@ -138,7 +138,7 @@ internal static class HealthRecordTypes
                 Associations = [.. state.Associations.Distinct().Select(association => (int)association)],
             };
         }),
-        [typeof(WorkoutEffortWriteData)] = new(HealthRecordType.WorkoutEffort, item =>
+        [typeof(WorkoutEffortWriteData)] = new(HealthRecordType.WorkoutEffort, HealthDataType.WorkoutEffort, item =>
         {
             var effort = (WorkoutEffortWriteData)item;
             if (effort.Score is < 1 or > 10)
@@ -160,9 +160,9 @@ internal static class HealthRecordTypes
     public static Readable GetSummable(Type type)
     {
         var readable = GetReadable(type);
-        return readable.DataType is not null
+        return readable.IsSummable
             ? readable
-            : throw NotSupported(type, "add up", ReadTypes.Where(other => other.Value.DataType is not null).Select(other => other.Key));
+            : throw NotSupported(type, "add up", ReadTypes.Where(other => other.Value.IsSummable).Select(other => other.Key));
     }
 
     public static Writable GetWritable(Type type)
@@ -170,9 +170,19 @@ internal static class HealthRecordTypes
         return WriteTypes.GetValueOrDefault(type) ?? throw NotSupported(type, "save", WriteTypes.Keys);
     }
 
-    public static bool IsWritable(Type type)
+    public static IEnumerable<HealthDataType> DataTypes =>
+        ReadTypes.Values.Select(readable => readable.DataType).Union(WriteTypes.Values.Select(writable => writable.DataType));
+
+    // Null for what an app can't read.
+    public static HealthRecordType? FindReadable(HealthDataType dataType)
     {
-        return WriteTypes.ContainsKey(type);
+        return ReadTypes.Values.FirstOrDefault(readable => readable.DataType == dataType)?.Type;
+    }
+
+    // Null for what an app can't save.
+    public static HealthRecordType? FindWritable(HealthDataType dataType)
+    {
+        return WriteTypes.Values.FirstOrDefault(writable => writable.DataType == dataType)?.Type;
     }
 
     // In the watch's time zone, as an app shows it.
@@ -189,6 +199,59 @@ internal static class HealthRecordTypes
     public static double ToSeconds(DateTimeOffset time)
     {
         return time.ToUnixTimeMilliseconds() / 1000.0;
+    }
+
+    private static Func<IReadOnlyList<HealthSample>, HealthDataSdk, IEnumerable<HealthMetricBase>> OfEach(Func<HealthSample, HealthDataSdk, HealthMetricBase> create)
+    {
+        return (samples, sdk) => samples.Select(sample => create(sample, sdk));
+    }
+
+    private static IReadOnlyList<HeartRateSample> ToHeartRates(HealthSample sample)
+    {
+        return sample.Values is null
+            ? [new HeartRateSample { Timestamp = ToTime(sample.Start), BeatsPerMinute = sample.Value }]
+            : [.. sample.Values.Select(value => new HeartRateSample { Timestamp = ToTime(value.Time), BeatsPerMinute = value.Value })];
+    }
+
+    private static IEnumerable<SleepSessionDto> ToSleepSessions(IReadOnlyList<HealthSample> samples, HealthDataSdk sdk)
+    {
+        return SleepSessions
+            .Group(samples.Select(sample => new SleepSample
+            {
+                Id = sample.Id, Source = sample.Origin, SessionId = sample.SessionId,
+                StartTime = ToTime(sample.Start), EndTime = ToTime(sample.End), Type = ToSleepStageType(sample.Kind),
+            }))
+            .Select(session => new SleepSessionDto
+            {
+                Id = session[0].Id, DataSdk = sdk, DataOrigin = session[0].Source, Timestamp = session[0].StartTime,
+                StartTime = session[0].StartTime,
+                EndTime = session.Max(sample => sample.EndTime),
+                Stages = SleepSessions.ToStages(session),
+            })
+            .OrderBy(session => session.StartTime);
+    }
+
+    // https://developer.apple.com/documentation/healthkit/hkcategoryvaluesleepanalysis
+    private static SleepStageType ToSleepStageType(int sleepAnalysis)
+    {
+        return sleepAnalysis switch
+        {
+            1 => SleepStageType.Sleeping,
+            2 => SleepStageType.Awake,
+            3 => SleepStageType.Light,
+            4 => SleepStageType.Deep,
+            5 => SleepStageType.Rem,
+            // In bed
+            _ => SleepStageType.Unknown,
+        };
+    }
+
+    private static void EnsureInOrder(HealthWriteRangeData item)
+    {
+        if (item.EndTime < item.StartTime)
+        {
+            throw new ArgumentException($"It ends at {item.EndTime:O}, before it starts at {item.StartTime:O}.");
+        }
     }
 
     private static ActivityRingsDto CreateRings(HealthSample sample, HealthDataSdk sdk)

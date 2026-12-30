@@ -1,4 +1,5 @@
 using Kebechet.Types.Health.Enums;
+using Kebechet.Types.Health.Models.Metrics.Write;
 using Watchious.Essentials;
 
 namespace Watchious.Health;

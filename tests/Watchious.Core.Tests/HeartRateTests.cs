@@ -41,9 +41,6 @@ public class HeartRateTests
         health.HeartRate.IsMonitoring.ShouldBeFalse();
         _received.Select(reading => (reading.HeartRate.BeatsPerMinute, reading.IsLive)).ShouldBe([(58, false), (61, true)]);
         _received[0].HeartRate.Timestamp.ShouldBe(recordedAt);
-        _received[0].HeartRate.Unit.ShouldBe(Units.BeatsPerMinute);
-        _received[0].HeartRate.DataSdk.ShouldBe(HealthDataSdk.GoogleHealthServices);
-        _received[0].HeartRate.DataOrigin.ShouldBe("com.kebechet.watch");
     }
 
     [Fact]
@@ -194,8 +191,8 @@ public class HeartRateTests
 
         // Act
         await _backend.HeartRate.SendInBackgroundAsync(
-            new HeartRateSample(52, first, false),
-            new HeartRateSample(54, first.AddMinutes(10), false));
+            new MeasuredHeartRate(52, first, false),
+            new MeasuredHeartRate(54, first.AddMinutes(10), false));
 
         // Assert
         _backend.HeartRate.Calls.ShouldBe(["background"]);
@@ -270,12 +267,12 @@ public class HeartRateTests
 
     private sealed class HeartRateLog
     {
-        public List<IReadOnlyList<HeartRateDto>> Batches { get; } = [];
+        public List<IReadOnlyList<HeartRateSample>> Batches { get; } = [];
     }
 
     private sealed class LoggingHandler(HeartRateLog log) : IHeartRateHandler
     {
-        public Task OnHeartRatesReceivedAsync(IReadOnlyList<HeartRateDto> heartRates, CancellationToken cancellationToken)
+        public Task OnHeartRatesReceivedAsync(IReadOnlyList<HeartRateSample> heartRates, CancellationToken cancellationToken)
         {
             log.Batches.Add(heartRates);
             return Task.CompletedTask;

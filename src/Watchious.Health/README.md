@@ -94,7 +94,7 @@ While a workout runs, `Activity.MetricsReceived` brings everything it has measur
 
 | `WorkoutMetrics` | `WorkoutDto` | |
 |---|---|---|
-| `HeartRate` | `AverageHeartRate`, `MaxHeartRate`, `MinHeartRate` | beats per minute; each single one also comes as a `HeartRateDto` with `Activity.HeartRateReceived` |
+| `HeartRate` | `AverageHeartRate`, `MaxHeartRate`, `MinHeartRate` | beats per minute; each single one also comes as a `HeartRateSample` with `Activity.HeartRateReceived` |
 | `EnergyBurned` | `EnergyBurned` | kilocalories since the start |
 | `Distance` | `Distance` | meters since the start |
 | `Speed`, `PacePerKilometer` | | the current speed in meters per second, and as the time for a kilometer |
@@ -382,7 +382,7 @@ private void OnHeartRate(object? sender, HeartRateReading received)
 }
 ```
 
-A `HeartRateReading` has the `HeartRateDto` and whether it is live:
+A `HeartRateReading` has the `HeartRateSample` (`BeatsPerMinute` and `Timestamp`) and whether it is live:
 
 - **Wear OS** measures it for the app, about once a second, and `IsLive` is true. It stops while the app isn't on the screen, and goes on
   by itself when the user comes back.
@@ -423,7 +423,7 @@ builder.Services.AddHeartRateHandler<HeartRateLog>();
 
 public sealed class HeartRateLog(IHeartRateStorage storage) : IHeartRateHandler
 {
-    public Task OnHeartRatesReceivedAsync(IReadOnlyList<HeartRateDto> heartRates, CancellationToken cancellationToken)
+    public Task OnHeartRatesReceivedAsync(IReadOnlyList<HeartRateSample> heartRates, CancellationToken cancellationToken)
     {
         return storage.AddAsync(heartRates, cancellationToken);
     }
@@ -512,7 +512,12 @@ var today = DateTime.Today;
 var week = HealthTimeRange.FromDateTime(today.AddDays(-6), DateTime.Now);
 
 // One question for all that the page needs. Without it, each method asks for its own type.
-await Health.RequestPermissions([typeof(StepsDto), typeof(SleepDto), typeof(MindfulSessionWriteData)]);
+await Health.RequestPermissions(
+[
+    MetricDtoExtensions.GetRequiredPermission<StepsDto>(),
+    MetricDtoExtensions.GetRequiredPermission<SleepSessionDto>(),
+    MetricDtoExtensions.GetRequiredWritePermission<MindfulnessSessionWriteData>(),
+]);
 
 var steps = await Health.GetAggregatedHealthDataByCalendarPeriod<StepsDto>(week, CalendarUnit.Day, 1, TimeZoneInfo.Local);
 foreach (var day in steps.Buckets)
@@ -521,17 +526,18 @@ foreach (var day in steps.Buckets)
 }
 
 var night = HealthTimeRange.FromDateTime(today.AddHours(-6), DateTime.Now);
-var sleep = await Health.GetHealthData<SleepDto>(night);
-var deep = sleep.Records.Where(part => part.Stage == SleepStage.Deep);
+var sleep = await Health.GetHealthData<SleepSessionDto>(night);
+var deep = sleep.Records.SelectMany(session => session.Stages).Where(stage => stage.Type == SleepStageType.Deep);
 ```
 
 | Type | A record | `GetAggregated…` |
 |---|---|---|
 | `StepsDto`, `ActiveCaloriesBurnedDto`, `HydrationDto` | steps, active energy or water of a time | the sum |
-| `HeartRateDto`, `RestingHeartRateDto`, `OxygenSaturationDto`, `Vo2MaxDto` | one measurement | the average |
-| `HeartRateVariabilityDto` | one measurement, as the SDNN in milliseconds | |
-| `SleepDto` | one phase of a night, with its `Stage` | |
-| `MindfulSessionDto` | one session | |
+| `HeartRateDto` | one measurement, or those of a workout: `Samples` has each | the average |
+| `RestingHeartRateDto`, `OxygenSaturationDto`, `Vo2MaxDto` | one measurement | the average |
+| `HeartRateVariabilitySdnnDto` | one measurement, as the SDNN in milliseconds | the average |
+| `SleepSessionDto` | a night or a nap, with its `Stages` | |
+| `MindfulnessSessionDto` | one session | |
 | `StateOfMindDto` | an emotion or the mood of a day: how pleasant, in which words, and why | |
 | `ActivityRingsDto` | the three rings of a day, with their goals | |
 
@@ -539,9 +545,11 @@ Any other type throws `NotSupportedException`, which names these.
 
 - ⚠️ **Add steps up with `GetAggregatedHealthData`, not with the records.** The watch and the iPhone both record them, and only
   Health's own sum counts each step once.
-- ⚠️ **The watch deletes old records to save space.** `GetEarliestAccessibleDateTime<SleepDto>()` tells from when on the app can
+- ⚠️ **The watch deletes old records to save space.** `GetEarliestAccessibleDateTime<SleepSessionDto>()` tells from when on the app can
   read a type. For a longer history the iPhone app reads its own Health and sends the result.
 - Several apps may have recorded the same night. `DataOrigin` is the app's bundle id.
+- Health has only the phases of a night. The package puts those of one app together, as Kebechet.Maui.Health does on the iPhone: phases
+  with more than an hour between them are two sessions. A session belongs to the time in which it begins, and is always whole.
 - The parts of `…ByInterval` and `…ByCalendarPeriod` begin at midnight in the time zone that you pass. A part without any record
   is missing.
 
@@ -552,14 +560,14 @@ records, as if there were none. `ReadHealthDataError.PermissionDenied` means tha
 ### Saving
 
 ```csharp
-var result = await Health.WriteHealthData(new MindfulSessionWriteData { StartTime = started, EndTime = DateTimeOffset.Now });
+var result = await Health.WriteHealthData(new MindfulnessSessionWriteData { StartTime = started, EndTime = DateTimeOffset.Now });
 if (!result.IsSuccess)
 {
     message = "Not saved in Health.";
 }
 ```
 
-`MindfulSessionWriteData`, `HydrationWriteData` (`Volume` in liters) and `StateOfMindWriteData` can be saved, one or a list.
+`MindfulnessSessionWriteData`, `HydrationWriteData` (`Volume` in liters) and `StateOfMindWriteData` can be saved, one or a list.
 They come to the iPhone's Health app by themselves. When the user refused, the result's error is
 `WriteHealthDataError.PermissionDenied`.
 
@@ -569,15 +577,12 @@ A state of mind has a `Valence` from −1 (very unpleasant) to 1 (very pleasant)
 await Health.WriteHealthData(new StateOfMindWriteData
 {
     Timestamp = DateTimeOffset.Now,
+    Kind = StateOfMindKind.MomentaryEmotion,
     Valence = 0.5,
     Labels = [StateOfMindLabel.Calm],
     Associations = [StateOfMindAssociation.Fitness],
 });
 ```
-
-⚠️ `Kebechet.Types.Health` has no types yet for sleep, mindful sessions, a state of mind, the rings and some others, so they
-come from `Watchious.Health` for now. They will move there (https://github.com/Kebechet/Watchious/issues/394), which changes an
-app's `using`.
 
 ## When a workout ends
 
@@ -682,9 +687,10 @@ watchOS starts the iPhone app in the background and gives it a session of its ow
 ## Permissions
 
 `RequestPermissions` asks for `HealthDataType.ExerciseSession` (workouts, with all that they measure), `HeartRate`,
-`ActiveCaloriesBurned` and `Steps`. Any other type throws `HealthDataTypeNotSupportedException`, in the desktop preview too.
-Workouts are all that it can ask to save, so writing another type is `Unavailable`. Today's totals have
-[a question of their own](#what-the-user-did-today), and so has [what an Apple Watch keeps in Health](#what-an-apple-watch-keeps-in-health).
+`ActiveCaloriesBurned` and `Steps`, and on an Apple Watch also for
+[what the watch keeps in Health](#what-an-apple-watch-keeps-in-health), all in one question. Any other type throws
+`HealthDataTypeNotSupportedException`, in the desktop preview too. What the package can't save, such as steps, is `Unavailable` to write.
+Today's totals have [a question of their own](#what-the-user-did-today).
 
 ```csharp
 var result = await Health.RequestPermissions(
@@ -702,8 +708,8 @@ if (!result.IsSuccess && !result.IsPermissionScreenShown)
 
 | Status | watchOS | Wear OS |
 |---|---|---|
-| `Granted`, `Denied` | whether the app may save workouts | every permission; `Denied` also before the user was asked |
-| `NotDetermined` | the user wasn't asked yet to let the app save workouts | never |
+| `Granted`, `Denied` | whether the app may save it | every permission; `Denied` also before the user was asked |
+| `NotDetermined` | the user wasn't asked yet to let the app save it | never |
 | `Undisclosed` | every read: HealthKit never tells whether an app may read | never |
 
 `OpenPermissionSettings` opens the app's page in the settings of a Wear OS watch. watchOS has no such page that an app can open:

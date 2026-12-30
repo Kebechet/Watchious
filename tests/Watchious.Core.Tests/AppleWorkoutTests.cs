@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Kebechet.Types.Health.Enums;
 using Kebechet.Types.Health.Enums.Errors;
+using Kebechet.Types.Health.Models.Metrics.Write;
 using Shouldly;
 using Watchious.Essentials;
 using Watchious.Health;

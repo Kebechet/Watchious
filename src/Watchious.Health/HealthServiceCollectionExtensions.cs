@@ -248,7 +248,7 @@ internal sealed class UnavailableHealthBackend : IHealthBackend, IHeartRateBacke
     {
     }
 
-    public Task StartAsync(Action<HeartRateSample> received)
+    public Task StartAsync(Action<MeasuredHeartRate> received)
     {
         throw new PlatformNotSupportedException("The heart rate needs a watch's health sensors.");
     }
@@ -258,7 +258,7 @@ internal sealed class UnavailableHealthBackend : IHealthBackend, IHeartRateBacke
         return Task.CompletedTask;
     }
 
-    public Task StartInBackgroundAsync(Func<IReadOnlyList<HeartRateSample>, Task> received)
+    public Task StartInBackgroundAsync(Func<IReadOnlyList<MeasuredHeartRate>, Task> received)
     {
         return Task.CompletedTask;
     }

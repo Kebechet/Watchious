@@ -49,10 +49,10 @@ public sealed class HealthTests(IHealthService health) : IAsyncDisposable
         await AllowAsync();
         var states = new ConcurrentQueue<WorkoutSessionState>();
         var ended = new ConcurrentQueue<WorkoutEndedEventArgs>();
-        var heartRates = new ConcurrentQueue<HeartRateDto>();
+        var heartRates = new ConcurrentQueue<HeartRateSample>();
         void OnStateChanged(object? sender, WorkoutSession session) => states.Enqueue(session.State);
         void OnWorkoutEnded(object? sender, WorkoutEndedEventArgs args) => ended.Enqueue(args);
-        void OnHeartRateReceived(object? sender, HeartRateDto heartRate) => heartRates.Enqueue(heartRate);
+        void OnHeartRateReceived(object? sender, HeartRateSample heartRate) => heartRates.Enqueue(heartRate);
         health.Activity.StateChanged += OnStateChanged;
         health.Activity.WorkoutEnded += OnWorkoutEnded;
         health.Activity.HeartRateReceived += OnHeartRateReceived;
@@ -95,10 +95,10 @@ public sealed class HealthTests(IHealthService health) : IAsyncDisposable
         await AllowAsync();
         var capabilities = await health.Activity.GetCapabilities();
         var ended = new ConcurrentQueue<WorkoutEndedEventArgs>();
-        var heartRates = new ConcurrentQueue<HeartRateDto>();
+        var heartRates = new ConcurrentQueue<HeartRateSample>();
         var reached = new ConcurrentQueue<WorkoutGoalReached>();
         void OnWorkoutEnded(object? sender, WorkoutEndedEventArgs args) => ended.Enqueue(args);
-        void OnHeartRateReceived(object? sender, HeartRateDto heartRate) => heartRates.Enqueue(heartRate);
+        void OnHeartRateReceived(object? sender, HeartRateSample heartRate) => heartRates.Enqueue(heartRate);
         void OnGoalReached(object? sender, WorkoutGoalReached goal) => reached.Enqueue(goal);
         health.Activity.WorkoutEnded += OnWorkoutEnded;
         health.Activity.HeartRateReceived += OnHeartRateReceived;
