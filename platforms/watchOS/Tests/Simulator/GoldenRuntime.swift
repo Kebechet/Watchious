@@ -154,6 +154,27 @@ final class GoldenRuntime: @unchecked Sendable {
             problems.append("There are no golden files in \(Self.argument("golden")).")
         }
 
+        // Experiment: only modal, for as long as asked for.
+        if let modal = files.first(where: { $0.name == "modal" }), let pictures {
+            let end = Date().addingTimeInterval(TimeInterval(Self.argument("minutes")).map { $0 * 60 } ?? 60)
+            let results = URL(filePath: Self.argument("differences"))
+            var rounds = 0
+            var wrong = 0
+            while Date() < end {
+                rounds += 1
+                latePictures = 10
+                pictures.removeResults(of: "modal")
+                if let problem = draw(modal, applyPatches, pictures) {
+                    wrong += 1
+                    problems.append("round \(rounds): \(problem)")
+                    for name in (try? FileManager.default.contentsOfDirectory(atPath: results.path)) ?? [] where name.hasPrefix("modal") {
+                        try? FileManager.default.copyItem(at: results.appending(path: name), to: results.appending(path: "round-\(rounds)-\(name)"))
+                    }
+                }
+            }
+            problems.append("\(rounds) rounds, \(wrong) wrong")
+            return
+        }
         for file in files {
             pictures?.removeResults(of: file.name)
             guard let problem = draw(file, applyPatches, pictures) else {

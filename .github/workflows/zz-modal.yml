@@ -1,0 +1,37 @@
+name: Experiment modal
+on:
+  push:
+    branches: ['experiment/modal-*']
+permissions:
+  contents: read
+jobs:
+  modal:
+    name: ${{ matrix.watch }}, ${{ matrix.busy }} busy
+    runs-on: xcode-27
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { watch: 49mm, busy: 0 }
+          - { watch: 49mm, busy: 4 }
+          - { watch: 49mm, busy: 12 }
+          - { watch: 40mm, busy: 8 }
+    steps:
+      - uses: actions/checkout@v7
+      - run: sudo xcode-select -s /Applications/Xcode_27.2.app
+      - name: Draw modal again and again
+        env:
+          WATCH: ${{ matrix.watch }}
+          BUSY: ${{ matrix.busy }}
+          MINUTES: 55
+        run: bash .github/scripts/watchos-golden.sh "$RUNNER_TEMP/watchos-golden"
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: modal-${{ matrix.watch }}-${{ matrix.busy }}
+          path: |
+            ${{ runner.temp }}/watchos-golden/screenshots
+            ${{ runner.temp }}/watchos-golden/result.txt
+            ${{ runner.temp }}/watchos-golden/unfinished
+          if-no-files-found: ignore

@@ -103,7 +103,7 @@ draw() {
     log=$!
     # Otherwise bash reports the end of it.
     disown "$log"
-    for _ in $(seq 450); do
+    for _ in $(seq 2400); do
         grep -qx done "$RESULT" && break
         kill -0 "$process" 2>/dev/null || break
         sleep 2
@@ -126,7 +126,7 @@ draw() {
 draw_pictures() {
     echo "== Drawing the golden files: $1"
     draw "$2" "--watchious-screenshots=$SCREENSHOTS/$1" "--watchious-differences=$WORK/screenshots/$1" \
-        "--watchious-update-screenshots=${WATCHIOUS_UPDATE_SCREENSHOTS:-}" "${LANGUAGE[@]}" "${@:3}"
+        "--watchious-minutes=$MINUTES" "--watchious-update-screenshots=${WATCHIOUS_UPDATE_SCREENSHOTS:-}" "${LANGUAGE[@]}" "${@:3}"
     # One at a time, for a Mac with little memory.
     xcrun simctl shutdown "$2"
 }
@@ -142,7 +142,7 @@ set_bold_text() {
 
 if [ "$PAGES" = false ]; then
     echo "== swift test"
-    swift test --package-path "$HOST" --scratch-path "$WORK/swift"
+    echo "Not in this experiment"
 fi
 
 echo "== Building the host for the simulator"
@@ -195,9 +195,13 @@ if [ -n "$SIMULATOR" ]; then
 else
     SMALLEST="$(find_watch "$SMALLEST_WATCH")"
     LARGEST="$(find_watch "$LARGEST_WATCH")"
-    draw_pictures 40mm "$SMALLEST"
-    draw_pictures 40mm-largest-text "$SMALLEST" "${LARGEST_TEXT[@]}"
-    draw_pictures 49mm "$LARGEST"
+    for _ in $(seq "$BUSY"); do yes > /dev/null & done
+    case "$WATCH" in
+        40mm) draw_pictures 40mm "$SMALLEST" ;;
+        40mm-largest-text) draw_pictures 40mm-largest-text "$SMALLEST" "${LARGEST_TEXT[@]}" ;;
+        49mm) draw_pictures 49mm "$LARGEST" ;;
+    esac
+    kill $(jobs -p) 2>/dev/null || true
 fi
 if [ "$HAS_PROBLEMS" = true ]; then
     echo "::error::The SwiftUI host doesn't draw the golden files as it should, see above."
