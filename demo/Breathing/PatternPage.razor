@@ -1,8 +1,9 @@
 @page "/pattern/{PatternId}"
 @inject INavigation Navigation
 @inject BreathingSettings Settings
+@inject SessionWatch Watch
 
-@* A List, as a watch's settings are: on watchOS a Picker in a List is a row that opens its choices. *@
+@* A List, as a watch's settings are: a Picker in it is a row that opens its choices. *@
 <List>
     <VStack HorizontalOptions="LayoutOptions.Fill">
         <Label Style="TextStyle.Headline" HorizontalOptions="LayoutOptions.Start">@pattern.Name</Label>
@@ -59,8 +60,15 @@
         Settings.IsHapticsOn = isOn;
     }
 
-    private Task StartAsync()
+    private async Task StartAsync()
     {
-        return Navigation.GoToAsync(Routes.Session(pattern.Id, BreathCounts[SelectedIndex]));
+        // Before the first session, where it's clear what for. The session goes on without the heart rate when the user refuses.
+        if (!Settings.HasAskedForHeartRate)
+        {
+            await Watch.AskForHeartRateAsync();
+            Settings.HasAskedForHeartRate = true;
+        }
+
+        await Navigation.GoToAsync(Routes.Session(pattern.Id, BreathCounts[SelectedIndex]));
     }
 }

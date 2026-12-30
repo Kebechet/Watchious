@@ -10,6 +10,8 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- Always the version of Kebechet.Watchious.Sdk in the app's project. -->
+    <PackageReference Include="Kebechet.Watchious.Testing" Version="0.4.0-preview.1" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.*" />
     <PackageReference Include="xunit.v3" Version="4.*" />
     <PackageReference Include="xunit.runner.visualstudio" Version="4.*" />

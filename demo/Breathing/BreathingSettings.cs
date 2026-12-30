@@ -3,7 +3,7 @@ using Watchious.Essentials;
 namespace Breathing;
 
 // What the app remembers on the watch, in IPreferences: the breaths picked for each pattern, whether to tap the wrist at
-// each step, and the sessions finished so far.
+// each step, whether it has asked for the heart rate, and the sessions finished so far.
 public sealed class BreathingSettings(IPreferences preferences)
 {
     public const int DefaultBreaths = 5;
@@ -15,6 +15,12 @@ public sealed class BreathingSettings(IPreferences preferences)
     {
         get => preferences.Get("haptics", true);
         set => preferences.Set("haptics", value);
+    }
+
+    public bool HasAskedForHeartRate
+    {
+        get => preferences.Get("heart-rate-asked", false);
+        set => preferences.Set("heart-rate-asked", value);
     }
 
     public int FinishedSessions => preferences.Get("sessions", 0);

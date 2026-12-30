@@ -1,129 +1,248 @@
 using System.Reflection;
 using Microsoft.Extensions.DependencyInjection;
+using Watchious.Controls;
 using Watchious.Essentials;
-using Watchious.Navigation;
+using Watchious.Health;
+using Watchious.Testing;
 using Xunit;
 
 namespace Breathing.Tests;
 
 public sealed class BreathingAppTests
 {
-    // Calm breathes in for 5 s, so its glow changes, and a batch goes to the watch, at nearly every 100 ms tick.
-    private const string Calm = "calm";
+    // Calm breathes in for 5 s.
+    private const string Session = "/session/calm/3";
 
     [Fact]
     public async Task FinishedSession_UpdatesTheTotalsOnTheList()
     {
         // Arrange
-        var watch = new FakeWatch();
-        await using var app = await watch.StartAsync();
-        var settings = app.Services.GetRequiredService<BreathingSettings>();
-        var batches = watch.BatchCount;
+        await using var watch = await TestWatch.StartAsync(WatchiousProgram.CreateWatchiousApp);
+        watch.Find<Label>("No sessions yet");
 
         // Act
-        settings.AddFinishedSession(TimeSpan.FromSeconds(50));
-        await SettleAsync();
+        watch.Services.GetRequiredService<BreathingSettings>().AddFinishedSession(TimeSpan.FromSeconds(50));
 
         // Assert
-        Assert.True(watch.BatchCount > batches);
-        Assert.Empty(watch.Errors);
+        await watch.WaitForAsync<Label>("1 session · 50 s", cancellationToken: TestContext.Current.CancellationToken);
     }
 
     [Fact]
     public async Task List_StopsFollowingTheTotals_WhenTheAppEnds()
     {
         // Arrange
-        var watch = new FakeWatch();
-        var app = await watch.StartAsync();
-        var settings = app.Services.GetRequiredService<BreathingSettings>();
-        Assert.True(HasChangedSubscribers(settings));
+        var watch = await TestWatch.StartAsync(WatchiousProgram.CreateWatchiousApp);
+        var settings = watch.Services.GetRequiredService<BreathingSettings>();
+        Assert.True(HasSubscribers(settings, nameof(BreathingSettings.Changed)));
 
         // Act
-        await app.DisposeAsync();
+        await watch.DisposeAsync();
         settings.AddFinishedSession(TimeSpan.FromSeconds(50));
-        await SettleAsync();
 
         // Assert
-        Assert.False(HasChangedSubscribers(settings));
+        Assert.False(HasSubscribers(settings, nameof(BreathingSettings.Changed)));
         Assert.Empty(watch.Errors);
+    }
+
+    [Fact]
+    public async Task Session_StartsFromTheList()
+    {
+        // Arrange
+        await using var watch = await TestWatch.StartAsync(WatchiousProgram.CreateWatchiousApp);
+
+        // Act
+        await StartSessionAsync(watch);
+
+        // Assert
+        watch.Find<Label>("Breathe in");
+        Assert.Contains(HapticFeedback.Start, watch.Haptics);
+        Assert.True(watch.Services.GetRequiredService<BreathingSettings>().HasAskedForHeartRate);
+    }
+
+    [Fact]
+    public async Task Session_CountsItsSecondsDown()
+    {
+        // Arrange
+        await using var watch = await TestWatch.StartAsync(WatchiousProgram.CreateWatchiousApp, new TestWatchOptions { Route = Session });
+        watch.Find<Label>("5");
+
+        // Act and assert
+        await watch.WaitForAsync<Label>("4", cancellationToken: TestContext.Current.CancellationToken);
+        await watch.WaitForAsync<Label>("3", cancellationToken: TestContext.Current.CancellationToken);
     }
 
     [Fact]
     public async Task Session_KeepsTheScreenOnUntilTheUserLeaves()
     {
         // Arrange
-        var watch = new FakeWatch();
-        await using var app = await watch.StartAsync();
-        var navigation = app.Services.GetRequiredService<INavigation>();
+        await using var watch = await TestWatch.StartAsync(WatchiousProgram.CreateWatchiousApp, new TestWatchOptions { Route = Session });
+        var display = watch.Services.GetRequiredService<IDeviceDisplay>();
+        await watch.WaitUntilAsync(() => display.KeepScreenOn, cancellationToken: TestContext.Current.CancellationToken);
 
         // Act
-        await navigation.GoToAsync(Routes.Session(Calm, 3));
-        var isOnDuringSession = watch.DeviceDisplay.KeepScreenOn;
-        await navigation.GoBackAsync();
+        await watch.Find<Button>("End").TapAsync();
 
         // Assert
-        Assert.True(isOnDuringSession);
-        Assert.False(watch.DeviceDisplay.KeepScreenOn);
-        Assert.Contains(HapticFeedback.Start, watch.Haptics.Played);
+        await watch.WaitUntilAsync(() => !display.KeepScreenOn, cancellationToken: TestContext.Current.CancellationToken);
     }
 
     [Fact]
     public async Task Session_WaitsWhileTheAppIsAway_AndGoesOnWhenItIsBack()
     {
         // Arrange
-        var watch = new FakeWatch();
-        await using var app = await watch.StartAsync();
-        await app.Services.GetRequiredService<INavigation>().GoToAsync(Routes.Session(Calm, 3));
-        await SettleAsync();
+        await using var watch = await TestWatch.StartAsync(WatchiousProgram.CreateWatchiousApp, new TestWatchOptions { Route = Session });
+        var display = watch.Services.GetRequiredService<IDeviceDisplay>();
+        await watch.WaitUntilAsync(() => display.KeepScreenOn, cancellationToken: TestContext.Current.CancellationToken);
 
-        // Act and assert: away, the session stops changing and lets the screen go.
-        watch.AppLifecycle.ChangeTo(AppState.Background);
-        await SettleAsync();
-        var batchesWhileAway = watch.BatchCount;
-        await Task.Delay(TimeSpan.FromMilliseconds(600), TestContext.Current.CancellationToken);
-        Assert.Equal(batchesWhileAway, watch.BatchCount);
-        Assert.False(watch.DeviceDisplay.KeepScreenOn);
+        // Act and assert: away, the session stops counting and lets the screen go.
+        watch.Device.AppState = AppState.Background;
+        await watch.WaitUntilAsync(() => !display.KeepScreenOn, cancellationToken: TestContext.Current.CancellationToken);
+        var secondsLeft = SecondsLeft(watch);
+        await Task.Delay(TimeSpan.FromSeconds(1.5), TestContext.Current.CancellationToken);
+        Assert.Equal(secondsLeft, SecondsLeft(watch));
 
         // Back, it keeps the screen on again and goes on.
-        watch.AppLifecycle.ChangeTo(AppState.Active);
-        await Task.Delay(TimeSpan.FromMilliseconds(600), TestContext.Current.CancellationToken);
-        Assert.True(watch.DeviceDisplay.KeepScreenOn);
-        Assert.True(watch.BatchCount > batchesWhileAway);
+        watch.Device.AppState = AppState.Active;
+        await watch.WaitUntilAsync(() => SecondsLeft(watch) < secondsLeft, cancellationToken: TestContext.Current.CancellationToken);
+        Assert.True(display.KeepScreenOn);
+    }
+
+    [Theory]
+    [InlineData(WatchPlatform.WearOS)]
+    [InlineData(WatchPlatform.watchOS)]
+    public async Task Session_ShowsTheHeartRate(WatchPlatform platform)
+    {
+        // Arrange
+        await using var watch = await TestWatch.StartAsync(WatchiousProgram.CreateWatchiousApp, new TestWatchOptions { Platform = platform });
+        watch.Device.HeartRate = 62;
+
+        // Act
+        await StartSessionAsync(watch);
+
+        // Assert
+        await watch.WaitForAsync<Label>("Breath 1 of 3 · 62 bpm", cancellationToken: TestContext.Current.CancellationToken);
+    }
+
+    [Theory]
+    [InlineData(WatchPlatform.WearOS)]
+    [InlineData(WatchPlatform.watchOS)]
+    public async Task Session_RunsWithoutTheHeartRate_WhenTheUserRefuses(WatchPlatform platform)
+    {
+        // Arrange
+        await using var watch = await TestWatch.StartAsync(WatchiousProgram.CreateWatchiousApp, new TestWatchOptions { Platform = platform });
+        watch.Device.PermissionAnswer = PermissionStatus.Denied;
+
+        // Act
+        await StartSessionAsync(watch);
+        await watch.WaitUntilAsync(() => SecondsLeft(watch) < 5, cancellationToken: TestContext.Current.CancellationToken);
+
+        // Assert
+        watch.Find<Label>("Breath 1 of 3");
+        Assert.True(watch.Services.GetRequiredService<IDeviceDisplay>().KeepScreenOn);
         Assert.Empty(watch.Errors);
     }
 
     [Fact]
-    public async Task Session_StopsFollowingTheApp_WhenTheUserLeaves()
+    public async Task Session_IsAWorkoutOnAnAppleWatch_UntilTheUserLeaves()
     {
         // Arrange
-        var watch = new FakeWatch();
-        await using var app = await watch.StartAsync();
-        var navigation = app.Services.GetRequiredService<INavigation>();
-        await navigation.GoToAsync(Routes.Session(Calm, 3));
-        Assert.True(watch.AppLifecycle.HasSubscribers);
+        await using var watch = await TestWatch.StartAsync(
+            WatchiousProgram.CreateWatchiousApp, new TestWatchOptions { Platform = WatchPlatform.watchOS });
+        var health = watch.Services.GetRequiredService<IHealthService>();
 
         // Act
-        await navigation.GoBackAsync();
-        watch.AppLifecycle.ChangeTo(AppState.Background);
-        watch.AppLifecycle.ChangeTo(AppState.Active);
-        await SettleAsync();
+        await StartSessionAsync(watch);
+        var isRunningDuringSession = await health.Activity.IsRunning();
+        var keepsScreenOn = watch.Services.GetRequiredService<IDeviceDisplay>().KeepScreenOn;
+        await watch.Find<Button>("End").TapAsync();
+        await watch.Services.GetRequiredService<SessionWatch>().StopAsync();
+        var isRunningAfterwards = await health.Activity.IsRunning();
 
         // Assert
-        Assert.False(watch.AppLifecycle.HasSubscribers);
-        Assert.False(watch.DeviceDisplay.KeepScreenOn);
+        Assert.True(isRunningDuringSession);
+        Assert.False(keepsScreenOn);
+        Assert.False(isRunningAfterwards);
+        Assert.False(health.HeartRate.IsMonitoring);
+    }
+
+    [Fact]
+    public async Task Start_AsksForTheHeartRate_BeforeTheFirstSessionOnly()
+    {
+        // Arrange: a watch where the user would allow it now, but the app has asked before.
+        await using var watch = await TestWatch.StartAsync(WatchiousProgram.CreateWatchiousApp);
+        watch.Services.GetRequiredService<BreathingSettings>().HasAskedForHeartRate = true;
+        var health = watch.Services.GetRequiredService<IHealthService>();
+
+        // Act
+        await StartSessionAsync(watch);
+        await watch.WaitUntilAsync(() => SecondsLeft(watch) < 5, cancellationToken: TestContext.Current.CancellationToken);
+
+        // Assert
+        watch.Find<Label>("Breath 1 of 3");
+        Assert.False(health.HeartRate.IsMonitoring);
+    }
+
+    [Fact]
+    public async Task Session_StopsListening_WhenTheUserLeaves()
+    {
+        // Arrange
+        await using var watch = await TestWatch.StartAsync(WatchiousProgram.CreateWatchiousApp);
+        await StartSessionAsync(watch);
+        var sessionWatch = watch.Services.GetRequiredService<SessionWatch>();
+        Assert.True(HasSubscribers(sessionWatch, nameof(SessionWatch.HeartRateChanged)));
+
+        // Act
+        await watch.GoBackAsync();
+        watch.Device.AppState = AppState.Background;
+        watch.Device.AppState = AppState.Active;
+
+        // Assert
+        Assert.False(HasSubscribers(sessionWatch, nameof(SessionWatch.HeartRateChanged)));
+        Assert.False(watch.Services.GetRequiredService<IDeviceDisplay>().KeepScreenOn);
         Assert.Empty(watch.Errors);
     }
 
-    // A change outside an event renders through the renderer's dispatcher.
-    private static Task SettleAsync()
+    [Fact]
+    public async Task SessionWatch_IgnoresHeartRates_AfterASession()
     {
-        return Task.Delay(TimeSpan.FromMilliseconds(200), TestContext.Current.CancellationToken);
+        // Arrange
+        await using var watch = await TestWatch.StartAsync(WatchiousProgram.CreateWatchiousApp);
+        await StartSessionAsync(watch);
+        await watch.Find<Button>("End").TapAsync();
+        var sessionWatch = watch.Services.GetRequiredService<SessionWatch>();
+        await sessionWatch.StopAsync();
+        var heartRates = watch.Services.GetRequiredService<IHealthService>().HeartRate;
+        var received = new TaskCompletionSource();
+        void OnHeartRateReceived(object? sender, HeartRateReading reading) => received.TrySetResult();
+
+        // Act: somebody else in the app measures it.
+        heartRates.HeartRateReceived += OnHeartRateReceived;
+        await heartRates.Start();
+        await received.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+        await heartRates.Stop();
+        heartRates.HeartRateReceived -= OnHeartRateReceived;
+
+        // Assert
+        Assert.Null(sessionWatch.HeartRate);
     }
 
-    // BreathingSettings has no use for a subscriber count of its own, so the test reads its event's field.
-    private static bool HasChangedSubscribers(BreathingSettings settings)
+    private static async Task StartSessionAsync(TestWatch watch)
     {
-        var field = typeof(BreathingSettings).GetField(nameof(BreathingSettings.Changed), BindingFlags.Instance | BindingFlags.NonPublic);
-        return field?.GetValue(settings) is not null;
+        await watch.Find<Button>("Calm").TapAsync();
+        await watch.Find<Picker>("Breaths").SelectAsync("3");
+        await watch.Find<Button>("Start · 0:30").TapAsync();
+        await watch.WaitForAsync<Button>("End", cancellationToken: TestContext.Current.CancellationToken);
+    }
+
+    private static int SecondsLeft(TestWatch watch)
+    {
+        return watch.FindAll<Label>().Select(label => int.TryParse(label.Text, out var seconds) ? seconds : 0).Max();
+    }
+
+    // The compiler keeps an event's handlers in a private field of its name.
+    private static bool HasSubscribers(object publisher, string eventName)
+    {
+        var field = publisher.GetType().GetField(eventName, BindingFlags.Instance | BindingFlags.NonPublic)!;
+        return field.GetValue(publisher) is not null;
     }
 }

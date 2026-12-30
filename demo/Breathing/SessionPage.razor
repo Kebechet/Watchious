@@ -3,9 +3,9 @@
 @implements IDisposable
 @inject INavigation Navigation
 @inject IHaptics Haptics
-@inject IDeviceDisplay DeviceDisplay
 @inject IAppLifecycle AppLifecycle
 @inject BreathingSettings Settings
+@inject SessionWatch Watch
 
 @* A page that doesn't scroll centers its content, over a glow that grows as the user breathes in and shrinks as they
    breathe out. *@
@@ -19,8 +19,8 @@
     else
     {
         <Label Style="TextStyle.Headline">@StepText</Label>
-        <Label Style="TextStyle.Title">@moment.SecondsLeft</Label>
-        <Label Style="TextStyle.Caption">Breath @moment.Breath of @session.Breaths</Label>
+        <Label Style="TextStyle.Title" ContentTransition="ContentTransition.NumericText">@moment.SecondsLeft</Label>
+        <Label Style="TextStyle.Caption">Breath @moment.Breath of @session.Breaths@HeartRateText</Label>
         <Button Text="End" OnClick="() => Navigation.GoBackAsync()" />
     }
 </VStack>
@@ -38,9 +38,6 @@
     private readonly System.Diagnostics.Stopwatch clock = new();
     private BreathingSession session = default!;
     private SessionMoment moment;
-    private double glow = -1;
-    private Color? glowColor;
-    private bool keepsScreenOn;
     private bool isPaused;
     private bool isDisposed;
 
@@ -57,34 +54,52 @@
         _ => "Hold",
     };
 
+    private string HeartRateText => Watch.HeartRate is null ? "" : $" · {Watch.HeartRate.Value:F0} bpm";
+
     private string DurationText => $"{(int)session.Duration.TotalMinutes}:{session.Duration.Seconds:00}";
 
     protected override void OnInitialized()
     {
         var pattern = BreathingPattern.Find(PatternId) ?? BreathingPattern.All[0];
         session = new BreathingSession(pattern, Math.Clamp(Breaths, 1, MostBreaths));
+        moment = session.At(TimeSpan.Zero);
+        Background = Glow(OutColor, SmallGlow);
         AppLifecycle.StateChanged += OnAppStateChanged;
-        keepsScreenOn = TryKeepScreenOn(true);
+        Watch.HeartRateChanged += OnHeartRateChanged;
+    }
+
+    // From here on the page is on the watch, where the glow can grow.
+    protected override void OnAfterRender(bool isFirst)
+    {
+        if (!isFirst)
+        {
+            return;
+        }
+
         clock.Start();
-        Show(session.At(TimeSpan.Zero));
+        Breathe(moment.Step);
         Tap(HapticFeedback.Start);
-        _ = RunAsync(stop.Token);
+        _ = ShowErrorAsync(Watch.StartAsync());
+        _ = ShowErrorAsync(RunAsync(stop.Token));
     }
 
     public void Dispose()
     {
         isDisposed = true;
         AppLifecycle.StateChanged -= OnAppStateChanged;
+        Watch.HeartRateChanged -= OnHeartRateChanged;
         stop.Cancel();
         stop.Dispose();
-        if (keepsScreenOn)
-        {
-            TryKeepScreenOn(false);
-        }
+        _ = Watch.StopAsync();
+    }
+
+    private void OnHeartRateChanged(object? sender, EventArgs args)
+    {
+        _ = InvokeAsync(StateHasChanged);
     }
 
     // The session waits while the app is away (the user pressed the crown or a button), and goes on where it was when
-    // they come back. The screen-on session ended when the app left the screen, so it starts again.
+    // they come back. So does what the watch does for it.
     private void OnAppStateChanged(object? sender, AppStateChangedEventArgs args)
     {
         _ = InvokeAsync(() => FollowAppState(args.State));
@@ -101,36 +116,33 @@
         {
             isPaused = true;
             clock.Stop();
-            if (keepsScreenOn)
-            {
-                keepsScreenOn = false;
-                TryKeepScreenOn(false);
-            }
+            _ = ShowErrorAsync(Watch.StopAsync());
         }
         else if (state != AppState.Background && isPaused)
         {
             isPaused = false;
-            keepsScreenOn = TryKeepScreenOn(true);
             clock.Start();
+            _ = ShowErrorAsync(Watch.StartAsync());
         }
     }
 
     private async Task RunAsync(CancellationToken token)
     {
-        // Ten times a second, so that the glow grows and shrinks smoothly.
-        using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(100));
+        while (!moment.IsFinished)
+        {
+            // Until the session's next second, by its own clock: every step begins at one.
+            var untilNextSecond = 1000 - clock.Elapsed.TotalMilliseconds % 1000;
+            await Task.Delay(TimeSpan.FromMilliseconds(Math.Ceiling(untilNextSecond)), token);
+            await InvokeAsync(Tick);
+        }
+    }
+
+    // As any page's error is shown, instead of a session that silently stops.
+    private async Task ShowErrorAsync(Task task)
+    {
         try
         {
-            while (!moment.IsFinished)
-            {
-                var hasTicked = await timer.WaitForNextTickAsync(token);
-                if (!hasTicked)
-                {
-                    return;
-                }
-
-                await InvokeAsync(Tick);
-            }
+            await task;
         }
         catch (OperationCanceledException)
         {
@@ -138,7 +150,6 @@
         }
         catch (Exception exception)
         {
-            // Shown as any page's error is, instead of a session that silently stops.
             await DispatchExceptionAsync(exception);
         }
     }
@@ -152,13 +163,14 @@
         }
 
         var previous = moment;
-        Show(session.At(clock.Elapsed));
+        moment = session.At(clock.Elapsed);
         if (moment.IsFinished)
         {
             Finish();
         }
         else if (moment.StepIndex != previous.StepIndex || moment.Breath != previous.Breath)
         {
+            Breathe(moment.Step);
             Tap(moment.Step.Step switch
             {
                 BreathStep.BreatheIn => HapticFeedback.DirectionUp,
@@ -167,50 +179,27 @@
             });
         }
 
-        // Only the text changes once a second; the glow is the page's Background, which renders on its own.
-        if (moment.SecondsLeft != previous.SecondsLeft || moment.IsFinished)
-        {
-            StateHasChanged();
-        }
+        StateHasChanged();
     }
 
-    private void Show(SessionMoment next)
+    // One change for each step: the watch draws the glow's way there by itself. It rests while the user holds their breath.
+    private void Breathe(PatternStep step)
     {
-        moment = next;
-        if (moment.IsFinished)
+        if (step.Step is BreathStep.BreatheIn or BreathStep.BreatheOut)
         {
-            return;
-        }
-
-        var size = moment.Step.Step switch
-        {
-            BreathStep.BreatheIn => SmallGlow + (LargeGlow - SmallGlow) * moment.StepProgress,
-            BreathStep.HoldIn => LargeGlow,
-            BreathStep.BreatheOut => LargeGlow - (LargeGlow - SmallGlow) * moment.StepProgress,
-            _ => SmallGlow,
-        };
-        var color = moment.Step.Step is BreathStep.BreatheIn or BreathStep.HoldIn ? InColor : OutColor;
-        // A new brush only when the glow visibly changes: each one is sent to the watch.
-        var rounded = Math.Round(size, 2);
-        if (rounded != glow || color != glowColor)
-        {
-            glow = rounded;
-            glowColor = color;
-            Background = Glow(color, glow);
+            BackgroundAnimation = Animation.EaseInOut(step.Seconds);
+            Background = step.Step == BreathStep.BreatheIn ? Glow(InColor, LargeGlow) : Glow(OutColor, SmallGlow);
         }
     }
 
     private void Finish()
     {
         clock.Stop();
+        BackgroundAnimation = Animation.EaseInOut(1);
         Background = Glow(DoneColor, LargeGlow);
         Settings.AddFinishedSession(session.Duration);
         Tap(HapticFeedback.Success);
-        if (keepsScreenOn)
-        {
-            keepsScreenOn = false;
-            TryKeepScreenOn(false);
-        }
+        _ = ShowErrorAsync(Watch.StopAsync());
     }
 
     private static RadialGradientBrush Glow(Color color, double radius)
@@ -223,21 +212,6 @@
         if (Settings.IsHapticsOn)
         {
             Haptics.Play(feedback);
-        }
-    }
-
-    // On watchOS this keeps the app running with the wrist down, in the mindfulness session Info.plist declares; on Wear OS
-    // it keeps the screen on. Where it isn't available, the session still runs while the app is open.
-    private bool TryKeepScreenOn(bool isOn)
-    {
-        try
-        {
-            DeviceDisplay.KeepScreenOn = isOn;
-            return isOn;
-        }
-        catch (FeatureNotSupportedException)
-        {
-            return false;
         }
     }
 }
