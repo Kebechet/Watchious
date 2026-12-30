@@ -179,7 +179,7 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
     // How long Pause and Resume wait for the watch to say that it happened.
     public TimeSpan StateChangeTime { get; set; } = TimeSpan.FromSeconds(10);
 
-    public event EventHandler<HeartRateDto>? HeartRateReceived;
+    public event EventHandler<HeartRateSample>? HeartRateReceived;
 
     public event EventHandler<WorkoutMetrics>? MetricsReceived;
 
@@ -220,11 +220,6 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
         CancellationToken cancellationToken = default)
     {
         return Task.FromResult(_permissions.GetStatuses(permissions));
-    }
-
-    public Task<bool> RequestPermissions(IReadOnlyCollection<Type> dataTypes, CancellationToken cancellationToken = default)
-    {
-        return _records.RequestPermissionsAsync(dataTypes, cancellationToken);
     }
 
     public Task<HealthDataReadResult<TDto>> GetHealthData<TDto>(
@@ -1007,7 +1002,7 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
             }
         }
 
-        _events.Raise(HeartRateReceived, this, HeartRateService.ToDto(_backend, beatsPerMinute, timestamp));
+        _events.Raise(HeartRateReceived, this, new HeartRateSample { Timestamp = timestamp, BeatsPerMinute = beatsPerMinute });
     }
 
     private void OnMetrics(IReadOnlyDictionary<WorkoutMetric, double> values)

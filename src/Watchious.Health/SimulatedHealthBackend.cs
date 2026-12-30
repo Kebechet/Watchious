@@ -61,7 +61,7 @@ internal sealed class SimulatedHealthBackend(ISimulatedWatch watch, IPermissions
 
     public string PlatformName => watch.IsAppleWatch ? "watchOS" : "Wear OS";
 
-    public IReadOnlyCollection<HealthDataType> SupportedDataTypes { get; } = HealthDataTypes.All;
+    public IReadOnlyCollection<HealthDataType> SupportedDataTypes => watch.IsAppleWatch ? HealthDataTypes.WithRecords : HealthDataTypes.All;
 
     public HealthDataSdk DataSdk => watch.IsAppleWatch ? HealthDataSdk.AppleHealthKit : HealthDataSdk.GoogleHealthServices;
 
@@ -93,7 +93,7 @@ internal sealed class SimulatedHealthBackend(ISimulatedWatch watch, IPermissions
             return HealthPermissionStatus.Undisclosed;
         }
 
-        return watch.IsAllowed(ToAccess(permission.HealthDataType)) switch
+        return watch.IsAllowed(ToAccess(permission)) switch
         {
             true => HealthPermissionStatus.Granted,
             null when watch.IsAppleWatch => HealthPermissionStatus.NotDetermined,
@@ -110,7 +110,7 @@ internal sealed class SimulatedHealthBackend(ISimulatedWatch watch, IPermissions
         var asked = permissions
             .SelectMany(permission => permission.HealthDataType == HealthDataType.ExerciseSession
                 ? [WorkoutAccess, HeartRateAccess]
-                : new[] { ToAccess(permission.HealthDataType) })
+                : new[] { ToAccess(permission) })
             .Distinct();
         var isScreenShown = asked.Count(watch.Ask) > 0;
         if (!canRequestBackgroundRead || watch.IsAppleWatch)
@@ -295,7 +295,7 @@ internal sealed class SimulatedHealthBackend(ISimulatedWatch watch, IPermissions
     {
     }
 
-    public Task StartAsync(Action<HeartRateSample> received)
+    public Task StartAsync(Action<MeasuredHeartRate> received)
     {
         // An Apple Watch tells only that the user wasn't asked.
         var isAllowed = watch.IsAllowed(HeartRateAccess);
@@ -325,7 +325,7 @@ internal sealed class SimulatedHealthBackend(ISimulatedWatch watch, IPermissions
         return Task.CompletedTask;
     }
 
-    public Task StartInBackgroundAsync(Func<IReadOnlyList<HeartRateSample>, Task> received)
+    public Task StartInBackgroundAsync(Func<IReadOnlyList<MeasuredHeartRate>, Task> received)
     {
         var isAllowed = watch.IsAllowed(HeartRateAccess) == true && (watch.IsAppleWatch || watch.IsAllowed(BackgroundAccess) == true);
         lock (_lock)
@@ -335,10 +335,10 @@ internal sealed class SimulatedHealthBackend(ISimulatedWatch watch, IPermissions
                 return Task.CompletedTask;
             }
 
-            var samples = new List<HeartRateSample>();
+            var samples = new List<MeasuredHeartRate>();
             _background = watch.Every(BackgroundInterval, () =>
             {
-                samples.Add(new HeartRateSample(watch.ReadUser().HeartRate, watch.Clock.GetUtcNow(), IsLive: false));
+                samples.Add(new MeasuredHeartRate(watch.ReadUser().HeartRate, watch.Clock.GetUtcNow(), IsLive: false));
                 if (samples.Count == BackgroundCount)
                 {
                     _ = received([.. samples]);
@@ -454,7 +454,7 @@ internal sealed class SimulatedHealthBackend(ISimulatedWatch watch, IPermissions
         _lastDistance = user.Distance;
     }
 
-    private void MeasureHeartRate(Action<HeartRateSample> received)
+    private void MeasureHeartRate(Action<MeasuredHeartRate> received)
     {
         var time = watch.Clock.GetUtcNow();
         var isLive = !watch.IsAppleWatch || _workout is not null;
@@ -466,13 +466,20 @@ internal sealed class SimulatedHealthBackend(ISimulatedWatch watch, IPermissions
         _lastRecordTime = time;
         if (watch.IsAllowed(HeartRateAccess) == true)
         {
-            received(new HeartRateSample(watch.ReadUser().HeartRate, time, isLive));
+            received(new MeasuredHeartRate(watch.ReadUser().HeartRate, time, isLive));
         }
     }
 
     // Wear OS has one permission for all but the heart rate.
-    private string ToAccess(HealthDataType dataType)
+    private string ToAccess(HealthPermissionDto permission)
     {
+        var dataType = permission.HealthDataType;
+        var record = permission.PermissionType == PermissionType.Write ? HealthRecordTypes.FindWritable(dataType) : null;
+        if (record is not null)
+        {
+            return SimulatedHealthRecords.ToWriteAccess(record.Value);
+        }
+
         if (dataType == HealthDataType.HeartRate)
         {
             return HeartRateAccess;

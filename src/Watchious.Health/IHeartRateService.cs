@@ -43,7 +43,7 @@ public interface IHeartRateService
 /// <param name="IsLive">
 /// The watch measured it just now, for this app. Otherwise it is one that the watch recorded on its own.
 /// </param>
-public sealed record HeartRateReading(HeartRateDto HeartRate, bool IsLive);
+public sealed record HeartRateReading(HeartRateSample HeartRate, bool IsLive);
 
 /// <summary>
 /// The heart rates that the watch measures through the day, also when the watch started the app only for them.
@@ -65,5 +65,5 @@ public interface IHeartRateHandler
     /// <param name="heartRates">The heart rates, the oldest first.</param>
     /// <param name="cancellationToken">The watch wants the app to stop.</param>
     /// <returns>A task that ends with the app's work.</returns>
-    Task OnHeartRatesReceivedAsync(IReadOnlyList<HeartRateDto> heartRates, CancellationToken cancellationToken);
+    Task OnHeartRatesReceivedAsync(IReadOnlyList<HeartRateSample> heartRates, CancellationToken cancellationToken);
 }

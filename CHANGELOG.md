@@ -20,7 +20,8 @@ The build stops at each of the changed names, so change the version first and th
 | `<Apple.Gauge ... />` | `<Gauge ... />`, with the same parameters. It shows on Wear OS too (https://github.com/Kebechet/Watchious/issues/73) |
 | `MainActivity` overrides `CreateWatchiousApp()` | Delete the method. `WatchiousProgram.CreateWatchiousApp` makes the app, as on an Apple Watch, or the method that `WatchiousAppFactory` in the project names (https://github.com/Kebechet/Watchious/issues/71) |
 | `Health.RequestPermissions(permissions, token)` | `Health.RequestPermissions(permissions, cancellationToken: token)` (https://github.com/Kebechet/Watchious/issues/136) |
-| The result's `DeniedPermissions` had the platform's names | It has the permissions themselves (`Kebechet.Types.Health` 7, https://github.com/Kebechet/Watchious/issues/134) |
+| The result's `DeniedPermissions` had the platform's names | It has the permissions themselves (https://github.com/Kebechet/Watchious/issues/134) |
+| `Activity.HeartRateReceived` gives a `HeartRateDto` | It gives a `HeartRateSample`, with the same `BeatsPerMinute` and `Timestamp`. In `Kebechet.Types.Health` 8, which the package has now, a `HeartRateDto` is a stored record with several of them (https://github.com/Kebechet/Watchious/issues/394) |
 | An own `INavigation`, `ITheme`, `IBattery`, `IDeviceDisplay`, `IDeviceInfo`, `IGeolocation`, `ILocalNotifications`, `IAmbientMode`, `IAppInfo`, `IFileSystem`, `IPedometer`, `IPhoneMessaging`, `IHealthService` or `IHealthWorkoutService` | They have new members. For a test's fakes, use [`Kebechet.Watchious.Testing`](https://github.com/Kebechet/Watchious#testing-an-app), which has them all (https://github.com/Kebechet/Watchious/issues/104) |
 | `WatchiousAllowUntestedIOSSdk` in the project | Delete it. An untested .NET for iOS only gives a warning now (https://github.com/Kebechet/Watchious/issues/70) |
 

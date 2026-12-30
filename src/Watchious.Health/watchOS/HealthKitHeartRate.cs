@@ -13,8 +13,8 @@ internal sealed partial class HealthKitHeartRate : IHeartRateBackend
 
     private readonly Func<Action<long>, Task<int>> _run;
     private readonly ILogger _logger;
-    private volatile Action<HeartRateSample>? _received;
-    private volatile Func<IReadOnlyList<HeartRateSample>, Task>? _receivedInBackground;
+    private volatile Action<MeasuredHeartRate>? _received;
+    private volatile Func<IReadOnlyList<MeasuredHeartRate>, Task>? _receivedInBackground;
 
     public unsafe HealthKitHeartRate(Func<Action<long>, Task<int>> run, ILogger logger)
     {
@@ -24,7 +24,7 @@ internal sealed partial class HealthKitHeartRate : IHeartRateBackend
         SetCallbacks(&OnHeartRates, &OnBackgroundHeartRates);
     }
 
-    public async Task StartAsync(Action<HeartRateSample> received)
+    public async Task StartAsync(Action<MeasuredHeartRate> received)
     {
         _received = received;
         try
@@ -44,7 +44,7 @@ internal sealed partial class HealthKitHeartRate : IHeartRateBackend
         return _run(Stop);
     }
 
-    public async Task StartInBackgroundAsync(Func<IReadOnlyList<HeartRateSample>, Task> received)
+    public async Task StartInBackgroundAsync(Func<IReadOnlyList<MeasuredHeartRate>, Task> received)
     {
         _receivedInBackground = received;
         try
@@ -62,19 +62,19 @@ internal sealed partial class HealthKitHeartRate : IHeartRateBackend
     }
 
     // Numbers in pairs: the beats per minute, and when in seconds since 1970.
-    private static unsafe List<HeartRateSample> Decode(double* numbers, int count, bool isLive)
+    private static unsafe List<MeasuredHeartRate> Decode(double* numbers, int count, bool isLive)
     {
-        var samples = new List<HeartRateSample>(count / 2);
+        var samples = new List<MeasuredHeartRate>(count / 2);
         for (var i = 0; i + 1 < count; i += 2)
         {
-            samples.Add(new HeartRateSample(numbers[i], DateTimeOffset.FromUnixTimeMilliseconds((long)(numbers[i + 1] * 1000)), isLive));
+            samples.Add(new MeasuredHeartRate(numbers[i], DateTimeOffset.FromUnixTimeMilliseconds((long)(numbers[i + 1] * 1000)), isLive));
         }
 
         return samples;
     }
 
     // watchOS may suspend the app once the host knows that the work is done, so that comes last, whatever happens.
-    private async Task HandleAsync(long token, List<HeartRateSample> samples)
+    private async Task HandleAsync(long token, List<MeasuredHeartRate> samples)
     {
         try
         {

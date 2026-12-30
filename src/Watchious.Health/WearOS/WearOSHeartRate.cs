@@ -9,7 +9,7 @@ internal sealed class WearOSHeartRate : IHeartRateBackend
 {
     private readonly WatchiousHeartRate _heartRate = new(Application.Context);
 
-    public async Task StartAsync(Action<HeartRateSample> received)
+    public async Task StartAsync(Action<MeasuredHeartRate> received)
     {
         if (!WearOSHealthBackend.IsGranted(WearOSHealthBackend.HeartRatePermission))
         {
@@ -32,7 +32,7 @@ internal sealed class WearOSHeartRate : IHeartRateBackend
         return WearOSHealthBackend.Run(_heartRate.Stop);
     }
 
-    public Task StartInBackgroundAsync(Func<IReadOnlyList<HeartRateSample>, Task> received)
+    public Task StartInBackgroundAsync(Func<IReadOnlyList<MeasuredHeartRate>, Task> received)
     {
         if (!_heartRate.IsBackgroundDeclared)
         {
@@ -48,14 +48,14 @@ internal sealed class WearOSHeartRate : IHeartRateBackend
             : Task.CompletedTask;
     }
 
-    private static List<HeartRateSample> ToSamples(double[] beatsPerMinute, long[] epochMilliseconds, bool isLive)
+    private static List<MeasuredHeartRate> ToSamples(double[] beatsPerMinute, long[] epochMilliseconds, bool isLive)
     {
         return [.. beatsPerMinute.Zip(
             epochMilliseconds,
-            (value, time) => new HeartRateSample(value, DateTimeOffset.FromUnixTimeMilliseconds(time), isLive))];
+            (value, time) => new MeasuredHeartRate(value, DateTimeOffset.FromUnixTimeMilliseconds(time), isLive))];
     }
 
-    private sealed class Listener(Action<HeartRateSample> received) : Java.Lang.Object, WatchiousHeartRate.IListener
+    private sealed class Listener(Action<MeasuredHeartRate> received) : Java.Lang.Object, WatchiousHeartRate.IListener
     {
         public void OnHeartRates(double[] beatsPerMinute, long[] epochMilliseconds)
         {
@@ -66,7 +66,7 @@ internal sealed class WearOSHeartRate : IHeartRateBackend
         }
     }
 
-    private sealed class BackgroundListener(Func<IReadOnlyList<HeartRateSample>, Task> received)
+    private sealed class BackgroundListener(Func<IReadOnlyList<MeasuredHeartRate>, Task> received)
         : Java.Lang.Object, WatchiousHeartRate.IBackgroundListener
     {
         public void OnHeartRates(double[] beatsPerMinute, long[] epochMilliseconds, Java.Lang.IRunnable onHandled)
@@ -74,7 +74,7 @@ internal sealed class WearOSHeartRate : IHeartRateBackend
             _ = HandleAsync(ToSamples(beatsPerMinute, epochMilliseconds, isLive: false), onHandled);
         }
 
-        private async Task HandleAsync(List<HeartRateSample> samples, Java.Lang.IRunnable onHandled)
+        private async Task HandleAsync(List<MeasuredHeartRate> samples, Java.Lang.IRunnable onHandled)
         {
             try
             {

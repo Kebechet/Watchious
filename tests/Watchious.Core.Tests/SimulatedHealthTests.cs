@@ -1,7 +1,9 @@
 using Kebechet.Types.Health.Enums;
 using Kebechet.Types.Health.Enums.Errors;
+using Kebechet.Types.Health.Extensions;
 using Kebechet.Types.Health.Models;
 using Kebechet.Types.Health.Models.Metrics;
+using Kebechet.Types.Health.Models.Metrics.Write;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Shouldly;
@@ -420,7 +422,7 @@ public sealed class SimulatedHealthTests : IDisposable
             LastWeek, CalendarUnit.Day, 1, TimeZoneInfo.Local, cancellationToken: cancellationToken);
         var samples = await health.GetHealthData<StepsDto>(LastWeek, cancellationToken: cancellationToken);
         var rings = await health.GetHealthData<ActivityRingsDto>(LastWeek, cancellationToken: cancellationToken);
-        var nights = await health.GetHealthData<SleepDto>(LastWeek, cancellationToken: cancellationToken);
+        var nights = await health.GetHealthData<SleepSessionDto>(LastWeek, cancellationToken: cancellationToken);
         await health.Today.RequestPermission([DailyTotal.Steps], cancellationToken);
         var today = await health.Today.Get([DailyTotal.Steps]);
 
@@ -430,7 +432,8 @@ public sealed class SimulatedHealthTests : IDisposable
         days.Buckets[^1].Value.ShouldBe(today.Steps!.Value);
         rings.Records.Count.ShouldBe(8);
         rings.Records[^1].Day.ShouldBe(today.Day);
-        nights.Records.ShouldContain(sleep => sleep.Stage == SleepStage.Deep);
+        nights.Records.Count.ShouldBe(7);
+        nights.Records.ShouldAllBe(night => night.Stages.Any(stage => stage.Type == SleepStageType.Deep));
     }
 
     [Fact]
@@ -440,12 +443,12 @@ public sealed class SimulatedHealthTests : IDisposable
         var health = CreateHealth(CreateWatch(nameof(PreviewPlatform.watchOS), new()));
         var cancellationToken = TestContext.Current.CancellationToken;
         var now = _clock.GetUtcNow();
-        var session = new MindfulSessionWriteData { StartTime = now.AddMinutes(-1), EndTime = now };
+        var session = new MindfulnessSessionWriteData { StartTime = now.AddMinutes(-1), EndTime = now };
 
         // Act
-        var before = await health.GetHealthData<MindfulSessionDto>(LastWeek, cancellationToken: cancellationToken);
+        var before = await health.GetHealthData<MindfulnessSessionDto>(LastWeek, cancellationToken: cancellationToken);
         var saved = await health.WriteHealthData(session, cancellationToken: cancellationToken);
-        var after = await health.GetHealthData<MindfulSessionDto>(LastWeek, cancellationToken: cancellationToken);
+        var after = await health.GetHealthData<MindfulnessSessionDto>(LastWeek, cancellationToken: cancellationToken);
 
         // Assert
         before.Records.ShouldBeEmpty();
@@ -465,12 +468,41 @@ public sealed class SimulatedHealthTests : IDisposable
         // Act
         var read = await health.GetHealthData<HeartRateDto>(LastWeek, cancellationToken: cancellationToken);
         var saved = await health.WriteHealthData(
-            new HydrationWriteData { Timestamp = _clock.GetUtcNow(), Volume = 0.25 }, cancellationToken: cancellationToken);
+            new HydrationWriteData { StartTime = _clock.GetUtcNow(), EndTime = _clock.GetUtcNow(), Volume = 0.25 }, cancellationToken: cancellationToken);
 
         // Assert
         read.IsSuccess.ShouldBeTrue();
         read.Records.ShouldBeEmpty();
         saved.Error.ShouldBe(WriteHealthDataError.PermissionDenied);
+    }
+
+    // One question for all that a page needs, after which nothing asks again.
+    [Fact]
+    public async Task Records_AfterOneQuestionForAll_NeedNoOther()
+    {
+        // Arrange
+        var health = CreateHealth(CreateWatch(nameof(PreviewPlatform.watchOS), new()));
+        var cancellationToken = TestContext.Current.CancellationToken;
+        HealthPermissionDto[] permissions =
+        [
+            MetricDtoExtensions.GetRequiredPermission<SleepSessionDto>(), MetricDtoExtensions.GetRequiredWritePermission<MindfulnessSessionWriteData>(),
+        ];
+        var before = await health.GetPermissionStatuses(permissions, cancellationToken);
+
+        // Act
+        var first = await health.RequestPermissions(permissions, cancellationToken: cancellationToken);
+        var second = await health.RequestPermissions(permissions, cancellationToken: cancellationToken);
+        var nights = await health.GetHealthData<SleepSessionDto>(LastWeek, shouldCheckPermissions: false, cancellationToken);
+        var saved = await health.WriteHealthData(
+            new MindfulnessSessionWriteData { StartTime = _clock.GetUtcNow(), EndTime = _clock.GetUtcNow() }, shouldCheckPermissions: false, cancellationToken);
+
+        // Assert
+        before.Select(status => status.Status).ShouldBe([HealthPermissionStatus.Undisclosed, HealthPermissionStatus.NotDetermined]);
+        (first.IsSuccess, first.IsPermissionScreenShown).ShouldBe((true, true));
+        first.PermissionStatuses.Select(status => status.Status).ShouldBe([HealthPermissionStatus.Undisclosed, HealthPermissionStatus.Granted]);
+        second.IsPermissionScreenShown.ShouldBeFalse();
+        nights.Records.ShouldNotBeEmpty();
+        saved.IsSuccess.ShouldBeTrue();
     }
 
     [Fact]
@@ -657,9 +689,9 @@ public sealed class SimulatedHealthTests : IDisposable
 
     private sealed class HeartRateLog : IHeartRateHandler
     {
-        public TaskCompletionSource<IReadOnlyList<HeartRateDto>> Received { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource<IReadOnlyList<HeartRateSample>> Received { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-        public Task OnHeartRatesReceivedAsync(IReadOnlyList<HeartRateDto> heartRates, CancellationToken cancellationToken)
+        public Task OnHeartRatesReceivedAsync(IReadOnlyList<HeartRateSample> heartRates, CancellationToken cancellationToken)
         {
             Received.TrySetResult(heartRates);
             return Task.CompletedTask;

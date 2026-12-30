@@ -1,4 +1,5 @@
 using System.Globalization;
+using Kebechet.Types.Health.Enums;
 using Watchious.Essentials;
 
 namespace Watchious.Health;
@@ -23,7 +24,7 @@ internal sealed class SimulatedHealthRecords(ISimulatedWatch watch, string? appI
         IReadOnlyCollection<HealthRecordType> write,
         CancellationToken cancellationToken)
     {
-        foreach (var access in read.Select(ToReadAccess).Concat(write.Select(ToWriteAccess)))
+        foreach (var access in read.Select(type => type.ToString()).Concat(write.Select(ToWriteAccess)))
         {
             watch.Ask(access);
         }
@@ -31,9 +32,14 @@ internal sealed class SimulatedHealthRecords(ISimulatedWatch watch, string? appI
         return Task.CompletedTask;
     }
 
-    public bool MaySave(HealthRecordType type)
+    public HealthPermissionStatus GetSaveStatus(HealthRecordType type)
     {
-        return watch.IsAllowed(ToWriteAccess(type)) == true;
+        return watch.IsAllowed(ToWriteAccess(type)) switch
+        {
+            true => HealthPermissionStatus.Granted,
+            false => HealthPermissionStatus.Denied,
+            null => HealthPermissionStatus.NotDetermined,
+        };
     }
 
     public Task<IReadOnlyList<HealthSample>> ReadAsync(HealthRecordType type, DateTimeOffset start, DateTimeOffset end)
@@ -45,7 +51,7 @@ internal sealed class SimulatedHealthRecords(ISimulatedWatch watch, string? appI
     {
         var samples = GetSamples(type, start, end);
         var sums = new List<HealthSum>();
-        var isSum = type is HealthRecordType.Steps or HealthRecordType.ActiveEnergy or HealthRecordType.Hydration;
+        var isSum = type is HealthRecordType.Steps or HealthRecordType.ActiveCaloriesBurned or HealthRecordType.Hydration;
         for (var partStart = start; partStart < end; partStart = GetPartEnd(partStart, end, step))
         {
             var partEnd = GetPartEnd(partStart, end, step);
@@ -101,7 +107,7 @@ internal sealed class SimulatedHealthRecords(ISimulatedWatch watch, string? appI
 
     private List<HealthSample> GetSamples(HealthRecordType type, DateTimeOffset start, DateTimeOffset end)
     {
-        var isAllowed = watch.IsAllowed(ToReadAccess(type));
+        var isAllowed = watch.IsAllowed(type.ToString());
         if (isAllowed is null)
         {
             throw new PermissionException($"The app hasn't asked the user for {type}.");
@@ -148,11 +154,11 @@ internal sealed class SimulatedHealthRecords(ISimulatedWatch watch, string? appI
         var steps = isToday ? SimulatedDailyTotals.GetSteps(watch) : 4_000 + Math.Round(share * 8_000);
         switch (type)
         {
-            case HealthRecordType.Steps or HealthRecordType.ActiveEnergy when isToday:
+            case HealthRecordType.Steps or HealthRecordType.ActiveCaloriesBurned when isToday:
                 yield return Create(type, midnight, now - midnight, type == HealthRecordType.Steps ? steps : steps * SimulatedDailyTotals.StepEnergy);
                 break;
 
-            case HealthRecordType.Steps or HealthRecordType.ActiveEnergy:
+            case HealthRecordType.Steps or HealthRecordType.ActiveCaloriesBurned:
                 const int walkingHours = 12;
                 for (var hour = 0; hour < walkingHours; hour++)
                 {
@@ -176,7 +182,7 @@ internal sealed class SimulatedHealthRecords(ISimulatedWatch watch, string? appI
                 yield return Create(type, midnight.AddHours(7), TimeSpan.Zero, Math.Round(56 + share * 6));
                 break;
 
-            case HealthRecordType.HeartRateVariability:
+            case HealthRecordType.HeartRateVariabilitySdnn:
                 for (var hour = 3; hour < 24; hour += 6)
                 {
                     yield return Create(type, midnight.AddHours(hour), TimeSpan.FromMinutes(1), Math.Round(35 + random.NextDouble() * 40));
@@ -196,7 +202,7 @@ internal sealed class SimulatedHealthRecords(ISimulatedWatch watch, string? appI
                 yield return Create(type, midnight.AddHours(18), TimeSpan.Zero, Math.Round(40 + share * 2, 1));
                 break;
 
-            case HealthRecordType.Sleep:
+            case HealthRecordType.SleepSession:
                 foreach (var sample in CreateNight(midnight, share))
                 {
                     yield return sample;
@@ -219,16 +225,15 @@ internal sealed class SimulatedHealthRecords(ISimulatedWatch watch, string? appI
     // The night that ends on this day.
     private static IEnumerable<HealthSample> CreateNight(DateTimeOffset midnight, double share)
     {
-        (SleepStage Stage, int Minutes)[] cycle =
-        [
-            (SleepStage.Core, 25), (SleepStage.Deep, 25), (SleepStage.Core, 20), (SleepStage.Rem, 20), (SleepStage.Awake, 2),
-        ];
+        // HealthKit's numbers.
+        const int awake = 2, core = 3, deep = 4, rem = 5;
+        (int Stage, int Minutes)[] cycle = [(core, 25), (deep, 25), (core, 20), (rem, 20), (awake, 2)];
         var time = midnight.AddMinutes(-45 + share * 90);
         for (var cycleNumber = 0; cycleNumber < 5; cycleNumber++)
         {
             foreach (var (stage, minutes) in cycle)
             {
-                yield return Create(HealthRecordType.Sleep, time, TimeSpan.FromMinutes(minutes), 0) with { Kind = (int)stage };
+                yield return Create(HealthRecordType.SleepSession, time, TimeSpan.FromMinutes(minutes), 0) with { Kind = stage };
                 time = time.AddMinutes(minutes);
             }
         }
@@ -247,13 +252,8 @@ internal sealed class SimulatedHealthRecords(ISimulatedWatch watch, string? appI
         };
     }
 
-    // By the names that IHealthService.RequestPermissions and Today.RequestPermission use for the same.
-    private static string ToReadAccess(HealthRecordType type)
-    {
-        return type == HealthRecordType.ActiveEnergy ? nameof(Kebechet.Types.Health.Enums.HealthDataType.ActiveCaloriesBurned) : type.ToString();
-    }
-
-    private static string ToWriteAccess(HealthRecordType type)
+    // To read, it is the type's own name, which IHealthService.RequestPermissions and Today.RequestPermission use too.
+    internal static string ToWriteAccess(HealthRecordType type)
     {
         return $"Save{type}";
     }
