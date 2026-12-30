@@ -22,7 +22,7 @@ start="$(grep -n '^ \* The native host (a framework built with BuildAppleNativeH
 #define XAMARIN_LAUNCH_TIME_PRINT(x)
 #define XamarinLaunchModeHost ((enum XamarinLaunchMode) 2)
 static const char *xamarin_host_initialization_error = NULL;
-void xamarin_initialize_cocoa_threads (void *callback);
+extern "C" void xamarin_initialize_cocoa_threads (void *callback);
 @interface XamarinGCSupport : NSObject
 @end
 PRELUDE
@@ -34,7 +34,7 @@ for native in "$DOTNET_ROOT"/packs/Microsoft.iOS.Runtime.*-arm64.net*/*/runtimes
         */ios-arm64/*) sdk=iphoneos; target=arm64-apple-ios17.0 ;;
         *) continue ;;
     esac
-    xcrun --sdk "$sdk" clang -target "$target" -O2 -fno-objc-arc -I "$native" -I "$WORK" -c "$WORK/host.m" -o "$WORK/dotnet-host.o"
+    xcrun --sdk "$sdk" clang++ -x objective-c++ -std=c++14 -target "$target" -O2 -fno-objc-arc -I "$native" -I "$WORK" -c "$WORK/host.m" -o "$WORK/dotnet-host.o"
     for library in "$native"/libxamarin-dotnet-nativeaot*.a; do
         xcrun ar -r "$library" "$WORK/dotnet-host.o"
         xcrun ranlib "$library" 2> /dev/null
