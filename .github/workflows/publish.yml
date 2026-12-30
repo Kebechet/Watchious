@@ -155,14 +155,15 @@ jobs:
           name: packages
           path: packages
 
-      - name: Check that these are the 21 packages
+      - name: Check that these are the packages of the list
         run: |
           set -euo pipefail
           for package in $PACKAGES; do
             test -f "packages/Kebechet.Watchious.$package.$VERSION.nupkg" || { echo "::error::No Kebechet.Watchious.$package.$VERSION.nupkg."; exit 1; }
           done
           count="$(find packages -name '*.nupkg' | wc -l)"
-          [ "$count" -eq 21 ] || { echo "::error::Expected 21 packages, found $count."; exit 1; }
+          expected="$(wc -w <<< "$PACKAGES")"
+          [ "$count" -eq "$expected" ] || { echo "::error::Expected $expected packages, found $count."; exit 1; }
 
       # Directly before the push: the API key it returns is valid for 1 hour. The nuget.org policy names this file,
       # publish.yml, so the login must stay in this workflow, not in the reusable one.
