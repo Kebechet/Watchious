@@ -3872,11 +3872,6 @@ builder.AddAppIntent<StartRun>("start_run"); // Kebechet.Watchious.AppIntents: w
   `Environment.GetCommandLineArgs()`, so the sample reads them from `NSProcessInfo`).
   Messages, answers and the application context go both ways between a Galaxy Watch7 and a Pixel 6, and between an
   Apple Watch SE 3 and an iPhone SE.
-  ⚠️ **On iOS, don't await the plugin's `SendMessageAsync` yet.** In 0.6.5 it completes only when sending fails, so
-  for a delivered message the `await` never returns
-  (https://github.com/Clinical-Support-Systems/Plugin.Maui.WearableMessaging/issues/5, fixed in
-  https://github.com/Clinical-Support-Systems/Plugin.Maui.WearableMessaging/pull/6). The phone sample doesn't await it
-  on iOS until a release has that fix.
 - **`Kebechet.Watchious.Health`** does what a watch does with health data: permissions, live workouts with heart
   rate, calories, distance, pace, route, laps and goals, a workout live on the iPhone, the heart rate without a workout, today's steps, and on an Apple Watch
   what it keeps in Health (the last days' steps, sleep, rings, mindful sessions...), with

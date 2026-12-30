@@ -163,27 +163,8 @@ public sealed class MainPage : ContentPage
 
     private async Task SendAsync(Dictionary<string, string> message, string name)
     {
-        var sending = _messaging.SendMessageAsync(message);
-        if (OperatingSystem.IsIOS())
-        {
-            // Temporary workaround: on iOS, Plugin.Maui.WearableMessaging 0.6.5 completes this task only when sending
-            // fails, so awaiting a delivered message never returns. Await it again, as on Android, once the package
-            // contains https://github.com/Clinical-Support-Systems/Plugin.Maui.WearableMessaging/pull/6
-            // (https://github.com/Kebechet/Watchious/issues/34).
-            _ = sending.ContinueWith(LogFailedSend, TaskContinuationOptions.OnlyOnFaulted);
-        }
-        else
-        {
-            await sending;
-        }
-
+        await _messaging.SendMessageAsync(message);
         Log($"Sent {name}");
-    }
-
-    private void LogFailedSend(Task sending)
-    {
-        var exception = sending.Exception?.GetBaseException();
-        Log($"{exception?.GetType().Name}: {exception?.Message}");
     }
 
     private async Task AskAsync()

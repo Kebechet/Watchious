@@ -24,7 +24,7 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />
-    <PackageReference Include="Plugin.Maui.WearableMessaging" Version="0.6.5" />
+    <PackageReference Include="Plugin.Maui.WearableMessaging" Version="0.6.6" />
     <!-- For the watch's workouts: their types, and Health Connect. -->
     <PackageReference Include="Kebechet.Maui.Health" Version="7.0.3" />
   </ItemGroup>
