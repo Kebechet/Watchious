@@ -29,4 +29,8 @@
     </ItemGroup>
   </Target>
 
+  <!-- dotnet run calls this before it starts the app. .NET for iOS 27.3 and later install the app here, with a tool that knows only
+       iPhones and iPads ("Invalid device type: Watch"). The command that starts a watch app also installs it. -->
+  <Target Name="DeployToDevice" />
+
 </Project>
