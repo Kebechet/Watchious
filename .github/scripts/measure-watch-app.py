@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """Measures the Counter sample in the watchOS simulator that is open, and prints one number.
 
-measure-watch-app.py start  <Release build of the app>   seconds from the start of the process to its first screen
+measure-watch-app.py start  <Release build of the app>   the time from the start of the process to its first screen, as a multiple of
+                                                         a plain SwiftUI app's (.github/start-reference)
 measure-watch-app.py memory <Debug build of the app>     MB after taps and pages, by the launch arguments that only a Debug build has,
                                                          with the freed memory that the app keeps for reuse
 
-The time is the median of several starts, which the app itself marks in the log (platforms/watchOS/Host/AppStart.swift).
+The time is the median of several starts, which the app itself marks in the log (platforms/watchOS/Host/AppStart.swift). CI's
+slowest machine takes nearly three times as long as its fastest one, and both apps with it.
 """
 
 import json
@@ -15,7 +17,11 @@ import re
 import statistics
 import subprocess
 import sys
+import tempfile
 import time
+
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+REFERENCE_ID = "com.kebechet.watchious.start-reference"
 
 STARTS = 10
 # Starts whose first screen the log doesn't show, which a busy machine has now and then.
@@ -46,22 +52,48 @@ def wait_for_first_screen(bundle_id, process):
     return None
 
 
+def build_reference(folder):
+    app = pathlib.Path(folder) / "StartReference.app"
+    app.mkdir()
+    (app / "Info.plist").write_bytes(plistlib.dumps({
+        "CFBundleExecutable": "StartReference",
+        "CFBundleIdentifier": REFERENCE_ID,
+        "CFBundleName": "StartReference",
+        "CFBundlePackageType": "APPL",
+        "CFBundleShortVersionString": "1.0",
+        "CFBundleSupportedPlatforms": ["WatchSimulator"],
+        "CFBundleVersion": "1",
+        "MinimumOSVersion": "27.0",
+        "UIDeviceFamily": [4],
+        "WKApplication": True,
+        "WKWatchOnly": True,
+    }))
+    subprocess.run(["xcrun", "--sdk", "watchsimulator", "swiftc", "-target", "arm64-apple-watchos27.0-simulator", "-parse-as-library", "-O",
+                    ROOT / "platforms/watchOS/Host/AppStart.swift", ROOT / ".github/start-reference/StartReference.swift",
+                    "-o", app / "StartReference"], check=True, stdout=sys.stderr)
+    subprocess.run(["codesign", "--force", "--sign", "-", app], check=True, stdout=sys.stderr)
+    return str(app)
+
+
 def measure_start(bundle_id):
-    times = []
+    with tempfile.TemporaryDirectory() as folder:
+        simctl("install", "booted", build_reference(folder))
+    times = {bundle_id: [], REFERENCE_ID: []}
     unmarked = 0
-    while len(times) < STARTS:
-        process = int(launch(bundle_id))
-        milliseconds = wait_for_first_screen(bundle_id, process)
+    while len(times[REFERENCE_ID]) < STARTS:
+        measured = bundle_id if len(times[bundle_id]) == len(times[REFERENCE_ID]) else REFERENCE_ID
+        process = int(launch(measured))
+        milliseconds = wait_for_first_screen(measured, process)
         if milliseconds is not None:
-            times.append(milliseconds)
+            times[measured].append(milliseconds)
             continue
         unmarked += 1
-        print(f"::warning::A start of {bundle_id} didn't mark its first screen within 20 seconds. The end of its log:", file=sys.stderr)
+        print(f"::warning::A start of {measured} didn't mark its first screen within 20 seconds. The end of its log:", file=sys.stderr)
         print("\n".join(show_log("--style", "compact", "--predicate", f"processIdentifier == {process}")[-40:]), file=sys.stderr)
         if unmarked > UNMARKED_STARTS:
             sys.exit(f"{unmarked} starts didn't mark their first screen.")
     print(f"Starts in ms: {times}", file=sys.stderr)
-    return f"{statistics.median(times) / 1000:.2f}"
+    return f"{statistics.median(times[bundle_id]) / statistics.median(times[REFERENCE_ID]):.2f}"
 
 
 def measure_memory(bundle_id):

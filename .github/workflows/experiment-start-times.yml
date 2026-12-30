@@ -12,11 +12,11 @@ jobs:
   starts:
     name: Starts on machine ${{ matrix.machine }}
     runs-on: xcode-27
-    timeout-minutes: 180
+    timeout-minutes: 150
     strategy:
       fail-fast: false
       matrix:
-        machine: [1, 2]
+        machine: [1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -31,41 +31,33 @@ jobs:
           echo "DOTNET_ROOT=$RUNNER_TEMP/dotnet" >> "$GITHUB_ENV"
           echo "$RUNNER_TEMP/dotnet" >> "$GITHUB_PATH"
           "$RUNNER_TEMP/dotnet/dotnet" workload install ios android --version 10.0.404
-      - name: Build a minimal app without one of the suspects each
+      - name: Build the sample of two commits
         run: |
           set -euo pipefail
-          build() {
-              checkout="$1"; app_name="$2"
-              mkdir -p "$RUNNER_TEMP/apps/$app_name"
-              (cd "$checkout" && dotnet build samples/Minimal/Minimal.csproj -p:Buttons=45 -c Release -nologo -v:q)
-              cp -R "$checkout"/samples/Minimal/bin/Release/net10.0-watchos/iossimulator-arm64/*.app "$RUNNER_TEMP/apps/$app_name/"
-              app="$(echo "$RUNNER_TEMP/apps/$app_name"/*.app)"
-              executable="$app/$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$app/Info.plist")"
-              echo "SIZE $app_name executable $(stat -f %z "$executable") bytes, $(otool -L "$executable" | grep -c compatibility) libraries"
-              otool -L "$executable" | awk '/compatibility/ {print "LIB '"$app_name"' " $1}'
-              xcrun dyld_info -linked_dylibs "$executable" | grep AuthenticationServices | sed "s/^/LINK $app_name /" || true
-          }
-          for pair in pr495:c0517dd7; do
-              checkout="$RUNNER_TEMP/${pair%%:*}"
+          for pair in pr344:168bf1d2 pr495:c0517dd7; do
+              name="${pair%%:*}"
+              checkout="$RUNNER_TEMP/$name"
               git worktree add --detach "$checkout" "${pair#*:}"
-              cp -R .github/minimal "$checkout/samples/Minimal"
-          done
-          for variant in base no-sign-in delayed delayed-not-loaded; do
-              git -C "$RUNNER_TEMP/pr495" checkout -q -- platforms src
-              python3 .github/scripts/experiment-start-variant.py "$RUNNER_TEMP/pr495" "$variant"
-              python3 .github/scripts/experiment-start-marks.py "$RUNNER_TEMP/pr495"
-              build "$RUNNER_TEMP/pr495" "$variant"
+              (cd "$checkout" && dotnet build samples/Watchious.Samples.Counter.App/Watchious.Samples.Counter.App.csproj -f net10.0-watchos -c Release -nologo -v:q)
+              mkdir -p "$RUNNER_TEMP/apps/$name"
+              cp -R "$checkout"/samples/Watchious.Samples.Counter.App/bin/Release/net10.0-watchos/iossimulator-arm64/*.app "$RUNNER_TEMP/apps/$name/"
           done
           dotnet build-server shutdown > /dev/null
-      - name: Start them in turns
-        run: python3 .github/scripts/experiment-start-times.py "$RUNNER_TEMP/apps"
-      - name: Open the sign-in page
+      - name: Open the simulator
         run: |
-          mkdir -p "$RUNNER_TEMP/sign-in"
-          for variant in base delayed delayed-not-loaded; do cp -R "$RUNNER_TEMP/apps/$variant" "$RUNNER_TEMP/sign-in/"; done
-          python3 .github/scripts/experiment-sign-in.py "$RUNNER_TEMP/sign-in" "$RUNNER_TEMP/pictures"
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: sign-in-${{ matrix.machine }}
-          path: ${{ runner.temp }}/pictures
+          set -euo pipefail
+          watch="$(xcrun simctl list devices available -j | python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; print(next(w["udid"] for r in sorted(d, reverse=True) if "watchOS" in r for w in d[r]))')"
+          xcrun simctl boot "$watch"
+          xcrun simctl bootstatus "$watch" -b
+          sleep 60
+          xcrun simctl list devices booted
+      - name: Measure them several times
+        run: |
+          set -euo pipefail
+          for turn in 1 2 3; do
+              for name in pr344 pr495; do
+                  ratio="$(python3 .github/scripts/measure-watch-app.py start "$RUNNER_TEMP/apps/$name"/*.app 2> "$RUNNER_TEMP/log.txt")" || { cat "$RUNNER_TEMP/log.txt"; exit 1; }
+                  cat "$RUNNER_TEMP/log.txt"
+                  echo "RATIO $turn $name $ratio"
+              done
+          done
