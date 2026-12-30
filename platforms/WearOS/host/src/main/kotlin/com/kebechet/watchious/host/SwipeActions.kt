@@ -188,7 +188,7 @@ private fun Modifier.revealedBySwipe(state: RevealState): Modifier {
                 state.dispatchRawDelta(change.positionChange().x * direction)
                 change.consume()
             }
-            val speed = if (isLetGo) velocity.calculateVelocity().x * direction else 0f
+            val speed = if (isLetGo) velocityOfLiftedFinger(velocity).x * direction else 0f
             scope.launch { state.settle(flingBehavior, speed) }
         }
     }

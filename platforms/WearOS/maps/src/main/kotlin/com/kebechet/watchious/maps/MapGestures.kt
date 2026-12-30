@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.pointer.PointerInputScope
+import androidx.compose.ui.input.pointer.changedToUp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.input.pointer.util.VelocityTracker
@@ -134,8 +135,11 @@ private suspend fun PointerInputScope.detectMoves(
                     touch().onMove((pan.x / density).toDouble(), (pan.y / density).toDouble())
                 }
                 event.changes.forEach { change ->
-                    if (change.positionChanged()) {
+                    // The lifted finger too: only that tells how long it had rested before.
+                    if (change.positionChanged() || change.changedToUp()) {
                         velocity.addPointerInputChange(change)
+                    }
+                    if (change.positionChanged()) {
                         change.consume()
                     }
                 }

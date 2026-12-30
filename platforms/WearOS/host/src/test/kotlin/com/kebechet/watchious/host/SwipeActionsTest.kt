@@ -130,6 +130,18 @@ internal class SwipeActionsTest {
     }
 
     @Test
+    fun fingerThatRestedBeforeItIsLifted_opensOnlyARowThatIsHalfOpen() {
+        show(row("Milk", right = listOf(delete())))
+
+        swipeLeftAndRest("Milk", steps = 6)
+        assertInTheMiddle("Milk")
+
+        swipeLeftAndRest("Milk", steps = 14)
+        compose.onNodeWithContentDescription("Delete").assertIsDisplayed()
+        assertSent()
+    }
+
+    @Test
     fun onlyVisibleActions_areThere() {
         val delete = delete()
         val view = row("Milk", right = listOf(delete, done()))
@@ -276,6 +288,16 @@ internal class SwipeActionsTest {
 
     private fun swipeLeft(text: String, distance: Float) {
         compose.onNodeWithText(text).performTouchInput { swipe(Offset(right - 20f, centerY), Offset(right - 20f - distance, centerY), durationMillis = 600) }
+        compose.waitForIdle()
+    }
+
+    private fun swipeLeftAndRest(text: String, steps: Int) {
+        compose.onNodeWithText(text).performTouchInput {
+            down(Offset(right - 20f, centerY))
+            repeat(steps) { moveBy(Offset(-12f, 0f), delayMillis = 10) }
+            advanceEventTime(300)
+            up()
+        }
         compose.waitForIdle()
     }
 
