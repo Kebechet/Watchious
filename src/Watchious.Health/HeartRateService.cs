@@ -1,4 +1,3 @@
-using Kebechet.Types.Health.Constants;
 using Kebechet.Types.Health.Models.Metrics;
 using Microsoft.Extensions.DependencyInjection;
 using Watchious.Essentials;
@@ -9,16 +8,16 @@ namespace Watchious.Health;
 internal interface IHeartRateBackend
 {
     // Throws as IHeartRateService.Start does. The readings come on any thread.
-    Task StartAsync(Action<HeartRateSample> received);
+    Task StartAsync(Action<MeasuredHeartRate> received);
 
     Task StopAsync();
 
     // Until the watch says otherwise, also after the app is gone. The watch may stop the app once received completes. Does nothing
     // while the user hasn't allowed it, and throws InvalidOperationException, with what to add, when the project doesn't declare it.
-    Task StartInBackgroundAsync(Func<IReadOnlyList<HeartRateSample>, Task> received);
+    Task StartInBackgroundAsync(Func<IReadOnlyList<MeasuredHeartRate>, Task> received);
 }
 
-internal readonly record struct HeartRateSample(double BeatsPerMinute, DateTimeOffset Time, bool IsLive);
+internal readonly record struct MeasuredHeartRate(double BeatsPerMinute, DateTimeOffset Time, bool IsLive);
 
 internal sealed class HeartRateService : IHeartRateService, IDisposable
 {
@@ -69,17 +68,17 @@ internal sealed class HeartRateService : IHeartRateService, IDisposable
         _monitor.Dispose();
     }
 
-    private void OnReceived(HeartRateSample sample)
+    private void OnReceived(MeasuredHeartRate measured)
     {
         if (_monitor.IsOn)
         {
-            _events.Raise(HeartRateReceived, this, new HeartRateReading(ToDto(_backend, sample.BeatsPerMinute, sample.Time), sample.IsLive));
+            _events.Raise(HeartRateReceived, this, new HeartRateReading(ToSample(measured), measured.IsLive));
         }
     }
 
-    private Task OnReceivedInBackgroundAsync(IReadOnlyList<HeartRateSample> samples)
+    private Task OnReceivedInBackgroundAsync(IReadOnlyList<MeasuredHeartRate> measured)
     {
-        IReadOnlyList<HeartRateDto> heartRates = [.. samples.Select(sample => ToDto(_backend, sample.BeatsPerMinute, sample.Time))];
+        IReadOnlyList<HeartRateSample> heartRates = [.. measured.Select(ToSample)];
         return _events.RunHandlersAsync<IHeartRateHandler>(
             _services,
             HandlerTime,
@@ -87,16 +86,8 @@ internal sealed class HeartRateService : IHeartRateService, IDisposable
             (handler, cancellationToken) => handler.OnHeartRatesReceivedAsync(heartRates, cancellationToken));
     }
 
-    public static HeartRateDto ToDto(IHealthBackend backend, double beatsPerMinute, DateTimeOffset time)
+    private static HeartRateSample ToSample(MeasuredHeartRate measured)
     {
-        return new HeartRateDto
-        {
-            Id = Guid.NewGuid().ToString(),
-            DataSdk = backend.DataSdk,
-            DataOrigin = backend.DataOrigin,
-            Timestamp = time,
-            BeatsPerMinute = beatsPerMinute,
-            Unit = Units.BeatsPerMinute,
-        };
+        return new HeartRateSample { Timestamp = measured.Time, BeatsPerMinute = measured.BeatsPerMinute };
     }
 }

@@ -40,7 +40,7 @@ internal sealed partial class HealthKitBackend : IHealthBackend, IDisposable
 
     public string PlatformName => "watchOS";
 
-    public IReadOnlyCollection<HealthDataType> SupportedDataTypes { get; } = HealthDataTypes.All;
+    public IReadOnlyCollection<HealthDataType> SupportedDataTypes { get; } = HealthDataTypes.WithRecords;
 
     public HealthDataSdk DataSdk => HealthDataSdk.AppleHealthKit;
 
@@ -64,7 +64,7 @@ internal sealed partial class HealthKitBackend : IHealthBackend, IDisposable
 
     public Action<WorkoutEndReason, DateTimeOffset>? WorkoutEnded { get; set; }
 
-    // HealthKit never tells an app whether it may read, only whether the app may save workouts, which starting one needs.
+    // HealthKit never tells an app whether it may read, only whether it may save.
     public HealthPermissionStatus GetPermissionStatus(HealthPermissionDto permission)
     {
         if (permission.PermissionType == PermissionType.Read)
@@ -72,8 +72,14 @@ internal sealed partial class HealthKitBackend : IHealthBackend, IDisposable
             return HealthPermissionStatus.Undisclosed;
         }
 
+        var record = HealthRecordTypes.FindWritable(permission.HealthDataType);
+        return record is null ? ToStatus(GetWorkoutSharingStatus()) : Records!.GetSaveStatus(record.Value);
+    }
+
+    internal static HealthPermissionStatus ToStatus(int authorizationStatus)
+    {
         // HKAuthorizationStatus
-        return GetWorkoutSharingStatus() switch
+        return authorizationStatus switch
         {
             0 => HealthPermissionStatus.NotDetermined,
             2 => HealthPermissionStatus.Granted,
@@ -86,15 +92,28 @@ internal sealed partial class HealthKitBackend : IHealthBackend, IDisposable
         bool canRequestBackgroundRead,
         CancellationToken cancellationToken)
     {
-        var read = permissions.Aggregate(HealthKitTypes.None, (types, permission) => types | ToReadTypes(permission.HealthDataType));
+        var ofWorkouts = permissions.Where(permission => HealthDataTypes.All.Contains(permission.HealthDataType));
+        var read = ofWorkouts.Aggregate(HealthKitTypes.None, (types, permission) => types | ToReadTypes(permission.HealthDataType));
         var share = permissions.Any(permission => permission.HealthDataType == HealthDataType.ExerciseSession) ? HealthKitTypes.Workouts : HealthKitTypes.None;
-        var isScreenShown = await RunAsync(token => RequestAuthorization(read, share, token)).WaitAsync(cancellationToken);
+        var readRecords = HealthKitRecords.ToBits(FindRecords(permissions, PermissionType.Read, HealthRecordTypes.FindReadable));
+        var shareRecords = HealthKitRecords.ToBits(FindRecords(permissions, PermissionType.Write, HealthRecordTypes.FindWritable));
+        // One question for all of them.
+        var isScreenShown = await RunAsync(token => RequestAuthorization(read, share, readRecords, shareRecords, token)).WaitAsync(cancellationToken);
         return new PermissionAnswer(isScreenShown != 0);
+    }
+
+    private static IEnumerable<HealthRecordType> FindRecords(
+        IEnumerable<HealthPermissionDto> permissions, PermissionType access, Func<HealthDataType, HealthRecordType?> find)
+    {
+        return permissions
+            .Where(permission => permission.PermissionType == access)
+            .Select(permission => find(permission.HealthDataType))
+            .OfType<HealthRecordType>();
     }
 
     private Task AskToReadAsync(HealthKitTypes types, CancellationToken cancellationToken)
     {
-        return RunAsync(token => RequestAuthorization(types, HealthKitTypes.None, token)).WaitAsync(cancellationToken);
+        return RunAsync(token => RequestAuthorization(types, HealthKitTypes.None, 0, 0, token)).WaitAsync(cancellationToken);
     }
 
     public void EnsureBackgroundReadDeclared()
@@ -448,8 +467,9 @@ internal sealed partial class HealthKitBackend : IHealthBackend, IDisposable
     [LibraryImport("__Internal", EntryPoint = "watchious_health_workout_sharing_status")]
     private static partial int GetWorkoutSharingStatus();
 
+    // The records are 1 << a HealthRecordType.
     [LibraryImport("__Internal", EntryPoint = "watchious_health_request_authorization")]
-    private static partial void RequestAuthorization(HealthKitTypes read, HealthKitTypes share, long token);
+    private static partial void RequestAuthorization(HealthKitTypes read, HealthKitTypes share, int readRecords, int shareRecords, long token);
 
     // The marshaller frees the strdup'd copy: Marshal.FreeCoTaskMem is free() on Apple platforms.
     [LibraryImport("__Internal", EntryPoint = "watchious_health_bundle_identifier", StringMarshalling = StringMarshalling.Utf8)]

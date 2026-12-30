@@ -59,7 +59,7 @@ internal sealed class FakeHealthBackend : IHealthBackend
 
     public string PlatformName => "Wear OS";
 
-    public IReadOnlyCollection<HealthDataType> SupportedDataTypes { get; } = HealthDataTypes.All;
+    public IReadOnlyCollection<HealthDataType> SupportedDataTypes => Records is null ? HealthDataTypes.All : HealthDataTypes.WithRecords;
 
     public HealthDataSdk DataSdk => HealthDataSdk.GoogleHealthServices;
 

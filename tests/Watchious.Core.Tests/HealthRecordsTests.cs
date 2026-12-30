@@ -1,8 +1,10 @@
 using System.Text.Json;
 using Kebechet.Types.Health.Enums;
 using Kebechet.Types.Health.Enums.Errors;
+using Kebechet.Types.Health.Extensions;
 using Kebechet.Types.Health.Models;
 using Kebechet.Types.Health.Models.Metrics;
+using Kebechet.Types.Health.Models.Metrics.Write;
 using Shouldly;
 using Watchious.Essentials;
 using Watchious.Health;
@@ -15,6 +17,8 @@ public class HealthRecordsTests
 {
     private static readonly DateTimeOffset Start = new(2026, 12, 20, 14, 30, 0, TimeSpan.Zero);
     private static readonly HealthTimeRange Range = new() { StartTime = Start, EndTime = Start.AddDays(3) };
+
+    private static readonly HealthPermissionDto ReadSleep = MetricDtoExtensions.GetRequiredPermission<SleepSessionDto>();
 
     private readonly FakeRecordsBackend _records = new();
 
@@ -34,7 +38,7 @@ public class HealthRecordsTests
         await Should.ThrowAsync<FeatureNotSupportedException>(
             () => health.GetAggregatedHealthDataByCalendarPeriod<StepsDto>(Range, CalendarUnit.Day, 1, TimeZoneInfo.Utc, cancellationToken: cancellationToken));
         await Should.ThrowAsync<FeatureNotSupportedException>(() => health.WriteHealthData(Water(1), cancellationToken: cancellationToken));
-        await Should.ThrowAsync<FeatureNotSupportedException>(() => health.RequestPermissions([typeof(StepsDto)], cancellationToken));
+        await Should.ThrowAsync<HealthDataTypeNotSupportedException>(() => health.RequestPermissions([ReadSleep], cancellationToken: cancellationToken));
         await Should.ThrowAsync<FeatureNotSupportedException>(() => health.GetEarliestAccessibleDateTime<StepsDto>());
     }
 
@@ -47,14 +51,14 @@ public class HealthRecordsTests
 
         // Act
         var read = await Should.ThrowAsync<NotSupportedException>(() => health.GetHealthData<WeightDto>(Range, cancellationToken: cancellationToken));
-        var sum = await Should.ThrowAsync<NotSupportedException>(() => health.GetAggregatedHealthData<SleepDto>(Range, cancellationToken: cancellationToken));
+        var sum = await Should.ThrowAsync<NotSupportedException>(() => health.GetAggregatedHealthData<SleepSessionDto>(Range, cancellationToken: cancellationToken));
 
         // Assert
         read.Message.ShouldContain("can't read WeightDto");
-        read.Message.ShouldContain("SleepDto");
-        sum.Message.ShouldContain("can't add up SleepDto");
+        read.Message.ShouldContain("SleepSessionDto");
+        sum.Message.ShouldContain("can't add up SleepSessionDto");
         sum.Message.ShouldContain("StepsDto");
-        sum.Message.ShouldNotContain("MindfulSessionDto");
+        sum.Message.ShouldNotContain("MindfulnessSessionDto");
         _records.Calls.ShouldBeEmpty();
     }
 
@@ -65,25 +69,100 @@ public class HealthRecordsTests
         using var health = CreateHealth();
         _records.Samples =
         [
-            new HealthSample
-            {
-                Type = HealthRecordType.Sleep, Id = "night", Start = Start.ToUnixTimeSeconds(), End = Start.AddMinutes(25).ToUnixTimeSeconds(),
-                Kind = 4, Origin = "com.apple.health",
-            },
+            new HealthSample { Type = HealthRecordType.OxygenSaturation, Id = "1", Start = Start.ToUnixTimeSeconds(), End = Start.ToUnixTimeSeconds(), Value = 97, Origin = "com.apple.health" },
         ];
 
         // Act
-        var result = await health.GetHealthData<SleepDto>(Range, cancellationToken: TestContext.Current.CancellationToken);
+        var result = await health.GetHealthData<OxygenSaturationDto>(Range, cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
-        var sleep = result.Records.ShouldHaveSingleItem();
-        sleep.Id.ShouldBe("night");
-        sleep.Stage.ShouldBe(SleepStage.Deep);
-        sleep.StartTime.ShouldBe(Start);
-        sleep.EndTime.ShouldBe(Start.AddMinutes(25));
-        sleep.DataOrigin.ShouldBe("com.apple.health");
-        _records.Calls.ShouldBe(["ask to read Sleep", "read Sleep"]);
+        var oxygen = result.Records.ShouldHaveSingleItem();
+        oxygen.Id.ShouldBe("1");
+        oxygen.Percentage.ShouldBe(97);
+        oxygen.Timestamp.ShouldBe(Start);
+        oxygen.DataOrigin.ShouldBe("com.apple.health");
+        _records.Calls.ShouldBe(["ask to read OxygenSaturation", "read OxygenSaturation"]);
+        (_records.LastStart, _records.LastEnd).ShouldBe((Range.StartTime, Range.EndTime));
+    }
+
+    // HealthKit's numbers: 0 in bed, 2 awake, 3 core, 4 deep.
+    [Fact]
+    public async Task GetHealthData_OfSleep_PutsThePhasesOfANightTogether()
+    {
+        // Arrange
+        using var health = CreateHealth();
+        _records.Samples = [Phase("bed", 0, 100, 0), Phase("a", 10, 40, 3), Phase("b", 40, 70, 4), Phase("c", 70, 75, 2), Phase("nap", 600, 620, 1)];
+
+        // Act
+        var result = await health.GetHealthData<SleepSessionDto>(Range, cancellationToken: TestContext.Current.CancellationToken);
+
+        // Assert
+        result.Records.Select(session => session.Id).ShouldBe(["bed", "nap"]);
+        var night = result.Records[0];
+        (night.StartTime, night.EndTime, night.DataOrigin).ShouldBe((Start, Start.AddMinutes(100), "com.apple.health"));
+        night.Stages.Select(stage => stage.Type).ShouldBe(
+            [SleepStageType.Unknown, SleepStageType.Light, SleepStageType.Deep, SleepStageType.Awake, SleepStageType.Unknown]);
+        result.Records[1].Stages.ShouldHaveSingleItem().Type.ShouldBe(SleepStageType.Sleeping);
+    }
+
+    // The phases before and after the time are read too: without them half of a night would look like a whole one.
+    [Fact]
+    public async Task GetHealthData_OfSleep_HasTheWholeNightsThatBeginInTheTime()
+    {
+        // Arrange
+        using var health = CreateHealth();
+        var minutes = (int)(Range.EndTime - Range.StartTime).TotalMinutes;
+        _records.Samples =
+        [
+            Phase("before", -30, -1, 3), Phase("still before", 0, 60, 4),
+            Phase("last", minutes - 1, minutes + 30, 3), Phase("still the last", minutes + 30, minutes + 60, 4),
+            Phase("after", minutes + 600, minutes + 660, 3),
+        ];
+
+        // Act
+        var result = await health.GetHealthData<SleepSessionDto>(Range, cancellationToken: TestContext.Current.CancellationToken);
+
+        // Assert
+        var night = result.Records.ShouldHaveSingleItem();
+        (night.Id, night.EndTime).ShouldBe(("last", Range.EndTime.AddMinutes(60)));
+        (_records.LastStart, _records.LastEnd).ShouldBe((Range.StartTime.AddDays(-1), Range.EndTime.AddDays(1)));
+    }
+
+    // Kebechet.Maui.Health on the iPhone names the session in each phase that it saves.
+    [Fact]
+    public async Task GetHealthData_OfSleepFromThePhone_KeepsItsSessionsApart()
+    {
+        // Arrange
+        using var health = CreateHealth();
+        _records.Samples = [Phase("a", 0, 20, 1) with { SessionId = "1" }, Phase("b", 25, 40, 1) with { SessionId = "2" }];
+
+        // Act
+        var result = await health.GetHealthData<SleepSessionDto>(Range, cancellationToken: TestContext.Current.CancellationToken);
+
+        // Assert
+        result.Records.Select(session => session.Id).ShouldBe(["a", "b"]);
+    }
+
+    [Fact]
+    public async Task GetHealthData_OfHeartRates_HasEachOfASampleWithSeveral()
+    {
+        // Arrange
+        using var health = CreateHealth();
+        var start = Start.ToUnixTimeSeconds();
+        var single = new HealthSample { Type = HealthRecordType.HeartRate, Id = "single", Start = start, End = start, Value = 60 };
+        _records.Samples =
+        [
+            single, single with { Id = "workout", End = start + 10, Value = 125, Values = [new HealthValue(start, 120), new HealthValue(start + 10, 130)] },
+        ];
+
+        // Act
+        var result = await health.GetHealthData<HeartRateDto>(Range, cancellationToken: TestContext.Current.CancellationToken);
+
+        // Assert
+        result.Records[0].Samples.Select(sample => (sample.BeatsPerMinute, sample.Timestamp)).ShouldBe([(60, Start)]);
+        result.Records[1].Samples.Select(sample => (sample.BeatsPerMinute, sample.Timestamp)).ShouldBe([(120, Start), (130, Start.AddSeconds(10))]);
+        result.Records[1].EndTime.ShouldBe(Start.AddSeconds(10));
     }
 
     [Theory]
@@ -91,12 +170,12 @@ public class HealthRecordsTests
     [InlineData(typeof(ActiveCaloriesBurnedDto))]
     [InlineData(typeof(HeartRateDto))]
     [InlineData(typeof(RestingHeartRateDto))]
-    [InlineData(typeof(HeartRateVariabilityDto))]
+    [InlineData(typeof(HeartRateVariabilitySdnnDto))]
     [InlineData(typeof(OxygenSaturationDto))]
     [InlineData(typeof(Vo2MaxDto))]
     [InlineData(typeof(HydrationDto))]
-    [InlineData(typeof(SleepDto))]
-    [InlineData(typeof(MindfulSessionDto))]
+    [InlineData(typeof(SleepSessionDto))]
+    [InlineData(typeof(MindfulnessSessionDto))]
     [InlineData(typeof(StateOfMindDto))]
     public void EachType_HasItsOwnRecord(Type type)
     {
@@ -105,7 +184,7 @@ public class HealthRecordsTests
         var sample = new HealthSample { Type = readable.Type, Id = "1", Start = 10, End = 20, Value = 0.5, Kind = 1, Labels = [7], Associations = [18], Origin = "app" };
 
         // Act
-        var record = readable.Create(sample, HealthDataSdk.AppleHealthKit);
+        var record = readable.Create([sample], HealthDataSdk.AppleHealthKit).ShouldHaveSingleItem();
 
         // Assert
         record.ShouldBeOfType(type);
@@ -128,8 +207,8 @@ public class HealthRecordsTests
 
         // Act
         var samples = JsonSerializer.Deserialize(json, HealthRecordsJson.Default.IReadOnlyListHealthSample)!;
-        var state = (StateOfMindDto)HealthRecordTypes.GetReadable(typeof(StateOfMindDto)).Create(samples[0], HealthDataSdk.AppleHealthKit);
-        var rings = (ActivityRingsDto)HealthRecordTypes.GetReadable(typeof(ActivityRingsDto)).Create(samples[1], HealthDataSdk.AppleHealthKit);
+        var state = (StateOfMindDto)HealthRecordTypes.GetReadable(typeof(StateOfMindDto)).Create([samples[0]], HealthDataSdk.AppleHealthKit).Single();
+        var rings = (ActivityRingsDto)HealthRecordTypes.GetReadable(typeof(ActivityRingsDto)).Create([samples[1]], HealthDataSdk.AppleHealthKit).Single();
 
         // Assert
         state.Kind.ShouldBe(StateOfMindKind.DailyMood);
@@ -150,7 +229,7 @@ public class HealthRecordsTests
     public void Json_ForTheWatch_HasEveryProperty()
     {
         // Arrange
-        var sample = HealthRecordTypes.GetWritable(typeof(MindfulSessionWriteData)).Create(Session(minutes: 1));
+        var sample = HealthRecordTypes.GetWritable(typeof(MindfulnessSessionWriteData)).Create(Session(minutes: 1));
 
         // Act
         var json = JsonSerializer.Serialize([sample], HealthRecordsJson.Default.IReadOnlyListHealthSample);
@@ -158,7 +237,7 @@ public class HealthRecordsTests
         // Assert
         using var document = JsonDocument.Parse(json);
         var names = document.RootElement[0].EnumerateObject().Select(property => property.Name);
-        names.ShouldBe(["type", "id", "start", "end", "value", "kind", "labels", "associations", "workoutId", "origin", "rings"], ignoreOrder: true);
+        names.ShouldBe(["type", "id", "start", "end", "value", "kind", "labels", "associations", "workoutId", "sessionId", "values", "origin", "rings"], ignoreOrder: true);
     }
 
     [Fact]
@@ -313,7 +392,7 @@ public class HealthRecordsTests
         // Assert
         result.IsSuccess.ShouldBeTrue();
         result.RecordIds.ShouldBe(["id 0"]);
-        _records.Calls.ShouldBe(["ask to save MindfulSession", "save MindfulSession"]);
+        _records.Calls.ShouldBe(["ask to save MindfulnessSession", "save MindfulnessSession"]);
         var saved = _records.Saved.ShouldHaveSingleItem();
         saved.Start.ShouldBe(Start.ToUnixTimeSeconds());
         saved.End.ShouldBe(Start.AddMinutes(1).ToUnixTimeSeconds());
@@ -371,7 +450,7 @@ public class HealthRecordsTests
             await health.WriteHealthData([Water(0.25), Water(-1)], cancellationToken: cancellationToken),
             await health.WriteHealthData(Water(double.NaN), cancellationToken: cancellationToken),
             await health.WriteHealthData(Session(minutes: -1), cancellationToken: cancellationToken),
-            await health.WriteHealthData(new StateOfMindWriteData { Timestamp = Start, Valence = 1.1 }, cancellationToken: cancellationToken),
+            await health.WriteHealthData(new StateOfMindWriteData { Timestamp = Start, Kind = StateOfMindKind.DailyMood, Valence = 1.1 }, cancellationToken: cancellationToken),
         };
 
         // Assert
@@ -394,22 +473,47 @@ public class HealthRecordsTests
         result.ErrorException!.Message.ShouldBe("the database is locked");
     }
 
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task RequestPermissions_AsksForAllAtOnce(bool isSavingAllowed)
+    // Together with a workout, so that the user sees one question.
+    [Fact]
+    public async Task RequestPermissions_AsksForAllAtOnce()
     {
         // Arrange
-        using var health = CreateHealth();
-        _records.IsSavingAllowed = isSavingAllowed;
+        var backend = new FakeHealthBackend { Records = _records };
+        using var health = HealthTests.CreateHealth(backend);
+        HealthPermissionDto[] permissions =
+        [
+            new() { HealthDataType = HealthDataType.ExerciseSession, PermissionType = PermissionType.Write },
+            ReadSleep,
+            MetricDtoExtensions.GetRequiredWritePermission<MindfulnessSessionWriteData>(),
+        ];
 
         // Act
-        var isAllowed = await health.RequestPermissions(
-            [typeof(SleepDto), typeof(StepsDto), typeof(MindfulSessionWriteData)], TestContext.Current.CancellationToken);
+        var result = await health.RequestPermissions(permissions, cancellationToken: TestContext.Current.CancellationToken);
 
         // Assert
-        isAllowed.ShouldBe(isSavingAllowed);
-        _records.Calls.ShouldBe(["ask to read Sleep, Steps and to save MindfulSession"]);
+        result.IsSuccess.ShouldBeTrue();
+        backend.RequestedPermissions.ShouldBe(permissions);
+        _records.Calls.ShouldBeEmpty();
+    }
+
+    // Only the watch works the rings out, and the effort is there to save.
+    [Theory]
+    [InlineData(HealthDataType.ActivityRings, PermissionType.Write)]
+    [InlineData(HealthDataType.SleepSession, PermissionType.Write)]
+    [InlineData(HealthDataType.WorkoutEffort, PermissionType.Read)]
+    public async Task RequestPermissions_ForWhatThePackageDoesntDo_ReportsItUnavailable(HealthDataType dataType, PermissionType access)
+    {
+        // Arrange
+        var backend = new FakeHealthBackend { Records = _records };
+        using var health = HealthTests.CreateHealth(backend);
+        var permission = new HealthPermissionDto { HealthDataType = dataType, PermissionType = access };
+
+        // Act
+        var result = await health.RequestPermissions([permission], cancellationToken: TestContext.Current.CancellationToken);
+
+        // Assert
+        result.PermissionStatuses.ShouldHaveSingleItem().Status.ShouldBe(HealthPermissionStatus.Unavailable);
+        backend.RequestedPermissions.ShouldBeEmpty();
     }
 
     [Fact]
@@ -420,11 +524,20 @@ public class HealthRecordsTests
         _records.EarliestDate = DateTimeOffset.MinValue;
 
         // Act
-        var earliest = await health.GetEarliestAccessibleDateTime<SleepDto>();
+        var earliest = await health.GetEarliestAccessibleDateTime<SleepSessionDto>();
 
         // Assert
         earliest.ShouldBe(HealthTimeRange.MinSupportedStartUtc.UtcDateTime);
         earliest.Kind.ShouldBe(DateTimeKind.Utc);
+    }
+
+    private static HealthSample Phase(string id, int startMinute, int endMinute, int sleepAnalysis)
+    {
+        return new HealthSample
+        {
+            Type = HealthRecordType.SleepSession, Id = id, Kind = sleepAnalysis, Origin = "com.apple.health",
+            Start = Start.AddMinutes(startMinute).ToUnixTimeSeconds(), End = Start.AddMinutes(endMinute).ToUnixTimeSeconds(),
+        };
     }
 
     private HealthService CreateHealth()
@@ -434,12 +547,12 @@ public class HealthRecordsTests
 
     private static HydrationWriteData Water(double liters)
     {
-        return new HydrationWriteData { Timestamp = Start, Volume = liters };
+        return new HydrationWriteData { StartTime = Start, EndTime = Start.AddMinutes(1), Volume = liters };
     }
 
-    private static MindfulSessionWriteData Session(int minutes)
+    private static MindfulnessSessionWriteData Session(int minutes)
     {
-        return new MindfulSessionWriteData { StartTime = Start, EndTime = Start.AddMinutes(minutes) };
+        return new MindfulnessSessionWriteData { StartTime = Start, EndTime = Start.AddMinutes(minutes) };
     }
 
     internal sealed class FakeRecordsBackend : IHealthRecordsBackend
@@ -460,6 +573,8 @@ public class HealthRecordsTests
 
         public DateTimeOffset LastStart { get; private set; }
 
+        public DateTimeOffset LastEnd { get; private set; }
+
         public HealthStep LastStep { get; private set; }
 
         // The user's answer, for a test in which it takes a while.
@@ -473,14 +588,15 @@ public class HealthRecordsTests
             return Answer?.Task.WaitAsync(cancellationToken) ?? Task.CompletedTask;
         }
 
-        public bool MaySave(HealthRecordType type)
+        public HealthPermissionStatus GetSaveStatus(HealthRecordType type)
         {
-            return IsSavingAllowed;
+            return IsSavingAllowed ? HealthPermissionStatus.Granted : HealthPermissionStatus.Denied;
         }
 
         public Task<IReadOnlyList<HealthSample>> ReadAsync(HealthRecordType type, DateTimeOffset start, DateTimeOffset end)
         {
             Calls.Add($"read {type}");
+            (LastStart, LastEnd) = (start, end);
             return Error is null ? Task.FromResult(Samples) : Task.FromException<IReadOnlyList<HealthSample>>(Error);
         }
 
