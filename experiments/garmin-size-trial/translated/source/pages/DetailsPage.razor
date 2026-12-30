@@ -1,0 +1,13 @@
+@page "/details/{Id:int}"
+@inject INavigation Navigation
+
+<List>
+    <Label>Row @Id</Label>
+    <Label>Details</Label>
+    <Button Text="Back" OnClick="Navigation.GoBackAsync" />
+</List>
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+}

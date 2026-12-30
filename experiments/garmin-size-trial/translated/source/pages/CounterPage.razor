@@ -1,0 +1,14 @@
+@page "/counter"
+
+<List>
+    <Label>Taps: @_count</Label>
+    <Button Text="Add" OnClick="() => _count++" />
+    @if (_count >= 10)
+    {
+        <Label>Ten or more</Label>
+    }
+</List>
+
+@code {
+    private int _count;
+}

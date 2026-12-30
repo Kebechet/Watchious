@@ -1,0 +1,42 @@
+@page "/workout"
+@implements IDisposable
+
+<List>
+    <HeartRateLabel />
+    <Label>Rest @(_rest / 60):@((_rest % 60).ToString("00"))</Label>
+    <Label>Set @_set of @SetCount</Label>
+    <Button Text="Complete set" OnClick="CompleteSet" />
+</List>
+
+@code {
+    private const int SetCount = 5;
+    private const int RestSeconds = 90;
+
+    private int _rest;
+    private int _set = 1;
+    private bool _isDisposed;
+
+    protected override async Task OnInitializedAsync()
+    {
+        while (!_isDisposed)
+        {
+            await Task.Delay(1000);
+            if (_rest > 0)
+            {
+                _rest--;
+                StateHasChanged();
+            }
+        }
+    }
+
+    public void Dispose()
+    {
+        _isDisposed = true;
+    }
+
+    private void CompleteSet()
+    {
+        _set = _set % SetCount + 1;
+        _rest = RestSeconds;
+    }
+}

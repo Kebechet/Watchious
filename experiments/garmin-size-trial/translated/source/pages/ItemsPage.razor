@@ -1,0 +1,38 @@
+@page "/items/{Count:int}"
+@inject INavigation Navigation
+
+<List>
+    <Button Text="Mark next" OnClick="MarkNext" />
+    @foreach (var item in _items)
+    {
+        <Button @key="item.Id" Text="@(item.IsDone ? $"{item.Name}: done" : item.Name)" OnClick="() => OpenAsync(item)" />
+    }
+</List>
+
+@code {
+    private readonly List<Item> _items = [];
+    private int _next;
+
+    [Parameter]
+    public int Count { get; set; }
+
+    protected override void OnInitialized()
+    {
+        for (var id = 1; id <= Count; id++)
+        {
+            _items.Add(new Item(id, $"Row {id}"));
+        }
+    }
+
+    private void MarkNext()
+    {
+        var item = _items[_next];
+        item.IsDone = !item.IsDone;
+        _next = (_next + 1) % _items.Count;
+    }
+
+    private Task OpenAsync(Item item)
+    {
+        return Navigation.GoToAsync($"/details/{item.Id}");
+    }
+}

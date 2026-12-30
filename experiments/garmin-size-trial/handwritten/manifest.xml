@@ -1,0 +1,17 @@
+<?xml version="1.0"?>
+<iq:manifest xmlns:iq="http://www.garmin.com/xml/connectiq" version="3">
+    <iq:application id="0d6399cabcff495bae292b8c73fc4db8" type="watch-app" name="@Strings.AppName" entry="HandwrittenApp" minApiLevel="3.1.0" version="1.0.0">
+        <iq:products>
+            <iq:product id="fenix847mm"/>
+            <iq:product id="fr255"/>
+            <iq:product id="instinct2"/>
+        </iq:products>
+        <iq:permissions>
+            <iq:uses-permission id="Sensor"/>
+        </iq:permissions>
+        <iq:languages>
+            <iq:language>eng</iq:language>
+        </iq:languages>
+        <iq:barrels/>
+    </iq:application>
+</iq:manifest>
