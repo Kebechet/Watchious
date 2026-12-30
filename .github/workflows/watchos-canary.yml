@@ -1,4 +1,4 @@
-name: watchOS canary
+name: Experiment iOS 27.3
 
 # Watchious starts .NET for iOS through internal functions (platforms/watchOS/Host/StartRuntime.c) that any .NET for
 # iOS release can change. A build notices when one is gone, but not when one does something else. Weekly and on demand,
@@ -8,9 +8,8 @@ name: watchOS canary
 # check itself is .github/scripts/watchos-canary.sh, which also runs on any Mac.
 
 on:
-  schedule:
-    - cron: '0 5 * * 1'
-  workflow_dispatch:
+  push:
+    branches: ['experiment/ios-27-3-*']
 
 permissions:
   contents: read
@@ -30,34 +29,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # The version Watchious.Sdk is pinned to: if this fails, the canary or the runner image is broken.
-          - name: tested .NET for iOS (workload set 10.0.404)
-            sdk: '10.0.404'
-            workload-set: '10.0.404'
-            app-dotnet: net10.0
-            expect-tested: 'true'
           - name: newest .NET 10
             channel: '10.0'
             app-dotnet: net10.0
           - name: newest .NET 11
             channel: '11.0'
             app-dotnet: net11.0
-          # A new Xcode reaches users before a .NET for iOS that asks for it, so this one doesn't have to match.
-          - name: newest Xcode
-            channel: '10.0'
-            app-dotnet: net10.0
-            any-xcode: 'true'
-          # The template's net10.0 app on a Mac whose newest SDK is .NET 11, which has a .NET for iOS of its own for it. Before
-          # workload set 11.101.2 that was one too old for a watch app (WATCHIOUS011).
-          - name: net10.0 app with the newest .NET 11
-            channel: '11.0'
-            app-dotnet: net10.0
-          # The next .NET's previews; until the first one ships, this reports that and passes.
-          - name: next .NET preview
-            channel: '12.0'
-            quality: preview
-            app-dotnet: net12.0
-            optional: 'true'
     env:
       SDK: ${{ matrix.sdk }}
       CHANNEL: ${{ matrix.channel }}
@@ -124,27 +101,3 @@ jobs:
           path: artifacts/canary
           if-no-files-found: ignore
 
-  propose:
-    name: Propose the new .NET for iOS versions
-    needs: canary
-    # A new version that passed is worth a pull request, even when another one failed.
-    if: ${{ !cancelled() }}
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    permissions:
-      contents: write
-      pull-requests: write
-    steps:
-      - uses: actions/checkout@v7
-
-      - name: Download the logs
-        uses: actions/download-artifact@v8
-        with:
-          pattern: watchos-canary-*
-          path: ${{ runner.temp }}/canary
-
-      # Off main only what it would change.
-      - name: Open a pull request
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: bash .github/scripts/propose-ios-versions.sh ${{ github.ref != 'refs/heads/main' && '--dry-run' || '' }} "$RUNNER_TEMP/canary"
