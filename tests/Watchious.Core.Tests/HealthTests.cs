@@ -386,7 +386,8 @@ public class HealthTests
         WatchEvents? events = null,
         RouteFiles? routes = null,
         IAppLifecycle? lifecycle = null,
-        IServiceProvider? services = null)
+        IServiceProvider? services = null,
+        IDeviceInfo? device = null)
     {
         events ??= TestWatchEvents.Unguarded;
         services ??= new ServiceCollection().BuildServiceProvider();
@@ -398,6 +399,7 @@ public class HealthTests
             new DailyTotalsService(backend, lifecycle, events, clock),
             store,
             routes,
-            clock);
+            clock,
+            device);
     }
 }

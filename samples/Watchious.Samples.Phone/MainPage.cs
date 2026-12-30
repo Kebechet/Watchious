@@ -1,7 +1,9 @@
 using System.Security.Cryptography;
 using System.Text.Json;
 using Kebechet.Types.Health.Enums;
+using Kebechet.Types.Health.Models;
 using Kebechet.Types.Health.Models.Metrics;
+using Maui.Health.Services;
 using Plugin.Maui.WearableMessaging;
 #if ANDROID
 using Watchious.Samples.Phone.Platforms.Android;
@@ -23,6 +25,9 @@ public sealed class MainPage : ContentPage
     private readonly IWearableMessaging _messaging;
 #if ANDROID
     private readonly WatchWorkouts _watchWorkouts;
+#elif IOS
+    private readonly IHealthService _health;
+    private MirroredWorkout? _watchWorkout;
 #endif
     private readonly Label _status = new() { Text = "Not checked yet" };
     private readonly VerticalStackLayout _log = new() { Spacing = 4 };
@@ -35,6 +40,8 @@ public sealed class MainPage : ContentPage
         _messaging = messaging;
 #if ANDROID
         _watchWorkouts = services.GetRequiredService<WatchWorkouts>();
+#elif IOS
+        _health = services.GetRequiredService<IHealthService>();
 #endif
         Title = "Watchious Phone";
         Content = new ScrollView
@@ -77,7 +84,8 @@ public sealed class MainPage : ContentPage
         _messaging.UserInfoReceived += OnUserInfoReceived;
         _messaging.FileTransferCompleted += OnFileTransferCompleted;
 #if IOS
-        MirroredWorkout.Shared.Changed += OnMirroredWorkoutChanged;
+        _health.MirroredWorkouts.Started += OnWatchWorkoutStarted;
+        Follow(_health.MirroredWorkouts.Current);
 #endif
         // The plugin starts listening on Android with its first call.
         await RunAsync(CheckAsync);
@@ -95,7 +103,8 @@ public sealed class MainPage : ContentPage
         _messaging.UserInfoReceived -= OnUserInfoReceived;
         _messaging.FileTransferCompleted -= OnFileTransferCompleted;
 #if IOS
-        MirroredWorkout.Shared.Changed -= OnMirroredWorkoutChanged;
+        _health.MirroredWorkouts.Started -= OnWatchWorkoutStarted;
+        Follow(null);
 #endif
         base.OnDisappearing();
     }
@@ -272,24 +281,71 @@ public sealed class MainPage : ContentPage
 #elif IOS
     private async Task AllowWorkoutsAsync()
     {
-        Log(await MirroredWorkout.Shared.AllowAsync());
+        // Without this the watch can't share its workout.
+        var result = await _health.RequestPermission(new HealthPermissionDto { HealthDataType = HealthDataType.ExerciseSession, PermissionType = PermissionType.Write });
+        Log(result.IsSuccess ? "Workouts allowed" : $"Not allowed: {result.Error}");
     }
 
     private Task PauseOrResumeWorkoutAsync()
     {
-        MirroredWorkout.Shared.PauseOrResume();
+        if (_watchWorkout?.State == WorkoutSessionState.Running)
+        {
+            _watchWorkout.Pause();
+        }
+        else
+        {
+            _watchWorkout?.Resume();
+        }
+
         return Task.CompletedTask;
     }
 
     private Task EndWorkoutAsync()
     {
-        MirroredWorkout.Shared.End();
+        _watchWorkout?.End();
         return Task.CompletedTask;
     }
 
-    private void OnMirroredWorkoutChanged(object? sender, string text)
+    // The workout that runs on the Apple Watch: WorkoutOptions.MirrorToPhone there. The watch saves it, and it comes to the iPhone's
+    // Health app by itself. Its events come on any thread.
+    private void OnWatchWorkoutStarted(object? sender, MirroredWorkout workout)
     {
-        Log(text);
+        Follow(workout);
+        Log($"{workout.ActivityType} started on the watch");
+    }
+
+    private void Follow(MirroredWorkout? workout)
+    {
+        if (_watchWorkout is not null)
+        {
+            _watchWorkout.StateChanged -= OnWatchWorkoutStateChanged;
+            _watchWorkout.DataReceived -= OnWatchWorkoutDataReceived;
+            _watchWorkout.Disconnected -= OnWatchWorkoutDisconnected;
+        }
+
+        _watchWorkout = workout;
+        if (_watchWorkout is not null)
+        {
+            _watchWorkout.StateChanged += OnWatchWorkoutStateChanged;
+            _watchWorkout.DataReceived += OnWatchWorkoutDataReceived;
+            _watchWorkout.Disconnected += OnWatchWorkoutDisconnected;
+        }
+    }
+
+    private void OnWatchWorkoutStateChanged(object? sender, EventArgs args)
+    {
+        Log($"Watch workout: {((MirroredWorkout)sender!).State}");
+    }
+
+    private void OnWatchWorkoutDataReceived(object? sender, byte[] data)
+    {
+        var metrics = JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(data)!;
+        Log($"Watch workout: {string.Join(", ", metrics.Where(metric => metric.Key != "workoutId").Select(metric => $"{metric.Key} {metric.Value}"))}");
+    }
+
+    private void OnWatchWorkoutDisconnected(object? sender, EventArgs args)
+    {
+        Log("Watch workout: no longer connected");
     }
 #endif
 

@@ -3,6 +3,7 @@ using System.Diagnostics;
 using Kebechet.Types.Health.Enums;
 using Kebechet.Types.Health.Models;
 using Kebechet.Types.Health.Models.Metrics;
+using Watchious.Essentials;
 using Watchious.Health;
 using Xunit;
 
@@ -10,7 +11,7 @@ namespace Watchious.DeviceTests;
 
 // On Wear OS with the emulator's made-up heart rate. The simulator can't be given HealthKit's permission without a tap, so there
 // a workout can't start.
-public sealed class HealthTests(IHealthService health) : IAsyncDisposable
+public sealed class HealthTests(IHealthService health, IDeviceInfo device) : IAsyncDisposable
 {
     private static readonly TimeSpan MeasuringTime = TimeSpan.FromSeconds(60);
 
@@ -75,6 +76,7 @@ public sealed class HealthTests(IHealthService health) : IAsyncDisposable
             Assert.NotNull(workout);
             Assert.Equal((ActivityType.Running, "Test run"), (workout.ActivityType, workout.Title));
             Assert.True(workout.AverageHeartRate > 0);
+            Assert.Equal(("Watch", device.Manufacturer, device.Model), (workout.Device?.DeviceType, workout.Device?.Manufacturer, workout.Device?.Model));
             await Eventually.IsTrueAsync(() => !ended.IsEmpty);
             Assert.Equal(WorkoutEndReason.User, Assert.Single(ended).Reason);
             Assert.Equal([WorkoutSessionState.Running, WorkoutSessionState.Paused, WorkoutSessionState.Running], states);

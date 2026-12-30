@@ -1,4 +1,5 @@
 using Maui.Health;
+using Maui.Health.Services;
 using Plugin.Maui.WearableMessaging;
 
 namespace Watchious.Samples.Phone;
@@ -16,6 +17,10 @@ public static class MauiProgram
         builder.Services.AddSingleton<WatchWorkouts>();
 #endif
         builder.Services.AddSingleton<MainPage>();
-        return builder.Build();
+
+        var app = builder.Build();
+        // iOS starts the app in the background for a workout on the watch, and gives it only to an app that waits by then.
+        app.Services.GetRequiredService<IHealthService>().MirroredWorkouts.Listen();
+        return app;
     }
 }

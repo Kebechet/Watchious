@@ -163,6 +163,8 @@ internal sealed record EndedWorkout(
     [JsonIgnore]
     public IReadOnlyList<Location>? Route { get; init; }
 
+    public DeviceDetail? Device { get; init; }
+
     public WorkoutEndedEventArgs ToEventArgs(IReadOnlyList<Location> route)
     {
         // A pause that was still going on ended with the workout.
@@ -176,7 +178,8 @@ internal sealed record EndedWorkout(
             Workout.Distance,
             averageHeartRate: Workout.HeartRateCount == 0 ? null : Workout.HeartRateSum / Workout.HeartRateCount,
             maxHeartRate: Workout.MaxHeartRate,
-            minHeartRate: Workout.MinHeartRate);
+            minHeartRate: Workout.MinHeartRate,
+            device: Device);
         return new WorkoutEndedEventArgs(workout, Reason) { Route = route, Laps = Workout.Laps ?? [] };
     }
 }
