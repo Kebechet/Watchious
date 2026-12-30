@@ -103,6 +103,19 @@ public sealed class LinkWatchAppTests : IDisposable
         arguments.ShouldNotContain("UIKit");
     }
 
+    [Fact]
+    public async Task StartRuntime_IsLinkedOnceAsTheBuildCheckedIt()
+    {
+        // Arrange
+        Write("host/StartRuntime.c", "");
+
+        // Act
+        var arguments = await LinkAsync();
+
+        // Assert
+        arguments.Split(' ').Where(argument => argument.Contains("StartRuntime")).ShouldBe([$"{_folder}/start-up/StartRuntime.o"]);
+    }
+
     // Such as those of two packages, or of one that has another one's library too. The Mac's file names don't differ by their case.
     [Fact]
     public async Task LibrariesWithTheSameName_AreAllLinked()
@@ -228,6 +241,7 @@ public sealed class LinkWatchAppTests : IDisposable
         start.Environment["WATCHIOUS_TOOLS_DIR"] = $"{Tools}/";
         start.Environment["WATCHIOUS_WORK_DIR"] = $"{_folder}/work";
         start.Environment["WATCHIOUS_OUTPUT"] = $"{_folder}/out/App";
+        start.Environment["WATCHIOUS_START_UP_OBJECT"] = $"{_folder}/start-up/StartRuntime.o";
         start.Environment["WATCHIOUS_INPUTS_FILE"] = $"{_folder}/inputs.txt";
         start.Environment["WATCHIOUS_LIBRARIES_FILE"] = $"{_folder}/libraries.txt";
         start.Environment["WATCHIOUS_FLAGS_FILE"] = $"{_folder}/flags.txt";

@@ -380,7 +380,8 @@ the key in `Platforms/watchOS/Info.plist`, which wins.
 
 ## WATCHIOUS003: another .NET for iOS version
 
-The watchOS app starts .NET for iOS through its internal functions, which any .NET for iOS release can change. So a
+The watchOS app starts .NET for iOS through its internal functions, which any .NET for iOS release can change. (.NET 12 gets
+[a function for this](https://github.com/dotnet/macios/pull/27820), which the app uses when it is there.) So a
 `net10.0-watchos` build checks the installed .NET for iOS:
 
 - **The error `WATCHIOUS003`** names a function that is gone. The app couldn't start.
