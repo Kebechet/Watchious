@@ -1,0 +1,29 @@
+@implements IDisposable
+@inject IHealthService Health
+
+<Label>@(_beatsPerMinute?.ToString() ?? "--") bpm</Label>
+
+@code {
+    private int? _beatsPerMinute;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Health.HeartRate.HeartRateReceived += OnHeartRate;
+        await Health.HeartRate.Start();
+    }
+
+    public void Dispose()
+    {
+        Health.HeartRate.HeartRateReceived -= OnHeartRate;
+        _ = Health.HeartRate.Stop();
+    }
+
+    private void OnHeartRate(object? sender, HeartRateReading reading)
+    {
+        _ = InvokeAsync(() =>
+        {
+            _beatsPerMinute = (int)reading.HeartRate.BeatsPerMinute;
+            StateHasChanged();
+        });
+    }
+}

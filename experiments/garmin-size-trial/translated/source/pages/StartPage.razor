@@ -1,0 +1,9 @@
+@page "/"
+@inject INavigation Navigation
+
+<List>
+    <Button Text="Counter" OnClick="@(() => Navigation.GoToAsync("/counter"))" />
+    <Button Text="20 rows" OnClick="@(() => Navigation.GoToAsync("/items/20"))" />
+    <Button Text="Workout" OnClick="@(() => Navigation.GoToAsync("/workout"))" />
+    <Button Text="100 rows" OnClick="@(() => Navigation.GoToAsync("/items/100"))" />
+</List>
