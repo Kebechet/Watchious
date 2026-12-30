@@ -1,0 +1,50 @@
+diff --git a/platforms/watchOS/Host/WebAuthentication.swift b/platforms/watchOS/Host/WebAuthentication.swift
+index cafdb988..1e644048 100644
+--- a/platforms/watchOS/Host/WebAuthentication.swift
++++ b/platforms/watchOS/Host/WebAuthentication.swift
+@@ -6,6 +6,12 @@ import Foundation
+ final class WatchiousWebAuthentication: @unchecked Sendable {
+     static let shared = WatchiousWebAuthentication()
+ 
++    // Most apps never show the page, and the framework would slow down each start. So link-watch-app.sh links it in a way that watchOS
++    // leaves it out until this call, without which its classes don't work.
++    static let framework: Void = {
++        _ = dlopen("/System/Library/Frameworks/AuthenticationServices.framework/AuthenticationServices", RTLD_LAZY)
++    }()
++
+     private let lock = NSLock()
+     private var answer = ""
+     @MainActor private var session: ASWebAuthenticationSession?
+@@ -53,6 +59,7 @@ final class WatchiousWebAuthentication: @unchecked Sendable {
+ public func watchiousWebAuthenticationStart(
+     _ url: UnsafePointer<CChar>, _ scheme: UnsafePointer<CChar>, _ host: UnsafePointer<CChar>, _ path: UnsafePointer<CChar>, _ isEphemeral: Int32, _ token: Int64
+ ) {
++    WatchiousWebAuthentication.framework
+     let page = URL(string: String(cString: url))!
+     let scheme = String(cString: scheme)
+     let callback: ASWebAuthenticationSession.Callback =
+diff --git a/src/Watchious.Sdk/tools/link-watch-app.sh b/src/Watchious.Sdk/tools/link-watch-app.sh
+index 528db9b2..e74ac422 100644
+--- a/src/Watchious.Sdk/tools/link-watch-app.sh
++++ b/src/Watchious.Sdk/tools/link-watch-app.sh
+@@ -184,6 +184,14 @@ for framework in "${WEAK_FRAMEWORKS[@]+"${WEAK_FRAMEWORKS[@]}"}"; do
+     FRAMEWORK_FLAGS+=(-Xlinker -weak_framework -Xlinker "$framework")
+ done
+ 
++# The host's sign-in page loads this framework itself when it opens (WebAuthentication.swift), as it would slow down every start of the
++# app. Anything else that uses it doesn't know about that and needs it from the start.
++DELAY_FLAGS=()
++if ! is_one_of AuthenticationServices "${FRAMEWORKS[@]+"${FRAMEWORKS[@]}"}" "${WEAK_FRAMEWORKS[@]+"${WEAK_FRAMEWORKS[@]}"}" \
++    && ! LC_ALL=C grep -qF AuthenticationServices "${INPUTS[@]}" "${EXTRA_SWIFT[@]+"${EXTRA_SWIFT[@]}"}" "${EXTRA_C[@]+"${EXTRA_C[@]}"}"; then
++    DELAY_FLAGS=(-Xlinker -delay_framework -Xlinker AuthenticationServices)
++fi
++
+ # In the simulator, entitlements (HealthKit, app groups...) are read from a section of the executable rather than
+ # from its ad hoc signature, so they go in at link time, as Xcode does it.
+ ENTITLEMENT_FLAGS=()
+@@ -283,4 +291,5 @@ xcrun --sdk "$WATCHIOUS_SDK_NAME" swiftc \
+     "${ENTITLEMENT_FLAGS[@]+"${ENTITLEMENT_FLAGS[@]}"}" \
+     -Xlinker -e -Xlinker _watchious_main \
+     -Xlinker -dead_strip \
++    "${DELAY_FLAGS[@]+"${DELAY_FLAGS[@]}"}" \
+     -o "$WATCHIOUS_OUTPUT"

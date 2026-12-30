@@ -43,20 +43,29 @@ jobs:
               executable="$app/$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$app/Info.plist")"
               echo "SIZE $app_name executable $(stat -f %z "$executable") bytes, $(otool -L "$executable" | grep -c compatibility) libraries"
               otool -L "$executable" | awk '/compatibility/ {print "LIB '"$app_name"' " $1}'
+              xcrun dyld_info -linked_dylibs "$executable" | grep AuthenticationServices | sed "s/^/LINK $app_name /" || true
           }
-          for pair in pr344:168bf1d2 pr493:1a6ee513; do
+          for pair in pr495:c0517dd7; do
               checkout="$RUNNER_TEMP/${pair%%:*}"
               git worktree add --detach "$checkout" "${pair#*:}"
               cp -R .github/minimal "$checkout/samples/Minimal"
           done
-          python3 .github/scripts/experiment-start-marks.py "$RUNNER_TEMP/pr344"
-          build "$RUNNER_TEMP/pr344" pr344
-          for variant in base no-sign-in no-now-playing no-transform no-placeholder no-crown none-of-them; do
-              git -C "$RUNNER_TEMP/pr493" checkout -q -- platforms
-              python3 .github/scripts/experiment-start-marks.py "$RUNNER_TEMP/pr493"
-              python3 .github/scripts/experiment-start-variant.py "$RUNNER_TEMP/pr493" "$variant"
-              build "$RUNNER_TEMP/pr493" "$variant"
+          for variant in base no-sign-in delayed delayed-not-loaded; do
+              git -C "$RUNNER_TEMP/pr495" checkout -q -- platforms src
+              python3 .github/scripts/experiment-start-variant.py "$RUNNER_TEMP/pr495" "$variant"
+              python3 .github/scripts/experiment-start-marks.py "$RUNNER_TEMP/pr495"
+              build "$RUNNER_TEMP/pr495" "$variant"
           done
           dotnet build-server shutdown > /dev/null
       - name: Start them in turns
         run: python3 .github/scripts/experiment-start-times.py "$RUNNER_TEMP/apps"
+      - name: Open the sign-in page
+        run: |
+          mkdir -p "$RUNNER_TEMP/sign-in"
+          for variant in base delayed delayed-not-loaded; do cp -R "$RUNNER_TEMP/apps/$variant" "$RUNNER_TEMP/sign-in/"; done
+          python3 .github/scripts/experiment-sign-in.py "$RUNNER_TEMP/sign-in" "$RUNNER_TEMP/pictures"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: sign-in-${{ matrix.machine }}
+          path: ${{ runner.temp }}/pictures

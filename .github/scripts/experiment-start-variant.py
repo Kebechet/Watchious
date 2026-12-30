@@ -1,5 +1,5 @@
 """experiment-start-variant.py <checkout> <variant>: takes one suspect out of the watch host. The checkout has the marks already."""
-import pathlib, re, sys
+import pathlib, subprocess, sys
 host = pathlib.Path(sys.argv[1]) / "platforms/watchOS/Host"
 
 
@@ -25,38 +25,19 @@ public func watchiousWebAuthenticationAnswer() -> UnsafeMutablePointer<CChar>? {
 ''', encoding="utf-8")
 
 
-def no_now_playing():
-    change("NodeView.swift", ("            NowPlayingView()\n", "            EmptyView()\n"))
+def delayed():
+    subprocess.run(["git", "apply", "--whitespace=nowarn", str(pathlib.Path(__file__).parent.resolve() / "delay.patch")], cwd=sys.argv[1], check=True)
 
 
-def no_transform():
-    change("ViewProperties.swift", ("        .modifier(TransformModifier(node: node))\n", ""))
-
-
-def no_placeholder():
-    change("ViewProperties.swift",
-           ("        .modifier(WholePlaceholderModifier(node: node))\n        .redacted(reason: node.isPlaceholder ? .placeholder : [])\n", ""))
-    change("NodeView.swift",
-           ("    @Environment(\\.redactionReasons) private var redactionReasons\n", ""),
-           ("!redactionReasons.contains(.placeholder), ", ""))
-
-
-def no_opacity_motion():
-    change("ViewProperties.swift", ("        .animation(node.motion(\"Opacity\", canMove: canMove)) {\n", "        .animation(animation) {\n"))
-
-
-def no_crown():
-    change("NavigationStackView.swift", ("        .modifier(CrownReceiver(crown: crown, page: screen.page, store: store))\n", ""))
+def without_loading():
+    change("WebAuthentication.swift", ("    WatchiousWebAuthentication.framework\n", ""))
 
 
 variants = {
     "base": [],
     "no-sign-in": [no_sign_in],
-    "no-now-playing": [no_now_playing],
-    "no-transform": [no_transform],
-    "no-placeholder": [no_placeholder],
-    "no-crown": [no_crown],
-    "none-of-them": [no_sign_in, no_now_playing, no_transform, no_placeholder, no_opacity_motion, no_crown],
+    "delayed": [delayed],
+    "delayed-not-loaded": [delayed, without_loading],
 }
 for step in variants[sys.argv[2]]:
     step()
