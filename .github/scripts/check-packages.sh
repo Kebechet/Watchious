@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Checks the packed Kebechet.Watchious.* packages before anything installs or publishes them. A package id is permanent
 # on nuget.org, and the traps here pass every in-repo build, which never uses the packages:
-#   - every packable project in src/ has the id Kebechet.<project name>, and there are exactly 23;
-#   - the folder holds exactly those 23 packages at the version, each nuspec with its id and the version, and no
+#   - every packable project in src/ has the id Kebechet.<project name>, and publish.yml pushes exactly these;
+#   - the folder holds exactly those packages at the version, each nuspec with its id and the version, and no
 #     file path with an empty folder (host/watchOS//file) or a backslash;
 #   - no nuspec depends on an old Watchious.* id, and the dependencies on the other packages are at the version;
 #   - a props or targets file in build/ or buildTransitive/ is named after its package, the only name NuGet imports
@@ -87,9 +87,13 @@ if [ ${#IDS[@]} -eq 0 ]; then
     error "no packable project in src/."
     exit 1
 fi
-if [ ${#IDS[@]} -ne 23 ]; then
-    error "expected 23 packable projects in src/, found ${#IDS[@]}: ${IDS[*]}."
-fi
+# publish.yml runs only for a release, which would otherwise be the first to notice a package that isn't in its list.
+packable="$(printf '%s\n' "${IDS[@]}" | sort)"
+pushed="$(sed -n 's/^  PACKAGES: //p' "$ROOT/.github/workflows/publish.yml" | tr -d '\r' | tr ' ' '\n' | sed '/^$/d; s/^/Kebechet.Watchious./' | sort)"
+unpushed="$(comm -23 <(printf '%s\n' "$packable") <(printf '%s\n' "$pushed"))"
+unknown="$(comm -13 <(printf '%s\n' "$packable") <(printf '%s\n' "$pushed"))"
+[ -z "$unpushed" ] || error "PACKAGES in .github/workflows/publish.yml lacks $(words "$unpushed")."
+[ -z "$unknown" ] || error "PACKAGES in .github/workflows/publish.yml has $(words "$unknown"), which no packable project in src/ makes."
 [ ${#ERRORS[@]} -ne 0 ] || echo "== ${#IDS[@]} packable projects, each with the id Kebechet.<project name>: ok"
 
 expected_files="$(for id in "${IDS[@]}"; do echo "$id.$VERSION.nupkg"; done | sort)"
@@ -97,11 +101,11 @@ found_files="$(cd "$FEED" && for file in *."$VERSION".nupkg; do [ ! -e "$file" ]
 missing_files="$(comm -23 <(printf '%s\n' "$expected_files") <(printf '%s\n' "$found_files" | sed '/^$/d'))"
 extra_files="$(comm -13 <(printf '%s\n' "$expected_files") <(printf '%s\n' "$found_files" | sed '/^$/d'))"
 [ -z "$missing_files" ] || error "$FEED lacks $(words "$missing_files")."
-[ -z "$extra_files" ] || error "$FEED has packages of $VERSION besides the 15: $(words "$extra_files")."
+[ -z "$extra_files" ] || error "$FEED has packages of $VERSION besides these: $(words "$extra_files")."
 # Which ids have a symbol package is checked per package below; this catches one of another id.
 symbol_files="$(cd "$FEED" && for file in *."$VERSION".snupkg; do [ ! -e "$file" ] || echo "${file%.snupkg}.nupkg"; done | sort)"
 stray_symbol_files="$(comm -13 <(printf '%s\n' "$expected_files") <(printf '%s\n' "$symbol_files" | sed '/^$/d'))"
-[ -z "$stray_symbol_files" ] || error "$FEED has symbol packages of $VERSION besides the 23 packages': $(words "$stray_symbol_files" | sed 's/\.nupkg/.snupkg/g')."
+[ -z "$stray_symbol_files" ] || error "$FEED has symbol packages of $VERSION besides the packages': $(words "$stray_symbol_files" | sed 's/\.nupkg/.snupkg/g')."
 
 SHARED_TAGS="$(sed -n 's|.*<PackageTags>\([^$<]*\)</PackageTags>.*|\1|p' "$ROOT/Directory.Build.props" | tr ';' '\n' | sed '/^$/d' | sort -u)"
 [ -n "$SHARED_TAGS" ] || error "Directory.Build.props sets no PackageTags shared by the packages."
@@ -334,7 +338,7 @@ for id in "${IDS[@]}"; do
         case "$dependency_id" in
             Watchious.*) error "$id depends on the old id $dependency_id." ;;
             Kebechet.Watchious.*)
-                [[ " ${IDS[*]} " = *" $dependency_id "* ]] || error "$id depends on $dependency_id, which isn't one of the 23 packages."
+                [[ " ${IDS[*]} " = *" $dependency_id "* ]] || error "$id depends on $dependency_id, which isn't one of the packages."
                 [ "$dependency_version" = "$VERSION" ] || [ "$dependency_version" = "[$VERSION]" ] \
                     || error "$id depends on $dependency_id $dependency_version, not $VERSION."
                 ;;

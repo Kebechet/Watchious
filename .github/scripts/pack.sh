@@ -82,7 +82,7 @@ for project in "${PROJECTS[@]}"; do
     "$DOTNET" pack "$ROOT/src/Watchious.$project/Watchious.$project.csproj" -c Release "-p:Version=$VERSION" -o "$OUT" -nologo
 done
 
-# Exactly the 21 packages, each under its Kebechet.Watchious.* id: a package missing, or one more (a stray package of
+# Exactly the packages of PROJECTS, each under its Kebechet.Watchious.* id: a package missing, or one more (a stray package of
 # this version in the folder), fails the run.
 missing=()
 for project in "${PROJECTS[@]}"; do
