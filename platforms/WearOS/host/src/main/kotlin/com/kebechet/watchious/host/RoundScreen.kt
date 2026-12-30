@@ -167,9 +167,12 @@ internal fun UiNode.minimumTopPadding(): Dp {
     return maxOf(padding, bottomOfTime())
 }
 
+internal val LocalIsTimeHidden = compositionLocalOf { false }
+
 // Material's paddings don't grow with the user's text size, and the time does.
 @Composable
-internal fun bottomOfTime(): Dp = EDGE_PADDING + with(LocalDensity.current) { MaterialTheme.typography.arcMedium.fontSize.toDp() }
+internal fun bottomOfTime(): Dp =
+    if (LocalIsTimeHidden.current) 0.dp else EDGE_PADDING + with(LocalDensity.current) { MaterialTheme.typography.arcMedium.fontSize.toDp() }
 
 @Composable
 internal fun UiNode.minimumBottomPadding(): Dp = when (type) {

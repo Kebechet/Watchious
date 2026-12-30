@@ -14,9 +14,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.wear.compose.material3.DatePicker
 import androidx.wear.compose.material3.Dialog
+import androidx.wear.compose.material3.DurationPicker
+import androidx.wear.compose.material3.DurationPickerType
 import androidx.wear.compose.material3.TimePicker
 import androidx.wear.compose.material3.TimePickerDefaults
 import androidx.wear.compose.material3.TimePickerType
+import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
@@ -55,11 +58,16 @@ internal fun FullScreenPicker(node: UiNode, dispatch: EventDispatch, modifier: M
                 { choose(it.format(TIME_FORMAT)) },
                 timePickerType = if (node.attribute("ShowsSeconds") == "true") TimePickerType.HoursMinutesSeconds24H else TimePickerDefaults.timePickerType,
             )
-            else -> TimePicker(
-                LocalTime.ofSecondOfDay(chosen.toLong()),
-                { choose(it.toSecondOfDay().toString()) },
-                timePickerType = node.durationPickerType(),
-            )
+            else -> {
+                val (units, longest) = remember { node.durationUnits() }
+                DurationPicker(
+                    Duration.ofSeconds(chosen.toLong()).coerceIn(Duration.ZERO, longest),
+                    { choose(it.seconds.toString()) },
+                    minValidDuration = Duration.ZERO,
+                    maxValidDuration = longest,
+                    durationPickerType = units,
+                )
+            }
         }
     }
 }
@@ -75,23 +83,23 @@ private fun UiNode.chosenText(context: Context): String = when (type) {
 
 // Without the zeros: "1 hr 30 min".
 private fun UiNode.durationParts(): List<Measure> {
-    val time = LocalTime.ofSecondOfDay(attribute("Duration").orEmpty().toLong())
+    val seconds = attribute("Duration").orEmpty().toInt()
     val parts = listOf(
-        Measure(time.hour, MeasureUnit.HOUR),
-        Measure(time.minute, MeasureUnit.MINUTE),
-        Measure(time.second, MeasureUnit.SECOND),
+        Measure(seconds / 3600, MeasureUnit.HOUR),
+        Measure(seconds / 60 % 60, MeasureUnit.MINUTE),
+        Measure(seconds % 60, MeasureUnit.SECOND),
     )
     val shown = if (attribute("Units") == "HoursMinutes") parts.dropLast(1) else parts
     return shown.filter { it.number != 0 }.ifEmpty { shown.takeLast(1) }
 }
 
-// Material's DurationPicker comes with Wear Compose 1.8 (https://github.com/Kebechet/Watchious/issues/106). Until then a time of day has the same wheels.
-private fun UiNode.durationPickerType(): TimePickerType = when (val units = attribute("Units")) {
-    "HoursMinutesSeconds" -> TimePickerType.HoursMinutesSeconds24H
-    "HoursMinutes" -> TimePickerType.HoursMinutes24H
-    "MinutesSeconds" -> TimePickerType.MinutesSeconds
+// With the longest duration that its wheels show.
+private fun UiNode.durationUnits(): Pair<DurationPickerType, Duration> = when (val units = attribute("Units")) {
+    "HoursMinutesSeconds" -> DurationPickerType.HoursMinutesSeconds to Duration.ofHours(100).minusSeconds(1)
+    "HoursMinutes" -> DurationPickerType.HoursMinutes to Duration.ofHours(100).minusMinutes(1)
+    "MinutesSeconds" -> DurationPickerType.MinutesSeconds to Duration.ofHours(1).minusSeconds(1)
     else -> {
         reportUnknownValue(units, "Units", type)
-        TimePickerType.HoursMinutesSeconds24H
+        DurationPickerType.HoursMinutesSeconds to Duration.ofHours(100).minusSeconds(1)
     }
 }

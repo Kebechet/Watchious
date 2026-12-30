@@ -4,7 +4,9 @@ plugins {
 
 android {
     namespace = "com.kebechet.watchious.messaging"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
     enableKotlin = false
 
     defaultConfig {

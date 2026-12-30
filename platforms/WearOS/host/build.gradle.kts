@@ -5,7 +5,9 @@ plugins {
 
 android {
     namespace = "com.kebechet.watchious.host"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
 
     defaultConfig {
         minSdk = 30
@@ -32,14 +34,14 @@ androidComponents {
     onVariants(selector().withBuildType("debug")) { it.sources.res?.addStaticSourceDirectory("../../../tests/images/wearos") }
 }
 
-// The Android that Robolectric 4.18.1 runs the tests on (@Config(sdk = [36])). It would download it by itself, but only once and
+// The Android that Robolectric 4.19-beta-1 runs the tests on (@Config(sdk = [36])). It would download it by itself, but only once and
 // without Gradle's cache, and Maven Central refuses a request now and then in CI.
 val robolectricAndroid = configurations.create("robolectricAndroid") { isTransitive = false }
 
 dependencies {
     robolectricAndroid("org.robolectric:android-all-instrumented:16-robolectric-13921718-2-i7")
-    implementation("androidx.wear.compose:compose-material3:1.7.2")
-    implementation("androidx.wear.compose:compose-foundation:1.7.2")
+    implementation("androidx.wear.compose:compose-material3:1.8.0-beta01")
+    implementation("androidx.wear.compose:compose-foundation:1.8.0-beta01")
     // Image's icons. The .NET app gets the same version from Xamarin.AndroidX.Compose.Material.Icons.Extended.
     implementation("androidx.compose.material:material-icons-extended:1.7.8")
     implementation("androidx.core:core:1.16.0")
@@ -49,7 +51,8 @@ dependencies {
     implementation("androidx.savedstate:savedstate:1.3.3")
     testImplementation("junit:junit:4.13.2")
     // Draws the controls on the JVM. Compose's test libraries have the version of Compose that Wear Compose brings.
-    testImplementation("org.robolectric:robolectric:4.18.1")
+    testImplementation("org.robolectric:robolectric:4.19-beta-1")
+    testImplementation("androidx.wear:wear-core:1.2.0-beta01")
     testImplementation("androidx.compose.ui:ui-test-junit4:1.10.0")
     debugImplementation("androidx.compose.ui:ui-test-manifest:1.10.0")
     // Robolectric looks at every method of Wear Compose's gesture classes, whose types are in this library of the watch.

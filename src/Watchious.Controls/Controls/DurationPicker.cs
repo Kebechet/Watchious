@@ -30,9 +30,9 @@ public sealed class DurationPicker : View
 
     private int LongestSeconds => Units switch
     {
-        DurationUnits.HoursMinutes => (24 * 60 * 60) - 60,
+        DurationUnits.HoursMinutes => (100 * 60 * 60) - 60,
         DurationUnits.MinutesSeconds => (60 * 60) - 1,
-        _ => (24 * 60 * 60) - 1,
+        _ => (100 * 60 * 60) - 1,
     };
 
     /// <inheritdoc />

@@ -20,6 +20,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -28,8 +29,15 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.input.pointer.util.addPointerInputChange
+import androidx.compose.ui.layout.IntrinsicMeasurable
+import androidx.compose.ui.layout.IntrinsicMeasureScope
 import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.MeasureResult
+import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.node.LayoutModifierNode
+import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -37,6 +45,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTag
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.GestureInclusion
@@ -129,7 +138,7 @@ private fun RevealingRow(
     val first = items[0]
     val second = items.getOrNull(1)
     // Around it, as Material gives its longer way of the finger to its own modifiers.
-    Box(modifier.revealedBySwipe(state)) {
+    Box(modifier.then(WidthAskedWithoutChanges).revealedBySwipe(state)) {
         SwipeToReveal(
             primaryAction = {
                 PrimaryActionButton(
@@ -205,6 +214,34 @@ private suspend fun RevealState.settle(flingBehavior: FlingBehavior, speed: Floa
             }
         }
         with(flingBehavior) { scrollScope.performFling(speed) }
+    }
+}
+
+// A row at the screen's edge is asked how narrow it can be before it is measured (insideOf). SwipeToReveal of Wear Compose 1.8.0-beta01 moves its
+// anchors to that width as well, and back once it is measured, so each of the two would draw the list once more, forever.
+private object WidthAskedWithoutChanges : ModifierNodeElement<WidthAskedWithoutChanges.Node>() {
+    override fun create() = Node()
+
+    override fun update(node: Node) = Unit
+
+    override fun hashCode(): Int = System.identityHashCode(this)
+
+    override fun equals(other: Any?): Boolean = other === this
+
+    class Node : Modifier.Node(), LayoutModifierNode {
+        override fun MeasureScope.measure(measurable: Measurable, constraints: Constraints): MeasureResult {
+            val placeable = measurable.measure(constraints)
+            return layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+        }
+
+        override fun IntrinsicMeasureScope.minIntrinsicWidth(measurable: IntrinsicMeasurable, height: Int): Int {
+            val changes = Snapshot.takeMutableSnapshot()
+            try {
+                return changes.enter { measurable.minIntrinsicWidth(height) }
+            } finally {
+                changes.dispose()
+            }
+        }
     }
 }
 

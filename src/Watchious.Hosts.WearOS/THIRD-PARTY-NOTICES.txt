@@ -7,14 +7,42 @@ that the component's Maven POM on Google's Maven repository (https://dl.google.c
 text is the LICENSE.txt that ships inside the component.
 
 1. Android Wear Compose Material 3
-   Maven artifact: androidx.wear.compose:compose-material3:1.7.2
-   In this package: compose-material3-1.7.2.aar
-   Project: https://developer.android.com/jetpack/androidx/releases/wear-compose#1.7.2
+   Maven artifact: androidx.wear.compose:compose-material3:1.8.0-beta01
+   In this package: compose-material3-1.8.0-beta01.aar
+   Project: https://developer.android.com/jetpack/androidx/releases/wear-compose#1.8.0-beta01
+   Copyright: The Android Open Source Project
+   License: Apache-2.0 (The Apache Software License, Version 2.0), below
+
+2. Android Wear Compose Foundation
+   Maven artifact: androidx.wear.compose:compose-foundation:1.8.0-beta01
+   In this package: compose-foundation-1.8.0-beta01.aar
+   Project: https://developer.android.com/jetpack/androidx/releases/wear-compose#1.8.0-beta01
+   Copyright: The Android Open Source Project
+   License: Apache-2.0 (The Apache Software License, Version 2.0), below
+
+3. Android Wear Compose Material Core
+   Maven artifact: androidx.wear.compose:compose-material-core:1.8.0-beta01
+   In this package: compose-material-core-1.8.0-beta01.aar
+   Project: https://developer.android.com/jetpack/androidx/releases/wear-compose#1.8.0-beta01
+   Copyright: The Android Open Source Project
+   License: Apache-2.0 (The Apache Software License, Version 2.0), below
+
+4. Android Wear Core
+   Maven artifact: androidx.wear:wear-core:1.2.0-beta01
+   In this package: wear-core-1.2.0-beta01.aar
+   Project: https://developer.android.com/jetpack/androidx/releases/wear#1.2.0-beta01
+   Copyright: The Android Open Source Project
+   License: Apache-2.0 (The Apache Software License, Version 2.0), below
+
+5. Compose Material3 Ripple
+   Maven artifact: androidx.compose.material3:material3-ripple:1.5.0 and androidx.compose.material3:material3-ripple-android:1.5.0
+   In this package: material3-ripple-1.5.0.aar and material3-ripple-android-1.5.0.aar
+   Project: https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0
    Copyright: The Android Open Source Project
    License: Apache-2.0 (The Apache Software License, Version 2.0), below
 
 ========================================================================================================================
-Apache License, Version 2.0 (component 1)
+Apache License, Version 2.0 (components 1 to 5)
 ========================================================================================================================
 
                                  Apache License

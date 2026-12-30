@@ -18,7 +18,6 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.wear.compose.material3.ScreenScaffoldDefaults
 
 // What a control's HorizontalOptions and VerticalOptions (MAUI's LayoutOptions, see LayoutOptions.cs) place it in. A
 // stack ignores its children's options along its own direction, as MAUI does.
@@ -142,9 +141,9 @@ internal fun ListRow(row: UiNode, isFirst: Boolean, dispatch: EventDispatch, mod
 // SwiftUI frame with an unlimited height does. The padding, which grows with the screen, is the one that Material gives content
 // that scrolls; near the top and bottom of a round screen a row gets less than the whole width (withinRoundScreen).
 @Composable
-internal fun PageContent(page: UiNode, toolbar: Toolbar, pageHeight: PageHeight, dispatch: EventDispatch) {
+internal fun PageContent(page: UiNode, toolbar: Toolbar, padding: PaddingValues, pageHeight: PageHeight, dispatch: EventDispatch) {
     Column(
-        Modifier.fillMaxSize().padding(pagePadding(toolbar)).layout { measurable, constraints ->
+        Modifier.fillMaxSize().padding(pagePadding(toolbar, padding)).layout { measurable, constraints ->
             pageHeight.available = constraints.maxHeight
             val placeable = measurable.measure(constraints)
             layout(placeable.width, placeable.height) { placeable.place(0, 0) }
@@ -157,8 +156,7 @@ internal fun PageContent(page: UiNode, toolbar: Toolbar, pageHeight: PageHeight,
 }
 
 @Composable
-internal fun pagePadding(toolbar: Toolbar): PaddingValues {
-    val padding = ScreenScaffoldDefaults.contentPadding
+internal fun pagePadding(toolbar: Toolbar, padding: PaddingValues): PaddingValues {
     val direction = LocalLayoutDirection.current
     return PaddingValues(
         start = padding.calculateStartPadding(direction),

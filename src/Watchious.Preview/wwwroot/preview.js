@@ -4330,7 +4330,7 @@ function isPickerRow(node) {
 
 const fullScreenPickers = new Set(["DatePicker", "TimePicker", "DurationPicker"]);
 const durationParts = [
-    { unit: "hour", seconds: 3600, count: 24 },
+    { unit: "hour", seconds: 3600, count: 100 },
     { unit: "minute", seconds: 60, count: 60 },
     { unit: "second", seconds: 1, count: 60 },
 ];

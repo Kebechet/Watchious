@@ -40,7 +40,7 @@ internal class PullToRefreshTest {
 
         assertSent("refreshing")
         assertEquals(1, spinners())
-        assertEquals(136f, spinnerBounds().bottom + 16f, 2f)
+        assertEquals(136f, spinnerBounds().bottom + 24f, 2f)
 
         change(list, "Refreshes", "1")
         assertEquals(0, spinners())

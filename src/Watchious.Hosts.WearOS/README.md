@@ -13,7 +13,7 @@ its C# side: the app lives as long as its process (`WatchiousProcess`), and `Wat
 `MainActivity` derives from, shows it and brings taps, crown
 and rotary input back. It also has the Wear OS implementations of `Kebechet.Watchious.Essentials`. The host's own
 Android library (`host-release.aar`) ships in the package; the Android libraries it depends on come from Microsoft's
-`Xamarin.AndroidX.*` packages, except Wear Compose Material 3, which the package bundles (see "License").
+`Xamarin.AndroidX.*` packages, except Wear Compose and Material 3's ripple, which the package bundles (see "License").
 
 ## When an app needs it
 
@@ -27,8 +27,8 @@ dotnet new watchious -n MyWatchApp
 
 ## License
 
-Watchious is MIT-licensed. This package also contains, unchanged, Google's Wear Compose Material 3 library
-(Apache-2.0): `THIRD-PARTY-NOTICES.txt` in the package names it, with its license.
+Watchious is MIT-licensed. This package also contains, unchanged, Google's Wear Compose libraries and
+Material 3's ripple (Apache-2.0): `THIRD-PARTY-NOTICES.txt` in the package names them, with their license.
 
 ## More
 
