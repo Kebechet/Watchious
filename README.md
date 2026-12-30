@@ -103,7 +103,7 @@ and shows every control and watch API.
 | Apple Watch | Hot Reload in the app itself | The preview or live mode |
 | Apple Watch | A build without a Mac | [A remote Mac](#project-and-packaging) or CI |
 | Apple Watch | Watches before Series 9, Ultra 2 and SE 3, and watchOS before 27 | None |
-| Apple Watch in an iPhone app | .NET for iOS can't put a watch app into an iPhone app yet | An `Import` in the iPhone project does it ([Companion apps](#project-and-packaging)), until https://github.com/Kebechet/Watchious/issues/33 |
+| Apple Watch in an iPhone app | .NET for iOS can't put a watch app into an iPhone app yet, and .NET 12 will only take [one made with Xcode or already built](https://github.com/dotnet/macios/pull/27284) | An `Import` in the iPhone project builds the C# watch app and puts it in ([Companion apps](#project-and-packaging)) |
 | Wear OS on .NET 10 | Hot Reload in the app itself ([`WATCHIOUS026`](docs/troubleshooting.md#watchious026)) | The preview, live mode or .NET 11 |
 | Wear OS on .NET 11 | The app starts slowly on some 64-bit watches ([which](#net-11)) | .NET 10, until a .NET 11 update has the fix |
 
@@ -4647,8 +4647,7 @@ later stand in for the published one on that machine, and the test refuses a ver
   the Wear OS live host Kebechet.Watchious.Sdk ships, which gets the package version as its versionName).
 - **Companion apps:** a watch app can ship inside a .NET iPhone app (for example a MAUI app), which
   WatchConnectivity needs: iOS connects the two only when the watch app came inside the iPhone app (tried on a real
-  watch). Until .NET for iOS's `AdditionalWatchOSApp` item (https://github.com/dotnet/macios/pull/27284, still open)
-  ships, the iPhone project imports `build/Watchious.Sdk.Companion.targets` from the Kebechet.Watchious.Sdk package,
+  watch). The iPhone project imports `build/Watchious.Sdk.Companion.targets` from the Kebechet.Watchious.Sdk package,
   `<Import Project="..\build\Watchious.Sdk.Companion.targets" Sdk="Kebechet.Watchious.Sdk" Version="<version>" />`,
   and names the watch project:
   `<WatchiousWatchApp Include="..\MyWatch\MyWatch.csproj" />`. The
@@ -4660,7 +4659,9 @@ later stand in for the published one on that machine, and the test refuses a ver
   `samples/Watchious.Samples.Phone` does this, and [Shipping to the stores](docs/shipping.md#with-an-iphone-app) has the steps of
   a release. It needs a Mac. The watch app's bundle identifier
   must start with the iPhone app's (the same `ApplicationId` in both projects does that), and the watch project is
-  built only through the iPhone project, not also in parallel in the same solution build.
+  built only through the iPhone project, not also in parallel in the same solution build. .NET for iOS plans an item of its own for .NET 12,
+  `AdditionalWatchOSApp` (https://github.com/dotnet/macios/pull/27284). It is for a watch app from Xcode and doesn't build C#, so a
+  Watchious app stays a `WatchiousWatchApp`. An iPhone app uses one of the two, not both.
   ⚠️ The `Import`'s `Version` must be the watch project's Kebechet.Watchious.Sdk version, and an update changes both:
   one build resolves an SDK only once, so the watch app inside the iPhone app is built with the `Import`'s version,
   with only a warning ([`WATCHIOUS022`](docs/troubleshooting.md#watchious022), and MSBuild's `MSB4240`).
