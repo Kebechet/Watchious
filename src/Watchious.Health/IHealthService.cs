@@ -25,7 +25,11 @@ public interface IHealthService
     IDailyTotalsService Today { get; }
 
     /// <summary>Asks the user to allow health data.</summary>
-    /// <remarks>For HealthDataType.ExerciseSession, HeartRate, ActiveCaloriesBurned and Steps.</remarks>
+    /// <remarks>
+    /// For HealthDataType.ExerciseSession, HeartRate, ActiveCaloriesBurned and Steps, and on an Apple Watch also for what
+    /// <see cref="GetHealthData{TDto}"/> reads and <see cref="WriteHealthData{TDto}(TDto, bool, CancellationToken)"/> saves. All in one
+    /// question, so ask for all that a page needs at once: those methods ask by themselves, but each only for its own type.
+    /// </remarks>
     /// <param name="healthPermissions">What the app wants to read or write.</param>
     /// <param name="canRequestBackgroundReadPermission">
     /// Wear OS asks separately whether the app may read the heart rate while it isn't open and no workout runs. The project
@@ -34,7 +38,7 @@ public interface IHealthService
     /// <param name="cancellationToken">Stops waiting for the answer.</param>
     /// <returns>What the user answered.</returns>
     /// <exception cref="HealthDataTypeNotSupportedException">
-    /// The watch or this package doesn't offer one of the types.
+    /// The watch or this package doesn't offer one of the types. A Wear OS watch keeps no health records, such as sleep.
     /// </exception>
     Task<RequestPermissionResult> RequestPermissions(
         IList<HealthPermissionDto> healthPermissions,
@@ -57,21 +61,10 @@ public interface IHealthService
     /// <returns>Whether it opened. watchOS has none that an app can open: OpenPermissionSettingsError.NotSupported.</returns>
     Result<OpenPermissionSettingsError> OpenPermissionSettings();
 
-    /// <summary>Asks the user to allow what the app reads and saves in Health, all in one question. Only on an Apple Watch.</summary>
-    /// <remarks>
-    /// The methods below ask by themselves, but each for its own type only. HealthKit asks about each type once and never tells whether
-    /// the app may read.
-    /// </remarks>
-    /// <param name="dataTypes">The types that the app reads and saves, such as typeof(SleepDto) and typeof(MindfulSessionWriteData).</param>
-    /// <param name="cancellationToken">Stops waiting for the answer.</param>
-    /// <returns>Whether the app may save all that it asked to save. True when it asked only to read.</returns>
-    /// <exception cref="FeatureNotSupportedException">The app runs on Wear OS, where only the phone keeps health records.</exception>
-    /// <exception cref="NotSupportedException">The package doesn't offer one of the types.</exception>
-    Task<bool> RequestPermissions(IReadOnlyCollection<Type> dataTypes, CancellationToken cancellationToken = default);
-
     /// <summary>
-    /// Reads what the Apple Watch has recorded: StepsDto, ActiveCaloriesBurnedDto, HeartRateDto, RestingHeartRateDto, HeartRateVariabilityDto,
-    /// OxygenSaturationDto, Vo2MaxDto, HydrationDto, SleepDto, MindfulSessionDto, StateOfMindDto or ActivityRingsDto.
+    /// Reads what the Apple Watch has recorded: StepsDto, ActiveCaloriesBurnedDto, HeartRateDto, RestingHeartRateDto,
+    /// HeartRateVariabilitySdnnDto, OxygenSaturationDto, Vo2MaxDto, HydrationDto, SleepSessionDto, MindfulnessSessionDto, StateOfMindDto or
+    /// ActivityRingsDto.
     /// </summary>
     /// <remarks>
     /// ⚠️ The watch keeps only the last days (<see cref="GetEarliestAccessibleDateTime{TDto}"/>). ⚠️ The watch and the iPhone both record the
@@ -94,8 +87,8 @@ public interface IHealthService
         where TDto : HealthMetricBase;
 
     /// <summary>
-    /// The sum of the steps, the active energy or the water in a time, or the average of the heart rate, the resting heart rate, the oxygen
-    /// saturation or the VO2 max.
+    /// The sum of the steps, the active energy or the water in a time, or the average of the heart rate, the resting heart rate, its
+    /// variability, the oxygen saturation or the VO2 max.
     /// </summary>
     /// <typeparam name="TDto">What to add up.</typeparam>
     /// <param name="timeRange">When the records began.</param>
@@ -148,7 +141,7 @@ public interface IHealthService
         CancellationToken cancellationToken = default)
         where TDto : HealthMetricBase;
 
-    /// <summary>Saves a MindfulSessionWriteData, a HydrationWriteData or a StateOfMindWriteData in Health, on an Apple Watch.</summary>
+    /// <summary>Saves a MindfulnessSessionWriteData, a HydrationWriteData or a StateOfMindWriteData in Health, on an Apple Watch.</summary>
     /// <typeparam name="TDto">What to save.</typeparam>
     /// <param name="item">What to save.</param>
     /// <param name="shouldCheckPermissions">Asks the user first, once for each type.</param>
@@ -301,5 +294,5 @@ public interface IHealthWorkoutService
     /// Raised on any thread: the main thread on Wear OS, a background one on watchOS. Subscribers unsubscribe when they are
     /// disposed.
     /// </remarks>
-    event EventHandler<HeartRateDto>? HeartRateReceived;
+    event EventHandler<HeartRateSample>? HeartRateReceived;
 }

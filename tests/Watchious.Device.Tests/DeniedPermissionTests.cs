@@ -2,6 +2,7 @@ using Kebechet.Types.Health.Enums;
 using Kebechet.Types.Health.Enums.Errors;
 using Kebechet.Types.Health.Models;
 using Kebechet.Types.Health.Models.Metrics;
+using Kebechet.Types.Health.Models.Metrics.Write;
 using Watchious.Audio;
 using Watchious.Essentials;
 using Watchious.Health;
@@ -76,7 +77,7 @@ public sealed class DeniedPermissionTests(
         // Arrange
         var now = DateTimeOffset.Now;
         var lastDay = new HealthTimeRange { StartTime = now.AddDays(-1), EndTime = now };
-        var session = new MindfulSessionWriteData { StartTime = now.AddMinutes(-1), EndTime = now };
+        var session = new MindfulnessSessionWriteData { StartTime = now.AddMinutes(-1), EndTime = now };
         if (OperatingSystem.IsAndroid())
         {
             await Assert.ThrowsAsync<FeatureNotSupportedException>(() => health.GetHealthData<StepsDto>(lastDay, shouldCheckPermissions: false));
@@ -88,7 +89,7 @@ public sealed class DeniedPermissionTests(
         var sum = await health.GetAggregatedHealthData<StepsDto>(lastDay, shouldCheckPermissions: false);
         var rings = await health.GetHealthData<ActivityRingsDto>(lastDay, shouldCheckPermissions: false);
         var saved = await health.WriteHealthData(session, shouldCheckPermissions: false);
-        var earliest = await health.GetEarliestAccessibleDateTime<SleepDto>();
+        var earliest = await health.GetEarliestAccessibleDateTime<SleepSessionDto>();
 
         // Assert
         Assert.Equal(ReadHealthDataError.PermissionDenied, steps.Error);

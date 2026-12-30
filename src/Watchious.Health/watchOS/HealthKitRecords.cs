@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using System.Text.Json;
+using Kebechet.Types.Health.Enums;
 
 namespace Watchious.Health;
 
@@ -14,9 +15,9 @@ internal sealed partial class HealthKitRecords : IHealthRecordsBackend
         return HealthKitAnswers.AskAsync(token => RequestAuthorization(ToBits(read), ToBits(write), token)).WaitAsync(cancellationToken);
     }
 
-    public bool MaySave(HealthRecordType type)
+    public HealthPermissionStatus GetSaveStatus(HealthRecordType type)
     {
-        return MaySaveType(type) != 0;
+        return HealthKitBackend.ToStatus(GetSharingStatus(type));
     }
 
     public async Task<IReadOnlyList<HealthSample>> ReadAsync(HealthRecordType type, DateTimeOffset start, DateTimeOffset end)
@@ -46,7 +47,7 @@ internal sealed partial class HealthKitRecords : IHealthRecordsBackend
         return HealthRecordTypes.ToTime(seconds[0]);
     }
 
-    private static int ToBits(IEnumerable<HealthRecordType> types)
+    internal static int ToBits(IEnumerable<HealthRecordType> types)
     {
         return types.Aggregate(0, (bits, type) => bits | 1 << (int)type);
     }
@@ -54,8 +55,8 @@ internal sealed partial class HealthKitRecords : IHealthRecordsBackend
     [LibraryImport("__Internal", EntryPoint = "watchious_health_records_request_authorization")]
     private static partial void RequestAuthorization(int read, int share, long token);
 
-    [LibraryImport("__Internal", EntryPoint = "watchious_health_records_may_save")]
-    private static partial int MaySaveType(HealthRecordType type);
+    [LibraryImport("__Internal", EntryPoint = "watchious_health_records_sharing_status")]
+    private static partial int GetSharingStatus(HealthRecordType type);
 
     [LibraryImport("__Internal", EntryPoint = "watchious_health_records_read")]
     private static partial void Read(HealthRecordType type, double start, double end, long token);

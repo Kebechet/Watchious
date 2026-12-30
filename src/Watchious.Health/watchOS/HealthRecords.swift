@@ -6,15 +6,15 @@ import HealthKit
 // Watchious.Health.HealthRecordType
 private enum HealthRecordType: Int32, Codable, CaseIterable {
     case steps = 0
-    case activeEnergy = 1
+    case activeCaloriesBurned = 1
     case heartRate = 2
     case restingHeartRate = 3
-    case heartRateVariability = 4
+    case heartRateVariabilitySdnn = 4
     case oxygenSaturation = 5
     case vo2Max = 6
     case hydration = 7
-    case sleep = 8
-    case mindfulSession = 9
+    case sleepSession = 8
+    case mindfulnessSession = 9
     case stateOfMind = 10
     case activityRings = 11
     case workoutEffort = 12
@@ -32,23 +32,23 @@ private enum HealthRecordType: Int32, Codable, CaseIterable {
         let perMinute = HKUnit.count().unitDivided(by: .minute())
         return switch self {
         case .steps: Quantity(type: HKQuantityType(.stepCount), unit: .count(), isAddedUp: true)
-        case .activeEnergy: Quantity(type: HKQuantityType(.activeEnergyBurned), unit: .kilocalorie(), isAddedUp: true)
+        case .activeCaloriesBurned: Quantity(type: HKQuantityType(.activeEnergyBurned), unit: .kilocalorie(), isAddedUp: true)
         case .heartRate: Quantity(type: HKQuantityType(.heartRate), unit: perMinute)
         case .restingHeartRate: Quantity(type: HKQuantityType(.restingHeartRate), unit: perMinute)
-        case .heartRateVariability: Quantity(type: HKQuantityType(.heartRateVariabilitySDNN), unit: .secondUnit(with: .milli))
+        case .heartRateVariabilitySdnn: Quantity(type: HKQuantityType(.heartRateVariabilitySDNN), unit: .secondUnit(with: .milli))
         case .oxygenSaturation: Quantity(type: HKQuantityType(.oxygenSaturation), unit: .percent(), factor: 100)
         case .vo2Max: Quantity(type: HKQuantityType(.vo2Max), unit: HKUnit(from: "ml/kg*min"))
         case .hydration: Quantity(type: HKQuantityType(.dietaryWater), unit: .liter(), isAddedUp: true)
         case .workoutEffort: Quantity(type: HKQuantityType(.workoutEffortScore), unit: .appleEffortScore())
-        case .sleep, .mindfulSession, .stateOfMind, .activityRings: nil
+        case .sleepSession, .mindfulnessSession, .stateOfMind, .activityRings: nil
         }
     }
 
     // Null for the rings, which HealthKit works out and no app can save.
     var sampleType: HKSampleType? {
         switch self {
-        case .sleep: HKCategoryType(.sleepAnalysis)
-        case .mindfulSession: HKCategoryType(.mindfulSession)
+        case .sleepSession: HKCategoryType(.sleepAnalysis)
+        case .mindfulnessSession: HKCategoryType(.mindfulSession)
         case .stateOfMind: HKObjectType.stateOfMindType()
         case .activityRings: nil
         default: quantity?.type
@@ -75,8 +75,16 @@ private struct HealthSample: Codable {
     var labels: [Int] = []
     var associations: [Int] = []
     var workoutId: String?
+    var sessionId: String?
+    var values: [HealthValue]?
     var origin: String?
     var rings: HealthRings?
+}
+
+// Watchious.Health.HealthValue
+private struct HealthValue: Codable {
+    let time: Double
+    let value: Double
 }
 
 // Watchious.Health.HealthRings
@@ -115,6 +123,10 @@ private enum WatchiousHealthRecords {
             readRings(start, end, token)
             return
         }
+        guard type != .heartRate else {
+            readHeartRates(start, end, token)
+            return
+        }
         let query = HKSampleQuery(
             sampleType: sampleType,
             predicate: HKQuery.predicateForSamples(withStart: start, end: end, options: .strictStartDate),
@@ -124,6 +136,42 @@ private enum WatchiousHealthRecords {
             WatchiousHealthAnswers.answer(token, (samples ?? []).map { toSample(type, $0) }, error)
         }
         store.execute(query)
+    }
+
+    private static func readHeartRates(_ start: Date, _ end: Date, _ token: Int64) {
+        WatchiousHealthAnswers.answer(token) {
+            let inTime = HKQuery.predicateForSamples(withStart: start, end: end, options: .strictStartDate)
+            let samples = try await HKSampleQueryDescriptor(
+                predicates: [.quantitySample(type: HKQuantityType(.heartRate), predicate: inTime)],
+                sortDescriptors: [SortDescriptor(\.startDate)]
+            ).result(for: store)
+            let values = try await readValues(samples.filter { $0.count > 1 })
+            return samples.map { sample in
+                var result = toSample(.heartRate, sample)
+                result.values = values[sample.uuid]
+                return result
+            }
+        }
+    }
+
+    // A workout's heart rates are one sample, whose quantity is only their average.
+    private static func readValues(_ samples: [HKQuantitySample]) async throws -> [UUID: [HealthValue]] {
+        guard !samples.isEmpty else {
+            return [:]
+        }
+        let query = HKQuantitySeriesSampleQueryDescriptor(
+            predicate: .quantitySample(type: HKQuantityType(.heartRate), predicate: HKQuery.predicateForObjects(with: Set(samples.map(\.uuid)))),
+            options: [.includeSample, .orderByQuantitySampleStartDate])
+        let unit = HKUnit.count().unitDivided(by: .minute())
+        var values: [UUID: [HealthValue]] = [:]
+        for try await result in query.results(for: store) {
+            guard let sample = result.sample else {
+                continue
+            }
+            let value = HealthValue(time: result.dateInterval.start.timeIntervalSince1970, value: result.quantity.doubleValue(for: unit))
+            values[sample.uuid, default: []].append(value)
+        }
+        return values
     }
 
     private static func toSample(_ type: HealthRecordType, _ sample: HKSample) -> HealthSample {
@@ -137,6 +185,8 @@ private enum WatchiousHealthRecords {
             result.value = sample.quantity.doubleValue(for: quantity.unit) * quantity.factor
         } else if let sample = sample as? HKCategorySample {
             result.kind = sample.value
+            // SleepSessions.SessionIdKey of Kebechet.Types.Health
+            result.sessionId = sample.metadata?["KebechetHealthSleepSessionId"] as? String
         } else if let sample = sample as? HKStateOfMind {
             result.kind = sample.kind.rawValue
             result.value = sample.valence
@@ -255,7 +305,7 @@ private enum WatchiousHealthRecords {
         let start = Date(timeIntervalSince1970: sample.start)
         let end = Date(timeIntervalSince1970: sample.end)
         switch sample.type {
-        case .mindfulSession:
+        case .mindfulnessSession:
             return HKCategorySample(
                 type: HKCategoryType(.mindfulSession), value: HKCategoryValue.notApplicable.rawValue, start: start, end: end)
         case .stateOfMind:
@@ -287,6 +337,15 @@ private enum WatchiousHealthRecords {
     }
 }
 
+// For one question together with a workout's types. The bits are 1 << a Watchious.Health.HealthRecordType.
+func watchiousHealthRecordTypes(toRead bits: Int32) -> Set<HKObjectType> {
+    Set(HealthRecordType.from(bits: bits).map(\.objectType))
+}
+
+func watchiousHealthRecordTypes(toShare bits: Int32) -> Set<HKSampleType> {
+    Set(HealthRecordType.from(bits: bits).compactMap(\.sampleType))
+}
+
 // The bits are 1 << a Watchious.Health.HealthRecordType.
 @_cdecl("watchious_health_records_request_authorization")
 public func watchiousHealthRecordsRequestAuthorization(_ readBits: Int32, _ shareBits: Int32, _ token: Int64) {
@@ -294,12 +353,13 @@ public func watchiousHealthRecordsRequestAuthorization(_ readBits: Int32, _ shar
         read: HealthRecordType.from(bits: readBits), share: HealthRecordType.from(bits: shareBits), token: token)
 }
 
-@_cdecl("watchious_health_records_may_save")
-public func watchiousHealthRecordsMaySave(_ type: Int32) -> Int32 {
+// An HKAuthorizationStatus.
+@_cdecl("watchious_health_records_sharing_status")
+public func watchiousHealthRecordsSharingStatus(_ type: Int32) -> Int32 {
     guard let sampleType = HealthRecordType(rawValue: type)?.sampleType else {
-        return 0
+        return Int32(HKAuthorizationStatus.sharingDenied.rawValue)
     }
-    return WatchiousWorkout.shared.store.authorizationStatus(for: sampleType) == .sharingAuthorized ? 1 : 0
+    return Int32(WatchiousWorkout.shared.store.authorizationStatus(for: sampleType).rawValue)
 }
 
 @_cdecl("watchious_health_records_read")

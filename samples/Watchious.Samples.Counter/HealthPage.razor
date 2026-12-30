@@ -2,8 +2,10 @@
 @inherits PageBase
 @using System.Globalization
 @using Kebechet.Types.Health.Enums
+@using Kebechet.Types.Health.Extensions
 @using Kebechet.Types.Health.Models
 @using Kebechet.Types.Health.Models.Metrics
+@using Kebechet.Types.Health.Models.Metrics.Write
 @inject IHealthService Health
 @inject IDeviceInfo DeviceInfo
 
@@ -41,10 +43,15 @@
 </List>
 
 @code {
-    private static readonly Type[] Used =
+    private static readonly HealthPermissionDto[] Used =
     [
-        typeof(StepsDto), typeof(SleepDto), typeof(RestingHeartRateDto), typeof(ActivityRingsDto),
-        typeof(MindfulSessionWriteData), typeof(HydrationWriteData), typeof(StateOfMindWriteData),
+        MetricDtoExtensions.GetRequiredPermission<StepsDto>(),
+        MetricDtoExtensions.GetRequiredPermission<SleepSessionDto>(),
+        MetricDtoExtensions.GetRequiredPermission<RestingHeartRateDto>(),
+        MetricDtoExtensions.GetRequiredPermission<ActivityRingsDto>(),
+        MetricDtoExtensions.GetRequiredWritePermission<MindfulnessSessionWriteData>(),
+        MetricDtoExtensions.GetRequiredWritePermission<HydrationWriteData>(),
+        MetricDtoExtensions.GetRequiredWritePermission<StateOfMindWriteData>(),
     ];
 
     private IReadOnlyList<AggregatedResult> days = [];
@@ -76,12 +83,11 @@
         days = steps.Buckets;
 
         var night = HealthTimeRange.FromDateTime(today.AddHours(-6), DateTime.Now);
-        var sleep = await Health.GetHealthData<SleepDto>(night);
+        var sleep = await Health.GetHealthData<SleepSessionDto>(night);
         // Two apps may have recorded the same night.
         hoursAsleep = sleep.Records
-            .Where(part => part.Stage is not (SleepStage.InBed or SleepStage.Awake))
-            .GroupBy(part => part.DataOrigin)
-            .Select(app => (double?)app.Sum(part => (part.EndTime - part.StartTime).TotalHours))
+            .GroupBy(session => session.DataOrigin)
+            .Select(app => (double?)app.SelectMany(session => session.Stages).Where(IsAsleep).Sum(stage => (stage.EndTime - stage.StartTime).TotalHours))
             .Max();
 
         var restingHeartRates = await Health.GetHealthData<RestingHeartRateDto>(week);
@@ -91,19 +97,27 @@
         rings = allRings.Records.LastOrDefault();
     }
 
+    private static bool IsAsleep(SleepStage stage)
+    {
+        return stage.Type is SleepStageType.Sleeping or SleepStageType.Light or SleepStageType.Deep or SleepStageType.Rem;
+    }
+
     private Task SaveMindfulMinuteAsync()
     {
-        return SaveAsync(new MindfulSessionWriteData { StartTime = DateTimeOffset.Now.AddMinutes(-1), EndTime = DateTimeOffset.Now });
+        return SaveAsync(new MindfulnessSessionWriteData { StartTime = DateTimeOffset.Now.AddMinutes(-1), EndTime = DateTimeOffset.Now });
     }
 
     private Task SaveWaterAsync()
     {
-        return SaveAsync(new HydrationWriteData { Timestamp = DateTimeOffset.Now, Volume = 0.25 });
+        return SaveAsync(new HydrationWriteData { StartTime = DateTimeOffset.Now, EndTime = DateTimeOffset.Now, Volume = 0.25 });
     }
 
     private Task SaveCalmAsync()
     {
-        return SaveAsync(new StateOfMindWriteData { Timestamp = DateTimeOffset.Now, Valence = 0.5, Labels = [StateOfMindLabel.Calm] });
+        return SaveAsync(new StateOfMindWriteData
+        {
+            Timestamp = DateTimeOffset.Now, Kind = StateOfMindKind.MomentaryEmotion, Valence = 0.5, Labels = [StateOfMindLabel.Calm],
+        });
     }
 
     private async Task SaveAsync<TDto>(TDto item)

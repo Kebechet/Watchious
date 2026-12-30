@@ -44,13 +44,13 @@ public class HealthTests
     }
 
     [Fact]
-    public async Task HeartRateReceived_DuringAWorkout_CarriesTheUnitAndOriginOfMauiHealth()
+    public async Task HeartRateReceived_DuringAWorkout_TellsWhenItWasMeasured()
     {
         // Arrange
         var backend = new FakeHealthBackend();
         var health = CreateHealth(backend);
-        var received = new List<HeartRateDto>();
-        void OnHeartRate(object? sender, HeartRateDto heartRate) => received.Add(heartRate);
+        var received = new List<HeartRateSample>();
+        void OnHeartRate(object? sender, HeartRateSample heartRate) => received.Add(heartRate);
         health.Activity.HeartRateReceived += OnHeartRate;
         await health.Activity.Start(ActivityType.Running);
 
@@ -59,10 +59,9 @@ public class HealthTests
         health.Activity.HeartRateReceived -= OnHeartRate;
 
         // Assert
-        received.ShouldHaveSingleItem();
-        received[0].Unit.ShouldBe(Units.BeatsPerMinute);
-        received[0].DataOrigin.ShouldBe("com.kebechet.watch");
-        received[0].DataSdk.ShouldBe(HealthDataSdk.GoogleHealthServices);
+        var heartRate = received.ShouldHaveSingleItem();
+        heartRate.BeatsPerMinute.ShouldBe(128);
+        heartRate.Timestamp.ShouldBe(DateTimeOffset.UtcNow, TimeSpan.FromMinutes(1));
     }
 
     [Fact]
@@ -72,7 +71,7 @@ public class HealthTests
         var backend = new FakeHealthBackend();
         var health = CreateHealth(backend);
         var received = new List<double>();
-        void OnHeartRate(object? sender, HeartRateDto heartRate) => received.Add(heartRate.BeatsPerMinute);
+        void OnHeartRate(object? sender, HeartRateSample heartRate) => received.Add(heartRate.BeatsPerMinute);
         health.Activity.HeartRateReceived += OnHeartRate;
         await health.Activity.Start(ActivityType.Cycling);
 

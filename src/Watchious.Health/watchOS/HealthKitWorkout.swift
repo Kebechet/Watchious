@@ -128,9 +128,9 @@ final class WatchiousWorkout: NSObject, HKWorkoutSessionDelegate, HKLiveWorkoutB
     }
 
     // The result is 1 when the user was asked: HealthKit asks for each type only once.
-    func requestAuthorization(read readBits: Int32, share shareBits: Int32, token: Int64) {
-        let read = Set<HKObjectType>(types(readBits))
-        let share = Set(types(shareBits))
+    func requestAuthorization(read readBits: Int32, share shareBits: Int32, readRecords: Int32, shareRecords: Int32, token: Int64) {
+        let read = Set<HKObjectType>(types(readBits)).union(watchiousHealthRecordTypes(toRead: readRecords))
+        let share = Set(types(shareBits)).union(watchiousHealthRecordTypes(toShare: shareRecords))
         store.getRequestStatusForAuthorization(toShare: share, read: read) { status, _ in
             self.store.requestAuthorization(toShare: share, read: read) { _, error in
                 self.complete(token, error, result: status == .shouldRequest ? 1 : 0)
@@ -562,8 +562,9 @@ public func watchiousHealthIsAvailable() -> Int32 {
 }
 
 @_cdecl("watchious_health_request_authorization")
-public func watchiousHealthRequestAuthorization(_ read: Int32, _ share: Int32, _ token: Int64) {
-    WatchiousWorkout.shared.requestAuthorization(read: read, share: share, token: token)
+public func watchiousHealthRequestAuthorization(_ read: Int32, _ share: Int32, _ readRecords: Int32, _ shareRecords: Int32, _ token: Int64) {
+    WatchiousWorkout.shared.requestAuthorization(
+        read: read, share: share, readRecords: readRecords, shareRecords: shareRecords, token: token)
 }
 
 @_cdecl("watchious_health_request_route_authorization")
