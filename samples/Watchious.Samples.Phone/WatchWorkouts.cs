@@ -8,15 +8,14 @@ using Maui.Health.Services;
 namespace Watchious.Samples.Phone;
 
 // The workouts that the watch finished, on their way to Health Connect. Only for Android: an Apple Watch's workouts come to the
-// iPhone's Health app by themselves. A workout waits in a file until the user has allowed the app to write workouts. The file is
-// named after the workout's id, and stays empty afterwards, so that a workout that arrives twice is written once.
+// iPhone's Health app by themselves. A workout waits in a file until the user has allowed the app to write workouts. One that arrives
+// twice is written twice, which replaces it.
 public sealed class WatchWorkouts(IHealthService health)
 {
-    private static readonly HealthPermissionDto Permission = new()
-    {
-        HealthDataType = HealthDataType.ExerciseSession,
-        PermissionType = PermissionType.Write,
-    };
+    private static readonly HealthPermissionDto Workouts = ToWrite(HealthDataType.ExerciseSession);
+
+    // Health Connect keeps a workout's energy and distance as records of their own. Without these two the workout is written alone.
+    private static readonly HealthPermissionDto[] Permissions = [Workouts, ToWrite(HealthDataType.ActiveCaloriesBurned), ToWrite(HealthDataType.Distance)];
 
     private readonly DirectoryInfo _folder = Directory.CreateDirectory(Path.Combine(FileSystem.AppDataDirectory, "watch-workouts"));
     private readonly SemaphoreSlim _lock = new(1, 1);
@@ -27,13 +26,7 @@ public sealed class WatchWorkouts(IHealthService health)
         await _lock.WaitAsync();
         try
         {
-            var path = Path.Combine(_folder.FullName, $"{workout.Id}.json");
-            if (File.Exists(path))
-            {
-                return $"{workout.Title} arrived again";
-            }
-
-            await File.WriteAllTextAsync(path, json);
+            await File.WriteAllTextAsync(Path.Combine(_folder.FullName, $"{workout.Id}.json"), json);
         }
         finally
         {
@@ -45,38 +38,49 @@ public sealed class WatchWorkouts(IHealthService health)
 
     public async Task<string> AllowAsync()
     {
-        var answer = await health.RequestPermission(Permission);
-        return answer.IsSuccess ? await WriteAsync() : $"Not allowed: {answer.Error}";
+        await health.RequestPermissions(Permissions);
+        return await WriteAsync();
     }
 
     private async Task<string> WriteAsync()
     {
-        var status = await health.GetPermissionStatuses([Permission]);
-        if (status[0].Status != HealthPermissionStatus.Granted)
+        var statuses = await health.GetPermissionStatuses([Workouts]);
+        if (statuses[0].Status != HealthPermissionStatus.Granted)
         {
-            return "The workout waits until you allow Health Connect";
+            return "The workouts wait until you allow Health Connect";
         }
 
         await _lock.WaitAsync();
         try
         {
-            var count = 0;
-            foreach (var file in _folder.EnumerateFiles("*.json").Where(file => file.Length > 0))
+            var written = 0;
+            var errors = new List<string>();
+            foreach (var file in _folder.EnumerateFiles("*.json"))
             {
                 var workout = JsonSerializer.Deserialize<WorkoutDto>(await File.ReadAllTextAsync(file.FullName))!;
-                // Only its log tells when Health Connect refuses the workout, and Write uses neither the workout's id nor, on
-                // Android, its energy and distance: https://github.com/Kebechet/Maui.Health/issues/71
-                await health.Activity.Write(workout);
-                await File.WriteAllTextAsync(file.FullName, "");
-                count++;
+                var result = await health.Activity.Write(workout);
+                if (result.IsSuccess)
+                {
+                    file.Delete();
+                    written++;
+                }
+                else
+                {
+                    errors.Add($", {workout.Title} not written: {result.Error}");
+                }
             }
 
-            return $"{count} written to Health Connect";
+            return $"{written} written to Health Connect{string.Concat(errors)}";
         }
         finally
         {
             _lock.Release();
         }
+    }
+
+    private static HealthPermissionDto ToWrite(HealthDataType dataType)
+    {
+        return new HealthPermissionDto { HealthDataType = dataType, PermissionType = PermissionType.Write };
     }
 }
 #endif

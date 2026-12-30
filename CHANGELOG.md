@@ -183,6 +183,8 @@ Without the two labels the app has the name that `ApplicationTitle` in the proje
 - `IHealthService.GetHealthData`, `GetAggregatedHealthData` and `WriteHealthData`: what an Apple Watch keeps in Health, such as the steps of
   the last days, sleep and the rings, and saving mindful sessions, water and a state of mind. They throw on Wear OS, where only the phone
   keeps such records (https://github.com/Kebechet/Watchious/issues/138).
+- A finished workout names the watch in `Device`, so that Health Connect on the phone doesn't take it for one that the user typed in
+  (https://github.com/Kebechet/Watchious/issues/394).
 - Phone messages that wait for the phone and reach a closed app, files and objects (https://github.com/Kebechet/Watchious/issues/152,
   https://github.com/Kebechet/Watchious/issues/156).
 - The phone app's latest state (`UpdateApplicationContextAsync`) reaches a closed watch app: `OnApplicationContextChangedAsync` of an

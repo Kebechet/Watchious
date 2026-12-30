@@ -652,13 +652,14 @@ public async Task OnWorkoutEndedAsync(WorkoutEndedEventArgs ended, CancellationT
 
 - `TransferUserInfoAsync` gets the workout to the phone also when the phone is out of reach now. When it fails, the handler gets the
   workout again at the app's next start.
-- The workout may arrive twice, but always with the same `Id`. The phone app has to write it once.
+- The workout may arrive twice, but always with the same `Id`, and `Activity.Write` below stores it once.
 - Use `WorkoutJson.TypeInfo`, not a context of your own: the pauses in `Metadata` have types that such a context doesn't know, and
   the call throws.
 - An Android phone app takes the workout with a `WearableListenerService`, which runs also when the app is closed, and writes it
-  with [Kebechet.Maui.Health](https://github.com/Kebechet/Maui.Health)'s `Activity.Write`. ⚠️ Version 7.0.3 writes only the
-  type, title and times, and the same workout twice if you let it: https://github.com/Kebechet/Maui.Health/issues/71. The sample's
-  `WatchWorkouts.cs` remembers which ones it wrote.
+  with [Kebechet.Maui.Health](https://github.com/Kebechet/Maui.Health)'s `Activity.Write`, from its version 8.0.0 on. The energy and the
+  distance are records of their own in Health Connect, so the app asks for those too. The sample's `WatchWorkouts.cs` keeps a workout until
+  the user has allowed the app to write it.
+- The workout's `Device` is the watch. Without it Health Connect would take the workout for one that the user typed in.
 - ⚠️ Don't write an Apple Watch's workout on the iPhone: it comes to the Health app from the watch, and would be there twice.
 - A route can be too big for a user info. Send it as a file (`TransferFileAsync`).
 
@@ -675,11 +676,11 @@ watchOS starts the iPhone app in the background and gives it a session of its ow
 { "workoutId": "…", "title": "Lunch run", "heartRate": 121, "energyBurned": 12.5, "distance": 250, "speed": 2.5 }
 ```
 
-- The iPhone app sets `HKHealthStore.WorkoutSessionMirroringStartHandler` when it starts, keeps the session that it gets, and reads the
-  JSON in its delegate's `DidReceiveData`. It needs the HealthKit entitlement and iOS 17. The sample's `MirroredWorkout.cs` has all
-  of it; Kebechet.Maui.Health doesn't have it yet (https://github.com/Kebechet/Maui.Health/issues/72).
-- The iPhone can pause and resume the workout, which the watch app sees in `StateChanged`. To end it, the iPhone calls
-  `StopActivity`: the watch then saves the workout, and its handlers get it with the reason `Phone`.
+- The iPhone app calls `MirroredWorkouts.Listen()` of [Kebechet.Maui.Health](https://github.com/Kebechet/Maui.Health) 8.0.0 or newer while
+  it starts, and gets a `MirroredWorkout` in `Started`, whose `DataReceived` has the JSON. It needs the HealthKit entitlement and iOS 17.
+  The sample's `MainPage.cs` has all of it.
+- The iPhone can pause and resume the workout, which the watch app sees in `StateChanged`. When it calls `End`, the watch saves the
+  workout, and its handlers get it with the reason `Phone`.
 - While the iPhone is out of reach the workout runs as always, and watchOS keeps trying to connect.
 - ⚠️ Apple's simulators don't mirror a workout, also not as a pair.
 - Nothing happens on Wear OS, which has no such session.

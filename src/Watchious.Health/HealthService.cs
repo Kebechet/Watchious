@@ -109,6 +109,7 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
     private const double MaxInaccuracy = 50;
 
     private readonly IHealthBackend _backend;
+    private readonly IDeviceInfo? _device;
     private readonly HealthPermissions _permissions;
     private readonly WatchEvents _events;
     private readonly EndedWorkouts _endedWorkouts;
@@ -158,9 +159,11 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
         DailyTotalsService today,
         IWorkoutStore? store = null,
         RouteFiles? routes = null,
-        TimeProvider? timeProvider = null)
+        TimeProvider? timeProvider = null,
+        IDeviceInfo? device = null)
     {
         _backend = backend;
+        _device = device;
         _permissions = new HealthPermissions(backend);
         _events = events;
         _endedWorkouts = endedWorkouts;
@@ -924,7 +927,11 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
                 _laps.Add(CreateLap(_session, endTime));
             }
 
-            ended = new EndedWorkout(ToSavedWorkout(_session), reason, endTime, _backend.DataSdk, _backend.DataOrigin) { Route = route };
+            ended = new EndedWorkout(ToSavedWorkout(_session), reason, endTime, _backend.DataSdk, _backend.DataOrigin)
+            {
+                Route = route,
+                Device = CreateDeviceDetail(),
+            };
             _session.End();
             Release();
         }
@@ -933,6 +940,14 @@ internal sealed class HealthService : IHealthService, IHealthWorkoutService, IDi
         _endedWorkouts.Add(ended);
         ClearStore();
         return ended.ToEventArgs(route).Workout;
+    }
+
+    // Health Connect takes a workout without a device for one that the user typed in.
+    private DeviceDetail? CreateDeviceDetail()
+    {
+        return _device is null
+            ? null
+            : new DeviceDetail { DeviceType = nameof(DeviceIdiom.Watch), Manufacturer = _device.Manufacturer, Model = _device.Model };
     }
 
     private void OnWorkoutEnded(WorkoutEndReason reason, DateTimeOffset time)

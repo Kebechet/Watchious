@@ -367,7 +367,30 @@ public sealed class WorkoutEndTests : IDisposable
         store.Saved.Pauses.ShouldHaveSingleItem();
     }
 
-    private HealthService CreateHealth(FakeHealthBackend backend, IWorkoutStore? store = null, WorkoutLog? log = null, WatchEvents? events = null)
+    // Also for a handler that gets the workout only at the app's next start.
+    [Fact]
+    public async Task Workout_NamesTheWatchThatMeasuredIt()
+    {
+        // Arrange
+        var backend = new FakeHealthBackend();
+        var log = new WorkoutLog { FailuresLeft = 1 };
+        var health = CreateHealth(backend, log: log, events: new WatchEvents((_, _) => { }), device: new RoundWatch());
+        await health.Activity.Start(ActivityType.Running);
+
+        // Act
+        var workout = await health.Activity.End();
+        await DeliverAsync();
+        CreateHealth(new FakeHealthBackend(), log: log);
+        await DeliverAsync();
+
+        // Assert
+        foreach (var device in new[] { workout!.Device!, log.Last!.Device! })
+        {
+            (device.DeviceType, device.Manufacturer, device.Model).ShouldBe(("Watch", "Kebechet", "Round"));
+        }
+    }
+
+    private HealthService CreateHealth(FakeHealthBackend backend, IWorkoutStore? store = null, WorkoutLog? log = null, WatchEvents? events = null, IDeviceInfo? device = null)
     {
         events ??= TestWatchEvents.Unguarded;
         var services = new ServiceCollection();
@@ -378,7 +401,7 @@ public sealed class WorkoutEndTests : IDisposable
         }
 
         _endedWorkouts = new EndedWorkouts(services.BuildServiceProvider(), events, Path.Combine(_folder, "ended.json"));
-        return HealthTests.CreateHealth(backend, store, endedWorkouts: _endedWorkouts, events: events);
+        return HealthTests.CreateHealth(backend, store, endedWorkouts: _endedWorkouts, events: events, device: device);
     }
 
     // Completes after everything that the last service has to deliver so far.
@@ -417,6 +440,29 @@ public sealed class WorkoutEndTests : IDisposable
             Interlocked.Increment(ref _count);
             _next.TrySetResult(args);
         }
+    }
+
+    private sealed class RoundWatch : IDeviceInfo
+    {
+        public WatchPlatform Platform => WatchPlatform.WearOS;
+
+        public string Manufacturer => "Kebechet";
+
+        public string Model => "Round";
+
+        public string Name => "The user's watch";
+
+        public DeviceIdiom Idiom => DeviceIdiom.Watch;
+
+        public DeviceType DeviceType => DeviceType.Physical;
+
+        public Version OSVersion => new(6, 0);
+
+        public bool IsRoundScreen => true;
+
+        public WatchSide? WristSide => null;
+
+        public WatchSide? CrownSide => null;
     }
 
     private sealed class WorkoutLog
