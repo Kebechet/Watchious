@@ -2,6 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
   <!-- For the watch's workouts in Health Connect. -->
   <uses-permission android:name="android.permission.health.WRITE_EXERCISE" />
+  <uses-permission android:name="android.permission.health.WRITE_ACTIVE_CALORIES_BURNED" />
+  <uses-permission android:name="android.permission.health.WRITE_DISTANCE" />
   <queries>
     <package android:name="com.google.android.apps.healthdata" />
     <!-- MAUI's WebAuthenticator looks for a browser. -->

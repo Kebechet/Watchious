@@ -58,7 +58,8 @@ public static class HealthServiceCollectionExtensions
                 new DailyTotalsService(backend, lifecycle, events, timeProvider),
                 backend.KeepsWorkouts ? FileWorkoutStore.InAppData() : null,
                 backend.KeepsWorkouts ? RouteFiles.InAppData() : null,
-                timeProvider);
+                timeProvider,
+                provider.GetService<IDeviceInfo>());
         });
         services.AddSingleton<IAppleWorkoutService>(provider => new AppleWorkoutService(
             provider.GetRequiredService<IHealthService>(),
