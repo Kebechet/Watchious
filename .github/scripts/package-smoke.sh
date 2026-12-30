@@ -1211,6 +1211,9 @@ EOF
     grep -q '(Simulator' "$LOGS/list-devices.log" && ! grep -qE 'iPhone|iPad' "$LOGS/list-devices.log" \
         || fail "dotnet run doesn't list the watch simulators, or lists iPhones and iPads (log: $LOGS/list-devices.log)."
     echo "== dotnet run --list-devices: the watch simulators"
+    # What dotnet run calls before it starts the app: since 27.3, .NET 11's .NET for iOS would install an iPhone app here.
+    run deploy-to-device "$DOTNET" msbuild "$APP2" -nologo -t:DeployToDevice -p:TargetFramework=$FRAMEWORK-watchos
+    ! grep -q mlaunch "$LOGS/deploy-to-device.log" || fail "dotnet run installs a watch app as an iPhone app (log: $LOGS/deploy-to-device.log)."
     # .NET for iOS copies Content into the app, and the Razor SDK makes each page Content unless the SDK says otherwise.
     ! grep -q 'would result in a file outside of the app bundle' "$LOGS/build-watchos.log" \
         || fail "the watchOS build tried to put the app's .razor files into the app bundle (log: $LOGS/build-watchos.log)."
