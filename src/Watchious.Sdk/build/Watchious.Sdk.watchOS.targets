@@ -87,8 +87,8 @@
   <!-- StartRuntime.c starts .NET for iOS's runtime glue through its internal functions, which any .NET for iOS release
        can change. _WatchiousCheckStartUpFunctions fails the build when one is gone, but nothing here sees one that does
        something else than before, so an untested version gets a warning. The version is the one .NET for iOS itself
-       reports in its Xcode version warning. A supported start-up API would replace both checks:
-       https://github.com/dotnet/macios/issues/27422 -->
+       reports in its Xcode version warning. The supported start-up API of .NET 12 needs neither
+       (https://github.com/dotnet/macios/issues/27422), but the relabelled code can still break with a new version. -->
   <Target Name="_WatchiousCheckIOSSdkVersion" BeforeTargets="CoreCompile" Condition="'$(OutputType)' == 'Exe'">
     <PropertyGroup>
       <_WatchiousIOSSdkVersion>$(_ShortPackageVersion)</_WatchiousIOSSdkVersion>
@@ -97,11 +97,14 @@
     </PropertyGroup>
     <Warning Condition="'$(_WatchiousIOSSdkTested)' != 'true'"
              Code="WATCHIOUS003" HelpLink="$(_WatchiousHelpLink)003"
-             Text="Watchious: this Kebechet.Watchious.Sdk hasn't been tested with .NET for iOS $(_WatchiousIOSSdkVersion) (tested: $(WatchiousTestedIOSSdkVersions)). A watch app starts .NET for iOS through internal functions. The build checks that they are there, but not that they still do the same, so check that the app starts." />
+             Text="Watchious: this Kebechet.Watchious.Sdk hasn't been tested with .NET for iOS $(_WatchiousIOSSdkVersion) (tested: $(WatchiousTestedIOSSdkVersions)). A watch app relies on internals of .NET for iOS. The build checks that the functions which start it are there, but not that all still works the same, so check that the app starts." />
   </Target>
 
   <Target Name="_WatchiousCheckStartUpFunctions" DependsOnTargets="$(_LinkNativeExecutableDependsOn)">
-    <Exec Command="bash &quot;$(WatchiousToolsDirectory)check-start-up-functions.sh&quot; &quot;$(WatchiousWatchOSHostDirectory.TrimEnd('/'))&quot; $(_WatchiousSdkName) $(WatchiousMinimumWatchOSVersion) &quot;$(_WatchiousWorkDirectory)start-up/StartRuntime.o&quot; @(_XamarinMainLibraries->'&quot;%(FullPath)&quot;', ' ')"
+    <PropertyGroup>
+      <_WatchiousStartUpObject>$(_WatchiousWorkDirectory)start-up/StartRuntime.o</_WatchiousStartUpObject>
+    </PropertyGroup>
+    <Exec Command="bash &quot;$(WatchiousToolsDirectory)check-start-up-functions.sh&quot; &quot;$(WatchiousWatchOSHostDirectory.TrimEnd('/'))&quot; $(_WatchiousSdkName) $(WatchiousMinimumWatchOSVersion) &quot;$(_WatchiousStartUpObject)&quot; @(_XamarinMainLibraries->'&quot;%(FullPath)&quot;', ' ')"
           ConsoleToMSBuild="true" StandardOutputImportance="low">
       <Output TaskParameter="ConsoleOutput" PropertyName="_WatchiousMissingStartUpFunctions" />
     </Exec>
@@ -143,11 +146,11 @@
   <!-- Replaces the .NET for iOS link of an iPhone executable. -->
   <Target Name="_LinkNativeExecutable"
           DependsOnTargets="$(_LinkNativeExecutableDependsOn);_WatchiousCheckStartUpFunctions;_WatchiousWriteLinkInputs;_WatchiousWriteDeclarations"
-          Inputs="@(_LinkNativeExecutableInputs);$(_WatchiousInputsFile);$(_WatchiousLibrariesFile);$(_WatchiousFlagsFile);$(_WatchiousFrameworksFile);$(_WatchiousExtraSourcesFile);@(_WatchiousHostSource);$(_WatchiousHostExtensionsFile);$(_WatchiousNativeViewsFile);$(_WatchiousEntitlements);$(_WatchiousInfoPlist);$(WatchiousToolsDirectory)link-watch-app.sh;$(WatchiousToolsDirectory)app-intents.sh;$(WatchiousToolsDirectory)host-permission-flags.sh;$(WatchiousToolsDirectory)retag-macho.py"
+          Inputs="@(_LinkNativeExecutableInputs);$(_WatchiousInputsFile);$(_WatchiousLibrariesFile);$(_WatchiousFlagsFile);$(_WatchiousFrameworksFile);$(_WatchiousExtraSourcesFile);@(_WatchiousHostSource);$(_WatchiousHostExtensionsFile);$(_WatchiousNativeViewsFile);$(_WatchiousEntitlements);$(_WatchiousInfoPlist);$(WatchiousToolsDirectory)link-watch-app.sh;$(WatchiousToolsDirectory)check-start-up-functions.sh;$(WatchiousToolsDirectory)app-intents.sh;$(WatchiousToolsDirectory)host-permission-flags.sh;$(WatchiousToolsDirectory)retag-macho.py"
           Outputs="@(_LinkNativeExecutableOutputs)">
     <Exec Command="bash &quot;$(WatchiousToolsDirectory)link-watch-app.sh&quot;"
           IgnoreStandardErrorWarningFormat="true"
-          EnvironmentVariables="WATCHIOUS_SDK_NAME=$(_WatchiousSdkName);WATCHIOUS_MIN_OS=$(WatchiousMinimumWatchOSVersion);WATCHIOUS_HOST_DIR=$(WatchiousWatchOSHostDirectory);WATCHIOUS_TOOLS_DIR=$(WatchiousToolsDirectory);WATCHIOUS_WORK_DIR=$(_WatchiousWorkDirectory);WATCHIOUS_OUTPUT=$(MSBuildProjectDirectory)/$(_IntermediateNativeLibraryDir)$(_NativeExecutableName);WATCHIOUS_INPUTS_FILE=$(_WatchiousInputsFile);WATCHIOUS_LIBRARIES_FILE=$(_WatchiousLibrariesFile);WATCHIOUS_FLAGS_FILE=$(_WatchiousFlagsFile);WATCHIOUS_FRAMEWORKS_FILE=$(_WatchiousFrameworksFile);WATCHIOUS_ENTITLEMENTS=$(_WatchiousEntitlements);WATCHIOUS_EXTRA_SOURCES_FILE=$(_WatchiousExtraSourcesFile);WATCHIOUS_HOST_CONSTANTS=$(_WatchiousHostConstants);WATCHIOUS_BUNDLE_ID=$(WatchiousBundleIdentifier);WATCHIOUS_CONFIGURATION=$(Configuration);WATCHIOUS_INFO_PLIST=$(_WatchiousInfoPlist)" />
+          EnvironmentVariables="WATCHIOUS_SDK_NAME=$(_WatchiousSdkName);WATCHIOUS_MIN_OS=$(WatchiousMinimumWatchOSVersion);WATCHIOUS_HOST_DIR=$(WatchiousWatchOSHostDirectory);WATCHIOUS_TOOLS_DIR=$(WatchiousToolsDirectory);WATCHIOUS_WORK_DIR=$(_WatchiousWorkDirectory);WATCHIOUS_OUTPUT=$(MSBuildProjectDirectory)/$(_IntermediateNativeLibraryDir)$(_NativeExecutableName);WATCHIOUS_START_UP_OBJECT=$(_WatchiousStartUpObject);WATCHIOUS_INPUTS_FILE=$(_WatchiousInputsFile);WATCHIOUS_LIBRARIES_FILE=$(_WatchiousLibrariesFile);WATCHIOUS_FLAGS_FILE=$(_WatchiousFlagsFile);WATCHIOUS_FRAMEWORKS_FILE=$(_WatchiousFrameworksFile);WATCHIOUS_ENTITLEMENTS=$(_WatchiousEntitlements);WATCHIOUS_EXTRA_SOURCES_FILE=$(_WatchiousExtraSourcesFile);WATCHIOUS_HOST_CONSTANTS=$(_WatchiousHostConstants);WATCHIOUS_BUNDLE_ID=$(WatchiousBundleIdentifier);WATCHIOUS_CONFIGURATION=$(Configuration);WATCHIOUS_INFO_PLIST=$(_WatchiousInfoPlist)" />
     <ItemGroup>
       <ResolvedFileToPublish Include="$(_IntermediateNativeLibraryDir)$(_NativeExecutableName)">
         <RelativePath>$(_NativeExecutablePublishDir)\$(_NativeExecutableName)</RelativePath>

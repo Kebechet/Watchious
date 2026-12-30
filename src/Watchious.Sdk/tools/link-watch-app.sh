@@ -7,6 +7,7 @@
 #   WATCHIOUS_TOOLS_DIR       this directory (host-permission-flags.sh, app-intents.sh, retag-macho.py)
 #   WATCHIOUS_WORK_DIR        intermediate directory
 #   WATCHIOUS_OUTPUT          executable to write
+#   WATCHIOUS_START_UP_OBJECT the host's StartRuntime.c, compiled by check-start-up-functions.sh
 #   WATCHIOUS_INPUTS_FILE     object files and static libraries .NET for iOS links, one per line
 #   WATCHIOUS_LIBRARIES_FILE  static libraries of the app and its packages, one per line, each with what its NativeReference says:
 #                             path|ForceLoad|Frameworks|WeakFrameworks|LinkerFlags
@@ -241,6 +242,7 @@ if [ "$(cat "$HOST_OBJECT_DIR/key" 2>/dev/null || true)" != "$HOST_KEY" ]; then
     # With a number, as two packages can have files of the same name.
     index=0
     for source in "$WATCHIOUS_HOST_DIR"/*.c "${EXTRA_C[@]+"${EXTRA_C[@]}"}"; do
+        [ "$source" != "$WATCHIOUS_HOST_DIR/StartRuntime.c" ] || continue
         index=$((index + 1))
         xcrun --sdk "$WATCHIOUS_SDK_NAME" clang -target "$TARGET_TRIPLE" -O2 -g -I "$WATCHIOUS_HOST_DIR" -c "$source" \
             -o "$HOST_OBJECT_DIR/c/$index-$(basename "${source%.c}").o"
@@ -275,6 +277,7 @@ fi
 mkdir -p "$(dirname "$WATCHIOUS_OUTPUT")"
 xcrun --sdk "$WATCHIOUS_SDK_NAME" swiftc \
     -target "$TARGET_TRIPLE" \
+    "$WATCHIOUS_START_UP_OBJECT" \
     "$HOST_OBJECT_DIR"/c/*.o \
     "$HOST_OBJECT_DIR"/swift/*.o \
     "${RETAGGED[@]}" \
