@@ -40,6 +40,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - name: Use the unpublished health packages
+        shell: bash
+        run: echo "RestoreAdditionalProjectSources=$GITHUB_WORKSPACE/experiment-feed" >> "$GITHUB_ENV"
+
       # Not setup-dotnet: its workloads input runs `dotnet workload update` first, which leaves the pinned workload set.
       - name: Install .NET ${{ env.DOTNET_SDK_VERSION }} and the android workload
         run: |
@@ -212,6 +216,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - name: Use the unpublished health packages
+        shell: bash
+        run: echo "RestoreAdditionalProjectSources=$GITHUB_WORKSPACE/experiment-feed" >> "$GITHUB_ENV"
+
       - name: Install .NET ${{ env.DOTNET_SDK_VERSION }} alone
         run: |
           set -euo pipefail
@@ -249,6 +257,10 @@ jobs:
       DOTNET_WORKLOAD_SET: '11.0.100'
     steps:
       - uses: actions/checkout@v7
+
+      - name: Use the unpublished health packages
+        shell: bash
+        run: echo "RestoreAdditionalProjectSources=$GITHUB_WORKSPACE/experiment-feed" >> "$GITHUB_ENV"
 
       - name: Install .NET ${{ env.DOTNET_SDK_VERSION }} and the android workload
         run: |
@@ -321,6 +333,10 @@ jobs:
             target: android-wear-signed
     steps:
       - uses: actions/checkout@v7
+
+      - name: Use the unpublished health packages
+        shell: bash
+        run: echo "RestoreAdditionalProjectSources=$GITHUB_WORKSPACE/experiment-feed" >> "$GITHUB_ENV"
 
       - name: Download the Release APKs
         uses: actions/download-artifact@v8
@@ -417,6 +433,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - name: Use the unpublished health packages
+        shell: bash
+        run: echo "RestoreAdditionalProjectSources=$GITHUB_WORKSPACE/experiment-feed" >> "$GITHUB_ENV"
+
       - name: Install .NET ${{ env.DOTNET_SDK_VERSION }} and the android workload
         run: |
           set -euo pipefail
@@ -462,6 +482,10 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - name: Use the unpublished health packages
+        shell: bash
+        run: echo "RestoreAdditionalProjectSources=$GITHUB_WORKSPACE/experiment-feed" >> "$GITHUB_ENV"
+
       - name: Select Xcode ${{ env.XCODE_VERSION }}
         run: sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app"
 
@@ -493,6 +517,10 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
+
+      - name: Use the unpublished health packages
+        shell: bash
+        run: echo "RestoreAdditionalProjectSources=$GITHUB_WORKSPACE/experiment-feed" >> "$GITHUB_ENV"
 
       - name: Select Xcode ${{ env.XCODE_VERSION }}
         run: sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app"
@@ -538,6 +566,10 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
+
+      - name: Use the unpublished health packages
+        shell: bash
+        run: echo "RestoreAdditionalProjectSources=$GITHUB_WORKSPACE/experiment-feed" >> "$GITHUB_ENV"
 
       - name: Install .NET ${{ env.DOTNET_SDK_VERSION }}
         run: |
@@ -600,6 +632,10 @@ jobs:
       DOTNET_WORKLOAD_SET: ${{ matrix.dotnet }}
     steps:
       - uses: actions/checkout@v7
+
+      - name: Use the unpublished health packages
+        shell: bash
+        run: echo "RestoreAdditionalProjectSources=$GITHUB_WORKSPACE/experiment-feed" >> "$GITHUB_ENV"
 
       - name: Select Xcode ${{ env.XCODE_VERSION }}
         run: sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app"
