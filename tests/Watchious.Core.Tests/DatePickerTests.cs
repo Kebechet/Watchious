@@ -27,8 +27,8 @@ public class DatePickerTests
     }
 
     [Theory]
-    [InlineData(DurationUnits.HoursMinutesSeconds, 100_000, "86399")]
-    [InlineData(DurationUnits.HoursMinutes, 100_000, "86340")]
+    [InlineData(DurationUnits.HoursMinutesSeconds, 400_000, "359999")]
+    [InlineData(DurationUnits.HoursMinutes, 400_000, "359940")]
     [InlineData(DurationUnits.MinutesSeconds, 100_000, "3599")]
     [InlineData(DurationUnits.MinutesSeconds, -5, "0")]
     [InlineData(DurationUnits.MinutesSeconds, 90.7, "90")]
@@ -89,7 +89,7 @@ public class DatePickerTests
     [InlineData(typeof(DatePicker), "2101-01-01")]
     [InlineData(typeof(DatePicker), "")]
     [InlineData(typeof(TimePicker), "24:00:00")]
-    [InlineData(typeof(DurationPicker), "86400")]
+    [InlineData(typeof(DurationPicker), "360000")]
     [InlineData(typeof(DurationPicker), "-1")]
     public async Task Answer_ThatIsNoValue_IsLeftOut(Type type, string answer)
     {

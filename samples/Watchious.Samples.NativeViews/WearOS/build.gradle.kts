@@ -5,7 +5,9 @@ plugins {
 
 android {
     namespace = "com.kebechet.watchious.samples.nativeviews"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
 
     defaultConfig {
         minSdk = 30
@@ -24,6 +26,6 @@ android {
 // All of them are in the app already: Kebechet.Watchious.Hosts.WearOS brings them.
 dependencies {
     compileOnly(project(":host"))
-    compileOnly("androidx.wear.compose:compose-foundation:1.7.2")
+    compileOnly("androidx.wear.compose:compose-foundation:1.8.0-beta01")
     compileOnly("androidx.startup:startup-runtime:1.1.1")
 }

@@ -147,6 +147,19 @@ internal class DatePickersTest {
         compose.runOnIdle { assertEquals(listOf("selected=210"), sent) }
     }
 
+    @Test
+    fun duration_canBeLongerThanADay() {
+        show(picker("DurationPicker", "Duration" to "129600", "Units" to "HoursMinutes"))
+
+        compose.onNodeWithText("36 hr").assertIsDisplayed()
+        compose.onNode(isRow).performClick()
+        compose.onNodeWithContentDescription("36 Hours").assertIsDisplayed()
+        turnCrown()
+        compose.onNodeWithContentDescription("Confirm").performClick()
+
+        compose.runOnIdle { assertEquals(listOf("selected=136800"), sent) }
+    }
+
     // The page would lose the user's turns otherwise.
     @Test
     fun valueThatChangesMeanwhile_doesNotTurnTheOpenScreen() {

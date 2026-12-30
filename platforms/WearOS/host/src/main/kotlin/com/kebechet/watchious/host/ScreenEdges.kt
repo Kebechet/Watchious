@@ -22,6 +22,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.wear.compose.foundation.CurvedDirection
@@ -31,9 +32,11 @@ import androidx.wear.compose.foundation.ScrollInfoProvider
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumnState
 import androidx.wear.compose.material3.CurvedTextDefaults
 import androidx.wear.compose.material3.ScreenScaffold
+import androidx.wear.compose.material3.ScreenScaffoldDefaults
 import androidx.wear.compose.material3.ScrollIndicator
 import androidx.wear.compose.material3.TimeText
 import androidx.wear.compose.material3.curvedText
+import androidx.wear.compose.material3.suppressStatusBar
 import androidx.wear.compose.material3.timeTextCurvedText
 import androidx.wear.compose.material3.timeTextSeparator
 import kotlinx.coroutines.delay
@@ -54,7 +57,12 @@ internal data class ScreenEdges(
         ListItem(header, isEnabled = true)
     }
 
-    val isEmpty: Boolean get() = timeText == null && curvedText == null && toolbar.primary == null
+    // An IsVisible="false" takes the time off the page, also the system's status bar (from Wear OS 8 on).
+    val isTimeHidden: Boolean get() = timeText?.isInvisible() == true
+
+    val isEmpty: Boolean get() = (timeText == null || isTimeHidden) && curvedText == null && toolbar.primary == null
+
+    fun scaffoldModifier(): Modifier = if (isTimeHidden) Modifier.suppressStatusBar() else Modifier
 
     // A tab's edges on its page, which has some for all of its tabs. The tab's own come first.
     fun within(page: ScreenEdges): ScreenEdges =
@@ -78,13 +86,16 @@ internal fun UiNode.screenEdges(): ScreenEdges {
     var curvedText: UiNode? = null
     val toolbarItems = mutableListOf<ToolbarItem>()
     fun visit(node: UiNode, isParentEnabled: Boolean) {
+        if (node.type == "Wear.TimeText") {
+            timeText = node
+            return
+        }
         // Each tab has its own. And the rows of a Virtualize come and go while the user scrolls.
         if (node.isInvisible() || node.type == "TabView" || node.type == "Virtualize") {
             return
         }
         val isEnabled = isParentEnabled && node.attribute("IsEnabled") != "false"
         when (node.type) {
-            "Wear.TimeText" -> timeText = node
             "Wear.CurvedText" -> curvedText = node
             "ToolbarItem" -> toolbarItems += ToolbarItem(node, isEnabled)
         }
@@ -112,12 +123,13 @@ internal fun EdgesScreenScaffold(
     TakeCrown(crown, primary != null)
     val scrollIndicator: @Composable BoxScope.() -> Unit = { ScrollIndicatorSlot(state) { ScrollIndicator(state) } }
     if (primary == null) {
-        ScreenScaffold(scrollState = state, timeText = edges.timeTextSlot(), scrollIndicator = scrollIndicator) { padding ->
+        ScreenScaffold(state, edges.scaffoldModifier(), timeText = edges.timeTextSlot(), scrollIndicator = scrollIndicator) { padding ->
             Edges(edges, padding, content)
         }
     } else {
         ScreenScaffold(
             scrollState = state,
+            modifier = edges.scaffoldModifier(),
             edgeButton = { PrimaryButton(primary, dispatch) },
             timeText = edges.timeTextSlot(),
             scrollIndicator = scrollIndicator,
@@ -153,13 +165,14 @@ internal fun EdgesScreenScaffold(
         null
     }
     if (primary == null) {
-        ScreenScaffold(scrollState = state, timeText = edges.timeTextSlot(), scrollIndicator = scrollIndicator) { padding ->
+        ScreenScaffold(state, edges.scaffoldModifier(), timeText = edges.timeTextSlot(), scrollIndicator = scrollIndicator) { padding ->
             Edges(edges, padding, content)
         }
     } else {
         val currentSpaceBelowContent by rememberUpdatedState(spaceBelowContent)
         ScreenScaffold(
             scrollInfoProvider = remember(state) { EdgeScrollInfo(state) { currentSpaceBelowContent() } },
+            modifier = edges.scaffoldModifier(),
             edgeButton = { PrimaryButton(primary, dispatch) },
             timeText = edges.timeTextSlot(),
             scrollIndicator = scrollIndicator,
@@ -168,16 +181,16 @@ internal fun EdgesScreenScaffold(
 }
 
 // A page without a List or ScrollView: the edges around its content, which doesn't scroll, and so keeps clear of the
-// edge button, and over what is behind it.
+// edge button, and over what is behind it. The content gets the padding that keeps it clear of the time.
 @Composable
-internal fun EdgesPage(dispatch: EventDispatch, behind: @Composable () -> Unit = {}, content: @Composable () -> Unit) {
+internal fun EdgesPage(dispatch: EventDispatch, behind: @Composable () -> Unit = {}, content: @Composable (PaddingValues) -> Unit) {
     val hasEdgeButton = LocalScreenEdges.current.toolbar.primary != null
     val screenHeight = LocalWindowInfo.current.containerSize.height
     EdgesScreenScaffold(rememberScrollState(), crown = null, spaceBelowContent = { screenHeight }, dispatch) { padding ->
         val bottom = if (hasEdgeButton) padding.calculateBottomPadding() else 0.dp
         behind()
         Box(modifier = Modifier.fillMaxSize().padding(bottom = bottom)) {
-            content()
+            content(padding)
         }
     }
 }
@@ -205,13 +218,20 @@ private fun ScrollIndicatorSlot(list: ScrollableState, indicator: @Composable ()
 
 private const val SCROLL_INDICATOR_MILLIS = 1000L
 
+// The scaffold's padding, which is another one when its top changes. TransformingLazyColumn of Wear Compose 1.8.0-beta01 asks a padding only
+// once for its top: before the window knows how high the status bar is, and before the page has hidden it.
+private data class PaddingBelow(private val top: Dp, private val padding: PaddingValues) : PaddingValues by padding {
+    override fun calculateTopPadding(): Dp = top
+}
+
 // The curved text and the edge button share the bottom edge, so the edge button wins.
 @Composable
 private fun Edges(edges: ScreenEdges, padding: PaddingValues, content: @Composable BoxScope.(PaddingValues) -> Unit) {
+    val top = if (edges.isTimeHidden) ScreenScaffoldDefaults.contentPadding.calculateTopPadding() else padding.calculateTopPadding()
     Box(modifier = Modifier.fillMaxSize()) {
         // A List inside a ScrollView has a ScreenScaffold of its own, which mustn't show the edges a second time.
         CompositionLocalProvider(LocalScreenEdges provides ScreenEdges.None) {
-            content(padding)
+            content(PaddingBelow(top, padding))
         }
         val curvedText = edges.curvedText
         if (curvedText != null && edges.toolbar.primary == null) {
@@ -224,9 +244,10 @@ private fun Edges(edges: ScreenEdges, padding: PaddingValues, content: @Composab
     }
 }
 
+// Null leaves the time to the system's status bar, or to the AppScaffold on a watch that has none.
 @Composable
 private fun ScreenEdges.timeTextSlot(): (@Composable () -> Unit)? {
-    val node = timeText ?: return null
+    val node = timeText?.takeIf { !it.isInvisible() && !it.attribute("Text").isNullOrEmpty() } ?: return null
     // The AppScaffold draws it, which knows only the app's FlowDirection and not the page's.
     val direction = LocalLayoutDirection.current
     return remember(node, direction) {
@@ -236,12 +257,10 @@ private fun ScreenEdges.timeTextSlot(): (@Composable () -> Unit)? {
 
 @Composable
 private fun ScreenTimeText(node: UiNode) {
-    val text = node.attribute("Text")
+    val text = node.attribute("Text").orEmpty()
     TimeText { time ->
-        if (!text.isNullOrEmpty()) {
-            curvedText(text)
-            timeTextSeparator()
-        }
+        curvedText(text)
+        timeTextSeparator()
         timeTextCurvedText(time)
     }
 }

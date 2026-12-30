@@ -122,9 +122,9 @@ private fun Modifier.withoutSwipeBack(): Modifier {
 private fun FullScreenView(node: UiNode, toolbar: Toolbar, dispatch: EventDispatch) {
     // The edge button brings another ScreenScaffold when it comes or goes, in which the view would start again.
     val view = remember(node, dispatch) { movableContentOf { RenderNode(node, dispatch, LayoutParent.SCREEN) } }
-    EdgesPage(dispatch, view) {
+    EdgesPage(dispatch, view) { padding ->
         RoundScreen {
-            Column(Modifier.fillMaxSize().padding(pagePadding(toolbar))) {
+            Column(Modifier.fillMaxSize().padding(pagePadding(toolbar, padding))) {
                 ColumnToolbarRow(toolbar.topRow, TOP_ROW_PADDING, dispatch)
                 Spacer(Modifier.weight(1f))
                 ColumnToolbarRow(toolbar.bottomRow, BOTTOM_ROW_PADDING, dispatch)
@@ -137,7 +137,7 @@ private fun FullScreenView(node: UiNode, toolbar: Toolbar, dispatch: EventDispat
 @Composable
 internal fun ScreenContent(page: UiNode, edges: ScreenEdges, dispatch: EventDispatch) {
     val children = rememberPageChildren(page)
-    CompositionLocalProvider(LocalScreenEdges provides edges) {
+    CompositionLocalProvider(LocalScreenEdges provides edges, LocalIsTimeHidden provides edges.isTimeHidden) {
         PageBackground(page) {
             WithScreenLevel {
                 if (page.hasScreenScaffold()) {
@@ -155,9 +155,8 @@ internal fun ScreenContent(page: UiNode, edges: ScreenEdges, dispatch: EventDisp
                         PerformScrollRequests(page, dispatch)
                         CompositionLocalProvider(LocalScreenCrown provides crown) { FullScreenView(fullScreenView, edges.toolbar, dispatch) }
                     } else if (stepper != null) {
-                        // Material's stepper has its button where the time is, but not on the dimmed screen.
                         PerformScrollRequests(page, dispatch)
-                        ScreenScaffold(timeText = if (LocalIsAmbient.current) null else ({})) {
+                        ScreenScaffold(edges.scaffoldModifier()) {
                             CompositionLocalProvider(LocalScreenCrown provides crown) {
                                 key(stepper.id) { RenderNode(stepper, dispatch, LayoutParent.SCREEN) }
                             }
@@ -170,11 +169,7 @@ internal fun ScreenContent(page: UiNode, edges: ScreenEdges, dispatch: EventDisp
                                 PerformScrollRequests(page, dispatch)
                                 CompositionLocalProvider(LocalScreenCrown provides crown) {
                                     RoundScreen {
-                                        if (!edges.isEmpty) {
-                                            EdgesPage(dispatch) { PageContent(page, edges.toolbar, pageHeight, dispatch) }
-                                        } else {
-                                            PageContent(page, edges.toolbar, pageHeight, dispatch)
-                                        }
+                                        EdgesPage(dispatch) { padding -> PageContent(page, edges.toolbar, padding, pageHeight, dispatch) }
                                     }
                                 }
                             }

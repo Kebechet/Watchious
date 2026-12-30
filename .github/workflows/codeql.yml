@@ -52,7 +52,7 @@ jobs:
         working-directory: platforms/WearOS
         run: |
           set -euo pipefail
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'platforms;android-37.0' 'build-tools;36.0.0'
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'platforms;android-37.1' 'build-tools;36.0.0'
           ./gradlew assembleRelease --no-build-cache
 
       - uses: github/codeql-action/analyze@v4

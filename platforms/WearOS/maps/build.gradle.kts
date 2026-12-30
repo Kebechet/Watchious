@@ -5,7 +5,9 @@ plugins {
 
 android {
     namespace = "com.kebechet.watchious.maps"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
 
     defaultConfig {
         minSdk = 30
@@ -38,15 +40,15 @@ dependencies {
     implementation("com.google.android.gms:play-services-maps:20.1.0")
     // Every Watchious app has these.
     compileOnly(project(":host"))
-    compileOnly("androidx.wear.compose:compose-material3:1.7.2")
+    compileOnly("androidx.wear.compose:compose-material3:1.8.0-beta01")
     compileOnly("androidx.lifecycle:lifecycle-runtime-compose:2.9.4")
     compileOnly("androidx.startup:startup-runtime:1.1.1")
     testImplementation(project(":host"))
-    testImplementation("androidx.wear.compose:compose-material3:1.7.2")
+    testImplementation("androidx.wear.compose:compose-material3:1.8.0-beta01")
     testImplementation("androidx.lifecycle:lifecycle-runtime-compose:2.9.4")
     testImplementation("androidx.startup:startup-runtime:1.1.1")
     testImplementation("junit:junit:4.13.2")
-    testImplementation("org.robolectric:robolectric:4.18.1")
+    testImplementation("org.robolectric:robolectric:4.19-beta-1")
     testImplementation("androidx.compose.ui:ui-test-junit4:1.10.0")
     debugImplementation("androidx.compose.ui:ui-test-manifest:1.10.0")
     // As in the host's tests.

@@ -384,7 +384,7 @@ public sealed class TestControl
         RequireUsable("DurationPicker");
         var units = Enum.Parse<DurationUnits>(Required("Units"));
         var step = units == DurationUnits.HoursMinutes ? TimeSpan.FromMinutes(1) : TimeSpan.FromSeconds(1);
-        var end = units == DurationUnits.MinutesSeconds ? TimeSpan.FromHours(1) : TimeSpan.FromDays(1);
+        var end = units == DurationUnits.MinutesSeconds ? TimeSpan.FromHours(1) : TimeSpan.FromHours(100);
         return duration >= TimeSpan.Zero && duration < end && duration.Ticks % step.Ticks == 0
             ? _screen.UseAsync(_node, "selected", ProtocolValue.Of((int)duration.TotalSeconds))
             : throw new ArgumentOutOfRangeException(nameof(duration), duration, $"{this} has {units}.");

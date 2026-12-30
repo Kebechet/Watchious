@@ -140,6 +140,14 @@
                       Condition="'$(WatchiousIsPreview)' == 'true'" />
   </ItemGroup>
 
+  <!-- Wear Compose 1.8 needs a newer androidx.wear:wear-core than Microsoft's package has, which other packages bring along, and an app can
+       have only one. Goes once there is a newer package: https://github.com/Kebechet/Watchious/issues/106. -->
+  <Target Name="_WatchiousOneWearCore" BeforeTargets="_CategorizeAndroidLibraries" Condition="'$(WatchiousTargetPlatform)' == 'android'">
+    <ItemGroup>
+      <AndroidAarLibrary Remove="@(AndroidAarLibrary)" Condition="'%(Filename)' == 'androidx.wear.wear-core'" />
+    </ItemGroup>
+  </Target>
+
   <!-- Exactly the SDK's version: the SDK ships the SwiftUI host and Kebechet.Watchious.Hosts.watchOS its C# side, so
        an app must not raise one without the other. Implicitly defined, like the .NET SDK's own implicit references,
        so that an app with Central Package Management (Directory.Packages.props) can restore (NU1008 otherwise). -->

@@ -12,8 +12,8 @@
 #                 Windows, for example "/c/Program Files/Android/openjdk/jdk-21.0.8".
 #   JavaSdkDirectory
 #                 the JDK of the .NET builds, when JAVA_HOME is a newer one
-#   ANDROID_HOME  the Android SDK, with platforms 36 and 37.0, unless platforms/WearOS/local.properties sets sdk.dir.
-#                 ⚠️ Platform 37.0 has to come from Android Studio or sdkmanager. Gradle can't read the package.xml of one
+#   ANDROID_HOME  the Android SDK, with platforms 36 and 37.1, unless platforms/WearOS/local.properties sets sdk.dir.
+#                 ⚠️ Platform 37.1 has to come from Android Studio or sdkmanager. Gradle can't read the package.xml of one
 #                 that .NET's InstallAndroidDependencies target installed ("Unable to create an instance of ...TypeDetails").
 #
 # The version goes in as -p:Version, so the assemblies carry it too. It also becomes PackageVersion, which the SDK writes

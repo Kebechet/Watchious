@@ -35,13 +35,29 @@
        verification fails when one is missing. Wear Compose Material3 has no Microsoft package, so it comes from Google's
        Maven repository, unbound; its version must match Gradle's and the Wear Compose packages'. -->
   <ItemGroup>
-    <AndroidMavenLibrary Include="androidx.wear.compose:compose-material3" Version="1.7.2" Repository="Google" Bind="false" />
-    <PackageReference Include="Xamarin.AndroidX.Wear.Compose.Foundation" Version="1.7.2" />
+    <AndroidMavenLibrary Include="androidx.wear.compose:compose-material3" Version="1.8.0-beta01" Repository="Google" Bind="false" />
+    <AndroidMavenLibrary Include="androidx.compose.material3:material3-ripple" Version="1.5.0" Repository="Google" Bind="false" />
+    <!-- Not verified, as it names the Android halves of the packages below, which come with them. -->
+    <AndroidMavenLibrary Include="androidx.compose.material3:material3-ripple-android" Version="1.5.0" Repository="Google" Bind="false" VerifyDependencies="false" />
     <!-- Image's icons; the version must match Gradle's material-icons-extended (1.7.8). -->
     <PackageReference Include="Xamarin.AndroidX.Compose.Material.Icons.Extended" Version="1.7.8.6" />
     <PackageReference Include="Xamarin.AndroidX.Lifecycle.Runtime" Version="2.11.1" />
     <PackageReference Include="Xamarin.AndroidX.SavedState" Version="1.5.0.1" />
     <PackageReference Include="Xamarin.Kotlin.StdLib" Version="2.4.21" />
+  </ItemGroup>
+
+  <!-- Until Microsoft has packages of Wear Compose 1.8 (https://github.com/Kebechet/Watchious/issues/106). Then these are
+       Xamarin.AndroidX.Wear.Compose.Foundation, .Wear.Compose.Material.Core and .Wear.Core again, and _WatchiousOneWearCore in
+       Watchious.Sdk.targets goes. -->
+  <ItemGroup>
+    <AndroidMavenLibrary Include="androidx.wear.compose:compose-foundation" Version="1.8.0-beta01" Repository="Google" Bind="false" />
+    <AndroidMavenLibrary Include="androidx.wear.compose:compose-material-core" Version="1.8.0-beta01" Repository="Google" Bind="false" />
+    <AndroidMavenLibrary Include="androidx.wear:wear-core" Version="1.2.0-beta01" Repository="Google" Bind="false" />
+    <PackageReference Include="Xamarin.AndroidX.Activity.Compose" Version="1.13.0.1" />
+    <PackageReference Include="Xamarin.AndroidX.Annotation" Version="1.11.0" />
+    <PackageReference Include="Xamarin.AndroidX.Compose.Foundation.Layout" Version="1.13.0" />
+    <PackageReference Include="Xamarin.AndroidX.Lifecycle.Runtime.Compose" Version="2.11.1" />
+    <PackageReference Include="Xamarin.JSpecify" Version="1.0.1" />
   </ItemGroup>
 
   <!-- Material3's own dependencies: the verification wants a direct reference for each, not one through another
@@ -59,8 +75,6 @@
     <PackageReference Include="Xamarin.AndroidX.Core" Version="1.19.1" />
     <PackageReference Include="Xamarin.AndroidX.Graphics.Shapes" Version="1.1.0.3" />
     <PackageReference Include="Xamarin.AndroidX.ProfileInstaller.ProfileInstaller" Version="1.4.1.8" />
-    <PackageReference Include="Xamarin.AndroidX.Wear.Compose.Material.Core" Version="1.7.2" />
-    <PackageReference Include="Xamarin.AndroidX.Wear.Core" Version="1.1.0.1" />
     <!-- AmbientLifecycleObserver, for IAmbientMode. -->
     <PackageReference Include="Xamarin.AndroidX.Wear" Version="1.4.0.2" />
     <!-- The system's full-screen text input. -->

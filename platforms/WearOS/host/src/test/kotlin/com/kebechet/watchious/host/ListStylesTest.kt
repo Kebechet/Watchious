@@ -56,7 +56,12 @@ internal class ListStylesTest {
     fun rowOfACarousel_comesToRestInTheMiddleAfterATurnOfTheCrown() {
         show("Carousel")
 
-        compose.onRoot().performRotaryScrollInput { repeat(4) { rotateToScrollVertically(64f) } }
+        compose.onRoot().performRotaryScrollInput {
+            repeat(4) {
+                advanceEventTime(20)
+                rotateToScrollVertically(64f)
+            }
+        }
         compose.waitForIdle()
 
         assertTrue("Still at its top", shownRows().first().text() != ROWS.first())

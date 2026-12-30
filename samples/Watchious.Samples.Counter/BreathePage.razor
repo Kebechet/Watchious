@@ -2,6 +2,9 @@
 @inherits PageBase
 @implements IDisposable
 
+@* Nothing but the breath: no time either. *@
+<Wear.TimeText IsVisible="false" />
+
 @* One change for each breath: the watch draws every step of the glow by itself. *@
 <VStack Spacing="8">
     <Label Style="TextStyle.Title">@(isIn ? "Breathe in" : "Breathe out")</Label>

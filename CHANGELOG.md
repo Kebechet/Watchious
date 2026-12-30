@@ -116,6 +116,8 @@ Without the two labels the app has the name that `ApplicationTitle` in the proje
   (https://github.com/Kebechet/Watchious/issues/129).
 - A `List` with a `Refreshing` handler loads its rows again when the user pulls it down at its top
   (https://github.com/Kebechet/Watchious/issues/129).
+- From Wear OS 8 on the watch shows the time in a status bar of its own, and the app leaves it its place. A `Wear.TimeText` with
+  `IsVisible="false"` takes the time off a page that needs the whole screen, on every Wear OS (https://github.com/Kebechet/Watchious/issues/106).
 - Dialogs: alert, action sheet, prompt and confirmations that close by themselves (https://github.com/Kebechet/Watchious/issues/55, https://github.com/Kebechet/Watchious/issues/112).
 - `Card`, `Slider`, `Stepper`, `Editor`, `IconButton`, `TabView`, `Grid`, `ZStack`, `Spacer`, `ViewThatFits`, `Section`, `LabeledContent` and
   `Virtualize` for long lists (https://github.com/Kebechet/Watchious/issues/123, https://github.com/Kebechet/Watchious/issues/124,

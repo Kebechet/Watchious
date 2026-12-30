@@ -168,7 +168,7 @@ struct DurationPickerNode: View {
 }
 
 private struct DurationUnit {
-    static let hours = DurationUnit(unit: .hours, name: .hours, seconds: 3600, count: 24)
+    static let hours = DurationUnit(unit: .hours, name: .hours, seconds: 3600, count: 100)
     static let minutes = DurationUnit(unit: .minutes, name: .minutes, seconds: 60, count: 60)
     static let seconds = DurationUnit(unit: .seconds, name: .seconds, seconds: 1, count: 60)
 

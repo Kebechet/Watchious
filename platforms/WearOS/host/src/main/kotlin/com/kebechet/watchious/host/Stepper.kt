@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -77,20 +78,25 @@ internal fun WatchStepper(node: UiNode, dispatch: EventDispatch, modifier: Modif
 private fun FullScreenStepper(value: SteppedValue, colors: StepperColors, modifier: Modifier, content: @Composable () -> Unit) {
     val stepCount = value.stepCount.coerceAtLeast(1)
     val isEnabled = LocalIsEnabled.current
-    val isAmbient = LocalIsAmbient.current
-    Box(modifier.fillMaxSize().stepped(value)) {
-        Stepper(
-            value = value.position.toFloat(),
-            onValueChange = { value.change((it - value.position).sign.toInt(), hasHaptics = false) },
-            steps = stepCount - 1,
-            // On the dimmed screen the time has the place of the upper one.
-            decreaseIcon = { if (!isAmbient) SliderDefaults.DecreaseIcon() },
-            increaseIcon = { if (!isAmbient) SliderDefaults.IncreaseIcon() },
-            enabled = isEnabled && value.maximum > value.minimum,
-            valueRange = 0f..stepCount.toFloat(),
-            colors = colors,
-        ) {
-            content()
+    val currentContent by rememberUpdatedState(content)
+    val shownContent = remember { movableContentOf { currentContent() } }
+    Box(modifier.fillMaxSize().stepped(value), contentAlignment = Alignment.Center) {
+        if (LocalIsAmbient.current) {
+            // Material's has its upper button where the time is, and so hides the time. The dimmed screen shows it, and no buttons.
+            shownContent()
+        } else {
+            Stepper(
+                value = value.position.toFloat(),
+                onValueChange = { value.change((it - value.position).sign.toInt(), hasHaptics = false) },
+                steps = stepCount - 1,
+                decreaseIcon = { SliderDefaults.DecreaseIcon() },
+                increaseIcon = { SliderDefaults.IncreaseIcon() },
+                enabled = isEnabled && value.maximum > value.minimum,
+                valueRange = 0f..stepCount.toFloat(),
+                colors = colors,
+            ) {
+                shownContent()
+            }
         }
         LevelIndicator({ value.fraction }, Modifier.align(Alignment.CenterStart), enabled = isEnabled)
     }

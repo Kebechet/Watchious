@@ -117,7 +117,7 @@ and shows every control and watch API.
 | Apple Watch | Series 9, Ultra 2, SE 3 and newer, with watchOS 27 or newer | SE 3, and the simulators of the other sizes |
 | Wear OS watch | Wear OS 3 (Android 11, API level 30) or newer | Galaxy Watch7, and the emulators of Wear OS 3 to 7 |
 | Android API level that the app targets | 36 with .NET 10, 37 with .NET 11 | The same |
-| Wear Compose, which comes with Watchious | Material 3 1.7.2 | The same |
+| Wear Compose, which comes with Watchious | Material 3 1.8.0-beta01 | The same |
 | Your computer | Windows, macOS and Linux. A watchOS build needs a Mac with Apple silicon, also a remote one | Windows 11, macOS, Ubuntu 24.04 |
 
 A [canary](https://github.com/Kebechet/Watchious/actions/workflows/watchos-canary.yml) tries every new .NET for iOS and Xcode with the watch
@@ -520,7 +520,7 @@ The editor says what each control and parameter is for too, also in a `.razor` f
 | ✅ `PickerGroup` (several `Picker`s beside each other) | `HStack` with a `Picker` wheel each | a row of `Picker`s, of which the crown turns the one touched last |
 | ✅ `DatePicker` ([a day](#dates-times-and-durations)) | a `Button` that opens the wheels of a `DatePicker` | a `Button` that opens Material's `DatePicker` |
 | ✅ `TimePicker` ([a time of day](#dates-times-and-durations)) | a `Button` that opens the wheels of a `DatePicker` | a `Button` that opens Material's `TimePicker` |
-| ✅ `DurationPicker` ([how long something takes](#dates-times-and-durations)) | a `Button` that opens a `Picker` wheel for each unit | a `Button` that opens the wheels of Material's `TimePicker` |
+| ✅ `DurationPicker` ([how long something takes](#dates-times-and-durations)) | a `Button` that opens a `Picker` wheel for each unit | a `Button` that opens Material's `DurationPicker` |
 | ✅ `Slider` (a value as a bar with − and +) | `Slider` | `Slider`, which the crown turns too |
 | ✅ `Stepper` (a value between − and +) | `Stepper` | `Stepper` on a page of its own, else the same buttons in a row |
 | ✅ `DigitalCrownRotation` (the crown turns a value) | `.digitalCrownRotation` on its content | its content with `onRotaryScrollEvent` |
@@ -530,7 +530,7 @@ The editor says what each control and parameter is for too, also in a `.razor` f
 | ✅ `ToolbarItem` (an action of the page) | `ToolbarItem` in the bars at the top and bottom | `EdgeButton`, and rows of `IconButton` / `CompactButton` around the content |
 | ✅ `ErrorBoundary` ([keeps the rest of a page](#errors) when a part of it fails) | its content, or its `ErrorContent` | the same |
 | ✅ `NativeView` ([a view of the app's own](#native-views), experimental) | the app's SwiftUI view | the app's composable |
-| ✅ `Wear.TimeText` (Wear OS only) | nothing | `TimeText` on the screen's top edge |
+| ✅ `Wear.TimeText` (Wear OS only) | nothing | `TimeText` on the screen's top edge, or no time at all |
 | ✅ `Wear.CurvedText` (Wear OS only) | nothing | `curvedText` along the screen's bottom edge |
 | ✅ `Apple.NowPlayingView` ([the watch's own media controls](#music-and-podcasts), watchOS only) | `NowPlayingView` | nothing |
 | ✅ `AppleSignInButton` ([Sign in with Apple](#accounts-of-apple-and-google), watchOS only, in `Kebechet.Watchious.Authentication`) | `WKInterfaceAuthorizationAppleIDButton` | nothing |
@@ -961,8 +961,10 @@ Wear OS's own controls are in the namespace `Wear`, so the markup says which pla
 round screen while their page is shown, wherever the page puts them. An Apple Watch shows nothing in their place, also no row in a
 `List`:
 
-- `Wear.TimeText`: every Watchious screen on Wear OS shows the clock along its top edge; `Text` goes before the time on
-  this page, as in "Run · 10:09".
+- `Wear.TimeText`: every Watchious screen on Wear OS shows the clock along its top edge. `Text` goes before the time on
+  this page, as in "Run · 10:09". `IsVisible="false"` takes the time away, for a page that needs the whole screen, such as a game.
+  From Wear OS 8 on the watch itself shows the time, in its [status bar](https://developer.android.com/training/wearables/status-bar);
+  the app then draws none, except on a page with a `Text`, which hides the status bar, as `IsVisible="false"` does.
 - `Wear.CurvedText`: text along the bottom edge. It shares the bottom with the page's main action, so a page has one or the
   other.
 
@@ -1114,7 +1116,7 @@ A `DatePicker`, `TimePicker` or `DurationPicker` is a row with what is chosen, w
 - A `DatePicker` goes from `MinimumDate` to `MaximumDate`, by default from 1900 to 2100.
 - A `TimePicker` with `ShowsSeconds` has the seconds too. Without it, a newly chosen time has none.
 - A `DurationPicker` is for a timer or a pause. Its `Units` are the hours, minutes and seconds by default, `DurationUnits.HoursMinutes` or
-  `DurationUnits.MinutesSeconds`. It is always shorter than a day, and with `MinutesSeconds` than an hour.
+  `DurationUnits.MinutesSeconds`. It is always shorter than 100 hours, and with `MinutesSeconds` than an hour.
 - The page hears of it once the user confirms the screen. A swipe back on Wear OS and the ✕ on the Apple Watch change nothing.
 
 The alarms of the Counter sample (Device > Alarms) have one of each.
@@ -1623,8 +1625,7 @@ until the handler's task has ended:
 - ⚠️ Nothing on the screen says that the list can be pulled, and not everybody can do it, so offer a button too.
 - On Wear OS, in a tab of a vertical `TabView`, a pull at the top of the `List` refreshes, and doesn't turn back to the tab before it.
 - An error in the handler goes where [the others](#errors) go, and the spinner disappears.
-- Neither SwiftUI nor the stable Wear Compose has this for a watch, so the gesture is Watchious's own. On Wear OS it becomes
-  Material's with Wear Compose 1.8 (https://github.com/Kebechet/Watchious/issues/106).
+- On Wear OS the gesture and the spinner are Material's. SwiftUI has none for a watch, so there they are Watchious's own.
 - In the preview the mouse pulls the list down. In a test, `PullToRefreshAsync()` on the `List` does it, and completes once the
   rows are loaded.
 
@@ -2137,7 +2138,7 @@ private fun LineChart(view: WatchiousNativeView) {
 // build.gradle.kts of the library. The app has all of these already, through Kebechet.Watchious.Hosts.WearOS.
 dependencies {
     compileOnly(files("${System.getProperty("user.home")}/.nuget/packages/kebechet.watchious.hosts.wearos/<version>/lib/net10.0-android36.0/host-release.aar"))
-    compileOnly("androidx.wear.compose:compose-material3:1.7.2")
+    compileOnly("androidx.wear.compose:compose-material3:1.8.0-beta01")
     compileOnly("androidx.startup:startup-runtime:1.1.1")
 }
 ```
@@ -4497,7 +4498,7 @@ nuget.org as previews; "Publishing" below says how a version goes out. `.github/
 at one version into `artifacts/packages`: it builds the Wear OS libraries and the Wear OS live host with Gradle
 first (`JAVA_HOME` a JDK 17 to 21, the Android SDK in `ANDROID_HOME`), and fails unless exactly these
 `Kebechet.Watchious.*` packages come out. It packs with the android workload of the installed workload set; CI's
-is `10.0.404`. ⚠️ Gradle needs Android's platform 37.0 from Android Studio or `sdkmanager`: it can't read the one that .NET's
+is `10.0.404`. ⚠️ Gradle needs Android's platform 37.1 from Android Studio or `sdkmanager`: it can't read the one that .NET's
 `InstallAndroidDependencies` target installs.
 `.github/scripts/check-packages.sh <package folder> <version>` then checks that each packable project's id is
 `Kebechet.<project name>`, that no package depends on an old `Watchious.*` id, that the Health, Messaging and Push targets
@@ -4985,7 +4986,7 @@ which versions are updated by hand.
 | Where C# runs | On the watch on both platforms. No phone proxy. |
 | UI language | Razor only (no XAML) |
 | Wear OS native layer | Compose for Wear OS host written in Kotlin |
-| Android libraries | The host and the optional packages take AndroidX, Compose, Kotlin and Play Services from Microsoft's NuGet bindings (`Xamarin.AndroidX.*`, `Xamarin.GooglePlayServices.*`), like a MAUI app. NuGet then keeps one copy of each library, shared with any other package the app adds; bundling the jars inside Watchious's own packages made the app's build fail with duplicate classes as soon as a second package brought the same library. The few libraries Microsoft doesn't publish (Wear Compose Material3, Health Services 1.1) come from Google's Maven repository (`AndroidMavenLibrary`), and .NET for Android's Java dependency verification fails the build when a dependency has no package. |
+| Android libraries | The host and the optional packages take AndroidX, Compose, Kotlin and Play Services from Microsoft's NuGet bindings (`Xamarin.AndroidX.*`, `Xamarin.GooglePlayServices.*`), like a MAUI app. NuGet then keeps one copy of each library, shared with any other package the app adds; bundling the jars inside Watchious's own packages made the app's build fail with duplicate classes as soon as a second package brought the same library. The few libraries Microsoft doesn't publish (Wear Compose 1.8 and Material 3's ripple, Health Services 1.1) come from Google's Maven repository (`AndroidMavenLibrary`), and .NET for Android's Java dependency verification fails the build when a dependency has no package. |
 | Target versions | .NET 10 and 11 ([what differs](#net-11), [all versions](#supported-versions)). Minimum Wear OS 3 (Android API 30), built for 32-bit and 64-bit ARM: Samsung's Galaxy Watches run 32-bit Android even on 64-bit chips, and .NET builds 64-bit only by default. Minimum watchOS 27: below it the App Store requires an `arm64_32` slice (ITMS-90733), which NativeAOT cannot build. |
 | Target frameworks | Wear OS uses the standard `net11.0-android`, so the .NET for Android build, debugger and Android NuGet packages keep working. A custom `net11.0-wearos` would lose all of them. watchOS gets Watchious's own `net11.0-watchos`, because .NET has none and there are no watchOS packages to lose. |
 | Naming | Watchious's own folders, projects and packages say `WearOS` and `watchOS`, never `Android` or `iOS`. Those names mean the phone, where the messaging code also runs. Like MAUI (`Platforms/iOS`, `DevicePlatform.watchOS`), a platform name on its own keeps Apple's casing (`Watchious.Hosts.watchOS`); inside a longer identifier it is Pascal-cased, as in .NET's `OperatingSystem.IsWatchOS()` (`WatchOSBridge`). Names are lowercase only where the tool requires it: the `net11.0-watchos` target framework, compiler target triples and Gradle project names. |
@@ -5124,7 +5125,7 @@ Smart Stack cards and watch faces: [Outside the app's pages](docs/system-integra
 
 [MIT](LICENSE). Four packages also bundle third-party software under its own licenses, each listed with its license
 in the package's `THIRD-PARTY-NOTICES.txt`. Two bundle Google's Android libraries, unchanged:
-`Kebechet.Watchious.Hosts.WearOS` (Wear Compose Material 3, Apache-2.0) and `Kebechet.Watchious.Health` (Health
+`Kebechet.Watchious.Hosts.WearOS` (Wear Compose and Material 3's ripple, Apache-2.0) and `Kebechet.Watchious.Health` (Health
 Services and its protos, Apache-2.0, and the protobuf runtime it repackages, BSD-3-Clause). `Kebechet.Watchious.Sdk`
 ships the Wear OS live host (`live/WearOS/watchious-live.apk`), an app built with AndroidX, Kotlin, kotlinx and other
 libraries, all Apache-2.0, and shrunk by R8. `Kebechet.Watchious.Preview` has Google's Material Icons Round font (Apache-2.0), and the SDK's

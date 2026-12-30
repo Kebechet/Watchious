@@ -4,18 +4,19 @@ using Watchious.Controls;
 
 namespace Wear;
 
-/// <summary>The clock along the top of a round Wear OS screen.</summary>
+/// <summary>The time along the top of a Wear OS screen.</summary>
 /// <remarks>
-/// Every Watchious screen shows it; a TimeText anywhere in a page puts its Text before the time while that page is shown. Wear
-/// OS only: watchOS keeps its clock in the corner.
+/// Every page shows it: from Wear OS 8 on in the watch's own status bar, before that drawn by the app. A TimeText anywhere in a page puts its
+/// Text before the time while that page is shown, which the app then draws itself on every watch, or takes the time away for a page that needs the
+/// whole screen, such as a game. Wear OS only: watchOS keeps its clock in the corner.
 /// </remarks>
 public sealed class TimeText : ComponentBase
 {
-    /// <summary>A text before the time.</summary>
+    /// <summary>A text before the time. With one, the page has no status bar.</summary>
     [Parameter]
     public string? Text { get; set; }
 
-    /// <summary>Whether the time is there.</summary>
+    /// <summary>Whether the page shows the time. False also hides the status bar, and the content can start higher.</summary>
     [Parameter]
     public bool IsVisible { get; set; } = true;
 
