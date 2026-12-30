@@ -19,7 +19,7 @@ public class BudgetTests
         {
             budget.Value.GetProperty("what").GetString().ShouldNotBeNullOrWhiteSpace(budget.Name);
             budget.Value.GetProperty("reason").GetString().ShouldNotBeNullOrWhiteSpace(budget.Name);
-            budget.Value.GetProperty("unit").GetString().ShouldBeOneOf("MB", "s");
+            budget.Value.GetProperty("unit").GetString().ShouldBeOneOf("MB", "s", "times");
             budget.Value.GetProperty("limit").GetDouble().ShouldBeGreaterThan(0, budget.Name);
         }
     }
