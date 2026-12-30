@@ -376,6 +376,9 @@ for id in "${IDS[@]}"; do
                     || error "$id doesn't ask for exactly $VERSION of Kebechet.Watchious.$dependency_id."
             done
             ;;
+        Garmin)
+            expect_entries "$id" "lib/net10\.0/$name_re\.dll"
+            ;;
         Controls)
             expect_entries "$id" "lib/net10\.0/$name_re\.dll" 'analyzers/dotnet/cs/Watchious\.SourceGenerators\.dll'
             ;;

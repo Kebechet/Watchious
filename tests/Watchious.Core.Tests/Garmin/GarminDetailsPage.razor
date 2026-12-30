@@ -1,0 +1,12 @@
+@inherits PageBase
+@inject INavigation Navigation
+
+<Label>All about it</Label>
+<Button Text="Close" OnClick="() => Navigation.GoBackAsync()" />
+<DigitalCrownRotation @bind-Value="volume" From="0" Through="1" By="0.1">
+    <Label>Volume @volume</Label>
+</DigitalCrownRotation>
+
+@code {
+    private double volume = 0.7;
+}

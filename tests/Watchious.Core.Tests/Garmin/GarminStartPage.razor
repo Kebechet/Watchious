@@ -1,0 +1,48 @@
+@inherits PageBase
+@inject INavigation Navigation
+@inject IDialogService Dialogs
+
+<ScrollView>
+    <VStack>
+        <Label>Count: @count</Label>
+        <Button Text="Add" SecondaryText="One more" OnClick="() => count++" />
+        <Button Text="Off" IsEnabled="false" OnClick="() => count = 0" />
+        <Label IsVisible="false">Hidden</Label>
+        <Toggle Text="Sound" @bind-IsOn="hasSound" />
+        <Picker Text="Goal" Items="goals" @bind-SelectedIndex="goal" />
+        <Stepper @bind-Value="reps" Maximum="3" Description="Reps" />
+        <HStack>
+            <Label>Steps</Label>
+            <Label>6012</Label>
+        </HStack>
+        <Card Title="Run" Time="7:30" OnClick="() => count += 10">
+            <Label>5 km</Label>
+        </Card>
+        <Gauge Text="Battery" Value="40" Through="100" CurrentValueText="40 %" />
+        <Image Icon="Icon.Heart" Description="A heart" />
+        <NavigationLink Text="Details" Route="/garmin-details" />
+        <Button Text="Reset" OnClick="ResetAsync" />
+        <Button Text="Fail" OnClick="Fail" />
+    </VStack>
+</ScrollView>
+
+@code {
+    private readonly string[] goals = ["Steps", "Calories"];
+    private int count;
+    private int goal;
+    private double reps = 2;
+    private bool hasSound;
+
+    protected override void OnInitialized() => Title = "Start";
+
+    private async Task ResetAsync()
+    {
+        var isConfirmed = await Dialogs.DisplayAlertAsync("Reset", "Really?", "Yes", "No");
+        if (isConfirmed)
+        {
+            count = 0;
+        }
+    }
+
+    private void Fail() => throw new InvalidOperationException("Broken");
+}
