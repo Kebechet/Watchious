@@ -1164,6 +1164,18 @@ EOF
         "$DOTNET" build "$APP2" -f $FRAMEWORK-watchos -nologo "-p:WatchiousWatchOSHostDirectory=$WORK_ABS/changed-host/"
     grep -q 'error WATCHIOUS003' "$LOGS/watchious003-missing.log" || fail "a missing start-up function has no code WATCHIOUS003."
     echo "== WATCHIOUS003: an error that names a missing start-up function"
+    # A .NET for iOS with the function that .NET 12 gets for a host. The app starts it only through that one then, so a library
+    # with nothing else is enough.
+    tools_dir="$("$DOTNET" msbuild "$APP2" -nologo -getProperty:WatchiousToolsDirectory -p:TargetFramework=$FRAMEWORK-watchos)"
+    mkdir -p "$WORK_ABS/dotnet-host"
+    printf 'int dotnet_host_initialize(unsigned version, const char *path) { return 0; }\n' > "$WORK_ABS/dotnet-host/host.c"
+    xcrun --sdk watchsimulator clang -target arm64-apple-watchos27.0-simulator -c "$WORK_ABS/dotnet-host/host.c" -o "$WORK_ABS/dotnet-host/host.o"
+    missing="$(bash "${tools_dir}check-start-up-functions.sh" "${host_dir%/}" watchsimulator 27.0 "$WORK_ABS/dotnet-host/StartRuntime.o" \
+        "$WORK_ABS/dotnet-host/host.o")"
+    [ -z "$missing" ] || fail "with dotnet_host_initialize in .NET for iOS a watch app still needs $missing to start."
+    [ "$(xcrun nm -uj "$WORK_ABS/dotnet-host/StartRuntime.o")" = _dotnet_host_initialize ] \
+        || fail "a watch app doesn't start .NET for iOS through dotnet_host_initialize, although it is there."
+    echo "== a .NET for iOS with a function for a host is started through it"
     host_message="compiling the watch app's SwiftUI host"
     # Two static libraries with the same file name, as two packages can bring them. Nothing uses the first one's category, so it is only
     # there because of ForceLoad, and swiftc doesn't know the second one's first flag. Only in this build, as the size budget is for the
