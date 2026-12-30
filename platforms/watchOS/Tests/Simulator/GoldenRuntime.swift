@@ -84,6 +84,8 @@ final class GoldenRuntime: @unchecked Sendable {
         "applenowplayingview", "every-view", "failed-batch", "navigation", "notification-view", "refused-batches", "timers", "watchious-texts", "wearcurvedtext", "weartimetext",
     ]
 
+    private static let signInPage = "ASWebAuthenticationSession"
+
     // In seconds. A dialog waits until the one before it has left the screen.
     private static let animated: [String: TimeInterval] = ["back": 1, "navigation": 1, "modal": 2, "page-title": 1, "tabs": 1, "animations": 1, "dialog": 3, "confirmation": 1]
 
@@ -141,6 +143,9 @@ final class GoldenRuntime: @unchecked Sendable {
     }
 
     private func drawAll(_ applyPatches: watchious_patches_callback) throws {
+        if NSClassFromString(Self.signInPage) != nil {
+            problems.append("The library of the sign-in page is loaded at the start: https://github.com/Kebechet/Watchious/issues/496")
+        }
         DispatchQueue.main.sync {
             UiNode.onAttributeRead = { type, name in self.read.insert("\(type).\(name)") }
         }
@@ -177,11 +182,35 @@ final class GoldenRuntime: @unchecked Sendable {
                 MainActor.assumeIsolated { GlancePictures.compare(with: pictures, from: URL(filePath: Self.argument("glance"))) }
             }
         }
+        problems += DispatchQueue.main.sync { MainActor.assumeIsolated(Self.signInProblems) }
         problems += DispatchQueue.main.sync { unexpectedEvents }
         let unread = DispatchQueue.main.sync { sent.subtracting(read).subtracting(Self.notForThisHost) }
         for name in unread.sorted() where !name.hasPrefix("Wear.") {
             problems.append("\(name) is never read")
         }
+    }
+
+    // The compiler can't check the names that the host calls it by. The device tests open the page.
+    @MainActor
+    private static func signInProblems() -> [String] {
+        var problems: [String] = []
+        for (scheme, host, path) in [("com.example.app", "", ""), ("https", "example.com", "/signed-in")] {
+            let session = WatchiousWebAuthentication.createSession(
+                url: URL(string: "https://example.com/authorize")!, scheme: scheme, host: host, path: path, completionHandler: { _, _ in })
+            guard let session, (session as AnyObject).isKind(of: NSClassFromString(signInPage)!) else {
+                problems.append("There is no sign-in page for \(scheme).")
+                continue
+            }
+            session.prefersEphemeralWebBrowserSession = true
+            if !session.prefersEphemeralWebBrowserSession || !session.canStart {
+                problems.append("The sign-in page for \(scheme) can't start.")
+            }
+        }
+        let closed = NSError(domain: "com.apple.AuthenticationServices.WebAuthenticationSession", code: 1)
+        if !WatchiousWebAuthentication.isClosedByUser(closed) || WatchiousWebAuthentication.isClosedByUser(CocoaError(.fileNoSuchFile)) {
+            problems.append("The host doesn't know when the user closed the sign-in page.")
+        }
+        return problems
     }
 
     private func checkPages(_ applyPatches: watchious_patches_callback) throws {
