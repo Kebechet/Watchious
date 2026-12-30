@@ -1,0 +1,7 @@
+<strings>
+    <string id="AppName">Watchious</string>
+    <string id="Connecting">Connecting to your phone…</string>
+    <string id="NoPhone">Open the app on your phone</string>
+    <string id="Pairing">Allow this watch in the app on your phone. Its code is</string>
+    <string id="TooLong">This page is too long for the watch</string>
+</strings>

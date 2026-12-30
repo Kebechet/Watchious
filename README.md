@@ -12,7 +12,8 @@
 
 Write your smartwatch app once in C# and Razor. Watchious renders it as **native** SwiftUI on Apple Watch
 and native Compose on Wear OS (Samsung Galaxy Watch, Google Pixel Watch and others). Your C# runs **on
-the watch itself** on both platforms, so the app keeps working without the phone.
+the watch itself** on both platforms, so the app keeps working without the phone. A Garmin watch, which can't run C#, shows an app
+that runs [on the phone](docs/setup-garmin.md).
 
 > ⚠️ **Status: preview.** The packages are on nuget.org (`Kebechet.Watchious.*`) and the template starts an app in
 > three commands ("Try it" below), but the API can still change from one version to the next. The same Razor app runs as
@@ -440,6 +441,11 @@ preview's address.
 
 > ⚠️ NativeAOT has no managed (C#) debugger on Apple platforms. On Apple Watch, debugging means logs and
 > Xcode's native debugger.
+
+**Garmin watches** can't run C# at all (https://github.com/Kebechet/Watchious/issues/1). With the optional package
+`Kebechet.Watchious.Garmin` the app runs in the app of an Android phone, and the watch shows its pages as native menus: rows with texts, buttons,
+switches and lists to pick from, without layouts, images and watch APIs. [A Garmin watch](docs/setup-garmin.md) says how.
+⚠️ Not tried on a real watch yet.
 
 ### C# that fails only on an Apple Watch
 
@@ -4686,6 +4692,7 @@ later stand in for the published one on that machine, and the test refuses a ver
 | `Kebechet.Watchious.Bluetooth` | none | [Bluetooth LE devices](#bluetooth-devices), such as heart rate straps (Core Bluetooth / Android's Bluetooth). Optional. |
 | `Kebechet.Watchious.Maps` | none (`IGeocoding` and `IMap` are in `Microsoft.Maui.Essentials`) | [Places](#places): the address of a position, the position of an address, and the watch's map app (MapKit / Android's `Geocoder`). Optional. |
 | `Kebechet.Watchious.Controls.Maps` | `Microsoft.Maui.Controls.Maps` | [A map](#maps) with pins, lines and the user (MapKit / Google Maps). Optional. |
+| `Kebechet.Watchious.Garmin` | none | [A Garmin watch](docs/setup-garmin.md) shows the app, which runs in the phone's app. For the phone's project. Optional. |
 | `Kebechet.Watchious.Preview` | none | The desktop preview, the live inspector and live mode's server |
 | `Kebechet.Watchious.Testing` | none | [Tests of an app's screens](#testing-an-app) without a watch. For the test project. |
 | `Kebechet.Watchious.Sdk` | the `maui` workload | `<Project Sdk="Kebechet.Watchious.Sdk/<version>">`: the `net*-watchos` target, building, running, remote Mac builds and App Store packaging, live mode's hosts (`-t:WatchiousLive`) and pictures for the stores (`-t:WatchiousScreenshots`) |
@@ -4984,7 +4991,7 @@ which versions are updated by hand.
 |---|---|
 | Purpose | An open-source framework for other developers |
 | Guiding rule | Copy the MAUI way of doing things wherever it fits a watch |
-| Where C# runs | On the watch on both platforms. No phone proxy. |
+| Where C# runs | On the watch on both platforms. No phone proxy, except for Garmin watches, which can't run it ([why](docs/setup-garmin.md)). |
 | UI language | Razor only (no XAML) |
 | Wear OS native layer | Compose for Wear OS host written in Kotlin |
 | Android libraries | The host and the optional packages take AndroidX, Compose, Kotlin and Play Services from Microsoft's NuGet bindings (`Xamarin.AndroidX.*`, `Xamarin.GooglePlayServices.*`), like a MAUI app. NuGet then keeps one copy of each library, shared with any other package the app adds; bundling the jars inside Watchious's own packages made the app's build fail with duplicate classes as soon as a second package brought the same library. The few libraries Microsoft doesn't publish (Wear Compose Material3, Health Services 1.1) come from Google's Maven repository (`AndroidMavenLibrary`), and .NET for Android's Java dependency verification fails the build when a dependency has no package. |

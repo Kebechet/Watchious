@@ -260,6 +260,9 @@ Without the two labels the app has the name that `ApplicationTitle` in the proje
   Face Format, which can show the app's complications from the start. The build makes and checks the face, the watch installs it with the app
   and updates it with the app, and `IWatchFace` puts it on the watch
   ([how](docs/system-integration.md#a-watch-face-for-wear-os), https://github.com/Kebechet/Watchious/issues/80).
+- **An app on a Garmin watch, from the phone:** a Garmin watch can't run C#, so with the new package `Kebechet.Watchious.Garmin` the app
+  runs in the app of an Android phone, and the watch shows its pages as native menus. Not tried on a real watch yet
+  ([how](docs/setup-garmin.md), https://github.com/Kebechet/Watchious/issues/1).
 - The guide says how [the phone or a server](docs/system-integration.md#from-the-phone-or-a-server) changes a complication or a card while
   the app is closed, and both samples do it (https://github.com/Kebechet/Watchious/issues/157).
 - **Widgets of your own on an Apple Watch**, written in Swift: `WatchiousWatchOSExtension` names the folder, and the build compiles, signs
