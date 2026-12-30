@@ -110,7 +110,8 @@ private fun RevealingRow(
     val isAmbient = LocalIsAmbient.current
     LaunchedEffect(isScrolling, isAmbient) {
         if ((isScrolling || isAmbient) && state.currentValue != RevealValue.Covered) {
-            state.animateTo(RevealValue.Covered)
+            // Not in this effect, which ends with the scrolling and would leave the row half open.
+            scope.launch { state.animateTo(RevealValue.Covered) }
         }
     }
     val invoke: (UiNode) -> Unit = { item ->
