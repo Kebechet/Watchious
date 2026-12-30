@@ -1,0 +1,57 @@
+name: Experiment host API
+on:
+  push:
+    branches: ['experiment/host-api-*']
+permissions:
+  contents: read
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  WatchiousAppDotNet: net11.0
+jobs:
+  host:
+    name: ${{ matrix.name }}
+    runs-on: xcode-27
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: with upstream's function
+            patch: 'true'
+          - name: .NET 11 as it is
+    env:
+      DOTNET: dotnet
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install .NET
+        run: |
+          set -euo pipefail
+          curl -sSL https://dot.net/v1/dotnet-install.sh -o "$RUNNER_TEMP/dotnet-install.sh"
+          bash "$RUNNER_TEMP/dotnet-install.sh" --version 11.0.100 --install-dir "$RUNNER_TEMP/dotnet" --no-path
+          echo "DOTNET_ROOT=$RUNNER_TEMP/dotnet" >> "$GITHUB_ENV"
+          echo "$RUNNER_TEMP/dotnet" >> "$GITHUB_PATH"
+      - name: Install the ios and android workloads
+        run: |
+          dotnet workload config --update-mode workload-set
+          dotnet workload install ios android
+      - name: Select the Xcode that .NET for iOS asks for
+        run: bash .github/scripts/select-xcode.sh matching net11.0
+      - name: Put the function into .NET for iOS
+        if: matrix.patch == 'true'
+        run: bash .github/scripts/experiment-host-api.sh
+      - name: The App Store package for a real watch
+        env:
+          WithWidget: 'false'
+        run: bash .github/scripts/watch-ipa.sh samples/Watchious.Samples.Counter.App/Watchious.Samples.Counter.App.csproj net11.0 "$RUNNER_TEMP/ipa"
+      - name: What the app calls to start
+        if: always()
+        run: find samples -path '*ios-arm64*/watchious/start-up/StartRuntime.o' -print -exec xcrun lipo -archs {} \; -exec xcrun nm -uj {} \;
+      - name: Upload the logs
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: host-api-${{ strategy.job-index }}
+          path: |
+            ${{ runner.temp }}/ipa/*.log
+          if-no-files-found: ignore
