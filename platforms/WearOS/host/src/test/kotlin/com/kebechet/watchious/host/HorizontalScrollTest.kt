@@ -61,6 +61,24 @@ internal class HorizontalScrollTest {
     }
 
     @Test
+    fun fingerThatRestedBeforeItIsLifted_scrollsNoFurther() {
+        show(node("List", button("Above"), scrollView(8)))
+        compose.onRoot().performTouchInput {
+            down(bounds("Item 1").center)
+            repeat(10) { moveBy(Offset(-15f, 0f), delayMillis = 10) }
+        }
+        val place = bounds("Item 2")
+
+        compose.onRoot().performTouchInput {
+            advanceEventTime(300)
+            up()
+        }
+        compose.waitForIdle()
+
+        assertEquals(place.left, bounds("Item 2").left, 1f)
+    }
+
+    @Test
     fun lastControl_endsWhereTheRowsEnd() {
         val view = scrollView(8)
         show(node("List", button("Above"), view))

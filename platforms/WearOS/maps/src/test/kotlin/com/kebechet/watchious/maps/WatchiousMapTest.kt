@@ -382,7 +382,10 @@ internal class WatchiousMapTest {
         // Beside the pins.
         down(Offset(centerX + 40.dp.toPx(), centerY - 50.dp.toPx()))
         moveBy(way)
-        repeat(5) { moveBy(Offset.Zero, delayMillis = 100) }
+        // There and back, so that it is fast without changing the way.
+        repeat(4) { moveBy(Offset(way.x / 4, 0f), delayMillis = 10) }
+        repeat(4) { moveBy(Offset(-way.x / 4, 0f), delayMillis = 10) }
+        advanceEventTime(300)
         up()
     }
 

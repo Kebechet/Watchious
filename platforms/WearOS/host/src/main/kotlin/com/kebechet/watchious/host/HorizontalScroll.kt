@@ -214,7 +214,7 @@ private fun Modifier.scrolledBySwipe(state: ScrollState): Modifier {
                 moves.trySend(change.positionChange().x * direction)
                 change.consume()
             }
-            speed = if (isLetGo) velocity.calculateVelocity().x * direction else 0f
+            speed = if (isLetGo) velocityOfLiftedFinger(velocity).x * direction else 0f
             moves.close()
         }
     }
