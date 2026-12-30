@@ -71,6 +71,18 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      - uses: actions/download-artifact@v8
+        with:
+          name: demo-packages
+          path: demo-packages
+
+      - name: Take the packages of this branch
+        run: |
+          cat > demo/nuget.config <<X
+          <configuration><packageSources><clear /><add key="local" value="$GITHUB_WORKSPACE/demo-packages" /><add key="nuget" value="https://api.nuget.org/v3/index.json" /></packageSources></configuration>
+          X
+          ls demo-packages
+
       - name: Select Xcode
         run: sudo xcode-select -s "/Applications/Xcode_$XCODE_VERSION.app"
 

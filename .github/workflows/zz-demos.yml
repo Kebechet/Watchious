@@ -1,0 +1,289 @@
+name: "Experiment: the demos with this branch's packages"
+on:
+  push:
+    branches: ['experiment/demos-*']
+permissions:
+  contents: read
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  XCODE_VERSION: '27.2'
+jobs:
+  pack:
+    name: Pack
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      GRADLE_OPTS: -Dorg.gradle.daemon=false -Dorg.gradle.internal.repository.max.tentatives=9
+      DOTNET_SDK_VERSION: '10.0.404'
+      DOTNET_WORKLOAD_SET: '10.0.404'
+    steps:
+      - uses: actions/checkout@v7
+
+      # Not setup-dotnet: its workloads input runs `dotnet workload update` first, which leaves the pinned workload set.
+      - name: Install .NET ${{ env.DOTNET_SDK_VERSION }} and the android workload
+        run: |
+          set -euo pipefail
+          install_dir="$RUNNER_TEMP/dotnet"
+          curl -sSL https://dot.net/v1/dotnet-install.sh -o "$RUNNER_TEMP/dotnet-install.sh"
+          bash "$RUNNER_TEMP/dotnet-install.sh" --version "$DOTNET_SDK_VERSION" --install-dir "$install_dir" --no-path
+          echo "DOTNET_ROOT=$install_dir" >> "$GITHUB_ENV"
+          echo "$install_dir" >> "$GITHUB_PATH"
+          "$install_dir/dotnet" workload install android --version "$DOTNET_WORKLOAD_SET"
+
+      # Gradle builds the Wear OS libraries on a current JDK, against platform 37. .NET 10 for Android takes JDK 17 to 21, which
+      # its MSBuild property JavaSdkDirectory names, and platform 36.
+      - name: Use JDK 25 for Gradle, JDK 21 for .NET, and Android platforms 36 and 37
+        run: |
+          set -euo pipefail
+          echo "JAVA_HOME=$JAVA_HOME_25_X64" >> "$GITHUB_ENV"
+          echo "JavaSdkDirectory=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'platforms;android-36' 'platforms;android-37.0' 'build-tools;36.0.0'
+
+      - name: Cache Gradle downloads
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('platforms/WearOS/**/*.gradle.kts', 'platforms/WearOS/gradle.properties', 'platforms/WearOS/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: gradle-${{ runner.os }}-
+
+      - name: Pack
+        id: pack
+        run: bash .github/scripts/pack.sh 0.4.0-preview.1 artifacts/packages
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: demo-packages
+          path: artifacts/packages/*.nupkg
+          if-no-files-found: error
+
+  wearos:
+    needs: pack
+    name: ${{ matrix.demo }} (Linux, Wear OS Release, ${{ matrix.framework }})
+    # Pinned, as packages.yml, so the JDK 21 used below stays on the image.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        demo: [DotNetSplash, Breathing]
+        framework: [net10.0, net11.0]
+        # As in packages.yml: the SDKs and workload sets the packages are tested with.
+        include:
+          - framework: net10.0
+            dotnet: '10.0.404'
+            android: "'platforms;android-36' 'build-tools;36.0.0'"
+          - framework: net11.0
+            dotnet: '11.0.100'
+            android: "'platforms;android-37.0' 'build-tools;37.0.0'"
+    env:
+      DOTNET_SDK_VERSION: ${{ matrix.dotnet }}
+      DOTNET_WORKLOAD_SET: ${{ matrix.dotnet }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: demo-packages
+          path: demo-packages
+
+      - name: Take the packages of this branch
+        run: |
+          cat > demo/nuget.config <<X
+          <configuration><packageSources><clear /><add key="local" value="$GITHUB_WORKSPACE/demo-packages" /><add key="nuget" value="https://api.nuget.org/v3/index.json" /></packageSources></configuration>
+          X
+          ls demo-packages
+
+      - name: Target ${{ matrix.framework }}
+        run: sed -i 's/net10\.0/${{ matrix.framework }}/g' demo/*/*.csproj
+
+      - name: Install .NET ${{ env.DOTNET_SDK_VERSION }} and the android workload
+        run: |
+          set -euo pipefail
+          install_dir="$RUNNER_TEMP/dotnet"
+          curl -sSL https://dot.net/v1/dotnet-install.sh -o "$RUNNER_TEMP/dotnet-install.sh"
+          bash "$RUNNER_TEMP/dotnet-install.sh" --version "$DOTNET_SDK_VERSION" --install-dir "$install_dir" --no-path
+          echo "DOTNET_ROOT=$install_dir" >> "$GITHUB_ENV"
+          echo "$install_dir" >> "$GITHUB_PATH"
+          "$install_dir/dotnet" workload install android --version "$DOTNET_WORKLOAD_SET"
+
+      - name: Use JDK 21 and the Android platform
+        run: |
+          set -euo pipefail
+          echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install ${{ matrix.android }}
+
+      - name: Build for Wear OS (Release) from nuget.org
+        working-directory: demo/${{ matrix.demo }}
+        run: |
+          set -euo pipefail
+          dotnet build -f ${{ matrix.framework }}-android -c Release -nologo
+          apk="$(find bin/Release/${{ matrix.framework }}-android -name '*-Signed.apk' | head -1)"
+          [ -n "$apk" ] || { echo "::error::The Release build made no signed APK."; exit 1; }
+          echo "Wear OS APK: $apk"
+
+      - name: Build the preview
+        working-directory: demo/${{ matrix.demo }}
+        run: dotnet build -f ${{ matrix.framework }} -nologo
+
+      # They run the app's pages on .NET, with the simulated watch of Kebechet.Watchious.Testing.
+      - name: Test
+        if: hashFiles(format('demo/{0}.Tests/*.csproj', matrix.demo)) != ''
+        run: dotnet test --project "demo/${{ matrix.demo }}.Tests/${{ matrix.demo }}.Tests.csproj"
+
+  watchos:
+    needs: pack
+    name: ${{ matrix.demo }} (macOS, watchOS simulator, ${{ matrix.framework }})
+    # Xcode 27.2 with watchOS 27.2 simulators, as packages.yml.
+    runs-on: xcode-27
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        demo: [DotNetSplash, Breathing]
+        framework: [net10.0, net11.0]
+        include:
+          - framework: net10.0
+            dotnet: '10.0.404'
+          - framework: net11.0
+            dotnet: '11.0.100'
+    env:
+      DOTNET_SDK_VERSION: ${{ matrix.dotnet }}
+      DOTNET_WORKLOAD_SET: ${{ matrix.dotnet }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: demo-packages
+          path: demo-packages
+
+      - name: Take the packages of this branch
+        run: |
+          cat > demo/nuget.config <<X
+          <configuration><packageSources><clear /><add key="local" value="$GITHUB_WORKSPACE/demo-packages" /><add key="nuget" value="https://api.nuget.org/v3/index.json" /></packageSources></configuration>
+          X
+          ls demo-packages
+
+      # BSD sed: -i takes a suffix.
+      - name: Target ${{ matrix.framework }}
+        run: sed -i '' 's/net10\.0/${{ matrix.framework }}/g' demo/*/*.csproj
+
+      - name: Select Xcode ${{ env.XCODE_VERSION }}
+        run: sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app"
+
+      # android too: the app also targets Wear OS, and its restore covers that target framework.
+      - name: Install .NET ${{ env.DOTNET_SDK_VERSION }} and the ios and android workloads
+        run: |
+          set -euo pipefail
+          install_dir="$RUNNER_TEMP/dotnet"
+          curl -sSL https://dot.net/v1/dotnet-install.sh -o "$RUNNER_TEMP/dotnet-install.sh"
+          bash "$RUNNER_TEMP/dotnet-install.sh" --version "$DOTNET_SDK_VERSION" --install-dir "$install_dir" --no-path
+          echo "DOTNET_ROOT=$install_dir" >> "$GITHUB_ENV"
+          echo "$install_dir" >> "$GITHUB_PATH"
+          "$install_dir/dotnet" workload install ios android --version "$DOTNET_WORKLOAD_SET"
+
+      - name: Build for the watchOS simulator from nuget.org
+        working-directory: demo/${{ matrix.demo }}
+        run: |
+          set -euo pipefail
+          dotnet build -f ${{ matrix.framework }}-watchos -nologo
+          app="$(find bin -path '*${{ matrix.framework }}-watchos*' -name '*.app' -type d | head -1)"
+          [ -n "$app" ] || { echo "::error::The watchOS build made no .app."; exit 1; }
+          echo "watchOS simulator app: $app"
+
+      - name: Pictures and log
+        if: matrix.framework == 'net10.0'
+        working-directory: demo/${{ matrix.demo }}
+        run: |
+          sed -i '' 's:<WatchiousScreenshot Include="/pattern/relax" Name="pattern" />:&<WatchiousScreenshot Include="/session/relax/5" Name="session" />:' *.csproj
+          xcrun simctl list devices available | grep -i watch
+          (sleep 60; for i in $(seq 40); do xcrun simctl spawn booted log stream --level info --timeout 15s --predicate "subsystem == 'com.kebechet.watchious.breathing' OR process == '${{ matrix.demo }}'" 2>/dev/null | grep -v "com.apple" | head -200; done > "$RUNNER_TEMP/app.log") &
+          dotnet build -t:WatchiousScreenshots -tl:off -f net10.0-watchos -nologo || echo "::warning::No pictures"
+          mkdir -p "$RUNNER_TEMP/pictures"; cp -R bin/Screenshots/watchos "$RUNNER_TEMP/pictures/" || true; cp "$RUNNER_TEMP/app.log" "$RUNNER_TEMP/pictures/" || true
+
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() && matrix.framework == 'net10.0' }}
+        with:
+          name: demo-pictures-${{ matrix.demo }}
+          path: ${{ runner.temp }}/pictures
+          if-no-files-found: warn
+
+  signing:
+    name: Make the keys
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      keystore: ${{ steps.make.outputs.keystore }}
+      certificate: ${{ steps.make.outputs.certificate }}
+      watch-app-profile: ${{ steps.make.outputs.watch-app-profile }}
+      iphone-stub-profile: ${{ steps.make.outputs.iphone-stub-profile }}
+    steps:
+      - uses: actions/checkout@v7
+
+      # They are for this run only and open nothing, so they may be read by anyone.
+      - name: Make a keystore, a certificate and two profiles
+        id: make
+        run: |
+          set -euo pipefail
+          app="$(sed -n 's:.*<ApplicationId>\(.*\)</ApplicationId>.*:\1:p' demo/Breathing/Breathing.csproj)"
+          cd "$RUNNER_TEMP"
+          keytool -genkeypair -keystore upload.keystore -storepass testtest -alias upload -keyalg RSA -keysize 2048 -validity 2 \
+            -dname "CN=Watchious test"
+          "$GITHUB_WORKSPACE/.github/scripts/make-test-signing.sh" . WATCHIOUS1 "$app" "$app.watchkitapp"
+          {
+            echo "keystore=$(base64 -w0 upload.keystore)"
+            echo "certificate=$(base64 -w0 certificate.p12)"
+            echo "watch-app-profile=$(base64 -w0 watch.mobileprovision)"
+            echo "iphone-stub-profile=$(base64 -w0 container.mobileprovision)"
+          } >> "$GITHUB_OUTPUT"
+
+  wear-os:
+    name: Wear OS
+    needs: [signing, pack]
+    uses: ./.github/workflows/ship-wear-os.yml
+    with:
+      build-only: true
+    secrets:
+      UPLOAD_KEYSTORE: ${{ needs.signing.outputs.keystore }}
+      UPLOAD_KEYSTORE_PASSWORD: testtest
+
+  apple-watch:
+    name: Apple Watch
+    needs: [signing, pack]
+    uses: ./.github/workflows/ship-apple-watch.yml
+    with:
+      build-only: true
+      trust-certificate: true
+    secrets:
+      DISTRIBUTION_CERTIFICATE: ${{ needs.signing.outputs.certificate }}
+      DISTRIBUTION_CERTIFICATE_PASSWORD: test
+      WATCH_APP_PROFILE: ${{ needs.signing.outputs.watch-app-profile }}
+      IPHONE_STUB_PROFILE: ${{ needs.signing.outputs.iphone-stub-profile }}
+
+  play:
+    name: Upload to a stand-in for Google Play
+    needs: wear-os
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: wear-os-bundle
+          path: ${{ runner.temp }}/bundle
+
+      - name: Check who signed the bundle
+        run: |
+          set -euo pipefail
+          signer="$(keytool -printcert -jarfile "$RUNNER_TEMP/bundle/app.aab")"
+          grep -q "^Owner: CN=Watchious test$" <<< "$signer" || { echo "$signer"; echo "::error::The bundle isn't signed with the keystore of this run."; exit 1; }
+
+      - name: Upload it
+        run: |
+          set -euo pipefail
+          app="$(sed -n 's:.*<ApplicationId>\(.*\)</ApplicationId>.*:\1:p' demo/Breathing/Breathing.csproj)"
+          python3 .github/scripts/test-play-upload.py "$RUNNER_TEMP/bundle/app.aab" "$app"
