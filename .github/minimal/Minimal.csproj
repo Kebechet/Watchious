@@ -1,0 +1,17 @@
+<Project>
+  <Import Project="..\..\src\Watchious.Sdk\Sdk\Sdk.props" />
+  <PropertyGroup>
+    <TargetFrameworks>net10.0</TargetFrameworks>
+    <TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('OSX'))">net10.0-watchos</TargetFrameworks>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Minimal</RootNamespace>
+    <Buttons Condition="'$(Buttons)' == ''">1</Buttons>
+    <DefineConstants Condition="'$(Buttons)' == '45'">$(DefineConstants);MANY</DefineConstants>
+    <ApplicationId>com.kebechet.watchious.minimal$(Buttons)</ApplicationId>
+    <ApplicationTitle>Minimal</ApplicationTitle>
+    <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
+    <ApplicationVersion>1</ApplicationVersion>
+    <WatchiousAppFactory>Minimal.MinimalProgram.CreateWatchiousApp</WatchiousAppFactory>
+  </PropertyGroup>
+  <Import Project="..\..\src\Watchious.Sdk\Sdk\Sdk.targets" />
+</Project>

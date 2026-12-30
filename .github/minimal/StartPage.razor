@@ -1,0 +1,16 @@
+@page "/"
+
+<ScrollView>
+    <VStack Spacing="8">
+        <Label Style="TextStyle.Title">Minimal</Label>
+        <Label>@($"Count: {count}")</Label>
+        @for (var index = 0; index < MinimalProgram.Buttons; index++)
+        {
+            <Button Text="@($"Button {index}")" OnClick="() => count++" />
+        }
+    </VStack>
+</ScrollView>
+
+@code {
+    private int count;
+}

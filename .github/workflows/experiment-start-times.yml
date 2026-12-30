@@ -31,20 +31,23 @@ jobs:
           echo "DOTNET_ROOT=$RUNNER_TEMP/dotnet" >> "$GITHUB_ENV"
           echo "$RUNNER_TEMP/dotnet" >> "$GITHUB_PATH"
           "$RUNNER_TEMP/dotnet/dotnet" workload install ios android --version 10.0.404
-      - name: Build the app of six commits
+      - name: Build a minimal app with two commits
         run: |
           set -euo pipefail
-          for pair in pr344:168bf1d2 pr382:2448c69a pr412:dc354631 pr438:6f16ca37 pr460:6144c5a3 pr493:1a6ee513; do
+          for pair in pr344:168bf1d2 pr493:1a6ee513; do
               name="${pair%%:*}"
               git worktree add --detach "$RUNNER_TEMP/$name" "${pair#*:}"
               python3 .github/scripts/experiment-start-marks.py "$RUNNER_TEMP/$name"
-              (cd "$RUNNER_TEMP/$name" && dotnet build samples/Watchious.Samples.Counter.App/Watchious.Samples.Counter.App.csproj -f net10.0-watchos -c Release -nologo -v:q)
-              mkdir -p "$RUNNER_TEMP/apps/$name"
-              cp -R "$RUNNER_TEMP/$name"/samples/Watchious.Samples.Counter.App/bin/Release/net10.0-watchos/iossimulator-arm64/*.app "$RUNNER_TEMP/apps/$name/"
-              app="$(echo "$RUNNER_TEMP/apps/$name"/*.app)"
-              executable="$app/$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$app/Info.plist")"
-              echo "SIZE $name executable $(stat -f %z "$executable") bytes, $(otool -L "$executable" | grep -c compatibility) libraries, $(xcrun dyld_info -fixups "$executable" | wc -l) fixups"
-              otool -L "$executable" | awk '/compatibility/ {print "LIB '"$name"' " $1}'
+              for buttons in 1 45; do
+                  app_name="$name-$buttons"
+                  mkdir -p "$RUNNER_TEMP/apps/$app_name"
+                  cp -R .github/minimal "$RUNNER_TEMP/$name/samples/Minimal$buttons"
+                  (cd "$RUNNER_TEMP/$name" && dotnet build "samples/Minimal$buttons/Minimal.csproj" -p:Buttons=$buttons -c Release -nologo -v:q)
+                  cp -R "$RUNNER_TEMP/$name/samples/Minimal$buttons"/bin/Release/net10.0-watchos/iossimulator-arm64/*.app "$RUNNER_TEMP/apps/$app_name/"
+                  app="$(echo "$RUNNER_TEMP/apps/$app_name"/*.app)"
+                  executable="$app/$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$app/Info.plist")"
+                  echo "SIZE $app_name executable $(stat -f %z "$executable") bytes, $(otool -L "$executable" | grep -c compatibility) libraries"
+              done
           done
           dotnet build-server shutdown > /dev/null
       - name: Start them in turns

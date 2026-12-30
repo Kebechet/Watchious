@@ -2,7 +2,7 @@
 app took, and how long a fixed calculation took on this machine right before."""
 import json, pathlib, plistlib, re, statistics, subprocess, sys, time
 
-ROUNDS = 12
+ROUNDS = 20
 
 
 def simctl(*arguments, check=True):
