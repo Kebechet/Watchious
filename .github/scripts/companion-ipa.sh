@@ -59,7 +59,7 @@ sudo security add-trusted-cert -d -r trustRoot -p codeSign -k /Library/Keychains
 # The profiles of the watch app and of its extensions aren't named: the build finds those of the same kind.
 IPA="$WORK/app.ipa"
 echo "== dotnet publish $PROJECT -f net10.0-ios -c Release -r ios-arm64 -p:ArchiveOnBuild=true"
-"$DOTNET" publish "$PROJECT" -f net10.0-ios -c Release -r ios-arm64 -nologo -p:ArchiveOnBuild=true \
+"$DOTNET" publish "$PROJECT" -f net10.0-ios -c Release -r ios-arm64 -nologo -v:detailed -p:ArchiveOnBuild=true \
     "-p:CodesignKey=Apple Distribution: Watchious test ($TEAM)" "-p:CodesignProvision=$(value "$WORK/container.plist" UUID)" \
     "-p:IpaPackagePath=$IPA" > "$WORK/build.log" 2>&1 \
     || { grep -E "error|warning WATCHIOUS" "$WORK/build.log" | sort -u | head -20; tail -40 "$WORK/build.log"; fail "the build failed (log: $WORK/build.log)."; }

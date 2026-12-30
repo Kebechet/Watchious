@@ -1,23 +1,11 @@
-name: Companion package
+name: Experiment additional watch app
 
 # Builds the App Store package of an iPhone app with its watch app inside (samples/Watchious.Samples.Phone) and checks both apps in it:
 # .github/scripts/companion-ipa.sh. Also weekly, as MAUI's workload and the runners change on their own.
 
 on:
-  pull_request:
-    paths: &paths
-      - 'samples/Watchious.Samples.Phone/**'
-      - 'src/Watchious.Sdk/build/**'
-      - 'src/Watchious.Sdk/tools/**'
-      - '.github/workflows/companion-package.yml'
-      - '.github/scripts/companion-ipa.sh'
-      - '.github/scripts/make-test-signing.sh'
   push:
-    branches: [main]
-    paths: *paths
-  schedule:
-    - cron: '0 8 * * 1'
-  workflow_dispatch:
+    branches: ['experiment/additional-watch-*']
 
 permissions:
   contents: read
@@ -55,8 +43,26 @@ jobs:
           echo "$install_dir" >> "$GITHUB_PATH"
           "$install_dir/dotnet" workload install maui-ios maui-android --version "$DOTNET_SDK_VERSION"
 
+      # The new file of https://github.com/dotnet/macios/pull/27284 and its import, where that pull request puts it.
+      - name: Add upstream's targets to .NET for iOS
+        run: |
+          set -euo pipefail
+          raw=https://raw.githubusercontent.com/dotnet/macios/d28949f9015f205f1d703994b6065896e3571312/dotnet/targets/Microsoft.MaciOS.Sdk.WatchOS.targets
+          for sdk in "$DOTNET_ROOT"/packs/Microsoft.iOS.Sdk.net10.0_*/*/targets; do
+            curl -sfL "$raw" -o "$sdk/Microsoft.MaciOS.Sdk.WatchOS.targets"
+            sed -i '' 's|<Import Project="Microsoft.MaciOS.Sdk.Xcode.targets" />|&<Import Project="Microsoft.MaciOS.Sdk.WatchOS.targets" />|' "$sdk/Xamarin.Shared.Sdk.targets"
+            grep -c 'Microsoft.MaciOS.Sdk.WatchOS.targets' "$sdk/Xamarin.Shared.Sdk.targets"
+          done
+
       - name: Build the package and check it
+        env:
+          MSBUILDLOGTASKINPUTS: '1'
         run: bash .github/scripts/companion-ipa.sh "$RUNNER_TEMP/companion"
+
+      - name: Which of upstream's targets ran
+        if: always()
+        run: |
+          grep -n '_ValidateNativeWatchOSApp\|_PrepareNativeWatchOSApp\|_BuildNativeWatchOSApp\|embedded' "$RUNNER_TEMP/companion/build.log" | head -20 || true
 
       - name: Keep the build's log
         if: always()
