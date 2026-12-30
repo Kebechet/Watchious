@@ -25,19 +25,21 @@ public func watchiousWebAuthenticationAnswer() -> UnsafeMutablePointer<CChar>? {
 ''', encoding="utf-8")
 
 
-def delayed():
-    subprocess.run(["git", "apply", "--whitespace=nowarn", str(pathlib.Path(__file__).parent.resolve() / "delay.patch")], cwd=sys.argv[1], check=True)
+def by_name():
+    subprocess.run(["git", "apply", "--whitespace=nowarn", str(pathlib.Path(__file__).parent.resolve() / "by-name.patch")], cwd=sys.argv[1], check=True)
 
 
-def without_loading():
-    change("WebAuthentication.swift", ("    WatchiousWebAuthentication.framework\n", ""))
+def linked():
+    file = host / "WebAuthentication.swift"
+    file.write_text(file.read_text(encoding="utf-8").replace("import Foundation\n", "import AuthenticationServices\nimport Foundation\n", 1)
+                    + "\npublic func linkedByTheTest() -> AnyClass { ASWebAuthenticationSession.self }\n", encoding="utf-8")
 
 
 variants = {
     "base": [],
     "no-sign-in": [no_sign_in],
-    "delayed": [delayed],
-    "delayed-not-loaded": [delayed, without_loading],
+    "by-name": [by_name],
+    "by-name-linked": [by_name, linked],
 }
 for step in variants[sys.argv[2]]:
     step()

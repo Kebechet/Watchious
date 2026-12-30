@@ -50,7 +50,7 @@ jobs:
               git worktree add --detach "$checkout" "${pair#*:}"
               cp -R .github/minimal "$checkout/samples/Minimal"
           done
-          for variant in base no-sign-in delayed delayed-not-loaded; do
+          for variant in base no-sign-in by-name; do
               git -C "$RUNNER_TEMP/pr495" checkout -q -- platforms src
               python3 .github/scripts/experiment-start-variant.py "$RUNNER_TEMP/pr495" "$variant"
               python3 .github/scripts/experiment-start-marks.py "$RUNNER_TEMP/pr495"
@@ -62,10 +62,34 @@ jobs:
       - name: Open the sign-in page
         run: |
           mkdir -p "$RUNNER_TEMP/sign-in"
-          for variant in base delayed delayed-not-loaded; do cp -R "$RUNNER_TEMP/apps/$variant" "$RUNNER_TEMP/sign-in/"; done
+          for variant in base by-name; do cp -R "$RUNNER_TEMP/apps/$variant" "$RUNNER_TEMP/sign-in/"; done
           python3 .github/scripts/experiment-sign-in.py "$RUNNER_TEMP/sign-in" "$RUNNER_TEMP/pictures"
       - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: sign-in-${{ matrix.machine }}
           path: ${{ runner.temp }}/pictures
+  host:
+    name: The host's own tests, ${{ matrix.variant }}
+    runs-on: xcode-27
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [by-name, by-name-linked]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Select Xcode
+        run: sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app"
+      - name: Draw the golden files
+        run: |
+          set -euo pipefail
+          git worktree add --detach "$RUNNER_TEMP/host" c0517dd7
+          python3 .github/scripts/experiment-start-variant.py "$RUNNER_TEMP/host" ${{ matrix.variant }}
+          cd "$RUNNER_TEMP/host"
+          watch="$(xcrun simctl list devices available -j | python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; print(next(w["udid"] for r in sorted(d, reverse=True) if "watchOS" in r for w in d[r]))')"
+          xcrun simctl boot "$watch"
+          xcrun simctl bootstatus "$watch" -b
+          bash .github/scripts/watchos-golden.sh "$RUNNER_TEMP/golden" "$watch"
