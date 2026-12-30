@@ -107,8 +107,26 @@ internal class SwipeActionsTest {
         compose.onRoot().performTouchInput { swipe(Offset(60f, 330f), Offset(60f, 270f), durationMillis = 300) }
         compose.waitForIdle()
 
-        assertEquals(restingPlace, left("Milk"), 1f)
+        assertInTheMiddle("Milk")
         assertSent()
+    }
+
+    // The list stands still again before the row is covered.
+    @Test
+    fun shortScroll_coversTheRow() {
+        show(row("Milk", right = listOf(delete())), *(1..12).map { row("Row $it.", right = emptyList()) }.toTypedArray())
+        swipeLeft("Milk", SHORT)
+        compose.onNodeWithContentDescription("Delete").assertIsDisplayed()
+
+        compose.onRoot().performTouchInput {
+            down(Offset(60f, 330f))
+            moveTo(Offset(60f, 270f))
+            advanceEventTime(80)
+            up()
+        }
+        compose.waitForIdle()
+
+        assertInTheMiddle("Milk")
     }
 
     @Test
@@ -266,6 +284,12 @@ internal class SwipeActionsTest {
         val y = compose.onNodeWithText(text).fetchSemanticsNode().boundsInRoot.center.y
         compose.onRoot().performTouchInput { swipe(Offset(width * start, y), Offset(width - 10f, y), durationMillis = 300) }
         compose.waitForIdle()
+    }
+
+    // A covered row, whose width depends on where it is on the round screen.
+    private fun assertInTheMiddle(text: String) {
+        val row = compose.onNodeWithText(text).fetchSemanticsNode().drawnBounds
+        assertEquals(compose.onRoot().fetchSemanticsNode().size.width / 2f, row.center.x, 0.6f)
     }
 
     private fun left(text: String): Float = compose.onNode(hasText(text) or hasContentDescription(text)).fetchSemanticsNode().positionInRoot.x
